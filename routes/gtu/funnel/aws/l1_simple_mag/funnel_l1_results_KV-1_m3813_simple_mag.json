@@ -559,7 +559,7 @@
   "note": "время на вариант - в одном процессе, с оптимизацией (starts × maxfev) и нерасчётными режимами",
   "scale_s": null,
   "fea_s": null,
-  "merge_s": 16.4
+  "merge_s": 18.3
  },
  "timing_detail": {
   "t_opt_mean": 201.518,
@@ -825,8 +825,420 @@
  "calculix": {
   "cases": 0,
   "top": 0,
-  "results": null,
-  "aws": null
+  "results": {
+   "3651": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "269": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "699": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "41": {
+    "comp3": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "17": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "23": {
+    "comp4": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "3802": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "729": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "416": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "203": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "133": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "131": {
+    "comp3": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "5": {
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "242": {
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "1412": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "178": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "86": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "287": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "3627": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "864": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "260": {
+    "comp4": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "59": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "106": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "646": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "92": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "283": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "464": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "439": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "863": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "607": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "1120": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "528": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "215": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "1883": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "116": {
+    "comp3": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "3782": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "1478": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "667": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "3768": {
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "83": {
+    "comp4": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "1429": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "368": {
+    "comp4": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "519": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "74": {
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "11": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "1182": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "122": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "1067": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "2": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   },
+   "289": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
+  },
+  "aws": {
+   "file": "funnel_l1_fea_results.json",
+   "variants": 300,
+   "rejected": 0,
+   "burst_min": 1.0
+  }
  },
  "files": {
   "csv": "funnel_l1_KV-1_m3813_simple_mag.csv",

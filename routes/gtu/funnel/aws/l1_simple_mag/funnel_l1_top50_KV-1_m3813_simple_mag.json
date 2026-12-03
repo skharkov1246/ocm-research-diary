@@ -1241,7 +1241,15 @@
     ],
     "evals": 14687
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 2,
@@ -2344,7 +2352,18 @@
     ],
     "evals": 13852
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 3,
@@ -3251,7 +3270,15 @@
     ],
     "evals": 11295
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 4,
@@ -4382,7 +4409,12 @@
     ],
     "evals": 14722
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp3": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 5,
@@ -5306,7 +5338,15 @@
     ],
     "evals": 11243
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 6,
@@ -6323,7 +6363,15 @@
     ],
     "evals": 13928
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp4": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 7,
@@ -7423,7 +7471,18 @@
     ],
     "evals": 13837
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 8,
@@ -8322,7 +8381,15 @@
     ],
     "evals": 11251
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 9,
@@ -9383,7 +9450,18 @@
     ],
     "evals": 13849
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 10,
@@ -10306,7 +10384,15 @@
     ],
     "evals": 11292
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 11,
@@ -11385,7 +11471,15 @@
     ],
     "evals": 14787
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 12,
@@ -12394,7 +12488,15 @@
     ],
     "evals": 13820
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp3": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 13,
@@ -13315,7 +13417,12 @@
     ],
     "evals": 11248
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 14,
@@ -14423,7 +14530,12 @@
     ],
     "evals": 14838
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 15,
@@ -15485,7 +15597,15 @@
     ],
     "evals": 14726
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 16,
@@ -16544,7 +16664,18 @@
     ],
     "evals": 13951
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 17,
@@ -17647,7 +17778,12 @@
     ],
     "evals": 12992
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 18,
@@ -18707,7 +18843,18 @@
     ],
     "evals": 13825
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 19,
@@ -19820,7 +19967,15 @@
     ],
     "evals": 14755
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 20,
@@ -20721,7 +20876,15 @@
     ],
     "evals": 11308
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 21,
@@ -21580,7 +21743,15 @@
     ],
     "evals": 10392
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp4": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 22,
@@ -22680,7 +22851,15 @@
     ],
     "evals": 14758
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 23,
@@ -23582,7 +23761,15 @@
     ],
     "evals": 11283
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 24,
@@ -24503,7 +24690,15 @@
     ],
     "evals": 11311
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 25,
@@ -25349,7 +25544,12 @@
     ],
     "evals": 9615
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 26,
@@ -26409,7 +26609,18 @@
     ],
     "evals": 13849
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 27,
@@ -27526,7 +27737,15 @@
     ],
     "evals": 14689
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 28,
@@ -28446,7 +28665,15 @@
     ],
     "evals": 11335
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 29,
@@ -29367,7 +29594,15 @@
     ],
     "evals": 11252
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 30,
@@ -30266,7 +30501,15 @@
     ],
     "evals": 11353
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 31,
@@ -31166,7 +31409,15 @@
     ],
     "evals": 11316
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 32,
@@ -32271,7 +32522,15 @@
     ],
     "evals": 14703
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 33,
@@ -33192,7 +33451,15 @@
     ],
     "evals": 11293
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 34,
@@ -34251,7 +34518,18 @@
     ],
     "evals": 13892
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 35,
@@ -35261,7 +35539,15 @@
     ],
     "evals": 13908
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp3": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 36,
@@ -36362,7 +36648,18 @@
     ],
     "evals": 13921
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 37,
@@ -37474,7 +37771,15 @@
     ],
     "evals": 14810
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 38,
@@ -38376,7 +38681,15 @@
     ],
     "evals": 11349
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 39,
@@ -39434,7 +39747,15 @@
     ],
     "evals": 13862
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 40,
@@ -40462,7 +40783,15 @@
     ],
     "evals": 13852
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp4": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 41,
@@ -41542,7 +41871,15 @@
     ],
     "evals": 14699
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 42,
@@ -42576,7 +42913,12 @@
     ],
     "evals": 14740
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp4": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 43,
@@ -43687,7 +44029,15 @@
     ],
     "evals": 14760
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 44,
@@ -44748,7 +45098,15 @@
     ],
     "evals": 13850
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 45,
@@ -45669,7 +46027,15 @@
     ],
     "evals": 11292
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 46,
@@ -46590,7 +46956,15 @@
     ],
     "evals": 11302
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 47,
@@ -47688,7 +48062,12 @@
     ],
     "evals": 13028
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 48,
@@ -48787,7 +49166,18 @@
     ],
     "evals": 13836
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "turb": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 49,
@@ -49708,7 +50098,15 @@
     ],
     "evals": 11242
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 50,
@@ -50615,7 +51013,15 @@
     ],
     "evals": 11302
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   }
  ],
  "note": "все числа - оценка уровня 1 (одномерные модели, привязанные к формулам трека; README узла, раздел «Уровень 1»)"
