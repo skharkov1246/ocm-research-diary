@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 670,
-    "total_bytes": 76509515,
-    "results_files": 222,
+    "datasets": 673,
+    "total_bytes": 77023970,
+    "results_files": 223,
     "results_with_script": 69,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 73,
+    "results_with_provenance_fields": 74,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 350,
+      "не определён": 353,
       "прочее": 25
     }
   },
@@ -9524,6 +9524,36 @@
       "last_commit": "ca863e6"
     },
     {
+      "path": "routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 491348,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "kv",
+        "status",
+        "method",
+        "input",
+        "shard_rule",
+        "select",
+        "n_variants",
+        "n_stages",
+        "n_disks",
+        "n_pending",
+        "variants"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "f7a4007"
+    },
+    {
       "path": "routes/gtu/funnel/aws/RUNS.json",
       "track": "не определён",
       "kind": "данные",
@@ -9943,6 +9973,42 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "04ac811"
+    },
+    {
+      "path": "routes/gtu/funnel/funnel_l2_probe_v3_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 4537,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "method",
+        "software",
+        "inputs",
+        "whats",
+        "shards",
+        "completeness",
+        "pass_rule",
+        "n",
+        "n_pass",
+        "l3_select",
+        "l3_rule",
+        "rows",
+        "timing",
+        "probe_note",
+        "probe_input"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "f7a4007"
     },
     {
       "path": "routes/gtu/funnel/jobs_l0_debug.json",
@@ -12265,6 +12331,36 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "04ac811"
+    },
+    {
+      "path": "routes/gtu/funnel/l2_cases_probe_v3_KV-3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 18570,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "kv",
+        "status",
+        "method",
+        "input",
+        "shard_rule",
+        "select",
+        "n_variants",
+        "n_stages",
+        "n_disks",
+        "n_pending",
+        "variants"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "f7a4007"
     },
     {
       "path": "routes/gtu/funnel/READY_L0.json",
