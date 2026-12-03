@@ -2,7 +2,9 @@
 дисков (CalculiX) для 50 разных уровня 1. Отбор на уровень 3 - 5-10 лучших прошедших.
 
   python3 funnel_l2.py probe          # короткая локальная проба -> l2_cases_probe_KV-3.json, funnel_l2_probe_results.json
-  python3 funnel_l2.py prepare --input funnel_l1_top50.json [--top 50] --out l2_cases.json
+  python3 funnel_l2.py probe --input aws/l1_v3/funnel_l1_top50_KV-3_m3900.json --ranks 1,48 \
+      --cases-out l2_cases_probe_v3_KV-3.json --out funnel_l2_probe_v3_results.json      # проба по другому отбору уровня 1
+  python3 funnel_l2.py prepare --input funnel_l1_top50.json [--top 50] [--ranks 1,7] --out l2_cases.json
   python3 funnel_l2.py run --cases l2_cases.json --what geom,fea --shards 10 --shard 0,5 --workers "$NPROC" --out "$GTU_OUT"
   python3 funnel_l2.py run --cases l2_cases.json --what su2 --level coarse --shards 17 --shard 3 --job-max-min 420 --out "$GTU_OUT"
   python3 funnel_l2.py merge --cases l2_cases.json --in <папка частей> --what geom,fea[,su2] --shards 10 --out-dir <папка>
@@ -36,17 +38,28 @@ PFRACS = {"coarse": [0.6, 0.75, 0.9, 1.05], "medium": [0.5, 0.6, 0.7, 0.8, 0.9, 
 POINT_ITER = {"coarse": 3000, "medium": 6000}
 # критерии прохода уровня 2 (README, «Уровни 2-3»; оценки)
 PASS = dict(burst_120_min=1.0, life_h_min=25000.0, d_eta_su2_max=0.02, d_pi_su2_rel_max=0.05, mesh_ok=True)
+AX_ETA_P = 0.88                       # политропный КПД осевых ступеней перед центробежной (ОЦ), если уровень 1 не дал T входа (оценка)
+# сетка SU2 уровня 2 - тетраэдры impeller.py без пристенного призматического слоя (../platform/geom/bl_inflate.py, bl_build.py в
+# su2_commands не вызываются). Пока False, make_jobs_l23.py не выпускает задачи l2-su2-* отдельным файлом (ворота gates.su2)
+SU2_MESH_BL = False
+REPO = os.path.dirname(os.path.dirname(GTU))
 
 
 def _sha(p):
     return hashlib.sha256(open(p, "rb").read()).hexdigest()
 
 
+def _rel(p):
+    """путь от корня репозитория (если файл в нём), иначе имя файла"""
+    a = os.path.abspath(p)
+    return os.path.relpath(a, REPO) if a.startswith(REPO + os.sep) else os.path.basename(p)
+
+
 # =========================================================================== prepare
-def _stage_inlets(ml):
+def _stage_inlets(ml, T_start=T0_ISO, p_start=P0_ISO):
     """полные T и p на входе каждой ступени компрессора по степеням и политропным КПД одномерной модели (без потерь между
-    ступенями - оценка)"""
-    T, p, out = T0_ISO, P0_ISO, []
+    ступенями - оценка); T_start, p_start - вход первой неосевой ступени (у ОЦ - за осевыми ступенями)"""
+    T, p, out = T_start, p_start, []
     for st in ml:
         out.append((T, p))
         pr, ep = float(st["PRs"]), float(st.get("eta_p") or 0.85)
@@ -76,15 +89,32 @@ def variant_case(v):
     ml, geo, strg, c = v["meanline"]["compressor"], v["geometry"]["compressor"], v["strength"], v["concept"]
     cores = int(c.get("cores") or 1)
     G_core = float(v["G"]) / cores
-    inl = _stage_inlets(ml)
+    # одномерная модель уровня 1 пишет только неосевые ступени (центробежные, диагональные); геометрия - все ступени по порядку
+    # (у ОЦ сначала осевые). Ступень ml[k] - k-я неосевая ступень геометрии; номер ступени - по геометрии (как strength.comp)
+    nonax = [i for i, g in enumerate(geo) if g.get("type") != "осевая"]
+    if len(nonax) != len(ml):
+        raise ValueError(f"{key}: неосевых ступеней в геометрии {len(nonax)}, в одномерной модели {len(ml)}")
+    ml_by = {i: st for i, st in zip(nonax, ml)}
+    T_start, p_start, inlet_basis = T0_ISO, P0_ISO, "стандартные условия на входе двигателя"
+    if nonax and nonax[0] > 0:                     # осевые ступени перед первой неосевой: π осевой части = π / Π PRs неосевых
+        pi_ax = float(v["pi"]) / math.prod(float(st["PRs"]) for st in ml)
+        if pi_ax < 1.0:
+            raise ValueError(f"{key}: π осевой части {pi_ax:.3f} < 1 (π {v['pi']}, ступени {[st['PRs'] for st in ml]})")
+        w0 = next((w for w in strg.get("comp", []) if int(w.get("stage") or 0) == nonax[0] + 1 and w.get("T_in_C") is not None), None)
+        T_start = (float(w0["T_in_C"]) + 273.15) if w0 else T0_ISO * pi_ax ** ((GAMMA - 1) / (GAMMA * AX_ETA_P))
+        p_start = P0_ISO * pi_ax
+        inlet_basis = (f"за {nonax[0]} осевыми ступенями: π осевой части = π / Π PRs = {pi_ax:.4f}; T01 - "
+                       + ("strength.comp уровня 1 (T_in_C)" if w0 else f"политропа с η_p {AX_ETA_P} (оценка)") + "; без потерь между ступенями")
+    inl = dict(zip(nonax, _stage_inlets(ml, T_start, p_start)))
     stages, pending, disks = [], [], []
     solid = c["rotor_join"] in ("заодно", "сварка")
-    for i, (st, g) in enumerate(zip(ml, geo)):
+    for i, g in enumerate(geo):
         sid = f"{key}_c{i + 1}"
         if g.get("type") != "центробежная":
             pending.append(dict(id=sid, what=f"CFD ступени «{g.get('type')}»", why="нет генератора геометрии этой ступени (impeller.py - "
                                                                                    "только центробежное колесо)"))
             continue
+        st = ml_by[i]
         T01, p01 = inl[i]
         args = dict(m=round(G_core, 4), pr=round(float(st["PRs"]), 5), rpm=round(float(v["n_rpm"]), 1), d2=round(float(st["D2"]), 5),
                     z=int(round(float(st.get("Zfull") or g.get("blades")))), b2=round(float(st["b2"]), 5), beta2b=round(float(st["beta2b_deg"]), 3),
@@ -95,8 +125,12 @@ def variant_case(v):
         if st.get("dbl"):
             args["double_sided"] = True
         stages.append(dict(id=sid, stage=i + 1, stage_n=len(stages) + 1, args=args, meanline=dict(PRs=st["PRs"], eta_p=st.get("eta_p"), M1t=st.get("M1t"),
-                                                                          U2=st.get("U2"), phi=st.get("phi"))))
-    for w, st in zip(strg.get("comp", []), ml):
+                                                                          U2=st.get("U2"), phi=st.get("phi")),
+                           inlet_basis=inlet_basis if i == nonax[0] else "за предыдущей неосевой ступенью (PRs, η_p уровня 1)"))
+    for w in strg.get("comp", []):
+        st = ml_by.get(int(w["stage"]) - 1)          # колесо - по номеру ступени геометрии, а не по порядку списка
+        if st is None:
+            raise ValueError(f"{key}: strength.comp ступень {w['stage']} - не неосевая ступень геометрии")
         if w.get("material_data") in ("ti64", "in713c"):
             T_in = float(w.get("T_in_C") if w.get("T_in_C") is not None else 15.0)
             case = ST.disk_case(f"l2_{key}_c{w['stage']}", "comp", w["material_data"], v["n_rpm"], st["D2"], T_in, w["T_out_C"], solid)
@@ -104,7 +138,7 @@ def variant_case(v):
             disks.append(dict(id=f"{key}:comp{w['stage']}", case=case))
         else:
             pending.append(dict(id=f"{key}:comp{w['stage']}", what="прочность колеса компрессора",
-                                why=f"материал {w.get('material_data')} без данных в materials.json"))
+                                why=f"материал {w.get('material_data') or w.get('mat')} без данных в materials.json"))
     t = strg.get("turb") or {}
     if c["turb"] == "Р" and c.get("mat_tw") != "Si3N4" and t:
         D4 = v["meanline"]["turbine"].get("D4")
@@ -133,10 +167,18 @@ def variant_case(v):
                 pending=pending)
 
 
-def prepare(input_path, top, out, select=None):
-    """select - funnel_l2_results.json: только варианты l3_select (уровень 3), в его порядке; номер части = место в списке (slot)"""
+def prepare(input_path, top, out, select=None, ranks=None):
+    """select - funnel_l2_results.json: только варианты l3_select (уровень 3), в его порядке; номер части = место в списке (slot).
+    ranks - только варианты с этими div_rank (проба); часть - по div_rank, как у полного списка"""
     d = json.load(open(input_path, encoding="utf-8"))
     sel = sorted(d["selected"], key=lambda v: v["div_rank"])
+    if ranks:
+        want = sorted({int(r) for r in ranks})
+        have = {int(v["div_rank"]) for v in sel}
+        miss = [r for r in want if r not in have]
+        if miss:
+            raise ValueError(f"в {os.path.basename(input_path)} нет вариантов с div_rank {miss}")
+        sel = [v for v in sel if int(v["div_rank"]) in want]
     if select:
         keys = json.load(open(select, encoding="utf-8"))["l3_select"]
         by = {f"r{int(v['div_rank']):02d}_j{v['j']}": v for v in sel}
@@ -146,7 +188,8 @@ def prepare(input_path, top, out, select=None):
     doc = dict(title="уровень 2: задания по вариантам отбора уровня 1", date=DATE, kv=d.get("kv"), status="оценка",
                method="колёса - impeller.py --case custom по размерам одномерной модели уровня 1; диски - disk.py (сетка "
                       f"{MESH_L2['nr']}×{MESH_L2['nz']}); вход ступени - по степеням и политропным КПД (оценка)",
-               input=dict(file=os.path.basename(input_path), sha256=_sha(input_path), code_sha_l1=d.get("code_sha"), M=d.get("M")),
+               input=dict(file=os.path.basename(input_path), path=_rel(input_path), sha256=_sha(input_path), code_sha_l1=d.get("code_sha"),
+                          M=d.get("M"), ranks=(sorted({int(r) for r in ranks}) if ranks else None)),
                shard_rule=("вариант на месте slot списка l3_select -> часть slot % S" if select else
                            "вариант с номером r в порядке div_rank -> часть (r - 1) % S (одно деление)"),
                select=(dict(file=os.path.basename(select), sha256=_sha(select)) if select else None),
@@ -193,6 +236,19 @@ def run_geom(stages, work, workers, level="coarse", no_mesh=False):
                               summary=_impeller_summary(od), stderr_tail=(p.stderr[-600:] if p.returncode else ""))
     with ThreadPoolExecutor(max(1, workers)) as ex:
         return dict(ex.map(one, stages))
+
+
+def fea_preflight(disks):
+    """что помешает disk.py ещё до счёта: нет ccx; нет scipy при профиле pchip (так на AWS пропали все 416 случаев CalculiX уровня 1 v3,
+    прогон 20261203T204203Z-0c9f: ModuleNotFoundError scipy в контейнере). Возврат - список причин (пустой - можно считать)"""
+    import importlib.util
+    import shutil
+    bad = []
+    if disks and shutil.which("ccx") is None:
+        bad.append("нет ccx (apt-get install -y calculix-ccx)")
+    if any(d["case"].get("profile_interp") == "pchip" for d in disks) and importlib.util.find_spec("scipy") is None:
+        bad.append("нет scipy, а профили дисков - pchip (disk.py: scipy.interpolate.PchipInterpolator)")
+    return bad
 
 
 def run_fea(disks, work, workers):
@@ -264,6 +320,10 @@ def run(a):
     if "su2" in whats and a.base_strategy and not a.dry and not os.path.exists(a.base_strategy):
         # заглушка plan_sweep_WINNER.json до вердикта перебора разгона (ворота jobs_l2.json): отказ сразу, а не после сетки и базы
         raise SystemExit(f"нет стратегии разгона {a.base_strategy}: подставить план-победитель перебора (make_jobs_l23.py --sweep-plan)")
+    if "fea" in whats:
+        bad = fea_preflight([d for k in parse_shards(a.shard, a.shards) for v in mine(doc, a.shards, [k]) for d in v["disks"]])
+        if bad:                                   # отказ до счёта: иначе все диски части уйдут в error и машина отработает впустую
+            raise SystemExit("CalculiX не готов: " + "; ".join(bad))
     work = a.work or tempfile.mkdtemp(prefix="l2_")
     os.makedirs(a.out, exist_ok=True)
     for k in parse_shards(a.shard, a.shards):
@@ -384,22 +444,44 @@ def merge(a):
     return 0 if not problems else 2
 
 
-def probe(workers=4):
-    """короткая локальная проба (решение владельца: локально - только пробы): отобранные пробой уровня 1 (funnel_l1_top50.json, до 10)
-    -> l2_cases_probe_KV-3.json -> геометрия колёс без сетки (STEP) и disk.py, 2 части -> слияние -> funnel_l2_probe_results.json"""
-    cases = os.path.join(HERE, "l2_cases_probe_KV-3.json")
-    prepare(os.path.join(HERE, "funnel_l1_top50.json"), 10, cases)
-    tmp = tempfile.mkdtemp(prefix="l2_probe_")
+def probe(workers=4, input_path=None, top=10, ranks=None, cases_out=None, results_out=None, tmp_root=None, jobs_note=None):
+    """короткая локальная проба (решение владельца: локально - только пробы): варианты отбора уровня 1 -> задания -> геометрия колёс
+    без сетки (STEP) и disk.py, 2 части -> слияние -> итог пробы. По умолчанию - как раньше: отобранные пробой уровня 1
+    (funnel_l1_top50.json, до 10) -> l2_cases_probe_KV-3.json, funnel_l2_probe_results.json. input_path, ranks (div_rank), cases_out,
+    results_out - проба по другому отбору (например, L1 v3) без порчи файлов прежней пробы; tmp_root - где STEP и рабочие папки
+    (удаляются после пробы)"""
+    input_path = input_path or os.path.join(HERE, "funnel_l1_top50.json")
+    cases = cases_out or os.path.join(HERE, "l2_cases_probe_KV-3.json")
+    results_out = results_out or os.path.join(HERE, "funnel_l2_probe_results.json")
+    if os.path.abspath(cases) == os.path.abspath(results_out):
+        raise ValueError("файл заданий и итог пробы - один путь")
+    doc = prepare(input_path, top, cases, ranks=ranks)
+    if tmp_root:
+        os.makedirs(tmp_root, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="l2_probe_", dir=tmp_root)
     try:
+        t0 = time.time()
         run(argparse.Namespace(cases=cases, what="geom,fea", shards=2, shard="all", workers=workers, level="coarse", no_mesh=True,
                                base_strategy=None, job_max_min=60.0, dry=False, stage=None, pfracs=None, tag="",
                                work=os.path.join(tmp, "w"), out=os.path.join(tmp, "parts")))
         rc = merge(argparse.Namespace(cases=cases, inp=os.path.join(tmp, "parts"), what="geom,fea", shards=2, out_dir=tmp))
         r = json.load(open(os.path.join(tmp, "funnel_l2_results.json"), encoding="utf-8"))
-        r["title"] = "уровень 2: короткая локальная проба (отобранные пробой уровня 1; геометрия без сетки, disk.py)"
+        # время по колёсам и дискам - для сметы задач geom+fea (make_jobs_l23.py)
+        tm = dict(geom_s=[], fea_s=[])
+        for p in sorted(glob.glob(os.path.join(tmp, "parts", "funnel_l2_*.json"))):
+            pr = json.load(open(p, encoding="utf-8"))["results"]
+            tm["geom_s"] += [x.get("seconds") for x in pr.get("geom", {}).values() if x.get("seconds") is not None]
+            tm["fea_s"] += [x.get("seconds") for x in pr.get("fea", {}).values() if x.get("seconds") is not None]
+        r["timing"] = dict(wall_s=round(time.time() - t0, 1), workers=workers, geom_step_s=sorted(tm["geom_s"]), fea_disk_s=sorted(tm["fea_s"]),
+                           note="настенное время на общем контейнере; колёса - STEP без сетки, по одному потоку impeller.py на колесо")
+        default = input_path == os.path.join(HERE, "funnel_l1_top50.json")
+        r["title"] = ("уровень 2: короткая локальная проба (отобранные пробой уровня 1; геометрия без сетки, disk.py)" if default else
+                      f"уровень 2: короткая локальная проба по {os.path.basename(input_path)} ({doc['n_variants']} вар.; геометрия без сетки, disk.py)")
         r["probe_note"] = ("локальная проба на 4 ядрах: колёса - только STEP (--no-mesh), SU2 не считался; полный уровень 2 - задачи AWS "
-                           "jobs_l2.json по 50 разным слитого уровня 1")
-        with open(os.path.join(HERE, "funnel_l2_probe_results.json"), "w", encoding="utf-8") as fh:
+                           + (jobs_note or "jobs_l2.json по 50 разным слитого уровня 1"))
+        r["probe_input"] = dict(file=_rel(input_path), sha256=_sha(input_path), ranks=(sorted({int(x) for x in ranks}) if ranks else None),
+                                top=top, cases=_rel(cases))
+        with open(results_out, "w", encoding="utf-8") as fh:
             json.dump(r, fh, ensure_ascii=False, indent=1)
         return rc
     finally:
@@ -410,10 +492,19 @@ def probe(workers=4):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sp = ap.add_subparsers(dest="cmd", required=True)
-    sp.add_parser("probe")
+    pb = sp.add_parser("probe")
+    pb.add_argument("--input", default=None, help="отбор уровня 1 (по умолчанию funnel_l1_top50.json - проба уровня 1)")
+    pb.add_argument("--top", type=int, default=10)
+    pb.add_argument("--ranks", default=None, help="div_rank вариантов через запятую (например 1,48)")
+    pb.add_argument("--cases-out", default=None, help="файл заданий пробы (по умолчанию l2_cases_probe_KV-3.json)")
+    pb.add_argument("--out", default=None, help="итог пробы (по умолчанию funnel_l2_probe_results.json)")
+    pb.add_argument("--workers", type=int, default=4)
+    pb.add_argument("--tmp", default=None, help="папка для STEP и рабочих файлов (удаляются)")
+    pb.add_argument("--jobs-note", default=None, help="какой файл задач AWS - полный уровень 2 (в probe_note)")
     p = sp.add_parser("prepare")
     p.add_argument("--input", required=True)
     p.add_argument("--top", type=int, default=50)
+    p.add_argument("--ranks", default=None, help="только варианты с этими div_rank через запятую")
     p.add_argument("--out", required=True)
     p.add_argument("--select", default=None, help="funnel_l2_results.json: задания уровня 3 - только l3_select")
     r = sp.add_parser("run")
@@ -439,14 +530,15 @@ def main(argv=None):
     m.add_argument("--shards", type=int, required=True)
     m.add_argument("--out-dir", required=True)
     a = ap.parse_args(argv)
+    ranks = [int(x) for x in a.ranks.split(",") if x.strip()] if getattr(a, "ranks", None) else None
     if a.cmd == "prepare":
-        d = prepare(a.input, a.top, a.out, a.select)
+        d = prepare(a.input, a.top, a.out, a.select, ranks)
         print(a.out, d["n_variants"], "вариантов,", d["n_stages"], "колёс,", d["n_disks"], "дисков; ожидают:", dict(d["n_pending"]))
         return 0
     if a.cmd == "run":
         return run(a)
     if a.cmd == "probe":
-        return probe()
+        return probe(a.workers, a.input, a.top, ranks, a.cases_out, a.out, a.tmp, a.jobs_note)
     return merge(a)
 
 

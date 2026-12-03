@@ -1,0 +1,158 @@
+{
+ "title": "уровень 2: короткая локальная проба по funnel_l1_top50_KV-3_m3900.json (2 вар.; геометрия без сетки, disk.py)",
+ "date": "2026-11-14",
+ "status": "оценка",
+ "method": "колёса - impeller.py --case custom (STEP, без сетки - локальная проба); диски - disk.py (CalculiX, осесимметричная модель, сетка 80×12; диски осевых ступеней - равнопрочный профиль, обод при температуре лопатки - верхняя граница); SU2 - char_points.py (если задано). Всё - оценка",
+ "software": "python 3.13.18; impeller.py, disk.py (ccx), char_points.py узлов платформы",
+ "inputs": [
+  {
+   "file": "l2_cases_probe_v3_KV-3.json",
+   "sha256": "6d637e161a29fa3e818c8c882c3a149862031c06fe6549e2d3e920cd0e5cdfa4",
+   "source": {
+    "file": "funnel_l1_top50_KV-3_m3900.json",
+    "path": "routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json",
+    "sha256": "33b4fbc2522c954bb949497dd5e1e8afb9f19de55f461eef0fa90910f7c2d09e",
+    "code_sha_l1": "1d80ec429e1d2b0d",
+    "M": 3900,
+    "ranks": [
+     1,
+     48
+    ]
+   }
+  },
+  {
+   "part": "fea:s0",
+   "seconds": 52.8,
+   "nproc": 4
+  },
+  {
+   "part": "fea:s1",
+   "seconds": 24.3,
+   "nproc": 4
+  },
+  {
+   "part": "geom:s0",
+   "seconds": 52.8,
+   "nproc": 4
+  },
+  {
+   "part": "geom:s1",
+   "seconds": 24.3,
+   "nproc": 4
+  }
+ ],
+ "whats": [
+  "geom",
+  "fea"
+ ],
+ "shards": 2,
+ "completeness": {
+  "ok": true,
+  "problems": []
+ },
+ "pass_rule": {
+  "burst_120_min": 1.0,
+  "life_h_min": 25000.0,
+  "d_eta_su2_max": 0.02,
+  "d_pi_su2_rel_max": 0.05,
+  "mesh_ok": true
+ },
+ "n": 2,
+ "n_pass": 0,
+ "l3_select": [],
+ "l3_rule": "прошедшие по убыванию оценки уровня 1, не больше 2 на архетип, до 10 (не меньше 5 - иначе точка остановки)",
+ "rows": [
+  {
+   "key": "r01_j131",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:поковка/литьё|картридж",
+   "score_l1": 5.5709,
+   "eta_th_shaft_pct": 32.276,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 3949 ч < 25000"
+   ],
+   "geom_ok": true,
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.363,
+     "life_local_h": null,
+     "vm_max_MPa": 568.953
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.868,
+     "life_local_h": 3948.689,
+     "vm_max_MPa": 1213.883
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.981,
+     "life_local_h": 11404553.785,
+     "vm_max_MPa": 1016.559
+    }
+   },
+   "burst_120_min": 0.868349124446438,
+   "life_h_min": 3948.689043257567,
+   "pass": false
+  },
+  {
+   "key": "r48_j2860",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:печать/печать|картридж",
+   "score_l1": 4.5674,
+   "eta_th_shaft_pct": 37.046,
+   "fails": [
+    "геометрия колеса не построена"
+   ],
+   "geom_ok": false,
+   "fea": {
+    "comp4": {
+     "burst_margin_120": 1.422,
+     "life_local_h": null,
+     "vm_max_MPa": 533.661
+    },
+    "turb": {
+     "burst_margin_120": 1.305,
+     "life_local_h": 154253.269,
+     "vm_max_MPa": 441.613
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.149,
+     "life_local_h": 2699800.358,
+     "vm_max_MPa": 849.663
+    }
+   },
+   "burst_120_min": 1.1490105921142977,
+   "life_h_min": 154253.2690551452,
+   "pass": false
+  }
+ ],
+ "timing": {
+  "wall_s": 77.1,
+  "workers": 4,
+  "geom_step_s": [
+   21.9,
+   48.9,
+   50.4
+  ],
+  "fea_disk_s": [
+   2.09,
+   2.32,
+   2.36,
+   2.37,
+   2.44,
+   2.45
+  ],
+  "note": "настенное время на общем контейнере; колёса - STEP без сетки, по одному потоку impeller.py на колесо"
+ },
+ "probe_note": "локальная проба на 4 ядрах: колёса - только STEP (--no-mesh), SU2 не считался; полный уровень 2 - задачи AWS jobs_l2_v3.json по 50 разным L1 v3 (aws/l1_v3)",
+ "probe_input": {
+  "file": "routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json",
+  "sha256": "33b4fbc2522c954bb949497dd5e1e8afb9f19de55f461eef0fa90910f7c2d09e",
+  "ranks": [
+   1,
+   48
+  ],
+  "top": 10,
+  "cases": "routes/gtu/funnel/l2_cases_probe_v3_KV-3.json"
+ }
+}
