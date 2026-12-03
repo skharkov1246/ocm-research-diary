@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 532,
-    "total_bytes": 34421100,
+    "datasets": 535,
+    "total_bytes": 35089876,
     "results_files": 214,
     "results_with_script": 69,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 212,
+      "не определён": 215,
       "прочее": 25
     }
   },
@@ -8959,6 +8959,105 @@
       "last_change": "2026-12-03",
       "last_author": "Claude",
       "last_commit": "4fb4b94"
+    },
+    {
+      "path": "routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_KV-1_n200000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 660459,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "kv",
+        "n",
+        "seed",
+        "fingerprint",
+        "code_sha",
+        "weights",
+        "params",
+        "how_to_rebuild",
+        "summary",
+        "simple_profile",
+        "selected"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "44e083c"
+    },
+    {
+      "path": "routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_KV-3_n200000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 4276,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "kv",
+        "n",
+        "seed",
+        "fingerprint",
+        "code_sha",
+        "weights",
+        "params",
+        "how_to_rebuild",
+        "summary",
+        "simple_profile",
+        "selected"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "44e083c"
+    },
+    {
+      "path": "routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_KV-6_n100000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 4041,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "kv",
+        "n",
+        "seed",
+        "fingerprint",
+        "code_sha",
+        "weights",
+        "params",
+        "how_to_rebuild",
+        "summary",
+        "simple_profile",
+        "selected"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "44e083c"
     },
     {
       "path": "routes/gtu/funnel/l0_v3_probe/funnel_l0_results_KV-1_n300.json",
