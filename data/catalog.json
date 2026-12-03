@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 674,
-    "total_bytes": 77070355,
+    "datasets": 675,
+    "total_bytes": 77496998,
     "results_files": 223,
     "results_with_script": 69,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 354,
+      "не определён": 355,
       "прочее": 25
     }
   },
@@ -9551,7 +9551,7 @@
       ],
       "last_change": "2026-12-03",
       "last_author": "Claude",
-      "last_commit": "f7a4007"
+      "last_commit": "79b6cd4"
     },
     {
       "path": "routes/gtu/funnel/aws/RUNS.json",
@@ -9978,7 +9978,7 @@
       "path": "routes/gtu/funnel/funnel_l2_probe_v3_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
-      "bytes": 4612,
+      "bytes": 7469,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -9987,7 +9987,9 @@
         "status",
         "method",
         "software",
+        "code_sha256",
         "inputs",
+        "skipped_lost",
         "whats",
         "shards",
         "completeness",
@@ -9996,6 +9998,8 @@
         "n_pass",
         "l3_select",
         "l3_rule",
+        "l3_select_strength_unchecked",
+        "strength_unchecked_rule",
         "rows",
         "timing",
         "probe_note",
@@ -10008,7 +10012,7 @@
       ],
       "last_change": "2026-12-03",
       "last_author": "Claude",
-      "last_commit": "ddee0ae"
+      "last_commit": "79b6cd4"
     },
     {
       "path": "routes/gtu/funnel/jobs_l0_debug.json",
@@ -10378,7 +10382,7 @@
       "path": "routes/gtu/funnel/jobs_l2_v3.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 46310,
+      "bytes": 54317,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -10397,7 +10401,7 @@
       ],
       "last_change": "2026-12-03",
       "last_author": "Claude",
-      "last_commit": "ddee0ae"
+      "last_commit": "79b6cd4"
     },
     {
       "path": "routes/gtu/funnel/jobs_l2.json",
@@ -12385,7 +12389,7 @@
       ],
       "last_change": "2026-12-03",
       "last_author": "Claude",
-      "last_commit": "f7a4007"
+      "last_commit": "79b6cd4"
     },
     {
       "path": "routes/gtu/funnel/READY_L0.json",
@@ -14102,6 +14106,33 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "3b8a3ed"
+    },
+    {
+      "path": "routes/gtu/platform/su2/aws/su2_factorial_v2_20261203T190458Z-379b.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 415779,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "about",
+        "created_utc",
+        "runs",
+        "pairs",
+        "repeat",
+        "stopped_by_time",
+        "duplicates_ignored",
+        "success_runs",
+        "verdicts",
+        "rows",
+        "effects",
+        "combos_ranked",
+        "run_id",
+        "itype_by_job"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "f52ef5b"
     },
     {
       "path": "routes/gtu/platform/su2/jobs_aws_su2_kv3_factorial.json",
