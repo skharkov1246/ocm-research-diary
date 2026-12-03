@@ -44,6 +44,15 @@ CASES = {
                                   "frame3_point_results.json → turbine.options.3.stages[0].h_rotor_in_m"),
     "liner": dict(Lx=0.10, H=0.06, title="участок жаровой трубы у первичной зоны (развёртка 100 × 60 мм)",
                   d_max=2.5e-3, src="organic/thermal/vascular.py: A['liner'] (оценка)"),
+    # случаи класса K / K2 (evo_flow.py): развёртка стороны = 1,2 хорды, как у СА в vascular.py (оценка)
+    "ngv2": dict(Lx=1.2 * 0.040, H=0.0517722, title="сторона лопатки СА 2-й ступени (развёртка 48 × 51,8 мм)",
+                 d_max=1.6e-3, src="хорда 40 мм как vascular.py A['ngv'] (оценка); высота — frame3_point_results.json → "
+                                   "turbine.options.3.stages[1].h_rotor_in_m"),
+    "blade1": dict(Lx=1.2 * 0.0433323, H=0.0339222, title="сторона рабочей лопатки 1-й ступени (развёртка 52 × 33,9 мм)",
+                   d_max=1.6e-3, src="хорда 43,3 мм и высота 33,9 мм — средняя линия evo/blades (meanline_l1.ax_turbine, гены "
+                                     "облика frame3: chord_R, (H2 + H3)/2; расчёт 03.12.2026); 1,2 хорды — оценка"),
+    "blade2": dict(Lx=1.2 * 0.0433323, H=0.0645100, title="сторона рабочей лопатки 2-й ступени (развёртка 52 × 64,5 мм)",
+                   d_max=1.6e-3, src="то же для ступени 2: chord_R 43,3 мм, (H2 + H3)/2 = 64,5 мм (расчёт 03.12.2026)"),
 }
 
 ARCH = ("parallel", "dichotomous", "fishbone", "htree", "reticulate")
