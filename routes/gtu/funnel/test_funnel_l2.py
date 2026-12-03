@@ -137,3 +137,165 @@ def test_merge_l1_applies_aws_fea(tmp_path):
     by, n_bad = M1.apply_fea_results(recs, str(p))
     assert n_bad == 1 and not recs[0]["feasible"] and "fea_burst" in recs[0]["reject"] and "comp1: 0.95" in recs[0]["reject_detail"]
     assert recs[1]["feasible"] and recs[2]["feasible"] and set(by) == {1, 2, 3}
+
+
+# --------------------------------------------------------------------------- вход L1 v3: ОЦ, выбор по div_rank, проба, отказ до счёта
+def _variant_oc(r):
+    """придуманный вариант ОЦ (SYNTHETIC): две осевые ступени и центробежная; одномерная модель уровня 1 - только центробежная"""
+    v = _variant(r, arch="безмасляный", turb="Р")
+    st = v["meanline"]["compressor"][0]
+    v["meanline"]["compressor"] = [dict(st, PRs=3.0)]
+    v["pi"] = 9.0                                                                     # π осевой части = 9 / 3 = 3
+    v["geometry"]["compressor"] = [dict(stage=1, type="осевая", D=0.3), dict(stage=2, type="осевая", D=0.32),
+                                   dict(stage=3, type="центробежная", blades=9, splitters=9)]
+    v["strength"]["comp"] = [dict(stage=3, material_data="ti64", T_in_C=120.0, T_out_C=260.0)]
+    v["strength"]["turb"] = dict(T_blade_C=900.0, T_rim_C=900.0)
+    v["concept"]["mat_tw"] = "CM247LC"
+    return v
+
+
+def _top50(tmp_path, variants, name="top50_SYNTHETIC.json"):
+    p = tmp_path / name
+    p.write_text(json.dumps(dict(kv="KV-3", M=len(variants), code_sha="SYNTHETIC", selected=variants), ensure_ascii=False))
+    return str(p)
+
+
+def test_prepare_oc_centrifugal_behind_axial(tmp_path):
+    """центробежное колесо ОЦ не теряется: ml[0] - третья ступень геометрии; вход - за осевой частью (π / Π PRs), T - уровня 1"""
+    doc = L2.prepare(_top50(tmp_path, [_variant_oc(1)]), 50, str(tmp_path / "c.json"))
+    v = doc["variants"][0]
+    assert [s["id"] for s in v["stages"]] == ["r01_j101_c3"] and v["stages"][0]["stage"] == 3
+    a = v["stages"][0]["args"]
+    assert a["p01"] == pytest.approx(3 * 101325.0, rel=1e-6) and a["t01"] == pytest.approx(393.15)
+    assert "осевыми" in v["stages"][0]["inlet_basis"]
+    assert sorted(p["id"] for p in v["pending"] if p["what"].startswith("CFD ступени")) == ["r01_j101_c1", "r01_j101_c2"]
+    assert {d["id"].split(":")[1] for d in v["disks"]} == {"comp3", "turb", "pt_disc"}  # радиальная турбина - диск rturb
+
+
+def test_prepare_oc_inlet_without_level1_T(tmp_path):
+    v = _variant_oc(1)
+    v["strength"]["comp"][0].pop("T_in_C")
+    doc = L2.prepare(_top50(tmp_path, [v]), 50, str(tmp_path / "c.json"))
+    a = doc["variants"][0]["stages"][0]["args"]
+    assert a["t01"] == pytest.approx(288.15 * 3.0 ** (0.4 / (1.4 * L2.AX_ETA_P)), abs=0.01)
+
+
+def test_prepare_stage_count_mismatch_refused(tmp_path):
+    v = _variant_oc(1)
+    v["meanline"]["compressor"].append(dict(v["meanline"]["compressor"][0]))       # 2 записи на 1 неосевую ступень
+    with pytest.raises(ValueError):
+        L2.prepare(_top50(tmp_path, [v]), 50, str(tmp_path / "c.json"))
+
+
+def test_prepare_ranks(tmp_path):
+    src = _top50(tmp_path, [_variant(r) for r in range(1, 8)])
+    doc = L2.prepare(src, 50, str(tmp_path / "c.json"), ranks=[5, 2])
+    assert [v["div_rank"] for v in doc["variants"]] == [2, 5] and doc["input"]["ranks"] == [2, 5]
+    assert [v["key"] for v in L2.mine(doc, 2, [1])] == ["r02_j102"]                  # часть - по div_rank, как у полного списка
+    with pytest.raises(ValueError):
+        L2.prepare(src, 50, str(tmp_path / "c2.json"), ranks=[9])
+
+
+def test_probe_custom_paths_keep_default_files(tmp_path, monkeypatch):
+    """проба по другому отбору пишет свои файлы и не трогает файлы прежней пробы (geom и CalculiX подменены - SYNTHETIC)"""
+    defaults = [os.path.join(HERE, f) for f in ("l2_cases_probe_KV-3.json", "funnel_l2_probe_results.json")]
+    before = {p: (L2._sha(p) if os.path.exists(p) else None) for p in defaults}
+    monkeypatch.setattr(L2, "fea_preflight", lambda disks: [])
+    monkeypatch.setattr(L2, "run_geom", lambda st, *a, **k: {s["id"]: dict(rc=0, seconds=1.0) for s in st})
+    monkeypatch.setattr(L2, "run_fea", lambda ds, *a, **k: {d["id"]: dict(burst_margin_120=1.2, life_local_h=1e6, seconds=0.5) for d in ds})
+    src = _top50(tmp_path, [_variant(r) for r in range(1, 6)] + [_variant_oc(6)])
+    cases, res = tmp_path / "cases_probe.json", tmp_path / "probe_results.json"
+    rc = L2.probe(2, src, 10, [1, 6], str(cases), str(res), str(tmp_path / "t"), "SYNTHETIC")
+    r = json.load(open(res, encoding="utf-8"))
+    assert rc == 0 and r["n"] == 2 and r["probe_input"]["ranks"] == [1, 6] and r["timing"]["fea_disk_s"]
+    assert json.load(open(cases, encoding="utf-8"))["n_variants"] == 2
+    assert {p: (L2._sha(p) if os.path.exists(p) else None) for p in defaults} == before
+    assert not os.listdir(tmp_path / "t")                                             # рабочие папки удалены
+
+
+def test_fea_preflight(monkeypatch):
+    import importlib.util, shutil as sh
+    disks = [dict(id="x", case=dict(profile_interp="pchip"))]
+    monkeypatch.setattr(sh, "which", lambda name: None)
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
+    bad = L2.fea_preflight(disks)
+    assert any("ccx" in b for b in bad) and any("scipy" in b for b in bad)
+    assert L2.fea_preflight([]) == []
+
+
+def test_run_refuses_before_compute(cases, tmp_path, monkeypatch):
+    _, cp = cases
+    monkeypatch.setattr(L2, "fea_preflight", lambda disks: ["нет scipy (SYNTHETIC)"])
+    called = []
+    monkeypatch.setattr(L2, "run_fea", lambda *a, **k: called.append(1) or {})
+    args = L2.argparse.Namespace(cases=cp, what="geom,fea", shards=2, shard="all", workers=1, level="coarse", no_mesh=True, base_strategy=None,
+                                 job_max_min=60.0, dry=False, stage=None, pfracs=None, tag="", work=str(tmp_path / "w"), out=str(tmp_path / "o"))
+    with pytest.raises(SystemExit):
+        L2.run(args)
+    assert not called
+
+
+def test_run_geom_retries_without_step_on_signal(cases, tmp_path, monkeypatch):
+    """impeller.py убит сигналом (сбой при записи STEP) - повтор с --no-step, колесо в счёт, пометка step_ok = False"""
+    doc, cp = cases
+    st = doc["variants"][0]["stages"][:1]
+    calls = []
+
+    def fake_run(cmd, **k):
+        calls.append(cmd)
+        return L2.subprocess.CompletedProcess(cmd, -11 if "--no-step" not in cmd else 0, "", "SYNTHETIC segfault")
+    monkeypatch.setattr(L2.subprocess, "run", fake_run)
+    r = L2.run_geom(st, str(tmp_path / "w"), 1, no_mesh=True)[st[0]["id"]]
+    assert r["rc"] == 0 and r["step_ok"] is False and r["first_rc"] == -11 and "--no-step" in calls[1]
+    S = 1
+    pdir = tmp_path / "parts"
+    pdir.mkdir()
+    geom = {s["id"]: dict(rc=0) for v in doc["variants"] for s in v["stages"]}
+    geom[st[0]["id"]] = r
+    fea = {d["id"]: dict(burst_margin_120=1.2, life_local_h=1e6) for v in doc["variants"] for d in v["disks"]}
+    _part(pdir / "funnel_l2_t_s0.json", cp, 0, S, dict(geom=geom, fea=fea))
+    assert L2.merge(L2.argparse.Namespace(cases=cp, inp=str(pdir), what="geom,fea", shards=S, out_dir=str(tmp_path / "m"))) == 0
+    row = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))["rows"][0]
+    assert row["geom_ok"] and row["pass"] and "STEP" in row["notes"][0]
+
+
+def test_make_jobs_l2_only_from_cases(cases, tmp_path):
+    """jobs по готовому файлу заданий: в jobs - только geom+fea, части покрыты ровно по разу; SU2 - за воротами; отказы"""
+    import make_jobs_l23 as MJ
+    doc, cp = cases
+    top = str(tmp_path / "top50_SYNTHETIC.json")
+    fea = tmp_path / "fea_SYNTHETIC.json"
+    fea.write_text(json.dumps(dict(results=[dict(key="j101:comp1", error="ModuleNotFoundError: No module named 'scipy'"),
+                                            dict(key="j999:comp1", result=dict(burst_margin_120=0.9))]), ensure_ascii=False))
+    d = MJ.level2_from_cases(top, cp, "syn", 10, 3, 10, l1_fea=str(fea))
+    assert [j["name"] for j in d["jobs"]] == ["l2-syn-geomfea-m0", "l2-syn-geomfea-m1", "l2-syn-geomfea-m2"]
+    got = sorted(int(x) for j in d["jobs"] for x in j["command"].split("--shard ")[1].split()[0].split(","))
+    assert got == list(range(10))                                                     # каждая часть - ровно в одной задаче
+    assert all("--what su2" not in j["command"] for j in d["jobs"])
+    g = d["su2_gated"]
+    assert len(g["jobs"]) == 10 and not g["gates"]["mesh_bl"]["ok"] and all("--what su2" in j["command"] for j in g["jobs"])
+    assert d["l1_fea"]["errors"] == 1 and d["l1_fea"]["top50_cases"] == 1 and d["l1_fea"]["top50_computed"] == 0
+    assert d["estimate"]["wheels"] == 14 and d["estimate"]["disks"] == 28 and d["estimate"]["upper_bound_usd"]["total"] > 0
+    with pytest.raises(SystemExit):
+        MJ.su2_release(d, str(tmp_path / "su2.json"))                                 # ворота закрыты - отказ
+    with pytest.raises(SystemExit):
+        MJ.level2_from_cases(top, cp, "syn", 9, 3, 10)                                # меньше 10 частей
+    other = _top50(tmp_path, [_variant(r) for r in range(1, 4)], "other_SYNTHETIC.json")
+    with pytest.raises(SystemExit):
+        MJ.level2_from_cases(other, cp, "syn", 10, 3, 10)                             # задания собраны не по этому отбору
+
+
+def test_jobs_l2_v3_file():
+    p = os.path.join(HERE, "jobs_l2_v3.json")
+    if not os.path.exists(p):
+        pytest.skip("jobs_l2_v3.json ещё не собран (make_jobs_l23.py --v3)")
+    d = json.load(open(p, encoding="utf-8"))
+    assert d["plan_check"]["exit_code"] == 0 and d["jobs"]
+    assert all("geomfea" in j["name"] and "--what geom,fea" in j["command"] for j in d["jobs"])
+    assert all(set(j) <= {"name", "command", "max_min", "container", "container_setup", "disk_gb", "python", "pip"} for j in d["jobs"])
+    S = d["input"]["shards"]["geomfea"]
+    got = sorted(int(x) for j in d["jobs"] for x in j["command"].split("--shard ")[1].split()[0].split(","))
+    assert S >= 10 and got == list(range(S))
+    cases = os.path.join(L2.REPO, d["input"]["cases"])
+    assert L2._sha(cases) == d["input"]["cases_sha256"]                              # задания не менялись после сборки файла задач
+    assert d["su2_gated"]["jobs"] and not all(v["ok"] for k, v in d["su2_gated"]["gates"].items() if isinstance(v, dict))

@@ -193,7 +193,10 @@ V3 = dict(top50=f"{REL}/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json", cases=f"{REL
           probe=f"{REL}/funnel_l2_probe_v3_results.json", results_dir=f"{REL}/aws/l2_v3",
           l1_runs="L1 v3: AWS 20261203T170853Z-503a (уровень 1, M = 3900) + 20261203T204203Z-0c9f (CalculiX лучших 300)")
 # колесо с сеткой coarse в один поток impeller.py (run_geom: по потоку на колесо, колёса части - параллельно)
-T_WHEEL_S = dict(expected=None, sizing=None, basis=None)          # заполняется ниже: замер (локально) и запас
+T_WHEEL_S = dict(expected=65.0, sizing=195.0, basis=(
+    "замер 03.12.2026 на общем контейнере 4 ядра, impeller.py --level coarse --threads 1 (STEP + сетка), колёса пробы L1 v3: r01_j131_c1 "
+    "52,5 с (133 869 узлов), r01_j131_c2 40,4 с (121 746 узлов); r48_j2860_c4 - сбой STEP 38,9 с + повтор без STEP 24,7 с (187 558 узлов); "
+    "ожидаемо - наибольшее со сбоем и повтором (65 с), для запаса ×3"))
 T_DISK_S_DEFAULT = 10.0                                            # если нет итога пробы (оценка)
 MIN_SHARDS = 10                                                    # дробление прогона: не меньше 10 частей
 
@@ -600,15 +603,58 @@ def runs_index(b, l2, l3):
                 done=done, todo=todo, how_to_regenerate=f"python3 {REL}/make_jobs_l23.py")
 
 
+def main_l2_only(a):
+    """один файл задач уровня 2 (--l2-only, --v3): jobs_l2.json, jobs_l3.json, funnel_budget.json, aws/RUNS.json не трогаются"""
+    base = V3 if a.v3 else {}
+    top50, cases = a.top50 or base.get("top50"), a.cases or base.get("cases")
+    out, tag = a.out_l2 or base.get("out"), a.tag or base.get("tag")
+    if not (top50 and cases and out and tag):
+        raise SystemExit("--l2-only: нужны --top50, --cases, --out-l2, --tag (или --v3)")
+    if os.path.basename(out) in ("jobs_l2.json", "jobs_l3.json") or os.path.dirname(out):
+        raise SystemExit(f"--out-l2 {out}: только новое имя файла в папке узла (jobs_l2.json и jobs_l3.json не затираются)")
+    doc = level2_from_cases(top50, cases, tag, a.shards, a.machines, a.su2_shards, l1_fea=a.l1_fea or base.get("l1_fea"),
+                            probe=a.probe or base.get("probe"), results_dir=base.get("results_dir"), l1_runs=base.get("l1_runs"))
+    path = os.path.join(HERE, out)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    doc["plan_check"] = J0.plan_check(path, a.plan_out)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    e, s = doc["estimate"], doc["su2_gated"]["estimate"]
+    print(f"{out}: {len(doc['jobs'])} задач geom+fea ({doc['input']['variants']} вариантов, {e['wheels']} колёс, {e['disks']} дисков, "
+          f"{a.shards} частей); ожидаемо {e['usd']['total_expected']}, план. {e['usd_planning']}, верхняя граница {e['upper_bound_usd']['total']} "
+          f"долл.; plan: код {doc['plan_check']['exit_code']}")
+    print(f"  su2_gated (за воротами): {len(doc['su2_gated']['jobs'])} задач, ожидаемо {s['usd']['total_expected']}, план. {s['usd_planning']}, "
+          f"верхняя граница {s['upper_bound_usd']} долл.; ворота: " +
+          ", ".join(f"{k} {'открыты' if v['ok'] else 'закрыты'}" for k, v in doc["su2_gated"]["gates"].items() if isinstance(v, dict)))
+    if a.su2_out:
+        su2_release(doc, os.path.join(HERE, a.su2_out))
+    return doc["plan_check"]["exit_code"]
+
+
 def main(argv=None):
     global SWEEP_PLAN
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--l3-slots", type=int, default=5)
     ap.add_argument("--sweep-plan", default=None, help="план-победитель перебора разгона SU2 (путь в репозитории)")
     ap.add_argument("--plan-out", default=os.environ.get("TMPDIR", "/tmp"))
+    ap.add_argument("--l2-only", action="store_true", help="только файл задач уровня 2 по --top50 и --cases (остальные файлы не трогаются)")
+    ap.add_argument("--v3", action="store_true", help="--l2-only по отбору L1 v3 (aws/l1_v3) -> jobs_l2_v3.json")
+    ap.add_argument("--top50", default=None, help="отбор уровня 1 (путь от корня репозитория)")
+    ap.add_argument("--cases", default=None, help="файл заданий funnel_l2.py prepare (путь от корня репозитория)")
+    ap.add_argument("--out-l2", default=None, help="имя файла задач в папке узла (не jobs_l2.json)")
+    ap.add_argument("--tag", default=None, help="метка в именах задач l2-<метка>-*")
+    ap.add_argument("--shards", type=int, default=SHARDS_GEOMFEA, help=f"частей геометрии+прочности (не меньше {MIN_SHARDS})")
+    ap.add_argument("--machines", type=int, default=MACH_GEOMFEA, help="машин геометрии+прочности")
+    ap.add_argument("--su2-shards", type=int, default=SHARDS_SU2_L2, help=f"частей SU2 в блоке su2_gated (не меньше {MIN_SHARDS})")
+    ap.add_argument("--l1-fea", default=None, help="итог CalculiX уровня 1 (strength_l1.run_cases) - в блок l1_fea")
+    ap.add_argument("--probe", default=None, help="итог пробы funnel_l2.py probe - время диска для сметы")
+    ap.add_argument("--su2-out", default=None, help="выпустить su2_gated отдельным файлом (отказ, пока ворота закрыты)")
     a = ap.parse_args(argv)
     if a.sweep_plan:
         SWEEP_PLAN = a.sweep_plan
+    if a.v3 or a.l2_only:
+        return main_l2_only(a)
     if not 5 <= a.l3_slots <= 10:
         raise SystemExit("уровень 3 - от 5 до 10 вариантов")
     docs = {"jobs_l2.json": level2(), "jobs_l3.json": level3(a.l3_slots)}

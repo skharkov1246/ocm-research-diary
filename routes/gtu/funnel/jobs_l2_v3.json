@@ -1,0 +1,724 @@
+{
+ "_comment": "Уровень 2 воронки по отбору routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json (L1 v3: AWS 20261203T170853Z-503a (уровень 1, M = 3900) + 20261203T204203Z-0c9f (CalculiX лучших 300)). Раннер берёт только defaults и jobs: здесь - геометрия колёс и прочность дисков (2 машины, 10 частей). SU2 coarse - блок su2_gated (ворота: вердикт перебора разгона, призматический слой в сетках SU2, прочность уровня 2); раннер его не видит. Блоки input, gates, l1_fea, merge, pending_jobs, estimate, plan_check - для сессии с ключами. Код - ветка claude/lucid-allen-yvps5d. Сгенерировано make_jobs_l23.py --l2-only (--tag v3); правки - в нём. jobs_l2.json (по отбору уровня 1 от 15.11) не тронут.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30
+ },
+ "jobs": [
+  {
+   "name": "l2-v3-geomfea-m0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1 ca-certificates",
+    "python3 -m venv /opt/venv",
+    "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+    "/opt/venv/bin/python -c 'import numpy, scipy, gmsh; print(\"py ok\", gmsh.__version__)'",
+    "ccx -v || true"
+   ],
+   "max_min": 42,
+   "command": "/opt/venv/bin/python routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what geom,fea --level coarse --shards 10 --shard 0,2,4,6,8 --workers \"$NPROC\" --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+  },
+  {
+   "name": "l2-v3-geomfea-m1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1 ca-certificates",
+    "python3 -m venv /opt/venv",
+    "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+    "/opt/venv/bin/python -c 'import numpy, scipy, gmsh; print(\"py ok\", gmsh.__version__)'",
+    "ccx -v || true"
+   ],
+   "max_min": 42,
+   "command": "/opt/venv/bin/python routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what geom,fea --level coarse --shards 10 --shard 1,3,5,7,9 --workers \"$NPROC\" --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+  }
+ ],
+ "input": {
+  "top50": "routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json",
+  "top50_sha256": "33b4fbc2522c954bb949497dd5e1e8afb9f19de55f461eef0fa90910f7c2d09e",
+  "cases": "routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json",
+  "cases_sha256": "2ac569605922772b6e1953196769f79e64bd252db572b49e49106db994c4bc2d",
+  "code_sha_l1": "1d80ec429e1d2b0d",
+  "M": 3900,
+  "variants": 50,
+  "make_cases": "python3 routes/gtu/funnel/funnel_l2.py prepare --input routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json --top 50 --out routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json",
+  "shard_rule": "вариант с номером r в порядке div_rank -> часть (r - 1) % S (одно деление)",
+  "shards": {
+   "geomfea": 10,
+   "su2": 17,
+   "machines_geomfea": 2
+  },
+  "note": "файл заданий и правки funnel_l2.py должны быть в ветке до run (раннер клонирует ветку)"
+ },
+ "gates": {
+  "geomfea": "routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json и funnel_l2.py (сопоставление ступеней ОЦ, проверка ccx/scipy до счёта) - в ветке claude/lucid-allen-yvps5d; runner.py plan - код 0",
+  "su2": "блок su2_gated.gates: все три должны быть закрыты",
+  "order": "сначала l2-*-geomfea-* (дёшево, отсев по прочности), затем SU2 только для прошедших (prepare по ним)"
+ },
+ "l1_fea": {
+  "file": "routes/gtu/funnel/aws/l1_v3_fea/funnel_l1_fea_results.json",
+  "n": 416,
+  "computed": 0,
+  "errors": 416,
+  "error_kinds": {
+   "ModuleNotFoundError": 416
+  },
+  "top50_cases": 88,
+  "top50_computed": 0,
+  "top50_burst120_below_1": [],
+  "note": "ни один случай не посчитан - отсева по CalculiX до отбора 50 не было (merge_l1.apply_fea_results пропускает ошибки); уровень 2 - первая проверка дисков этих вариантов в CalculiX"
+ },
+ "merge": {
+  "commands": [
+   "python3 routes/gtu/funnel/funnel_l2.py merge --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --in routes/gtu/platform/aws/runs/<run_id> --what geom,fea --shards 10 --out-dir routes/gtu/funnel/aws/l2_v3"
+  ],
+  "where": "сессия с ключами после run; в ветку - funnel_l2_results.json и части (без сеток и STEP)",
+  "stop": "прошли меньше 5 - уровень 3 не запускается, разбор (README, «Уровни 2-3»); причины отказа - rows[].fails итога слияния"
+ },
+ "criteria": [
+  "полнота: все колёса и диски 50 вариантов ровно по разу (funnel_l2 merge, иначе код 2)",
+  "геометрия: impeller.py построил каждое центробежное колесо (код 0); предупреждения impeller.py просмотрены",
+  "прочность (disk.py, сетка 80×12): запас по разрушающей частоте при 120 % >= 1,0 у всех колёс и дисков; ресурс по ползучести >= 25 000 ч",
+  "SU2 coarse: линия частоты получена у >= 3 из 4 точек каждой ступени; в расчётной точке |Δη| <= 2 п. п. и |Δπ|/π <= 5 % против одномерной модели уровня 1 - иначе КПД варианта пересчитывается по SU2 и оценка обновляется",
+  "на уровень 3 - прошедшие по убыванию оценки, не больше 2 на архетип; меньше 5 прошедших - стоп и разбор (уровень 3 не запускается)"
+ ],
+ "pending_jobs": [
+  {
+   "name": "l2-turb-cfd",
+   "what": "грубый CFD ступеней турбины газогенератора и силовой турбины (SU2, mixing-plane)",
+   "ready": "НЕ готово: нет генератора геометрии турбинной решётки и сетки канала",
+   "variants": 50,
+   "machine_hours": {
+    "expected": 46.7,
+    "sizing": 154.8
+   },
+   "basis": "50 вариантов × 3 ступени × время ступени coarse как у колеса компрессора (оценка)",
+   "usd": {
+    "expected": 34.93,
+    "planning": 115.79
+   }
+  },
+  {
+   "name": "l2-axdiag-cfd",
+   "what": "CFD осевых и диагональных ступеней компрессора",
+   "ready": "НЕ готово: impeller.py строит только центробежное колесо",
+   "stages": 3,
+   "machine_hours": {
+    "expected": 0.9,
+    "sizing": 3.1
+   },
+   "basis": "3 ступеней (по файлу заданий) × время ступени coarse (оценка)",
+   "usd": {
+    "expected": 0.67,
+    "planning": 2.32
+   }
+  },
+  {
+   "name": "l2-comp-noprop",
+   "what": "прочность колёс компрессора из материала без свойств в materials.json (Al и др.)",
+   "ready": "НЕ готово: нет свойств материала в ../platform/fea/materials.json - disk.py не считает",
+   "wheels": 14,
+   "machine_hours": {
+    "expected": 0.0,
+    "sizing": 0.0
+   },
+   "basis": "AWS не нужен, нужны данные материала",
+   "usd": {
+    "expected": 0.0,
+    "planning": 0.0
+   }
+  },
+  {
+   "name": "l2-comb1d",
+   "what": "одномерная камера сгорания",
+   "ready": "НЕ готово: стык с воронкой камеры не написан",
+   "machine_hours": {
+    "expected": 0.0,
+    "sizing": 0.0
+   },
+   "basis": "AWS не нужен: подбор по готовым итогам воронки камеры",
+   "usd": {
+    "expected": 0.0,
+    "planning": 0.0
+   }
+  }
+ ],
+ "su2_gated": {
+  "status": "за воротами: блок не входит в jobs, раннер его не видит; выпуск отдельным файлом - make_jobs_l23.py ... --su2-out",
+  "gates": {
+   "sweep": {
+    "ok": false,
+    "plan": "routes/gtu/platform/su2/plan_sweep_WINNER.json",
+    "need": "перебор стратегий разгона SU2 (platform/su2/jobs_aws_su2_kv3_sweep.json, факторный - jobs_aws_su2_kv3_factorial.json) дал вердикт success на KV-3 coarse; план-победитель - --sweep-plan"
+   },
+   "mesh_bl": {
+    "ok": false,
+    "need": "сетка SU2 с пристенным призматическим слоем: funnel_l2.su2_commands строит тетраэдры impeller.py и сразу зовёт char_points.py; нужен шаг ../platform/geom/bl_inflate.py (--su2 <geo>/passage_custom_<level>.su2 --json <geo>/impeller_custom_<level>.json --walls blade,hub --level <level>) между ними (bl_build.py принимает только --case core130 | kv3_stage1, для custom - путь --base); затем funnel_l2.SU2_MESH_BL = True и пересчёт сметы"
+   },
+   "strength": "SU2 - только для вариантов, прошедших прочность уровня 2: prepare заново по ним (новый файл заданий), затем --su2-out по нему"
+  },
+  "defaults": {
+   "instance_type": "c7a.16xlarge",
+   "fallback_types": [
+    "c7i.16xlarge"
+   ],
+   "image": "al2023",
+   "disk_gb": 50
+  },
+  "jobs": [
+   {
+    "name": "l2-v3-su2-s00",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 0 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s01",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 1 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s02",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 2 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s03",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 3 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s04",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 4 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s05",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 5 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s06",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 6 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s07",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 7 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s08",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 8 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s09",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 9 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s10",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 10 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s11",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 11 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s12",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 12 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s13",
+    "max_min": 338,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 13 --workers \"$NPROC\" --job-max-min 338 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s14",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 14 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s15",
+    "max_min": 400,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 15 --workers \"$NPROC\" --job-max-min 400 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   },
+   {
+    "name": "l2-v3-su2-s16",
+    "max_min": 276,
+    "disk_gb": 50,
+    "container": "ubuntu:24.04",
+    "container_setup": [
+     "apt-get update -q",
+     "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+     "python3 -m venv /opt/venv",
+     "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+     "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+     "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+     "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+     "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+    ],
+    "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --what su2 --level coarse --shards 17 --shard 16 --workers \"$NPROC\" --job-max-min 276 --base-strategy routes/gtu/platform/su2/plan_sweep_WINNER.json --work \"$W\" --out \"$GTU_OUT\""
+   }
+  ],
+  "estimate": {
+   "wheels": 99,
+   "per_shard": [
+    {
+     "shard": 0,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 11
+    },
+    {
+     "shard": 1,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 12
+    },
+    {
+     "shard": 2,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 12
+    },
+    {
+     "shard": 3,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 11
+    },
+    {
+     "shard": 4,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 9
+    },
+    {
+     "shard": 5,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 11
+    },
+    {
+     "shard": 6,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 12
+    },
+    {
+     "shard": 7,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 11
+    },
+    {
+     "shard": 8,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 10
+    },
+    {
+     "shard": 9,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 10
+    },
+    {
+     "shard": 10,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 12
+    },
+    {
+     "shard": 11,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 11
+    },
+    {
+     "shard": 12,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 12
+    },
+    {
+     "shard": 13,
+     "variants": 3,
+     "wheels": 5,
+     "disks": 10
+    },
+    {
+     "shard": 14,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 12
+    },
+    {
+     "shard": 15,
+     "variants": 3,
+     "wheels": 6,
+     "disks": 11
+    },
+    {
+     "shard": 16,
+     "variants": 2,
+     "wheels": 4,
+     "disks": 8
+    }
+   ],
+   "stage_min": {
+    "expected": 18.7,
+    "sizing": 61.9
+   },
+   "nodes": {
+    "expected": 110240,
+    "sizing": 258565,
+    "basis": "ожидаемо - сетка coarse колеса 1-й ступени варианта idx 1164 пробы уровня 1 (impeller.py --case custom, 15.11.2026, 110 240 узлов, 37 с на 4 потоках); для запаса - KV-3 ступень 1 coarse (двусторонний вход) 258 565"
+   },
+   "base_iters": 2000,
+   "point_iter": 3000,
+   "machine_hours": {
+    "expected": 35.1,
+    "sizing": 106.4
+   },
+   "outputs_gb": 24.8,
+   "usd": {
+    "spot_expected": 24.77,
+    "spot_alt": 26.24,
+    "disk_ipv4": 0.291,
+    "s3_3months": 1.711,
+    "transfer": 2.232,
+    "total_expected": 30.47
+   },
+   "usd_planning": 84.42,
+   "upper_bound_usd": 161.81,
+   "note": "узлы сетки - тетраэдры без призм (как у пробы уровня 1); с призматическим слоем узлов больше - смету пересчитать"
+  }
+ },
+ "estimate": {
+  "level": "L2",
+  "what": "геометрия колёс (impeller.py, STEP и сетка coarse) + осесимметричная прочность (disk.py, сетка 80×12)",
+  "variants": 50,
+  "wheels": 99,
+  "disks": 185,
+  "per_shard": [
+   {
+    "shard": 0,
+    "variants": 5,
+    "wheels": 10,
+    "disks": 19
+   },
+   {
+    "shard": 1,
+    "variants": 5,
+    "wheels": 10,
+    "disks": 18
+   },
+   {
+    "shard": 2,
+    "variants": 5,
+    "wheels": 10,
+    "disks": 19
+   },
+   {
+    "shard": 3,
+    "variants": 5,
+    "wheels": 10,
+    "disks": 18
+   },
+   {
+    "shard": 4,
+    "variants": 5,
+    "wheels": 10,
+    "disks": 19
+   },
+   {
+    "shard": 5,
+    "variants": 5,
+    "wheels": 10,
+    "disks": 19
+   },
+   {
+    "shard": 6,
+    "variants": 5,
+    "wheels": 10,
+    "disks": 19
+   },
+   {
+    "shard": 7,
+    "variants": 5,
+    "wheels": 9,
+    "disks": 18
+   },
+   {
+    "shard": 8,
+    "variants": 5,
+    "wheels": 10,
+    "disks": 17
+   },
+   {
+    "shard": 9,
+    "variants": 5,
+    "wheels": 10,
+    "disks": 19
+   }
+  ],
+  "t_wheel_s": {
+   "expected": 65.0,
+   "sizing": 195.0,
+   "basis": "замер 03.12.2026 на общем контейнере 4 ядра, impeller.py --level coarse --threads 1 (STEP + сетка), колёса пробы L1 v3: r01_j131_c1 52,5 с (133 869 узлов), r01_j131_c2 40,4 с (121 746 узлов); r48_j2860_c4 - сбой STEP 38,9 с + повтор без STEP 24,7 с (187 558 узлов); ожидаемо - наибольшее со сбоем и повтором (65 с), для запаса ×3"
+  },
+  "t_disk_s": {
+   "value": 3.44,
+   "sizing": 6.88,
+   "basis": "наибольшее время disk.py в пробе routes/gtu/funnel/funnel_l2_probe_v3_results.json (6 дисков, 4 ядра)"
+  },
+  "formula": "машина = загрузка + установка (apt, venv) + по её частям последовательно: (колесо с сеткой в один поток - колёса части параллельно) + ceil(дисков части / 64) × время диска; запас по времени диска ×2",
+  "machine_min": {
+   "expected": [
+    16.7,
+    16.7
+   ],
+   "sizing": [
+    27.8,
+    27.8
+   ]
+  },
+  "machine_hours": {
+   "expected": 0.557,
+   "sizing": 0.927
+  },
+  "outputs_gb": 0.01,
+  "usd": {
+   "spot_expected": 0.39,
+   "spot_alt": 0.42,
+   "disk_ipv4": 0.005,
+   "s3_3months": 0.001,
+   "transfer": 0.001,
+   "total_expected": 0.43
+  },
+  "usd_planning": 0.7,
+  "upper_bound_usd": {
+   "total": 2.48
+  },
+  "pending_usd": {
+   "expected": 35.6,
+   "planning": 118.11
+  }
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/jobs_l2_v3.json --branch claude/lucid-allen-yvps5d --assume-price 0.748 --assume-zone-prices us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706",
+  "exit_code": 0,
+  "lines": [
+   "[задача] l2-v3-geomfea-m0: образ al2023, контейнер ubuntu:24.04, команд container_setup: 6, 64 vCPU, сторож 42 мин",
+   "[бюджет] l2-v3-geomfea-m0 на c7a.16xlarge: израсходовано 233.18 + в работе 60.49 + пакет 0.00 + новая 1.00 = 294.67 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l2-v3-geomfea-m0 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l2-v3-geomfea-m1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 6, 64 vCPU, сторож 42 мин",
+   "[бюджет] l2-v3-geomfea-m1 на c7a.16xlarge: израсходовано 233.18 + в работе 60.49 + пакет 1.00 + новая 1.00 = 295.67 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l2-v3-geomfea-m1 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 2.00 долл. (цена спота — допущение 0.748/ч)"
+  ],
+  "runner_note": "раннер v2 в ветке claude/lucid-allen-yvps5d (поля python, pip, NPROC, самая дешёвая зона); run - с --branch claude/lucid-allen-yvps5d (без него раннер клонирует main); при правке раннера повторить plan"
+ }
+}

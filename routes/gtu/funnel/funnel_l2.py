@@ -201,7 +201,7 @@ def prepare(input_path, top, out, select=None, ranks=None):
 
 
 # =========================================================================== run
-def _impeller_cmd(st, level, out_dir, threads, no_mesh=False):
+def _impeller_cmd(st, level, out_dir, threads, no_mesh=False, no_step=False):
     a = st["args"]
     cmd = [sys.executable, IMPELLER, "--case", "custom", "--level", level, "--out", out_dir, "--threads", str(threads)]
     for k in ("m", "pr", "rpm", "d2", "z", "b2", "beta2b", "d1s", "nu", "gap", "t01", "p01"):
@@ -212,6 +212,8 @@ def _impeller_cmd(st, level, out_dir, threads, no_mesh=False):
         cmd.append("--double-sided")
     if no_mesh:
         cmd.append("--no-mesh")
+    if no_step:
+        cmd.append("--no-step")
     return cmd
 
 
@@ -226,14 +228,27 @@ def _impeller_summary(out_dir):
                 mesh_quality=({k: v for k, v in (mesh.get("quality") or {}).items() if k != "cell_types"} or None), t_total_s=r.get("t_total_s"))
 
 
+def _killed(rc):
+    """процесс убит сигналом (SIGSEGV и т. п.): subprocess даёт -N, оболочка - 128 + N"""
+    return rc < 0 or rc in (134, 136, 139)
+
+
 def run_geom(stages, work, workers, level="coarse", no_mesh=False):
     def one(st):
         od = os.path.join(work, st["id"])
         os.makedirs(od, exist_ok=True)
         t = time.time()
         p = subprocess.run(_impeller_cmd(st, level, od, 1, no_mesh), capture_output=True, text=True)
+        extra = {}
+        if _killed(p.returncode):
+            # сбой ядра OCC при записи STEP (проба L1 v3, r48_j2860_c4: SIGSEGV при экспорте, без STEP колесо строится) - повтор без
+            # STEP; колесо и сетка - в счёт, STEP нет (нужен трёхмерной прочности уровня 3) - пометка step_ok = False
+            first = p
+            p = subprocess.run(_impeller_cmd(st, level, od, 1, no_mesh, no_step=True), capture_output=True, text=True)
+            extra = dict(step_ok=False, first_rc=first.returncode, first_stderr_tail=first.stderr[-300:],
+                         note="первый запуск убит сигналом; повтор без STEP")
         return st["id"], dict(rc=p.returncode, seconds=round(time.time() - t, 1), level=level, no_mesh=no_mesh,
-                              summary=_impeller_summary(od), stderr_tail=(p.stderr[-600:] if p.returncode else ""))
+                              summary=_impeller_summary(od), stderr_tail=(p.stderr[-600:] if p.returncode else ""), **extra)
     with ThreadPoolExecutor(max(1, workers)) as ex:
         return dict(ex.map(one, stages))
 
@@ -395,6 +410,9 @@ def merge(a):
             r["geom_ok"] = all(x.get("rc") == 0 for x in g)
             if not r["geom_ok"]:
                 r["fails"].append("геометрия колеса не построена")
+            no_step = [x for x, y in zip(exp["geom"], g) if y.get("step_ok") is False]
+            if no_step:                       # не отказ уровня 2: колесо построено, STEP нет - для уровня 3 его надо получить
+                r["notes"] = [f"STEP не записан (сбой при экспорте, повтор без STEP): {', '.join(no_step)}"]
         if "fea" in whats:
             f = [got["fea"].get(x) or {} for x in exp["fea"]]
             bm = [x.get("burst_margin_120") for x in f if x.get("burst_margin_120") is not None]
