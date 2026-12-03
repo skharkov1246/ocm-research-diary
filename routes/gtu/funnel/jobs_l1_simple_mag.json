@@ -17,33 +17,33 @@
  "jobs": [
   {
    "name": "l1-simple-mag-m0",
-   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 0,5,10,15,20,25,30,35 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 0,5,10,15,20,25,30,35 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --no-strict --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 144
   },
   {
    "name": "l1-simple-mag-m1",
-   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 1,6,11,16,21,26,31,36 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 1,6,11,16,21,26,31,36 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --no-strict --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 144
   },
   {
    "name": "l1-simple-mag-m2",
-   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 2,7,12,17,22,27,32,37 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 2,7,12,17,22,27,32,37 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --no-strict --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 144
   },
   {
    "name": "l1-simple-mag-m3",
-   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 3,8,13,18,23,28,33,38 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 3,8,13,18,23,28,33,38 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --no-strict --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 144
   },
   {
    "name": "l1-simple-mag-m4",
-   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 4,9,14,19,24,29,34,39 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 4000 --shards 40 --shard 4,9,14,19,24,29,34,39 --starts 4 --maxfev 200 --workers \"$NPROC\" --gzip --no-strict --tag _simple_mag --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 144
   },
   {
    "name": "l1-starts2x",
    "max_min": 205,
-   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 640 --shards 10 --shard all --starts 8 --maxfev 200 --workers \"$NPROC\" --gzip --tag _simple_mag --tag _starts2x --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+   "command": "python routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3/funnel_l0_select_simple_mag_KV-1_n200000.json --top 640 --shards 10 --shard all --starts 8 --maxfev 200 --workers \"$NPROC\" --gzip --no-strict --tag _simple_mag --tag _starts2x --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
   }
  ],
  "input": {
