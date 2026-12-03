@@ -1,0 +1,1672 @@
+{
+ "method": "disk.py (CalculiX ccx, осесимметричный диск, условный профиль в масштабе D)",
+ "date": "2026-11-14",
+ "input": "funnel_l1_fea_cases.json",
+ "n": 416,
+ "results": [
+  {
+   "key": "j131:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j72:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j72:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j456:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j456:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2211:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j399:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j399:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j12:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j12:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2187:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2187:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3159:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j757:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j757:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3147:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3147:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3133:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3133:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3225:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3225:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j422:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j152:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j152:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1173:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2159:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2159:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2530:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2530:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3459:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3459:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3459:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2163:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2163:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j428:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j428:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3461:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3183:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3183:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3135:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3135:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1018:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1018:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j53:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j53:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j792:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2716:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2716:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2716:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j750:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j700:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j700:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2683:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2683:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j693:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j693:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j13:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j13:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j470:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j470:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2419:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2419:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j518:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j518:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3355:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3355:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3367:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3455:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1414:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3391:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3391:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2901:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1559:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j477:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j93:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j93:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j764:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j764:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j43:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j43:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2860:comp4",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2860:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1564:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1564:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j484:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j484:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j83:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j83:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2351:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j736:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j736:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3263:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j105:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j105:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j142:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j142:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3335:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3335:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j95:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j442:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j442:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2542:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2542:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j778:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j778:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2617:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2617:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j115:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j160:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j449:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j224:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j224:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1582:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3441:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3441:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3441:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2725:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2725:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2725:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j993:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j993:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2638:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2638:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1630:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3457:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3457:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j85:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j85:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2791:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2791:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3451:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3451:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3451:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2590:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3399:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3399:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1539:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2626:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j966:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3465:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3465:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1131:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1131:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3573:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1203:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1203:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1155:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1155:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1155:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3415:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3415:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1119:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1119:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1119:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j366:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3443:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3229:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3229:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2707:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2512:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2512:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j66:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j66:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1137:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1137:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3445:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3445:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j143:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j143:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j812:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j812:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3347:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3347:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2722:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j215:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j215:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3449:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3449:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3449:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2560:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2560:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j76:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j76:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j373:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j373:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3393:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3393:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2704:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j973:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j973:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2713:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2713:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2713:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3315:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3315:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2662:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2662:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j723:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j723:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2629:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2629:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1438:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1438:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1041:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1041:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j180:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j180:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j153:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j153:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j189:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j189:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1000:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1000:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1432:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1432:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2376:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2376:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j856:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j856:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j103:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j103:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j63:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j63:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j849:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j849:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1611:comp4",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1611:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j954:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j954:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j254:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j296:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j296:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1768:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1768:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j835:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j835:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j926:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j926:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1269:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1269:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3727:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3727:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j345:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j345:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j758:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j758:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j7:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j7:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1522:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1522:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j590:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j73:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j73:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j912:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j912:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3015:comp3",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1719:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1719:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j268:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j268:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j793:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j793:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1324:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1324:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3659:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3659:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2752:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2752:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1431:comp4",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1431:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1233:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1233:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1204:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j828:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j828:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3095:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3095:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j113:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j113:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3475:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3475:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3487:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3487:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1797:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1797:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j940:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j940:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j940:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j107:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j107:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j23:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j23:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j282:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j282:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j282:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1510:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1510:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1510:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j324:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j324:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j324:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1982:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1384:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1384:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2698:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2698:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j33:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j33:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j583:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j583:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j982:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j982:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j982:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j436:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j436:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1486:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1486:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1006:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1006:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2770:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2770:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2654:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2654:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2654:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2741:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2741:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2741:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3633:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3633:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1126:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1126:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1078:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1078:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j492:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j492:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j994:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j994:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1733:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1733:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1733:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1546:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1546:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1546:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j352:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j352:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3055:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3055:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1415:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1415:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1690:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1690:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1570:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1570:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1642:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1642:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1096:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1096:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j457:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j457:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1947:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1079:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2082:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2543:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2543:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2543:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1727:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1727:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1727:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1927:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1084:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1084:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1660:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1660:turb",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3767:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3767:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1114:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1114:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3705:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3705:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3033:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1678:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1678:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1181:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3713:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3713:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1648:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1648:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j443:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j443:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1774:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1865:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1865:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j478:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j478:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j731:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2961:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j962:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j962:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j3041:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2077:comp4",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2112:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2112:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2987:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2678:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2828:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j948:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j948:comp2",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1680:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2349:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j816:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j1824:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  },
+  {
+   "key": "j2445:comp1",
+   "error": "ModuleNotFoundError: No module named 'scipy'"
+  }
+ ]
+}
