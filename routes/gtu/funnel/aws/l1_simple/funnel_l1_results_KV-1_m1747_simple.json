@@ -41,7 +41,7 @@
   },
   {
    "file": "routes/gtu/funnel/merge_l1.py",
-   "sha256": "42df4ce356046c36bb894f7ec6e6c216345b934dbc5fe4dd2c39f0ce5bca1667"
+   "sha256": "9e3cd7989a7d3559f77733cc7c2d1733cc54a35e64680a373e9363b0bd852316"
   },
   {
    "file": "routes/gtu/funnel/meanline_l1.py",
@@ -559,7 +559,7 @@
   "note": "время на вариант - в одном процессе, с оптимизацией (starts × maxfev) и нерасчётными режимами",
   "scale_s": null,
   "fea_s": null,
-  "merge_s": 5.9
+  "merge_s": 5.7
  },
  "timing_detail": {
   "t_opt_mean": 210.79,
@@ -816,458 +816,1826 @@
   "results": {
    "352": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 465.04022,
+     "hoop_mean_MPa": 309.13418,
+     "burst_margin": 1.56236,
+     "burst_margin_120": 1.30197,
+     "yield_ratio": 0.67495,
+     "life_local_h": 9.316951060633357e+50,
+     "life_s1_h": 1.5424963970091604e+50,
+     "equilibrium_ok": true,
+     "seconds": 10.77,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 423.97942,
+     "hoop_mean_MPa": 277.28964,
+     "burst_margin": 1.62444,
+     "burst_margin_120": 1.3537,
+     "yield_ratio": null,
+     "life_local_h": 9.310478227292098e+33,
+     "life_s1_h": 1.712868053540249e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.3,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "147": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 526.35542,
+     "hoop_mean_MPa": 350.34936,
+     "burst_margin": 1.46713,
+     "burst_margin_120": 1.22261,
+     "yield_ratio": 0.76394,
+     "life_local_h": 1.0046737624003814e+48,
+     "life_s1_h": 1.7486849599619891e+47,
+     "equilibrium_ok": true,
+     "seconds": 10.34,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 372.78322,
+     "hoop_mean_MPa": 246.5643,
+     "burst_margin": 1.72046,
+     "burst_margin_120": 1.43372,
+     "yield_ratio": null,
+     "life_local_h": 5.356822629104576e+34,
+     "life_s1_h": 1.222141070828609e+34,
+     "equilibrium_ok": true,
+     "seconds": 10.24,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "561": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 418.76432,
+     "hoop_mean_MPa": 277.38061,
+     "burst_margin": 1.64968,
+     "burst_margin_120": 1.37473,
+     "yield_ratio": 0.60779,
+     "life_local_h": 1.390324941152935e+53,
+     "life_s1_h": 2.0224278361078355e+52,
+     "equilibrium_ok": true,
+     "seconds": 11.18,
+     "flags": [
+      "σ0,2: 640 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 434.05312,
+     "hoop_mean_MPa": 281.71981,
+     "burst_margin": 1.61305,
+     "burst_margin_120": 1.3442,
+     "yield_ratio": null,
+     "life_local_h": 1.3043555707518868e+34,
+     "life_s1_h": 2.0054692385303332e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.42,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "431": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 525.71372,
+     "hoop_mean_MPa": 350.32919,
+     "burst_margin": 1.46722,
+     "burst_margin_120": 1.22268,
+     "yield_ratio": 0.76301,
+     "life_local_h": 1.5245133789633952e+48,
+     "life_s1_h": 2.768380942803478e+47,
+     "equilibrium_ok": true,
+     "seconds": 11.2,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 414.10132,
+     "hoop_mean_MPa": 274.89818,
+     "burst_margin": 1.62941,
+     "burst_margin_120": 1.35784,
+     "yield_ratio": null,
+     "life_local_h": 4.5076243323015523e+33,
+     "life_s1_h": 1.082499511540377e+33,
+     "equilibrium_ok": true,
+     "seconds": 9.99,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 567.87357,
+     "hoop_mean_MPa": 360.9694,
+     "burst_margin": 1.3417,
+     "burst_margin_120": 1.11809,
+     "yield_ratio": null,
+     "life_local_h": 311465.04563,
+     "life_s1_h": 91544.18341,
+     "equilibrium_ok": true,
+     "seconds": 10.27,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "133": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 459.97122,
+     "hoop_mean_MPa": 304.77871,
+     "burst_margin": 1.57342,
+     "burst_margin_120": 1.31118,
+     "yield_ratio": 0.66759,
+     "life_local_h": 7.115811608587032e+50,
+     "life_s1_h": 1.05141982841694e+50,
+     "equilibrium_ok": true,
+     "seconds": 11.07,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 440.28732,
+     "hoop_mean_MPa": 290.23541,
+     "burst_margin": 1.5875,
+     "burst_margin_120": 1.32292,
+     "yield_ratio": null,
+     "life_local_h": 4.132192924100304e+33,
+     "life_s1_h": 8.637212872238078e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.15,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "67": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 446.65162,
+     "hoop_mean_MPa": 296.34857,
+     "burst_margin": 1.59581,
+     "burst_margin_120": 1.32984,
+     "yield_ratio": 0.64826,
+     "life_local_h": 5.5907613537514897e+51,
+     "life_s1_h": 8.669483381761046e+50,
+     "equilibrium_ok": true,
+     "seconds": 10.96,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 451.07022,
+     "hoop_mean_MPa": 296.34858,
+     "burst_margin": 1.57179,
+     "burst_margin_120": 1.30983,
+     "yield_ratio": null,
+     "life_local_h": 3.970089323451173e+33,
+     "life_s1_h": 7.682126826767532e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.34,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "643": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 469.56712,
+     "hoop_mean_MPa": 311.86198,
+     "burst_margin": 1.55544,
+     "burst_margin_120": 1.2962,
+     "yield_ratio": 0.68152,
+     "life_local_h": 4.130763494411404e+50,
+     "life_s1_h": 6.614711655761906e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.28,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 410.71632,
+     "hoop_mean_MPa": 268.38543,
+     "burst_margin": 1.65084,
+     "burst_margin_120": 1.3757,
+     "yield_ratio": null,
+     "life_local_h": 1.4633853077827393e+34,
+     "life_s1_h": 2.680997247188537e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.51,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "210": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 424.57892,
+     "hoop_mean_MPa": 281.27673,
+     "burst_margin": 1.63816,
+     "burst_margin_120": 1.36513,
+     "yield_ratio": 0.61622,
+     "life_local_h": 6.647695820592676e+52,
+     "life_s1_h": 9.719494224954804e+51,
+     "equilibrium_ok": true,
+     "seconds": 10.72,
+     "flags": [
+      "σ0,2: 640 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 430.28792,
+     "hoop_mean_MPa": 279.96486,
+     "burst_margin": 1.61793,
+     "burst_margin_120": 1.34827,
+     "yield_ratio": null,
+     "life_local_h": 1.7767598957965519e+34,
+     "life_s1_h": 2.8420652745130854e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.47,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "307": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 424.31752,
+     "hoop_mean_MPa": 281.41419,
+     "burst_margin": 1.6378,
+     "burst_margin_120": 1.36483,
+     "yield_ratio": 0.61585,
+     "life_local_h": 9.229440855270406e+52,
+     "life_s1_h": 1.4018282819240537e+52,
+     "equilibrium_ok": true,
+     "seconds": 10.86,
+     "flags": [
+      "σ0,2: 640 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 433.92383,
+     "hoop_mean_MPa": 281.42948,
+     "burst_margin": 1.61379,
+     "burst_margin_120": 1.34482,
+     "yield_ratio": null,
+     "life_local_h": 1.1034337545173678e+34,
+     "life_s1_h": 1.682106317102576e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.63,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "186": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 489.11222,
+     "hoop_mean_MPa": 325.49677,
+     "burst_margin": 1.52242,
+     "burst_margin_120": 1.26868,
+     "yield_ratio": 0.70989,
+     "life_local_h": 6.90150192908032e+49,
+     "life_s1_h": 1.1888312247980454e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.81,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 407.67972,
+     "hoop_mean_MPa": 268.0838,
+     "burst_margin": 1.65139,
+     "burst_margin_120": 1.37616,
+     "yield_ratio": null,
+     "life_local_h": 1.8486227115128828e+34,
+     "life_s1_h": 3.70974298563198e+33,
+     "equilibrium_ok": true,
+     "seconds": 11.2,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "238": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 525.08402,
+     "hoop_mean_MPa": 349.58874,
+     "burst_margin": 1.46874,
+     "burst_margin_120": 1.22395,
+     "yield_ratio": 0.7621,
+     "life_local_h": 1.244955843811635e+48,
+     "life_s1_h": 2.1858516931677156e+47,
+     "equilibrium_ok": true,
+     "seconds": 10.4,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 423.58322,
+     "hoop_mean_MPa": 281.71941,
+     "burst_margin": 1.60935,
+     "burst_margin_120": 1.34113,
+     "yield_ratio": null,
+     "life_local_h": 2.185631336392705e+33,
+     "life_s1_h": 5.432273161967173e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.75,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 571.66067,
+     "hoop_mean_MPa": 363.87883,
+     "burst_margin": 1.33706,
+     "burst_margin_120": 1.11421,
+     "yield_ratio": null,
+     "life_local_h": 371148.62666,
+     "life_s1_h": 107919.22979,
+     "equilibrium_ok": true,
+     "seconds": 10.5,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "488": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 490.67962,
+     "hoop_mean_MPa": 325.02411,
+     "burst_margin": 1.52334,
+     "burst_margin_120": 1.26945,
+     "yield_ratio": 0.71216,
+     "life_local_h": 1.511002422644309e+49,
+     "life_s1_h": 2.2170659677453794e+48,
+     "equilibrium_ok": true,
+     "seconds": 11.31,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 402.01422,
+     "hoop_mean_MPa": 265.57211,
+     "burst_margin": 1.65824,
+     "burst_margin_120": 1.38186,
+     "yield_ratio": null,
+     "life_local_h": 1.2173580943817243e+34,
+     "life_s1_h": 2.6762358314226334e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.19,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "301": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 521.60482,
+     "hoop_mean_MPa": 346.58605,
+     "burst_margin": 1.47505,
+     "burst_margin_120": 1.22921,
+     "yield_ratio": 0.75705,
+     "life_local_h": 1.0254664992525687e+48,
+     "life_s1_h": 1.6777797172692167e+47,
+     "equilibrium_ok": true,
+     "seconds": 11.32,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 420.32352,
+     "hoop_mean_MPa": 279.58081,
+     "burst_margin": 1.61524,
+     "burst_margin_120": 1.34604,
+     "yield_ratio": null,
+     "life_local_h": 1.9980441609982057e+33,
+     "life_s1_h": 4.997301931034474e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.37,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 567.31627,
+     "hoop_mean_MPa": 360.54273,
+     "burst_margin": 1.34242,
+     "burst_margin_120": 1.11868,
+     "yield_ratio": null,
+     "life_local_h": 306404.01105,
+     "life_s1_h": 90182.86576,
+     "equilibrium_ok": true,
+     "seconds": 11.44,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "162": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 438.61152,
+     "hoop_mean_MPa": 291.88216,
+     "burst_margin": 1.60815,
+     "burst_margin_120": 1.34012,
+     "yield_ratio": 0.63659,
+     "life_local_h": 3.5361024091354466e+52,
+     "life_s1_h": 6.066201671765323e+51,
+     "equilibrium_ok": true,
+     "seconds": 10.5,
+     "flags": [
+      "σ0,2: 640 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 446.46552,
+     "hoop_mean_MPa": 291.32237,
+     "burst_margin": 1.58612,
+     "burst_margin_120": 1.32176,
+     "yield_ratio": null,
+     "life_local_h": 7.773993640147151e+33,
+     "life_s1_h": 1.2967592963614279e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.8,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "176": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 425.33692,
+     "hoop_mean_MPa": 282.08674,
+     "burst_margin": 1.63584,
+     "burst_margin_120": 1.3632,
+     "yield_ratio": 0.61732,
+     "life_local_h": 8.034178766640309e+52,
+     "life_s1_h": 1.2197438868613396e+52,
+     "equilibrium_ok": true,
+     "seconds": 11.13,
+     "flags": [
+      "σ0,2: 640 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 434.64202,
+     "hoop_mean_MPa": 282.45393,
+     "burst_margin": 1.61086,
+     "burst_margin_120": 1.34238,
+     "yield_ratio": null,
+     "life_local_h": 1.2702385739823652e+34,
+     "life_s1_h": 1.991281577736968e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.4,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "508": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 507.99792,
+     "hoop_mean_MPa": 337.27269,
+     "burst_margin": 1.49536,
+     "burst_margin_120": 1.24613,
+     "yield_ratio": 0.7373,
+     "life_local_h": 3.835287523032793e+48,
+     "life_s1_h": 6.092618658828481e+47,
+     "equilibrium_ok": true,
+     "seconds": 12.7,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 424.48982,
+     "hoop_mean_MPa": 281.86824,
+     "burst_margin": 1.60912,
+     "burst_margin_120": 1.34093,
+     "yield_ratio": null,
+     "life_local_h": 2.320242319212775e+33,
+     "life_s1_h": 5.583312855057547e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.09,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 566.49997,
+     "hoop_mean_MPa": 359.91608,
+     "burst_margin": 1.34344,
+     "burst_margin_120": 1.11953,
+     "yield_ratio": null,
+     "life_local_h": 296091.46977,
+     "life_s1_h": 87346.79089,
+     "equilibrium_ok": true,
+     "seconds": 10.95,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "512": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 457.08952,
+     "hoop_mean_MPa": 303.3179,
+     "burst_margin": 1.57728,
+     "burst_margin_120": 1.3144,
+     "yield_ratio": 0.66341,
+     "life_local_h": 1.542795455147925e+51,
+     "life_s1_h": 2.401411651869749e+50,
+     "equilibrium_ok": true,
+     "seconds": 10.51,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 421.51692,
+     "hoop_mean_MPa": 275.04996,
+     "burst_margin": 1.63105,
+     "burst_margin_120": 1.35921,
+     "yield_ratio": null,
+     "life_local_h": 9.320334033741929e+33,
+     "life_s1_h": 1.6412617557915027e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.93,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "273": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 449.14532,
+     "hoop_mean_MPa": 296.50535,
+     "burst_margin": 1.59519,
+     "burst_margin_120": 1.32933,
+     "yield_ratio": 0.65188,
+     "life_local_h": 1.0236574365471895e+51,
+     "life_s1_h": 1.34215343207871e+50,
+     "equilibrium_ok": true,
+     "seconds": 11.72,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 411.39222,
+     "hoop_mean_MPa": 268.65402,
+     "burst_margin": 1.64986,
+     "burst_margin_120": 1.37488,
+     "yield_ratio": null,
+     "life_local_h": 1.1018855308198238e+34,
+     "life_s1_h": 2.0040435251824574e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.12,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "227": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 450.65862,
+     "hoop_mean_MPa": 298.044,
+     "burst_margin": 1.59112,
+     "burst_margin_120": 1.32593,
+     "yield_ratio": 0.65408,
+     "life_local_h": 1.3809440365160196e+51,
+     "life_s1_h": 1.916647769948739e+50,
+     "equilibrium_ok": true,
+     "seconds": 11.17,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 426.85422,
+     "hoop_mean_MPa": 279.44705,
+     "burst_margin": 1.61788,
+     "burst_margin_120": 1.34824,
+     "yield_ratio": null,
+     "life_local_h": 5.951170395330584e+33,
+     "life_s1_h": 1.1160536162076879e+33,
+     "equilibrium_ok": true,
+     "seconds": 11.02,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "411": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 512.19762,
+     "hoop_mean_MPa": 340.40721,
+     "burst_margin": 1.48846,
+     "burst_margin_120": 1.24038,
+     "yield_ratio": 0.74339,
+     "life_local_h": 3.1815835867824084e+48,
+     "life_s1_h": 5.238005816341489e+47,
+     "equilibrium_ok": true,
+     "seconds": 10.6,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 411.28362,
+     "hoop_mean_MPa": 272.03906,
+     "burst_margin": 1.63794,
+     "burst_margin_120": 1.36495,
+     "yield_ratio": null,
+     "life_local_h": 4.115802304202629e+33,
+     "life_s1_h": 9.282566250502612e+32,
+     "equilibrium_ok": true,
+     "seconds": 12.2,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "246": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 477.03222,
+     "hoop_mean_MPa": 317.27244,
+     "burst_margin": 1.54211,
+     "burst_margin_120": 1.28509,
+     "yield_ratio": 0.69235,
+     "life_local_h": 2.4850941188388842e+50,
+     "life_s1_h": 4.188924650931041e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.44,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 446.19452,
+     "hoop_mean_MPa": 294.64235,
+     "burst_margin": 1.57546,
+     "burst_margin_120": 1.31288,
+     "yield_ratio": null,
+     "life_local_h": 2.80362858069027e+33,
+     "life_s1_h": 6.027353390127556e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.22,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.10258,
+     "hoop_mean_MPa": 353.4667,
+     "burst_margin": 1.35401,
+     "burst_margin_120": 1.12834,
+     "yield_ratio": null,
+     "life_local_h": 185785.50063,
+     "life_s1_h": 61186.44748,
+     "equilibrium_ok": true,
+     "seconds": 11.18,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "552": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 489.33522,
+     "hoop_mean_MPa": 325.90794,
+     "burst_margin": 1.52148,
+     "burst_margin_120": 1.2679,
+     "yield_ratio": 0.71021,
+     "life_local_h": 8.483558681711094e+49,
+     "life_s1_h": 1.5055321405491502e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.48,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 429.20192,
+     "hoop_mean_MPa": 282.46452,
+     "burst_margin": 1.60877,
+     "burst_margin_120": 1.34064,
+     "yield_ratio": null,
+     "life_local_h": 4.5126287852184454e+33,
+     "life_s1_h": 9.209918731754758e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.48,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "389": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 476.03252,
+     "hoop_mean_MPa": 316.94812,
+     "burst_margin": 1.54294,
+     "burst_margin_120": 1.28578,
+     "yield_ratio": 0.6909,
+     "life_local_h": 3.810655240364247e+50,
+     "life_s1_h": 6.681954488542026e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.08,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 434.60362,
+     "hoop_mean_MPa": 285.66156,
+     "burst_margin": 1.60027,
+     "burst_margin_120": 1.33356,
+     "yield_ratio": null,
+     "life_local_h": 5.457737901449692e+33,
+     "life_s1_h": 1.0882267067691239e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.97,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.10168,
+     "hoop_mean_MPa": 353.4667,
+     "burst_margin": 1.35402,
+     "burst_margin_120": 1.12835,
+     "yield_ratio": null,
+     "life_local_h": 186520.97906,
+     "life_s1_h": 61435.88589,
+     "equilibrium_ok": true,
+     "seconds": 11.62,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "87": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 490.93772,
+     "hoop_mean_MPa": 325.99363,
+     "burst_margin": 1.52116,
+     "burst_margin_120": 1.26764,
+     "yield_ratio": 0.71254,
+     "life_local_h": 2.9540883187729574e+49,
+     "life_s1_h": 4.706799107792924e+48,
+     "equilibrium_ok": true,
+     "seconds": 10.93,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 411.72522,
+     "hoop_mean_MPa": 271.0789,
+     "burst_margin": 1.64164,
+     "burst_margin_120": 1.36803,
+     "yield_ratio": null,
+     "life_local_h": 7.48118995221814e+33,
+     "life_s1_h": 1.543790800645167e+33,
+     "equilibrium_ok": true,
+     "seconds": 11.07,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "375": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 449.67982,
+     "hoop_mean_MPa": 299.52359,
+     "burst_margin": 1.58743,
+     "burst_margin_120": 1.32286,
+     "yield_ratio": 0.65266,
+     "life_local_h": 1.1109616339626269e+52,
+     "life_s1_h": 1.9738323800029514e+51,
+     "equilibrium_ok": true,
+     "seconds": 11.95,
+     "flags": [
+      "σ0,2: 640 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 441.16432,
+     "hoop_mean_MPa": 288.67066,
+     "burst_margin": 1.59314,
+     "burst_margin_120": 1.32762,
+     "yield_ratio": null,
+     "life_local_h": 1.1009591105669215e+34,
+     "life_s1_h": 1.9354168153824137e+33,
+     "equilibrium_ok": true,
+     "seconds": 11.4,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.10258,
+     "hoop_mean_MPa": 353.4667,
+     "burst_margin": 1.35402,
+     "burst_margin_120": 1.12835,
+     "yield_ratio": null,
+     "life_local_h": 186192.81187,
+     "life_s1_h": 61326.90446,
+     "equilibrium_ok": true,
+     "seconds": 11.28,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "85": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 512.23042,
+     "hoop_mean_MPa": 341.24132,
+     "burst_margin": 1.48673,
+     "burst_margin_120": 1.23894,
+     "yield_ratio": 0.74344,
+     "life_local_h": 6.379678594550525e+48,
+     "life_s1_h": 1.1443239089694064e+48,
+     "equilibrium_ok": true,
+     "seconds": 11.73,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 428.42552,
+     "hoop_mean_MPa": 283.92352,
+     "burst_margin": 1.60374,
+     "burst_margin_120": 1.33645,
+     "yield_ratio": null,
+     "life_local_h": 2.718081925905607e+33,
+     "life_s1_h": 6.26720212307722e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.23,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "591": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 467.71052,
+     "hoop_mean_MPa": 310.6454,
+     "burst_margin": 1.5585,
+     "burst_margin_120": 1.29875,
+     "yield_ratio": 0.67883,
+     "life_local_h": 5.272837852346155e+50,
+     "life_s1_h": 8.458995602011724e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.55,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 447.42422,
+     "hoop_mean_MPa": 295.64569,
+     "burst_margin": 1.573,
+     "burst_margin_120": 1.31083,
+     "yield_ratio": null,
+     "life_local_h": 3.5529257764827895e+33,
+     "life_s1_h": 7.696497811060187e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.51,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 572.59797,
+     "hoop_mean_MPa": 364.59914,
+     "burst_margin": 1.33593,
+     "burst_margin_120": 1.11327,
+     "yield_ratio": null,
+     "life_local_h": 389392.44143,
+     "life_s1_h": 112916.0811,
+     "equilibrium_ok": true,
+     "seconds": 11.03,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "141": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 504.22672,
+     "hoop_mean_MPa": 335.98264,
+     "burst_margin": 1.49839,
+     "burst_margin_120": 1.24866,
+     "yield_ratio": 0.73182,
+     "life_local_h": 1.7036450223090662e+49,
+     "life_s1_h": 3.078490732264212e+48,
+     "equilibrium_ok": true,
+     "seconds": 11.02,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 429.20512,
+     "hoop_mean_MPa": 283.63358,
+     "burst_margin": 1.60492,
+     "burst_margin_120": 1.33744,
+     "yield_ratio": null,
+     "life_local_h": 3.251124128907048e+33,
+     "life_s1_h": 7.09525402534621e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.22,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.32048,
+     "hoop_mean_MPa": 353.63436,
+     "burst_margin": 1.35374,
+     "burst_margin_120": 1.12812,
+     "yield_ratio": null,
+     "life_local_h": 189283.46332,
+     "life_s1_h": 61909.57095,
+     "equilibrium_ok": true,
+     "seconds": 10.4,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "59": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 445.41402,
+     "hoop_mean_MPa": 293.68394,
+     "burst_margin": 1.60283,
+     "burst_margin_120": 1.33569,
+     "yield_ratio": 0.64646,
+     "life_local_h": 1.194299304896844e+51,
+     "life_s1_h": 1.5087931904398373e+50,
+     "equilibrium_ok": true,
+     "seconds": 10.36,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 445.44562,
+     "hoop_mean_MPa": 294.79698,
+     "burst_margin": 1.57507,
+     "burst_margin_120": 1.31256,
+     "yield_ratio": null,
+     "life_local_h": 3.6246688038469046e+33,
+     "life_s1_h": 8.033937479101527e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.13,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 569.97847,
+     "hoop_mean_MPa": 362.5875,
+     "burst_margin": 1.33914,
+     "burst_margin_120": 1.11595,
+     "yield_ratio": null,
+     "life_local_h": 346008.14403,
+     "life_s1_h": 101070.25779,
+     "equilibrium_ok": true,
+     "seconds": 11.02,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "157": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 508.15392,
+     "hoop_mean_MPa": 337.30705,
+     "burst_margin": 1.49528,
+     "burst_margin_120": 1.24606,
+     "yield_ratio": 0.73752,
+     "life_local_h": 3.5487000266836055e+48,
+     "life_s1_h": 5.59830681053818e+47,
+     "equilibrium_ok": true,
+     "seconds": 10.65,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 419.26292,
+     "hoop_mean_MPa": 278.09738,
+     "burst_margin": 1.61995,
+     "burst_margin_120": 1.34996,
+     "yield_ratio": null,
+     "life_local_h": 2.839913490472828e+33,
+     "life_s1_h": 6.716735979206239e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.85,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 567.44407,
+     "hoop_mean_MPa": 360.64144,
+     "burst_margin": 1.34228,
+     "burst_margin_120": 1.11856,
+     "yield_ratio": null,
+     "life_local_h": 309933.56843,
+     "life_s1_h": 91177.0407,
+     "equilibrium_ok": true,
+     "seconds": 10.39,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "123": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 516.00962,
+     "hoop_mean_MPa": 342.71829,
+     "burst_margin": 1.48338,
+     "burst_margin_120": 1.23615,
+     "yield_ratio": 0.74893,
+     "life_local_h": 1.7019562769072827e+48,
+     "life_s1_h": 2.7409006136219868e+47,
+     "equilibrium_ok": true,
+     "seconds": 10.97,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 423.24852,
+     "hoop_mean_MPa": 281.54343,
+     "burst_margin": 1.60978,
+     "burst_margin_120": 1.34148,
+     "yield_ratio": null,
+     "life_local_h": 2.0539079598344002e+33,
+     "life_s1_h": 5.126517422324279e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.46,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 562.54398,
+     "hoop_mean_MPa": 356.8764,
+     "burst_margin": 1.34836,
+     "burst_margin_120": 1.12363,
+     "yield_ratio": null,
+     "life_local_h": 245177.08297,
+     "life_s1_h": 73182.09226,
+     "equilibrium_ok": true,
+     "seconds": 11.07,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "379": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 519.04622,
+     "hoop_mean_MPa": 345.73362,
+     "burst_margin": 1.47698,
+     "burst_margin_120": 1.23081,
+     "yield_ratio": 0.75333,
+     "life_local_h": 2.826057397266844e+48,
+     "life_s1_h": 5.046134580889702e+47,
+     "equilibrium_ok": true,
+     "seconds": 10.74,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 407.26932,
+     "hoop_mean_MPa": 269.3202,
+     "burst_margin": 1.64639,
+     "burst_margin_120": 1.37199,
+     "yield_ratio": null,
+     "life_local_h": 6.664985975381755e+33,
+     "life_s1_h": 1.494603075694805e+33,
+     "equilibrium_ok": true,
+     "seconds": 11.23,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "580": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 501.81952,
+     "hoop_mean_MPa": 334.24897,
+     "burst_margin": 1.50228,
+     "burst_margin_120": 1.2519,
+     "yield_ratio": 0.72833,
+     "life_local_h": 2.0094941874766408e+49,
+     "life_s1_h": 3.5788356352021995e+48,
+     "equilibrium_ok": true,
+     "seconds": 10.59,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 426.35512,
+     "hoop_mean_MPa": 281.36838,
+     "burst_margin": 1.61139,
+     "burst_margin_120": 1.34282,
+     "yield_ratio": null,
+     "life_local_h": 3.608289606356645e+33,
+     "life_s1_h": 7.700385761883784e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.69,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.97728,
+     "hoop_mean_MPa": 354.13757,
+     "burst_margin": 1.35288,
+     "burst_margin_120": 1.1274,
+     "yield_ratio": null,
+     "life_local_h": 197337.80091,
+     "life_s1_h": 63173.89131,
+     "equilibrium_ok": true,
+     "seconds": 11.48,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "405": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 478.46692,
+     "hoop_mean_MPa": 318.00276,
+     "burst_margin": 1.5403,
+     "burst_margin_120": 1.28358,
+     "yield_ratio": 0.69444,
+     "life_local_h": 1.7101936663414588e+50,
+     "life_s1_h": 2.8108832557902123e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.52,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 426.76242,
+     "hoop_mean_MPa": 280.5289,
+     "burst_margin": 1.61442,
+     "burst_margin_120": 1.34535,
+     "yield_ratio": null,
+     "life_local_h": 5.462371118218489e+33,
+     "life_s1_h": 1.0954976811219352e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.89,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.53838,
+     "hoop_mean_MPa": 353.80206,
+     "burst_margin": 1.35347,
+     "burst_margin_120": 1.12789,
+     "yield_ratio": null,
+     "life_local_h": 192715.04834,
+     "life_s1_h": 62596.43609,
+     "equilibrium_ok": true,
+     "seconds": 10.5,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "572": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 489.72872,
+     "hoop_mean_MPa": 326.34651,
+     "burst_margin": 1.52048,
+     "burst_margin_120": 1.26706,
+     "yield_ratio": 0.71078,
+     "life_local_h": 9.467375674734647e+49,
+     "life_s1_h": 1.7145221465477103e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.52,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 455.22032,
+     "hoop_mean_MPa": 302.00306,
+     "burst_margin": 1.55598,
+     "burst_margin_120": 1.29665,
+     "yield_ratio": null,
+     "life_local_h": 1.906746728423682e+33,
+     "life_s1_h": 4.409158297626693e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.92,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 562.91877,
+     "hoop_mean_MPa": 357.16567,
+     "burst_margin": 1.34792,
+     "burst_margin_120": 1.12327,
+     "yield_ratio": null,
+     "life_local_h": 252323.39148,
+     "life_s1_h": 75212.8922,
+     "equilibrium_ok": true,
+     "seconds": 11.17,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "623": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 522.38982,
+     "hoop_mean_MPa": 347.98052,
+     "burst_margin": 1.47218,
+     "burst_margin_120": 1.22681,
+     "yield_ratio": 0.75819,
+     "life_local_h": 1.9724577561165336e+48,
+     "life_s1_h": 3.530422014704023e+47,
+     "equilibrium_ok": true,
+     "seconds": 10.84,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 430.24392,
+     "hoop_mean_MPa": 286.20948,
+     "burst_margin": 1.59689,
+     "burst_margin_120": 1.33074,
+     "yield_ratio": null,
+     "life_local_h": 1.8921813561798112e+33,
+     "life_s1_h": 4.698916269981797e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.72,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 572.39877,
+     "hoop_mean_MPa": 364.45891,
+     "burst_margin": 1.33648,
+     "burst_margin_120": 1.11373,
+     "yield_ratio": null,
+     "life_local_h": 428261.85974,
+     "life_s1_h": 123972.76582,
+     "equilibrium_ok": true,
+     "seconds": 10.89,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "682": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 508.23582,
+     "hoop_mean_MPa": 337.32299,
+     "burst_margin": 1.49524,
+     "burst_margin_120": 1.24603,
+     "yield_ratio": 0.73764,
+     "life_local_h": 3.4006961337093025e+48,
+     "life_s1_h": 5.3437651415417895e+47,
+     "equilibrium_ok": true,
+     "seconds": 10.98,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 408.68362,
+     "hoop_mean_MPa": 270.7103,
+     "burst_margin": 1.64193,
+     "burst_margin_120": 1.36828,
+     "yield_ratio": null,
+     "life_local_h": 5.252827434733592e+33,
+     "life_s1_h": 1.2160324503663272e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.93,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "361": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 513.98912,
+     "hoop_mean_MPa": 342.51484,
+     "burst_margin": 1.48396,
+     "burst_margin_120": 1.23663,
+     "yield_ratio": 0.74599,
+     "life_local_h": 5.702877843199223e+48,
+     "life_s1_h": 1.0344535398495701e+48,
+     "equilibrium_ok": true,
+     "seconds": 10.18,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 382.55242,
+     "hoop_mean_MPa": 251.30146,
+     "burst_margin": 1.70482,
+     "burst_margin_120": 1.42068,
+     "yield_ratio": null,
+     "life_local_h": 3.7034527049307224e+34,
+     "life_s1_h": 7.460854301571411e+33,
+     "equilibrium_ok": true,
+     "seconds": 11.91,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "716": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 522.17072,
+     "hoop_mean_MPa": 347.94575,
+     "burst_margin": 1.47226,
+     "burst_margin_120": 1.22689,
+     "yield_ratio": 0.75787,
+     "life_local_h": 2.222752906117677e+48,
+     "life_s1_h": 4.025444184865131e+47,
+     "equilibrium_ok": true,
+     "seconds": 12.16,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 420.40992,
+     "hoop_mean_MPa": 278.95041,
+     "burst_margin": 1.61763,
+     "burst_margin_120": 1.34802,
+     "yield_ratio": null,
+     "life_local_h": 3.254424024919407e+33,
+     "life_s1_h": 7.723646201345419e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.1,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 565.31967,
+     "hoop_mean_MPa": 359.00988,
+     "burst_margin": 1.34492,
+     "burst_margin_120": 1.12077,
+     "yield_ratio": null,
+     "life_local_h": 281614.883,
+     "life_s1_h": 83354.33944,
+     "equilibrium_ok": true,
+     "seconds": 10.47,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "462": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 504.81692,
+     "hoop_mean_MPa": 336.36375,
+     "burst_margin": 1.49754,
+     "burst_margin_120": 1.24795,
+     "yield_ratio": 0.73268,
+     "life_local_h": 1.5746930638370748e+49,
+     "life_s1_h": 2.8419038396377762e+48,
+     "equilibrium_ok": true,
+     "seconds": 11.98,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 435.93442,
+     "hoop_mean_MPa": 288.91955,
+     "burst_margin": 1.59017,
+     "burst_margin_120": 1.32514,
+     "yield_ratio": null,
+     "life_local_h": 2.6303759401108284e+33,
+     "life_s1_h": 6.028147650502001e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.43,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 571.43307,
+     "hoop_mean_MPa": 363.70448,
+     "burst_margin": 1.33735,
+     "burst_margin_120": 1.11445,
+     "yield_ratio": null,
+     "life_local_h": 368676.97185,
+     "life_s1_h": 107259.87835,
+     "equilibrium_ok": true,
+     "seconds": 11.84,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "1172": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 477.06862,
+     "hoop_mean_MPa": 317.77546,
+     "burst_margin": 1.54094,
+     "burst_margin_120": 1.28411,
+     "yield_ratio": 0.69241,
+     "life_local_h": 3.803986284624485e+50,
+     "life_s1_h": 6.779062250504413e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.91,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 455.38962,
+     "hoop_mean_MPa": 301.03846,
+     "burst_margin": 1.5589,
+     "burst_margin_120": 1.29908,
+     "yield_ratio": null,
+     "life_local_h": 2.375836585943039e+33,
+     "life_s1_h": 5.1970745488389746e+32,
+     "equilibrium_ok": true,
+     "seconds": 12.49,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.10258,
+     "hoop_mean_MPa": 353.4667,
+     "burst_margin": 1.35401,
+     "burst_margin_120": 1.12834,
+     "yield_ratio": null,
+     "life_local_h": 185775.5362,
+     "life_s1_h": 61182.94176,
+     "equilibrium_ok": true,
+     "seconds": 12.68,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "712": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 528.36362,
+     "hoop_mean_MPa": 350.32827,
+     "burst_margin": 1.46701,
+     "burst_margin_120": 1.22251,
+     "yield_ratio": 0.76686,
+     "life_local_h": 2.5251211803244447e+47,
+     "life_s1_h": 3.8996121680841274e+46,
+     "equilibrium_ok": true,
+     "seconds": 11.85,
+     "flags": [
+      "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 399.89921,
+     "hoop_mean_MPa": 265.89981,
+     "burst_margin": 1.65557,
+     "burst_margin_120": 1.37964,
+     "yield_ratio": null,
+     "life_local_h": 3.108768973423483e+33,
+     "life_s1_h": 7.843400488508921e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.25,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "665": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 479.70932,
+     "hoop_mean_MPa": 319.34911,
+     "burst_margin": 1.53709,
+     "burst_margin_120": 1.28091,
+     "yield_ratio": 0.69624,
+     "life_local_h": 2.3433602389104997e+50,
+     "life_s1_h": 4.086966928932414e+49,
+     "equilibrium_ok": true,
+     "seconds": 10.28,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 460.97242,
+     "hoop_mean_MPa": 306.4119,
+     "burst_margin": 1.54506,
+     "burst_margin_120": 1.28755,
+     "yield_ratio": null,
+     "life_local_h": 2.321094740148004e+33,
+     "life_s1_h": 5.528353255102367e+32,
+     "equilibrium_ok": true,
+     "seconds": 11.9,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "327": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 453.38942,
+     "hoop_mean_MPa": 301.3071,
+     "burst_margin": 1.58262,
+     "burst_margin_120": 1.31885,
+     "yield_ratio": 0.65804,
+     "life_local_h": 3.708035764759514e+51,
+     "life_s1_h": 6.091863466553076e+50,
+     "equilibrium_ok": true,
+     "seconds": 12.59,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 442.83532,
+     "hoop_mean_MPa": 290.40608,
+     "burst_margin": 1.58778,
+     "burst_margin_120": 1.32315,
+     "yield_ratio": null,
+     "life_local_h": 5.751504592070647e+33,
+     "life_s1_h": 1.0787064449885257e+33,
+     "equilibrium_ok": true,
+     "seconds": 11.59,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 559.84988,
+     "hoop_mean_MPa": 354.80908,
+     "burst_margin": 1.35179,
+     "burst_margin_120": 1.12649,
+     "yield_ratio": null,
+     "life_local_h": 212087.31283,
+     "life_s1_h": 66027.72396,
+     "equilibrium_ok": true,
+     "seconds": 12.91,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "199": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 484.23852,
+     "hoop_mean_MPa": 322.53314,
+     "burst_margin": 1.52947,
+     "burst_margin_120": 1.27456,
+     "yield_ratio": 0.70281,
+     "life_local_h": 1.5833831440890272e+50,
+     "life_s1_h": 2.8161700680371757e+49,
+     "equilibrium_ok": true,
+     "seconds": 12.54,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 430.20592,
+     "hoop_mean_MPa": 282.91324,
+     "burst_margin": 1.60774,
+     "burst_margin_120": 1.33978,
+     "yield_ratio": null,
+     "life_local_h": 5.359629342344619e+33,
+     "life_s1_h": 1.0815229406010577e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.49,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.10268,
+     "hoop_mean_MPa": 353.4667,
+     "burst_margin": 1.35401,
+     "burst_margin_120": 1.12834,
+     "yield_ratio": null,
+     "life_local_h": 185815.35602,
+     "life_s1_h": 61192.00606,
+     "equilibrium_ok": true,
+     "seconds": 11.74,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "452": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 465.14612,
+     "hoop_mean_MPa": 309.21423,
+     "burst_margin": 1.56216,
+     "burst_margin_120": 1.3018,
+     "yield_ratio": 0.6751,
+     "life_local_h": 9.27212443870031e+50,
+     "life_s1_h": 1.536826972412599e+50,
+     "equilibrium_ok": true,
+     "seconds": 11.68,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 432.10422,
+     "hoop_mean_MPa": 283.40359,
+     "burst_margin": 1.60683,
+     "burst_margin_120": 1.33902,
+     "yield_ratio": null,
+     "life_local_h": 6.848937872263625e+33,
+     "life_s1_h": 1.314537824521204e+33,
+     "equilibrium_ok": true,
+     "seconds": 10.61,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.97738,
+     "hoop_mean_MPa": 354.13757,
+     "burst_margin": 1.35288,
+     "burst_margin_120": 1.1274,
+     "yield_ratio": null,
+     "life_local_h": 197115.26541,
+     "life_s1_h": 63097.81603,
+     "equilibrium_ok": true,
+     "seconds": 12.41,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "342": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 468.76532,
+     "hoop_mean_MPa": 311.09056,
+     "burst_margin": 1.55735,
+     "burst_margin_120": 1.29779,
+     "yield_ratio": 0.68036,
+     "life_local_h": 3.675879183393489e+50,
+     "life_s1_h": 5.730420579972964e+49,
+     "equilibrium_ok": true,
+     "seconds": 13.39,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 428.20812,
+     "hoop_mean_MPa": 281.21565,
+     "burst_margin": 1.6126,
+     "burst_margin_120": 1.34383,
+     "yield_ratio": null,
+     "life_local_h": 5.566302698511784e+33,
+     "life_s1_h": 1.1007375047995127e+33,
+     "equilibrium_ok": true,
+     "seconds": 9.89,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.10218,
+     "hoop_mean_MPa": 353.4667,
+     "burst_margin": 1.35402,
+     "burst_margin_120": 1.12835,
+     "yield_ratio": null,
+     "life_local_h": 186322.6878,
+     "life_s1_h": 61372.54855,
+     "equilibrium_ok": true,
+     "seconds": 12.33,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    },
    "43": {
     "comp1": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 456.28372,
+     "hoop_mean_MPa": 303.6193,
+     "burst_margin": 1.5766,
+     "burst_margin_120": 1.31383,
+     "yield_ratio": 0.66224,
+     "life_local_h": 3.6781283222283525e+51,
+     "life_s1_h": 6.324992348319821e+50,
+     "equilibrium_ok": true,
+     "seconds": 10.63,
+     "flags": [
+      "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+      "σв: температура вне таблицы — взято крайнее значение"
+     ]
     },
     "comp2": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 452.46912,
+     "hoop_mean_MPa": 297.46263,
+     "burst_margin": 1.56893,
+     "burst_margin_120": 1.30744,
+     "yield_ratio": null,
+     "life_local_h": 4.256278219792901e+33,
+     "life_s1_h": 8.342216206177503e+32,
+     "equilibrium_ok": true,
+     "seconds": 10.42,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     },
     "turb": {
-     "error": "ModuleNotFoundError: No module named 'scipy'"
+     "vm_max_MPa": 558.32018,
+     "hoop_mean_MPa": 353.63436,
+     "burst_margin": 1.35375,
+     "burst_margin_120": 1.12812,
+     "yield_ratio": null,
+     "life_local_h": 189657.9554,
+     "life_s1_h": 62037.46895,
+     "equilibrium_ok": true,
+     "seconds": 11.33,
+     "flags": [
+      "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+     ]
     }
    }
   },
