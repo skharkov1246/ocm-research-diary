@@ -1,13 +1,19 @@
 {
- "title": "уровень 2: короткая локальная проба по funnel_l1_top50_KV-3_m3900.json (2 вар.; геометрия без сетки, disk.py)",
- "date": "2026-11-14",
+ "title": "уровень 2: короткая локальная проба по funnel_l1_top50_KV-3_m3900.json (2 вар.; геометрия - STEP и сетка coarse, disk.py)",
+ "date": "2026-12-03",
  "status": "оценка",
- "method": "колёса - impeller.py --case custom (STEP, без сетки - локальная проба); диски - disk.py (CalculiX, осесимметричная модель, сетка 80×12; диски осевых ступеней - равнопрочный профиль, обод при температуре лопатки - верхняя граница); SU2 - char_points.py (если задано). Всё - оценка",
+ "method": "колёса - impeller.py --case custom (STEP и сетка канала); диски - disk.py (CalculiX, осесимметричная модель, сетка 80×12; диски осевых ступеней - равнопрочный профиль, обод при температуре лопатки - верхняя граница); SU2 - char_points.py (если задано). Всё - оценка",
  "software": "python 3.13.18; impeller.py, disk.py (ccx), char_points.py узлов платформы",
+ "code_sha256": {
+  "routes/gtu/funnel/funnel_l2.py": "f0378ad1534c9b3b0fadf9e28df2a2a0e950131daf4dd7c2b71d3888395cfdce",
+  "routes/gtu/funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
+  "routes/gtu/platform/geom/impeller.py": "923c8bb72add1cb56889b99bad10a95815ee58e185eebaa83b93eabd329754b5",
+  "routes/gtu/platform/fea/disk.py": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c"
+ },
  "inputs": [
   {
    "file": "l2_cases_probe_v3_KV-3.json",
-   "sha256": "6d637e161a29fa3e818c8c882c3a149862031c06fe6549e2d3e920cd0e5cdfa4",
+   "sha256": "d33089fd4a0978dfcded034f7130f34e39d4b7d7f6e09785cef51bfd8d1c2524",
    "source": {
     "file": "funnel_l1_top50_KV-3_m3900.json",
     "path": "routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json",
@@ -22,25 +28,30 @@
   },
   {
    "part": "fea:s0",
-   "seconds": 68.8,
-   "nproc": 4
+   "seconds": 328.0,
+   "nproc": 4,
+   "max_child_rss_MB": 786.4
   },
   {
    "part": "fea:s1",
-   "seconds": 43.8,
-   "nproc": 4
+   "seconds": 342.1,
+   "nproc": 4,
+   "max_child_rss_MB": 786.4
   },
   {
    "part": "geom:s0",
-   "seconds": 68.8,
-   "nproc": 4
+   "seconds": 328.0,
+   "nproc": 4,
+   "max_child_rss_MB": 786.4
   },
   {
    "part": "geom:s1",
-   "seconds": 43.8,
-   "nproc": 4
+   "seconds": 342.1,
+   "nproc": 4,
+   "max_child_rss_MB": 786.4
   }
  ],
+ "skipped_lost": [],
  "whats": [
   "geom",
   "fea"
@@ -63,6 +74,8 @@
   "r48_j2860"
  ],
  "l3_rule": "прошедшие по убыванию оценки уровня 1, не больше 2 на архетип, до 10 (не меньше 5 - иначе точка остановки)",
+ "l3_select_strength_unchecked": [],
+ "strength_unchecked_rule": "колёса из материала без свойств в materials.json (Al) и керамические disk.py не считает: вариант не отсеивается, пометка rows[].strength_unchecked и notes; до уровня 3 - свойства или решение",
  "rows": [
   {
    "key": "r01_j131",
@@ -74,7 +87,33 @@
     "запас по разрушению при 120 % 0.87 < 1.0",
     "ресурс по ползучести 3949 ч < 25000"
    ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r01_j131:comp1"
+   ],
    "geom_ok": true,
+   "geom": {
+    "r01_j131_c1": {
+     "rc": 0,
+     "seconds": 328.0,
+     "step_ok": true,
+     "U2": 513.6949,
+     "M1s_rel": 1.1271,
+     "mesh_nodes": 133869,
+     "warnings": []
+    },
+    "r01_j131_c2": {
+     "rc": 0,
+     "seconds": 315.5,
+     "step_ok": true,
+     "U2": 500.424,
+     "M1s_rel": 0.7893,
+     "mesh_nodes": 121746,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r01_j131:comp1"
+   ],
    "fea": {
     "comp2": {
      "burst_margin_120": 1.363,
@@ -103,10 +142,21 @@
    "score_l1": 4.5674,
    "eta_th_shaft_pct": 37.046,
    "fails": [],
-   "geom_ok": true,
    "notes": [
     "STEP не записан (сбой при экспорте, повтор без STEP): r48_j2860_c4"
    ],
+   "geom_ok": true,
+   "geom": {
+    "r48_j2860_c4": {
+     "rc": 0,
+     "seconds": 342.1,
+     "step_ok": false,
+     "U2": 485.0507,
+     "M1s_rel": 0.6238,
+     "mesh_nodes": 187558,
+     "warnings": []
+    }
+   },
    "fea": {
     "comp4": {
      "burst_margin_120": 1.422,
@@ -130,24 +180,50 @@
   }
  ],
  "timing": {
-  "wall_s": 112.7,
+  "wall_s": 342.1,
   "workers": 4,
-  "geom_step_s": [
-   41.1,
-   63.4,
-   65.4
+  "geom_mesh": true,
+  "geom_s": [
+   315.5,
+   328.0,
+   342.1
   ],
+  "geom_s_by_wheel": {
+   "r01_j131_c1": 328.0,
+   "r01_j131_c2": 315.5,
+   "r48_j2860_c4": 342.1
+  },
+  "geom_cpu_s_by_wheel": {
+   "r01_j131_c1": 60.7,
+   "r01_j131_c2": 56.5,
+   "r48_j2860_c4": 75.1
+  },
+  "geom_maxrss_MB": 786.4,
   "fea_disk_s": [
-   2.52,
-   2.58,
-   2.75,
-   2.78,
-   3.42,
-   3.44
+   8.64,
+   8.83,
+   10.39,
+   11.0,
+   11.88,
+   12.88
   ],
-  "note": "настенное время на общем контейнере; колёса - STEP без сетки, по одному потоку impeller.py на колесо"
+  "max_child_rss_MB": 786.4,
+  "cpu_count": 4,
+  "loadavg_1_5_15": {
+   "start": [
+    22.6,
+    23.8,
+    20.5
+   ],
+   "end": [
+    43.8,
+    38.3,
+    28.0
+   ]
+  },
+  "note": "настенное время на общем контейнере 4 потока; колёса - STEP и сетка coarse, по одному потоку impeller.py на колесо (время колеса со сбоем STEP - вместе с повтором без STEP); колёса и диски - один пул; geom_cpu_s_by_wheel - процессорное время impeller.py (user + sys, os.wait4): от загрузки машины не зависит, на выделенном ядре близко к настенному; max_child_rss_MB - наибольший пик памяти дочернего процесса (impeller.py, ccx); loadavg - загрузка общего контейнера чужими процессами: при загрузке больше числа ядер время завышено (смета - с запасом)"
  },
- "probe_note": "локальная проба на 4 ядрах: колёса - только STEP (--no-mesh), SU2 не считался; полный уровень 2 - задачи AWS jobs_l2_v3.json по 50 разным L1 v3 (aws/l1_v3)",
+ "probe_note": "локальная проба на 4 ядрах: колёса - STEP и сетка coarse, SU2 не считался; полный уровень 2 - задачи AWS jobs_l2_v3.json по 50 разным L1 v3",
  "probe_input": {
   "file": "routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json",
   "sha256": "33b4fbc2522c954bb949497dd5e1e8afb9f19de55f461eef0fa90910f7c2d09e",
@@ -156,6 +232,7 @@
    48
   ],
   "top": 10,
-  "cases": "routes/gtu/funnel/l2_cases_probe_v3_KV-3.json"
+  "cases": "routes/gtu/funnel/l2_cases_probe_v3_KV-3.json",
+  "mesh": true
  }
 }

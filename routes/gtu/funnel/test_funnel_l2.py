@@ -201,13 +201,15 @@ def test_probe_custom_paths_keep_default_files(tmp_path, monkeypatch):
     defaults = [os.path.join(HERE, f) for f in ("l2_cases_probe_KV-3.json", "funnel_l2_probe_results.json")]
     before = {p: (L2._sha(p) if os.path.exists(p) else None) for p in defaults}
     monkeypatch.setattr(L2, "fea_preflight", lambda disks: [])
-    monkeypatch.setattr(L2, "run_geom", lambda st, *a, **k: {s["id"]: dict(rc=0, seconds=1.0) for s in st})
-    monkeypatch.setattr(L2, "run_fea", lambda ds, *a, **k: {d["id"]: dict(burst_margin_120=1.2, life_local_h=1e6, seconds=0.5) for d in ds})
+    monkeypatch.setattr(L2, "_geom_one", lambda st, *a, **k: (st["id"], dict(rc=0, seconds=1.0, summary=dict(U2=470.0, mesh_nodes=1000))))
+    monkeypatch.setattr(L2, "_fea_one", lambda d, *a, **k: (d["id"], dict(burst_margin_120=1.2, life_local_h=1e6, seconds=0.5)))
     src = _top50(tmp_path, [_variant(r) for r in range(1, 6)] + [_variant_oc(6)])
     cases, res = tmp_path / "cases_probe.json", tmp_path / "probe_results.json"
-    rc = L2.probe(2, src, 10, [1, 6], str(cases), str(res), str(tmp_path / "t"), "SYNTHETIC")
+    rc = L2.probe(2, src, 10, [1, 6], str(cases), str(res), str(tmp_path / "t"), "SYNTHETIC", mesh=True)
     r = json.load(open(res, encoding="utf-8"))
     assert rc == 0 and r["n"] == 2 and r["probe_input"]["ranks"] == [1, 6] and r["timing"]["fea_disk_s"]
+    assert r["timing"]["geom_mesh"] and set(r["timing"]["geom_s_by_wheel"]) == {s for row in r["rows"] for s in row["geom"]}
+    assert r["rows"][0]["geom"]["r01_j101_c1"]["U2"] == 470.0                     # сводка колеса - в итоге пробы
     assert json.load(open(cases, encoding="utf-8"))["n_variants"] == 2
     assert {p: (L2._sha(p) if os.path.exists(p) else None) for p in defaults} == before
     assert not os.listdir(tmp_path / "t")                                             # рабочие папки удалены
@@ -228,6 +230,8 @@ def test_run_refuses_before_compute(cases, tmp_path, monkeypatch):
     monkeypatch.setattr(L2, "fea_preflight", lambda disks: ["нет scipy (SYNTHETIC)"])
     called = []
     monkeypatch.setattr(L2, "run_fea", lambda *a, **k: called.append(1) or {})
+    monkeypatch.setattr(L2, "_fea_one", lambda *a, **k: called.append(1) or ("x", {}))
+    monkeypatch.setattr(L2, "_geom_one", lambda *a, **k: called.append(1) or ("x", {}))
     args = L2.argparse.Namespace(cases=cp, what="geom,fea", shards=2, shard="all", workers=1, level="coarse", no_mesh=True, base_strategy=None,
                                  job_max_min=60.0, dry=False, stage=None, pfracs=None, tag="", work=str(tmp_path / "w"), out=str(tmp_path / "o"))
     with pytest.raises(SystemExit):
@@ -241,12 +245,15 @@ def test_run_geom_retries_without_step_on_signal(cases, tmp_path, monkeypatch):
     st = doc["variants"][0]["stages"][:1]
     calls = []
 
-    def fake_run(cmd, **k):
+    def fake_run(cmd, timeout_s):
         calls.append(cmd)
-        return L2.subprocess.CompletedProcess(cmd, -11 if "--no-step" not in cmd else 0, "", "SYNTHETIC segfault")
-    monkeypatch.setattr(L2.subprocess, "run", fake_run)
+        cp = L2.subprocess.CompletedProcess(cmd, -11 if "--no-step" not in cmd else 0, "", "SYNTHETIC segfault")
+        cp.cpu_s, cp.maxrss_MB = 2.0, 100.0
+        return cp
+    monkeypatch.setattr(L2, "_impeller_run", fake_run)
     r = L2.run_geom(st, str(tmp_path / "w"), 1, no_mesh=True)[st[0]["id"]]
     assert r["rc"] == 0 and r["step_ok"] is False and r["first_rc"] == -11 and "--no-step" in calls[1]
+    assert r["cpu_s"] == 4.0 and r["maxrss_MB"] == 100.0                             # время - вместе с повтором
     S = 1
     pdir = tmp_path / "parts"
     pdir.mkdir()
@@ -256,7 +263,7 @@ def test_run_geom_retries_without_step_on_signal(cases, tmp_path, monkeypatch):
     _part(pdir / "funnel_l2_t_s0.json", cp, 0, S, dict(geom=geom, fea=fea))
     assert L2.merge(L2.argparse.Namespace(cases=cp, inp=str(pdir), what="geom,fea", shards=S, out_dir=str(tmp_path / "m"))) == 0
     row = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))["rows"][0]
-    assert row["geom_ok"] and row["pass"] and "STEP" in row["notes"][0]
+    assert row["geom_ok"] and row["pass"] and "STEP" in row["notes"][0] and row["geom"][st[0]["id"]]["step_ok"] is False
 
 
 def test_make_jobs_l2_only_from_cases(cases, tmp_path):
@@ -273,7 +280,13 @@ def test_make_jobs_l2_only_from_cases(cases, tmp_path):
     assert got == list(range(10))                                                     # каждая часть - ровно в одной задаче
     assert all("--what su2" not in j["command"] for j in d["jobs"])
     g = d["su2_gated"]
-    assert len(g["jobs"]) == 10 and not g["gates"]["mesh_bl"]["ok"] and all("--what su2" in j["command"] for j in g["jobs"])
+    # 7 вариантов на 10 частей: части 7-9 пусты - задач SU2 для них нет
+    assert len(g["jobs"]) == 7 and g["estimate"]["empty_shards"] == [7, 8, 9] and all("--what su2" in j["command"] for j in g["jobs"])
+    assert not any(g["gates"][k]["ok"] for k in ("sweep", "mesh_bl", "strength")) and "открыты" in d["gates"]["su2"]
+    assert not d["gates"]["geomfea"]["owner_axial_disc_T"]["ok"]
+    assert all(j["container_setup"][0].startswith("printf ") and "sha256sum --check" in j["container_setup"][0] for j in d["jobs"])
+    assert all(f"--wheel-timeout {L2.WHEEL_TIMEOUT_S:g}" in j["command"] for j in d["jobs"])
+    assert cp in d["input"]["code_sha256"] and "routes/gtu/funnel/funnel_l2.py" in d["input"]["code_sha256"]
     assert d["l1_fea"]["errors"] == 1 and d["l1_fea"]["top50_cases"] == 1 and d["l1_fea"]["top50_computed"] == 0
     assert d["estimate"]["wheels"] == 14 and d["estimate"]["disks"] == 28 and d["estimate"]["upper_bound_usd"]["total"] > 0
     with pytest.raises(SystemExit):
@@ -298,4 +311,199 @@ def test_jobs_l2_v3_file():
     assert S >= 10 and got == list(range(S))
     cases = os.path.join(L2.REPO, d["input"]["cases"])
     assert L2._sha(cases) == d["input"]["cases_sha256"]                              # задания не менялись после сборки файла задач
-    assert d["su2_gated"]["jobs"] and not all(v["ok"] for k, v in d["su2_gated"]["gates"].items() if isinstance(v, dict))
+    assert d["su2_gated"]["jobs"] and not all(v["ok"] for v in d["su2_gated"]["gates"].values())
+    # код, по которому собран файл задач, - тот же, что в рабочей копии (иначе задача откажет на сверке sha256): пересобрать
+    for path, sha in d["input"]["code_sha256"].items():
+        assert L2._sha(os.path.join(L2.REPO, path)) == sha, f"{path} изменился после сборки jobs_l2_v3.json - make_jobs_l23.py --v3"
+    assert all(j["container_setup"][0].startswith("printf ") for j in d["jobs"])
+
+
+# --------------------------------------------------------------------------- проверка находок: _lost, тайм-аут, пул, пометки, ворота SU2
+def _parts_for(doc, cp, S, d, sec=1.0, res_geom=None):
+    os.makedirs(d, exist_ok=True)
+    for k in range(S):
+        vs = L2.mine(doc, S, [k])
+        geom = {s["id"]: dict(rc=0, seconds=sec) for v in vs for s in v["stages"]}
+        geom.update({x: y for x, y in (res_geom or {}).items() if x in geom})
+        fea = {x["id"]: dict(burst_margin_120=1.2, life_local_h=1e6, seconds=sec) for v in vs for x in v["disks"]}
+        p = os.path.join(d, f"funnel_l2_geom-fea_coarse_s{k:02d}of{S}.json")
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(dict(level=2, cases=os.path.basename(cp), cases_sha256=L2._sha(cp), shard=k, shards=S,
+                           results=dict(geom=geom, fea=fea)), fh, ensure_ascii=False)
+
+
+def test_merge_skips_lost_attempts(cases, tmp_path):
+    """runs/<run_id>/_lost/a1/<задача>/ - неполная попытка после прерывания спота (поле seconds другое): merge её пропускает"""
+    doc, cp = cases
+    run = tmp_path / "runs" / "RID_SYNTHETIC"
+    _parts_for(doc, cp, 2, str(run / "l2-syn-geomfea-m0"), sec=10.0)
+    _parts_for(doc, cp, 2, str(run / "_lost" / "a1" / "l2-syn-geomfea-m0"), sec=12.5)
+    args = L2.argparse.Namespace(cases=cp, inp=str(run), what="geom,fea", shards=2, out_dir=str(tmp_path / "m"))
+    assert L2.merge(args) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    assert len(r["skipped_lost"]) == 2 and r["completeness"]["ok"]
+    args.inp = str(run / "_lost" / "a1" / "l2-syn-geomfea-m0")                     # потерянная попытка - явно по её папке
+    assert L2.merge(args) == 0
+
+
+def test_impeller_timeout_recorded(cases, tmp_path, monkeypatch):
+    """зависший процесс: rc = "timeout" (снят), не сигнал - повтора без STEP нет; убитый сигналом - rc < 0; процессорное время и
+    пик памяти - по самому процессу (os.wait4). Процессы настоящие и короткие (не impeller.py)"""
+    r = L2._impeller_run(["sleep", "5"], 0.5)
+    assert r.returncode == "timeout" and "тайм-ауту" in r.stderr and r.cpu_s is not None and not L2._killed(r.returncode)
+    r = L2._impeller_run([sys.executable, "-c", "import os, signal; os.kill(os.getpid(), signal.SIGSEGV)"], 30)
+    assert r.returncode == -11 and L2._killed(r.returncode) and L2._killed(139)
+    r = L2._impeller_run([sys.executable, "-c", "import os; print(os.environ['OMP_NUM_THREADS'], 'x' * 200000)"], 30)
+    assert r.returncode == 0 and r.stdout.startswith("1 ") and len(r.stdout) > 200000 and r.maxrss_MB > 0
+    doc, _ = cases
+    st = doc["variants"][0]["stages"][0]
+    calls = []
+
+    def fake_run(cmd, timeout_s):
+        calls.append(timeout_s)
+        cp = L2.subprocess.CompletedProcess(cmd, "timeout", "", "SYNTHETIC hang")
+        cp.cpu_s, cp.maxrss_MB = 7.0, 50.0
+        return cp
+    monkeypatch.setattr(L2, "_impeller_run", fake_run)
+    _, g = L2._geom_one(st, str(tmp_path / "w"), timeout_s=7)
+    assert g["rc"] == "timeout" and calls == [7] and g["step_ok"] is None
+
+
+def test_run_pooled_writes_all_parts(cases, tmp_path, monkeypatch):
+    """geom+fea частей задачи - один пул; каждая часть - отдельный файл, ключи - в порядке файла заданий, отпечаток кода в части"""
+    import threading
+    doc, cp = cases
+    monkeypatch.setattr(L2, "fea_preflight", lambda disks: [])
+    slow = doc["variants"][0]["stages"][0]["id"]                                       # колесо части 0
+    gate = threading.Event()
+    others = [tmp_path / "o" / f"funnel_l2_geom-fea_coarse_s{k:02d}of3.json" for k in (1, 2)]
+
+    def geom(st, *a, **k):
+        if st["id"] == slow:                      # «зависшее» колесо части 0 не держит части 1, 2: ждёт, пока они записаны
+            t = L2.time.time()
+            while L2.time.time() - t < 10 and not all(p.exists() for p in others):
+                L2.time.sleep(0.02)
+            if all(p.exists() for p in others):
+                gate.set()
+        return st["id"], dict(rc=0, seconds=0.1)
+
+    def fea(d, *a, **k):
+        return d["id"], dict(burst_margin_120=1.2, life_local_h=1e6, seconds=0.1)
+    monkeypatch.setattr(L2, "_geom_one", geom)
+    monkeypatch.setattr(L2, "_fea_one", fea)
+    args = L2.argparse.Namespace(cases=cp, what="geom,fea", shards=3, shard="all", workers=4, level="coarse", no_mesh=False,
+                                 wheel_timeout=5, base_strategy=None, job_max_min=60.0, dry=False, stage=None, pfracs=None, tag="",
+                                 work=str(tmp_path / "w"), out=str(tmp_path / "o"))
+    assert L2.run(args) == 0
+    for k in range(3):
+        p = json.load(open(tmp_path / "o" / f"funnel_l2_geom-fea_coarse_s{k:02d}of3.json", encoding="utf-8"))
+        vs = L2.mine(doc, 3, [k])
+        assert list(p["results"]["geom"]) == [s["id"] for v in vs for s in v["stages"]] and p["pooled"]
+        assert list(p["results"]["fea"]) == [d["id"] for v in vs for d in v["disks"]]
+        assert "routes/gtu/funnel/funnel_l2.py" in p["code_sha256"] and p["date"] == L2._today()
+    assert gate.is_set()                                                              # части 1, 2 записаны до конца колеса части 0
+
+
+def test_merge_marks_unchecked_strength_and_code(tmp_path):
+    """колесо из Al (нет свойств в materials.json) - пометка strength_unchecked, не отсев; части разного кода - неполнота"""
+    v = _variant(1)
+    v["strength"]["comp"][0]["material_data"] = None
+    v["strength"]["comp"][0]["mat"] = "Al"
+    cp = str(tmp_path / "c.json")
+    doc = L2.prepare(_top50(tmp_path, [v, _variant(2)]), 50, cp)
+    pdir = tmp_path / "parts"
+    _parts_for(doc, cp, 2, str(pdir))
+    args = L2.argparse.Namespace(cases=cp, inp=str(pdir), what="geom,fea", shards=2, out_dir=str(tmp_path / "m"))
+    assert L2.merge(args) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    row = r["rows"][0]
+    assert row["pass"] and row["strength_unchecked"] == ["r01_j101:comp1"] and any("не проверена" in n for n in row["notes"])
+    assert "strength_unchecked" not in r["rows"][1] and r["l3_select_strength_unchecked"] == ["r01_j101"]
+    p1 = pdir / "funnel_l2_geom-fea_coarse_s01of2.json"
+    p = json.load(open(p1, encoding="utf-8"))
+    p["code_sha256"] = {"routes/gtu/funnel/funnel_l2.py": "SYNTHETIC"}
+    p1.write_text(json.dumps(p, ensure_ascii=False))
+    assert L2.merge(args) == 2                                                         # части посчитаны разным кодом
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    assert any("разным кодом" in x for x in r["completeness"]["problems"])
+
+
+def test_prepare_date_and_passed(tmp_path):
+    """prepare: дата - параметр (по умолчанию сегодня); --passed - только прошедшие, части плотные (slot % S), неполный итог - отказ"""
+    src = _top50(tmp_path, [_variant(r) for r in range(1, 8)])
+    full = L2.prepare(src, 50, str(tmp_path / "c.json"), date="2026-12-03")
+    assert full["date"] == "2026-12-03" and L2.prepare(src, 50, str(tmp_path / "c0.json"))["date"] == L2._today()
+    res = tmp_path / "funnel_l2_results.json"
+    rows = [dict(key=v["key"], pass_=v["div_rank"] in (3, 7)) for v in full["variants"]]
+    res.write_text(json.dumps(dict(completeness=dict(ok=True), whats=["geom", "fea"], inputs=[dict(sha256=L2._sha(str(tmp_path / "c.json")))],
+                                   rows=[dict(key=x["key"], **{"pass": x["pass_"]}) for x in rows]), ensure_ascii=False))
+    d = L2.prepare(src, 50, str(tmp_path / "su2.json"), passed=str(res))
+    assert [v["key"] for v in d["variants"]] == ["r03_j103", "r07_j107"] and [v["slot"] for v in d["variants"]] == [0, 1]
+    assert d["select"]["mode"] == "passed" and [len(L2.mine(d, 10, [k])) for k in range(3)] == [1, 1, 0]
+    res.write_text(json.dumps(dict(completeness=dict(ok=False), rows=[]), ensure_ascii=False))
+    with pytest.raises(ValueError):
+        L2.prepare(src, 50, str(tmp_path / "su2b.json"), passed=str(res))
+
+
+def test_su2_gates_bound_to_code(cases, tmp_path, monkeypatch):
+    """ворота SU2: mesh_bl - по командам su2_commands; sweep - по вердикту сводки перебора; strength - по заданиям prepare --passed;
+    --su2-out по полному файлу заданий - отказ даже при открытых sweep и mesh_bl"""
+    import make_jobs_l23 as MJ
+    doc, cp = cases
+    top = str(tmp_path / "top50_SYNTHETIC.json")
+    assert L2.su2_mesh_bl() is False                                                  # bl_inflate.py в командах SU2 нет
+    orig = L2.su2_commands
+    monkeypatch.setattr(L2, "su2_commands", lambda *a, **k: [orig(*a, **k)[0], ["python", L2.BL_INFLATE, "--out", "x"], orig(*a, **k)[1]])
+    assert L2.su2_mesh_bl() is True
+    monkeypatch.setattr(L2, "su2_commands", orig)
+    plan = tmp_path / "plan_sweep_SYNTHETIC.json"
+    plan.write_text(json.dumps(dict(id="vSYN", steps=[]), ensure_ascii=False))
+    sw = tmp_path / "sweep_SYNTHETIC.json"
+    sw.write_text(json.dumps(dict(run_id="SYNTHETIC", strategies=dict(vSYN=dict(success_wheels=[], wheels=dict(kv3_stage1=dict(
+        verdict="stuck"))))), ensure_ascii=False))
+    monkeypatch.setattr(MJ, "SWEEP_PLAN", str(plan))
+    assert not MJ._sweep_gate(str(sw))["ok"] and MJ._sweep_gate(str(sw))["verdict"] == "stuck"
+    sw.write_text(json.dumps(dict(strategies=dict(vSYN=dict(success_wheels=["kv3_stage1"]))), ensure_ascii=False))
+    assert MJ._sweep_gate(str(sw))["ok"] and not MJ._sweep_gate(None)["ok"]
+    monkeypatch.setattr(L2, "su2_mesh_bl", lambda: True)
+    d = MJ.level2_from_cases(top, cp, "syn", 10, 2, 10, sweep_results=str(sw))
+    g = d["su2_gated"]["gates"]
+    assert g["sweep"]["ok"] and g["mesh_bl"]["ok"] and not g["strength"]["ok"]
+    with pytest.raises(SystemExit):
+        MJ.su2_release(d, str(tmp_path / "su2_out.json"))                            # прочность не пройдена - отказ
+    # итог уровня 2 по этому файлу заданий -> prepare --passed -> ворота strength открыты, SU2 - только по прошедшим
+    pdir = tmp_path / "parts"
+    _parts_for(doc, cp, 2, str(pdir))
+    assert L2.merge(L2.argparse.Namespace(cases=cp, inp=str(pdir), what="geom,fea", shards=2, out_dir=str(tmp_path / "m"))) == 0
+    res = str(tmp_path / "m" / "funnel_l2_results.json")
+    r = json.load(open(res, encoding="utf-8"))
+    for row in r["rows"]:
+        row["pass"] = row["key"] in ("r02_j102", "r05_j105")
+    json.dump(r, open(res, "w", encoding="utf-8"), ensure_ascii=False)
+    su2c = str(tmp_path / "su2_cases.json")
+    L2.prepare(top, 50, su2c, passed=res)
+    d = MJ.level2_from_cases(top, cp, "syn", 10, 2, 10, sweep_results=str(sw), su2_cases=su2c)
+    s = d["su2_gated"]
+    assert s["gates"]["strength"]["ok"] and s["cases"] == su2c and len(s["jobs"]) == 2 and s["estimate"]["wheels"] == 4
+    assert all(f"--cases {su2c}" in j["command"] for j in s["jobs"])
+    out = MJ.su2_release(d, str(tmp_path / "su2_out.json"))
+    assert len(out["jobs"]) == 2 and out["input"]["su2_cases"] == su2c
+
+
+def test_code_check_cmd_refuses_changed_file(tmp_path):
+    """первая строка container_setup: sha256sum по файлам клона - совпали: код 0; файл изменён: отказ (код не 0)"""
+    import subprocess
+    import make_jobs_l23 as MJ
+    f = tmp_path / "code_SYNTHETIC.py"
+    f.write_text("print('SYNTHETIC')\n")
+    cmd = MJ.code_check_cmd({"code_SYNTHETIC.py": L2._sha(str(f))})
+    assert subprocess.run(["bash", "-e", "-c", cmd], cwd=tmp_path, capture_output=True).returncode == 0
+    f.write_text("print('SYNTHETIC changed')\n")
+    p = subprocess.run(["bash", "-e", "-c", cmd], cwd=tmp_path, capture_output=True, text=True)
+    assert p.returncode != 0 and "отказ" in p.stdout
+
+
+def test_pool_wall_time():
+    import make_jobs_l23 as MJ
+    assert MJ._pool_wall_s(50, 93, 65.0, 3.0, 64) == pytest.approx(65.0)              # колёса разом, диски - на свободных потоках
+    assert MJ._pool_wall_s(3, 0, 10.0, 1.0, 2) == pytest.approx(20.0)
