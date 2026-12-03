@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 581,
-    "total_bytes": 60419505,
+    "datasets": 638,
+    "total_bytes": 61041588,
     "results_files": 214,
     "results_with_script": 69,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 261,
+      "не определён": 318,
       "прочее": 25
     }
   },
@@ -7330,6 +7330,1007 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "3e3838b"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/_DONE.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 238,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "job",
+        "attempt",
+        "phase",
+        "exit_code",
+        "t_start",
+        "t_cmd",
+        "t_end",
+        "nproc",
+        "az",
+        "az_planned",
+        "itype"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c000/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7016,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c004/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6886,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c008/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6920,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c012/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7368,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c016/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7264,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c020/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7291,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c024/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7239,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c028/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6916,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c032/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7324,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c036/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7127,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c040/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7290,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c044/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7348,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/c048/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 396,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "ccx",
+        "donnell_Hz",
+        "ratio"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p0/ccx_part_000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 70248,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "part",
+        "n_parts",
+        "mesh",
+        "results"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/_DONE.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 240,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "job",
+        "attempt",
+        "phase",
+        "exit_code",
+        "t_start",
+        "t_cmd",
+        "t_end",
+        "nproc",
+        "az",
+        "az_planned",
+        "itype"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c001/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7251,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c005/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7135,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c009/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7024,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c013/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7266,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c017/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7365,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c021/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7116,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c025/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7245,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c029/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7257,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c033/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6952,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c037/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7015,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c041/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7258,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/c045/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6987,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p1/ccx_part_001.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 69797,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "part",
+        "n_parts",
+        "mesh",
+        "results"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/_DONE.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 238,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "job",
+        "attempt",
+        "phase",
+        "exit_code",
+        "t_start",
+        "t_cmd",
+        "t_end",
+        "nproc",
+        "az",
+        "az_planned",
+        "itype"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c002/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6825,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c006/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6891,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c010/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7076,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c014/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7186,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c018/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7131,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c022/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7116,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c026/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7246,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c030/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7120,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c034/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6996,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c038/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7255,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c042/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7242,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/c046/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7005,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p2/ccx_part_002.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 69015,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "part",
+        "n_parts",
+        "mesh",
+        "results"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/_DONE.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 238,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "job",
+        "attempt",
+        "phase",
+        "exit_code",
+        "t_start",
+        "t_cmd",
+        "t_end",
+        "nproc",
+        "az",
+        "az_planned",
+        "itype"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c003/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6891,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c007/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6973,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c011/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6870,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c015/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7300,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c019/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7365,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c023/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7118,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c027/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7288,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c031/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7201,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c035/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7258,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c039/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6913,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c043/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7232,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/c047/ccx_result.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6990,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "variant",
+        "ccx",
+        "compare"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
+    },
+    {
+      "path": "routes/gtu/evo/shell/aws/ccx_20261203T162922Z-ccd2/evo-shell-ccx-p3/ccx_part_003.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 69325,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "part",
+        "n_parts",
+        "mesh",
+        "results"
+      ],
+      "last_change": "2026-12-03",
+      "last_author": "Claude",
+      "last_commit": "1931cbd"
     },
     {
       "path": "routes/gtu/evo/shell/aws/merged_k.json",
