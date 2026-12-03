@@ -854,6 +854,36 @@ def _beam_elem(ei, ga, me, L):
     return ke, mloc
 
 
+_ASM = {}
+
+
+def _beam_assemble(ei, ga, me, L, nd):
+    """те же элементы, что _beam_elem, сразу для всех элементов (массивы длины n−1) и сборка в матрицы nd×nd"""
+    ne = len(L)
+    f = np.zeros(ne) if ga is None else 12.0 * ei / (ga * L * L)
+    # порядок операций — как в _beam_elem (поэлементно те же числа до бита: прежние частоты воспроизводятся точно)
+    L3 = np.array([x ** 3 for x in L])                # скалярный pow, как в _beam_elem (у массива ** 3 иное округление)
+    s, Z = ei / ((1.0 + f) * L3), np.zeros(ne)
+    ke = s[:, None, None] * np.stack([np.stack([12.0 + Z, 6 * L, -12.0 + Z, 6 * L], 1),
+                                      np.stack([6 * L, (4 + f) * L * L, -6 * L, (2 - f) * L * L], 1),
+                                      np.stack([-12.0 + Z, -6 * L, 12.0 + Z, -6 * L], 1),
+                                      np.stack([6 * L, (2 - f) * L * L, -6 * L, (4 + f) * L * L], 1)], 1)
+    c = me * L / (210.0 * (1.0 + f) ** 2)
+    a, b_, d_ = 70 * f * f + 147 * f + 78, (35 * f * f + 77 * f + 44) * L / 4, 35 * f * f + 63 * f + 27
+    e_, g_, h_ = (35 * f * f + 63 * f + 26) * L / 4, (7 * f * f + 14 * f + 8) * L * L / 4, (7 * f * f + 14 * f + 6) * L * L / 4
+    mloc = c[:, None, None] * np.stack([np.stack([a, b_, d_, -e_], 1), np.stack([b_, g_, e_, -h_], 1),
+                                        np.stack([d_, e_, a, -b_], 1), np.stack([-e_, -h_, -b_, g_], 1)], 1)
+    key = (ne, nd)
+    if key not in _ASM:
+        r = 2 * np.arange(ne)[:, None, None] + np.arange(4)[None, :, None]
+        cc = 2 * np.arange(ne)[:, None, None] + np.arange(4)[None, None, :]
+        _ASM[key] = (r * nd + cc).ravel()
+    idx = _ASM[key]
+    K = np.bincount(idx, weights=ke.ravel(), minlength=nd * nd).reshape(nd, nd)
+    Mm = np.bincount(idx, weights=mloc.ravel(), minlength=nd * nd).reshape(nd, nd)
+    return K, Mm
+
+
 def beam_system(EI, mz, z, springs, K_f, K_r, K_hot, z_hot, GA=None, rot_springs=(), f_max=None, n_modes=4, shapes=False,
                 static=False):
     """система в одной плоскости (вертикальной или горизонтальной): корпус — балка Тимошенко (GA_s по узлам; None — Эйлер —
@@ -865,14 +895,10 @@ def beam_system(EI, mz, z, springs, K_f, K_r, K_hot, z_hot, GA=None, rot_springs
     from scipy.linalg import eigh
     n = len(z)
     nd = 2 * n + 3
-    K = np.zeros((nd, nd)); Mm = np.zeros((nd, nd))
     le = np.diff(z)
     ei = 0.5 * (EI[:-1] + EI[1:]); me = 0.5 * (mz[:-1] + mz[1:])
     ga = None if GA is None else 0.5 * (GA[:-1] + GA[1:])
-    for e in range(n - 1):
-        ke, mloc = _beam_elem(ei[e], None if ga is None else ga[e], me[e], le[e])
-        K[2 * e:2 * e + 4, 2 * e:2 * e + 4] += ke
-        Mm[2 * e:2 * e + 4, 2 * e:2 * e + 4] += mloc
+    K, Mm = _beam_assemble(ei, ga, me, le, nd)
 
     def node(zz):
         return int(np.argmin(np.abs(z - zz)))
@@ -1277,7 +1303,7 @@ def evaluate_params(p, variant, with_geom=False, mounts=MOUNTS_DEFAULT, legacy=F
         fb = beam_modes(EI, mz_lin, zb, [(minfo["z_side"], 2 * K_MOUNT), (minfo["z_rear"], K_MOUNT)], Kf, Kr, Kh, z_hot)
         sysm = None
     else:
-        # прежняя балка (те же числа до ~1e-12, быстрее): прежние ключи objs и cons["freq"] не меняются до смены критерия
+        # прежняя балка (те же числа до бита, быстрее): прежние ключи objs и cons["freq"] не меняются до смены критерия
         fb = beam_system(EI, mz_lin, zb, [(minfo["z_side"], 2 * K_MOUNT), (minfo["z_rear"], K_MOUNT)], Kf, Kr, Kh, z_hot)["f"]
         sysm = system_modes(dict(p=p, variant=variant, prof=prof, E=E, nu=nu, Er=Er, minfo=minfo, rA=rA, rE=rE, mf=mf, mr=mr,
                                  E_ring=E_ring, nu_ring=mat_props("ti64", 300.0)["nu"], rings=rings, z_cage=z_cage, z_hot=z_hot,
