@@ -108,7 +108,8 @@ FACTORS = [
     ]},
     {"key": "ramp", "title": "разгон", "levels": [
         {"id": "ladder", "title": "лестница частоты 0,30–0,55–0,75–0,90–1,00 с гейтом и откатом (v3 f8a0)"},
-        {"id": "ref", "title": "рампы эталона: частота 0 -> 1 за 250 итераций, давление сразу к базе за 500 (R)"},
+        {"id": "ref", "title": "рампы опыта R (su2bench/benchmark.md, п. 4): частота 0 -> 1 за 250 итераций, давление "
+                              "сразу к базе за 500; у эталона Jones частота за 500 шагом 39, рампы давления нет (турбина)"},
         {"id": "decouple", "title": "развязка: частота за 450 при лёгком выходе (0,60 оценки), затем нагружение (v2)"},
     ]},
     {"key": "init", "title": "стартовое поле", "levels": [
@@ -206,7 +207,8 @@ def build_strategy(levels: dict, mj: dict, final_hold: dict | None = None) -> di
     strat = {"id": levels.get("_id", "combo"), "title": combo_title(levels), "axis": "факторный перебор v2",
              "mechanism": "; ".join(f"{k}: {lv[k]['title']}" for k in FACTOR_KEYS),
              "hypothesis": "главные эффекты факторов на устойчивость базы (plan_factorial_v2.json)",
-             "levels": {k: levels[k] for k in FACTOR_KEYS}, "set": st_set, "extra": extra, "turb": tb["turb"],
+             "levels": {k: levels[k] for k in FACTOR_KEYS}, "steps": steps, "set": st_set, "extra": extra,
+             "turb": tb["turb"],
              "transforms": ["hist"], "euler_steps": euler_steps,
              "extra_rans": list(lv["mesh"].get("extra_rans", []))}
     if ra == "ladder":
@@ -541,17 +543,27 @@ def task_criteria(summ: dict, field: dict | None) -> dict:
         "residual_drop_ge_3": bool(isinstance(drop, float) and drop >= 3.0),
         "residual_drop_ge_4": bool(isinstance(drop, float) and drop >= 4.0),
         "residual_not_growing": bool(slope is not None and slope <= SW.GATES["final"]["slope_max"]),
+        "inflow_steady": bool(isinstance(c.get("m_in_change"), float) and c["m_in_change"] <= SW.GATES["final"]["m_change_tol"]),
         "pr_eta_physical": bool((c.get("physical") or {}).get("ok")),
         "field_physical": bool(field and field.get("ok")),
         "no_nan": summ.get("verdict") not in ("diverged", "error"),
     }
     out["all_but_repeat"] = all(out[k] for k in ("imbalance_le_1pct", "residual_drop_ge_3", "residual_not_growing",
-                                                 "pr_eta_physical", "field_physical", "no_nan"))
+                                                 "inflow_steady", "pr_eta_physical", "field_physical", "no_nan"))
     out["values"] = {"imbalance_mean": imb, "rho_drop_orders": drop, "rms_rho_slope_per_100": slope,
+                     "m_in_change": c.get("m_in_change"),
                      "PR_tt": c.get("PR_tt"), "eta_tt": c.get("eta_tt"), "TotTotEff_su2": c.get("TotTotEff_su2"),
                      "PRTT_su2": c.get("PRTT_su2"), "m_in_last": c.get("m_in_last"),
                      "field_bad_frac": (field or {}).get("bad_frac")}
     return out
+
+
+def stopped_by_time(detail: str | None, iter_cap_hit: bool) -> bool:
+    """Расчёт остановлен сроком (часами), а не потолком итераций, NaN, гейтом или успехом: такой повтор побитно не
+    сравним (sweep_ramp пишет «срок на базе», «до срока …», «timeout/no_time на шаге …»; у потолка итераций те же
+    слова, поэтому отличаем по iter_cap_hit)."""
+    d = detail or ""
+    return bool(not iter_cap_hit and ("срок" in d or d.startswith(("timeout на шаге", "no_time на шаге"))))
 
 
 def cmd_one(a) -> int:
@@ -617,6 +629,7 @@ def cmd_one(a) -> int:
                  "md5": minfo.get("md5")},
         "verdict": summ.get("verdict"), "verdict_step": summ.get("verdict_step"),
         "verdict_detail": summ.get("verdict_detail"), "iter_cap_hit": bool(info.get("iter_cap_hit")),
+        "stopped_by_time": stopped_by_time(summ.get("verdict_detail"), bool(info.get("iter_cap_hit"))),
         "iters_total": summ.get("iters_total"), "seconds_total": summ.get("seconds_total"),
         "time_to_base_s": summ.get("time_to_base_s"), "iters_to_base": summ.get("iters_to_base"),
         "backoffs": summ.get("backoffs"), "su2_version": summ.get("su2_version"),
@@ -629,6 +642,16 @@ def cmd_one(a) -> int:
         "euler_to_rans": info.get("conversions"), "digest": run_digest(a.out),
         "sweep_exit": rc, "t_total_s": round(time.monotonic() - t0, 1),
     }
+    # рестарты тяжёлые (KV-3 со слоем — ~60 МБ): поле уже проверено выше; в выгрузку идёт только итоговый рестарт
+    # повтора 1, выполнившего критерии (база этапа A), остальные удаляются до сбора
+    kept = []
+    for p in ([fr] if os.path.isfile(fr) else []) + ([os.path.join(a.out, dv["restart_before_nan"])]
+                                                    if dv.get("restart_before_nan") else []):
+        if p == fr and a.rep == 1 and rec["task_criteria"]["all_but_repeat"]:
+            kept.append(os.path.relpath(p, a.out))
+        elif os.path.isfile(p):
+            os.remove(p)
+    rec["restarts_kept"] = kept
     with open(os.path.join(a.out, "fact_record.json"), "w", encoding="utf-8") as f:
         json.dump(rec, f, ensure_ascii=False, indent=1)
     tc = rec["task_criteria"]
@@ -781,14 +804,20 @@ def merge(paths: list, design: dict | None, root: str) -> dict:
         r = json.load(open(p, encoding="utf-8"))
         r["_dir"] = os.path.dirname(p)
         recs.append(r)
-    pairs = {}
-    for r in recs:
-        pairs.setdefault((r["combo"], r["wheel"]), {})[r["rep"]] = r
+    pairs, dup = {}, []
+    for r in recs:   # одна запись на (сочетание, колесо, повтор); вторая (перезапуск задачи) — в duplicates, не в сводку
+        g = pairs.setdefault((r["combo"], r["wheel"]), {})
+        if r["rep"] in g:
+            dup.append(os.path.relpath(os.path.join(r["_dir"], "fact_record.json"), root))
+        else:
+            g[r["rep"]] = r
     rows = []
     for (combo, wheel), reps in sorted(pairs.items()):
         rs = [reps[k] for k in sorted(reps)]
         match, diff = None, None
-        if len(rs) >= 2:
+        if len(rs) >= 2 and (rs[0].get("stopped_by_time") or rs[1].get("stopped_by_time")):
+            diff = {"not_comparable": "остановлен сроком, а не потолком итераций: повтор побитно не сравним"}
+        elif len(rs) >= 2:
             a, b = rs[0], rs[1]
             match = bool(a["digest"]["combined"] and a["digest"]["combined"] == b["digest"]["combined"]
                          and a.get("verdict") == b.get("verdict"))
@@ -805,7 +834,8 @@ def merge(paths: list, design: dict | None, root: str) -> dict:
             rows.append({"label": r["label"], "combo": combo, "wheel": wheel, "rep": r["rep"], "levels": r["levels"],
                          "verdict": r.get("verdict"), "verdict_step": r.get("verdict_step"),
                          "iters_total": r.get("iters_total"), "seconds_total": r.get("seconds_total"),
-                         "iter_cap_hit": r.get("iter_cap_hit"), "criteria": {k: v for k, v in tc.items() if k != "values"},
+                         "iter_cap_hit": r.get("iter_cap_hit"), "stopped_by_time": bool(r.get("stopped_by_time")),
+                         "criteria": {k: v for k, v in tc.items() if k != "values"},
                          "values": tc["values"], "repeat_match": match, "repeat_first_diff": diff,
                          "success": ok, "itype": r.get("itype"), "mesh_nodes": (r.get("mesh") or {}).get("NPOIN"),
                          "divergence": r.get("divergence"), "field_before_nan": (r.get("field_before_nan") or {}).get("bad_frac"),
@@ -829,7 +859,8 @@ def merge(paths: list, design: dict | None, root: str) -> dict:
           "rho_drop_orders": drop, "log10_imbalance": limb}
     oa = set((design or {}).get("oa_combos", []))
     res = {"about": ("Факторный перебор SU2 v2: критерии на расчёт — дисбаланс расхода <= 1 % при прямом течении, "
-                     "невязка плотности упала >= 3 порядков и не растёт, π и КПД физичны (sweep_ramp.physical), поле "
+                     "невязка плотности упала >= 3 порядков и не растёт, расход на входе меняется <= 0,5 % за 200 "
+                     "итераций, π и КПД физичны (sweep_ramp.physical), поле "
                      f"физично (нефизичных узлов <= {FIELD_BAD_MAX:.1%}), без NaN, повтор совпал побитно (история без "
                      "столбцов времени) — success. Главные эффекты — по первому повтору; oa — только ортогональный "
                      "массив (оценки не смешаны), all — с добранными сочетаниями."),
@@ -837,7 +868,10 @@ def merge(paths: list, design: dict | None, root: str) -> dict:
            "runs": len(rows), "pairs": len(pairs),
            "repeat": {"compared": sum(1 for v in pairs.values() if len(v) >= 2),
                       "matched": sum(1 for x in first if x["repeat_match"]),
-                      "mismatched": [x["label"] for x in first if x["repeat_match"] is False]},
+                      "mismatched": [x["label"] for x in first if x["repeat_match"] is False],
+                      "not_comparable": [x["label"] for x in first if (x["repeat_first_diff"] or {}).get("not_comparable")]},
+           "stopped_by_time": [x["label"] for x in rows if x["stopped_by_time"]],
+           "duplicates_ignored": dup,
            "success_runs": [x["label"] for x in rows if x["success"]],
            "verdicts": {v: sum(1 for x in rows if x["verdict"] == v) for v in sorted({x["verdict"] for x in rows})},
            "rows": rows}

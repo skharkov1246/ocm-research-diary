@@ -22,7 +22,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import itertools
 import json
 import math
@@ -49,11 +48,10 @@ FINAL_HOLD = {"iter": 400, "max": 40}
 DISK_GB = 80
 
 # ----------------------------------------------------------------------------------------------- время
-# Узлы сеток без зазора — сборка этой сессии 03.12.2026 (bl_build.py / impeller.build, coarse): core130 bl 214 575
-# узлов (один поток, две сборки — md5 совпал), остальные — сборкой в два потока (в один поток число узлов отличается
-# на десятые доли процента: core130 bl 214 479 против 214 575).
-NODES = {("core130", "tet"): 49965, ("core130", "bl"): 214575, ("core130", "blwf"): 104637,
-         ("kv3_stage1", "tet"): 135647, ("kv3_stage1", "bl"): 503552, ("kv3_stage1", "blwf"): 258449}
+# Узлы сеток без зазора — командой factorial_su2.py mesh (один поток, как на машине), coarse, сборка 03.12.2026;
+# core130 tet и bl собраны дважды — md5 совпал. На машине (другой процессор) узлов может быть на доли процента иначе.
+NODES = {("core130", "tet"): 49965, ("core130", "bl"): 214575, ("core130", "blwf"): 104835,
+         ("kv3_stage1", "tet"): 135777, ("kv3_stage1", "bl"): 503667, ("kv3_stage1", "blwf"): 258407}
 C_EXPECTED = 16.5        # мкс на узел и итерацию на процесс: замер 50 итераций слоя (su2bench/bl, 4 процесса): core130
                          # 722 тыс. узлов 2,95 с, KV-3 1,196 млн 4,9 с на итерацию -> 16,4–16,6
 C_SIZING = 30.0          # запас для срока: 8 расчётов на машине делят полосу памяти (на c7a не замерено)
@@ -218,6 +216,21 @@ def build_design() -> dict:
             "aug": [f"c{i:02d}" for i in range(len(oa), len(rows))]}
 
 
+def iteration_budget(combos: dict) -> dict:
+    """Обязательные итерации стратегии (шаги без порций удержания) по сочетаниям и запас до потолка ITER_CAP на
+    удержания и откаты; d1 условный — от него зависит только INIT_MACH."""
+    mj = {"d1": {"C1": 150.0, "T1": 300.0}}
+    need = {}
+    for c, v in combos.items():
+        st = FS.build_strategy(dict(v["levels"], _id=c), mj, FINAL_HOLD)
+        need[c] = sum(int(s["iter"]) for s in st["steps"])
+    worst = max(need, key=need.get)
+    return {"iter_cap": ITER_CAP, "mandatory_min": min(need.values()), "mandatory_max": need[worst],
+            "mandatory_max_combo": worst, "allowance_min": ITER_CAP - need[worst],
+            "allowance_note": (f"на порции удержания (по 200 итераций на промежуточных шагах, по {FINAL_HOLD['iter']} "
+                               "на базе) и откаты лестницы; расчёт без успеха к потолку — timeout")}
+
+
 def build_packs(combos: dict) -> list:
     """Пакет — одно колесо и один уровень сетки: 16 сочетаний x 2 повтора = 32 расчёта на 4 машины. Повтор 1
     сочетаний первой половины — машина 0, второй — 1; повтор 2 — машины 2 и 3: пара повторов всегда на разных машинах."""
@@ -256,8 +269,6 @@ def command(pk: dict, sha: str, design_rel: str, mini: dict | None = None) -> st
             "--out", "\"$GTU_OUT\"", "--su2-src", "/opt/SU2-src"]
     if mini:
         args += ["--mini-iter", str(mini["iter"]), "--np", str(mini["np"]), "--time-limit", str(mini["time_limit"])]
-        if mini.get("only"):
-            args += ["--only", mini["only"]]
     else:
         args += ["--job-max-min", str(pk["max_min"])]
     return "\n".join(env + [f"python {REL}/factorial_su2.py pack " + " ".join(args)
@@ -303,7 +314,7 @@ def estimate(packs: list) -> dict:
             "nodes": {f"{w}/{m}": n for (w, m), n in NODES.items()},
             "basis": ["C — замер 50 итераций SST на сетках со слоем (su2bench/bl, 4 процесса общей машины, 03.12.2026); "
                       "на c7a ядро быстрее, но 8 расчётов делят полосу памяти — не замерено",
-                      "узлы — локальная сборка сеток без зазора 03.12.2026 (core130 bl — в один поток, остальные — в два)",
+                      "узлы — локальная сборка сеток без зазора 03.12.2026 командой mesh (один поток)",
                       "подготовка, цена, IPv4, диск, S3 — ставки make_jobs_su2_kv3.py (ledger.jsonl прошлых прогонов)"]},
         "price": {"expected_usd_h": M.PRICE_EXPECTED, "upper_usd_h": M.PRICE_UPPER},
         "per_pack": [{"job": p["job"], "nodes": p["nodes"], "runs": len(p["runs"]), "run_min_expected": p["run_min_expected"],
@@ -342,6 +353,16 @@ def facts() -> dict:
             "50 итераций SST на полной частоте — нефизичных узлов 0 (с зазором)",
             "без зазора (этот перебор): core130 214 575 узлов, KV-3 503 552; под функции стенки (100 мкм x 5 слоёв) — "
             "104 637 и 258 449; тетраэдры без зазора — 49 965 и 135 647"],
+        "risks": [
+            ("функции стенки во вращающейся системе (SU2 v8.6.0) считаются по абсолютной скорости — уровень blwf, "
+             "вероятно, провалится или даст нефизичный КПД (local_mini_check.found); сочетания Эйлер->SST x blwf в "
+             "миниатюре — NaN на первой итерации RANS; c04 без сжатия — NaN на 30 % частоты после ~510 итераций; замена "
+             "для следующей версии — тот же слой 100 мкм без функций стенки"),
+            ("повтор побитно сравним только на том же типе машины: запасной c7i.16xlarge вместо c7a может дать другое "
+             "округление (merge пишет тип машины и md5 сетки рядом с расхождением)"),
+            ("C на c7a.16xlarge с 8 расчётами на машине не замерено: срок — по C_SIZING 30 мкс (1,8 x локального), "
+             "смета — по 16,5"),
+            "в ветке пока нет bl_inflate.py, bl_build.py, factorial_su2.py и плана — без них задачи упадут на сетке (requires_in_branch)"],
     }
 
 
@@ -356,7 +377,8 @@ def criteria_doc() -> dict:
             f"поле физично: узлов с T вне [0,5 T01; 3 T01] (или нечисло, p <= 0) — не больше {FS.FIELD_BAD_MAX:.1%} "
             "(su2bench/benchmark.md, п. 5.5: прежняя дымовая проверка проходила и на нефизичном поле)",
             "повтор совпал: тот же вердикт и побитно та же история (без столбцов времени) на другой машине при том же "
-            "числе процессов; расхождение — с первой строкой, столбцом и md5 сетки"],
+            "числе процессов; расхождение — с первой строкой, столбцом и md5 сетки; пара, где хоть один повтор "
+            "остановлен сроком (часами, не потолком итераций), — not_comparable, а не расхождение"],
         "success": "все пять пунктов; без повтора — all_but_repeat",
         "stop": (f"расчёт останавливается по успеху, по NaN или по потолку {ITER_CAP} итераций (порция сверх потолка не "
                  "начинается) — не по часам, поэтому повторы сравнимы целиком; срок по времени — только страховка"),
@@ -369,9 +391,53 @@ def criteria_doc() -> dict:
     }
 
 
-# Миниатюры: копия git archive HEAD + новые файлы перебора и bl_inflate.py, bl_build.py (их нет в HEAD) в /dev/shm,
-# SU2 v8.6.0 c MPI сессии (su2inst_mpi), 2 процесса, 3–5 итераций на шаг; сетки — построенные командой mesh.
-MINI_CHECK = {"status": "заполняется после миниатюр"}
+# Миниатюры 03.12.2026 (локально): копия git archive HEAD + файлы перебора и bl_inflate.py, bl_build.py (их нет в HEAD)
+# в /dev/shm (диск сессии заполнен чужими расчётами), SU2 v8.6.0 с MPI (сборка сессии), 4 ядра общей машины (загрузка
+# до 13 от чужих задач), 2 процесса на расчёт, 4 итерации на шаг (рампы — 3), план — plan_factorial_v2.json с пакетом
+# миниатюры; ключи cfg сверены с Common/src/CConfig.cpp v8.6.0 (run_case.py --su2-src).
+MINI_CHECK = {
+    "where": ("локально 03.12.2026, /dev/shm: git archive HEAD + factorial_su2.py, bl_inflate.py, bl_build.py; SU2 v8.6.0 "
+              "MPI, 2 процесса, 4 итерации на шаг; числа миниатюр — проверка хода, не физика"),
+    "pack_end_to_end": ("пакет core130 tet (c03 x 2 повтора + c08) командой pack: сетка командой mesh в один поток 9,1 с, "
+                        "49 965 узлов; 3 расчёта параллельно, 86 с; pack_summary.json, код 0"),
+    "repeat": ("c03 повторы 1 и 2 (одно разбиение на 2 процесса): отпечатки истории совпали побитно; merge: сверено 1, "
+               "совпало 1"),
+    "euler_to_sst": ("c03 (core130, тетраэдры, без функций стенки): шаг Эйлера — SOLVER EULER, все стенки MARKER_EULER, без "
+                     "RMS_TKE; рестарт 11 полей -> 13 (k 46,3 м²/с², ω 2,86e5 1/с); SU2 принял, t_rans, to_p, база прошли"),
+    "iter_cap": "c03 с потолком 8 итераций: после двух шагов (8 итераций) to_p не начат, вердикт timeout, iter_cap_hit",
+    "keys": ("все cfg миниатюр (JST, ROE, SA, SST, Эйлер, функции стенки, Giles эталона, CFL_REDUCTION_TURB): неизвестных "
+             "ключей 0 (770 — число ключей, зарегистрированных в CConfig.cpp v8.6.0, а не ключей в cfg)"),
+    "keys_all_combos": ("независимая сверка 03.12.2026: cfg всех шагов всех 48 сочетаний (порция 0, порция удержания, "
+                        "первый откат лестницы) тем же путём make_runner -> step_argv -> rc -> run_case.py, без SU2 — "
+                        "554 cfg, 88 разных ключей, все зарегистрированы в Common/src/CConfig.cpp v8.6.0 (тег, md5 "
+                        "657643d9…); SU2_CFD -d по всем 554 (RESTART_SOL= NO, сетка core130 tet) — Exit Success"),
+    "coverage": {"c03": "core130 tet: JST, Эйлер->SST, выход по расходу, эталонные рампы, 1D-вход, CFL осторожный",
+                 "c08": "core130 tet: схема эталона, SA, Giles эталона, лестница, покой, CFL осторожный",
+                 "c01": "core130 bl: JST, SA, Giles 1D, развязка, 1D-вход, CFL эталона",
+                 "c04": "core130 blwf: ROE+MUSCL, SST, расход, лестница, покой, CFL эталона; функции стенки",
+                 "c46": "KV-3 blwf: JST, Эйлер->SST, Giles 1D, лестница, 1D-вход, CFL эталона; функции стенки"},
+    "found": [
+        ("функции стенки SU2 v8.6.0 во вращающейся системе берут абсолютную скорость: CNSSolver::SetTau_Wall_WF читает "
+         "nodes->GetVelocity(Point_Normal) без вычитания скорости сетки, а на стенке с прилипанием та же сборка задаёт "
+         "скорость узла = скорость сетки (абсолютная); у вращающихся втулки и лопатки касательная скорость в функции "
+         "стенки — до ωr ~500 м/с вместо относительной -> трение и температура стенки по Крокко — Буземану завышены"),
+        ("миниатюры с функциями стенки: c04 — NaN на 3-й итерации второго шага лестницы (Warning: T_Wall < 0), c46 — NaN на "
+         "первой итерации RANS после Эйлера (скольжение на стенке + функция стенки; 434 предупреждения T_Wall < 0); без "
+         "функций стенки (c03, c08, c01) все шаги прошли"),
+        ("c04 без сжатия (настоящие длины шагов, потолок 700 итераций): на 30 % частоты 220 + 200 итераций без NaN "
+         "(дисбаланс 15 % -> 1,1 %, y+ < 5 в 10 160 точках стенки — там функция отключается), затем NaN на 91-й итерации "
+         "третьей порции (3 предупреждения T_Wall < 0, быстрее всего растёт max[k]); откат лестницы (CFL вдвое) — NaN на "
+         "84-й итерации; итог diverged, 595 итераций, 913 с"),
+        ("уровень blwf оставлен в плане (задание владельца): перебор измерит его на 32 сочетаниях-колёсах; ожидание — "
+         "ранний NaN (машина пакета освобождается раньше срока) или нефизичный КПД"),
+    ],
+    "memory": ("RSS SU2 на 2 процессах: KV-3 blwf (258 тыс. узлов, шаг Эйлера) — 0,82 и 0,90 ГБ на процесс; core130 "
+               "blwf (105 тыс., SST) — 0,55 ГБ; по 13 КБ/узел (make_jobs_su2_kv3.KB_PER_NODE) 8 расчётов KV-3 bl — ~52 ГБ "
+               "из 128 ГБ c7a.16xlarge"),
+    "launch": ("шаг миниатюры из 4 итераций целиком (запуск run_case, чтение и разбиение сетки, 4 итерации): ~12 с "
+               "(50 тыс. узлов), 14–32 с (215 тыс.), 24–35 с (258 тыс.) при загрузке общей машины 11–13 — в модели срока "
+               "запуск 10 с + 1,7e-5 с x узлы без итераций"),
+}
 
 
 def build(design_path: str = OUT_DESIGN) -> dict:
@@ -388,8 +454,9 @@ def build(design_path: str = OUT_DESIGN) -> dict:
                     for f in FS.FACTORS],
         "combos": d["combos"], "oa_combos": d["oa"], "aug_combos": d["aug"], "design_quality": d["quality"],
         "run": run, "wheels": {k: v["about"] for k, v in FS.WHEELS.items()},
-        "packs": [{k: p[k] for k in ("pack", "job", "wheel", "mesh", "np", "nodes", "time_limit_s", "max_min", "runs")}
-                  for p in packs]}
+        "iterations": iteration_budget(d["combos"]),
+        "packs": [{k: p[k] for k in ("pack", "job", "wheel", "mesh", "part", "np", "nodes", "time_limit_s", "max_min",
+                                     "runs")} for p in packs]}
     with open(design_path, "w", encoding="utf-8") as f:
         json.dump(design, f, ensure_ascii=False, indent=1)
         f.write("\n")
@@ -441,7 +508,7 @@ def mini_files(d: str, design_path: str = OUT_DESIGN) -> None:
     design = json.load(open(design_path, encoding="utf-8"))
     sha = FS.design_sha(design_path)
     for p in design["packs"]:
-        if p["part"] if "part" in p else False:
+        if p["part"]:
             continue
         mini = {"np": 2, "iter": 3, "time_limit": 3000}
         with open(os.path.join(d, f"cmd_pack{p['pack']}.sh"), "w", encoding="utf-8") as f:
