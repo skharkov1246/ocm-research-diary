@@ -184,3 +184,27 @@ def test_jobs_file_valid_for_runner():
     assert d["estimate"]["upper_bound_usd"] < 2000
     parts = sorted(int(j.command.split("--part ")[1].split()[0]) for j in jobs)
     assert parts == list(range(len(jobs)))
+
+
+def test_simple_profile_restricts_decode_and_changes_fingerprint(monkeypatch):
+    """профиль simple (решение владельца 03.12.2026): любой геном -> только разрешённые блоки; отпечаток пространства другой"""
+    import numpy as np
+    import process_space as PS
+    h0 = PS.space_hash()
+    monkeypatch.setattr(PS, "PROFILE", "simple")
+    assert PS.space_hash() != h0
+    rng = np.random.default_rng(7)
+    seen = set()
+    for _ in range(400):
+        C = PS.decode(rng.random(PS.D), kv="KV-3")
+        assert C["hx"]["recup"] == 0.0 and not C["hx"]["reheat"] and not C["hx"]["ibc"]
+        assert C["compressor"]["intercool"] == "нет" and C["fuel"]["prep"] == "нет"
+        assert C["combustor"]["scheme"] in ("LPP", "FLOX", "TVC", "CAT")
+        assert C["_make"] in ("литьё КНР", "традиционная")
+        assert C["turbine"]["cool"] in ("U", "N", "K") and C["turbine"]["mat"] == "K418" and C["turbine"]["hot_mat"] == "K438"
+        assert C["build"]["bear"] == "масло" and C["build"]["case"] in ("картридж", "разъём")
+        assert C["_profile"] == "simple"
+        seen.add(C["combustor"]["scheme"])
+    assert seen == {"LPP", "FLOX", "TVC", "CAT"}          # разрешённый список покрыт целиком
+    monkeypatch.setattr(PS, "PROFILE", "")
+    assert PS.space_hash() == h0                          # пустой профиль - прежний отпечаток (старые прогоны сливаемы)

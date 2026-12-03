@@ -113,6 +113,28 @@ GENES = [
     dict(id="kD", kind="cont", block="build", what="диаметр корпуса / наибольший D2 1,7-2,1 (CONT kD_case)"),
 ]
 GENE_IDS = [g["id"] for g in GENES]
+
+# =========================================================================== профили ограничений
+# Профиль сужает дискретные выборы до разрешённых (декодирование отображает ген равномерно на разрешённый список) и
+# сплавы - до списка профиля. Задаётся переменной окружения GTU_PROCESS_PROFILE (наследуют процессы пула); пустой - всё
+# пространство. Непустой профиль входит в отпечаток пространства: части разных профилей не сливаются.
+# «simple» - решение владельца 03.12.2026: «простые материалы, надёжная конструкция, минимальное количество деталей, максимальная
+# простота изготовления; plug-and-play в любом месте, с любым уровнем персонала» - простой цикл без теплообменников и
+# подготовки топлива, камера с пассивным пилотом / без вращающейся детонации, литьё (КНР или в песок), колесо турбины K418,
+# горячая часть K438, охлаждение U / N / K (литая охлаждаемая лопатка), подшипники на масле, корпус картридж или разъём.
+# «simple_plus» - то же, плюс магнитные подшипники и литой CM247LC (равноосный) - чтобы видеть, что даёт каждое послабление.
+PROFILES = {
+    "simple": dict(recup=[0], ic=["нет"], rh=[0], ibc=[0], fuel=["нет"], scheme=["LPP", "FLOX", "TVC", "CAT"],
+                   make=["литьё КНР", "традиционная"], cool=["U", "N", "K"], bear=["масло"], case=["картридж", "разъём"],
+                   tmat=["K418"], hmat=["K438"]),
+    "simple_plus": dict(recup=[0], ic=["нет"], rh=[0], ibc=[0], fuel=["нет"], scheme=["LPP", "FLOX", "TVC", "CAT"],
+                        make=["литьё КНР", "традиционная"], cool=["U", "N", "K"], bear=["масло", "магнит"],
+                        case=["картридж", "разъём"], tmat=["K418", "CM247LC"], hmat=["K438"]),
+}
+PROFILE = os.environ.get("GTU_PROCESS_PROFILE", "")
+if PROFILE and PROFILE not in PROFILES:
+    raise SystemExit(f"GTU_PROCESS_PROFILE={PROFILE!r}: нет такого профиля (есть: {', '.join(PROFILES)})")
+
 GI = {g: i for i, g in enumerate(GENE_IDS)}
 D = len(GENES)
 
@@ -202,6 +224,10 @@ def decode(x, kv="KV-3"):
     if x.shape != (D,):
         raise ValueError(f"геном: длина {x.shape}, нужно {D}")
     v = {g["id"]: (_cat(g, x[i]) if g["kind"] == "cat" else float(x[i])) for i, g in enumerate(GENES)}
+    prof = PROFILES.get(PROFILE, {})
+    for gid, allowed in prof.items():
+        if gid in GI and GENES[GI[gid]]["kind"] == "cat":
+            v[gid] = _pick(list(allowed), x[GI[gid]])
     rep = []
     mk = MAKE[v["make"]]
     # ---- турбина: тип, класс, способ и сплавы
@@ -214,8 +240,10 @@ def decode(x, kv="KV-3"):
         cool = "N"
         rep.append("класс P при литой горячей части -> N (печатные каналы только в печатном сопловом аппарате)")
     tmats = [m for m in FS.MAT_TW[t_make] if not (m == "SC" and ttype == "Р")]
+    tmats = [m for m in tmats if m in prof.get("tmat", tmats)] or tmats
     tmat = _pick(tmats, v["tmat"])
-    hmat = _pick(FS.MAT_HOT[h_make], v["hmat"])
+    hmats = [m for m in FS.MAT_HOT[h_make] if m in prof.get("hmat", FS.MAT_HOT[h_make])] or FS.MAT_HOT[h_make]
+    hmat = _pick(hmats, v["hmat"])
     nt = v["nt"]
     if nt != "auto" and ttype == "Р" and nt > 2:
         nt = 2
@@ -280,6 +308,8 @@ def decode(x, kv="KV-3"):
     C["_mass_process"] = mk["mass_process"]
     C["_repairs"] = rep
     C["_t41_limit"] = tl
+    if PROFILE:
+        C["_profile"] = PROFILE
     return C
 
 
@@ -547,7 +577,10 @@ def part_range(n, n_parts, part):
 
 def space_hash():
     """отпечаток пространства (гены, окна, семьи, сетка) - входит в отпечаток конфигурации прогона"""
-    s = json.dumps(dict(genes=GENES, ranges=RANGES, make=MAKE, desc=DESC_LABELS, seed=SEED), sort_keys=True, ensure_ascii=False)
+    d = dict(genes=GENES, ranges=RANGES, make=MAKE, desc=DESC_LABELS, seed=SEED)
+    if PROFILE:        # пустой профиль не меняет отпечаток - прошлые прогоны всего пространства остаются сливаемыми
+        d.update(profile=PROFILE, profile_rules=PROFILES[PROFILE])
+    s = json.dumps(d, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(s.encode("utf-8")).hexdigest()[:16]
 
 

@@ -277,9 +277,12 @@ _SEEDS = {}
 def run_config(kv, n_islands, evals, init_frac, batch, seed, parents=None):
     seeds = seed_genomes(kv, parents)
     sh = EI.config_hash([list(np.round(x, 6)) for x in seeds])
-    return dict(version=VERSION, kv=kv, n_islands=int(n_islands), evals=int(evals), init_frac=float(init_frac), batch=int(batch),
-                seed=int(seed), space=PS.space_hash(), front_cap=FRONT_CAP, ops=OPS, sigma=SIGMA, p_feas=P_FEAS_PARENT,
-                tournament=TOURNAMENT, seeds=len(seeds), seeds_hash=sh)
+    cfg = dict(version=VERSION, kv=kv, n_islands=int(n_islands), evals=int(evals), init_frac=float(init_frac), batch=int(batch),
+               seed=int(seed), space=PS.space_hash(), front_cap=FRONT_CAP, ops=OPS, sigma=SIGMA, p_feas=P_FEAS_PARENT,
+               tournament=TOURNAMENT, seeds=len(seeds), seeds_hash=sh)
+    if PS.PROFILE:     # профиль ограничений (process_space.PROFILES); пустой не меняет отпечаток
+        cfg["profile"] = PS.PROFILE
+    return cfg
 
 
 def run_island(island, kv, evals, init_frac, batch, seed, ev, log=None, seeds=()):

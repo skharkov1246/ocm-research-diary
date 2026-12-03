@@ -62,7 +62,7 @@ def measured(path=RESULTS):
     return t, fs, b, d
 
 
-def build(machines, evals, init_frac):
+def build(machines, evals, init_frac, profile=""):
     for kv, n in evals.items():
         if n < 1000:
             raise ValueError(f"{kv}: оценок острова {n} - мало для MAP-Elites")
@@ -72,18 +72,22 @@ def build(machines, evals, init_frac):
     comp_min = sum(evals[kv] * t[kv] * SAFETY / (VCPU * EFF_POOL) / 60 for kv in evals)
     max_min = max(30, int(math.ceil(SETUP_MIN + 2 * comp_min + 10)))
     jobs = []
+    tag = f"-{profile.replace('_', '-')}" if profile else ""
+    env = f"export GTU_PROCESS_PROFILE={profile}" if profile else None
     for j in range(machines):
-        lines = ["rc=0"]
+        lines = ["rc=0"] + ([env] if env else [])
         for kv, n in evals.items():
             lines.append(f"python {REL}/process_elites.py part --kv {kv} --n-islands {machines} --n-parts {machines} --part {j} "
                          f"--evals {n} --init-frac {init_frac} --batch {BATCH} --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?")
         lines += ["ls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"", "exit $rc"]
-        jobs.append(dict(name=f"process-m{j:02d}", command="\n".join(lines), max_min=max_min))
+        jobs.append(dict(name=f"process{tag}-m{j:02d}", command="\n".join(lines), max_min=max_min))
     merge = []
+    pre = f"GTU_PROCESS_PROFILE={profile} " if profile else ""
+    sfx = f"_{profile}" if profile else ""
     for kv, n in evals.items():
-        merge.append(f"python3 {REL}/process_elites.py merge --kv {kv} --n-islands {machines} --evals {n} --init-frac {init_frac} "
-                     f"--batch {BATCH} --in routes/gtu/platform/aws/runs/<run_id> --out-json {REL}/process_aws_{kv}.json "
-                     f"--archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_{kv}_archive.json.gz")
+        merge.append(f"{pre}python3 {REL}/process_elites.py merge --kv {kv} --n-islands {machines} --evals {n} --init-frac {init_frac} "
+                     f"--batch {BATCH} --in routes/gtu/platform/aws/runs/<run_id> --out-json {REL}/process_aws{sfx}_{kv}.json "
+                     f"--archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process{sfx}_{kv}_archive.json.gz")
     return dict(jobs=jobs, merge=merge, max_min=max_min, comp_min=comp_min, t=t, fs=fs, bpi=bpi)
 
 
@@ -130,10 +134,16 @@ def main(argv=None):
     ap.add_argument("--evals-kv6", type=int, default=PROFILE["evals"]["KV-6"])
     ap.add_argument("--init-frac", type=float, default=PROFILE["init_frac"])
     ap.add_argument("--plan-out", default=os.environ.get("GTU_SCRATCH", os.environ.get("TMPDIR", "/tmp")))
-    ap.add_argument("--out", default=OUT)
+    ap.add_argument("--out", default=None, help="по умолчанию jobs_process.json, с профилем - jobs_process_<профиль>.json")
+    ap.add_argument("--profile", default="", help="профиль ограничений process_space.PROFILES (simple, simple_plus); пусто - всё пространство")
     a = ap.parse_args(argv)
+    if a.profile:
+        import process_space as PS
+        if a.profile not in PS.PROFILES:
+            raise SystemExit(f"--profile {a.profile}: нет такого (есть: {', '.join(PS.PROFILES)})")
+    a.out = a.out or (os.path.join(HERE, f"jobs_process_{a.profile}.json") if a.profile else OUT)
     evals = {"KV-3": a.evals_kv3, "KV-1": a.evals_kv1, "KV-6": a.evals_kv6}
-    B = build(a.machines, evals, a.init_frac)
+    B = build(a.machines, evals, a.init_frac, a.profile)
     est = estimate(a.machines, evals, B)
     doc = dict(
         _comment=("Перебор сквозных концепций «топливо -> вал» (routes/gtu/process, README): MAP-Elites, ниши «топология × камера × "
@@ -151,8 +161,9 @@ def main(argv=None):
                    next=("эпоха 2 (по желанию): слитый архив эпохи 1 - начальные родители (--parents <архив>), тот же файл задач с "
                          "новым сидом (--seed); острова внутри эпохи не обмениваются (итог не зависит от деления на части)")),
         estimate=est,
-        run=dict(dryrun=f"python3 routes/gtu/platform/aws/runner.py run {REL}/jobs_process.json --branch {BRANCH} --regions {REGIONS}",
-                 live=f"python3 routes/gtu/platform/aws/runner.py run {REL}/jobs_process.json --branch {BRANCH} --regions {REGIONS} --live",
+        profile=(a.profile or None),
+        run=dict(dryrun=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(a.out, REPO)} --branch {BRANCH} --regions {REGIONS}",
+                 live=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(a.out, REPO)} --branch {BRANCH} --regions {REGIONS} --live",
                  on_demand=("+ --on-demand-fallback: если спот не даст машину ни в одном регионе - машины по требованию (us-east-1 384, "
                             "us-west-2 300 vCPU; цена справочника, дороже спота) - по решению владельца"),
                  note="раннер v3: квоты регионов - фактические (service-quotas или флаг --vcpu-quota-per-region); us-east-2 при квоте 5 vCPU "
