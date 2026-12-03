@@ -14,7 +14,7 @@
    "container": "ubuntu:24.04",
    "container_setup": [
     "apt-get update -q",
-    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy"
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
    ],
    "command": "python3 routes/gtu/funnel/strength_l1.py --run-cases routes/gtu/funnel/aws/l1_full/funnel_l1_fea_cases.json --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 40

@@ -170,7 +170,7 @@ def fea_jobs(l1_dir="l1_full", name="l1-fea300"):
                 defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=30),
                 jobs=[dict(name=name, container="ubuntu:24.04",
                            container_setup=["apt-get update -q",
-                                            "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy"],
+                                            "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"],
                            command=f"python3 {REL}/strength_l1.py --run-cases {REL}/aws/{l1_dir}/funnel_l1_fea_cases.json --workers \"$NPROC\" --out \"$GTU_OUT\"",
                            max_min=40)],
                 estimate=dict(cases="до 300 вариантов × 1-3 колеса", s_per_case="5-20 с (disk.py, сетка 40×6, один поток - оценка по примерам)",

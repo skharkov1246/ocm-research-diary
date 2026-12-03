@@ -538,6 +538,7 @@ def inputs(ref):
 
 
 FEA_BURST_MIN = 1.0           # запас по разрушающей частоте при 120 % у disk.py (как правило уровня 1 для быстрой прочности)
+FEA_ERR_MAX = 0.05           # доля случаев CalculiX без результата, выше которой итог FEA не применяется (отказ)
 
 
 def apply_fea_results(recs, path, burst_min=FEA_BURST_MIN):
@@ -546,9 +547,17 @@ def apply_fea_results(recs, path, burst_min=FEA_BURST_MIN):
     (быстрая прочность уровня 1 - подобие disk.py; CalculiX - проверка). Возврат: результаты по j и число отсеянных"""
     doc = json.load(open(path, encoding="utf-8"))
     by = defaultdict(dict)
-    for it in doc.get("results", []):
+    items = doc.get("results", [])
+    for it in items:
         jk, part = it["key"].split(":", 1)
         by[int(jk.lstrip("j"))][part] = it.get("result") or dict(error=it.get("error"))
+    # статус не врёт (03.12.2026): все 6 прогонов CalculiX уровня 1 (3530 случаев) упали на ModuleNotFoundError scipy,
+    # а слияние молча их пропускало - отбор шёл без проверки прочности. Доля ошибок выше FEA_ERR_MAX - отказ.
+    n_err = sum(1 for it in items if not it.get("result"))
+    if items and n_err / len(items) > FEA_ERR_MAX:
+        first = next((it.get("error") for it in items if not it.get("result")), "")
+        raise SystemExit(f"{path}: CalculiX без результата у {n_err} из {len(items)} случаев (> {FEA_ERR_MAX:.0%}), "
+                         f"первая ошибка: {str(first)[:160]} - итог не применяется")
     n_bad = 0
     for r in recs:
         res = by.get(r["j"])

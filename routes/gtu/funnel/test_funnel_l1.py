@@ -489,3 +489,19 @@ def test_rescore_merge_end_to_end(tmp_path):
         assert math.isclose(by[e["j"]]["score"], by[e["j"]]["score_prev"] * L0.trl_factor(by[e["j"]]["trl_min"]), abs_tol=2e-4)
     head = open(r["csv"], encoding="utf-8").readline()
     assert "score_prev" in head and "k_trl" in head
+
+
+def test_apply_fea_results_refuses_mostly_errors(tmp_path):
+    """03.12.2026: итог CalculiX, где почти все случаи - ошибки (scipy не установлен), не применяется молча - отказ."""
+    import pytest
+    import merge_l1 as ML
+    doc = {"results": [{"key": f"j{j}:comp1", "error": "ModuleNotFoundError: No module named 'scipy' (FIXTURE)"} for j in range(20)]}
+    p = tmp_path / "fea_FIXTURE.json"
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    recs = [dict(j=j, feasible=True) for j in range(20)]
+    with pytest.raises(SystemExit):
+        ML.apply_fea_results(recs, str(p))
+    ok = {"results": [{"key": f"j{j}:comp1", "result": {"burst_margin_120": 1.2 if j else 0.8}} for j in range(20)]}
+    p.write_text(json.dumps(ok), encoding="utf-8")
+    by, n_bad = ML.apply_fea_results(recs, str(p))
+    assert n_bad == 1 and recs[0]["feasible"] is False and "fea_burst" in recs[0]["reject"]
