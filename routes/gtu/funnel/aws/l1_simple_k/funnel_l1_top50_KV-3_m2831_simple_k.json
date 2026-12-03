@@ -1253,7 +1253,15 @@
     ],
     "evals": 14736
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 2,
@@ -2375,7 +2383,15 @@
     ],
     "evals": 14858
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 3,
@@ -3503,7 +3519,15 @@
     ],
     "evals": 14735
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 4,
@@ -4653,7 +4677,15 @@
     ],
     "evals": 14712
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 5,
@@ -5775,7 +5807,15 @@
     ],
     "evals": 14835
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   },
   {
    "div_rank": 6,
@@ -6919,7 +6959,15 @@
     ],
     "evals": 14822
    },
-   "scaling": null
+   "scaling": null,
+   "calculix": {
+    "comp1": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    },
+    "comp2": {
+     "error": "ModuleNotFoundError: No module named 'scipy'"
+    }
+   }
   }
  ],
  "note": "все числа - оценка уровня 1 (одномерные модели, привязанные к формулам трека; README узла, раздел «Уровень 1»)"
