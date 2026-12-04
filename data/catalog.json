@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 680,
-    "total_bytes": 81175197,
-    "results_files": 224,
-    "results_with_script": 69,
+    "datasets": 681,
+    "total_bytes": 81249442,
+    "results_files": 225,
+    "results_with_script": 70,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 75,
+    "results_with_provenance_fields": 76,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 360,
+      "не определён": 361,
       "прочее": 25
     }
   },
@@ -9556,6 +9556,44 @@
       "last_change": "2026-12-03",
       "last_author": "Claude",
       "last_commit": "21b7ec0"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l2_v3/funnel_l2_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 74245,
+      "referenced_in_site": false,
+      "produced_by": "routes/funnel_l2.py",
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "method",
+        "software",
+        "code_sha256",
+        "inputs",
+        "skipped_lost",
+        "whats",
+        "shards",
+        "completeness",
+        "pass_rule",
+        "n",
+        "n_pass",
+        "l3_select",
+        "l3_rule",
+        "l3_select_strength_unchecked",
+        "strength_unchecked_rule",
+        "rows"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "f8ff1f7"
     },
     {
       "path": "routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json",
