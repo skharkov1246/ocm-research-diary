@@ -12,7 +12,12 @@
     Нуссельта свободного диска Nu_r = 0,0197·(n + 2,6)^0,2·Pr^0,6·Re^0,8 (турбулентно; ламинарно Nu = 0,326·Re^0,5) по числу
     Рейнольдса относительного вращения (1 − K)·Re_r, K - закрутка ядра по закону Poncet et al. от местного коэффициента расхода
     Cqr = λ_T·x^−2,6/(2π), λ_T = Cw·Re_φ^−0,8; температура отсчёта - T0 ядра − (KΩr)²/(2cp) + Pr^(1/3)·((1 − K)Ωr)²/(2cp);
-  * воздух подводится у ступицы (r_feed = max(отверстие, 0,2 R)) с температурой за компрессором уровня 1, без закрутки; по радиусу
+  * воздух подводится у ступицы (r_feed = max(отверстие, 0,2 R)) без закрутки, с T0 за ступенью отбора (v1.2: источник - параметр
+    bleed: exit - за компрессором, stage1 - за 1-й ступенью, stage<k> - промежуточный, lowest - наименьшая ступень, проходящая по
+    давлению; по умолчанию BLEED_DEFAULT - силовая турбина stage1 по решению владельца 04.12.2026 (d12), газогенератор exit; давления
+    и температуры по ступеням - compressor_stations по уровню 1, у осевого блока без данных - оценка). Проверка давления отбора
+    (bleed_check): p0 отбора × (1 − BLEED_PATH_LOSS) против статического за сопловым аппаратом 1-й ступени × (1 + CAV_MARGIN); не
+    проходит - вердикт «отбор не проходит по давлению» (verdict), а не молчаливый проход; по радиусу
     он греется трением о ротор (момент свободного диска C_M = 0,0729·Re^−0,2 на сторону, при λ_T > 0,219 - пропорционально λ_T)
     и теплом диска (баланс энергии по полосам граней, точное решение на полосе); статор адиабатный. Стороны диска считаются
     раздельно (грань F1 - сторона подвода охлаждения лопаток, F3 - другая): у ротора с охлаждением лопаток весь расход на ротор
@@ -35,6 +40,8 @@
   python3 disc_thermal.py run --cases <l2_cases> --top50 <отбор L1> --shards 10 --shard 0,2 --workers N --out DIR   (задача AWS)
   python3 disc_thermal.py merge --cases <l2_cases> --in DIR [DIR ...] --shards 10 --out f.json
   python3 disc_thermal.py make-jobs --cases <l2_cases> --top50 <отбор L1> --shards 10 --out jobs.json [--plan-check]
+  у probe, run, make-jobs: [--kinds pt] [--bleed stage1] [--sens-bleed exit,lowest] [--sens pickup_50] - виды дисков, источник
+  воздуха, колонки других источников (огибающая d9 с их проверкой давления), чувствительности; у merge - --kinds
 
 Подключение к funnel_l2 (funnel_l2.py этим модулем не правится; пример для управляющей сессии):
     sys.path.insert(0, os.path.join(GTU, "platform", "fea")); import disc_thermal as DT
@@ -54,6 +61,7 @@ import hashlib
 import json
 import math
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -71,7 +79,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import disk as DK                                    # noqa: E402
 
-VERSION = "1.1"
+VERSION = "1.2"
 P0 = 101325.0
 R_AIR = 287.05
 GAMMA_G = 1.33           # показатель адиабаты продуктов сгорания для отношения давлений ступени (оценка)
@@ -100,6 +108,30 @@ PONCET = (5.9, 0.63, 5.0 / 7.0)   # K = 2·(0.63 + 5.9·Cqr)^(5/7) − 1, Cqr < 
 RANGE = dict(Re_phi=(2e5, 1e7), Re_phi_poncet=(1e6, 4e6), lam_T=(0.0, 1.0))
 AIR_BAL_LIMIT = 1e-2     # ворота: |тепло воздуха полос − тепло граней по ccx| / тепло граней
 FE_BAL_LIMIT = 1e-2      # ворота: |тепло обода − тепло граней| / max (сохранение МКЭ, соответствие граней)
+# источник воздуха дисков (v1.2): решение владельца 04.12.2026 (окно) - воздух охлаждения и продувки дисков силовой турбины - отбор
+# за 1-й ступенью компрессора с проверкой давления отбора (DECISIONS d12); диски газогенератора - за компрессором, как было (d3)
+BLEED_DEFAULT = dict(pt="stage1", turb="exit")
+BLEED_PATH_LOSS = 0.15   # потери полного давления тракта отбора до полости (отбор с выхода ступени, трубопровод через стойки, дозирующая
+#                          шайба, лабиринт диафрагмы), доля давления отбора - оценка без источника; по каждому диску - loss_max
+CAV_MARGIN = 0.05        # запас давления подвода над статическим давлением у полости (окружная неравномерность за соплом, сквозной
+#                          поток) - оценка без источника
+P_EXH_RATIO = 1.02       # давление за силовой турбиной / p0 - ход назад от выхлопа (как p_exit_check, gtu_cycle p_exh_ratio)
+GAMMA_AIR = 1.4          # показатель адиабаты воздуха: отношение давлений ступени компрессора по температурам
+T_AMB_C = 15.0           # вход компрессора, °C (ISO; strength.comp[0].T_in_C у вариантов 2Ц) - для осевого блока без своих данных
+PICKUP_SENS_K = 50.0     # чувствительность pickup_50: подогрев воздуха в тракте отбора + 50 K (оценка без источника: тракт не считан)
+BLEED_MARGIN_SMALL = 1.05  # p подвода / p треб. ниже - флаг bleed_margin_small (отбор проходит, но на пределе): проверка давления - только
+#                          в расчётной точке ISO при полной нагрузке, частичная нагрузка, жаркий день, пуск и разгон СТ не проверены
+#                          (порог - оценка без источника; вердикт не меняет)
+LIFE_FACTOR_MIN = 2.0    # «минимальная ×2»: ресурс по минимальной кривой = ресурс по кривой уровня 1 / 2 (AMS 5391 литой 713C: не
+#                          менее 30 ч при 982,2 °C и 151,7 МПа, типовая кривая даёт 60,2 ч - одна точка, materials.json in713c.lmp.spec_min;
+#                          по точке множитель 2,007 (life_factor_min_spec), округлён до 2,0 - как turb_v2.LIFE_FACTOR_MIN, расхождение 0,3 %;
+#                          решение владельца 04.12.2026 для турбины и каналов; применять ли его к вердикту дисков - открытый вопрос, в
+#                          дисках - колонка чувствительности, d13)
+VERDICT_OK = "проходит"
+VERDICT_STRENGTH_FAIL = "не проходит по прочности"
+VERDICT_BLEED_FAIL = "отбор не проходит по давлению"
+VERDICT_OK_BLEED = "отбор проходит по давлению"
+VERDICT_NONE = "без вердикта"
 
 
 def criteria():
@@ -207,10 +239,26 @@ SOURCES = dict(
                        "поровну на обе грани - в сторону холодного диска: обод r01 turb 594 °C против 624 °C при 0,25 % на грань). "
                        "У остальных и у силовой турбины - PURGE_DEFAULT 0,5 % G ядра поровну на две грани",
                   status="make_model (оценка уровня 0-1); сторона подвода - условно F1 (профиль симметричен)"),
-    t_cool=dict(what="температура воздуха - за последней ступенью компрессора уровня 1 (strength.comp[].T_out_C, наибольшая), без "
-                     "закрутки на входе в полость (без предварительной закрутки - горячее)", status="точка уровня 1; "
-                     "чувствительность tcool_stage1 в пробе - отбор за 1-й ступенью (наименьшая T_out_C; давление отбора против "
-                     "давления полости не проверено)"),
+    t_cool=dict(what="температура воздуха - T0 за ступенью отбора (v1.2, compressor_stations): ступени одномерной модели - "
+                     "strength.comp[].T_out_C уровня 1; осевой блок без своих данных (вариант ОЦ) - ступени равной работы между T_AMB_C "
+                     "и T_in центробежной ступени (оценка); без закрутки на входе в полость (горячее); подогрев в тракте отбора не "
+                     "учтён - чувствительность pickup_50 (+50 K)",
+                status="точка уровня 1; v1.1 - всегда за последней ступенью (чувствительность tcool_stage1 - без проверки давления)"),
+    bleed_pressure=dict(what="проверка давления отбора: p0 за ступенью отбора - меньшее из ΠPRs одномерной модели и оценки по "
+                             "температурам ступени (T_out/T_in)^(γη_p/(γ−1)), γ 1,4; × (1 − BLEED_PATH_LOSS 0,15) против статического "
+                             "давления за сопловым аппаратом 1-й ступени (изоэнтропически по M2 среднего радиуса от полного на входе "
+                             "в ступень - большего из хода вперёд от p41 и хода назад от выхлопа 1,02·p0) × (1 + CAV_MARGIN 0,05)",
+                        status="оценка; потери тракта и запас - без источника (по каждому диску - loss_max, наибольшая доля потерь, "
+                               "при которой отбор ещё проходит); у втулки статическое ниже (M2_hub), на входе в сопло - выше "
+                               "(справочно в bleed); потери сопла не вычитаются (p2 выше - строже)"),
+    life_curve=dict(what="ресурс дисков L2 - strength_l1.rupture_hours: ТИПОВАЯ кривая IN-713C (МНК по пяти точкам materials.json) "
+                         "со сдвигом температуры dT_cap сплава (IN718 −225 K, make_model); «минимальная ×2» - ресурс / 2 (AMS 5391: "
+                         "не менее 30 ч при 982,2 °C и 151,7 МПа, типовая даёт 60,2 ч: множитель 2,007, округлён до 2,0, как "
+                         "turb_v2.LIFE_FACTOR_MIN)",
+                    status="решение владельца 04.12.2026 «минимальная ×2» - для турбины и каналов; кривая дисков L2 (типовая) с ним "
+                           "не совпадает; применять ли его к вердикту дисков - открытый вопрос (turb_v2 применяет к дискам), здесь - "
+                           "колонка чувствительности life_min_x2_h / pass_min_x2 (d13); разброс IN718 принят как у литого 713C по "
+                           "одной точке - оценка"),
 )
 
 DECISIONS = [
@@ -219,13 +267,14 @@ DECISIONS = [
          why="диск турбины без продувки полостей не проектируют (горячий газ подсасывается в полость); подсоса газа в модели нет, "
              "а трение в этой колонке завышено (ядро закручено, момент - свободного диска), поэтому граничной она не является",
          status="рекомендуемое, принято за владельца (недоступен) 04.12.2026; подтверждение - окном"),
-    dict(id="d2", what=f"у варианта без охлаждения ротора (и у силовой турбины) - отбор {PURGE_DEFAULT:.1%} G ядра за компрессором",
+    dict(id="d2", what=f"у варианта без охлаждения ротора (и у силовой турбины) - отбор {PURGE_DEFAULT:.1%} G ядра (источник - d3, "
+                       "у силовой турбины - d12)",
          why="нижняя граница 0,5-1 % из постановки. Проба v1.1: меньший расход (малая утечка) - обод горячее на 38-88 K, ступица на "
              "20-39 K, ресурс сплошного диска ниже на всех 4 дисках, перепад обод - ступица при этом больше (на 4-54 K); удвоенный "
              "расход - обод холоднее на 5-7 K. Нижняя граница расхода - в сторону меньшего ресурса, а не меньшего перепада",
          status="рекомендуемое, с пометкой purge_default в итоге"),
-    dict(id="d3", what="воздух берётся за последней ступенью компрессора (наибольшая T), без предварительной закрутки; статор, "
-                       "грань отверстия и грани под цапфой (r < r_feed) - адиабатные",
+    dict(id="d3", what="диски газогенератора - воздух за последней ступенью компрессора (наибольшая T), без предварительной "
+                       "закрутки; статор, грань отверстия и грани под цапфой (r < r_feed) - адиабатные (силовая турбина - d12)",
          why="каждое - в сторону более горячего диска. Следствие: в этой модели ступица не может быть холоднее воздуха за "
              "компрессором. У 22 из 50 дисков силовых турбин v3.1 допущение 200 K ставит ступицу ниже этой температуры (до 90 K): "
              "с моделью это совместимо только при более холодном источнике (промежуточный отбор) или стоке тепла в вал, которых в "
@@ -246,7 +295,10 @@ DECISIONS = [
              "ступени, T обода − 240 K) и полость другая", status="рекомендуемое"),
     dict(id="d7", what="радиальная ступень газогенератора без T01/T03 - отношение давлений ступени из ER одномерной модели",
          why="сходится с ходом назад от выхлопа (1,02·p0 через ступени силовой турбины) в пределах 0,15-5 % на трёх радиальных "
-             "вариантах; основание - cavity_pressures()['hp_ratio_basis']", status="рекомендуемое"),
+             "вариантах; основание - cavity_pressures()['hp_ratio_basis']. ER - не отношение полных давлений: p05 последней ступени "
+             "той же одномерной модели на 4-8 % выше цепочки через ER (r19, r28 - 8,2 %, r48 - 4,0 %), поэтому в проверке давления "
+             "отбора у силовой турбины p05 - третья оценка полного на входе, берётся большее из трёх (ревью 04.12.2026); давление "
+             "полости для теплоотдачи - по ER, как было", status="рекомендуемое"),
     dict(id="d8", what="время машины в задании AWS: max(волны по 64 диска × время диска, диски машины × процессорное время Python "
                        "диска) × запас - Python всех потоков машины идёт под одним GIL",
          why="проба пишет seconds_base (стена) и cpu_py_s (thread_time) каждого диска; без GIL-слагаемого оценка занижена "
@@ -257,7 +309,7 @@ DECISIONS = [
          why="модель обода (ребро замка φ = 0,35) без источника и решает ресурс сплошного диска: ресурс ограничен у обода, а φ 0,5 "
              "и h × 0,5 переводят обод выше допущения T лопатки − 150 K (проба v1.1: центральная оценка на 2-22 K ниже допущения, "
              "огибающая - на 5-31 K выше). Центральная оценка выдаётся рядом",
-         status="рекомендуемое (консервативное), принято за владельца 04.12.2026; подтверждение - окном"),
+         status="решение владельца 04.12.2026 (окно): вердикт - по огибающей трёх оценок"),
     dict(id="d10", what="ротор с охлаждением лопаток (класс K, P при охлаждаемом колесе): весь расход охлаждения ротора - по грани "
                         "F1, по грани F3 - продувка PURGE_DEFAULT/2; стороны считаются раздельно (свои марши воздуха и плёнки)",
          why="воздух охлаждения лопаток идёт к корням по одной стороне (или через расточку), другая видит только продувку; в v1.0 "
@@ -267,6 +319,19 @@ DECISIONS = [
     dict(id="d11", what="трение в колонке «малая утечка» - момент свободного диска без поправки на закрутку ядра, с флагом "
                         "«завышено»", why="в сторону горячего диска; поправки с источником в сессии нет (C_M × 0,5 - "
                         "чувствительность cm_x0.5 в пробе)", status="рекомендуемое"),
+    dict(id="d12", what="диски силовой турбины - воздух охлаждения и продувки отбирается за 1-й ступенью компрессора (bleed stage1) с "
+                        "проверкой давления отбора; не проходит по давлению - отдельный вердикт «отбор не проходит по давлению» "
+                        "(колонки: отбор за компрессором как v1.1 и наименьшая ступень, проходящая по давлению)",
+         why="v1.1: отказ отверстия 0,2 R силовой турбины зависел от источника воздуха (воздух за компрессором 352 °C у r01); проба "
+             "tcool_stage1 давала проход отверстия (запас 1,017 и 1,190), но давление отбора не проверялось",
+         status="решение владельца 04.12.2026 (окно): пересчитать все 50 дисков силовой турбины с проверкой давления"),
+    dict(id="d13", what="кривая ресурса дисков L2 - типовая кривая уровня 1 (strength_l1.rupture_hours); «минимальная ×2» (AMS "
+                        "5391) - колонка чувствительности у каждой прочностной колонки и огибающей, основной вердикт не меняет",
+         why="решение владельца 04.12.2026: «минимальная ×2» - «одна для турбины и каналов охлаждения». Относится ли оно к дискам - "
+             "ОТКРЫТЫЙ ВОПРОС, а не толкование: turb_v2 (evo/blades) по умолчанию применяет «min2» и к дискам, здесь вердикт по "
+             "типовой; один и тот же диск в двух местах трека проходит по разным кривым. От ответа меняются вердикты (проверка 5 "
+             "дисков: огибающая отверстия, сплошной по допущению 200 K). Постановка задачи: без отдельного решения основной вердикт "
+             "не менять", status="колонка чувствительности; вопрос владельцу (окно) - управляющей сессии"),
 ]
 
 # ============================================================================ материалы и воздух
@@ -815,6 +880,176 @@ def cavity_pressures(v):
     return out
 
 
+# ============================================================================ источник воздуха дисков и проверка давления отбора
+
+
+def compressor_stations(v):
+    """полное давление и температура за каждой ступенью компрессора варианта уровня 1 (v - элемент selected отбора L1).
+    Ступени с данными одномерной модели (meanline.compressor - последние len ступеней, нумерация strength.comp - n_ax + 1 ...):
+    давление - два способа: (а) произведение PRs одномерной модели, (б) по температурам ступени strength.comp (T_out/T_in)^(γη_p/(γ−1))
+    с её η_p; для проверки отбора берётся меньшее (консервативно), расхождение - в станции. Осевой блок перед центробежной ступенью
+    (n_ax > 0, своих данных по ступеням нет): отношение давлений блока pi/ΠPRs, температура за блоком - T_in центробежной ступени,
+    ступени - равной работы (равный прирост T0), политропный показатель блока - по его T и pi; пометка «оценка». Вход - T_AMB_C (ISO),
+    давление P0 (без потерь на входе - как cavity_pressures: p3 = pi·p0)"""
+    ml = list(v["meanline"]["compressor"])
+    n_ax = int(v["concept"].get("n_ax") or 0)
+    sc = sorted((w for w in v["strength"]["comp"] if w.get("T_out_C") is not None), key=lambda w: int(w.get("stage", 0)))
+    stages = [int(w.get("stage", 0)) for w in sc]
+    if stages != list(range(n_ax + 1, n_ax + 1 + len(ml))):
+        raise ValueError(f"ступени strength.comp {stages} не совпадают с одномерной моделью (n_ax {n_ax}, ступеней {len(ml)})")
+    pi = float(v["pi"])
+    pr_ml = math.prod(float(s["PRs"]) for s in ml)
+    pr_ax = pi / pr_ml
+    T_amb_K = T_AMB_C + 273.15
+    out, flags = [], []
+    if n_ax == 0:
+        if abs(pr_ax - 1.0) > 1e-3:
+            flags.append(f"произведение PRs ступеней {pr_ml:.5g} не равно pi {pi:.5g} ({pr_ax - 1:+.2%})")
+        if abs(float(sc[0]["T_in_C"]) - T_AMB_C) > 1e-6:
+            flags.append(f"T_in 1-й ступени {sc[0]['T_in_C']} °C, не T_AMB_C {T_AMB_C} °C")
+        pr_ax = 1.0
+    else:
+        T_ax_K = float(sc[0]["T_in_C"]) + 273.15                # за осевым блоком = вход центробежной ступени
+        e = math.log(T_ax_K / T_amb_K) / math.log(pr_ax)        # (γ − 1)/(γ·η_p) блока
+        for k in range(1, n_ax + 1):
+            Tk = T_amb_K + k * (T_ax_K - T_amb_K) / n_ax
+            p = P0 * (Tk / T_amb_K) ** (1.0 / e)
+            out.append(dict(stage=k, kind="осевая", T_out_C=Tk - 273.15, p0_out_Pa=p, p0_out_meanline_Pa=None, p0_out_by_T_Pa=None,
+                            estimate=True,
+                            basis=(f"оценка: осевой блок {n_ax} ступени без своих данных - отношение давлений блока pi/ΠPRs = "
+                                   f"{pr_ax:.4g}, T за блоком {T_ax_K - 273.15:.1f} °C (T_in центробежной ступени), ступени равной "
+                                   f"работы, политропный показатель блока {e:.4f} (η_p = {(GAMMA_AIR - 1) / GAMMA_AIR / e:.3f} при "
+                                   f"γ {GAMMA_AIR})")))
+    p_ml = p_T = P0 * pr_ax
+    for s, w in zip(ml, sc):
+        p_ml *= float(s["PRs"])
+        Tin, Tout = float(w["T_in_C"]) + 273.15, float(w["T_out_C"]) + 273.15
+        p_T *= (Tout / Tin) ** (GAMMA_AIR * float(s["eta_p"]) / (GAMMA_AIR - 1.0))
+        # T_out_C - как в strength.comp (без пересчёта через К); estimate - только у ступеней осевого блока (деление блока на
+        # ступени равной работы): вход центробежной ступени - отношение блока pi/ΠPRs и T_in из strength.comp, не оценка деления
+        out.append(dict(stage=int(w["stage"]), kind="ступень одномерной модели", T_out_C=float(w["T_out_C"]), p0_out_Pa=min(p_ml, p_T),
+                        p0_out_meanline_Pa=p_ml, p0_out_by_T_Pa=p_T, by_T_vs_meanline=p_T / p_ml - 1.0, estimate=False,
+                        basis=("давление - меньшее из произведения PRs одномерной модели и оценки по температурам strength.comp с "
+                               f"η_p ступени (γ {GAMMA_AIR})"
+                               + (f"; вход - за осевым блоком: отношение блока pi/ΠPRs = {pr_ax:.4g}" if n_ax else ""))))
+    return dict(stations=out, n_stages=len(out), n_ax=n_ax, pi=pi, flags=flags)
+
+
+def stage_static_pressures(v, kind):
+    """давление газа у полости диска осевой ступени: 1-я ступень турбины газогенератора (turb) или силовой турбины (pt).
+    Полное давление на входе в ступень - ход вперёд p41 = 0,96·pi·p0 через ступени, ход назад от выхлопа 1,02·p0 (у варианта с
+    рекуператором - ·(1 + dp_gas), как gtu_cycle.recup) и, у силовой турбины за радиальной турбиной газогенератора, p05 одномерной
+    модели; берётся большее (консервативно для проверки отбора). Давление полости для теплоотдачи (cavity_pressures) - прежнее,
+    ход вперёд. Статическое за сопловым аппаратом -
+    изоэнтропически по M2 среднего радиуса (как meanline_l1.ax_turbine: p2 без потерь сопла - верхняя оценка), γ = GAMMA_G; у втулки
+    (M2_hub) - ниже, справочно; на входе в сопло (M1) - выше, справочно (верхняя граница статического у полости)"""
+    pr = cavity_pressures(v)
+    r_hp = list(pr.get("hp_stage_ratios") or [])
+    r_pt = list(pr.get("pt_stage_ratios") or [])
+    chain = r_hp + r_pt
+    if kind == "turb":
+        i, stg = 0, (v["meanline"]["turbine"].get("stages") or [None])[0]
+    elif kind == "pt":
+        if not r_pt:
+            raise ValueError("нет ступеней силовой турбины в одномерной модели")
+        i, stg = len(r_hp), v["meanline"]["power_turbine"]["stages"][0]
+    else:
+        raise ValueError(kind)
+    if not chain or stg is None:
+        raise ValueError(f"{kind}: нет ступеней турбины - давление у полости не определено")
+    p01_f = pr["p41"] / math.prod(chain[:i]) if i else pr["p41"]
+    # ход назад: давление за силовой турбиной 1,02·p0, у варианта с рекуператором - ещё потери по газу (как gtu_cycle.recup:
+    # p_exh_ratio·(1 + dp_gas)), dp_gas - из варианта (recuperator.dp_gas_pct)
+    rec = v.get("recuperator") if isinstance(v.get("recuperator"), dict) else None
+    dp_gas = float(rec["dp_gas_pct"]) / 100.0 if rec and rec.get("dp_gas_pct") is not None else 0.0
+    p01_b = P_EXH_RATIO * (1.0 + dp_gas) * P0 * math.prod(chain[i:])
+    # третья оценка (только 1-я ступень силовой турбины за радиальной турбиной газогенератора): p05 последней ступени одномерной
+    # модели - полное за турбиной газогенератора без потерь переходного канала. ER радиальной ступени - не отношение полных давлений:
+    # цепочка через ER на 4-8 % ниже p05 (r19, r28, r48 v3.1), а ход назад с ней сходится - берётся большее из трёх
+    p01_p05 = None
+    if kind == "pt":
+        last = (v["meanline"]["turbine"].get("stages") or [{}])[-1]
+        if last.get("p05") is not None and "T01" not in last:
+            p01_p05 = float(last["p05"])
+    p01 = max(p01_f, p01_b, p01_p05 or 0.0)
+    g = GAMMA_G
+    st = lambda M: p01 / (1.0 + 0.5 * (g - 1.0) * M * M) ** (g / (g - 1.0))  # noqa: E731
+    flags = []
+    if stg.get("M2") is None:
+        flags.append("у ступени нет M2 - статическое за соплом принято равным полному (верхняя оценка)")
+    p2 = st(float(stg["M2"])) if stg.get("M2") is not None else p01
+    gov = ("p05 одномерной модели" if p01_p05 is not None and p01 == p01_p05
+           else "ход вперёд" if p01 == p01_f else "ход назад")
+    return dict(stage_index=i + 1, p01_fwd_Pa=p01_f, p01_back_Pa=p01_b, p01_p05_Pa=p01_p05, p01_Pa=p01, p01_governed_by=gov,
+                exhaust_dp_gas=dp_gas,
+                p01_basis=("большее из хода вперёд (p41 через ступени), хода назад (1,02·p0" + (f"·(1 + {dp_gas:g}) рекуператора"
+                                                                                            if dp_gas else "")
+                           + " через ступени)" + (" и p05 радиальной турбины газогенератора одномерной модели" if p01_p05 else "")),
+                M1=stg.get("M1"), M2=stg.get("M2"), M2_hub=stg.get("M2_hub"), p_static_Pa=p2,
+                p_static_hub_Pa=st(float(stg["M2_hub"])) if stg.get("M2_hub") is not None else None,
+                p_inlet_static_Pa=st(float(stg["M1"])) if stg.get("M1") is not None else None, gamma=g, flags=flags,
+                what="статическое за сопловым аппаратом 1-й ступени на среднем радиусе, изоэнтропически (без потерь сопла)")
+
+
+def _parse_source(source):
+    """источник воздуха: exit (за компрессором), stage1 (за 1-й ступенью), stage<k> (за k-й ступенью - промежуточный), lowest
+    (наименьшая ступень, проходящая проверку давления)"""
+    s = str(source)
+    if s in ("exit", "lowest"):
+        return s, None
+    if s.startswith("stage") and s[5:].isdigit() and int(s[5:]) >= 1:
+        return "stage", int(s[5:])
+    raise ValueError(f"источник воздуха {source!r}: exit, stage1, stage<k>, lowest")
+
+
+def bleed_check(v, kind, source="stage1", loss=None, margin=None):
+    """проверка давления отбора: p_подвода = p0 отбора·(1 − loss) против p_треб = p статическое у полости·(1 + margin)
+    (stage_static_pressures). ok = p_подвода >= p_треб; иначе - «отбор не проходит по давлению» (отдельный вердикт). loss_max -
+    наибольшая доля потерь тракта, при которой отбор ещё проходит (1 − p_треб/p0 отбора). Источник lowest - наименьшая ступень,
+    которая проходит; ни одна - за компрессором с ok = False"""
+    loss = BLEED_PATH_LOSS if loss is None else float(loss)
+    margin = CAV_MARGIN if margin is None else float(margin)
+    cs = compressor_stations(v)
+    st = cs["stations"]
+    cav = stage_static_pressures(v, kind)
+    p_req = cav["p_static_Pa"] * (1.0 + margin)
+    kind_src, k = _parse_source(source)
+
+    def one(stn):
+        p = float(stn["p0_out_Pa"])
+        sup = p * (1.0 - loss)
+        return dict(T_bleed_C=float(stn["T_out_C"]), p_bleed_Pa=p, p_supply_Pa=sup, ratio=sup / p_req, ok=bool(sup >= p_req),
+                    loss_max=1.0 - p_req / p)
+    if kind_src == "exit":
+        stn = st[-1]
+    elif kind_src == "stage":
+        if k > len(st):
+            raise ValueError(f"ступени {k} нет: у компрессора {len(st)} ступеней")
+        stn = st[k - 1]
+    else:
+        stn = next((s for s in st if one(s)["ok"]), st[-1])
+    r = one(stn)
+    n = len(st)
+    where = ("за компрессором" if stn["stage"] == n else f"за {stn['stage']}-й ступенью компрессора (из {n})")
+    flags = list(cs["flags"]) + list(cav["flags"])
+    if stn.get("estimate"):
+        flags.append("bleed_estimate")
+    if not r["ok"]:
+        flags.append("bleed_pressure_fail")
+    small = bool(r["ok"] and r["ratio"] < BLEED_MARGIN_SMALL)
+    if small:
+        flags.append("bleed_margin_small")
+    return dict(source=str(source), stage=int(stn["stage"]), n_stages=n, where=where, **r, path_loss=loss, margin=margin,
+                margin_small=small, p_cavity_static_Pa=cav["p_static_Pa"], p_required_Pa=p_req, cavity=cav,
+                station=dict(stn), estimate=bool(stn.get("estimate")),
+                design_point_only=("только расчётная точка ISO, полная нагрузка: частичная нагрузка, жаркий день, пуск и разгон СТ не "
+                                   "проверены"),
+                verdict=VERDICT_OK_BLEED if r["ok"] else VERDICT_BLEED_FAIL, flags=flags,
+                basis=(f"p подвода = p0 {where} × (1 − {loss:g}: потери тракта отбора - оценка без источника) против статического "
+                       f"давления за сопловым аппаратом 1-й ступени {'силовой турбины' if kind == 'pt' else 'турбины газогенератора'} "
+                       f"× (1 + {margin:g}: запас - оценка без источника)"))
+
+
 def disc_kind(disc_id):
     tag = disc_id.split(":", 1)[1]
     if tag.startswith("pt_disc"):
@@ -824,16 +1059,21 @@ def disc_kind(disc_id):
     raise ValueError(f"{disc_id}: не диск осевой ступени (turb_disc / pt_disc)")
 
 
-def bc_from_variant(case, v, disc_id, purge=True):
+def bc_from_variant(case, v, disc_id, purge=True, bleed=None):
     """граничные условия теплового расчёта диска осевой ступени по варианту отбора уровня 1 (v - элемент selected файла
-    funnel_l1_top50_*.json). purge=True - с продувкой (класс охлаждения или PURGE_DEFAULT), False - утечка LEAK_NOPURGE"""
+    funnel_l1_top50_*.json). purge=True - с продувкой (класс охлаждения или PURGE_DEFAULT), False - утечка LEAK_NOPURGE.
+    bleed - источник воздуха (exit, stage1, stage<k>, lowest; None - BLEED_DEFAULT по виду диска): температура воздуха - T0 за
+    ступенью отбора (compressor_stations), проверка давления - bleed_check (bc["bleed"], bc["bleed_ok"]); давление в полости для
+    теплоотдачи (p_cav_Pa) от источника не зависит"""
     MK = _make_model()
     kind = disc_kind(disc_id)
     c = v["concept"]
     mat = case["material"]
     alloy = mat.get("alloy") if isinstance(mat, dict) else {"in713c": "IN713C", "ti64": "Ti64"}.get(mat, mat)
     G_core = float(v["G"]) / int(c.get("cores") or 1)
-    T3 = max(float(w["T_out_C"]) for w in v["strength"]["comp"] if w.get("T_out_C") is not None)
+    src = bleed or BLEED_DEFAULT[kind]
+    chk = bleed_check(v, kind, src)
+    T3 = chk["T_bleed_C"]
     pr = cavity_pressures(v)
     if kind not in pr:
         raise ValueError(f"{disc_id}: нет ступеней турбины в одномерной модели - давление полости не определено")
@@ -853,7 +1093,7 @@ def bc_from_variant(case, v, disc_id, purge=True):
         else:
             m1 = m3 = 0.5 * PURGE_DEFAULT * G_core
             what = "силовая турбина" if kind == "pt" else "класс %s, колесо %s" % (cool, c.get("m_tw"))
-            basis = (f"нет охлаждения ротора ({what}) - отбор {PURGE_DEFAULT:.1%} G ядра за компрессором поровну на две грани "
+            basis = (f"нет охлаждения ротора ({what}) - отбор {PURGE_DEFAULT:.1%} G ядра {chk['where']} поровну на две грани "
                      "(рекомендуемое, нижняя граница 0,5-1 %)")
             flags.append("purge_default")
     else:
@@ -867,26 +1107,45 @@ def bc_from_variant(case, v, disc_id, purge=True):
               phi_att=1.0 if blisk else PHI_FIRTREE, purge=bool(purge), kind=kind, blisk=blisk, cooled_rotor=cooled_rotor,
               x_rot=x_rot, G_core=G_core, m_total_kg_s=m_tot, Dm=Dm,
               T_comp_stages_C=[float(w["T_out_C"]) for w in v["strength"]["comp"] if w.get("T_out_C") is not None],
-              basis=dict(flow=basis, T_cool="strength.comp: наибольшая T_out_C (за компрессором)",
-                         p_cav=f"полное давление за 1-й ступенью {'турбины газогенератора' if kind == 'turb' else 'силовой турбины'}",
+              bleed_source=str(src), bleed_stage=chk["stage"], bleed_ok=chk["ok"], bleed=_bleed_brief(chk),
+              p_cav_vs_required=pr[kind] / chk["p_required_Pa"],
+              basis=dict(flow=basis, T_cool=(f"T0 {chk['where']} (источник {src}: " + chk["station"]["basis"] + ")"),
+                         p_cav=(f"полное давление за 1-й ступенью {'турбины газогенератора' if kind == 'turb' else 'силовой турбины'}"
+                                " (ход вперёд); ниже требуемого проверкой отбора (p_cav_vs_required < 1): h занижен - диск горячее "
+                                "(в запас по ползучести), перепад обод - ступица со стороны большего h - чувствительность pcav_req"),
                          rim=("блиск: сплошное кольцо" if blisk else f"вставные лопатки: ёлочный замок, φ = {PHI_FIRTREE}")
                          + f", L = {L_ATT_DM}·Dm, конец ребра - T лопатки уровня 1"),
-              p_exit_check=pr.get("p_exit_check"), flags=flags)
+              p_exit_check=pr.get("p_exit_check"), flags=flags + [f for f in chk["flags"] if f not in flags])
     return bc
+
+
+def _bleed_brief(chk):
+    """проверка давления отбора без вложенной станции (в граничные условия и итог)"""
+    cav = chk["cavity"]
+    return dict(source=chk["source"], stage=chk["stage"], n_stages=chk["n_stages"], where=chk["where"], T_bleed_C=chk["T_bleed_C"],
+                p_bleed_Pa=chk["p_bleed_Pa"], p_bleed_meanline_Pa=chk["station"].get("p0_out_meanline_Pa"),
+                p_bleed_by_T_Pa=chk["station"].get("p0_out_by_T_Pa"), p_supply_Pa=chk["p_supply_Pa"],
+                p_cavity_static_Pa=chk["p_cavity_static_Pa"], p_cavity_static_hub_Pa=cav.get("p_static_hub_Pa"),
+                p_turbine_inlet_static_Pa=cav.get("p_inlet_static_Pa"), p01_stage_fwd_Pa=cav["p01_fwd_Pa"],
+                p01_stage_back_Pa=cav["p01_back_Pa"], p01_stage_p05_Pa=cav.get("p01_p05_Pa"), p01_stage_Pa=cav["p01_Pa"],
+                p01_governed_by=cav.get("p01_governed_by"), p_required_Pa=chk["p_required_Pa"], ratio=chk["ratio"], ok=chk["ok"],
+                loss_max=chk["loss_max"], path_loss=chk["path_loss"], margin=chk["margin"], margin_small=chk["margin_small"],
+                estimate=chk["estimate"], verdict=chk["verdict"], basis=chk["basis"])
 
 
 # ============================================================================ API для funnel_l2
 
 
-def thermal_spec(case, v, disc_id, purge=True):
-    """граничные условия для prepare (JSON, без ccx): кладутся в case["thermal"]; поле считает ensure_field перед прочностью"""
-    bc = bc_from_variant(case, v, disc_id, purge)
+def thermal_spec(case, v, disc_id, purge=True, bleed=None):
+    """граничные условия для prepare (JSON, без ccx): кладутся в case["thermal"]; поле считает ensure_field перед прочностью.
+    bleed - источник воздуха (None - BLEED_DEFAULT); проверка давления - в spec["bleed"], spec["bleed_ok"] (вердикт - verdict())"""
+    bc = bc_from_variant(case, v, disc_id, purge, bleed)
     return dict(bc, module="routes/gtu/platform/fea/disc_thermal.py", version=VERSION)
 
 
-def thermal_specs_envelope(case, v, disc_id):
+def thermal_specs_envelope(case, v, disc_id, bleed=None):
     """три спецификации огибающей d9 (с продувкой): central - центральная оценка, rimhi - обод горячее, hx05 - h × 0,5"""
-    base = thermal_spec(case, v, disc_id, True)
+    base = thermal_spec(case, v, disc_id, True, bleed)
     out = {"central": base}
     for tag, mult in envelope_members(base).items():
         out[tag] = dict(base, **mult, envelope=tag)
@@ -905,9 +1164,9 @@ def ensure_field(case, workdir=None):
     return out
 
 
-def computed_case(case, v, disc_id, purge=True, workdir=None):
+def computed_case(case, v, disc_id, purge=True, workdir=None, bleed=None):
     """вход disk.py с рассчитанным полем (одной функцией): граничные условия по варианту + тепловой расчёт"""
-    return ensure_field(dict(case, thermal=thermal_spec(case, v, disc_id, purge)), workdir)
+    return ensure_field(dict(case, thermal=thermal_spec(case, v, disc_id, purge, bleed)), workdir)
 
 
 # ============================================================================ прочность по полям (колонки итога)
@@ -961,6 +1220,7 @@ def _th_brief(res):
 
 
 ENV_TAGS = ("rimhi", "hx05")
+ALT_TAGS = ("exit", "stage1", "lowest")      # источники воздуха колонок чувствительности (run_disc sens_bleed)
 
 
 def envelope_members(bc):
@@ -973,29 +1233,106 @@ def envelope_members(bc):
 
 def robust(members):
     """огибающая: проходит, только если прошли все члены (центральная, rimhi, hx05); ресурс и запас - наименьшие. Нет члена или
-    ворота теплового расчёта не пройдены - pass None (не считается ни прошедшим, ни отказом)"""
+    ворота теплового расчёта не пройдены - pass None (не считается ни прошедшим, ни отказом). Если у членов есть pass_min_x2
+    (кривая «минимальная ×2», d13) - то же правило для неё"""
     keys = list(members)
     ms = [members[k] for k in keys]
     if any(m is None for m in ms) or any(m.get("pass") is None for m in ms):
         miss = [k for k, m in members.items() if m is None or m.get("pass") is None]
-        return {"pass": None, "members": keys, "incomplete": miss}
+        return {"pass": None, "members": keys, "incomplete": miss, "pass_min_x2": None}
     lives = [(m["life_local_h"], k) for k, m in zip(keys, ms) if m.get("life_local_h") is not None]
     bs = [(m["burst_margin_120"], k) for k, m in zip(keys, ms) if m.get("burst_margin_120") is not None]
-    return {"pass": all(m["pass"] for m in ms), "members": keys,
-            "life_local_h": min(lives)[0] if lives else None, "life_governed_by": min(lives)[1] if lives else None,
-            "burst_margin_120": min(bs)[0] if bs else None, "burst_governed_by": min(bs)[1] if bs else None,
-            "equilibrium_ok": all(m.get("equilibrium_ok") for m in ms)}
+    out = {"pass": all(m["pass"] for m in ms), "members": keys,
+           "life_local_h": min(lives)[0] if lives else None, "life_governed_by": min(lives)[1] if lives else None,
+           "burst_margin_120": min(bs)[0] if bs else None, "burst_governed_by": min(bs)[1] if bs else None,
+           "equilibrium_ok": all(m.get("equilibrium_ok") for m in ms)}
+    vms = [m.get("vm_max_MPa") for m in ms]
+    if all(x is not None for x in vms):                       # пик Мизеса и отношение к σ0,2 - наибольшие из членов (справочно)
+        out["vm_max_MPa"] = max(vms)
+        rs = [m.get("vm_ys_ref_ratio") for m in ms]
+        if all(x is not None for x in rs):
+            out["vm_ys_ref_ratio"], out["peak_above_ys_ref"] = max(rs), bool(max(rs) > 1.0)
+    if all("pass_min_x2" in m for m in ms):
+        px = [m["pass_min_x2"] for m in ms]
+        out["pass_min_x2"] = None if any(p is None for p in px) else all(px)
+        out["life_min_x2_h"] = out["life_local_h"] / LIFE_FACTOR_MIN if out["life_local_h"] is not None else None
+    return out
+
+
+def min_curve(m, crit, iso=False):
+    """колонка «минимальная ×2» (d13): ресурс по минимальной кривой = ресурс по кривой уровня 1 / LIFE_FACTOR_MIN в каждом узле, поэтому
+    наименьший по узлам - life_local_h / LIFE_FACTOR_MIN; запас по разрушению от кривой не зависит. Вердикт - те же критерии"""
+    life = m.get("life_local_h")
+    lx = life / LIFE_FACTOR_MIN if life is not None else None
+    return lx, (None if m.get("gate_failed") else _pass(dict(m, life_local_h=lx), crit, iso=iso))
+
+
+def life_factor_min_spec():
+    """множитель «минимальной ×2» по точке AMS 5391 (materials.json in713c.lmp.spec_min) на кривой уровня 1 (strength_l1.rupture_hours
+    без сдвига - литой 713C): срок по типовой кривой / минимальный срок (≈ 2,007). В расчёте - LIFE_FACTOR_MIN = 2,0: округление, как
+    turb_v2.LIFE_FACTOR_MIN (тест держит расхождение < 1 %)"""
+    T, t, s = json.load(open(os.path.join(HERE, "materials.json"), encoding="utf-8"))["in713c"]["lmp"]["spec_min"][0][:3]
+    life, _ = _funnel_l2().ST.rupture_hours(float(s), float(T), 0.0)
+    return float(life) / float(t)
+
+
+def ys_ref(case):
+    """σ0,2 материала диска в первой точке таблицы (у IN718 уровня 2 - свойства литого IN-713C: одна точка, 689 МПа при 20 °C, AMS
+    минимум): (МПа, °C) или (None, None). Нужна колонке vm_ys_ref_ratio: funnel_l2/disk.py считают отношение к σ0,2 только в узлах не
+    горячее таблицы, поэтому у дисков yield_ratio = None - текучесть в вердикте не проверяется"""
+    mat = case.get("material")
+    if isinstance(mat, str):
+        try:
+            mat = json.load(open(os.path.join(HERE, "materials.json"), encoding="utf-8")).get(mat)
+        except Exception:                            # noqa: BLE001
+            mat = None
+    ys = (mat or {}).get("ys_MPa") if isinstance(mat, dict) else None
+    if not ys:
+        return None, None
+    return float(ys[0][1]), float(ys[0][0])
+
+
+def yield_cols(m, ys):
+    """колонка чувствительности (не вердикт): пик Мизеса по узлам / σ0,2 первой точки таблицы и флаг peak_above_ys_ref. σ0,2 при
+    температуре металла ниже (данных нет), поэтому отношение - нижняя оценка; местная текучесть и малоцикловая усталость при пуске и
+    останове в вердикте не проверяются"""
+    vm = m.get("vm_max_MPa")
+    r = (float(vm) / ys) if (vm is not None and ys) else None
+    m["vm_ys_ref_ratio"], m["peak_above_ys_ref"] = r, (None if r is None else bool(r > 1.0))
+    return m
+
+
+def verdict(rob, bleed_ok, margin_small=None):
+    """вердикт диска (огибающая d9) с проверкой давления отбора: отбор не проходит - отдельный вердикт VERDICT_BLEED_FAIL и pass False
+    при любой прочности (прочность - в pass_strength); иначе - по прочности (None - без вердикта). То же для «минимальной ×2»"""
+    out = dict(rob, pass_strength=rob.get("pass"), pass_min_x2_strength=rob.get("pass_min_x2"), bleed_ok=bool(bleed_ok))
+    if margin_small is not None:
+        out["bleed_margin_small"] = bool(margin_small)    # отбор проходит, но p подвода / p треб. < BLEED_MARGIN_SMALL (флаг)
+    for key, vkey in (("pass", "verdict"), ("pass_min_x2", "verdict_min_x2")):
+        ps = rob.get(key)
+        if not bleed_ok:
+            out[key], out[vkey] = False, VERDICT_BLEED_FAIL
+        elif ps is None:
+            out[key], out[vkey] = None, VERDICT_NONE
+        else:
+            out[key], out[vkey] = bool(ps), (VERDICT_OK if ps else VERDICT_STRENGTH_FAIL)
+    return out
 
 
 def _sens_mult(spec, bc0):
     """множители чувствительности пробы по спецификации PROBE_SENS (особые: flow_sym - симметричное деление v1.0, tcool1 - воздух
-    за 1-й ступенью компрессора)"""
+    за 1-й ступенью компрессора, pickup - подогрев воздуха в тракте отбора + PICKUP_SENS_K, pcav_req - давление полости для теплоотдачи
+    равно требуемому проверкой отбора: статическое за сопловым аппаратом × (1 + CAV_MARGIN))"""
     m = spec["mult"]
     if m == "sym":
         x = 0.5 * float(bc0["x_rot"]) * float(bc0["G_core"])
         return dict(m_face_F1_kg_s=x, m_face_F3_kg_s=x)
     if m == "tcool1":
         return dict(T_cool_C=min(bc0["T_comp_stages_C"]))
+    if m == "pickup":
+        return dict(T_cool_C=float(bc0["T_cool_C"]) + PICKUP_SENS_K)
+    if m == "pcav_req":
+        return dict(p_cav_Pa=float(bc0["bleed"]["p_required_Pa"]))
     return dict(m)
 
 
@@ -1005,9 +1342,18 @@ def _sens_applies(spec, bc0):
             or (only == "cooled_rotor" and bc0.get("cooled_rotor")))
 
 
-def run_disc(item, bore_item, v, tmp, sens=None):
+BC_KEYS = ("T_cool_C", "p_cav_Pa", "m_face_F1_kg_s", "m_face_F3_kg_s", "m_total_kg_s", "G_core", "T_platform_C", "L_att_m", "phi_att",
+           "blisk", "cooled_rotor", "alloy", "basis", "p_exit_check", "flags", "bleed_source", "bleed_stage", "bleed_ok", "bleed",
+           "p_cav_vs_required")
+
+
+def run_disc(item, bore_item, v, tmp, sens=None, bleed=None, sens_bleed=()):
     """один диск: тепловые поля (с продувкой / малая утечка) × (сплошной / отверстие 0,2 R), огибающая d9 к полю с продувкой и
-    прочность по каждому полю, по допущению 200 K и изотермическому (колонки итога). sens - чувствительности пробы (PROBE_SENS)"""
+    прочность по каждому полю, по допущению 200 K и изотермическому (колонки итога). bleed - источник воздуха (None - BLEED_DEFAULT
+    по виду диска), проверка давления отбора входит в вердикт огибающей (verdict). sens_bleed - источники колонок чувствительности
+    (ALT_TAGS: exit - за компрессором, как v1.1; lowest - наименьшая ступень, проходящая по давлению; совпавший с основным по ступени
+    не считается): огибающая d9 с продувкой, сплошной и с отверстием. sens - чувствительности (PROBE_SENS / RUN_SENS). У каждой
+    прочностной колонки - «минимальная ×2» (life_min_x2_h, pass_min_x2; d13)"""
     t0, c0 = time.time(), time.thread_time()
     crit = criteria()
     did = item["id"]
@@ -1018,16 +1364,29 @@ def run_disc(item, bore_item, v, tmp, sens=None):
                bc={}, thermal={}, mech={}, rim_vs_assumed_K={}, errors={})
     wd = lambda tag: os.path.join(tmp, f"{case['name']}_{tag}")  # noqa: E731
     holes = [("solid", case)] + ([("bore", bore_item["case"])] if bore_item else [])
-    runs = [(f"{hole}_{'purge' if purge else 'nopurge'}", cs, purge, None) for purge in (True, False) for hole, cs in holes]
-    runs += [(f"{hole}_purge_{tag}", cs, True, tag) for hole, cs in holes for tag in ENV_TAGS]
-    for key, cs, purge, env in runs:
-        pk = "purge" if purge else "nopurge"
+    src_main = bleed or BLEED_DEFAULT[out["kind"]]
+    chk_main = bleed_check(v, out["kind"], src_main)
+    out["bleed"] = _bleed_brief(chk_main)
+    alts, out["bleed_alt"] = [], {}
+    for tag in sens_bleed or ():
+        if tag not in ALT_TAGS:
+            raise ValueError(f"источник колонки чувствительности {tag!r}: {ALT_TAGS}")
+        ck = bleed_check(v, out["kind"], tag)
+        out["bleed_alt"][tag] = dict(_bleed_brief(ck), computed=ck["stage"] != chk_main["stage"])
+        if ck["stage"] != chk_main["stage"]:
+            alts.append(tag)
+    # (ключ поля, вход, продувка, член огибающей, источник воздуха, ключ граничных условий)
+    runs = [(f"{hole}_{'purge' if purge else 'nopurge'}", cs, purge, None, src_main, "purge" if purge else "nopurge")
+            for purge in (True, False) for hole, cs in holes]
+    runs += [(f"{hole}_purge_{tag}", cs, True, tag, src_main, "purge") for hole, cs in holes for tag in ENV_TAGS]
+    for a in alts:
+        runs += [(f"{hole}_purge_{a}", cs, True, None, a, f"alt_{a}") for hole, cs in holes]
+        runs += [(f"{hole}_purge_{a}_{tag}", cs, True, tag, a, f"alt_{a}") for hole, cs in holes for tag in ENV_TAGS]
+    for key, cs, purge, env, src, bk in runs:
         try:
-            bc = bc_from_variant(cs, v, did, purge)
+            bc = bc_from_variant(cs, v, did, purge, src)
             if env is None:
-                out["bc"].setdefault(pk, {k: bc[k] for k in (
-                    "T_cool_C", "p_cav_Pa", "m_face_F1_kg_s", "m_face_F3_kg_s", "m_total_kg_s", "G_core", "T_platform_C", "L_att_m",
-                    "phi_att", "blisk", "cooled_rotor", "alloy", "basis", "p_exit_check", "flags")})
+                out["bc"].setdefault(bk, {k: bc[k] for k in BC_KEYS})
             else:
                 mult = envelope_members(bc)[env]
                 out["bc"].setdefault("envelope", {})[env] = mult
@@ -1049,11 +1408,21 @@ def run_disc(item, bore_item, v, tmp, sens=None):
                 out["mech"][tag] = _mech(c2, wd("m_" + tag))
             except Exception as e:                       # noqa: BLE001
                 out["errors"][tag] = f"{type(e).__name__}: {e}"
+    ysr = {hole: ys_ref(cs) for hole, cs in holes}
+    out["ys_ref"] = dict(MPa=ysr["solid"][0], T_C=ysr["solid"][1], what="σ0,2 первой точки таблицы материала диска - колонка "
+                         "vm_ys_ref_ratio (справочно, не вердикт: текучесть и малоцикловая усталость не проверяются)")
     for k, m in out["mech"].items():
-        m["pass"] = None if m.get("gate_failed") else _pass(m, crit, iso=k.startswith("iso_"))
+        iso = k.startswith("iso_")
+        m["pass"] = None if m.get("gate_failed") else _pass(m, crit, iso=iso)
+        m["life_min_x2_h"], m["pass_min_x2"] = min_curve(m, crit, iso)
+        yield_cols(m, ysr["bore" if "_bore" in k else "solid"][0])
     for hole, _ in holes:
-        base = f"computed_{hole}_purge"
-        out["mech"][f"robust_{hole}_purge"] = robust({k: out["mech"].get(k) for k in [base] + [f"{base}_{t}" for t in ENV_TAGS]})
+        for suf, ck in [("", chk_main)] + [(f"_{a}", None) for a in alts]:
+            base = f"computed_{hole}_purge{suf}"
+            rob = robust({k: out["mech"].get(k) for k in [base] + [f"{base}_{t}" for t in ENV_TAGS]})
+            bb = out["bleed"] if ck is not None else out["bleed_alt"][suf[1:]]
+            out["mech"][f"robust_{hole}_purge{suf}"] = dict(verdict(rob, bb["ok"], bb.get("margin_small")),
+                                                           bleed_source=(src_main if ck is not None else suf[1:]))
     out["seconds_base"] = round(time.time() - t0, 1)     # без чувствительности: эта доля идёт в оценку времени задания AWS
     out["cpu_py_s"] = round(time.thread_time() - c0, 2)  # процессорное время Python этого потока (под GIL - последовательно, d8)
     if sens:
@@ -1064,20 +1433,29 @@ def run_disc(item, bore_item, v, tmp, sens=None):
                     continue
                 stag = tag if hole == "solid" else f"{tag}_{hole}"
                 try:
-                    bc0 = bc_from_variant(cs, v, did, spec.get("purge", True))
+                    sb = spec.get("bleed", src_main)
+                    if sb == "alt":
+                        sb = "exit" if src_main != "exit" else "stage1"
+                    bc0 = bc_from_variant(cs, v, did, spec.get("purge", True), sb)
                     if not _sens_applies(spec, bc0):
                         continue
-                    mult = _sens_mult(spec, bc0)
+                    mult = _sens_mult(spec, bc0) if spec.get("mult") is not None else {}
                     res = solve(cs, dict(bc0, **mult), workdir=wd("th_s_" + stag))
                     m = _mech(apply_field(cs, res, stag), wd("m_s_" + stag))
                     m["pass"] = _pass(m, crit) if res["quality"]["passed"] else None
-                    out["sens"][stag] = dict(mult=mult, purge=spec.get("purge", True), hole=hole, thermal=dict(summary={
-                        k: res["summary"][k] for k in ("T_rim_mid_C", "T_hub_mid_C", "dT_rim_hub_K", "T_mean_area_C", "T_max_C")},
-                        rim_vs_assumed_K=res["summary"]["T_rim_mid_C"] - float(cs["design"]["T_rim_C"]), quality=res["quality"]),
-                        mech=m)
+                    m["gate_failed"] = not res["quality"]["passed"]
+                    m["life_min_x2_h"], m["pass_min_x2"] = min_curve(m, crit)
+                    yield_cols(m, ysr[hole][0])
+                    out["sens"][stag] = dict(mult=mult, purge=spec.get("purge", True), hole=hole, bleed_source=sb,
+                                             bleed_ok=bc0["bleed_ok"], thermal=dict(summary={
+                                                 k: res["summary"][k] for k in ("T_rim_mid_C", "T_hub_mid_C", "dT_rim_hub_K",
+                                                                                "T_mean_area_C", "T_max_C", "T_air_in_C")},
+                                                 rim_vs_assumed_K=res["summary"]["T_rim_mid_C"] - float(cs["design"]["T_rim_C"]),
+                                                 quality=res["quality"]), mech=m)
                 except Exception as e:                       # noqa: BLE001
                     out["errors"]["sens_" + stag] = f"{type(e).__name__}: {e}"
     out["seconds"] = round(time.time() - t0, 1)
+    out["cpu_py_s_total"] = round(time.thread_time() - c0, 2)
     return out
 
 
@@ -1093,14 +1471,16 @@ def _rel(p):
     return os.path.relpath(a, REPO) if a.startswith(REPO + os.sep) else os.path.basename(p)
 
 
-def axial_items(cases_doc):
-    """диски осевых ступеней вердикта (:turb_disc, :pt_disc) и их варианты с отверстием (*_bore) по вариантам заданий"""
+def axial_items(cases_doc, kinds=None):
+    """диски осевых ступеней вердикта (:turb_disc, :pt_disc) и их варианты с отверстием (*_bore) по вариантам заданий; kinds -
+    виды дисков (turb, pt), None - оба"""
     out = []
+    want = {f"{k}_disc" for k in (kinds or ("turb", "pt"))}
     for vc in cases_doc["variants"]:
         by = {d["id"]: d for d in vc["disks"]}
         for d in vc["disks"]:
             tag = d["id"].split(":", 1)[1]
-            if tag in ("turb_disc", "pt_disc"):
+            if tag in ("turb_disc", "pt_disc") and tag in want:
                 out.append(dict(variant=vc["key"], div_rank=int(vc["div_rank"]), slot=vc.get("slot"), item=d,
                                 bore=by.get(d["id"] + "_bore")))
     return out
@@ -1116,6 +1496,42 @@ def _variants_l1(top50_path):
     return {f"r{int(v['div_rank']):02d}_j{v['j']}": v for v in d["selected"]}
 
 
+def _kinds(spec):
+    ks = tuple(k for k in str(spec or "turb,pt").split(",") if k.strip())
+    bad = [k for k in ks if k not in ("turb", "pt")]
+    if bad:
+        raise SystemExit(f"виды дисков {bad}: turb, pt")
+    return ks
+
+
+def _list(spec):
+    return tuple(x for x in str(spec or "").split(",") if x.strip())
+
+
+def _sens_spec(names):
+    bad = [n for n in names if n not in SENS_LIB]
+    if bad:
+        raise SystemExit(f"чувствительности {bad}: {sorted(SENS_LIB)}")
+    return {n: SENS_LIB[n] for n in names} or None
+
+
+def run_config(a):
+    """настройка прогона из аргументов run / make-jobs: виды дисков, источник воздуха, колонки источников, чувствительности"""
+    kinds = _kinds(getattr(a, "kinds", None))
+    bleed = getattr(a, "bleed", None) or None
+    if bleed:
+        _parse_source(bleed)
+    sb = _list(getattr(a, "sens_bleed", None))
+    bad = [x for x in sb if x not in ALT_TAGS]
+    if bad:
+        raise SystemExit(f"колонки источников {bad}: {ALT_TAGS}")
+    sens = _list(getattr(a, "sens", None))
+    _sens_spec(sens)
+    return dict(kinds=list(kinds), bleed=bleed, bleed_by_kind={k: bleed or BLEED_DEFAULT[k] for k in kinds}, sens_bleed=list(sb),
+                sens=list(sens), path_loss=BLEED_PATH_LOSS, margin=CAV_MARGIN, margin_small=BLEED_MARGIN_SMALL,
+                life_factor_min=LIFE_FACTOR_MIN, life_factor_min_spec=round(life_factor_min_spec(), 4))
+
+
 def code_sha():
     files = [os.path.abspath(__file__), os.path.join(HERE, "disk.py"), os.path.join(HERE, "materials.json"),
              os.path.join(FUNNEL, "funnel_l2.py"), os.path.join(FUNNEL, "strength_l1.py"), os.path.join(FUNNEL, "make_model.py")]
@@ -1127,10 +1543,12 @@ def cmd_run(a):
     только готовы все её диски (как funnel_l2._run_pooled). code_sha256 - на старте; если код изменился за время счёта - флаг в
     частях и код возврата 3"""
     sha0 = code_sha()
+    cfg = run_config(a)
+    sens = _sens_spec(cfg["sens"])
     doc = json.load(open(a.cases, encoding="utf-8"))
     V = _variants_l1(a.top50)
     want = parse_shards(a.shard, a.shards)
-    items = [x for x in axial_items(doc) if shard_of(x, a.shards) in want]
+    items = [x for x in axial_items(doc, cfg["kinds"]) if shard_of(x, a.shards) in want]
     os.makedirs(a.out, exist_ok=True)
     tmp = a.tmp or tempfile.mkdtemp(prefix="disc_th_run_")
     t0 = time.time()
@@ -1144,7 +1562,7 @@ def cmd_run(a):
         p = os.path.join(a.out, f"disc_thermal_s{k:02d}.json")
         with open(p, "w", encoding="utf-8") as fh:
             json.dump(dict(module=_rel(__file__), version=VERSION, shard=k, shards=a.shards, cases=_rel(a.cases),
-                           cases_sha256=_sha(a.cases), top50_sha256=_sha(a.top50), code_sha256=sha0,
+                           cases_sha256=_sha(a.cases), top50_sha256=_sha(a.top50), code_sha256=sha0, config=cfg,
                            code_changed_during_run=(sha1 != sha0), n=len(per[k]["got"]),
                            finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                            seconds=round(time.time() - t0, 1), discs=sorted(per[k]["got"], key=lambda r: r["id"])),
@@ -1155,7 +1573,8 @@ def cmd_run(a):
         if per[k]["left"] == 0:
             write(k)
     with ThreadPoolExecutor(max(1, a.workers)) as ex:
-        futs = {ex.submit(run_disc, x["item"], x["bore"], V[x["variant"]], tmp): x for x in items}
+        futs = {ex.submit(run_disc, x["item"], x["bore"], V[x["variant"]], tmp, sens, cfg["bleed"], cfg["sens_bleed"]): x
+                for x in items}
         for f in as_completed(futs):
             x = futs[f]
             k = shard_of(x, a.shards)
@@ -1193,35 +1612,59 @@ def _jd(o):
     raise TypeError(type(o))
 
 
+_ONLY_STRENGTH = " [pass - только прочность, без проверки давления отбора; с ней - n_pass_bleed_ok в сводке]"
 COLUMNS = (("robust_solid_purge", "вердикт-кандидат (d9): огибающая с продувкой - центральная, обод горячее, h × 0,5; "
-                                   "наименьшие ресурс и запас"),
-           ("computed_solid_purge", "рассчитанное поле, с продувкой - центральная оценка"),
-           ("computed_solid_purge_rimhi", "рассчитанное поле, с продувкой, обод горячее (ёлочный замок φ 0,5; блиск - h ребра × 0,5)"),
-           ("computed_solid_purge_hx05", "рассчитанное поле, с продувкой, h граней × 0,5"),
-           ("computed_solid_nopurge", "малая утечка без подсоса газа (оценка, не граница; d1, d11)"),
+                                   "наименьшие ресурс и запас; с проверкой давления отбора"),
+           ("computed_solid_purge", "рассчитанное поле, с продувкой - центральная оценка" + _ONLY_STRENGTH),
+           ("computed_solid_purge_rimhi", "рассчитанное поле, с продувкой, обод горячее (ёлочный замок φ 0,5; блиск - h ребра × 0,5)"
+            + _ONLY_STRENGTH),
+           ("computed_solid_purge_hx05", "рассчитанное поле, с продувкой, h граней × 0,5" + _ONLY_STRENGTH),
+           ("computed_solid_nopurge", "малая утечка без подсоса газа (оценка, не граница; d1, d11)" + _ONLY_STRENGTH),
            ("assume200_solid", "допущение 200 K (вердикт уровня 2 v3.1)"),
            ("iso_solid", "изотермический при T обода «a»"),
-           ("robust_bore_purge", "отверстие 0,2 R: огибающая с продувкой (d9)"),
-           ("computed_bore_purge", "отверстие 0,2 R: рассчитанное поле, с продувкой - центральная оценка"),
-           ("computed_bore_purge_rimhi", "отверстие 0,2 R: с продувкой, обод горячее"),
-           ("computed_bore_purge_hx05", "отверстие 0,2 R: с продувкой, h × 0,5"),
-           ("computed_bore_nopurge", "отверстие 0,2 R: малая утечка без подсоса газа (оценка)"),
+           ("robust_bore_purge", "отверстие 0,2 R: огибающая с продувкой (d9), с проверкой давления отбора"),
+           ("computed_bore_purge", "отверстие 0,2 R: рассчитанное поле, с продувкой - центральная оценка" + _ONLY_STRENGTH),
+           ("computed_bore_purge_rimhi", "отверстие 0,2 R: с продувкой, обод горячее" + _ONLY_STRENGTH),
+           ("computed_bore_purge_hx05", "отверстие 0,2 R: с продувкой, h × 0,5" + _ONLY_STRENGTH),
+           ("computed_bore_nopurge", "отверстие 0,2 R: малая утечка без подсоса газа (оценка)" + _ONLY_STRENGTH),
            ("assume200_bore", "отверстие 0,2 R: допущение 200 K"),
            ("iso_bore", "отверстие 0,2 R: изотермический"))
 THERMAL_KEYS = ("solid_purge", "solid_purge_rimhi", "solid_purge_hx05", "solid_nopurge",
                 "bore_purge", "bore_purge_rimhi", "bore_purge_hx05", "bore_nopurge")
+_ALT_WHAT = dict(exit="отбор за компрессором (как v1.1)", stage1="отбор за 1-й ступенью компрессора",
+                 lowest="наименьшая ступень, проходящая по давлению")
+ALT_COLUMNS = tuple((f"{pre}_{hole}_purge_{a}{suf}", f"{'отверстие 0,2 R: ' if hole == 'bore' else ''}{_ALT_WHAT[a]}: {what}")
+                    for a in ALT_TAGS for hole in ("solid", "bore")
+                    for pre, suf, what in (("robust", "", "огибающая d9 (с проверкой давления этого отбора)"),
+                                           ("computed", "", "центральная оценка" + _ONLY_STRENGTH),
+                                           ("computed", "_rimhi", "обод горячее" + _ONLY_STRENGTH),
+                                           ("computed", "_hx05", "h × 0,5" + _ONLY_STRENGTH)))
+ALT_THERMAL_KEYS = tuple(f"{hole}_purge_{a}{suf}" for a in ALT_TAGS for hole in ("solid", "bore") for suf in ("", "_rimhi", "_hx05"))
+
+
+def _col_bleed(d, col):
+    """проверка давления отбора источника колонки (основной или колонки источника *_exit / *_lowest / *_stage1); у допущения 200 K и
+    изотермического воздуха нет - None"""
+    if not col.startswith(("computed_", "robust_")):
+        return None
+    for a in ALT_TAGS:
+        if f"_purge_{a}" in col:
+            return (d.get("bleed_alt") or {}).get(a)
+    return d.get("bleed")
 
 
 def summarize(discs):
     """сводка колонок по видам дисков: прошли / не прошли / без вердикта (ворота теплового расчёта или неполная огибающая -
-    pass None), диапазон ресурса и запаса, перепад обод - ступица и обод против допущения T лопатки − 150 K"""
+    pass None), диапазон ресурса и запаса, перепад обод - ступица и обод против допущения T лопатки − 150 K. У колонок computed_*
+    n_pass - только прочность, без проверки давления отбора; с ней - n_pass_bleed_ok (n_bleed_fail - диски, где отбор источника
+    колонки не проходит по давлению). У чувствительностей n_pass - прочность и отбор, n_pass_strength - только прочность"""
     out = {}
     for kind in ("pt", "turb"):
         ds = [d for d in discs if d.get("kind") == kind]
         if not ds:
             continue
         cols = {}
-        for col, what in COLUMNS:
+        for col, what in COLUMNS + ALT_COLUMNS:
             ms = [d["mech"][col] for d in ds if col in d.get("mech", {})]
             if not ms:
                 continue
@@ -1233,8 +1676,35 @@ def summarize(discs):
                              life_h_min=min(lives) if lives else None, life_h_max=max(lives) if lives else None,
                              n_life_inf=sum(1 for m in ms if m.get("life_local_h") is None),
                              burst_120_min=min(bs) if bs else None, burst_120_max=max(bs) if bs else None)
+            if any("pass_min_x2" in m for m in ms):           # «минимальная ×2» (d13) - чувствительность, вердикт не меняет
+                cols[col].update(n_pass_min_x2=sum(1 for m in ms if m.get("pass_min_x2") is True),
+                                 n_fail_min_x2=sum(1 for m in ms if m.get("pass_min_x2") is False))
+            if col.startswith("robust_"):
+                cols[col].update(n_bleed_fail=sum(1 for m in ms if m.get("verdict") == VERDICT_BLEED_FAIL),
+                                 n_strength_fail=sum(1 for m in ms if m.get("verdict") == VERDICT_STRENGTH_FAIL),
+                                 n_bleed_margin_small=sum(1 for m in ms if m.get("bleed_margin_small")))
+            elif col.startswith("computed_"):
+                bl_ = [(d["mech"][col], _col_bleed(d, col)) for d in ds if col in d.get("mech", {})]
+                cols[col].update(n_bleed_fail=sum(1 for _, b in bl_ if b is not None and not b.get("ok")),
+                                 n_pass_bleed_ok=sum(1 for m, b in bl_ if m.get("pass") is True and (b is None or b.get("ok"))))
+            yr = [m["vm_ys_ref_ratio"] for m in ms if m.get("vm_ys_ref_ratio") is not None]
+            if yr:                                            # справочно: пик Мизеса / σ0,2 первой точки таблицы (не вердикт)
+                cols[col].update(vm_ys_ref_ratio_max=max(yr), vm_ys_ref_ratio_min=min(yr),
+                                 n_peak_above_ys_ref=sum(1 for x in yr if x > 1.0))
+        bl = [d["bleed"] for d in ds if d.get("bleed")]
+        bleed = None
+        if bl:
+            bleed = dict(n=len(bl), sources=sorted({b["source"] for b in bl}), n_ok=sum(1 for b in bl if b["ok"]),
+                         n_fail=sum(1 for b in bl if not b["ok"]), n_estimate=sum(1 for b in bl if b.get("estimate")),
+                         ratio_min=min(b["ratio"] for b in bl), ratio_max=max(b["ratio"] for b in bl),
+                         loss_max_min=min(b["loss_max"] for b in bl), loss_max_max=max(b["loss_max"] for b in bl),
+                         n_ok_at_loss_0_25=sum(1 for b in bl if b["loss_max"] >= 0.25),
+                         fail_ids=sorted(d["id"] for d in ds if d.get("bleed") and not d["bleed"]["ok"]),
+                         n_margin_small=sum(1 for b in bl if b.get("margin_small")),
+                         margin_small_ids=sorted(d["id"] for d in ds if d.get("bleed") and d["bleed"].get("margin_small")),
+                         T_bleed_C=[min(b["T_bleed_C"] for b in bl), max(b["T_bleed_C"] for b in bl)])
         dts = {}
-        for key in THERMAL_KEYS:
+        for key in THERMAL_KEYS + ALT_THERMAL_KEYS:
             sel = [d for d in ds if key in d.get("thermal", {})]
             if sel:
                 x = [d["thermal"][key]["summary"] for d in sel]
@@ -1243,7 +1713,35 @@ def summarize(discs):
                                                      max(s["T_rim_mid_C"] - d["T_rim_assumed_C"] for s, d in zip(x, sel))],
                                 hub_minus_coolant_K=[min(s["T_hub_mid_C"] - s["T_air_in_C"] for s in x),
                                                      max(s["T_hub_mid_C"] - s["T_air_in_C"] for s in x)])
-        out[kind] = dict(n=len(ds), columns=cols, thermal=dts,
+        sens = {}
+        for d in ds:
+            for tag, x in (d.get("sens") or {}).items():
+                base = d.get("thermal", {}).get("bore_purge" if x.get("hole") == "bore" else "solid_purge", {}).get("summary", {})
+                e = sens.setdefault(tag, dict(n=0, n_pass=0, n_pass_strength=0, n_bleed_fail=0, n_pass_min_x2=0, life_h_min=None,
+                                              burst_120_min=None, rim_vs_central_K=[None, None], hub_vs_central_K=[None, None],
+                                              dT_rim_hub_K=[None, None],
+                                              what="сдвиг только центральной оценки (не огибающей d9); n_pass - прочность и "
+                                                   "проверка давления отбора, n_pass_strength - только прочность"))
+                m = x["mech"]
+                bok = x.get("bleed_ok", True) is not False
+                e["n"] += 1
+                e["n_pass_strength"] += m.get("pass") is True
+                e["n_bleed_fail"] += not bok
+                e["n_pass"] += bool(m.get("pass") is True and bok)
+                e["n_pass_min_x2"] += bool(m.get("pass_min_x2") is True and bok)
+                dt = x["thermal"]["summary"].get("dT_rim_hub_K")
+                if dt is not None:
+                    lo, hi = e["dT_rim_hub_K"]
+                    e["dT_rim_hub_K"] = [dt if lo is None else min(lo, dt), dt if hi is None else max(hi, dt)]
+                for key, val in (("life_h_min", m.get("life_local_h")), ("burst_120_min", m.get("burst_margin_120"))):
+                    if val is not None:
+                        e[key] = val if e[key] is None else min(e[key], val)
+                for key, k2 in (("rim_vs_central_K", "T_rim_mid_C"), ("hub_vs_central_K", "T_hub_mid_C")):
+                    if k2 in base:
+                        dv = x["thermal"]["summary"][k2] - base[k2]
+                        lo, hi = e[key]
+                        e[key] = [dv if lo is None else min(lo, dv), dv if hi is None else max(hi, dv)]
+        out[kind] = dict(n=len(ds), columns=cols, thermal=dts, bleed=bleed, sens=sens or None,
                          n_discs_with_errors=sum(1 for d in ds if d.get("errors")),
                          n_thermal_gate_failed=sum(1 for d in ds if any(k.startswith("thermal_") for k in d.get("errors", {}))))
     return out
@@ -1253,7 +1751,8 @@ def cmd_merge(a):
     """сводит части; полнота: все диски ровно по разу, один code_sha256 и один top50_sha256 у частей, ни у одного диска нет ошибок
     и непройденных ворот теплового расчёта, ни одна часть не помечена code_changed_during_run - иначе код 2"""
     doc = json.load(open(a.cases, encoding="utf-8"))
-    expect = {x["item"]["id"]: shard_of(x, a.shards) for x in axial_items(doc)}
+    kinds = _kinds(getattr(a, "kinds", None))
+    expect = {x["item"]["id"]: shard_of(x, a.shards) for x in axial_items(doc, kinds)}
     got, src = {}, []
     for d in a.inp:
         for root, _, files in os.walk(d):
@@ -1270,7 +1769,7 @@ def cmd_merge(a):
                         continue
                     src.append(dict(file=os.path.join(*p.split(os.sep)[-3:]), shard=part["shard"], n=part["n"],
                                     finished_utc=part.get("finished_utc"), code_sha256=part.get("code_sha256"),
-                                    top50_sha256=part.get("top50_sha256"),
+                                    top50_sha256=part.get("top50_sha256"), config=part.get("config"),
                                     code_changed_during_run=bool(part.get("code_changed_during_run"))))
                     for r in part["discs"]:
                         prev = got.get(r["id"])
@@ -1284,15 +1783,20 @@ def cmd_merge(a):
     n_err = sum(1 for d in discs if d.get("errors"))
     n_gate = sum(1 for d in discs if any(k.startswith("thermal_") for k in d.get("errors", {})))
     n_changed = sum(1 for s in src if s["code_changed_during_run"])
-    ok = bool(not missing and len(shas) <= 1 and len(tops) <= 1 and n_err == 0 and n_changed == 0)
-    res = dict(title="поле температур дисков осевых ступеней уровня 2 v3.1: рассчитанное против допущения 200 K и изотермического",
+    cfgs = {json.dumps(s["config"], sort_keys=True, ensure_ascii=False) for s in src}
+    ok = bool(not missing and len(shas) <= 1 and len(tops) <= 1 and len(cfgs) <= 1 and n_err == 0 and n_changed == 0)
+    cfg = json.loads(next(iter(cfgs))) if len(cfgs) == 1 else None
+    title = ("поле температур дисков осевых ступеней уровня 2 v3.1: рассчитанное против допущения 200 K и изотермического"
+             + (f" - виды {','.join(kinds)}, источник воздуха {cfg['bleed_by_kind']}" if cfg else ""))
+    res = dict(title=title,
                date=datetime.date.today().isoformat(), status="оценка", module=_rel(__file__), version=VERSION,
                cases=_rel(a.cases), cases_sha256=_sha(a.cases), inputs=src,
                completeness=dict(ok=ok, expected=len(expect), got=len(discs), missing=missing, unexpected=extra,
-                                 code_sha_variants=len(shas), top50_sha_variants=len(tops), n_discs_with_errors=n_err,
+                                 code_sha_variants=len(shas), top50_sha_variants=len(tops), config_variants=len(cfgs),
+                                 n_discs_with_errors=n_err,
                                  n_thermal_gate_failed=n_gate, n_parts_code_changed=n_changed),
-               criteria=criteria(), columns=dict(COLUMNS), summary=summarize(discs), decisions=DECISIONS, sources=SOURCES,
-               discs=discs)
+               config=cfg, criteria=criteria(), columns=dict(COLUMNS + ALT_COLUMNS), summary=summarize(discs), decisions=DECISIONS,
+               sources=SOURCES, discs=discs)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(res, fh, ensure_ascii=False, indent=1, default=_jd)
     print(json.dumps(res["completeness"], ensure_ascii=False))
@@ -1473,8 +1977,11 @@ PROBE_CASES = os.path.join(FUNNEL, "l2_cases_probe_v31_KV-3.json")
 PROBE_TOP50 = os.path.join(FUNNEL, "aws", "l1_v3", "funnel_l1_top50_KV-3_m3900.json")
 PROBE_IDS = ("r01_j131:pt_disc", "r19_j3459:pt_disc", "r01_j131:turb_disc", "r02_j72:turb_disc")
 # чувствительности пробы (h × 0,5 и «обод горячее» - в огибающей d9 каждого диска): mult - множители bc или особые («sym» -
-# симметричное деление расхода ротора v1.0, «tcool1» - воздух за 1-й ступенью компрессора); only - к каким дискам; purge - поле
-# с продувкой или малая утечка; holes - сплошной / с отверстием
+# симметричное деление расхода ротора v1.0, «tcool1» - T воздуха за 1-й ступенью без проверки давления, «pickup» - подогрев в
+# тракте отбора); bleed - источник воздуха («alt» - другой: у силовой турбины за компрессором, у газогенератора за 1-й ступенью);
+# only - к каким дискам; purge - поле с продувкой или малая утечка; holes - сплошной / с отверстием. v1.1 (disc_thermal_results.json)
+# считала tcool_stage1 - T за 1-й ступенью при отборе за компрессором; с v1.2 у силовой турбины основной источник - 1-я ступень
+# (d12), и вместо неё - bleed_alt
 PROBE_SENS = {
     "h_x2": dict(mult=dict(h_mult=2.0)),
     "phi_0.2": dict(mult=dict(phi_att=0.2), only="firtree"),
@@ -1482,10 +1989,19 @@ PROBE_SENS = {
     "k_disc_x1.2": dict(mult=dict(k_mult=1.2)),
     "flow_x2": dict(mult=dict(flow_mult=2.0)),
     "flow_sym": dict(mult="sym", only="cooled_rotor"),
-    "tcool_stage1": dict(mult="tcool1", holes=("solid", "bore")),
+    "bleed_alt": dict(mult=None, bleed="alt", holes=("solid", "bore")),
     "ingress_50": dict(mult=dict(rim_side_ingress=0.5)),
     "cm_x0.5": dict(mult=dict(cm_mult=0.5), purge=False),
 }
+# чувствительности заданий AWS (run --sens): pickup_50 - подогрев воздуха в тракте отбора + PICKUP_SENS_K; pcav_req - давление полости
+# для теплоотдачи (p_cav_Pa, ход вперёд - полное за 1-й ступенью) поднято до требуемого проверкой отбора (у 50 дисков силовой турбины
+# p_cav на 18-27 % ниже: плотность и h ниже - перепад обод - ступица со стороны большего h). Обе - только центральная оценка (не
+# огибающая d9), сплошной и с отверстием; в вердикт не входят
+RUN_SENS = {
+    "pickup_50": dict(mult="pickup", holes=("solid", "bore")),
+    "pcav_req": dict(mult="pcav_req", holes=("solid", "bore")),
+}
+SENS_LIB = dict(PROBE_SENS, **RUN_SENS)
 
 # открытые данные о перепаде обод - ступица (порядок величины; статус - у каждой строки)
 OPEN_DATA = [
@@ -1515,12 +2031,12 @@ def cmd_selfcheck(a):
     return 0 if r["all_ok"] else 1
 
 
-def mesh_check(item, v, tmp):
+def mesh_check(item, v, tmp, bleed=None):
     """сходимость теплового поля по сетке: 40×6, 80×12 (как уровень 2), 160×24 - перепад и средняя температура"""
     out = {}
     for nr, nz in ((40, 6), (80, 12), (160, 24)):
         c = dict(item["case"], mesh=dict(nr=nr, nz=nz))
-        res = solve(c, bc_from_variant(c, v, item["id"], True), workdir=os.path.join(tmp, f"mesh_{nr}x{nz}"))
+        res = solve(c, bc_from_variant(c, v, item["id"], True, bleed), workdir=os.path.join(tmp, f"mesh_{nr}x{nz}"))
         out[f"{nr}x{nz}"] = {k: res["summary"][k] for k in ("T_rim_mid_C", "T_hub_mid_C", "dT_rim_hub_K", "T_mean_area_C", "T_max_C")}
         out[f"{nr}x{nz}"].update(fe_balance=res["quality"]["fe_balance"], air_balance=res["quality"]["air_balance"])
     a, b = out["80x12"], out["160x24"]
@@ -1529,13 +2045,69 @@ def mesh_check(item, v, tmp):
     return out
 
 
+def bleed_table(doc, V, kinds=("pt",), sources=("stage1", "exit", "lowest")):
+    """проверка давления отбора по всем дискам видов kinds файла заданий (без ccx): источники sources и каждая ступень компрессора"""
+    rows = []
+    for x in axial_items(doc, kinds):
+        did, v = x["item"]["id"], V[x["variant"]]
+        kind = disc_kind(did)
+        r = dict(id=did, kind=kind, comp=v["concept"].get("comp"), n_ax=v["concept"].get("n_ax"))
+        for src in sources:
+            r[src] = _bleed_brief(bleed_check(v, kind, src))
+        r["by_stage"] = [dict(stage=s["stage"], T_C=s["T_out_C"], p0_Pa=s["p0_out_Pa"], estimate=bool(s.get("estimate")),
+                              by_T_vs_meanline=s.get("by_T_vs_meanline"))
+                         for s in compressor_stations(v)["stations"]]
+        rows.append(r)
+    summ = {}
+    for src in sources:
+        b = [r[src] for r in rows]
+        summ[src] = dict(n=len(b), n_ok=sum(1 for x in b if x["ok"]), fail=[r["id"] for r in rows if not r[src]["ok"]],
+                         ratio_min=min(x["ratio"] for x in b), ratio_max=max(x["ratio"] for x in b),
+                         loss_max_min=min(x["loss_max"] for x in b), loss_max_max=max(x["loss_max"] for x in b),
+                         n_ok_at_loss_0_25=sum(1 for x in b if x["loss_max"] >= 0.25),
+                         n_ok_at_margin_0_10=sum(1 for x in b
+                                                 if x["p_supply_Pa"] >= x["p_cavity_static_Pa"] * 1.10),
+                         n_ok_vs_turbine_inlet_static=sum(1 for x in b if x["p_supply_Pa"] >= x["p_turbine_inlet_static_Pa"]
+                                                          * (1.0 + CAV_MARGIN)),
+                         n_margin_small=sum(1 for x in b if x.get("margin_small")),
+                         margin_small=[r["id"] for r in rows if r[src].get("margin_small")],
+                         ratio_median=float(np.median([x["ratio"] for x in b])),
+                         p01_governed_by={g: sum(1 for x in b if x.get("p01_governed_by") == g)
+                                          for g in sorted({x.get("p01_governed_by") for x in b if x.get("p01_governed_by")})},
+                         T_bleed_C=[min(x["T_bleed_C"] for x in b), max(x["T_bleed_C"] for x in b)])
+    dv = [s["by_T_vs_meanline"] for r in rows for s in r["by_stage"] if s.get("by_T_vs_meanline") is not None]
+    p01 = [r["stage1"]["p01_stage_back_Pa"] / r["stage1"]["p01_stage_fwd_Pa"] - 1.0 for r in rows] if "stage1" in sources else []
+    p05 = ({r["id"]: r["stage1"]["p01_stage_p05_Pa"] / max(r["stage1"]["p01_stage_fwd_Pa"], r["stage1"]["p01_stage_back_Pa"]) - 1.0
+            for r in rows if r["stage1"].get("p01_stage_p05_Pa")} if "stage1" in sources else {})
+    return dict(rows=rows, summary=summ, path_loss=BLEED_PATH_LOSS, margin=CAV_MARGIN, margin_small=BLEED_MARGIN_SMALL,
+                checks=dict(p_by_T_vs_meanline=[min(dv), max(dv)] if dv else None,
+                            p01_back_vs_fwd=[min(p01), max(p01)] if p01 else None,
+                            p05_vs_chains=p05 or None,
+                            what=("p_by_T_vs_meanline - давление за ступенью по температурам strength.comp против произведения PRs "
+                                  "(в проверке - меньшее); p01_back_vs_fwd - полное давление на входе в ступень турбины ходом назад от "
+                                  "выхлопа против хода вперёд; p05_vs_chains - p05 радиальной турбины газогенератора одномерной модели "
+                                  "против большего из двух ходов (в проверке - большее из трёх)"),
+                            design_point_only="только расчётная точка ISO, полная нагрузка; рабочая область не проверена"))
+
+
+def _command_line(a):
+    """команда, которой получен итог (из корня репозитория, если запуск был внутри него)"""
+    cwd = os.getcwd()
+    rel = os.path.relpath(cwd, REPO) if (cwd + os.sep).startswith(REPO + os.sep) else None
+    args = " ".join(shlex.quote(x) for x in (getattr(a, "argv", None) or []))
+    return (f"cd {rel} && " if rel and rel != "." else "") + f"python3 {os.path.relpath(os.path.abspath(__file__), cwd)} {args}"
+
+
 def cmd_probe(a):
     t0 = time.time()
     sha0 = code_sha()                                  # на старте: итог связан с запущенным кодом (проверка в конце)
-    doc = json.load(open(a.cases or PROBE_CASES, encoding="utf-8"))
-    V = _variants_l1(a.top50 or PROBE_TOP50)
+    cases, top50 = a.cases or PROBE_CASES, a.top50 or PROBE_TOP50
+    doc = json.load(open(cases, encoding="utf-8"))
+    V = _variants_l1(top50)
     items = {x["item"]["id"]: x for x in axial_items(doc)}
     ids = a.ids.split(",") if a.ids else list(PROBE_IDS)
+    cfg = run_config(a)
+    sens = PROBE_SENS if a.sens is None else _sens_spec(cfg["sens"])
     tmp = a.tmp or tempfile.mkdtemp(prefix="disc_th_probe_")
     os.makedirs(tmp, exist_ok=True)
     sc = selfcheck()
@@ -1543,28 +2115,37 @@ def cmd_probe(a):
 
     def one(did):
         x = items[did]
-        return run_disc(x["item"], x["bore"], V[x["variant"]], os.path.join(tmp, did.replace(":", "_")), sens=PROBE_SENS)
+        return run_disc(x["item"], x["bore"], V[x["variant"]], os.path.join(tmp, did.replace(":", "_")), sens=sens,
+                        bleed=cfg["bleed"], sens_bleed=cfg["sens_bleed"])
     with ThreadPoolExecutor(max(1, min(2, a.workers))) as ex:          # машина общая: не больше 2 потоков
         discs = list(ex.map(one, ids))
-    mc = mesh_check(items[ids[0]]["item"], V[items[ids[0]]["variant"]], os.path.join(tmp, "mesh"))
+    mc = None if a.no_mesh_check else dict(disc=ids[0], **mesh_check(items[ids[0]]["item"], V[items[ids[0]]["variant"]],
+                                                                     os.path.join(tmp, "mesh"), cfg["bleed"]))
+    bt = bleed_table(doc, V, tuple(sorted({disc_kind(i) for i in ids})))
     sha1 = code_sha()
-    res = dict(title="поле температур дисков осевых ступеней: тепловой расчёт CalculiX против допущения 200 K (проба v3.1, 4 диска)",
+    res = dict(title=(a.title or "поле температур дисков осевых ступеней: тепловой расчёт CalculiX против допущения 200 K "
+                                 f"(проба, {len(ids)} диска)"),
                date=datetime.date.today().isoformat(), status="оценка", module=_rel(__file__), version=VERSION,
                software=f"CalculiX {DK.ccx_version()}, python {sys.version.split()[0]}, numpy {np.__version__}",
-               cases=_rel(a.cases or PROBE_CASES), cases_sha256=_sha(a.cases or PROBE_CASES),
-               top50=_rel(a.top50 or PROBE_TOP50), top50_sha256=_sha(a.top50 or PROBE_TOP50), code_sha256=sha0,
-               code_changed_during_run=(sha1 != sha0), criteria=criteria(),
-               columns=dict(COLUMNS), selfcheck=sc, mesh_check=dict(disc=ids[0], **mc), summary=summarize(discs),
+               cases=_rel(cases), cases_sha256=_sha(cases), top50=_rel(top50), top50_sha256=_sha(top50), code_sha256=sha0,
+               code_changed_during_run=(sha1 != sha0), config=cfg, criteria=criteria(),
+               command=_command_line(a),
+               columns=dict(COLUMNS + ALT_COLUMNS), selfcheck=sc, mesh_check=mc, summary=summarize(discs), bleed_table=bt,
                timing=dict(seconds_base_max=max(d["seconds_base"] for d in discs), cpu_py_s_max=max(d["cpu_py_s"] for d in discs),
-                           note="seconds_base - стена диска без чувствительностей (общий перегруженный контейнер, 2 потока); "
-                                "cpu_py_s - thread_time Python диска (под GIL - последовательно, d8)"),
-               open_data=OPEN_DATA, decisions=DECISIONS, sources=SOURCES, probe_sens=PROBE_SENS,
+                           seconds_max=max(d["seconds"] for d in discs),
+                           cpu_py_s_total_max=max(d.get("cpu_py_s_total", d["cpu_py_s"]) for d in discs),
+                           note="seconds_base - стена диска без чувствительностей, seconds - со всеми колонками и чувствительностями "
+                                "(общий перегруженный контейнер, 2 потока); cpu_py_s(_total) - thread_time Python диска (под GIL - "
+                                "последовательно, d8)"),
+               open_data=OPEN_DATA, decisions=DECISIONS, sources=SOURCES, probe_sens=sens,
                conductivity={k: {kk: vv for kk, vv in t.items()} for k, t in K_TABLES.items()},
                constants=dict(GAMMA_G=GAMMA_G, DP_COMB=DP_COMB, L_ATT_DM=L_ATT_DM, PHI_FIRTREE=PHI_FIRTREE,
                               PHI_FIRTREE_HI=PHI_FIRTREE_HI, RIM_SIDE_H_HI=RIM_SIDE_H_HI, H_ENV=H_ENV, PURGE_DEFAULT=PURGE_DEFAULT,
                               LEAK_NOPURGE=LEAK_NOPURGE, R_FEED=R_FEED, NU_FD_T=NU_FD_T, NU_FD_N=NU_FD_N, NU_FD_L=NU_FD_L,
                               RE_TRANS=RE_TRANS, CM_FD=CM_FD, CW_FD=CW_FD, PONCET=PONCET, RANGE=RANGE, AIR_BAL_LIMIT=AIR_BAL_LIMIT,
-                              FE_BAL_LIMIT=FE_BAL_LIMIT),
+                              FE_BAL_LIMIT=FE_BAL_LIMIT, BLEED_DEFAULT=BLEED_DEFAULT, BLEED_PATH_LOSS=BLEED_PATH_LOSS,
+                              CAV_MARGIN=CAV_MARGIN, P_EXH_RATIO=P_EXH_RATIO, GAMMA_AIR=GAMMA_AIR, T_AMB_C=T_AMB_C,
+                              PICKUP_SENS_K=PICKUP_SENS_K, BLEED_MARGIN_SMALL=BLEED_MARGIN_SMALL, LIFE_FACTOR_MIN=LIFE_FACTOR_MIN),
                workers=min(2, a.workers), seconds=round(time.time() - t0, 1), discs=discs)
     out = a.out or os.path.join(HERE, "disc_thermal_results.json")
     with open(out, "w", encoding="utf-8") as fh:
@@ -1572,10 +2153,13 @@ def cmd_probe(a):
     for d in discs:
         th = d["thermal"].get("solid_purge", {}).get("summary", {})
         mr, mc_, ma, mi = (d["mech"].get(k, {}) for k in ("robust_solid_purge", "computed_solid_purge", "assume200_solid", "iso_solid"))
-        print(f"{d['id']}: обод {th.get('T_rim_mid_C', float('nan')):.0f} °C (допущение {d['T_rim_assumed_C']:.0f}), "
-              f"ступица {th.get('T_hub_mid_C', float('nan')):.0f}, перепад {th.get('dT_rim_hub_K', float('nan')):.0f} K; ресурс: "
-              f"огибающая {mr.get('life_local_h')} ({mr.get('life_governed_by')}), центральная {mc_.get('life_local_h')}, "
-              f"200 K {ma.get('life_local_h')}, изотерм. {mi.get('life_local_h')}; ошибки {d['errors'] or 'нет'}")
+        b = d.get("bleed") or {}
+        print(f"{d['id']}: отбор {b.get('where')} {b.get('T_bleed_C', float('nan')):.0f} °C, p подвода / p треб. "
+              f"{b.get('ratio', float('nan')):.3f}; обод {th.get('T_rim_mid_C', float('nan')):.0f} °C (допущение "
+              f"{d['T_rim_assumed_C']:.0f}), ступица {th.get('T_hub_mid_C', float('nan')):.0f}, перепад "
+              f"{th.get('dT_rim_hub_K', float('nan')):.0f} K; огибающая: {mr.get('verdict')} {mr.get('life_local_h')} ч "
+              f"({mr.get('life_governed_by')}), центральная {mc_.get('life_local_h')}, 200 K {ma.get('life_local_h')}, изотерм. "
+              f"{mi.get('life_local_h')}; ошибки {d['errors'] or 'нет'}")
     print("записано:", out, f"({res['seconds']} с)")
     if sha1 != sha0:
         print("ВНИМАНИЕ: код изменился за время пробы - флаг code_changed_during_run")
@@ -1586,18 +2170,43 @@ def cmd_probe(a):
 # ============================================================================ задание AWS
 
 
+def dirty_vs_head(paths):
+    """файлы, у которых рабочая копия отличается от git HEAD (sha256): задание AWS проверяет sha256 клона ветки - такие файлы надо
+    закоммитить в этом виде или пересобрать задание после коммита. Нет git - None"""
+    out = []
+    for p in paths:
+        try:
+            pr = subprocess.run(["git", "show", f"HEAD:{p}"], cwd=REPO, capture_output=True, timeout=60)
+        except Exception:                            # noqa: BLE001
+            return None
+        if pr.returncode != 0:
+            out.append(dict(file=p, head=None))
+            continue
+        h = hashlib.sha256(pr.stdout).hexdigest()
+        w = _sha(os.path.join(REPO, p))
+        if h != w:
+            out.append(dict(file=p, head=h, work=w))
+    return out
+
+
 def cmd_make_jobs(a):
+    cfg = run_config(a)
     doc = json.load(open(a.cases, encoding="utf-8"))
-    items = axial_items(doc)
-    per = {k: [x for x in items if shard_of(x, a.shards) == k] for k in range(a.shards)}
+    items = axial_items(doc, cfg["kinds"])
     if a.shards < 10:
         raise SystemExit("частей должно быть не меньше 10 (дробление прогона)")
+    per = {k: [x for x in items if shard_of(x, a.shards) == k] for k in range(a.shards)}
+    empty = [k for k, v in per.items() if not v]
+    if empty:
+        raise SystemExit(f"пустые части {empty}: одно деление по вариантам (shard_of) - уменьшить число частей")
+    tag = a.tag
     t_disc = float(a.t_disc_s)
     t_py = float(a.t_py_s)
     sha = code_sha()
     files = dict(sha)
     files[_rel(a.cases)] = _sha(a.cases)
     files[_rel(a.top50)] = _sha(a.top50)
+    dirty = dirty_vs_head(list(files))
     check = ("printf '%s  %s\\n' " + " ".join(f"{h} {p}" for p, h in files.items())
              + " | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла "
                "задач (input.code_sha256) - закоммитить, запушить, пересобрать disc_thermal.py make-jobs'; exit 1; }")
@@ -1607,6 +2216,13 @@ def cmd_make_jobs(a):
              "/opt/venv/bin/pip install -q --no-cache-dir numpy==2.5.3 scipy==1.18.1",
              "/opt/venv/bin/python -c 'import numpy, scipy; print(\"py ok\", numpy.__version__, scipy.__version__)'",
              "ccx -v || true"]
+    extra = f" --kinds {','.join(cfg['kinds'])}"
+    if cfg["bleed"]:
+        extra += f" --bleed {cfg['bleed']}"
+    if cfg["sens_bleed"]:
+        extra += f" --sens-bleed {','.join(cfg['sens_bleed'])}"
+    if cfg["sens"]:
+        extra += f" --sens {','.join(cfg['sens'])}"
     groups = [list(range(m, a.shards, a.machines)) for m in range(a.machines)]
     jobs, mach = [], []
     for m, ks in enumerate(groups):
@@ -1615,62 +2231,78 @@ def cmd_make_jobs(a):
         pool_wave, pool_gil = math.ceil(n / 64) * t_disc * 2 / 60, n * t_py * 1.5 / 60
         pool_min = max(pool_wave, pool_gil)
         exp_min = 4.0 + 3.0 + pool_min                # загрузка машины + apt/venv + пул
-        mach.append(dict(job=f"disc-thermal-l2v31-m{m}", shards=ks, discs=n, pool_wave_min=round(pool_wave, 2),
+        mach.append(dict(job=f"{tag}-m{m}", shards=ks, discs=n, pool_wave_min=round(pool_wave, 2),
                          pool_gil_min=round(pool_gil, 2), minutes_expected=round(exp_min, 1)))
         cmd = (f"/opt/venv/bin/python routes/gtu/platform/fea/disc_thermal.py run --cases {_rel(a.cases)} --top50 {_rel(a.top50)} "
-               f"--shards {a.shards} --shard {','.join(map(str, ks))} --workers \"$NPROC\" --out \"$GTU_OUT\"\nrc=$?\n"
+               f"--shards {a.shards} --shard {','.join(map(str, ks))}{extra} --workers \"$NPROC\" --out \"$GTU_OUT\"\nrc=$?\n"
                "ls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc")
-        jobs.append(dict(name=f"disc-thermal-l2v31-m{m}", container="ubuntu:24.04", container_setup=setup,
+        jobs.append(dict(name=f"{tag}-m{m}", container="ubuntu:24.04", container_setup=setup,
                          max_min=int(max(30, math.ceil(1.5 * (exp_min + 8)))), command=cmd))
     mh = sum(x["minutes_expected"] for x in mach) / 60
+    nk = {k: sum(disc_kind(x["item"]["id"]) == k for x in items) for k in ("turb", "pt")}
+    merge_out = a.merge_out or f"routes/gtu/platform/fea/{tag.replace('-', '_')}_results.json"
+    alt = [f"{t} ({_ALT_WHAT[t]})" for t in cfg["sens_bleed"]]
     res = dict(
-        _comment=("Тепловой расчёт дисков осевых ступеней (disc_thermal.py) и прочность по рассчитанному полю против допущения 200 K "
-                  "и изотермического, задания уровня 2 v3.1. Раннер берёт только defaults и jobs. Сгенерировано disc_thermal.py "
-                  "make-jobs; правки - в нём. НЕ ЗАПУСКАЛОСЬ."),
+        _comment=(f"Тепловой расчёт дисков осевых ступеней (disc_thermal.py v{VERSION}) и прочность по рассчитанному полю против "
+                  f"допущения 200 K и изотермического, задания уровня 2 v3.1; виды дисков {','.join(cfg['kinds'])}, источник воздуха "
+                  f"{cfg['bleed_by_kind']} с проверкой давления отбора" + (f", колонки источников: {', '.join(alt)}" if alt else "")
+                  + (f", чувствительности {', '.join(cfg['sens'])}" if cfg["sens"] else "")
+                  + ". Раннер берёт только defaults и jobs. Сгенерировано disc_thermal.py make-jobs; правки - в нём. НЕ ЗАПУСКАЛОСЬ."
+                  + ("" if dirty == [] else " ЧЕРНОВИК: при сборке рабочая копия отличалась от HEAD (input.dirty_vs_head) - первая "
+                     "строка контейнера остановит машину; пересобрать make-jobs после коммита этих файлов (input.final)")),
         defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=30),
         jobs=jobs,
         input=dict(cases=_rel(a.cases), cases_sha256=_sha(a.cases), top50=_rel(a.top50), top50_sha256=_sha(a.top50),
-                   code_sha256=sha, module_version=VERSION),
+                   code_sha256=sha, module_version=VERSION, config=cfg, dirty_vs_head=dirty, final=(dirty == []),
+                   command=_command_line(a),
+                   dirty_note=("файлы, у которых рабочая копия при сборке отличалась от git HEAD: их надо закоммитить в этом виде "
+                               "(или после коммита пересобрать задание), иначе первая строка контейнера остановит машину")),
         gates=dict(rule="все пункты - до runner.py run --live",
                    code=dict(check="первая строка container_setup: sha256sum --check по input.code_sha256, заданиям и отбору L1",
                              need="закоммитить и запушить в ветку файлы input.code_sha256 в этом виде (управляющая сессия). В проверку "
                                   "входят и funnel_l2.py, strength_l1.py, make_model.py: подключение disc_thermal к funnel_l2.py (или "
                                   "любая правка этих файлов и disc_thermal.py) меняет sha256 - после неё задание пересобрать "
-                                  "disc_thermal.py make-jobs, иначе машина остановится на первой строке"),
-                   probe=dict(file="routes/gtu/platform/fea/disc_thermal_results.json",
-                              need="самопроверка all_ok и проба 4 дисков без ошибок - до запуска"),
+                                  "disc_thermal.py make-jobs, иначе машина остановится на первой строке",
+                             dirty_now=[d["file"] for d in dirty] if dirty is not None else "нет git"),
+                   probe=dict(file=a.probe_file, need="самопроверка all_ok и проверочный прогон без ошибок - до запуска"),
                    decisions=[d["id"] + ": " + d["what"] for d in DECISIONS]),
-        merge=dict(commands=[f"python3 routes/gtu/platform/fea/disc_thermal.py merge --cases {_rel(a.cases)} --in "
-                             + " ".join(f"routes/gtu/platform/aws/runs/<run_id>/disc-thermal-l2v31-m{m}" for m in range(a.machines))
-                             + f" --shards {a.shards} --out routes/gtu/platform/fea/disc_thermal_l2v31_results.json"],
-                   where="итог - routes/gtu/platform/fea/disc_thermal_l2v31_results.json; полнота - все диски ровно по разу, один "
-                         "code_sha256 (иначе код 2)"),
-        criteria=[f"полнота: {len(items)} дисков осевых ступеней ({sum(disc_kind(x['item']['id']) == 'turb' for x in items)} турбин "
-                  f"газогенератора, {sum(disc_kind(x['item']['id']) == 'pt' for x in items)} силовых турбин) ровно по разу",
+        merge=dict(commands=[f"python3 routes/gtu/platform/fea/disc_thermal.py merge --cases {_rel(a.cases)} --kinds "
+                             f"{','.join(cfg['kinds'])} --in "
+                             + " ".join(f"routes/gtu/platform/aws/runs/<run_id>/{tag}-m{m}" for m in range(a.machines))
+                             + f" --shards {a.shards} --out {merge_out}"],
+                   where=f"итог - {merge_out}; полнота - все диски ровно по разу, один code_sha256 и одна настройка прогона "
+                         "(иначе код 2)"),
+        criteria=[f"полнота: {len(items)} дисков осевых ступеней ({nk['turb']} турбин газогенератора, {nk['pt']} силовых турбин) "
+                  "ровно по разу",
                   "ворота теплового расчёта (quality.passed): внешние итерации сошлись, сохранение МКЭ (обод - грани) < 1 %, "
                   "замыкание по воздуху (тепло воздуха полос - тепло граней по ccx) < 1 %; диск с непройденными воротами - "
                   "pass None, merge - код 2",
-                  "колонки по каждому диску: огибающая d9 (центральная, обод горячее, h × 0,5), рассчитанное поле с продувкой и "
-                  "малая утечка, допущение 200 K, изотермический - сплошной и с отверстием 0,2 R; запас при 120 % и ресурс "
-                  "life_local_h - по funnel_l2.PASS (criteria()), дополнительно equilibrium_ok",
-                  "в вердикт уровня 2 колонки не входят до подключения управляющей сессией (DECISIONS d1, d9)"],
-        estimate=dict(level="L2 v3.1, диски осевых ступеней", discs=len(items), shards=a.shards, machines=a.machines,
-                      per_shard=[dict(shard=k, discs=len(per[k])) for k in range(a.shards)], per_machine=mach,
-                      t_disc_s=dict(value=t_disc, basis="проба disc_thermal_results.json: наибольшее seconds_base диска (8 тепловых "
-                                                        "+ 12 механических расчётов, без чувствительности) на общем перегруженном "
-                                                        "контейнере, 2 потока"),
-                      t_py_s=dict(value=t_py, basis="проба: наибольшее cpu_py_s диска (thread_time Python, под GIL - "
-                                                    "последовательно)"),
-                      ccx_runs_per_disc="8 тепловых полей (с продувкой, огибающая rimhi/hx05, малая утечка; сплошной и с отверстием) "
-                                        "× (5-20 итераций ccx) + 12 механических disk.py",
+                  f"проверка давления отбора (bleed_check): p0 отбора × (1 − {BLEED_PATH_LOSS:g}) >= статическое за сопловым аппаратом "
+                  f"1-й ступени × (1 + {CAV_MARGIN:g}); не проходит - вердикт огибающей «{VERDICT_BLEED_FAIL}» (pass False, "
+                  "прочность - pass_strength), а не молчаливый проход",
+                  "колонки по каждому диску: огибающая d9 (центральная, обод горячее, h × 0,5) с основным источником и с источниками "
+                  "колонок чувствительности, рассчитанное поле с продувкой и малая утечка, допущение 200 K, изотермический - сплошной "
+                  "и с отверстием 0,2 R; запас при 120 % и ресурс life_local_h - по funnel_l2.PASS (criteria()), дополнительно "
+                  f"equilibrium_ok; у каждой колонки - «минимальная ×2» (ресурс / {LIFE_FACTOR_MIN:g}, d13, вердикт не меняет) и "
+                  "справочно пик Мизеса / σ0,2 первой точки таблицы (vm_ys_ref_ratio: текучесть и малоцикловая усталость в вердикт "
+                  "не входят)",
+                  f"флаг bleed_margin_small: отбор проходит, но p подвода / p треб. < {BLEED_MARGIN_SMALL:g} (проверка давления - "
+                  "только в расчётной точке ISO; вердикт не меняет)",
+                  "в вердикт уровня 2 колонки не входят до подключения управляющей сессией (DECISIONS d1, d9, d12)"],
+        estimate=dict(level=f"L2 v3.1, диски осевых ступеней ({','.join(cfg['kinds'])})", discs=len(items), shards=a.shards,
+                      machines=a.machines, per_shard=[dict(shard=k, discs=len(per[k])) for k in range(a.shards)], per_machine=mach,
+                      t_disc_s=dict(value=t_disc, basis=a.t_basis or "проба: наибольшая стена диска"),
+                      t_py_s=dict(value=t_py, basis=a.t_py_basis or "проба: наибольшее процессорное время Python диска"),
                       machine_hours=round(mh, 3), usd_spot_expected=round(mh * 0.75, 2),
                       formula="машина = загрузка 4 мин + apt/venv 3 мин + max(волны по 64 диска × время диска × 2, диски × "
                               "Python диска × 1,5); сторож = max(30, 1,5 × (по плану + 8)) мин"))
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(res, fh, ensure_ascii=False, indent=1)
+    if dirty:
+        print("ВНИМАНИЕ: рабочая копия отличается от HEAD:", ", ".join(d["file"] for d in dirty))
     if a.plan_check:
         runner = os.path.join(GTU, "platform", "aws", "runner.py")
-        cmd = [sys.executable, runner, "plan", a.out, "--branch", a.branch, "--assume-price", "0.748",
+        cmd = [sys.executable, runner, "plan", os.path.abspath(a.out), "--branch", a.branch, "--assume-price", "0.748",
                "--assume-zone-prices", "us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706"]
         pr = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO, timeout=300)
         res["plan_check"] = dict(command="python3 routes/gtu/platform/aws/runner.py plan " + _rel(a.out) + " " + " ".join(cmd[4:]),
@@ -1681,10 +2313,18 @@ def cmd_make_jobs(a):
         print("\n".join(res["plan_check"]["lines"]))
         print("plan: код", pr.returncode)
     print(f"записано: {a.out}; дисков {len(items)}, частей {a.shards}, машин {a.machines}")
-    return 0
+    return 1 if a.plan_check and res["plan_check"]["exit_code"] != 0 else 0
 
 
 # ============================================================================ CLI
+
+
+def _add_cfg(s, sens_default=""):
+    s.add_argument("--kinds", default="turb,pt", help="виды дисков через запятую: turb, pt")
+    s.add_argument("--bleed", default=None, help="источник воздуха для всех видов: exit, stage1, stage<k>, lowest (по умолчанию "
+                                                 "BLEED_DEFAULT: силовая турбина - stage1, газогенератор - exit)")
+    s.add_argument("--sens-bleed", default="", help=f"колонки источников через запятую: {','.join(ALT_TAGS)}")
+    s.add_argument("--sens", default=sens_default, help=f"чувствительности через запятую: {','.join(sorted(SENS_LIB))}")
 
 
 def main(argv=None):
@@ -1699,6 +2339,9 @@ def main(argv=None):
     s.add_argument("--workers", type=int, default=2)
     s.add_argument("--tmp")
     s.add_argument("--out")
+    s.add_argument("--title")
+    s.add_argument("--no-mesh-check", action="store_true")
+    _add_cfg(s, sens_default=None)               # --sens не задан - PROBE_SENS (как v1.1); --sens "" - без чувствительностей
     s = sub.add_parser("run")
     s.add_argument("--cases", required=True)
     s.add_argument("--top50", required=True)
@@ -1707,11 +2350,13 @@ def main(argv=None):
     s.add_argument("--workers", type=int, default=int(os.environ.get("NPROC", "1") or 1))
     s.add_argument("--out", default=os.environ.get("GTU_OUT", "."))
     s.add_argument("--tmp")
+    _add_cfg(s)
     s = sub.add_parser("merge")
     s.add_argument("--cases", required=True)
     s.add_argument("--in", dest="inp", nargs="+", required=True)
     s.add_argument("--shards", type=int, required=True)
     s.add_argument("--out", required=True)
+    s.add_argument("--kinds", default="turb,pt")
     s = sub.add_parser("make-jobs")
     s.add_argument("--cases", required=True)
     s.add_argument("--top50", required=True)
@@ -1719,10 +2364,17 @@ def main(argv=None):
     s.add_argument("--machines", type=int, default=2)
     s.add_argument("--t-disc-s", default="60")
     s.add_argument("--t-py-s", default="10")
+    s.add_argument("--t-basis", default=None, help="откуда время диска (в задание)")
+    s.add_argument("--t-py-basis", default=None, help="откуда время Python диска (в задание)")
+    s.add_argument("--tag", default="disc-thermal-l2v31", help="имя заданий (машины <tag>-m<k>) и итога merge")
+    s.add_argument("--merge-out", default=None)
+    s.add_argument("--probe-file", default="routes/gtu/platform/fea/disc_thermal_results.json")
     s.add_argument("--out", required=True)
     s.add_argument("--plan-check", action="store_true")
     s.add_argument("--branch", default="claude/lucid-allen-yvps5d")
+    _add_cfg(s)
     a = ap.parse_args(argv)
+    a.argv = list(sys.argv[1:] if argv is None else argv)      # команда - в итог пробы и задания (воспроизводимость одной командой)
     return dict(selfcheck=cmd_selfcheck, probe=cmd_probe, run=cmd_run, merge=cmd_merge, **{"make-jobs": cmd_make_jobs})[a.cmd](a)
 
 

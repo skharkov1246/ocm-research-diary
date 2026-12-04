@@ -2,7 +2,9 @@
 """Проверки disc_thermal.py: аналитика (Бессель, двумерный ряд, Кирхгоф, RK4 марша воздуха, конечные разности ребра обода), ручной
 расчёт полосы воздуха и ребра обода, баланс тепла и пределы на реальном диске пробы v3.1, раздельные стороны ротора с охлаждением
 лопаток, перенос поля в вход disk.py (обёртка write_inp), свойства воздуха против Cantera, граничные условия по варианту, API для
-funnel_l2 (ensure_field, computed_case), колонки run_disc и огибающая, части (как funnel_l2.mine), make-jobs, merge, run.
+funnel_l2 (ensure_field, computed_case), колонки run_disc и огибающая, части (как funnel_l2.mine), make-jobs, merge, run; v1.2 -
+источник воздуха (станции компрессора двумя способами, осевой блок - оценка), давление у полости по ходу вперёд и назад, проверка
+давления отбора, вердикт «отбор не проходит по давлению», колонка «минимальная ×2», задание на 50 дисков силовой турбины.
 Выдуманные входы помечены FIXTURE (не конструкция, не данные трека).
 
     python3 -m pytest -q test_disc_thermal.py        (~1 мин, ccx в один поток)
@@ -175,13 +177,26 @@ def test_side_flows():
 
 # --------------------------------------------------------------------------- граничные условия по варианту
 
-FIXTURE_V = dict(        # FIXTURE: выдуманный вариант уровня 1 (только поля, которые читает bc_from_variant)
+FIXTURE_V = dict(        # FIXTURE: выдуманный вариант уровня 1 (только поля, которые читают bc_from_variant и bleed_check)
     pi=10.0, G=20.0,
-    concept=dict(cool="K", m_tw="литьё", mat_tw="CM247LC", cores=1),
-    strength=dict(comp=[dict(T_out_C=150.0), dict(T_out_C=340.0)]),
-    meanline=dict(turbine=dict(eta_p=0.9, stages=[dict(T01=1300.0, T03=1150.0), dict(T01=1150.0, T03=1000.0)]),
-                  power_turbine=dict(eta_p=0.9, stages=[dict(T01=980.0, T03=870.0), dict(T01=870.0, T03=760.0)])),
+    concept=dict(cool="K", m_tw="литьё", mat_tw="CM247LC", cores=1, n_ax=0),
+    strength=dict(comp=[dict(stage=1, T_in_C=15.0, T_out_C=185.0), dict(stage=2, T_in_C=185.0, T_out_C=340.0)]),
+    meanline=dict(compressor=[dict(PRs=4.0, eta_p=0.85), dict(PRs=2.5, eta_p=0.86)],
+                  turbine=dict(eta_p=0.9, stages=[dict(T01=1300.0, T03=1150.0, M1=0.35, M2=0.75, M2_hub=0.85),
+                                                  dict(T01=1150.0, T03=1000.0, M1=0.35, M2=0.8, M2_hub=0.95)]),
+                  power_turbine=dict(eta_p=0.9, stages=[dict(T01=980.0, T03=870.0, M1=0.4, M2=0.7, M2_hub=0.8),
+                                                        dict(T01=870.0, T03=760.0, M1=0.42, M2=0.75, M2_hub=0.9)])),
     geometry=dict(turbine=dict(D=0.40), power_turbine=dict(Dm=0.46)))
+# FIXTURE: тот же вариант с малой степенью повышения давления 1-й ступени (1,6 при том же pi = 10) - отбор за 1-й ступенью не
+# проходит по давлению
+FIXTURE_V_LOW = copy.deepcopy(FIXTURE_V)
+FIXTURE_V_LOW["meanline"]["compressor"] = [dict(PRs=1.6, eta_p=0.85), dict(PRs=6.25, eta_p=0.86)]
+FIXTURE_V_LOW["strength"]["comp"] = [dict(stage=1, T_in_C=15.0, T_out_C=60.0), dict(stage=2, T_in_C=60.0, T_out_C=340.0)]
+# FIXTURE: осевой блок из 3 ступеней перед центробежной (как ОЦ): у блока своих данных нет - оценка
+FIXTURE_V_OC = copy.deepcopy(FIXTURE_V)
+FIXTURE_V_OC["concept"]["n_ax"] = 3
+FIXTURE_V_OC["meanline"]["compressor"] = [dict(PRs=2.5, eta_p=0.86)]
+FIXTURE_V_OC["strength"]["comp"] = [dict(stage=4, T_in_C=175.0, T_out_C=330.0)]
 FIXTURE_CASE = dict(name="FIXTURE_disc", rpm=15000.0, T_blade_C=650.0, material=dict(alloy="IN718"),
                     profile=dict(r=[0.0, 0.07, 0.14], t=[0.05, 0.04, 0.027]), design=dict(T_rim_C=500.0, sigma_d_MPa=400.0))
 
@@ -191,14 +206,17 @@ def test_bc_from_variant_flows_by_cooling_class():
     assert pt["m_total_kg_s"] == pytest.approx(DT.PURGE_DEFAULT * 20.0) and "purge_default" in pt["flags"]
     assert pt["m_face_F1_kg_s"] == pytest.approx(pt["m_face_F3_kg_s"]) and not pt["cooled_rotor"]
     assert pt["phi_att"] == DT.PHI_FIRTREE and not pt["blisk"]                    # IN718 - вставные лопатки
-    assert pt["T_cool_C"] == 340.0 and pt["L_att_m"] == pytest.approx(0.03 * 0.46)
+    # силовая турбина - воздух за 1-й ступенью компрессора (решение 04.12.2026, d12), газогенератор - за компрессором (d3)
+    assert pt["T_cool_C"] == 185.0 and pt["bleed_source"] == "stage1" and pt["bleed_ok"] and pt["L_att_m"] == pytest.approx(0.03 * 0.46)
+    assert DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V, "FIXTURE_r00:pt_disc", purge=True, bleed="exit")["T_cool_C"] == 340.0
     # конец ребра обода - T лопатки уровня 1 (не допущение T обода design.T_rim_C)
     assert pt["T_platform_C"] == FIXTURE_CASE["T_blade_C"] != FIXTURE_CASE["design"]["T_rim_C"]
-    assert pt["T_comp_stages_C"] == [150.0, 340.0]
+    assert pt["T_comp_stages_C"] == [185.0, 340.0]
     hp_case = dict(FIXTURE_CASE, material=dict(alloy="CM247LC"))
     hp = DT.bc_from_variant(hp_case, FIXTURE_V, "FIXTURE_r00:turb_disc", purge=True)
     # ротор с охлаждением лопаток (класс K): весь расход ротора по F1, по F3 - продувка PURGE_DEFAULT/2 (d10)
     assert hp["cooled_rotor"] and hp["blisk"] and hp["phi_att"] == 1.0 and "flow_asym" in hp["flags"]
+    assert hp["bleed_source"] == "exit" and hp["T_cool_C"] == 340.0 and hp["bleed_ok"]
     assert hp["m_face_F1_kg_s"] == pytest.approx(0.055 * 20.0)
     assert hp["m_face_F3_kg_s"] == pytest.approx(0.5 * DT.PURGE_DEFAULT * 20.0)
     assert hp["m_total_kg_s"] == pytest.approx(hp["m_face_F1_kg_s"] + hp["m_face_F3_kg_s"])
@@ -450,7 +468,10 @@ def test_merge_completeness(tmp_path):
 def test_cmd_run_isolates_failures_and_writes_parts(tmp_path, monkeypatch):
     bad = "r02_j72:pt_disc"
 
-    def fake_run_disc(item, bore, v, tmp, sens=None):
+    seen_cfg = []
+
+    def fake_run_disc(item, bore, v, tmp, sens=None, bleed=None, sens_bleed=()):
+        seen_cfg.append((bleed, tuple(sens_bleed)))
         if item["id"] == bad:
             raise RuntimeError("FIXTURE: сбой обвязки")
         return _fake_disc(item["id"])
@@ -468,6 +489,7 @@ def test_cmd_run_isolates_failures_and_writes_parts(tmp_path, monkeypatch):
         got.update({d["id"]: d for d in part["discs"]})
     assert set(got) == {x["item"]["id"] for x in DT.axial_items(doc)}
     assert "run_disc" in got[bad]["errors"] and not got["r01_j131:pt_disc"]["errors"]
+    assert part["config"]["bleed_by_kind"] == DT.BLEED_DEFAULT and set(seen_cfg) == {(None, ())}
 
 
 # --------------------------------------------------------------------------- API для funnel_l2 и колонки run_disc (без ccx)
@@ -519,6 +541,8 @@ def test_run_disc_columns_envelope_and_gate(monkeypatch):
     assert "thermal_bore_purge_hx05" in out["errors"]
     assert m["robust_bore_purge"]["pass"] is None and m["robust_bore_purge"]["incomplete"] == ["computed_bore_purge_hx05"]
     assert m["robust_solid_purge"]["pass"] is False                         # h × 0,5 даёт 10 000 ч < 25 000 ч
+    assert m["robust_solid_purge"]["verdict"] == DT.VERDICT_STRENGTH_FAIL and m["robust_solid_purge"]["bleed_ok"]
+    assert m["robust_bore_purge"]["verdict"] == DT.VERDICT_NONE
     assert m["robust_solid_purge"]["life_governed_by"] == "computed_solid_purge_hx05" and m["computed_solid_purge"]["pass"]
     assert out["rim_vs_assumed_K"]["solid_purge_hx05"] == pytest.approx(10.0)
     # допущение 200 K - исходный вход (не изотермический и без поля), изотермический - свой
@@ -530,6 +554,445 @@ def test_run_disc_columns_envelope_and_gate(monkeypatch):
     assert s["columns"]["computed_bore_purge_hx05"]["n_no_verdict"] == 1 and s["columns"]["robust_solid_purge"]["n_fail"] == 1
     assert s["n_thermal_gate_failed"] == 1
 
+
+# --------------------------------------------------------------------------- источник воздуха и проверка давления отбора (v1.2)
+
+
+def _r(T01, T03, eta=0.9, g=1.33):
+    return (T01 / T03) ** (g / ((g - 1.0) * eta))
+
+
+def test_compressor_stations_two_ways_and_axial_block_estimate():
+    """ступени с данными: давление - меньшее из ΠPRs и оценки по температурам; осевой блок без данных - ступени равной работы"""
+    st = DT.compressor_stations(FIXTURE_V)["stations"]
+    assert [s["stage"] for s in st] == [1, 2] and not any(s["estimate"] for s in st)
+    p_T1 = ((185.0 + 273.15) / 288.15) ** (1.4 * 0.85 / 0.4)                    # ручной расчёт: 3,973 < PRs 4,0
+    assert p_T1 == pytest.approx(3.973, abs=1e-3)
+    assert st[0]["p0_out_meanline_Pa"] == pytest.approx(4.0 * DT.P0) and st[0]["p0_out_Pa"] == pytest.approx(p_T1 * DT.P0)
+    assert st[1]["p0_out_meanline_Pa"] == pytest.approx(10.0 * DT.P0)
+    assert st[1]["p0_out_Pa"] == pytest.approx(min(10.0, p_T1 * (613.15 / 458.15) ** (1.4 * 0.86 / 0.4)) * DT.P0)
+    assert st[0]["T_out_C"] == 185.0 and st[1]["T_out_C"] == 340.0              # как в strength.comp, без пересчёта через К
+    v_odd = copy.deepcopy(FIXTURE_V)
+    v_odd["strength"]["comp"][1]["T_out_C"] = 351.81391                            # 351,81391 + 273,15 - 273,15 = 351,81390999999996
+    assert DT.compressor_stations(v_odd)["stations"][1]["T_out_C"] == 351.81391
+    oc = DT.compressor_stations(FIXTURE_V_OC)
+    s = oc["stations"]
+    # оценка - только ступени осевого блока (деление на ступени равной работы); центральная ступень - данные одномерной модели
+    assert [x["stage"] for x in s] == [1, 2, 3, 4] and [x["estimate"] for x in s] == [True, True, True, False]
+    assert not DT.bleed_check(FIXTURE_V_OC, "pt", "exit")["estimate"]
+    assert "bleed_estimate" not in DT.bleed_check(FIXTURE_V_OC, "pt", "exit")["flags"]
+    # за осевым блоком - ровно pi/PRs центробежной ступени при T_in центробежной ступени
+    assert s[2]["p0_out_Pa"] == pytest.approx(4.0 * DT.P0, rel=1e-9) and s[2]["T_out_C"] == pytest.approx(175.0)
+    e = math.log(448.15 / 288.15) / math.log(4.0)
+    assert s[0]["T_out_C"] == pytest.approx(15.0 + 160.0 / 3) and s[0]["p0_out_Pa"] == pytest.approx(
+        DT.P0 * ((288.15 + 160.0 / 3) / 288.15) ** (1 / e))
+    assert s[0]["p0_out_Pa"] / DT.P0 == pytest.approx(1.7041, abs=1e-3)               # ручной расчёт
+    bad = copy.deepcopy(FIXTURE_V)
+    bad["strength"]["comp"][1]["stage"] = 3
+    with pytest.raises(ValueError):
+        DT.compressor_stations(bad)
+
+
+def test_turbine_static_pressure_by_hand():
+    """статическое за сопловым аппаратом 1-й ступени силовой турбины: полное - большее из хода вперёд и назад, M2 изоэнтропически"""
+    c = DT.stage_static_pressures(FIXTURE_V, "pt")
+    fwd = 0.96 * 10.0 * DT.P0 / (_r(1300.0, 1150.0) * _r(1150.0, 1000.0))
+    back = 1.02 * DT.P0 * _r(980.0, 870.0) * _r(870.0, 760.0)
+    assert c["p01_fwd_Pa"] == pytest.approx(fwd) and c["p01_back_Pa"] == pytest.approx(back)
+    assert back > fwd and c["p01_Pa"] == pytest.approx(back)                         # берётся большее (строже)
+    assert back / DT.P0 == pytest.approx(3.184, abs=2e-3) and fwd / DT.P0 == pytest.approx(2.965, abs=2e-3)   # ручной расчёт
+    f = lambda M: (1 + 0.165 * M * M) ** (1.33 / 0.33)  # noqa: E731
+    assert c["p_static_Pa"] == pytest.approx(back / f(0.7))
+    assert c["p_static_hub_Pa"] < c["p_static_Pa"] < c["p_inlet_static_Pa"] < c["p01_Pa"]   # втулка ниже, вход в сопло выше
+    g = DT.stage_static_pressures(FIXTURE_V, "turb")
+    assert g["p01_fwd_Pa"] == pytest.approx(9.6 * DT.P0) and g["p_static_Pa"] > c["p_static_Pa"]
+
+
+def test_bleed_check_pressure_margin_by_hand():
+    chk = DT.bleed_check(FIXTURE_V, "pt", "stage1")
+    p_bleed = ((185.0 + 273.15) / 288.15) ** (1.4 * 0.85 / 0.4) * DT.P0
+    p_cav = 1.02 * DT.P0 * _r(980.0, 870.0) * _r(870.0, 760.0) / (1 + 0.165 * 0.49) ** (1.33 / 0.33)
+    req = p_cav * (1 + DT.CAV_MARGIN)
+    assert chk["p_required_Pa"] == pytest.approx(req) and chk["p_supply_Pa"] == pytest.approx(p_bleed * (1 - DT.BLEED_PATH_LOSS))
+    assert chk["ratio"] == pytest.approx(p_bleed * (1 - DT.BLEED_PATH_LOSS) / req) and chk["ratio"] == pytest.approx(1.382, abs=2e-3)
+    assert chk["ok"] and chk["verdict"] == DT.VERDICT_OK_BLEED and chk["stage"] == 1 and chk["T_bleed_C"] == 185.0
+    assert chk["loss_max"] == pytest.approx(1 - req / p_bleed)
+    # потери тракта больше loss_max - не проходит; меньше - проходит (порог - точно loss_max)
+    assert not DT.bleed_check(FIXTURE_V, "pt", "stage1", loss=chk["loss_max"] + 1e-6)["ok"]
+    assert DT.bleed_check(FIXTURE_V, "pt", "stage1", loss=chk["loss_max"] - 1e-6)["ok"]
+    # запас: p_треб растёт с margin
+    assert DT.bleed_check(FIXTURE_V, "pt", "stage1", margin=0.2)["p_required_Pa"] == pytest.approx(p_cav * 1.2)
+
+
+def test_bleed_source_parameter_exit_stage_lowest():
+    ex = DT.bleed_check(FIXTURE_V, "pt", "exit")
+    assert ex["stage"] == 2 and ex["T_bleed_C"] == 340.0 and ex["where"] == "за компрессором" and ex["ok"]
+    assert DT.bleed_check(FIXTURE_V, "pt", "stage2")["stage"] == 2
+    assert DT.bleed_check(FIXTURE_V, "pt", "lowest")["stage"] == 1                  # 1-я проходит - она и наименьшая
+    lo = DT.bleed_check(FIXTURE_V_LOW, "pt", "lowest")
+    assert lo["stage"] == 2 and lo["ok"]                                            # 1-я не проходит - следующая
+    oc = DT.bleed_check(FIXTURE_V_OC, "pt", "lowest")
+    assert oc["stage"] == 3 and oc["estimate"] and "bleed_estimate" in oc["flags"]  # промежуточный отбор за осевым блоком
+    for bad in ("stage0", "stage9", "inter", "stage"):
+        with pytest.raises(ValueError):
+            DT.bleed_check(FIXTURE_V, "pt", bad)
+    # источник по умолчанию - BLEED_DEFAULT по виду диска; температура воздуха - T0 за ступенью отбора
+    for src, T in (("stage1", 185.0), ("exit", 340.0), ("stage2", 340.0), ("lowest", 185.0)):
+        bc = DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V, "FIXTURE_r00:pt_disc", True, src)
+        assert bc["T_cool_C"] == T and bc["bleed_source"] == src
+    oc_bc = DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V_OC, "FIXTURE_r00:pt_disc", True, "stage3")
+    assert oc_bc["T_cool_C"] == pytest.approx(175.0) and "bleed_estimate" in oc_bc["flags"]
+    # давление в полости для теплоотдачи от источника не зависит
+    assert oc_bc["p_cav_Pa"] == DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V_OC, "FIXTURE_r00:pt_disc", True, "exit")["p_cav_Pa"]
+
+
+def test_bleed_pressure_fail_is_a_separate_verdict(monkeypatch):
+    """отбор за 1-й ступенью не проходит по давлению - вердикт огибающей «отбор не проходит по давлению» (pass False) при
+    прошедшей прочности, а не молчаливый проход; колонка отбора за компрессором - своя проверка и свой вердикт"""
+    chk = DT.bleed_check(FIXTURE_V_LOW, "pt", "stage1")
+    assert not chk["ok"] and chk["verdict"] == DT.VERDICT_BLEED_FAIL and "bleed_pressure_fail" in chk["flags"]
+    assert chk["loss_max"] < 0                                                      # даже без потерь тракта
+    bc = DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V_LOW, "FIXTURE_r00:pt_disc", True)
+    assert not bc["bleed_ok"] and "bleed_pressure_fail" in bc["flags"] and bc["T_cool_C"] == 60.0
+    seen = []
+
+    def fake_solve(case, bc, workdir=None):
+        seen.append((bc["bleed_source"], bc["T_cool_C"]))
+        return _fake_res()
+    monkeypatch.setattr(DT, "solve", fake_solve)
+    monkeypatch.setattr(DT, "_mech", lambda case, workdir: dict(burst_margin_120=1.1, life_local_h=6e4, equilibrium_ok=True))
+    item = dict(id="FIXTURE_r00:pt_disc", case=FIXTURE_CASE)
+    bore = dict(id="FIXTURE_r00:pt_disc_bore", case=dict(FIXTURE_CASE, name="FIXTURE_disc_bore"))
+    out = DT.run_disc(item, bore, FIXTURE_V_LOW, tempfile.gettempdir(), sens_bleed=("exit", "lowest"))
+    m = out["mech"]
+    for hole in ("solid", "bore"):
+        r = m[f"robust_{hole}_purge"]
+        assert r["verdict"] == DT.VERDICT_BLEED_FAIL and r["pass"] is False and r["pass_strength"] is True and not r["bleed_ok"]
+        assert r["verdict_min_x2"] == DT.VERDICT_BLEED_FAIL and r["pass_min_x2"] is False
+        assert m[f"robust_{hole}_purge_exit"]["verdict"] == DT.VERDICT_OK and m[f"robust_{hole}_purge_exit"]["pass"] is True
+    # lowest - та же ступень, что exit у этого варианта (2-я) - но не основная (1-я): считается
+    assert out["bleed_alt"]["lowest"]["stage"] == 2 and out["bleed_alt"]["lowest"]["computed"]
+    assert {s for s, _ in seen} == {"stage1", "exit", "lowest"} and ("stage1", 60.0) in seen and ("exit", 340.0) in seen
+    s = DT.summarize([out])["pt"]
+    assert s["columns"]["robust_solid_purge"]["n_bleed_fail"] == 1 and s["columns"]["robust_solid_purge"]["n_fail"] == 1
+    assert s["columns"]["robust_solid_purge_exit"]["n_pass"] == 1 and s["bleed"]["n_fail"] == 1
+    assert s["bleed"]["fail_ids"] == ["FIXTURE_r00:pt_disc"]
+    # колонка источника, совпавшего с основным по ступени, не считается (у FIXTURE_V lowest = stage1)
+    out2 = DT.run_disc(item, bore, FIXTURE_V, tempfile.gettempdir(), sens_bleed=("lowest",))
+    assert not out2["bleed_alt"]["lowest"]["computed"] and not any("lowest" in k for k in out2["mech"])
+    assert out2["mech"]["robust_solid_purge"]["verdict"] == DT.VERDICT_OK
+    with pytest.raises(ValueError):
+        DT.run_disc(item, bore, FIXTURE_V, tempfile.gettempdir(), sens_bleed=("stage7",))
+
+
+def test_pickup_sensitivity_and_summary(monkeypatch):
+    """pickup_50: воздух на PICKUP_SENS_K горячее основного источника (отбор за 1-й ступенью); в сводке - счёт и разброс"""
+    seen = []
+
+    def fake_solve(case, bc, workdir=None):
+        seen.append(bc["T_cool_C"])
+        return _fake_res(T_hub=bc["T_cool_C"] + 30.0)
+    monkeypatch.setattr(DT, "solve", fake_solve)
+    monkeypatch.setattr(DT, "_mech", lambda case, workdir: dict(burst_margin_120=1.1, life_local_h=3e4, equilibrium_ok=True))
+    item = dict(id="FIXTURE_r00:pt_disc", case=FIXTURE_CASE)
+    out = DT.run_disc(item, None, FIXTURE_V, tempfile.gettempdir(), sens=DT._sens_spec(["pickup_50", "ingress_50"]))
+    assert 185.0 + DT.PICKUP_SENS_K in seen and out["sens"]["pickup_50"]["bleed_source"] == "stage1"
+    assert out["sens"]["pickup_50"]["mech"]["pass"] and out["sens"]["pickup_50"]["mech"]["pass_min_x2"] is False   # 30 000 / 2
+    s = DT.summarize([out])["pt"]["sens"]
+    assert s["pickup_50"]["n"] == 1 and s["pickup_50"]["hub_vs_central_K"] == [pytest.approx(50.0)] * 2
+    assert s["ingress_50"]["n_pass"] == 1 and s["ingress_50"]["n_pass_min_x2"] == 0
+    with pytest.raises(SystemExit):
+        DT._sens_spec(["FIXTURE_unknown"])
+
+
+def test_bleed_check_on_all_l2v31_power_turbine_discs():
+    """50 дисков силовой турбины v3.1: давление по двум способам, проверка отбора за 1-й ступенью, за компрессором и наименьшей"""
+    doc = json.load(open(FULL_CASES, encoding="utf-8"))
+    V = DT._variants_l1(DT.PROBE_TOP50)
+    bt = DT.bleed_table(doc, V, ("pt",))
+    assert len(bt["rows"]) == 50
+    s1, ex, lo = (bt["summary"][k] for k in ("stage1", "exit", "lowest"))
+    assert ex["n_ok"] == 50 and lo["n_ok"] == 50
+    assert s1["n_ok"] == 49 and s1["fail"] == ["r48_j2860:pt_disc"]                 # ОЦ: 1-я осевая ступень - мало давления
+    r48 = next(r for r in bt["rows"] if r["id"] == "r48_j2860:pt_disc")
+    assert r48["stage1"]["estimate"] and r48["lowest"]["stage"] == 3 and r48["exit"]["stage"] == 4
+    # у вариантов 2Ц наименьшая - 1-я ступень, она же основная
+    assert all(r["lowest"]["stage"] == 1 for r in bt["rows"] if r["id"] != "r48_j2860:pt_disc")
+    lo_T, hi_T = bt["checks"]["p_by_T_vs_meanline"]
+    assert -0.06 < lo_T <= hi_T < 0.0                     # оценка по температурам ниже ΠPRs - в проверке она (строже)
+    lo_p, hi_p = bt["checks"]["p01_back_vs_fwd"]
+    assert -0.15 < lo_p < 0.0 < hi_p < 0.10               # ход назад и вперёд расходятся - в проверке большее
+    assert all(r["stage1"]["p_bleed_Pa"] <= r["stage1"]["p_bleed_meanline_Pa"] + 1e-6 for r in bt["rows"] if r["n_ax"] == 0)
+    # ревью: на пределе (флаг bleed_margin_small) - два диска; третья оценка p05 - у трёх вариантов с радиальной турбиной
+    # газогенератора, на 4-8 % выше большего из двух ходов; отбор за компрессором у r48 - не оценка
+    assert s1["margin_small"] == ["r27_j792:pt_disc", "r39_j3455:pt_disc"] and s1["n_ok_at_loss_0_25"] == 42
+    radial = {x["item"]["id"] for x in DT.axial_items(doc, ("pt",)) if V[x["variant"]]["meanline"]["turbine"]["type"] == "радиальная"}
+    p05 = bt["checks"]["p05_vs_chains"]
+    assert set(p05) == radial and len(radial) == 3 and all(0.03 < x < 0.09 for x in p05.values())
+    assert sum(s1["p01_governed_by"].values()) == 50 and s1["p01_governed_by"]["p05 одномерной модели"] == 3
+    assert not r48["exit"]["estimate"] and r48["stage1"]["ratio"] < 0.6
+
+
+def test_min_curve_x2_column():
+    """«минимальная ×2» (d13): типовая кривая уровня 1 в точке AMS 5391 даёт около 60 ч против минимума 30 ч - множитель ≈ 2;
+    ресурс колонки / 2, вердикт тот же по критериям; огибающая - по всем членам"""
+    ST = DT._funnel_l2().ST
+    t, _ = ST.rupture_hours(151.7, 982.2, 0.0)
+    assert t / 30.0 == pytest.approx(DT.LIFE_FACTOR_MIN, rel=0.05)
+    crit = DT.criteria()
+    m = dict(equilibrium_ok=True, burst_margin_120=1.1, life_local_h=40000.0)
+    assert DT._pass(m, crit) and DT.min_curve(m, crit) == (20000.0, False)
+    assert DT.min_curve(dict(m, life_local_h=None), crit) == (None, True)          # бесконечный ресурс
+    assert DT.min_curve(dict(m, gate_failed=True), crit)[1] is None
+    mem = {k: dict(m, pass_min_x2=v, **({"pass": True})) for k, v in (("a", True), ("b", False))}
+    r = DT.robust(mem)
+    assert r["pass"] is True and r["pass_min_x2"] is False and r["life_min_x2_h"] == 20000.0
+    v = DT.verdict(r, True)
+    assert v["verdict"] == DT.VERDICT_OK and v["verdict_min_x2"] == DT.VERDICT_STRENGTH_FAIL
+    assert DT.verdict(r, False)["verdict"] == DT.VERDICT_BLEED_FAIL
+
+
+def test_make_jobs_pt_bleed1_all_50_discs(tmp_path):
+    out = tmp_path / "jobs_pt.json"
+    rc = DT.main(["make-jobs", "--cases", FULL_CASES, "--top50", DT.PROBE_TOP50, "--shards", "10", "--machines", "2",
+                  "--t-disc-s", "200", "--t-py-s", "20", "--kinds", "pt", "--sens-bleed", "exit,lowest", "--sens", "pickup_50",
+                  "--tag", "disc-thermal-pt-bleed1", "--out", str(out)])
+    assert rc == 0
+    jobs = json.load(open(out, encoding="utf-8"))
+    doc = json.load(open(FULL_CASES, encoding="utf-8"))
+    items = DT.axial_items(doc, ("pt",))
+    assert len(items) == 50 and jobs["estimate"]["discs"] == 50 and jobs["estimate"]["shards"] >= 10
+    assert all(p["discs"] == 5 for p in jobs["estimate"]["per_shard"])
+    shards = []
+    for j in jobs["jobs"]:
+        assert j["name"].startswith("disc-thermal-pt-bleed1-m")
+        cmd = j["command"]
+        assert "--kinds pt" in cmd and "--sens-bleed exit,lowest" in cmd and "--sens pickup_50" in cmd and "--bleed" not in cmd
+        a = cmd.split()
+        shards += [int(x) for x in a[a.index("--shard") + 1].split(",")]
+    assert sorted(shards) == list(range(10))
+    assert jobs["input"]["config"]["bleed_by_kind"] == {"pt": "stage1"} and "--kinds pt" in jobs["merge"]["commands"][0]
+    assert isinstance(jobs["input"]["dirty_vs_head"], list)
+    with pytest.raises(SystemExit):
+        DT.main(["make-jobs", "--cases", FULL_CASES, "--top50", DT.PROBE_TOP50, "--shards", "8", "--kinds", "pt", "--out",
+                 str(tmp_path / "x.json")])
+    with pytest.raises(SystemExit):
+        DT.main(["make-jobs", "--cases", FULL_CASES, "--top50", DT.PROBE_TOP50, "--kinds", "pt", "--sens-bleed", "stage7",
+                 "--out", str(tmp_path / "y.json")])
+
+
+def test_merge_kinds_and_config(tmp_path):
+    doc = json.load(open(FULL_CASES, encoding="utf-8"))
+    by = {}
+    for x in DT.axial_items(doc, ("pt",)):
+        by.setdefault(DT.shard_of(x, 10), []).append(x["item"]["id"])
+    cfg = dict(kinds=["pt"], bleed=None, bleed_by_kind={"pt": "stage1"}, sens_bleed=["exit"], sens=[])
+
+    def merge(tag, cfg_k0):
+        d = tmp_path / tag
+        os.makedirs(d, exist_ok=True)
+        for k, ids in by.items():
+            json.dump(dict(shard=k, n=len(ids), cases_sha256=DT._sha(FULL_CASES), top50_sha256="FIXTURE", code_sha256="FIXTURE",
+                           config=cfg_k0 if k == 0 else cfg, finished_utc="2026-12-04T00:00:00",
+                           discs=[_fake_disc(i) for i in ids]), open(d / f"disc_thermal_s{k:02d}.json", "w", encoding="utf-8"))
+        return DT.main(["merge", "--cases", FULL_CASES, "--kinds", "pt", "--in", str(d), "--shards", "10",
+                        "--out", str(tmp_path / f"{tag}.json")])
+    assert merge("ok", cfg) == 0
+    r = json.load(open(tmp_path / "ok.json", encoding="utf-8"))
+    assert r["completeness"]["expected"] == 50 and r["config"]["bleed_by_kind"] == {"pt": "stage1"}
+    assert merge("cfg", dict(cfg, sens_bleed=[])) == 2                                  # разные настройки частей - код 2
+
+
+@need_ccx
+def test_real_pt_disc_stage1_air_is_colder_and_checked():
+    """r01 pt (сетка 40×6): воздух за 1-й ступенью холоднее - ступица и обод холоднее, чем при отборе за компрессором; проверка
+    давления - в граничных условиях"""
+    items, V = _probe()
+    x = items["r01_j131:pt_disc"]
+    case, v = dict(x["item"]["case"], mesh=dict(nr=40, nz=6)), V[x["variant"]]
+    b1 = DT.bc_from_variant(case, v, x["item"]["id"], True)
+    bx = DT.bc_from_variant(case, v, x["item"]["id"], True, "exit")
+    assert b1["bleed_source"] == "stage1" and b1["bleed_ok"] and b1["bleed"]["ratio"] > 1.0
+    assert b1["T_cool_C"] < bx["T_cool_C"] - 100
+    s1, sx = DT.solve(case, b1)["summary"], DT.solve(case, bx)["summary"]
+    assert s1["T_hub_mid_C"] < sx["T_hub_mid_C"] - 50 and s1["T_rim_mid_C"] < sx["T_rim_mid_C"]
+    assert s1["T_hub_mid_C"] > b1["T_cool_C"]                                        # ступица не холоднее воздуха
+
+
+
+# --------------------------------------------------------------------------- ревью v1.2: третья оценка давления, флаги, колонки
+
+
+# FIXTURE: радиальная турбина газогенератора (ступени без T01/T03 - ER и p05 одномерной модели), силовая турбина та же, что у FIXTURE_V
+FIXTURE_V_RAD = copy.deepcopy(FIXTURE_V)
+FIXTURE_V_RAD["meanline"]["turbine"] = dict(type="радиальная", eta_p=0.85, stages=[dict(ER=1.8, p05=5.5 * DT.P0),
+                                                                                  dict(ER=1.8, p05=3.3 * DT.P0)])
+
+
+def test_pt_inlet_pressure_third_estimate_p05_and_recuperator_back_chain():
+    """давление на входе в 1-ю ступень силовой турбины: большее из хода вперёд, хода назад (с рекуператором - 1,02·(1 + dp_gas)·p0,
+    как gtu_cycle.recup) и p05 радиальной турбины газогенератора; давление полости для теплоотдачи - прежнее (ход вперёд)"""
+    c = DT.stage_static_pressures(FIXTURE_V_RAD, "pt")
+    fwd = 9.6 * DT.P0 / (1.8 * 1.8)                                                # ручной расчёт: 2,963·p0
+    back = 1.02 * DT.P0 * _r(980.0, 870.0) * _r(870.0, 760.0)                       # 3,184·p0
+    assert c["p01_fwd_Pa"] == pytest.approx(fwd) and c["p01_back_Pa"] == pytest.approx(back)
+    assert c["p01_p05_Pa"] == pytest.approx(3.3 * DT.P0) and c["p01_Pa"] == pytest.approx(3.3 * DT.P0)
+    assert c["p01_governed_by"].startswith("p05") and "p05" in c["p01_basis"]
+    f = lambda M: (1 + 0.165 * M * M) ** (1.33 / 0.33)  # noqa: E731
+    assert c["p_static_Pa"] == pytest.approx(3.3 * DT.P0 / f(0.7))
+    lo = copy.deepcopy(FIXTURE_V_RAD)
+    lo["meanline"]["turbine"]["stages"][-1]["p05"] = 3.0 * DT.P0                    # ниже хода назад - не решает
+    assert DT.stage_static_pressures(lo, "pt")["p01_Pa"] == pytest.approx(back)
+    assert DT.stage_static_pressures(lo, "pt")["p01_governed_by"] == "ход назад"
+    assert DT.stage_static_pressures(FIXTURE_V, "pt")["p01_p05_Pa"] is None         # осевая турбина газогенератора - двух ходов
+    assert DT.stage_static_pressures(FIXTURE_V_RAD, "turb")["p01_p05_Pa"] is None   # у газогенератора p05 - его собственный выход
+    rec = copy.deepcopy(FIXTURE_V)
+    rec["recuperator"] = dict(dp_gas_pct=3.5)
+    cr = DT.stage_static_pressures(rec, "pt")
+    assert cr["p01_back_Pa"] == pytest.approx(back * 1.035) and cr["exhaust_dp_gas"] == pytest.approx(0.035)
+    chk0, chk1 = DT.bleed_check(FIXTURE_V, "pt", "stage1"), DT.bleed_check(FIXTURE_V_RAD, "pt", "stage1")
+    assert chk1["p_required_Pa"] == pytest.approx(chk0["p_required_Pa"] * 3.3 * DT.P0 / back)   # требуемое растёт с p01
+    # давление полости для h - ход вперёд cavity_pressures, от третьей оценки и рекуператора не зависит
+    b_rad = DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V_RAD, "FIXTURE_r00:pt_disc")
+    assert b_rad["p_cav_Pa"] == pytest.approx(DT.cavity_pressures(FIXTURE_V_RAD)["pt"])
+    assert DT.bc_from_variant(FIXTURE_CASE, rec, "FIXTURE_r00:pt_disc")["p_cav_Pa"] == pytest.approx(
+        DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V, "FIXTURE_r00:pt_disc")["p_cav_Pa"])
+    assert b_rad["p_cav_vs_required"] == pytest.approx(b_rad["p_cav_Pa"] / chk1["p_required_Pa"])
+
+
+def test_bleed_margin_small_flag():
+    """отбор проходит, но p подвода / p треб. < BLEED_MARGIN_SMALL - флаг bleed_margin_small (вердикт не меняет)"""
+    chk = DT.bleed_check(FIXTURE_V, "pt", "stage1")
+    assert chk["ok"] and not chk["margin_small"] and "bleed_margin_small" not in chk["flags"] and chk["design_point_only"]
+    loss = 1.0 - 1.02 * chk["p_required_Pa"] / chk["p_bleed_Pa"]                   # отношение ровно 1,02
+    c2 = DT.bleed_check(FIXTURE_V, "pt", "stage1", loss=loss)
+    assert c2["ratio"] == pytest.approx(1.02) and c2["ok"] and c2["margin_small"] and "bleed_margin_small" in c2["flags"]
+    fail = DT.bleed_check(FIXTURE_V_LOW, "pt", "stage1")
+    assert not fail["ok"] and not fail["margin_small"]                              # не проходит - не «на пределе»
+    rob = {"pass": True, "pass_min_x2": True}
+    v = DT.verdict(rob, True, True)
+    assert v["verdict"] == DT.VERDICT_OK and v["bleed_margin_small"] is True
+    assert "bleed_margin_small" not in DT.verdict(rob, True)
+
+
+def test_yield_reference_column_is_reported_not_judged(monkeypatch):
+    """пик Мизеса / σ0,2 первой точки таблицы (689 МПа при 20 °C у литого 713C - суррогат IN718): колонка и флаг, вердикт тот же"""
+    assert DT.ys_ref(dict(material=dict(ys_MPa=[[20, 689]]))) == (689.0, 20.0)
+    assert DT.ys_ref(dict(material="in713c")) == (689.0, 20.0)
+    assert DT.ys_ref(dict(material=dict(alloy="IN718"))) == (None, None)
+    m = DT.yield_cols(dict(vm_max_MPa=902.9), 689.0)
+    assert m["vm_ys_ref_ratio"] == pytest.approx(902.9 / 689.0) and m["peak_above_ys_ref"] is True
+    assert DT.yield_cols(dict(vm_max_MPa=None), 689.0)["vm_ys_ref_ratio"] is None
+    monkeypatch.setattr(DT, "solve", lambda case, bc, workdir=None: _fake_res())
+    monkeypatch.setattr(DT, "_mech", lambda case, workdir: dict(burst_margin_120=1.1, life_local_h=6e4, equilibrium_ok=True,
+                                                                 vm_max_MPa=(900.0 if "rimhi" in workdir else 600.0)))
+    case = dict(FIXTURE_CASE, material=dict(alloy="IN718", ys_MPa=[[20, 689]]))
+    out = DT.run_disc(dict(id="FIXTURE_r00:pt_disc", case=case), None, FIXTURE_V, tempfile.gettempdir())
+    r = out["mech"]["robust_solid_purge"]
+    assert r["pass"] is True and r["verdict"] == DT.VERDICT_OK                      # текучесть в вердикт не входит
+    assert r["vm_max_MPa"] == 900.0 and r["vm_ys_ref_ratio"] == pytest.approx(900.0 / 689.0) and r["peak_above_ys_ref"]
+    assert out["mech"]["computed_solid_purge"]["peak_above_ys_ref"] is False and out["ys_ref"]["MPa"] == 689.0
+    col = DT.summarize([out])["pt"]["columns"]
+    assert col["robust_solid_purge"]["n_peak_above_ys_ref"] == 1 and col["computed_solid_purge"]["n_peak_above_ys_ref"] == 0
+
+
+def test_sens_and_computed_columns_count_bleed_failure(monkeypatch):
+    """r48-подобный вариант (отбор за 1-й ступенью не проходит по давлению): у чувствительностей n_pass - прочность и отбор,
+    n_pass_strength - только прочность; у колонок computed_* - n_bleed_fail и n_pass_bleed_ok; pcav_req - давление полости = требуемое"""
+    seen = []
+
+    def fake_solve(case, bc, workdir=None):
+        seen.append((os.path.basename(workdir or ""), bc["p_cav_Pa"]))
+        return _fake_res()
+    monkeypatch.setattr(DT, "solve", fake_solve)
+    monkeypatch.setattr(DT, "_mech", lambda case, workdir: dict(burst_margin_120=1.1, life_local_h=6e4, equilibrium_ok=True))
+    item = dict(id="FIXTURE_r00:pt_disc", case=FIXTURE_CASE)
+    out = DT.run_disc(item, None, FIXTURE_V_LOW, tempfile.gettempdir(), sens=DT._sens_spec(["pickup_50", "pcav_req"]),
+                      sens_bleed=("exit",))
+    chk = DT.bleed_check(FIXTURE_V_LOW, "pt", "stage1")
+    p_cav = DT.cavity_pressures(FIXTURE_V_LOW)["pt"]
+    pc = [p for w, p in seen if w == "FIXTURE_disc_th_s_pcav_req"]
+    assert pc == [pytest.approx(chk["p_required_Pa"])] and chk["p_required_Pa"] > p_cav
+    assert all(p == pytest.approx(p_cav) for w, p in seen if "pcav" not in w)                 # остальные поля - прежнее давление
+    assert out["sens"]["pcav_req"]["mult"] == {"p_cav_Pa": pytest.approx(chk["p_required_Pa"])}
+    s = DT.summarize([out])["pt"]
+    for tag in ("pickup_50", "pcav_req"):
+        e = s["sens"][tag]
+        assert e["n"] == 1 and e["n_pass_strength"] == 1 and e["n_bleed_fail"] == 1 and e["n_pass"] == 0 and e["n_pass_min_x2"] == 0
+        assert "центральной" in e["what"]
+    c = s["columns"]
+    assert c["computed_solid_purge"]["n_pass"] == 1 and c["computed_solid_purge"]["n_bleed_fail"] == 1
+    assert c["computed_solid_purge"]["n_pass_bleed_ok"] == 0
+    assert c["computed_solid_purge_exit"]["n_bleed_fail"] == 0 and c["computed_solid_purge_exit"]["n_pass_bleed_ok"] == 1
+    assert "assume200_solid" in c and "n_bleed_fail" not in c["assume200_solid"]
+    assert "без проверки давления отбора" in dict(DT.COLUMNS)["computed_solid_purge"]
+
+
+def test_life_factor_min_rounding_documented():
+    """«минимальная ×2»: по точке AMS 5391 множитель 2,007, в расчёте 2,0 (как turb_v2.LIFE_FACTOR_MIN) - расхождение < 1 %"""
+    f = DT.life_factor_min_spec()
+    assert f == pytest.approx(2.0068, abs=1e-3) and abs(f / DT.LIFE_FACTOR_MIN - 1.0) < 0.01
+    cfg = DT.run_config(types.SimpleNamespace(kinds="pt", bleed=None, sens_bleed="", sens=""))
+    assert cfg["life_factor_min"] == 2.0 and cfg["life_factor_min_spec"] == pytest.approx(f, abs=1e-4)
+    assert cfg["margin_small"] == DT.BLEED_MARGIN_SMALL
+
+
+JOBS_PT = os.path.join(HERE, "jobs_disc_thermal_pt_bleed1.json")
+
+
+@pytest.mark.skipif(not os.path.exists(JOBS_PT), reason="нет файла заданий")
+def test_jobs_file_pt_bleed1_itself():
+    """сам файл заданий: 50 дисков силовой турбины ровно по разу, частей >= 10, флаги команд - из input.config, хэши первой строки
+    контейнера - input.code_sha256 и файлы заданий и отбора L1 (они совпадают с файлами на диске), plan - код 0"""
+    jobs = json.load(open(JOBS_PT, encoding="utf-8"))
+    inp, cfg = jobs["input"], jobs["input"]["config"]
+    cases, top50 = os.path.join(DT.REPO, inp["cases"]), os.path.join(DT.REPO, inp["top50"])
+    assert DT._sha(cases) == inp["cases_sha256"] and DT._sha(top50) == inp["top50_sha256"]
+    items = DT.axial_items(json.load(open(cases, encoding="utf-8")), tuple(cfg["kinds"]))
+    S = jobs["estimate"]["shards"]
+    assert cfg["kinds"] == ["pt"] and len(items) == 50 == jobs["estimate"]["discs"] and S >= 10
+    setups = {tuple(j["container_setup"]) for j in jobs["jobs"]}
+    assert len(setups) == 1                                                         # у машин одна и та же проверка
+    first = jobs["jobs"][0]["container_setup"][0]
+    toks = first.split(" | ")[0].split("' ", 1)[1].split()                          # printf '%s  %s\n' h1 p1 h2 p2 ...
+    pinned = {toks[i + 1]: toks[i] for i in range(0, len(toks), 2)}
+    assert pinned == dict(inp["code_sha256"], **{inp["cases"]: inp["cases_sha256"], inp["top50"]: inp["top50_sha256"]})
+    shards = []
+    for j in jobs["jobs"]:
+        a = j["command"].split()
+        assert a[a.index("--kinds") + 1] == ",".join(cfg["kinds"]) and a[a.index("--shards") + 1] == str(S)
+        assert ("--bleed" in a) == bool(cfg["bleed"])
+        for flag, key in (("--sens-bleed", "sens_bleed"), ("--sens", "sens")):
+            assert (a[a.index(flag) + 1].split(",") if flag in a else []) == cfg[key]
+        assert a[a.index("--cases") + 1] == inp["cases"] and a[a.index("--top50") + 1] == inp["top50"]
+        shards += [int(x) for x in a[a.index("--shard") + 1].split(",")]
+    assert sorted(shards) == list(range(S))
+    ids = [x["item"]["id"] for x in items if DT.shard_of(x, S) in shards]
+    assert len(ids) == len(set(ids)) == 50
+    assert all(p["discs"] == sum(DT.shard_of(x, S) == p["shard"] for x in items) for p in jobs["estimate"]["per_shard"])
+    assert jobs["plan_check"]["exit_code"] == 0
+    assert inp["final"] == (inp["dirty_vs_head"] == [])                              # черновик, пока рабочая копия не в HEAD
+
+
+def test_make_jobs_exit_code_follows_plan(tmp_path, monkeypatch):
+    """make-jobs --plan-check: runner.py plan по абсолютному пути файла задач; непройденный plan - код 1, пройденный - 0"""
+    real = DT.subprocess.run
+    calls = []
+
+    def fake_run(cmd, *args, **kw):
+        if any(str(c).endswith("runner.py") for c in cmd):
+            calls.append(list(cmd))
+            return types.SimpleNamespace(returncode=calls_rc[0], stdout="FIXTURE plan\n", stderr="")
+        return real(cmd, *args, **kw)
+    monkeypatch.setattr(DT.subprocess, "run", fake_run)
+    base = ["make-jobs", "--cases", FULL_CASES, "--top50", DT.PROBE_TOP50, "--kinds", "pt", "--t-disc-s", "100", "--t-py-s", "10",
+            "--plan-check"]
+    for rc_plan, rc_want in ((2, 1), (0, 0)):
+        calls_rc = [rc_plan]
+        out = tmp_path / f"jobs_{rc_plan}.json"
+        assert DT.main(base + ["--out", str(out)]) == rc_want
+        j = json.load(open(out, encoding="utf-8"))
+        assert j["plan_check"]["exit_code"] == rc_plan and os.path.isabs(calls[-1][3]) and calls[-1][2] == "plan"
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))
