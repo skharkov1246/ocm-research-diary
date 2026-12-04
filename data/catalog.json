@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 689,
-    "total_bytes": 93980285,
-    "results_files": 228,
+    "datasets": 690,
+    "total_bytes": 104056446,
+    "results_files": 229,
     "results_with_script": 72,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 79,
+    "results_with_provenance_fields": 80,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 369,
+      "не определён": 370,
       "прочее": 25
     }
   },
@@ -14253,6 +14253,37 @@
       "last_change": "2026-11-14",
       "last_author": "Claude",
       "last_commit": "493cb81"
+    },
+    {
+      "path": "routes/gtu/platform/fea/disc_thermal_l2v31_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 10076161,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "module",
+        "version",
+        "cases",
+        "cases_sha256",
+        "inputs",
+        "completeness",
+        "criteria",
+        "columns",
+        "summary",
+        "decisions",
+        "sources",
+        "discs"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "0d14e0f"
     },
     {
       "path": "routes/gtu/platform/fea/disc_thermal_results.json",
