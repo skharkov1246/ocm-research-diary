@@ -8,16 +8,30 @@
   python3 funnel_l2.py prepare --input <отбор L1> --passed <funnel_l2_results.json> --out l2_cases_su2.json   # SU2 - по прошедшим
   python3 funnel_l2.py run --cases l2_cases.json --what geom,fea --shards 10 --shard 0,5 --workers "$NPROC" --out "$GTU_OUT"
   python3 funnel_l2.py run --cases l2_cases.json --what su2 --level coarse --shards 17 --shard 3 --job-max-min 420 --out "$GTU_OUT"
-  python3 funnel_l2.py merge --cases l2_cases.json --in <папка частей> --what geom,fea[,su2] --shards 10 --out-dir <папка>
+  python3 funnel_l2.py merge --cases l2_cases.json --in <папка задачи> [<папка задачи> ...] --what geom,fea[,su2] --shards 10 --out-dir <папка>
+  python3 funnel_l2.py merge --cases <новые задания> --in <папки задач fea> --geom-in <папки задач geom прежнего прогона> \
+      --geom-cases <задания прежнего прогона> [<их версия в клоне при запуске>] --what geom,fea --shards 10 --out-dir <папка>
+      # прочность пересчитана отдельно; колёса - части прежнего прогона, если колёса и аргументы impeller.py совпали (_stage_fp)
 
 Узлы платформы (не дублируются): геометрия и сетка канала центробежного колеса - ../platform/geom/impeller.py (--case custom);
 линия частоты в SU2 - ../platform/su2/char_points.py run (база - стратегия разгона sweep_ramp.py или план smoke075, точки - рестарт
-от базы); осесимметричный диск - ../platform/fea/disk.py через strength_l1.run_disk_fea. Деление на части - одно, по номеру
+от базы); осесимметричный диск - ../platform/fea/disk.py через strength_l1.run_disk_fea (у дисков из сплава уровня 1 - run_disk:
+ресурс по кривой уровня 1 во всех узлах решения ccx, creep_l1_nodes). Деление на части - одно, по номеру
 варианта в порядке отбора уровня 1 (div_rank): вариант r идёт в часть (r - 1) % S (у выборки --select, --passed - по месту slot в
 списке: slot % S), все его колёса и диски - в ту же часть.
 run --what geom,fea: колёса и диски всех частей задачи - один пул из --workers потоков (зависшее колесо занимает один поток, а не
-срок следующих частей); у вызова impeller.py тайм-аут --wheel-timeout (rc "timeout"); часть пишется, как только готовы все её колёса
-и диски. merge пропускает папки _lost/ (неполные попытки раннера после прерывания спота).
+срок следующих частей); колёса, у которых одномерная увязка impeller.py предсказывает предупреждения (M1s,отн > 1,3; D1s/D2 > 0,75),
+ставятся первыми; у вызова impeller.py тайм-аут --wheel-timeout (WHEEL_TIMEOUT_S, rc "timeout"); часть пишется, как только готовы
+все её колёса и диски. merge: папки задач (--in, несколько) без _lost/ (неполные попытки раннера после прерывания спота); часть,
+посчитанная дважды, - последняя завершённая (полная по файлу заданий; время finished_utc, у прежних частей - время файла).
+Диск осевой ступени: вердикт - профиль уровня 1 как есть: сплошной равнопрочный диск (R_BORE_VERDICT = 0, решение 04.12.2026),
+обод на T_DISC_RIM_DROP = 150 K холоднее лопатки (решение «a» 03.12.2026), ступица на T_HUB_DROP холоднее обода (оценка frame3).
+Он повторяет проект уровня 1: запас по разрушению при 120 % не меньше 1,0 по построению, ресурс в точке проекта - 25 000 ч уровня 1
+(DISC_RULE). Чувствительности - отдельные диски, колонки итога, не отказ: обод при температуре лопатки (*_upper, upper_bound),
+отверстие R_BORE под сквозной вал или стяжку (*_bore, bore_sens), изотермический диск при T обода - поле уровня 1 (*_iso,
+isothermal). Материал дисков турбин - сплав уровня 1 (концепция: mat_tw; диск под вставные лопатки - IN718) через alloy_material,
+ресурс - кривая уровня 1 (strength_l1.rupture_hours при T - dT_cap сплава). Сборный ротор - стяжка заканчивается в цапфе диска
+турбины (решение 04.12.2026); стяжка сквозь диск - bore_sens, пометка tie_bolt.
 Чего нет и что помечено как ожидающее (pending): CFD турбин и осевых/диагональных ступеней компрессора (нет генератора геометрии
 решётки), одномерная камера сгорания (стык с воронкой камеры ../combustor/, поля funnel_interface). Всё - оценка.
 AWS не вызывается; локально (4 ядра) - только prepare, короткая проба geom (--no-mesh или несколько колёс с сеткой), fea и --dry
@@ -39,15 +53,35 @@ import strength_l1 as ST          # noqa: E402
 
 # код, от которого зависят числа уровня 2 (sha256 - в частях, итоге слияния и файле задач: задача AWS сверяет его до счёта)
 CODE_FILES = (os.path.abspath(__file__), os.path.join(HERE, "strength_l1.py"), IMPELLER, DISK_PY)
-WHEEL_TIMEOUT_S = 600                 # один вызов impeller.py (колесо с сеткой coarse в один поток); дольше - rc "timeout", отказ колеса
+# тайм-аут одного вызова impeller.py (STEP + сетка coarse в один поток): проба L1 v3 (funnel_l2_probe_v3_results.json, timing) - процессорное
+# время колеса 56,5-75,1 с, настенное на общем контейнере 315-342 с при загрузке 22-44 на 4 ядрах; на AWS у колеса своё ядро (колёс
+# машины меньше 64 потоков пула) и настенное близко к процессорному. 600 с - около 8 × наибольшего процессорного (75,1 с) и 1,75 ×
+# худшего настенного (342,1 с) в пробе: живое колесо успевает, зависшее (Gmsh/OCC без выхода) снимается, rc "timeout" - отказ колеса
+# в итоге, не части.
+# Повтор без STEP после сигнала - свой тайм-аут (худшее колесо - до 2 × 600 с, смета make_jobs_l23.py это учитывает)
+WHEEL_TIMEOUT_S = 600
+WARN_M1S_REL, WARN_D1S_D2 = 1.3, 0.75  # пороги предупреждений impeller.py (Impeller._size_1d): такие колёса - первыми в пуле
 T0_ISO, P0_ISO, GAMMA = 288.15, 101325.0, 1.4
 MESH_L2 = dict(nr=80, nz=12)          # уровень 1 - 40×6 (strength_l1.disk_case); уровень 2 - вдвое мельче по каждой оси
 T_HUB_DROP = 200.0                    # диск осевой турбины: ступица холоднее обода на 200 K по квадрату радиуса (как frame3_fea, оценка)
-R_BORE = 0.20                         # радиус отверстия диска осевой ступени / радиус обода (оценка)
+T_DISC_RIM_DROP = 150.0               # обод диска осевой ступени холоднее лопатки: уровень 1 проектирует диск при Tb - 150 (funnel_l1.strength:
+#                                       strength_l1.disc_axial(..., Tb - 150.0)); решение «a» 03.12.2026 - вердикт по нему
+DISC_BOUNDS = {"a": T_DISC_RIM_DROP, "upper": 0.0}   # снижение T обода от T лопатки: «a» - вердикт, «upper» - верхняя граница (чувствительность)
+FEA_MATERIALS = os.path.join(GTU, "platform", "fea", "materials.json")
+R_BORE = 0.20                         # отверстие под сквозной вал или стяжку / радиус обода (оценка) - диск *_bore, чувствительность
+R_BORE_VERDICT = 0.0                  # диск вердикта - сплошной, как уровень 1 (strength_l1.disc_axial: равнопрочный без отверстия,
+#                                       σθ = σr = σ_d); решение 04.12.2026 (рекомендуемое, владелец недоступен): отверстие 0,2 R поднимает
+#                                       σθ,ср в 1,30-1,37 раза у всех 97 осевых дисков заданий v3.1 (design.hoop_over_sigma_d) - отказ по
+#                                       построению, а не по физике варианта (README, «Уровень 2 v3.1»)
 PFRACS = {"coarse": [0.6, 0.75, 0.9, 1.05], "medium": [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2]}
 POINT_ITER = {"coarse": 3000, "medium": 6000}
 # критерии прохода уровня 2 (README, «Уровни 2-3»; оценки)
 PASS = dict(burst_120_min=1.0, life_h_min=25000.0, d_eta_su2_max=0.02, d_pi_su2_rel_max=0.05, mesh_ok=True)
+# допуск запаса только в колонке isothermal (не в вердикте и не в upper_bound/bore_sens): изотермический диск, спроектированный
+# уровнем 1 по разрушению, даёт запас ровно 1,0 по построению (проба v3.1: 0,99999); ворота равновесия disk.py - невязка ∫σθ dA
+# до 1e-3, запас ∝ (∫σθ dA)^-1/2 - шум решения не должен читаться как отказ колонки. В upper_bound и bore_sens запас - физическое
+# значение (у *_upper 0,9994-0,9995 - сумма двух эффектов, не шум), допуска нет. Вердикт - по PASS без допуска
+SENS_BURST_TOL = 1e-3
 AX_ETA_P = 0.88                       # политропный КПД осевых ступеней перед центробежной (ОЦ), если уровень 1 не дал T входа (оценка)
 # сетка SU2 уровня 2 - тетраэдры impeller.py без пристенного призматического слоя: su2_commands не зовёт ../platform/geom/bl_inflate.py.
 # Ворота mesh_bl make_jobs_l23.py выводятся из самих команд (su2_mesh_bl), а не из флага
@@ -73,6 +107,12 @@ def _rel(p):
     return os.path.relpath(a, REPO) if a.startswith(REPO + os.sep) else os.path.basename(p)
 
 
+def _where(p, keep=3):
+    """путь для итога слияния: от корня репозитория, вне его - последние keep частей (прогон/задача/файл), без локальных папок"""
+    a = os.path.abspath(p)
+    return os.path.relpath(a, REPO) if a.startswith(REPO + os.sep) else os.path.join(*a.split(os.sep)[-keep:])
+
+
 # =========================================================================== prepare
 def _stage_inlets(ml, T_start=T0_ISO, p_start=P0_ISO):
     """полные T и p на входе каждой ступени компрессора по степеням и политропным КПД одномерной модели (без потерь между
@@ -86,19 +126,179 @@ def _stage_inlets(ml, T_start=T0_ISO, p_start=P0_ISO):
     return out
 
 
-def _axial_disc_case(name, disc, rpm, T_rim_C):
+def alloy_material(alloy):
+    """сплав концепции -> материал disk.py так же, как уровень 1 считает колесо радиальной турбины и диск осевой ступени
+    (strength_l1.wheel, disc_axial, creep_material): свойства IN-713C (единственный никелевый сплав в materials.json; σв - без сдвига,
+    как у уровня 1), плотность сплава (make_model.MAT - как rho_t уровня 1; нет данных - 8000, как уровень 1). Длительная прочность -
+    кривая уровня 1 как есть (creep_l1: strength_l1.rupture_hours при T - dT_cap сплава), во всех узлах решения ccx (run_disk,
+    creep_l1_nodes). Блока lmp нет, и disk.py ресурс такого материала не считает: его LMP подгоняет lg σ полиномом по
+    P = T·(C + lg t) к точкам данных, а сдвиг температуры кривой точками не выражается. Сдвинутые на dT_cap точки IN-713C давали у
+    IN718 (dT_cap = -225 K) ресурс в разы больше уровня 1 (test_shifted_lmp_points_are_not_level1), подгонка к точкам кривой уровня 1
+    в диапазоне температур диска - тоже мимо у обода. Ключи materials.json (in713c, ti64) - как есть. Оценка, как на уровне 1"""
+    if alloy in ("in713c", "ti64"):
+        return alloy
+    base = json.load(open(FEA_MATERIALS, encoding="utf-8"))["in713c"]
+    rho = float(ST.MK.MAT.get(alloy, {}).get("rho") or 8000.0)
+    dT, basis = ST.creep_material(alloy)
+    return dict(key=f"in713c_as_{alloy}", alloy=alloy,
+                name=f"{alloy} как на уровне 1: свойства IN-713C, плотность {rho:g}, ползучесть - кривая уровня 1 со сдвигом {dT:+g} K (оценка)",
+                density=rho, nu=base["nu"], E_GPa=base["E_GPa"], alpha_mean_1e6=base["alpha_mean_1e6"], uts_MPa=base["uts_MPa"],
+                ys_MPa=base["ys_MPa"],
+                creep_l1=dict(dT_cap=dT, curve="strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
+                              basis=basis),
+                basis=f"funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; {basis}")
+
+
+def _disk_module():
+    fea = os.path.dirname(DISK_PY)
+    if fea not in sys.path:
+        sys.path.insert(0, fea)
+    import disk as DK                                   # noqa: E402
+    return DK
+
+
+def creep_l1_nodes(case, workdir, dT):
+    """ресурс по длительной прочности кривой уровня 1 (strength_l1.rupture_hours при T - dT) во всех узлах решения ccx: напряжения и
+    температура узла - disk.frd, координаты - disk.inp (узлы те же, что у disk.py). local - по Мизесу в узле при его температуре (как
+    disk.py creep.local_min_h), local_s1 - по наибольшему главному, только растяжение (как local_s1_min_h); бесконечный ресурс - None"""
+    DK = _disk_module()
+    xy, on = {}, False
+    with open(os.path.join(workdir, "disk.inp"), encoding="utf-8") as fh:
+        for line in fh:
+            if line.startswith("*"):
+                on = line.strip().upper() == "*NODE"
+                continue
+            if on and line.strip():
+                s = line.split(",")
+                xy[int(s[0])] = (float(s[1]), float(s[2]))
+    frd = DK.parse_frd(os.path.join(workdir, "disk.frd"))
+    S, TN = frd["STRESS"], frd.get("NDTEMP", {})
+    best = {}
+    for k, (r, z) in xy.items():
+        sr, sz, st, trz = S[k][:4]
+        T = TN[k][0] if k in TN else DK.temperature_field(case, r)
+        c, d = 0.5 * (sr + sz), math.hypot(0.5 * (sr - sz), trz)
+        for kind, s in (("vm", float(DK.von_mises(sr, sz, st, trz)) / 1e6), ("s1", max(st, c + d) / 1e6)):
+            t, ex = ST.rupture_hours(s, T, dT)
+            t = 0.0 if t is None else t                  # σ выше вершины кривой - разрушение сразу
+            if kind not in best or t < best[kind][0]:
+                best[kind] = (t, ex, dict(r_mm=r * 1e3, z_mm=z * 1e3, T_C=T, **{f"{kind}_MPa": s}))
+    fin = lambda x: x if math.isfinite(x) else None      # noqa: E731
+    (tv, ev, av), (t1, e1, a1) = best["vm"], best["s1"]
+    return dict(method=f"strength_l1.rupture_hours (кривая уровня 1) при T - {dT:+g} K во всех {len(xy)} узлах решения ccx",
+                dT_cap=dT, nodes=len(xy), local_min_h=fin(tv), local_extrapolated=bool(ev), local_at=av,
+                local_s1_min_h=fin(t1), local_s1_extrapolated=bool(e1), local_s1_at=a1)
+
+
+def run_disk(case, workdir):
+    """disk.py для одного диска: у материала со сплавом уровня 1 (alloy_material, поле creep_l1) ресурс - по кривой уровня 1 во всех
+    узлах (creep_l1_nodes; поля те же, что у strength_l1.run_disk_fea, плюс creep); у ключей materials.json - run_disk_fea как есть"""
+    m = case.get("material")
+    l1 = m.get("creep_l1") if isinstance(m, dict) else None
+    if not l1:
+        return ST.run_disk_fea(case, workdir)
+    DK = _disk_module()
+    t0 = time.time()
+    try:
+        r = DK.run_case(case, workdir=workdir, keep=True)
+        cr = creep_l1_nodes(case, workdir, float(l1["dT_cap"]))
+    finally:
+        import shutil
+        shutil.rmtree(workdir, ignore_errors=True)
+    b = r["burst"]["margin"]
+    return dict(vm_max_MPa=r["vm_max_node_MPa"], hoop_mean_MPa=r["section"]["hoop_mean_ip_MPa"], burst_margin=b,
+                burst_margin_120=(b / ST.OVERSPEED if b is not None else None), yield_ratio=r.get("yield_ratio_max"),
+                life_local_h=cr["local_min_h"], life_s1_h=cr["local_s1_min_h"], equilibrium_ok=r["quality"]["passed"],
+                seconds=round(time.time() - t0, 2), flags=r.get("flags"), creep=cr)
+
+
+def _mat_density(mat):
+    return float(mat["density"]) if isinstance(mat, dict) else float(ST._data()["mats"][mat]["density"])
+
+
+def _hoop_mean_eq(R, r_in, t_rim, rho, om, s_d, n=2000):
+    """средние окружные напряжения равнопрочного профиля с отверстием r_in из равновесия полудиска:
+    σθ,ср = (ρω²∫r²t dr + σ_d·t_об·R) / ∫t dr (критерий разрушения disk.py - по ним; без отверстия σθ,ср = σ_d)"""
+    h = (R - r_in) / n
+    rs = [r_in + h * k for k in range(n + 1)]
+    ts = [t_rim * math.exp(rho * om ** 2 * (R ** 2 - r ** 2) / (2 * s_d)) for r in rs]
+    w = [0.5 if k in (0, n) else 1.0 for k in range(n + 1)]
+    i1 = sum(wk * rho * om ** 2 * r * r * t for wk, r, t in zip(w, rs, ts)) * h
+    i0 = sum(wk * t for wk, t in zip(w, ts)) * h
+    return (i1 + s_d * t_rim * R) / i0
+
+
+def _axial_disc_case(name, disc, rpm, T_blade_C, bound="a", r_bore=R_BORE_VERDICT, hub_drop=T_HUB_DROP):
     """диск осевой ступени - равнопрочный (Стодола) по strength_l1.disc_axial: t(r) = t_об·exp(ρω²(R² − r²)/(2σ_d)), на ободе -
-    растягивающая нагрузка лопаток p = σ_d (так выбрана толщина обода); материал - IN-713C (как уровень 1)"""
+    растягивающая нагрузка лопаток p = σ_d (так выбрана толщина обода). Материал - сплав диска уровня 1 (disc.material: сплав блиска
+    или IN718 под вставные лопатки; нет - IN-713C) через alloy_material, плотность профиля - его же (как уровень 1).
+    Обод: bound «a» - T лопатки - T_DISC_RIM_DROP (как уровень 1, вердикт), «upper» - T лопатки (верхняя граница, чувствительность);
+    ступица - на hub_drop холоднее обода (T_HUB_DROP - вердикт, оценка frame3; 0 - изотермический диск при T обода, поле уровня 1:
+    strength_l1.disc_axial проверяет весь диск при T обода). r_bore - радиус отверстия / R: 0 - сплошной диск, как уровень 1
+    (вердикт); R_BORE - диск под сквозной вал (чувствительность). design.hoop_over_sigma_d - σθ,ср / σ_d по равновесию полудиска: без
+    отверстия 1, с отверстием больше 1 (тот же профиль без бобышки - запас disk.py ниже 1,0 при любой температуре обода)"""
+    if bound not in DISC_BOUNDS:
+        raise ValueError(f"граница температуры обода {bound!r}: {sorted(DISC_BOUNDS)}")
+    rb = float(r_bore)
+    if not 0.0 <= rb < 0.9:
+        raise ValueError(f"отверстие диска {rb} R: от 0 до 0,9 R")
+    hd = float(hub_drop)
+    if not 0.0 <= hd <= 400.0:
+        raise ValueError(f"перепад температуры ступицы {hd} K: от 0 до 400")
     R, s_d = float(disc["R"]), float(disc["sigma_d_MPa"]) * 1e6
-    rho = float(ST._data()["mats"]["in713c"]["density"])
+    mat = alloy_material(disc.get("material") or "in713c")
+    rho = _mat_density(mat)
     om = 2 * math.pi * float(rpm) / 60
-    rs = [R * (R_BORE + (1 - R_BORE) * k / 10) for k in range(11)]
+    rs = [R * (rb + (1 - rb) * k / 10) for k in range(11)]
     t = [float(disc["t_rim"]) * math.exp(rho * om ** 2 * (R ** 2 - r ** 2) / (2 * s_d)) for r in rs]
     r_in = rs[0]
-    T = [T_rim_C - T_HUB_DROP * (1 - ((r - r_in) / (R - r_in)) ** 2) for r in rs]
-    return dict(name=name, material="in713c", rpm=float(rpm), profile=dict(r=rs, t=t, hb=[0.0] * len(rs)), profile_interp="pchip",
-                blade_fill=0.0, T_C=dict(r=rs, T=T), burst_k=1.0, rim=dict(p_MPa=s_d / 1e6), mesh=dict(MESH_L2),
-                note="уровень 2: равнопрочный диск по strength_l1.disc_axial, обод - температура лопатки (верхняя граница), ступица -200 K (оценка)")
+    T_rim_C = float(T_blade_C) - DISC_BOUNDS[bound]
+    T = [T_rim_C - hd * (1 - ((r - r_in) / (R - r_in)) ** 2) for r in rs]
+    hoop = _hoop_mean_eq(R, r_in, float(disc["t_rim"]), rho, om, s_d)
+    what = ("обод на {:.0f} K холоднее лопатки - как уровень 1".format(T_DISC_RIM_DROP) if bound == "a" else
+            "обод при температуре лопатки - верхняя граница температуры обода (чувствительность, не отказ)")
+    hole = ("сплошной, как уровень 1" if rb == 0 else f"отверстие {rb:g} R под сквозной вал, профиль уровня 1 без бобышки (чувствительность, не отказ)")
+    hub = (f"ступица -{hd:.0f} K (оценка frame3)" if hd else "изотермический при T обода - поле уровня 1 (чувствительность, не отказ)")
+    return dict(name=name, material=mat, rpm=float(rpm), profile=dict(r=rs, t=t, hb=[0.0] * len(rs)), profile_interp="pchip",
+                blade_fill=0.0, T_C=dict(r=rs, T=T), burst_k=1.0, rim=dict(p_MPa=s_d / 1e6), mesh=dict(MESH_L2), bound=bound,
+                T_blade_C=round(float(T_blade_C), 3),
+                design=dict(sigma_d_MPa=round(s_d / 1e6, 3), hoop_mean_eq_MPa=round(hoop / 1e6, 2), hoop_over_sigma_d=round(hoop / s_d, 4),
+                            r_bore_over_R=rb, hub_drop_K=hd, T_rim_C=round(T_rim_C, 3), alloy_l1=disc.get("material"),
+                            governed_by_l1=disc.get("governed_by")),
+                note=f"уровень 2: равнопрочный диск по strength_l1.disc_axial, {hole}, {what}, {hub}")
+
+
+# чувствительности диска осевой ступени (в вердикт не входят): sens -> суффиксы id и имени, граница температуры обода, отверстие
+# (False - как у вердикта, R_BORE_VERDICT; True - R_BORE в момент сборки заданий), перепад ступицы (True - T_HUB_DROP, False - 0)
+DISC_SENS = {"T_rim_upper": dict(sid="_upper", sname="_up", bound="upper", bore=False, hub=True),
+             "bore": dict(sid="_bore", sname="_bore", bound="a", bore=True, hub=True),
+             "iso": dict(sid="_iso", sname="_iso", bound="a", bore=False, hub=False)}
+
+
+DISC_RULE = (
+    f"диск осевой ступени: вердикт - профиль уровня 1 как есть: сплошной (решение 04.12.2026), обод на {T_DISC_RIM_DROP:.0f} K холоднее "
+    f"лопатки (решение «a» 03.12.2026), ступица на {T_HUB_DROP:.0f} K холоднее обода (оценка frame3, только уровня 2). Такой диск "
+    "повторяет проект уровня 1: запас по разрушению при 120 % не меньше 1,0 по построению (изотермический диск при T обода даёт запас "
+    "уровня 1, прибавку - только перепад ступицы); у дисков, спроектированных уровнем 1 по длительной прочности (governed_by_l1), "
+    "ресурс в точке проекта (σ_d, T обода) - ровно 25 000 ч. Отсеять вариант по диску осевой ступени уровень 2 может только через пики "
+    "напряжений решения ccx и термические напряжения перепада ступицы; сведения о запасе - в колонках чувствительности (sens, не отказ): "
+    f"*_upper - обод при температуре лопатки (перепад ступицы сохранён), *_bore - отверстие {R_BORE:g} R под сквозной вал или стяжку, "
+    "*_iso - изотермический диск при T обода «a» (поле уровня 1). Материал дисков турбин - сплав уровня 1 (alloy_material: свойства "
+    "IN-713C, плотность сплава), ресурс - кривая уровня 1 (strength_l1.rupture_hours при T - dT_cap) во всех узлах решения ccx "
+    "(creep_l1_nodes). Сборный ротор (rotor_join «сборный»): вердикт по сплошному диску верен, если стяжка заканчивается в цапфе диска "
+    "турбины, а не проходит сквозь него (решение 04.12.2026, рекомендуемое); стяжка сквозь диск - колонка bore_sens")
+
+
+def _axial_disc_set(key, tag, short, disc, rpm, T_blade_C):
+    """диск осевой ступени: вердикт - «a», сплошной (как уровень 1), ступица на T_HUB_DROP холоднее обода; чувствительности (sens, в
+    вердикт не входят): верхняя граница температуры обода (*_upper), отверстие R_BORE под сквозной вал (*_bore, обод «a») и
+    изотермический диск при T обода «a» (*_iso - поле температур уровня 1, без перепада ступицы)"""
+    out = [dict(id=f"{key}:{tag}", case=_axial_disc_case(f"l2_{key}_{short}", disc, rpm, T_blade_C, "a", R_BORE_VERDICT, T_HUB_DROP))]
+    for sens, s in DISC_SENS.items():
+        out.append(dict(id=f"{key}:{tag}{s['sid']}", case=_axial_disc_case(
+            f"l2_{key}_{short}{s['sname']}", disc, rpm, T_blade_C, s["bound"], R_BORE if s["bore"] else R_BORE_VERDICT,
+            T_HUB_DROP if s["hub"] else 0.0), sens=sens, of=f"{key}:{tag}"))
+    return out
 
 
 def variant_case(v):
@@ -161,17 +361,19 @@ def variant_case(v):
     if c["turb"] == "Р" and c.get("mat_tw") != "Si3N4" and t:
         D4 = v["meanline"]["turbine"].get("D4")
         if D4:
+            # материал колеса - сплав концепции, как уровень 1 (funnel_l1.strength: strength_l1.wheel("rturb", mat_tw, rho_t, ...) и
+            # creep_material(mat_tw)), а не IN-713C: свойства IN-713C, плотность и сдвиг ползучести сплава (alloy_material)
+            mat = alloy_material(c.get("mat_tw") or "in713c")
             case = ST.disk_case(f"l2_{key}_t", "rturb", "in713c", v["n_rpm"], D4, t["T_rim_C"] - 240.0, t["T_rim_C"], True)
-            case["mesh"] = dict(MESH_L2)
+            case.update(material=mat, mesh=dict(MESH_L2), note=case["note"] + f"; материал - {c.get('mat_tw')} концепции (как уровень 1)")
             disks.append(dict(id=f"{key}:turb", case=case))
     elif c["turb"] == "О" and t.get("disc"):
-        disks.append(dict(id=f"{key}:turb_disc", case=_axial_disc_case(f"l2_{key}_td", t["disc"], v["n_rpm"], float(t["T_blade_C"]))))
+        disks += _axial_disc_set(key, "turb_disc", "td", t["disc"], v["n_rpm"], float(t["T_blade_C"]))
     if c.get("mat_tw") == "Si3N4":
         pending.append(dict(id=f"{key}:turb", what="прочность керамического колеса", why="disk.py без хрупкого критерия; Вейбулл - уровень 1, 3D - уровень 3"))
     pt = strg.get("pt") or {}
     if pt.get("disc") and v["geometry"].get("power_turbine"):
-        disks.append(dict(id=f"{key}:pt_disc", case=_axial_disc_case(f"l2_{key}_ptd", pt["disc"], v["geometry"]["power_turbine"]["n_rpm"],
-                                                                      float(pt["T_blade_C"]))))
+        disks += _axial_disc_set(key, "pt_disc", "ptd", pt["disc"], v["geometry"]["power_turbine"]["n_rpm"], float(pt["T_blade_C"]))
     nt = (v["meanline"]["turbine"].get("stages") or [None])
     pending.append(dict(id=f"{key}:turbine_cfd", what=f"CFD турбины ({c['turb']}, {len(nt)} ст.) и силовой турбины",
                         why="нет генератора геометрии турбинной решётки и сетки канала (узел geom - только центробежное колесо)"))
@@ -181,8 +383,8 @@ def variant_case(v):
                                                 "targets.json funnel_interface): потери, NOx/CO, RTDF, температура стенки по типу камеры и p3/T3/T41")
     pending.append(dict(id=f"{key}:comb1d", what="одномерная камера сгорания", why="стык с воронкой камеры не написан (данные - её merge_l1)"))
     return dict(key=key, div_rank=v["div_rank"], j=v["j"], idx=v["idx"], arch=v["arch"], niche=v["niche"], scheme=v.get("scheme"),
-                score_l1=v["score"], eta_th_shaft_pct=v.get("eta_th_shaft_pct"), n_rpm=v["n_rpm"], stages=stages, disks=disks, comb=comb,
-                pending=pending)
+                score_l1=v["score"], eta_th_shaft_pct=v.get("eta_th_shaft_pct"), n_rpm=v["n_rpm"], rotor_join=c.get("rotor_join"),
+                stages=stages, disks=disks, comb=comb, pending=pending)
 
 
 def prepare(input_path, top, out, select=None, ranks=None, passed=None, date=None):
@@ -228,6 +430,7 @@ def prepare(input_path, top, out, select=None, ranks=None, passed=None, date=Non
     doc = dict(title="уровень 2: задания по вариантам отбора уровня 1", date=date or _today(), kv=d.get("kv"), status="оценка",
                method="колёса - impeller.py --case custom по размерам одномерной модели уровня 1; диски - disk.py (сетка "
                       f"{MESH_L2['nr']}×{MESH_L2['nz']}); вход ступени - по степеням и политропным КПД (оценка)",
+               disc_rule=DISC_RULE,
                input=dict(file=os.path.basename(input_path), path=_rel(input_path), sha256=_sha(input_path), code_sha_l1=d.get("code_sha"),
                           M=d.get("M"), ranks=(sorted({int(r) for r in ranks}) if ranks else None)),
                shard_rule=rule, select=sel_info,
@@ -328,6 +531,37 @@ def _geom_one(st, work, level="coarse", no_mesh=False, timeout_s=WHEEL_TIMEOUT_S
                           summary=_impeller_summary(od), stderr_tail=(p.stderr[-600:] if p.returncode else ""), **extra)
 
 
+def wheel_flags(stages):
+    """предсказание предупреждений impeller.py по одномерной увязке (impeller.Impeller без Gmsh, ~0,02 с на колесо; те же аргументы,
+    что у вызова --case custom): M1s,отн > WARN_M1S_REL или D1s/D2 > WARN_D1S_D2 - first (такие колёса - первыми в пуле: трансзвуковой
+    или очень большой вход - кандидаты на долгую сетку и тайм-аут; поставленные первыми, они не удлиняют хвост части). Колесо, которое
+    не увязывается (исключение), - тоже first (отказ быстрый). Возврат: ({id: флаги}, причина, если impeller.py не импортируется)"""
+    try:
+        gdir = os.path.dirname(IMPELLER)
+        if gdir not in sys.path:
+            sys.path.append(gdir)                   # в конец: модули папки geom не заслоняют уже найденные
+        import impeller as IMP                      # noqa: E402 - numpy, scipy, cantera (gtu_explore); Gmsh не нужен
+    except Exception as e:                          # noqa: BLE001 - без предсказания порядок прежний
+        return {}, f"impeller.py не импортируется: {type(e).__name__}: {e}"
+    out = {}
+    for st in stages:
+        a = st["args"]
+        over = dict(Z=a["z"], D1s=a["d1s"], nu=a["nu"], b2=a["b2"], beta2b=a["beta2b"], gap=a["gap"])
+        if a.get("no_splitters"):
+            over["splitters"] = False
+        if a.get("double_sided"):
+            over["double_sided"] = True
+        try:
+            d1 = IMP.Impeller(a["m"], a["pr"], a["rpm"], a["d2"], T01=a["t01"], p01=a["p01"], **over).d1
+            m1, dd = float(d1["M1s_rel"]), float(d1["D1s_D2"])
+            why = [x for x, bad in ((f"M1s,отн {m1:.3f} > {WARN_M1S_REL}", m1 > WARN_M1S_REL),
+                                    (f"D1s/D2 {dd:.3f} > {WARN_D1S_D2}", dd > WARN_D1S_D2)) if bad]
+            out[st["id"]] = dict(M1s_rel=round(m1, 4), D1s_D2=round(dd, 4), first=bool(why), why=why)
+        except Exception as e:                      # noqa: BLE001
+            out[st["id"]] = dict(first=True, why=[f"одномерная увязка не прошла: {type(e).__name__}: {str(e)[:200]}"])
+    return out, None
+
+
 def run_geom(stages, work, workers, level="coarse", no_mesh=False, timeout_s=WHEEL_TIMEOUT_S):
     with ThreadPoolExecutor(max(1, workers)) as ex:
         return dict(ex.map(lambda st: _geom_one(st, work, level, no_mesh, timeout_s), stages))
@@ -348,7 +582,7 @@ def fea_preflight(disks):
 
 def _fea_one(it, work):
     try:
-        return it["id"], ST.run_disk_fea(it["case"], os.path.join(work, it["case"]["name"]))
+        return it["id"], run_disk(it["case"], os.path.join(work, it["case"]["name"]))
     except Exception as e:                               # noqa: BLE001 - отказ ccx записывается, часть не рушится
         return it["id"], dict(error=f"{type(e).__name__}: {e}")
 
@@ -427,7 +661,9 @@ def _max_child_rss_mb():
 
 def _write_part(a, whats, k, vs, results, seconds, extra=None):
     part = dict(level=2, cases=os.path.basename(a.cases), cases_sha256=_sha(a.cases), shard=k, shards=a.shards,
-                variants=[v["key"] for v in vs], date=_today(), nproc=a.workers, code_sha256=code_sha(), results=results)
+                variants=[v["key"] for v in vs], date=_today(),
+                finished_utc=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                nproc=a.workers, code_sha256=code_sha(), results=results)
     part.update(extra or {})
     part["seconds"] = round(seconds, 1)
     part["max_child_rss_MB"] = _max_child_rss_mb()
@@ -439,11 +675,15 @@ def _write_part(a, whats, k, vs, results, seconds, extra=None):
 
 
 def _run_pooled(a, doc, whats, shards, work):
-    """geom и fea всех частей задачи - один пул из a.workers потоков: колёса (дольше) ставятся первыми, затем диски; часть пишется,
-    как только готовы все её колёса и диски (порядок ключей в части - как в файле заданий)"""
+    """geom и fea всех частей задачи - один пул из a.workers потоков: колёса (дольше) ставятся первыми - среди них сначала колёса с
+    предсказанными предупреждениями impeller.py (wheel_flags), затем диски; часть пишется, как только готовы все её колёса и диски
+    (порядок ключей в части - как в файле заданий)"""
     t0 = time.time()
     tmo = getattr(a, "wheel_timeout", None) or WHEEL_TIMEOUT_S
     per, tasks = {}, []
+    flags, flags_err = ({}, None)
+    if "geom" in whats:
+        flags, flags_err = wheel_flags([s for k in shards for v in mine(doc, a.shards, [k]) for s in v["stages"]])
     for k in shards:
         vs = mine(doc, a.shards, [k])
         order = dict(geom=[s["id"] for v in vs for s in v["stages"]], fea=[d["id"] for v in vs for d in v["disks"]])
@@ -452,14 +692,21 @@ def _run_pooled(a, doc, whats, shards, work):
             tasks += [(k, "geom", s) for v in vs for s in v["stages"]]
         if "fea" in whats:
             tasks += [(k, "fea", d) for v in vs for d in v["disks"]]
-    tasks.sort(key=lambda x: 0 if x[1] == "geom" else 1)          # устойчиво: внутри вида - порядок частей и файла заданий
+    # устойчиво: колёса с предупреждениями, прочие колёса, диски; внутри - порядок частей и файла заданий
+    tasks.sort(key=lambda x: (0 if x[1] == "geom" else 1, 0 if x[1] == "geom" and (flags.get(x[2]["id"]) or {}).get("first") else 1))
     for k, _, _ in tasks:
         per[k]["left"] += 1
 
     def done(k):
         p = per[k]
         res = {w: {x: p["got"][w][x] for x in p["order"][w]} for w in whats}
-        _write_part(a, whats, k, p["vs"], res, time.time() - t0, dict(pooled=True))
+        extra = dict(pooled=True)
+        if "geom" in whats:
+            extra["wheel_priority"] = dict(rule=f"первыми - колёса с предсказанными предупреждениями impeller.py (M1s,отн > {WARN_M1S_REL}, "
+                                                f"D1s/D2 > {WARN_D1S_D2}; funnel_l2.wheel_flags)", error=flags_err,
+                                           first=[x for x in p["order"]["geom"] if (flags.get(x) or {}).get("first")],
+                                           flags={x: flags[x] for x in p["order"]["geom"] if x in flags})
+        _write_part(a, whats, k, p["vs"], res, time.time() - t0, extra)
 
     for k in shards:
         if per[k]["left"] == 0:
@@ -522,37 +769,176 @@ def _geom_row(y):
     return out
 
 
+def _as_list(x):
+    return [] if x is None else ([x] if isinstance(x, str) else list(x))
+
+
+def _expected_ids(doc, shards, k, w, stage=None):
+    """что должно быть в части k вида w по файлу заданий (деление mine - одно)"""
+    vs = mine(doc, shards, [k])
+    if w == "fea":
+        return [d["id"] for v in vs for d in v["disks"]]
+    return [s["id"] for v in vs for s in v["stages"] if w != "su2" or stage is None or s["stage_n"] == stage]
+
+
+def _stage_fp(doc):
+    """отпечаток колёс файла заданий: {вариант: [(id колеса, аргументы impeller.py)]} - колёса прежнего прогона годятся, только если
+    он совпал"""
+    return {v["key"]: [(s["id"], json.dumps(s["args"], sort_keys=True)) for s in v["stages"]] for v in doc["variants"]}
+
+
+def _gather(dirs, doc, cases_sha, shards, whats, lost, unreadable, superseded, src):
+    """части уровня 2 из папок задач: без _lost/ (неполные попытки после прерывания спота); часть, найденная несколько раз, - последняя
+    завершённая (полная по файлу заданий; порядок - finished_utc части, у частей без него - время файла); две завершённые с одним
+    временем и разным содержанием - отказ. cases_sha - sha256 файла заданий или набор допустимых (у колёс прежнего прогона - версии
+    файла заданий с теми же колёсами, _stage_fp сверен в merge)"""
+    cases_sha = {cases_sha} if isinstance(cases_sha, str) else set(cases_sha)
+    cand = {}
+    for base in dirs:
+        for p in sorted(glob.glob(os.path.join(base, "**", "funnel_l2_*.json"), recursive=True)):
+            rel = os.path.relpath(p, base)
+            if "_lost" in rel.split(os.sep)[:-1] or os.path.basename(os.path.normpath(base)) == "_lost":
+                # runs/<run_id>/_lost/a<N>/<задача>/ - что успела выгрузить потерянная попытка; нужна именно она - --in прямо в её папку
+                # (runs/<run_id>/_lost/a<N>/<задача>); и сам runs/<run_id> и runs/<run_id>/_lost в --in её не подмешивают
+                lost.append(os.path.join(os.path.basename(os.path.normpath(base)), rel))
+                continue
+            try:
+                d = json.load(open(p, encoding="utf-8"))
+            except (OSError, ValueError) as e:      # обрезанная выгрузка - не часть
+                unreadable.append(f"{_where(p)}: {type(e).__name__}")
+                continue
+            if not isinstance(d, dict) or d.get("level") != 2 or d.get("shards") != shards:
+                continue
+            for w in whats:
+                if w not in (d.get("results") or {}):
+                    continue
+                if d.get("cases_sha256") not in cases_sha:
+                    raise SystemExit(f"часть {p} посчитана по другому файлу заданий (sha256 {str(d.get('cases_sha256'))[:12]})" +
+                                     (" (колёса прежнего прогона - --geom-cases)" if src == "main" and w == "geom" else
+                                      " (--geom-cases: версия файла заданий, по которой шёл прогон, - например git show <коммит>:<путь>)"
+                                      if src == "geom" else ""))
+                stage = d.get("stage") if w == "su2" else None
+                pk = (w, d["shard"], stage, d.get("tag", "") if w == "su2" else "")
+                full = set(_expected_ids(doc, shards, d["shard"], w, stage)) <= set(d["results"][w])
+                cand.setdefault(pk, []).append(dict(order=(full, d.get("finished_utc") or "", os.path.getmtime(p)), path=p, d=d, full=full))
+    parts = {}
+    for pk, lst in cand.items():
+        lst.sort(key=lambda x: x["order"])
+        best = lst[-1]
+        same = [x for x in lst[:-1] if x["order"] == best["order"] and x["d"]["results"][pk[0]] != best["d"]["results"][pk[0]]]
+        if same:
+            raise SystemExit(f"часть {pk[1]} ({pk[0]}) найдена дважды с разным содержанием и одним временем: {same[0]['path']}, {best['path']}")
+        if len(lst) > 1:
+            superseded.append(dict(part=f"{pk[0]}:s{pk[1]}" + (f":st{pk[2]}" if pk[2] else "") + (f":{pk[3]}" if pk[3] else ""), source=src,
+                                   kept=_where(best["path"]), kept_complete=best["full"], dropped=[_where(x["path"]) for x in lst[:-1]]))
+        parts[pk] = best["d"]
+    return parts
+
+
+SENS_COLUMNS = {
+    "T_rim_upper": dict(key="upper_bound",
+                        rule=("чувствительность: диски осевых ступеней с ободом при температуре лопатки (*_upper) вместо «a» - прочность "
+                              "варианта (запас при 120 %, ресурс) при верхней границе температуры обода; перепад ступицы "
+                              f"{T_HUB_DROP:.0f} K сохранён, так что это граница температуры обода, а не самое тяжёлое поле диска "
+                              "(изотермический диск при T лопатки тяжелее); replaced - только заменённые диски; в вердикт и отбор не входит"),
+                        note=("при верхней границе температуры обода дисков осевых ступеней (обод = T лопатки, ступица -"
+                              f"{T_HUB_DROP:.0f} K) прочность не проходит: {{replaced}} - чувствительность, не отказ")),
+    "bore": dict(key="bore_sens",
+                 rule=(f"чувствительность: диски осевых ступеней с отверстием {R_BORE:g} R под сквозной вал или стяжку (*_bore, профиль "
+                       "уровня 1 без бобышки, обод «a») вместо сплошного - прочность варианта, если сквозь диск идёт вал или стяжка; "
+                       "replaced - только заменённые диски; в вердикт и отбор не входит"),
+                 note=(f"с отверстием {R_BORE:g} R под сквозной вал или стяжку (профиль уровня 1 без бобышки) прочность не проходит: "
+                       "{replaced}; σθ,ср / σ_d: {hoop} - такому ротору нужна бобышка отверстия (прибавка массы) или сплошной диск с "
+                       "цапфами на фланцах; чувствительность, не отказ")),
+    "iso": dict(key="isothermal", burst_tol=SENS_BURST_TOL,
+                rule=("чувствительность: диски осевых ступеней изотермические при T обода «a» (*_iso) - поле температур уровня 1 "
+                      "(strength_l1.disc_axial проверяет весь диск при T обода), без перепада ступицы уровня 2 (оценка frame3). Запас при "
+                      "120 % у такого диска - запас уровня 1 (у спроектированных по разрушению - 1,0 по построению; допуск этой колонки "
+                      f"SENS_BURST_TOL {SENS_BURST_TOL:g} - шум решения), сведения - ресурс. "
+                      "Термическое сжатие горячего обода, которое в вердикте снимает часть напряжений у обода, здесь нет; под ползучестью "
+                      "оно релаксирует (disk.py, creep.note). replaced - только заменённые диски; в вердикт и отбор не входит"),
+                note=("изотермический диск при T обода (поле уровня 1, без перепада ступицы) прочность не проходит: {replaced} - вердикт "
+                      f"держится на перепаде ступицы {T_HUB_DROP:.0f} K (оценка frame3; под ползучестью термические напряжения "
+                      "релаксируют); чувствительность, не отказ")),
+}
+
+
+def _sens_column(res, main, sens, kind, burst_tol=0.0):
+    """колонка чувствительности kind: диски вердикта, у которых есть диск-чувствительность kind, заменены им, прочие - как в вердикте;
+    прочность варианта по тем же правилам (PASS). replaced - запас и ресурс только заменённых дисков (меньшее по варианту может
+    давать диск, которого чувствительность не касается). burst_tol - допуск запаса (только isothermal). Нет дисков kind - None"""
+    sub = {d["of"]: x for x, d in sens.items() if d["sens"] == kind}
+    if not sub:
+        return None
+    fu = [res[sub.get(x, x)] for x in main]
+    bu = [y.get("burst_margin_120") for y in fu if y.get("burst_margin_120") is not None]
+    lu = [y.get("life_local_h") for y in fu if y.get("life_local_h") is not None]
+    ok = not (any("error" in y for y in fu) or len(bu) < len(fu))
+    rep = {x.split(":", 1)[1]: res[x] for x in sorted(sub.values())}
+    rb = {k: y["burst_margin_120"] for k, y in rep.items() if y.get("burst_margin_120") is not None}
+    rl = {k: y["life_local_h"] for k, y in rep.items() if y.get("life_local_h") is not None}
+    b_min = PASS["burst_120_min"] - burst_tol
+    return dict(burst_120_min=min(bu) if bu else None, life_h_min=min(lu) if lu else None,
+                pass_strength=bool(ok and (not bu or min(bu) >= b_min) and (not lu or min(lu) >= PASS["life_h_min"])),
+                replaced=dict(discs=list(rep), burst_120=rb, life_h=rl, burst_120_min=min(rb.values()) if rb else None,
+                              life_h_min=min(rl.values()) if rl else None,
+                              pass_strength=bool(not any("error" in y for y in rep.values()) and len(rb) == len(rep)
+                                                 and all(b >= b_min for b in rb.values())
+                                                 and all(t >= PASS["life_h_min"] for t in rl.values()))))
+
+
+def _num(x, n):
+    return "-" if x is None else (f"{x:.{n}f}" if isinstance(x, float) else str(x))
+
+
+def _fmt_replaced(c):
+    """текст пометки колонки: запас и ресурс заменённых дисков, рядом - меньшее по варианту"""
+    rp = c["replaced"]
+    disc = ", ".join(f"{k} запас {_num(rp['burst_120'].get(k), 3)}, ресурс {_num(rp['life_h'].get(k), 0)} ч" for k in rp["discs"])
+    return f"{disc} (меньшее по варианту: запас {_num(c['burst_120_min'], 3)}, ресурс {_num(c['life_h_min'], 0)} ч)"
+
+
 def merge(a):
     doc = json.load(open(a.cases, encoding="utf-8"))
     whats = a.what.split(",")
-    parts = {}            # ключ части: (что, номер части, ступень, метка половины точек) - у su2 уровня 3 на часть несколько задач
-    lost = []
-    for p in sorted(glob.glob(os.path.join(a.inp, "**", "funnel_l2_*.json"), recursive=True)):
-        if "_lost" in os.path.relpath(p, a.inp).split(os.sep)[:-1]:
-            # runs/<run_id>/_lost/a<N>/<задача>/ - что успела выгрузить попытка, потерянная при прерывании спота (раннер повторил
-            # задачу); итог - папка задачи. Нужна именно потерянная попытка - --in прямо в её папку
-            lost.append(os.path.relpath(p, a.inp))
-            continue
-        d = json.load(open(p, encoding="utf-8"))
-        if d.get("level") != 2 or d.get("shards") != a.shards:
-            continue
-        for w in whats:
-            if w in d["results"]:
-                pk = (w, d["shard"], d.get("stage") if w == "su2" else None, d.get("tag", "") if w == "su2" else "")
-                if pk in parts and parts[pk]["results"][w] != d["results"][w]:
-                    raise SystemExit(f"часть {d['shard']} ({w}) задана дважды с разным содержанием: {p}")
-                if d["cases_sha256"] != _sha(a.cases):
-                    raise SystemExit(f"часть {p} посчитана по другому файлу заданий")
-                parts[pk] = d
-    problems = []
+    lost, unreadable, superseded, problems = [], [], [], []
+    # --geom-cases - один файл заданий прежнего прогона или несколько версий одного файла (например, текущая и та, что была в клоне
+    # ветки при запуске: git show <коммит>:<путь>); у каждой колёса и аргументы impeller.py должны совпасть с --cases
+    geom_cases = _as_list(getattr(a, "geom_cases", None))
+    geom_in = _as_list(getattr(a, "geom_in", None))
+    if bool(geom_cases) != bool(geom_in):
+        raise SystemExit("--geom-in и --geom-cases задаются вместе")
+    geom_doc, geom_shards = None, getattr(a, "geom_shards", None) or a.shards
+    if geom_cases:
+        if "geom" not in whats:
+            raise SystemExit("--geom-in без geom в --what")
+        fa = _stage_fp(doc)
+        for gc in geom_cases:
+            gd = json.load(open(gc, encoding="utf-8"))
+            fb = _stage_fp(gd)
+            diff = sorted(k for k in set(fa) | set(fb) if fa.get(k) != fb.get(k))
+            if diff:                              # колёса прежнего прогона - только при тех же колёсах и аргументах impeller.py
+                raise SystemExit(f"колёса в {os.path.basename(gc)} и {os.path.basename(a.cases)} разные: {diff[:5]}")
+            geom_doc = geom_doc or gd
+    # ключ части: (что, номер части, ступень, метка половины точек) - у su2 уровня 3 на часть несколько задач
+    main_whats = [w for w in whats if not (geom_doc and w == "geom")]
+    parts = _gather(_as_list(a.inp), doc, _sha(a.cases), a.shards, main_whats, lost, unreadable, superseded, "main")
+    if geom_doc:
+        gparts = _gather(geom_in, geom_doc, {_sha(x) for x in geom_cases}, geom_shards, ["geom"], lost, unreadable, superseded, "geom")
+        parts.update(gparts)
     for w in whats:
+        S = geom_shards if (geom_doc and w == "geom") else a.shards
         have = {pk[1] for pk in parts if pk[0] == w}
-        miss = [k for k in range(a.shards) if k not in have]
+        miss = [k for k in range(S) if k not in have]
         if miss:
             problems.append(f"{w}: нет частей {miss}")
-    codes = sorted({json.dumps(d.get("code_sha256"), sort_keys=True) for d in parts.values()})
-    if len(codes) > 1:
-        problems.append(f"части посчитаны разным кодом ({len(codes)} отпечатка code_sha256)")
+    # один отпечаток кода: на каждый вид; колёса прежнего прогона (--geom-in) - свой код, проверяемый совпадением колёс
+    code_by = {}
+    for pk, d in parts.items():
+        code_by.setdefault("geom" if (geom_doc and pk[0] == "geom") else "main", set()).add(json.dumps(d.get("code_sha256"), sort_keys=True))
+    for grp, cs in code_by.items():
+        if len(cs) > 1:
+            problems.append(f"части посчитаны разным кодом ({len(cs)} отпечатка code_sha256" + (", колёса прежнего прогона" if grp == "geom" else "") + ")")
     unchecked_what = ("прочность колеса компрессора", "прочность керамического колеса")
     got = {w: {} for w in whats}
     for pk, d in parts.items():
@@ -567,8 +953,11 @@ def merge(a):
     rows = []
     for v in doc["variants"]:
         exp = dict(geom=[s["id"] for s in v["stages"]], su2=[s["id"] for s in v["stages"]], fea=[d["id"] for d in v["disks"]])
+        sens = {d["id"]: d for d in v["disks"] if d.get("sens")}
         r = dict(key=v["key"], arch=v["arch"], niche=v["niche"], score_l1=v["score_l1"], eta_th_shaft_pct=v["eta_th_shaft_pct"], fails=[],
                  notes=[])
+        if v.get("rotor_join"):
+            r["rotor_join"] = v["rotor_join"]
         for w in whats:
             gone = [x for x in exp[w] if x not in got[w]]
             if gone:
@@ -589,12 +978,14 @@ def merge(a):
             r["strength_unchecked"] = unchecked
             r["notes"].append(f"прочность не проверена (нет свойств материала или критерия): {', '.join(unchecked)}")
         if "fea" in whats:
-            f = [got["fea"].get(x) or {} for x in exp["fea"]]
+            res = {x: got["fea"].get(x) or {} for x in exp["fea"]}
+            main = [x for x in exp["fea"] if x not in sens]
+            f = [res[x] for x in main]
             bm = [x.get("burst_margin_120") for x in f if x.get("burst_margin_120") is not None]
             life = [x.get("life_local_h") for x in f if x.get("life_local_h") is not None]
             r["fea"] = {x.split(":", 1)[1]: {k: (round(y[k], 3) if isinstance(y.get(k), float) and y[k] < 1e9 else y.get(k))
                                               for k in ("burst_margin_120", "life_local_h", "vm_max_MPa", "error") if k in y}
-                        for x, y in zip(exp["fea"], f)}
+                        for x, y in res.items()}
             r["burst_120_min"] = min(bm) if bm else None
             r["life_h_min"] = min(life) if life else None
             if any("error" in x for x in f) or len(bm) < len(f):
@@ -603,6 +994,38 @@ def merge(a):
                 r["fails"].append(f"запас по разрушению при 120 % {min(bm):.2f} < {PASS['burst_120_min']}")
             if life and min(life) < PASS["life_h_min"]:
                 r["fails"].append(f"ресурс по ползучести {min(life):.0f} ч < {PASS['life_h_min']:.0f}")
+            hoop = {d["id"]: d["case"]["design"]["hoop_over_sigma_d"] for d in v["disks"]
+                    if (d["case"].get("design") or {}).get("hoop_over_sigma_d")}
+            strength_failed = any(x.startswith(("запас", "ресурс", "CalculiX")) for x in r["fails"])
+            for kind, col in SENS_COLUMNS.items():
+                c = _sens_column(res, main, sens, kind, col.get("burst_tol", 0.0))
+                if c is None:
+                    continue
+                if kind == "bore":
+                    c["hoop_over_sigma_d"] = {x.split(":", 1)[1]: hoop[x] for x in sens if sens[x]["sens"] == kind and x in hoop}
+                r[col["key"]] = c
+                if not c["pass_strength"] and not strength_failed:
+                    r["notes"].append(col["note"].format(replaced=_fmt_replaced(c),
+                                                         hoop=", ".join(f"{k} {h}" for k, h in (c.get("hoop_over_sigma_d") or {}).items())))
+            # сборный ротор (стяжка): вердикт по сплошному диску турбины газогенератора верен, только если стяжка заканчивается в цапфе
+            # диска (решение 04.12.2026, рекомендуемое); стяжка сквозь диск - диск *_bore, его итог рядом (ограничение уровню 3)
+            tb = next((x for x in sens if sens[x]["sens"] == "bore" and sens[x]["of"].endswith(":turb_disc")), None)
+            if v.get("rotor_join") == "сборный" and tb:
+                y = res[tb]
+                ok_b = (y.get("burst_margin_120") or 0) >= PASS["burst_120_min"] and (y.get("life_local_h") is None or
+                                                                                    y["life_local_h"] >= PASS["life_h_min"])
+                r["tie_bolt"] = dict(stub_end_required=not ok_b, turb_disc_bore=dict(burst_120=y.get("burst_margin_120"),
+                                                                                     life_h=y.get("life_local_h")))
+                if not ok_b and not strength_failed:
+                    r["notes"].append("сборный ротор: вердикт по сплошному диску турбины верен, только если стяжка заканчивается в цапфе "
+                                      "диска и не проходит сквозь него; стяжка сквозь диск (turb_disc_bore) - запас "
+                                      f"{_num(y.get('burst_margin_120'), 3)}, ресурс {_num(y.get('life_local_h'), 0)} ч, не проходит - ограничение уровню 3")
+            # задания прежнего вида (диск вердикта с отверстием): почему запас ниже 1,0 при σ_d уровня 1 - рядом с числом
+            low = [x for x in main if (res[x].get("burst_margin_120") or 9) < PASS["burst_120_min"] and hoop.get(x, 1.0) > 1.001]
+            if low:
+                r["notes"].append("диск осевой ступени с отверстием: σθ,ср / σ_d уровня 1 по равновесию полудиска - " +
+                                  ", ".join(f"{x.split(':', 1)[1]} {hoop[x]}" for x in low) +
+                                  " (уровень 1 проектирует диск без отверстия: σθ = σ_d)")
         if "su2" in whats:
             s = [got["su2"].get(x) or [] for x in exp["su2"]]
             r["su2_done"] = sum(1 for x in s if any(y.get("char_summary") for y in x))
@@ -619,18 +1042,33 @@ def merge(a):
             l3.append(r["key"]); per_arch[r["arch"]] += 1
     os.makedirs(a.out_dir, exist_ok=True)
     no_mesh = any(r.get("no_mesh") for pk, d in parts.items() if pk[0] == "geom" for r in d["results"]["geom"].values())
+    timeouts = sorted(x for pk, d in parts.items() if pk[0] == "geom" for x, y in d["results"]["geom"].items() if y.get("rc") == "timeout")
     out = dict(title="уровень 2: итог", date=_today(), status="оценка" if not problems else "неполно",
                method=("колёса - impeller.py --case custom (STEP" + (", без сетки - локальная проба" if no_mesh else " и сетка канала") +
                        "); диски - disk.py (CalculiX, осесимметричная модель, сетка " + f"{MESH_L2['nr']}×{MESH_L2['nz']}" +
-                       "; диски осевых ступеней - равнопрочный профиль, обод при температуре лопатки - верхняя граница); SU2 - "
-                       "char_points.py (если задано). Всё - оценка"),
+                       "); " + DISC_RULE + "; колонки чувствительности: upper_bound (*_upper), bore_sens (*_bore), isothermal (*_iso); "
+                       "SU2 - char_points.py (если задано). Всё - оценка"),
                software=f"python {sys.version.split()[0]}; impeller.py, disk.py (ccx), char_points.py узлов платформы",
-               code_sha256=next((d.get("code_sha256") for d in parts.values() if d.get("code_sha256")), None),
-               inputs=[dict(file=os.path.basename(a.cases), sha256=_sha(a.cases), source=doc.get("input"))]
+               code_sha256=next((d.get("code_sha256") for pk, d in parts.items() if d.get("code_sha256") and not (geom_doc and pk[0] == "geom")),
+                                None),
+               inputs=[dict(file=os.path.basename(a.cases), sha256=_sha(a.cases), source=doc.get("input"), dirs=[_where(x, 2) for x in _as_list(a.inp)])]
+               + ([dict(file=[os.path.basename(x) for x in geom_cases], sha256=[_sha(x) for x in geom_cases], role="колёса прежнего прогона (--geom-in)",
+                        dirs=[_where(x, 2) for x in geom_in], shards=geom_shards, stages_same=True,
+                        parts_cases_sha256=sorted({d.get("cases_sha256") for pk, d in parts.items() if pk[0] == "geom"}),
+                        code_sha256=next((d.get("code_sha256") for pk, d in parts.items() if pk[0] == "geom"), None))] if geom_doc else [])
                + [dict(part=f"{pk[0]}:s{pk[1]}" + (f":st{pk[2]}" if pk[2] else "") + (f":{pk[3]}" if pk[3] else ""), seconds=d.get("seconds"),
-                       nproc=d.get("nproc"), max_child_rss_MB=d.get("max_child_rss_MB")) for pk, d in sorted(parts.items(), key=lambda x: str(x[0]))],
-               skipped_lost=lost, whats=whats, shards=a.shards,
+                       nproc=d.get("nproc"), max_child_rss_MB=d.get("max_child_rss_MB"), finished_utc=d.get("finished_utc"))
+                  for pk, d in sorted(parts.items(), key=lambda x: str(x[0]))],
+               skipped_lost=lost, superseded=superseded, unreadable=unreadable, geom_timeouts=timeouts, whats=whats, shards=a.shards,
                completeness=dict(ok=not problems, problems=problems), pass_rule=PASS, n=len(rows), n_pass=len(ok),
+               **{col["key"]: (dict(rule=col["rule"], n=len(cr), n_pass_strength=sum(1 for r in cr if r[col["key"]]["pass_strength"]))
+                               if cr else None)
+                  for col in SENS_COLUMNS.values() for cr in [[r for r in rows if col["key"] in r]]},
+               tie_bolt=dict(rule=("сборный ротор: вердикт по сплошному диску турбины газогенератора - при стяжке, которая заканчивается в "
+                                   "цапфе диска (решение 04.12.2026, рекомендуемое); stub_end_required - стяжка сквозь диск (turb_disc_bore) "
+                                   "прочность не проходит: ограничение конструкции уровню 3"),
+                             n=sum(1 for r in rows if "tie_bolt" in r),
+                             stub_end_required=[r["key"] for r in rows if (r.get("tie_bolt") or {}).get("stub_end_required")]),
                l3_select=l3, l3_rule="прошедшие по убыванию оценки уровня 1, не больше 2 на архетип, до 10 (не меньше 5 - иначе точка остановки)",
                l3_select_strength_unchecked=[r["key"] for r in rows if r["key"] in l3 and r.get("strength_unchecked")],
                strength_unchecked_rule=("колёса из материала без свойств в materials.json (Al) и керамические disk.py не считает: вариант не "
@@ -644,12 +1082,15 @@ def merge(a):
 
 
 def probe(workers=4, input_path=None, top=10, ranks=None, cases_out=None, results_out=None, tmp_root=None, jobs_note=None, mesh=False,
-          wheel_timeout=WHEEL_TIMEOUT_S):
+          wheel_timeout=WHEEL_TIMEOUT_S, what="geom,fea"):
     """короткая локальная проба (решение владельца: локально - только пробы): варианты отбора уровня 1 -> задания -> геометрия колёс
     и disk.py, 2 части -> слияние -> итог пробы. По умолчанию - как раньше: отобранные пробой уровня 1 (funnel_l1_top50.json, до 10)
     -> l2_cases_probe_KV-3.json, funnel_l2_probe_results.json, колёса - только STEP (--no-mesh). input_path, ranks (div_rank),
     cases_out, results_out - проба по другому отбору (например, L1 v3) без порчи файлов прежней пробы; mesh - колёса со STEP и сеткой
-    coarse, как в задаче AWS (время колеса - для сметы make_jobs_l23.py); tmp_root - где STEP, сетки и рабочие папки (удаляются)"""
+    coarse, как в задаче AWS (время колеса - для сметы make_jobs_l23.py); tmp_root - где STEP, сетки и рабочие папки (удаляются);
+    what="fea" - только диски (disk.py), без колёс: проба прочности по новым заданиям (минуты на 4 ядрах)"""
+    if what not in ("geom,fea", "fea"):
+        raise ValueError(f"проба: what {what!r} - geom,fea или fea")
     input_path = input_path or os.path.join(HERE, "funnel_l1_top50.json")
     cases = cases_out or os.path.join(HERE, "l2_cases_probe_KV-3.json")
     results_out = results_out or os.path.join(HERE, "funnel_l2_probe_results.json")
@@ -661,10 +1102,10 @@ def probe(workers=4, input_path=None, top=10, ranks=None, cases_out=None, result
     tmp = tempfile.mkdtemp(prefix="l2_probe_", dir=tmp_root)
     try:
         t0, load0 = time.time(), [round(x, 1) for x in os.getloadavg()]
-        run(argparse.Namespace(cases=cases, what="geom,fea", shards=2, shard="all", workers=workers, level="coarse", no_mesh=not mesh,
+        run(argparse.Namespace(cases=cases, what=what, shards=2, shard="all", workers=workers, level="coarse", no_mesh=not mesh,
                                wheel_timeout=wheel_timeout, base_strategy=None, job_max_min=60.0, dry=False, stage=None, pfracs=None,
                                tag="", work=os.path.join(tmp, "w"), out=os.path.join(tmp, "parts")))
-        rc = merge(argparse.Namespace(cases=cases, inp=os.path.join(tmp, "parts"), what="geom,fea", shards=2, out_dir=tmp))
+        rc = merge(argparse.Namespace(cases=cases, inp=os.path.join(tmp, "parts"), what=what, shards=2, out_dir=tmp))
         r = json.load(open(os.path.join(tmp, "funnel_l2_results.json"), encoding="utf-8"))
         # время по колёсам и дискам - для сметы задач geom+fea (make_jobs_l23.py)
         tm = dict(geom_s={}, geom_cpu={}, geom_rss=[], fea_s=[], rss=[])
@@ -676,8 +1117,8 @@ def probe(workers=4, input_path=None, top=10, ranks=None, cases_out=None, result
             tm["geom_rss"] += [x.get("maxrss_MB") for x in pr.get("geom", {}).values() if x.get("maxrss_MB") is not None]
             tm["fea_s"] += [x.get("seconds") for x in pr.get("fea", {}).values() if x.get("seconds") is not None]
             tm["rss"].append(d.get("max_child_rss_MB"))
-        what_geom = "STEP и сетка coarse" if mesh else "STEP без сетки"
-        r["timing"] = dict(wall_s=round(time.time() - t0, 1), workers=workers, geom_mesh=bool(mesh), geom_s=sorted(tm["geom_s"].values()),
+        what_geom = ("без колёс" if what == "fea" else "STEP и сетка coarse" if mesh else "STEP без сетки")
+        r["timing"] = dict(wall_s=round(time.time() - t0, 1), workers=workers, geom_mesh=bool(mesh) and what != "fea", geom_s=sorted(tm["geom_s"].values()),
                            geom_s_by_wheel=tm["geom_s"], geom_cpu_s_by_wheel=tm["geom_cpu"],
                            geom_maxrss_MB=(max(tm["geom_rss"]) if tm["geom_rss"] else None), fea_disk_s=sorted(tm["fea_s"]),
                            max_child_rss_MB=max((x for x in tm["rss"] if x is not None), default=None), cpu_count=os.cpu_count(),
@@ -692,10 +1133,10 @@ def probe(workers=4, input_path=None, top=10, ranks=None, cases_out=None, result
         r["title"] = (f"уровень 2: короткая локальная проба (отобранные пробой уровня 1; геометрия - {what_geom}, disk.py)" if default else
                       f"уровень 2: короткая локальная проба по {os.path.basename(input_path)} ({doc['n_variants']} вар.; геометрия - "
                       f"{what_geom}, disk.py)")
-        r["probe_note"] = (f"локальная проба на {workers} ядрах: колёса - {what_geom}" + ("" if mesh else " (--no-mesh)") +
+        r["probe_note"] = (f"локальная проба на {workers} ядрах: колёса - {what_geom}" + ("" if mesh or what == "fea" else " (--no-mesh)") +
                            ", SU2 не считался; полный уровень 2 - задачи AWS " + (jobs_note or "jobs_l2.json по 50 разным слитого уровня 1"))
         r["probe_input"] = dict(file=_rel(input_path), sha256=_sha(input_path), ranks=(sorted({int(x) for x in ranks}) if ranks else None),
-                                top=top, cases=_rel(cases), mesh=bool(mesh))
+                                top=top, cases=_rel(cases), cases_sha256=_sha(cases), mesh=bool(mesh), what=what)
         with open(results_out, "w", encoding="utf-8") as fh:
             json.dump(r, fh, ensure_ascii=False, indent=1)
         return rc
@@ -718,6 +1159,7 @@ def main(argv=None):
     pb.add_argument("--jobs-note", default=None, help="какой файл задач AWS - полный уровень 2 (в probe_note)")
     pb.add_argument("--mesh", action="store_true", help="колёса со STEP и сеткой coarse, как в задаче AWS (время колеса - для сметы)")
     pb.add_argument("--wheel-timeout", type=float, default=WHEEL_TIMEOUT_S)
+    pb.add_argument("--what", default="geom,fea", choices=["geom,fea", "fea"], help="fea - только диски (без колёс)")
     p = sp.add_parser("prepare")
     p.add_argument("--input", required=True)
     p.add_argument("--top", type=int, default=50)
@@ -745,10 +1187,17 @@ def main(argv=None):
     r.add_argument("--out", default=os.environ.get("GTU_OUT", "."))
     m = sp.add_parser("merge")
     m.add_argument("--cases", required=True)
-    m.add_argument("--in", dest="inp", required=True)
+    m.add_argument("--in", dest="inp", required=True, nargs="+", action="extend",
+                   help="папки задач runs/<run_id>/<задача> (несколько; _lost/ внутри пропускается)")
     m.add_argument("--what", default="geom,fea")
     m.add_argument("--shards", type=int, required=True)
     m.add_argument("--out-dir", required=True)
+    m.add_argument("--geom-in", nargs="+", action="extend", default=None,
+                   help="колёса (geom) из частей прежнего прогона - папки его задач; с --geom-cases")
+    m.add_argument("--geom-cases", nargs="+", action="extend", default=None,
+                   help="файл заданий прежнего прогона или несколько его версий (например, git show <коммит запуска>:<путь>): колёса "
+                        "каждой должны совпасть с --cases; часть колёс принимается по sha256 любой из них")
+    m.add_argument("--geom-shards", type=int, default=None, help="частей прежнего прогона (по умолчанию --shards)")
     a = ap.parse_args(argv)
     ranks = [int(x) for x in a.ranks.split(",") if x.strip()] if getattr(a, "ranks", None) else None
     if a.cmd == "prepare":
@@ -758,7 +1207,7 @@ def main(argv=None):
     if a.cmd == "run":
         return run(a)
     if a.cmd == "probe":
-        return probe(a.workers, a.input, a.top, ranks, a.cases_out, a.out, a.tmp, a.jobs_note, a.mesh, a.wheel_timeout)
+        return probe(a.workers, a.input, a.top, ranks, a.cases_out, a.out, a.tmp, a.jobs_note, a.mesh, a.wheel_timeout, a.what)
     return merge(a)
 
 

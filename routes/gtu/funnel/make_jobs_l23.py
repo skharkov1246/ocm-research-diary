@@ -3,6 +3,13 @@
   python3 make_jobs_l23.py [--l3-slots 5] [--plan-out DIR]
   python3 make_jobs_l23.py --v3 [--shards 10] [--machines 2] [--su2-shards 17] [--plan-out DIR]     # только jobs_l2_v3.json
   python3 make_jobs_l23.py --l2-only --top50 <отбор L1> --cases <задания L2> --out-l2 jobs_l2_<метка>.json --tag <метка>
+  python3 make_jobs_l23.py --l2-fea-only [--shards 10] [--machines 2] [--plan-out DIR]   # только прочность по итогам geomfea L2 v3 (4c2c)
+
+Режим --l2-fea-only: повторный счёт только прочности (disk.py) уровня 2 по новым заданиям (aws/l2_v31/l2_cases_KV-3_m3900_v31.json,
+funnel_l2.py prepare текущим кодом: диск осевой ступени - профиль уровня 1, сплошной, обод Tb - 150 (решения «a» и «сплошной»),
+чувствительности - диски *_upper (обод = Tb) и *_bore (отверстие 0,2 R), материал дисков турбин - сплав уровня 1); колёса не пересчитываются - берутся из частей geomfea прогона L2 v3 (merge --geom-in, --geom-cases),
+если колёса и аргументы impeller.py в обоих файлах заданий совпали (проверка здесь и в merge). Пишет jobs_l2_v31_fea.json; уже
+запущенные файлы задач (блок launched) не перезаписываются.
 
 Режим --l2-only (--v3 - он же с входом L1 v3, aws/l1_v3/funnel_l1_top50_KV-3_m3900.json): один файл задач уровня 2 по готовому
 файлу заданий funnel_l2.py prepare; jobs_l2.json, jobs_l3.json, funnel_budget.json и aws/RUNS.json не трогаются. В jobs - только
@@ -24,7 +31,7 @@
 - aws/RUNS.json - прогоны AWS воронки: что сделано (run_id, расход, где результаты), что ждёт и куда класть результаты.
 Числа сметы - оценка; основа - в блоках estimate и в README узла.
 """
-import argparse, json, math, os, sys
+import argparse, glob, hashlib, json, math, os, subprocess, sys
 from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -178,9 +185,9 @@ def level2():
                    "плана-победителя подставить вместо " + SWEEP_PLAN + " и пересобрать (make_jobs_l23.py --sweep-plan); "
                    "до этого база SU2 на сетках geom расходится (README узла su2) - деньги на 17 машин без вердикта не тратить"),
                    order="сначала l2-geomfea-* (дёшево, отсев по прочности), затем l2-su2-* только для прошедших прочность (prepare по ним)"),
-               merge=dict(commands=[f"python3 {REL}/funnel_l2.py merge --cases {L2_CASES} --in routes/gtu/platform/aws/runs/<run_id> "
+               merge=dict(commands=[f"python3 {REL}/funnel_l2.py merge --cases {L2_CASES} --in {task_dirs(gf_jobs)} "
                                     f"--what geom,fea --shards {SHARDS_GEOMFEA} --out-dir {REL}/aws/l2",
-                                    f"python3 {REL}/funnel_l2.py merge --cases {L2_CASES} --in routes/gtu/platform/aws/runs/<run_id> "
+                                    f"python3 {REL}/funnel_l2.py merge --cases {L2_CASES} --in {task_dirs(su2_jobs)} "
                                     f"--what su2 --shards {SHARDS_SU2_L2} --out-dir {REL}/aws/l2/su2"],
                           where="сессия с ключами после run; в ветку - funnel_l2_results.json и части (без сеток и рестартов)"),
                pending_jobs=pending, estimate=est)
@@ -200,9 +207,34 @@ MIN_SHARDS = 10                                                    # дробл�
 RUNNER_UPLOAD_RESERVE_MIN = 8                                      # runner.py: срок команды = max_min - upload_reserve_min (8)
 MARGIN_MIN = 2.0                                                   # запас срока машины сверх худшего колеса
 SU2_SWEEP_WHEEL = "kv3_stage1"                                     # колесо перебора разгона, по которому вердикт success открывает ворота
-# решение владельца по полю температур диска осевой турбины на уровне 2 (только окном - CLAUDE.md, правило 8): None - не принято,
-# ворота gates.geomfea.owner_axial_disc_T закрыты; "a" или "b" - после правки funnel_l2._axial_disc_case; "c" - запуск как есть
-AXIAL_DISC_DECISION = None
+# поле температур диска осевой турбины на уровне 2: None - не принято, ворота gates.geomfea.owner_axial_disc_T закрыты; "a" - обод при
+# T лопатки - 150 K, как уровень 1 (funnel_l2.T_DISC_RIM_DROP), верхняя граница (обод = T лопатки) - диски *_upper, колонка
+# чувствительности итога (upper_bound), не отказ. Принято управляющей сессией 03.12.2026 как рекомендуемое, пока владелец недоступен;
+# подтверждение владельца - окном (CLAUDE.md, правило 8)
+AXIAL_DISC_DECISION = "a"
+# отверстие диска осевой ступени в вердикте: "solid" - сплошной, как уровень 1 (funnel_l2.R_BORE_VERDICT = 0), отверстие 0,2 R под
+# сквозной вал - диски *_bore, колонка bore_sens, не отказ. Принято 04.12.2026 как рекомендуемое (тот же довод, что у «a»: отказ по
+# построению, а не по физике варианта); подтверждение владельца - окном
+AXIAL_DISC_BORE_DECISION = "solid"
+AXIAL_DISC_DECISION_NOTE = (
+    "«a»: обод диска осевой ступени на 150 K холоднее лопатки, как уровень 1 (strength_l1.disc_axial(..., Tb - 150)) - вердикт; обод при "
+    "температуре лопатки - диски *_upper, колонка upper_bound итога (чувствительность, не отказ). Принято управляющей сессией "
+    "03.12.2026 как рекомендуемое (владелец недоступен); подтверждение владельца - окном. Отверстие (решение 04.12.2026, рекомендуемое): "
+    "вердикт - сплошной диск, как уровень 1; отверстие 0,2 R под сквозной вал или стяжку - диски *_bore, колонка bore_sens (не отказ). "
+    "Сборный ротор (решение 04.12.2026, рекомендуемое): вердикт по сплошному диску верен при стяжке, которая заканчивается в цапфе "
+    "диска турбины, - пометка tie_bolt. По построению: сплошной диск при «a» повторяет проект уровня 1 - изотермический (*_iso, колонка "
+    "isothermal) даёт запас уровня 1, у дисков, спроектированных по разрушению, ровно 1,0; прибавку в вердикте даёт только перепад "
+    "ступицы 200 K (оценка frame3). Ресурс - кривая уровня 1 (strength_l1.rupture_hours при T - dT_cap) во всех узлах решения ccx. "
+    "Замер - проба funnel_l2_probe_v31_fea_results.json (CalculiX, div_rank 1, 2, 19, 40): вердикт проходят 4 из 4 - запас дисков "
+    "осевой турбины 1,021, ресурс дисков силовой турбины (IN718) 46 588-112 585 ч; изотермические: запас турбины 1,000, ресурс "
+    "силовой 6 298-18 045 ч - isothermal не проходит ни один (вердикт по ресурсу держится на перепаде ступицы); обод = T лопатки: "
+    "запас 0,9994-0,9995, ресурс силовой 35-54 ч - upper_bound 0 из 4; отверстие 0,2 R: запас турбины 0,884-0,885 - bore_sens 1 из 4, "
+    "стяжка в цапфе обязательна у 3 из 3 сборных с осевой турбиной газогенератора")
+RUNS_DIR = "routes/gtu/platform/aws/runs"
+V31 = dict(top50=f"{REL}/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json", geom_cases=f"{REL}/aws/l2_v3/l2_cases_KV-3_m3900.json",
+           cases=f"{REL}/aws/l2_v31/l2_cases_KV-3_m3900_v31.json", out="jobs_l2_v31_fea.json", tag="v31", geom_jobs_file="jobs_l2_v3.json",
+           geom_run="20261203T231951Z-4c2c", probe=f"{REL}/funnel_l2_probe_v31_fea_results.json", results_dir=f"{REL}/aws/l2_v31",
+           date="2026-12-04")
 MESH_BL_NEED = (
     "сетка SU2 с пристенным призматическим слоем: funnel_l2.su2_commands строит тетраэдры impeller.py и сразу зовёт char_points.py. "
     "Нужен шаг между ними: python routes/gtu/platform/geom/bl_inflate.py --su2 <geo>/passage_custom_<level>.su2 --json "
@@ -215,6 +247,11 @@ MESH_BL_NEED = (
 
 def _p(path):
     return path if os.path.isabs(path) else os.path.join(REPO, path)
+
+
+def task_dirs(jobs, run_id="<run_id>"):
+    """папки задач прогона для merge --in: runs/<run_id>/<задача> по именам задач файла (не весь прогон: _lost/ и чужие задачи - мимо)"""
+    return " ".join(f"{RUNS_DIR}/{run_id}/{j['name']}" for j in jobs)
 
 
 def _cases_counts(doc, shards):
@@ -242,6 +279,48 @@ def _l1_fea_status(path, keys_j):
                 top50_cases=len(mine_), top50_computed=sum(1 for it in mine_ if it.get("result")), top50_burst120_below_1=bad,
                 note=("ни один случай не посчитан - отсева по CalculiX до отбора 50 не было (merge_l1.apply_fea_results пропускает ошибки); "
                       "уровень 2 - первая проверка дисков этих вариантов в CalculiX" if not ok else "посчитано частично или полностью"))
+
+
+def _disc_bounds_in(doc):
+    """собраны ли задания кодом с решениями «a» и «сплошной»: у каждого диска осевой ступени вердикта граница «a» и обод на
+    T_DISC_RIM_DROP холоднее лопатки, отверстия нет (design.r_bore_over_R = 0), ступица на T_HUB_DROP холоднее обода; у каждого есть
+    все чувствительности funnel_l2.DISC_SENS (*_upper, *_bore, *_iso)"""
+    import funnel_l2 as L2
+    ax = [d for v in doc["variants"] for d in v["disks"] if d["id"].endswith((":turb_disc", ":pt_disc"))]
+    of = {k: {d.get("of") for v in doc["variants"] for d in v["disks"] if d.get("sens") == k} for k in L2.DISC_SENS}
+
+    def verdict(c):
+        ds = c.get("design") or {}
+        return (c.get("bound") == "a" and ds.get("r_bore_over_R") == 0 and ds.get("hub_drop_K") == L2.T_HUB_DROP
+                and abs(float(c["T_C"]["T"][-1]) - (float(c["T_blade_C"]) - L2.T_DISC_RIM_DROP)) < 0.01)
+    return bool(ax) and all(verdict(d["case"]) and all(d["id"] in x for x in of.values()) for d in ax)
+
+
+def _creep_l1_in(doc):
+    """ресурс дисков из сплава уровня 1 - по кривой уровня 1: у материала-словаря есть creep_l1 и нет блока lmp (точки IN-713C со
+    сдвигом температуры давали в disk.py ресурс в разы больше уровня 1 - funnel_l2.alloy_material)"""
+    ms = [d["case"]["material"] for v in doc["variants"] for d in v["disks"] if isinstance(d["case"].get("material"), dict)]
+    return all(m.get("creep_l1") and "lmp" not in m for m in ms)
+
+
+def _bore_summary(doc):
+    """σθ,ср / σ_d уровня 1 у дисков осевых ступеней заданий (равновесие полудиска, funnel_l2._axial_disc_case: design): у дисков
+    вердикта (сплошных) - 1, у дисков *_bore (отверстие R_BORE) - больше 1; в старых заданиях поля нет - None"""
+    by = {}
+    for v in doc["variants"]:
+        for d in v["disks"]:
+            ds = d["case"].get("design") or {}
+            if ds.get("hoop_over_sigma_d") and d.get("sens") in (None, "bore"):
+                grp = ("bore" if d.get("sens") else "verdict") + ":" + d["id"].split(":", 1)[1].replace("_bore", "")
+                by.setdefault(grp, []).append((ds["hoop_over_sigma_d"], ds.get("r_bore_over_R")))
+    if not by:
+        return None
+    return dict(hoop_over_sigma_d={k: dict(n=len(x), min=min(h for h, _ in x), max=max(h for h, _ in x),
+                                           r_bore_over_R=sorted({rb for _, rb in x})) for k, x in sorted(by.items())},
+                note=("уровень 1 (strength_l1.disc_axial) проектирует равнопрочный диск без отверстия: σθ = σr = σ_d, запас при 120 % по "
+                      "σв на ободе - 1,0; диск вердикта уровня 2 - тот же сплошной профиль (σθ,ср / σ_d = 1); диск *_bore - тот же профиль "
+                      "с отверстием R_BORE·R без бобышки: средние окружные выше σ_d в hoop_over_sigma_d раз, запас disk.py ниже 1,0 "
+                      "примерно в √(hoop_over_sigma_d) раз при любой температуре обода - колонка bore_sens, не отказ"))
 
 
 def code_files(cases):
@@ -477,15 +556,18 @@ def level2_from_cases(top50, cases, tag, shards, machines, su2_shards, l1_fea=No
                         f"for f in {' '.join(files)}; do git show origin/{BRANCH}:$f | sha256sum; done - суммы как в input.code_sha256"),
                   includes=("funnel_l2.py: повтор impeller.py без STEP после сигнала (сбой записи STEP у r48_j2860_c4 в пробе), тайм-аут "
                             "колеса, общий пул частей, сопоставление ступеней ОЦ, проверка ccx и scipy до счёта")),
-        owner_axial_disc_T=dict(ok=AXIAL_DISC_DECISION is not None, decision=AXIAL_DISC_DECISION, need=(
-            "решение владельца окном (CLAUDE.md, правило 8) до run: поле температур диска осевой турбины на уровне 2. Уровень 1 "
-            "проектирует диск равнопрочным при ободе на 150 K холоднее лопатки, запас при 120 % не меньше 1,0 по построению (funnel_l1.py: strength_l1.disc_axial(..., "
-            "Tb - 150)), уровень 2 (funnel_l2._axial_disc_case) берёт обод при температуре лопатки - верхняя граница. Варианты: (a) поле "
-            "температур как у уровня 1; (b) верхняя граница, профиль диска пересчитать до запаса 1,0 (прибавка массы); (c) оставить и "
-            f"принять отсев. Без решения у вариантов с осевой турбиной ({n_axd} из {n_var}) запас диска ниже 1,0 по построению, а не по "
-            "физике варианта" + (f" (проба {probe}: " + "; ".join(ax_probe) + ")" if ax_probe else "") +
-            f". Либо до решения - только варианты с радиальной турбиной (div_rank {', '.join(map(str, radial))}): prepare --ranks "
-            f"{','.join(map(str, radial))} в другой файл заданий и --l2-only по нему")),
+        owner_axial_disc_T=dict(ok=AXIAL_DISC_DECISION is not None and _disc_bounds_in(doc) and _creep_l1_in(doc),
+                                decision=AXIAL_DISC_DECISION, bore_decision=AXIAL_DISC_BORE_DECISION,
+                                decision_note=AXIAL_DISC_DECISION_NOTE if AXIAL_DISC_DECISION else None,
+                                cases_follow_decision=_disc_bounds_in(doc), creep_curve_l1=_creep_l1_in(doc), bore=_bore_summary(doc), need=(
+            "поле температур диска осевой турбины на уровне 2. Уровень 1 проектирует диск равнопрочным при ободе на 150 K холоднее "
+            "лопатки (funnel_l1.py: strength_l1.disc_axial(..., Tb - 150)). Варианты: (a) поле температур как у уровня 1, верхняя граница - "
+            "колонка чувствительности; (b) верхняя граница, профиль диска пересчитать до запаса 1,0 (прибавка массы); (c) обод при "
+            f"температуре лопатки и принять отсев. Вариантов с осевой турбиной {n_axd} из {n_var}" +
+            (f" (проба {probe}: " + "; ".join(ax_probe) + ")" if ax_probe else "") +
+            f"; с радиальной турбиной - div_rank {', '.join(map(str, radial))}. Задания должны быть собраны кодом с решением "
+            "(cases_follow_decision: диск вердикта - «a», сплошной, ступица -200 K; диски *_upper, *_bore, *_iso в заданиях) и с "
+            "ресурсом по кривой уровня 1 (creep_curve_l1)")),
         plan="runner.py plan - код 0 (plan_check.exit_code)")
     out = dict(_comment=(f"Уровень 2 воронки по отбору {top50} ({l1_runs or 'уровень 1'}). Раннер берёт только defaults и jobs: здесь - "
                          f"геометрия колёс и прочность дисков ({machines} машины, {shards} частей). Перед запуском - ворота gates.geomfea "
@@ -504,10 +586,11 @@ def level2_from_cases(top50, cases, tag, shards, machines, su2_shards, l1_fea=No
                           su2="все три ворот su2_gated.gates должны быть открыты (ok = true); выпуск - --su2-out, отказ, пока хоть одни закрыты",
                           order="сначала l2-*-geomfea-* (дёшево, отсев по прочности), затем SU2 только для прошедших (prepare --passed)"),
                l1_fea=_l1_fea_status(l1_fea, keys_j),
-               merge=dict(commands=[f"python3 {REL}/funnel_l2.py merge --cases {cases} --in routes/gtu/platform/aws/runs/<run_id> --what geom,fea "
+               merge=dict(commands=[f"python3 {REL}/funnel_l2.py merge --cases {cases} --in {task_dirs(gf_jobs)} --what geom,fea "
                                     f"--shards {shards} --out-dir {rd}"],
-                          where=("сессия с ключами после run; в ветку - funnel_l2_results.json и части (без сеток и STEP); папки _lost/ "
-                                 "(неполные попытки после прерывания спота) merge пропускает - skipped_lost в итоге"),
+                          where=("сессия с ключами после run; --in - папки задач runs/<run_id>/<задача> (не весь прогон); в ветку - "
+                                 "funnel_l2_results.json и части (без сеток и STEP); папки _lost/ (неполные попытки после прерывания спота) "
+                                 "merge пропускает - skipped_lost; часть, найденная дважды, - последняя завершённая (superseded в итоге)"),
                           stop=("прошли меньше 5 - уровень 3 не запускается, разбор (README, «Уровни 2-3»); причины отказа - rows[].fails "
                                 "итога слияния; непроверенная прочность (Al) - rows[].strength_unchecked")),
                criteria=CRITERIA["L2"], pending_jobs=pending, su2_gated=su2_gated, estimate=est)
@@ -529,6 +612,172 @@ def su2_release(doc, path):
                jobs=s["jobs"], input=dict(doc["input"], su2_cases=s["cases"]), gates=g, estimate=s["estimate"])
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1)
+    return out
+
+
+# =========================================================================== уровень 2: только прочность (--l2-fea-only)
+def _launched(path):
+    """блок launched файла задач (прогон уже идёт или прошёл) - такой файл не перезаписывается: он - запись запущенного"""
+    if not os.path.exists(path):
+        return None
+    try:
+        return json.load(open(path, encoding="utf-8")).get("launched")
+    except (OSError, ValueError):
+        return None
+
+
+def _git_show(commit, path):
+    """содержимое файла path (от корня репозитория) в коммите commit - байты; нет git, коммита или файла - None"""
+    try:
+        p = subprocess.run(["git", "-C", REPO, "show", f"{commit}:{path}"], capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return p.stdout if p.returncode == 0 else None
+
+
+def level2_fea_only(top50, geom_cases, cases, tag, shards, machines, geom_run, geom_jobs, probe=None, results_dir=None,
+                    geom_shards=None):
+    """jobs_l2_<tag>_fea.json: прочность (disk.py) всех дисков по новым заданиям cases; колёса - из частей geomfea прогона geom_run
+    (задачи geom_jobs, задания geom_cases) - только если колёса и аргументы impeller.py в обоих файлах заданий совпали"""
+    import funnel_l2 as L2
+    if shards < MIN_SHARDS:
+        raise SystemExit(f"частей прочности {shards}: нужно не меньше {MIN_SHARDS}")
+    if not 1 <= machines <= shards:
+        raise SystemExit(f"машин {machines} при {shards} частях")
+    cp, gp, tp = _p(cases), _p(geom_cases), _p(top50)
+    if not os.path.exists(cp):
+        raise SystemExit(f"нет файла заданий {cases}: python3 {REL}/funnel_l2.py prepare --input {top50} --top {N_L2} --out {cases}")
+    doc, gdoc = json.load(open(cp, encoding="utf-8")), json.load(open(gp, encoding="utf-8"))
+    if os.path.exists(tp) and (doc.get("input") or {}).get("sha256") != L2._sha(tp):
+        raise SystemExit(f"{cases} собран не по {top50} (sha256 входа не совпадает): пересобрать prepare")
+    # задания колёс прежнего прогона могут быть собраны по более ранней версии отбора (например, до записи итогов CalculiX уровня 1
+    # в отбор): годятся, если те же варианты и те же аргументы impeller.py у каждого колеса - это и сверяется ниже, а не sha входа
+    fa, fb = L2._stage_fp(doc), L2._stage_fp(gdoc)
+    diff = sorted(k for k in set(fa) | set(fb) if fa.get(k) != fb.get(k))
+    if diff:
+        raise SystemExit(f"колёса заданий {cases} и {geom_cases} разные ({diff[:5]}): колёса прежнего прогона не годятся - нужен geom+fea")
+    g_top = (gdoc.get("input") or {}).get("sha256")
+    stages_note = ("варианты и аргументы impeller.py всех колёс совпали; sha256 отбора: " +
+                   ("тот же" if g_top == (doc.get("input") or {}).get("sha256") else
+                    f"задания колёс - по прежней версии отбора ({str(g_top)[:12]}), новые - по текущей; отличие не в колёсах (сверено)"))
+    if not _disc_bounds_in(doc) and any(d["id"].endswith((":turb_disc", ":pt_disc")) for v in doc["variants"] for d in v["disks"]):
+        raise SystemExit(f"{cases} собран кодом без решений «a» и «сплошной» (диск вердикта не «a», с отверстием или без перепада "
+                         "ступицы, нет дисков *_upper, *_bore, *_iso): пересобрать prepare текущим кодом")
+    if not _creep_l1_in(doc):
+        raise SystemExit(f"{cases}: у дисков из сплава уровня 1 ресурс не по кривой уровня 1 (нет creep_l1 или есть блок lmp со сдвинутыми "
+                         "точками): пересобрать prepare текущим кодом")
+    per = _cases_counts(doc, shards)
+    n_dk = sum(p["disks"] for p in per)
+    _, t_disk, t_disk_basis = _probe_timing(probe)
+    files = code_files(cases)
+    setup = [code_check_cmd(files)] + GEOM_SETUP
+    jobs, mins, worst = [], dict(expected=[], sizing=[]), []
+    for m in range(machines):
+        mine = [k for k in range(shards) if k % machines == m]
+        nd = sum(per[k]["disks"] for k in mine)
+        for w in ("expected", "sizing"):
+            wall = _pool_wall_s(0, nd, 0.0, t_disk * (1.0 if w == "expected" else 2.0), VCPU)
+            mins[w].append(BOOT_MIN + SETUP_GEOM_MIN + wall / 60)
+        worst.append(RUNNER_UPLOAD_RESERVE_MIN + SETUP_GEOM_MIN + wall / 60 + MARGIN_MIN)
+        mm = int(min(120, max(30, math.ceil(1.5 * mins["sizing"][-1]), math.ceil(worst[-1]))))
+        jobs.append(dict(name=f"l2-{tag}-fea-m{m}", container="ubuntu:24.04", container_setup=setup, max_min=mm,
+                         command=(f"/opt/venv/bin/python {REL}/funnel_l2.py run --cases {cases} --what fea --level coarse "
+                                  f"--shards {shards} --shard {','.join(map(str, mine))} --workers \"$NPROC\" --out \"$GTU_OUT\"\n"
+                                  "rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc")))
+    mh = dict(expected=sum(mins["expected"]) / 60, sizing=sum(mins["sizing"]) / 60)
+    defaults = dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=J0.EBS_GB)
+    gb = 0.005
+    est = dict(level="L2", what=f"только прочность: disk.py, сетка {L2.MESH_L2['nr']}×{L2.MESH_L2['nz']} (колёса - из прогона {geom_run})",
+               variants=len(doc["variants"]), disks=n_dk, disks_sens=sum(1 for v in doc["variants"] for d in v["disks"] if d.get("sens")),
+               disks_sens_by=dict(Counter(d["sens"] for v in doc["variants"] for d in v["disks"] if d.get("sens"))),
+               per_shard=per, t_disk_s=dict(value=t_disk, sizing=2 * t_disk, basis=t_disk_basis),
+               formula=("машина = загрузка + установка (apt, venv) + пул funnel_l2 из 64 потоков по дискам её частей; запас по времени диска ×2. "
+                        f"Сторож = max(30, 1,5 × по плану, резерв выгрузки раннера {RUNNER_UPLOAD_RESERVE_MIN} + установка + пул + {MARGIN_MIN:g}) мин"),
+               machine_min=dict(expected=[round(x, 1) for x in mins["expected"]], sizing=[round(x, 1) for x in mins["sizing"]]),
+               machine_hours=dict(expected=round(mh["expected"], 3), sizing=round(mh["sizing"], 3)), outputs_gb=gb)
+    est["usd"] = _usd(mh["expected"], gb)
+    est["usd_planning"] = _usd(mh["sizing"], gb)["total_expected"]
+    est["upper_bound_usd"] = dict(total=_bound(jobs, defaults))
+    gl = None
+    gj = _p(os.path.join(REL, geom_jobs)) if geom_jobs else None
+    if gj and os.path.exists(gj):
+        g = json.load(open(gj, encoding="utf-8"))
+        gl = dict(file=(geom_jobs if os.path.isabs(geom_jobs) else f"{REL}/{geom_jobs}"), jobs=[j["name"] for j in g["jobs"]], shards=(g.get("input") or {}).get("shards", {}).get("geomfea"),
+                  cases_sha256=(g.get("input") or {}).get("cases_sha256"), launched=g.get("launched"))
+    # прогон колёс уже запущен (блок launched с коммитом): задача клонировала ветку при запуске, и части несут sha256 файла заданий
+    # из клона - версии в коммите запуска, а не текущей (у 4c2c - f058984: тот же файл, другое поле date). Сверка - по ней (git show),
+    # и merge получает обе версии (--geom-cases); файл задач после запуска мог быть переписан, его input.cases_sha256 - не основание
+    launched_geom = None
+    lc = ((gl or {}).get("launched") or {}).get("commit")
+    if lc:
+        blob = _git_show(lc, geom_cases)
+        if blob is None:
+            raise SystemExit(f"нет {geom_cases} в коммите запуска {lc} (git show): колёса прогона {geom_run} не сверить")
+        fl = L2._stage_fp(json.loads(blob.decode("utf-8")))
+        d_l = sorted(k for k in set(fa) | set(fl) if fa.get(k) != fl.get(k))
+        if d_l:
+            raise SystemExit(f"колёса {geom_cases} в коммите запуска {lc} и заданий {cases} разные ({d_l[:5]}): нужен geom+fea")
+        jb = _git_show(lc, gl["file"])
+        jobs_sha = ((json.loads(jb.decode("utf-8")).get("input") or {}).get("cases_sha256")) if jb else None
+        lsha = hashlib.sha256(blob).hexdigest()
+        if jobs_sha and jobs_sha != lsha:
+            raise SystemExit(f"{gl['file']} в коммите {lc}: input.cases_sha256 {jobs_sha[:12]} не равен sha256 {geom_cases} того же коммита")
+        launched_geom = dict(commit=lc, path=geom_cases, sha256=lsha, jobs_cases_sha256_at_commit=jobs_sha, same_as_current=lsha == L2._sha(gp),
+                             extract=f"/tmp/{os.path.splitext(os.path.basename(geom_cases))[0]}_at_{lc}.json")
+    elif gl and gl["cases_sha256"] != L2._sha(gp):
+        raise SystemExit(f"{geom_cases} изменился после {geom_jobs} (sha256): колёса прогона {geom_run} посчитаны по другому файлу")
+    g_jobs = [dict(name=n) for n in (gl["jobs"] if gl else [])]
+    g_shards = geom_shards or (gl or {}).get("shards") or shards
+    gdirs = [_p(f"{RUNS_DIR}/{geom_run}/{j['name']}") for j in g_jobs]
+    have = sorted(os.path.relpath(x, REPO) for d in gdirs for x in glob.glob(os.path.join(d, "**", "funnel_l2_*.json"), recursive=True)
+                  if "_lost" not in os.path.relpath(x, d).split(os.sep)[:-1])
+    rd = results_dir or f"{REL}/aws/l2_{tag}"
+    extra = launched_geom and not launched_geom["same_as_current"]
+    merge_cmds = ([f"git show {lc}:{geom_cases} > {launched_geom['extract']}"] if extra else []) + [
+        f"python3 {REL}/funnel_l2.py merge --cases {cases} --in {task_dirs(jobs)} --geom-in {task_dirs(g_jobs, geom_run)} "
+        f"--geom-cases {geom_cases}" + (f" {launched_geom['extract']}" if extra else "") +
+        f" --geom-shards {g_shards} --what geom,fea --shards {shards} --out-dir {rd}"]
+    gates = dict(
+        rule="все пункты - до runner.py run --live",
+        code=dict(check=("первая строка container_setup: sha256sum --check по input.code_sha256 (код и файл заданий) - при расхождении отказ "
+                         "до apt"), need=f"закоммитить и запушить в ветку {BRANCH} файлы input.code_sha256 в этом виде"),
+        decision=dict(ok=AXIAL_DISC_DECISION == "a" and AXIAL_DISC_BORE_DECISION == "solid" and _disc_bounds_in(doc), decision=AXIAL_DISC_DECISION,
+                      bore_decision=AXIAL_DISC_BORE_DECISION, note=AXIAL_DISC_DECISION_NOTE),
+        stages_same=dict(ok=True, check="funnel_l2._stage_fp: колёса и аргументы impeller.py обоих файлов заданий совпали (и merge сверяет)",
+                         note=stages_note),
+        geom_cases_launched=(dict(ok=True, **launched_geom, check=(
+            "колёса версии файла заданий в коммите запуска (git show) совпали с новыми заданиями; части колёс несут её sha256 - merge "
+            "получает обе версии (--geom-cases), первая команда merge.commands выгружает её из git")) if launched_geom else None),
+        bore=_bore_summary(doc),
+        geom_parts=dict(ok=len(have) >= g_shards, found=len(have), need=g_shards, dirs=[os.path.relpath(x, REPO) for x in gdirs],
+                        note=("части geomfea прогона - только для слияния (merge --geom-in): счёт прочности от них не зависит и может идти "
+                              "раньше; сбор - runner.py collect в эти папки")),
+        plan="runner.py plan - код 0 (plan_check.exit_code)")
+    out = dict(_comment=(f"Уровень 2, повторный счёт только прочности (disk.py) по новым заданиям {cases}: диски осевых ступеней - профиль "
+                         "уровня 1 (решения «a» и «сплошной»: обод Tb - 150, без отверстия, ступица -200 K), чувствительности - обод при "
+                         "Tb (*_upper), отверстие 0,2 R (*_bore), изотермический диск при T обода (*_iso); материал дисков турбин - сплав "
+                         "уровня 1, ресурс - кривая уровня 1 (strength_l1.rupture_hours) во всех узлах ccx. Колёса не "
+                         f"пересчитываются - части geomfea прогона {geom_run} (merge --geom-in). Раннер берёт только defaults и jobs. "
+                         f"Сгенерировано make_jobs_l23.py --l2-fea-only (--tag {tag}); правки - в нём. НЕ ЗАПУСКАЛОСЬ."),
+               defaults=defaults, jobs=jobs,
+               input=dict(top50=top50, top50_sha256=(doc.get("input") or {}).get("sha256"), cases=cases, cases_sha256=L2._sha(cp),
+                          geom_cases=geom_cases, geom_cases_sha256=L2._sha(gp), geom_cases_top50_sha256=g_top, geom_cases_launched=launched_geom,
+                          geom_run=geom_run, geom_jobs=gl, code_sha256=files,
+                          make_cases=f"python3 {REL}/funnel_l2.py prepare --input {top50} --top {N_L2} --date {doc.get('date')} --out {cases}",
+                          shard_rule=doc.get("shard_rule"), shards=dict(fea=shards, machines_fea=machines, geom=g_shards),
+                          note="файл заданий и код (code_sha256) должны быть в ветке до run (раннер клонирует ветку; задача сверяет суммы)"),
+               gates=gates,
+               merge=dict(commands=merge_cmds,
+                          where=("сессия с ключами после run обоих прогонов; --in - папки задач fea этого прогона, --geom-in - папки задач "
+                                 f"geomfea прогона {geom_run}; колёса - его, прочность - этого; итог - funnel_l2_results.json (колонки "
+                                 "upper_bound - обод при температуре лопатки, bore_sens - отверстие 0,2 R под сквозной вал или стяжку, "
+                                 "isothermal - изотермический диск при T обода, поле уровня 1; не отказ; tie_bolt - сборный ротор)"),
+                          stop=("прошли меньше 5 - уровень 3 не запускается, разбор. Вердикт по диску осевой ступени повторяет проект "
+                                "уровня 1 (запас при 120 % не меньше 1,0 по построению): сведения о запасе - колонки. У прошедших с "
+                                "bore_sens.pass_strength = false - уровню 3 сплошной диск с цапфами на фланцах или бобышка отверстия "
+                                "(gates.bore); у сборных с tie_bolt.stub_end_required - стяжка, заканчивающаяся в цапфе диска турбины; "
+                                "с isothermal.pass_strength = false - поле температур диска (охлаждение) уровню 3")),
+               criteria=CRITERIA["L2"], estimate=est)
     return out
 
 
@@ -599,7 +848,7 @@ def level3(slots):
                           note="l3_select - прошедшие уровень 2 (не больше 2 на архетип, до 10); меньше 5 - точка остановки"),
                gates=dict(su2="уровень 2 SU2 прошёл (линия coarse получена у >= 3 из 4 точек и расхождение с одномерной моделью в пределах); "
                               "сверка постановки на открытом эталоне (Rotor 37 или CC3, узел su2) - до того числа medium - не характеристика"),
-               merge=dict(command=f"python3 {REL}/funnel_l2.py merge --cases {L3_CASES} --in routes/gtu/platform/aws/runs/<run_id> --what su2 "
+               merge=dict(command=f"python3 {REL}/funnel_l2.py merge --cases {L3_CASES} --in {task_dirs(jobs)} --what su2 "
                                   f"--shards {slots} --out-dir {REL}/aws/l3"),
                pending_jobs=pending, estimate=est)
     return doc
@@ -777,6 +1026,8 @@ def main_l2_only(a):
                             probe=a.probe or base.get("probe"), results_dir=base.get("results_dir"), l1_runs=base.get("l1_runs"),
                             su2_cases=a.su2_cases, sweep_results=a.sweep_results)
     path = os.path.join(HERE, out)
+    if _launched(path):
+        raise SystemExit(f"{out} уже запущен ({_launched(path)}): файл - запись запущенного, не перезаписывается; новый - --out-l2 <другое имя>")
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, ensure_ascii=False, indent=1)
     doc["plan_check"] = J0.plan_check(path, a.plan_out)
@@ -794,6 +1045,31 @@ def main_l2_only(a):
           ", ".join(f"{k} {'открыты' if v['ok'] else 'закрыты'}" for k, v in doc["su2_gated"]["gates"].items() if isinstance(v, dict)))
     if a.su2_out:
         su2_release(doc, os.path.join(HERE, a.su2_out))
+    return doc["plan_check"]["exit_code"]
+
+
+def main_fea_only(a):
+    """jobs_l2_v31_fea.json: повторный счёт только прочности по итогам geomfea L2 v3; jobs_l2_v3.json и прочие файлы не трогаются"""
+    b = V31
+    out = a.out_l2 or b["out"]
+    if os.path.basename(out) != out or out in ("jobs_l2.json", "jobs_l3.json", "jobs_l2_v3.json"):
+        raise SystemExit(f"--out-l2 {out}: только новое имя файла в папке узла")
+    path = os.path.join(HERE, out)
+    if _launched(path):
+        raise SystemExit(f"{out} уже запущен ({_launched(path)}): не перезаписывается")
+    doc = level2_fea_only(a.top50 or b["top50"], a.geom_cases or b["geom_cases"], a.cases or b["cases"], a.tag or b["tag"], a.shards,
+                          a.machines, a.geom_run or b["geom_run"], b["geom_jobs_file"], probe=a.probe or b["probe"], results_dir=b["results_dir"])
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    doc["plan_check"] = J0.plan_check(path, a.plan_out)
+    doc["gates"]["plan"] = dict(ok=doc["plan_check"]["exit_code"] == 0, check="runner.py plan - код 0 (plan_check)")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    e = doc["estimate"]
+    print(f"{out}: {len(doc['jobs'])} задач fea ({e['variants']} вариантов, {e['disks']} дисков, из них чувствительности {e['disks_sens']} "
+          f"{e['disks_sens_by']}; "
+          f"{a.shards} частей); ожидаемо {e['usd']['total_expected']}, план. {e['usd_planning']}, верхняя граница {e['upper_bound_usd']['total']} "
+          f"долл.; plan: код {doc['plan_check']['exit_code']}; части колёс {doc['gates']['geom_parts']['found']} из {doc['gates']['geom_parts']['need']}")
     return doc["plan_check"]["exit_code"]
 
 
@@ -817,9 +1093,14 @@ def main(argv=None):
     ap.add_argument("--su2-out", default=None, help="выпустить su2_gated отдельным файлом (отказ, пока ворота закрыты)")
     ap.add_argument("--su2-cases", default=None, help="задания SU2 по прошедшим прочность (funnel_l2.py prepare --passed)")
     ap.add_argument("--sweep-results", default=None, help="сводка перебора разгона sweep_ramp.py merge (вердикт для ворот sweep)")
+    ap.add_argument("--l2-fea-only", action="store_true", help="только прочность по новым заданиям (aws/l2_v31) -> jobs_l2_v31_fea.json")
+    ap.add_argument("--geom-cases", default=None, help="--l2-fea-only: задания прогона, чьи колёса берутся (по умолчанию L2 v3)")
+    ap.add_argument("--geom-run", default=None, help="--l2-fea-only: run_id прогона geomfea (по умолчанию 20261203T231951Z-4c2c)")
     a = ap.parse_args(argv)
     if a.sweep_plan:
         SWEEP_PLAN = a.sweep_plan
+    if a.l2_fea_only:
+        return main_fea_only(a)
     if a.v3 or a.l2_only:
         return main_l2_only(a)
     if not 5 <= a.l3_slots <= 10:

@@ -66,9 +66,9 @@ def _blisk(m_tw, mat, Dtip, Dm):
         return bool(m_tw == "литьё" and Dtip <= 0.50), f"запасное правило ({type(e).__name__})"
 
 
-def _stage_inlets(ml):
-    """полные T и p на входе ступеней компрессора (как funnel_l2._stage_inlets)"""
-    T, p, out = 288.15, 101325.0, []
+def _stage_inlets(ml, T_start=288.15, p_start=101325.0):
+    """полные T и p на входе ступеней компрессора (как funnel_l2._stage_inlets); T_start, p_start - вход первой неосевой ступени"""
+    T, p, out = T_start, p_start, []
     for st in ml:
         out.append((T, p))
         pr, ep = float(st["PRs"]), float(st.get("eta_p") or 0.85)
@@ -77,31 +77,62 @@ def _stage_inlets(ml):
     return out
 
 
+AX_ETA_P = 0.88                    # политропный КПД осевых ступеней перед центробежной (ОЦ), если уровень 1 не дал T входа (как funnel_l2)
+
+
+def _comp_stages(v):
+    """неосевые ступени компрессора по номеру ступени геометрии - как funnel_l2.variant_case: одномерная модель уровня 1 пишет только
+    неосевые ступени (центробежные, диагональные), геометрия - все по порядку (у ОЦ сначала осевые), ml[k] - k-я неосевая ступень
+    геометрии. Раньше колесо брало ml по счёту центробежных, а вход - по номеру ступени геометрии от стандартных условий: у ОЦ вход
+    центробежного колеса оказывался при 288,15 K и 101 325 Па вместо выхода осевой части. Возврат: ({номер геометрии: ступень ml},
+    {номер геометрии: (T01, p01)}, основание входа) или (None, None, причина), если число неосевых ступеней и записей ml разное"""
+    geo, ml = v["geometry"]["compressor"], v["meanline"]["compressor"]
+    nonax = [i for i, g in enumerate(geo) if g.get("type") != "осевая"]
+    if len(nonax) != len(ml):
+        return None, None, f"неосевых ступеней в геометрии {len(nonax)}, в одномерной модели {len(ml)}"
+    T_start, p_start, basis = 288.15, 101325.0, "стандартные условия на входе двигателя"
+    if nonax and nonax[0] > 0:                     # осевые ступени перед первой неосевой: π осевой части = π / Π PRs неосевых
+        if v.get("pi") is None:                    # запись без π (файл случаев до compact с pi) - вход колеса не восстановить
+            return None, None, "в записи нет π двигателя - вход центробежной ступени за осевыми не восстановить"
+        pi_ax = float(v["pi"]) / math.prod(float(st["PRs"]) for st in ml)
+        if pi_ax < 1.0:
+            return None, None, f"π осевой части {pi_ax:.3f} < 1"
+        w0 = next((w for w in v["strength"].get("comp", []) if int(w.get("stage") or 0) == nonax[0] + 1 and w.get("T_in_C") is not None), None)
+        T_start = (float(w0["T_in_C"]) + 273.15) if w0 else 288.15 * pi_ax ** (0.4 / (1.4 * AX_ETA_P))
+        p_start = 101325.0 * pi_ax
+        basis = (f"за {nonax[0]} осевыми ступенями: π осевой части {pi_ax:.4f}; T01 - " +
+                 ("strength.comp уровня 1 (T_in_C)" if w0 else f"политропа с η_p {AX_ETA_P} (оценка)"))
+    return dict(zip(nonax, ml)), dict(zip(nonax, _stage_inlets(ml, T_start, p_start))), basis
+
+
 def T_quad(r_in, r_out, T_in, T_out):
     return dict(type="quad", r_in=r_in, r_out=r_out, T_in=T_in, T_out=T_out)
 
 
 def comp_parts(v):
     out, pending = [], []
-    c, geo, ml, stg = v["concept"], v["geometry"]["compressor"], v["meanline"]["compressor"], v["strength"]["comp"]
+    c, geo, stg = v["concept"], v["geometry"]["compressor"], v["strength"]["comp"]
     cores = int(c.get("cores") or 1)
     G = float(v["G"]) / cores
-    inl = _stage_inlets(ml)
+    ml_by, inl, basis = _comp_stages(v)
+    if ml_by is None:                              # сопоставить ступени нельзя - колёса не строятся (не молча чужие размеры)
+        return out, [dict(id=f"comp{i + 1}", what=f"колесо компрессора ({g.get('type')})", why=f"ступени не сопоставлены: {basis}")
+                     for i, g in enumerate(geo) if g.get("type") == "центробежная"]
+    nonax = sorted(ml_by)
     solid = c.get("rotor_join") in ("заодно", "сварка")
     vigv = (v["geometry"].get("inlet") or {}).get("vigv")
-    k_ml = 0
     for i, g in enumerate(geo):
         sid = f"comp{i + 1}"
         if g.get("type") != "центробежная":
             pending.append(dict(id=sid, what=f"колесо компрессора ({g.get('type')})",
                                 why="генератор 3D - только центробежное колесо; у осевой ступени в записи нет одномерной модели"))
             continue
-        st = ml[k_ml]
-        w = next((x for x in stg if x.get("stage") == i + 1), stg[k_ml] if k_ml < len(stg) else {})
-        k_ml += 1
+        st = ml_by[i]
+        k = nonax.index(i)                         # место среди неосевых ступеней - запасной ключ записи прочности без stage
+        w = next((x for x in stg if x.get("stage") == i + 1), stg[k] if k < len(stg) and stg[k].get("stage") is None else {})
         mat = w.get("mat") or c.get("mat_cw")
         alloy = c.get("mat_tw") if mat == "Ni" else mat
-        T01, p01 = inl[min(i, len(inl) - 1)]
+        T01, p01 = inl[i]
         geom = dict(name=sid, m=round(G, 5), PR=float(st["PRs"]), rpm=float(v["n_rpm"]), D2=float(st["D2"]),
                     Z=int(round(float(st.get("Zfull") or g.get("blades")))), splitters=bool(g.get("splitters")),
                     b2=float(st["b2"]), beta2b=float(st["beta2b_deg"]), D1s=float(st["D1t"]), nu=float(st["D1h"]) / float(st["D1t"]),
@@ -288,7 +319,7 @@ def compact(v):
               "zc", "zt", "zn", "comb", "inlet", "recup", "bear")
     g = v["geometry"]
     return dict(j=v["j"], idx=v["idx"], kv=v.get("kv"), arch=v.get("arch") or v["concept"].get("arch"), niche=v.get("niche"),
-                score=v.get("score"), feasible=v.get("feasible"), n_rpm=v["n_rpm"], G=v["G"],
+                score=v.get("score"), feasible=v.get("feasible"), n_rpm=v["n_rpm"], G=v["G"], pi=v.get("pi"),   # π - вход колеса ОЦ за осевыми
                 concept={k: v["concept"].get(k) for k in keep_c},
                 geometry=dict(compressor=g.get("compressor"), turbine=g.get("turbine"), power_turbine=g.get("power_turbine"),
                               combustor=g.get("combustor"), inlet=dict(vigv=(g.get("inlet") or {}).get("vigv"))),

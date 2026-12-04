@@ -1,5 +1,22 @@
 {
  "_comment": "Уровень 2 воронки по отбору routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json (L1 v3: AWS 20261203T170853Z-503a (уровень 1, M = 3900) + 20261203T204203Z-0c9f (CalculiX лучших 300)). Раннер берёт только defaults и jobs: здесь - геометрия колёс и прочность дисков (2 машины, 10 частей). Перед запуском - ворота gates.geomfea (код в ветке сверяет сама задача; решение владельца по диску осевой турбины). SU2 coarse - блок su2_gated (ворота: вердикт перебора разгона, призматический слой в сетках SU2, прочность уровня 2); раннер его не видит. Блоки input, gates, l1_fea, merge, pending_jobs, estimate, plan_check - для сессии с ключами. Код - ветка claude/lucid-allen-yvps5d. Сгенерировано make_jobs_l23.py --l2-only (--tag v3); правки - в нём. jobs_l2.json (по отбору уровня 1 от 15.11) не тронут.",
+ "launched": {
+  "run_id": "20261203T231951Z-4c2c",
+  "commit": "f058984",
+  "what": "l2-v3-geomfea-m0, l2-v3-geomfea-m1 (geom + fea)",
+  "source": "управляющая сессия 03.12.2026 (журнал прогона - в сессии с ключами; ledger.jsonl ветки записи ещё нет)",
+  "code_sha256_same_as_input": false,
+  "note": "файл - запись запущенного прогона: не пересобирается (make_jobs_l23.py --v3 откажет). Блоки input и jobs ниже - версия после 79b6cd4, запущена версия f058984 (launched_version). Диски прогона - по заданиям до решений по диску осевой ступени (обод при температуре лопатки, отверстие 0,2 R, диск радиальной турбины - IN-713C, ресурс сплавов - без сдвига кривой). Прочность по решениям и кривой уровня 1 - jobs_l2_v31_fea.json (колёса - из частей этого прогона)",
+  "launched_version": {
+   "commit": "f058984",
+   "evidence": "ledger.jsonl, прогон 20261203T231951Z-4c2c: allot_min 52 = max_min 42 + grace_min 10 раннера; max_min 42 - у задач версии этого файла в f058984 (в текущей - 32). Клон ветки при запуске (машины - 23:20 UTC) - f058984: следующий коммит 79b6cd4 сделан в 23:23:55. Задачи завершились с кодом 0, а задачи текущей версии на клоне f058984 упали бы: сверка sha256 до apt (funnel_l2.py другой) и аргумент --wheel-timeout, которого у funnel_l2.py f058984 нет",
+   "jobs": "git show f058984:routes/gtu/funnel/jobs_l2_v3.json: max_min 42, без --wheel-timeout, без сверки sha256 в container_setup",
+   "cases_sha256": "2ac569605922772b6e1953196769f79e64bd252db572b49e49106db994c4bc2d",
+   "cases_note": "версия aws/l2_v3/l2_cases_KV-3_m3900.json в f058984: от текущей (input.cases_sha256 daa9…) отличается только полем date (2026-11-14); колёса и диски те же (funnel_l2._stage_fp совпадает). Части прогона несут cases_sha256 этой версии - merge получает её выгрузкой из git (merge.commands)",
+   "funnel_l2_sha256": "7431e9692f45eea75f9e7ae0d469fc3101f16153544a457ccae4ccbe544898e2",
+   "code_note": "код f058984: без повтора impeller.py без STEP после сигнала (у r48_j2860_c4 в пробе v3 STEP падал с SIGSEGV - в 4c2c это колесо может быть с кодом < 0), без тайм-аута колеса, части по очереди; в частях нет finished_utc и code_sha256"
+  }
+ },
  "defaults": {
   "instance_type": "c7a.16xlarge",
   "fallback_types": [
@@ -100,10 +117,12 @@
  },
  "merge": {
   "commands": [
-   "python3 routes/gtu/funnel/funnel_l2.py merge --cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json --in routes/gtu/platform/aws/runs/<run_id> --what geom,fea --shards 10 --out-dir routes/gtu/funnel/aws/l2_v3"
+   "git show f058984:routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json > /tmp/l2_cases_KV-3_m3900_at_f058984.json",
+   "python3 routes/gtu/funnel/funnel_l2.py merge --cases /tmp/l2_cases_KV-3_m3900_at_f058984.json --in routes/gtu/platform/aws/runs/20261203T231951Z-4c2c/l2-v3-geomfea-m0 routes/gtu/platform/aws/runs/20261203T231951Z-4c2c/l2-v3-geomfea-m1 --what geom,fea --shards 10 --out-dir routes/gtu/funnel/aws/l2_v3"
   ],
-  "where": "сессия с ключами после run; в ветку - funnel_l2_results.json и части (без сеток и STEP); папки _lost/ (неполные попытки после прерывания спота) merge пропускает - skipped_lost в итоге",
-  "stop": "прошли меньше 5 - уровень 3 не запускается, разбор (README, «Уровни 2-3»); причины отказа - rows[].fails итога слияния; непроверенная прочность (Al) - rows[].strength_unchecked"
+  "where": "сессия с ключами после run; --cases - версия файла заданий в коммите запуска f058984 (части несут её sha256: launched_version); --in - папки задач runs/<run_id>/<задача> прогона 20261203T231951Z-4c2c (не весь прогон); в ветку - funnel_l2_results.json и части (без сеток и STEP); папки _lost/ (неполные попытки после прерывания спота) merge пропускает - skipped_lost; часть, найденная дважды, - последняя завершённая (superseded в итоге; у частей f058984 нет finished_utc - порядок по времени файла)",
+  "stop": "прошли меньше 5 - уровень 3 не запускается, разбор (README, «Уровни 2-3»); причины отказа - rows[].fails итога слияния; непроверенная прочность (Al) - rows[].strength_unchecked",
+  "note": "прочность этого прогона - по заданиям до решений по диску осевой ступени (обод при температуре лопатки, отверстие 0,2 R, диск радиальной турбины - IN-713C): итог его слияния - запись запущенного, вердикт уровня 2 по прочности - jobs_l2_v31_fea.json (merge --geom-in по папкам задач этого прогона)"
  },
  "criteria": [
   "полнота: все колёса и диски 50 вариантов ровно по разу (funnel_l2 merge, иначе код 2)",

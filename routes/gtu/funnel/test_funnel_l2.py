@@ -41,17 +41,40 @@ def test_prepare_stages_and_inlets(cases):
     assert a2["p01"] == pytest.approx(101325.0 * 3.0, rel=1e-6)                       # вход 2-й ступени - за 1-й
     assert a2["t01"] == pytest.approx(288.15 * 3.0 ** (0.4 / (1.4 * 0.85)), rel=1e-4)
     assert a2.get("no_splitters") and not a1.get("no_splitters")
-    assert {d["id"].split(":")[1] for d in v["disks"]} == {"comp1", "comp2", "turb_disc", "pt_disc"}
+    assert {d["id"].split(":")[1] for d in v["disks"]} == {"comp1", "comp2", "turb_disc", "turb_disc_upper", "turb_disc_bore",
+                                                           "turb_disc_iso", "pt_disc", "pt_disc_upper", "pt_disc_bore", "pt_disc_iso"}
+    assert {d["id"].split(":")[1]: d.get("sens") for d in v["disks"] if d.get("sens")} == {
+        "turb_disc_upper": "T_rim_upper", "pt_disc_upper": "T_rim_upper", "turb_disc_bore": "bore", "pt_disc_bore": "bore",
+        "turb_disc_iso": "iso", "pt_disc_iso": "iso"}
+    by = {d["id"].split(":")[1]: d["case"] for d in v["disks"]}
+    assert by["turb_disc"]["profile"]["r"][0] == 0.0 and by["turb_disc_upper"]["profile"]["r"][0] == 0.0       # вердикт - сплошной
+    assert by["turb_disc_bore"]["profile"]["r"][0] == pytest.approx(L2.R_BORE * by["turb_disc"]["profile"]["r"][-1])
+    assert by["turb_disc_bore"]["bound"] == "a" and by["turb_disc_upper"]["bound"] == "upper" and by["turb_disc_iso"]["bound"] == "a"
+    # диск вердикта - «a»: обод на T_DISC_RIM_DROP холоднее лопатки, ступица на T_HUB_DROP холоднее обода (решение «a»; находка: возврат
+    # вердикта к ободу = T лопатки тесты не ловили)
+    for tag, Tb in (("turb_disc", 780.0), ("pt_disc", 700.0)):
+        c = by[tag]
+        assert c["bound"] == "a" and c["T_blade_C"] == Tb and c["T_C"]["T"][-1] == pytest.approx(Tb - L2.T_DISC_RIM_DROP)
+        assert c["T_C"]["T"][0] == pytest.approx(Tb - L2.T_DISC_RIM_DROP - L2.T_HUB_DROP) and c["design"]["hub_drop_K"] == L2.T_HUB_DROP
+        assert by[tag + "_upper"]["T_C"]["T"][-1] == pytest.approx(Tb)
+        assert all(x == pytest.approx(Tb - L2.T_DISC_RIM_DROP) for x in by[tag + "_iso"]["T_C"]["T"])        # изотермический
+    assert v["rotor_join"] == "сварка"
     assert any(p["id"].endswith("turbine_cfd") for p in v["pending"]) and any(p["id"].endswith("comb1d") for p in v["pending"])
 
 
 def test_axial_disc_profile():
     disc = dict(R=0.12, sigma_d_MPa=400.0, t_rim=0.02)
-    c = L2._axial_disc_case("x", disc, 15000.0, 750.0)
-    assert c["profile"]["t"][-1] == pytest.approx(0.02)
+    c = L2._axial_disc_case("x", disc, 15000.0, 750.0)                                 # 750 - T лопатки; вариант «a», сплошной
+    assert c["profile"]["t"][-1] == pytest.approx(0.02) and c["material"] == "in713c" and c["profile"]["r"][0] == 0.0
     assert c["rim"]["p_MPa"] == pytest.approx(400.0)                                  # равнопрочный: σr на ободе = σ_d
     assert all(a >= b for a, b in zip(c["profile"]["t"], c["profile"]["t"][1:]))     # к ободу тоньше
-    assert c["T_C"]["T"][-1] == pytest.approx(750.0) and c["T_C"]["T"][0] == pytest.approx(750.0 - L2.T_HUB_DROP)
+    assert c["T_C"]["T"][-1] == pytest.approx(600.0) and c["T_C"]["T"][0] == pytest.approx(600.0 - L2.T_HUB_DROP)
+    u = L2._axial_disc_case("x", disc, 15000.0, 750.0, "upper")
+    assert u["T_C"]["T"][-1] == pytest.approx(750.0) and u["profile"] == c["profile"]
+    with pytest.raises(ValueError):
+        L2._axial_disc_case("x", disc, 15000.0, 750.0, "b")
+    with pytest.raises(ValueError):
+        L2._axial_disc_case("x", disc, 15000.0, 750.0, "a", 0.95)
 
 
 def test_single_split_by_variant(cases):
@@ -100,8 +123,9 @@ def test_merge_completeness(cases, tmp_path):
     assert L2.merge(args) == 2                                                         # потеря части - отказ
     _part(pdir / "funnel_l2_t_s1.json", cp, 1, S, dict(geom={}, fea={}))
     _part(pdir / "funnel_l2_t_s1b.json", cp, 1, S, dict(geom={"x": dict(rc=1)}, fea={}))
-    with pytest.raises(SystemExit):                                                    # часть дважды с разным содержанием
-        L2.merge(args)
+    assert L2.merge(args) == 2                                                         # обе копии части 1 неполны - отказ (потеряны)
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    assert any("потеряны" in x for x in r["completeness"]["problems"]) and r["superseded"][0]["kept_complete"] is False
 
 
 @pytest.mark.skipif(shutil.which("ccx") is None, reason="нет ccx")
@@ -125,18 +149,22 @@ def test_jobs_l23_files_exist_and_parse():
 
 
 def test_merge_l1_applies_aws_fea(tmp_path):
-    """итог CalculiX лучших 300 (jobs_l1_fea.json) отсеивает до отбора 50 вариант с запасом при 120 % < 1,0 (SYNTHETIC)"""
+    """итог CalculiX лучших 300 (jobs_l1_fea.json) отсеивает до отбора 50 вариант с запасом при 120 % < 1,0 (SYNTHETIC); доля
+    случаев без результата выше merge_l1.FEA_ERR_MAX - отказ (статус не врёт, 03.12.2026)"""
     import merge_l1 as M1
     p = tmp_path / "fea_SYNTHETIC.json"
-    p.write_text(json.dumps(dict(results=[dict(key="j1:comp1", result=dict(burst_margin_120=0.95)),
-                                          dict(key="j1:comp2", result=dict(burst_margin_120=1.30)),
-                                          dict(key="j2:comp1", result=dict(burst_margin_120=1.10)),
-                                          dict(key="j3:turb", error="ccx упал")]), ensure_ascii=False))
+    items = [dict(key="j1:comp1", result=dict(burst_margin_120=0.95)), dict(key="j1:comp2", result=dict(burst_margin_120=1.30)),
+             dict(key="j2:comp1", result=dict(burst_margin_120=1.10)), dict(key="j3:turb", error="ccx упал")]
+    pad = [dict(key=f"j{100 + i}:comp1", result=dict(burst_margin_120=1.2)) for i in range(20)]       # FIXTURE: доля ошибок 1 из 24
+    p.write_text(json.dumps(dict(results=items + pad), ensure_ascii=False))
     recs = [dict(j=1, feasible=True, reject="", reject_detail=""), dict(j=2, feasible=True, reject="", reject_detail=""),
             dict(j=3, feasible=True, reject="", reject_detail="")]
     by, n_bad = M1.apply_fea_results(recs, str(p))
     assert n_bad == 1 and not recs[0]["feasible"] and "fea_burst" in recs[0]["reject"] and "comp1: 0.95" in recs[0]["reject_detail"]
-    assert recs[1]["feasible"] and recs[2]["feasible"] and set(by) == {1, 2, 3}
+    assert recs[1]["feasible"] and recs[2]["feasible"] and {1, 2, 3} <= set(by)
+    p.write_text(json.dumps(dict(results=items), ensure_ascii=False))                 # 1 из 4 без результата > 5 % - отказ
+    with pytest.raises(SystemExit):
+        M1.apply_fea_results([dict(j=1, feasible=True, reject="", reject_detail="")], str(p))
 
 
 # --------------------------------------------------------------------------- вход L1 v3: ОЦ, выбор по div_rank, проба, отказ до счёта
@@ -169,7 +197,8 @@ def test_prepare_oc_centrifugal_behind_axial(tmp_path):
     assert a["p01"] == pytest.approx(3 * 101325.0, rel=1e-6) and a["t01"] == pytest.approx(393.15)
     assert "осевыми" in v["stages"][0]["inlet_basis"]
     assert sorted(p["id"] for p in v["pending"] if p["what"].startswith("CFD ступени")) == ["r01_j101_c1", "r01_j101_c2"]
-    assert {d["id"].split(":")[1] for d in v["disks"]} == {"comp3", "turb", "pt_disc"}  # радиальная турбина - диск rturb
+    assert {d["id"].split(":")[1] for d in v["disks"]} == {"comp3", "turb", "pt_disc", "pt_disc_upper", "pt_disc_bore",
+                                                           "pt_disc_iso"}                                         # радиальная - rturb
 
 
 def test_prepare_oc_inlet_without_level1_T(tmp_path):
@@ -283,12 +312,16 @@ def test_make_jobs_l2_only_from_cases(cases, tmp_path):
     # 7 вариантов на 10 частей: части 7-9 пусты - задач SU2 для них нет
     assert len(g["jobs"]) == 7 and g["estimate"]["empty_shards"] == [7, 8, 9] and all("--what su2" in j["command"] for j in g["jobs"])
     assert not any(g["gates"][k]["ok"] for k in ("sweep", "mesh_bl", "strength")) and "открыты" in d["gates"]["su2"]
-    assert not d["gates"]["geomfea"]["owner_axial_disc_T"]["ok"]
+    ow = d["gates"]["geomfea"]["owner_axial_disc_T"]
+    assert ow["ok"] and ow["decision"] == "a" and ow["bore_decision"] == "solid" and ow["cases_follow_decision"] and ow["creep_curve_l1"]
+    hb = ow["bore"]["hoop_over_sigma_d"]
+    assert hb["bore:turb_disc"]["min"] > 1.0 and hb["verdict:turb_disc"]["max"] == pytest.approx(1.0, abs=1e-3)
+    assert d["merge"]["commands"][0].count("/l2-syn-geomfea-m") == 3                  # merge --in - по папкам задач
     assert all(j["container_setup"][0].startswith("printf ") and "sha256sum --check" in j["container_setup"][0] for j in d["jobs"])
     assert all(f"--wheel-timeout {L2.WHEEL_TIMEOUT_S:g}" in j["command"] for j in d["jobs"])
     assert cp in d["input"]["code_sha256"] and "routes/gtu/funnel/funnel_l2.py" in d["input"]["code_sha256"]
     assert d["l1_fea"]["errors"] == 1 and d["l1_fea"]["top50_cases"] == 1 and d["l1_fea"]["top50_computed"] == 0
-    assert d["estimate"]["wheels"] == 14 and d["estimate"]["disks"] == 28 and d["estimate"]["upper_bound_usd"]["total"] > 0
+    assert d["estimate"]["wheels"] == 14 and d["estimate"]["disks"] == 70 and d["estimate"]["upper_bound_usd"]["total"] > 0
     with pytest.raises(SystemExit):
         MJ.su2_release(d, str(tmp_path / "su2.json"))                                 # ворота закрыты - отказ
     with pytest.raises(SystemExit):
@@ -312,10 +345,45 @@ def test_jobs_l2_v3_file():
     cases = os.path.join(L2.REPO, d["input"]["cases"])
     assert L2._sha(cases) == d["input"]["cases_sha256"]                              # задания не менялись после сборки файла задач
     assert d["su2_gated"]["jobs"] and not all(v["ok"] for v in d["su2_gated"]["gates"].values())
+    assert all(j["container_setup"][0].startswith("printf ") for j in d["jobs"])
+    if d.get("launched"):
+        # файл запущен (прогон по коммиту launched.commit): он - запись запущенного; код рабочей копии с тех пор менялся законно,
+        # сверка кода - в файле задач следующего прогона (jobs_l2_v31_fea.json)
+        assert d["launched"]["run_id"] and d["launched"]["commit"]
+        return
     # код, по которому собран файл задач, - тот же, что в рабочей копии (иначе задача откажет на сверке sha256): пересобрать
     for path, sha in d["input"]["code_sha256"].items():
         assert L2._sha(os.path.join(L2.REPO, path)) == sha, f"{path} изменился после сборки jobs_l2_v3.json - make_jobs_l23.py --v3"
-    assert all(j["container_setup"][0].startswith("printf ") for j in d["jobs"])
+
+
+def test_jobs_l2_v31_fea_file():
+    """файл задач повторного счёта прочности: только fea, части покрыты по разу, код и задания - как в рабочей копии, колёса
+    заданий совпадают с заданиями прогона geomfea, merge - по папкам задач обоих прогонов"""
+    p = os.path.join(HERE, "jobs_l2_v31_fea.json")
+    if not os.path.exists(p):
+        pytest.skip("jobs_l2_v31_fea.json ещё не собран (make_jobs_l23.py --l2-fea-only)")
+    d = json.load(open(p, encoding="utf-8"))
+    assert d["plan_check"]["exit_code"] == 0 and d["jobs"] and "launched" not in d
+    assert all("-fea-m" in j["name"] and "--what fea " in j["command"] for j in d["jobs"])
+    S = d["input"]["shards"]["fea"]
+    got = sorted(int(x) for j in d["jobs"] for x in j["command"].split("--shard ")[1].split()[0].split(","))
+    assert S >= 10 and got == list(range(S))
+    for path, sha in d["input"]["code_sha256"].items():
+        assert L2._sha(os.path.join(L2.REPO, path)) == sha, f"{path} изменился после сборки jobs_l2_v31_fea.json - make_jobs_l23.py --l2-fea-only"
+    new = json.load(open(os.path.join(L2.REPO, d["input"]["cases"]), encoding="utf-8"))
+    old = json.load(open(os.path.join(L2.REPO, d["input"]["geom_cases"]), encoding="utf-8"))
+    assert L2._stage_fp(new) == L2._stage_fp(old) and L2._sha(os.path.join(L2.REPO, d["input"]["geom_cases"])) == d["input"]["geom_cases_sha256"]
+    mc = [c for c in d["merge"]["commands"] if " merge " in c]
+    assert len(mc) == 1 and mc[0] == d["merge"]["commands"][-1]
+    assert d["gates"]["decision"]["ok"] and all(f"/{j['name']}" in mc[0] for j in d["jobs"])
+    assert "--geom-in" in mc[0] and d["input"]["geom_run"] in mc[0]
+    # колёса прогона geomfea посчитаны по версии заданий запущенного коммита: она извлекается git show и идёт вторым --geom-cases
+    gl = d["input"]["geom_cases_launched"]
+    assert d["gates"]["geom_cases_launched"]["ok"] and gl["sha256"] == gl["jobs_cases_sha256_at_commit"]
+    geom_cases_arg = mc[0].split("--geom-cases ")[1].split(" --")[0].split()
+    assert geom_cases_arg[0] == d["input"]["geom_cases"]
+    if not gl["same_as_current"]:
+        assert d["merge"]["commands"][0] == f"git show {gl['commit']}:{gl['path']} > {gl['extract']}" and geom_cases_arg[1] == gl["extract"]
 
 
 # --------------------------------------------------------------------------- проверка находок: _lost, тайм-аут, пул, пометки, ворота SU2
@@ -507,3 +575,557 @@ def test_pool_wall_time():
     import make_jobs_l23 as MJ
     assert MJ._pool_wall_s(50, 93, 65.0, 3.0, 64) == pytest.approx(65.0)              # колёса разом, диски - на свободных потоках
     assert MJ._pool_wall_s(3, 0, 10.0, 1.0, 2) == pytest.approx(20.0)
+
+
+# --------------------------------------------------------------------------- v3.1: решение «a», части задач, приоритет колёс, материал
+def _disc_fixture(material=None):
+    """придуманный равнопрочный диск осевой ступени (FIXTURE): R, σ_d, t_об - порядка дисков отбора L1 v3"""
+    d = dict(R=0.12, sigma_d_MPa=440.0, t_rim=0.025, governed_by="разрушение при 120 %")
+    if material:
+        d["material"] = material
+    return d
+
+
+@pytest.mark.skipif(shutil.which("ccx") is None, reason="нет ccx")
+def test_axial_disc_a_margin_not_below_upper(tmp_path):
+    """FIXTURE-диск: запас и ресурс при ободе Tb - 150 (вариант «a») не ниже, чем при ободе = Tb (верхняя граница); сплошной диск
+    (вердикт, как уровень 1) - запас не ниже, чем у того же профиля с отверстием R_BORE (чувствительность *_bore)"""
+    out = {}
+    for b, rb in (("a", 0.0), ("upper", 0.0), ("bore", L2.R_BORE)):
+        c = L2._axial_disc_case(f"fixture_disc_{b}", _disc_fixture("CM247LC"), 21000.0, 760.0, "upper" if b == "upper" else "a", rb)
+        c["mesh"] = dict(nr=20, nz=4)
+        out[b] = L2.run_disk(c, str(tmp_path / b))
+    assert all(x["equilibrium_ok"] for x in out.values()) and all(x["creep"]["dT_cap"] == 25.0 for x in out.values())
+    assert out["a"]["burst_margin_120"] >= out["upper"]["burst_margin_120"]
+    assert out["a"]["life_local_h"] >= out["upper"]["life_local_h"]
+    assert out["a"]["burst_margin_120"] > out["bore"]["burst_margin_120"]
+
+
+def test_axial_disc_design_and_material():
+    """материал диска - сплав уровня 1 (плотность профиля - его же); σθ,ср/σ_d по равновесию полудиска: сплошной (вердикт) - 1,
+    с отверстием R_BORE (*_bore) - больше 1; набор дисков ступени берёт R_BORE в момент сборки"""
+    c = L2._axial_disc_case("fixture", _disc_fixture("CM247LC"), 21000.0, 760.0)
+    m = c["material"]
+    assert m["alloy"] == "CM247LC" and m["density"] == pytest.approx(L2.ST.MK.MAT["CM247LC"]["rho"])
+    assert "lmp" not in m and m["creep_l1"]["dT_cap"] == L2.ST.creep_material("CM247LC")[0]                  # кривая уровня 1
+    assert c["design"]["hoop_over_sigma_d"] == pytest.approx(1.0, abs=1e-3) and c["design"]["r_bore_over_R"] == 0.0
+    b = L2._axial_disc_case("fixture", _disc_fixture("CM247LC"), 21000.0, 760.0, "a", L2.R_BORE)
+    assert b["design"]["hoop_over_sigma_d"] > 1.0 and b["design"]["r_bore_over_R"] == L2.R_BORE
+    assert b["profile"]["t"] != c["profile"]["t"] and b["profile"]["t"][-1] == pytest.approx(c["profile"]["t"][-1])
+    old = L2.R_BORE
+    try:
+        L2.R_BORE = 0.1
+        ds = {d["id"]: d for d in L2._axial_disc_set("k", "turb_disc", "td", _disc_fixture(), 21000.0, 760.0)}
+        assert ds["k:turb_disc_bore"]["case"]["design"]["r_bore_over_R"] == 0.1 and ds["k:turb_disc"]["case"]["design"]["r_bore_over_R"] == 0.0
+        assert {x: d.get("of") for x, d in ds.items()} == {"k:turb_disc": None, "k:turb_disc_upper": "k:turb_disc", "k:turb_disc_bore": "k:turb_disc",
+                                                           "k:turb_disc_iso": "k:turb_disc"}
+    finally:
+        L2.R_BORE = old
+
+
+def test_merge_verdict_by_a_upper_is_sensitivity(cases, tmp_path):
+    """вердикт - по дискам «a» (сплошным); диски *_upper и *_bore - колонки upper_bound и bore_sens и пометки, не отказ; провал «a» -
+    отказ при любых чувствительностях (числа FIXTURE)"""
+    doc, cp = cases
+    S = 2
+    pdir = tmp_path / "parts"
+    pdir.mkdir()
+    for k in range(S):
+        vs = L2.mine(doc, S, [k])
+        fea = {}
+        for v in vs:
+            for d in v["disks"]:
+                up, bore = d["id"].endswith("_upper"), d["id"].endswith("_bore")
+                bad_a = v["key"] == "r02_j102" and d["id"].endswith(":turb_disc")
+                fea[d["id"]] = dict(burst_margin_120=0.87 if up else 0.885 if bore else (0.95 if bad_a else 1.05),
+                                    life_local_h=4000.0 if up else 1e6)
+                if v["key"] == "r03_j103":            # меньший запас варианта - у колеса, которого чувствительность не касается
+                    fea[d["id"]]["burst_margin_120"] = 1.01 if d["id"].endswith(":comp1") else 1.02 if up else fea[d["id"]]["burst_margin_120"]
+        _part(pdir / f"funnel_l2_t_s{k}.json", cp, k, S, dict(geom={s["id"]: dict(rc=0) for v in vs for s in v["stages"]}, fea=fea))
+    assert L2.merge(L2.argparse.Namespace(cases=cp, inp=str(pdir), what="geom,fea", shards=S, out_dir=str(tmp_path / "m"))) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    by = {x["key"]: x for x in r["rows"]}
+    assert by["r01_j101"]["pass"] and by["r01_j101"]["burst_120_min"] == pytest.approx(1.05)
+    ub = by["r01_j101"]["upper_bound"]
+    assert (ub["burst_120_min"], ub["life_h_min"], ub["pass_strength"]) == (0.87, 4000.0, False)
+    assert ub["replaced"]["discs"] == ["pt_disc_upper", "turb_disc_upper"] and ub["replaced"]["life_h_min"] == 4000.0
+    assert any("верхней границе" in n for n in by["r01_j101"]["notes"]) and "turb_disc_upper" in by["r01_j101"]["fea"]
+    bs = by["r01_j101"]["bore_sens"]
+    assert bs["burst_120_min"] == pytest.approx(0.885) and bs["life_h_min"] == 1e6 and not bs["pass_strength"]
+    assert bs["hoop_over_sigma_d"]["turb_disc_bore"] > 1.0 and any("сквозной вал" in n for n in by["r01_j101"]["notes"])
+    u3 = by["r03_j103"]["upper_bound"]                                                 # находка: колонка - не только общее меньшее
+    assert u3["burst_120_min"] == pytest.approx(1.01) and u3["replaced"]["burst_120_min"] == pytest.approx(1.02)
+    assert u3["replaced"]["burst_120"] == {"pt_disc_upper": 1.02, "turb_disc_upper": 1.02} and not u3["replaced"]["pass_strength"]
+    note3 = next(n for n in by["r03_j103"]["notes"] if "верхней границе" in n)
+    assert "turb_disc_upper запас 1.020, ресурс 4000 ч" in note3 and "меньшее по варианту: запас 1.010" in note3
+    assert not by["r02_j102"]["pass"] and any("0.95" in f for f in by["r02_j102"]["fails"])
+    assert not any("сквозной вал" in n for n in by["r02_j102"].get("notes", []))       # отказ по вердикту - без пометки чувствительности
+    assert r["n_pass"] == 6 and r["upper_bound"]["n"] == 7 and r["upper_bound"]["n_pass_strength"] == 0
+    assert "перепад ступицы" in r["upper_bound"]["rule"] and "поле температур уровня 1" in r["isothermal"]["rule"]
+    assert r["bore_sens"]["n"] == 7 and r["bore_sens"]["n_pass_strength"] == 0
+    assert r["isothermal"]["n"] == 7 and r["isothermal"]["n_pass_strength"] == 7                            # *_iso проходят (FIXTURE)
+
+
+def _part_full(path, cases_path, doc, k, S, sec=1.0, finished=None, drop=None, code=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    vs = L2.mine(doc, S, [k])
+    geom = {s["id"]: dict(rc=0, seconds=sec) for v in vs for s in v["stages"] if s["id"] != drop}
+    fea = {d["id"]: dict(burst_margin_120=1.2, life_local_h=1e6, seconds=sec) for v in vs for d in v["disks"]}
+    d = dict(level=2, cases=os.path.basename(cases_path), cases_sha256=L2._sha(cases_path), shard=k, shards=S,
+             results=dict(geom=geom, fea=fea), code_sha256=code or {"routes/gtu/funnel/funnel_l2.py": "FIXTURE"})
+    if finished:
+        d["finished_utc"] = finished
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(d, fh, ensure_ascii=False)
+
+
+def test_merge_task_dirs_latest_complete(cases, tmp_path):
+    """дерево каталогов (FIXTURE): папки задач двух прогонов + _lost/; часть 1 посчитана дважды - берётся последняя завершённая;
+    у части 0 поздняя копия неполная - берётся полная; одно время и разное содержание - отказ"""
+    doc, cp = cases
+    S = 2
+    r1, r2 = tmp_path / "runs" / "RID1_FIXTURE", tmp_path / "runs" / "RID2_FIXTURE"
+    _part_full(str(r1 / "l2-fx-geomfea-m0" / "funnel_l2_geom-fea_coarse_s00of2.json"), cp, doc, 0, S, 10.0, "2026-12-03T23:10:00.000000Z")
+    _part_full(str(r1 / "l2-fx-geomfea-m1" / "funnel_l2_geom-fea_coarse_s01of2.json"), cp, doc, 1, S, 11.0, "2026-12-03T23:11:00.000000Z")
+    _part_full(str(r1 / "_lost" / "a1" / "l2-fx-geomfea-m1" / "funnel_l2_geom-fea_coarse_s01of2.json"), cp, doc, 1, S, 99.0,
+               "2026-12-03T23:30:00.000000Z")
+    _part_full(str(r2 / "l2-fx-geomfea-m1" / "funnel_l2_geom-fea_coarse_s01of2.json"), cp, doc, 1, S, 12.0, "2026-12-03T23:20:00.000000Z")
+    late0 = L2.mine(doc, S, [0])[0]["stages"][0]["id"]
+    _part_full(str(r2 / "l2-fx-geomfea-m0" / "funnel_l2_geom-fea_coarse_s00of2.json"), cp, doc, 0, S, 13.0, "2026-12-03T23:25:00.000000Z",
+               drop=late0)
+    (r2 / "l2-fx-geomfea-m0" / "funnel_l2_geom-fea_coarse_s00of2_cut.json").write_text('{"level": 2, "shard"')   # обрезанная выгрузка
+    dirs = [str(r1), str(r2 / "l2-fx-geomfea-m0"), str(r2 / "l2-fx-geomfea-m1")]          # весь прогон 1 (с _lost/) и папки задач 2
+    args = L2.argparse.Namespace(cases=cp, inp=dirs, what="geom,fea", shards=S, out_dir=str(tmp_path / "m"))
+    assert L2.merge(args) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    sup = {x["part"]: x for x in r["superseded"]}
+    assert "RID2_FIXTURE/l2-fx-geomfea-m1" in sup["geom:s1"]["kept"] and sup["geom:s1"]["kept_complete"]
+    assert "RID1_FIXTURE/l2-fx-geomfea-m0" in sup["geom:s0"]["kept"]                   # поздняя копия части 0 неполна
+    assert len(r["skipped_lost"]) == 1 and len(r["unreadable"]) == 1 and r["completeness"]["ok"]
+    args_l = L2.argparse.Namespace(cases=cp, inp=dirs + [str(r1 / "_lost")], what="geom,fea", shards=S, out_dir=str(tmp_path / "m2"))
+    assert L2.merge(args_l) == 0                                                       # корень _lost/ в --in тоже не подмешивается
+    r_l = json.load(open(tmp_path / "m2" / "funnel_l2_results.json", encoding="utf-8"))
+    assert {x["part"]: x["kept"] for x in r_l["superseded"]} == {k: v["kept"] for k, v in sup.items()} and len(r_l["skipped_lost"]) == 2
+    _part_full(str(r2 / "l2-fx-geomfea-m1" / "funnel_l2_geom-fea_coarse_s01of2_copy.json"), cp, doc, 1, S, 14.0, "2026-12-03T23:20:00.000000Z")
+    os.utime(r2 / "l2-fx-geomfea-m1" / "funnel_l2_geom-fea_coarse_s01of2_copy.json",
+             (0, os.path.getmtime(r2 / "l2-fx-geomfea-m1" / "funnel_l2_geom-fea_coarse_s01of2.json")))
+    with pytest.raises(SystemExit):                                                    # одно время, разное содержание
+        L2.merge(args)
+
+
+def test_merge_geom_from_previous_run(tmp_path):
+    """колёса - из частей прежнего прогона (--geom-in, --geom-cases), прочность - из нового; разные колёса - отказ"""
+    src = _top50(tmp_path, [_variant(r) for r in range(1, 5)])
+    old, new = str(tmp_path / "cases_old.json"), str(tmp_path / "cases_new.json")
+    d_old = L2.prepare(src, 50, old, date="2026-12-01")
+    d_new = L2.prepare(src, 50, new, date="2026-12-03")
+    assert L2._sha(old) != L2._sha(new) and L2._stage_fp(d_old) == L2._stage_fp(d_new)
+    S = 2
+    for k in range(S):
+        _part_full(str(tmp_path / "runs" / "G" / f"l2-fx-geomfea-m{k}" / f"funnel_l2_geom-fea_coarse_s{k:02d}of2.json"), old, d_old, k, S,
+                   code={"routes/gtu/funnel/funnel_l2.py": "FIXTURE-old"})
+        vs = L2.mine(d_new, S, [k])
+        p = tmp_path / "runs" / "F" / f"l2-fx-fea-m{k}" / f"funnel_l2_fea_coarse_s{k:02d}of2.json"
+        p.parent.mkdir(parents=True)
+        p.write_text(json.dumps(dict(level=2, cases=os.path.basename(new), cases_sha256=L2._sha(new), shard=k, shards=S,
+                                     code_sha256={"routes/gtu/funnel/funnel_l2.py": "FIXTURE-new"},
+                                     results=dict(fea={d["id"]: dict(burst_margin_120=1.1, life_local_h=1e6) for v in vs for d in v["disks"]}))))
+    args = L2.argparse.Namespace(cases=new, inp=[str(tmp_path / "runs" / "F" / f"l2-fx-fea-m{k}") for k in range(S)], what="geom,fea",
+                                 shards=S, out_dir=str(tmp_path / "m"), geom_in=[str(tmp_path / "runs" / "G" / f"l2-fx-geomfea-m{k}")
+                                                                                 for k in range(S)], geom_cases=old, geom_shards=None)
+    assert L2.merge(args) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    assert r["completeness"]["ok"] and r["n_pass"] == 4 and r["inputs"][1]["stages_same"] and r["code_sha256"]["routes/gtu/funnel/funnel_l2.py"] == "FIXTURE-new"
+    assert all(row["geom_ok"] for row in r["rows"])
+    args_main = L2.argparse.Namespace(**dict(vars(args), inp=[str(tmp_path / "runs" / "G" / "l2-fx-geomfea-m0")], geom_in=None, geom_cases=None))
+    with pytest.raises(SystemExit):                                                    # части прежнего прогона без --geom-cases
+        L2.merge(args_main)
+    d_bad = json.load(open(old, encoding="utf-8"))
+    d_bad["variants"][0]["stages"][0]["args"]["d2"] += 0.01
+    json.dump(d_bad, open(old, "w", encoding="utf-8"), ensure_ascii=False)
+    for k in range(S):                       # части - по изменённому файлу (sha совпадает): отказ может дать только сверка колёс
+        pg = tmp_path / "runs" / "G" / f"l2-fx-geomfea-m{k}" / f"funnel_l2_geom-fea_coarse_s{k:02d}of2.json"
+        pd = json.load(open(pg, encoding="utf-8"))
+        pd["cases_sha256"] = L2._sha(old)
+        pg.write_text(json.dumps(pd, ensure_ascii=False))
+    with pytest.raises(SystemExit, match="колёса"):                                    # колёса разные - колёса прежнего прогона не годятся
+        L2.merge(args)
+
+
+def test_wheel_priority_flagged_first(cases, tmp_path, monkeypatch):
+    """колёса с предсказанными предупреждениями impeller.py - первыми в пуле (1 поток: порядок вызовов = порядок пула); rc timeout -
+    отказ колеса в итоге и список geom_timeouts"""
+    doc, cp = cases
+    monkeypatch.setattr(L2, "fea_preflight", lambda disks: [])
+    last = doc["variants"][-1]["stages"][-1]["id"]
+    monkeypatch.setattr(L2, "wheel_flags", lambda stages: ({last: dict(first=True, why=["D1s/D2 0.800 > 0.75 (FIXTURE)"])}, None))
+    order, tmo = [], []
+
+    def geom(st, *a, **k):                    # вызов пула: _geom_one(st, work, level, no_mesh, timeout_s)
+        order.append(st["id"])
+        tmo.append(a[3] if len(a) > 3 else k.get("timeout_s"))
+        return st["id"], dict(rc="timeout" if st["id"] == last else 0, seconds=0.1)
+    monkeypatch.setattr(L2, "_geom_one", geom)
+    monkeypatch.setattr(L2, "_fea_one", lambda d, *a, **k: (d["id"], dict(burst_margin_120=1.2, life_local_h=1e6)))
+    args = L2.argparse.Namespace(cases=cp, what="geom,fea", shards=2, shard="all", workers=1, level="coarse", no_mesh=False, wheel_timeout=5,
+                                 base_strategy=None, job_max_min=60.0, dry=False, stage=None, pfracs=None, tag="", work=str(tmp_path / "w"),
+                                 out=str(tmp_path / "o"))
+    assert L2.run(args) == 0
+    assert order[0] == last and len(order) == sum(len(v["stages"]) for v in doc["variants"])
+    assert set(tmo) == {5}                                                             # --wheel-timeout доходит до каждого колеса
+    k = next(k for k in range(2) if any(s["id"] == last for v in L2.mine(doc, 2, [k]) for s in v["stages"]))
+    p = json.load(open(tmp_path / "o" / f"funnel_l2_geom-fea_coarse_s{k:02d}of2.json", encoding="utf-8"))
+    assert p["wheel_priority"]["first"] == [last] and p["finished_utc"].endswith("Z")
+    assert list(p["results"]["geom"])[-1] == last                                      # порядок ключей в части - как в заданиях
+    assert L2.merge(L2.argparse.Namespace(cases=cp, inp=str(tmp_path / "o"), what="geom,fea", shards=2, out_dir=str(tmp_path / "m"))) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    row = next(x for x in r["rows"] if x["key"] == doc["variants"][-1]["key"])
+    assert r["geom_timeouts"] == [last] and not row["pass"] and any("код timeout" in f for f in row["fails"])
+
+
+def test_wheel_flags_predicts_impeller_warnings():
+    """одномерная увязка impeller.Impeller (без Gmsh): D1s/D2 > 0,75 - first; обычное колесо - нет (аргументы FIXTURE)"""
+    try:
+        sys.path.append(os.path.dirname(L2.IMPELLER))
+        import impeller  # noqa: F401
+    except Exception as e:                                                             # noqa: BLE001
+        pytest.skip(f"impeller.py не импортируется: {e}")
+    base = dict(m=3.0, pr=3.0, rpm=30000.0, d2=0.30, z=11, b2=0.02, beta2b=40.0, d1s=0.18, nu=0.4, gap=3e-4, t01=288.15, p01=101325.0)
+    big = dict(base, d1s=0.24)
+    fast = dict(base, rpm=45000.0, pr=4.0, d1s=0.20)                                   # трансзвуковой вход при D1s/D2 0,67
+    fl, err = L2.wheel_flags([dict(id="fx_ok", args=base), dict(id="fx_big", args=big), dict(id="fx_bad", args=dict(base, pr=0.5)),
+                              dict(id="fx_fast", args=fast)])
+    assert fl["fx_fast"]["first"] and fl["fx_fast"]["M1s_rel"] > L2.WARN_M1S_REL and fl["fx_fast"]["D1s_D2"] < L2.WARN_D1S_D2
+    assert len(fl["fx_fast"]["why"]) == 1 and fl["fx_fast"]["why"][0].startswith("M1s,отн")
+    assert err is None and not fl["fx_ok"]["first"] and fl["fx_ok"]["D1s_D2"] == pytest.approx(0.6, abs=1e-3)
+    assert fl["fx_big"]["first"] and fl["fx_big"]["D1s_D2"] == pytest.approx(0.8, abs=1e-3) and "D1s/D2" in fl["fx_big"]["why"][0]
+    assert fl["fx_bad"]["first"] and "увязка" in fl["fx_bad"]["why"][0]
+
+
+def test_radial_disk_material_by_concept(tmp_path):
+    """диск радиальной турбины - сплав концепции (как уровень 1): CM247LC - плотность 8500, ползучесть +25 K; K418 - 8000, 0 K"""
+    doc = L2.prepare(_top50(tmp_path, [_variant_oc(1)]), 50, str(tmp_path / "c.json"))
+    t = next(d for d in doc["variants"][0]["disks"] if d["id"].endswith(":turb"))
+    m = t["case"]["material"]
+    assert isinstance(m, dict) and m["alloy"] == "CM247LC" and m["density"] == pytest.approx(L2.ST.MK.MAT["CM247LC"]["rho"])
+    assert "CM247LC" in t["case"]["note"]
+    assert m["creep_l1"]["dT_cap"] == 25.0 and "lmp" not in m
+    k = L2.alloy_material("K418")
+    base = json.load(open(L2.FEA_MATERIALS, encoding="utf-8"))["in713c"]
+    assert k["density"] == pytest.approx(8000.0) and k["creep_l1"]["dT_cap"] == 0.0
+    assert k["uts_MPa"] == base["uts_MPa"] and L2.alloy_material("in713c") == "in713c"
+    if shutil.which("ccx"):
+        c = dict(t["case"], mesh=dict(nr=20, nz=4))
+        r = L2.run_disk(c, str(tmp_path / "d"))
+        assert r["equilibrium_ok"] and math.isfinite(r["burst_margin_120"]) and r["creep"]["dT_cap"] == 25.0
+        assert r["life_local_h"] == pytest.approx(L2.ST.rupture_hours(r["creep"]["local_at"]["vm_MPa"], r["creep"]["local_at"]["T_C"], 25.0)[0])
+
+
+def test_make_jobs_fea_only(tmp_path):
+    """--l2-fea-only: задачи только fea (>= 10 частей, каждая ровно раз), merge - папки задач fea и geomfea прежнего прогона;
+    отказы: меньше 10 частей, разные колёса, задания без дисков *_upper"""
+    import make_jobs_l23 as MJ
+    src = _top50(tmp_path, [_variant(r) for r in range(1, 8)])
+    old, new = str(tmp_path / "cases_old.json"), str(tmp_path / "cases_new.json")
+    L2.prepare(src, 50, old, date="2026-12-01")
+    L2.prepare(src, 50, new, date="2026-12-03")
+    gj = tmp_path / "jobs_geom_FIXTURE.json"
+    gj.write_text(json.dumps(dict(jobs=[dict(name="l2-fx-geomfea-m0"), dict(name="l2-fx-geomfea-m1")],
+                                  input=dict(shards=dict(geomfea=10), cases_sha256=L2._sha(old))), ensure_ascii=False))
+    d = MJ.level2_fea_only(src, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))
+    assert [j["name"] for j in d["jobs"]] == ["l2-fx-fea-m0", "l2-fx-fea-m1"] and all("--what fea " in j["command"] for j in d["jobs"])
+    got = sorted(int(x) for j in d["jobs"] for x in j["command"].split("--shard ")[1].split()[0].split(","))
+    assert got == list(range(10)) and d["estimate"]["disks"] == 70 and d["estimate"]["disks_sens"] == 42
+    cmd = d["merge"]["commands"][0]
+    assert "--geom-in" in cmd and "RID_FIXTURE/l2-fx-geomfea-m1" in cmd and "<run_id>/l2-fx-fea-m0" in cmd and f"--geom-cases {old}" in cmd
+    assert d["gates"]["decision"]["ok"] and not d["gates"]["geom_parts"]["ok"] and d["estimate"]["upper_bound_usd"]["total"] > 0
+    assert all(j["container_setup"][0].startswith("printf ") for j in d["jobs"])
+    assert "тот же" in d["gates"]["stages_same"]["note"]
+    src2 = _top50(tmp_path, [dict(_variant(r), calculix=dict(comp1=dict(burst_margin=1.2))) for r in range(1, 8)],
+                  name="top50_v2_SYNTHETIC.json")                                      # отбор дополнен итогами CalculiX уровня 1
+    new2 = str(tmp_path / "cases_new2.json")
+    L2.prepare(src2, 50, new2, date="2026-12-03")
+    d2 = MJ.level2_fea_only(src2, old, new2, "fx", 10, 2, "RID_FIXTURE", str(gj))       # колёса - по прежней версии отбора: годятся
+    assert "прежней версии" in d2["gates"]["stages_same"]["note"] and d2["input"]["geom_cases_top50_sha256"] != d2["input"]["top50_sha256"]
+    with pytest.raises(SystemExit):
+        MJ.level2_fea_only(src, old, new2, "fx", 10, 2, "RID_FIXTURE", str(gj))          # новые задания - не по указанному отбору
+    with pytest.raises(SystemExit):
+        MJ.level2_fea_only(src, old, new, "fx", 9, 2, "RID_FIXTURE", str(gj))           # меньше 10 частей
+    nd = json.load(open(new, encoding="utf-8"))
+    for v in nd["variants"]:
+        v["disks"] = [x for x in v["disks"] if not x.get("sens")]
+    bad = str(tmp_path / "cases_nosens.json")
+    json.dump(nd, open(bad, "w", encoding="utf-8"), ensure_ascii=False)
+    with pytest.raises(SystemExit):
+        MJ.level2_fea_only(src, old, bad, "fx", 10, 2, "RID_FIXTURE", str(gj))          # задания без решения «a»
+    od = json.load(open(old, encoding="utf-8"))
+    od["variants"][1]["stages"][0]["args"]["b2"] += 0.001
+    json.dump(od, open(old, "w", encoding="utf-8"), ensure_ascii=False)
+    with pytest.raises(SystemExit):
+        MJ.level2_fea_only(src, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))          # колёса разные
+
+
+# --------------------------------------------------------------------------- проверка 04.12.2026: кривая ползучести, поле, стяжка, слияние
+@pytest.mark.skipif(shutil.which("ccx") is None, reason="нет ccx")
+def test_creep_l1_nodes_matches_disk_py(tmp_path):
+    """ресурс по кривой уровня 1 во всех узлах (creep_l1_nodes) при dT_cap = 0 - тот же, что disk.py считает по in713c: те же узлы,
+    напряжения, температуры, кривая (FIXTURE-диск; K418 с плотностью IN-713C против in713c)"""
+    DK = L2._disk_module()
+    c = L2._axial_disc_case("fixture_nc", dict(R=0.12, sigma_d_MPa=300.0, t_rim=0.025), 21000.0, 900.0)
+    c["mesh"] = dict(nr=20, nz=4)
+    ra = DK.run_case(dict(c, material="in713c"), workdir=str(tmp_path / "a"), keep=False)
+    m = L2.alloy_material("K418")
+    m["density"] = json.load(open(L2.FEA_MATERIALS, encoding="utf-8"))["in713c"]["density"]
+    rb = L2.run_disk(dict(c, material=m), str(tmp_path / "b"))
+    assert not ra["creep"]["local_extrapolated"] and not rb["creep"]["local_extrapolated"] and rb["creep"]["nodes"] > 100
+    assert rb["life_local_h"] == pytest.approx(ra["creep"]["local_min_h"], rel=1e-6)
+    assert rb["life_s1_h"] == pytest.approx(ra["creep"]["local_s1_min_h"], rel=1e-6)
+    assert rb["creep"]["local_at"]["r_mm"] == pytest.approx(ra["creep"]["local_at"]["r_mm"])
+    assert rb["burst_margin_120"] == pytest.approx(ra["burst"]["margin"] / L2.ST.OVERSPEED) and not (tmp_path / "b").exists()
+    assert set(L2.ST.run_disk_fea(dict(c, material="in713c"), str(tmp_path / "c"))) <= set(rb)        # поля - как у run_disk_fea
+
+
+def test_shifted_lmp_points_are_not_level1():
+    """почему у сплава уровня 1 нет блока lmp: точки IN-713C со сдвигом температуры на dT_cap (прежний alloy_material) дают в disk.py у
+    IN718 ресурс в разы больше кривой уровня 1, а in713c при T - dT_cap - ровно её (точка FIXTURE: σ 370 МПа, T 500 °C)"""
+    DK = L2._disk_module()
+    base = json.load(open(L2.FEA_MATERIALS, encoding="utf-8"))["in713c"]["lmp"]
+    dT = L2.ST.creep_material("IN718")[0]
+    shifted = DK.LMP(dict(C=base["C"], data=[[r[0] + dT, r[1], r[2]] for r in base["data"]]))
+    l1 = L2.ST.rupture_hours(370.0, 500.0, dT)[0]
+    assert shifted.life_h(370.0, 500.0)[0] / l1 > 3.0
+    assert DK.LMP(base).life_h(370.0, 500.0 - dT)[0] == pytest.approx(l1, rel=1e-6)
+    for a in ("IN718", "CM247LC", "K418", "Haynes282"):
+        m = L2.alloy_material(a)
+        assert "lmp" not in m and m["creep_l1"]["dT_cap"] == L2.ST.creep_material(a)[0]
+
+
+@pytest.mark.skipif(shutil.which("ccx") is None, reason="нет ccx")
+def test_isothermal_disc_is_level1_field(tmp_path):
+    """изотермический диск при T обода «a» (*_iso - поле уровня 1): запас при 120 % - запас уровня 1 sqrt(σв(T обода) / σ_d) / 1,2
+    (сплошной равнопрочный диск, σθ,ср = σ_d) в пределах 0,5 %: вердикт по запасу повторяет проект уровня 1. Перепад ступицы вердикта
+    запас и ресурс только поднимает (FIXTURE-диск CM247LC)"""
+    disc = dict(R=0.12, sigma_d_MPa=300.0, t_rim=0.025, material="CM247LC")
+    out = {}
+    for tag, hd in (("hub", L2.T_HUB_DROP), ("iso", 0.0)):
+        c = L2._axial_disc_case(f"fixture_iso_{tag}", disc, 21000.0, 900.0, "a", 0.0, hd)
+        c["mesh"] = dict(nr=20, nz=4)
+        out[tag] = L2.run_disk(c, str(tmp_path / tag))
+    T_rim = 900.0 - L2.T_DISC_RIM_DROP
+    l1 = math.sqrt(L2.ST._uts("in713c", T_rim)[0] / disc["sigma_d_MPa"]) / L2.ST.OVERSPEED
+    assert out["iso"]["burst_margin_120"] == pytest.approx(l1, rel=5e-3)
+    assert out["hub"]["burst_margin_120"] >= out["iso"]["burst_margin_120"]
+    assert out["hub"]["life_local_h"] >= out["iso"]["life_local_h"]
+
+
+def test_sens_burst_tolerance_isothermal_only():
+    """допуск запаса - только колонка isothermal: запас 0,9995 - шум решения ccx у диска, равного уровню 1 по построению (проба v3.1:
+    0,99999), колонка проходит; 0,998 - нет. upper_bound и bore_sens (физическое значение) и вердикт допуска не имеют. Числа FIXTURE"""
+    assert 0.0 < L2.SENS_BURST_TOL <= 1e-3
+    assert L2.SENS_COLUMNS["iso"]["burst_tol"] == L2.SENS_BURST_TOL
+    assert all("burst_tol" not in c for k, c in L2.SENS_COLUMNS.items() if k != "iso")
+    main = ["rF:turb_disc", "rF:comp1"]
+    sens = {"rF:turb_disc_x": dict(sens="iso", of="rF:turb_disc")}
+
+    def col(b_x, tol):
+        res = {"rF:turb_disc": dict(burst_margin_120=1.02, life_local_h=9e5), "rF:comp1": dict(burst_margin_120=1.3),
+               "rF:turb_disc_x": dict(burst_margin_120=b_x, life_local_h=8e5)}
+        return L2._sens_column(res, main, sens, "iso", tol)
+
+    ok, bad, strict = col(0.9995, L2.SENS_BURST_TOL), col(0.998, L2.SENS_BURST_TOL), col(0.9995, 0.0)
+    assert ok["pass_strength"] and ok["replaced"]["pass_strength"] and ok["replaced"]["discs"] == ["turb_disc_x"]
+    assert not bad["pass_strength"] and not bad["replaced"]["pass_strength"]
+    assert not strict["pass_strength"] and not strict["replaced"]["pass_strength"]      # колонки без допуска (upper, bore)
+    assert ok["burst_120_min"] == 0.9995 and bad["replaced"]["burst_120_min"] == 0.998
+    assert 0.9995 < L2.PASS["burst_120_min"]                  # в вердикте тот же запас - отказ
+    assert L2._sens_column({}, main, {}, "iso") is None
+
+
+def test_merge_tie_bolt_assembled_rotor(tmp_path):
+    """сборный ротор: стяжка сквозь диск турбины (turb_disc_bore) прочность не проходит - tie_bolt.stub_end_required и строка в notes,
+    не отказ; у сварного ротора пометки нет (числа FIXTURE)"""
+    v1 = _variant(1)
+    v1["concept"]["rotor_join"] = "сборный"
+    cp = str(tmp_path / "c.json")
+    doc = L2.prepare(_top50(tmp_path, [v1, _variant(2)]), 50, cp)
+    assert doc["variants"][0]["rotor_join"] == "сборный"
+    pdir = tmp_path / "parts"
+    pdir.mkdir()
+    for k in range(2):
+        vs = L2.mine(doc, 2, [k])
+        fea = {d["id"]: dict(burst_margin_120=0.885 if d["id"].endswith("_bore") else 1.05, life_local_h=1e6) for v in vs for d in v["disks"]}
+        _part(pdir / f"funnel_l2_t_s{k}.json", cp, k, 2, dict(geom={s["id"]: dict(rc=0) for v in vs for s in v["stages"]}, fea=fea))
+    assert L2.merge(L2.argparse.Namespace(cases=cp, inp=str(pdir), what="geom,fea", shards=2, out_dir=str(tmp_path / "m"))) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    by = {x["key"]: x for x in r["rows"]}
+    t = by["r01_j101"]["tie_bolt"]
+    assert by["r01_j101"]["pass"] and t["stub_end_required"] and t["turb_disc_bore"]["burst_120"] == 0.885
+    assert any("стяжка заканчивается в цапфе" in n for n in by["r01_j101"]["notes"]) and by["r01_j101"]["rotor_join"] == "сборный"
+    assert "tie_bolt" not in by["r02_j102"] and r["tie_bolt"]["stub_end_required"] == ["r01_j101"] and r["tie_bolt"]["n"] == 1
+
+
+def test_merge_latest_by_finished_utc_not_file_time(cases, tmp_path):
+    """runner.py collect ставит файлу время скачивания: копия части, посчитанная позже (finished_utc), но скачанная раньше, - всё равно
+    берётся она, а не та, у которой время файла позже"""
+    doc, cp = cases
+    S = 2
+    late = tmp_path / "runs" / "R2_FIXTURE" / "l2-fx-geomfea-m1" / "funnel_l2_geom-fea_coarse_s01of2.json"
+    early = tmp_path / "runs" / "R1_FIXTURE" / "l2-fx-geomfea-m1" / "funnel_l2_geom-fea_coarse_s01of2.json"
+    _part_full(str(late), cp, doc, 1, S, 22.0, "2026-12-04T03:00:00.000000Z")
+    _part_full(str(early), cp, doc, 1, S, 11.0, "2026-12-04T01:00:00.000000Z")
+    os.utime(late, (1_000_000, 1_000_000))
+    os.utime(early, (2_000_000, 2_000_000))
+    _part_full(str(tmp_path / "runs" / "R1_FIXTURE" / "l2-fx-geomfea-m0" / "funnel_l2_geom-fea_coarse_s00of2.json"), cp, doc, 0, S)
+    args = L2.argparse.Namespace(cases=cp, inp=[str(tmp_path / "runs" / "R1_FIXTURE"), str(tmp_path / "runs" / "R2_FIXTURE")],
+                                 what="geom,fea", shards=S, out_dir=str(tmp_path / "m"))
+    assert L2.merge(args) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    sup = {x["part"]: x for x in r["superseded"]}
+    assert "R2_FIXTURE/l2-fx-geomfea-m1" in sup["geom:s1"]["kept"]
+    assert next(x for x in r["inputs"] if x.get("part") == "geom:s1")["finished_utc"] == "2026-12-04T03:00:00.000000Z"
+
+
+def test_merge_geom_parts_from_launched_cases_version(tmp_path):
+    """части колёс посчитаны по версии файла заданий из клона при запуске (те же колёса, другое поле date - как у 4c2c и f058984):
+    одна текущая версия в --geom-cases - отказ; обе версии - слияние, в итоге sha256 частей колёс"""
+    src = _top50(tmp_path, [_variant(r) for r in range(1, 5)])
+    cur, at_launch, new = (str(tmp_path / f"cases_{x}.json") for x in ("cur", "launch", "new"))
+    L2.prepare(src, 50, cur, date="2026-12-03")
+    d_l = L2.prepare(src, 50, at_launch, date="2026-11-14")
+    d_new = L2.prepare(src, 50, new, date="2026-12-04")
+    S = 2
+    for k in range(S):
+        _part_full(str(tmp_path / "runs" / "G" / f"l2-fx-geomfea-m{k}" / f"funnel_l2_geom-fea_coarse_s{k:02d}of2.json"), at_launch, d_l, k, S)
+        vs = L2.mine(d_new, S, [k])
+        p = tmp_path / "runs" / "F" / f"l2-fx-fea-m{k}" / f"funnel_l2_fea_coarse_s{k:02d}of2.json"
+        p.parent.mkdir(parents=True)
+        p.write_text(json.dumps(dict(level=2, cases=os.path.basename(new), cases_sha256=L2._sha(new), shard=k, shards=S,
+                                     results=dict(fea={d["id"]: dict(burst_margin_120=1.1, life_local_h=1e6) for v in vs for d in v["disks"]}))))
+    base = dict(cases=new, inp=[str(tmp_path / "runs" / "F" / f"l2-fx-fea-m{k}") for k in range(S)], what="geom,fea", shards=S,
+                out_dir=str(tmp_path / "m"), geom_in=[str(tmp_path / "runs" / "G" / f"l2-fx-geomfea-m{k}") for k in range(S)], geom_shards=None)
+    with pytest.raises(SystemExit, match="другому файлу заданий"):
+        L2.merge(L2.argparse.Namespace(**base, geom_cases=[cur]))
+    assert L2.merge(L2.argparse.Namespace(**base, geom_cases=[cur, at_launch])) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    assert r["completeness"]["ok"] and r["inputs"][1]["parts_cases_sha256"] == [L2._sha(at_launch)]
+
+
+def test_make_jobs_fea_only_checks_separately(tmp_path, monkeypatch):
+    """--l2-fea-only: каждая сверка ловит своё (находка: «колёса разные» ловила соседняя сверка sha256): колёса разные при совпавшем
+    sha в файле задач; sha файла задач другой при тех же колёсах; диск вердикта при ободе = T лопатки; прогон колёс с коммитом
+    запуска - сверка по версии файла заданий в нём (git show), merge получает обе версии"""
+    import make_jobs_l23 as MJ
+    src = _top50(tmp_path, [_variant(r) for r in range(1, 8)])
+    old, new, at_launch = (str(tmp_path / f"cases_{x}.json") for x in ("old", "new", "launch"))
+    L2.prepare(src, 50, old, date="2026-12-01")
+    L2.prepare(src, 50, new, date="2026-12-03")
+    L2.prepare(src, 50, at_launch, date="2026-11-14")
+    gj = tmp_path / "jobs_geom_FIXTURE.json"
+
+    def jobs(sha, launched=None):
+        d = dict(jobs=[dict(name="l2-fx-geomfea-m0"), dict(name="l2-fx-geomfea-m1")], input=dict(shards=dict(geomfea=10), cases_sha256=sha))
+        if launched:
+            d["launched"] = dict(run_id="RID_FIXTURE", commit=launched)
+        gj.write_text(json.dumps(d, ensure_ascii=False))
+    jobs(L2._sha(old))
+    assert MJ.level2_fea_only(src, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))["input"]["geom_cases_launched"] is None
+    jobs("0" * 64)
+    with pytest.raises(SystemExit, match="изменился"):                                 # те же колёса, sha файла задач другой
+        MJ.level2_fea_only(src, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))
+    od = json.load(open(old, encoding="utf-8"))
+    od["variants"][1]["stages"][0]["args"]["b2"] += 0.001
+    bad_old = str(tmp_path / "cases_old_bad.json")
+    json.dump(od, open(bad_old, "w", encoding="utf-8"), ensure_ascii=False)
+    jobs(L2._sha(bad_old))
+    with pytest.raises(SystemExit, match="колёса"):                                    # sha совпал, колёса разные
+        MJ.level2_fea_only(src, bad_old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))
+    nd = json.load(open(new, encoding="utf-8"))
+    c = next(d for d in nd["variants"][0]["disks"] if d["id"].endswith(":turb_disc"))["case"]
+    c["bound"], c["T_C"]["T"] = "upper", [x + L2.T_DISC_RIM_DROP for x in c["T_C"]["T"]]
+    mut = str(tmp_path / "cases_upper_verdict.json")
+    json.dump(nd, open(mut, "w", encoding="utf-8"), ensure_ascii=False)
+    assert not MJ._disc_bounds_in(nd)
+    jobs(L2._sha(old))
+    with pytest.raises(SystemExit, match="«a»"):                                       # диск вердикта при ободе = T лопатки
+        MJ.level2_fea_only(src, old, mut, "fx", 10, 2, "RID_FIXTURE", str(gj))
+    nd = json.load(open(new, encoding="utf-8"))
+    case = next(d for d in nd["variants"][0]["disks"] if d["id"].endswith(":turb_disc"))["case"]
+    case["material"] = L2.alloy_material("IN718")
+    assert MJ._creep_l1_in(nd)
+    case["material"]["lmp"] = dict(C=20.0, data=[])                                   # прежний вид: точки со сдвигом
+    assert not MJ._creep_l1_in(nd)
+    # прогон колёс уже запущен по коммиту: части несут sha версии файла заданий в нём
+    blobs = {old: open(at_launch, "rb").read(), str(gj): json.dumps(dict(input=dict(cases_sha256=L2._sha(at_launch)))).encode()}
+    monkeypatch.setattr(MJ, "_git_show", lambda commit, path: blobs.get(path) if commit == "FIXTURE0" else None)
+    jobs(L2._sha(old), launched="FIXTURE0")
+    d = MJ.level2_fea_only(src, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))
+    lg = d["input"]["geom_cases_launched"]
+    assert lg["sha256"] == L2._sha(at_launch) and not lg["same_as_current"] and d["gates"]["geom_cases_launched"]["ok"]
+    c0, c1 = d["merge"]["commands"]
+    assert c0 == f"git show FIXTURE0:{old} > {lg['extract']}" and f"--geom-cases {old} {lg['extract']} " in c1
+    jobs(L2._sha(old), launched="FIXTURE_MISSING")
+    with pytest.raises(SystemExit, match="коммите запуска"):
+        MJ.level2_fea_only(src, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))
+    blobs[old] = open(bad_old, "rb").read()
+    jobs(L2._sha(old), launched="FIXTURE0")
+    with pytest.raises(SystemExit, match="колёса"):                                    # в коммите запуска колёса другие
+        MJ.level2_fea_only(src, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))
+
+
+def test_main_refuses_launched_files(cases, tmp_path, monkeypatch):
+    """файл задач с блоком launched - запись запущенного прогона: --l2-only и --l2-fea-only его не перезаписывают"""
+    import make_jobs_l23 as MJ
+    doc, cp = cases
+    monkeypatch.setattr(MJ, "HERE", str(tmp_path))
+    f = tmp_path / "jobs_fx_launched.json"
+    body = json.dumps(dict(launched=dict(run_id="RID_FIXTURE", commit="FIXTURE"), jobs=[]), ensure_ascii=False)
+    f.write_text(body)
+    with pytest.raises(SystemExit, match="запущен"):
+        MJ.main(["--l2-fea-only", "--out-l2", f.name])
+    with pytest.raises(SystemExit, match="запущен"):
+        MJ.main(["--l2-only", "--top50", str(tmp_path / "top50_SYNTHETIC.json"), "--cases", cp, "--out-l2", f.name, "--tag", "fx"])
+    assert f.read_text() == body
+
+
+def test_wheel_timeout_and_flags_without_impeller(cases, tmp_path, monkeypatch):
+    """тайм-аут колеса - 600 с (около 8 × наибольшего процессорного времени колеса 75,1 с в пробе v3 и 1,75 × худшего настенного
+    342,1 с - комментарий у WHEEL_TIMEOUT_S); impeller.py не импортируется - порядок колёс прежний (файл заданий), причина - в части"""
+    assert L2.WHEEL_TIMEOUT_S == 600 and L2.WHEEL_TIMEOUT_S >= 1.75 * 342.1 and L2.WHEEL_TIMEOUT_S >= 7.9 * 75.1
+    monkeypatch.setitem(sys.modules, "impeller", None)                                 # import impeller -> ImportError
+    fl, err = L2.wheel_flags([dict(id="fx", args={})])
+    assert fl == {} and "не импортируется" in err
+    doc, cp = cases
+    monkeypatch.setattr(L2, "fea_preflight", lambda disks: [])
+    order = []
+    monkeypatch.setattr(L2, "_geom_one", lambda st, *a, **k: (order.append(st["id"]), (st["id"], dict(rc=0)))[1])
+    monkeypatch.setattr(L2, "_fea_one", lambda d, *a, **k: (d["id"], dict(burst_margin_120=1.2, life_local_h=1e6)))
+    args = L2.argparse.Namespace(cases=cp, what="geom,fea", shards=1, shard="all", workers=1, level="coarse", no_mesh=False, wheel_timeout=None,
+                                 base_strategy=None, job_max_min=60.0, dry=False, stage=None, pfracs=None, tag="", work=str(tmp_path / "w"),
+                                 out=str(tmp_path / "o"))
+    assert L2.run(args) == 0
+    assert order == [s["id"] for v in doc["variants"] for s in v["stages"]]
+    p = json.load(open(tmp_path / "o" / "funnel_l2_geom-fea_coarse_s00of1.json", encoding="utf-8"))
+    assert "не импортируется" in p["wheel_priority"]["error"] and p["wheel_priority"]["first"] == []
+
+
+def test_merge_command_line(tmp_path):
+    """merge из командной строки, как в merge.commands: несколько --in и --geom-in, две версии --geom-cases, --geom-shards"""
+    src = _top50(tmp_path, [_variant(r) for r in range(1, 5)])
+    old, at_launch, new = (str(tmp_path / f"cases_{x}.json") for x in ("old", "launch", "new"))
+    L2.prepare(src, 50, old, date="2026-12-01")
+    d_l = L2.prepare(src, 50, at_launch, date="2026-11-14")
+    d_new = L2.prepare(src, 50, new, date="2026-12-03")
+    for k in range(2):
+        _part_full(str(tmp_path / "G" / f"g{k}" / f"funnel_l2_geom-fea_coarse_s{k:02d}of2.json"), at_launch, d_l, k, 2)
+    for k in range(3):
+        vs = L2.mine(d_new, 3, [k])
+        p = tmp_path / "F" / f"f{k}" / f"funnel_l2_fea_coarse_s{k:02d}of3.json"
+        p.parent.mkdir(parents=True)
+        p.write_text(json.dumps(dict(level=2, cases=os.path.basename(new), cases_sha256=L2._sha(new), shard=k, shards=3,
+                                     results=dict(fea={d["id"]: dict(burst_margin_120=1.1, life_local_h=1e6) for v in vs for d in v["disks"]}))))
+    out = tmp_path / "m"
+    assert L2.main(["merge", "--cases", new, "--in", str(tmp_path / "F" / "f0"), str(tmp_path / "F" / "f1"), "--in", str(tmp_path / "F" / "f2"),
+                    "--geom-in", str(tmp_path / "G" / "g0"), str(tmp_path / "G" / "g1"), "--geom-cases", old, at_launch, "--geom-shards", "2",
+                    "--what", "geom,fea", "--shards", "3", "--out-dir", str(out)]) == 0
+    r = json.load(open(out / "funnel_l2_results.json", encoding="utf-8"))
+    assert r["completeness"]["ok"] and r["n_pass"] == 4 and len(r["inputs"][0]["dirs"]) == 3 and r["inputs"][1]["shards"] == 2
