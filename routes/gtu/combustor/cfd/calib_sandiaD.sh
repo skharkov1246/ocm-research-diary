@@ -291,6 +291,16 @@ functions
 EOF
 [ "$(fd_get "$D/system/sampleDict" functions.sample.type)" = sets ] || fail 27 "sampleDict не читается"
 [ "$(fd_get "$D/system/sampleDict" functions.sample.interpolationScheme)" = cellPoint ] || fail 27 "sampleDict: не cellPoint"
+# Поля выборки - ключом -fields: postProcess v2512 с -dict не загружает поля, нужные функции (собирает их только для
+# -func/-funcs), и sets падает «Cannot find registered field matching (T CO ...)» (проба v2 на AWS 04.12.2026,
+# calib_aws/probe_v2_20261204T064715Z-e42c). Запасной путь - та же функция файлом system/sampleSandia и -func:
+# readFunctionObject берёт поля из её записи fields.
+SAMPLE_FIELDS="(T CO CO2 H2 H2O N2 O2 OH CH4 NO NO2 N2O H O)"     # тот же список, что в sampleDict выше
+grep -qF "fields              $SAMPLE_FIELDS;" "$D/system/sampleDict" || fail 27 "sampleDict: fields не $SAMPLE_FIELDS"
+{ printf 'FoamFile\n{\n    version     2.0;\n    format      ascii;\n    class       dictionary;\n    object      sampleSandia;\n}\n'
+  sed -n '/^    sample$/,/^    }$/p' "$D/system/sampleDict" | sed '1s/^    sample$/sampleSandia/; s/^    //'
+} > "$D/system/sampleSandia"
+[ "$(fd_get "$D/system/sampleSandia" sampleSandia.type)" = sets ] || fail 27 "system/sampleSandia не читается"
 if [ "$NP" -gt 1 ]; then
   cat > "$D/system/decomposeParDict" <<EOF
 FoamFile
@@ -352,6 +362,19 @@ if [ "$INIT" = case ]; then
   [ -f "./$T_START/T" ] && [ -f "./$T_START/U" ] && [ -f "./$T_START/NO" ] || fail 26 "в $T_START кейса-источника нет T, U или NO"
   INIT_NOTE="копия последней записи $T_START кейса $(basename "$INIT_CASE") (та же сетка $MESH)"
 fi
+# Ydefault - в запись старта (проба v2 на AWS 04.12.2026: 2 из 3 кейсов с --init fdab упали на старте решателя:
+# «cannot find file processor0/0/Ydefault»). Решатель пишет в записи только виды с файлом, Ydefault и AR (в записях
+# fdab его нет) в них не попадают; вид без файла строится из Ydefault, который ищется в записи старта, constant и 0/.
+# При startFrom latestTime decomposePar раскладывает только запись старта - в processor*/ нет 0/. Воспроизведено на
+# apt-1912 (2 процесса, запись 5000 fdab); с этой копией итерация 5001 проходит.
+YDEF_NOTE=None    # вставляется в код Python блока _variant.json
+if [ "$INIT" != cold ]; then
+  if [ ! -f "./$T_START/Ydefault" ]; then
+    [ -f 0.orig/Ydefault ] || fail 26 "нет 0.orig/Ydefault: виды без файла в записи $T_START не из чего построить"
+    cp 0.orig/Ydefault "./$T_START/Ydefault"
+    YDEF_NOTE='"0.orig/Ydefault"'
+  fi
+fi
 FDAB_T_SHA=""
 [ "$INIT" = fdab ] && FDAB_T_SHA=$(sha256sum "$FDAB_CASE/$FDAB_TIME/T" | cut -d' ' -f1)
 SRC_T_SHA=""
@@ -375,7 +398,7 @@ v = {"schema": "sandiaD_variant/1", "case": "$NAME", "state": state, "mode": "v1
                      "fdab_case": "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44"
                      if "$INIT" == "fdab" else None,
                      "source_case": os.path.basename("$INIT_CASE") or None, "source_time": $T_START if "$INIT" == "case" else None,
-                     "source_T_sha256": "$SRC_T_SHA" or None},
+                     "source_T_sha256": "$SRC_T_SHA" or None, "ydefault_copied_from": $YDEF_NOTE},
      "template": "$SRC", "openfoam": os.environ.get("WM_PROJECT_VERSION"), "host_nproc": os.cpu_count(),
      "script": "routes/gtu/combustor/cfd/calib_sandiaD.sh"}
 p = os.path.join(d, "_variant.json")
@@ -475,7 +498,8 @@ v["run"] = {"kept_times": kept, "C1_printed_in_log": float(m.group(1)) if m else
             "stopped_early": stopped == "1" and (not kept or kept[-1] < t_end),
             "hot_phase_run": os.path.exists(os.path.join(d, "log.reactingFoam")),
             "sample": "ok" if sample.startswith("ok:") else sample,
-            "sample_xy_files": int(sample.split(":")[1]) if sample.startswith("ok:") else 0}
+            "sample_xy_files": int(sample.split(":")[1]) if sample.startswith("ok:") else 0,
+            "sample_how": (sample.split(":") + [None, None])[2] if sample.startswith("ok:") else None}
 json.dump(v, open(p, "w"), ensure_ascii=False, indent=1)
 PY
 }
@@ -487,11 +511,17 @@ fi
 
 # --------------------------------------------------------------------------- выборка по хранимым записям с химией (код 32)
 phase sample
-if ! postProcess -dict system/sampleDict -time "$TIMES" > log.sample 2>&1; then
-  run_record failed; fail 32 "postProcess sample (профили считаются по полям, sandiaD_check.py)"
+nxy() { find postProcessing -name '*.xy' 2>/dev/null | wc -l; }
+SAMPLE_HOW=dict
+if ! postProcess -dict system/sampleDict -fields "$SAMPLE_FIELDS" -time "$TIMES" > log.sample 2>&1 || [ "$(nxy)" -eq 0 ]; then
+  SAMPLE_HOW=func
+  echo "[calib_sandiaD] $NAME: postProcess -dict не дал *.xy (log.sample) - запасной путь -func sampleSandia" >&2
+  if ! postProcess -func sampleSandia -time "$TIMES" > log.sample.func 2>&1; then
+    run_record failed; fail 32 "postProcess sample, оба пути (профили считаются по полям, sandiaD_check.py)"
+  fi
 fi
-NXY=$(find postProcessing -name '*.xy' 2>/dev/null | wc -l)
+NXY=$(nxy)
 if [ "$NXY" -eq 0 ]; then run_record failed; fail 32 "postProcess sample не записал *.xy"; fi
-run_record "ok:$NXY"
+run_record "ok:$NXY:$SAMPLE_HOW"
 phase done
 echo "[calib_sandiaD] $NAME: готово, записи $TIMES$([ "$STOPPED" = 1 ] && echo " (остановлено по сроку)")"

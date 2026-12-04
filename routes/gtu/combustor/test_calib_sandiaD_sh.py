@@ -135,6 +135,14 @@ par = "-parallel" in sys.argv
 dirs = sorted(d for d in os.listdir(".") if d.startswith("processor")) if par else ["."]
 t0 = times(dirs[0])[-1]
 c = ctrl()
+# Как basicSpecieMixture OpenFOAM: вид без файла в записи старта (в записях fdab нет AR) строится из Ydefault, который
+# ищется в записи старта, затем в constant, затем в 0/ (у processor* - свои каталоги); не нашёлся - FATAL.
+if os.path.exists("0.orig/Ydefault"):
+    for d in dirs:
+        if not any(os.path.isfile(os.path.join(d, x, "Ydefault")) for x in (str(t0), "constant", "0")):
+            print('--> FOAM FATAL ERROR:\ncannot find file "%s"' % os.path.abspath(os.path.join(d, "0", "Ydefault")),
+                  flush=True)
+            sys.exit(1)
 s = open("constant/turbulenceProperties").read()
 import re
 m = re.search(r"kEpsilonCoeffs\s*\{[^}]*?C1\s+([-\d.eE+]+)\s*;", s, re.S)
@@ -153,7 +161,8 @@ while t < int(c["endTime"]):
     now = c["stopAt"] == "writeNow"
     if t % int(c["writeInterval"]) == 0 or now or t == int(c["endTime"]):
         for d in dirs:
-            shutil.copytree(os.path.join(d, str(t0)), os.path.join(d, str(t)), dirs_exist_ok=True)
+            shutil.copytree(os.path.join(d, str(t0)), os.path.join(d, str(t)), dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("Ydefault"))      # решатель Ydefault в записи не пишет
             open(os.path.join(d, str(t), "FIXTURE_iter"), "w").write(str(t))
             keep = int(c["purgeWrite"] or 0)
             if keep:
@@ -181,11 +190,27 @@ n = re.search(r"nCells: *(\d+)", s).group(1)
 print(f"Mesh stats\n    cells:            {n}\n\nMesh OK.\n\nEnd\n")
 ''',
     "setFields": "#!/usr/bin/env python3\nprint('\\nEnd\\n')\n",
-    "mapFields": "#!/usr/bin/env python3\nprint('\\nEnd\\n')\n",
+    "mapFields": r'''#!/usr/bin/env python3
+import os, re, shutil, sys
+a = sys.argv[1:]
+src, st = a[0], a[a.index("-sourceTime") + 1]
+t = re.search(r"^\s*startTime\s+(\d+);", open("system/controlDict").read(), re.M).group(1)
+os.makedirs(t, exist_ok=True)
+for f in os.listdir(os.path.join(src, st)):          # поля записи источника; Ydefault в записях нет
+    p = os.path.join(src, st, f)
+    if os.path.isfile(p):
+        shutil.copy(p, os.path.join(t, f))
+print("\nEnd\n")
+''',
     "decomposePar": r'''#!/usr/bin/env python3
 import os, re, shutil
 n = int(re.search(r"numberOfSubdomains\s+(\d+)", open("system/decomposeParDict").read()).group(1))
-ts = [x for x in os.listdir(".") if x.isdigit()]
+# как decomposePar без ключей времени (timeSelector::selectIfPresent): только текущее время Time - запись старта
+c = open("system/controlDict").read()
+allt = sorted((x for x in os.listdir(".") if x.isdigit()), key=int)
+sf = re.search(r"^\s*startFrom\s+(\w+);", c, re.M).group(1)
+st = re.search(r"^\s*startTime\s+(\d+);", c, re.M).group(1)
+ts = [allt[-1]] if sf == "latestTime" else [st]
 for i in range(n):
     p = f"processor{i}"
     shutil.rmtree(p, ignore_errors=True)
@@ -210,11 +235,24 @@ print("Finalising parallel run")
 sys.exit(r)
 ''',
     "postProcess": r'''#!/usr/bin/env python3
-import os, sys
+"""FIXTURE postProcess как v2512: с -dict поля функции sets не загружаются (нужен -fields) - иначе «Cannot find
+registered field matching» (проба v2 на AWS 04.12.2026); -func NAME - функция из system/NAME, поля из её fields."""
+import os, re, sys
+a = sys.argv[1:]
 if os.environ.get("FIXTURE_SAMPLE_FAIL"):
     print("FOAM FATAL ERROR: FIXTURE sample"); sys.exit(1)
-for t in sys.argv[sys.argv.index("-time") + 1].split(","):
-    d = f"postProcessing/sample/{t}"
+if "-dict" in a:
+    if "-fields" not in a or os.environ.get("FIXTURE_DICT_BROKEN"):
+        print("--> FOAM FATAL ERROR: (openfoam-2512)\nCannot find registered field matching\n14\n(\nT\n)"); sys.exit(1)
+    func = "sample"
+elif "-func" in a:
+    func = a[a.index("-func") + 1]
+    if not re.search(r"\btype\s+sets\s*;", open(os.path.join("system", func)).read()):
+        print("--> FOAM FATAL ERROR: FIXTURE нет функции sets в system/" + func); sys.exit(1)
+else:
+    print("FIXTURE: нет -dict/-func"); sys.exit(1)
+for t in a[a.index("-time") + 1].split(","):
+    d = f"postProcessing/{func}/{t}"
     os.makedirs(d, exist_ok=True)
     open(d + "/Centerline_T.xy", "w").write("0 300\n")
 print("\nEnd\n")
@@ -238,6 +276,7 @@ TEMPLATE = {
                                     "        HO2;\n    }\n}\ntabulation\n{\n    active on;\n    tolerance 0.003;\n"
                                     "    scaleFactor\n    {\n        otherSpecies 1;\n    }\n}\n",
     "0.orig/T": "FIXTURE T\n", "0.orig/U": "FIXTURE U\n", "0.orig/NO": "FIXTURE NO\n",
+    "0.orig/Ydefault": "FIXTURE Ydefault\n",
     "Allrun": "#!/bin/sh\n# FIXTURE\n", "Allclean": "#!/bin/sh\n# FIXTURE\n",
 }
 
@@ -282,6 +321,7 @@ def test_full_run_parallel_no_deadline(foam):
     run = v["run"]
     assert run["kept_times"] == [4.0, 6.0, 8.0] and run["last_time"] == run["end_time_requested"] == 8.0
     assert run["stopped_early"] is False and run["sample"] == "ok" and run["sample_xy_files"] == 3
+    assert run["sample_how"] == "dict" and list((d / "postProcessing" / "sample").iterdir())
     assert run["C1_printed_in_log"] == 1.6 and run["hot_phase_run"] is True
     assert (d / "8" / "FIXTURE_iter").read_text() == "8"                       # reconstructPar: записи в корне кейса
     assert not list(d.glob("processor*/[0-9]*"))
@@ -387,3 +427,35 @@ def test_c1_subdict_created_and_bad_inputs(foam):
     for bad in (["--c1", "x"], ["--c1", "1.6", "--mesh", "m3"], ["--c1", "1.6", "--np", "0"]):
         assert _run(env, SH, *bad, "--template", tpl, "--out", out).returncode == 2
     assert _run(dict(env, CALIB_STOP_POLL_S="x"), SH, "--c1", "1.6", "--template", tpl, "--out", out).returncode == 2
+
+
+@pytest.mark.parametrize("mesh", ["m1", "m2"])
+def test_fdab_init_parallel_start_finds_ydefault(foam, mesh):
+    """Проба v2 на AWS 04.12.2026: кейсы с --init fdab и --np > 1 упали на старте решателя - «cannot find file
+    processor0/0/Ydefault» (decomposePar при startFrom latestTime раскладывает только запись 5000, а в ней нет AR и
+    Ydefault). Сценарий кладёт 0.orig/Ydefault в запись старта; в _variant.json - init_fields.ydefault_copied_from."""
+    env, tpl, out = foam
+    name = f"FIXTURE_fdab_{mesh}"
+    r = _run(env, SH, "--c1", "1.52", "--mesh", mesh, "--init", "fdab", "--hot", "2", "--write", "1", "--keep", "2",
+             "--np", "2", "--template", tpl, "--out", out, "--name", name)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    d, st, v = _case(out, name)
+    assert st["exit_code"] == 0 and st["phase"] == "done"
+    assert v["init_fields"]["ydefault_copied_from"] == "0.orig/Ydefault"
+    assert (d / "5000" / "Ydefault").is_file() and v["times"]["start"] == 5000
+    assert v["run"]["kept_times"] == [5001.0, 5002.0] and v["run"]["sample"] == "ok"
+
+
+def test_sample_falls_back_to_func(foam):
+    """-dict отказал (как у пробы v2 на AWS без -fields): запасной путь -func sampleSandia - функция той же выборки
+    файлом system/sampleSandia; блок run - sample ok, sample_how func."""
+    env, tpl, out = foam
+    env = dict(env, FIXTURE_DICT_BROKEN="1")
+    r = _run(env, SH, "--c1", "1.44", "--init", "cold", "--cold", "2", "--hot", "4", "--write", "2", "--template", tpl,
+             "--out", out, "--name", "FIXTURE_func")
+    assert r.returncode == 0, r.stderr
+    d, st, v = _case(out, "FIXTURE_func")
+    assert v["run"]["sample"] == "ok" and v["run"]["sample_how"] == "func" and v["run"]["sample_xy_files"] == 2
+    assert (d / "postProcessing" / "sampleSandia" / "6" / "Centerline_T.xy").is_file()
+    f = (d / "system" / "sampleSandia").read_text()
+    assert f.count("Radial_") == 6 and "fields              (T CO CO2 H2 H2O N2 O2 OH CH4 NO NO2 N2O H O);" in f

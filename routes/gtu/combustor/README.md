@@ -419,7 +419,7 @@ fa60b23 от 15.11.2026. Задним числом критерии не мен�
 
 ## Калибровка v2 (план)
 
-Состояние на 04.12.2026: **план и пакет готовы, на AWS не запускались, чисел сверки нет.** Критерии — те же
+Состояние на 04.12.2026: **план и пакет готовы; проба на AWS упала (ниже), сценарий исправлен; чисел сверки нет.** Критерии — те же
 `jobs_calib.json → criteria.sandiaD`, не менялись (сумма сути `269a6d6c…`; `jobs_calib_v2.json → criteria_ref` и тест
 `test_v2_package_plan_consistent` её сверяют). Пакет — `jobs_calib_v2.json` (`make_jobs_l123.py --only calib_v2
 --calib-v2-parts 8`); до него — пробная задача `jobs_calib_v2_probe.json` (`--only calib_v2_probe`, ниже); сверка —
@@ -432,6 +432,28 @@ fa60b23 от 15.11.2026. Задним числом критерии не мен�
   `blockMeshDict` и `checkMesh` (24, 25).
 - Выборка: `sampleDict` переписан объектом `sets` (`libs (sampling)`, `interpolationScheme cellPoint`) внутри
   `functions` — `postProcess -dict` читает только `functions`, поэтому у fdab выборки не было. Наборы учебника,
+**Проба v2 на AWS (прогон `20261204T064715Z-e42c`, журналы — `calib_aws/probe_v2_20261204T064715Z-e42c/`) упала,
+сценарий исправлен; пакет `jobs_calib_v2.json` не запускался, чисел сверки нет.**
+- 2 из 3 кейсов (`--init fdab`, m1 и m2, 8 и 16 процессов) — код 30 на старте решателя: `cannot find file
+  processor0/0/Ydefault`. Решатель пишет в записи только виды с файлом: в записи 5000 fdab нет AR и Ydefault; вид без
+  файла строится из Ydefault (ищется в записи старта, constant, 0/), а `decomposePar` при `startFrom latestTime`
+  раскладывает только запись старта — в `processor*/` нет 0/. Так же упала бы каждая ступень tight (`--init case:DIR`,
+  записи tdac без Ydefault). Исправлено: `0.orig/Ydefault` копируется в запись старта (`_variant.json →
+  init_fields.ydefault_copied_from`). Воспроизведено на apt-1912 (запись 5000 fdab, 2 процесса): без копии — та же
+  ошибка, с копией итерация 5001 проходит (64,9 с счёта), `End`.
+- Кейс с холодного старта (m1, EDC, 8 процессов) досчитал 20 итераций без химии и 4 с химией (записи 22, 24), упал в
+  выборке, код 32: `sampledSets::preCheckFields: Cannot find registered field matching (T CO …)` — `postProcess` v2512
+  с `-dict` не загружает поля, нужные функции (их собирает только для `-func`). Исправлено: `postProcess -dict
+  system/sampleDict -fields '(T CO CO2 H2 H2O N2 O2 OH CH4 NO NO2 N2O H O)'`; не дал `*.xy` — запасной путь `postProcess
+  -func sampleSandia` (та же функция файлом `system/sampleSandia`, поля берутся из её `fields`); путь — в
+  `run.sample_how`. На v2512 местно не проверено (местный 1912 падает в любом `postProcess`, `sha1`) — проверка
+  повторной пробой. Профили для вердикта `sandiaD_check.py` при сбое выборки считает по полям.
+- Набор `Radial_75` (z = 0,54 м) лежит за выходом расчётной области (z до 0,50 м), выборка его пустая
+  (предупреждение `Gathered empty coordSet`); `sandiaD_check.py` считает такие точки `points_outside_domain`.
+- Тесты `test_calib_sandiaD_sh.py`: заглушки повторяют `decomposePar` (только запись старта), поиск Ydefault
+  решателем и отказ `postProcess -dict` без `-fields`; новые — старт с записи fdab на 2 процессах (m1, m2) и запасной
+  путь выборки. Мутации ловятся: без копии Ydefault — 3 теста, без `-fields` — 6, без запасного пути — 1.
+
   опечатка `Radial_15` исправлена, в поля добавлены NO, NO2, N2O, H, O. Выборка — по каждой хранимой записи с химией.
 - Сбор: `log.reactingFoam` сжат в `.gz` (не теряется), `_tails.txt`, `_status.json` (фаза и код), `_variant.json`
   (запрошено, прочитано обратно, сетка, начальные поля с sha256, итог счёта, C1 из `printCoeffs` журнала).
