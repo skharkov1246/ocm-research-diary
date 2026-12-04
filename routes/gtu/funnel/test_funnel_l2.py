@@ -1129,3 +1129,439 @@ def test_merge_command_line(tmp_path):
                     "--what", "geom,fea", "--shards", "3", "--out-dir", str(out)]) == 0
     r = json.load(open(out / "funnel_l2_results.json", encoding="utf-8"))
     assert r["completeness"]["ok"] and r["n_pass"] == 4 and len(r["inputs"][0]["dirs"]) == 3 and r["inputs"][1]["shards"] == 2
+
+
+# --------------------------------------------------------------------------- уровень 2 v3.2: расчётное поле дисков (funnel_l2_thermal.py)
+import funnel_l2_thermal as L2T          # noqa: E402
+
+# числа FIXTURE (придуманы): (запас при 120 %, ресурс ч) по ключу варианта и диску; robust - с членом огибающей, который решает ресурс
+_TH_FIX = {
+    # r01 - проходит и там и там; ресурс огибающей у pt_disc ниже допущения (вердикт тот же); сборный: стяжка сквозь диск - нет
+    ("r01_j101", "turb_disc"): dict(a200=(1.02, 1e6), robust=(1.03, 2e5, "computed_solid_purge_hx05"), central=(1.04, 9e5),
+                                    nopurge=(1.015, 50.0), iso=(0.99995, 3e4), bore_r=(0.88, 5e4), bore_c=(1.01, 1e6)),
+    ("r01_j101", "pt_disc"): dict(a200=(1.2, 1e5), robust=(1.15, 6e4, "computed_solid_purge_rimhi"), central=(1.17, 4e5)),
+    # r02 - v3.1 проходит, v3.2 нет: огибающая (h × 0,5) даёт ресурс диска турбины 12 000 ч, центральная оценка проходит
+    ("r02_j102", "turb_disc"): dict(a200=(1.021, 2e5), robust=(1.03, 1.2e4, "computed_solid_purge_hx05"), central=(1.04, 1e5)),
+    # r03 - v3.1 не проходит (ресурс СТ по допущению 20 000 ч), v3.2 проходит (30 000 ч)
+    ("r03_j103", "pt_disc"): dict(a200=(1.3, 2e4), robust=(1.31, 3e4, "computed_solid_purge_rimhi"), central=(1.32, 5e5)),
+    # r06 - диск турбины с отверстием в заданиях: вердикт - robust_bore_purge (сплошной здесь не проходит)
+    ("r06_j106", "turb_disc"): dict(a200=(0.98, 1e6), robust=(0.97, 1e6, "computed_solid_purge"), central=(0.975, 1e6),
+                                    a200_bore=(1.05, 1e6), bore_r=(1.04, 5e5), bore_c=(1.045, 9e5)),
+    # r07 - третий в архетипе A: v3.1 проходит (в отбор не попал - не больше 2 на архетип), v3.2 нет (обод горячее: 20 000 ч)
+    ("r07_j107", "turb_disc"): dict(a200=(1.02, 1e6), robust=(1.03, 2e4, "computed_solid_purge_rimhi"), central=(1.04, 5e5)),
+}
+_TH_ARCH = {1: "A", 2: "A", 3: "A", 4: "B", 5: "C", 6: "D", 7: "A"}
+
+
+def _th_col(b, life, members=None, tol=0.0):
+    out = {"burst_margin_120": b, "life_local_h": life, "pass": b >= 1.0 - tol and (life is None or life >= 25000.0)}
+    if members:
+        out.update(members=list(members), life_governed_by=members[0], burst_governed_by=members[0], equilibrium_ok=True)
+    return out
+
+
+def _th_disc(did, kind, f):
+    """диск итога теплового расчёта (FIXTURE): колонки mech, поля rim_vs_assumed_K, граничные условия продувки"""
+    a = f.get("a200", (1.2, 1e6))
+    rb = f.get("robust", a + ("computed_solid_purge",))
+    m = dict(assume200_solid=_th_col(*a), computed_solid_purge=_th_col(*f.get("central", a)),
+             computed_solid_nopurge=_th_col(*f.get("nopurge", a)), iso_solid=_th_col(*f.get("iso", a), tol=L2.SENS_BURST_TOL),
+             robust_solid_purge=_th_col(rb[0], rb[1], (rb[2], "computed_solid_purge")),
+             assume200_bore=_th_col(*f.get("a200_bore", (0.88, 1e6))), computed_bore_purge=_th_col(*f.get("bore_c", (0.885, 1e6))),
+             computed_bore_nopurge=_th_col(*f.get("bore_n", (0.87, 1e3))), iso_bore=_th_col(*f.get("bore_i", (0.86, 10.0)), tol=L2.SENS_BURST_TOL))
+    br = f.get("bore_r", (0.882, 2e4))
+    m["robust_bore_purge"] = _th_col(br[0], br[1], ("computed_bore_purge_hx05", "computed_bore_purge"))
+    cooled = kind == "turb"
+    G = 12.0
+    bc = dict(G_core=G, cooled_rotor=cooled, alloy="IN718" if kind == "pt" else "CM247LC",
+              m_face_F1_kg_s=(0.03 if cooled else 0.0025) * G, m_face_F3_kg_s=0.0025 * G,
+              m_total_kg_s=((0.03 + 0.0025) if cooled else 0.005) * G)
+    return dict(id=did, variant=did.split(":")[0], kind=kind, T_blade_C=780.0, T_rim_assumed_C=630.0, governed_by_l1="разрушение при 120 %",
+                rim_vs_assumed_K=dict(solid_purge=-5.0, solid_purge_rimhi=10.0, solid_purge_hx05=25.0), bc=dict(purge=bc), mech=m)
+
+
+def _v32_inputs(tmp_path):
+    """вход свода v3.2 (FIXTURE): отбор L1 из 7 вариантов, задания prepare, итог v3.1 - funnel_l2.merge по придуманным частям,
+    итог теплового расчёта - диски вердикта осевых ступеней с колонками disc_thermal"""
+    vs = []
+    for r in range(1, 8):
+        v = _variant(r, arch=_TH_ARCH[r])
+        if r == 1:
+            v["concept"]["rotor_join"] = "сборный"
+        vs.append(v)
+    top = _top50(tmp_path, vs, "top50_v32_FIXTURE.json")
+    cp = str(tmp_path / "cases_v32_FIXTURE.json")
+    doc = L2.prepare(top, 50, cp, date="2026-12-04")
+    for v in doc["variants"]:                     # r06: диск турбины с отверстием в заданиях (конструкция bore)
+        for d in v["disks"]:
+            if d["id"] == "r06_j106:turb_disc":
+                d["case"]["design"]["r_bore_over_R"] = 0.2
+    with open(cp, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False)
+    pdir = tmp_path / "parts_v32"
+    pdir.mkdir()
+    fea, geom = {}, {}
+    for v in doc["variants"]:
+        for s in v["stages"]:
+            geom[s["id"]] = dict(rc=1 if s["id"] == "r05_j105_c2" else 0)          # r05 - отказ геометрии колеса
+        for d in v["disks"]:
+            tag = d["id"].split(":", 1)[1]
+            f = _TH_FIX.get((v["key"], tag), {})
+            b, life = f.get("a200_bore", f.get("a200")) if tag == "turb_disc" and v["key"] == "r06_j106" else f.get("a200", (1.2, 1e6))
+            base, _, sfx = tag.rpartition("_")
+            fb = _TH_FIX.get((v["key"], base), {})
+            if d.get("sens") and base in L2T.AXIAL and sfx in ("iso", "bore"):      # колонки чувствительности = iso_solid, assume200_bore
+                b, life = fb.get("iso", fb.get("a200", (1.2, 1e6))) if sfx == "iso" else fb.get("a200_bore", (0.88, 1e6))
+                fea[d["id"]] = dict(burst_margin_120=b, life_local_h=life)
+                continue
+            fea[d["id"]] = dict(burst_margin_120=b, life_local_h=life) if tag in L2T.AXIAL else dict(burst_margin_120=1.3, life_local_h=None)
+            if v["key"] == "r04_j104" and tag == "comp1":
+                fea[d["id"]]["burst_margin_120"] = 1.1893155                # колесо решает меньшее по варианту (FIXTURE): полная точность
+    _part(pdir / "funnel_l2_v32_s0.json", cp, 0, 1, dict(geom=geom, fea=fea))
+    assert L2.merge(L2.argparse.Namespace(cases=cp, inp=str(pdir), what="geom,fea", shards=1, out_dir=str(tmp_path / "m"))) == 0
+    l2p = str(tmp_path / "m" / "funnel_l2_results.json")
+    discs = [_th_disc(d["id"], "turb" if d["id"].endswith("turb_disc") else "pt", _TH_FIX.get(tuple(d["id"].split(":", 1)), {}))
+             for v in doc["variants"] for d in v["disks"] if d["id"].split(":", 1)[1] in L2T.AXIAL]
+    th = dict(cases_sha256=L2._sha(cp), completeness=dict(ok=True, expected=len(discs), got=len(discs)),
+              inputs=[dict(file="RID_FIXTURE/m0/disc_thermal_s00.json", top50_sha256=L2._sha(top), code_sha256={"x": "FIXTURE"})],
+              decisions=[dict(id="d9", what="огибающая (FIXTURE)")], discs=discs)
+    thp = str(tmp_path / "thermal_FIXTURE.json")
+    with open(thp, "w", encoding="utf-8") as fh:
+        json.dump(th, fh, ensure_ascii=False)
+    return l2p, cp, thp, top
+
+
+def _v32(tmp_path):
+    l2p, cp, thp, top = _v32_inputs(tmp_path)
+    return L2T.run(l2p, cp, thp, top, str(tmp_path / "v32.json"), cycle=False, date="2026-12-04", run_id="RID_FIXTURE")
+
+
+def test_v32_verdict_column_and_bore(tmp_path):
+    """вердикт v3.2 - огибающая с продувкой (robust_solid_purge), допущение 200 K - колонка сравнения; диск с отверстием в заданиях -
+    robust_bore_purge; отказ геометрии v3.1 сохраняется; ворота сверки с итогом v3.1 проходят (FIXTURE)"""
+    doc = _v32(tmp_path)
+    assert doc["completeness"]["ok"], doc["completeness"]
+    by = {r["key"]: r for r in doc["rows"]}
+    assert by["r02_j102"]["discs"]["turb_disc"]["column"] == "robust_solid_purge"
+    assert not by["r02_j102"]["v32"]["pass"] and by["r02_j102"]["v32_central"]["pass"] and by["r02_j102"]["v31"]["pass"]
+    assert by["r02_j102"]["v32"]["life_h_min"] == pytest.approx(1.2e4) and by["r02_j102"]["v32"]["life_by"] == "turb_disc"
+    assert by["r02_j102"]["discs"]["turb_disc"]["assumed"]["life_local_h"] == pytest.approx(2e5)          # колонка сравнения
+    r6 = by["r06_j106"]
+    assert r6["construction"] == {"turb_disc": "bore", "pt_disc": "solid"} and r6["discs"]["turb_disc"]["column"] == "robust_bore_purge"
+    assert r6["v32"]["pass"] and r6["discs"]["turb_disc"]["verdict"]["burst_margin_120"] == pytest.approx(1.04)
+    assert r6["discs"]["turb_disc"]["assumed"]["column"] == "assume200_bore"
+    assert not by["r05_j105"]["v32"]["pass"] and any("геометрия" in f for f in by["r05_j105"]["v32"]["fails"])
+    assert by["r05_j105"]["change"] == "без изменений"
+    # изотермический: допуск запаса SENS_BURST_TOL - только в этой колонке (0,99995 проходит), в вердикте допуска нет
+    assert by["r01_j101"]["discs"]["turb_disc"]["iso"]["pass"]
+    assert by["r01_j101"]["nopurge"]["pass"] is False and by["r01_j101"]["nopurge"]["life_h_min"] == pytest.approx(50.0)   # без продувки
+    assert L2T.disc_ok(0.99995, None) is False and L2T.disc_ok(0.99995, None, burst_tol=L2.SENS_BURST_TOL) is True
+    assert L2T.disc_ok(1.2, 24999.0) is False and L2T.disc_ok(1.2, None) is True
+
+
+def test_v32_counters_worse_better_and_reason(tmp_path):
+    """счётчики «хуже / лучше / без изменений» по вердикту варианта и по числам (сумма прячет потерю); причина ухудшения - диск,
+    член огибающей, центральная оценка и допущение v3.1 (FIXTURE)"""
+    doc = _v32(tmp_path)
+    ch = doc["summary"]["changes"]
+    assert (ch["хуже"], ch["лучше"], ch["без_изменений"]) == (2, 1, 4)
+    assert ch["worse"] == ["r02_j102", "r07_j107"] and ch["better"] == ["r03_j103"] and ch["fail_both"] == ["r05_j105"]
+    assert "r01_j101" in ch["unchanged_but_life_lower"]                     # вердикт тот же, ресурс СТ 100 000 -> 60 000 ч
+    by = {r["key"]: r for r in doc["rows"]}
+    assert by["r01_j101"]["life_change"] == "ниже" and by["r03_j103"]["life_change"] == "выше"
+    assert by["r01_j101"]["burst_change"] == "выше"                           # запас решает диск турбины: 1,02 -> 1,03
+    w = doc["worse_off"]
+    assert [x["key"] for x in w] == ["r02_j102", "r07_j107"] and [x["in_l3_v31"] for x in w] == [True, False]
+    txt = " ".join(w[0]["reason"])
+    assert "turb_disc" in txt and "12000 ч < 25000" in txt and "computed_solid_purge_hx05" in txt and "+25.0 K" in txt
+    assert "центральная оценка - запас 1.040, ресурс 100000 ч (проходит)" in txt and "ресурс 200000 ч (проходит)" in txt
+    d = doc["summary"]["discs"]
+    assert d["verdict_vs_assumed"]["life"]["ниже"] == 5 and d["members"]["life"]["computed_solid_purge_hx05"] == 2   # r01 оба, r02, r06, r07
+    t = doc["summary"]["tie_bolt"]                                            # r01 сборный: стяжка сквозь диск - по огибающей нет
+    assert t["n"] == 1 and t["stub_end_required"] == ["r01_j101"] and t["stub_end_required_central"] == []
+
+
+def test_v32_l3_select_rule_and_changes(tmp_path):
+    """отбор на уровень 3 по вердикту v3.2 - правило funnel_l2.merge (ворота: повтор l3_select итога v3.1, посчитанного merge);
+    кто выбыл и кто вошёл; не больше 2 на архетип, до 10, по убыванию оценки (FIXTURE)"""
+    doc = _v32(tmp_path)
+    assert doc["gates"]["l3_rule_reproduces_v31"]["ok"]
+    l3 = doc["summary"]["l3"]
+    assert l3["v31"] == ["r01_j101", "r02_j102", "r04_j104", "r06_j106"]           # A: r01, r02 (r07 - третий в A), B, D
+    assert l3["v32"] == ["r01_j101", "r03_j103", "r04_j104", "r06_j106"]
+    assert l3["dropped"] == ["r02_j102"] and l3["added"] == ["r03_j103"] and l3["stop_point"] is True    # меньше 5 - точка остановки
+    rows = [dict(key=f"k{i}", arch=f"a{i}", score_l1=1.0 + i, pass_=True) for i in range(12)]
+    assert L2T.l3_select(rows, "pass_") == [f"k{i}" for i in range(11, 1, -1)]         # до 10, по убыванию оценки
+    rows += [dict(key="x1", arch="a11", score_l1=99.0, pass_=True), dict(key="x2", arch="a11", score_l1=98.0, pass_=False)]
+    assert L2T.l3_select(rows, "pass_")[:2] == ["x1", "k11"] and "k10" in L2T.l3_select(rows, "pass_")
+
+
+def test_v32_gates_catch_mismatch(tmp_path):
+    """ворота сверки: допущение 200 K теплового прогона против дисков итога v3.1, пересчёт вердикта v3.1, округление 3 знаков у
+    дисков без теплового расчёта, pass колонок файла против пересчёта (FIXTURE)"""
+    l2p, cp, thp, top = _v32_inputs(tmp_path)
+    l2, cases, th = (json.load(open(p, encoding="utf-8")) for p in (l2p, cp, thp))
+    rows, g = L2T.build(l2, cases, th)
+    assert all(x["ok"] for x in g.values())
+    th2 = json.loads(json.dumps(th))
+    th2["discs"][0]["mech"]["assume200_solid"]["life_local_h"] = 123.0
+    assert not L2T.build(l2, cases, th2)[1]["assumed_equals_v31"]["ok"]
+    th3 = json.loads(json.dumps(th))
+    th3["discs"][0]["mech"]["robust_solid_purge"]["pass"] = False                   # файл говорит «не проходит», числа - проходит
+    assert not L2T.build(l2, cases, th3)[1]["file_pass_matches"]["ok"]
+    l2b = json.loads(json.dumps(l2))
+    l2b["rows"][3]["pass"] = False
+    assert not L2T.build(l2b, cases, th)[1]["v31_verdict_recomputed"]["ok"]
+    l2c = json.loads(json.dumps(l2))
+    l2c["rows"][0]["fea"]["comp1"]["burst_margin_120"] = 1.0                     # 3 знака: 0,9996 или 1,0004 - не различить
+    assert not L2T.build(l2c, cases, th)[1]["rounding_not_deciding"]["ok"]
+    l2d = json.loads(json.dumps(l2))
+    l2d["l3_select"] = l2d["l3_select"][::-1]
+    assert not L2T.build(l2d, cases, th)[1]["l3_rule_reproduces_v31"]["ok"]
+    th4 = json.loads(json.dumps(th))
+    th4["cases_sha256"] = "FIXTURE"
+    bad = L2T.run(l2p, cp, _dump(tmp_path / "th4.json", th4), top, None, cycle=False, run_id="RID_FIXTURE")
+    assert bad["status"] == "неполно" and "cases_same" in bad["completeness"]["failed"]
+    assert L2T.main(["--l2", l2p, "--cases", cp, "--thermal", thp, "--top50", top, "--out", str(tmp_path / "o.json"), "--no-cycle"]) == 2  # прогон не a5a5
+
+
+def _dump(p, d):
+    with open(p, "w", encoding="utf-8") as fh:
+        json.dump(d, fh, ensure_ascii=False)
+    return str(p)
+
+
+def test_v32_variant_strength_texts_as_merge():
+    """тексты отказов и диск, который решает, - как funnel_l2.merge; ресурс None - бесконечный (FIXTURE)"""
+    s = L2T.variant_strength(dict(a=dict(burst_margin_120=0.95, life_local_h=None), b=dict(burst_margin_120=1.2, life_local_h=2e4)))
+    assert s["fails"] == ["запас по разрушению при 120 % 0.95 < 1.0", "ресурс по ползучести 20000 ч < 25000"]
+    assert (s["burst_by"], s["life_by"], s["life_h_min"]) == ("a", "b", 2e4)
+    s = L2T.variant_strength(dict(a=dict(burst_margin_120=None, life_local_h=None)))
+    assert s["fails"] == ["CalculiX не посчитал часть дисков"]
+    assert L2T.change(True, False) == "хуже" and L2T.change(False, True) == "лучше" and L2T.change(True, True) == "без изменений"
+    assert L2T._cmp(1e5, 6e4) == "ниже" and L2T._cmp(2e4, 3e4) == "выше" and L2T._cmp(None, 1e6) == "ниже" and L2T._cmp(1.0, 1.0) == "равно"
+    # допуск запаса SENS_BURST_TOL - только у изотермического: у вердикта 0,9995 - отказ
+    d = L2T.axial_disc_row(_th_disc("k_FIXTURE:turb_disc", "turb", dict(robust=(0.9995, 1e6, "computed_solid_purge_hx05"), iso=(0.9995, 1e6))), "solid")
+    assert d["verdict"]["pass"] is False and d["iso"]["pass"] is True and d["column"] == "robust_solid_purge"
+
+
+def test_v32_purge_fraction_and_formula():
+    """продувка: доля по граничным условиям (охлаждаемый ротор - только грань F3 сверх охлаждения лопаток, силовая турбина - одна на
+    двигатель); оценка потери КПД - Δη ≈ -η·x_p·(w_c/w_net)/m_c (числа FIXTURE)"""
+    discs = [dict(kind="turb", bc=dict(purge=dict(G_core=10.0, cooled_rotor=True, m_face_F3_kg_s=0.025, m_total_kg_s=0.325))),
+             dict(kind="pt", bc=dict(purge=dict(G_core=10.0, cooled_rotor=False, m_face_F3_kg_s=0.025, m_total_kg_s=0.05)))]
+    f1 = L2T.purge_fraction(discs, 1)
+    assert f1["x_gg"] == pytest.approx(0.0025) and f1["x_pt"] == pytest.approx(0.005) and f1["x_purge"] == pytest.approx(0.0075)
+    f2 = L2T.purge_fraction(discs, 2)
+    assert f2["x_pt"] == pytest.approx(0.0025) and f2["x_purge"] == pytest.approx(0.005)
+    unc = [dict(kind="turb", bc=dict(purge=dict(G_core=10.0, cooled_rotor=False, m_face_F3_kg_s=0.025, m_total_kg_s=0.05)))]
+    assert L2T.purge_fraction(unc, 1)["x_gg"] == pytest.approx(0.005)
+    assert L2T.purge_loss_formula(0.30, 350.0, 225.0, 0.875, 0.01) == pytest.approx(-0.30 * 0.01 * (350.0 / 225.0) / 0.875)
+    assert L2T.purge_loss_formula(0.30, 350.0, 225.0, 0.875, 0.0) == 0.0
+
+
+def test_v32_design_blocks(tmp_path):
+    """следствия: несовместимость стяжки с отверстием (диски турбины с отверстием не проходят) и продувка вне цикла - из строк
+    исходников; доля продувки по граничным условиям (FIXTURE)"""
+    doc = _v32(tmp_path)
+    rb = doc["design_consequences"]["rotor_without_through_bolt"]
+    assert rb["bore_numbers"]["turb"]["verdict"]["n_pass"] == 1                     # только r06 (FIXTURE: отверстие проходит)
+    assert {o["id"] for o in rb["options"]} >= {"hirth_curvic_peripheral", "friction_weld", "monoblock"}
+    assert rb["parts_model_rules"]["gg"]["found"] and rb["process_genes"]["join"]["found"]
+    pu = doc["design_consequences"]["purge"]
+    assert pu["x_purge_range"] == [pytest.approx(0.005), pytest.approx(0.005)]      # 2 ядра: ГГ 0,25 % (F3), СТ 0,5 % / 2
+    assert pu["cycle_accounting"]["sources"]["purge_default"]["found"] and "d_eta_pp" not in pu
+    assert pu["cycle_accounting"]["sources"]["purge_default"]["version"].startswith(("git HEAD", "рабочая копия"))
+    bc = rb["bore_numbers"]["all_bore_columns"]["turb"]
+    assert bc["robust_bore_purge"]["burst_120_min"] == pytest.approx(0.88) and bc["iso_bore"]["burst_120_min"] == pytest.approx(0.86)   # r01: 0,88
+
+
+def test_v32_results_file_consistent():
+    """итог v3.2 в репозитории: полнота, счётчики сходятся со строками, отбор - l3_select по вердикту v3.2 строк"""
+    p = os.path.join(HERE, "aws", "l2_v31", "funnel_l2_v32_thermal_results.json")
+    if not os.path.exists(p):
+        pytest.skip("funnel_l2_v32_thermal_results.json ещё не собран (funnel_l2_thermal.py)")
+    d = json.load(open(p, encoding="utf-8"))
+    assert d["completeness"]["ok"] and all(g["ok"] for g in d["gates"].values())
+    rows, s = d["rows"], d["summary"]
+    ch = s["changes"]
+    assert ch["хуже"] + ch["лучше"] + ch["без_изменений"] == s["n"] == len(rows)
+    assert ch["worse"] == [r["key"] for r in rows if r["v31"]["pass"] and not r["v32"]["pass"]]
+    assert ch["better"] == [r["key"] for r in rows if not r["v31"]["pass"] and r["v32"]["pass"]]
+    assert s["n_pass_v32"] == sum(r["v32"]["pass"] for r in rows)
+    assert s["l3"]["v32"] == L2T.l3_select([dict(r, p32=r["v32"]["pass"]) for r in rows], "p32")
+    assert d["sources"]["thermal"]["run_id"] == L2T.RUN_ID and all(r["discs"][t]["column"].startswith("robust_") for r in rows for t in r["discs"])
+    # признак экстраполяции кривой - у каждого диска вердикта; «не решено» и условные изменения сходятся со строками
+    assert {"life_point_reproduces", "sens_columns_match_v31"} <= set(d["gates"])
+    assert all(isinstance(r["discs"][t]["verdict"].get("life_extrapolated"), bool) for r in rows for t in r["discs"])
+    ext = sorted(f"{r['key']}:{t}" for r in rows for t in r["discs"] if r["discs"][t]["verdict"]["life_extrapolated"])
+    assert sorted(s["discs"]["life_extrapolated_verdict"]) == ext
+    assert s["unresolved"]["v32"] == [r["key"] for r in rows if r["v32"]["status"] != "решено"]
+    assert ch["conditional"] == [r["key"] for r in rows if r["change"] != "без изменений" and r["change_status"] != "решено"]
+    assert s["l3"]["dropped_conditional"] == [k for k in s["l3"]["dropped"] if k in ch["conditional"]]
+    assert s["n_pass_strength_v32"] == sum(r["v32"]["pass_strength"] for r in rows) >= s["n_pass_v32"]
+
+
+# --------------------------------------------------------------------------- v3.2: исправления по проверке (экстраполяция кривой,
+# причина отказа, точность v3.1, только прочность, чувствительность отбора, строки исходников из HEAD, колонки чувствительности)
+def _at(th, did, col, T_C, hours, r_mm=100.0, R_mm=None, dT=25.0):
+    """FIXTURE: колонка диска с точкой life_local_at (σ - по кривой уровня 1 на ресурс hours при T_C), ресурс - пересчёт в этой точке"""
+    x = next(x for x in th["discs"] if x["id"] == did)
+    s = L2.ST.sigma_allow(T_C, hours, dT)[0]
+    life = L2.ST.rupture_hours(s, T_C, dT)[0]
+    m = x["mech"].setdefault(col, {"burst_margin_120": 1.03, "pass": True})
+    m.update(life_local_h=life, life_local_at=dict(r_mm=r_mm, z_mm=0.0, T_C=T_C, vm_MPa=s))
+    m["pass"] = m["burst_margin_120"] >= 1.0 and life >= 25000.0
+    if R_mm:
+        x["R_mm"] = R_mm
+    return x, s, life
+
+
+def _v32_extrap_inputs(tmp_path):
+    """FIXTURE: r02 - решающий ресурс огибающей (h × 0,5) за данными кривой (P ниже данных), допущение 200 K - в данных;
+    r07 - ресурс огибающей (обод горячее) в данных"""
+    l2p, cp, thp, top = _v32_inputs(tmp_path)
+    th = json.load(open(thp, encoding="utf-8"))
+    x, s_q, life_q = _at(th, "r02_j102:turb_disc", "computed_solid_purge_hx05", 707.0, 12000.0, r_mm=100.0, R_mm=100.0)
+    rb = x["mech"]["robust_solid_purge"]
+    rb.update(life_local_h=life_q, life_governed_by="computed_solid_purge_hx05")
+    _, s_a, life_a = _at(th, "r02_j102:turb_disc", "assume200_solid", 690.0, 2e5, r_mm=97.0)
+    x["mech"]["assume200_solid"]["burst_margin_120"] = 1.021
+    x7, _, life7 = _at(th, "r07_j107:turb_disc", "computed_solid_purge_rimhi", 780.0, 2e4, r_mm=100.0, R_mm=120.0)   # узел не на ободе
+    x7["mech"]["robust_solid_purge"].update(life_local_h=life7, life_governed_by="computed_solid_purge_rimhi")
+    thp2 = _dump(tmp_path / "thermal_extrap_FIXTURE.json", th)
+    return l2p, cp, thp2, top, dict(s_q=s_q, s_a=s_a, life_q=life_q, life_a=life_a)
+
+
+def test_v32_extrapolated_life_unresolved(tmp_path):
+    """ресурс за данными кривой уровня 1: признак пересчитан по life_local_at (strength_l1.rupture_hours), проход или отказ диска -
+    «не решено», вердикт варианта при обоих исходах разный - статус «не решено», изменение и выбытие из отбора - условные; диск в
+    данных - решено; ворота: ресурс точки = ресурс колонки (FIXTURE)"""
+    l2p, cp, thp, top, k = _v32_extrap_inputs(tmp_path)
+    doc = L2T.run(l2p, cp, thp, top, None, cycle=False, run_id="RID_FIXTURE")
+    assert doc["completeness"]["ok"], doc["completeness"]
+    assert doc["gates"]["life_point_reproduces"]["ok"] and doc["gates"]["life_point_reproduces"]["n_points"] == 3
+    by = {r["key"]: r for r in doc["rows"]}
+    q = by["r02_j102"]["discs"]["turb_disc"]["verdict"]
+    assert q["life_extrapolated"] is True and q["unresolved"] is True and q["life_extrap_side"] == "ниже данных"
+    assert q["life_P"] < L2T.lm_data()["P_lo"] and q["life_at"]["r_over_R"] == pytest.approx(1.0)
+    assert by["r02_j102"]["discs"]["turb_disc"]["assumed"]["life_extrapolated"] is False
+    v = by["r02_j102"]["v32"]
+    assert v["pass"] is False and v["status"].startswith("не решено") and v["unresolved_discs"] == ["turb_disc"]
+    assert v["pass_if_unresolved_pass"] is True and v["pass_if_unresolved_fail"] is False
+    assert by["r02_j102"]["change"] == "хуже" and by["r02_j102"]["change_status"].startswith("условно")
+    q7 = by["r07_j107"]["discs"]["turb_disc"]["verdict"]
+    assert q7["life_extrapolated"] is False and q7["unresolved"] is False and by["r07_j107"]["change_status"] == "решено"
+    s = doc["summary"]
+    assert s["unresolved"]["v32"] == ["r02_j102"] and s["changes"]["conditional"] == ["r02_j102"]
+    assert s["l3"]["dropped"] == ["r02_j102"] and s["l3"]["dropped_conditional"] == ["r02_j102"]
+    assert s["l3"]["sensitivity"]["unresolved_as_pass"][:2] == ["r01_j101", "r02_j102"]
+    assert s["discs"]["life_extrapolated_verdict"] == ["r02_j102:turb_disc"]
+    assert s["discs"]["governing_node"]["at_rim"]["turb"] == 1 and s["discs"]["governing_node"]["r_over_R_min"] == pytest.approx(100.0 / 120.0)
+    w = next(x for x in doc["worse_off"] if x["key"] == "r02_j102")
+    txt = " ".join(w["reason"])
+    assert "экстраполяция, не расчёт" in txt and "Мизес" in txt and "от одной температуры" in txt and w["change_status"].startswith("условно")
+    # причина: ресурс от одной температуры (σ узла допущения при T узла вердикта) и от одного напряжения (σ узла вердикта при T допущения)
+    sp = by["r02_j102"]["discs"]["turb_disc"]["life_split"]
+    assert sp["T_only_h"] == pytest.approx(L2.ST.rupture_hours(k["s_a"], 707.0, 25.0)[0], rel=1e-9)
+    assert sp["S_only_h"] == pytest.approx(L2.ST.rupture_hours(k["s_q"], 690.0, 25.0)[0], rel=1e-9)
+    assert sp["dT_node_K"] == pytest.approx(17.0) and sp["larger_factor"] in ("температура", "напряжение")
+    assert sp["larger_factor"] == ("напряжение" if sp["S_only_h"] < sp["T_only_h"] else "температура")
+    # ворота: ресурс колонки не равен ресурсу её точки - признак экстраполяции не по той точке
+    th = json.load(open(thp, encoding="utf-8"))
+    next(x for x in th["discs"] if x["id"] == "r02_j102:turb_disc")["mech"]["computed_solid_purge_hx05"]["life_local_h"] *= 1.01
+    bad = L2T.run(l2p, cp, _dump(tmp_path / "th_bad.json", th), top, None, cycle=False, run_id="RID_FIXTURE")
+    assert "life_point_reproduces" in bad["completeness"]["failed"]
+
+
+def test_v32_life_point_and_member_text():
+    """life_point - флаг strength_l1.rupture_hours в точке; «обод горячее» у блиска - h боковых граней ребра × 0,5, у ёлочного
+    замка - φ 0,5 вместо φ замка; сравнение на одинаковой точности (FIXTURE)"""
+    s_in = L2.ST.sigma_allow(780.0, 2e4, 25.0)[0]
+    s_out = L2.ST.sigma_allow(707.0, 1.2e4, 25.0)[0]
+    p_in, p_out = L2T.life_point(dict(vm_MPa=s_in, T_C=780.0), 25.0, 25000.0), L2T.life_point(dict(vm_MPa=s_out, T_C=707.0), 25.0, 25000.0)
+    assert p_in["extrapolated"] is False and p_in["side"] is None and p_in["life_h"] == pytest.approx(2e4) and p_in["in_data"] is True
+    s_band = L2.ST.sigma_allow(723.0, 2e4, 25.0)[0]                                # P ≈ 23 600: ниже данных, в полосе ×0,97
+    p_band = L2T.life_point(dict(vm_MPa=s_band, T_C=723.0), 25.0)
+    assert p_band["extrapolated"] is False and p_band["in_data"] is False
+    assert p_out["extrapolated"] is True and p_out["side"] == "ниже данных" and p_out["P"] < p_out["P_thr"]
+    assert "h боковых граней ребра × 0,5" in L2T.member_what("computed_solid_purge_rimhi", dict(blisk=True, phi_att=1.0))
+    assert "замок φ 0,5 вместо φ 0.35" in L2T.member_what("computed_solid_purge_rimhi", dict(blisk=False, phi_att=0.35))
+    assert L2T.member_what("computed_solid_purge_hx05", {}) == "h всех граней × 0,5"
+    assert L2T._cmp(1.2893155, 1.289) == "ниже" and L2T._cmp(1.2893155, 1.289, digits=3) == "равно"
+    d = dict(burst_margin_120=1.01, life_local_h=1e4, life_extrapolated=True)
+    assert L2T.unresolved(d) is True and L2T.unresolved(dict(d, burst_margin_120=0.99)) is False      # отказ решает запас
+    assert L2T.unresolved(dict(d, life_extrapolated=False)) is False
+
+
+def test_v32_v31_as_recorded_and_precision(tmp_path):
+    """v3.1 в итоге v3.2 - как записано (rows[].burst_120_min полной точности); колесо, которое решает меньшее по варианту в v3.1, -
+    полной точности и в v3.2; колесо с 3 знаками - сравнение на 3 знаках (FIXTURE)"""
+    doc = _v32(tmp_path)
+    by = {r["key"]: r for r in doc["rows"]}
+    r4 = by["r04_j104"]
+    assert r4["v31"]["burst_120_min"] == 1.1893155 and r4["v32"]["burst_120_min"] == 1.1893155 and r4["v32"]["burst_by"] == "comp1"
+    assert r4["v32"]["burst_precision"].startswith("полная") and r4["burst_change"] == "равно"
+    (tmp_path / "b").mkdir()
+    l2p, cp, thp, top = _v32_inputs(tmp_path / "b")
+    l2 = json.load(open(l2p, encoding="utf-8"))
+    rows = {r["key"]: r for r in l2["rows"]}
+    rows["r01_j101"]["burst_120_min"] = 1.0204                  # тепловой прогон 1,02, v3.1 записано 1,0204 (3 знака равны)
+    rows["r04_j104"]["fea"]["comp2"]["burst_margin_120"] = 1.189  # два колеса по 1,189 - какое решало в v3.1, не установить
+    doc2 = L2T.run(_dump(tmp_path / "l2b.json", l2), cp, thp, top, None, cycle=False, run_id="RID_FIXTURE")
+    assert doc2["gates"]["v31_verdict_recomputed"]["ok"]
+    b2 = {r["key"]: r for r in doc2["rows"]}
+    assert b2["r01_j101"]["v31"]["burst_120_min"] == 1.0204
+    assert b2["r04_j104"]["v32"]["burst_120_min"] == 1.189 and b2["r04_j104"]["v32"]["burst_precision"] == "3 знака"
+    assert b2["r04_j104"]["v31"]["burst_120_min"] == 1.1893155 and b2["r04_j104"]["burst_change"] == "равно"
+
+
+def test_v32_strength_only_and_l3_sensitivity(tmp_path):
+    """n_pass_* - вердикт уровня 2 (с отказом геометрии), n_pass_strength_* - только прочность; отбор при замене d9 центральной
+    оценкой, d1 - полем без продувки (FIXTURE)"""
+    s = _v32(tmp_path)["summary"]
+    assert (s["n_pass_v31"], s["n_pass_strength_v31"]) == (5, 6) and (s["n_pass_v32"], s["n_pass_strength_v32"]) == (4, 5)
+    assert (s["n_pass_v32_central"], s["n_pass_strength_v32_central"]) == (6, 7) and (s["n_pass_nopurge"], s["n_pass_strength_nopurge"]) == (3, 4)
+    sens = s["l3"]["sensitivity"]
+    assert sens["central"] == ["r01_j101", "r02_j102", "r04_j104", "r06_j106"]
+    assert sens["nopurge"] == ["r02_j102", "r04_j104", "r07_j107"] and sens["fail_nopurge"] == ["r01_j101", "r03_j103", "r06_j106"]
+    assert [m["key"] for m in s["l3"]["members_v32"]] == s["l3"]["v32"]
+
+
+def test_v32_sens_columns_gate(tmp_path):
+    """колонки чувствительности теплового прогона против дисков *_iso, *_bore итога v3.1: сверх округления и 1e-4 - ворота (FIXTURE)"""
+    l2p, cp, thp, top = _v32_inputs(tmp_path)
+    l2, cases, th = (json.load(open(p, encoding="utf-8")) for p in (l2p, cp, thp))
+    g = L2T.build(l2, cases, th)[1]["sens_columns_match_v31"]
+    assert g["ok"] and g["n_differ_beyond_rounding"] == 0
+    th2 = json.loads(json.dumps(th))
+    next(x for x in th2["discs"] if x["id"] == "r01_j101:turb_disc")["mech"]["iso_solid"]["life_local_h"] = 3e4 * (1 + 5e-5)
+    g2 = L2T.build(l2, cases, th2)[1]["sens_columns_match_v31"]
+    assert g2["ok"] and g2["n_differ_beyond_rounding"] == 1 and g2["max_rel"] == pytest.approx(5e-5)
+    next(x for x in th2["discs"] if x["id"] == "r01_j101:turb_disc")["mech"]["iso_solid"]["life_local_h"] = 3e4 * 1.01
+    assert not L2T.build(l2, cases, th2)[1]["sens_columns_match_v31"]["ok"]
+    th3 = json.loads(json.dumps(th))
+    next(x for x in th3["discs"] if x["id"] == "r03_j103:pt_disc")["mech"]["assume200_bore"]["burst_margin_120"] = 0.95
+    assert not L2T.build(l2, cases, th3)[1]["sens_columns_match_v31"]["ok"]
+
+
+def test_v32_grep_src_reads_head(tmp_path):
+    """строки исходника - из зафиксированной версии (git HEAD); рабочая копия отличается - отметка и её строки (FIXTURE)"""
+    import subprocess
+    repo = tmp_path / "repo_FIXTURE"
+    repo.mkdir()
+    f = repo / "src_FIXTURE.py"
+    f.write_text("a = 1\nTIE = 'стяжка'\n", encoding="utf-8")
+    git = ["git", "-C", str(repo), "-c", "user.email=fixture@example.invalid", "-c", "user.name=FIXTURE"]
+    subprocess.run(git[:3] + ["init", "-q"], check=True)
+    subprocess.run(git + ["add", "."], check=True)
+    subprocess.run(git + ["commit", "-q", "-m", "FIXTURE"], check=True)
+    g = L2T.grep_src(str(f), "стяжка", repo=str(repo))
+    assert g["version"].startswith("git HEAD") and g["hits"][0]["line"] == 2 and g["working_copy_differs"] is False
+    f.write_text("# сдвиг\na = 1\nb = 2\n", encoding="utf-8")                     # рабочая копия другого потока: строки нет
+    g2 = L2T.grep_src(str(f), "стяжка", repo=str(repo))
+    assert g2["found"] and g2["hits"][0]["line"] == 2 and g2["sha256"] == g["sha256"]
+    assert g2["working_copy_differs"] is True and g2["working_copy_same_text"] is False and g2["working_copy_lines"] == []
+    u = repo / "new_FIXTURE.py"
+    u.write_text("TIE = 'стяжка'\n", encoding="utf-8")
+    assert L2T.grep_src(str(u), "стяжка", repo=str(repo))["version"].startswith("рабочая копия")
