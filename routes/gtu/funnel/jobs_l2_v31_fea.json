@@ -13,7 +13,7 @@
    "name": "l2-v31-fea-m0",
    "container": "ubuntu:24.04",
    "container_setup": [
-    "printf '%s  %s\\n' a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e routes/gtu/funnel/funnel_l2.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py 923c8bb72add1cb56889b99bad10a95815ee58e185eebaa83b93eabd329754b5 routes/gtu/platform/geom/impeller.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l23.py'; exit 1; }",
+    "printf '%s  %s\\n' a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e routes/gtu/funnel/funnel_l2.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e routes/gtu/platform/geom/impeller.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l23.py'; exit 1; }",
     "apt-get update -q",
     "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1 ca-certificates",
     "python3 -m venv /opt/venv",
@@ -28,7 +28,7 @@
    "name": "l2-v31-fea-m1",
    "container": "ubuntu:24.04",
    "container_setup": [
-    "printf '%s  %s\\n' a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e routes/gtu/funnel/funnel_l2.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py 923c8bb72add1cb56889b99bad10a95815ee58e185eebaa83b93eabd329754b5 routes/gtu/platform/geom/impeller.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l23.py'; exit 1; }",
+    "printf '%s  %s\\n' a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e routes/gtu/funnel/funnel_l2.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e routes/gtu/platform/geom/impeller.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l23.py'; exit 1; }",
     "apt-get update -q",
     "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1 ca-certificates",
     "python3 -m venv /opt/venv",
@@ -86,7 +86,7 @@
   "code_sha256": {
    "routes/gtu/funnel/funnel_l2.py": "a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e",
    "routes/gtu/funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
-   "routes/gtu/platform/geom/impeller.py": "923c8bb72add1cb56889b99bad10a95815ee58e185eebaa83b93eabd329754b5",
+   "routes/gtu/platform/geom/impeller.py": "a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e",
    "routes/gtu/platform/fea/disk.py": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c",
    "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json": "3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4"
   },
@@ -305,10 +305,10 @@
   "exit_code": 0,
   "lines": [
    "[задача] l2-v31-fea-m0: образ al2023, контейнер ubuntu:24.04, команд container_setup: 7, 64 vCPU, сторож 30 мин",
-   "[бюджет] l2-v31-fea-m0 на c7a.16xlarge: израсходовано 243.31 + в работе 22.87 + пакет 0.00 + новая 0.77 = 266.95 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[бюджет] l2-v31-fea-m0 на c7a.16xlarge: израсходовано 294.54 + в работе 98.96 + пакет 0.00 + новая 0.77 = 394.26 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
    "[зоны] l2-v31-fea-m0 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
    "[задача] l2-v31-fea-m1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 7, 64 vCPU, сторож 30 мин",
-   "[бюджет] l2-v31-fea-m1 на c7a.16xlarge: израсходовано 243.31 + в работе 22.87 + пакет 0.77 + новая 0.77 = 267.72 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[бюджет] l2-v31-fea-m1 на c7a.16xlarge: израсходовано 294.54 + в работе 98.96 + пакет 0.77 + новая 0.77 = 395.03 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
    "[зоны] l2-v31-fea-m1 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
    "[план] прогноз пакета 1.54 долл. (цена спота — допущение 0.748/ч)"
   ],
