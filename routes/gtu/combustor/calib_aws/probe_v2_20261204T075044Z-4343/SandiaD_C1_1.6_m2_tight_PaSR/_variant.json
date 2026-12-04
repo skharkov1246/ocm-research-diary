@@ -1,0 +1,74 @@
+{
+ "schema": "sandiaD_variant/1",
+ "case": "SandiaD_C1_1.6_m2_tight_PaSR",
+ "state": "setup",
+ "mode": "v2",
+ "requested": {
+  "C1": 1.6,
+  "mesh": "m2",
+  "chem": "tight",
+  "comb": "PaSR",
+  "init": "case",
+  "init_case": "SandiaD_C1_1.6_m2_tdac_PaSR",
+  "cold_iters": 0,
+  "hot_iters": 4,
+  "write_interval": 2,
+  "keep_writes": 3,
+  "np": 16
+ },
+ "times": {
+  "start": 5020,
+  "chemistry_from": 5020,
+  "end": 5024
+ },
+ "readback": {
+  "C1": 1.6,
+  "combustionModel": "PaSR",
+  "combustion_coeffs": "Cmix 1.0",
+  "tabulation_tolerance": 0.0001,
+  "initialSet": [
+   "CO",
+   "CH4",
+   "HO2",
+   "NO",
+   "NO2",
+   "N2O",
+   "HCN"
+  ],
+  "scaleFactor_N_species": 0.1
+ },
+ "mesh": {
+  "cells_expected": 20680,
+  "cells_blockMeshDict": 20680,
+  "cells_checkMesh": 20680
+ },
+ "init_fields": {
+  "how": "копия последней записи 5020 кейса SandiaD_C1_1.6_m2_tdac_PaSR (та же сетка m2)",
+  "fdab_T_sha256": null,
+  "fdab_case": null,
+  "source_case": "SandiaD_C1_1.6_m2_tdac_PaSR",
+  "source_time": 5020,
+  "source_T_sha256": "87175a798d108ade852fba90953e3efa31705e7dd08a8014c5a226435f86f1cf",
+  "ydefault_copied_from": "0.orig/Ydefault"
+ },
+ "template": "template:routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6",
+ "openfoam": "v2512",
+ "host_nproc": 64,
+ "script": "routes/gtu/combustor/cfd/calib_sandiaD.sh",
+ "run": {
+  "kept_times": [
+   5022.0,
+   5024.0
+  ],
+  "C1_printed_in_log": 1.6,
+  "last_time": 5024.0,
+  "end_time_requested": 5024.0,
+  "stop_at_requested": 1796372253,
+  "stopped_at": null,
+  "stopped_early": false,
+  "hot_phase_run": true,
+  "sample": "ok",
+  "sample_xy_files": 14,
+  "sample_how": "dict"
+ }
+}

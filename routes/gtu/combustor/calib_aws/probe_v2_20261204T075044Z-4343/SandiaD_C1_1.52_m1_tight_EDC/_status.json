@@ -1,0 +1,1 @@
+{"case": "SandiaD_C1_1.52_m1_tight_EDC", "phase": "done", "exit_code": 0, "wall_s": 117, "phases_s": {"args": 0, "template": 0, "dicts": 0, "mesh": 0, "init": 0, "decompose": 0, "hot": 117, "reconstruct": 0, "record": 0, "sample": 0, "done": 0}}
