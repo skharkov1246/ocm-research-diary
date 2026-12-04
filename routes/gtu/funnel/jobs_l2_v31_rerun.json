@@ -1,0 +1,524 @@
+{
+ "_comment": "Уровень 2, повторный счёт geom+fea только для вариантов r10_j757, r12_j3133, r19_j3459, r39_j3455, r40_j1414, r48_j2860 (подмножество routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json файла заданий routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json). Колёса этих вариантов не построились или не записали STEP до правки impeller.py d9a0b48; прочность считается заново только для сверки с основным прогоном. Слияние - в итог основного прогона (merge --rerun-in), затем пересчёт v3.2 (итог - предварительно: merge.preliminary). Раннер берёт только defaults и jobs. Сгенерировано make_jobs_l23.py --only-keys (--tag v31r); правки - в нём. НЕ ЗАПУСКАЛОСЬ.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30
+ },
+ "jobs": [
+  {
+   "name": "l2-v31r-geomfea-m0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "printf '%s  %s\\n' cba4533f51c7162e44a398453d27b1261d42327244db3cc7e693193258b7921c routes/gtu/funnel/funnel_l2.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e routes/gtu/platform/geom/impeller.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json 9e2e26c151cb06415a4db2d2b6c1ca8b01ea3744669d2bc8d28fb62b361a61aa routes/gtu/funnel/make_model.py fff32b41277b8b95bdf77d2cf27881a1ae5f7ef3ecd9818fa22a706e7e4a1b93 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l23.py'; exit 1; }",
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1 ca-certificates",
+    "python3 -m venv /opt/venv",
+    "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+    "/opt/venv/bin/python -c 'import numpy, scipy, gmsh; print(\"py ok\", gmsh.__version__)'",
+    "ccx -v || true"
+   ],
+   "max_min": 41,
+   "command": "/opt/venv/bin/python routes/gtu/funnel/funnel_l2.py run --cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json --what geom,fea --level coarse --shards 10 --shard 0,1,2,3,4,5,6,7,8,9 --workers \"$NPROC\" --wheel-timeout 600 --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+  }
+ ],
+ "input": {
+  "top50": "routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json",
+  "top50_sha256": "0e45359c5a2da0a576f2fc2ace213ce24c6a70b1f7502d5272856bf7d2da49fc",
+  "cases": "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json",
+  "cases_sha256": "3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4",
+  "sub_cases": "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json",
+  "sub_cases_sha256": "fff32b41277b8b95bdf77d2cf27881a1ae5f7ef3ecd9818fa22a706e7e4a1b93",
+  "keys": [
+   "r10_j757",
+   "r12_j3133",
+   "r19_j3459",
+   "r39_j3455",
+   "r40_j1414",
+   "r48_j2860"
+  ],
+  "keys_mode": "auto",
+  "base_results": "routes/gtu/funnel/aws/l2_v31/funnel_l2_results.json",
+  "code_sha256": {
+   "routes/gtu/funnel/funnel_l2.py": "cba4533f51c7162e44a398453d27b1261d42327244db3cc7e693193258b7921c",
+   "routes/gtu/funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
+   "routes/gtu/platform/geom/impeller.py": "a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e",
+   "routes/gtu/platform/fea/disk.py": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c",
+   "routes/gtu/platform/fea/materials.json": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76",
+   "routes/gtu/funnel/make_model.py": "9e2e26c151cb06415a4db2d2b6c1ca8b01ea3744669d2bc8d28fb62b361a61aa",
+   "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json": "fff32b41277b8b95bdf77d2cf27881a1ae5f7ef3ecd9818fa22a706e7e4a1b93"
+  },
+  "shard_rule": "вариант на месте slot списка keys (по div_rank) -> часть slot % S (одно деление)",
+  "shards": {
+   "geomfea": 10,
+   "machines_geomfea": 1
+  },
+  "make_sub_cases": "python3 routes/gtu/funnel/make_jobs_l23.py --only-keys r10_j757,r12_j3133,r19_j3459,r39_j3455,r40_j1414,r48_j2860 (или auto)",
+  "note": "подмножество заданий и код (code_sha256) должны быть в ветке до run (раннер клонирует ветку; задача сверяет суммы)"
+ },
+ "gates": {
+  "rule": "все пункты - до runner.py run --live",
+  "code": {
+   "check": "первая строка container_setup: sha256sum --check по input.code_sha256 (код уровня 2, данные материала и make_model.py - RERUN_PINS, подмножество заданий) - при расхождении отказ до apt; проверяет сама задача",
+   "pins": [
+    "routes/gtu/platform/fea/materials.json",
+    "routes/gtu/funnel/make_model.py"
+   ],
+   "need": "закоммитить и запушить в ветку claude/lucid-allen-yvps5d файлы input.code_sha256 в этом виде (подмножество заданий routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json - новый файл); routes/gtu/platform/fea/materials.json, routes/gtu/funnel/make_model.py - как при сборке (их правят другие потоки): изменились - пересобрать в чистой копии HEAD"
+  },
+  "keys": {
+   "ok": true,
+   "mode": "auto",
+   "keys": [
+    "r10_j757",
+    "r12_j3133",
+    "r19_j3459",
+    "r39_j3455",
+    "r40_j1414",
+    "r48_j2860"
+   ],
+   "found_in_results": {
+    "r10_j757": [
+     {
+      "wheel": "r10_j757_c2",
+      "rc": 0,
+      "step_ok": false,
+      "seconds": 345.1
+     }
+    ],
+    "r12_j3133": [
+     {
+      "wheel": "r12_j3133_c2",
+      "rc": 1,
+      "step_ok": null,
+      "seconds": 15.3
+     }
+    ],
+    "r19_j3459": [
+     {
+      "wheel": "r19_j3459_c2",
+      "rc": 0,
+      "step_ok": false,
+      "seconds": 203.5
+     }
+    ],
+    "r39_j3455": [
+     {
+      "wheel": "r39_j3455_c2",
+      "rc": 1,
+      "step_ok": null,
+      "seconds": 22.1
+     }
+    ],
+    "r40_j1414": [
+     {
+      "wheel": "r40_j1414_c2",
+      "rc": 0,
+      "step_ok": false,
+      "seconds": 360.8
+     }
+    ],
+    "r48_j2860": [
+     {
+      "wheel": "r48_j2860_c4",
+      "rc": 0,
+      "step_ok": false,
+      "seconds": 255.4
+     }
+    ]
+   },
+   "not_in_results_problems": [],
+   "results_problems_not_in_keys": [],
+   "rule": "auto - варианты итога, у которых колесо не построено (rc != 0) или STEP не записан (step_ok = false); список - как задан"
+  },
+  "variants_same": {
+   "ok": true,
+   "check": "funnel_l2._variant_fp: колёса, аргументы impeller.py и задания дисков подмножества = исходного файла заданий (так же сверяет merge --rerun-cases)"
+  },
+  "impeller_changed": {
+   "ok": true,
+   "now": "a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e",
+   "geom_run": "923c8bb72add1cb56889b99bad10a95815ee58e185eebaa83b93eabd329754b5",
+   "geom_run_commit": "f058984",
+   "base_results": "923c8bb72add1cb56889b99bad10a95815ee58e185eebaa83b93eabd329754b5",
+   "fix_commit": "d9a0b48",
+   "note": "impeller.py изменился после прогона колёс основного итога (иначе повтор даст те же отказы): sha256 сейчас против версии в коммите запуска прогона колёс и против code_sha256 итога"
+  },
+  "base_results": {
+   "ok": true,
+   "file": "routes/gtu/funnel/aws/l2_v31/funnel_l2_results.json",
+   "sha256": "36d6cf5e1c3db8de37cc0f6345b3e19bc941b16a7c78cd158b6ce7a5bcbcf3ea",
+   "n": 50,
+   "n_pass": 47,
+   "check": "итог основного прогона полон и собран по исходному файлу заданий (inputs[0].sha256)"
+  },
+  "decision": {
+   "ok": true,
+   "note": "подмножество несёт задания дисков исходного файла (решения «a» и «сплошной», ресурс по кривой уровня 1)",
+   "not_covered": "итог слияния (v3.1 и v3.2) - предварительно, до пересчёта дисков силовой турбины с отбором за 1-й ступенью и новой кривой ресурса: v3.2 считается по disc_thermal_l2v31_results.json (disc_thermal v1.1, решение d2 - воздух дисков СТ за компрессором), ресурс - по кривой уровня 1 (IN-713C, materials.json). Решения 04.12.2026 «отбор за 1-й ступенью, пересчитать все 50 дисков СТ» (задание jobs_disc_thermal_pt_bleed1.json -> disc_thermal_pt_bleed1_results.json, только диски СТ; funnel_l2_thermal.py берёт один тепловой итог - сведение не сделано) и «кривая 25 000 ч ×2 по AMS 5391» здесь не учтены; выполнением этих решений слияние не считать"
+  },
+  "plan": {
+   "ok": true,
+   "check": "runner.py plan - код 0 (plan_check)"
+  }
+ },
+ "merge": {
+  "commands": [
+   "git show f058984:routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json > /tmp/l2_cases_KV-3_m3900_at_f058984.json",
+   "python3 routes/gtu/funnel/funnel_l2.py merge --cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json --in routes/gtu/platform/aws/runs/20261204T010630Z-67e2/l2-v31-fea-m0 routes/gtu/platform/aws/runs/20261204T010630Z-67e2/l2-v31-fea-m1 --geom-in routes/gtu/platform/aws/runs/20261203T231951Z-4c2c/l2-v3-geomfea-m0 routes/gtu/platform/aws/runs/20261203T231951Z-4c2c/l2-v3-geomfea-m1 --geom-cases routes/gtu/funnel/aws/l2_v3/l2_cases_KV-3_m3900.json /tmp/l2_cases_KV-3_m3900_at_f058984.json --geom-shards 10 --what geom,fea --shards 10 --out-dir routes/gtu/funnel/aws/l2_v31 --rerun-in routes/gtu/platform/aws/runs/<run_id>/l2-v31r-geomfea-m0 --rerun-cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json --rerun-shards 10",
+   "python3 routes/gtu/funnel/funnel_l2_thermal.py --l2 routes/gtu/funnel/aws/l2_v31/funnel_l2_results.json --cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json --top50 routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json --thermal routes/gtu/platform/fea/disc_thermal_l2v31_results.json --out routes/gtu/funnel/aws/l2_v31/funnel_l2_v32_thermal_results.json"
+  ],
+  "basis": "команды jobs_l2_v31_fea.json (merge.commands), run_id основного прогона 20261204T010630Z-67e2 - из inputs[0].dirs итога",
+  "where": "сессия с ключами после run и runner.py collect (папки задач runs/<run_id>/l2-v31r-geomfea-m0…), из корня репозитория; части основного прогона (--in, --geom-in) - те же, что у итога; итог перезаписывается (колёса подмножества - повтора, блок rerun с fea_check), затем v3.2 по нему. Итог слияния (v3.1 и v3.2) - предварительно, до пересчёта дисков силовой турбины с отбором за 1-й ступенью и новой кривой ресурса: v3.2 считается по disc_thermal_l2v31_results.json (disc_thermal v1.1, решение d2 - воздух дисков СТ за компрессором), ресурс - по кривой уровня 1 (IN-713C, materials.json). Решения 04.12.2026 «отбор за 1-й ступенью, пересчитать все 50 дисков СТ» (задание jobs_disc_thermal_pt_bleed1.json -> disc_thermal_pt_bleed1_results.json, только диски СТ; funnel_l2_thermal.py берёт один тепловой итог - сведение не сделано) и «кривая 25 000 ч ×2 по AMS 5391» здесь не учтены; выполнением этих решений слияние не считать",
+  "preliminary": "итог слияния (v3.1 и v3.2) - предварительно, до пересчёта дисков силовой турбины с отбором за 1-й ступенью и новой кривой ресурса: v3.2 считается по disc_thermal_l2v31_results.json (disc_thermal v1.1, решение d2 - воздух дисков СТ за компрессором), ресурс - по кривой уровня 1 (IN-713C, materials.json). Решения 04.12.2026 «отбор за 1-й ступенью, пересчитать все 50 дисков СТ» (задание jobs_disc_thermal_pt_bleed1.json -> disc_thermal_pt_bleed1_results.json, только диски СТ; funnel_l2_thermal.py берёт один тепловой итог - сведение не сделано) и «кривая 25 000 ч ×2 по AMS 5391» здесь не учтены; выполнением этих решений слияние не считать",
+  "stop": "задача отказала на первой строке container_setup (sha256sum) - код, данные материала или подмножество в клоне ветки не те, что при сборке: пересобрать в чистой копии HEAD (make_jobs_l23.py --only-keys auto); если после основного прогона изменились данные материала (materials.json), прочность повтора с ним по построению не сойдётся - повтор только колёс (--what geom в команде задачи; merge без частей fea: «сверки нет»). merge код 2 (rerun.fea_check.ok = false - прочность повтора не совпала с основным прогоном; потеря частей) - итог не коммитить, разбор; колесо снова не построено - причина в rows[].fails (последняя строка stderr impeller.py «ОТКАЗ <code> [<kind>]: ...»). v3.2: код 2 - ворота funnel_l2_thermal (completeness.failed), код 1 - исключение (трассировка) - разбор; итог v3.2 не коммитить"
+ },
+ "expect": {
+  "assumption": "все колёса подмножества построены (rc 0, STEP записан), прочность повтора совпала с основным прогоном; колёса прочих вариантов и прочность - как в итоге",
+  "v31": {
+   "n_pass_before": 47,
+   "n_pass_after": 49,
+   "l3_before": [
+    "r01_j131",
+    "r08_j2187",
+    "r04_j3",
+    "r26_j53",
+    "r10_j757",
+    "r03_j456",
+    "r14_j422",
+    "r15_j152",
+    "r25_j1018",
+    "r43_j1559"
+   ],
+   "l3_after": [
+    "r01_j131",
+    "r08_j2187",
+    "r04_j3",
+    "r26_j53",
+    "r10_j757",
+    "r03_j456",
+    "r14_j422",
+    "r15_j152",
+    "r25_j1018",
+    "r43_j1559"
+   ],
+   "l3_in": [],
+   "l3_out": [],
+   "variants": [
+    {
+     "key": "r10_j757",
+     "arch": "печатный рекуператор",
+     "score_l1": 5.1616,
+     "pass_before": true,
+     "pass_after": true,
+     "fails_after": []
+    },
+    {
+     "key": "r12_j3133",
+     "arch": "безмасляный",
+     "score_l1": 5.1859,
+     "pass_before": false,
+     "pass_after": true,
+     "fails_after": []
+    },
+    {
+     "key": "r19_j3459",
+     "arch": "безмасляный",
+     "score_l1": 4.8525,
+     "pass_before": true,
+     "pass_after": true,
+     "fails_after": []
+    },
+    {
+     "key": "r39_j3455",
+     "arch": "безмасляный",
+     "score_l1": 4.7845,
+     "pass_before": false,
+     "pass_after": true,
+     "fails_after": []
+    },
+    {
+     "key": "r40_j1414",
+     "arch": "кластер",
+     "score_l1": 4.625,
+     "pass_before": true,
+     "pass_after": true,
+     "fails_after": []
+    },
+    {
+     "key": "r48_j2860",
+     "arch": "безмасляный",
+     "score_l1": 4.5674,
+     "pass_before": true,
+     "pass_after": true,
+     "fails_after": []
+    }
+   ]
+  },
+  "v32": {
+   "complete": true,
+   "failed_gates": [],
+   "n_pass_v31": 49,
+   "n_pass_v32": 47,
+   "changes": {
+    "хуже": 2,
+    "лучше": 0,
+    "без_изменений": 48,
+    "worse": [
+     "r40_j1414",
+     "r43_j1559"
+    ],
+    "better": [],
+    "conditional": [
+     "r43_j1559"
+    ],
+    "fail_both": [
+     "r27_j792"
+    ],
+    "life_min": {
+     "выше": 31,
+     "ниже": 19
+    },
+    "burst_min": {
+     "выше": 47,
+     "равно": 3
+    },
+    "unchanged_but_life_lower": [
+     "r02_j72",
+     "r05_j2211",
+     "r06_j399",
+     "r08_j2187",
+     "r09_j3159",
+     "r11_j3147",
+     "r13_j3225",
+     "r16_j1173",
+     "r18_j2530",
+     "r22_j3461",
+     "r23_j3183",
+     "r25_j1018",
+     "r27_j792",
+     "r31_j2683",
+     "r35_j2419",
+     "r42_j2901",
+     "r49_j1564"
+    ],
+    "rule": "сумма прячет потерю: хуже/лучше - по вердикту варианта; life_min/burst_min - меньшее по варианту v3.2 против v3.1 как записан, на одинаковой точности (колесо с 3 знаками - обе стороны до 3 знаков)"
+   },
+   "l3_v32": [
+    "r01_j131",
+    "r08_j2187",
+    "r04_j3",
+    "r26_j53",
+    "r10_j757",
+    "r03_j456",
+    "r14_j422",
+    "r15_j152",
+    "r25_j1018"
+   ],
+   "variants": {
+    "r10_j757": {
+     "v31": true,
+     "v32": true,
+     "change": "без изменений",
+     "change_status": "решено",
+     "fails_v32": []
+    },
+    "r12_j3133": {
+     "v31": true,
+     "v32": true,
+     "change": "без изменений",
+     "change_status": "решено",
+     "fails_v32": []
+    },
+    "r19_j3459": {
+     "v31": true,
+     "v32": true,
+     "change": "без изменений",
+     "change_status": "решено",
+     "fails_v32": []
+    },
+    "r39_j3455": {
+     "v31": true,
+     "v32": true,
+     "change": "без изменений",
+     "change_status": "решено",
+     "fails_v32": []
+    },
+    "r40_j1414": {
+     "v31": true,
+     "v32": false,
+     "change": "хуже",
+     "change_status": "решено",
+     "fails_v32": [
+      "ресурс по ползучести 11154 ч < 25000"
+     ]
+    },
+    "r48_j2860": {
+     "v31": true,
+     "v32": true,
+     "change": "без изменений",
+     "change_status": "решено",
+     "fails_v32": []
+    }
+   }
+  },
+  "preliminary": "итог слияния (v3.1 и v3.2) - предварительно, до пересчёта дисков силовой турбины с отбором за 1-й ступенью и новой кривой ресурса: v3.2 считается по disc_thermal_l2v31_results.json (disc_thermal v1.1, решение d2 - воздух дисков СТ за компрессором), ресурс - по кривой уровня 1 (IN-713C, materials.json). Решения 04.12.2026 «отбор за 1-й ступенью, пересчитать все 50 дисков СТ» (задание jobs_disc_thermal_pt_bleed1.json -> disc_thermal_pt_bleed1_results.json, только диски СТ; funnel_l2_thermal.py берёт один тепловой итог - сведение не сделано) и «кривая 25 000 ч ×2 по AMS 5391» здесь не учтены; выполнением этих решений слияние не считать"
+ },
+ "criteria": [
+  "полнота: все колёса и диски 50 вариантов ровно по разу (funnel_l2 merge, иначе код 2)",
+  "геометрия: impeller.py построил каждое центробежное колесо (код 0); предупреждения impeller.py просмотрены",
+  "прочность (disk.py, сетка 80×12): запас по разрушающей частоте при 120 % >= 1,0 у всех посчитанных колёс и дисков; ресурс по ползучести >= 25 000 ч; колёса из материала без свойств в materials.json (Al) и керамические disk.py не считает - вариант не отсеивается, пометка rows[].strength_unchecked (и l3_select_strength_unchecked), решение по ним - до уровня 3",
+  "SU2 coarse: линия частоты получена у >= 3 из 4 точек каждой ступени; в расчётной точке |Δη| <= 2 п. п. и |Δπ|/π <= 5 % против одномерной модели уровня 1 - иначе КПД варианта пересчитывается по SU2 и оценка обновляется",
+  "на уровень 3 - прошедшие по убыванию оценки, не больше 2 на архетип; меньше 5 прошедших - стоп и разбор (уровень 3 не запускается)"
+ ],
+ "estimate": {
+  "level": "L2",
+  "what": "повторный счёт подмножества: геометрия колёс (impeller.py, STEP и сетка coarse) + прочность (disk.py, сетка 80×12) - сверка с основным прогоном",
+  "variants": 6,
+  "wheels": 11,
+  "disks": 51,
+  "per_shard": [
+   {
+    "shard": 0,
+    "variants": 1,
+    "wheels": 2,
+    "disks": 10
+   },
+   {
+    "shard": 1,
+    "variants": 1,
+    "wheels": 2,
+    "disks": 10
+   },
+   {
+    "shard": 2,
+    "variants": 1,
+    "wheels": 2,
+    "disks": 7
+   },
+   {
+    "shard": 3,
+    "variants": 1,
+    "wheels": 2,
+    "disks": 9
+   },
+   {
+    "shard": 4,
+    "variants": 1,
+    "wheels": 2,
+    "disks": 9
+   },
+   {
+    "shard": 5,
+    "variants": 1,
+    "wheels": 1,
+    "disks": 6
+   },
+   {
+    "shard": 6,
+    "variants": 0,
+    "wheels": 0,
+    "disks": 0
+   },
+   {
+    "shard": 7,
+    "variants": 0,
+    "wheels": 0,
+    "disks": 0
+   },
+   {
+    "shard": 8,
+    "variants": 0,
+    "wheels": 0,
+    "disks": 0
+   },
+   {
+    "shard": 9,
+    "variants": 0,
+    "wheels": 0,
+    "disks": 0
+   }
+  ],
+  "empty_shards": [
+   6,
+   7,
+   8,
+   9
+  ],
+  "t_wheel_s": {
+   "expected": 75.1,
+   "sizing": 225.3,
+   "basis": "проба routes/gtu/funnel/funnel_l2_probe_v3_results.json: процессорное время (user + sys, timing.geom_cpu_s_by_wheel) колеса со STEP и сеткой coarse, impeller.py в один поток: r01_j131_c1 60.7 с, r01_j131_c2 56.5 с, r48_j2860_c4 75.1 с; ожидаемо - наибольшее, для запаса ×3; узлы сеток - rows[].geom итога пробы; настенное в пробе - r01_j131_c1 328.0 с, r01_j131_c2 315.5 с, r48_j2860_c4 342.1 с при загрузке контейнера чужими процессами (loadavg за 1 мин) 22.6 -> 43.8 на 4 ядрах"
+  },
+  "t_wheel_aws": {
+   "subset_wheels_s": {
+    "r10_j757_c1": 32.0,
+    "r10_j757_c2": 345.1,
+    "r12_j3133_c1": 30.6,
+    "r12_j3133_c2": 15.3,
+    "r19_j3459_c1": 25.4,
+    "r19_j3459_c2": 203.5,
+    "r39_j3455_c1": 39.5,
+    "r39_j3455_c2": 22.1,
+    "r40_j1414_c1": 56.1,
+    "r40_j1414_c2": 360.8,
+    "r48_j2860_c4": 255.4
+   },
+   "normal_wheels_s": {
+    "n": 93,
+    "min": 24.9,
+    "max": 57.5
+   },
+   "note": "основной прогон колёс (части --geom-in итога): колёса со сбоем STEP - вместе с повтором без STEP; колёса с кодом 1 - время до отказа проверки объёма (после правки impeller.py они строятся дальше)"
+  },
+  "t_disk_s": {
+   "value": 2.1,
+   "sizing": 4.2,
+   "basis": "наибольшее время disk.py в пробе routes/gtu/funnel/funnel_l2_probe_v31_fea_results.json (35 дисков, 2 потока; настенное на общем контейнере - с запасом при его загрузке)"
+  },
+  "wheel_timeout_s": 600,
+  "formula": "машина = загрузка + установка (apt, venv) + пул funnel_l2 из 64 потоков по всем её частям (колёса первыми, затем диски); запас по времени диска ×2. Сторож = max(30, 1,5 × по плану, резерв выгрузки раннера 8 + подготовка машины после T0 user-data (dnf, docker pull, клон; загрузка 3) + установка 8 + худшее колесо 2 × тайм-аут 600 с (первый запуск убит сигналом под конец тайм-аута, повтор без STEP - до своего) + 2) мин",
+  "machine_min": {
+   "expected": [
+    12.3
+   ],
+   "sizing": [
+    14.8
+   ],
+   "worst_wheel_hang": [
+    41.0
+   ]
+  },
+  "machine_hours": {
+   "expected": 0.204,
+   "sizing": 0.246
+  },
+  "outputs_gb": 0.002,
+  "usd": {
+   "spot_expected": 0.14,
+   "spot_alt": 0.15,
+   "disk_ipv4": 0.002,
+   "s3_3months": 0.0,
+   "transfer": 0.0,
+   "total_expected": 0.15
+  },
+  "usd_planning": 0.18,
+  "upper_bound_usd": {
+   "total": 1.21
+  }
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/jobs_l2_v31_rerun.json --branch claude/lucid-allen-yvps5d --assume-price 0.748 --assume-zone-prices us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706",
+  "exit_code": 0,
+  "lines": [
+   "[задача] l2-v31r-geomfea-m0: образ al2023, контейнер ubuntu:24.04, команд container_setup: 7, 64 vCPU, сторож 41 мин",
+   "[бюджет] l2-v31r-geomfea-m0 на c7a.16xlarge: израсходовано 419.04 + в работе 123.72 + пакет 0.00 + новая 0.98 = 543.74 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l2-v31r-geomfea-m0 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 0.98 долл. (цена спота — допущение 0.748/ч)"
+  ],
+  "runner_note": "раннер v2 в ветке claude/lucid-allen-yvps5d (поля python, pip, NPROC, самая дешёвая зона); run - с --branch claude/lucid-allen-yvps5d (без него раннер клонирует main); при правке раннера повторить plan"
+ }
+}

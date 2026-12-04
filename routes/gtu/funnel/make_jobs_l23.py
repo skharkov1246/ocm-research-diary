@@ -4,6 +4,13 @@
   python3 make_jobs_l23.py --v3 [--shards 10] [--machines 2] [--su2-shards 17] [--plan-out DIR]     # только jobs_l2_v3.json
   python3 make_jobs_l23.py --l2-only --top50 <отбор L1> --cases <задания L2> --out-l2 jobs_l2_<метка>.json --tag <метка>
   python3 make_jobs_l23.py --l2-fea-only [--shards 10] [--machines 2] [--plan-out DIR]   # только прочность по итогам geomfea L2 v3 (4c2c)
+  python3 make_jobs_l23.py --only-keys auto|r12_j3133,... [--shards 10] [--machines 1]  # повторный счёт geom+fea подмножества L2 v3.1
+
+Режим --only-keys: повторный счёт geom+fea уровня 2 только для вариантов списка (auto - варианты итога aws/l2_v31/funnel_l2_results.json,
+у которых колесо не построено или не записан STEP). Пишет подмножество заданий aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json (варианты
+исходного файла заданий как есть, slot - по div_rank) и jobs_l2_v31_rerun.json: задачи l2-v31r-geomfea-*, слияние в итог v3.1
+(funnel_l2.py merge ... --rerun-in --rerun-cases: колёса подмножества - повтора, прочность - основного прогона, повтор прочности -
+сверка) и пересчёт v3.2 (funnel_l2_thermal.py); блок expect - ожидаемый итог, если все колёса построятся.
 
 Режим --l2-fea-only: повторный счёт только прочности (disk.py) уровня 2 по новым заданиям (aws/l2_v31/l2_cases_KV-3_m3900_v31.json,
 funnel_l2.py prepare текущим кодом: диск осевой ступени - профиль уровня 1, сплошной, обод Tb - 150 (решения «a» и «сплошной»),
@@ -235,6 +242,25 @@ V31 = dict(top50=f"{REL}/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json", geom_cases=
            cases=f"{REL}/aws/l2_v31/l2_cases_KV-3_m3900_v31.json", out="jobs_l2_v31_fea.json", tag="v31", geom_jobs_file="jobs_l2_v3.json",
            geom_run="20261203T231951Z-4c2c", probe=f"{REL}/funnel_l2_probe_v31_fea_results.json", results_dir=f"{REL}/aws/l2_v31",
            date="2026-12-04")
+# повторный счёт geom+fea подмножества вариантов L2 v3.1 (--only-keys): колёса, которые не построились или не записали STEP до правки
+# impeller.py d9a0b48; итог - слияние в итог v3.1 (merge --rerun-in) и пересчёт v3.2 (funnel_l2_thermal.py)
+V31R = dict(top50=V31["top50"], cases=V31["cases"], base_results=f"{REL}/aws/l2_v31/funnel_l2_results.json", base_jobs="jobs_l2_v31_fea.json",
+            sub_cases=f"{REL}/aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json", out="jobs_l2_v31_rerun.json", tag="v31r",
+            probe_geom=V3["probe"], probe_fea=V31["probe"], results_dir=V31["results_dir"], thermal=f"{REL}/funnel_l2_thermal.py",
+            thermal_out=f"{REL}/aws/l2_v31/funnel_l2_v32_thermal_results.json",
+            thermal_results="routes/gtu/platform/fea/disc_thermal_l2v31_results.json", machines=1, fix_commit="d9a0b48",
+            # решения 04.12.2026 (routes/gtu/README.md), которых входы слияния ещё не несут: шаг v3.2 - по прежнему тепловому итогу
+            preliminary=("итог слияния (v3.1 и v3.2) - предварительно, до пересчёта дисков силовой турбины с отбором за 1-й ступенью и "
+                         "новой кривой ресурса: v3.2 считается по disc_thermal_l2v31_results.json (disc_thermal v1.1, решение d2 - "
+                         "воздух дисков СТ за компрессором), ресурс - по кривой уровня 1 (IN-713C, materials.json). Решения 04.12.2026 "
+                         "«отбор за 1-й ступенью, пересчитать все 50 дисков СТ» (задание jobs_disc_thermal_pt_bleed1.json -> "
+                         "disc_thermal_pt_bleed1_results.json, только диски СТ; funnel_l2_thermal.py берёт один тепловой итог - сведение "
+                         "не сделано) и «кривая 25 000 ч ×2 по AMS 5391» здесь не учтены; выполнением этих решений слияние не считать"))
+# повторный счёт (--only-keys): прочность повтора - сверка с основным прогоном, а её числа зависят ещё от данных материала
+# (platform/fea/materials.json: свойства disk.py и кривая Ларсона - Миллера strength_l1._data -> rupture_hours) и от make_model.py
+# (его импортирует strength_l1). Оба закреплены в сверке задачи: изменились до запуска (поток материалов готовит кривую 25 000 ч ×2,
+# make_model.py правит поток процесса) - отказ до apt, а не «неполно» после счёта с потерей исправленных колёс
+RERUN_PINS = ("routes/gtu/platform/fea/materials.json", f"{REL}/make_model.py")
 MESH_BL_NEED = (
     "сетка SU2 с пристенным призматическим слоем: funnel_l2.su2_commands строит тетраэдры impeller.py и сразу зовёт char_points.py. "
     "Нужен шаг между ними: python routes/gtu/platform/geom/bl_inflate.py --su2 <geo>/passage_custom_<level>.su2 --json "
@@ -328,6 +354,18 @@ def code_files(cases):
     import funnel_l2 as L2
     files = dict(L2.code_sha())
     files[cases] = L2._sha(_p(cases))
+    return files
+
+
+def rerun_code_files(cases):
+    """файлы сверки задачи повторного счёта (--only-keys): код уровня 2, данные и код, от которых зависит прочность-сверка (RERUN_PINS),
+    и подмножество заданий (последним)"""
+    import funnel_l2 as L2
+    files = code_files(cases)
+    sub = files.pop(cases)
+    for rel in RERUN_PINS:
+        files[rel] = L2._sha(_p(rel))
+    files[cases] = sub
     return files
 
 
@@ -781,6 +819,272 @@ def level2_fea_only(top50, geom_cases, cases, tag, shards, machines, geom_run, g
     return out
 
 
+# =========================================================================== уровень 2: повторный счёт подмножества (--only-keys)
+def rerun_keys(results):
+    """варианты итога уровня 2, у которых колесо не построено (rc != 0) или STEP не записан (повтор без STEP, step_ok = false) -
+    кандидаты повторного счёта после правки impeller.py: {ключ: [колёса с кодом, STEP, временем]} в порядке строк итога"""
+    out = {}
+    for r in results["rows"]:
+        bad = [dict(wheel=x, rc=y.get("rc"), step_ok=y.get("step_ok"), seconds=y.get("seconds"))
+               for x, y in (r.get("geom") or {}).items() if y.get("rc") != 0 or y.get("step_ok") is False]
+        if bad:
+            out[r["key"]] = bad
+    return out
+
+
+def subset_cases(cases, keys, out):
+    """подмножество файла заданий funnel_l2.py prepare: варианты keys как есть (колёса, диски, pending - побайтно те же значения), место
+    в списке slot - по div_rank (деление funnel_l2.mine: slot % S); дата и вход - исходного файла (повторная сборка - те же байты)"""
+    import funnel_l2 as L2
+    cp = _p(cases)
+    d = json.load(open(cp, encoding="utf-8"))
+    by = {v["key"]: v for v in d["variants"]}
+    miss = [k for k in keys if k not in by]
+    if miss or not keys:
+        raise SystemExit(f"--only-keys: {'нет вариантов ' + str(miss) + ' в ' + cases if miss else 'пустой список'}")
+    ks = sorted(set(keys), key=lambda k: int(by[k]["div_rank"]))
+    vs = [dict(by[k], slot=i) for i, k in enumerate(ks)]
+    doc = {k: d[k] for k in ("title", "date", "kv", "status", "method", "disc_rule", "input") if k in d}
+    doc.update(title=f"{d.get('title', 'уровень 2: задания')} - подмножество для повторного счёта (--only-keys)",
+               shard_rule="вариант на месте slot списка keys (по div_rank) -> часть slot % S (одно деление)",
+               select=dict(mode="only_keys", file=os.path.basename(cases), path=cases, sha256=L2._sha(cp), keys=ks,
+                           of_variants=len(d["variants"]), source_select=d.get("select")),
+               n_variants=len(vs), n_stages=sum(len(v["stages"]) for v in vs), n_disks=sum(len(v["disks"]) for v in vs),
+               n_pending=Counter(p["what"].split(" (")[0] for v in vs for p in v["pending"]), variants=vs)
+    os.makedirs(os.path.dirname(_p(out)), exist_ok=True)
+    with open(_p(out), "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    return doc
+
+
+def _rerun_merge(base_jobs, base, results_dir, rerun_args):
+    """команды слияния в итог: команды merge файла задач основного прогона (base_jobs) с run_id из inputs итога base (папки задач,
+    по которым итог собран) и ключами повторного счёта; без них - шаблон с местом для ключей слияния итога"""
+    gj = _p(os.path.join(REL, base_jobs)) if base_jobs else None
+    if not (gj and os.path.exists(gj) and base):
+        return [f"python3 {REL}/funnel_l2.py merge <ключи слияния итога> {rerun_args}"], "шаблон: файла задач основного прогона или итога нет"
+    cmds = list(json.load(open(gj, encoding="utf-8"))["merge"]["commands"])
+    dirs = (base.get("inputs") or [{}])[0].get("dirs") or []
+    rids = sorted({x.split(f"{RUNS_DIR}/")[1].split("/")[0] for x in dirs if f"{RUNS_DIR}/" in x})
+    mi = [i for i, c in enumerate(cmds) if " merge " in c]
+    if len(rids) != 1 or len(mi) != 1 or not all(f"{RUNS_DIR}/<run_id>/{os.path.basename(x)}" in cmds[mi[0]] for x in dirs):
+        raise SystemExit(f"итог основного прогона собран не по папкам задач {base_jobs} одного прогона ({rids}, {dirs}): команду слияния не "
+                         "вывести - задать вручную")
+    c = cmds[mi[0]].replace("<run_id>", rids[0])
+    if f"--out-dir {results_dir}" not in c:
+        raise SystemExit(f"команда слияния {base_jobs} пишет не в {results_dir}")
+    cmds[mi[0]] = f"{c} {rerun_args}"
+    return cmds, f"команды {base_jobs} (merge.commands), run_id основного прогона {rids[0]} - из inputs[0].dirs итога"
+
+
+def _rerun_expect(base, keys, cases_p, thermal_p=None, top50_p=None):
+    """ожидаемый итог после слияния, если повторный счёт построит все колёса подмножества (rc 0, STEP записан) и прочность совпадёт
+    (сверка): строки итога base с колёсами подмножества без отказа геометрии и пометки STEP; отбор - правило funnel_l2.merge
+    (funnel_l2_thermal.l3_select); v3.2 - funnel_l2_thermal.run по такому итогу (без записи, без сверки с gtu_cycle)"""
+    import copy, tempfile
+    import funnel_l2_thermal as L2T
+    sim = copy.deepcopy(base)
+    ks = set(keys)
+    changed = []
+    for r in sim["rows"]:
+        if r["key"] not in ks:
+            continue
+        was = r["pass"]
+        r["fails"] = [f for f in r.get("fails", []) if not f.startswith("геометрия колеса не построена")]
+        r["notes"] = [n for n in r.get("notes", []) if not n.startswith("STEP не записан")]
+        if not r["notes"]:
+            r.pop("notes")
+        r["geom_ok"] = True
+        r["pass"] = not r["fails"]
+        changed.append(dict(key=r["key"], arch=r["arch"], score_l1=r["score_l1"], pass_before=was, pass_after=r["pass"],
+                            fails_after=r["fails"]))
+    sim["l3_select"] = L2T.l3_select(sim["rows"])
+    sim["n_pass"] = sum(1 for r in sim["rows"] if r["pass"])
+    out = dict(assumption=("все колёса подмножества построены (rc 0, STEP записан), прочность повтора совпала с основным прогоном; "
+                           "колёса прочих вариантов и прочность - как в итоге"),
+               v31=dict(n_pass_before=base.get("n_pass"), n_pass_after=sim["n_pass"], l3_before=base.get("l3_select"), l3_after=sim["l3_select"],
+                        l3_in=[k for k in sim["l3_select"] if k not in (base.get("l3_select") or [])],
+                        l3_out=[k for k in (base.get("l3_select") or []) if k not in sim["l3_select"]], variants=changed))
+    if thermal_p and os.path.exists(_p(thermal_p)):
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                sp = os.path.join(td, "funnel_l2_results_SIM.json")
+                with open(sp, "w", encoding="utf-8") as fh:
+                    json.dump(sim, fh, ensure_ascii=False)
+                v = L2T.run(sp, _p(cases_p), _p(thermal_p), _p(top50_p) if top50_p else None, None, cycle=False)
+            s = v["summary"]
+            rows32 = {r["key"]: r for r in v["rows"]}
+            out["v32"] = dict(complete=v["completeness"]["ok"], failed_gates=v["completeness"]["failed"], n_pass_v31=s["n_pass_v31"],
+                              n_pass_v32=s["n_pass_v32"], changes=s["changes"], l3_v32=s["l3"]["v32"],
+                              variants={k: dict(v31=rows32[k]["v31"]["pass"], v32=rows32[k]["v32"]["pass"], change=rows32[k]["change"],
+                                                change_status=rows32[k]["change_status"], fails_v32=rows32[k]["v32"].get("fails"))
+                                        for k in keys if k in rows32})
+        except Exception as e:                  # noqa: BLE001 - ожидание - справка, не ворота
+            out["v32"] = dict(error=f"{type(e).__name__}: {e}")
+    return out
+
+
+def level2_rerun(top50, cases, keys, sub_cases, tag, shards, machines, base_results=None, base_jobs=None, probe_geom=None, probe_fea=None,
+                 results_dir=None, thermal=None, thermal_out=None, thermal_results=None, keys_mode="explicit", fix_commit=None,
+                 preliminary=None):
+    """jobs_l2_<tag>.json: повторный счёт geom+fea уровня 2 только для вариантов keys (подмножество sub_cases файла заданий cases);
+    слияние - в итог основного прогона (merge --rerun-in: колёса - повтора, прочность - основного, повтор прочности - сверка), затем
+    пересчёт v3.2 (funnel_l2_thermal.py)"""
+    import funnel_l2 as L2
+    if shards < MIN_SHARDS:
+        raise SystemExit(f"частей {shards}: нужно не меньше {MIN_SHARDS}")
+    if not 1 <= machines <= shards:
+        raise SystemExit(f"машин {machines} при {shards} частях")
+    cp, tp = _p(cases), _p(top50)
+    if not os.path.exists(cp):
+        raise SystemExit(f"нет файла заданий {cases}")
+    doc = json.load(open(cp, encoding="utf-8"))
+    if os.path.exists(tp) and (doc.get("input") or {}).get("sha256") != L2._sha(tp):
+        raise SystemExit(f"{cases} собран не по {top50} (sha256 входа не совпадает)")
+    base = json.load(open(_p(base_results), encoding="utf-8")) if base_results and os.path.exists(_p(base_results)) else None
+    if base and (base.get("inputs") or [{}])[0].get("sha256") != L2._sha(cp):
+        raise SystemExit(f"итог {base_results} собран не по {cases} (inputs[0].sha256): повторный счёт в него не сливается")
+    if os.path.abspath(_p(sub_cases)) == os.path.abspath(cp):
+        raise SystemExit("подмножество заданий и исходный файл заданий - один путь")
+    sub = subset_cases(cases, keys, sub_cases)
+    sp = _p(sub_cases)
+    by = {v["key"]: v for v in doc["variants"]}
+    # подмножество - как его прочтёт задача (sha256 закреплён) и merge --rerun-cases: перечитанное с диска, против исходного файла
+    sub_disk = json.load(open(sp, encoding="utf-8"))
+    same = ([v["key"] for v in sub_disk["variants"]] == sub["select"]["keys"] and
+            all(v["key"] in by and L2._variant_fp(v) == L2._variant_fp(by[v["key"]]) for v in sub_disk["variants"]))
+    per = _cases_counts(sub, shards)
+    n_wh, n_dk = sum(p["wheels"] for p in per), sum(p["disks"] for p in per)
+    t_wheel, _, _ = _probe_timing(probe_geom)
+    _, t_disk, t_disk_basis = _probe_timing(probe_fea or probe_geom)
+    files = rerun_code_files(sub_cases)
+    setup = [code_check_cmd(files)] + GEOM_SETUP
+    # худшее колесо: первый запуск убит сигналом под конец своего тайм-аута, повтор без STEP - до своего (funnel_l2._geom_one: у повтора
+    # свой timeout_s) - 2 × WHEEL_TIMEOUT_S. Срок команды раннер отсчитывает от T0 user-data (DEADLINE = T0 + max_min - 8 мин), а dnf,
+    # docker pull и клон идут после T0 - BOOT_MIN (вместе с загрузкой, с запасом)
+    worst_wheel_s = 2 * L2.WHEEL_TIMEOUT_S
+    jobs, mins, worst = [], dict(expected=[], sizing=[]), []
+    for m in range(machines):
+        mine = [k for k in range(shards) if k % machines == m]
+        nw, nd = sum(per[k]["wheels"] for k in mine), sum(per[k]["disks"] for k in mine)
+        for w in ("expected", "sizing"):
+            wall = _pool_wall_s(nw, nd, t_wheel[w], t_disk * (1.0 if w == "expected" else 2.0), VCPU)
+            mins[w].append(BOOT_MIN + SETUP_GEOM_MIN + wall / 60)
+        worst.append(RUNNER_UPLOAD_RESERVE_MIN + BOOT_MIN + SETUP_GEOM_MIN + max(worst_wheel_s, wall) / 60 + MARGIN_MIN)
+        mm = int(min(120, max(30, math.ceil(1.5 * mins["sizing"][-1]), math.ceil(worst[-1]))))
+        jobs.append(dict(name=f"l2-{tag}-geomfea-m{m}", container="ubuntu:24.04", container_setup=setup, max_min=mm,
+                         command=(f"/opt/venv/bin/python {REL}/funnel_l2.py run --cases {sub_cases} --what geom,fea --level coarse "
+                                  f"--shards {shards} --shard {','.join(map(str, mine))} --workers \"$NPROC\" "
+                                  f"--wheel-timeout {L2.WHEEL_TIMEOUT_S:g} --out \"$GTU_OUT\"\n"
+                                  "rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc")))
+    mh = dict(expected=sum(mins["expected"]) / 60, sizing=sum(mins["sizing"]) / 60)
+    defaults = dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=J0.EBS_GB)
+    gb = 0.002
+    # время колёс подмножества и обычных колёс в основном прогоне (AWS) - для сведения: колёса со сбоем STEP - вместе с повтором без STEP
+    aws_t = None
+    if base:
+        sub_w = {x: y.get("seconds") for r in base["rows"] if r["key"] in set(keys) for x, y in (r.get("geom") or {}).items()}
+        norm = [y.get("seconds") for r in base["rows"] for y in (r.get("geom") or {}).values()
+                if y.get("rc") == 0 and y.get("step_ok") is not False and y.get("seconds") is not None]
+        aws_t = dict(subset_wheels_s=sub_w, normal_wheels_s=dict(n=len(norm), min=min(norm), max=max(norm)) if norm else None,
+                     note="основной прогон колёс (части --geom-in итога): колёса со сбоем STEP - вместе с повтором без STEP; колёса с "
+                          "кодом 1 - время до отказа проверки объёма (после правки impeller.py они строятся дальше)")
+    est = dict(level="L2", what=("повторный счёт подмножества: геометрия колёс (impeller.py, STEP и сетка coarse) + прочность (disk.py, сетка "
+                                 f"{L2.MESH_L2['nr']}×{L2.MESH_L2['nz']}) - сверка с основным прогоном"),
+               variants=len(sub["variants"]), wheels=n_wh, disks=n_dk, per_shard=per, empty_shards=[p["shard"] for p in per if not p["variants"]],
+               t_wheel_s=t_wheel, t_wheel_aws=aws_t, t_disk_s=dict(value=t_disk, sizing=2 * t_disk, basis=t_disk_basis),
+               wheel_timeout_s=L2.WHEEL_TIMEOUT_S,
+               formula=("машина = загрузка + установка (apt, venv) + пул funnel_l2 из 64 потоков по всем её частям (колёса первыми, затем "
+                        "диски); запас по времени диска ×2. Сторож = max(30, 1,5 × по плану, резерв выгрузки раннера "
+                        f"{RUNNER_UPLOAD_RESERVE_MIN} + подготовка машины после T0 user-data (dnf, docker pull, клон; загрузка {BOOT_MIN:g}) "
+                        f"+ установка {SETUP_GEOM_MIN:g} + худшее колесо 2 × тайм-аут {L2.WHEEL_TIMEOUT_S:g} с (первый запуск убит сигналом "
+                        f"под конец тайм-аута, повтор без STEP - до своего) + {MARGIN_MIN:g}) мин"),
+               machine_min=dict(expected=[round(x, 1) for x in mins["expected"]], sizing=[round(x, 1) for x in mins["sizing"]],
+                                worst_wheel_hang=[round(x, 1) for x in worst]),
+               machine_hours=dict(expected=round(mh["expected"], 3), sizing=round(mh["sizing"], 3)), outputs_gb=gb)
+    est["usd"] = _usd(mh["expected"], gb)
+    est["usd_planning"] = _usd(mh["sizing"], gb)["total_expected"]
+    est["upper_bound_usd"] = dict(total=_bound(jobs, defaults))
+    # ворота
+    imp = "routes/gtu/platform/geom/impeller.py"
+    gl = None
+    if base_jobs and os.path.exists(_p(os.path.join(REL, base_jobs))):
+        gl = (json.load(open(_p(os.path.join(REL, base_jobs)), encoding="utf-8")).get("input") or {}).get("geom_jobs")
+    g_commit = ((gl or {}).get("launched") or {}).get("commit")
+    blob = _git_show(g_commit, imp) if g_commit else None
+    imp_geom = hashlib.sha256(blob).hexdigest() if blob else None
+    imp_base = (base or {}).get("code_sha256", {}).get(imp) if base else None
+    imp_now = files.get(imp)
+    found = rerun_keys(base) if base else {}
+    rd = results_dir or os.path.dirname(base_results or cases)
+    rerun_args = f"--rerun-in {task_dirs(jobs)} --rerun-cases {sub_cases} --rerun-shards {shards}"
+    merge_cmds, merge_basis = _rerun_merge(base_jobs, base, rd, rerun_args)
+    if thermal:
+        merge_cmds.append(f"python3 {thermal} --l2 {rd}/funnel_l2_results.json --cases {cases} --top50 {top50}"
+                          + (f" --thermal {thermal_results}" if thermal_results else "") + (f" --out {thermal_out}" if thermal_out else ""))
+    expect = _rerun_expect(base, keys, cases, (thermal_results if thermal else None), top50) if base else None
+    if expect and preliminary:
+        expect["preliminary"] = preliminary
+    gates = dict(
+        rule="все пункты - до runner.py run --live",
+        code=dict(check=("первая строка container_setup: sha256sum --check по input.code_sha256 (код уровня 2, данные материала и "
+                         "make_model.py - RERUN_PINS, подмножество заданий) - при расхождении отказ до apt; проверяет сама задача"),
+                  pins=list(RERUN_PINS),
+                  need=(f"закоммитить и запушить в ветку {BRANCH} файлы input.code_sha256 в этом виде (подмножество заданий "
+                        f"{sub_cases} - новый файл); {', '.join(RERUN_PINS)} - как при сборке (их правят другие потоки): изменились - "
+                        "пересобрать в чистой копии HEAD")),
+        keys=dict(ok=all(k in by for k in keys), mode=keys_mode, keys=sub["select"]["keys"],
+                  found_in_results={k: found.get(k) for k in sub["select"]["keys"]},
+                  not_in_results_problems=[k for k in sub["select"]["keys"] if k not in found],
+                  results_problems_not_in_keys=[k for k in found if k not in set(keys)],
+                  rule=("auto - варианты итога, у которых колесо не построено (rc != 0) или STEP не записан (step_ok = false); список - "
+                        "как задан")),
+        variants_same=dict(ok=same, check="funnel_l2._variant_fp: колёса, аргументы impeller.py и задания дисков подмножества = исходного "
+                                          "файла заданий (так же сверяет merge --rerun-cases)"),
+        impeller_changed=dict(ok=bool(imp_now and imp_now != imp_geom and imp_now != imp_base), now=imp_now, geom_run=imp_geom,
+                              geom_run_commit=g_commit, base_results=imp_base, fix_commit=fix_commit,
+                              note=("impeller.py изменился после прогона колёс основного итога (иначе повтор даст те же отказы): sha256 "
+                                    "сейчас против версии в коммите запуска прогона колёс и против code_sha256 итога")),
+        base_results=dict(ok=bool(base) and bool((base.get("completeness") or {}).get("ok")), file=base_results,
+                          sha256=(L2._sha(_p(base_results)) if base else None), n=(base or {}).get("n"), n_pass=(base or {}).get("n_pass"),
+                          check="итог основного прогона полон и собран по исходному файлу заданий (inputs[0].sha256)"),
+        decision=dict(ok=_disc_bounds_in(sub) and _creep_l1_in(sub), note=("подмножество несёт задания дисков исходного файла (решения «a» "
+                                                                            "и «сплошной», ресурс по кривой уровня 1)"),
+                      not_covered=preliminary),
+        plan="runner.py plan - код 0 (plan_check.exit_code)")
+    out = dict(_comment=(f"Уровень 2, повторный счёт geom+fea только для вариантов {', '.join(sub['select']['keys'])} (подмножество "
+                         f"{sub_cases} файла заданий {cases}). Колёса этих вариантов не построились или не записали STEP до правки "
+                         f"impeller.py{' ' + fix_commit if fix_commit else ''}; прочность считается заново только для сверки с "
+                         "основным прогоном. Слияние - в итог основного прогона (merge --rerun-in), затем пересчёт v3.2" +
+                         (" (итог - предварительно: merge.preliminary)" if preliminary else "") + ". Раннер берёт "
+                         f"только defaults и jobs. Сгенерировано make_jobs_l23.py --only-keys (--tag {tag}); правки - в нём. НЕ ЗАПУСКАЛОСЬ."),
+               defaults=defaults, jobs=jobs,
+               input=dict(top50=top50, top50_sha256=(doc.get("input") or {}).get("sha256"), cases=cases, cases_sha256=L2._sha(cp),
+                          sub_cases=sub_cases, sub_cases_sha256=L2._sha(sp), keys=sub["select"]["keys"], keys_mode=keys_mode,
+                          base_results=base_results, code_sha256=files, shard_rule=sub["shard_rule"],
+                          shards=dict(geomfea=shards, machines_geomfea=machines),
+                          make_sub_cases=(f"python3 {REL}/make_jobs_l23.py --only-keys {','.join(sub['select']['keys'])} (или auto)"),
+                          note="подмножество заданий и код (code_sha256) должны быть в ветке до run (раннер клонирует ветку; задача сверяет суммы)"),
+               gates=gates,
+               merge=dict(commands=merge_cmds, basis=merge_basis,
+                          where=(f"сессия с ключами после run и runner.py collect (папки задач runs/<run_id>/{jobs[0]['name']}…), из "
+                                 "корня репозитория; части основного прогона (--in, --geom-in) - те же, что у итога; итог перезаписывается "
+                                 "(колёса подмножества - повтора, блок rerun с fea_check), затем v3.2 по нему" +
+                                 (f". {preliminary[0].upper()}{preliminary[1:]}" if preliminary else "")),
+                          **({"preliminary": preliminary} if preliminary else {}),
+                          stop=("задача отказала на первой строке container_setup (sha256sum) - код, данные материала или подмножество в "
+                                "клоне ветки не те, что при сборке: пересобрать в чистой копии HEAD (make_jobs_l23.py --only-keys auto); "
+                                "если после основного прогона изменились данные материала (materials.json), прочность повтора с ним "
+                                "по построению не сойдётся - повтор только колёс (--what geom в команде задачи; merge без частей fea: "
+                                "«сверки нет»). merge код 2 (rerun.fea_check.ok = false - прочность повтора не совпала с основным "
+                                "прогоном; потеря частей) - итог не коммитить, разбор; колесо снова не построено - причина в rows[].fails "
+                                "(последняя строка stderr impeller.py «ОТКАЗ <code> [<kind>]: ...»). v3.2: код 2 - ворота "
+                                "funnel_l2_thermal (completeness.failed), код 1 - исключение (трассировка) - разбор; итог v3.2 не "
+                                "коммитить")),
+               expect=expect, criteria=CRITERIA["L2"], estimate=est)
+    return out
+
+
 # =========================================================================== уровень 3
 def level3(slots):
     mc = mean_centrifugal()
@@ -1073,6 +1377,51 @@ def main_fea_only(a):
     return doc["plan_check"]["exit_code"]
 
 
+def main_rerun(a):
+    """jobs_l2_v31_rerun.json и подмножество заданий: повторный счёт geom+fea уровня 2 только для вариантов --only-keys (auto - варианты
+    итога v3.1 с колесом без кода 0 или без STEP); прочие файлы задач не трогаются"""
+    b = V31R
+    out = a.out_l2 or b["out"]
+    if os.path.basename(out) != out or out in ("jobs_l2.json", "jobs_l3.json", "jobs_l2_v3.json", V31["out"]):
+        raise SystemExit(f"--out-l2 {out}: только новое имя файла в папке узла")
+    path = os.path.join(HERE, out)
+    if _launched(path):
+        raise SystemExit(f"{out} уже запущен ({_launched(path)}): не перезаписывается")
+    cases = a.cases or b["cases"]
+    own = cases == b["cases"]                  # входы v3.1 по умолчанию: итог, файл задач основного прогона, v3.2
+    base_results = a.rerun_results or (b["base_results"] if own else None)
+    sub_cases = a.rerun_cases_out or (b["sub_cases"] if own else os.path.splitext(cases)[0] + "_rerun.json")
+    if a.only_keys.strip() == "auto":
+        if not base_results:
+            raise SystemExit("--only-keys auto: нужен итог уровня 2 (--rerun-results)")
+        keys, mode = list(rerun_keys(json.load(open(_p(base_results), encoding="utf-8")))), "auto"
+        if not keys:
+            raise SystemExit(f"--only-keys auto: в {base_results} нет колёс без кода 0 или без STEP - повторять нечего")
+    else:
+        keys, mode = [k.strip() for k in a.only_keys.split(",") if k.strip()], "explicit"
+    doc = level2_rerun(a.top50 or b["top50"], cases, keys, sub_cases, a.tag or b["tag"], a.shards, a.machines or b["machines"],
+                       base_results=base_results, base_jobs=(b["base_jobs"] if own else None), probe_geom=a.probe or b["probe_geom"],
+                       probe_fea=b["probe_fea"] if own else None, results_dir=(b["results_dir"] if own else None),
+                       thermal=(b["thermal"] if own else None), thermal_out=(b["thermal_out"] if own else None),
+                       thermal_results=(b["thermal_results"] if own else None), keys_mode=mode, fix_commit=b["fix_commit"] if own else None,
+                       preliminary=(b["preliminary"] if own else None))
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    doc["plan_check"] = J0.plan_check(path, a.plan_out)
+    doc["gates"]["plan"] = dict(ok=doc["plan_check"]["exit_code"] == 0, check="runner.py plan - код 0 (plan_check)")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    e, g = doc["estimate"], doc["gates"]
+    x = (doc.get("expect") or {}).get("v31") or {}
+    print(f"{out}: {len(doc['jobs'])} задач geom+fea ({e['variants']} вариантов {doc['input']['keys']}, {e['wheels']} колёс, {e['disks']} "
+          f"дисков, {a.shards} частей); подмножество {sub_cases}; ожидаемо {e['usd']['total_expected']}, план. {e['usd_planning']}, верхняя "
+          f"граница {e['upper_bound_usd']['total']} долл.; plan: код {doc['plan_check']['exit_code']}; ворота: " +
+          ", ".join(f"{k} " + ("проверка в задаче" if "ok" not in v else "да" if v["ok"] else "нет") for k, v in g.items()
+                    if isinstance(v, dict)) +
+          (f"; ожидается v3.1: прошли {x.get('n_pass_before')} -> {x.get('n_pass_after')}" if x else ""))
+    return doc["plan_check"]["exit_code"]
+
+
 def main(argv=None):
     global SWEEP_PLAN
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -1086,7 +1435,8 @@ def main(argv=None):
     ap.add_argument("--out-l2", default=None, help="имя файла задач в папке узла (не jobs_l2.json)")
     ap.add_argument("--tag", default=None, help="метка в именах задач l2-<метка>-*")
     ap.add_argument("--shards", type=int, default=SHARDS_GEOMFEA, help=f"частей геометрии+прочности (не меньше {MIN_SHARDS})")
-    ap.add_argument("--machines", type=int, default=MACH_GEOMFEA, help="машин геометрии+прочности")
+    ap.add_argument("--machines", type=int, default=None,
+                    help=f"машин геометрии+прочности (по умолчанию {MACH_GEOMFEA}; --only-keys - {V31R['machines']})")
     ap.add_argument("--su2-shards", type=int, default=SHARDS_SU2_L2, help=f"частей SU2 в блоке su2_gated (не меньше {MIN_SHARDS})")
     ap.add_argument("--l1-fea", default=None, help="итог CalculiX уровня 1 (strength_l1.run_cases) - в блок l1_fea")
     ap.add_argument("--probe", default=None, help="итог пробы funnel_l2.py probe - время диска для сметы")
@@ -1096,9 +1446,19 @@ def main(argv=None):
     ap.add_argument("--l2-fea-only", action="store_true", help="только прочность по новым заданиям (aws/l2_v31) -> jobs_l2_v31_fea.json")
     ap.add_argument("--geom-cases", default=None, help="--l2-fea-only: задания прогона, чьи колёса берутся (по умолчанию L2 v3)")
     ap.add_argument("--geom-run", default=None, help="--l2-fea-only: run_id прогона geomfea (по умолчанию 20261203T231951Z-4c2c)")
+    ap.add_argument("--only-keys", default=None,
+                    help="повторный счёт geom+fea уровня 2 только для вариантов: ключи rNN_jNNN через запятую или auto (варианты итога "
+                         "v3.1 с колесом без кода 0 или без STEP) -> jobs_l2_v31_rerun.json и подмножество заданий")
+    ap.add_argument("--rerun-results", default=None, help="--only-keys: итог уровня 2, в который сливается повтор (по умолчанию v3.1)")
+    ap.add_argument("--rerun-cases-out", default=None, help="--only-keys: файл подмножества заданий (по умолчанию <задания>_rerun.json)")
     a = ap.parse_args(argv)
     if a.sweep_plan:
         SWEEP_PLAN = a.sweep_plan
+    if a.only_keys is not None:
+        if a.l2_fea_only or a.l2_only or a.v3:
+            raise SystemExit("--only-keys не задаётся вместе с --l2-fea-only, --l2-only, --v3")
+        return main_rerun(a)
+    a.machines = a.machines or MACH_GEOMFEA
     if a.l2_fea_only:
         return main_fea_only(a)
     if a.v3 or a.l2_only:

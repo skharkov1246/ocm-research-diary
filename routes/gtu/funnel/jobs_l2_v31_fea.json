@@ -313,5 +313,20 @@
    "[план] прогноз пакета 1.54 долл. (цена спота — допущение 0.748/ч)"
   ],
   "runner_note": "раннер v2 в ветке claude/lucid-allen-yvps5d (поля python, pip, NPROC, самая дешёвая зона); run - с --branch claude/lucid-allen-yvps5d (без него раннер клонирует main); при правке раннера повторить plan"
+ },
+ "launched": {
+  "run_id": "20261204T010630Z-67e2",
+  "commit": "0ed5fc5",
+  "what": "l2-v31-fea-m0, l2-v31-fea-m1 (fea)",
+  "source": "ledger.jsonl: run_start 20261204T010630Z-67e2 в 01:06:33 UTC 04.12.2026, задачи l2-v31-fea-m0 и -m1 (allot_min 40 = max_min 30 + grace_min 10), машины 01:07:16-01:10:52; итог - aws/l2_v31/funnel_l2_results.json (коммит 8c8daac)",
+  "code_sha256_run": {
+   "routes/gtu/funnel/funnel_l2.py": "a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e",
+   "routes/gtu/funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
+   "routes/gtu/platform/geom/impeller.py": "923c8bb72add1cb56889b99bad10a95815ee58e185eebaa83b93eabd329754b5",
+   "routes/gtu/platform/fea/disk.py": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c"
+  },
+  "code_sha256_same_as_input": false,
+  "jobs_at_commit_sha256": "92aa013d281f0fc536d4cf0d2a52621a328b520e63d4dd7c2bb9b41c2f18ddfb",
+  "note": "файл - запись запущенного прогона: не пересобирается (make_jobs_l23.py --l2-fea-only откажет). Клон ветки при запуске - 0ed5fc5 (последний коммит до 01:06:30; f010274 - тот же код и тот же файл задач). Код прогона - code_sha256_run (= code_sha256 частей и итога v3.1); input.code_sha256 ниже - после 76bb2b1 (impeller.py d9a0b48), funnel_l2.py с тех пор менялся (слияние: --rerun-in, причина отказа колеса). Колёса, которые в основном прогоне не построились или не записали STEP, - повторный счёт jobs_l2_v31_rerun.json (make_jobs_l23.py --only-keys auto)"
  }
 }

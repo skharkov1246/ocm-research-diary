@@ -363,13 +363,23 @@ def test_jobs_l2_v31_fea_file():
     if not os.path.exists(p):
         pytest.skip("jobs_l2_v31_fea.json ещё не собран (make_jobs_l23.py --l2-fea-only)")
     d = json.load(open(p, encoding="utf-8"))
-    assert d["plan_check"]["exit_code"] == 0 and d["jobs"] and "launched" not in d
+    assert d["plan_check"]["exit_code"] == 0 and d["jobs"]
     assert all("-fea-m" in j["name"] and "--what fea " in j["command"] for j in d["jobs"])
     S = d["input"]["shards"]["fea"]
     got = sorted(int(x) for j in d["jobs"] for x in j["command"].split("--shard ")[1].split()[0].split(","))
     assert S >= 10 and got == list(range(S))
-    for path, sha in d["input"]["code_sha256"].items():
-        assert L2._sha(os.path.join(L2.REPO, path)) == sha, f"{path} изменился после сборки jobs_l2_v31_fea.json - make_jobs_l23.py --l2-fea-only"
+    if d.get("launched"):
+        # файл запущен (прогон launched.run_id по коммиту launched.commit): он - запись запущенного; код рабочей копии с тех пор менялся
+        # законно (impeller.py, слияние funnel_l2.py) - сверка кода в файле задач следующего прогона (jobs_l2_v31_rerun.json); код
+        # прогона - код частей итога v3.1 (его code_sha256), папки задач итога - этого прогона
+        L = d["launched"]
+        res = json.load(open(os.path.join(L2.REPO, d["merge"]["commands"][-1].split("--out-dir ")[1].split()[0], "funnel_l2_results.json"),
+                             encoding="utf-8"))
+        assert L["run_id"] and L["commit"] and L["code_sha256_run"] == res["code_sha256"]
+        assert all(f"/{L['run_id']}/" in x for x in res["inputs"][0]["dirs"])
+    else:
+        for path, sha in d["input"]["code_sha256"].items():
+            assert L2._sha(os.path.join(L2.REPO, path)) == sha, f"{path} изменился после сборки jobs_l2_v31_fea.json - make_jobs_l23.py --l2-fea-only"
     new = json.load(open(os.path.join(L2.REPO, d["input"]["cases"]), encoding="utf-8"))
     old = json.load(open(os.path.join(L2.REPO, d["input"]["geom_cases"]), encoding="utf-8"))
     assert L2._stage_fp(new) == L2._stage_fp(old) and L2._sha(os.path.join(L2.REPO, d["input"]["geom_cases"])) == d["input"]["geom_cases_sha256"]
@@ -1565,3 +1575,396 @@ def test_v32_grep_src_reads_head(tmp_path):
     u = repo / "new_FIXTURE.py"
     u.write_text("TIE = 'стяжка'\n", encoding="utf-8")
     assert L2T.grep_src(str(u), "стяжка", repo=str(repo))["version"].startswith("рабочая копия")
+
+
+# --------------------------------------------------------------------------- повторный счёт подмножества: make_jobs_l23.py --only-keys,
+# funnel_l2.py merge --rerun-in; причина отказа колеса - последняя строка stderr impeller.py рядом с кодом
+_FAIL_TAIL = ("Traceback (most recent call last):\n  File \"impeller.py\", line 1, in <module>\nBuildFailed: объём 1.5e-03 > 1e-03 (FIXTURE)\n"
+              "ОТКАЗ volume_check [BuildFailed]: объём тела против суммы частей 1.5e-03 > 1e-03 (FIXTURE)\n")
+
+
+def _rerun_fixture(tmp_path):
+    """основной прогон (FIXTURE, 2 части): у r02 колесо c2 - код 1 (причина - последней строкой stderr), у r03 колесо c1 - повтор без
+    STEP; итог основного прогона - base/funnel_l2_results.json. Возврат: отбор, задания, итог, аргументы merge основного прогона"""
+    src = _top50(tmp_path, [_variant(r) for r in range(1, 8)])
+    cp = str(tmp_path / "cases.json")
+    doc = L2.prepare(src, 50, cp, date="2026-12-04")
+    dirs = [str(tmp_path / "runs" / "MAIN_FIXTURE" / f"l2-fx-geomfea-m{k}") for k in range(2)]
+    for k in range(2):
+        p = os.path.join(dirs[k], f"funnel_l2_geom-fea_coarse_s{k:02d}of2.json")
+        _part_full(p, cp, doc, k, 2, code={"routes/gtu/funnel/funnel_l2.py": "FIXTURE-main"})
+        d = json.load(open(p, encoding="utf-8"))
+        g = d["results"]["geom"]
+        if "r02_j102_c2" in g:
+            g["r02_j102_c2"] = dict(rc=1, seconds=15.3, stderr_tail=_FAIL_TAIL)
+        if "r03_j103_c1" in g:
+            g["r03_j103_c1"] = dict(rc=0, seconds=345.1, step_ok=False, first_rc=-11)
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(d, fh, ensure_ascii=False)
+    base_args = dict(cases=cp, inp=dirs, what="geom,fea", shards=2)
+    assert L2.merge(L2.argparse.Namespace(**base_args, out_dir=str(tmp_path / "base"))) == 0
+    return src, cp, str(tmp_path / "base" / "funnel_l2_results.json"), base_args
+
+
+def _rerun_parts(tmp_path, sub, S=10, fea=None, drop_shard=None):
+    sd = json.load(open(sub, encoding="utf-8"))
+    rd = str(tmp_path / "runs" / "RERUN_FIXTURE" / "l2-fxr-geomfea-m0")
+    shutil.rmtree(rd, ignore_errors=True)
+    for k in range(S):
+        if k == drop_shard:
+            continue
+        p = os.path.join(rd, f"funnel_l2_geom-fea_coarse_s{k:02d}of{S}.json")
+        _part_full(p, sub, sd, k, S, code={"routes/gtu/funnel/funnel_l2.py": "FIXTURE-rerun"})
+        d = json.load(open(p, encoding="utf-8"))
+        for x in d["results"]["geom"].values():
+            x["step_ok"] = True
+        d["results"]["fea"].update({x: dict(d["results"]["fea"][x], **y) for x, y in (fea or {}).items() if x in d["results"]["fea"]})
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(d, fh, ensure_ascii=False)
+    return rd
+
+
+def test_merge_wheel_failure_reason_from_stderr(tmp_path):
+    """отказ колеса: к «(код N)» дописана последняя строка stderr impeller.py («ОТКАЗ <code> [<kind>]: ...»), в сводке колеса -
+    stderr_last; тайм-аут - пометка funnel_l2; у построенного колеса поля нет"""
+    import make_jobs_l23 as MJ
+    _, _, base_p, _ = _rerun_fixture(tmp_path)
+    r = json.load(open(base_p, encoding="utf-8"))
+    by = {x["key"]: x for x in r["rows"]}
+    want = "ОТКАЗ volume_check [BuildFailed]: объём тела против суммы частей 1.5e-03 > 1e-03 (FIXTURE)"
+    assert by["r02_j102"]["fails"] == [f"геометрия колеса не построена: r02_j102_c2 (код 1: {want})"] and not by["r02_j102"]["pass"]
+    assert by["r02_j102"]["geom"]["r02_j102_c2"]["stderr_last"] == want and "stderr_last" not in by["r02_j102"]["geom"]["r02_j102_c1"]
+    assert by["r03_j103"]["pass"] and any(n.startswith("STEP не записан") for n in by["r03_j103"]["notes"])
+    assert L2._stderr_last(dict(rc="timeout", stderr_tail="...\n[funnel_l2] снят по тайм-ауту 600 с")) == "[funnel_l2] снят по тайм-ауту 600 с"
+    assert L2._stderr_last(dict(rc="error", error="OSError: FIXTURE")) == "OSError: FIXTURE" and L2._stderr_last(dict(rc=1)) == ""
+    assert len(L2._stderr_last(dict(stderr_tail="x" * 1000))) == 300
+    # кандидаты повторного счёта: колесо не построено или STEP не записан
+    rk = MJ.rerun_keys(r)
+    assert list(rk) == ["r02_j102", "r03_j103"] and rk["r02_j102"][0]["rc"] == 1 and rk["r03_j103"][0]["step_ok"] is False
+
+
+def test_merge_rerun_subset(tmp_path):
+    """повторный счёт подмножества (--rerun-in, --rerun-cases): колёса вариантов подмножества - из повтора (10 частей, 8 пустых),
+    прочность - основного прогона, повтор прочности - сверка; отказы: прочность повтора другая, нет части, варианты разные, без geom"""
+    import make_jobs_l23 as MJ
+    src, cp, base_p, base_args = _rerun_fixture(tmp_path)
+    sub = str(tmp_path / "cases_rerun.json")
+    sd = MJ.subset_cases(cp, ["r03_j103", "r02_j102"], sub)
+    assert [v["key"] for v in sd["variants"]] == ["r02_j102", "r03_j103"] and [v["slot"] for v in sd["variants"]] == [0, 1]
+    assert sd["select"]["mode"] == "only_keys" and sd["select"]["sha256"] == L2._sha(cp) and sd["input"] == json.load(open(cp))["input"]
+    assert [len(L2.mine(sd, 10, [k])) for k in range(10)] == [1, 1] + [0] * 8
+    rd = _rerun_parts(tmp_path, sub)
+    rr = dict(rerun_in=[rd], rerun_cases=sub, rerun_shards=10)
+    assert L2.merge(L2.argparse.Namespace(**base_args, **rr, out_dir=str(tmp_path / "m"))) == 0
+    r = json.load(open(tmp_path / "m" / "funnel_l2_results.json", encoding="utf-8"))
+    by = {x["key"]: x for x in r["rows"]}
+    assert r["completeness"]["ok"] and r["n_pass"] == 7 and by["r02_j102"]["pass"] and by["r02_j102"]["geom_ok"]
+    assert not any("STEP" in n for n in by["r03_j103"].get("notes", [])) and by["r03_j103"]["geom"]["r03_j103_c1"]["step_ok"] is True
+    assert by["r02_j102"]["rerun"]["was"]["r02_j102_c2"]["rc"] == 1 and by["r02_j102"]["rerun"]["fea_same"] and "rerun" not in by["r01_j101"]
+    rb = r["rerun"]
+    assert rb["keys"] == ["r02_j102", "r03_j103"] and rb["fea_check"]["ok"] and rb["fea_check"]["max_rel"] == 0.0 and rb["fea_check"]["n_values"] == 40
+    assert sorted(rb["geom_replaced"]) == ["r02_j102_c1", "r02_j102_c2", "r03_j103_c1", "r03_j103_c2"]
+    assert r["inputs"][0]["file"] == "cases.json" and r["inputs"][1]["role"].startswith("повторный счёт") and r["inputs"][1]["shards"] == 10
+    assert r["code_sha256"] == {"routes/gtu/funnel/funnel_l2.py": "FIXTURE-main"} and r["inputs"][1]["code_sha256"]["routes/gtu/funnel/funnel_l2.py"] == "FIXTURE-rerun"
+    assert sum(1 for x in r["inputs"] if str(x.get("part", "")).startswith("rerun:geom:")) == 10
+    # то же из командной строки
+    assert L2.main(["merge", "--cases", cp, "--in", *base_args["inp"], "--what", "geom,fea", "--shards", "2", "--rerun-in", rd,
+                    "--rerun-cases", sub, "--rerun-shards", "10", "--out-dir", str(tmp_path / "m_cli")]) == 0
+    # прочность повтора не совпала с основным прогоном - неполнота, код 2
+    _rerun_parts(tmp_path, sub, fea={"r02_j102:turb_disc": dict(burst_margin_120=1.2 * (1 + 1e-4))})
+    assert L2.merge(L2.argparse.Namespace(**base_args, **rr, out_dir=str(tmp_path / "m2"))) == 2
+    r2 = json.load(open(tmp_path / "m2" / "funnel_l2_results.json", encoding="utf-8"))
+    assert not r2["rerun"]["fea_check"]["ok"] and r2["rerun"]["fea_check"]["mismatches"][0]["disc"] == "r02_j102:turb_disc"
+    assert any("не совпала" in p for p in r2["completeness"]["problems"]) and not {x["key"]: x for x in r2["rows"]}["r02_j102"]["rerun"]["fea_same"]
+    # шум сборки ccx в допуске - не отказ
+    _rerun_parts(tmp_path, sub, fea={"r02_j102:turb_disc": dict(burst_margin_120=1.2 * (1 + 1e-7))})
+    assert L2.merge(L2.argparse.Namespace(**base_args, **rr, out_dir=str(tmp_path / "m3"))) == 0
+    # нет части повтора с колесом - потеря, код 2
+    _rerun_parts(tmp_path, sub, drop_shard=0)
+    assert L2.merge(L2.argparse.Namespace(**base_args, **rr, out_dir=str(tmp_path / "m4"))) == 2
+    r4 = json.load(open(tmp_path / "m4" / "funnel_l2_results.json", encoding="utf-8"))
+    assert any("повторный счёт geom: нет частей [0]" in p for p in r4["completeness"]["problems"])
+    assert any(p.startswith("повторный счёт fea: потеряны") for p in r4["completeness"]["problems"]) and r4["rerun"]["fea_check"]["ok"]
+    _rerun_parts(tmp_path, sub)
+    # варианты подмножества другие (аргументы impeller.py) - отказ до слияния
+    bad = json.load(open(sub, encoding="utf-8"))
+    bad["variants"][0]["stages"][0]["args"]["d2"] += 0.01
+    bad_p = str(tmp_path / "cases_rerun_bad.json")
+    json.dump(bad, open(bad_p, "w", encoding="utf-8"), ensure_ascii=False)
+    with pytest.raises(SystemExit, match="разные"):
+        L2.merge(L2.argparse.Namespace(**base_args, **dict(rr, rerun_cases=bad_p), out_dir=str(tmp_path / "m5")))
+    with pytest.raises(SystemExit, match="без geom"):
+        L2.merge(L2.argparse.Namespace(**dict(base_args, what="fea"), **rr, out_dir=str(tmp_path / "m7")))
+    with pytest.raises(SystemExit, match="вместе"):
+        L2.merge(L2.argparse.Namespace(**base_args, rerun_in=[rd], rerun_cases=None, rerun_shards=None, out_dir=str(tmp_path / "m8")))
+    rd2 = _rerun_parts(tmp_path, sub, S=2)                                             # части повтора в --in основного прогона
+    with pytest.raises(SystemExit, match="--rerun-in"):
+        L2.merge(L2.argparse.Namespace(**dict(base_args, inp=base_args["inp"] + [rd2]), out_dir=str(tmp_path / "m6")))
+
+
+def _edit_part(rd, k, S, fn):
+    """FIXTURE: правка части k из S в папке задачи на месте"""
+    p = os.path.join(rd, f"funnel_l2_geom-fea_coarse_s{k:02d}of{S}.json")
+    d = json.load(open(p, encoding="utf-8"))
+    fn(d)
+    with open(p, "w", encoding="utf-8") as fh:
+        json.dump(d, fh, ensure_ascii=False)
+
+
+def _dump_json(path, doc):
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False)
+    return str(path)
+
+
+def test_merge_rerun_negative(tmp_path):
+    """повторный счёт, отказы: ресурс None (бесконечный) против числа, error у одной стороны, задание диска подмножества другое, два
+    отпечатка кода повтора, задвоенные варианты подмножества и ключи частей повтора, потеря колеса повтора при наличии части; тайм-ауты
+    итога с заменой колёс; stderr_last - только у отказа"""
+    import make_jobs_l23 as MJ
+    src, cp, base_p, base_args = _rerun_fixture(tmp_path)
+    sub = str(tmp_path / "cases_rerun.json")
+    MJ.subset_cases(cp, ["r02_j102", "r03_j103"], sub)
+
+    def merge(name, rd, rerun_cases=sub):
+        rc = L2.merge(L2.argparse.Namespace(**base_args, rerun_in=[rd], rerun_cases=rerun_cases, rerun_shards=10,
+                                            out_dir=str(tmp_path / name)))
+        return rc, json.load(open(tmp_path / name / "funnel_l2_results.json", encoding="utf-8"))
+    # None - бесконечный ресурс: совпадает только с None
+    assert L2._rel_diff(None, None) == 0.0 and L2._rel_diff(None, 1e6) == math.inf and L2._rel_diff(1e6, None) == math.inf
+    rd = _rerun_parts(tmp_path, sub, fea={"r02_j102:turb_disc": dict(life_local_h=None)})
+    rc, r = merge("n1", rd)
+    fc = r["rerun"]["fea_check"]
+    assert rc == 2 and not fc["ok"] and fc["max_rel"] is None
+    assert fc["mismatches"] == [dict(disc="r02_j102:turb_disc", what="life_local_h", main=1e6, rerun=None, rel=None)]
+    # ошибка disk.py у одной стороны - расхождение без сравнения чисел
+    rd = _rerun_parts(tmp_path, sub, fea={"r03_j103:turb_disc": dict(error="ccx FIXTURE")})
+    rc, r = merge("n2", rd)
+    fc = r["rerun"]["fea_check"]
+    assert rc == 2 and not fc["ok"] and fc["mismatches"] == [dict(disc="r03_j103:turb_disc", what="error", main=None, rerun="ccx FIXTURE")]
+    by = {x["key"]: x for x in r["rows"]}
+    assert by["r03_j103"]["rerun"]["fea_same"] is False and by["r02_j102"]["rerun"]["fea_same"] is True
+    # задание диска подмножества другое (колёса те же) - отказ до слияния: отпечаток варианта несёт и диски
+    rd = _rerun_parts(tmp_path, sub)
+    for change in (lambda v: v["disks"][0]["case"].update(rpm=v["disks"][0]["case"]["rpm"] * 1.01),
+                   lambda v: v["disks"][-1].update(sens="FIXTURE")):
+        bad = json.load(open(sub, encoding="utf-8"))
+        change(bad["variants"][0])
+        with pytest.raises(SystemExit, match="разные"):
+            merge("n3", rd, _dump_json(tmp_path / "cases_rerun_bad.json", bad))
+    # задвоенный вариант подмножества - отказ
+    dup = json.load(open(sub, encoding="utf-8"))
+    dup["variants"].append(dict(dup["variants"][0], slot=2))
+    with pytest.raises(SystemExit, match="задвоены"):
+        merge("n3", rd, _dump_json(tmp_path / "cases_rerun_dup.json", dup))
+    # два отпечатка кода в частях повтора - неполнота
+    _edit_part(rd, 1, 10, lambda d: d.update(code_sha256={"routes/gtu/funnel/funnel_l2.py": "FIXTURE-rerun-other"}))
+    rc, r = merge("n4", rd)
+    assert rc == 2 and any("разным кодом" in p and "повторный счёт" in p for p in r["completeness"]["problems"])
+    # ключ колеса повтора в двух частях - неполнота
+    rd = _rerun_parts(tmp_path, sub)
+    s0 = json.load(open(os.path.join(rd, "funnel_l2_geom-fea_coarse_s00of10.json"), encoding="utf-8"))
+    _edit_part(rd, 1, 10, lambda d: d["results"]["geom"].update(r02_j102_c1=s0["results"]["geom"]["r02_j102_c1"]))
+    rc, r = merge("n5", rd)
+    assert rc == 2 and "повторный счёт geom: r02_j102_c1 задвоен" in r["completeness"]["problems"]
+    # колесо повтора потеряно, а часть есть - неполнота, колесо в итоге не построено
+    rd = _rerun_parts(tmp_path, sub)
+    _edit_part(rd, 0, 10, lambda d: d["results"]["geom"].pop("r02_j102_c2"))
+    rc, r = merge("n6", rd)
+    assert rc == 2 and "повторный счёт geom: потеряны ['r02_j102_c2']" in r["completeness"]["problems"]
+    assert not {x["key"]: x for x in r["rows"]}["r02_j102"]["geom_ok"]
+    # тайм-ауты итога: колесо повтора с тайм-аутом - в geom_timeouts; тайм-аут основного прогона у заменённого колеса - нет, у варианта
+    # вне подмножества - остаётся (части основного прогона правятся последними: выше они нужны как есть)
+    tmo = dict(rc="timeout", seconds=600.2, stderr_tail="...\n[funnel_l2] снят по тайм-ауту 600 с")
+    for k in range(2):
+        def put(d):
+            g = d["results"]["geom"]
+            g.update({x: dict(tmo) for x in ("r03_j103_c2", "r05_j105_c1") if x in g})
+        _edit_part(base_args["inp"][k], k, 2, put)
+    rd = _rerun_parts(tmp_path, sub)
+    _edit_part(rd, 0, 10, lambda d: d["results"]["geom"].update(r02_j102_c1=dict(tmo)))
+    rc, r = merge("n7", rd)
+    by = {x["key"]: x for x in r["rows"]}
+    assert rc == 0 and r["geom_timeouts"] == ["r02_j102_c1", "r05_j105_c1"]
+    assert by["r02_j102"]["fails"] == ["геометрия колеса не построена: r02_j102_c1 (код timeout: [funnel_l2] снят по тайм-ауту 600 с)"]
+    assert by["r03_j103"]["geom_ok"] and by["r03_j103"]["rerun"]["was"]["r03_j103_c2"]["rc"] == "timeout"
+    # stderr_last - только у отказа: предупреждения построенного колеса причиной не становятся
+    assert "stderr_last" not in L2._geom_row(dict(rc=0, step_ok=False, stderr_tail="предупреждение FIXTURE"))
+    assert L2._geom_row(dict(rc=1, stderr_tail="ОТКАЗ x [y]: FIXTURE"))["stderr_last"] == "ОТКАЗ x [y]: FIXTURE"
+
+
+def test_make_jobs_only_keys_gates_negative(tmp_path, monkeypatch):
+    """--only-keys, ворота на отказ: impeller.py тот же, что в коде итога (повтор даст те же отказы); подмножество на диске не совпало с
+    исходными заданиями (сверка - по файлу, перечитанному с диска). Закрепление данных материала и make_model.py (подмножество -
+    последним), сторож на 2 × тайм-аут колеса с подготовкой машины после T0, пометка «предварительно» - только если задана"""
+    import make_jobs_l23 as MJ
+    src, cp, base_p, _ = _rerun_fixture(tmp_path)
+    sub = str(tmp_path / "aws" / "cases_rerun.json")
+    keys = list(MJ.rerun_keys(json.load(open(base_p, encoding="utf-8"))))
+    imp = "routes/gtu/platform/geom/impeller.py"
+    b = json.load(open(base_p, encoding="utf-8"))
+    b["code_sha256"][imp] = L2._sha(L2.IMPELLER)                                   # итог посчитан тем же impeller.py
+    d = MJ.level2_rerun(src, cp, keys, sub, "fxr", 10, 1, base_results=_dump_json(tmp_path / "base_same_imp.json", b))
+    g = d["gates"]["impeller_changed"]
+    assert g["ok"] is False and g["base_results"] == g["now"] == L2._sha(L2.IMPELLER)
+    real = MJ.subset_cases
+
+    def spoiled(cases, keys_, out):                                                # файл на диске - не тот, что в памяти
+        doc = real(cases, keys_, out)
+        bad = json.load(open(MJ._p(out), encoding="utf-8"))
+        bad["variants"][0]["disks"][0]["case"]["rpm"] *= 1.01
+        _dump_json(MJ._p(out), bad)
+        return doc
+    monkeypatch.setattr(MJ, "subset_cases", spoiled)
+    d2 = MJ.level2_rerun(src, cp, keys, sub, "fxr", 10, 1, base_results=base_p)
+    assert d2["gates"]["variants_same"]["ok"] is False and d2["input"]["sub_cases_sha256"] == L2._sha(sub)
+    monkeypatch.setattr(MJ, "subset_cases", real)
+    d3 = MJ.level2_rerun(src, cp, keys, sub, "fxr", 10, 1, base_results=base_p, preliminary="FIXTURE: предварительно")
+    assert d3["gates"]["variants_same"]["ok"] and d3["gates"]["impeller_changed"]["ok"]
+    cs, line0 = d3["input"]["code_sha256"], d3["jobs"][0]["container_setup"][0]
+    assert set(MJ.RERUN_PINS) == {"routes/gtu/platform/fea/materials.json", "routes/gtu/funnel/make_model.py"} and list(cs)[-1] == sub
+    assert all(cs[p] == L2._sha(os.path.join(L2.REPO, p)) and f"{cs[p]} {p}" in line0 for p in MJ.RERUN_PINS)
+    assert d3["gates"]["code"]["pins"] == list(MJ.RERUN_PINS) and "ok" not in d3["gates"]["code"]
+    need = MJ.RUNNER_UPLOAD_RESERVE_MIN + MJ.BOOT_MIN + MJ.SETUP_GEOM_MIN + 2 * L2.WHEEL_TIMEOUT_S / 60 + MJ.MARGIN_MIN
+    assert d3["estimate"]["machine_min"]["worst_wheel_hang"] == [round(need, 1)] and d3["jobs"][0]["max_min"] >= math.ceil(need)
+    assert d3["merge"]["preliminary"] == d3["expect"]["preliminary"] == d3["gates"]["decision"]["not_covered"] == "FIXTURE: предварительно"
+    assert d3["merge"]["where"].endswith(". FIXTURE: предварительно") and "предварительно" in d3["_comment"]
+    assert "preliminary" not in d2["merge"] and "preliminary" not in (d2["expect"] or {}) and d2["gates"]["decision"]["not_covered"] is None
+    assert "код 1 - исключение" in d3["merge"]["stop"] and "--what geom" in d3["merge"]["stop"]
+
+
+def test_jobs_l2_v31_rerun_thermal_command_from_repo_root(tmp_path, monkeypatch):
+    """шаг v3.2 слияния jobs_l2_v31_rerun.json (funnel_l2_thermal.py) - строкой команды из корня репозитория, со сверкой с циклом:
+    импорт gtu_cycle делает os.chdir в routes/gtu, относительный --out после него уезжал (FileNotFoundError, код 1). --out - во
+    временную папку относительным путём; итог v3.2 в репозитории не трогается"""
+    import shlex
+    pytest.importorskip("cantera")
+    p = os.path.join(HERE, "jobs_l2_v31_rerun.json")
+    if not os.path.exists(p):
+        pytest.skip("jobs_l2_v31_rerun.json ещё не собран (make_jobs_l23.py --only-keys auto)")
+    argv = shlex.split(json.load(open(p, encoding="utf-8"))["merge"]["commands"][-1])
+    assert argv[:2] == ["python3", "routes/gtu/funnel/funnel_l2_thermal.py"] and "--no-cycle" not in argv
+    i = argv.index("--out") + 1
+    real_out = os.path.join(L2.REPO, argv[i])
+    before = L2._sha(real_out) if os.path.exists(real_out) else None
+    monkeypatch.chdir(L2.REPO)
+    argv[i] = os.path.relpath(str(tmp_path / "v32_FIXTURE.json"), L2.REPO)
+    monkeypatch.delitem(sys.modules, "gtu_cycle", raising=False)                  # импорт заново - с его os.chdir
+    assert L2T.main(argv[2:]) in (0, 2) and (tmp_path / "v32_FIXTURE.json").exists()
+    assert (L2._sha(real_out) if os.path.exists(real_out) else None) == before
+
+
+def test_make_jobs_only_keys(tmp_path, monkeypatch):
+    """--only-keys: подмножество заданий (варианты как есть, slot по div_rank, побайтно то же при повторной сборке), одна машина на 10
+    частей, код и подмножество - в сверке sha256, слияние - с --rerun-in; auto - варианты итога без кода 0 или без STEP; отказы"""
+    import make_jobs_l23 as MJ
+    src, cp, base_p, _ = _rerun_fixture(tmp_path)
+    sub = str(tmp_path / "aws" / "cases_rerun.json")
+    keys = list(MJ.rerun_keys(json.load(open(base_p, encoding="utf-8"))))
+    d = MJ.level2_rerun(src, cp, keys, sub, "fxr", 10, 1, base_results=base_p, keys_mode="auto")
+    assert [j["name"] for j in d["jobs"]] == ["l2-fxr-geomfea-m0"] and d["jobs"][0]["max_min"] >= 30
+    cmd = d["jobs"][0]["command"]
+    assert f"--cases {sub} --what geom,fea " in cmd and cmd.split("--shard ")[1].split()[0] == ",".join(map(str, range(10)))
+    assert f"--wheel-timeout {L2.WHEEL_TIMEOUT_S:g}" in cmd and d["jobs"][0]["container_setup"][0].startswith("printf ")
+    assert sub in d["input"]["code_sha256"] and cp not in d["input"]["code_sha256"] and "routes/gtu/funnel/funnel_l2.py" in d["input"]["code_sha256"]
+    e = d["estimate"]
+    assert e["variants"] == 2 and e["wheels"] == 4 and e["disks"] == 20 and e["empty_shards"] == list(range(2, 10))
+    assert e["upper_bound_usd"]["total"] > 0 and e["t_wheel_aws"]["subset_wheels_s"]["r02_j102_c2"] == 15.3
+    g = d["gates"]
+    assert all(g[k]["ok"] for k in ("keys", "variants_same", "base_results", "decision", "impeller_changed"))
+    assert g["keys"]["mode"] == "auto" and g["keys"]["not_in_results_problems"] == [] and g["keys"]["results_problems_not_in_keys"] == []
+    mc = d["merge"]["commands"]
+    assert len(mc) == 1 and "<ключи слияния итога>" in mc[0] and f"--rerun-cases {sub} --rerun-shards 10" in mc[0]
+    assert "<run_id>/l2-fxr-geomfea-m0" in mc[0]
+    x = d["expect"]["v31"]
+    assert x["n_pass_before"] == 6 and x["n_pass_after"] == 7 and {v["key"]: v["pass_after"] for v in x["variants"]} == {"r02_j102": True, "r03_j103": True}
+    sd = json.load(open(sub, encoding="utf-8"))
+    full = {v["key"]: v for v in json.load(open(cp, encoding="utf-8"))["variants"]}
+    assert all(L2._variant_fp(v) == L2._variant_fp(full[v["key"]]) and v["pending"] == full[v["key"]]["pending"] for v in sd["variants"])
+    b1 = open(sub, "rb").read()
+    MJ.level2_rerun(src, cp, list(reversed(keys)), sub, "fxr", 10, 1, base_results=base_p)
+    assert open(sub, "rb").read() == b1                                                # побайтно тот же (sha256 закреплён в задаче)
+    d2 = MJ.level2_rerun(src, cp, keys, sub, "fxr", 10, 2, base_results=base_p)
+    got = sorted(int(s) for j in d2["jobs"] for s in j["command"].split("--shard ")[1].split()[0].split(","))
+    assert len(d2["jobs"]) == 2 and got == list(range(10))
+    with pytest.raises(SystemExit):
+        MJ.level2_rerun(src, cp, keys, sub, "fxr", 9, 1, base_results=base_p)          # меньше 10 частей
+    with pytest.raises(SystemExit, match="r99_j999"):
+        MJ.level2_rerun(src, cp, ["r99_j999"], sub, "fxr", 10, 1, base_results=base_p)  # нет такого варианта
+    with pytest.raises(SystemExit, match="один путь"):
+        MJ.level2_rerun(src, cp, keys, cp, "fxr", 10, 1, base_results=base_p)
+    other = str(tmp_path / "cases_other.json")
+    L2.prepare(src, 50, other, date="2026-12-01")
+    with pytest.raises(SystemExit, match="собран не по"):
+        MJ.level2_rerun(src, other, keys, sub, "fxr", 10, 1, base_results=base_p)    # итог посчитан по другому файлу заданий
+    # командная строка: файл задач, auto, отказы вместе с другими режимами и для запущенного файла
+    monkeypatch.setattr(MJ, "HERE", str(tmp_path))
+    monkeypatch.setattr(MJ.J0, "plan_check", lambda path, out: dict(exit_code=0, lines=["[план] FIXTURE"]))
+    argv = ["--only-keys", "auto", "--cases", cp, "--top50", src, "--rerun-results", base_p, "--rerun-cases-out", sub, "--tag", "fxr",
+            "--out-l2", "jobs_fx_rerun.json"]
+    assert MJ.main(argv) == 0
+    jf = json.load(open(tmp_path / "jobs_fx_rerun.json", encoding="utf-8"))
+    assert jf["gates"]["plan"]["ok"] and jf["input"]["keys"] == keys and len(jf["jobs"]) == 1 and jf["input"]["keys_mode"] == "auto"
+    with pytest.raises(SystemExit, match="вместе"):
+        MJ.main(argv + ["--l2-fea-only"])
+    jf["launched"] = dict(run_id="RID_FIXTURE", commit="FIXTURE")
+    (tmp_path / "jobs_fx_rerun.json").write_text(json.dumps(jf, ensure_ascii=False))
+    with pytest.raises(SystemExit, match="запущен"):
+        MJ.main(argv)
+
+
+def test_jobs_l2_v31_rerun_file():
+    """файл задач повторного счёта колёс L2 v3.1 (make_jobs_l23.py --only-keys auto): подмножество - варианты заданий v3.1 как есть,
+    ключи - все варианты итога v3.1 с колесом без кода 0 или без STEP, код и подмножество - как в рабочей копии, слияние - в итог v3.1
+    с папками основного прогона и --rerun-in, затем v3.2"""
+    import make_jobs_l23 as MJ
+    p = os.path.join(HERE, "jobs_l2_v31_rerun.json")
+    if not os.path.exists(p):
+        pytest.skip("jobs_l2_v31_rerun.json ещё не собран (make_jobs_l23.py --only-keys auto)")
+    d = json.load(open(p, encoding="utf-8"))
+    assert d["plan_check"]["exit_code"] == 0 and d["jobs"] and all("-geomfea-m" in j["name"] and "--what geom,fea " in j["command"]
+                                                                   for j in d["jobs"])
+    S = d["input"]["shards"]["geomfea"]
+    got = sorted(int(x) for j in d["jobs"] for x in j["command"].split("--shard ")[1].split()[0].split(","))
+    assert S >= 10 and got == list(range(S))
+    base = json.load(open(os.path.join(L2.REPO, d["input"]["base_results"]), encoding="utf-8"))
+    if base.get("rerun"):                     # итог уже слит с повтором: ключи - его
+        assert base["rerun"]["keys"] == d["input"]["keys"] and base["rerun"]["sha256"] == d["input"]["sub_cases_sha256"]
+    elif d["input"]["keys_mode"] == "auto":
+        assert d["input"]["keys"] == sorted(MJ.rerun_keys(base), key=lambda k: int(k[1:].split("_")[0]))
+    sub = json.load(open(os.path.join(L2.REPO, d["input"]["sub_cases"]), encoding="utf-8"))
+    full = {v["key"]: v for v in json.load(open(os.path.join(L2.REPO, d["input"]["cases"]), encoding="utf-8"))["variants"]}
+    assert [v["key"] for v in sub["variants"]] == d["input"]["keys"]
+    assert all(L2._variant_fp(v) == L2._variant_fp(full[v["key"]]) for v in sub["variants"])
+    assert sub["select"]["sha256"] == L2._sha(os.path.join(L2.REPO, d["input"]["cases"])) == base["inputs"][0]["sha256"]
+    g = d["gates"]
+    assert all(g[k]["ok"] for k in ("keys", "variants_same", "impeller_changed", "base_results", "decision", "plan"))
+    mc = [c for c in d["merge"]["commands"] if " merge " in c]
+    assert len(mc) == 1 and "<run_id>" not in mc[0].split("--rerun-in")[0] and base["inputs"][0]["dirs"][0] in mc[0]
+    assert f"--rerun-cases {d['input']['sub_cases']} --rerun-shards {S}" in mc[0] and "--geom-in" in mc[0]
+    assert all(f"<run_id>/{j['name']}" in mc[0] for j in d["jobs"]) and "funnel_l2_thermal.py" in d["merge"]["commands"][-1]
+    # прочность-сверка зависит от данных материала и make_model.py - они в сверке задачи; v3.2 по прежнему тепловому итогу - предварительно
+    assert set(MJ.RERUN_PINS) <= set(d["input"]["code_sha256"]) and list(d["input"]["code_sha256"])[-1] == d["input"]["sub_cases"]
+    assert "предварительно" in d["merge"]["preliminary"] and d["merge"]["preliminary"] == d["expect"]["preliminary"]
+    assert d["jobs"][0]["max_min"] >= math.ceil(MJ.RUNNER_UPLOAD_RESERVE_MIN + MJ.BOOT_MIN + MJ.SETUP_GEOM_MIN + 2 * L2.WHEEL_TIMEOUT_S / 60
+                                                 + MJ.MARGIN_MIN)
+    if d.get("launched"):
+        assert d["launched"]["run_id"] and d["launched"]["commit"]
+        return
+    for path, sha in d["input"]["code_sha256"].items():
+        if path in MJ.RERUN_PINS:
+            # файлы других потоков (их рабочая копия может быть в правке): задача клонирует ветку - сверка с git HEAD
+            assert _committed_sha(path) == sha, (f"{path} в HEAD не тот, что при сборке jobs_l2_v31_rerun.json - пересобрать в чистой копии "
+                                                 "HEAD (make_jobs_l23.py --only-keys auto)")
+            continue
+        assert L2._sha(os.path.join(L2.REPO, path)) == sha, f"{path} изменился после сборки jobs_l2_v31_rerun.json - make_jobs_l23.py --only-keys auto"
+
+
+def _committed_sha(rel):
+    """sha256 файла в git HEAD (его клонирует задача); нет git или файла в HEAD - рабочей копии"""
+    import hashlib, subprocess
+    try:
+        blob = subprocess.run(["git", "-C", L2.REPO, "show", f"HEAD:{rel}"], capture_output=True, check=True, timeout=30).stdout
+        return hashlib.sha256(blob).hexdigest()
+    except (OSError, subprocess.SubprocessError):
+        return L2._sha(os.path.join(L2.REPO, rel))

@@ -12,6 +12,10 @@
   python3 funnel_l2.py merge --cases <новые задания> --in <папки задач fea> --geom-in <папки задач geom прежнего прогона> \
       --geom-cases <задания прежнего прогона> [<их версия в клоне при запуске>] --what geom,fea --shards 10 --out-dir <папка>
       # прочность пересчитана отдельно; колёса - части прежнего прогона, если колёса и аргументы impeller.py совпали (_stage_fp)
+  python3 funnel_l2.py merge <ключи слияния итога> --rerun-in <папки задач повторного счёта> --rerun-cases <подмножество заданий> \
+      [--rerun-shards 10]
+      # повторный счёт geom+fea подмножества вариантов (make_jobs_l23.py --only-keys): колёса этих вариантов - из повторного счёта,
+      # прочность - из основного прогона, повтор прочности - сверка (RERUN_FEA_REL_TOL); варианты подмножества = варианты --cases
 
 Узлы платформы (не дублируются): геометрия и сетка канала центробежного колеса - ../platform/geom/impeller.py (--case custom);
 линия частоты в SU2 - ../platform/su2/char_points.py run (база - стратегия разгона sweep_ramp.py или план smoke075, точки - рестарт
@@ -58,7 +62,9 @@ CODE_FILES = (os.path.abspath(__file__), os.path.join(HERE, "strength_l1.py"), I
 # машины меньше 64 потоков пула) и настенное близко к процессорному. 600 с - около 8 × наибольшего процессорного (75,1 с) и 1,75 ×
 # худшего настенного (342,1 с) в пробе: живое колесо успевает, зависшее (Gmsh/OCC без выхода) снимается, rc "timeout" - отказ колеса
 # в итоге, не части.
-# Повтор без STEP после сигнала - свой тайм-аут (худшее колесо - до 2 × 600 с, смета make_jobs_l23.py это учитывает)
+# Повтор без STEP после сигнала - свой тайм-аут: худшее колесо - до 2 × 600 с. Сторож задачи учитывает это только в make_jobs_l23.py
+# --only-keys (level2_rerun); прежние файлы задач (--v3, --l2-only) закладывали 600 с + расчётное время колеса - колесо, убитое сигналом
+# под конец тайм-аута и зависшее в повторе, там не успевает (часть теряется, merge - код 2)
 WHEEL_TIMEOUT_S = 600
 WARN_M1S_REL, WARN_D1S_D2 = 1.3, 0.75  # пороги предупреждений impeller.py (Impeller._size_1d): такие колёса - первыми в пуле
 T0_ISO, P0_ISO, GAMMA = 288.15, 101325.0, 1.4
@@ -82,7 +88,11 @@ PASS = dict(burst_120_min=1.0, life_h_min=25000.0, d_eta_su2_max=0.02, d_pi_su2_
 # до 1e-3, запас ∝ (∫σθ dA)^-1/2 - шум решения не должен читаться как отказ колонки. В upper_bound и bore_sens запас - физическое
 # значение (у *_upper 0,9994-0,9995 - сумма двух эффектов, не шум), допуска нет. Вердикт - по PASS без допуска
 SENS_BURST_TOL = 1e-3
-AX_ETA_P = 0.88                       # политропный КПД осевых ступеней перед центробежной (ОЦ), если уровень 1 не дал T входа (оценка)
+# повторный счёт подмножества (merge --rerun-in): прочность повтора сверяется с основным прогоном - тот же код disk.py и те же
+# задания дают те же числа (проба v3.1 на 4 ядрах общего контейнера и AWS 20261204T010630Z-67e2: запас и ресурс 4 вариантов совпали
+# до последнего знака); допуск - только на шум сборки ccx, расхождение сверх него - неполнота итога (код 2) и разбор
+RERUN_FEA_REL_TOL = 1e-6
+AX_ETA_P = 0.88                      # политропный КПД осевых ступеней перед центробежной (ОЦ), если уровень 1 не дал T входа (оценка)
 # сетка SU2 уровня 2 - тетраэдры impeller.py без пристенного призматического слоя: su2_commands не зовёт ../platform/geom/bl_inflate.py.
 # Ворота mesh_bl make_jobs_l23.py выводятся из самих команд (su2_mesh_bl), а не из флага
 REPO = os.path.dirname(os.path.dirname(GTU))
@@ -760,13 +770,40 @@ def run(a):
 
 
 # =========================================================================== merge
+def _stderr_last(y, n=300):
+    """причина отказа колеса - последняя непустая строка stderr_tail части (impeller.py пишет её последней: «ОТКАЗ <code> [<kind>]:
+    ...»; тайм-аут - пометка funnel_l2 «снят по тайм-ауту»; сбой обвязки пула - поле error), не длиннее n символов; нет - пустая"""
+    lines = [s.strip() for s in str(y.get("stderr_tail") or y.get("error") or "").splitlines() if s.strip()]
+    if not lines:
+        return ""
+    s = lines[-1]
+    return s if len(s) <= n else s[:n - 1] + "…"
+
+
 def _geom_row(y):
-    """сводка колеса для итога: код, время, STEP, окружная скорость, число Маха на входе, узлы сетки, предупреждения impeller.py"""
+    """сводка колеса для итога: код, время, STEP, окружная скорость, число Маха на входе, узлы сетки, предупреждения impeller.py; у
+    отказа - причина (stderr_last: последняя строка stderr impeller.py)"""
     s = y.get("summary") or {}
     out = dict(rc=y.get("rc"), seconds=y.get("seconds"), step_ok=y.get("step_ok"))
     for k in ("U2", "M1s_rel", "mesh_nodes", "warnings"):
         out[k] = round(s[k], 4) if isinstance(s.get(k), float) else s.get(k)
+    if y.get("rc") != 0 and _stderr_last(y):
+        out["stderr_last"] = _stderr_last(y)
     return out
+
+
+def _variant_fp(v):
+    """отпечаток варианта файла заданий для повторного счёта (merge --rerun-cases): колёса (id, аргументы impeller.py) и диски (id,
+    задание disk.py, чувствительность) - без slot (место в списке подмножества)"""
+    return json.dumps(dict(stages=[[s["id"], s["args"]] for s in v["stages"]],
+                           disks=[[d["id"], d["case"], d.get("sens"), d.get("of")] for d in v["disks"]]), sort_keys=True)
+
+
+def _rel_diff(a, b):
+    """относительная разница двух чисел итога (None = бесконечный ресурс: совпадает только с None)"""
+    if a is None or b is None:
+        return 0.0 if a is None and b is None else math.inf
+    return abs(float(a) - float(b)) / max(abs(float(a)), abs(float(b)), 1e-12)
 
 
 def _as_list(x):
@@ -814,9 +851,11 @@ def _gather(dirs, doc, cases_sha, shards, whats, lost, unreadable, superseded, s
                     continue
                 if d.get("cases_sha256") not in cases_sha:
                     raise SystemExit(f"часть {p} посчитана по другому файлу заданий (sha256 {str(d.get('cases_sha256'))[:12]})" +
-                                     (" (колёса прежнего прогона - --geom-cases)" if src == "main" and w == "geom" else
+                                     (" (колёса прежнего прогона - --geom-cases; повторный счёт подмножества - --rerun-in, --rerun-cases)"
+                                      if src == "main" and w == "geom" else
                                       " (--geom-cases: версия файла заданий, по которой шёл прогон, - например git show <коммит>:<путь>)"
-                                      if src == "geom" else ""))
+                                      if src == "geom" else
+                                      " (--rerun-cases: подмножество заданий, по которому шёл повторный счёт)" if src == "rerun" else ""))
                 stage = d.get("stage") if w == "su2" else None
                 pk = (w, d["shard"], stage, d.get("tag", "") if w == "su2" else "")
                 full = set(_expected_ids(doc, shards, d["shard"], w, stage)) <= set(d["results"][w])
@@ -920,6 +959,34 @@ def merge(a):
             if diff:                              # колёса прежнего прогона - только при тех же колёсах и аргументах impeller.py
                 raise SystemExit(f"колёса в {os.path.basename(gc)} и {os.path.basename(a.cases)} разные: {diff[:5]}")
             geom_doc = geom_doc or gd
+    # повторный счёт подмножества вариантов (--rerun-in, --rerun-cases; make_jobs_l23.py --only-keys): варианты подмножества должны
+    # совпасть с --cases (колёса, аргументы impeller.py, задания дисков); колёса этих вариантов - из повторного счёта, прочность - из
+    # основного прогона, повтор прочности - сверка
+    rerun_cases = getattr(a, "rerun_cases", None)
+    rerun_in = _as_list(getattr(a, "rerun_in", None))
+    if bool(rerun_cases) != bool(rerun_in):
+        raise SystemExit("--rerun-in и --rerun-cases задаются вместе")
+    rerun_doc, rerun_parts, rerun_keys = None, {}, []
+    rerun_shards = getattr(a, "rerun_shards", None) or a.shards
+    if rerun_cases:
+        if "geom" not in whats:
+            raise SystemExit("--rerun-in без geom в --what: повторный счёт заменяет колёса")
+        rerun_doc = json.load(open(rerun_cases, encoding="utf-8"))
+        by_key = {v["key"]: v for v in doc["variants"]}
+        rerun_keys = [v["key"] for v in rerun_doc["variants"]]
+        if not rerun_keys or len(set(rerun_keys)) != len(rerun_keys):
+            raise SystemExit(f"{os.path.basename(rerun_cases)}: вариантов нет или они задвоены")
+        bad = [k for k, v in zip(rerun_keys, rerun_doc["variants"]) if k not in by_key or _variant_fp(v) != _variant_fp(by_key[k])]
+        if bad:
+            raise SystemExit(f"варианты {bad[:5]} в {os.path.basename(rerun_cases)} и {os.path.basename(a.cases)} разные или их нет в "
+                             "--cases: повторный счёт годится, только если колёса и диски те же")
+        r_whats = [w for w in ("geom", "fea") if w in whats]
+        rerun_parts = _gather(rerun_in, rerun_doc, _sha(rerun_cases), rerun_shards, r_whats, lost, unreadable, superseded, "rerun")
+        for w in r_whats:
+            have = {pk[1] for pk in rerun_parts if pk[0] == w}
+            miss = [k for k in range(rerun_shards) if k not in have]
+            if miss and (w == "geom" or have):        # повтор прочности не обязателен (нет ни одной части - сверки нет), неполный - отказ
+                problems.append(f"повторный счёт {w}: нет частей {miss}")
     # ключ части: (что, номер части, ступень, метка половины точек) - у su2 уровня 3 на часть несколько задач
     main_whats = [w for w in whats if not (geom_doc and w == "geom")]
     parts = _gather(_as_list(a.inp), doc, _sha(a.cases), a.shards, main_whats, lost, unreadable, superseded, "main")
@@ -932,13 +999,17 @@ def merge(a):
         miss = [k for k in range(S) if k not in have]
         if miss:
             problems.append(f"{w}: нет частей {miss}")
-    # один отпечаток кода: на каждый вид; колёса прежнего прогона (--geom-in) - свой код, проверяемый совпадением колёс
+    # один отпечаток кода: на каждый вид; колёса прежнего прогона (--geom-in) и повторный счёт (--rerun-in) - свой код, проверяемый
+    # совпадением колёс (у повтора - и сверкой прочности)
     code_by = {}
     for pk, d in parts.items():
         code_by.setdefault("geom" if (geom_doc and pk[0] == "geom") else "main", set()).add(json.dumps(d.get("code_sha256"), sort_keys=True))
+    for d in rerun_parts.values():
+        code_by.setdefault("rerun", set()).add(json.dumps(d.get("code_sha256"), sort_keys=True))
     for grp, cs in code_by.items():
         if len(cs) > 1:
-            problems.append(f"части посчитаны разным кодом ({len(cs)} отпечатка code_sha256" + (", колёса прежнего прогона" if grp == "geom" else "") + ")")
+            problems.append(f"части посчитаны разным кодом ({len(cs)} отпечатка code_sha256" +
+                            {"geom": ", колёса прежнего прогона", "rerun": ", повторный счёт"}.get(grp, "") + ")")
     unchecked_what = ("прочность колеса компрессора", "прочность керамического колеса")
     got = {w: {} for w in whats}
     for pk, d in parts.items():
@@ -950,6 +1021,14 @@ def merge(a):
             if key in got[w]:
                 problems.append(f"{w}: {key} задвоен")
             got[w][key] = r
+    rgot = {w: {} for w in ("geom", "fea")}
+    for pk, d in rerun_parts.items():
+        for key, r in d["results"][pk[0]].items():
+            if key in rgot[pk[0]]:
+                problems.append(f"повторный счёт {pk[0]}: {key} задвоен")
+            rgot[pk[0]][key] = r
+    rerun_set = set(rerun_keys)
+    fea_cmp, fea_bad, geom_replaced = [], [], []
     rows = []
     for v in doc["variants"]:
         exp = dict(geom=[s["id"] for s in v["stages"]], su2=[s["id"] for s in v["stages"]], fea=[d["id"] for d in v["disks"]])
@@ -963,11 +1042,21 @@ def merge(a):
             if gone:
                 problems.append(f"{w}: потеряны {gone}")
         if "geom" in whats:
-            g = [got["geom"].get(x) or {} for x in exp["geom"]]
+            src_geom = got["geom"]
+            if v["key"] in rerun_set:            # колёса варианта - из повторного счёта
+                src_geom = rgot["geom"]
+                gone_r = [x for x in exp["geom"] if x not in rgot["geom"]]
+                if gone_r:
+                    problems.append(f"повторный счёт geom: потеряны {gone_r}")
+                geom_replaced += [x for x in exp["geom"] if x in rgot["geom"]]
+                r["rerun"] = dict(geom="повторный счёт (--rerun-in)", was={x: _geom_row(got["geom"].get(x) or {}) for x in exp["geom"]})
+            g = [src_geom.get(x) or {} for x in exp["geom"]]
             r["geom_ok"] = all(x.get("rc") == 0 for x in g)
             if not r["geom_ok"]:
-                r["fails"].append("геометрия колеса не построена: " + ", ".join(f"{x} (код {y.get('rc')})" for x, y in zip(exp["geom"], g)
-                                                                                 if y.get("rc") != 0))
+                # причина - последняя строка stderr impeller.py («ОТКАЗ <code> [<kind>]: ...») рядом с кодом
+                r["fails"].append("геометрия колеса не построена: " + ", ".join(
+                    f"{x} (код {y.get('rc')}" + (f": {_stderr_last(y)}" if _stderr_last(y) else "") + ")"
+                    for x, y in zip(exp["geom"], g) if y.get("rc") != 0))
             # сводка колеса - числа impeller.py (окружная скорость, число Маха на входе, узлы сетки) рядом с итогом
             r["geom"] = {x: _geom_row(y) for x, y in zip(exp["geom"], g)}
             no_step = [x for x, y in zip(exp["geom"], g) if y.get("step_ok") is False]
@@ -979,6 +1068,24 @@ def merge(a):
             r["notes"].append(f"прочность не проверена (нет свойств материала или критерия): {', '.join(unchecked)}")
         if "fea" in whats:
             res = {x: got["fea"].get(x) or {} for x in exp["fea"]}
+            if v["key"] in rerun_set and rgot["fea"]:
+                # прочность - основного прогона; повтор того же кода disk.py по тем же заданиям - сверка (RERUN_FEA_REL_TOL)
+                gone_f = [x for x in exp["fea"] if x not in rgot["fea"]]
+                if gone_f:                            # потеря части повтора - неполнота (не расхождение чисел)
+                    problems.append(f"повторный счёт fea: потеряны {gone_f}")
+                for x in exp["fea"]:
+                    y0, y1 = res[x], rgot["fea"].get(x)
+                    if y1 is None:
+                        continue
+                    if ("error" in y0) != ("error" in y1):
+                        fea_bad.append(dict(disc=x, what="error", main=y0.get("error"), rerun=y1.get("error")))
+                        continue
+                    for k in ("burst_margin_120", "life_local_h"):
+                        dd = _rel_diff(y0.get(k), y1.get(k))
+                        fea_cmp.append(dd)
+                        if dd > RERUN_FEA_REL_TOL:
+                            fea_bad.append(dict(disc=x, what=k, main=y0.get(k), rerun=y1.get(k), rel=(dd if math.isfinite(dd) else None)))
+                r["rerun"]["fea_same"] = (None if gone_f else not any(b["disc"] in exp["fea"] for b in fea_bad))
             main = [x for x in exp["fea"] if x not in sens]
             f = [res[x] for x in main]
             bm = [x.get("burst_margin_120") for x in f if x.get("burst_margin_120") is not None]
@@ -1041,8 +1148,26 @@ def merge(a):
         if per_arch[r["arch"]] < 2 and len(l3) < 10:
             l3.append(r["key"]); per_arch[r["arch"]] += 1
     os.makedirs(a.out_dir, exist_ok=True)
-    no_mesh = any(r.get("no_mesh") for pk, d in parts.items() if pk[0] == "geom" for r in d["results"]["geom"].values())
-    timeouts = sorted(x for pk, d in parts.items() if pk[0] == "geom" for x, y in d["results"]["geom"].items() if y.get("rc") == "timeout")
+    geom_parts = [d for pk, d in list(parts.items()) + list(rerun_parts.items()) if pk[0] == "geom"]
+    no_mesh = any(r.get("no_mesh") for d in geom_parts for r in d["results"]["geom"].values())
+    eff_geom = dict(got.get("geom") or {}, **{x: rgot["geom"][x] for x in geom_replaced})   # колёса итога: с заменой повторным счётом
+    timeouts = sorted(x for x, y in eff_geom.items() if y.get("rc") == "timeout")
+    rerun_block = None
+    if rerun_doc:
+        if fea_bad:
+            problems.append(f"повторный счёт: прочность не совпала с основным прогоном у {len(fea_bad)} значений (допуск "
+                            f"{RERUN_FEA_REL_TOL:g} относительно) - разбор: {fea_bad[0]}")
+        rerun_block = dict(
+            rule=("повторный счёт geom+fea подмножества вариантов (make_jobs_l23.py --only-keys): колёса этих вариантов - из повторного "
+                  "счёта, прочность - из основного прогона; повтор прочности тем же кодом disk.py по тем же заданиям - сверка (допуск "
+                  f"RERUN_FEA_REL_TOL {RERUN_FEA_REL_TOL:g} относительно; расхождение - неполнота итога). Колёса прочих вариантов - как "
+                  "были; код колёс повтора - свой отпечаток (inputs, role «повторный счёт»)"),
+            cases=os.path.basename(rerun_cases), sha256=_sha(rerun_cases), select=rerun_doc.get("select"), keys=rerun_keys,
+            shards=rerun_shards, geom_replaced=geom_replaced,
+            fea_check=(dict(ok=not fea_bad, n_values=len(fea_cmp), max_rel=(max(fea_cmp) if fea_cmp and math.isfinite(max(fea_cmp)) else
+                                                                          (None if fea_cmp else 0.0)),
+                            tol_rel=RERUN_FEA_REL_TOL, mismatches=fea_bad[:20]) if rgot["fea"] else
+                       dict(ok=None, note="прочность в повторном счёте не считалась - сверки нет")))
     out = dict(title="уровень 2: итог", date=_today(), status="оценка" if not problems else "неполно",
                method=("колёса - impeller.py --case custom (STEP" + (", без сетки - локальная проба" if no_mesh else " и сетка канала") +
                        "); диски - disk.py (CalculiX, осесимметричная модель, сетка " + f"{MESH_L2['nr']}×{MESH_L2['nz']}" +
@@ -1056,10 +1181,17 @@ def merge(a):
                         dirs=[_where(x, 2) for x in geom_in], shards=geom_shards, stages_same=True,
                         parts_cases_sha256=sorted({d.get("cases_sha256") for pk, d in parts.items() if pk[0] == "geom"}),
                         code_sha256=next((d.get("code_sha256") for pk, d in parts.items() if pk[0] == "geom"), None))] if geom_doc else [])
+               + ([dict(file=os.path.basename(rerun_cases), sha256=_sha(rerun_cases), role="повторный счёт (--rerun-in): колёса вариантов keys",
+                        keys=rerun_keys, dirs=[_where(x, 2) for x in rerun_in], shards=rerun_shards, variants_same=True,
+                        parts_cases_sha256=sorted({d.get("cases_sha256") for d in rerun_parts.values()}),
+                        code_sha256=next((d.get("code_sha256") for d in rerun_parts.values() if d.get("code_sha256")), None))] if rerun_doc else [])
                + [dict(part=f"{pk[0]}:s{pk[1]}" + (f":st{pk[2]}" if pk[2] else "") + (f":{pk[3]}" if pk[3] else ""), seconds=d.get("seconds"),
                        nproc=d.get("nproc"), max_child_rss_MB=d.get("max_child_rss_MB"), finished_utc=d.get("finished_utc"))
-                  for pk, d in sorted(parts.items(), key=lambda x: str(x[0]))],
+                  for pk, d in sorted(parts.items(), key=lambda x: str(x[0]))]
+               + [dict(part=f"rerun:{pk[0]}:s{pk[1]}", seconds=d.get("seconds"), nproc=d.get("nproc"), max_child_rss_MB=d.get("max_child_rss_MB"),
+                       finished_utc=d.get("finished_utc")) for pk, d in sorted(rerun_parts.items(), key=lambda x: str(x[0]))],
                skipped_lost=lost, superseded=superseded, unreadable=unreadable, geom_timeouts=timeouts, whats=whats, shards=a.shards,
+               **({"rerun": rerun_block} if rerun_block else {}),
                completeness=dict(ok=not problems, problems=problems), pass_rule=PASS, n=len(rows), n_pass=len(ok),
                **{col["key"]: (dict(rule=col["rule"], n=len(cr), n_pass_strength=sum(1 for r in cr if r[col["key"]]["pass_strength"]))
                                if cr else None)
@@ -1198,6 +1330,10 @@ def main(argv=None):
                    help="файл заданий прежнего прогона или несколько его версий (например, git show <коммит запуска>:<путь>): колёса "
                         "каждой должны совпасть с --cases; часть колёс принимается по sha256 любой из них")
     m.add_argument("--geom-shards", type=int, default=None, help="частей прежнего прогона (по умолчанию --shards)")
+    m.add_argument("--rerun-in", nargs="+", action="extend", default=None,
+                   help="повторный счёт подмножества вариантов (make_jobs_l23.py --only-keys) - папки его задач; с --rerun-cases")
+    m.add_argument("--rerun-cases", default=None, help="подмножество заданий повторного счёта (варианты должны совпасть с --cases)")
+    m.add_argument("--rerun-shards", type=int, default=None, help="частей повторного счёта (по умолчанию --shards)")
     a = ap.parse_args(argv)
     ranks = [int(x) for x in a.ranks.split(",") if x.strip()] if getattr(a, "ranks", None) else None
     if a.cmd == "prepare":

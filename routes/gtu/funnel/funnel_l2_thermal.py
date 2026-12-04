@@ -1007,6 +1007,9 @@ def provenance(l2_p, cases_p, th_p, top_p, thermal, l2, cases, run_id=RUN_ID):
 
 
 def run(l2_p=DEF_L2, cases_p=DEF_CASES, th_p=DEF_THERMAL, top_p=DEF_TOP50, out_p=DEF_OUT, cycle=True, date=None, run_id=RUN_ID):
+    # пути - абсолютные до сверки с циклом: импорт gtu_cycle делает os.chdir в routes/gtu, и относительный --out (команда слияния
+    # jobs_l2_v31_rerun.json из корня репозитория) после него указывал в несуществующую папку - FileNotFoundError, код 1
+    l2_p, cases_p, th_p, top_p, out_p = (os.path.abspath(p) if p else p for p in (l2_p, cases_p, th_p, top_p, out_p))
     l2, cases, thermal = _load(l2_p), _load(cases_p), _load(th_p)
     top50 = _load(top_p) if top_p else None
     src, gates = provenance(l2_p, cases_p, th_p, top_p, thermal, l2, cases, run_id)
