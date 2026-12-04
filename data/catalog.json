@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 688,
-    "total_bytes": 88072270,
+    "datasets": 689,
+    "total_bytes": 93980285,
     "results_files": 228,
     "results_with_script": 72,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 368,
+      "не определён": 369,
       "прочее": 25
     }
   },
@@ -7288,6 +7288,49 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "192cdef"
+    },
+    {
+      "path": "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 5908015,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "schema",
+        "title",
+        "method",
+        "software",
+        "date",
+        "status",
+        "kv",
+        "version",
+        "l0",
+        "code_hash_l0_now",
+        "data_hash_now",
+        "bc_key",
+        "prepare_code_hash",
+        "loads_pct",
+        "k",
+        "k_requested",
+        "quotas",
+        "alt_share",
+        "series_share_basis",
+        "probe_head",
+        "selection",
+        "niches_space",
+        "l0_check",
+        "fingerprint",
+        "niches"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "7381ca2"
     },
     {
       "path": "routes/gtu/combustor/l1_inputs_KV-3.json",
