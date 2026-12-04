@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 686,
-    "total_bytes": 87515068,
-    "results_files": 227,
-    "results_with_script": 71,
+    "datasets": 688,
+    "total_bytes": 88072270,
+    "results_files": 228,
+    "results_with_script": 72,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 78,
+    "results_with_provenance_fields": 79,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 366,
+      "не определён": 368,
       "прочее": 25
     }
   },
@@ -14212,6 +14212,49 @@
       "last_commit": "493cb81"
     },
     {
+      "path": "routes/gtu/platform/fea/disc_thermal_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 542686,
+      "referenced_in_site": false,
+      "produced_by": "routes/disc_thermal.py",
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "module",
+        "version",
+        "software",
+        "cases",
+        "cases_sha256",
+        "top50",
+        "top50_sha256",
+        "code_sha256",
+        "code_changed_during_run",
+        "criteria",
+        "columns",
+        "selfcheck",
+        "mesh_check",
+        "summary",
+        "timing",
+        "open_data",
+        "decisions",
+        "sources",
+        "probe_sens",
+        "conductivity",
+        "constants",
+        "workers"
+      ],
+      "provenance_fields": [
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "c8ff601"
+    },
+    {
       "path": "routes/gtu/platform/fea/disk_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
@@ -14235,6 +14278,28 @@
       "last_change": "2026-11-14",
       "last_author": "Claude",
       "last_commit": "4e68edf"
+    },
+    {
+      "path": "routes/gtu/platform/fea/jobs_disc_thermal_l2v31.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 14516,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "input",
+        "gates",
+        "merge",
+        "criteria",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "c8ff601"
     },
     {
       "path": "routes/gtu/platform/fea/materials.json",
