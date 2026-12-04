@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 713,
-    "total_bytes": 110152822,
+    "datasets": 716,
+    "total_bytes": 110350993,
     "results_files": 233,
     "results_with_script": 73,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 393,
+      "не определён": 396,
       "прочее": 25
     }
   },
@@ -6624,13 +6624,14 @@
       "path": "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/sandiaD_check_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
-      "bytes": 65806,
+      "bytes": 74423,
       "referenced_in_site": false,
       "produced_by": "routes/sandiaD_check.py",
       "shape": "объект",
       "top_keys": [
         "schema",
         "run_id",
+        "run_dirs",
         "job",
         "generated_utc",
         "code",
@@ -6639,6 +6640,7 @@
         "data_source",
         "data_source_velocity",
         "run_marker",
+        "run_markers",
         "cases",
         "status",
         "package",
@@ -6646,7 +6648,7 @@
       ],
       "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "45c3039"
+      "last_commit": "d76fa16"
     },
     {
       "path": "routes/gtu/combustor/channels_plan_results.json",
@@ -6786,7 +6788,7 @@
       "path": "routes/gtu/combustor/comb_budget_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
-      "bytes": 13877,
+      "bytes": 14349,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -6811,7 +6813,7 @@
       ],
       "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "62e526b"
+      "last_commit": "d76fa16"
     },
     {
       "path": "routes/gtu/combustor/comb_l0_debug_results.json",
@@ -6988,6 +6990,45 @@
       "last_change": "2026-11-14",
       "last_author": "Claude",
       "last_commit": "460a5cb"
+    },
+    {
+      "path": "routes/gtu/combustor/jobs_calib_v2_probe.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 5350,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "acceptance",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "d76fa16"
+    },
+    {
+      "path": "routes/gtu/combustor/jobs_calib_v2.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 37267,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "criteria_ref",
+        "plan",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "d76fa16"
     },
     {
       "path": "routes/gtu/combustor/jobs_calib.json",
@@ -7670,6 +7711,41 @@
       "last_change": "2026-12-04",
       "last_author": "Claude",
       "last_commit": "b8d6699"
+    },
+    {
+      "path": "routes/gtu/evo/blades/turb_v2_cal_review.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 146465,
+      "referenced_in_site": false,
+      "produced_by": "routes/turb_v2_cal_review.py",
+      "shape": "объект",
+      "top_keys": [
+        "bins",
+        "ccx",
+        "command",
+        "date",
+        "inputs",
+        "levers",
+        "levers_note",
+        "loo_unsafe",
+        "mesh",
+        "mini",
+        "n_points",
+        "old_vs_new",
+        "seconds",
+        "seeds_run",
+        "status",
+        "table_1200",
+        "table_24",
+        "title"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "132a006"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_disk_calibration.json",
@@ -11146,7 +11222,7 @@
       ],
       "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "f010274"
+      "last_commit": "76bb2b1"
     },
     {
       "path": "routes/gtu/funnel/jobs_l2.json",
