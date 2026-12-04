@@ -1,0 +1,3037 @@
+{
+ "title": "уровень 2: итог",
+ "date": "2026-12-04",
+ "status": "оценка",
+ "method": "колёса - impeller.py --case custom (STEP и сетка канала); диски - disk.py (CalculiX, осесимметричная модель, сетка 80×12; диски осевых ступеней - равнопрочный профиль, обод при температуре лопатки - верхняя граница); SU2 - char_points.py (если задано). Всё - оценка",
+ "software": "python 3.13.18; impeller.py, disk.py (ccx), char_points.py узлов платформы",
+ "code_sha256": {
+  "routes/gtu/funnel/funnel_l2.py": "f0378ad1534c9b3b0fadf9e28df2a2a0e950131daf4dd7c2b71d3888395cfdce",
+  "routes/gtu/funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
+  "routes/gtu/platform/geom/impeller.py": "923c8bb72add1cb56889b99bad10a95815ee58e185eebaa83b93eabd329754b5",
+  "routes/gtu/platform/fea/disk.py": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c"
+ },
+ "inputs": [
+  {
+   "file": "l2_cases_KV-3_m3900.json",
+   "sha256": "daa972519551f298b5276f4c7bcfaaa8e25233be0d8ebbf8293296bc51947c50",
+   "source": {
+    "file": "funnel_l1_top50_KV-3_m3900.json",
+    "path": "routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json",
+    "sha256": "33b4fbc2522c954bb949497dd5e1e8afb9f19de55f461eef0fa90910f7c2d09e",
+    "code_sha_l1": "1d80ec429e1d2b0d",
+    "M": 3900,
+    "ranks": null
+   }
+  },
+  {
+   "part": "fea:s0",
+   "seconds": 104.5,
+   "nproc": 64,
+   "max_child_rss_MB": 3717.7
+  },
+  {
+   "part": "fea:s1",
+   "seconds": 102.5,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  },
+  {
+   "part": "fea:s2",
+   "seconds": 123.5,
+   "nproc": 64,
+   "max_child_rss_MB": 4369.7
+  },
+  {
+   "part": "fea:s3",
+   "seconds": 117.5,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  },
+  {
+   "part": "fea:s4",
+   "seconds": 124.4,
+   "nproc": 64,
+   "max_child_rss_MB": 4369.7
+  },
+  {
+   "part": "fea:s5",
+   "seconds": 118.1,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  },
+  {
+   "part": "fea:s6",
+   "seconds": 124.5,
+   "nproc": 64,
+   "max_child_rss_MB": 4369.7
+  },
+  {
+   "part": "fea:s7",
+   "seconds": 293.1,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  },
+  {
+   "part": "fea:s8",
+   "seconds": 239.8,
+   "nproc": 64,
+   "max_child_rss_MB": 4369.7
+  },
+  {
+   "part": "fea:s9",
+   "seconds": 401.4,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  },
+  {
+   "part": "geom:s0",
+   "seconds": 104.5,
+   "nproc": 64,
+   "max_child_rss_MB": 3717.7
+  },
+  {
+   "part": "geom:s1",
+   "seconds": 102.5,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  },
+  {
+   "part": "geom:s2",
+   "seconds": 123.5,
+   "nproc": 64,
+   "max_child_rss_MB": 4369.7
+  },
+  {
+   "part": "geom:s3",
+   "seconds": 117.5,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  },
+  {
+   "part": "geom:s4",
+   "seconds": 124.4,
+   "nproc": 64,
+   "max_child_rss_MB": 4369.7
+  },
+  {
+   "part": "geom:s5",
+   "seconds": 118.1,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  },
+  {
+   "part": "geom:s6",
+   "seconds": 124.5,
+   "nproc": 64,
+   "max_child_rss_MB": 4369.7
+  },
+  {
+   "part": "geom:s7",
+   "seconds": 293.1,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  },
+  {
+   "part": "geom:s8",
+   "seconds": 239.8,
+   "nproc": 64,
+   "max_child_rss_MB": 4369.7
+  },
+  {
+   "part": "geom:s9",
+   "seconds": 401.4,
+   "nproc": 64,
+   "max_child_rss_MB": 4376.0
+  }
+ ],
+ "skipped_lost": [],
+ "whats": [
+  "geom",
+  "fea"
+ ],
+ "shards": 10,
+ "completeness": {
+  "ok": true,
+  "problems": []
+ },
+ "pass_rule": {
+  "burst_120_min": 1.0,
+  "life_h_min": 25000.0,
+  "d_eta_su2_max": 0.02,
+  "d_pi_su2_rel_max": 0.05,
+  "mesh_ok": true
+ },
+ "n": 50,
+ "n_pass": 3,
+ "l3_select": [
+  "r19_j3459",
+  "r28_j2716"
+ ],
+ "l3_rule": "прошедшие по убыванию оценки уровня 1, не больше 2 на архетип, до 10 (не меньше 5 - иначе точка остановки)",
+ "l3_select_strength_unchecked": [],
+ "strength_unchecked_rule": "колёса из материала без свойств в materials.json (Al) и керамические disk.py не считает: вариант не отсеивается, пометка rows[].strength_unchecked и notes; до уровня 3 - свойства или решение",
+ "rows": [
+  {
+   "key": "r01_j131",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:поковка/литьё|картридж",
+   "score_l1": 5.5709,
+   "eta_th_shaft_pct": 32.276,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 3949 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r01_j131:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r01_j131_c1": {
+     "rc": 0,
+     "seconds": 102.8,
+     "step_ok": true,
+     "U2": 513.6949,
+     "M1s_rel": 1.1271,
+     "mesh_nodes": 133869,
+     "warnings": []
+    },
+    "r01_j131_c2": {
+     "rc": 0,
+     "seconds": 99.4,
+     "step_ok": true,
+     "U2": 500.424,
+     "M1s_rel": 0.7893,
+     "mesh_nodes": 121746,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r01_j131:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.363,
+     "life_local_h": null,
+     "vm_max_MPa": 568.953
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.868,
+     "life_local_h": 3948.689,
+     "vm_max_MPa": 1213.883
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.981,
+     "life_local_h": 11404553.785,
+     "vm_max_MPa": 1016.559
+    }
+   },
+   "burst_120_min": 0.868349124446438,
+   "life_h_min": 3948.689043257567,
+   "pass": false
+  },
+  {
+   "key": "r02_j72",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:литьё/литьё|картридж",
+   "score_l1": 5.4225,
+   "eta_th_shaft_pct": 32.412,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 4982 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r02_j72_c1": {
+     "rc": 0,
+     "seconds": 101.8,
+     "step_ok": true,
+     "U2": 525.5337,
+     "M1s_rel": 1.1849,
+     "mesh_nodes": 135520,
+     "warnings": []
+    },
+    "r02_j72_c2": {
+     "rc": 0,
+     "seconds": 99.7,
+     "step_ok": true,
+     "U2": 542.5933,
+     "M1s_rel": 0.8313,
+     "mesh_nodes": 136706,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.468,
+     "life_local_h": null,
+     "vm_max_MPa": 624.972
+    },
+    "comp2": {
+     "burst_margin_120": 1.257,
+     "life_local_h": null,
+     "vm_max_MPa": 666.126
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.866,
+     "life_local_h": 4982.369,
+     "vm_max_MPa": 1214.516
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.957,
+     "life_local_h": 14230559.392,
+     "vm_max_MPa": 1061.673
+    }
+   },
+   "burst_120_min": 0.8660454616823107,
+   "life_h_min": 4982.369429694117,
+   "pass": false
+  },
+  {
+   "key": "r03_j456",
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:поковка/печать|оболочка",
+   "score_l1": 5.1485,
+   "eta_th_shaft_pct": 38.498,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 167 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r03_j456_c1": {
+     "rc": 0,
+     "seconds": 101.5,
+     "step_ok": true,
+     "U2": 527.181,
+     "M1s_rel": 1.2243,
+     "mesh_nodes": 132028,
+     "warnings": []
+    },
+    "r03_j456_c2": {
+     "rc": 0,
+     "seconds": 104.8,
+     "step_ok": true,
+     "U2": 487.6063,
+     "M1s_rel": 0.6515,
+     "mesh_nodes": 148117,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.463,
+     "life_local_h": null,
+     "vm_max_MPa": 630.694
+    },
+    "comp2": {
+     "burst_margin_120": 1.394,
+     "life_local_h": null,
+     "vm_max_MPa": 540.889
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.864,
+     "life_local_h": 167.006,
+     "vm_max_MPa": 1195.16
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.213,
+     "life_local_h": 1161549.916,
+     "vm_max_MPa": 816.824
+    }
+   },
+   "burst_120_min": 0.8638631902586508,
+   "life_h_min": 167.00606636430695,
+   "pass": false
+  },
+  {
+   "key": "r04_j3",
+   "arch": "литой монолит",
+   "niche": "литой монолит|2р|2Ц|О|K|нет|сварка:литьё|картридж",
+   "score_l1": 5.2615,
+   "eta_th_shaft_pct": 29.934,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1689 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r04_j3_c1": {
+     "rc": 0,
+     "seconds": 99.5,
+     "step_ok": true,
+     "U2": 479.448,
+     "M1s_rel": 1.0987,
+     "mesh_nodes": 120775,
+     "warnings": []
+    },
+    "r04_j3_c2": {
+     "rc": 0,
+     "seconds": 94.6,
+     "step_ok": true,
+     "U2": 476.6238,
+     "M1s_rel": 0.8072,
+     "mesh_nodes": 110548,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.223,
+     "life_local_h": 3.734711745607504e+45,
+     "vm_max_MPa": 531.43
+    },
+    "comp2": {
+     "burst_margin_120": 1.206,
+     "life_local_h": 8.863186907950961e+26,
+     "vm_max_MPa": 528.865
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.865,
+     "life_local_h": 1689.123,
+     "vm_max_MPa": 1216.437
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.067,
+     "life_local_h": 6258017.649,
+     "vm_max_MPa": 900.052
+    }
+   },
+   "burst_120_min": 0.8652110774490761,
+   "life_h_min": 1689.1233661483088,
+   "pass": false
+  },
+  {
+   "key": "r05_j2211",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:поковка/литьё|картридж",
+   "score_l1": 5.4869,
+   "eta_th_shaft_pct": 33.332,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 13587 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r05_j2211:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r05_j2211_c1": {
+     "rc": 0,
+     "seconds": 103.7,
+     "step_ok": true,
+     "U2": 505.4404,
+     "M1s_rel": 1.1998,
+     "mesh_nodes": 126449,
+     "warnings": []
+    },
+    "r05_j2211_c2": {
+     "rc": 0,
+     "seconds": 101.4,
+     "step_ok": true,
+     "U2": 535.8966,
+     "M1s_rel": 0.8483,
+     "mesh_nodes": 132734,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r05_j2211:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.275,
+     "life_local_h": null,
+     "vm_max_MPa": 651.028
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.867,
+     "life_local_h": 13586.895,
+     "vm_max_MPa": 1237.723
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.907,
+     "life_local_h": 18116185.411,
+     "vm_max_MPa": 1162.312
+    }
+   },
+   "burst_120_min": 0.8668228157491678,
+   "life_h_min": 13586.895134484272,
+   "pass": false
+  },
+  {
+   "key": "r06_j399",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:литьё/печать|оболочка",
+   "score_l1": 5.1339,
+   "eta_th_shaft_pct": 34.519,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 2553 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r06_j399_c1": {
+     "rc": 0,
+     "seconds": 100.0,
+     "step_ok": true,
+     "U2": 534.7155,
+     "M1s_rel": 1.1726,
+     "mesh_nodes": 164132,
+     "warnings": []
+    },
+    "r06_j399_c2": {
+     "rc": 0,
+     "seconds": 97.7,
+     "step_ok": true,
+     "U2": 543.7905,
+     "M1s_rel": 0.8187,
+     "mesh_nodes": 156615,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.443,
+     "life_local_h": null,
+     "vm_max_MPa": 646.055
+    },
+    "comp2": {
+     "burst_margin_120": 1.251,
+     "life_local_h": null,
+     "vm_max_MPa": 670.302
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.865,
+     "life_local_h": 2552.744,
+     "vm_max_MPa": 1224.571
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.998,
+     "life_local_h": 11671738.546,
+     "vm_max_MPa": 995.872
+    }
+   },
+   "burst_120_min": 0.8646707248116564,
+   "life_h_min": 2552.744297898638,
+   "pass": false
+  },
+  {
+   "key": "r07_j12",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сварка:литьё|картридж",
+   "score_l1": 5.2475,
+   "eta_th_shaft_pct": 29.411,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 4800 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r07_j12_c1": {
+     "rc": 0,
+     "seconds": 104.0,
+     "step_ok": true,
+     "U2": 470.3566,
+     "M1s_rel": 1.0946,
+     "mesh_nodes": 126739,
+     "warnings": []
+    },
+    "r07_j12_c2": {
+     "rc": 0,
+     "seconds": 99.4,
+     "step_ok": true,
+     "U2": 477.372,
+     "M1s_rel": 0.8471,
+     "mesh_nodes": 111440,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.248,
+     "life_local_h": 1.6726506854012366e+48,
+     "vm_max_MPa": 505.984
+    },
+    "comp2": {
+     "burst_margin_120": 1.208,
+     "life_local_h": 4.8816992961120155e+28,
+     "vm_max_MPa": 529.641
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.872,
+     "life_local_h": 4800.179,
+     "vm_max_MPa": 1198.322
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.064,
+     "life_local_h": 7014028.403,
+     "vm_max_MPa": 909.921
+    }
+   },
+   "burst_120_min": 0.8718341331327036,
+   "life_h_min": 4800.178802544102,
+   "pass": false
+  },
+  {
+   "key": "r08_j2187",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:литьё/литьё|картридж",
+   "score_l1": 5.4927,
+   "eta_th_shaft_pct": 32.374,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1285 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r08_j2187_c1": {
+     "rc": 0,
+     "seconds": 101.1,
+     "step_ok": true,
+     "U2": 521.2746,
+     "M1s_rel": 1.0873,
+     "mesh_nodes": 137779,
+     "warnings": []
+    },
+    "r08_j2187_c2": {
+     "rc": 0,
+     "seconds": 97.0,
+     "step_ok": true,
+     "U2": 516.9292,
+     "M1s_rel": 0.7563,
+     "mesh_nodes": 129196,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.479,
+     "life_local_h": null,
+     "vm_max_MPa": 617.344
+    },
+    "comp2": {
+     "burst_margin_120": 1.313,
+     "life_local_h": null,
+     "vm_max_MPa": 609.572
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.867,
+     "life_local_h": 1284.937,
+     "vm_max_MPa": 1196.248
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.02,
+     "life_local_h": 9356903.012,
+     "vm_max_MPa": 960.315
+    }
+   },
+   "burst_120_min": 0.8670641090291428,
+   "life_h_min": 1284.9366817794605,
+   "pass": false
+  },
+  {
+   "key": "r09_j3159",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:поковка/литьё|картридж",
+   "score_l1": 5.4096,
+   "eta_th_shaft_pct": 31.813,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 7221 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r09_j3159:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r09_j3159_c1": {
+     "rc": 0,
+     "seconds": 101.5,
+     "step_ok": true,
+     "U2": 472.9048,
+     "M1s_rel": 1.1466,
+     "mesh_nodes": 126029,
+     "warnings": []
+    },
+    "r09_j3159_c2": {
+     "rc": 0,
+     "seconds": 100.4,
+     "step_ok": true,
+     "U2": 524.2958,
+     "M1s_rel": 0.8838,
+     "mesh_nodes": 125659,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r09_j3159:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.331,
+     "life_local_h": null,
+     "vm_max_MPa": 630.056
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.865,
+     "life_local_h": 7220.731,
+     "vm_max_MPa": 1222.361
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.961,
+     "life_local_h": 13638615.657,
+     "vm_max_MPa": 1049.928
+    }
+   },
+   "burst_120_min": 0.8653979096340816,
+   "life_h_min": 7220.731331500233,
+   "pass": false
+  },
+  {
+   "key": "r10_j757",
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:печать/печать|картридж",
+   "score_l1": 5.1616,
+   "eta_th_shaft_pct": 38.043,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 84 ч < 25000"
+   ],
+   "notes": [
+    "STEP не записан (сбой при экспорте, повтор без STEP): r10_j757_c2"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r10_j757_c1": {
+     "rc": 0,
+     "seconds": 94.9,
+     "step_ok": true,
+     "U2": 513.2622,
+     "M1s_rel": 1.2258,
+     "mesh_nodes": 126119,
+     "warnings": []
+    },
+    "r10_j757_c2": {
+     "rc": 0,
+     "seconds": 396.9,
+     "step_ok": false,
+     "U2": 517.2994,
+     "M1s_rel": 0.6625,
+     "mesh_nodes": 181574,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.503,
+     "life_local_h": null,
+     "vm_max_MPa": 598.557
+    },
+    "comp2": {
+     "burst_margin_120": 1.317,
+     "life_local_h": null,
+     "vm_max_MPa": 609.566
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.858,
+     "life_local_h": 83.559,
+     "vm_max_MPa": 1229.768
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.184,
+     "life_local_h": 1686682.151,
+     "vm_max_MPa": 833.422
+    }
+   },
+   "burst_120_min": 0.8578067934673678,
+   "life_h_min": 83.55933726546985,
+   "pass": false
+  },
+  {
+   "key": "r11_j3147",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:литьё/литьё|картридж",
+   "score_l1": 5.4869,
+   "eta_th_shaft_pct": 33.085,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 4254 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r11_j3147_c1": {
+     "rc": 0,
+     "seconds": 102.3,
+     "step_ok": true,
+     "U2": 523.5634,
+     "M1s_rel": 1.1685,
+     "mesh_nodes": 135563,
+     "warnings": []
+    },
+    "r11_j3147_c2": {
+     "rc": 0,
+     "seconds": 99.4,
+     "step_ok": true,
+     "U2": 526.8799,
+     "M1s_rel": 0.8192,
+     "mesh_nodes": 130285,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.474,
+     "life_local_h": null,
+     "vm_max_MPa": 620.761
+    },
+    "comp2": {
+     "burst_margin_120": 1.295,
+     "life_local_h": null,
+     "vm_max_MPa": 629.088
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.869,
+     "life_local_h": 4253.788,
+     "vm_max_MPa": 1210.416
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.976,
+     "life_local_h": 12767841.971,
+     "vm_max_MPa": 1026.673
+    }
+   },
+   "burst_120_min": 0.8694815383857835,
+   "life_h_min": 4253.787969814439,
+   "pass": false
+  },
+  {
+   "key": "r12_j3133",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|заодно:литьё|картридж",
+   "score_l1": 5.1859,
+   "eta_th_shaft_pct": 29.365,
+   "fails": [
+    "геометрия колеса не построена: r12_j3133_c2 (код 1)",
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 2177 ч < 25000"
+   ],
+   "geom_ok": false,
+   "geom": {
+    "r12_j3133_c1": {
+     "rc": 0,
+     "seconds": 97.8,
+     "step_ok": true,
+     "U2": 479.8735,
+     "M1s_rel": 1.0687,
+     "mesh_nodes": 130454,
+     "warnings": []
+    },
+    "r12_j3133_c2": {
+     "rc": 1,
+     "seconds": 71.4,
+     "step_ok": null,
+     "U2": null,
+     "M1s_rel": null,
+     "mesh_nodes": null,
+     "warnings": null
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.223,
+     "life_local_h": 3.2521843601441167e+47,
+     "vm_max_MPa": 525.56
+    },
+    "comp2": {
+     "burst_margin_120": 1.2,
+     "life_local_h": 1.371369403185506e+28,
+     "vm_max_MPa": 536.414
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.871,
+     "life_local_h": 2177.46,
+     "vm_max_MPa": 1198.557
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.103,
+     "life_local_h": 4544757.265,
+     "vm_max_MPa": 871.52
+    }
+   },
+   "burst_120_min": 0.8711988841530651,
+   "life_h_min": 2177.459728667092,
+   "pass": false
+  },
+  {
+   "key": "r13_j3225",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:поковка/печать|картридж",
+   "score_l1": 5.1151,
+   "eta_th_shaft_pct": 34.299,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 2299 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r13_j3225_c1": {
+     "rc": 0,
+     "seconds": 102.0,
+     "step_ok": true,
+     "U2": 507.4738,
+     "M1s_rel": 1.1396,
+     "mesh_nodes": 125925,
+     "warnings": []
+    },
+    "r13_j3225_c2": {
+     "rc": 0,
+     "seconds": 99.4,
+     "step_ok": true,
+     "U2": 525.0306,
+     "M1s_rel": 0.8034,
+     "mesh_nodes": 126417,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.521,
+     "life_local_h": null,
+     "vm_max_MPa": 585.743
+    },
+    "comp2": {
+     "burst_margin_120": 1.299,
+     "life_local_h": null,
+     "vm_max_MPa": 627.545
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.868,
+     "life_local_h": 2298.847,
+     "vm_max_MPa": 1208.911
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.014,
+     "life_local_h": 9939211.047,
+     "vm_max_MPa": 967.952
+    }
+   },
+   "burst_120_min": 0.8678815885809329,
+   "life_h_min": 2298.846980496895,
+   "pass": false
+  },
+  {
+   "key": "r14_j422",
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|K|нет|сборный:печать/литьё|картридж",
+   "score_l1": 4.917,
+   "eta_th_shaft_pct": 30.484,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 1211 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r14_j422:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r14_j422_c1": {
+     "rc": 0,
+     "seconds": 93.5,
+     "step_ok": true,
+     "U2": 467.4862,
+     "M1s_rel": 1.2823,
+     "mesh_nodes": 105392,
+     "warnings": [
+      "D1s/D2 = 0.799 > 0,75: колесо с очень большим входом"
+     ]
+    },
+    "r14_j422_c2": {
+     "rc": 0,
+     "seconds": 102.0,
+     "step_ok": true,
+     "U2": 527.9521,
+     "M1s_rel": 0.7671,
+     "mesh_nodes": 169148,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r14_j422:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.327,
+     "life_local_h": null,
+     "vm_max_MPa": 636.043
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.863,
+     "life_local_h": 1211.123,
+     "vm_max_MPa": 1210.982
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.074,
+     "life_local_h": 6277017.335,
+     "vm_max_MPa": 897.706
+    }
+   },
+   "burst_120_min": 0.8631899726662159,
+   "life_h_min": 1211.1234985505155,
+   "pass": false
+  },
+  {
+   "key": "r15_j152",
+   "arch": "печатный монолит",
+   "niche": "печатный монолит|2р|2Ц|О|P|печатный|заодно:печать|картридж",
+   "score_l1": 4.9007,
+   "eta_th_shaft_pct": 37.798,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 975 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r15_j152_c1": {
+     "rc": 0,
+     "seconds": 100.5,
+     "step_ok": true,
+     "U2": 477.1983,
+     "M1s_rel": 1.2017,
+     "mesh_nodes": 119509,
+     "warnings": []
+    },
+    "r15_j152_c2": {
+     "rc": 0,
+     "seconds": 99.8,
+     "step_ok": true,
+     "U2": 467.6544,
+     "M1s_rel": 0.7118,
+     "mesh_nodes": 120713,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.23,
+     "life_local_h": 6.518188220225065e+47,
+     "vm_max_MPa": 519.672
+    },
+    "comp2": {
+     "burst_margin_120": 1.233,
+     "life_local_h": 1.4163054784097218e+29,
+     "vm_max_MPa": 508.815
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.87,
+     "life_local_h": 974.506,
+     "vm_max_MPa": 1192.863
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.204,
+     "life_local_h": 1286450.608,
+     "vm_max_MPa": 813.748
+    }
+   },
+   "burst_120_min": 0.8704227979712696,
+   "life_h_min": 974.5064917104365,
+   "pass": false
+  },
+  {
+   "key": "r16_j1173",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:поковка/печать|картридж",
+   "score_l1": 4.9096,
+   "eta_th_shaft_pct": 38.59,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 194 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r16_j1173:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r16_j1173_c1": {
+     "rc": 0,
+     "seconds": 96.6,
+     "step_ok": true,
+     "U2": 512.3566,
+     "M1s_rel": 1.1999,
+     "mesh_nodes": 129571,
+     "warnings": []
+    },
+    "r16_j1173_c2": {
+     "rc": 0,
+     "seconds": 98.4,
+     "step_ok": true,
+     "U2": 496.6708,
+     "M1s_rel": 0.6613,
+     "mesh_nodes": 156520,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r16_j1173:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.382,
+     "life_local_h": null,
+     "vm_max_MPa": 561.156
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.864,
+     "life_local_h": 194.126,
+     "vm_max_MPa": 1197.996
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.212,
+     "life_local_h": 1157070.164,
+     "vm_max_MPa": 814.349
+    }
+   },
+   "burst_120_min": 0.8636821520576182,
+   "life_h_min": 194.1262989311905,
+   "pass": false
+  },
+  {
+   "key": "r17_j2159",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|заодно:литьё|картридж",
+   "score_l1": 5.1603,
+   "eta_th_shaft_pct": 29.058,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1430 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r17_j2159_c1": {
+     "rc": 0,
+     "seconds": 103.7,
+     "step_ok": true,
+     "U2": 465.9098,
+     "M1s_rel": 1.0122,
+     "mesh_nodes": 120445,
+     "warnings": []
+    },
+    "r17_j2159_c2": {
+     "rc": 0,
+     "seconds": 100.1,
+     "step_ok": true,
+     "U2": 461.1294,
+     "M1s_rel": 0.7679,
+     "mesh_nodes": 108112,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.259,
+     "life_local_h": 1.9547827036404303e+47,
+     "vm_max_MPa": 501.165
+    },
+    "comp2": {
+     "burst_margin_120": 1.249,
+     "life_local_h": 6.549541689583058e+28,
+     "vm_max_MPa": 495.102
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.873,
+     "life_local_h": 1430.456,
+     "vm_max_MPa": 1186.611
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.153,
+     "life_local_h": 2573044.008,
+     "vm_max_MPa": 847.265
+    }
+   },
+   "burst_120_min": 0.8728081066198661,
+   "life_h_min": 1430.4559030334576,
+   "pass": false
+  },
+  {
+   "key": "r18_j2530",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:литьё/печать|картридж",
+   "score_l1": 5.0349,
+   "eta_th_shaft_pct": 33.955,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 1132 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r18_j2530_c1": {
+     "rc": 0,
+     "seconds": 98.4,
+     "step_ok": true,
+     "U2": 514.6907,
+     "M1s_rel": 1.1117,
+     "mesh_nodes": 142902,
+     "warnings": []
+    },
+    "r18_j2530_c2": {
+     "rc": 0,
+     "seconds": 95.0,
+     "step_ok": true,
+     "U2": 512.2273,
+     "M1s_rel": 0.7675,
+     "mesh_nodes": 131052,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.498,
+     "life_local_h": null,
+     "vm_max_MPa": 603.808
+    },
+    "comp2": {
+     "burst_margin_120": 1.322,
+     "life_local_h": null,
+     "vm_max_MPa": 599.086
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.862,
+     "life_local_h": 1132.251,
+     "vm_max_MPa": 1234.51
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.029,
+     "life_local_h": 9257051.428,
+     "vm_max_MPa": 950.73
+    }
+   },
+   "burst_120_min": 0.8615825780247859,
+   "life_h_min": 1132.2508621008399,
+   "pass": false
+  },
+  {
+   "key": "r19_j3459",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:поковка/печать|оболочка",
+   "score_l1": 4.8525,
+   "eta_th_shaft_pct": 30.007,
+   "fails": [],
+   "notes": [
+    "STEP не записан (сбой при экспорте, повтор без STEP): r19_j3459_c2"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r19_j3459_c1": {
+     "rc": 0,
+     "seconds": 99.4,
+     "step_ok": true,
+     "U2": 495.309,
+     "M1s_rel": 1.1673,
+     "mesh_nodes": 131203,
+     "warnings": []
+    },
+    "r19_j3459_c2": {
+     "rc": 0,
+     "seconds": 239.8,
+     "step_ok": false,
+     "U2": 504.6911,
+     "M1s_rel": 0.6742,
+     "mesh_nodes": 181271,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.562,
+     "life_local_h": null,
+     "vm_max_MPa": 553.913
+    },
+    "comp2": {
+     "burst_margin_120": 1.375,
+     "life_local_h": null,
+     "vm_max_MPa": 583.032
+    },
+    "turb": {
+     "burst_margin_120": 1.336,
+     "life_local_h": 38608.214,
+     "vm_max_MPa": 424.059
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.144,
+     "life_local_h": 2756400.124,
+     "vm_max_MPa": 842.406
+    }
+   },
+   "burst_120_min": 1.144389519212799,
+   "life_h_min": 38608.21423001788,
+   "pass": true
+  },
+  {
+   "key": "r20_j2163",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сварка:литьё|картридж",
+   "score_l1": 5.2041,
+   "eta_th_shaft_pct": 28.552,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1360 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r20_j2163_c1": {
+     "rc": 0,
+     "seconds": 99.8,
+     "step_ok": true,
+     "U2": 472.2104,
+     "M1s_rel": 1.0301,
+     "mesh_nodes": 127453,
+     "warnings": []
+    },
+    "r20_j2163_c2": {
+     "rc": 0,
+     "seconds": 94.7,
+     "step_ok": true,
+     "U2": 460.2825,
+     "M1s_rel": 0.7797,
+     "mesh_nodes": 110257,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.242,
+     "life_local_h": 9.72300122942072e+46,
+     "vm_max_MPa": 513.443
+    },
+    "comp2": {
+     "burst_margin_120": 1.251,
+     "life_local_h": 3.987282854158337e+28,
+     "vm_max_MPa": 494.814
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.869,
+     "life_local_h": 1359.848,
+     "vm_max_MPa": 1191.692
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.13,
+     "life_local_h": 3096047.641,
+     "vm_max_MPa": 838.992
+    }
+   },
+   "burst_120_min": 0.8693541592614681,
+   "life_h_min": 1359.8475549785726,
+   "pass": false
+  },
+  {
+   "key": "r21_j428",
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сварка:печать|оболочка",
+   "score_l1": 5.0111,
+   "eta_th_shaft_pct": 38.369,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1332 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r21_j428_c1": {
+     "rc": 0,
+     "seconds": 98.1,
+     "step_ok": true,
+     "U2": 478.6014,
+     "M1s_rel": 1.1536,
+     "mesh_nodes": 124429,
+     "warnings": []
+    },
+    "r21_j428_c2": {
+     "rc": 0,
+     "seconds": 102.8,
+     "step_ok": true,
+     "U2": 477.8998,
+     "M1s_rel": 0.6863,
+     "mesh_nodes": 151319,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.226,
+     "life_local_h": 6.65189948952618e+47,
+     "vm_max_MPa": 522.191
+    },
+    "comp2": {
+     "burst_margin_120": 1.206,
+     "life_local_h": 5.231000231508135e+28,
+     "vm_max_MPa": 529.97
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.873,
+     "life_local_h": 1332.392,
+     "vm_max_MPa": 1187.799
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.185,
+     "life_local_h": 1582396.993,
+     "vm_max_MPa": 808.433
+    }
+   },
+   "burst_120_min": 0.8731672387961903,
+   "life_h_min": 1332.392354359517,
+   "pass": false
+  },
+  {
+   "key": "r22_j3461",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|печатный|сборный:поковка/печать|оболочка",
+   "score_l1": 4.7646,
+   "eta_th_shaft_pct": 37.386,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 236 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r22_j3461:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r22_j3461_c1": {
+     "rc": 0,
+     "seconds": 96.4,
+     "step_ok": true,
+     "U2": 489.0146,
+     "M1s_rel": 0.9862,
+     "mesh_nodes": 150152,
+     "warnings": []
+    },
+    "r22_j3461_c2": {
+     "rc": 0,
+     "seconds": 92.4,
+     "step_ok": true,
+     "U2": 497.091,
+     "M1s_rel": 0.7449,
+     "mesh_nodes": 135440,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r22_j3461:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.399,
+     "life_local_h": null,
+     "vm_max_MPa": 563.641
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.865,
+     "life_local_h": 235.645,
+     "vm_max_MPa": 1194.257
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.207,
+     "life_local_h": 1319415.764,
+     "vm_max_MPa": 836.497
+    }
+   },
+   "burst_120_min": 0.8647708220318736,
+   "life_h_min": 235.6445921852665,
+   "pass": false
+  },
+  {
+   "key": "r23_j3183",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:печать/печать|оболочка",
+   "score_l1": 5.0584,
+   "eta_th_shaft_pct": 33.0,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 4232 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r23_j3183_c1": {
+     "rc": 0,
+     "seconds": 104.8,
+     "step_ok": true,
+     "U2": 503.4424,
+     "M1s_rel": 1.1851,
+     "mesh_nodes": 125519,
+     "warnings": []
+    },
+    "r23_j3183_c2": {
+     "rc": 0,
+     "seconds": 100.9,
+     "step_ok": true,
+     "U2": 522.0059,
+     "M1s_rel": 0.8541,
+     "mesh_nodes": 117946,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.534,
+     "life_local_h": null,
+     "vm_max_MPa": 574.518
+    },
+    "comp2": {
+     "burst_margin_120": 1.316,
+     "life_local_h": null,
+     "vm_max_MPa": 621.501
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.868,
+     "life_local_h": 4232.452,
+     "vm_max_MPa": 1216.384
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.967,
+     "life_local_h": 13073952.268,
+     "vm_max_MPa": 1042.509
+    }
+   },
+   "burst_120_min": 0.867826164615176,
+   "life_h_min": 4232.451878395739,
+   "pass": false
+  },
+  {
+   "key": "r24_j3135",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сварка:литьё|картридж",
+   "score_l1": 5.1397,
+   "eta_th_shaft_pct": 30.32,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1111 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r24_j3135_c1": {
+     "rc": 0,
+     "seconds": 95.4,
+     "step_ok": true,
+     "U2": 476.4779,
+     "M1s_rel": 1.0117,
+     "mesh_nodes": 133822,
+     "warnings": []
+    },
+    "r24_j3135_c2": {
+     "rc": 0,
+     "seconds": 92.9,
+     "step_ok": true,
+     "U2": 469.3537,
+     "M1s_rel": 0.7483,
+     "mesh_nodes": 118151,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.231,
+     "life_local_h": 5.615524402352712e+45,
+     "vm_max_MPa": 525.394
+    },
+    "comp2": {
+     "burst_margin_120": 1.225,
+     "life_local_h": 4.415086802073068e+27,
+     "vm_max_MPa": 511.455
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.871,
+     "life_local_h": 1110.97,
+     "vm_max_MPa": 1192.294
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.125,
+     "life_local_h": 3440007.013,
+     "vm_max_MPa": 850.56
+    }
+   },
+   "burst_120_min": 0.8710746227358154,
+   "life_h_min": 1110.9695325839234,
+   "pass": false
+  },
+  {
+   "key": "r25_j1018",
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|K|нет|сборный:литьё/литьё|картридж",
+   "score_l1": 4.8953,
+   "eta_th_shaft_pct": 32.075,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 376 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r25_j1018_c1": {
+     "rc": 0,
+     "seconds": 102.3,
+     "step_ok": true,
+     "U2": 550.3299,
+     "M1s_rel": 1.3473,
+     "mesh_nodes": 122255,
+     "warnings": [
+      "относительное число Маха на периферии входа 1.35 > 1,3: трансзвуковой вход, потери и запас по помпажу - проверять расчётом SU2"
+     ]
+    },
+    "r25_j1018_c2": {
+     "rc": 0,
+     "seconds": 101.8,
+     "step_ok": true,
+     "U2": 482.0832,
+     "M1s_rel": 0.6822,
+     "mesh_nodes": 102041,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.399,
+     "life_local_h": null,
+     "vm_max_MPa": 687.444
+    },
+    "comp2": {
+     "burst_margin_120": 1.394,
+     "life_local_h": null,
+     "vm_max_MPa": 527.8
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.862,
+     "life_local_h": 375.541,
+     "vm_max_MPa": 1219.214
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.094,
+     "life_local_h": 5271757.204,
+     "vm_max_MPa": 886.562
+    }
+   },
+   "burst_120_min": 0.8615205899693472,
+   "life_h_min": 375.5409491304117,
+   "pass": false
+  },
+  {
+   "key": "r26_j53",
+   "arch": "литой монолит",
+   "niche": "литой монолит|2р|2Ц|О|K|нет|заодно:литьё|картридж",
+   "score_l1": 5.246,
+   "eta_th_shaft_pct": 28.997,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1094 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r26_j53_c1": {
+     "rc": 0,
+     "seconds": 97.8,
+     "step_ok": true,
+     "U2": 469.4106,
+     "M1s_rel": 1.0663,
+     "mesh_nodes": 117460,
+     "warnings": []
+    },
+    "r26_j53_c2": {
+     "rc": 0,
+     "seconds": 94.8,
+     "step_ok": true,
+     "U2": 475.8446,
+     "M1s_rel": 0.8046,
+     "mesh_nodes": 118778,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.25,
+     "life_local_h": 1.1387090459101695e+47,
+     "vm_max_MPa": 508.188
+    },
+    "comp2": {
+     "burst_margin_120": 1.21,
+     "life_local_h": 4.282125365690992e+28,
+     "vm_max_MPa": 521.113
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.871,
+     "life_local_h": 1094.39,
+     "vm_max_MPa": 1190.752
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.168,
+     "life_local_h": 2073640.046,
+     "vm_max_MPa": 832.717
+    }
+   },
+   "burst_120_min": 0.8714085537415885,
+   "life_h_min": 1094.3895827790084,
+   "pass": false
+  },
+  {
+   "key": "r27_j792",
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:литьё/печать|картридж",
+   "score_l1": 4.8375,
+   "eta_th_shaft_pct": 38.219,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 393 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r27_j792:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r27_j792_c1": {
+     "rc": 0,
+     "seconds": 100.4,
+     "step_ok": true,
+     "U2": 454.2745,
+     "M1s_rel": 0.9916,
+     "mesh_nodes": 127691,
+     "warnings": []
+    },
+    "r27_j792_c2": {
+     "rc": 0,
+     "seconds": 101.2,
+     "step_ok": true,
+     "U2": 526.3161,
+     "M1s_rel": 0.8008,
+     "mesh_nodes": 150503,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r27_j792:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.342,
+     "life_local_h": null,
+     "vm_max_MPa": 631.834
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.869,
+     "life_local_h": 393.089,
+     "vm_max_MPa": 1185.949
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.228,
+     "life_local_h": 964692.883,
+     "vm_max_MPa": 819.087
+    }
+   },
+   "burst_120_min": 0.8693042343707967,
+   "life_h_min": 393.08933511494797,
+   "pass": false
+  },
+  {
+   "key": "r28_j2716",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|картридж",
+   "score_l1": 4.8255,
+   "eta_th_shaft_pct": 29.986,
+   "fails": [],
+   "geom_ok": true,
+   "geom": {
+    "r28_j2716_c1": {
+     "rc": 0,
+     "seconds": 94.7,
+     "step_ok": true,
+     "U2": 494.5419,
+     "M1s_rel": 1.17,
+     "mesh_nodes": 125296,
+     "warnings": []
+    },
+    "r28_j2716_c2": {
+     "rc": 0,
+     "seconds": 98.4,
+     "step_ok": true,
+     "U2": 494.777,
+     "M1s_rel": 0.6642,
+     "mesh_nodes": 149264,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.563,
+     "life_local_h": null,
+     "vm_max_MPa": 554.153
+    },
+    "comp2": {
+     "burst_margin_120": 1.397,
+     "life_local_h": null,
+     "vm_max_MPa": 560.428
+    },
+    "turb": {
+     "burst_margin_120": 1.333,
+     "life_local_h": 44527.997,
+     "vm_max_MPa": 425.908
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.142,
+     "life_local_h": 2914245.947,
+     "vm_max_MPa": 849.574
+    }
+   },
+   "burst_120_min": 1.1416617565395493,
+   "life_h_min": 44527.99718616078,
+   "pass": true
+  },
+  {
+   "key": "r29_j750",
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:литьё/печать|оболочка",
+   "score_l1": 4.9381,
+   "eta_th_shaft_pct": 38.19,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 428 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r29_j750:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r29_j750_c1": {
+     "rc": 0,
+     "seconds": 102.3,
+     "step_ok": true,
+     "U2": 446.6885,
+     "M1s_rel": 0.9616,
+     "mesh_nodes": 127430,
+     "warnings": []
+    },
+    "r29_j750_c2": {
+     "rc": 0,
+     "seconds": 105.2,
+     "step_ok": true,
+     "U2": 512.8424,
+     "M1s_rel": 0.7465,
+     "mesh_nodes": 169070,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r29_j750:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.363,
+     "life_local_h": null,
+     "vm_max_MPa": 598.67
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.866,
+     "life_local_h": 428.27,
+     "vm_max_MPa": 1197.065
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.2,
+     "life_local_h": 1331488.478,
+     "vm_max_MPa": 810.59
+    }
+   },
+   "burst_120_min": 0.8659008515299765,
+   "life_h_min": 428.269837594829,
+   "pass": false
+  },
+  {
+   "key": "r30_j700",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сварка:печать|оболочка",
+   "score_l1": 4.8592,
+   "eta_th_shaft_pct": 37.39,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1832 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r30_j700_c1": {
+     "rc": 0,
+     "seconds": 95.0,
+     "step_ok": true,
+     "U2": 479.4036,
+     "M1s_rel": 1.2571,
+     "mesh_nodes": 124203,
+     "warnings": [
+      "D1s/D2 = 0.763 > 0,75: колесо с очень большим входом"
+     ]
+    },
+    "r30_j700_c2": {
+     "rc": 0,
+     "seconds": 94.1,
+     "step_ok": true,
+     "U2": 461.0849,
+     "M1s_rel": 0.7482,
+     "mesh_nodes": 116160,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.224,
+     "life_local_h": 1.138419885637152e+48,
+     "vm_max_MPa": 522.867
+    },
+    "comp2": {
+     "burst_margin_120": 1.25,
+     "life_local_h": 1.7486689925903537e+29,
+     "vm_max_MPa": 498.597
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.872,
+     "life_local_h": 1832.074,
+     "vm_max_MPa": 1195.02
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.16,
+     "life_local_h": 2175466.881,
+     "vm_max_MPa": 823.092
+    }
+   },
+   "burst_120_min": 0.8722367586838486,
+   "life_h_min": 1832.0738199210878,
+   "pass": false
+  },
+  {
+   "key": "r31_j2683",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:печать/печать|картридж",
+   "score_l1": 5.0044,
+   "eta_th_shaft_pct": 33.57,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 2091 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r31_j2683_c1": {
+     "rc": 0,
+     "seconds": 104.4,
+     "step_ok": true,
+     "U2": 505.4722,
+     "M1s_rel": 1.1396,
+     "mesh_nodes": 126482,
+     "warnings": []
+    },
+    "r31_j2683_c2": {
+     "rc": 0,
+     "seconds": 101.8,
+     "step_ok": true,
+     "U2": 525.9915,
+     "M1s_rel": 0.8084,
+     "mesh_nodes": 128679,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.527,
+     "life_local_h": null,
+     "vm_max_MPa": 580.803
+    },
+    "comp2": {
+     "burst_margin_120": 1.299,
+     "life_local_h": null,
+     "vm_max_MPa": 629.288
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.869,
+     "life_local_h": 2090.62,
+     "vm_max_MPa": 1203.934
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.003,
+     "life_local_h": 11079763.239,
+     "vm_max_MPa": 987.648
+    }
+   },
+   "burst_120_min": 0.8689870208283246,
+   "life_h_min": 2090.620375638631,
+   "pass": false
+  },
+  {
+   "key": "r32_j693",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|заодно:печать|оболочка",
+   "score_l1": 4.9775,
+   "eta_th_shaft_pct": 31.269,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 888 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r32_j693_c1": {
+     "rc": 0,
+     "seconds": 98.3,
+     "step_ok": true,
+     "U2": 478.7842,
+     "M1s_rel": 1.0242,
+     "mesh_nodes": 128973,
+     "warnings": []
+    },
+    "r32_j693_c2": {
+     "rc": 0,
+     "seconds": 92.9,
+     "step_ok": true,
+     "U2": 479.9197,
+     "M1s_rel": 0.7805,
+     "mesh_nodes": 112961,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.226,
+     "life_local_h": 1.3427135758598726e+47,
+     "vm_max_MPa": 524.875
+    },
+    "comp2": {
+     "burst_margin_120": 1.2,
+     "life_local_h": 5.202185837480274e+27,
+     "vm_max_MPa": 537.054
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.868,
+     "life_local_h": 887.563,
+     "vm_max_MPa": 1198.035
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.161,
+     "life_local_h": 2215727.2,
+     "vm_max_MPa": 831.481
+    }
+   },
+   "burst_120_min": 0.8679786481615764,
+   "life_h_min": 887.5625166392266,
+   "pass": false
+  },
+  {
+   "key": "r33_j13",
+   "arch": "литой монолит",
+   "niche": "литой монолит|2р|2Ц|О|K|нет|заодно:литьё|картридж",
+   "score_l1": 5.0834,
+   "eta_th_shaft_pct": 29.512,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1247 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r33_j13_c1": {
+     "rc": 0,
+     "seconds": 107.5,
+     "step_ok": true,
+     "U2": 479.548,
+     "M1s_rel": 1.0014,
+     "mesh_nodes": 141108,
+     "warnings": []
+    },
+    "r33_j13_c2": {
+     "rc": 0,
+     "seconds": 102.3,
+     "step_ok": true,
+     "U2": 477.4822,
+     "M1s_rel": 0.771,
+     "mesh_nodes": 122195,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.224,
+     "life_local_h": 2.291192200591527e+47,
+     "vm_max_MPa": 525.483
+    },
+    "comp2": {
+     "burst_margin_120": 1.207,
+     "life_local_h": 1.8763984433251642e+28,
+     "vm_max_MPa": 530.141
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.872,
+     "life_local_h": 1247.154,
+     "vm_max_MPa": 1186.576
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.145,
+     "life_local_h": 2771579.504,
+     "vm_max_MPa": 845.987
+    }
+   },
+   "burst_120_min": 0.8719684286008328,
+   "life_h_min": 1247.154090540777,
+   "pass": false
+  },
+  {
+   "key": "r34_j470",
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сварка:печать|картридж",
+   "score_l1": 4.9627,
+   "eta_th_shaft_pct": 36.998,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 678 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r34_j470_c1": {
+     "rc": 0,
+     "seconds": 96.1,
+     "step_ok": true,
+     "U2": 479.0055,
+     "M1s_rel": 1.2061,
+     "mesh_nodes": 122338,
+     "warnings": []
+    },
+    "r34_j470_c2": {
+     "rc": 0,
+     "seconds": 95.4,
+     "step_ok": true,
+     "U2": 459.2545,
+     "M1s_rel": 0.7059,
+     "mesh_nodes": 114909,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.225,
+     "life_local_h": 1.5589050233152868e+47,
+     "vm_max_MPa": 525.059
+    },
+    "comp2": {
+     "burst_margin_120": 1.254,
+     "life_local_h": 3.6102718437803944e+28,
+     "vm_max_MPa": 495.703
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.869,
+     "life_local_h": 677.794,
+     "vm_max_MPa": 1193.519
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.205,
+     "life_local_h": 1216289.306,
+     "vm_max_MPa": 799.77
+    }
+   },
+   "burst_120_min": 0.8685320038506343,
+   "life_h_min": 677.7939956851047,
+   "pass": false
+  },
+  {
+   "key": "r35_j2419",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:печать/литьё|картридж",
+   "score_l1": 5.1454,
+   "eta_th_shaft_pct": 32.668,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 19047 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r35_j2419_c1": {
+     "rc": 0,
+     "seconds": 110.9,
+     "step_ok": true,
+     "U2": 537.912,
+     "M1s_rel": 1.2551,
+     "mesh_nodes": 130990,
+     "warnings": []
+    },
+    "r35_j2419_c2": {
+     "rc": 0,
+     "seconds": 113.9,
+     "step_ok": true,
+     "U2": 534.733,
+     "M1s_rel": 0.8563,
+     "mesh_nodes": 126734,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.433,
+     "life_local_h": null,
+     "vm_max_MPa": 655.118
+    },
+    "comp2": {
+     "burst_margin_120": 1.269,
+     "life_local_h": null,
+     "vm_max_MPa": 644.339
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.868,
+     "life_local_h": 19047.374,
+     "vm_max_MPa": 1220.984
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.903,
+     "life_local_h": 18435590.028,
+     "vm_max_MPa": 1171.172
+    }
+   },
+   "burst_120_min": 0.8684261407119048,
+   "life_h_min": 19047.374029034458,
+   "pass": false
+  },
+  {
+   "key": "r36_j518",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:печать/литьё|картридж",
+   "score_l1": 5.0509,
+   "eta_th_shaft_pct": 32.27,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 2527 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r36_j518_c1": {
+     "rc": 0,
+     "seconds": 97.7,
+     "step_ok": true,
+     "U2": 493.8848,
+     "M1s_rel": 1.1311,
+     "mesh_nodes": 129940,
+     "warnings": []
+    },
+    "r36_j518_c2": {
+     "rc": 0,
+     "seconds": 95.1,
+     "step_ok": true,
+     "U2": 526.1068,
+     "M1s_rel": 0.8342,
+     "mesh_nodes": 130118,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.565,
+     "life_local_h": null,
+     "vm_max_MPa": 552.455
+    },
+    "comp2": {
+     "burst_margin_120": 1.313,
+     "life_local_h": null,
+     "vm_max_MPa": 631.378
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.868,
+     "life_local_h": 2527.38,
+     "vm_max_MPa": 1201.176
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.007,
+     "life_local_h": 10474592.945,
+     "vm_max_MPa": 980.536
+    }
+   },
+   "burst_120_min": 0.8678400438110475,
+   "life_h_min": 2527.380497997427,
+   "pass": false
+  },
+  {
+   "key": "r37_j3355",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сварка:печать|картридж",
+   "score_l1": 4.9294,
+   "eta_th_shaft_pct": 31.036,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 2475 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r37_j3355_c1": {
+     "rc": 0,
+     "seconds": 103.1,
+     "step_ok": true,
+     "U2": 475.5127,
+     "M1s_rel": 1.0557,
+     "mesh_nodes": 130646,
+     "warnings": []
+    },
+    "r37_j3355_c2": {
+     "rc": 0,
+     "seconds": 99.4,
+     "step_ok": true,
+     "U2": 474.1478,
+     "M1s_rel": 0.7864,
+     "mesh_nodes": 117445,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.234,
+     "life_local_h": 1.7057672281924351e+46,
+     "vm_max_MPa": 521.98
+    },
+    "comp2": {
+     "burst_margin_120": 1.213,
+     "life_local_h": 3.6955448807356174e+27,
+     "vm_max_MPa": 522.7
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.871,
+     "life_local_h": 2475.254,
+     "vm_max_MPa": 1201.339
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.101,
+     "life_local_h": 4554921.703,
+     "vm_max_MPa": 870.097
+    }
+   },
+   "burst_120_min": 0.8706877221521496,
+   "life_h_min": 2475.253903261727,
+   "pass": false
+  },
+  {
+   "key": "r38_j3367",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:поковка/печать|оболочка",
+   "score_l1": 4.9332,
+   "eta_th_shaft_pct": 38.57,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 581 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r38_j3367:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r38_j3367_c1": {
+     "rc": 0,
+     "seconds": 95.7,
+     "step_ok": true,
+     "U2": 519.718,
+     "M1s_rel": 1.3376,
+     "mesh_nodes": 128504,
+     "warnings": [
+      "D1s/D2 = 0.752 > 0,75: колесо с очень большим входом",
+      "относительное число Маха на периферии входа 1.34 > 1,3: трансзвуковой вход, потери и запас по помпажу - проверять расчётом SU2"
+     ]
+    },
+    "r38_j3367_c2": {
+     "rc": 0,
+     "seconds": 96.6,
+     "step_ok": true,
+     "U2": 486.3422,
+     "M1s_rel": 0.7292,
+     "mesh_nodes": 124610,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r38_j3367:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.412,
+     "life_local_h": null,
+     "vm_max_MPa": 539.181
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.867,
+     "life_local_h": 581.145,
+     "vm_max_MPa": 1195.75
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.155,
+     "life_local_h": 2322323.731,
+     "vm_max_MPa": 827.005
+    }
+   },
+   "burst_120_min": 0.8672123992866861,
+   "life_h_min": 581.1454116546073,
+   "pass": false
+  },
+  {
+   "key": "r39_j3455",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:поковка/печать|картридж",
+   "score_l1": 4.7845,
+   "eta_th_shaft_pct": 38.171,
+   "fails": [
+    "геометрия колеса не построена: r39_j3455_c2 (код 1)",
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 664 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r39_j3455:comp1"
+   ],
+   "geom_ok": false,
+   "geom": {
+    "r39_j3455_c1": {
+     "rc": 0,
+     "seconds": 103.4,
+     "step_ok": true,
+     "U2": 454.6853,
+     "M1s_rel": 1.0461,
+     "mesh_nodes": 124636,
+     "warnings": []
+    },
+    "r39_j3455_c2": {
+     "rc": 1,
+     "seconds": 80.0,
+     "step_ok": null,
+     "U2": null,
+     "M1s_rel": null,
+     "mesh_nodes": null,
+     "warnings": null
+    }
+   },
+   "strength_unchecked": [
+    "r39_j3455:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.333,
+     "life_local_h": null,
+     "vm_max_MPa": 638.288
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.87,
+     "life_local_h": 664.073,
+     "vm_max_MPa": 1190.489
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.163,
+     "life_local_h": 2168968.74,
+     "vm_max_MPa": 830.862
+    }
+   },
+   "burst_120_min": 0.8695333759029302,
+   "life_h_min": 664.0733748997144,
+   "pass": false
+  },
+  {
+   "key": "r40_j1414",
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|P|нет|сборный:поковка/печать|оболочка",
+   "score_l1": 4.625,
+   "eta_th_shaft_pct": 30.243,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 10777 ч < 25000"
+   ],
+   "notes": [
+    "STEP не записан (сбой при экспорте, повтор без STEP): r40_j1414_c2",
+    "прочность не проверена (нет свойств материала или критерия): r40_j1414:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r40_j1414_c1": {
+     "rc": 0,
+     "seconds": 100.4,
+     "step_ok": true,
+     "U2": 512.7995,
+     "M1s_rel": 1.1163,
+     "mesh_nodes": 138174,
+     "warnings": []
+    },
+    "r40_j1414_c2": {
+     "rc": 0,
+     "seconds": 401.4,
+     "step_ok": false,
+     "U2": 471.2165,
+     "M1s_rel": 0.623,
+     "mesh_nodes": 144750,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r40_j1414:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.461,
+     "life_local_h": null,
+     "vm_max_MPa": 506.768
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.867,
+     "life_local_h": 10777.201,
+     "vm_max_MPa": 1198.248
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.023,
+     "life_local_h": 9627815.833,
+     "vm_max_MPa": 958.837
+    }
+   },
+   "burst_120_min": 0.8672752195730526,
+   "life_h_min": 10777.200548815143,
+   "pass": false
+  },
+  {
+   "key": "r41_j3391",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:литьё/печать|оболочка",
+   "score_l1": 4.8425,
+   "eta_th_shaft_pct": 37.818,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 403 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r41_j3391_c1": {
+     "rc": 0,
+     "seconds": 101.2,
+     "step_ok": true,
+     "U2": 485.5523,
+     "M1s_rel": 1.0799,
+     "mesh_nodes": 130774,
+     "warnings": []
+    },
+    "r41_j3391_c2": {
+     "rc": 0,
+     "seconds": 102.3,
+     "step_ok": true,
+     "U2": 534.4067,
+     "M1s_rel": 0.8151,
+     "mesh_nodes": 144143,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.594,
+     "life_local_h": null,
+     "vm_max_MPa": 533.242
+    },
+    "comp2": {
+     "burst_margin_120": 1.299,
+     "life_local_h": null,
+     "vm_max_MPa": 650.868
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.863,
+     "life_local_h": 402.508,
+     "vm_max_MPa": 1211.74
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.147,
+     "life_local_h": 2686769.304,
+     "vm_max_MPa": 842.368
+    }
+   },
+   "burst_120_min": 0.862627687761076,
+   "life_h_min": 402.5076458536358,
+   "pass": false
+  },
+  {
+   "key": "r42_j2901",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:поковка/литьё|оболочка",
+   "score_l1": 4.8405,
+   "eta_th_shaft_pct": 33.04,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 3317 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r42_j2901:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r42_j2901_c1": {
+     "rc": 0,
+     "seconds": 97.5,
+     "step_ok": true,
+     "U2": 507.3947,
+     "M1s_rel": 1.1334,
+     "mesh_nodes": 136091,
+     "warnings": []
+    },
+    "r42_j2901_c2": {
+     "rc": 0,
+     "seconds": 97.7,
+     "step_ok": true,
+     "U2": 537.8883,
+     "M1s_rel": 0.8188,
+     "mesh_nodes": 144654,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r42_j2901:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.278,
+     "life_local_h": null,
+     "vm_max_MPa": 655.67
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.869,
+     "life_local_h": 3316.51,
+     "vm_max_MPa": 1208.156
+    },
+    "pt_disc": {
+     "burst_margin_120": 0.99,
+     "life_local_h": 11415113.164,
+     "vm_max_MPa": 1003.592
+    }
+   },
+   "burst_120_min": 0.8693581041549618,
+   "life_h_min": 3316.5096321269625,
+   "pass": false
+  },
+  {
+   "key": "r43_j1559",
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|О|N|нет|сборный:поковка/печать|картридж",
+   "score_l1": 4.546,
+   "eta_th_shaft_pct": 31.903,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 136 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r43_j1559:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r43_j1559_c1": {
+     "rc": 0,
+     "seconds": 99.4,
+     "step_ok": true,
+     "U2": 450.313,
+     "M1s_rel": 1.1421,
+     "mesh_nodes": 119284,
+     "warnings": []
+    },
+    "r43_j1559_c2": {
+     "rc": 0,
+     "seconds": 101.2,
+     "step_ok": true,
+     "U2": 425.7061,
+     "M1s_rel": 0.6908,
+     "mesh_nodes": 123784,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r43_j1559:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.658,
+     "life_local_h": null,
+     "vm_max_MPa": 414.242
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.859,
+     "life_local_h": 136.374,
+     "vm_max_MPa": 1230.286
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.135,
+     "life_local_h": 3087422.298,
+     "vm_max_MPa": 848.688
+    }
+   },
+   "burst_120_min": 0.8586853797536308,
+   "life_h_min": 136.37443389289822,
+   "pass": false
+  },
+  {
+   "key": "r44_j477",
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:поковка/печать|картридж",
+   "score_l1": 4.8883,
+   "eta_th_shaft_pct": 37.725,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 402 ч < 25000"
+   ],
+   "notes": [
+    "прочность не проверена (нет свойств материала или критерия): r44_j477:comp1"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r44_j477_c1": {
+     "rc": 0,
+     "seconds": 96.6,
+     "step_ok": true,
+     "U2": 470.2476,
+     "M1s_rel": 1.0521,
+     "mesh_nodes": 124725,
+     "warnings": []
+    },
+    "r44_j477_c2": {
+     "rc": 0,
+     "seconds": 96.1,
+     "step_ok": true,
+     "U2": 521.6717,
+     "M1s_rel": 0.8017,
+     "mesh_nodes": 136132,
+     "warnings": []
+    }
+   },
+   "strength_unchecked": [
+    "r44_j477:comp1"
+   ],
+   "fea": {
+    "comp2": {
+     "burst_margin_120": 1.335,
+     "life_local_h": null,
+     "vm_max_MPa": 619.726
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.866,
+     "life_local_h": 402.448,
+     "vm_max_MPa": 1195.747
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.188,
+     "life_local_h": 1535127.458,
+     "vm_max_MPa": 810.168
+    }
+   },
+   "burst_120_min": 0.8658952921042622,
+   "life_h_min": 402.44809529617874,
+   "pass": false
+  },
+  {
+   "key": "r45_j93",
+   "arch": "литой монолит",
+   "niche": "литой монолит|2р|2Ц|О|K|нет|заодно:литьё|картридж",
+   "score_l1": 5.2367,
+   "eta_th_shaft_pct": 28.916,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 1211 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r45_j93_c1": {
+     "rc": 0,
+     "seconds": 102.8,
+     "step_ok": true,
+     "U2": 463.8078,
+     "M1s_rel": 1.0605,
+     "mesh_nodes": 118918,
+     "warnings": []
+    },
+    "r45_j93_c2": {
+     "rc": 0,
+     "seconds": 97.9,
+     "step_ok": true,
+     "U2": 477.3537,
+     "M1s_rel": 0.8169,
+     "mesh_nodes": 111377,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.265,
+     "life_local_h": 1.5211501901770897e+48,
+     "vm_max_MPa": 494.496
+    },
+    "comp2": {
+     "burst_margin_120": 1.207,
+     "life_local_h": 3.296473652678661e+28,
+     "vm_max_MPa": 529.293
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.871,
+     "life_local_h": 1211.413,
+     "vm_max_MPa": 1193.081
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.15,
+     "life_local_h": 2524238.405,
+     "vm_max_MPa": 834.578
+    }
+   },
+   "burst_120_min": 0.870999726575776,
+   "life_h_min": 1211.412725615243,
+   "pass": false
+  },
+  {
+   "key": "r46_j764",
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:поковка/печать|оболочка",
+   "score_l1": 4.9797,
+   "eta_th_shaft_pct": 38.497,
+   "fails": [
+    "запас по разрушению при 120 % 0.86 < 1.0",
+    "ресурс по ползучести 481 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r46_j764_c1": {
+     "rc": 0,
+     "seconds": 103.4,
+     "step_ok": true,
+     "U2": 502.0308,
+     "M1s_rel": 1.0457,
+     "mesh_nodes": 141758,
+     "warnings": []
+    },
+    "r46_j764_c2": {
+     "rc": 0,
+     "seconds": 98.4,
+     "step_ok": true,
+     "U2": 516.0171,
+     "M1s_rel": 0.7778,
+     "mesh_nodes": 131728,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.54,
+     "life_local_h": null,
+     "vm_max_MPa": 568.98
+    },
+    "comp2": {
+     "burst_margin_120": 1.341,
+     "life_local_h": null,
+     "vm_max_MPa": 607.59
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.865,
+     "life_local_h": 481.167,
+     "vm_max_MPa": 1203.582
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.152,
+     "life_local_h": 2589548.521,
+     "vm_max_MPa": 848.374
+    }
+   },
+   "burst_120_min": 0.8645193561144392,
+   "life_h_min": 481.1669593076042,
+   "pass": false
+  },
+  {
+   "key": "r47_j43",
+   "arch": "литой монолит",
+   "niche": "литой монолит|2р|2Ц|О|K|нет|сварка:литьё|картридж",
+   "score_l1": 5.2229,
+   "eta_th_shaft_pct": 30.029,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 4864 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r47_j43_c1": {
+     "rc": 0,
+     "seconds": 105.1,
+     "step_ok": true,
+     "U2": 478.1678,
+     "M1s_rel": 1.077,
+     "mesh_nodes": 120328,
+     "warnings": []
+    },
+    "r47_j43_c2": {
+     "rc": 0,
+     "seconds": 101.7,
+     "step_ok": true,
+     "U2": 478.5751,
+     "M1s_rel": 0.8069,
+     "mesh_nodes": 109216,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.227,
+     "life_local_h": 2.942909359019312e+46,
+     "vm_max_MPa": 525.997
+    },
+    "comp2": {
+     "burst_margin_120": 1.203,
+     "life_local_h": 2.49870567808436e+27,
+     "vm_max_MPa": 533.447
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.872,
+     "life_local_h": 4863.758,
+     "vm_max_MPa": 1199.122
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.029,
+     "life_local_h": 8987052.081,
+     "vm_max_MPa": 951.228
+    }
+   },
+   "burst_120_min": 0.8715136654000627,
+   "life_h_min": 4863.7576754558795,
+   "pass": false
+  },
+  {
+   "key": "r48_j2860",
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:печать/печать|картридж",
+   "score_l1": 4.5674,
+   "eta_th_shaft_pct": 37.046,
+   "fails": [],
+   "notes": [
+    "STEP не записан (сбой при экспорте, повтор без STEP): r48_j2860_c4"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r48_j2860_c4": {
+     "rc": 0,
+     "seconds": 293.1,
+     "step_ok": false,
+     "U2": 485.0507,
+     "M1s_rel": 0.6238,
+     "mesh_nodes": 187558,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp4": {
+     "burst_margin_120": 1.422,
+     "life_local_h": null,
+     "vm_max_MPa": 533.661
+    },
+    "turb": {
+     "burst_margin_120": 1.305,
+     "life_local_h": 154253.269,
+     "vm_max_MPa": 441.613
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.149,
+     "life_local_h": 2699800.358,
+     "vm_max_MPa": 849.663
+    }
+   },
+   "burst_120_min": 1.1490105921142977,
+   "life_h_min": 154253.2690551452,
+   "pass": true
+  },
+  {
+   "key": "r49_j1564",
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|P|нет|заодно:печать|картридж",
+   "score_l1": 4.6526,
+   "eta_th_shaft_pct": 30.175,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 918 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r49_j1564_c1": {
+     "rc": 0,
+     "seconds": 101.5,
+     "step_ok": true,
+     "U2": 480.0093,
+     "M1s_rel": 1.1324,
+     "mesh_nodes": 124155,
+     "warnings": []
+    },
+    "r49_j1564_c2": {
+     "rc": 0,
+     "seconds": 103.8,
+     "step_ok": true,
+     "U2": 478.4019,
+     "M1s_rel": 0.6651,
+     "mesh_nodes": 136678,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.222,
+     "life_local_h": 1.354070296871725e+47,
+     "vm_max_MPa": 527.098
+    },
+    "comp2": {
+     "burst_margin_120": 1.204,
+     "life_local_h": 4.225283583681065e+27,
+     "vm_max_MPa": 535.258
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.867,
+     "life_local_h": 918.364,
+     "vm_max_MPa": 1194.145
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.17,
+     "life_local_h": 2045833.088,
+     "vm_max_MPa": 836.123
+    }
+   },
+   "burst_120_min": 0.8674941325377976,
+   "life_h_min": 918.3637735563127,
+   "pass": false
+  },
+  {
+   "key": "r50_j484",
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:литьё/печать|картридж",
+   "score_l1": 4.9321,
+   "eta_th_shaft_pct": 38.187,
+   "fails": [
+    "запас по разрушению при 120 % 0.87 < 1.0",
+    "ресурс по ползучести 544 ч < 25000"
+   ],
+   "geom_ok": true,
+   "geom": {
+    "r50_j484_c1": {
+     "rc": 0,
+     "seconds": 96.6,
+     "step_ok": true,
+     "U2": 480.9394,
+     "M1s_rel": 1.0247,
+     "mesh_nodes": 131494,
+     "warnings": []
+    },
+    "r50_j484_c2": {
+     "rc": 0,
+     "seconds": 95.7,
+     "step_ok": true,
+     "U2": 529.8688,
+     "M1s_rel": 0.7757,
+     "mesh_nodes": 147695,
+     "warnings": []
+    }
+   },
+   "fea": {
+    "comp1": {
+     "burst_margin_120": 1.609,
+     "life_local_h": null,
+     "vm_max_MPa": 523.952
+    },
+    "comp2": {
+     "burst_margin_120": 1.31,
+     "life_local_h": null,
+     "vm_max_MPa": 641.233
+    },
+    "turb_disc": {
+     "burst_margin_120": 0.868,
+     "life_local_h": 543.545,
+     "vm_max_MPa": 1192.663
+    },
+    "pt_disc": {
+     "burst_margin_120": 1.142,
+     "life_local_h": 2825356.2,
+     "vm_max_MPa": 841.735
+    }
+   },
+   "burst_120_min": 0.8679454189134413,
+   "life_h_min": 543.544985726241,
+   "pass": false
+  }
+ ]
+}
