@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 682,
-    "total_bytes": 81547356,
-    "results_files": 226,
+    "datasets": 685,
+    "total_bytes": 87514831,
+    "results_files": 227,
     "results_with_script": 71,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 77,
+    "results_with_provenance_fields": 78,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 362,
+      "не определён": 365,
       "прочее": 25
     }
   },
@@ -6733,7 +6733,7 @@
       "path": "routes/gtu/combustor/comb_budget_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
-      "bytes": 12343,
+      "bytes": 13877,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -6756,9 +6756,9 @@
         "software",
         "date"
       ],
-      "last_change": "2026-11-15",
+      "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "0c587fa"
+      "last_commit": "62e526b"
     },
     {
       "path": "routes/gtu/combustor/comb_l0_debug_results.json",
@@ -6972,10 +6972,30 @@
       "last_commit": "1325928"
     },
     {
+      "path": "routes/gtu/combustor/jobs_l1_probe.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 8016,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "merge",
+        "criteria",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "62e526b"
+    },
+    {
       "path": "routes/gtu/combustor/jobs_l1.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 12411,
+      "bytes": 24549,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -6986,9 +7006,9 @@
         "estimate",
         "plan_check"
       ],
-      "last_change": "2026-11-15",
+      "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "0c587fa"
+      "last_commit": "62e526b"
     },
     {
       "path": "routes/gtu/combustor/jobs_l2.json",
@@ -7027,6 +7047,31 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "0c587fa"
+    },
+    {
+      "path": "routes/gtu/combustor/l0_aws_v2/comb_l0v2_KV-3_digest_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 36511,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "status",
+        "run_id",
+        "series"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "62e526b"
     },
     {
       "path": "routes/gtu/combustor/l0_aws_v2/comb_l0v2_KV-3_n131072_b0_results.json",
@@ -7218,6 +7263,49 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "192cdef"
+    },
+    {
+      "path": "routes/gtu/combustor/l1_inputs_KV-3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 5909276,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "schema",
+        "title",
+        "method",
+        "software",
+        "date",
+        "status",
+        "kv",
+        "version",
+        "l0",
+        "code_hash_l0_now",
+        "data_hash_now",
+        "bc_key",
+        "prepare_code_hash",
+        "loads_pct",
+        "k",
+        "k_requested",
+        "quotas",
+        "alt_share",
+        "series_share_basis",
+        "probe_head",
+        "selection",
+        "niches_space",
+        "l0_check",
+        "fingerprint",
+        "niches"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "62e526b"
     },
     {
       "path": "routes/gtu/combustor/READY_V2.json",
