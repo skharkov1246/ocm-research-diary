@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 710,
-    "total_bytes": 109965730,
+    "datasets": 713,
+    "total_bytes": 110152822,
     "results_files": 233,
     "results_with_script": 73,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 390,
+      "не определён": 393,
       "прочее": 25
     }
   },
@@ -15589,6 +15589,72 @@
       "last_commit": "752c9f0"
     },
     {
+      "path": "routes/gtu/process/jobs_process_v2_full.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 52108,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "merge",
+        "evals_basis",
+        "estimate",
+        "profile",
+        "run",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "dc1a99b"
+    },
+    {
+      "path": "routes/gtu/process/jobs_process_v2_simple_plus.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 53002,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "merge",
+        "evals_basis",
+        "estimate",
+        "profile",
+        "run",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "dc1a99b"
+    },
+    {
+      "path": "routes/gtu/process/jobs_process_v2_simple.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 52444,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "merge",
+        "evals_basis",
+        "estimate",
+        "profile",
+        "run",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "dc1a99b"
+    },
+    {
       "path": "routes/gtu/process/jobs_process_x10.json",
       "track": "не определён",
       "kind": "данные",
@@ -15634,7 +15700,7 @@
       "path": "routes/gtu/process/mass/mass_calibration.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 66621,
+      "bytes": 94016,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -15659,15 +15725,15 @@
         "software",
         "date"
       ],
-      "last_change": "2026-11-15",
+      "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "b10b1b7"
+      "last_commit": "dc1a99b"
     },
     {
       "path": "routes/gtu/process/mass/mass_db.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 26207,
+      "bytes": 28350,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -15684,9 +15750,9 @@
       "provenance_fields": [
         "date"
       ],
-      "last_change": "2026-11-15",
+      "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "b10b1b7"
+      "last_commit": "dc1a99b"
     },
     {
       "path": "routes/gtu/process/process_aws_KV-1.json",
