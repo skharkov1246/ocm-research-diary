@@ -491,7 +491,7 @@ def evaluate(concept, detail=False):
         ppb = plugplay_blocks(C, tgt0, ppr)
         n_eff_tot = pr["n_eff"] + aux["added"]
         trl_items = [(x, MK.trl_rec(x)["trl"], MK.trl_rec(x)["basis"]) for x in mk["techs"]]      # v2.1: правки TRL каталога
-        trl_items += compressor.trl_items(C) + hx.trl_items(C) + shaft.trl_items(C) + v2g_trl(C, nt)
+        trl_items += compressor.trl_items(C) + hx.trl_items(C) + shaft.trl_items(C) + v2g_trl(C, nt) + turbine.trl_items(C)
         if rj:
             trl_items += rj["trl"]
         tf, tfb = fuel.trl(C["fuel"]["prep"])

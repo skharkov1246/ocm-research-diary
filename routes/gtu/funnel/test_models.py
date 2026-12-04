@@ -653,8 +653,9 @@ def test_v21_no_closed_oem_sources():
 
 
 # файлы потока v2.1 / v2.2 (каталог, воронка, процесс): отпечатки закрытого документа и копий спецификаций не добавляются.
-# Упоминания, которые были в HEAD до v2.1 (масса Taurus 60 / 70 в mass_model и README процесса) - вопрос владельцу, не правка потока:
-# тест держит их число, новых не пускает
+# Упоминания, которые были в HEAD до v2.1 (масса Taurus 60 / 70 в mass_model и README процесса): после чистки 04.12.2026 (решение
+# владельца) в них остались только редакции /309 спецификаций Taurus 60 и 70 - копии в открытом доступе без пометки, но с запретом
+# распространения на стр. 2; открыты ли они, решает владелец - тест держит их число, новых не пускает
 SENTINEL_PREEXISTING = {"process/README.md": 2, "process/mass/mass_model.py": 2, "process/mass/test_mass_model.py": 1}
 
 
@@ -671,6 +672,80 @@ def test_v21_stream_files_no_closed_oem_marks():
         words = [w.lower() for w in re.findall(r"[A-Za-z0-9]+", open(os.path.join(root, f), encoding="utf-8").read())]
         n = sum(hashlib.sha256(w.encode()).hexdigest()[:24] in (CLOSED_DOC_SHA | MARK_SHA) for w in words)
         assert n <= SENTINEL_PREEXISTING.get(f, 0), f
+
+
+# решение владельца 04.12.2026 «Вычистить номер и числа» закрытой спецификации пакета OEM: ни один файл рабочей копии
+# (отслеживаемый или новый, ещё не добавленный в git; игнорируемые - нет) не содержит её идентификаторов. Искомое хранится
+# отпечатками (sha256, 24 знака, нижний регистр), поиск - общими масками, поэтому тест не находит сам себя:
+# - идентификатор файла на CDN (буква и 8 цифр, допускается пробел или дефис после буквы) - с CLOSED_DOC_SHA;
+# - номер документа вида «TPSnn<буквы>/nnn» в любом написании (пробелы внутри, «-» или пробел вместо «/») приводится к
+#   виду «tpsnn<буквы>/nnn» и сверяется с CLOSED_DOC_NO_SHA;
+# - краткая ссылка на редакцию («… и /nnn», «-nnn») рядом (±200 знаков) с кодом TPS, словом CSMD или названием машины -
+#   приводится к «/nnn» и сверяется с CLOSED_DOC_REV_SHA;
+# - пометка конфиденциальности рядом с именем владельца документа или с её цветом не допускается совсем
+CLOSED_DOC_NO_SHA = {"dc6c2103a904b11f24a2ff16"}
+CLOSED_DOC_REV_SHA = {"4d72ac0ced69c5ac96444238"}
+
+
+def _git_grep(root, pattern, only=True):
+    """git grep -E без учёта регистра по отслеживаемым и неотслеживаемым (не игнорируемым) текстовым файлам рабочей копии:
+    [(файл, совпадение)] при only, иначе [(файл, строка)]"""
+    import subprocess
+    cmd = ["git", "-C", root, "grep", "--untracked", "-I", "-i", "-E", pattern]
+    if only:
+        cmd.insert(5, "-o")
+    env = dict(os.environ, LC_ALL="C")     # маски - ASCII; в локали UTF-8 git grep -i в разы медленнее
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600, env=env)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        pytest.skip(f"git grep недоступен: {e}")
+    if r.returncode not in (0, 1):
+        pytest.skip(f"не рабочая копия git: {r.stderr[:200]}")
+    out = []
+    for line in r.stdout.splitlines():
+        f, _, tok = line.partition(":")
+        out.append((f, tok))
+    return out
+
+
+def closed_oem_doc_hits(root):
+    """находки идентификаторов закрытого документа в рабочей копии root: dict(cdn=[...], doc=[...], rev=[...], mark=[...])"""
+    import hashlib
+    import re
+
+    def sha(t):
+        return hashlib.sha256(t.lower().encode()).hexdigest()[:24]
+    cdn = [(f, t) for f, t in _git_grep(root, "[c][ -]?[0-9]{8}") if sha(re.sub(r"[ -]", "", t)) in CLOSED_DOC_SHA]
+    doc_re = re.compile(r"tps ?([0-9]{2}) ?([a-z]+) ?[-/ ]? ?([0-9]{3,4})", re.I)
+    doc = []
+    for f, t in _git_grep(root, "tps ?[0-9]{2} ?[a-z]+ ?[-/ ]? ?[0-9]{3,4}"):
+        m = doc_re.fullmatch(t)
+        if m and sha(f"tps{m[1]}{m[2]}/{m[3]}") in CLOSED_DOC_NO_SHA:
+            doc.append((f, t))
+    anchor = re.compile(r"(?:^|[^a-z])tps ?[0-9]{2}|csmd|taurus ?70", re.I)
+    rev_re = re.compile(r"[-/] ?([0-9]{3,4})(?![0-9])")
+    rev = []
+    for f, line in _git_grep(root, "tps ?[0-9]{2}|csmd|taurus ?70", only=False):     # граница слова - в anchor: так быстрее
+        for a in anchor.finditer(line):
+            w = line[max(0, a.start() - 200):a.end() + 200]
+            rev += [(f, m[0]) for m in rev_re.finditer(w) if sha("/" + m[1]) in CLOSED_DOC_REV_SHA]
+    # [d] - чтобы слово пометки не стояло в тесте целиком
+    mark = _git_grep(root, "caterpillar[^a-z0-9]{1,3}confi[d]ential|confi[d]ential[^a-z0-9]{1,3}green")
+    return dict(cdn=cdn, doc=doc, rev=sorted(set(rev)), mark=mark)
+
+
+def test_no_closed_oem_document_ids_in_tracked_files():
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        root = subprocess.run(["git", "-C", here, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                              timeout=60).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        pytest.skip(f"git недоступен: {e}")
+    if not root:
+        pytest.skip("не рабочая копия git")
+    hits = closed_oem_doc_hits(root)
+    assert not any(hits.values()), {k: v[:20] for k, v in hits.items() if v}
 
 
 CANON_STATUS = ("открыт", "по выдержке поиска", "не проверено", "оценка")

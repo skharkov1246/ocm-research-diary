@@ -19,6 +19,20 @@ import process_eval as PE  # noqa: E402
 import process_elites as PEL  # noqa: E402
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _lineup_1411_for_references():
+    """эталоны этого файла (KV-6:…, точки KV_EXTRA) записаны на точках 14.11.2026 (KV-6 = Titan 130, KV-4 Taurus 70, KV-5 SGT-400
+    13 МВт): на время модуля - раскладка 1411 (KV-1 и KV-3 в обеих раскладках одни и те же); точки решения 04.12.2026 проверяет
+    test_lineup_0412_points (переключает сам)"""
+    fs = PS.T.FS()
+    prev = fs.LINEUP
+    fs.set_lineup("1411")
+    PS.T.FS()
+    yield
+    fs.set_lineup(prev)
+    PS.T.FS()
+
+
 # --------------------------------------------------------------------------- пространство
 def test_decode_any_genome_is_valid_concept():
     X = PS.genomes(0, 256, "KV-3")
@@ -298,6 +312,15 @@ def _v22_off_for_v2_tests(request, monkeypatch):
     if request.node.name.startswith("test_v22"):
         return
     for _name, (d, key) in PE.v22_switches().items():
+        monkeypatch.setitem(d, key, False)
+
+
+@pytest.fixture(autouse=True)
+def _v23_off_for_older_tests(monkeypatch):
+    """v2.3 (кривая «минимальная ×2» - ресурс, СА и радиальное колесо; монокристалл профиля sc; поле creep - PE.v23_switches)
+    выключены во всех тестах этого файла: эталоны до v2.3 считаны по типовой кривой (все выключены - записи на 2466 элитах без
+    отличий, README процесса, раздел v2.3). Тесты v2.3 - test_process_v23.py (переключатели по умолчанию включены, как на машине AWS)"""
+    for _name, (d, key) in PE.v23_switches().items():
         monkeypatch.setitem(d, key, False)
 
 
@@ -1736,7 +1759,10 @@ def test_v21_jobs_files_valid_for_runner(monkeypatch):
         assert len(jobs) == 24 and d["profile"] == pk
         monkeypatch.setattr(PS, "PROFILE", MJ.V2_PROFILES[pk])
         h = PS.space_hash()
-        assert d["code"]["space_hash_job"] == h, f"{pk}: отпечаток кода {h} != задания {d['code']['space_hash_job']} - пересобрать"
+        # v2.3: отпечаток включает переключатели модели (process_space.switch_state) - задание v2.1, собранное до v2.3, на коде v2.3
+        # остановится строкой проверки (код 3): пересобрать как v2.3 (test_process_v23.py проверяет задания v2.3)
+        assert d["code"]["space_hash_job"] != h, f"{pk}: задание v2.1 прошло бы проверку отпечатка на коде v2.3"
+        h = d["code"]["space_hash_job"]
         for j in jobs:
             lines = j.command.split("\n")
             assert lines[1] == f"export GTU_PROCESS_PROFILE={MJ.V2_PROFILES[pk]}" and f"h == '{h}'" in lines[2]
@@ -1747,3 +1773,76 @@ def test_v21_jobs_files_valid_for_runner(monkeypatch):
         assert d["plan_check"]["exit_code"] == 0
         assert d["estimate"]["upper_bound_watchdog_usd"] < 2000
         assert all(f"process_aws_v21_{pk}_" in m for m in d["merge"]["commands"])
+
+
+def test_lineup_0412_points():
+    """решение 04.12.2026 «Линейка по нужной работе, KV-6 по Mars 100»: точки процесса - поле point итога линейки
+    (gtu_lineup_w_results.json): KV-6 - Mars 100 ген, KV-5 - SGT-300 9,1 МВт привод (выхлоп пакета - из записи MD, 30,4 кг/с),
+    KV-4 в простой линейке нет; оценка на всех точках проходит без ошибок; обратное переключение возвращает точки 14.11.2026"""
+    from blocks import _track as BT_
+    fs = PS.T.FS()
+    try:
+        fs.set_lineup("0412")
+        fs = PS.T.FS()
+        assert BT_.KV_EXTRA == BT_.KV_EXTRA_0412 and "KV-4" not in BT_.KV_EXTRA
+        for kv in fs.KV:
+            assert BT_.lineup_point(kv) == fs.KV[kv]
+        for kv, mv in BT_.KV_EXTRA.items():
+            assert BT_.lineup_point(kv) == BT_.lineup_representative(kv) == mv and fs.target(kv)["model"] == mv[0]
+        assert BT_.lineup_representative("KV-3") == ("SGT-100 (5.7 MW)", "привод")   # правило; точка KV-3 закреплена (POINT_PIN)
+        assert fs.target("KV-6")["model"] == "Mars 100" and fs.target("KV-6")["P_shaft_kW"] == 11860.0
+        t5 = BT_.package_target("KV-5")
+        assert (t5["model"], t5["P_kW"], t5["W_exh0"], t5["n_pkg_true"]) == ("SGT-300 (9.1 MW)", 9100.0, 30.4, 11500.0)
+        assert fs.eta_el_pct(0.35, t5) == pytest.approx(35.0, rel=1e-12)          # приводная точка: КПД на стыке = КПД вала
+        assert BT_.package_target("KV-6")["W_exh0"] == 42.57
+        with pytest.raises(fs.LineupError):                                        # KV-4 в 0412 нет: явная ошибка, не «schema»
+            BT_.package_target("KV-4")
+        with pytest.raises(fs.LineupError):
+            PE.evaluate(PS.genomes(0, 1, "KV-4")[0], "KV-4", uid="FIXTURE-KV-4")
+        for kv in list(fs.KV) + list(BT_.KV_EXTRA):
+            r = PE.evaluate(PS.genomes(0, 1, kv)[0], kv, uid=f"FIXTURE-{kv}")
+            assert "blocks_error" not in (r.get("reject") or []), kv
+    finally:
+        fs.set_lineup("1411")
+        fs = PS.T.FS()
+    assert BT_.KV_EXTRA == BT_.KV_EXTRA_1411 and fs.target("KV-6")["model"] == "Titan 130"
+    assert BT_.package_target("KV-5")["P_kW"] == 12900.0
+
+
+def test_lineup_in_space_hash_v21_jobs_fail_explicitly(monkeypatch):
+    """ревью 04.12.2026: раскладка входит в отпечаток пространства - задания v2.1 (собраны на точках 14.11.2026) при раскладке
+    0412 по умолчанию останавливаются проверкой отпечатка (код 3), а не считают KV-5/KV-6 на других точках под прежними именами
+    файлов. При 1411 раскладка в отпечаток не входит: тот же отпечаток без атрибута LINEUP; ETA_EL_BY_POINT входит всегда
+    (финальная проверка 04.12.2026: при 1411 он действует на точку ветки KVS-4 - SGT-400 15 МВт с паспортной парой). Без сверки
+    с числом из файла задания: другие правки отпечатка меняют его законно"""
+    import make_jobs_process as MJ
+    fs = PS.T.FS()
+    for _name, (dd, key) in dict(PE.v21_switches(), **PE.v22_switches()).items():
+        monkeypatch.setitem(dd, key, True)
+    eta0, seen = fs.ETA_EL_BY_POINT, 0
+    for pk in ("full", "simple", "simple_plus"):
+        path = os.path.join(HERE, f"jobs_process_v21_{pk}.json")
+        if not os.path.exists(path):
+            continue
+        seen += 1
+        monkeypatch.setattr(PS, "PROFILE", MJ.V2_PROFILES[pk])
+        job = json.load(open(path, encoding="utf-8"))["code"]["space_hash_job"]
+        h1411 = PS.space_hash()
+        try:
+            fs.set_lineup("0412")
+            PS.T.FS()
+            h0412 = PS.space_hash()
+            fs.ETA_EL_BY_POINT = not eta0
+            h0412_eta = PS.space_hash()
+            fs.set_lineup("1411")
+            PS.T.FS()
+            h1411_eta = PS.space_hash()
+            del fs.LINEUP
+            h_none = PS.space_hash()
+        finally:
+            fs.ETA_EL_BY_POINT = eta0
+            fs.set_lineup("1411")
+            PS.T.FS()
+        assert job != h0412 != h1411 and h0412_eta != h0412
+        assert h1411_eta == h_none != h1411 == PS.space_hash()          # h_none и h1411_eta - при другом ETA_EL_BY_POINT
+    assert seen

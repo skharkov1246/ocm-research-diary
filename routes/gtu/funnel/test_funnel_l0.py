@@ -27,6 +27,23 @@ def _v21_off_for_v2_tests(request, monkeypatch):
         monkeypatch.setitem(FS.MK.V21_MAT, k, False)
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _lineup_1411_for_references():
+    """эталоны и проверки KV-6 этого файла записаны на точках 14.11.2026 (KV-6 = Titan 130): на время модуля - раскладка 1411
+    (KV-1 и KV-3 в обеих раскладках одни и те же); точки решения 04.12.2026 проверяют test_lineup_* (переключают сами)"""
+    prev = FS.LINEUP
+    FS.set_lineup("1411")
+    yield
+    FS.set_lineup(prev)
+
+
+@pytest.fixture
+def lineup_0412():
+    FS.set_lineup("0412")
+    yield
+    FS.set_lineup("1411")
+
+
 @pytest.fixture(scope="module")
 def tmp():
     d = tempfile.mkdtemp(prefix="test_l0_")
@@ -650,3 +667,65 @@ def test_b2_shift_tries_original_inlet_first(monkeypatch):
         else:
             assert calls[:4] == ["двух", "двух", "двух", "одно"] and "inlet: двух -> одно (окно T41/π)" in c["repair"]
     FS._CLOSURE.clear()
+
+
+# =========================================================================== решение 04.12.2026: линейка по нужной работе
+def test_lineup_0412_kv6_is_mars100_and_switch_restores(lineup_0412):
+    """KV-6 = Mars 100 генераторный (точка из слота gtu_family: P на валу по паспортному КПД генератора 0,957 = 11 350 / 11 860);
+    точки воронки = поле point итога линейки; set_lineup переключает точку KV-6 и кэш замыкания в работающем процессе"""
+    t = FS.target("KV-6")
+    assert (t["model"], t["variant"]) == ("Mars 100", "генератор")
+    assert (t["P_shaft_kW"], t["G0"], t["n_pkg"], t["rotors0"]) == (11860.0, 41.86, 8625.0, 2)
+    assert t["eta_gen"] == pytest.approx(11350 / 11860, abs=5e-6) and t["eta_gen_src"].startswith("паспорт")
+    lu = json.load(open(os.path.join(FS.GTU, FS.LINEUP_FILE["0412"]), encoding="utf-8"))["lineup"]
+    for kv, mv in FS.KV.items():
+        f = next(x for x in lu if x["name"] == kv)
+        assert (f["point"]["model"], f["point"]["variant"]) == mv
+    c = dict(arch="традиционная", kv="KV-6", rotors=2, cores=1, comp="ОЦ", n_ax=3, inlet="одно", turb="О", cool="K", m_tw="литьё",
+             mat_tw="K418", recup="нет", comb="кольцевая", rotor_join="сборный", m_cw="поковка", mat_cw="Ti64", bear="масло")
+    w_mars = FS.closure(c)["w_need"]
+    FS.set_lineup("1411")
+    assert FS.target("KV-6")["model"] == "Titan 130" and FS.closure(c)["w_need"] > w_mars
+    FS.set_lineup("0412")
+    assert FS.target("KV-6")["model"] == "Mars 100" and FS.closure(c)["w_need"] == w_mars
+    with pytest.raises(ValueError):
+        FS.set_lineup("2026")
+
+
+def test_lineup_switch_kv1_kv3_rows_identical():
+    """KV-1 и KV-3 - одни и те же точки в раскладках 1411 и 0412: записи уровня 0 совпадают до знака (выключено = прежнее)"""
+    rows = {}
+    for name in ("1411", "0412"):
+        FS.set_lineup(name)
+        rows[name] = [L0.evaluate_l0(i, 64, kv) for kv in ("KV-3", "KV-1") for i in range(3)]
+    FS.set_lineup("1411")
+    assert rows["1411"] == rows["0412"]
+
+
+def test_eta_el_by_point_switch(monkeypatch):
+    """КПД на стыке пакета (ревью 04.12.2026): генераторная точка без паспортной пары - прежнее выражение до бита; приводная -
+    КПД вала; генераторная с парой - паспортный КПД генератора с редуктором; выключатель ETA_EL_BY_POINT - прежнее у всех"""
+    e = 0.3567
+    assert FS.eta_el_pct(e, dict(variant="генератор")) == e * 100 * 0.985 * 0.972
+    assert FS.eta_el_pct(e, dict(variant="привод")) == e * 100
+    assert FS.eta_el_pct(e, dict(variant="генератор", eta_gen=0.957)) == pytest.approx(e * 100 * 0.957, rel=1e-12)
+    for kv in FS.KV:                                    # раскладка 1411: точки без паспортной пары - поля нет, точка прежняя
+        assert "eta_gen" not in FS.target(kv) and FS.target(kv)["variant"] == "генератор"
+    monkeypatch.setattr(FS, "ETA_EL_BY_POINT", False)
+    assert FS.eta_el_pct(e, dict(variant="привод")) == e * 100 * 0.985 * 0.972
+    assert FS.eta_el_pct(e, dict(variant="генератор", eta_gen=0.957)) == e * 100 * 0.985 * 0.972
+
+
+def test_lineup_in_code_sha_and_unknown_point():
+    """отпечаток кода уровня 0 различает раскладки (части и отборы 1411 и 0412 не сливаются; 1411 - без добавки); точки вне
+    раскладки - LineupError (не KeyError: оценка процесса не превращает её в отказ «schema»)"""
+    h1411 = L0.code_sha()
+    FS.set_lineup("0412")
+    try:
+        h0412 = L0.code_sha()
+        with pytest.raises(FS.LineupError):
+            FS.target("KV-9")
+    finally:
+        FS.set_lineup("1411")
+    assert h1411 != h0412 and L0.code_sha() == h1411
+    assert not issubclass(FS.LineupError, (KeyError, ValueError))

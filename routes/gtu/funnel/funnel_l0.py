@@ -384,7 +384,7 @@ def _row(i, kv, c, tgt, sol, detail):
             rec.setdefault(k, None)
         return ({k: rec[k] for k in COLUMNS}, None) if detail else {k: rec[k] for k in COLUMNS}
     env = envelope(c, tgt, g)
-    eta_el = perf["eta_th"] * 100 * 0.985 * 0.972
+    eta_el = FS.eta_el_pct(perf["eta_th"], tgt)
     st = g["stages"]
     rec.update(eta_th_shaft=_r(perf["eta_th"] * 100, 3), eta_el=_r(eta_el, 3), w_kJkg=_r(perf["w"], 2), G=_r(perf["G"], 3),
                dG_pct=_r((perf["G"] / tgt["G0"] - 1) * 100, 2), EGT=_r(perf["EGT"], 1), dEGT=_r(perf["EGT"] - tgt["EGT0"], 1),
@@ -460,6 +460,8 @@ def code_sha():
     h = hashlib.sha256()
     for f in ("funnel_l0.py", "funnel_space.py", "parts_model.py", "service_model.py", "plugplay_model.py", "make_model.py"):
         h.update(open(os.path.join(HERE, f), "rb").read())
+    if FS.LINEUP != "1411":     # решение 04.12.2026: точки раскладки 0412 (KV-6 = Mars 100) - другой отпечаток, части и отборы не смешиваются
+        h.update(f"lineup={FS.LINEUP};eta_el_by_point={int(FS.ETA_EL_BY_POINT)}".encode())
     return h.hexdigest()[:16]
 
 

@@ -1,0 +1,1227 @@
+{
+ "method": "Линейка по нужной работе (решение владельца 04.12.2026 «Линейка по нужной работе, KV-6 по Mars 100»): нужная удельная работа исполнения w = P_вал / ((1 + alpha)·G0), G0 = выхлоп / 1,017 (слот gtu_family_results.json), alpha = 0.2 (мягкий допуск пакета 14.11.2026); исполнения с w > 254.0 кДж/кг - в ветку «с запасом»; остальные - по типоразмерам правилом охвата 75 % расхода нового двигателя (gtu_family.frames, сценарий «мягкий»); представитель - наибольшая нужная w (равенство до 0,05 - генераторное); номер KV-n - номер типоразмера 14.11.2026, в котором был представитель. Цикл не пересчитывается. Все w - модели трека на уровне облика (оценка).",
+ "software": "python3",
+ "date": "2026-12-04",
+ "script": "routes/gtu/gtu_lineup.py",
+ "inputs": [
+  "gtu_family_results.json",
+  "gtu_lineup_results.json"
+ ],
+ "decision": "решение владельца 04.12.2026: «Линейка по нужной работе, KV-6 по Mars 100»; ветка «с запасом» - монокристаллическая 1-я ступень, отдельный лейн",
+ "scenario": "мягкий",
+ "alpha": 0.2,
+ "w_simple_max_kJkg": 254.0,
+ "w_simple_max_note": "верх удельной работы простой литой машины (K418, класс K - охлаждаются сопловой аппарат и рабочая лопатка 1-й ступени, T41 <= 1100 °C, ресурс >= 25 000 ч) по подробным моделям: уровень 0 v3 - 252,0 (T1) … 259,6 (T3, без запаса окна), процесс v2 simple (локальный мини-прогон) - 253,3–253,7 у ближайших элит KV-6 (разбор KV-6 04.12.2026, разделы 2.3 и 3.2; скрипты разбора в репозиторий не вошли - data/known_gaps.json, gtu-lineup-0412-sources); граница 254 - оценка, погрешность моделей 1–2 %",
+ "span": 0.75,
+ "eta_gen": {
+  "decision": "решение владельца 04.12.2026 (линейка по нужной работе, п. f): КПД генератора с редуктором по паспортам",
+  "rule": "пара GS/PG и MD одной модели при одних условиях ISO (схема валов, расход и температура выхлопа, расход топлива в пределах {'exh_rel': 0.002, 'egt_K': 1.0, 'fuel_rel': 0.002}) - КПД = P_GS / P_MD; вторая проверка - HR_MD / HR_GS; иначе допущение ETA_GEN",
+  "assumption": 0.95742,
+  "pairs": [
+   {
+    "model": "Mars 100",
+    "src": "gtu_fleet_mars100.json",
+    "P_gen_kW": 11350.0,
+    "P_md_kW": 11860.0,
+    "eta": 0.957,
+    "eta_hr": 0.95702,
+    "exh_kg_s": [
+     42.57,
+     42.57
+    ],
+    "egt_C": [
+     485.0,
+     485.0
+    ],
+    "fuel_rel_pct": -0.0021,
+    "ok": true,
+    "why": null
+   },
+   {
+    "model": "Mars 90",
+    "src": "gtu_fleet_mars90.json",
+    "P_gen_kW": 9450.0,
+    "P_md_kW": 9860.0,
+    "eta": 0.95842,
+    "eta_hr": 0.95841,
+    "exh_kg_s": [
+     40.16,
+     40.16
+    ],
+    "egt_C": [
+     465.0,
+     465.0
+    ],
+    "fuel_rel_pct": 0.0011,
+    "ok": true,
+    "why": null
+   },
+   {
+    "model": "SGT-400 (15 MW version)",
+    "src": "gtu_fleet_sgt400.json",
+    "P_gen_kW": 14300.0,
+    "P_md_kW": 14900.0,
+    "eta": 0.95973,
+    "eta_hr": 0.96031,
+    "exh_kg_s": [
+     44.5,
+     44.5
+    ],
+    "egt_C": [
+     529.0,
+     529.0
+    ],
+    "fuel_rel_pct": -0.0601,
+    "ok": true,
+    "why": null
+   },
+   {
+    "model": "Centaur 40",
+    "src": "gtu_fleet_centaur40.json",
+    "P_gen_kW": 3515.0,
+    "P_md_kW": 3500.0,
+    "eta": 1.00429,
+    "eta_hr": 0.99961,
+    "exh_kg_s": [
+     18.99,
+     18.94
+    ],
+    "egt_C": [
+     445.0,
+     445.0
+    ],
+    "fuel_rel_pct": 0.4675,
+    "ok": false,
+    "why": "разные схемы валов (single / two); расход выхлопа 18.99 / 18.94 кг/с; расход топлива отличается на +0.47 %"
+   },
+   {
+    "model": "Centaur 50",
+    "src": "gtu_fleet_centaur50.json",
+    "P_gen_kW": 4600.0,
+    "P_md_kW": 4570.0,
+    "eta": 1.00656,
+    "eta_hr": 0.98044,
+    "exh_kg_s": [
+     19.08,
+     18.82
+    ],
+    "egt_C": [
+     510.0,
+     515.0
+    ],
+    "fuel_rel_pct": 2.6646,
+    "ok": false,
+    "why": "разные схемы валов (single / two); расход выхлопа 19.08 / 18.82 кг/с; температура выхлопа 510 / 515 °C; расход топлива отличается на +2.66 %"
+   },
+   {
+    "model": "SGT-400 (13 MW version)",
+    "src": "gtu_fleet_sgt400.json",
+    "P_gen_kW": 12900.0,
+    "P_md_kW": 13400.0,
+    "eta": 0.96269,
+    "eta_hr": 0.96037,
+    "exh_kg_s": [
+     40.0,
+     39.1
+    ],
+    "egt_C": [
+     555.0,
+     543.0
+    ],
+    "fuel_rel_pct": 0.2417,
+    "ok": false,
+    "why": "расход выхлопа 40.0 / 39.1 кг/с; температура выхлопа 555 / 543 °C; расход топлива отличается на +0.24 %"
+   },
+   {
+    "model": "Saturn 20",
+    "src": "gtu_fleet_saturn20.json",
+    "P_gen_kW": 1210.0,
+    "P_md_kW": 1185.0,
+    "eta": 1.0211,
+    "eta_hr": 0.99155,
+    "exh_kg_s": [
+     6.54,
+     6.5
+    ],
+    "egt_C": [
+     505.0,
+     520.0
+    ],
+    "fuel_rel_pct": 2.9798,
+    "ok": false,
+    "why": "разные схемы валов (single / two); расход выхлопа 6.54 / 6.5 кг/с; температура выхлопа 505 / 520 °C; расход топлива отличается на +2.98 %"
+   },
+   {
+    "model": "Taurus 60",
+    "src": "gtu_fleet_taurus60.json",
+    "P_gen_kW": 5670.0,
+    "P_md_kW": 5740.0,
+    "eta": 0.9878,
+    "eta_hr": 0.98556,
+    "exh_kg_s": [
+     21.77,
+     21.63
+    ],
+    "egt_C": [
+     510.0,
+     510.0
+    ],
+    "fuel_rel_pct": 0.2273,
+    "ok": false,
+    "why": "разные схемы валов (single / two); расход выхлопа 21.77 / 21.63 кг/с; расход топлива отличается на +0.23 %"
+   },
+   {
+    "model": "Titan 130",
+    "src": "gtu_fleet_titan130.json",
+    "P_gen_kW": 16530.0,
+    "P_md_kW": 17500.0,
+    "eta": 0.94457,
+    "eta_hr": 0.94685,
+    "exh_kg_s": [
+     56.25,
+     56.15
+    ],
+    "egt_C": [
+     490.0,
+     480.0
+    ],
+    "fuel_rel_pct": -0.2407,
+    "ok": false,
+    "why": "разные схемы валов (single / two); температура выхлопа 490 / 480 °C; расход топлива отличается на -0.24 %"
+   },
+   {
+    "model": "SGT-200",
+    "src": "gtu_fleet_sgt200.json",
+    "ok": false,
+    "why": "нет данных для сравнения: мощность GS, расход выхлопа GS, температура выхлопа GS, удельный расход тепла GS, мощность MD, расход выхлопа MD, температура выхлопа MD, удельный расход тепла MD"
+   },
+   {
+    "model": "SGT-500",
+    "src": "gtu_fleet_sgt500.json",
+    "ok": false,
+    "why": "нет данных для сравнения: мощность MD, расход выхлопа MD, температура выхлопа MD, удельный расход тепла MD"
+   },
+   {
+    "model": "Taurus 70",
+    "src": "gtu_fleet_taurus70.json",
+    "ok": false,
+    "why": "нет данных для сравнения: расход выхлопа MD, температура выхлопа MD"
+   }
+  ],
+  "spread": [
+   0.957,
+   0.95973
+  ],
+  "sensitivity": {
+   "spread": [
+    0.957,
+    0.95973
+   ],
+   "by_eta": {
+    "0.95700": {
+     "moved": [],
+     "representatives": {
+      "KV-1": "Saturn 20 генератор",
+      "KV-2": "SGT-A05 KB5S генератор",
+      "KV-3": "SGT-100 (5.7 MW) привод",
+      "KV-5": "SGT-300 (9.1 MW) привод",
+      "KV-6": "Mars 100 генератор",
+      "KV-7": "SGT-500 генератор"
+     },
+     "representatives_changed": []
+    },
+    "0.95973": {
+     "moved": [],
+     "representatives": {
+      "KV-1": "Saturn 20 генератор",
+      "KV-2": "SGT-A05 KB5S генератор",
+      "KV-3": "SGT-100 (5.7 MW) привод",
+      "KV-5": "SGT-300 (9.1 MW) привод",
+      "KV-6": "Mars 100 генератор",
+      "KV-7": "SGT-500 генератор"
+     },
+     "representatives_changed": []
+    }
+   }
+  }
+ },
+ "lineup": [
+  {
+   "name": "KV-1",
+   "G_frame_kg_s": 7.36,
+   "G_min_kg_s": 6.2,
+   "span": 0.842,
+   "n": 2,
+   "P_shaft_MW_min": 1.19,
+   "P_shaft_MW_max": 1.26,
+   "w_need_min_kJkg": 154.5,
+   "w_need_max_kJkg": 163.8,
+   "representative": {
+    "model": "Saturn 20",
+    "variant": "генератор",
+    "w_need_kJkg": 163.8,
+    "P_shaft_kW": 1264,
+    "G0_kg_s": 6.43,
+    "G_kg_s": 7.36
+   },
+   "point": {
+    "model": "Saturn 20",
+    "variant": "генератор",
+    "w_need_kJkg": 163.8,
+    "pinned": false,
+    "note": null,
+    "members_above_point": 0
+   },
+   "members": [
+    {
+     "model": "Saturn 20",
+     "variant": "привод",
+     "P_kW": 1185.0,
+     "P_shaft_kW": 1185,
+     "eta_gen": 1.0,
+     "eta_gen_src": "привод: мощность на валу",
+     "G0_kg_s": 6.39,
+     "EGT0_C": 520.0,
+     "w_need_kJkg": 154.5,
+     "G_kg_s": 6.2,
+     "arch": "2В-1Ц",
+     "cool": "U",
+     "T41_C": 900,
+     "w_family_kJkg": 191.2,
+     "kv_1411": "KV-1"
+    },
+    {
+     "model": "Saturn 20",
+     "variant": "генератор",
+     "P_kW": 1210.0,
+     "P_shaft_kW": 1264,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 6.43,
+     "EGT0_C": 505.0,
+     "w_need_kJkg": 163.8,
+     "G_kg_s": 7.36,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 900,
+     "w_family_kJkg": 171.7,
+     "kv_1411": "KV-1"
+    }
+   ],
+   "models": [
+    "Saturn 20"
+   ],
+   "vs_1411": {
+    "representative_1411": "Saturn 20 генератор",
+    "joined": [],
+    "left": []
+   }
+  },
+  {
+   "name": "KV-2",
+   "G_frame_kg_s": 18.3,
+   "G_min_kg_s": 18.16,
+   "span": 0.992,
+   "n": 2,
+   "P_shaft_MW_min": 3.5,
+   "P_shaft_MW_max": 4.18,
+   "w_need_min_kJkg": 156.6,
+   "w_need_max_kJkg": 230.0,
+   "representative": {
+    "model": "SGT-A05 KB5S",
+    "variant": "генератор",
+    "w_need_kJkg": 230.0,
+    "P_shaft_kW": 4178,
+    "G0_kg_s": 15.14,
+    "G_kg_s": 18.16
+   },
+   "point": {
+    "model": "SGT-A05 KB5S",
+    "variant": "генератор",
+    "w_need_kJkg": 230.0,
+    "pinned": false,
+    "note": null,
+    "members_above_point": 0
+   },
+   "members": [
+    {
+     "model": "Centaur 40",
+     "variant": "привод",
+     "P_kW": 3500.0,
+     "P_shaft_kW": 3500,
+     "eta_gen": 1.0,
+     "eta_gen_src": "привод: мощность на валу",
+     "G0_kg_s": 18.62,
+     "EGT0_C": 445.0,
+     "w_need_kJkg": 156.6,
+     "G_kg_s": 18.3,
+     "arch": "2В-1Ц",
+     "cool": "U",
+     "T41_C": 900,
+     "w_family_kJkg": 191.2,
+     "kv_1411": "KV-2"
+    },
+    {
+     "model": "SGT-A05 KB5S",
+     "variant": "генератор",
+     "P_kW": 4000.0,
+     "P_shaft_kW": 4178,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 15.14,
+     "EGT0_C": 560.0,
+     "w_need_kJkg": 230.0,
+     "G_kg_s": 18.16,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 1000,
+     "w_family_kJkg": 230.0,
+     "kv_1411": "KV-2"
+    }
+   ],
+   "models": [
+    "Centaur 40",
+    "SGT-A05 KB5S"
+   ],
+   "vs_1411": {
+    "representative_1411": "SGT-A05 KB5S генератор",
+    "joined": [],
+    "left": []
+   }
+  },
+  {
+   "name": "KV-3",
+   "G_frame_kg_s": 25.55,
+   "G_min_kg_s": 21.38,
+   "span": 0.837,
+   "n": 10,
+   "P_shaft_MW_min": 3.67,
+   "P_shaft_MW_max": 6.06,
+   "w_need_min_kJkg": 163.9,
+   "w_need_max_kJkg": 249.0,
+   "representative": {
+    "model": "SGT-100 (5.7 MW)",
+    "variant": "привод",
+    "w_need_kJkg": 249.0,
+    "P_shaft_kW": 5700,
+    "G0_kg_s": 19.08,
+    "G_kg_s": 22.31
+   },
+   "point": {
+    "model": "Taurus 60",
+    "variant": "генератор",
+    "w_need_kJkg": 230.5,
+    "pinned": true,
+    "note": "главная точка трека: на Taurus 60 построены уровни 1-3 воронки, frame3, SU2 и CalculiX KV-3; по правилу «наибольшая нужная w» представитель KV-3 - SGT-100 5,7 МВт привод (249,0 против 230,5 кДж/кг) - точка KV-3 ждёт решения владельца",
+    "members_above_point": 3
+   },
+   "members": [
+    {
+     "model": "Centaur 40",
+     "variant": "генератор",
+     "P_kW": 3515.0,
+     "P_shaft_kW": 3671,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 18.67,
+     "EGT0_C": 445.0,
+     "w_need_kJkg": 163.9,
+     "G_kg_s": 21.38,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 900,
+     "w_family_kJkg": 171.7,
+     "kv_1411": "KV-3"
+    },
+    {
+     "model": "Centaur 50",
+     "variant": "привод",
+     "P_kW": 4570.0,
+     "P_shaft_kW": 4570,
+     "eta_gen": 1.0,
+     "eta_gen_src": "привод: мощность на валу",
+     "G0_kg_s": 18.51,
+     "EGT0_C": 515.0,
+     "w_need_kJkg": 205.7,
+     "G_kg_s": 21.5,
+     "arch": "2В-1Ц",
+     "cool": "U",
+     "T41_C": 950,
+     "w_family_kJkg": 212.5,
+     "kv_1411": "KV-3"
+    },
+    {
+     "model": "Centaur 50",
+     "variant": "генератор",
+     "P_kW": 4600.0,
+     "P_shaft_kW": 4805,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 18.76,
+     "EGT0_C": 510.0,
+     "w_need_kJkg": 213.4,
+     "G_kg_s": 22.43,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 950,
+     "w_family_kJkg": 214.2,
+     "kv_1411": "KV-3"
+    },
+    {
+     "model": "SGT-100 (5.1 MW)",
+     "variant": "генератор",
+     "P_kW": 5100.0,
+     "P_shaft_kW": 5327,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 19.17,
+     "EGT0_C": 544.0,
+     "w_need_kJkg": 231.6,
+     "G_kg_s": 22.77,
+     "arch": "1В-1Ц",
+     "cool": "U",
+     "T41_C": 1000,
+     "w_family_kJkg": 233.9,
+     "kv_1411": "KV-3"
+    },
+    {
+     "model": "SGT-100 (5.4 MW)",
+     "variant": "генератор",
+     "P_kW": 5400.0,
+     "P_shaft_kW": 5640,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 20.65,
+     "EGT0_C": 549.0,
+     "w_need_kJkg": 227.6,
+     "G_kg_s": 24.11,
+     "arch": "1В-1Ц",
+     "cool": "U",
+     "T41_C": 1000,
+     "w_family_kJkg": 233.9,
+     "kv_1411": "KV-3"
+    },
+    {
+     "model": "SGT-A05 KB7S",
+     "variant": "генератор",
+     "P_kW": 5400.0,
+     "P_shaft_kW": 5640,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 20.94,
+     "EGT0_C": 495.0,
+     "w_need_kJkg": 224.5,
+     "G_kg_s": 25.12,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 975,
+     "w_family_kJkg": 224.6,
+     "kv_1411": "KV-3"
+    },
+    {
+     "model": "SGT-100 (5.7 MW)",
+     "variant": "привод",
+     "P_kW": 5700.0,
+     "P_shaft_kW": 5700,
+     "eta_gen": 1.0,
+     "eta_gen_src": "привод: мощность на валу",
+     "G0_kg_s": 19.08,
+     "EGT0_C": 548.0,
+     "w_need_kJkg": 249.0,
+     "G_kg_s": 22.31,
+     "arch": "2В-1Ц",
+     "cool": "N",
+     "T41_C": 1050,
+     "w_family_kJkg": 255.5,
+     "kv_1411": "KV-3"
+    },
+    {
+     "model": "Taurus 60",
+     "variant": "привод",
+     "P_kW": 5740.0,
+     "P_shaft_kW": 5740,
+     "eta_gen": 1.0,
+     "eta_gen_src": "привод: мощность на валу",
+     "G0_kg_s": 21.27,
+     "EGT0_C": 510.0,
+     "w_need_kJkg": 224.9,
+     "G_kg_s": 24.54,
+     "arch": "2В-1Ц",
+     "cool": "U",
+     "T41_C": 1000,
+     "w_family_kJkg": 233.9,
+     "kv_1411": "KV-3"
+    },
+    {
+     "model": "Taurus 60",
+     "variant": "генератор",
+     "P_kW": 5670.0,
+     "P_shaft_kW": 5922,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 21.41,
+     "EGT0_C": 510.0,
+     "w_need_kJkg": 230.5,
+     "G_kg_s": 25.55,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 1000,
+     "w_family_kJkg": 231.8,
+     "kv_1411": "KV-3"
+    },
+    {
+     "model": "SGT-A05 KB7HE",
+     "variant": "генератор",
+     "P_kW": 5800.0,
+     "P_shaft_kW": 6058,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 21.04,
+     "EGT0_C": 520.0,
+     "w_need_kJkg": 239.9,
+     "G_kg_s": 25.19,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 1000,
+     "w_family_kJkg": 240.5,
+     "kv_1411": "KV-3"
+    }
+   ],
+   "models": [
+    "Centaur 40",
+    "Centaur 50",
+    "SGT-100",
+    "SGT-A05 KB7HE",
+    "SGT-A05 KB7S",
+    "Taurus 60"
+   ],
+   "vs_1411": {
+    "representative_1411": "Taurus 60 генератор",
+    "joined": [],
+    "left": [
+     "Taurus 65 генератор"
+    ]
+   }
+  },
+  {
+   "name": "KV-5",
+   "G_frame_kg_s": 35.68,
+   "G_min_kg_s": 34.65,
+   "span": 0.971,
+   "n": 3,
+   "P_shaft_MW_min": 8.36,
+   "P_shaft_MW_max": 9.1,
+   "w_need_min_kJkg": 234.5,
+   "w_need_max_kJkg": 253.7,
+   "representative": {
+    "model": "SGT-300 (9.1 MW)",
+    "variant": "привод",
+    "w_need_kJkg": 253.7,
+    "P_shaft_kW": 9100,
+    "G0_kg_s": 29.89,
+    "G_kg_s": 35.68
+   },
+   "point": {
+    "model": "SGT-300 (9.1 MW)",
+    "variant": "привод",
+    "w_need_kJkg": 253.7,
+    "pinned": false,
+    "note": null,
+    "members_above_point": 0
+   },
+   "members": [
+    {
+     "model": "SGT-300",
+     "variant": "генератор",
+     "P_kW": 8000.0,
+     "P_shaft_kW": 8356,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 29.7,
+     "EGT0_C": 534.0,
+     "w_need_kJkg": 234.5,
+     "G_kg_s": 35.55,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 1000,
+     "w_family_kJkg": 235.1,
+     "kv_1411": "KV-5"
+    },
+    {
+     "model": "SGT-300 (8.4 MW)",
+     "variant": "привод",
+     "P_kW": 8400.0,
+     "P_shaft_kW": 8400,
+     "eta_gen": 1.0,
+     "eta_gen_src": "привод: мощность на валу",
+     "G0_kg_s": 29.01,
+     "EGT0_C": 490.0,
+     "w_need_kJkg": 241.3,
+     "G_kg_s": 34.65,
+     "arch": "2В-2Ц",
+     "cool": "N",
+     "T41_C": 1025,
+     "w_family_kJkg": 242.4,
+     "kv_1411": "KV-4"
+    },
+    {
+     "model": "SGT-300 (9.1 MW)",
+     "variant": "привод",
+     "P_kW": 9100.0,
+     "P_shaft_kW": 9100,
+     "eta_gen": 1.0,
+     "eta_gen_src": "привод: мощность на валу",
+     "G0_kg_s": 29.89,
+     "EGT0_C": 504.0,
+     "w_need_kJkg": 253.7,
+     "G_kg_s": 35.68,
+     "arch": "2В-2Ц",
+     "cool": "N",
+     "T41_C": 1050,
+     "w_family_kJkg": 255.1,
+     "kv_1411": "KV-5"
+    }
+   ],
+   "models": [
+    "SGT-300"
+   ],
+   "vs_1411": {
+    "representative_1411": "SGT-400 (13 MW version) генератор",
+    "joined": [
+     "SGT-300 (8.4 MW) привод"
+    ],
+    "left": [
+     "Mars 90 генератор",
+     "Mars 90 привод",
+     "SGT-400 (13 MW version) генератор",
+     "SGT-400 (13 MW version) привод"
+    ]
+   }
+  },
+  {
+   "name": "KV-6",
+   "G_frame_kg_s": 50.15,
+   "G_min_kg_s": 46.4,
+   "span": 0.925,
+   "n": 4,
+   "P_shaft_MW_min": 9.86,
+   "P_shaft_MW_max": 11.86,
+   "w_need_min_kJkg": 208.1,
+   "w_need_max_kJkg": 236.1,
+   "representative": {
+    "model": "Mars 100",
+    "variant": "генератор",
+    "w_need_kJkg": 236.1,
+    "P_shaft_kW": 11860,
+    "G0_kg_s": 41.86,
+    "G_kg_s": 50.15
+   },
+   "point": {
+    "model": "Mars 100",
+    "variant": "генератор",
+    "w_need_kJkg": 236.1,
+    "pinned": false,
+    "note": null,
+    "members_above_point": 0
+   },
+   "members": [
+    {
+     "model": "Mars 90",
+     "variant": "привод",
+     "P_kW": 9860.0,
+     "P_shaft_kW": 9860,
+     "eta_gen": 1.0,
+     "eta_gen_src": "привод: мощность на валу",
+     "G0_kg_s": 39.49,
+     "EGT0_C": 465.0,
+     "w_need_kJkg": 208.1,
+     "G_kg_s": 46.4,
+     "arch": "2В-1Ц",
+     "cool": "U",
+     "T41_C": 950,
+     "w_family_kJkg": 212.5,
+     "kv_1411": "KV-5"
+    },
+    {
+     "model": "Mars 90",
+     "variant": "генератор",
+     "P_kW": 9450.0,
+     "P_shaft_kW": 9860,
+     "eta_gen": 0.95842,
+     "eta_gen_src": "паспорт: отношение мощностей GS/MD при одних условиях ISO",
+     "G0_kg_s": 39.49,
+     "EGT0_C": 465.0,
+     "w_need_kJkg": 208.1,
+     "G_kg_s": 47.01,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 950,
+     "w_family_kJkg": 209.7,
+     "kv_1411": "KV-5"
+    },
+    {
+     "model": "Mars 100",
+     "variant": "генератор",
+     "P_kW": 11350.0,
+     "P_shaft_kW": 11860,
+     "eta_gen": 0.957,
+     "eta_gen_src": "паспорт: отношение мощностей GS/MD при одних условиях ISO",
+     "G0_kg_s": 41.86,
+     "EGT0_C": 485.0,
+     "w_need_kJkg": 236.1,
+     "G_kg_s": 50.15,
+     "arch": "1В-2Ц",
+     "cool": "U",
+     "T41_C": 1000,
+     "w_family_kJkg": 236.5,
+     "kv_1411": "KV-6"
+    },
+    {
+     "model": "Mars 100",
+     "variant": "привод",
+     "P_kW": 11860.0,
+     "P_shaft_kW": 11860,
+     "eta_gen": 1.0,
+     "eta_gen_src": "привод: мощность на валу",
+     "G0_kg_s": 41.86,
+     "EGT0_C": 485.0,
+     "w_need_kJkg": 236.1,
+     "G_kg_s": 50.15,
+     "arch": "2В-2Ц",
+     "cool": "U",
+     "T41_C": 1000,
+     "w_family_kJkg": 236.5,
+     "kv_1411": "KV-6"
+    }
+   ],
+   "models": [
+    "Mars 100",
+    "Mars 90"
+   ],
+   "vs_1411": {
+    "representative_1411": "Titan 130 генератор",
+    "joined": [
+     "Mars 90 генератор",
+     "Mars 90 привод"
+    ],
+    "left": [
+     "SGT-400 (15 MW version) генератор",
+     "SGT-400 (15 MW version) привод",
+     "Titan 130 генератор",
+     "Titan 130 привод"
+    ]
+   }
+  },
+  {
+   "name": "KV-7",
+   "G_frame_kg_s": 114.55,
+   "G_min_kg_s": 114.55,
+   "span": 1.0,
+   "n": 1,
+   "P_shaft_MW_min": 19.95,
+   "P_shaft_MW_max": 19.95,
+   "w_need_min_kJkg": 172.7,
+   "w_need_max_kJkg": 172.7,
+   "representative": {
+    "model": "SGT-500",
+    "variant": "генератор",
+    "w_need_kJkg": 172.7,
+    "P_shaft_kW": 19949,
+    "G0_kg_s": 96.26,
+    "G_kg_s": 114.55
+   },
+   "point": {
+    "model": "SGT-500",
+    "variant": "генератор",
+    "w_need_kJkg": 172.7,
+    "pinned": false,
+    "note": null,
+    "members_above_point": 0
+   },
+   "members": [
+    {
+     "model": "SGT-500",
+     "variant": "генератор",
+     "P_kW": 19100.0,
+     "P_shaft_kW": 19949,
+     "eta_gen": 0.95742,
+     "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+     "G0_kg_s": 96.26,
+     "EGT0_C": 376.0,
+     "w_need_kJkg": 172.7,
+     "G_kg_s": 114.55,
+     "arch": "2В-2Ц",
+     "cool": "U",
+     "T41_C": 900,
+     "w_family_kJkg": 174.2,
+     "kv_1411": "KV-7"
+    }
+   ],
+   "models": [
+    "SGT-500"
+   ],
+   "vs_1411": {
+    "representative_1411": "SGT-500 генератор",
+    "joined": [],
+    "left": []
+   }
+  }
+ ],
+ "branch_margin": {
+  "members": [
+   {
+    "model": "SGT-400 (13 MW version)",
+    "variant": "привод",
+    "P_kW": 13400.0,
+    "P_shaft_kW": 13400,
+    "eta_gen": 1.0,
+    "eta_gen_src": "привод: мощность на валу",
+    "G0_kg_s": 38.45,
+    "EGT0_C": 543.0,
+    "w_need_kJkg": 290.4,
+    "G_kg_s": 45.6,
+    "arch": "2В-2Ц",
+    "cool": "K",
+    "T41_C": 1175,
+    "w_family_kJkg": 293.9,
+    "kv_1411": "KV-5"
+   },
+   {
+    "model": "SGT-400 (13 MW version)",
+    "variant": "генератор",
+    "P_kW": 12900.0,
+    "P_shaft_kW": 13474,
+    "eta_gen": 0.95742,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+    "G0_kg_s": 39.33,
+    "EGT0_C": 555.0,
+    "w_need_kJkg": 285.5,
+    "G_kg_s": 47.08,
+    "arch": "1В-2Ц",
+    "cool": "K",
+    "T41_C": 1150,
+    "w_family_kJkg": 286.2,
+    "kv_1411": "KV-5"
+   },
+   {
+    "model": "SGT-400 (15 MW version)",
+    "variant": "генератор",
+    "P_kW": 14300.0,
+    "P_shaft_kW": 14900,
+    "eta_gen": 0.95973,
+    "eta_gen_src": "паспорт: отношение мощностей GS/MD при одних условиях ISO",
+    "G0_kg_s": 43.76,
+    "EGT0_C": 529.0,
+    "w_need_kJkg": 283.7,
+    "G_kg_s": 52.5,
+    "arch": "1В-2Ц",
+    "cool": "K",
+    "T41_C": 1150,
+    "w_family_kJkg": 283.8,
+    "kv_1411": "KV-6"
+   },
+   {
+    "model": "SGT-400 (15 MW version)",
+    "variant": "привод",
+    "P_kW": 14900.0,
+    "P_shaft_kW": 14900,
+    "eta_gen": 1.0,
+    "eta_gen_src": "привод: мощность на валу",
+    "G0_kg_s": 43.76,
+    "EGT0_C": 529.0,
+    "w_need_kJkg": 283.7,
+    "G_kg_s": 52.5,
+    "arch": "2В-2Ц",
+    "cool": "K",
+    "T41_C": 1150,
+    "w_family_kJkg": 283.8,
+    "kv_1411": "KV-6"
+   },
+   {
+    "model": "Taurus 65",
+    "variant": "генератор",
+    "P_kW": 6500.0,
+    "P_shaft_kW": 6789,
+    "eta_gen": 0.95742,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+    "G0_kg_s": 21.0,
+    "EGT0_C": 540.0,
+    "w_need_kJkg": 269.4,
+    "G_kg_s": 25.16,
+    "arch": "2В-2Ц",
+    "cool": "K",
+    "T41_C": 1125,
+    "w_family_kJkg": 269.8,
+    "kv_1411": "KV-3"
+   },
+   {
+    "model": "Taurus 70",
+    "variant": "генератор",
+    "P_kW": 8180.0,
+    "P_shaft_kW": 8544,
+    "eta_gen": 0.95742,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+    "G0_kg_s": 26.45,
+    "EGT0_C": 519.0,
+    "w_need_kJkg": 269.2,
+    "G_kg_s": 31.67,
+    "arch": "1В-2Ц",
+    "cool": "K",
+    "T41_C": 1125,
+    "w_family_kJkg": 269.8,
+    "kv_1411": "KV-4"
+   },
+   {
+    "model": "Titan 130",
+    "variant": "привод",
+    "P_kW": 17500.0,
+    "P_shaft_kW": 17500,
+    "eta_gen": 1.0,
+    "eta_gen_src": "привод: мощность на валу",
+    "G0_kg_s": 55.21,
+    "EGT0_C": 480.0,
+    "w_need_kJkg": 264.1,
+    "G_kg_s": 66.21,
+    "arch": "2В-2Ц",
+    "cool": "N",
+    "T41_C": 1050,
+    "w_family_kJkg": 264.3,
+    "kv_1411": "KV-6"
+   },
+   {
+    "model": "Titan 130",
+    "variant": "генератор",
+    "P_kW": 16530.0,
+    "P_shaft_kW": 17265,
+    "eta_gen": 0.95742,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+    "G0_kg_s": 55.31,
+    "EGT0_C": 490.0,
+    "w_need_kJkg": 260.1,
+    "G_kg_s": 66.12,
+    "arch": "1В-2Ц",
+    "cool": "N",
+    "T41_C": 1050,
+    "w_family_kJkg": 261.1,
+    "kv_1411": "KV-6"
+   }
+  ],
+  "groups_provisional": [
+   {
+    "G_frame_kg_s": 31.67,
+    "G_min_kg_s": 25.16,
+    "members": [
+     "Taurus 65 генератор",
+     "Taurus 70 генератор"
+    ],
+    "w_need_max_kJkg": 269.4
+   },
+   {
+    "G_frame_kg_s": 47.08,
+    "G_min_kg_s": 45.6,
+    "members": [
+     "SGT-400 (13 MW version) привод",
+     "SGT-400 (13 MW version) генератор"
+    ],
+    "w_need_max_kJkg": 290.4
+   },
+   {
+    "G_frame_kg_s": 66.21,
+    "G_min_kg_s": 52.5,
+    "members": [
+     "SGT-400 (15 MW version) генератор",
+     "SGT-400 (15 MW version) привод",
+     "Titan 130 генератор",
+     "Titan 130 привод"
+    ],
+    "w_need_max_kJkg": 283.7
+   }
+  ],
+  "note": "исполнения с нужной w выше простой литой машины - в ветку «с запасом» (отдельный лейн); группы по тому же правилу охвата 75 % расхода - предварительно, состав размеров ветки решает её лейн"
+ },
+ "outside": [
+  {
+   "model": "Mercury 50",
+   "variant": "генератор",
+   "why": "рекуперативная установка (считается отдельно)"
+  },
+  {
+   "model": "SGT-200",
+   "variant": "генератор",
+   "why": "нет данных паспорта: мощность, расход выхлопа, температура выхлопа - поле пустое (нет открытого источника или не опубликовано), нужная w не считается",
+   "src": "gtu_fleet_sgt200.json"
+  },
+  {
+   "model": "SGT-200",
+   "variant": "привод",
+   "why": "нет данных паспорта: мощность, расход выхлопа, температура выхлопа - поле пустое (нет открытого источника или не опубликовано), нужная w не считается",
+   "src": "gtu_fleet_sgt200.json"
+  },
+  {
+   "model": "SGT-500",
+   "variant": "привод",
+   "why": "нет данных паспорта: мощность, расход выхлопа, температура выхлопа - поле пустое (нет открытого источника или не опубликовано), нужная w не считается",
+   "src": "gtu_fleet_sgt500.json"
+  },
+  {
+   "model": "SGT-A05 (mechanical drive)",
+   "variant": "привод",
+   "why": "нет данных паспорта: мощность, расход выхлопа, температура выхлопа - поле пустое (нет открытого источника или не опубликовано), нужная w не считается",
+   "src": "gtu_fleet_sgta05.json"
+  },
+  {
+   "model": "Taurus 70",
+   "variant": "привод",
+   "why": "нет данных паспорта: расход выхлопа, температура выхлопа - поле пустое (нет открытого источника или не опубликовано), нужная w не считается",
+   "src": "gtu_fleet_taurus70.json",
+   "decision_0412": "решение владельца 04.12.2026 относит исполнение к ветке «с запасом»; без открытого источника расхода выхлопа нужная w не считается - в ветку по решению, не по расчёту"
+  }
+ ],
+ "branch_decision": {
+  "decision": 9,
+  "by_calc": 8,
+  "by_decision_no_open_source": [
+   "Taurus 70 привод"
+  ],
+  "calc_not_in_decision": [],
+  "decision_not_placed": [],
+  "ok": true
+ },
+ "coverage": {
+  "closed": 30,
+  "placed": 30,
+  "ok": true,
+  "fleet_records": 36,
+  "outside": 6,
+  "fleet_ok": true
+ },
+ "member_changes": {
+  "rule": "покрытие: нужная w исполнения <= w расчётной точки размера + 0,05; расход: доля G исполнения / G рамки размера, изменение больше 0.001 - хуже (меньше доля - машина дальше от расчётного расхода рамки) или лучше",
+  "n": 22,
+  "covered_worse": 0,
+  "covered_better": 0,
+  "flow_worse": 3,
+  "flow_better": 4,
+  "flow_same": 15,
+  "changed": [
+   {
+    "member": "SGT-300 генератор",
+    "kv_1411": "KV-5",
+    "kv": "KV-5",
+    "w_need_kJkg": 234.5,
+    "covered_1411": true,
+    "covered": true,
+    "flow_share_1411": 0.755,
+    "flow_share": 0.996,
+    "flow": "лучше"
+   },
+   {
+    "member": "SGT-300 (8.4 MW) привод",
+    "kv_1411": "KV-4",
+    "kv": "KV-5",
+    "w_need_kJkg": 241.3,
+    "covered_1411": true,
+    "covered": true,
+    "flow_share_1411": 1.0,
+    "flow_share": 0.971,
+    "flow": "хуже"
+   },
+   {
+    "member": "SGT-300 (9.1 MW) привод",
+    "kv_1411": "KV-5",
+    "kv": "KV-5",
+    "w_need_kJkg": 253.7,
+    "covered_1411": true,
+    "covered": true,
+    "flow_share_1411": 0.758,
+    "flow_share": 1.0,
+    "flow": "лучше"
+   },
+   {
+    "member": "Mars 90 привод",
+    "kv_1411": "KV-5",
+    "kv": "KV-6",
+    "w_need_kJkg": 208.1,
+    "covered_1411": true,
+    "covered": true,
+    "flow_share_1411": 0.986,
+    "flow_share": 0.925,
+    "flow": "хуже"
+   },
+   {
+    "member": "Mars 90 генератор",
+    "kv_1411": "KV-5",
+    "kv": "KV-6",
+    "w_need_kJkg": 208.1,
+    "covered_1411": true,
+    "covered": true,
+    "flow_share_1411": 1.0,
+    "flow_share": 0.937,
+    "flow": "хуже"
+   },
+   {
+    "member": "Mars 100 генератор",
+    "kv_1411": "KV-6",
+    "kv": "KV-6",
+    "w_need_kJkg": 236.1,
+    "covered_1411": true,
+    "covered": true,
+    "flow_share_1411": 0.757,
+    "flow_share": 1.0,
+    "flow": "лучше"
+   },
+   {
+    "member": "Mars 100 привод",
+    "kv_1411": "KV-6",
+    "kv": "KV-6",
+    "w_need_kJkg": 236.1,
+    "covered_1411": true,
+    "covered": true,
+    "flow_share_1411": 0.757,
+    "flow_share": 1.0,
+    "flow": "лучше"
+   }
+  ]
+ },
+ "shortfall": {
+  "rule": "исполнения размера с нужной w больше, чем у расчётной точки размера (+0,05): точка их не закрывает",
+  "before_1411": {
+   "KV-1": [],
+   "KV-2": [],
+   "KV-3": [
+    "SGT-100 (5.1 MW) генератор",
+    "SGT-100 (5.7 MW) привод",
+    "SGT-A05 KB7HE генератор",
+    "Taurus 65 генератор"
+   ],
+   "KV-4": [],
+   "KV-5": [
+    "SGT-400 (13 MW version) привод"
+   ],
+   "KV-6": [
+    "SGT-400 (15 MW version) привод",
+    "SGT-400 (15 MW version) генератор",
+    "Titan 130 привод"
+   ],
+   "KV-7": []
+  },
+  "before_1411_count": 8,
+  "after_point": {
+   "KV-1": [],
+   "KV-2": [],
+   "KV-3": [
+    "SGT-100 (5.1 MW) генератор",
+    "SGT-100 (5.7 MW) привод",
+    "SGT-A05 KB7HE генератор"
+   ],
+   "KV-5": [],
+   "KV-6": [],
+   "KV-7": []
+  },
+  "after_point_count": 3,
+  "after_representative_count": 0
+ },
+ "names_free": [
+  "KV-4"
+ ]
+}

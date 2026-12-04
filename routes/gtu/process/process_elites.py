@@ -14,7 +14,9 @@ FRONT_P_STORE точек; при вытеснении итог зависел б
 колено - владельцу»); колено - точка фронта, наиболее удалённая от хорды между крайними в нормированных осях (knee). Plug&Play и
 сервис - хранятся у каждой точки, «невозможно» в Plug&Play - отказ (process_eval), отбор в сводке - без ограничений; вспомогательный
 список - Plug&Play >= 7 (ревью 04.12.2026: порог деталей frame3 и порог сервиса 6 сняты - решение 1 «порогов заранее не задаём»,
-порог сервиса окном владельца не утверждался; сервис - столбец строки).
+порог сервиса окном владельца не утверждался; сервис - столбец строки). v2.3 (04.12.2026): у точки - флаг «нужен расчёт
+ползучести» (creep) и ресурс по кривой ×2 (life_x2_h); в сводке - best_no_creep и top_no_creep (лучшая точка ниши без флага
+среди сохранённых: лучшая и фронты; вытесненные не видны - нижняя оценка).
 
 Остров = машина: один главный процесс ведёт архив, концепции пакета считаются пулом на все ядра ($NPROC); порядок результатов
 пула фиксирован, поэтому итог острова не зависит от числа процессов. Начальная часть острова i - концепции генератора
@@ -62,7 +64,9 @@ REC_KEYS = ("uid", "fit", "eff", "eff_shaft", "mass", "mass_lo", "mass_hi", "kwk
             # ревью 04.12.2026: граница поставки по выхлопу (решение владельца 3 - оба варианта; пакетный - нижняя граница в fit,
             # верхняя - *_hi), ресурс, утилизация тепла (решение 2 - отдельно от fit)
             "exh", "pkg_dims", "fit_exh_alt", "fit_exh_alt_hi", "fit_pkg_hi", "life_h", "hr_eta_el_orc", "hr_fuel_use120", "hr_fuel_use90",
-            "hr_orc_t", "hr_heat_t")
+            "hr_orc_t", "hr_heat_t",
+            # v2.3 (04.12.2026): флаг ползучести колеса компрессора (creep_cw), ресурс по кривой «минимальная ×2»
+            "creep", "life_x2_h")
 
 
 # =========================================================================== записи и архив ниш
@@ -77,7 +81,8 @@ def compact(rec, genome):
                 exh=rec.get("exh"), pkg_dims=rec.get("needs_pkg_dims"), fit_exh_alt=rec.get("kpd_per_t_exh_alt"),
                 fit_exh_alt_hi=rec.get("kpd_per_t_exh_alt_hi"), fit_pkg_hi=rec.get("kpd_per_t_pkg_hi"), life_h=rec.get("life_hot_h"),
                 hr_eta_el_orc=rec.get("hr_eta_el_orc_pct"), hr_fuel_use120=rec.get("hr_fuel_use120_pct"),
-                hr_fuel_use90=rec.get("hr_fuel_use90_pct"), hr_orc_t=rec.get("hr_orc_module_t"), hr_heat_t=rec.get("hr_heat_module_t"))
+                hr_fuel_use90=rec.get("hr_fuel_use90_pct"), hr_orc_t=rec.get("hr_orc_module_t"), hr_heat_t=rec.get("hr_heat_module_t"),
+                creep=rec.get("creep"), life_x2_h=rec.get("life_hot_min_x2_h"))
 
 
 def _better_best(a, b):
@@ -532,6 +537,28 @@ PNP_MIN = 7.0     # Plug&Play не ниже 7 из 10 для вспомогат�
 # 03.12.2026 п. 1 «порогов заранее не задаём»; порог сервиса окном владельца не утверждался. Сервис - столбец svc строк.
 
 
+NO_CREEP_RULE = ("v2.3 (04.12.2026): лучшие без флага «нужен расчёт ползучести» (creep_cw: колесо компрессора Ti64 при T2 300-400 °C, "
+                 "mass_model creep_check) - в каждой нише лучшая по КПД на тонну из сохранённых точек (лучшая ниши и фронты) с creep = "
+                 "false; точки архивов до v2.3 (creep нет) не входят. Хранится не всё: элита ниши без флага, вытесненная лучшей с "
+                 "флагом и не попавшая во фронты, здесь не видна - нижняя оценка")
+
+
+def no_creep(arch, cells):
+    """[(ниша, точка)] - в каждой нише лучшая по КПД на тонну точка без флага ползучести (creep is False) среди сохранённых (best,
+    front, front_p); по убыванию КПД на тонну"""
+    out = []
+    for c in cells:
+        e = arch.cells[c]
+        pts = [p for p in ([e["best"]] + (e.get("front") or []) + (e.get("front_p") or [])) if p and p.get("creep") is False]
+        if pts:
+            b = pts[0]
+            for p in pts[1:]:
+                if _better_best(p, b):
+                    b = p
+            out.append((c, b))
+    return sorted(out, key=lambda cb: (-cb[1]["fit"], cb[1]["uid"]))
+
+
 def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
     import process_eval as PE
     fc = arch.feasible_cells()
@@ -547,6 +574,7 @@ def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
     ref_parts = reference_parts(kv)
     ordered = sorted(bests, key=lambda cb: (-cb[1]["fit"], cb[1]["uid"]))
     cons = [cb for cb in ordered if (cb[1]["pnp"] or 0) >= PNP_MIN]
+    nc = no_creep(arch, fc)
     by_trl = sorted(bests, key=lambda cb: (-(cb[1]["fit_trl"] or 0), cb[1]["uid"]))
     front = pareto([dict(p, _cell=c) for c, p in allpts])
     # v2: фронт «КПД на тонну - детали» - по нишам и общий (недоминируемые среди фронтов всех ниш), колено - владельцу
@@ -607,6 +635,9 @@ def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
                     qd_score=round(arch.qd(), 2), per_descriptor=cov, front_points=len(allpts)),
         best=_row(ordered[0][1], ordered[0][0]) if ordered else None,
         top=[_row(b, c) for c, b in ordered[:top]],
+        best_no_creep=_row(nc[0][1], nc[0][0]) if nc else None,
+        top_no_creep=dict(rule=NO_CREEP_RULE, n_best_creep=sum(1 for _, b in bests if b.get("creep")),
+                          n_best_unknown=sum(1 for _, b in bests if b.get("creep") is None), rows=[_row(b, c) for c, b in nc[:top]]),
         top_constrained=dict(rule=f"вспомогательный список: Plug&Play >= {PNP_MIN:g}, по КПД на тонну (порогов деталей и сервиса нет - "
                                   f"решение владельца 03.12.2026 п. 1; сервис - столбец svc; детали опорной точки frame3 - {ref_parts})",
                              rows=[_row(b, c) for c, b in cons[:top]]),

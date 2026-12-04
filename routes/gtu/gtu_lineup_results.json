@@ -1,7 +1,7 @@
 {
  "method": "Раскладка исполнений по типоразмерам газогенератора из gtu_family_results.json (сценарий «мягкий», охват 75 % расхода); номер KV-n — место типоразмера по мощности на валу верхнего исполнения (решение владельца 14.11.2026).",
  "software": "python3",
- "date": "2026-11-14",
+ "date": "2026-12-04",
  "inputs": [
   "gtu_family_results.json"
  ],
@@ -191,19 +191,10 @@
   {
    "G_frame_kg_s": 34.6,
    "G_min_kg_s": 31.7,
-   "n": 3,
-   "P_shaft_MW_min": 8.29,
+   "n": 2,
+   "P_shaft_MW_min": 8.4,
    "P_shaft_MW_max": 8.54,
    "members": [
-    {
-     "model": "Taurus 70",
-     "variant": "привод",
-     "P_kW": 8290.0,
-     "P_shaft_kW": 8290,
-     "arch": "2В-2Ц",
-     "cool": "N",
-     "G_kg_s": 32.1
-    },
     {
      "model": "SGT-300 (8.4 MW)",
      "variant": "привод",

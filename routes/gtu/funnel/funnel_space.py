@@ -42,15 +42,56 @@ DATE = "2026-11-14"
 RESULTS = os.path.join(HERE, "gtu_funnel_space_results.json")
 
 # =========================================================================== расчётные точки
-KV = {"KV-3": ("Taurus 60", "генератор"), "KV-1": ("Saturn 20", "генератор"), "KV-6": ("Titan 130", "генератор")}
-FLEET = {"Taurus 60": "gtu_fleet_taurus60.json", "Saturn 20": "gtu_fleet_saturn20.json", "Titan 130": "gtu_fleet_titan130.json"}
+# Решение владельца 04.12.2026 «Линейка по нужной работе, KV-6 по Mars 100» (../gtu_lineup.py -> ../gtu_lineup_w_results.json):
+# точка KV-6 - Mars 100 генераторный (нужная w 236,1 кДж/кг при допуске +20 %; Titan 130 и SGT-400 15 МВт - в ветке «с запасом»,
+# простая литая машина даёт 252-254). KV-1 и KV-3 - прежние точки; KV-3 закреплён за Taurus 60 до решения владельца
+# (gtu_lineup.POINT_PIN: по правилу «наибольшая нужная w» представитель KV-3 - SGT-100 5,7 МВт привод).
+# Переключатель LINEUP (переменная окружения GTU_LINEUP при импорте или set_lineup в работающем процессе): "0412" - точки по
+# решению 04.12.2026, "1411" - точки 14.11.2026 (прежний результат до знака).
+KV_1411 = {"KV-3": ("Taurus 60", "генератор"), "KV-1": ("Saturn 20", "генератор"), "KV-6": ("Titan 130", "генератор")}
+KV_0412 = {"KV-3": ("Taurus 60", "генератор"), "KV-1": ("Saturn 20", "генератор"), "KV-6": ("Mars 100", "генератор")}
+LINEUPS = {"1411": KV_1411, "0412": KV_0412}
+LINEUP_FILE = {"1411": "gtu_lineup_results.json", "0412": "gtu_lineup_w_results.json"}
+LINEUP = os.environ.get("GTU_LINEUP", "0412")
+if LINEUP not in LINEUPS:
+    raise ValueError(f"GTU_LINEUP={LINEUP!r}: допустимо {sorted(LINEUPS)}")
+KV = dict(LINEUPS[LINEUP])
+# Ревью 04.12.2026: множитель КПД генератора с редуктором (0,985·0,972) стоял у любой точки - у приводной (KV-5 в раскладке 0412 -
+# SGT-300 9,1 МВт привод) КПД на стыке занижался на 4,3 %. Переключатель: "1" (по умолчанию) - по исполнению точки (eta_el_pct),
+# "0" - прежнее. В раскладке 1411 все точки генераторные без паспортной пары - отличий нет (проверено).
+ETA_EL_BY_POINT = os.environ.get("GTU_ETA_EL_BY_POINT", "1") != "0"
+
+
+class LineupError(RuntimeError):
+    """точки нет в действующей раскладке: не отказ концепции (KeyError/ValueError ловит оценка), а ошибка запуска - прогон
+    останавливается явно, а не сливается как «0 допустимых»"""
+FLEET = {"Taurus 60": "gtu_fleet_taurus60.json", "Saturn 20": "gtu_fleet_saturn20.json", "Titan 130": "gtu_fleet_titan130.json",
+         "Mars 100": "gtu_fleet_mars100.json", "SGT-100 (5.7 MW)": "gtu_fleet_sgt100.json"}
 _TGT = {}
+
+
+def set_lineup(name):
+    """точки KV по раскладке name ("0412" или "1411") в работающем процессе: KV меняется на месте, кэши точек и замыкания
+    (ключ замыкания - имя KV, а не модель) очищаются; точки KV_EXTRA процесса (blocks/_track) регистрируются заново"""
+    global LINEUP
+    if name not in LINEUPS:
+        raise ValueError(f"раскладка {name!r}: допустимо {sorted(LINEUPS)}")
+    LINEUP = name
+    KV.clear()
+    KV.update(LINEUPS[name])
+    for cache in (_TGT, _CLOSURE, _CANDS, _NOCLOSE):
+        cache.clear()
+    globals().pop("_process_extra_kv", None)
+    return dict(KV)
 
 
 def target(kv):
     """точка из gtu_family_results.json (slots: model + variant), масса двигателя - из паспорта, если есть"""
     if kv in _TGT:
         return _TGT[kv]
+    if kv not in KV:
+        raise LineupError(f"точки {kv} нет в раскладке {LINEUP} (точки воронки {sorted(KV)}): номер вне простой линейки "
+                          "или не воронки; прежние точки 14.11.2026 - GTU_LINEUP=1411")
     model, variant = KV[kv]
     fam = json.load(open(os.path.join(GTU, "gtu_family_results.json"), encoding="utf-8"))
     s = next(x for x in fam["slots"] if x["model"] == model and x["variant"] == variant)
@@ -61,8 +102,28 @@ def target(kv):
              pkg_L=s["pkg"][0], pkg_W=s["pkg"][1], pkg_H=s["pkg"][2], rotors0=1 if s["shafts0"] == "single" else 2,
              engine_kg0=float(kg[0]) if kg else None,
              engine_kg0_note=("масса двигателя другого исполнения той же модели (паспорт fleet)" if kg else "нет в паспорте"))
+    t.update(eta_gen_point(s))
     _TGT[kv] = t
     return t
+
+
+def eta_gen_point(s):
+    """КПД генератора с редуктором точки по паспорту (слот gtu_family: eta_gen, eta_gen_src - решение 04.12.2026, п. f): поле
+    добавляется только если паспортная пара есть; без неё (допущение 0,985·0,972) точка прежняя до поля"""
+    src = str(s.get("eta_gen_src") or "")
+    return dict(eta_gen=float(s["eta_gen"]), eta_gen_src=src) if (s.get("variant") == "генератор" and src.startswith("паспорт")) else {}
+
+
+def eta_el_pct(eta_th, tgt):
+    """КПД на стыке пакета, %: генераторная точка - на клеммах (КПД вала × генератор с редуктором), приводная - на валу.
+    Переключатель ETA_EL_BY_POINT (GTU_ETA_EL_BY_POINT=0 - прежнее: множитель 0,985·0,972 у любой точки). Включённый не меняет
+    генераторную точку без паспортной пары (то же выражение), приводной даёт множитель 1, генераторной с парой - паспортный КПД"""
+    if ETA_EL_BY_POINT:
+        if tgt.get("variant") == "привод":
+            return eta_th * 100
+        if tgt.get("eta_gen"):
+            return eta_th * 100 * tgt["eta_gen"]
+    return eta_th * 100 * 0.985 * 0.972
 
 
 # =========================================================================== оси и архетипы
@@ -2036,7 +2097,7 @@ def model_inputs(c, tgt, perf, g):
     pp = dict(n_out=(g["n"] if c["rotors"] == 1 else tgt["n_pkg"]), n_pkg=tgt["n_pkg"], G=perf["G"], G0=tgt["G0"], EGT=perf["EGT"],
               EGT0=tgt["EGT0"], D_env=g["D_env"], pkg_W=tgt["pkg_W"], pkg_H=tgt["pkg_H"], rotors=c["rotors"], rotors0=tgt["rotors0"],
               cores=c["cores"], inlet=c["inlet"], bear=c["bear"], recup=bool(g["rec"]), recup_integral=bool(c["recup_integral"]),
-              comb=c["comb"], pi=c["pi"], pi0=tgt["pi0"], eta=perf["eta_th"] * 100 * 0.985 * 0.972, eta0=tgt["eta0"],
+              comb=c["comb"], pi=c["pi"], pi0=tgt["pi0"], eta=eta_el_pct(perf["eta_th"], tgt), eta0=tgt["eta0"],
               module_kg_max=max(x["mass_kg"] for x in mods), engine_kg0=tgt["engine_kg0"], case_arch=case)
     mk = dict(parts=g["parts_mk"], techs=sorted(set(techs(c)) | set(MK.techs_v21(c, g))))
     return bom, sv, pp, mk
@@ -2347,7 +2408,7 @@ def evaluate(i, n, kv="KV-3", seed=SEED, detail=False):
                rules=rules if detail else [r for r in rules if not r["ok"]],
                rules_passed=[r["code"] for r in rules if r["ok"]])
     if g:
-        rec["perf"] = dict(eta_th_shaft=round(perf["eta_th"] * 100, 2), eta_el=round(perf["eta_th"] * 100 * 0.985 * 0.972, 2),
+        rec["perf"] = dict(eta_th_shaft=round(perf["eta_th"] * 100, 2), eta_el=round(eta_el_pct(perf["eta_th"], tgt), 2),
                            w_kJkg=round(perf["w"], 1), G=round(perf["G"], 3), dG_pct=round((perf["G"] / tgt["G0"] - 1) * 100, 1),
                            EGT=round(perf["EGT"], 1), dEGT=round(perf["EGT"] - tgt["EGT0"], 1), T2=round(perf["T2"], 1),
                            T5=round(perf["T5"], 1), eta_t=round(perf["eta_gg"], 4),
@@ -2428,10 +2489,11 @@ def _sha(p):
 
 
 def inputs():
-    files = ["gtu_family_results.json", "gtu_lineup_results.json", "gtu_explore.py", "gtu_cycle.py", "frame3/frame3_point_results.json",
-             "fleet/gtu_fleet_taurus60.json", "fleet/gtu_fleet_saturn20.json", "fleet/gtu_fleet_titan130.json", "platform/fea/materials.json"]
+    files = ["gtu_family_results.json", LINEUP_FILE[LINEUP], "gtu_explore.py", "gtu_cycle.py", "frame3/frame3_point_results.json"] + \
+        [f"fleet/{FLEET[KV[kv][0]]}" for kv in ("KV-3", "KV-1", "KV-6")] + ["platform/fea/materials.json"]
     fields = {"gtu_family_results.json": "slots[model, variant=генератор]: P_shaft_kW, G_air, EGT0, eta0, rpm0, PR0, pkg, shafts0",
-              "gtu_lineup_results.json": "lineup[name=KV-1/KV-3/KV-6].members - проверка принадлежности расчётных точек",
+              LINEUP_FILE[LINEUP]: "lineup[name=KV-1/KV-3/KV-6].members - проверка принадлежности расчётных точек",
+              "fleet/gtu_fleet_mars100.json": "engine_kg - нет",
               "gtu_explore.py": "таблицы h, s0, T_h, T_s, far_for, bfrac, Rg, eta_axial; LIM - через make_model",
               "gtu_cycle.py": "сверка _core с cycle() в --selfcheck",
               "frame3/frame3_point_results.json": "stage1/stage2: φ 0,040 и 0,028, поправки КПД -> коэффициент PHI_PENALTY; turbine: htr последней ступени",
@@ -2497,7 +2559,7 @@ SELF_WORKERS = 4
 
 def selfcheck(out_path=RESULTS, closure_all=False):
     t0 = time.time()
-    lineup = json.load(open(os.path.join(GTU, "gtu_lineup_results.json"), encoding="utf-8"))["lineup"]
+    lineup = json.load(open(os.path.join(GTU, LINEUP_FILE[LINEUP]), encoding="utf-8"))["lineup"]
     member = {kv: any(m["model"] == KV[kv][0] and m["variant"] == KV[kv][1] for f in lineup if f["name"] == kv for m in f["members"])
               for kv in KV}
     res = dict(title="Воронка KV, уровень 0, часть 1: пространство поиска и модели оценки - отладка на малой выборке",

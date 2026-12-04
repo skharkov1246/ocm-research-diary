@@ -569,6 +569,33 @@ def set_v22(on=True, **only):
     return old
 
 
+V23_REC = dict(creep=True)     # v2.3: поле creep записи (флаг ползучести колеса компрессора, creep_cw) - для сводок best_no_creep
+#                                (process_elites.no_creep); выключено - запись без поля, как до v2.3
+
+
+def v23_switches():
+    """переключатели v2.3 (04.12.2026, blocks/turbine.V23): life_x2 - правило life_hot по кривой «минимальная ×2» (решение владельца
+    04.12.2026; выключено - типовая кривая, как v2.2), ngv_x2 - предел металла неохлаждаемого СА по той же кривой (решение: «одна для
+    турбины и каналов охлаждения»), radial_x2 - предел T41 неохлаждаемого радиального литого колеса (900 °C на 25 000 ч) по той же
+    кривой, sc_st1 - монокристаллическая 1-я ступень профиля «sc» (выключено - профиль «sc» = simple_plus с
+    осевой турбиной класса K и колесом K418), sc_an2_ccx - напряжение монокристаллической лопатки 1-й ступени с поправкой формы по
+    CalculiX (предел AN² по CalculiX); creep_rec (V23_REC) - поле creep записи (флаг «нужен расчёт ползучести» - сводки
+    best_no_creep). Все выключены - числа и записи v2.2 без отличий (README процесса, раздел v2.3)"""
+    from blocks import turbine as b_turb
+    sw = {f"v23_{k}": (b_turb.V23, k) for k in b_turb.V23}
+    sw.update({f"v23_{k}_rec": (V23_REC, k) for k in V23_REC})
+    return sw
+
+
+def set_v23(on=True, **only):
+    """set_v23(False) - правки v2.3 выключены; set_v23(True, v23_sc_st1=False) - все включены, кроме заданных. Возврат прежних"""
+    old = {}
+    for k, (d, key) in v23_switches().items():
+        old[k] = d[key]
+        d[key] = only.get(k, on)
+    return old
+
+
 def set_v2_rules(**kw):
     """set_v2_rules(m2=False, life=True, ...) - включить / выключить правила v2; возврат прежних значений"""
     sw, old = v2_rule_switches(), {}
@@ -626,6 +653,11 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
     rec.update(eff_shaft=r.get("eff_shaft"), eff_el=r.get("eff_el"), G_air=r.get("G_air"), EGT_C=r.get("EGT_C"),
                violation=r.get("violation"), warnings=r.get("warnings", []), nt=r.get("nt"), npt=r.get("npt"),
                life_hot_h=(r.get("life_hot") or {}).get("h"), n_cooled=(r.get("life_hot") or {}).get("n_cooled"))
+    lf = r.get("life_hot") or {}
+    if lf.get("curve"):                     # v2.3: ресурс по кривой вердикта «минимальная ×2»; life_hot_h - типовая (справочно)
+        rec.update(life_curve=lf["curve"], life_hot_min_x2_h=lf.get("h_min_x2"))
+    if lf.get("sc_st1"):                    # v2.3: монокристаллическая 1-я ступень - запас по пределу AN² (таблица, оценка)
+        rec.update(mat_st1=lf["sc_st1"]["mat"], sc_an2_margin=lf["sc_st1"]["AN2_margin"])
     if r.get("rotor_joint"):                # v2.2: стык сборного ротора - вариант гена и действующий вид
         rj = r["rotor_joint"]
         rec.update(rjoint=rj["gene"], rjoint_used=rj["used"], rjoint_bolted=len(rj["joints"]))
@@ -687,7 +719,8 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
         flags.append(note)
     flags += [x["text"] for x in r["rules"] if not x["ok"] and x["code"] in ("rotor_dynamics", "pt1_su2", "rjoint_bolt_holes",
                                                                            "rjoint_pt_bore", "purge_pt_pressure", "purge_pt_stage1")]
-    flags += [x["text"] for x in r["rules"] if not x["ok"] and x.get("soft") and x["code"].startswith("creep_cw")]   # v2.1: creep_check
+    creep = [x["text"] for x in r["rules"] if not x["ok"] and x.get("soft") and x["code"].startswith("creep_cw")]
+    flags += creep                          # v2.1: creep_check
     if m.get("case_T_over"):                # ревью 04.12.2026 (mass_model case_limit): корпус выше предела материала - пометка
         flags.append("корпус выше предела материала каталога (нужен расчёт или другой сплав): " + "; ".join(m["case_T_over"])[:300])
     kpt = m["kpd_per_t"]
@@ -698,6 +731,8 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
                fit_trl=round(kpt * rec["k_trl"], 4), L_engine=m["dims"]["L_engine"], D_case_max=m["dims"]["D_case_max"],
                mass_notes=m["notes"])
     rec.update(_v2_fields(C, r, m))
+    if V23_REC["creep"]:                    # v2.3: флаг «нужен расчёт ползучести» (колесо Ti64, T2 300-400 °C) - сводки best_no_creep
+        rec["creep"] = bool(creep)
     rec.update(HR.record_fields(r))         # решение владельца 03.12.2026 п. 2: ТЭЦ / ORC отдельно, в отбор не входит
     if flags:
         rec["flags"] = flags
@@ -713,7 +748,7 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
 def reference_concepts():
     """опорные концепции: точка frame3 (блоки reference.frame3_concept) в четырёх семьях изготовления; та же с рекуператором и
     подогревом (как пример модели массы); быстроходный и радиальный варианты"""
-    from blocks import reference as REF
+    from blocks import reference as REF, turbine as b_turb
     base = REF.frame3_concept()
     out = []
     for mk in PS.MAKE_KEYS:
@@ -724,7 +759,7 @@ def reference_concepts():
         C["compressor"]["make"] = M["comp_make"]
         tmat = "SC" if M["turb_make"] == "литьё" else "Haynes282"
         hmat = "K438" if M["hot_make"] == "литьё" else "Haynes282"
-        tl = T.MK().t41_limit("О", "U", tmat, M["turb_make"], hmat)[0]
+        tl = b_turb.t41_limit_t(dict(type="О", cool="U", mat=tmat, make=M["turb_make"], hot_mat=hmat))[0]   # v2.3: СА по кривой вердикта
         C["turbine"].update(make=M["turb_make"], hot_make=M["hot_make"], mat=tmat, hot_mat=hmat, t41=min(1000.0, tl))
         C["build"].update(comb_make=M["comb_make"], case_make=M["case_make"], case="разъём" if mk == "традиционная" else "картридж")
         C.setdefault("fuel", dict(prep="нет"))

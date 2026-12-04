@@ -476,7 +476,7 @@ def evaluate_point(c, tgt):
     lay = layout(c, tgt, perf, g, sol, rec)
     bom, sv, pp, mk = FS.model_inputs(c, tgt, perf, g)
     pr, sr, ppr, mr = PM.count(bom), SM.score(sv), PP.score(pp), MK.score(mk)
-    eta_el = perf["eta_th"] * 100 * 0.985 * 0.972
+    eta_el = FS.eta_el_pct(perf["eta_th"], tgt)
     s_eta = L0.s_eta_of(eta_el, tgt["eta0"])
     V_bay = min(tgt["pkg_W"], tgt["pkg_H"]) ** 2 * tgt["pkg_L"] * L0.BAY_L_FRAC
     s_size = L0.s_size_of(lay["envelope"]["V"], V_bay)

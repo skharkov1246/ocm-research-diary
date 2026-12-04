@@ -45,12 +45,21 @@ description: Паспорта и посадочные размеры устан�
    таблицы «Performance data for simple cycle power generation», «Performance data for mechanical drive»
    и «Physical dimensions and weight» на странице модели; плакат `Poster-SGT…` и брошюра
    `GT-Portfolio-Brochure` (ссылки — в HTML страниц SGT-100, -300, -400).
-2. Solar Turbomachinery Package Specification (код в колонтитуле: `TPS70CSMD/715` — Taurus 70
-   Compressor Set and Mechanical Drive; код генераторных TPS не проверен): ступени, частоты, масса узла
-   двигателя, салазки. В TPS — запрет распространения
-   за пределы организации прямого заказчика и пометка «Caterpillar Confidential Green». Репозиторий
-   открытый: число, которого нет в листах данных и на страницах, из TPS не вносить до решения
-   владельца — строка в `gaps` («есть в TPS…, ждёт решения»); текст и таблицы TPS не копировать.
+2. Solar Turbomachinery Package Specification (TPS; код в колонтитуле, например `TPS70CSMD/309` —
+   Taurus 70 Compressor Set and Mechanical Drive, 2009; код генераторных TPS не проверен): ступени, частоты,
+   масса узла двигателя, салазки. Редакция с пометкой конфиденциальности (Confidential) — закрытая: в
+   репозиторий не попадают ни её номер, ни ссылка, ни числа, ни текст (решение владельца 04.12.2026
+   «вычистить номер и числа»; страж —
+   `routes/gtu/funnel/test_models.py::test_no_closed_oem_document_ids_in_tracked_files`). Копии TPS в
+   открытом доступе на manualsdir (`TPS60CSMD/309`, `TPS70CSMD/309`, `TPS250GS/908`) пометки
+   конфиденциальности не несут, но на стр. 2 каждой — запрет распространения: «such customers shall not
+   distribute any part of this Turbomachinery Package Specification outside their own organizations»
+   (проверено 04.12.2026). Считать ли такие копии открытым источником — решает владелец (вопрос открыт).
+   До решения: число, которого нет в листах данных и на страницах изготовителя, из TPS не вносить —
+   строка в `gaps` («есть в TPS…, ждёт решения»); текст и таблицы TPS не копировать; выдержки, которые уже
+   лежат в паспортах (Taurus 60 и Taurus 70, записи MD; масса узла двигателя в `process/mass/mass_db.json`),
+   не расширять. Число, которого нет ни в одном открытом источнике, — `null` и строка в `gaps` («нет
+   открытого источника»).
 3. Третьи стороны (ETN Global, Forecast International, дилеры, копии на scribd, manualmachine,
    DirectIndustry, archive.org) — только второй способ сверки, в `doc` — «третья сторона».
 
@@ -178,7 +187,8 @@ Rotation») — писать дословно, вид — `null`. Остальн
 - Воздух и выхлоп не сходятся на одном листе: Centaur 40 GS (DS40GS/1112) — воздух 18,4 кг/с, выхлоп
   68 365 кг/ч = 18,99 кг/с (+3,2 %), а топливо по мощности и HR листа — около 1,4 % воздуха (LHV метана
   50 МДж/кг — допущение). Причина не установлена; в `gtu_family.py` идёт выхлоп.
-- Чужие метаданные PDF: у `TPS70CSMD/715` заголовок «Taurus 60 Generator Set»; документ — по колонтитулу.
+- Документ определять по колонтитулу, а не по заголовку в метаданных PDF: заголовок метаданных бывает от
+  другой модели.
 - Подозрительное на листе: Saturn 20 MD (DS20MD/1109) — газогенератор «Max. Speed: 15,000 rpm»,
   силовая турбина «22,300 rpm», а у одновального GS (DS20PG/0113) турбина «Max. Speed: 22,300 rpm».
   Возможна перестановка — `conflicts` до второго источника.
@@ -250,7 +260,8 @@ F=$(ls fleet/gtu_fleet_*.json | grep -v _prelim)
 
 - Solar на CDN: https://s7d2.scene7.com/is/content/Caterpillar/C10550201 (DS40GS/1112, Centaur 40 GS),
   …/C10550212 (DS20MD/1109, Saturn 20 MD), …/C10550179 (DS20PG/0113, Saturn 20 GS), …/C10550195 (DS60PG/0113,
-  Taurus 60 GS), …/C10660338 (TPS70CSMD/715 — только структура и примечания).
+  Taurus 60 GS); TPS70CSMD/309 (Taurus 70 CS/MD, 2009) — https://www.manualsdir.com/manuals/66910/caterpillar-taurus-70.html
+  (страницы 2–83 перечитаны 04.12.2026; на стр. 2 — запрет распространения, п. 2).
 - Siemens: https://www.siemens-energy.com/global/en/home/products-services/product/sgt-100.html, …/sgt-300.html,
   …/sgt-400.html, https://www.siemens-energy.com/us/en/home/products-services/product/sgt-400.html,
   https://www.siemens-energy.com/global/en/home/products-services/service/sgt-500-gas-turbine.html,

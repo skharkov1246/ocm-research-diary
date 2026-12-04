@@ -28,11 +28,14 @@ def recs(cfg):
 
 
 def test_records_loaded_and_classified(recs, cfg):
-    assert len(recs) == 32                          # все записи паспортов с мощностью, КПД, π, расходом и T выхлопа
+    # все записи паспортов с мощностью, КПД, π, расходом и T выхлопа; 32 -> 31 с 04.12.2026: у Taurus 70 MD (редакция 8290 кВт)
+    # нет открытых расхода и T выхлопа (чистка закрытого документа, решение владельца)
+    assert len(recs) == 31
+    assert "taurus70:MD" not in recs and "taurus70:GS" in recs
     cls = [r["cls"] for r in recs.values()]
     assert cls.count("calibration") == len(cfg["records"]["calibration"]) == 2
     assert cls.count("related") == len(cfg["records"]["related"]) == 4
-    assert cls.count("independent") == 26
+    assert cls.count("independent") == 25
     assert [r["id"] for r in recs.values() if r["recuperated"]] == ["mercury50:GS"]
     for r in recs.values():
         assert r["shafts"] in ("single", "two", "three"), r["id"]
@@ -121,7 +124,7 @@ def test_results_file_complete_and_csv_consistent(cfg):
     res = json.load(open(RES))
     for k in ("method", "software", "date", "inputs"):
         assert res[k]
-    assert res["date"] == "2026-11-14"
+    assert res["date"] == "2026-12-04"
     P = res["primary_variant"]
     assert P == "interp"
     keys = {v["key"] for v in cfg["variant"]}

@@ -432,12 +432,13 @@ def trl_rec(key):
     return TRL[key]
 
 
-def ngv_basis_T(mat):
-    """металл неохлаждаемого СА сплава mat на общем базисе NGV_BASIS, °C (оценка; LMP по точкам NGV_RUPTURE) или None"""
+def ngv_basis_T(mat, life_factor=1.0):
+    """металл неохлаждаемого СА сплава mat на общем базисе NGV_BASIS, °C (оценка; LMP по точкам NGV_RUPTURE) или None.
+    life_factor - срок NGV_BASIS['life_h'] × множитель (перебор процесса v2.3: кривая «минимальная ×2» - 2; по умолчанию 1 - как было)"""
     d = NGV_RUPTURE.get(mat)
     if not d:
         return None
-    C, tb, S = NGV_BASIS["C"], NGV_BASIS["life_h"], NGV_BASIS["sigma_MPa"]
+    C, tb, S = NGV_BASIS["C"], NGV_BASIS["life_h"] * life_factor, NGV_BASIS["sigma_MPa"]
     L = sorted((((T + 273.15) * (C + math.log10(d["life_h"]))), math.log(sg)) for T, sg in d["pts"])
     L.sort(key=lambda x: x[1])
     y = math.log(S)
@@ -447,13 +448,15 @@ def ngv_basis_T(mat):
     return round(lmp / (C + math.log10(tb)) - 273.15, 1)
 
 
-def ngv_limit(mat_hot):
+def ngv_limit(mat_hot, life_factor=1.0):
     """газ перед неохлаждаемым сопловым аппаратом, °C, и основание: v2 - класс U (1000 °C); v2.1 - металл СА сплава mat_hot на 25 000 ч
     (без неравномерности поля на выходе камеры - pattern factor камеры не учитывается); ревью 04.12.2026 (ngv_basis) - один базис
-    для всех сплавов (NGV_BASIS)"""
+    для всех сплавов (NGV_BASIS). life_factor - множитель срока базиса (перебор процесса v2.3, кривая «минимальная ×2»: 25 000 ч по
+    минимальной = 50 000 ч по типовой; по умолчанию 1 - как было; базис v2.1 T_role без ngv_basis им не пересчитывается)"""
     if V21_MAT["ngv_alloy"] and V21_MAT["ngv_basis"] and mat_hot in NGV_RUPTURE:
-        T, d = ngv_basis_T(mat_hot), NGV_RUPTURE[mat_hot]
-        return T, (f"неохлаждаемый СА {mat_hot}: металл {T:.0f} °C (оценка: LMP C = 20, {NGV_BASIS['life_h']:.0f} ч, разрушение "
+        T, d = ngv_basis_T(mat_hot, life_factor), NGV_RUPTURE[mat_hot]
+        lf = "" if life_factor == 1.0 else f" = {NGV_BASIS['life_h']:.0f} ч по минимальной кривой (типовая, срок ×{life_factor:g})"
+        return T, (f"неохлаждаемый СА {mat_hot}: металл {T:.0f} °C (оценка: LMP C = 20, {NGV_BASIS['life_h'] * life_factor:.0f} ч{lf}, разрушение "
                    f"{NGV_BASIS['sigma_MPa']:.0f} МПа; точки - {d['status']}: {d['src']}{'; ' + d['note'] if d.get('note') else ''}); "
                    "без pattern factor камеры")
     if V21_MAT["ngv_alloy"]:
@@ -675,13 +678,21 @@ def rotor_cooled(cool, m_tw):
 AX_BLADE_K418_GAS = 907.0      # ревью 04.12.2026 (ax_blade_k418): газ T41 неохлаждаемой вставной осевой лопатки K418, °C (оценка)
 
 
-def t41_limit(turb, cool, mat_tw, m_tw, mat_hot=None, fea_inlet_ok=False):
+def life_shift_T(T_C, life_factor, life_h=25000.0, C=20.0):
+    """температура, при которой срок life_h × life_factor даёт тот же параметр Ларсона - Миллера (C), что срок life_h при T_C, °C
+    (перебор процесса v2.3: предел «на 25 000 ч» по минимальной кривой = 50 000 ч по типовой; оценка - одна LMP для сплава)"""
+    return round((T_C + 273.15) * (C + math.log10(life_h)) / (C + math.log10(life_h * life_factor)) - 273.15, 1)
+
+
+def t41_limit(turb, cool, mat_tw, m_tw, mat_hot=None, fea_inlet_ok=False, ngv_life_factor=1.0, wheel_life_factor=1.0):
     """наибольшая температура газа перед рабочим колесом T41, C: меньшее из пределов соплового аппарата и колеса.
     v2.1: mat_hot - сплав неохлаждаемого СА (класс U: предел сплава, V21_MAT['ngv_alloy']); fea_inlet_ok - расчёт CalculiX показал
-    σ на входе радиального колеса <= 60-110 МПа (тогда 950 + dT_cap, иначе 900 + dT_cap на 25 000 ч, V21_MAT['t41_radial'])"""
+    σ на входе радиального колеса <= 60-110 МПа (тогда 950 + dT_cap, иначе 900 + dT_cap на 25 000 ч, V21_MAT['t41_radial']);
+    ngv_life_factor - множитель срока предела металла неохлаждаемого СА (ngv_limit; перебор процесса v2.3), wheel_life_factor -
+    множитель срока предела 900 °C неохлаждаемого радиального литого колеса (life_shift_T, LMP C = 20); по умолчанию 1 - как было"""
     ngv, nb = NGV_T41[cool]
     if cool == "U" and mat_hot is not None and V21_MAT["ngv_alloy"]:
-        ngv, nb = ngv_limit(mat_hot)
+        ngv, nb = ngv_limit(mat_hot, ngv_life_factor)
     if mat_tw == "Si3N4":
         rot, rb = 1350.0, "оценка: керамическое колесо, цель CGT302 1350 C (по выдержке поиска)"
     elif rotor_cooled(cool, m_tw):
@@ -704,6 +715,11 @@ def t41_limit(turb, cool, mat_tw, m_tw, mat_hot=None, fea_inlet_ok=False):
         elif turb == "Р" and V21_MAT["t41_radial"] and not fea_inlet_ok:
             rot, rb = 900.0 + dT_cap(mat_tw), ("неохлаждаемое радиальное литое колесо: T41 900 °C для K418 на 25 000 ч со сдвигом dT_cap "
                                                "сплава (оценка каталога); 950 - только при расчёте CalculiX σ на входе <= 60-110 МПа")
+            if wheel_life_factor != 1.0:
+                t0 = life_shift_T(900.0, wheel_life_factor, NGV_BASIS["life_h"], NGV_BASIS["C"])
+                rot = t0 + dT_cap(mat_tw)
+                rb += (f"; 25 000 ч по минимальной кривой (типовая, срок ×{wheel_life_factor:g}): 900 -> {t0:.1f} °C по LMP C = "
+                       f"{NGV_BASIS['C']:.0f} (оценка)")
         else:
             rot, rb = 950.0 + dT_cap(mat_tw), "LIM T_rad_max 950 C для литого K418 со сдвигом dT_cap сплава"
     return (ngv, nb) if ngv <= rot else (rot, rb)

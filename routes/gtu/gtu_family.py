@@ -37,8 +37,16 @@ SCEN = {   # допуск: прирост расхода через вход и 
 }
 D2_MAX = 0.90                    # м, наибольшая поковка титанового колеса (принято)
 RECUP = ("Mercury",)             # рекуперативные установки: рекуператор пакета сохраняется, считаются отдельно
-ETA_GEN = 0.972 * 0.985          # генератор и редуктор: перевод кВт на клеммах в кВт на валу двигателя
+ETA_GEN = 0.972 * 0.985          # генератор и редуктор: перевод кВт на клеммах в кВт на валу двигателя (допущение)
 FAR = 0.017                      # доля топлива в расходе выхлопа (оценка): расход воздуха = выхлоп / (1 + FAR)
+# Решение владельца 04.12.2026 («Линейка по нужной работе», п. f): КПД генератора с редуктором - по паспортам. Где у одной
+# машины есть генераторное (GS/PG) и приводное (MD) исполнения при одних условиях ISO - тот же двигатель в той же точке:
+# та же схема валов, тот же расход и температура выхлопа, тот же расход топлива (мощность × удельный расход тепла), -
+# КПД генератора с редуктором = отношение мощностей GS/MD (вторая проверка - отношение удельных расходов тепла MD/GS).
+# Где пары нет - ETA_GEN (допущение 0,972·0,985), с пометкой в слоте. Переключатель: False - прежний расчёт (ETA_GEN у всех
+# генераторных исполнений), результат совпадает с прежним до знака (проверено: gtu_family_results.json, 0 отличий кроме даты).
+ETA_GEN_PASSPORT = os.environ.get("GTU_ETA_GEN_PASSPORT", "1") != "0"
+PAIR_TOL = dict(exh_rel=0.002, egt_K=1.0, fuel_rel=0.002)   # «одни условия»: выхлоп ±0,2 %, его температура ±1 K, топливо ±0,2 %
 
 
 def _run(args):
@@ -100,8 +108,64 @@ def stages_sum(v):
     return sum(int(x) for x in re.findall(r"\b\d+\b", s) if int(x) < 30)
 
 
+def _shafts_kind(v):
+    return str(v or "").strip().lower().split()[0] if v else ""
+
+
+def eta_gen_pairs(paths, tol=None):
+    """КПД генератора с редуктором по паспортам: пары GS/PG и MD одной модели при одних условиях ISO (PAIR_TOL).
+    Возвращает {модель: запись пары}; пары, не прошедшие условия, - тоже, с ok=False и причиной (для показа разброса)."""
+    tol = dict(PAIR_TOL, **(tol or {}))
+    out = {}
+    for p in paths:
+        d = json.load(open(p))
+        recs = [dict(r, model=r.get("model") or (d.get("model") if isinstance(d, dict) else None))
+                for r in (d.get("models", d.get("records", [])) if isinstance(d, dict) else d)]
+        for g in recs:
+            if not str(g.get("variant", "")).upper().startswith(("GS", "PG")):
+                continue
+            for m in recs:
+                if m["model"] != g["model"] or not str(m.get("variant", "")).upper().startswith("MD"):
+                    continue
+                Pg, Pm = num(g.get("power_kW")), num(m.get("power_kW"))
+                Wg, Wm = num(g.get("exh_flow_kg_s")), num(m.get("exh_flow_kg_s"))
+                Tg, Tm = num(g.get("exh_temp_C")), num(m.get("exh_temp_C"))
+                Hg, Hm = num(g.get("heat_rate_kJ_kWh")), num(m.get("heat_rate_kJ_kWh"))
+                if not all((Pg, Pm, Wg, Wm, Tg, Tm, Hg, Hm)):
+                    # пары не сравнить: в итог - только какие поля пусты (числа записей не переносятся: пустое поле паспорта -
+                    # нет открытого источника или не опубликовано; чистка закрытого документа 04.12.2026)
+                    miss = [f"{nm} {vk}" for vk, vals in (("GS", (Pg, Wg, Tg, Hg)), ("MD", (Pm, Wm, Tm, Hm)))
+                            for nm, v in zip(("мощность", "расход выхлопа", "температура выхлопа", "удельный расход тепла"), vals) if not v]
+                    out.setdefault(g["model"], dict(model=g["model"], src=os.path.basename(p), ok=False,
+                                                    why="нет данных для сравнения: " + ", ".join(miss)))
+                    continue
+                why = []
+                if _shafts_kind(g.get("shafts")) != _shafts_kind(m.get("shafts")):
+                    why.append(f"разные схемы валов ({_shafts_kind(g.get('shafts'))} / {_shafts_kind(m.get('shafts'))})")
+                if abs(Wg / Wm - 1) > tol["exh_rel"]:
+                    why.append(f"расход выхлопа {Wg} / {Wm} кг/с")
+                if abs(Tg - Tm) > tol["egt_K"]:
+                    why.append(f"температура выхлопа {Tg:g} / {Tm:g} °C")
+                if abs(Pg * Hg / (Pm * Hm) - 1) > tol["fuel_rel"]:
+                    why.append(f"расход топлива отличается на {(Pg * Hg / (Pm * Hm) - 1) * 100:+.2f} %")
+                out[g["model"]] = dict(model=g["model"], src=os.path.basename(p), P_gen_kW=Pg, P_md_kW=Pm,
+                                       eta=round(Pg / Pm, 5), eta_hr=round(Hm / Hg, 5), exh_kg_s=[Wg, Wm], egt_C=[Tg, Tm],
+                                       fuel_rel_pct=round((Pg * Hg / (Pm * Hm) - 1) * 100, 4), ok=not why,
+                                       why="; ".join(why) or None)
+    return out
+
+
+def eta_gen_of(model, pairs):
+    """(КПД генератора с редуктором, источник) генераторного исполнения модели: паспортная пара или допущение ETA_GEN"""
+    pr = pairs.get(model)
+    if pr and pr["ok"]:
+        return pr["eta"], "паспорт: отношение мощностей GS/MD при одних условиях ISO"
+    return ETA_GEN, "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)"
+
+
 def slots(paths):
     out = []
+    pairs = eta_gen_pairs(paths) if ETA_GEN_PASSPORT else {}
     for p in paths:
         d = json.load(open(p))
         for r in d.get("models", d.get("records", [])) if isinstance(d, dict) else d:
@@ -112,7 +176,8 @@ def slots(paths):
                 continue
             var = str(r.get("variant", "")).upper()
             gen = var.startswith(("GS", "PG"))
-            Psh = P / ETA_GEN if gen else P
+            eg, eg_src = eta_gen_of(r["model"], pairs) if (gen and ETA_GEN_PASSPORT) else (ETA_GEN, None)
+            Psh = P / eg if gen else P
             out.append(dict(model=r["model"], variant="генератор" if gen else "привод", P_kW=P, P_shaft_kW=round(Psh),
                             G_air=round(G / (1 + FAR), 2), EGT0=T, eta0=num(r.get("eff_pct")), rpm0=rpm_of(r),
                             shafts0=r.get("shafts"), PR0=num(r.get("PR")), comp0=r.get("comp_stages"), turb0=r.get("turb_stages"),
@@ -120,6 +185,8 @@ def slots(paths):
                             w0=round(Psh / (G / (1 + FAR)), 1), src=os.path.basename(p),
                             wheels0=stages_sum(r.get("comp_stages")) + stages_sum(r.get("turb_stages")),
                             recup=any(k in str(r["model"]) for k in RECUP)))
+            if ETA_GEN_PASSPORT:        # только при включённом переключателе: выключенный даёт прежний файл до знака
+                out[-1].update(eta_gen=round(eg, 5) if gen else 1.0, eta_gen_src=eg_src if gen else "привод: мощность на валу")
     return out
 
 
@@ -238,8 +305,18 @@ if __name__ == "__main__":
                       "отбор схем по минимуму движущихся частей и охлаждаемых деталей",
             "software": "cantera " + __import__("cantera").__version__ + ", python3",
             "date": __import__("datetime").date.today().isoformat(), "inputs": [os.path.relpath(p) for p in paths]}
-    json.dump(dict(**meta, arch=ARCH, cool=COOL, scenarios=SCEN, d2_max=D2_MAX, slots=res, frames=fam, frames_span06=fam_deep), open("gtu_family_results.json", "w"),
-              ensure_ascii=False, indent=1, default=float)
+    extra = {}
+    if ETA_GEN_PASSPORT:
+        pr = eta_gen_pairs(paths)
+        ok = [v["eta"] for v in pr.values() if v["ok"]]
+        extra["eta_gen_passport"] = dict(
+            decision="решение владельца 04.12.2026 (линейка по нужной работе, п. f): КПД генератора с редуктором по паспортам",
+            rule="пара GS/PG и MD одной модели при одних условиях ISO (схема валов, расход и температура выхлопа, расход топлива "
+                 f"в пределах {PAIR_TOL}) - КПД = P_GS / P_MD; вторая проверка - HR_MD / HR_GS; иначе допущение ETA_GEN",
+            assumption=round(ETA_GEN, 5), pairs=sorted(pr.values(), key=lambda v: (not v["ok"], "eta" not in v, v["model"])),
+            spread=[min(ok), max(ok)] if ok else None)
+    json.dump(dict(**meta, arch=ARCH, cool=COOL, scenarios=SCEN, d2_max=D2_MAX, slots=res, frames=fam, frames_span06=fam_deep, **extra),
+              open("gtu_family_results.json", "w"), ensure_ascii=False, indent=1, default=float)
     for r in res:
         line = f"{r['model'][:22]:22s} {r['variant'][:3]} P={r['P_kW']:>6.0f} G={r['G_air']:>5.1f} w0={r['w0']:>5.0f} n={r['rpm0']} |"
         for k in list(SCEN) + ["без_ограничения_выхлопа"]:

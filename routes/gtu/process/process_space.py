@@ -31,6 +31,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import warnings
 
@@ -41,9 +42,11 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from blocks import _track as T  # noqa: E402
 from blocks import rotor as ROT  # noqa: E402
+from blocks import turbine as TURB  # noqa: E402
 
 SEED = 20261115
 KV_INDEX = {"KV-1": 1, "KV-2": 2, "KV-3": 3, "KV-4": 4, "KV-5": 5, "KV-6": 6, "KV-7": 7}   # AWS v2: KV-2, 4, 5, 7 - блоки/_track.KV_EXTRA
+SC_INDEX = {f"KVS-{k}": 7 + k for k in range(1, 6)}   # v2.3: точки ветки «с запасом» (blocks/_track.SC_POINTS) - зёрна 8-12
 
 # =========================================================================== изготовление (ось ниши)
 # Семья задаёт способ и сплавы колёс, горячей части, камеры и корпусов в концепции блоков и способ корпусов в модели массы
@@ -225,6 +228,14 @@ PROFILES = {
                         case=["картридж", "разъём"], tmat=["K418", "CM247LC"], hmat=["K438"], exh=["свой", "пакетный"],
                         foil=["нет", "лепестковые"], **_V2G_PROF, **_V21_PROF_PLUS, **_V22_PROF_PLUS),
 }
+# v2.3 (04.12.2026), решение владельца (d), журнал решений routes/gtu/README.md (второе окно 04.12): члены линейки с нужной удельной
+# работой выше предела простой машины - Titan 130, Taurus 65, Taurus 70, SGT-400 13/15 МВт - в ветку «с запасом»: охлаждаемая
+# монокристаллическая 1-я ступень турбины ГГ, T41 +25…+50 K (blocks/turbine.SC_T41_DT, t41_limit_t). Профиль «sc» - поверх
+# simple_plus: осевая турбина, класс K (K2 - ген ncool), колесо K418 (CM247LC - только в simple_plus); st1 - не ген: сплав рабочей
+# лопатки 1-й ступени (decode -> turbine.mat_st1; переключатель blocks/turbine.V23['sc_st1']). Точки ветки - KVS-1…KVS-5
+# (blocks/_track.SC_POINTS, не зависят от раскладки линейки); задания sc считаются на них (make_jobs_process.py --v23)
+_V23_PROF_SC = dict(turb=["О"], cool=["K"], tmat=["K418"], st1=["SC"])
+PROFILES["sc"] = dict(PROFILES["simple_plus"], **_V23_PROF_SC)
 PROFILE = os.environ.get("GTU_PROCESS_PROFILE", "")
 if PROFILE and PROFILE not in PROFILES:
     raise SystemExit(f"GTU_PROCESS_PROFILE={PROFILE!r}: нет такого профиля (есть: {', '.join(PROFILES)})")
@@ -368,7 +379,10 @@ def decode(x, kv="KV-3"):
     if nt != "auto" and ttype == "Р" and nt > 2:
         nt = 2
         rep.append("радиальная турбина: не больше 2 ступеней")
-    tl = MK.t41_limit(ttype, cool, tmat, t_make, hmat)[0]
+    st1 = None                               # v2.3: монокристаллическая 1-я ступень (профиль «sc»; blocks/turbine.mat_st1_t)
+    if prof.get("st1") and TURB.V23["sc_st1"] and ttype == "О" and cool == "K":
+        st1 = prof["st1"][0]
+    tl = TURB.t41_limit_t(dict(type=ttype, cool=cool, mat=tmat, make=t_make, hot_mat=hmat, mat_st1=st1))[0]
     t41_lo = max(FS.T41_MIN, tl - RANGES["t41_below"])
     t41 = round(_lin(v["t41"], t41_lo, max(tl, t41_lo)), 1)
     # ---- компрессор
@@ -477,6 +491,8 @@ def decode(x, kv="KV-3"):
                    kD_case=round(_lin(v["kD"], *RANGES["kD"]), 4), exh=v["exh"], conn=conn, oil=oil, support=v["support"],
                    mount=v["mount"], hotcase=hotcase, fuelman=fuelman),
     )
+    if st1:
+        C["turbine"]["mat_st1"] = st1
     if ROT.V22["rjoint"] and join == "сборный":
         C["build"]["rjoint"] = v["rjoint"]      # v2.2: стык сборного ротора (при «сварке» и «заодно» ротор и так одна деталь)
     C["_make"] = v["make"]
@@ -538,7 +554,7 @@ def encode(C, make=None, profile=None):
     decode(encode(C)) воспроизводит дискретные выборы и непрерывные величины внутри окон (вне окна - ближайшая граница).
     v2 (п. 9): кодирование - при профиле profile (по умолчанию текущий PROFILE), как decode: суженные профилем гены и сплавы -
     по спискам профиля; выбор вне профиля - первый разрешённый вариант (decode с этим профилем дал бы его же)."""
-    FS, MK = T.FS(), T.MK()
+    FS = T.FS()
     prof_name = PROFILE if profile is None else profile
     prof = PROFILES.get(prof_name, {})
     c, t, hx, f, b = C["compressor"], C["turbine"], C["hx"], C["fuel"], C["build"]
@@ -602,7 +618,10 @@ def encode(C, make=None, profile=None):
     if fam == TC_PRACTICE:
         tmat = "K418"
     hmat = _pick(nm_opts, x[GI["nmat"]]) if (V21_MAT["nmat"] and h_make == "литьё") else _pick(hm, x[GI["hmat"]])
-    tl = MK.t41_limit(t["type"], t["cool"], tmat, t_make, hmat)[0]
+    st1 = None                               # v2.3: монокристаллическая 1-я ступень профиля - тот же предел, что в decode
+    if prof.get("st1") and TURB.V23["sc_st1"] and t["type"] == "О" and t["cool"] == "K":
+        st1 = prof["st1"][0]
+    tl = TURB.t41_limit_t(dict(type=t["type"], cool=t["cool"], mat=tmat, make=t_make, hot_mat=hmat, mat_st1=st1))[0]
     t41_lo = max(FS.T41_MIN, tl - RANGES["t41_below"])
     x[GI["t41"]] = _inv_lin(t["t41"], t41_lo, max(tl, t41_lo))
     arch, n_ax = c["arch"], (int(c.get("n_ax") or 1) if c["arch"] == "ОЦ" else 0)
@@ -795,7 +814,8 @@ def summary(C):
     """короткая строка концепции для таблиц"""
     c, t, hx, f = C["compressor"], C["turbine"], C["hx"], C["fuel"]
     s = [f"{c['arch']}{c['n_ax'] if c['arch'] == 'ОЦ' else ''} π{c['pi']:.3g}" + (f" s{c['split']:.2f}" if c.get("split") else ""),
-         f"{'осевая' if t['type'] == 'О' else 'радиальная'}×{t['nt']} {'K2' if int(t.get('n_cool') or 0) >= 2 else t['cool']} {t['mat']}",
+         f"{'осевая' if t['type'] == 'О' else 'радиальная'}×{t['nt']} {'K2' if int(t.get('n_cool') or 0) >= 2 else t['cool']} {t['mat']}"
+         + (f" (1-я ступень {t['mat_st1']})" if t.get("mat_st1") else ""),
          f"T41 {t['t41']:.0f}",
          f"{C['combustor']['scheme']} {C['combustor']['chamber']}", C["shaft"]["drive"], C["_make"]]
     if c["intercool"] != "нет":
@@ -831,7 +851,7 @@ def summary(C):
 # =========================================================================== генератор по индексу
 def _sobol(kv, seed):
     from scipy.stats import qmc
-    return qmc.Sobol(d=D, scramble=True, seed=int(seed) * 100 + KV_INDEX.get(kv, 0))
+    return qmc.Sobol(d=D, scramble=True, seed=int(seed) * 100 + KV_INDEX.get(kv, SC_INDEX.get(kv, 0)))
 
 
 def genomes(start, n, kv="KV-3", seed=SEED):
@@ -860,14 +880,81 @@ def part_range(n, n_parts, part):
     return part * n // n_parts, (part + 1) * n // n_parts
 
 
+_FLAG_RE = re.compile(r"^V\d+[A-Z0-9_]*$")
+
+
+def _module_flags(mod):
+    """переключатели модуля: атрибуты V2_*, V21*, V22, V23 и т. п. - bool или словарь bool (значения как есть)"""
+    out = {}
+    for k in sorted(vars(mod)):
+        v = getattr(mod, k)
+        if not _FLAG_RE.match(k):
+            continue
+        if isinstance(v, bool):
+            out[k] = v
+        elif isinstance(v, dict) and v and all(isinstance(x, bool) for x in v.values()):
+            out[k] = {kk: v[kk] for kk in sorted(v)}
+    return out
+
+
+def switch_state():
+    """v2.3 (04.12.2026, перед заданиями AWS): состояние переключателей модели и постоянных - в отпечаток пространства (раньше
+    mass_model.V21_FIXES, V2_FIXES и переключатели правил v2 в отпечаток не входили - make_jobs_process.code_state_v21: задание,
+    собранное при одних значениях, сверялось с кодом при других). Входят: (1) реестры process_eval.v2_rule_switches, v21_switches,
+    v22_switches, v23_switches; (2) все переключатели-атрибуты V2_*, V21*, V22, V23 (bool или словарь bool) модулей, через которые
+    идёт оценка: process_eval, process_space, heat_recovery, mass_model, blocks (turbine, evaluator, compressor, combustor, concept,
+    rotor, chain, hx, shaft, fuel), funnel_space, make_model - в том числе V2_GEOM_FROM_BLOCKS, V2_SEEDS_PROFILE, V2_ORC_CARNOT,
+    V2_WATER, V2_IBC_SOURCE; (3) постоянные, названные ревью 04.12.2026 и v2.3: blocks/turbine X_MIX_FRAC, K2_AIR, LIFE_MIN,
+    LIFE_FACTOR_MIN, SC_T41_DT, SC_AN2_LIFE_H, SC_ST1_TAPER, blocks/evaluator EXH_PKG_LOSS_F, strength_l1.DT_COOL и сдвиг кривой
+    монокристалла strength_l1.creep_material('SC') (+75 K, оценка); (4)
+    точки KV-* / KVS-* (поля точки пакета; точки нет в раскладке линейки - None, саму раскладку вносит правка линейки). Прочие постоянные кода в отпечаток не входят:
+    их правка после сборки заданий проверкой отпечатка не ловится. funnel_l1 (CREEP_PER_STAGE) оценкой процесса не загружается"""
+    import process_eval as PE
+    import heat_recovery as HR
+    from blocks import (chain as b_chain, combustor as b_comb, compressor as b_comp, concept as b_conc, evaluator as b_eval,
+                        fuel as b_fuel, hx as b_hx, rotor as b_rot, shaft as b_shaft)
+    FS, MK, ST = T.FS(), T.MK(), T.ST()
+
+    def val(obj, key):
+        return bool(obj[key] if isinstance(obj, dict) else getattr(obj, key))
+    sw = {}
+    for name, reg in (("v2_rules", PE.v2_rule_switches()), ("v21", PE.v21_switches()), ("v22", PE.v22_switches()),
+                      ("v23", PE.v23_switches())):
+        sw[name] = {k: val(d, key) for k, (d, key) in sorted(reg.items())}
+    mods = dict(process_eval=PE, process_space=sys.modules[__name__], heat_recovery=HR, mass_model=PE.MM, turbine=TURB,
+                evaluator=b_eval, compressor=b_comp, combustor=b_comb, concept=b_conc, rotor=b_rot,
+                chain=b_chain, hx=b_hx, shaft=b_shaft, fuel=b_fuel, funnel_space=FS, make_model=MK)
+    sw["flags"] = {name: _module_flags(m) for name, m in sorted(mods.items())}
+    sw["const"] = dict(x_mix_frac=TURB.X_MIX_FRAC, k2_air=TURB.K2_AIR, exh_pkg_loss_f=b_eval.EXH_PKG_LOSS_F, dt_cool=ST.DT_COOL,
+                       life_min=TURB.LIFE_MIN, life_factor_min=TURB.LIFE_FACTOR_MIN, sc_t41_dt=TURB.SC_T41_DT,
+                       sc_an2_life_h=TURB.SC_AN2_LIFE_H, sc_st1_taper=TURB.SC_ST1_TAPER,
+                       sc_creep_dT=float(ST.creep_material("SC")[0]))      # сдвиг кривой монокристалла +75 K (оценка) - финальная проверка
+    pts = {}
+    absent = (KeyError, StopIteration) + tuple(e for e in (getattr(FS, "LineupError", None),) if e)
+    for kv in sorted(set(KV_INDEX) | set(SC_INDEX)):
+        try:
+            t = T.package_target(kv)
+        except absent:                         # точки нет в действующей раскладке линейки
+            t = None
+        pts[kv] = None if t is None else {k: t[k] for k in sorted(t) if not k.endswith("_note")}
+    sw["points"] = pts
+    return sw
+
+
 def space_hash():
     """отпечаток пространства (гены, окна, семьи, сетка) - входит в отпечаток конфигурации прогона"""
     d = dict(genes=GENES, ranges=RANGES, make=MAKE, desc=DESC_LABELS, seed=SEED)
+    d.update(switches=switch_state())      # v2.3: все переключатели модели - одинаковые геномы при других переключателях считаются иначе
     # v2.1: таблицы материалов и пределов (make_model.model_hash: MAT, MAT_V21, TRL, CAST, FORGE, NGV_T41, переключатели V21_MAT),
     # списки сплавов воронки и переключатели декодирования - расширение списка сплава меняет декодирование тех же геномов
     FS, MK = T.FS(), T.MK()
     d.update(materials=dict(model=MK.model_hash(), mat_tw=FS.MAT_TW, mat_hot=FS.MAT_HOT, v21=V21_MAT))
     d.update(rotor=ROT.space_key())        # v2.2: стык ротора и продувка (переключатели V22 и постоянные blocks/rotor.py)
+    if getattr(FS, "LINEUP", "1411") != "1411":   # решение 04.12.2026: точки линейки 0412 - другой отпечаток; 1411 - без раскладки
+        d.update(lineup=FS.LINEUP)
+    # КПД на стыке по исполнению точки - всегда (финальная проверка 04.12.2026): при 1411 он действует на точку ветки KVS-4
+    # (SGT-400 15 МВт, паспортная пара); при 0412 отпечаток тот же, что раньше (ключ был в условии выше)
+    d.update(eta_el_by_point=bool(FS.ETA_EL_BY_POINT))
     if PROFILE:        # пустой профиль не меняет отпечаток - прошлые прогоны всего пространства остаются сливаемыми
         d.update(profile=PROFILE, profile_rules=PROFILES[PROFILE])
     s = json.dumps(d, sort_keys=True, ensure_ascii=False)

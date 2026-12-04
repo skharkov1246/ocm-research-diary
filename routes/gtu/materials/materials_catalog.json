@@ -1,6 +1,6 @@
 {
  "title": "Каталог материалов трека gas-turbine (двигатель-заменитель KV): позиции уровней A и B с источниками и статусами чисел",
- "version": "v2.1",
+ "version": "v2.3",
  "date": "2026-12-04",
  "statuses": {
   "открыт": "первоисточник открыт и прочитан",
@@ -16,17 +16,18 @@
  "model": {
   "make_model": "routes/gtu/funnel/make_model.py: V21_MAT (переключатели), MAT_V21 (сплавы и пределы по ролям), TRL (ключи v2.1), CAST_V21, FORGE_V21, ngv_limit, u_limit_comp_T, comp_mat_rules, techs_v21",
   "mass_model": "routes/gtu/process/mass/mass_model.py: V21_FIXES, ALLOW_V21, PROCESS_SETS['tc_practice'], TRAD_PLUS",
-  "process_space": "routes/gtu/process/process_space.py: V21_MAT, гены tc / cwlast / nmat, семья «ТК-практика»"
+  "process_space": "routes/gtu/process/process_space.py: V21_MAT, гены tc / cwlast / nmat, семья «ТК-практика»",
+  "turbine_v23": "routes/gtu/process/blocks/turbine.py: V23 (life_x2, sc_st1, ngv_x2, sc_an2_ccx, radial_x2), mat_st1, t41_limit_t, sc_an2_limit, sc_an2_table, sc_shape_factor; process_space.PROFILES['sc'] на точках blocks/_track.SC_POINTS (KVS-1…KVS-5) - позиция blade-sc-cooled-st1"
  },
  "counts": {
-  "positions": 83,
+  "positions": 84,
   "A": 49,
-  "B": 34,
+  "B": 35,
   "by_role": {
    "колесо_компрессора": 4,
    "лопатки_осевого_компрессора": 4,
    "колесо_турбины_радиальное": 7,
-   "лопатка_турбины_вставная": 7,
+   "лопатка_турбины_вставная": 8,
    "диск_турбины": 3,
    "сопловой_аппарат": 9,
    "сопловой_аппарат_способ": 2,
@@ -2249,6 +2250,102 @@
     {
      "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10024174",
      "status": "по выдержке поиска"
+    }
+   ]
+  },
+  {
+   "id": "blade-sc-cooled-st1",
+   "role": "лопатка_турбины_вставная",
+   "tier": "B",
+   "material": "монокристаллический никелевый сплав 2-го поколения: охлаждаемая рабочая лопатка 1-й ступени турбины газогенератора",
+   "alloy": "CMSX-4 / PWA 1484 (запад); DD6 (КНР)",
+   "grades": {
+    "west": "CMSX-4 (Cannon-Muskegon; патент сплава US4643782 - по выдержке поиска), PWA 1484 (не проверено)",
+    "china_gb": "DD6 - монокристаллический сплав 2-го поколения (по выдержке поиска: заголовки статей о длительной прочности DD6; состав, плотность и разработчик не проверены)",
+    "russia_gost": "не установлен (не проверено)"
+   },
+   "process": "вакуумное литьё по выплавляемым моделям с направленной кристаллизацией и селектором (монокристалл), керамические стержни каналов охлаждения; термообработка и покрытие - не проверено. В «простой» набор способов (proc-vim-invest-ni-eq) не входит",
+   "rho": {
+    "value": 8700,
+    "status": "по выдержке поиска",
+    "source": "патентный обзор в выдаче поиска: никелевые монокристаллические сплавы 2-го поколения - 8,7-8,9 г/см³ (какой из патентов выдачи US5366695 / US5540790 / US6410153 - не установлено); в модели - нижняя граница (make_model.MAT['SC'] 8700): напряжение в корне при 8900 выше на 2,3 %"
+   },
+   "T": [
+    {
+     "value": 1150,
+     "status": "оценка",
+     "source": "blocks/turbine.t41_limit_t: предел класса K с равноосной литой лопаткой 1100 °C (make_model.t41_limit, оценка) + SC_T41_DT 50 K (решение владельца 04.12.2026: +25…+50 K), не выше соплового аппарата класса K 1200 °C",
+     "kind": "газ T41",
+     "life_h": "25 000 по кривой «минимальная ×2» (= 50 000 по типовой)"
+    }
+   ],
+   "trl": {
+    "value": 9,
+    "status": "оценка",
+    "source": "make_model.TRL['лопатки_SC']: серийные лопатки; поставка в КНР не изучена (casting-spec)",
+    "scope": "в классе ГТУ до 20 МВт - не проверено"
+   },
+   "model": "make_model.MAT['SC'] (ρ 8700), strength_l1.creep_material('SC') (кривая IN-713C +75 K, оценка); blocks/turbine.V23['sc_st1'], mat_st1, t41_limit_t, sc_an2_limit, life_hot (ступень 1 ГГ; поправка формы sc_shape_factor при V23['sc_an2_ccx']); process_space.PROFILES['sc']",
+   "cond": "только профиль «sc» (ветка «с запасом», решение владельца 04.12.2026: Titan 130, Taurus 65, Taurus 70, SGT-400 13 и 15 МВт - точки KVS-1…KVS-5): 1-я ступень осевой турбины ГГ класса K (K2 - и 2-я ступень охлаждаемая, из K418); остальные ступени и колесо - K418; CM247LC - только simple_plus",
+   "extra": {
+    "dT_vs_DS": {
+     "value": "25-50",
+     "status": "по выдержке поиска (текст распознан с искажениями)",
+     "source": "Gell, Duhl, Giamei 1980 (Pratt & Whitney): монокристалл Alloy 454 против MAR-M200 + Hf с направленной кристаллизацией - выигрыш по температуре металла 25-50 °C (45-90 °F); typeset.io"
+    },
+    "dT_vs_IN713C": {
+     "value": 75,
+     "status": "оценка",
+     "source": "strength_l1.creep_material('SC'): кривая IN-713C со сдвигом +75 K"
+    },
+    "AN2_st1": {
+     "value": "таблица blocks/turbine.sc_an2_table",
+     "status": "оценка",
+     "source": "обращение strength_l1.blade_root (K_T frame3) и Ларсона - Миллера IN-713C +75 K на 25 000 ч по кривой ×2 (blocks/turbine.sc_an2_limit); поправка формы 1-й ступени по CalculiX стержня (sc_shape_factor: K_T turb1 / K_T turb3 frame3 = 1,32, по втулке/периферии ступени) - make_jobs_sc_an2.py, sc_an2_ccx_results.json"
+    }
+   },
+   "serial_precedents": [
+    {
+     "product": "авиационные двигатели",
+     "use": "монокристаллические рабочие лопатки турбины из CMSX-4 - испытания в двигателе",
+     "source": "https://www.osti.gov/biblio/244711",
+     "status": "по выдержке поиска (заголовок записи; текст не открыт)"
+    },
+    {
+     "product": "история монокристаллических лопаток (Pratt & Whitney)",
+     "use": "переход от равноосных к монокристаллическим лопаткам",
+     "source": "https://magazine.asme.org/issues/january-2025/history-singular-sensation",
+     "status": "по выдержке поиска"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://typeset.io/pdf/the-development-of-single-crystal-superalloy-turbine-blades-4f6mzqlw0w.pdf",
+     "status": "по выдержке поиска (Gell, Duhl, Giamei 1980; первоисточник Superalloys 1980 на tms.org из сессии недоступен)"
+    },
+    {
+     "url": "https://patents.google.com/patent/US4643782",
+     "status": "по выдержке поиска (CMSX-4: Re 2,8-3,2 % по массе)"
+    },
+    {
+     "url": "https://patents.google.com/patent/US5366695",
+     "status": "по выдержке поиска"
+    },
+    {
+     "url": "https://patents.google.com/patent/US5540790",
+     "status": "по выдержке поиска"
+    },
+    {
+     "url": "https://www.osti.gov/biblio/244711",
+     "status": "по выдержке поиска"
+    },
+    {
+     "url": "https://www.scientific.net/MSF.849.468",
+     "status": "по выдержке поиска (DD6: длительная прочность; не открыт)"
+    },
+    {
+     "url": "https://tms.org/superalloys/10.7449/1992/Superalloys_1992_297_306.pdf",
+     "status": "не проверено (таблица плотностей CMSX-4 в выдержке искажена; tms.org из сессии недоступен)"
     }
    ]
   },

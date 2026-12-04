@@ -36,6 +36,15 @@ jobs_process_v21_<профиль>.json. Отличия от v2: имена за�
 code (переключатели и отпечатки по профилям); plan_check хранит итоговые строки раннера (волны, прогноз пакета).
 
   python3 make_jobs_process.py --v21 --parts 24 --plan                          # три файла + смета; plan раннера
+
+v2.3 (04.12.2026, README «v2.3»: кривая ресурса «минимальная ×2», ветка монокристалла - профиль «sc», отпечаток с переключателями):
+то же деление и объём оценок, что у v2.1, на точках действующей раскладки линейки (lineup_kvs: в 0412 - KV-1, 2, 3, 5, 6, 7, номера
+KV-4 нет); профиль «sc» - на точках ветки «с запасом» KVS-1…KVS-5 (blocks/_track.SC_POINTS) по 9,6 млн (--sc-kv - другие точки по
+решению владельца). Отпечаток пространства (process_space.space_hash) теперь включает переключатели
+модели (process_space.switch_state: реестры v2-правил, v2.1, v2.2, v2.3, флаги V2_* модулей оценки, названные постоянные, раскладку
+линейки и точки) - задания v2.1 на коде v2.3 выходят с кодом 3 (пересобрать как v2.3). -> jobs_process_v23_<профиль>.json.
+
+  python3 make_jobs_process.py --v23 --parts 24 --plan                          # четыре файла + смета; plan раннера
 """
 import argparse
 import json
@@ -158,7 +167,7 @@ def plan_check(path, outdir, extra=(), summary=False):
 
 # =========================================================================== v2: KV-1 ... KV-7 × профили
 V2_KV = ("KV-3", "KV-1", "KV-6", "KV-2", "KV-4", "KV-5", "KV-7")      # порядок на машине: главные точки первыми
-V2_PROFILES = {"full": "", "simple": "simple", "simple_plus": "simple_plus"}
+V2_PROFILES = {"full": "", "simple": "simple", "simple_plus": "simple_plus", "sc": "sc"}     # v2.3: «sc» - ветка монокристалла
 _V2_SIDE_FULL, _V2_SIDE_SIMPLE = 14_400_000, 9_600_000
 V2_EVALS = {
     "full": {kv: (48_000_000 if kv == "KV-3" else _V2_SIDE_FULL) for kv in V2_KV},
@@ -270,9 +279,57 @@ V21_EVALS_BASIS = (
     "проверено - смотреть history сводок; при недосчёте - эпоха 2 с --parents. Основание v2: " + V2_EVALS_BASIS)
 
 
+# v2.3: профиль sc (ветка «с запасом», решение владельца 04.12.2026) - на точках ветки KVS-1…KVS-5 (blocks/_track.SC_POINTS: Taurus 65,
+# Taurus 70, SGT-400 13 и 15 МВт, Titan 130 - генераторное исполнение), не на точках простой линейки: те члены ветки не содержат
+# (раскладка 14.11 - только Taurus 70, SGT-400 13 МВт, Titan 130 как KV-4/5/6; раскладка 04.12 - ни одного). Другие точки - --sc-kv
+# (считать ли sc на точках простой линейки - решение владельца)
+V23_SC_KV = ("KVS-1", "KVS-2", "KVS-3", "KVS-4", "KVS-5")
+# таблица объёмов по точкам (до отбора по раскладке линейки); в задания v2.3 идут только точки действующей раскладки - v23_evals
+V23_EVALS = dict(V21_EVALS, sc={kv: _V2_SIDE_SIMPLE for kv in V23_SC_KV})
+V23_EVALS_BASIS = (
+    "как у заданий v2.1 (для прямого сравнения «v2.1 -> v2.3» по точкам и профилям на том же числе оценок); точки простой линейки - "
+    "V2_KV в действующей раскладке (funnel_space.LINEUP, lineup_kvs: в 0412 номера KV-4 нет - Taurus 70 в ветке «с запасом», точка "
+    "KVS-2; в 1411 - все семь); профиль sc (ветка монокристалла, решение владельца 04.12.2026) - точки ветки KVS-1…KVS-5 по 9,6 млн, "
+    "как боковые точки simple_plus: то же пространство генов, суженное до осевой турбины класса K с колесом K418 - насыщение архива "
+    "не меньше, чем у simple_plus (оценка). Основание v2.1: " + V21_EVALS_BASIS)
+GUARDED_GENS = ("v21", "v23")       # поколения со строкой проверки отпечатка и блоком code
+
+
+def lineup_kvs(kvs=V2_KV):
+    """точки kvs, которые есть в действующей раскладке линейки (funnel_space.LINEUP): точки воронки funnel_space.KV и точки процесса
+    blocks/_track.KV_EXTRA_BY[раскладка], порядок kvs. Финальная проверка 04.12.2026: в раскладке 0412 номера KV-4 нет, а таблица
+    объёмов v2.1 его содержит - сборка --v23 падала на замере времени ЦП (funnel_space.LineupError). Раскладка 1411 - все семь точек
+    V2_KV (прежний набор)"""
+    import process_space as PS
+    fs = PS.T.FS()
+    have = set(fs.KV) | set(PS.T.KV_EXTRA_BY[getattr(fs, "LINEUP", "1411")])
+    return tuple(kv for kv in kvs if kv in have)
+
+
+def v23_evals(pk, sc_kv=None):
+    """точки и объёмы оценок профиля pk заданий v2.3: full / simple / simple_plus - точки V23_EVALS в действующей раскладке
+    (lineup_kvs); sc - точки ветки KVS-1…KVS-5 или sc_kv («KV-n,KVS-m»: по решению владельца; KV-3 - 24 млн, прочие - 9,6 млн).
+    Точка вне раскладки и вне ветки в sc_kv - отказ с понятной причиной до замера"""
+    if pk == "sc" and sc_kv:
+        import process_space as PS
+        want = [kv.strip() for kv in sc_kv.split(",") if kv.strip()]
+        ok = set(lineup_kvs()) | set(PS.T.SC_POINTS)
+        bad = [kv for kv in want if kv not in ok]
+        if bad:
+            raise SystemExit(f"--sc-kv: точек {bad} нет в раскладке {getattr(PS.T.FS(), 'LINEUP', '1411')} и в ветке KVS "
+                             f"(есть: {', '.join(sorted(ok))})")
+        return {kv: (24_000_000 if kv == "KV-3" else _V2_SIDE_SIMPLE) for kv in want}
+    ev = V23_EVALS[pk]
+    if pk == "sc":
+        return dict(ev)
+    keep = lineup_kvs(tuple(ev))
+    return {kv: ev[kv] for kv in keep}
+
+
 def code_state_v21():
-    """переключатели кода на момент сборки заданий (v2-правила, v2.1, v2.2) и отпечатки пространства по профилям: в файл задания
-    (блок code); задания v2.1 собираются только при всех включённых переключателях - так их считает раннер (значения по умолчанию)"""
+    """переключатели кода на момент сборки заданий (v2-правила, v2.1, v2.2, v2.3) и отпечатки пространства по профилям: в файл
+    задания (блок code); задания v2.1 и v2.3 собираются только при всех включённых переключателях - так их считает раннер
+    (значения по умолчанию)"""
     import process_eval as PE
     import process_space as PS
 
@@ -280,6 +337,7 @@ def code_state_v21():
         return bool(obj[key] if isinstance(obj, dict) else getattr(obj, key))
     v21 = {k: val(d, key) for k, (d, key) in PE.v21_switches().items()}
     v22 = {k: val(d, key) for k, (d, key) in PE.v22_switches().items()}
+    v23 = {k: val(d, key) for k, (d, key) in PE.v23_switches().items()}
     v2r = {k: val(d, key) for k, (d, key) in PE.v2_rule_switches().items()}
     mm2 = {k: bool(v) for k, v in PE.MM.V2_FIXES.items()}
     old, hashes = PS.PROFILE, {}
@@ -289,13 +347,14 @@ def code_state_v21():
             hashes[pk] = PS.space_hash()
     finally:
         PS.PROFILE = old
-    off = sorted([k for k, v in {**v21, **v22, **v2r}.items() if not v] + [f"mm_v2_{k}" for k, v in mm2.items() if not v])
-    return dict(space_hash=hashes, n_cells=PS.N_CELLS, desc_bins=list(PS.DESC_BINS), D=PS.D, v21=v21, v22=v22, v2_rules=v2r,
+    off = sorted([k for k, v in {**v21, **v22, **v23, **v2r}.items() if not v] + [f"mm_v2_{k}" for k, v in mm2.items() if not v])
+    return dict(space_hash=hashes, n_cells=PS.N_CELLS, desc_bins=list(PS.DESC_BINS), D=PS.D, v21=v21, v22=v22, v23=v23, v2_rules=v2r,
                 mm_v2_fixes=mm2, switches_off=off,
                 rule=("отпечаток - process_space.space_hash() с профилем задания: гены, окна, семьи, сетка, таблицы материалов и "
-                      "пределов (make_model.model_hash), списки сплавов, V21_MAT процесса, ключ ротора v2.2; первая строка каждой задачи "
-                      "сверяет его с кодом ветки. mass_model.V21_FIXES и переключатели v2-правил в отпечаток не входят - их значения "
-                      "записаны здесь (при сборке все включены)"))
+                      "пределов (make_model.model_hash), списки сплавов, V21_MAT процесса, ключ ротора v2.2 и (v2.3) все переключатели "
+                      "модели - process_space.switch_state: v2-правила, v2.1 (с mass_model.V21_FIXES), v2.2, v2.3, mass_model.V2_FIXES, "
+                      "декодирование, постоянные кривой ×2 и монокристалла; первая строка каждой задачи сверяет его с кодом ветки "
+                      "(при сборке все переключатели включены)"))
 
 
 def main_v2(a, gen="v2"):
@@ -307,22 +366,33 @@ def main_v2(a, gen="v2"):
         raise SystemExit(f"--profiles: нет {bad} (есть: {', '.join(V2_PROFILES)})")
     if not 10 <= a.parts <= 50:
         raise SystemExit(f"--parts {a.parts}: нужно 10-50")
-    v21 = gen == "v21"
+    v21 = gen in GUARDED_GENS           # v2.1 и v2.3: проверка переключателей, строка проверки отпечатка, блок code
     code = code_state_v21() if v21 else None
     if v21 and code["switches_off"]:
-        raise SystemExit(f"--v21: выключены переключатели {code['switches_off']} - раннер считает с включёнными (значения по умолчанию)")
+        raise SystemExit(f"--{gen}: выключены переключатели {code['switches_off']} - раннер считает с включёнными (значения по умолчанию)")
     tot = dict(tasks=0, machine_hours=0.0, usd_low=0.0, usd_expected=0.0, usd_upper=0.0, upper_bound_watchdog_usd=0.0, concepts=0,
                runner_forecast_usd=0.0)
     rc = 0
     for pk in profs:
-        evals = dict((V21_EVALS if v21 else V2_EVALS)[pk])
+        if gen == "v23":            # точки действующей раскладки линейки; sc - ветка KVS или --sc-kv по решению владельца
+            evals = v23_evals(pk, getattr(a, "sc_kv", None))
+        else:
+            evals = dict({"v21": V21_EVALS}.get(gen, V2_EVALS)[pk])
         tm = probe_cpu_v2(V2_PROFILES[pk], tuple(evals), n=a.probe_n)
         tcpu = {kv: tm[kv]["cpu_s"] for kv in evals}
         B = build_v2(a.parts, pk, evals, tcpu, a.init_frac, gen=gen, space_hash=(code["space_hash"][pk] if v21 else None))
         est = estimate_v2(a.parts, evals, tcpu, B)
         est["probe"] = dict(n_per_kv=a.probe_n, results=tm, rule=probe_cpu_v2.__doc__.split("\n")[0], code_space_D=PS.D)
         out = os.path.join(HERE, f"jobs_process_{gen}_{pk}.json")
-        if v21:
+        if gen == "v23":
+            comment = ("Перебор процесса v2.3 (README процесса «v2.3 (04.12.2026)»: кривая ресурса «минимальная ×2» - решение владельца "
+                       "04.12.2026, ветка монокристалла - профиль sc, отпечаток пространства со всеми переключателями; переключатели "
+                       "PE.v21_switches, v22_switches, v23_switches и v2-правила - все включены): "
+                       f"профиль {pk}, точки {', '.join(evals)}; машина j - остров j каждой точки (часть j из {a.parts}). Первая строка "
+                       "задачи сверяет отпечаток пространства кода ветки с code.space_hash и выходит с кодом 3 при несовпадении. Код v2.3 "
+                       f"должен быть в ветке {BRANCH} до run. Раннер берёт defaults и jobs; merge, estimate, plan_check, code - для сессии "
+                       "с ключами. Сгенерировано make_jobs_process.py --v23; правки - в нём.")
+        elif v21:
             comment = ("Перебор процесса v2.1 (README процесса «v2.1 (04.12.2026)», «v2.2 (04.12.2026)», «Проверка 04.12.2026»: каталог "
                        "материалов, стык ротора и продувка полостей - переключатели PE.v21_switches 27 и PE.v22_switches 7, все включены): "
                        f"профиль {pk}, точки {', '.join(evals)}; машина j - остров j каждой точки (часть j из {a.parts}). Первая строка "
@@ -342,7 +412,7 @@ def main_v2(a, gen="v2"):
                              "(pip install " + " ".join(PIP) + ")", commands=B["merge"],
                        checks="слияние откажет (код 2) без острова, при повторе острова, другом отпечатке конфигурации или недосчёте",
                        into_branch=f"в ветку - сводки {REL}/process_aws_{gen}_{pk}_KV-*.json; архивы *.json.gz - в runs/ и S3"),
-            evals_basis=(V21_EVALS_BASIS if v21 else V2_EVALS_BASIS), estimate=est, profile=pk,
+            evals_basis={"v21": V21_EVALS_BASIS, "v23": V23_EVALS_BASIS}.get(gen, V2_EVALS_BASIS), estimate=est, profile=pk,
             run=dict(dryrun=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS}",
                      live=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS} --live",
                      note="живой запуск - по решению владельца (траты); раннер ставит машины в очередь под квоты регионов"))
@@ -392,14 +462,23 @@ def main(argv=None):
     ap.add_argument("--v2", action="store_true", help="задания v2: KV-1 ... KV-7 × профили -> jobs_process_v2_<профиль>.json")
     ap.add_argument("--v21", action="store_true", help="задания v2.1 (каталог материалов, ротор и продувка; все переключатели "
                                                        "включены): KV-1 ... KV-7 × профили -> jobs_process_v21_<профиль>.json")
+    ap.add_argument("--v23", action="store_true", help="задания v2.3 (кривая ×2, ветка монокристалла sc, отпечаток с переключателями; "
+                                                       "все переключатели включены): точки действующей раскладки (0412 - без KV-4) "
+                                                       "× профили, sc - KVS-1…KVS-5 -> jobs_process_v23_<профиль>.json")
     ap.add_argument("--parts", type=int, default=24, help="v2: число частей (машин) на профиль, 10-50")
-    ap.add_argument("--profiles", default="full,simple,simple_plus", help="v2: профили через запятую")
+    ap.add_argument("--profiles", default=None, help="v2: профили через запятую (по умолчанию full,simple,simple_plus; --v23 - и sc)")
+    ap.add_argument("--sc-kv", default=None, help="v2.3: точки профиля sc через запятую (по умолчанию точки ветки KVS-1…KVS-5; "
+                                                  "точки простой линейки - по решению владельца)")
     ap.add_argument("--probe-n", type=int, default=120, help="v2: геномов на точку для замера времени ЦП")
     ap.add_argument("--plan", action="store_true", help="v2: подробная смета в выводе (AWS не вызывается)")
     ap.add_argument("--no-runner-plan", dest="runner_plan", action="store_false", help="v2: без проверки runner.py plan")
     a = ap.parse_args(argv)
-    if a.v2 and a.v21:
-        raise SystemExit("--v2 и --v21 вместе нельзя: одно поколение заданий за вызов")
+    if a.v2 + a.v21 + a.v23 > 1:
+        raise SystemExit("--v2, --v21 и --v23 вместе нельзя: одно поколение заданий за вызов")
+    if a.profiles is None:
+        a.profiles = "full,simple,simple_plus" + (",sc" if a.v23 else "")
+    if a.v23:
+        return main_v2(a, gen="v23")
     if a.v21:
         return main_v2(a, gen="v21")
     if a.v2:
