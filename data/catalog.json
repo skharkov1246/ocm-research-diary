@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 685,
-    "total_bytes": 87514831,
+    "datasets": 686,
+    "total_bytes": 87515068,
     "results_files": 227,
     "results_with_script": 71,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 365,
+      "не определён": 366,
       "прочее": 25
     }
   },
@@ -6594,6 +6594,31 @@
       "last_change": "2026-07-05",
       "last_author": "Claude",
       "last_commit": "5d7e73f"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/_DONE.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 237,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "job",
+        "attempt",
+        "phase",
+        "exit_code",
+        "t_start",
+        "t_cmd",
+        "t_end",
+        "nproc",
+        "az",
+        "az_planned",
+        "itype"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "6ded992"
     },
     {
       "path": "routes/gtu/combustor/channels_plan_results.json",
