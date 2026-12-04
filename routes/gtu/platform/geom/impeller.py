@@ -76,6 +76,40 @@ DEFAULTS = dict(
     beta1s=None,          # то же на периферии
 )
 
+# допуск проверки «объём канала до вычитания лопаток = 1/Z тела вращения» (ошибка выбора объёма или сектора - десятки процентов)
+VOL_TOL = 1e-3
+
+
+class ImpellerFail(Exception):
+    """отказ построения с машиночитаемой причиной: code - короткий ключ (в JSON и в последней строке stderr CLI)"""
+    kind, rc = "build", 1
+
+    def __init__(self, code, msg):
+        super().__init__(msg)
+        self.code = code
+
+
+class InputsRefused(ImpellerFail, ValueError):
+    """честная невозможность: колесо с такими исходными данными не строится (до Gmsh или по самой геометрии); код возврата CLI 3"""
+    kind, rc = "inputs", 3
+
+
+class BuildFailed(ImpellerFail, RuntimeError):
+    """сбой построения геометрии или сетки (Open CASCADE / Gmsh, внутренняя проверка); код возврата CLI 1"""
+    kind, rc = "build", 1
+
+
+def fail_info(e):
+    """причина отказа для JSON и CLI: code, kind (inputs - честная невозможность, build - сбой построения), rc, type, message.
+    Исключение не из ImpellerFail: ValueError - inputs, остальное (в т. ч. Exception Gmsh) - build"""
+    if isinstance(e, ImpellerFail):
+        code, kind, rc = e.code, e.kind, e.rc
+    elif isinstance(e, ValueError):
+        code, kind, rc = "bad_inputs", "inputs", InputsRefused.rc
+    else:
+        code, kind, rc = ("gmsh_error" if type(e) is Exception else type(e).__name__), "build", BuildFailed.rc
+    return dict(code=code, kind=kind, rc=rc, type=type(e).__name__, message=str(e))
+
 
 # ----------------------------------------------------------------------------- одномерные данные
 _E = None
@@ -117,7 +151,7 @@ def case_inputs(name):
                     source=f"gtu_dropin_results.json, пакет Taurus 60, одно колесо (1Ц), охлаждаемый СА (N): "
                            f"расход {t['G']} кг/с, PR {r['PR']}; D2 и частота - gtu_explore.comp_stage "
                            f"(в JSON: D2 {t['D2']} м, {t['rpm']} об/мин)")
-    raise ValueError(f"неизвестный случай {name!r}; есть: core130, taurus60")
+    raise InputsRefused("unknown_case", f"неизвестный случай {name!r}; есть: core130, taurus60")
 
 
 def _bez(P, t):
@@ -176,7 +210,7 @@ class Impeller:
                  T01=None, p01=None, **over):
         unknown = set(over) - set(DEFAULTS)
         if unknown:
-            raise ValueError(f"неизвестные параметры: {sorted(unknown)}")
+            raise InputsRefused("unknown_params", f"неизвестные параметры: {sorted(unknown)}")
         self.p = dict(DEFAULTS)
         self.p.update({k: v for k, v in over.items() if v is not None or k in ("beta2b", "gap")})
         self.case, self.material, self.source = case, material, source
@@ -220,7 +254,7 @@ class Impeller:
             if p[k] is not None and not 0.0 < p[k] < 90.0:
                 bad.append(f"{k} = {p[k]} (нужно 0 < {k} < 90 град)")
         if bad:
-            raise ValueError("недопустимые исходные данные: " + "; ".join(bad))
+            raise InputsRefused("bad_inputs", "недопустимые исходные данные: " + "; ".join(bad))
 
     # ------------------------------------------------------------------ 1D
     def _size_1d(self, m, PR, rpm, D2):
@@ -293,9 +327,9 @@ class Impeller:
         else:
             r1s = 0.5 * float(p["D1s"])
             if r1s >= r2:
-                raise ValueError(f"D1s = {2 * r1s} не меньше D2 = {D2}")
+                raise InputsRefused("bad_inputs", f"D1s = {2 * r1s} не меньше D2 = {D2}")
             if flow(r1s) is None:
-                raise ValueError(f"заданный вход D1s = {2 * r1s} м (nu = {nu}) запирается при расходе {ms} кг/с")
+                raise InputsRefused("inlet_choked", f"заданный вход D1s = {2 * r1s} м (nu = {nu}) запирается при расходе {ms} кг/с")
         C1, T1, p1 = flow(r1s)
         r1h = nu * r1s
         g1 = cp(T1) / (cp(T1) - RA)
@@ -402,7 +436,7 @@ class Impeller:
         fv = [f(x) for x in grid]
         k = next((i for i in range(len(grid) - 1) if fv[i] * fv[i + 1] <= 0), None)
         if k is None:
-            raise RuntimeError("не удаётся согласовать углы охвата втулки и покрышки на выходе (rake)")
+            raise InputsRefused("wrap_mismatch", "не удаётся согласовать углы охвата втулки и покрышки на выходе (rake)")
         bump = brentq(f, grid[k], grid[k + 1])
         bh, thh = self._theta(self.hub, d["beta1h"], d["beta2b"], bump, mg)
         self.th_h, self.th_s = CubicSpline(mg, thh), CubicSpline(mg, ths)
@@ -488,7 +522,7 @@ class Impeller:
             sr, sf = -e_root / L, 1 + e_far / L
             tr, tf = self.thickness(min(m, 1.0), sr, m0), self.thickness(min(m, 1.0), sf, m0)
             if tf <= 0 or tr <= 0:
-                raise RuntimeError("отрицательная толщина на продолжении лопатки")
+                raise InputsRefused("blade_thickness", "отрицательная толщина на продолжении лопатки")
             Cr, Cf = H + sr * dv, H + sf * dv
             q = np.array([Cr + 0.5 * tr * nv, Cf + 0.5 * tf * nv, Cf - 0.5 * tf * nv, Cr - 0.5 * tr * nv])
             secs.append(_rotz(q, rot))
@@ -618,7 +652,7 @@ def _blade_solids(occ, imp, rot=0.0):
     out, _ = occ.intersect([(3, b) for b in blades], [(3, env)])
     vols = [t for dd, t in out if dd == 3]
     if len(vols) != len(blades):
-        raise RuntimeError(f"обрезка лопаток дала {len(vols)} тел вместо {len(blades)}")
+        raise BuildFailed("blade_trim", f"обрезка лопаток дала {len(vols)} тел вместо {len(blades)}")
     return vols
 
 
@@ -646,6 +680,21 @@ def _init(gmsh, threads, verbose):
     gmsh.logger.start()
 
 
+def _hub_seam(imp):
+    """угол шва тела вращения втулки: середина наибольшего промежутка (по модулю шага 360/Z) между кромками лопаток у втулки -
+    входной основной (theta = 0), выходной основной, входной и выходной полулопатки. Шов на theta = 0 (через корень входной
+    кромки лопатки 0) ронял запись STEP сплавленного тела в OCC 7.8.1 (SIGSEGV в gmsh.write; уровень 2 l2_v31: r48_j2860_c4,
+    r10_j757_c2, r19_j3459_c2, r40_j1414_c2); постоянная четверть шага у части колёс входа ложится в торец полулопатки.
+    Тело вращения то же - меняется только разбиение грани втулки"""
+    p = imp.p
+    pitch = 2 * math.pi / p["Z"]
+    th1 = float(imp.th_h(1.0))
+    e = [0.0, th1] + ([0.5 * pitch + float(imp.th_h(p["m_split"])), 0.5 * pitch + th1] if p["splitters"] else [])
+    e = sorted(x % pitch for x in e)
+    g, a = max(((e[(i + 1) % len(e)] - e[i]) % pitch or pitch, e[i]) for i in range(len(e)))
+    return (a + 0.5 * g) % pitch
+
+
 def build_solid(imp, path, threads=4, verbose=False):
     """твёрдотельная модель колеса: втулка с задним диском + Z основных лопаток + Z полулопаток -> STEP.
     Двустороннее колесо (double_sided): та же сторона, отражённая зеркально относительно средней плоскости
@@ -670,7 +719,8 @@ def build_solid(imp, path, threads=4, verbose=False):
         pa, pb = bb[0][1], bb[1][1]
         P4, P5 = _merid_pt(occ, z_bk, d["r2"]), _merid_pt(occ, z_bk, r_b)
         cs = [occ.addLine(P0, P1), occ.addLine(P1, pa), hb, occ.addLine(pb, P4), occ.addLine(P4, P5), occ.addLine(P5, P0)]
-        hub = _revolve_face(occ, cs, 0.0, 2 * math.pi)
+        th_seam = _hub_seam(imp)
+        hub = _revolve_face(occ, cs, th_seam, 2 * math.pi)
         base = _blade_solids(occ, imp)
         # объём по частям: втулка + Z (лопатки - их часть внутри втулки). getMass сплавленного тела
         # ненадёжен (грань втулки с 2Z вырезами интегрируется с ошибкой ~0,5 %), по частям - сверено
@@ -699,13 +749,13 @@ def build_solid(imp, path, threads=4, verbose=False):
             vols = [t for dd, t in out if dd == 3]
         _keep_only(gmsh, vols)
         if len(vols) != 1:
-            raise RuntimeError(f"твёрдое тело колеса: {len(vols)} тел вместо 1")
+            raise BuildFailed("solid_fuse", f"твёрдое тело колеса: {len(vols)} тел вместо 1")
         bbox = gmsh.model.getBoundingBox(3, vols[0])
         gmsh.write(path)
         return dict(step=path, volume_m3=V, mass_kg=dict(ti_6al_4v=V * 4430.0, al_2618=V * 2760.0),
                     volume_parts_m3=dict(hub=V_hub, blade_pair=V_bl, blade_pair_inside_hub=V_ov),
                     sides=2 if dbl else 1, z_mid_plane=z_bk if dbl else None,
-                    bbox_occ=list(bbox), t_back=t_back, r_bore=r_b, z_nose=z_n,
+                    bbox_occ=list(bbox), t_back=t_back, r_bore=r_b, z_nose=z_n, hub_seam_deg=math.degrees(th_seam),
                     n_faces=len(gmsh.model.getEntities(2)))
     finally:
         gmsh.logger.stop()
@@ -788,7 +838,7 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
         th = np.unwrap(np.arctan2(P1[:, 1], P1[:, 0]))
         lo, hi = th.min() - 0.3, th.max() + pitch + 0.3
         if hi - lo >= 2 * math.pi - 0.05:
-            raise RuntimeError("канал охватывает больше полного оборота; уменьшите L_in")
+            raise InputsRefused("passage_over_full_turn", "канал охватывает больше полного оборота; уменьшите L_in")
         A = _merid_pt(occ, imp.z_in, d["r1h"])
         hb = _bezier_curve(occ, imp.Ph)
         sb = _bezier_curve(occ, imp.Ps, reverse=True)
@@ -816,21 +866,36 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
             if bf & m1 and bf & m2:
                 both.append(v)
         if len(vols) != 3 or len(both) != 1:
-            raise RuntimeError(f"периодические поверхности не делят сектор на 3 объёма с одним средним "
+            raise BuildFailed("passage_split", f"периодические поверхности не делят сектор на 3 объёма с одним средним "
                                f"({len(vols)} объёмов, касаются обеих: {len(both)})")
         mid = both[0]
         # объём между поверхностью и её копией, повёрнутой на 360/Z, - ровно 1/Z тела вращения:
-        # V_mid = V_body * pitch / (hi - lo). Ловит неверно выбранный объём или сектор (ошибка - десятки %);
-        # допуск 1e-3 - точность getMass OCC на таких телах (на прогонах 14.11.2026 до 2e-4)
-        V_mid_rel = occ.getMass(3, mid) / (V_body * pitch / (hi - lo)) - 1.0
-        if abs(V_mid_rel) > 1e-3:
-            raise RuntimeError(f"объём канала не равен 1/Z тела вращения (отклонение {V_mid_rel:.2e})")
+        # V_mid = V_body * pitch / (hi - lo). Ловит неверно выбранный объём или сектор (ошибка - десятки %), допуск VOL_TOL.
+        # Первый замер - getMass OCC. По обрезанным B-сплайновым граням среднего объёма он ошибается до 2,4e-3 (99 колёс уровня 2
+        # l2_v31: медиана 3e-5, у 10 больше 2e-4; r39_j3455_c2 -2,36e-3 и r12_j3133_c2 +1,48e-3 - ложный отказ, хотя сумма getMass
+        # трёх объёмов фрагмента расходится с телом на ту же величину). Поэтому за допуском объём меряется независимо - сеткой
+        # второго порядка (у всех 99 колёс отклонение по ней не больше 1,2e-6); отказ - если и она за допуском
+        V_mid_exp = V_body * pitch / (hi - lo)
+        V_mid_rel = occ.getMass(3, mid) / V_mid_exp - 1.0
+        V_mid_rel2, log_chk = None, (0, 0)
+        if abs(V_mid_rel) > VOL_TOL:
+            _keep_only(gmsh, [mid])  # два других объёма фрагмента дальше не нужны (их убирает и _keep_only после вычитания)
+            n_log = len(gmsh.logger.get())
+            try:
+                V_mid_rel2 = _volume_mesh2(gmsh, mid, d["b2"] / 3) / V_mid_exp - 1.0
+            except Exception as e:  # noqa: BLE001 - сетка не построилась: отказ с обоими замерами
+                raise BuildFailed("passage_volume", f"объём канала по getMass OCC отклоняется от 1/Z тела вращения на "
+                                                    f"{V_mid_rel:.2e}, сетка второго порядка для проверки не построилась: {e}")
+            log_chk = (n_log, len(gmsh.logger.get()))  # сообщения сетки проверки - не о сетке канала
+            if abs(V_mid_rel2) > VOL_TOL:
+                raise BuildFailed("passage_volume", f"объём канала не равен 1/Z тела вращения: отклонение {V_mid_rel2:.2e} по "
+                                                    f"сетке второго порядка, {V_mid_rel:.2e} по getMass OCC")
         # 3) вычесть лопатки
         blades = _blade_solids(occ, imp)
         out, _ = occ.cut([(3, mid)], [(3, b) for b in blades])
         pv = [t for dd, t in out if dd == 3]
         if len(pv) != 1:
-            raise RuntimeError(f"после вычитания лопаток {len(pv)} объёмов вместо 1")
+            raise BuildFailed("blade_cut", f"после вычитания лопаток {len(pv)} объёмов вместо 1")
         vol = pv[0]
         V_fluid = occ.getMass(3, vol)
         _keep_only(gmsh, [vol] + [])
@@ -844,9 +909,9 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
         _keep_only(gmsh, [vol])
         empty = [k for k in MARKERS if not groups[k]]
         if empty:
-            raise RuntimeError(f"нет граней для маркеров {empty}")
+            raise BuildFailed("markers", f"нет граней для маркеров {empty}")
         if len(groups["periodic_1"]) != len(groups["periodic_2"]):
-            raise RuntimeError("число периодических граней не совпадает")
+            raise BuildFailed("periodic_faces", "число периодических граней не совпадает")
         t_geo = time.time() - t0
         if path_step:
             gmsh.write(path_step)
@@ -900,7 +965,7 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
         q = _quality(gmsh)
         t_mesh = time.time() - t1m
         if q["minSICN"] <= 0:
-            raise RuntimeError(f"вырожденные ячейки: minSICN = {q['minSICN']}")
+            raise BuildFailed("degenerate_cells", f"вырожденные ячейки: minSICN = {q['minSICN']}")
         # 5) физические группы и запись
         gmsh.model.addPhysicalGroup(3, [vol], name="fluid")
         for k in MARKERS:
@@ -912,9 +977,12 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
                      faces={k: groups[k] for k in MARKERS}, tip_faces=special["tip"], le_faces=special["le"],
                      te_faces=special["te"], quality=q, periodic_snap=snap,
                      volume_fluid_occ_m3=V_fluid, passage_volume_vs_body_over_Z=V_mid_rel,
+                     passage_volume_vs_body_over_Z_mesh2=V_mid_rel2,
                      t_geometry_s=round(t_geo, 1), t_mesh_s=round(t_mesh, 1),
                      phi1_rad=phi1, phi2_rad=phi2, sector_lo_hi_rad=[lo, hi],
-                     gmsh_warnings=[w for w in gmsh.logger.get() if "Warning" in w][:50])
+                     gmsh_warnings=[w for i, w in enumerate(gmsh.logger.get())
+                                    if "Warning" in w and not log_chk[0] <= i < log_chk[1]][:50],
+                     volume_check_mesh2_warnings=[w for w in gmsh.logger.get()[log_chk[0]:log_chk[1]] if "Warning" in w][:20])
         return stats
     finally:
         gmsh.logger.stop()
@@ -950,6 +1018,28 @@ def _snap_periodic(gmsh, slaves):
     return dict(n_nodes=len(moved), max_shift_m=dmax)
 
 
+def _volume_mesh2(gmsh, vol, h):
+    """объём тела по тетраэдрической сетке второго порядка (сумма |det J| w по точкам Гаусса 4-го порядка) - без интегрирования
+    OCC по граням. Сетка удаляется, изменённые параметры Gmsh возвращаются"""
+    keys = ("Mesh.MeshSizeMax", "Mesh.MeshSizeMin", "Mesh.MeshSizeFromCurvature", "Mesh.Algorithm3D", "Mesh.ElementOrder")
+    old = {k: gmsh.option.getNumber(k) for k in keys}
+    try:
+        for k, v in zip(keys[:4], (h, 0.2 * h, 12, 10)):
+            gmsh.option.setNumber(k, v)
+        gmsh.model.mesh.generate(3)
+        gmsh.model.mesh.setOrder(2)
+        V = 0.0
+        for et in gmsh.model.mesh.getElements(3, vol)[0]:
+            loc, w = gmsh.model.mesh.getIntegrationPoints(et, "Gauss4")
+            det = np.asarray(gmsh.model.mesh.getJacobians(et, loc, vol)[1]).reshape(-1, len(w))
+            V += float((np.abs(det) * np.asarray(w)).sum())
+        return V
+    finally:
+        gmsh.model.mesh.clear()
+        for k, v in old.items():
+            gmsh.option.setNumber(k, v)
+
+
 def _quality(gmsh):
     typ, tags, _ = gmsh.model.mesh.getElements(3)
     allt = np.concatenate([np.asarray(t) for t in tags]) if tags else np.zeros(0)
@@ -965,56 +1055,65 @@ def _quality(gmsh):
 # ----------------------------------------------------------------------------- верхний уровень
 def build(case="core130", level="coarse", out_dir=None, m=None, PR=None, rpm=None, D2=None,
           step=True, mesh=True, msh=False, threads=4, verbose=False, T01=None, p01=None, **over):
-    if case == "custom":
-        if m is None or PR is None:
-            raise ValueError("для --case custom нужны --m и --pr")
-        inp = dict(case="custom", m=m, PR=PR, rpm=rpm, D2=D2, material=over.pop("material", "ti"),
-                   source=over.pop("source", "задано вручную"))
-    else:
-        inp = case_inputs(case)
-        for k, v in (("m", m), ("PR", PR), ("rpm", rpm), ("D2", D2)):
-            if v is not None:
-                inp[k] = v; inp["source"] += f"; {k} переопределён: {v}"
-    for k, v in (("T01", T01), ("p01", p01)):
-        if v is not None:
-            inp[k] = v
-            if case != "custom":
-                inp["source"] += f"; {k} переопределён: {v}"
-    imp = Impeller(**inp, **over)
     out_dir = out_dir or os.path.join(HERE, "out", f"{case}_{level}")
     os.makedirs(out_dir, exist_ok=True)
-    res = imp.summary()
-    res["software"] = dict(python=sys.version.split()[0], numpy=np.__version__)
-    try:
-        g = _gmsh(); res["software"]["gmsh"] = g.__version__
-    except Exception as e:  # noqa
-        res["software"]["gmsh"] = f"не импортируется: {e}"
-    res["files"] = {}
-    t0 = time.time()
-    if step:
-        f = os.path.join(out_dir, f"impeller_{case}.step")
-        res["solid"] = build_solid(imp, f, threads, verbose)
-        res["files"]["impeller_step"] = f
-    if mesh:
-        su2 = os.path.join(out_dir, f"passage_{case}_{level}.su2")
-        stp = os.path.join(out_dir, f"passage_{case}.step")
-        mshf = os.path.join(out_dir, f"passage_{case}_{level}.msh") if msh else None
-        res["mesh"] = build_passage(imp, level, su2, stp, mshf, threads, verbose)
-        res["files"].update(passage_su2=su2, passage_step=stp)
-        if mshf:
-            res["files"]["passage_msh"] = mshf
-        res["su2"] = dict(markers=list(MARKERS), volume="fluid",
-                          periodic=dict(master="periodic_1", slave="periodic_2", axis=[0, 0, 1], center=[0, 0, 0],
-                                        angle_deg=360.0 / imp.p["Z"],
-                                        note="periodic_2 = поворот periodic_1 на +360/Z вокруг +z"),
-                          rotation_rate_rad_s=[0.0, 0.0, imp.d1["omega"]],
-                          inlet_total=dict(p01_Pa=imp.d1["p01"], T01_K=imp.d1["T01"]),
-                          mass_flow_passage_kg_s=imp.d1["m_side"] / imp.p["Z"])
-    res["t_total_s"] = round(time.time() - t0, 1)
     jf = os.path.join(out_dir, f"impeller_{case}_{level}.json")
-    with open(jf, "w", encoding="utf-8") as fh:
-        json.dump(res, fh, ensure_ascii=False, indent=1, default=float)
-    res["files"]["json"] = jf
+    res, t_start = dict(case=case, level=level), time.time()
+    try:
+        if case == "custom":
+            if m is None or PR is None:
+                raise InputsRefused("missing_inputs", "для --case custom нужны --m и --pr")
+            inp = dict(case="custom", m=m, PR=PR, rpm=rpm, D2=D2, material=over.pop("material", "ti"),
+                       source=over.pop("source", "задано вручную"))
+        else:
+            inp = case_inputs(case)
+            for k, v in (("m", m), ("PR", PR), ("rpm", rpm), ("D2", D2)):
+                if v is not None:
+                    inp[k] = v; inp["source"] += f"; {k} переопределён: {v}"
+        for k, v in (("T01", T01), ("p01", p01)):
+            if v is not None:
+                inp[k] = v
+                if case != "custom":
+                    inp["source"] += f"; {k} переопределён: {v}"
+        imp = Impeller(**inp, **over)
+        res = imp.summary()
+        res["software"] = dict(python=sys.version.split()[0], numpy=np.__version__)
+        try:
+            g = _gmsh(); res["software"]["gmsh"] = g.__version__
+        except Exception as e:  # noqa
+            res["software"]["gmsh"] = f"не импортируется: {e}"
+        res["files"] = {}
+        t0 = time.time()
+        if step:
+            f = os.path.join(out_dir, f"impeller_{case}.step")
+            res["solid"] = build_solid(imp, f, threads, verbose)
+            res["files"]["impeller_step"] = f
+        if mesh:
+            su2 = os.path.join(out_dir, f"passage_{case}_{level}.su2")
+            stp = os.path.join(out_dir, f"passage_{case}.step")
+            mshf = os.path.join(out_dir, f"passage_{case}_{level}.msh") if msh else None
+            res["mesh"] = build_passage(imp, level, su2, stp, mshf, threads, verbose)
+            res["files"].update(passage_su2=su2, passage_step=stp)
+            if mshf:
+                res["files"]["passage_msh"] = mshf
+            res["su2"] = dict(markers=list(MARKERS), volume="fluid",
+                              periodic=dict(master="periodic_1", slave="periodic_2", axis=[0, 0, 1], center=[0, 0, 0],
+                                            angle_deg=360.0 / imp.p["Z"],
+                                            note="periodic_2 = поворот periodic_1 на +360/Z вокруг +z"),
+                              rotation_rate_rad_s=[0.0, 0.0, imp.d1["omega"]],
+                              inlet_total=dict(p01_Pa=imp.d1["p01"], T01_K=imp.d1["T01"]),
+                              mass_flow_passage_kg_s=imp.d1["m_side"] / imp.p["Z"])
+        res["t_total_s"] = round(time.time() - t0, 1)
+        with open(jf, "w", encoding="utf-8") as fh:
+            json.dump(res, fh, ensure_ascii=False, indent=1, default=float)
+        res["files"]["json"] = jf
+    except Exception as e:
+        # отказ - тоже в JSON (с тем, что успело построиться): причина с машиночитаемым кодом, а не только код возврата
+        res["error"] = fail_info(e)
+        res["t_total_s"] = round(time.time() - t_start, 1)
+        with open(jf, "w", encoding="utf-8") as fh:
+            json.dump(res, fh, ensure_ascii=False, indent=1, default=float)
+        raise
     return res
 
 
@@ -1117,5 +1216,21 @@ def main(argv=None):
     return res
 
 
+def cli(argv=None):
+    """запуск из командной строки. Отказ - трассировка и последней строкой stderr «ОТКАЗ <code> [<kind>]: <текст>» (тот же
+    error - в JSON результата); код возврата: 3 - честная невозможность по исходным данным (InputsRefused, ValueError),
+    1 - сбой построения (BuildFailed, Gmsh), 2 - ошибка ключей (argparse). Сигнал (SIGSEGV ядра OCC) не перехватить"""
+    try:
+        main(argv)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        f = fail_info(e)
+        msg = " | ".join(x.strip() for x in f["message"].splitlines() if x.strip())
+        print(f"ОТКАЗ {f['code']} [{f['kind']}]: {msg}", file=sys.stderr, flush=True)
+        return f["rc"]
+    return 0
+
+
 if __name__ == "__main__":
-    main()
+    sys.exit(cli())
