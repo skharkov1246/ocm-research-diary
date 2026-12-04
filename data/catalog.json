@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 705,
-    "total_bytes": 109124227,
+    "datasets": 710,
+    "total_bytes": 109965730,
     "results_files": 233,
     "results_with_script": 73,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 385,
+      "не определён": 390,
       "прочее": 25
     }
   },
@@ -8968,6 +8968,105 @@
       "last_commit": "889f9c6"
     },
     {
+      "path": "routes/gtu/evo/shell/calib_static_ccx.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7466,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "what",
+        "date",
+        "opts",
+        "cases"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "db37759"
+    },
+    {
+      "path": "routes/gtu/evo/shell/calib_static.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 20129,
+      "referenced_in_site": false,
+      "produced_by": "routes/calib_static.py",
+      "shape": "объект",
+      "top_keys": [
+        "what",
+        "source",
+        "ccx_date",
+        "ccx_opts",
+        "method",
+        "fit_targets",
+        "constants",
+        "constants_in_module",
+        "constants_pre_review",
+        "residual_log",
+        "out_of_sample",
+        "freq_pairs",
+        "before_after",
+        "cases"
+      ],
+      "provenance_fields": [
+        "method"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "db37759"
+    },
+    {
+      "path": "routes/gtu/evo/shell/ccx_review_ccd2.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 514418,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "software",
+        "inputs",
+        "zones",
+        "masses",
+        "criteria",
+        "descriptors",
+        "genes",
+        "variants",
+        "ccx"
+      ],
+      "provenance_fields": [
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "db37759"
+    },
+    {
+      "path": "routes/gtu/evo/shell/jobs_evo_shell_ccx_v2.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 8177,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "packs",
+        "partition",
+        "estimate"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "db37759"
+    },
+    {
       "path": "routes/gtu/evo/shell/jobs_evo_shell_ccx.json",
       "track": "не определён",
       "kind": "данные",
@@ -9019,19 +9118,34 @@
       "last_commit": "1726217"
     },
     {
-      "path": "routes/gtu/evo/shell/verify_elites.json",
+      "path": "routes/gtu/evo/shell/verify_ccx_v2.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 59200,
+      "bytes": 291146,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
         "_comment",
         "cases"
       ],
-      "last_change": "2026-12-03",
+      "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "889f9c6"
+      "last_commit": "db37759"
+    },
+    {
+      "path": "routes/gtu/evo/shell/verify_elites.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 59367,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "cases"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "db37759"
     },
     {
       "path": "routes/gtu/frame3/frame3_fea_results.json",
