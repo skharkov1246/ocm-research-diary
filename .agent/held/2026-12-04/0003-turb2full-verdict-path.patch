@@ -1,0 +1,1231 @@
+diff --git a/routes/gtu/evo/blades/README_turb_v2.md b/routes/gtu/evo/blades/README_turb_v2.md
+index 1a1d423..d847228 100644
+--- a/routes/gtu/evo/blades/README_turb_v2.md
++++ b/routes/gtu/evo/blades/README_turb_v2.md
+@@ -55,6 +55,50 @@ K/4, f 89,70), U — только «почти допустимые». Зада
+ мини-части), `runner.py plan` — код 0 у всех трёх. Тесты полосы: 72 прошли, 1 пропуск (проверка `dirty` и хэшей заданий —
+ до коммита), 1 xfail (рабочие файлы). AWS не вызывался (только `runner.py plan`), коммита нет; «проверено» — только после gate.
+ 
++04.12, поздний вечер, позже — **путь после слияния и для полного профиля (`turb2full`)**: вопрос владельцу №1 ревью решён по
++распоряжению владельца «все решения принимай рекомендованные» — путь добавлен (раздел «Решения 04.12 вечера» ниже). Новый файл
++задач `jobs_turb_v2_ccx_elites_full.json` (10 задач `turbv2-ccxelf-p000…009`, кандидаты `turb_v2_elites_full_merged.json`,
++`verdict --profile full`), отбор `verdict-merge --profile full`; смешанные профили `verdict` и `verdict-merge` не принимают
++(`turb_v2_ccx.candidates_profile`). Ревью полосы (8 находок, 7 подтверждены и исправлены, 1 — повтор первой): файлы островов и
++калибровки возвращены к HEAD — добавление четвёртого файла перезаписало их `_guard` (код прогона `1d5e0218…` → новый, `dirty`), а
++острова запущены именно по сборке 2af14df; у файла островов — запись запуска `_guard.launched` (коммит 2af14df, `code_hash`
++`1d5e0218…` — тест сверяет его с кодом коммита по git, а не с текущим кодом); `make_jobs_turb_v2.py --only-elites` пишет только
++вердикт элит, файл с записью запуска сборка не перезаписывает (код 4); `verdict-merge` отказывает при части на другой сетке
++(`mesh_mismatch`), «почти допустимые» (класс U) остаются в `--out-elites`; в командах `verdict-merge` — `--out-elites`; условие пуша
++(после завершения `runner.py` островов, а не после загрузки машин) и бюджет с островами — раздел «Задания AWS». Правки —
++`turb_v2_ccx.py`, `make_jobs_turb_v2.py`, `evo_turb_v2.py` (только строка описания `elites`), тесты, `jobs_evo_turb_v2.json` (только
++`_guard.launched`), два файла вердикта элит, этот README; коммита нет. Тесты полосы локально: 76 прошли, 1 пропуск (сверка `dirty`
++и хэшей файлов вердикта — до коммита), 1 xfail; в копии с закоммиченной правкой (без пропуска) — см. «Задания AWS»; мутанты — 16
++из 16 пойманы (защита профиля 10, сетка 2, «почти допустимые» 1, сборка и запись запуска 3). AWS не вызывался (только
++`runner.py plan`); «проверено» — только после gate.
++
++## Решения 04.12 вечера (распоряжение владельца «все решения принимай рекомендованные»)
++
++1. **Путь после слияния для `turb2full` — добавлен** (вопрос №1 ревью ниже; рекомендованный вариант). Устройство — как у `turb2`:
++   `merge-parts --comp turb2full` → `elites --comp turb2full --k 16 --tries 48 --out turb_v2_elites_full_merged.json` (файл
++   закоммитить) → задачи `jobs_turb_v2_ccx_elites_full.json` (`turb_v2_ccx.py verdict --profile full`, 10 частей, 320×48, срок 45
++   мин) → `verdict-merge --profile full --k 16 --out-elites …`. Те же проверки: один `code_hash` частей и равный текущему коду,
++   sha256 файла кандидатов, полнота частей и кандидатов. **Отдельный файл задач, а не задачи в файле `turb2`**: у файла задач —
++   один файл кандидатов, его sha256 и свой `verdict-merge`; задачи `turb2` — те же 10 с прежними именами и файлом кандидатов (в
++   команду добавлен только `--profile simple`); нет файла кандидатов одного профиля — завершаются кодом 2 только его задачи; сметы и
++   запуск — порознь. k и tries — те же (16 и 48): вердикт тот же (диски, сетка 320×48, кривая min2), классов столько же (U отбор
++   не проходит ни в одном профиле), кандидатов на часть не больше, чем у `turb2` (≤ 96 на 10 частей — 1–2 волны по ≤ 85 с), срок
++   45 мин тот же. **Смешанные профили не сливаются**: файл кандидатов — одного компонента и профиля по
++   `evo_turb_v2.CONFIG["profiles"]` (turb2 — simple, turb2full — full; элита без профиля — simple, как её считает `verdict`);
++   `verdict` с `--profile` отказывает до расчёта CalculiX, если файл смешанный или другого профиля; `verdict-merge` отказывает при
++   смешанном файле, при `--profile`, не совпавшем с файлом, и при части или строке другого профиля или компонента
++   (`profile_mismatch`). Почему: один геном в простом и полном профиле — разные диски (маршрут литьё / печать, стенка), а отбор
++   «первые k прошедших на класс» по смешанному файлу смешал бы два поиска. По ревью полосы (04.12, поздний вечер; у обоих
++   профилей): `verdict-merge` отказывает и при части на другой сетке (`mesh_mismatch`; ждёт 320×48 и тепловую 80×12, иначе — только
++   явными `mesh` / `th_mesh` функции), сетка записана в блок `verdict` файла `--out-elites` и в его примечание; «почти допустимые»
++   файла кандидатов (класс без допустимых по отбору — у `min2` это U; в вердикт не идут) остаются в `--out-elites` с `feasible`
++   false и без вердикта, как в элитах части (раньше файл после слияния терял класс U целиком), список — `verdict.near_feasible`.
++2. **Предел СА по умолчанию — `min2`** (рекомендованный): класс U при нём отбор не проходит ни при каком геноме (газ перед
++   неохлаждаемым СА1 1000 °C при пределе 895,85 °C; T41 — не ген) — записано; прежний смысл остаётся переключателем
++   `TURB_V2_NGV_LIMIT=t1000`.
++3. **`T_DISK_S` 85 / 455 с (320×48 / 640×96) и срок задачи островов 318 мин — без изменений до первого замера части AWS**
++   (рекомендованный): замер — `part_<P>_summary.json → comps.turb2.ccx.total` (открытый вопрос 16), затем пересборка срока.
++
+ ## Ревью 04.12 вечера: 20 находок (черновик, оценка)
+ 
+ **Модель — два изменения, оба переключателями** (прежний смысл — окружением или аргументом `evaluate`):
+@@ -170,10 +214,12 @@ U — допустимых по отбору нет (стоп `no_fast_feasible`
+ против прежней — 1,05–1,06 (парный замер): 24,1–24,4 / 26,1–26,3 мс турбины против 25,0 / 28,4 в заданиях (по мини-прогону
+ `turb_v2_mini_results.json`, колесо — без изменений).
+ 
+-**Вопрос владельцу** (не решён здесь): у `turb2full` после слияния нет пути «кандидаты → вердикт CalculiX → `verdict-merge`»
+-(`jobs_turb_v2_ccx_elites.json` берёт кандидатов `turb2`), элиты полного профиля решаются только вердиктом внутри части. Второй
+-вопрос — класс U: с пределом СА по минимальной кривой ×2 он не проходит ни при каком геноме (T41 1000 °C — не ген); прежний смысл —
+-`TURB_V2_NGV_LIMIT=t1000`.
++**Вопрос владельцу №1 — решён** (04.12, поздний вечер, по распоряжению владельца «все решения принимай рекомендованные»;
++рекомендованный вариант): у `turb2full` после слияния не было пути «кандидаты → вердикт CalculiX → `verdict-merge`»
++(`jobs_turb_v2_ccx_elites.json` берёт кандидатов `turb2`), элиты полного профиля решались только вердиктом внутри части — путь
++добавлен: `jobs_turb_v2_ccx_elites_full.json`, `verdict --profile full`, `verdict-merge --profile full` (раздел «Решения 04.12
++вечера» выше). Второй вопрос — класс U: с пределом СА по минимальной кривой ×2 он не проходит ни при каком геноме (T41 1000 °C — не
++ген) — решено так же: по умолчанию `min2`, класс U не проходит (записано), прежний смысл — `TURB_V2_NGV_LIMIT=t1000`.
+ 
+ ## Решения владельца 04.12: затравка 15 из 15 по вердикту CalculiX (черновик, оценка)
+ 
+@@ -201,7 +247,8 @@ U — допустимых по отбору нет (стоп `no_fast_feasible`
+ давление лопаток на ободе); диск проходит при наименьшем местном ресурсе по минимальной кривой ≥ 25 000 ч и запасе по
+ разрушению ≥ 1,30 по всем трём полям; ворота расчёта не пройдены — без вердикта. Отбор элит части AWS (`part --ccx`) и затравки
+ (`seeds`) — по классу (нише) кандидаты в порядке прежнего отбора (верхняя половина по f, самые непохожие первыми), пачка — сколько
+-не хватает до k, отвергнутую заменяет следующая; после слияния — `elites --tries` → задачи `verdict` → `verdict-merge`.
++не хватает до k, отвергнутую заменяет следующая; после слияния — `elites --tries` → задачи `verdict` → `verdict-merge` (у обоих
++профилей турбины: `turb2` — `jobs_turb_v2_ccx_elites.json`, `turb2full` — `jobs_turb_v2_ccx_elites_full.json`; решение 04.12 вечера).
+ 
+ ### Элиты части: допустимость решает CalculiX (`part --ccx`, 04.12, ночь)
+ 
+@@ -638,6 +685,43 @@ p_local 0,3 (решение 6): прогон AWS нужен, чтобы уйти
+ 
+ ## Задания AWS (только `runner.py plan`, цена спота принята 1,0 долл./ч)
+ 
++**04.12, поздний вечер, позже — четвёртый файл: вердикт элит `turb2full` после слияния** (решение 04.12 вечера, раздел выше).
++`make_jobs_turb_v2.py --only-elites` в рабочей папке (HEAD 4a7ac5c с правками полосы поверх) — код 0, затравка 20 из 20, два файла:
++вердикт элит `turb2` 10 задач (те же имена и файл кандидатов, в команде добавлен `--profile simple`) и `turb2full` 10 (новый
++`jobs_turb_v2_ccx_elites_full.json`). Файлы островов и калибровки не пересобраны (ревью полосы: полная сборка перезаписала их
++`_guard`): `jobs_turb_v2_ccx_cal.json` — байт в байт HEAD (выполненный прогон 20261204T031932Z-f0e5), `jobs_evo_turb_v2.json` — HEAD
++и запись запуска `_guard.launched` (коммит 2af14df, `code_hash` `1d5e0218…` — его несут части запущенного прогона; у кода 2af14df,
++a085e60 и 4a7ac5c по git — тот же хэш; задачи, `defaults`, `_comment` и остальной `_guard` — прежние). Полная сборка при этой записи
++— код 4, ни одного файла. **Файлы вердикта — не для запуска до коммита** (`_guard.dirty` — `evo_turb_v2.py`, `turb_v2_ccx.py`; код
++прогона рабочей копии `1483914f…`): после коммита — `make_jobs_turb_v2.py --only-elites` в `git worktree add --detach <коммит>`
++(`dirty` == [], код — у коммита), вторым коммитом. Файл островов после коммита не пересобирать: тест сверяет его с кодом 2af14df.
++Порядок проверен в отдельном клоне (4a7ac5c и правки полосы, коммит только в клоне, затем `--only-elites`): тесты полосы — 77
++прошли, 1 xfail, без пропуска; файл островов как в HEAD (без записи запуска) или из сборки до ревью (`dirty` не пуст) — тест красный.
++
++**Когда можно пушить правку кода в ветку запуска островов.** Код прогона (`evo_turb_v2.code_hash`) покрывает `turb_v2_ccx.py` и
++`evo_turb_v2.py`, правка полосы его меняет (`1d5e0218…` → `1483914f…` в рабочей копии). Машина островов клонирует вершину ветки
++запуска (`runner.py`: `git clone --depth 1 -b <ветка>`) при каждой загрузке — и при первой, и при повторе после прерывания спота
++(`--retries` по умолчанию 1: потерянная машина без итога загружается заново, позже прочих), а 24 задачи при квоте 384 vCPU идут
++волнами по 6 машин. Часть, посчитанная новым кодом, даёт второй `code_hash` — `merge-parts` такое слияние отвергает (один код на
++все части). Поэтому **пуш правок файлов кода в ветку запуска — только после завершения процесса `runner.py` островов** (24 части
++собраны, повторов в очереди нет), а не «после загрузки всех машин» (так было записано до ревью полосы — неверно). Слияние уже
++посчитанных частей новым локальным кодом проходит: `merge-parts` сверяет config_hash (правка его не меняет, `bbc1e7dc…`) и один код
++на все части, а не равенство текущему.
++
++`runner.py plan` — код 0 у всех:
++
++| файл | задач | при 1,0 долл./ч | при 1,7552 долл./ч (MaxPrice 2,1063) |
++|---|---|---|---|
++| `jobs_turb_v2_ccx_elites.json` (`turb2`) | 10 | 11,08 | 19,38 |
++| `jobs_turb_v2_ccx_elites_full.json` (`turb2full`, новый) | 10 | 11,08 | 19,38 |
++| `jobs_evo_turb_v2.json` (запущен; задачи не менялись) | 24 | — | 277,43 |
++
++Вердикт элит обоих профилей — 38,76 долл. при 1,7552 (верхняя граница раннера). Бюджетный предохранитель на момент plan:
++израсходовано 492,51, в работе 40,15 долл. — по местному журналу `ledger.jsonl`, где **нет записей запущенных островов** (0 строк
++`turbv2-p0…`: острова запущены из другого окружения). С верхней границей островов: 492,51 + 40,15 + 277,43 = 810,09; с одним файлом
++вердикта — 829,47, с обоими — 848,85 из 2000 (сложение plan, оценка сверху; раннер, запущенный с этим журналом, островов не видит —
++его сумма 552,04 занижена).
++
+ **Пересборка 04.12, поздний вечер (после ревью полосы, 20 находок)**: модель изменилась (СА `min2`, обод `dt4`), поэтому все три
+ файла пересобраны `make_jobs_turb_v2.py` в рабочей папке (HEAD 9930f59 с файлами полосы поверх) — код 0, затравка 20 из 20 по
+ отбору обоих профилей, задачи: острова 24, вердикт элит 10, калибровка 10. Срок задачи островов **318 мин** (было 239): вердикт
+@@ -844,11 +928,13 @@ CalculiX кандидатов (`jobs_turb_v2_ccx_elites.json`) → `verdict-merg
+     `table` потребует `--no-code-check` (если правка funnel не меняет профили дисков — проверить) или новой калибровки.
+ 12. CMA-ES в мини ничего не улучшила (6 из 6); в части AWS её нет.
+ 13. Каталог данных (`node tools/build_catalog.mjs`) — после коммита, вторым коммитом.
+-14. Эталон 640×96 после слияния частей: задачи `jobs_turb_v2_ccx_elites.json` (`turb_v2_ccx.py verdict` → `verdict-merge`)
+-    проверяют кандидатов только на 320×48; эталона у первой допустимой класса там нет (в части — есть, `part --ccx`). Не сделано.
++14. Эталон 640×96 после слияния частей: задачи `jobs_turb_v2_ccx_elites.json` и `jobs_turb_v2_ccx_elites_full.json`
++    (`turb_v2_ccx.py verdict` → `verdict-merge`) проверяют кандидатов только на 320×48; эталона у первой допустимой класса там нет (в
++    части — есть, `part --ccx`). Не сделано.
+ 15. K-4-0: повтор вердикта по записанному геному дал наименьший ресурс ×0,9415 к записанному в затравке (вердикт тот же, запас
+     ×137 и больше); у U-3-0 и K2-4-0 — ×1,001 и ×1,00002. Причина не найдена.
+-16. Время вердикта на диск (`make_jobs_turb_v2.T_DISK_S`: 85 / 455 с на 320×48 / 640×96; до ревью 04.12 вечера — 56 / 215) —
++16. Время вердикта на диск (`make_jobs_turb_v2.T_DISK_S`: 85 / 455 с на 320×48 / 640×96; до ревью 04.12 вечера — 56 / 215;
++    решение 04.12 вечера по распоряжению «рекомендованные» — 85 / 455 с и срок задачи островов 318 мин держать до замера первой части AWS) —
+     замер на 4-ядерном контейнере под чужой нагрузкой (мини-часть после ревью, 2 процесса, загрузка 5–8: 53,8–85,0 / 246,4–452,4 с,
+     `turb_v2_part_mini.json`; до ревью — 54,5–68,9 / 195–214 с); заменить замером первой части AWS (`part_<P>_summary.json → comps.turb2.ccx.total`: стена и сумма расчётов
+     дисков на элиту, круги) и пересобрать срок. На c7i.16xlarge (32 физических ядра на 64 потока) волна из 60 ccx может идти
+@@ -861,7 +947,7 @@ CalculiX кандидатов (`jobs_turb_v2_ccx_elites.json`) → `verdict-merg
+ | файл | что |
+ |---|---|
+ | `turb_v2.py` | модель: гены (27; `lm_cool` — запас подбора воздуха), средняя линия поступенчато при ER точки цикла, подмешивание воздуха, насосная работа, расход охлаждения, ресурс лопаток (без экстраполяции) и дисков по кривой ресурса (минимальная ×2 — решение 04.12), обод при продувке (T лопатки − DT_RIM), таблица диска (`select` — отбор q 0,99 | `fast`), маршрут и детали ротора; `eval_comp2k` — колесо ступени 2 × 1,17 |
+-| `turb_v2_ccx.py` | CalculiX дисков турбины: калибровка k(h/r) (`calibrate`; по частям — `rows`, сборка с контролем полноты — `table`), таблица отбора (`select-table`), вердикт элит и затравки (`verdict_elites`: disc_thermal + disk.py; задачи `verdict`, отбор `verdict-merge`; вторая проверка затравки `seeds-check`), прежняя проверка элит на поле быстрой оценки (`elites`, `elites-merge`) |
++| `turb_v2_ccx.py` | CalculiX дисков турбины: калибровка k(h/r) (`calibrate`; по частям — `rows`, сборка с контролем полноты — `table`), таблица отбора (`select-table`), вердикт элит и затравки (`verdict_elites`: disc_thermal + disk.py; задачи `verdict`, отбор `verdict-merge` — файл кандидатов одного профиля, `--profile`, `candidates_profile`; вторая проверка затравки `seeds-check`), прежняя проверка элит на поле быстрой оценки (`elites`, `elites-merge`) |
+ | `turb_v2_disk_select.json` | таблица отбора q 0,99, запас 1 (решение 04.12 (1)) по тем же 10 частям калибровки AWS; опасные таблицы против CalculiX по типовой и минимальной кривой, против 640×96; `code_hash` — код сборки (до правок вердикта в `turb_v2_ccx.py`; таблица от них не зависит), сверка с частями — `source.calibration_code_hash` |
+ | `turb_v2_switches.json` | решения 04.12 по одному над 15 прежними затравками и 13 прежними элитами: допустимых, хуже / лучше, потеряли / получили допустимость, первое нарушение (`evo_turb_v2.py switches`) |
+ | `turb_v2_disk_calibration.json` | калибровка k(h/r) AWS (04.12): 1200 профилей на сетке 320×48 + 300 на 640×96, огибающая, проверка на опасные ошибки, «оставь один», профили около порога, полнота частей; до неё — 24 профиля (git aabd02d~1) |
+@@ -871,7 +957,7 @@ CalculiX кандидатов (`jobs_turb_v2_ccx_elites.json`) → `verdict-merg
+ | `evo_turb_v2.py` | поиск: слоёный CVT, острова с оператором малого шага, слияние с контролем полноты, CMA-ES (мини), элиты по классам: в части допустимость решает вердикт CalculiX со «следующей элитой ниши», сетка 320×48, эталон 640×96 у первой прошедшей класса (`part --ccx`, параметры `--ccx-*`; сводка — проверено, отказало, причины, время), после слияния — `elites --tries`; `seeds` (поиск + вердикт), `switches`, `digest`, `ccx-local`, `sensitivity` |
+ | `turb_v2_mini_results.json` | итог мини-прогона (числа этого README): элиты, CalculiX элит, чувствительность, пересчёт прошлых элит, история |
+ | `turb_v2_part_mini.json` | мини-часть с вердиктом CalculiX (`part --ccx --scale mini`, 4 острова, 04.12): допустимые по отбору ячейки, строки вердиктов (320×48, эталон 640×96), элиты, время; `mini_timing` — время оценки при текущей модели и пересчёт прежних элит (`mini`, только отбор) |
+-| `make_jobs_turb_v2.py` | файлы задач AWS: `jobs_turb_v2_ccx_cal.json`, `jobs_evo_turb_v2.json` (части с вердиктом CalculiX элит), `jobs_turb_v2_ccx_elites.json` (вердикт кандидатов после слияния); острова и вердикт элит — только при допустимой затравке с записанным вердиктом CalculiX (иначе ни одного файла, код 3; `--force-islands` — явно); `_guard` в каждом файле (хэши таблиц и затравки, режимы модели, config_hash) |
++| `make_jobs_turb_v2.py` | файлы задач AWS: `jobs_turb_v2_ccx_cal.json`, `jobs_evo_turb_v2.json` (части с вердиктом CalculiX элит), `jobs_turb_v2_ccx_elites.json` и `jobs_turb_v2_ccx_elites_full.json` (вердикт кандидатов после слияния: `turb2` и `turb2full`, `--profile simple` / `full`); острова и вердикт элит — только при допустимой затравке с записанным вердиктом CalculiX (иначе ни одного файла, код 3; `--force-islands` — явно); `_guard` в каждом файле (хэши таблиц и затравки, режимы модели, config_hash); файл с записью запущенного прогона (`_guard.launched`) не перезаписывается (код 4; `--only-elites` — только вердикт элит, `--replace-launched` — явно), `hash_at` — хэш кода коммита по git |
+ | `test_turb_v2.py` | проверки (pytest, около 20 с): модель, ограничения владельца и запас ресурса диска (на таблице 24 профилей — константа `TABLE_24`), разбор калибровки на FIXTURE, сторож `make_jobs_turb_v2.py`, файлы задач |
+ 
+ ## Команды
+@@ -890,7 +976,9 @@ python3 evo_turb_v2.py mini --plan turb2:4:3000,turb2full:2:1000,comp2k:2:500 --
+ python3 evo_turb_v2.py digest                                        # → turb_v2_mini_results.json (history переносится)
+ python3 evo_turb_v2.py ccx-local --workers 2                         # CalculiX дисков лучших элит, сетка 320×48
+ python3 evo_turb_v2.py sensitivity                                   # X_ROW_MIN, LEAVE_K, насосная работа, ER, поле диска, кривая
+-python3 make_jobs_turb_v2.py                                         # три файла задач (без допустимой затравки — ни одного, код 3)
++python3 make_jobs_turb_v2.py                                         # четыре файла задач (без допустимой затравки — ни одного, код 3;
++                                                                     # файл с _guard.launched — ни одного, код 4)
++python3 make_jobs_turb_v2.py --only-elites                           # только вердикт элит turb2 и turb2full (острова и калибровка не трогаются)
+ # разбор калибровки AWS и замер рычагов (части: S3 gtu/20261204T031932Z-f0e5/ или git show 2e99137:…; прежняя таблица — git aabd02d~1)
+ python3 turb_v2_cal_review.py --parts <части> --old <таблица 24> --seeds-run <итог seeds> --mini <папка mini>   # ≈ 2 мин
+ python3 ../../platform/aws/runner.py plan jobs_turb_v2_ccx_cal.json --assume-price 1.0
+@@ -899,7 +987,13 @@ python3 -m pytest -q test_turb_v2.py
+ python3 turb_v2_ccx.py table --in runs/<калибровка> --n-parts 10 --write   # полнота частей; меняет config_hash и запас дисков
+ python3 evo_turb_v2.py merge-parts --comp turb2 --n-islands 1536 --in runs/<прогон> --out merged_turb2.json
+ python3 evo_turb_v2.py elites --comp turb2 --merged merged_turb2.json --k 16 --tries 48 --out turb_v2_elites_merged.json
+-python3 turb_v2_ccx.py verdict-merge --in runs/<вердикт элит> --n-parts 10 --elites turb_v2_elites_merged.json --k 16
++python3 turb_v2_ccx.py verdict-merge --in runs/<вердикт элит> --n-parts 10 --elites turb_v2_elites_merged.json --k 16 --profile simple \
++    --out-elites turb_v2_elites_verdict.json                       # без --out-elites — только отчёт, элиты остаются без вердикта
++# полный профиль (решение 04.12 вечера): те же шаги, свой файл кандидатов и задач jobs_turb_v2_ccx_elites_full.json
++python3 evo_turb_v2.py merge-parts --comp turb2full --n-islands 1536 --in runs/<прогон> --out merged_turb2full.json
++python3 evo_turb_v2.py elites --comp turb2full --merged merged_turb2full.json --k 16 --tries 48 --out turb_v2_elites_full_merged.json
++python3 turb_v2_ccx.py verdict-merge --in runs/<вердикт элит full> --n-parts 10 --elites turb_v2_elites_full_merged.json --k 16 --profile full \
++    --out-elites turb_v2_elites_full_verdict.json
+ ```
+ 
+ ## Метод и допущения
+diff --git a/routes/gtu/evo/blades/evo_turb_v2.py b/routes/gtu/evo/blades/evo_turb_v2.py
+index 029fd85..4a0a1c7 100644
+--- a/routes/gtu/evo/blades/evo_turb_v2.py
++++ b/routes/gtu/evo/blades/evo_turb_v2.py
+@@ -975,8 +975,8 @@ def cmd_merge_parts(a):
+ 
+ def cmd_elites(a):
+     """элиты слитого архива. --tries N: по классу N кандидатов в порядке class_order (сверх k — запас для «следующей элиты
+-    ниши»): их вердикт CalculiX — задачи jobs_turb_v2_ccx_elites.json (turb_v2_ccx.py verdict), отбор k прошедших —
+-    turb_v2_ccx.py verdict-merge"""
++    ниши»): их вердикт CalculiX — задачи jobs_turb_v2_ccx_elites.json (turb2) и jobs_turb_v2_ccx_elites_full.json (turb2full;
++    turb_v2_ccx.py verdict --profile), отбор k прошедших — turb_v2_ccx.py verdict-merge --profile (файл — один компонент)"""
+     d = json.load(open(a.merged, encoding="utf-8"))
+     arch = archive_from_dict(d["archive"], make_archive(a.comp, a.scale).C)
+     sel = select_elites(a.comp, arch, a.k, tries=a.tries)
+diff --git a/routes/gtu/evo/blades/jobs_evo_turb_v2.json b/routes/gtu/evo/blades/jobs_evo_turb_v2.json
+index 9e9df03..e18d77c 100644
+--- a/routes/gtu/evo/blades/jobs_evo_turb_v2.json
++++ b/routes/gtu/evo/blades/jobs_evo_turb_v2.json
+@@ -317,6 +317,12 @@
+    20
+   ],
+   "dirty": [],
+-  "note": "хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)"
++  "note": "хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)",
++  "launched": {
++   "commit": "2af14dfa49678d8625a3dc5c7e96eaedd67dd14c",
++   "code_hash": "1d5e021843af79e69b82ba79cef1b16c404f29948e06db63d26e0142bc7387aa",
++   "date": "2026-12-04",
++   "note": "острова запущены по этой сборке (чистая копия 2af14df; файл в репозитории — с a085e60): машины клонируют вершину ветки запуска при загрузке и при повторе после прерывания спота (runner.py, --retries по умолчанию 1), части несут этот code_hash, merge-parts требует один code_hash на все части — пуш правок файлов кода (evo_turb_v2.code_files) в ветку запуска только после завершения runner.py островов (24 части собраны, повторов нет); этот файл сборка не перезаписывает (make_jobs_turb_v2.py: код 4; --only-elites — вердикт элит; --replace-launched — после слияния частей); test_turb_v2.py сверяет code_hash и model_hash с кодом коммита (hash_at), а не с текущим"
++  }
+  }
+ }
+\ No newline at end of file
+diff --git a/routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json b/routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json
+index 3b455a0..a8b0034 100644
+--- a/routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json
++++ b/routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json
+@@ -1,5 +1,5 @@
+ {
+- "_comment": "Вердикт CalculiX дисков элит турбины v2 после слияния частей (решение владельца 04.12 (1): допустимость решает CalculiX, быстрая оценка — отбор): файл кандидатов turb_v2_elites_merged.json (evo_turb_v2.py elites --comp turb2 --merged … --k 16 --tries 48: по классу 48 кандидатов в порядке отбора, feasible None до вердикта; закоммитить до запуска; нет файла — задача завершается кодом 2); поле disc_thermal с продувкой (d1/d10/d2, огибающая d9), disk.py 320×48 (эталона 640×96 нет), ресурс по минимальной кривой ×2; 10 частей по срезу кандидатов; отбор — turb_v2_ccx.py verdict-merge --n-parts 10 --k 16 --out-elites … (полнота частей и кандидатов, один code_hash частей и sha256 файла кандидатов; по классу первые 16 прошедших — отвергнутую заменяет следующая элита ниши). Только простой профиль (turb2): элиты полного профиля (turb2full) проходят вердикт CalculiX только в частях (part --ccx), слитые элиты turb2full этими задачами не проверяются. Колесо ступени 2 (comp2k) — ccx_elites.py, как v1. Сгенерировано make_jobs_turb_v2.py.",
++ "_comment": "Вердикт CalculiX дисков элит турбины v2 после слияния частей (решение владельца 04.12 (1): допустимость решает CalculiX, быстрая оценка — отбор), компонент turb2 (профиль simple): файл кандидатов turb_v2_elites_merged.json (evo_turb_v2.py elites --comp turb2 --merged … --k 16 --tries 48: по классу 48 кандидатов в порядке отбора, feasible None до вердикта; закоммитить до запуска; нет файла — задача завершается кодом 2; файл другого или смешанных профилей — отказ до расчёта, verdict --profile simple); поле disc_thermal с продувкой (d1/d10/d2, огибающая d9), disk.py 320×48 (эталона 640×96 нет), ресурс по минимальной кривой ×2; 10 частей по срезу кандидатов; отбор — turb_v2_ccx.py verdict-merge --n-parts 10 --k 16 --profile simple --out-elites … (полнота частей и кандидатов, один code_hash частей, sha256 файла кандидатов, один профиль и компонент — смешанные не сливаются; по классу первые 16 прошедших — отвергнутую заменяет следующая элита ниши). Полный профиль (turb2full) — свой файл задач jobs_turb_v2_ccx_elites_full.json (решение 04.12 вечера). Колесо ступени 2 (comp2k) — ccx_elites.py, как v1. Сгенерировано make_jobs_turb_v2.py.",
+  "defaults": {
+   "instance_type": "c7a.16xlarge",
+   "fallback_types": [
+@@ -18,7 +18,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 0 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 0 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   },
+   {
+@@ -30,7 +30,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 1 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 1 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   },
+   {
+@@ -42,7 +42,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 2 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 2 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   },
+   {
+@@ -54,7 +54,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 3 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 3 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   },
+   {
+@@ -66,7 +66,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 4 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 4 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   },
+   {
+@@ -78,7 +78,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 5 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 5 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   },
+   {
+@@ -90,7 +90,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 6 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 6 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   },
+   {
+@@ -102,7 +102,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 7 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 7 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   },
+   {
+@@ -114,7 +114,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 8 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 8 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   },
+   {
+@@ -126,7 +126,7 @@
+     "python3 -m venv /opt/evo",
+     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+    ],
+-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 9 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 9 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
+    "max_min": 45
+   }
+  ],
+@@ -143,12 +143,15 @@
+   "life_factor": 2.0,
+   "disk_rim": "dt4",
+   "config_hash": "bbc1e7dcba86e9baa9b44b3d969dbf27348caa132406c76e62655547c72a62dc",
+-  "code_hash": "1d5e021843af79e69b82ba79cef1b16c404f29948e06db63d26e0142bc7387aa",
++  "code_hash": "1483914fddad0ef443cac0d44ec73122ddc33178c26c8ece3114d94857de00ed",
+   "seeds_feasible": [
+    20,
+    20
+   ],
+-  "dirty": [],
++  "dirty": [
++   "routes/gtu/evo/blades/evo_turb_v2.py",
++   "routes/gtu/evo/blades/turb_v2_ccx.py"
++  ],
+   "note": "хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)"
+  }
+ }
+\ No newline at end of file
+diff --git a/routes/gtu/evo/blades/jobs_turb_v2_ccx_elites_full.json b/routes/gtu/evo/blades/jobs_turb_v2_ccx_elites_full.json
+new file mode 100644
+index 0000000..ed26d35
+--- /dev/null
++++ b/routes/gtu/evo/blades/jobs_turb_v2_ccx_elites_full.json
+@@ -0,0 +1,157 @@
++{
++ "_comment": "Вердикт CalculiX дисков элит турбины v2 после слияния частей (решение владельца 04.12 (1): допустимость решает CalculiX, быстрая оценка — отбор), компонент turb2full (профиль full): файл кандидатов turb_v2_elites_full_merged.json (evo_turb_v2.py elites --comp turb2full --merged … --k 16 --tries 48: по классу 48 кандидатов в порядке отбора, feasible None до вердикта; закоммитить до запуска; нет файла — задача завершается кодом 2; файл другого или смешанных профилей — отказ до расчёта, verdict --profile full); поле disc_thermal с продувкой (d1/d10/d2, огибающая d9), disk.py 320×48 (эталона 640×96 нет), ресурс по минимальной кривой ×2; 10 частей по срезу кандидатов; отбор — turb_v2_ccx.py verdict-merge --n-parts 10 --k 16 --profile full --out-elites … (полнота частей и кандидатов, один code_hash частей, sha256 файла кандидатов, один профиль и компонент — смешанные не сливаются; по классу первые 16 прошедших — отвергнутую заменяет следующая элита ниши). Простой профиль (turb2) — файл задач jobs_turb_v2_ccx_elites.json. Путь для turb2full — решение 04.12 вечера по распоряжению владельца «все решения — рекомендованные»; k и tries — те же, что у turb2 (вердикт тот же, классов столько же). Колесо ступени 2 (comp2k) — ccx_elites.py, как v1. Сгенерировано make_jobs_turb_v2.py.",
++ "defaults": {
++  "instance_type": "c7a.16xlarge",
++  "fallback_types": [
++   "c7i.16xlarge"
++  ],
++  "image": "al2023",
++  "disk_gb": 30
++ },
++ "jobs": [
++  {
++   "name": "turbv2-ccxelf-p000",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 0 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  },
++  {
++   "name": "turbv2-ccxelf-p001",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 1 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  },
++  {
++   "name": "turbv2-ccxelf-p002",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 2 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  },
++  {
++   "name": "turbv2-ccxelf-p003",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 3 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  },
++  {
++   "name": "turbv2-ccxelf-p004",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 4 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  },
++  {
++   "name": "turbv2-ccxelf-p005",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 5 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  },
++  {
++   "name": "turbv2-ccxelf-p006",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 6 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  },
++  {
++   "name": "turbv2-ccxelf-p007",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 7 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  },
++  {
++   "name": "turbv2-ccxelf-p008",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 8 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  },
++  {
++   "name": "turbv2-ccxelf-p009",
++   "container": "ubuntu:24.04",
++   "container_setup": [
++    "apt-get update -q",
++    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
++    "python3 -m venv /opt/evo",
++    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
++   ],
++   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_full_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_full_merged.json --part 9 --n-parts 10 --mesh 320 48 --profile full --workers \"$NPROC\" --out \"$GTU_OUT\"",
++   "max_min": 45
++  }
++ ],
++ "_guard": {
++  "cal_hash": "d55fe201066beedbf7728ca1b542ab9921794590432e0523a83a8ea17dedee48",
++  "cal_run": [
++   "20261204T031932Z-f0e5"
++  ],
++  "disk_life_margin": 1.0,
++  "model_hash": "08b898c4503d59d2b8c261799c070172617eff5522653fcc2cb447cf57512748",
++  "select_hash": "deb74be25abf24e3d2e4ce0214f8b4de51985d1b6092bcf39fc9ce870549d32d",
++  "disk_mode": "select",
++  "life_curve": "min2",
++  "life_factor": 2.0,
++  "disk_rim": "dt4",
++  "config_hash": "bbc1e7dcba86e9baa9b44b3d969dbf27348caa132406c76e62655547c72a62dc",
++  "code_hash": "1483914fddad0ef443cac0d44ec73122ddc33178c26c8ece3114d94857de00ed",
++  "seeds_feasible": [
++   20,
++   20
++  ],
++  "dirty": [
++   "routes/gtu/evo/blades/evo_turb_v2.py",
++   "routes/gtu/evo/blades/turb_v2_ccx.py"
++  ],
++  "note": "хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)"
++ }
++}
+\ No newline at end of file
+diff --git a/routes/gtu/evo/blades/make_jobs_turb_v2.py b/routes/gtu/evo/blades/make_jobs_turb_v2.py
+index 580e81e..c14ea28 100644
+--- a/routes/gtu/evo/blades/make_jobs_turb_v2.py
++++ b/routes/gtu/evo/blades/make_jobs_turb_v2.py
+@@ -15,9 +15,21 @@
+    merge-parts → elites --tries (кандидаты класса в порядке отбора; в режиме "select" — feasible None, candidate по отбору) → файл
+    в репозитории (нет файла — задача завершается кодом 2); поле disc_thermal с продувкой, disk.py 320×48 (эталона 640×96 нет),
+    по срезу кандидатов на часть; отбор — turb_v2_ccx.py verdict-merge (полнота частей, один код частей, sha256 файла кандидатов;
+-   по классу k первых прошедших, отвергнутую заменяет следующая элита ниши; --out-elites — файл элит с итогом вердикта). Путь
+-   после слияния — только простой профиль (turb2): элиты полного профиля (turb2full) проходят вердикт CalculiX только в частях
+-   (part --ccx), слитые элиты turb2full не выпускаются (выбор — второй файл кандидатов или оба компонента в одном — у владельца).
++   по классу k первых прошедших, отвергнутую заменяет следующая элита ниши; --out-elites — файл элит с итогом вердикта) — простой
++   профиль (turb2), файл кандидатов turb_v2_elites_merged.json, задачи verdict --profile simple.
++4) jobs_turb_v2_ccx_elites_full.json — тот же путь для полного профиля (turb2full; решение 04.12 вечера по распоряжению владельца
++   «все решения — рекомендованные»: путь добавить): файл кандидатов turb_v2_elites_full_merged.json (elites --comp turb2full),
++   задачи verdict --profile full, отбор verdict-merge --profile full. Отдельный файл задач, а не задачи в файле turb2: у каждого
++   файла задач — свой файл кандидатов, его sha256 и свой verdict-merge (задачи turb2 — те же 10, имена и смысл прежние), нет файла
++   кандидатов одного профиля — завершаются только его задачи (код 2), сметы и запуск — порознь. k и tries — те же (16 и 48): вердикт
++   тот же (диски, сетка 320×48), классов столько же (U отбор не проходит ни в одном профиле), кандидатов на часть не больше, чем у
++   turb2 (≤ 48 на класс / 10 частей × ≤ 4 диска — одна-две волны на 64 процесса за ≤ 85 с), срок 45 мин тот же. Смешанные профили
++   verdict и verdict-merge не принимают (turb_v2_ccx.candidates_profile).
++
++Запущенный прогон — запись (ревью 04.12, поздний вечер: добавление файла 4 перезаписало _guard файлов островов и калибровки,
++уже запущенных по сборке 2af14df). Файл задач с полем _guard.launched (коммит сборки, code_hash — тот, что несут части прогона)
++сборка не перезаписывает (код 4; --replace-launched — явно, после слияния прогона); --only-elites пишет только файлы 3 и 4.
++test_turb_v2.py сверяет такой файл не с текущим кодом, а с кодом коммита сборки (hash_at — по содержимому файлов в git).
+ 
+ Срок задачи островов (ревью 04.12): раннер вычитает из срока 8 мин на выгрузку (runner.py upload_reserve_min), загрузка
+ машины, docker и клон идут до команды — они прибавлены к сроку; время оценки возле элит выше среднего мини-прогона
+@@ -39,9 +51,11 @@ turb_v2_disk_calibration.json → source_dirs; её повтор — около
+ калибровкой, таблицей отбора, конфигурацией и кодом (model_hash, code_hash, dirty == []), а задачи — со сборкой этим скриптом.
+ 
+   python3 make_jobs_turb_v2.py [--parts 24] [--cal-parts 10] [--n-cal 1200] [--elite-parts 10] [--force-islands] [--out-dir DIR]
++                               [--elites-file F] [--elites-file-full F] [--only-elites] [--replace-launched]
+   python3 ../../platform/aws/runner.py plan jobs_evo_turb_v2.json --assume-price 1.0          # смета без AWS
+ """
+ import argparse
++import hashlib
+ import json
+ import os
+ import subprocess
+@@ -75,6 +89,10 @@ T_DISK_S = {"320 48": 85.0, "640 96": 455.0}
+ UPLOAD_MIN, BOOT_MIN = 8, 5    # runner.py: upload_reserve_min = 8 вычитается из срока; загрузка, docker pull, клон — до команды (оценка)
+ NEAR_ELITE = 1.15              # оценка возле элит дольше средней по мини-прогону (замер рецензента 04.12: 28,1 / 24,75 мс)
+ MESH_REF = "320 48"            # turb_v2_ccx.MESH_REF
++# вердикт CalculiX после слияния частей: компонент → (файл задач, файл кандидатов по умолчанию, приставка имени задачи); профиль —
++# evo_turb_v2.CONFIG["profiles"] (turb2 — simple, turb2full — full; решение 04.12 вечера — путь и для turb2full)
++ELITE_JOBS = {"turb2": ("jobs_turb_v2_ccx_elites.json", "turb_v2_elites_merged.json", "turbv2-ccxel"),
++              "turb2full": ("jobs_turb_v2_ccx_elites_full.json", "turb_v2_elites_full_merged.json", "turbv2-ccxelf")}
+ 
+ 
+ def t_eval_s():
+@@ -116,6 +134,33 @@ def _git_dirty(files):
+     return sorted(line[3:].strip() for line in out.splitlines() if line.strip())
+ 
+ 
++def hash_at(commit, files):
++    """core_local.files_hash тех же файлов по их содержимому в коммите git (сверка записи запущенного прогона _guard.launched с
++    кодом коммита сборки); нет git, коммита или файла в истории — None"""
++    try:
++        top = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=30, check=True).stdout.strip()
++        h = hashlib.sha256()
++        for p in sorted(files):
++            rel = os.path.relpath(os.path.realpath(p), top)
++            b = subprocess.run(["git", "-C", top, "show", f"{commit}:{rel}"], capture_output=True, timeout=60, check=True).stdout
++            h.update(os.path.basename(p).encode() + b"\0" + b)
++    except (OSError, subprocess.SubprocessError):
++        return None
++    return h.hexdigest()
++
++
++def launched_files(out_dir, names):
++    """файлы задач в out_dir с записью запущенного прогона (_guard.launched): имя → запись"""
++    out = {}
++    for n in names:
++        p = os.path.join(out_dir, n)
++        if os.path.exists(p):
++            rec = (json.load(open(p, encoding="utf-8")).get("_guard") or {}).get("launched")
++            if rec:
++                out[n] = rec
++    return out
++
++
+ def cal_run():
+     """прогон калибровки в репозитории (turb_v2_disk_calibration.json → source_dirs)"""
+     T2, _ = _mods()
+@@ -208,25 +253,36 @@ def build_cal(cal_parts, n_cal):
+         defaults=dict(DEFAULTS), jobs=jobs), dict(n_cal=n_cal, per_part=per, fine_per_part=fine)
+ 
+ 
+-def build_elites(elite_parts, elites_file, k=16, tries=48):
++def build_elites(elite_parts, elites_file, k=16, tries=48, comp="turb2"):
++    """задачи вердикта CalculiX кандидатов после слияния частей одного компонента турбины (turb2 или turb2full): по задаче на
++    срез кандидатов, команда — turb_v2_ccx.py verdict --profile <профиль компонента> (файл другого или смешанных профилей — отказ
++    до расчёта); k и tries — только в описании: их применяют elites --k --tries и verdict-merge --k"""
++    _, E = _mods()
++    profile = E.CONFIG["profiles"][comp]
++    prefix = ELITE_JOBS[comp][2]
+     jobs = []
+     for p in range(elite_parts):
+         cmd = (f"export EVO_OUT=/tmp/evo_turb_v2\n"
+                f"test -f {REL}/{elites_file} || exit 2\n"
+                f"/opt/evo/bin/python -u {REL}/turb_v2_ccx.py verdict --elites {REL}/{elites_file} --part {p} --n-parts {elite_parts} "
+-               f"--mesh {MESH_REF} --workers \"$NPROC\" --out \"$GTU_OUT\"")
+-        jobs.append(dict(name=f"turbv2-ccxel-p{p:03d}", container="ubuntu:24.04", container_setup=SETUP, command=cmd, max_min=45))
++               f"--mesh {MESH_REF} --profile {profile} --workers \"$NPROC\" --out \"$GTU_OUT\"")
++        jobs.append(dict(name=f"{prefix}-p{p:03d}", container="ubuntu:24.04", container_setup=SETUP, command=cmd, max_min=45))
++    other = ("Полный профиль (turb2full) — свой файл задач jobs_turb_v2_ccx_elites_full.json (решение 04.12 вечера)." if comp == "turb2"
++             else "Простой профиль (turb2) — файл задач jobs_turb_v2_ccx_elites.json. Путь для turb2full — решение 04.12 вечера по "
++                  "распоряжению владельца «все решения — рекомендованные»; k и tries — те же, что у turb2 (вердикт тот же, классов "
++                  "столько же).")
+     return dict(
+         _comment=(f"Вердикт CalculiX дисков элит турбины v2 после слияния частей (решение владельца 04.12 (1): допустимость решает "
+-                  f"CalculiX, быстрая оценка — отбор): файл кандидатов {elites_file} (evo_turb_v2.py elites --comp turb2 --merged … "
+-                  f"--k {k} --tries {tries}: по классу {tries} кандидатов в порядке отбора, feasible None до вердикта; закоммитить до "
+-                  f"запуска; нет файла — задача завершается кодом 2); поле disc_thermal с продувкой (d1/d10/d2, огибающая d9), disk.py "
+-                  f"{MESH_REF.replace(' ', '×')} (эталона 640×96 нет), ресурс по минимальной кривой ×2; {elite_parts} частей по срезу "
+-                  f"кандидатов; отбор — turb_v2_ccx.py verdict-merge --n-parts {elite_parts} --k {k} --out-elites … (полнота частей и "
+-                  f"кандидатов, один code_hash частей и sha256 файла кандидатов; по классу первые {k} прошедших — отвергнутую заменяет "
+-                  "следующая элита ниши). Только простой профиль (turb2): элиты полного профиля (turb2full) проходят вердикт CalculiX "
+-                  "только в частях (part --ccx), слитые элиты turb2full этими задачами не проверяются. Колесо ступени 2 (comp2k) — "
+-                  "ccx_elites.py, как v1. Сгенерировано make_jobs_turb_v2.py."),
++                  f"CalculiX, быстрая оценка — отбор), компонент {comp} (профиль {profile}): файл кандидатов {elites_file} "
++                  f"(evo_turb_v2.py elites --comp {comp} --merged … --k {k} --tries {tries}: по классу {tries} кандидатов в порядке "
++                  f"отбора, feasible None до вердикта; закоммитить до запуска; нет файла — задача завершается кодом 2; файл другого "
++                  f"или смешанных профилей — отказ до расчёта, verdict --profile {profile}); поле disc_thermal с продувкой (d1/d10/d2, "
++                  f"огибающая d9), disk.py {MESH_REF.replace(' ', '×')} (эталона 640×96 нет), ресурс по минимальной кривой ×2; "
++                  f"{elite_parts} частей по срезу кандидатов; отбор — turb_v2_ccx.py verdict-merge --n-parts {elite_parts} --k {k} "
++                  f"--profile {profile} --out-elites … (полнота частей и кандидатов, один code_hash частей, sha256 файла кандидатов, "
++                  f"один профиль и компонент — смешанные не сливаются; по классу первые {k} прошедших — отвергнутую заменяет "
++                  f"следующая элита ниши). {other} Колесо ступени 2 (comp2k) — ccx_elites.py, как v1. Сгенерировано "
++                  "make_jobs_turb_v2.py."),
+         defaults=dict(DEFAULTS), jobs=jobs)
+ 
+ 
+@@ -237,16 +293,23 @@ def main(argv=None):
+     ap.add_argument("--cal-parts", type=int, default=10)
+     ap.add_argument("--n-cal", type=int, default=1200)
+     ap.add_argument("--elite-parts", type=int, default=10)
+-    ap.add_argument("--elites-file", default="turb_v2_elites_merged.json")
++    ap.add_argument("--elites-file", default=ELITE_JOBS["turb2"][1], help="файл кандидатов turb2 (простой профиль)")
++    ap.add_argument("--elites-file-full", default=ELITE_JOBS["turb2full"][1], help="файл кандидатов turb2full (полный профиль)")
+     ap.add_argument("--elite-k", type=int, default=16, help="элит на класс после вердикта (verdict-merge --k)")
+     ap.add_argument("--elite-tries", type=int, default=48, help="кандидатов на класс в файле элит (elites --tries)")
+     ap.add_argument("--force-islands", action="store_true", help="собрать острова и CalculiX элит без допустимой затравки")
+     ap.add_argument("--out-dir", default=HERE, help="куда писать файлы задач (по умолчанию — рядом со скриптом)")
++    ap.add_argument("--only-elites", action="store_true",
++                    help="только файлы вердикта элит после слияния (turb2 и turb2full); острова и калибровка не трогаются")
++    ap.add_argument("--replace-launched", action="store_true",
++                    help="перезаписать файл с записью запущенного прогона (_guard.launched) — только после слияния его частей")
+     a = ap.parse_args(argv)
+     if a.parts < 10 or a.cal_parts < 10 or a.elite_parts < 10:
+         raise SystemExit("частей не меньше 10 (дробление прогонов)")
+     if a.n_cal < 48:
+         raise SystemExit("калибровка — не меньше 48 профилей")
++    if a.elites_file == a.elites_file_full:
++        raise SystemExit("файлы кандидатов turb2 и turb2full должны различаться (один файл — один профиль)")
+     ok, n_seeds = feasible_seeds()
+     if ok == 0 and not a.force_islands:
+         run = ", ".join(cal_run()) or "нет файла калибровки"
+@@ -261,12 +324,22 @@ def main(argv=None):
+     elif g["dirty"]:
+         print("ВНИМАНИЕ: файлы кода с незакоммиченными правками — хэши _guard не совпадут с кодом на AWS; закоммитить их и "
+               "пересобрать в git worktree add --detach <коммит> (test_turb_v2.py требует dirty == []):", ", ".join(g["dirty"]))
+-    te = t_eval_s()
+-    d1, info1 = build_islands(a.parts, a.k, te)
+-    d2, info2 = build_cal(a.cal_parts, a.n_cal)
+-    d3 = build_elites(a.elite_parts, a.elites_file, a.elite_k, a.elite_tries)
++    out = [(ELITE_JOBS["turb2"][0], build_elites(a.elite_parts, a.elites_file, a.elite_k, a.elite_tries, comp="turb2")),
++           (ELITE_JOBS["turb2full"][0], build_elites(a.elite_parts, a.elites_file_full, a.elite_k, a.elite_tries, comp="turb2full"))]
++    info1 = info2 = None
++    if not a.only_elites:
++        te = t_eval_s()
++        d1, info1 = build_islands(a.parts, a.k, te)
++        d2, info2 = build_cal(a.cal_parts, a.n_cal)
++        out = [("jobs_evo_turb_v2.json", d1), ("jobs_turb_v2_ccx_cal.json", d2)] + out
++    busy = launched_files(a.out_dir, [n for n, _ in out])
++    if busy and not a.replace_launched:
++        print("ни один файл задач не записан: " + "; ".join(f"{n} — запись запущенного прогона (коммит {r.get('commit')}, "
++                                                            f"code_hash {str(r.get('code_hash'))[:12]}…)" for n, r in busy.items())
++              + " — --only-elites (только вердикт элит) или --replace-launched (после слияния частей прогона)")
++        raise SystemExit(4)
+     os.makedirs(a.out_dir, exist_ok=True)
+-    for name, d in (("jobs_evo_turb_v2.json", d1), ("jobs_turb_v2_ccx_cal.json", d2), ("jobs_turb_v2_ccx_elites.json", d3)):
++    for name, d in out:
+         d["_guard"] = g
+         with open(os.path.join(a.out_dir, name), "w", encoding="utf-8") as f:
+             json.dump(d, f, ensure_ascii=False, indent=1)
+diff --git a/routes/gtu/evo/blades/test_turb_v2.py b/routes/gtu/evo/blades/test_turb_v2.py
+index 39bae59..43290ba 100644
+--- a/routes/gtu/evo/blades/test_turb_v2.py
++++ b/routes/gtu/evo/blades/test_turb_v2.py
+@@ -615,7 +615,9 @@ def test_slab_archive_separates_classes_and_partition_invariant():
+     assert b.digest() == a1.digest()
+ 
+ 
+-JOB_FILES = ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_cal.json", "jobs_turb_v2_ccx_elites.json")
++JOB_FILES = ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_cal.json", "jobs_turb_v2_ccx_elites.json", "jobs_turb_v2_ccx_elites_full.json")
++ELITE_JOB_FILES = {"jobs_turb_v2_ccx_elites.json": ("turb_v2_elites_merged.json", "simple"),          # вердикт после слияния: файл
++                   "jobs_turb_v2_ccx_elites_full.json": ("turb_v2_elites_full_merged.json", "full")}  # кандидатов и профиль
+ 
+ 
+ def test_job_files_valid():
+@@ -635,9 +637,13 @@ def test_job_files_valid():
+     d = have["jobs_turb_v2_ccx_cal.json"]
+     n = int(d["jobs"][0]["command"].split("--n ")[1].split()[0])
+     assert n >= 48 and "--mesh 320 48" in d["jobs"][0]["command"]
+-    if "jobs_turb_v2_ccx_elites.json" in have:
+-        assert all("test -f" in j["command"] and "|| exit 2" in j["command"] and " verdict --elites " in j["command"]
+-                   for j in have["jobs_turb_v2_ccx_elites.json"]["jobs"])
++    for name, (cand, prof) in ELITE_JOB_FILES.items():
++        if name in have:
++            assert all("test -f" in j["command"] and "|| exit 2" in j["command"] and " verdict --elites " in j["command"]
++                       and f"/{cand} " in j["command"] and f" --profile {prof} " in j["command"] for j in have[name]["jobs"]), name
++    if all(n in have for n in ELITE_JOB_FILES):                     # профили не делят ни имён задач, ни файла кандидатов
++        a_, b_ = (have[n]["jobs"] for n in ELITE_JOB_FILES)
++        assert not {j["name"] for j in a_} & {j["name"] for j in b_}
+     if "jobs_evo_turb_v2.json" in have:
+         assert all("--smt-scale" in j["command"] for j in have["jobs_evo_turb_v2.json"]["jobs"])
+         # вердикт CalculiX решает допустимость элит части: сетка 320×48, эталон 640×96 у первой допустимой класса, потолки
+@@ -651,12 +657,18 @@ def test_island_job_files_match_calibration(T2):
+     коду: dirty == [] (сборка в git worktree add --detach <коммит>; None — сборка вне git, состояние неизвестно — не принимается;
+     до ревью 04.12 «not dirty» пропускал None), model_hash и code_hash — те, что у кода в репозитории (рабочая копия с правками
+     файлов кода — сверка dirty и хэшей пропускается с их списком: хэши на диске не те, что в git). До 04.12 — xfail strict (файлы при
+-    таблице 24 профилей, без _guard), снят после пересборки"""
++    таблице 24 профилей, без _guard), снят после пересборки. Запущенный прогон (_guard.launched: коммит сборки и code_hash частей;
++    ревью 04.12, поздний вечер — острова, запущенные по 2af14df) — запись: его code_hash и model_hash сверяются с кодом коммита
++    сборки (make_jobs_turb_v2.hash_at — по содержимому файлов в git), а не с текущим (части прогона несут код сборки, merge-parts
++    требует один код на все части); config, калибровка и таблица — с текущими (merge-parts сверяет config_hash с текущим)"""
+     import evo_turb_v2 as E
+     import make_jobs_turb_v2 as MJ
+     files = E.code_files() + [T2.CAL_JSON, T2.SELECT_JSON, E.SEEDS_V2]
+     local = MJ._git_dirty(files)
+-    for name in ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_elites.json"):
++    if not MJ._git_dirty(T2.DEP_FILES):      # hash_at повторяет core_local.files_hash: на чистых файлах HEAD — тот же хэш
++        assert MJ.hash_at("HEAD", T2.DEP_FILES) == T2.model_hash()
++    no_git = []
++    for name in ("jobs_evo_turb_v2.json", *ELITE_JOB_FILES):
+         p = os.path.join(HERE, name)
+         if not os.path.exists(p):
+             continue
+@@ -665,12 +677,22 @@ def test_island_job_files_match_calibration(T2):
+         assert g.get("select_hash") == T2.select_hash() and g.get("config_hash") == E.config_hash("aws"), f"{name}: другая конфигурация"
+         assert g.get("life_curve") == T2.LIFE_CURVE and g.get("disk_rim") == T2.DISK_RIM and g.get("disk_mode") == T2.DISK_MODE
+         assert (g.get("seeds_feasible") or [0])[0] > 0, f"{name}: допустимых в затравке 0"
++        rec = g.get("launched")
++        if rec:                             # запись запущенного прогона: не зависит от правок рабочей копии
++            assert g.get("dirty") == [] and rec.get("code_hash") == g.get("code_hash") and rec.get("commit"), f"{name}: запись запуска"
++            code_at, model_at = MJ.hash_at(rec["commit"], E.code_files()), MJ.hash_at(rec["commit"], T2.DEP_FILES)
++            if code_at is None:
++                no_git.append(name)
++                continue
++            assert g["code_hash"] == code_at and g.get("model_hash") == model_at, f"{name}: хэши не те, что у кода коммита {rec['commit']}"
++            continue
+         if local:
+             continue                        # правки кода в рабочей копии: хэши на диске — не закоммиченные (список — в skip ниже)
+         assert g.get("dirty") == [], f"{name}: собран по незакоммиченному коду или вне git (dirty {g.get('dirty')!r})"
+         assert g.get("model_hash") == T2.model_hash() and g.get("code_hash") == E.code_hash(), f"{name}: собран по другому коду"
+-    if local:
+-        pytest.skip(f"рабочая копия с правками файлов кода — dirty и хэши кода не сверены (сверка — в чистой копии HEAD после коммита; gate эти тесты не запускает): {local}")
++    if local or no_git:
++        pytest.skip(f"рабочая копия с правками файлов кода — dirty и хэши кода не сверены (сверка — в чистой копии HEAD после коммита; gate эти тесты не запускает): {local}"
++                    + (f"; нет коммита сборки в истории git (мелкий клон?): {no_git}" if no_git else ""))
+ 
+ 
+ def test_make_jobs_guard(T2, tmp_path, monkeypatch):
+@@ -693,7 +715,9 @@ def test_make_jobs_guard(T2, tmp_path, monkeypatch):
+         assert g["cal_hash"] == T2.cal_hash() and g["seeds_feasible"] == [n_seeds, n_seeds] and g["cal_run"] == ["20261204T031932Z-f0e5"]
+         assert g["select_hash"] == T2.select_hash() and g["config_hash"] == E.config_hash("aws") and g["life_factor"] == 2.0
+         assert g["model_hash"] == T2.model_hash() and (g["dirty"] is None or isinstance(g["dirty"], list))
+-    assert all(" verdict --elites " in j["command"] for j in fb["jobs_turb_v2_ccx_elites.json"]["jobs"])
++    for n, (cand, prof) in ELITE_JOB_FILES.items():
++        assert all(" verdict --elites " in j["command"] and f"/{cand} " in j["command"] and f" --profile {prof} " in j["command"]
++                   for j in fb[n]["jobs"]), n
+     assert all(" --ccx " in j["command"] and f"--ccx-mesh {MJ.CCX['mesh']}" in j["command"] and f"--ccx-ref-k {MJ.CCX['ref_k']}" in j["command"]
+                for j in fb["jobs_evo_turb_v2.json"]["jobs"])
+     assert MJ.CCX["mesh"] == "320 48" and MJ.CCX["ref_mesh"] == "640 96" and MJ.CCX["ref_k"] == 1 and MJ.ccx_minutes() > 0
+@@ -726,6 +750,35 @@ def test_make_jobs_guard(T2, tmp_path, monkeypatch):
+     assert e.value.code == 3 and not v.exists()
+ 
+ 
++def test_make_jobs_keeps_launched_record(tmp_path):
++    """запущенный прогон — запись (ревью 04.12, поздний вечер: добавление файла вердикта turb2full перезаписало _guard файлов
++    островов и калибровки, запущенных по 2af14df): файл с _guard.launched полная сборка не трогает — код 4 и ни одного файла;
++    --only-elites пишет только два файла вердикта элит (острова и калибровка — байт в байт прежние); --replace-launched — явно.
++    Файл островов в репозитории — запись запуска: коммит 2af14df, code_hash 1d5e0218…, у кода коммита — тот же хэш (FIXTURE — копии)"""
++    import shutil
++    import evo_turb_v2 as E
++    import make_jobs_turb_v2 as MJ
++    isl = json.load(open(os.path.join(HERE, "jobs_evo_turb_v2.json"), encoding="utf-8"))
++    rec = isl["_guard"].get("launched")
++    assert rec and rec["commit"].startswith("2af14df") and rec["code_hash"] == isl["_guard"]["code_hash"]
++    assert rec["code_hash"].startswith("1d5e0218") and MJ.hash_at(rec["commit"], E.code_files()) in (rec["code_hash"], None)
++    d = tmp_path / "jobs"
++    d.mkdir()
++    for n in ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_cal.json"):
++        shutil.copy(os.path.join(HERE, n), d / n)
++    before = {n: (d / n).read_bytes() for n in os.listdir(d)}
++    with pytest.raises(SystemExit) as e:
++        MJ.main(["--out-dir", str(d)])
++    assert e.value.code == 4 and {n: (d / n).read_bytes() for n in os.listdir(d)} == before
++    MJ.main(["--out-dir", str(d), "--only-elites"])
++    assert sorted(os.listdir(d)) == sorted(JOB_FILES) and all((d / n).read_bytes() == b for n, b in before.items())
++    for n, (cand, prof) in ELITE_JOB_FILES.items():
++        j = json.load(open(d / n, encoding="utf-8"))
++        assert len(j["jobs"]) == 10 and all(f"/{cand} " in x["command"] and f" --profile {prof} " in x["command"] for x in j["jobs"])
++    MJ.main(["--out-dir", str(d), "--replace-launched"])
++    assert "launched" not in json.load(open(d / "jobs_evo_turb_v2.json", encoding="utf-8"))["_guard"]
++
++
+ def test_code_hash_covers_imported_modules():
+     """хэш кода прогона (code_files) покрывает каждый модуль трека, загруженный оценкой (простой и полный профиль, колесо
+     ступени 2), и данные, которые она читает (до 04.12 — 6 файлов из ~20: правка funnel_l1/funnel_space другой полосой меняла
+@@ -1296,13 +1349,14 @@ def test_verdict_merge_picks_first_k_passed(tmp_path):
+     sha = hashlib.sha256(el.read_bytes()).hexdigest()
+     code = E.code_hash()
+ 
+-    def write(d, parts, src="cand-FIXTURE.json", sha_=None, code_=None):
++    def write(d, parts, src="cand-FIXTURE.json", sha_=None, code_=None, mesh_=None):
+         os.makedirs(d, exist_ok=True)
+         for p in parts:
++            m, t = (mesh_(p) if mesh_ else None) or (TC.MESH_REF, TC.TH_MESH)
+             rows = [dict(tag=e["id"], cls=e["cls"], rank_in_class=e["rank_in_class"], passed=e["id"] in ok, feasible_fast=True,
+-                         passed_disks=e["id"] in ok, why=None, ccx_life_curve_min_h=1.0) for e in els[p::3]]
++                         passed_disks=e["id"] in ok, why=None, ccx_life_curve_min_h=1.0, mesh=list(m)) for e in els[p::3]]
+             (d / f"verdict_cand-FIXTURE_p{p:03d}.json").write_text(json.dumps(dict(
+-                source=src, part=p, n_parts=3, rows=rows, source_sha256=sha_ or sha,
++                source=src, part=p, n_parts=3, rows=rows, source_sha256=sha_ or sha, mesh=list(m), th_mesh=list(t),
+                 code_hash=(code_(p) if callable(code_) else code_) or code)), encoding="utf-8")
+     write(tmp_path / "ok", range(3))
+     res = TC.verdict_merge([str(tmp_path / "ok")], 3, str(el), k=2, out_elites=str(tmp_path / "out-FIXTURE.json"))
+@@ -1310,6 +1364,18 @@ def test_verdict_merge_picks_first_k_passed(tmp_path):
+     out = json.load(open(tmp_path / "out-FIXTURE.json", encoding="utf-8"))
+     assert [e["id"] for e in out["elites"] if e["feasible"]] == res["chosen"] and all(e["admissible_by"] == "ccx" for e in out["elites"])
+     assert out["verdict"]["source_sha256"] == sha and out["verdict"]["code_hash"] == code
++    assert out["verdict"]["mesh"] == [320, 48] and out["verdict"]["th_mesh"] == list(TC.TH_MESH) and "320×48" in out["verdict"]["note"]
++    for name, mesh_ in (("m80", lambda p: ((80, 12), (20, 6)) if p == 1 else None),          # часть на грубой сетке (ревью 04.12)
++                        ("th", lambda p: (TC.MESH_REF, (40, 6)) if p == 2 else None)):          # другая тепловая сетка
++        write(tmp_path / name, range(3), mesh_=mesh_)
++        with pytest.raises(ValueError, match=r"'mesh_mismatch': \[%d\]" % (1 if name == "m80" else 2)):
++            TC.verdict_merge([str(tmp_path / name)], 3, str(el))
++    write(tmp_path / "all80", range(3), mesh_=lambda p: ((80, 12), (20, 6)))                     # вся сборка на 80×12 — только явно
++    with pytest.raises(ValueError, match=r"'mesh_mismatch': \[0, 1, 2\]"):
++        TC.verdict_merge([str(tmp_path / "all80")], 3, str(el))
++    r80 = TC.verdict_merge([str(tmp_path / "all80")], 3, str(el), mesh=(80, 12), th_mesh=(20, 6), out_elites=str(tmp_path / "o80-FIXTURE.json"))
++    o80 = json.load(open(tmp_path / "o80-FIXTURE.json", encoding="utf-8"))["verdict"]
++    assert r80["report"]["complete"] and o80["mesh"] == [80, 12] and "80×12" in o80["note"] and "320×48" not in o80["note"]
+     write(tmp_path / "code", range(3), code_=lambda p: "other-code-FIXTURE" if p == 1 else None)     # одна часть — другим кодом
+     with pytest.raises(ValueError, match="'code_mismatch': True"):
+         TC.verdict_merge([str(tmp_path / "code")], 3, str(el))
+@@ -1329,6 +1395,160 @@ def test_verdict_merge_picks_first_k_passed(tmp_path):
+         TC.verdict_merge([str(tmp_path / "foreign")], 3, str(el))
+ 
+ 
++def _cand_FIXTURE(E, path, comp, n=6, profile_of=None, comp_of=None, near=0):
++    """файл кандидатов в формате evo_turb_v2.write_elites (FIXTURE): по классу K и K2 кандидаты в порядке ниши; profile_of / comp_of —
++    подмена профиля или компонента отдельной элиты (смешанный файл); near — «почти допустимые» класса U (select_elites: в классе
++    нет допустимых по отбору; в вердикт не идут)"""
++    prof = E.CONFIG["profiles"][comp]
++    recs = []
++    for j in range(n):
++        cl = "K" if j < n // 2 else "K2"
++        r = dict(id=f"{comp}-{j:04d}", cls=cl, rank_in_class=j if j < n // 2 else j - n // 2, g=[0.5] * 27, meta=dict(cool=cl),
++                 profile=(profile_of or {}).get(j, prof), feasible=None, feasible_fast=True, candidate=True, near_feasible=False)
++        if comp_of and j in comp_of:
++            r["comp"] = comp_of[j]
++        recs.append(r)
++    for j in range(near):
++        recs.append(dict(id=f"{comp}-{100 + j:04d}", cls="U", rank_in_class=j, g=[0.5] * 27, meta=dict(cool="U"), profile=prof,
++                         feasible=None, feasible_fast=False, candidate=False, near_feasible=True))
++    E.write_elites(comp, recs, str(path))
++    return recs
++
++
++def test_make_jobs_elites_full_mirrors_turb2():
++    """путь после слияния для turb2full (решение 04.12 вечера): свой файл задач того же устройства, что у turb2 — те же части, срок,
++    образ и установка, файл кандидатов и профиль — свои (verdict --profile full), имена задач не пересекаются; задачи turb2 —
++    прежние имена и файл кандидатов, команда — с --profile simple; одинаковые файлы кандидатов профилей — отказ"""
++    import make_jobs_turb_v2 as MJ
++    a = MJ.build_elites(10, "turb_v2_elites_merged.json", 16, 48, comp="turb2")
++    b = MJ.build_elites(10, "turb_v2_elites_full_merged.json", 16, 48, comp="turb2full")
++    assert [j["name"] for j in a["jobs"]] == [f"turbv2-ccxel-p{p:03d}" for p in range(10)]
++    assert [j["name"] for j in b["jobs"]] == [f"turbv2-ccxelf-p{p:03d}" for p in range(10)]
++    assert a["defaults"] == b["defaults"]
++    for ja, jb in zip(a["jobs"], b["jobs"]):
++        assert " --profile simple " in ja["command"] and " --profile full " in jb["command"]
++        assert "/turb_v2_elites_merged.json " in ja["command"] and "turb_v2_elites_full_merged.json" not in ja["command"]
++        mirror = jb["command"].replace("turb_v2_elites_full_merged.json", "turb_v2_elites_merged.json").replace("--profile full", "--profile simple")
++        assert mirror == ja["command"] and {k: v for k, v in jb.items() if k not in ("name", "command")} == \
++            {k: v for k, v in ja.items() if k not in ("name", "command")}
++    assert "turb2full" in b["_comment"] and "--profile full" in b["_comment"] and "--k 16 --tries 48" in b["_comment"]
++    with pytest.raises(SystemExit, match="различаться"):
++        MJ.main(["--elites-file", "same-FIXTURE.json", "--elites-file-full", "same-FIXTURE.json", "--out-dir", "/nonexistent-FIXTURE"])
++
++
++def test_candidates_profile_guard(tmp_path):
++    """файл кандидатов — одного компонента и профиля (turb2 — simple, turb2full — full): смешанные профили, смешанные компоненты,
++    профиль не по компоненту, колесо, не тот ожидаемый профиль — отказ (FIXTURE)"""
++    import evo_turb_v2 as E
++    import turb_v2_ccx as TC
++    p = tmp_path / "full-FIXTURE.json"
++    _cand_FIXTURE(E, p, "turb2full")
++    d = json.load(open(p, encoding="utf-8"))
++    assert TC.candidates_profile(d) == ("turb2full", "full") == TC.candidates_profile(d, "full")
++    with pytest.raises(ValueError, match="ждали 'simple'"):
++        TC.candidates_profile(d, "simple")
++    _cand_FIXTURE(E, p, "turb2full", profile_of={4: "simple"})                      # одна элита — простого профиля
++    with pytest.raises(ValueError, match="смешение профилей"):
++        TC.candidates_profile(json.load(open(p, encoding="utf-8")))
++    _cand_FIXTURE(E, p, "turb2", comp_of={1: "turb2full"})                          # один профиль строкой, но два компонента
++    with pytest.raises(ValueError, match="смешение профилей"):
++        TC.candidates_profile(json.load(open(p, encoding="utf-8")))
++    bad = dict(d, profile="simple", elites=[dict(e, profile="simple") for e in d["elites"]])   # turb2full с профилем simple
++    with pytest.raises(ValueError, match="компонент 'turb2full' с профилем 'simple'"):
++        TC.candidates_profile(bad)
++    wheel = dict(comp="comp2", comp_v2="comp2k", profile=None, elites=[dict(id="comp2k-0000", g=[0.5] * 10)])
++    with pytest.raises(ValueError, match="только турбина"):
++        TC.candidates_profile(wheel)
++    assert TC.candidates_profile(dict(elites=[dict(id="x-FIXTURE")])) == (None, "simple")   # без полей — как verdict_part: simple
++    with pytest.raises(ValueError, match="смешение профилей"):                           # профиль файла simple, элиты — full
++        TC.candidates_profile(dict(d, profile="simple"))
++    with pytest.raises(ValueError, match="смешение профилей"):                           # компонент файла turb2, элиты — turb2full
++        TC.candidates_profile(dict(d, comp="turb2", comp_v2="turb2", elites=[dict(e, comp="turb2full") for e in d["elites"]]))
++
++
++def test_verdict_path_turb2full(tmp_path, monkeypatch):
++    """путь после слияния для turb2full (FIXTURE CalculiX — подмена verdict_elites): verdict_part с --profile full пишет части с
++    компонентом и профилем; файл не того или смешанного профиля — отказ до расчёта; verdict-merge --profile full выбирает первые k
++    прошедших по классу; части другого кода, по другому содержимому файла кандидатов, со строками или частью другого профиля или
++    компонента — отказ; ожидание --profile simple на файле turb2full — отказ"""
++    import evo_turb_v2 as E
++    import turb_v2_ccx as TC
++    el = tmp_path / "cand-full-FIXTURE.json"
++    _cand_FIXTURE(E, el, "turb2full", near=1)
++    ok = {"turb2full-0001", "turb2full-0002", "turb2full-0004"}
++    calls = []
++
++    def verdict(items, workers=1, mesh=TC.MESH_REF, th_mesh=TC.TH_MESH):
++        calls.append([(t, p) for _, t, p in items])
++        return [dict(tag=t, profile=p, passed=t in ok, passed_disks=t in ok, feasible_fast=True, why=None if t in ok else "диск 1: ресурс",
++                     ccx_life_curve_min_h=1e5 if t in ok else 1e3, mesh=list(mesh), disks=[]) for _, t, p in items]
++    monkeypatch.setattr(TC, "verdict_elites", verdict)
++    out = tmp_path / "parts"
++    for part in range(2):
++        r = TC.verdict_part(str(el), str(out), workers=1, part=part, n_parts=2, profile="full")
++        assert r["profile"] == "full" and r["comp"] == "turb2full" and all(x["comp"] == "turb2full" for x in r["rows"])
++    assert all(p == "full" for c in calls for _, p in c) and sum(len(c) for c in calls) == 6
++    n_calls = len(calls)
++    with pytest.raises(ValueError, match="ждали 'simple'"):                         # задача turb2 на файле turb2full
++        TC.verdict_part(str(el), str(tmp_path / "wrong"), workers=1, profile="simple")
++    mixed = tmp_path / "mixed-FIXTURE.json"
++    _cand_FIXTURE(E, mixed, "turb2full", profile_of={0: "simple"})
++    with pytest.raises(ValueError, match="смешение профилей"):
++        TC.verdict_part(str(mixed), str(tmp_path / "mixed"), workers=1, profile="full")
++    assert len(calls) == n_calls and not (tmp_path / "wrong").exists() and not (tmp_path / "mixed").exists()   # до расчёта
++    res = TC.verdict_merge([str(out)], 2, str(el), k=1, profile="full", out_elites=str(tmp_path / "out-FIXTURE.json"))
++    assert res["report"]["complete"] and res["report"]["profile"] == "full" and res["report"]["comp"] == "turb2full"
++    assert res["chosen"] == ["turb2full-0001", "turb2full-0004"] and sorted(res["by_class"]) == ["K", "K2"]
++    o = json.load(open(tmp_path / "out-FIXTURE.json", encoding="utf-8"))
++    assert o["profile"] == "full" and o["verdict"]["profile"] == "full" and [e["id"] for e in o["elites"] if e["feasible"]] == res["chosen"]
++    src_ids = [e["id"] for e in json.load(open(el, encoding="utf-8"))["elites"]]
++    assert [e["id"] for e in o["elites"]] == src_ids and res["near_feasible"] == o["verdict"]["near_feasible"] == ["turb2full-0100"]
++    u = [e for e in o["elites"] if e["id"] == "turb2full-0100"][0]                       # «почти допустимая» класса U — в файле,
++    assert u["near_feasible"] is True and u["feasible"] is False and u["selected_by_verdict"] is False and u["ccx_verdict"] is None
++    with pytest.raises(ValueError, match="ждали 'simple'"):
++        TC.verdict_merge([str(out)], 2, str(el), k=1, profile="simple")
++
++    def variant(name, fn):
++        d = tmp_path / name
++        os.makedirs(d)
++        for f in sorted(os.listdir(out)):
++            x = json.load(open(out / f, encoding="utf-8"))
++            if x["part"] == 1:
++                fn(x)
++            (d / f).write_text(json.dumps(x), encoding="utf-8")
++        return str(d)
++    for name, fn, what in (
++            ("rows-simple", lambda x: [r.update(profile="simple") for r in x["rows"]], r"'profile_mismatch': \[1\]"),
++            ("part-simple", lambda x: x.update(profile="simple"), r"'profile_mismatch': \[1\]"),
++            ("rows-noprof", lambda x: ([r.pop("profile") for r in x["rows"]], x.pop("profile")), r"'profile_mismatch': \[1\]"),
++            ("rows-turb2", lambda x: [r.update(comp="turb2") for r in x["rows"]], r"'profile_mismatch': \[1\]"),
++            ("part-turb2", lambda x: x.update(comp="turb2"), r"'profile_mismatch': \[1\]"),
++            ("code", lambda x: x.update(code_hash="other-code-FIXTURE"), "'code_mismatch': True"),
++            ("sha", lambda x: x.update(source_sha256="0" * 64), r"'source_sha_mismatch': \[1\]")):
++        with pytest.raises(ValueError, match=what):
++            TC.verdict_merge([variant(name, fn)], 2, str(el), k=1, profile="full")
++    nc = tmp_path / "cand-nocomp-FIXTURE.json"                                         # файл кандидатов без компонента
++    _cand_FIXTURE(E, nc, "turb2full")
++    x = json.load(open(nc, encoding="utf-8"))
++    for key in ("comp", "comp_v2"):
++        x.pop(key)
++    nc.write_text(json.dumps(x), encoding="utf-8")
++    out2 = tmp_path / "parts-nocomp"
++    for part in range(2):
++        assert TC.verdict_part(str(nc), str(out2), workers=1, part=part, n_parts=2, profile="full")["comp"] is None
++    assert TC.verdict_merge([str(out2)], 2, str(nc), k=1, profile="full")["report"]["complete"]
++    f1 = out2 / "verdict_cand-nocomp-FIXTURE_p001.json"
++    y = json.load(open(f1, encoding="utf-8"))
++    for r in y["rows"]:
++        r["comp"] = "turb2full"                                                         # строки с компонентом при файле без него
++    f1.write_text(json.dumps(y), encoding="utf-8")
++    with pytest.raises(ValueError, match=r"'profile_mismatch': \[1\]"):
++        TC.verdict_merge([str(out2)], 2, str(nc), k=1, profile="full")
++    _cand_FIXTURE(E, el, "turb2full", profile_of={5: "simple"})                       # файл кандидатов стал смешанным
++    with pytest.raises(ValueError, match="смешение профилей"):
++        TC.verdict_merge([str(out)], 2, str(el), k=1)
++
++
+ def test_switch_review_recorded(T2):
+     """«сумма прячет потерю» (turb_v2_switches.json, evo_turb_v2.py switches): ступени решений 04.12 по одному над прежними
+     затравками и элитами; ступень «модель сейчас» — та, чьи переключатели равны умолчаниям модуля и без рычага (пересчёт части
+diff --git a/routes/gtu/evo/blades/turb_v2_ccx.py b/routes/gtu/evo/blades/turb_v2_ccx.py
+index af9bcda..d001c60 100644
+--- a/routes/gtu/evo/blades/turb_v2_ccx.py
++++ b/routes/gtu/evo/blades/turb_v2_ccx.py
+@@ -17,8 +17,8 @@
+   python3 turb_v2_ccx.py elites --elites FILE --out DIR --workers 2                        # диски элит (100 %)
+   python3 turb_v2_ccx.py elites-merge --in DIR --n-parts N --elites FILE                   # сборка частей CalculiX элит (полнота)
+   python3 turb_v2_ccx.py select-table --in DIR --n-parts N [--write]                        # таблица отбора q 0,99 (решение 04.12 (1))
+-  python3 turb_v2_ccx.py verdict --elites FILE --part P --n-parts N --workers $NPROC --out DIR   # вердикт CalculiX кандидатов
+-  python3 turb_v2_ccx.py verdict-merge --in DIR --n-parts N --elites FILE --k 4 [--out-elites F]  # отбор: k прошедших на класс
++  python3 turb_v2_ccx.py verdict --elites FILE --part P --n-parts N --workers $NPROC --profile simple|full --out DIR  # вердикт кандидатов
++  python3 turb_v2_ccx.py verdict-merge --in DIR --n-parts N --elites FILE --k 4 --profile simple|full [--out-elites F]  # k прошедших на класс
+   python3 turb_v2_ccx.py rim-rule --workers 4 [--write] [--rows-from <файл>]                # правило обода отбора (DISK_RIM dt4)
+   python3 turb_v2_ccx.py seeds-check --workers 4 --write                                     # вторая проверка затравки
+ 
+@@ -26,7 +26,9 @@
+ лопаток — воздух ротора по F1, 0,25 % G по F3 — d10; без него — 0,5 % G поровну — d2), огибающая d9 (центральная, «обод
+ горячее», h × 0,5); прочность и ресурс — disk.py 320×48 по минимальной кривой ×2 (AMS 5391); быстрая оценка — только отбор.
+ Эталонная сетка 640×96 — только в evo_turb_v2.py part --ccx (у первой допустимой класса) и в seeds-check (затравка); verdict и
+-verdict-merge — 320×48.
++verdict-merge — 320×48. Путь после слияния — у обоих профилей турбины (решение 04.12 вечера): файл кандидатов одного компонента
++и профиля (turb2 — simple, turb_v2_elites_merged.json; turb2full — full, turb_v2_elites_full_merged.json), смешанные профили
++verdict и verdict-merge не принимают (candidates_profile).
+ 
+ Эталон CalculiX — сетка 160×24 (с 04.12): на 80×12 местный ресурс по ползучести не сходился (на сетке ×2 −13 % и −51 %),
+ на 160×24 → 320×48 — 0,2 % (проверка 04.12, профиль d000).
+@@ -1020,41 +1022,75 @@ def _file_sha256(path):
+         return hashlib.sha256(f.read()).hexdigest()
+ 
+ 
+-def verdict_part(path, out_dir, workers=2, mesh=MESH_REF, th_mesh=TH_MESH, part=0, n_parts=1):
++def candidates_profile(d, expected=None):
++    """(компонент, профиль) файла кандидатов вердикта (evo_turb_v2.py elites): профиль элиты — e.profile, иначе профиль файла,
++    иначе "simple" (так verdict_part и считает элиту); компонент — e.comp, иначе comp_v2 / comp файла. Файл — одного профиля и одного
++    компонента; компонент — турбина (evo_turb_v2.CONFIG["profiles"]: turb2 — simple, turb2full — full) с профилем по этой таблице;
++    expected — профиль, которого ждёт задача или сборка (verdict --profile, verdict-merge --profile). Иначе ValueError (решение
++    04.12 вечера, путь после слияния и для turb2full): один геном даёт в простом и полном профиле разные диски (маршрут литьё /
++    печать, стенка), и отбор «первые k прошедших на класс» по смешанному файлу смешал бы два поиска"""
++    import evo_turb_v2 as E
++    els = d.get("elites") or []
++    fp, fc = d.get("profile"), d.get("comp_v2") or d.get("comp")
++    profs = {e.get("profile") or fp or "simple" for e in els} | ({fp} if fp else set()) or {"simple"}
++    comps = {e.get("comp") or fc for e in els} | ({fc} if fc else set()) or {None}
++    if len(profs) != 1 or len(comps) != 1:
++        raise ValueError(f"смешение профилей в файле кандидатов: профили {sorted(profs)}, компоненты {sorted(comps, key=str)} — "
++                         "вердикт и отбор — по файлу одного профиля (turb2 — simple, turb2full — full)")
++    (prof,), (comp,) = profs, comps
++    if comp is not None and E.CONFIG["profiles"].get(comp) != prof:
++        raise ValueError(f"компонент {comp!r} с профилем {prof!r}: вердикт дисков — только турбина с профилем по "
++                         f"evo_turb_v2.CONFIG['profiles'] {E.CONFIG['profiles']}")
++    if expected is not None and prof != expected:
++        raise ValueError(f"файл кандидатов профиля {prof!r} (компонент {comp!r}), а ждали {expected!r}")
++    return comp, prof
++
++
++def verdict_part(path, out_dir, workers=2, mesh=MESH_REF, th_mesh=TH_MESH, part=0, n_parts=1, profile=None):
+     """вердикт CalculiX кандидатов файла элит (evo_turb_v2.py elites --tries N: по классу кандидаты в порядке class_order);
+     part::n_parts — срез для задачи AWS → verdict_<файл>_p<part>.json. В части — хэш кода прогона (evo_turb_v2.code_hash: модель,
+-    этот модуль, disc_thermal.py; до ревью 04.12 — только хэш модели) и sha256 файла кандидатов: verdict_merge сверяет их"""
++    этот модуль, disc_thermal.py; до ревью 04.12 — только хэш модели), sha256 файла кандидатов, компонент и профиль: verdict_merge
++    сверяет их. Файл смешанных профилей или не того профиля (profile — ждёт задача) — отказ до расчёта (candidates_profile)"""
+     import evo_turb_v2 as E
+-    os.makedirs(out_dir, exist_ok=True)
+     d = json.load(open(path, encoding="utf-8"))
++    comp, prof = candidates_profile(d, profile)
++    os.makedirs(out_dir, exist_ok=True)
+     els = [e for e in d["elites"] if not e.get("near_feasible")][part::n_parts]
+     rows = verdict_elites([(e["g"], e["id"], e.get("profile") or d.get("profile") or "simple") for e in els], workers, mesh, th_mesh)
+     for e, v in zip(els, rows):
+         v.update(cls=e.get("cls") or e["meta"].get("cool"), rank_in_class=e.get("rank_in_class"), comp=e.get("comp") or d.get("comp_v2") or d.get("comp"))
+-    out = dict(source=os.path.basename(path), source_sha256=_file_sha256(path), part=part, n_parts=n_parts, mesh=list(mesh),
+-               th_mesh=list(th_mesh), code_hash=E.code_hash(), model_hash=T2.model_hash(), dt_hash=T2.C.files_hash([DT_FILE()]), rows=rows)
++    out = dict(source=os.path.basename(path), source_sha256=_file_sha256(path), part=part, n_parts=n_parts, comp=comp, profile=prof,
++               mesh=list(mesh), th_mesh=list(th_mesh), code_hash=E.code_hash(), model_hash=T2.model_hash(),
++               dt_hash=T2.C.files_hash([DT_FILE()]), rows=rows)
+     with open(os.path.join(out_dir, f"verdict_{os.path.basename(path)[:-5]}_p{part:03d}.json"), "w", encoding="utf-8") as f:
+         json.dump(out, f, ensure_ascii=False, indent=1, default=float)
+     return out
+ 
+ 
+-def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=None):
+-    """сборка частей вердикта (полнота частей и кандидатов, как merge_elite_parts) и отбор: по (компоненту, классу) — первые k
+-    прошедших в порядке rank_in_class (отвергнутую заменяет следующая элита ниши; решение владельца 04.12 (1)). Части — одного
+-    кода (code_hash один на все и, при check_code, равен текущему evo_turb_v2.code_hash) и по тому же содержимому файла кандидатов
+-    (source_sha256 = sha256 elites_path), иначе отказ (ревью 04.12: сверялись только имя файла и теги — части по другому коду или
+-    перегенерированному файлу с тем же именем сливались молча). Эталона 640×96 здесь нет (только 320×48 частей). out_elites —
+-    файл элит с итогом вердикта: feasible = отбор И вердикт CalculiX прошёл (выбранные), admissible_by "ccx"""
++def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=None, profile=None, mesh=MESH_REF, th_mesh=TH_MESH):
++    """сборка частей вердикта (полнота частей и кандидатов, как merge_elite_parts) и отбор: по классу — первые k прошедших в
++    порядке rank_in_class (отвергнутую заменяет следующая элита ниши; решение владельца 04.12 (1)). Части — одного кода (code_hash
++    один на все и, при check_code, равен текущему evo_turb_v2.code_hash) и по тому же содержимому файла кандидатов (source_sha256 =
++    sha256 elites_path), иначе отказ (ревью 04.12: сверялись только имя файла и теги — части по другому коду или перегенерированному
++    файлу с тем же именем сливались молча). Профиль (решение 04.12 вечера: путь после слияния и для turb2full): файл кандидатов —
++    одного компонента и профиля (candidates_profile; profile — какой ждали: turb2 — simple, turb2full — full), у каждой части и
++    строки — тот же профиль и компонент (строка без профиля — "simple", как verdict_part считает элиту без профиля), иначе отказ
++    (profile_mismatch): смешанные профили не сливаются. Сетка частей — mesh / th_mesh (по умолчанию MESH_REF 320×48 и TH_MESH;
++    ревью 04.12, поздний вечер: часть на другой или смешанной сетке сливалась и подписывалась «320×48»), иначе отказ (mesh_mismatch).
++    Эталона 640×96 здесь нет. out_elites — файл элит с итогом вердикта: feasible = отбор И вердикт CalculiX прошёл (выбранные),
++    admissible_by "ccx"; «почти допустимые» файла кандидатов (near_feasible: класс без допустимых по отбору — select_elites; в
++    вердикт не идут) остаются в файле с feasible False и без вердикта, как в элитах части (elite_records)"""
+     import evo_turb_v2 as E
+     base = os.path.basename(elites_path)[:-5]
+     files = []
+     for d in dirs:
+         files += sorted(glob.glob(os.path.join(d, "**", f"verdict_{base}_p*.json"), recursive=True))
+     src = json.load(open(elites_path, encoding="utf-8"))
++    comp, prof = candidates_profile(src, profile)
+     sha = _file_sha256(elites_path)
+     els = [e for e in src["elites"] if not e.get("near_feasible")]
+     ids = [e["id"] for e in els]
+-    seen, dup, src_bad, rows, codes, sha_bad = {}, [], [], [], set(), []
++    seen, dup, src_bad, rows, codes, sha_bad, prof_bad, mesh_bad = {}, [], [], [], set(), [], [], []
+     for fp in files:
+         d = json.load(open(fp, encoding="utf-8"))
+         pn = int(d["part"])
+@@ -1066,6 +1102,13 @@ def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=N
+             src_bad.append(pn)
+         if d.get("source_sha256") != sha:
+             sha_bad.append(pn)
++        r_prof = {d.get("profile")} - {None} | {r.get("profile") or d.get("profile") or "simple" for r in d["rows"]}
++        r_comp = {d.get("comp")} - {None} | {r.get("comp") for r in d["rows"]} - {None}
++        if r_prof - {prof} or (comp is not None and r_comp - {comp}) or (comp is None and r_comp):
++            prof_bad.append(pn)
++        if (d.get("mesh") != list(mesh) or d.get("th_mesh") != list(th_mesh)
++                or any(r.get("mesh") is not None and list(r["mesh"]) != list(mesh) for r in d["rows"])):
++            mesh_bad.append(pn)
+         codes.add(d.get("code_hash"))
+         rows += d["rows"]
+     tags = [r["tag"] for r in rows]
+@@ -1073,18 +1116,18 @@ def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=N
+                extra_parts=sorted(set(seen) - set(range(n_parts))), duplicate_parts=sorted(set(dup)), foreign_parts=sorted(src_bad),
+                source_sha_mismatch=sorted(sha_bad), code_hashes=sorted(codes, key=str),
+                code_mismatch=bool(len(codes) != 1 or (check_code and codes != {E.code_hash()})),
++               comp=comp, profile=prof, profile_mismatch=sorted(prof_bad), mesh=list(mesh), th_mesh=list(th_mesh),
++               mesh_mismatch=sorted(mesh_bad),
+                elites_missing=sorted(set(ids) - set(tags)), elites_foreign=sorted(set(tags) - set(ids)),
+                elites_duplicate=sorted({t for t in tags if tags.count(t) > 1}))
+     rep["complete"] = not any(rep[k] for k in ("missing_parts", "extra_parts", "duplicate_parts", "foreign_parts", "source_sha_mismatch",
+-                                               "code_mismatch", "elites_missing", "elites_foreign", "elites_duplicate"))
++                                               "code_mismatch", "profile_mismatch", "mesh_mismatch", "elites_missing",
++                                               "elites_foreign", "elites_duplicate"))
+     if not rep["complete"]:
+         raise ValueError(f"части вердикта CalculiX неполны или несогласованы: {rep}")
+-    comp_of = {e["id"]: (e.get("comp") or src.get("comp_v2") or src.get("comp")) for e in els}
+     by = {}
+-    for r in rows:
+-        cl = r.get("cls")
+-        key = cl if len(set(comp_of.values())) <= 1 else f"{comp_of.get(r['tag'])}:{cl}"
+-        by.setdefault(key, []).append(r)
++    for r in rows:                                    # один компонент на файл (candidates_profile) — ключ отбора — класс
++        by.setdefault(r.get("cls"), []).append(r)
+     chosen, summ = [], {}
+     for cl, rr in sorted(by.items(), key=lambda t: str(t[0])):
+         rr.sort(key=lambda r: (r.get("rank_in_class") is None, r.get("rank_in_class") or 0))
+@@ -1096,21 +1139,29 @@ def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=N
+                         rejected_by_ccx=sum(1 for r in rr if r.get("feasible_fast") and r.get("passed_disks") is False),
+                         no_verdict=sum(1 for r in rr if r.get("passed") is None),
+                         life_curve_min_h=[r.get("ccx_life_curve_min_h") for r in ok])
++    m_txt, t_txt = "×".join(map(str, mesh)), "×".join(map(str, th_mesh))
++    near = [e["id"] for e in src["elites"] if e.get("near_feasible")]
+     res = dict(report=rep, k=k, chosen=chosen, by_class=summ, rows=rows, mesh=sorted({tuple(r.get("mesh") or ()) for r in rows}),
+-               note="эталона 640×96 нет: только сетка частей (320×48)")
++               near_feasible=near, note=f"эталона 640×96 нет: только сетка частей ({m_txt}, тепловая {t_txt})")
+     if out_elites:
+         vby = {r["tag"]: r for r in rows}
+         sel = set(chosen)
+         recs = []
+-        for e in els:
++        for e in src["elites"]:                       # порядок файла кандидатов; «почти допустимые» — без вердикта, недопустимы
++            if e.get("near_feasible"):
++                recs.append(dict(e, feasible=False, candidate=None, admissible_by="ccx", selected_by_verdict=False,
++                                 ccx_verdict=None, ccx_ref=None))
++                continue
+             v = vby.get(e["id"])
+             ok = bool(e["id"] in sel and v is not None and v.get("passed") is True and e.get("feasible_fast", True))
+             recs.append(dict(e, feasible=ok, candidate=None, admissible_by="ccx", selected_by_verdict=bool(e["id"] in sel),
+                              ccx_verdict=E.verdict_brief(dict(v, check="main")) if v is not None else None, ccx_ref=None))
+         d_out = dict(src, elites=recs, verdict=dict(source=os.path.basename(elites_path), source_sha256=sha, k=k, n_parts=n_parts,
+-                                                     code_hash=next(iter(codes)), chosen=chosen,
+-                                                     note="feasible — отбор и вердикт CalculiX 320×48 (эталона нет); выбраны первые k "
+-                                                          "прошедших по (компоненту, классу)"))
++                                                     code_hash=next(iter(codes)), chosen=chosen, comp=comp, profile=prof,
++                                                     mesh=list(mesh), th_mesh=list(th_mesh), near_feasible=near,
++                                                     note=f"feasible — отбор и вердикт CalculiX {m_txt} (тепловая сетка {t_txt}; "
++                                                          "эталона 640×96 нет); выбраны первые k прошедших по классу (файл одного "
++                                                          "компонента и профиля); near_feasible — без вердикта, feasible False"))
+         with open(out_elites, "w", encoding="utf-8") as f:
+             json.dump(T2.C._canon(d_out), f, ensure_ascii=False)
+         res["out_elites"] = out_elites
+@@ -1168,9 +1219,11 @@ def main(argv=None):
+     s.add_argument("--th-mesh", type=int, nargs=2, default=list(TH_MESH))
+     s.add_argument("--part", type=int, default=0)
+     s.add_argument("--n-parts", type=int, default=1)
++    s.add_argument("--profile", choices=T2.PROFILES, default=None,
++                   help="профиль, которого ждёт задача (turb2 — simple, turb2full — full): файл другого или смешанных — отказ до расчёта")
+     s.set_defaults(fn=lambda a: print(json.dumps([dict(tag=r["tag"], passed=r["passed"], why=r.get("why"))
+                                                   for r in verdict_part(a.elites, a.out, a.workers, tuple(a.mesh), tuple(a.th_mesh),
+-                                                                        a.part, a.n_parts)["rows"]], ensure_ascii=False)))
++                                                                        a.part, a.n_parts, a.profile)["rows"]], ensure_ascii=False)))
+     s = sub.add_parser("seeds-check")
+     s.add_argument("--seeds", default=os.path.join(HERE, "turb_v2_seeds.json"))
+     s.add_argument("--workers", type=int, default=2)
+@@ -1196,9 +1249,11 @@ def main(argv=None):
+     s.add_argument("--out", default=None)
+     s.add_argument("--out-elites", default=None, help="файл элит с итогом вердикта (feasible — вердикт CalculiX, admissible_by ccx)")
+     s.add_argument("--no-code-check", action="store_true", help="не сверять code_hash частей с текущим кодом (один на все — всегда)")
++    s.add_argument("--profile", choices=T2.PROFILES, default=None,
++                   help="профиль, который сливаем (turb2 — simple, turb2full — full); смешанные профили — отказ всегда")
+ 
+     def _vm(a):
+-        res = verdict_merge(a.inp, a.n_parts, a.elites, a.k, check_code=not a.no_code_check, out_elites=a.out_elites)
++        res = verdict_merge(a.inp, a.n_parts, a.elites, a.k, check_code=not a.no_code_check, out_elites=a.out_elites, profile=a.profile)
+         out = a.out or os.path.join(WORK, "verdict_" + os.path.basename(a.elites))
+         with open(out, "w", encoding="utf-8") as f:
+             json.dump(res, f, ensure_ascii=False, indent=1, default=float)
