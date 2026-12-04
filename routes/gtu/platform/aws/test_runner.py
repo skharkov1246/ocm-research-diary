@@ -6,7 +6,9 @@
 для которого нет заготовленного ответа, Stubber превращает в ошибку — сети нет.
 Выдуманные значения помечены словами SYNTHETIC / FIXTURE / EXAMPLE (сканер gate.yml).
 """
+import contextlib
 import datetime as dt
+import hashlib
 import io
 import json
 import os
@@ -3091,3 +3093,448 @@ def test_ledger_damaged_launch_number_cut_midway_not_taken(tmp_path):
     (tmp_path / "ledger.jsonl").write_text(json.dumps(budget) + "\n" + frag + "\n", encoding="utf-8")
     m = R.Ledger(tmp_path / "ledger.jsonl", clock=Clock(T0)).machines()["i-dm-num"]
     assert m["damaged"] and not m["closed"] and m["price_src"] == "fallback" and m["usd"] == pytest.approx(3.0)
+
+
+# ----------------------------------------------------------------------------- запасные типы (--extra-fallback, 04.12.2026)
+# Выдуманный пакет (FIXTURE): CalculiX в контейнере, счёт на Python, длинная задача, закреплённый тип, SU2.
+FB_TYPES = ["c6a.16xlarge", "m7a.16xlarge"]
+FB_JOBS = {
+    "defaults": {"instance_type": "c7a.16xlarge", "fallback_types": ["c7i.16xlarge"], "image": "al2023", "disk_gb": 30},
+    "jobs": [
+        {"name": "fx-ccx-disc", "max_min": 43, "container": "ubuntu:24.04",
+         "container_setup": ["apt-get update -q", "apt-get install -y -q --no-install-recommends calculix-ccx"],
+         "command": "ccx -i disc > \"$GTU_OUT/ccx.log\""},
+        {"name": "fx-py-process", "max_min": 90, "python": "3.12", "pip": ["numpy"],
+         "command": "python routes/gtu/gtu_cycle.py > \"$GTU_OUT/cycle.txt\""},
+        {"name": "fx-long", "max_min": 600, "command": "nproc > \"$GTU_OUT/n.txt\""},
+        {"name": "fx-pinned", "max_min": 30, "fallback_types": [], "command": "true"},
+        {"name": "fx-su2", "max_min": 60, "container": "ubuntu:24.04",
+         "container_setup": ["JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src"],
+         "command": "export PATH=\"/opt/su2/bin:$PATH\"\nmpirun --use-hwthread-cpus -np \"$NPROC\" SU2_CFD case.cfg"},
+    ]}
+FB_ZONES = "us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706"
+FB_PRICES = {"c7a.16xlarge": LIVE_C7A, "c7i.16xlarge": {"us-east-1b": 0.80, "us-east-1c": 0.78},
+             "c6a.16xlarge": {"us-east-1a": 0.62, "us-east-1b": 0.58}, "m7a.16xlarge": {"us-east-1a": 1.30, "us-east-1c": 1.25}}
+
+
+def _sha(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _fb_file(tmp_path):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    f = tmp_path / "fb_jobs.json"
+    f.write_text(json.dumps(FB_JOBS), encoding="utf-8")
+    return f
+
+
+def _fb_plan(tmp_path, *flags):
+    """(код, вывод plan с замаскированным ClientToken, журнал plan без ts) пакета FB_JOBS."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = R.main(["plan", str(_fb_file(tmp_path)), "--assume-price", "0.95", "--assume-zone-prices", FB_ZONES,
+                     "--show-userdata", "--run-id", "fb-golden", "--ledger", str(tmp_path / "l.jsonl"),
+                     "--out", str(tmp_path / "runs"), *flags])
+    out = re.sub(r'"ClientToken": "gtu-[0-9a-f]+"', '"ClientToken": "<token>"', buf.getvalue())
+    jp = tmp_path / "runs" / "fb-golden" / "journal.dryrun.jsonl"
+    journal = [{k: v for k, v in json.loads(x).items() if k != "ts"} for x in jp.read_text(encoding="utf-8").splitlines()]
+    return rc, out, journal
+
+
+def _fb_plan_digest(tmp_path, *flags):
+    rc, out, journal = _fb_plan(tmp_path, *flags)
+    return rc, _sha(out), _sha(json.dumps(journal, ensure_ascii=False, sort_keys=True))
+
+
+def _fb_run_digest(tmp_path, **kw):
+    """Живой прогон пакета FB_JOBS на заглушке: c7a в трёх зонах без ёмкости у первой задачи — она уходит на c7i.
+    Отпечаток: итоги, (тип, MaxPrice, user-data) каждого run_instances, журнал без ts."""
+    clk = Clock()
+    cloud = FakeCloud(clk, prices=dict(FB_PRICES), fail=["InsufficientInstanceCapacity"] * 3)
+    r = fake_runner(tmp_path, cloud, clk, **kw)
+    res = r.run(R.load_jobs(_fb_file(tmp_path)))
+    runs = [(p["InstanceType"], p["InstanceMarketOptions"]["SpotOptions"]["MaxPrice"], _sha(p["UserData"]))
+            for p in cloud.runs]
+    recs = [{k: v for k, v in x.items() if k != "ts"} for x in ledger(tmp_path)]
+    return _sha(json.dumps([res, runs, recs], ensure_ascii=False, sort_keys=True))
+
+
+# Сняты с раннера ДО правки (коммит efde3a9, 04.12.2026) на тех же функциях: plan (v2 и v3) и живой прогон на заглушке.
+# Меняется поведение раннера без флага — обновлять сознательно, с разбором.
+GOLDEN_PLAN_V2 = (0, "45bd1012062910e65a7a6a506e3ef8bd1ed099a246b8f8b3041a17110f764945",
+                  "0a04651520971708096210ef06685b05de6bfd6e0f2e621c8c932a626a0e2d11")
+GOLDEN_PLAN_V3 = (0, "0a1b0d864e6757e7813365cfc59c36b956d644e10ff5831f855f76fa871a2a71",
+                  "54ebdde11cae0103920ee19973603ba8f34097068fe029f36e5a4bc38f951634")
+GOLDEN_RUN = "3b47aa208c4d20c672a5965c2ed4d10c8510bf0cb460fcae6c81c454e8dd1977"
+V3_PLAN_FLAGS = ("--regions", "us-east-1,us-west-2", "--vcpu-quota-per-region", "us-east-1=384,us-west-2=128")
+
+
+def test_extra_fallback_absent_plan_userdata_and_run_unchanged(tmp_path, monkeypatch):
+    """Без --extra-fallback — байт в байт как до правки: вывод plan с user-data и журнал plan (v2 и v3) и живой прогон
+    на заглушке (тип, MaxPrice и user-data каждого run_instances, итоги, журнал) совпадают с отпечатками кода до правки
+    (efde3a9). Вне теста, дифференциально: plan по 75 файлам заданий репозитория × 4 набора флагов — различий 0."""
+    monkeypatch.delenv("ALPHA_O_S3", raising=False)
+    assert _fb_plan_digest(tmp_path / "v2") == GOLDEN_PLAN_V2
+    assert _fb_plan_digest(tmp_path / "v3", *V3_PLAN_FLAGS) == GOLDEN_PLAN_V3
+    assert _fb_run_digest(tmp_path / "run") == GOLDEN_RUN
+    cfg = make_cfg(tmp_path)
+    assert cfg.extra_fallback == [] and cfg.offline_type_prices is None and cfg.max_job_min == 720
+
+
+def test_extra_fallback_plan_types_su2_pinned_and_forecast(tmp_path, monkeypatch):
+    """С флагом: типы дописаны в конец по порядку; SU2, закреплённый тип и сторож сверх 720 — нет, с причиной в плане;
+    прогноз — по самому дорогому типу задачи (m7a — по цене, c6a — по сторожу); MaxPrice и user-data c7a — прежние."""
+    monkeypatch.delenv("ALPHA_O_S3", raising=False)
+    rc0, out0, _j0 = _fb_plan(tmp_path / "off")
+    rc, out, journal = _fb_plan(tmp_path / "on", "--extra-fallback", ",".join(FB_TYPES))
+    assert rc0 == rc == 0
+    assert ("fx-py-process: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 90 мин, типы c7a.16xlarge → c7i.16xlarge → "
+            "c6a.16xlarge (сторож 180 мин) [доп.] → m7a.16xlarge [доп.]") in out
+    assert ("[запасные типы] fx-su2: не дописаны — задание SU2 (container_setup: сборка SU2 (install_su2.sh)): "
+            "тайминги и NPROC SU2 откалиброваны на c7a/c7i") in out
+    assert "[запасные типы] fx-pinned: не дописаны — fallback_types пуст: тип закреплён заданием" in out
+    assert ("[запасные типы] fx-long: дописаны m7a.16xlarge; не дописаны c6a.16xlarge: сторож 600 × 2 = 1200 мин > 720"
+            in out)
+    assert "дописаны в 3 из 5 заданий" in out and "одна квота спота vCPU L-34B43A08" in out
+    assert "[запасные типы]" not in out0 and "[доп.]" not in out0
+    ebs, ip = 30 * 0.08 / 730, 0.005
+    c7a = math_ceil4(0.955 * 1.2)                          # 1.146 — c7a, c7i и c6a (в прогнозе не дешевле c7a)
+    m7a = math_ceil4(0.955 * 3.709 / 3.2845 * 1.2)         # m7a дороже c7a по цене по требованию
+
+    def new(p, mm):
+        return round((p + ebs + ip) * (mm + 10) / 60, 4)
+    base = sum(new(c7a, mm) for mm in (43, 90, 600, 30, 60))
+    flag = (max(new(c7a, 86), new(m7a, 43)) + max(new(c7a, 180), new(m7a, 90)) + new(m7a, 600) + new(c7a, 30)
+            + new(c7a, 60))
+    assert f"прогноз пакета {base:.2f} долл." in out0 and f"прогноз пакета {flag:.2f} долл." in out and flag > base + 2
+    assert "по самому дорогому типу c6a.16xlarge: сторож 86 мин" in out
+    assert "по самому дорогому типу m7a.16xlarge: сторож 600 мин" in out
+    assert f"m7a.16xlarge {0.95 * 3.709 / 3.2845:.4f} (× {3.709 / 3.2845:.4f} по требованию к c7a)" in out
+    assert out.count('"MaxPrice": "1.1460"') == out0.count('"MaxPrice": "1.1460"') == 5
+
+    def uds(o):
+        return re.findall(r"^#!/bin/bash\n(?:.*\n)*?exit \$RC$", o, re.M)
+    assert uds(out) == uds(out0) and len(uds(out)) == 5
+    b = {x["job"]: x for x in journal if x["ev"] == "budget"}
+    assert (b["fx-long"]["new_by"], b["fx-long"]["wd_min"]) == ("m7a.16xlarge", 600)
+    assert (b["fx-ccx-disc"]["new_by"], b["fx-ccx-disc"]["wd_min"]) == ("c6a.16xlarge", 86)
+    assert b["fx-su2"]["new_by"] == "c7a.16xlarge" and b["fx-ccx-disc"]["max_usd_h"] == 1.146
+    fb = next(x for x in journal if x["ev"] == "extra_fallback")
+    assert fb["added"] == {"fx-ccx-disc": FB_TYPES, "fx-py-process": FB_TYPES, "fx-long": ["m7a.16xlarge"]}
+    assert set(fb["not_added"]) == {"fx-pinned", "fx-su2"} and set(fb["partial"]) == {"fx-long"}
+    assert not (tmp_path / "on" / "l.jsonl").exists()
+    rc, out, _j = _fb_plan(tmp_path / "tp", "--extra-fallback", "m7a.16xlarge", "--assume-type-prices",
+                           "m7a.16xlarge=1.9")
+    assert rc == 0 and "m7a.16xlarge 1.9000 (--assume-type-prices)" in out
+    assert "по самому дорогому типу m7a.16xlarge: сторож 43 мин" in out
+
+
+def test_extra_fallback_slow_type_gets_scaled_watchdog_deadline_and_ledger(tmp_path):
+    """c7a (3 зоны) и c7i (2 зоны) без ёмкости — задача поднимается на c6a: сторож в user-data и срок сборщика × 2,
+    MaxPrice — по цене c6a; машина, идущая дольше срока c7a (110 > 100 мин), не гасится по сроку; журнал пишет
+    фактический тип, коэффициент, сторож и метку флага; бюджет — по самому дорогому типу (m7a)."""
+    clk = Clock()
+    cloud = FakeCloud(clk, run_s=110 * 60, prices=dict(FB_PRICES), fail=["InsufficientInstanceCapacity"] * 5)
+    r = fake_runner(tmp_path, cloud, clk, extra_fallback=list(FB_TYPES))
+    job = make_job(name="fx-py-process", max_min=90, disk_gb=30)
+    res = r.run([job])
+    assert job.types == ["c7a.16xlarge", "c7i.16xlarge"] + FB_TYPES
+    assert [p["InstanceType"] for p in cloud.runs] == ["c7a.16xlarge"] * 3 + ["c7i.16xlarge"] * 2 + ["c6a.16xlarge"]
+    p = cloud.runs[-1]
+    assert p["UserData"].splitlines()[1] == "shutdown -P +180"
+    assert "DEADLINE=$((T0 + 10320)); WD_END=$((T0 + 180 * 60))" in p["UserData"]      # 180 × 60 − 8 × 60
+    assert p["InstanceMarketOptions"]["SpotOptions"]["MaxPrice"] == f"{math_ceil4(0.62 * 1.2):.4f}"
+    assert p["SubnetId"] == SUBNETS["us-east-1b"]                                       # самая дешёвая зона c6a
+    assert {q["UserData"].splitlines()[1] for q in cloud.runs[:5]} == {"shutdown -P +90"}
+    assert {q["InstanceMarketOptions"]["SpotOptions"]["MaxPrice"] for q in cloud.runs[:3]} == {"1.1460"}
+    a = res["fx-py-process"]
+    assert a["status"] == "ok" and a["itype"] == "c6a.16xlarge" and a["attempts"] == 1
+    L = ledger(tmp_path, "launch")[0]
+    assert (L["itype"], L["allot_min"], L["wd_k"], L["max_min"], L["extra_fallback"]) == (
+        "c6a.16xlarge", 190, 2.0, 180, True)
+    assert [x["outcome"] for x in ledger(tmp_path, "end")] == ["done"]
+    worst = round((math_ceil4(1.30 * 1.2) + 30 * 0.08 / 730 + 0.005) * 100 / 60, 4)    # m7a 1,56 × 100 мин
+    c6a = (math_ceil4(0.62 * 1.2) + 30 * 0.08 / 730 + 0.005) * 190 / 60                 # c6a 0,744 × 190 мин
+    assert c6a < worst
+    b = ledger(tmp_path, "budget")
+    assert [x["itype"] for x in b] == ["c7a.16xlarge", "c7i.16xlarge", "c6a.16xlarge"]
+    assert all(x["new"] == worst and x["new_by"] == "m7a.16xlarge" and x["ok"] for x in b)
+    assert R.Ledger(tmp_path / "ledger.jsonl").summary()["open"] == []
+
+
+def test_extra_fallback_budget_uses_most_expensive_type(tmp_path):
+    """Потолок пропускает задачу по c7a, но не по самому дорогому допустимому типу (m7a): с флагом — отказ без
+    единого запуска, без флага — запуск (прежнее поведение: бюджет — по типу попытки)."""
+    ebs, ip = 50 * 0.08 / 730, 0.005
+    c7a = (1.146 + ebs + ip) * 70 / 60
+    m7a = (math_ceil4(1.30 * 1.2) + ebs + ip) * 70 / 60
+    c6a = (math_ceil4(0.62 * 1.2) + ebs + ip) * 130 / 60              # дешевле по цене, но сторож 120 мин
+    assert c7a < c6a < m7a
+    ceiling = round((c7a + m7a) / 2, 2)
+    clk = Clock()
+    cloud = FakeCloud(clk, prices=dict(FB_PRICES))
+    r = fake_runner(tmp_path, cloud, clk, ceiling=ceiling, extra_fallback=list(FB_TYPES))
+    job = make_job(name="fx-ccx")
+    r.prepare_jobs([job])
+    assert job.types == ["c7a.16xlarge", "c7i.16xlarge"] + FB_TYPES
+    assert r.launch(job)[0] == "refused" and cloud.runs == []
+    b = ledger(tmp_path, "budget")
+    assert [x["itype"] for x in b] == job.types
+    assert all(not x["ok"] and x["new_by"] == "m7a.16xlarge" and x["new"] == pytest.approx(m7a, abs=1e-4) for x in b)
+    clk2 = Clock()
+    cloud2 = FakeCloud(clk2, prices=dict(FB_PRICES))
+    r2 = fake_runner(tmp_path / "noflag", cloud2, clk2, ceiling=ceiling)
+    assert r2.launch(make_job(name="fx-ccx"))[0] == "launched"
+
+
+def test_extra_fallback_types_table_quota_pool_nproc_memory(tmp_path):
+    """Все четыре типа — 64 vCPU, памяти не меньше 128 ГиБ, стандартные семейства (одна квота vCPU); раннер считает их
+    машины одним пулом; NPROC и /dev/shm берутся с машины, а не из таблицы; c7a и c7i — без изменения сторожа."""
+    for t, s in R.TYPE_SPECS.items():
+        assert R.VCPU[t] == s["vcpu"] == 64 and s["mem_gib"] >= 128 and s["wd_k"] >= 1.0 and R.TYPE_SOURCES[t]
+        assert R.quota_family(t) == "standard"
+    assert R.TYPE_SPECS["m7a.16xlarge"]["mem_gib"] == 256 and R.TYPE_SPECS["c6a.16xlarge"]["cores"] == 32
+    assert R.wd_k("c7a.16xlarge") == R.wd_k("c7i.16xlarge") == R.wd_k("m7a.16xlarge") == 1.0
+    assert R.wd_k("c6a.16xlarge") == 2.0 and R.wd_k("c5.18xlarge") == 1.0
+    assert (R.watchdog_min(600, "c6a.16xlarge"), R.watchdog_min(43, "c6a.16xlarge"),
+            R.watchdog_min(43, "m7a.16xlarge"), R.watchdog_min(90, "c7i.16xlarge")) == (1200, 86, 43, 90)
+    ref = R.load_price_ref(R.PRICE_REF)["on_demand_usd_h"]
+    for t in ("c7a.16xlarge", "c7i.16xlarge"):                 # таблица не расходится со справочником цен
+        assert R.TYPE_SPECS[t]["od_usd_h"] == ref[t]["us-east-1"]
+    assert [R.quota_family(t) for t in ("g5.16xlarge", "inf2.xlarge", "hpc7a.96xlarge", "z1d.12xlarge")] == [
+        "g", "inf", "hpc", "standard"]
+    assert "NPROC=$(nproc)" in R.USERDATA_TEMPLATE and "/proc/meminfo" in R.RUN_CONTAINER
+
+    def fake_launch(self, job, attempt=1):
+        t = ("c6a.16xlarge", "m7a.16xlarge", "c7a.16xlarge")[len(self.active) % 3]
+        return "launched", R.Active(job, attempt, f"i-{job.name}", t, "us-east-1a", T0, T0 + 3600)
+    jobs = [make_job(name=f"j{i}", fallback_types=["c7i.16xlarge", *FB_TYPES]) for i in range(8)]
+    r = R.Runner(make_cfg(tmp_path, vcpu_quota=384, max_parallel=10, extra_fallback=list(FB_TYPES)),
+                 out=lambda m: None)
+    r.launch = fake_launch.__get__(r)
+    pending = deque((j, 1) for j in jobs)
+    r._launch_some(pending)
+    assert len(r.active) == 6 and len(pending) == 2
+    assert {a.itype for a in r.active.values()} == {"c6a.16xlarge", "m7a.16xlarge", "c7a.16xlarge"}
+
+
+def test_extra_fallback_userdata_differs_only_in_watchdog(tmp_path):
+    """На m7a (×1,0) user-data — та же, что на c7a; на c6a (×2) отличаются ровно две строки: сторож и срок команды."""
+    r = R.Runner(make_cfg(tmp_path, extra_fallback=list(FB_TYPES)), out=lambda m: None)
+    job = make_job(name="fx-ud", max_min=60)
+    kw = dict(run_id=RUN, attempt=1, repo=R.DEFAULT_REPO, branch="main", bucket=BUCKET, key_prefix="p/gtu/r/j",
+              az="us-east-1a", az_cheapest="us-east-1a", itype="c7a.16xlarge")
+    a = R.build_userdata(r.job_for(job, "c7a.16xlarge"), **kw).splitlines()
+    m = R.build_userdata(r.job_for(job, "m7a.16xlarge"), **kw).splitlines()
+    c = R.build_userdata(r.job_for(job, "c6a.16xlarge"), **kw).splitlines()
+    assert a == m and r.job_for(job, "c7a.16xlarge") is job and job.max_min == 60
+    assert len(a) == len(c) and [y for x, y in zip(a, c) if x != y] == [
+        "shutdown -P +120", "T0=$(date +%s); DEADLINE=$((T0 + 6720)); WD_END=$((T0 + 120 * 60)); TP=$T0; T_CMD=0"]
+    assert (r.allot_min(job), r.allot_min(job, "c7a.16xlarge"), r.allot_min(job, "c6a.16xlarge")) == (70, 70, 130)
+
+
+def test_extra_fallback_parse_order_size_and_guards(tmp_path, capsys):
+    assert R.parse_types("m7a.16xlarge, c6a.16xlarge,m7a.16xlarge") == ["m7a.16xlarge", "c6a.16xlarge"]
+    for bad in ("c5.18xlarge", "", " , ", "g5.16xlarge"):
+        with pytest.raises(R.RunnerError):
+            R.parse_types(bad)
+    f = tmp_path / "j.json"
+    f.write_text(json.dumps({"defaults": {"fallback_types": ["c7i.16xlarge", "m7a.16xlarge"], "max_min": 60},
+                             "jobs": [{"name": "a", "command": "true"}, {"name": "b", "command": "true"},
+                                      {"name": "c", "command": "true", "instance_type": "c7a.8xlarge",
+                                       "fallback_types": ["c7i.8xlarge"]}]}))
+    jobs = R.load_jobs(f)
+    rows = R.apply_extra_fallback(jobs, ["c6a.16xlarge", "m7a.16xlarge"])
+    assert [j.types for j in jobs[:2]] == [["c7a.16xlarge", "c7i.16xlarge", "m7a.16xlarge", "c6a.16xlarge"]] * 2
+    assert jobs[2].types == ["c7a.8xlarge", "c7i.8xlarge"] and jobs[2].vcpu == 32 and rows[2][1] == []
+    assert "другой размер" in rows[2][2]
+    assert [x[1] for x in R.apply_extra_fallback(jobs, FB_TYPES)] == [[], [], []]     # повторно — ничего
+    with pytest.raises(R.RunnerError, match="сторож 500 × 2 = 1000"):
+        make_job(max_min=500, fallback_types=["c6a.16xlarge"])
+    assert R.apply_extra_fallback([make_job(name="fx-a", max_min=500)], FB_TYPES)[0][1] == ["m7a.16xlarge"]
+    assert R.apply_extra_fallback([make_job(name="fx-a", max_min=500)], FB_TYPES, max_job_min=1000)[0][1] == FB_TYPES
+    assert R.apply_extra_fallback([make_job()], FB_TYPES)[0][1] == []      # имя su2-comp130 — признак SU2
+    common = ["--ledger", str(tmp_path / "l.jsonl"), "--out", str(tmp_path / "runs")]
+    assert R.main(["plan", str(f), "--assume-price", "1", "--assume-type-prices", "m7a.16xlarge=1.3", *common]) == 2
+    assert "только с --extra-fallback" in capsys.readouterr().err
+    assert R.main(["plan", str(f), "--assume-price", "1", "--extra-fallback", "c5.18xlarge", *common]) == 2
+    assert "не из таблицы TYPE_SPECS" in capsys.readouterr().err
+    p = R.build_parser()
+    assert p.parse_args(["run", "j.json", "--extra-fallback", "c6a.16xlarge"]).extra_fallback == "c6a.16xlarge"
+    assert p.parse_args(["plan", "j.json", "--assume-price", "1"]).extra_fallback is None
+    with pytest.raises(R.RunnerError, match="extra_fallback"):
+        R.validate_config(make_cfg(tmp_path, extra_fallback=["c5.18xlarge"]))
+
+
+def test_su2_detected_in_repo_job_files_and_synthetic():
+    """Признак SU2 — по файлам заданий репозитория: все задания routes/gtu/platform/su2/jobs_*.json — SU2, задания
+    дисков, пробного прогона и примера — нет; образ, вызов SU2_*, путь /opt/su2 и упоминание — тоже SU2."""
+    files = sorted((REPO / "routes" / "gtu" / "platform" / "su2").glob("jobs_*.json"))
+    assert len(files) >= 7
+    n = 0
+    for f in files:
+        for j in R.load_jobs(f):
+            assert R.su2_reason(j), (f.name, j.name)
+            n += 1
+    assert n >= 50
+    for f in (REPO / "routes/gtu/platform/fea/jobs_disc_thermal_pt_bleed1.json", HERE / "jobs.smoke2.json",
+              HERE / "jobs.example.json"):
+        assert all(R.su2_reason(j) == "" for j in R.load_jobs(f)), f
+
+    def mk(**kw):
+        return R.Job(name=kw.pop("name", "x"), command=kw.pop("command", "true"), **kw)
+    assert R.su2_reason(mk(container="ghcr.io/example/su2:8.6.0")) == "образ контейнера ghcr.io/example/su2:8.6.0"
+    assert R.su2_reason(mk(command="SU2_CFD case.cfg")) == "команда: вызов SU2 (SU2_CFD)"
+    assert R.su2_reason(mk(command="ls /opt/su2/bin")) == "команда: путь /opt/su2"
+    assert R.su2_reason(mk(command="python routes/gtu/platform/su2/run_case.py")) == "команда: упоминание «su2»"
+    assert R.su2_reason(mk(name="su2-comp130")) == "имя: упоминание «su2»"
+    assert R.su2_reason(mk(command="ccx -i disc", container="ubuntu:24.04", container_setup=["apt-get update"])) == ""
+
+
+def test_extra_fallback_v3_budget_worst_across_types_and_regions(tmp_path, monkeypatch):
+    """Версия 3 с флагом: «новая» — по самому дорогому типу из максимумов по регионам (m7a в us-west-2), плюс передача;
+    MaxPrice запроса c7a — по своему максимуму по регионам; тип без цены (c6a) в оценку не входит."""
+    monkeypatch.setitem(V3_PRICES, "us-east-1", {**V3_PRICES["us-east-1"], "m7a.16xlarge": {"us-east-1c": 1.10}})
+    monkeypatch.setitem(V3_PRICES, "us-west-2", {**V3_PRICES["us-west-2"], "m7a.16xlarge": {"us-west-2a": 1.60}})
+    clk = Clock()
+    sky = Sky(clk, us_east_1=dict(sq=sq_vals(384)), us_west_2=dict(sq=sq_vals(384)))
+    r = sky.runner(tmp_path, regions=["us-east-1", "us-west-2"], extra_fallback=list(FB_TYPES))
+    job = make_job(name="fx-v3")
+    r.prepare_jobs([job])
+    r.load_quotas()
+    st, act = r.launch(job)
+    assert st == "launched" and act.itype == "c7a.16xlarge" and act.region == "us-east-1"
+    ebs_h = 50 * 0.08 / 730
+    m7a = (math_ceil4(1.60 * 1.2) + ebs_h + 0.005) * 70 / 60 + 10 * 0.02
+    b = ledger(tmp_path, "budget")[0]
+    assert b["new_by"] == "m7a.16xlarge" and b["new"] == pytest.approx(m7a, abs=1e-4) and b["max_usd_h"] == float(V3_MAXP)
+    assert sky.clouds["us-east-1"].runs[0]["InstanceMarketOptions"]["SpotOptions"]["MaxPrice"] == V3_MAXP
+    assert not any(x.get("itype") == "c6a.16xlarge" for x in ledger(tmp_path, "launch_error"))
+
+
+def test_extra_fallback_own_deadline_in_command_keeps_slow_type_off(tmp_path, capsys):
+    """Свой срок в команде (сборщик пишет его от сторожа c7a) не растёт со сторожем раннера: заданию с ним тип с
+    коэффициентом > 1 (c6a) не дописывается, с причиной в плане; m7a (×1) — дописывается. Флаги порогов (--od-pdp-min)
+    сроком не считаются. По файлам заданий репозитория: ни одному заданию с --machine-min / --timeout-min c6a не дописан."""
+    f = tmp_path / "own.json"
+    f.write_text(json.dumps({
+        "defaults": {"fallback_types": ["c7i.16xlarge"], "max_min": 300},
+        "jobs": [{"name": "fx-comb", "command": "python comb.py --machine-min 300 --timeout-min 140 --workers cores"},
+                 {"name": "fx-geom", "command": "python geom.py --wheel-timeout 600 --workers \"$NPROC\""},
+                 {"name": "fx-dl", "command": "DL=$(( $(date +%s) + 16000 ))\nbash chain.sh --deadline $DL"},
+                 {"name": "fx-wrap", "command": "timeout -k 60 600 python a.py"},
+                 {"name": "fx-uq", "command": "python uq.py --od-pdp-min 0.2 --od-score-min 4.5 --workers \"$NPROC\""}]}),
+        encoding="utf-8")
+    jobs = R.load_jobs(f)
+    rows = {n: (a, w) for n, a, w in R.apply_extra_fallback(jobs, FB_TYPES)}
+    for name, own in (("fx-comb", "--machine-min 300"), ("fx-geom", "--wheel-timeout 600"),
+                      ("fx-dl", "$(date +%s) + 16000"), ("fx-wrap", "timeout -k 60 600")):
+        added, why = rows[name]
+        assert added == ["m7a.16xlarge"] and why.startswith(f"c6a.16xlarge: в команде свой срок ({own})"), name
+    assert rows["fx-uq"] == (FB_TYPES, "")
+    assert R.own_deadline(R.Job(name="x", command="python run.py --workers \"$NPROC\" > \"$GTU_OUT/a\"")) == ""
+    rc = R.main(["plan", str(f), "--assume-price", "0.95", "--extra-fallback", ",".join(FB_TYPES),
+                 "--ledger", str(tmp_path / "l.jsonl"), "--out", str(tmp_path / "runs")])
+    out = capsys.readouterr().out
+    assert rc == 0 and ("[запасные типы] fx-comb: дописаны m7a.16xlarge; не дописаны c6a.16xlarge: в команде свой срок "
+                        "(--machine-min 300)") in out
+    n = 0
+    for jf in _repo_job_files():
+        try:
+            repo_jobs = R.load_jobs(jf)
+        except R.RunnerError:
+            continue
+        for job, (_name, added, _w) in zip(repo_jobs, R.apply_extra_fallback(repo_jobs, FB_TYPES)):
+            if re.search(r"--(machine|timeout)-min\b", job.command or ""):
+                assert "c6a.16xlarge" not in added, (jf.name, job.name)
+                n += 1
+    assert n >= 1
+
+
+def test_su2_project_image_counts_as_su2():
+    """Образ проекта gtu-platform несёт SU2 внутри (platform/docker/Dockerfile): задание в нём — SU2, даже если его
+    команда зовёт SU2 обёрткой без слова «su2»."""
+    job = R.Job(name="fx-aero", container="ghcr.io/example/gtu-platform:FIXTURE",
+                command="python routes/gtu/funnel/funnel_l2.py run --what aero --workers \"$NPROC\"")
+    assert R.su2_reason(job).startswith("образ контейнера ghcr.io/example/gtu-platform:FIXTURE: SU2 внутри")
+    assert R.apply_extra_fallback([job], FB_TYPES)[0][1] == []
+
+
+def test_extra_fallback_v3_region_denied_on_first_type_leaves_maxprice_of_next(tmp_path, monkeypatch):
+    """Версия 3 с флагом: цены всех типов снимаются до цикла, но регион, отказавший в правах на RunInstances первым
+    типом, в MaxPrice, бюджет и регионы следующего типа не входит — как без флага (us-east-2: c7i по 2,0 не попадает)."""
+    for reg, extra in (("us-east-1", {"c6a.16xlarge": {"us-east-1c": 0.50}, "m7a.16xlarge": {"us-east-1b": 1.10}}),
+                       ("us-west-2", {"c6a.16xlarge": {"us-west-2a": 0.55}, "m7a.16xlarge": {"us-west-2a": 1.30}})):
+        monkeypatch.setitem(V3_PRICES, reg, {**V3_PRICES[reg], **extra})
+    monkeypatch.setitem(V3_PRICES, "us-east-2", {**V3_PRICES["us-east-2"], "c7i.16xlarge": {"us-east-2c": 2.0}})
+    res = {}
+    for tag, kw in (("noflag", {}), ("flag", {"extra_fallback": list(FB_TYPES)})):
+        clk = Clock()
+        sky = Sky(clk, us_east_1=dict(sq=sq_vals(384), fail_spot=["InsufficientInstanceCapacity"] * 3),
+                  us_east_2=dict(sq=sq_vals(384), deny=("run",)),
+                  us_west_2=dict(sq=sq_vals(384), fail_spot=["InsufficientInstanceCapacity"] * 3))
+        r = sky.runner(tmp_path / tag, **kw)
+        job = make_job(name="fx-deny", max_min=60)
+        r.prepare_jobs([job])
+        r.load_quotas()
+        st, act = r.launch(job)
+        b = {x["itype"]: x for x in ledger(tmp_path / tag, "budget")}
+        res[tag] = (st, act.itype, act.region, b["c7i.16xlarge"]["max_usd_h"], b["c7i.16xlarge"]["regions"])
+        if kw:
+            assert b["c7a.16xlarge"]["new_by"] == "c7i.16xlarge"         # до отказа: c7i us-east-2 2,0 — самый дорогой
+            assert b["c7i.16xlarge"]["new_by"] == "c7a.16xlarge"         # после: us-east-2 выбыл из оценки
+    assert res["noflag"] == res["flag"] == ("launched", "c7i.16xlarge", "us-west-2", math_ceil4(1.213 * 1.2),
+                                            ["us-east-1", "us-west-2"])
+
+
+def _od_sky(monkeypatch):
+    for reg, extra in (("us-east-1", {"c6a.16xlarge": {"us-east-1c": 0.50}, "m7a.16xlarge": {"us-east-1b": 1.10}}),
+                       ("us-west-2", {"c6a.16xlarge": {"us-west-2a": 0.55}, "m7a.16xlarge": {"us-west-2a": 1.30}})):
+        monkeypatch.setitem(V3_PRICES, reg, {**V3_PRICES[reg], **extra})
+    clk = Clock()
+    # спот без ёмкости в обоих регионах: c7a (3 зоны) + c7i (1) + c6a (1) + m7a (1) = 6 попыток на регион
+    return Sky(clk, us_east_1=dict(sq=sq_vals(384, 64), fail_spot=["InsufficientInstanceCapacity"] * 6),
+               us_west_2=dict(sq=sq_vals(384, 300), fail_spot=["InsufficientInstanceCapacity"] * 6))
+
+
+@pytest.mark.parametrize("m7a_od", [None, 3.709])
+def test_extra_fallback_v3_on_demand_budget_by_worst_type(tmp_path, monkeypatch, m7a_od):
+    """Версия 3 + --on-demand-fallback + флаг: спот всех четырёх типов без ёмкости → машина по требованию c7a; у c6a и
+    m7a нет цены по требованию в справочнике — в оценку не входят, бюджет — по самому дорогому типу с ценой (c7a).
+    Справочник с ценой m7a (выдуманный, FIXTURE) — бюджет по требованию по m7a, верхняя граница машины — по c7a."""
+    sky = _od_sky(monkeypatch)
+    ref = json.loads(R.PRICE_REF.read_text(encoding="utf-8"))
+    if m7a_od:
+        ref["on_demand_usd_h"]["m7a.16xlarge"] = {"us-east-1": m7a_od, "us-west-2": m7a_od}
+    pr = tmp_path / "prices_FIXTURE.json"
+    pr.write_text(json.dumps(ref), encoding="utf-8")
+    out = []
+    r = sky.runner(tmp_path, out=out, regions=["us-east-1", "us-west-2"], on_demand_fallback=True,
+                   extra_fallback=list(FB_TYPES), price_ref=pr)
+    job = make_job(name="fx-od", max_min=60)
+    r.prepare_jobs([job])
+    r.load_quotas()
+    st, act = r.launch(job)
+    assert st == "launched" and (act.market, act.itype) == ("on-demand", "c7a.16xlarge")
+    spot = [p["InstanceType"] for cl in sky.clouds.values() for p in cl.runs if "InstanceMarketOptions" in p]
+    assert set(spot) == {"c7a.16xlarge", "c7i.16xlarge", "c6a.16xlarge", "m7a.16xlarge"}
+    b = [x for x in ledger(tmp_path, "budget") if x["market"] == "on-demand"]
+    assert [x["itype"] for x in b] == ["c7a.16xlarge"]
+    worst_t = "m7a.16xlarge" if m7a_od else "c7a.16xlarge"
+    rate = math_ceil4((m7a_od or 3.2845) * 1.2)
+    ebs_h = 50 * 0.08 / 730
+    assert (b[0]["new_by"], b[0]["wd_min"]) == (worst_t, 60)
+    assert b[0]["new"] == pytest.approx((rate + ebs_h + 0.005) * 70 / 60 + b[0]["xfer_usd"], abs=1e-4)
+    assert b[0]["max_usd_h"] == math_ceil4(3.2845 * 1.2)                  # верхняя граница машины — по её типу
+    assert r.od_prices("c6a.16xlarge") == {} and bool(r.od_prices("m7a.16xlarge")) == bool(m7a_od)
+
+
+def test_extra_fallback_max_job_min_guard_only_with_flag(tmp_path, capsys):
+    """Без флага --max-job-min < 20 отказывает прежним текстом load_jobs; с флагом — проверкой конфигурации."""
+    R.validate_config(make_cfg(tmp_path, max_job_min=10))
+    with pytest.raises(R.RunnerError, match="max_job_min ≥ 20"):
+        R.validate_config(make_cfg(tmp_path, max_job_min=10, extra_fallback=list(FB_TYPES)))
+    common = ["--assume-price", "1", "--max-job-min", "10", "--ledger", str(tmp_path / "l.jsonl"),
+              "--out", str(tmp_path / "runs")]
+    assert R.main(["plan", str(_fb_file(tmp_path)), *common]) == 2
+    assert "max_min должен быть целым в [20, 10]" in capsys.readouterr().err

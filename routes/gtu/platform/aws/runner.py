@@ -49,10 +49,21 @@ Coldun). Машины работают под ролью экземпляра: �
   Ж) --on-demand-fallback: спот недоступен во всех регионах (нет ёмкости, цены, прав или квоты спота) —
      машина по требованию по цене из справочника aws_prices_ref.json, при своей квоте по требованию;
   З) status, reap, collect и сверка — по всем регионам, где у прогона были машины; журнал пишет регион и рынок.
+
+Запасные типы того же размера (04.12.2026; отказы запуска — чаще всего нет спотовой ёмкости c7a и c7i). Флаг plan и run
+  И) --extra-fallback c6a.16xlarge,m7a.16xlarge дописывает типы в конец fallback_types каждого задания пакета (без
+     повторов, порядок сохраняется) — файлы заданий и их сборщики не меняются. Не дописываются: задания SU2 (тайминги и
+     NPROC откалиброваны на c7a/c7i; признак — su2_reason), задания с пустым fallback_types (тип закреплён: замер),
+     задания другого размера, более медленный тип (c6a) заданию со своим сроком в команде (own_deadline: --machine-min,
+     --timeout-min и т. п. не растут со сторожем) и типы, где сторож × коэффициент превысил бы --max-job-min. Сторож и
+     срок сборщика задачи, запущенной на более медленном типе, умножаются на коэффициент типа (TYPE_SPECS); с флагом
+     бюджет каждой проверки и прогноз пакета — по самому дорогому из допустимых типов задачи (цена × сторож типа),
+     MaxPrice каждого типа — по его цене. Без флага — точно как прежде (тот же план, user-data, вызовы AWS и журнал).
 """
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import datetime as dt
 import hashlib
 import json
@@ -89,6 +100,197 @@ OWN_REASON_PREFIX = "Client."
 # vCPU известных типов (квота спота считается в vCPU). Другие типы — поле "vcpu" в задаче.
 VCPU = {f"c7{f}.{s}": n for f in "ai"
         for s, n in (("4xlarge", 16), ("8xlarge", 32), ("16xlarge", 64))}
+
+# --------------------------------------------------------------------------- запасные типы (--extra-fallback)
+# Типы, которые флаг --extra-fallback может дописать в задания пакета, и два прежних. Все — 64 vCPU: NPROC на машине —
+# `nproc` (64), квота считается по vCPU; памяти не меньше, чем у c7a (128 ГиБ; у m7a — 256).
+#   wd_k     — во сколько раз дольше задача идёт на типе, чем на c7a.16xlarge: сторож (max_min) задачи, запущенной на
+#              этом типе, и срок сборщика умножаются на wd_k (вверх до минуты). Ошибка вниз — задачу гасит сторож (деньги
+#              потеряны), вверх — только выше верхняя граница бюджета (машина гаснет сама после итога): оценка — с запасом;
+#   cores    — физических ядер (у c7i и c6a 64 vCPU = 32 ядра × 2 потока: mpirun -np 64 — с --use-hwthread-cpus или
+#              --oversubscribe, см. routes/gtu/platform/bench/README.md);
+#   od_usd_h — цена по требованию us-east-1, Linux, долл./ч — ТОЛЬКО допущение цены спота в plan (отношение к c7a);
+#              живой бюджет — по цене спота из describe_spot_price_history, путь по требованию — по aws_prices_ref.json.
+# Квота: c, m — стандартные семейства (A, C, D, H, I, M, R, T, Z) — одна квота спота vCPU (L-34B43A08) на все четыре;
+# раннер и так считает vCPU всех машин прогона одним пулом на регион и рынок (_fits, _used).
+TYPE_SPECS = {
+    "c7a.16xlarge": dict(vcpu=64, mem_gib=128, cores=64, wd_k=1.0, od_usd_h=3.2845),
+    "c7i.16xlarge": dict(vcpu=64, mem_gib=128, cores=32, wd_k=1.0, od_usd_h=2.856),
+    "c6a.16xlarge": dict(vcpu=64, mem_gib=128, cores=32, wd_k=2.0, od_usd_h=2.448),
+    "m7a.16xlarge": dict(vcpu=64, mem_gib=256, cores=64, wd_k=1.0, od_usd_h=3.709),
+}
+TYPE_SOURCES = {
+    "c7a.16xlarge": "базис: тайминги заданий откалиброваны на c7a (AMD EPYC 9R14, Zen 4, 64 ядра, 1 поток на ядро — "
+                    "замер routes/gtu/platform/bench/speed_aws_results.json, 15.11.2026); цена — aws_prices_ref.json",
+    "c7i.16xlarge": "1,0 — как было (поведение без флага не меняется). Замер bench 15.11.2026: SU2 на c7i (Xeon 8488C, "
+                    "2 потока на ядро) медленнее c7a в 1,37 (medium) и 1,43 (fine) раза — коэффициент не поднят, это "
+                    "решение владельца; цена — aws_prices_ref.json",
+    "c6a.16xlarge": "оценка без замера на c6a, с запасом: флаг дописывает c6a не SU2, а пулам процессов --workers "
+                    "\"$NPROC\" (64 процесса на 32 ядрах × 2 потока) — 64 / (32 × 1,2–1,3 от второго потока) × около "
+                    "1,1 (Zen 3 против Zen 4) ≈ 1,7–1,8; журнал ledger.jsonl 03.12.2026: process-simple на c7i (та же "
+                    "схема 32 × 2, ядро новее Zen 3) 7,5–8,2 мин на машину против 5,9–6,4 на c7a — при накладных 3–4 "
+                    "мин отношение счёта 1,5–1,8 (предварительно: шум опроса); замер SU2 на c7i (1,37–1,43) к этим "
+                    "заданиям не относится. Взято 2,0 до замера на c6a (ошибка вниз — задачу снимает сторож); ядра, "
+                    "память — по памяти, не сверено; цена — выдержки поиска 04.12.2026 (instances.vantage.sh, "
+                    "calculator.holori.com), предварительно",
+    "m7a.16xlarge": "оценка без замера: тот же процессор, что у c7a (Zen 4, 64 ядра без SMT), памяти вдвое больше — 1,0; "
+                    "ядра, память — по памяти, не сверено; цена — выдержки поиска 04.12.2026 (instances.vantage.sh, "
+                    "economize.cloud: 2707,89 долл./мес / 730 ч), предварительно",
+}
+VCPU.update({t: s["vcpu"] for t, s in TYPE_SPECS.items()})
+STANDARD_FAMILIES = "acdhimrtz"        # квота «All Standard (A, C, D, H, I, M, R, T, Z) Spot Instance Requests»
+
+
+def quota_family(itype: str) -> str:
+    """'standard' — тип из стандартных семейств (одна квота vCPU с c7a/c7i); иначе буквы семейства (у них своя квота)."""
+    m = re.match(r"^([a-z]+)\d", itype or "")
+    fam = m.group(1) if m else ""
+    return "standard" if len(fam) == 1 and fam in STANDARD_FAMILIES else (fam or "?")
+
+
+def wd_k(itype: str) -> float:
+    return float(TYPE_SPECS.get(itype, {}).get("wd_k", 1.0))
+
+
+def watchdog_min(max_min: int, itype: str) -> int:
+    """Сторож задачи на типе itype: max_min × wd_k вверх до минуты (у типов с wd_k = 1 — ровно max_min)."""
+    return int(math.ceil(round(max_min * wd_k(itype), 6)))
+
+
+def parse_types(text: str) -> list:
+    """'c6a.16xlarge,m7a.16xlarge' -> список (порядок сохраняется, повторы отброшены); только типы TYPE_SPECS:
+    у другого типа нет ни коэффициента сторожа, ни проверенного числа vCPU и памяти."""
+    out = []
+    for part in (text or "").split(","):
+        t = part.strip()
+        if not t:
+            continue
+        if t not in TYPE_SPECS:
+            raise RunnerError(f"--extra-fallback: тип {t!r} не из таблицы TYPE_SPECS ({', '.join(TYPE_SPECS)}) — "
+                              f"для него нет коэффициента сторожа")
+        if quota_family(t) != "standard":
+            raise RunnerError(f"--extra-fallback: {t} — не стандартное семейство, у него своя квота")
+        if t not in out:
+            out.append(t)
+    if not out:
+        raise RunnerError("--extra-fallback: пусто")
+    return out
+
+
+def parse_type_prices(text: str) -> dict:
+    """plan: 'm7a.16xlarge=1.25,c6a.16xlarge=0.8' -> {тип: цена спота (допущение)}."""
+    out = {}
+    for part in (text or "").split(","):
+        if not part.strip():
+            continue
+        t, _, p = part.partition("=")
+        t = t.strip()
+        try:
+            v = float(p)
+        except ValueError:
+            raise RunnerError(f"--assume-type-prices: цена {p!r} не число") from None
+        if not re.match(r"^[a-z0-9]+\.[a-z0-9]+$", t) or not v > 0:
+            raise RunnerError(f"--assume-type-prices: ожидается тип=цена, получено {part.strip()!r}")
+        out[t] = v
+    if not out:
+        raise RunnerError("--assume-type-prices: пусто")
+    return out
+
+
+# Признаки задания SU2: образ, сборка, вызов, путь, любое упоминание. Сверено 04.12.2026 по 75 файлам заданий репозитория
+# (798 заданий, из них SU2 — 107; числа меняются вместе с файлами параллельных потоков): все задания SU2
+# (routes/gtu/platform/su2/jobs_*.json, funnel/jobs_l2.json и jobs_l3.json, bench/jobs_aws_bench.json) собирают SU2
+# командой install_su2.sh (104 — в container_setup, 3 — в команде); ни одно задание без SU2 слова «su2» не содержит.
+# Образ проекта gtu-platform (routes/gtu/platform/docker/Dockerfile) несёт SU2 v8.6.0 внутри: задание в нём может звать
+# SU2 обёрткой без слова «su2» — по образу не отличить, поэтому такой образ — тоже SU2.
+# Ошибка в сторону «SU2» безопасна (задание остаётся на c7a/c7i, как прежде), поэтому правила широкие.
+SU2_CALL_RE = re.compile(r"\bSU2_[A-Z]{2,}\b")
+SU2_ANY_RE = re.compile(r"su2", re.I)
+SU2_IMAGES = ("gtu-platform",)          # образы проекта с SU2 внутри (platform/docker/Dockerfile)
+
+# Свой срок в команде задания: сборщики пишут его от сторожа c7a (comb_l1.py --machine-min 475 при max_min 475,
+# --timeout-min кейса, --wheel-timeout вызова, --time-limit, DL=$(( $(date +%s) + 34920 ))). На более медленном типе
+# (wd_k > 1) раннер растягивает свой сторож, а этот срок — нет: команда остановится по нему, не досчитав (кейсы за
+# сроком не посчитаны или сняты тайм-аутом), а бюджет зарезервирует время, которое она не использует. Таким заданиям
+# типы с wd_k > 1 не дописываются (с wd_k = 1 — дописываются). Сроки внутри скриптов по умолчанию (без флага в команде)
+# раннеру не видны.
+OWN_DEADLINE_RE = re.compile(
+    r"(?<![\w-])--[\w-]*(?:deadline|timeout|time-limit|machine-min|job-max-min|wall)[\w-]*(?:[ =](?!-)\S+)?"
+    r"|(?:^|[\s;&|(`])timeout\s+(?:-[-\w]+(?:[ =]\S+)?\s+)*\d+(?:\.\d+)?[smhd]?"
+    r"|\$\(\s*date\s+\+%s\s*\)\s*\+\s*\S+")
+
+
+def own_deadline(job) -> str:
+    """Свой срок в команде задания ('' — нет): первый найденный флаг или выражение (OWN_DEADLINE_RE)."""
+    m = OWN_DEADLINE_RE.search(job.command or "")
+    return m.group(0).strip(" ;&|(`") if m else ""
+
+
+def su2_reason(job) -> str:
+    """Почему задание считается SU2 ('' — не SU2): образ контейнера, сборка install_su2.sh, вызов SU2_CFD / SU2_RUN,
+    путь /opt/su2, иначе любое упоминание «su2» в команде, container_setup, пакетах, файле зависимостей или имени;
+    образ проекта gtu-platform (SU2 внутри) — тоже SU2."""
+    if SU2_ANY_RE.search(job.container or ""):
+        return f"образ контейнера {job.container}"
+    if any(x in (job.container or "") for x in SU2_IMAGES):
+        return f"образ контейнера {job.container}: SU2 внутри (routes/gtu/platform/docker/Dockerfile)"
+    texts = (("команда", job.command or ""), ("container_setup", "\n".join(job.container_setup)))
+    for where, text in texts:
+        if "install_su2.sh" in text:
+            return f"{where}: сборка SU2 (install_su2.sh)"
+    for where, text in texts:
+        m = SU2_CALL_RE.search(text)
+        if m:
+            return f"{where}: вызов SU2 ({m.group(0)})"
+    for where, text in texts:
+        if "/opt/su2" in text:
+            return f"{where}: путь /opt/su2"
+    more = texts + (("пакеты", " ".join([*job.apt, *job.dnf, *job.pip])), ("requirements", job.requirements or ""),
+                    ("имя", job.name))
+    for where, text in more:
+        if SU2_ANY_RE.search(text):
+            return f"{where}: упоминание «su2»"
+    return ""
+
+
+def apply_extra_fallback(jobs: list, extra: list, max_job_min: int = 720) -> list:
+    """Дописать типы extra в конец fallback_types заданий (без повторов, порядок сохраняется) — на месте.
+
+    Не дописываются: задания SU2 (su2_reason), задания с пустым fallback_types (тип закреплён заданием — замер, сравнение
+    типов), тип другого размера (vCPU), тип с wd_k > 1 заданию со своим сроком в команде (own_deadline: он не растёт со
+    сторожем), тип, на котором сторож max_min × wd_k превысил бы max_job_min (UNKNOWN_ALLOT_MIN журнала держится на этом
+    пределе). Возвращает [(имя, [добавленные типы], почему не все)]."""
+    rows = []
+    for job in jobs:
+        why = su2_reason(job)
+        if why:
+            rows.append((job.name, [], f"задание SU2 ({why}): тайминги и NPROC SU2 откалиброваны на c7a/c7i"))
+            continue
+        if not job.fallback_types:
+            rows.append((job.name, [], "fallback_types пуст: тип закреплён заданием (замер, сравнение типов)"))
+            continue
+        added, skipped = [], []
+        own = own_deadline(job)
+        for t in extra:
+            if t in job.types:
+                continue
+            if any(VCPU.get(x) != VCPU[t] for x in job.types):
+                skipped.append(f"{t}: другой размер ({VCPU[t]} vCPU против {job.vcpu})")
+                continue
+            if own and wd_k(t) > 1.0:
+                skipped.append(f"{t}: в команде свой срок ({own}) — сторож × {wd_k(t):g} его не растянет, на более "
+                               f"медленном типе команда остановится по нему, не досчитав")
+                continue
+            eff = watchdog_min(job.max_min, t)
+            if eff > max_job_min:
+                skipped.append(f"{t}: сторож {job.max_min} × {wd_k(t):g} = {eff} мин > {max_job_min} (--max-job-min)")
+                continue
+            added.append(t)
+        if added:
+            job.fallback_types = list(job.fallback_types) + added      # новый список: defaults делят один объект
+            job.vcpu = max([job.vcpu] + [VCPU[t] for t in added])
+        rows.append((job.name, added, "; ".join(skipped)))
+    return rows
 
 IMAGES = {
     # Версия 3: вне us-east-1 ssm:GetParameter ключу агента не разрешён (us-east-2, us-west-2, eu-north-1 —
@@ -319,6 +521,9 @@ def validate_job(job: Job, max_job_min: int = 720) -> None:
     for t in job.types:
         if not isinstance(t, str) or not re.match(r"^[a-z0-9]+\.[a-z0-9]+$", t):
             raise RunnerError(f"{job.name}: недопустимый тип машины {t!r}")
+        if watchdog_min(job.max_min, t) > max_job_min:      # у типов с wd_k = 1 (c7a, c7i) не срабатывает никогда
+            raise RunnerError(f"{job.name}: на {t} сторож {job.max_min} × {wd_k(t):g} = {watchdog_min(job.max_min, t)} "
+                              f"мин > {max_job_min} — уберите тип или уменьшите max_min")
     if isinstance(job.vcpu, bool) or not isinstance(job.vcpu, int) or not 0 <= job.vcpu <= 1024:
         raise RunnerError(f"{job.name}: vcpu — целое в [0, 1024] (0 — по таблице типов)")
     missing = [t for t in job.types if t not in VCPU]
@@ -884,6 +1089,10 @@ class Config:
     price_ref: Path = PRICE_REF          # справочник цен по требованию и передачи
     max_parallel_auto: bool = False      # --max-parallel не задан: в режиме версии 3 — по сумме квот
     offline_no_spot: bool = False        # режим plan: спот недоступен (проверка пути по требованию)
+    # ---- запасные типы (04.12.2026; без них — точно как прежде)
+    extra_fallback: list = field(default_factory=list)   # --extra-fallback: типы в конец fallback_types (не SU2)
+    offline_type_prices: dict | None = None   # режим plan: --assume-type-prices, цена спота типа (допущение)
+    max_job_min: int = 720               # --max-job-min: предел сторожа задачи, и на более медленном типе
 
     @property
     def region_list(self) -> list:
@@ -1084,6 +1293,8 @@ class Runner:
         self._reconciled = False    # сверка журнала прошла (бюджет считает открытые машины по факту и до неё)
         self._closed_n = 0          # счётчик закрытых машин: бюджет пересчитывается, когда он меняется
         self._damaged_said = False  # предупреждение об испорченных строках журнала — один раз за прогон
+        self._extra_added: dict = {}    # --extra-fallback: задача -> типы, дописанные флагом
+        self._prepared = False
         self._seq = 0
         # ClientToken уникален в пределах процесса: повторный запуск с тем же --run-id не получит
         # чужой (старый) экземпляр или IdempotentParameterMismatch по совпавшему токену.
@@ -1372,6 +1583,9 @@ class Runner:
             if self.v3:                      # зоны своего региона (имя зоны = регион + буква)
                 zp = {z: v for z, v in zp.items() if z[:-1] == region}
             info = PriceInfo(itype, zp or {"assumed": p}, max([p] + list(zp.values())))
+            s = self.plan_scale(itype)       # --extra-fallback: цена типа относительно c7a (без флага — 1)
+            if s != 1.0:
+                info = PriceInfo(itype, {z: v * s for z, v in info.latest.items()}, info.window_max * s)
             if self.cfg.offline_no_spot:     # plan: спот недоступен — проверка пути по требованию
                 info = PriceInfo(itype, {}, 0.0)
         else:
@@ -1411,16 +1625,45 @@ class Runner:
     def ebs_usd_h(self, job: Job) -> float:
         return job.disk_gb * self.cfg.ebs_usd_gb_month / 730.0
 
-    def allot_min(self, job: Job) -> int:
-        return job.max_min + self.cfg.grace_min
+    def allot_min(self, job: Job, itype: str | None = None) -> int:
+        """Срок сборщика задачи: сторож (на типе itype — × wd_k типа) + grace_min."""
+        return (job.max_min if itype is None else watchdog_min(job.max_min, itype)) + self.cfg.grace_min
+
+    def job_for(self, job: Job, itype: str) -> Job:
+        """Задача со сторожем типа itype (для user-data); у типов с wd_k = 1 — та же задача."""
+        eff = watchdog_min(job.max_min, itype)
+        return job if eff == job.max_min else dataclasses.replace(job, max_min=eff)
+
+    def plan_scale(self, itype: str) -> float:
+        """plan с --extra-fallback: во сколько раз цена спота типа выше --assume-price (цены c7a.16xlarge).
+        --assume-type-prices — как задано; иначе отношение цен по требованию к c7a (TYPE_SPECS), но не ниже 1:
+        запасной тип в прогнозе не дешевле c7a. Без флага — 1 (план прежний)."""
+        if not self.cfg.extra_fallback or not self.offline:
+            return 1.0
+        tp = self.cfg.offline_type_prices or {}
+        if itype in tp:
+            return tp[itype] / float(self.cfg.offline_price)
+        spec, base = TYPE_SPECS.get(itype), TYPE_SPECS[DEFAULT_TYPE]
+        return max(1.0, spec["od_usd_h"] / base["od_usd_h"]) if spec else 1.0
+
+    def _worst(self, job: Job, rates: dict) -> tuple | None:
+        """--extra-fallback: (новая без передачи, тип) по самому дорогому из допустимых типов задачи —
+        max (цена_т + диск + IPv4) × срок_т; rates — {тип: почасовая верхняя граница (MaxPrice или по требованию)}."""
+        if not self.cfg.extra_fallback or not rates:
+            return None
+        ebs, ip = self.ebs_usd_h(job), self.cfg.ipv4_usd_h
+        return max(((p + ebs + ip) * self.allot_min(job, t) / 60.0, t) for t, p in rates.items())
 
     def budget_check(self, job: Job, itype: str, info: PriceInfo | None, *, market: str = "spot",
-                     od_rate: float = 0.0, xfer: float = 0.0, regions: list | None = None) -> tuple:
+                     od_rate: float = 0.0, xfer: float = 0.0, regions: list | None = None,
+                     worst: tuple | None = None) -> tuple:
         """(разрешено?, MaxPrice или цена по требованию, цифры). Пишет запись budget в журнал.
 
         Версия 3: спот — MaxPrice по максимуму цены за окно по всем разрешённым регионам (info — общий);
         по требованию — od_rate (максимум цены справочника по регионам-кандидатам); xfer — смета передачи
         результатов в бакет из соседнего региона (разово, по худшему из регионов-кандидатам).
+        Срок новой — сторож типа itype × wd_k + grace_min. --extra-fallback: worst — (новая, тип) по самому дорогому из
+        допустимых типов задачи (_worst); новая — не меньше её, какой бы тип ни поднялся (MaxPrice — по цене itype).
         """
         s = self.ledger.summary(now=self.clock())   # открытые: max(срок, сейчас − запуск) — и до сверки
         if s["damaged"] and not self._damaged_said:
@@ -1429,7 +1672,11 @@ class Runner:
                      f"{s['damaged_launch'] or 'нет'} учтены верхней границей срока")
         spot = market == "spot"
         maxp = self.max_price(info) if spot else round(float(od_rate), 4)
-        new = (maxp + self.ebs_usd_h(job) + self.cfg.ipv4_usd_h) * self.allot_min(job) / 60.0 + xfer
+        base = (maxp + self.ebs_usd_h(job) + self.cfg.ipv4_usd_h) * self.allot_min(job, itype) / 60.0
+        by = None
+        if worst is not None and worst[0] > base:
+            base, by = worst
+        new = base + xfer
         spent = s["spent"] + self.cfg.spent_before
         total = spent + s["committed"] + self.virtual + new
         ok = (info.window_max > 0 if spot else maxp > 0) and total <= self.cfg.ceiling + 1e-9
@@ -1439,6 +1686,8 @@ class Runner:
         extra = {}
         if self.v3:
             extra = {"market": market, "regions": list(regions or self.regions), "xfer_usd": round(xfer, 4)}
+        if worst is not None:                       # --extra-fallback: по какому типу «новая»
+            extra.update(new_by=by or itype, wd_min=watchdog_min(job.max_min, by or itype))
         self.journal.append("budget", run_id=self.cfg.run_id, job=job.name, itype=itype,
                             spot_usd_h=round(max(info.latest.values()) if spot and info.latest else
                                              (0.0 if spot else maxp), 4),
@@ -1456,6 +1705,10 @@ class Runner:
         price_txt = (f"MaxPrice {maxp:.4f}/ч" if spot else
                      f"по требованию — верхняя граница {maxp:.4f}/ч: справочник × запас {self.cfg.price_margin:g}")
         xf = f" (в т. ч. передача {xfer:.2f})" if xfer else ""
+        if worst is not None:
+            t = by or itype
+            xf += (f" (по самому дорогому типу {t}: сторож {watchdog_min(job.max_min, t)} мин)" if by else
+                   f" (этот тип — самый дорогой из допустимых, сторож {watchdog_min(job.max_min, itype)} мин)")
         self.say(f"[бюджет] {job.name} на {itype}{mk}: израсходовано {spent:.2f} + в работе "
                  f"{s['committed']:.2f} + пакет {self.virtual:.2f} + новая {new:.2f}{xf} = {total:.2f} "
                  f"из {self.cfg.ceiling:.2f} долл. ({price_txt}) — {verdict}")
@@ -1647,6 +1900,10 @@ class Runner:
         refused, ami = False, None
         tr = _Try()
         self._why.pop(job.name, None)             # пояснение прошлой попытки к этой не относится
+        worst = None
+        if self.cfg.extra_fallback:               # бюджет — по самому дорогому из допустимых типов (цены — заранее)
+            worst = self._worst(job, {t: self.max_price(i) for t in job.types
+                                      for i in (self.price(t),) if i.window_max > 0})
         for itype in job.types:
             info = self.price(itype)
             if info.window_max <= 0:
@@ -1655,7 +1912,7 @@ class Runner:
                                     attempt=attempt, code="NoSpotPrice")
                 self.say(f"[цена] нет истории цены спота для {itype} — тип пропущен")
                 continue
-            ok, maxp, nums = self.budget_check(job, itype, info)
+            ok, maxp, nums = self.budget_check(job, itype, info, worst=worst)
             if not ok:
                 refused = True
                 continue
@@ -1730,8 +1987,8 @@ class Runner:
                                     attempt=attempt, reason="no_default_subnet", **rf)
                 self.say(f"[зоны] {job.name}: в {az} нет подсети по умолчанию — зона пропущена")
                 continue
-            params = self.build_params(job, itype, ami, maxp, attempt, az=az, subnet=subnet,
-                                       az_cheapest=cheapest, market=market)
+            params = self.build_params(self.job_for(job, itype), itype, ami, maxp, attempt, az=az, subnet=subnet,
+                                       az_cheapest=cheapest, market=market)       # сторож — × wd_k типа
             self.last_params = params
             if self.offline:
                 self.virtual += nums["new"]
@@ -1793,13 +2050,18 @@ class Runner:
             az_act = inst.get("Placement", {}).get("AvailabilityZone", "") or (az or "")
             price_h = info.az_price(az_act) if spot else od_price
             now = self.clock()
-            act = Active(job, attempt, iid, itype, az_act, now, now + self.allot_min(job) * 60,
+            allot = self.allot_min(job, itype)
+            act = Active(job, attempt, iid, itype, az_act, now, now + allot * 60,
                          az_req=az or "", az_rank=rank.get(az_act, -1), az_cheapest=cheapest, spot_usd_h=price_h,
                          region=region if self.v3 else "", market=market)
             self._iid_region[iid] = region
             v3f = {}
             if self.v3:
                 v3f = {**rf, "xfer_usd": round(self.xfer_usd(job, region), 4)}
+            if wd_k(itype) != 1.0:                  # тип медленнее c7a: сторож × коэффициент (запись — как есть)
+                v3f.update(wd_k=wd_k(itype), max_min=watchdog_min(job.max_min, itype))
+            if itype in self._extra_added.get(job.name, ()):
+                v3f["extra_fallback"] = True        # тип дописан флагом --extra-fallback
             self.ledger.append("launch", run_id=self.cfg.run_id, job=job.name, attempt=attempt, iid=iid,
                                itype=itype, az=az_act, az_req=az or "", az_rank=act.az_rank,
                                az_cheapest=cheapest, zones=[[z, round(p, 4)] for z, p in by_price],
@@ -1808,12 +2070,14 @@ class Runner:
                                image=job.image, mode=job.mode,
                                spot_usd_h=round(price_h, 4), max_usd_h=maxp,
                                ebs_usd_h=round(self.ebs_usd_h(job), 5), ip_usd_h=self.cfg.ipv4_usd_h,
-                               t_launch=round(now, 1), allot_min=self.allot_min(job), **v3f)
+                               t_launch=round(now, 1), allot_min=allot, **v3f)
             place = "самая дешёвая" if az_act and az_act == cheapest else f"место по цене {act.az_rank + 1}"
             if not spot:
                 place = "по требованию"
+            wd = watchdog_min(job.max_min, itype)
+            wdk = f" ({job.max_min} × {wd_k(itype):g})" if wd != job.max_min else ""
             self.say(f"[запуск] {job.name} (попытка {attempt}): {iid} {itype}{where} {az_act} ({place}, "
-                     f"{price_h:.4f} долл./ч), сторож {job.max_min} мин, сборщик через {self.allot_min(job)} мин")
+                     f"{price_h:.4f} долл./ч), сторож {wd} мин{wdk}, сборщик через {allot} мин")
             if self.v3 and region != self.cfg.region and region not in self._term_ok and region not in self._term_bad:
                 self._verify_terminate(region, iid)
             return "launched", act
@@ -1937,32 +2201,59 @@ class Runner:
             res = self._launch_v3_once(job, attempt)
         return res
 
-    def _launch_v3_once(self, job: Job, attempt: int) -> tuple:
+    def _v3_spot_infos(self, itype: str, tr: _Try) -> tuple:
+        """Версия 3: ({регион: PriceInfo} только с ценой, [регионы, что ответили]) для типа по разрешённым регионам;
+        отказ в правах и ошибки — в tr. «Нет цены ни в одном регионе» пишет вызывающий, когда дойдёт до типа."""
         from botocore.exceptions import BotoCoreError, ClientError
+        infos, answered = {}, []
+        for r in self.regions:
+            if (r, "spot") in self._denied:
+                tr.denied.append(f"{r} спот: {self._denied[(r, 'spot')]}")
+                continue
+            if not self._observe_ok(r, tr):
+                continue
+            try:
+                info = self.price(itype, r)
+            except (ClientError, BotoCoreError) as e:
+                code = e.response.get("Error", {}).get("Code", "?") if isinstance(e, ClientError) else type(e).__name__
+                if code in DENY_ERRORS:
+                    self._deny(r, "spot", code)
+                    tr.denied.append(f"{r} спот: {code}")
+                else:
+                    tr.failed.append(f"{itype}@{r}: цена спота {code}")
+                continue
+            answered.append(r)
+            if info.window_max > 0:
+                infos[r] = info
+        return infos, answered
+
+    def _v3_alive(self, got: tuple) -> tuple:
+        """--extra-fallback: цены, снятые до цикла по типам (_v3_spot_infos), без регионов, где спот с тех пор отказал
+        в правах (RunInstances на прежнем типе), — как если бы цену типа спросили сейчас: такой регион не входит ни в
+        MaxPrice, ни в бюджет следующих типов. -> (infos, answered, [выбывшие регионы])."""
+        infos, answered = got
+        gone = [r for r in answered if (r, "spot") in self._denied]
+        if not gone:
+            return infos, answered, gone
+        return ({r: i for r, i in infos.items() if r not in gone}, [r for r in answered if r not in gone], gone)
+
+    def _launch_v3_once(self, job: Job, attempt: int) -> tuple:
         tr = _Try()
         self._why.pop(job.name, None)
         self.last_region = self.last_market = None
+        pre, worst = {}, None
+        if self.cfg.extra_fallback:               # бюджет — по самому дорогому из допустимых типов (цены — заранее)
+            pre = {t: self._v3_spot_infos(t, tr) for t in job.types}
         for itype in job.types:
-            infos, answered = {}, 0
-            for r in self.regions:
-                if (r, "spot") in self._denied:
+            if pre:                               # без регионов, отказавших в правах на прежнем типе
+                alive = {t: self._v3_alive(g) for t, g in pre.items()}
+                infos, answered, gone = alive[itype]
+                for r in gone:
                     tr.denied.append(f"{r} спот: {self._denied[(r, 'spot')]}")
-                    continue
-                if not self._observe_ok(r, tr):
-                    continue
-                try:
-                    info = self.price(itype, r)
-                except (ClientError, BotoCoreError) as e:
-                    code = e.response.get("Error", {}).get("Code", "?") if isinstance(e, ClientError) else type(e).__name__
-                    if code in DENY_ERRORS:
-                        self._deny(r, "spot", code)
-                        tr.denied.append(f"{r} спот: {code}")
-                    else:
-                        tr.failed.append(f"{itype}@{r}: цена спота {code}")
-                    continue
-                answered += 1
-                if info.window_max > 0:
-                    infos[r] = info
+                worst = self._worst(job, {t: self.max_price(self.combine(t, i)) for t, (i, _a, _g) in alive.items()
+                                          if i})
+            else:
+                infos, answered = self._v3_spot_infos(itype, tr)
             if not infos:
                 if not answered:                  # ни один регион не ответил (права, сеть) — причина уже в tr
                     continue
@@ -1977,7 +2268,8 @@ class Runner:
                 continue
             allinfo = self.combine(itype, infos)       # MaxPrice и бюджет — по максимуму по всем регионам с ценой
             xfer = max(self.xfer_usd(job, r) for r in cands)
-            ok, maxp, nums = self.budget_check(job, itype, allinfo, market="spot", xfer=xfer, regions=sorted(infos))
+            ok, maxp, nums = self.budget_check(job, itype, allinfo, market="spot", xfer=xfer, regions=sorted(infos),
+                                               worst=worst)
             if not ok:
                 tr.refused = True
                 continue
@@ -1987,6 +2279,10 @@ class Runner:
                     return sig
         if self.cfg.on_demand_fallback and tr.spot_unavailable():
             self.say(f"[по требованию] {job.name}: спот недоступен во всех регионах — запасной путь по требованию")
+            worst = None
+            if self.cfg.extra_fallback:           # по самому дорогому типу с ценой справочника
+                worst = self._worst(job, {t: math.ceil(max(p.values()) * self.cfg.price_margin * 10000) / 10000.0
+                                          for t in job.types for p in (self.od_prices(t),) if p})
             for itype in job.types:
                 prices = self.od_prices(itype)
                 if not prices:
@@ -2001,7 +2297,7 @@ class Runner:
                 rate = math.ceil(max(prices.values()) * self.cfg.price_margin * 10000) / 10000.0
                 xfer = max(self.xfer_usd(job, r) for r in cands)
                 ok, maxp, nums = self.budget_check(job, itype, None, market="on-demand", od_rate=rate, xfer=xfer,
-                                                   regions=sorted(prices))
+                                                   regions=sorted(prices), worst=worst)
                 if not ok:
                     tr.refused = True
                     continue
@@ -2330,21 +2626,65 @@ class Runner:
         cfg = self.cfg
         az = f"{max(self.regions, key=len)}a"
         for j in jobs:
+            jw = self.job_for(j, max(j.types, key=lambda t: watchdog_min(j.max_min, t)))   # самый длинный сторож
             for att in range(1, cfg.retries + 2):
-                build_userdata(j, run_id=cfg.run_id, attempt=att, repo=cfg.repo, branch=cfg.branch,
+                build_userdata(jw, run_id=cfg.run_id, attempt=att, repo=cfg.repo, branch=cfg.branch,
                                bucket=cfg.bucket, key_prefix=self.key_prefix(j.name, attempt=att),
                                region=cfg.region, upload_reserve_min=cfg.upload_reserve_min,
                                az=az, az_cheapest=az, itype=max(j.types, key=len))
 
+    def prepare_jobs(self, jobs: list) -> None:
+        """--extra-fallback: дописать запасные типы в задания пакета (apply_extra_fallback) и показать, кому не дописаны
+        и почему, коэффициенты сторожа, квоту и допущение цены plan. Без флага — ничего: задания, вывод и журнал прежние.
+        Повторный вызов ничего не делает (main plan зовёт его сам, run — в начале)."""
+        cfg = self.cfg
+        if not cfg.extra_fallback or self._prepared:
+            return
+        self._prepared = True
+        rows = apply_extra_fallback(jobs, cfg.extra_fallback, cfg.max_job_min)
+        self._extra_added = {name: list(added) for name, added, _w in rows if added}
+        specs = ", ".join(f"{t} ({TYPE_SPECS[t]['vcpu']} vCPU, физических ядер {TYPE_SPECS[t]['cores']}, "
+                          f"{TYPE_SPECS[t]['mem_gib']} ГиБ, сторож ×{wd_k(t):.1f})" for t in cfg.extra_fallback)
+        self.say(f"[запасные типы] --extra-fallback: {specs}")
+        types = list(dict.fromkeys(t for j in jobs for t in j.types))
+        odd = [t for t in types if quota_family(t) != "standard"]
+        self.say("[запасные типы] квота: " + ("все типы пакета — стандартные семейства (A, C, D, H, I, M, R, T, Z): одна "
+                                              f"квота спота vCPU {QUOTA_CODES['spot']} на все, раннер считает их одним пулом"
+                                              if not odd else f"[внимание] {odd} — не стандартные семейства: у них своя "
+                                              f"квота, а раннер считает vCPU всех типов одним пулом"))
+        n_add = sum(1 for _n, added, _w in rows if added)
+        self.say(f"[запасные типы] дописаны в {n_add} из {len(rows)} заданий; бюджет и прогноз — по самому дорогому из "
+                 f"допустимых типов задачи (цена × сторож типа), MaxPrice каждого типа — по его цене")
+        for name, added, why in rows:
+            if not added:
+                self.say(f"[запасные типы] {name}: не дописаны — {why}")
+            elif why:
+                self.say(f"[запасные типы] {name}: дописаны {', '.join(added)}; не дописаны {why}")
+        if self.offline:
+            src = []
+            for t in types:
+                s = self.plan_scale(t)
+                how = ("--assume-type-prices" if t in (cfg.offline_type_prices or {}) else
+                       "как c7a" if s == 1.0 else f"× {s:.4f} по требованию к c7a")
+                src.append(f"{t} {float(cfg.offline_price) * s:.4f} ({how})")
+            self.say(f"[запасные типы] допущение plan: цена спота типа = --assume-price × max(1, цена по требованию типа / "
+                     f"c7a.16xlarge) (TYPE_SPECS, предварительно) или --assume-type-prices: {'; '.join(src)}")
+        self.journal.append("extra_fallback", run_id=cfg.run_id, types=list(cfg.extra_fallback),
+                            added={n: a for n, a, _w in rows if a}, not_added={n: w for n, a, w in rows if not a},
+                            partial={n: w for n, a, w in rows if a and w})
+
     def run(self, jobs: list) -> dict:
         cfg = self.cfg
         mode = "plan" if self.offline else ("dryrun" if cfg.dryrun else "run")
+        self.prepare_jobs(jobs)                # --extra-fallback: запасные типы — до проверки user-data
         self.check_userdata(jobs)              # до первого запуска, а не посреди пакета
         self.load_quotas()                     # версия 3: справочник и квоты регионов до первого запуска
         extra = {}
         if self.v3:
             extra = {"regions": list(self.regions), "on_demand_fallback": cfg.on_demand_fallback,
                      "quotas": {f"{r}/{m}": self.quota(r, m) for r in self.regions for m in self.markets()}}
+        if cfg.extra_fallback:
+            extra["extra_fallback"] = list(cfg.extra_fallback)
         self.journal.append("run_start", run_id=cfg.run_id, mode=mode, branch=cfg.branch,
                             jobs=[j.name for j in jobs], ceiling=cfg.ceiling, max_parallel=cfg.max_parallel,
                             max_vcpu=cfg.vcpu_quota, **extra)
@@ -2619,6 +2959,15 @@ def _config_from_args(a, need_env: bool) -> Config:
     if getattr(a, "price_ref", None):
         cfg.price_ref = Path(a.price_ref)
     cfg.on_demand_fallback = bool(getattr(a, "on_demand_fallback", False))
+    # ---- запасные типы: без флага конфигурация прежняя
+    if getattr(a, "extra_fallback", None):
+        cfg.extra_fallback = parse_types(a.extra_fallback)
+    if getattr(a, "assume_type_prices", None):
+        if not cfg.extra_fallback:
+            raise RunnerError("--assume-type-prices имеет смысл только с --extra-fallback")
+        cfg.offline_type_prices = parse_type_prices(a.assume_type_prices)
+    if getattr(a, "max_job_min", None) is not None:
+        cfg.max_job_min = a.max_job_min
     cfg.vcpu_quota_explicit = bool(getattr(a, "vcpu_quota_set", False))
     cfg.max_parallel_auto = hasattr(a, "max_parallel") and not getattr(a, "max_parallel_set", False)
     validate_config(cfg)
@@ -2645,6 +2994,10 @@ def validate_config(cfg: Config) -> None:
         bad.append("region_price_margin, xfer_gb, vcpu_quota_fallback, od_vcpu_quota ≥ 0 (иначе смета занижена)")
     if not REGION_RE.match(cfg.region) or any(not REGION_RE.match(r) for r in cfg.regions):
         bad.append("регионы вида us-east-1")
+    if any(t not in TYPE_SPECS or quota_family(t) != "standard" for t in cfg.extra_fallback):
+        bad.append(f"extra_fallback — только типы TYPE_SPECS ({', '.join(TYPE_SPECS)})")
+    if cfg.extra_fallback and not 20 <= cfg.max_job_min:    # без флага — прежний отказ load_jobs: max_min в [20, …]
+        bad.append("max_job_min ≥ 20")
     if bad:
         raise RunnerError("; ".join(bad))
 
@@ -2704,6 +3057,10 @@ def build_parser() -> argparse.ArgumentParser:
                        help="соседний регион раньше --region, только если дешевле с этим запасом (0.05)")
         g.add_argument("--xfer-gb", type=float, help="объём результатов задачи для сметы межрегиональной передачи, ГБ (10)")
         g.add_argument("--price-ref", help=f"справочник цен по требованию и передачи ({PRICE_REF.name})")
+        g = sp.add_argument_group("запасные типы (04.12.2026; без флага — как прежде)")
+        g.add_argument("--extra-fallback", help="типы через запятую в конец fallback_types каждого задания пакета, "
+                                                "кроме SU2: c6a.16xlarge,m7a.16xlarge (только типы TYPE_SPECS); сторож "
+                                                "на более медленном типе × коэффициент, бюджет — по самому дорогому типу")
         common(sp)
 
     sp = sub.add_parser("run", help="по умолчанию проверка прав (DryRun); --live — живой запуск")
@@ -2718,6 +3075,9 @@ def build_parser() -> argparse.ArgumentParser:
                                                  "(с --regions — зоны всех регионов: us-east-2b=0.601,…)")
     sp.add_argument("--assume-no-spot", action="store_true",
                     help="допущение: спот недоступен во всех регионах (показать путь --on-demand-fallback)")
+    sp.add_argument("--assume-type-prices", help="с --extra-fallback: цена спота типа (допущение) m7a.16xlarge=1.25,"
+                                                 "c6a.16xlarge=0.8; иначе --assume-price × max(1, отношение цен по "
+                                                 "требованию к c7a)")
     sp.add_argument("--show-userdata", action="store_true")
     sp = sub.add_parser("status", help="журнал: израсходовано, в работе, остаток")
     common(sp)
@@ -2777,13 +3137,19 @@ def main(argv=None) -> int:
                 raise RunnerError("--assume-no-spot имеет смысл только с --on-demand-fallback")
             jobs = load_jobs(a.jobs, a.max_job_min)
             r = Runner(cfg)
+            r.prepare_jobs(jobs)              # --extra-fallback: запасные типы (без флага — ничего)
             r.check_userdata(jobs)            # все попытки: повтор пишет в более длинный префикс
             r.load_quotas()                   # версия 3: справочник и квоты (plan: флаги или запасные значения)
             for job in jobs:
                 extra = {"python": f"Python {job.python} (uv)", "system": "системный python3",
                          "container": f"контейнер {job.container}, команд container_setup: {len(job.container_setup)}"}
+                kinds = ""
+                if cfg.extra_fallback:        # типы по порядку попыток и сторож каждого
+                    kinds = ", типы " + " → ".join(
+                        t + (f" (сторож {watchdog_min(job.max_min, t)} мин)" if wd_k(t) != 1.0 else "")
+                        + (" [доп.]" if t in r._extra_added.get(job.name, ()) else "") for t in job.types)
                 r.say(f"[задача] {job.name}: образ {job.image}, {extra[job.mode]}, {job.vcpu} vCPU, "
-                      f"сторож {job.max_min} мин")
+                      f"сторож {job.max_min} мин{kinds}")
                 for w in job_warnings(job):
                     r.say(f"[внимание] {w}")
                 st, _ = r.launch(job)
@@ -2817,6 +3183,8 @@ def main(argv=None) -> int:
                     r.say(f"[план] волна {w}: " + ", ".join(f"{k} ×{n}" for k, n in d.items()))
             tail = (" (цена спота — допущение {}/ч; бюджет и MaxPrice — по максимуму по регионам)".format(a.assume_price)
                     if r.v3 else f" (цена спота — допущение {a.assume_price}/ч)")
+            if cfg.extra_fallback:
+                tail += "; --extra-fallback: по самому дорогому из допустимых типов задачи (цена × сторож типа)"
             r.say(f"[план] прогноз пакета {r.virtual:.2f} долл.{tail}")
             bad = {k: v for k, v in r.results.items() if v["status"] != "planned"}
             if bad:
