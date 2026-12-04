@@ -42,8 +42,8 @@
   }
  },
  "code_sha256": {
-  "routes/gtu/funnel/funnel_l2_thermal.py": "2808c65b032e8cc92f8ea8faf378b4f1c16414ea467c69131104f30f2f9b7430",
-  "routes/gtu/funnel/funnel_l2.py": "a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e"
+  "routes/gtu/funnel/funnel_l2_thermal.py": "93b08490d53aa1d30dc8413dcc99fbea8f7b496e319d614741805e91e7a21ab9",
+  "routes/gtu/funnel/funnel_l2.py": "cba4533f51c7162e44a398453d27b1261d42327244db3cc7e693193258b7921c"
  },
  "sources": {
   "thermal": {
@@ -65,7 +65,7 @@
   },
   "l2_v31": {
    "file": "routes/gtu/funnel/aws/l2_v31/funnel_l2_results.json",
-   "sha256": "36d6cf5e1c3db8de37cc0f6345b3e19bc941b16a7c78cd158b6ce7a5bcbcf3ea",
+   "sha256": "78efbdc5d3ae9e428c4c1e06e49f861173a2e7cb9f4e04d1317922f37fb51aa4",
    "code_sha256": {
     "routes/gtu/funnel/funnel_l2.py": "a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e",
     "routes/gtu/funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
@@ -254,10 +254,10 @@
  },
  "summary": {
   "n": 50,
-  "n_pass_v31": 47,
-  "n_pass_v32": 45,
-  "n_pass_v32_central": 48,
-  "n_pass_nopurge": 28,
+  "n_pass_v31": 49,
+  "n_pass_v32": 47,
+  "n_pass_v32_central": 50,
+  "n_pass_nopurge": 30,
   "n_pass_strength_v31": 49,
   "n_pass_strength_v32": 47,
   "n_pass_strength_v32_central": 50,
@@ -297,9 +297,7 @@
     "r43_j1559"
    ],
    "fail_both": [
-    "r12_j3133",
-    "r27_j792",
-    "r39_j3455"
+    "r27_j792"
    ],
    "life_min": {
     "выше": 31,
@@ -1069,42 +1067,6 @@
  ],
  "fail_both": [
   {
-   "key": "r12_j3133",
-   "change_status": "решено",
-   "v31": {
-    "pass": false,
-    "burst_120_min": 1.0206079832638542,
-    "burst_by": "turb_disc",
-    "life_h_min": 60182.597691467214,
-    "life_by": "pt_disc",
-    "fails": [
-     "геометрия колеса не построена: r12_j3133_c2 (код 1)"
-    ],
-    "source": "итог v3.1 как записан (rows[].pass, burst_120_min, life_h_min); burst_by, life_by - пересчёт по дискам",
-    "status": "решено",
-    "unresolved_discs": [],
-    "pass_strength": true
-   },
-   "v32": {
-    "pass": false,
-    "burst_120_min": 1.0323748594586506,
-    "burst_by": "turb_disc",
-    "life_h_min": 199155.46325713204,
-    "life_by": "pt_disc",
-    "fails": [
-     "геометрия колеса не построена: r12_j3133_c2 (код 1)"
-    ],
-    "burst_precision": "тепловой расчёт (полная)",
-    "life_precision": "тепловой расчёт (полная)",
-    "status": "решено",
-    "unresolved_discs": [],
-    "pass_strength": true
-   },
-   "reason": [
-    "геометрия колеса не построена: r12_j3133_c2 (код 1) (как в v3.1)"
-   ]
-  },
-  {
    "key": "r27_j792",
    "change_status": "решено",
    "v31": {
@@ -1138,42 +1100,6 @@
    },
    "reason": [
     "pt_disc (pt, IN718, ротор без охлаждения): ресурс 15941 ч < 25000 (решает computed_solid_purge_rimhi: обод горячее: замок φ 0,5 вместо φ 0.35, обод в среднем сечении +0.1 K к допущению Tb - 150); решающий узел r 162.5 мм (r/R 1.000), z 0.0 мм: T 573.2 °C, Мизес 234.9 МПа; узел допущения 200 K: T 573.1 °C, Мизес 223.6 МПа; ресурс от одной температуры 22678 ч, от одного напряжения 16024 ч, от обоих 15941 ч (допущение 200 K - 22797 ч; сильнее снижает - напряжение); центральная оценка - запас 1.471, ресурс 570919 ч (проходит); v3.1 (допущение 200 K) - запас 1.466, ресурс 22797 ч (не проходит)"
-   ]
-  },
-  {
-   "key": "r39_j3455",
-   "change_status": "решено",
-   "v31": {
-    "pass": false,
-    "burst_120_min": 1.0208657340807632,
-    "burst_by": "turb_disc",
-    "life_h_min": 39671.93219616946,
-    "life_by": "pt_disc",
-    "fails": [
-     "геометрия колеса не построена: r39_j3455_c2 (код 1)"
-    ],
-    "source": "итог v3.1 как записан (rows[].pass, burst_120_min, life_h_min); burst_by, life_by - пересчёт по дискам",
-    "status": "решено",
-    "unresolved_discs": [],
-    "pass_strength": true
-   },
-   "v32": {
-    "pass": false,
-    "burst_120_min": 1.0343420987765117,
-    "burst_by": "turb_disc",
-    "life_h_min": 70450.74983936892,
-    "life_by": "pt_disc",
-    "fails": [
-     "геометрия колеса не построена: r39_j3455_c2 (код 1)"
-    ],
-    "burst_precision": "тепловой расчёт (полная)",
-    "life_precision": "тепловой расчёт (полная)",
-    "status": "решено",
-    "unresolved_discs": [],
-    "pass_strength": true
-   },
-   "reason": [
-    "геометрия колеса не построена: r39_j3455_c2 (код 1) (как в v3.1)"
    ]
   }
  ],
@@ -1407,8 +1333,8 @@
    "parts_model_rules": {
     "gg": {
      "file": "routes/gtu/funnel/parts_model.py",
-     "version": "git HEAD 6889255",
-     "sha256": "885a6142dd324b498c4f6588fe4e999505a8ec13dedbced2735ad65e2634e1ef",
+     "version": "git HEAD 3d50a4b",
+     "sha256": "ab738c4dab6363f0a653fb890581e24a7fa4a3cdaf2a1b57956902bdfeb60831",
      "pattern": "стяжной болт",
      "found": true,
      "hits": [
@@ -1421,18 +1347,12 @@
        "text": "rule = f\"сборный ротор: {n_cw} колёс компрессора + колёса турбины ({tparts}, из них лопаток {tblades}) + вал + стяжной болт; крепёж - гайка и замки лопаток\""
       }
      ],
-     "working_copy_differs": true,
-     "working_copy_sha256": "ab738c4dab6363f0a653fb890581e24a7fa4a3cdaf2a1b57956902bdfeb60831",
-     "working_copy_same_text": true,
-     "working_copy_lines": [
-      92,
-      94
-     ]
+     "working_copy_differs": false
     },
     "pt": {
      "file": "routes/gtu/funnel/parts_model.py",
-     "version": "git HEAD 6889255",
-     "sha256": "885a6142dd324b498c4f6588fe4e999505a8ec13dedbced2735ad65e2634e1ef",
+     "version": "git HEAD 3d50a4b",
+     "sha256": "ab738c4dab6363f0a653fb890581e24a7fa4a3cdaf2a1b57956902bdfeb60831",
      "pattern": "стяжка при 2 ступенях",
      "found": true,
      "hits": [
@@ -1441,88 +1361,75 @@
        "text": "rule=f\"колёса СТ ({pp}, лопаток {pb}) + вал + стяжка при 2 ступенях + упорный гребень или 3 детали магнитного подшипника\")"
       }
      ],
-     "working_copy_differs": true,
-     "working_copy_sha256": "ab738c4dab6363f0a653fb890581e24a7fa4a3cdaf2a1b57956902bdfeb60831",
-     "working_copy_same_text": true,
-     "working_copy_lines": [
-      108
-     ]
+     "working_copy_differs": false
     }
    },
    "process_genes": {
     "join": {
      "file": "routes/gtu/process/process_space.py",
-     "version": "git HEAD 6889255",
-     "sha256": "9a143090156ebbc15ff39cbb8de6b0743a63f0702f150dbb7d8db6df7813573c",
+     "version": "git HEAD 3d50a4b",
+     "sha256": "64a63cf626d63eb97c1c632adad4dc1cef04b7fb68d78fc9591931e267f115dd",
      "pattern": "dict\\(id=\"join\"",
      "found": true,
      "hits": [
       {
-       "line": 92,
+       "line": 101,
        "text": "dict(id=\"join\", kind=\"cat\", opts=[\"сборный\", \"сварка\", \"заодно\"], w=None, block=\"build\", what=\"соединение ротора\"),"
       }
      ],
-     "working_copy_differs": true,
-     "working_copy_sha256": "256bdc536b86c8a482552313629ca28cf5c1d8518b3174b7ef6a45eddaa40f28",
-     "working_copy_same_text": true,
-     "working_copy_lines": [
-      101
-     ]
+     "working_copy_differs": false
     },
     "conn": {
      "file": "routes/gtu/process/process_space.py",
-     "version": "git HEAD 6889255",
-     "sha256": "9a143090156ebbc15ff39cbb8de6b0743a63f0702f150dbb7d8db6df7813573c",
+     "version": "git HEAD 3d50a4b",
+     "sha256": "64a63cf626d63eb97c1c632adad4dc1cef04b7fb68d78fc9591931e267f115dd",
      "pattern": "dict\\(id=\"conn\"",
-     "found": false,
-     "hits": [],
-     "working_copy_differs": true,
-     "working_copy_sha256": "256bdc536b86c8a482552313629ca28cf5c1d8518b3174b7ef6a45eddaa40f28",
-     "working_copy_same_text": false,
-     "working_copy_lines": [
-      132
-     ]
+     "found": true,
+     "hits": [
+      {
+       "line": 132,
+       "text": "dict(id=\"conn\", kind=\"cat\", opts=[\"болты\", \"быстроразъём\"], w=None, block=\"build\","
+      }
+     ],
+     "working_copy_differs": false
     },
     "support": {
      "file": "routes/gtu/process/process_space.py",
-     "version": "git HEAD 6889255",
-     "sha256": "9a143090156ebbc15ff39cbb8de6b0743a63f0702f150dbb7d8db6df7813573c",
+     "version": "git HEAD 3d50a4b",
+     "sha256": "64a63cf626d63eb97c1c632adad4dc1cef04b7fb68d78fc9591931e267f115dd",
      "pattern": "dict\\(id=\"support\"",
-     "found": false,
-     "hits": [],
-     "working_copy_differs": true,
-     "working_copy_sha256": "256bdc536b86c8a482552313629ca28cf5c1d8518b3174b7ef6a45eddaa40f28",
-     "working_copy_same_text": false,
-     "working_copy_lines": [
-      138
-     ]
+     "found": true,
+     "hits": [
+      {
+       "line": 138,
+       "text": "dict(id=\"support\", kind=\"cat\", opts=[\"межопорная\", \"консольная\"], w=None, block=\"build\","
+      }
+     ],
+     "working_copy_differs": false
     },
     "mount": {
      "file": "routes/gtu/process/process_space.py",
-     "version": "git HEAD 6889255",
-     "sha256": "9a143090156ebbc15ff39cbb8de6b0743a63f0702f150dbb7d8db6df7813573c",
+     "version": "git HEAD 3d50a4b",
+     "sha256": "64a63cf626d63eb97c1c632adad4dc1cef04b7fb68d78fc9591931e267f115dd",
      "pattern": "dict\\(id=\"mount\"",
-     "found": false,
-     "hits": [],
-     "working_copy_differs": true,
-     "working_copy_sha256": "256bdc536b86c8a482552313629ca28cf5c1d8518b3174b7ef6a45eddaa40f28",
-     "working_copy_same_text": false,
-     "working_copy_lines": [
-      142
-     ]
+     "found": true,
+     "hits": [
+      {
+       "line": 142,
+       "text": "dict(id=\"mount\", kind=\"cat\", opts=[\"рама\", \"лапы\"], w=None, block=\"build\","
+      }
+     ],
+     "working_copy_differs": false
     }
    },
    "process_tie_gene": {
     "file": "routes/gtu/process/process_space.py",
-    "version": "git HEAD 6889255",
-    "sha256": "9a143090156ebbc15ff39cbb8de6b0743a63f0702f150dbb7d8db6df7813573c",
+    "version": "git HEAD 3d50a4b",
+    "sha256": "64a63cf626d63eb97c1c632adad4dc1cef04b7fb68d78fc9591931e267f115dd",
     "pattern": "(?i)стяж|hirth|curvic|шлиц|tie_bolt",
     "found": false,
     "hits": [],
-    "working_copy_differs": true,
-    "working_copy_sha256": "256bdc536b86c8a482552313629ca28cf5c1d8518b3174b7ef6a45eddaa40f28",
-    "working_copy_same_text": true,
-    "working_copy_lines": []
+    "working_copy_differs": false
    },
    "funnel_concept": {
     "keys": [
@@ -1695,12 +1602,8 @@
     },
     {
      "where": "process_space.GENES, funnel concept",
-     "what": "ген join (git HEAD 6889255) различает только «сборный / сварка / заодно»; вида стыка сборного ротора (центральная стяжка или торцевые шлицы с периферийными болтами) нет ни в процессе, ни в воронке - сборный ротор декодируется в центральную стяжку модели деталей; поиск «(?i)стяж|hirth|curvic|шлиц|tie_bolt» по process_space.py пуст (git HEAD 6889255), пуст и в рабочей копии; гены conn, support, mount есть только в рабочей копии другого потока (не зафиксированы): по их описаниям это фланцы корпусов, расположение опор турбины и крепление модуля, вида стыка ротора среди них нет",
-     "genes_working_copy_only": [
-      "conn",
-      "support",
-      "mount"
-     ]
+     "what": "ген join (git HEAD 3d50a4b) различает только «сборный / сварка / заодно»; вида стыка сборного ротора (центральная стяжка или торцевые шлицы с периферийными болтами) нет ни в процессе, ни в воронке - сборный ротор декодируется в центральную стяжку модели деталей; поиск «(?i)стяж|hirth|curvic|шлиц|tie_bolt» по process_space.py пуст (git HEAD 3d50a4b), пуст и в рабочей копии; гены conn, support, mount есть в зафиксированной версии - проверить, не вид ли это стыка ротора",
+     "genes_working_copy_only": []
     }
    ],
    "options": [
@@ -1934,7 +1837,7 @@
      "x_pt": 0.005,
      "x_purge": 0.0075,
      "nopurge_life_h_min": 119183.61005581087,
-     "nopurge_pass": false,
+     "nopurge_pass": true,
      "d_eta_pp_lost": -0.322,
      "d_eta_pp_before_pt": -0.193
     },
@@ -2339,7 +2242,7 @@
      "x_pt": 0.005,
      "x_purge": 0.0075,
      "nopurge_life_h_min": 37859.566731943014,
-     "nopurge_pass": false,
+     "nopurge_pass": true,
      "d_eta_pp_lost": -0.46,
      "d_eta_pp_before_pt": -0.282
     },
@@ -2515,13 +2418,13 @@
     "sources": {
      "purge_default": {
       "file": "routes/gtu/platform/fea/disc_thermal.py",
-      "version": "git HEAD 6889255",
-      "sha256": "9ca5c04e56db1cec1f0c758fd96d34460e28f53f0bd43546e6cb2109dec5653e",
+      "version": "git HEAD 3d50a4b",
+      "sha256": "d1cd7185175c37511a1882b25c450080c2993a44293c761d33019f6a129ea364",
       "pattern": "^PURGE_DEFAULT\\s*=",
       "found": true,
       "hits": [
        {
-        "line": 85,
+        "line": 93,
         "text": "PURGE_DEFAULT = 0.005    # отбор на продувку полостей, если у варианта нет охлаждения ротора: 0,5 % G ядра (нижняя граница 0,5-1 %;"
        }
       ],
@@ -2529,13 +2432,13 @@
      },
      "leak_nopurge": {
       "file": "routes/gtu/platform/fea/disc_thermal.py",
-      "version": "git HEAD 6889255",
-      "sha256": "9ca5c04e56db1cec1f0c758fd96d34460e28f53f0bd43546e6cb2109dec5653e",
+      "version": "git HEAD 3d50a4b",
+      "sha256": "d1cd7185175c37511a1882b25c450080c2993a44293c761d33019f6a129ea364",
       "pattern": "^LEAK_NOPURGE\\s*=",
       "found": true,
       "hits": [
        {
-        "line": 87,
+        "line": 95,
         "text": "LEAK_NOPURGE = 0.001     # «малая утечка»: утечка через лабиринт 0,1 % G ядра на диск (обе стороны, оценка), Cw малый, подсоса газа"
        }
       ],
@@ -2543,8 +2446,8 @@
      },
      "funnel_cycle_leak": {
       "file": "routes/gtu/funnel/funnel_space.py",
-      "version": "git HEAD 6889255",
-      "sha256": "4e8366c76e1b611d55512d56930fa0d65ed5e65de05527c454dd0aee2683bbc1",
+      "version": "git HEAD 3d50a4b",
+      "sha256": "b4da3c5456d106583b841428658941f7d6ddb7ac31f021358755daefa7097094",
       "pattern": "xl = 0\\.015",
       "found": true,
       "hits": [
@@ -2553,17 +2456,12 @@
         "text": "xl = 0.015 + (0.01 if c[\"cores\"] > 1 else 0.0)"
        }
       ],
-      "working_copy_differs": true,
-      "working_copy_sha256": "b4da3c5456d106583b841428658941f7d6ddb7ac31f021358755daefa7097094",
-      "working_copy_same_text": true,
-      "working_copy_lines": [
-       1494
-      ]
+      "working_copy_differs": false
      },
      "funnel_cycle_doc": {
       "file": "routes/gtu/funnel/funnel_space.py",
-      "version": "git HEAD 6889255",
-      "sha256": "4e8366c76e1b611d55512d56930fa0d65ed5e65de05527c454dd0aee2683bbc1",
+      "version": "git HEAD 3d50a4b",
+      "sha256": "b4da3c5456d106583b841428658941f7d6ddb7ac31f021358755daefa7097094",
       "pattern": "охлаждение ротора - после турбины",
       "found": true,
       "hits": [
@@ -2572,35 +2470,25 @@
         "text": "аппарата возвращается до ротора (T41 - после подмешивания), охлаждение ротора - после турбины (работы не даёт), утечка"
        }
       ],
-      "working_copy_differs": true,
-      "working_copy_sha256": "b4da3c5456d106583b841428658941f7d6ddb7ac31f021358755daefa7097094",
-      "working_copy_same_text": true,
-      "working_copy_lines": [
-       1487
-      ]
+      "working_copy_differs": false
      },
      "process_cycle_leak": {
       "file": "routes/gtu/process/blocks/evaluator.py",
-      "version": "git HEAD 6889255",
-      "sha256": "ad07a63361489675360db2bc401591c68ef558db1f7b0c15422b9fade5801951",
+      "version": "git HEAD 3d50a4b",
+      "sha256": "c0e37ef433a16fd1bb5632195b64f6537d25c6ae53286e640c5e934a2ad92edd",
       "pattern": "xl=0\\.015",
       "found": true,
       "hits": [
        {
-        "line": 105,
+        "line": 130,
         "text": "xl=0.015 + (0.01 if cores > 1 else 0.0), xn=xn, xr=xr, xn2=xn2, xr2=xr2,"
        }
       ],
-      "working_copy_differs": true,
-      "working_copy_sha256": "c0e37ef433a16fd1bb5632195b64f6537d25c6ae53286e640c5e934a2ad92edd",
-      "working_copy_same_text": true,
-      "working_copy_lines": [
-       130
-      ]
+      "working_copy_differs": false
      },
      "gtu_cycle_leak": {
       "file": "routes/gtu/gtu_cycle.py",
-      "version": "git HEAD 6889255",
+      "version": "git HEAD 3d50a4b",
       "sha256": "44b9b08059ef3a0c3344cfa7c949ba0bc98523d230fa8828c17e53e616dc585e",
       "pattern": "x_leak=0\\.015",
       "found": true,
@@ -2618,7 +2506,7 @@
      },
      "cool_air": {
       "file": "routes/gtu/funnel/make_model.py",
-      "version": "git HEAD 6889255",
+      "version": "git HEAD 3d50a4b",
       "sha256": "9e2e26c151cb06415a4db2d2b6c1ca8b01ea3744669d2bc8d28fb62b361a61aa",
       "pattern": "^COOL_AIR = ",
       "found": true,
@@ -2633,32 +2521,26 @@
      "purge_terms_in_cycle": {
       "funnel_space": {
        "file": "routes/gtu/funnel/funnel_space.py",
-       "version": "git HEAD 6889255",
-       "sha256": "4e8366c76e1b611d55512d56930fa0d65ed5e65de05527c454dd0aee2683bbc1",
+       "version": "git HEAD 3d50a4b",
+       "sha256": "b4da3c5456d106583b841428658941f7d6ddb7ac31f021358755daefa7097094",
        "pattern": "(?i)purge|продув",
        "found": false,
        "hits": [],
-       "working_copy_differs": true,
-       "working_copy_sha256": "b4da3c5456d106583b841428658941f7d6ddb7ac31f021358755daefa7097094",
-       "working_copy_same_text": true,
-       "working_copy_lines": []
+       "working_copy_differs": false
       },
       "process_blocks": [
        {
         "file": "routes/gtu/process/blocks/evaluator.py",
-        "version": "git HEAD 6889255",
-        "sha256": "ad07a63361489675360db2bc401591c68ef558db1f7b0c15422b9fade5801951",
+        "version": "git HEAD 3d50a4b",
+        "sha256": "c0e37ef433a16fd1bb5632195b64f6537d25c6ae53286e640c5e934a2ad92edd",
         "pattern": "(?i)purge|продув",
         "found": false,
         "hits": [],
-        "working_copy_differs": true,
-        "working_copy_sha256": "c0e37ef433a16fd1bb5632195b64f6537d25c6ae53286e640c5e934a2ad92edd",
-        "working_copy_same_text": true,
-        "working_copy_lines": []
+        "working_copy_differs": false
        },
        {
         "file": "routes/gtu/process/blocks/chain.py",
-        "version": "git HEAD 6889255",
+        "version": "git HEAD 3d50a4b",
         "sha256": "77f17f4c5a3d4ac11d80ae41cee1272d927c616728d271a0696a97cbbfd29e62",
         "pattern": "(?i)purge|продув",
         "found": false,
@@ -2667,20 +2549,17 @@
        },
        {
         "file": "routes/gtu/process/blocks/turbine.py",
-        "version": "git HEAD 6889255",
-        "sha256": "9068d01b3ab071a9c6dfc9c987102c916cfe6ba9ec64aab289a4c1313e7fba43",
+        "version": "git HEAD 3d50a4b",
+        "sha256": "0632a8e7448cf2199024e5aa5dcab56c467fc1589fb5ca6fb9a477cc9f01d8ac",
         "pattern": "(?i)purge|продув",
         "found": false,
         "hits": [],
-        "working_copy_differs": true,
-        "working_copy_sha256": "0632a8e7448cf2199024e5aa5dcab56c467fc1589fb5ca6fb9a477cc9f01d8ac",
-        "working_copy_same_text": true,
-        "working_copy_lines": []
+        "working_copy_differs": false
        }
       ],
       "gtu_cycle": {
        "file": "routes/gtu/gtu_cycle.py",
-       "version": "git HEAD 6889255",
+       "version": "git HEAD 3d50a4b",
        "sha256": "44b9b08059ef3a0c3344cfa7c949ba0bc98523d230fa8828c17e53e616dc585e",
        "pattern": "(?i)purge|продув",
        "found": false,
@@ -8957,28 +8836,24 @@
     }
    },
    "v31": {
-    "pass": false,
+    "pass": true,
     "burst_120_min": 1.0206079832638542,
     "burst_by": "turb_disc",
     "life_h_min": 60182.597691467214,
     "life_by": "pt_disc",
-    "fails": [
-     "геометрия колеса не построена: r12_j3133_c2 (код 1)"
-    ],
+    "fails": [],
     "source": "итог v3.1 как записан (rows[].pass, burst_120_min, life_h_min); burst_by, life_by - пересчёт по дискам",
     "status": "решено",
     "unresolved_discs": [],
     "pass_strength": true
    },
    "v32": {
-    "pass": false,
+    "pass": true,
     "burst_120_min": 1.0323748594586506,
     "burst_by": "turb_disc",
     "life_h_min": 199155.46325713204,
     "life_by": "pt_disc",
-    "fails": [
-     "геометрия колеса не построена: r12_j3133_c2 (код 1)"
-    ],
+    "fails": [],
     "burst_precision": "тепловой расчёт (полная)",
     "life_precision": "тепловой расчёт (полная)",
     "status": "решено",
@@ -8986,7 +8861,7 @@
     "pass_strength": true
    },
    "v32_central": {
-    "pass": false,
+    "pass": true,
     "burst_120_min": 1.0363104757253268,
     "burst_by": "turb_disc",
     "life_h_min": 3633758.1246052897,
@@ -8996,7 +8871,7 @@
     "unresolved_discs": []
    },
    "nopurge": {
-    "pass": false,
+    "pass": true,
     "burst_120_min": 1.028318837348614,
     "burst_by": "turb_disc",
     "life_h_min": 119183.61005581087,
@@ -9032,10 +8907,7 @@
    "change": "без изменений",
    "life_change": "выше",
    "burst_change": "выше",
-   "change_status": "решено",
-   "reason": [
-    "геометрия колеса не построена: r12_j3133_c2 (код 1) (как в v3.1)"
-   ]
+   "change_status": "решено"
   },
   {
    "key": "r13_j3225",
@@ -22570,28 +22442,24 @@
     }
    },
    "v31": {
-    "pass": false,
+    "pass": true,
     "burst_120_min": 1.0208657340807632,
     "burst_by": "turb_disc",
     "life_h_min": 39671.93219616946,
     "life_by": "pt_disc",
-    "fails": [
-     "геометрия колеса не построена: r39_j3455_c2 (код 1)"
-    ],
+    "fails": [],
     "source": "итог v3.1 как записан (rows[].pass, burst_120_min, life_h_min); burst_by, life_by - пересчёт по дискам",
     "status": "решено",
     "unresolved_discs": [],
     "pass_strength": true
    },
    "v32": {
-    "pass": false,
+    "pass": true,
     "burst_120_min": 1.0343420987765117,
     "burst_by": "turb_disc",
     "life_h_min": 70450.74983936892,
     "life_by": "pt_disc",
-    "fails": [
-     "геометрия колеса не построена: r39_j3455_c2 (код 1)"
-    ],
+    "fails": [],
     "burst_precision": "тепловой расчёт (полная)",
     "life_precision": "тепловой расчёт (полная)",
     "status": "решено",
@@ -22599,7 +22467,7 @@
     "pass_strength": true
    },
    "v32_central": {
-    "pass": false,
+    "pass": true,
     "burst_120_min": 1.0377581769076818,
     "burst_by": "turb_disc",
     "life_h_min": 1872899.039070407,
@@ -22609,7 +22477,7 @@
     "unresolved_discs": []
    },
    "nopurge": {
-    "pass": false,
+    "pass": true,
     "burst_120_min": 1.028559974104982,
     "burst_by": "turb_disc",
     "life_h_min": 37859.566731943014,
@@ -22659,9 +22527,6 @@
    },
    "strength_unchecked": [
     "r39_j3455:comp1"
-   ],
-   "reason": [
-    "геометрия колеса не построена: r39_j3455_c2 (код 1) (как в v3.1)"
    ]
   },
   {
