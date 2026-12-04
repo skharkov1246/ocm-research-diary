@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 755,
-    "total_bytes": 111828705,
+    "datasets": 757,
+    "total_bytes": 113258051,
     "results_files": 233,
     "results_with_script": 73,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 435,
+      "не определён": 437,
       "прочее": 25
     }
   },
@@ -15267,6 +15267,48 @@
       "last_commit": "0d14e0f"
     },
     {
+      "path": "routes/gtu/platform/fea/disc_thermal_pt_bleed1_check.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1410906,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "module",
+        "version",
+        "software",
+        "cases",
+        "cases_sha256",
+        "top50",
+        "top50_sha256",
+        "code_sha256",
+        "code_changed_during_run",
+        "config",
+        "criteria",
+        "command",
+        "columns",
+        "selfcheck",
+        "mesh_check",
+        "summary",
+        "bleed_table",
+        "timing",
+        "open_data",
+        "decisions",
+        "sources",
+        "probe_sens"
+      ],
+      "provenance_fields": [
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "96dc96c"
+    },
+    {
       "path": "routes/gtu/platform/fea/disc_thermal_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
@@ -15355,6 +15397,28 @@
       "last_change": "2026-12-04",
       "last_author": "Claude",
       "last_commit": "c8ff601"
+    },
+    {
+      "path": "routes/gtu/platform/fea/jobs_disc_thermal_pt_bleed1.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 18440,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "input",
+        "gates",
+        "merge",
+        "criteria",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "254957d"
     },
     {
       "path": "routes/gtu/platform/fea/materials.json",
