@@ -31,6 +31,37 @@ def BE():
     return blade_eval
 
 
+REVIEW = os.path.join(HERE, "turb_v2_cal_review.json")
+
+# таблица k(h/r) и запас ресурса диска 24-профильной калибровки — реальные данные, не выдуманные:
+# git aabd02d~1:routes/gtu/evo/blades/turb_v2_disk_calibration.json → table.all (x, k); запас — наибольшее
+# life_ratio_fast_to_ccx_range[1] из check и loo (у loo — 1.1092427221578802). При ней найдена затравка 04.12 и посчитан мини 04.12
+# (turb_v2_mini_results.json). Константы, а не чтение turb_v2_cal_review.json: без него 7 проверок логики модели молча
+# пропускались (ревью полосы B, 04.12); сверка с git — test_table24_constants_match_git, с разбором — test_cal_review_matches_calibration
+TABLE_24 = dict(
+    x=[0.0, 0.16886867833782054, 0.258496016635152, 0.4220416641084408, 0.6081899357214849, 0.8627840355618133, 1.21372787557053,
+       1.715372799398696, 2.409941028520398, 3.7542565998892763, 10.262487863209005, 1000000.0],
+    k=[1.2823437185087299, 1.2823437185087299, 1.6348073941260577, 1.9641122532994635] + [2.4952648619890714] * 8,
+    margin=1.1092427221578802, source="git aabd02d~1:routes/gtu/evo/blades/turb_v2_disk_calibration.json")
+
+
+def _set_cal24(T2, monkeypatch):
+    import disk1d as D1
+    monkeypatch.setitem(T2._CAL, "t", (np.asarray(TABLE_24["x"], float), np.asarray(TABLE_24["k"], float)))
+    monkeypatch.setitem(T2._CAL, "kpeak", D1.k_peak_cal())
+    monkeypatch.setitem(T2._CAL, "margin", float(TABLE_24["margin"]))
+    return TABLE_24
+
+
+@pytest.fixture
+def cal24(T2, monkeypatch):
+    """таблица k(h/r) и запас ресурса диска 24-профильной калибровки (TABLE_24, git aabd02d~1): при ней найдена затравка 04.12. С
+    калибровкой AWS (1200 профилей, aabd02d) допустимых нет (README «Калибровка AWS»), и проверки логики модели, которым нужен
+    допустимый геном (ограничения владельца, горячее поле диска, затравка, запас ресурса диска), без подмены были бы бессильны —
+    подмена кэша turb_v2._CAL только на время теста"""
+    return _set_cal24(T2, monkeypatch)
+
+
 # =========================================================================== модель
 
 
@@ -240,9 +271,10 @@ def test_no_exceptions_on_random_genomes(T2):
     assert max(r20["meta"]["x_rot"] + r20["meta"]["x_ngv"]) <= T2.X_ITER_CAP + 1e-12
 
 
-def test_seeds_still_feasible(T2):
-    """затравка (turb_v2_seeds.json) допустима в текущей модели с тем же f в обе стороны (до 04.12 — только «не хуже») и с
-    записанными запасами; ограничения решения владельца выполнены явно"""
+def test_seeds_still_feasible(T2, cal24):
+    """затравка (turb_v2_seeds.json) допустима в текущей модели при таблице, с которой найдена (24 профиля), с тем же f в обе
+    стороны (до 04.12 — только «не хуже») и с записанными запасами; ограничения решения владельца выполнены явно. При
+    калибровке AWS — недопустима (test_seeds_feasible_with_committed_calibration, xfail)"""
     import evo_turb_v2 as E
     import funnel_l1 as FL
     d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
@@ -277,7 +309,7 @@ def _first_feasible_seed(T2):
     ("Mw3 на периферии", ("FL", "MW3_MAX", 0.3), ["Mw3t"]),
     ("σ при 120 %", ("UTS", None, 1.0), ["при 120 %"]),
 ])
-def test_owner_constraints_are_active(T2, what, patch, expect):
+def test_owner_constraints_are_active(T2, cal24, what, patch, expect):
     """каждое ограничение решения владельца действует: допустимая затравка при строгом пределе становится недопустимой с этим
     нарушением в why (снятая в evaluate проверка — тест падает)"""
     import funnel_l1 as FL
@@ -324,14 +356,17 @@ def test_life_cap_decides_old_U4(T2):
     assert hits >= 1
 
 
-def test_hot_disk_field_fails_disk_life(T2):
-    """без продувки обода (горячее поле диска) затравка теряет допустимость по ресурсу диска (снятая проверка ресурса диска —
-    тест падает)"""
+def test_hot_disk_field_fails_disk_life(T2, cal24):
+    """без продувки обода (горячее поле диска) допустимая затравка теряет допустимость по ресурсу диска (снятая проверка ресурса
+    диска — тест падает); таблица 24 профилей — чтобы с продувкой геном был допустим"""
     import evo_turb_v2 as E
     d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
     n_hot = 0
     for s in d["seeds"]:
-        r = T2.evaluate(T2.upgrade_genome(s["g"]), "simple", disk_field="hot")
+        g = T2.upgrade_genome(s["g"])
+        if not T2.evaluate(g, "simple")["feasible"]:
+            continue
+        r = T2.evaluate(g, "simple", disk_field="hot")
         n_hot += (not r["feasible"]) and "ресурс диска" in r["meta"]["why"]
     assert n_hot >= 1
 
@@ -378,10 +413,128 @@ def test_disk_calibration_recorded(T2):
     d = json.load(open(T2.CAL_JSON, encoding="utf-8"))
     t = d["table"]["all"]
     assert np.all(np.diff(t["k"]) >= 0) and np.all(np.diff(t["x"]) > 0)
-    assert d["check"]["n_unsafe"] == 0 and d["loo"]["n_unsafe"] == 0
+    assert d["check"]["n_unsafe"] == 0
     assert d["n_profiles"] >= 10 and d["n_errors"] == 0
     ktab, kpeak = T2.disk_ktable()
     assert ktab is not None
+
+
+AWS_CAL_XFAIL = ("калибровка AWS (1200 профилей, aabd02d): огибающая k(h/r) до 9,37 и запас ресурса 1989 задаёт один профиль "
+                 "d323_g0139_s4 (CalculiX 61 ч на ободе; без него быстрая 120 842 ч — опасный в «оставь один»); допустимых 0 — "
+                 "рычаг на решении владельца, README «Калибровка AWS 04.12», turb_v2_cal_review.json")
+
+
+@pytest.mark.xfail(strict=True, reason=AWS_CAL_XFAIL)
+def test_calibration_loo_has_no_unsafe(T2):
+    """«оставь один» без опасных случаев (24 профиля — 0; AWS — 1). strict: исправят — тест пройдёт и xfail надо снять"""
+    d = json.load(open(T2.CAL_JSON, encoding="utf-8"))
+    assert d["loo"]["n_unsafe"] == 0
+
+
+@pytest.mark.xfail(strict=True, reason=AWS_CAL_XFAIL)
+def test_seeds_feasible_with_committed_calibration(T2):
+    """хотя бы одна затравка допустима при калибровке в репозитории (без подмены). strict: появится допустимая — снять xfail"""
+    import evo_turb_v2 as E
+    d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
+    assert any(T2.evaluate(T2.upgrade_genome(s["g"]), "simple")["feasible"] for s in d["seeds"])
+
+
+def test_cal_review_matches_calibration(T2):
+    """числа README «Калибровка AWS» (turb_v2_cal_review.json) — от калибровки в репозитории: хэш файла, таблица, запас; код
+    частей = код разбора (копия HEAD); прежняя таблица в разборе — та же, что TABLE_24 (git aabd02d~1), и воспроизводит затравку
+    (15 из 15), нынешняя — 0. Нет файла — отказ, а не пропуск: на нём держатся числа README"""
+    if not os.path.exists(REVIEW):
+        pytest.fail("нет turb_v2_cal_review.json (turb_v2_cal_review.py; закоммитить вместе с README «Калибровка AWS»)")
+    r = json.load(open(REVIEW, encoding="utf-8"))
+    d = json.load(open(T2.CAL_JSON, encoding="utf-8"))
+    assert r["inputs"]["calibration_file_hash"] == T2.cal_hash()
+    assert r["inputs"]["calibration_code_hash"] == d["code_hash"] and r["inputs"]["code_matches_calibration"]
+    assert r["table_1200"]["k"] == pytest.approx(d["table"]["all"]["k"], rel=1e-9)
+    assert r["table_1200"]["margin"] == pytest.approx(T2.disk_life_margin(), rel=1e-9)
+    for key in ("x", "k", "margin"):
+        assert r["table_24"][key] == pytest.approx(TABLE_24[key], rel=1e-10), key
+    lv = {v["name"][:2]: v for v in r["levers"]}
+    assert lv["A:"]["eval"]["seeds"]["feasible"] == 0 and lv["F:"]["eval"]["seeds"]["feasible"] == lv["F:"]["eval"]["seeds"]["n"]
+    assert lv["F:"]["eval"]["seeds"]["worse"] == 0 and lv["F:"]["eval"]["seeds"]["better"] == 0
+    assert lv["F:"]["margin"] == pytest.approx(TABLE_24["margin"], rel=1e-10)
+
+
+def test_table24_constants_match_git():
+    """TABLE_24 — ровно таблица и запас из git aabd02d~1 (источник; в копии без .git или без этого коммита — пропуск)"""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "-C", HERE, "show", "aabd02d~1:routes/gtu/evo/blades/turb_v2_disk_calibration.json"],
+                             capture_output=True, text=True, timeout=120, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        pytest.skip("нет git или коммита aabd02d~1 (копия HEAD из git archive)")
+    d = json.loads(out)
+    assert d["n_profiles"] == 24
+    assert d["table"]["all"]["x"] == TABLE_24["x"] and d["table"]["all"]["k"] == TABLE_24["k"]
+    assert max([1.0] + [d[k]["life_ratio_fast_to_ccx_range"][1] for k in ("check", "loo")]) == TABLE_24["margin"]
+
+
+def test_disk_margin_applied_in_evaluate(T2, cal24, monkeypatch):
+    """запас ресурса диска действует в evaluate: при запасе m (между ресурсами дисков затравки, таблица 24 профилей) затравка с
+    наименьшим ресурсом диска < m × 25 000 ч недопустима только по «ресурс диска», и нарушение — ресурс / m против 25 000 ч; с
+    ресурсом ≥ m × 25 000 ч — допустима. Снятый запас (условие или деление в нарушении) — тест падает (ревью полосы B: на запасе
+    и таблице держится вывод «допустимых 0», а мутации запаса тесты не ловили)"""
+    import evo_turb_v2 as E
+    d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
+    gs = [T2.upgrade_genome(s["g"]) for s in d["seeds"]]
+    base = [T2.evaluate(g, "simple") for g in gs]
+    assert all(r["feasible"] for r in base)
+    lives = [min(st["disk_life_h"] for st in r["meta"]["stages"]) for r in base]
+    v = sorted(lives)
+    m = 0.5 * (v[len(v) // 2 - 1] + v[len(v) // 2]) / T2.LIFE_H
+    assert m > cal24["margin"] * (1 + 1e-6) and min(lives) < m * T2.LIFE_H < max(lives)
+    monkeypatch.setitem(T2._CAL, "margin", m)
+    n_lost = n_kept = 0
+    for g, life in zip(gs, lives):
+        r = T2.evaluate(g, "simple")
+        assert r["meta"]["disk_life_margin"] == m
+        if life < m * T2.LIFE_H:
+            n_lost += 1
+            why = (r["meta"].get("why") or "").split("; ")
+            assert not r["feasible"] and all(w.startswith("ресурс диска") for w in why), (life, m, why)
+            bad = [st for st in r["meta"]["stages"] if st["disk_life_h"] < m * T2.LIFE_H]
+            exp = sum(abs(st["disk_life_h"] / m - T2.LIFE_H) / T2.LIFE_H + 1e-3 for st in bad)
+            assert r["meta"]["viol"] == pytest.approx(exp, rel=1e-9)
+        else:
+            n_kept += 1
+            assert r["feasible"]
+    assert n_lost >= 1 and n_kept >= 1
+
+
+def test_cal_review_verdict_stats_FIXTURE():
+    """разбор калибровки (turb_v2_cal_review.verdict_stats): «опасный» — быстрая ≥ запас × 25 000 ч при CalculiX < 25 000 ч;
+    запас по вердикту — наименьший, при котором в «оставь один» 0 опасных; отказы, совпадение вердикта, опасные против 640×96.
+    Профили и ресурсы выдуманы (FIXTURE)"""
+    import turb_v2_cal_review as R
+    lc = {"p1-FIXTURE": 10000.0, "p2-FIXTURE": 100000.0, "p3-FIXTURE": 20000.0, "p4-FIXTURE": 60000.0}
+    chk = {"p1-FIXTURE": 30000.0, "p2-FIXTURE": 50000.0, "p3-FIXTURE": 5000.0, "p4-FIXTURE": 30000.0}
+    loo = {"p1-FIXTURE": 40000.0, "p3-FIXTURE": 6000.0}          # «оставь один» — только отказавшие по CalculiX
+    fine = {"p2-FIXTURE": 20000.0, "p4-FIXTURE": 70000.0}        # CalculiX 640×96
+    s1 = R.verdict_stats(chk, loo, lc, fine, margin=1.0)
+    assert s1["unsafe_check"] == ["p1-FIXTURE"] and s1["unsafe_loo"] == ["p1-FIXTURE"] and s1["unsafe_vs_640x96"] == ["p2-FIXTURE"]
+    assert (s1["n_ccx_fail"], s1["n_ccx_ok"], s1["conservative_rejects"]) == (2, 2, 0) and s1["verdict_agree"] == 0.75
+    assert s1["margin_verdict_loo"] == pytest.approx(1.6, rel=1e-8) and s1["margin"] == 1.0
+    sv = R.verdict_stats(chk, loo, lc, fine)                     # по вердикту: 40 000 / 25 000 (+1e-9)
+    assert sv["margin"] == sv["margin_verdict_loo"] and 1.6 < sv["margin"] < 1.6 * (1 + 1e-8)
+    assert sv["n_unsafe_check"] == 0 and sv["n_unsafe_loo"] == 0 and sv["unsafe_vs_640x96"] == ["p2-FIXTURE"]
+    assert sv["conservative_rejects"] == 1                       # p4: 30 000 < 40 000 при CalculiX 60 000
+    s3 = R.verdict_stats(chk, loo, lc, fine, margin=2.5)
+    assert s3["conservative_rejects"] == 2 and s3["n_unsafe_vs_640x96"] == 0
+
+
+def test_cal_review_where_FIXTURE():
+    """место наименьшего ресурса CalculiX (turb_v2_cal_review.where): ось — r/r_out < 0,01, обод — > 0,97, иначе — между (FIXTURE)"""
+    import turb_v2_cal_review as R
+
+    def row(r_mm):
+        return dict(tag="FIXTURE", r_out=0.1, ccx=dict(life_at=dict(r_mm=r_mm)) if r_mm is not None else dict())
+    assert R.where(row(0.0)) == "ось" and R.where(row(0.5)) == "ось"
+    assert R.where(row(30.0)) == "между" and R.where(row(90.0)) == "между" and R.where(row(None)) == "между"
+    assert R.where(row(98.0)) == "обод"
 
 
 # =========================================================================== поиск
@@ -420,23 +573,81 @@ def test_slab_archive_separates_classes_and_partition_invariant():
     assert b.digest() == a1.digest()
 
 
+JOB_FILES = ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_cal.json", "jobs_turb_v2_ccx_elites.json")
+
+
 def test_job_files_valid():
-    """файлы задач: ≥ 10 частей, раннер их принимает (без AWS)"""
+    """файлы задач: ≥ 10 частей, раннер их принимает (без AWS). Файл калибровки обязателен (описание выполненного прогона
+    20261204T031932Z-f0e5); острова и элиты — если лежат (их могут убрать до решения по рычагу), проверяется каждый отдельно"""
     sys.path.insert(0, os.path.join(GTU, "platform", "aws"))
     import runner
-    for name, n_min in (("jobs_evo_turb_v2.json", 10), ("jobs_turb_v2_ccx_cal.json", 10), ("jobs_turb_v2_ccx_elites.json", 10)):
+    have = {}
+    for name in JOB_FILES:
         p = os.path.join(HERE, name)
         if not os.path.exists(p):
-            pytest.skip(f"{name} ещё не собран (make_jobs_turb_v2.py)")
+            assert name != "jobs_turb_v2_ccx_cal.json", "нет jobs_turb_v2_ccx_cal.json"
+            continue
         jobs = runner.load_jobs(p)
-        assert len(jobs) >= n_min and len({j.name for j in jobs}) == len(jobs)
-    d = json.load(open(os.path.join(HERE, "jobs_turb_v2_ccx_cal.json"), encoding="utf-8"))
+        assert len(jobs) >= 10 and len({j.name for j in jobs}) == len(jobs)
+        have[name] = json.load(open(p, encoding="utf-8"))
+    d = have["jobs_turb_v2_ccx_cal.json"]
     n = int(d["jobs"][0]["command"].split("--n ")[1].split()[0])
     assert n >= 48 and "--mesh 320 48" in d["jobs"][0]["command"]
-    e = json.load(open(os.path.join(HERE, "jobs_turb_v2_ccx_elites.json"), encoding="utf-8"))
-    assert all("test -f" in j["command"] and "|| exit 2" in j["command"] for j in e["jobs"])
-    i = json.load(open(os.path.join(HERE, "jobs_evo_turb_v2.json"), encoding="utf-8"))
-    assert all("--smt-scale" in j["command"] for j in i["jobs"])
+    if "jobs_turb_v2_ccx_elites.json" in have:
+        assert all("test -f" in j["command"] and "|| exit 2" in j["command"] for j in have["jobs_turb_v2_ccx_elites.json"]["jobs"])
+    if "jobs_evo_turb_v2.json" in have:
+        assert all("--smt-scale" in j["command"] for j in have["jobs_evo_turb_v2.json"]["jobs"])
+
+
+STALE_JOBS = ("jobs_evo_turb_v2.json (24 задачи, 87 долл. при 1 долл./ч) и jobs_turb_v2_ccx_elites.json в репозитории собраны при "
+              "таблице 24 профилей, без _guard; при калибровке AWS допустимых в затравке 0 — убрать или переименовать до решения по "
+              "рычагу (решение основной сессии) либо пересобрать make_jobs_turb_v2.py после него")
+
+
+@pytest.mark.xfail(strict=True, reason=STALE_JOBS)
+def test_island_job_files_match_calibration(T2):
+    """файлы островов и CalculiX элит, если лежат в репозитории, собраны при нынешней калибровке, с допустимой затравкой и по
+    закоммиченному коду (_guard от make_jobs_turb_v2.py). strict: файлы уберут или пересоберут — тест пройдёт, xfail снять"""
+    for name in ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_elites.json"):
+        p = os.path.join(HERE, name)
+        if not os.path.exists(p):
+            continue
+        g = json.load(open(p, encoding="utf-8")).get("_guard") or {}
+        assert g.get("cal_hash") == T2.cal_hash(), f"{name}: собран при другой калибровке (или без _guard)"
+        assert (g.get("seeds_feasible") or [0])[0] > 0, f"{name}: допустимых в затравке 0"
+        assert not g.get("dirty"), f"{name}: собран по незакоммиченному коду {g.get('dirty')}"
+
+
+def test_make_jobs_guard(T2, tmp_path, monkeypatch):
+    """сторож make_jobs_turb_v2.py: при калибровке в репозитории (допустимых в затравке 0) — код 3 и ни одного файла (ни островов,
+    ни повтора выполненной калибровки); --force-islands — все три файла с _guard (хэш калибровки, допустимых 0); при таблице 24
+    профилей (затравка допустима) — все три без флага, задачи те же, а калибровка — та, что выполнена (файл в репозитории)"""
+    import make_jobs_turb_v2 as MJ
+    n_seeds = len(json.load(open(os.path.join(HERE, "turb_v2_seeds.json"), encoding="utf-8"))["seeds"])
+    a = tmp_path / "a"
+    with pytest.raises(SystemExit) as e:
+        MJ.main(["--out-dir", str(a)])
+    assert e.value.code == 3 and not a.exists()
+
+    def built(d):
+        assert sorted(os.listdir(d)) == sorted(JOB_FILES)
+        return {n: json.load(open(d / n, encoding="utf-8")) for n in JOB_FILES}
+    b = tmp_path / "b"
+    MJ.main(["--out-dir", str(b), "--force-islands"])
+    fb = built(b)
+    for n, d in fb.items():
+        g = d["_guard"]
+        assert g["cal_hash"] == T2.cal_hash() and g["seeds_feasible"] == [0, n_seeds] and g["cal_run"] == ["20261204T031932Z-f0e5"]
+        assert g["model_hash"] == T2.model_hash() and (g["dirty"] is None or isinstance(g["dirty"], list))
+    _set_cal24(T2, monkeypatch)
+    c = tmp_path / "c"
+    MJ.main(["--out-dir", str(c)])
+    fc = built(c)
+    for n in JOB_FILES:
+        assert fc[n]["_guard"]["seeds_feasible"] == [n_seeds, n_seeds]
+        assert fc[n]["jobs"] == fb[n]["jobs"] and fc[n]["defaults"] == fb[n]["defaults"]
+    committed = json.load(open(os.path.join(HERE, "jobs_turb_v2_ccx_cal.json"), encoding="utf-8"))
+    assert fc["jobs_turb_v2_ccx_cal.json"]["jobs"] == committed["jobs"]
 
 
 def test_code_hash_covers_imported_modules():

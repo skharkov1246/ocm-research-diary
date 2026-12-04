@@ -18,12 +18,24 @@
 (NEAR_ELITE ×1,15, замер рецензента 28,1 против 24,75 мс — оценка); на запасном c7i.16xlarge (32 физических ядра на 64
 потока) часть сама уменьшает число оценок острова (evo_turb_v2.py part --smt-scale).
 
-  python3 make_jobs_turb_v2.py [--parts 24] [--cal-parts 10] [--n-cal 1200] [--elite-parts 10]
+Острова и CalculiX элит не собираются, если ни один геном затравки (turb_v2_seeds.json) не допустим при текущей модели и
+калибровке (с калибровкой AWS 04.12 — 0 из 15: поиск начинался бы без единой допустимой точки, а смета островов — 87 долл.
+при 1 долл./ч): тогда не пишется ни один файл (калибровка уже выполнена — прогон из turb_v2_disk_calibration.json → source_dirs;
+её повтор — около 11 долл. впустую) и код возврата 3; --force-islands — собрать всё равно (явно).
+
+В каждом собранном файле — поле _guard (раннер читает только defaults и jobs): хэш файла калибровки (turb_v2.cal_hash), её
+прогон, хэш модели (turb_v2.model_hash) и кода прогона (evo_turb_v2.code_hash), допустимых в затравке и список файлов кода с
+незакоммиченными правками (dirty). AWS берёт код из git, а хэши и проверка затравки считаются по файлам на диске: если dirty
+не пуст (например, funnel_*.py правит другая полоса), собирать в копии HEAD (git archive HEAD routes/gtu во временную папку,
+файлы полосы — поверх). test_turb_v2.py сверяет _guard файлов островов и элит с калибровкой в репозитории.
+
+  python3 make_jobs_turb_v2.py [--parts 24] [--cal-parts 10] [--n-cal 1200] [--elite-parts 10] [--force-islands] [--out-dir DIR]
   python3 ../../platform/aws/runner.py plan jobs_evo_turb_v2.json --assume-price 1.0          # смета без AWS
 """
 import argparse
 import json
 import os
+import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REL = "routes/gtu/evo/blades"
@@ -49,6 +61,50 @@ def t_eval_s():
         raise SystemExit(f"нет {os.path.basename(MINI)}: сначала мини-прогон (evo_turb_v2.py mini) — время оценки берётся из него")
     d = json.load(open(MINI, encoding="utf-8"))
     return {c: d["comps"][c]["ms_per_eval_cpu"] / 1e3 for c in SHARE if c in d["comps"]}
+
+
+def _mods():
+    import sys
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import turb_v2 as T2
+    import evo_turb_v2 as E
+    return T2, E
+
+
+def feasible_seeds():
+    """(допустимых, всего) геномов затравки при текущей модели и калибровке дисков"""
+    import numpy as np
+    T2, _ = _mods()
+    d = json.load(open(os.path.join(HERE, "turb_v2_seeds.json"), encoding="utf-8"))
+    ok = sum(1 for s in d["seeds"] if T2.evaluate(np.asarray(T2.upgrade_genome(s["g"]), float), "simple")["feasible"])
+    return ok, len(d["seeds"])
+
+
+def _git_dirty(files):
+    """файлы кода с незакоммиченными правками (относительно корня git); не git (копия HEAD из git archive) — None"""
+    try:
+        top = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=30, check=True).stdout.strip()
+        out = subprocess.run(["git", "-C", top, "status", "--porcelain", "--"] + [os.path.relpath(os.path.realpath(f), top) for f in files],
+                             capture_output=True, text=True, timeout=60, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return sorted(line[3:].strip() for line in out.splitlines() if line.strip())
+
+
+def cal_run():
+    """прогон калибровки в репозитории (turb_v2_disk_calibration.json → source_dirs)"""
+    T2, _ = _mods()
+    d = json.load(open(T2.CAL_JSON, encoding="utf-8")) if os.path.exists(T2.CAL_JSON) else {}
+    return [os.path.basename(os.path.normpath(s)) for s in d.get("source_dirs") or []]
+
+
+def guard(seeds_ok):
+    """поле _guard файлов задач: против чего собраны (раннер его не читает; test_turb_v2.py сверяет)"""
+    T2, E = _mods()
+    return dict(cal_hash=T2.cal_hash(), cal_run=cal_run(), disk_life_margin=T2.disk_life_margin(), model_hash=T2.model_hash(),
+                code_hash=E.code_hash(), seeds_feasible=list(seeds_ok), dirty=_git_dirty(E.code_files() + [T2.CAL_JSON]),
+                note="хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)")
 
 
 def build_islands(parts, k_elites, t_eval):
@@ -114,7 +170,7 @@ def build_elites(elite_parts, elites_file):
         defaults=dict(DEFAULTS), jobs=jobs)
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--parts", type=int, default=24)
     ap.add_argument("--k", type=int, default=4)
@@ -122,20 +178,35 @@ def main():
     ap.add_argument("--n-cal", type=int, default=1200)
     ap.add_argument("--elite-parts", type=int, default=10)
     ap.add_argument("--elites-file", default="turb_v2_elites_merged.json")
-    a = ap.parse_args()
+    ap.add_argument("--force-islands", action="store_true", help="собрать острова и CalculiX элит без допустимой затравки")
+    ap.add_argument("--out-dir", default=HERE, help="куда писать файлы задач (по умолчанию — рядом со скриптом)")
+    a = ap.parse_args(argv)
     if a.parts < 10 or a.cal_parts < 10 or a.elite_parts < 10:
         raise SystemExit("частей не меньше 10 (дробление прогонов)")
     if a.n_cal < 48:
         raise SystemExit("калибровка — не меньше 48 профилей")
+    ok, n_seeds = feasible_seeds()
+    if ok == 0 and not a.force_islands:
+        run = ", ".join(cal_run()) or "нет файла калибровки"
+        print(f"ни один файл задач не записан: допустимых в затравке 0 из {n_seeds} при текущей калибровке (README «Калибровка AWS») — "
+              f"острова и CalculiX элит не собраны; калибровка выполнена (прогон {run}, таблица — turb_v2_disk_calibration.json), "
+              "повтор не нужен; --force-islands — собрать всё равно")
+        raise SystemExit(3)
+    g = guard((ok, n_seeds))
+    if g["dirty"]:
+        print("ВНИМАНИЕ: файлы кода с незакоммиченными правками — хэши _guard не совпадут с кодом на AWS (собирать в копии HEAD):",
+              ", ".join(g["dirty"]))
     te = t_eval_s()
     d1, info1 = build_islands(a.parts, a.k, te)
     d2, info2 = build_cal(a.cal_parts, a.n_cal)
     d3 = build_elites(a.elite_parts, a.elites_file)
+    os.makedirs(a.out_dir, exist_ok=True)
     for name, d in (("jobs_evo_turb_v2.json", d1), ("jobs_turb_v2_ccx_cal.json", d2), ("jobs_turb_v2_ccx_elites.json", d3)):
-        with open(os.path.join(HERE, name), "w", encoding="utf-8") as f:
+        d["_guard"] = g
+        with open(os.path.join(a.out_dir, name), "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=1)
         print(name, "—", len(d["jobs"]), "задач")
-    print(json.dumps(dict(islands=info1, cal=info2), ensure_ascii=False))
+    print(json.dumps(dict(islands=info1, cal=info2, seeds_feasible=[ok, n_seeds]), ensure_ascii=False))
 
 
 if __name__ == "__main__":
