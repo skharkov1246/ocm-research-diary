@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Поиск турбины v2 (класс охлаждения U / K / K2 × число ступеней 2–4) и колеса ступени 2 с поправкой ×1,17: острова
-MAP-Elites → слияние с контролем полноты → CMA-ES (доводка в ячейке) → элиты по классам → CalculiX дисков элит.
+MAP-Elites → слияние с контролем полноты → CMA-ES (доводка в ячейке) → элиты по классам → вердикт CalculiX дисков элит
+(решение владельца 04.12 (1): допустимость решает CalculiX диска каждой элиты — turb_v2_ccx.verdict_elites, быстрая оценка —
+только отбор; отвергнутую заменяет следующая элита ниши, пока не наберётся k или не кончатся допустимые по отбору; сетка 320×48 —
+ccx_select (part --ccx), verify_seeds (затравка), turb_v2_ccx.verdict-merge (после слияния частей); эталонная проверка 640×96 —
+только в part --ccx (у первой допустимой класса) и в turb_v2_ccx.py seeds-check (затравка: по одной на слой с наименьшим
+ресурсом); verify_seeds и verdict-merge эталона не делают (ревью 04.12: замер 640×96 / 320×48 = 1,0002–1,035).
+Кривая ресурса — минимальная ×2 (turb_v2.LIFE_CURVE, окружение TURB_V2_LIFE_CURVE; срок по типовой — колонкой).
 
 Архив турбины — «слоёный» CVT: 9 слоёв (класс × число ступеней), в каждом свой CVT по четырём признакам (β3, U, lg число
 деталей, закрутка последней ступени) — допустимые ячейки считаются по классам без смешения слоёв. Острова независимы
@@ -10,11 +16,15 @@ MAP-Elites → слияние с контролем полноты → CMA-ES (�
 Команды:
   python3 evo_turb_v2.py mini --out DIR [--workers 2]                       # мини-прогон на этой машине
   python3 evo_turb_v2.py part --part P --n-parts N --n-islands M --evals E --out DIR [--ccx]   # часть на машине AWS
+        [--ccx-tries N] [--ccx-mesh 320 48] [--ccx-ref-mesh 640 96] [--ccx-ref-k 1] [--ccx-ref-tries N] [--ccx-batch N]
+        [--ccx-order selection|f]
   python3 evo_turb_v2.py merge-parts --comp turb2 --n-islands M --in DIR... --out merged.json
   python3 evo_turb_v2.py elites --comp turb2 --merged merged.json --k 4 --out elites.json
-  python3 evo_turb_v2.py seeds --workers 2                                    # затравка turb_v2_seeds.json (локальный поиск)
+  python3 evo_turb_v2.py seeds --workers 2                                    # затравка turb_v2_seeds.json (поиск + вердикт CalculiX)
+  python3 evo_turb_v2.py switches                                             # решения 04.12 по одному: прежние затравки и элиты
   python3 evo_turb_v2.py ccx-local --mini DIR --workers 2                     # CalculiX дисков лучших элит мини-прогона
   python3 evo_turb_v2.py sensitivity --mini DIR                               # чувствительность элит к допущениям
+  python3 evo_turb_v2.py digest-part --src DIR [--command "…"]                 # мини-часть part --ccx → turb_v2_part_mini.json
 """
 from __future__ import annotations
 
@@ -42,7 +52,15 @@ def code_files():
     """модель со всеми зависимостями (turb_v2.DEP_FILES: funnel/*, materials.json, точка frame3, disk.py) и этот модуль с
     CalculiX-частями; до 04.12 хэш покрывал только 6 файлов (ревью 04.12)"""
     import turb_v2 as T2
-    return T2.DEP_FILES + OWN_FILES
+    return T2.DEP_FILES + OWN_FILES + [DT_FILE()]
+
+
+def DT_FILE():
+    """тепловое поле диска для вердикта CalculiX (turb_v2_ccx.verdict_disk; решения владельца 04.12) — входит в хэш кода"""
+    import turb_v2 as T2
+    return os.path.join(T2.GTU, "platform", "fea", "disc_thermal.py")
+
+
 COMPS = ("turb2", "turb2full", "comp2k")
 
 CONFIG = dict(
@@ -53,7 +71,19 @@ CONFIG = dict(
     fitness=dict(turb2="100·η_cyc(+приёмы) − 5·(J/J_ref − 1) − 5·(m/m_ref − 1); недопустимые: −1000 − нарушение",
                  comp2k="как v1 (blade_eval.eval_comp), загрузка диска × 1,17"),
     life_h=25000.0, point="routes/gtu/frame3/frame3_point_results.json", profiles={"turb2": "simple", "turb2full": "full"},
-    model=dict(er_mode="point", pump=True, life="typical, P ≤ Pmax", disk_margin="LOO max fast/ccx"),
+    model=dict(er_mode="point", pump=True, life="min ×2 (AMS 5391), P ≤ Pmax", disk_select="q 0,99, запас 1 (только отбор)",
+               disk_verdict="CalculiX: disc_thermal d1/d9/d10 + disk.py 320×48, эталон 640×96 у первой допустимой класса",
+               disk_rim="dt4: по креплению × охлаждению ротора (turb_v2_rim_rule.json), вне опоры в горячую сторону — недопустимо",
+               ngv_limit="min2: металл СА ≤ t_allow(90 МПа, 25 000·2 ч), подбор на 1,25·25 000·2 ч; привязка K — металл 1000 °C",
+               novelty="lm_cool в признаках новизны — только при охлаждаемых ступенях (ревью 04.12)"),
+    # вердикт CalculiX элит части (решение владельца 04.12 (1)): кандидатов на класс — None: до k допустимых или пока не кончатся
+    # допустимые по отбору (число — потолок задания AWS по времени); сетка 320×48 (turb_v2_ccx.MESH_REF); эталонная проверка
+    # 640×96 у ref_k первых допустимых класса (не прошла — отвергнута, берётся следующая); batch_min — пачка на круг не меньше
+    # (упреждение: выбор от неё не зависит, только время и число проверенных); order — "selection" (class_order: первые k — прежний
+    # отбор, далее max-min по новизне в верхней половине, затем по f) | "f" (по f)
+    # ref_tries — потолок эталонных проверок на класс (None — без потолка; задание AWS — число, чтобы срок был ограничен: не
+    # прошедшие эталон подряд не тянут очередь кругами по 640×96)
+    ccx=dict(tries_per_class=None, mesh=[320, 48], ref_mesh=[640, 96], ref_k=1, ref_tries=None, batch_min=0, order="selection"),
 )
 
 
@@ -62,6 +92,14 @@ def config_hash(scale):
     c = dict(CONFIG)
     c["scale"] = scale
     c["disk_cal"] = T2.cal_hash()
+    c["disk_select"] = T2.select_hash()
+    c["disk_mode"] = T2.DISK_MODE
+    c["disk_rim"] = T2.DISK_RIM
+    c["dt_rim"] = T2.DT_RIM
+    c["rim_rule"] = {k: dict(v) for k, v in sorted(T2.RIM_RULE.items())} if T2.DISK_RIM == "dt4" else None
+    c["ngv_limit"] = T2.NGV_LIMIT
+    c["life_curve"] = T2.LIFE_CURVE
+    c["life_factor"] = T2.life_factor()
     c["disk_field"] = T2.DISK_FIELD
     c["er_mode"] = T2.ER_MODE
     c["pump"] = T2.PUMP
@@ -203,7 +241,10 @@ def slim_meta(m):
             "disk_life_margin", "life_extrap", "life_ratio_min", "life_ok_min_curve", "sig120_max", "Mw3_tip_last", "x_ngv", "x_rot")
     out = {k: m.get(k) for k in keep if k in m}
     if "stages" in m and m.get("comp") == "turb2":
+        # срок по кривой ресурса (life_curve_h, disk_life_curve_h: минимальная ×2 — решение владельца 04.12 (2), ограничение) и по
+        # типовой кривой (life_h, disk_life_h — прежняя, колонкой)
         out["stages"] = [dict(stage=s["stage"], cooled=s["cooled"], blisk=s["blisk"], life_h=s["life_h"], life_h_raw=s.get("life_h_raw"),
+                              life_curve_h=s.get("life_curve_h"), disk_life_curve_h=s.get("disk_life_curve_h"),
                               life_extrap=s.get("life_extrap"), disk_life_h=s["disk_life_h"], disk_burst=s["disk_burst"],
                               T_metal_C=s["T_metal_C"], x_rot=s["x_rot"], sig_MPa=s["sig_MPa"], sig120_ratio=s.get("sig120_ratio"),
                               Mw3_tip=s["Mw3_tip"], M2_hub=s["M2_hub"]) for s in m["stages"]]
@@ -423,20 +464,31 @@ def cma_polish(comp, arch, cell, max_evals, seed_tag="cma"):
                 meta=slim_meta(r["meta"]), d=np.asarray(r["d"]).tolist())
 
 
-def select_elites(comp, arch, k=4, top_frac=0.5):
-    """турбина: по каждому классу охлаждения k элит — допустимые (верхняя доля по пригодности, из неё самые непохожие), нет
-    допустимых — наименее нарушающие (с пометкой); колесо: k самых непохожих среди допустимых верхней доли"""
-    def pick(cells):
-        cells = sorted(cells, key=lambda c: -arch.F[c])
-        top = cells[:max(k, int(math.ceil(top_frac * len(cells))))]
-        V = np.array([arch.meta[c].get("novelty_vec") or [0.0] for c in top], float)
-        chosen = [0]
-        dmin = np.linalg.norm(V - V[0], axis=1)
-        while len(chosen) < min(k, len(top)):
-            j = int(np.argmax(dmin))
-            chosen.append(j)
-            dmin = np.minimum(dmin, np.linalg.norm(V - V[j], axis=1))
-        return [top[j] for j in chosen]
+def class_order(arch, cells, k=4, top_frac=0.5):
+    """порядок отбора элит ниши: верхняя доля по f (не меньше k) — жадный max-min по признакам новизны (первые k — те же, что
+    прежний отбор select_elites), затем остальные допустимые по f. По этому порядку CalculiX берёт «следующую элиту ниши»
+    (решение владельца 04.12 (1))"""
+    cells = sorted(cells, key=lambda c: -arch.F[c])
+    top = cells[:max(k, int(math.ceil(top_frac * len(cells))))]
+    if not top:
+        return []
+    V = np.array([arch.meta[c].get("novelty_vec") or [0.0] for c in top], float)
+    chosen = [0]
+    dmin = np.linalg.norm(V - V[0], axis=1)
+    dmin[0] = -1.0
+    while len(chosen) < len(top):
+        j = int(np.argmax(dmin))
+        chosen.append(j)
+        dmin = np.minimum(dmin, np.linalg.norm(V - V[j], axis=1))
+        dmin[chosen] = -1.0
+    return [top[j] for j in chosen] + cells[len(top):]
+
+
+def select_elites(comp, arch, k=4, top_frac=0.5, tries=None):
+    """турбина: по каждому классу охлаждения (нише) k элит — допустимые (верхняя доля по пригодности, из неё самые непохожие),
+    нет допустимых — наименее нарушающие (с пометкой); tries — кандидатов на класс в порядке class_order (для вердикта CalculiX
+    со «следующей элитой ниши»); колесо: k самых непохожих среди допустимых верхней доли"""
+    n = k if tries is None else max(k, tries)
     out = []
     if comp.startswith("turb2"):
         import turb_v2 as T2
@@ -444,27 +496,320 @@ def select_elites(comp, arch, k=4, top_frac=0.5):
             cells = [c for c in arch.elites() if arch.meta[c] and arch.meta[c].get("cool") == cl]
             feas = [c for c in cells if is_feasible(arch.meta[c])]
             if feas:
-                out += [(c, False) for c in pick(feas)]
+                out += [(c, False) for c in class_order(arch, feas, k, top_frac)[:n]]
             elif cells:
                 out += [(c, True) for c in sorted(cells, key=lambda c: -arch.F[c])[:max(1, k // 2)]]
         return out
     feas = [c for c in arch.elites() if is_feasible(arch.meta[c])]
     if feas:
-        return [(c, False) for c in pick(feas)]
+        return [(c, False) for c in class_order(arch, feas, k, top_frac)[:k]]
     return [(c, True) for c in sorted(arch.elites(), key=lambda c: -arch.F[c])[:k]]
 
 
-def elite_records(comp, arch, sel):
+def _ccx_advance(s, k, ref_k, ref_tries=None):
+    """продвинуть очередь класса по уже полученным вердиктам: отвергнутый (CalculiX 320×48 — нет или без вердикта; эталон 640×96
+    у первых ref_k допустимых — нет) — пропуск, следующая элита ниши; прошедший — в выбор. Останавливается на кандидате без
+    нужного вердикта (его запросит следующий круг), на k выбранных или в конце очереди; нужен эталон, а ref_tries эталонных
+    проверок класса уже сделано — класс остановлен (halt "ref_tries": выбор — только уже прошедшие, статус не повышается)"""
+    while s["pos"] < len(s["order"]) and len(s["passed"]) < k and not s.get("halt"):
+        c = s["order"][s["pos"]]
+        v = s["main"].get(c)
+        if v is None:
+            return
+        if v.get("passed") is not True:
+            s["rejected"].append(c)
+            s["pos"] += 1
+            continue
+        if s["n_ref_ok"] < ref_k:
+            r = s["ref"].get(c)
+            if r is None:
+                if ref_tries is not None and len(s["ref"]) >= ref_tries:
+                    s["halt"] = "ref_tries"
+                return
+            if r.get("passed") is not True:
+                s["rejected"].append(c)
+                s["pos"] += 1
+                continue
+            s["n_ref_ok"] += 1
+        s["passed"].append(c)
+        s["pos"] += 1
+
+
+CCX_GB_640 = 3.0     # память одного расчёта ccx на сетке 640×96, ГБ: замер 04.12 — 2,1–2,7 ГБ RSS, один такой процесс убит по памяти
+                     # (лимит контейнера 16 ГБ при чужой нагрузке); на других сетках — пропорционально числу ячеек (не меньше 0,5)
+
+
+def mem_available_gb():
+    """доступная память, ГБ: меньшее из MemAvailable (/proc/meminfo) и остатка лимита cgroup v2 (memory.max − memory.current);
+    не удалось узнать — None"""
+    vals = []
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemAvailable:"):
+                    vals.append(int(line.split()[1]) / 2 ** 20)
+    except (OSError, ValueError):
+        pass
+    try:
+        mx = open("/sys/fs/cgroup/memory.max").read().strip()
+        if mx != "max":
+            vals.append((int(mx) - int(open("/sys/fs/cgroup/memory.current").read())) / 2 ** 30)
+    except (OSError, ValueError):
+        pass
+    return min(vals) if vals else None
+
+
+def ccx_workers(workers, mesh, avail_gb=None):
+    """процессов вердикта на сетке mesh не больше, чем помещается в доступную память (CCX_GB_640 на 640×96, пропорционально
+    ячейкам): иначе расчёты убиваются по памяти, а отказ расчёта — «без вердикта», то есть отказ элиты"""
+    gb = max(0.5, CCX_GB_640 * mesh[0] * mesh[1] / (640 * 96))
+    avail = mem_available_gb() if avail_gb is None else avail_gb
+    return int(workers) if avail is None else max(1, min(int(workers), int(avail / gb)))
+
+
+def _disk_seconds(v):
+    """сумма времени расчётов дисков вердикта (тепловой + прочность по трём полям огибающей), с — время ЦП элиты в одном потоке
+    (ccx — один поток на расчёт, disk.py)"""
+    return float(sum(float(m.get("seconds") or 0.0) for d in (v.get("disks") or []) for m in (d.get("members") or {}).values()))
+
+
+def _ccx_crashed(v):
+    """строка вердикта без итога (passed None), потому что процесс ccx снят сигналом (код возврата < 0: нехватка памяти, снятие) —
+    сбой машины, а не ворота расчёта и не отказ CalculiX (замер 04.12: два ccx 640×96 сняты ядром по памяти — элита без эталона)"""
+    if v.get("passed") is not None:
+        return False
+    return any("(код -" in str(m.get("error") or "") for d in (v.get("disks") or []) for m in (d.get("members") or {}).values())
+
+
+def ccx_select(comp, arch, k=4, workers=1, tries=None, top_frac=0.5, verdict=None, mesh=None, ref_mesh=None, ref_k=None,
+               batch_min=None, order=None, ref_tries=None):
+    """решение владельца 04.12 (1): допустимость элиты турбины решает CalculiX её дисков (turb_v2_ccx.verdict_elites), быстрая
+    оценка — только отбор. По классу (нише) кандидаты — допустимые по отбору в порядке order (CONFIG ccx; "selection" —
+    class_order, первые k — прежний отбор select_elites); вердикт на сетке mesh (320×48) у каждого, пока не наберётся k прошедших
+    или не кончатся кандидаты (tries — потолок на класс, None — все); отвергнутую заменяет следующая. У первых ref_k прошедших
+    класса — эталонная проверка на сетке ref_mesh (640×96): не прошла — отвергнута, берётся следующая (не больше ref_tries
+    эталонных проверок на класс). Пачка круга — сколько не
+    хватает до k (не меньше batch_min), классы — одним вызовом. Класс без допустимых по отбору — наименее нарушающие без вердикта
+    (near); класс, где CalculiX отверг всех, — первая отвергнутая с пометкой near (статус «недопустима»). Выбор не зависит от
+    batch_min и от workers (только время). Вердикт, сорванный снятым процессом ccx (_ccx_crashed), повторяется один раз в
+    следующем круге (строка остаётся с retried = True и в счёт проверенных не идёт); повтор тоже сорван — без вердикта, то есть
+    отказ. Возврат: [(ячейка, near)], строки вердиктов (check main/ref), сводка verdict_summary"""
+    import turb_v2 as T2
+    if verdict is None:
+        import turb_v2_ccx as TC
+        verdict = TC.verdict_elites
+    cc = CONFIG["ccx"]
+    tries = cc["tries_per_class"] if tries is None else int(tries)
+    mesh = tuple(int(x) for x in (mesh or cc["mesh"]))
+    ref_mesh = tuple(int(x) for x in (ref_mesh or cc["ref_mesh"]))
+    ref_k = cc["ref_k"] if ref_k is None else int(ref_k)
+    ref_tries = cc["ref_tries"] if ref_tries is None else int(ref_tries)
+    batch_min = cc["batch_min"] if batch_min is None else int(batch_min)
+    order = order or cc["order"]
+    if order not in ("selection", "f"):
+        raise ValueError(f"order: {order}")
+    prof = CONFIG["profiles"].get(comp, "simple")
+    st, rows, rounds, retried = {}, [], [], set()
+    t_all = time.time()
+    for cl in T2.COOL_NAMES:
+        cells = [c for c in arch.elites() if arch.meta[c] and arch.meta[c].get("cool") == cl]
+        feas = [c for c in cells if is_feasible(arch.meta[c])]
+        full = (class_order(arch, feas, k, top_frac) if order == "selection" else sorted(feas, key=lambda c: -arch.F[c])) if feas else []
+        st[cl] = dict(order=full if tries is None else full[:tries], n_fast=len(full), n_cells=len(cells), pos=0, main={}, ref={},
+                      passed=[], rejected=[], n_ref_ok=0, near=[] if feas else sorted(cells, key=lambda c: -arch.F[c])[:max(1, k // 2)])
+    while True:
+        want = {"main": [], "ref": []}
+        for cl, s in st.items():
+            _ccx_advance(s, k, ref_k, ref_tries)
+            if s.get("halt") or len(s["passed"]) >= k or s["pos"] >= len(s["order"]):
+                continue
+            c = s["order"][s["pos"]]
+            if c in s["main"]:
+                want["ref"].append((cl, s["pos"], c))
+                continue
+            need = max(k - len(s["passed"]), batch_min, 1)
+            want["main"] += [(cl, j, s["order"][j]) for j in range(s["pos"], min(len(s["order"]), s["pos"] + need))
+                             if s["order"][j] not in s["main"]]
+        if not want["main"] and not want["ref"]:
+            break
+        for kind, ms in (("main", mesh), ("ref", ref_mesh)):
+            w = want[kind]
+            if not w:
+                continue
+            t0 = time.time()
+            wk = ccx_workers(workers, ms)
+            res = verdict([(arch.G[c], f"{comp}-{int(c):04d}", prof) for _, _, c in w], wk, mesh=ms)
+            rounds.append(dict(check=kind, mesh=list(ms), n=len(w), workers=wk, seconds=round(time.time() - t0, 2)))
+            if len(res) != len(w):
+                raise RuntimeError(f"вердикт CalculiX: {len(res)} строк на {len(w)} элит")
+            for (cl, j, c), v in zip(w, res):
+                v = dict(v, cell=int(c), cls=cl, rank_in_class=j, check=kind, mesh=list(ms), round=len(rounds) - 1,
+                         disk_seconds=round(_disk_seconds(v), 2))
+                if _ccx_crashed(v) and (kind, c) not in retried:
+                    retried.add((kind, c))
+                    rows.append(dict(v, retried=True))
+                    continue
+                rows.append(v)
+                st[cl][kind][c] = v
+    sel = []
+    for cl, s in st.items():
+        if s["near"]:
+            sel += [(c, True) for c in s["near"]]
+        elif s["passed"]:
+            sel += [(c, False) for c in s["passed"]]
+        elif s["rejected"]:
+            sel.append((s["rejected"][0], True))
+    summ = verdict_summary(rows, st, k=k, ref_k=ref_k, rounds=rounds, seconds=time.time() - t_all,
+                           params=dict(k=k, tries=tries, mesh=list(mesh), ref_mesh=list(ref_mesh), ref_k=ref_k, ref_tries=ref_tries,
+                                       batch_min=batch_min, order=order, workers=workers, profile=prof))
+    return sel, rows, summ
+
+
+def _why_keys(v):
+    """причины отказа вердикта по частям: «диск 1: ресурс», «диск 2: разрушение», «отбор: …», ворота расчёта; эталон — с пометкой
+    сетки"""
+    pre = "" if v.get("check", "main") == "main" else f"{v['mesh'][0]}×{v['mesh'][1]} "
+    if v.get("passed") is True:
+        return []
+    if _ccx_crashed(v):
+        return [pre + "сбой: процесс ccx снят (код < 0)" + (", повтор" if v.get("retried") else "")]
+    w = [x.strip() for x in str(v.get("why") or "").split(";") if x.strip()]
+    if not w:
+        w = ["без вердикта" if v.get("passed") is None else "отказ без причины"]
+    return [pre + (x if not x.startswith("отбор:") else "отбор (быстрая оценка)") for x in w]
+
+
+def verdict_summary(rows, classes=None, k=None, ref_k=None, rounds=None, seconds=None, params=None):
+    """итог вердиктов CalculiX по классам: проверено и прошло на основной сетке (checked, passed), отказало (failed: CalculiX — нет;
+    no_verdict: ворота расчёта не пройдены), отвергнуто CalculiX при пройденном отборе (rejected_by_ccx), эталон 640×96 (ref_*),
+    повторено после сбоя ccx (retried, ref_retried: процесс снят — строка не в счёт проверенных), выбрано (selected), сверх
+    нужного (surplus: прошли, но не понадобились), причины (why: причина → число), чем кончилось
+    (stop: k — набрано k, exhausted — кончились допустимые по отбору, tries — упёрлись в потолок кандидатов, ref_tries — в потолок
+    эталонных проверок, no_fast_feasible — допустимых по отбору нет), время: круги вызовов (стена), сумма времени расчётов дисков на элиту (ЦП одного потока); classes — состояние
+    очередей ccx_select (без него — только счёт по строкам)"""
+    out = {}
+    for v in rows or []:
+        cl = v.get("cls") or v.get("cool")
+        c = out.setdefault(cl, dict(checked=0, passed=0, failed=0, no_verdict=0, rejected_by_ccx=0, ref_checked=0, ref_passed=0,
+                                    ref_failed=0, ref_no_verdict=0, retried=0, ref_retried=0, why={}, why_examples=[],
+                                    disk_seconds_main=0.0, disk_seconds_ref=0.0))
+        ref = v.get("check", "main") == "ref"
+        pre = "ref_" if ref else ""
+        if v.get("retried"):
+            c[pre + "retried"] = c.get(pre + "retried", 0) + 1
+            for w in _why_keys(v):
+                c["why"][w] = c["why"].get(w, 0) + 1
+            continue
+        c[pre + "checked"] += 1
+        c[pre + "passed"] += v.get("passed") is True
+        c[pre + "failed"] += v.get("passed") is False
+        c[pre + "no_verdict"] += v.get("passed") is None
+        c["rejected_by_ccx"] += bool(v.get("feasible_fast") and v.get("passed_disks") is False)
+        c["disk_seconds_ref" if ref else "disk_seconds_main"] += float(v.get("disk_seconds") or 0.0)
+        for w in _why_keys(v):
+            c["why"][w] = c["why"].get(w, 0) + 1
+        if v.get("passed") is not True and len(c["why_examples"]) < 5:
+            c["why_examples"].append(dict(tag=v.get("tag"), rank_in_class=v.get("rank_in_class"), check=v.get("check", "main"),
+                                          why=(str(v.get("why"))[:200] if v.get("why") else None),
+                                          life_curve_min_h=v.get("ccx_life_curve_min_h"), burst_min=v.get("ccx_burst_min")))
+    for cl, s in (classes or {}).items():
+        c = out.setdefault(cl, dict(checked=0, passed=0, failed=0, no_verdict=0, rejected_by_ccx=0, ref_checked=0, ref_passed=0,
+                                    ref_failed=0, ref_no_verdict=0, retried=0, ref_retried=0, why={}, why_examples=[],
+                                    disk_seconds_main=0.0, disk_seconds_ref=0.0))
+        sel = set(s["passed"])
+        c.update(cells=s["n_cells"], candidates=s["n_fast"], queue=len(s["order"]), selected=len(s["passed"]),
+                 selected_tags=[int(x) for x in s["passed"]], rejected=len(s["rejected"]),
+                 surplus=sum(1 for x, v in s["main"].items() if v.get("passed") is True and x not in sel and x not in s["rejected"]),
+                 near=len(s["near"]) if s["near"] else (1 if (not s["passed"] and s["rejected"]) else 0),
+                 stop=("no_fast_feasible" if not s["n_fast"] else "k" if len(s["passed"]) >= (k or 0) else s.get("halt")
+                       or ("tries" if len(s["order"]) < s["n_fast"] else "exhausted")))
+    for c in out.values():
+        c["disk_seconds_main"] = round(c["disk_seconds_main"], 1)
+        c["disk_seconds_ref"] = round(c["disk_seconds_ref"], 1)
+        c["disk_seconds_per_elite_main"] = round(c["disk_seconds_main"] / c["checked"], 1) if c["checked"] else None
+        c["disk_seconds_per_elite_ref"] = round(c["disk_seconds_ref"] / c["ref_checked"], 1) if c["ref_checked"] else None
+    if classes is None:
+        return out
+    tot = {key: sum(c.get(key, 0) for c in out.values()) for key in ("checked", "passed", "failed", "no_verdict", "rejected_by_ccx",
+                                                                      "ref_checked", "ref_passed", "ref_failed", "ref_no_verdict",
+                                                                      "retried", "ref_retried", "selected", "rejected", "surplus",
+                                                                      "candidates")}
+    why = {}
+    for c in out.values():
+        for w, n in c["why"].items():
+            why[w] = why.get(w, 0) + n
+    rr = rounds or []
+    wall_main = sum(r["seconds"] for r in rr if r["check"] == "main")
+    wall_ref = sum(r["seconds"] for r in rr if r["check"] == "ref")
+    dm = sum(c["disk_seconds_main"] for c in out.values())
+    dr = sum(c["disk_seconds_ref"] for c in out.values())
+    tot.update(why=dict(sorted(why.items(), key=lambda t: -t[1])), rounds=len(rr), seconds=round(seconds or 0.0, 1),
+               wall_seconds_main=round(wall_main, 1), wall_seconds_ref=round(wall_ref, 1),
+               wall_seconds_per_elite_main=round(wall_main / tot["checked"], 1) if tot["checked"] else None,
+               wall_seconds_per_elite_ref=round(wall_ref / tot["ref_checked"], 1) if tot["ref_checked"] else None,
+               disk_seconds_per_elite_main=round(dm / tot["checked"], 1) if tot["checked"] else None,
+               disk_seconds_per_elite_ref=round(dr / tot["ref_checked"], 1) if tot["ref_checked"] else None)
+    return dict(by_class=dict(sorted(out.items(), key=lambda t: str(t[0]))), total=tot, params=params, rounds_detail=rr,
+                k=k, ref_k=ref_k)
+
+
+def verdict_brief(v):
+    """сжатый вердикт CalculiX для записи элиты или затравки: срок по кривой ресурса (минимальная ×2 — ограничение) и по типовой
+    кривой (life_typical_*, passed_disks_typical — прежняя, колонкой; не решает)"""
+    if v is None:
+        return None
+    lf = float(v.get("life_factor") or 1.0)
+    ds = v.get("disks") or []
+    lt = [d["life_curve_h"] * lf for d in ds if d.get("life_curve_h") is not None]
+    pt = [d.get("passed_typical") for d in ds]
+    return C._canon(dict(passed=v.get("passed"), passed_disks=v.get("passed_disks"), why=v.get("why"), mesh=v.get("mesh"),
+                         check=v.get("check"), th_mesh=v.get("th_mesh"), life_curve=v.get("life_curve"), life_factor=v.get("life_factor"),
+                         life_curve_min_h=v.get("ccx_life_curve_min_h"), burst_min=v.get("ccx_burst_min"),
+                         life_typical_min_h=min(lt) if lt else None,
+                         passed_disks_typical=(None if (not pt or any(p is None for p in pt)) else all(pt)),
+                         disk_seconds=v.get("disk_seconds"),
+                         disks=[dict(stage=d.get("stage"), cooled=d.get("cooled"), inserted=d.get("inserted"), flow=d.get("flow"),
+                                     T_blade_C=d.get("T_blade_C"), T_rim_fast_C=d.get("T_rim_fast_C"), T_rim_max_C=d.get("T_rim_max_C"),
+                                     fast_life_h=d.get("fast_life_h"), life_curve_h=d.get("life_curve_h"),
+                                     life_typical_h=(d["life_curve_h"] * lf if d.get("life_curve_h") is not None else None),
+                                     burst=d.get("burst"), governed_by=d.get("life_governed_by"), passed=d.get("passed"),
+                                     passed_typical=d.get("passed_typical"), why=d.get("why"))
+                                for d in ds]))
+
+
+def elite_records(comp, arch, sel, verdicts=None):
+    """записи элит. verdicts — строки ccx_select (вердикт CalculiX): тогда feasible = отбор пройден И вердикт CalculiX основной
+    сетки прошёл И (если была) эталонная проверка прошла — допустимость решает CalculiX (решение владельца 04.12 (1)); без вердикта
+    — недопустима (статус не повышается); feasible_fast — итог отбора колонкой. Без verdicts: турбина при DISK_MODE "select" —
+    feasible None (допустимость не решена: вердикта CalculiX нет), candidate = отбор пройден, admissible_by "none" (ревью 04.12: файл
+    кандидатов elites --tries с feasible True по одному отбору коммитился до вердикта); иначе (колесо, режим "fast") — как раньше
+    (feasible = отбор, admissible_by "fast_select"). Потребители, которым нужен итог отбора, читают feasible_fast"""
     import turb_v2 as T2
     import blade_geom as BG
     out = []
+    ccx = verdicts is not None
+    vv = [v for v in (verdicts or []) if v.get("cell") is not None and not v.get("retried")]      # сорванный и повторённый — не итог
+    vmain = {int(v["cell"]): v for v in vv if v.get("check", "main") == "main"}
+    vref = {int(v["cell"]): v for v in vv if v.get("check") == "ref"}
     for rank, (c, near) in enumerate(sel):
         r = evaluate(comp, arch.G[c])
         m = r["meta"]
         genes = T2.decode(arch.G[c]) if comp.startswith("turb2") else BG.decode("comp2", arch.G[c])
-        out.append(dict(id=f"{comp}-{int(c):04d}", cell=int(c), rank=rank, f=r["f"], feasible=r["feasible"], near_feasible=bool(near),
+        vm, vr = vmain.get(int(c)), vref.get(int(c))
+        undecided = (not ccx) and comp.startswith("turb2") and T2.DISK_MODE == "select"
+        if ccx:
+            feas = bool(r["feasible"] and vm is not None and vm.get("passed") is True and (vr is None or vr.get("passed") is True))
+        elif undecided:
+            feas = None
+        else:
+            feas = bool(r["feasible"])
+        out.append(dict(id=f"{comp}-{int(c):04d}", cell=int(c), rank=rank, f=r["f"], feasible=feas, feasible_fast=bool(r["feasible"]),
+                        candidate=bool(r["feasible"]) if undecided else None,
+                        admissible_by=("ccx" if ccx else ("none" if undecided else "fast_select")), near_feasible=bool(near),
                         genes=genes, g=arch.G[c].tolist(), d=np.asarray(r["d"]).tolist(),
-                        profile=CONFIG["profiles"].get(comp), meta=C._canon({k: v for k, v in m.items() if k != "novelty_vec"})))
+                        profile=CONFIG["profiles"].get(comp), meta=C._canon({k: v for k, v in m.items() if k != "novelty_vec"}),
+                        cls=(m.get("cool") if comp.startswith("turb2") else None), ccx_verdict=verdict_brief(vm),
+                        ccx_ref=verdict_brief(vr)))
     return out
 
 
@@ -500,7 +845,17 @@ def smt_scale(workers):
     return min(1.0, phys * SMT_GAIN / workers), phys
 
 
+def _write_summary(a, summary, t0):
+    summary["seconds"] = round(time.time() - t0, 1)
+    with open(os.path.join(a.out, f"part_{a.part:03d}_summary.json"), "w", encoding="utf-8") as f:
+        json.dump(C._canon(summary), f, ensure_ascii=False, indent=1)
+
+
 def cmd_part(a):
+    """часть прогона AWS: (1) острова всех компонентов → слияние → part_<comp>_<P>.json; (2) элиты части: без --ccx — отбор
+    select_elites, с --ccx у турбины — допустимость решает вердикт CalculiX (ccx_select), колесо — ccx_elites. Шаги разнесены
+    (с 04.12): долгий вердикт CalculiX одного компонента не отнимает срок у островов следующего — при выходе за срок теряются
+    только элиты части, архивы островов уже записаны"""
     t0 = time.time()
     summary = dict(part=a.part, n_parts=a.n_parts, comps={})
     evals_by = {k: int(v) for k, v in (kv.split("=") for kv in a.evals_by.split(",") if kv)} if a.evals_by else {}
@@ -510,6 +865,7 @@ def cmd_part(a):
     if sc < 1.0:
         evals_by = {k: max(100, int(round(v * sc, -2))) for k, v in evals_by.items()}
         a.evals = max(100, int(round(a.evals * sc, -2)))
+    done = {}
     for comp in a.comps.split(","):
         tc = time.time()
         isl = C.islands_of_part(a.part, a.n_parts, a.n_islands)
@@ -527,23 +883,39 @@ def cmd_part(a):
                 os.remove(os.path.join(d_isl, f"island_{comp}_{r['island']:04d}.json"))
             except OSError:
                 pass
-        sel = select_elites(comp, arch, a.k)
-        recs = elite_records(comp, arch, sel)
-        p = write_elites(comp, recs, os.path.join(a.out, f"elites_{comp}_part{a.part:03d}.json"), a.part)
-        cc = None
-        if a.ccx and recs:
-            if comp.startswith("turb2"):
-                import turb_v2_ccx as TC
-                cc = TC.check_elites(p, os.path.join(a.out, "ccx"), workers=a.workers).get("summary")
-            else:
-                import ccx_elites as CE
-                cc = CE.check_file(p, os.path.join(a.out, "ccx"), workers=a.workers).get("summary")
+        done[comp] = (arch, rep)
         summary["comps"][comp] = dict(islands=len(isl), evals=sum(m["n_evals"] for m in manifest), filled=rep["filled"],
-                                      feasible_cells=rep["feasible_cells"], by_class=rep.get("by_class"), elites=len(recs), ccx=cc,
-                                      seconds=round(time.time() - tc, 1))
-    summary["seconds"] = round(time.time() - t0, 1)
-    with open(os.path.join(a.out, f"part_{a.part:03d}_summary.json"), "w", encoding="utf-8") as f:
-        json.dump(C._canon(summary), f, ensure_ascii=False, indent=1)
+                                      feasible_cells=rep["feasible_cells"], by_class=rep.get("by_class"), elites=None, ccx=None,
+                                      seconds_islands=round(time.time() - tc, 1))
+        _write_summary(a, summary, t0)
+    for comp, (arch, rep) in done.items():
+        tc = time.time()
+        cc, vrows = None, None
+        if a.ccx and comp.startswith("turb2"):
+            # решение владельца 04.12 (1): допустимость элит части решает вердикт CalculiX дисков (отвергнутую заменяет следующая
+            # элита ниши, пока не наберётся k или не кончатся кандидаты); k, потолки, сетки 320×48 / 640×96 — параметры --ccx-*;
+            # строки вердиктов — ccx_verdict_<comp>_part<P>.json
+            sel, vrows, cc = ccx_select(comp, arch, a.k, workers, a.ccx_tries, mesh=a.ccx_mesh, ref_mesh=a.ccx_ref_mesh,
+                                        ref_k=a.ccx_ref_k, batch_min=a.ccx_batch, order=a.ccx_order, ref_tries=a.ccx_ref_tries)
+            with open(os.path.join(a.out, f"ccx_verdict_{comp}_part{a.part:03d}.json"), "w", encoding="utf-8") as f:
+                json.dump(C._canon(dict(comp=comp, part=a.part, n_parts=a.n_parts, code_hash=code_hash(), config_hash=config_hash(a.scale),
+                                        summary=cc, rows=vrows)), f, ensure_ascii=False)
+            t = cc["total"]
+            print(f"{comp}: CalculiX — проверено {t['checked']} (+{t['ref_checked']} эталон), отказало {t['failed']} "
+                  f"(+{t['ref_failed']} эталон), без вердикта {t['no_verdict']} (+{t['ref_no_verdict']} эталон), повтор после сбоя ccx "
+                  f"{t['retried']} (+{t['ref_retried']} эталон), выбрано {t['selected']}; "
+                  f"{t['wall_seconds_per_elite_main']} с на элиту (стена), причины {t['why']}", flush=True)
+        else:
+            sel = select_elites(comp, arch, a.k)
+        recs = elite_records(comp, arch, sel, vrows)
+        p = write_elites(comp, recs, os.path.join(a.out, f"elites_{comp}_part{a.part:03d}.json"), a.part)
+        if a.ccx and recs and not comp.startswith("turb2"):
+            import ccx_elites as CE
+            cc = CE.check_file(p, os.path.join(a.out, "ccx"), workers=a.workers).get("summary")
+        summary["comps"][comp].update(elites=len(recs), elites_feasible=sum(1 for r in recs if r["feasible"] is True),
+                                      elites_select=sum(1 for r in recs if r["feasible_fast"]), ccx=cc,
+                                      seconds_elites=round(time.time() - tc, 1))
+        _write_summary(a, summary, t0)
     print(json.dumps(C._canon(summary), ensure_ascii=False)[:2000])
 
 
@@ -602,11 +974,19 @@ def cmd_merge_parts(a):
 
 
 def cmd_elites(a):
+    """элиты слитого архива. --tries N: по классу N кандидатов в порядке class_order (сверх k — запас для «следующей элиты
+    ниши»): их вердикт CalculiX — задачи jobs_turb_v2_ccx_elites.json (turb_v2_ccx.py verdict), отбор k прошедших —
+    turb_v2_ccx.py verdict-merge"""
     d = json.load(open(a.merged, encoding="utf-8"))
     arch = archive_from_dict(d["archive"], make_archive(a.comp, a.scale).C)
-    recs = elite_records(a.comp, arch, select_elites(a.comp, arch, a.k))
+    sel = select_elites(a.comp, arch, a.k, tries=a.tries)
+    recs = elite_records(a.comp, arch, sel)
+    rank = {}
+    for r in recs:
+        if r.get("cls"):
+            r["rank_in_class"] = rank[r["cls"]] = rank.get(r["cls"], -1) + 1
     write_elites(a.comp, recs, a.out)
-    print(f"{len(recs)} элит → {a.out}")
+    print(f"{len(recs)} элит (k {a.k}, кандидатов на класс до {a.tries or a.k}) → {a.out}")
 
 
 def summarize_class(arch, comp):
@@ -631,8 +1011,12 @@ def summarize_class(arch, comp):
             st = m.get("stages") or []
             return dict(cell=int(c), f=float(arch.F[c]), eta=m.get("eta"), eta_eq=m.get("eta_eq"), nst=m.get("nst"), mass_kg=m.get("mass_kg"),
                         J_kgm2=m.get("J_kgm2"), parts=m.get("parts"), parts_unique=m.get("parts_unique"), x_cool=m.get("x_cool_total"),
-                        Dtip=m.get("Dtip"), life_blade_min_h=min((s["life_h"] for s in st), default=None),
-                        life_disk_min_h=min((s["disk_life_h"] for s in st), default=None),
+                        Dtip=m.get("Dtip"), life_curve=m.get("life_curve"),
+                        # срок по кривой ресурса (минимальная ×2 — ограничение); по типовой (прежняя) — колонкой *_typical_h
+                        life_blade_min_h=min((s.get("life_curve_h", s["life_h"]) for s in st), default=None),
+                        life_disk_min_h=min((s.get("disk_life_curve_h", s["disk_life_h"]) for s in st), default=None),
+                        life_blade_min_typical_h=min((s["life_h"] for s in st), default=None),
+                        life_disk_min_typical_h=min((s["disk_life_h"] for s in st), default=None),
                         blisks=sum(1 for s in st if s.get("blisk")))
         etas = [arch.meta[c].get("eta") for c in cells]
         out[cl] = dict(feasible=len(cells), by_nst={str(n): len([c for c in cells if arch.meta[c].get("nst") == n]) for n in (2, 3, 4)},
@@ -681,6 +1065,7 @@ def compare_v1(feasible_recs=()):
         st = r["meta"].get("stages") or []
         out["hot_disk"].append(dict(id=rec["id"], cool=rec["meta"].get("cool"), feasible_hot=r["feasible"], why_hot=_first_why(r["meta"]),
                                     disk_life_min_h=min((s["disk_life_h"] for s in st), default=None),
+                                    disk_life_curve_min_h=min((s["disk_life_curve_h"] for s in st), default=None),
                                     disk_burst_min=min((s["disk_burst"] for s in st), default=None)))
     h = out["hot_disk"]
     out["hot_disk_summary"] = dict(n=len(h), feasible_hot=sum(1 for r in h if r["feasible_hot"]))
@@ -736,6 +1121,9 @@ def _seed_job(args):
                           x_cool=m["x_cool_total"], sig120_max=m["sig120_max"], Mw3_tip_last=m["Mw3_tip_last"],
                           life_ratio_min=m["life_ratio_min"], life_ok_min_curve=m["life_ok_min_curve"], life_extrap=m["life_extrap"],
                           blade_life_min_h=min(s["life_h"] for s in m["stages"]), disk_life_min_h=min(s["disk_life_h"] for s in m["stages"]),
+                          # по кривой ресурса (ограничение; blade_/disk_life_min_h выше — по типовой кривой, прежняя колонкой)
+                          blade_life_curve_min_h=min(s["life_curve_h"] for s in m["stages"]),
+                          disk_life_curve_min_h=min(s["disk_life_curve_h"] for s in m["stages"]),
                           novelty_vec=m["novelty_vec"]))
     if rx is not None and rx["feasible"]:
         keep(x, rx)
@@ -752,15 +1140,30 @@ def _seed_job(args):
         if F[jb] > fx:
             x, fx, rx = X[jb], float(F[jb]), res[jb][1]
         sigma = float(np.clip(sigma * (1.5 if ps > 0.2 else 0.85), 0.002, 0.1))
-    return dict(cool=cool, nst=nst, start=j, evals=n, best_f=fx, why=_first_why((rx or {}).get("meta")), found=found)
+    return dict(cool=cool, nst=nst, start=j, evals=n, best_f=fx, why=_first_why((rx or {}).get("meta")), found=found,
+                best_brief=_shortfall((rx or {}).get("meta")))
 
 
-def seed_search(starts, workers=2, profile="simple", k=5, plan=None):
+def _shortfall(m):
+    """чего не хватает лучшему геному старта: ступень с наименьшим запасом ресурса (лопатка или диск по кривой ресурса) —
+    T металла и допустимая по кривой, σ, сроки лопатки и диска, обод"""
+    st = (m or {}).get("stages") or []
+    if not st:
+        return None
+    s = min(st, key=lambda x: min(x["life_curve_h"], x["disk_life_curve_h"]))
+    return dict(stage=s["stage"], T_metal_C=s["T_metal_C"], T_allow_C=s["T_allow_C"], dT_metal_K=s["T_metal_C"] - s["T_allow_C"],
+                sig_MPa=s["sig_MPa"], blade_life_curve_h=s["life_curve_h"], disk_T_rim_C=s["disk_T_rim_C"], disk_life_curve_h=s["disk_life_curve_h"],
+                why=m.get("why"))
+
+
+def seed_search(starts, workers=2, profile="simple", k=5, plan=None, slabs=None):
     """затравка: для каждого слоя (класс × 2–4 ступени) старты — данные геномы с классом и числом ступеней слоя, из них лучшие
-    по f → (1+λ)-ES; из допустимых — до k самых непохожих в верхней половине по f (жадный max-min по признакам новизны)"""
+    по f → (1+λ)-ES. Из допустимых по быстрой оценке — порядок слоя: верхняя половина по f (не меньше k) жадным max-min по
+    признакам новизны, затем остальные (ranked; первые k — прежний выбор). Возврат: затравки (первые k слоя), счётчики, слои без
+    допустимых, ranked"""
     import turb_v2 as T2
     plan = plan or SEED_PLAN
-    slabs = [(c, n) for n in (3, 4, 2) for c in T2.COOL_NAMES]
+    slabs = slabs or [(c, n) for n in (3, 4, 2) for c in T2.COOL_NAMES]
     jobs, pre = [], {}
     for cool, nst in slabs:
         cand = []
@@ -778,7 +1181,7 @@ def seed_search(starts, workers=2, profile="simple", k=5, plan=None):
             res = list(pool.imap(_seed_job, jobs))
     else:
         res = [_seed_job(j) for j in jobs]
-    seeds, counts, not_found = [], {}, []
+    seeds, counts, not_found, ranked = [], {}, [], {}
     for cool, nst in slabs:
         rr = [r for r in res if (r["cool"], r["nst"]) == (cool, nst)]
         found = [f for r in rr for f in r["found"]]
@@ -787,52 +1190,257 @@ def seed_search(starts, workers=2, profile="simple", k=5, plan=None):
             uniq.setdefault(tuple(np.round(f["g"], 12)), f)
         found = sorted(uniq.values(), key=lambda f: -f["f"])
         counts[f"{cool}-{nst}"] = dict(evals=pre[(cool, nst)] + sum(r["evals"] for r in rr), starts=len(rr), feasible_found=len(found),
-                                       best_f_by_start=[r["best_f"] for r in rr], why_best_infeasible=[r["why"] for r in rr if r["best_f"] < -999])
+                                       best_f_by_start=[r["best_f"] for r in rr], why_best_infeasible=[r["why"] for r in rr if r["best_f"] < -999],
+                                       shortfall_best=(_canon_brief(max(rr, key=lambda r: r["best_f"]).get("best_brief"))
+                                                       if rr and max(r["best_f"] for r in rr) < -999 else None))
         if not found:
             not_found.append(f"{cool}-{nst}")
             continue
         top = found[:max(k, len(found) // 2)]
         V = np.array([f["novelty_vec"] for f in top], float)
         chosen, dmin = [0], np.linalg.norm(V - V[0], axis=1)
-        while len(chosen) < min(k, len(top)):
+        dmin[0] = -1.0
+        while len(chosen) < len(top):
             j = int(np.argmax(dmin))
-            if dmin[j] <= 0:
-                break
             chosen.append(j)
             dmin = np.minimum(dmin, np.linalg.norm(V - V[j], axis=1))
-        for i, j in enumerate(chosen):
-            f = dict(top[j])
+            dmin[chosen] = -1.0
+        order = [top[j] for j in chosen] + found[len(top):]
+        ranked[f"{cool}-{nst}"] = []
+        for i, f in enumerate(order):
+            f = dict(f)
             f.pop("novelty_vec")
-            seeds.append(dict(id=f"seed-{cool}-{nst}-{i}", cool=cool, nst=nst, **f))
-    return seeds, counts, not_found
+            rec = dict(id=f"seed-{cool}-{nst}-{i}", cool=cool, nst=nst, rank_in_slab=i, **f)
+            ranked[f"{cool}-{nst}"].append(rec)
+            if i < k:
+                seeds.append(rec)
+    return seeds, counts, not_found, ranked
+
+
+def _canon_brief(b):
+    return None if b is None else {k: (float(v) if isinstance(v, (np.floating, np.integer)) else v) for k, v in b.items()}
+
+
+def cached_verdict(rows, verdict=None, mesh=None, th_mesh=None):
+    """вердикт с повторным использованием строк прошлого прогона (--verdict-cache): тот же геном (побитно), тот же хэш кода
+    прогона (code_hash: модель, turb_v2_ccx.py, disc_thermal.py, этот модуль), та же кривая ресурса, правило обода, сетка прочности
+    и тепловая сетка — строка берётся из кэша, иначе считается (до ревью 04.12 сверялись только хэш модели, кривая и правило обода:
+    правка turb_v2_ccx.py или disc_thermal.py кэш не сбрасывала). Для пересборки файла затравки тем же кодом без повтора CalculiX"""
+    import turb_v2 as T2
+    import turb_v2_ccx as TC
+    if verdict is None:
+        verdict = TC.verdict_elites
+    mesh = list(mesh or TC.MESH_REF)
+    th_mesh = list(th_mesh or TC.TH_MESH)
+    code = code_hash()
+    key = lambda g: tuple(float(x) for x in g)                                   # noqa: E731
+    cache = {}
+    for r in rows or []:
+        if r.get("g") is not None and r.get("code_hash") == code and r.get("model_hash") == T2.model_hash() \
+                and r.get("life_curve") == T2.LIFE_CURVE and r.get("disk_rim") == T2.DISK_RIM and list(r.get("mesh") or []) == mesh \
+                and list(r.get("th_mesh") or []) == th_mesh:
+            cache[key(r["g"])] = r
+    stats = dict(hit=0, miss=0, n_rows=len(rows or []), usable=len(cache), code_hash=code)
+
+    def run(items, workers=1):
+        out, todo = [None] * len(items), []
+        for i, (g, tag, prof) in enumerate(items):
+            c = cache.get(key(g))
+            if c is not None:
+                out[i] = dict(c, tag=tag)
+                stats["hit"] += 1
+            else:
+                todo.append(i)
+        if todo:
+            res = verdict([items[i] for i in todo], workers)
+            for i, r in zip(todo, res):
+                out[i] = dict(r, g=[float(x) for x in items[i][0]], model_hash=T2.model_hash(), code_hash=code)
+                stats["miss"] += 1
+        return out
+    run.stats = stats
+    return run
+
+
+def verify_seeds(ranked, k=5, workers=2, tries=None, verdict=None):
+    """решение владельца 04.12 (1): в затравку — только геномы, чьи диски прошли вердикт CalculiX (turb_v2_ccx.verdict_elites,
+    сетка 320×48; эталона 640×96 здесь нет — вторая проверка затравки отдельно: turb_v2_ccx.py seeds-check); по слою кандидаты в
+    порядке ranked, отвергнутого заменяет следующий, пока не наберётся k или не кончатся tries. Возврат: затравки (с вердиктом),
+    строки всех вердиктов"""
+    if verdict is None:
+        import turb_v2_ccx as TC
+        verdict = TC.verdict_elites
+    tries = tries or 3 * k
+    seeds, rows = [], []
+    for slab, cand in ranked.items():
+        cand = cand[:tries]
+        ok, i = [], 0
+        while len(ok) < k and i < len(cand):
+            batch = cand[i:i + k - len(ok)]
+            i += len(batch)
+            for c, v in zip(batch, verdict([(c["g"], c["id"], "simple") for c in batch], workers)):
+                rows.append(dict(v, slab=slab, rank_in_slab=c["rank_in_slab"]))
+                if v.get("passed") is True:
+                    ok.append(dict(c, ccx_verdict=verdict_brief(v)))
+        for j, c in enumerate(ok):
+            c["id_search"] = c["id"]
+            c["id"] = f"seed-{slab}-{j}"
+        seeds += ok
+    return seeds, rows
 
 
 def cmd_seeds(a):
     import turb_v2 as T2
     src = json.load(open(a.starts, encoding="utf-8"))
-    starts = src.get("starts") or [s["g"] for s in src["seeds"]]
+    starts = list(src.get("starts") or [])
+    ids = list(src.get("starts_ids") or [f"start-{i:02d}" for i in range(len(starts))])
+    if a.add_prev_seeds or not starts:           # прежние затравки — тоже старты (с их id: по ним считается «стало хуже»)
+        for i in {s["id"] for s in src["seeds"]}:     # старты прошлых поколений с тем же id сдвигаются: «old-…» → «old-old-…»
+            depth = 0                                    # (чем старше, тем больше «old-»; id без повторов)
+            while "old-" * (depth + 1) + i in ids:
+                depth += 1
+            for dd in range(depth, -1, -1):
+                if "old-" * dd + i in ids:
+                    ids[ids.index("old-" * dd + i)] = "old-" * (dd + 1) + i
+        starts += [s["g"] for s in src["seeds"]]
+        ids += [s["id"] for s in src["seeds"]]
+    starts = [T2.upgrade_genome(g) for g in starts]
     t0, c0 = time.time(), time.process_time()
-    seeds, counts, not_found = seed_search(starts, a.workers)
-    out = dict(title="Затравка поиска турбины v2: допустимые геномы по слоям (класс × ступени)", date=time.strftime("%Y-%m-%d"),
-               how=("evo_turb_v2.py seeds: старты — геномы поля starts (до 04.12 — затравка, найденная пробами CMA, сеткой и локальным "
-                    "поиском, см. data/known_gaps.json) с классом и числом ступеней каждого слоя; в слое — лучшие по f старты (3 и 4 "
-                    "ступени — 4, 2 ступени — 2) → (1+λ)-ES (λ 8, σ0 0,02, правило 1/5; 160 и 80 оценок на старт), класс и число "
-                    "ступеней не мутируют; из допустимых — до 5 самых непохожих в верхней половине по f. Зерно — ключ прогона, слой, старт"),
+    plan = {3: (a.n_starts, a.budget), 4: (a.n_starts, a.budget), 2: (max(1, a.n_starts * 2 // 3), max(80, a.budget // 2))}
+    seeds, counts, not_found, ranked = seed_search(starts, a.workers, k=a.k, plan=plan)
+    t1 = time.time()
+    vrows, cache_stats = [], None
+    if a.ccx:
+        prev = json.load(open(a.verdict_cache, encoding="utf-8"))["rows"] if a.verdict_cache else []
+        vf = cached_verdict(prev)                 # без --verdict-cache — всё считается (stats: hit 0)
+        seeds, vrows = verify_seeds(ranked, a.k, a.workers, a.tries, verdict=vf)
+        cache_stats = vf.stats
+    by_slab = {}
+    for v in vrows:
+        b = by_slab.setdefault(v["slab"], dict(checked=0, passed=0, rejected=[]))
+        b["checked"] += 1
+        b["passed"] += v.get("passed") is True
+        if v.get("passed") is not True:
+            b["rejected"].append(dict(rank_in_slab=v["rank_in_slab"], why=v.get("why"), life_curve_min_h=v.get("ccx_life_curve_min_h")))
+    out = dict(title="Затравка поиска турбины v2: допустимые геномы по слоям (класс × ступени), диски — вердикт CalculiX",
+               date=time.strftime("%Y-%m-%d"),
+               how=("evo_turb_v2.py seeds: старты — геномы поля starts с классом и числом ступеней каждого слоя; в слое — лучшие по f "
+                    f"старты (3 и 4 ступени — {plan[3][0]}, 2 ступени — {plan[2][0]}) → (1+λ)-ES (λ 8, σ0 0,02, правило 1/5; {plan[3][1]} "
+                    f"и {plan[2][1]} оценок на старт), класс и число ступеней не мутируют; допустимые по быстрой оценке — в порядке "
+                    "слоя (верхняя половина по f, самые непохожие первыми); затем вердикт CalculiX дисков (turb_v2_ccx.verdict_elites: "
+                    "поле disc_thermal с продувкой d1/d10/d2, огибающая d9, disk.py 320×48, ресурс по минимальной кривой ×2) — "
+                    f"до {a.k} прошедших на слой, отвергнутого заменяет следующий (до {a.tries or 3 * a.k} кандидатов). "
+                    "Зерно — ключ прогона, слой, старт"),
                why=("подаётся в каждый остров MAP-Elites: без затравки 2 острова × 3000 оценок допустимых не нашли (03.12) — допустимая "
                     "область узкая, у пределов Mw3t, σ120 и ресурса"),
-               code_hash_turb_v2=T2.model_hash(), counts=counts, not_found=not_found, seeds=seeds, starts=[list(map(float, g)) for g in starts],
-               seconds=round(time.time() - t0, 1), cpu_seconds_main=round(time.process_time() - c0, 1), workers=a.workers)
+               model=dict(life_curve=T2.LIFE_CURVE, life_factor=T2.life_factor(), disk_mode=T2.DISK_MODE, disk_rim=T2.DISK_RIM,
+                          select_hash=T2.select_hash(), ccx=bool(a.ccx), ngv_limit=T2.NGV_LIMIT),
+               code_hash_turb_v2=T2.model_hash(), code_hash=code_hash(), counts=counts, not_found=not_found,
+               verdict_cache=(dict(source=os.path.basename(a.verdict_cache), **cache_stats) if a.verdict_cache else None),
+               ngv_limit=T2.NGV_LIMIT,
+               not_verified=sorted(set(ranked) - {s["id"].rsplit("-", 1)[0][5:] for s in seeds}) if a.ccx else None,
+               ccx_by_slab=by_slab or None, seeds=seeds, starts=[list(map(float, g)) for g in starts], starts_ids=ids,
+               seconds=round(time.time() - t0, 1), seconds_search=round(t1 - t0, 1), cpu_seconds_main=round(time.process_time() - c0, 1),
+               workers=a.workers)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(C._canon(out), f, ensure_ascii=False, indent=1)
+    if a.verdict_out:
+        with open(a.verdict_out, "w", encoding="utf-8") as f:
+            json.dump(C._canon(dict(code_hash=code_hash(), rows=vrows)), f, ensure_ascii=False)
     print(json.dumps(dict(n=len(seeds), not_found=not_found, counts={k: (v["feasible_found"], v["evals"]) for k, v in counts.items()},
-                          seconds=out["seconds"]), ensure_ascii=False))
+                          ccx={k: (v["passed"], v["checked"]) for k, v in by_slab.items()}, seconds=out["seconds"]), ensure_ascii=False))
+
+
+SWITCHES = (   # решения владельца 04.12 по одному (сумма прячет потерю): название, режим таблицы диска, кривая ресурса, обод, lm_cool,
+    # предел металла СА. Считается только отбор (быстрая оценка) — вердикта CalculiX у этих точек нет (ревью 04.12: строка (1) была
+    # подписана «допустимость решает CalculiX»)
+    ("до 04.12: огибающая q 1, запас 1989, типовая кривая, обод ≤ 750 °C, СА ≤ 1000 °C", "fast", "typical", "cap750", None, "t1000"),
+    ("(1) отбор q 0,99, запас 1 (вердикта CalculiX нет)", "select", "typical", "cap750", None, "t1000"),
+    ("(1)+(2) кривая минимальная ×2: рабочие лопатки и диски", "select", "min2", "cap750", None, "t1000"),
+    ("(1)+(2)+(4) обод T лопатки − 105 / 117 K (dt)", "select", "min2", "dt", None, "t1000"),
+    ("+ (2) на СА: металл СА ≤ t_allow(90 МПа, 25 000·2 ч)", "select", "min2", "dt", None, "min2"),
+    ("+ обод по креплению × охлаждению ротора (dt4) — модель сейчас", "select", "min2", "dt4", None, "min2"),
+    ("сейчас + lm_cool 0,5 (рычаг запаса воздуха)", "select", "min2", "dt4", 0.5, "min2"),
+)
+
+
+def switch_review(rows_in, switches=SWITCHES):
+    """«сумма прячет потерю» по решениям владельца 04.12: каждый геном (прежние затравки, прежние элиты) — в каждой ступени
+    переключателей; по соседним ступеням — сколько стало хуже (f ниже), лучше, сколько перестали и стали проходить отбор (быстрая
+    оценка; вердикта CalculiX здесь нет); первое нарушение"""
+    import turb_v2 as T2
+    mode0 = T2.DISK_MODE
+    res = []
+    try:
+        for name, mode, curve, rim, lm, ngv in switches:
+            T2.set_disk_mode(mode)
+            col = []
+            for rid, g, prof in rows_in:
+                x = np.asarray(T2.upgrade_genome(g), float)
+                if lm is not None:
+                    p = T2.decode(x)
+                    if T2.N_COOLED[T2.COOL_NAMES[int(p["cool"])]] > 0:
+                        p["lm_cool"] = lm
+                        x = T2.encode(p)
+                r = T2.evaluate(x, prof, life_curve=curve, disk_rim=rim, ngv_limit=ngv)
+                m = r["meta"]
+                st = m.get("stages") or []
+                col.append(dict(id=rid, f=float(r["f"]), pass_select=bool(r["feasible"]), why=_first_why(m), eta=m.get("eta"),
+                                x_ngv1=(m.get("x_ngv") or [None])[0],
+                                blade_life_curve_min_h=min((x["life_curve_h"] for x in st), default=None),
+                                disk_life_curve_min_h=min((x["disk_life_curve_h"] for x in st), default=None)))
+            res.append(dict(name=name, disk_mode=mode, life_curve=curve, disk_rim=rim, lm_cool=lm, ngv_limit=ngv, rows=col,
+                            pass_select=sum(r["pass_select"] for r in col)))
+    finally:
+        T2.set_disk_mode(mode0)
+    for prev, cur in zip(res, res[1:]):
+        pr = {r["id"]: r for r in prev["rows"]}
+        cur["vs_prev"] = dict(worse=sum(1 for r in cur["rows"] if r["f"] < pr[r["id"]]["f"] - 1e-9),
+                              better=sum(1 for r in cur["rows"] if r["f"] > pr[r["id"]]["f"] + 1e-9),
+                              lost_select=sum(1 for r in cur["rows"] if pr[r["id"]]["pass_select"] and not r["pass_select"]),
+                              gained_select=sum(1 for r in cur["rows"] if r["pass_select"] and not pr[r["id"]]["pass_select"]))
+    for c in res:
+        w = {}
+        for r in c["rows"]:
+            if not r["pass_select"]:
+                k = (r["why"] or "?").split(" ")[0] + " " + " ".join((r["why"] or "?").split(" ")[1:2])
+                w[k] = w.get(k, 0) + 1
+        c["why_first"] = w
+    return res
+
+
+def cmd_switches(a):
+    """прежние затравки (starts с id «seed-…» в turb_v2_seeds.json) и элиты прошлого мини-прогона (turb_v2_mini_results.json) —
+    по ступеням переключателей SWITCHES → turb_v2_switches.json"""
+    import turb_v2 as T2
+    d = json.load(open(a.seeds, encoding="utf-8"))
+    rows_in = [(i, g, "simple") for i, g in zip(d.get("starts_ids") or [], d.get("starts") or []) if i.startswith("seed-")]
+    m = json.load(open(a.prev, encoding="utf-8"))
+    for comp in ("turb2", "turb2full"):
+        for e in (m.get("comps", {}).get(comp) or {}).get("elites", []):
+            rows_in.append((e["id"] + ("" if comp == "turb2" else "-full"), e["g"], e.get("profile") or CONFIG["profiles"][comp]))
+    res = switch_review(rows_in)
+    out = dict(title="Турбина v2: решения владельца 04.12 по одному — прежние затравки и элиты (сумма прячет потерю)",
+               date=time.strftime("%Y-%m-%d"), command="evo_turb_v2.py switches", code_hash_turb_v2=T2.model_hash(),
+               cal_hash=T2.cal_hash(), select_hash=C.files_hash([T2.SELECT_JSON]) if os.path.exists(T2.SELECT_JSON) else None,
+               inputs=dict(seeds=sum(1 for r in rows_in if r[0].startswith("seed-")), elites=sum(1 for r in rows_in if not r[0].startswith("seed-")),
+                           source_seeds=os.path.basename(a.seeds), source_elites=os.path.basename(a.prev)),
+               counted="проходят отбор (быстрая оценка): pass_select; вердикта CalculiX у этих точек нет",
+               note=("только быстрая оценка (отбор): «проходят отбор» — не «допустимы»; вердикт допустимости — CalculiX дисков "
+                     "(turb_v2_ccx.verdict_elites), он есть только у затравки (turb_v2_seeds.json → ccx_verdict). f не прошедших отбор = "
+                     "−1000 − нарушение: «хуже» у них — нарушение выросло"),
+               steps=res)
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(C._canon(out), f, ensure_ascii=False, indent=1)
+    print(json.dumps([dict(name=c["name"], pass_select=c["pass_select"], n=len(c["rows"]), vs_prev=c.get("vs_prev"), why=c["why_first"])
+                      for c in res], ensure_ascii=False, indent=1))
 
 
 def _best_feasible_by_class(path):
+    """лучшая по f элита класса среди прошедших отбор (feasible_fast: в режиме "select" допустимость без вердикта не решена)"""
     d = json.load(open(path, encoding="utf-8"))
     best = {}
     for e in d["elites"]:
-        if e["feasible"]:
+        if e.get("feasible_fast", e["feasible"]):
             c = e["meta"]["cool"]
             if c not in best or e["f"] > best[c]["f"]:
                 best[c] = e
@@ -918,7 +1526,7 @@ def cmd_sensitivity(a):
     for comp in ("turb2", "turb2full"):
         p = os.path.join(a.mini, f"elites_{comp}.json")
         if os.path.exists(p):
-            els += [e for e in json.load(open(p, encoding="utf-8"))["elites"] if e["feasible"]]
+            els += [e for e in json.load(open(p, encoding="utf-8"))["elites"] if e.get("feasible_fast", e["feasible"])]
     res = sensitivity(els)
     m = json.load(open(os.path.join(a.mini, "mini_results.json"), encoding="utf-8"))
     res["code_hash"] = m["code_hash"]
@@ -975,7 +1583,8 @@ def cmd_mini(a):
         print("compare_prev", json.dumps(out["compare_prev"]["summary"], ensure_ascii=False), flush=True)
     if a.compare:
         tc = time.process_time()
-        feas = [e for c in out["comps"].values() for e in c["elites"] if e["feasible"] and str(e["id"]).startswith("turb2")]
+        feas = [e for c in out["comps"].values() for e in c["elites"] if e.get("feasible_fast", e["feasible"])
+                and str(e["id"]).startswith("turb2")]
         out["compare"] = compare_v1(feas)
         out["compare"]["cpu_seconds"] = round(time.process_time() - tc, 1)
         print("compare", json.dumps({k: v for k, v in out["compare"].items() if k.endswith("summary")}, ensure_ascii=False), flush=True)
@@ -1053,10 +1662,111 @@ def cmd_digest(a):
     print(f"→ {a.out}")
 
 
+def _seed_distance(g, seeds):
+    """расстояние генома до ближайшей затравки в долях диапазона гена: наибольшее |Δg| (Чебышёв) и среднеквадратичное; класс и
+    число ступеней — как у затравки (иначе не сравниваются)"""
+    import turb_v2 as T2
+    x = np.asarray(T2.upgrade_genome(g), float)
+    p = T2.decode(x)
+    best = None
+    for sd in seeds:
+        y = np.asarray(T2.upgrade_genome(sd["g"]), float)
+        q = T2.decode(y)
+        if int(q["cool"]) != int(p["cool"]) or int(q["nst"]) != int(p["nst"]):
+            continue
+        d = np.abs(x - y)
+        cand = (float(d.max()), float(np.sqrt(np.mean(d * d))), sd["id"], float(sd["f"]))
+        if best is None or cand[0] < best[0]:
+            best = cand
+    return None if best is None else dict(cheb=best[0], rms=best[1], seed=best[2], f_seed=best[3])
+
+
+def digest_part(src, out, command=None, host=None):
+    """итог мини-части (evo_turb_v2.py part --scale mini --ccx) → один JSON в репозитории (turb_v2_part_mini.json): поля переносятся
+    без пересчёта; по каждой элите турбины — диски вердикта (T лопатки, обод быстрой оценки и её ресурс, по каждому полю огибающей
+    T обода и ресурс по кривой), расстояние до ближайшей затравки того же слоя и Δf к лучшей затравке класса (ревью 04.12: числа README
+    по полям огибающей, ободу и удалению от затравки не были записаны в репозитории; сжатие делал скрипт из рабочей папки)"""
+    import platform
+    import scipy
+    import turb_v2 as T2
+    summ = json.load(open(os.path.join(src, "part_000_summary.json"), encoding="utf-8"))
+    seeds = json.load(open(SEEDS_V2, encoding="utf-8"))["seeds"]
+    best_seed = {}
+    for sd in seeds:
+        best_seed[sd["cool"]] = max(best_seed.get(sd["cool"], -1e9), float(sd["f"]))
+    comps = {}
+    p0 = None
+    for comp, sm in summ["comps"].items():
+        p = json.load(open(os.path.join(src, f"part_{comp}_000.json"), encoding="utf-8"))
+        p0 = p0 or p
+        sec = sum(m["seconds"] for m in p["islands"])
+        n = sum(m["n_evals"] for m in p["islands"])
+        arch = archive_from_dict(p["archive"], make_archive(comp, "mini").C)
+        el = json.load(open(os.path.join(src, f"elites_{comp}_part000.json"), encoding="utf-8"))["elites"]
+        vfile = os.path.join(src, f"ccx_verdict_{comp}_part000.json")
+        vrows = json.load(open(vfile, encoding="utf-8"))["rows"] if os.path.exists(vfile) else []
+        vby = {(v.get("tag"), v.get("check", "main")): v for v in vrows if not v.get("retried")}
+        elites = []
+        for e in el:
+            m = e["meta"]
+            v, r = e.get("ccx_verdict") or {}, e.get("ccx_ref") or {}
+            disks = []
+            for chk, brief in (("main", v), ("ref", r)):
+                full = vby.get((e["id"], chk)) or {}
+                fd = {int(d.get("stage")): d for d in full.get("disks") or []}
+                for d in brief.get("disks") or []:
+                    mem = (fd.get(int(d["stage"])) or {}).get("members") or {}
+                    disks.append(dict(check=chk, stage=d.get("stage"), inserted=d.get("inserted"), cooled=d.get("cooled"),
+                                      T_blade_C=d.get("T_blade_C"), T_rim_fast_C=d.get("T_rim_fast_C"), fast_life_h=d.get("fast_life_h"),
+                                      fast_life_curve_h=(d["fast_life_h"] / float(brief.get("life_factor") or 1.0)
+                                                         if d.get("fast_life_h") is not None else None),
+                                      T_rim_max_C=d.get("T_rim_max_C"), life_curve_h=d.get("life_curve_h"), governed_by=d.get("governed_by"),
+                                      fields={t: dict(T_rim_C=mm.get("T_rim_C"), life_curve_h=mm.get("life_curve_h"), burst=mm.get("burst"),
+                                                      seconds=mm.get("seconds")) for t, mm in mem.items()}))
+            dist = _seed_distance(e["g"], seeds) if comp.startswith("turb2") else None
+            elites.append(dict(id=e["id"], cls=e.get("cls"), nst=m.get("nst"), route=m.get("route"), f=e["f"], eta=m.get("eta"),
+                               mass_kg=m.get("mass_kg"), x_cool_total=m.get("x_cool_total"), parts=m.get("parts"), feasible=e["feasible"],
+                               feasible_fast=e["feasible_fast"], near_feasible=e["near_feasible"], admissible_by=e["admissible_by"],
+                               why_fast=m.get("why"),
+                               ccx=(dict(passed=v.get("passed"), why=v.get("why"), life_curve_min_h=v.get("life_curve_min_h"),
+                                         life_typical_min_h=v.get("life_typical_min_h"), burst_min=v.get("burst_min"),
+                                         disk_seconds=v.get("disk_seconds")) if v else None),
+                               ccx_ref=(dict(passed=r.get("passed"), why=r.get("why"), life_curve_min_h=r.get("life_curve_min_h"),
+                                             burst_min=r.get("burst_min"), disk_seconds=r.get("disk_seconds")) if r else None),
+                               disks=disks, seed_distance=dist,
+                               df_best_seed_class=(e["f"] - best_seed[e["cls"]]) if (e.get("cls") in best_seed and e["feasible_fast"]) else None))
+        rows = [dict(tag=v.get("tag"), cls=v.get("cls"), rank_in_class=v.get("rank_in_class"), check=v.get("check"), mesh=v.get("mesh"),
+                     round=v.get("round"), passed=v.get("passed"), feasible_fast=v.get("feasible_fast"), retried=v.get("retried", False),
+                     why=v.get("why"), life_curve_min_h=v.get("ccx_life_curve_min_h"), burst_min=v.get("ccx_burst_min"),
+                     disk_seconds=v.get("disk_seconds")) for v in vrows]
+        comps[comp] = dict(islands=sm["islands"], evals=sm["evals"], cells_total=int(arch.n_cells), filled=sm["filled"],
+                           feasible_cells_fast=sm["feasible_cells"], by_class=sm.get("by_class"),
+                           ms_per_eval_wall=round(1e3 * sec / max(1, n), 2), seconds_islands=sm.get("seconds_islands"),
+                           seconds_elites=sm.get("seconds_elites"), elites_n=sm.get("elites"), elites_feasible=sm.get("elites_feasible"),
+                           elites_select=sm.get("elites_select"), ccx_summary=sm.get("ccx"), ccx_rows=rows, elites=elites)
+    cfg_now = config_hash("mini")
+    out_d = dict(
+        title="Турбина v2: мини-часть с вердиктом CalculiX (part --ccx, локально)",
+        status=("черновик, оценка уровня облика; проверка пути задания AWS на малом архиве (mini: 16 ячеек на слой), не поиск; "
+                "AWS не вызывался"),
+        date=time.strftime("%Y-%m-%d"), command=command, code_hash=p0["code_hash"], code_hash_now=code_hash(),
+        config_hash_mini=p0["config_hash"], config_hash_mini_now=cfg_now, config_hash_aws=config_hash("aws"),
+        seeds_match=bool(p0["config_hash"] == cfg_now),
+        workers=summ.get("workers"), seconds_part=summ.get("seconds"), host=host,
+        software=dict(python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__), comps=comps,
+        model=dict(ngv_limit=T2.NGV_LIMIT, disk_rim=T2.DISK_RIM, life_curve=T2.LIFE_CURVE, disk_mode=T2.DISK_MODE),
+        source=("evo_turb_v2.py digest-part: part_000_summary.json, part_<comp>_000.json, elites_<comp>_part000.json, "
+                "ccx_verdict_<comp>_part000.json (поля без пересчёта; ms_per_eval_wall — сумма seconds островов / оценок, стена "
+                "процесса острова; seed_distance — до ближайшей затравки turb_v2_seeds.json того же слоя, доли диапазона гена)"))
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(C._canon(out_d), f, ensure_ascii=False, indent=1)
+    return out_d
+
+
 def life_summary(elites):
-    """ресурс у допустимых элит: сколько с экстраполяцией кривой (до 04.12 — без пометки), сколько проходят по минимальной
-    кривой (срок ÷ min_curve_factor), наименьший запас по ресурсу"""
-    f = [e for e in elites if e["feasible"]]
+    """ресурс у прошедших отбор элит (feasible_fast; вердикта CalculiX в мини-прогоне нет): сколько с экстраполяцией кривой (до
+    04.12 — без пометки), сколько проходят по минимальной кривой (срок ÷ min_curve_factor), наименьший запас по ресурсу"""
+    f = [e for e in elites if e.get("feasible_fast", e["feasible"])]
     return dict(n_feasible=len(f), n_life_extrap=sum(1 for e in f if e["meta"].get("life_extrap")),
                 n_ok_min_curve=sum(1 for e in f if e["meta"].get("life_ok_min_curve")),
                 life_ratio_min=[e["meta"].get("life_ratio_min") for e in f])
@@ -1075,7 +1785,16 @@ def main(argv=None):
     s.add_argument("--scale", default="aws", choices=["mini", "aws"])
     s.add_argument("--k", type=int, default=4)
     s.add_argument("--workers", type=int, default=None)
-    s.add_argument("--ccx", action="store_true")
+    s.add_argument("--ccx", action="store_true",
+                   help="турбина: допустимость элит решает вердикт CalculiX дисков, отвергнутую заменяет следующая элита ниши")
+    s.add_argument("--ccx-tries", type=int, default=None,
+                   help="потолок кандидатов на класс для вердикта (иначе CONFIG ccx.tries_per_class: None — пока не кончатся)")
+    s.add_argument("--ccx-mesh", type=int, nargs=2, default=None, help="сетка CalculiX вердикта (иначе CONFIG ccx.mesh = 320 48)")
+    s.add_argument("--ccx-ref-mesh", type=int, nargs=2, default=None, help="сетка эталонной проверки (иначе CONFIG ccx.ref_mesh = 640 96)")
+    s.add_argument("--ccx-ref-k", type=int, default=None, help="эталонная проверка у первых N допустимых класса (иначе CONFIG ccx.ref_k = 1; 0 — без неё)")
+    s.add_argument("--ccx-ref-tries", type=int, default=None, help="потолок эталонных проверок на класс (иначе CONFIG ccx.ref_tries: None — без потолка)")
+    s.add_argument("--ccx-batch", type=int, default=None, help="элит класса на круг не меньше N (упреждение; иначе CONFIG ccx.batch_min)")
+    s.add_argument("--ccx-order", choices=["selection", "f"], default=None, help="порядок кандидатов класса (иначе CONFIG ccx.order)")
     s.add_argument("--smt-scale", action="store_true", help="меньше оценок, если процессов больше физических ядер")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_part)
@@ -1092,6 +1811,7 @@ def main(argv=None):
     s.add_argument("--merged", required=True)
     s.add_argument("--scale", default="aws", choices=["mini", "aws"])
     s.add_argument("--k", type=int, default=4)
+    s.add_argument("--tries", type=int, default=None, help="кандидатов на класс (запас для вердикта CalculiX)")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_elites)
     s = sub.add_parser("mini")
@@ -1109,8 +1829,21 @@ def main(argv=None):
     s = sub.add_parser("seeds")
     s.add_argument("--starts", default=os.path.join(HERE, "turb_v2_seeds.json"), help="поле starts (или seeds[*].g) — старты")
     s.add_argument("--workers", type=int, default=2)
+    s.add_argument("--k", type=int, default=5, help="затравок на слой")
+    s.add_argument("--n-starts", type=int, default=4, help="стартов ES на слой 3 и 4 ступеней (2 ступени — ⅔)")
+    s.add_argument("--budget", type=int, default=160, help="оценок на старт (2 ступени — половина, не меньше 80)")
+    s.add_argument("--no-ccx", dest="ccx", action="store_false", help="без вердикта CalculiX (затравка — только по быстрой оценке)")
+    s.add_argument("--tries", type=int, default=None, help="кандидатов на слой для вердикта (иначе 3·k)")
+    s.add_argument("--verdict-out", default=None, help="строки всех вердиктов CalculiX (разбор)")
+    s.add_argument("--add-prev-seeds", action="store_true", help="затравки файла --starts — тоже старты (с их id)")
+    s.add_argument("--verdict-cache", default=None, help="строки вердиктов прошлого прогона (--verdict-out): тот же геном и модель — без повтора CalculiX")
     s.add_argument("--out", default=os.path.join(HERE, "turb_v2_seeds.json"))
     s.set_defaults(fn=cmd_seeds)
+    s = sub.add_parser("switches")
+    s.add_argument("--seeds", default=os.path.join(HERE, "turb_v2_seeds.json"))
+    s.add_argument("--prev", default=os.path.join(HERE, "turb_v2_mini_results.json"))
+    s.add_argument("--out", default=os.path.join(HERE, "turb_v2_switches.json"))
+    s.set_defaults(fn=cmd_switches)
     s = sub.add_parser("ccx-local")
     s.add_argument("--mini", default=os.path.join(SCRATCH, "mini"))
     s.add_argument("--workers", type=int, default=2)
@@ -1121,6 +1854,12 @@ def main(argv=None):
     s.add_argument("--mini", default=os.path.join(SCRATCH, "mini"))
     s.add_argument("--out", default=os.path.join(HERE, "turb_v2_mini_results.json"))
     s.set_defaults(fn=cmd_sensitivity)
+    s = sub.add_parser("digest-part")
+    s.add_argument("--src", required=True, help="папка вывода part --scale mini --ccx")
+    s.add_argument("--command", default=None, help="команда части (для записи)")
+    s.add_argument("--host", default=None, help="машина и нагрузка (для записи)")
+    s.add_argument("--out", default=os.path.join(HERE, "turb_v2_part_mini.json"))
+    s.set_defaults(fn=lambda a: print("→", a.out, len(digest_part(a.src, a.out, a.command, a.host)["comps"])))
     s = sub.add_parser("digest")
     s.add_argument("--mini", default=os.path.join(SCRATCH, "mini"))
     s.add_argument("--out", default=os.path.join(HERE, "turb_v2_mini_results.json"))

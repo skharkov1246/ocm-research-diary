@@ -3,31 +3,40 @@
 
 1) jobs_evo_turb_v2.json — острова MAP-Elites по частям (по образцу jobs_evo_blades_x4.json: 24 части × 64 острова на
    компонент, c7a.16xlarge, контейнер ubuntu:24.04 с CalculiX из apt): турбина v2 простой (литьё, турбина-«turb2») и полный
-   профиль («turb2full»), колесо ступени 2 с загрузкой диска × 1,17 («comp2k»); в каждой части — слияние её островов, элиты
-   по классам охлаждения и CalculiX их дисков (turb_v2_ccx / ccx_elites). Оценок на остров — по времени ЦП оценки из
-   мини-прогона (turb_v2_mini_results.json → comps.*.ms_per_eval_cpu), чтобы расчёт части занял ≈ COMPUTE_MIN.
+   профиль («turb2full»), колесо ступени 2 с загрузкой диска × 1,17 («comp2k»); в каждой части — острова всех компонентов и
+   слияние, затем элиты по классам охлаждения: у турбины допустимость решает вердикт CalculiX дисков (part --ccx: отвергнутую
+   заменяет следующая элита ниши, сетка 320×48, эталон 640×96 у первой допустимой класса — CCX), колесо — ccx_elites. Оценок на
+   остров — по времени ЦП оценки из мини-прогона (turb_v2_mini_results.json → comps.*.ms_per_eval_cpu), чтобы расчёт части
+   занял ≈ COMPUTE_MIN; срок вердикта — ccx_minutes по замеру T_DISK_S.
 2) jobs_turb_v2_ccx_cal.json — полная калибровка k(h/r) дисков турбины в CalculiX: N_CAL профилей calibration_set (≥ 48)
    на эталонной сетке 320×48 (turb_v2_ccx.MESH_REF), четверть профилей части — на 640×96 (сходимость). Таблица (огибающая),
    проверка «оставь один» и полнота частей — локально: turb_v2_ccx.py table --in <скачанное> --n-parts N --write.
-3) jobs_turb_v2_ccx_elites.json — CalculiX элит после слияния частей (evo_turb_v2.py merge-parts → elites → файл элит в
-   репозитории; нет файла — задача завершается кодом 2), сетка 320×48, по срезу элит на часть; сборка —
-   turb_v2_ccx.py elites-merge (полнота частей и элит).
+3) jobs_turb_v2_ccx_elites.json — вердикт CalculiX элит после слияния частей (решение владельца 04.12 (1)): evo_turb_v2.py
+   merge-parts → elites --tries (кандидаты класса в порядке отбора; в режиме "select" — feasible None, candidate по отбору) → файл
+   в репозитории (нет файла — задача завершается кодом 2); поле disc_thermal с продувкой, disk.py 320×48 (эталона 640×96 нет),
+   по срезу кандидатов на часть; отбор — turb_v2_ccx.py verdict-merge (полнота частей, один код частей, sha256 файла кандидатов;
+   по классу k первых прошедших, отвергнутую заменяет следующая элита ниши; --out-elites — файл элит с итогом вердикта). Путь
+   после слияния — только простой профиль (turb2): элиты полного профиля (turb2full) проходят вердикт CalculiX только в частях
+   (part --ccx), слитые элиты turb2full не выпускаются (выбор — второй файл кандидатов или оба компонента в одном — у владельца).
 
 Срок задачи островов (ревью 04.12): раннер вычитает из срока 8 мин на выгрузку (runner.py upload_reserve_min), загрузка
 машины, docker и клон идут до команды — они прибавлены к сроку; время оценки возле элит выше среднего мини-прогона
 (NEAR_ELITE ×1,15, замер рецензента 28,1 против 24,75 мс — оценка); на запасном c7i.16xlarge (32 физических ядра на 64
 потока) часть сама уменьшает число оценок острова (evo_turb_v2.py part --smt-scale).
 
-Острова и CalculiX элит не собираются, если ни один геном затравки (turb_v2_seeds.json) не допустим при текущей модели и
-калибровке (с калибровкой AWS 04.12 — 0 из 15: поиск начинался бы без единой допустимой точки, а смета островов — 87 долл.
-при 1 долл./ч): тогда не пишется ни один файл (калибровка уже выполнена — прогон из turb_v2_disk_calibration.json → source_dirs;
-её повтор — около 11 долл. впустую) и код возврата 3; --force-islands — собрать всё равно (явно).
+Острова и CalculiX элит не собираются, если ни один геном затравки (turb_v2_seeds.json) не допустим при текущей модели (отбор
+быстрой оценки и записанный вердикт CalculiX дисков — ccx_verdict.passed; с калибровкой AWS 04.12 до решений владельца — 0 из
+15: поиск начинался бы без единой допустимой точки): тогда не пишется ни один файл (калибровка уже выполнена — прогон из
+turb_v2_disk_calibration.json → source_dirs; её повтор — около 11 долл. впустую) и код возврата 3; --force-islands — собрать
+всё равно (явно).
 
 В каждом собранном файле — поле _guard (раннер читает только defaults и jobs): хэш файла калибровки (turb_v2.cal_hash), её
 прогон, хэш модели (turb_v2.model_hash) и кода прогона (evo_turb_v2.code_hash), допустимых в затравке и список файлов кода с
-незакоммиченными правками (dirty). AWS берёт код из git, а хэши и проверка затравки считаются по файлам на диске: если dirty
-не пуст (например, funnel_*.py правит другая полоса), собирать в копии HEAD (git archive HEAD routes/gtu во временную папку,
-файлы полосы — поверх). test_turb_v2.py сверяет _guard файлов островов и элит с калибровкой в репозитории.
+незакоммиченными правками (dirty: [] — чисто; None — сборка вне git, состояние неизвестно). AWS берёт код из git, а хэши и
+проверка затравки считаются по файлам на диске: собирать только по закоммиченному коду — после коммита полосы в чистой копии
+`git worktree add --detach <коммит>` (там dirty = [] и хэши — те, что увидит AWS); копия из git archive даёт dirty None и
+тестом не принимается. test_turb_v2.py (в чистой копии; gate этих тестов не запускает) сверяет _guard файлов островов и элит с
+калибровкой, таблицей отбора, конфигурацией и кодом (model_hash, code_hash, dirty == []), а задачи — со сборкой этим скриптом.
 
   python3 make_jobs_turb_v2.py [--parts 24] [--cal-parts 10] [--n-cal 1200] [--elite-parts 10] [--force-islands] [--out-dir DIR]
   python3 ../../platform/aws/runner.py plan jobs_evo_turb_v2.json --assume-price 1.0          # смета без AWS
@@ -49,7 +58,20 @@ DEFAULTS = dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], i
 MINI = os.path.join(HERE, "turb_v2_mini_results.json")
 COMPUTE_MIN = 106.0            # как x4: 80 000 оценок × (0,0214 + 0,0208 + 0,0374) с = 106 мин расчёта на часть
 SHARE = {"turb2": 0.55, "turb2full": 0.25, "comp2k": 0.20}    # доли времени части (решение по умолчанию: главное — простой профиль)
-SETUP_MIN, CCX_MIN = 15, 10    # установка в контейнере; CalculiX элит части (как x4)
+SETUP_MIN = 15                 # установка в контейнере
+# вердикт CalculiX элит части (evo_turb_v2.py part --ccx; решение владельца 04.12 (1)): k на класс, потолок кандидатов класса,
+# пачка класса на круг (3 класса × 5 элит × до 4 дисков = 60 расчётов дисков ≤ 64 ядер — круг в одну волну), эталон 640×96 у
+# первой допустимой класса, потолок эталонных проверок на класс. Острова всех компонентов идут до вердикта (cmd_part, с 04.12)
+CCX = dict(tries=24, batch=5, ref_k=1, ref_tries=2, mesh="320 48", ref_mesh="640 96")
+CCX_COMPS = 2                  # компоненты с вердиктом CalculiX дисков: turb2, turb2full (колесо comp2k — ccx_elites, как v1)
+# время вердикта одного диска (тепловой 80×12 + прочность по трём полям огибающей d9), с ЦП одного потока: замер 03–04.12 —
+# 320×48: 53,3–55,3 с на диск (затравка U/3, K/4, K2/4, 1 процесс), до 68,9 с в мини-части 04.12 (turb2-0094: 275,5 с на 4 диска,
+# 4 процесса на 4 ядрах под своей нагрузкой 4–5); 640×96: 206–213 с (затравка), 195–209 с (мини-часть). Не «оценка сверху»
+# (ревью 04.12: мини-часть превысила прежние 56 с на 23 %) — наибольший замер, округлённый вверх; на c7a не мерено. Мини-часть
+# 04.12, поздний вечер (модель min2 + dt4, 2 процесса, средняя загрузка 5–8 от соседних потоков; turb_v2_part_mini.json): 320×48 —
+# 53,8–85,0 с на диск (медиана 66,8, 32 диска), 640×96 — 246,4–452,4 с (медиана 299,4, 16 дисков): замер под чужой нагрузкой, срок
+# задачи по нему — с запасом (сторож; расход — по фактическому времени)
+T_DISK_S = {"320 48": 85.0, "640 96": 455.0}
 UPLOAD_MIN, BOOT_MIN = 8, 5    # runner.py: upload_reserve_min = 8 вычитается из срока; загрузка, docker pull, клон — до команды (оценка)
 NEAR_ELITE = 1.15              # оценка возле элит дольше средней по мини-прогону (замер рецензента 04.12: 28,1 / 24,75 мс)
 MESH_REF = "320 48"            # turb_v2_ccx.MESH_REF
@@ -73,11 +95,13 @@ def _mods():
 
 
 def feasible_seeds():
-    """(допустимых, всего) геномов затравки при текущей модели и калибровке дисков"""
+    """(допустимых, всего) геномов затравки: отбор быстрой оценки при текущей модели пройден и диски прошли вердикт CalculiX
+    (поле ccx_verdict.passed — решение владельца 04.12 (1); запись без вердикта не считается)"""
     import numpy as np
-    T2, _ = _mods()
-    d = json.load(open(os.path.join(HERE, "turb_v2_seeds.json"), encoding="utf-8"))
-    ok = sum(1 for s in d["seeds"] if T2.evaluate(np.asarray(T2.upgrade_genome(s["g"]), float), "simple")["feasible"])
+    T2, E = _mods()
+    d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
+    ok = sum(1 for s in d["seeds"] if (s.get("ccx_verdict") or {}).get("passed") is True
+             and T2.evaluate(np.asarray(T2.upgrade_genome(s["g"]), float), "simple")["feasible"])
     return ok, len(d["seeds"])
 
 
@@ -103,22 +127,48 @@ def guard(seeds_ok):
     """поле _guard файлов задач: против чего собраны (раннер его не читает; test_turb_v2.py сверяет)"""
     T2, E = _mods()
     return dict(cal_hash=T2.cal_hash(), cal_run=cal_run(), disk_life_margin=T2.disk_life_margin(), model_hash=T2.model_hash(),
-                code_hash=E.code_hash(), seeds_feasible=list(seeds_ok), dirty=_git_dirty(E.code_files() + [T2.CAL_JSON]),
+                select_hash=T2.select_hash(), disk_mode=T2.DISK_MODE, life_curve=T2.LIFE_CURVE, life_factor=T2.life_factor(),
+                disk_rim=T2.DISK_RIM, config_hash=E.config_hash("aws"), code_hash=E.code_hash(), seeds_feasible=list(seeds_ok),
+                dirty=_git_dirty(E.code_files() + [T2.CAL_JSON, T2.SELECT_JSON, E.SEEDS_V2]),
                 note="хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)")
+
+
+def ccx_minutes():
+    """срок вердикта CalculiX элит части, мин — оценка сверху: на компонент кругов не больше ceil(tries / batch) + ref_tries
+    (класс, пока не набрал k и не исчерпан, в каждом круге просит основную пачку или эталон; круги классов общие), круг — до
+    одной волны основной сетки (3 класса × batch × до 4 дисков ≤ 64 ядер) и одной волны эталона (3 класса × до 4 дисков по
+    ≈ 3 ГБ); × CCX_COMPS (компоненты по очереди), запас 25 %. Без чередования (сначала все основные круги, потом эталоны) —
+    ccx_minutes_typical(). Выход за срок теряет только элиты части (острова записаны раньше)"""
+    import math
+    n_main = math.ceil(CCX["tries"] / max(CCX["batch"], 1))
+    n_ref = CCX["ref_tries"] if CCX["ref_k"] else 0
+    t_ref = T_DISK_S["640 96"] if CCX["ref_k"] else 0.0
+    per_comp = (n_main + n_ref) * (T_DISK_S["320 48"] + t_ref)
+    return 1.25 * CCX_COMPS * per_comp / 60.0
+
+
+def ccx_minutes_typical():
+    """то же без чередования: основные круги, затем эталонные — для сравнения со сроком (не входит в max_min)"""
+    import math
+    n_main = math.ceil(CCX["tries"] / max(CCX["batch"], 1))
+    per_comp = n_main * T_DISK_S["320 48"] + (CCX["ref_tries"] if CCX["ref_k"] else 0) * T_DISK_S["640 96"]
+    return 1.25 * CCX_COMPS * per_comp / 60.0
 
 
 def build_islands(parts, k_elites, t_eval):
     n_isl = parts * NPROC
     evals = {c: int(round(SHARE[c] * COMPUTE_MIN * 60.0 / (NEAR_ELITE * t_eval[c]), -2)) for c in SHARE}
     compute_min = sum(evals[c] * NEAR_ELITE * t_eval[c] for c in SHARE) / 60.0 * 1.25        # запас 25 % на разброс и слияние
-    max_min = int(min(720, max(30, round(compute_min + SETUP_MIN + CCX_MIN + UPLOAD_MIN + BOOT_MIN))))
+    ccx_min = ccx_minutes()
+    max_min = int(min(720, max(30, round(compute_min + SETUP_MIN + ccx_min + UPLOAD_MIN + BOOT_MIN))))
     eb = ",".join(f"{c}={evals[c]}" for c in SHARE)
     jobs = []
     for p in range(parts):
         cmd = (f"export EVO_OUT=/tmp/evo_turb_v2\n"
                f"/opt/evo/bin/python -u {REL}/evo_turb_v2.py part --part {p} --n-parts {parts} --n-islands {n_isl} "
                f"--comps {','.join(SHARE)} --evals-by {eb} --k {k_elites} --workers \"$NPROC\" --smt-scale --ccx --scale aws "
-               f"--out \"$GTU_OUT\"")
+               f"--ccx-tries {CCX['tries']} --ccx-batch {CCX['batch']} --ccx-mesh {CCX['mesh']} --ccx-ref-mesh {CCX['ref_mesh']} "
+               f"--ccx-ref-k {CCX['ref_k']} --ccx-ref-tries {CCX['ref_tries']} --out \"$GTU_OUT\"")
         jobs.append(dict(name=f"turbv2-p{p:03d}", container="ubuntu:24.04", container_setup=SETUP, command=cmd, max_min=max_min))
     total = {c: n_isl * evals[c] for c in SHARE}
     return dict(
@@ -127,11 +177,16 @@ def build_islands(parts, k_elites, t_eval):
                   "всего оценок " + ", ".join(f"{c} {total[c]:,}".replace(",", " ") for c in SHARE) + ". Время оценки — мини-прогон "
                   "(turb_v2_mini_results.json): " + ", ".join(f"{c} {1e3 * t_eval[c]:.1f} мс" for c in SHARE) +
                   f" (×{NEAR_ELITE} возле элит). Срок задачи {max_min} мин (расчёт ≈ {compute_min:.0f} мин с запасом 25 % + установка "
-                  f"{SETUP_MIN} + CalculiX {CCX_MIN} + выгрузка {UPLOAD_MIN} + загрузка {BOOT_MIN}); на c7i.16xlarge оценок меньше "
+                  f"{SETUP_MIN} + вердикт CalculiX {ccx_min:.0f} — сверху, круги основной сетки и эталона вперемешку; без чередования "
+                  f"≈ {ccx_minutes_typical():.0f}; по замеру T_DISK_S на 4-ядерном контейнере под нагрузкой, на c7i с 32 физическими ядрами "
+                  f"может быть дольше + выгрузка {UPLOAD_MIN} + загрузка {BOOT_MIN}); вердикт CalculiX "
+                  f"элит части — допустимость решает он (k {k_elites} на класс, отвергнутую заменяет следующая элита ниши, до "
+                  f"{CCX['tries']} кандидатов класса, сетка {CCX['mesh'].replace(' ', '×')}, эталон {CCX['ref_mesh'].replace(' ', '×')} у "
+                  f"первой допустимой класса, до {CCX['ref_tries']} эталонных проверок), после островов всех компонентов; на c7i.16xlarge оценок меньше "
                   "(--smt-scale: 32 ядра × 1,25 / 64 — гипотеза). "
                   "Сгенерировано make_jobs_turb_v2.py; правки — в нём. После сбора: evo_turb_v2.py merge-parts (контроль полноты) → "
                   "elites → jobs_turb_v2_ccx_elites.json."),
-        defaults=dict(DEFAULTS), jobs=jobs), dict(evals=evals, n_islands=n_isl, max_min=max_min, compute_min=compute_min)
+        defaults=dict(DEFAULTS), jobs=jobs), dict(evals=evals, n_islands=n_isl, max_min=max_min, compute_min=compute_min, ccx_min=ccx_min, ccx_min_typical=ccx_minutes_typical())
 
 
 def build_cal(cal_parts, n_cal):
@@ -153,20 +208,25 @@ def build_cal(cal_parts, n_cal):
         defaults=dict(DEFAULTS), jobs=jobs), dict(n_cal=n_cal, per_part=per, fine_per_part=fine)
 
 
-def build_elites(elite_parts, elites_file):
+def build_elites(elite_parts, elites_file, k=16, tries=48):
     jobs = []
     for p in range(elite_parts):
         cmd = (f"export EVO_OUT=/tmp/evo_turb_v2\n"
                f"test -f {REL}/{elites_file} || exit 2\n"
-               f"/opt/evo/bin/python -u {REL}/turb_v2_ccx.py elites --elites {REL}/{elites_file} --part {p} --n-parts {elite_parts} "
+               f"/opt/evo/bin/python -u {REL}/turb_v2_ccx.py verdict --elites {REL}/{elites_file} --part {p} --n-parts {elite_parts} "
                f"--mesh {MESH_REF} --workers \"$NPROC\" --out \"$GTU_OUT\"")
         jobs.append(dict(name=f"turbv2-ccxel-p{p:03d}", container="ubuntu:24.04", container_setup=SETUP, command=cmd, max_min=45))
     return dict(
-        _comment=(f"CalculiX дисков элит турбины v2 после слияния частей: файл {elites_file} (evo_turb_v2.py elites --comp turb2 "
-                  f"--merged … --k 16; закоммитить до запуска; нет файла — задача завершается кодом 2), сетка {MESH_REF.replace(' ', '×')}, "
-                  f"{elite_parts} частей по срезу элит; сборка — turb_v2_ccx.py elites-merge --n-parts {elite_parts} (полнота частей и "
-                  "элит). Колесо ступени 2 (comp2k) — ccx_elites.py, как v1 (даёт перекалибровку множителя 1,17). Сгенерировано "
-                  "make_jobs_turb_v2.py."),
+        _comment=(f"Вердикт CalculiX дисков элит турбины v2 после слияния частей (решение владельца 04.12 (1): допустимость решает "
+                  f"CalculiX, быстрая оценка — отбор): файл кандидатов {elites_file} (evo_turb_v2.py elites --comp turb2 --merged … "
+                  f"--k {k} --tries {tries}: по классу {tries} кандидатов в порядке отбора, feasible None до вердикта; закоммитить до "
+                  f"запуска; нет файла — задача завершается кодом 2); поле disc_thermal с продувкой (d1/d10/d2, огибающая d9), disk.py "
+                  f"{MESH_REF.replace(' ', '×')} (эталона 640×96 нет), ресурс по минимальной кривой ×2; {elite_parts} частей по срезу "
+                  f"кандидатов; отбор — turb_v2_ccx.py verdict-merge --n-parts {elite_parts} --k {k} --out-elites … (полнота частей и "
+                  f"кандидатов, один code_hash частей и sha256 файла кандидатов; по классу первые {k} прошедших — отвергнутую заменяет "
+                  "следующая элита ниши). Только простой профиль (turb2): элиты полного профиля (turb2full) проходят вердикт CalculiX "
+                  "только в частях (part --ccx), слитые элиты turb2full этими задачами не проверяются. Колесо ступени 2 (comp2k) — "
+                  "ccx_elites.py, как v1. Сгенерировано make_jobs_turb_v2.py."),
         defaults=dict(DEFAULTS), jobs=jobs)
 
 
@@ -178,6 +238,8 @@ def main(argv=None):
     ap.add_argument("--n-cal", type=int, default=1200)
     ap.add_argument("--elite-parts", type=int, default=10)
     ap.add_argument("--elites-file", default="turb_v2_elites_merged.json")
+    ap.add_argument("--elite-k", type=int, default=16, help="элит на класс после вердикта (verdict-merge --k)")
+    ap.add_argument("--elite-tries", type=int, default=48, help="кандидатов на класс в файле элит (elites --tries)")
     ap.add_argument("--force-islands", action="store_true", help="собрать острова и CalculiX элит без допустимой затравки")
     ap.add_argument("--out-dir", default=HERE, help="куда писать файлы задач (по умолчанию — рядом со скриптом)")
     a = ap.parse_args(argv)
@@ -193,13 +255,16 @@ def main(argv=None):
               "повтор не нужен; --force-islands — собрать всё равно")
         raise SystemExit(3)
     g = guard((ok, n_seeds))
-    if g["dirty"]:
-        print("ВНИМАНИЕ: файлы кода с незакоммиченными правками — хэши _guard не совпадут с кодом на AWS (собирать в копии HEAD):",
-              ", ".join(g["dirty"]))
+    if g["dirty"] is None:
+        print("ВНИМАНИЕ: сборка вне git — dirty не проверить (None); test_turb_v2.py такие задания не примет: собирать в "
+              "git worktree add --detach <коммит>")
+    elif g["dirty"]:
+        print("ВНИМАНИЕ: файлы кода с незакоммиченными правками — хэши _guard не совпадут с кодом на AWS; закоммитить их и "
+              "пересобрать в git worktree add --detach <коммит> (test_turb_v2.py требует dirty == []):", ", ".join(g["dirty"]))
     te = t_eval_s()
     d1, info1 = build_islands(a.parts, a.k, te)
     d2, info2 = build_cal(a.cal_parts, a.n_cal)
-    d3 = build_elites(a.elite_parts, a.elites_file)
+    d3 = build_elites(a.elite_parts, a.elites_file, a.elite_k, a.elite_tries)
     os.makedirs(a.out_dir, exist_ok=True)
     for name, d in (("jobs_evo_turb_v2.json", d1), ("jobs_turb_v2_ccx_cal.json", d2), ("jobs_turb_v2_ccx_elites.json", d3)):
         d["_guard"] = g

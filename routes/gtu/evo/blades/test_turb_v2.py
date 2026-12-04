@@ -46,7 +46,11 @@ TABLE_24 = dict(
 
 
 def _set_cal24(T2, monkeypatch):
+    """модель до решений владельца 04.12: огибающая с запасом (режим "fast"), типовая кривая, обод ≤ 750 °C — и таблица 24 профилей"""
     import disk1d as D1
+    monkeypatch.setattr(T2, "DISK_MODE", "fast")
+    monkeypatch.setattr(T2, "LIFE_CURVE", "typical")
+    monkeypatch.setattr(T2, "DISK_RIM", "cap750")
     monkeypatch.setitem(T2._CAL, "t", (np.asarray(TABLE_24["x"], float), np.asarray(TABLE_24["k"], float)))
     monkeypatch.setitem(T2._CAL, "kpeak", D1.k_peak_cal())
     monkeypatch.setitem(T2._CAL, "margin", float(TABLE_24["margin"]))
@@ -184,9 +188,13 @@ def test_life_cap_no_favourable_extrapolation(T2):
     assert 1.5 < T2.min_curve_factor() < 3.0                # AMS 5391: 30 ч против 60,2 ч типовой кривой
 
 
-def test_disk_margin_from_calibration(T2):
+def test_disk_margin_from_calibration(T2, monkeypatch):
+    """режим "fast" (до решения 04.12 (1)): запас — наибольшее быстрая/CalculiX калибровки; режим "select" (по умолчанию) — 1"""
     d = json.load(open(T2.CAL_JSON, encoding="utf-8"))
     m = max([1.0] + [d[k]["life_ratio_fast_to_ccx_range"][1] for k in ("check", "loo") if d[k].get("life_ratio_fast_to_ccx_range")])
+    assert T2.disk_life_margin() == 1.0
+    monkeypatch.setattr(T2, "DISK_MODE", "fast")
+    monkeypatch.setattr(T2, "_CAL", {})
     assert T2.disk_life_margin() == pytest.approx(m, rel=1e-12)
 
 
@@ -260,8 +268,9 @@ def test_no_exceptions_on_random_genomes(T2):
     """случайные геномы (в том числе K2/4 с потребностью в воздухе ≥ 0,95 по эффективности — раньше расход 1,0 давал
     отрицательный поток и исключение в диске): оценка не падает, нечисловое не бывает допустимым"""
     rng = np.random.default_rng(11)
-    G = [rng.random(len(T2.GENES_T2)) for _ in range(60)]
-    for g in G:
+    G = [T2.upgrade_genome(rng.random(T2.N_GENES_V21)) for _ in range(60)]      # прежний поток (26 генов, lm_cool = 0)
+    G27 = [rng.random(len(T2.GENES_T2)) for _ in range(20)]                       # и с lm_cool
+    for g in G + G27:
         r = T2.evaluate(g, "simple")
         assert np.isfinite(r["f"])
         if r["feasible"]:
@@ -271,15 +280,19 @@ def test_no_exceptions_on_random_genomes(T2):
     assert max(r20["meta"]["x_rot"] + r20["meta"]["x_ngv"]) <= T2.X_ITER_CAP + 1e-12
 
 
-def test_seeds_still_feasible(T2, cal24):
-    """затравка (turb_v2_seeds.json) допустима в текущей модели при таблице, с которой найдена (24 профиля), с тем же f в обе
-    стороны (до 04.12 — только «не хуже») и с записанными запасами; ограничения решения владельца выполнены явно. При
-    калибровке AWS — недопустима (test_seeds_feasible_with_committed_calibration, xfail)"""
+def test_seeds_still_feasible(T2):
+    """затравка (turb_v2_seeds.json) проходит отбор в текущей модели (решения владельца 04.12: отбор q 0,99, минимальная кривая ×2 у
+    лопаток, дисков и СА, обод — правило dt4) с тем же f и записанными запасами; ограничения решения владельца выполнены явно по
+    кривой ресурса"""
     import evo_turb_v2 as E
     import funnel_l1 as FL
     d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
-    assert len(d["seeds"]) >= 4 and d["how"] and d["why"] and d["starts"]
+    assert len(d["seeds"]) >= 4 and d["how"] and d["why"] and d["starts"] and len(d["starts_ids"]) == len(d["starts"])
+    assert d["model"]["life_curve"] == T2.LIFE_CURVE == "min2" and d["model"]["disk_mode"] == T2.DISK_MODE == "select"
+    assert d["model"]["disk_rim"] == T2.DISK_RIM == "dt4" and d["model"]["select_hash"] == T2.select_hash()
+    assert d["model"]["ngv_limit"] == T2.NGV_LIMIT == "min2"
     margin = T2.disk_life_margin()
+    assert margin == 1.0
     for s in d["seeds"]:
         r = T2.evaluate(T2.upgrade_genome(s["g"]), "simple")
         assert r["feasible"], s["id"]
@@ -288,10 +301,37 @@ def test_seeds_still_feasible(T2, cal24):
         assert abs(r["f"] - s["f"]) <= 1e-6, s["id"]
         assert m["sig120_max"] == pytest.approx(s["sig120_max"], abs=1e-6) and m["Mw3_tip_last"] == pytest.approx(s["Mw3_tip_last"], abs=1e-6)
         st = m["stages"]
-        assert min(x["life_h"] for x in st) >= T2.LIFE_H and min(x["disk_life_h"] for x in st) >= margin * T2.LIFE_H
+        assert min(x["life_curve_h"] for x in st) >= T2.LIFE_H and min(x["disk_life_curve_h"] for x in st) >= margin * T2.LIFE_H
+        assert all(x["life_curve_h"] == pytest.approx(x["life_h"] / 2.0, rel=1e-12) for x in st)
         assert max(x["Mw3_tip"] for x in st) <= FL.MW3_MAX and min(x["disk_burst"] for x in st) >= T2.BURST_MIN
-        assert m["sig120_max"] <= 1.0
+        assert m["sig120_max"] <= 1.0 and m["life_ok_min_curve"]
+        assert min(x["ngv_life_min_curve_h"] for x in st) >= T2.LIFE_H * (1 - 1e-6)            # СА — по минимальной кривой ×2
     assert len(E.seeds_v2("turb2")) == len(d["seeds"]) and E.seeds_v2("comp2k") == []
+
+
+def test_seeds_verified_by_calculix(T2):
+    """решение владельца 04.12 (1): в затравке только геномы, чьи диски прошли вердикт CalculiX (поле disc_thermal с продувкой,
+    огибающая d9, disk.py 320×48, минимальная кривая ×2): у каждого диска ресурс по кривой ≥ 25 000 ч и запас по разрушению ≥
+    BURST_MIN, вердикт записан той же моделью (кривая, множитель); число дисков = число ступеней"""
+    import evo_turb_v2 as E
+    d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
+    for s in d["seeds"]:
+        v = s.get("ccx_verdict")
+        assert v and v["passed"] is True and v["passed_disks"] is True, s["id"]
+        assert v["life_curve"] == "min2" and v["life_factor"] == 2.0 and v["mesh"] == [320, 48]
+        assert len(v["disks"]) == s["nst"] and all(dd["passed"] for dd in v["disks"])
+        assert v["life_curve_min_h"] >= T2.LIFE_H and v["burst_min"] >= T2.BURST_MIN
+        assert v["life_curve_min_h"] == pytest.approx(min(dd["life_curve_h"] for dd in v["disks"]), rel=1e-12)
+    slabs = {f"{s['cool']}-{s['nst']}" for s in d["seeds"]}
+    assert set(d["ccx_by_slab"]) >= slabs and not set(d["not_verified"]) & slabs
+    # вторая проверка (turb_v2_ccx.py seeds-check --write): поле быстрой оценки — у всех, сетка 640×96 — по одной на слой
+    assert d["ccx_check"]["n_checked"] == len(d["seeds"]) and d["ccx_check"]["fine_checked"] >= len(slabs)
+    assert d["ccx_check"]["fine_passed"] == d["ccx_check"]["fine_checked"] and not d["removed_by_fine_mesh"]
+    for s in d["seeds"]:
+        c = s["ccx_check"]
+        assert c["frame_field"]["mesh"] == [320, 48] and len(c["frame_field"]["disks"]) == s["nst"]
+        if c["fine"] is not None:
+            assert c["fine"]["mesh"] == [640, 96] and c["fine"]["passed"] is True and c["fine"]["life_curve_h"] >= T2.LIFE_H
 
 
 def _first_feasible_seed(T2):
@@ -309,7 +349,7 @@ def _first_feasible_seed(T2):
     ("Mw3 на периферии", ("FL", "MW3_MAX", 0.3), ["Mw3t"]),
     ("σ при 120 %", ("UTS", None, 1.0), ["при 120 %"]),
 ])
-def test_owner_constraints_are_active(T2, cal24, what, patch, expect):
+def test_owner_constraints_are_active(T2, what, patch, expect):
     """каждое ограничение решения владельца действует: допустимая затравка при строгом пределе становится недопустимой с этим
     нарушением в why (снятая в evaluate проверка — тест падает)"""
     import funnel_l1 as FL
@@ -356,9 +396,9 @@ def test_life_cap_decides_old_U4(T2):
     assert hits >= 1
 
 
-def test_hot_disk_field_fails_disk_life(T2, cal24):
+def test_hot_disk_field_fails_disk_life(T2):
     """без продувки обода (горячее поле диска) допустимая затравка теряет допустимость по ресурсу диска (снятая проверка ресурса
-    диска — тест падает); таблица 24 профилей — чтобы с продувкой геном был допустим"""
+    диска — тест падает; решение владельца 04.12 (3): продувка обязательна)"""
     import evo_turb_v2 as E
     d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
     n_hot = 0
@@ -420,8 +460,9 @@ def test_disk_calibration_recorded(T2):
 
 
 AWS_CAL_XFAIL = ("калибровка AWS (1200 профилей, aabd02d): огибающая k(h/r) до 9,37 и запас ресурса 1989 задаёт один профиль "
-                 "d323_g0139_s4 (CalculiX 61 ч на ободе; без него быстрая 120 842 ч — опасный в «оставь один»); допустимых 0 — "
-                 "рычаг на решении владельца, README «Калибровка AWS 04.12», turb_v2_cal_review.json")
+                 "d323_g0139_s4 (CalculiX 61 ч на ободе; без него быстрая 120 842 ч — опасный в «оставь один»); файл калибровки не "
+                 "менялся: с решением владельца 04.12 (1) огибающая — не ограничение, допустимость решает вердикт CalculiX, "
+                 "отбор — таблица q 0,99 (turb_v2_disk_select.json); README «Калибровка AWS 04.12», turb_v2_cal_review.json")
 
 
 @pytest.mark.xfail(strict=True, reason=AWS_CAL_XFAIL)
@@ -431,15 +472,15 @@ def test_calibration_loo_has_no_unsafe(T2):
     assert d["loo"]["n_unsafe"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason=AWS_CAL_XFAIL)
 def test_seeds_feasible_with_committed_calibration(T2):
-    """хотя бы одна затравка допустима при калибровке в репозитории (без подмены). strict: появится допустимая — снять xfail"""
+    """хотя бы одна затравка допустима при таблицах в репозитории и решениях владельца 04.12 (без подмены; до них — 0 из 15, xfail
+    снят 04.12)"""
     import evo_turb_v2 as E
     d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
     assert any(T2.evaluate(T2.upgrade_genome(s["g"]), "simple")["feasible"] for s in d["seeds"])
 
 
-def test_cal_review_matches_calibration(T2):
+def test_cal_review_matches_calibration(T2, monkeypatch):
     """числа README «Калибровка AWS» (turb_v2_cal_review.json) — от калибровки в репозитории: хэш файла, таблица, запас; код
     частей = код разбора (копия HEAD); прежняя таблица в разборе — та же, что TABLE_24 (git aabd02d~1), и воспроизводит затравку
     (15 из 15), нынешняя — 0. Нет файла — отказ, а не пропуск: на нём держатся числа README"""
@@ -447,6 +488,8 @@ def test_cal_review_matches_calibration(T2):
         pytest.fail("нет turb_v2_cal_review.json (turb_v2_cal_review.py; закоммитить вместе с README «Калибровка AWS»)")
     r = json.load(open(REVIEW, encoding="utf-8"))
     d = json.load(open(T2.CAL_JSON, encoding="utf-8"))
+    monkeypatch.setattr(T2, "DISK_MODE", "fast")             # разбор 04.12 — до решения (1): огибающая с запасом
+    monkeypatch.setattr(T2, "_CAL", {})
     assert r["inputs"]["calibration_file_hash"] == T2.cal_hash()
     assert r["inputs"]["calibration_code_hash"] == d["code_hash"] and r["inputs"]["code_matches_calibration"]
     assert r["table_1200"]["k"] == pytest.approx(d["table"]["all"]["k"], rel=1e-9)
@@ -473,20 +516,19 @@ def test_table24_constants_match_git():
     assert max([1.0] + [d[k]["life_ratio_fast_to_ccx_range"][1] for k in ("check", "loo")]) == TABLE_24["margin"]
 
 
-def test_disk_margin_applied_in_evaluate(T2, cal24, monkeypatch):
-    """запас ресурса диска действует в evaluate: при запасе m (между ресурсами дисков затравки, таблица 24 профилей) затравка с
-    наименьшим ресурсом диска < m × 25 000 ч недопустима только по «ресурс диска», и нарушение — ресурс / m против 25 000 ч; с
-    ресурсом ≥ m × 25 000 ч — допустима. Снятый запас (условие или деление в нарушении) — тест падает (ревью полосы B: на запасе
-    и таблице держится вывод «допустимых 0», а мутации запаса тесты не ловили)"""
+def test_disk_margin_applied_in_evaluate(T2, monkeypatch):
+    """запас ресурса диска действует в evaluate (режим "fast"; в "select" он 1): при запасе m (между ресурсами дисков затравки по
+    кривой ресурса) затравка с наименьшим ресурсом диска < m × 25 000 ч недопустима только по «ресурс диска», и нарушение — ресурс
+    / m против 25 000 ч; с ресурсом ≥ m × 25 000 ч — допустима. Снятый запас (условие или деление в нарушении) — тест падает"""
     import evo_turb_v2 as E
     d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
     gs = [T2.upgrade_genome(s["g"]) for s in d["seeds"]]
     base = [T2.evaluate(g, "simple") for g in gs]
     assert all(r["feasible"] for r in base)
-    lives = [min(st["disk_life_h"] for st in r["meta"]["stages"]) for r in base]
+    lives = [min(st["disk_life_curve_h"] for st in r["meta"]["stages"]) for r in base]
     v = sorted(lives)
     m = 0.5 * (v[len(v) // 2 - 1] + v[len(v) // 2]) / T2.LIFE_H
-    assert m > cal24["margin"] * (1 + 1e-6) and min(lives) < m * T2.LIFE_H < max(lives)
+    assert m > 1.0 + 1e-6 and min(lives) < m * T2.LIFE_H < max(lives)
     monkeypatch.setitem(T2._CAL, "margin", m)
     n_lost = n_kept = 0
     for g, life in zip(gs, lives):
@@ -496,8 +538,8 @@ def test_disk_margin_applied_in_evaluate(T2, cal24, monkeypatch):
             n_lost += 1
             why = (r["meta"].get("why") or "").split("; ")
             assert not r["feasible"] and all(w.startswith("ресурс диска") for w in why), (life, m, why)
-            bad = [st for st in r["meta"]["stages"] if st["disk_life_h"] < m * T2.LIFE_H]
-            exp = sum(abs(st["disk_life_h"] / m - T2.LIFE_H) / T2.LIFE_H + 1e-3 for st in bad)
+            bad = [st for st in r["meta"]["stages"] if st["disk_life_curve_h"] < m * T2.LIFE_H]
+            exp = sum(abs(st["disk_life_curve_h"] / m - T2.LIFE_H) / T2.LIFE_H + 1e-3 for st in bad)
             assert r["meta"]["viol"] == pytest.approx(exp, rel=1e-9)
         else:
             n_kept += 1
@@ -594,60 +636,94 @@ def test_job_files_valid():
     n = int(d["jobs"][0]["command"].split("--n ")[1].split()[0])
     assert n >= 48 and "--mesh 320 48" in d["jobs"][0]["command"]
     if "jobs_turb_v2_ccx_elites.json" in have:
-        assert all("test -f" in j["command"] and "|| exit 2" in j["command"] for j in have["jobs_turb_v2_ccx_elites.json"]["jobs"])
+        assert all("test -f" in j["command"] and "|| exit 2" in j["command"] and " verdict --elites " in j["command"]
+                   for j in have["jobs_turb_v2_ccx_elites.json"]["jobs"])
     if "jobs_evo_turb_v2.json" in have:
         assert all("--smt-scale" in j["command"] for j in have["jobs_evo_turb_v2.json"]["jobs"])
+        # вердикт CalculiX решает допустимость элит части: сетка 320×48, эталон 640×96 у первой допустимой класса, потолки
+        assert all(" --ccx " in j["command"] and "--ccx-mesh 320 48" in j["command"] and "--ccx-ref-mesh 640 96" in j["command"]
+                   and "--ccx-ref-k 1" in j["command"] and "--ccx-tries " in j["command"] for j in have["jobs_evo_turb_v2.json"]["jobs"])
 
 
-STALE_JOBS = ("jobs_evo_turb_v2.json (24 задачи, 87 долл. при 1 долл./ч) и jobs_turb_v2_ccx_elites.json в репозитории собраны при "
-              "таблице 24 профилей, без _guard; при калибровке AWS допустимых в затравке 0 — убрать или переименовать до решения по "
-              "рычагу (решение основной сессии) либо пересобрать make_jobs_turb_v2.py после него")
-
-
-@pytest.mark.xfail(strict=True, reason=STALE_JOBS)
 def test_island_job_files_match_calibration(T2):
-    """файлы островов и CalculiX элит, если лежат в репозитории, собраны при нынешней калибровке, с допустимой затравкой и по
-    закоммиченному коду (_guard от make_jobs_turb_v2.py). strict: файлы уберут или пересоберут — тест пройдёт, xfail снять"""
+    """файлы островов и вердикта CalculiX элит, если лежат в репозитории, собраны при нынешних таблицах, решениях владельца и
+    затравке (config_hash: хэши калибровки, таблицы отбора, затравки, режимы модели), с допустимой затравкой и по закоммиченному
+    коду: dirty == [] (сборка в git worktree add --detach <коммит>; None — сборка вне git, состояние неизвестно — не принимается;
+    до ревью 04.12 «not dirty» пропускал None), model_hash и code_hash — те, что у кода в репозитории (рабочая копия с правками
+    файлов кода — сверка dirty и хэшей пропускается с их списком: хэши на диске не те, что в git). До 04.12 — xfail strict (файлы при
+    таблице 24 профилей, без _guard), снят после пересборки"""
+    import evo_turb_v2 as E
+    import make_jobs_turb_v2 as MJ
+    files = E.code_files() + [T2.CAL_JSON, T2.SELECT_JSON, E.SEEDS_V2]
+    local = MJ._git_dirty(files)
     for name in ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_elites.json"):
         p = os.path.join(HERE, name)
         if not os.path.exists(p):
             continue
         g = json.load(open(p, encoding="utf-8")).get("_guard") or {}
         assert g.get("cal_hash") == T2.cal_hash(), f"{name}: собран при другой калибровке (или без _guard)"
+        assert g.get("select_hash") == T2.select_hash() and g.get("config_hash") == E.config_hash("aws"), f"{name}: другая конфигурация"
+        assert g.get("life_curve") == T2.LIFE_CURVE and g.get("disk_rim") == T2.DISK_RIM and g.get("disk_mode") == T2.DISK_MODE
         assert (g.get("seeds_feasible") or [0])[0] > 0, f"{name}: допустимых в затравке 0"
-        assert not g.get("dirty"), f"{name}: собран по незакоммиченному коду {g.get('dirty')}"
+        if local:
+            continue                        # правки кода в рабочей копии: хэши на диске — не закоммиченные (список — в skip ниже)
+        assert g.get("dirty") == [], f"{name}: собран по незакоммиченному коду или вне git (dirty {g.get('dirty')!r})"
+        assert g.get("model_hash") == T2.model_hash() and g.get("code_hash") == E.code_hash(), f"{name}: собран по другому коду"
+    if local:
+        pytest.skip(f"рабочая копия с правками файлов кода — dirty и хэши кода не сверены (сверка — в чистой копии HEAD после коммита; gate эти тесты не запускает): {local}")
 
 
 def test_make_jobs_guard(T2, tmp_path, monkeypatch):
-    """сторож make_jobs_turb_v2.py: при калибровке в репозитории (допустимых в затравке 0) — код 3 и ни одного файла (ни островов,
-    ни повтора выполненной калибровки); --force-islands — все три файла с _guard (хэш калибровки, допустимых 0); при таблице 24
-    профилей (затравка допустима) — все три без флага, задачи те же, а калибровка — та, что выполнена (файл в репозитории)"""
+    """сторож make_jobs_turb_v2.py: затравка допустима (отбор быстрой оценки + записанный вердикт CalculiX) — все три файла с
+    _guard (хэши таблиц, режимы модели, допустимых n из n), элиты — командой вердикта; ни одной допустимой (предел ресурса 1e12 ч)
+    — код 3 и ни одного файла (ни островов, ни повтора выполненной калибровки); --force-islands — все три с [0, n], задачи те же;
+    калибровка — та, что выполнена (файл в репозитории)"""
     import make_jobs_turb_v2 as MJ
+    import evo_turb_v2 as E
     n_seeds = len(json.load(open(os.path.join(HERE, "turb_v2_seeds.json"), encoding="utf-8"))["seeds"])
-    a = tmp_path / "a"
-    with pytest.raises(SystemExit) as e:
-        MJ.main(["--out-dir", str(a)])
-    assert e.value.code == 3 and not a.exists()
 
     def built(d):
         assert sorted(os.listdir(d)) == sorted(JOB_FILES)
         return {n: json.load(open(d / n, encoding="utf-8")) for n in JOB_FILES}
     b = tmp_path / "b"
-    MJ.main(["--out-dir", str(b), "--force-islands"])
+    MJ.main(["--out-dir", str(b)])
     fb = built(b)
     for n, d in fb.items():
         g = d["_guard"]
-        assert g["cal_hash"] == T2.cal_hash() and g["seeds_feasible"] == [0, n_seeds] and g["cal_run"] == ["20261204T031932Z-f0e5"]
+        assert g["cal_hash"] == T2.cal_hash() and g["seeds_feasible"] == [n_seeds, n_seeds] and g["cal_run"] == ["20261204T031932Z-f0e5"]
+        assert g["select_hash"] == T2.select_hash() and g["config_hash"] == E.config_hash("aws") and g["life_factor"] == 2.0
         assert g["model_hash"] == T2.model_hash() and (g["dirty"] is None or isinstance(g["dirty"], list))
-    _set_cal24(T2, monkeypatch)
+    assert all(" verdict --elites " in j["command"] for j in fb["jobs_turb_v2_ccx_elites.json"]["jobs"])
+    assert all(" --ccx " in j["command"] and f"--ccx-mesh {MJ.CCX['mesh']}" in j["command"] and f"--ccx-ref-k {MJ.CCX['ref_k']}" in j["command"]
+               for j in fb["jobs_evo_turb_v2.json"]["jobs"])
+    assert MJ.CCX["mesh"] == "320 48" and MJ.CCX["ref_mesh"] == "640 96" and MJ.CCX["ref_k"] == 1 and MJ.ccx_minutes() > 0
+    monkeypatch.setattr(T2, "LIFE_H", 1e12)
+    a = tmp_path / "a"
+    with pytest.raises(SystemExit) as e:
+        MJ.main(["--out-dir", str(a)])
+    assert e.value.code == 3 and not a.exists()
     c = tmp_path / "c"
-    MJ.main(["--out-dir", str(c)])
+    MJ.main(["--out-dir", str(c), "--force-islands"])
     fc = built(c)
     for n in JOB_FILES:
-        assert fc[n]["_guard"]["seeds_feasible"] == [n_seeds, n_seeds]
+        assert fc[n]["_guard"]["seeds_feasible"] == [0, n_seeds]
         assert fc[n]["jobs"] == fb[n]["jobs"] and fc[n]["defaults"] == fb[n]["defaults"]
-    committed = json.load(open(os.path.join(HERE, "jobs_turb_v2_ccx_cal.json"), encoding="utf-8"))
-    assert fc["jobs_turb_v2_ccx_cal.json"]["jobs"] == committed["jobs"]
+    for n in JOB_FILES:                     # задачи в репозитории — ровно сборка этим скриптом (не правлены руками)
+        p = os.path.join(HERE, n)
+        if os.path.exists(p):
+            committed = json.load(open(p, encoding="utf-8"))
+            assert fb[n]["jobs"] == committed["jobs"] and fb[n]["defaults"] == committed["defaults"], n
+    seeds = json.load(open(os.path.join(HERE, "turb_v2_seeds.json"), encoding="utf-8"))   # затравка без вердикта CalculiX — код 3
+    for s_ in seeds["seeds"]:
+        s_["ccx_verdict"] = dict(s_.get("ccx_verdict") or {}, passed=False)
+    sp = tmp_path / "seeds-FIXTURE.json"
+    sp.write_text(json.dumps(seeds), encoding="utf-8")
+    monkeypatch.setattr(T2, "LIFE_H", 25000.0)
+    monkeypatch.setattr(E, "SEEDS_V2", str(sp))
+    v = tmp_path / "v"
+    with pytest.raises(SystemExit) as e:
+        MJ.main(["--out-dir", str(v)])
+    assert e.value.code == 3 and not v.exists()
 
 
 def test_code_hash_covers_imported_modules():
@@ -797,3 +873,772 @@ def test_elite_ccx_parts_merge(tmp_path):
     write(tmp_path / "foreign", range(3), src="other-FIXTURE.json")
     with pytest.raises(ValueError):
         TC.merge_elite_parts([str(tmp_path / "foreign")], 3, str(el))
+
+
+# =========================================================================== решения владельца 04.12.2026
+def test_owner_decisions_defaults(T2):
+    """по умолчанию модель — по решениям владельца 04.12: отбор q 0,99 с запасом 1 (1), минимальная кривая ×2 (2) — у рабочих лопаток,
+    дисков и СА (NGV_LIMIT "min2", ревью 04.12 вечера), обод при продувке — правило по креплению × охлаждению ротора (dt4; 3, 4);
+    прежний смысл — только явными переключателями (окружение или аргументы evaluate)"""
+    assert T2.DISK_MODE == "select" and T2.SELECT_Q == 0.99 and T2.disk_life_margin() == 1.0
+    assert T2.LIFE_CURVE == "min2" and T2.life_factor() == 2.0 and T2.life_factor("typical") == 1.0
+    assert T2.DISK_RIM == "dt4" and T2.NGV_LIMIT == "min2" and set(T2.RIM_RULE) == {"inserted_cooled", "inserted_uncooled",
+                                                                                   "blisk_cooled", "blisk_uncooled"}
+    d = json.load(open(T2.SELECT_JSON, encoding="utf-8"))
+    assert d["quantile"] == T2.SELECT_Q and d["margin"] == 1.0 and "отбор" in d["status"]
+    ktab, _ = T2.disk_ktable()
+    assert ktab is not None and np.allclose(ktab[1], d["table"]["all"]["k"])
+
+
+def test_select_table_matches_calibration_parts(T2):
+    """таблица отбора — из тех же 1200 профилей, что калибровка в репозитории (тот же код частей и прогон), не убывает с h/r и не
+    выше огибающей; число опасных при отборе (быстрая пропустила, CalculiX — нет) записано и мало против отвергнутых верно"""
+    d = json.load(open(T2.SELECT_JSON, encoding="utf-8"))
+    cal = json.load(open(T2.CAL_JSON, encoding="utf-8"))
+    src = d["source"]
+    assert src["calibration_code_hash"] == cal["code_hash"] and src["n_profiles"] == cal["n_profiles"] == 1200
+    assert src["calibration_file_hash"] == T2.cal_hash() and src["parts_check"]["complete"]
+    k, ke = np.asarray(d["table"]["all"]["k"]), np.asarray(cal["table"]["all"]["k"])
+    assert np.all(np.diff(k) >= 0) and np.all(k <= ke + 1e-12)
+    for key in ("typical", "min2"):
+        c = d["check"][key]
+        assert c["n"] == 1200 and 0 < c["n_unsafe"] < c["n_ccx_fail"]
+
+
+def test_dt_rim_from_disc_thermal_results(T2):
+    """DT_RIM — огибающая d9 теплового расчёта дисков (platform/fea/disc_thermal_l2v31_results.json; центральная, «обод горячее»,
+    h × 0,5, с продувкой): наименьшее T лопатки − T обода по классу, округлённое в сторону горячего обода (не больше и не дальше 1 K);
+    опора правила по T лопатки — DT_RIM_TB"""
+    d = json.load(open(os.path.join(GTU, "platform", "fea", "disc_thermal_l2v31_results.json"), encoding="utf-8"))
+    keys = ("solid_purge", "solid_purge_rimhi", "solid_purge_hx05")
+    dt, tb = {}, {}
+    for x in d["discs"]:
+        rv = x.get("rim_vs_assumed_K") or {}
+        if not all(rv.get(k) is not None for k in keys):
+            continue
+        cat = "cooled" if x["bc"]["purge"]["cooled_rotor"] else "uncooled"
+        dt.setdefault(cat, []).append(x["T_blade_C"] - (x["T_rim_assumed_C"] + max(rv[k] for k in keys)))
+        tb.setdefault(cat, []).append(x["T_blade_C"])
+    for cat in ("cooled", "uncooled"):
+        assert min(dt[cat]) - 1.0 < T2.DT_RIM[cat] <= min(dt[cat]), cat
+        assert T2.DT_RIM_TB[cat] == pytest.approx((min(tb[cat]), max(tb[cat])), abs=0.05), cat
+    assert T2.disk_rim_C(800.0, 900.0, True, "dt") == (800.0 - T2.DT_RIM["cooled"], False)
+    assert T2.disk_rim_C(800.0, 650.0, False, "dt")[0] == 650.0 and T2.disk_rim_C(800.0, 690.0, False, "dt")[0] == 683.0
+    assert T2.disk_rim_C(900.0, 900.0, False, "cap750") == (750.0, False)
+
+
+def test_life_curve_switch(T2):
+    """минимальная кривая ×2 (решение 04.12 (2)): у неохлаждаемого ротора (U) срок по кривой ресурса — ровно половина срока по
+    типовой у каждой лопатки и диска, и ограничение — по нему; переключатель life_curve="typical" — прежний смысл. Геном U — из
+    стартов затравки (с СА по min2 класс U отбор не проходит: газ перед СА1 1000 °C — затравки U нет), СА — "t1000": здесь
+    проверяется только кривая рабочих лопаток и дисков"""
+    import evo_turb_v2 as E
+    d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
+    su = [g for g in d["starts"] if T2.COOL_NAMES[int(T2.decode(T2.upgrade_genome(g))["cool"])] == "U"]
+    assert su, "нет старта класса U"
+    g = T2.upgrade_genome(su[0])
+    r2, r1 = T2.evaluate(g, "simple", ngv_limit="t1000"), T2.evaluate(g, "simple", life_curve="typical", ngv_limit="t1000")
+    assert r2["meta"]["life_factor"] == 2.0 and r1["meta"]["life_factor"] == 1.0
+    for a, b in zip(r2["meta"]["stages"], r1["meta"]["stages"]):
+        assert a["life_h"] == pytest.approx(b["life_h"], rel=1e-12) and a["life_curve_h"] == pytest.approx(b["life_h"] / 2, rel=1e-12)
+        assert a["disk_life_curve_h"] == pytest.approx(b["disk_life_h"] / 2, rel=1e-12) and b["life_curve_h"] == b["life_h"]
+    assert r2["meta"]["life_ratio_min"] == pytest.approx(r1["meta"]["life_ratio_min"] / 2, rel=1e-12)
+
+
+def test_lm_cool_gene_upgrade(T2):
+    """ген lm_cool (27-й): геномы 26 генов дополняются lm_cool = 0 (прежний подбор воздуха — тот же f); у класса U ген не действует"""
+    import evo_turb_v2 as E
+    d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
+    g26 = [g for g in d["starts"] if len(g) == T2.N_GENES_V21] or [list(map(float, T2.upgrade_genome(d["starts"][0])[:T2.N_GENES_V21]))]
+    x = T2.upgrade_genome(g26[0])
+    assert len(x) == len(T2.GENE_NAMES) == 27 and T2.decode(x)["lm_cool"] == 0.0
+    base = [s for s in d["seeds"] if s["cool"] != "U"] or pytest.skip("нет затравки охлаждаемого класса")
+    p = T2.decode(T2.upgrade_genome(base[0]["g"]))
+    p0, p1 = dict(p, lm_cool=0.0), dict(p, lm_cool=1.0)
+    r0, r1 = T2.evaluate(T2.encode(p0), "simple"), T2.evaluate(T2.encode(p1), "simple")
+    assert r1["meta"]["x_cool_total"] > r0["meta"]["x_cool_total"]
+    pu = [g for g in d["starts"] if T2.COOL_NAMES[int(T2.decode(T2.upgrade_genome(g))["cool"])] == "U"]    # U — из стартов
+    assert pu, "нет старта класса U"
+    q = T2.decode(T2.upgrade_genome(pu[0]))
+    for lim in ("t1000", "min2"):
+        assert (T2.evaluate(T2.encode(dict(q, lm_cool=0.0)), "simple", ngv_limit=lim)["f"]
+                == T2.evaluate(T2.encode(dict(q, lm_cool=1.5)), "simple", ngv_limit=lim)["f"])
+
+
+def _verdict_FIXTURE(passed_tags, ref_passed=None):
+    """FIXTURE: подмена turb_v2_ccx.verdict_elites — прошли только теги из passed_tags (на эталонной сетке 640×96 — из ref_passed,
+    по умолчанию те же); вызовы записываются (теги, сетка)"""
+    calls, meshes = [], []
+
+    def verdict(items, workers=1, mesh=(320, 48)):
+        calls.append([t for _, t, _ in items])
+        meshes.append(tuple(mesh))
+        ok = passed_tags if tuple(mesh) == (320, 48) or ref_passed is None else ref_passed
+        return [dict(tag=t, passed=(t in ok), passed_disks=(t in ok), feasible_fast=True,
+                     why=None if t in ok else "диск 1: ресурс FIXTURE", ccx_life_curve_min_h=3e4 if t in ok else 1e4,
+                     disks=[dict(stage=1, members=dict(central=dict(seconds=2.0), rimhi=dict(seconds=3.0)))])
+                for _, t, _ in items]
+    verdict.meshes = meshes
+    return verdict, calls
+
+
+def _ccx_archive_FIXTURE(n_k=10, n_u=3, seed=7):
+    """FIXTURE: слоёный архив — n_k допустимых по отбору ячеек класса K (f убывает) и n_u недопустимых класса U"""
+    import evo_turb_v2 as E
+    A = E.make_archive("turb2", "mini")
+    rng = np.random.default_rng(seed)
+    cells = list(range(0, 3 * (n_k + n_u), 3))
+    for i, c in enumerate(cells):
+        A.filled[c] = True
+        A.F[c] = 90.0 - 0.1 * i
+        A.G[c] = rng.random(A.n_genes)
+        A.meta[c] = dict(cool="K" if i < n_k else "U", why=None if i < n_k else "ресурс FIXTURE", viol=0.0 if i < n_k else 1.0 + i,
+                         novelty_vec=list(rng.random(4)))
+    return A, cells[:n_k]
+
+
+def _tag(c):
+    return f"turb2-{int(c):04d}"
+
+
+def test_ccx_select_takes_next_elite_of_niche(T2):
+    """решение владельца 04.12 (1): элиту, отвергнутую CalculiX, заменяет следующая элита ниши (класса) в порядке отбора; пачка —
+    сколько не хватает до k; класс без допустимых — наименее нарушающие без вердикта; класс, где CalculiX отверг всех кандидатов, —
+    первая отвергнутая с пометкой near; сводка — проверено, отказало, причины, чем кончилось (FIXTURE-архив и подменённый вердикт).
+    Мутация «вердикт не влияет» (выбор — первые k порядка отбора) — тест падает"""
+    import evo_turb_v2 as E
+    A, feasK = _ccx_archive_FIXTURE()
+    order = E.class_order(A, feasK, 3)
+    assert sorted(order) == sorted(feasK) and order[0] == feasK[0] and len(set(order)) == len(order)
+    passed = {_tag(c) for c in (order[1], order[4], order[5])}
+    verdict, calls = _verdict_FIXTURE(passed)
+    sel, rows, summ = E.ccx_select("turb2", A, k=3, workers=1, tries=8, verdict=verdict, ref_k=0)
+    chosen = [c for c, near in sel if not near]
+    assert chosen == [order[1], order[4], order[5]] and chosen != order[:3]
+    assert [len(b) for b in calls] == [3, 2, 1] and [r["rank_in_class"] for r in rows] == list(range(6))
+    assert set(verdict.meshes) == {(320, 48)}
+    assert all(near for c, near in sel if A.meta[c]["cool"] == "U") and sum(1 for c, near in sel if near) == 1
+    sk = summ["by_class"]["K"]
+    assert (sk["checked"], sk["passed"], sk["failed"], sk["selected"], sk["rejected"], sk["stop"]) == (6, 3, 3, 3, 3, "k")
+    assert sk["why"] == {"диск 1: ресурс FIXTURE": 3} and sk["candidates"] == 10 and sk["queue"] == 8
+    assert summ["by_class"]["U"]["stop"] == "no_fast_feasible" and summ["total"]["checked"] == 6
+    assert sk["disk_seconds_per_elite_main"] == pytest.approx(5.0) and summ["total"]["rounds"] == 3
+    verdict, calls = _verdict_FIXTURE(set())
+    sel, rows, summ = E.ccx_select("turb2", A, k=3, workers=1, tries=4, verdict=verdict, ref_k=0)
+    assert [c for c, near in sel if not near] == [] and len(rows) == 4
+    assert [c for c, near in sel if near and A.meta[c]["cool"] == "K"] == [order[0]]
+    assert summ["by_class"]["K"]["stop"] == "tries" and summ["by_class"]["K"]["failed"] == 4
+    s = E.verdict_summary(rows)
+    assert s["K"]["checked"] == 4 and s["K"]["passed"] == 0 and s["K"]["rejected_by_ccx"] == 4
+    verdict, calls = _verdict_FIXTURE({_tag(order[9])})            # без потолка: до конца ниши
+    sel, rows, summ = E.ccx_select("turb2", A, k=3, workers=1, verdict=verdict, ref_k=0)
+    assert [c for c, near in sel if not near] == [order[9]] and len(rows) == 10
+    assert summ["by_class"]["K"]["stop"] == "exhausted" and summ["params"]["tries"] is None
+
+
+def test_ccx_select_reference_mesh(T2):
+    """эталонная проверка 640×96 — у первой допустимой класса (ref_k 1): не прошла на 640×96 — отвергнута и заменена следующей
+    элитой ниши, у следующей допустимой — снова эталон; остальные k − 1 — только 320×48. В сводке — эталон отдельно (FIXTURE)"""
+    import evo_turb_v2 as E
+    A, feasK = _ccx_archive_FIXTURE()
+    o = E.class_order(A, feasK, 2)
+    verdict, calls = _verdict_FIXTURE({_tag(c) for c in o[:4]}, ref_passed={_tag(o[1])})
+    sel, rows, summ = E.ccx_select("turb2", A, k=2, workers=1, verdict=verdict)          # ref_k = 1 и сетки — CONFIG
+    assert [c for c, near in sel if not near] == [o[1], o[2]]
+    assert calls == [[_tag(o[0]), _tag(o[1])], [_tag(o[0])], [_tag(o[1])], [_tag(o[2])]]
+    assert verdict.meshes == [(320, 48), (640, 96), (640, 96), (320, 48)]
+    sk = summ["by_class"]["K"]
+    assert (sk["checked"], sk["ref_checked"], sk["ref_passed"], sk["ref_failed"], sk["selected"]) == (3, 2, 1, 1, 2)
+    assert sk["why"] == {"640×96 диск 1: ресурс FIXTURE": 1} and sk["rejected"] == 1
+    assert summ["total"]["ref_checked"] == 2 and summ["params"]["ref_mesh"] == [640, 96] and summ["params"]["mesh"] == [320, 48]
+    # потолок эталонных проверок: эталон не проходит ни у кого — после ref_tries проверок класс остановлен, выбора нет (near)
+    verdict, calls = _verdict_FIXTURE({_tag(c) for c in o}, ref_passed=set())
+    sel2, rows2, summ2 = E.ccx_select("turb2", A, k=2, workers=1, verdict=verdict, ref_tries=2)
+    s2 = summ2["by_class"]["K"]
+    assert [c for c, near in sel2 if not near] == [] and (s2["stop"], s2["ref_checked"], s2["selected"], s2["near"]) == ("ref_tries", 2, 0, 1)
+    assert verdict.meshes.count((640, 96)) == 2 and summ2["params"]["ref_tries"] == 2
+    # без эталона (ref_k 0) — та же очередь выбирает o[0], o[1]
+    verdict, calls = _verdict_FIXTURE({_tag(c) for c in o[:4]}, ref_passed={_tag(o[1])})
+    sel0, _, _ = E.ccx_select("turb2", A, k=2, workers=1, verdict=verdict, ref_k=0)
+    assert [c for c, near in sel0 if not near] == [o[0], o[1]] and set(verdict.meshes) == {(320, 48)}
+
+
+def test_ccx_select_batch_does_not_change_choice(T2):
+    """упреждение (batch_min) меняет только число проверенных и время, но не выбор (FIXTURE)"""
+    import evo_turb_v2 as E
+    A, feasK = _ccx_archive_FIXTURE()
+    o = E.class_order(A, feasK, 3)
+    ok = {_tag(c) for c in (o[2], o[3], o[6], o[7], o[8])}
+    res = []
+    for bm in (0, 4, 10):
+        verdict, calls = _verdict_FIXTURE(ok, ref_passed={_tag(o[3]), _tag(o[6])})
+        sel, rows, summ = E.ccx_select("turb2", A, k=3, workers=1, verdict=verdict, batch_min=bm)
+        res.append(([c for c, near in sel if not near], len(rows), summ["by_class"]["K"]["surplus"]))
+    assert res[0][0] == res[1][0] == res[2][0] == [o[3], o[6], o[7]]
+    assert res[0][1] < res[2][1] and res[0][2] == 0 and res[2][2] == 1          # o[8] проверена сверх нужного
+
+
+def test_ccx_select_retries_crashed_ccx(T2):
+    """вердикт, сорванный снятым процессом ccx (код возврата < 0 — 04.12 два ccx 640×96 сняты ядром по памяти, элита осталась без
+    эталона и выпала), повторяется один раз; повтор сорван — без вердикта, то есть отказ и следующая элита ниши; ворота расчёта
+    (без кода снятия) не повторяются; сорванная строка — retried, в счёт проверенных не идёт (FIXTURE-архив и подменённый вердикт).
+    Мутация «без повтора» — тест падает"""
+    import evo_turb_v2 as E
+    A, feasK = _ccx_archive_FIXTURE(n_k=4, n_u=0)
+    o = E.class_order(A, feasK, 1)
+    for mode in ("crash_once", "crash_always", "gate"):
+        calls, meshes, n_ref = [], [], {}
+
+        def verdict(items, workers=1, mesh=(320, 48)):
+            calls.append([t for _, t, _ in items])
+            meshes.append(tuple(mesh)[0])
+            assert len(calls) < 20
+            out = []
+            for _, t, _ in items:
+                bad = False
+                if tuple(mesh) == (640, 96) and t == _tag(o[0]):
+                    n_ref[t] = n_ref.get(t, 0) + 1
+                    bad = mode != "crash_once" or n_ref[t] == 1
+                err = ("ccx завершился с ошибкой (код -9); журнал: FIXTURE" if mode != "gate" else "ворота FIXTURE")
+                out.append(dict(tag=t, passed=None if bad else True, passed_disks=None if bad else True, feasible_fast=True,
+                                why="диск 1: ворота расчёта не пройдены или сбой" if bad else None,
+                                disks=[dict(stage=1, members=dict(central=dict(error=err, gate=False) if bad else dict(seconds=2.0)))]))
+            return out
+        sel, rows, summ = E.ccx_select("turb2", A, k=1, workers=1, verdict=verdict, ref_k=1)
+        K, tot = summ["by_class"]["K"], summ["total"]
+        picked = [c for c, near in sel if not near]
+        if mode == "crash_once":
+            assert picked == [o[0]] and calls == [[_tag(o[0])]] * 3 and meshes == [320, 640, 640]
+            assert K["ref_retried"] == 1 and K["ref_checked"] == 1 and K["ref_passed"] == 1 and K["ref_no_verdict"] == 0
+            assert tot["why"] == {"640×96 сбой: процесс ccx снят (код < 0), повтор": 1}
+            assert [r.get("retried", False) for r in rows] == [False, True, False]
+        elif mode == "crash_always":
+            assert picked == [o[1]] and calls == [[_tag(o[0])]] * 3 + [[_tag(o[1])]] * 2 and meshes == [320, 640, 640, 320, 640]
+            assert K["ref_retried"] == 1 and K["ref_no_verdict"] == 1 and K["rejected"] == 1 and K["stop"] == "k"
+            assert tot["why"]["640×96 сбой: процесс ccx снят (код < 0)"] == 1
+        else:
+            assert picked == [o[1]] and calls == [[_tag(o[0])]] * 2 + [[_tag(o[1])]] * 2 and meshes == [320, 640, 320, 640]
+            assert K["ref_retried"] == 0 and K["ref_no_verdict"] == 1
+            assert tot["why"] == {"640×96 диск 1: ворота расчёта не пройдены или сбой": 1}
+        recs_cells = {int(r["cell"]) for r in rows if not r.get("retried")}
+        assert o[0] in recs_cells
+
+
+def test_ccx_workers_memory_cap():
+    """процессов вердикта — не больше, чем помещается в память (640×96 — CCX_GB_640 на процесс, 04.12 расчёт ccx на ней убит по
+    памяти; 320×48 — вчетверо меньше); память неизвестна — сколько дано"""
+    import evo_turb_v2 as E
+    assert E.ccx_workers(64, (640, 96), avail_gb=10.0) == 3 and E.ccx_workers(64, (320, 48), avail_gb=10.0) == 13
+    assert E.ccx_workers(4, (320, 48), avail_gb=100.0) == 4 and E.ccx_workers(8, (640, 96), avail_gb=1.0) == 1
+    assert E.ccx_workers(4, (640, 96), avail_gb=None) in range(1, 5)
+
+
+def test_elite_records_feasible_from_ccx(T2, monkeypatch):
+    """записи элит с вердиктом: feasible — отбор И CalculiX 320×48 И эталон 640×96 (если был); без строки вердикта — недопустима
+    (статус не повышается); feasible_fast — колонкой. Мутация «feasible — по быстрой оценке» — тест падает (FIXTURE-оценка)"""
+    import evo_turb_v2 as E
+    A, feasK = _ccx_archive_FIXTURE(n_k=4, n_u=0)
+    monkeypatch.setattr(E, "evaluate", lambda comp, g, want_geom=False: dict(f=90.0, d=[3.0, 60.0, 400.0, 2.0, 10.0], feasible=True,
+                                                                            meta=dict(cool="K", nst=4, why=None)))
+    c0, c1, c2, c3 = feasK
+    rows = [dict(cell=c0, check="main", passed=True, mesh=[320, 48]), dict(cell=c0, check="ref", passed=False, mesh=[640, 96]),
+            dict(cell=c1, check="main", passed=True, mesh=[320, 48]), dict(cell=c2, check="main", passed=False, mesh=[320, 48]),
+            dict(cell=c3, check="main", passed=None, mesh=[320, 48])]
+    recs = E.elite_records("turb2", A, [(c, False) for c in feasK], rows)
+    assert [r["feasible"] for r in recs] == [False, True, False, False] and all(r["feasible_fast"] for r in recs)
+    assert all(r["admissible_by"] == "ccx" for r in recs) and recs[0]["ccx_ref"]["passed"] is False
+    assert E.elite_records("turb2", A, [(c1, False)], [])[0]["feasible"] is False                  # вердикта нет — недопустима
+    r0 = E.elite_records("turb2", A, [(c1, False)])[0]                # без --ccx при отборе "select": допустимость не решена
+    assert T2.DISK_MODE == "select" and r0["feasible"] is None and r0["candidate"] is True and r0["admissible_by"] == "none"
+    assert r0["feasible_fast"] is True
+    monkeypatch.setattr(T2, "DISK_MODE", "fast")                      # прежний смысл (вердикт быстрой оценкой) — как раньше
+    r1 = E.elite_records("turb2", A, [(c1, False)])[0]
+    assert r1["feasible"] is True and r1["admissible_by"] == "fast_select" and r1["candidate"] is None
+
+
+def test_part_ccx_verdict_decides_admissibility(T2, tmp_path, monkeypatch):
+    """part --ccx (мини-масштаб, 1 остров, затравка): допустимость элит части решает CalculiX — элита с отказом вердикта (FIXTURE:
+    отказ у первой проверенной элиты каждого класса — лучшей по отбору) не допустима и не выбрана, её заменяет следующая элита
+    ниши; основная сетка 320×48, эталон 640×96 — у первой допустимой класса; сводка в part_*_summary.json и ccx_verdict_*.json.
+    Мутации «part без вердикта» (select_elites) или «feasible по быстрой оценке» — тест падает: быстрый отбор того же архива
+    выбирает отвергнутую"""
+    import evo_turb_v2 as E
+    import turb_v2_ccx as TC
+    monkeypatch.setattr(E, "SCRATCH", str(tmp_path / "scratch"))
+    seen, first, islands_done = [], {}, []
+    k_sub = E.CONFIG["archive"]["k_sub"]["mini"]
+    out = tmp_path / "part"
+
+    def verdict(items, workers=1, mesh=(320, 48)):
+        islands_done.append((out / "part_turb2full_000.json").exists())
+        res = []
+        for g, t, prof in items:
+            seen.append((t, tuple(mesh)))
+            comp, cell = t.rsplit("-", 1)
+            key = (comp, int(cell) // k_sub // 3)
+            ok = tuple(mesh) != (320, 48) or first.setdefault(key, t) != t
+            res.append(dict(tag=t, passed=ok, passed_disks=ok, feasible_fast=True, why=None if ok else "диск 1: ресурс FIXTURE",
+                            mesh=list(mesh), life_curve="min2", life_factor=2.0, disks=[]))
+        return res
+    monkeypatch.setattr(TC, "verdict_elites", verdict)
+    E.main(["part", "--part", "0", "--n-parts", "1", "--n-islands", "1", "--comps", "turb2,turb2full", "--evals", "64", "--scale", "mini",
+            "--k", "2", "--workers", "1", "--ccx", "--out", str(out)])
+    el = json.load(open(out / "elites_turb2_part000.json", encoding="utf-8"))["elites"]
+    summ = json.load(open(out / "part_000_summary.json", encoding="utf-8"))["comps"]["turb2"]["ccx"]
+    vf = json.load(open(out / "ccx_verdict_turb2_part000.json", encoding="utf-8"))
+    assert islands_done and all(islands_done)          # вердикт — после островов всех компонентов (срок островов не отнимается)
+    seen = [x for x in seen if x[0].startswith("turb2-")]
+    ok = [e for e in el if e["feasible"]]
+    rejected = {t for (comp, _), t in first.items() if comp == "turb2"}
+    n_cls = sum(1 for c in summ["by_class"].values() if c["checked"] >= 1)     # классы с допустимыми по отбору (с СА по min2 — K и K2)
+    assert ok and len(rejected) == n_cls >= 2 and all(e["id"] not in rejected and e["ccx_verdict"]["passed"] is True
+                                                      and not e["near_feasible"] for e in ok)
+    assert all(not e["feasible"] and e["near_feasible"] for e in el if e["id"] in rejected)
+    for cl, c in summ["by_class"].items():          # класс с одним кандидатом — отвергнут, кандидаты кончились; иначе — замена
+        if c["candidates"] >= 2:
+            assert c["selected"] >= 1 and c["stop"] in ("k", "exhausted") and c["failed"] == 1, cl
+        elif c["candidates"] == 0:                  # класс без допустимых по отбору (U: газ перед СА1 выше предела min2)
+            assert c["checked"] == 0 and c["selected"] == 0 and c["stop"] == "no_fast_feasible", cl
+        else:
+            assert c["candidates"] == 1 and c["selected"] == 0 and c["stop"] == "exhausted" and c["near"] == 1, cl
+    assert any(c["candidates"] >= 2 for c in summ["by_class"].values())
+    assert {m for _, m in seen} == {(320, 48), (640, 96)}
+    ref = [t for t, m in seen if m == (640, 96)]
+    assert len(ref) == len({e["cls"] for e in ok})                         # эталон — у первой допустимой каждого класса
+    t = summ["total"]
+    assert t["checked"] == sum(1 for _, m in seen if m == (320, 48)) and t["failed"] >= 1 and t["selected"] == len(ok)
+    assert t["why"].get("диск 1: ресурс FIXTURE", 0) == t["failed"] and len(vf["rows"]) == len(seen)
+    assert json.load(open(out / "part_000_summary.json", encoding="utf-8"))["comps"]["turb2"]["elites_feasible"] == len(ok)
+    # тот же архив быстрым отбором: среди первых k класса есть отвергнутая CalculiX — значит, вердикт поменял выбор
+    arch = E.archive_from_dict(json.load(open(out / "part_turb2_000.json", encoding="utf-8"))["archive"], E.make_archive("turb2", "mini").C)
+    fast = [_tag(c) for c, near in E.select_elites("turb2", arch, 2) if not near]
+    assert rejected <= set(fast) and set(fast) != {e["id"] for e in ok}
+
+
+def test_verdict_life_curve_column(T2):
+    """кривая ресурса (решение 04.12 (2)): вердикт решает по минимальной ×2, типовая — колонкой (life_typical_*, passed_*_typical),
+    не решает: диск 20 000 ч по минимальной (40 000 по типовой) — отказ при passed_disks_typical True (FIXTURE-диски)"""
+    import evo_turb_v2 as E
+    import turb_v2_ccx as TC
+    disks = [dict(stage=1, life_curve_h=2.0e4, life_h=4.0e4, burst=1.5, passed=False, passed_typical=True, why="ресурс"),
+             dict(stage=2, life_curve_h=1.0e6, life_h=2.0e6, burst=1.7, passed=True, passed_typical=True, why=None)]
+    r = dict(feasible=True, f=90.0, meta=dict(cool="U", nst=2, why=None))
+    v = TC._verdict_record("FIXTURE", "simple", r, disks, (320, 48), (80, 12))
+    assert v["passed"] is False and v["passed_disks_typical"] is True and v["ccx_life_typical_min_h"] == 4.0e4
+    b = E.verdict_brief(dict(v, check="main"))
+    assert b["passed"] is False and b["passed_disks_typical"] is True and b["life_typical_min_h"] == pytest.approx(4.0e4)
+    assert b["life_curve"] == T2.LIFE_CURVE == "min2" and b["disks"][0]["life_typical_h"] == pytest.approx(4.0e4)
+    g = T2.upgrade_genome(json.load(open(E.SEEDS_V2, encoding="utf-8"))["seeds"][0]["g"])
+    m = E.slim_meta(T2.evaluate(g, "simple")["meta"])
+    assert all(s["life_curve_h"] == pytest.approx(s["life_h"] / 2) and s["disk_life_curve_h"] == pytest.approx(s["disk_life_h"] / 2)
+               for s in m["stages"])
+
+
+def test_verdict_disk_min_curve_FIXTURE(T2, monkeypatch, tmp_path):
+    """вердикт диска (turb_v2_ccx.verdict_disk) — по кривой ресурса: CalculiX (подменён: местный ресурс 40 000 ч по типовой кривой
+    на всех трёх полях) при минимальной ×2 — 20 000 ч < 25 000: отказ «ресурс», колонкой passed_typical True; переключатель
+    LIFE_CURVE "typical" — проходит; запас по разрушению ниже BURST_MIN — отказ «разрушение»; ворота расчёта — без вердикта (None).
+    Мутация «вердикт по типовой кривой» — тест падает. Тепловой расчёт и ccx подменены (FIXTURE): CalculiX не нужен"""
+    import types
+    import turb_v2_ccx as TC
+    life, burst, gate = [4.0e4], [1.5], [True]
+    fake = types.SimpleNamespace(
+        envelope_members=lambda bc: {"rimhi": {}, "hx05": {}},
+        solve=lambda case, bc, workdir=None, keep=False: dict(quality=dict(passed=gate[0]), flags=[],
+                                                               summary=dict(T_rim_mid_C=600.0, T_hub_mid_C=450.0, T_max_C=610.0)),
+        apply_field=lambda case, th, label: case)
+    monkeypatch.setattr(TC, "_dt", lambda: fake)
+    monkeypatch.setattr(TC, "WORK", str(tmp_path))
+    monkeypatch.setattr(TC, "disk_case", lambda dk, rpm, tag, mesh: dict(name=tag, mesh=dict(nr=mesh[0], nz=mesh[1])))
+    monkeypatch.setattr(TC.DK, "run_case", lambda case, workdir=None, keep=False: dict(
+        creep=dict(local_min_h=life[0]), burst=dict(margin=burst[0]), quality=dict(passed=True)))
+    dk = dict(inserted=True, r=np.array([0.0, 0.2]), p_rim_MPa=100.0, T_rim_C=700.0, life=1.0e5)
+    st = dict(stage=1, cooled=False, T_metal_C=800.0, x_rot=0.0, p03=5.0e5, Dm=0.6)
+    P = dict(n=12000.0, W_air=20.0, T3=700.0)
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert T2.LIFE_CURVE == "min2" and v["life_curve_h"] == pytest.approx(2.0e4) and v["life_h"] == pytest.approx(4.0e4)
+    assert v["passed"] is False and v["passed_typical"] is True and v["why"] == "ресурс"
+    monkeypatch.setattr(T2, "LIFE_CURVE", "typical")
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert v["passed"] is True and v["life_curve_h"] == pytest.approx(4.0e4)
+    burst[0] = 1.2
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert v["passed"] is False and v["why"] == "разрушение"
+    burst[0], gate[0] = 1.5, False
+    assert TC.verdict_disk("FIXTURE", dk, st, P)["passed"] is None
+
+
+def test_verify_seeds_fallback():
+    """затравка: отвергнутый CalculiX кандидат слоя заменяется следующим, до k прошедших или tries (FIXTURE)"""
+    import evo_turb_v2 as E
+    ranked = {"K-4": [dict(id=f"seed-K-4-{i}", g=[0.5] * 27, rank_in_slab=i, cool="K", nst=4) for i in range(6)],
+              "U-3": [dict(id=f"seed-U-3-{i}", g=[0.5] * 27, rank_in_slab=i, cool="U", nst=3) for i in range(2)]}
+    verdict, calls = _verdict_FIXTURE({"seed-K-4-0", "seed-K-4-3", "seed-K-4-5"})
+    seeds, rows = E.verify_seeds(ranked, k=2, workers=1, tries=6, verdict=verdict)
+    assert [s["id"] for s in seeds] == ["seed-K-4-0", "seed-K-4-1"] and [s["id_search"] for s in seeds] == ["seed-K-4-0", "seed-K-4-3"]
+    assert calls == [["seed-K-4-0", "seed-K-4-1"], ["seed-K-4-2"], ["seed-K-4-3"], ["seed-U-3-0", "seed-U-3-1"]]
+    assert all(s["ccx_verdict"]["passed"] for s in seeds) and len(rows) == 6
+
+
+def test_verdict_merge_picks_first_k_passed(tmp_path):
+    """сборка частей вердикта: полнота (пропуск части, чужой файл — отказ), по классу — первые k прошедших в порядке rank_in_class;
+    части другого кода (code_hash) или по другому содержимому файла кандидатов с тем же именем (source_sha256) — отказ (ревью
+    04.12); --out-elites — файл элит, где feasible только у выбранных прошедших (FIXTURE)"""
+    import hashlib
+    import evo_turb_v2 as E
+    import turb_v2_ccx as TC
+    el = tmp_path / "cand-FIXTURE.json"
+    ids = [f"turb2-{i:04d}" for i in range(8)]
+    els = [dict(id=i, cls="K" if j < 5 else "K2", rank_in_class=(j if j < 5 else j - 5), meta=dict(cool="K")) for j, i in enumerate(ids)]
+    el.write_text(json.dumps(dict(elites=els)), encoding="utf-8")
+    ok = {"turb2-0001", "turb2-0003", "turb2-0004", "turb2-0007"}
+
+    sha = hashlib.sha256(el.read_bytes()).hexdigest()
+    code = E.code_hash()
+
+    def write(d, parts, src="cand-FIXTURE.json", sha_=None, code_=None):
+        os.makedirs(d, exist_ok=True)
+        for p in parts:
+            rows = [dict(tag=e["id"], cls=e["cls"], rank_in_class=e["rank_in_class"], passed=e["id"] in ok, feasible_fast=True,
+                         passed_disks=e["id"] in ok, why=None, ccx_life_curve_min_h=1.0) for e in els[p::3]]
+            (d / f"verdict_cand-FIXTURE_p{p:03d}.json").write_text(json.dumps(dict(
+                source=src, part=p, n_parts=3, rows=rows, source_sha256=sha_ or sha,
+                code_hash=(code_(p) if callable(code_) else code_) or code)), encoding="utf-8")
+    write(tmp_path / "ok", range(3))
+    res = TC.verdict_merge([str(tmp_path / "ok")], 3, str(el), k=2, out_elites=str(tmp_path / "out-FIXTURE.json"))
+    assert res["report"]["complete"] and res["chosen"] == ["turb2-0001", "turb2-0003", "turb2-0007"]
+    out = json.load(open(tmp_path / "out-FIXTURE.json", encoding="utf-8"))
+    assert [e["id"] for e in out["elites"] if e["feasible"]] == res["chosen"] and all(e["admissible_by"] == "ccx" for e in out["elites"])
+    assert out["verdict"]["source_sha256"] == sha and out["verdict"]["code_hash"] == code
+    write(tmp_path / "code", range(3), code_=lambda p: "other-code-FIXTURE" if p == 1 else None)     # одна часть — другим кодом
+    with pytest.raises(ValueError, match="'code_mismatch': True"):
+        TC.verdict_merge([str(tmp_path / "code")], 3, str(el))
+    write(tmp_path / "code2", range(3), code_="other-code-FIXTURE")                                  # все — не текущим кодом
+    with pytest.raises(ValueError):
+        TC.verdict_merge([str(tmp_path / "code2")], 3, str(el))
+    assert TC.verdict_merge([str(tmp_path / "code2")], 3, str(el), check_code=False)["report"]["complete"]
+    write(tmp_path / "sha", range(3), sha_="0" * 64)                                                 # файл кандидатов перегенерирован
+    with pytest.raises(ValueError, match=r"'source_sha_mismatch': \[0, 1, 2\]"):
+        TC.verdict_merge([str(tmp_path / "sha")], 3, str(el))
+    assert res["by_class"]["K"]["rejected_by_ccx"] == 2 and [x["tag"] for x in res["by_class"]["K"]["skipped_before_last_chosen"]] == ["turb2-0000", "turb2-0002"]
+    write(tmp_path / "miss", (0, 2))
+    with pytest.raises(ValueError):
+        TC.verdict_merge([str(tmp_path / "miss")], 3, str(el))
+    write(tmp_path / "foreign", range(3), src="other-FIXTURE.json")
+    with pytest.raises(ValueError):
+        TC.verdict_merge([str(tmp_path / "foreign")], 3, str(el))
+
+
+def test_switch_review_recorded(T2):
+    """«сумма прячет потерю» (turb_v2_switches.json, evo_turb_v2.py switches): ступени решений 04.12 по одному над прежними
+    затравками и элитами; ступень «модель сейчас» — та, чьи переключатели равны умолчаниям модуля и без рычага (пересчёт части
+    строк совпадает); счётчики «хуже/лучше, перестали/стали проходить отбор» согласованы со строками. Счёт — только отбор
+    (быстрая оценка): поле pass_select, не feasible (ревью 04.12: допустимость решает вердикт CalculiX)"""
+    import evo_turb_v2 as E
+    p = os.path.join(HERE, "turb_v2_switches.json")
+    if not os.path.exists(p):
+        pytest.fail("нет turb_v2_switches.json (evo_turb_v2.py switches; закоммитить вместе с README)")
+    d = json.load(open(p, encoding="utf-8"))
+    steps = d["steps"]
+    assert [s["name"] for s in steps] == [s[0] for s in E.SWITCHES]
+    assert d["inputs"]["seeds"] == 15 and d["inputs"]["elites"] >= 1
+    assert all("feasible" not in s and all("feasible" not in r for r in s["rows"]) for s in steps)
+    for prev, cur in zip(steps, steps[1:]):
+        pr = {r["id"]: r for r in prev["rows"]}
+        lost = sum(1 for r in cur["rows"] if pr[r["id"]]["pass_select"] and not r["pass_select"])
+        gained = sum(1 for r in cur["rows"] if r["pass_select"] and not pr[r["id"]]["pass_select"])
+        worse = sum(1 for r in cur["rows"] if r["f"] < pr[r["id"]]["f"] - 1e-9)
+        assert cur["vs_prev"]["lost_select"] == lost and cur["vs_prev"]["gained_select"] == gained and cur["vs_prev"]["worse"] == worse
+        assert cur["pass_select"] - prev["pass_select"] == gained - lost
+    now = [s for s in steps if (s["disk_mode"], s["life_curve"], s["disk_rim"], s["ngv_limit"], s["lm_cool"])
+           == (T2.DISK_MODE, T2.LIFE_CURVE, T2.DISK_RIM, T2.NGV_LIMIT, None)]
+    assert len(now) == 1 and "модель сейчас" in now[0]["name"], [s["name"] for s in steps]
+    now = now[0]
+    sd = json.load(open(E.SEEDS_V2, encoding="utf-8"))
+    gid = dict(zip(sd["starts_ids"], sd["starts"]))
+    for r in now["rows"][:3]:
+        rr = T2.evaluate(T2.upgrade_genome(gid[r["id"]]), "simple")
+        assert rr["f"] == pytest.approx(r["f"], abs=1e-6) and rr["feasible"] == r["pass_select"]  # в файле — 11 значащих цифр
+
+
+# =========================================================================== ревью 04.12 вечера
+
+
+def test_ngv_limit_min2(T2, monkeypatch):
+    """СА по решению 04.12 (2) (NGV_LIMIT "min2", ревью: металл 1000 °C — 238 ч по минимальной кривой при 90 МПа): предел металла —
+    t_allow_C(90 МПа, 25 000·2 ч), подбор воздуха охлаждаемого СА — на 1,25·25 000·2 ч; неохлаждаемый СА — газ перед ним не выше
+    предела; у охлаждаемого — ограничение «ресурс СА» по металлу при фактическом воздухе. "t1000" — прежний смысл. Мутации «предел
+    1000 °C при min2» или «без ограничения ресурс СА» — тест падает"""
+    lm = T2.lmp_fast()
+    lim, size = T2.ngv_metal_C("min2")
+    assert lim == pytest.approx(T2.t_allow_C(lm, T2.SIG_NGV_MPA, T2.LIFE_H * T2.LIFE_FACTOR_MIN), abs=1e-9) and size < lim < 1000.0
+    assert lm.life_h_cap(T2.SIG_NGV_MPA, lim)[0] / T2.LIFE_FACTOR_MIN == pytest.approx(T2.LIFE_H, rel=1e-3)
+    assert lm.life_h_cap(T2.SIG_NGV_MPA, 1000.0)[0] / T2.LIFE_FACTOR_MIN < 0.02 * T2.LIFE_H            # 1000 °C: сотни часов
+    assert T2.ngv_metal_C("t1000") == (1000.0, 1000.0)
+    with pytest.raises(ValueError):
+        T2.ngv_metal_C("typo")
+    gu = T2.baseline_genes("U", 3)                              # неохлаждаемый СА: газ перед СА1 — T41 точки (1000 °C)
+    r1, r2 = T2.evaluate(gu, "simple", ngv_limit="t1000"), T2.evaluate(gu, "simple", ngv_limit="min2")
+    why1, why2 = r1["meta"].get("why") or "", r2["meta"].get("why") or ""
+    assert "газ перед неохлаждаемым СА1" not in why1 and "газ перед неохлаждаемым СА1" in why2 and not r2["feasible"]
+    assert r2["meta"]["ngv_limit"] == "min2" and r2["meta"]["T_ngv_allow_C"] == pytest.approx(lim)
+    gk = T2.baseline_genes("K", 3)                              # охлаждаемый СА1: воздуха больше, металл не выше предела подбора
+    k1, k2 = T2.evaluate(gk, "simple", ngv_limit="t1000"), T2.evaluate(gk, "simple", ngv_limit="min2")
+    assert k2["meta"]["x_ngv"][0] > k1["meta"]["x_ngv"][0]
+    s1 = k2["meta"]["stages"][0]
+    # подбор — на T подбора (1,25·срок) по газу прошлого прохода (3 прохода; у K3 при min2 невязка воздуха 1,4e-3 > 1e-3); металл и
+    # ресурс СА — по воздуху, который фактически стоит в итоговом проходе: между T подбора и пределом, ресурс ≥ 25 000 ч
+    K_ngv = T2.cooling_K()[0]
+    Tg, Tc, x = s1["T_gas_ngv_C"], T2.point()["T3"] - 273.15, k2["meta"]["x_ngv"][0]
+    assert s1["T_ngv_metal_C"] == pytest.approx(Tg - x / (K_ngv + x) * (Tg - Tc), abs=1e-9)
+    assert size - 5.0 < s1["T_ngv_metal_C"] <= lim and s1["ngv_life_min_curve_h"] >= T2.LIFE_H
+    assert not any(w.startswith("ресурс СА") for w in (k2["meta"].get("why") or "").split("; "))
+    monkeypatch.setattr(T2, "ngv_metal_C", lambda rule=None: (lim, 1000.0) if (rule or T2.NGV_LIMIT) == "min2" else (1000.0, 1000.0))
+    k3 = T2.evaluate(gk, "simple", ngv_limit="min2")           # воздух подобран на 1000 °C — металл выше предела: «ресурс СА1»
+    assert any(w.startswith("ресурс СА1") for w in (k3["meta"].get("why") or "").split("; ")) and not k3["feasible"]
+    assert k3["meta"]["stages"][0]["ngv_life_min_curve_h"] < T2.LIFE_H
+
+
+def test_rim_rule_dt4_matches_file(T2):
+    """правило обода dt4 (ревью 04.12 вечера): числа RIM_RULE — из turb_v2_rim_rule.json (c0, c1 округлены вверх, опора — диапазон
+    T лопатки категории), правило файла воспроизводится build_rim_rule по его строкам, на данных правило не ниже теплового расчёта
+    (наибольшее из трёх полей d9) ни у одного диска; формула disk_rim_C "dt4" = turb_v2_ccx.rim_rule_T, не выше T лопатки и T_rel;
+    другая точка (T3) — отказ. Нет файла — отказ"""
+    import turb_v2_ccx as TC
+    p = os.path.join(HERE, "turb_v2_rim_rule.json")
+    if not os.path.exists(p):
+        pytest.fail("нет turb_v2_rim_rule.json (turb_v2_ccx.py rim-rule --write; закоммитить вместе с turb_v2.py)")
+    d = json.load(open(p, encoding="utf-8"))
+    rb = TC.build_rim_rule(d["rows"])
+    Tc = T2.point()["T3"] - 273.15
+    assert set(T2.RIM_RULE) == set(TC.RIM_CATS) == set(d["rule"])
+    for cat in TC.RIM_CATS:
+        f, c = d["rule"][cat], T2.RIM_RULE[cat]
+        assert rb[cat]["c0"] == pytest.approx(f["c0"], abs=1e-9) and rb[cat]["c1"] == pytest.approx(f["c1"], abs=1e-12), cat
+        assert f["c0"] <= c["c0"] < f["c0"] + 0.01 + 1e-9 and f["c1"] <= c["c1"] < f["c1"] + 1e-5 + 1e-12, cat
+        assert c["tb"] == pytest.approx(tuple(f["T_blade_range_C"]), abs=0.1) and f["n"] >= 30 and f["T_cool_C"] == [c["tc"]]
+        assert abs(c["tc"] - Tc) < 0.5 and f["conservatism_K"]["min"] >= -1e-9
+        for r in d["rows"]:
+            if r["cat"] != cat or not r["gate"]:
+                continue
+            T, ex = T2.disk_rim_C(r["T_blade_C"], 1e9, r["cooled"], "dt4", inserted=r["inserted"])
+            assert T >= r["T_rim_max_C"] - 1e-9 and not ex, (cat, r["tag"])
+            assert T == pytest.approx(TC.rim_rule_T(c, r["T_blade_C"], Tc), abs=1e-12)
+    hi = T2.RIM_RULE["inserted_cooled"]["tb"][1]
+    assert T2.disk_rim_C(hi + 5.0, 1e9, True, "dt4", inserted=True, with_hot=True)[1:] == (True, True)
+    assert T2.disk_rim_C(500.0, 1e9, True, "dt4", inserted=True, with_hot=True)[1:] == (True, False)
+    assert T2.disk_rim_C(800.0, 500.0, True, "dt4", inserted=True)[0] == 500.0
+    assert T2.disk_rim_C(450.0, 1e9, False, "dt4", inserted=False)[0] <= 450.0
+    with pytest.raises(ValueError):
+        T2.disk_rim_C(800.0, 900.0, True, "typo")
+
+
+def test_rim_rule_hot_side_out_of_support_is_infeasible(T2, monkeypatch):
+    """dt4: T лопатки выше опоры правила категории — по отбору недопустимо («обод диска k вне опоры правила»), ниже — только
+    пометка disk_rim_extrap; "dt" — без такого ограничения. Мутация «вне опоры — только пометка» — тест падает"""
+    import evo_turb_v2 as E
+    d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
+    g = T2.upgrade_genome(d["seeds"][0]["g"])
+    r0 = T2.evaluate(g, "simple")
+    assert not any("вне опоры правила" in w for w in (r0["meta"].get("why") or "").split("; "))
+    rr = {k: dict(v, tb=(v["tb"][0], 300.0)) for k, v in T2.RIM_RULE.items()}
+    monkeypatch.setattr(T2, "RIM_RULE", rr)
+    r1 = T2.evaluate(g, "simple")
+    why = (r1["meta"].get("why") or "").split("; ")
+    assert not r1["feasible"] and any(w.startswith("обод диска 1 вне опоры правила") for w in why)
+    assert not any("вне опоры правила" in w for w in (T2.evaluate(g, "simple", disk_rim="dt")["meta"].get("why") or "").split("; "))
+
+
+def test_novelty_lm_cool_only_for_cooled(T2):
+    """признак новизны lm_cool (ревью 04.12): у класса U ген не действует на оценку — и в новизне ноль (элиты U, одинаковые
+    физически, не «непохожи» по нему); у охлаждаемых — lm_cool/2"""
+    pu = T2.decode(T2.baseline_genes("U", 3))
+    pk = T2.decode(T2.baseline_genes("K", 3))
+    d = [0.0, 60.0, 400.0, 2.0, 10.0]
+    for lm in (0.0, 0.8, 1.6):
+        assert T2.novelty_vector(dict(pu, lm_cool=lm), d, 3, "U")[-1] == 0.0
+        assert T2.novelty_vector(dict(pk, lm_cool=lm), d, 3, "K")[-1] == pytest.approx(lm / 2.0)
+    a = T2.novelty_vector(dict(pu, lm_cool=0.0), d, 3, "U")
+    b = T2.novelty_vector(dict(pu, lm_cool=1.5), d, 3, "U")
+    assert np.array_equal(a, b)
+
+
+def test_select_mode_requires_select_table(T2, monkeypatch, tmp_path):
+    """DISK_MODE "select" без таблицы отбора — отказ (ревью 04.12: молча шла единая поправка пика — другой отбор при том же режиме);
+    "fast" таблицу отбора не требует"""
+    monkeypatch.setattr(T2, "SELECT_JSON", str(tmp_path / "нет-FIXTURE.json"))
+    monkeypatch.setattr(T2, "_CAL", {})
+    monkeypatch.setattr(T2, "DISK_MODE", "select")
+    with pytest.raises(FileNotFoundError):
+        T2.disk_ktable()
+    monkeypatch.setattr(T2, "_CAL", {})
+    monkeypatch.setattr(T2, "DISK_MODE", "fast")
+    assert T2.disk_ktable()[0] is not None
+
+
+def test_cached_verdict_key(T2, monkeypatch):
+    """кэш вердикта (--verdict-cache): строка берётся, только если тот же геном, тот же хэш кода прогона (code_hash — модель,
+    turb_v2_ccx.py, disc_thermal.py), кривая, правило обода, сетка прочности и тепловая сетка (ревью 04.12: сверялись только хэш
+    модели, кривая и обод). FIXTURE: подменённый вердикт"""
+    import evo_turb_v2 as E
+    import turb_v2_ccx as TC
+    g = [0.5] * len(T2.GENE_NAMES)
+    base = dict(g=g, code_hash=E.code_hash(), model_hash=T2.model_hash(), life_curve=T2.LIFE_CURVE, disk_rim=T2.DISK_RIM,
+                mesh=list(TC.MESH_REF), th_mesh=list(TC.TH_MESH), passed=True, tag="old-FIXTURE")
+    calls = []
+
+    def verdict(items, workers=1):
+        calls.append([t for _, t, _ in items])
+        return [dict(tag=t, passed=False) for _, t, _ in items]
+    for change, hit in ((dict(), True), (dict(code_hash="other-FIXTURE"), False), (dict(model_hash="other-FIXTURE"), False),
+                        (dict(life_curve="typical"), False), (dict(disk_rim="dt"), False), (dict(mesh=[640, 96]), False),
+                        (dict(th_mesh=[40, 6]), False), (dict(g=[0.4] * len(g)), False)):
+        calls.clear()
+        run = E.cached_verdict([dict(base, **change)], verdict=verdict)
+        out = run([(np.asarray(g), "new-FIXTURE", "simple")])
+        assert (run.stats["hit"], run.stats["miss"]) == ((1, 0) if hit else (0, 1)), change
+        assert out[0]["passed"] is hit and out[0]["tag"] == "new-FIXTURE" and (calls == []) == hit
+        if not hit:
+            assert out[0]["code_hash"] == E.code_hash() and out[0]["g"] == [float(x) for x in g]
+
+
+def test_disc_bc_flows(T2):
+    """граничные условия вердикта (disc_bc) по решениям владельца 04.12: продувка всегда (3, d1); ротор с охлаждением лопаток — весь
+    воздух ротора по F1 и продувка 0,25 % G по F3 (d10); без охлаждения ротора — 0,5 % G поровну (d2); воздух — T3; φ замка 0,35,
+    блиск — 1; ребро 0,03·Dm; конец ребра — T металла лопатки"""
+    import turb_v2_ccx as TC
+    P = dict(n=12000.0, W_air=20.0, T3=700.0)
+    st = dict(stage=1, cooled=True, x_rot=0.023, T_metal_C=850.0, p03=6.0e5, Dm=0.5)
+    bc = TC.disc_bc(dict(inserted=True), st, P)
+    assert bc["m_face_F1_kg_s"] == pytest.approx(0.023 * 20.0) and bc["m_face_F3_kg_s"] == pytest.approx(0.0025 * 20.0)
+    assert bc["purge"] is True and bc["cooled_rotor"] is True and bc["phi_att"] == 0.35 and bc["blisk"] is False
+    assert bc["T_cool_C"] == pytest.approx(700.0 - 273.15) and bc["T_platform_C"] == 850.0 and bc["L_att_m"] == pytest.approx(0.015)
+    bu = TC.disc_bc(dict(inserted=False), dict(st, cooled=False, x_rot=0.0), P)
+    assert bu["m_face_F1_kg_s"] == pytest.approx(0.0025 * 20.0) == bu["m_face_F3_kg_s"]
+    assert bu["purge"] is True and bu["cooled_rotor"] is False and bu["phi_att"] == 1.0 and bu["blisk"] is True
+    assert TC.PURGE_G == pytest.approx(0.005) and TC.ENV_TAGS == ("central", "rimhi", "hx05")
+    assert TC.rim_cat(True, True) == "inserted_cooled" and TC.rim_cat(False, False) == "blisk_uncooled"
+
+
+def test_verdict_disk_members_and_governing_FIXTURE(T2, monkeypatch, tmp_path):
+    """вердикт диска (verdict_disk): три поля огибающей d9 — центральная, «обод горячее», h × 0,5 — с граничными условиями disc_bc
+    (члены огибающей — поверх них), решает наименьший ресурс и наименьший запас, T обода — наибольшее (FIXTURE: тепловой расчёт и
+    ccx подменены; ресурс по полю — из пути задачи)"""
+    import types
+    import turb_v2_ccx as TC
+    seen = {}
+    life = {"central": 9.0e5, "rimhi": 3.0e5, "hx05": 6.0e5}
+    burst = {"central": 1.9, "rimhi": 1.8, "hx05": 1.6}
+    trim = {"central": 600.0, "rimhi": 640.0, "hx05": 620.0}
+
+    def tg_of(path):
+        return [t for t in TC.ENV_TAGS if f"{os.sep}{t}{os.sep}" in path + os.sep][0]
+
+    def solve(case, bc, workdir=None, keep=False):
+        t = tg_of(workdir)
+        seen[t] = dict(bc)
+        return dict(quality=dict(passed=True), flags=[], summary=dict(T_rim_mid_C=trim[t], T_hub_mid_C=450.0, T_max_C=trim[t] + 5))
+    fake = types.SimpleNamespace(envelope_members=lambda bc: {"rimhi": dict(phi_att=0.6), "hx05": dict(h_mult=0.5)}, solve=solve,
+                                 apply_field=lambda case, th, label: dict(case, label=label))
+    monkeypatch.setattr(TC, "_dt", lambda: fake)
+    monkeypatch.setattr(TC, "WORK", str(tmp_path))
+    monkeypatch.setattr(TC, "disk_case", lambda dk, rpm, tag, mesh: dict(name=tag, mesh=dict(nr=mesh[0], nz=mesh[1])))
+    monkeypatch.setattr(TC.DK, "run_case", lambda case, workdir=None, keep=False: dict(
+        creep=dict(local_min_h=life[tg_of(workdir)]), burst=dict(margin=burst[tg_of(workdir)]), quality=dict(passed=True)))
+    dk = dict(inserted=True, r=np.array([0.0, 0.2]), p_rim_MPa=100.0, T_rim_C=700.0, life=1.0e5)
+    st = dict(stage=1, cooled=True, T_metal_C=850.0, x_rot=0.02, p03=5.0e5, Dm=0.6)
+    P = dict(n=12000.0, W_air=20.0, T3=700.0)
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert set(v["members"]) == set(seen) == {"central", "rimhi", "hx05"}
+    bc0 = TC.disc_bc(dk, st, P)
+    assert all(seen[t]["m_face_F1_kg_s"] == bc0["m_face_F1_kg_s"] and seen[t]["purge"] for t in seen)
+    assert seen["central"]["phi_att"] == 0.35 and seen["rimhi"]["phi_att"] == 0.6 and seen["hx05"].get("h_mult") == 0.5
+    assert v["life_governed_by"] == "rimhi" and v["life_curve_h"] == pytest.approx(3.0e5 / T2.life_factor())
+    assert v["burst"] == pytest.approx(1.6) and v["T_rim_max_C"] == 640.0 and v["passed"] is True
+
+
+def test_ccx_select_main_mesh_gate_and_crash(T2):
+    """основная сетка 320×48: ворота расчёта (без кода снятия) — без вердикта, не повторяются, следующая элита ниши; процесс ccx
+    снят (код < 0) — повтор один раз, повтор прошёл — элита выбрана (FIXTURE-архив и подменённый вердикт)"""
+    import evo_turb_v2 as E
+    A, feasK = _ccx_archive_FIXTURE(n_k=4, n_u=0)
+    o = E.class_order(A, feasK, 1)
+    for mode in ("gate_main", "crash_main_once"):
+        calls, meshes, n_main = [], [], {}
+
+        def verdict(items, workers=1, mesh=(320, 48)):
+            calls.append([t for _, t, _ in items])
+            meshes.append(tuple(mesh)[0])
+            assert len(calls) < 20
+            out = []
+            for _, t, _ in items:
+                bad = False
+                if tuple(mesh) == (320, 48) and t == _tag(o[0]):
+                    n_main[t] = n_main.get(t, 0) + 1
+                    bad = mode == "gate_main" or n_main[t] == 1
+                err = "ворота FIXTURE" if mode == "gate_main" else "ccx завершился с ошибкой (код -9); журнал: FIXTURE"
+                out.append(dict(tag=t, passed=None if bad else True, passed_disks=None if bad else True, feasible_fast=True,
+                                why="диск 1: ворота расчёта не пройдены или сбой" if bad else None,
+                                disks=[dict(stage=1, members=dict(central=dict(error=err, gate=False) if bad else dict(seconds=2.0)))]))
+            return out
+        sel, rows, summ = E.ccx_select("turb2", A, k=1, workers=1, verdict=verdict, ref_k=0)
+        K = summ["by_class"]["K"]
+        picked = [c for c, near in sel if not near]
+        if mode == "gate_main":
+            assert picked == [o[1]] and calls == [[_tag(o[0])], [_tag(o[1])]] and meshes == [320, 320]
+            assert K["retried"] == 0 and K["no_verdict"] == 1 and K["passed"] == 1
+            assert not any(r.get("retried") for r in rows)
+        else:
+            assert picked == [o[0]] and calls == [[_tag(o[0])]] * 2 and meshes == [320, 320]
+            assert K["retried"] == 1 and K["no_verdict"] == 0 and [r.get("retried", False) for r in rows] == [True, False]
+
+
+def test_seeds_check_machine_crash_is_not_removal(T2, tmp_path, monkeypatch):
+    """seeds-check: расчёт 640×96, снятый сигналом (нехватка памяти, код < 0), — один повтор; снят и после него — --write не
+    меняет файл (04.12: три ccx 640×96 сняты ядром по памяти, и затравки убирались как не прошедшие); настоящий отказ
+    (passed False) по-прежнему убирает затравку (FIXTURE: подменённый _check_job, затравки — из файла)"""
+    import evo_turb_v2 as E
+    import turb_v2_ccx as TC
+    d = json.load(open(E.SEEDS_V2, encoding="utf-8"))
+    sl = {}
+    for s in d["seeds"]:
+        sl.setdefault((s["cool"], s["nst"]), s)
+    seeds = list(sl.values())[:2]
+    for s in seeds:
+        s.pop("ccx_check", None)
+        s["ccx_verdict"] = dict(life_curve_min_h=1e6, disks=[dict(stage=1, life_curve_h=1e6)])
+    path = tmp_path / "seeds_FIXTURE.json"
+    raw = json.dumps(dict(seeds=seeds), ensure_ascii=False)
+    path.write_text(raw, encoding="utf-8")
+    victim = seeds[0]["id"]
+    for mode in ("crash_twice", "crash_once", "fail"):
+        n = {}
+
+        def job(j):
+            kind, tag = j[0], j[1]
+            if kind == "frame":
+                return dict(kind=kind, tag=tag, stage=1, life_curve_h=1e7, passed=True, crashed=False)
+            n[tag] = n.get(tag, 0) + 1
+            if tag.startswith(victim + "_"):
+                if mode == "fail":
+                    return dict(kind=kind, tag=tag, stage=1, life_curve_h=1e3, passed=False, why="ресурс", crashed=False)
+                if mode == "crash_twice" or n[tag] == 1:
+                    return dict(kind=kind, tag=tag, stage=1, life_curve_h=None, passed=None, crashed=True,
+                                errors=["ccx завершился с ошибкой (код -9); журнал: FIXTURE"])
+            return dict(kind=kind, tag=tag, stage=1, life_curve_h=1e6, passed=True, crashed=False)
+        monkeypatch.setattr(TC, "_check_job", job)
+        path.write_text(raw, encoding="utf-8")
+        if mode == "crash_twice":
+            with pytest.raises(RuntimeError, match="снят сигналом"):
+                TC.seeds_check(str(path), workers=1, write=True)
+            assert path.read_text(encoding="utf-8") == raw
+            assert n[f"{victim}_fine_d1"] == 2
+            continue
+        TC.seeds_check(str(path), workers=1, write=True)
+        out = json.load(open(path, encoding="utf-8"))
+        if mode == "crash_once":
+            assert n[f"{victim}_fine_d1"] == 2 and out["removed_by_fine_mesh"] == [] and len(out["seeds"]) == 2
+            assert out["ccx_check"]["fine_checked"] == 2 and out["ccx_check"]["fine_passed"] == 2
+        else:
+            assert n[f"{victim}_fine_d1"] == 1 and out["removed_by_fine_mesh"] == [victim] and len(out["seeds"]) == 1
+    assert TC._killed("ccx (тепло) завершился с ошибкой (код -9); журнал: x") and not TC._killed("ccx завершился с ошибкой (код 2)")

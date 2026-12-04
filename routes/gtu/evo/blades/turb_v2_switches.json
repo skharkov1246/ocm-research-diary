@@ -1,0 +1,2127 @@
+{
+ "cal_hash": "d55fe201066beedbf7728ca1b542ab9921794590432e0523a83a8ea17dedee48",
+ "code_hash_turb_v2": "032da0ec750ed30902864c81615c980bd8ee617079a6c2f8d7471e1be57186f3",
+ "command": "evo_turb_v2.py switches",
+ "counted": "проходят отбор (быстрая оценка): pass_select; вердикта CalculiX у этих точек нет",
+ "date": "2026-12-04",
+ "inputs": {
+  "elites": 13,
+  "seeds": 15,
+  "source_elites": "turb_v2_mini_results.json",
+  "source_seeds": "turb_v2_seeds.json"
+ },
+ "note": "только быстрая оценка (отбор): «проходят отбор» — не «допустимы»; вердикт допустимости — CalculiX дисков (turb_v2_ccx.verdict_elites), он есть только у затравки (turb_v2_seeds.json → ccx_verdict). f не прошедших отбор = −1000 − нарушение: «хуже» у них — нарушение выросло",
+ "select_hash": "deb74be25abf24e3d2e4ce0214f8b4de51985d1b6092bcf39fc9ce870549d32d",
+ "steps": [
+  {
+   "disk_mode": "fast",
+   "disk_rim": "cap750",
+   "life_curve": "typical",
+   "lm_cool": null,
+   "name": "до 04.12: огибающая q 1, запас 1989, типовая кривая, обод ≤ 750 °C, СА ≤ 1000 °C",
+   "ngv_limit": "t1000",
+   "pass_select": 0,
+   "rows": [
+    {
+     "blade_life_curve_min_h": 56713.2574304,
+     "disk_life_curve_min_h": 0.121828247105,
+     "eta": 0.879829515326,
+     "f": -1002.82786232,
+     "id": "seed-U-3-0",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 63490.4960477,
+     "disk_life_curve_min_h": 0.192489089684,
+     "eta": 0.864844476061,
+     "f": -1002.79692655,
+     "id": "seed-U-3-1",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 69520.5047336,
+     "disk_life_curve_min_h": 0.567568350067,
+     "eta": 0.864259679636,
+     "f": -1002.84110415,
+     "id": "seed-U-3-2",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 61563.6094178,
+     "disk_life_curve_min_h": 0.227608136275,
+     "eta": 0.872259316557,
+     "f": -1002.8399641,
+     "id": "seed-U-3-3",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 59598.7708254,
+     "disk_life_curve_min_h": 0.256993892634,
+     "eta": 0.872509837577,
+     "f": -1002.7630215,
+     "id": "seed-U-3-4",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 33517.5325597,
+     "disk_life_curve_min_h": 0.476483200903,
+     "eta": 0.883705162998,
+     "f": -1003.66649171,
+     "id": "seed-K-4-0",
+     "pass_select": false,
+     "why": "нет места для каналов стержня 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 39395.6480015,
+     "disk_life_curve_min_h": 0.552221622368,
+     "eta": 0.888894318092,
+     "f": -1004.30957769,
+     "id": "seed-K-4-1",
+     "pass_select": false,
+     "why": "Rh4",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 43674.9758351,
+     "disk_life_curve_min_h": 0.341599512534,
+     "eta": 0.874478251605,
+     "f": -1003.92565975,
+     "id": "seed-K-4-2",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 35492.2080056,
+     "disk_life_curve_min_h": 0.260142957792,
+     "eta": 0.879321600482,
+     "f": -1003.20649572,
+     "id": "seed-K-4-3",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33198.0539631,
+     "disk_life_curve_min_h": 0.251115339552,
+     "eta": 0.879918395891,
+     "f": -1006.24994318,
+     "id": "seed-K-4-4",
+     "pass_select": false,
+     "why": "Rh3",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30681.9102139,
+     "disk_life_curve_min_h": 0.336395394645,
+     "eta": 0.867284458192,
+     "f": -1003.88763844,
+     "id": "seed-K2-4-0",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34151.6114206,
+     "disk_life_curve_min_h": 0.504399435316,
+     "eta": 0.860087525879,
+     "f": -1003.25792913,
+     "id": "seed-K2-4-1",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34790.0962626,
+     "disk_life_curve_min_h": 0.23763775508,
+     "eta": 0.861112483892,
+     "f": -1003.85864953,
+     "id": "seed-K2-4-2",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33900.3876302,
+     "disk_life_curve_min_h": 0.32288162859,
+     "eta": 0.863206532712,
+     "f": -1003.3064414,
+     "id": "seed-K2-4-3",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 32076.2276431,
+     "disk_life_curve_min_h": 0.663873575208,
+     "eta": 0.861052175073,
+     "f": -1003.31196754,
+     "id": "seed-K2-4-4",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 32073.7560048,
+     "disk_life_curve_min_h": 0.0753278043805,
+     "eta": 0.879836921425,
+     "f": -1002.92582189,
+     "id": "turb2-0017",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30745.1427546,
+     "disk_life_curve_min_h": 0.190729110269,
+     "eta": 0.866422239421,
+     "f": -1002.91648015,
+     "id": "turb2-0031",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 32898.1015658,
+     "disk_life_curve_min_h": 0.411196227863,
+     "eta": 0.87608449444,
+     "f": -1003.1711163,
+     "id": "turb2-0094",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 32734.3933283,
+     "disk_life_curve_min_h": 0.298347934274,
+     "eta": 0.872060726157,
+     "f": -1003.01866498,
+     "id": "turb2-0095",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 41689.9399447,
+     "disk_life_curve_min_h": 0.375433631445,
+     "eta": 0.860113088855,
+     "f": -1003.21839314,
+     "id": "turb2-0129",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30871.8042311,
+     "disk_life_curve_min_h": 0.228572564753,
+     "eta": 0.85813597413,
+     "f": -1003.2120821,
+     "id": "turb2-0142",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 31839.6192216,
+     "disk_life_curve_min_h": 0.0890673676145,
+     "eta": 0.879942136326,
+     "f": -1002.99787306,
+     "id": "turb2full-0016-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 26131.0638368,
+     "disk_life_curve_min_h": 0.206301069723,
+     "eta": 0.867215256657,
+     "f": -1002.99730091,
+     "id": "turb2full-0024-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 32899.7954279,
+     "disk_life_curve_min_h": 0.368553359967,
+     "eta": 0.877410929176,
+     "f": -1003.10284727,
+     "id": "turb2full-0083-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33991.1173789,
+     "disk_life_curve_min_h": 0.157301875654,
+     "eta": 0.863629201975,
+     "f": -1003.0028532,
+     "id": "turb2full-0081-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 32968.309649,
+     "disk_life_curve_min_h": 0.372930816359,
+     "eta": 0.876424182606,
+     "f": -1003.10687532,
+     "id": "turb2full-0095-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 37937.6470839,
+     "disk_life_curve_min_h": 0.352893411133,
+     "eta": 0.859818399532,
+     "f": -1003.23348238,
+     "id": "turb2full-0131-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30798.7014344,
+     "disk_life_curve_min_h": 0.241325382074,
+     "eta": 0.857166294561,
+     "f": -1003.19275388,
+     "id": "turb2full-0143-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    }
+   ],
+   "why_first": {
+    "Rh3 ": 1,
+    "Rh4 ": 1,
+    "нет места": 1,
+    "ресурс диска": 25
+   }
+  },
+  {
+   "disk_mode": "select",
+   "disk_rim": "cap750",
+   "life_curve": "typical",
+   "lm_cool": null,
+   "name": "(1) отбор q 0,99, запас 1 (вердикта CalculiX нет)",
+   "ngv_limit": "t1000",
+   "pass_select": 23,
+   "rows": [
+    {
+     "blade_life_curve_min_h": 56713.2574304,
+     "disk_life_curve_min_h": 99889.2401635,
+     "eta": 0.879829515326,
+     "f": 89.9515232608,
+     "id": "seed-U-3-0",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 63490.4960477,
+     "disk_life_curve_min_h": 65916.9303872,
+     "eta": 0.864844476061,
+     "f": 89.1179657025,
+     "id": "seed-U-3-1",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 69520.5047336,
+     "disk_life_curve_min_h": 83606.0452417,
+     "eta": 0.864259679636,
+     "f": 89.2215218529,
+     "id": "seed-U-3-2",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 61563.6094178,
+     "disk_life_curve_min_h": 76450.3389463,
+     "eta": 0.872259316557,
+     "f": 89.1374431381,
+     "id": "seed-U-3-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 59598.7708254,
+     "disk_life_curve_min_h": 74436.307965,
+     "eta": 0.872509837577,
+     "f": 89.5643847784,
+     "id": "seed-U-3-4",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 33517.5325597,
+     "disk_life_curve_min_h": 27438.9835075,
+     "eta": 0.883705162998,
+     "f": -1000.00121198,
+     "id": "seed-K-4-0",
+     "pass_select": false,
+     "why": "нет места для каналов стержня 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 39395.6480015,
+     "disk_life_curve_min_h": 30517.369276,
+     "eta": 0.888894318092,
+     "f": -1001.30663165,
+     "id": "seed-K-4-1",
+     "pass_select": false,
+     "why": "Rh4",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 43674.9758351,
+     "disk_life_curve_min_h": 24314.8427031,
+     "eta": 0.874478251605,
+     "f": -1000.02840629,
+     "id": "seed-K-4-2",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 35492.2080056,
+     "disk_life_curve_min_h": 28769.5759354,
+     "eta": 0.879321600482,
+     "f": 89.7090941349,
+     "id": "seed-K-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33198.0539631,
+     "disk_life_curve_min_h": 28347.2759946,
+     "eta": 0.879918395891,
+     "f": -1002.28674538,
+     "id": "seed-K-4-4",
+     "pass_select": false,
+     "why": "Rh3",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30681.9102139,
+     "disk_life_curve_min_h": 25395.130869,
+     "eta": 0.867284458192,
+     "f": 89.2469708326,
+     "id": "seed-K2-4-0",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34151.6114206,
+     "disk_life_curve_min_h": 26692.702452,
+     "eta": 0.860087525879,
+     "f": 88.3002570216,
+     "id": "seed-K2-4-1",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34790.0962626,
+     "disk_life_curve_min_h": 25927.8940937,
+     "eta": 0.861112483892,
+     "f": 88.3156268009,
+     "id": "seed-K2-4-2",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33900.3876302,
+     "disk_life_curve_min_h": 25022.8163206,
+     "eta": 0.863206532712,
+     "f": 88.4378735836,
+     "id": "seed-K2-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 32076.2276431,
+     "disk_life_curve_min_h": 22856.9810582,
+     "eta": 0.861052175073,
+     "f": -1000.08672076,
+     "id": "seed-K2-4-4",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 32073.7560048,
+     "disk_life_curve_min_h": 39797.4821604,
+     "eta": 0.879836921425,
+     "f": 88.9598089696,
+     "id": "turb2-0017",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30745.1427546,
+     "disk_life_curve_min_h": 38665.1391574,
+     "eta": 0.866422239421,
+     "f": 88.3858449938,
+     "id": "turb2-0031",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 32898.1015658,
+     "disk_life_curve_min_h": 29823.7541283,
+     "eta": 0.87608449444,
+     "f": 89.5973274456,
+     "id": "turb2-0094",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 32734.3933283,
+     "disk_life_curve_min_h": 35222.3684093,
+     "eta": 0.872060726157,
+     "f": 88.5689139724,
+     "id": "turb2-0095",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 41689.9399447,
+     "disk_life_curve_min_h": 31553.0334266,
+     "eta": 0.860113088855,
+     "f": 87.4452808088,
+     "id": "turb2-0129",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30871.8042311,
+     "disk_life_curve_min_h": 30265.390571,
+     "eta": 0.85813597413,
+     "f": 87.4053324169,
+     "id": "turb2-0142",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 31839.6192216,
+     "disk_life_curve_min_h": 53385.2600399,
+     "eta": 0.879942136326,
+     "f": 88.6020017114,
+     "id": "turb2full-0016-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 26131.0638368,
+     "disk_life_curve_min_h": 50057.3356078,
+     "eta": 0.867215256657,
+     "f": 87.9913151613,
+     "id": "turb2full-0024-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 32899.7954279,
+     "disk_life_curve_min_h": 29729.9118764,
+     "eta": 0.877410929176,
+     "f": 89.4108168644,
+     "id": "turb2full-0083-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33991.1173789,
+     "disk_life_curve_min_h": 39709.6429324,
+     "eta": 0.863629201975,
+     "f": 87.3449168934,
+     "id": "turb2full-0081-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 32968.309649,
+     "disk_life_curve_min_h": 29633.3034092,
+     "eta": 0.876424182606,
+     "f": 89.3398125007,
+     "id": "turb2full-0095-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 37937.6470839,
+     "disk_life_curve_min_h": 31603.710757,
+     "eta": 0.859818399532,
+     "f": 87.3459796525,
+     "id": "turb2full-0131-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30798.7014344,
+     "disk_life_curve_min_h": 29855.7852923,
+     "eta": 0.857166294561,
+     "f": 87.282429249,
+     "id": "turb2full-0143-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    }
+   ],
+   "vs_prev": {
+    "better": 28,
+    "gained_select": 23,
+    "lost_select": 0,
+    "worse": 0
+   },
+   "why_first": {
+    "Rh3 ": 1,
+    "Rh4 ": 1,
+    "нет места": 1,
+    "ресурс диска": 2
+   }
+  },
+  {
+   "disk_mode": "select",
+   "disk_rim": "cap750",
+   "life_curve": "min2",
+   "lm_cool": null,
+   "name": "(1)+(2) кривая минимальная ×2: рабочие лопатки и диски",
+   "ngv_limit": "t1000",
+   "pass_select": 5,
+   "rows": [
+    {
+     "blade_life_curve_min_h": 28356.6287152,
+     "disk_life_curve_min_h": 49944.6200818,
+     "eta": 0.879829515326,
+     "f": 89.9515232608,
+     "id": "seed-U-3-0",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 31745.2480239,
+     "disk_life_curve_min_h": 32958.4651936,
+     "eta": 0.864844476061,
+     "f": 89.1179657025,
+     "id": "seed-U-3-1",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 34760.2523668,
+     "disk_life_curve_min_h": 41803.0226209,
+     "eta": 0.864259679636,
+     "f": 89.2215218529,
+     "id": "seed-U-3-2",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30781.8047089,
+     "disk_life_curve_min_h": 38225.1694732,
+     "eta": 0.872259316557,
+     "f": 89.1374431381,
+     "id": "seed-U-3-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 29799.3854127,
+     "disk_life_curve_min_h": 37218.1539825,
+     "eta": 0.872509837577,
+     "f": 89.5643847784,
+     "id": "seed-U-3-4",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 35022.9592017,
+     "disk_life_curve_min_h": 13735.0221937,
+     "eta": 0.880668503361,
+     "f": -1000.45159911,
+     "id": "seed-K-4-0",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 41156.8305886,
+     "disk_life_curve_min_h": 15282.3875421,
+     "eta": 0.885791294842,
+     "f": -1000.3897045,
+     "id": "seed-K-4-1",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 38223.7624852,
+     "disk_life_curve_min_h": 12166.4818908,
+     "eta": 0.87195202642,
+     "f": -1000.51434072,
+     "id": "seed-K-4-2",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 36920.4903935,
+     "disk_life_curve_min_h": 14407.4977491,
+     "eta": 0.876130767976,
+     "f": -1000.42470009,
+     "id": "seed-K-4-3",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34555.2414175,
+     "disk_life_curve_min_h": 14187.0813493,
+     "eta": 0.876808279194,
+     "f": -1000.43351675,
+     "id": "seed-K-4-4",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30539.0100899,
+     "disk_life_curve_min_h": 12709.5685602,
+     "eta": 0.864161183872,
+     "f": -1000.49261726,
+     "id": "seed-K2-4-0",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33999.8392769,
+     "disk_life_curve_min_h": 13362.4363671,
+     "eta": 0.857072713934,
+     "f": -1000.46650255,
+     "id": "seed-K2-4-1",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34673.5652549,
+     "disk_life_curve_min_h": 12971.4641064,
+     "eta": 0.858067635452,
+     "f": -1000.48214144,
+     "id": "seed-K2-4-2",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33758.4311343,
+     "disk_life_curve_min_h": 12530.2928835,
+     "eta": 0.860102475351,
+     "f": -1000.49978828,
+     "id": "seed-K2-4-3",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 31941.0425649,
+     "disk_life_curve_min_h": 11445.2321756,
+     "eta": 0.858109002452,
+     "f": -1000.54319071,
+     "id": "seed-K2-4-4",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 16036.8780024,
+     "disk_life_curve_min_h": 19898.7410802,
+     "eta": 0.879836921425,
+     "f": -1000.56457524,
+     "id": "turb2-0017",
+     "pass_select": false,
+     "why": "ресурс лопатки 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 15372.5713773,
+     "disk_life_curve_min_h": 19332.5695787,
+     "eta": 0.866422239421,
+     "f": -1000.61379436,
+     "id": "turb2-0031",
+     "pass_select": false,
+     "why": "ресурс лопатки 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 34369.7089207,
+     "disk_life_curve_min_h": 14934.5590791,
+     "eta": 0.872931228355,
+     "f": -1000.40361764,
+     "id": "turb2-0094",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34092.4259529,
+     "disk_life_curve_min_h": 17642.009714,
+     "eta": 0.868796092448,
+     "f": -1000.29531961,
+     "id": "turb2-0095",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 31045.2653482,
+     "disk_life_curve_min_h": 15787.7895472,
+     "eta": 0.858421532134,
+     "f": -1000.36948842,
+     "id": "turb2-0129",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30769.7056109,
+     "disk_life_curve_min_h": 15154.3109941,
+     "eta": 0.855014109794,
+     "f": -1000.39482756,
+     "id": "turb2-0142",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 15919.8096108,
+     "disk_life_curve_min_h": 26692.63002,
+     "eta": 0.879942136326,
+     "f": -1000.36420762,
+     "id": "turb2full-0016-full",
+     "pass_select": false,
+     "why": "ресурс лопатки 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 13065.5319184,
+     "disk_life_curve_min_h": 25028.6678039,
+     "eta": 0.867215256657,
+     "f": -1000.47837872,
+     "id": "turb2full-0024-full",
+     "pass_select": false,
+     "why": "ресурс лопатки 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 34350.1544822,
+     "disk_life_curve_min_h": 14892.3510718,
+     "eta": 0.874165093566,
+     "f": -1000.40530596,
+     "id": "turb2full-0083-full",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30950.0125926,
+     "disk_life_curve_min_h": 19890.3561786,
+     "eta": 0.860782850291,
+     "f": -1000.20538575,
+     "id": "turb2full-0081-full",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34423.9208961,
+     "disk_life_curve_min_h": 14843.1229212,
+     "eta": 0.873195081074,
+     "f": -1000.40727508,
+     "id": "turb2full-0095-full",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30819.1091733,
+     "disk_life_curve_min_h": 15816.0349235,
+     "eta": 0.857717287118,
+     "f": -1000.3683586,
+     "id": "turb2full-0131-full",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30678.3157227,
+     "disk_life_curve_min_h": 14942.9142904,
+     "eta": 0.854002595847,
+     "f": -1000.40328343,
+     "id": "turb2full-0143-full",
+     "pass_select": false,
+     "why": "ресурс диска 2",
+     "x_ngv1": 0.01
+    }
+   ],
+   "vs_prev": {
+    "better": 2,
+    "gained_select": 0,
+    "lost_select": 18,
+    "worse": 21
+   },
+   "why_first": {
+    "ресурс диска": 19,
+    "ресурс лопатки": 4
+   }
+  },
+  {
+   "disk_mode": "select",
+   "disk_rim": "dt",
+   "life_curve": "min2",
+   "lm_cool": null,
+   "name": "(1)+(2)+(4) обод T лопатки − 105 / 117 K (dt)",
+   "ngv_limit": "t1000",
+   "pass_select": 20,
+   "rows": [
+    {
+     "blade_life_curve_min_h": 28356.6287152,
+     "disk_life_curve_min_h": 29299.2989472,
+     "eta": 0.879829515326,
+     "f": 89.9515232608,
+     "id": "seed-U-3-0",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 31745.2480239,
+     "disk_life_curve_min_h": 27738.7626483,
+     "eta": 0.864844476061,
+     "f": 89.1179657025,
+     "id": "seed-U-3-1",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 34760.2523668,
+     "disk_life_curve_min_h": 36210.5340914,
+     "eta": 0.864259679636,
+     "f": 89.2215218529,
+     "id": "seed-U-3-2",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30781.8047089,
+     "disk_life_curve_min_h": 25680.0602713,
+     "eta": 0.872259316557,
+     "f": 89.1374431381,
+     "id": "seed-U-3-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 29799.3854127,
+     "disk_life_curve_min_h": 27136.6941845,
+     "eta": 0.872509837577,
+     "f": 89.5643847784,
+     "id": "seed-U-3-4",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 35022.9592017,
+     "disk_life_curve_min_h": 28650.8458386,
+     "eta": 0.880668503361,
+     "f": 90.4596470345,
+     "id": "seed-K-4-0",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 41156.8305886,
+     "disk_life_curve_min_h": 27758.299935,
+     "eta": 0.885791294842,
+     "f": 89.5887059745,
+     "id": "seed-K-4-1",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 38223.7624852,
+     "disk_life_curve_min_h": 65457.8788042,
+     "eta": 0.87195202642,
+     "f": 89.5765973541,
+     "id": "seed-K-4-2",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 36920.4903935,
+     "disk_life_curve_min_h": 30691.2140529,
+     "eta": 0.876130767976,
+     "f": 89.3930182957,
+     "id": "seed-K-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34555.2414175,
+     "disk_life_curve_min_h": 34392.049796,
+     "eta": 0.876808279194,
+     "f": 90.0226315666,
+     "id": "seed-K-4-4",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30539.0100899,
+     "disk_life_curve_min_h": 56105.5554718,
+     "eta": 0.864161183872,
+     "f": 88.9370896796,
+     "id": "seed-K2-4-0",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33999.8392769,
+     "disk_life_curve_min_h": 30619.8151241,
+     "eta": 0.857072713934,
+     "f": 88.0014032734,
+     "id": "seed-K2-4-1",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34673.5652549,
+     "disk_life_curve_min_h": 29730.5004996,
+     "eta": 0.858067635452,
+     "f": 88.0133311346,
+     "id": "seed-K2-4-2",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 33758.4311343,
+     "disk_life_curve_min_h": 31057.190245,
+     "eta": 0.860102475351,
+     "f": 88.1300021861,
+     "id": "seed-K2-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 31941.0425649,
+     "disk_life_curve_min_h": 26444.3839857,
+     "eta": 0.858109002452,
+     "f": 88.3361036169,
+     "id": "seed-K2-4-4",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 16036.8780024,
+     "disk_life_curve_min_h": 9913.56296606,
+     "eta": 0.879836921425,
+     "f": -1000.96398236,
+     "id": "turb2-0017",
+     "pass_select": false,
+     "why": "ресурс лопатки 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 15372.5713773,
+     "disk_life_curve_min_h": 9979.2577055,
+     "eta": 0.866422239421,
+     "f": -1000.98792684,
+     "id": "turb2-0031",
+     "pass_select": false,
+     "why": "ресурс лопатки 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 34369.7089207,
+     "disk_life_curve_min_h": 26962.2230642,
+     "eta": 0.872931228355,
+     "f": 89.2850675378,
+     "id": "turb2-0094",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34092.4259529,
+     "disk_life_curve_min_h": 22575.0370859,
+     "eta": 0.868796092448,
+     "f": -1000.09799852,
+     "id": "turb2-0095",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 31045.2653482,
+     "disk_life_curve_min_h": 12591.9804956,
+     "eta": 0.858421532134,
+     "f": -1000.49732078,
+     "id": "turb2-0129",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30769.7056109,
+     "disk_life_curve_min_h": 25396.8491214,
+     "eta": 0.855014109794,
+     "f": 87.0958678691,
+     "id": "turb2-0142",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 15919.8096108,
+     "disk_life_curve_min_h": 13221.1890433,
+     "eta": 0.879942136326,
+     "f": -1000.83636005,
+     "id": "turb2full-0016-full",
+     "pass_select": false,
+     "why": "ресурс лопатки 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 13065.5319184,
+     "disk_life_curve_min_h": 12439.3273619,
+     "eta": 0.867215256657,
+     "f": -1000.98180563,
+     "id": "turb2full-0024-full",
+     "pass_select": false,
+     "why": "ресурс лопатки 1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 34350.1544822,
+     "disk_life_curve_min_h": 24442.1312812,
+     "eta": 0.874165093566,
+     "f": -1000.02331475,
+     "id": "turb2full-0083-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30950.0125926,
+     "disk_life_curve_min_h": 48825.3158883,
+     "eta": 0.860782850291,
+     "f": 87.0635844856,
+     "id": "turb2full-0081-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 34423.9208961,
+     "disk_life_curve_min_h": 25161.2021697,
+     "eta": 0.873195081074,
+     "f": 89.0201430855,
+     "id": "turb2full-0095-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30819.1091733,
+     "disk_life_curve_min_h": 13724.7161467,
+     "eta": 0.857717287118,
+     "f": -1000.45201135,
+     "id": "turb2full-0131-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.01
+    },
+    {
+     "blade_life_curve_min_h": 30678.3157227,
+     "disk_life_curve_min_h": 31841.8081963,
+     "eta": 0.854002595847,
+     "f": 86.9685878767,
+     "id": "turb2full-0143-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.01
+    }
+   ],
+   "vs_prev": {
+    "better": 17,
+    "gained_select": 15,
+    "lost_select": 0,
+    "worse": 6
+   },
+   "why_first": {
+    "ресурс диска": 4,
+    "ресурс лопатки": 4
+   }
+  },
+  {
+   "disk_mode": "select",
+   "disk_rim": "dt",
+   "life_curve": "min2",
+   "lm_cool": null,
+   "name": "+ (2) на СА: металл СА ≤ t_allow(90 МПа, 25 000·2 ч)",
+   "ngv_limit": "min2",
+   "pass_select": 7,
+   "rows": [
+    {
+     "blade_life_curve_min_h": 28356.6287152,
+     "disk_life_curve_min_h": 29299.2989472,
+     "eta": 0.879829515326,
+     "f": -1000.11726062,
+     "id": "seed-U-3-0",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 31745.2480239,
+     "disk_life_curve_min_h": 27738.7626483,
+     "eta": 0.864844476061,
+     "f": -1000.11726062,
+     "id": "seed-U-3-1",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 34760.2523668,
+     "disk_life_curve_min_h": 36210.5340914,
+     "eta": 0.864259679636,
+     "f": -1000.11726062,
+     "id": "seed-U-3-2",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30781.8047089,
+     "disk_life_curve_min_h": 25680.0602713,
+     "eta": 0.872259316557,
+     "f": -1000.11726062,
+     "id": "seed-U-3-3",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 29799.3854127,
+     "disk_life_curve_min_h": 27136.6941845,
+     "eta": 0.872509837577,
+     "f": -1000.11726062,
+     "id": "seed-U-3-4",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30714.6395301,
+     "disk_life_curve_min_h": 28267.4818696,
+     "eta": 0.872414718791,
+     "f": -1000.04535454,
+     "id": "seed-K-4-0",
+     "pass_select": false,
+     "why": "нет места для каналов стержня 1",
+     "x_ngv1": 0.0436186861558
+    },
+    {
+     "blade_life_curve_min_h": 35410.2593194,
+     "disk_life_curve_min_h": 26428.7053663,
+     "eta": 0.878413265686,
+     "f": -1000.00281095,
+     "id": "seed-K-4-1",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0436386617183
+    },
+    {
+     "blade_life_curve_min_h": 37206.9340407,
+     "disk_life_curve_min_h": 72458.3535643,
+     "eta": 0.863625193458,
+     "f": -1000.0021169,
+     "id": "seed-K-4-2",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0436739751936
+    },
+    {
+     "blade_life_curve_min_h": 32392.8390323,
+     "disk_life_curve_min_h": 29790.4141461,
+     "eta": 0.868346364105,
+     "f": 88.6564053344,
+     "id": "seed-K-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.043624206098
+    },
+    {
+     "blade_life_curve_min_h": 30518.6832574,
+     "disk_life_curve_min_h": 33206.6222596,
+     "eta": 0.869229281969,
+     "f": -1000.00510826,
+     "id": "seed-K-4-4",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0436249361472
+    },
+    {
+     "blade_life_curve_min_h": 29705.0183775,
+     "disk_life_curve_min_h": 62017.3670105,
+     "eta": 0.855408330375,
+     "f": -1000.07183918,
+     "id": "seed-K2-4-0",
+     "pass_select": false,
+     "why": "нет места для каналов стержня 1",
+     "x_ngv1": 0.0438215559983
+    },
+    {
+     "blade_life_curve_min_h": 32956.6037045,
+     "disk_life_curve_min_h": 34308.6346498,
+     "eta": 0.847939302234,
+     "f": 87.1318583378,
+     "id": "seed-K2-4-1",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.043790041675
+    },
+    {
+     "blade_life_curve_min_h": 33796.346186,
+     "disk_life_curve_min_h": 32199.8384371,
+     "eta": 0.849780470358,
+     "f": -1000.00275837,
+     "id": "seed-K2-4-2",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0437894123455
+    },
+    {
+     "blade_life_curve_min_h": 32829.478643,
+     "disk_life_curve_min_h": 34215.0616231,
+     "eta": 0.851643984148,
+     "f": 87.3260470379,
+     "id": "seed-K2-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438006633018
+    },
+    {
+     "blade_life_curve_min_h": 31084.2960741,
+     "disk_life_curve_min_h": 29415.743119,
+     "eta": 0.849030754829,
+     "f": -1000.0472169,
+     "id": "seed-K2-4-4",
+     "pass_select": false,
+     "why": "нет места для каналов стержня 1",
+     "x_ngv1": 0.0437886950036
+    },
+    {
+     "blade_life_curve_min_h": 16036.8780024,
+     "disk_life_curve_min_h": 9913.56296606,
+     "eta": 0.879836921425,
+     "f": -1001.08124298,
+     "id": "turb2-0017",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 15372.5713773,
+     "disk_life_curve_min_h": 9979.2577055,
+     "eta": 0.866422239421,
+     "f": -1001.10518746,
+     "id": "turb2-0031",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30213.7353414,
+     "disk_life_curve_min_h": 26713.220826,
+     "eta": 0.864772147805,
+     "f": 88.5111172817,
+     "id": "turb2-0094",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436172569995
+    },
+    {
+     "blade_life_curve_min_h": 30217.1233387,
+     "disk_life_curve_min_h": 22652.6656131,
+     "eta": 0.860604159046,
+     "f": -1000.09489338,
+     "id": "turb2-0095",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0436077145461
+    },
+    {
+     "blade_life_curve_min_h": 29983.9919806,
+     "disk_life_curve_min_h": 13720.0242051,
+     "eta": 0.849457446253,
+     "f": -1000.45219903,
+     "id": "turb2-0129",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0437397093008
+    },
+    {
+     "blade_life_curve_min_h": 29994.3713123,
+     "disk_life_curve_min_h": 27550.1071469,
+     "eta": 0.846810563799,
+     "f": 86.3174459136,
+     "id": "turb2-0142",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0437793252796
+    },
+    {
+     "blade_life_curve_min_h": 15919.8096108,
+     "disk_life_curve_min_h": 13221.1890433,
+     "eta": 0.879942136326,
+     "f": -1000.95362067,
+     "id": "turb2full-0016-full",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 13065.5319184,
+     "disk_life_curve_min_h": 12439.3273619,
+     "eta": 0.867215256657,
+     "f": -1001.09906625,
+     "id": "turb2full-0024-full",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30229.5790806,
+     "disk_life_curve_min_h": 24336.1100721,
+     "eta": 0.866025401268,
+     "f": -1000.0275556,
+     "id": "turb2full-0083-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0436149740989
+    },
+    {
+     "blade_life_curve_min_h": 30065.4142134,
+     "disk_life_curve_min_h": 54946.3161345,
+     "eta": 0.851959075807,
+     "f": 86.2257628669,
+     "id": "turb2full-0081-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436441155919
+    },
+    {
+     "blade_life_curve_min_h": 30232.1226773,
+     "disk_life_curve_min_h": 24957.3872311,
+     "eta": 0.865021977257,
+     "f": -1000.00270451,
+     "id": "turb2full-0095-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.0436165785853
+    },
+    {
+     "blade_life_curve_min_h": 29934.4835865,
+     "disk_life_curve_min_h": 15081.3261983,
+     "eta": 0.848613926423,
+     "f": -1000.39774695,
+     "id": "turb2full-0131-full",
+     "pass_select": false,
+     "why": "ресурс диска 1",
+     "x_ngv1": 0.043745192523
+    },
+    {
+     "blade_life_curve_min_h": 29914.7619815,
+     "disk_life_curve_min_h": 34933.0949139,
+     "eta": 0.845638124452,
+     "f": 86.174538984,
+     "id": "turb2full-0143-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0437928858642
+    }
+   ],
+   "vs_prev": {
+    "better": 3,
+    "gained_select": 0,
+    "lost_select": 13,
+    "worse": 25
+   },
+   "why_first": {
+    "σ лопатки": 4,
+    "газ перед": 9,
+    "нет места": 3,
+    "ресурс диска": 5
+   }
+  },
+  {
+   "disk_mode": "select",
+   "disk_rim": "dt4",
+   "life_curve": "min2",
+   "lm_cool": null,
+   "name": "+ обод по креплению × охлаждению ротора (dt4) — модель сейчас",
+   "ngv_limit": "min2",
+   "pass_select": 12,
+   "rows": [
+    {
+     "blade_life_curve_min_h": 28356.6287152,
+     "disk_life_curve_min_h": 24707086.1323,
+     "eta": 0.879829515326,
+     "f": -1000.11726062,
+     "id": "seed-U-3-0",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 31745.2480239,
+     "disk_life_curve_min_h": 17879608.8279,
+     "eta": 0.864844476061,
+     "f": -1000.11726062,
+     "id": "seed-U-3-1",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 34760.2523668,
+     "disk_life_curve_min_h": 23812505.1797,
+     "eta": 0.864259679636,
+     "f": -1000.11726062,
+     "id": "seed-U-3-2",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30781.8047089,
+     "disk_life_curve_min_h": 19295234.8722,
+     "eta": 0.872259316557,
+     "f": -1000.11726062,
+     "id": "seed-U-3-3",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 29799.3854127,
+     "disk_life_curve_min_h": 19385317.0935,
+     "eta": 0.872509837577,
+     "f": -1000.11726062,
+     "id": "seed-U-3-4",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30714.6395301,
+     "disk_life_curve_min_h": 69971973.8057,
+     "eta": 0.872414718791,
+     "f": -1000.04535454,
+     "id": "seed-K-4-0",
+     "pass_select": false,
+     "why": "нет места для каналов стержня 1",
+     "x_ngv1": 0.0436186861558
+    },
+    {
+     "blade_life_curve_min_h": 35410.2593194,
+     "disk_life_curve_min_h": 55214057.6351,
+     "eta": 0.878413265686,
+     "f": -1000.00281095,
+     "id": "seed-K-4-1",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0436386617183
+    },
+    {
+     "blade_life_curve_min_h": 37206.9340407,
+     "disk_life_curve_min_h": 67901140.7668,
+     "eta": 0.863625193458,
+     "f": -1000.0021169,
+     "id": "seed-K-4-2",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0436739751936
+    },
+    {
+     "blade_life_curve_min_h": 32392.8390323,
+     "disk_life_curve_min_h": 76274320.4171,
+     "eta": 0.868346364105,
+     "f": 88.6564053344,
+     "id": "seed-K-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.043624206098
+    },
+    {
+     "blade_life_curve_min_h": 30518.6832574,
+     "disk_life_curve_min_h": 74913734.1811,
+     "eta": 0.869229281969,
+     "f": -1000.00510826,
+     "id": "seed-K-4-4",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0436249361472
+    },
+    {
+     "blade_life_curve_min_h": 29705.0183775,
+     "disk_life_curve_min_h": 408515673.238,
+     "eta": 0.855408330375,
+     "f": -1000.07183918,
+     "id": "seed-K2-4-0",
+     "pass_select": false,
+     "why": "нет места для каналов стержня 1",
+     "x_ngv1": 0.0438215559983
+    },
+    {
+     "blade_life_curve_min_h": 32956.6037045,
+     "disk_life_curve_min_h": 322570151.398,
+     "eta": 0.847939302234,
+     "f": 87.1318583378,
+     "id": "seed-K2-4-1",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.043790041675
+    },
+    {
+     "blade_life_curve_min_h": 33796.346186,
+     "disk_life_curve_min_h": 332218367.141,
+     "eta": 0.849780470358,
+     "f": -1000.00275837,
+     "id": "seed-K2-4-2",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0437894123455
+    },
+    {
+     "blade_life_curve_min_h": 32829.478643,
+     "disk_life_curve_min_h": 303156047.826,
+     "eta": 0.851643984148,
+     "f": 87.3260470379,
+     "id": "seed-K2-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438006633018
+    },
+    {
+     "blade_life_curve_min_h": 31084.2960741,
+     "disk_life_curve_min_h": 260623941.741,
+     "eta": 0.849030754829,
+     "f": -1000.0472169,
+     "id": "seed-K2-4-4",
+     "pass_select": false,
+     "why": "нет места для каналов стержня 1",
+     "x_ngv1": 0.0437886950036
+    },
+    {
+     "blade_life_curve_min_h": 16036.8780024,
+     "disk_life_curve_min_h": 8218332.73416,
+     "eta": 0.879836921425,
+     "f": -1000.4767855,
+     "id": "turb2-0017",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 15372.5713773,
+     "disk_life_curve_min_h": 8100780.86787,
+     "eta": 0.866422239421,
+     "f": -1000.50335776,
+     "id": "turb2-0031",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30213.7353414,
+     "disk_life_curve_min_h": 74688040.6584,
+     "eta": 0.864772147805,
+     "f": 88.5111172817,
+     "id": "turb2-0094",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436172569995
+    },
+    {
+     "blade_life_curve_min_h": 30217.1233387,
+     "disk_life_curve_min_h": 86623048.4242,
+     "eta": 0.860604159046,
+     "f": 87.4691046212,
+     "id": "turb2-0095",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436077145461
+    },
+    {
+     "blade_life_curve_min_h": 29983.9919806,
+     "disk_life_curve_min_h": 277521002.349,
+     "eta": 0.849457446253,
+     "f": 86.4269223697,
+     "id": "turb2-0129",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0437397093008
+    },
+    {
+     "blade_life_curve_min_h": 29994.3713123,
+     "disk_life_curve_min_h": 341730913.156,
+     "eta": 0.846810563799,
+     "f": 86.3174459136,
+     "id": "turb2-0142",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0437793252796
+    },
+    {
+     "blade_life_curve_min_h": 15919.8096108,
+     "disk_life_curve_min_h": 4516.15273301,
+     "eta": 0.879942136326,
+     "f": -1001.30182213,
+     "id": "turb2full-0016-full",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 13065.5319184,
+     "disk_life_curve_min_h": 4249.57576807,
+     "eta": 0.867215256657,
+     "f": -1001.42665631,
+     "id": "turb2full-0024-full",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30229.5790806,
+     "disk_life_curve_min_h": 73286131.302,
+     "eta": 0.866025401268,
+     "f": 88.3186471125,
+     "id": "turb2full-0083-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436149740989
+    },
+    {
+     "blade_life_curve_min_h": 30065.4142134,
+     "disk_life_curve_min_h": 104505044.801,
+     "eta": 0.851959075807,
+     "f": 86.2257628669,
+     "id": "turb2full-0081-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436441155919
+    },
+    {
+     "blade_life_curve_min_h": 30232.1226773,
+     "disk_life_curve_min_h": 73077519.1137,
+     "eta": 0.865021977257,
+     "f": 88.2457563234,
+     "id": "turb2full-0095-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436165785853
+    },
+    {
+     "blade_life_curve_min_h": 29934.4835865,
+     "disk_life_curve_min_h": 287380331.495,
+     "eta": 0.848613926423,
+     "f": 86.2737106248,
+     "id": "turb2full-0131-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.043745192523
+    },
+    {
+     "blade_life_curve_min_h": 29914.7619815,
+     "disk_life_curve_min_h": 362582311.885,
+     "eta": 0.845638124452,
+     "f": 86.174538984,
+     "id": "turb2full-0143-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0437928858642
+    }
+   ],
+   "vs_prev": {
+    "better": 7,
+    "gained_select": 5,
+    "lost_select": 0,
+    "worse": 2
+   },
+   "why_first": {
+    "σ лопатки": 4,
+    "газ перед": 9,
+    "нет места": 3
+   }
+  },
+  {
+   "disk_mode": "select",
+   "disk_rim": "dt4",
+   "life_curve": "min2",
+   "lm_cool": 0.5,
+   "name": "сейчас + lm_cool 0,5 (рычаг запаса воздуха)",
+   "ngv_limit": "min2",
+   "pass_select": 14,
+   "rows": [
+    {
+     "blade_life_curve_min_h": 28356.6287152,
+     "disk_life_curve_min_h": 24707086.1323,
+     "eta": 0.879829515326,
+     "f": -1000.11726062,
+     "id": "seed-U-3-0",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 31745.2480239,
+     "disk_life_curve_min_h": 17879608.8279,
+     "eta": 0.864844476061,
+     "f": -1000.11726062,
+     "id": "seed-U-3-1",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 34760.2523668,
+     "disk_life_curve_min_h": 23812505.1797,
+     "eta": 0.864259679636,
+     "f": -1000.11726062,
+     "id": "seed-U-3-2",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 30781.8047089,
+     "disk_life_curve_min_h": 19295234.8722,
+     "eta": 0.872259316557,
+     "f": -1000.11726062,
+     "id": "seed-U-3-3",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 29799.3854127,
+     "disk_life_curve_min_h": 19385317.0935,
+     "eta": 0.872509837577,
+     "f": -1000.11726062,
+     "id": "seed-U-3-4",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 94830.4978361,
+     "disk_life_curve_min_h": 73775743.6207,
+     "eta": 0.867214188406,
+     "f": -1000.0033367,
+     "id": "seed-K-4-0",
+     "pass_select": false,
+     "why": "нет места для каналов стержня 1",
+     "x_ngv1": 0.0436856112932
+    },
+    {
+     "blade_life_curve_min_h": 95804.272313,
+     "disk_life_curve_min_h": 57983149.7923,
+     "eta": 0.873801682297,
+     "f": -1000.00176841,
+     "id": "seed-K-4-1",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0436980258548
+    },
+    {
+     "blade_life_curve_min_h": 94266.4236483,
+     "disk_life_curve_min_h": 71062434.6133,
+     "eta": 0.859025665699,
+     "f": -1000.00367658,
+     "id": "seed-K-4-2",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.043734052673
+    },
+    {
+     "blade_life_curve_min_h": 95188.9977856,
+     "disk_life_curve_min_h": 80202825.2941,
+     "eta": 0.863145894015,
+     "f": 88.1414782034,
+     "id": "seed-K-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436886686131
+    },
+    {
+     "blade_life_curve_min_h": 95661.4053096,
+     "disk_life_curve_min_h": 79009371.9982,
+     "eta": 0.863817884419,
+     "f": -1000.00496151,
+     "id": "seed-K-4-4",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0436932497947
+    },
+    {
+     "blade_life_curve_min_h": 92802.614706,
+     "disk_life_curve_min_h": 596143392.24,
+     "eta": 0.849588029614,
+     "f": 87.5268780824,
+     "id": "seed-K2-4-0",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438990277354
+    },
+    {
+     "blade_life_curve_min_h": 92997.3580084,
+     "disk_life_curve_min_h": 453904588.172,
+     "eta": 0.842887913761,
+     "f": 86.6313012284,
+     "id": "seed-K2-4-1",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438561940999
+    },
+    {
+     "blade_life_curve_min_h": 94129.8839827,
+     "disk_life_curve_min_h": 467511310.384,
+     "eta": 0.844736045761,
+     "f": -1000.00329434,
+     "id": "seed-K2-4-2",
+     "pass_select": false,
+     "why": "σ лопатки 4 при 120 %",
+     "x_ngv1": 0.0438546282977
+    },
+    {
+     "blade_life_curve_min_h": 93402.3176896,
+     "disk_life_curve_min_h": 427900428.604,
+     "eta": 0.846389140553,
+     "f": 86.8053487235,
+     "id": "seed-K2-4-3",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438687798821
+    },
+    {
+     "blade_life_curve_min_h": 93483.2089884,
+     "disk_life_curve_min_h": 374824367.081,
+     "eta": 0.843740091665,
+     "f": 86.9475712612,
+     "id": "seed-K2-4-4",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438587747187
+    },
+    {
+     "blade_life_curve_min_h": 16036.8780024,
+     "disk_life_curve_min_h": 8218332.73416,
+     "eta": 0.879836921425,
+     "f": -1000.4767855,
+     "id": "turb2-0017",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 15372.5713773,
+     "disk_life_curve_min_h": 8100780.86787,
+     "eta": 0.866422239421,
+     "f": -1000.50335776,
+     "id": "turb2-0031",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 94866.8387064,
+     "disk_life_curve_min_h": 78788915.8533,
+     "eta": 0.859296123102,
+     "f": 87.9694734341,
+     "id": "turb2-0094",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436849556332
+    },
+    {
+     "blade_life_curve_min_h": 94793.9024688,
+     "disk_life_curve_min_h": 91190329.9601,
+     "eta": 0.854966981104,
+     "f": 86.9115332767,
+     "id": "turb2-0095",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.043674530297
+    },
+    {
+     "blade_life_curve_min_h": 94122.7071004,
+     "disk_life_curve_min_h": 406815154.006,
+     "eta": 0.844043080293,
+     "f": 85.890898798,
+     "id": "turb2-0129",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438068649921
+    },
+    {
+     "blade_life_curve_min_h": 94131.4278952,
+     "disk_life_curve_min_h": 500924013.734,
+     "eta": 0.841039383361,
+     "f": 85.7455953977,
+     "id": "turb2-0142",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438515949567
+    },
+    {
+     "blade_life_curve_min_h": 15919.8096108,
+     "disk_life_curve_min_h": 4516.15273301,
+     "eta": 0.879942136326,
+     "f": -1001.30182213,
+     "id": "turb2full-0016-full",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 13065.5319184,
+     "disk_life_curve_min_h": 4249.57576807,
+     "eta": 0.867215256657,
+     "f": -1001.42665631,
+     "id": "turb2full-0024-full",
+     "pass_select": false,
+     "why": "газ перед неохлаждаемым СА1",
+     "x_ngv1": 0.0
+    },
+    {
+     "blade_life_curve_min_h": 94910.9277097,
+     "disk_life_curve_min_h": 77285928.2255,
+     "eta": 0.860536896847,
+     "f": 87.7758501665,
+     "id": "turb2full-0083-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436824601733
+    },
+    {
+     "blade_life_curve_min_h": 94255.9761851,
+     "disk_life_curve_min_h": 110368956.675,
+     "eta": 0.845947858515,
+     "f": 85.6319354415,
+     "id": "turb2full-0081-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0437154933038
+    },
+    {
+     "blade_life_curve_min_h": 94917.5208826,
+     "disk_life_curve_min_h": 77076314.857,
+     "eta": 0.859530025739,
+     "f": 87.7025370463,
+     "id": "turb2full-0095-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0436842422634
+    },
+    {
+     "blade_life_curve_min_h": 93929.8795058,
+     "disk_life_curve_min_h": 420879522.093,
+     "eta": 0.84314498573,
+     "f": 85.732692079,
+     "id": "turb2full-0131-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438130033869
+    },
+    {
+     "blade_life_curve_min_h": 93574.0334215,
+     "disk_life_curve_min_h": 530267446.983,
+     "eta": 0.839784195753,
+     "f": 85.5949439454,
+     "id": "turb2full-0143-full",
+     "pass_select": true,
+     "why": null,
+     "x_ngv1": 0.0438668463534
+    }
+   ],
+   "vs_prev": {
+    "better": 5,
+    "gained_select": 2,
+    "lost_select": 0,
+    "worse": 14
+   },
+   "why_first": {
+    "σ лопатки": 4,
+    "газ перед": 9,
+    "нет места": 1
+   }
+  }
+ ],
+ "title": "Турбина v2: решения владельца 04.12 по одному — прежние затравки и элиты (сумма прячет потерю)"
+}
