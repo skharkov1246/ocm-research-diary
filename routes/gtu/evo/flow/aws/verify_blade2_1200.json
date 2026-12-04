@@ -1,0 +1,42 @@
+{
+ "case": "blade2_1200",
+ "grid_full": [
+  160,
+  198
+ ],
+ "config_hash": "fc5d89313b2b9d69",
+ "code_hash": "c34f364b746e1b6f",
+ "summary": {
+  "n": 1,
+  "feasible_red": 1,
+  "still_feasible_full": 0,
+  "lost_on_full": [
+   "blade2_1200:01067:000000654"
+  ],
+  "n_lost_on_full": 1,
+  "gained_on_full": 0,
+  "dT_max_mean": 2.51,
+  "dx_rel_mean": null,
+  "dx_rel_min": null,
+  "dx_rel_max": null,
+  "n_red_lower_2pct": 0
+ },
+ "rows": [
+  {
+   "uid": "blade2_1200:01067:000000654",
+   "arch": "parallel",
+   "route": "cast",
+   "x_red": 2.99491,
+   "x_full": 3.06577,
+   "feasible_red": true,
+   "feasible_full": false,
+   "T_max_red_C": 834.654,
+   "T_max_full_C": 832.144,
+   "status_full": "limit",
+   "viol_full": {
+    "mach": 0.0113946
+   },
+   "dx_rel": -0.0231133
+  }
+ ]
+}
