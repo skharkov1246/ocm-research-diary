@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1027,
-    "total_bytes": 200516984,
+    "datasets": 1028,
+    "total_bytes": 200519322,
     "results_files": 238,
     "results_with_script": 74,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 705,
+      "не определён": 706,
       "прочее": 25
     }
   },
@@ -20516,6 +20516,25 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "3b8a3ed"
+    },
+    {
+      "path": "routes/gtu/platform/su2/aws/su2_etalon_v31_20261204T031346Z-7edd.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 2338,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "source",
+        "case",
+        "base_iter",
+        "runs",
+        "summary"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "f3d6d16"
     },
     {
       "path": "routes/gtu/platform/su2/aws/su2_factorial_v2_20261203T190458Z-379b_v3note.json",
