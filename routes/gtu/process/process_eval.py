@@ -127,9 +127,7 @@ def calibration():
 def _rho(mat):
     if mat == "Ni":
         mat = "IN718"
-    if mat in MM.RHO:
-        return MM.RHO[mat]
-    return T.MK().MAT[mat]["rho"]
+    return MM.rho_mat(mat)          # v2.1: одна точка правды (mass_model.rho_mat -> make_model.rho); выключено - RHO, затем MAT
 
 
 # =========================================================================== паспорт для модели массы
@@ -147,11 +145,15 @@ def mass_spec(C, r):
             ga["stages_geo"] = [dict(D_tip=s["D2_m"], htr=s["htr"]) for s in ax]     # v2 (п. 17): периферия и втулка блоков
         groups.append(ga)
     first_c = True
-    for s in comp_rep:
+    for k, s in enumerate(comp_rep):
         if s["type"] == "О":
             continue
         sides = 2 if (c["inlet"] == "двух" and first_c and not ax) else 1
         gc = dict(type="C", sides=sides, pi=s["pi"], mat=("IN718" if c["mat"] == "Ni" else c["mat"]))
+        if c["mat"] == "Al" and c.get("make") == "литьё" and MM.MK.V21_MAT.get("al_split"):
+            gc["mat"] = "AlCast"            # ревью 04.12.2026 (make_model.V21_MAT['al_split']): литое Al колесо - плотность литого Al
+        if c.get("mat_last") and k == len(comp_rep) - 1 and c["mat"] != "Ni":
+            gc["mat"] = c["mat_last"]                                                   # v2.1, ген cwlast: последняя ступень
         if geo and s.get("D2_m"):
             gc["D2"] = s["D2_m"]                                                        # v2 (п. 17): диаметр колеса блоков
         groups.append(gc)
@@ -171,7 +173,7 @@ def mass_spec(C, r):
             tgg.update(D=g0["D_m"])
         if tpt and gp.get("D_m") and gp.get("h_last_m"):
             tpt.update(Dm=gp["D_m"], h_last=gp["h_last_m"])
-    spec = dict(id="concept", name=r["name"][:80], practice=PRACTICE, process=C["_mass_process"],
+    spec = dict(id="concept", name=r["name"][:80], practice=PRACTICE, process=C["_mass_process"], kv=C.get("kv"),
                 P_kW=r["P_shaft_kW"], eta_pct=r["eff_el"], m_air_kg_s=r["G_air"], PR=c["pi"],
                 T_exh_C=r["T_turb_exit_C"], comp=groups,
                 turb_gg=tgg, turb_pt=tpt, rpm_gg=n_eng, rpm_pt=(pkg_n if free else None),
@@ -217,6 +219,8 @@ def rotor_J(geom, spool="gg"):
             J += J_KCF * m * (d["D"] / 2) ** 2
         elif n.startswith("вал"):
             J += m * d["D"] ** 2 / 8
+        elif n.startswith("фланец стыка ротора"):          # v2.2: фланцы стыков Hirth + болты - кольцо на окружности болтов
+            J += m * (d["D_b"] / 2) ** 2
     return float(J)
 
 
@@ -381,6 +385,8 @@ def mass_of(C, r, detail=False):
     geom = MM.size_from_passport(spec)
     _rescale_density(geom, C)
     rows, hxl, notes = extra_rows(C, r, geom, r["G_air"])
+    for fl in (r.get("rotor_joint") or {}).get("flanges") or []:     # v2.2: фланцы стыков ротора Hirth + болты (оценка)
+        geom["rows"].append(MM._row(fl["name"], "rotor", fl["mass_kg"], fl["basis"], D_b=fl["D_b"]))
     if blocks.evaluator.V2G["gg_governor"] and C["shaft"]["drive"] == "свободная СТ" and C["build"]["bear"] == "масло":
         rows.append(MM._row("регулятор газогенератора свободной СТ (pnp-3)", "bearings", GG_GOVERNOR_KG,
                             "v2, pnp-3 (levers_plan ranked[1]): регулятор ГГ свободной СТ на масле в модели не был - 30 кг, как "
@@ -527,6 +533,42 @@ def v2_rule_switches():
             "exh_lower": (b_eval, "V2_EXH_LOWER"), "trl_new": (b_eval.V2G, "trl_new")}
 
 
+def v21_switches():
+    """переключатели v2.1 (04.12.2026, каталог материалов routes/gtu/materials): имя -> (словарь, ключ). make_model.V21_MAT (пределы,
+    плотности, TRL), mass_model.V21_FIXES (плотность одной точкой, допускаемые напряжения, корпуса), process_space.V21_MAT (гены tc,
+    cwlast, nmat). Все по умолчанию включены; все выключены - числа v2 (2466 элит baseline_all - отличий 0, README материалов)"""
+    MK = T.MK()
+    return {**{f"v21_{k}": (MK.V21_MAT, k) for k in MK.V21_MAT},
+            **{f"v21_mm_{k}": (MM.V21_FIXES, k) for k in MM.V21_FIXES},
+            **{f"v21_ps_{k}": (PS.V21_MAT, k) for k in PS.V21_MAT}}
+
+
+def set_v21(on=True, **only):
+    """set_v21(False) - все правки v2.1 выключены; set_v21(True, v21_rho=False) - все включены, кроме заданных. Возврат прежних"""
+    old = {}
+    for k, (d, key) in v21_switches().items():
+        old[k] = d[key]
+        d[key] = only.get(k, on)
+    return old
+
+
+def v22_switches():
+    """переключатели v2.2 (04.12.2026, ротор и продувка - blocks/rotor.py V22): ген стыка сборного ротора rjoint, стыки Hirth + болты
+    между горячими дисками при стяжке до цапфы, продувка полостей дисков в цикле. Все по умолчанию включены; все выключены - числа
+    v2.1 (2466 элит baseline_all - отличий 0, README процесса, раздел v2.2)"""
+    from blocks import rotor as b_rot
+    return {f"v22_{k}": (b_rot.V22, k) for k in b_rot.V22}
+
+
+def set_v22(on=True, **only):
+    """set_v22(False) - все правки v2.2 выключены; set_v22(True, v22_purge=False) - все включены, кроме заданных. Возврат прежних"""
+    old = {}
+    for k, (d, key) in v22_switches().items():
+        old[k] = d[key]
+        d[key] = only.get(k, on)
+    return old
+
+
 def set_v2_rules(**kw):
     """set_v2_rules(m2=False, life=True, ...) - включить / выключить правила v2; возврат прежних значений"""
     sw, old = v2_rule_switches(), {}
@@ -584,6 +626,12 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
     rec.update(eff_shaft=r.get("eff_shaft"), eff_el=r.get("eff_el"), G_air=r.get("G_air"), EGT_C=r.get("EGT_C"),
                violation=r.get("violation"), warnings=r.get("warnings", []), nt=r.get("nt"), npt=r.get("npt"),
                life_hot_h=(r.get("life_hot") or {}).get("h"), n_cooled=(r.get("life_hot") or {}).get("n_cooled"))
+    if r.get("rotor_joint"):                # v2.2: стык сборного ротора - вариант гена и действующий вид
+        rj = r["rotor_joint"]
+        rec.update(rjoint=rj["gene"], rjoint_used=rj["used"], rjoint_bolted=len(rj["joints"]))
+    if r.get("purge"):                      # v2.2: продувка полостей дисков - доля G, потеря КПД, источник долей
+        pu = r["purge"]
+        rec.update(purge_pct_G=round(pu["x_total"] * 100, 3), purge_d_eff_pp=pu.get("d_eff_el_pp"), purge_src=pu["source"])
     if r.get("interface"):
         it = r["interface"]
         rec["interface"] = dict(dG_pct=it["dG_pct"], dWexh_pct=it["dWexh_pct"], dEGT=it["dEGT"], P_margin_at_G_cap_pct=it["P_margin_at_G_cap_pct"])
@@ -637,7 +685,11 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
     note = _pnp_start(C, r, rec, m)
     if note:
         flags.append(note)
-    flags += [x["text"] for x in r["rules"] if not x["ok"] and x["code"] in ("rotor_dynamics", "pt1_su2")]
+    flags += [x["text"] for x in r["rules"] if not x["ok"] and x["code"] in ("rotor_dynamics", "pt1_su2", "rjoint_bolt_holes",
+                                                                           "rjoint_pt_bore", "purge_pt_pressure", "purge_pt_stage1")]
+    flags += [x["text"] for x in r["rules"] if not x["ok"] and x.get("soft") and x["code"].startswith("creep_cw")]   # v2.1: creep_check
+    if m.get("case_T_over"):                # ревью 04.12.2026 (mass_model case_limit): корпус выше предела материала - пометка
+        flags.append("корпус выше предела материала каталога (нужен расчёт или другой сплав): " + "; ".join(m["case_T_over"])[:300])
     kpt = m["kpd_per_t"]
     rec.update(feasible=True, stage="допустима", reject=[], reasons=[], violation=0.0, fitness=kpt,
                mass_t=round(m["total_kg"] / 1e3, 4), mass_lo_t=round(m["total_lo_kg"] / 1e3, 4), mass_hi_t=round(m["total_hi_kg"] / 1e3, 4),
@@ -665,13 +717,15 @@ def reference_concepts():
     base = REF.frame3_concept()
     out = []
     for mk in PS.MAKE_KEYS:
+        if mk == PS.TC_PRACTICE:            # v2.1: ТК-практика - радиальная турбина; опорная точка frame3 - осевая
+            continue
         C = copy.deepcopy(base)
         M = PS.MAKE[mk]
         C["compressor"]["make"] = M["comp_make"]
         tmat = "SC" if M["turb_make"] == "литьё" else "Haynes282"
-        tl = T.MK().t41_limit("О", "U", tmat, M["turb_make"])[0]
-        C["turbine"].update(make=M["turb_make"], hot_make=M["hot_make"], mat=tmat, hot_mat="K438" if M["hot_make"] == "литьё" else "Haynes282",
-                            t41=min(1000.0, tl))
+        hmat = "K438" if M["hot_make"] == "литьё" else "Haynes282"
+        tl = T.MK().t41_limit("О", "U", tmat, M["turb_make"], hmat)[0]
+        C["turbine"].update(make=M["turb_make"], hot_make=M["hot_make"], mat=tmat, hot_mat=hmat, t41=min(1000.0, tl))
         C["build"].update(comb_make=M["comb_make"], case_make=M["case_make"], case="разъём" if mk == "традиционная" else "картридж")
         C.setdefault("fuel", dict(prep="нет"))
         C.setdefault("hx", dict(recup=0.0, reheat=False, ibc=False))

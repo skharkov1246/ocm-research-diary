@@ -18,7 +18,7 @@ import math
 import time
 
 from . import _track as T
-from . import chain, combustor, compat, compressor, fuel, hx, shaft, turbine
+from . import chain, combustor, compat, compressor, fuel, hx, rotor, shaft, turbine
 from . import concept as _concept
 from .concept import label, normalize, stage_types, to_funnel
 
@@ -123,15 +123,19 @@ def pick_highspeed(C, tgt0, sol0):
     return best["n"], rows
 
 
-def chain_spec(C, etas, PRb_obj):
+def chain_spec(C, etas, PRb_obj, npt=None):
+    """спецификация цепочки chain.run; v2.2 - продувка полостей дисков (rotor.V22['purge']: ключ purge, npt - ступеней СТ)"""
     xn, xr, xn2, xr2 = turbine.cool_fracs(C)
     cores = C["build"]["cores"]
-    return dict(stages=compressor.stage_list(C, etas["comp"]), ic_after=compressor.ic_after(C), ic=compressor.ic_params(),
+    d = dict(stages=compressor.stage_list(C, etas["comp"]), ic_after=compressor.ic_after(C), ic=compressor.ic_params(),
                 xl=0.015 + (0.01 if cores > 1 else 0.0), xn=xn, xr=xr, xn2=xn2, xr2=xr2,
                 rec=hx.recup_params(C) if C["hx"]["recup"] else None, PRb=PRb_obj, t41=float(C["turbine"]["t41"]),
                 shaft="single" if C["rotors"] == 1 else "free", eta_gg=etas["gg"] - combustor.eta_t_penalty(C), eta_pt=etas.get("pt"),
                 dp_duct=0.025 if cores > 1 else 0.01, reheat=hx.reheat_params(C) if C["hx"]["reheat"] else None,
                 fuel=fuel.chain_spec(C), ibc=hx.ibc_params() if C["hx"]["ibc"] else None)
+    if rotor.V22["purge"]:
+        d["purge"] = rotor.purge_spec(C, C["turbine"].get("nt_used"), npt)
+    return d
 
 
 def _etas_given(C, etas_f):
@@ -366,14 +370,14 @@ def evaluate(concept, detail=False):
     C["turbine"]["nt_used"] = nt                                   # число охлаждаемых ступеней K2 - не больше ступеней (v2)
     pkg = C["build"].get("exh") == "пакетный"
     pen = exh_eta_penalty(C, fc, sol) if V2_EXH_LOWER else (None, 0.0)
-    ch = chain.run(chain_spec(C, _etas_exh(etas, pen, pkg), PRb_obj))
+    ch = chain.run(chain_spec(C, _etas_exh(etas, pen, pkg), PRb_obj, npt))
     if ch.get("ok") and callable(PRb_obj) and not given:          # рост давления: КПД воронки при том же p4/p3
         fc, sol, etas_f, nt, npt, eta_note = funnel_pass(C, tgt, pgain=ch["PRb"] - 1.0)
         etas = etas_f
         C["turbine"]["nt_used"] = nt
         pen = exh_eta_penalty(C, fc, sol) if V2_EXH_LOWER else (None, 0.0)
-        ch = chain.run(chain_spec(C, _etas_exh(etas, pen, pkg), PRb_obj))
-    ch_alt = chain.run(chain_spec(C, _etas_exh(etas, pen, not pkg), PRb_obj)) if (ch.get("ok") and pen[0]) else None
+        ch = chain.run(chain_spec(C, _etas_exh(etas, pen, pkg), PRb_obj, npt))
+    ch_alt = chain.run(chain_spec(C, _etas_exh(etas, pen, not pkg), PRb_obj, npt)) if (ch.get("ok") and pen[0]) else None
     delta = fuel.reform_delta(C)
     C["turbine"]["nt_used"], C["turbine"]["npt_used"] = nt, (npt if C["rotors"] == 2 else 0)
     out = dict(name=label(C), kv=C["kv"], package=dict(model=tgt0["model"], variant=tgt0["variant"], P_shaft_kW=tgt0["P_shaft_kW"],
@@ -412,6 +416,11 @@ def evaluate(concept, detail=False):
                               basis="пакетный - нижняя граница: выходной напор последней турбины не восстанавливается (доля потерь "
                                     f"{EXH_PKG_LOSS_F}, оценка; levers_plan structure-2)" if V2_EXH_LOWER else
                                     "пакетный - при том же противодавлении (верхняя граница)")
+    if ch.get("purge"):                   # v2.2: продувка полостей дисков - доли, отбор, потеря КПД против той же цепочки без неё
+        sp0 = chain_spec(C, _etas_exh(etas, pen, pkg), PRb_obj, npt)
+        sp0.pop("purge", None)
+        out["purge"] = rotor.purge_record(ch, chain.run(sp0), k_el)
+        rules += rotor.purge_rules(C, ch)
     # ---------------------------------------------------------------- допуск пакета (стык)
     soft = T.PP().SOFT
     G_cap = tgt0["G0"] * (1 + soft["alpha"])
@@ -452,15 +461,16 @@ def evaluate(concept, detail=False):
             rules.append(dict(code="turb_stages", hard=True, ok=False, group="воронка", text=f"ступени турбины не строятся: {e}"))
             g2 = None
     if g2 is not None:
-        for r in FS.check(fc, tgt, perf2, g2):
+        for r in FS.check(fc, tgt, perf2, g2, soft=True):
             if r["code"] in ("recup_T", "T41_class"):          # свои: предел газа задаётся концепцией; T41 - в turbine.static_rules
                 continue
-            rules.append(dict(r, hard=True, group="воронка"))
+            rules.append(dict(r, hard=not r.get("soft"), group="воронка"))      # v2.1: мягкие (creep_check) - предупреждения
         rules += shaft.rules(C, tgt0, g2["n"])
         lf = turbine.life_hot(C, fc, perf2, g2, ch, G)             # v2: ресурс горячей части по ступеням (LIFE_MIN)
         out["life_hot"] = lf
         rules += turbine.life_rules(C, lf)
         rules += v2g_rules(C, g2, nt)
+        rules += rotor.pt_rules(C, npt)                             # v2.2: стяжка СТ через отверстия дисков - мягкий флаг
     # ---------------------------------------------------------------- теплообменники, IBC, добавочные узлы
     ibc_w = hx.ibc_wheel(C, ch, G, g2["n"] if g2 else tgt0["n_pkg"]) if C["hx"]["ibc"] else None
     hard_fail = [r for r in rules if r.get("hard") and not r["ok"] and r.get("group") not in RULE_GROUP_SECONDARY]
@@ -469,13 +479,21 @@ def evaluate(concept, detail=False):
     if g2 is not None:
         bom, sv, pp, mk = FS.model_inputs(fc, tgt, perf2, g2)
         bom, sv, pp, mk = v2g_inputs(C, tgt0, bom, sv, pp, mk)
+        rj = rotor.joint(C, fc, g2, nt)                             # v2.2: стык сборного ротора (ген rjoint)
+        if rj:
+            bom = dict(bom, rotor_joint=rj["bom"])
+            sv = rotor.service_fix(sv, rj)
+            rules += rj["rules"]
+            out["rotor_joint"] = {k: v for k, v in rj.items() if k not in ("bom", "rules", "trl")}
         if C["hx"]["recup"] and C["hx"]["recup_make"] == "фольга":
             mk = dict(mk, techs=[x for x in mk["techs"] if x != "печать_рекуператор"])
         pr, sr, ppr, mr = PM.count(bom), SM.score(sv), T.PP().score(pp), MK.score(mk)
         ppb = plugplay_blocks(C, tgt0, ppr)
         n_eff_tot = pr["n_eff"] + aux["added"]
-        trl_items = [(x, MK.TRL[x]["trl"], MK.TRL[x]["basis"]) for x in mk["techs"]]
+        trl_items = [(x, MK.trl_rec(x)["trl"], MK.trl_rec(x)["basis"]) for x in mk["techs"]]      # v2.1: правки TRL каталога
         trl_items += compressor.trl_items(C) + hx.trl_items(C) + shaft.trl_items(C) + v2g_trl(C, nt)
+        if rj:
+            trl_items += rj["trl"]
         tf, tfb = fuel.trl(C["fuel"]["prep"])
         if C["fuel"]["prep"] != "нет":
             trl_items.append((f"топливо: {C['fuel']['prep']}", tf, tfb))
@@ -544,7 +562,7 @@ def sizing(C, fc, tgt, g, env, sz):
     Массы модулей - формулы воронки (оболочки и колёса по подобию gtu_explore.finalize) - не калиброваны по массам машин."""
     MK = T.MK()
     st = g["stages"]
-    rho = lambda m: MK.MAT.get(m, {}).get("rho")
+    rho = lambda m: MK.rho(m)
     tech = hx.TECH[C["hx"]["recup_make"]] if C["hx"]["recup"] else "lpbf"
     hx_sel = {k: v.get(tech) for k, v in sz.items()}
     return dict(

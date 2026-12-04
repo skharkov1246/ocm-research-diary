@@ -27,6 +27,15 @@ full / simple / simple_plus -> jobs_process_v2_<профиль>.json. Число
 
   python3 make_jobs_process.py --v2 --parts 24                                  # три файла + смета; plan раннера
   python3 make_jobs_process.py --v2 --parts 24 --profiles simple --no-runner-plan --plan
+
+v2.1 (04.12.2026, README «v2.1», «v2.2», «Проверка 04.12.2026»): то же деление и объём оценок, что у v2, на коде с каталогом
+материалов и продувкой (переключатели PE.v21_switches 27 и PE.v22_switches 7 - все включены; иначе отказ) ->
+jobs_process_v21_<профиль>.json. Отличия от v2: имена задач process-v21-*, сводки process_aws_v21_*; первая строка задачи сверяет
+отпечаток пространства (process_space.space_hash, профиль задания) с записанным в файле и выходит с кодом 3 при несовпадении -
+раннер клонирует голову ветки, и без этой проверки задание v2.1 на ветке без кода v2.1 молча посчитало бы v2. В файл пишется блок
+code (переключатели и отпечатки по профилям); plan_check хранит итоговые строки раннера (волны, прогноз пакета).
+
+  python3 make_jobs_process.py --v21 --parts 24 --plan                          # три файла + смета; plan раннера
 """
 import argparse
 import json
@@ -124,15 +133,27 @@ def estimate(machines, evals, B):
                       "при той же цене N можно поднять в разы (флаги --evals-*), верхняя граница растёт линейно со сторожем"))
 
 
-def plan_check(path, outdir, extra=()):
+def plan_check(path, outdir, extra=(), summary=False):
+    """runner.py plan (AWS не вызывается). summary=True (v2.1): кроме первых строк - все итоговые строки раннера ([план], [очередь])
+    и прогноз пакета числом (forecast_usd); по умолчанию - первые 40 строк, как раньше"""
     cmd = [sys.executable, RUNNER, "plan", path, "--branch", BRANCH, "--assume-price", str(PRICE["expected"]), "--regions", REGIONS,
            "--assume-zone-prices", ZONES, "--vcpu-quota-per-region", QUOTAS, "--out", outdir, *extra]
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
     out = r.stdout + r.stderr
     keep = [ln for ln in out.splitlines() if re.match(r"^\[(задача|план|зоны|очередь|бюджет|регион|квоты|квота)\]", ln.strip())]
     shown = " ".join(x if " " not in x else f"'{x}'" for x in cmd[2:]).replace(path, os.path.relpath(path, REPO)).replace(outdir, "<папка>")
-    return dict(command="python3 routes/gtu/platform/aws/runner.py " + shown, exit_code=r.returncode,
-                lines=keep[:40] or out.splitlines()[-15:])
+    res = dict(command="python3 routes/gtu/platform/aws/runner.py " + shown, exit_code=r.returncode,
+               lines=keep[:40] or out.splitlines()[-15:])
+    if summary:
+        head = keep[:9]
+        tail = [ln for ln in keep[9:] if re.match(r"^\[(план|очередь)\]", ln.strip())]
+        res["lines"] = (head + tail) or out.splitlines()[-15:]
+        m = [re.search(r"прогноз пакета ([0-9.]+) долл", ln) for ln in keep]
+        m = [x for x in m if x]
+        res["forecast_usd"] = float(m[-1].group(1)) if m else None
+        res["forecast_rule"] = ("прогноз раннера: каждая машина до сторожа (max_min) по MaxPrice - верхняя оценка, как у бюджетного "
+                                "предохранителя; ожидаемая - estimate.usd")
+    return res
 
 
 # =========================================================================== v2: KV-1 ... KV-7 × профили
@@ -185,8 +206,17 @@ def probe_cpu_v2(profile, kvs=V2_KV, n=120, seed=None):
     return out
 
 
-def build_v2(parts, prof_key, evals_total, tcpu, init_frac):
-    """задачи v2: машина j - остров j каждой точки (часть j из parts), точки - по очереди V2_KV"""
+def guard_line(space_hash):
+    """v2.1: первая строка задачи - отпечаток пространства кода ветки (с профилем задания) должен совпасть с записанным в файле,
+    иначе выход с кодом 3 до счёта (раннер клонирует голову ветки: другой код - другие числа под тем же именем)"""
+    return (f"python -c \"import sys; sys.path.insert(0, '{REL}'); import process_space as PS; h = PS.space_hash(); "
+            f"print('[process] space_hash', h, 'ожидается {space_hash}'); sys.exit(0 if h == '{space_hash}' else 3)\" || "
+            f"{{ echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }}")
+
+
+def build_v2(parts, prof_key, evals_total, tcpu, init_frac, gen="v2", space_hash=None):
+    """задачи v2: машина j - остров j каждой точки (часть j из parts), точки - по очереди V2_KV. gen - метка поколения в именах
+    задач и сводок ("v2", "v21"); space_hash - строка проверки отпечатка (guard_line) в начале задачи (v2.1); без него - как v2"""
     if not 10 <= parts <= 50:
         raise ValueError(f"частей {parts}: нужно 10-50 (решение владельца 22.09.2026 - не меньше 10, большой прогон до 50)")
     profile = V2_PROFILES[prof_key]
@@ -199,16 +229,16 @@ def build_v2(parts, prof_key, evals_total, tcpu, init_frac):
     env = f"export GTU_PROCESS_PROFILE={profile}" if profile else "export GTU_PROCESS_PROFILE="
     jobs = []
     for j in range(parts):
-        lines = ["rc=0", env]
+        lines = ["rc=0", env] + ([guard_line(space_hash)] if space_hash else [])
         for kv in evals_total:
             lines.append(f"python {REL}/process_elites.py part --kv {kv} --n-islands {parts} --n-parts {parts} --part {j} "
                          f"--evals {per_isl[kv]} --init-frac {init_frac} --batch {BATCH} --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?")
         lines += ["ls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"", "exit $rc"]
-        jobs.append(dict(name=f"process-v2-{prof_key.replace('_', '-')}-m{j:02d}", command="\n".join(lines), max_min=max_min))
+        jobs.append(dict(name=f"process-{gen}-{prof_key.replace('_', '-')}-m{j:02d}", command="\n".join(lines), max_min=max_min))
     pre = f"GTU_PROCESS_PROFILE={profile} " if profile else "GTU_PROCESS_PROFILE= "
     merge = [f"{pre}python3 {REL}/process_elites.py merge --kv {kv} --n-islands {parts} --evals {per_isl[kv]} --init-frac {init_frac} "
-             f"--batch {BATCH} --in routes/gtu/platform/aws/runs/<run_id> --out-json {REL}/process_aws_v2_{prof_key}_{kv}.json "
-             f"--archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v2_{prof_key}_{kv}_archive.json.gz"
+             f"--batch {BATCH} --in routes/gtu/platform/aws/runs/<run_id> --out-json {REL}/process_aws_{gen}_{prof_key}_{kv}.json "
+             f"--archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_{gen}_{prof_key}_{kv}_archive.json.gz"
              for kv in evals_total]
     return dict(jobs=jobs, merge=merge, max_min=max_min, comp_min=comp_min, per_island=per_isl)
 
@@ -231,7 +261,45 @@ def estimate_v2(parts, evals_total, tcpu, B):
                 cap_2000_usd_ok=bound < 2000)
 
 
-def main_v2(a):
+# =========================================================================== v2.1: каталог материалов, ротор и продувка
+V21_EVALS = {pk: dict(ev) for pk, ev in V2_EVALS.items()}
+V21_EVALS_BASIS = (
+    "как у заданий v2 (jobs_process_v2_*.json, прогон simple и simple_plus 20261204T043457Z-0f12) - для прямого сравнения «v2 -> v2.1» "
+    "по точкам и профилям на том же числе оценок. Сетка ниш v2.1 больше (ось «изготовление» - 6 вариантов вместо 5 из-за семьи "
+    "«ТК-практика», ген tc; N_CELLS 27 648 вместо 23 040), гены cwlast и nmat добавлены: насыщение архива за то же число оценок не "
+    "проверено - смотреть history сводок; при недосчёте - эпоха 2 с --parents. Основание v2: " + V2_EVALS_BASIS)
+
+
+def code_state_v21():
+    """переключатели кода на момент сборки заданий (v2-правила, v2.1, v2.2) и отпечатки пространства по профилям: в файл задания
+    (блок code); задания v2.1 собираются только при всех включённых переключателях - так их считает раннер (значения по умолчанию)"""
+    import process_eval as PE
+    import process_space as PS
+
+    def val(obj, key):
+        return bool(obj[key] if isinstance(obj, dict) else getattr(obj, key))
+    v21 = {k: val(d, key) for k, (d, key) in PE.v21_switches().items()}
+    v22 = {k: val(d, key) for k, (d, key) in PE.v22_switches().items()}
+    v2r = {k: val(d, key) for k, (d, key) in PE.v2_rule_switches().items()}
+    mm2 = {k: bool(v) for k, v in PE.MM.V2_FIXES.items()}
+    old, hashes = PS.PROFILE, {}
+    try:
+        for pk, prof in V2_PROFILES.items():
+            PS.PROFILE = prof
+            hashes[pk] = PS.space_hash()
+    finally:
+        PS.PROFILE = old
+    off = sorted([k for k, v in {**v21, **v22, **v2r}.items() if not v] + [f"mm_v2_{k}" for k, v in mm2.items() if not v])
+    return dict(space_hash=hashes, n_cells=PS.N_CELLS, desc_bins=list(PS.DESC_BINS), D=PS.D, v21=v21, v22=v22, v2_rules=v2r,
+                mm_v2_fixes=mm2, switches_off=off,
+                rule=("отпечаток - process_space.space_hash() с профилем задания: гены, окна, семьи, сетка, таблицы материалов и "
+                      "пределов (make_model.model_hash), списки сплавов, V21_MAT процесса, ключ ротора v2.2; первая строка каждой задачи "
+                      "сверяет его с кодом ветки. mass_model.V21_FIXES и переключатели v2-правил в отпечаток не входят - их значения "
+                      "записаны здесь (при сборке все включены)"))
+
+
+def main_v2(a, gen="v2"):
+    """задания v2 (gen="v2") или v2.1 (gen="v21": проверка переключателей, строка проверки отпечатка, блок code, итог раннера)"""
     import process_space as PS
     profs = [p.strip() for p in a.profiles.split(",") if p.strip()]
     bad = [p for p in profs if p not in V2_PROFILES]
@@ -239,39 +307,56 @@ def main_v2(a):
         raise SystemExit(f"--profiles: нет {bad} (есть: {', '.join(V2_PROFILES)})")
     if not 10 <= a.parts <= 50:
         raise SystemExit(f"--parts {a.parts}: нужно 10-50")
-    tot = dict(tasks=0, machine_hours=0.0, usd_low=0.0, usd_expected=0.0, usd_upper=0.0, upper_bound_watchdog_usd=0.0, concepts=0)
+    v21 = gen == "v21"
+    code = code_state_v21() if v21 else None
+    if v21 and code["switches_off"]:
+        raise SystemExit(f"--v21: выключены переключатели {code['switches_off']} - раннер считает с включёнными (значения по умолчанию)")
+    tot = dict(tasks=0, machine_hours=0.0, usd_low=0.0, usd_expected=0.0, usd_upper=0.0, upper_bound_watchdog_usd=0.0, concepts=0,
+               runner_forecast_usd=0.0)
     rc = 0
     for pk in profs:
-        evals = dict(V2_EVALS[pk])
+        evals = dict((V21_EVALS if v21 else V2_EVALS)[pk])
         tm = probe_cpu_v2(V2_PROFILES[pk], tuple(evals), n=a.probe_n)
         tcpu = {kv: tm[kv]["cpu_s"] for kv in evals}
-        B = build_v2(a.parts, pk, evals, tcpu, a.init_frac)
+        B = build_v2(a.parts, pk, evals, tcpu, a.init_frac, gen=gen, space_hash=(code["space_hash"][pk] if v21 else None))
         est = estimate_v2(a.parts, evals, tcpu, B)
         est["probe"] = dict(n_per_kv=a.probe_n, results=tm, rule=probe_cpu_v2.__doc__.split("\n")[0], code_space_D=PS.D)
-        out = os.path.join(HERE, f"jobs_process_v2_{pk}.json")
+        out = os.path.join(HERE, f"jobs_process_{gen}_{pk}.json")
+        if v21:
+            comment = ("Перебор процесса v2.1 (README процесса «v2.1 (04.12.2026)», «v2.2 (04.12.2026)», «Проверка 04.12.2026»: каталог "
+                       "материалов, стык ротора и продувка полостей - переключатели PE.v21_switches 27 и PE.v22_switches 7, все включены): "
+                       f"профиль {pk}, точки {', '.join(evals)}; машина j - остров j каждой точки (часть j из {a.parts}). Первая строка "
+                       "задачи сверяет отпечаток пространства кода ветки с code.space_hash и выходит с кодом 3 при несовпадении. Код v2.1 "
+                       f"должен быть в ветке {BRANCH} до run. Раннер берёт defaults и jobs; merge, estimate, plan_check, code - для сессии "
+                       "с ключами. Сгенерировано make_jobs_process.py --v21; правки - в нём.")
+        else:
+            comment = ("Перебор процесса v2 (README «v2 (03.12.2026)»: исправления модели, решения владельца 03.12.2026, ревью 04.12.2026): "
+                       f"профиль {pk}, точки {', '.join(evals)}; машина j - остров j каждой точки (часть j из {a.parts}). Раннер берёт "
+                       f"defaults и jobs; merge, estimate, plan_check - для сессии с ключами. Код - ветка {BRANCH}. Сгенерировано "
+                       "make_jobs_process.py --v2; правки - в нём.")
         doc = dict(
-            _comment=("Перебор процесса v2 (README «v2 (03.12.2026)»: исправления модели, решения владельца 03.12.2026, ревью 04.12.2026): "
-                      f"профиль {pk}, точки {', '.join(evals)}; машина j - остров j каждой точки (часть j из {a.parts}). Раннер берёт "
-                      f"defaults и jobs; merge, estimate, plan_check - для сессии с ключами. Код - ветка {BRANCH}. Сгенерировано "
-                      "make_jobs_process.py --v2; правки - в нём."),
+            _comment=comment,
             defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=EBS_GB, python="3.12", pip=PIP),
             jobs=B["jobs"],
             merge=dict(where="сессия с ключами после run: routes/gtu/platform/aws/runs/<run_id>/<задача>/; Python с теми же версиями пакетов "
                              "(pip install " + " ".join(PIP) + ")", commands=B["merge"],
                        checks="слияние откажет (код 2) без острова, при повторе острова, другом отпечатке конфигурации или недосчёте",
-                       into_branch=f"в ветку - сводки {REL}/process_aws_v2_{pk}_KV-*.json; архивы *.json.gz - в runs/ и S3"),
-            evals_basis=V2_EVALS_BASIS, estimate=est, profile=pk,
+                       into_branch=f"в ветку - сводки {REL}/process_aws_{gen}_{pk}_KV-*.json; архивы *.json.gz - в runs/ и S3"),
+            evals_basis=(V21_EVALS_BASIS if v21 else V2_EVALS_BASIS), estimate=est, profile=pk,
             run=dict(dryrun=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS}",
                      live=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS} --live",
                      note="живой запуск - по решению владельца (траты); раннер ставит машины в очередь под квоты регионов"))
+        if v21:
+            doc["code"] = dict(code, space_hash_job=code["space_hash"][pk])
         with open(out, "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, indent=1)
         if a.runner_plan:
             os.makedirs(a.plan_out, exist_ok=True)
-            doc["plan_check"] = plan_check(out, a.plan_out)
+            doc["plan_check"] = plan_check(out, a.plan_out, summary=v21)
             with open(out, "w", encoding="utf-8") as f:
                 json.dump(doc, f, ensure_ascii=False, indent=1)
             rc |= doc["plan_check"]["exit_code"] != 0
+            tot["runner_forecast_usd"] += doc["plan_check"].get("forecast_usd") or 0.0
         tot["tasks"] += a.parts
         tot["machine_hours"] += est["machine_hours"]
         tot["usd_low"] += est["usd"]["low"]
@@ -279,15 +364,18 @@ def main_v2(a):
         tot["usd_upper"] += est["usd"]["upper"]
         tot["upper_bound_watchdog_usd"] += est["upper_bound_watchdog_usd"]
         tot["concepts"] += est["concepts_total"]
+        fc = doc.get("plan_check", {}).get("forecast_usd")
         print(f"{os.path.relpath(out, REPO)}: задач {a.parts}, концепций {est['concepts_total']:,}".replace(",", " ") +
               f", машино-часов {est['machine_hours']}, долл.: {est['usd']['low']} / {est['usd']['expected']} / {est['usd']['upper']} "
               f"(0,75 / 0,80 / 1,40 долл./ч), до сторожа {est['upper_bound_watchdog_usd']}; сторож {B['max_min']} мин"
-              + (f"; plan: код {doc['plan_check']['exit_code']}" if a.runner_plan else ""))
+              + (f"; plan: код {doc['plan_check']['exit_code']}" if a.runner_plan else "")
+              + (f", прогноз раннера {fc} долл." if fc is not None else ""))
         if a.plan:
             print("   время ЦП на оценку, с:", {kv: tcpu[kv] for kv in evals})
     print("итого: задач {tasks}, концепций {concepts:,}, машино-часов {mh:.2f}, долл. {lo:.2f} / {ex:.2f} / {up:.2f}, до сторожа {wb:.2f}".format(
         tasks=tot["tasks"], concepts=tot["concepts"], mh=tot["machine_hours"], lo=tot["usd_low"], ex=tot["usd_expected"],
-        up=tot["usd_upper"], wb=tot["upper_bound_watchdog_usd"]).replace(",", " "))
+        up=tot["usd_upper"], wb=tot["upper_bound_watchdog_usd"]).replace(",", " ")
+        + (f", прогноз раннера {tot['runner_forecast_usd']:.2f}" if v21 and a.runner_plan else ""))
     return 1 if rc else 0
 
 
@@ -302,12 +390,18 @@ def main(argv=None):
     ap.add_argument("--out", default=None, help="по умолчанию jobs_process.json, с профилем - jobs_process_<профиль>.json")
     ap.add_argument("--profile", default="", help="профиль ограничений process_space.PROFILES (simple, simple_plus); пусто - всё пространство")
     ap.add_argument("--v2", action="store_true", help="задания v2: KV-1 ... KV-7 × профили -> jobs_process_v2_<профиль>.json")
+    ap.add_argument("--v21", action="store_true", help="задания v2.1 (каталог материалов, ротор и продувка; все переключатели "
+                                                       "включены): KV-1 ... KV-7 × профили -> jobs_process_v21_<профиль>.json")
     ap.add_argument("--parts", type=int, default=24, help="v2: число частей (машин) на профиль, 10-50")
     ap.add_argument("--profiles", default="full,simple,simple_plus", help="v2: профили через запятую")
     ap.add_argument("--probe-n", type=int, default=120, help="v2: геномов на точку для замера времени ЦП")
     ap.add_argument("--plan", action="store_true", help="v2: подробная смета в выводе (AWS не вызывается)")
     ap.add_argument("--no-runner-plan", dest="runner_plan", action="store_false", help="v2: без проверки runner.py plan")
     a = ap.parse_args(argv)
+    if a.v2 and a.v21:
+        raise SystemExit("--v2 и --v21 вместе нельзя: одно поколение заданий за вызов")
+    if a.v21:
+        return main_v2(a, gen="v21")
     if a.v2:
         return main_v2(a)
     if a.profile:

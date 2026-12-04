@@ -40,6 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from blocks import _track as T  # noqa: E402
+from blocks import rotor as ROT  # noqa: E402
 
 SEED = 20261115
 KV_INDEX = {"KV-1": 1, "KV-2": 2, "KV-3": 3, "KV-4": 4, "KV-5": 5, "KV-6": 6, "KV-7": 7}   # AWS v2: KV-2, 4, 5, 7 - блоки/_track.KV_EXTRA
@@ -64,10 +65,20 @@ MAKE = {
     "ковка + литьё КНР": dict(name="кованые колёса компрессора + корпуса, камера и горячая часть точного литья КНР (без печати)",
                               comp_make="поковка", turb_make="литьё", hot_make="литьё", comb_make="литьё", case_make="литьё",
                               mass_process="forged_invest"),
+    # v2.1 (04.12.2026), каталог материалов (routes/gtu/materials): турбокомпрессорная практика - позиции уровней A и B. Ген make
+    # прежний: семья выбирается геном tc при make = «традиционная» (только радиальная неохлаждаемая турбина, класс U); в нише
+    # «изготовление» - шестой столбец. Соединение колеса с валом сваркой трением (join «ТК») в перебор не входит (каталог
+    # proc-friction-weld: «в перебор KV не включать») - колесо на стяжке («сборный»).
+    "ТК-практика": dict(name="турбокомпрессорная практика: кованое колесо компрессора Al 2618 или Ti64 (фрезерование), литое радиальное "
+                             "колесо турбины K418 (D <= 0,40 м) на стяжке, корпус компрессора ВЧШГ, корпуса камеры и турбины WC6, листовая "
+                             "жаровая труба Hastelloy X (каталог материалов v2.1)",
+                        comp_make="поковка", turb_make="литьё", hot_make="литьё", comb_make="обработка", case_make="литьё",
+                        mass_process="tc_practice"),
 }
 MAKE_KEYS = list(MAKE)
 MAKE_GENE = MAKE_KEYS[:4]          # варианты гена make (прежние 4 семьи); «ковка + литьё КНР» - через ген forge
 FORGED_INVEST = "ковка + литьё КНР"
+TC_PRACTICE = "ТК-практика"
 
 # =========================================================================== гены
 # kind: "cat" - варианты opts (веса w - доля начальной выборки, оценка); "cont" - доля окна (окно строит decode)
@@ -156,6 +167,20 @@ GENES = [
               "роторе тяжелее 150 кг, 65-150 кг - «вне опыта»; TRL 4"),
     dict(id="forge", kind="cat", opts=["нет", "кованые колёса"], w=None, block="build",
          what="кованые колёса компрессора при семье «литьё КНР» -> семья «ковка + литьё КНР» (kv6_path шаг 3; без печати)"),
+    # ---- v2.1 (04.12.2026): каталог материалов (первый вариант каждого гена - «как сейчас»; V21_MAT)
+    dict(id="tc", kind="cat", opts=["нет", TC_PRACTICE], w=None, block="build",
+         what="турбокомпрессорная практика при семье «традиционная» -> семья «ТК-практика» (радиальная турбина, класс U, K418)"),
+    dict(id="cwlast", kind="cat", opts=["как cmat", "Ti6242", "PH"], w=None, block="compressor",
+         what="сплав колеса последней ступени компрессора: Ti-6Al-2Sn-4Zr-2Mo (450 °C) или 17-4PH (315 °C) - только кованые колёса, "
+              "уровень B (каталог)"),
+    dict(id="nmat", kind="cat", opts=["K438", "K418", "IN939", "FSX414", "X40", "MARM509", "K417G", "ZhS6U"], w=None, block="turbine",
+         what="сплав литого соплового аппарата (горячей части; make_model.MAT_NGV_V21) - предел неохлаждаемого СА по сплаву"),
+    # ---- v2.2 (04.12.2026): стык сборного ротора (blocks/rotor.py; первый вариант - «как сейчас»: стяжка, горячие диски без отверстия)
+    dict(id="rjoint", kind="cat", opts=list(ROT.RJOINTS), w=None, block="build",
+         what="стык сборного ротора: стяжка до цапфы 1-го диска турбины (центральная стяжка через горячие диски запрещена - отверстие "
+              "0,2 R не проходит у 47 из 47 дисков ГГ; при двух и более горячих дисках между ними Hirth + болты) / Hirth + болты по "
+              "окружности на всех стыках без стяжки / сварка трением дисков турбины в барабан (только пары сплавов каталога) / блиск "
+              "(ступени турбины одной отливкой, предел размера литья); при «сварке» и «заодно» не действует"),
 ]
 GENE_IDS = [g["id"] for g in GENES]
 
@@ -181,16 +206,24 @@ _V2G_PROF = dict(conn=["болты", "быстроразъём"], oil=["труб
 # СТ (TRL <= 5 до SU2, ranked rotor-2), литого коллектора топлива (TRL 6-8, ranked combustor-3). В simple_plus и всём пространстве -
 # остаются, с записями TRL. V2_SIMPLE_TRL8 = False - профиль simple как до ревью (для замера «у скольких хуже»).
 V2_SIMPLE_TRL8 = True
+# v2.1 (план встраивания каталога, п. 3): simple - сплав СА K438 и K418 (уровень A), «ТК-практика»; simple_plus - и кобальтовые FSX-414,
+# X-40 (A). Колёса последней ступени Ti6242 / PH (уровень B, TRL 9 только вне класса ГТУ) - только всё пространство.
+_V21_PROF_SIMPLE = dict(tc=["нет", TC_PRACTICE], cwlast=["как cmat"], nmat=["K438", "K418"])
+_V21_PROF_PLUS = dict(tc=["нет", TC_PRACTICE], cwlast=["как cmat"], nmat=["K438", "K418", "FSX414", "X40"])
 _SIMPLE_TRL8 = dict(join=["сборный", "заодно"], support=["межопорная"], npt=["auto"], fuelman=["трубы"])
+# v2.2: стык сборного ротора - simple: стяжка до цапфы (TRL 9) и Hirth + болты (8); simple_plus - и блиск заодно (5); сварка трением
+# дисков (8 по соглашению B; скептик каталога: «барабаны в перебор не включать») - только всё пространство
+_V22_PROF_SIMPLE = dict(rjoint=[ROT.RJ_TIE, ROT.RJ_HIRTH])
+_V22_PROF_PLUS = dict(rjoint=[ROT.RJ_TIE, ROT.RJ_HIRTH, ROT.RJ_BLISK])
 PROFILES = {
     "simple": dict(recup=[0], ic=["нет"], rh=[0], ibc=[0], fuel=["нет"], scheme=["LPP", "FLOX", "TVC", "CAT"],
                    make=["литьё КНР", "традиционная"], cool=["U", "N", "K"], bear=["масло"], case=["картридж"],
-                   tmat=["K418"], hmat=["K438"], exh=["свой", "пакетный"], foil=["нет"],
+                   tmat=["K418"], hmat=["K438"], exh=["свой", "пакетный"], foil=["нет"], **_V21_PROF_SIMPLE, **_V22_PROF_SIMPLE,
                    **dict(_V2G_PROF, **(_SIMPLE_TRL8 if V2_SIMPLE_TRL8 else {}))),
     "simple_plus": dict(recup=[0], ic=["нет"], rh=[0], ibc=[0], fuel=["нет"], scheme=["LPP", "FLOX", "TVC", "CAT"],
                         make=["литьё КНР", "традиционная"], cool=["U", "N", "K"], bear=["масло", "магнит"],
                         case=["картридж", "разъём"], tmat=["K418", "CM247LC"], hmat=["K438"], exh=["свой", "пакетный"],
-                        foil=["нет", "лепестковые"], **_V2G_PROF),
+                        foil=["нет", "лепестковые"], **_V2G_PROF, **_V21_PROF_PLUS, **_V22_PROF_PLUS),
 }
 PROFILE = os.environ.get("GTU_PROCESS_PROFILE", "")
 if PROFILE and PROFILE not in PROFILES:
@@ -209,6 +242,9 @@ D = len(GENES)
 #                      make_model.MAT['Ni']); раньше - статический отказ ni_wheel_join (47 % оценок острова AWS simple KV-6);
 #   ncool (п. 5):      ген ncool задаёт число охлаждаемых ступеней при классе K (2 - класс K2); выключено - всегда 1.
 V2_DECODE = dict(mono_alloy=True, ni_wheel=True, ncool=True)
+# v2.1 (04.12.2026), каталог материалов: гены tc, cwlast, nmat действуют только при своём ключе (выключено - вариант «как сейчас»;
+# все выключены - декодирование v2). Пределы и TRL каталога - make_model.V21_MAT, массы - mass_model.V21_FIXES.
+V21_MAT = dict(tc_practice=True, cwlast=True, nmat=True)
 
 RANGES = dict(
     eps=(0.70, 0.92), xrh=(0.35, 0.65), sc=(1.5, 3.0), R_egr=(0.5, 4.0), kcm=(0.20, 0.35), lt_ax=(1.2, 2.3), lt_rad=(0.62, 0.78),
@@ -303,6 +339,11 @@ def decode(x, kv="KV-3"):
     rep = []
     if v["make"] == "литьё КНР" and v["forge"] == "кованые колёса":
         v["make"] = FORGED_INVEST           # v2 (kv6_path шаг 3): кованые колёса компрессора + точное литьё КНР
+    if V21_MAT["tc_practice"] and v["make"] == "традиционная" and v["tc"] == TC_PRACTICE:
+        if v["turb"] == "Р" and v["cool"] == "U":
+            v["make"] = TC_PRACTICE         # v2.1: турбокомпрессорная практика (каталог материалов)
+        else:
+            rep.append("ТК-практика: только радиальная неохлаждаемая турбина (класс U) -> традиционная")
     mk = MAKE[v["make"]]
     # ---- турбина: тип, класс, способ и сплавы
     ttype, cool = v["turb"], v["cool"]
@@ -318,11 +359,16 @@ def decode(x, kv="KV-3"):
     tmat = _pick(tmats, v["tmat"])
     hmats = [m for m in FS.MAT_HOT[h_make] if m in prof.get("hmat", FS.MAT_HOT[h_make])] or FS.MAT_HOT[h_make]
     hmat = _pick(hmats, v["hmat"])
+    if v["make"] == TC_PRACTICE and tmat != "K418":
+        tmat = "K418"
+        rep.append("ТК-практика: колесо турбины K418 (литое радиальное колесо ТК)")
+    if V21_MAT["nmat"] and h_make == "литьё":
+        hmat = v["nmat"]                     # v2.1: сплав литого СА (горячей части) - ген nmat (первый вариант K438 - как MAT_HOT)
     nt = v["nt"]
     if nt != "auto" and ttype == "Р" and nt > 2:
         nt = 2
         rep.append("радиальная турбина: не больше 2 ступеней")
-    tl = MK.t41_limit(ttype, cool, tmat, t_make)[0]
+    tl = MK.t41_limit(ttype, cool, tmat, t_make, hmat)[0]
     t41_lo = max(FS.T41_MIN, tl - RANGES["t41_below"])
     t41 = round(_lin(v["t41"], t41_lo, max(tl, t41_lo)), 1)
     # ---- компрессор
@@ -358,6 +404,19 @@ def decode(x, kv="KV-3"):
     if V2_DECODE["ni_wheel"] and cmat == "Ni" and join == "сборный":
         cmat = "Ti64"
         rep.append("никелевое колесо компрессора на сборном роторе -> Ti64 (Ni - только заодно или сваркой с турбиной; v2 п. 8)")
+    if v["make"] == TC_PRACTICE:
+        if join != "сборный":
+            join = "сборный"
+            rep.append("ТК-практика: колесо турбины на стяжке (сборный ротор; сварка трением ТК в перебор не входит - каталог)")
+        if cmat == "Ni":
+            cmat = "Ti64"
+            rep.append("ТК-практика: колесо компрессора кованое Al 2618 или Ti64 -> Ti64")
+    mat_last = None
+    if V21_MAT["cwlast"] and v["cwlast"] != "как cmat":
+        if mk["comp_make"] != "поковка" or cmat == "Ni" or join != "сборный":
+            rep.append(f"колесо последней ступени {v['cwlast']}: только кованое колесо на сборном роторе -> как cmat")
+        else:
+            mat_last = v["cwlast"]
     n_cool = 0
     if MK.rotor_cooled(cool, t_make):
         n_cool = int(v["ncool"]) if (cool == "K" and V2_DECODE["ncool"]) else 1
@@ -406,7 +465,8 @@ def decode(x, kv="KV-3"):
         kv=kv,
         fuel=dict(prep=prep, sc=sc if prep == "паровой риформинг" else 2.0, R_egr=R_egr if prep == "сухой риформинг" else 1.0),
         compressor=dict(arch=arch, n_ax=n_ax, inlet=v["inlet"], mat=cmat, make=mk["comp_make"], pi=pi, split=split, mu=mus,
-                        kcm=round(_lin(v["kcm"], *RANGES["kcm"]), 4), intercool=ic, ic_after=ic_after),
+                        kcm=round(_lin(v["kcm"], *RANGES["kcm"]), 4), intercool=ic, ic_after=ic_after,
+                        **(dict(mat_last=mat_last) if mat_last else {})),
         combustor=dict(scheme=v["scheme"], chamber=v["chamber"]),
         turbine=dict(type=ttype, nt=nt, cool=cool, n_cool=n_cool, mat=tmat, make=t_make, hot_make=h_make, hot_mat=hmat, t41=t41, lt=lt,
                      phit=round(_lin(v["phit"], *RANGES["phit"]), 4), kUpt=round(_lin(v["kUpt"], *RANGES["kUpt"]), 4),
@@ -417,6 +477,8 @@ def decode(x, kv="KV-3"):
                    kD_case=round(_lin(v["kD"], *RANGES["kD"]), 4), exh=v["exh"], conn=conn, oil=oil, support=v["support"],
                    mount=v["mount"], hotcase=hotcase, fuelman=fuelman),
     )
+    if ROT.V22["rjoint"] and join == "сборный":
+        C["build"]["rjoint"] = v["rjoint"]      # v2.2: стык сборного ротора (при «сварке» и «заодно» ротор и так одна деталь)
     C["_make"] = v["make"]
     C["_mass_process"] = mk["mass_process"]
     C["_repairs"] = rep
@@ -463,6 +525,8 @@ def make_family(C):
         return "гибрид"
     if c.get("make") == "поковка" and b.get("comb_make") == "литьё":
         return FORGED_INVEST
+    if C.get("_mass_process") == "tc_practice":
+        return TC_PRACTICE
     if c.get("make") == "поковка":
         return "традиционная"
     return "литьё КНР"
@@ -498,10 +562,13 @@ def encode(C, make=None, profile=None):
     x[GI["nt"]] = _cx("nt", nt if nt == "auto" else int(nt))
     x[GI["cool"]] = _cx("cool", t["cool"])
     x[GI["drive"]] = _cx("drive", C["shaft"]["drive"])
-    x[GI["make"]] = _cx("make", "литьё КНР" if fam == FORGED_INVEST else fam)
+    x[GI["make"]] = _cx("make", "литьё КНР" if fam == FORGED_INVEST else ("традиционная" if fam == TC_PRACTICE else fam))
     x[GI["forge"]] = _cx("forge", "кованые колёса" if fam == FORGED_INVEST else "нет")
+    x[GI["tc"]] = _cx("tc", TC_PRACTICE if fam == TC_PRACTICE else "нет")
+    x[GI["cwlast"]] = _cx("cwlast", c.get("mat_last") or "как cmat")
     x[GI["cmat"]] = _cx("cmat", c.get("mat", "Ti64"))
     x[GI["join"]] = _cx("join", b.get("rotor_join", "сборный"))
+    x[GI["rjoint"]] = _cx("rjoint", b.get("rjoint") or ROT.RJ_TIE)
     bear = b.get("bear", "масло")
     x[GI["bear"]] = _cx("bear", "магнит" if bear == "лепестковые" else bear)
     x[GI["foil"]] = _cx("foil", "лепестковые" if bear == "лепестковые" else "нет")
@@ -514,11 +581,13 @@ def encode(C, make=None, profile=None):
     x[GI["rmake"]] = _cx("rmake", hx.get("recup_make", "фольга"))
     x[GI["exh"]] = _cx("exh", b.get("exh", "свой"))
     x[GI["ncool"]] = _cx("ncool", 2 if (t["cool"] == "K" and int(t.get("n_cool") or 1) >= 2) else 1)
-    fam_gene = "литьё КНР" if fam == FORGED_INVEST else fam
+    fam_gene = "литьё КНР" if fam == FORGED_INVEST else ("традиционная" if fam == TC_PRACTICE else fam)
     if fam_gene not in prof.get("make", MAKE_GENE):
         fam = prof["make"][0]
     elif fam == FORGED_INVEST and "кованые колёса" not in prof.get("forge", ["кованые колёса"]):
         fam = "литьё КНР"
+    elif fam == TC_PRACTICE and (TC_PRACTICE not in prof.get("tc", [TC_PRACTICE]) or not V21_MAT["tc_practice"]):
+        fam = "традиционная"
     mk = MAKE[fam]
     t_make = "керамика" if t["cool"] == "C" else mk["turb_make"]
     h_make = "керамика" if t["cool"] == "C" else mk["hot_make"]
@@ -527,8 +596,13 @@ def encode(C, make=None, profile=None):
     x[GI["tmat"]] = (tmats.index(t["mat"]) + 0.5) / len(tmats) if t["mat"] in tmats else 0.5
     hm = [m for m in FS.MAT_HOT[h_make] if m in prof.get("hmat", FS.MAT_HOT[h_make])] or FS.MAT_HOT[h_make]
     x[GI["hmat"]] = (hm.index(t["hot_mat"]) + 0.5) / len(hm) if t.get("hot_mat") in hm else 0.5
+    nm_opts = list(prof.get("nmat") or GENES[GI["nmat"]]["opts"])
+    x[GI["nmat"]] = _cx("nmat", t["hot_mat"] if t.get("hot_mat") in nm_opts else nm_opts[0])
     tmat = _pick(tmats, x[GI["tmat"]])
-    tl = MK.t41_limit(t["type"], t["cool"], tmat, t_make)[0]
+    if fam == TC_PRACTICE:
+        tmat = "K418"
+    hmat = _pick(nm_opts, x[GI["nmat"]]) if (V21_MAT["nmat"] and h_make == "литьё") else _pick(hm, x[GI["hmat"]])
+    tl = MK.t41_limit(t["type"], t["cool"], tmat, t_make, hmat)[0]
     t41_lo = max(FS.T41_MIN, tl - RANGES["t41_below"])
     x[GI["t41"]] = _inv_lin(t["t41"], t41_lo, max(tl, t41_lo))
     arch, n_ax = c["arch"], (int(c.get("n_ax") or 1) if c["arch"] == "ОЦ" else 0)
@@ -749,6 +823,8 @@ def summary(C):
             s.append(tag)
     if C["turbine"].get("npt") == 1:
         s.append("СТ×1")
+    if b.get("rjoint") not in (None, ROT.RJ_TIE):
+        s.append(f"ротор: {b['rjoint']}")
     return ", ".join(s)
 
 
@@ -787,6 +863,11 @@ def part_range(n, n_parts, part):
 def space_hash():
     """отпечаток пространства (гены, окна, семьи, сетка) - входит в отпечаток конфигурации прогона"""
     d = dict(genes=GENES, ranges=RANGES, make=MAKE, desc=DESC_LABELS, seed=SEED)
+    # v2.1: таблицы материалов и пределов (make_model.model_hash: MAT, MAT_V21, TRL, CAST, FORGE, NGV_T41, переключатели V21_MAT),
+    # списки сплавов воронки и переключатели декодирования - расширение списка сплава меняет декодирование тех же геномов
+    FS, MK = T.FS(), T.MK()
+    d.update(materials=dict(model=MK.model_hash(), mat_tw=FS.MAT_TW, mat_hot=FS.MAT_HOT, v21=V21_MAT))
+    d.update(rotor=ROT.space_key())        # v2.2: стык ротора и продувка (переключатели V22 и постоянные blocks/rotor.py)
     if PROFILE:        # пустой профиль не меняет отпечаток - прошлые прогоны всего пространства остаются сливаемыми
         d.update(profile=PROFILE, profile_rules=PROFILES[PROFILE])
     s = json.dumps(d, sort_keys=True, ensure_ascii=False)

@@ -85,7 +85,7 @@ def cool_fracs(C):
 
 def t41_limit(C):
     t = C["turbine"]
-    return T.MK().t41_limit(t["type"], t["cool"], t["mat"], t["make"])
+    return T.MK().t41_limit(t["type"], t["cool"], t["mat"], t["make"], t.get("hot_mat"))     # v2.1: класс U - предел сплава СА
 
 
 def static_rules(C):
@@ -106,7 +106,7 @@ def static_rules(C):
                       text="класс P - печатные каналы в сопловом аппарате: горячая часть печатная (make_model.COOL_AIR_BASIS)"))
     if t["mat"] == "SC" and t["type"] != "О":
         R.append(dict(code="sc_axial", hard=True, ok=False, text="монокристаллические лопатки - осевая турбина (make_model.MAT['SC'])"))
-    if t["hot_mat"] not in FS.MAT_HOT.get(t["hot_make"], []):
+    if t["hot_mat"] not in FS.MAT_HOT.get(t["hot_make"], []) + T.MK().MAT_NGV_V21.get(t["hot_make"], []):     # v2.1: ген nmat
         R.append(dict(code="hot_mat_make", hard=True, ok=False,
                       text=f"сплав горячей части {t['hot_mat']} не изготавливается способом «{t['hot_make']}» (funnel_space.MAT_HOT)"))
     tl, tb = t41_limit(C)
@@ -160,10 +160,28 @@ def _row_air(C, nc):
     return [x1]
 
 
-def _section_axial(FS, sec, nst, U, phi, eta_p, p_exit, air, T2c, G_core, n):
+def _add_purge(E, mix, purge, T_p, m_sec, nst):
+    """v2.2: к воздуху за ротором ступени k (mix: пары (доля от газа входа сечения, T)) - продувка полости диска k (purge: доли от
+    1 кг/с воздуха, T_p): одна пара на ступень, температура смеси - по энтальпии воздуха"""
+    out = []
+    for k in range(nst):
+        x_c, T_c = mix[k] if (mix and k < len(mix)) else (0.0, None)
+        x_p = purge[k] / m_sec if k < len(purge) else 0.0
+        if x_p <= 0.0:
+            out.append((x_c, T_c))
+        elif x_c <= 0.0:
+            out.append((x_p, T_p))
+        else:
+            out.append((x_c + x_p, E.T_h((x_c * E.h(T_c, 0.0) + x_p * E.h(T_p, 0.0)) / (x_c + x_p), 0.0)))
+    return out
+
+
+def _section_axial(FS, sec, nst, U, phi, eta_p, p_exit, air, T2c, G_core, n, purge=None, T_p=None):
     mix = None
     if V2_DILUTE and air:
         mix = [(X_MIX_FRAC * x / sec["m"], T2c) for x in air]
+    if purge:                                     # v2.2: продувка полостей дисков (chain.run purge) - за ротором своей ступени
+        mix = _add_purge(FS._E(), mix, purge, T_p, sec["m"], nst)
     return FS.axial_stages(sec["T_in"], sec["p_in"], sec["b"], sec["w"], nst, U, phi, eta_p, p_exit,
                            m=sec["m"] * G_core if n else None, n=n, mix=mix)
 
@@ -185,6 +203,11 @@ def chain_stages(C, fc, perf, g, ch, G):
     n = g["n"] if g else None
     G_core = G / fc["cores"]
     out = dict(gg=None, pt=None, gg_radial=None, sections=[], chain=True)
+    pg = ch.get("purge")                          # v2.2: продувка дисков - только если её считала цепочка (blocks/rotor.py)
+    if pg and pg.get("lost"):                     # ревью 04.12.2026: воздух потерян - за последней турбиной, по ступеням не подмешивается
+        pg = None
+    p_gg = list(pg["gg"]) if pg else []
+    p_pt = list(pg["pt"]) if pg else []
     single = C["rotors"] == 1
     gg_secs = secs if single else secs[:1]
     if single and len(gg_secs) == 2:
@@ -196,9 +219,12 @@ def chain_stages(C, fc, perf, g, ch, G):
     cool_sec = [(nc, nn)] + [((nc if xr2 > 0 else 0), (nn if xn2 > 0 else 0))]
     if fc["turb"] == "О":
         st = []
+        k0 = 0
         for j, (sec, ns) in enumerate(zip(gg_secs, split)):
             ncj, nnj = cool_sec[min(j, 1)]
-            rows = _section_axial(FS, sec, ns, perf["Ut"], fc["phit"], perf["eta_gg"], sec["p_out"], _row_air(C, ncj), T2c, G_core, n)
+            rows = _section_axial(FS, sec, ns, perf["Ut"], fc["phit"], perf["eta_gg"], sec["p_out"], _row_air(C, ncj), T2c, G_core, n,
+                                  purge=p_gg[k0:k0 + ns], T_p=pg["T_gg"] if pg else None)
+            k0 += ns
             for q in rows:
                 q.update(section=sec["name"], stage_in_section=q["stage"], cooled=q["stage"] <= ncj, ngv_cooled=q["stage"] <= max(nnj, 0),
                          first=q["stage"] == 1)
@@ -208,6 +234,7 @@ def chain_stages(C, fc, perf, g, ch, G):
         out["gg"] = st
     else:
         wh = []
+        k0 = 0
         for j, (sec, ns) in enumerate(zip(gg_secs, split)):
             ncj, _ = cool_sec[min(j, 1)]
             air = _row_air(C, ncj) if V2_DILUTE else []
@@ -222,7 +249,14 @@ def chain_stages(C, fc, perf, g, ch, G):
                     bk = mu * bk / (mu + x)
                     mu += x
                     T03 = E.T_h(H / mu, bk)
+                if pg and k0 + k < len(p_gg) and p_gg[k0 + k] > 0:      # v2.2: продувка задней полости колеса
+                    x = p_gg[k0 + k] / sec["m"]
+                    H = mu * E.h(T03, bk) + x * E.h(pg["T_gg"], 0.0)
+                    bk = mu * bk / (mu + x)
+                    mu += x
+                    T03 = E.T_h(H / mu, bk)
                 T01 = T03
+            k0 += ns
         for k, q in enumerate(wh):
             q["stage"] = k + 1
         out["gg_radial"] = wh
@@ -232,7 +266,8 @@ def chain_stages(C, fc, perf, g, ch, G):
         ncp = nc if (C["hx"]["reheat"] and xr2 > 0) else 0
         nnp = nn if (C["hx"]["reheat"] and xn2 > 0) else 0
         n_pt = 60 * g["pt"]["U"] / (math.pi * g["pt"]["D"]) if g and g.get("pt") else None
-        rows = _section_axial(FS, sec, npt, perf["Upt"], fc["phipt"], perf["eta_pt"], p_exit, _row_air(C, ncp), T2c, G, n_pt)
+        rows = _section_axial(FS, sec, npt, perf["Upt"], fc["phipt"], perf["eta_pt"], p_exit, _row_air(C, ncp), T2c, G, n_pt,
+                              purge=p_pt, T_p=pg["T_pt"] if pg else None)
         for q in rows:
             q.update(section=sec["name"], stage_in_section=q["stage"], cooled=q["stage"] <= ncp, ngv_cooled=q["stage"] <= nnp,
                      first=q["stage"] == 1)
@@ -279,11 +314,13 @@ def life_hot(C, fc, perf, g, ch=None, G=None):
             q.setdefault("ngv_cooled", False)
             q.setdefault("first", q["stage"] == 1)
     out["chain"] = bool(use_chain)
+    ngv_lim, ngv_basis = MK.ngv_limit(fc.get("mat_hot"))          # v2.1: металл неохлаждаемого СА по сплаву (было класс U, 1000 °C)
+    ngv_b = {} if ngv_lim == MK.NGV_T41["U"][0] else dict(basis=ngv_basis)
     mat = fc["mat_tw"]
     dT, basis = ST.creep_material(mat)
     lives = []
     if fc["turb"] == "О" and ts["gg"]:
-        rho = MK.MAT.get(mat, {}).get("rho", 8000.0)
+        rho = MK.rho(mat, 8000.0)
         for s in ts["gg"]:
             k = s["stage"]
             if s["T_rel_in"] is None:
@@ -302,13 +339,13 @@ def life_hot(C, fc, perf, g, ch=None, G=None):
         for s in ts["gg"]:
             if s["first"] or s["ngv_cooled"]:            # 1-я ступень сечения - правила T41_class / T41_reheat (предел класса)
                 continue
-            out["ngv"].append(dict(stage=s["stage"], T_gas_C=round(s["T01"] - 273.15, 1), limit_C=MK.NGV_T41["U"][0], turbine="ГГ"))
+            out["ngv"].append(dict(stage=s["stage"], T_gas_C=round(s["T01"] - 273.15, 1), limit_C=ngv_lim, turbine="ГГ", **ngv_b))
     elif fc["turb"] == "Р" and mat == "Si3N4":
         out["unchecked"].append("ГГ (радиальная, Si3N4): кривой длительной прочности керамики нет - ресурс не проверен")
     elif fc["turb"] == "Р":
         E = FS._E()
         U = g["tg"]["U"]
-        rho = MK.MAT.get(mat, {}).get("rho", 8000.0)
+        rho = MK.rho(mat, 8000.0)
         ex = ST._data()["cases"]["turb130_in713c"]["result"]
         if ts.get("gg_radial") and V2_RADIAL_WHEELS:
             wheels = ts["gg_radial"]
@@ -350,7 +387,7 @@ def life_hot(C, fc, perf, g, ch=None, G=None):
             for s in ts["pt"]:
                 if s["first"] or s.get("ngv_cooled"):
                     continue
-                out["ngv"].append(dict(stage=s["stage"], T_gas_C=round(s["T01"] - 273.15, 1), limit_C=MK.NGV_T41["U"][0], turbine="СТ"))
+                out["ngv"].append(dict(stage=s["stage"], T_gas_C=round(s["T01"] - 273.15, 1), limit_C=ngv_lim, turbine="СТ", **ngv_b))
     if lives:
         out["h"] = _r(min(lives))
     out["note"] = f"охлаждаемых ступеней ГГ {nc}, сопловых аппаратов {nn}; {basis}" + \
@@ -378,9 +415,11 @@ def life_rules(C, lf):
                            "ресурс не ниже 25 000 ч; до данных о ползучести колесо не засчитывается)"))
     for s in lf["ngv"]:
         pre = "pt_ngv_T" if s.get("turbine") == "СТ" else "ngv_T"
+        txt = (f"газ перед неохлаждаемым сопловым аппаратом ступени {s['stage']} не выше 1000 °C (make_model.NGV_T41['U']: класс U "
+               "gtu_family)") if not s.get("basis") else \
+              f"газ перед неохлаждаемым сопловым аппаратом ступени {s['stage']} не выше {s['limit_C']:.0f} °C - {s['basis']}"
         R.append(dict(code=f"{pre}{s['stage']}", hard=True, ok=s["T_gas_C"] <= s["limit_C"] + 1e-6, val=s["T_gas_C"], lim=s["limit_C"],
-                      group="ресурс", text=f"газ перед неохлаждаемым сопловым аппаратом ступени {s['stage']} не выше 1000 °C "
-                                           "(make_model.NGV_T41['U']: класс U gtu_family)"))
+                      group="ресурс", text=txt))
     return R
 
 

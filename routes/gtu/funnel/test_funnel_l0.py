@@ -16,6 +16,17 @@ import parts_model as PM        # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+@pytest.fixture(autouse=True)
+def _v21_off_for_v2_tests(request, monkeypatch):
+    """правки v2.1 (make_model.V21_MAT, каталог материалов routes/gtu/materials) выключены во всех тестах, кроме test_v21*:
+    эталоны уровня 0 считаны без них. С включёнными v2.1 из этого файла меняется только test_nominal_attainable_and_closure_kv6
+    (причина отказа кластера 2Ц - EGT вместо AN2, test_v21_kv6_cluster_closure_reason)"""
+    if request.node.name.startswith("test_v21"):
+        return
+    for k in FS.MK.V21_MAT:
+        monkeypatch.setitem(FS.MK.V21_MAT, k, False)
+
+
 @pytest.fixture(scope="module")
 def tmp():
     d = tempfile.mkdtemp(prefix="test_l0_")
@@ -414,6 +425,47 @@ def test_nominal_attainable_and_closure_kv6():
     assert not r2["ok"] and r2["why"] == "AN2"
     assert FS.closure(dict(cl2, cores=4))["best"]["m"] == r2["best"]["m"]   # потери кластера в модели не зависят от числа ядер
     assert FS.closure(dict(cl2, comp="ОЦ", n_ax=3))["ok"]
+
+
+def test_v21_kv6_cluster_closure_reason(monkeypatch):
+    """v2.1 u_comp (каталог: окружная скорость кованого колеса Ti64 560 м/с, «открыт»): кластер KV-6 с 2Ц по-прежнему не замыкает
+    точку, но первым связывает горячий выхлоп (EGT), а не AN² - было AN2 и запас -0,019, стало EGT и -0,033. Ключ кэша замыкания
+    различает набор правок v2.1 (MK.v21_key): переключение в одном процессе не берёт итог из кэша"""
+    base = dict(arch="кластер", kv="KV-6", rotors=2, cores=2, comp="2Ц", n_ax=0, inlet="одно", turb="О", cool="K", m_tw="литьё",
+                mat_tw="SC", recup="нет", comb="кольцевая", rotor_join="сборный", m_cw="поковка", mat_cw="Ti64", bear="масло")
+    out = {}
+    for on in (False, True):
+        for k in FS.MK.V21_MAT:
+            monkeypatch.setitem(FS.MK.V21_MAT, k, on)
+        r = FS.closure(base)
+        out[on] = (r["ok"], r["why"], r["best"]["m"], FS._sig(base))
+    assert out[False][:3] == (False, "AN2", -0.019)
+    assert out[True][:3] == (False, "EGT", -0.033)
+    assert out[False][3] != out[True][3]
+    for k in FS.MK.V21_MAT:                                           # только u_comp - тот же итог, что у всех правок
+        monkeypatch.setitem(FS.MK.V21_MAT, k, k == "u_comp")
+    assert FS.closure(base)["why"] == "EGT"
+
+
+def test_v21_soft_flags_column_not_reject(monkeypatch):
+    """ревью 04.12.2026 (F6): мягкое правило check (soft=True; у v2.1 - creep_cw, Ti64 300-400 °C «нужен расчёт ползучести») идёт
+    в столбец «soft», а не в отказ: допустимость, reject и violation те же, что без него. Правило подмешано в check - SYNTHETIC"""
+    assert L0.SOFT_FLAGS and L0.COLUMNS[-1] == "soft"
+    base = [L0.evaluate_l0(i, 64, "KV-3") for i in range(4)]
+    real = FS.check
+
+    def check(c, tgt, perf, g, soft=False):
+        extra = [dict(FS._rule("creep_cw9", False, 350.0, 300.0, "SYNTHETIC: Ti64 - нужен расчёт ползучести"), soft=True)]
+        return real(c, tgt, perf, g, soft=soft) + (extra if soft else [])
+    monkeypatch.setattr(FS, "check", check)
+    rows = [L0.evaluate_l0(i, 64, "KV-3") for i in range(4)]
+    n = 0
+    for x, y in zip(base, rows):
+        assert (x["feasible"], x["reject"], x["violation"]) == (y["feasible"], y["reject"], y["violation"])
+        if y["reject"] != "perf":                                     # цикл не решён - правила не проверялись
+            assert "creep_cw9" in y["soft"].split("|") and "creep_cw9" not in (x["soft"] or "").split("|")
+            n += 1
+    assert n > 0
 
 
 def test_closure_cache_key_turbine_alloy():

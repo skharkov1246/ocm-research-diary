@@ -326,13 +326,14 @@ def _sig(c):
     """ключ кэша замыкания: только то, что меняет номинальный цикл и диапазон π - схема, T41 предела, охлаждаемое колесо,
     никелевое колесо компрессора, пределы окружной скорости и размера колёс компрессора"""
     ni = c["rotor_join"] in ("заодно", "сварка")
-    mats = [c["mat_cw"] if not (c["mat_cw"] == "Al" and k > 0) else "Ti64" for k in range(len(stage_types(c)))]
+    mats = _stage_mats(c)
     ul = tuple(MK.u_limit_comp(m, c["m_cw"])[0] for m in mats)
     dt = d_cap_turb(c)
     return (c["kv"], c["rotors"], c["cores"], c["comp"], c["n_ax"], c["turb"], c["cool"], c["recup"], c["comb"],
-            round(MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"])[0], 3), MK.rotor_cooled(c["cool"], c["m_tw"]), ni,
+            round(MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))[0], 3), MK.rotor_cooled(c["cool"], c["m_tw"]), ni,
             c["mat_cw"] == "Al", ul, round(d_cap_comp(c), 4), _nt_max(c), None if dt is None else round(dt, 4), c["mat_tw"] == "Si3N4",
-            c["mat_tw"])   # предел окружной скорости турбины (dT_cap сплава) - в номинале _attain и в turbine_exists
+            c["mat_tw"],   # предел окружной скорости турбины (dT_cap сплава) - в номинале _attain и в turbine_exists
+            MK.v21_key())  # v2.1: окно μ по T2 (u_ti_t2), пределы литья и сплавов - итог при другом наборе правок не из кэша
 
 
 def _nt_max(c):
@@ -378,8 +379,18 @@ def pi_range(c):
     return PI_RANGE[(c["comp"], c["n_ax"])] if c["comp"] == "ОЦ" else PI_RANGE[c["comp"]]
 
 
+def _stage_mat(c, k, n):
+    """материал колеса ступени k из n: алюминий - только первая ступень (дальше Ti64); v2.1 - последняя ступень из c['mat_cw_last']
+    (ген cwlast process_space: Ti6242 / PH, только кованые колёса; при никелевом колесе заодно с турбиной не действует)"""
+    last = c.get("mat_cw_last")
+    if last and k == n - 1 and c["mat_cw"] != "Ni":
+        return last
+    return c["mat_cw"] if not (c["mat_cw"] == "Al" and k > 0) else "Ti64"
+
+
 def _stage_mats(c):
-    return [c["mat_cw"] if not (c["mat_cw"] == "Al" and k > 0) else "Ti64" for k in range(len(stage_types(c)))]
+    n = len(stage_types(c))
+    return [_stage_mat(c, k, n) for k in range(n)]
 
 
 def _eta_turb_nom(c):
@@ -600,7 +611,7 @@ def closure(c, mg=None):
     if key in _CLOSURE:
         return _CLOSURE[key]
     tgt = target(c["kv"])
-    tl = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"])[0]
+    tl = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))[0]
     Ts = [tl] if tl <= T41_MIN else [tl - (tl - T41_MIN) * k / (N_T41_GRID - 1) for k in range(N_T41_GRID)]
     best, ok, mu_ok = None, False, None
     for mode in ("mid", "hi"):                  # μ середина диапазона, затем верх (выше π при том же пределе окружной скорости)
@@ -684,7 +695,7 @@ def _repair(u, arch, c0):
         return c0, ""
     T = ARCH[arch]["allowed"]
     nkey = (arch, tuple(c0[a] for a in NOCLOSE_KEYS), _pick(u["m_cw"], T.get("m_cw", _DEF["m_cw"])),
-            _pick(u["n_ax"], T.get("n_ax", _DEF["n_ax"])))
+            _pick(u["n_ax"], T.get("n_ax", _DEF["n_ax"])), MK.v21_key())
     if nkey not in _NOCLOSE:      # чистый кэш: исход «нет замыкающей» - функция этих величин (материалы перебираются все)
         c2 = _repair_search(u, arch, c0)
         if c2 is not None:
@@ -821,7 +832,7 @@ def design(c, u, tgt):
     c["pi_max_U"], c["split"] = pi_max_by_speed(c, best_split=True)
     c["w_need"] = w_need(tgt) / 1e3
     # ---------------------------------------------------------------- T41 и π
-    tl = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"])[0]
+    tl = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))[0]
     mgu = MG                          # запасы, при которых найдено окно (MG; MG0 - окна с запасами нет)
     tw, best = _t41_pi_window(c, tgt, tl)
     cl = closure(c)
@@ -1037,7 +1048,7 @@ def _blisk_hmax(c, D):
     None - цельное колесо не требуется"""
     if c["turb"] != "О" or c["rotor_join"] not in ("заодно", "сварка") or c["m_tw"] != "литьё":
         return None
-    return MK.CAST["turb_axial_blisk"]["max"] * (1 - M_GEO) - D
+    return MK.cast_lim("turb_axial_blisk")["max"] * (1 - M_GEO) - D
 
 
 def _turb_trial(c, tgt, t, Q5, stn, lt0, fixed):
@@ -1130,7 +1141,7 @@ def _stage_mu_win(s, c, n_fixed, tier="хорошее"):
     """окно μ ступени: предел окружной скорости материала (и размера при частоте пакета); при частоте пакета - коэффициент
     расхода в GOOD (tier "хорошее") или в диапазоне правила (tier "правило") или втулка >= HTR_MIN_AX (осевая)"""
     lo, hi = MU_RANGE[s["type"]]
-    Umax = MK.u_limit_comp(s["mat"], c["m_cw"])[0]
+    Umax = MK.u_limit_comp_T(s["mat"], c["m_cw"], s.get("T2"))[0]
     if n_fixed:
         Umax = min(Umax, u_cap_size(c, d_cap_comp(c)))
     lo = max(lo, s["w"] / (Umax * (1 - M_GEO)) ** 2)
@@ -1358,7 +1369,7 @@ def d_cap_comp(c):
     if j == "сварка":
         return MK.CAST["rotor_section"]["max"]
     kind = "wheel_ti" if mat == "Ti64" else "wheel_al"
-    return (MK.FORGE if m == "поковка" else MK.CAST)[kind]["max"]
+    return (MK.forge_lim(kind) if m == "поковка" else MK.cast_lim(kind))["max"]
 
 
 DTIP_AX = 1.25        # Dtip / D осевой турбины для предела размера до расчёта высоты лопатки (оценка; frame3 - 1,2 на последней ступени)
@@ -1376,9 +1387,9 @@ def d_cap_turb(c):
     if j == "заодно":
         return MK.CAST["rotor_mono"]["max"] * ax
     if c["turb"] == "Р":
-        return MK.CAST["turb_radial"]["max"] if j == "сборный" else MK.CAST["rotor_section"]["max"]
+        return MK.cast_lim("turb_radial")["max"] if j == "сборный" else MK.CAST["rotor_section"]["max"]
     if j == "сварка":                                          # сварной ротор требует цельнолитых осевых колёс (правило mono_blisk)
-        return MK.CAST["turb_axial_blisk"]["max"] * ax
+        return MK.cast_lim("turb_axial_blisk")["max"] * ax
     return None
 
 
@@ -1396,8 +1407,9 @@ def stage_pmax(c):
     typ = stage_types(c)
     mus = stage_mus(c)
     T = E.T0; pmax = []
+    mats = _stage_mats(c)
     for k, (t, mu) in enumerate(zip(typ, mus)):
-        mat = c["mat_cw"] if not (c["mat_cw"] == "Al" and k > 0) else "Ti64"
+        mat = mats[k]
         Ul = min(MK.u_limit_comp(mat, c["m_cw"])[0], u_cap_size(c, d_cap_comp(c))) * U_MARGIN
         T2 = E.T_h(E.h(T) + mu * Ul ** 2)
         pis = 3.0
@@ -1667,7 +1679,7 @@ def derive(c, tgt, perf):
     pis, typ = stages_pi(c), stage_types(c)
     G = perf["G"]; Gc = G / c["cores"]
     comp = perf["comp"]
-    mats = [c["mat_cw"] if not (c["mat_cw"] == "Al" and k > 0) else "Ti64" for k in range(len(pis))]
+    mats = _stage_mats(c)
     mus = stage_mus(c)
     st = []
     for k, (s, t, m, mu) in enumerate(zip(comp, typ, mats, mus)):
@@ -1735,9 +1747,8 @@ def derive(c, tgt, perf):
         if c["recup_integral"]:
             D_env = math.sqrt(D_env ** 2 + 4 * V / (math.pi * max(D_env, 0.5)))
     # массы (формулы gtu_explore.finalize; прочее - оценка)
-    rho_cw = {"Ti64": 4430.0, "Al": 2800.0, "Ni": 8000.0}
-    m_cw = sum((0.0825 if s["type"] != "О" else 0.03) * rho_cw[s["mat"]] * s["D"] ** 3 for s in st)
-    rho_t = MK.MAT.get(c["mat_tw"], {}).get("rho", 8000.0)
+    m_cw = sum((0.0825 if s["type"] != "О" else 0.03) * MK.rho(s["mat"]) * s["D"] ** 3 for s in st)   # Ti64 4430, Al 2800, Ni 8000 (v2.1: каталог)
+    rho_t = MK.rho(c["mat_tw"], 8000.0)
     m_tw = (0.0825 * rho_t * Dt ** 3 * 1.2 * c["nt"]) if c["turb"] == "Р" else c["nt"] * 0.03 * rho_t * (1.15 * Dt) ** 3 * 1.5
     m_shaft = 7850.0 * math.pi / 4 * (0.2 * Dc) ** 2 * L_rot * 0.5
     m_rotor = m_cw + m_tw + m_shaft
@@ -1745,7 +1756,7 @@ def derive(c, tgt, perf):
     L_case = 0.6 * L_rot
     m_case = _shell(D_case, L_case, rho_case)
     D_hot = 1.25 * tg["Dtip"]; L_hot = 0.6 * D_hot
-    rho_hot = MK.MAT.get(c["mat_hot"], {}).get("rho", 8200.0)
+    rho_hot = MK.rho(c["mat_hot"], 8200.0)
     m_hot = _shell(D_hot, L_hot, rho_hot) + 0.02 * rho_hot * Dt ** 3 * c["nt"]
     if c["comb"] in ("кольцевая", "RDC"):
         D_comb = 1.1 * Dc; L_comb = 0.6 * D_comb
@@ -1776,7 +1787,7 @@ def _blisk(method, mat, Dtip, Dm):
     if method == "печать":
         return bool(MK.printers_for(Dtip, 0.15 * Dm, True))
     if method == "литьё":
-        return bool(Dtip <= MK.CAST["turb_axial_blisk"]["max"])
+        return bool(Dtip <= MK.cast_lim("turb_axial_blisk")["max"])
     return False
 
 
@@ -1861,9 +1872,9 @@ def _parts_for_make(c, g):
                       L=0.45 * g["L_rot"], mass_kg=m["tw"] + 0.5 * m["shaft"], rotating=True))
     else:
         for k, s in enumerate(st):
-            kind = "wheel_ti" if s["mat"] == "Ti64" else "wheel_al"
+            kind = "wheel_al" if s["mat"] == "Al" else "wheel_ti"          # Ti64; v2.1 - Ti6242, PH (поковка: тот же предел 0,9 м)
             P.append(dict(name=f"колесо компрессора {k + 1}", kind=kind, method=c["m_cw"], material=s["mat"], D=s["D"],
-                          L=0.35 * s["D"], mass_kg=(0.0825 if s["type"] != "О" else 0.03) * {"Ti64": 4430.0, "Al": 2800.0}[s["mat"]] * s["D"] ** 3,
+                          L=0.35 * s["D"], mass_kg=(0.0825 if s["type"] != "О" else 0.03) * MK.rho(s["mat"]) * s["D"] ** 3,
                           rotating=True))
         P.append(dict(name="вал", kind="shaft", method="поковка", material="steel", D=0.2 * g["Dc"], L=g["L_rot"], mass_kg=m["shaft"],
                       rotating=True))
@@ -1892,18 +1903,20 @@ def _parts_for_make(c, g):
             if c["m_hot"] == "печать":
                 ring = bool(MK.printers_for(g["D_hot"] * 0.85, 0.15 * g["D_hot"], False))
             elif c["m_hot"] == "литьё":
-                ring = c["cool"] != "K" and g["D_hot"] * 0.85 <= MK.CAST["static"]["max"]
+                ring = c["cool"] != "K" and g["D_hot"] * 0.85 <= MK.cast_lim("static")["max"]
             else:
                 ring = False
             ngv_ring.append(ring)
         P.append(dict(name="сопловой аппарат", kind="static_hot", method=c["m_hot"], material=c["mat_hot"], D=g["D_hot"] * 0.85,
-                      L=0.15 * g["D_hot"], mass_kg=0.02 * MK.MAT.get(c["mat_hot"], {}).get("rho", 8200.0) * tg["D"] ** 3, rotating=False,
+                      L=0.15 * g["D_hot"], mass_kg=0.02 * MK.rho(c["mat_hot"], 8200.0) * tg["D"] ** 3, rotating=False,
                       n=c["nt"]))
         P.append(dict(name="корпус турбины", kind="static", method=c["m_case"] if c["m_case"] != "печать" else "литьё",
                       material="steel", D=g["D_hot"], L=g["L_hot"], mass_kg=m["hot"], rotating=False))
     if not (c["hot_integral"] and c["comb"] == "кольцевая" and c["m_comb"] == "печать"):
         mc = c["m_comb"] if c["comb"] not in ("RDC",) else "печать"
         mat = {"печать": "HastX", "керамика": "CMC"}.get(mc, "steel")
+        if mc == "обработка" and MK.V21_MAT["liner_hastx"]:     # v2.1: вальцовка и сварка листа Hastelloy X (было steel, масса - по 8220)
+            mat = MK.LINER_MAT_V21
         P.append(dict(name="жаровая труба" if c["comb"] != "RDC" else "кольцевой канал RDC", kind="static_hot", method=mc, material=mat,
                       D=g["D_comb"], L=g["L_comb"], mass_kg=m["comb"], rotating=False))
     # холодные корпуса
@@ -2025,7 +2038,7 @@ def model_inputs(c, tgt, perf, g):
               cores=c["cores"], inlet=c["inlet"], bear=c["bear"], recup=bool(g["rec"]), recup_integral=bool(c["recup_integral"]),
               comb=c["comb"], pi=c["pi"], pi0=tgt["pi0"], eta=perf["eta_th"] * 100 * 0.985 * 0.972, eta0=tgt["eta0"],
               module_kg_max=max(x["mass_kg"] for x in mods), engine_kg0=tgt["engine_kg0"], case_arch=case)
-    mk = dict(parts=g["parts_mk"], techs=techs(c))
+    mk = dict(parts=g["parts_mk"], techs=sorted(set(techs(c)) | set(MK.techs_v21(c, g))))
     return bom, sv, pp, mk
 
 
@@ -2201,15 +2214,21 @@ def pt_tip_limit(c, perf, g):
     return p["U"] * p["Dtip"] / p["D"], lim, f"{matpt}, {mpt}, газ на входе СТ {T_in:.0f} °C: {basis}"
 
 
-def check(c, tgt, perf, g):
+def check(c, tgt, perf, g, soft=False):
+    """правила допустимости; soft=True - и мягкие правила v2.1 (флаги: soft=True в записи; перебор процесса - предупреждения)"""
     R = []
     if not perf["ok"]:
         return [_rule("perf", False, text=perf["fail"])]
     R.append(_rule("perf", True))
     for k, s in enumerate(g["stages"]):
         method = c["m_cw"]
-        Ul, ub = MK.u_limit_comp(s["mat"], method)
+        Ul, ub = MK.u_limit_comp_T(s["mat"], method, s["T2"])
         R.append(_rule(f"U_comp{k + 1}", s["U"] <= Ul, s["U"], Ul, f"окружная скорость ступени {k + 1} ({s['mat']}, {method}): {ub}"))
+        for code, hard, ok, lim, txt in MK.comp_mat_rules(s["mat"], method, s["T2"], s["type"]):       # v2.1: металл колеса по сплаву
+            if hard:
+                R.append(_rule(f"{code}{k + 1}", ok, s["T2"], lim, txt))
+            elif soft:
+                R.append(dict(_rule(f"{code}{k + 1}", ok, s["T2"], lim, txt), soft=True))
         if s["mat"] == "Al":
             R.append(_rule(f"T_al{k + 1}", s["T2"] <= MK.MAT["Al"]["T_max"], s["T2"], MK.MAT["Al"]["T_max"], "LIM T_al: алюминий за колесом <= 200 C"))
         if s["type"] == "О":
@@ -2225,7 +2244,7 @@ def check(c, tgt, perf, g):
                             "коэффициент расхода ступени на частоте газогенератора") + " (диапазон - оценка)"))
     R.append(_rule("rpm_pkg", True if c["rotors"] == 2 else abs(g["n"] - tgt["n_pkg"]) < 1e-6, g["n"] if c["rotors"] == 1 else tgt["n_pkg"],
                    tgt["n_pkg"], "одновальный: вал двигателя = вход редуктора пакета; двухвальный: силовая турбина на частоте пакета"))
-    tl, tb = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"])
+    tl, tb = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))
     R.append(_rule("T41_class", c["t41"] <= tl + 1e-6, c["t41"], tl, f"T41 по классу охлаждения {c['cool']} и сплаву {c['mat_tw']}: {tb}"))
     tg = g["tg"]
     ts = turb_stages(c, perf, g) if (V2_RULES["m2"] or V2_RULES["ansq_stages"]) else dict(gg=None, pt=None)

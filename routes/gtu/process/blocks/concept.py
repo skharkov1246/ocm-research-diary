@@ -185,6 +185,8 @@ def to_funnel(C, tgt, nt=None, npt=None, pgain=0.0):
               phi1=float(sh["phi1"] or FS.PHI_OPT["Д" if typ[k0] == "Д" else "Ц"]) if C["rotors"] == 2 else 0.0,
               phit=t["phit"], kUpt=t["kUpt"] if C["rotors"] == 2 else 0.0, phipt=t["phipt"] if C["rotors"] == 2 else 0.0,
               kD_case=b["kD_case"])
+    if c.get("mat_last"):                                     # v2.1, ген cwlast: сплав колеса последней ступени
+        fc["mat_cw_last"] = c["mat_last"]
     case = b["case"]
     return FS.apply_case(fc, case)
 

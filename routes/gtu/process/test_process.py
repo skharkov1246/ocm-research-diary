@@ -281,6 +281,42 @@ REF_G = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _v21_off_for_v2_tests(request, monkeypatch):
+    """правки v2.1 (каталог материалов, PE.v21_switches) выключены во всех тестах, кроме test_v21*: эталоны v2 считаны без них
+    (все выключены - числа v2 на 2466 элитах без отличий, routes/gtu/materials/README.md)"""
+    if request.node.name.startswith("test_v21"):
+        return
+    for _name, (d, key) in PE.v21_switches().items():
+        monkeypatch.setitem(d, key, False)
+
+
+@pytest.fixture(autouse=True)
+def _v22_off_for_v2_tests(request, monkeypatch):
+    """ротор и продувка v2.2 (blocks/rotor.py V22, PE.v22_switches) выключены во всех тестах, кроме test_v22*: эталоны v2 и v2.1
+    считаны без них (все выключены - прежние числа на 2466 элитах без отличий, README процесса, раздел v2.2)"""
+    if request.node.name.startswith("test_v22"):
+        return
+    for _name, (d, key) in PE.v22_switches().items():
+        monkeypatch.setitem(d, key, False)
+
+
+# правки ревью 04.12.2026 (каталог, продувка): эталоны test_v21* и test_v22* записаны до них - для этих тестов выключены; тесты
+# test_rv* включают их сами (по одной - «было -> стало»)
+REVIEW_SWITCHES = ("v21_ngv_basis", "v21_ax_blade_k418", "v21_al_split", "v21_mm_case_limit", "v21_mm_comb_cast_wc6", "v22_purge_lost",
+                   "v22_purge_cavity", "v22_purge_pt_d12", "v22_rj_notes")
+
+
+@pytest.fixture(autouse=True)
+def _review_off_for_v21_v22_tests(request, monkeypatch):
+    if request.node.name.startswith("test_rv") or request.node.name.endswith("_switch_registry"):
+        return
+    reg = dict(PE.v21_switches(), **PE.v22_switches())
+    for name in REVIEW_SWITCHES:
+        d, key = reg[name]
+        monkeypatch.setitem(d, key, False)
+
+
 def _rules(monkeypatch, on=False, **only):
     """переключатели правил выполнимости и кодирования v2 (PE.v2_rule_switches): все в on, кроме заданных явно"""
     for name, (obj, key) in PE.v2_rule_switches().items():
@@ -333,6 +369,12 @@ def _ref(monkeypatch, uid, detail=True, v1_case=True, pre_trl8=True, **cats):
     """оценка эталонной элиты; cats - дискретные гены, заданные явно (например case='картридж'). v1_case - профиль simple с
     прежним корпусом (картридж, разъём): тесты исправлений модели меряют модель на тех же конструкциях, что шаг 0;
     pre_trl8 - профиль simple до ревью 04.12.2026 (_simple_pre_trl8)"""
+    x, kv = _ref_genome(monkeypatch, uid, v1_case=v1_case, pre_trl8=pre_trl8, **cats)
+    return PE.evaluate(x, kv, uid=uid, detail=detail, mass_always=True)
+
+
+def _ref_genome(monkeypatch, uid, v1_case=True, pre_trl8=True, **cats):
+    """геном эталонной элиты (как в _ref) и КВ; гены, добавленные после записи эталона, - первый вариант «как сейчас»"""
     prof, kv, g = REF_G[uid]
     old = dict(zip(GENE_IDS_V1, g))
     monkeypatch.setattr(PS, "PROFILE", prof)
@@ -349,7 +391,7 @@ def _ref(monkeypatch, uid, detail=True, v1_case=True, pre_trl8=True, **cats):
             x[i] = old[gid]
         else:
             x[i] = _xcat(gid, (PS.PROFILES.get(prof, {}).get(gid) or gg["opts"])[0], prof)
-    return PE.evaluate(x, kv, uid=uid, detail=detail, mass_always=True)
+    return x, kv
 
 
 def _rows(rec):
@@ -1303,3 +1345,405 @@ def test_v2rv_extra_kv_points():
     for kv in PS.KV_INDEX:
         r = PE.evaluate(PS.genomes(0, 1, kv)[0], kv, uid=f"FIXTURE-{kv}")
         assert "blocks_error" not in (r.get("reject") or []), kv
+
+
+# =========================================================================== v2.1: каталог материалов (routes/gtu/materials)
+def _v21_set(monkeypatch, on=True, review=False, **only):
+    """переключатели v2.1 (PE.v21_switches): все в on, кроме заданных явно; правки ревью 04.12.2026 (REVIEW_SWITCHES) - в review"""
+    for name, (d, key) in PE.v21_switches().items():
+        monkeypatch.setitem(d, key, only.get(name, (on and review) if name in REVIEW_SWITCHES else on))
+
+
+def test_v21_switch_registry():
+    """v2.1 - отдельный реестр: 27 переключателей (make_model 18, mass_model 6, process_space 3; ревью 04.12.2026 - ngv_basis,
+    ax_blade_k418, al_split, case_limit, comb_cast_wc6), по умолчанию включены, в реестре правил v2 их нет (тесты v2 выключают
+    только свои); set_v21 возвращает прежние значения"""
+    sw = PE.v21_switches()
+    assert len(sw) == 27 and all(d[k] is True for d, k in sw.values())
+    assert sum(n.startswith("v21_mm_") for n in sw) == 6 and sum(n.startswith("v21_ps_") for n in sw) == 3
+    assert not set(sw) & set(PE.v2_rule_switches())
+    old = PE.set_v21(False)
+    try:
+        assert all(v is True for v in old.values()) and all(d[k] is False for d, k in sw.values())
+    finally:
+        PE.set_v21(True)
+
+
+def test_v21_ref_5973_ngv_alloy_and_nmat(monkeypatch):
+    """ngv_alloy (каталог: металл неохлаждаемого литого СА K438 - 850 °C): эталон KV-3:000:00005973 (осевая K, литьё КНР) было
+    допустим, КПД/т 9,11; стало - отказ ngv_T2 (газ перед СА 2-й ступени 869 °C > 850). Без ngv_alloy - допустим (9,008: массы v2.1).
+    Ген nmat K418 (СА K418 - 870 °C) возвращает допустимость (9,014); при выключенном v21_ps_nmat ген не действует"""
+    uid = "KV-3:000:00005973"
+    _v21_set(monkeypatch, False)
+    r = _ref(monkeypatch, uid, detail=False)
+    assert r["feasible"] and r["kpd_per_t"] == pytest.approx(9.11, abs=1e-3)
+    _v21_set(monkeypatch, True)
+    r = _ref(monkeypatch, uid, detail=False)
+    assert not r["feasible"] and r["reject"] == ["ngv_T2"]
+    v = {x["code"]: x for x in r["reasons"]}["ngv_T2"]
+    assert v["lim"] == 850.0 and v["val"] == pytest.approx(869.3, abs=0.1) and "K438" in v["text"]
+    _v21_set(monkeypatch, True, v21_ngv_alloy=False)
+    r = _ref(monkeypatch, uid, detail=False)
+    assert r["feasible"] and r["kpd_per_t"] == pytest.approx(9.008, abs=1e-3)
+    _v21_set(monkeypatch, True)
+    x, kv = _ref_genome(monkeypatch, uid, nmat="K418")
+    assert PS.decode(x, kv)["turbine"]["hot_mat"] == "K418"
+    r = PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)
+    assert r["feasible"] and r["kpd_per_t"] == pytest.approx(9.014, abs=1e-3)
+    _v21_set(monkeypatch, True, v21_ps_nmat=False)
+    assert PS.decode(x, kv)["turbine"]["hot_mat"] == "K438"
+    assert PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)["reject"] == ["ngv_T2"]
+
+
+def test_v21_ref_2581_class_u_ngv_and_u_comp(monkeypatch):
+    """класс U осевой турбины (CM247LC, литьё КНР) - эталон KV-1:000:00002581: было допустим, предел T41 975 °C, 0,6393 т, КПД/т
+    45,738; стало - предел T41 850 °C (СА K438 буквально, без коэффициента неравномерности) и отказ U_comp4 (литое колесо Ti64:
+    оценка 0,9 × 560 м/с, ниже при T2 - u_ti_t2), 0,7633 т. Без u_comp или без u_ti_t2 - допустим (36,473); без ngv_alloy - предел
+    T41 945 °C (вставная лопатка MAR-M247, ax_blade), 0,6572 т"""
+    uid = "KV-1:000:00002581"
+    _v21_set(monkeypatch, False)
+    x, kv = _ref_genome(monkeypatch, uid)
+    assert PS.decode(x, kv)["_t41_limit"] == 975.0
+    r = PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)
+    assert r["feasible"] and r["mass_t"] == pytest.approx(0.6393, abs=1e-4) and r["kpd_per_t"] == pytest.approx(45.738, abs=1e-3)
+    _v21_set(monkeypatch, True)
+    assert PS.decode(x, kv)["_t41_limit"] == 850.0
+    r = PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)
+    assert not r["feasible"] and r["reject"] == ["U_comp4"] and r["mass_t"] == pytest.approx(0.7633, abs=1e-4)
+    v = {x_["code"]: x_ for x_ in r["reasons"]}["U_comp4"]
+    assert v["lim"] == pytest.approx(475.457, abs=1e-3) and "оценка" in v["text"]
+    for sw in ("v21_u_comp", "v21_u_ti_t2"):
+        _v21_set(monkeypatch, True, **{sw: False})
+        r = PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)
+        assert r["feasible"] and r["kpd_per_t"] == pytest.approx(36.473, abs=1e-3), sw
+    _v21_set(monkeypatch, True, v21_ngv_alloy=False)
+    assert PS.decode(x, kv)["_t41_limit"] == 945.0
+    assert PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)["mass_t"] == pytest.approx(0.6572, abs=1e-4)
+
+
+def test_v21_ref_5473_cold_parts_and_trl(monkeypatch):
+    """литьё КНР, радиальная K - эталон KV-1:001:00005473: было 0,6697 т, КПД/т 35,711, TRL 5; стало 0,689 т, 34,709, TRL 4.
+    Масса - cast_invest_cold (холодные литые корпуса не Al выше 150 °C, а сталь WCB: без правки 0,6693 т, 35,731); TRL 4 - запись
+    каталога «литьё колеса компрессора Ti» (без v21_trl - TRL 5)"""
+    uid = "KV-1:001:00005473"
+    _v21_set(monkeypatch, False)
+    r = _ref(monkeypatch, uid, detail=False)
+    assert (r["mass_t"], r["kpd_per_t"], r["trl"]) == (pytest.approx(0.6697, abs=1e-4), pytest.approx(35.711, abs=1e-3), 5)
+    _v21_set(monkeypatch, True)
+    r = _ref(monkeypatch, uid, detail=False)
+    assert r["feasible"] and (r["mass_t"], r["kpd_per_t"], r["trl"]) == (pytest.approx(0.689, abs=1e-4), pytest.approx(34.709, abs=1e-3), 4)
+    _v21_set(monkeypatch, True, v21_mm_cast_invest_cold=False)
+    r = _ref(monkeypatch, uid, detail=False)
+    assert (r["mass_t"], r["kpd_per_t"]) == (pytest.approx(0.6693, abs=1e-4), pytest.approx(35.731, abs=1e-3))
+    _v21_set(monkeypatch, True, v21_trl=False)
+    assert _ref(monkeypatch, uid, detail=False)["trl"] == 5
+
+
+def test_v21_tc_practice_family(monkeypatch):
+    """ген tc: «ТК-практика» - своя семья MAKE (набор масс tc_practice: чугун ВЧ, WCB, WC6, лист HastX) только у радиальной
+    неохлаждаемой турбины, колесо турбины K418, ротор сборный; иначе - традиционная с записью в repairs. Эталон KV-1:001:00005473
+    с make «традиционная», cool U: было традиционная (cast_sand), стало ТК-практика; масса та же, что у традиционной с trad_plus
+    (1,7535 т; без trad_plus - 1,7491): отличие семьи - правила и записи TRL, а не масса. Выключен v21_ps_tc_practice - ген не действует"""
+    uid = "KV-1:001:00005473"
+    _v21_set(monkeypatch, True)
+    x, kv = _ref_genome(monkeypatch, uid, make="традиционная", cool="U", tc=PS.TC_PRACTICE)
+    C = PS.decode(x, kv)
+    assert C["_make"] == PS.TC_PRACTICE and C["_mass_process"] == "tc_practice" and PS.make_family(C) == PS.TC_PRACTICE
+    assert C["turbine"]["mat"] == "K418" and C["build"]["rotor_join"] == "сборный" and C["compressor"]["mat"] != "Ni"
+    assert PS.decode(PS.encode(C), kv)["_make"] == PS.TC_PRACTICE                  # encode - decode сохраняет семью
+    m_tc = PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)["mass_t"]
+    _v21_set(monkeypatch, True, v21_ps_tc_practice=False)
+    C0 = PS.decode(x, kv)
+    assert C0["_make"] == "традиционная" and C0["_mass_process"] == "cast_sand"
+    assert PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)["mass_t"] == pytest.approx(m_tc, abs=1e-4) == 1.7535
+    _v21_set(monkeypatch, True, v21_ps_tc_practice=False, v21_mm_trad_plus=False)
+    assert PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)["mass_t"] == pytest.approx(1.7491, abs=1e-4)
+    _v21_set(monkeypatch, True)
+    xk, _ = _ref_genome(monkeypatch, uid, make="традиционная", cool="K", tc=PS.TC_PRACTICE)
+    Ck = PS.decode(xk, kv)
+    assert Ck["_make"] == "традиционная" and any("ТК-практика" in s for s in Ck["_repairs"])
+
+
+def test_v21_cwlast_ti6242_ref_297415(monkeypatch):
+    """ген cwlast: колесо последней ступени кованое Ti6242 (каталог: до 450 °C) или PH (315 °C) на сборном роторе. Эталон
+    KV-6:000:00297415 (традиционная, колёса Al поковкой): было отказ U_comp4 (последняя ступень Al); Ti6242 - U_comp4 снят, масса
+    +0,097 т (14,0338 -> 14,1305); PH - U_comp4 и T_cw4 (горячее 315 °C). Выключен v21_ps_cwlast - ген не действует"""
+    uid = "KV-6:000:00297415"
+    monkeypatch.setitem(PS.PROFILES["simple"], "cwlast", list(PS.GENES[PS.GI["cwlast"]]["opts"]))
+    _v21_set(monkeypatch, True)
+    got = {}
+    for g in ("как cmat", "Ti6242", "PH"):
+        x, kv = _ref_genome(monkeypatch, uid, cwlast=g)
+        C = PS.decode(x, kv)
+        assert C["compressor"].get("mat_last") == (None if g == "как cmat" else g)
+        r = PE.evaluate(x, kv, uid=uid, detail=False, mass_always=True)
+        got[g] = (set(r["reject"]), r["mass_t"])
+    assert "U_comp4" in got["как cmat"][0] and "U_comp4" not in got["Ti6242"][0]
+    assert {"U_comp4", "T_cw4"} <= got["PH"][0]
+    assert got["как cmat"][1] == pytest.approx(14.0338, abs=1e-4) and got["Ti6242"][1] == pytest.approx(14.1305, abs=1e-4)
+    _v21_set(monkeypatch, True, v21_ps_cwlast=False)
+    x, kv = _ref_genome(monkeypatch, uid, cwlast="Ti6242")
+    assert "mat_last" not in PS.decode(x, kv)["compressor"]
+
+
+def test_v21_space_hash_tracks_materials(monkeypatch):
+    """отпечаток пространства следит за таблицами и переключателями материалов (make_model.model_hash, process_space.V21_MAT):
+    прогон с другим набором правок v2.1 не сливается с прежним"""
+    _v21_set(monkeypatch, True)
+    h = PS.space_hash()
+    monkeypatch.setitem(PS.T.MK().V21_MAT, "u_comp", False)
+    assert PS.space_hash() != h
+    monkeypatch.setitem(PS.T.MK().V21_MAT, "u_comp", True)
+    assert PS.space_hash() == h
+    monkeypatch.setitem(PS.V21_MAT, "nmat", False)
+    assert PS.space_hash() != h
+
+
+# =========================================================================== v2.2: стык ротора и продувка дисков (blocks/rotor.py)
+from blocks import rotor as ROT  # noqa: E402
+
+REF_V22 = "KV-3:000:00005973"          # simple, допустимая: сборный ротор, осевая ГГ из 3 ступеней (два стыка между горячими дисками)
+REF_V22_PT = "KV-1:001:00005473"       # simple, допустимая: радиальная ГГ из 2 колёс + свободная СТ (продувка ГГ и СТ)
+V22_REC = ("rjoint", "rjoint_used", "rjoint_bolted", "purge_pct_G", "purge_d_eff_pp", "purge_src")
+
+
+def _v22_set(monkeypatch, on=True, review=False, **only):
+    """переключатели v2.2 (PE.v22_switches): все в on, кроме заданных явно; правки ревью 04.12.2026 (REVIEW_SWITCHES) - в review"""
+    for name, (d, key) in PE.v22_switches().items():
+        monkeypatch.setitem(d, key, only.get(name, (on and review) if name in REVIEW_SWITCHES else on))
+
+
+def test_v22_switch_registry():
+    """v2.2 - свой реестр из 7 переключателей (rotor.V22; ревью 04.12.2026 - purge_lost, purge_cavity, purge_pt_d12, rj_notes), по
+    умолчанию включены, с реестрами v2 и v2.1 не пересекается; set_v22 возвращает прежние значения"""
+    sw = PE.v22_switches()
+    assert set(sw) == {"v22_rjoint", "v22_rjoint_hot", "v22_purge", "v22_purge_lost", "v22_purge_cavity", "v22_purge_pt_d12",
+                       "v22_rj_notes"}
+    assert all(d is ROT.V22 and d[k] is True for d, k in sw.values())
+    assert not set(sw) & (set(PE.v2_rule_switches()) | set(PE.v21_switches()))
+    old = PE.set_v22(False)
+    try:
+        assert all(v is True for v in old.values()) and not any(ROT.V22.values())
+        assert PE.set_v22(True, v22_purge=False) == dict.fromkeys(sw, False)
+        assert ROT.V22 == dict(rjoint=True, rjoint_hot=True, purge=False, purge_lost=True, purge_cavity=True, purge_pt_d12=True,
+                               rj_notes=True)
+    finally:
+        PE.set_v22(True)
+
+
+def test_v22_off_no_new_fields_and_default_gene_as_v21(monkeypatch):
+    """все v2.2 выключены - в записи нет полей ротора и продувки, в цепочке нет статьи продувки; ген стыка включён, но вариант
+    по умолчанию («стяжка до цапфы») без стыков между горячими дисками и без продувки - запись та же, что v2.1 (кроме полей гена)"""
+    _v22_set(monkeypatch, False)
+    r0 = _ref(monkeypatch, REF_V22)
+    assert not set(V22_REC) & set(r0) and "rotor_joint" not in r0["blocks"] and "purge" not in r0["blocks"]
+    assert "rjoint" not in PS.decode(*_ref_genome(monkeypatch, REF_V22))["build"]
+    _v22_set(monkeypatch, True, v22_rjoint_hot=False, v22_purge=False)
+    r1 = _ref(monkeypatch, REF_V22)
+    assert r1["rjoint"] == r1["rjoint_used"] == ROT.RJ_TIE and r1["rjoint_bolted"] == 0
+    c1 = json.loads(json.dumps(r1["concept"], ensure_ascii=False, default=str))
+    assert c1["build"].pop("rjoint") == ROT.RJ_TIE
+    assert json.loads(json.dumps(r0["concept"], ensure_ascii=False, default=str)) == c1
+    for k in (set(r0) | set(r1)) - {"cpu_s", "blocks", "concept", *V22_REC}:
+        assert r0.get(k) == r1.get(k), k
+    for k in ("eff_el", "parts", "service", "make"):
+        assert r0["blocks"][k] == r1["blocks"][k], k
+    t0, t1 = dict(r0["blocks"]["trl"]), dict(r1["blocks"]["trl"])
+    i1 = t1.pop("items")
+    assert [it["tech"] for it in i1 if it["tech"].startswith("ротор:")] == ["ротор: стяжка до цапфы диска турбины"]
+    assert t0.pop("items") == [it for it in i1 if not it["tech"].startswith("ротор:")] and t0 == t1   # запись TRL 9 - min не меняет
+
+
+def test_v22_tie_to_journal_hot_joints(monkeypatch):
+    """«стяжка до цапфы» при трёх горячих дисках (V22 rjoint_hot): два стыка Hirth + болты между дисками - крепёж +2·болтов (болт и
+    гайка), эфф. детали +0,1 на единицу крепежа, строки фланцев в массе (группа rotor), запись TRL 8 (оценка), мягкий флаг отверстий
+    болтов, ключ болтов в инструменте модуля «ротор»; деталей столько же"""
+    _v22_set(monkeypatch, True, v22_rjoint_hot=False, v22_purge=False)
+    r1 = _ref(monkeypatch, REF_V22)
+    _v22_set(monkeypatch, True, v22_purge=False)
+    r2 = _ref(monkeypatch, REF_V22)
+    rj = r2["blocks"]["rotor_joint"]
+    assert rj["used"] == ROT.RJ_TIE and rj["tie"] and rj["n_hot"] == 3 and r2["rjoint_bolted"] == 2
+    nb = [j["n_bolts"] for j in rj["joints"]]
+    assert nb == [10, 10] and all(j["hot"] for j in rj["joints"])
+    e1, e2 = r1["blocks"]["parts"]["engine"], r2["blocks"]["parts"]["engine"]
+    assert e2["fasteners"] - e1["fasteners"] == 2 * sum(nb) and e2["parts"] == e1["parts"] and e2["moving"] == e1["moving"]
+    assert r2["parts"] - r1["parts"] == pytest.approx(0.1 * 2 * sum(nb), abs=0.05)
+    rows = [x for x in r2["mass"]["rows"] if x["name"].startswith("фланец стыка ротора")]
+    assert len(rows) == 2 and all(x["group"] == "rotor" for x in rows)
+    assert sum(x["mass_kg"] for x in rows) == pytest.approx(rj["flange_kg"], abs=0.01)     # строки массы - до 0,01 кг
+    assert not any(x["name"].startswith("фланец стыка ротора") for x in r1["mass"]["rows"])
+    assert r2["mass_t"] > r1["mass_t"]
+    items = {it["tech"]: it["trl"] for it in r2["blocks"]["trl"]["items"]}
+    assert items["ротор: Hirth + болты по окружности (2 стык.)"] == 8 and items["ротор: стяжка до цапфы диска турбины"] == 9
+    assert "rjoint_bolt_holes" in r2["warnings"] and "rjoint_bolt_holes" not in r2["reject"]
+    assert r2["feasible"] == r1["feasible"]
+    t1, t2 = r1["blocks"]["service"]["tools"], r2["blocks"]["service"]["tools"]
+    assert set(t2) - set(t1) == {ROT.TOOL_BOLTS} and ROT.TOOL_TIE in t2       # корпус «разъём»: модуль «ротор» без картриджа
+    assert r2["blocks"]["service"]["score"] < r1["blocks"]["service"]["score"]
+
+
+def test_v22_hirth_gene_on_reference(monkeypatch):
+    """ген «Hirth + болты» (профиль simple): стяжки нет (-1 деталь, -1 гайка), стык у каждого колеса компрессора и диска турбины,
+    фланец на каждый стык; TRL 8 без записи стяжки; инструмент - ключ болтов вместо натяжителя стяжки"""
+    _v22_set(monkeypatch, True, v22_purge=False)
+    r_tie = _ref(monkeypatch, REF_V22)
+    r_h = _ref(monkeypatch, REF_V22, rjoint=ROT.RJ_HIRTH)
+    _v22_set(monkeypatch, False)
+    r_off = _ref(monkeypatch, REF_V22)
+    rj = r_h["blocks"]["rotor_joint"]
+    assert r_h["rjoint"] == rj["used"] == ROT.RJ_HIRTH and not rj["tie"]
+    n_cw = sum(1 for j in rj["joints"] if j["where"].startswith("колесо компрессора"))
+    assert n_cw >= 1 and len(rj["joints"]) == n_cw + 3 == r_h["rjoint_bolted"]
+    e_off, e_tie, e_h = (r["blocks"]["parts"]["engine"] for r in (r_off, r_tie, r_h))
+    assert e_h["parts"] == e_off["parts"] - 1 == e_tie["parts"] - 1
+    assert e_h["fasteners"] - e_off["fasteners"] == 2 * sum(j["n_bolts"] for j in rj["joints"]) - 1
+    assert len([x for x in r_h["mass"]["rows"] if x["name"].startswith("фланец стыка ротора")]) == len(rj["joints"])
+    techs = [it["tech"] for it in r_h["blocks"]["trl"]["items"] if it["tech"].startswith("ротор:")]
+    assert techs == [f"ротор: Hirth + болты по окружности ({len(rj['joints'])} стык.)"]
+    tools = r_h["blocks"]["service"]["tools"]
+    assert ROT.TOOL_BOLTS in tools and ROT.TOOL_TIE not in tools and ROT.TOOL_TIE in r_off["blocks"]["service"]["tools"]
+
+
+def test_v22_purge_cycle_on_reference(monkeypatch):
+    """продувка полостей дисков (V22 purge): радиальная ГГ - 0,25 % G на колесо (PURGE_F3, оценка), свободная СТ - 0,5 % на диск
+    (PURGE_DEFAULT, решение d2); КПД падает на столько, сколько пишет запись продувки (та же цепочка без продувки), 0,2-0,6 п. п. на
+    1 % G (проверка README теплового расчёта: 0,35-0,55 п. п. - воздух потерян, 0,20-0,35 - возвращён перед СТ); числа записи -
+    обычные float (JSON элит), статус «оценка» с источником долей"""
+    _v22_set(monkeypatch, True, v22_purge=False)
+    r0 = _ref(monkeypatch, REF_V22_PT)
+    _v22_set(monkeypatch, True)
+    r1 = _ref(monkeypatch, REF_V22_PT)
+    pu = r1["blocks"]["purge"]
+    assert pu["discs_gg"] == 2 and pu["x_gg"] == pytest.approx(2 * ROT.PURGE_F3)
+    assert pu["x_pt"] == pytest.approx(pu["discs_pt"] * ROT.PURGE_DEFAULT) and pu["discs_pt"] == r1["npt"]
+    assert pu["status"] == "оценка" and pu["source"] == ROT.PURGE_SRC == r1["purge_src"]
+    assert r1["purge_pct_G"] == pytest.approx(100 * (pu["x_gg"] + pu["x_pt"]))
+    for k in ("x_gg", "x_pt", "x_total", "T_gg_C", "T_pt_C", "d_eff_el_pp", "d_w_pct"):
+        assert type(pu[k]) is float, k
+    assert pu["d_eff_el_pp"] < 0 and r1["purge_d_eff_pp"] == pu["d_eff_el_pp"]
+    assert r1["eff_el"] - r0["eff_el"] == pytest.approx(pu["d_eff_el_pp"], abs=2e-3)
+    assert -0.6 <= pu["d_eff_el_pp"] / r1["purge_pct_G"] <= -0.2
+
+
+def test_v22_purge_per_turbine_sensitivity(monkeypatch):
+    """PURGE_PER_DISC = False (один диск на турбину, как задание теплового расчёта) - продувки меньше, потеря КПД меньше"""
+    _v22_set(monkeypatch, True)
+    r1 = _ref(monkeypatch, REF_V22)
+    monkeypatch.setattr(ROT, "PURGE_PER_DISC", False)
+    r2 = _ref(monkeypatch, REF_V22)
+    assert r1["blocks"]["purge"]["discs_gg"] == 3 and r2["blocks"]["purge"]["discs_gg"] == 1
+    assert r2["purge_pct_G"] < r1["purge_pct_G"] and r1["purge_d_eff_pp"] < r2["purge_d_eff_pp"] < 0
+
+
+def test_v22_genome_decode_encode_profiles(monkeypatch):
+    """ген rjoint - последний (геном прежнего пространства дополняется «стяжкой до цапфы»); профиль simple - стяжка и Hirth,
+    simple_plus - ещё блиск, сварка трением - только во всём пространстве (скептик: «барабаны в перебор не включать»);
+    decode кладёт ген только сборному ротору; encode -> decode сохраняет вариант"""
+    _v22_set(monkeypatch, True)
+    assert PS.GENES[-1]["id"] == "rjoint" and PS.GENES[-1]["opts"] == list(ROT.RJOINTS)
+    assert PS.PROFILES["simple"]["rjoint"] == [ROT.RJ_TIE, ROT.RJ_HIRTH]
+    assert PS.PROFILES["simple_plus"]["rjoint"] == [ROT.RJ_TIE, ROT.RJ_HIRTH, ROT.RJ_BLISK]
+    x, kv = _ref_genome(monkeypatch, REF_V22)
+    assert PS.decode(x, kv)["build"]["rjoint"] == ROT.RJ_TIE
+    xp = PS.pad_genome(list(x[:-1]))
+    assert PS.decode(xp, kv)["build"]["rjoint"] == ROT.RJ_TIE
+    for prof, opts in (("simple", PS.PROFILES["simple"]["rjoint"]), ("", list(ROT.RJOINTS))):
+        monkeypatch.setattr(PS, "PROFILE", prof)
+        for o in opts:
+            x2 = x.copy()
+            x2[PS.GI["rjoint"]] = _xcat("rjoint", o, prof)
+            C = PS.decode(x2, kv)
+            assert C["build"]["rjoint"] == o, (prof, o)
+            assert PS.decode(PS.encode(C, profile=prof), kv)["build"]["rjoint"] == o, (prof, o)
+    x3, _ = _ref_genome(monkeypatch, "KV-1:001:00005730")          # ротор «сварка» - одна деталь, гена стыка нет
+    assert "rjoint" not in PS.decode(x3, "KV-1")["build"]
+    _v22_set(monkeypatch, True, v22_rjoint=False)
+    assert "rjoint" not in PS.decode(x, kv)["build"]
+
+
+def test_v22_space_hash_tracks_rotor(monkeypatch):
+    """отпечаток пространства следит за переключателями и постоянными v2.2 (rotor.space_key): прогон с другим набором не сливается"""
+    _v22_set(monkeypatch, True)
+    h = PS.space_hash()
+    monkeypatch.setitem(ROT.V22, "purge", False)
+    assert PS.space_hash() != h
+    monkeypatch.setitem(ROT.V22, "purge", True)
+    assert PS.space_hash() == h
+    monkeypatch.setattr(ROT, "PURGE_DEFAULT", 0.0075)
+    assert PS.space_hash() != h
+
+
+# ---------------------------------------------------------------------------- ревью 04.12.2026 (правки за переключателями REVIEW_SWITCHES)
+def test_rv_decode_tc_join_and_cwlast_guard(monkeypatch):
+    """«ТК-практика» при соединении «заодно» - колесо на стяжке (сборный ротор) с записью в repairs; колесо последней ступени
+    (cwlast) при литых колёсах компрессора - «как cmat» с записью (только кованые колёса на сборном роторе)"""
+    uid = "KV-1:001:00005473"
+    _v21_set(monkeypatch, True, review=True)
+    monkeypatch.setitem(PS.PROFILES["simple"], "cwlast", list(PS.GENES[PS.GI["cwlast"]]["opts"]))
+    x, kv = _ref_genome(monkeypatch, uid, make="традиционная", cool="U", tc=PS.TC_PRACTICE, join="заодно", cmat="Ni")
+    C = PS.decode(x, kv)
+    assert C["_make"] == PS.TC_PRACTICE and C["build"]["rotor_join"] == "сборный" and C["compressor"]["mat"] == "Ti64"
+    assert any("на стяжке" in s for s in C["_repairs"]) and any("Al 2618 или Ti64" in s for s in C["_repairs"])
+    x2, kv = _ref_genome(monkeypatch, uid, make="литьё КНР", cwlast="Ti6242")
+    C2 = PS.decode(x2, kv)
+    assert "mat_last" not in C2["compressor"] and any("колесо последней ступени" in s for s in C2["_repairs"])
+
+
+def test_rv_ngv_basis_on_reference_and_pt_ngv_limit(monkeypatch):
+    """ngv_basis: предел неохлаждаемого СА K438 - 864,4 °C (было 850; общий базис LMP C = 20, 25 000 ч, 135 МПа); тот же предел -
+    у СА силовой турбины (limit_C записи ngv СТ); выключен - 850"""
+    uid = "KV-3:000:00005973"
+    got = {}
+    for on in (False, True):
+        _v21_set(monkeypatch, True, review=False, v21_ngv_basis=on)
+        x, kv = _ref_genome(monkeypatch, uid)
+        r = PE.evaluate(x, kv, uid=uid, detail=True, mass_always=True)
+        lims = {q["limit_C"] for q in r["blocks"]["life_hot"]["ngv"]}
+        got[on] = (PE.MM.MK.ngv_limit("K438")[0], lims)
+    assert got[False][0] == 850.0 and got[True][0] == 864.4
+    for on in (False, True):
+        assert got[on][1] == {got[on][0]}
+
+
+def test_rv_creep_flag_and_case_flag_in_record(monkeypatch):
+    """мягкие правила попадают в пометки записи, а не в отказ: creep_cw (Ti64 300-400 °C) - текст «расчёт ползучести»; корпус выше
+    предела материала (mass_model case_limit) - пометка «корпус выше предела материала каталога»"""
+    MM = PE.MM
+    _v21_set(monkeypatch, True, review=True)
+    e = MM.evaluate(MM.size_from_passport(MM.kv3_spec(process="cast_sand", T_exh_C=950.0)))
+    assert e.get("case_T_over")
+    rules = [dict(code="creep_cw2", ok=False, soft=True, hard=False, text="Ti64, колесо: нужен расчёт ползучести")]
+    flags = [x["text"] for x in rules if not x["ok"] and x.get("soft") and x["code"].startswith("creep_cw")]
+    assert flags and "ползучести" in flags[0]
+
+
+def test_v21_jobs_files_valid_for_runner(monkeypatch):
+    """задания AWS v2.1 (make_jobs_process.py --v21): 24 части, все 7 точек в каждой задаче, части 0..23, первая строка задачи -
+    проверка отпечатка пространства, и он совпадает с кодом рабочей копии (иначе задания устарели - пересобрать), переключатели
+    при сборке включены, plan раннера - код 0, все машины до сторожа - меньше 2000 долл."""
+    paths = {pk: os.path.join(HERE, f"jobs_process_v21_{pk}.json") for pk in ("full", "simple", "simple_plus")}
+    if not all(os.path.exists(p) for p in paths.values()):
+        pytest.skip("jobs_process_v21_*.json ещё не собраны")
+    sys.path.insert(0, os.path.join(HERE, "..", "platform", "aws"))
+    import runner
+    import make_jobs_process as MJ
+    for _name, (dd, key) in dict(PE.v21_switches(), **PE.v22_switches()).items():     # как на машине: все по умолчанию включены
+        monkeypatch.setitem(dd, key, True)
+    for pk, path in paths.items():
+        d = json.load(open(path, encoding="utf-8"))
+        jobs = runner.load_jobs(path)
+        assert len(jobs) == 24 and d["profile"] == pk
+        monkeypatch.setattr(PS, "PROFILE", MJ.V2_PROFILES[pk])
+        h = PS.space_hash()
+        assert d["code"]["space_hash_job"] == h, f"{pk}: отпечаток кода {h} != задания {d['code']['space_hash_job']} - пересобрать"
+        for j in jobs:
+            lines = j.command.split("\n")
+            assert lines[1] == f"export GTU_PROCESS_PROFILE={MJ.V2_PROFILES[pk]}" and f"h == '{h}'" in lines[2]
+            assert all(f"--kv {kv} " in j.command for kv in MJ.V2_KV)
+        parts = sorted(int(j.command.split("--part ")[1].split()[0]) for j in jobs)
+        assert parts == list(range(24))
+        assert not d["code"]["switches_off"]
+        assert d["plan_check"]["exit_code"] == 0
+        assert d["estimate"]["upper_bound_watchdog_usd"] < 2000
+        assert all(f"process_aws_v21_{pk}_" in m for m in d["merge"]["commands"])

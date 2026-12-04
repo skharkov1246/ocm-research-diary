@@ -266,6 +266,12 @@ COLUMNS = (["idx", "kv", "arch", "niche", "case_arch", "case_pick", "shell_note"
               "n_parts", "n_assemblies", "n_moving", "n_cooled", "n_fasteners", "n_unique", "n_eff",
               "heaviest_kg", "heaviest_module", "steps", "n_tools", "wrongable", "n_modules",
               "pp_blocked", "pp_no_data", "trl_min", "weeks", "techs"])
+# ревью 04.12.2026 (F6): мягкие правила check (soft=True, v2.1: Ti64 300-400 °C - флаг «нужен расчёт ползучести», creep_cw) - в отбор
+# не входят, их коды - столбец «soft»; концепция с флагом в «лучшие» без расчёта ползучести не выводится (README материалов).
+# SOFT_FLAGS = False - схема строк v2.1 (слияние с частями, посчитанными до ревью: merge сверяет набор столбцов)
+SOFT_FLAGS = True
+if SOFT_FLAGS:
+    COLUMNS = COLUMNS + ["soft"]
 
 
 def _r(x, k=4):
@@ -367,7 +373,10 @@ def _row(i, kv, c, tgt, sol, detail):
     if g is None:
         bad = [FS._rule("perf", False, text=fail or "нет решения")]
     else:
-        bad = [r for r in FS.check(c, tgt, perf, g) if not r["ok"]]
+        rules = FS.check(c, tgt, perf, g, soft=SOFT_FLAGS)
+        bad = [r for r in rules if not r["ok"] and not r.get("soft")]
+        if SOFT_FLAGS:
+            rec["soft"] = "|".join(r["code"] for r in rules if not r["ok"] and r.get("soft"))
     rec.update(feasible=int(not bad), reject="|".join(r["code"] for r in bad), reject_detail=_detail_rules(bad),
                violation=FS.violation(bad))
     if g is None:

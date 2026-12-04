@@ -465,12 +465,13 @@ def evaluate_point(c, tgt):
             g["rec"] = dict(A_m2=rec["A_m2"], V_m3=rec["V_m3"], modules=rec["modules"], side=rec["side"], mass_kg=rec["mass_kg"])
         g["D_env"] = _env_D(c, g)
         g["parts_mk"], g["blisk"], g["pt_blisk"], g["ngv_ring"], g["case_pieces"] = FS._parts_for_make(c, g)
-        rules = FS.check(c, tgt, perf, g) + ml_rules(c, sol)
+        rules = FS.check(c, tgt, perf, g, soft=L0.SOFT_FLAGS) + ml_rules(c, sol)     # ревью 04.12.2026: мягкие - флаги, не отказ
         stg, R2 = strength(c, tgt, perf, g, sol)
         rules += R2
     except (ValueError, ZeroDivisionError, OverflowError) as e:
         return dict(ok=False, score=0.0, viol=5.0 + 1e-3, bad=[_rule("perf", False, text=f"не строится: {type(e).__name__}: {e}")], sol=None)
-    bad = [r for r in rules if not r["ok"]]
+    bad = [r for r in rules if not r["ok"] and not r.get("soft")]
+    soft = [r["code"] for r in rules if not r["ok"] and r.get("soft")]
     viol = viol_raw(bad)
     lay = layout(c, tgt, perf, g, sol, rec)
     bom, sv, pp, mk = FS.model_inputs(c, tgt, perf, g)
@@ -482,7 +483,7 @@ def evaluate_point(c, tgt):
     s_em, s_es = L0.effmake(s_eta, s_size, mr["score"])
     s = dict(parts=pr["score"], plugplay=ppr["score"], service=sr["score"], effmake=s_em)
     score = L0.final_score(s, mr["trl_min"])
-    return dict(ok=True, score=score, viol=viol, bad=bad, rules=rules, sol=sol, perf=perf, g=g, rec=rec, strength=stg, layout=lay,
+    return dict(ok=True, score=score, viol=viol, bad=bad, soft=soft, rules=rules, sol=sol, perf=perf, g=g, rec=rec, strength=stg, layout=lay,
                 scores=dict(s, make=mr["score"], eta=s_eta, size=s_size, etasize=s_es), eta_el=eta_el,
                 models=dict(pr=pr, sr=sr, ppr=ppr, mr=mr, sv=sv, mk=mk))
 
@@ -806,6 +807,8 @@ COLUMNS = (["j", "idx", "kv", "arch", "niche", "case_arch", "l0_rank", "l0_score
               "P_avail_hot_kW", "eta_th_50_iso", "n_self_sustain",
               "P_starter_kW", "L_env", "W_env", "H_env", "V_env", "mass_kg", "n_parts", "n_assemblies", "n_modules", "steps",
               "n_tools", "trl_min", "pp_blocked", "evals", "starts", "t_opt_s", "t_s", "t_cpu_s"])
+if L0.SOFT_FLAGS:
+    COLUMNS = COLUMNS + ["soft"]        # ревью 04.12.2026: коды мягких правил (флаги) - funnel_l0.SOFT_FLAGS
 
 
 def evaluate_variant(j, entry, kv, n, seed, starts, maxfev, detail=True, c0=None, de_gens=None):
@@ -860,6 +863,8 @@ def evaluate_variant(j, entry, kv, n, seed, starts, maxfev, detail=True, c0=None
     rec.update(feasible=int(feasible), reject="|".join(r["code"] for r in bad), reject_detail=L0._detail_rules(bad, 4),
                violation=round(viol_raw(bad), 4) if bad else 0.0, start_score=_r(ev0["score"]), start_feasible=int(ev0["ok"] and ev0["viol"] == 0),
                evals=nev, starts=starts)
+    if L0.SOFT_FLAGS:
+        rec["soft"] = "|".join(ev.get("soft") or [])
     l0row = (L0.evaluate_l0(idx, n, kv, seed, case=c.get("case_arch")) if not scaled else
              {k: None for k in ("eta_th_shaft", "s_parts", "s_plugplay", "s_service", "s_make", "s_eta", "s_size", "V_env")})
     rec["l0_eta_th"] = l0row["eta_th_shaft"]

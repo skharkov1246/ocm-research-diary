@@ -236,3 +236,137 @@ def test_v2_wall_rule_coupling(built):
                 assert abs(p["kv3_total_d_pct"][proc]) < abs(p["kv3_total_d_pct_K_fixed"][proc]), (p["param"], p["factor"], proc)
     for t in w["two_param"]:
         assert t["best_at_grid_edge"] and len(t["loo"]) == 3
+
+
+# =========================================================================== v2.1: каталог материалов (routes/gtu/materials)
+def _v21(monkeypatch, on=True, **only):
+    for k in MM.V21_FIXES:
+        monkeypatch.setitem(MM.V21_FIXES, k, only.get(k, on))
+
+
+def _kv3(process, **over):
+    e = MM.evaluate(MM.size_from_passport(MM.kv3_spec(process=process, **over)))
+    return e["total_kg"], {r["name"]: (r["detail"].get("mat"), r["mass_kg"]) for r in e["rows"]
+                           if isinstance(r.get("detail"), dict) and r["detail"].get("mat")}
+
+
+def test_v21_allow_catalog_points(monkeypatch):
+    """allow: допускаемые напряжения стенок по каталогу - лист HastX при 850 °C 39 МПа (было 60 - неконсервативно; оценка, LMP
+    30 000 ч), ВЧШГ под давлением 70 МПа до 343 °C (было 100), WC6 при 520 °C 60,2 (было 64 - сталь v2); за последней точкой
+    каталога - не выше прежней таблицы (ВЧШГ при 400 °C - 70 и там, и там). WCB, WC6 - «не проверено» (по памяти ASME)"""
+    pts = (("HastX", 850.0), ("NodIron", 300.0), ("NodIron", 400.0), ("WC6", 520.0))
+    _v21(monkeypatch, False)
+    assert [round(MM.sigma_allow(m, T) / 1e6, 1) for m, T in pts] == [60.0, 100.0, 70.0, 64.0]
+    _v21(monkeypatch, True)
+    assert [round(MM.sigma_allow(m, T) / 1e6, 1) for m, T in pts] == [39.0, 70.0, 70.0, 60.2]
+    assert MM.ALLOW_V21_STATUS["WCB"] == MM.ALLOW_V21_STATUS["WC6"] == "не проверено" and MM.ALLOW_V21_STATUS["HastX"] == "оценка"
+
+
+def test_v21_cast_invest_cold_not_al_above_150(monkeypatch):
+    """cast_invest_cold: холодный корпус точного литья из Al - только при металле <= 150 °C (литой Al, оценка каталога), выше -
+    литая сталь WCB. Точка KV-3 frame3, набор cast_invest: было 3748,1 кг (корпус центробежной ступени 1 - Al, 154,6 кг), стало
+    4220,8 кг (WCB, 439,8 кг) - корпус за второй ступенью сжатия горячее 150 °C"""
+    _v21(monkeypatch, True)
+    assert MM.case_mat(("Al", "cast_invest"), 140.0) == ("Al", "cast_invest")
+    assert MM.case_mat(("Al", "cast_invest"), 200.0) == ("WCB", "cast_invest")
+    m1, r1 = _kv3("cast_invest")
+    _v21(monkeypatch, True, cast_invest_cold=False)
+    assert MM.case_mat(("Al", "cast_invest"), 200.0) == ("Al", "cast_invest")
+    m0, r0 = _kv3("cast_invest")
+    assert (round(m0, 1), round(m1, 1)) == (3748.1, 4220.8)
+    k = "корпус центробежной ступени 1"
+    assert (r0[k][0], round(r0[k][1], 1)) == ("Al", 154.6) and (r1[k][0], round(r1[k][1], 1)) == ("WCB", 439.8)
+
+
+def test_v21_trad_plus_roles(monkeypatch):
+    """trad_plus («традиционная+», литьё в песок): тёплые корпуса и опоры - WCB, корпус турбины - WC6 (масса KV-3 та же, 6633,1 кг:
+    стенки по литейности, плотность 7850); у KV-1 корпус камеры SS410 -> WCB (+13,6 кг: WCB слабее при T2); выхлопной диффузор -
+    SiMo при газе выше 510 °C (ВЧШГ - до 510, н/п): при 530 °C 6629,2 -> 6614,8 кг"""
+    for over, want in ((dict(kv="KV-3"), (6633.1, 6633.1)), (dict(kv="KV-1"), (6633.1, 6646.7)),
+                       (dict(kv="KV-3", T_exh_C=530.0), (6629.2, 6614.8))):
+        _v21(monkeypatch, True, trad_plus=False, case_limit=False, comb_cast_wc6=False)
+        m0, r0 = _kv3("cast_sand", **over)
+        _v21(monkeypatch, True, case_limit=False, comb_cast_wc6=False)
+        m1, r1 = _kv3("cast_sand", **over)
+        assert (round(m0, 1), round(m1, 1)) == want, over
+        assert r0["турбина газогенератора: корпус"][0] == "steel" and r1["турбина газогенератора: корпус"][0] == "WC6"
+        assert r1["корпус центробежной ступени 2"][0] == "WCB" and r1["опоры подшипников (корпуса, стойки)"][0] == "WCB"
+        if over["kv"] == "KV-1":
+            assert r0["камера: наружный корпус"][0] == "SS410" and r1["камера: наружный корпус"][0] == "WCB"
+        if over.get("T_exh_C"):
+            assert r0["выхлопной диффузор"][0] == "NodIron" and r1["выхлопной диффузор"][0] == "SiMo"
+
+
+def test_v21_rho_single_source(monkeypatch):
+    """rho_single: плотность - одна точка правды make_model.rho (каталог MAT_V21 при V21_MAT['rho']): Al 2760 (было 2800 таблицы
+    RHO), CM247LC 8530 (было 8500) - «по выдержке поиска»; сплав без записи каталога (IN800) - из RHO; выключено - RHO, как v2"""
+    MK = MM.MK
+    _v21(monkeypatch, True)
+    monkeypatch.setitem(MK.V21_MAT, "rho", True)
+    assert (MM.rho_mat("Al"), MM.rho_mat("CM247LC"), MM.rho_mat("IN800"), MM.rho_mat("WCB")) == (2760.0, 8530.0, 7940.0, 7850.0)
+    assert MK.MAT_V21["Al"]["rho_status"] == MK.MAT_V21["CM247LC"]["rho_status"] == "по выдержке поиска"
+    _v21(monkeypatch, True, rho_single=False)
+    assert (MM.rho_mat("Al"), MM.rho_mat("CM247LC"), MM.rho_mat("IN800")) == (2800.0, 8500.0, 7940.0)
+
+
+def test_v21_calibration_k_unchanged():
+    """калибровка K записана при выключенных правках v2.1; машины калибровки (практики industrial и aero без набора способа) правки
+    v2.1 не трогают: K и LOO те же при всех включённых и всех выключенных (industrial 2,8127, aero 1,0091) - пересчёт не нужен"""
+    MK = MM.MK
+    got = []
+    old = dict(MM.V21_FIXES), dict(MK.V21_MAT)
+    try:
+        for on in (True, False):
+            for k in MM.V21_FIXES:
+                MM.V21_FIXES[k] = on
+            for k in MK.V21_MAT:
+                MK.V21_MAT[k] = on
+            c = MM.calibrate(DB)["per_practice"]
+            got.append({k: (round(v["K"], 4), round(v["loo"]["rms_log"], 4)) for k, v in c.items()})
+    finally:
+        MM.V21_FIXES.update(old[0])
+        MK.V21_MAT.update(old[1])
+    assert got[0] == got[1] and got[0]["industrial"][0] == 2.8127 and got[0]["aero"][0] == 1.0091
+
+
+def test_v21_case_limit_and_comb_cast(monkeypatch):
+    """ревью 04.12.2026. case_limit: литая WCB выше 425 °C -> WC6; диффузор ВЧШГ при газе выше 510 °C -> SiMo во всех наборах способа
+    (было - только литьё в песок), SiMo выше 650 °C -> 1.4848 / HK40; металл выше предела каталога - пометка case_T_over.
+    comb_cast_wc6: корпус камеры литьём в песок из 410 (литой CA15 - уровень C) -> WC6 у KV-3 (у KV-1 - WCB, как trad_plus).
+    Выключены - как прежде (корпус камеры KV-3 - SS410, диффузор tc_practice при 530 °C - ВЧШГ)"""
+    _v21(monkeypatch, True)
+    assert MM.case_lim(("WCB", "cast_sand"), 420.0) == ("WCB", "cast_sand")
+    assert MM.case_lim(("WCB", "cast_sand"), 430.0) == ("WC6", "cast_sand")
+    assert MM.case_mat(("Al", "cast_invest"), 450.0) == ("WC6", "cast_invest")
+    m1, r1 = _kv3("cast_sand")
+    assert r1["камера: наружный корпус"][0] == "WC6"
+    _, r1k = _kv3("cast_sand", kv="KV-1")
+    T2 = [r for r in MM.evaluate(MM.size_from_passport(MM.kv3_spec(process="cast_sand", kv="KV-1")))["rows"]
+          if r["name"] == "камера: наружный корпус"][0]["detail"]["T_C"]
+    assert T2 >= 425 and r1k["камера: наружный корпус"][0] == "WC6"      # WCB у KV-1 при T2 точки KV-3 (425,x °C) -> WC6
+    _, rt1 = _kv3("tc_practice", T_exh_C=530.0)
+    _, rh1 = _kv3("cast_sand", T_exh_C=700.0)
+    assert rt1["выхлопной диффузор"][0] == "SiMo" and rh1["выхлопной диффузор"][0] == "HK40case"
+    e = MM.evaluate(MM.size_from_passport(MM.kv3_spec(process="cast_sand", T_exh_C=950.0)))
+    assert any("выхлопной диффузор" in x and x.endswith("(оценка)") for x in e.get("case_T_over", []))   # HK40 900 °C - оценка
+    assert set(MM.CASE_T_MAX_V21_STATUS) == set(MM.CASE_T_MAX_V21) and set(MM.DIFF_T_MAX_V21_STATUS) == set(MM.DIFF_T_MAX_V21)
+    assert set(MM.CASE_T_MAX_V21_STATUS.values()) | set(MM.DIFF_T_MAX_V21_STATUS.values()) <= {"оценка", "не проверено"}
+    _v21(monkeypatch, True, case_limit=False, comb_cast_wc6=False)
+    m0, r0 = _kv3("cast_sand")
+    _, rt0 = _kv3("tc_practice", T_exh_C=530.0)
+    assert r0["камера: наружный корпус"][0] == "SS410" and rt0["выхлопной диффузор"][0] == "NodIron"
+    assert _kv3("cast_sand", kv="KV-1")[1]["камера: наружный корпус"][0] == "WCB"
+    assert MM.case_lim(("WCB", "cast_sand"), 430.0) == ("WCB", "cast_sand")
+    assert "case_T_over" not in MM.evaluate(MM.size_from_passport(MM.kv3_spec(process="cast_sand", T_exh_C=950.0)))
+    assert round(m0, 1) != round(m1, 1)
+    assert "IN718_forged" not in MM.ALLOW_V21 and "NiResistD5S" not in MM.ALLOW_V21     # точки, которые ни один набор не выбирал
+
+
+def test_v21_sigma_allow_beyond_last_point(monkeypatch):
+    """за последней точкой ALLOW_V21 - не выше прежней таблицы ALLOW: ВЧШГ при 493 °C - 40 МПа (прежняя таблица, 450 °C и выше),
+    WCB при 575 °C - не выше стали v2 (40 МПа при 550 °C и выше)"""
+    _v21(monkeypatch, True)
+    assert round(MM.sigma_allow("NodIron", 493.0) / 1e6, 1) == 40.0
+    assert round(MM.sigma_allow("WCB", 575.0) / 1e6, 1) == 40.0
+    assert round(MM.sigma_allow("WCB", 300.0) / 1e6, 1) == round(110.4 + (100.8 - 110.4) * 280 / 350, 1)
+

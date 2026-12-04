@@ -84,12 +84,98 @@ ALLOW = {
 }
 
 
+# v2.1 (04.12.2026): каталог материалов (routes/gtu/materials/materials_catalog.json; make_model.MAT_V21). Каждая правка - своим
+# ключом V21_FIXES (по умолчанию включены; все выключены - числа v2). Калибровка K (mass_calibration.json) записана при выключенных
+# правках v2.1; машины калибровки (практики industrial и aero без набора способа) правки не трогают - K и LOO те же при всех
+# включённых и всех выключенных (industrial 2,8127, aero 1,0091; test_v21_calibration_k_unchanged), пересчёт не нужен.
+V21_FIXES = dict(
+    rho_single=True,        # плотность - одна точка правды make_model.rho (MAT; при V21_MAT['rho'] - каталог MAT_V21), таблица RHO - запасная
+    allow=True,             # допускаемые напряжения стенок по каталогу (ALLOW_V21): HX 39 МПа при 850 °C, ВЧШГ 70 МПа до 343 °C, WCB, WC6, ...
+    cast_invest_cold=True,  # холодный корпус точного литья из Al - только при металле <= 150 °C (литой Al), выше - литая сталь WCB
+    trad_plus=True,         # «традиционная+» (литьё в песок): тёплый корпус WCB (<= 425 °C), корпус турбины WC6 (<= 550), корпус камеры
+                            # KV-1 - WCB (T2 250-310 °C), выхлопной диффузор - SiMo при газе выше 510 °C (ВЧШГ - до 510, н/п)
+    # ---- ревью 04.12.2026 (только концепции с набором способа spec['process']; машины калибровки не трогаются - K тот же)
+    case_limit=True,        # предел материала корпуса по температуре (CASE_T_MAX_V21): литая WCB выше 425 °C -> WC6; диффузор ВЧШГ выше
+                            # 510 °C -> SiMo, SiMo выше 650 °C -> 1.4848 / HK40 (литьё, без давления) во всех наборах, и в tc_practice;
+                            # металл выше предела материала (за последней точкой ALLOW_V21, 410 выше 475 °C) - пометка строки T_over
+    comb_cast_wc6=True,     # корпус камеры литьём в песок из 410 (литой CA15 - уровень C каталога, прецедента нет) -> WC6 (кроме
+                            # TRAD_PLUS_COMB_WCB - там WCB)
+)
+# точки (T °C, σ МПа); статусы - каталог (оценка или н/п, по памяти ASME); за последней точкой - не выше прежней таблицы (ниже не
+# становится легче, чем v2); WC6 ниже 500 °C - 75 МПа (нижняя граница каталога при 500, данных ниже нет - консервативно)
+ALLOW_V21 = {
+    "HastX": [(20, 120.0), (700, 120.0), (850, 39.0), (900, 24.0)],          # оценка: LMP 30 000 ч (было 60 / 30 - неконсервативно)
+    "NodIron": [(20, 70.0), (343, 70.0)],                                     # выше 343 °C - только детали без давления (каталог)
+    "WCB": [(20, 110.4), (370, 100.8), (400, 81.6), (425, 66.4)],             # н/п: (20,138)(370,126)(400,102)(425,83) × 0,8 по памяти ASME
+    "WC6": [(500, 75.0), (550, 38.0)],                                        # н/п: нижние границы 75-85 и 38-45
+    "HK40case": [(20, 120.0), (700, 45.0), (800, 20.0), (900, 8.0), (1000, 3.0)],   # оценка; Δp <= 2-3 бар (правило в модели массы нет)
+}
+# ревью 04.12.2026: точки Ni-resist D-5S и кованого IN718 убраны - ни один набор способа их не выбирал (роли улитки СТ в модели нет;
+# IN718 корпусов - практика aero и печать, обе в калибровке K / печатный сплав). 1.4848 / HK40 - диффузор при газе выше 650 °C (case_limit)
+ALLOW_V21_STATUS = dict(HastX="оценка", NodIron="оценка", WCB="не проверено", WC6="не проверено", HK40case="оценка")
+AL_CAST_T_MAX = 150.0       # литой Al (ZL114A / C355): металл <= 150 °C (оценка каталога, make_model.MAT_V21['AlCast'])
+COLD_STEEL_V21 = "WCB"      # замена литого Al холодного корпуса выше 150 °C (литая углеродистая сталь, <= 425 °C)
+EXH_NODIRON_MAX = 510.0     # газ в выхлопном диффузоре из ВЧШГ, °C (н/п; оценка по температуре выхлопа серийного пакета - каталог)
+EXH_SIMO_MAX = 650.0        # газ в диффузоре SiMo без нагрузки, °C (каталог: под нагрузкой 550, без нагрузки 650 - не проверено)
+WARM_STEEL_V21 = "WC6"      # литая сталь корпуса выше предела WCB (425 °C)
+# предел металла корпуса по материалу, °C (case_limit): под давлением; для диффузора (block_cone, без давления) - DIFF_T_MAX_V21
+CASE_T_MAX_V21 = dict(WCB=425.0, WC6=550.0, NodIron=343.0, SS410=475.0, SiMo=550.0, HK40case=700.0)
+DIFF_T_MAX_V21 = dict(NodIron=EXH_NODIRON_MAX, SiMo=EXH_SIMO_MAX, HK40case=900.0)
+# статусы пределов (каталог; не повышены): WCB, WC6, SS410, SiMo - по памяти ASME / справочникам, источник не цитируется; ВЧШГ 343 -
+# предел каталога под давлением; диффузор ВЧШГ 510 - по температуре выхлопа серийного пакета; HK40 - оценка по ALLOW_V21
+CASE_T_MAX_V21_STATUS = dict(WCB="не проверено", WC6="не проверено", NodIron="оценка", SS410="не проверено", SiMo="не проверено",
+                             HK40case="оценка")
+DIFF_T_MAX_V21_STATUS = dict(NodIron="не проверено", SiMo="не проверено", HK40case="оценка")
+
+
+def rho_mat(mat):
+    """плотность, кг/м³: v2.1 (V21_FIXES['rho_single']) - make_model.rho (MAT или каталог MAT_V21), без записи - RHO; выключено -
+    таблица RHO (как v2), без записи - make_model.rho"""
+    if V21_FIXES["rho_single"]:
+        v = MK.rho(mat)
+        return RHO[mat] if v is None else v
+    v = RHO.get(mat)
+    if v is None:
+        v = MK.rho(mat)
+        if v is None:
+            raise KeyError(mat)
+    return v
+
+
 def sigma_allow(mat, T_C):
-    """допускаемое напряжение, Па (оценка; таблица ALLOW)"""
+    """допускаемое напряжение, Па (оценка; таблица ALLOW; v2.1 - ALLOW_V21, за последней точкой - не выше прежней таблицы)"""
     pts = ALLOW.get(mat) or ALLOW["steel"]
     T = [p[0] for p in pts]
     s = [p[1] for p in pts]
-    return 1e6 * float(np.interp(T_C, T, s))
+    old = 1e6 * float(np.interp(T_C, T, s))
+    if V21_FIXES["allow"] and mat in ALLOW_V21:
+        p2 = ALLOW_V21[mat]
+        new = 1e6 * float(np.interp(T_C, [p[0] for p in p2], [p[1] for p in p2]))
+        return min(new, old) if T_C > p2[-1][0] else new
+    return old
+
+
+def case_mat(pair, T_C):
+    """материал и способ корпуса роли (pair) при температуре металла T_C: v2.1 cast_invest_cold - литой Al выше 150 °C -> WCB;
+    case_limit - WCB выше 425 °C -> WC6"""
+    mat, proc = pair
+    if V21_FIXES["cast_invest_cold"] and mat == "Al" and T_C > AL_CAST_T_MAX:
+        mat = COLD_STEEL_V21
+    return case_lim((mat, proc), T_C)
+
+
+def case_lim(pair, T_C):
+    """ревью 04.12.2026 (V21_FIXES['case_limit']): литая WCB выше своего предела (425 °C) -> WC6; выключено - pair без изменений"""
+    mat, proc = pair
+    if V21_FIXES["case_limit"] and mat == "WCB" and T_C > CASE_T_MAX_V21["WCB"]:
+        return WARM_STEEL_V21, proc
+    return mat, proc
+
+
+def _t_over(mat, T_C, table):
+    """предел материала превышен (case_limit): число предела или None; выключено - None"""
+    lim = table.get(mat) if V21_FIXES["case_limit"] else None
+    return lim if (lim is not None and T_C > lim) else None
 
 
 # способ изготовления корпуса: наименьшая стенка t_min, стенка по жёсткости/литейности k_D·D, множитель фланцев и рёбер
@@ -318,8 +404,18 @@ PROCESS_SETS = {
                         hot_case=("steel", "cast_invest"), diffuser=("steel", "cast_invest"), inlet=("Al", "cast_invest")),
     "lpbf": dict(cold=("Ti64", "lpbf"), warm=("IN718", "lpbf"), comb_case=("IN718", "lpbf"), hot_case=("IN718", "lpbf"),
                  diffuser=("IN625", "lpbf"), inlet=("Ti64", "lpbf"), liner=("HastX", "lpbf")),
+    # v2.1: «ТК-практика» (process_space MAKE) - корпус компрессора ВЧШГ (литьё в песок), тёплый корпус WCB, корпуса камеры и турбины
+    # WC6 (под давлением p3/p4: 1.4848, SiMo и Ni-resist D-5S - только улитка силовой турбины при Δp <= 2-3 бар, роли в модели нет),
+    # диффузор ВЧШГ, жаровая труба - лист Hastelloy X (каталог, план встраивания п. 3)
+    "tc_practice": dict(cold=("NodIron", "cast_sand"), warm=("WCB", "cast_sand"), comb_case=("WC6", "cast_sand"),
+                        hot_case=("WC6", "cast_sand"), diffuser=("NodIron", "cast_sand"), inlet=("NodIron", "cast_sand"),
+                        liner=("HastX", "sheet")),
 }
 
+
+# v2.1 «традиционная+» (V21_FIXES['trad_plus']): правка набора practice industrial по ролям для концепций с литьём в песок
+TRAD_PLUS = dict(warm=("WCB", "cast_sand"), hot_case=("WC6", "cast_sand"))
+TRAD_PLUS_COMB_WCB = ("KV-1",)      # корпус камеры SS410 -> WCB только у KV-1 (план: SS410 - KV-3 / KV-6; прочие KV - открытый вопрос)
 
 GROUPS = ("rotor", "static", "hx", "bearings", "frame")
 GROUP_NAMES = {"rotor": "ротор (по размерам, без множителя)", "static": "неподвижная часть (× K практики)",
@@ -342,28 +438,32 @@ def wall_t(D, p_bar, T_C, mat, process):
 
 def block_shell(name, D, L, p_bar=1.013, T_C=20.0, mat="steel", process="cast_sand", group="static"):
     t = wall_t(D, p_bar, T_C, mat, process)
-    m = math.pi * D * L * t * RHO[mat] * PROC[process]["k_flange"]
+    m = math.pi * D * L * t * rho_mat(mat) * PROC[process]["k_flange"]
+    over = _t_over(mat, T_C, CASE_T_MAX_V21) if p_bar > 1.1 else None
     return _row(name, group, m, PROC_BASIS, D=round(D, 4), L=round(L, 4), t_mm=round(t * 1e3, 2), p_bar=round(p_bar, 2),
-                T_C=round(T_C), mat=mat, process=process)
+                T_C=round(T_C), mat=mat, process=process,
+                **(dict(T_over=over, T_over_status=CASE_T_MAX_V21_STATUS.get(mat)) if over else {}))
 
 
 def block_cone(name, D1, D2, L, p_bar=1.013, T_C=20.0, mat="steel", process="cast_sand"):
     Dm = 0.5 * (D1 + D2)
     s = math.hypot(L, 0.5 * abs(D2 - D1))
     t = wall_t(max(D1, D2), p_bar, T_C, mat, process)
-    m = math.pi * Dm * s * t * RHO[mat] * PROC[process]["k_flange"]
+    m = math.pi * Dm * s * t * rho_mat(mat) * PROC[process]["k_flange"]
+    over = _t_over(mat, T_C, DIFF_T_MAX_V21 if p_bar <= 1.1 else CASE_T_MAX_V21)
+    st = (DIFF_T_MAX_V21_STATUS if p_bar <= 1.1 else CASE_T_MAX_V21_STATUS).get(mat)
     return _row(name, "static", m, PROC_BASIS + " (конус)", D1=round(D1, 4), D2=round(D2, 4), L=round(L, 4),
-                t_mm=round(t * 1e3, 2), mat=mat, process=process)
+                t_mm=round(t * 1e3, 2), mat=mat, process=process, **(dict(T_over=over, T_over_status=st) if over else {}))
 
 
 def block_wheel_cf(name, D2, mat="Ti64", sides=1, bore=False):
     k = A["k_cf_double"] if sides == 2 else A["k_cf_single"]
-    m = k * RHO[mat] * D2 ** 3 * (A["k_bore"] if bore else 1.0)
+    m = k * rho_mat(mat) * D2 ** 3 * (A["k_bore"] if bore else 1.0)
     return _row(name, "rotor", m, A_BASIS["k_cf"], D2=round(D2, 4), k=round(k, 4), sides=sides, mat=mat, bore=bore)
 
 
 def block_wheel_rt(name, D, mat="K418"):
-    return _row(name, "rotor", A["k_rt"] * RHO[mat] * D ** 3, A_BASIS["k_rt"], D=round(D, 4), mat=mat)
+    return _row(name, "rotor", A["k_rt"] * rho_mat(mat) * D ** 3, A_BASIS["k_rt"], D=round(D, 4), mat=mat)
 
 
 def _stage_parts(Dm, h, c, rho, kind, U=None):
@@ -389,7 +489,7 @@ def block_axial_rotor(name, stages, mat, kind="comp"):
     """осевые ступени: лопатки + замки + диск; stages - [dict(Dm, h, c, mat?)]"""
     mb = ma = md = 0.0
     for s in stages:
-        b, a, d, _ = _stage_parts(s["Dm"], s["h"], s["c"], RHO[s.get("mat", mat)], kind, s.get("U"))
+        b, a, d, _ = _stage_parts(s["Dm"], s["h"], s["c"], rho_mat(s.get("mat", mat)), kind, s.get("U"))
         mb, ma, md = mb + b, ma + a, md + d
     return _row(name, "rotor", mb + ma + md, A_BASIS["disks"] + "; " + A_BASIS["blades"], n=len(stages),
                 blades_kg=round(mb, 1), attach_kg=round(ma, 1), disks_kg=round(md, 1), mat=mat, kind=kind)
@@ -398,29 +498,29 @@ def block_axial_rotor(name, stages, mat, kind="comp"):
 def block_vanes(name, stages, mat, kind="comp"):
     """направляющие и сопловые аппараты: венец как у лопаток × полки (1,2 компрессор / 1,5 турбина)"""
     k = A["k_vane"] if kind == "comp" else A["k_ngv"]
-    m = sum(_stage_parts(s["Dm"], s["h"], s["c"], RHO[s.get("mat", mat)], kind)[0] * k for s in stages)
+    m = sum(_stage_parts(s["Dm"], s["h"], s["c"], rho_mat(s.get("mat", mat)), kind)[0] * k for s in stages)
     return _row(name, "static", m, A_BASIS["blades"] + f"; полки ×{k}", n=len(stages), mat=mat, kind=kind)
 
 
 def block_shaft(name, D, L, mat="steel", fill=None):
     fill = A["shaft_fill"] if fill is None else fill
-    return _row(name, "rotor", RHO[mat] * math.pi / 4 * D ** 2 * L * fill, "вал: сталь, заполнение 0,5 (полый/стяжка) - оценка",
+    return _row(name, "rotor", rho_mat(mat) * math.pi / 4 * D ** 2 * L * fill, "вал: сталь, заполнение 0,5 (полый/стяжка) - оценка",
                 D=round(D, 4), L=round(L, 4), mat=mat)
 
 
 def block_cf_static(name, D2, mat):
-    return _row(name, "static", A["k_cf_dif"] * RHO[mat] * D2 ** 3, "лопаточный диффузор и обратный канал 0,03·ρ·D2³ - оценка",
+    return _row(name, "static", A["k_cf_dif"] * rho_mat(mat) * D2 ** 3, "лопаточный диффузор и обратный канал 0,03·ρ·D2³ - оценка",
                 D2=round(D2, 4), mat=mat)
 
 
 def block_rt_nozzle(name, D, mat="K418"):
-    return _row(name, "static", A["k_rt_noz"] * RHO[mat] * D ** 3, A_BASIS["k_rt"], D=round(D, 4), mat=mat)
+    return _row(name, "static", A["k_rt_noz"] * rho_mat(mat) * D ** 3, A_BASIS["k_rt"], D=round(D, 4), mat=mat)
 
 
 def block_frames(name, Ds, mat="steel", process="cast_sand"):
     """опоры подшипников: на каждую опору 3·ρ·D²·t·k_фланца (Ds - местные диаметры корпуса), t - стенка способа (A_BASIS['frames'])"""
     pr = PROC[process]
-    m = sum(A["k_frame_bh"] * RHO[mat] * D ** 2 * max(pr["t_min"], pr["k_D"] * D) * pr["k_flange"] for D in Ds)
+    m = sum(A["k_frame_bh"] * rho_mat(mat) * D ** 2 * max(pr["t_min"], pr["k_D"] * D) * pr["k_flange"] for D in Ds)
     return _row(name, "static", m, A_BASIS["frames"], n=len(Ds), D=[round(D, 3) for D in Ds], mat=mat, process=process)
 
 
@@ -449,14 +549,14 @@ def block_combustor(c, practice):
     lproc = c.get("liner_process", pr["liner"][1])
     t_l = A["t_liner"]["lpbf" if lproc == "lpbf" else "sheet"]
     mat_l = c.get("liner_mat", pr["liner"][0])
-    case_mat, case_proc = c.get("case", pr["comb_case"])
+    case_mat, case_proc = case_lim(c.get("case", pr["comb_case"]), c["T_C"])
     rows = []
     if kind == "annular":
         Dm = c["D_mean"]
         H = Aref / (math.pi * Dm)
         Hl = A["H_liner"] * H
         Ll = A["LH_annular"] * Hl
-        m_l = 2 * math.pi * Dm * Ll * t_l * RHO[mat_l] * A["k_liner"]
+        m_l = 2 * math.pi * Dm * Ll * t_l * rho_mat(mat_l) * A["k_liner"]
         rows.append(_row("камера: жаровая труба", "static", m_l, A_BASIS["combustor"], kind=kind, A_ref=round(Aref, 4), H=round(H, 4),
                          D_mean=round(Dm, 4), L_liner=round(Ll, 4), t_mm=t_l * 1e3, mat=mat_l))
         L_case = 1.3 * Ll
@@ -471,7 +571,7 @@ def block_combustor(c, practice):
         Dc = math.sqrt(4 * Aref / n / math.pi)
         Lc = A["LD_can"] * Dc
         Dl = 0.75 * Dc
-        m_l = n * math.pi * Dl * Lc * t_l * RHO[mat_l] * A["k_liner"] * (1 + A["k_tp"])
+        m_l = n * math.pi * Dl * Lc * t_l * rho_mat(mat_l) * A["k_liner"] * (1 + A["k_tp"])
         rows.append(_row("камера: жаровые трубы и патрубки", "static", m_l, A_BASIS["combustor"], kind=kind, n=n, D_can=round(Dc, 4),
                          L=round(Lc, 4), t_mm=t_l * 1e3, mat=mat_l))
         if not c.get("integral"):
@@ -522,7 +622,7 @@ def block_hx(h, level=1):
     T = HX_TYPES[h["type"]]
     t = h.get("t_wall_mm", T["t"] * 1e3) * 1e-3
     mat = h.get("mat", T["mat"])
-    core = h["A_m2"] * t * RHO[mat] * T["k_core"]
+    core = h["A_m2"] * t * rho_mat(mat) * T["k_core"]
     tot = core * T["k_hdr"][level]
     cat = h.get("V_cat_m3", 0.0) * T.get("cat_rho", 0.0)
     return _row(h.get("name", "теплообменник"), "hx", tot + cat, T["basis"], type=h["type"], A_m2=round(h["A_m2"], 1),
@@ -546,7 +646,7 @@ def block_oil_lines(supports):
 
 def _oil_kg_m(D):
     """погонная масса трёх линий масла опоры диаметра D с арматурой (A_BASIS['oil_lines'])"""
-    return sum(RHO["steel"] * math.pi * max(dmin, dref * D) * w
+    return sum(rho_mat("steel") * math.pi * max(dmin, dref * D) * w
                for dref, dmin, w in zip(A["oil_od_ref"], A["oil_od_min"], A["oil_wall"])) * A["oil_k_fit"]
 
 
@@ -562,7 +662,7 @@ def block_oil_cast(supports):
 
 def block_oil_seals(supports):
     """v2: уплотнения масляных опор (A_BASIS['seals']): seal_n колец на опору по диаметру вала"""
-    m = sum(A["seal_n"] * RHO["steel"] * math.pi * s["d_shaft"] * (A["seal_k_len"] * s["d_shaft"]) * (A["seal_k_thk"] * s["d_shaft"])
+    m = sum(A["seal_n"] * rho_mat("steel") * math.pi * s["d_shaft"] * (A["seal_k_len"] * s["d_shaft"]) * (A["seal_k_thk"] * s["d_shaft"])
             for s in supports)
     return _row("подшипники скольжения: уплотнения", "bearings", m, A_BASIS["seals"] + "; " + A_BASIS["oil_K"],
                 n_sumps=len(supports), d_shaft=[round(float(s["d_shaft"]), 4) for s in supports])
@@ -591,11 +691,11 @@ def block_bearings(b, rotor_kg, P_kW, supports=None):
     elif kind == "magnetic":
         F = A["amb_margin"] * G0 * rotor_kg / max(nr, 1)
         D = math.sqrt(F / A["amb_p"])
-        m_r = nr * RHO["SiFe"] * math.pi / 4 * ((2.2 * D) ** 2 - D ** 2) * D * 0.6
-        m_sleeve = nr * RHO["SiFe"] * math.pi / 4 * (D ** 2 - (0.6 * D) ** 2) * D
+        m_r = nr * rho_mat("SiFe") * math.pi / 4 * ((2.2 * D) ** 2 - D ** 2) * D * 0.6
+        m_sleeve = nr * rho_mat("SiFe") * math.pi / 4 * (D ** 2 - (0.6 * D) ** 2) * D
         Fa = A["amb_axial"] * G0 * rotor_kg
         Aa = Fa / A["amb_p"]
-        m_a = nt * RHO["SiFe"] * Aa * 0.04 * 3
+        m_a = nt * rho_mat("SiFe") * Aa * 0.04 * 3
         m_ctrl = A["amb_ctrl_kg"] + (nr + nt) * A["amb_backup_kg"]
         rows.append(_row("магнитные подшипники: статоры, втулки, осевой диск", "bearings", m_r + m_sleeve + m_a, A_BASIS["amb"],
                          D_radial=round(D, 4), F_radial_N=round(F), F_axial_N=round(Fa)))
@@ -628,6 +728,21 @@ def size_from_passport(spec):
     P = dict(PRACTICE[pr_name])
     if spec.get("process"):
         P.update(PROCESS_SETS[spec["process"]] or {})
+        if spec["process"] == "cast_sand" and V21_FIXES["trad_plus"]:
+            P.update(TRAD_PLUS)
+            if spec.get("kv") in TRAD_PLUS_COMB_WCB:
+                P["comb_case"] = ("WCB", "cast_sand")
+            if (spec.get("T_exh_C") or 500.0) > EXH_NODIRON_MAX:
+                P["diffuser"] = ("SiMo", "cast_sand")
+        if spec["process"] == "cast_sand" and V21_FIXES["comb_cast_wc6"] and tuple(P["comb_case"]) == ("SS410", "cast_sand") \
+                and spec.get("kv") not in TRAD_PLUS_COMB_WCB:
+            P["comb_case"] = ("WC6", "cast_sand")       # ревью 04.12.2026: литой CA15 - уровень C каталога
+        if V21_FIXES["case_limit"]:                     # ревью 04.12.2026: диффузор по температуре газа во всех наборах способа
+            T_exh = spec.get("T_exh_C") or 500.0
+            if P["diffuser"][0] == "NodIron" and T_exh > EXH_NODIRON_MAX:
+                P["diffuser"] = ("SiMo", P["diffuser"][1])
+            if P["diffuser"][0] == "SiMo" and T_exh > EXH_SIMO_MAX:
+                P["diffuser"] = ("HK40case", P["diffuser"][1])
     eta_pc = A["eta_pc"][pr_name]
     P_shaft = spec["P_kW"] * 1e3
     if spec.get("P_is_electric"):
@@ -733,11 +848,13 @@ def size_from_passport(spec):
             Dcase = max(s["Dm"] + s["h"] for s in stg) * 1.10 if geo_in else (Dm + stg[0]["h"]) * 1.10
             D_case_comp.append(Dcase)
             if Lc_cold > 0:
+                Tcold = max(s["T_C"] for s in stg if s["T_C"] < 300)
                 rows.append(block_shell(f"корпус компрессора {gi + 1} (холодный)", Dcase, Lc_cold, max(s["p_bar"] for s in stg if s["T_C"] < 300),
-                                        max(s["T_C"] for s in stg if s["T_C"] < 300), *P["cold"]))
+                                        Tcold, *case_mat(P["cold"], Tcold)))
             if Lc_warm > 0:
+                Twarm = max(s["T_C"] for s in stg)
                 rows.append(block_shell(f"корпус компрессора {gi + 1} (тёплый)", Dcase, Lc_warm, max(s["p_bar"] for s in stg),
-                                        max(s["T_C"] for s in stg), *P["warm"]))
+                                        Twarm, *case_lim(P["warm"], Twarm)))
             dims[f"comp{gi + 1}"] = dict(type="A", Dt1=round(Dt, 4), Dm=round(Dm, 4), h1=round(stg[0]["h"], 4), h_last=round(stg[-1]["h"], 4),
                                          rpm=round(rpm[sp]), U_tip1=round(math.pi * Dt * rpm[sp] / 60, 1), n=len(stg),
                                          geom="блоки" if geo_in else "G_sp")
@@ -754,10 +871,12 @@ def size_from_passport(spec):
             D2 = 60 * U2 / (math.pi * rpm[sp])
             mat = g.get("mat", "Ti64" if To - 273.15 < 420 else "IN718")
             rows.append(block_wheel_cf(f"колесо центробежное {gi + 1}", D2, mat, sides, g.get("bore", False)))
-            rows.append(block_cf_static(f"диффузор и обратный канал {gi + 1}", D2, P["warm"][0] if To - 273.15 >= 300 else P["cold"][0]))
+            cold_cf = case_mat(P["cold"], To - 273.15)
+            warm_cf = case_lim(P["warm"], To - 273.15)
+            rows.append(block_cf_static(f"диффузор и обратный канал {gi + 1}", D2, warm_cf[0] if To - 273.15 >= 300 else cold_cf[0]))
             Lst = (0.65 if sides == 2 else 0.30) * D2 + 0.25 * D2
             rows.append(block_shell(f"корпус центробежной ступени {gi + 1}", 1.45 * D2, Lst, po / 1e5, To - 273.15,
-                                    *(P["warm"] if To - 273.15 >= 300 else P["cold"])))
+                                    *(warm_cf if To - 273.15 >= 300 else cold_cf)))
             L_comp += Lst
             D_case_comp.append(1.45 * D2)
             cf_D2.append(D2)
@@ -905,7 +1024,7 @@ def size_from_passport(spec):
         Dc_gg = max(D_case_comp)
         Dj = A["cart_kD"] * Dc_gg
         tj = wall_t(Dj, p3 / 1e5, T2c - 273.15, *P["warm"])
-        m_cart = A["cart_n_joints"] * 2 * RHO[P["warm"][0]] * math.pi * Dj * (A["cart_k_w"] * tj) * (A["cart_k_a"] * tj)
+        m_cart = A["cart_n_joints"] * 2 * rho_mat(P["warm"][0]) * math.pi * Dj * (A["cart_k_w"] * tj) * (A["cart_k_a"] * tj)
         rows.append(_row("картридж: фланцы стыков крепления газогенератора", "static", m_cart, A_BASIS["cartridge"],
                          D=round(Dj, 4), t_mm=round(tj * 1e3, 2), n_joints=A["cart_n_joints"], mat=P["warm"][0], process=P["warm"][1]))
     L_comb_axial = cgeo["L"]
@@ -994,6 +1113,10 @@ def evaluate(geom, K=None, sigma_log=None, cal=None):
                hx_kg=round(s["hx"], 1), bearings_extra_kg=round(s["bearings"], 1), frame_kg=round(m_frame, 1),
                total_kg=round(tot, 1), total_lo_kg=round(lo, 1), total_hi_kg=round(hi, 1),
                rows=[dict(r, mass_kg=round(r["mass_kg"] * (K if r["group"] == "static" else 1.0), 2)) for r in rows])
+    over = [f"{r['name']}: {r['detail']['mat']} {r['detail'].get('T_C', '')} °C > {r['detail']['T_over']:.0f} "
+            f"({r['detail'].get('T_over_status') or 'не проверено'})" for r in rows if r.get("detail", {}).get("T_over")]
+    if over:                                    # ревью 04.12.2026 (case_limit): металл / газ выше предела материала каталога
+        out["case_T_over"] = over
     # v2: второй вариант границы поставки по выхлопу (решение владельца «считать оба варианта») - та же машина со своим
     # диффузором или с пакетным: диффузор (× K, с крепежом 2 %) и его длина в раме
     if ea:
@@ -1477,6 +1600,7 @@ def build():
                     frame3_geom=os.path.relpath(F_FRAME3_GEOM, REPO), cycles=os.path.relpath(F_CYCLES, REPO), fleet=os.path.relpath(F_FLEET, REPO),
                     densities="routes/gtu/funnel/make_model.py: MAT[*].rho", code_sha16=_sha(os.path.abspath(__file__))),
         assumptions=dict(A={k: v for k, v in A.items()}, basis=A_BASIS, rho=RHO, rho_basis=RHO_BASIS, allow_MPa=ALLOW, process=PROC,
+                         v21=dict(fixes=V21_FIXES, allow_MPa=ALLOW_V21, allow_status=ALLOW_V21_STATUS, trad_plus=TRAD_PLUS),
                          process_basis=PROC_BASIS, practice=PRACTICE, hx_types=HX_TYPES, k_cf_frame3=K_CF),
         criterion=dict(name="КПД на тонну", formula="КПД, % / масса агрегата-заменителя, т",
                        mass_scope="двигатель + камера + теплообменники + корпус и рама модуля; генератор, редуктор, вход и выхлоп пакета не входят",

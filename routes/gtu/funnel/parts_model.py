@@ -88,6 +88,15 @@ def count(bom):
     elif join == "сварка":
         rp, rw, rf = 1, 1, 0
         rule = "ротор из двух заготовок (секции компрессора и турбины), сварка трением: одна отдельная деталь, один шов"
+    elif bom.get("rotor_joint"):
+        # вид стыка сборного ротора (перебор процесса v2.2, process/blocks/rotor.py): стяжка до цапфы диска турбины или без стяжки,
+        # стыки Hirth + болты по окружности (болт и гайка - крепёж), диски турбины сваркой трением или одной деталью (merged)
+        rj = bom["rotor_joint"]
+        tie = 1 if rj["tie"] else 0
+        rp = n_cw + tparts + 1 + tie - rj["merged"]
+        rw, rf = rj["welds"], tie + tblades + rj["fasteners"]
+        rule = (f"сборный ротор: {n_cw} колёс компрессора + колёса турбины ({tparts}, из них лопаток {tblades}) + вал"
+                + (" + стяжной болт" if tie else "") + f"; {rj['rule']}")
     else:
         rp = n_cw + tparts + 1 + 1          # колёса + вал + стяжной болт
         rw, rf = 0, 1 + tblades             # гайка стяжки + замки лопаток
@@ -322,12 +331,22 @@ def trap_rule(bom, cp):
     else:
         add_c = max(0, n_cw - cold_cover)
         add_h = max(0, n_t - hot_cover)
+    rj = bom.get("rotor_joint") or {}
+    hot_one = (not one_piece) and n_t >= 2 and rj.get("merged", 0) > 0
+    if hot_one:
+        # перебор процесса v2.2 (process/blocks/rotor.py): диски турбины одной деталью (сварка трением в барабан, ступени заодно) -
+        # сопловые аппараты 2-й и следующих ступеней стоят между ними: цельное кольцо СА - из половин (+1), сегменты и так разъёмны;
+        # у цельной горячей части добавленные кольца СА 2.. - половинами
+        h1 = (n_t - 1) if hot_int else sum(1 for s in turb["stages"][1:] if s.get("ngv_ring"))
+        add_h += h1
+        split += h1
     n_trap = n_cw + n_t + 1
     rc = (f"правило собираемости: запирающих элементов {n_trap} (передний, {n_cw - 1} между колёсами компрессора, СА 1-{n_t}, задний); "
           f"холодный корпус даёт {min(cold_cover, n_cw)} из {n_cw}" + (", ротор одной деталью - элементы между колёсами из половин" if one_piece else "")
           + f": +{add_c}")
     rh = (f"правило собираемости: СА {n_t} ступеней, горячая часть даёт {hot_cover}"
-          + (", ротор одной деталью - цельные кольца СА из половин" if one_piece else "") + f": +{add_h} (кольца СА - внутренние, без стыков)")
+          + (", ротор одной деталью - цельные кольца СА из половин" if one_piece else "")
+          + (", диски турбины одной деталью - кольца СА между ними из половин" if hot_one else "") + f": +{add_h} (кольца СА - внутренние, без стыков)")
     return dict(n_trap=n_trap, cover_cold=min(cold_cover, n_cw), cover_hot=hot_cover, add_cold=add_c, add_hot=add_h, split=split,
                 one_piece=one_piece, rule_cold=rc, rule_hot=rh)
 
