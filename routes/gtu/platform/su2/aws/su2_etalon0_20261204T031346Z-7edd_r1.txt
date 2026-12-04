@@ -1,0 +1,102 @@
+{
+ "case": "jones",
+ "base_iter": 500,
+ "screen_rows": 3001,
+ "screen_step_iter": 9.999666666666666,
+ "history_rows": 30000,
+ "v3": {
+  "verdict": "reached_base",
+  "criteria": {
+   "no_nan": true,
+   "base_reached": true,
+   "field_physical": null,
+   "pr_eta_physical": true,
+   "residual_drop_ge_3": true,
+   "residual_not_growing": true,
+   "imbalance_le_0p5pct": false,
+   "eta_stable": true,
+   "pr_stable": true,
+   "inflow_stable": true
+  },
+  "per_zone_residual": {
+   "2": {
+    "drops": {
+     "rows": 3001,
+     "rho_zero": -5.582234,
+     "rho_max": -5.582234,
+     "row_of_max": 0,
+     "rho_last": -19.180025,
+     "rho_base_first": -7.656659,
+     "base_ref_row": 50,
+     "rho_base_ref": -7.656659,
+     "drop_from_zero": 13.597791,
+     "drop_from_max": 13.597791,
+     "drop_from_base_start": 11.523366,
+     "drop_from_base_ref": 11.523366
+    },
+    "residual_drop_ge_3": true,
+    "residual_not_growing": true,
+    "slope_per_100_iter": -0.06736247698149653
+   },
+   "4": {
+    "drops": {
+     "rows": 3001,
+     "rho_zero": -4.302036,
+     "rho_max": -4.302036,
+     "row_of_max": 0,
+     "rho_last": -19.053805,
+     "rho_base_first": -6.827294,
+     "base_ref_row": 50,
+     "rho_base_ref": -6.827294,
+     "drop_from_zero": 14.751769,
+     "drop_from_max": 14.751769,
+     "drop_from_base_start": 12.226511,
+     "drop_from_base_ref": 12.226511
+    },
+    "residual_drop_ge_3": true,
+    "residual_not_growing": true,
+    "slope_per_100_iter": 0.002736824461043521
+   }
+  },
+  "values": {
+   "rms_rho_slope_per_100_iter": 0.0,
+   "imbalance_mean": 0.15119405046897677,
+   "sign_ok_window": true,
+   "eta_range": 0.0,
+   "pr_range_rel": 0.0,
+   "m_in_range_rel": 0.0,
+   "eta_last": 0.8228610651,
+   "pr_last": 6.138475165,
+   "m_in_last": 0.01742154795,
+   "base_rows": 29500,
+   "base_iters": 29500,
+   "rho_at_base_offset": {
+    "1000": 0.0,
+    "3000": 0.0,
+    "6000": 0.0,
+    "9000": 0.0
+   }
+  }
+ },
+ "v2": {
+  "criteria": {
+   "drop_ge_3_from_zero": true,
+   "imbalance_le_1pct_50rows": false,
+   "m_in_change_le_0p5pct_200": true,
+   "slope_le_0p05": true,
+   "physical_turbine": true
+  },
+  "values": {
+   "drop_from_zero_2": 13.597791,
+   "drop_from_zero_4": 14.751769,
+   "imbalance_mean_50": 0.15119405046897677,
+   "m_in_change_200": 0.0,
+   "slope_200": {
+    "2": -0.7123912904260995,
+    "4": -0.3226418764911949
+   }
+  },
+  "verdict": "not_success"
+ },
+ "note": "сошедшийся эталон без success — ошибка в критериях, а не в эталоне (шаг 0.5 стратегии v3); поле (нефизичные узлы) у эталона не проверяется"
+}
