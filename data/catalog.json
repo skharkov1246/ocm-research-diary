@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 704,
-    "total_bytes": 108269067,
-    "results_files": 232,
+    "datasets": 705,
+    "total_bytes": 109124227,
+    "results_files": 233,
     "results_with_script": 73,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 82,
+    "results_with_provenance_fields": 83,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 384,
+      "не определён": 385,
       "прочее": 25
     }
   },
@@ -10052,6 +10052,40 @@
       "last_change": "2026-12-04",
       "last_author": "Claude",
       "last_commit": "8c8daac"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l2_v31/funnel_l2_v32_thermal_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 855160,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "version",
+        "status",
+        "method",
+        "verdict_rule",
+        "decisions",
+        "code_sha256",
+        "sources",
+        "gates",
+        "completeness",
+        "summary",
+        "worse_off",
+        "fail_both",
+        "design_consequences",
+        "limitations",
+        "rows"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "f594e44"
     },
     {
       "path": "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json",
