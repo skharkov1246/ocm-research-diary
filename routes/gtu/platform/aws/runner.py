@@ -576,84 +576,265 @@ def build_userdata(job: Job, *, run_id: str, attempt: int, repo: str, branch: st
 
 
 # --------------------------------------------------------------------------- журнал
+# Подсчёт расхода по журналу (правка 04.12.2026: «израсходовано» раннера не должно быть меньше пересчёта по журналу;
+# предохранитель денег ошибается в сторону завышения). Срок записи launch без allot_min — наибольший срок задачи
+# (720 мин, load_jobs) + grace_min по умолчанию: сторож гасит не позже.
+UNKNOWN_ALLOT_MIN = 730
+
+
+def _num(x) -> float | None:
+    """Конечное число журнала или None (нет поля, null, строка, NaN)."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+        return None
+    return float(x)
+
+
+def launch_region(rec: dict) -> str | None:
+    """Регион записи launch: поле region (версия 3), иначе по зоне az (запись версии 2 знает только зону: раннер
+    с --region us-west-2 писал az=us-west-2a без region). Не определить — None."""
+    reg = rec.get("region")
+    if isinstance(reg, str) and REGION_RE.match(reg):
+        return reg
+    az = rec.get("az")
+    if isinstance(az, str) and AZ_RE.match(az):
+        return az[:-1]
+    return None
+
+
 class Ledger:
     """Журнал JSONL: запуски, окончания, проверки бюджета. В журнале нет бакета и ключей."""
 
-    def __init__(self, path, redact: Redactor | None = None, clock=time.time):
+    def __init__(self, path, redact: Redactor | None = None, clock=None):
         self.path = Path(path)
         self.redact = redact or Redactor()
-        self.clock = clock
+        self.clock = clock or time.time
+        self._orphans: list = []
+        self.damaged: list = []     # испорченные строки последнего чтения: {"line", "prev_ts", "text"}
 
     def append(self, ev: str, **kw) -> dict:
         rec = {"ts": round(self.clock(), 1), "ev": ev, **kw}
         line = self.redact(json.dumps(rec, ensure_ascii=False, sort_keys=True))
         assert_no_secret(line, "журнал")
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        # файл кончается обрывком (процесс убит посреди записи) — новая запись с новой строки, а не приклеенной к нему
+        lead = ""
+        try:
+            with self.path.open("rb") as fh:
+                fh.seek(0, os.SEEK_END)
+                if fh.tell() > 0:
+                    fh.seek(-1, os.SEEK_END)
+                    lead = "" if fh.read(1) == b"\n" else "\n"
+        except FileNotFoundError:
+            pass
         with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(line + "\n")
+            fh.write(lead + line + "\n")
         return rec
 
     def records(self) -> list:
+        """Записи журнала (словари). Испорченная строка — процесс убит посреди записи, следующая запись приклеилась к
+        обрывку (до 04.12.2026 append не начинал новую строку): целые записи внутри неё восстанавливаются, обрывок
+        уходит в `damaged` (номер строки, ts последней целой записи до него, текст). Прежде такая строка молча
+        пропускалась целиком — вместе с машиной, если оборвалась запись launch. Обрывки launch считает `machines`."""
+        self.damaged = []
         if not self.path.exists():
             return []
         out = []
-        for line in self.path.read_text(encoding="utf-8").splitlines():
-            try:
-                out.append(json.loads(line))
-            except json.JSONDecodeError:
+        prev_ts = None
+        for n, line in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
                 continue
+            try:
+                got, frag = [json.loads(line)], ""
+            except json.JSONDecodeError:
+                got, frag = self._salvage(line)
+            if frag.strip():
+                self.damaged.append({"line": n, "prev_ts": prev_ts, "text": frag})
+            for rec in got:
+                if isinstance(rec, dict):
+                    out.append(rec)
+                    prev_ts = _num(rec.get("ts")) or prev_ts
         return out
 
-    def summary(self, now: float | None = None) -> dict:
-        """Израсходовано (закрытые машины) и верхняя граница по открытым.
+    @staticmethod
+    def _salvage(line: str) -> tuple:
+        """Целые записи журнала внутри испорченной строки и обрывок (всё, что не разобралось)."""
+        dec, got, frag, i = json.JSONDecoder(), [], [], 0
+        while i < len(line):
+            k = line.find("{", i)
+            while k != -1:
+                try:
+                    obj, end = dec.raw_decode(line, k)
+                except json.JSONDecodeError:
+                    obj = None
+                if isinstance(obj, dict) and "ev" in obj:      # запись журнала, а не вложенный словарь обрывка
+                    break
+                k = line.find("{", k + 1)
+            if k == -1:
+                frag.append(line[i:])
+                break
+            frag.append(line[i:k])
+            got.append(obj)
+            i = end
+        return got, "".join(frag)
 
-        Закрытая: (спот в её зоне на момент запуска + диск + IPv4) × max(60 с, конец − запуск) —
-        оценка, не граница: цена спота за время работы может подняться (до MaxPrice).
-        Открытая (нет записи end): (MaxPrice + диск + IPv4) × весь отпущенный срок — верхняя
-        граница, потому что сторож и сборщик гасят машину не позже этого срока.
-        `now` (живой прогон после сверки): открытая машина старше отпущенного срока — значит, её не
-        погасили ни сторож, ни сборщик, ни сверка — считается по фактическому времени, а не по сроку.
-        Без `now` (status, plan, DryRun — сверки не было) — по сроку, как раньше.
-        Версия 3: машина по требованию пишет свою цену в spot_usd_h и max_usd_h (журнал читает и версия 2);
-        межрегиональная передача результатов (xfer_usd, разово) прибавляется и к закрытой, и к открытой.
+    _FRAG_NUM = re.compile(r'"(spot_usd_h|max_usd_h|ebs_usd_h|ip_usd_h|allot_min|t_launch|xfer_usd)": '
+                           r'(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(?=[,}])')
+    _FRAG_STR = re.compile(r'"(iid|run_id|job|region|market|az)": "([^"\\]*)"')
+
+    def _damaged_launches(self) -> list:
+        """Обрывки записей launch из `damaged` — как записи launch: поля, дошедшие целиком (число — до запятой или
+        скобки), остальное — по запасным правилам machines (цена — наибольшая в журнале, срок — UNKNOWN_ALLOT_MIN);
+        нет t_launch — ts последней целой записи до обрывка (запуск не раньше неё — время только больше). Нет iid —
+        условный id «damaged-line-N». Ключи записи отсортированы (append): launch узнаётся по ev или по своим полям."""
+        out = []
+        for d in self.damaged:
+            text = d["text"]
+            if not ('"ev": "launch"' in text or '"allot_min"' in text or '"ebs_usd_h"' in text):
+                continue
+            rec = {"ev": "launch", "damaged_line": d["line"]}
+            rec.update((k, v) for k, v in self._FRAG_STR.findall(text))
+            for k, v in self._FRAG_NUM.findall(text):
+                rec[k] = float(v)
+            if not rec.get("iid", "").startswith("i-"):
+                rec["iid"] = f"damaged-line-{d['line']}"
+            if "t_launch" not in rec and d["prev_ts"] is not None:
+                rec["t_launch"] = d["prev_ts"]
+            out.append(rec)
+        return out
+
+    def machines(self, now: float | None = None, recs: list | None = None) -> dict:
+        """Стоимость каждой машины журнала — одна строка на iid (общая основа summary, by_region и status).
+
+        Закрытая: (цена + диск + IPv4) × max(60 с, конец − запуск) + передача xfer_usd. Цена — spot_usd_h записи
+        launch (у машины по требованию — её цена); нет или не число — max_usd_h (MaxPrice); нет и его — наибольшая
+        цена в журнале. Конец — наибольший t_end из всех записей end и end_fix машины (повторная запись end от сверки
+        параллельного прогона, поправка end_fix по _DONE.json — берётся позднейшая). Запись end без t_end — по её ts.
+        Сверка, не нашедшая машину до истечения срока (end: reconciled + not-found, t_end раньше запуск + срок), — не
+        доказательство гашения: машина с одними такими записями считается открытой (её проверит следующая сверка).
+        Открытая (нет записи end): (MaxPrice + диск + IPv4) × max(весь срок, сейчас − запуск) + xfer_usd — верхняя
+        граница: сторож гасит не позже срока, а живая после срока (сторож не сработал) считается по факту.
+        `now` — по умолчанию часы журнала. Несколько записей launch одного iid — одна машина: ранний запуск,
+        наибольшие цены и срок. Записи end / end_fix без launch — в `orphans` (без цены, показывает status).
+        Обрывок записи launch (испорченная строка, `damaged` последнего records) — машина с флагом damaged: сверка её
+        не проверяет, поэтому без записи end она идёт до верхней границы срока, после неё — закрыта этой границей.
         """
-        recs = self.records()
-        launches = {r["iid"]: r for r in recs if r.get("ev") == "launch"}
-        ends = {r["iid"]: r for r in recs if r.get("ev") == "end"}
-        spent = committed = 0.0
-        open_ = []
-        for iid, L in launches.items():
-            extra = L["ebs_usd_h"] + L.get("ip_usd_h", 0.0)
-            if iid in ends:
-                dur = max(60.0, ends[iid]["t_end"] - L["t_launch"])
-                spent += (L["spot_usd_h"] + extra) * dur / 3600.0 + L.get("xfer_usd", 0.0)
-            else:
-                hours = L["allot_min"] / 60.0
-                if now is not None:
-                    hours = max(hours, (now - L["t_launch"]) / 3600.0)
-                committed += (L["max_usd_h"] + extra) * hours + L.get("xfer_usd", 0.0)
-                open_.append(iid)
-        return {"spent": spent, "committed": committed, "open": open_,
-                "closed": len(launches) - len(open_)}
-
-    def by_region(self) -> dict:
-        """Версия 3 (status): {(регион, рынок): {spent, committed, open, closed}} — по тем же формулам, что summary
-        без now; запись без полей региона и рынка — (None, None) (журнал версии 2). Пусто — полей нет нигде."""
-        recs = self.records()
-        launches = {r["iid"]: r for r in recs if r.get("ev") == "launch"}
-        if not any("region" in L or "market" in L for L in launches.values()):
-            return {}
-        ends = {r["iid"]: r for r in recs if r.get("ev") == "end"}
+        recs = self.records() if recs is None else recs
+        now = self.clock() if now is None else float(now)
+        launches: dict = {}
+        ends: dict = {}
+        prices, ebs_all = [], []
+        for r in list(recs) + self._damaged_launches():
+            ev, iid = r.get("ev"), r.get("iid")
+            if ev in ("launch", "budget"):
+                prices += [p for p in (_num(r.get("spot_usd_h")), _num(r.get("max_usd_h"))) if p and p > 0]
+            if not isinstance(iid, str) or not iid:
+                continue
+            if ev == "launch":
+                e = _num(r.get("ebs_usd_h"))
+                if e is not None and e >= 0:
+                    ebs_all.append(e)
+                if iid not in launches:
+                    launches[iid] = dict(r)
+                else:                       # повтор записи launch той же машины: в сторону завышения
+                    L = launches[iid]
+                    for k in ("spot_usd_h", "max_usd_h", "ebs_usd_h", "ip_usd_h", "allot_min", "xfer_usd"):
+                        a, b = _num(L.get(k)), _num(r.get(k))
+                        if b is not None and (a is None or b > a):
+                            L[k] = b
+                    a, b = _num(L.get("t_launch")), _num(r.get("t_launch"))
+                    if b is not None and (a is None or b < a):
+                        L["t_launch"] = b
+                    for k in ("region", "market", "az"):
+                        if k not in L and k in r:
+                            L[k] = r[k]
+            elif ev in ("end", "end_fix"):
+                t = _num(r.get("t_end"))
+                if t is None and ev == "end":
+                    t = _num(r.get("ts"))
+                if t is not None:
+                    ends.setdefault(iid, []).append((t, r))
+        fallback = max(prices) if prices else None
+        ebs_fallback = max(ebs_all) if ebs_all else 0.0
         out: dict = {}
         for iid, L in launches.items():
-            g = out.setdefault((L.get("region"), L.get("market")), {"spent": 0.0, "committed": 0.0, "open": 0, "closed": 0})
-            extra = L["ebs_usd_h"] + L.get("ip_usd_h", 0.0)
-            if iid in ends:
-                dur = max(60.0, ends[iid]["t_end"] - L["t_launch"])
-                g["spent"] += (L["spot_usd_h"] + extra) * dur / 3600.0 + L.get("xfer_usd", 0.0)
+            t0 = _num(L.get("t_launch"))
+            t0 = t0 if t0 is not None else (_num(L.get("ts")) or now)
+            allot = _num(L.get("allot_min"))
+            allot = allot if allot is not None and allot > 0 else float(UNKNOWN_ALLOT_MIN)
+            ebs = _num(L.get("ebs_usd_h"))
+            ebs = ebs if ebs is not None and ebs >= 0 else ebs_fallback
+            ip = _num(L.get("ip_usd_h"))
+            ip = ip if ip is not None and ip >= 0 else 0.0     # записи до учёта IPv4 (14.11.2026) — без него
+            xfer = _num(L.get("xfer_usd"))
+            xfer = xfer if xfer is not None and xfer >= 0 else 0.0
+            spot, maxp = _num(L.get("spot_usd_h")), _num(L.get("max_usd_h"))
+            spot = spot if spot is not None and spot > 0 else None
+            maxp = maxp if maxp is not None and maxp > 0 else None
+            bound = t0 + allot * 60.0
+            cand = ends.get(iid, [])
+            weak = [t for t, r in cand if r.get("ev") == "end" and r.get("outcome") == "reconciled"
+                    and r.get("state") == "not-found" and t < bound - 1.0]
+            row = {"iid": iid, "run_id": L.get("run_id"), "job": L.get("job"), "attempt": L.get("attempt"),
+                   "region": launch_region(L), "market": L.get("market"), "t_launch": t0, "allot_min": allot, "xfer_usd": xfer,
+                   "damaged": "damaged_line" in L}
+            closed = bool(cand) and len(weak) < len(cand)
+            if row["damaged"] and not closed and now >= bound:
+                cand, closed = [(bound, {})], True      # обрывок launch без end: сверка его не закроет — граница срока
+            if maxp is None and (spot is None or not closed) and fallback is None:
+                fallback = self._ref_fallback()     # в журнале нет ни одной цены
+            if closed:
+                t_end = max(t for t, _r in cand)
+                price, src = (spot, "spot") if spot is not None else ((maxp, "max") if maxp is not None
+                                                                        else (fallback, "fallback"))
+                hours = max(60.0, t_end - t0) / 3600.0
+                row.update(closed=True, t_end=t_end, price_usd_h=price, price_src=src, hours=hours,
+                           usd=(price + ebs + ip) * hours + xfer)
+            else:
+                price, src = (maxp, "max") if maxp is not None else (fallback, "fallback")
+                price = max(price, spot or 0.0)
+                hours = max(allot / 60.0, (now - t0) / 3600.0)
+                row.update(closed=False, t_end=None, price_usd_h=price, price_src=src, hours=hours,
+                           usd=(price + ebs + ip) * hours + xfer, weak_end=bool(weak))
+            out[iid] = row
+        self._orphans = sorted(set(ends) - set(launches))
+        return out
+
+    @staticmethod
+    def _ref_fallback() -> float:
+        """В журнале нет ни одной цены: наибольшая цена справочника по требованию × 1,2 (как --price-margin)."""
+        ref = load_price_ref(PRICE_REF)
+        return max(p for m in ref["on_demand_usd_h"].values() for p in m.values()) * 1.2
+
+    def summary(self, now: float | None = None) -> dict:
+        """Израсходовано (закрытые машины) и верхняя граница по открытым — формулы в `machines`.
+
+        Закрытая — оценка, не граница: цена спота за время работы может подняться (до MaxPrice). Открытая —
+        верхняя граница × max(весь срок, сейчас − запуск): без сверки (status, plan, DryRun) машина, живущая
+        дольше срока, тоже идёт по факту, — предохранитель ошибается в сторону завышения (до 04.12.2026 там был
+        только срок). `now` — по умолчанию часы журнала (у раннера — его часы).
+        """
+        rows = self.machines(now)
+        spent = sum(m["usd"] for m in rows.values() if m["closed"])
+        committed = sum(m["usd"] for m in rows.values() if not m["closed"])
+        open_ = [iid for iid, m in rows.items() if not m["closed"]]
+        return {"spent": spent, "committed": committed, "open": open_, "closed": len(rows) - len(open_),
+                "orphans": list(self._orphans), "damaged": [d["line"] for d in self.damaged],
+                "damaged_launch": sorted(iid for iid, m in rows.items() if m["damaged"])}
+
+    def by_region(self, now: float | None = None) -> dict:
+        """Версия 3 (status): {(регион, рынок): {spent, committed, open, closed}} — те же строки `machines`, что у
+        summary. Регион записи версии 2 — по её зоне, рынок — None. Пусто — полей региона и рынка нет нигде."""
+        recs = self.records()
+        if not any("region" in r or "market" in r for r in recs if r.get("ev") == "launch"):
+            return {}
+        out: dict = {}
+        for m in self.machines(now, recs).values():
+            g = out.setdefault((m["region"], m["market"]), {"spent": 0.0, "committed": 0.0, "open": 0, "closed": 0})
+            if m["closed"]:
+                g["spent"] += m["usd"]
                 g["closed"] += 1
             else:
-                g["committed"] += (L["max_usd_h"] + extra) * L["allot_min"] / 60.0 + L.get("xfer_usd", 0.0)
+                g["committed"] += m["usd"]
                 g["open"] += 1
         return out
 
@@ -900,8 +1081,9 @@ class Runner:
         self._observe: dict = {}        # регион -> True (DescribeInstances DryRun прошёл: права есть)
         self._term_ok: set = set()      # регионы, где TerminateInstances DryRun на машине прогона прошёл
         self._term_bad: dict = {}       # регион -> код отказа TerminateInstances
-        self._reconciled = False    # сверка журнала прошла: бюджет считает открытые машины по факту, если дольше срока
+        self._reconciled = False    # сверка журнала прошла (бюджет считает открытые машины по факту и до неё)
         self._closed_n = 0          # счётчик закрытых машин: бюджет пересчитывается, когда он меняется
+        self._damaged_said = False  # предупреждение об испорченных строках журнала — один раз за прогон
         self._seq = 0
         # ClientToken уникален в пределах процесса: повторный запуск с тем же --run-id не получит
         # чужой (старый) экземпляр или IdempotentParameterMismatch по совпавшему токену.
@@ -956,8 +1138,10 @@ class Runner:
         if iid in self._iid_region:
             return self._iid_region[iid]
         if self._ledger_regions is None:
-            self._ledger_regions = {r["iid"]: r["region"] for r in self.ledger.records()
-                                    if r.get("ev") == "launch" and r.get("region") and r.get("iid")}
+            # регион записи версии 2 (нет поля region) — по её зоне: раннер с --region us-west-2 писал только az, и
+            # сверка другого прогона искала такую машину в своём регионе, не находила и закрывала её через минуту
+            self._ledger_regions = {r["iid"]: launch_region(r) for r in self.ledger.records()
+                                    if r.get("ev") == "launch" and r.get("iid") and launch_region(r)}
         return self._ledger_regions.get(iid, self.cfg.region)
 
     def _by_region(self, iids) -> dict:
@@ -1238,7 +1422,11 @@ class Runner:
         по требованию — od_rate (максимум цены справочника по регионам-кандидатам); xfer — смета передачи
         результатов в бакет из соседнего региона (разово, по худшему из регионов-кандидатам).
         """
-        s = self.ledger.summary(now=self.clock() if self._reconciled else None)
+        s = self.ledger.summary(now=self.clock())   # открытые: max(срок, сейчас − запуск) — и до сверки
+        if s["damaged"] and not self._damaged_said:
+            self._damaged_said = True
+            self.say(f"[бюджет][внимание] испорченные строки журнала {s['damaged']}; обрывки записей launch "
+                     f"{s['damaged_launch'] or 'нет'} учтены верхней границей срока")
         spot = market == "spot"
         maxp = self.max_price(info) if spot else round(float(od_rate), 4)
         new = (maxp + self.ebs_usd_h(job) + self.cfg.ipv4_usd_h) * self.allot_min(job) / 60.0 + xfer
@@ -2014,8 +2202,8 @@ class Runner:
         for rec in self.ledger.records():
             if rec.get("run_id") != run_id:
                 continue
-            if rec.get("ev") == "launch" and rec.get("region"):
-                out.append(rec["region"])
+            if rec.get("ev") == "launch" and launch_region(rec):
+                out.append(launch_region(rec))
             elif rec.get("ev") == "budget" and isinstance(rec.get("regions"), list):
                 out.extend(r for r in rec["regions"] if isinstance(r, str) and REGION_RE.match(r))
         return list(dict.fromkeys(out))
@@ -2091,10 +2279,20 @@ class Runner:
         Погашена — закрыть верхней границей срока. Жива, но срок (max_min + запас) истёк — сторож и
         сборщик не сработали (user-data не стартовал, сессия упала): журнал доказывает, что машина наша, —
         гасим и закрываем по фактическому времени. Жива в пределах срока — «в работе».
-        Версия 3: каждая машина ищется в своём регионе (поле region записи launch; нет поля — region).
+        Не найдена до истечения срока — не доказательство гашения (другой регион, только что запущенная машина
+        параллельного прогона): запись остаётся открытой, в бюджете — верхней границей; после срока — закрыть
+        верхней границей срока. Прежде такая машина закрывалась временем сверки — через минуты после запуска
+        (журнал 15.11.2026: поправки end_fix).
+        Версия 3: каждая машина ищется в своём регионе (поле region записи launch; нет поля — регион её зоны az;
+        нет и зоны — region).
         """
         self._reconciled = True
-        open_ = self.ledger.summary()["open"]
+        rows = self.ledger.machines()
+        bad = [iid for iid, m in rows.items() if m["damaged"] and not m["closed"]]
+        if bad:     # обрывок записи launch: полей для сверки нет (часто и iid) — в бюджете до верхней границы срока
+            self.say(f"[сверка] обрывки записей launch (испорченные строки журнала {[d['line'] for d in self.ledger.damaged]}) "
+                     f"{bad} — не сверяются, в бюджете — верхней границей срока")
+        open_ = [iid for iid, m in rows.items() if not m["closed"] and not m["damaged"]]
         if not open_:
             return
         launches = {r["iid"]: r for r in self.ledger.records() if r.get("ev") == "launch"}
@@ -2104,7 +2302,10 @@ class Runner:
             st = info.get(iid, {}).get("state", "not-found")
             L = launches[iid]
             rm = {k: L[k] for k in ("region", "market") if k in L}
-            if st in ("shutting-down", "terminated", "not-found"):
+            if st == "not-found" and now < L["t_launch"] + L["allot_min"] * 60:
+                self.say(f"[сверка] {iid} ({L.get('job', '?')}) не найдена до истечения срока — запись остаётся "
+                         f"открытой (в бюджете — верхней границей)")
+            elif st in ("shutting-down", "terminated", "not-found"):
                 t_end = min(now, L["t_launch"] + L["allot_min"] * 60)   # верхняя граница
                 self.ledger.append("end", run_id=L["run_id"], job=L["job"], iid=iid, t_end=round(t_end, 1),
                                    outcome="reconciled", state=st, reason="закрыто сверкой", **rm)
@@ -2545,14 +2746,22 @@ def main(argv=None) -> int:
     try:
         if a.cmd == "status":
             led = Ledger(a.ledger)
-            s = led.summary()
+            now = led.clock()
+            s = led.summary(now)
             total = s["spent"] + s["committed"]
             print(f"журнал: {a.ledger}\nзакрыто машин: {s['closed']}, израсходовано ≈ {s['spent']:.2f} долл.\n"
-                  f"открыто: {len(s['open'])} {s['open']}, верхняя граница по ним {s['committed']:.2f} долл.\n"
+                  f"открыто: {len(s['open'])} {s['open']}, верхняя граница по ним {s['committed']:.2f} долл. "
+                  f"(× max(срок, сейчас − запуск))\n"
                   f"итого {total:.2f} из {a.ceiling:.2f}, остаток {a.ceiling - total:.2f} долл.")
-            groups = led.by_region()          # версия 3: только если в журнале есть записи с регионом и рынком
+            if s["orphans"]:
+                print(f"[внимание] записи end без launch (цена неизвестна, в сумму не вошли): {s['orphans']}")
+            if s["damaged"]:
+                print(f"[внимание] испорченные строки журнала {s['damaged']} (обрыв записи); обрывки записей launch "
+                      f"{s['damaged_launch'] or 'нет'} учтены верхней границей — проверьте их и допишите end_fix")
+            groups = led.by_region(now)       # версия 3: только если в журнале есть записи с регионом и рынком
             for (reg, mk), g in sorted(groups.items(), key=lambda kv: (str(kv[0][0]), str(kv[0][1]))):
-                print(f"  {reg or a.region + ' (журнал v2)'} {'по требованию' if mk == 'on-demand' else 'спот'}: "
+                v2 = " (журнал v2)" if mk is None else ""
+                print(f"  {reg or a.region}{v2} {'по требованию' if mk == 'on-demand' else 'спот'}: "
                       f"закрыто {g['closed']}, ≈ {g['spent']:.2f} долл.; открыто {g['open']}, "
                       f"верхняя граница {g['committed']:.2f} долл.")
             return 0

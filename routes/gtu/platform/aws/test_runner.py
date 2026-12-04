@@ -256,7 +256,7 @@ def test_budget_refusal_blocks_launch(tmp_path):
 def test_ceiling_counts_open_instances_and_parallel_launches(tmp_path):
     """Открытые машины входят в прогноз целиком — параллельный запуск не обходит потолок."""
     write_ledger(tmp_path / "ledger.jsonl", HIST)
-    s = R.Ledger(tmp_path / "ledger.jsonl").summary()
+    s = R.Ledger(tmp_path / "ledger.jsonl", clock=Clock(T0)).summary()
     assert s["open"] == ["i-open"] and s["closed"] == 1
     assert s["spent"] == pytest.approx(1.01) and s["committed"] == pytest.approx(2.345)
 
@@ -1461,6 +1461,7 @@ def test_cli_plan_offline_and_status(tmp_path, capsys, monkeypatch):
     assert "цены по зонам неизвестны" in out                  # без --assume-zone-prices зону выберет EC2
     assert not (tmp_path / "ledger.jsonl").exists()           # план не пишет в общий журнал
     write_ledger(tmp_path / "ledger.jsonl", HIST)
+    monkeypatch.setattr(R.time, "time", lambda: T0)           # status: открытые — max(срок, сейчас − запуск)
     assert R.main(["status", "--ledger", str(tmp_path / "ledger.jsonl")]) == 0
     out = capsys.readouterr().out
     assert "израсходовано ≈ 1.01" in out and "по ним 2.34" in out and "остаток 1996.64" in out   # 2.345 → 2.34 (float); потолок по умолчанию 2000 (решение 14.11.2026)
@@ -1661,7 +1662,8 @@ def test_machine_created_behind_internal_error_is_accounted(tmp_path):
 @pytest.mark.parametrize("deny", [False, True])
 def test_reconcile_overdue_live_machine(tmp_path, deny):
     """Машина прошлого прогона жива через 5 ч при сроке 70 мин: сверка гасит её и считает по факту;
-    не погасилась — бюджет живого прогона считает её по фактическому времени (status — по сроку)."""
+    не погасилась — бюджет живого прогона и status считают её по фактическому времени (с 04.12.2026 status — тоже:
+    max(срок, сейчас − запуск))."""
     write_ledger(tmp_path / "ledger.jsonl", [
         {"ev": "launch", "run_id": "old", "job": "y", "iid": "i-zombie", "itype": "c7a.16xlarge", "az": "us-east-1c",
          "spot_usd_h": 0.706, "max_usd_h": 1.146, "ebs_usd_h": 0.0, "ip_usd_h": 0.0, "t_launch": T0, "allot_min": 70}])
@@ -1678,7 +1680,7 @@ def test_reconcile_overdue_live_machine(tmp_path, deny):
             return {}
     r = R.Runner(make_cfg(tmp_path), Ec2(), None, None, clock=clk, out=lambda m: None)
     r.reconcile()
-    led = R.Ledger(tmp_path / "ledger.jsonl")
+    led = R.Ledger(tmp_path / "ledger.jsonl", clock=clk)
     assert calls == [["i-zombie"]]
     if not deny:
         end = ledger(tmp_path, "end")[0]
@@ -1686,8 +1688,8 @@ def test_reconcile_overdue_live_machine(tmp_path, deny):
         assert led.summary()["spent"] == pytest.approx(0.706 * 5)
     else:
         assert led.summary()["open"] == ["i-zombie"]
-        assert led.summary()["committed"] == pytest.approx(1.146 * 70 / 60)
-        assert led.summary(now=clk())["committed"] == pytest.approx(1.146 * 5)
+        assert led.summary(now=T0 + 3600)["committed"] == pytest.approx(1.146 * 70 / 60)   # в пределах срока — срок
+        assert led.summary()["committed"] == pytest.approx(1.146 * 5)                      # после срока — по факту
         ok, _maxp, nums = r.budget_check(make_job(), "c7a.16xlarge", R.PriceInfo("c7a.16xlarge", dict(LIVE_C7A), 0.955))
         assert nums["committed"] == pytest.approx(1.146 * 5)
 
@@ -2515,7 +2517,7 @@ def test_v3_flags_parse_and_validation(tmp_path):
             R.validate_config(make_cfg(tmp_path, **kw))
 
 
-def test_v3_status_breakdown_by_region_and_market(tmp_path, capsys):
+def test_v3_status_breakdown_by_region_and_market(tmp_path, capsys, monkeypatch):
     led = tmp_path / "ledger.jsonl"
     base = {"ev": "launch", "run_id": RUN, "itype": "c7a.16xlarge", "ebs_usd_h": 0.0, "ip_usd_h": 0.0,
             "t_launch": T0, "allot_min": 60, "job": "j"}
@@ -2524,12 +2526,13 @@ def test_v3_status_breakdown_by_region_and_market(tmp_path, capsys):
         dict(base, iid="i-a", region="us-east-2", market="spot", spot_usd_h=0.6, max_usd_h=1.7, xfer_usd=0.2),
         {"ev": "end", "run_id": RUN, "job": "j", "iid": "i-a", "t_end": T0 + 3600},
         dict(base, iid="i-b", region="us-east-1", market="on-demand", spot_usd_h=3.2845, max_usd_h=3.9414, xfer_usd=0.0)])
+    monkeypatch.setattr(R.time, "time", lambda: T0)           # status: открытые — max(срок, сейчас − запуск)
     assert R.main(["status", "--ledger", str(led)]) == 0
     out = capsys.readouterr().out
     assert "us-east-2 спот: закрыто 1, ≈ 0.80 долл.; открыто 0" in out
     assert "us-east-1 по требованию: закрыто 0, ≈ 0.00 долл.; открыто 1, верхняя граница 3.94 долл." in out
     assert "us-east-1 (журнал v2) спот: закрыто 1" in out
-    s = R.Ledger(led).summary()
+    s = R.Ledger(led, clock=Clock(T0)).summary()
     assert s["spent"] == pytest.approx(1.01 + 0.6 + 0.2) and s["committed"] == pytest.approx(3.9414)
 
 
@@ -2764,3 +2767,327 @@ def test_v3_dryrun_reveals_neighbor_region_without_describe(tmp_path):
     assert {(x["region"], x["market"]) for x in jr if x["ev"] == "region_denied"} == {("us-west-2", "spot"),
                                                                                       ("us-west-2", "on-demand")}
     assert not (tmp_path / "ledger.jsonl").exists()
+
+
+# ----------------------------------------------------------------------------- подсчёт расхода по журналу (04.12.2026)
+# Журнал-образец (FIXTURE): закрытые, живые, прерванные, повторные, разные регионы и рынки, записи версии 2,
+# поправки end_fix, двойные end, неизвестная цена. Время — от T0 (now = T0). У каждого случая — вклад, посчитанный
+# вручную: (цена + диск + IPv4) × часы + передача. Сумма журнала равна сумме вкладов; убранный случай уменьшает сумму
+# ровно на свой вклад (мутация каждого случая ловится).
+def _fx_launch(iid, t, **kw):
+    rec = {"ev": "launch", "ts": t, "run_id": "fx-run", "job": iid[5:], "attempt": 1, "iid": iid,
+           "itype": "c7a.16xlarge", "t_launch": t, "allot_min": 70, "ebs_usd_h": 0.01, "ip_usd_h": 0.005}
+    rec.update(kw)
+    return {k: v for k, v in rec.items() if v is not None}
+
+
+def _fx_end(iid, t, outcome="done", state="terminated", **kw):
+    return {"ev": "end", "ts": t, "run_id": "fx-run", "job": iid[5:], "iid": iid, "t_end": t, "outcome": outcome,
+            "state": state, "reason": "", **kw}
+
+
+V3 = {"market": "spot"}
+FX_CASES = {
+    # закрытая (итог done), us-east-1: (0.70 + 0.01 + 0.005) × 0.5 ч
+    "closed": ([_fx_launch("i-fx-closed", T0 - 7200, spot_usd_h=0.70, max_usd_h=1.2, az="us-east-1c",
+                           region="us-east-1", **V3),
+                _fx_end("i-fx-closed", T0 - 7200 + 1800)], 0.715 * 0.5, 0.0),
+    # соседний регион с передачей результатов: (0.86 + 0.015) × 0.75 ч + 0.2
+    "region": ([_fx_launch("i-fx-region", T0 - 7200, spot_usd_h=0.86, max_usd_h=1.7, az="us-west-2a",
+                           region="us-west-2", xfer_usd=0.2, **V3),
+                _fx_end("i-fx-region", T0 - 7200 + 2700)], 0.875 * 0.75 + 0.2, 0.0),
+    # прерванная попытка 1 (lost через 20 мин), us-east-2: 0.615 × 1/3 ч + 0.2
+    "lost": ([_fx_launch("i-fx-lost", T0 - 6000, spot_usd_h=0.60, max_usd_h=1.7, az="us-east-2a",
+                         region="us-east-2", xfer_usd=0.2, job="part01", **V3),
+              _fx_end("i-fx-lost", T0 - 6000 + 1200, outcome="lost", state="shutting-down",
+                      reason="Server.SpotInstanceTermination")], 0.615 / 3 + 0.2, 0.0),
+    # её повтор (попытка 2, другая машина, другая зона): 0.615 × 2/3 ч + 0.2
+    "retry": ([_fx_launch("i-fx-retry", T0 - 4800, spot_usd_h=0.60, max_usd_h=1.7, az="us-east-2b",
+                          region="us-east-2", xfer_usd=0.2, job="part01", attempt=2, **V3),
+               _fx_end("i-fx-retry", T0 - 4800 + 2400)], 0.615 * 2 / 3 + 0.2, 0.0),
+    # запасная машина по требованию (её цена — в spot_usd_h): (3.2845 + 0.015) × 0.25 ч + 0.2
+    "ondemand": ([_fx_launch("i-fx-ondemand", T0 - 5000, spot_usd_h=3.2845, max_usd_h=3.9414, az="us-west-2a",
+                             region="us-west-2", market="on-demand", xfer_usd=0.2),
+                  _fx_end("i-fx-ondemand", T0 - 5000 + 900)], 3.2995 * 0.25 + 0.2, 0.0),
+    # запись версии 2 в другом регионе (только az): сверка чужого региона «не нашла» её через минуту, поправка end_fix
+    # по _DONE.json — 48 мин: 0.88 × 0.8 ч (прежний подсчёт брал минуту)
+    "v2fix": ([_fx_launch("i-fx-v2fix", T0 - 20000, spot_usd_h=0.865, max_usd_h=1.2, az="us-west-2a"),
+               _fx_end("i-fx-v2fix", T0 - 20000 + 60, outcome="reconciled", state="not-found", reason="закрыто сверкой"),
+               {"ev": "end_fix", "ts": T0 - 100, "run_id": "fx-run", "job": "v2fix", "iid": "i-fx-v2fix",
+                "t_end": T0 - 20000 + 2880, "minutes": 48.0, "usd": 0.704, "source": "_DONE.json t_end+30s",
+                "reason": "FIXTURE"}], 0.88 * 0.8, 0.0),
+    # два end: позднейший по времени записан раньше (итог done 20 мин, затем сверка параллельного прогона — 18 мин):
+    # берётся позднейший t_end, а не последняя запись: 0.765 × 1/3 ч
+    "dupend": ([_fx_launch("i-fx-dupend", T0 - 9000, spot_usd_h=0.75, max_usd_h=1.2, az="us-east-1a",
+                           region="us-east-1", **V3),
+                _fx_end("i-fx-dupend", T0 - 9000 + 1200),
+                _fx_end("i-fx-dupend", T0 - 9000 + 1080, outcome="reconciled", reason="закрыто сверкой")],
+               0.765 / 3, 0.0),
+    # end_fix короче end (сверка после срока закрыла верхней границей 120 мин, поправка — 8 мин): берётся большее
+    "fixlow": ([_fx_launch("i-fx-fixlow", T0 - 30000, spot_usd_h=0.70, max_usd_h=1.2, az="us-east-1c", allot_min=120),
+                _fx_end("i-fx-fixlow", T0 - 30000 + 7200, outcome="reconciled", state="not-found"),
+                {"ev": "end_fix", "ts": T0 - 100, "run_id": "fx-run", "job": "fixlow", "iid": "i-fx-fixlow",
+                 "t_end": T0 - 30000 + 480, "minutes": 8.0, "usd": 0.1, "source": "FIXTURE", "reason": "FIXTURE"}],
+               0.715 * 2, 0.0),
+    # сверка «не нашла» машину до истечения срока — и только она: не доказательство, открытая —
+    # (MaxPrice 1.20 + 0.015) × max(70 мин, 30 мин)
+    "weak": ([_fx_launch("i-fx-weak", T0 - 1800, spot_usd_h=0.70, max_usd_h=1.20, az="us-east-1b",
+                         region="us-east-1", **V3),
+              _fx_end("i-fx-weak", T0 - 1800 + 120, outcome="reconciled", state="not-found")],
+             0.0, 1.215 * 70 / 60),
+    # живая в пределах срока: (1.5 + 0.015) × 60 мин
+    "live": ([_fx_launch("i-fx-live", T0 - 600, spot_usd_h=0.9, max_usd_h=1.5, az="us-east-1a", allot_min=60,
+                         region="us-east-1", **V3)], 0.0, 1.515 * 1.0),
+    # живая после срока (сторож не сработал): (1.0 + 0 + 0.005) × 3 ч фактически, а не 30 мин срока
+    "zombie": ([_fx_launch("i-fx-zombie", T0 - 3 * 3600, spot_usd_h=0.7, max_usd_h=1.0, ebs_usd_h=0.0, allot_min=30,
+                           az="us-east-1a", region="us-east-1", **V3)], 0.0, 1.005 * 3),
+    # нет цены спота — MaxPrice: (1.4 + 0.015) × 0.5 ч
+    "nospot": ([_fx_launch("i-fx-nospot", T0 - 8000, max_usd_h=1.4, az="us-east-1a", region="us-east-1", **V3),
+                _fx_end("i-fx-nospot", T0 - 8000 + 1800)], 1.415 * 0.5, 0.0),
+    # нет ни цены, ни MaxPrice — наибольшая цена журнала (4.0 из записи budget): 4.0 × 0.25 ч
+    "noprice": ([_fx_launch("i-fx-noprice", T0 - 8000, spot_usd_h=None, ebs_usd_h=0.0, ip_usd_h=0.0, az="us-east-1a",
+                            region="us-east-1", **V3),
+                 _fx_end("i-fx-noprice", T0 - 8000 + 900)], 4.0 * 0.25, 0.0),
+    # end без t_end — по ts записи: 0.5 × 0.5 ч
+    "noend_t": ([_fx_launch("i-fx-noendt", T0 - 8000, spot_usd_h=0.5, max_usd_h=1.2, ebs_usd_h=0.0, ip_usd_h=0.0,
+                            az="us-east-1a", region="us-east-1", **V3),
+                 {k: v for k, v in _fx_end("i-fx-noendt", T0 - 8000 + 1800).items() if k != "t_end"}], 0.25, 0.0),
+    # машина 10 с — не меньше 60 с: 0.72 / 60
+    "short": ([_fx_launch("i-fx-short", T0 - 8000, spot_usd_h=0.72, max_usd_h=1.2, ebs_usd_h=0.0, ip_usd_h=0.0,
+                          az="us-east-1a", region="us-east-1", **V3),
+               _fx_end("i-fx-short", T0 - 8000 + 10)], 0.72 / 60, 0.0),
+    # запись launch повторена (вторая — позже на 10 мин): одна машина с ранним запуском — 0.8 × 1 ч
+    "duplaunch": ([_fx_launch("i-fx-duplaunch", T0 - 9000, spot_usd_h=0.8, max_usd_h=1.2, ebs_usd_h=0.0, ip_usd_h=0.0,
+                              az="us-east-1a", region="us-east-1", **V3),
+                   _fx_launch("i-fx-duplaunch", T0 - 9000 + 600, spot_usd_h=0.8, max_usd_h=1.2, ebs_usd_h=0.0,
+                              ip_usd_h=0.0, az="us-east-1a", region="us-east-1", **V3),
+                   _fx_end("i-fx-duplaunch", T0 - 9000 + 3600)], 0.8, 0.0),
+}
+FX_NOISE = [
+    {"ev": "run_start", "ts": T0 - 40000, "run_id": "fx-run", "mode": "run", "jobs": ["x"]},
+    {"ev": "budget", "ts": T0 - 40000, "run_id": "fx-run", "job": "x", "itype": "c7a.16xlarge", "spot_usd_h": 1.0,
+     "max_usd_h": 4.0, "ok": True, "spent": 0.0, "committed": 0.0, "virtual": 0.0, "new": 1.0, "total": 1.0},
+    {"ev": "launch_error", "ts": T0 - 40000, "run_id": "fx-run", "job": "x", "attempt": 1, "itype": "c7a.16xlarge",
+     "az": "us-east-1a", "code": "InsufficientInstanceCapacity"},
+    {"ev": "end", "ts": T0 - 30000, "run_id": "fx-run", "job": "orphan", "iid": "i-fx-orphan", "t_end": T0 - 30000,
+     "outcome": "done", "state": "terminated", "reason": ""},
+    {"ev": "run_end", "ts": T0 - 50, "run_id": "fx-run", "mode": "run", "results": {}},
+]
+
+
+def _fx_write(path, drop=()):
+    # порядок записей случая сохраняется (dupend: позднейший t_end записан раньше)
+    recs = list(FX_NOISE[:3])
+    for name, (rs, _s, _c) in FX_CASES.items():
+        if name not in drop:
+            recs += rs
+    recs += FX_NOISE[3:]
+    write_ledger(path, recs)
+    return path
+
+
+def test_ledger_spent_equals_manual_fixture(tmp_path):
+    led = R.Ledger(_fx_write(tmp_path / "ledger.jsonl"), clock=Clock(T0))
+    s = led.summary()
+    spent = sum(v[1] for v in FX_CASES.values())
+    committed = sum(v[2] for v in FX_CASES.values())
+    assert spent == pytest.approx(8.412125) and committed == pytest.approx(5.9475)     # сложено вручную
+    assert s["spent"] == pytest.approx(spent, abs=1e-9) and s["committed"] == pytest.approx(committed, abs=1e-9)
+    assert sorted(s["open"]) == ["i-fx-live", "i-fx-weak", "i-fx-zombie"] and s["closed"] == 13
+    assert s["orphans"] == ["i-fx-orphan"]
+    m = led.machines()
+    assert m["i-fx-v2fix"]["region"] == "us-west-2" and m["i-fx-v2fix"]["market"] is None
+    assert m["i-fx-noprice"]["price_src"] == "fallback" and m["i-fx-nospot"]["price_src"] == "max"
+    # status: те же числа, запись версии 2 — в регионе своей зоны
+    g = led.by_region()
+    assert sum(x["spent"] for x in g.values()) == pytest.approx(spent)
+    assert sum(x["committed"] for x in g.values()) == pytest.approx(committed)
+    assert g[("us-west-2", None)]["spent"] == pytest.approx(0.704)
+    assert g[("us-east-2", "spot")]["spent"] == pytest.approx(0.615 + 0.4)
+    assert g[("us-west-2", "on-demand")]["spent"] == pytest.approx(3.2995 * 0.25 + 0.2)
+
+
+@pytest.mark.parametrize("case", sorted(FX_CASES))
+def test_ledger_each_fixture_case_counts_exactly_its_share(tmp_path, case):
+    """Убрать один случай — сумма падает ровно на его вклад: случай учтён и учтён своей формулой."""
+    full = R.Ledger(_fx_write(tmp_path / "full.jsonl"), clock=Clock(T0)).summary()
+    cut = R.Ledger(_fx_write(tmp_path / "cut.jsonl", drop=(case,)), clock=Clock(T0)).summary()
+    _rs, sp, cm = FX_CASES[case]
+    assert sp + cm > 0
+    assert full["spent"] - cut["spent"] == pytest.approx(sp, abs=1e-9)
+    assert full["committed"] - cut["committed"] == pytest.approx(cm, abs=1e-9)
+
+
+def test_ledger_not_less_than_naive_recount(tmp_path):
+    """Не меньше пересчёта «каждый launch: (цена + диск + IPv4) × (t_end − t_launch), t_end — end_fix, иначе end,
+    живые — до сейчас», машина за машиной."""
+    path = _fx_write(tmp_path / "ledger.jsonl")
+    recs = R.Ledger(path).records()
+    m = R.Ledger(path, clock=Clock(T0)).machines()
+    launch = {r["iid"]: r for r in recs if r["ev"] == "launch"}
+    end = {r["iid"]: r.get("t_end", r["ts"]) for r in recs if r["ev"] == "end"}
+    end.update({r["iid"]: r["t_end"] for r in recs if r["ev"] == "end_fix"})
+    for iid, L in launch.items():
+        p = (L.get("spot_usd_h") or L.get("max_usd_h") or 4.0) + L["ebs_usd_h"] + L["ip_usd_h"]
+        naive = p * ((end.get(iid) or T0) - L["t_launch"]) / 3600
+        assert m[iid]["usd"] >= naive - 1e-12, iid
+
+
+def test_status_prints_fixture_totals_and_orphans(tmp_path, capsys, monkeypatch):
+    path = _fx_write(tmp_path / "ledger.jsonl")
+    monkeypatch.setattr(R.time, "time", lambda: T0)
+    assert R.main(["status", "--ledger", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "израсходовано ≈ 8.41" in out and "верхняя граница по ним 5.95" in out and "итого 14.36" in out
+    assert "i-fx-orphan" in out and "us-west-2 (журнал v2) спот: закрыто 1, ≈ 0.70" in out
+
+
+def test_reconcile_finds_v2_record_in_its_zone_region_and_keeps_unseen_young_machine_open(tmp_path):
+    """Запись версии 2 (только az=us-west-2a) ищется в us-west-2, а не в регионе раннера; машина, которую сверка не
+    видит до истечения срока, остаётся открытой; не найденная после срока — закрыта верхней границей срока."""
+    clk = Clock(T0 + 600)
+    sky = Sky(clk, us_east_1=dict(), us_west_2=dict())
+    w2 = sky.clouds["us-west-2"]
+    w2.inst["i-v2west01"] = dict(state="running", t=T0, job="a", attempt=1, az="us-west-2a", key="k",
+                                 tags=own_tags(job="a", run="old"), reason="", uploaded=False, vcpu=64, token="t",
+                                 market="spot", maxp=None)
+    base = {"ev": "launch", "itype": "c7a.16xlarge", "spot_usd_h": 0.866, "max_usd_h": 1.2, "ebs_usd_h": 0.0,
+            "ip_usd_h": 0.0, "allot_min": 70, "attempt": 1}
+    write_ledger(tmp_path / "ledger.jsonl", [
+        dict(base, run_id="old", job="a", iid="i-v2west01", az="us-west-2a", t_launch=T0),           # версия 2
+        dict(base, run_id="par", job="b", iid="i-young001", az="us-east-1a", region="us-east-1",
+             market="spot", t_launch=T0 + 540),                                                     # только что
+        dict(base, run_id="old", job="c", iid="i-gone0001", az="us-east-1c", t_launch=T0 - 5 * 3600)])
+    home = sky.clouds["us-east-1"]
+    r = R.Runner(make_cfg(tmp_path), home.ec2, sky.s3, home.ssm, clock=clk, out=lambda m: None,
+                 region_clients=sky.clients)
+    r.reconcile()
+    ends = {x["iid"]: x for x in ledger(tmp_path, "end")}
+    assert list(ends) == ["i-gone0001"] and ends["i-gone0001"]["t_end"] == T0 - 5 * 3600 + 70 * 60
+    assert ("describe_instances", ["instance-id"]) in w2.calls
+    s = R.Ledger(tmp_path / "ledger.jsonl", clock=clk).summary()
+    assert sorted(s["open"]) == ["i-v2west01", "i-young001"]
+    assert s["committed"] == pytest.approx(2 * 1.2 * 70 / 60)
+
+
+def test_ledger_edge_fields_counted_upward(tmp_path):
+    """Поля, которых нет в журнале-образце (мутации их правил прежде не ловились): передача у открытой машины соседнего
+    региона, повтор launch с разными ценами, MaxPrice ниже цены спота у открытой, нет ebs_usd_h, нет allot_min.
+    Журнал выдуманный (FIXTURE); вклад каждой машины сложен вручную."""
+    base = {"ev": "launch", "run_id": "fx-edge", "attempt": 1, "itype": "c7a.16xlarge", "az": "us-east-1a"}
+    write_ledger(tmp_path / "ledger.jsonl", [
+        # открытая в соседнем регионе: (1.5 + 0.015) × 1 ч + передача 0.3
+        dict(base, iid="i-ed-xferopen", job="a", ts=T0 - 600, t_launch=T0 - 600, spot_usd_h=0.9, max_usd_h=1.5,
+             ebs_usd_h=0.01, ip_usd_h=0.005, allot_min=60, az="us-west-2a", region="us-west-2", market="spot",
+             xfer_usd=0.3),
+        # launch записан дважды с разными ценами: берутся большие — (0.8 + 0.02 + 0.005) × 1 ч
+        dict(base, iid="i-ed-dupprice", job="b", ts=T0 - 9000, t_launch=T0 - 9000, spot_usd_h=0.7, max_usd_h=1.2,
+             ebs_usd_h=0.0, ip_usd_h=0.0, allot_min=70),
+        dict(base, iid="i-ed-dupprice", job="b", ts=T0 - 8800, t_launch=T0 - 8800, spot_usd_h=0.8, max_usd_h=1.3,
+             ebs_usd_h=0.02, ip_usd_h=0.005, allot_min=70),
+        {"ev": "end", "ts": T0 - 5400, "iid": "i-ed-dupprice", "t_end": T0 - 5400, "outcome": "done", "state": ""},
+        # открытая, MaxPrice (0.5) ниже цены спота (0.9) — испорченная запись: не ниже цены спота — 0.9 × 1 ч
+        dict(base, iid="i-ed-maxlow", job="c", ts=T0 - 600, t_launch=T0 - 600, spot_usd_h=0.9, max_usd_h=0.5,
+             ebs_usd_h=0.0, ip_usd_h=0.0, allot_min=60),
+        # закрытая без ebs_usd_h: диск — наибольший в журнале (0.02): (0.6 + 0.02 + 0.005) × 0.5 ч
+        dict(base, iid="i-ed-noebs", job="d", ts=T0 - 7200, t_launch=T0 - 7200, spot_usd_h=0.6, max_usd_h=1.2,
+             ip_usd_h=0.005, allot_min=70),
+        {"ev": "end", "ts": T0 - 5400, "iid": "i-ed-noebs", "t_end": T0 - 5400, "outcome": "done", "state": ""},
+        # открытая без allot_min: срок UNKNOWN_ALLOT_MIN (730 мин) — 1.0 × 730 / 60
+        dict(base, iid="i-ed-noallot", job="e", ts=T0 - 600, t_launch=T0 - 600, spot_usd_h=0.7, max_usd_h=1.0,
+             ebs_usd_h=0.0, ip_usd_h=0.0),
+    ])
+    led = R.Ledger(tmp_path / "ledger.jsonl", clock=Clock(T0))
+    m = led.machines()
+    want = {"i-ed-xferopen": 1.515 + 0.3, "i-ed-dupprice": 0.825, "i-ed-maxlow": 0.9, "i-ed-noebs": 0.625 * 0.5,
+            "i-ed-noallot": 730 / 60}
+    for iid, usd in want.items():
+        assert m[iid]["usd"] == pytest.approx(usd, abs=1e-9), iid
+    assert m["i-ed-dupprice"]["t_launch"] == T0 - 9000 and R.UNKNOWN_ALLOT_MIN == 730
+    s = led.summary()
+    assert s["spent"] == pytest.approx(0.825 + 0.3125) and s["committed"] == pytest.approx(1.815 + 0.9 + 730 / 60)
+
+
+def _cut_launch(rec, before):
+    """Запись launch, оборванная перед ключом `before` (процесс убит посреди записи): ключи отсортированы, как в append."""
+    s = json.dumps(rec, ensure_ascii=False, sort_keys=True)
+    return s[: s.index(f'"{before}"')]
+
+
+def test_ledger_damaged_line_recovered_and_counted(tmp_path, capsys, monkeypatch):
+    """Запись launch оборвана, к обрывку приклеена следующая запись (append до 04.12.2026 не начинал новую строку).
+    Прежде строка пропускалась целиком: машина и её end пропадали из суммы без предупреждения. Теперь end
+    восстанавливается, обрывок launch — машина с флагом damaged: запуск — по ts предыдущей целой записи (раньше
+    настоящего — время больше), цены нет — наибольшая цена журнала; status предупреждает. Журнал — FIXTURE."""
+    ok = {"ev": "launch", "ts": T0 - 7200, "t_launch": T0 - 7200, "run_id": "fx-dmg", "job": "ok", "attempt": 1,
+          "iid": "i-dm-ok", "itype": "c7a.16xlarge", "az": "us-east-1a", "spot_usd_h": 0.7, "max_usd_h": 1.2,
+          "ebs_usd_h": 0.01, "ip_usd_h": 0.005, "allot_min": 70}
+    cut = dict(ok, iid="i-dm-cut", job="cut", ts=T0 - 6600, t_launch=T0 - 6600)
+    end_cut = {"ev": "end", "ts": T0 - 3600, "iid": "i-dm-cut", "t_end": T0 - 3600, "outcome": "done", "state": ""}
+    end_ok = {"ev": "end", "ts": T0 - 5400, "iid": "i-dm-ok", "t_end": T0 - 5400, "outcome": "done", "state": ""}
+    path = tmp_path / "ledger.jsonl"
+    path.write_text(json.dumps(ok) + "\n" + _cut_launch(cut, "job") + json.dumps(end_cut) + "\n" + json.dumps(end_ok)
+                    + "\n", encoding="utf-8")
+    led = R.Ledger(path, clock=Clock(T0))
+    assert [r["ev"] for r in led.records()] == ["launch", "end", "end"]
+    assert [d["line"] for d in led.damaged] == [2] and led.damaged[0]["prev_ts"] == T0 - 7200
+    m = led.machines()
+    # обрывок дошёл до itype: allot_min, ebs, iid, IPv4 — целиком; цены нет — 1.2 (наибольшая в журнале)
+    assert m["i-dm-cut"]["damaged"] and m["i-dm-cut"]["closed"] and m["i-dm-cut"]["price_src"] == "fallback"
+    assert m["i-dm-cut"]["t_launch"] == T0 - 7200 and m["i-dm-cut"]["usd"] == pytest.approx(1.215 * 1.0)
+    s = led.summary()
+    assert s["spent"] == pytest.approx(0.715 * 0.5 + 1.215) and s["committed"] == 0
+    assert s["damaged"] == [2] and s["damaged_launch"] == ["i-dm-cut"] and s["orphans"] == []
+    monkeypatch.setattr(R.time, "time", lambda: T0)
+    assert R.main(["status", "--ledger", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "израсходовано ≈ 1.57" in out and "испорченные строки журнала [2]" in out and "i-dm-cut" in out
+
+
+def test_ledger_append_after_fragment_starts_new_line(tmp_path):
+    """Файл кончается обрывком без перевода строки — новая запись идёт с новой строки и читается целой."""
+    path = tmp_path / "ledger.jsonl"
+    path.write_text('{"ev": "launch", "allot_min": 70, "iid": "i-0frag', encoding="utf-8")
+    led = R.Ledger(path, clock=Clock(T0))
+    led.append("end", iid="i-0next", t_end=T0, outcome="done", state="")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2 and json.loads(lines[1])["iid"] == "i-0next"
+    assert [r["iid"] for r in led.records()] == ["i-0next"] and [d["line"] for d in led.damaged] == [1]
+    led.append("end", iid="i-0more", t_end=T0, outcome="done", state="")       # целый файл — без пустых строк
+    assert len(path.read_text(encoding="utf-8").splitlines()) == 3
+
+
+def test_ledger_damaged_launch_without_end_bounded_and_skipped_by_reconcile(tmp_path):
+    """Обрывок launch без iid и без end: условный id, срок из обрывка; до границы срока — в работе (MaxPrice нет —
+    наибольшая цена журнала), после — закрыт границей срока и дальше не растёт; сверка его не проверяет и не падает."""
+    path = tmp_path / "ledger.jsonl"
+    budget = {"ev": "budget", "ts": T0 - 1000, "run_id": "fx-dmg", "job": "x", "spot_usd_h": 1.0, "max_usd_h": 2.0}
+    frag = '{"allot_min": 70, "attempt": 1, "az": "us-east-1a", "ebs_usd_h": 0.0, "ev": "launch", "ii'
+    path.write_text(json.dumps(budget) + "\n" + frag + "\n", encoding="utf-8")
+    s = R.Ledger(path, clock=Clock(T0)).summary()
+    assert s["open"] == ["damaged-line-2"] and s["committed"] == pytest.approx(2.0 * 70 / 60) and s["spent"] == 0
+    for later in (T0 + 7200, T0 + 10 * 86400):
+        s = R.Ledger(path, clock=Clock(later)).summary()
+        assert s["open"] == [] and s["spent"] == pytest.approx(2.0 * 70 / 60) and s["committed"] == 0
+    clk = Clock(T0)
+    sky = Sky(clk, us_east_1=dict())
+    home = sky.clouds["us-east-1"]
+    said = []
+    r = R.Runner(make_cfg(tmp_path), home.ec2, sky.s3, home.ssm, clock=clk, out=said.append,
+                 region_clients=sky.clients)
+    r.reconcile()
+    assert ledger(tmp_path, "end") == [] and not any(c[0] == "describe_instances" for c in home.calls)
+    assert any("обрывки записей launch" in x and "damaged-line-2" in x for x in said)
+
+
+def test_ledger_damaged_launch_number_cut_midway_not_taken(tmp_path):
+    """Обрыв посреди числа (max_usd_h 2.1263 → «2.1»): недописанное число не берётся — иначе цена занижена; цена —
+    наибольшая в журнале (3.0 из записи budget). Журнал — FIXTURE."""
+    rec = {"ev": "launch", "ts": T0 - 600, "t_launch": T0 - 600, "run_id": "fx-dmg", "job": "n", "attempt": 1,
+           "iid": "i-dm-num", "itype": "c7a.16xlarge", "az": "us-east-1a", "spot_usd_h": 0.87, "max_usd_h": 2.1263,
+           "ebs_usd_h": 0.0, "ip_usd_h": 0.0, "allot_min": 60}
+    frag = _cut_launch(rec, "max_usd_h") + '"max_usd_h": 2.1'
+    budget = {"ev": "budget", "ts": T0 - 700, "run_id": "fx-dmg", "job": "x", "spot_usd_h": 1.0, "max_usd_h": 3.0}
+    (tmp_path / "ledger.jsonl").write_text(json.dumps(budget) + "\n" + frag + "\n", encoding="utf-8")
+    m = R.Ledger(tmp_path / "ledger.jsonl", clock=Clock(T0)).machines()["i-dm-num"]
+    assert m["damaged"] and not m["closed"] and m["price_src"] == "fallback" and m["usd"] == pytest.approx(3.0)
