@@ -52,17 +52,8 @@
    "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json": "645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db"
   },
   "built_from": {
-   "head": "efde3a9d1734b5304bcd0ebeb4bef396b8b34c83",
-   "differs_from_head": [
-    "routes/gtu/combustor/README.md",
-    "routes/gtu/combustor/comb_budget_results.json",
-    "routes/gtu/combustor/jobs_l1.json",
-    "routes/gtu/combustor/jobs_l1_probe.json",
-    "routes/gtu/combustor/make_jobs_l123.py",
-    "routes/gtu/combustor/test_comb_l123.py",
-    "routes/gtu/combustor/test_prepare_l1_v2.py",
-    "routes/gtu/combustor/l1_gate.py"
-   ],
+   "head": "e8d6404de97920217832f85023a4c8a574b9e71a",
+   "differs_from_head": [],
    "note": "файлы копии, отличные от HEAD при сборке (чистая копия HEAD - пусто); суммы закреплённых файлов - input.code_sha256: после коммита совпадают с веткой, если эти файлы закоммичены в этом виде"
   },
   "note": "суммы input.code_sha256 сверяет первая строка container_setup; файл задач и эти файлы должны быть в ветке до run (раннер клонирует ветку)"
@@ -391,9 +382,9 @@
   "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_l1_probe.json --assume-price 0.75 --assume-zone-prices us-east-1a=0.9554,us-east-1b=0.7478,us-east-1c=0.7064,us-east-1d=0.8576,us-east-1f=1.1804",
   "exit_code": 0,
   "forecast_usd": 14.03,
-  "spent_in_ledger": 419.04,
+  "spent_in_ledger": 437.96,
   "lines": [
-   "[бюджет] comb-l1-probe на c7a.16xlarge: израсходовано 419.04 + в работе 123.03 + пакет 0.00 + новая 14.03 = 556.10 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[бюджет] comb-l1-probe на c7a.16xlarge: израсходовано 437.96 + в работе 186.80 + пакет 0.00 + новая 14.03 = 638.79 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
    "[зоны] comb-l1-probe c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
    "[план] прогноз пакета 14.03 долл. (цена спота — допущение 0.75/ч)"
   ]
