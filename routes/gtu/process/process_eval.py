@@ -6,8 +6,16 @@
 на клеммах (у генераторных пакетов; у приводных - на валу) и масса агрегата-заменителя: двигатель + камера +
 теплообменники + корпус и рама модуля; генератор, редуктор, вход и выхлоп пакета не входят. «КПД на тонну» = КПД % /
 масса т. КПД - цепочка блоков (сверка с frame3 -0,50 п. п. при калибровке трека ±2 п. п., blocks_results.json);
-масса - модель, калиброванная по 8 реальным двигателям (промышленная практика Solar: K 2,79, LOO 22,8 %;
-mass_calibration.json). Ничего не подгоняется под концепцию: обе модели только вызываются.
+масса - модель, калиброванная по 8 реальным двигателям (промышленная практика Solar: K 2,91, LOO 20,3 % - v2 03.12.2026, трубы
+масла и уплотнения без K; до v2 - K 2,79, LOO 22,8 %; mass_calibration.json). Ничего не подгоняется под концепцию: обе модели
+только вызываются.
+
+v2 (03.12.2026, levers_plan.json model_fixes п. 1, 2, 7, 11, 13, 17 и ген exh - README процесса, раздел «v2 (03.12.2026)»):
+корпус и жаровая труба камеры (и межтурбинной) - из набора способа концепции; трубы масла по размеру опор и уплотнения - без K;
+картридж - фланцы стыков крепления газогенератора; силос не удлиняет двигатель; масса без рамы - отдельно (сравнение с
+паспортом двигателя, Taurus 60 3290 кг); геометрия ступеней компрессора и турбин модели массы - из блоков (одна окружная скорость);
+ген exh «свой / пакетный диффузор» - пакетный снимает диффузор и укорачивает раму, помечается «нужны размеры пакета», у каждой
+допустимой концепции считается и второй вариант (exh_alt).
 
 Порядок:
   1. decode генома (process_space) -> концепция блоков;
@@ -41,6 +49,7 @@ for _p in (HERE, os.path.join(HERE, "mass")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 import process_space as PS  # noqa: E402
+import heat_recovery as HR  # noqa: E402
 import blocks  # noqa: E402
 from blocks import _track as T  # noqa: E402
 from blocks import compat  # noqa: E402
@@ -53,6 +62,34 @@ PRACTICE = "industrial"     # K промышленной практики (Solar
 HYBRID_SET = dict(cold=("Al", "cast_invest"), inlet=("Al", "cast_invest"), warm=("steel", "cast_invest"),
                   comb_case=("IN718", "lpbf"), hot_case=("IN718", "lpbf"), diffuser=("IN625", "lpbf"), liner=("HastX", "lpbf"))
 MM.PROCESS_SETS.setdefault("hybrid", HYBRID_SET)
+# v2 (kv6_path шаг 3): «ковка + литьё КНР» - корпуса, камера и горячая часть точного литья КНР (как cast_invest); колёса компрессора
+# кованые - на массу ротора способ не влияет (ротор - по размерам и плотности сплава)
+MM.PROCESS_SETS.setdefault("forged_invest", dict(MM.PROCESS_SETS["cast_invest"]))
+
+# v2 (03.12.2026), гены рычагов упрощения -> паспорт модели массы (process_space build -> mass_model spec)
+SUPPORT_SPEC = {"межопорная": "between", "консольная": "overhung"}
+OIL_SPEC = {"трубы": "pipes", "литые каналы": "cast"}
+HOTCASE_SPEC = {"раздельно": "separate", "моноблок": "mono"}
+GG_GOVERNOR_KG = 30.0       # pnp-3: регулятор газогенератора свободной СТ на масле, как контроллер магнитных (mass_model A amb_ctrl_kg)
+# pnp-2а: исходные двигатели пакетов для E/E0 (энергия раскрутки газогенератора J·n² против исходного ротора; паспорта fleet:
+# gtu_fleet_taurus60.json, gtu_fleet_saturn20.json - исполнение GS, одновальное; число форсунок на ротор не влияет). Без записи
+# (KV-6 Titan 130 и др.) - «нет данных»
+PNP_E0_SPEC = {
+    "KV-3": dict(id="t60gs", practice="industrial", P_kW=5670, P_is_electric=True, eta_pct=31.5, m_air_kg_s=21.5, PR=12.2, T_exh_C=510,
+                 comp=[dict(type="A", n=12)], turb_gg=dict(type="A", n=3), turb_pt=None, rpm_gg=14950, rpm_pt=None,
+                 combustor=dict(kind="annular", n_inj=12)),
+    "KV-1": dict(id="s20gs", practice="industrial", P_kW=1210, P_is_electric=True, eta_pct=24.3, m_air_kg_s=5.8, PR=6.7, T_exh_C=505,
+                 comp=[dict(type="A", n=8)], turb_gg=dict(type="A", n=3), turb_pt=None, rpm_gg=22300, rpm_pt=None,
+                 combustor=dict(kind="annular", n_inj=10)),
+}
+START_E_ADAPT = 1.5         # pnp-2а: стартёр пакета на коробке приводов ГГ годен при E/E0 <= 1,5 (levers_plan ranked[2])
+J_KCF = 0.5                 # J колеса = KCF·m·R² (0,5 - сплошной диск, верхняя оценка для колёс; разбор pnp-2)
+_E0 = {}
+
+# v2: геометрия ступеней модели массы из блоков (model_fixes п. 17); False - прежний размерный путь модели массы (для замеров)
+V2_GEOM_FROM_BLOCKS = True
+EXH_SPEC = {"свой": "own", "пакетный": "pkg"}     # ген exh process_space -> mass_model spec['exh']
+EXH_FLAG = "нужны размеры пакета"                 # решение владельца 03.12.2026: вариант с пакетным диффузором - запрос заказчику
 
 HX_MASS_TYPE = {"foil": "psr", "lpbf": "plate_print"}     # технология сердцевины блоков (cycles.HX_TECH) -> тип модели массы
 A_EVAL = dict(
@@ -101,32 +138,114 @@ def mass_spec(C, r):
     c, t, b = C["compressor"], C["turbine"], C["build"]
     comp_rep = r["blocks"]["compressor"]["stages"]
     sz = r["sizing"]["engine"]
+    geo = V2_GEOM_FROM_BLOCKS
     groups = []
     ax = [s for s in comp_rep if s["type"] == "О"]
     if ax:
-        groups.append(dict(type="A", n=len(ax), pi=[s["pi"] for s in ax]))
+        ga = dict(type="A", n=len(ax), pi=[s["pi"] for s in ax])
+        if geo and all(s.get("D2_m") and s.get("htr") for s in ax):
+            ga["stages_geo"] = [dict(D_tip=s["D2_m"], htr=s["htr"]) for s in ax]     # v2 (п. 17): периферия и втулка блоков
+        groups.append(ga)
     first_c = True
     for s in comp_rep:
         if s["type"] == "О":
             continue
         sides = 2 if (c["inlet"] == "двух" and first_c and not ax) else 1
-        groups.append(dict(type="C", sides=sides, pi=s["pi"], mat=("IN718" if c["mat"] == "Ni" else c["mat"])))
+        gc = dict(type="C", sides=sides, pi=s["pi"], mat=("IN718" if c["mat"] == "Ni" else c["mat"]))
+        if geo and s.get("D2_m"):
+            gc["D2"] = s["D2_m"]                                                        # v2 (п. 17): диаметр колеса блоков
+        groups.append(gc)
         first_c = False
     rotors = 2 if C["shaft"]["drive"] == "свободная СТ" else 1
     free = rotors == 2
     n_eng = sz["n_rpm"]
     pkg_n = r["package"]["n_pkg"]
+    tb = r["blocks"]["turbine"]
+    tgg = dict(type="A" if t["type"] == "О" else "R", n=int(r["nt"]))
+    tpt = dict(type="A", n=int(r["npt"])) if free else None
+    if geo:                                                                             # v2 (п. 17): турбины блоков
+        g0, gp = tb.get("geometry") or {}, tb.get("pt_geometry") or {}
+        if tgg["type"] == "A" and g0.get("D_m") and g0.get("h_last_m"):
+            tgg.update(Dm=g0["D_m"], h_last=g0["h_last_m"])
+        elif tgg["type"] == "R" and g0.get("D_m"):
+            tgg.update(D=g0["D_m"])
+        if tpt and gp.get("D_m") and gp.get("h_last_m"):
+            tpt.update(Dm=gp["D_m"], h_last=gp["h_last_m"])
     spec = dict(id="concept", name=r["name"][:80], practice=PRACTICE, process=C["_mass_process"],
                 P_kW=r["P_shaft_kW"], eta_pct=r["eff_el"], m_air_kg_s=r["G_air"], PR=c["pi"],
                 T_exh_C=r["T_turb_exit_C"], comp=groups,
-                turb_gg=dict(type="A" if t["type"] == "О" else "R", n=int(r["nt"])),
-                turb_pt=(dict(type="A", n=int(r["npt"])) if free else None), rpm_gg=n_eng, rpm_pt=(pkg_n if free else None),
+                turb_gg=tgg, turb_pt=tpt, rpm_gg=n_eng, rpm_pt=(pkg_n if free else None),
                 combustor=dict(kind="annular" if C["combustor"]["chamber"] == "кольцевая" else "silo", n_inj=int(sz["n_inj"]),
                                integral=False),     # оболочка: участок оболочки над камерой - тот же цилиндр, его масса остаётся
                                                     # (mass_model integral=True убрал бы её совсем - подыграло бы оболочке)
-                bearings=dict(kind="magnetic" if b["bear"] == "магнит" else "oil_pkg", n_radial=2 * rotors, n_thrust=rotors),
-                frame=dict(L=None), hx=[])
+                bearings=dict(kind={"магнит": "magnetic", "лепестковые": "foil"}.get(b["bear"], "oil_pkg"), n_radial=2 * rotors,
+                              n_thrust=rotors),
+                frame=dict(L=None, kind="paws" if b.get("mount") == "лапы" else "cradle"), hx=[], case_arch=b.get("case"),
+                exh=EXH_SPEC.get(b.get("exh", "свой"), "own"),
+                support=SUPPORT_SPEC[b.get("support", "межопорная")], oil=OIL_SPEC[b.get("oil", "трубы")],
+                hotcase=HOTCASE_SPEC[b.get("hotcase", "раздельно")])
     return spec
+
+
+def rotor_J(geom, spool="gg"):
+    """момент инерции ротора по строкам модели массы (разбор pnp-2, оценка): осевые ступени - лопатки и замки на Dm/2, диск -
+    сплошной D 0,75·Dm; центробежное колесо и колесо радиальной турбины - J_KCF·m·(D/2)²; вал - сплошной цилиндр. spool gg -
+    без силовой турбины, pt - только она. Возврат: J, кг·м²"""
+    dims = geom["dims"]
+    J = 0.0
+    for r in geom["rows"]:
+        if r["group"] != "rotor":
+            continue
+        n, d, m = r["name"], r.get("detail", {}), r["mass_kg"]
+        is_pt = n.startswith("силовая турбина") or n == "вал силовой турбины"
+        if (spool == "gg") == is_pt:
+            continue
+        if "диски и лопатки" in n:
+            if n.startswith("компрессор осевой"):
+                Dm = dims["comp" + n.split(":")[0].split()[-1]]["Dm"]
+            elif n.startswith("турбина газогенератора"):
+                Dm = dims["turb_gg"]["Dm"]
+            else:
+                Dm = dims["turb_lp"]["Dm"]
+            ring = d.get("blades_kg", 0.0) + d.get("attach_kg", 0.0)
+            disk = d.get("disks_kg", 0.0)
+            sc = m / max(ring + disk, 1e-9)
+            J += sc * (ring * (Dm / 2) ** 2 + disk * (0.75 * Dm) ** 2 / 8)
+        elif n.startswith("колесо центробежное"):
+            J += J_KCF * m * (d["D2"] / 2) ** 2
+        elif n.startswith("колесо радиальной турбины"):
+            J += J_KCF * m * (d["D"] / 2) ** 2
+        elif n.startswith("вал"):
+            J += m * d["D"] ** 2 / 8
+    return float(J)
+
+
+def _rpm_gg(geom):
+    d = geom["dims"]
+    for k in ("turb_gg", "comp1", "comp2"):
+        if d.get(k) and d[k].get("rpm"):
+            return float(d[k]["rpm"])
+    return None
+
+
+def e0_start(kv):
+    """J0·n0² исходного газогенератора пакета (PNP_E0_SPEC) по той же модели массы; None - нет записи"""
+    if kv not in _E0:
+        sp = PNP_E0_SPEC.get(kv)
+        if sp is None:
+            _E0[kv] = None
+        else:
+            g = MM.size_from_passport(sp)
+            _E0[kv] = rotor_J(g, "gg") * _rpm_gg(g) ** 2
+    return _E0[kv]
+
+
+def _process_set(C):
+    """материалы и способы корпусов концепции: практика + набор способа (как mass_model.size_from_passport)"""
+    pr = dict(MM.PRACTICE[PRACTICE])
+    if C.get("_mass_process") and MM.PROCESS_SETS.get(C["_mass_process"]):
+        pr.update(MM.PROCESS_SETS[C["_mass_process"]])
+    return pr
 
 
 def _hx_row(name, s, tech):
@@ -172,8 +291,12 @@ def extra_rows(C, r, geom, G):
         if sec:
             s0 = sec[0]
             Dm = geom["dims"].get("turb_gg", {}).get("Dm") or geom["dims"].get("turb_gg", {}).get("D") or 0.5
-            crow, _ = MM.block_combustor(dict(kind="annular", m_air=G, p_bar=s0["p_out_bar"], T_C=T2 if T3 is None else min(T2, T3),
-                                              D_mean=Dm, n_inj=int(r["sizing"]["engine"]["n_inj"])), PRACTICE)
+            cdict = dict(kind="annular", m_air=G, p_bar=s0["p_out_bar"], T_C=T2 if T3 is None else min(T2, T3),
+                         D_mean=Dm, n_inj=int(r["sizing"]["engine"]["n_inj"]))
+            if MM.V2_FIXES["comb_case_process"]:       # v2 (п. 1): корпус и жаровая труба - из набора способа концепции
+                ps = _process_set(C)
+                cdict.update(case=tuple(ps["comb_case"]), liner_mat=ps["liner"][0], liner_process=ps["liner"][1])
+            crow, _ = MM.block_combustor(cdict, PRACTICE)
             for x in crow:
                 x["name"] = "подогрев: " + x["name"]
                 x["basis"] = A_EVAL["basis"]["reheat"]
@@ -231,9 +354,7 @@ def extra_rows(C, r, geom, G):
 def _rescale_density(geom, C):
     """масса блоков ротора и аппаратов по плотности сплавов концепции (A_EVAL basis.density)"""
     t, c = C["turbine"], C["compressor"]
-    pr = dict(MM.PRACTICE[PRACTICE])
-    if C["_mass_process"] and MM.PROCESS_SETS.get(C["_mass_process"]):
-        pr.update(MM.PROCESS_SETS[C["_mass_process"]])
+    pr = _process_set(C)
     tw, hot, cm = _rho(t["mat"]), _rho(t["hot_mat"]), _rho(c["mat"])
     for row in geom["rows"]:
         n = row["name"]
@@ -250,6 +371,8 @@ def _rescale_density(geom, C):
             row["mass_kg"] *= k
             row.setdefault("detail", {})["rho_scale"] = round(k, 4)
             row["basis"] = row["basis"] + "; " + A_EVAL["basis"]["density"]
+            if n.startswith("компрессор осевой"):     # ревью 04.12.2026: масса строки линейна по ρ - пересчёт = материал концепции
+                row["detail"]["mat_concept"] = "IN718" if c["mat"] == "Ni" else c["mat"]
 
 
 def mass_of(C, r, detail=False):
@@ -258,6 +381,15 @@ def mass_of(C, r, detail=False):
     geom = MM.size_from_passport(spec)
     _rescale_density(geom, C)
     rows, hxl, notes = extra_rows(C, r, geom, r["G_air"])
+    if blocks.evaluator.V2G["gg_governor"] and C["shaft"]["drive"] == "свободная СТ" and C["build"]["bear"] == "масло":
+        rows.append(MM._row("регулятор газогенератора свободной СТ (pnp-3)", "bearings", GG_GOVERNOR_KG,
+                            "v2, pnp-3 (levers_plan ranked[1]): регулятор ГГ свободной СТ на масле в модели не был - 30 кг, как "
+                            "контроллер магнитных подшипников (mass_model A amb_ctrl_kg) - оценка"))
+    J_gg, n_gg = rotor_J(geom, "gg"), _rpm_gg(geom)
+    E0 = e0_start(C["kv"])
+    rot_rows = [x for x in geom["rows"] if x["group"] == "rotor"]
+    m_pt = sum(x["mass_kg"] for x in rot_rows if x["name"].startswith("силовая турбина") or x["name"] == "вал силовой турбины")
+    spool_kg = [round(sum(x["mass_kg"] for x in rot_rows) - m_pt, 1)] + ([round(m_pt, 1)] if m_pt else [])
     if C["combustor"]["scheme"] == "ВР":
         m_c = sum(x["mass_kg"] for x in geom["rows"] if x["name"].startswith("камера"))
         rows.append(MM._row("волновой ротор: барабан и окна (как камера)", "static", m_c, A_EVAL["basis"]["pgc_wave"]))
@@ -271,21 +403,142 @@ def mass_of(C, r, detail=False):
     lo_kg, hi_kg = ev["total_lo_kg"] + extra_hx * k_fr, ev["total_hi_kg"] + extra_hx * k_fr
     eta = r["eff_el"]
     ev["kpd_per_t_range"] = [round(MM.kpd_per_tonne(eta, hi_kg), 3), round(MM.kpd_per_tonne(eta, lo_kg), 3)]
+    if spec.get("exh") == "pkg":
+        lo = blocks.evaluator.V2_EXH_LOWER or MM.V2_FIXES["exh_pkg_lower"]
+        notes.append(f"пакетный диффузор: {EXH_FLAG} (вход и длина пакетного диффузора - запрос заказчику); " +
+                     ("в отбор - нижняя граница: выходной напор последней турбины не восстанавливается, масса диффузора снята без "
+                      "доли K; верхняя граница - kpd_per_t_pkg_hi" if lo else "КПД - при том же противодавлении выхлопа (верхняя граница)"))
     out = dict(total_kg=ev["total_kg"], total_lo_kg=round(lo_kg, 1), total_hi_kg=round(hi_kg, 1), engine_kg=ev["engine_kg"],
+               engine_full_kg=ev["engine_full_kg"], core_kg=ev["core_kg"], kpd_per_t_noframe=ev.get("kpd_per_t_noframe"),
                hx_kg=ev["hx_kg"], bearings_extra_kg=ev["bearings_extra_kg"], frame_kg=ev["frame_kg"], kW_per_kg=ev.get("kW_per_kg"),
                kpd_per_t=ev.get("kpd_per_t"), kpd_per_t_range=ev.get("kpd_per_t_range"), K=ev["K"], groups_raw=ev["groups_raw"],
+               exh=spec.get("exh"), exh_alt=ev.get("exh_alt"), pkg_hi=ev.get("pkg_hi"),
                dims=dict(L_engine=geom["dims"].get("L_engine"), D_case_max=geom["dims"].get("D_case_max"),
                          comp=[geom["dims"].get(f"comp{k}") for k in range(1, 5) if geom["dims"].get(f"comp{k}")],
-                         turb_gg=geom["dims"].get("turb_gg"), turb_lp=geom["dims"].get("turb_lp")),
-               notes=notes)
+                         turb_gg=geom["dims"].get("turb_gg"), turb_lp=geom["dims"].get("turb_lp"),
+                         supports=geom["dims"].get("supports"), combustor=geom["dims"].get("combustor"),
+                         case_arch=geom["dims"].get("case_arch"), exh=geom["dims"].get("exh")),
+               notes=notes, J_gg=round(J_gg, 5), n_gg=n_gg, rotor_spool_kg=spool_kg,
+               E_ratio=(round(J_gg * n_gg ** 2 / E0, 4) if (E0 and n_gg) else None))
     if detail:
         out["rows"] = sorted(ev["rows"], key=lambda x: -x["mass_kg"])
         out["spec"] = spec
     return out
 
 
+def _pnp_start(C, r, rec, m):
+    """pnp-2а (levers_plan ranked[2]): свободная СТ - стартёр пакета на коробке приводов газогенератора. «Пуск» 0,2 («переделка»,
+    газогенератору нужен свой стартёр) -> 0,6 («переходник»), если энергия раскрутки E/E0 = J·n²/(J0·n0²) <= START_E_ADAPT 1,5
+    (проверка - в самой ветке); E/E0 не посчитано (нет исходного двигателя в PNP_E0_SPEC) - «нет данных» (в балл - 0,2, в верхнюю
+    границу - 1,0). Меняет rec pnp / pnp_hi / pnp_no_data(_w); возврат - заметка или None"""
+    if not blocks.evaluator.V2G["pnp_start"] or C["shaft"]["drive"] != "свободная СТ" or C["build"].get("cores", 1) > 1:
+        return None
+    st = (r.get("plugplay") or {}).get("states") or {}
+    if st.get("пуск") != "переделка":
+        return None
+    w = T.PP().WEIGHTS["пуск"]
+    er = m.get("E_ratio")
+    rec["E_ratio_start"] = er
+    if er is None:
+        if blocks.evaluator.V2_PNP_NODATA:
+            rec["pnp_hi"] = round(rec["pnp_hi"] + 10.0 * w * (1.0 - 0.2), 3)
+            rec["pnp_no_data"] = list(rec.get("pnp_no_data") or []) + ["пуск"]
+            rec["pnp_no_data_w"] = round((rec.get("pnp_no_data_w") or 0.0) + w, 3)
+        return "пуск: E/E0 не посчитано (исходный двигатель пакета не задан) - нет данных"
+    if er <= START_E_ADAPT:
+        rec["pnp"] = round(rec["pnp"] + 10.0 * w * (0.6 - 0.2), 3)
+        rec["pnp_hi"] = round(rec["pnp_hi"] + 10.0 * w * (0.6 - 0.2), 3)
+        return f"пуск: стартёр пакета на коробке приводов ГГ, E/E0 {er:.3f} <= {START_E_ADAPT}"
+    return f"пуск: E/E0 {er:.3f} > {START_E_ADAPT} - стартёр пакета не годится, свой стартёр"
+
+
+def _v2g_mass_rules(C, m):
+    """v2: правила генов рычагов по массе ротора - лепестковые: ротор (каждый вал) не тяжелее mass_model A foil_rotor_max_kg 150 кг
+    (жёсткий отказ), выше FOIL_ROTOR_EXP_KG 65 кг - флаг «вне опыта». Возврат: (отказы, флаги)"""
+    bad, flags = [], []
+    if C["build"]["bear"] == "лепестковые":
+        mx = max(m["rotor_spool_kg"])
+        lim = MM.A["foil_rotor_max_kg"]
+        if mx > lim:
+            bad.append(dict(code="foil_rotor", text=f"лепестковые подшипники: ротор {mx:.0f} кг больше {lim:.0f} кг", val=mx, lim=lim))
+        elif mx > blocks.evaluator.FOIL_ROTOR_EXP_KG:
+            flags.append(f"лепестковые: ротор {mx:.0f} кг - вне опыта (до {blocks.evaluator.FOIL_ROTOR_EXP_KG:.0f} кг)")
+    return bad, flags
+
+
+def _v2_fields(C, r, m):
+    """v2 (03.12.2026): поля записи - масса без рамы и двигатель против паспорта (model_fixes п. 13), граница поставки по выхлопу
+    (ген exh, решение владельца «считать оба варианта»: второй вариант той же машины)"""
+    eff = r["eff_el"]
+    out = dict(engine_full_t=round(m["engine_full_kg"] / 1e3, 4), mass_noframe_t=round(m["core_kg"] / 1e3, 4),
+               kpd_per_t_noframe=round(MM.kpd_per_tonne(eff, m["core_kg"]), 3))
+    e0 = (r.get("package") or {}).get("engine_kg0")
+    if e0:      # масса двигателя без рамы против массы исходного двигателя пакета (Taurus 60 MD 3290 кг, паспорт fleet)
+        out.update(engine_kg0=float(e0), engine_vs_engine0=round(m["engine_full_kg"] / float(e0), 4))
+    exh = C["build"].get("exh", "свой")
+    ae = r.get("exh_alt_eff") or {}
+    eff_alt = ae.get("eff_el") or eff                # КПД той же машины с другим диффузором (второй прогон цепочки)
+    lower = bool(blocks.evaluator.V2_EXH_LOWER or MM.V2_FIXES["exh_pkg_lower"])
+    out.update(exh=exh, needs_pkg_dims=(exh == "пакетный"), exh_bound=("нижняя" if lower else "верхняя") if exh == "пакетный" else None)
+    ea = m.get("exh_alt")
+    kpt = MM.kpd_per_tonne
+    if ea and exh == "свой":            # второй вариант - пакетный: нижняя граница (в отбор пошла бы она) и верхняя
+        out.update(exh_alt="пакетный", mass_t_exh_alt=round(ea["total_kg"] / 1e3, 4), kpd_per_t_exh_alt=round(kpt(eff_alt, ea["total_kg"]), 3),
+                   mass_t_exh_alt_hi=round(ea["total_kg_hi_bound"] / 1e3, 4),
+                   kpd_per_t_exh_alt_hi=round(kpt(eff, ea["total_kg_hi_bound"]), 3), eff_el_exh_alt=round(eff_alt, 3))
+    elif ea:                            # второй вариант - свой диффузор; верхняя граница самого пакетного - pkg_hi
+        out.update(exh_alt="свой", mass_t_exh_alt=round(ea["total_kg"] / 1e3, 4), kpd_per_t_exh_alt=round(kpt(eff_alt, ea["total_kg"]), 3),
+                   eff_el_exh_alt=round(eff_alt, 3))
+        ph = m.get("pkg_hi")
+        if ph:
+            out.update(mass_t_pkg_hi=round(ph["total_kg"] / 1e3, 4), kpd_per_t_pkg_hi=round(kpt(eff_alt, ph["total_kg"]), 3))
+    return out
+
+
 # =========================================================================== оценка
 STATIC_ONLY_CODES = ()
+# v2 (03.12.2026), план рычагов, model_fixes п. 8: статический отказ (правила по описанию, без цикла) получал нарушение 1,0 -
+# меньше, чем почти допустимые после расчёта с несколькими превышениями, и тянул турнир недопустимых ниш (ni_wheel_join -
+# 339 из 384 ниш острова AWS simple KV-6). Теперь нарушение статического отказа = STATIC_VIOL_BASE + сумма нарушений правил:
+# не рассчитанная концепция всегда дальше от допустимой, чем рассчитанная (как сбой блоков - 10), а между собой - по числу
+# и величине нарушений.
+V2_STATIC_VIOL = True
+STATIC_VIOL_BASE = 10.0
+
+
+def v2_rule_switches():
+    """переключатели правил выполнимости и кодирования v2 (README, раздел v2, «Правила выполнимости и кодирование»):
+    имя -> (словарь или модуль, ключ). Все по умолчанию включены; все выключены - числа до этих правок"""
+    from blocks import combustor as b_comb, compressor as b_comp, concept as b_conc, evaluator as b_eval, turbine as b_turb
+    FS = T.FS()
+    return {"mono_alloy": (PS.V2_DECODE, "mono_alloy"), "mono_alloy_rule": (b_comp, "V2_MONO_ALLOY"),
+            "ni_wheel": (PS.V2_DECODE, "ni_wheel"), "static_viol": (sys.modules[__name__], "V2_STATIC_VIOL"),
+            "m2": (FS.V2_RULES, "m2"), "m2_auto": (b_conc, "M2_AUTO"), "pt_utip": (FS.V2_RULES, "pt_utip"),
+            "life": (b_turb, "V2_LIFE"), "ncool": (PS.V2_DECODE, "ncool"), "comb": (b_comb, "V2_COMB"),
+            "pnp_nodata": (b_eval, "V2_PNP_NODATA"),
+            # v2, гены рычагов упрощения (blocks.evaluator.V2G): правила совместимости и поправки Plug&Play / массы
+            "conn_rule": (b_eval.V2G, "conn_rule"), "oh_rule": (b_eval.V2G, "oh_rule"), "pnp_ecu": (b_eval.V2G, "pnp_ecu"),
+            "pnp_start": (b_eval.V2G, "pnp_start"), "mount_pnp": (b_eval.V2G, "mount_pnp"), "gg_governor": (b_eval.V2G, "gg_governor"),
+            # v2, ревью 04.12.2026: ступени турбины по сечениям цепочки, воздух охлаждения перед следующей ступенью, AN² по
+            # ступеням, ресурс каждого радиального колеса, керамика без кривой - отказ
+            "stages_chain": (b_turb, "V2_STAGES_CHAIN"), "dilute": (b_turb, "V2_DILUTE"), "ansq_stages": (FS.V2_RULES, "ansq_stages"),
+            "radial_wheels": (b_turb, "V2_RADIAL_WHEELS"), "life_nodata": (b_turb, "V2_LIFE_NODATA"),
+            # ревью: пакетный диффузор - нижняя граница КПД (выходной напор не восстанавливается)
+            "exh_lower": (b_eval, "V2_EXH_LOWER"), "trl_new": (b_eval.V2G, "trl_new")}
+
+
+def set_v2_rules(**kw):
+    """set_v2_rules(m2=False, life=True, ...) - включить / выключить правила v2; возврат прежних значений"""
+    sw, old = v2_rule_switches(), {}
+    for k, v in kw.items():
+        obj, key = sw[k]
+        if isinstance(obj, dict):
+            old[k] = obj[key]
+            obj[key] = v
+        else:
+            old[k] = getattr(obj, key)
+            setattr(obj, key, v)
+    return old
 
 
 def _static_fail(C):
@@ -316,7 +569,9 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
         rec["cpu_s"] = round(time.process_time() - t0, 5)
         return rec
     if bad:
-        rec.update(stage="совместимость", reject=[b["code"] for b in bad], reasons=_compact_reasons(bad), violation=T.FS().violation(bad))
+        v = T.FS().violation(bad)
+        rec.update(stage="совместимость", reject=[b["code"] for b in bad], reasons=_compact_reasons(bad),
+                   violation=round(STATIC_VIOL_BASE + v, 4) if V2_STATIC_VIOL else v)
         rec["cpu_s"] = round(time.process_time() - t0, 5)
         return rec
     try:
@@ -327,13 +582,16 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
         rec["cpu_s"] = round(time.process_time() - t0, 5)
         return rec
     rec.update(eff_shaft=r.get("eff_shaft"), eff_el=r.get("eff_el"), G_air=r.get("G_air"), EGT_C=r.get("EGT_C"),
-               violation=r.get("violation"), warnings=r.get("warnings", []), nt=r.get("nt"), npt=r.get("npt"))
+               violation=r.get("violation"), warnings=r.get("warnings", []), nt=r.get("nt"), npt=r.get("npt"),
+               life_hot_h=(r.get("life_hot") or {}).get("h"), n_cooled=(r.get("life_hot") or {}).get("n_cooled"))
     if r.get("interface"):
         it = r["interface"]
         rec["interface"] = dict(dG_pct=it["dG_pct"], dWexh_pct=it["dWexh_pct"], dEGT=it["dEGT"], P_margin_at_G_cap_pct=it["P_margin_at_G_cap_pct"])
     if r.get("parts"):
         rec.update(parts=r["parts"]["n_eff_total"], parts_engine=r["parts"]["engine"]["parts"], parts_added=r["parts"]["aux"]["added"],
                    pnp=r["plugplay"]["score"], pnp_blocked=r["plugplay"]["blocked"], pnp_cycles=r["plugplay"]["pnp_cycles"],
+                   pnp_hi=r["plugplay"].get("score_hi"), pnp_no_data=r["plugplay"].get("no_data"),
+                   pnp_no_data_w=r["plugplay"].get("no_data_w"),
                    trl=r["trl"]["min"], k_trl=r["trl"]["k_trl"], service=r["service"]["score"], make_score=r["make"]["score"],
                    n_rpm=r["sizing"]["engine"]["n_rpm"], funnel_score=r["funnel_score"]["score"])
     bad = [x for x in r["rules"] if x.get("hard") and not x["ok"] and x.get("group") not in blocks.evaluator.RULE_GROUP_SECONDARY]
@@ -370,6 +628,16 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
         rec.update(stage="масса", reject=["mass_nan"], reasons=[dict(code="mass_nan", text="масса не определена")], violation=1.0)
         rec["cpu_s"] = round(time.process_time() - t0, 5)
         return rec
+    bad_m, flags = _v2g_mass_rules(C, m)
+    if bad_m:
+        rec.update(stage="подшипники", reject=[b["code"] for b in bad_m], reasons=_compact_reasons(bad_m),
+                   violation=T.FS().violation(bad_m), mass_t=round(m["total_kg"] / 1e3, 4))
+        rec["cpu_s"] = round(time.process_time() - t0, 5)
+        return rec
+    note = _pnp_start(C, r, rec, m)
+    if note:
+        flags.append(note)
+    flags += [x["text"] for x in r["rules"] if not x["ok"] and x["code"] in ("rotor_dynamics", "pt1_su2")]
     kpt = m["kpd_per_t"]
     rec.update(feasible=True, stage="допустима", reject=[], reasons=[], violation=0.0, fitness=kpt,
                mass_t=round(m["total_kg"] / 1e3, 4), mass_lo_t=round(m["total_lo_kg"] / 1e3, 4), mass_hi_t=round(m["total_hi_kg"] / 1e3, 4),
@@ -377,6 +645,10 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
                kW_per_kg=m["kW_per_kg"], kpd_per_t=kpt, kpd_per_t_range=m["kpd_per_t_range"],
                fit_trl=round(kpt * rec["k_trl"], 4), L_engine=m["dims"]["L_engine"], D_case_max=m["dims"]["D_case_max"],
                mass_notes=m["notes"])
+    rec.update(_v2_fields(C, r, m))
+    rec.update(HR.record_fields(r))         # решение владельца 03.12.2026 п. 2: ТЭЦ / ORC отдельно, в отбор не входит
+    if flags:
+        rec["flags"] = flags
     rec["cpu_s"] = round(time.process_time() - t0, 5)
     if detail:
         rec["mass"] = m

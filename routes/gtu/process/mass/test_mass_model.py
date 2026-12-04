@@ -173,3 +173,66 @@ def test_written_calibration_is_current(built):
     for pr, v in built["calibration"]["per_practice"].items():
         assert d["calibration"]["per_practice"][pr]["K"] == pytest.approx(v["K"], rel=1e-9)
         assert d["calibration"]["per_practice"][pr]["loo"]["rms_log"] == pytest.approx(v["loo"]["rms_log"], rel=1e-9)
+
+
+# --------------------------------------------------------------------------- v2, шаг 6 (04.12.2026): перекалибровка K (model_fixes п. 14)
+LB = 0.45359237      # кг в фунте (точное определение)
+
+
+def test_v2_taurus70_mass_by_pounds():
+    """п. 14: Taurus 70 в калибровке - по фунтам строки 'Gas Turbine Assembly 5630 kg (11,260 lb)': 11 260 lb = 5107 кг;
+    напечатанные 5630 кг = 11 260 / 2. Те же строки шаблона Solar у Taurus 60 (7250 lb) и Titan 250 (42 000 lb) пересчитаны
+    верно - фунты основная единица. Обе кандидатуры - в разбросе; пакет Taurus 70 - с тем же двигателем"""
+    e = next(x for x in DB["engines"] if x["id"] == "taurus70_md")
+    assert e["mass_kg"] == round(11260 * LB) == 5107 and e["mass_kg_printed"] == 11260 / 2 == 5630
+    assert e["mass_range_kg"] == [5107, 5630] and e["mass_choice"]["accepted_kg"] == 5107 and e["mass_choice"]["alt_kg"] == 5630
+    t60 = next(x for x in DB["engines"] if x["id"] == "taurus60_md")
+    t250 = next(x for x in DB["engines"] if x["id"] == "titan250_gs")
+    assert abs(7250 * LB / t60["mass_kg"] - 1) < 2e-3 and abs(42000 * LB / t250["mass_kg"] - 1) < 2e-3
+    assert t60["mass_kg"] == 3290 and t250["mass_kg"] == 19050          # Taurus 60 - TPS60CSMD/309; Titan 250 - как было
+    skid = next(x for x in DB["packages"] if x["id"] == "taurus70_md_skid")
+    assert skid["engine_kg"] == 5107
+
+
+def test_v2_k_recalibrated_on_engine_mass_without_frame(built, monkeypatch):
+    """шаг 6: K промышленной практики - по массе двигателя без рамы (в частях калибровки нет строки рамы); принятая K (Taurus 70
+    5107 кг) лежит между K по одному Taurus 60 и K шага 1 (Taurus 70 5630 кг); исключение по одной на каждую машину;
+    переключатель taurus70_lb = False воспроизводит K шага 1"""
+    cal = built["calibration"]
+    ind = cal["per_practice"]["industrial"]
+    assert ind["machines"] == ["taurus60_md", "taurus70_md", "titan250_gs"]
+    e60 = next(x for x in DB["engines"] if x["id"] == "taurus60_md")
+    assert "frame" not in {r["group"] for r in MM.raw_blocks(MM.size_from_passport(e60))}
+    rows = {t["id"]: t for t in cal["table"] if t["practice"] == "industrial"}
+    assert rows["taurus70_md"]["mass_kg"] == 5107 and rows["taurus70_md"]["mass_kg_printed"] == 5630
+    for t in rows.values():          # LOO по каждой машине: K без неё и её прогноз
+        assert t["pred_loo_kg"] == pytest.approx(t["rotor_kg"] + t["K_loo"] * t["static_raw_kg"] + t["fixed_noK_kg"], rel=2e-3)
+    assert cal["K_taurus60_only"]["K"] < ind["K"] < cal["sensitivity_taurus70_alt"]["K"]
+    assert cal["sensitivity_taurus70_alt"]["mass_kg"] == 5630
+    assert ind["loo"]["rms_log"] < cal["sensitivity_taurus70_alt"]["loo"]["rms_log"]
+    chk = built["checks"]["taurus60_engine"]
+    assert chk["real_engine_kg"] == 3290 and chk["model_engine_insample_kg"] == rows["taurus60_md"]["pred_insample_kg"]
+    monkeypatch.setitem(MM.V2_FIXES, "taurus70_lb", False)
+    old = MM.calibrate(DB)
+    assert old["per_practice"]["industrial"]["K"] == pytest.approx(2.9141, abs=1e-4)
+    assert old["sensitivity_taurus70_alt"]["K"] == pytest.approx(ind["K"], abs=1e-4)
+    assert old["per_practice"]["aero"]["K"] == pytest.approx(cal["per_practice"]["aero"]["K"], abs=1e-9)   # авиационная - без изменений
+
+
+def test_v2_wall_rule_coupling(built):
+    """п. 14, согласование с правилом стенки k_D·D: (1) у машин калибровки стенку чаще всего задаёт k_D·D; (2) правка k_D или
+    припуска фланцев у всех способов с перекалиброванным K сдвигает массу примеров KV-3 меньше, чем при прежнем K (K почти
+    вырожден с правилом стенки); (3) второй параметр стенки песка вместе с K по трём машинам уходит на край сетки - не
+    идентифицируется, принят один K"""
+    w = built["calibration"]["wall_rule_coupling"]
+    assert w["K"] == built["calibration"]["per_practice"]["industrial"]["K"]
+    for mid, sh in w["governing_share"].items():
+        assert sum(sh.values()) == pytest.approx(1.0, abs=1e-3)
+        assert sh["k_D"] == max(sh.values()), mid
+    for p in w["perturbations"]:
+        assert (p["K_ratio"] - 1) * (p["factor"] - 1) < 0              # толще стенка - меньше K
+        if p["param"] in ("k_D", "k_flange") and p["scope"] == "all":
+            for proc in ("cast_sand", "cast_invest", "lpbf"):
+                assert abs(p["kv3_total_d_pct"][proc]) < abs(p["kv3_total_d_pct_K_fixed"][proc]), (p["param"], p["factor"], proc)
+    for t in w["two_param"]:
+        assert t["best_at_grid_edge"] and len(t["loo"]) == 3

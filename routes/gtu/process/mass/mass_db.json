@@ -36,9 +36,11 @@
    "name": "Solar Taurus 70, двухвальный (компрессорный агрегат / механический привод), редакция TPS70CSMD/309",
    "practice": "industrial",
    "use": "calibration",
-   "mass_kg": 5630,
+   "mass_kg": 5107,
+   "mass_kg_printed": 5630,
    "mass_range_kg": [5107, 5630],
-   "mass_basis": "'Gas Turbine Assembly ( SoLoNOx ) 5630 kg (11,260 lb)': 11 260 lb = 5107 кг, т. е. кг и фунты в документе расходятся (5630 = 11 260 / 2). Принято напечатанное 5630 кг (как в паспорте fleet), разброс 5107-5630 кг - конфликт не снят",
+   "mass_basis": "'Gas Turbine Assembly ( SoLoNOx ) 5630 kg (11,260 lb)': 11 260 lb = 5107 кг, т. е. кг и фунты в документе расходятся (5630 = 11 260 / 2). v2 (04.12.2026, model_fixes п. 14): принято 5107 кг - по фунтам. Основание - сама таблица источника и документы того же шаблона (см. mass_choice); второго независимого документа нет, поэтому разброс 5107-5630 кг сохранён, а 5630 кг считается чувствительностью калибровки (mass_calibration.json: calibration.sensitivity_taurus70_alt). До v2 было принято напечатанное 5630 кг",
+   "mass_choice": {"accepted_kg": 5107, "alt_kg": 5630, "rule": "в таблицах Solar основная единица - фунты (круглые числа), килограммы - пересчёт; строка с несогласованным пересчётом берётся по фунтам", "evidence": ["TPS70CSMD/715 и TPS70CSMD/309, Table 1 (один шаблон): все прочие строки с круглыми фунтами пересчитаны в кг с множителем 0,4536 - 3,600 lb = 1630 кг, 840 lb = 380 кг, 570 lb = 259 кг, 54,000 lb = 24 494 кг, 74,280 lb = 33 693 кг (routes/gtu/fleet/gtu_fleet_taurus70.json, records[MD].extra.engine_kg_basis и pkg_basis); только 'Gas Turbine Assembly' дана как 11 260 / 2", "TPS60CSMD/309 (тот же шаблон): 'Gas Turbine Assembly (SoLoNOx) 3290 kg (7250 lb)' - 7250 lb = 3289 кг, согласовано", "TPS250GS/908: 'Gas Turbine Assembly 19 050 kg (42,000 lb)' - 42 000 lb = 19 051 кг, согласовано", "DS70MD/412 и DS70CS/412: 'Typical Weight: 24 950 kg (54,000 lb)' - ещё одна ошибка в килограммах Taurus 70 при верных фунтах (54 000 lb = 24 494 кг, как в TPS)"], "status": "конфликт; решение по согласованности таблицы источника, второго документа нет; паспорт fleet оставляет engine_kg = null"},
    "P_kW": 7690, "P_basis": "'Output Power 7690 kW (10,300 hp)' (редакция 2009; текущий паспорт fleet - 8290 кВт)",
    "eta_pct": 34.8, "eta_basis": "3600 / 10 340 кДж/кВт·ч ('Heat Rate 10,340 kJ/ kW-hr') - пересчёт",
    "m_air_kg_s": 26.2, "PR": 16.5, "T_exh_C": 495,
@@ -47,7 +49,7 @@
    "rpm_gg": 15200, "rpm_pt": 12000,
    "combustor": {"kind": "annular", "n_inj": 12},
    "sources": {
-    "mass_kg": {"url": "https://www.manualsdir.com/manuals/66910/caterpillar-taurus-70.html?page=9", "quote": "Gas Turbine Assembly ( SoLoNOx ) 5630 kg (11,260 lb) ... Total Driver (unenclosed package, without oil) 24 494 kg (54,000 lb)", "status": "открыт; конфликт кг/фунты"},
+    "mass_kg": {"url": "https://www.manualsdir.com/manuals/66910/caterpillar-taurus-70.html?page=9", "quote": "Gas Turbine Assembly ( SoLoNOx ) 5630 kg (11,260 lb) ... Total Driver (unenclosed package, without oil) 24 494 kg (54,000 lb)", "status": "открыт; конфликт кг/фунты - принято по фунтам 5107 кг (mass_choice)"},
     "comp/PR/m_air/turbines": {"url": "https://www.manualsdir.com/manuals/66910/caterpillar-taurus-70.html?page=12", "quote": "Axial Flow Number of Stages 14 Compression Ratio 16.5:1 Inlet Air Flow (Nominal) 26.2 kg/sec (57.7 lb/sec) ... Gas Producer Turbine Type Reaction Number of Stages 2 Maximum Speed 15,200 rpm Power Turbine Type Reaction Number of Stages 2 Maximum Speed 12,000 rpm", "status": "открыт"},
     "P_kW/HR/T_exh": {"url": "https://www.manualsdir.com/manuals/66910/caterpillar-taurus-70.html?page=13", "quote": "Output Power 7690 kW (10,300 hp) ... Heat Rate 10,340 kJ/ kW-hr ... Exhaust Flow 95 630 kg/hr (210,830 lb/hr) Exhaust Temperature 495°C (920°F)", "status": "открыт"}
    }
@@ -217,7 +219,7 @@
  "packages": [
   {"id": "taurus60_md_skid", "name": "Solar Taurus 60 MD - приводной модуль (рама, двигатель, маслосистема, пуск), без кожуха, без масла", "mass_kg": 15422, "engine_kg": 3290, "P_kW": 5740,
    "source": {"url": "https://www.manualsdir.com/manuals/214702/taurus-group-60.html?page=9", "quote": "Total Driver (unenclosed package, without oil) 15 422 kg (34,000 lb)", "status": "открыт"}},
-  {"id": "taurus70_md_skid", "name": "Solar Taurus 70 MD - приводной модуль без кожуха, без масла", "mass_kg": 24494, "engine_kg": 5630, "P_kW": 7690,
+  {"id": "taurus70_md_skid", "name": "Solar Taurus 70 MD - приводной модуль без кожуха, без масла", "mass_kg": 24494, "engine_kg": 5107, "engine_kg_note": "v2 (04.12.2026): двигатель по фунтам 11 260 lb = 5107 кг (напечатано 5630 кг; см. engines[taurus70_md].mass_choice)", "P_kW": 7690,
    "source": {"url": "https://www.manualsdir.com/manuals/66910/caterpillar-taurus-70.html?page=9", "quote": "Total Driver (unenclosed package, without oil) 24 494 kg (54,000 lb)", "status": "открыт"}},
   {"id": "titan250_gs_skid", "name": "Solar Titan 250 GS - приводной модуль без кожуха, без масла (без генератора)", "mass_kg": 49900, "engine_kg": 19050, "P_kW": 22370,
    "source": {"url": "https://www.manualsdir.com/manuals/59759/cat-titan-250.html?page=9", "quote": "Total Driver (unenclosed package, without oil) 49 900 kg (110,000 lb)", "status": "открыт"}},

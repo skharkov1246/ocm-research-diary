@@ -1,0 +1,316 @@
+{
+ "_comment": "Перебор процесса v2 (README «v2 (03.12.2026)»: исправления модели, решения владельца 03.12.2026, ревью 04.12.2026): профиль simple_plus, точки KV-3, KV-1, KV-6, KV-2, KV-4, KV-5, KV-7; машина j - остров j каждой точки (часть j из 24). Раннер берёт defaults и jobs; merge, estimate, plan_check - для сессии с ключами. Код - ветка claude/lucid-allen-yvps5d. Сгенерировано make_jobs_process.py --v2; правки - в нём.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30,
+  "python": "3.12",
+  "pip": [
+   "cantera==3.2.0",
+   "scipy==1.18.1",
+   "numpy==2.5.3"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "process-v2-simple-plus-m00",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 0 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m01",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 1 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m02",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 2 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m03",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 3 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m04",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 4 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m05",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 5 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m06",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 6 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m07",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 7 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m08",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 8 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m09",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 9 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m10",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 10 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m11",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 11 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m12",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 12 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m13",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 13 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m14",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 14 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m15",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 15 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m16",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 16 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m17",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 17 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m18",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 18 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m19",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 19 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m20",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 20 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m21",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 21 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m22",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 22 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  },
+  {
+   "name": "process-v2-simple-plus-m23",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 23 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-4 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 37
+  }
+ ],
+ "merge": {
+  "where": "сессия с ключами после run: routes/gtu/platform/aws/runs/<run_id>/<задача>/; Python с теми же версиями пакетов (pip install cantera==3.2.0 scipy==1.18.1 numpy==2.5.3)",
+  "commands": [
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-3 --n-islands 24 --evals 1000000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v2_simple_plus_KV-3.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v2_simple_plus_KV-3_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-1 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v2_simple_plus_KV-1.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v2_simple_plus_KV-1_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-6 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v2_simple_plus_KV-6.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v2_simple_plus_KV-6_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-2 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v2_simple_plus_KV-2.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v2_simple_plus_KV-2_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-4 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v2_simple_plus_KV-4.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v2_simple_plus_KV-4_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-5 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v2_simple_plus_KV-5.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v2_simple_plus_KV-5_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-7 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v2_simple_plus_KV-7.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v2_simple_plus_KV-7_archive.json.gz"
+  ],
+  "checks": "слияние откажет (код 2) без острова, при повторе острова, другом отпечатке конфигурации или недосчёте",
+  "into_branch": "в ветку - сводки routes/gtu/process/process_aws_v2_simple_plus_KV-*.json; архивы *.json.gz - в runs/ и S3"
+ },
+ "evals_basis": "как в прошлых прогонах AWS (сводки process_aws*_KV-*.json, поле evals): всё пространство - KV-3 48 млн (jobs_process_x10), KV-1 и KV-6 - по 14,4 млн; simple и simple_plus - KV-3 24 млн, KV-1 и KV-6 - по 9,6 млн (jobs_process_simple*). KV-2, KV-4, KV-5, KV-7 - по аналогии с KV-1 и KV-6: то же пространство генов и та же сетка ниш (размер точки в геном не входит), поэтому насыщение архива ожидается за то же число оценок; KV-3 - вдвое-втрое больше по решению владельца 14-15.11.2026 (главная точка). Точки KV-2, 4, 5, 7 - blocks/_track.KV_EXTRA (генераторное исполнение с наибольшим расходом в линейке); у KV-7 (SGT-500) размеры пакета - предварительные (паспорт без них), итог KV-7 - «предварительно»",
+ "estimate": {
+  "tasks": 24,
+  "concepts_total": 81600000,
+  "concepts_by_kv": {
+   "KV-3": 24000000,
+   "KV-1": 9600000,
+   "KV-6": 9600000,
+   "KV-2": 9600000,
+   "KV-4": 9600000,
+   "KV-5": 9600000,
+   "KV-7": 9600000
+  },
+  "evals_per_island": {
+   "KV-3": 1000000,
+   "KV-1": 400000,
+   "KV-6": 400000,
+   "KV-2": 400000,
+   "KV-4": 400000,
+   "KV-5": 400000,
+   "KV-7": 400000
+  },
+  "cpu_s_per_concept": {
+   "KV-3": 0.0061,
+   "KV-1": 0.00616,
+   "KV-6": 0.00711,
+   "KV-2": 0.00749,
+   "KV-4": 0.00615,
+   "KV-5": 0.00623,
+   "KV-7": 0.00505
+  },
+  "safety": 1.5,
+  "pool_efficiency": 0.8,
+  "core_hours": 213.8,
+  "compute_min_per_machine": 10.4,
+  "setup_min": 6.0,
+  "upload_min": 1.0,
+  "machine_min": 17.4,
+  "machine_hours": 6.97,
+  "watchdog_max_min": 37,
+  "usd": {
+   "low": 5.29,
+   "expected": 5.64,
+   "upper": 9.82
+  },
+  "upper_bound_watchdog_usd": 26.48,
+  "upper_bound_rule": "все машины до сторожа: parts × (1,40 + диск + IPv4) × (max_min + 10) / 60",
+  "price": {
+   "low": 0.75,
+   "expected": 0.8,
+   "upper": 1.4,
+   "basis": "спот c7a.16xlarge: полоса задания 0,75-1,40 долл./ч; ожидаемая 0,80 - замер сессии с ключами 15.11.2026 (README раннера; us-east-1 0,70-0,88, us-west-2 0,87-0,95); верхняя 1,40 - выше MaxPrice раннера (0,952 × 1,2)"
+  },
+  "cap_2000_usd_ok": true,
+  "probe": {
+   "n_per_kv": 120,
+   "results": {
+    "KV-3": {
+     "cpu_s": 0.0061,
+     "cpu_s_all": 0.0061,
+     "n_blocks": 120,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-1": {
+     "cpu_s": 0.00616,
+     "cpu_s_all": 0.00616,
+     "n_blocks": 120,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-6": {
+     "cpu_s": 0.00711,
+     "cpu_s_all": 0.00711,
+     "n_blocks": 120,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-2": {
+     "cpu_s": 0.00749,
+     "cpu_s_all": 0.00749,
+     "n_blocks": 120,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-4": {
+     "cpu_s": 0.00615,
+     "cpu_s_all": 0.00615,
+     "n_blocks": 120,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-5": {
+     "cpu_s": 0.00623,
+     "cpu_s_all": 0.00623,
+     "n_blocks": 120,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-7": {
+     "cpu_s": 0.00505,
+     "cpu_s_all": 0.00505,
+     "n_blocks": 120,
+     "n": 120,
+     "feasible": 0
+    }
+   },
+   "rule": "время ЦП на оценку (с) - замер на n геномах Соболя точки (process_space.genomes) этим кодом и профилем: среднее по",
+   "code_space_D": 49
+  }
+ },
+ "profile": "simple_plus",
+ "run": {
+  "dryrun": "python3 routes/gtu/platform/aws/runner.py run routes/gtu/process/jobs_process_v2_simple_plus.json --branch claude/lucid-allen-yvps5d --regions us-east-1,us-east-2,us-west-2",
+  "live": "python3 routes/gtu/platform/aws/runner.py run routes/gtu/process/jobs_process_v2_simple_plus.json --branch claude/lucid-allen-yvps5d --regions us-east-1,us-east-2,us-west-2 --live",
+  "note": "живой запуск - по решению владельца (траты); раннер ставит машины в очередь под квоты регионов"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/process/jobs_process_v2_simple_plus.json --branch claude/lucid-allen-yvps5d --assume-price 0.8 --regions us-east-1,us-east-2,us-west-2 --assume-zone-prices us-east-1c=0.703,us-east-1b=0.747,us-east-1d=0.879,us-east-2b=0.601,us-east-2a=0.606,us-west-2a=0.866,us-west-2d=0.952 --vcpu-quota-per-region us-east-1=384,us-east-2=5,us-west-2=384 --out <папка>",
+  "exit_code": 0,
+  "lines": [
+   "[квоты] us-east-1 спот: 384 vCPU (флаг (plan: service-quotas не вызывается))",
+   "[квоты] us-east-2 спот: 5 vCPU (флаг (plan: service-quotas не вызывается))",
+   "[квоты] us-west-2 спот: 384 vCPU (флаг (plan: service-quotas не вызывается))",
+   "[очередь] --max-parallel не задан: 12 машин (сумма квот по регионам / 64 vCPU)",
+   "[задача] process-v2-simple-plus-m00: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 37 мин",
+   "[регион] process-v2-simple-plus-m00 c7a.16xlarge спот: us-east-1 0.7030 → us-west-2 0.8660 (с запасом 0.9093); не годятся: us-east-2 — квота 0/5 vCPU",
+   "[бюджет] process-v2-simple-plus-m00 на c7a.16xlarge: израсходовано 294.54 + в работе 69.59 + пакет 0.00 + новая 1.10 (в т. ч. передача 0.20) = 365.22 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] process-v2-simple-plus-m00 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[регион] process-v2-simple-plus-m00: us-east-1, спот (волна 1)",
+   "[задача] process-v2-simple-plus-m01: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 37 мин",
+   "[регион] process-v2-simple-plus-m01 c7a.16xlarge спот: us-east-1 0.7030 → us-west-2 0.8660 (с запасом 0.9093); не годятся: us-east-2 — квота 0/5 vCPU",
+   "[бюджет] process-v2-simple-plus-m01 на c7a.16xlarge: израсходовано 294.54 + в работе 69.59 + пакет 1.10 + новая 1.10 (в т. ч. передача 0.20) = 366.32 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] process-v2-simple-plus-m01 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[регион] process-v2-simple-plus-m01: us-east-1, спот (волна 1)",
+   "[задача] process-v2-simple-plus-m02: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 37 мин",
+   "[регион] process-v2-simple-plus-m02 c7a.16xlarge спот: us-east-1 0.7030 → us-west-2 0.8660 (с запасом 0.9093); не годятся: us-east-2 — квота 0/5 vCPU",
+   "[бюджет] process-v2-simple-plus-m02 на c7a.16xlarge: израсходовано 294.54 + в работе 69.59 + пакет 2.20 + новая 1.10 (в т. ч. передача 0.20) = 367.43 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] process-v2-simple-plus-m02 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[регион] process-v2-simple-plus-m02: us-east-1, спот (волна 1)",
+   "[задача] process-v2-simple-plus-m03: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 37 мин",
+   "[регион] process-v2-simple-plus-m03 c7a.16xlarge спот: us-east-1 0.7030 → us-west-2 0.8660 (с запасом 0.9093); не годятся: us-east-2 — квота 0/5 vCPU",
+   "[бюджет] process-v2-simple-plus-m03 на c7a.16xlarge: израсходовано 294.54 + в работе 69.59 + пакет 3.30 + новая 1.10 (в т. ч. передача 0.20) = 368.53 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] process-v2-simple-plus-m03 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[регион] process-v2-simple-plus-m03: us-east-1, спот (волна 1)",
+   "[задача] process-v2-simple-plus-m04: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 37 мин",
+   "[регион] process-v2-simple-plus-m04 c7a.16xlarge спот: us-east-1 0.7030 → us-west-2 0.8660 (с запасом 0.9093); не годятся: us-east-2 — квота 0/5 vCPU",
+   "[бюджет] process-v2-simple-plus-m04 на c7a.16xlarge: израсходовано 294.54 + в работе 69.59 + пакет 4.41 + новая 1.10 (в т. ч. передача 0.20) = 369.63 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] process-v2-simple-plus-m04 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[регион] process-v2-simple-plus-m04: us-east-1, спот (волна 1)",
+   "[задача] process-v2-simple-plus-m05: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 37 мин",
+   "[регион] process-v2-simple-plus-m05 c7a.16xlarge спот: us-east-1 0.7030 → us-west-2 0.8660 (с запасом 0.9093); не годятся: us-east-2 — квота 0/5 vCPU",
+   "[бюджет] process-v2-simple-plus-m05 на c7a.16xlarge: израсходовано 294.54 + в работе 69.59 + пакет 5.51 + новая 1.10 (в т. ч. передача 0.20) = 370.73 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] process-v2-simple-plus-m05 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[регион] process-v2-simple-plus-m05: us-east-1, спот (волна 1)",
+   "[задача] process-v2-simple-plus-m06: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 37 мин",
+   "[регион] process-v2-simple-plus-m06 c7a.16xlarge спот: us-west-2 0.8660 (с запасом 0.9093); не годятся: us-east-1 — квота 384/384 vCPU, us-east-2 — квота 0/5 vCPU",
+   "[бюджет] process-v2-simple-plus-m06 на c7a.16xlarge: израсходовано 294.54 + в работе 69.59 + пакет 6.61 + новая 1.10 (в т. ч. передача 0.20) = 371.83 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] process-v2-simple-plus-m06 c7a.16xlarge @us-west-2: us-west-2a 0.8660 → us-west-2d 0.9520 (допущение plan); ожидается us-west-2a по 0.8660 долл./ч, самая дешёвая us-west-2a; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[регион] process-v2-simple-plus-m06: us-west-2, спот (волна 1)",
+   "[задача] process-v2-simple-plus-m07: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 37 мин"
+  ]
+ }
+}

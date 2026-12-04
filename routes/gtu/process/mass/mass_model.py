@@ -20,6 +20,8 @@
      (корпуса, аппараты, камера, опоры, крепёж и всё, чего блоки не видят: обвязка, коробка приводов, трубы).
      K - один параметр на практику («промышленная» - Solar; «авиационная» - GE LM, SGT-A05), МНК в логарифмах;
      проверка - исключение по одной машине (LOO), сравнение с наивной степенной зависимостью от мощности.
+     v2, шаг 6: масса машин калибровки - двигатель без рамы («Gas Turbine Assembly»), Taurus 70 - по фунтам (A_BASIS
+     k_cal); wall_rule_coupling - согласованная чувствительность к правилу стенки (сдвиг правила + перекалибровка K).
   4. evaluate(geom) - масса концепции с полосой неопределённости, кВт/кг, КПД на тонну; pareto_front - фронт.
 
 Запуск:  python3 mass_model.py            -> mass_calibration.json (калибровка, проверки, примеры KV-3)
@@ -131,6 +133,16 @@ A = dict(
     foil_kg=2.0, foil_rotor_max_kg=150.0,
     oil_own_base=120.0, oil_own_per_kW=0.015,
     cradle_k=0.08, cradle_per_m=60.0,
+    # v2 (03.12.2026, model_fixes п. 2): трубы масла по размеру опоры, уплотнения отдельно, обе строки без K (A_BASIS['oil_lines'])
+    oil_n_lines=3, oil_k_route=1.5, oil_od_ref=(0.025, 0.050, 0.032), oil_od_min=(0.010, 0.016, 0.012),
+    oil_wall=(0.0020, 0.0025, 0.0020), oil_k_fit=1.5,
+    seal_n=2, seal_k_len=0.40, seal_k_thk=0.12,
+    # v2 (model_fixes п. 7): картридж - 2 стыка крепления газогенератора в корпусе Ø0,5·D (как funnel/parts_model)
+    cart_n_joints=2, cart_kD=0.5, cart_k_w=6.0, cart_k_a=2.0,
+    # v2 (03.12.2026), гены рычагов упрощения (spec support / oil / hotcase / frame.kind; по умолчанию - как прежде)
+    oh_kD=0.6, oil_cast_k_strut=0.5, mono_k_flange=0.25,
+    # ревью 04.12.2026: силос сбоку - вдоль оси двигателя и рамы его след 1,1·D камеры (A_BASIS['silo'])
+    silo_kD_foot=1.1,
 )
 A_BASIS = {
     "thermo": "постоянные cp, γ; КПД политропный компрессора 0,88 / 0,90, турбины 0,88 - оценка (только для размеров проточной части)",
@@ -157,8 +169,77 @@ A_BASIS = {
     "amb": "магнитный подшипник: удельная несущая способность 0,4 МПа на проекцию (B²/2μ0 при 1,0-1,2 Тл = 0,40-0,57 МПа × геометрия), запас 3 по весу ротора, осевой - 4 веса ротора; статор 2,2 D; контроллер 30 кг (funnel_space.derive), страховочные подшипники 3 кг - оценка",
     "foil": "лепестковый газовый подшипник 2 кг; опыт - роторы до 150 кг (оценка, не проверено)",
     "inlet_frame_cf": "у центробежной машины входной корпус 0,9 D2, передняя опора 0,6 D2 (у глаза колеса) - оценка",
-    "cradle": "рама модуля: 0,08 опираемой массы + 60 кг на метр длины, сталь - оценка (без калибровки: рамы двигателей в открытых данных не отделены от рам пакетов)",
+    "cradle": "рама модуля: 0,08 опираемой массы + 60 кг на метр длины, сталь - оценка (без калибровки: рамы двигателей в открытых данных не отделены от рам пакетов); "
+              "масса двигателя для сравнения с паспортом (Taurus 60 «Gas Turbine Assembly» 3290 кг, TPS стр. 9) - engine_full_kg, без рамы",
+    "oil_lines": "v2 (03.12.2026): трубы масла на каждую опору (картер) - подвод, слив, суфлёр (3 линии); длина трассы 1,5 D опоры (0,5 D по "
+                 "стойке от корпуса до подшипника + 1,0 D снаружи по корпусу до коллектора); наружный диаметр линий при D опоры 1 м - 25 / 50 / "
+                 "32 мм (стенка 2,0 / 2,5 / 2,0 мм), растёт пропорционально D (расход масла ∝ потерям в подшипниках ∝ d_вала², скорость в трубе "
+                 "постоянна), не меньше 10 / 16 / 12 мм; арматура, кронштейны и фитинги ×1,5; сталь - оценка. Заменяет прежние 15 кг на "
+                 "подшипник без источника (×K = 41,8 кг): строка не зависела от размера машины (levers_plan.json, model_fixes п. 2)",
+    "seals": "v2: уплотнения масляных опор - 2 на опору (лабиринт или графитовое кольцо с обоймой), кольцо по валу: длина 0,40 d, толщина "
+             "0,12 d (d - диаметр вала у опоры), сталь - оценка",
+    "oil_K": "v2, решение по K: трубы масла и уплотнения - явные строки группы «bearings» без множителя K. Основания: (1) K по своему "
+             "определению уже включает всё, чего блоки не видят, в том числе внешнюю обвязку («трубы» в описании K) - умножение явной "
+             "строки на K считает ту же обвязку второй раз; (2) строки магнитных и лепестковых подшипников - тоже без K, и сравнение типов "
+             "подшипников определяют явные массы, а не K × константа без источника; (3) калибровка K учитывает эти строки как известную "
+             "часть массы машин калибровки (m = ротор + K·неподвижная + трубы и уплотнения), поэтому сумма по машинам калибровки не "
+             "подыгрывает",
+    "cartridge": "v2 (model_fixes п. 7): «картридж» - газогенератор вынимается целиком: 2 стыка крепления в корпусе Ø0,5·D_корпуса "
+                 "(как funnel/parts_model: «картридж: 2 стыка крепления в корпусе Ø0,5·D»), на стык - пара фланцев шириной 6 t и толщиной "
+                 "2 t (t - стенка корпуса способа изготовления на этом диаметре, mass_model.wall_t), группа static (× K, как фланцы прочих "
+                 "корпусов) - оценка. «Разъём» - опорная практика калибровки (корпуса Solar с горизонтальным разъёмом, ротор вынимается "
+                 "отдельно): его фланцы уже внутри K, отдельной строки нет. «Оболочка» - без изменений",
+    "silo": "v2 (model_fixes п. 11): выносная камера (силос) стоит сбоку двигателя - её длина в длину двигателя не входит; корпус силоса - "
+            "из набора способа изготовления концепции (как у кольцевой камеры, п. 1). Ревью 04.12.2026: длина 0 - нижняя граница "
+            "(рама не учитывала место под камерой сбоку, переходного корпуса к турбине в строках нет) - вдоль оси берётся след камеры "
+            "silo_kD_foot 1,1·D камеры (не больше её длины), оценка; переходный корпус (улитка) к турбине по-прежнему не считается",
+    "exh": "v2, решение владельца 03.12.2026 «Считать оба варианта»: exh='own' - свой выхлопной диффузор (как прежде); exh='pkg' - "
+           "диффузор пакета остаётся: строка диффузора и его длина (рама короче) уходят из массы агрегата; вариант помечается "
+           "«нужны размеры пакета» (вход и длина пакетного диффузора - запрос заказчику). КПД считается при том же противодавлении "
+           "выхлопа (блоки, p_exh 1,02): это верхняя граница, пока не известна геометрия входа пакетного диффузора. Ревью "
+           "04.12.2026: в отбор идёт нижняя граница - масса диффузора снимается без доли K (exh_pkg_lower: K отвечает и за невидимую "
+           "блокам обвязку, которая с диффузором не уходит; строка «доля K диффузора, остающаяся» без K), КПД - без восстановления "
+           "выходного напора последней турбины (blocks.evaluator EXH_PKG_LOSS_F 0,8); верхняя граница (× K, то же противодавление) - "
+           "exh_alt / pkg_hi",
+    "overhung": "v2, ген support (levers_plan ranked[4]): консольная турбина газогенератора - задняя опора газогенератора переносится "
+                "за последнее колесо компрессора, её местный диаметр 0,6 D2 последней центробежной ступени (у втулки колеса) вместо "
+                "1,15 D турбины; опора силовой турбины остаётся. Разбор: 5805 при 1,45 D2 / D2 / 0,6 D2 - 10,18 / 10,28 / 10,41 %/т; "
+                "взято 0,6 D2 - оценка, нужна роторная динамика (calculix-rotor, диаграмма Кэмпбелла)",
+    "oil_cast": "v2, ген oil (ranked[3]): масляные каналы передней (холодной) опоры отлиты в корпусе опоры и стойке - трубы этой опоры "
+                "(подвод, слив, суфлёр по стойке и снаружи по корпусу) уходят; вместо них - стенки каналов по длине стойки 0,5 D опоры "
+                "(металл стенок труб без арматуры ×1,5), группа «bearings» без K, как трубы (A_BASIS oil_K) - оценка. Горячие опоры "
+                "(за турбинами) каналов не получают",
+    "mono": "v2, ген hotcase (ranked[8]): наружный корпус кольцевой камеры и корпус турбины газогенератора - одна стальная отливка "
+            "(сопловой аппарат остаётся отдельной деталью): из припуска на фланцы k_flange двух корпусов (4 фланца) уходит один "
+            "фланец стыка - 1/4 припуска пары - оценка",
+    "k_cal": "v2, шаг 6 (04.12.2026, model_fixes п. 14): K промышленной практики калибруется по массе двигателя без рамы - строка "
+             "паспорта 'Gas Turbine Assembly' (двигатель с камерой, без пускового устройства, рамы и маслосистемы пакета): Taurus 60 "
+             "3290 кг (TPS60CSMD/309), Taurus 70 5107 кг (TPS70CSMD/715 и /309: '5630 kg (11,260 lb)' - кг и фунты расходятся; принято "
+             "по фунтам, mass_db.json engines[taurus70_md].mass_choice: в таблицах Solar основная единица - фунты, все прочие строки той "
+             "же таблицы и документы того же шаблона пересчитаны 0,4536, а 5630 = 11 260 / 2), Titan 250 19 050 кг (как было). Модель "
+             "двигателя - ротор + K·неподвижная + трубы и уплотнения (без рамы и теплообменников). Согласование с правилом стенки "
+             "k_D·D: K и стенки литья в песок у машин калибровки почти вырождены (стенку задаёт k_D·D у большей части неподвижной "
+             "массы - доли в calibration.wall_rule_coupling.governing_share), поэтому "
+             "K пересчитывается при любой правке PROC (тест test_written_calibration_is_current), а влияние правила стенки на "
+             "концепции считается с перекалиброванным K (calibration.wall_rule_coupling); второй параметр (t_min или k_D песка) "
+             "вместе с K по трём машинам уходит в нефизичные значения - не принят",
+    "paws": "v2, ген mount (ranked[5]): двигатель стоит лапами на штатных точках пакета без своей рамы модуля: вместо рамы "
+            "(0,08 опираемой массы + 60 кг на метр) - лапы 0,08 опираемой массы (frame8 разбора) - оценка; точки опор пакета во флоте "
+            "не заданы (Plug&Play «опоры и рама» - «нет данных»)",
 }
+
+# v2 (03.12.2026): исправления модели по плану рычагов упрощения (levers_plan.json, model_fixes). Каждое - своим ключом, чтобы
+# пересчитать «было -> стало» по одному (правило «сумма прячет потерю»); по умолчанию все включены. Выключение одного - только
+# для замеров: калибровку K при этом пересчитывать тем же кодом (calibrate), mass_calibration.json записан со всеми включёнными.
+V2_FIXES = dict(
+    comb_case_process=True,   # п. 1: корпус и жаровая труба камеры - из набора способа концепции (PROCESS_SETS), а не практики
+    oil_lines=True,           # п. 2: трубы масла по размеру опоры, уплотнения отдельно, без K (A_BASIS oil_lines, seals, oil_K)
+    cartridge=True,           # п. 7: картридж - фланцы 2 стыков крепления газогенератора (A_BASIS cartridge)
+    silo_no_length=True,      # п. 11: длина силоса не входит в длину двигателя (A_BASIS silo)
+    taurus70_lb=True,         # п. 14 (шаг 6): Taurus 70 в калибровке K - по фунтам 5107 кг, а не напечатанные 5630 кг (A_BASIS k_cal)
+    silo_footprint=True,      # ревью 04.12.2026: силос сбоку - в длину двигателя и рамы входит след камеры A silo_kD_foot·D (было 0)
+    exh_pkg_lower=True,       # ревью 04.12.2026: пакетный диффузор - масса диффузора снимается без доли K (нижняя граница, A_BASIS exh)
+)
 
 
 def _k_cf_from_frame3():
@@ -242,7 +323,8 @@ PROCESS_SETS = {
 
 GROUPS = ("rotor", "static", "hx", "bearings", "frame")
 GROUP_NAMES = {"rotor": "ротор (по размерам, без множителя)", "static": "неподвижная часть (× K практики)",
-               "hx": "теплообменники (свои множители, полоса)", "bearings": "подшипники сверх масляных (магнитные, электроника)",
+               "hx": "теплообменники (свои множители, полоса)",
+               "bearings": "подшипники и их обвязка без K: трубы масла и уплотнения (v2), магнитные с электроникой, лепестковые",
                "frame": "рама модуля (оценка)"}
 
 
@@ -342,6 +424,21 @@ def block_frames(name, Ds, mat="steel", process="cast_sand"):
     return _row(name, "static", m, A_BASIS["frames"], n=len(Ds), D=[round(D, 3) for D in Ds], mat=mat, process=process)
 
 
+def _mono_hotcase(rows, comb_case, hot_case):
+    """v2, ген hotcase (A_BASIS['mono']): строки «камера: наружный корпус» и корпуса турбины газогенератора теряют 1/4 припуска на
+    фланцы пары (k_flange способа каждой строки). Без одной из строк (выносная камера) - ValueError: моноблок не строится"""
+    rc = next((r for r in rows if r["name"] == "камера: наружный корпус"), None)
+    rt = next((r for r in rows if r["name"] in ("турбина газогенератора: корпус", "корпус (улитка) радиальной турбины")), None)
+    if rc is None or rt is None:
+        raise ValueError("hotcase=mono: нужны наружный корпус кольцевой камеры и корпус турбины газогенератора")
+    for r, (_, proc) in ((rc, comb_case), (rt, hot_case)):
+        kf = PROC[proc]["k_flange"]
+        dm = A["mono_k_flange"] * r["mass_kg"] * (1.0 - 1.0 / kf)
+        r["mass_kg"] -= dm
+        r["detail"]["mono_minus_kg"] = round(dm, 2)
+        r["basis"] = r["basis"] + "; " + A_BASIS["mono"]
+
+
 def block_combustor(c, practice):
     """камера: c = dict(kind, m_air, p_bar, T_C, D_mean?, n_cans?, n_inj?, liner_process?, case=(mat, process)?, integral?)
     integral=True - корпус камеры заодно с корпусом двигателя (печатная оболочка): отдельного корпуса нет"""
@@ -433,13 +530,61 @@ def block_hx(h, level=1):
 
 
 # --------------------------------------------------------------------------- подшипники и рама
-def block_bearings(b, rotor_kg, P_kW):
-    """b = dict(kind: oil_pkg | oil_own | magnetic | foil, n_radial, n_thrust). Возвращает строки (группы static и bearings)"""
+def block_oil_lines(supports):
+    """v2: трубы масла по опорам (A_BASIS['oil_lines']); supports - [dict(D, d_shaft)], D - местный диаметр корпуса у опоры, м"""
+    m, per = 0.0, []
+    for s in supports:
+        if s.get("oil_cast"):               # v2, ген oil: каналы отлиты в корпусе опоры - труб нет (block_oil_cast)
+            per.append(0.0)
+            continue
+        mj = _oil_kg_m(float(s["D"])) * A["oil_k_route"] * float(s["D"])
+        per.append(round(mj, 2))
+        m += mj
+    return _row("подшипники скольжения: трубы масла", "bearings", m, A_BASIS["oil_lines"] + "; " + A_BASIS["oil_K"],
+                n_sumps=len(supports), D=[round(float(s["D"]), 3) for s in supports], per_sump_kg=per)
+
+
+def _oil_kg_m(D):
+    """погонная масса трёх линий масла опоры диаметра D с арматурой (A_BASIS['oil_lines'])"""
+    return sum(RHO["steel"] * math.pi * max(dmin, dref * D) * w
+               for dref, dmin, w in zip(A["oil_od_ref"], A["oil_od_min"], A["oil_wall"])) * A["oil_k_fit"]
+
+
+def block_oil_cast(supports):
+    """v2, ген oil: стенки литых масляных каналов опор с oil_cast (A_BASIS['oil_cast']); None, если таких опор нет"""
+    cs = [s for s in supports if s.get("oil_cast")]
+    if not cs:
+        return None
+    m = sum(_oil_kg_m(float(s["D"])) / A["oil_k_fit"] * A["oil_cast_k_strut"] * float(s["D"]) for s in cs)
+    return _row("литые масляные каналы опоры (стенки в корпусе и стойке)", "bearings", m, A_BASIS["oil_cast"] + "; " + A_BASIS["oil_K"],
+                n_sumps=len(cs), D=[round(float(s["D"]), 3) for s in cs])
+
+
+def block_oil_seals(supports):
+    """v2: уплотнения масляных опор (A_BASIS['seals']): seal_n колец на опору по диаметру вала"""
+    m = sum(A["seal_n"] * RHO["steel"] * math.pi * s["d_shaft"] * (A["seal_k_len"] * s["d_shaft"]) * (A["seal_k_thk"] * s["d_shaft"])
+            for s in supports)
+    return _row("подшипники скольжения: уплотнения", "bearings", m, A_BASIS["seals"] + "; " + A_BASIS["oil_K"],
+                n_sumps=len(supports), d_shaft=[round(float(s["d_shaft"]), 4) for s in supports])
+
+
+def block_bearings(b, rotor_kg, P_kW, supports=None):
+    """b = dict(kind: oil_pkg | oil_own | magnetic | foil, n_radial, n_thrust). Возвращает строки (группы static и bearings).
+    supports - опоры [dict(D, d_shaft)] из size_from_passport (dims['supports']): по ним v2 считает трубы масла и уплотнения;
+    без них (или при V2_FIXES['oil_lines'] = False) - прежняя строка 15 кг на подшипник в группе static (× K)"""
     kind = b.get("kind", "oil_pkg")
     nr, nt = int(b.get("n_radial", 2)), int(b.get("n_thrust", 1))
     rows = []
     if kind in ("oil_pkg", "oil_own"):
-        rows.append(_row("подшипники скольжения: трубы и уплотнения", "static", (nr + nt) * A["m_pipe_bearing"], A_BASIS["frames"], n=nr + nt))
+        if V2_FIXES["oil_lines"] and supports:
+            rows.append(block_oil_lines(supports))
+            rows.append(block_oil_seals(supports))
+            oc = block_oil_cast(supports)
+            if oc is not None:
+                rows.append(oc)
+        else:
+            rows.append(_row("подшипники скольжения: трубы и уплотнения", "static", (nr + nt) * A["m_pipe_bearing"], A_BASIS["frames"],
+                             n=nr + nt))
         if kind == "oil_own":
             rows.append(_row("своя маслосистема (бак, насос, охладитель)", "bearings", A["oil_own_base"] + A["oil_own_per_kW"] * P_kW,
                              "120 кг + 0,015 кг/кВт - оценка (у пакета Solar маслосистема своя и в агрегат-заменитель не входит)"))
@@ -463,7 +608,10 @@ def block_bearings(b, rotor_kg, P_kW):
     return rows
 
 
-def block_cradle(L, m_supported):
+def block_cradle(L, m_supported, kind="cradle"):
+    """рама модуля (A_BASIS['cradle']); kind='paws' - лапы на штатных точках пакета без рамы (v2, ген mount; A_BASIS['paws'])"""
+    if kind == "paws":
+        return _row("лапы опор двигателя (без рамы модуля)", "frame", A["cradle_k"] * m_supported, A_BASIS["paws"])
     return _row("рама модуля", "frame", A["cradle_k"] * m_supported + A["cradle_per_m"] * L, A_BASIS["cradle"], L=round(L, 3))
 
 
@@ -555,15 +703,25 @@ def size_from_passport(spec):
                 htr = A["htr_hp"]
             Dt = math.sqrt(4 * Ag / (math.pi * (1 - htr ** 2)))
             Dm = 0.5 * Dt * (1 + htr)
+            geo_in = g.get("stages_geo")       # v2 (model_fixes п. 17): геометрия ступеней из блоков [dict(D_tip, htr)]
+            if geo_in and len(geo_in) != len(g["_states"]):
+                geo_in = None
+            if geo_in:
+                Dt = float(geo_in[0]["D_tip"])
+                Dm = 0.5 * Dt * (1 + float(geo_in[0]["htr"]))
             if rpm[sp] is None:
                 rpm[sp] = 60 * A["U_tip_c"][pr_name] / (math.pi * Dt)
             stg = []
-            for (Ti, pi_, To, po, w) in g["_states"]:
+            for k_st, (Ti, pi_, To, po, w) in enumerate(g["_states"]):
                 rho = pi_ / (A["R_a"] * Ti)
-                h = Ag * rho_in / rho / (math.pi * Dm)
+                if geo_in:      # та же периферия и втулка, что в блоках: окружная скорость модели массы = блоков
+                    Dt_k, htr_k = float(geo_in[k_st]["D_tip"]), float(geo_in[k_st]["htr"])
+                    Dm_k, h = 0.5 * Dt_k * (1 + htr_k), 0.5 * Dt_k * (1 - htr_k)
+                else:
+                    Dm_k, h = Dm, Ag * rho_in / rho / (math.pi * Dm)
                 c = A["c0_c"] + A["kc_c"] * h
                 mat = P["comp_rotor"] if not (pr_name == "aero" and To - 273.15 > 420) else "IN718"
-                stg.append(dict(Dm=Dm, h=h, c=c, T_C=To - 273.15, p_bar=po / 1e5, mat=mat, U=math.pi * Dm * rpm[sp] / 60))
+                stg.append(dict(Dm=Dm_k, h=h, c=c, T_C=To - 273.15, p_bar=po / 1e5, mat=mat, U=math.pi * Dm_k * rpm[sp] / 60))
                 L_comp += A["Lst_c"] * c
             g["_geo"] = stg
             comp_stages_geo += stg
@@ -572,7 +730,7 @@ def size_from_passport(spec):
             # корпус: холодная и тёплая части (граница 300 °C)
             Lc_cold = sum(A["Lst_c"] * s["c"] for s in stg if s["T_C"] < 300)
             Lc_warm = sum(A["Lst_c"] * s["c"] for s in stg if s["T_C"] >= 300)
-            Dcase = (Dm + stg[0]["h"]) * 1.10
+            Dcase = max(s["Dm"] + s["h"] for s in stg) * 1.10 if geo_in else (Dm + stg[0]["h"]) * 1.10
             D_case_comp.append(Dcase)
             if Lc_cold > 0:
                 rows.append(block_shell(f"корпус компрессора {gi + 1} (холодный)", Dcase, Lc_cold, max(s["p_bar"] for s in stg if s["T_C"] < 300),
@@ -581,11 +739,14 @@ def size_from_passport(spec):
                 rows.append(block_shell(f"корпус компрессора {gi + 1} (тёплый)", Dcase, Lc_warm, max(s["p_bar"] for s in stg),
                                         max(s["T_C"] for s in stg), *P["warm"]))
             dims[f"comp{gi + 1}"] = dict(type="A", Dt1=round(Dt, 4), Dm=round(Dm, 4), h1=round(stg[0]["h"], 4), h_last=round(stg[-1]["h"], 4),
-                                         rpm=round(rpm[sp]), U_tip1=round(math.pi * Dt * rpm[sp] / 60, 1), n=len(stg))
+                                         rpm=round(rpm[sp]), U_tip1=round(math.pi * Dt * rpm[sp] / 60, 1), n=len(stg),
+                                         geom="блоки" if geo_in else "G_sp")
         else:  # центробежная ступень (одна запись = одна ступень)
             sides = g.get("sides", 1)
             (Ti, pi_, To, po, w) = g["_states"][0]
             U2 = math.sqrt(w / A["lam_cf"])
+            if g.get("D2") and rpm[sp]:        # v2 (п. 17): диаметр колеса из блоков - окружная скорость та же, что в блоках
+                U2 = math.pi * float(g["D2"]) * rpm[sp] / 60
             if rpm[sp] is None:
                 rho1 = pi_ / (A["R_a"] * Ti)
                 D2 = math.sqrt((m / sides) / (rho1 * U2 * A["phi_cf"]))
@@ -601,7 +762,7 @@ def size_from_passport(spec):
             D_case_comp.append(1.45 * D2)
             cf_D2.append(D2)
             dims[f"comp{gi + 1}"] = dict(type="C", D2=round(D2, 4), U2=round(U2, 1), rpm=round(rpm[sp]), sides=sides,
-                                         pi=round(po / pi_, 3), T_out_C=round(To - 273.15, 1))
+                                         pi=round(po / pi_, 3), T_out_C=round(To - 273.15, 1), geom="блоки" if g.get("D2") else "λ")
     # турбины
     tg = spec.get("turb_gg") or {}
     tp = spec.get("turb_pt")
@@ -637,12 +798,19 @@ def size_from_passport(spec):
             Q_last = m / sts[-1][1]
             Dm_flow = (Q_last / (math.pi * A["h_Dm_max"] * A["phi_t"] * math.pi * n_rpm / 60)) ** (1 / 3)
             dm_by = "psi"
-            if Dm_flow > Dm:
+            phi = A["phi_t"]
+            if t.get("Dm") and t.get("h_last"):
+                # v2 (п. 17): средний диаметр и высота последней лопатки из блоков - окружная скорость та же, что в блоках;
+                # высоты прочих ступеней - по расходу с тем же φ, что даёт h последней (сплошность)
+                Dm, dm_by = float(t["Dm"]), "блоки"
+                U = math.pi * Dm * n_rpm / 60
+                phi = Q_last / (math.pi * Dm * U * float(t["h_last"]))
+            elif Dm_flow > Dm:
                 Dm, dm_by = Dm_flow, "flow"
                 U = math.pi * Dm * n_rpm / 60
             stg = []
             for (T_out, rho) in sts:
-                h = (m / rho) / (math.pi * Dm * A["phi_t"] * U)
+                h = (m / rho) / (math.pi * Dm * phi * U)
                 c = A["c0_t"] + A["kc_t"] * h
                 stg.append(dict(Dm=Dm, h=h, c=c, T_C=T_out - 273.15, U=U))
                 L_turb += A["Lst_t"] * c
@@ -660,6 +828,8 @@ def size_from_passport(spec):
         else:  # радиальная турбина
             dhs = w / A["eta_pt"]
             U = A["nu_rt"] * math.sqrt(2 * dhs)
+            if t.get("D"):                      # v2 (п. 17): диаметр колеса из блоков
+                U = math.pi * float(t["D"]) * n_rpm / 60
             D = 60 * U / (math.pi * n_rpm)
             T_in -= w / A["cp_g"]
             w_done += w
@@ -669,7 +839,7 @@ def size_from_passport(spec):
             L_turb += 0.5 * D
             D_tip_t.append(D)
             last_tip = 0.6 * D
-            dims["turb_" + key] = dict(type="R", D=round(D, 4), U=round(U, 1), rpm=round(n_rpm))
+            dims["turb_" + key] = dict(type="R", D=round(D, 4), U=round(U, 1), rpm=round(n_rpm), D_by="блоки" if t.get("D") else "ν")
     # валы
     Dmax_gg = max([s["Dm"] + s["h"] for s in comp_stages_geo] + cf_D2 + D_tip_t[:1] + [0.1])
     rows.append(block_shaft("вал газогенератора", A["shaft_d"] * Dmax_gg, L_comp + L_turb * (0.5 if tp else 1.0) + 0.5 * Dmax_gg))
@@ -679,8 +849,19 @@ def size_from_passport(spec):
     comb = dict(spec.get("combustor") or {"kind": "annular"})
     D_mean = comb.get("D_mean") or max(max(D_case_comp) / 1.10, D_tip_t[0] if D_tip_t else 0.3)
     comb.update(m_air=m, p_bar=p3 / 1e5, T_C=T2c - 273.15, D_mean=D_mean)
+    if V2_FIXES["comb_case_process"]:
+        # v2 (model_fixes п. 1): корпус и жаровая труба камеры - из набора способа концепции (PROCESS_SETS поверх практики);
+        # прежде block_combustor брал корпус практики (литьё в песок SS410) при любом способе
+        comb.setdefault("case", tuple(P["comb_case"]))
+        comb.setdefault("liner_mat", P["liner"][0])
+        comb.setdefault("liner_process", P["liner"][1])
     crow, cgeo = block_combustor(comb, pr_name)
     rows += crow
+    hotcase = spec.get("hotcase") or "separate"     # v2, ген hotcase: separate (как прежде) | mono - моноблок корпусов камеры и турбины ГГ
+    if hotcase not in ("separate", "mono"):
+        raise ValueError(f"hotcase: {hotcase} (separate | mono)")
+    if hotcase == "mono":
+        _mono_hotcase(rows, comb.get("case") or tuple(P["comb_case"]), tuple(P["hot_case"]))
     # вход и выхлопной диффузор
     first = dims.get("comp1", {})
     D_in = (0.9 * first["D2"]) if first.get("type") == "C" else max(D_case_comp[0] / 1.10, 0.3) * 1.3   # вход: у глаза колеса / у первой ступени
@@ -688,22 +869,57 @@ def size_from_passport(spec):
     if P["include_inlet"]:
         rows.append(block_shell("входной корпус", D_in, L_in, 1.013, 20.0, *P["inlet"]))
     L_dif = 0.0
+    exh = spec.get("exh") or "own"          # v2: граница поставки по выхлопу (A_BASIS['exh']): own - свой диффузор, pkg - пакетный
+    if exh not in ("own", "pkg"):
+        raise ValueError(f"exh: {exh} (own | pkg)")
+    exh_alt = None
     if P["include_diffuser"]:
-        L_dif = 1.0 * last_tip
-        rows.append(block_cone("выхлопной диффузор", last_tip, 1.6 * last_tip, L_dif, 1.05, spec["T_exh_C"] if spec.get("T_exh_C") else 500.0,
-                               *P["diffuser"]))
+        L_dif_own = 1.0 * last_tip
+        dif = block_cone("выхлопной диффузор", last_tip, 1.6 * last_tip, L_dif_own, 1.05, spec["T_exh_C"] if spec.get("T_exh_C") else 500.0,
+                         *P["diffuser"])
+        if exh == "own":
+            L_dif = L_dif_own
+            rows.append(dif)
+        exh_alt = dict(now=exh, diffuser_row=dif, L_dif=L_dif_own)
     # опоры
     n_spools = 2 if tp else 1
     D_case_max = max(D_case_comp + [1.15 * d for d in D_tip_t])
     D_front = (0.6 * first["D2"]) if first.get("type") == "C" else D_case_comp[0]   # передняя опора: у глаза колеса / у первой ступени
     Ds_fr = [D_front] + [1.15 * d for d in D_tip_t]                                # + опора за каждой турбиной
+    support = spec.get("support") or "between"      # v2, ген support: between - межопорная (как прежде), overhung - консольная
+    if support not in ("between", "overhung"):
+        raise ValueError(f"support: {support} (between | overhung)")
+    if support == "overhung" and D_tip_t:
+        Ds_fr[1] = A["oh_kD"] * (cf_D2[-1] if cf_D2 else D_case_comp[-1])         # A_BASIS['overhung']: опора ГГ за компрессором
     rows.append(block_frames("опоры подшипников (корпуса, стойки)", Ds_fr, *P["warm"]))
-    L_eng = (L_in if P["include_inlet"] else 0.0) + L_comp + cgeo["L"] + L_turb + L_dif
+    d_gg = A["shaft_d"] * Dmax_gg
+    d_pt = A["shaft_d"] * D_tip_t[-1] if tp else d_gg
+    supports = [dict(D=D, d_shaft=(d_pt if (tp and j == len(Ds_fr) - 1) else d_gg)) for j, D in enumerate(Ds_fr)]
+    oil = spec.get("oil") or "pipes"                # v2, ген oil: pipes - трубы (как прежде), cast - литые каналы холодной опоры
+    if oil not in ("pipes", "cast"):
+        raise ValueError(f"oil: {oil} (pipes | cast)")
+    if oil == "cast":
+        supports[0]["oil_cast"] = True
+    # картридж (v2, model_fixes п. 7): 2 стыка крепления газогенератора в корпусе Ø0,5·D (A_BASIS['cartridge'])
+    if V2_FIXES["cartridge"] and spec.get("case_arch") == "картридж":
+        Dc_gg = max(D_case_comp)
+        Dj = A["cart_kD"] * Dc_gg
+        tj = wall_t(Dj, p3 / 1e5, T2c - 273.15, *P["warm"])
+        m_cart = A["cart_n_joints"] * 2 * RHO[P["warm"][0]] * math.pi * Dj * (A["cart_k_w"] * tj) * (A["cart_k_a"] * tj)
+        rows.append(_row("картридж: фланцы стыков крепления газогенератора", "static", m_cart, A_BASIS["cartridge"],
+                         D=round(Dj, 4), t_mm=round(tj * 1e3, 2), n_joints=A["cart_n_joints"], mat=P["warm"][0], process=P["warm"][1]))
+    L_comb_axial = cgeo["L"]
+    if V2_FIXES["silo_no_length"] and comb["kind"] == "silo":          # v2 (п. 11): силос сбоку - вдоль оси только его след
+        L_comb_axial = min(cgeo["L"], A["silo_kD_foot"] * cgeo["D"]) if V2_FIXES["silo_footprint"] else 0.0
+    L_eng = (L_in if P["include_inlet"] else 0.0) + L_comp + L_comb_axial + L_turb + L_dif
     dims.update(L_engine=round(L_eng, 3), D_case_max=round(D_case_max, 3), combustor=dict(kind=comb["kind"], L=round(cgeo["L"], 3),
-                                                                                         D=round(cgeo["D"], 3)))
+                                                                                         D=round(cgeo["D"], 3), L_in_engine=round(L_comb_axial, 3)),
+                supports=[dict(D=round(s["D"], 4), d_shaft=round(s["d_shaft"], 4), **({"oil_cast": True} if s.get("oil_cast") else {}))
+                          for s in supports], exh=exh, case_arch=spec.get("case_arch"), support=support, oil=oil)
     geom = dict(name=spec.get("name", spec.get("id", "?")), practice=pr_name, rows=rows, dims=dims,
                 bearings=spec.get("bearings", {"kind": "oil_pkg", "n_radial": 2 * n_spools, "n_thrust": n_spools}),
-                hx=spec.get("hx", []), frame=spec.get("frame"), P_shaft_kW=P_shaft / 1e3, eta_pct=spec.get("eta_pct"))
+                hx=spec.get("hx", []), frame=spec.get("frame"), P_shaft_kW=P_shaft / 1e3, eta_pct=spec.get("eta_pct"),
+                supports=supports, exh_alt=exh_alt)
     return geom
 
 
@@ -724,7 +940,7 @@ def raw_blocks(geom):
     rows = [dict(r) for r in geom["rows"]]
     m_rot = sum(r["mass_kg"] for r in rows if r["group"] == "rotor")
     P_kW = geom.get("P_shaft_kW") or 0.0
-    rows += block_bearings(geom.get("bearings") or {"kind": "oil_pkg"}, m_rot, P_kW)
+    rows += block_bearings(geom.get("bearings") or {"kind": "oil_pkg"}, m_rot, P_kW, geom.get("supports"))
     m_st = sum(r["mass_kg"] for r in rows if r["group"] == "static")
     rows.append(_row("крепёж", "static", A["k_fastener"] * m_st, A_BASIS["frames"]))
     for h in geom.get("hx") or []:
@@ -745,28 +961,67 @@ def evaluate(geom, K=None, sigma_log=None, cal=None):
         K = c["K"] if K is None else K
         sigma_log = c["sigma_log"] if sigma_log is None else sigma_log
     rows = raw_blocks(geom)
+    ea = geom.get("exh_alt")
+    d_st = ea["diffuser_row"]["mass_kg"] * (1 + A["k_fastener"]) if ea else 0.0
+    if ea and ea["now"] == "pkg" and V2_FIXES["exh_pkg_lower"]:
+        # нижняя граница пакетного варианта: диффузор уходит своей массой, доля K (невидимая блокам обвязка) остаётся - без K
+        rows.append(_row("выхлопной диффузор пакета: остающаяся доля K (нижняя граница)", "bearings", (K - 1.0) * d_st, A_BASIS["exh"],
+                         diffuser_kg=round(d_st, 1), K=round(K, 4)))
     s = sums(rows)
     eng = s["rotor"] + K * s["static"]
     hx_lo = sum(block_hx(h, 0)["mass_kg"] for h in geom.get("hx") or [])
     hx_hi = sum(block_hx(h, 2)["mass_kg"] for h in geom.get("hx") or [])
     core = eng + s["hx"] + s["bearings"]
     fr = geom.get("frame")
+    L_fr = (fr.get("L") or geom.get("dims", {}).get("L_engine", 3.0)) if fr else None
+    fk = (fr.get("kind") or "cradle") if fr else None
     m_frame = 0.0
     if fr:
-        L = fr.get("L") or geom.get("dims", {}).get("L_engine", 3.0)
-        r = block_cradle(L, core)
+        r = block_cradle(L_fr, core, fk)
         rows.append(r)
         m_frame = r["mass_kg"]
     tot = core + m_frame
     lo = eng * math.exp(-sigma_log) + hx_lo + s["bearings"]
     hi = eng * math.exp(sigma_log) + hx_hi + s["bearings"]
     if fr:
-        lo += block_cradle(fr.get("L") or geom.get("dims", {}).get("L_engine", 3.0), lo)["mass_kg"]
-        hi += block_cradle(fr.get("L") or geom.get("dims", {}).get("L_engine", 3.0), hi)["mass_kg"]
+        lo += block_cradle(L_fr, lo, fk)["mass_kg"]
+        hi += block_cradle(L_fr, hi, fk)["mass_kg"]
+    # v2 (model_fixes п. 13): двигатель без рамы - для сравнения с паспортом (Taurus 60 3290 кг - двигатель без рамы пакета);
+    # рама - отдельной строкой (оценка без калибровки, A_BASIS['cradle'])
+    eng_full = eng + s["bearings"]
     out = dict(name=geom.get("name"), practice=pr, K=K, sigma_log=sigma_log, groups_raw={k: round(v, 1) for k, v in s.items()},
-               engine_kg=round(eng, 1), hx_kg=round(s["hx"], 1), bearings_extra_kg=round(s["bearings"], 1), frame_kg=round(m_frame, 1),
+               engine_kg=round(eng, 1), engine_full_kg=round(eng_full, 1), core_kg=round(core, 1),
+               hx_kg=round(s["hx"], 1), bearings_extra_kg=round(s["bearings"], 1), frame_kg=round(m_frame, 1),
                total_kg=round(tot, 1), total_lo_kg=round(lo, 1), total_hi_kg=round(hi, 1),
                rows=[dict(r, mass_kg=round(r["mass_kg"] * (K if r["group"] == "static" else 1.0), 2)) for r in rows])
+    # v2: второй вариант границы поставки по выхлопу (решение владельца «считать оба варианта») - та же машина со своим
+    # диффузором или с пакетным: диффузор (× K, с крепежом 2 %) и его длина в раме
+    if ea:
+        # ревью 04.12.2026: пакетный вариант - вилка: нижняя граница (диффузор без доли K, exh_pkg_lower) и верхняя (× K)
+        lo_on = V2_FIXES["exh_pkg_lower"]
+        if ea["now"] == "own":                 # own -> pkg: минус диффузор
+            core_hi = core - K * d_st
+            core_lo = core - (d_st if lo_on else K * d_st)
+            core_own = core
+            L_alt = (L_fr if fr.get("L") else L_fr - ea["L_dif"]) if fr else None
+        else:                                  # pkg -> own: плюс диффузор (и минус строка остающейся доли K)
+            core_own = core - ((K - 1.0) * d_st if lo_on else 0.0) + K * d_st
+            core_hi = core - ((K - 1.0) * d_st if lo_on else 0.0)
+            core_lo = core
+            L_alt = (L_fr if fr.get("L") else L_fr + ea["L_dif"]) if fr else None
+        frm = (lambda c, L: block_cradle(L, c, fk)["mass_kg"] if fr else 0.0)       # noqa: E731
+        if ea["now"] == "own":
+            core_alt, core_alt_hi = core_lo, core_hi
+            fr_alt, fr_alt_hi = frm(core_lo, L_alt), frm(core_hi, L_alt)
+        else:
+            core_alt = core_alt_hi = core_own
+            fr_alt = fr_alt_hi = frm(core_own, L_alt)
+        out["exh_alt"] = dict(variant="pkg" if ea["now"] == "own" else "own", total_kg=round(core_alt + fr_alt, 1),
+                              total_kg_hi_bound=round(core_alt_hi + fr_alt_hi, 1),
+                              core_kg=round(core_alt, 1), frame_kg=round(fr_alt, 1), diffuser_kg=round(K * d_st, 1),
+                              diffuser_raw_kg=round(d_st, 1), L_dif=round(ea["L_dif"], 3), pkg_lower=lo_on)
+        if ea["now"] == "pkg":                 # верхняя граница самого пакетного варианта (× K)
+            out["pkg_hi"] = dict(total_kg=round(core_hi + frm(core_hi, L_fr), 1), core_kg=round(core_hi, 1))
     P = geom.get("P_shaft_kW")
     eta = geom.get("eta_pct")
     if P:
@@ -775,6 +1030,12 @@ def evaluate(geom, K=None, sigma_log=None, cal=None):
         out["eta_pct"] = eta
         out["kpd_per_t"] = round(kpd_per_tonne(eta, tot), 3)
         out["kpd_per_t_range"] = [round(kpd_per_tonne(eta, hi), 3), round(kpd_per_tonne(eta, lo), 3)]
+        out["kpd_per_t_noframe"] = round(kpd_per_tonne(eta, core), 3)
+        if ea:
+            out["exh_alt"]["kpd_per_t"] = round(kpd_per_tonne(eta, out["exh_alt"]["total_kg"]), 3)
+            out["exh_alt"]["kpd_per_t_hi_bound"] = round(kpd_per_tonne(eta, out["exh_alt"]["total_kg_hi_bound"]), 3)
+            if out.get("pkg_hi"):
+                out["pkg_hi"]["kpd_per_t"] = round(kpd_per_tonne(eta, out["pkg_hi"]["total_kg"]), 3)
     return out
 
 
@@ -796,17 +1057,24 @@ def pareto_front(items, eta_key="eta_pct", mass_key="total_kg"):
 
 # =========================================================================== калибровка
 def engine_model_parts(spec):
-    """(m_rot, m_static_raw, geom) двигателя по паспорту, без теплообменников и рамы"""
+    """(m_rot, m_static_raw, geom, m_fixed) двигателя по паспорту, без теплообменников и рамы; m_fixed - группа «bearings»
+    (v2: трубы масла и уплотнения, без K - A_BASIS['oil_K']; у магнитных - их строки)"""
     g = size_from_passport(spec)
     s = sums(raw_blocks(g))
-    return s["rotor"], s["static"], g
+    return s["rotor"], s["static"], g, s["bearings"]
+
+
+def _pred(p, K):
+    """масса двигателя по частям калибровки: ротор + K·неподвижная + без K (трубы масла и уплотнения v2)"""
+    r, s, f = (tuple(p) + (0.0,))[:3]
+    return r + K * s + f
 
 
 def fit_K(parts, masses):
-    """K практики: min Σ (ln(m_rot + K·m_st) - ln m)²; parts - [(m_rot, m_st)]"""
+    """K практики: min Σ (ln(m_rot + K·m_st + m_fix) - ln m)²; parts - [(m_rot, m_st)] или [(m_rot, m_st, m_fix)]"""
     def f(lk):
         K = math.exp(lk)
-        return sum((math.log(r + K * s) - math.log(mm)) ** 2 for (r, s), mm in zip(parts, masses))
+        return sum((math.log(_pred(p, K)) - math.log(mm)) ** 2 for p, mm in zip(parts, masses))
     res = minimize_scalar(f, bounds=(math.log(0.05), math.log(50.0)), method="bounded", options=dict(xatol=1e-10))
     return math.exp(res.x)
 
@@ -817,29 +1085,66 @@ def _stats(errs_log):
                 rms_pct=float(np.sqrt(np.mean(np.expm1(e) ** 2)) * 100))
 
 
+def cal_mass(e):
+    """масса двигателя машины калибровки, кг: принятая mass_kg; при V2_FIXES['taurus70_lb'] = False - напечатанная в источнике
+    (mass_kg_printed, если запись её хранит: Taurus 70 5630 кг) - так калибровка шага 1 воспроизводится (A_BASIS['k_cal'])"""
+    if not V2_FIXES["taurus70_lb"] and e.get("mass_kg_printed") is not None:
+        return float(e["mass_kg_printed"])
+    return float(e["mass_kg"])
+
+
+def _alt_mass(e):
+    """другая кандидатура массы машины с конфликтом источника (mass_choice): при принятой - альтернативная, и наоборот"""
+    ch = e.get("mass_choice")
+    if not ch:
+        return None
+    return float(ch["alt_kg"] if cal_mass(e) == float(ch["accepted_kg"]) else ch["accepted_kg"])
+
+
+def _loo_rows(parts, ms):
+    """K по всем, K без i-й машины и прогноз i-й (исключение по одной): [(K_i, прогноз_i, ошибка_лог_i)], K"""
+    K = fit_K(parts, ms)
+    rows = []
+    for i in range(len(ms)):
+        Ki = fit_K(parts[:i] + parts[i + 1:], ms[:i] + ms[i + 1:])
+        p = _pred(parts[i], Ki)
+        rows.append((Ki, p, math.log(p) - math.log(ms[i])))
+    return K, rows
+
+
 def calibrate(db):
     engines = [e for e in db["engines"] if e["use"] == "calibration"]
-    out = dict(per_practice={}, table=[])
+    out = dict(per_practice={}, table=[],
+               basis=("масса двигателя без рамы: строка паспорта 'Gas Turbine Assembly' (двигатель с камерой, без пускового устройства, "
+                      "рамы и маслосистемы пакета) - против модели ротор + K·неподвижная + трубы и уплотнения (без рамы и "
+                      "теплообменников); A_BASIS['k_cal']"),
+               v2_date="2026-12-04", taurus70_lb=V2_FIXES["taurus70_lb"])
     parts_all = {}
     for e in engines:
-        r, s, g = engine_model_parts(e)
-        parts_all[e["id"]] = (r, s, g)
+        r, s, g, fx = engine_model_parts(e)
+        parts_all[e["id"]] = (r, s, g, fx)
+
+    def _p3(eid):
+        r, s, _, fx = parts_all[eid]
+        return (r, s, fx)
     for pr in ("industrial", "aero"):
         es = [e for e in engines if e["practice"] == pr]
-        parts = [parts_all[e["id"]][:2] for e in es]
-        ms = [e["mass_kg"] for e in es]
+        parts = [_p3(e["id"]) for e in es]
+        ms = [cal_mass(e) for e in es]
         K = fit_K(parts, ms)
-        ins = [math.log(r + K * s) - math.log(mm) for (r, s), mm in zip(parts, ms)]
+        ins = [math.log(_pred(p, K)) - math.log(mm) for p, mm in zip(parts, ms)]
         loo, rows = [], []
         for i, e in enumerate(es):
             Ki = fit_K(parts[:i] + parts[i + 1:], ms[:i] + ms[i + 1:])
-            r, s = parts[i]
-            pred = r + Ki * s
+            r, s, fx = parts[i]
+            pred = _pred(parts[i], Ki)
             loo.append(math.log(pred) - math.log(ms[i]))
             lo, hi = e.get("mass_range_kg", [ms[i], ms[i]])
             rows.append(dict(id=e["id"], name=e["name"], practice=pr, mass_kg=ms[i], mass_range_kg=[lo, hi], P_kW=e["P_kW"],
+                             **({"mass_kg_printed": e["mass_kg_printed"]} if e.get("mass_kg_printed") is not None else {}),
                              kW_per_kg=round(e["P_kW"] / ms[i], 3), rotor_kg=round(r, 1), static_raw_kg=round(s, 1),
-                             rotor_share_pct=round(100 * r / (r + K * s), 1), pred_insample_kg=round(r + K * s, 1),
+                             fixed_noK_kg=round(fx, 1), rotor_share_pct=round(100 * r / _pred(parts[i], K), 1),
+                             pred_insample_kg=round(_pred(parts[i], K), 1),
                              K_loo=round(Ki, 4), pred_loo_kg=round(pred, 1), err_loo_pct=round(100 * (pred / ms[i] - 1), 1),
                              within_source_range=bool(lo * 0.999 <= pred <= hi * 1.001),
                              dims=parts_all[e["id"]][2]["dims"]))
@@ -847,20 +1152,20 @@ def calibrate(db):
                                        machines=[e["id"] for e in es])
         out["table"] += rows
     # одна K на все машины (без деления на практику) - показать, что практика нужна
-    pr_all = [parts_all[e["id"]][:2] for e in engines]
-    ms_all = [e["mass_kg"] for e in engines]
+    pr_all = [_p3(e["id"]) for e in engines]
+    ms_all = [cal_mass(e) for e in engines]
     K1 = fit_K(pr_all, ms_all)
     loo1 = []
     for i in range(len(engines)):
         Ki = fit_K(pr_all[:i] + pr_all[i + 1:], ms_all[:i] + ms_all[i + 1:])
-        loo1.append(math.log(pr_all[i][0] + Ki * pr_all[i][1]) - math.log(ms_all[i]))
+        loo1.append(math.log(_pred(pr_all[i], Ki)) - math.log(ms_all[i]))
     out["single_K_all"] = dict(K=round(K1, 4), loo=_stats(loo1), note="одна K без деления на практику - для сравнения")
     # наивные модели: m = a·P^b и m = P/q (по практике), LOO
     base = {}
     for pr in ("industrial", "aero"):
         es = [e for e in engines if e["practice"] == pr]
         P = np.array([e["P_kW"] for e in es], float)
-        M = np.array([e["mass_kg"] for e in es], float)
+        M = np.array([cal_mass(e) for e in es], float)
         lp, lm = np.log(P), np.log(M)
         e_pow, e_q = [], []
         for i in range(len(es)):
@@ -873,18 +1178,136 @@ def calibrate(db):
         base[pr] = dict(power_law=dict(a=float(math.exp(a)), b=float(b), loo=_stats(e_pow)),
                         const_specific=dict(kW_per_kg=float(math.exp(-np.mean(lm - lp))), loo=_stats(e_q)))
     out["baselines"] = base
-    # чувствительность: Taurus 70 = 5107 кг (фунты документа) вместо 5630 кг
+    # чувствительность (v2, п. 14): Taurus 70 - другая кандидатура источника (5630 кг напечатанных при принятых по фунтам 5107 кг)
     es = [e for e in engines if e["practice"] == "industrial"]
-    parts = [parts_all[e["id"]][:2] for e in es]
-    ms = [5107.0 if e["id"] == "taurus70_md" else e["mass_kg"] for e in es]
-    K_alt = fit_K(parts, ms)
-    loo_alt = []
-    for i in range(len(es)):
-        Ki = fit_K(parts[:i] + parts[i + 1:], ms[:i] + ms[i + 1:])
-        loo_alt.append(math.log(parts[i][0] + Ki * parts[i][1]) - math.log(ms[i]))
-    out["sensitivity_taurus70_5107"] = dict(K=round(K_alt, 4), loo=_stats(loo_alt),
-                                            note="Taurus 70: 11 260 lb = 5107 кг вместо напечатанных 5630 кг")
+    parts = [_p3(e["id"]) for e in es]
+    t70 = next(e for e in es if e["id"] == "taurus70_md")
+    alt = _alt_mass(t70) or (5107.0 if cal_mass(t70) != 5107.0 else 5630.0)
+    ms = [alt if e["id"] == "taurus70_md" else cal_mass(e) for e in es]
+    K_alt, rows_alt = _loo_rows(parts, ms)
+    out["sensitivity_taurus70_alt"] = dict(
+        mass_kg=alt, K=round(K_alt, 4), loo=_stats([r[2] for r in rows_alt]),
+        table=[dict(id=e["id"], mass_kg=m, pred_insample_kg=round(_pred(p, K_alt), 1), K_loo=round(r[0], 4), pred_loo_kg=round(r[1], 1),
+                    err_loo_pct=round(100 * math.expm1(r[2]), 1)) for e, p, m, r in zip(es, parts, ms, rows_alt)],
+        note=f"Taurus 70 = {alt:.0f} кг (другая кандидатура строки 'Gas Turbine Assembly 5630 kg (11,260 lb)') вместо принятых "
+             f"{cal_mass(t70):.0f} кг")
+    # только Taurus 60 - машина класса KV-3 (оценка снизу для K; не принята: одна машина, LOO невозможен)
+    t60 = next(i for i, e in enumerate(es) if e["id"] == "taurus60_md")
+    out["K_taurus60_only"] = dict(K=round(fit_K([parts[t60]], [cal_mass(es[t60])]), 4),
+                                  note="K по одному Taurus 60 (класс KV-3) - справочно, в модель не идёт")
     return out
+
+
+# --------------------------------------------------------------------------- связь K с правилом стенки (v2, п. 14)
+WALL_FACTORS = (0.8, 1.2)
+WALL_GRID = (0.25, 0.4, 0.6, 0.8, 1.0, 1.25, 1.5, 2.0)
+
+
+def wall_governing_share(geom):
+    """доли сырой неподвижной массы по члену стенки max(t_min, k_D·D, p·D/(2σ)), который её задаёт: оболочки и конусы - по
+    строке, опоры - по каждой опоре (масса ∝ D²·t), прочее (аппараты, жаровая труба, форсунки, крепёж, фланцы) - 'other'"""
+    acc = dict(t_min=0.0, k_D=0.0, p=0.0, other=0.0)
+    for r in raw_blocks(geom):
+        if r["group"] != "static":
+            continue
+        d = r["detail"]
+        if r["name"].startswith("опоры подшипников"):
+            pr = PROC[d["process"]]
+            ws = [D ** 2 * max(pr["t_min"], pr["k_D"] * D) for D in d["D"]]
+            for D, w in zip(d["D"], ws):
+                acc["k_D" if pr["k_D"] * D > pr["t_min"] else "t_min"] += r["mass_kg"] * w / sum(ws)
+        elif "t_mm" in d and "process" in d and d["process"] in PROC and not r["name"].startswith("камера: жаров") \
+                and not r["name"].startswith("картридж"):
+            pr = PROC[d["process"]]
+            D = d.get("D") or max(d.get("D1", 0.0), d.get("D2", 0.0))
+            tp = max(d.get("p_bar", 1.013) - 1.013, 0.0) * 1e5 * D / (2.0 * sigma_allow(d["mat"], d.get("T_C", 20.0)))
+            acc[max((pr["t_min"], "t_min"), (pr["k_D"] * D, "k_D"), (tp, "p"))[1]] += r["mass_kg"]
+        else:
+            acc["other"] += r["mass_kg"]
+    tot = sum(acc.values()) or 1.0
+    return {k: round(v / tot, 4) for k, v in acc.items()}
+
+
+def wall_rule_coupling(db):
+    """v2, model_fixes п. 14: согласование K с правилом стенки k_D·D (A_BASIS['k_cal']).
+    1) доли неподвижной массы машин калибровки по члену стенки; 2) правило стенки × f (k_D, t_min, k_flange - у всех способов
+    вместе и только у литья в песок): K перекалибруется по тем же машинам, LOO, и масса примеров KV-3 (frame3: песок, точное литьё
+    КНР, печать) с перекалиброванным K - «согласованная» чувствительность концепций к правилу стенки; 3) второй параметр вместе с K
+    (t_min или k_D песка по сетке WALL_GRID): лучший по выборке и LOO - показать, идентифицируется ли правило стенки по машинам"""
+    ind = [e for e in db["engines"] if e["use"] == "calibration" and e["practice"] == "industrial"]
+    ms = [cal_mass(e) for e in ind]
+    saved = copy.deepcopy(PROC)
+
+    def _restore():
+        PROC.clear()
+        PROC.update(copy.deepcopy(saved))
+
+    def _parts(es=ind):
+        return [(lambda r, s, g, f: (r, s, f))(*engine_model_parts(e)) for e in es]
+
+    def _examples(K):
+        out = {}
+        for proc in ("cast_sand", "cast_invest", "lpbf"):
+            g = size_from_passport(kv3_spec(process=None if proc == "cast_sand" else proc))
+            out[proc] = evaluate(g, K=K, sigma_log=0.0)["total_kg"]
+        return out
+    try:
+        share = {e["id"]: wall_governing_share(size_from_passport(e)) for e in ind}
+        P0 = _parts()
+        K0, rows0 = _loo_rows(P0, ms)
+        ex0 = _examples(K0)
+        pert = []
+        for key in ("k_D", "t_min", "k_flange"):
+            for scope in ("all", "cast_sand"):
+                for f in WALL_FACTORS:
+                    for pn, pv in PROC.items():
+                        if scope == "all" or pn == "cast_sand":
+                            pv[key] = saved[pn][key] * f
+                    Pk = _parts()
+                    Kk, rk = _loo_rows(Pk, ms)
+                    ex = _examples(Kk)
+                    ex_fixK = _examples(K0)
+                    _restore()
+                    pert.append(dict(param=key, scope=scope, factor=f, K=round(Kk, 4), K_ratio=round(Kk / K0, 4),
+                                     loo_rms_pct=round(_stats([r[2] for r in rk])["rms_pct"], 2),
+                                     err_insample_pct={e["id"]: round(100 * (_pred(p, Kk) / m - 1), 1) for e, p, m in zip(ind, Pk, ms)},
+                                     kv3_total_d_pct={k: round(100 * (ex[k] / ex0[k] - 1), 2) for k in ex},
+                                     kv3_total_d_pct_K_fixed={k: round(100 * (ex_fixK[k] / ex0[k] - 1), 2) for k in ex}))
+        two = []
+        for key in ("t_min", "k_D"):
+            grid = []
+            for f in WALL_GRID:
+                PROC["cast_sand"][key] = saved["cast_sand"][key] * f
+                Pk = _parts()
+                _restore()
+                Kf = fit_K(Pk, ms)
+                grid.append(dict(factor=f, K=round(Kf, 4), parts=Pk,
+                                 rss_log=sum((math.log(_pred(p, Kf) / m)) ** 2 for p, m in zip(Pk, ms))))
+            best = min(grid, key=lambda x: x["rss_log"])
+            loo = []
+            for i in range(len(ind)):
+                def rss_wo(gr, i=i):
+                    pp = [p for j, p in enumerate(gr["parts"]) if j != i]
+                    mm = [m for j, m in enumerate(ms) if j != i]
+                    Kf = fit_K(pp, mm)
+                    return sum((math.log(_pred(p, Kf) / m)) ** 2 for p, m in zip(pp, mm)), Kf
+                gi = min(grid, key=lambda gr: rss_wo(gr)[0])
+                Ki = rss_wo(gi)[1]
+                loo.append(dict(id=ind[i]["id"], factor=gi["factor"], K=round(Ki, 4),
+                                err_pct=round(100 * (_pred(gi["parts"][i], Ki) / ms[i] - 1), 1)))
+            two.append(dict(param=key, grid=[dict(factor=g["factor"], K=g["K"], rss_log=round(g["rss_log"], 5)) for g in grid],
+                            best_factor=best["factor"], best_value=round(saved["cast_sand"][key] * best["factor"], 5),
+                            best_at_grid_edge=best["factor"] in (WALL_GRID[0], WALL_GRID[-1]), loo=loo,
+                            loo_rms_pct=round(float(np.sqrt(np.mean([(x["err_pct"] / 100.0) ** 2 for x in loo]))) * 100, 2)))
+    finally:
+        _restore()
+    return dict(governing_share=share, K=round(K0, 4), loo_rms_pct=round(_stats([r[2] for r in rows0])["rms_pct"], 2),
+                kv3_examples_kg={k: round(v, 1) for k, v in ex0.items()}, perturbations=pert, two_param=two,
+                note=("K и правило стенки литья в песок у машин калибровки почти вырождены: стенку задаёт в основном k_D·D, поэтому "
+                      "правка правила стенки без перекалибровки K (kv3_total_d_pct_K_fixed) завышает её влияние на концепции; "
+                      "согласованная чувствительность - kv3_total_d_pct (K перекалиброван). two_param: второй параметр стенки песка "
+                      "вместе с K по трём машинам; лучший на краю сетки или нефизичный - правило стенки по массам машин не "
+                      "идентифицируется, принят один параметр K"))
 
 
 # =========================================================================== проверки и примеры
@@ -903,15 +1326,22 @@ def _fleet_packages():
     return rows
 
 
-def kv3_spec(practice="industrial", **over):
-    """KV-3 простой цикл по frame3_point_results.json: 25,55 кг/с, π 4,49 × 3,007, вал 14 950 об/мин, осевая турбина 3 ступени"""
+def kv3_spec(practice="industrial", geom=True, **over):
+    """KV-3 простой цикл по frame3_point_results.json: 25,55 кг/с, π 4,49 × 3,007, вал 14 950 об/мин, осевая турбина 3 ступени.
+    geom=True (v2, model_fixes п. 17) - диаметры колёс D2, средний диаметр турбины и высота последней лопатки frame3 (та же
+    геометрия, что у моста блоки -> модель массы); geom=False - размерный путь модели массы (λ 0,68, ψ) - его проверка frame3_sizing"""
     p = json.load(open(F_FRAME3_POINT))
     cyc = p["cycle"]["frame3"]
     s1, s2 = p["stage1"], p["stage2"]
+    z = int(p["turbine"]["selected_z"])
+    opt = p["turbine"]["options"][str(z)]
+    c1, c2, tg = dict(type="C", sides=2, pi=s1["PR"]), dict(type="C", sides=1, pi=s2["PR"]), dict(type="A", n=z)
+    if geom:
+        c1["D2"], c2["D2"] = s1["D2_m"], s2["D2_m"]
+        tg.update(Dm=opt["Dm"], h_last=opt["stages"][-1]["h_exit_m"])
     spec = dict(id="kv3_simple", name="KV-3 простой (frame3)", practice=practice, P_kW=cyc["P_shaft_kW"], eta_pct=round(100 * cyc["eff_el"], 2),
                 m_air_kg_s=s1["m_total_kg_s"], PR=round(s1["PR"] * s2["PR"], 3), T_exh_C=cyc["EGT_C"],
-                comp=[dict(type="C", sides=2, pi=s1["PR"]), dict(type="C", sides=1, pi=s2["PR"])],
-                turb_gg=dict(type="A", n=int(p["turbine"]["selected_z"])), turb_pt=None, rpm_gg=s1["n_rpm"], rpm_pt=None,
+                comp=[c1, c2], turb_gg=tg, turb_pt=None, rpm_gg=s1["n_rpm"], rpm_pt=None,
                 combustor=dict(kind="annular", n_inj=12), bearings=dict(kind="oil_pkg", n_radial=2, n_thrust=1),
                 frame=dict(L=None))
     spec.update(over)
@@ -926,12 +1356,26 @@ def checks(db, cal):
     spec = dict(kg, T4_K=1150.0, combustor=dict(kind="silo", n_inj=1))
     g = size_from_passport(spec)
     ev = evaluate(g, cal=calk)
-    out["kg2_3_radial"] = dict(real_kg=kg["mass_kg"], pred_kg=ev["engine_kg"], band_kg=[ev["total_lo_kg"], ev["total_hi_kg"]],
-                               err_pct=round(100 * (ev["engine_kg"] / kg["mass_kg"] - 1), 1), dims=g["dims"],
+    out["kg2_3_radial"] = dict(real_kg=kg["mass_kg"], pred_kg=ev["engine_full_kg"], band_kg=[ev["total_lo_kg"], ev["total_hi_kg"]],
+                               err_pct=round(100 * (ev["engine_full_kg"] / kg["mass_kg"] - 1), 1), dims=g["dims"],
                                note="π 4,0 и T4 1150 K - оценка (в источнике нет); единственная найденная масса всё-радиальной промышленной машины")
+    # 1а. Taurus 60 (v2, model_fixes п. 13): масса двигателя без рамы против паспорта 3290 кг («Gas Turbine Assembly», TPS стр. 9);
+    # рама модуля модели - отдельно (оценка без калибровки), в сравнение с паспортом двигателя не входит
+    t60 = next((t for t in cal["table"] if t["id"] == "taurus60_md"), None)
+    if t60:
+        e60 = next(e for e in db["engines"] if e["id"] == "taurus60_md")
+        g60 = size_from_passport(e60)
+        fr60 = block_cradle(g60["dims"]["L_engine"], t60["pred_insample_kg"])["mass_kg"]
+        out["taurus60_engine"] = dict(real_engine_kg=t60["mass_kg"], model_engine_insample_kg=t60["pred_insample_kg"],
+                                      model_engine_loo_kg=t60["pred_loo_kg"],
+                                      err_insample_pct=round(100 * (t60["pred_insample_kg"] / t60["mass_kg"] - 1), 1),
+                                      err_loo_pct=t60["err_loo_pct"], model_frame_kg=round(fr60, 1), L_engine_m=g60["dims"]["L_engine"],
+                                      note="сравнение по массе двигателя без рамы (engine_full_kg = ротор + K·неподвижная + трубы и "
+                                           "уплотнения); рама модуля (0,08 опираемой + 60 кг/м, оценка) - отдельно и в паспортную "
+                                           "массу двигателя не входит")
     # 2. frame3: размеры по паспортному пути против геометрии frame3
     p = json.load(open(F_FRAME3_POINT))
-    g3 = size_from_passport(kv3_spec())
+    g3 = size_from_passport(kv3_spec(geom=False))
     out["frame3_sizing"] = dict(D2_model=[g3["dims"]["comp1"]["D2"], g3["dims"]["comp2"]["D2"]], D2_frame3=[p["stage1"]["D2_m"], p["stage2"]["D2_m"]],
                                 D2_err_pct=[round(100 * (g3["dims"]["comp1"]["D2"] / p["stage1"]["D2_m"] - 1), 1),
                                             round(100 * (g3["dims"]["comp2"]["D2"] / p["stage2"]["D2_m"] - 1), 1)],
@@ -1012,6 +1456,7 @@ def build():
     db = json.load(open(DB_FILE))
     t0 = datetime.datetime.now()
     cal = calibrate(db)
+    cal["wall_rule_coupling"] = wall_rule_coupling(db)     # v2, п. 14: согласование K с правилом стенки (A_BASIS['k_cal'])
     chk = checks(db, cal)
     ex = examples(cal)
     eng_db = []

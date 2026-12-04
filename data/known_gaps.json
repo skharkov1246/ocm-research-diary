@@ -37,6 +37,15 @@
       "impact": "Числа столбца «воспроизведение» нельзя получить командой текущего кода. Текущий код даёт их аналоги в полях meta: ER_point, P_scale, life_h_raw, life_extrap, x_ngv, x_rot, ca_exit; прежний режим степени расширения — TURB_V2_ER_MODE=power.",
       "resolution": "Оставить с этой пометкой: исправленный код и тесты на каждую находку — в репозитории.",
       "noted": "2026-12-04"
+    },
+    {
+      "id": "gtu-process-v2-scratch-scripts",
+      "reference": "routes/gtu/process/README.md",
+      "cited_in": "routes/gtu/process/README.md (раздел «v2 (03.12.2026)»: числа «у скольких стало хуже» шагов 0-6 и подраздел «Ревью 04.12.2026»)",
+      "what_happened": "Сравнения элит архивов (2466 элит base_now / baseline_all) выполнены рабочими скриптами сессий в scratchpad: baseline.py, replay.py, fix_worse.py, rule_worse.py, search_share.py, gene_worse.py, front_stats.py, k_eval.py, k_compare.py, ksplit_eval.py (шаги 0-6), fx_eval.py, fx_cmp.py, hr_cmp.py (ревью 04.12.2026). В репозиторий они не вошли: читают эфемерные выгрузки архивов AWS и мини-архивов (геномы элит), которых в репозитории нет.",
+      "impact": "Числа «было -> стало» и «хуже у N» нельзя повторить одной командой из репозитория. Каждое исправление стоит за переключателем (process_eval.v2_rule_switches, mass_model.V2_FIXES, process_space.V2_SIMPLE_TRL8, heat_recovery.V2_*): при всех выключенных код повторяет прежний (0 отличий на 2466 элитах - проверено), а эталонные элиты каждого исправления закреплены тестами test_process.py (test_v2rv_*) с числами «было» и «стало».",
+      "resolution": "Оставить с пометкой до следующего прогона AWS v2: сводки process_aws_v2_*_KV-*.json войдут в репозиторий, по ним сравнения можно будет повторить скриптом в routes/gtu/process.",
+      "noted": "2026-12-04"
     }
   ]
 }

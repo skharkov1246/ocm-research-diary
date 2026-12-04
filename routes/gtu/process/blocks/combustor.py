@@ -29,6 +29,13 @@ T3_PREMIX_MAX = 650.0     # °C, воздух на входе камеры пр�
 #                           прецедент - Mercury 50: рекуператор и бедная камера, NOx 5 ppm, паспорт fleet; температура на входе
 #                           его камеры не опубликована)
 T3_CAT_MIN = 723.0        # K, вход катализатора без предгорелки (combustor/README: бедная предгорелка до 723 K - порог, оценка)
+# v2 (03.12.2026), план рычагов упрощения, model_fixes п. 12: выбросы - не только на 100 %, а на всех нагрузках целей
+# targets.json (nox_gas, co_gas: 50 и 100 %; «also» - 30-50 %); 75 % в уровне 0 камеры не считалась (combustor/comb_crn.LOADS
+# 1,0 / 0,5 / 0,3) - «нет данных», показывается отдельно; срыв пламени (burnt = False) на любой посчитанной нагрузке - отказ
+# (targets.json load_range: устойчивое горение 0-100 %, kind hard): раньше погасшая зона считалась удовлетворяющей нормам.
+V2_COMB = True
+LOADS_L0 = (100, 50, 30)          # нагрузки уровня 0 камеры (comb_crn.LOADS), %
+LOADS_NODATA = (75,)              # нагрузки, которых в уровне 0 камеры нет
 
 
 def l0():
@@ -136,11 +143,53 @@ def rules(C, ch):
                       text="повторный подогрев - вторая камера: топливо делится между камерами; без второго регулирующего клапана - "
                            "только пассивным делением (дроссель), не проверено"))
     key, b = best_pair(C)
-    if b is not None:
+    if b is not None and V2_COMB:
+        R += _rules_loads(key, b)
+    elif b is not None:
         R.append(dict(code="nox_gas", hard=False, ok=b["NOx_100"] <= tg["nox"], val=round(b["NOx_100"], 2), lim=tg["nox"], group="выбросы",
                       text=f"NOx на 100 % лучшего варианта {key} уровня 0 камеры (targets.json nox_gas 9 ppm)"))
         R.append(dict(code="co_gas", hard=False, ok=b["CO_100"] <= tg["co"], val=round(b["CO_100"], 2), lim=tg["co"], group="выбросы",
                       text=f"CO на 100 % лучшего варианта {key} уровня 0 камеры (targets.json co_gas 15 ppm)"))
+    return R
+
+
+def targets_loads():
+    """цели выбросов по нагрузкам из targets.json: [(код, вещество, предел ppm, нагрузки %)] и диапазон устойчивого горения"""
+    d = T.load_json(T.F_COMB_TARGETS)
+    tg = {t["id"]: t for t in d["targets"]}
+    out = []
+    for gid, sp in (("nox_gas", "NOx"), ("co_gas", "CO")):
+        t = tg[gid]
+        out.append((gid, sp, float(t["target"]["max"]), [int(x) for x in t["target"]["load_pct"]]))
+        if t.get("also"):
+            out.append((gid.split("_")[0] + "_low", sp, float(t["also"]["max"]), [int(x) for x in t["also"]["load_pct"]]))
+    stable = tg["load_range"]["target"]["stable_pct"]
+    return out, (float(stable[0]), float(stable[1]))
+
+
+def _rules_loads(key, b):
+    """v2 (п. 12): выбросы на нагрузках целей и срыв пламени по варианту уровня 0 камеры b"""
+    R = []
+    tl, stable = targets_loads()
+    have = {L: i for i, L in enumerate(LOADS_L0)}
+    for code, sp, lim, loads in tl:
+        vals = [(L, b.get(f"{sp}_{L}")) for L in loads if L in have and b.get(f"{sp}_{L}") is not None]
+        nodata = [L for L in sorted(set(loads) | set(x for x in LOADS_NODATA if min(loads) <= x <= max(loads))) if L not in have]
+        if not vals:
+            continue
+        Lw, vw = max(vals, key=lambda z: z[1])
+        R.append(dict(code=code, hard=False, ok=vw <= lim, val=round(vw, 2), lim=lim, group="выбросы", load=Lw,
+                      by_load={str(L): round(v, 2) for L, v in vals}, no_data=nodata,
+                      text=f"{sp} наибольший на {', '.join(str(L) for L, _ in vals)} % ({Lw} %) лучшего варианта {key} уровня 0 камеры, "
+                           f"ppm при 15 % O2 (targets.json {code.split('_')[0]}: {lim:g} ppm на {loads[0]}-{loads[-1]} %)"
+                           + (f"; {', '.join(str(x) for x in nodata)} % - нет данных уровня 0 камеры" if nodata else "")))
+    burnt = list(b.get("burnt") or [])
+    out_loads = [L for L, ok in zip(LOADS_L0, burnt) if not ok and stable[0] <= L <= stable[1]]
+    if burnt:
+        R.append(dict(code="comb_flameout", hard=True, ok=not out_loads, val=len(out_loads), lim=0, group="камера",
+                      loads_out=out_loads, text=f"срыв пламени лучшего варианта {key} уровня 0 камеры на "
+                                                f"{', '.join(str(x) for x in out_loads) or '-'} % (burnt; targets.json load_range: устойчивое "
+                                                f"горение {stable[0]:g}-{stable[1]:g} %, жёсткая цель)"))
     return R
 
 
@@ -160,7 +209,8 @@ def report(C, ch, PRb_obj):
     if b is not None:
         out["comb_l0_best"] = dict(key=key, idx=b.get("idx"), dp_comb=b["dp_comb"], D_m=b["D_comb"], L_m=b["L_comb"], mass_kg=b["m_comb"],
                                    parts=b["parts"], NOx_ppm=[b["NOx_100"], b["NOx_50"], b.get("NOx_30")],
-                                   CO_ppm=[b["CO_100"], b["CO_50"], b.get("CO_30")], T_metal_max_K=b["T_metal_max_K"],
+                                   CO_ppm=[b["CO_100"], b["CO_50"], b.get("CO_30")], loads_pct=list(LOADS_L0),
+                                   burnt=b.get("burnt"), no_data_loads_pct=list(LOADS_NODATA), T_metal_max_K=b["T_metal_max_K"],
                                    hard_ok=b["hard_ok"], source="combustor/l0_aws/comb_l0_KV-3_n262144_results.json")
     if sch:
         out["comb_l0_scheme"] = dict(variants=sch["total"], feasible=sch["ok"], hard_ok=sch["hard_ok"], dp_min=sch.get("dp_min"),

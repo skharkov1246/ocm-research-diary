@@ -19,6 +19,7 @@ import time
 
 from . import _track as T
 from . import chain, combustor, compat, compressor, fuel, hx, shaft, turbine
+from . import concept as _concept
 from .concept import label, normalize, stage_types, to_funnel
 
 RULE_GROUP_SECONDARY = ("выбросы",)      # не отсеивают: ни одна схема уровня 0 камеры не выполняет цели выбросов
@@ -57,6 +58,8 @@ def funnel_pass(C, tgt, pgain=0.0):
             if p["r"]["pt"]:
                 npt = turbine.npt_auto(C, p["r"]["pt"]["w"], fc["kUpt"] * FS.U_PT_MAX)
             fc = to_funnel(C, tgt, nt=nt, npt=npt, pgain=pgain)
+            if _concept.M2_AUTO and FS.V2_RULES["m2"]:
+                nt, npt, fc = _m2_auto(C, tgt, fc, nt, npt, pgain)
     sol = L0.solve(fc, tgt)
     note = "воронка: funnel_l0.solve (быстрый цикл quick_perf, геометрия derive, поправки КПД corrections)"
     if sol["g"] is not None and sol["perf"]["ok"]:
@@ -66,6 +69,28 @@ def funnel_pass(C, tgt, pgain=0.0):
         etas = _nominal_etas(fc)
         note = f"воронка не построила решение ({sol.get('fail')}); КПД - номинальные формулы воронки (eta_comp, eta_axial / U/C0)"
     return fc, sol, etas, nt, npt, note
+
+
+def _m2_auto(C, tgt, fc, nt, npt, pgain):
+    """v2 (п. 3): число ступеней «auto» осевой турбины газогенератора и силовой турбины растёт (до 3), пока наибольшее число
+    Маха за сопловым аппаратом выше funnel_space.M2_MAX (ступени - funnel_space.turb_stages по быстрому циклу)"""
+    FS = T.FS()
+    t = C["turbine"]
+    for _ in range(4):
+        p = FS.quick_perf(fc, tgt)
+        if not p["ok"]:
+            break
+        ts = FS.turb_stages(fc, p)
+        up = False
+        m2g, m2p = FS.m2_max(ts["gg"]), FS.m2_max(ts["pt"])
+        if t["nt"] == "auto" and t["type"] == "О" and nt < 3 and m2g is not None and m2g > FS.M2_MAX:
+            nt, up = nt + 1, True
+        if C["rotors"] == 2 and t["npt"] == "auto" and npt < 3 and m2p is not None and m2p > FS.M2_MAX:
+            npt, up = npt + 1, True
+        if not up:
+            break
+        fc = to_funnel(C, tgt, nt=nt, npt=npt, pgain=pgain)
+    return nt, npt, fc
 
 
 HS_GRID = 10                # точек сетки частоты быстроходного вала в окне shaft.HS_RATIO (лог-равномерно)
@@ -125,6 +150,7 @@ def _patched_perf(perf, ch, C, G, EGT, eff, w):
         r["t"].update(T_out=last["T_out"], p_out=last["p_out"], m=last["m"])
     elif r.get("pt"):
         r["pt"].update(T_out=last["T_out"], p_out=last["p_out"], m=last["m"], T_in=last["T_in"], p_in=last["p_in"])
+        r["pt"]["w"] = last["w"]          # v2: работа СТ - цепочки, согласованно с её T_in, p_in (ступени, M2, ресурс; прежде не читалась)
     p.update(r=r, G=G, EGT=EGT, eta_th=eff, w=w / 1e3, T2=ch["T2"] - 273.15,
              T5=(ch["T_rec_in"] if ch["T_rec_in"] else ch["T_turb_exit"]) - 273.15)
     return p
@@ -139,10 +165,158 @@ def _pp_set(items, key, state, value, note):
         items[key] = dict(state=state, value=value, weight=it["weight"], note=note + ("; " + it["note"] if it.get("note") else ""))
 
 
+# v2 (03.12.2026), план рычагов упрощения, model_fixes п. 16: «нет данных» - не частичное соответствие. Модель воронки
+# (plugplay_model.STATE) засчитывает «нет данных» как 0,6 - как переходник; здесь такие интерфейсы показываются отдельно
+# (no_data, их доля веса no_data_w), а в балл входят нижней границей PNP_NODATA_VALUE 0,2 (наименьшее не блокирующее состояние,
+# «переделка»); верхняя граница балла (score_hi) - с 1,0 («сохраняется»). «Нет данных» также: опоры и рама одноядерного
+# двигателя без вынесенного рекуператора (модель ставит «переходник», а точек опор пакета во флоте нет - fleet без полей
+# опор) и выхлоп при пакетном диффузоре (ген exh: вход диффузора пакета неизвестен - «нужны размеры пакета»).
+V2_PNP_NODATA = True
+PNP_NODATA_VALUE = 0.2
+
+# v2 (03.12.2026), рычаги упрощения (levers_plan.json ranked; README process, «v2: гены рычагов и фронт»): переключатели правил и
+# поправок, все по умолчанию включены; сами гены (process_space conn / oil / support / mount / hotcase / fuelman / npt / foil /
+# forge) по умолчанию - «как сейчас». Все выключены - числа до этого шага (при генах «как сейчас»).
+V2G = dict(
+    conn_rule=True,     # pnp-1: хомутовые быстроразъёмы - корпус D <= CLAMP_D_MAX без горизонтального разъёма (иначе отказ conn_clamp)
+    oh_rule=True,       # bearings-3: консольная турбина ГГ - nt <= 2 или радиальная (иначе отказ oh_compact); флаг «нужна роторная динамика»
+    pnp_ecu=True,       # pnp-3: свой регулятор в картридже - «САУ» 0,6 при магнитных подшипниках без свободной СТ
+    pnp_start=True,     # pnp-2а: стартёр пакета на коробке приводов ГГ - «пуск» 0,6 при свободной СТ и E/E0 <= 1,5 (process_eval)
+    mount_pnp=True,     # pnp-4: лапы - «опоры и рама» 1,0 только при точках опор пакета во флоте (tgt mounts; сейчас их нет)
+    gg_governor=True,   # pnp-3: регулятор газогенератора свободной СТ на масле - 30 кг (process_eval) и 1 деталь
+    trl_new=True,       # ревью 04.12.2026: записи TRL одноступенчатой СТ (5) и литого коллектора топлива (6)
+)
+# v2, ревью 04.12.2026 (решение владельца 03.12.2026 п. 3 «считать оба варианта»; levers_plan ranked structure-2): пакетный
+# диффузор - до размеров его входа в отбор идёт НИЖНЯЯ граница: выходной напор последней турбины не восстанавливается (доля
+# EXH_PKG_LOSS_F), масса диффузора снимается без доли K (mass_model V2_FIXES['exh_pkg_lower']); верхняя граница (то же
+# противодавление, диффузор × K) - в полях записи kpd_per_t_pkg_hi / kpd_per_t_exh_alt_hi. Второй вариант той же машины -
+# второй прогон цепочки (exh_alt_eff).
+V2_EXH_LOWER = True
+EXH_PKG_LOSS_F = 0.8         # доля динамического напора за последней турбиной, теряемая без своего диффузора (план structure-2:
+#                              «нижняя граница (диффузора нет, доля потерь f ≈ 0.8)»; база зачитывает напор почти целиком,
+#                              p_exh 1,02, q/P0 ≈ 0,10) - оценка
+FOIL_ROTOR_EXP_KG = 65.0     # лепестковые: опыт до 65 кг (флаг «вне опыта» выше); жёсткий предел - mass_model A foil_rotor_max_kg 150
+TRL_V2G = {
+    "консоль_2": (7, "консольная турбина газогенератора, 2 ступени (levers_plan ranked[4]: TRL 7) - оценка"),
+    "консоль_1": (8, "консольная турбина газогенератора, 1 ступень или радиальная (ranked[4]: радиальная - 8; осевая одноступенчатая "
+                     "приравнена) - оценка"),
+    "лепестковые": (4, "лепестковые газовые подшипники ротора газотурбинного двигателя (ranked[11]: TRL 4 по evid; прецедент "
+                       "150 мм / 65 кг - гибридный лепестково-магнитный подшипник на стенде)"),
+    # ревью 04.12.2026: варианты генов, у которых план даёт TRL ниже 9, а записи не было
+    "СТ_1": (5, "одноступенчатая свободная силовая турбина (ranked rotor-2: TRL <= 5, пока не проверено в SU2: M2 и КПД ступени) - оценка"),
+    "коллектор": (6, "литой коллектор топлива в корпусе камеры со сменными форсунками (ranked combustor-3: TRL 6-8 по описанию, не "
+                     "проверено; взята нижняя граница) - оценка"),
+}
+
+
+def exh_eta_penalty(C, fc, sol):
+    """снижение политропного КПД последней турбины без восстановления выходного напора (пакетный диффузор, нижняя граница):
+    EXH_PKG_LOSS_F·(φ·U)²/2 / Δh_s - как funnel_space.leaving_loss (φ·U - осевая скорость за ротором; у радиальной турбины - та же
+    оценка по φ концепции). Возврат (ключ турбины 'gg' | 'pt', Δη) или (None, 0)"""
+    perf = (sol or {}).get("perf")
+    if not perf or not perf.get("ok"):
+        return None, 0.0
+    if C["rotors"] == 2 and perf["r"].get("pt"):
+        key, phi, U, w, eta = "pt", fc["phipt"], perf["Upt"], perf["r"]["pt"]["w"], perf["eta_pt"] or T.FS().ETA_NOM["pt"]
+    else:
+        key, phi, U, w, eta = "gg", fc["phit"], perf["Ut"], perf["r"]["t"]["w"], perf["eta_gg"]
+    return key, EXH_PKG_LOSS_F * (phi * U) ** 2 / 2.0 / max(w / max(eta, 0.3), 1.0)
+
+
+def _etas_exh(etas, pen, on):
+    if not on or not pen[0]:
+        return etas
+    e = dict(etas)
+    e[pen[0]] = e[pen[0]] - pen[1]
+    return e
+
+
+def v2g_inputs(C, tgt, bom, sv, pp, mk):
+    """v2: поправки ведомости, модулей обслуживания и интерфейсов по генам рычагов (по умолчанию генов - без изменений)"""
+    b = C["build"]
+    foil = b.get("bear") == "лепестковые"
+    bom = dict(bom, hot_mono=b.get("hotcase") == "моноблок", fuel_cast=b.get("fuelman") == "литой коллектор",
+               oil_cast=b.get("oil") == "литые каналы",
+               gg_governor=bool(V2G["gg_governor"] and C["rotors"] == 2 and b.get("bear") == "масло"))
+    if b.get("fuelman") == "литой коллектор" or foil:
+        mods = []
+        for m in sv["modules"]:
+            if foil and m["name"] == "контроллер магнитных подшипников":
+                continue                                # лепестковым контроллер не нужен
+            if b.get("fuelman") == "литой коллектор" and m["name"] == "камера":
+                m = dict(m, pipes=1)                    # коллектор в корпусе камеры: один подвод газа вместо трубки на форсунку
+            mods.append(m)
+        sv = dict(sv, modules=mods, amb=bool(sv.get("amb")) and not foil)
+    return bom, sv, pp, mk
+
+
+def v2g_rules(C, g2, nt):
+    """v2: правила совместимости генов рычагов (жёсткие) и флаги (мягкие: в warnings, выполнимость не меняют)"""
+    PM = T.PM()
+    b, t = C["build"], C["turbine"]
+    out = []
+    if V2G["conn_rule"] and b.get("conn") == "быстроразъём":
+        D = float(g2["D_case"])
+        split = b.get("case") == "разъём" or (b.get("case_make") != "печать" and D > PM.SPLIT_D)
+        out.append(dict(code="conn_clamp", hard=True, ok=(D <= PM.CLAMP_D_MAX + 1e-9) and not split, val=round(D, 4), lim=PM.CLAMP_D_MAX,
+                        group="сборка", text=f"хомутовые быстроразъёмы: корпус D <= {PM.CLAMP_D_MAX} м без горизонтального разъёма "
+                                             f"(литой корпус больше {PM.SPLIT_D} м - с разъёмом)"))
+    if b.get("support") == "консольная":
+        if V2G["oh_rule"]:
+            out.append(dict(code="oh_compact", hard=True, ok=(t["type"] == "Р" or int(nt) <= 2), val=int(nt), lim=2, group="сборка",
+                            text="консольная турбина газогенератора: не больше 2 осевых ступеней или радиальная"))
+        out.append(dict(code="rotor_dynamics", hard=False, ok=False, group="сборка",
+                        text="нужна роторная динамика: консольный ротор (calculix-rotor, диаграмма Кэмпбелла) до принятия"))
+    if C["rotors"] == 2 and t.get("npt") == 1:
+        out.append(dict(code="pt1_su2", hard=False, ok=False, group="турбина",
+                        text="одноступенчатая силовая турбина: нужен SU2 (число Маха за сопловым аппаратом и КПД ступени)"))
+    return out
+
+
+def v2g_trl(C, nt):
+    """v2: записи TRL генов рычагов"""
+    b, t = C["build"], C["turbine"]
+    out = []
+    if b.get("support") == "консольная":
+        key = "консоль_1" if (t["type"] == "Р" or int(nt) <= 1) else "консоль_2"
+        out.append((f"опоры: {key.replace('_', ', ступеней ')}", *TRL_V2G[key]))
+    if b.get("bear") == "лепестковые":
+        out.append(("подшипники: лепестковые", *TRL_V2G["лепестковые"]))
+    if V2G["trl_new"] and C["rotors"] == 2 and t.get("npt") == 1:
+        out.append(("силовая турбина: 1 ступень (ген npt)", *TRL_V2G["СТ_1"]))
+    if V2G["trl_new"] and b.get("fuelman") == "литой коллектор":
+        out.append(("камера: литой коллектор топлива", *TRL_V2G["коллектор"]))
+    return out
+
+
 def plugplay_blocks(C, tgt, ppr):
     PP = T.PP()
     items = copy.deepcopy(ppr["items"])
     items = shaft.plugplay_fix(C, tgt, items)
+    no_data = list(ppr["no_data"])
+    b = C["build"]
+    if b.get("bear") == "лепестковые" and "масло" in items:
+        items["масло"] = dict(items["масло"], state="сохраняется", value=1.0,
+                              note="лепестковые газовые подшипники: двигателю масло не нужно")
+    it = items.get("САУ")
+    if (V2G["pnp_ecu"] and it and it["state"] == "переделка" and b.get("bear") == "магнит" and C["rotors"] == 1
+            and b.get("cores", 1) == 1 and C["combustor"]["scheme"] not in ("RDC", "ВР") and C["rotors"] <= tgt["rotors0"]):
+        items["САУ"] = dict(it, state="переходник", value=0.6,
+                            note="свой регулятор в картридже (pnp-3): контроллер магнитных подшипников в безопасной зоне, питание от "
+                                 "ИБП, сигналы готовности и отказа - на штатные входы пакета")
+    it = items.get("опоры и рама")
+    if V2G["mount_pnp"] and it and b.get("mount") == "лапы" and tgt.get("mounts") and it["state"] == "переходник":
+        items["опоры и рама"] = dict(it, state="сохраняется", value=1.0, note="лапы на штатных точках опор пакета (pnp-4)")
+    if V2_PNP_NODATA:
+        it = items.get("опоры и рама")
+        if it and it["state"] == "переходник" and not tgt.get("mounts"):
+            items["опоры и рама"] = dict(it, state="нет данных", note="точки опор пакета неизвестны (во флоте нет полей опор); " +
+                                         it.get("note", ""))
+        it = items.get("выхлоп")
+        if it and C["build"].get("exh") == "пакетный" and it["state"] != "невозможно":
+            items["выхлоп"] = dict(it, state="нет данных", note="диффузор пакета остаётся: размеры его входа неизвестны "
+                                                                "(нужны размеры пакета); " + it.get("note", ""))
+        no_data = [k for k, v in items.items() if v["state"] == "нет данных"]
     prep = C["fuel"]["prep"]
     if prep == "подогрев":
         _pp_set(items, "топливо", "переходник", 0.6, "подогреватель топлива на выхлопе, горячий газ к форсункам")
@@ -159,8 +333,15 @@ def plugplay_blocks(C, tgt, ppr):
         _pp_set(items, "топливо", "переходник", 0.6, "второй коллектор к межтурбинной камере")
         _pp_set(items, "САУ", "переделка", 0.2, "вторая камера: розжиг, деление топлива, защита")
     blocked = [k for k, v in items.items() if v["state"] == "невозможно"]
-    score = 0.0 if blocked else 10.0 * sum(PP.WEIGHTS[k] * v["value"] for k, v in items.items())
-    return dict(score=round(score, 3), blocked=blocked, no_data=ppr["no_data"], items=items)
+    if V2_PNP_NODATA:
+        val = lambda k, v, nd: nd if v["state"] == "нет данных" else v["value"]     # noqa: E731
+        score = 0.0 if blocked else 10.0 * sum(PP.WEIGHTS[k] * val(k, v, PNP_NODATA_VALUE) for k, v in items.items())
+        score_hi = 0.0 if blocked else 10.0 * sum(PP.WEIGHTS[k] * val(k, v, 1.0) for k, v in items.items())
+    else:
+        score = 0.0 if blocked else 10.0 * sum(PP.WEIGHTS[k] * v["value"] for k, v in items.items())
+        score_hi = score
+    return dict(score=round(score, 3), score_hi=round(score_hi, 3), blocked=blocked, no_data=no_data,
+                no_data_w=round(sum(PP.WEIGHTS[k] for k in no_data), 3), items=items)
 
 
 # =========================================================================== главный вызов
@@ -182,11 +363,17 @@ def evaluate(concept, detail=False):
     if given:
         eta_note = "задано в концепции (калибровка / сверка); геометрия - воронка"
     PRb_obj = combustor.PRb(C, float(C["turbine"]["t41"]))
-    ch = chain.run(chain_spec(C, etas, PRb_obj))
+    C["turbine"]["nt_used"] = nt                                   # число охлаждаемых ступеней K2 - не больше ступеней (v2)
+    pkg = C["build"].get("exh") == "пакетный"
+    pen = exh_eta_penalty(C, fc, sol) if V2_EXH_LOWER else (None, 0.0)
+    ch = chain.run(chain_spec(C, _etas_exh(etas, pen, pkg), PRb_obj))
     if ch.get("ok") and callable(PRb_obj) and not given:          # рост давления: КПД воронки при том же p4/p3
         fc, sol, etas_f, nt, npt, eta_note = funnel_pass(C, tgt, pgain=ch["PRb"] - 1.0)
         etas = etas_f
-        ch = chain.run(chain_spec(C, etas, PRb_obj))
+        C["turbine"]["nt_used"] = nt
+        pen = exh_eta_penalty(C, fc, sol) if V2_EXH_LOWER else (None, 0.0)
+        ch = chain.run(chain_spec(C, _etas_exh(etas, pen, pkg), PRb_obj))
+    ch_alt = chain.run(chain_spec(C, _etas_exh(etas, pen, not pkg), PRb_obj)) if (ch.get("ok") and pen[0]) else None
     delta = fuel.reform_delta(C)
     C["turbine"]["nt_used"], C["turbine"]["npt_used"] = nt, (npt if C["rotors"] == 2 else 0)
     out = dict(name=label(C), kv=C["kv"], package=dict(model=tgt0["model"], variant=tgt0["variant"], P_shaft_kW=tgt0["P_shaft_kW"],
@@ -218,6 +405,13 @@ def evaluate(concept, detail=False):
                T3_C=round(ch["T3"] - 273.15, 2), T_rec_in_C=round(ch["T_rec_in"] - 273.15, 2) if ch["T_rec_in"] else None,
                T_turb_exit_C=round(ch["T_turb_exit"] - 273.15, 2), fuel_kg_s=round(G * ch["fuel"], 5),
                P_shaft_kW=P, P_el_kW=round(P * k_el, 1), water_t_h=round(G * delta["water_t_h_per_kgs"], 3) if delta else 0.0)
+    # второй вариант границы поставки по выхлопу (решение владельца 03.12.2026 п. 3): КПД той же машины с другим диффузором
+    e_alt = (ch_alt["eff"] + d_eff) if (ch_alt and ch_alt.get("ok")) else eff
+    out["exh_alt_eff"] = dict(variant="свой" if pkg else "пакетный", eff_el=round(e_alt * k_el * 100, 3),
+                              d_eta_last=round(pen[1], 5) if pen[0] else 0.0, turbine=pen[0], loss_f=EXH_PKG_LOSS_F if V2_EXH_LOWER else 0.0,
+                              basis="пакетный - нижняя граница: выходной напор последней турбины не восстанавливается (доля потерь "
+                                    f"{EXH_PKG_LOSS_F}, оценка; levers_plan structure-2)" if V2_EXH_LOWER else
+                                    "пакетный - при том же противодавлении (верхняя граница)")
     # ---------------------------------------------------------------- допуск пакета (стык)
     soft = T.PP().SOFT
     G_cap = tgt0["G0"] * (1 + soft["alpha"])
@@ -251,12 +445,22 @@ def evaluate(concept, detail=False):
     sz = hx.sizes(C, ch, G)
     if g2 is not None and C["hx"]["recup"]:
         g2["rec"] = hx.funnel_rec(C, sz, g2.get("rec"))
+    if g2 is not None and turbine.V2_STAGES_CHAIN:                # v2, ревью: ступени турбин по сечениям цепочки (M2, AN², ресурс)
+        try:
+            perf2["turb_stages"] = turbine.chain_stages(C, fc, perf2, g2, ch, G)
+        except (ValueError, ZeroDivisionError, OverflowError) as e:
+            rules.append(dict(code="turb_stages", hard=True, ok=False, group="воронка", text=f"ступени турбины не строятся: {e}"))
+            g2 = None
     if g2 is not None:
         for r in FS.check(fc, tgt, perf2, g2):
             if r["code"] in ("recup_T", "T41_class"):          # свои: предел газа задаётся концепцией; T41 - в turbine.static_rules
                 continue
             rules.append(dict(r, hard=True, group="воронка"))
         rules += shaft.rules(C, tgt0, g2["n"])
+        lf = turbine.life_hot(C, fc, perf2, g2, ch, G)             # v2: ресурс горячей части по ступеням (LIFE_MIN)
+        out["life_hot"] = lf
+        rules += turbine.life_rules(C, lf)
+        rules += v2g_rules(C, g2, nt)
     # ---------------------------------------------------------------- теплообменники, IBC, добавочные узлы
     ibc_w = hx.ibc_wheel(C, ch, G, g2["n"] if g2 else tgt0["n_pkg"]) if C["hx"]["ibc"] else None
     hard_fail = [r for r in rules if r.get("hard") and not r["ok"] and r.get("group") not in RULE_GROUP_SECONDARY]
@@ -264,13 +468,14 @@ def evaluate(concept, detail=False):
     # ---------------------------------------------------------------- детали, обслуживание, Plug&Play, изготовимость, TRL
     if g2 is not None:
         bom, sv, pp, mk = FS.model_inputs(fc, tgt, perf2, g2)
+        bom, sv, pp, mk = v2g_inputs(C, tgt0, bom, sv, pp, mk)
         if C["hx"]["recup"] and C["hx"]["recup_make"] == "фольга":
             mk = dict(mk, techs=[x for x in mk["techs"] if x != "печать_рекуператор"])
         pr, sr, ppr, mr = PM.count(bom), SM.score(sv), T.PP().score(pp), MK.score(mk)
         ppb = plugplay_blocks(C, tgt0, ppr)
         n_eff_tot = pr["n_eff"] + aux["added"]
         trl_items = [(x, MK.TRL[x]["trl"], MK.TRL[x]["basis"]) for x in mk["techs"]]
-        trl_items += compressor.trl_items(C) + hx.trl_items(C) + shaft.trl_items(C)
+        trl_items += compressor.trl_items(C) + hx.trl_items(C) + shaft.trl_items(C) + v2g_trl(C, nt)
         tf, tfb = fuel.trl(C["fuel"]["prep"])
         if C["fuel"]["prep"] != "нет":
             trl_items.append((f"топливо: {C['fuel']['prep']}", tf, tfb))
@@ -284,7 +489,8 @@ def evaluate(concept, detail=False):
                             s_parts_engine=pr["score"], s_parts_total=round(PM.score_from_neff(n_eff_tot), 3),
                             source="funnel/parts_model.count (двигатель) + organic/cycles.parts (добавочные узлы, по 1 эфф. детали)")
         out["service"] = dict(score=sr["score"], heaviest=sr["heaviest"], steps=sr["steps"], tools=sr["tools"], wrongable=sr["wrongable"])
-        out["plugplay"] = dict(score=ppb["score"], blocked=ppb["blocked"], no_data=ppb["no_data"],
+        out["plugplay"] = dict(score=ppb["score"], score_hi=ppb["score_hi"], no_data_w=ppb["no_data_w"], blocked=ppb["blocked"],
+                               no_data=ppb["no_data"],
                                states={k: v["state"] for k, v in ppb["items"].items()}, pnp_cycles=aux["pnp"],
                                score_funnel_model=ppr["score"], water=bool(aux["water"]))
         out["make"] = dict(score=mr["score"], weeks=mr["weeks"], techs=mk["techs"])

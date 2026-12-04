@@ -165,6 +165,14 @@ def trim_summary(s, n=12):
     out["top_constrained"] = dict(rule=s["top_constrained"]["rule"], rows=s["top_constrained"]["rows"][:n])
     out["top_trl"] = dict(rule=s["top_trl"]["rule"], rows=s["top_trl"]["rows"][:n])
     out["pareto_global"] = dict(rule=s["pareto_global"]["rule"], rows=s["pareto_global"]["rows"][:25])
+    if s.get("pareto_parts"):       # v2 (03.12.2026): фронт «КПД на тонну - детали» и колено; сводки v1 его не имеют
+        pp = s["pareto_parts"]
+        out["pareto_parts"] = dict(rule=pp["rule"], knee=pp.get("knee"), rows=pp["rows"][:25], niches=pp.get("niches", [])[:6])
+        if pp.get("by_exh"):        # ревью 04.12.2026: фронт и колено по варианту диффузора (решение владельца 3)
+            out["pareto_parts"]["by_exh"] = {k: dict(v, rows=v["rows"][:15]) for k, v in pp["by_exh"].items()}
+            out["pareto_parts"]["front_p_capped"] = pp.get("front_p_capped")
+    if s.get("heat_recovery"):      # ревью: модуль утилизации тепла (решение владельца 2), отдельно от КПД на тонну
+        out["heat_recovery"] = dict(rule=s["heat_recovery"]["rule"], rows=s["heat_recovery"]["rows"][:n])
     out["best_by_descriptor"] = s["best_by_descriptor"]
     out["detail_top"] = s["detail_top"][:6]
     out["history"] = s["history"]
@@ -202,8 +210,8 @@ def main(argv=None):
                    grid=dict(names=PS.DESC_NAMES, bins=PS.DESC_BINS, n_cells=PS.N_CELLS, note=PS.DESC_NOTE),
                    make=PS.MAKE, ranges=PS.RANGES, space_hash=PS.space_hash()),
         evaluation=dict(extra_mass_basis=PE.A_EVAL["basis"], hybrid_mass_set=PE.HYBRID_SET, practice=PE.PRACTICE),
-        elites=dict(front_cap=PEL.FRONT_CAP, ops=PEL.OPS, sigma=PEL.SIGMA, p_feas_parent=PEL.P_FEAS_PARENT, tournament=PEL.TOURNAMENT,
-                    pnp_min_constrained=PEL.PNP_MIN, version=PEL.VERSION),
+        elites=dict(front_cap=PEL.FRONT_CAP, front_p_cap=PEL.FRONT_P_CAP, ops=PEL.OPS, sigma=PEL.SIGMA, p_feas_parent=PEL.P_FEAS_PARENT,
+                    tournament=PEL.TOURNAMENT, pnp_min_constrained=PEL.PNP_MIN, front_p_store=PEL.FRONT_P_STORE, version=PEL.VERSION),
         selfcheck=selfcheck(), roundtrip=roundtrip(), determinism=determinism(),
         runs=runs, observations=obs,
         inputs=dict(blocks_results=_sha(os.path.join(HERE, "blocks", "blocks_results.json")),

@@ -2083,6 +2083,17 @@ AN2_MAX = 6.03e7                         # м2·(об/мин)2: последня
 #                                          parts.turb3: AN² 6,028e7, σ в корне 469 МПа при 100 %, IN713C, T_rel 536 °C, запас к
 #                                          длительной прочности 1,41, при разгоне 120 % σ/σв 1,02) - предел до уровня 2 (оценка; P2)
 U_PT_MAX = 380.0                         # окружная скорость силовой турбины, м/с (gtu_explore.evaluate, gtu_family)
+# v2 (03.12.2026), план рычагов упрощения, model_fixes: п. 3 - число Маха за сопловым аппаратом каждой осевой ступени турбины
+# газогенератора и силовой турбины (раньше защищала только нагрузка «auto» process/blocks/concept.PSI_AUTO 1,6: ступень с
+# заданным числом ступеней проходила при M2 1,33); п. 18 - окружная скорость цельного колеса силовой турбины на периферии
+# (380 м/с - средний диаметр, у периферии около 500 м/с). Переключатели - чтобы мерить «до» и «после» на одном коде.
+M2_MAX = 1.20                            # frame3_point A["m2_max"]; funnel_l1.M2T_MAX (уровень 1)
+V2_RULES = dict(m2=True, pt_utip=True, ansq_stages=True)
+# v2, ревью 04.12.2026: ansq_stages - AN² турбины газогенератора и СТ по каждой ступени axial_stages (статическая плотность за
+# ротором, тот же метод, что frame3_point.turbine_stages, по которому снят предел AN2_MAX 6,03e7), а не по последней ступени derive
+# (плотность по полным параметрам выхода, AN² меньше на 0-14 %, больше до 20 %): один источник AN² для правила и для напряжения
+# в корне лопатки ресурса (process/blocks/turbine.life_hot). Действует только при ступенях по сечениям цепочки блоков (перебор
+# процесса, perf["turb_stages"]["chain"]); уровень 0 воронки и радиальная турбина - AN² derive, как прежде.
 
 
 def _sig6(x):
@@ -2095,6 +2106,99 @@ def _sig6(x):
 def _rule(code, ok, val=None, lim=None, text=""):
     f = (lambda x: [_sig6(float(v)) for v in x] if isinstance(x, (list, tuple)) else (_sig6(float(x)) if isinstance(x, float) else x))
     return dict(code=code, ok=bool(ok), val=f(val), lim=f(lim), text=text)
+
+
+def axial_stages(T0in, p0in, b, w_tot, nst, U, phi, eta_p, p_exit, m=None, n=None, mix=None):
+    """ступени осевой турбины на среднем диаметре - как frame3_point.turbine_stages и meanline_l1.ax_turbine: nst ступеней
+    одинаковой работы, ca = φ·U, выход без закрутки (cθ2 = ψ·U), расширение ступени - по политропному КПД eta_p (как _core).
+    По ступеням: число Маха за сопловым аппаратом M2 = c2/a2 (None - кинетическая энергия за соплом больше всего перепада
+    до давления выхлопа p_exit: ступень невозможна), температура торможения в относительном движении на входе в ротор
+    T_rel_in = T2 + w2²/(2cp), K; при заданных расходе m (кг/с) и частоте n (об/мин) - высота лопатки на выходе ротора h3
+    и AN² = π·Dm·h3·n² (как derive для последней ступени).
+    v2 (ревью 04.12.2026): mix - воздух охлаждения, выходящий в проточную часть за ротором ступени k (список пар
+    (доля от расхода газа на входе в 1-ю ступень, T воздуха, K)); смешение при давлении за ступенью, работа ступеней - та же
+    в сумме (w_tot на 1 кг газа входа 1-й ступени, поровну по ступеням): Δh ступени k = (w_tot/nst)/μ_k, μ_k - расход газа
+    ступени k относительно 1-й. Без mix - как прежде (μ = 1)."""
+    E = _E()
+    Dm = 60 * U / (math.pi * n) if n else None
+    T01, p01, bk, mu = T0in, p0in, b, 1.0
+    out = []
+    for k in range(nst):
+        Rg = E.Rg(bk)
+        dh = w_tot / nst / mu
+        psi = dh / U ** 2
+        ca = phi * U
+        c2 = math.hypot(ca, psi * U)
+        w2 = math.hypot(ca, (psi - 1) * U)
+        h01 = E.h(T01, bk)
+        T03 = E.T_h(h01 - dh, bk)
+        p03 = p01 / math.exp((E.s0(T01, bk) - E.s0(T03, bk)) / (eta_p * Rg))
+        dh_av = h01 - E.h(E.T_s(E.s0(T01, bk) - Rg * math.log(max(p01 / p_exit, 1.0 + 1e-9)), bk), bk)
+        s = dict(stage=k + 1, T01=T01, p01=p01, psi=psi, c2=c2, kin_over_avail=0.5 * c2 * c2 / max(dh_av, 1.0), M2=None, T_rel_in=None,
+                 mu=mu)
+        if 0.5 * c2 * c2 < dh_av:
+            T2 = E.T_h(h01 - 0.5 * c2 * c2, bk)
+            cp2 = (E.h(T2 + 1, bk) - E.h(T2 - 1, bk)) / 2
+            s.update(M2=c2 / math.sqrt(cp2 / (cp2 - Rg) * Rg * T2), T_rel_in=T2 + 0.5 * w2 * w2 / cp2)
+        x, Tx = (mix[k] if (mix and k < len(mix)) else (0.0, None))
+        if m and n:
+            T3 = E.T_h(E.h(T03, bk) - 0.5 * ca * ca, bk)
+            p3 = p03 * math.exp((E.s0(T3, bk) - E.s0(T03, bk)) / Rg)
+            h3 = m * (mu + x) / (p3 / (Rg * T3) * ca * math.pi * Dm)
+            s.update(h3=h3, AN2=math.pi * Dm * h3 * n * n)
+        out.append(s)
+        if x > 0.0:
+            H = mu * E.h(T03, bk) + x * E.h(Tx, 0.0)
+            bk = mu * bk / (mu + x)
+            mu += x
+            T03 = E.T_h(H / mu, bk)
+        T01, p01 = T03, p03
+    return out
+
+
+def turb_stages(c, perf, g=None):
+    """ступени осевой турбины газогенератора и силовой турбины по быстрому циклу perf (axial_stages); g - геометрия derive
+    (частоты и расход - для высот лопаток и AN²). Радиальная турбина газогенератора - None (своя модель - U/C0, быстроходность).
+    v2 (ревью 04.12.2026): если perf несёт готовые ступени по сечениям цепочки блоков (perf["turb_stages"]: process/blocks/
+    turbine.chain_stages - подогрев, воздух охлаждения перед следующей ступенью, работа и вход СТ цепочки), берутся они."""
+    if perf.get("turb_stages") is not None:
+        return perf["turb_stages"]
+    r = perf["r"]
+    p_exit = (r["pt"] or r["t"])["p_out"]
+    G = perf["G"]
+    out = dict(gg=None, pt=None)
+    if c["turb"] == "О":
+        t = r["t"]
+        out["gg"] = axial_stages(t["T_in"], t["p_in"], t["b"], t["w"], int(c["nt"]), perf["Ut"], c["phit"], perf["eta_gg"], p_exit,
+                                 m=t["m"] * G / c["cores"] if g else None, n=g["n"] if g else None)
+    if r.get("pt") and c["rotors"] == 2:
+        p = r["pt"]
+        n_pt = 60 * g["pt"]["U"] / (math.pi * g["pt"]["D"]) if g and g.get("pt") else None
+        out["pt"] = axial_stages(p["T_in"], p["p_in"], p["b"], p["w"], int(c["npt"]), perf["Upt"], c["phipt"], perf["eta_pt"], p_exit,
+                                 m=p["m"] * G if n_pt else None, n=n_pt)
+    return out
+
+
+def m2_max(stages):
+    """наибольшее M2 по ступеням; inf - есть ступень, где скорость за соплом больше всего перепада"""
+    if not stages:
+        return None
+    return math.inf if any(s["M2"] is None for s in stages) else max(s["M2"] for s in stages)
+
+
+def pt_tip_limit(c, perf, g):
+    """окружная скорость цельного колеса СТ на периферии и её предел (v2, п. 18): литое колесо - предел литого колеса турбины
+    на периферии make_model.u_limit_turb (LIM U_rad900, 500 м/с при газе до 900 °C, -0,7 м/с на градус выше; сплав K418 - как
+    у лопаток СТ, печатное - сплав колеса турбины), газ - вход СТ. Для осевого блиска предел литого радиального колеса - оценка
+    (то же литьё того же сплава; диск и лопатки одной отливкой). Возврат (U_tip, предел, основание) или None (сборное колесо)"""
+    if not (g.get("pt") and any(g.get("pt_blisk") or [])):
+        return None
+    p = g["pt"]
+    mpt = c["m_tw"] if c["m_tw"] != "керамика" else "литьё"
+    matpt = c["mat_tw"] if mpt == "печать" else "K418"
+    T_in = perf["r"]["pt"]["T_in"] - 273.15
+    lim, basis = MK.u_limit_turb("Р", matpt, T_in)
+    return p["U"] * p["Dtip"] / p["D"], lim, f"{matpt}, {mpt}, газ на входе СТ {T_in:.0f} °C: {basis}"
 
 
 def check(c, tgt, perf, g):
@@ -2124,20 +2228,43 @@ def check(c, tgt, perf, g):
     tl, tb = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"])
     R.append(_rule("T41_class", c["t41"] <= tl + 1e-6, c["t41"], tl, f"T41 по классу охлаждения {c['cool']} и сплаву {c['mat_tw']}: {tb}"))
     tg = g["tg"]
+    ts = turb_stages(c, perf, g) if (V2_RULES["m2"] or V2_RULES["ansq_stages"]) else dict(gg=None, pt=None)
+    an2 = dict(gg=(tg.get("AN2"), "последней ступени (derive)"), pt=((g["pt"] or {}).get("AN2"), "последней ступени (derive)"))
+    if V2_RULES["ansq_stages"] and (perf.get("turb_stages") or {}).get("chain"):       # только по сечениям цепочки (перебор процесса)
+        for key in ("gg", "pt"):
+            vals = [s["AN2"] for s in (ts[key] or []) if s.get("AN2") is not None]
+            if vals:
+                an2[key] = (max(vals), f"наибольшее по {len(vals)} ступеням (axial_stages, статическая плотность за ротором)")
     R.append(_rule("U_turb", tg["U"] <= tg["Ulim"] + 1e-6, tg["U"], tg["Ulim"], "окружная скорость турбины по сплаву и температуре"))
     if c["turb"] == "О":
         R.append(_rule("turb_psi", tg["psi"] <= PSI_MAX, tg["psi"], PSI_MAX, "нагрузка ступени осевой турбины (gtu_explore, frame3)"))
         R.append(_rule("turb_htr", tg["htr"] >= HTR_MIN_T, tg["htr"], HTR_MIN_T, "втулка/периферия последней ступени турбины (оценка; frame3 - 0,54)"))
-        R.append(_rule("turb_ansq", tg["AN2"] <= AN2_MAX, tg["AN2"], AN2_MAX,
-                       "AN² последней ступени турбины не выше проверенной прочностью ступени frame3 (оценка до уровня 2)"))
+        R.append(_rule("turb_ansq", an2["gg"][0] <= AN2_MAX, an2["gg"][0], AN2_MAX,
+                       f"AN² турбины, {an2['gg'][1]}, не выше проверенной прочностью ступени frame3 (оценка до уровня 2)"))
     else:
         R.append(_rule("turb_nu", NU_RANGE[0] <= tg["nu"] <= NU_RANGE[1], tg["nu"], list(NU_RANGE), "U/C0 ступени радиальной турбины (оценка)"))
         R.append(_rule("turb_ns", NS_RANGE[0] <= tg["ns"] <= NS_RANGE[1], tg["ns"], list(NS_RANGE), "быстроходность радиальной турбины (оценка)"))
     if g["pt"]:
         R.append(_rule("pt_psi", g["pt"]["psi"] <= PSI_MAX, g["pt"]["psi"], PSI_MAX, "нагрузка ступени силовой турбины"))
         R.append(_rule("pt_htr", g["pt"]["htr"] >= HTR_MIN_T, g["pt"]["htr"], HTR_MIN_T, "втулка/периферия последней ступени СТ (оценка)"))
-        R.append(_rule("pt_ansq", g["pt"]["AN2"] <= AN2_MAX, g["pt"]["AN2"], AN2_MAX,
-                       "AN² последней ступени СТ не выше проверенной прочностью ступени frame3 (оценка до уровня 2)"))
+        R.append(_rule("pt_ansq", an2["pt"][0] <= AN2_MAX, an2["pt"][0], AN2_MAX,
+                       f"AN² СТ, {an2['pt'][1]}, не выше проверенной прочностью ступени frame3 (оценка до уровня 2)"))
+        if V2_RULES["pt_utip"]:
+            tip = pt_tip_limit(c, perf, g)
+            if tip:
+                R.append(_rule("pt_utip", tip[0] <= tip[1] + 1e-6, tip[0], tip[1],
+                               f"окружная скорость цельного колеса СТ на периферии (380 м/с - на среднем диаметре): {tip[2]}"))
+    if V2_RULES["m2"]:
+        for key, code, name in (("gg", "turb_M2", "турбины газогенератора"), ("pt", "pt_M2", "силовой турбины")):
+            m2 = m2_max(ts[key])
+            if m2 is None:
+                continue
+            if math.isinf(m2):
+                R.append(_rule(code, False, text=f"ступень {name}: скорость за сопловым аппаратом больше всего перепада до выхлопа"))
+            else:
+                R.append(_rule(code, m2 <= M2_MAX + 1e-9, m2, M2_MAX,
+                               f"число Маха за сопловым аппаратом, наибольшее по {len(ts[key])} ступеням {name} "
+                               "(frame3_point.turbine_stages: ca = φ·U, выход без закрутки)"))
     if c["rotor_join"] in ("заодно", "сварка"):
         R.append(_rule("mono_blisk", all(g["blisk"]), sum(g["blisk"]), c["nt"], "ротор заодно или сварной требует цельных колёс турбины"))
     for p in g["parts_mk"]:

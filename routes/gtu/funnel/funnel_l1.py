@@ -66,6 +66,10 @@ R_MIN = 0.0             # реактивность ступени осевой �
 M4_MAX = 1.10           # число Маха за сопловым аппаратом радиальной турбины (оценка)
 MW5_MAX = 0.95          # относительное число Маха на периферии выхода радиального колеса (оценка)
 T_TI_MAX = 427.0        # Ti-6Al-4V: предел данных materials.json, °C
+CREEP_PER_STAGE = True  # v2 (03.12.2026, план рычагов упрощения, model_fixes п. 5): длительная прочность лопаток осевой турбины - по
+#                         каждой ступени (напряжение по AN² ступени, металл - T_rel ступени, охлаждение - только у охлаждаемых
+#                         ступеней: класс K - 1-я, K2 - две, n_cool концепции); False - как прежде: напряжение ступени с
+#                         наибольшим AN², температура 1-й (охлаждаемой) ступени - отбрасывало 224 из 226 элит
 
 # рекуператор (оценка): печатные каналы, ламинарное течение
 REC = dict(DH=1.5e-3, NU=6.0, FRE=20.0, POROSITY=0.8, T_WALL=1.5e-4, K_WALL=15.0,
@@ -313,6 +317,35 @@ def strength(c, tgt, perf, g, sol):
                            f"напряжение на ободе радиального колеса против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа "
                            f"(Ларсон - Миллер; {basis})"))
         out["turb"] = w
+    elif CREEP_PER_STAGE:
+        n_cool = min(int(c.get("n_cool") or (1 if cooled else 0)) if cooled else 0, len(tm["stages"]))
+        per = []
+        for k, sk in enumerate(tm["stages"]):
+            Tk = sk["T_rel_in"] - 273.15 - (ST.DT_COOL if k < n_cool else 0.0)
+            sg = ST.blade_root(rho_t, sk["AN2"])
+            lf, ex_ = ST.rupture_hours(sg, Tk, dT)
+            sa, _ = ST.sigma_allow(Tk, dT_cap=dT)
+            ut, _ = ST._uts("in713c", Tk - dT)
+            per.append(dict(stage=k + 1, cooled=k < n_cool, T_blade_C=Tk, AN2=sk["AN2"], sigma_root_MPa=sg, sigma_allow_MPa=sa,
+                            uts_MPa=ut, life_h=lf if lf is not None else 0.0, life_extrapolated=ex_))
+        wc = max(per, key=lambda q: q["sigma_root_MPa"] / q["sigma_allow_MPa"])          # худшая по длительной прочности
+        wb = max(per, key=lambda q: q["sigma_root_MPa"] * ST.OVERSPEED ** 2 / q["uts_MPa"])  # худшая по разгону
+        Tb = per[0]["T_blade_C"]
+        m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
+        dk = ST.disc_axial(rho_t if g["blisk"][0] else 8190.0, n, tg["D"], tg["h"], m_bl, Tb - 150.0,
+                           "IN718" if not g["blisk"][0] else mat, dT if g["blisk"][0] else MK.MAT["IN718"]["dT_cap"])
+        out["turb"] = dict(T_blade_C=Tb, AN2=max(q["AN2"] for q in per), sigma_root_MPa=wc["sigma_root_MPa"],
+                           sigma_allow_MPa=wc["sigma_allow_MPa"], overspeed_ratio=wb["sigma_root_MPa"] * ST.OVERSPEED ** 2 / wb["uts_MPa"],
+                           life_h=min(q["life_h"] for q in per), life_extrapolated=any(q["life_extrapolated"] for q in per),
+                           creep_basis=basis, n_cool=n_cool, stages=per, disc=dk)
+        R.append(_rule("blade_t", wb["sigma_root_MPa"] * ST.OVERSPEED ** 2 <= wb["uts_MPa"], wb["sigma_root_MPa"] * ST.OVERSPEED ** 2,
+                       wb["uts_MPa"], f"корень лопатки турбины при 120 % против σв, худшая ступень {wb['stage']} (кривая IN-713C со "
+                                      "сдвигом сплава)"))
+        R.append(_rule("creep_bl", wc["sigma_root_MPa"] <= wc["sigma_allow_MPa"], wc["sigma_root_MPa"], wc["sigma_allow_MPa"],
+                       f"корень лопатки турбины против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа, худшая ступень {wc['stage']} "
+                       f"из {len(per)} (охлаждаемых {n_cool}; {basis})"))
+        R.append(_rule("disc_t", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
+                       "равнопрочный диск турбины: толщина ступицы / обода (оценка)"))
     else:
         s1 = tm["stages"][0]
         Tb = s1["T_rel_in"] - 273.15 - (ST.DT_COOL if cooled else 0.0)
@@ -341,6 +374,16 @@ def strength(c, tgt, perf, g, sol):
         uts, _ = ST._uts("in713c", Tb)
         life, extr = ST.rupture_hours(sig, Tb, 0.0)
         s_al, _ = ST.sigma_allow(Tb)
+        if CREEP_PER_STAGE:          # v2: худшая ступень СТ по отношению напряжения к длительной прочности (а не T 1-й и AN² последней)
+            per = []
+            for sk in pm["stages"]:
+                Tk = sk["T_rel_in"] - 273.15
+                sg = ST.blade_root(8000.0, sk["AN2"])
+                per.append((sg / ST.sigma_allow(Tk)[0], Tk, sk["AN2"], sg))
+            _, Tb, AN2, sig = max(per)
+            uts, _ = ST._uts("in713c", Tb)
+            life, extr = ST.rupture_hours(sig, Tb, 0.0)
+            s_al, _ = ST.sigma_allow(Tb)
         dk = ST.disc_axial(8190.0, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, "IN718",
                            MK.MAT["IN718"]["dT_cap"])
         out["pt"] = dict(T_blade_C=Tb, AN2=AN2, sigma_root_MPa=sig, overspeed_ratio=sig * ST.OVERSPEED ** 2 / uts, life_h=life,

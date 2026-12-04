@@ -158,6 +158,9 @@ def count(bom):
         else:
             liner = 3 + ninj; inj = ninj + 1
             r = f"лист: две стенки + фронт + {ninj} завихрителей; {ninj} форсунок + коллектор"
+        if bom.get("fuel_cast") and cm != "печать":
+            inj -= 1                                      # v2, ген fuelman: коллектор отлит в корпусе камеры, форсунки сменные
+            r += "; коллектор отлит в корпусе камеры (v2, ген fuelman: -1)"
         add("камера", parts=(liner + inj + 2) * cores, fasteners=(4 if cm == "керамика" else 0) * cores, assemblies=cores,
             rule=r + "; 2 свечи")
     elif kind == "выносная":
@@ -187,16 +190,22 @@ def count(bom):
     else:
         ngv_n = _ngv_parts(turb["stages"], cooled_ngv)
         shrouds = sum(1 for _ in turb["stages"]) if turb["type"] == "О" else 0
-        add("горячая часть", parts=(ngv_n + 1 + shrouds + trap["add_hot"]) * cores,
-            cooled=(ngv_n + trap["add_hot"] if cooled_ngv else 0) * cores, assemblies=cores,
+        mono = bool(bom.get("hot_mono"))             # v2, ген hotcase: корпус турбины - заодно с наружным корпусом камеры (СА отдельно)
+        add("горячая часть", parts=(ngv_n + (0 if mono else 1) + shrouds + trap["add_hot"]) * cores,
+            cooled=(ngv_n + trap["add_hot"] if cooled_ngv else 0) * cores, assemblies=(0 if mono else 1) * cores,
             rule="сопловой аппарат: цельное кольцо - 1, иначе сегменты-дуплеты zn/2; корпус турбины - 1; кольцо над колесом осевой ступени - 1"
-                 + (f"; {trap['rule_hot']}" if trap["add_hot"] else ""))
+                 + (f"; {trap['rule_hot']}" if trap["add_hot"] else "")
+                 + ("; моноблок: корпус турбины отлит заодно с наружным корпусом камеры (v2, ген hotcase: -1 деталь, -1 узел, "
+                    "-1 стык)" if mono else ""))
 
     # ------------------------------------------------ подшипники и уплотнения (на ротор)
     n_rot = cores + (1 if rotors == 2 else 0)
     if bear == "масло":
         add("подшипники", parts=5 * n_rot, assemblies=3 * n_rot,
             rule="масло: 2 опорных + 1 упорный (покупные) + 2 масляных уплотнения на ротор")
+    elif bear == "лепестковые":
+        add("подшипники", parts=3 * n_rot, assemblies=3 * n_rot,
+            rule="лепестковые (v2, ген foil): 2 радиальных + 1 осевой на ротор, без страховочных и без маслосистемы")
     else:
         add("подшипники", parts=7 * n_rot, assemblies=3 * n_rot,
             rule="магнитные: 2 радиальных + 1 осевой + 2 страховочных подшипника + 2 кольца датчиков положения на ротор")
@@ -213,8 +222,10 @@ def count(bom):
                      + ("; силовая турбина вне оболочки: 2 подводящих + 2 сливных трубки" if n_pt else "")
                      + " (organic/structure shell_topo: встроенные каналы)")
         else:
-            add("маслосистема", parts=4 * n_rot + 2, assemblies=1,
-                rule="на ротор: 2 подводящих + 2 сливных трубки; на двигатель: коллектор + суфлёр; насос и бак - пакета")
+            oc = 1 if bom.get("oil_cast") else 0         # v2, ген oil: каналы холодной опоры отлиты в корпусе опоры
+            add("маслосистема", parts=4 * n_rot + 2 - oc, assemblies=1,
+                rule="на ротор: 2 подводящих + 2 сливных трубки; на двигатель: коллектор + суфлёр; насос и бак - пакета"
+                     + ("; каналы передней опоры литые (v2, ген oil: -1)" if oc else ""))
     if shell:
         add("топливо", parts=cores + (1 if cores > 1 else 0), assemblies=1,
             rule="оболочка: подвод газа - канал в стенке к встроенному коллектору; гибкий рукав пакета - 1 на ядро; распределитель при кластере")
@@ -227,9 +238,11 @@ def count(bom):
 
     # ------------------------------------------------ датчики и САУ
     sens = TC_PER_CORE * cores + TC_PER_ENGINE + 2 * n_rot + (4 * n_rot if bear == "масло" else 0) + 3 * cores + cores
-    add("датчики", parts=sens + (1 if bear == "магнит" else 0), assemblies=1 + (1 if bear == "магнит" else 0),
+    gov = 1 if bom.get("gg_governor") else 0          # v2 (pnp-3): регулятор газогенератора свободной СТ на масле
+    add("датчики", parts=sens + (1 if bear == "магнит" else 0) + gov, assemblies=1 + (1 if bear == "магнит" else 0),
         rule="термопары выхлопа, 2 датчика частоты на ротор, 4 датчика вибрации на ротор с маслом (у магнитных - встроены), "
-             "3 датчика давления и жгут на ядро; контроллер магнитных подшипников")
+             "3 датчика давления и жгут на ядро; контроллер магнитных подшипников"
+             + ("; регулятор газогенератора свободной СТ (v2, pnp-3: +1)" if gov else ""))
 
     # ------------------------------------------------ рекуператор
     if rec.get("present"):
@@ -244,7 +257,7 @@ def count(bom):
     # по окружности: у REF_BOM 978 единиц крепежа вместо 688 + продольных (поправка скептика оценки 15.11.2026)
     split_x = cp_chain is not None and case["D"] > SPLIT_D
     static_chain = (U["корпуса"]["parts"] // max(cores, 1) - (cp - cp_chain if split_x else 0)) + (1 if not hot_int else 0) + 1
-    joints = max(1, static_chain - 1) + (2 if rec.get("present") else 0)
+    joints = max(1, static_chain - 1 - (1 if (bom.get("hot_mono") and not hot_int) else 0)) + (2 if rec.get("present") else 0)
     D = case["D"]
     if conn == "быстроразъём" and D <= CLAMP_D_MAX:
         per = 2; jr = f"быстроразъёмный хомут с замком - 2 на стык (фланец до {CLAMP_D_MAX} м)"

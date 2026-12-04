@@ -18,6 +18,15 @@ routes/gtu/platform/aws/runs/<run_id>/<задача>/.
 
   python3 make_jobs_process.py                          # jobs_process.json + plan (код 0)
   python3 make_jobs_process.py --machines 12 --evals-kv3 400000 --evals-kv1 100000 --evals-kv6 100000
+
+v2 (03-04.12.2026, README «v2 (03.12.2026)», раздел «Ревью 04.12.2026» и «Задания AWS v2»): все размеры KV-1 ... KV-7 × профили
+full / simple / simple_plus -> jobs_process_v2_<профиль>.json. Число частей - вход (--parts, 10-50; часть j = остров j каждой
+точки). Объём оценок на точку - как в прошлых прогонах (V2_EVALS); время ЦП на оценку - замер этой же командой (--probe-n
+геномов Соболя на точку и профиль, среднее по оценкам, дошедшим до блоков: дешёвые отказы совместимости не учитываются - оценка
+сверху). Смета - цены спота c7a.16xlarge 0,75-1,40 долл./ч (PRICE_V2); AWS не вызывается (runner.py plan - без AWS).
+
+  python3 make_jobs_process.py --v2 --parts 24                                  # три файла + смета; plan раннера
+  python3 make_jobs_process.py --v2 --parts 24 --profiles simple --no-runner-plan --plan
 """
 import argparse
 import json
@@ -126,6 +135,162 @@ def plan_check(path, outdir, extra=()):
                 lines=keep[:40] or out.splitlines()[-15:])
 
 
+# =========================================================================== v2: KV-1 ... KV-7 × профили
+V2_KV = ("KV-3", "KV-1", "KV-6", "KV-2", "KV-4", "KV-5", "KV-7")      # порядок на машине: главные точки первыми
+V2_PROFILES = {"full": "", "simple": "simple", "simple_plus": "simple_plus"}
+_V2_SIDE_FULL, _V2_SIDE_SIMPLE = 14_400_000, 9_600_000
+V2_EVALS = {
+    "full": {kv: (48_000_000 if kv == "KV-3" else _V2_SIDE_FULL) for kv in V2_KV},
+    "simple": {kv: (24_000_000 if kv == "KV-3" else _V2_SIDE_SIMPLE) for kv in V2_KV},
+    "simple_plus": {kv: (24_000_000 if kv == "KV-3" else _V2_SIDE_SIMPLE) for kv in V2_KV},
+}
+V2_EVALS_BASIS = (
+    "как в прошлых прогонах AWS (сводки process_aws*_KV-*.json, поле evals): всё пространство - KV-3 48 млн (jobs_process_x10), "
+    "KV-1 и KV-6 - по 14,4 млн; simple и simple_plus - KV-3 24 млн, KV-1 и KV-6 - по 9,6 млн (jobs_process_simple*). KV-2, KV-4, "
+    "KV-5, KV-7 - по аналогии с KV-1 и KV-6: то же пространство генов и та же сетка ниш (размер точки в геном не входит), "
+    "поэтому насыщение архива ожидается за то же число оценок; KV-3 - вдвое-втрое больше по решению владельца 14-15.11.2026 "
+    "(главная точка). Точки KV-2, 4, 5, 7 - blocks/_track.KV_EXTRA (генераторное исполнение с наибольшим расходом в линейке); "
+    "у KV-7 (SGT-500) размеры пакета - предварительные (паспорт без них), итог KV-7 - «предварительно»")
+PRICE_V2 = dict(low=0.75, expected=0.80, upper=1.40,
+                basis="спот c7a.16xlarge: полоса задания 0,75-1,40 долл./ч; ожидаемая 0,80 - замер сессии с ключами 15.11.2026 "
+                      "(README раннера; us-east-1 0,70-0,88, us-west-2 0,87-0,95); верхняя 1,40 - выше MaxPrice раннера (0,952 × 1,2)")
+
+
+def probe_cpu_v2(profile, kvs=V2_KV, n=120, seed=None):
+    """время ЦП на оценку (с) - замер на n геномах Соболя точки (process_space.genomes) этим кодом и профилем: среднее по
+    оценкам, дошедшим до блоков (совместимость отсекает за доли мс - в островах MAP-Elites потомки ближе к допустимым, поэтому
+    дешёвые отказы не учитываются: оценка сверху). Возврат {kv: dict(cpu_s, cpu_s_all, n_blocks, n, feasible)}"""
+    import time
+    import process_space as PS
+    import process_eval as PE
+    old = PS.PROFILE
+    PS.PROFILE = profile
+    out = {}
+    try:
+        for kv in kvs:
+            X = PS.genomes(0, n, kv, seed=PS.SEED if seed is None else seed)
+            tb, ta, nb, nf = 0.0, 0.0, 0, 0
+            for i, x in enumerate(X):
+                t0 = time.process_time()
+                r = PE.evaluate(x, kv, uid=f"probe:{kv}:{i}")
+                dt = time.process_time() - t0
+                ta += dt
+                if r.get("stage") != "совместимость":
+                    tb += dt
+                    nb += 1
+                nf += bool(r.get("feasible"))
+            out[kv] = dict(cpu_s=round(tb / max(nb, 1), 5), cpu_s_all=round(ta / n, 5), n_blocks=nb, n=n, feasible=nf)
+    finally:
+        PS.PROFILE = old
+    return out
+
+
+def build_v2(parts, prof_key, evals_total, tcpu, init_frac):
+    """задачи v2: машина j - остров j каждой точки (часть j из parts), точки - по очереди V2_KV"""
+    if not 10 <= parts <= 50:
+        raise ValueError(f"частей {parts}: нужно 10-50 (решение владельца 22.09.2026 - не меньше 10, большой прогон до 50)")
+    profile = V2_PROFILES[prof_key]
+    per_isl = {kv: int(math.ceil(evals_total[kv] / parts)) for kv in evals_total}
+    for kv, n in per_isl.items():
+        if n < 1000:
+            raise ValueError(f"{kv}: оценок острова {n} - мало для MAP-Elites")
+    comp_min = sum(per_isl[kv] * tcpu[kv] * SAFETY / (VCPU * EFF_POOL) / 60 for kv in per_isl)
+    max_min = max(30, int(math.ceil(SETUP_MIN + 2 * comp_min + 10)))
+    env = f"export GTU_PROCESS_PROFILE={profile}" if profile else "export GTU_PROCESS_PROFILE="
+    jobs = []
+    for j in range(parts):
+        lines = ["rc=0", env]
+        for kv in evals_total:
+            lines.append(f"python {REL}/process_elites.py part --kv {kv} --n-islands {parts} --n-parts {parts} --part {j} "
+                         f"--evals {per_isl[kv]} --init-frac {init_frac} --batch {BATCH} --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?")
+        lines += ["ls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"", "exit $rc"]
+        jobs.append(dict(name=f"process-v2-{prof_key.replace('_', '-')}-m{j:02d}", command="\n".join(lines), max_min=max_min))
+    pre = f"GTU_PROCESS_PROFILE={profile} " if profile else "GTU_PROCESS_PROFILE= "
+    merge = [f"{pre}python3 {REL}/process_elites.py merge --kv {kv} --n-islands {parts} --evals {per_isl[kv]} --init-frac {init_frac} "
+             f"--batch {BATCH} --in routes/gtu/platform/aws/runs/<run_id> --out-json {REL}/process_aws_v2_{prof_key}_{kv}.json "
+             f"--archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v2_{prof_key}_{kv}_archive.json.gz"
+             for kv in evals_total]
+    return dict(jobs=jobs, merge=merge, max_min=max_min, comp_min=comp_min, per_island=per_isl)
+
+
+def estimate_v2(parts, evals_total, tcpu, B):
+    core_s = sum(evals_total[kv] * tcpu[kv] * SAFETY for kv in evals_total)
+    machine_min = SETUP_MIN + B["comp_min"] + UPLOAD_MIN
+    mh = parts * machine_min / 60
+    ebs = EBS_GB * EBS_USD_GB_MONTH / 730
+    per_h = ebs + IPV4_USD_H
+    usd = dict(low=round(mh * (PRICE_V2["low"] + per_h), 2), expected=round(mh * (PRICE_V2["expected"] + per_h), 2),
+               upper=round(mh * (PRICE_V2["upper"] + per_h), 2))
+    bound = parts * (PRICE_V2["upper"] + per_h) * (B["max_min"] + 10) / 60
+    return dict(tasks=parts, concepts_total=sum(evals_total.values()), concepts_by_kv=dict(evals_total), evals_per_island=B["per_island"],
+                cpu_s_per_concept=tcpu, safety=SAFETY, pool_efficiency=EFF_POOL, core_hours=round(core_s / 3600, 1),
+                compute_min_per_machine=round(B["comp_min"], 1), setup_min=SETUP_MIN, upload_min=UPLOAD_MIN,
+                machine_min=round(machine_min, 1), machine_hours=round(mh, 2), watchdog_max_min=B["max_min"], usd=usd,
+                upper_bound_watchdog_usd=round(bound, 2),
+                upper_bound_rule="все машины до сторожа: parts × (1,40 + диск + IPv4) × (max_min + 10) / 60", price=PRICE_V2,
+                cap_2000_usd_ok=bound < 2000)
+
+
+def main_v2(a):
+    import process_space as PS
+    profs = [p.strip() for p in a.profiles.split(",") if p.strip()]
+    bad = [p for p in profs if p not in V2_PROFILES]
+    if bad:
+        raise SystemExit(f"--profiles: нет {bad} (есть: {', '.join(V2_PROFILES)})")
+    if not 10 <= a.parts <= 50:
+        raise SystemExit(f"--parts {a.parts}: нужно 10-50")
+    tot = dict(tasks=0, machine_hours=0.0, usd_low=0.0, usd_expected=0.0, usd_upper=0.0, upper_bound_watchdog_usd=0.0, concepts=0)
+    rc = 0
+    for pk in profs:
+        evals = dict(V2_EVALS[pk])
+        tm = probe_cpu_v2(V2_PROFILES[pk], tuple(evals), n=a.probe_n)
+        tcpu = {kv: tm[kv]["cpu_s"] for kv in evals}
+        B = build_v2(a.parts, pk, evals, tcpu, a.init_frac)
+        est = estimate_v2(a.parts, evals, tcpu, B)
+        est["probe"] = dict(n_per_kv=a.probe_n, results=tm, rule=probe_cpu_v2.__doc__.split("\n")[0], code_space_D=PS.D)
+        out = os.path.join(HERE, f"jobs_process_v2_{pk}.json")
+        doc = dict(
+            _comment=("Перебор процесса v2 (README «v2 (03.12.2026)»: исправления модели, решения владельца 03.12.2026, ревью 04.12.2026): "
+                      f"профиль {pk}, точки {', '.join(evals)}; машина j - остров j каждой точки (часть j из {a.parts}). Раннер берёт "
+                      f"defaults и jobs; merge, estimate, plan_check - для сессии с ключами. Код - ветка {BRANCH}. Сгенерировано "
+                      "make_jobs_process.py --v2; правки - в нём."),
+            defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=EBS_GB, python="3.12", pip=PIP),
+            jobs=B["jobs"],
+            merge=dict(where="сессия с ключами после run: routes/gtu/platform/aws/runs/<run_id>/<задача>/; Python с теми же версиями пакетов "
+                             "(pip install " + " ".join(PIP) + ")", commands=B["merge"],
+                       checks="слияние откажет (код 2) без острова, при повторе острова, другом отпечатке конфигурации или недосчёте",
+                       into_branch=f"в ветку - сводки {REL}/process_aws_v2_{pk}_KV-*.json; архивы *.json.gz - в runs/ и S3"),
+            evals_basis=V2_EVALS_BASIS, estimate=est, profile=pk,
+            run=dict(dryrun=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS}",
+                     live=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS} --live",
+                     note="живой запуск - по решению владельца (траты); раннер ставит машины в очередь под квоты регионов"))
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False, indent=1)
+        if a.runner_plan:
+            os.makedirs(a.plan_out, exist_ok=True)
+            doc["plan_check"] = plan_check(out, a.plan_out)
+            with open(out, "w", encoding="utf-8") as f:
+                json.dump(doc, f, ensure_ascii=False, indent=1)
+            rc |= doc["plan_check"]["exit_code"] != 0
+        tot["tasks"] += a.parts
+        tot["machine_hours"] += est["machine_hours"]
+        tot["usd_low"] += est["usd"]["low"]
+        tot["usd_expected"] += est["usd"]["expected"]
+        tot["usd_upper"] += est["usd"]["upper"]
+        tot["upper_bound_watchdog_usd"] += est["upper_bound_watchdog_usd"]
+        tot["concepts"] += est["concepts_total"]
+        print(f"{os.path.relpath(out, REPO)}: задач {a.parts}, концепций {est['concepts_total']:,}".replace(",", " ") +
+              f", машино-часов {est['machine_hours']}, долл.: {est['usd']['low']} / {est['usd']['expected']} / {est['usd']['upper']} "
+              f"(0,75 / 0,80 / 1,40 долл./ч), до сторожа {est['upper_bound_watchdog_usd']}; сторож {B['max_min']} мин"
+              + (f"; plan: код {doc['plan_check']['exit_code']}" if a.runner_plan else ""))
+        if a.plan:
+            print("   время ЦП на оценку, с:", {kv: tcpu[kv] for kv in evals})
+    print("итого: задач {tasks}, концепций {concepts:,}, машино-часов {mh:.2f}, долл. {lo:.2f} / {ex:.2f} / {up:.2f}, до сторожа {wb:.2f}".format(
+        tasks=tot["tasks"], concepts=tot["concepts"], mh=tot["machine_hours"], lo=tot["usd_low"], ex=tot["usd_expected"],
+        up=tot["usd_upper"], wb=tot["upper_bound_watchdog_usd"]).replace(",", " "))
+    return 1 if rc else 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--machines", type=int, default=PROFILE["machines"])
@@ -136,7 +301,15 @@ def main(argv=None):
     ap.add_argument("--plan-out", default=os.environ.get("GTU_SCRATCH", os.environ.get("TMPDIR", "/tmp")))
     ap.add_argument("--out", default=None, help="по умолчанию jobs_process.json, с профилем - jobs_process_<профиль>.json")
     ap.add_argument("--profile", default="", help="профиль ограничений process_space.PROFILES (simple, simple_plus); пусто - всё пространство")
+    ap.add_argument("--v2", action="store_true", help="задания v2: KV-1 ... KV-7 × профили -> jobs_process_v2_<профиль>.json")
+    ap.add_argument("--parts", type=int, default=24, help="v2: число частей (машин) на профиль, 10-50")
+    ap.add_argument("--profiles", default="full,simple,simple_plus", help="v2: профили через запятую")
+    ap.add_argument("--probe-n", type=int, default=120, help="v2: геномов на точку для замера времени ЦП")
+    ap.add_argument("--plan", action="store_true", help="v2: подробная смета в выводе (AWS не вызывается)")
+    ap.add_argument("--no-runner-plan", dest="runner_plan", action="store_false", help="v2: без проверки runner.py plan")
     a = ap.parse_args(argv)
+    if a.v2:
+        return main_v2(a)
     if a.profile:
         import process_space as PS
         if a.profile not in PS.PROFILES:

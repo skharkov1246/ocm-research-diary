@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """MAP-Elites по пространству сквозных концепций «топливо -> вал»: ниши (топология цикла × схема камеры × архитектура ×
-изготовление), цель - «КПД на тонну», в каждой нише - фронт Парето «КПД - масса»; острова по машинам, слияние архивов
-с контролем полноты, сводка.
+изготовление), цель - «КПД на тонну», в каждой нише - фронт Парето «КПД - масса» и (v2, решение владельца 03.12.2026, п. 1)
+фронт «КПД на тонну - детали»; острова по машинам, слияние архивов с контролем полноты, сводка.
 
 Метод - MAP-Elites (Mouret & Clune 2015) с операторами evo/core/archive (гауссова мутация, iso+line, SBX, полиномиальная
 мутация) плюс сброс 1-2 генов (переход в соседнюю нишу). Ограничения: в нише хранятся (а) лучшая допустимая концепция по
 «КПД на тонну», (б) фронт Парето допустимых по (КПД на клеммах max, масса min) - не больше FRONT_CAP точек, (в) лучшая
-недопустимая по сумме нарушений (родитель для ниш, где допустимых ещё нет). Детали и Plug&Play - вторичные цели: хранятся
-у каждой точки, «невозможно» в Plug&Play - отказ (process_eval), отбор в сводке - и без ограничений, и с ними.
+недопустимая по сумме нарушений (родитель для ниш, где допустимых ещё нет), (г) v2: фронт Парето допустимых по (КПД на тонну
+max, эффективные детали min) - весь недоминируемый набор (ревью 04.12.2026: без вытеснения по ходу прогона, предохранитель
+FRONT_P_STORE точек; при вытеснении итог зависел бы от порядка добавления и слияния и мог держать точку, доминируемую ранее
+вытесненной), в сводку - не больше FRONT_P_CAP точек ниши по наименьшему расстоянию скученности (crowding, Deb 2002), крайние
+точки остаются. Порогов на фронте нет (решение владельца 03.12.2026, п. 1: «фронт КПД/т - детали, без порогов,
+колено - владельцу»); колено - точка фронта, наиболее удалённая от хорды между крайними в нормированных осях (knee). Plug&Play и
+сервис - хранятся у каждой точки, «невозможно» в Plug&Play - отказ (process_eval), отбор в сводке - без ограничений; вспомогательный
+список - Plug&Play >= 7 (ревью 04.12.2026: порог деталей frame3 и порог сервиса 6 сняты - решение 1 «порогов заранее не задаём»,
+порог сервиса окном владельца не утверждался; сервис - столбец строки).
 
 Остров = машина: один главный процесс ведёт архив, концепции пакета считаются пулом на все ядра ($NPROC); порядок результатов
 пула фиксирован, поэтому итог острова не зависит от числа процессов. Начальная часть острова i - концепции генератора
@@ -42,13 +49,20 @@ from evo.core import archive as EA  # noqa: E402  (операторы измен
 from evo.core import islands as EI  # noqa: E402  (сид острова, деление на части, отпечаток конфигурации)
 
 FRONT_CAP = 6                 # точек фронта «КПД - масса» в нише (оценка: крайние + лучший КПД на тонну + по зазорам массы)
+FRONT_P_CAP = 8               # v2: точек фронта «КПД на тонну - детали» ниши в сводке (крайние + вытеснение по скученности)
+FRONT_P_STORE = 64            # ревью 04.12.2026: предохранитель недоминируемого набора ниши в архиве (вытеснение - только сверх него;
+#                               достижение считается в архиве front_p_capped и выводится в сводку)
 P_FEAS_PARENT = 0.8           # доля родителей из допустимых элит, пока есть недопустимые ниши без допустимых (оценка)
 OPS = (("gauss", 0.40), ("iso_line", 0.30), ("reset", 0.20), ("sbx", 0.10))
 SIGMA = 0.06                  # гауссова мутация в долях окна гена
 TOURNAMENT = 3                # родитель из недопустимых ниш - лучший по нарушениям из трёх случайных (оценка)
-VERSION = "process_elites v1 (15.11.2026)"
-REC_KEYS = ("uid", "fit", "eff", "eff_shaft", "mass", "mass_lo", "mass_hi", "kwkg", "parts", "pnp", "trl", "ktrl", "fit_trl",
-            "viol", "rej", "label", "G", "n_rpm")
+VERSION = "process_elites v2 (03.12.2026)"
+REC_KEYS = ("uid", "fit", "eff", "eff_shaft", "mass", "mass_lo", "mass_hi", "kwkg", "parts", "pnp", "svc", "trl", "ktrl", "fit_trl",
+            "viol", "rej", "label", "G", "n_rpm",
+            # ревью 04.12.2026: граница поставки по выхлопу (решение владельца 3 - оба варианта; пакетный - нижняя граница в fit,
+            # верхняя - *_hi), ресурс, утилизация тепла (решение 2 - отдельно от fit)
+            "exh", "pkg_dims", "fit_exh_alt", "fit_exh_alt_hi", "fit_pkg_hi", "life_h", "hr_eta_el_orc", "hr_fuel_use120", "hr_fuel_use90",
+            "hr_orc_t", "hr_heat_t")
 
 
 # =========================================================================== записи и архив ниш
@@ -56,9 +70,14 @@ def compact(rec, genome):
     """запись архива из записи process_eval (геном хранится: концепция восстанавливается process_space.decode)"""
     return dict(uid=rec["uid"], g=[round(float(v), 6) for v in genome], fit=rec.get("fitness"), eff=rec.get("eff_el"),
                 eff_shaft=rec.get("eff_shaft"), mass=rec.get("mass_t"), mass_lo=rec.get("mass_lo_t"), mass_hi=rec.get("mass_hi_t"),
-                kwkg=rec.get("kW_per_kg"), parts=rec.get("parts"), pnp=rec.get("pnp"), trl=rec.get("trl"), ktrl=rec.get("k_trl"),
+                kwkg=rec.get("kW_per_kg"), parts=rec.get("parts"), pnp=rec.get("pnp"), svc=rec.get("service"), trl=rec.get("trl"),
+                ktrl=rec.get("k_trl"),
                 fit_trl=rec.get("fit_trl"), viol=rec.get("violation"), rej=(rec.get("reject") or [])[:4], label=rec.get("label"),
-                G=rec.get("G_air"), n_rpm=rec.get("n_rpm"), feas=bool(rec.get("feasible")), stage=rec.get("stage"))
+                G=rec.get("G_air"), n_rpm=rec.get("n_rpm"), feas=bool(rec.get("feasible")), stage=rec.get("stage"),
+                exh=rec.get("exh"), pkg_dims=rec.get("needs_pkg_dims"), fit_exh_alt=rec.get("kpd_per_t_exh_alt"),
+                fit_exh_alt_hi=rec.get("kpd_per_t_exh_alt_hi"), fit_pkg_hi=rec.get("kpd_per_t_pkg_hi"), life_h=rec.get("life_hot_h"),
+                hr_eta_el_orc=rec.get("hr_eta_el_orc_pct"), hr_fuel_use120=rec.get("hr_fuel_use120_pct"),
+                hr_fuel_use90=rec.get("hr_fuel_use90_pct"), hr_orc_t=rec.get("hr_orc_module_t"), hr_heat_t=rec.get("hr_heat_module_t"))
 
 
 def _better_best(a, b):
@@ -103,13 +122,77 @@ def prune(front, cap=FRONT_CAP):
     return [p for p in front if p["uid"] in keep]
 
 
+def pareto_parts(points):
+    """v2: недоминируемые по (fit = КПД на тонну max, parts = эффективные детали min); без деталей - не участвуют.
+    Порядок - по росту деталей, при равенстве - больший fit, uid"""
+    pts = sorted((p for p in points if p.get("parts") is not None and p.get("fit") is not None),
+                 key=lambda p: (p["parts"], -p["fit"], p["uid"]))
+    out, best = [], -1e300
+    for p in pts:
+        if p["fit"] > best + 1e-12:
+            out.append(p)
+            best = p["fit"]
+    return out
+
+
+def _crowding(front):
+    """расстояние скученности (Deb 2002) по двум осям (parts, fit), нормированным размахом фронта; крайние - бесконечность"""
+    n = len(front)
+    d = {p["uid"]: 0.0 for p in front}
+    for key in ("parts", "fit"):
+        srt = sorted(front, key=lambda p: (p[key], p["uid"]))
+        lo, hi = srt[0][key], srt[-1][key]
+        span = (hi - lo) or 1.0
+        d[srt[0]["uid"]] = d[srt[-1]["uid"]] = math.inf
+        for k in range(1, n - 1):
+            d[srt[k]["uid"]] += (srt[k + 1][key] - srt[k - 1][key]) / span
+    return d
+
+
+def prune_parts(front, cap=FRONT_P_CAP):
+    """v2: не больше cap точек фронта «КПД на тонну - детали»: по одной вытесняется точка с наименьшим расстоянием скученности
+    (при равенстве - больший uid); крайние (меньше всего деталей, больше всего КПД на тонну) не вытесняются. Детерминировано"""
+    f = list(front)
+    while len(f) > cap:
+        d = _crowding(f)
+        drop = min(f, key=lambda p: (d[p["uid"]], tuple(-ord(ch) for ch in p["uid"])))
+        f = [p for p in f if p["uid"] != drop["uid"]]
+    return f
+
+
+def knee(front):
+    """колено фронта «КПД на тонну - детали»: точка с наибольшим расстоянием до хорды между крайними точками в осях, нормированных
+    размахом фронта (детали - по возрастанию, КПД на тонну - по возрастанию); меньше 3 точек - колена нет (None)"""
+    f = sorted(front, key=lambda p: (p["parts"], p["uid"]))
+    if len(f) < 3:
+        return None
+    x0, x1 = f[0]["parts"], f[-1]["parts"]
+    y0, y1 = f[0]["fit"], f[-1]["fit"]
+    sx, sy = (x1 - x0) or 1.0, (y1 - y0) or 1.0
+    best, bd = None, -1.0
+    for p in f[1:-1]:
+        u, v = (p["parts"] - x0) / sx, (p["fit"] - y0) / sy
+        dist = (v - u) / math.sqrt(2.0)          # хорда (0,0)-(1,1); выше хорды - больше КПД на тонну при тех же деталях
+        if dist > bd + 1e-12:
+            best, bd = p, dist
+    return None if bd <= 0 else dict(uid=best["uid"], parts=best["parts"], fit=best["fit"], dist=round(bd, 4))
+
+
 class NicheArchive:
     def __init__(self):
         self.cells = {}
+        self.front_p_capped = 0          # сколько раз недоминируемый набор ниши упёрся в FRONT_P_STORE (вытеснение по скученности)
+
+    def _store_p(self, fp):
+        if len(fp) > FRONT_P_STORE:
+            self.front_p_capped += 1
+            return prune_parts(fp, FRONT_P_STORE)
+        return fp
 
     def add(self, c, cell):
         cell = tuple(int(v) for v in cell)
-        e = self.cells.setdefault(cell, dict(best=None, front=[], infeas=None))
+        e = self.cells.setdefault(cell, dict(best=None, front=[], infeas=None, front_p=[]))
+        e.setdefault("front_p", [])
         if c["feas"] and c["fit"] is not None and math.isfinite(c["fit"]):
             changed = False
             if e["best"] is None or _better_best(c, e["best"]):
@@ -119,6 +202,11 @@ class NicheArchive:
             if any(p["uid"] == c["uid"] for p in f):
                 e["front"] = prune(f)
                 changed = True
+            if c.get("parts") is not None:
+                fp = pareto_parts(e["front_p"] + [c])
+                if any(p["uid"] == c["uid"] for p in fp):
+                    e["front_p"] = self._store_p(fp)
+                    changed = True
             return changed
         if e["infeas"] is None or _better_infeas(c, e["infeas"]):
             e["infeas"] = c
@@ -126,14 +214,20 @@ class NicheArchive:
         return False
 
     def merge(self, cells):
-        """cells: {cell: entry} другого архива; правила те же - итог не зависит от порядка (фронт - объединение и отсечение)"""
+        """cells: {cell: entry} другого архива. Лучшая, недопустимая и фронт «КПД на тонну - детали» (весь недоминируемый набор,
+        ревью 04.12.2026) от порядка слияния не зависят, пока набор ниши не больше FRONT_P_STORE; фронт «КПД - масса» отсекается
+        prune (FRONT_CAP) - при отсечении зависит от порядка, итог детерминирован фиксированным порядком частей (sorted(paths))"""
         for cell, o in cells.items():
-            e = self.cells.setdefault(tuple(cell), dict(best=None, front=[], infeas=None))
+            e = self.cells.setdefault(tuple(cell), dict(best=None, front=[], infeas=None, front_p=[]))
+            e.setdefault("front_p", [])
             if o["best"] is not None and (e["best"] is None or _better_best(o["best"], e["best"])):
                 e["best"] = o["best"]
             if o["front"]:
                 seen = {p["uid"]: p for p in e["front"] + o["front"]}
                 e["front"] = prune(pareto(list(seen.values())))
+            if o.get("front_p"):
+                seen = {p["uid"]: p for p in e["front_p"] + o["front_p"]}
+                e["front_p"] = self._store_p(pareto_parts(list(seen.values())))
             if o["infeas"] is not None and (e["infeas"] is None or _better_infeas(o["infeas"], e["infeas"])):
                 e["infeas"] = o["infeas"]
 
@@ -154,13 +248,19 @@ class NicheArchive:
         return sorted(bs, key=lambda b: (-b["fit"], b["uid"]))[0] if bs else None
 
     def to_list(self):
-        return [dict(cell=list(c), best=e["best"], front=e["front"], infeas=e["infeas"]) for c, e in sorted(self.cells.items())]
+        return [dict(cell=list(c), best=e["best"], front=e["front"], infeas=e["infeas"], front_p=e.get("front_p") or [])
+                for c, e in sorted(self.cells.items())]
 
     @classmethod
     def from_list(cls, lst):
+        """архив v1 (без front_p) читается: фронт «КПД на тонну - детали» строится из best и фронта «КПД - масса» ниши"""
         a = cls()
         for d in lst:
-            a.cells[tuple(d["cell"])] = dict(best=d["best"], front=d["front"] or [], infeas=d["infeas"])
+            fp = d.get("front_p")
+            if fp is None:
+                pts = {p["uid"]: p for p in ([d["best"]] if d.get("best") else []) + (d.get("front") or [])}
+                fp = pareto_parts(list(pts.values()))
+            a.cells[tuple(d["cell"])] = dict(best=d["best"], front=d["front"] or [], infeas=d["infeas"], front_p=fp)
         return a
 
     def parent(self, rng, fc=None, ic=None):
@@ -171,6 +271,8 @@ class NicheArchive:
         if fc and (not ic or rng.random() < P_FEAS_PARENT):
             e = self.cells[fc[int(rng.integers(len(fc)))]]
             pool = [e["best"]] + [p for p in e["front"] if p["uid"] != e["best"]["uid"]]
+            ids = {p["uid"] for p in pool}
+            pool += [p for p in (e.get("front_p") or []) if p["uid"] not in ids]
             return np.asarray(pool[int(rng.integers(len(pool)))]["g"], float)
         cs = ic or sorted(self.cells)
         # недопустимые: турнир из TOURNAMENT ниш по сумме нарушений - давление к допустимости, пока допустимых мало
@@ -259,8 +361,8 @@ def seed_genomes(kv, parents=None):
         for e in d.get("archive", []):
             for p in ([e.get("best")] + (e.get("front") or [])):
                 if p and p.get("g"):
-                    out.append(np.asarray(p["g"], float))
-        out += [np.asarray(g, float) for g in d.get("genomes", [])]
+                    out.append(PS.pad_genome(p["g"]))         # архив прежнего пространства: новые гены - «как сейчас»
+        out += [PS.pad_genome(g) for g in d.get("genomes", [])]
     uniq, seen = [], set()
     for x in out:
         k = tuple(np.round(x, 6))
@@ -279,7 +381,8 @@ def run_config(kv, n_islands, evals, init_frac, batch, seed, parents=None):
     sh = EI.config_hash([list(np.round(x, 6)) for x in seeds])
     cfg = dict(version=VERSION, kv=kv, n_islands=int(n_islands), evals=int(evals), init_frac=float(init_frac), batch=int(batch),
                seed=int(seed), space=PS.space_hash(), front_cap=FRONT_CAP, ops=OPS, sigma=SIGMA, p_feas=P_FEAS_PARENT,
-               tournament=TOURNAMENT, seeds=len(seeds), seeds_hash=sh)
+               tournament=TOURNAMENT, seeds=len(seeds), seeds_hash=sh, front_p_cap=FRONT_P_CAP,
+               front_p_store=FRONT_P_STORE)
     if PS.PROFILE:     # профиль ограничений (process_space.PROFILES); пустой не меняет отпечаток
         cfg["profile"] = PS.PROFILE
     return cfg
@@ -424,7 +527,9 @@ def reference_parts(kv):
         return None
 
 
-PNP_MIN = 7.0     # Plug&Play не ниже 7 из 10 для отбора с ограничениями (оценка; 10 - всё сохраняется)
+PNP_MIN = 7.0     # Plug&Play не ниже 7 из 10 для вспомогательного списка (оценка; 10 - всё сохраняется)
+# ревью 04.12.2026: порог сервиса SVC_MIN 6 (v2, pnp-1) и порог деталей frame3 из вспомогательного списка сняты - решение владельца
+# 03.12.2026 п. 1 «порогов заранее не задаём»; порог сервиса окном владельца не утверждался. Сервис - столбец svc строк.
 
 
 def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
@@ -441,9 +546,21 @@ def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
         cpu.update(s["cpu_s_by_stage"])
     ref_parts = reference_parts(kv)
     ordered = sorted(bests, key=lambda cb: (-cb[1]["fit"], cb[1]["uid"]))
-    cons = [cb for cb in ordered if (cb[1]["pnp"] or 0) >= PNP_MIN and (ref_parts is None or (cb[1]["parts"] or 1e9) <= ref_parts)]
+    cons = [cb for cb in ordered if (cb[1]["pnp"] or 0) >= PNP_MIN]
     by_trl = sorted(bests, key=lambda cb: (-(cb[1]["fit_trl"] or 0), cb[1]["uid"]))
     front = pareto([dict(p, _cell=c) for c, p in allpts])
+    # v2: фронт «КПД на тонну - детали» - по нишам и общий (недоминируемые среди фронтов всех ниш), колено - владельцу
+    allp = [(c, p) for c in fc for p in (arch.cells[c].get("front_p") or [])]
+    front_p = pareto_parts([dict(p, _cell=c) for c, p in allp])
+    kn = knee(front_p)
+    # ревью 04.12.2026 (решение владельца 3 «считать оба варианта»): фронт и колено - отдельно по варианту диффузора; у пакетного в
+    # fit - нижняя граница, верхняя - fit_pkg_hi, пометка «нужны размеры пакета»
+    by_exh = {}
+    for var in ("свой", "пакетный"):
+        fv = pareto_parts([dict(p, _cell=c) for c, p in allp if (p.get("exh") or "свой") == var])
+        kv_ = knee(fv)
+        by_exh[var] = dict(n=len(fv), knee=kv_, needs_pkg_dims=(var == "пакетный"),
+                           rows=[dict(_row(p, p["_cell"]), knee=bool(kv_ and p["uid"] == kv_["uid"])) for p in fv][:40])
     marg = {}
     for j, name in enumerate(PS.DESC_NAMES):
         d = {}
@@ -474,7 +591,12 @@ def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
                         compressor=[{k: s.get(k) for k in ("type", "pi", "eta_p", "D2_m", "U2_ms", "mat")}
                                     for s in (bl.get("blocks", {}).get("compressor", {}).get("stages") or [])],
                         turbine=bl.get("blocks", {}).get("turbine", {}).get("geometry"), trl_items=(bl.get("trl") or {}).get("items", [])[:4],
-                        warnings=rec.get("warnings"), mass_notes=rec.get("mass_notes")))
+                        warnings=rec.get("warnings"), mass_notes=rec.get("mass_notes"), service=rec.get("service"),
+                        life_hot_h=rec.get("life_hot_h"), exh=rec.get("exh"), needs_pkg_dims=rec.get("needs_pkg_dims"),
+                        exh_bound=rec.get("exh_bound"), kpd_per_t_pkg_hi=rec.get("kpd_per_t_pkg_hi"),
+                        exh_alt=rec.get("exh_alt"), kpd_per_t_exh_alt=rec.get("kpd_per_t_exh_alt"),
+                        kpd_per_t_exh_alt_hi=rec.get("kpd_per_t_exh_alt_hi"),
+                        heat_recovery={k: rec.get(k) for k in rec if k.startswith("hr_")}))
         seen_top.append(b["uid"])
     return dict(
         kv=kv, config=cfg, merge=rep, evals=n_ev, feasible=n_feas, feasible_share=round(n_feas / max(n_ev, 1), 5),
@@ -485,12 +607,31 @@ def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
                     qd_score=round(arch.qd(), 2), per_descriptor=cov, front_points=len(allpts)),
         best=_row(ordered[0][1], ordered[0][0]) if ordered else None,
         top=[_row(b, c) for c, b in ordered[:top]],
-        top_constrained=dict(rule=f"Plug&Play >= {PNP_MIN:g} и эффективных деталей не больше, чем у опорной точки frame3 ({ref_parts})",
+        top_constrained=dict(rule=f"вспомогательный список: Plug&Play >= {PNP_MIN:g}, по КПД на тонну (порогов деталей и сервиса нет - "
+                                  f"решение владельца 03.12.2026 п. 1; сервис - столбец svc; детали опорной точки frame3 - {ref_parts})",
                              rows=[_row(b, c) for c, b in cons[:top]]),
         top_trl=dict(rule="КПД на тонну × (0,5 + 0,5·TRL/9) - множитель готовности владельца 15.11.2026",
                      rows=[_row(b, c) for c, b in by_trl[:top]]),
         pareto_global=dict(rule="недоминируемые по (КПД на клеммах max, масса min) среди фронтов всех ниш",
                            rows=[_row(p, p["_cell"]) for p in front][:60]),
+        pareto_parts=dict(rule="v2 (решение владельца 03.12.2026, п. 1): недоминируемые по (КПД на тонну max, эффективные детали min) "
+                               "среди фронтов «КПД на тонну - детали» всех ниш; порогов нет; колено - наибольшее расстояние до хорды "
+                               "между крайними точками в нормированных осях",
+                          knee=kn, rows=[dict(_row(p, p["_cell"]), knee=bool(kn and p["uid"] == kn["uid"])) for p in front_p][:60],
+                          niches=[dict(niche=PS.cell_label(c), knee=knee(arch.cells[c].get("front_p") or []),
+                                       points=[dict(uid=p["uid"], fit=round(p["fit"], 3), parts=p["parts"], pnp=p["pnp"],
+                                                    svc=p.get("svc"), trl=p["trl"], label=p["label"])
+                                               for p in sorted(prune_parts(arch.cells[c].get("front_p") or [], FRONT_P_CAP),
+                                                               key=lambda q: q["parts"])],
+                                       n_front=len(arch.cells[c].get("front_p") or []))
+                                  for c, _ in ordered[:12]],
+                          by_exh=by_exh, front_p_capped=getattr(arch, "front_p_capped", 0)),
+        heat_recovery=dict(rule="решение владельца 03.12.2026 п. 2: модуль утилизации отдельно - электрический КПД с ORC и использование "
+                                "топлива при отпуске тепла до 120 / 90 °C; масса модулей отдельно, в КПД на тонну не входит; паровой цикл "
+                                "не рассматривается (heat_recovery.py, оценки помечены)",
+                           rows=[dict(uid=b["uid"], niche=PS.cell_label(c), fit=b["fit"], eff=b["eff"], hr_eta_el_orc=b.get("hr_eta_el_orc"),
+                                      hr_fuel_use120=b.get("hr_fuel_use120"), hr_fuel_use90=b.get("hr_fuel_use90"),
+                                      hr_orc_t=b.get("hr_orc_t"), hr_heat_t=b.get("hr_heat_t")) for c, b in ordered[:top]]),
         best_by_descriptor=marg,
         fronts_top_niches=[dict(niche=PS.cell_label(c), points=[dict(uid=p["uid"], eff=p["eff"], mass=p["mass"], fit=round(p["fit"], 3),
                                                                      parts=p["parts"], pnp=p["pnp"], trl=p["trl"], label=p["label"])

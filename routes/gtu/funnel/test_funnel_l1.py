@@ -258,6 +258,42 @@ def test_strength_against_disk_py_and_frame3():
     assert d2["ratio"] > d1["ratio"] and abs(d1["burst_margin_120"] - 1.0) < 1e-9 or d1["governed_by"] != "разрушение при 120 %"
 
 
+
+def _creep_case(n_cool):
+    """осевая турбина из трёх ступеней (FIXTURE: температуры и AN² ступеней заданы, не расчёт)"""
+    c = dict(rotor_join="сборный", mat_tw="K418", cool="K", m_tw="литьё", turb="О", nt=3, n_cool=n_cool, rotors=1)
+    tm = dict(stages=[dict(stage=1, T_rel_in=1050.0 + 273.15, AN2=1.2e7),     # FIXTURE
+                      dict(stage=2, T_rel_in=930.0 + 273.15, AN2=1.6e7),     # FIXTURE
+                      dict(stage=3, T_rel_in=840.0 + 273.15, AN2=2.2e7)])     # FIXTURE
+    g = dict(stages=[], tg=dict(D=0.5, h=0.1, U=400.0), mass=dict(tw=60.0), blisk=[False])
+    return L1.strength(c, None, None, g, dict(n=15000.0, ccs=[], pm=None, tm=tm))
+
+
+def test_creep_per_stage_v2(monkeypatch):
+    """v2 (model_fixes п. 5): длительная прочность лопаток - по каждой ступени, охлаждение - только у охлаждаемых (класс K -
+    1-я, K2 - две). Прежде брали T 1-й (охлаждаемой) ступени и AN² последней - неохлаждаемая 2-я выпадала из проверки"""
+    monkeypatch.setattr(L1, "CREEP_PER_STAGE", True)
+    out, R = _creep_case(1)
+    t = out["turb"]
+    assert [q["cooled"] for q in t["stages"]] == [True, False, False] and t["n_cool"] == 1
+    assert t["stages"][0]["T_blade_C"] == pytest.approx(1050.0 - ST.DT_COOL) and t["stages"][1]["T_blade_C"] == pytest.approx(930.0)
+    dT = ST.creep_material("K418")[0]
+    ratio = [ST.blade_root(L1.MK.MAT["K418"]["rho"], an) / ST.sigma_allow(T, dT_cap=dT)[0]
+             for T, an in ((1050.0 - ST.DT_COOL, 1.2e7), (930.0, 1.6e7), (840.0, 2.2e7))]
+    cr = next(r for r in R if r["code"] == "creep_bl")
+    k = int(np.argmax(ratio))
+    assert cr["val"] / cr["lim"] == pytest.approx(ratio[k], rel=1e-4) and f"худшая ступень {k + 1}" in cr["text"]
+    assert t["life_h"] == pytest.approx(min(q["life_h"] for q in t["stages"]))
+    out2, R2 = _creep_case(2)                                                   # K2: вторая тоже охлаждается
+    assert [q["cooled"] for q in out2["turb"]["stages"]] == [True, True, False]
+    assert out2["turb"]["life_h"] > t["life_h"] and out2["turb"]["stages"][1]["life_h"] > t["stages"][1]["life_h"]
+    monkeypatch.setattr(L1, "CREEP_PER_STAGE", False)                           # прежняя проверка: T 1-й, AN² наибольший
+    out0, R0 = _creep_case(1)
+    cr0 = next(r for r in R0 if r["code"] == "creep_bl")
+    assert out0["turb"]["T_blade_C"] == pytest.approx(1050.0 - ST.DT_COOL) and out0["turb"]["AN2"] == 2.2e7
+    assert "stages" not in out0["turb"] and cr0["val"] / cr0["lim"] != pytest.approx(cr["val"] / cr["lim"])
+
+
 # =========================================================================== нерасчётные режимы
 def test_offdesign_reproduces_design(point):
     ev, c, tgt = point["ev"], point["c"], point["tgt"]

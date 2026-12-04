@@ -36,6 +36,16 @@ def pi_range(C):
     return FS.PI_RANGE[(c["arch"], c["n_ax"])] if c["arch"] == "ОЦ" else FS.PI_RANGE[c["arch"]]
 
 
+# v2 (03.12.2026), план рычагов упрощения, model_fixes п. 4: ротор «заодно» - одна отливка, значит один сплав (колесо
+# компрессора Ni, как у воронки funnel_space.concept); сварка - разнородная пара Ti64-Ni без прецедента в треке, готовность 4
+# (оценка «4-5» исследования рычагов, взято нижнее); Al с Ni не сваривается (интерметаллиды, Al до 200 °C у горячего стыка).
+# В переборе процесса неизготовимые сочетания чинит decode (process_space.V2_DECODE); правило ниже - страховка для концепций,
+# заданных вручную (reference, затравки).
+V2_MONO_ALLOY = True
+TRL_WELD_TI_NI = (4, "сварка колеса компрессора Ti64 с никелевой турбиной: разнородная пара Ti-Ni (хрупкие интерметаллиды "
+                     "на стыке), прецедентов в треке нет - TRL 4-5 по исследованию рычагов, взято 4 (оценка)")
+
+
 def static_rules(C):
     """правила совместимости, проверяемые по описанию концепции (код, жёсткое ли, причина)"""
     c = C["compressor"]
@@ -51,6 +61,12 @@ def static_rules(C):
     if c["mat"] == "Ni" and C["build"]["rotor_join"] not in ("заодно", "сварка"):
         R.append(dict(code="ni_wheel_join", hard=True, ok=False,
                       text="никелевое колесо компрессора - только заодно или сваркой с турбиной (make_model.MAT['Ni'])"))
+    if V2_MONO_ALLOY and C["build"]["rotor_join"] == "заодно" and c["mat"] != "Ni":
+        R.append(dict(code="mono_alloy", hard=True, ok=False,
+                      text=f"ротор заодно - одна отливка из сплава турбины: колесо компрессора {c['mat']} так не отлить (v2 п. 4)"))
+    if V2_MONO_ALLOY and C["build"]["rotor_join"] == "сварка" and c["mat"] == "Al":
+        R.append(dict(code="mono_alloy", hard=True, ok=False,
+                      text="сварка алюминиевого колеса компрессора с никелевой турбиной - нет (интерметаллиды; v2 п. 4)"))
     if c["inlet"] == "двух" and C["build"]["cores"] > 1:
         R.append(dict(code="dbl_inlet_cluster", hard=True, ok=False, text="кластер ядер - односторонний вход (шаблон воронки)"))
     return R
@@ -58,6 +74,8 @@ def static_rules(C):
 
 def trl_items(C):
     out = []
+    if V2_MONO_ALLOY and C["build"]["rotor_join"] == "сварка" and C["compressor"]["mat"] == "Ti64":
+        out.append(("сварка Ti64 - Ni (колесо компрессора с турбиной)", TRL_WELD_TI_NI[0], TRL_WELD_TI_NI[1]))
     if C["compressor"]["intercool"] != "нет":
         CY = T.CY()
         out.append(("промохлаждение воздух-воздух", CY.TRL["ic"], CY.TRL_NOTE["ic"]))

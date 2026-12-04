@@ -42,7 +42,7 @@ if HERE not in sys.path:
 from blocks import _track as T  # noqa: E402
 
 SEED = 20261115
-KV_INDEX = {"KV-1": 1, "KV-3": 3, "KV-6": 6}
+KV_INDEX = {"KV-1": 1, "KV-2": 2, "KV-3": 3, "KV-4": 4, "KV-5": 5, "KV-6": 6, "KV-7": 7}   # AWS v2: KV-2, 4, 5, 7 - блоки/_track.KV_EXTRA
 
 # =========================================================================== изготовление (ось ниши)
 # Семья задаёт способ и сплавы колёс, горячей части, камеры и корпусов в концепции блоков и способ корпусов в модели массы
@@ -57,8 +57,17 @@ MAKE = {
                    turb_make="литьё", hot_make="печать", comb_make="печать", case_make="литьё", mass_process="hybrid"),
     "печать": dict(name="печать LPBF: колёса, горячая часть, камера, корпуса (оболочка возможна)", comp_make="печать",
                    turb_make="печать", hot_make="печать", comb_make="печать", case_make="печать", mass_process="lpbf"),
+    # v2 (03.12.2026), план рычагов, kv6_path шаг 3: кованые колёса компрессора + корпуса, камера и горячая часть точного литья КНР
+    # (без печати). Литьё КНР в KV-6 не проходит по размеру литого колеса компрессора (> 0,6 м, make_model.CAST); кованое колесо
+    # этого предела не имеет, корпуса - тонкостенные точного литья. Ген make прежний (4 семьи, отображение генов архивов не
+    # сдвигается): семья выбирается геном forge при make = «литьё КНР»; в нише «изготовление» - пятый столбец.
+    "ковка + литьё КНР": dict(name="кованые колёса компрессора + корпуса, камера и горячая часть точного литья КНР (без печати)",
+                              comp_make="поковка", turb_make="литьё", hot_make="литьё", comb_make="литьё", case_make="литьё",
+                              mass_process="forged_invest"),
 }
 MAKE_KEYS = list(MAKE)
+MAKE_GENE = MAKE_KEYS[:4]          # варианты гена make (прежние 4 семьи); «ковка + литьё КНР» - через ген forge
+FORGED_INVEST = "ковка + литьё КНР"
 
 # =========================================================================== гены
 # kind: "cat" - варианты opts (веса w - доля начальной выборки, оценка); "cont" - доля окна (окно строит decode)
@@ -85,7 +94,7 @@ GENES = [
          what="класс охлаждения (C - керамика Si3N4 / CMC, радиальная)"),
     dict(id="drive", kind="cat", opts=["прямой", "свободная СТ", "быстроходный"], w=None, block="shaft", what="вал и стык пакета"),
     # ---- изготовление и материалы
-    dict(id="make", kind="cat", opts=MAKE_KEYS, w=None, block="build", what="семья изготовления (ось ниши)"),
+    dict(id="make", kind="cat", opts=MAKE_GENE, w=None, block="build", what="семья изготовления (ось ниши; пятая - ген forge)"),
     dict(id="tmat", kind="cont", block="turbine", what="сплав колеса турбины: индекс в списке способа (funnel_space.MAT_TW)"),
     dict(id="hmat", kind="cont", block="turbine", what="сплав горячей части: индекс в списке способа (funnel_space.MAT_HOT)"),
     dict(id="cmat", kind="cat", opts=["Ti64", "Al", "Ni"], w=[0.6, 0.25, 0.15], block="compressor", what="материал колёс компрессора"),
@@ -111,6 +120,42 @@ GENES = [
     dict(id="kUpt", kind="cont", block="turbine", what="окружная скорость силовой турбины в долях 380 м/с: 0,85-1,00 (CONT kUpt)"),
     dict(id="phipt", kind="cont", block="turbine", what="ca/U на выходе силовой турбины 0,45-0,80 (CONT phipt)"),
     dict(id="kD", kind="cont", block="build", what="диаметр корпуса / наибольший D2 1,7-2,1 (CONT kD_case)"),
+    # ---- v2 (03.12.2026): новые гены - в конец списка (геномы прежних архивов переносятся по именам, новый ген - первый вариант)
+    dict(id="exh", kind="cat", opts=["свой", "пакетный"], w=None, block="build",
+         what="граница поставки по выхлопу: свой выхлопной диффузор / диффузор пакета остаётся (масса без диффузора, рама короче; "
+              "помечается «нужны размеры пакета») - решение владельца 03.12.2026 «Считать оба варианта»"),
+    dict(id="ncool", kind="cat", opts=[1, 2], w=None, block="turbine",
+         what="охлаждаемых ступеней турбины газогенератора при классе K: 1 - сопловой аппарат и рабочая лопатка 1-й ступени (класс K "
+              "gtu_family), 2 - двух ступеней (класс K2, evo/blades/turb_v2 N_COOLED); при других классах не действует - v2, ресурс "
+              "горячей части не ниже 25 000 ч (решение владельца 03.12.2026)"),
+    # ---- v2 (03.12.2026), рычаги упрощения (levers_plan.json ranked): первый вариант каждого гена - «как сейчас»
+    dict(id="conn", kind="cat", opts=["болты", "быстроразъём"], w=None, block="build",
+         what="стыки (pnp-1): болтовые фланцы / хомутовые быстроразъёмы на фланцах корпусов и кодированные разъёмы обвязки; хомут - "
+              "только корпус D <= 1,2 м без горизонтального разъёма (правило conn_clamp)"),
+    dict(id="oil", kind="cat", opts=["трубы", "литые каналы"], w=None, block="build",
+         what="масло холодной передней опоры (bearings-2): трубы / литые каналы в корпусе опоры; горячие опоры - трубы всегда "
+              "(масло коксуется около 316 °C); только при подшипниках на масле"),
+    dict(id="support", kind="cat", opts=["межопорная", "консольная"], w=None, block="build",
+         what="турбина газогенератора (bearings-3, rotor-1, structure-3): между опорами / консольно (задняя опора ГГ - между "
+              "компрессором и турбиной); консоль - при nt <= 2 с блисками или радиальной турбине (правило oh_compact), флаг "
+              "«нужна роторная динамика»"),
+    dict(id="mount", kind="cat", opts=["рама", "лапы"], w=None, block="build",
+         what="крепление (pnp-4, structure-4): своя рама модуля / лапы на штатных точках опоры пакета (Plug&Play +0,4 - только "
+              "при известных точках опор пакета)"),
+    dict(id="hotcase", kind="cat", opts=["раздельно", "моноблок"], w=None, block="build",
+         what="наружный корпус камеры и корпус турбины ГГ (structure-1): раздельно / стальной моноблок без СА (только кольцевая "
+              "камера; сопловой аппарат остаётся отдельным)"),
+    dict(id="fuelman", kind="cat", opts=["трубы", "литой коллектор"], w=None, block="build",
+         what="топливный коллектор (combustor-3, сокращённый): наружный трубный / литой в корпусе камеры, форсунки сменные (только "
+              "кольцевая камера без печати)"),
+    dict(id="npt", kind="cat", opts=["auto", 1], w=None, block="turbine",
+         what="ступеней силовой турбины (rotor-2): «auto» (по нагрузке и M2) / 1 - только при свободной СТ, под правилом M2 <= 1,2; "
+              "флаг «нужен SU2» (TRL 5)"),
+    dict(id="foil", kind="cat", opts=["нет", "лепестковые"], w=None, block="build",
+         what="газодинамические (лепестковые) подшипники вместо магнитных (bearings-1): действует при bear = магнит; отказ при "
+              "роторе тяжелее 150 кг, 65-150 кг - «вне опыта»; TRL 4"),
+    dict(id="forge", kind="cat", opts=["нет", "кованые колёса"], w=None, block="build",
+         what="кованые колёса компрессора при семье «литьё КНР» -> семья «ковка + литьё КНР» (kv6_path шаг 3; без печати)"),
 ]
 GENE_IDS = [g["id"] for g in GENES]
 
@@ -121,15 +166,31 @@ GENE_IDS = [g["id"] for g in GENES]
 # «simple» - решение владельца 03.12.2026: «простые материалы, надёжная конструкция, минимальное количество деталей, максимальная
 # простота изготовления; plug-and-play в любом месте, с любым уровнем персонала» - простой цикл без теплообменников и
 # подготовки топлива, камера с пассивным пилотом / без вращающейся детонации, литьё (КНР или в песок), колесо турбины K418,
-# горячая часть K438, охлаждение U / N / K (литая охлаждаемая лопатка), подшипники на масле, корпус картридж или разъём.
+# горячая часть K438, охлаждение U / N / K (литая охлаждаемая лопатка), подшипники на масле, корпус картридж (v2; до v2 - картридж
+# или разъём).
 # «simple_plus» - то же, плюс магнитные подшипники и литой CM247LC (равноосный) - чтобы видеть, что даёт каждое послабление.
+# v2 (03.12.2026): в simple корпус - только картридж (план рычагов, pnp-1: «В профиле simple корпус только картридж»;
+# газогенератор меняется целиком - «с любым уровнем персонала»); новые гены рычагов упрощения - оба варианта, поиск выбирает;
+# лепестковые подшипники - только simple_plus (TRL 4); «ковка + литьё КНР» (ген forge) - в обоих (kv6_path шаг 3).
+_V2G_PROF = dict(conn=["болты", "быстроразъём"], oil=["трубы", "литые каналы"], support=["межопорная", "консольная"],
+                 mount=["рама", "лапы"], hotcase=["раздельно", "моноблок"], fuelman=["трубы", "литой коллектор"], npt=["auto", 1],
+                 forge=["нет", "кованые колёса"])
+# ревью 04.12.2026: решение владельца 03.12.2026 п. 5 (простой профиль - «надёжно испытанные варианты, простые, как 3 рубля»):
+# в simple нет вариантов с TRL ниже 8 по оценке самого трека - сварки колеса Ti64 с никелевой турбиной (TRL 4, blocks/compressor
+# TRL_WELD_TI_NI), консольной турбины ГГ (две осевые ступени - TRL 7, ranked[4]; радиальная 8 - отдельно не выделяется), одноступенчатой
+# СТ (TRL <= 5 до SU2, ranked rotor-2), литого коллектора топлива (TRL 6-8, ranked combustor-3). В simple_plus и всём пространстве -
+# остаются, с записями TRL. V2_SIMPLE_TRL8 = False - профиль simple как до ревью (для замера «у скольких хуже»).
+V2_SIMPLE_TRL8 = True
+_SIMPLE_TRL8 = dict(join=["сборный", "заодно"], support=["межопорная"], npt=["auto"], fuelman=["трубы"])
 PROFILES = {
     "simple": dict(recup=[0], ic=["нет"], rh=[0], ibc=[0], fuel=["нет"], scheme=["LPP", "FLOX", "TVC", "CAT"],
-                   make=["литьё КНР", "традиционная"], cool=["U", "N", "K"], bear=["масло"], case=["картридж", "разъём"],
-                   tmat=["K418"], hmat=["K438"]),
+                   make=["литьё КНР", "традиционная"], cool=["U", "N", "K"], bear=["масло"], case=["картридж"],
+                   tmat=["K418"], hmat=["K438"], exh=["свой", "пакетный"], foil=["нет"],
+                   **dict(_V2G_PROF, **(_SIMPLE_TRL8 if V2_SIMPLE_TRL8 else {}))),
     "simple_plus": dict(recup=[0], ic=["нет"], rh=[0], ibc=[0], fuel=["нет"], scheme=["LPP", "FLOX", "TVC", "CAT"],
                         make=["литьё КНР", "традиционная"], cool=["U", "N", "K"], bear=["масло", "магнит"],
-                        case=["картридж", "разъём"], tmat=["K418", "CM247LC"], hmat=["K438"]),
+                        case=["картридж", "разъём"], tmat=["K418", "CM247LC"], hmat=["K438"], exh=["свой", "пакетный"],
+                        foil=["нет", "лепестковые"], **_V2G_PROF),
 }
 PROFILE = os.environ.get("GTU_PROCESS_PROFILE", "")
 if PROFILE and PROFILE not in PROFILES:
@@ -137,6 +198,17 @@ if PROFILE and PROFILE not in PROFILES:
 
 GI = {g: i for i, g in enumerate(GENE_IDS)}
 D = len(GENES)
+
+# v2 (03.12.2026), план рычагов упрощения, model_fixes: починки декодирования (каждая - с записью в repairs) и ген ncool.
+# Переключатели - чтобы мерить «до» и «после» на одном коде (замер «у скольких элит стало хуже» - README, раздел v2).
+#   mono_alloy (п. 4): ротор «заодно» - одна отливка, один сплав: колесо компрессора Ti64 / Al при «заодно» -> сборный ротор;
+#                      сварка алюминиевого колеса с никелевой турбиной -> сборный (сварка Ti64 с никелем остаётся, TRL 4 -
+#                      blocks/compressor.trl_items); раньше funnel_space.concept ставил Ni при «заодно» и «сварке», а здесь
+#                      «заодно + Ti/Al» проходило (неизготовимые элиты: KV-1 simple 330 из 642 - исследование рычагов);
+#   ni_wheel (п. 8):   никелевое колесо компрессора на сборном роторе -> Ti64 (Ni - только заодно или сваркой с турбиной,
+#                      make_model.MAT['Ni']); раньше - статический отказ ni_wheel_join (47 % оценок острова AWS simple KV-6);
+#   ncool (п. 5):      ген ncool задаёт число охлаждаемых ступеней при классе K (2 - класс K2); выключено - всегда 1.
+V2_DECODE = dict(mono_alloy=True, ni_wheel=True, ncool=True)
 
 RANGES = dict(
     eps=(0.70, 0.92), xrh=(0.35, 0.65), sc=(1.5, 3.0), R_egr=(0.5, 4.0), kcm=(0.20, 0.35), lt_ax=(1.2, 2.3), lt_rad=(0.62, 0.78),
@@ -229,6 +301,8 @@ def decode(x, kv="KV-3"):
         if gid in GI and GENES[GI[gid]]["kind"] == "cat":
             v[gid] = _pick(list(allowed), x[GI[gid]])
     rep = []
+    if v["make"] == "литьё КНР" and v["forge"] == "кованые колёса":
+        v["make"] = FORGED_INVEST           # v2 (kv6_path шаг 3): кованые колёса компрессора + точное литьё КНР
     mk = MAKE[v["make"]]
     # ---- турбина: тип, класс, способ и сплавы
     ttype, cool = v["turb"], v["cool"]
@@ -275,11 +349,49 @@ def decode(x, kv="KV-3"):
             ic_after = _pick(list(range(len(stypes) - 1)), v["icpos"])
     cmat = v["cmat"]
     join = v["join"]
+    if V2_DECODE["mono_alloy"] and join == "заодно" and cmat != "Ni":
+        join = "сборный"
+        rep.append(f"ротор заодно при колесе компрессора {cmat} -> сборный (одна отливка - один сплав: заодно только с Ni; v2 п. 4)")
+    elif V2_DECODE["mono_alloy"] and join == "сварка" and cmat == "Al":
+        join = "сборный"
+        rep.append("сварка алюминиевого колеса компрессора с никелевой турбиной -> сборный (v2 п. 4)")
+    if V2_DECODE["ni_wheel"] and cmat == "Ni" and join == "сборный":
+        cmat = "Ti64"
+        rep.append("никелевое колесо компрессора на сборном роторе -> Ti64 (Ni - только заодно или сваркой с турбиной; v2 п. 8)")
+    n_cool = 0
+    if MK.rotor_cooled(cool, t_make):
+        n_cool = int(v["ncool"]) if (cool == "K" and V2_DECODE["ncool"]) else 1
     # ---- корпус
     case = v["case"]
     if case == "оболочка" and mk["case_make"] != "печать":
         case = "картридж"
         rep.append("оболочка без печатного корпуса -> картридж")
+    # ---- v2 (03.12.2026): гены рычагов упрощения. Выбор, не имеющий смысла по построению, - вариант «как сейчас»: без масла нет
+    # литых масляных каналов, без свободной СТ - числа ступеней СТ, без магнитных - замены их лепестковыми (молча: концепция та же);
+    # моноблок и литой коллектор при выносной камере - с записью в repairs (другая конструкция)
+    bear = v["bear"]
+    if bear == "магнит" and v["foil"] == "лепестковые":
+        bear = "лепестковые"
+    oil = v["oil"] if bear == "масло" else "трубы"
+    hotcase = v["hotcase"]
+    if hotcase == "моноблок" and v["chamber"] != "кольцевая":
+        hotcase = "раздельно"
+        rep.append("моноблок корпуса камеры и турбины при выносной камере -> раздельно (моноблок - только кольцевая камера)")
+    fuelman = v["fuelman"]
+    if fuelman == "литой коллектор" and (v["chamber"] != "кольцевая" or mk["comb_make"] == "печать"):
+        fuelman = "трубы"
+        rep.append("литой топливный коллектор: только кольцевая камера без печати (у печатной коллектор и так заодно, у выносной "
+                   "одна форсунка) -> трубы")
+    conn = v["conn"]
+    if conn == "быстроразъём" and case == "разъём":
+        conn = "болты"
+        rep.append("хомутовые быстроразъёмы на корпусе с горизонтальным разъёмом -> болты (хомут - только на круговом фланце)")
+    npt = "auto"
+    if v["npt"] == 1 and v["drive"] == "свободная СТ":
+        if FS.V2_RULES.get("m2"):
+            npt = 1
+        else:
+            rep.append("одна ступень СТ без правила M2 <= 1,2 -> auto (одноступенчатая СТ - только при проверке числа Маха)")
     # ---- теплообменники и топливо
     recup = round(_lin(v["eps"], *RANGES["eps"]), 4) if v["recup"] else 0.0
     rh = bool(v["rh"])
@@ -296,13 +408,14 @@ def decode(x, kv="KV-3"):
         compressor=dict(arch=arch, n_ax=n_ax, inlet=v["inlet"], mat=cmat, make=mk["comp_make"], pi=pi, split=split, mu=mus,
                         kcm=round(_lin(v["kcm"], *RANGES["kcm"]), 4), intercool=ic, ic_after=ic_after),
         combustor=dict(scheme=v["scheme"], chamber=v["chamber"]),
-        turbine=dict(type=ttype, nt=nt, cool=cool, mat=tmat, make=t_make, hot_make=h_make, hot_mat=hmat, t41=t41, lt=lt,
+        turbine=dict(type=ttype, nt=nt, cool=cool, n_cool=n_cool, mat=tmat, make=t_make, hot_make=h_make, hot_mat=hmat, t41=t41, lt=lt,
                      phit=round(_lin(v["phit"], *RANGES["phit"]), 4), kUpt=round(_lin(v["kUpt"], *RANGES["kUpt"]), 4),
-                     phipt=round(_lin(v["phipt"], *RANGES["phipt"]), 4)),
+                     phipt=round(_lin(v["phipt"], *RANGES["phipt"]), 4), npt=npt),
         hx=dict(recup=recup, recup_make=v["rmake"], reheat=rh, x_rh=xrh, t_rh=trh, ibc=bool(v["ibc"])),
         shaft=dict(drive=v["drive"]),
-        build=dict(rotor_join=join, bear=v["bear"], case=case, comb_make=mk["comb_make"], case_make=mk["case_make"],
-                   kD_case=round(_lin(v["kD"], *RANGES["kD"]), 4)),
+        build=dict(rotor_join=join, bear=bear, case=case, comb_make=mk["comb_make"], case_make=mk["case_make"],
+                   kD_case=round(_lin(v["kD"], *RANGES["kD"]), 4), exh=v["exh"], conn=conn, oil=oil, support=v["support"],
+                   mount=v["mount"], hotcase=hotcase, fuelman=fuelman),
     )
     C["_make"] = v["make"]
     C["_mass_process"] = mk["mass_process"]
@@ -313,9 +426,17 @@ def decode(x, kv="KV-3"):
     return C
 
 
-def _cat_x(gid, val):
+def _cat_x(gid, val, profile=None):
+    """значение гена, при котором decode выбирает вариант val. v2 (п. 9): ген, суженный профилем (по умолчанию - текущий
+    PROFILE), декодируется по разрешённому списку профиля (_pick) - значение берётся по нему; вариант вне профиля - первый
+    разрешённый (decode с этим профилем выбрать его не может). Раньше - всегда по полному списку: в профиле simple cool = K
+    кодировался в 0,55 и декодировался в N, «традиционная» - в «литьё КНР»"""
     g = GENES[GI[gid]]
     opts = g["opts"]
+    allowed = PROFILES.get(PROFILE if profile is None else profile, {}).get(gid)
+    if allowed is not None and g["kind"] == "cat":
+        allowed = list(allowed)
+        return (allowed.index(val) + 0.5) / len(allowed) if val in allowed else 0.5 / len(allowed)
     k = opts.index(val)
     w = g.get("w")
     if not w:
@@ -340,46 +461,71 @@ def make_family(C):
         return "печать"
     if t.get("hot_make") == "печать":
         return "гибрид"
+    if c.get("make") == "поковка" and b.get("comb_make") == "литьё":
+        return FORGED_INVEST
     if c.get("make") == "поковка":
         return "традиционная"
     return "литьё КНР"
 
 
-def encode(C, make=None):
+def encode(C, make=None, profile=None):
     """приближённая обратная к decode: концепция блоков (полная, после blocks.concept.normalize) -> геном. Нужна, чтобы начать
     острова с известных допустимых концепций (родители: опорные примеры блоков, выбор владельца, архив прошлого этапа).
-    decode(encode(C)) воспроизводит дискретные выборы и непрерывные величины внутри окон (вне окна - ближайшая граница)."""
+    decode(encode(C)) воспроизводит дискретные выборы и непрерывные величины внутри окон (вне окна - ближайшая граница).
+    v2 (п. 9): кодирование - при профиле profile (по умолчанию текущий PROFILE), как decode: суженные профилем гены и сплавы -
+    по спискам профиля; выбор вне профиля - первый разрешённый вариант (decode с этим профилем дал бы его же)."""
     FS, MK = T.FS(), T.MK()
+    prof_name = PROFILE if profile is None else profile
+    prof = PROFILES.get(prof_name, {})
     c, t, hx, f, b = C["compressor"], C["turbine"], C["hx"], C["fuel"], C["build"]
     fam = make or C.get("_make") or make_family(C)
+
+    def _cx(gid, val):              # кодирование дискретного гена при профиле encode
+        return _cat_x(gid, val, prof_name)
     x = np.full(D, 0.5)
-    x[GI["recup"]] = _cat_x("recup", 1 if hx.get("recup") else 0)
-    x[GI["ic"]] = _cat_x("ic", c.get("intercool", "нет"))
-    x[GI["rh"]] = _cat_x("rh", 1 if hx.get("reheat") else 0)
-    x[GI["ibc"]] = _cat_x("ibc", 1 if hx.get("ibc") else 0)
-    x[GI["fuel"]] = _cat_x("fuel", f.get("prep", "нет"))
-    x[GI["scheme"]] = _cat_x("scheme", C["combustor"]["scheme"])
-    x[GI["chamber"]] = _cat_x("chamber", C["combustor"].get("chamber", "кольцевая"))
-    x[GI["comp"]] = _cat_x("comp", c["arch"])
-    x[GI["n_ax"]] = _cat_x("n_ax", max(1, int(c.get("n_ax") or 1)))
-    x[GI["inlet"]] = _cat_x("inlet", c.get("inlet", "одно"))
-    x[GI["turb"]] = _cat_x("turb", t["type"])
+    x[GI["recup"]] = _cx("recup", 1 if hx.get("recup") else 0)
+    x[GI["ic"]] = _cx("ic", c.get("intercool", "нет"))
+    x[GI["rh"]] = _cx("rh", 1 if hx.get("reheat") else 0)
+    x[GI["ibc"]] = _cx("ibc", 1 if hx.get("ibc") else 0)
+    x[GI["fuel"]] = _cx("fuel", f.get("prep", "нет"))
+    x[GI["scheme"]] = _cx("scheme", C["combustor"]["scheme"])
+    x[GI["chamber"]] = _cx("chamber", C["combustor"].get("chamber", "кольцевая"))
+    x[GI["comp"]] = _cx("comp", c["arch"])
+    x[GI["n_ax"]] = _cx("n_ax", max(1, int(c.get("n_ax") or 1)))
+    x[GI["inlet"]] = _cx("inlet", c.get("inlet", "одно"))
+    x[GI["turb"]] = _cx("turb", t["type"])
     nt = t.get("nt", "auto")
-    x[GI["nt"]] = _cat_x("nt", nt if nt == "auto" else int(nt))
-    x[GI["cool"]] = _cat_x("cool", t["cool"])
-    x[GI["drive"]] = _cat_x("drive", C["shaft"]["drive"])
-    x[GI["make"]] = _cat_x("make", fam)
-    x[GI["cmat"]] = _cat_x("cmat", c.get("mat", "Ti64"))
-    x[GI["join"]] = _cat_x("join", b.get("rotor_join", "сборный"))
-    x[GI["bear"]] = _cat_x("bear", b.get("bear", "масло"))
-    x[GI["case"]] = _cat_x("case", b.get("case", "картридж"))
-    x[GI["rmake"]] = _cat_x("rmake", hx.get("recup_make", "фольга"))
+    x[GI["nt"]] = _cx("nt", nt if nt == "auto" else int(nt))
+    x[GI["cool"]] = _cx("cool", t["cool"])
+    x[GI["drive"]] = _cx("drive", C["shaft"]["drive"])
+    x[GI["make"]] = _cx("make", "литьё КНР" if fam == FORGED_INVEST else fam)
+    x[GI["forge"]] = _cx("forge", "кованые колёса" if fam == FORGED_INVEST else "нет")
+    x[GI["cmat"]] = _cx("cmat", c.get("mat", "Ti64"))
+    x[GI["join"]] = _cx("join", b.get("rotor_join", "сборный"))
+    bear = b.get("bear", "масло")
+    x[GI["bear"]] = _cx("bear", "магнит" if bear == "лепестковые" else bear)
+    x[GI["foil"]] = _cx("foil", "лепестковые" if bear == "лепестковые" else "нет")
+    for gid, key, dflt in (("conn", "conn", "болты"), ("oil", "oil", "трубы"), ("support", "support", "межопорная"),
+                           ("mount", "mount", "рама"), ("hotcase", "hotcase", "раздельно"), ("fuelman", "fuelman", "трубы")):
+        val = b.get(key, dflt)
+        x[GI[gid]] = _cx(gid, val if val in GENES[GI[gid]]["opts"] else dflt)
+    x[GI["npt"]] = _cx("npt", 1 if t.get("npt") == 1 else "auto")
+    x[GI["case"]] = _cx("case", b.get("case", "картридж"))
+    x[GI["rmake"]] = _cx("rmake", hx.get("recup_make", "фольга"))
+    x[GI["exh"]] = _cx("exh", b.get("exh", "свой"))
+    x[GI["ncool"]] = _cx("ncool", 2 if (t["cool"] == "K" and int(t.get("n_cool") or 1) >= 2) else 1)
+    fam_gene = "литьё КНР" if fam == FORGED_INVEST else fam
+    if fam_gene not in prof.get("make", MAKE_GENE):
+        fam = prof["make"][0]
+    elif fam == FORGED_INVEST and "кованые колёса" not in prof.get("forge", ["кованые колёса"]):
+        fam = "литьё КНР"
     mk = MAKE[fam]
     t_make = "керамика" if t["cool"] == "C" else mk["turb_make"]
     h_make = "керамика" if t["cool"] == "C" else mk["hot_make"]
     tmats = [m for m in FS.MAT_TW[t_make] if not (m == "SC" and t["type"] == "Р")]
+    tmats = [m for m in tmats if m in prof.get("tmat", tmats)] or tmats             # как decode
     x[GI["tmat"]] = (tmats.index(t["mat"]) + 0.5) / len(tmats) if t["mat"] in tmats else 0.5
-    hm = FS.MAT_HOT[h_make]
+    hm = [m for m in FS.MAT_HOT[h_make] if m in prof.get("hmat", FS.MAT_HOT[h_make])] or FS.MAT_HOT[h_make]
     x[GI["hmat"]] = (hm.index(t["hot_mat"]) + 0.5) / len(hm) if t.get("hot_mat") in hm else 0.5
     tmat = _pick(tmats, x[GI["tmat"]])
     tl = MK.t41_limit(t["type"], t["cool"], tmat, t_make)[0]
@@ -490,11 +636,63 @@ def make_seeds(kvs=("KV-3", "KV-1", "KV-6"), n_max=40, path=SEEDS_FILE):
 
 
 def file_seeds(kv, path=SEEDS_FILE):
+    """родители из замороженного файла. Геномы файла закодированы во всём пространстве; v2 (п. 9): при непустом профиле геном
+    переводится в профиль - decode во всём пространстве -> encode при профиле (раньше тот же геном декодировался профилем по
+    другим спискам: затравка становилась другой концепцией)"""
     try:
         d = json.load(open(path, encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [(r["name"], np.asarray(r["genome"], float)) for r in d.get("seeds", {}).get(kv, [])]
+    rows = [(r["name"], pad_genome(r["genome"], profile="")) for r in d.get("seeds", {}).get(kv, [])]
+    if PROFILE and V2_SEEDS_PROFILE:
+        rows = [(nm, to_profile(x, kv, PROFILE)) for nm, x in rows]
+    return rows
+
+
+V2_SEEDS_PROFILE = True       # v2 (п. 9): затравки файла переводятся в профиль; False - как прежде (тот же геном)
+
+
+def to_profile(x, kv, profile, from_profile=""):
+    """геном пространства профиля from_profile -> геном профиля profile с той же концепцией, насколько профиль позволяет
+    (decode при from_profile -> encode при profile; выбор вне профиля - первый разрешённый вариант)"""
+    global PROFILE
+    old = PROFILE
+    try:
+        PROFILE = from_profile
+        C = decode(x, kv)
+    finally:
+        PROFILE = old
+    y = encode(C, profile=profile)
+    for i, g in enumerate(GENES):          # непрерывные гены без окна, зависящего от выбора (окна eps, kcm и т. п. не зависят)
+        if g["kind"] == "cont" and g["id"] in ("icpos", "xrh", "trh", "reform", "split") and not _uses(C, g["id"]):
+            y[i] = float(x[i])
+    return y
+
+
+def _uses(C, gid):
+    """ген участвует в концепции (иначе encode оставляет середину окна - тогда переносится исходное значение гена)"""
+    if gid == "icpos":
+        return C["compressor"].get("intercool", "нет") != "нет"
+    if gid in ("xrh", "trh"):
+        return bool(C["hx"].get("reheat"))
+    if gid == "reform":
+        return C["fuel"].get("prep") in ("паровой риформинг", "сухой риформинг")
+    if gid == "split":
+        return C["compressor"].get("split") is not None
+    return True
+
+
+def pad_genome(g, profile=None):
+    """геном прежнего пространства (короче D: гены, добавленные в конец списка GENES) -> геном текущего: новые дискретные гены -
+    первый вариант («как сейчас»; при профиле - первый вариант списка профиля, v2 п. 9), непрерывные - середина окна"""
+    g = [float(v) for v in g]
+    if len(g) > D:
+        raise ValueError(f"геном длиннее пространства: {len(g)} > {D}")
+    pn = PROFILE if profile is None else profile
+    for gene in GENES[len(g):]:
+        first = (PROFILES.get(pn, {}).get(gene["id"]) or gene["opts"])[0]
+        g.append(_cat_x(gene["id"], first, pn) if gene["kind"] == "cat" else 0.5)
+    return np.asarray(g, float)
 
 
 def reference_seeds(kv):
@@ -523,7 +721,8 @@ def summary(C):
     """короткая строка концепции для таблиц"""
     c, t, hx, f = C["compressor"], C["turbine"], C["hx"], C["fuel"]
     s = [f"{c['arch']}{c['n_ax'] if c['arch'] == 'ОЦ' else ''} π{c['pi']:.3g}" + (f" s{c['split']:.2f}" if c.get("split") else ""),
-         f"{'осевая' if t['type'] == 'О' else 'радиальная'}×{t['nt']} {t['cool']} {t['mat']}", f"T41 {t['t41']:.0f}",
+         f"{'осевая' if t['type'] == 'О' else 'радиальная'}×{t['nt']} {'K2' if int(t.get('n_cool') or 0) >= 2 else t['cool']} {t['mat']}",
+         f"T41 {t['t41']:.0f}",
          f"{C['combustor']['scheme']} {C['combustor']['chamber']}", C["shaft"]["drive"], C["_make"]]
     if c["intercool"] != "нет":
         s.append("ПО")
@@ -540,6 +739,16 @@ def summary(C):
         s.append("магнит")
     if C["build"]["case"] == "оболочка":
         s.append("оболочка")
+    if C["build"].get("exh") == "пакетный":
+        s.append("пакетный диффузор")
+    b = C["build"]
+    for key, val, tag in (("bear", "лепестковые", "лепестковые"), ("conn", "быстроразъём", "хомуты"), ("oil", "литые каналы", "литые каналы"),
+                          ("support", "консольная", "консоль"), ("mount", "лапы", "лапы"), ("hotcase", "моноблок", "моноблок"),
+                          ("fuelman", "литой коллектор", "литой коллектор")):
+        if b.get(key) == val:
+            s.append(tag)
+    if C["turbine"].get("npt") == 1:
+        s.append("СТ×1")
     return ", ".join(s)
 
 
