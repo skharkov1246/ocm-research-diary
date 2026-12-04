@@ -1,5 +1,5 @@
 {
- "_comment": "Тепловой расчёт дисков осевых ступеней (disc_thermal.py v1.2) и прочность по рассчитанному полю против допущения 200 K и изотермического, задания уровня 2 v3.1; виды дисков pt, источник воздуха {'pt': 'stage1'} с проверкой давления отбора, колонки источников: exit (отбор за компрессором (как v1.1)), lowest (наименьшая ступень, проходящая по давлению), чувствительности pickup_50, ingress_50, pcav_req. Раннер берёт только defaults и jobs. Сгенерировано disc_thermal.py make-jobs; правки - в нём. НЕ ЗАПУСКАЛОСЬ. ЧЕРНОВИК: при сборке рабочая копия отличалась от HEAD (input.dirty_vs_head) - первая строка контейнера остановит машину; пересобрать make-jobs после коммита этих файлов (input.final)",
+ "_comment": "Тепловой расчёт дисков осевых ступеней (disc_thermal.py v1.2) и прочность по рассчитанному полю против допущения 200 K и изотермического, задания уровня 2 v3.1; виды дисков pt, источник воздуха {'pt': 'stage1'} с проверкой давления отбора, колонки источников: exit (отбор за компрессором (как v1.1)), lowest (наименьшая ступень, проходящая по давлению), чувствительности pickup_50, ingress_50, pcav_req. Раннер берёт только defaults и jobs. Сгенерировано disc_thermal.py make-jobs; правки - в нём. НЕ ЗАПУСКАЛОСЬ.",
  "defaults": {
   "instance_type": "c7a.16xlarge",
   "fallback_types": [
@@ -13,7 +13,7 @@
    "name": "disc-thermal-pt-bleed1-m0",
    "container": "ubuntu:24.04",
    "container_setup": [
-    "printf '%s  %s\\n' d1cd7185175c37511a1882b25c450080c2993a44293c761d33019f6a129ea364 routes/gtu/platform/fea/disc_thermal.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json c41c306b5ba1c702eb2f025e173662db38b3edb74bb4e1c5e549931011945fd6 routes/gtu/funnel/funnel_l2.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py 5bc3ba2c64ac7b3c300bd1c6c7887b7682d75e179f7e2720369dd78cd3fdf1df routes/gtu/funnel/make_model.py 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json 0e45359c5a2da0a576f2fc2ace213ce24c6a70b1f7502d5272856bf7d2da49fc routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать disc_thermal.py make-jobs'; exit 1; }",
+    "printf '%s  %s\\n' d1cd7185175c37511a1882b25c450080c2993a44293c761d33019f6a129ea364 routes/gtu/platform/fea/disc_thermal.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e routes/gtu/funnel/funnel_l2.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py 9e2e26c151cb06415a4db2d2b6c1ca8b01ea3744669d2bc8d28fb62b361a61aa routes/gtu/funnel/make_model.py 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json 0e45359c5a2da0a576f2fc2ace213ce24c6a70b1f7502d5272856bf7d2da49fc routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать disc_thermal.py make-jobs'; exit 1; }",
     "apt-get update -q",
     "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgomp1 ca-certificates",
     "python3 -m venv /opt/venv",
@@ -28,7 +28,7 @@
    "name": "disc-thermal-pt-bleed1-m1",
    "container": "ubuntu:24.04",
    "container_setup": [
-    "printf '%s  %s\\n' d1cd7185175c37511a1882b25c450080c2993a44293c761d33019f6a129ea364 routes/gtu/platform/fea/disc_thermal.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json c41c306b5ba1c702eb2f025e173662db38b3edb74bb4e1c5e549931011945fd6 routes/gtu/funnel/funnel_l2.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py 5bc3ba2c64ac7b3c300bd1c6c7887b7682d75e179f7e2720369dd78cd3fdf1df routes/gtu/funnel/make_model.py 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json 0e45359c5a2da0a576f2fc2ace213ce24c6a70b1f7502d5272856bf7d2da49fc routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать disc_thermal.py make-jobs'; exit 1; }",
+    "printf '%s  %s\\n' d1cd7185175c37511a1882b25c450080c2993a44293c761d33019f6a129ea364 routes/gtu/platform/fea/disc_thermal.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e routes/gtu/funnel/funnel_l2.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py 9e2e26c151cb06415a4db2d2b6c1ca8b01ea3744669d2bc8d28fb62b361a61aa routes/gtu/funnel/make_model.py 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json 0e45359c5a2da0a576f2fc2ace213ce24c6a70b1f7502d5272856bf7d2da49fc routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать disc_thermal.py make-jobs'; exit 1; }",
     "apt-get update -q",
     "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgomp1 ca-certificates",
     "python3 -m venv /opt/venv",
@@ -49,9 +49,9 @@
    "routes/gtu/platform/fea/disc_thermal.py": "d1cd7185175c37511a1882b25c450080c2993a44293c761d33019f6a129ea364",
    "routes/gtu/platform/fea/disk.py": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c",
    "routes/gtu/platform/fea/materials.json": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76",
-   "routes/gtu/funnel/funnel_l2.py": "c41c306b5ba1c702eb2f025e173662db38b3edb74bb4e1c5e549931011945fd6",
+   "routes/gtu/funnel/funnel_l2.py": "a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e",
    "routes/gtu/funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
-   "routes/gtu/funnel/make_model.py": "5bc3ba2c64ac7b3c300bd1c6c7887b7682d75e179f7e2720369dd78cd3fdf1df"
+   "routes/gtu/funnel/make_model.py": "9e2e26c151cb06415a4db2d2b6c1ca8b01ea3744669d2bc8d28fb62b361a61aa"
   },
   "module_version": "1.2",
   "config": {
@@ -77,24 +77,8 @@
    "life_factor_min": 2.0,
    "life_factor_min_spec": 2.0068
   },
-  "dirty_vs_head": [
-   {
-    "file": "routes/gtu/platform/fea/disc_thermal.py",
-    "head": "9ca5c04e56db1cec1f0c758fd96d34460e28f53f0bd43546e6cb2109dec5653e",
-    "work": "d1cd7185175c37511a1882b25c450080c2993a44293c761d33019f6a129ea364"
-   },
-   {
-    "file": "routes/gtu/funnel/funnel_l2.py",
-    "head": "a212620abdbbad1b927100e6eb738a43c3033022a7860bc7cf2452105562647e",
-    "work": "c41c306b5ba1c702eb2f025e173662db38b3edb74bb4e1c5e549931011945fd6"
-   },
-   {
-    "file": "routes/gtu/funnel/make_model.py",
-    "head": "9e2e26c151cb06415a4db2d2b6c1ca8b01ea3744669d2bc8d28fb62b361a61aa",
-    "work": "5bc3ba2c64ac7b3c300bd1c6c7887b7682d75e179f7e2720369dd78cd3fdf1df"
-   }
-  ],
-  "final": false,
+  "dirty_vs_head": [],
+  "final": true,
   "command": "cd routes/gtu/platform/fea && python3 disc_thermal.py make-jobs --cases ../../funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json --top50 ../../funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json --shards 10 --machines 2 --kinds pt --sens-bleed exit,lowest --sens pickup_50,ingress_50,pcav_req --tag disc-thermal-pt-bleed1 --t-disc-s 248.6 --t-py-s 21.71 --t-basis 'disc_thermal_pt_bleed1_check.json: timing.seconds_max по 5 дискам СТ в настройке задания (общий перегруженный контейнер, 2 потока)' --t-py-basis 'disc_thermal_pt_bleed1_check.json: timing.cpu_py_s_total_max по 5 дискам' --probe-file routes/gtu/platform/fea/disc_thermal_pt_bleed1_check.json --out jobs_disc_thermal_pt_bleed1.json --plan-check",
   "dirty_note": "файлы, у которых рабочая копия при сборке отличалась от git HEAD: их надо закоммитить в этом виде (или после коммита пересобрать задание), иначе первая строка контейнера остановит машину"
  },
@@ -103,11 +87,7 @@
   "code": {
    "check": "первая строка container_setup: sha256sum --check по input.code_sha256, заданиям и отбору L1",
    "need": "закоммитить и запушить в ветку файлы input.code_sha256 в этом виде (управляющая сессия). В проверку входят и funnel_l2.py, strength_l1.py, make_model.py: подключение disc_thermal к funnel_l2.py (или любая правка этих файлов и disc_thermal.py) меняет sha256 - после неё задание пересобрать disc_thermal.py make-jobs, иначе машина остановится на первой строке",
-   "dirty_now": [
-    "routes/gtu/platform/fea/disc_thermal.py",
-    "routes/gtu/funnel/funnel_l2.py",
-    "routes/gtu/funnel/make_model.py"
-   ]
+   "dirty_now": []
   },
   "probe": {
    "file": "routes/gtu/platform/fea/disc_thermal_pt_bleed1_check.json",
@@ -248,7 +228,7 @@
    "    },",
    "    {",
    "     \"Key\": \"RunId\",",
-   "     \"Value\": \"20261204T082756Z-ce31\"",
+   "     \"Value\": \"20261204T083611Z-edf8\"",
    "    },",
    "    {",
    "     \"Key\": \"Job\",",
@@ -261,7 +241,7 @@
    "   ]",
    "  }",
    " ],",
-   " \"ClientToken\": \"gtu-af377bf72949a83bfb54521b4d11134c5feb9717\",",
+   " \"ClientToken\": \"gtu-ea9ab54050567a2025f9a8a4d1a840ed946d5c62\",",
    " \"SubnetId\": \"<подсеть по умолчанию us-east-1c>\",",
    " \"UserData\": \"<7901 байт>\"",
    "}",
