@@ -4,7 +4,9 @@
 лопаток, перенос поля в вход disk.py (обёртка write_inp), свойства воздуха против Cantera, граничные условия по варианту, API для
 funnel_l2 (ensure_field, computed_case), колонки run_disc и огибающая, части (как funnel_l2.mine), make-jobs, merge, run; v1.2 -
 источник воздуха (станции компрессора двумя способами, осевой блок - оценка), давление у полости по ходу вперёд и назад, проверка
-давления отбора, вердикт «отбор не проходит по давлению», колонка «минимальная ×2», задание на 50 дисков силовой турбины.
+давления отбора, вердикт «отбор не проходит по давлению», колонка «минимальная ×2», задание на 50 дисков силовой турбины; v1.3 -
+решение 04.12.2026 (второе окно): воздух по умолчанию за компрессором, диск СТ сплошной (d14), вердикт по «минимальной ×2» (d13
+закрыт), команда verdict и её файл disc_thermal_verdict_0412.json (второй способ, повтор команды).
 Выдуманные входы помечены FIXTURE (не конструкция, не данные трека).
 
     python3 -m pytest -q test_disc_thermal.py        (~1 мин, ccx в один поток)
@@ -206,9 +208,11 @@ def test_bc_from_variant_flows_by_cooling_class():
     assert pt["m_total_kg_s"] == pytest.approx(DT.PURGE_DEFAULT * 20.0) and "purge_default" in pt["flags"]
     assert pt["m_face_F1_kg_s"] == pytest.approx(pt["m_face_F3_kg_s"]) and not pt["cooled_rotor"]
     assert pt["phi_att"] == DT.PHI_FIRTREE and not pt["blisk"]                    # IN718 - вставные лопатки
-    # силовая турбина - воздух за 1-й ступенью компрессора (решение 04.12.2026, d12), газогенератор - за компрессором (d3)
-    assert pt["T_cool_C"] == 185.0 and pt["bleed_source"] == "stage1" and pt["bleed_ok"] and pt["L_att_m"] == pytest.approx(0.03 * 0.46)
-    assert DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V, "FIXTURE_r00:pt_disc", purge=True, bleed="exit")["T_cool_C"] == 340.0
+    # силовая турбина и газогенератор - воздух за компрессором (решение 04.12.2026, второе окно, d14: d12 для дисков СТ отменено);
+    # отбор за 1-й ступенью - только явным источником (чувствительность)
+    assert pt["T_cool_C"] == 340.0 and pt["bleed_source"] == "exit" and pt["bleed_ok"] and pt["L_att_m"] == pytest.approx(0.03 * 0.46)
+    assert DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V, "FIXTURE_r00:pt_disc", purge=True, bleed="stage1")["T_cool_C"] == 185.0
+    assert DT.BLEED_DEFAULT == dict(pt="exit", turb="exit") and DT.DISC_TYPE_DEFAULT["pt"] == "solid"
     # конец ребра обода - T лопатки уровня 1 (не допущение T обода design.T_rim_C)
     assert pt["T_platform_C"] == FIXTURE_CASE["T_blade_C"] != FIXTURE_CASE["design"]["T_rim_C"]
     assert pt["T_comp_stages_C"] == [185.0, 340.0]
@@ -652,8 +656,9 @@ def test_bleed_pressure_fail_is_a_separate_verdict(monkeypatch):
     chk = DT.bleed_check(FIXTURE_V_LOW, "pt", "stage1")
     assert not chk["ok"] and chk["verdict"] == DT.VERDICT_BLEED_FAIL and "bleed_pressure_fail" in chk["flags"]
     assert chk["loss_max"] < 0                                                      # даже без потерь тракта
-    bc = DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V_LOW, "FIXTURE_r00:pt_disc", True)
+    bc = DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V_LOW, "FIXTURE_r00:pt_disc", True, "stage1")
     assert not bc["bleed_ok"] and "bleed_pressure_fail" in bc["flags"] and bc["T_cool_C"] == 60.0
+    assert DT.bc_from_variant(FIXTURE_CASE, FIXTURE_V_LOW, "FIXTURE_r00:pt_disc", True)["bleed_ok"]           # основной - exit
     seen = []
 
     def fake_solve(case, bc, workdir=None):
@@ -663,7 +668,7 @@ def test_bleed_pressure_fail_is_a_separate_verdict(monkeypatch):
     monkeypatch.setattr(DT, "_mech", lambda case, workdir: dict(burst_margin_120=1.1, life_local_h=6e4, equilibrium_ok=True))
     item = dict(id="FIXTURE_r00:pt_disc", case=FIXTURE_CASE)
     bore = dict(id="FIXTURE_r00:pt_disc_bore", case=dict(FIXTURE_CASE, name="FIXTURE_disc_bore"))
-    out = DT.run_disc(item, bore, FIXTURE_V_LOW, tempfile.gettempdir(), sens_bleed=("exit", "lowest"))
+    out = DT.run_disc(item, bore, FIXTURE_V_LOW, tempfile.gettempdir(), bleed="stage1", sens_bleed=("exit", "lowest"))
     m = out["mech"]
     for hole in ("solid", "bore"):
         r = m[f"robust_{hole}_purge"]
@@ -678,7 +683,7 @@ def test_bleed_pressure_fail_is_a_separate_verdict(monkeypatch):
     assert s["columns"]["robust_solid_purge_exit"]["n_pass"] == 1 and s["bleed"]["n_fail"] == 1
     assert s["bleed"]["fail_ids"] == ["FIXTURE_r00:pt_disc"]
     # колонка источника, совпавшего с основным по ступени, не считается (у FIXTURE_V lowest = stage1)
-    out2 = DT.run_disc(item, bore, FIXTURE_V, tempfile.gettempdir(), sens_bleed=("lowest",))
+    out2 = DT.run_disc(item, bore, FIXTURE_V, tempfile.gettempdir(), bleed="stage1", sens_bleed=("lowest",))
     assert not out2["bleed_alt"]["lowest"]["computed"] and not any("lowest" in k for k in out2["mech"])
     assert out2["mech"]["robust_solid_purge"]["verdict"] == DT.VERDICT_OK
     with pytest.raises(ValueError):
@@ -686,7 +691,8 @@ def test_bleed_pressure_fail_is_a_separate_verdict(monkeypatch):
 
 
 def test_pickup_sensitivity_and_summary(monkeypatch):
-    """pickup_50: воздух на PICKUP_SENS_K горячее основного источника (отбор за 1-й ступенью); в сводке - счёт и разброс"""
+    """pickup_50: воздух на PICKUP_SENS_K горячее основного источника (здесь явно - отбор за 1-й ступенью); в сводке - счёт и разброс;
+    pass - по «минимальной ×2» (d13 закрыт), pass_typical - справочно"""
     seen = []
 
     def fake_solve(case, bc, workdir=None):
@@ -695,12 +701,16 @@ def test_pickup_sensitivity_and_summary(monkeypatch):
     monkeypatch.setattr(DT, "solve", fake_solve)
     monkeypatch.setattr(DT, "_mech", lambda case, workdir: dict(burst_margin_120=1.1, life_local_h=3e4, equilibrium_ok=True))
     item = dict(id="FIXTURE_r00:pt_disc", case=FIXTURE_CASE)
-    out = DT.run_disc(item, None, FIXTURE_V, tempfile.gettempdir(), sens=DT._sens_spec(["pickup_50", "ingress_50"]))
+    out = DT.run_disc(item, None, FIXTURE_V, tempfile.gettempdir(), sens=DT._sens_spec(["pickup_50", "ingress_50"]), bleed="stage1")
     assert 185.0 + DT.PICKUP_SENS_K in seen and out["sens"]["pickup_50"]["bleed_source"] == "stage1"
-    assert out["sens"]["pickup_50"]["mech"]["pass"] and out["sens"]["pickup_50"]["mech"]["pass_min_x2"] is False   # 30 000 / 2
+    pm = out["sens"]["pickup_50"]["mech"]
+    assert pm["pass_typical"] and pm["pass_min_x2"] is False and pm["pass"] is False and pm["life_min_x2_h"] == 15000.0  # 30 000 / 2
     s = DT.summarize([out])["pt"]["sens"]
     assert s["pickup_50"]["n"] == 1 and s["pickup_50"]["hub_vs_central_K"] == [pytest.approx(50.0)] * 2
-    assert s["ingress_50"]["n_pass"] == 1 and s["ingress_50"]["n_pass_min_x2"] == 0
+    assert s["ingress_50"]["n_pass"] == 0 and s["ingress_50"]["n_pass_min_x2"] == 0 and s["ingress_50"]["n_pass_typical"] == 1
+    seen.clear()
+    out_x = DT.run_disc(item, None, FIXTURE_V, tempfile.gettempdir(), sens=DT._sens_spec(["pickup_50"]))     # по умолчанию - exit
+    assert 340.0 + DT.PICKUP_SENS_K in seen and out_x["sens"]["pickup_50"]["bleed_source"] == "exit"
     with pytest.raises(SystemExit):
         DT._sens_spec(["FIXTURE_unknown"])
 
@@ -744,19 +754,25 @@ def test_min_curve_x2_column():
     assert DT._pass(m, crit) and DT.min_curve(m, crit) == (20000.0, False)
     assert DT.min_curve(dict(m, life_local_h=None), crit) == (None, True)          # бесконечный ресурс
     assert DT.min_curve(dict(m, gate_failed=True), crit)[1] is None
-    mem = {k: dict(m, pass_min_x2=v, **({"pass": True})) for k, v in (("a", True), ("b", False))}
+    # члены огибающей - как их метит judge (v1.3): pass - кривая вердикта («минимальная ×2»), pass_typical - справочно
+    mem = {k: DT.judge(dict(m, life_local_h=life), crit) for k, life in (("a", 60000.0), ("b", 40000.0))}
+    assert mem["a"]["pass"] is mem["a"]["pass_min_x2"] is True and mem["b"]["pass"] is False and mem["b"]["pass_typical"] is True
     r = DT.robust(mem)
-    assert r["pass"] is True and r["pass_min_x2"] is False and r["life_min_x2_h"] == 20000.0
+    assert r["pass"] is False and r["pass_min_x2"] is False and r["pass_typical"] is True and r["life_min_x2_h"] == 20000.0
     v = DT.verdict(r, True)
-    assert v["verdict"] == DT.VERDICT_OK and v["verdict_min_x2"] == DT.VERDICT_STRENGTH_FAIL
-    assert DT.verdict(r, False)["verdict"] == DT.VERDICT_BLEED_FAIL
+    assert v["curve"] == DT.VERDICT_CURVE == "min_x2" and v["verdict"] == v["verdict_min_x2"] == DT.VERDICT_STRENGTH_FAIL
+    assert v["verdict_typical"] == DT.VERDICT_OK and v["pass_typical_strength"] is True and v["pass_strength"] is False
+    vb = DT.verdict(r, False)
+    assert vb["verdict"] == vb["verdict_typical"] == vb["verdict_min_x2"] == DT.VERDICT_BLEED_FAIL and vb["pass_typical"] is False
+    assert DT.verdict(DT.robust(dict(a=mem["a"], b=None)), True)["verdict"] == DT.VERDICT_NONE
 
 
 def test_make_jobs_pt_bleed1_all_50_discs(tmp_path):
     out = tmp_path / "jobs_pt.json"
+    # повтор прогона 080b (v1.3: источник по умолчанию - exit, d14) - отбор за 1-й ступенью явным --bleed stage1
     rc = DT.main(["make-jobs", "--cases", FULL_CASES, "--top50", DT.PROBE_TOP50, "--shards", "10", "--machines", "2",
-                  "--t-disc-s", "200", "--t-py-s", "20", "--kinds", "pt", "--sens-bleed", "exit,lowest", "--sens", "pickup_50",
-                  "--tag", "disc-thermal-pt-bleed1", "--out", str(out)])
+                  "--t-disc-s", "200", "--t-py-s", "20", "--kinds", "pt", "--bleed", "stage1", "--sens-bleed", "exit,lowest",
+                  "--sens", "pickup_50", "--tag", "disc-thermal-pt-bleed1", "--out", str(out)])
     assert rc == 0
     jobs = json.load(open(out, encoding="utf-8"))
     doc = json.load(open(FULL_CASES, encoding="utf-8"))
@@ -767,12 +783,18 @@ def test_make_jobs_pt_bleed1_all_50_discs(tmp_path):
     for j in jobs["jobs"]:
         assert j["name"].startswith("disc-thermal-pt-bleed1-m")
         cmd = j["command"]
-        assert "--kinds pt" in cmd and "--sens-bleed exit,lowest" in cmd and "--sens pickup_50" in cmd and "--bleed" not in cmd
+        assert "--kinds pt" in cmd and "--sens-bleed exit,lowest" in cmd and "--sens pickup_50" in cmd and "--bleed stage1" in cmd
         a = cmd.split()
         shards += [int(x) for x in a[a.index("--shard") + 1].split(",")]
     assert sorted(shards) == list(range(10))
     assert jobs["input"]["config"]["bleed_by_kind"] == {"pt": "stage1"} and "--kinds pt" in jobs["merge"]["commands"][0]
     assert isinstance(jobs["input"]["dirty_vs_head"], list)
+    out_x = tmp_path / "jobs_pt_exit.json"
+    assert DT.main(["make-jobs", "--cases", FULL_CASES, "--top50", DT.PROBE_TOP50, "--shards", "10", "--kinds", "pt",
+                    "--t-disc-s", "200", "--t-py-s", "20", "--out", str(out_x)]) == 0
+    jx = json.load(open(out_x, encoding="utf-8"))
+    assert jx["input"]["config"]["bleed_by_kind"] == {"pt": "exit"} and jx["input"]["config"]["verdict_curve"] == "min_x2"
+    assert all("--bleed" not in j["command"].split() for j in jx["jobs"])
     with pytest.raises(SystemExit):
         DT.main(["make-jobs", "--cases", FULL_CASES, "--top50", DT.PROBE_TOP50, "--shards", "8", "--kinds", "pt", "--out",
                  str(tmp_path / "x.json")])
@@ -810,9 +832,9 @@ def test_real_pt_disc_stage1_air_is_colder_and_checked():
     items, V = _probe()
     x = items["r01_j131:pt_disc"]
     case, v = dict(x["item"]["case"], mesh=dict(nr=40, nz=6)), V[x["variant"]]
-    b1 = DT.bc_from_variant(case, v, x["item"]["id"], True)
-    bx = DT.bc_from_variant(case, v, x["item"]["id"], True, "exit")
-    assert b1["bleed_source"] == "stage1" and b1["bleed_ok"] and b1["bleed"]["ratio"] > 1.0
+    b1 = DT.bc_from_variant(case, v, x["item"]["id"], True, "stage1")
+    bx = DT.bc_from_variant(case, v, x["item"]["id"], True)                          # основной источник v1.3 - за компрессором
+    assert b1["bleed_source"] == "stage1" and b1["bleed_ok"] and b1["bleed"]["ratio"] > 1.0 and bx["bleed_source"] == "exit"
     assert b1["T_cool_C"] < bx["T_cool_C"] - 100
     s1, sx = DT.solve(case, b1)["summary"], DT.solve(case, bx)["summary"]
     assert s1["T_hub_mid_C"] < sx["T_hub_mid_C"] - 50 and s1["T_rim_mid_C"] < sx["T_rim_mid_C"]
@@ -908,7 +930,7 @@ def test_sens_and_computed_columns_count_bleed_failure(monkeypatch):
     monkeypatch.setattr(DT, "_mech", lambda case, workdir: dict(burst_margin_120=1.1, life_local_h=6e4, equilibrium_ok=True))
     item = dict(id="FIXTURE_r00:pt_disc", case=FIXTURE_CASE)
     out = DT.run_disc(item, None, FIXTURE_V_LOW, tempfile.gettempdir(), sens=DT._sens_spec(["pickup_50", "pcav_req"]),
-                      sens_bleed=("exit",))
+                      bleed="stage1", sens_bleed=("exit",))
     chk = DT.bleed_check(FIXTURE_V_LOW, "pt", "stage1")
     p_cav = DT.cavity_pressures(FIXTURE_V_LOW)["pt"]
     pc = [p for w, p in seen if w == "FIXTURE_disc_th_s_pcav_req"]
@@ -929,12 +951,14 @@ def test_sens_and_computed_columns_count_bleed_failure(monkeypatch):
 
 
 def test_life_factor_min_rounding_documented():
-    """«минимальная ×2»: по точке AMS 5391 множитель 2,007, в расчёте 2,0 (как turb_v2.LIFE_FACTOR_MIN) - расхождение < 1 %"""
+    """«минимальная ×2»: по точке AMS 5391 множитель 2,007 (та же точка - turb_v2.min_curve_factor()), в расчёте 2,0 - расхождение
+    < 1 %; вердикт при 2,007 - summary.factor_sens файла вердикта"""
     f = DT.life_factor_min_spec()
     assert f == pytest.approx(2.0068, abs=1e-3) and abs(f / DT.LIFE_FACTOR_MIN - 1.0) < 0.01
     cfg = DT.run_config(types.SimpleNamespace(kinds="pt", bleed=None, sens_bleed="", sens=""))
     assert cfg["life_factor_min"] == 2.0 and cfg["life_factor_min_spec"] == pytest.approx(f, abs=1e-4)
     assert cfg["margin_small"] == DT.BLEED_MARGIN_SMALL
+    assert cfg["verdict_curve"] == "min_x2" and cfg["bleed_by_kind"] == {"pt": "exit"} and cfg["disc_type"]["pt"] == "solid"
 
 
 JOBS_PT = os.path.join(HERE, "jobs_disc_thermal_pt_bleed1.json")
@@ -993,6 +1017,194 @@ def test_make_jobs_exit_code_follows_plan(tmp_path, monkeypatch):
         assert DT.main(base + ["--out", str(out)]) == rc_want
         j = json.load(open(out, encoding="utf-8"))
         assert j["plan_check"]["exit_code"] == rc_plan and os.path.isabs(calls[-1][3]) and calls[-1][2] == "plan"
+
+
+# --------------------------------------------------------------------------- v1.3: решение 04.12.2026 (второе окно), d13 закрыт, d14
+
+
+def test_source_columns_and_disc_type():
+    """колонки источника воздуха: основной источник прогона - без суффикса, источник чувствительности - *_<source>, совпавший с основным
+    по ступени (computed False) - основные; у итога v1.1 (без поля bleed) основной - за компрессором; тип диска СТ - сплошной (d14)"""
+    d = dict(id="FIXTURE_r00:pt_disc", bleed=dict(source="stage1", ok=True),
+             bleed_alt=dict(exit=dict(computed=True, ok=True), lowest=dict(computed=False)))
+    c = DT.source_columns(d, "exit", "solid")
+    assert c["verdict"] == "robust_solid_purge_exit" and c["central"] == "computed_solid_purge_exit" and c["bleed"]["ok"]
+    assert c["members"] == ["computed_solid_purge_exit"] + [f"computed_solid_purge_exit_{t}" for t in DT.ENV_TAGS]
+    assert DT.source_columns(d, "stage1", "bore")["verdict"] == "robust_bore_purge"
+    assert DT.source_columns(d, "lowest", "solid")["verdict"] == "robust_solid_purge"
+    v11 = dict(id="FIXTURE_r00:turb_disc")
+    assert DT.source_columns(v11)["verdict"] == "robust_solid_purge" and DT.source_columns(v11)["bleed"] is None
+    with pytest.raises(KeyError):
+        DT.source_columns(v11, "stage1")
+    bore_item = dict(case=dict(design=dict(r_bore_over_R=0.2)))
+    assert DT.disc_type("pt", bore_item) == "solid" and DT.disc_type("turb", bore_item) == "bore"
+    assert DT.disc_type("turb", dict(case=dict(design={}))) == "solid"
+
+
+def test_file_flags_old_and_new_semantics():
+    """проход по прочности из итога: v1.1-v1.2 - pass по типовой, v1.3 (поле curve) - pass по кривой вердикта; отбор не проходит -
+    берётся *_strength"""
+    assert DT.file_flags({"pass": True, "pass_min_x2": False}) == (True, False)
+    assert DT.file_flags({"pass": False, "pass_strength": True, "pass_min_x2": False, "pass_min_x2_strength": True}) == (True, True)
+    assert DT.file_flags({"curve": "min_x2", "pass": False, "pass_typical": True, "pass_min_x2": False}) == (True, False)
+    assert DT.file_flags({}) == (None, None)
+
+
+def _fixture_disc_x2(life_c, node, burst=(1.05, 1.03, 1.04), bleed_ok=True):
+    """FIXTURE: диск СТ итога прогона с отбором за 1-й ступенью и колонками «за компрессором»; ресурс члена rimhi - по кривой уровня 1
+    в узле node (как его пишет disk.py), hx05 - бесконечный"""
+    ST = DT._funnel_l2().ST
+    life_r, _ = ST.rupture_hours(node["vm_MPa"], node["T_C"], node["dT"])
+    crit = DT.criteria()
+    mech = {}
+    for hole in ("solid", "bore"):
+        for sfx in ("", "_exit"):
+            base = f"computed_{hole}_purge{sfx}"
+            mem = {base: dict(life_local_h=life_c, burst_margin_120=burst[0], equilibrium_ok=True),
+                   f"{base}_rimhi": dict(life_local_h=life_r, burst_margin_120=burst[1], equilibrium_ok=True,
+                                         life_local_at=dict(r_mm=140.0, z_mm=0.0, T_C=node["T_C"], vm_MPa=node["vm_MPa"])),
+                   f"{base}_hx05": dict(life_local_h=None, burst_margin_120=burst[2], equilibrium_ok=True)}
+            for m in mem.values():
+                DT.judge(m, crit)
+            mech.update(mem)
+            mech[f"robust_{hole}_purge{sfx}"] = DT.verdict(DT.robust(mem), True)
+    return dict(id="FIXTURE_r00:pt_disc", mech=mech, thermal={}, bc=dict(purge=dict(alloy="IN718")),
+                bleed=dict(source="stage1", ok=True, ratio=1.4, where="FIXTURE", T_bleed_C=180.0),
+                bleed_alt=dict(exit=dict(computed=True, ok=bleed_ok, ratio=2.7 if bleed_ok else 0.9, where="FIXTURE", T_bleed_C=330.0)))
+
+
+def test_disc_verdict_x2_and_second_way_on_fixture():
+    """вердикт диска по итогу (огибающая «за компрессором», «минимальная ×2») и второй способ из сырых полей членов совпадают; ресурс
+    члена, который решает, пересчитан в его узле; у порога ×2 - не проходит при прошедшей типовой"""
+    crit = DT.criteria()
+    node = dict(T_C=486.0, vm_MPa=380.0, dT=-225.0)
+    life_r, _ = DT._funnel_l2().ST.rupture_hours(node["vm_MPa"], node["T_C"], node["dT"])
+    assert 25000.0 < life_r < 50000.0                     # FIXTURE-узел: типовая проходит, «минимальная ×2» - нет
+    d = _fixture_disc_x2(6e5, node)
+    v = DT.disc_verdict(d, "pt", "solid", "exit", crit)
+    assert v["column"] == "robust_solid_purge_exit" and v["air"] == "exit" and v["type"] == "solid"
+    assert v["life_typical_h"] == pytest.approx(life_r) and v["life_min_x2_h"] == pytest.approx(life_r / 2.0)
+    assert v["pass"] is False and v["pass_typical"] is True and v["verdict"] == DT.VERDICT_STRENGTH_FAIL
+    assert v["verdict_typical"] == DT.VERDICT_OK and v["burst_margin_120"] == 1.03 and v["governs"] == "ресурс"
+    assert v["life_governed_by"] == "computed_solid_purge_exit_rimhi" and "минимальная ×2" in v["fails"][0]
+    ck = DT.check_disc(d, DT.source_columns(d, "exit", "solid"), crit, node["dT"], v["bleed_ok"])
+    assert ck["pass_"] == v["pass"] and ck["life_min_x2_h"] == pytest.approx(v["life_min_x2_h"], rel=1e-12)
+    assert ck["burst_margin_120"] == v["burst_margin_120"] and ck["node"]["rel"] < 1e-9 and ck["pass_typical_strength"]
+    assert DT.file_flags(d["mech"]["robust_solid_purge_exit"]) == (True, False)
+    # отбор за компрессором не проходит по давлению - отдельный вердикт
+    vb = DT.disc_verdict(_fixture_disc_x2(6e5, dict(node, T_C=300.0), bleed_ok=False), "pt", "solid", "exit", crit)
+    assert vb["pass"] is False and vb["verdict"] == DT.VERDICT_BLEED_FAIL and vb["pass_strength"] is True
+    # запас при 120 % ниже порога - решает запас
+    vz = DT.disc_verdict(_fixture_disc_x2(6e5, dict(node, T_C=300.0), burst=(1.05, 0.99, 1.04)), "pt", "solid", "exit", crit)
+    assert vz["pass"] is False and vz["governs"] == "запас при 120 %" and "запас при 120 %" in vz["fails"][0]
+
+
+VERDICT_0412 = os.path.join(HERE, "disc_thermal_verdict_0412.json")
+
+
+@pytest.mark.skipif(not os.path.exists(VERDICT_0412), reason="нет файла вердикта")
+def test_verdict_0412_file():
+    """итоговый вердикт дисков (решение 04.12, второе окно): входы - те же файлы на диске; ворота пройдены; второй способ без
+    расхождений; 50 вариантов: ГГ 45 из 47, СТ 39 из 50, оба диска - 37; каждый вердикт СТ - сплошной, за компрессором, ×2;
+    правило прохода пересчитано по строкам; пять ручных примеров"""
+    d = json.load(open(VERDICT_0412, encoding="utf-8"))
+    for k in ("pt", "gg", "cases"):
+        assert DT._sha(os.path.join(DT.REPO, d["inputs"][k]["file"])) == d["inputs"][k]["sha256"]
+    assert d["status"] == "оценка" and d["completeness"]["ok"] and all(g["ok"] for g in d["gates"].values())
+    assert d["check"]["mismatches"] == [] and d["check"]["n_discs"] == 97 and d["check"]["node_rel_max"] <= DT.NODE_REL_TOL
+    assert d["check"]["pt_exit_vs_v11"]["ok"] and d["check"]["pt_exit_vs_v11"]["n"] == 100
+    s = d["summary"]
+    assert (s["n_variants"], s["n_gg_axial"], s["n_pass_gg"], s["n_pass_pt"], s["n_pass_both"]) == (50, 47, 45, 39, 37)
+    assert s["fail_gg"] == ["r40_j1414", "r43_j1559"] and len(s["fail_pt"]) == 11 and s["typical"]["n_pass_both"] == 47
+    assert len(s["x2_only"]) == 10 and s["bleed_exit"]["pt"]["n_ok"] == 50 and s["bleed_exit"]["gg"]["n_ok"] == 47
+    crit = d["rule"]["criteria"]
+    n_both = 0
+    for r in d["variants"]:
+        pt = r["pt"]
+        assert pt["present"] and pt["type"] == "solid" and pt["air"] == "exit" and pt["column"] == "robust_solid_purge_exit"
+        for x in (r[k] for k in ("turb", "pt") if r[k].get("present")):
+            lx = x["life_min_x2_h"]
+            assert lx is None or lx == pytest.approx(x["life_typical_h"] / 2.0, rel=1e-12)
+            want = (x["burst_margin_120"] >= crit["burst_120_min"] and (lx is None or lx >= crit["life_h_min"])
+                    and x["equilibrium_ok"] and x["bleed_ok"])
+            assert x["pass"] == want == x["check"]["pass_"], x["id"]
+        n_both += bool(r["pass_both"])
+        assert r["pass_both"] == all(r[k]["pass"] for k in ("turb", "pt") if r[k].get("present"))
+    assert n_both == 37 and len(d["check"]["examples"]) == DT.N_EXAMPLES
+    assert {e["kind"] for e in d["check"]["examples"]} == {"pt", "turb"}
+    assert {e["verdict"] for e in d["check"]["examples"]} == {"проходит", "не проходит"}
+    # чувствительность к множителю «минимальной ×2»: при 2,0 - тот же вердикт (ворота); 2,007 - точка AMS 5391 без округления
+    fs = d["summary"]["factor_sens"]
+    assert fs["consistent"] and d["gates"]["factor_sens_consistent"]["ok"]
+    by = {x["factor"]: x for x in fs["by_factor"]}
+    assert (by[2.0]["n_pass_gg"], by[2.0]["n_pass_pt"], by[2.0]["n_pass_both"]) == (45, 39, 37)
+    assert by[round(DT.life_factor_min_spec(), 4)]["n_pass_both"] == 37 and by[1.9]["n_pass_both"] == 37
+    assert by[2.1]["n_pass_both"] == 35 and by[2.1]["pass_added"] == []
+
+
+def _verdict_tampered(tmp_path, edit, name):
+    """FIXTURE: копия итога 080b с подменой (edit) одного диска -> команда verdict по ней; возврат: код, файл вердикта"""
+    pt = json.load(open(DT.DEF_PT_RESULTS, encoding="utf-8"))
+    edit({d["id"]: d for d in pt["discs"]})
+    src = tmp_path / f"pt_{name}_FIXTURE.json"
+    with open(src, "w", encoding="utf-8") as fh:
+        json.dump(pt, fh, ensure_ascii=False)
+    out = tmp_path / f"verdict_{name}_FIXTURE.json"
+    rc = DT.main(["verdict", "--pt", str(src), "--out", str(out), "--date", "2026-12-04"])
+    return rc, json.load(open(out, encoding="utf-8"))
+
+
+_VERDICT_INPUTS = all(os.path.exists(p) for p in (getattr(DT, "DEF_PT_RESULTS", ""), getattr(DT, "DEF_GG_RESULTS", ""),
+                                                   getattr(DT, "DEF_L2_CASES", ""), DT.PROBE_TOP50))
+
+
+@pytest.mark.skipif(not _VERDICT_INPUTS, reason="нет итогов 080b / v1.1 или заданий L2")
+def test_verdict_gate_second_way_catches_pass_mismatch(tmp_path):
+    """ворота check_second_way: проход огибающей в файле расходится с пересчётом по членам (FIXTURE: у члена центральной оценки
+    r44_j477 СТ равновесие не сошлось, огибающая файла - «сошлось», а записанный проход по прочности - как у пересчёта) - расхождение
+    именно «pass», ворота не пройдены, команда verdict - код 2 и статус «неполно»"""
+    did = "r44_j477:pt_disc"
+
+    def edit(by):
+        m = by[did]["mech"]
+        m["computed_solid_purge_exit"]["equilibrium_ok"] = False
+        m["robust_solid_purge_exit"].update(pass_strength=False, pass_min_x2_strength=False)    # проход файла - как у пересчёта
+    rc, v = _verdict_tampered(tmp_path, edit, "eq")
+    g = v["gates"]["check_second_way"]
+    assert rc == 2 and v["status"] == "неполно" and not g["ok"] and v["completeness"]["failed"] == ["check_second_way"]
+    assert g["mismatches"] == [dict(id=did, what=["pass"])]
+    assert v["gates"]["pt_exit_vs_v11"]["ok"]
+
+
+@pytest.mark.skipif(not _VERDICT_INPUTS, reason="нет итогов 080b / v1.1 или заданий L2")
+def test_verdict_gate_pt_exit_vs_v11_catches_shift(tmp_path):
+    """ворота pt_exit_vs_v11: колонки «за компрессором» диска СТ в 080b сдвинуты относительно v1.1 (FIXTURE: запас при 120 % всех
+    членов и огибающей r44_j477 × 1,001 - согласованно, второй способ расхождения не видит, проход не меняется) - ворота не пройдены,
+    команда verdict - код 2"""
+    did = "r44_j477:pt_disc"
+
+    def edit(by):
+        m = by[did]["mech"]
+        for k in ("robust_solid_purge_exit", "computed_solid_purge_exit", "computed_solid_purge_exit_rimhi",
+                  "computed_solid_purge_exit_hx05"):
+            m[k]["burst_margin_120"] *= 1.001
+    rc, v = _verdict_tampered(tmp_path, edit, "shift")
+    g = v["gates"]["pt_exit_vs_v11"]
+    assert rc == 2 and v["status"] == "неполно" and not g["ok"] and v["completeness"]["failed"] == ["pt_exit_vs_v11"]
+    assert g["max_rel"] == pytest.approx(1e-3 / 1.001, rel=1e-6) and v["gates"]["check_second_way"]["ok"]   # |a − b| / max(a, b)
+    assert v["summary"]["n_pass_both"] == 37
+
+
+@pytest.mark.skipif(not os.path.exists(VERDICT_0412), reason="нет файла вердикта")
+def test_verdict_command_reproduces_file(tmp_path):
+    """команда verdict по тем же входам даёт тот же вердикт (без ccx и AWS, < 1 с)"""
+    ref = json.load(open(VERDICT_0412, encoding="utf-8"))
+    out = tmp_path / "v.json"
+    assert DT.main(["verdict", "--out", str(out), "--date", ref["date"]]) == 0
+    got = json.load(open(out, encoding="utf-8"))
+    for k in ("summary", "variants", "gates", "check", "rule"):
+        assert got[k] == ref[k], k
+
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))

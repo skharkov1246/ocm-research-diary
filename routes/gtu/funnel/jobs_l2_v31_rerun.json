@@ -520,5 +520,11 @@
    "[план] прогноз пакета 0.98 долл. (цена спота — допущение 0.748/ч)"
   ],
   "runner_note": "раннер v2 в ветке claude/lucid-allen-yvps5d (поля python, pip, NPROC, самая дешёвая зона); run - с --branch claude/lucid-allen-yvps5d (без него раннер клонирует main); при правке раннера повторить plan"
+ },
+ "launched": {
+  "run_id": "20261204T123137Z-f7e0",
+  "commit": "3d50a4b",
+  "what": "l2-v31r-geomfea-m0 (geom+fea, 6 вариантов)",
+  "source": "ledger.jsonl: run_start 20261204T123137Z-f7e0 в 12:31:40 UTC 04.12.2026, ветка claude/lucid-allen-yvps5d (вершина 3d50a4b, 12:30:49 UTC), регионы us-east-1/us-east-2/us-west-2; слияние - aws/l2_v31/funnel_l2_results.json и funnel_l2_v32_thermal_results.json (коммит a0285e5). Задание историческое: make_model.py изменён позже (49534fc), повтор - только пересборкой make_jobs_l23.py --only-keys auto в чистой копии HEAD"
  }
 }

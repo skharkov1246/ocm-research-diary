@@ -1,8 +1,17 @@
-"""Уровень 2 v3.2 воронки двигателя-заменителя: свод итога уровня 2 v3.1 с расчётным полем температур дисков осевых ступеней.
+"""Уровень 2 v3.2 / v3.3 воронки двигателя-заменителя: свод итога уровня 2 v3.1 с расчётным полем температур дисков осевых ступеней.
 
-  python3 funnel_l2_thermal.py                      # входы по умолчанию (ниже) -> aws/l2_v31/funnel_l2_v32_thermal_results.json
+  python3 funnel_l2_thermal.py                      # v3.2, входы по умолчанию (ниже) -> aws/l2_v31/funnel_l2_v32_thermal_results.json
   python3 funnel_l2_thermal.py --l2 <funnel_l2_results.json> --cases <l2_cases> --thermal <disc_thermal_*_results.json> \
       --top50 <отбор L1> --out <итог> [--no-cycle]
+  python3 funnel_l2_thermal.py --pt-thermal [<disc_thermal_pt_bleed1_results.json>] [--disc-verdict <disc_thermal_verdict_0412.json>]
+                                                    # v3.3 -> aws/l2_v31/funnel_l2_v33_thermal_results.json
+
+v3.3 (решение владельца 04.12.2026, второе окно; disc_thermal.py v1.3, DECISIONS d13, d14): диск силовой турбины - сплошной, воздух
+за компрессором (колонки *_exit прогона 080b; ворота - совпадают с v1.1 того же диска), огибающая d9; диск турбины газогенератора -
+огибающая v1.1; вердикт обоих - кривая «минимальная ×2»: ресурс колонки / LIFE_FACTOR_MIN (2,0) >= 25 000 ч, запас при 120 % как
+есть (d13 закрыт). Колёса без теплового расчёта - как v3.1 (×2 к ним - чувствительность all_x2). Строки v31 (как записан), v32 (правило
+v3.2, пересчёт), v33, v33_central, v33_typical (та же колонка по типовой кривой), nopurge, isothermal, bore - с ×2; ворота
+disc_verdict_matches - проход, ресурс ×2 и запас каждого диска против вердикта дисков disc_thermal.py verdict (второй способ).
 
 Что делает (всё - оценка; CalculiX и AWS не вызываются, только чтение итогов):
   * вердикт дисков осевых ступеней (turb_disc, pt_disc) - из итога теплового расчёта ../platform/fea/disc_thermal.py v1.1 (прогон AWS
@@ -40,15 +49,21 @@ sys.path.insert(0, HERE)
 import funnel_l2 as L2          # noqa: E402
 ST = L2.ST                      # strength_l1: кривая уровня 1 (rupture_hours, creep_material)
 
-VERSION = "3.2"
+VERSION = "3.3"                            # версия кода; версия итога - rule_spec (3.2 без --pt-thermal, 3.3 с ним)
 RUN_ID = "20261204T023938Z-a5a5"           # прогон AWS теплового расчёта (сверяется с путями частей в inputs итога)
 RUN_COMMIT = "c8ff601"                     # коммит disc_thermal.py v1.1 (sha256 кода прогона - в inputs итога, сверяется)
+PT_RUN_ID = "20261204T084025Z-080b"        # v3.3: прогон AWS дисков силовой турбины (disc_thermal v1.2, колонки «за компрессором»)
 DEF_L2 = os.path.join(HERE, "aws", "l2_v31", "funnel_l2_results.json")
 DEF_CASES = os.path.join(HERE, "aws", "l2_v31", "l2_cases_KV-3_m3900_v31.json")
 DEF_THERMAL = os.path.join(GTU, "platform", "fea", "disc_thermal_l2v31_results.json")
 DEF_TOP50 = os.path.join(HERE, "aws", "l1_v3", "funnel_l1_top50_KV-3_m3900.json")
 DEF_OUT = os.path.join(HERE, "aws", "l2_v31", "funnel_l2_v32_thermal_results.json")
+FEA = os.path.join(GTU, "platform", "fea")
+DEF_PT_THERMAL = os.path.join(FEA, "disc_thermal_pt_bleed1_results.json")
+DEF_DISC_VERDICT = os.path.join(FEA, "disc_thermal_verdict_0412.json")
+DEF_OUT_33 = os.path.join(HERE, "aws", "l2_v31", "funnel_l2_v33_thermal_results.json")
 CODE_FILES = (os.path.abspath(__file__), os.path.join(HERE, "funnel_l2.py"))
+CODE_FILES_33 = CODE_FILES + (os.path.join(FEA, "disc_thermal.py"),)
 
 AXIAL = ("turb_disc", "pt_disc")           # диски осевых ступеней вердикта (тепловой расчёт - только они, решение d6)
 # колонка по конструкции диска в заданиях L2: вердикт (d9 + d1), центральная оценка, допущение v3.1, без продувки, изотермический
@@ -70,6 +85,8 @@ LM_BAND = (0.97, 1.03)                      # полоса «у данных» �
 RIM_NODE_FRAC = 0.98                        # решающий узел «на ободе»: r >= 0,98 R
 SENS_REL_TOL = 1e-4                         # колонки чувствительности против v3.1: допуск сверх округления 3 знаков
 LIFE_REL_TOL = 1e-6                         # ресурс узла life_local_at против ресурса колонки (одна и та же точка кривой)
+PT_V11_REL_TOL = 1e-6                       # v3.3: колонки СТ «за компрессором» прогона 080b против v1.1 того же диска
+VERDICT_REL_TOL = 1e-9                      # v3.3: ресурс ×2 и запас диска против вердикта дисков (те же числа)
 
 
 def _sha(p):
@@ -91,6 +108,35 @@ def _inf(x):
     return math.inf if x is None else float(x)
 
 
+def _dt():
+    """disc_thermal.py (v1.3): LIFE_FACTOR_MIN, DISC_TYPE_DEFAULT, BLEED_DEFAULT, source_columns, DECISIONS - только для v3.3"""
+    if FEA not in sys.path:
+        sys.path.insert(0, FEA)
+    import disc_thermal as DT                     # noqa: E402
+    return DT
+
+
+def rule_spec(version="3.2"):
+    """правило вердикта дисков осевых ступеней: v3.2 - колонка по конструкции заданий L2, типовая кривая уровня 1; v3.3 (решение
+    04.12.2026, второе окно) - диск СТ сплошной, воздух за компрессором (d14), кривая «минимальная ×2» (d13, LIFE_FACTOR_MIN)"""
+    if version == "3.2":
+        return dict(version="3.2", vk="v32", factor=1.0, pt_type=None, pt_air=None, curve="typical",
+                    life_text="ресурс по ползучести")
+    if version != "3.3":
+        raise ValueError(f"правило {version!r}: есть 3.2 и 3.3")
+    DT = _dt()
+    return dict(version="3.3", vk="v33", factor=float(DT.LIFE_FACTOR_MIN), pt_type=DT.DISC_TYPE_DEFAULT["pt"],
+                pt_air=DT.BLEED_DEFAULT["pt"], curve=DT.VERDICT_CURVE, life_text="ресурс по ползучести («минимальная ×2»)")
+
+
+def _file_flags(m):
+    """проход колонки по прочности, как записан в итоге теплового расчёта: (типовая, «минимальная ×2»); v1.3 - pass по кривой
+    вердикта (поле curve), v1.1-v1.2 - pass по типовой (как disc_thermal.file_flags)"""
+    if m.get("curve"):
+        return m.get("pass_typical_strength", m.get("pass_typical")), m.get("pass_min_x2_strength", m.get("pass_min_x2"))
+    return m.get("pass_strength", m.get("pass")), m.get("pass_min_x2_strength", m.get("pass_min_x2"))
+
+
 # =========================================================================== диск и вариант
 def disc_ok(burst, life, crit=None, burst_tol=0.0):
     """диск проходит по правилам funnel_l2.PASS: запас при 120 % >= burst_120_min - burst_tol, ресурс >= life_h_min или бесконечный;
@@ -105,9 +151,10 @@ def construction(disc_item):
     return "bore" if rb > 0 else "solid"
 
 
-def variant_strength(discs, crit=None, burst_tol=0.0):
+def variant_strength(discs, crit=None, burst_tol=0.0, life_text="ресурс по ползучести"):
     """прочность варианта по дискам {tag: {burst_margin_120, life_local_h[, error]}} - те же отказы и тексты, что funnel_l2.merge;
-    burst_by, life_by - диск, который решает (наименьший запас, наименьший ресурс)"""
+    burst_by, life_by - диск, который решает (наименьший запас, наименьший ресурс); life_text - начало текста отказа по ресурсу
+    (v3.3 - с кривой; начинается с «ресурс», как отказы прочности STRENGTH_FAIL)"""
     c = crit or L2.PASS
     bm = {t: d["burst_margin_120"] for t, d in discs.items() if d.get("burst_margin_120") is not None}
     lf = {t: d["life_local_h"] for t, d in discs.items() if d.get("life_local_h") is not None}
@@ -119,7 +166,7 @@ def variant_strength(discs, crit=None, burst_tol=0.0):
     if bm and bm[b_by] < c["burst_120_min"] - burst_tol:
         fails.append(f"запас по разрушению при 120 % {bm[b_by]:.2f} < {c['burst_120_min']}")
     if lf and lf[l_by] < c["life_h_min"]:
-        fails.append(f"ресурс по ползучести {lf[l_by]:.0f} ч < {c['life_h_min']:.0f}")
+        fails.append(f"{life_text} {lf[l_by]:.0f} ч < {c['life_h_min']:.0f}")
     return dict(burst_120_min=bm[b_by] if bm else None, burst_by=b_by, life_h_min=lf[l_by] if lf else None, life_by=l_by,
                 pass_strength=not fails, fails=fails)
 
@@ -183,20 +230,26 @@ def life_point(at, dT, life_thr=None):
                 P_thr=Teff * (L["C"] + math.log10(life_thr)) if life_thr else None)
 
 
-def _mech(x, col, dT=None, crit=None):
+def _mech(x, col, dT=None, crit=None, factor=1.0):
     """колонка диска итога теплового расчёта + точка, где решается ресурс (life_local_at колонки; у огибающей - члена, который решает
-    ресурс), и признак экстраполяции кривой уровня 1, пересчитанный по этой точке (в итоге теплового расчёта признака нет)"""
+    ресурс), и признак экстраполяции кривой уровня 1, пересчитанный по этой точке (в итоге теплового расчёта признака нет). factor -
+    множитель кривой (v3.3: «минимальная ×2», LIFE_FACTOR_MIN): life_local_h = ресурс колонки / factor, life_typical_h - как в итоге;
+    признак экстраполяции - точка кривой уровня 1 (от множителя не зависит), P порога - при ресурсе life_h_min × factor"""
     crit = crit or L2.PASS
     mech = x.get("mech") or {}
     m = mech.get(col) or {}
-    out = dict(burst_margin_120=m.get("burst_margin_120"), life_local_h=m.get("life_local_h"),
+    life = m.get("life_local_h")
+    f_typ, f_x2 = _file_flags(m)
+    out = dict(burst_margin_120=m.get("burst_margin_120"), life_local_h=life if (factor == 1.0 or life is None) else life / factor,
                **({"life_governed_by": m["life_governed_by"], "burst_governed_by": m["burst_governed_by"]} if "life_governed_by" in m else {}),
                **({"error": m["error"]} if "error" in m else {}),
-               pass_file=m.get("pass"), equilibrium_ok=m.get("equilibrium_ok"))
+               pass_file=f_typ if factor != 1.0 else m.get("pass"), equilibrium_ok=m.get("equilibrium_ok"))
+    if factor != 1.0:
+        out.update(life_typical_h=life, life_factor=factor, pass_file_min_x2=f_x2)
     g = m.get("life_governed_by")
     at = m.get("life_local_at") or ((mech.get(g) or {}).get("life_local_at") if g else None)
     if at and dT is not None:
-        lp = life_point(at, dT, crit["life_h_min"])
+        lp = life_point(at, dT, crit["life_h_min"] * factor)
         out["life_at"] = {k: at.get(k) for k in ("r_mm", "z_mm", "T_C", "vm_MPa")}
         if x.get("R_mm"):
             out["life_at"]["r_over_R"] = float(at["r_mm"]) / float(x["R_mm"])
@@ -219,12 +272,13 @@ def life_split(q, a, dT):
     """ресурс в решающем узле вердикта q против узла допущения 200 K a: «только температура» - σ узла допущения при T узла вердикта,
     «только напряжение» - σ узла вердикта при T узла допущения (кривая уровня 1); какой множитель снижает ресурс сильнее"""
     qa, aa = q.get("life_at"), a.get("life_at")
-    if not qa or not aa or dT is None or q.get("life_local_h") is None or a.get("life_local_h") is None:
+    ql, al = q.get("life_typical_h", q.get("life_local_h")), a.get("life_typical_h", a.get("life_local_h"))   # обе - типовая кривая
+    if not qa or not aa or dT is None or ql is None or al is None:
         return None
     tT = life_point(dict(vm_MPa=aa["vm_MPa"], T_C=qa["T_C"]), dT)["life_h"]
     tS = life_point(dict(vm_MPa=qa["vm_MPa"], T_C=aa["T_C"]), dT)["life_h"]
-    lower = q["life_local_h"] < a["life_local_h"]
-    return dict(T_only_h=tT, S_only_h=tS, both_h=q["life_local_h"], assumed_h=a["life_local_h"],
+    lower = ql < al
+    return dict(T_only_h=tT, S_only_h=tS, both_h=ql, assumed_h=al,
                 dT_node_K=qa["T_C"] - aa["T_C"], dvm_MPa=qa["vm_MPa"] - aa["vm_MPa"],
                 larger_factor=(("напряжение" if _inf(tS) < _inf(tT) else "температура") if lower else None))
 
@@ -235,33 +289,79 @@ def member_what(m, disc):
     if m and m.endswith("_rimhi"):
         return ("обод горячее: h боковых граней ребра × 0,5 (блиск, φ = 1)" if disc.get("blisk")
                 else f"обод горячее: замок φ 0,5 вместо φ {disc.get('phi_att')}")
-    return MEMBER_WHAT.get(m, "-")
+    if m in MEMBER_WHAT:
+        return MEMBER_WHAT[m]
+    if m and m.startswith("computed_") and "_purge" in m:          # v3.3: члены колонок источника воздуха (*_purge_exit*)
+        return "h всех граней × 0,5" if m.endswith("_hx05") else "центральная оценка"
+    return "-"
 
 
-def axial_disc_row(x, cons, crit=None, dT=None):
-    """диск осевой ступени: колонки теплового расчёта по конструкции (COLS[cons]) + проход по funnel_l2.PASS; rim_vs_assumed_K -
-    обод относительно допущения Tb - 150 по полям; у вердикта (огибающая) - член, который решает ресурс и запас; точка, где решается
+def member_field(m):
+    """поле температур члена огибающей (ключ rim_vs_assumed_K): computed_<поле>"""
+    return MEMBER_FIELD.get(m) or (m[len("computed_"):] if m and m.startswith("computed_") else "")
+
+
+def role_columns(tag, d_case, x, xp=None, rule=None):
+    """колонки ролей диска осевой ступени: {роль: (итог диска, колонка, множитель кривой)} и тип диска вердикта.
+    v3.2 - по конструкции в заданиях L2 (COLS), типовая кривая. v3.3: диск СТ - тип rule.pt_type (сплошной), воздух rule.pt_air (за
+    компрессором): вердикт, центральная оценка и отверстие - колонки этого источника итога СТ xp (disc_thermal.source_columns), без
+    продувки и изотермический - итог v1.1 x (тот же воздух); диск ГГ - итог v1.1 по конструкции; множитель rule.factor у всех ролей,
+    кроме assumed (допущение 200 K - вердикт v3.1 как есть); v32 - колонка вердикта v3.2 (x, конструкция заданий, ×1); verdict_typical -
+    колонка вердикта v3.3 по типовой кривой"""
+    rule = rule or rule_spec("3.2")
+    cons = construction(d_case)
+    if rule["version"] == "3.2":
+        out = {role: (x, col, 1.0) for role, col in COLS[cons].items()}
+        out.update(bore_verdict=(x, COLS["bore"]["verdict"], 1.0), bore_central=(x, COLS["bore"]["central"], 1.0))
+        return cons, out
+    f = rule["factor"]
+    if tag == "pt_disc":
+        if xp is None:
+            raise ValueError(f"{d_case.get('id')}: диска нет в итоге дисков СТ (--pt-thermal)")
+        DT = _dt()
+        t = rule["pt_type"]
+        cs, cb = DT.source_columns(xp, rule["pt_air"], t), DT.source_columns(xp, rule["pt_air"], "bore")
+        out = dict(verdict=(xp, cs["verdict"], f), central=(xp, cs["central"], f), assumed=(x, COLS[cons]["assumed"], 1.0),
+                   nopurge=(x, COLS[t]["nopurge"], f), iso=(x, COLS[t]["iso"], f),
+                   bore_verdict=(xp, cb["verdict"], f), bore_central=(xp, cb["central"], f),
+                   verdict_typical=(xp, cs["verdict"], 1.0), v32=(x, COLS[cons]["verdict"], 1.0))
+        return t, out
+    out = {role: (x, col, 1.0 if role == "assumed" else f) for role, col in COLS[cons].items()}
+    out.update(bore_verdict=(x, COLS["bore"]["verdict"], f), bore_central=(x, COLS["bore"]["central"], f),
+               verdict_typical=(x, COLS[cons]["verdict"], 1.0), v32=(x, COLS[cons]["verdict"], 1.0))
+    return cons, out
+
+
+def axial_disc_row(x, cons, crit=None, dT=None, roles=None, rim_extra=None):
+    """диск осевой ступени: колонки теплового расчёта по ролям (по умолчанию - по конструкции COLS[cons], v3.2) + проход по
+    funnel_l2.PASS (ресурс колонки / множитель кривой роли); rim_vs_assumed_K - обод относительно допущения Tb - 150 по полям (v3.3:
+    + поля источника воздуха итога СТ, rim_extra); у вердикта (огибающая) - член, который решает ресурс и запас; точка, где решается
     ресурс, и признак экстраполяции кривой; dT - сдвиг кривой сплава (задания: material.creep_l1.dT_cap; нет - creep_material)"""
     crit = crit or L2.PASS
     b = (x.get("bc") or {}).get("purge") or {}
     if dT is None and b.get("alloy"):
         dT = ST.creep_material(b["alloy"])[0]
-    out = dict(construction=cons, column=COLS[cons]["verdict"], kind=x.get("kind"), governed_by_l1=x.get("governed_by_l1"),
+    if roles is None:
+        roles = {role: (x, col, 1.0) for role, col in COLS[cons].items()}
+        roles.update(bore_verdict=(x, COLS["bore"]["verdict"], 1.0), bore_central=(x, COLS["bore"]["central"], 1.0))
+    rim = x.get("rim_vs_assumed_K")
+    if rim_extra:
+        rim = dict(rim or {}, **rim_extra)
+    out = dict(construction=cons, column=roles["verdict"][1], kind=x.get("kind"), governed_by_l1=x.get("governed_by_l1"),
                T_blade_C=x.get("T_blade_C"), T_rim_assumed_C=x.get("T_rim_assumed_C"), R_mm=x.get("R_mm"),
                alloy=b.get("alloy"), dT_cap=dT, cooled_rotor=b.get("cooled_rotor"), blisk=b.get("blisk"), phi_att=b.get("phi_att"),
-               rim_model=(b.get("basis") or {}).get("rim"), rim_vs_assumed_K=x.get("rim_vs_assumed_K"))
-    for role, col in COLS[cons].items():
+               rim_model=(b.get("basis") or {}).get("rim"), rim_vs_assumed_K=rim)
+    for role, (xr, col, f) in roles.items():
         tol = L2.SENS_BURST_TOL if role == "iso" else 0.0
-        d = _mech(x, col, dT, crit)
+        d = _mech(xr, col, dT, crit, factor=f)
         d["pass"] = disc_ok(d["burst_margin_120"], d["life_local_h"], crit, tol) and "error" not in d
+        if f != 1.0:
+            d["pass_typical"] = disc_ok(d["burst_margin_120"], d["life_typical_h"], crit, tol) and "error" not in d
         d["unresolved"] = unresolved(d, crit, tol)
         d["column"] = col
+        if xr is not x:
+            d["source"] = "итог дисков СТ (--pt-thermal)"
         out[role] = d
-    for name, col in (("bore_verdict", COLS["bore"]["verdict"]), ("bore_central", COLS["bore"]["central"])):
-        q = dict(_mech(x, col, dT, crit), column=col)
-        q["pass"] = disc_ok(q["burst_margin_120"], q["life_local_h"], crit) and "error" not in q
-        q["unresolved"] = unresolved(q, crit)
-        out[name] = q
     out["life_split"] = life_split(out["verdict"], out["assumed"], dT)
     return out
 
@@ -323,14 +423,27 @@ def _sens_ok(a, y):
 
 
 # =========================================================================== свод
-def build(l2, cases, thermal, crit=None):
-    """строки v3.2 и ворота сверки. l2 - итог v3.1, cases - его задания, thermal - итог теплового расчёта"""
+def build(l2, cases, thermal, crit=None, rule=None, pt=None, disc_verdict=None):
+    """строки v3.2 (v3.3) и ворота сверки. l2 - итог v3.1, cases - его задания, thermal - итог теплового расчёта v1.1; v3.3 (rule
+    3.3): pt - итог дисков СТ с колонками «за компрессором» (прогон 080b), disc_verdict - вердикт дисков disc_thermal.py verdict
+    (ворота disc_verdict_matches; None - без них)"""
     crit = crit or L2.PASS
+    rule = rule or rule_spec("3.2")
+    vk, f33 = rule["vk"], rule["version"] == "3.3"
+    if f33 and pt is None:
+        raise ValueError("v3.3: нужен итог дисков СТ (--pt-thermal)")
     th = {x["id"]: x for x in thermal["discs"]}
+    thp = {x["id"]: x for x in (pt or {}).get("discs", [])}
+    dv = {}
+    for r in (disc_verdict or {}).get("variants", []):
+        for k in ("turb", "pt"):
+            if (r.get(k) or {}).get("present"):
+                dv[r[k]["id"]] = r[k]
     v31 = {r["key"]: r for r in l2["rows"]}
     gates, rows = {}, []
     bad_assumed, bad_v31, round_hazard, file_pass_mismatch = [], [], [], []
     sens_bad, sens_differ, sens_missing, life_bad, dT_bad = [], [], [], [], []
+    pt_v11, dv_bad, dv_n = [], [], 0
     n_life_points = 0
     for v in cases["variants"]:
         key = v["key"]
@@ -348,7 +461,27 @@ def build(l2, cases, thermal, crit=None):
                 alloy = ((x.get("bc") or {}).get("purge") or {}).get("alloy")
                 if dT is not None and alloy and ST.creep_material(alloy)[0] != dT:
                     dT_bad.append(dict(disc=d["id"], case_dT=dT, alloy=alloy, creep_material=ST.creep_material(alloy)[0]))
-                ax[tag] = axial_disc_row(x, construction(d), crit, dT)
+                xp = thp.get(d["id"]) if tag == "pt_disc" else None
+                cons, roles = role_columns(tag, d, x, xp, rule)
+                rim_extra = ({k: v for k, v in (xp.get("rim_vs_assumed_K") or {}).items() if f"_{rule['pt_air']}" in k}
+                             if xp is not None else None)
+                ax[tag] = axial_disc_row(x, cons, crit, dT, roles, rim_extra)
+                if xp is not None:                     # v3.3: колонки СТ «за компрессором» прогона 080b = v1.1 того же диска
+                    for role, c11 in (("verdict", "robust_solid_purge"), ("central", "computed_solid_purge"),
+                                      ("bore_verdict", "robust_bore_purge"), ("bore_central", "computed_bore_purge")):
+                        a80, b11 = (xp.get("mech") or {}).get(roles[role][1]) or {}, (x.get("mech") or {}).get(c11) or {}
+                        rel = max(_reld(a80.get(k), b11.get(k)) for k in ("life_local_h", "burst_margin_120"))
+                        pt_v11.append(dict(disc=d["id"], column=roles[role][1], v11=c11, rel=rel))
+                if d["id"] in dv:                      # v3.3: тот же диск во вердикте дисков (второй способ)
+                    dv_n += 1
+                    q, w = ax[tag]["verdict"], dv[d["id"]]
+                    bad = [k for k, a_, b_ in (("pass", q["pass"], w["pass"]), ("column", q["column"], w["column"]))
+                           if a_ != b_]
+                    bad += [k for k, a_, b_ in (("life_min_x2_h", q["life_local_h"], w["life_min_x2_h"]),
+                                                ("burst_margin_120", q["burst_margin_120"], w["burst_margin_120"]))
+                            if _reld(a_, b_) > VERDICT_REL_TOL]
+                    if bad:
+                        dv_bad.append(dict(disc=d["id"], what=bad))
                 # сверка: допущение 200 K теплового прогона = диск вердикта итога v3.1 (до округления merge)
                 y = (r1.get("fea") or {}).get(tag) or {}
                 a = ax[tag]["assumed"]
@@ -379,8 +512,12 @@ def build(l2, cases, thermal, crit=None):
                         life_bad.append(dict(disc=d["id"], column=col, file=lf, recomputed=lr))
                 for role in ("verdict", "central", "assumed", "nopurge", "iso"):
                     q = ax[tag][role]
-                    if q.get("pass_file") is not None and bool(q["pass_file"]) != q["pass"]:
-                        file_pass_mismatch.append(dict(disc=d["id"], column=q["column"], file=q["pass_file"], recomputed=q["pass"]))
+                    p_typ = q.get("pass_typical", q["pass"])                  # v3.3: pass_file - типовая кривая файла
+                    if q.get("pass_file") is not None and bool(q["pass_file"]) != p_typ:
+                        file_pass_mismatch.append(dict(disc=d["id"], column=q["column"], file=q["pass_file"], recomputed=p_typ))
+                    if q.get("pass_file_min_x2") is not None and bool(q["pass_file_min_x2"]) != q["pass"]:
+                        file_pass_mismatch.append(dict(disc=d["id"], column=q["column"], curve="min_x2", file=q["pass_file_min_x2"],
+                                                       recomputed=q["pass"]))
             else:
                 y = (r1.get("fea") or {}).get(tag) or {}
                 other[tag] = dict(burst_margin_120=_fea_value(y, "burst_margin_120"), life_local_h=_fea_value(y, "life_local_h"),
@@ -392,13 +529,14 @@ def build(l2, cases, thermal, crit=None):
                     round_hazard.append(dict(disc=d["id"], burst_120=b, life_h=lf))
         full_precision(ax, other, r1)
         pick = lambda role: {**{t: ax[t][role] for t in ax}, **other}       # noqa: E731
+        lt = rule["life_text"]
         s31 = variant_strength(pick("assumed"), crit)
-        s32 = variant_strength(pick("verdict"), crit)
-        sc = variant_strength(pick("central"), crit)
-        sn = variant_strength(pick("nopurge"), crit)
-        si = variant_strength(pick("iso"), crit, L2.SENS_BURST_TOL)
-        sb = variant_strength({**{t: ax[t]["bore_verdict"] for t in ax}, **other}, crit)
-        sbc = variant_strength({**{t: ax[t]["bore_central"] for t in ax}, **other}, crit)
+        s32 = variant_strength(pick("verdict"), crit, life_text=lt)          # вердикт этой версии (v3.2 или v3.3)
+        sc = variant_strength(pick("central"), crit, life_text=lt)
+        sn = variant_strength(pick("nopurge"), crit, life_text=lt)
+        si = variant_strength(pick("iso"), crit, L2.SENS_BURST_TOL, life_text=lt)
+        sb = variant_strength({**{t: ax[t]["bore_verdict"] for t in ax}, **other}, crit, life_text=lt)
+        sbc = variant_strength({**{t: ax[t]["bore_central"] for t in ax}, **other}, crit, life_text=lt)
         nonstr = [f for f in r1.get("fails", []) if not f.startswith(STRENGTH_FAIL)]
         pass31 = not (nonstr or s31["fails"])
         def _off(a, b):
@@ -427,15 +565,16 @@ def build(l2, cases, thermal, crit=None):
         row = dict(key=key, div_rank=v.get("div_rank"), arch=v["arch"], niche=v.get("niche"), score_l1=v["score_l1"],
                    rotor_join=v.get("rotor_join"), tie_bolt=tie,
                    construction={t: ax[t]["construction"] for t in ax},
-                   modeled_v31=dict(verdict={t: f"{ax[t]['construction']}, обод Tb - {L2.T_DISC_RIM_DROP:.0f} K, ступица -{L2.T_HUB_DROP:.0f} K"
-                                             for t in ax},
+                   modeled_v31=dict(verdict={t: f"{construction(next(d for d in main if tags[d['id']] == t))}, обод Tb - "
+                                                f"{L2.T_DISC_RIM_DROP:.0f} K, ступица -{L2.T_HUB_DROP:.0f} K" for t in ax},
                                     sens=sorted(d["id"].split(":", 1)[1] for d in v["disks"] if d.get("sens"))),
                    discs=ax, other_discs=other,
-                   v31=v31_block,
-                   v32=_vs(pass32, s32, fails=fails32, burst_precision=prec(s32, "burst_by", "burst_margin_120"),
-                           life_precision=prec(s32, "life_by", "life_local_h"), **res32),
-                   v32_central=_vs(not (nonstr or sc["fails"]), sc, pass_strength=sc["pass_strength"], **resolve(pick("central"), nonstr, crit)),
-                   nopurge=_vs(not (nonstr or sn["fails"]), sn, pass_strength=sn["pass_strength"], **resolve(pick("nopurge"), nonstr, crit)),
+                   v31=v31_block)
+        row[vk] = _vs(pass32, s32, fails=fails32, burst_precision=prec(s32, "burst_by", "burst_margin_120"),
+                      life_precision=prec(s32, "life_by", "life_local_h"), **res32)
+        row.update({f"{vk}_central": _vs(not (nonstr or sc["fails"]), sc, pass_strength=sc["pass_strength"],
+                                         **resolve(pick("central"), nonstr, crit))})
+        row.update(nopurge=_vs(not (nonstr or sn["fails"]), sn, pass_strength=sn["pass_strength"], **resolve(pick("nopurge"), nonstr, crit)),
                    isothermal=_vs(None, si, pass_strength=si["pass_strength"], source="пересчёт теплового прогона (iso_solid), не итог v3.1",
                                   **resolve(pick("iso"), [], crit, L2.SENS_BURST_TOL)),
                    bore=_vs(None, sb, pass_strength=sb["pass_strength"], central_pass_strength=sbc["pass_strength"],
@@ -444,19 +583,36 @@ def build(l2, cases, thermal, crit=None):
                    life_change=num_change("life_h_min", "life_by", "life_local_h"),
                    burst_change=num_change("burst_120_min", "burst_by", "burst_margin_120"))
         row["v31"]["pass_strength"] = s31["pass_strength"]
-        row["v32"]["pass_strength"] = s32["pass_strength"]
+        row[vk]["pass_strength"] = s32["pass_strength"]
         cond = row["change"] != "без изменений" and (res31["status"] != "решено" or res32["status"] != "решено")
         row["change_status"] = "условно: вердикт решает ресурс за данными кривой" if cond else "решено"
+        if f33:
+            # правило v3.2 (пересчёт: колонка по конструкции заданий, итог v1.1, типовая кривая) и та же колонка v3.3 по типовой
+            sv = variant_strength(pick("v32"), crit)
+            st = variant_strength(pick("verdict_typical"), crit)
+            fx = rule["factor"]
+            other_x2 = {t: dict(o, life_local_h=None if o.get("life_local_h") is None else o["life_local_h"] / fx) for t, o in other.items()}
+            sa = variant_strength({**{t: ax[t]["verdict"] for t in ax}, **other_x2}, crit, life_text=lt)
+            pv = not (nonstr or sv["fails"])
+            row["v32"] = _vs(pv, sv, fails=nonstr + sv["fails"], pass_strength=sv["pass_strength"],
+                             source="правило v3.2, пересчёт этим кодом (колонка по конструкции заданий, итог v1.1, типовая кривая)",
+                             **resolve(pick("v32"), nonstr, crit))
+            row["v33_typical"] = _vs(not (nonstr or st["fails"]), st, pass_strength=st["pass_strength"],
+                                     source="колонки вердикта v3.3 по типовой кривой уровня 1 (без ×2; вердикт до решения d13)",
+                                     **resolve(pick("verdict_typical"), nonstr, crit))
+            row["all_x2"] = _vs(not (nonstr or sa["fails"]), sa, pass_strength=sa["pass_strength"],
+                                source="чувствительность: «минимальная ×2» и у колёс без теплового расчёта (ресурс итога v3.1 / 2)")
+            row["change_vs_v32"] = change(pv, pass32)
         if tie:
             tb = ax["turb_disc"]
-            row["tie_bolt_v32"] = dict(stub_end_required=not tb["bore_verdict"]["pass"], stub_end_required_central=not tb["bore_central"]["pass"],
+            row[f"tie_bolt_{vk}"] = dict(stub_end_required=not tb["bore_verdict"]["pass"], stub_end_required_central=not tb["bore_central"]["pass"],
                                        turb_disc_bore=dict(burst_120=tb["bore_verdict"]["burst_margin_120"], life_h=tb["bore_verdict"]["life_local_h"]),
                                        unresolved=tb["bore_verdict"]["unresolved"], unresolved_central=tb["bore_central"]["unresolved"],
                                        v31_stub_end_required=(r1.get("tie_bolt") or {}).get("stub_end_required"))
         if r1.get("strength_unchecked"):
             row["strength_unchecked"] = r1["strength_unchecked"]
-        if row["change"] != "без изменений" or not pass32 or res32["status"] != "решено":
-            row["reason"] = reason(row, crit)
+        if row["change"] != "без изменений" or not pass32 or res32["status"] != "решено" or row.get("change_vs_v32", "без изменений") != "без изменений":
+            row["reason"] = reason(row, crit, vk)
         rows.append(row)
     gates["assumed_equals_v31"] = dict(ok=not bad_assumed, n_discs=sum(len(r["discs"]) for r in rows), mismatches=bad_assumed[:20],
                                        what="допущение 200 K теплового прогона (assume200_*) = диск вердикта итога v3.1 (rows[].fea, округление merge)")
@@ -480,23 +636,41 @@ def build(l2, cases, thermal, crit=None):
                                       what="pass колонки в итоге теплового расчёта = пересчёт по funnel_l2.PASS (равновесие disk.py - не в вердикте)")
     l3_31 = l3_select(l2["rows"])
     gates["l3_rule_reproduces_v31"] = dict(ok=l3_31 == l2.get("l3_select"), recomputed=l3_31, stored=l2.get("l3_select"))
+    if f33:
+        gates["pt_exit_matches_v11"] = dict(
+            ok=bool(pt_v11) and all(x["rel"] <= PT_V11_REL_TOL for x in pt_v11), n=len(pt_v11),
+            max_rel=max((x["rel"] for x in pt_v11), default=None), mismatches=[x for x in pt_v11 if x["rel"] > PT_V11_REL_TOL][:20],
+            what=(f"колонки дисков СТ «за компрессором» итога --pt-thermal (вердикт, центральная оценка, отверстие) = колонки v1.1 того же "
+                  f"диска (тот же воздух, другой прогон; до {PT_V11_REL_TOL:g} относительно)"))
+        if disc_verdict is not None:
+            n_ax = sum(len(r["discs"]) for r in rows)
+            gates["disc_verdict_matches"] = dict(
+                ok=not dv_bad and dv_n == n_ax, n=dv_n, n_axial=n_ax, mismatches=dv_bad[:20],
+                what=("второй способ: проход, ресурс ×2 и запас при 120 % вердикта каждого диска осевой ступени = вердикт дисков "
+                      "disc_thermal.py verdict (там же - равновесие disk.py и давление отбора; здесь, как funnel_l2.merge, - не в вердикте)"))
     return rows, gates
 
 
-def reason(row, crit=None):
-    """причина отказа v3.2 (или изменения вердикта): какой диск, какой член огибающей, чем отличается от допущения v3.1; точка, где
-    решается ресурс (T и Мизес узла члена огибающей и узла допущения 200 K, ресурс «только от температуры» и «только от напряжения»);
-    ресурс за данными кривой - «экстраполяция, не расчёт»"""
+def _reld(a, b):
+    if a is None or b is None:
+        return 0.0 if a is None and b is None else math.inf
+    return abs(a - b) / max(abs(a), abs(b), 1e-300)
+
+
+def reason(row, crit=None, vk="v32"):
+    """причина отказа v3.2 / v3.3 (или изменения вердикта): какой диск, какой член огибающей, чем отличается от допущения v3.1; точка,
+    где решается ресурс (T и Мизес узла члена огибающей и узла допущения 200 K, ресурс «только от температуры» и «только от
+    напряжения»); ресурс за данными кривой - «экстраполяция, не расчёт»; v3.3 - ресурс по «минимальной ×2» и типовой"""
     crit = crit or L2.PASS
     L = lm_data()
     out = []
-    for f in row["v32"]["fails"]:
+    for f in row[vk]["fails"]:
         if not f.startswith(STRENGTH_FAIL):
             out.append(f"{f} (как в v3.1)")
-        elif f.startswith("запас") and row["v32"]["burst_by"] not in AXIAL:
-            out.append(f"{f}: {row['v32']['burst_by']} (без теплового расчёта, как в v3.1)")
-        elif f.startswith("ресурс") and row["v32"]["life_by"] not in AXIAL:
-            out.append(f"{f}: {row['v32']['life_by']} (без теплового расчёта, как в v3.1)")
+        elif f.startswith("запас") and row[vk]["burst_by"] not in AXIAL:
+            out.append(f"{f}: {row[vk]['burst_by']} (без теплового расчёта, как в v3.1)")
+        elif f.startswith("ресурс") and row[vk]["life_by"] not in AXIAL:
+            out.append(f"{f}: {row[vk]['life_by']} (без теплового расчёта, как в v3.1)")
     for t, d in row["discs"].items():
         q = d["verdict"]
         if q["pass"] and not q.get("unresolved"):
@@ -507,9 +681,11 @@ def reason(row, crit=None):
             lim.append(f"запас при 120 % {q['burst_margin_120']:.3f} < {crit['burst_120_min']} (решает {q.get('burst_governed_by')})")
         if q["life_local_h"] is not None and (q["life_local_h"] < crit["life_h_min"] or q.get("unresolved")):
             m = q.get("life_governed_by")
-            dT = (d.get("rim_vs_assumed_K") or {}).get(MEMBER_FIELD.get(m, ""))
+            dT = (d.get("rim_vs_assumed_K") or {}).get(member_field(m))
             sign = "<" if q["life_local_h"] < crit["life_h_min"] else ">="
-            lim.append(f"ресурс {q['life_local_h']:.0f} ч {sign} {crit['life_h_min']:.0f} (решает {m}: {member_what(m, d)}"
+            x2 = (f" по «минимальной ×{q['life_factor']:g}» (типовая {q['life_typical_h']:.0f} ч / {q['life_factor']:g})"
+                  if q.get("life_factor") else "")
+            lim.append(f"ресурс{x2} {q['life_local_h']:.0f} ч {sign} {crit['life_h_min']:.0f} (решает {m}: {member_what(m, d)}"
                        + (f", обод в среднем сечении {dT:+.1f} K к допущению Tb - {L2.T_DISC_RIM_DROP:.0f}" if dT is not None else "") + ")")
             at, aa, sp = q.get("life_at"), a.get("life_at"), d.get("life_split")
             if at:
@@ -526,6 +702,7 @@ def reason(row, crit=None):
         out.append(f"{t} ({d['kind']}, {d.get('alloy')}, {'охлаждаемый ротор' if d.get('cooled_rotor') else 'ротор без охлаждения'}"
                    + (", блиск" if d.get("blisk") else "") + "): "
                    + "; ".join(lim) + f"; центральная оценка - запас {c['burst_margin_120']:.3f}, ресурс {_h(c['life_local_h'])}"
+                   + (f" по «минимальной ×{c['life_factor']:g}»" if c.get("life_factor") else "")
                    + (" (проходит" if c["pass"] else " (не проходит") + (", ресурс за данными кривой)" if c.get("life_extrapolated") else ")")
                    + f"; v3.1 (допущение 200 K) - запас {a['burst_margin_120']:.3f}, ресурс {_h(a['life_local_h'])}"
                    + (" (проходит" if a["pass"] else " (не проходит") + (", ресурс за данными кривой)" if a.get("life_extrapolated") else ")"))
@@ -537,7 +714,10 @@ def _h(x):
 
 
 # =========================================================================== счётчики, отбор, отверстие
-def summarize(rows, l2):
+def summarize(rows, l2, rule=None):
+    rule = rule or rule_spec("3.2")
+    vk, f33 = rule["vk"], rule["version"] == "3.3"
+    vc = f"{vk}_central"
     n = len(rows)
     ch = Counter(r["change"] for r in rows)
     disc_lists = {t: [r["discs"][t] for r in rows if t in r["discs"]] for t in AXIAL}
@@ -567,7 +747,8 @@ def summarize(rows, l2):
                  iso=dcount("iso"), bore_verdict=dcount("bore_verdict"), bore_central=dcount("bore_central"),
                  verdict_vs_assumed=dict(life=dchange("assumed", "verdict", "life_local_h"),
                                          burst=dchange("assumed", "verdict", "burst_margin_120"),
-                                         what="диски осевых ступеней: огибающая v3.2 против допущения 200 K v3.1 (ниже - хуже)"),
+                                         what=f"диски осевых ступеней: огибающая v{rule['version']} против допущения 200 K v3.1 (ниже - хуже)"
+                                              + (" (v3.3: ресурс огибающей по «минимальной ×2»)" if f33 else "")),
                  members=dict(life=dict(Counter(d["verdict"].get("life_governed_by") for ds in disc_lists.values() for d in ds)),
                               burst=dict(Counter(d["verdict"].get("burst_governed_by") for ds in disc_lists.values() for d in ds))),
                  life_extrapolated_verdict=[i for i, d in all_d if d["verdict"].get("life_extrapolated")],
@@ -584,21 +765,21 @@ def summarize(rows, l2):
                                      r_over_R_min=min((rr for _, rr in node if rr is not None), default=None),
                                      what=f"узел, где решается ресурс огибающей (life_local_at члена, который решает), на ободе - r >= {RIM_NODE_FRAC} R"))
     passed = lambda blk: [r for r in rows if r[blk]["pass"]]                                   # noqa: E731
-    l3_32 = l3_select([dict(r, pass_v32=r["v32"]["pass"]) for r in rows], "pass_v32")
+    l3_32 = l3_select([dict(r, pass_v32=r[vk]["pass"]) for r in rows], "pass_v32")
     l3_31 = l2.get("l3_select") or []
     unchecked = {r["key"] for r in rows if r.get("strength_unchecked")}
     unres = {blk: [r["key"] for r in rows if r[blk].get("status", "решено") != "решено"]
-             for blk in ("v31", "v32", "v32_central", "nopurge", "isothermal", "bore")}
-    l3_c = l3_select([dict(r, p=r["v32_central"]["pass"]) for r in rows], "p")
+             for blk in ("v31", vk, vc, "nopurge", "isothermal", "bore")}
+    l3_c = l3_select([dict(r, p=r[vc]["pass"]) for r in rows], "p")
     l3_n = l3_select([dict(r, p=r["nopurge"]["pass"]) for r in rows], "p")
-    l3_u = l3_select([dict(r, p=r["v32"]["pass"] or r["v32"].get("pass_if_unresolved_pass", False)) for r in rows], "p")
+    l3_u = l3_select([dict(r, p=r[vk]["pass"] or r[vk].get("pass_if_unresolved_pass", False)) for r in rows], "p")
     by = {r["key"]: r for r in rows}
-    return dict(
-        n=n, n_pass_v31=sum(1 for r in rows if r["v31"]["pass"]), n_pass_v32=sum(1 for r in rows if r["v32"]["pass"]),
-        n_pass_v32_central=len(passed("v32_central")), n_pass_nopurge=len(passed("nopurge")),
+    out = dict(
+        n=n, n_pass_v31=sum(1 for r in rows if r["v31"]["pass"]), **{f"n_pass_{vk}": sum(1 for r in rows if r[vk]["pass"])},
+        **{f"n_pass_{vc}": len(passed(vc))}, n_pass_nopurge=len(passed("nopurge")),
         n_pass_strength_v31=sum(1 for r in rows if r["v31"]["pass_strength"]),
-        n_pass_strength_v32=sum(1 for r in rows if r["v32"]["pass_strength"]),
-        n_pass_strength_v32_central=sum(1 for r in rows if r["v32_central"]["pass_strength"]),
+        **{f"n_pass_strength_{vk}": sum(1 for r in rows if r[vk]["pass_strength"])},
+        **{f"n_pass_strength_{vc}": sum(1 for r in rows if r[vc]["pass_strength"])},
         n_pass_strength_nopurge=sum(1 for r in rows if r["nopurge"]["pass_strength"]),
         n_pass_strength_iso=sum(1 for r in rows if r["isothermal"]["pass_strength"]),
         n_pass_strength_bore=sum(1 for r in rows if r["bore"]["pass_strength"]),
@@ -609,30 +790,31 @@ def summarize(rows, l2):
         changes=dict(хуже=ch["хуже"], лучше=ch["лучше"], без_изменений=ch["без изменений"],
                      worse=[r["key"] for r in rows if r["change"] == "хуже"], better=[r["key"] for r in rows if r["change"] == "лучше"],
                      conditional=[r["key"] for r in rows if r["change_status"] != "решено"],
-                     fail_both=[r["key"] for r in rows if not r["v31"]["pass"] and not r["v32"]["pass"]],
+                     fail_both=[r["key"] for r in rows if not r["v31"]["pass"] and not r[vk]["pass"]],
                      life_min=dict(Counter(r["life_change"] for r in rows)), burst_min=dict(Counter(r["burst_change"] for r in rows)),
                      unchanged_but_life_lower=[r["key"] for r in rows if r["change"] == "без изменений" and r["life_change"] == "ниже"],
-                     rule=("сумма прячет потерю: хуже/лучше - по вердикту варианта; life_min/burst_min - меньшее по варианту v3.2 против "
-                           "v3.1 как записан, на одинаковой точности (колесо с 3 знаками - обе стороны до 3 знаков)")),
+                     rule=(f"сумма прячет потерю: хуже/лучше - по вердикту варианта; life_min/burst_min - меньшее по варианту v{rule['version']} "
+                           "против v3.1 как записан, на одинаковой точности (колесо с 3 знаками - обе стороны до 3 знаков)"
+                           + ("; v3.3: ресурс дисков осевых ступеней - по «минимальной ×2»" if f33 else ""))),
         discs=discs,
-        l3=dict(v31=l3_31, v32=l3_32, dropped=[k for k in l3_31 if k not in l3_32], added=[k for k in l3_32 if k not in l3_31],
-                dropped_conditional=[k for k in l3_31 if k not in l3_32 and by[k]["change_status"] != "решено"],
-                n_v32=len(l3_32), stop_point=len(l3_32) < L3_MIN, rule=l2.get("l3_rule"),
-                strength_unchecked_v32=[k for k in l3_32 if k in unchecked],
-                arch_v32=dict(Counter(by[k]["arch"] for k in l3_32)),
-                members_v32=[dict(key=k, life_h_min=by[k]["v32"]["life_h_min"], life_by=by[k]["v32"]["life_by"],
-                                  burst_120_min=by[k]["v32"]["burst_120_min"], burst_by=by[k]["v32"]["burst_by"],
-                                  nopurge_pass=by[k]["nopurge"]["pass"], nopurge_life_h_min=by[k]["nopurge"]["life_h_min"]) for k in l3_32],
-                sensitivity=dict(central=l3_c, nopurge=l3_n, fail_nopurge=[k for k in l3_32 if not by[k]["nopurge"]["pass"]],
-                                 unresolved_as_pass=l3_u,
-                                 what=("отбор тем же правилом, если решение d9 заменить центральной оценкой (central), если d1 - полем без "
-                                       "продувки (nopurge; fail_nopurge - кто из отбора v3.2 без продувки не проходит), если диски «не "
-                                       "решено» (ресурс за данными кривой) пройдут (unresolved_as_pass)")),
-                function="funnel_l2_thermal.l3_select - правило funnel_l2.merge (ворота l3_rule_reproduces_v31)"),
+        l3={"v31": l3_31, vk: l3_32, "dropped": [k for k in l3_31 if k not in l3_32], "added": [k for k in l3_32 if k not in l3_31],
+            "dropped_conditional": [k for k in l3_31 if k not in l3_32 and by[k]["change_status"] != "решено"],
+            f"n_{vk}": len(l3_32), "stop_point": len(l3_32) < L3_MIN, "rule": l2.get("l3_rule"),
+            f"strength_unchecked_{vk}": [k for k in l3_32 if k in unchecked],
+            f"arch_{vk}": dict(Counter(by[k]["arch"] for k in l3_32)),
+            f"members_{vk}": [dict(key=k, life_h_min=by[k][vk]["life_h_min"], life_by=by[k][vk]["life_by"],
+                                   burst_120_min=by[k][vk]["burst_120_min"], burst_by=by[k][vk]["burst_by"],
+                                   nopurge_pass=by[k]["nopurge"]["pass"], nopurge_life_h_min=by[k]["nopurge"]["life_h_min"]) for k in l3_32],
+            "sensitivity": dict(central=l3_c, nopurge=l3_n, fail_nopurge=[k for k in l3_32 if not by[k]["nopurge"]["pass"]],
+                                unresolved_as_pass=l3_u,
+                                what=("отбор тем же правилом, если решение d9 заменить центральной оценкой (central), если d1 - полем без "
+                                      f"продувки (nopurge; fail_nopurge - кто из отбора v{rule['version']} без продувки не проходит), если "
+                                      "диски «не решено» (ресурс за данными кривой) пройдут (unresolved_as_pass)")),
+            "function": "funnel_l2_thermal.l3_select - правило funnel_l2.merge (ворота l3_rule_reproduces_v31)"},
         tie_bolt=dict(n=sum(1 for r in rows if r["tie_bolt"]),
-                      stub_end_required=[r["key"] for r in rows if (r.get("tie_bolt_v32") or {}).get("stub_end_required")],
-                      stub_end_required_central=[r["key"] for r in rows if (r.get("tie_bolt_v32") or {}).get("stub_end_required_central")],
-                      unresolved=[r["key"] for r in rows if (r.get("tie_bolt_v32") or {}).get("unresolved")],
+                      stub_end_required=[r["key"] for r in rows if (r.get(f"tie_bolt_{vk}") or {}).get("stub_end_required")],
+                      stub_end_required_central=[r["key"] for r in rows if (r.get(f"tie_bolt_{vk}") or {}).get("stub_end_required_central")],
+                      unresolved=[r["key"] for r in rows if (r.get(f"tie_bolt_{vk}") or {}).get("unresolved")],
                       v31_stub_end_required=l2.get("tie_bolt", {}).get("stub_end_required"),
                       rule="сборный ротор с осевой турбиной газогенератора: стяжка сквозь диск турбины - колонка robust_bore_purge "
                            "(огибающая с продувкой); не проходит - стяжка должна заканчиваться в цапфе диска (решение 04.12.2026)"),
@@ -641,6 +823,26 @@ def summarize(rows, l2):
                           no_axial_gg=[r["key"] for r in rows if "turb_disc" not in r["discs"]],
                           rim_model=[dict(kind=k[0], blisk=k[1], phi_att=k[2], rim=k[3], n=nn) for k, nn in sorted(
                               Counter((d["kind"], d.get("blisk"), d.get("phi_att"), d.get("rim_model")) for _, d in all_d).items(), key=str)]))
+    if f33:
+        l3_v32 = l3_select([dict(r, p=r["v32"]["pass"]) for r in rows], "p")
+        l3_t = l3_select([dict(r, p=r["v33_typical"]["pass"]) for r in rows], "p")
+        l3_a = l3_select([dict(r, p=r["all_x2"]["pass"]) for r in rows], "p")
+        cv = Counter(r["change_vs_v32"] for r in rows)
+        out.update(
+            n_pass_v32=sum(1 for r in rows if r["v32"]["pass"]), n_pass_v33_typical=sum(1 for r in rows if r["v33_typical"]["pass"]),
+            n_pass_all_x2=sum(1 for r in rows if r["all_x2"]["pass"]),
+            n_pass_strength_all_x2=sum(1 for r in rows if r["all_x2"]["pass_strength"]),
+            changes_vs_v32=dict(хуже=cv["хуже"], лучше=cv["лучше"], без_изменений=cv["без изменений"],
+                                worse=[r["key"] for r in rows if r["change_vs_v32"] == "хуже"],
+                                better=[r["key"] for r in rows if r["change_vs_v32"] == "лучше"],
+                                rule="v3.2 (пересчёт этим кодом, строки rows[].v32) -> v3.3 по вердикту варианта"),
+            pt_construction_v31=dict(Counter(r["modeled_v31"]["verdict"].get("pt_disc", "-").split(",")[0] for r in rows)))
+        out["l3"].update(v32=l3_v32, dropped_vs_v32=[k for k in l3_v32 if k not in l3_32], added_vs_v32=[k for k in l3_32 if k not in l3_v32])
+        out["l3"]["sensitivity"].update(
+            typical=l3_t, all_x2=l3_a,
+            what_v33=("typical - отбор, если вердикт дисков v3.3 считать по типовой кривой (без ×2, до решения d13); all_x2 - если ×2 "
+                      "применить и к колёсам без теплового расчёта (ресурс итога v3.1 / 2)"))
+    return out
 
 
 def bore_columns(thermal):
@@ -760,6 +962,30 @@ def _interp(x, xs, ys):
     return ys[-1]
 
 
+PURGE_NOT_IN_CYCLE = ("продувка дисков отдельной статьёй в цикле воронки и процесса не учтена: в цикле - утечка xl = 0,015 (+0,01 у "
+                      "кластера), охлаждение соплового аппарата и ротора по классу (make_model.COOL_AIR); входит ли продувка в xl, "
+                      "основанием xl не сказано - оценка ниже - для продувки сверх xl")
+
+
+def purge_cycle_verdict(terms):
+    """вывод по строкам исходников (purge_terms_in_cycle, git HEAD): слово продувки в цикле воронки (funnel_space.py) или в gtu_cycle.py -
+    «проверить вручную»; только в блоках процесса (process/blocks) - в процессе продувка есть, в цикле воронки нет (оценка ниже - для
+    цикла воронки); нигде - не учтена"""
+    in_funnel = bool(terms["funnel_space"]["found"] or terms["gtu_cycle"]["found"])
+    in_process = any(x["found"] for x in terms["process_blocks"])
+    if in_funnel:
+        v = ("в исходниках цикла воронки (funnel_space.py) или gtu_cycle.py найдено слово продувки - проверить вручную "
+             "(purge_terms_in_cycle)")
+    elif in_process:
+        v = ("продувка дисков отдельной статьёй в цикле воронки (funnel_space.py) и в gtu_cycle.py не учтена (слова продувки в них нет): "
+             "в цикле - утечка xl = 0,015 (+0,01 у кластера), охлаждение соплового аппарата и ротора по классу (make_model.COOL_AIR); "
+             "входит ли продувка в xl, основанием xl не сказано - оценка ниже - для продувки сверх xl в цикле воронки. В блоках "
+             "процесса (process/blocks) продувка есть отдельной статьёй - строки purge_terms_in_cycle.process_blocks")
+    else:
+        v = PURGE_NOT_IN_CYCLE
+    return dict(in_funnel_cycle=in_funnel, in_process=in_process, verdict=v)
+
+
 def purge_block(rows, thermal, top50, cycle=True):
     """продувка полостей: доля воздуха по граничным условиям прогона, учёт в цикле (строки исходников), потеря КПД - оценка"""
     th = {}
@@ -795,19 +1021,15 @@ def purge_block(rows, thermal, top50, cycle=True):
                                   process_blocks=[grep_src(os.path.join(GTU, "process", "blocks", f), r"(?i)purge|продув")
                                                   for f in ("evaluator.py", "chain.py", "turbine.py")],
                                   gtu_cycle=grep_src(os.path.join(GTU, "gtu_cycle.py"), r"(?i)purge|продув")))
-    found_purge = (src["purge_terms_in_cycle"]["funnel_space"]["found"] or src["purge_terms_in_cycle"]["gtu_cycle"]["found"]
-                   or any(x["found"] for x in src["purge_terms_in_cycle"]["process_blocks"]))
+    pv = purge_cycle_verdict(src["purge_terms_in_cycle"])
+    found_purge = pv["in_funnel_cycle"] or pv["in_process"]
     xs = [p["x_purge"] for p in per if p["x_purge"] > 0]
     out = dict(
         flows_by_bc=[dict(where=k[0], fraction_of_G_core=k[1], n_discs=n) for k, n in sorted(flows.items())],
         x_purge_range=[min(xs), max(xs)] if xs else None, by_variant=per,
         cycle_accounting=dict(
-            purge_term_found=found_purge,
-            verdict=("продувка дисков отдельной статьёй в цикле воронки и процесса не учтена: в цикле - утечка xl = 0,015 (+0,01 у "
-                     "кластера), охлаждение соплового аппарата и ротора по классу (make_model.COOL_AIR); входит ли продувка в xl, "
-                     "основанием xl не сказано - оценка ниже - для продувки сверх xl") if not found_purge else
-                    "в исходниках цикла найдено слово продувки - проверить вручную (purge_terms_in_cycle)",
-            sources=src),
+            purge_term_found=found_purge, purge_in_funnel_cycle=pv["in_funnel_cycle"], purge_in_process=pv["in_process"],
+            verdict=pv["verdict"], sources=src),
         formula=dict(text="Δη ≈ -η·x_p·(w_c/w_net)/m_c (воздух x_p не работает в турбинах; первый порядок; T41 = const)",
                      doc="funnel_l2_thermal.purge_loss_formula", status="оценка"))
     if cycle and per:
@@ -938,8 +1160,9 @@ def _fmt(x, nd=3):
     return f"{x:.{nd}f}".replace(".", ",")
 
 
-def limitations(summ, gates, thermal=None):
+def limitations(summ, gates, thermal=None, rule=None):
     """ограничения итога - тексты с числами из этого же итога"""
+    rule = rule or rule_spec("3.2")
     d = summ["discs"]
     L = lm_data()
     rim = "; ".join(f"{KIND_RU.get(m['kind'], m['kind'])} ({m['n']}): {m['rim']}" for m in summ["construction"]["rim_model"])
@@ -979,6 +1202,19 @@ def limitations(summ, gates, thermal=None):
                    f"{_fmt(rb['burst_120_min'])}-{_fmt(rb['burst_120_max'])}; наименьший по каждой из {len(bc)} колонок с отверстием - от "
                    f"{_fmt(mins[0][0])} ({mins[0][1]}) до {_fmt(mins[-1][0])} ({mins[-1][1]}) - разброс минимумов колонок, а не диапазон "
                    "вердикта")
+    if rule["version"] == "3.3":
+        g = gates.get("pt_exit_matches_v11", {})
+        out += [
+            f"v3.3: вердикт дисков осевых ступеней - кривая «минимальная ×{rule['factor']:g}» (решение 04.12.2026, второе окно, d13 закрыт): "
+            "множитель по одной точке AMS 5391 литого IN-713C (2,007, округлён до 2,0; чувствительность вердикта дисков к множителю - "
+            "summary.factor_sens файла вердикта дисков); кривой IN718 в сессии нет; колёса без "
+            f"теплового расчёта - как v3.1 (×2 к ним - чувствительность rows[].all_x2: проходят {summ.get('n_pass_all_x2')} из {summ['n']})",
+            "v3.3: диск силовой турбины - сплошной, воздух за компрессором (d14; d12 «отбор за 1-й ступенью» для дисков СТ отменено): "
+            f"колонки *_exit прогона {PT_RUN_ID} совпадают с v1.1 того же диска (ворота pt_exit_matches_v11: {g.get('n')} колонок, "
+            f"наибольшая разница {g.get('max_rel')}); тип диска СТ в заданиях L2 (v3.1) - {summ.get('pt_construction_v31')}; без "
+            "продувки и изотермический - итог v1.1 (тот же воздух)",
+            "v3.3: признак экстраполяции кривой - точка кривой уровня 1 в узле (от множителя ×2 не зависит); проход по ×2 решается "
+            "ресурсом по типовой кривой >= 50 000 ч - P порога в итоге (life_P_threshold) - при 50 000 ч"]
     return out
 
 
@@ -1006,39 +1242,116 @@ def provenance(l2_p, cases_p, th_p, top_p, thermal, l2, cases, run_id=RUN_ID):
     return src, gates
 
 
-def run(l2_p=DEF_L2, cases_p=DEF_CASES, th_p=DEF_THERMAL, top_p=DEF_TOP50, out_p=DEF_OUT, cycle=True, date=None, run_id=RUN_ID):
+def provenance_pt(pt_p, pt, cases_p, cases, dv_p=None, dv=None, run_id=PT_RUN_ID):
+    """v3.3: ворота и источник итога дисков СТ (--pt-thermal) и вердикта дисков (--disc-verdict)"""
+    sha_cases = _sha(cases_p)
+    run_dirs = sorted({i["file"].split("/")[0] for i in pt.get("inputs", [])})
+    code_run = [i.get("code_sha256") for i in pt.get("inputs", [])]
+    comp = pt.get("completeness") or {}
+    n_pt = sum(1 for v in cases["variants"] for d in v["disks"] if d["id"].endswith(":pt_disc"))
+    gates = dict(
+        pt_cases_same=dict(ok=pt.get("cases_sha256") == sha_cases, pt=pt.get("cases_sha256"), cases=sha_cases),
+        pt_top50_same=dict(ok=bool(pt.get("inputs")) and all(i.get("top50_sha256") == (cases.get("input") or {}).get("sha256")
+                                                             for i in pt.get("inputs", [])),
+                           cases_input=(cases.get("input") or {}).get("sha256")),
+        pt_complete=dict(ok=bool(comp.get("ok")) and comp.get("got") == comp.get("expected") == n_pt, completeness=comp, n_pt_cases=n_pt),
+        pt_run_id=dict(ok=run_dirs == [run_id], dirs=run_dirs, expected=run_id),
+        pt_run_code_one=dict(ok=len({json.dumps(c, sort_keys=True) for c in code_run}) == 1,
+                             n_variants=len({json.dumps(c, sort_keys=True) for c in code_run})),
+        pt_air_column=dict(ok=all(((x.get("bleed_alt") or {}).get("exit") or {}).get("computed") or
+                                  (x.get("bleed") or {}).get("source") == "exit" for x in pt.get("discs", [])),
+                           what="у каждого диска СТ есть колонки воздуха «за компрессором» (основные или чувствительности)"))
+    src = dict(pt_thermal=dict(file=_rel(pt_p), sha256=_sha(pt_p), run_id=run_id, module=pt.get("module"), version=pt.get("version"),
+                               config=pt.get("config"), code_sha256_run=code_run[0] if code_run else None, date=pt.get("date")))
+    if dv is not None:
+        ins = dv.get("inputs") or {}
+        gates["disc_verdict_inputs"] = dict(
+            ok=(ins.get("pt") or {}).get("sha256") == _sha(pt_p) and (ins.get("cases") or {}).get("sha256") == sha_cases
+            and bool((dv.get("completeness") or {}).get("ok")),
+            what="вердикт дисков посчитан по тем же итогу СТ и заданиям, его ворота пройдены")
+        src["disc_verdict"] = dict(file=_rel(dv_p), sha256=_sha(dv_p), date=dv.get("date"), version=dv.get("version"),
+                                   code_sha256=dv.get("code_sha256"), summary={k: (dv.get("summary") or {}).get(k) for k in
+                                                                               ("n_pass_gg", "n_pass_pt", "n_pass_both")})
+    return src, gates
+
+
+def run(l2_p=DEF_L2, cases_p=DEF_CASES, th_p=DEF_THERMAL, top_p=DEF_TOP50, out_p=DEF_OUT, cycle=True, date=None, run_id=RUN_ID,
+        pt_p=None, dv_p=None, pt_run_id=PT_RUN_ID, command=None):
+    """свод: без pt_p - v3.2 (как прежде), с pt_p (итог дисков СТ «за компрессором») - v3.3 по решению 04.12.2026 (второе окно);
+    dv_p - вердикт дисков disc_thermal.py verdict (ворота disc_verdict_matches)"""
     # пути - абсолютные до сверки с циклом: импорт gtu_cycle делает os.chdir в routes/gtu, и относительный --out (команда слияния
     # jobs_l2_v31_rerun.json из корня репозитория) после него указывал в несуществующую папку - FileNotFoundError, код 1
-    l2_p, cases_p, th_p, top_p, out_p = (os.path.abspath(p) if p else p for p in (l2_p, cases_p, th_p, top_p, out_p))
+    l2_p, cases_p, th_p, top_p, out_p, pt_p, dv_p = (os.path.abspath(p) if p else p for p in (l2_p, cases_p, th_p, top_p, out_p, pt_p, dv_p))
     l2, cases, thermal = _load(l2_p), _load(cases_p), _load(th_p)
     top50 = _load(top_p) if top_p else None
+    rule = rule_spec("3.3" if pt_p else "3.2")
+    vk, f33 = rule["vk"], rule["version"] == "3.3"
+    pt = _load(pt_p) if pt_p else None
+    dv = _load(dv_p) if dv_p else None
     src, gates = provenance(l2_p, cases_p, th_p, top_p, thermal, l2, cases, run_id)
-    rows, g2 = build(l2, cases, thermal)
+    if f33:
+        s2, g2p = provenance_pt(pt_p, pt, cases_p, cases, dv_p, dv, pt_run_id)
+        src.update(s2)
+        gates.update(g2p)
+    rows, g2 = build(l2, cases, thermal, rule=rule, pt=pt, disc_verdict=dv)
     gates.update(g2)
-    summ = summarize(rows, l2)
+    summ = summarize(rows, l2, rule)
     ok = all(g["ok"] for g in gates.values())
-    dec = {d["id"]: dict(d, status_v32="на подтверждение владельцем окном (правило 8); итог v3.2 - оценка до подтверждения")
+    dec = {d["id"]: dict(d, **{f"status_{vk}": f"на подтверждение владельцем окном (правило 8); итог v{rule['version']} - оценка до "
+                                                "подтверждения"})
            for d in thermal.get("decisions", []) if d["id"] in ("d1", "d9", "d10")}
-    worse = [dict(key=r["key"], arch=r["arch"], score_l1=r["score_l1"], change_status=r["change_status"], v31=r["v31"], v32=r["v32"],
+    if f33:
+        DT = _dt()
+        st33 = dict(d12="ОТМЕНЕНО решением владельца 04.12.2026 (второе окно) для дисков СТ: сплошной + воздух за компрессором (d14); "
+                        "колонки отбора за 1-й ступенью (прогон 080b) - чувствительность",
+                    d13="ЗАКРЫТ решением владельца 04.12.2026 (второе окно): вердикт дисков - «минимальная ×2» (pass_min_x2), множитель 2,0",
+                    d14="решение владельца 04.12.2026 (второе окно): действует")
+        dec.update({d["id"]: dict(d, status_v33=st33[d["id"]]) for d in DT.DECISIONS if d["id"] in st33})
+    worse = [dict(key=r["key"], arch=r["arch"], score_l1=r["score_l1"], change_status=r["change_status"], v31=r["v31"], **{vk: r[vk]},
                   reason=r.get("reason"), in_l3_v31=r["key"] in (l2.get("l3_select") or [])) for r in rows if r["change"] == "хуже"]
-    fail_both = [dict(key=r["key"], change_status=r["change_status"], v31=r["v31"], v32=r["v32"], reason=r.get("reason")) for r in rows
-                 if not r["v31"]["pass"] and not r["v32"]["pass"]]
+    fail_both = [dict(key=r["key"], change_status=r["change_status"], v31=r["v31"], **{vk: r[vk]}, reason=r.get("reason")) for r in rows
+                 if not r["v31"]["pass"] and not r[vk]["pass"]]
+    if f33:
+        title = ("уровень 2 v3.3: вердикт дисков осевых ступеней по решению владельца 04.12.2026 (второе окно) - СТ сплошной, воздух за "
+                 "компрессором, огибающая d9; кривая «минимальная ×2»")
+        method = ("свод итога уровня 2 v3.1 (funnel_l2.merge), итога теплового расчёта disc_thermal.py v1.1 (диски ГГ; без продувки и "
+                  f"изотермический - и СТ) и итога дисков СТ v1.2 (прогон {pt_run_id}, колонки «за компрессором» robust_solid_purge_exit): "
+                  "диск СТ - сплошной (d14), диск ГГ - по конструкции заданий; ресурс колонки / "
+                  f"{rule['factor']:g} (d13) >= {L2.PASS['life_h_min']:.0f} ч, запас при 120 % как есть; прочие диски и отказы геометрии - "
+                  "как в v3.1; прочность варианта - funnel_l2.PASS без допуска; отбор - правило funnel_l2.merge. Всё - оценка")
+        vr = dict(pt=dict(type=rule["pt_type"], air=rule["pt_air"], column="robust_solid_purge_exit", central="computed_solid_purge_exit",
+                          column_bore="robust_bore_purge_exit", source="--pt-thermal"),
+                  gg=dict(column=COLS["solid"]["verdict"], column_bore=COLS["bore"]["verdict"], source="--thermal (v1.1)",
+                          type="по конструкции заданий L2"),
+                  curve=rule["curve"], factor=rule["factor"], compare=COLS["solid"]["assumed"], pass_rule=L2.PASS,
+                  note=("равновесие disk.py (equilibrium_ok) в вердикт не входит - как funnel_l2.merge; pass_file / pass_file_min_x2 итога "
+                        "теплового расчёта - ворота file_pass_matches; вердикт дисков disc_thermal.py verdict - ворота disc_verdict_matches"))
+    else:
+        title = "уровень 2 v3.2: вердикт дисков осевых ступеней по расчётному полю температур (огибающая с продувкой)"
+        method = ("свод итога уровня 2 v3.1 (funnel_l2.merge) и итога теплового расчёта disc_thermal.py v1.1: диски осевых ступеней - "
+                  "колонка robust_solid_purge (огибающая d9 с продувкой d1; диск с отверстием в заданиях - robust_bore_purge), прочие диски и "
+                  "отказы геометрии - как в v3.1; прочность варианта - funnel_l2.PASS без допуска; отбор - правило funnel_l2.merge. Всё - оценка")
+        vr = dict(column=COLS["solid"]["verdict"], column_bore=COLS["bore"]["verdict"], compare=COLS["solid"]["assumed"],
+                  central=COLS["solid"]["central"], pass_rule=L2.PASS,
+                  note="равновесие disk.py (equilibrium_ok) в вердикт не входит - как funnel_l2.merge; совпадение pass - ворота file_pass_matches")
     doc = dict(
-        title="уровень 2 v3.2: вердикт дисков осевых ступеней по расчётному полю температур (огибающая с продувкой)",
-        date=date or datetime.date.today().isoformat(), version=VERSION, status="оценка" if ok else "неполно",
-        method=("свод итога уровня 2 v3.1 (funnel_l2.merge) и итога теплового расчёта disc_thermal.py v1.1: диски осевых ступеней - "
-                "колонка robust_solid_purge (огибающая d9 с продувкой d1; диск с отверстием в заданиях - robust_bore_purge), прочие диски и "
-                "отказы геометрии - как в v3.1; прочность варианта - funnel_l2.PASS без допуска; отбор - правило funnel_l2.merge. Всё - оценка"),
-        verdict_rule=dict(column=COLS["solid"]["verdict"], column_bore=COLS["bore"]["verdict"], compare=COLS["solid"]["assumed"],
-                          central=COLS["solid"]["central"], pass_rule=L2.PASS,
-                          note="равновесие disk.py (equilibrium_ok) в вердикт не входит - как funnel_l2.merge; совпадение pass - ворота file_pass_matches"),
-        decisions=dec, code_sha256={_rel(p): _sha(p) for p in CODE_FILES}, sources=src, gates=gates,
+        title=title, date=date or datetime.date.today().isoformat(), version=rule["version"], status="оценка" if ok else "неполно",
+        method=method, verdict_rule=vr,
+        decisions=dec, code_sha256={_rel(p): _sha(p) for p in (CODE_FILES_33 if f33 else CODE_FILES)}, sources=src, gates=gates,
         completeness=dict(ok=ok, failed=[k for k, g in gates.items() if not g["ok"]]),
-        summary=summ, worse_off=worse, fail_both=fail_both,
-        design_consequences=dict(rotor_without_through_bolt=rotor_block(rows, summ, top50, thermal),
-                                 purge=purge_block(rows, thermal, top50, cycle=cycle)),
-        limitations=limitations(summ, gates, thermal),
-        rows=rows)
+        summary=summ, worse_off=worse, fail_both=fail_both)
+    if f33:
+        doc["worse_vs_v32"] = [dict(key=r["key"], arch=r["arch"], score_l1=r["score_l1"], v32=r["v32"], v33=r["v33"], reason=r.get("reason"),
+                                    in_l3_v32=r["key"] in summ["l3"]["v32"]) for r in rows if r["change_vs_v32"] == "хуже"]
+        doc["command"] = command
+        doc["rebuild"] = ("python3 routes/gtu/funnel/funnel_l2_thermal.py --pt-thermal --disc-verdict "
+                          "routes/gtu/platform/fea/disc_thermal_verdict_0412.json (из корня репозитория; входы по умолчанию - итог v3.1 "
+                          "после повтора колёс, задания L2 v3.1, итог v1.1 и прогон 080b) - пересобрать после любого изменения итога v3.1, "
+                          "итогов теплового расчёта или вердикта дисков (сначала disc_thermal.py verdict)")
+    doc.update(design_consequences=dict(rotor_without_through_bolt=rotor_block(rows, summ, top50, thermal),
+                                        purge=purge_block(rows, thermal, top50, cycle=cycle)),
+               limitations=limitations(summ, gates, thermal, rule),
+               rows=rows)
     if out_p:
         with open(out_p, "w", encoding="utf-8") as fh:
             json.dump(doc, fh, ensure_ascii=False, indent=1)
@@ -1051,15 +1364,32 @@ def main(argv=None):
     ap.add_argument("--cases", default=DEF_CASES)
     ap.add_argument("--thermal", default=DEF_THERMAL)
     ap.add_argument("--top50", default=DEF_TOP50)
-    ap.add_argument("--out", default=DEF_OUT)
+    ap.add_argument("--out", default=None, help="итог (по умолчанию: v3.2 - funnel_l2_v32_thermal_results.json, v3.3 - funnel_l2_v33_*)")
     ap.add_argument("--date", default=None)
     ap.add_argument("--no-cycle", action="store_true", help="без сверки формулы продувки с gtu_cycle.cycle (Cantera)")
+    ap.add_argument("--pt-thermal", nargs="?", const=DEF_PT_THERMAL, default=None,
+                    help="v3.3: итог дисков СТ с колонками «за компрессором» (по умолчанию - прогон 080b, disc_thermal_pt_bleed1_results.json)")
+    ap.add_argument("--disc-verdict", default=None,
+                    help="v3.3: вердикт дисков disc_thermal.py verdict - ворота disc_verdict_matches (по умолчанию - "
+                         "disc_thermal_verdict_0412.json, если есть; none - без ворот)")
     a = ap.parse_args(argv)
-    doc = run(a.l2, a.cases, a.thermal, a.top50, a.out, cycle=not a.no_cycle, date=a.date)
+    dv = None
+    if a.pt_thermal:
+        dv = a.disc_verdict if a.disc_verdict not in (None, "none") else (DEF_DISC_VERDICT if a.disc_verdict is None
+                                                                           and os.path.exists(DEF_DISC_VERDICT) else None)
+    elif a.disc_verdict:
+        raise SystemExit("--disc-verdict - только с --pt-thermal (v3.3)")
+    out = a.out or (DEF_OUT_33 if a.pt_thermal else DEF_OUT)
+    cmd = "python3 routes/gtu/funnel/funnel_l2_thermal.py " + " ".join(argv if argv is not None else sys.argv[1:])
+    doc = run(a.l2, a.cases, a.thermal, a.top50, out, cycle=not a.no_cycle, date=a.date, pt_p=a.pt_thermal, dv_p=dv, command=cmd.strip())
     s = doc["summary"]
-    print(a.out, "полнота:", "да" if doc["completeness"]["ok"] else doc["completeness"]["failed"],
-          f"прошли v3.1 {s['n_pass_v31']}/{s['n']}, v3.2 {s['n_pass_v32']}/{s['n']}; хуже {s['changes']['хуже']}, лучше {s['changes']['лучше']}, "
-          f"без изменений {s['changes']['без_изменений']}; на уровень 3: {len(s['l3']['v32'])} (выбыли {s['l3']['dropped']}, вошли {s['l3']['added']})")
+    vk = "v33" if a.pt_thermal else "v32"
+    extra = (f"; v3.2 (пересчёт) {s['n_pass_v32']}/{s['n']}, хуже к v3.2 {s['changes_vs_v32']['хуже']} {s['changes_vs_v32']['worse']}; "
+             f"на уровень 3 к v3.2: выбыли {s['l3']['dropped_vs_v32']}, вошли {s['l3']['added_vs_v32']}" if a.pt_thermal else "")
+    print(out, "полнота:", "да" if doc["completeness"]["ok"] else doc["completeness"]["failed"],
+          f"прошли v3.1 {s['n_pass_v31']}/{s['n']}, {vk} {s[f'n_pass_{vk}']}/{s['n']}; хуже {s['changes']['хуже']}, лучше {s['changes']['лучше']}, "
+          f"без изменений {s['changes']['без_изменений']}; на уровень 3: {len(s['l3'][vk])} {s['l3'][vk]} (выбыли {s['l3']['dropped']}, "
+          f"вошли {s['l3']['added']}){extra}")
     return 0 if doc["completeness"]["ok"] else 2
 
 
