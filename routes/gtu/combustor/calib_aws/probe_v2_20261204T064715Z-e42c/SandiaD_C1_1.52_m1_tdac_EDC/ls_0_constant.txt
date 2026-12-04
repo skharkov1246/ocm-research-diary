@@ -1,0 +1,62 @@
+# ls -la 0/ 0.orig/ constant/ (состояние на момент сбора; каталоги processor* на машине — не выгружались)
+## 0
+total 84
+drwxr-xr-x  2 root root 4096 Dec  4 06:59 .
+drwxr-xr-x 16 root root 4096 Dec  4 06:59 ..
+-rw-r--r--  1 root root 1602 Dec  4 06:59 CH4
+-rw-r--r--  1 root root 1602 Dec  4 06:59 CO
+-rw-r--r--  1 root root 1602 Dec  4 06:59 CO2
+-rw-r--r--  1 root root 1168 Dec  4 06:59 G
+-rw-r--r--  1 root root 1601 Dec  4 06:59 H
+-rw-r--r--  1 root root 1602 Dec  4 06:59 H2
+-rw-r--r--  1 root root 1602 Dec  4 06:59 H2O
+-rw-r--r--  1 root root 1618 Dec  4 06:59 N2
+-rw-r--r--  1 root root 1601 Dec  4 06:59 O
+-rw-r--r--  1 root root 1617 Dec  4 06:59 O2
+-rw-r--r--  1 root root 1602 Dec  4 06:59 OH
+-rw-r--r--  1 root root 1609 Dec  4 06:59 T
+-rw-r--r--  1 root root 1610 Dec  4 06:59 U
+-rw-r--r--  1 root root 1602 Dec  4 06:59 Ydefault
+-rw-r--r--  1 root root 1766 Dec  4 06:59 alphat
+-rw-r--r--  1 root root 2191 Dec  4 06:59 epsilon
+-rw-r--r--  1 root root 1851 Dec  4 06:59 k
+-rw-r--r--  1 root root 1848 Dec  4 06:59 nut
+-rw-r--r--  1 root root 1629 Dec  4 06:59 p
+## 0.orig
+total 84
+drwxr-xr-x  2 root root 4096 Dec  4 06:59 .
+drwxr-xr-x 16 root root 4096 Dec  4 06:59 ..
+-rw-r--r--  1 root root 1602 Dec  4 06:59 CH4
+-rw-r--r--  1 root root 1602 Dec  4 06:59 CO
+-rw-r--r--  1 root root 1602 Dec  4 06:59 CO2
+-rw-r--r--  1 root root 1168 Dec  4 06:59 G
+-rw-r--r--  1 root root 1601 Dec  4 06:59 H
+-rw-r--r--  1 root root 1602 Dec  4 06:59 H2
+-rw-r--r--  1 root root 1602 Dec  4 06:59 H2O
+-rw-r--r--  1 root root 1618 Dec  4 06:59 N2
+-rw-r--r--  1 root root 1601 Dec  4 06:59 O
+-rw-r--r--  1 root root 1617 Dec  4 06:59 O2
+-rw-r--r--  1 root root 1602 Dec  4 06:59 OH
+-rw-r--r--  1 root root 1609 Dec  4 06:59 T
+-rw-r--r--  1 root root 1610 Dec  4 06:59 U
+-rw-r--r--  1 root root 1602 Dec  4 06:59 Ydefault
+-rw-r--r--  1 root root 1766 Dec  4 06:59 alphat
+-rw-r--r--  1 root root 2191 Dec  4 06:59 epsilon
+-rw-r--r--  1 root root 1851 Dec  4 06:59 k
+-rw-r--r--  1 root root 1848 Dec  4 06:59 nut
+-rw-r--r--  1 root root 1629 Dec  4 06:59 p
+## constant
+total 180
+drwxr-xr-x  3 root root   4096 Dec  4 06:59 .
+drwxr-xr-x 16 root root   4096 Dec  4 06:59 ..
+-rw-r--r--  1 root root    936 Dec  4 06:59 boundaryRadiationProperties
+-rw-r--r--  1 root root   2062 Dec  4 06:59 chemistryProperties
+-rw-r--r--  1 root root    946 Dec  4 06:59 combustionProperties
+-rw-r--r--  1 root root    908 Dec  4 06:59 fvOptions
+-rw-r--r--  1 root root    909 Dec  4 06:59 g
+drwxr-xr-x  2 root root   4096 Dec  4 06:59 polyMesh
+-rw-r--r--  1 root root   3640 Dec  4 06:59 radiationProperties
+-rw-r--r--  1 root root 106050 Dec  4 06:59 reactionsGRI
+-rw-r--r--  1 root root  30015 Dec  4 06:59 thermo.compressibleGasGRI
+-rw-r--r--  1 root root   1256 Dec  4 06:59 thermophysicalProperties
+-rw-r--r--  1 root root   1029 Dec  4 06:59 turbulenceProperties
