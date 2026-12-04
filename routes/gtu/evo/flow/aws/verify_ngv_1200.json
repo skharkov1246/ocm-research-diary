@@ -1,0 +1,122 @@
+{
+ "case": "ngv_1200",
+ "grid_full": [
+  120,
+  70
+ ],
+ "config_hash": "fc5d89313b2b9d69",
+ "code_hash": "c34f364b746e1b6f",
+ "summary": {
+  "n": 7,
+  "feasible_red": 7,
+  "still_feasible_full": 7,
+  "lost_on_full": [],
+  "n_lost_on_full": 0,
+  "gained_on_full": 0,
+  "dT_max_mean": 0.0195714,
+  "dx_rel_mean": 0.0127971,
+  "dx_rel_min": -0.0207821,
+  "dx_rel_max": 0.108666,
+  "n_red_lower_2pct": 1
+ },
+ "rows": [
+  {
+   "uid": "ngv_1200:00624:000000475",
+   "arch": "parallel",
+   "route": "cast",
+   "x_red": 2.96813,
+   "x_full": 2.98763,
+   "feasible_red": true,
+   "feasible_full": true,
+   "T_max_red_C": 896.591,
+   "T_max_full_C": 896.592,
+   "status_full": "limit",
+   "viol_full": {},
+   "dx_rel": -0.00652691
+  },
+  {
+   "uid": "ngv_1200:00819:000000600",
+   "arch": "parallel",
+   "route": "cast",
+   "x_red": 2.98504,
+   "x_full": 2.94835,
+   "feasible_red": true,
+   "feasible_full": true,
+   "T_max_red_C": 896.643,
+   "T_max_full_C": 896.747,
+   "status_full": "limit",
+   "viol_full": {},
+   "dx_rel": 0.0124442
+  },
+  {
+   "uid": "ngv_1200:00995:000000687",
+   "arch": "parallel",
+   "route": "cast",
+   "x_red": 3.00336,
+   "x_full": 3.03854,
+   "feasible_red": true,
+   "feasible_full": true,
+   "T_max_red_C": 896.696,
+   "T_max_full_C": 896.722,
+   "status_full": "limit",
+   "viol_full": {},
+   "dx_rel": -0.0115779
+  },
+  {
+   "uid": "ngv_1200:00322:000000313",
+   "arch": "parallel",
+   "route": "cast",
+   "x_red": 3.00402,
+   "x_full": 2.99505,
+   "feasible_red": true,
+   "feasible_full": true,
+   "T_max_red_C": 896.553,
+   "T_max_full_C": 896.549,
+   "status_full": "limit",
+   "viol_full": {},
+   "dx_rel": 0.00299494
+  },
+  {
+   "uid": "ngv_1200:00835:000000613",
+   "arch": "parallel",
+   "route": "cast",
+   "x_red": 3.61326,
+   "x_full": 3.59757,
+   "feasible_red": true,
+   "feasible_full": true,
+   "T_max_red_C": 897.051,
+   "T_max_full_C": 897.05,
+   "status_full": "limit",
+   "viol_full": {},
+   "dx_rel": 0.00436128
+  },
+  {
+   "uid": "ngv_1200:01491:000000636",
+   "arch": "parallel",
+   "route": "cast",
+   "x_red": 4.50122,
+   "x_full": 4.59675,
+   "feasible_red": true,
+   "feasible_full": true,
+   "T_max_red_C": 897.182,
+   "T_max_full_C": 897.173,
+   "status_full": "limit",
+   "viol_full": {},
+   "dx_rel": -0.0207821
+  },
+  {
+   "uid": "ngv_1200:01484:000000003",
+   "arch": "parallel",
+   "route": "cast",
+   "x_red": 4.509,
+   "x_full": 4.06705,
+   "feasible_red": true,
+   "feasible_full": true,
+   "T_max_red_C": 897.234,
+   "T_max_full_C": 896.98,
+   "status_full": "limit",
+   "viol_full": {},
+   "dx_rel": 0.108666
+  }
+ ]
+}
