@@ -1,0 +1,2416 @@
+{
+ "schema": "sandiaD_check/1",
+ "run_id": "20261203T221510Z-fdab",
+ "job": "calib-sandiaD",
+ "generated_utc": "2026-12-04T03:29:42Z",
+ "code": {
+  "path": "routes/gtu/combustor/sandiaD_check.py",
+  "sha256": "4f0382871ee82c7836fc2587ff62419e77b66c84975d99a388e0d7db13e6154a"
+ },
+ "code_hash": "4f0382871ee82c7836fc2587ff62419e77b66c84975d99a388e0d7db13e6154a",
+ "criteria": {
+  "source": "routes/gtu/combustor/jobs_calib.json",
+  "key": "criteria.sandiaD",
+  "sha256_of_criteria_json": "c72c09c3c2320a4f60c6c52763b85fcd56000f2b4fdd82523cb4ad2001924447",
+  "sha256_core_stations_pass_if_then": "269a6d6cc1e3c094f97c46ec527127f7cab0d751ec97d45dc70b97ae8f30e7a6",
+  "before_run": true,
+  "pass_if": [
+   "T на оси: положение максимума в пределах ±10 % по z/D, величина максимума ±100 K",
+   "радиальные профили T и доли смешения на z/D = 15, 30, 45: СКО отклонения ≤ 10 % максимума профиля",
+   "CO: максимум профиля в пределах множителя 1,5",
+   "NO на z/D = 30-60: в пределах множителя 2 (RANS + EDC обычно завышает - по выдержке поиска)"
+  ],
+  "then": "тот же отклонение - в results-JSON L1 рядом с числами камеры; не прошёл - L1 не запускается, разбор моделей (C1 1,6; PaSR вместо EDC)",
+  "parsed": {
+   "stations": [
+    7.5,
+    15.0,
+    30.0,
+    45.0,
+    60.0,
+    75.0
+   ],
+   "axis_T": {
+    "pos_tol_rel": 0.1,
+    "T_tol_K": 100.0
+   },
+   "radial_TF": {
+    "stations": [
+     15.0,
+     30.0,
+     45.0
+    ],
+    "rms_tol_rel": 0.1
+   },
+   "CO_max": {
+    "factor": 1.5
+   },
+   "NO": {
+    "zD_range": [
+     30.0,
+     60.0
+    ],
+    "factor": 2.0
+   }
+  },
+  "interpretation": {
+   "average": "RANS-средние reactingFoam (T, Y) фавровские — сравниваются с .Yfav TNF",
+   "CO": "CO по LIF (столбец YCOLIF): документация архива велит сравнивать модели с ним",
+   "grid": "все сравнения — в точках эксперимента; расчёт интерполируется на них; точки за концом расчётной области (cases.*.geometry.domain_x_d_max) не сравниваются и считаются отдельно",
+   "radial_r": "точки r < 0 (другая сторона оси) берутся по |r| — расчёт осесимметричный; повторные точки оставлены как измеренные; чувствительность — только r ≥ 0 с усреднением повторов",
+   "axis_T": "положение и величина максимума — по точкам оси эксперимента x/d = 5, 10, …; чувствительность — непрерывный максимум расчёта против параболы через три точки эксперимента у максимума",
+   "radial_TF": "СКО = корень из среднего квадрата (расчёт − эксперимент) по точкам станции; «максимум профиля» — максимум профиля эксперимента на этой станции",
+   "CO_max": "отношение максимумов профиля расчёт/эксперимент на каждом профиле из criteria.stations (ось и радиальные z/D); проходит, если все сравнимые профили в пределах множителя (строгое чтение)",
+   "NO": "отношение максимумов профиля на радиальных станциях из criteria.stations в диапазоне z/D и на оси в окне x/d того же диапазона",
+   "CO_reading": "текст «CO: максимум профиля…» в единственном числе; принято строгое чтение (все профили). Чтение «только ось» — в sensitivity.CO_reading_axis_only, с ответом, меняет ли оно вердикт кейса",
+   "verdict_gate": "вердикт кейса = критерии + ворота здоровья решателя (PASS_REQUIRES / FAIL_REQUIRES): критерии прошли, а решение не сошлось — «не определён», а не «проходит»; не прошли — «не проходит», только если набор проваленных критериев тот же на последних записях. Критерии проекта не меняются",
+   "ranges": "у каждого пункта deviation_range_variants — разброс отклонения по схемам выборки (линейная, «cell», билинейная по тензорной сетке центров), по точкам (только r ≥ 0), по непрерывному максимуму оси и по предыдущим записям; robust = pass одинаков во всех вариантах. Числа — 6 значащих цифр основной схемы"
+  }
+ },
+ "data_source": {
+  "status": "есть",
+  "file": "routes/gtu/combustor/calib_aws/tnf_data/pmCDEF.zip",
+  "url": "https://tnfworkshop.org/wp-content/uploads/2019/02/pmCDEF.zip",
+  "sha256": "83089b2f0bb59101c15b275e2e3d073feea2900646a46f3cf957c963a1258dc4",
+  "sha256_in_SOURCE_md": "83089b2f0bb59101c15b275e2e3d073feea2900646a46f3cf957c963a1258dc4",
+  "bytes": 8053410,
+  "members_sha256": {
+   "pmCDEFarchives/pmD.stat/DCL.Yfav": "b5c354b9878722e076dee675071dfebb845df8d8074a0816b0a262f988f6c95d",
+   "pmCDEFarchives/pmD.stat/D075.Yfav": "eeae9cd2df2df14796c9dfea37233c527b7ca89af7fdf28ceaba0fece02d6005",
+   "pmCDEFarchives/pmD.stat/D15.Yfav": "c5395fa85b5ce37798763242e115fd8c7df36e3ed6773fae05555a937dd37970",
+   "pmCDEFarchives/pmD.stat/D30.Yfav": "114635a2f9fe356b5782686f024e517a90a9649f2be711bcb71e93095a724dbe",
+   "pmCDEFarchives/pmD.stat/D45.Yfav": "97e868df62515b19fe5b68755c87ff8988336e365bb4dc18e60d2f7913eead90",
+   "pmCDEFarchives/pmD.stat/D60.Yfav": "9635c6ff88b49ff2f80d0916a2dc011ebeec43ec9e30adc34d053a68261db1f8",
+   "pmCDEFarchives/pmD.stat/D75.Yfav": "d6c00eb979653155f09e771295951c638ba9bea469b69699b17460c8426813f6"
+  },
+  "average": "Favre (.Yfav)",
+  "CO_column": "YCOLIF"
+ },
+ "data_source_velocity": {
+  "status": "есть",
+  "file": "routes/gtu/combustor/calib_aws/tnf_data/TUD_LDV_DEF.zip",
+  "url": "https://tnfworkshop.org/wp-content/uploads/2019/02/TUD_LDV_DEF.zip",
+  "sha256": "92d44f38fd4c26981585d61597598656f9a004e2cc5edf7caa0da1410325300a",
+  "member": "TUD_LDV_D.axial",
+  "use": "только диагностика (в критериях проекта скоростей нет)"
+ },
+ "run_marker": {
+  "run_id": "20261203T221510Z-fdab",
+  "job": "calib-sandiaD",
+  "attempt": 1,
+  "phase": "done",
+  "exit_code": 0,
+  "t_start": 1796336144,
+  "t_cmd": 1796336216,
+  "t_end": 1796349331,
+  "nproc": 64,
+  "az": "eu-north-1a",
+  "az_planned": "eu-north-1a",
+  "itype": "c7a.16xlarge",
+  "command_wall_s": 13115
+ },
+ "cases": {
+  "SandiaD_C1_1.44": {
+   "case": "SandiaD_C1_1.44",
+   "C1": 1.44,
+   "C1_source": "в turbulenceProperties нет kEpsilonCoeffs.C1 — значение по умолчанию модели kEpsilon",
+   "C1_by_name": 1.44,
+   "artifacts": {
+    "time_dirs": [
+     "4800",
+     "4900",
+     "5000"
+    ],
+    "polyMesh": true,
+    "postProcessing": false,
+    "logs": [
+     "log.blockMesh",
+     "log.sample",
+     "log.setFields"
+    ],
+    "_tails.txt": true
+   },
+   "status": "есть результаты",
+   "latest_time": 5000.0,
+   "mesh": {
+    "cells": 5170,
+    "faces": 20771,
+    "min_cell_volume_m3": 1.11997e-10,
+    "total_volume_m3": 0.000491539,
+    "resolution": {
+     "cells_z_gt_0": 4970,
+     "n_r_centres": 71,
+     "n_z_centres": 70,
+     "tensor_grid": true,
+     "first_r_centre_m": 0.00048,
+     "cells_across_jet_radius": 5,
+     "dr_at_jet_edge_m": 0.00072,
+     "dz_range_m": [
+      0.0049482,
+      0.0098964
+     ],
+     "dz_over_D_at_station": {
+      "7.5": 0.759876,
+      "15": 0.831778,
+      "30": 0.986675,
+      "45": 1.13567,
+      "60": 1.28117
+     }
+    }
+   },
+   "geometry": {
+    "D_m": 0.0072,
+    "D_source": "system/blockMeshDict: 2 · радиус грани inletCH4 · scale",
+    "D_polyMesh_m": 0.0072,
+    "domain_z_m": [
+     -0.1,
+     0.5
+    ],
+    "domain_x_d_max": 69.4444,
+    "sampleDict_radial_sets_z_over_D": {
+     "Radial_075": 7.5,
+     "Radial_15": 15.0,
+     "Radial_30": 30.0,
+     "Radial_45": 45.0,
+     "Radial_60": 60.0,
+     "Radial_75": 75.0
+    },
+    "sampleDict_setFormat": "raw",
+    "sampleDict_interpolation": "cellPoint",
+    "sampleDict_fields": [
+     "T",
+     "CO",
+     "CO2",
+     "H2",
+     "H2O",
+     "N2",
+     "O2",
+     "OH",
+     "CH4",
+     "NO"
+    ],
+    "wedge": {
+     "angle_deg": 5.0,
+     "half_angle_deg": 2.5,
+     "fraction_of_full_burner": 0.0138889,
+     "full_burner_per_wedge": 72.0,
+     "note": "клин 5° (±2.5°); расходы через границы (phi) — на клин, на всю горелку — ×72"
+    }
+   },
+   "atomic_weights_check": {
+    "max_abs_dW_g_mol": 0.001,
+    "species": "CO2",
+    "ok": true
+   },
+   "mixture_fraction": {
+    "definition": "Бильгер: β = 2·Z_C/W_C + Z_H/(2·W_H) − Z_O/W_O; F = (β − β_воздух)/(β_топливо − β_воздух); Z — массовые доли элементов по всем видам поля; потоки — граничные условия 0.orig",
+    "fuel_stream": {
+     "CH4": 0.1561,
+     "O2": 0.1966,
+     "N2": 0.6473
+    },
+    "air_stream": {
+     "O2": 0.23,
+     "N2": 0.77
+    },
+    "pilot_stream": {
+     "H": 2.48e-05,
+     "O2": 0.054,
+     "H2": 0.000129,
+     "O": 0.000747,
+     "OH": 0.0028,
+     "H2O": 0.0942,
+     "CO": 0.00407,
+     "CO2": 0.1098,
+     "N2": 0.7342
+    },
+    "fuel_Z_C_Z_H": [
+     0.116868,
+     0.0392318
+    ],
+    "F_pure_fuel": 1.0,
+    "F_pure_air": 0.0,
+    "F_pilot": 0.270508,
+    "F_CH_pilot": 0.274095,
+    "F_cells_fuel_pipe_z_lt_-0.05m": [
+     1.0,
+     1.0
+    ],
+    "F_cells_coflow_r_gt_0.1m": [
+     9.95237e-11,
+     0.00593808
+    ],
+    "max_abs_F_minus_F_CH_cells_z_gt_0": 0.00334085
+   },
+   "profiles_source": "поля времени 5000 (postProcessing в собранных файлах нет): линейная интерполяция по центрам ячеек (r, z) с зеркалом через ось; проверка — схемы «cell» и билинейная по тензорной сетке центров",
+   "model_aggregates": {
+    "axis_Tmax_K": 2036.55,
+    "axis_Tmax_x_d": 39.4444,
+    "axis_x_d_range": [
+     0.0,
+     69.4444
+    ],
+    "axis_COmax": 0.0614785,
+    "axis_COmax_x_d": 33.1597,
+    "axis_NOmax": 0.000127733,
+    "axis_NOmax_x_d": 39.4444,
+    "radial_stations": {
+     "7.5": {
+      "Tmax": 1884.16,
+      "Tmax_r_d": 1.2,
+      "Fmax": 0.994326,
+      "Fmax_r_d": 0.0,
+      "COmax": 0.0367174,
+      "COmax_r_d": 1.04,
+      "NOmax": 7.77299e-05,
+      "NOmax_r_d": 1.2
+     },
+     "15": {
+      "Tmax": 1899.04,
+      "Tmax_r_d": 1.54,
+      "Fmax": 0.871404,
+      "Fmax_r_d": 0.0,
+      "COmax": 0.0434179,
+      "COmax_r_d": 1.36,
+      "NOmax": 8.14278e-05,
+      "NOmax_r_d": 1.54
+     },
+     "30": {
+      "Tmax": 1975.81,
+      "Tmax_r_d": 1.54,
+      "Fmax": 0.538856,
+      "Fmax_r_d": 0.0,
+      "COmax": 0.0572752,
+      "COmax_r_d": 0.78,
+      "NOmax": 0.000105094,
+      "NOmax_r_d": 1.72
+     },
+     "45": {
+      "Tmax": 1968.46,
+      "Tmax_r_d": 0.0,
+      "Fmax": 0.317267,
+      "Fmax_r_d": 0.0,
+      "COmax": 0.00886387,
+      "COmax_r_d": 0.02,
+      "NOmax": 0.000111996,
+      "NOmax_r_d": 0.0
+     },
+     "60": {
+      "Tmax": 1480.32,
+      "Tmax_r_d": 0.0,
+      "Fmax": 0.198558,
+      "Fmax_r_d": 0.02,
+      "COmax": 0.00127365,
+      "COmax_r_d": 3.98,
+      "NOmax": 6.41233e-05,
+      "NOmax_r_d": 0.0
+     },
+     "75": "вне расчётной области"
+    }
+   },
+   "criteria": [
+    {
+     "id": "axis_T",
+     "text": "T на оси: положение максимума в пределах ±10 % по z/D, величина максимума ±100 K",
+     "items": [
+      {
+       "what": "положение максимума T на оси, x/d",
+       "model": 40.0,
+       "exp": 45.0,
+       "deviation": 0.111111,
+       "deviation_kind": "|Δx/d| / x/d эксп.",
+       "threshold": 0.1,
+       "pass": false,
+       "deviation_range_variants": [
+        0.111111,
+        0.141179
+       ],
+       "robust": true
+      },
+      {
+       "what": "максимум T на оси, K",
+       "model": 2036.53,
+       "exp": 1945.0,
+       "deviation": 91.526,
+       "deviation_kind": "T расч. − T эксп., K",
+       "threshold": 100.0,
+       "pass": true,
+       "deviation_range_variants": [
+        90.612,
+        91.526
+       ],
+       "robust": true
+      }
+     ],
+     "pass": false,
+     "points_compared": 13,
+     "points_outside_domain": 3
+    },
+    {
+     "id": "radial_TF",
+     "text": "радиальные профили T и доли смешения на z/D = 15, 30, 45: СКО отклонения ≤ 10 % максимума профиля",
+     "items": [
+      {
+       "what": "z/D 15: T — СКО отклонения",
+       "station_zD": 15.0,
+       "var": "T",
+       "model_max": 1855.71,
+       "exp_max": 1560.0,
+       "deviation": 479.851,
+       "deviation_rel": 0.307597,
+       "threshold": 156.0,
+       "threshold_rel": 0.1,
+       "pass": false,
+       "points": 15,
+       "points_outside_domain": 0,
+       "mean_bias": 385.124,
+       "deviation_range_variants": [
+        466.825,
+        525.892
+       ],
+       "robust": true
+      },
+      {
+       "what": "z/D 15: F — СКО отклонения",
+       "station_zD": 15.0,
+       "var": "F",
+       "model_max": 0.871404,
+       "exp_max": 0.9199,
+       "deviation": 0.112005,
+       "deviation_rel": 0.121757,
+       "threshold": 0.09199,
+       "threshold_rel": 0.1,
+       "pass": false,
+       "points": 15,
+       "points_outside_domain": 0,
+       "mean_bias": 0.0498246,
+       "deviation_range_variants": [
+        0.111592,
+        0.122903
+       ],
+       "robust": true
+      },
+      {
+       "what": "z/D 30: T — СКО отклонения",
+       "station_zD": 30.0,
+       "var": "T",
+       "model_max": 1969.28,
+       "exp_max": 1661.0,
+       "deviation": 439.639,
+       "deviation_rel": 0.264683,
+       "threshold": 166.1,
+       "threshold_rel": 0.1,
+       "pass": false,
+       "points": 15,
+       "points_outside_domain": 0,
+       "mean_bias": 418.289,
+       "deviation_range_variants": [
+        438.897,
+        446.941
+       ],
+       "robust": true
+      },
+      {
+       "what": "z/D 30: F — СКО отклонения",
+       "station_zD": 30.0,
+       "var": "F",
+       "model_max": 0.538856,
+       "exp_max": 0.6817,
+       "deviation": 0.0951251,
+       "deviation_rel": 0.139541,
+       "threshold": 0.06817,
+       "threshold_rel": 0.1,
+       "pass": false,
+       "points": 15,
+       "points_outside_domain": 0,
+       "mean_bias": 0.0108812,
+       "deviation_range_variants": [
+        0.0936417,
+        0.0969573
+       ],
+       "robust": true
+      },
+      {
+       "what": "z/D 45: T — СКО отклонения",
+       "station_zD": 45.0,
+       "var": "T",
+       "model_max": 1968.46,
+       "exp_max": 1922.0,
+       "deviation": 187.618,
+       "deviation_rel": 0.0976161,
+       "threshold": 192.2,
+       "threshold_rel": 0.1,
+       "pass": true,
+       "points": 14,
+       "points_outside_domain": 0,
+       "mean_bias": 151.598,
+       "deviation_range_variants": [
+        181.474,
+        202.003
+       ],
+       "robust": false
+      },
+      {
+       "what": "z/D 45: F — СКО отклонения",
+       "station_zD": 45.0,
+       "var": "F",
+       "model_max": 0.317267,
+       "exp_max": 0.3806,
+       "deviation": 0.0422309,
+       "deviation_rel": 0.110959,
+       "threshold": 0.03806,
+       "threshold_rel": 0.1,
+       "pass": false,
+       "points": 14,
+       "points_outside_domain": 0,
+       "mean_bias": 0.00564428,
+       "deviation_range_variants": [
+        0.0415086,
+        0.0423536
+       ],
+       "robust": true
+      }
+     ],
+     "pass": false
+    },
+    {
+     "id": "CO_max",
+     "text": "CO: максимум профиля в пределах множителя 1,5",
+     "items": [
+      {
+       "what": "CO max, ось",
+       "model": 0.0589944,
+       "exp": 0.0453,
+       "deviation": 1.3023,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 1.5,
+       "allowed": [
+        0.666667,
+        1.5
+       ],
+       "pass": true,
+       "comparable": true,
+       "station_zD": "axis",
+       "points": 13,
+       "deviation_range_variants": [
+        1.29231,
+        1.30572
+       ],
+       "robust": true
+      },
+      {
+       "what": "CO max, z/D 7.5",
+       "model": 0.033041,
+       "exp": 0.0323,
+       "deviation": 1.02294,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 1.5,
+       "allowed": [
+        0.666667,
+        1.5
+       ],
+       "pass": true,
+       "comparable": true,
+       "station_zD": 7.5,
+       "points": 19,
+       "deviation_range_variants": [
+        1.02025,
+        1.13516
+       ],
+       "robust": true
+      },
+      {
+       "what": "CO max, z/D 15",
+       "model": 0.0411736,
+       "exp": 0.027,
+       "deviation": 1.52495,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 1.5,
+       "allowed": [
+        0.666667,
+        1.5
+       ],
+       "pass": false,
+       "comparable": true,
+       "station_zD": 15.0,
+       "points": 15,
+       "deviation_range_variants": [
+        1.51766,
+        1.63823
+       ],
+       "robust": true
+      },
+      {
+       "what": "CO max, z/D 30",
+       "model": 0.0572249,
+       "exp": 0.0365,
+       "deviation": 1.56781,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 1.5,
+       "allowed": [
+        0.666667,
+        1.5
+       ],
+       "pass": false,
+       "comparable": true,
+       "station_zD": 30.0,
+       "points": 15,
+       "deviation_range_variants": [
+        1.56637,
+        1.57051
+       ],
+       "robust": true
+      },
+      {
+       "what": "CO max, z/D 45",
+       "model": 0.00886387,
+       "exp": 0.0337,
+       "deviation": 0.263023,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 1.5,
+       "allowed": [
+        0.666667,
+        1.5
+       ],
+       "pass": false,
+       "comparable": true,
+       "station_zD": 45.0,
+       "points": 14,
+       "deviation_range_variants": [
+        0.263023,
+        0.272429
+       ],
+       "robust": true
+      },
+      {
+       "what": "CO max, z/D 60",
+       "model": 0.00127068,
+       "exp": 0.00102,
+       "deviation": 1.24576,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 1.5,
+       "allowed": [
+        0.666667,
+        1.5
+       ],
+       "pass": true,
+       "comparable": true,
+       "station_zD": 60.0,
+       "points": 13,
+       "deviation_range_variants": [
+        1.24576,
+        1.54767
+       ],
+       "robust": false
+      },
+      {
+       "what": "CO max, z/D 75",
+       "model": null,
+       "exp": 0.000118,
+       "deviation": null,
+       "threshold": 1.5,
+       "pass": null,
+       "comparable": false,
+       "station_zD": 75.0,
+       "points": 0,
+       "deviation_range_variants": null,
+       "robust": true
+      }
+     ],
+     "pass": false,
+     "not_comparable": [
+      75.0
+     ]
+    },
+    {
+     "id": "NO",
+     "text": "NO на z/D = 30-60: в пределах множителя 2 (RANS + EDC обычно завышает - по выдержке поиска)",
+     "items": [
+      {
+       "what": "NO max на оси, x/d 30–60",
+       "model": 0.000127028,
+       "exp": 6e-05,
+       "deviation": 2.11713,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 2.0,
+       "allowed": [
+        0.5,
+        2.0
+       ],
+       "pass": false,
+       "comparable": true,
+       "station_zD": "axis",
+       "points": 7,
+       "deviation_range_variants": [
+        2.10592,
+        2.12922
+       ],
+       "robust": true
+      },
+      {
+       "what": "NO max, z/D 30",
+       "model": 0.000104534,
+       "exp": 4.14e-05,
+       "deviation": 2.52497,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 2.0,
+       "allowed": [
+        0.5,
+        2.0
+       ],
+       "pass": false,
+       "comparable": true,
+       "station_zD": 30.0,
+       "points": 15,
+       "deviation_range_variants": [
+        2.52394,
+        2.54889
+       ],
+       "robust": true
+      },
+      {
+       "what": "NO max, z/D 45",
+       "model": 0.000111996,
+       "exp": 6.05e-05,
+       "deviation": 1.85117,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 2.0,
+       "allowed": [
+        0.5,
+        2.0
+       ],
+       "pass": true,
+       "comparable": true,
+       "station_zD": 45.0,
+       "points": 14,
+       "deviation_range_variants": [
+        1.85117,
+        1.8604
+       ],
+       "robust": true
+      },
+      {
+       "what": "NO max, z/D 60",
+       "model": 6.41233e-05,
+       "exp": 4.59e-05,
+       "deviation": 1.39702,
+       "deviation_kind": "отношение расч./эксп.",
+       "threshold": 2.0,
+       "allowed": [
+        0.5,
+        2.0
+       ],
+       "pass": true,
+       "comparable": true,
+       "station_zD": 60.0,
+       "points": 13,
+       "deviation_range_variants": [
+        1.33475,
+        1.42418
+       ],
+       "robust": true
+      }
+     ],
+     "pass": false,
+     "not_comparable": []
+    }
+   ],
+   "verdict": "не проходит",
+   "failed": [
+    "axis_T",
+    "radial_TF",
+    "CO_max",
+    "NO"
+   ],
+   "worst_exceedance": 3.29378,
+   "worst_exceedance_definition": "наибольшее по пунктам отклонение в долях порога, меры разные: радиальные СКО — СКО/порог; ось — |отклонение|/допуск; CO и NO — |ln(отношение)|/ln(множитель). Нужно только для выбора C1 между проходящими кейсами; >1 — пункт не проходит",
+   "verdict_criteria": "не проходит",
+   "check_cell_scheme": {
+    "verdict": "не проходит",
+    "failed": [
+     "axis_T",
+     "radial_TF",
+     "CO_max",
+     "NO"
+    ],
+    "numbers": {
+     "axis_T: положение максимума T на оси, x/d": [
+      40.0,
+      45.0,
+      0.111111,
+      false
+     ],
+     "axis_T: максимум T на оси, K": [
+      2036.5,
+      1945.0,
+      91.5024,
+      true
+     ],
+     "radial_TF: z/D 15: T — СКО отклонения": [
+      1855.47,
+      1560.0,
+      466.825,
+      false
+     ],
+     "radial_TF: z/D 15: F — СКО отклонения": [
+      0.878356,
+      0.9199,
+      0.111592,
+      false
+     ],
+     "radial_TF: z/D 30: T — СКО отклонения": [
+      1968.0,
+      1661.0,
+      446.941,
+      false
+     ],
+     "radial_TF: z/D 30: F — СКО отклонения": [
+      0.536208,
+      0.6817,
+      0.0969573,
+      false
+     ],
+     "radial_TF: z/D 45: T — СКО отклонения": [
+      1968.93,
+      1922.0,
+      181.474,
+      true
+     ],
+     "radial_TF: z/D 45: F — СКО отклонения": [
+      0.317453,
+      0.3806,
+      0.0415086,
+      false
+     ],
+     "CO_max: CO max, ось": [
+      0.0585416,
+      0.0453,
+      1.29231,
+      true
+     ],
+     "CO_max: CO max, z/D 7.5": [
+      0.0366658,
+      0.0323,
+      1.13516,
+      true
+     ],
+     "CO_max: CO max, z/D 15": [
+      0.0442321,
+      0.027,
+      1.63823,
+      false
+     ],
+     "CO_max: CO max, z/D 30": [
+      0.0573236,
+      0.0365,
+      1.57051,
+      false
+     ],
+     "CO_max: CO max, z/D 45": [
+      0.00890158,
+      0.0337,
+      0.264142,
+      false
+     ],
+     "CO_max: CO max, z/D 60": [
+      0.00127255,
+      0.00102,
+      1.2476,
+      true
+     ],
+     "CO_max: CO max, z/D 75": [
+      null,
+      0.000118,
+      null,
+      null
+     ],
+     "NO: NO max на оси, x/d 30–60": [
+      0.000126355,
+      6e-05,
+      2.10592,
+      false
+     ],
+     "NO: NO max, z/D 30": [
+      0.000105524,
+      4.14e-05,
+      2.54889,
+      false
+     ],
+     "NO: NO max, z/D 45": [
+      0.000112067,
+      6.05e-05,
+      1.85235,
+      true
+     ],
+     "NO: NO max, z/D 60": [
+      6.53699e-05,
+      4.59e-05,
+      1.42418,
+      true
+     ]
+    }
+   },
+   "check_bilinear_scheme": {
+    "verdict": "не проходит",
+    "failed": [
+     "axis_T",
+     "radial_TF",
+     "CO_max",
+     "NO"
+    ],
+    "numbers": {
+     "axis_T: положение максимума T на оси, x/d": [
+      40.0,
+      45.0,
+      0.111111,
+      false
+     ],
+     "axis_T: максимум T на оси, K": [
+      2036.53,
+      1945.0,
+      91.526,
+      true
+     ],
+     "radial_TF: z/D 15: T — СКО отклонения": [
+      1857.38,
+      1560.0,
+      480.356,
+      false
+     ],
+     "radial_TF: z/D 15: F — СКО отклонения": [
+      0.871404,
+      0.9199,
+      0.112091,
+      false
+     ],
+     "radial_TF: z/D 30: T — СКО отклонения": [
+      1969.66,
+      1661.0,
+      439.67,
+      false
+     ],
+     "radial_TF: z/D 30: F — СКО отклонения": [
+      0.538856,
+      0.6817,
+      0.0951186,
+      false
+     ],
+     "radial_TF: z/D 45: T — СКО отклонения": [
+      1968.46,
+      1922.0,
+      187.624,
+      true
+     ],
+     "radial_TF: z/D 45: F — СКО отклонения": [
+      0.317267,
+      0.3806,
+      0.0422325,
+      false
+     ],
+     "CO_max: CO max, ось": [
+      0.0589944,
+      0.0453,
+      1.3023,
+      true
+     ],
+     "CO_max: CO max, z/D 7.5": [
+      0.033411,
+      0.0323,
+      1.0344,
+      true
+     ],
+     "CO_max: CO max, z/D 15": [
+      0.0414314,
+      0.027,
+      1.53449,
+      false
+     ],
+     "CO_max: CO max, z/D 30": [
+      0.0571726,
+      0.0365,
+      1.56637,
+      false
+     ],
+     "CO_max: CO max, z/D 45": [
+      0.00886387,
+      0.0337,
+      0.263023,
+      false
+     ],
+     "CO_max: CO max, z/D 60": [
+      0.00127093,
+      0.00102,
+      1.24601,
+      true
+     ],
+     "CO_max: CO max, z/D 75": [
+      null,
+      0.000118,
+      null,
+      null
+     ],
+     "NO: NO max на оси, x/d 30–60": [
+      0.000127028,
+      6e-05,
+      2.11713,
+      false
+     ],
+     "NO: NO max, z/D 30": [
+      0.000104781,
+      4.14e-05,
+      2.53095,
+      false
+     ],
+     "NO: NO max, z/D 45": [
+      0.000111996,
+      6.05e-05,
+      1.85117,
+      true
+     ],
+     "NO: NO max, z/D 60": [
+      6.41233e-05,
+      4.59e-05,
+      1.39702,
+      true
+     ]
+    }
+   },
+   "sensitivity": {
+    "axis_T_continuous": {
+     "model_peak_x_d": 39.4444,
+     "model_peak_T_K": 2036.55,
+     "exp_peak_x_d_parabola": 45.9286,
+     "exp_peak_T_K_parabola": 1948.02,
+     "exp_grid_step_at_peak_rel": 0.111111,
+     "deviation_pos": 0.141179,
+     "pos_tol_rel": 0.1,
+     "pass_pos": false,
+     "dT_K": 88.533,
+     "T_tol_K": 100.0,
+     "pass_T": true,
+     "pass": false
+    },
+    "radial_r_ge_0_dedup": {
+     "pass": false,
+     "items": [
+      {
+       "what": "z/D 15: T — СКО отклонения",
+       "deviation": 525.892,
+       "threshold": 156.0,
+       "pass": false
+      },
+      {
+       "what": "z/D 15: F — СКО отклонения",
+       "deviation": 0.122903,
+       "threshold": 0.09199,
+       "pass": false
+      },
+      {
+       "what": "z/D 30: T — СКО отклонения",
+       "deviation": 444.701,
+       "threshold": 166.1,
+       "pass": false
+      },
+      {
+       "what": "z/D 30: F — СКО отклонения",
+       "deviation": 0.0936417,
+       "threshold": 0.06817,
+       "pass": false
+      },
+      {
+       "what": "z/D 45: T — СКО отклонения",
+       "deviation": 202.003,
+       "threshold": 192.2,
+       "pass": false
+      },
+      {
+       "what": "z/D 45: F — СКО отклонения",
+       "deviation": 0.0423536,
+       "threshold": 0.03806,
+       "pass": false
+      }
+     ]
+    },
+    "CO_reading_axis_only": {
+     "ratio": 1.3023,
+     "pass": true,
+     "failed_if_axis_only": [
+      "axis_T",
+      "radial_TF",
+      "NO"
+     ],
+     "verdict_criteria_if_axis_only": "не проходит",
+     "case_verdict_depends_on_CO_reading": false
+    }
+   },
+   "verdict_stability": {
+    "latest_time": 5000.0,
+    "previous": [
+     {
+      "time": 4800.0,
+      "verdict": "не проходит",
+      "failed": [
+       "axis_T",
+       "radial_TF",
+       "CO_max",
+       "NO"
+      ],
+      "max_drift_of_threshold": 0.5352,
+      "max_drift_item": "CO_max: CO max, z/D 60"
+     },
+     {
+      "time": 4900.0,
+      "verdict": "не проходит",
+      "failed": [
+       "axis_T",
+       "radial_TF",
+       "CO_max",
+       "NO"
+      ],
+      "max_drift_of_threshold": 0.244394,
+      "max_drift_item": "CO_max: CO max, z/D 60"
+     }
+    ],
+    "items_deviation_pass_by_time": {
+     "times": [
+      4800.0,
+      4900.0,
+      5000.0
+     ],
+     "axis_T: положение максимума T на оси, x/d": [
+      [
+       0.111111,
+       false
+      ],
+      [
+       0.111111,
+       false
+      ],
+      [
+       0.111111,
+       false
+      ]
+     ],
+     "axis_T: максимум T на оси, K": [
+      [
+       90.612,
+       true
+      ],
+      [
+       91.1564,
+       true
+      ],
+      [
+       91.526,
+       true
+      ]
+     ],
+     "radial_TF: z/D 15: T — СКО отклонения": [
+      [
+       478.049,
+       false
+      ],
+      [
+       479.386,
+       false
+      ],
+      [
+       479.851,
+       false
+      ]
+     ],
+     "radial_TF: z/D 15: F — СКО отклонения": [
+      [
+       0.111645,
+       false
+      ],
+      [
+       0.111876,
+       false
+      ],
+      [
+       0.112005,
+       false
+      ]
+     ],
+     "radial_TF: z/D 30: T — СКО отклонения": [
+      [
+       438.897,
+       false
+      ],
+      [
+       439.398,
+       false
+      ],
+      [
+       439.639,
+       false
+      ]
+     ],
+     "radial_TF: z/D 30: F — СКО отклонения": [
+      [
+       0.0952871,
+       false
+      ],
+      [
+       0.0952461,
+       false
+      ],
+      [
+       0.0951251,
+       false
+      ]
+     ],
+     "radial_TF: z/D 45: T — СКО отклонения": [
+      [
+       183.787,
+       true
+      ],
+      [
+       187.727,
+       true
+      ],
+      [
+       187.618,
+       true
+      ]
+     ],
+     "radial_TF: z/D 45: F — СКО отклонения": [
+      [
+       0.0418838,
+       false
+      ],
+      [
+       0.0421968,
+       false
+      ],
+      [
+       0.0422309,
+       false
+      ]
+     ],
+     "CO_max: CO max, ось": [
+      [
+       1.30572,
+       true
+      ],
+      [
+       1.30363,
+       true
+      ],
+      [
+       1.3023,
+       true
+      ]
+     ],
+     "CO_max: CO max, z/D 7.5": [
+      [
+       1.02025,
+       true
+      ],
+      [
+       1.02148,
+       true
+      ],
+      [
+       1.02294,
+       true
+      ]
+     ],
+     "CO_max: CO max, z/D 15": [
+      [
+       1.51766,
+       false
+      ],
+      [
+       1.52173,
+       false
+      ],
+      [
+       1.52495,
+       false
+      ]
+     ],
+     "CO_max: CO max, z/D 30": [
+      [
+       1.56688,
+       false
+      ],
+      [
+       1.56652,
+       false
+      ],
+      [
+       1.56781,
+       false
+      ]
+     ],
+     "CO_max: CO max, z/D 45": [
+      [
+       0.272429,
+       false
+      ],
+      [
+       0.269068,
+       false
+      ],
+      [
+       0.263023,
+       false
+      ]
+     ],
+     "CO_max: CO max, z/D 60": [
+      [
+       1.54767,
+       false
+      ],
+      [
+       1.37553,
+       true
+      ],
+      [
+       1.24576,
+       true
+      ]
+     ],
+     "CO_max: CO max, z/D 75": [
+      [
+       null,
+       null
+      ],
+      [
+       null,
+       null
+      ],
+      [
+       null,
+       null
+      ]
+     ],
+     "NO: NO max на оси, x/d 30–60": [
+      [
+       2.12922,
+       false
+      ],
+      [
+       2.1229,
+       false
+      ],
+      [
+       2.11713,
+       false
+      ]
+     ],
+     "NO: NO max, z/D 30": [
+      [
+       2.52394,
+       false
+      ],
+      [
+       2.52587,
+       false
+      ],
+      [
+       2.52497,
+       false
+      ]
+     ],
+     "NO: NO max, z/D 45": [
+      [
+       1.8604,
+       true
+      ],
+      [
+       1.85843,
+       true
+      ],
+      [
+       1.85117,
+       true
+      ]
+     ],
+     "NO: NO max, z/D 60": [
+      [
+       1.33475,
+       true
+      ],
+      [
+       1.36849,
+       true
+      ],
+      [
+       1.39702,
+       true
+      ]
+     ]
+    },
+    "verdict_same": true
+   },
+   "robustness": {
+    "variants": [
+     "linear",
+     "cell",
+     "bilinear",
+     "r_ge_0_dedup",
+     "axis_continuous",
+     "write_4800",
+     "write_4900"
+    ],
+    "items": {
+     "axis_T: положение максимума T на оси, x/d": {
+      "deviation_by_variant": {
+       "linear": 0.111111,
+       "cell": 0.111111,
+       "bilinear": 0.111111,
+       "axis_continuous": 0.141179,
+       "write_4800": 0.111111,
+       "write_4900": 0.111111
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "axis_continuous": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       0.111111,
+       0.141179
+      ],
+      "threshold": 0.1,
+      "robust": true
+     },
+     "axis_T: максимум T на оси, K": {
+      "deviation_by_variant": {
+       "linear": 91.526,
+       "cell": 91.5024,
+       "bilinear": 91.526,
+       "write_4800": 90.612,
+       "write_4900": 91.1564
+      },
+      "pass_by_variant": {
+       "linear": true,
+       "cell": true,
+       "bilinear": true,
+       "write_4800": true,
+       "write_4900": true
+      },
+      "deviation_range": [
+       90.612,
+       91.526
+      ],
+      "threshold": 100.0,
+      "robust": true
+     },
+     "radial_TF: z/D 15: T — СКО отклонения": {
+      "deviation_by_variant": {
+       "linear": 479.851,
+       "cell": 466.825,
+       "bilinear": 480.356,
+       "r_ge_0_dedup": 525.892,
+       "write_4800": 478.049,
+       "write_4900": 479.386
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "r_ge_0_dedup": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       466.825,
+       525.892
+      ],
+      "threshold": 156.0,
+      "robust": true
+     },
+     "radial_TF: z/D 15: F — СКО отклонения": {
+      "deviation_by_variant": {
+       "linear": 0.112005,
+       "cell": 0.111592,
+       "bilinear": 0.112091,
+       "r_ge_0_dedup": 0.122903,
+       "write_4800": 0.111645,
+       "write_4900": 0.111876
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "r_ge_0_dedup": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       0.111592,
+       0.122903
+      ],
+      "threshold": 0.09199,
+      "robust": true
+     },
+     "radial_TF: z/D 30: T — СКО отклонения": {
+      "deviation_by_variant": {
+       "linear": 439.639,
+       "cell": 446.941,
+       "bilinear": 439.67,
+       "r_ge_0_dedup": 444.701,
+       "write_4800": 438.897,
+       "write_4900": 439.398
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "r_ge_0_dedup": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       438.897,
+       446.941
+      ],
+      "threshold": 166.1,
+      "robust": true
+     },
+     "radial_TF: z/D 30: F — СКО отклонения": {
+      "deviation_by_variant": {
+       "linear": 0.0951251,
+       "cell": 0.0969573,
+       "bilinear": 0.0951186,
+       "r_ge_0_dedup": 0.0936417,
+       "write_4800": 0.0952871,
+       "write_4900": 0.0952461
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "r_ge_0_dedup": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       0.0936417,
+       0.0969573
+      ],
+      "threshold": 0.06817,
+      "robust": true
+     },
+     "radial_TF: z/D 45: T — СКО отклонения": {
+      "deviation_by_variant": {
+       "linear": 187.618,
+       "cell": 181.474,
+       "bilinear": 187.624,
+       "r_ge_0_dedup": 202.003,
+       "write_4800": 183.787,
+       "write_4900": 187.727
+      },
+      "pass_by_variant": {
+       "linear": true,
+       "cell": true,
+       "bilinear": true,
+       "r_ge_0_dedup": false,
+       "write_4800": true,
+       "write_4900": true
+      },
+      "deviation_range": [
+       181.474,
+       202.003
+      ],
+      "threshold": 192.2,
+      "robust": false
+     },
+     "radial_TF: z/D 45: F — СКО отклонения": {
+      "deviation_by_variant": {
+       "linear": 0.0422309,
+       "cell": 0.0415086,
+       "bilinear": 0.0422325,
+       "r_ge_0_dedup": 0.0423536,
+       "write_4800": 0.0418838,
+       "write_4900": 0.0421968
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "r_ge_0_dedup": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       0.0415086,
+       0.0423536
+      ],
+      "threshold": 0.03806,
+      "robust": true
+     },
+     "CO_max: CO max, ось": {
+      "deviation_by_variant": {
+       "linear": 1.3023,
+       "cell": 1.29231,
+       "bilinear": 1.3023,
+       "write_4800": 1.30572,
+       "write_4900": 1.30363
+      },
+      "pass_by_variant": {
+       "linear": true,
+       "cell": true,
+       "bilinear": true,
+       "write_4800": true,
+       "write_4900": true
+      },
+      "deviation_range": [
+       1.29231,
+       1.30572
+      ],
+      "threshold": 1.5,
+      "robust": true
+     },
+     "CO_max: CO max, z/D 7.5": {
+      "deviation_by_variant": {
+       "linear": 1.02294,
+       "cell": 1.13516,
+       "bilinear": 1.0344,
+       "write_4800": 1.02025,
+       "write_4900": 1.02148
+      },
+      "pass_by_variant": {
+       "linear": true,
+       "cell": true,
+       "bilinear": true,
+       "write_4800": true,
+       "write_4900": true
+      },
+      "deviation_range": [
+       1.02025,
+       1.13516
+      ],
+      "threshold": 1.5,
+      "robust": true
+     },
+     "CO_max: CO max, z/D 15": {
+      "deviation_by_variant": {
+       "linear": 1.52495,
+       "cell": 1.63823,
+       "bilinear": 1.53449,
+       "write_4800": 1.51766,
+       "write_4900": 1.52173
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       1.51766,
+       1.63823
+      ],
+      "threshold": 1.5,
+      "robust": true
+     },
+     "CO_max: CO max, z/D 30": {
+      "deviation_by_variant": {
+       "linear": 1.56781,
+       "cell": 1.57051,
+       "bilinear": 1.56637,
+       "write_4800": 1.56688,
+       "write_4900": 1.56652
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       1.56637,
+       1.57051
+      ],
+      "threshold": 1.5,
+      "robust": true
+     },
+     "CO_max: CO max, z/D 45": {
+      "deviation_by_variant": {
+       "linear": 0.263023,
+       "cell": 0.264142,
+       "bilinear": 0.263023,
+       "write_4800": 0.272429,
+       "write_4900": 0.269068
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       0.263023,
+       0.272429
+      ],
+      "threshold": 1.5,
+      "robust": true
+     },
+     "CO_max: CO max, z/D 60": {
+      "deviation_by_variant": {
+       "linear": 1.24576,
+       "cell": 1.2476,
+       "bilinear": 1.24601,
+       "write_4800": 1.54767,
+       "write_4900": 1.37553
+      },
+      "pass_by_variant": {
+       "linear": true,
+       "cell": true,
+       "bilinear": true,
+       "write_4800": false,
+       "write_4900": true
+      },
+      "deviation_range": [
+       1.24576,
+       1.54767
+      ],
+      "threshold": 1.5,
+      "robust": false
+     },
+     "CO_max: CO max, z/D 75": {
+      "deviation_by_variant": {
+       "linear": null,
+       "cell": null,
+       "bilinear": null,
+       "write_4800": null,
+       "write_4900": null
+      },
+      "pass_by_variant": {
+       "linear": null,
+       "cell": null,
+       "bilinear": null,
+       "write_4800": null,
+       "write_4900": null
+      },
+      "deviation_range": null,
+      "threshold": 1.5,
+      "robust": true
+     },
+     "NO: NO max на оси, x/d 30–60": {
+      "deviation_by_variant": {
+       "linear": 2.11713,
+       "cell": 2.10592,
+       "bilinear": 2.11713,
+       "write_4800": 2.12922,
+       "write_4900": 2.1229
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       2.10592,
+       2.12922
+      ],
+      "threshold": 2.0,
+      "robust": true
+     },
+     "NO: NO max, z/D 30": {
+      "deviation_by_variant": {
+       "linear": 2.52497,
+       "cell": 2.54889,
+       "bilinear": 2.53095,
+       "write_4800": 2.52394,
+       "write_4900": 2.52587
+      },
+      "pass_by_variant": {
+       "linear": false,
+       "cell": false,
+       "bilinear": false,
+       "write_4800": false,
+       "write_4900": false
+      },
+      "deviation_range": [
+       2.52394,
+       2.54889
+      ],
+      "threshold": 2.0,
+      "robust": true
+     },
+     "NO: NO max, z/D 45": {
+      "deviation_by_variant": {
+       "linear": 1.85117,
+       "cell": 1.85235,
+       "bilinear": 1.85117,
+       "write_4800": 1.8604,
+       "write_4900": 1.85843
+      },
+      "pass_by_variant": {
+       "linear": true,
+       "cell": true,
+       "bilinear": true,
+       "write_4800": true,
+       "write_4900": true
+      },
+      "deviation_range": [
+       1.85117,
+       1.8604
+      ],
+      "threshold": 2.0,
+      "robust": true
+     },
+     "NO: NO max, z/D 60": {
+      "deviation_by_variant": {
+       "linear": 1.39702,
+       "cell": 1.42418,
+       "bilinear": 1.39702,
+       "write_4800": 1.33475,
+       "write_4900": 1.36849
+      },
+      "pass_by_variant": {
+       "linear": true,
+       "cell": true,
+       "bilinear": true,
+       "write_4800": true,
+       "write_4900": true
+      },
+      "deviation_range": [
+       1.33475,
+       1.42418
+      ],
+      "threshold": 2.0,
+      "robust": true
+     }
+    },
+    "borderline_items": [
+     "radial_TF: z/D 45: T — СКО отклонения",
+     "CO_max: CO max, z/D 60"
+    ],
+    "failed_in_all_variants": [
+     "axis_T: положение максимума T на оси, x/d",
+     "radial_TF: z/D 15: T — СКО отклонения",
+     "radial_TF: z/D 15: F — СКО отклонения",
+     "radial_TF: z/D 30: T — СКО отклонения",
+     "radial_TF: z/D 30: F — СКО отклонения",
+     "radial_TF: z/D 45: F — СКО отклонения",
+     "CO_max: CO max, z/D 15",
+     "CO_max: CO max, z/D 30",
+     "CO_max: CO max, z/D 45",
+     "NO: NO max на оси, x/d 30–60",
+     "NO: NO max, z/D 30"
+    ]
+   },
+   "mixing_diagnostics": {
+    "F_st": 0.350555,
+    "L_st_over_D_model": 42.1464,
+    "L_st_over_D_exp": 47.574,
+    "L_st_rel_diff": -0.114086,
+    "axis_F_points": {
+     "x_d": [
+      5.0,
+      10.0,
+      15.0,
+      20.0,
+      25.0,
+      30.0,
+      35.0,
+      40.0,
+      45.0,
+      50.0,
+      55.0,
+      60.0,
+      65.0
+     ],
+     "model": [
+      0.999027,
+      0.975337,
+      0.871404,
+      0.742255,
+      0.630935,
+      0.538856,
+      0.45354,
+      0.378464,
+      0.317267,
+      0.268702,
+      0.23021,
+      0.198558,
+      0.171532
+     ],
+     "exp": [
+      0.9853,
+      0.9652,
+      0.9218,
+      0.848,
+      0.7801,
+      0.6807,
+      0.5878,
+      0.4821,
+      0.3904,
+      0.313,
+      0.2603,
+      0.21,
+      0.1793
+     ]
+    },
+    "axis_F_rms": 0.0848331,
+    "axis_F_mean_bias": -0.0636856,
+    "doc_reference": "SandiaPilotDoc21.pdf (tnf_data, sha256 в SOURCE.md): Fstoic = 0,351; Lstoic/d = 47,0 для пламени D; совет TNF — подогнать смешение по осевой скорости и L_st, «±5 % (if practical)», иначе сравнение скаляров неоднозначно. Справочно: в критериях проекта этого нет",
+    "within_doc_5pct": false
+   },
+   "chemistry_sensitivity": {
+    "applies": true,
+    "species_abs_tol_est": 0.003,
+    "T_tol_K_est": 30.0,
+    "items": {
+     "axis_T: максимум T на оси, K": {
+      "abs_dT_range_with_isat_tol": [
+       61.526,
+       121.526
+      ],
+      "decided": "в пределах допуска таблицы — не различим"
+     },
+     "radial_TF: z/D 15: T — СКО отклонения": {
+      "rms_range_with_isat_tol": [
+       449.851,
+       509.851
+      ],
+      "decided": "не проходит при любом сдвиге"
+     },
+     "radial_TF: z/D 15: F — СКО отклонения": {
+      "decided": "не зависит от таблицы напрямую: F по элементам (табуляция их сохраняет), влияние — только через плотность"
+     },
+     "radial_TF: z/D 30: T — СКО отклонения": {
+      "rms_range_with_isat_tol": [
+       409.639,
+       469.639
+      ],
+      "decided": "не проходит при любом сдвиге"
+     },
+     "radial_TF: z/D 30: F — СКО отклонения": {
+      "decided": "не зависит от таблицы напрямую: F по элементам (табуляция их сохраняет), влияние — только через плотность"
+     },
+     "radial_TF: z/D 45: T — СКО отклонения": {
+      "rms_range_with_isat_tol": [
+       157.618,
+       217.618
+      ],
+      "decided": "в пределах допуска таблицы — не различим"
+     },
+     "radial_TF: z/D 45: F — СКО отклонения": {
+      "decided": "не зависит от таблицы напрямую: F по элементам (табуляция их сохраняет), влияние — только через плотность"
+     },
+     "CO_max: CO max, ось": {
+      "ratio_range_with_isat_tol": [
+       1.23608,
+       1.36853
+      ],
+      "tol_over_exp_max": 0.0662252,
+      "decided": "проходит при любом сдвиге"
+     },
+     "CO_max: CO max, z/D 7.5": {
+      "ratio_range_with_isat_tol": [
+       0.930062,
+       1.11582
+      ],
+      "tol_over_exp_max": 0.0928793,
+      "decided": "проходит при любом сдвиге"
+     },
+     "CO_max: CO max, z/D 15": {
+      "ratio_range_with_isat_tol": [
+       1.41384,
+       1.63606
+      ],
+      "tol_over_exp_max": 0.111111,
+      "decided": "в пределах допуска таблицы — не различим"
+     },
+     "CO_max: CO max, z/D 30": {
+      "ratio_range_with_isat_tol": [
+       1.48561,
+       1.65
+      ],
+      "tol_over_exp_max": 0.0821918,
+      "decided": "в пределах допуска таблицы — не различим"
+     },
+     "CO_max: CO max, z/D 45": {
+      "ratio_range_with_isat_tol": [
+       0.174002,
+       0.352044
+      ],
+      "tol_over_exp_max": 0.0890208,
+      "decided": "не проходит при любом сдвиге"
+     },
+     "CO_max: CO max, z/D 60": {
+      "ratio_range_with_isat_tol": [
+       0.0,
+       4.18694
+      ],
+      "tol_over_exp_max": 2.94118,
+      "decided": "в пределах допуска таблицы — не различим"
+     },
+     "NO: NO max на оси, x/d 30–60": {
+      "ratio_range_with_isat_tol": [
+       0.0,
+       52.1171
+      ],
+      "tol_over_exp_max": 50.0,
+      "decided": "в пределах допуска таблицы — не различим"
+     },
+     "NO: NO max, z/D 30": {
+      "ratio_range_with_isat_tol": [
+       0.0,
+       74.9887
+      ],
+      "tol_over_exp_max": 72.4638,
+      "decided": "в пределах допуска таблицы — не различим"
+     },
+     "NO: NO max, z/D 45": {
+      "ratio_range_with_isat_tol": [
+       0.0,
+       51.438
+      ],
+      "tol_over_exp_max": 49.5868,
+      "decided": "в пределах допуска таблицы — не различим"
+     },
+     "NO: NO max, z/D 60": {
+      "ratio_range_with_isat_tol": [
+       0.0,
+       66.7565
+      ],
+      "tol_over_exp_max": 65.3595,
+      "decided": "в пределах допуска таблицы — не различим"
+     }
+    },
+    "note": "оценка по определению области точности ISAT за шаг химии; погрешность поля не измерена — для измерения нужен прогон без табуляции (tabulation off)"
+   },
+   "velocity_diagnostics": {
+    "source": {
+     "file": "routes/gtu/combustor/calib_aws/tnf_data/TUD_LDV_DEF.zip",
+     "url": "https://tnfworkshop.org/wp-content/uploads/2019/02/TUD_LDV_DEF.zip",
+     "sha256": "92d44f38fd4c26981585d61597598656f9a004e2cc5edf7caa0da1410325300a",
+     "member": "TUD_LDV_D.axial"
+    },
+    "points": 38,
+    "rms_m_s": 4.50844,
+    "mean_bias_m_s": -4.2435,
+    "at_x_d": {
+     "5": {
+      "model": 59.3341,
+      "exp": 62.0154,
+      "ratio": 0.956764
+     },
+     "15": {
+      "model": 48.7856,
+      "exp": 53.6371,
+      "ratio": 0.909548
+     },
+     "30": {
+      "model": 29.4109,
+      "exp": 35.8962,
+      "ratio": 0.819333
+     },
+     "45": {
+      "model": 17.2979,
+      "exp": 21.6771,
+      "ratio": 0.79798
+     },
+     "60": {
+      "model": 10.8665,
+      "exp": 13.7269,
+      "ratio": 0.791622
+     }
+    },
+    "averaging_note": "LDV — среднее по Рейнольдсу, RANS — по Фавру; у оси разница мала (плотность ровнее)"
+   },
+   "health": {
+    "mass_balance_phi_kg_s_wedge": {
+     "inletCH4": -2.96448e-05,
+     "wallOutside": -0.000397519,
+     "wallTube": 0.0,
+     "inletPilot": -6.00531e-06,
+     "inletAir": -0.00105005,
+     "outlet": 0.00156608,
+     "frontAndBack_pos": -2.91364e-14,
+     "frontAndBack_neg": 2.91604e-14
+    },
+    "mass_balance": {
+     "net_kg_s": 8.28646e-05,
+     "inflow_kg_s": 0.00148352,
+     "net_over_inflow": 0.0558569,
+     "flows_note": "клин 5° (±2.5°); расходы через границы (phi) — на клин, на всю горелку — ×72"
+    },
+    "inlet_mass_flow_check": {
+     "inletCH4": {
+      "rho_U_A_kg_s": 2.96445e-05,
+      "phi_kg_s": 2.96448e-05,
+      "rel_diff": 8.46414e-06
+     },
+     "inletPilot": {
+      "rho_U_A_kg_s": 6.00549e-06,
+      "phi_kg_s": 6.00531e-06,
+      "rel_diff": -2.99171e-05
+     },
+     "inletAir": {
+      "rho_U_A_kg_s": 0.00105005,
+      "phi_kg_s": 0.00105005,
+      "rel_diff": -6.201e-07
+     }
+    },
+    "cumulativeContErr": {
+     "first": [
+      1500.0,
+      -0.000359762
+     ],
+     "last": [
+      5000.0,
+      -0.000355424
+     ],
+     "max_abs": 0.000359762
+    },
+    "boundary_T": {
+     "inletCH4": {
+      "setup_K": 294.0,
+      "latest_K": 294.0,
+      "equal": true
+     },
+     "inletPilot": {
+      "setup_K": 1880.0,
+      "latest_K": 1880.0,
+      "equal": true
+     },
+     "inletAir": {
+      "setup_K": 291.0,
+      "latest_K": 291.0,
+      "equal": true
+     }
+    },
+    "T_range_K": [
+     291.008,
+     2036.55
+    ],
+    "species_sum": {
+     "min": 1.0,
+     "max": 1.0
+    },
+    "species_written": 52,
+    "species_in_mechanism": 53,
+    "species_not_written": [
+     "AR"
+    ],
+    "history_last_writes": [
+     {
+      "time": 4300.0,
+      "net_mass_over_inflow": 0.302248,
+      "axis_Tmax_K": 2034.38,
+      "axis_Tmax_x_d": 39.4444,
+      "axis_COmax": 0.0598363,
+      "axis_NOmax": 0.000131506
+     },
+     {
+      "time": 4400.0,
+      "net_mass_over_inflow": 0.174182,
+      "max_abs_dT_K_vs_prev": 532.282,
+      "max_abs_dT_at_r_z_m": [
+       0.00048,
+       0.475456
+      ],
+      "vol_mean_abs_dT_K": 5.94351,
+      "cells_abs_dT_gt_limit": 1346,
+      "axis_Tmax_K": 2031.79,
+      "axis_Tmax_x_d": 39.4444,
+      "axis_COmax": 0.0608831,
+      "axis_NOmax": 0.000131289
+     },
+     {
+      "time": 4500.0,
+      "net_mass_over_inflow": 0.0449213,
+      "max_abs_dT_K_vs_prev": 382.121,
+      "max_abs_dT_at_r_z_m": [
+       0.00048,
+       0.495052
+      ],
+      "vol_mean_abs_dT_K": 3.2952,
+      "cells_abs_dT_gt_limit": 1233,
+      "axis_Tmax_K": 2034.21,
+      "axis_Tmax_x_d": 39.4444,
+      "axis_COmax": 0.0612463,
+      "axis_NOmax": 0.000128348
+     },
+     {
+      "time": 4600.0,
+      "net_mass_over_inflow": -0.000224415,
+      "max_abs_dT_K_vs_prev": 71.2115,
+      "max_abs_dT_at_r_z_m": [
+       0.0193819,
+       0.456251
+      ],
+      "vol_mean_abs_dT_K": 1.83357,
+      "cells_abs_dT_gt_limit": 1097,
+      "axis_Tmax_K": 2034.91,
+      "axis_Tmax_x_d": 40.4861,
+      "axis_COmax": 0.0613667,
+      "axis_NOmax": 0.000128226
+     },
+     {
+      "time": 4700.0,
+      "net_mass_over_inflow": 0.0319596,
+      "max_abs_dT_K_vs_prev": 64.2432,
+      "max_abs_dT_at_r_z_m": [
+       0.0151026,
+       0.495052
+      ],
+      "vol_mean_abs_dT_K": 1.76297,
+      "cells_abs_dT_gt_limit": 1055,
+      "axis_Tmax_K": 2035.44,
+      "axis_Tmax_x_d": 40.4861,
+      "axis_COmax": 0.0614473,
+      "axis_NOmax": 0.000128441
+     },
+     {
+      "time": 4800.0,
+      "net_mass_over_inflow": 0.0577647,
+      "max_abs_dT_K_vs_prev": 39.1008,
+      "max_abs_dT_at_r_z_m": [
+       0.0337552,
+       0.383173
+      ],
+      "vol_mean_abs_dT_K": 1.49476,
+      "cells_abs_dT_gt_limit": 914,
+      "axis_Tmax_K": 2035.85,
+      "axis_Tmax_x_d": 40.4861,
+      "axis_COmax": 0.061492,
+      "axis_NOmax": 0.000128452
+     },
+     {
+      "time": 4900.0,
+      "net_mass_over_inflow": 0.0665777,
+      "max_abs_dT_K_vs_prev": 38.5217,
+      "max_abs_dT_at_r_z_m": [
+       0.0337552,
+       0.428156
+      ],
+      "vol_mean_abs_dT_K": 1.67654,
+      "cells_abs_dT_gt_limit": 846,
+      "axis_Tmax_K": 2036.32,
+      "axis_Tmax_x_d": 40.4861,
+      "axis_COmax": 0.0614609,
+      "axis_NOmax": 0.000128074
+     },
+     {
+      "time": 5000.0,
+      "net_mass_over_inflow": 0.0558569,
+      "max_abs_dT_K_vs_prev": 37.2483,
+      "max_abs_dT_at_r_z_m": [
+       0.0355061,
+       0.465805
+      ],
+      "vol_mean_abs_dT_K": 1.6443,
+      "cells_abs_dT_gt_limit": 703,
+      "axis_Tmax_K": 2036.55,
+      "axis_Tmax_x_d": 39.4444,
+      "axis_COmax": 0.0614543,
+      "axis_NOmax": 0.000127733
+     }
+    ],
+    "chemistry_iterations": {
+     "first": 1501,
+     "last": 5000,
+     "count": 3500
+    },
+    "isat_retrieved_cells_last": 5169,
+    "chemistry": {
+     "file": true,
+     "method": "TDAC",
+     "solver": "ode",
+     "tabulation": {
+      "active": true,
+      "method": "ISAT",
+      "tolerance": 0.003,
+      "scaleFactor_otherSpecies": 1.0,
+      "scaleFactor_Temperature": 10000.0,
+      "species_abs_tol_est": 0.003,
+      "T_tol_K_est": 30.0,
+      "tol_over_field_max": {
+       "NO": 23.4864,
+       "CO": 0.0487952
+      }
+     },
+     "reduction": {
+      "active": true,
+      "method": "DAC",
+      "tolerance": 0.0001,
+      "initialSet": [
+       "CH4",
+       "CO",
+       "HO2"
+      ]
+     },
+     "tdac_last_window": {
+      "iterations": [
+       4001,
+       5000
+      ],
+      "cell_steps": 5170000,
+      "retrieved_from_table": 5163118,
+      "retrieved_fraction": 0.998669,
+      "direct_integrations": 6882,
+      "table_leaves_last": 1266,
+      "active_species_min_median_max": [
+       30.0,
+       45.7778,
+       52.0
+      ]
+     }
+    },
+    "inlet_mass_flow_full_burner_kg_s": {
+     "inletCH4": 0.00213443,
+     "inletPilot": 0.000432382,
+     "inletAir": 0.0756036
+    },
+    "tails": {
+     "file": true,
+     "logs": {
+      "log.blockMesh": [
+       "End"
+      ],
+      "log.reactingFoam": [
+       "End"
+      ],
+      "log.sample": [
+       "End"
+      ],
+      "log.setFields": [
+       "End"
+      ]
+     },
+     "ends_with_End": {
+      "log.blockMesh": true,
+      "log.reactingFoam": true,
+      "log.sample": true,
+      "log.setFields": true
+     }
+    },
+    "log_warnings": {
+     "log.blockMesh": {
+      "warnings": 0,
+      "fatal": 0,
+      "header_warnings_files": []
+     },
+     "log.sample": {
+      "warnings": 2,
+      "fatal": 0,
+      "header_warnings_files": [
+       "constant/reactionsGRI",
+       "constant/thermo.compressibleGasGRI"
+      ]
+     },
+     "log.setFields": {
+      "warnings": 0,
+      "fatal": 0,
+      "header_warnings_files": []
+     }
+    },
+    "log_clock": {
+     "log.blockMesh": "2026-12-03 22:17:23",
+     "log.sample": "2026-12-04 01:48:55",
+     "log.setFields": "2026-12-03 22:17:23",
+     "solver_wall_s_upper_bound": 12692
+    },
+    "residuals_last_iteration": null
+   },
+   "solver_health": {
+    "flags": {
+     "normal_end_all_logs": true,
+     "chemistry_iterations_complete": true,
+     "mass_balanced": false,
+     "fields_steady": false,
+     "boundary_T_as_setup": true,
+     "species_sum_1": true,
+     "inlet_flow_matches_setup": true,
+     "no_fatal_in_logs": true,
+     "verdict_stable_last_writes": false,
+     "verdict_same_last_writes": true
+    },
+    "not_ok": [
+     "mass_balanced",
+     "fields_steady",
+     "verdict_stable_last_writes"
+    ],
+    "limits": {
+     "net_mass_over_inflow": 0.01,
+     "max_abs_dT_last_interval_K": 5.0,
+     "criteria_drift_of_threshold": 0.05,
+     "max_initial_residual_last_iter": 0.001
+    },
+    "pass_requires": [
+     "normal_end_all_logs",
+     "chemistry_iterations_complete",
+     "mass_balanced",
+     "fields_steady",
+     "boundary_T_as_setup",
+     "species_sum_1",
+     "inlet_flow_matches_setup",
+     "no_fatal_in_logs",
+     "verdict_stable_last_writes"
+    ],
+    "fail_requires": [
+     "normal_end_all_logs",
+     "no_fatal_in_logs",
+     "verdict_same_last_writes"
+    ],
+    "residuals_from_log": "нет: log.reactingFoam не попал в собранные файлы (только хвост «End»)"
+   },
+   "verdict_reason": "критерии не проходят; набор проваленных критериев тот же на последних записях; решение при этом не установилось (mass_balanced, fields_steady, verdict_stable_last_writes) — провал зафиксирован на неустановившемся решении"
+  },
+  "SandiaD_C1_1.6": {
+   "case": "SandiaD_C1_1.6",
+   "C1": 1.44,
+   "C1_source": "в turbulenceProperties нет kEpsilonCoeffs.C1 — значение по умолчанию модели kEpsilon",
+   "C1_by_name": 1.6,
+   "C1_mismatch": "имя кейса говорит C1 = 1.6, а в turbulenceProperties действует 1.44",
+   "artifacts": {
+    "time_dirs": [],
+    "polyMesh": false,
+    "postProcessing": false,
+    "logs": [],
+    "_tails.txt": false
+   },
+   "status": "нет результатов",
+   "reason": "в собранных файлах только постановка (нет времён > 0, polyMesh, журналов и _tails.txt)",
+   "verdict": "нет данных расчёта",
+   "probable_cause": "вывод по признакам (журнал машины _job.log не собран): turbulenceProperties не тронут, хотя сценарий должен был записать C1 = 1.6; foamDictionary -entry RAS.kEpsilonCoeffs.C1 -set завершается FatalIOError, если подсловаря kEpsilonCoeffs нет (lookupScopedDict), и set -e в cfd/calib_sandiaD.sh прерывает сценарий до Allrun"
+  }
+ },
+ "status": "сверено",
+ "package": {
+  "verdict": "L1 не разрешён",
+  "L1_allowed": false,
+  "case_for_L1": null,
+  "C1_for_L1": null,
+  "passing_cases": [],
+  "cases_without_data": [
+   "SandiaD_C1_1.6"
+  ],
+  "rule": "L1 разрешён, если хотя бы один кейс проходит все критерии и ворота здоровья решателя (verdict «проходит»); в L1 — C1 того кейса",
+  "then": "тот же отклонение - в results-JSON L1 рядом с числами камеры; не прошёл - L1 не запускается, разбор моделей (C1 1,6; PaSR вместо EDC)"
+ },
+ "issues": [
+  "задание завершилось с кодом 0, хотя кейс не посчитан: команда «… & … & wait» без номеров фоновых задач не передаёт их коды возврата",
+  "SandiaD_C1_1.44: нет postProcessing (профили sample) в собранных файлах — профили посчитаны по полям",
+  "SandiaD_C1_1.44: нет log.reactingFoam в собранных файлах — невязки решателя по журналу не проверить (хвост в _tails.txt: «End»)",
+  "SandiaD_C1_1.44: CO_max — профиль z/D 75.0 не сравним: станция за концом расчётной области (x/d ≤ 69.4444)",
+  "SandiaD_C1_1.44: критерии не проходят; набор проваленных критериев тот же на последних записях; решение при этом не установилось (mass_balanced, fields_steady, verdict_stable_last_writes) — провал зафиксирован на неустановившемся решении",
+  "SandiaD_C1_1.44: пограничный пункт «radial_TF: z/D 45: T — СКО отклонения» — отклонение 181.474…202.003 при пороге 192.2, pass зависит от варианта счёта",
+  "SandiaD_C1_1.44: пограничный пункт «CO_max: CO max, z/D 60» — отклонение 1.24576…1.54767 при пороге 1.5, pass зависит от варианта счёта",
+  "SandiaD_C1_1.44: шаг точек оси эксперимента у максимума 0.111111 больше допуска положения 0.1 — на сетке точек пункт проходит только при совпадении узла; без сетки отклонение 0.141179 (не проходит)",
+  "SandiaD_C1_1.44: CO зависит от чтения критерия (все профили / только ось: отношение 1.3023); вердикт кейса от чтения не зависит",
+  "SandiaD_C1_1.44: допуск таблицы химии ISAT (доля вида ≈ 0.003, T ≈ 30.0 K, оценка) не позволяет различить пункты: axis_T: максимум T на оси, K; radial_TF: z/D 45: T — СКО отклонения; CO_max: CO max, z/D 15; CO_max: CO max, z/D 30; CO_max: CO max, z/D 60; NO: NO max на оси, x/d 30–60; NO: NO max, z/D 30; NO: NO max, z/D 45; NO: NO max, z/D 60 — провал по ним нельзя отнести к RANS/EDC; нужен прогон без табуляции",
+  "SandiaD_C1_1.44: стехиометрическая длина пламени расчёта L_st/D = 42.1464 против 47.574 по данным TNF (-0.114); документация TNF советует сначала подогнать смешение до ±5 % — поле смешения не согласовано, сравнение скаляров неоднозначно",
+  "SandiaD_C1_1.44: сетка учебная — 5 ячеек на радиус струи, шаг по z в D (z/D 7.5: 0.76; z/D 15: 0.83; z/D 30: 0.99; z/D 45: 1.14; z/D 60: 1.28); эффект C1/PaSR не отделить от сеточного без варианта на измельчённой сетке",
+  "SandiaD_C1_1.6: нет результатов — в собранных файлах только постановка (нет времён > 0, polyMesh, журналов и _tails.txt); вероятная причина: вывод по признакам (журнал машины _job.log не собран): turbulenceProperties не тронут, хотя сценарий должен был записать C1 = 1.6; foamDictionary -entry RAS.kEpsilonCoeffs.C1 -set завершается FatalIOError, если подсловаря kEpsilonCoeffs нет (lookupScopedDict), и set -e в cfd/calib_sandiaD.sh прерывает сценарий до Allrun"
+ ]
+}
