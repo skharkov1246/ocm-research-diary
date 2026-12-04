@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 716,
-    "total_bytes": 110350993,
+    "datasets": 727,
+    "total_bytes": 110358405,
     "results_files": 233,
     "results_with_script": 73,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 396,
+      "не определён": 407,
       "прочее": 25
     }
   },
@@ -6649,6 +6649,232 @@
       "last_change": "2026-12-04",
       "last_author": "Claude",
       "last_commit": "d76fa16"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/_chain_SandiaD_C1_1.44_m1_tdac_EDC_cold.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 327,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/_chain_SandiaD_C1_1.52_m1_tdac_EDC.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 462,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/_chain_SandiaD_C1_1.6_m2_tdac_PaSR.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 463,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/_part.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 36,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "probe",
+        "codes"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/job_line.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1560,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "job"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/SandiaD_C1_1.44_m1_tdac_EDC_cold/_status.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 248,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "phase",
+        "exit_code",
+        "wall_s",
+        "phases_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/SandiaD_C1_1.44_m1_tdac_EDC_cold/_variant.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1381,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "schema",
+        "case",
+        "state",
+        "mode",
+        "requested",
+        "times",
+        "readback",
+        "mesh",
+        "init_fields",
+        "template",
+        "openfoam",
+        "host_nproc",
+        "script",
+        "run"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/SandiaD_C1_1.52_m1_tdac_EDC/_status.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 186,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "phase",
+        "exit_code",
+        "wall_s",
+        "phases_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/SandiaD_C1_1.52_m1_tdac_EDC/_variant.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1283,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "schema",
+        "case",
+        "state",
+        "mode",
+        "requested",
+        "times",
+        "readback",
+        "mesh",
+        "init_fields",
+        "template",
+        "openfoam",
+        "host_nproc",
+        "script"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/SandiaD_C1_1.6_m2_tdac_PaSR/_status.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 186,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "phase",
+        "exit_code",
+        "wall_s",
+        "phases_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/SandiaD_C1_1.6_m2_tdac_PaSR/_variant.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1280,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "schema",
+        "case",
+        "state",
+        "mode",
+        "requested",
+        "times",
+        "readback",
+        "mesh",
+        "init_fields",
+        "template",
+        "openfoam",
+        "host_nproc",
+        "script"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "b0c627e"
     },
     {
       "path": "routes/gtu/combustor/channels_plan_results.json",
