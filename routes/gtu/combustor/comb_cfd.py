@@ -16,8 +16,8 @@ k-epsilon, EDC v2005, полный GRI-Mech 3.0 (53/325, файлы учебни
 v2512) с TDAC (DAC + ISAT), излучение P1 (radiationProperties учебника SandiaD_LTS v2512). Сначала без химии
 (развитие течения), затем горячее поле продуктов в зоне горения (setFields) и химия.
 
-Словари - openfoam.com v2512/v2606 (образ opencfd/openfoam-default:2512); ключ --of 1912 убирает блок functions
-(на apt-1912 любой function object падает - навык, раздел 9) - только для местной обкатки.
+Словари - openfoam.com v2512/v2606 (образ opencfd/openfoam-default:2512); блока functions нет (итоги - comb_post по
+полям), поэтому те же словари идут и на apt-1912 (местная обкатка); --of только записывается в описание кейса.
 Только стандартная библиотека Python: генератор идёт и внутри контейнера OpenFOAM на машине AWS.
 
 Запуск (проверка генератора): python comb_cfd.py --inputs l1_inputs.json --row 0 --load 0 --out /tmp/case
@@ -33,7 +33,27 @@ AIR_X = {"O2": 0.2095, "N2": 0.7808, "AR": 0.0093, "CO2": 0.0004}       # как
 MW = {"O2": 31.998, "N2": 28.014, "AR": 39.948, "CO2": 44.009, "CH4": 16.043, "H2": 2.016, "H2O": 18.015,
       "CO": 28.010, "OH": 17.007, "NO": 30.006}
 R_U = 8.314462618
-MAJOR = ["CH4", "O2", "N2", "AR", "CO2", "H2O", "CO", "H2", "OH", "NO"]  # поля с отдельными файлами; прочие - Ydefault
+MAJOR = ["CH4", "O2", "N2", "AR", "CO2", "H2O", "CO", "H2", "OH", "NO"]  # поля с отдельными файлами всегда; прочие -
+#   Ydefault (0), кроме веществ, которые несёт вход (вход трубы - выход ячейки: H2O2, HO2, NO2, N2O, O ...), - у них
+#   свой файл с долей на входе, иначе их масса на входе теряется, а N2 (inertSpecie) забирает остаток
+MESH_WRITE_PRECISION = 15  # знаков точек сетки (blockMesh пишет points с writePrecision controlDict): при 9 знаках
+#   короткие окружные рёбра у оси получали сдвиг 1e-10 м по z, и checkMesh отвергал клин («edges not aligned», 4 из
+#   50 сеток medium, проверка 04.12.2026); поля решателя - 9 знаков (comb_l1.run_case и Allrun переключают после checkMesh)
+FIELD_WRITE_PRECISION = 9
+_GRI_MW = {}
+
+
+def gri_mw():
+    """молярные массы всех веществ механизма (thermo.compressibleGasGRI, как comb_post.mol_weights; только stdlib)"""
+    if not _GRI_MW:
+        import re
+        t = open(os.path.join(FOAM_RES, "thermo.compressibleGasGRI"), encoding="utf-8").read()
+        for m in re.finditer(r"\n([A-Za-z0-9()\-,]+)\s*\n\{(.*?)\n\}", t, flags=re.S):
+            w = re.search(r"molWeight\s+([0-9.eE+-]+);", m.group(2))
+            if w:
+                _GRI_MW[m.group(1)] = float(w.group(1))
+    return _GRI_MW
+
 
 # Сетка: уровни (навык: не меньше двух сеток; разница итогов - в results-JSON)
 MESH = {
@@ -44,7 +64,10 @@ ITERS = dict(cold=1500, hot=4000, write=500)  # без химии / с хими�
 RING = False   # кольцевая щель топлива (k_je >= 4) выключена: щель в десятки мкм дала локальный шаг LTS ~3e-8 с, и за 3600
                # итераций поток не дошёл до выхода (обкатка 14.11.2026, comb_l1_smoke_results.json). Топливо - профиль смеси
                # с неравномерностью уровня 0; разрешение струй - уровень 2 (элемент 3D)
-SLOT_MIN = 5e-4  # наименьшая ширина щелей разбавления, охлаждения, гашения, м (тот же расход - меньше скорость)
+SLOT_MIN = 5e-4  # наименьшая ширина щелей разбавления, охлаждения, гашения, высота полости TVC и толщина слоя
+                 # охлаждения на входе трубы, м (тот же расход - меньше скорость). Без нижнего предела у полости и слоя:
+                 # полость 54 мкм (TVC, выносная) - вытянутые ячейки 1:1372, слой 0,2 мкм (LPP, трубчатые) - 1:44 612 и
+                 # неплоский клин; checkMesh их отвергал (входы L1, проверка 04.12.2026)
 
 
 def air_Y():
@@ -63,7 +86,15 @@ def mix_Y(phi, far_st, fuel="CH4"):
 
 
 def rho_of(p, T, Y):
-    mw = 1.0 / sum(Y[k] / MW[k] for k in Y if Y[k] > 0)
+    """плотность смеси (совершенный газ); вещество вне MW (выход ячейки - любые вещества GRI) - по механизму"""
+    def mw_of(k):
+        if k in MW:
+            return MW[k]
+        g = gri_mw()
+        if k not in g:
+            raise KeyError(f"вещество {k} нет в механизме {os.path.basename(FOAM_RES)}/thermo.compressibleGasGRI")
+        return g[k]
+    mw = 1.0 / sum(Y[k] / mw_of(k) for k in Y if Y[k] > 0)
     return p * mw * 1e-3 / (R_U * T)
 
 
@@ -104,7 +135,7 @@ class Blocks:
     def dict_text(self, classify, patch_types):
         H = [f"scale 1;\n\nvertices\n("]
         for n, p in enumerate(self.verts):
-            H.append(f"    ({p[0]:.9g} {p[1]:.9g} {p[2]:.9g}) // {n}")
+            H.append(f"    ({p[0]:.15g} {p[1]:.15g} {p[2]:.15g}) // {n}")
         H.append(");\n\nblocks\n(")
         faces = {}
         wedge_n, wedge_p, axis = [], [], []
@@ -220,9 +251,14 @@ def cell_geometry(e, li):
     m_zone = c["a_pz"] * W / c["n_el"]
     x = L.get("x_pilot", 0.0)
     g["pilot"] = g["cav"] = g["quench"] = None
-    if c["passive"] == "гидравлика" and s in ("LPP", "MM", "FLOX"):
-        m_p = c["a_aux"] * m_zone
-        g["pilot"] = dict(m_air=m_p, m_fuel=x * Wf / c["n_el"], r=r_ch * math.sqrt(c["a_aux"]))
+    if "anchor" in L:      # вход v2 (prepare_l1.entry_v2): опорный контур из решения коллектора; пилот и группа A
+        # «каналов» - центральный кольцевой аналог в ячейке (доля воздуха - доля смесителей контура; оценка формы)
+        pilot_like, a_p = L["anchor"] in ("pilot", "grpA"), L.get("anchor_air_frac") or 0.0
+    else:                  # вход v1
+        pilot_like, a_p = c["passive"] == "гидравлика" and s in ("LPP", "MM", "FLOX"), c["a_aux"]
+    if pilot_like:
+        m_p = a_p * m_zone
+        g["pilot"] = dict(m_air=m_p, m_fuel=x * Wf / c["n_el"], r=r_ch * math.sqrt(a_p))
         m_main = m_zone - m_p
     else:
         m_main = m_zone
@@ -231,6 +267,9 @@ def cell_geometry(e, li):
         m_c = c["a_aux"] * W / c["n_el"]
         A_c = m_c / (rho3 * u_j)
         h = R_c - math.sqrt(max(R_c ** 2 - A_c / math.pi, (r_ch * 1.02) ** 2))
+        h = max(h, SLOT_MIN)
+        if R_c - h <= r_ch * 1.01:          # отдельной полоски нет: вход полости - всё кольцо от канала до края ячейки
+            h = R_c - r_ch                  # (площадь скорости = площадь участка; раньше скорость шла по меньшей h)
         g["cav"] = dict(m_air=m_c, m_fuel=x * Wf / c["n_el"], h=h)
     if s == "RQL":
         m_q = c["a_aux"] * W / c["n_el"]
@@ -267,7 +306,7 @@ def _profile_phi(e, li, g, radii):
     L, c = e["loads"][li], e["concept"]
     phi_m = (g["m_fuel_main"] / g["m_air_main"]) / e["far_st"]
     a_eff = L.get("a_eff", 1.0)
-    S = e["derived"]["S_unmix"]
+    S = L.get("S_unmix", e["derived"]["S_unmix"])     # v2: S основного контура при J этой нагрузки; v1 - по 100 %
     r_in, r_ch = g["r_in"], g["r_ch"]
     A = r_ch ** 2 - r_in ** 2
     r_cut = math.sqrt(r_in ** 2 + a_eff * A)
@@ -414,7 +453,8 @@ def build_cell_case(e, li, out, level="coarse", of="2512", iters=None):
     if q:
         inlets["inlet_quench"] = dict(U=(-q["u"], 0.0, 0.0), T=T3, Y=air_Y(), kind="quench")
     hot = L["hot_init"]
-    _write_common(case, e, L, inlets, patches, of, it, hot_box=(0.0, l_ch, R_c * 1.5, l_ch + L_c), Lscale=r_ch)
+    _write_common(case, e, L, inlets, patches, of, it, hot_box=(0.0, l_ch, R_c * 1.5, l_ch + L_c), Lscale=r_ch,
+                  mesh_prec=MESH_WRITE_PRECISION)
     desc["inlets"] = {k: dict(kind=v["kind"]) for k, v in inlets.items()}
     desc["mass_flows_per_element"] = dict(air_main=g["m_air_main"], fuel_main=g["m_fuel_main"],
                                           pilot=g["pilot"], cavity=g["cav"], quench=g["quench"])
@@ -454,6 +494,9 @@ def build_liner_case(e, cell_out, out, level="coarse", of="2512", iters=None):
     u_core_est = m_core / (rho_hot * A_tot)
     A_film = min(0.3 * A_tot, m_film_in / (rho3 * max(u_core_est, 5.0)))   # слой охлаждения со скоростью ядра
     t_film = A_film / (2 * math.pi * r_hi) / len(walls)
+    if t_film < SLOT_MIN:                     # тонкий слой - тот же расход, меньше скорость (сетка без вытянутых ячеек)
+        t_film = min(SLOT_MIN, 0.3 * A_tot / (2 * math.pi * r_hi) / len(walls))
+        A_film = t_film * 2 * math.pi * r_hi * len(walls)
     # щели: разбавление - одна на стенку на 0,15·Ld; охлаждение - ряды через ~25 мм ниже по течению
     z_dil = 0.15 * Ld
     w_dil = max(SLOT_MIN, m_dil_can / len(walls) / (rho3 * u_j * 2 * math.pi * r_hi))
@@ -509,18 +552,34 @@ def build_liner_case(e, cell_out, out, level="coarse", of="2512", iters=None):
             else:
                 u_s = m_cool_down / n_rows / len(walls) / (rho3 * w_row * 2 * math.pi * r_w)
             inlets[p] = dict(U=(sign * u_s, 0.0, 0.0), T=T3, Y=air_Y(), kind="dilution" if "dil" in p else "cooling")
-    _write_common(case, e, L, inlets, patches, of, it, hot_box=None, Lscale=H)
+    _write_common(case, e, L, inlets, patches, of, it, hot_box=None, Lscale=H, mesh_prec=MESH_WRITE_PRECISION)
     desc = dict(kind="liner", load=1.0, level=level, of=of, zs=zs, rs=rs, nz=nz, nr=nr, n_cells=B.n_cells(),
                 patches=patches, annular=annular, z0_in_liner=z0, L_dil=Ld, r_lo=r_lo, r_hi=r_hi,
                 m_core=m_core, m_film_in=m_film_in, m_cool_down=m_cool_down, m_dil=m_dil_can, u_jet=u_j,
                 n_cool_rows=n_rows, w_dil=w_dil, w_row=w_row, t_film=t_film, p3=p3, T3=T3,
-                T_core_in=cell_out["T"], inlets={k: dict(kind=v["kind"]) for k, v in inlets.items()})
+                T_core_in=cell_out["T"], inlets={k: dict(kind=v["kind"]) for k, v in inlets.items()},
+                species_fields=species_fields(inlets))
     json.dump(desc, open(os.path.join(case, "case.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return desc
 
 
 # =========================================================================== общие файлы кейса
-def _write_common(case, e, L, inlets, patches, of, it, hot_box, Lscale, special=None, solver="reactingFoam"):
+def species_fields(inlets):
+    """вещества с отдельным файлом поля: MAJOR и все, что несут входы (доля > 0); остальные - Ydefault"""
+    extra = set()
+    for v in inlets.values():
+        for Y in (v["Y"] if isinstance(v["Y"], list) else [v["Y"]]):
+            extra |= {k for k, y in Y.items() if y > 0 and k not in MAJOR}
+    bad = sorted(k for k in extra if k not in gri_mw())
+    if bad:
+        raise KeyError(f"на входе вещества вне механизма: {bad}")
+    return MAJOR + sorted(extra)
+
+
+def _write_common(case, e, L, inlets, patches, of, it, hot_box, Lscale, special=None, solver="reactingFoam",
+                  mesh_prec=None):
+    """общие файлы кейса; mesh_prec - знаков точек сетки при blockMesh (поля решателя потом - FIELD_WRITE_PRECISION,
+    переключение - Allrun и comb_l1.run_case); None - один writePrecision 9 (уровни 2-3, comb_cfd3d)"""
     p3, T3 = L["p3_Pa"], L["T3_K"]
     Ya = air_Y()
     # constant: механизм и модели
@@ -560,15 +619,13 @@ def _write_common(case, e, L, inlets, patches, of, it, hot_box, Lscale, special=
               "dimensions      [0 1 -2 0 0 0 0];\nvalue           (0 0 0);")
     # system
     sysd = os.path.join(case, "system")
-    funcs = "" if of == "1912" else (
-        "\nfunctions\n{\n    moleFractions\n    {\n        type            psiReactionThermoMoleFractions;\n"
-        "        libs            (fieldFunctionObjects);\n        executeControl  writeTime;\n"
-        "        writeControl    writeTime;\n    }\n}\n")
+    # блока functions нет: итоги считает comb_post по полям (function objects не нужны; moleFractions на 2512 был
+    # только в кейсах AWS и ни разу не исполнялся - проверка 04.12.2026), поэтому словари одинаковы для 1912 и 2512
     foam_file(os.path.join(sysd, "controlDict"), "dictionary", "controlDict",
               f"application     {solver};\nstartFrom       latestTime;\nstartTime       0;\nstopAt          endTime;\n"
               f"endTime         {it['cold']};\ndeltaT          1;\nwriteControl    timeStep;\nwriteInterval   {it['write']};\n"
-              f"purgeWrite      3;\nwriteFormat     ascii;\nwritePrecision  9;\nwriteCompression off;\ntimeFormat      general;\n"
-              f"timePrecision   8;\nrunTimeModifiable true;\n" + funcs)
+              f"purgeWrite      3;\nwriteFormat     ascii;\nwritePrecision  {mesh_prec or FIELD_WRITE_PRECISION};\n"
+              f"writeCompression off;\ntimeFormat      general;\ntimePrecision   8;\nrunTimeModifiable true;\n")
     foam_file(os.path.join(sysd, "fvSchemes"), "dictionary", "fvSchemes",
               "ddtSchemes\n{\n    default         localEuler;\n}\n\ngradSchemes\n{\n    default         Gauss linear;\n}\n\n"
               "divSchemes\n{\n    default             none;\n    div(phi,U)          Gauss limitedLinearV 1;\n"
@@ -663,7 +720,7 @@ def _write_common(case, e, L, inlets, patches, of, it, hot_box, Lscale, special=
                  lambda p: {"type": "MarshakRadiation", "T": "T", "value": "uniform 0"},
                  lambda p: {"type": "MarshakRadiation", "T": "T", "value": "uniform 0"})
     field_file(os.path.join(z, "G"), "G", "[1 0 -3 0 0 0 0]", "uniform 0", bfG)
-    for sp in MAJOR + ["Ydefault"]:
+    for sp in species_fields(inlets) + ["Ydefault"]:
         def yin(p, sp=sp):
             Y = inlets[p]["Y"]
             if isinstance(Y, list):
@@ -677,7 +734,8 @@ def _write_common(case, e, L, inlets, patches, of, it, hot_box, Lscale, special=
     # порядок запуска (тот же выполняет comb_l1.run_case)
     with open(os.path.join(case, "Allrun"), "w") as f:
         f.write(ALLRUN.format(cold=it["cold"], hot=it["cold"] + it["hot"], setf="runApplication setFields"
-                              if hot_box is not None else ": # горячее поле не задаётся (вход уже горячий)"))
+                              if hot_box is not None else ": # горячее поле не задаётся (вход уже горячий)",
+                              prec=FIELD_WRITE_PRECISION))
     os.chmod(os.path.join(case, "Allrun"), 0o755)
 
 
@@ -687,6 +745,8 @@ cd "${{0%/*}}" || exit 1
 runApplication() {{ app=$1; shift; "$app" "$@" > "log.$app" 2>&1 || {{ echo "ошибка $app"; exit 1; }}; }}
 runApplication blockMesh
 checkMesh > log.checkMesh 2>&1
+grep -q "Mesh OK." log.checkMesh || {{ echo "checkMesh: сетка с ошибками"; exit 4; }}
+foamDictionary system/controlDict -entry writePrecision -set {prec} > /dev/null
 foamDictionary constant/chemistryProperties -entry chemistry -set off > /dev/null
 foamDictionary system/controlDict -entry endTime -set {cold} > /dev/null
 reactingFoam > log.reactingFoam.cold 2>&1 || exit 2

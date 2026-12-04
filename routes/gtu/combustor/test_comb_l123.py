@@ -173,13 +173,138 @@ def test_merge_completeness_SYNTHETIC(tmp_path):
 def test_jobs_files_load_offline():
     sys.path.insert(0, os.path.join(HERE, "..", "platform", "aws"))
     import runner
-    for f in ("jobs_calib.json", "jobs_l1.json", "jobs_l2.json", "jobs_l3.json"):
+    for f in ("jobs_calib.json", "jobs_l1_probe.json", "jobs_l1.json", "jobs_l2.json", "jobs_l3.json"):
         p = os.path.join(HERE, f)
         if not os.path.exists(p):
             pytest.skip("пакеты ещё не собраны (make_jobs_l123.py)")
         jobs = runner.load_jobs(p)
         assert jobs and len({j.name for j in jobs}) == len(jobs)
         d = json.load(open(p, encoding="utf-8"))
-        if f != "jobs_calib.json":
+        if f not in ("jobs_calib.json", "jobs_l1_probe.json"):     # эталон и проба - одна машина (README)
             assert 10 <= len(d["jobs"]) <= 50                         # правило прогонов: 10-50 частей
         assert d["plan_check"]["exit_code"] == 0
+
+
+# --------------------------------------------------------------------------- исправления проверки 04.12.2026 (FIXTURE)
+def test_liner_minor_species_FIXTURE(inputs, tmp_path):
+    """выход ячейки несёт H2O2, HO2, NO2, N2O, O...: у трубы - свои файлы полей (раньше KeyError 'H2O2' в rho_of)"""
+    d, _ = inputs
+    e = d["entries"][0]
+    Y = dict(N2=0.72, O2=0.12, H2O=0.09, CO2=0.05, AR=0.0125, H2O2=2e-6, HO2=1e-6, NO2=3e-6, N2O=1e-6,
+             O=1e-4, H=1e-6, CH2O=1e-7)                                                            # FIXTURE
+    s = sum(Y.values())
+    Y = {k: v / s for k, v in Y.items()}
+    case = tmp_path / "l"
+    desc = CF.build_liner_case(e, dict(T=1700.0, Y=Y, m_dot_can=0.4), str(case))                  # FIXTURE
+    for sp in ("H2O2", "HO2", "NO2", "N2O", "O", "H", "CH2O", "Ydefault"):
+        assert (case / "0" / sp).exists(), sp
+    assert set(Y) <= set(desc["species_fields"]) and desc["species_fields"][:len(CF.MAJOR)] == CF.MAJOR
+    assert CF.rho_of(1.5e6, 1700.0, Y) > 0
+    assert CF.gri_mw() == CP.mol_weights()[0]                           # те же 52 вещества и массы, что у разбора
+    with pytest.raises(KeyError):
+        CF.species_fields(dict(x=dict(Y=dict(XYZ=1e-3))))                                          # FIXTURE
+    with pytest.raises(KeyError):
+        CF.rho_of(1e5, 300.0, dict(N2=0.9, XYZ=0.1))                                                # FIXTURE
+    cd = open(case / "system" / "controlDict").read()                    # точки сетки - 15 знаков, поля - 9 (Allrun)
+    assert f"writePrecision  {CF.MESH_WRITE_PRECISION};" in cd and "functions" not in cd
+    al = open(case / "Allrun").read()
+    assert f"writePrecision -set {CF.FIELD_WRITE_PRECISION}" in al and 'grep -q "Mesh OK."' in al
+
+
+@pytest.mark.skipif(shutil.which("blockMesh") is None, reason="нет OpenFOAM")
+def test_thin_cavity_and_film_mesh_FIXTURE(inputs, tmp_path):
+    """нижний предел SLOT_MIN у полости TVC и слоя охлаждения трубы: сетка проходит checkMesh (раньше полость 54 мкм и
+    слой 0,2 мкм - вытянутые ячейки и неплоский клин)"""
+    d, _ = inputs
+    e = json.loads(json.dumps(d["entries"][0]))
+    e["concept"].update(scheme="TVC", a_aux=1e-6)                         # FIXTURE: полость почти без расхода
+    g = CF.cell_geometry(e, 0)
+    assert g["cav"]["h"] == CF.SLOT_MIN or g["R_c"] - g["cav"]["h"] <= g["r_ch"] * 1.01 + 1e-12
+    h = e["loads"][0]["hot_init"]
+    fake = dict(T=h["T_eq"], Y=h["Y"], m_dot_can=1e4)                     # FIXTURE: ядро так быстро, что слой < 1 мкм
+    cases = [(tmp_path / "c", lambda c: CF.build_cell_case(e, 0, str(c), of="1912")),
+             (tmp_path / "l", lambda c: CF.build_liner_case(d["entries"][0], fake, str(c), of="1912"))]
+    for case, build in cases:
+        desc = build(case)
+        if desc["kind"] == "liner":
+            assert desc["t_film"] >= CF.SLOT_MIN or desc["t_film"] == pytest.approx(
+                0.3 * math.pi * (desc["r_hi"] ** 2 - desc["r_lo"] ** 2) / (2 * math.pi * desc["r_hi"])
+                / (2 if desc["annular"] else 1))
+        subprocess.run(["blockMesh"], cwd=case, capture_output=True, timeout=300)
+        r = subprocess.run(["checkMesh"], cwd=case, capture_output=True, text=True, timeout=300)
+        if "etc entry" in (r.stdout + r.stderr):
+            pytest.skip("окружение OpenFOAM не подключено")
+        assert "Mesh OK." in r.stdout, case.name
+
+
+def test_is_medium_spread_over_shards():
+    for n, S, ge in ((500, 25, 10), (500, 20, 10), (50, 10, 10)):
+        per = [sum(L1.is_medium(i, S, ge) for i in L1.shard_indices(n, k, S)) for k in range(S)]
+        assert sum(per) == sum(L1.is_medium(i, S, ge) for i in range(n))
+        if n // S % ge == 0:
+            assert per == [n // S // ge] * S                     # поровну: 500 / 25 / 10 - по 2 на часть
+    assert sum(L1.is_medium(i, 25, 10) for i in range(500)) == 50
+    assert L1.is_medium(0, 1, 10) and not any(L1.is_medium(i, 1, 10) for i in range(1, 6))   # проба: позиция 0
+    assert not any(L1.is_medium(i, 25, 0) for i in range(500))
+
+
+def test_machine_deadline_and_workers():
+    t = 1.0e9                                                                                      # FIXTURE
+    dl = L1.machine_deadline(100, now=t, uptime_s=600.0)
+    assert dl == t - 600.0 + (100 - L1.UPLOAD_RESERVE_MIN - L1.DEADLINE_MARGIN_MIN) * 60.0
+    assert L1.machine_deadline(0) is None
+    assert L1.parse_workers("3") == 3 and L1.parse_workers("all") == (os.cpu_count() or 1)
+    assert 1 <= L1.parse_workers("cores") <= (os.cpu_count() or 1)
+    with pytest.raises(ValueError):
+        L1.parse_workers("0")
+
+
+def _fake_log_FIXTURE(nb):
+    head = "/*  OpenFOAM FIXTURE */\nCreate time\n\n"
+    its = "".join(f"Time = {k}\n\nDILUPBiCGStab:  Solving for Ux, Initial residual = 0.1, No Iterations 1\n"
+                  f"ExecutionTime = {k} s  ClockTime = {k} s\n\n" for k in range(1, nb + 1))
+    return head + its + "End\n"
+
+
+def test_trim_log_FIXTURE():
+    txt = _fake_log_FIXTURE(3000)
+    out = L1.trim_log(txt)
+    kept = [int(x.split()[2]) for x in out.splitlines() if x.startswith("Time = ")]
+    assert kept[:5] == [1, 2, 3, 4, 5] and kept[-10:] == list(range(2991, 3001))
+    assert 251 in kept and 2751 in kept and 252 not in kept
+    assert len(kept) == len(set(range(5)) | set(range(0, 3000, 250)) | set(range(2990, 3000)))
+    assert out.startswith("/*  OpenFOAM FIXTURE */") and out.rstrip().endswith("End") and "журнал урезан" in out
+    assert len(out) < len(txt) / 50
+    short = _fake_log_FIXTURE(12)
+    assert L1.trim_log(short) == short
+
+
+def test_merge_unfinished_shard_FIXTURE(tmp_path):
+    for k in range(4):
+        _part(str(tmp_path), k, 4, 10, fp="f" * 16)
+    f = os.path.join(tmp_path, "comb_l1_KV-3_n10_s001of004.json")
+    p = json.load(open(f))
+    p.update(finished=False, cases_done=3, cases_expected=10, note="остановлено сигналом 15")      # FIXTURE
+    json.dump(p, open(f, "w"))
+    ok, rep, rows = M1.check_complete(M1.load_parts([str(tmp_path)]))
+    assert not ok and rep["unfinished_shards"] == [1] and len(rows) == 10
+    assert any("не дошла до конца" in x and "3 из 10" in x for x in rep["problems"])
+
+
+def test_simulate_shard_pool_FIXTURE():
+    import make_jobs_l123 as MJ
+    rows = [dict(pos=i, cells=[4000 + 100 * i, 3000, 2000], liner=3500, medium=12000) for i in range(0, 40, 4)]  # FIXTURE
+    cs = lambda c: float(c)                                                                         # FIXTURE: 1 с на ячейку
+    cpu = sum(sum(r["cells"]) + r["liner"] + (r["medium"] if L1.is_medium(r["pos"], 4, 10) else 0) for r in rows)
+    assert MJ.simulate_shard(rows, 4, 10, cs, 1) == cpu                                       # один процесс - сумма
+    crit = max(max(r["cells"][0] + r["liner"], r["medium"] if L1.is_medium(r["pos"], 4, 10) else 0) for r in rows)
+    assert MJ.simulate_shard(rows, 4, 10, cs, 64) == crit                                     # процессов хватает всем
+    t2 = MJ.simulate_shard(rows, 4, 10, cs, 2)
+    assert cpu / 2 <= t2 <= cpu and t2 >= crit
+
+
+def test_merge_targets_none_ppm_FIXTURE():
+    """выход - воздух (O2 сухой > 20 %): comb_post даёт ppm = None, цель - «нет значения», а не падение слияния"""
+    assert M1._num_max(1.0, None) is None and M1._num_max(2.0, 3.0) == 3.0                      # FIXTURE
+    em = CP.emissions({"O2": 0.2095, "N2": 0.78, "H2O": 0.0, "NO": 1e-7})                       # FIXTURE: воздух
+    assert em["NOx_ppm15"] is None and M1._num_max(em["NOx_ppm15"], 5.0) is None

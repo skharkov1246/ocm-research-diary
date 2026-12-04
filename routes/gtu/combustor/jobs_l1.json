@@ -1,5 +1,5 @@
 {
- "_comment": "Уровень 1 воронки камеры KV-3 (README, «Уровень 1»). Раннер берёт только defaults и jobs. Перед запуском: эталон Sandia D пройден (jobs_calib.json), l1_inputs_KV-3.json в ветке (prepare_l1.py по частям уровня 0). Сгенерировано make_jobs_l123.py.",
+ "_comment": "Уровень 1 воронки камеры KV-3 (README, «Уровень 1»). Раннер берёт только defaults и jobs (max_min - у каждой части свой). Перед запуском: эталон Sandia D пройден (jobs_calib.json), проба сошлась (jobs_l1_probe.json), l1_inputs_KV-3.json в ветке (prepare_l1.py по итогам слияния уровня 0 v2). Сгенерировано make_jobs_l123.py.",
  "defaults": {
   "instance_type": "c7a.16xlarge",
   "fallback_types": [
@@ -7,7 +7,7 @@
   ],
   "image": "al2023",
   "disk_gb": 50,
-  "max_min": 410,
+  "max_min": 495,
   "container": "opencfd/openfoam-default:2512",
   "container_setup": [
    "apt-get update -q",
@@ -17,103 +17,128 @@
  "jobs": [
   {
    "name": "comb-l1-p00",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 0 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 400,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 0 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 400"
   },
   {
    "name": "comb-l1-p01",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 1 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 455,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 1 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 455"
   },
   {
    "name": "comb-l1-p02",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 2 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 2 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
   },
   {
    "name": "comb-l1-p03",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 3 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 470,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 3 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 470"
   },
   {
    "name": "comb-l1-p04",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 4 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 405,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 4 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 405"
   },
   {
    "name": "comb-l1-p05",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 5 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 5 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
   },
   {
    "name": "comb-l1-p06",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 6 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 450,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 6 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 450"
   },
   {
    "name": "comb-l1-p07",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 7 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 7 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
   },
   {
    "name": "comb-l1-p08",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 8 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 385,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 8 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 385"
   },
   {
    "name": "comb-l1-p09",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 9 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 435,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 9 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 435"
   },
   {
    "name": "comb-l1-p10",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 10 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 10 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
   },
   {
    "name": "comb-l1-p11",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 11 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 410,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 11 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 410"
   },
   {
    "name": "comb-l1-p12",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 12 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 12 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
   },
   {
    "name": "comb-l1-p13",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 13 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 460,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 13 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 460"
   },
   {
    "name": "comb-l1-p14",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 14 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 14 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
   },
   {
    "name": "comb-l1-p15",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 15 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 15 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
   },
   {
    "name": "comb-l1-p16",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 16 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 16 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
   },
   {
    "name": "comb-l1-p17",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 17 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 17 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
   },
   {
    "name": "comb-l1-p18",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 18 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 400,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 18 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 400"
   },
   {
    "name": "comb-l1-p19",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 19 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 430,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 19 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 430"
   },
   {
    "name": "comb-l1-p20",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 20 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 495,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 20 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 495"
   },
   {
    "name": "comb-l1-p21",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 21 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 405,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 21 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 405"
   },
   {
    "name": "comb-l1-p22",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 22 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 430,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 22 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 430"
   },
   {
    "name": "comb-l1-p23",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 23 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 455,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 23 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 455"
   },
   {
    "name": "comb-l1-p24",
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 24 --shards 25 --out \"$GTU_OUT\" --workers \"$NPROC\" --grid-every 10 --timeout-min 184"
+   "max_min": 410,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 500 --shard 24 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 410"
   }
  ],
  "merge": {
@@ -121,13 +146,15 @@
   "commands": [
    "python3 routes/gtu/combustor/merge_l1.py routes/gtu/platform/aws/runs/<run_id> --inputs routes/gtu/combustor/l1_inputs_KV-3.json --out routes/gtu/combustor/comb_l1_KV-3_results.json"
   ],
-  "expect": "полнота True, строк 500 из 500; код 2 - потеря части или чужой отпечаток: разбор, не публикация"
+  "expect": "полнота True, строк 500 из 500; код 2 - потеря части, часть не дошла до конца (finished = false) или чужой отпечаток: разбор, не публикация",
+  "download": "сбор раннера скачивает весь префикс прогона: около 1.0 ГБ (оценка outputs_gb) - проверить место на диске сессии до run"
  },
  "estimate": {
   "level": "L1",
   "variants": 500,
   "shards": 25,
   "variants_per_shard": 20,
+  "cases": 2050,
   "cases_per_shard": 82,
   "s_per_cell_iter": {
    "cold": 5.037593984962406e-05,
@@ -135,52 +162,537 @@
   },
   "iterations": {
    "cold": 1500,
-   "hot": 4000
+   "hot": 4000,
+   "write": 500
   },
-  "mean_cells": {
-   "cell": 3887.4166666666665,
-   "liner": 2981.3333333333335
+  "mesh": {
+   "source": "routes/gtu/combustor/l1_inputs_KV-3.json",
+   "inputs_fingerprint": "d230d3e1a729b292",
+   "cell": {
+    "n": 1500,
+    "mean": 4401.238,
+    "min": 1840,
+    "max": 5800
+   },
+   "liner": {
+    "n": 500,
+    "mean": 2838.472,
+    "min": 1332,
+    "max": 7566
+   },
+   "cell_medium": {
+    "n": 50,
+    "mean": 11103.84,
+    "min": 5448,
+    "max": 15168
+   },
+   "medium_positions": [
+    0,
+    10,
+    20,
+    34,
+    44,
+    58,
+    68,
+    82,
+    92,
+    106,
+    116,
+    130,
+    140,
+    154,
+    164,
+    174,
+    178,
+    188,
+    198,
+    202,
+    212,
+    222,
+    226,
+    236,
+    246,
+    250,
+    260,
+    270,
+    284,
+    294,
+    308,
+    318,
+    332,
+    342,
+    356,
+    366,
+    380,
+    390,
+    404,
+    414,
+    424,
+    428,
+    438,
+    448,
+    452,
+    462,
+    472,
+    476,
+    486,
+    496
+   ]
   },
-  "cpu_s_per_shard": 426820.9866145233,
-  "critical_path_s": 15401.850885663462,
+  "cpu_s_per_shard": {
+   "max": 425493.8258576361,
+   "mean": 404689.53040120174
+  },
+  "critical_path_s": 17893.32676422667,
+  "critical_path_case": "medium",
+  "pool_s": {
+   "max_64": 17893.32676422667,
+   "max_fallback": 18713.20163903795,
+   "fallback_workers": 32
+  },
+  "max_case_s": 8946.663382113335,
   "compute_min": {
-   "expected": 256.6975147610577,
-   "planning": 385.0462721415866
+   "expected_mean": 267.9555568070275,
+   "expected_max": 298.22211273711116,
+   "planning_max": 467.83004097594875
   },
   "setup_min": 15.0,
   "upload_min": 8.0,
-  "max_min": 410,
-  "core_hours": 2964.034629267523,
+  "max_min": 495,
+  "max_min_by_shard": [
+   400,
+   455,
+   475,
+   470,
+   405,
+   475,
+   450,
+   475,
+   385,
+   435,
+   475,
+   410,
+   475,
+   460,
+   475,
+   475,
+   475,
+   475,
+   400,
+   430,
+   495,
+   405,
+   430,
+   455,
+   410
+  ],
+  "case_timeout_min": 225,
+  "core_hours": 2810.3439611194567,
   "machine_hours": {
-   "expected": 116.5406311504407,
-   "planning": 170.0192800589944
+   "expected": 121.23148200292812,
+   "planning": 184.8650119798128
   },
-  "outputs_gb": 1.23,
+  "outputs_gb": 1.0090791737255842,
+  "outputs_rule": "упаковка кейса: сетка, 13 полей, система - замер; журналы решателя урезаны comb_l1.trim_log (первые 5 итераций фазы, каждая 250-я, последние 10); сбор раннера скачивает весь префикс",
   "usd": {
-   "spot_expected": 82.32430184467131,
-   "spot_planning": 87.40547336283052,
-   "disk": 0.6385788008243326,
-   "ipv4": 0.5827031557522035,
-   "s3_3months": 0.08487,
-   "transfer_to_session": 0.11069999999999999,
-   "total_expected": 83.74115380124783,
-   "total_planning": 88.82232531940704
+   "spot_expected": 85.63791888686842,
+   "spot_planning": 90.92361150219608,
+   "disk": 0.6642820931667294,
+   "ipv4": 0.6061574100146406,
+   "s3_3months": 0.0696264629870653,
+   "transfer_to_session": 0.09081712563530257,
+   "total_expected": 87.06880197867216,
+   "total_planning": 92.35449459399982
   },
-  "usd_planning_hours": 129.49173893801472,
-  "rule": "кейс - одно ядро; часть - пул на 64 ядра; труба после ячейки 100 %; срок сторожа = подготовка + 1,5 × max(ЦП части / 64, путь ячейка + труба или ячейка medium) + выгрузка"
+  "usd_planning_hours": 140.74648660313343,
+  "second_pass_from_scratch": {
+   "share": 0.3,
+   "variants": 150,
+   "shards": 8,
+   "iterations": {
+    "cold": 1500,
+    "hot": 7000,
+    "write": 500
+   },
+   "machine_hours_expected": 35.36800364152595,
+   "usd": {
+    "spot_expected": 24.983957772373934,
+    "spot_planning": 26.526002731144466,
+    "disk": 0.19379728022753948,
+    "ipv4": 0.17684001820762976,
+    "s3_3months": 0.02162073701620102,
+    "transfer_to_session": 0.02820096132547959,
+    "total_expected": 25.40441676915078,
+    "total_planning": 26.946461727921314
+   },
+   "note": "не входит в этот пакет и в его смету: второй проход несошедшихся - новый пакет с нуля (1500 + 7000 итераций, по 20 вариантов на часть); продолжить «с последней записи» нельзя - в упаковке 13 полей из 60+ последней записи, рабочие папки удаляются, машина не читает S3; доля 0,3 и сетки - средние по входам, оценка"
+  },
+  "per_shard": [
+   {
+    "shard": 0,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 403635.6,
+    "critical_path_s": 13009.5,
+    "pool_s_64": 13009.5,
+    "pool_s_fallback": 14952.4,
+    "compute_min_expected": 216.8,
+    "compute_min_planning": 373.8,
+    "max_min": 400,
+    "outputs_mb": 41.3
+   },
+   {
+    "shard": 1,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 406256.8,
+    "critical_path_s": 17256.3,
+    "pool_s_64": 17256.3,
+    "pool_s_fallback": 17256.3,
+    "compute_min_expected": 287.6,
+    "compute_min_planning": 431.4,
+    "max_min": 455,
+    "outputs_mb": 41.4
+   },
+   {
+    "shard": 2,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 406077.5,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 41.4
+   },
+   {
+    "shard": 3,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 418513.7,
+    "critical_path_s": 17681.0,
+    "pool_s_64": 17681.0,
+    "pool_s_fallback": 17681.0,
+    "compute_min_expected": 294.7,
+    "compute_min_planning": 442.0,
+    "max_min": 470,
+    "outputs_mb": 42.4
+   },
+   {
+    "shard": 4,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 392153.8,
+    "critical_path_s": 15132.9,
+    "pool_s_64": 15132.9,
+    "pool_s_fallback": 15132.9,
+    "compute_min_expected": 252.2,
+    "compute_min_planning": 378.3,
+    "max_min": 405,
+    "outputs_mb": 40.4
+   },
+   {
+    "shard": 5,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 397677.1,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 40.8
+   },
+   {
+    "shard": 6,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 402604.6,
+    "critical_path_s": 17044.0,
+    "pool_s_64": 17044.0,
+    "pool_s_fallback": 17044.0,
+    "compute_min_expected": 284.1,
+    "compute_min_planning": 426.1,
+    "max_min": 450,
+    "outputs_mb": 41.2
+   },
+   {
+    "shard": 7,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 408324.8,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 41.6
+   },
+   {
+    "shard": 8,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 387752.4,
+    "critical_path_s": 10673.7,
+    "pool_s_64": 10673.7,
+    "pool_s_fallback": 14455.8,
+    "compute_min_expected": 177.9,
+    "compute_min_planning": 361.4,
+    "max_min": 385,
+    "outputs_mb": 40.1
+   },
+   {
+    "shard": 9,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 415154.0,
+    "critical_path_s": 15132.9,
+    "pool_s_64": 15132.9,
+    "pool_s_fallback": 16424.6,
+    "compute_min_expected": 252.2,
+    "compute_min_planning": 410.6,
+    "max_min": 435,
+    "outputs_mb": 42.1
+   },
+   {
+    "shard": 10,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 387107.2,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 40.0
+   },
+   {
+    "shard": 11,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 390307.6,
+    "critical_path_s": 14495.9,
+    "pool_s_64": 14495.9,
+    "pool_s_fallback": 15314.6,
+    "compute_min_expected": 241.6,
+    "compute_min_planning": 382.9,
+    "max_min": 410,
+    "outputs_mb": 40.3
+   },
+   {
+    "shard": 12,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 393624.9,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 40.5
+   },
+   {
+    "shard": 13,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 386892.5,
+    "critical_path_s": 17468.6,
+    "pool_s_64": 17468.6,
+    "pool_s_fallback": 17468.6,
+    "compute_min_expected": 291.1,
+    "compute_min_planning": 436.7,
+    "max_min": 460,
+    "outputs_mb": 40.0
+   },
+   {
+    "shard": 14,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 392683.5,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 40.4
+   },
+   {
+    "shard": 15,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 401220.8,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 18060.8,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 451.5,
+    "max_min": 475,
+    "outputs_mb": 41.1
+   },
+   {
+    "shard": 16,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 425493.8,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 42.9
+   },
+   {
+    "shard": 17,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 419236.8,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 42.4
+   },
+   {
+    "shard": 18,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 392831.0,
+    "critical_path_s": 11389.8,
+    "pool_s_64": 11389.8,
+    "pool_s_fallback": 14979.5,
+    "compute_min_expected": 189.8,
+    "compute_min_planning": 374.5,
+    "max_min": 400,
+    "outputs_mb": 40.4
+   },
+   {
+    "shard": 19,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 403511.7,
+    "critical_path_s": 16156.8,
+    "pool_s_64": 16156.8,
+    "pool_s_fallback": 16156.8,
+    "compute_min_expected": 269.3,
+    "compute_min_planning": 403.9,
+    "max_min": 430,
+    "outputs_mb": 41.2
+   },
+   {
+    "shard": 20,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 417453.2,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 18713.2,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 467.8,
+    "max_min": 495,
+    "outputs_mb": 42.3
+   },
+   {
+    "shard": 21,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 416686.4,
+    "critical_path_s": 11947.8,
+    "pool_s_64": 11947.8,
+    "pool_s_fallback": 15091.6,
+    "compute_min_expected": 199.1,
+    "compute_min_planning": 377.3,
+    "max_min": 405,
+    "outputs_mb": 42.2
+   },
+   {
+    "shard": 22,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 419339.5,
+    "critical_path_s": 14708.2,
+    "pool_s_64": 14708.2,
+    "pool_s_fallback": 16180.4,
+    "compute_min_expected": 245.1,
+    "compute_min_planning": 404.5,
+    "max_min": 430,
+    "outputs_mb": 42.4
+   },
+   {
+    "shard": 23,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 414529.9,
+    "critical_path_s": 17044.0,
+    "pool_s_64": 17044.0,
+    "pool_s_fallback": 17152.5,
+    "compute_min_expected": 284.1,
+    "compute_min_planning": 428.8,
+    "max_min": 455,
+    "outputs_mb": 42.1
+   },
+   {
+    "shard": 24,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 418169.2,
+    "critical_path_s": 13858.8,
+    "pool_s_64": 13858.8,
+    "pool_s_fallback": 15464.4,
+    "compute_min_expected": 231.0,
+    "compute_min_planning": 386.6,
+    "max_min": 410,
+    "outputs_mb": 42.3
+   }
+  ],
+  "rule": "кейс - одно ядро; часть - пул comb_l1 (medium первыми, затем ячейки 100 -> 50 -> 30 %, труба после своей ячейки 100 %); время части - модель пула (simulate_shard) на 64 процессах (c7a.16xlarge); запасной c7i.16xlarge - 32 физических ядра (--workers cores): срок сторожа части = подготовка + 1,5 × max(пул на 64, пул на 32) + выгрузка, у каждой части свой (max_min задачи); сторож кейса - 1,5 × самого долгого кейса (medium - вдвое), не дальше срока машины (--machine-min)"
  },
  "plan_check": {
   "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_l1.json --assume-price 0.75 --assume-zone-prices us-east-1a=0.9554,us-east-1b=0.7478,us-east-1c=0.7064,us-east-1d=0.8576,us-east-1f=1.1804",
   "exit_code": 0,
-  "forecast_usd": 249.72,
-  "spent_in_ledger": 0.91,
+  "forecast_usd": 271.6,
+  "spent_in_ledger": 247.7,
   "lines": [
    "[зоны] comb-l1-p22 c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
-   "[бюджет] comb-l1-p23 на c7a.16xlarge: израсходовано 0.91 + в работе 0.00 + пакет 229.74 + новая 9.99 = 240.64 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[бюджет] comb-l1-p23 на c7a.16xlarge: израсходовано 247.70 + в работе 77.56 + пакет 250.55 + новая 11.06 = 586.87 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
    "[зоны] comb-l1-p23 c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
-   "[бюджет] comb-l1-p24 на c7a.16xlarge: израсходовано 0.91 + в работе 0.00 + пакет 239.73 + новая 9.99 = 250.63 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[бюджет] comb-l1-p24 на c7a.16xlarge: израсходовано 247.70 + в работе 77.56 + пакет 261.61 + новая 9.99 = 596.86 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
    "[зоны] comb-l1-p24 c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
-   "[план] прогноз пакета 249.72 долл. (цена спота — допущение 0.75/ч)"
+   "[план] прогноз пакета 271.60 долл. (цена спота — допущение 0.75/ч)"
   ]
  }
 }

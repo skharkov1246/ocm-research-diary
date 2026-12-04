@@ -23,12 +23,18 @@ v2 (comb_l0_v2.py / merge_l0_v2.py, решение владельца 15.11.2026
   ярус 3 - каналы: ближайшие с поджиганием группы B газом группы A (верхняя оценка);
   ярус 4 - по кругу ниш «схема × камера × форсунка × пассивное сочетание» по рейтингу merge_l0_v2 (в пуле - рейтинг,
            фронт Парето, ближайшие и лучшие по тройкам итога слияния).
+  ярус 4 внутри ниши - сначала горящие на 100 и 50 % по L0 (полнота >= 0,99: критерий L1 -> L2), затем по рейтингу.
 Квоты серий: основная - K·(1 - 2·доля), каждая серия чувствительности - K·доля (--alt-share, по умолчанию 0,1;
-обоснование пишется в файл: series_share_basis). Один и тот же индекс в сериях - один вариант (вложенные префиксы
-Соболя), берётся из первой серии, где отобран.
+обоснование пишется в файл: series_share_basis). Серии - те же геометрии (префикс выборки Соболя основной серии) при
+другом законе. Один индекс - один вариант во всех сериях, кроме яруса 1: лучший в ячейке, где β влияет на лучший
+вариант, серия чувствительности берёт и тогда, когда тот же индекс уже взяла другая серия (та же геометрия, другой
+закон - другой вход L1: a_eff и S основного контура). Ячейки, где β на лучший вариант не влияет (cells_beta_insensitive),
+серии чувствительности пропускают только на ярусе 1.
 Каждый отобранный вариант пересчитывается по индексу (comb_v2.evaluate при β своей серии; отпечатки кода, данных и
 границ обязаны совпасть с итогом AWS) и сверяется с числами итога слияния (второй способ: значение новой цели, NOx,
-CO, полнота, запасы по нагрузкам, потери, стенка, рейтинг). Вход на нагрузку (по умолчанию 100/50/30 %, как ячейки
+CO, полнота, запасы по нагрузкам, потери, стенка, рейтинг). Варианты серий β != 1 пересчитываются ещё и при β = 1
+(l0_nominal: статус, устойчивость, значение новой цели) - счётчики устойчивых по своему и по номинальному закону
+раздельны. У каждого варианта - флаг нагрузок по L0 (l0_load_flag: не держит 30-100 %, полнота по нагрузкам). Вход на нагрузку (по умолчанию 100/50/30 %, как ячейки
 L1): p3, T3, расходы, доля топлива опорного контура из решения коллектора (пилот, полость, группа A), доля воздуха
 основного контура, встречающая топливо (после затухания) и у входа, неравномерность S основного контура при J этой
 нагрузки, контуры целиком, горячее поле (равновесие при phi основного контура, не ниже 1600 K).
@@ -39,7 +45,7 @@ L1): p3, T3, расходы, доля топлива опорного конту
   python prepare_l1.py l0_aws_v2/comb_l0v2_KV-3_n524288_results.json l0_aws_v2/comb_l0v2_KV-3_n131072_b0_results.json \\
       l0_aws_v2/comb_l0v2_KV-3_n131072_b2_results.json --k 500 --out l1_inputs_KV-3.json --workers 4   # v2
 """
-import argparse, hashlib, json, math, os, sys
+import argparse, hashlib, json, math, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -172,14 +178,22 @@ def entry(i, n, seed, kv, bc, K, why, score, l0):
 # =========================================================================== v2 (comb_l0_v2 / merge_l0_v2)
 SCHEMA_V2 = "kv.combustor.l1.inputs/2"
 L0V2_SHARD_SCHEMA = "kv.combustor.l0v2.shard/1"
+PART_BETA_RE = re.compile(r"_n\d+_b([0-9.]+)_s\d{3}of\d{3}\.json")
 DATE_V2 = "2026-12-03"
 L1_LOADS = (1.0, 0.5, 0.3)          # ячейки L1 (README, «Уровень 1»; merge_l1 читает cell_100/50/30)
 SCHEMES_V2 = ("LPP", "MM", "FLOX", "TVC", "RQL")
 CHECK_TOL = 1e-3                     # сверка пересчёта с итогом AWS: относительная разница (или абсолютная 1e-6)
 CHECK_FAIL = 1e-2                    # выше - сверка не прошла (README: машины расходятся на ~1e-5)
+PPM_FLOOR = 1.0                      # NOx и CO ниже 1 ppm - по абсолютной разнице (знаменатель не меньше 1 ppm): на
+                                     # нагрузках, где зона не горит (полнота не выше 0,07), реактор даёт 1e-5...1e-2 ppm, и
+                                     # пересчёт на другом процессоре расходится в разы при разнице до 3e-3 ppm (сверка
+                                     # 500 вариантов 03.12.2026); пределы - 9 и 15 ppm
+EMIS = ("NOx", "CO", "NOx_100", "NOx_30", "CO_100", "CO_30")
 TIER_NAMES = {0: "головка пробы: представитель схемы", 1: "ближайший к новой цели в ячейке",
               2: "устойчиво 30-100 % без RQL", 3: "каналы: ближайший с поджиганием группы B",
               4: "по кругу ниш по рейтингу"}
+ETA_OK = 0.99                        # горит: полнота не ниже 0,99 (README, «Критерии прохода на L2»)
+LOAD_TAGS = ("100", "75", "50", "30")   # comb_v2.LOADS - порядок массивов eta, NOx, CO в строках слияния
 
 
 def _sha16(path):
@@ -199,15 +213,15 @@ def prepare_code_hash():
 
 
 def _is_v2_merged(path):
-    if not (os.path.isfile(path) and path.endswith(".json")):
+    """слитый итог merge_l0_v2 (не часть): completeness.ref.schema - схема частей v2"""
+    import merge_l0_v2 as M2
+    if not (os.path.isfile(path) and path.endswith(".json")) or M2.PART_RE.match(os.path.basename(path)):
         return False
-    with open(path, encoding="utf-8") as f:
-        head = f.read(4096)
-    if '"by_scheme_passive"' not in head and '"completeness"' not in head:
+    try:
         m = json.load(open(path, encoding="utf-8"))
-        return (m.get("completeness") or {}).get("ref", {}).get("schema") == L0V2_SHARD_SCHEMA
-    m = json.load(open(path, encoding="utf-8"))
-    return (m.get("completeness") or {}).get("ref", {}).get("schema") == L0V2_SHARD_SCHEMA
+    except (OSError, ValueError):
+        return False
+    return isinstance(m, dict) and (m.get("completeness") or {}).get("ref", {}).get("schema") == L0V2_SHARD_SCHEMA
 
 
 def is_v2(paths):
@@ -242,16 +256,14 @@ def load_series_v2(paths, top_pool=2000, tmpdir=None):
         docs.append((p, json.load(open(p, encoding="utf-8")), "merged"))
     if parts:
         groups = {}
-        for f in M2.part_files(parts):
-            b = json.load(open(f, encoding="utf-8")) if not f.endswith(".gz") else M2._load(f)
-            groups.setdefault(b.get("beta"), []).append(f)
-            del b
+        for f in M2.part_files(parts):                       # серия - по имени части (comb_l0_v2.shard_name: _b<β>)
+            mb = PART_BETA_RE.search(os.path.basename(f))
+            groups.setdefault(float(mb.group(1)) if mb else V.BETA_LOWJ_NOMINAL, []).append(f)
         for beta, files in sorted(groups.items()):
             out = os.path.join(tmpdir or tempfile.mkdtemp(), f"merged_beta{beta:g}.json")
-            complete, res = M2.merge(files, out, top=top_pool)
-            if beta is not None:
-                V.BETA_LOWJ = V.BETA_LOWJ_NOMINAL
-            docs.append((",".join(sorted(set(os.path.dirname(f) or "." for f in files))), res, "parts"))
+            M2.merge(files, out, top=top_pool)                 # отпечатки, β и полнота - проверки слияния
+            docs.append((",".join(sorted(set(os.path.dirname(f) or "." for f in files))),
+                         json.load(open(out, encoding="utf-8")), "parts"))
     now = dict(code_hash=V.code_hash(), data_hash=L0.data_hash(), bc_key=V.boundary(write=False)["key"])
     series = []
     for src, m, kind in docs:
@@ -314,40 +326,104 @@ def load_series_v2(paths, top_pool=2000, tmpdir=None):
 
 
 def series_share_basis(series, alt_share):
-    """обоснование доли серий чувствительности - из итогов слияния (числа - уровень облика, оценка)"""
+    """обоснование доли серий чувствительности - из итогов слияния (числа - уровень облика, оценка). Серии β != 1 -
+    префикс выборки основной серии (n/4 тех же индексов), поэтому сравнение с основной серией по ячейкам частично
+    отражает размер выборки: где лучший индекс основной серии вне префикса, сравнимы только b0 и b2 между собой"""
     main = next(s for s in series if s["name"] == "main")
+    alts = [s for s in series if s["name"] != "main"]
     out = dict(rule=("основная серия (β = 1) - номинальный закон, основа решения; каждой серии чувствительности - доля "
-                     f"{alt_share:g} от K: ярус 1 (ближайший к новой цели в каждой из ячеек «схема × пассивный элемент») "
-                     "плюс немногие ярусов 2-4; доля меньше доли строк серий (каждая - n/4 основной), потому что ни в "
-                     "одной ячейке серия чувствительности не дала устойчивости 30-100 %, которой нет при β = 1"),
-               alt_share=alt_share, cells=len(main["cells"]), series={})
-    for s in series:
-        if s["name"] == "main":
-            continue
+                     f"{alt_share:g} от K: ярус 1 (ближайший к новой цели в каждой из ячеек «схема × пассивный элемент», "
+                     "где β влияет на лучший вариант) плюс немногие ярусов 2-3; доля меньше доли строк серий (каждая - "
+                     "n/4 основной), потому что ни в одной ячейке серия чувствительности не дала устойчивости 30-100 %, "
+                     "которой нет при β = 1 (выборки разного размера: n серии против n основной)"),
+               alt_share=alt_share, cells=len(main["cells"]), main_n=main["n"],
+               samples_note=("серии β != 1 - те же геометрии, что первые n индексов основной серии (префикс выборки "
+                             "Соболя), при другом законе затухания; строк, которых нет в основной серии, у них нет"),
+               series={})
+    insens = beta_insensitive_cells(alts)
+    out["cells_beta_insensitive"] = sorted(insens)
+    out["cells_beta_insensitive_rule"] = ("у всех серий чувствительности лучший вариант ячейки - тот же индекс с тем же "
+                                          "значением новой цели: закон затухания на него не влияет; на ярусе 1 эти "
+                                          "ячейки серии чувствительности не берут (их представляет основная серия)")
+    for s in alts:
         better = sorted(k for k, c in s["cells"].items() if k in main["cells"]
                         and c["value"] < 0.9 * main["cells"][k]["value"])
         stable_only = sorted(k for k, c in s["by_cell"].items() if c["stable_30_100"] > 0
                              and main["by_cell"].get(k, {}).get("stable_30_100", 0) == 0)
-        differ = sum(1 for k, c in s["cells"].items() if main["cells"].get(k, {}).get("idx") != c["idx"])
+        differ = [k for k, c in s["cells"].items() if main["cells"].get(k, {}).get("idx") != c["idx"]]
+        outside = [k for k in differ if main["cells"].get(k, {}).get("idx", -1) >= s["n"]]
         st = lambda ss: sum(b["stable_30_100"] for kk, b in ss["by_cell"].items() if not kk.startswith("RQL|"))
         out["series"][s["name"]] = dict(
             beta=s["beta"], n=s["n"], rows_share_of_all=s["n"] / sum(x["n"] for x in series),
             cells_better_by_10pct=len(better), cells_better_list=better, cells_stable_only_here=len(stable_only),
-            cells_best_idx_differs_from_main=differ,
+            cells_stable_only_here_note=(f"ячейки с устойчивыми у серии (выборка {s['n']}) и без устойчивых у основной "
+                                         f"(выборка {main['n']}): выборка серии вчетверо меньше"),
+            cells_best_idx_differs_from_main=len(differ),
+            cells_best_idx_differs_main_best_outside_prefix=len(outside),
+            cells_best_idx_differs_comparable=len(differ) - len(outside),
+            cells_best_idx_differs_note=(f"у {len(outside)} из {len(differ)} ячеек лучший индекс основной серии >= "
+                                         f"{s['n']}, то есть вне выборки серии: различие - от размера выборки, не от "
+                                         f"закона; сравнимы {len(differ) - len(outside)}"),
             stable_30_100_nonRQL_share=st(s) / s["n"], stable_30_100_nonRQL_share_main=st(main) / main["n"])
+    if len(alts) >= 2:                                         # одна и та же выборка: сравнение законов без размера
+        a0, a1 = alts[0], alts[-1]
+        keys = sorted(set(a0["cells"]) & set(a1["cells"]))
+        out["alt_vs_alt"] = dict(
+            series=[a0["name"], a1["name"]], n=a0["n"], cells=len(keys),
+            cells_best_idx_differs=sum(1 for k in keys if a0["cells"][k]["idx"] != a1["cells"][k]["idx"]),
+            cells_value_differs_by_10pct=sum(1 for k in keys if abs(a0["cells"][k]["value"] - a1["cells"][k]["value"])
+                                             > 0.1 * min(a0["cells"][k]["value"], a1["cells"][k]["value"])),
+            stable_30_100_nonRQL=[sum(b["stable_30_100"] for kk, b in x["by_cell"].items() if not kk.startswith("RQL|"))
+                                  for x in (a0, a1)],
+            note="та же выборка (n серии): различие лучшего индекса и значения - от закона затухания")
     return out
 
 
-def _select_series(s, quota, taken, probe):
-    """отбор одной серии по ярусам 0-4 -> [dict(series, idx, tier, why, cand)]"""
+def beta_insensitive_cells(alts):
+    """ячейки, где лучший вариант не зависит от β: у всех серий чувствительности тот же индекс и то же значение новой
+    цели (серии - те же индексы, различаются только законом затухания); нужно не меньше двух серий"""
+    if len(alts) < 2:
+        return set()
+    keys = set.intersection(*(set(a["cells"]) for a in alts))
+    return {k for k in keys if len({a["cells"][k]["idx"] for a in alts}) == 1
+            and max(a["cells"][k]["value"] for a in alts) - min(a["cells"][k]["value"] for a in alts) <= 1e-9}
+
+
+def _compact_row(x):
+    """первая сохранённая строка итога слияния (compact) кандидата или None (только «лучший в ячейке» / feed)"""
+    return next((k["row"] for k in x["known"] if k["kind"] == "compact"), None)
+
+
+def _burns_100_50(x):
+    """горит на 100 и 50 % по L0 (полнота >= ETA_OK); None - строки с полнотой в пуле нет"""
+    r = _compact_row(x)
+    if r is None or not r.get("eta"):
+        return None
+    return r["eta"][0] >= ETA_OK and r["eta"][LOAD_TAGS.index("50")] >= ETA_OK
+
+
+def _select_series(s, quota, taken, probe, skip_cells=frozenset()):
+    """отбор одной серии по ярусам 0-4 -> [dict(series, idx, tier, why, cand)].
+    taken - {индекс: [серии]}: индекс, взятый другой серией, не берётся, кроме яруса 1 (лучший в ячейке, где β влияет:
+    та же геометрия при другом законе - другой вход L1); skip_cells - ячейки «схема × пассивный элемент», которые серии
+    не нужны на ярусе 1 (у серий чувствительности - ячейки, где β не влияет на лучший вариант)"""
     picks = []
     sb = f"β = {s['beta']:g}"
 
-    def add(i, tier, why):
-        if i in taken or len(picks) >= quota:
+    def add(i, tier, why, allow_dup=False):
+        if len(picks) >= quota or s["name"] in taken.get(i, []):
             return False
-        taken[i] = s["name"]
-        picks.append(dict(series=s["name"], idx=i, tier=tier, why=f"{why}; серия {s['name']} ({sb})", cand=s["cands"][i]))
+        if i in taken and not allow_dup:
+            return False
+        if skip_cells and tier == 1 and f'{s["cands"][i]["scheme"]}|{s["cands"][i]["passive"]}' in skip_cells:
+            return False
+        dup = ""
+        if i in taken:
+            dup = (f"; та же геометрия, что у серии {', '.join(taken[i])} (закон своей серии - другой вход L1: a_eff и S "
+                   f"основного контура)")
+        taken.setdefault(i, []).append(s["name"])
+        picks.append(dict(series=s["name"], idx=i, tier=tier, why=f"{why}; серия {s['name']} ({sb}){dup}",
+                          cand=s["cands"][i], dup_of=[x for x in taken[i] if x != s["name"]]))
         return True
     cells = s["cells"]
     if probe:                                                   # ярус 0: головка пробы
@@ -365,28 +441,36 @@ def _select_series(s, quota, taken, probe):
                 add(i, 0, f"проба: деление «каналы» (ячейка - центральный аналог группы A) - ближайший к новой цели "
                           f"(ячейка {k}, значение {v:.4g})")
     for v, k, i in sorted((c["value"], k, c["idx"]) for k, c in cells.items()):      # ярус 1
-        add(i, 1, f"ближайший к новой цели в ячейке {k} (значение {v:.4g})")
+        add(i, 1, f"ближайший к новой цели в ячейке {k} (значение {v:.4g})", allow_dup=True)
     st = [x for x in s["cands"].values() if x["stable_30_100"] and x["scheme"] != "RQL"]
     for x in sorted(st, key=lambda x: (not x["in_domain"], x["new_value"], x["idx"])):   # ярус 2
         add(x["idx"], 2, f"устойчиво 30-100 % без RQL ({'в области облика' if x['in_domain'] else 'вне области облика'}), "
                          f"значение новой цели {x['new_value']:.4g}")
     cr = [x for x in s["cands"].values() if x["value_cross"] is not None and "nearest_cross_ignition" in x["src"]]
     for x in sorted(cr, key=lambda x: (x["value_cross"], x["idx"])):                     # ярус 3
-        add(x["idx"], 3, f"каналы: с поджиганием группы B газом группы A значение {x['value_cross']:.4g} "
-                         f"({'устойчиво' if x['stable_cross'] else 'неустойчиво'} 30-100 %), без поджигания "
-                         f"{x['new_value']:.4g}")
+        r = _compact_row(x) or {}
+        eta30 = (r.get("eta") or [None] * 4)[LOAD_TAGS.index("30")]
+        own = "устойчиво 30-100 %" if x["stable_30_100"] else (
+            "не держит 30-100 %" + (f" (полнота 30 % = {eta30:.3g})" if eta30 is not None else ""))
+        add(x["idx"], 3, f"каналы: значение {x['value_cross']:.4g} только с поджиганием группы B газом группы A "
+                         f"(верхняя оценка; {'устойчиво' if x['stable_cross'] else 'неустойчиво'} 30-100 % - тоже "
+                         f"только с поджиганием, comb_cfd его отдельно не моделирует); без поджигания - "
+                         f"{x['new_value']:.4g}, {own}")
     by = {}
     for x in sorted((x for x in s["cands"].values() if x["score"] is not None),
-                    key=lambda x: (-x["score"], x["idx"])):                              # ярус 4
+                    key=lambda x: (_burns_100_50(x) is not True, -x["score"], x["idx"])):  # ярус 4
         by.setdefault(x["niche"], []).append(x)
-    order = sorted(by, key=lambda n: (-by[n][0]["score"], n))
+    order = sorted(by, key=lambda n: (-max(x["score"] for x in by[n]), n))
     rnd = 0
     while len(picks) < quota and any(by[n] for n in order):
         for n in order:
             while by[n] and len(picks) < quota:
                 x = by[n].pop(0)
+                b = _burns_100_50(x)
                 if add(x["idx"], 4, f"ниша {n}, круг {rnd + 1} (рейтинг merge_l0_v2 {x['score']:.4g}"
-                                    f"{', фронт Парето' if x['pareto'] else ''})"):
+                                    f"{', фронт Парето' if x['pareto'] else ''}; "
+                                    f"{'горит' if b else ('не горит' if b is False else 'полнота не сохранена')} "
+                                    f"на 100 и 50 % по L0)"):
                     break
         rnd += 1
     return picks
@@ -402,9 +486,11 @@ def select_v2(series, k, alt_share=0.1):
     quotas = dict(main=k - q_alt * len(alts), **{s["name"]: q_alt for s in alts})
     if quotas["main"] < 1:
         raise SystemExit(f"--alt-share {alt_share} оставляет основной серии {quotas['main']} вариантов")
+    insens = beta_insensitive_cells(alts)
     taken, picks = {}, []
     for s in main + alts:
-        picks += _select_series(s, quotas[s["name"]], taken, probe=s is main[0])
+        picks += _select_series(s, quotas[s["name"]], taken, probe=s is main[0],
+                                skip_cells=frozenset() if s is main[0] else frozenset(insens))
     probe_n = sum(1 for p in picks if p["tier"] == 0)
     return picks, quotas, probe_n
 
@@ -419,42 +505,55 @@ def _rating_v2(r, hard):
     return pen * M2.trl_mult(r["module"]["trl_min_v2"]) * sum(W[k] * s[k] for k in W) / sum(W.values())
 
 
-def _rel(a, b):
+def _rel(a, b, floor=0.0):
     if a is None or b is None:
         return None
     a, b = float(a), float(b)
     if abs(a - b) <= 1e-6:
         return 0.0
-    return abs(a - b) / max(abs(a), abs(b))
+    return abs(a - b) / max(abs(a), abs(b), floor)
 
 
-def check_vs_l0(cp, score, known):
-    """второй способ: пересчёт по индексу против чисел итога слияния AWS (строка итога, лучшие по тройкам, ячейка)"""
-    pairs, disc = [], []
+def check_vs_l0(cp, score, known, terms=None):
+    """второй способ: пересчёт по индексу против чисел итога слияния AWS (строка итога, лучшие по тройкам, ячейка).
+    NOx и CO - со знаменателем не меньше PPM_FLOOR; связывающий член новой цели - расхождение, если член итога AWS
+    в пересчёте (terms - члены comb_v2.lowem_value) меньше наибольшего больше чем на CHECK_TOL, иначе - равенство
+    членов (например, полнота 0 на 30 и 50 %: оба члена 100), записывается отдельно"""
+    pairs, disc, ties = [], [], []
+    fl = lambda f: PPM_FLOOR if f in EMIS else 0.0
     for kn in known:
         k, src = kn["row"], kn["src"]
         if kn["kind"] == "compact":
             for f in ("new_value", "dp_total", "T_wall_K", "PF", "mass_kg", "parts", "dyn_index"):
-                pairs.append((f"{src}:{f}", cp[f], k.get(f)))
+                pairs.append((f"{src}:{f}", cp[f], k.get(f), 0.0))
             for f in ("NOx", "CO", "eta", "margin_lbo"):
                 for j, (a, b) in enumerate(zip(cp[f], k.get(f) or [])):
-                    pairs.append((f"{src}:{f}[{j}]", a, b))
+                    pairs.append((f"{src}:{f}[{j}]", a, b, fl(f)))
             for f in ("stable_30_100", "new_binding", "hard_fail", "in_domain"):
-                if cp[f] != k.get(f):
+                if cp[f] == k.get(f):
+                    continue
+                if (f == "new_binding" and terms and k.get(f) in terms
+                        and terms[k[f]] >= max(terms.values()) * (1 - CHECK_TOL)):
+                    ties.append(f"{src}:{f} {cp[f]!r} ~ {k.get(f)!r} (члены равны: {terms[k[f]]:.6g})")
+                else:
                     disc.append(f"{src}:{f} {cp[f]!r} != {k.get(f)!r}")
             if k.get("score") is not None:
-                pairs.append((f"{src}:score", score, k["score"]))
+                pairs.append((f"{src}:score", score, k["score"], 0.0))
         elif kn["kind"] == "feed":
             f100 = cp["feed"]
             for f in ("dp_comb", "NOx_100", "NOx_30", "CO_100", "CO_30", "T_metal_max_K", "PF", "m_comb"):
-                pairs.append((f"feed:{f}", f100.get(f), k.get(f)))
+                pairs.append((f"feed:{f}", f100.get(f), k.get(f), fl(f)))
             if k.get("score") is not None:
-                pairs.append(("feed:score", score, k["score"]))
+                pairs.append(("feed:score", score, k["score"], 0.0))
         elif kn["kind"] == "cell":
-            pairs.append(("cell_best:new_value", cp["new_value"], k["new_value"]))
-    rels = [(f, _rel(a, b)) for f, a, b in pairs if _rel(a, b) is not None]
+            pairs.append(("cell_best:new_value", cp["new_value"], k["new_value"], 0.0))
+    rels = [(f, _rel(a, b, flo)) for f, a, b, flo in pairs if _rel(a, b) is not None]
+    on_floor = sum(1 for f, a, b, flo in pairs if a is not None and b is not None and flo
+                   and max(abs(float(a)), abs(float(b))) < flo)
+    raw = max((_rel(a, b) for f, a, b, flo in pairs if _rel(a, b) is not None), default=0.0)
     worst = max(rels, key=lambda x: x[1]) if rels else (None, 0.0)
-    return dict(n_compared=len(rels), max_rel_diff=worst[1], worst_field=worst[0], discrete_mismatch=disc,
+    return dict(n_compared=len(rels), max_rel_diff=worst[1], worst_field=worst[0], max_rel_diff_no_floor=raw,
+                pairs_below_floor=on_floor, discrete_mismatch=disc, binding_ties=ties,
                 ok=bool(worst[1] <= CHECK_FAIL and not disc), within_tol=bool(worst[1] <= CHECK_TOL and not disc),
                 against=sorted(set(kn["src"] for kn in known)))
 
@@ -524,11 +623,39 @@ def _wjob(args):
                                          error=r.get("error"))
     sc = _rating_v2(r, _W["hard"])
     cp = M2.compact(r, _W["hard"], V.NEW_TARGET)
-    return i, entry_v2(r, ser, _W["bc"], _W["K"], loads), cp, sc, None
+    _, terms, _ = V.lowem_value(r)
+    return i, entry_v2(r, ser, _W["bc"], _W["K"], loads), dict(cp, _terms=terms), sc, None
+
+
+def _wnom(args):
+    """вариант серии β != 1 при номинальном законе (β = 1): статус, устойчивость, значение новой цели"""
+    i, ser = args
+    import comb_v2 as V
+    import merge_l0_v2 as M2
+    r = V.evaluate(i, ser["n"], ser["kv"], ser["seed"])
+    out = dict(beta=V.BETA_LOWJ, status=r["status"], reject=[b["code"] for b in r.get("reject", [])],
+               error=r.get("error"))
+    if r["status"] == "ok":
+        cp = M2.compact(r, _W["hard"], V.NEW_TARGET)
+        out.update(stable_30_100=bool(cp["stable_30_100"]), new_value=cp["new_value"], in_domain=bool(cp["in_domain"]),
+                   eta=cp["eta"], NOx=cp["NOx"], CO=cp["CO"])
+    else:
+        out.update(stable_30_100=False, new_value=None, in_domain=False)
+    return i, out
+
+
+def load_flag(cp):
+    """флаг нагрузок по L0 (закон своей серии): None - устойчиво 30-100 %; иначе - текст с полнотой по нагрузкам"""
+    eta = dict(zip(LOAD_TAGS, cp["eta"]))
+    if cp["stable_30_100"]:
+        return None
+    burn = "горит" if eta["100"] >= ETA_OK and eta["50"] >= ETA_OK else "не горит"
+    return (f"не держит 30-100 % по L0: полнота 100/75/50/30 % = {eta['100']:.3g}/{eta['75']:.3g}/{eta['50']:.3g}/"
+            f"{eta['30']:.3g} ({burn} на 100 и 50 %)")
 
 
 def build_v2(series, picks, workers=1, loads=L1_LOADS):
-    """пересчёт отобранных по индексу (β своей серии) -> входы, сверка с итогом AWS"""
+    """пересчёт отобранных по индексу (β своей серии) -> входы, сверка с итогом AWS; серии β != 1 - ещё при β = 1"""
     from multiprocessing import Pool
     import comb_v2 as V
     by_ser = {}
@@ -550,18 +677,98 @@ def build_v2(series, picks, workers=1, loads=L1_LOADS):
         V.BETA_LOWJ = V.BETA_LOWJ_NOMINAL
         for i, e, cp, sc, bad in got:
             res[(s["name"], i)] = (e, cp, sc, bad)
+    nominal = {}
+    for s in series:                                           # серии β != 1 при номинальном законе
+        ps = by_ser.get(s["name"], [])
+        if not ps or abs(s["beta"] - V.BETA_LOWJ_NOMINAL) < 1e-12:
+            continue
+        ser = dict(name=s["name"], beta=s["beta"], n=s["n"], seed=s["seed"], kv=s["kv"])
+        tasks = [(p["idx"], ser) for p in ps]
+        if workers <= 1:
+            _winit(V.BETA_LOWJ_NOMINAL)
+            got = list(map(_wnom, tasks))
+        else:
+            with Pool(workers, initializer=_winit, initargs=(V.BETA_LOWJ_NOMINAL,)) as pool:
+                got = pool.map(_wnom, tasks, chunksize=1)
+        V.BETA_LOWJ = V.BETA_LOWJ_NOMINAL
+        for i, o in got:
+            nominal[(s["name"], i)] = o
     ents, problems = [], []
     for pos, p in enumerate(picks):
         e, cp, sc, bad = res[(p["series"], p["idx"])]
         if e is None:
             problems.append(f"{p['series']}:{p['idx']}: пересчёт дал статус {bad} - не совпадает с итогом AWS (ok)")
             continue
-        chk = check_vs_l0(cp, sc, p["cand"]["known"])
+        terms = cp.pop("_terms", None)
+        chk = check_vs_l0(cp, sc, p["cand"]["known"], terms)
         if not chk["ok"]:
             problems.append(f"{p['series']}:{p['idx']}: сверка с итогом AWS не прошла: {chk}")
-        e.update(why=p["why"], tier=p["tier"], l0_score=sc, l0=dict(cp, score=sc), l0_check=chk)
+        why = p["why"]
+        nom = nominal.get((p["series"], p["idx"]))
+        if nom is not None:
+            if nom["status"] != "ok":
+                why += f"; при номинальном законе (β = 1) - {nom['status']} ({', '.join(nom['reject']) or nom['error']})"
+            elif cp["stable_30_100"] and not nom["stable_30_100"]:
+                why += (f"; устойчиво 30-100 % только при законе своей серии, при β = 1 - нет (значение новой цели "
+                        f"{nom['new_value']:.4g})")
+        flag = load_flag(cp)
+        if flag and p["tier"] != 3:                              # у яруса 3 полнота 30 % - уже в причине
+            why += f"; {flag}"
+        e.update(why=why, tier=p["tier"], l0_score=sc, l0=dict(cp, score=sc), l0_check=chk, l0_load_flag=flag,
+                 l0_burns_100_50=bool(cp["eta"][0] >= ETA_OK and cp["eta"][LOAD_TAGS.index("50")] >= ETA_OK),
+                 l0_nominal=nom, same_geometry_as=p.get("dup_of") or None)
         ents.append(e)
+    dup = {}
+    for e in ents:                                             # та же геометрия в двух сериях - вход L1 обязан отличаться
+        dup.setdefault(e["idx"], []).append(e)
+    for i, es in dup.items():
+        if len(es) > 1:
+            key = lambda e: [(L["a_eff"], L["S_unmix"], L["x_pilot"], L["phi_zone"]) for L in e["loads"]]
+            if len({json.dumps(key(e)) for e in es}) < len(es):
+                problems.append(f"idx {i}: в сериях {[e['series'] for e in es]} одинаковый вход L1 - повтор не нужен")
     return ents, problems
+
+
+def niches_space(n, kv, seed):
+    """ниши «схема × камера × форсунка × пассивное сочетание» всего пространства v2 (comb_v2.concept по всем n индексам
+    основной серии; без оценки - только оси)"""
+    import comb_v2 as V
+    from collections import Counter
+    return Counter(niche(V.concept(i, n, kv, seed)) for i in range(n))
+
+
+def selection_counts(ents, targets):
+    """счётчики отобранных по L0: устойчивость по своему и номинальному закону, полнота по нагрузкам, критерий L2"""
+    from collections import Counter
+    t = {x["id"]: x for x in targets["targets"]}
+    lim_nox, lim_co = t["nox_gas"]["target"]["max"], t["co_gas"]["target"]["max"]
+    i50 = LOAD_TAGS.index("50")
+    own = lambda e: bool(e["l0"]["stable_30_100"])
+    nominal = lambda e: own(e) if e["l0_nominal"] is None else bool(e["l0_nominal"]["stable_30_100"])
+    non_rql = lambda e: e["concept"]["scheme"] != "RQL"
+    l2 = lambda e: all(e["l0"]["eta"][j] >= ETA_OK and e["l0"]["NOx"][j] <= lim_nox and e["l0"]["CO"][j] <= lim_co
+                       for j in (0, i50))
+    by_tier = lambda f: {TIER_NAMES[k]: v for k, v in sorted(Counter(e["tier"] for e in ents if f(e)).items())}
+    return dict(
+        stable_30_100_own_law=sum(map(own, ents)), stable_30_100_own_law_nonRQL=sum(own(e) and non_rql(e) for e in ents),
+        stable_30_100_nominal=sum(map(nominal, ents)),
+        stable_30_100_nominal_nonRQL=sum(nominal(e) and non_rql(e) for e in ents),
+        stable_only_own_law={sr: sum(1 for e in ents if e["series"] == sr and own(e) and not nominal(e))
+                             for sr in sorted(set(e["series"] for e in ents)) if sr != "main"},
+        infeasible_at_nominal=[f'{e["series"]}:{e["idx"]} ({", ".join(e["l0_nominal"]["reject"])})' for e in ents
+                               if e["l0_nominal"] is not None and e["l0_nominal"]["status"] != "ok"],
+        stable_rule=("own_law - при β своей серии (как в итоге слияния серии); nominal - при β = 1 (у основной серии - "
+                     "то же, у серий β != 1 - пересчёт l0_nominal)"),
+        not_stable_30_100=sum(not own(e) for e in ents), not_stable_by_tier=by_tier(lambda e: not own(e)),
+        eta_below_0_99={tag: sum(1 for e in ents if e["l0"]["eta"][j] < ETA_OK) for j, tag in enumerate(LOAD_TAGS)},
+        eta50_below_0_99_by_tier=by_tier(lambda e: e["l0"]["eta"][i50] < ETA_OK),
+        eta50_below_0_5=sum(1 for e in ents if e["l0"]["eta"][i50] < 0.5),
+        burns_100_50=sum(1 for e in ents if e["l0_burns_100_50"]),
+        l2_criteria_by_l0=sum(map(l2, ents)),
+        l2_criteria_rule=(f"по L0 (закон своей серии): полнота >= {ETA_OK} и NOx <= {lim_nox:g}, CO <= {lim_co:g} ppm на "
+                          f"100 и 50 % - критерий L1 -> L2 (README, «Критерии прохода на L2») без сходимости и сверки"),
+        same_geometry_two_series=sum(1 for e in ents if e.get("same_geometry_as")),
+        in_domain=sum(e["l0"]["in_domain"] for e in ents))
 
 
 def main_v2(a):
@@ -571,6 +778,27 @@ def main_v2(a):
     picks, quotas, probe_n = select_v2(series, a.k, a.alt_share)
     loads = tuple(float(x) / 100 for x in a.loads.split(","))
     ents, problems = build_v2(series, picks, a.workers, loads)
+    if list(V.LOADS) != [float(x) / 100 for x in LOAD_TAGS]:
+        raise SystemExit(f"comb_v2.LOADS {V.LOADS} != LOAD_TAGS {LOAD_TAGS}")
+    main_s = next(s for s in series if s["name"] == "main")
+    sp = niches_space(main_s["n"], main_s["kv"], main_s["seed"])
+    got_n = set(niche(e["concept"]) for e in ents)
+    unc = sorted(set(sp) - got_n)
+    basis = series_share_basis(series, a.alt_share)
+    for sr, b in basis["series"].items():                      # лучшие в ячейках, которыми обоснована квота, при β = 1
+        s_ = next(x for x in series if x["name"] == sr)
+        b["cells_better_nominal"] = {}
+        for k in b["cells_better_list"]:
+            i = s_["cells"][k]["idx"]
+            e = next((e for e in ents if e["series"] == sr and e["idx"] == i), None)
+            nom = (e or {}).get("l0_nominal")
+            b["cells_better_nominal"][k] = dict(
+                idx=i, value_own_law=s_["cells"][k]["value"], in_l1=e is not None,
+                stable_own_law=bool(e["l0"]["stable_30_100"]) if e else None,
+                status_nominal=nom["status"] if nom else None, value_nominal=nom["new_value"] if nom else None,
+                stable_nominal=nom["stable_30_100"] if nom else None)
+        b["cells_better_stable_only_own_law"] = sum(1 for v in b["cells_better_nominal"].values()
+                                                    if v["stable_own_law"] and v["stable_nominal"] is False)
     blob = json.dumps(ents, ensure_ascii=False, sort_keys=True).encode()
     bc = V.boundary(write=False)
     from collections import Counter
@@ -597,7 +825,7 @@ def main_v2(a):
         code_hash_l0_now=V.code_hash(), data_hash_now=L0.data_hash(), bc_key=bc["key"],
         prepare_code_hash=prepare_code_hash(), loads_pct=[int(round(100 * x)) for x in loads],
         k=len(ents), k_requested=a.k, quotas=quotas, alt_share=a.alt_share,
-        series_share_basis=series_share_basis(series, a.alt_share),
+        series_share_basis=basis,
         probe_head=dict(n=probe_n, idx=[e["idx"] for e in ents[:probe_n]],
                         schemes=[e["concept"]["scheme"] for e in ents[:probe_n]],
                         passive=[e["concept"]["passive"] for e in ents[:probe_n]],
@@ -605,16 +833,30 @@ def main_v2(a):
                              "до сходимости на v2512, README «Что сделать до пакета L1», п. 2)"),
         selection=dict(by_tier={TIER_NAMES[t]: v for t, v in sorted(Counter(e["tier"] for e in ents).items())},
                        by_series=dict(Counter(e["series"] for e in ents)),
+                       by_series_tier={sr: {TIER_NAMES[t]: v for t, v in sorted(Counter(
+                           e["tier"] for e in ents if e["series"] == sr).items())} for sr in quotas},
                        by_scheme=dict(Counter(e["concept"]["scheme"] for e in ents)),
                        by_cell=dict(Counter(f'{e["concept"]["scheme"]}|{e["concept"]["passive"]}' for e in ents)),
-                       stable_30_100=sum(e["l0"]["stable_30_100"] for e in ents),
-                       in_domain=sum(e["l0"]["in_domain"] for e in ents)),
+                       unique_idx=len(set(e["idx"] for e in ents)),
+                       **selection_counts(ents, CR.TARGETS)),
+        niches_space=dict(n=main_s["n"], total=len(sp), covered=len(got_n & set(sp)), uncovered=len(unc),
+                          uncovered_by_scheme=dict(Counter(k.split("|")[0] for k in unc)),
+                          uncovered_list=unc,
+                          note=("ниши всего пространства основной серии (comb_v2.concept по всем индексам); есть ли в "
+                                "непокрытых допустимые варианты, по итогам слияния не проверить: пул отбора - сохранённые "
+                                "строки, допустимые по нишам итог не хранит (нужны части уровня 0 в S3)")),
         l0_check=dict(rule=f"пересчёт по индексу против итога слияния AWS: относительная разница не больше {CHECK_TOL:g} - "
                            f"в допуске, больше {CHECK_FAIL:g} или расхождение статуса, связывающего члена, нарушенных "
-                           f"целей - сверка не прошла",
-                      entries=len(chk), compared_values=sum(x["n_compared"] for x in chk),
+                           f"целей - сверка не прошла; NOx и CO - со знаменателем не меньше {PPM_FLOOR:g} ppm (ниже - "
+                           f"по абсолютной разнице: на нагрузках, где зона не горит, реактор даёт сотые и тысячные ppm, и "
+                           f"процессоры расходятся в разы); связывающий член - равенство членов не считается расхождением",
+                      floor_ppm=PPM_FLOOR, entries=len(chk), compared_values=sum(x["n_compared"] for x in chk),
                       within_tol=sum(x["within_tol"] for x in chk), ok=sum(x["ok"] for x in chk),
                       max_rel_diff=worst.get("max_rel_diff"), worst_field=worst.get("worst_field"),
+                      max_rel_diff_no_floor=max((x["max_rel_diff_no_floor"] for x in chk), default=None),
+                      entries_differ_without_floor=sum(1 for x in chk if x["max_rel_diff_no_floor"] > CHECK_FAIL),
+                      pairs_below_floor=sum(x["pairs_below_floor"] for x in chk),
+                      binding_ties=[f'{e["series"]}:{e["idx"]}: {t}' for e in ents for t in e["l0_check"]["binding_ties"]],
                       problems=problems),
         fingerprint=hashlib.sha256(blob).hexdigest()[:16],
         niches=sorted(set(niche(e["concept"]) for e in ents)), entries=ents)
@@ -661,4 +903,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

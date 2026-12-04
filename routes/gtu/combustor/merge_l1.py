@@ -1,8 +1,10 @@
 """Воронка камеры сгорания KV, уровень 1: слияние частей, сверка сетью реакторов Cantera, цели, отбор на уровень 2.
 
 Проверки полноты (как merge_l0): у всех частей одна схема, типоразмер, объём n, число частей, отпечаток входов и кода,
-итерации и сетка; номера частей 0..S-1 по одному разу; позиции вариантов = range(n) без повторов. Неполное слияние -
-complete=false и код выхода 2.
+итерации и сетка; номера частей 0..S-1 по одному разу; позиции вариантов = range(n) без повторов; каждая часть дошла до
+конца (comb_l1 пишет JSON части после каждого кейса с finished = false - часть, снятая сторожем машины, видна, но не
+полна). Неполное слияние - complete=false и код выхода 2. Кейсы по видам и статусам - counts.cases (труба, упавшая
+при полной части, видна там, а не только в строке).
 
 На вариант (README, «Уровень 1»):
   * NOx и CO: на 100 % - выход трубы (после разбавления); на 50 и 30 % - выход ячейки (до разбавления: CO - оценка
@@ -72,6 +74,11 @@ def check_complete(parts):
             dup += r["pos"] in rows
             rows[r["pos"]] = r
     rep["duplicate_positions"] = dup
+    rep["unfinished_shards"] = sorted(p["shard"] for f, p in parts if p.get("finished", True) is False)
+    for k in rep["unfinished_shards"]:
+        rep["problems"].append(f"часть {k} не дошла до конца (finished = false): кейсов "
+                               f"{next(p for f, p in parts if p['shard'] == k).get('cases_done')} из "
+                               f"{next(p for f, p in parts if p['shard'] == k).get('cases_expected')}")
     missing = sorted(set(range(n)) - set(rows))
     rep["missing_positions"] = len(missing)
     complete = not rep["problems"] and not rep["missing_shards"] and not missing and dup == 0
@@ -178,8 +185,9 @@ def summarize(row, e, tg):
         converged=(lin.get("convergence") or {}).get("ok"))
     if med and c100:
         a, b = out(c100), out(med)
-        s["grid"] = dict(dNOx_rel=(a.get("NOx_ppm15", 0) - b.get("NOx_ppm15", 0)) / max(b.get("NOx_ppm15", 0), 0.5),
-                         dCO_rel=(a.get("CO_ppm15", 0) - b.get("CO_ppm15", 0)) / max(b.get("CO_ppm15", 0), 1.0),
+        z = lambda d, k: d.get(k) or 0.0                  # None - выход воздух (O2 сухой > 20 %), без приведения
+        s["grid"] = dict(dNOx_rel=(z(a, "NOx_ppm15") - z(b, "NOx_ppm15")) / max(z(b, "NOx_ppm15"), 0.5),
+                         dCO_rel=(z(a, "CO_ppm15") - z(b, "CO_ppm15")) / max(z(b, "CO_ppm15"), 1.0),
                          dT_rel=(a.get("T", 0) - b.get("T", 0)) / max(b.get("T", 1), 1.0),
                          dS=(c100.get("S_exit") or 0) - (med.get("S_exit") or 0))
     # второй способ и стенка
@@ -205,10 +213,11 @@ def summarize(row, e, tg):
     def put(tid, val, lim):
         T[tid] = dict(value=val, limit=lim, ok=bool(val is not None and val <= lim),
                       viol=1.0 if val is None else max(0.0, (val - lim) / abs(lim)))
-    put("nox_gas", max(lo.get("NOx_ppm15", 1e9), out(c50).get("NOx_ppm15", 1e9)) if burnt and lin else None, lim_nox)
-    put("co_gas", max(lo.get("CO_ppm15", 1e9), out(c50).get("CO_ppm15", 1e9)) if burnt and lin else None, lim_co)
-    put("load_range", max(out(c30).get("NOx_ppm15", 1e9) / nox_lo, out(c30).get("CO_ppm15", 1e9) / co_lo)
-        if burnt and burnt30 else None, 1.0)
+    put("nox_gas", _num_max(lo.get("NOx_ppm15"), out(c50).get("NOx_ppm15")) if burnt and lin else None, lim_nox)
+    put("co_gas", _num_max(lo.get("CO_ppm15"), out(c50).get("CO_ppm15")) if burnt and lin else None, lim_co)
+    o30 = out(c30)
+    put("load_range", _num_max(*(None if o30.get(k) is None else o30[k] / lim for k, lim in
+                                 (("NOx_ppm15", nox_lo), ("CO_ppm15", co_lo)))) if burnt and burnt30 else None, 1.0)
     put("exit_uniformity", lo.get("RTDF") / t["exit_uniformity"]["target"]["RTDF_max"] if lo.get("RTDF") is not None
         else None, 1.0)
     put("pressure_loss", s.get("dp_total"), t["pressure_loss"]["target"]["max"])
@@ -220,6 +229,12 @@ def summarize(row, e, tg):
     s["hard_fail"] = sorted([h for h in hard if (h in T and not T[h]["ok"]) or (h not in T and h in l0fail)])
     s["hard_ok"] = not s["hard_fail"]
     return s
+
+
+def _num_max(*vals):
+    """наибольшее; None, если какого-то значения нет (comb_post.emissions: выход - воздух, O2 сухой > 20 % - приведения к
+    15 % O2 нет, ppm = None; раньше max(None, число) ронял слияние)"""
+    return None if any(v is None for v in vals) else max(vals)
 
 
 def score_l1(s, e):
@@ -278,6 +293,11 @@ def merge(paths, inputs, out, k2=30):
                          T_metal_max_K=(s.get("wall") or {}).get("T_metal_K"), D_comb=l0["D_env"], L_comb=l0["L_mod"],
                          m_comb=l0["mass_kg"], parts=l0["parts"], n_inj=l0["n_el"], hard_ok=s["hard_ok"])
     flags = sum(1 for s in summ if (s.get("cantera") or {}).get("flag") == "разбор")
+    cases = {}
+    for r in rows.values():
+        for nm, c in r["cases"].items():
+            st = cases.setdefault(nm, {})
+            st[c.get("run_status")] = st.get(c.get("run_status"), 0) + 1
     res = dict(title=f"Камера сгорания {data['kv']}, уровень 1: осесимметричный реагирующий RANS (OpenFOAM)",
                method=("слияние частей comb_l1.py с контролем полноты; итоги кейсов comb_post; второй способ - реактор "
                        "Cantera; стенка - баланс comb_crn с T адиабатной стенки из CFD; рейтинг - веса merge_l0 со "
@@ -288,7 +308,8 @@ def merge(paths, inputs, out, k2=30):
                inputs=[dict(file=os.path.basename(inputs), fingerprint=data["fingerprint"])] +
                       [dict(file=os.path.basename(f), shard=p["shard"], runtime_s=p["runtime_s"]) for f, p in parts],
                counts=dict(n=rep.get("ref", {}).get("n"), rows=len(rows), hard_ok=sum(s["hard_ok"] for s in summ),
-                           cantera_flags=flags,
+                           cantera_flags=flags, cases=cases,
+                           rows_without_liner=sum(1 for s in summ if s["liner_100"] is None),
                            status={k: sum(1 for s in summ if s["status"] == k) for k in ("ok", "частично", "ошибка")}),
                rows=summ, select_l2=sel,
                feed_to_engine_funnel=dict(note="лучший по рейтингу L1 в каждой паре (схема, тип камеры); dp, NOx, CO, RTDF, "

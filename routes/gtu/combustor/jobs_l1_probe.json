@@ -1,0 +1,175 @@
+{
+ "_comment": "Проба уровня 1 (README, «Что сделать до пакета L1», п. 2): головка файла входов - по варианту каждой схемы v2 и деление «каналы», до сходимости на v2512 на одной машине. Раннер берёт только defaults и jobs. Перед запуском: эталон Sandia D пройден (jobs_calib.json), l1_inputs_KV-3.json в ветке. Сгенерировано make_jobs_l123.py.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 50,
+  "max_min": 580,
+  "container": "opencfd/openfoam-default:2512",
+  "container_setup": [
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends python3 python3-numpy curl ca-certificates"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "comb-l1-probe",
+   "max_min": 580,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3.json --n 6 --shard 0 --shards 1 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 295 --machine-min 580 --iters 1500,7000,500"
+  }
+ ],
+ "merge": {
+  "where": "сессия с ключами после run (или collect), Python с cantera==3.2.0",
+  "commands": [
+   "python3 routes/gtu/combustor/merge_l1.py routes/gtu/platform/aws/runs/<run_id> --inputs routes/gtu/combustor/l1_inputs_KV-3.json --out routes/gtu/combustor/comb_l1_probe_KV-3_results.json"
+  ],
+  "expect": "полнота True, строк 6 из 6; counts.cases: у каждой позиции труба liner_100_coarse со статусом ok"
+ },
+ "criteria": {
+  "before_run": true,
+  "status": "критерии проекта (оценка), записаны до прогона",
+  "pass_if": [
+   "у каждого варианта сошлись ячейки 100/50/30 % и труба 100 % (comb_post: между двумя последними записями T < 0,2 %, NOx < 5 %, CO < 10 %, баланс массы < 1 %)",
+   "нет решателя, упавшего с химией или без, нет сторожа кейса и срока машины, часть дошла до конца (finished = true)",
+   "ячейка 100 % на сетке medium (позиция 0): разница NOx coarse/medium записана"
+  ],
+  "then": "все сошлись - jobs_l1.json; не сошёлся хоть один - правка шаблона (comb_cfd), не пакет (README, «Критерии прохода», п. 3)"
+ },
+ "estimate": {
+  "level": "L1 (проба)",
+  "variants": 6,
+  "shards": 1,
+  "variants_per_shard": 6,
+  "cases": 25,
+  "cases_per_shard": 25,
+  "s_per_cell_iter": {
+   "cold": 5.037593984962406e-05,
+   "hot": 0.0002760280422726797
+  },
+  "iterations": {
+   "cold": 1500,
+   "hot": 7000,
+   "write": 500
+  },
+  "mesh": {
+   "source": "routes/gtu/combustor/l1_inputs_KV-3.json",
+   "inputs_fingerprint": "d230d3e1a729b292",
+   "cell": {
+    "n": 18,
+    "mean": 4196.666666666667,
+    "min": 2940,
+    "max": 5800
+   },
+   "liner": {
+    "n": 6,
+    "mean": 2751.6666666666665,
+    "min": 1620,
+    "max": 3885
+   },
+   "cell_medium": {
+    "n": 1,
+    "mean": 11028.0,
+    "min": 11028,
+    "max": 11028
+   },
+   "medium_positions": [
+    0
+   ]
+  },
+  "cpu_s_per_shard": {
+   "max": 206955.9064814123,
+   "mean": 206955.9064814123
+  },
+  "critical_path_s": 22141.579548274265,
+  "critical_path_case": "medium",
+  "pool_s": {
+   "max_64": 22141.579548274265,
+   "max_fallback": 22141.579548274265,
+   "fallback_workers": 32
+  },
+  "max_case_s": 11645.009192962527,
+  "compute_min": {
+   "expected_mean": 369.02632580457106,
+   "expected_max": 369.02632580457106,
+   "planning_max": 553.5394887068566
+  },
+  "setup_min": 15.0,
+  "upload_min": 8.0,
+  "max_min": 580,
+  "max_min_by_shard": [
+   580
+  ],
+  "case_timeout_min": 295,
+  "core_hours": 57.4877518003923,
+  "machine_hours": {
+   "expected": 6.533772096742851,
+   "planning": 9.60899147844761
+  },
+  "outputs_gb": 0.012461880588013194,
+  "outputs_rule": "упаковка кейса: сетка, 13 полей, система - замер; журналы решателя урезаны comb_l1.trim_log (первые 5 итераций фазы, каждая 250-я, последние 10); сбор раннера скачивает весь префикс",
+  "usd": {
+   "spot_expected": 4.61545660913915,
+   "spot_planning": 4.900329072557138,
+   "disk": 0.03580149094105672,
+   "ipv4": 0.03266886048371426,
+   "s3_3months": 0.0008598697605729103,
+   "transfer_to_session": 0.0011215692529211875,
+   "total_expected": 4.685908399577416,
+   "total_planning": 4.9707808629954044
+  },
+  "usd_planning_hours": 7.309422013342523,
+  "second_pass_from_scratch": {
+   "share": 0.3,
+   "variants": 2,
+   "shards": 1,
+   "iterations": {
+    "cold": 1500,
+    "hot": 7000,
+    "write": 500
+   },
+   "machine_hours_expected": 4.2584964340246465,
+   "usd": {
+    "spot_expected": 3.0082018809950104,
+    "spot_planning": 3.193872325518485,
+    "disk": 0.023334227035751488,
+    "ipv4": 0.021292482170123233,
+    "s3_3months": 0.0002882764935493469,
+    "transfer_to_session": 0.0003760128176730612,
+    "total_expected": 3.053492879512107,
+    "total_planning": 3.2391633240355815
+   },
+   "note": "не входит в этот пакет и в его смету: второй проход несошедшихся - новый пакет с нуля (1500 + 7000 итераций, по 20 вариантов на часть); продолжить «с последней записи» нельзя - в упаковке 13 полей из 60+ последней записи, рабочие папки удаляются, машина не читает S3; доля 0,3 и сетки - средние по входам, оценка"
+  },
+  "per_shard": [
+   {
+    "shard": 0,
+    "variants": 6,
+    "cases": 25,
+    "medium": 1,
+    "cpu_s": 206955.9,
+    "critical_path_s": 22141.6,
+    "pool_s_64": 22141.6,
+    "pool_s_fallback": 22141.6,
+    "compute_min_expected": 369.0,
+    "compute_min_planning": 553.5,
+    "max_min": 580,
+    "outputs_mb": 12.8
+   }
+  ],
+  "rule": "кейс - одно ядро; часть - пул comb_l1 (medium первыми, затем ячейки 100 -> 50 -> 30 %, труба после своей ячейки 100 %); время части - модель пула (simulate_shard) на 64 процессах (c7a.16xlarge); запасной c7i.16xlarge - 32 физических ядра (--workers cores): срок сторожа части = подготовка + 1,5 × max(пул на 64, пул на 32) + выгрузка, у каждой части свой (max_min задачи); сторож кейса - 1,5 × самого долгого кейса (medium - вдвое), не дальше срока машины (--machine-min)"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_l1_probe.json --assume-price 0.75 --assume-zone-prices us-east-1a=0.9554,us-east-1b=0.7478,us-east-1c=0.7064,us-east-1d=0.8576,us-east-1f=1.1804",
+  "exit_code": 0,
+  "forecast_usd": 14.03,
+  "spent_in_ledger": 247.7,
+  "lines": [
+   "[бюджет] comb-l1-probe на c7a.16xlarge: израсходовано 247.70 + в работе 77.56 + пакет 0.00 + новая 14.03 = 339.29 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[зоны] comb-l1-probe c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 14.03 долл. (цена спота — допущение 0.75/ч)"
+  ]
+ }
+}
