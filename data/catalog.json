@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 886,
-    "total_bytes": 146869231,
+    "datasets": 925,
+    "total_bytes": 158581031,
     "results_files": 234,
     "results_with_script": 73,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 566,
+      "не определён": 605,
       "прочее": 25
     }
   },
@@ -8106,6 +8106,51 @@
       "last_commit": "493cb81"
     },
     {
+      "path": "routes/gtu/evo/blades/aws/merged_comp1.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1113519,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "1854701"
+    },
+    {
+      "path": "routes/gtu/evo/blades/aws/merged_comp2.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1179358,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "1854701"
+    },
+    {
+      "path": "routes/gtu/evo/blades/aws/merged_turb_partial_18of24.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1679924,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "19d09a5"
+    },
+    {
       "path": "routes/gtu/evo/blades/blades_mini_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
@@ -8406,6 +8451,414 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "3e3838b"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_blade1_1000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 518379,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_blade1_1100.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 450834,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_blade1_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 377622,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_blade2_1100.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 392594,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_blade2_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 334365,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_liner_1000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 442426,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_liner_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 392208,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_ngv_1000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 418698,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_ngv_1100.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 346960,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_ngv_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 293652,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_ngv2_1100.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 399839,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/merged_ngv2_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 303243,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_blade1_1000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 11240,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_blade1_1100.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 5503,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_blade1_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1676,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_blade2_1100.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 3296,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_blade2_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 778,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_liner_1000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 5743,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_liner_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 3232,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_ngv_1000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 10225,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_ngv_1100.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6938,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_ngv_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 2582,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_ngv2_1100.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 13001,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
+    },
+    {
+      "path": "routes/gtu/evo/flow/aws/verify_ngv2_1200.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7396,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "case",
+        "grid_full",
+        "config_hash",
+        "code_hash",
+        "summary",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "29aa8d4"
     },
     {
       "path": "routes/gtu/evo/flow/flow_calibration.json",
@@ -13137,7 +13590,7 @@
       "path": "routes/gtu/funnel/aws/l2_v31/funnel_l2_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
-      "bytes": 297914,
+      "bytes": 306110,
       "referenced_in_site": false,
       "produced_by": "routes/funnel_l2.py",
       "shape": "объект",
@@ -13155,6 +13608,7 @@
         "geom_timeouts",
         "whats",
         "shards",
+        "rerun",
         "completeness",
         "pass_rule",
         "n",
@@ -13165,8 +13619,7 @@
         "tie_bolt",
         "l3_select",
         "l3_rule",
-        "l3_select_strength_unchecked",
-        "strength_unchecked_rule"
+        "l3_select_strength_unchecked"
       ],
       "provenance_fields": [
         "method",
@@ -13175,13 +13628,13 @@
       ],
       "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "8c8daac"
+      "last_commit": "a0285e5"
     },
     {
       "path": "routes/gtu/funnel/aws/l2_v31/funnel_l2_v32_thermal_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
-      "bytes": 855160,
+      "bytes": 850005,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -13209,7 +13662,7 @@
       ],
       "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "f594e44"
+      "last_commit": "a0285e5"
     },
     {
       "path": "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json",
@@ -16625,6 +17078,33 @@
       "last_commit": "07b61b6"
     },
     {
+      "path": "routes/gtu/materials/materials_catalog.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 245483,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "version",
+        "date",
+        "statuses",
+        "tiers",
+        "note",
+        "model",
+        "counts",
+        "refuted",
+        "excluded_referenced",
+        "positions"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "49534fc"
+    },
+    {
       "path": "routes/gtu/organic/cycles/aws_fine/feed_cycles_fine.json",
       "track": "не определён",
       "kind": "данные",
@@ -18187,6 +18667,37 @@
       "last_commit": "f52ef5b"
     },
     {
+      "path": "routes/gtu/platform/su2/aws/su2_factorial_v3_20261204T031346Z-7edd.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 722994,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "about",
+        "created_utc",
+        "runs",
+        "pairs",
+        "repeat",
+        "stopped_by_time",
+        "duplicates_ignored",
+        "success_runs",
+        "verdicts",
+        "rows",
+        "verdicts_v3",
+        "converged_skill_runs",
+        "effects",
+        "permutation_test",
+        "worse_than_level1",
+        "oa_extra",
+        "combos_ranked",
+        "run_id"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "58b97ed"
+    },
+    {
       "path": "routes/gtu/platform/su2/aws/su2_v2_s3_aggregates_20261203T190458Z-379b.json",
       "track": "не определён",
       "kind": "данные",
@@ -18816,6 +19327,75 @@
       "last_commit": "dc1a99b"
     },
     {
+      "path": "routes/gtu/process/jobs_process_v21_full.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 61027,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "merge",
+        "evals_basis",
+        "estimate",
+        "profile",
+        "run",
+        "code",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "49534fc"
+    },
+    {
+      "path": "routes/gtu/process/jobs_process_v21_simple_plus.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 61675,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "merge",
+        "evals_basis",
+        "estimate",
+        "profile",
+        "run",
+        "code",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "49534fc"
+    },
+    {
+      "path": "routes/gtu/process/jobs_process_v21_simple.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 61282,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "merge",
+        "evals_basis",
+        "estimate",
+        "profile",
+        "run",
+        "code",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "49534fc"
+    },
+    {
       "path": "routes/gtu/process/jobs_process_x10.json",
       "track": "не определён",
       "kind": "данные",
@@ -19211,6 +19791,251 @@
       "last_change": "2026-12-03",
       "last_author": "Claude",
       "last_commit": "eecb31e"
+    },
+    {
+      "path": "routes/gtu/process/process_aws_v2_full_KV-1.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 272798,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "kv",
+        "config",
+        "merge",
+        "evals",
+        "feasible",
+        "feasible_share",
+        "stages",
+        "rejects_top",
+        "cpu_s_per_eval",
+        "niches",
+        "best",
+        "top",
+        "top_constrained",
+        "top_trl",
+        "pareto_global",
+        "pareto_parts",
+        "heat_recovery",
+        "best_by_descriptor",
+        "fronts_top_niches",
+        "detail_top",
+        "history",
+        "run_wall_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "e51d80a"
+    },
+    {
+      "path": "routes/gtu/process/process_aws_v2_full_KV-2.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 266671,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "kv",
+        "config",
+        "merge",
+        "evals",
+        "feasible",
+        "feasible_share",
+        "stages",
+        "rejects_top",
+        "cpu_s_per_eval",
+        "niches",
+        "best",
+        "top",
+        "top_constrained",
+        "top_trl",
+        "pareto_global",
+        "pareto_parts",
+        "heat_recovery",
+        "best_by_descriptor",
+        "fronts_top_niches",
+        "detail_top",
+        "history",
+        "run_wall_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "e51d80a"
+    },
+    {
+      "path": "routes/gtu/process/process_aws_v2_full_KV-3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 289516,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "kv",
+        "config",
+        "merge",
+        "evals",
+        "feasible",
+        "feasible_share",
+        "stages",
+        "rejects_top",
+        "cpu_s_per_eval",
+        "niches",
+        "best",
+        "top",
+        "top_constrained",
+        "top_trl",
+        "pareto_global",
+        "pareto_parts",
+        "heat_recovery",
+        "best_by_descriptor",
+        "fronts_top_niches",
+        "detail_top",
+        "history",
+        "run_wall_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "e51d80a"
+    },
+    {
+      "path": "routes/gtu/process/process_aws_v2_full_KV-4.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 242298,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "kv",
+        "config",
+        "merge",
+        "evals",
+        "feasible",
+        "feasible_share",
+        "stages",
+        "rejects_top",
+        "cpu_s_per_eval",
+        "niches",
+        "best",
+        "top",
+        "top_constrained",
+        "top_trl",
+        "pareto_global",
+        "pareto_parts",
+        "heat_recovery",
+        "best_by_descriptor",
+        "fronts_top_niches",
+        "detail_top",
+        "history",
+        "run_wall_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "e51d80a"
+    },
+    {
+      "path": "routes/gtu/process/process_aws_v2_full_KV-5.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 241607,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "kv",
+        "config",
+        "merge",
+        "evals",
+        "feasible",
+        "feasible_share",
+        "stages",
+        "rejects_top",
+        "cpu_s_per_eval",
+        "niches",
+        "best",
+        "top",
+        "top_constrained",
+        "top_trl",
+        "pareto_global",
+        "pareto_parts",
+        "heat_recovery",
+        "best_by_descriptor",
+        "fronts_top_niches",
+        "detail_top",
+        "history",
+        "run_wall_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "e51d80a"
+    },
+    {
+      "path": "routes/gtu/process/process_aws_v2_full_KV-6.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 247490,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "kv",
+        "config",
+        "merge",
+        "evals",
+        "feasible",
+        "feasible_share",
+        "stages",
+        "rejects_top",
+        "cpu_s_per_eval",
+        "niches",
+        "best",
+        "top",
+        "top_constrained",
+        "top_trl",
+        "pareto_global",
+        "pareto_parts",
+        "heat_recovery",
+        "best_by_descriptor",
+        "fronts_top_niches",
+        "detail_top",
+        "history",
+        "run_wall_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "e51d80a"
+    },
+    {
+      "path": "routes/gtu/process/process_aws_v2_full_KV-7.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 280687,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "kv",
+        "config",
+        "merge",
+        "evals",
+        "feasible",
+        "feasible_share",
+        "stages",
+        "rejects_top",
+        "cpu_s_per_eval",
+        "niches",
+        "best",
+        "top",
+        "top_constrained",
+        "top_trl",
+        "pareto_global",
+        "pareto_parts",
+        "heat_recovery",
+        "best_by_descriptor",
+        "fronts_top_niches",
+        "detail_top",
+        "history",
+        "run_wall_s"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "e51d80a"
     },
     {
       "path": "routes/gtu/process/process_aws_v2_simple_KV-1.json",
