@@ -1,0 +1,45 @@
+/*---------------------------------------------------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+Build  : _87ed40d2-20251219 OPENFOAM=2512 version=2512
+Arch   : "LSB;label=32;scalar=64"
+Exec   : setFields
+Date   : Dec 03 2026
+Time   : 22:17:23
+Host   : 3fd7c2701ecd
+PID    : 5549
+I/O    : uncollated
+Case   : /gtu/out/SandiaD_C1_1.44
+nProcs : 1
+trapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).
+memory pool : not available
+fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 5, maxFileModificationPolls 20)
+allowSystemOperations : Allowing user-supplied system call operations
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+Create time
+
+Create mesh for time = 0
+
+Reading setFieldsDict
+
+Setting volume field default values
+    - set internal values of volScalarField: T = 300
+    - set internal values of volScalarField: N2 = 0.77
+    - set internal values of volScalarField: O2 = 0.23
+    - set internal values of volScalarField: CH4 = 0
+
+Setting field region values
+
+    Adding cells with centre within boxes 1((0 -10 -100) (0.0036 10 0))
+    Selected 100/5170 cells
+    - set internal values of volScalarField: CH4 = 0.1561
+    - set internal values of volScalarField: O2 = 0.1966
+    - set internal values of volScalarField: N2 = 0.6473
+
+End
+
