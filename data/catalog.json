@@ -5,7 +5,7 @@
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
     "datasets": 704,
-    "total_bytes": 105827621,
+    "total_bytes": 108269067,
     "results_files": 232,
     "results_with_script": 73,
     "results_referenced_in_site": 22,
@@ -7675,7 +7675,7 @@
       "path": "routes/gtu/evo/blades/turb_v2_disk_calibration.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 52392,
+      "bytes": 2493838,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -7695,10 +7695,10 @@
         "domain",
         "rows",
         "status",
+        "code_hash",
         "mesh_convergence",
-        "seconds",
-        "workers",
-        "command"
+        "source_dirs",
+        "parts_check"
       ],
       "provenance_fields": [
         "method",
@@ -7706,7 +7706,7 @@
       ],
       "last_change": "2026-12-04",
       "last_author": "Claude",
-      "last_commit": "b8d6699"
+      "last_commit": "aabd02d"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_mini_results.json",
