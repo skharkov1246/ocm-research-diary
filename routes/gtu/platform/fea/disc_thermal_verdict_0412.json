@@ -4,7 +4,7 @@
  "status": "оценка",
  "module": "routes/gtu/platform/fea/disc_thermal.py",
  "version": "1.3",
- "command": "cd routes/gtu/platform/fea && python3 disc_thermal.py verdict --date 2026-12-04",
+ "command": "python3 routes/gtu/platform/fea/disc_thermal.py verdict --date 2026-12-04",
  "code_sha256": {
   "routes/gtu/platform/fea/disc_thermal.py": "fd26196cc877823e208fefff3e42996a204dea671eb2495c669ebd94adcde232"
  },
