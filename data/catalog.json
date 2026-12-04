@@ -4,10 +4,10 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 703,
-    "total_bytes": 105761815,
-    "results_files": 231,
-    "results_with_script": 72,
+    "datasets": 704,
+    "total_bytes": 105827621,
+    "results_files": 232,
+    "results_with_script": 73,
     "results_referenced_in_site": 22,
     "results_with_provenance_fields": 82,
     "by_track": {
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 383,
+      "не определён": 384,
       "прочее": 25
     }
   },
@@ -6619,6 +6619,34 @@
       "last_change": "2026-12-04",
       "last_author": "Claude",
       "last_commit": "6ded992"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/sandiaD_check_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 65806,
+      "referenced_in_site": false,
+      "produced_by": "routes/sandiaD_check.py",
+      "shape": "объект",
+      "top_keys": [
+        "schema",
+        "run_id",
+        "job",
+        "generated_utc",
+        "code",
+        "code_hash",
+        "criteria",
+        "data_source",
+        "data_source_velocity",
+        "run_marker",
+        "cases",
+        "status",
+        "package",
+        "issues"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "45c3039"
     },
     {
       "path": "routes/gtu/combustor/channels_plan_results.json",
