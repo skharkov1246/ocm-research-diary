@@ -308,3 +308,245 @@ def test_merge_targets_none_ppm_FIXTURE():
     assert M1._num_max(1.0, None) is None and M1._num_max(2.0, 3.0) == 3.0                      # FIXTURE
     em = CP.emissions({"O2": 0.2095, "N2": 0.78, "H2O": 0.0, "NO": 1e-7})                       # FIXTURE: воздух
     assert em["NOx_ppm15"] is None and M1._num_max(em["NOx_ppm15"], 5.0) is None
+
+
+# --------------------------------------------------------------------------- ворота L1: вердикт Sandia D v2 (FIXTURE)
+def _verdict_FIXTURE(G, tmp, name, variant=None, case_verdict="проходит", undecided=False, drop=(), mandatory_verdict=None,
+                     **over):
+    """выдуманный файл вердикта sandiaD_check.py пакета v2 (все значения FIXTURE, кроме сумм и имён кейсов плана этой
+    копии): все 25 кейсов плана «есть результаты», вердикт «не проходит», кроме кейса name (case_verdict); drop - кейсы
+    плана, которых в файле нет; mandatory_verdict - вердикт обоих обязательных кейсов (кроме name)"""
+    import sandiaD_check as S
+    exp = G.expected()
+    plan_cases = json.load(open(os.path.join(G.REPO, G.PLAN_REL), encoding="utf-8"))["plan"]["cases"]
+    cs = dict(applies=True, items={"NO": dict(decided="FIXTURE: различим")})
+    cases = {}
+    for pc in plan_cases:
+        n = pc["case"]
+        if n in drop:
+            continue
+        v = "не проходит"                                                                           # FIXTURE
+        if n == name:
+            v = case_verdict
+        elif n in exp["mandatory"] and mandatory_verdict is not None:
+            v = mandatory_verdict
+        c = dict(status="есть результаты", verdict=v, worst_exceedance=0.5, chemistry_sensitivity=cs)  # FIXTURE
+        if n == name and undecided:
+            c["chemistry_sensitivity"] = dict(applies=True, items={"NO": dict(decided=S.UNDECIDED)})
+        cases[f"FIXTURE/calib-sandiaD-v2-p00/{n}"] = c
+    pk = S.package_verdict(cases)
+    if pk["L1_allowed"]:
+        pk["variant_for_L1"] = dict(variant or dict(C1=1.44, mesh="m1", chem="tdac", comb="EDC", init="cold"))
+    pk["plan"] = S.package_summary(cases, plan_cases)["plan"]
+    doc = dict(schema="sandiaD_check/2", status="сверено", run_dirs=["FIXTURE"], generated_utc="FIXTURE",
+               plan=dict(file=exp["plan_file"], sha256=exp["plan_sha256"], cases=exp["plan_cases"],
+                         mandatory=exp["mandatory"]),
+               criteria=dict(sha256_core_stations_pass_if_then=exp["criteria_core_sha256"], before_run=True),
+               code=dict(path=exp["checker"], sha256=exp["checker_sha256"]), cases=cases, package=pk)
+    for k, v in over.items():
+        doc[k] = v
+    d = tmp / name
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "sandiaD_check_results.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    return str(d / "sandiaD_check_results.json")
+
+
+def test_l1_gate_codes_FIXTURE(tmp_path, monkeypatch):
+    import l1_gate as G
+    monkeypatch.setattr(G, "VERDICT_GLOB", str(tmp_path / "*" / "sandiaD_check_results.json"))
+    assert G.evaluate()["code"] == G.NO_VERDICT                                 # вердикта v2 нет - L1 не запускать
+    # итог v1 (без плана v2) при поиске не в счёт, явным --verdict - не годен
+    fdab = os.path.join(HERE, "calib_aws", "20261203T221510Z-fdab", "sandiaD_check_results.json")
+    if os.path.exists(fdab):
+        assert G.evaluate([fdab])["code"] == G.INVALID
+    ok = _verdict_FIXTURE(G, tmp_path, "SandiaD_C1_1.44_m1_tdac_EDC")
+    r = G.evaluate()
+    assert r["code"] == G.OK and r["L1_changes_needed"] == [] and len(r["verdicts"]) == 1 and not r["warnings"]
+    assert r["verdicts"][0]["plan_recount"]["complete"] is True
+    assert G.main(["--verdict", ok, "--out", str(tmp_path / "g.json")]) == 0
+    assert json.load(open(tmp_path / "g.json", encoding="utf-8"))["code"] == 0
+    # тот же кейс, но вариант tight / C1 1,6 - шаблон L1 (comb_cfd.py) другой: код 62, правка не здесь
+    tight = _verdict_FIXTURE(G, tmp_path, "SandiaD_C1_1.6_m2_tight_EDC",
+                             variant=dict(C1=1.6, mesh="m2", chem="tight", comb="EDC", init="fdab"))
+    r = G.evaluate([tight])
+    assert r["code"] == G.TEMPLATE and any(x.startswith("C1:") for x in r["L1_changes_needed"])
+    assert any(x.startswith("химия:") for x in r["L1_changes_needed"])
+    assert G.evaluate()["code"] == G.CONFLICT                                   # два годных файла - разные кейсы
+    no = _verdict_FIXTURE(G, tmp_path / "n", "SandiaD_C1_1.52_m1_tdac_PaSR", case_verdict="не проходит")
+    assert G.evaluate([no])["code"] == G.NOT_ALLOWED
+    isat = _verdict_FIXTURE(G, tmp_path / "i", "SandiaD_C1_1.44_m2_tdac_EDC", undecided=True)
+    r = G.evaluate([isat])
+    assert r["code"] == G.NOT_ALLOWED and "не определён" in r["reason"]        # проходит, но пункт в допуске ISAT
+
+
+def test_l1_gate_search_ignores_v1_and_mixed_FIXTURE(tmp_path, monkeypatch):
+    """при поиске: итог без плана v2 (как fdab) не в счёт - код 60 и путь в ignored; годный и негодный файл вместе - 63"""
+    import l1_gate as G
+    monkeypatch.setattr(G, "VERDICT_GLOB", str(tmp_path / "*" / "sandiaD_check_results.json"))
+    v1 = _verdict_FIXTURE(G, tmp_path, "v1_FIXTURE")
+    doc = json.load(open(v1, encoding="utf-8"))
+    doc.pop("plan")                                                     # FIXTURE: итог v1 - без плана v2
+    doc["package"] = dict(verdict="L1 не разрешён", L1_allowed=False)
+    open(v1, "w", encoding="utf-8").write(json.dumps(doc, ensure_ascii=False))
+    r = G.evaluate()
+    assert r["code"] == G.NO_VERDICT and [x["file"] for x in r["ignored"]] == [G.rel(v1)] and not r["verdicts"]
+    _verdict_FIXTURE(G, tmp_path, "SandiaD_C1_1.44_m1_tdac_EDC")
+    assert G.evaluate()["code"] == G.OK                                 # годный v2 рядом с v1 - решает v2
+    bad = _verdict_FIXTURE(G, tmp_path, "SandiaD_C1_1.44_m2_tdac_EDC", code=dict(sha256="0" * 64))  # FIXTURE: чужой код
+    r = G.evaluate()
+    assert r["code"] == G.INVALID and G.rel(bad) in r["reason"]         # негодный не прячется за годным
+
+
+def test_l1_gate_incomplete_plan_FIXTURE(tmp_path, monkeypatch):
+    """решение владельца 04.12.2026 - весь план: вердикт неполного плана L1 не разрешает (код 65), даже «L1 разрешён»"""
+    import l1_gate as G
+    monkeypatch.setattr(G, "VERDICT_GLOB", str(tmp_path / "*" / "sandiaD_check_results.json"))
+    mand = G.expected()["mandatory"]
+    assert len(mand) == 2
+    part = _verdict_FIXTURE(G, tmp_path / "a", "SandiaD_C1_1.44_m1_tdac_EDC", drop=tuple(mand))  # дошла одна машина
+    doc = json.load(open(part, encoding="utf-8"))
+    assert doc["package"]["L1_allowed"] is True and doc["package"]["plan"]["complete"] is False
+    r = G.evaluate([part])
+    assert r["code"] == G.INCOMPLETE and all(m in r["reason"] for m in mand)
+    assert r["verdicts"][0]["plan_recount"]["with_results"] == 23 and not r["verdicts"][0]["problems"]
+    # все кейсы с результатами, но у обязательного нет вердикта «проходит» / «не проходит»
+    undef = _verdict_FIXTURE(G, tmp_path / "b", "SandiaD_C1_1.44_m1_tdac_EDC", mandatory_verdict="не определён")
+    r = G.evaluate([undef])
+    assert r["code"] == G.INCOMPLETE and r["verdicts"][0]["plan_recount"]["mandatory_without_verdict"] == mand
+    # «не разрешён» по неполному плану - тоже 65 (досчитать), а не 61 (разбор моделей)
+    no = _verdict_FIXTURE(G, tmp_path / "c", "SandiaD_C1_1.52_m1_tdac_PaSR", case_verdict="не проходит", drop=(mand[0],))
+    assert G.evaluate([no])["code"] == G.INCOMPLETE
+    # полный план рядом с неполным: решает полный, неполный - в предупреждениях
+    full = _verdict_FIXTURE(G, tmp_path / "d", "SandiaD_C1_1.44_m1_tdac_EDC")
+    r = G.evaluate([part, full])
+    assert r["code"] == G.OK and len(r["warnings"]) == 1 and G.rel(part) in r["warnings"][0]
+    # записанная полнота не сходится с пересчётом по кейсам (второй способ) - файл не годен
+    doc["package"]["plan"]["complete"] = True                                                    # FIXTURE: подлог
+    open(part, "w", encoding="utf-8").write(json.dumps(doc, ensure_ascii=False))
+    r = G.evaluate([part])
+    assert r["code"] == G.INVALID and any("полнота плана" in p for p in r["verdicts"][0]["problems"])
+    doc["package"].pop("plan")                                                                   # FIXTURE: без --plan
+    open(part, "w", encoding="utf-8").write(json.dumps(doc, ensure_ascii=False))
+    assert G.evaluate([part])["code"] == G.INVALID
+
+
+def test_l1_gate_invalid_FIXTURE(tmp_path):
+    import l1_gate as G
+    exp = G.expected()
+    bad = {"plan": dict(file=exp["plan_file"], sha256="0" * 64),                        # FIXTURE: другая версия плана
+           "criteria": dict(sha256_core_stations_pass_if_then="0" * 64, before_run=True),  # FIXTURE: другие критерии
+           "code": dict(sha256="0" * 64),                                                  # FIXTURE: другой код сверки
+           "status": "нет данных", "schema": "sandiaD_check/1"}                            # FIXTURE
+    for k, v in bad.items():
+        f = _verdict_FIXTURE(G, tmp_path / k, "SandiaD_C1_1.44_m1_tdac_EDC", **{k: v})
+        r = G.evaluate([f])
+        assert r["code"] == G.INVALID and r["verdicts"][0]["problems"], k
+    # критерии те же, но не записаны до прогона
+    f = _verdict_FIXTURE(G, tmp_path / "br", "SandiaD_C1_1.44_m1_tdac_EDC", criteria=dict(
+        sha256_core_stations_pass_if_then=exp["criteria_core_sha256"], before_run=False))          # FIXTURE
+    r = G.evaluate([f])
+    assert r["code"] == G.INVALID and r["verdicts"][0]["problems"] == ["criteria.before_run не true"]
+    # другая версия файла плана: причина различает «тот же план, другие байты» и «другой план»
+    same = _verdict_FIXTURE(G, tmp_path / "ps", "SandiaD_C1_1.44_m1_tdac_EDC", plan=dict(
+        file=exp["plan_file"], sha256="0" * 64, cases=exp["plan_cases"], mandatory=exp["mandatory"]))   # FIXTURE
+    p = G.evaluate([same])["verdicts"][0]["problems"]
+    assert len(p) == 1 and "пересобран после прогона v2" in p[0] and "изменился план" not in p[0]
+    other = _verdict_FIXTURE(G, tmp_path / "po", "SandiaD_C1_1.44_m1_tdac_EDC", plan=dict(
+        file=exp["plan_file"], sha256="0" * 64, cases=exp["plan_cases"] - 1, mandatory=exp["mandatory"][:1]))  # FIXTURE
+    p = G.evaluate([other])["verdicts"][0]["problems"]
+    assert len(p) == 1 and "изменился план" in p[0]
+    # записанный вердикт не сходится с пересчётом по кейсам (второй способ): «разрешён» при провале кейса
+    f = _verdict_FIXTURE(G, tmp_path / "t", "SandiaD_C1_1.44_m1_tdac_EDC", case_verdict="не проходит")
+    doc = json.load(open(f, encoding="utf-8"))
+    doc["package"].update(verdict="L1 разрешён", L1_allowed=True, case_for_L1=next(iter(doc["cases"])),
+                          variant_for_L1=dict(C1=1.44, chem="tdac", comb="EDC"))                # FIXTURE
+    open(f, "w", encoding="utf-8").write(json.dumps(doc, ensure_ascii=False))
+    r = G.evaluate([f])
+    assert r["code"] == G.INVALID and any("пересчёт" in p for p in r["verdicts"][0]["problems"])
+    assert G.evaluate([str(tmp_path / "нет.json")])["code"] == G.INVALID
+
+
+def test_calib_v2_rebuild_refused_after_verdict_FIXTURE(tmp_path, monkeypatch):
+    """jobs_calib_v2.json с посчитанным по нему вердиктом не пересобирается (иначе ворота L1 - код 63)"""
+    import l1_gate as G
+    import make_jobs_l123 as MJ
+    monkeypatch.setattr(G, "VERDICT_GLOB", str(tmp_path / "*" / "sandiaD_check_results.json"))
+    assert MJ.calib_v2_bound_verdicts() == []
+    f = _verdict_FIXTURE(G, tmp_path, "SandiaD_C1_1.44_m1_tdac_EDC")
+    assert MJ.calib_v2_bound_verdicts() == [G.rel(f)]
+    for argv in (["--only", "calib_v2"], []):                       # и явно, и по умолчанию (--only - все пакеты)
+        with pytest.raises(SystemExit) as ex:
+            MJ.main(argv)
+        assert ex.value.code == 2
+    _verdict_FIXTURE(G, tmp_path, "SandiaD_C1_1.44_m1_tdac_EDC", plan=dict(file=G.PLAN_REL, sha256="0" * 64))  # FIXTURE
+    assert MJ.calib_v2_bound_verdicts() == []                       # вердикт по другой версии файла - не держит
+
+
+# закреплённые файлы пакетов L1 - явным списком (не через make_jobs_l123.L1_PINNED_CODE): код кейса, ворота, сверка, вход
+L1_PINNED_EXPECTED = {"routes/gtu/combustor/" + f for f in (
+    "comb_l1.py", "comb_cfd.py", "comb_post.py", "cfd/foam/reactionsGRI", "cfd/foam/thermo.compressibleGasGRI",
+    "cfd/foam/radiationProperties", "l1_gate.py", "sandiaD_check.py", "l1_inputs_KV-3_from_parts.json")}
+
+
+def test_l1_code_check_line_rejects_changed_file(tmp_path):
+    """первая строка container_setup пакетов L1: на копиях закреплённых файлов - код 0; изменён байт любого из них -
+    отказ (не 0) до apt; набор закреплённых файлов - явный список"""
+    if shutil.which("sha256sum") is None:
+        pytest.skip("нет sha256sum")
+    repo = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+    for f in ("jobs_l1_probe.json", "jobs_l1.json"):
+        p = os.path.join(HERE, f)
+        if not os.path.exists(p):
+            pytest.skip(f"{f} не собран (make_jobs_l123.py)")
+        j = json.load(open(p, encoding="utf-8"))
+        files = j["input"]["code_sha256"]
+        assert set(files) == L1_PINNED_EXPECTED, f
+        line = j["defaults"]["container_setup"][0]
+        root = tmp_path / f
+        for rp in files:
+            (root / rp).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(os.path.join(repo, rp), root / rp)
+
+        def run():
+            return subprocess.run(["bash", "-e", "-c", line], cwd=root, capture_output=True, text=True, timeout=120)
+        r = run()
+        assert r.returncode == 0, r.stdout + r.stderr
+        for rp in files:
+            b = bytearray((root / rp).read_bytes())
+            b[len(b) // 2] ^= 0x01
+            (root / rp).write_bytes(bytes(b))
+            r = run()
+            assert r.returncode != 0 and "отказ" in r.stdout, f"{f}: подмена {rp} не поймана"
+            shutil.copyfile(os.path.join(repo, rp), root / rp)
+        (root / sorted(files)[0]).unlink()                          # файла нет - тоже отказ
+        assert run().returncode != 0
+
+
+def test_l1_gate_plan_cases_and_jobs_lines(tmp_path):
+    """шаблон L1 против 25 кейсов плана v2; строки ворот и сверки сумм в файлах задач исполняются в этой копии"""
+    import l1_gate as G
+    pc = G.plan_case_changes()
+    assert len(pc["cases"]) == 25 and pc["need_changes"] == 25 - len(pc["ready_as_configured"])
+    for r in pc["cases"]:                                       # готовы без правки - ровно варианты шаблона comb_cfd.py
+        same = (r["C1"] == pc["template"]["C1"] and r["comb"] == pc["template"]["comb"]
+                and r["chem"] == pc["template"]["chem"])
+        assert same == (not r["L1_changes_needed"]), r["case"]
+    for f in ("jobs_l1_probe.json", "jobs_l1.json"):
+        p = os.path.join(HERE, f)
+        if not os.path.exists(p):
+            pytest.skip(f"{f} не собран (make_jobs_l123.py)")
+        j = json.load(open(p, encoding="utf-8"))
+        assert j["gates"]["template"]["by_case"] == {r["case"]: r["L1_changes_needed"] for r in pc["cases"]}
+        if shutil.which("sha256sum") is None:
+            continue
+        repo = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+        chk = subprocess.run(["bash", "-e", "-c", j["defaults"]["container_setup"][0]], cwd=repo, capture_output=True,
+                             text=True, timeout=120)
+        assert chk.returncode == 0, chk.stdout + chk.stderr           # суммы кода и входа = файлы копии
+        gl = j["jobs"][0]["command"].split("\n")[1]
+        out = tmp_path / f
+        out.mkdir()
+        g = subprocess.run(["bash", "-c", gl], cwd=repo, capture_output=True, text=True, timeout=300,
+                           env=dict(os.environ, GTU_OUT=str(out)))
+        res = json.load(open(out / "_l1_gate.json", encoding="utf-8"))
+        assert g.returncode == res["code"] and g.returncode in G.CODES

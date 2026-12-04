@@ -2,8 +2,8 @@
  "title": "Сводная смета воронки камеры KV-3 (уровни 1-3, каналы, калибровка) против общего потолка AWS",
  "method": "машино-часы × цена спота c7a.16xlarge + диск + IPv4 + хранение S3 + передача; верхняя граница - прогноз runner.py plan (MaxPrice × (сторож + 10 мин)); другие пакеты - их поля estimate",
  "software": "python 3.13.18; runner.py plan",
- "date": "2026-12-03",
- "status": "смета - оценка; эталон Sandia D поставлен на AWS 03.12.2026 (итог не получен), пакеты уровней 1-3 не запускались",
+ "date": "2026-12-04",
+ "status": "смета - оценка; эталон Sandia D v1 (прогон fdab) не прошёл, калибровка v2 (jobs_calib_v2*.json) поставлена на AWS, вердикта v2 нет; пакеты уровней 1-3 не запускались",
  "inputs": [
   {
    "file": "routes/gtu/combustor/comb_l1_smoke_results.json",
@@ -16,7 +16,7 @@
   {
    "file": "routes/gtu/platform/aws/ledger.jsonl",
    "field": "израсходовано (строка plan)",
-   "used": 294.54
+   "used": 419.04
   },
   {
    "file": "routes/gtu/platform/batch/aws_rates.toml",
@@ -163,24 +163,24 @@
    17
   ],
   "l1_inputs": {
-   "source": "routes/gtu/combustor/l1_inputs_KV-3.json",
-   "inputs_fingerprint": "d230d3e1a729b292",
+   "source": "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json",
+   "inputs_fingerprint": "42ce04e7298ddefd",
    "cell": {
     "n": 1500,
-    "mean": 4401.238,
+    "mean": 4446.511333333333,
     "min": 1840,
     "max": 5800
    },
    "liner": {
     "n": 500,
-    "mean": 2838.472,
+    "mean": 2936.026,
     "min": 1332,
     "max": 7566
    },
    "cell_medium": {
     "n": 50,
-    "mean": 11103.84,
-    "min": 5448,
+    "mean": 11558.7,
+    "min": 5628,
     "max": 15168
    },
    "medium_positions": [
@@ -336,9 +336,9 @@
   {
    "item": "камера L1",
    "file": "routes/gtu/combustor/jobs_l1.json",
-   "expected_usd": 87.06880197867216,
-   "planning_usd": 140.74648660313343,
-   "upper_runner_usd": 271.6,
+   "expected_usd": 86.68497821919757,
+   "planning_usd": 141.8350253105458,
+   "upper_runner_usd": 273.86,
    "plan_exit_code": 0
   },
   {
@@ -480,23 +480,23 @@
   }
  ],
  "totals": {
-  "spent_ledger": 294.54,
-  "combustor_expected": 470.1902614105147,
-  "combustor_planning": 880.3141228055996,
-  "combustor_upper": 1358.4347895878857,
+  "spent_ledger": 419.04,
+  "combustor_expected": 469.80643765104014,
+  "combustor_planning": 881.402661513012,
+  "combustor_upper": 1360.6947895878857,
   "other_expected": 49.059000000000005,
   "other_upper": 167.06,
-  "all_upper": 1820.0347895878856,
+  "all_upper": 1946.7947895878856,
   "ceiling": 2000.0,
-  "headroom_upper": 179.9652104121144,
-  "share_upper": 0.9100173947939428,
+  "headroom_upper": 53.20521041211441,
+  "share_upper": 0.9733973947939428,
   "engine_funnel_L1plus": "сметы уровней 1+ воронки двигателя в репозитории нет; должна уложиться в headroom_upper"
  },
  "run_order": [
   "0. Перед всем: runner.py plan каждого файла (сделано - plan_check), ветка запушена, ledger.jsonl закоммичен",
-  "1. jobs_calib.json (Sandia D): не прошёл критерии - стоп, разбор моделей; уровень 1 не запускается",
-  "1а. jobs_l1_probe.json (головка входов: по варианту каждой схемы v2 и деление «каналы») до сходимости на v2512: не сошёлся хоть один - правка шаблона, не пакет",
-  "2. jobs_l1.json: до запуска prepare_l1.py по итогам слияния уровня 0 v2 (l1_inputs_KV-3.json в ветке); после - merge_l1.py: полнота 500/500, флаги сверки Cantera < 10 % вариантов, сходимость > 70 % кейсов; иначе - стоп (разбор; второй проход несошедшихся - новый пакет с нуля, смета - estimate.second_pass_from_scratch)",
+  "1. jobs_calib.json (Sandia D v1, прогон fdab): не прошёл - L1 не разрешён. jobs_calib_v2_probe.json и jobs_calib_v2.json (Sandia D v2, весь план, решение владельца 04.12.2026): вердикт пакета sandiaD_check.py --plan jobs_calib_v2.json в calib_aws/<прогон>/ в ветке; ворота L1 - l1_gate.py код 0 («L1 разрешён», вариант совпадает с шаблоном comb_cfd.py); код 65 - v2 посчитан не весь (досчитать, L1 не запускать); код 61 - разбор моделей (сетка ×4, модели турбулентности), уровень 1 не запускается; код 62 - правка comb_cfd.py по L1_changes_needed, пересборка пакетов L1 и смета заново; jobs_calib_v2.json после прогона v2 не пересобирать (вердикт привязан к его sha256)",
+  "1а. jobs_l1_probe.json (головка входов l1_inputs_KV-3_from_parts.json: по варианту каждой схемы v2 и деление «каналы») до сходимости на v2512: не сошёлся хоть один - правка шаблона, не пакет",
+  "2. jobs_l1.json: вход l1_inputs_KV-3_from_parts.json (решение владельца 04.12.2026) в ветке; после - merge_l1.py: полнота 500/500, флаги сверки Cantera < 10 % вариантов, сходимость > 70 % кейсов; иначе - стоп (разбор; второй проход несошедшихся - новый пакет с нуля, смета - estimate.second_pass_from_scratch)",
   "3. отчёт раннера после каждых 500 долл. общего расхода - решение владельца о продолжении",
   "4. jobs_l2.json: отбор select_l2 (40) + активный дорасчёт; проход L2 - запас по срыву ≥ 1,5 и H2 ≥ 0,3 по объёму без проскока при выполненных NOx/CO; меньше 3 вариантов прошли - стоп и пересмотр схем (уровень 0)",
   "5. PRECCINSTA (pending) пройден - только тогда jobs_l3.json (3-5 вариантов)",

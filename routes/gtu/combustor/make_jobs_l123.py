@@ -11,9 +11,10 @@ defaults и jobs; блоки estimate, pending_jobs, merge, criteria, plan_check
 Основа сметы (каждое число - с источником):
   * время ячейки·итерации reactingFoam (без химии / с химией, GRI-Mech 3.0 + TDAC) - местная обкатка уровня 1
     (comb_l1_smoke_results.json; apt-1912, 4 общих ядра под нагрузкой 20-34 - оценка сверху для c7a);
-  * размеры сеток L1 и пробы - генератор comb_cfd по каждой позиции входов l1_inputs_KV-3.json (ячейки на каждой
-    нагрузке, труба, ячейка 100 % на medium; какие позиции считают medium - comb_l1.is_medium: n/grid_every позиций,
-    поровну по частям); L2-L3 - comb_cfd / comb_cfd3d на 12 вариантах отбора comb_l0_debug_results.json;
+  * размеры сеток L1 и пробы - генератор comb_cfd по каждой позиции входов l1_inputs_KV-3_from_parts.json (решение
+    владельца 04.12.2026: вход L1 - отбор по полным частям L0 v2; ячейки на каждой нагрузке, труба, ячейка 100 % на
+    medium; какие позиции считают medium - comb_l1.is_medium: n/grid_every позиций, поровну по частям); L2-L3 -
+    comb_cfd / comb_cfd3d на 12 вариантах отбора comb_l0_debug_results.json;
   * время части L1 - модель пула comb_l1 (simulate_shard: medium первыми, ячейки 100 -> 50 -> 30 %, труба после своей
     ячейки 100 %) на 64 процессах c7a.16xlarge и на 32 физических ядрах запасного c7i.16xlarge (--workers cores);
     сторож машины - у каждой части свой (max_min задачи), comb_l1 --machine-min не начинает кейс после срока;
@@ -25,8 +26,17 @@ defaults и jobs; блоки estimate, pending_jobs, merge, criteria, plan_check
     (MaxPrice × (сторож + 10 мин)), её считает runner.py plan;
   * S3 0,023 долл./ГБ·мес, передача 0,09 долл./ГБ, gp3 0,08 долл./ГБ·мес, IPv4 0,005 долл./ч - Price List AWS
     (routes/gtu/platform/batch/aws_rates.toml).
+Ворота L1 (пакеты jobs_l1_probe.json и jobs_l1.json): вердикт пакета калибровки Sandia D v2 «L1 разрешён»
+(sandiaD_check.py) - l1_gate.py, код 0; на машине - первая строка команды (не прошли ворота - задача кончается кодом
+ворот до первого кейса), в сессии - до runner.py run. Код и вход закреплены суммами sha256: первая строка
+container_setup сверяет их с клоном ветки (как у пакетов воронки двигателя) - после правки закреплённого файла пакет
+пересобрать. Собирать в чистой копии HEAD (git worktree add --detach), чтобы суммы были суммами закоммиченного кода.
+Вердикт v2 привязан к sha256 всего jobs_calib_v2.json (в нём и plan_check с расходом из ledger.jsonl): после прогона v2
+этот файл не пересобирать - смету и пакеты L1 обновлять --only l1_probe,l1; пересборка calib_v2 (в том числе по
+умолчанию, без --only) отказывает, пока в calib_aws/ лежит вердикт по нынешним байтам файла (--force-calib-v2 - снять
+отказ, после этого вердикт пересчитать: иначе ворота L1 - код 63).
 AWS не вызывается. Запуск: python make_jobs_l123.py [--smoke-dir <папка кейсов обкатки>] [--only l1_probe,l1]
-[--inputs l1_inputs_KV-3.json] [--l1-shards 25]
+[--inputs l1_inputs_KV-3_from_parts.json] [--l1-shards 25] [--gate-verdict <вердикт v2>] [--force-calib-v2]
 """
 import argparse, glob, json, math, os, re, statistics, subprocess, sys, tempfile
 
@@ -37,7 +47,7 @@ RUNNER = os.path.join(GTU, "platform", "aws", "runner.py")
 LEDGER = os.path.join(GTU, "platform", "aws", "ledger.jsonl")
 SMOKE = os.path.join(HERE, "comb_l1_smoke_results.json")
 BUDGET = os.path.join(HERE, "comb_budget_results.json")
-DATE = "2026-12-03"
+DATE = "2026-12-04"
 sys.path.insert(0, HERE)
 
 IMG = "opencfd/openfoam-default:2512"      # Docker Hub: тег 2512 от 23.01.2026, 0,48 ГБ (запрос API 14.11.2026)
@@ -119,7 +129,22 @@ def money(machine_hours, gb_out, disk_gb, months=3.0):
                 total_expected=sp + disk + ip + s3 + tr, total_planning=pl + disk + ip + s3 + tr)
 
 
-L1_INPUTS = os.path.join(HERE, "l1_inputs_KV-3.json")
+# вход L1 - решение владельца 04.12.2026 (README трека, «Решения 04.12.2026»): отбор по полным частям L0 v2 (prepare_l1.py
+# «из частей», прогон ee95). Прежний вход по итогам слияния - L1_INPUTS_MERGED: в пакеты не идёт, для сравнения
+L1_INPUTS = os.path.join(HERE, "l1_inputs_KV-3_from_parts.json")
+L1_INPUTS_MERGED = os.path.join(HERE, "l1_inputs_KV-3.json")
+GATE = "routes/gtu/combustor/l1_gate.py"
+# файлы, чьи sha256 первая строка container_setup сверяет с клоном ветки: код кейса (то же, что comb_l1.code_hash), ворота
+# и сверка Sandia D, которой ворота читают шаблон L1 (sandiaD_check.l1_template / l1_changes); вход - отдельно (pins)
+L1_PINNED_CODE = ("routes/gtu/combustor/comb_l1.py", "routes/gtu/combustor/comb_cfd.py", "routes/gtu/combustor/comb_post.py",
+                  "routes/gtu/combustor/cfd/foam/reactionsGRI", "routes/gtu/combustor/cfd/foam/thermo.compressibleGasGRI",
+                  "routes/gtu/combustor/cfd/foam/radiationProperties", GATE, "routes/gtu/combustor/sandiaD_check.py")
+# проверка сеток входа (blockMesh + checkMesh, OpenFOAM 1912, comb_l1.py --generate-only --grid-every 1; журналы - в
+# scratchpad сессии, как у проверки прежнего входа)
+MESH_CHECKED = {"routes/gtu/combustor/l1_inputs_KV-3_from_parts.json": (
+    "420 позиций - те же геометрия и нагрузки, что у входа по итогам слияния (у общих записей отличаются только why, "
+    "tier, l0_check); его 2 500 кейсов - «Mesh OK.» (04.12.2026); 80 новых позиций - 400 кейсов (ячейки 100/50/30 %, "
+    "труба, medium у каждой) - «Mesh OK.», часть finished = true (04.12.2026)")}
 PROBE_ITERS = dict(cold=1500, hot=7000, write=500)   # проба «до сходимости»: 1500 без химии + 7000 с химией в одном кейсе
 SECOND_ITERS = PROBE_ITERS                            # второй проход несошедшихся - новый пакет с нуля, итерации пробы
 FALLBACK_CORES = 32         # c7i.16xlarge: 64 потока на 32 физических ядрах (SMT); comb_l1 --workers cores берёт 32
@@ -197,11 +222,142 @@ def pack_mb(cells, it):
     return (PACK_BASE_KB + PACK_KB_PER_KCELL * cells / 1000.0 + lg / LOG_GZIP / 1024.0) / 1024.0
 
 
-def pkg_l1(T, mesh, n=500, shards=25, grid_every=10, inputs_rel="routes/gtu/combustor/l1_inputs_KV-3.json",
-           prefix="comb-l1-p", iters=None, probe=False):
+def sha256_file(p):
+    import hashlib
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def l1_pins(inputs_rel):
+    """закреплённые файлы пакета L1 -> {путь от корня: sha256}: код кейса, ворота, сверка Sandia D и вход"""
+    files = {p: sha256_file(os.path.join(REPO, p)) for p in L1_PINNED_CODE}
+    files[inputs_rel] = sha256_file(os.path.join(REPO, inputs_rel))
+    return files
+
+
+def code_check_cmd(files):
+    """первая строка container_setup: sha256 файлов клона ветки против записанных при сборке файла задач - иначе отказ до
+    apt (как у пакетов воронки двигателя, funnel/make_jobs_l23.code_check_cmd)"""
+    pairs = " ".join(f"{sha} {path}" for path, sha in files.items())
+    return ("printf '%s  %s\\n' " + pairs + " | sha256sum --check --strict --quiet - || { echo 'отказ: код или вход L1 в "
+            "клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать "
+            "make_jobs_l123.py --only l1_probe,l1'; exit 1; }")
+
+
+def gate_line(verdict=None):
+    """первая строка команды задачи L1: ворота - вердикт пакета Sandia D v2 (l1_gate.py); не 0 - выход с кодом ворот"""
+    return f"python3 {GATE}" + (f" --verdict {verdict}" if verdict else "") + " --out \"$GTU_OUT/_l1_gate.json\" || exit $?"
+
+
+def build_info():
+    """откуда собран файл задач: коммит HEAD копии и файлы, отличные от него (чистая копия HEAD - список пуст)"""
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, timeout=60)
+        st = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=REPO, capture_output=True,
+                            text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if head.returncode or st.returncode:
+        return None
+    return dict(head=head.stdout.strip(), differs_from_head=[ln[3:] for ln in st.stdout.splitlines()],
+                note="файлы копии, отличные от HEAD при сборке (чистая копия HEAD - пусто); суммы закреплённых файлов - "
+                     "input.code_sha256: после коммита совпадают с веткой, если эти файлы закоммичены в этом виде")
+
+
+def gates_l1(inputs_rel, files, gate_verdict=None, probe=False):
+    """блок ворот пакета L1 (для людей и сессии с ключами; раннер его не читает)"""
+    import l1_gate as G
+    pc = G.plan_case_changes()
+    exp = G.expected()
+    g = dict(
+        rule="все пункты - до runner.py run --live; ворота Sandia D v2 и суммы кода проверяются ещё и на машине",
+        code=dict(check="первая строка container_setup: sha256sum --check по input.code_sha256 (код кейса, ворота, сверка "
+                        "Sandia D, вход) - при расхождении отказ до apt (код задачи 20, причина - _container_setup.log)",
+                  need="закоммитить и запушить в ветку файлы input.code_sha256 в этом виде; правка любого из них "
+                       "(comb_cfd.py по L1_changes_needed, sandiaD_check.py, l1_gate.py, вход) - пересобрать "
+                       "make_jobs_l123.py --only l1_probe,l1 в чистой копии HEAD"),
+        sandiaD_v2=dict(
+            decision="решение владельца 04.12.2026 (README трека, «Решения 04.12.2026»): калибровка Sandia D v2 - весь "
+                     "план (25 кейсов); не пройдёт - разбор моделей (сетка ×4, модели турбулентности), L1 не запускать",
+            verdict_file=gate_verdict or (f"{os.path.relpath(G.VERDICT_GLOB, REPO)} с plan.file {G.PLAN_REL} "
+                                          f"(sandiaD_check.py --run-dir <прогон v2> --plan {G.PLAN_REL}); закоммитить "
+                                          f"в ветку до run - машина читает клон"),
+            pass_if="план v2 посчитан весь (у каждого кейса плана результаты, у обязательных - вердикт «проходит» или "
+                    "«не проходит»; иначе код 65) и package.L1_allowed (вердикт «L1 разрешён»): хоть один кейс проходит "
+                    "критерии jobs_calib.json -> criteria.sandiaD и ворота здоровья, ни один пункт не в допуске ISAT "
+                    "(sandiaD_check.package_verdict)",
+            file_valid_if=["схема sandiaD_check/2, статус «сверено»",
+                           f"plan.sha256 = sha256 {G.PLAN_REL} в клоне",
+                           f"суть критериев = {exp['criteria_core_sha256'][:16]}... (jobs_calib.json, записаны до прогона)",
+                           "code.sha256 = sha256 sandiaD_check.py в клоне (вердикт посчитан тем кодом, что в ветке)",
+                           "вердикт пакета, пересчитанный по кейсам файла, совпал с записанным",
+                           "полнота плана (package.plan), пересчитанная по кейсам файла, совпала с записанной"],
+            plan_file_after_v2=(f"{G.PLAN_REL} после прогона v2 не пересобирать (вердикт привязан к sha256 всего файла, "
+                                "в нём plan_check с расходом): смета и пакеты L1 - --only l1_probe,l1"),
+            check_before_run=f"python3 {G.rel(G.__file__)}" + (f" --verdict {gate_verdict}" if gate_verdict else "")
+                             + " - код 0",
+            on_machine=f"первая строка команды каждой задачи: {gate_line(gate_verdict)}",
+            exit_codes={str(k): v for k, v in G.CODES.items()},
+            state_at_build=None),
+        template=dict(
+            rule="вариант допущенного кейса (C1, горение, химия) должен совпасть с шаблоном L1 comb_cfd.py "
+                 "(sandiaD_check.l1_changes по comb_cfd.py клона); не совпал - код ворот 62: comb_cfd.py по "
+                 "L1_changes_needed НЕ правится в этом выпуске (задача 04.12.2026), правка - отдельно, затем пересборка "
+                 "пакетов L1 (сумма comb_cfd.py закреплена) и смета заново (химия tight - estimate.chem_tight_whatif)",
+            current=pc["template"], plan_cases_ready_as_configured=pc["ready_as_configured"],
+            plan_cases_need_changes=pc["need_changes"], plan_cases=len(pc["cases"]),
+            by_case={r["case"]: r["L1_changes_needed"] for r in pc["cases"]},
+            note=("допуск к L1 требует кейса без пунктов в допуске ISAT; у химии tdac (ISAT 0,003) итог fdab - 9 таких "
+                  "пунктов, поэтому допущенный кейс вероятнее с химией tight - тогда правка шаблона нужна при любом C1 и "
+                  "горении (оценка, не результат v2)")))
+    try:
+        st = G.evaluate(None if not gate_verdict else [os.path.join(REPO, gate_verdict)])
+        g["sandiaD_v2"]["state_at_build"] = dict(code=st["code"], status=st["status"], reason=st.get("reason"),
+                                                 ignored=[x["file"] for x in st.get("ignored", [])])
+    except Exception as ex:                         # noqa: BLE001 - состояние при сборке - справка, не ворота
+        g["sandiaD_v2"]["state_at_build"] = dict(error=f"{type(ex).__name__}: {str(ex)[:200]}")
+    if not probe:
+        g["probe"] = ("проба сошлась: jobs_l1_probe.json -> criteria (merge_l1.py -> comb_l1_probe_KV-3_results.json); не "
+                      "сошёлся хоть один - правка шаблона, не пакет (README камеры, «Критерии прохода», п. 3); проверяет "
+                      "сессия, не машина")
+    return g
+
+
+def chem_tight_whatif(T, rows, it, ratio, basis):
+    """если L1 придётся считать с химией tight (кейс Sandia D, допущенный к L1, - tight): цена итерации с химией × ratio
+    (оценка порядка - проба 1912, предварительно); кейс - одно ядро, как в этом пакете"""
+    tc, th = T["cold_s_per_cell_iter"], T["hot_s_per_cell_iter"]
+    now = lambda c: c * (it["cold"] * tc + it["hot"] * th)
+    tight = lambda c: c * (it["cold"] * tc + it["hot"] * th * ratio)
+    cells = [c for r in rows for c in r["cells"]] + [r["liner"] for r in rows]
+    med = [r["medium"] for r in rows if r.get("medium")]
+    core_now = sum(now(c) for c in cells) / 3600.0
+    core_tight = sum(tight(c) for c in cells) / 3600.0
+    longest = max(tight(c) for c in cells)
+    mh_lower = core_tight / VCPU
+    return dict(
+        ratio_hot_iteration=ratio, basis=basis, iterations=it,
+        core_hours_coarse=dict(as_built=core_now, tight=core_tight),
+        longest_coarse_case_h_one_core=longest / 3600.0,
+        longest_medium_case_h_one_core=(max(tight(c) for c in med) / 3600.0) if med else None,
+        machine_hours_lower_bound=mh_lower, usd_lower_bound_expected=mh_lower * PRICE["expected"],
+        fits_one_core_per_case=1.5 * longest / 60.0 + SETUP_MIN + UPLOAD_MIN <= 720,
+        note=("не в сумме пакета; ядро-часы - кейсы coarse (без medium); машино-часы - ЦП/64 без пути и подготовки "
+              "(нижняя граница). Самый долгий кейс на одном ядре дольше сторожа 720 мин - при химии tight схема «кейс = "
+              "ядро» не годится: нужна правка comb_l1/comb_cfd (например, цепочка tdac -> tight с последней записи, как в "
+              "калибровке v2, или разбиение кейса по процессам) и новая смета - решение после вердикта v2"))
+
+
+def pkg_l1(T, mesh, n=500, shards=25, grid_every=10, inputs_rel="routes/gtu/combustor/l1_inputs_KV-3_from_parts.json",
+           prefix="comb-l1-p", iters=None, probe=False, gate_verdict=None, chem_ratio=None):
     """пакет L1 по сеткам входов (mesh - l1_mesh): части по позициям (i % shards == k), medium - comb_l1.is_medium;
     время части - модель пула comb_l1 (simulate_shard) на 64 процессах (c7a) и на FALLBACK_CORES (запасной c7i);
-    сторож машины - у каждой части свой"""
+    сторож машины - у каждой части свой. Ворота - вердикт Sandia D v2 (l1_gate.py, первая строка команды), суммы кода и
+    входа - первая строка container_setup; chem_ratio - (отношение цены итерации tight/tdac, основание) для оценки
+    estimate.chem_tight_whatif"""
     import comb_cfd as CF
     import comb_l1 as L1
     tc, th = T["cold_s_per_cell_iter"], T["hot_s_per_cell_iter"]
@@ -234,10 +390,12 @@ def pkg_l1(T, mesh, n=500, shards=25, grid_every=10, inputs_rel="routes/gtu/comb
     case_min = ceil5(1.5 * max_case / 60.0)
     extra = f" --iters {it['cold']},{it['hot']},{it['write']}" if iters else ""
     jobs = [dict(name=f"{prefix}{x['shard']:02d}" if shards > 1 else prefix, max_min=x["max_min"],
-                 command=f"{ROOT_ENV}\npython3 -u routes/gtu/combustor/comb_l1.py --inputs {inputs_rel} --n {n} "
+                 command=f"{ROOT_ENV}\n{gate_line(gate_verdict)}\n"
+                         f"python3 -u routes/gtu/combustor/comb_l1.py --inputs {inputs_rel} --n {n} "
                          f"--shard {x['shard']} --shards {shards} --out \"$GTU_OUT\" --workers cores --grid-every "
                          f"{grid_every} --timeout-min {case_min} --machine-min {x['max_min']}{extra}")
             for x in per_shard]
+    files = l1_pins(inputs_rel)
     mh = sum(SETUP_MIN + x["compute_min_expected"] + UPLOAD_MIN for x in per_shard) / 60.0
     mh_plan = sum(SETUP_MIN + x["compute_min_planning"] + UPLOAD_MIN for x in per_shard) / 60.0
     n_cases = sum(x["cases"] for x in per_shard)
@@ -289,6 +447,7 @@ def pkg_l1(T, mesh, n=500, shards=25, grid_every=10, inputs_rel="routes/gtu/comb
                              "(первые 5 итераций фазы, каждая 250-я, последние 10); сбор раннера скачивает весь префикс"),
                usd=money(mh, gb, 50), usd_planning_hours=money(mh_plan, gb, 50)["total_planning"],
                second_pass_from_scratch=second,
+               chem_tight_whatif=(chem_tight_whatif(T, rows, it, chem_ratio[0], chem_ratio[1]) if chem_ratio else None),
                per_shard=[{k: (round(v, 1) if isinstance(v, float) else v) for k, v in x.items()} for x in per_shard],
                rule="кейс - одно ядро; часть - пул comb_l1 (medium первыми, затем ячейки 100 -> 50 -> 30 %, труба после "
                     "своей ячейки 100 %); время части - модель пула (simulate_shard) на 64 процессах (c7a.16xlarge); "
@@ -296,13 +455,27 @@ def pkg_l1(T, mesh, n=500, shards=25, grid_every=10, inputs_rel="routes/gtu/comb
                     "1,5 × max(пул на 64, пул на 32) + выгрузка, у каждой части свой (max_min задачи); сторож кейса - "
                     "1,5 × самого долгого кейса (medium - вдвое), не дальше срока машины (--machine-min)")
     defaults = dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=50,
-                    max_min=mm_all, container=IMG, container_setup=CSETUP)
+                    max_min=mm_all, container=IMG, container_setup=[code_check_cmd(files)] + list(CSETUP))
+    inp_doc = json.load(open(os.path.join(REPO, inputs_rel), encoding="utf-8"))
+    inp = dict(file=inputs_rel, sha256=files[inputs_rel], fingerprint=inp_doc.get("fingerprint"),
+               schema=inp_doc.get("schema"), k=inp_doc.get("k"), prepare_code_hash=inp_doc.get("prepare_code_hash"),
+               probe_head=(inp_doc.get("probe_head") or {}).get("idx"),
+               decision="решение владельца 04.12.2026 (README трека, «Решения 04.12.2026»): вход пакета L1 - "
+                        "l1_inputs_KV-3_from_parts.json (отбор prepare_l1.py по полным частям L0 v2, прогон ee95)",
+               mesh_checked=MESH_CHECKED.get(inputs_rel, "blockMesh + checkMesh по этому входу не записаны - проверить "
+                                                         "comb_l1.py --generate-only --grid-every 1 до run"),
+               comb_l1_code_hash=L1.code_hash(), code_sha256=files, built_from=build_info(),
+               note="суммы input.code_sha256 сверяет первая строка container_setup; файл задач и эти файлы должны быть в "
+                    "ветке до run (раннер клонирует ветку)")
+    gates = gates_l1(inputs_rel, files, gate_verdict, probe)
     if probe:
-        pk = dict(_comment="Проба уровня 1 (README, «Что сделать до пакета L1», п. 2): головка файла входов - по варианту "
-                           "каждой схемы v2 и деление «каналы», до сходимости на v2512 на одной машине. Раннер берёт только "
-                           "defaults и jobs. Перед запуском: эталон Sandia D пройден (jobs_calib.json), l1_inputs_KV-3.json "
-                           "в ветке. Сгенерировано make_jobs_l123.py.",
-                  defaults=defaults, jobs=jobs,
+        pk = dict(_comment="Проба уровня 1 (README, «Что сделать до пакета L1», п. 2): головка файла входов "
+                           "l1_inputs_KV-3_from_parts.json (решение владельца 04.12.2026) - по варианту каждой схемы v2 и "
+                           "деление «каналы», до сходимости на v2512 на одной машине. Раннер берёт только defaults и jobs. "
+                           "Ворота (gates): вердикт пакета Sandia D v2 «L1 разрешён» - l1_gate.py код 0 (на машине - первая "
+                           "строка команды), суммы кода и входа - первая строка container_setup. Сгенерировано "
+                           "make_jobs_l123.py.",
+                  defaults=defaults, jobs=jobs, input=inp, gates=gates,
                   merge=dict(where="сессия с ключами после run (или collect), Python с cantera==3.2.0",
                              commands=[f"python3 routes/gtu/combustor/merge_l1.py routes/gtu/platform/aws/runs/<run_id> "
                                        f"--inputs {inputs_rel} --out routes/gtu/combustor/comb_l1_probe_KV-3_results.json"],
@@ -319,10 +492,11 @@ def pkg_l1(T, mesh, n=500, shards=25, grid_every=10, inputs_rel="routes/gtu/comb
                   estimate=est)
         return pk
     pk = dict(_comment="Уровень 1 воронки камеры KV-3 (README, «Уровень 1»). Раннер берёт только defaults и jobs (max_min - у "
-                       "каждой части свой). Перед запуском: эталон Sandia D пройден (jobs_calib.json), проба сошлась "
-                       "(jobs_l1_probe.json), l1_inputs_KV-3.json в ветке (prepare_l1.py по итогам слияния уровня 0 v2). "
+                       "каждой части свой). Вход - l1_inputs_KV-3_from_parts.json (решение владельца 04.12.2026). Ворота "
+                       "(gates): вердикт пакета Sandia D v2 «L1 разрешён» - l1_gate.py код 0 (на машине - первая строка "
+                       "команды), суммы кода и входа - первая строка container_setup, проба сошлась (jobs_l1_probe.json). "
                        "Сгенерировано make_jobs_l123.py.",
-              defaults=defaults, jobs=jobs,
+              defaults=defaults, jobs=jobs, input=inp, gates=gates,
               merge=dict(where="сессия с ключами после run (или collect), Python с cantera==3.2.0",
                          commands=[f"python3 routes/gtu/combustor/merge_l1.py routes/gtu/platform/aws/runs/<run_id> --inputs "
                                    f"{inputs_rel} --out routes/gtu/combustor/comb_l1_KV-3_results.json"],
@@ -844,6 +1018,19 @@ def other_packages():
     return out
 
 
+def calib_v2_bound_verdicts():
+    """вердикты v2 (calib_aws/*/sandiaD_check_results.json с plan.file jobs_calib_v2.json), посчитанные по нынешним байтам
+    jobs_calib_v2.json: пересборка файла поменяет его sha256 (plan_check, estimate) - вердикт станет негоден (ворота L1,
+    код 63)"""
+    import l1_gate as G
+    plan_p = os.path.join(REPO, G.PLAN_REL)
+    if not os.path.exists(plan_p):
+        return []
+    sha = G.sha256_file(plan_p)
+    cands, _ = G.load_candidates()
+    return [c["file"] for c in cands if ((c.get("doc") or {}).get("plan") or {}).get("sha256") == sha]
+
+
 PKG_FILES = dict(calib="jobs_calib.json", calib_v2="jobs_calib_v2.json", calib_v2_probe="jobs_calib_v2_probe.json",
                  l1_probe="jobs_l1_probe.json",
                  l1="jobs_l1.json", l2="jobs_l2.json", l3="jobs_l3.json")
@@ -862,11 +1049,22 @@ def main(argv=None):
     ap.add_argument("--grid-every", type=int, default=10)
     ap.add_argument("--calib-v2-parts", type=int, default=8,
                     help="частей (машин) калибровки v2: цепочки (C1, сетка, горение) делятся по ним LPT; не больше 13")
+    ap.add_argument("--gate-verdict", default=None,
+                    help="файл вердикта Sandia D v2 (путь от корня репозитория) для ворот L1; по умолчанию ворота ищут "
+                         "calib_aws/*/sandiaD_check_results.json с планом jobs_calib_v2.json")
+    ap.add_argument("--force-calib-v2", action="store_true",
+                    help="пересобрать jobs_calib_v2.json, хотя по нему уже посчитан вердикт v2 (потом вердикт пересчитать)")
     a = ap.parse_args(argv)
     only = [x.strip() for x in a.only.split(",") if x.strip()]
     bad = set(only) - set(PKG_FILES)
     if bad:
         ap.error(f"неизвестные пакеты: {sorted(bad)}")
+    if "calib_v2" in only and not a.force_calib_v2:
+        bound = calib_v2_bound_verdicts()
+        if bound:
+            ap.error(f"jobs_calib_v2.json - план посчитанного v2 (вердикт {', '.join(bound)}): пересборка поменяет его "
+                     "sha256 (plan_check, estimate), и ворота L1 сочтут вердикт негодным (код 63). Смета и пакеты L1 - "
+                     "--only l1_probe,l1; пересобрать план всё же - --force-calib-v2, затем пересчитать вердикт")
     T = smoke_timing(a.smoke_dir)
     if a.smoke_dir:
         sm = json.load(open(SMOKE, encoding="utf-8")) if os.path.exists(SMOKE) else {}
@@ -881,17 +1079,26 @@ def main(argv=None):
             n1 = a.l1_n or len(data["entries"])
             mesh = l1_mesh(a.inputs, a.grid_every, n1)
             npb = a.probe_n or (data.get("probe_head") or {}).get("n")
-        else:                                                   # нет входов - средние сетки отладки v1 (как раньше)
-            n1, npb = a.l1_n or 500, a.probe_n
-            mesh = dict(file=None, fingerprint=None, rows=_mesh_rows_from_stats(MS, n1, a.grid_every))
+        else:          # без входов пакета нет: задачи читают файл входов, его сумма закреплена (средние сетки v1 - не пакет)
+            ap.error(f"нет входов L1 {inp_rel} (prepare_l1.py); смета по средним сеткам - _mesh_rows_from_stats")
+        tm = v2_timing()
+        sm = tm["same_machine"]
+        chem_ratio = (sm["tight_over_tdac_iters_2_14"],
+                      dict(file=sm["file"], field="same_machine.tight_over_tdac_iters_2_14 (make_jobs_l123.v2_timing)",
+                           tdac_s_per_iter=sm["tdac_s_per_iter_iters_2_14"], tight_s_per_iter=sm["tight_s_per_iter_iters_2_14"],
+                           note="одна машина (apt-1912, общая, под нагрузкой), кейс Sandia D m1, итерации 2-14, таблица ISAT "
+                                "ещё росла - предварительно, ошибка в обе стороны; отношение для пламени камеры KV не мерено"))
+        if a.gate_verdict and not os.path.exists(os.path.join(REPO, a.gate_verdict)):
+            ap.error(f"--gate-verdict {a.gate_verdict}: нет файла (путь от корня репозитория)")
         if "l1" in only:
-            pk["l1"] = pkg_l1(T, mesh, n1, a.l1_shards, a.grid_every, inp_rel)
+            pk["l1"] = pkg_l1(T, mesh, n1, a.l1_shards, a.grid_every, inp_rel, gate_verdict=a.gate_verdict,
+                              chem_ratio=chem_ratio)
         if "l1_probe" in only:
             if not npb:
                 ap.error("нет головки пробы во входах (probe_head) - задать --probe-n")
             pmesh = dict(mesh, rows=mesh["rows"][:npb])
             pk["l1_probe"] = pkg_l1(T, pmesh, npb, 1, a.grid_every, inp_rel, prefix="comb-l1-probe", iters=PROBE_ITERS,
-                                    probe=True)
+                                    probe=True, gate_verdict=a.gate_verdict, chem_ratio=chem_ratio)
     if "calib" in only:
         pk["calib"] = pkg_calib(T)
     if "calib_v2" in only:
@@ -944,10 +1151,15 @@ def main(argv=None):
     total_upper = spent + comb_upper + other_upper
     stops = [
         "0. Перед всем: runner.py plan каждого файла (сделано - plan_check), ветка запушена, ledger.jsonl закоммичен",
-        "1. jobs_calib.json (Sandia D): не прошёл критерии - стоп, разбор моделей; уровень 1 не запускается",
-        "1а. jobs_l1_probe.json (головка входов: по варианту каждой схемы v2 и деление «каналы») до сходимости на v2512: "
-        "не сошёлся хоть один - правка шаблона, не пакет",
-        "2. jobs_l1.json: до запуска prepare_l1.py по итогам слияния уровня 0 v2 (l1_inputs_KV-3.json в ветке); после - "
+        "1. jobs_calib.json (Sandia D v1, прогон fdab): не прошёл - L1 не разрешён. jobs_calib_v2_probe.json и "
+        "jobs_calib_v2.json (Sandia D v2, весь план, решение владельца 04.12.2026): вердикт пакета sandiaD_check.py --plan "
+        "jobs_calib_v2.json в calib_aws/<прогон>/ в ветке; ворота L1 - l1_gate.py код 0 («L1 разрешён», вариант совпадает с "
+        "шаблоном comb_cfd.py); код 65 - v2 посчитан не весь (досчитать, L1 не запускать); код 61 - разбор моделей (сетка ×4, "
+        "модели турбулентности), уровень 1 не запускается; код 62 - правка comb_cfd.py по L1_changes_needed, пересборка "
+        "пакетов L1 и смета заново; jobs_calib_v2.json после прогона v2 не пересобирать (вердикт привязан к его sha256)",
+        "1а. jobs_l1_probe.json (головка входов l1_inputs_KV-3_from_parts.json: по варианту каждой схемы v2 и деление "
+        "«каналы») до сходимости на v2512: не сошёлся хоть один - правка шаблона, не пакет",
+        "2. jobs_l1.json: вход l1_inputs_KV-3_from_parts.json (решение владельца 04.12.2026) в ветке; после - "
         "merge_l1.py: полнота 500/500, флаги сверки Cantera < 10 % вариантов, сходимость > 70 % кейсов; иначе - стоп "
         "(разбор; второй проход несошедшихся - новый пакет с нуля, смета - estimate.second_pass_from_scratch)",
         "3. отчёт раннера после каждых 500 долл. общего расхода - решение владельца о продолжении",
@@ -960,8 +1172,8 @@ def main(argv=None):
                method="машино-часы × цена спота c7a.16xlarge + диск + IPv4 + хранение S3 + передача; верхняя граница - "
                       "прогноз runner.py plan (MaxPrice × (сторож + 10 мин)); другие пакеты - их поля estimate",
                software=f"python {sys.version.split()[0]}; runner.py plan", date=DATE,
-               status="смета - оценка; эталон Sandia D поставлен на AWS 03.12.2026 (итог не получен), пакеты уровней 1-3 "
-                      "не запускались",
+               status="смета - оценка; эталон Sandia D v1 (прогон fdab) не прошёл, калибровка v2 (jobs_calib_v2*.json) "
+                      "поставлена на AWS, вердикта v2 нет; пакеты уровней 1-3 не запускались",
                inputs=[dict(file="routes/gtu/combustor/comb_l1_smoke_results.json", field="timing", used=dict(
                    cold=T["cold_s_per_cell_iter"], hot=T["hot_s_per_cell_iter"])),
                        dict(file="routes/gtu/platform/aws/ledger.jsonl", field="израсходовано (строка plan)", used=spent),

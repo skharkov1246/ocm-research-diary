@@ -21,7 +21,12 @@ AWS = os.path.join(HERE, "l0_aws_v2")
 MAIN = os.path.join(AWS, "comb_l0v2_KV-3_n524288_results.json")
 B0 = os.path.join(AWS, "comb_l0v2_KV-3_n131072_b0_results.json")
 B2 = os.path.join(AWS, "comb_l0v2_KV-3_n131072_b2_results.json")
-INPUTS = os.path.join(HERE, "l1_inputs_KV-3.json")
+INPUTS = os.path.join(HERE, "l1_inputs_KV-3_from_parts.json")     # вход пакетов L1 (решение владельца 04.12.2026)
+INPUTS_MERGED = os.path.join(HERE, "l1_inputs_KV-3.json")          # прежний вход по итогам слияния (для сравнения)
+# закреплённый код пакетов L1 - явным списком (не через make_jobs_l123.L1_PINNED_CODE): код кейса, ворота, сверка Sandia D
+L1_PINNED_CODE_EXPECTED = {"routes/gtu/combustor/" + f for f in (
+    "comb_l1.py", "comb_cfd.py", "comb_post.py", "cfd/foam/reactionsGRI", "cfd/foam/thermo.compressibleGasGRI",
+    "cfd/foam/radiationProperties", "l1_gate.py", "sandiaD_check.py")}
 
 
 # --------------------------------------------------------------------------- отбор по ярусам (FIXTURE)
@@ -168,17 +173,46 @@ def test_pkg_l1_and_probe_FIXTURE():
     assert pe["mesh"]["medium_positions"] == [0] and pe["critical_path_case"] == "medium"
     assert abs(pe["critical_path_s"] - max(10000, rows[5]["cells"][0] + 3000) * per_cell) < 1e-6
     assert pe["cases"] == 6 * 4 + 1
+    # ворота Sandia D v2 и суммы кода (решение владельца 04.12.2026): первая строка команды - l1_gate.py, первая строка
+    # container_setup - sha256sum --check по input.code_sha256; вход по умолчанию - l1_inputs_KV-3_from_parts.json
+    for p in (pk, pr):
+        assert p["input"]["file"] == "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json"
+        files = p["input"]["code_sha256"]
+        assert set(files) == L1_PINNED_CODE_EXPECTED | {p["input"]["file"]}
+        cs = p["defaults"]["container_setup"]
+        assert cs[0].startswith("printf ") and "sha256sum --check --strict" in cs[0] and cs[1:] == MJ.CSETUP
+        assert all(f"{sha} {path}" in cs[0] for path, sha in files.items())
+        for j in p["jobs"]:
+            lines = j["command"].split("\n")
+            assert lines[0] == MJ.ROOT_ENV and lines[1] == MJ.gate_line() and lines[2].startswith("python3 -u ")
+            assert lines[1].startswith("python3 routes/gtu/combustor/l1_gate.py") and lines[1].endswith("|| exit $?")
+        g = p["gates"]
+        assert {"code", "sandiaD_v2", "template"} <= set(g) and ("probe" in g) == (p is pk)
+        assert g["sandiaD_v2"]["exit_codes"]["0"].startswith("L1 разрешён")
+        assert len(g["template"]["by_case"]) == g["template"]["plan_cases"] == 25
+    v = MJ.pkg_l1(T, dict(mesh, rows=rows[:6]), n=6, shards=1, prefix="comb-l1-probe", iters=MJ.PROBE_ITERS, probe=True,
+                  gate_verdict="routes/gtu/combustor/calib_aws/FIXTURE/sandiaD_check_results.json")
+    assert "--verdict routes/gtu/combustor/calib_aws/FIXTURE/sandiaD_check_results.json --out" in v["jobs"][0]["command"]
+    w = MJ.pkg_l1(T, dict(mesh, rows=rows[:6]), n=6, shards=1, prefix="comb-l1-probe", iters=MJ.PROBE_ITERS, probe=True,
+                  chem_ratio=(10.0, "FIXTURE"))
+    wi = w["estimate"]["chem_tight_whatif"]
+    hot, cold = 7000 * 2.8e-4, 1500 * 5e-5                                   # FIXTURE: итерации пробы и цены выше
+    assert wi["ratio_hot_iteration"] == 10.0 and pr["estimate"]["chem_tight_whatif"] is None
+    assert wi["core_hours_coarse"]["tight"] == pytest.approx(
+        sum(c * (cold + 10.0 * hot) for r in rows[:6] for c in r["cells"] + [r["liner"]]) / 3600)
+    assert wi["longest_coarse_case_h_one_core"] == pytest.approx(rows[5]["cells"][0] * (cold + 10.0 * hot) / 3600)
 
 
 # --------------------------------------------------------------------------- файлы каталога
-def _inputs():
-    if not os.path.exists(INPUTS):
-        pytest.skip("l1_inputs_KV-3.json не собран (prepare_l1.py)")
-    return json.load(open(INPUTS, encoding="utf-8"))
+def _inputs(path=INPUTS):
+    if not os.path.exists(path):
+        pytest.skip(f"{os.path.basename(path)} не собран (prepare_l1.py)")
+    return json.load(open(path, encoding="utf-8"))
 
 
-def test_inputs_file_v2_consistent():
-    d = _inputs()
+@pytest.mark.parametrize("path", [INPUTS, INPUTS_MERGED], ids=["from_parts", "merged"])
+def test_inputs_file_v2_consistent(path):
+    d = _inputs(path)
     assert d["schema"] == P.SCHEMA_V2 and d["k"] == len(d["entries"]) == sum(d["quotas"].values())
     assert d["l0_check"]["ok"] == d["k"] and not d["l0_check"]["problems"]
     assert d["l0_check"]["max_rel_diff"] <= P.CHECK_FAIL and d["l0_check"]["floor_ppm"] == P.PPM_FLOOR
@@ -222,15 +256,28 @@ def test_inputs_file_v2_consistent():
 
 
 def test_jobs_probe_and_l1_match_inputs():
+    import make_jobs_l123 as MJ
     d = _inputs()
+    rel = "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json"
     for f, n, shards in (("jobs_l1_probe.json", d["probe_head"]["n"], 1), ("jobs_l1.json", d["k"], 25)):
         p = os.path.join(HERE, f)
         if not os.path.exists(p):
             pytest.skip(f"{f} не собран (make_jobs_l123.py)")
         j = json.load(open(p, encoding="utf-8"))
         assert len(j["jobs"]) == shards and j["plan_check"]["exit_code"] == 0
-        assert all(f"--n {n} " in x["command"] and "l1_inputs_KV-3.json" in x["command"] for x in j["jobs"])
-        assert j["estimate"]["mesh"]["inputs_fingerprint"] == d["fingerprint"]
+        assert all(f"--n {n} " in x["command"] and f"--inputs {rel} " in x["command"] for x in j["jobs"])
+        assert j["estimate"]["mesh"]["inputs_fingerprint"] == d["fingerprint"] == j["input"]["fingerprint"]
+        assert j["estimate"]["mesh"]["source"] == rel and j["input"]["file"] == rel
+        assert all(x["command"].split("\n")[1].startswith("python3 routes/gtu/combustor/l1_gate.py") for x in j["jobs"])
+        # закреплённые суммы = файлы этой копии (после коммита - ветки): иначе пакет пересобрать
+        files = j["input"]["code_sha256"]
+        assert set(files) == L1_PINNED_CODE_EXPECTED | {rel}
+        for path, sha in files.items():
+            assert MJ.sha256_file(os.path.join(MJ.REPO, path)) == sha, f"{path}: сумма не та - пересобрать {f}"
+        assert j["defaults"]["container_setup"][0] == MJ.code_check_cmd(files)
+        import comb_l1 as L1
+        assert j["input"]["comb_l1_code_hash"] == L1.code_hash()
+        assert j["estimate"]["chem_tight_whatif"]["ratio_hot_iteration"] > 1
 
 
 # --------------------------------------------------------------------------- медленные: пересчёт по индексу
