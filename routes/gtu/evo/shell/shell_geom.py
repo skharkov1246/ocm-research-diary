@@ -45,16 +45,22 @@ def heightfield(p, variant, res="draft", geo=None):
         D, W = S.segments_distance_grid(z, s, geo["segs"], reach, period_y=2 * math.pi * R_ref)
         prof_r = S.rib_profile(D, 0.5 * np.maximum(W, 1e-4), p["rib_fillet"])
         h = np.where(np.isfinite(D), p["rib_h"] * prof_r, 0.0)
-    # площадки опор (бобышки цапф и тяги): R 0,07 м, высота 0,04 м, скругление 0,03 м (оценка)
+    # площадки опор (бобышки цапф и тяги): полка boss_r, высота boss_h (гены; у генома прежней длины — R 0,07 м, высота
+    # 0,04 м, SM.GENE_DEFAULTS), скругление SM.BOSS_FILLET = 0,03 м (оценка)
+    g = dict(SM.GENE_DEFAULTS, **{k: p[k] for k in SM.GENE_DEFAULTS if k in p})
     pads = []
     for (zm, sm, _, _) in geo["mounts"]:
-        pads.append((zm, sm, zm, sm, 0.14))
-    Dp, _ = S.segments_distance_grid(z, s, pads, 0.12, period_y=2 * math.pi * R_ref)
-    hp = np.where(np.isfinite(Dp), 0.04 * S.rib_profile(Dp, 0.07, 0.03), 0.0)
+        pads.append((zm, sm, zm, sm, 2.0 * g["boss_r"]))
+    Dp, _ = S.segments_distance_grid(z, s, pads, g["boss_r"] + SM.BOSS_FILLET + 0.02, period_y=2 * math.pi * R_ref)
+    hp = np.where(np.isfinite(Dp), g["boss_h"] * S.rib_profile(Dp, g["boss_r"], SM.BOSS_FILLET), 0.0)
     h = np.maximum(h, hp)
     # кольца жёсткости рам (передняя, задняя, клетка): ring_h × ring_w, то же скругление, что у рёбер
     for zr in (SM.INP["z_fb"], SM.INP["z_rb"], SM.INP["zones"][4]["z0"] + p["hf_span"]):
         hr = p["ring_h"] * S.rib_profile(np.abs(z - zr), 0.5 * p["ring_w"], p["rib_fillet"])
+        h = np.maximum(h, hr[:, None])
+    # опорное кольцо в плоскости цапф (гены mring, mring_h, mring_w; план, п. 13): то же сечение и скругление, что у колец рам
+    if g["mring"] == "есть":
+        hr = g["mring_h"] * S.rib_profile(np.abs(z - geo["minfo"]["z_side"]), 0.5 * g["mring_w"], p["rib_fillet"])
         h = np.maximum(h, hr[:, None])
     # концы: рельеф гаснет у фланцев (2 см)
     fade = S.smoothstep5(np.minimum(z, z[-1] - z) / 0.02)[:, None]
@@ -120,8 +126,9 @@ def _cage(p, geo):
 def _mount_pins(p, geo, hf):
     prof = geo["prof"]
     out = []
+    boss_h = p.get("boss_h", SM.GENE_DEFAULTS["boss_h"])
     for (zm, sm, _, _), th in zip(geo["mounts"], geo["minfo"]["th"]):
-        r0 = float(np.interp(zm, prof["z"], prof["r_o"])) + 0.03
+        r0 = float(np.interp(zm, prof["z"], prof["r_o"])) + 0.75 * boss_h       # цапфа — из бобышки (0,03 м при высоте 0,04)
         e = np.array([math.cos(th), math.sin(th), 0.0])
         P = np.array([e * r0 + [0, 0, zm], e * (r0 + 0.12) + [0, 0, zm]])
         out.append(M.tube(P, 0.045, n_sides=16))

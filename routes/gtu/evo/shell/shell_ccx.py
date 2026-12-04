@@ -34,6 +34,8 @@ STRUT_R, FINGER; жёсткие связи (ROTOR, SPIDER, PATCH) — отдел
 против своей; сверка с дешёвой моделью.
 
   python3 shell_ccx.py --merged merged_V.json --uid <uid> --variant V [--mesh coarse|fine] [--mounts rear_lat] --out DIR
+        [--static-E cold|hot] [--no-static-z] [--pad-bc clamp|pin] [--hot-fit]   (ревью 04.12.2026: основа E статики — по
+        умолчанию 20 °C, как частоты без PERTURBATION; шаг k_z; цапфа-шарнир; шпонка, подогнанная по горячему)
   python3 shell_ccx.py --reference "литой с фланцами" --variant оболочка --out DIR
   python3 shell_ccx.py --canonical --out DIR          (проверка элемента: гладкий цилиндр против формулы Доннелла)
   python3 shell_ccx.py --batch verify_elites.json --part K --n-parts N --workers W --threads T --mesh fine --out DIR
@@ -58,13 +60,16 @@ import shell_model as SM  # noqa: E402
 MESH = dict(coarse=dict(nz=56, nt=96, sub=3), fine=dict(nz=120, nt=240, sub=2))
 # Жёсткие связи — не детали: E ≫ стали, плотность 1 кг/м³ (масса пренебрежима).
 STIFF = dict(E=2.0e13, nu=0.3, rho=1.0, alpha=13e-6)    # паук горячей части: через его α задаётся рассогласование dr_hot
-STIFF0 = dict(STIFF, alpha=0.0)                         # ротор: без теплового расширения — иначе ротор между ступицами
-#   разной температуры даёт E·α·ΔT ≈ 34 ГПа в жёсткой связи (план 03.12.2026, п. 1.5)
-# Материалы жёстких связей (E 2·10¹³ Па, ρ 1 кг/м³) по наборам. Опыт c028 (грубая сетка, шаг 1) — README к коду в run():
-#   ROTOR — STIFF0 (α = 0): убирает 16 ГПа в роторе; паук ступицы — STIFF (α 13·10⁻⁶ ≈ корпус подшипника: его рост
-#   (T_hub − 20)·r_hub входит в рассогласование стоек быстрой модели, strut_frame); паук горячей части — STIFF (через его α
-#   задаётся dr_hot); пятна крепления — α материала стенки (обечайки) по T: пятно — часть корня стойки на стенке и растёт
-#   вместе с ней. При α = 0 жёсткое пятно не даёт стенке расширяться — ложное усилие в стойках и пальцах (FINGER ×2,3).
+STIFF0 = dict(STIFF, alpha=0.0)                         # ротор: без теплового расширения (план 03.12.2026, п. 1.5)
+# Материалы жёстких связей (E 2·10¹³ Па, ρ 1 кг/м³) по наборам. Опыт c028 (грубая сетка, determinate, шаг 1; напряжения
+# STRUT_F / STRUT_R / FINGER, МПа): все связи α 13·10⁻⁶ (прежний генератор) — 264 / 538 / 844; по плану α = 0 у ротора,
+# пятен и паука ступиц — 192 / 1597 / 1979 (жёсткое пятно не даёт стенке расширяться, паук — ступице: ложное усилие);
+# принято ниже — 305 / 589 / 985; то же с ротором α 13·10⁻⁶ — 260 / 580 / 986.
+#   ROTOR — STIFF0 (план); паук ступицы — STIFF (α 13·10⁻⁶ ≈ корпус подшипника: его рост (T_hub − 20)·r_hub входит в
+#   рассогласование стоек быстрой модели, strut_frame); паук горячей части — STIFF (через его α задаётся dr_hot); пятна
+#   крепления — α материала стенки (обечайки) по T: пятно — часть корня стойки и растёт вместе со стенкой.
+#   Жёсткий ротор связывает ступицы: при пауке ступиц с α 13·10⁻⁶ в нём 16 ГПа (ротор STIFF) и 22 ГПа (STIFF0) «нефизично»,
+#   при α = 0 у пауков — 55 МПа, но тогда ложное усилие в стойках; нужна плавающая задняя опора ротора (открытый вопрос).
 RIGID_MAT = dict(ROTOR="STIFF0", SPIDER_HUB="STIFF", SPIDER_HOT="STIFF", PATCH="PATCHW / PATCHS (α стенки / обечайки)")
 
 # Схемы крепления двигателя в пакете: какие направления держит пятно опоры (x — поперёк, y — вертикаль, z — ось).
@@ -76,6 +81,12 @@ _MOUNT_SCHEMES_LOCAL = {
 }
 MOUNT_SCHEMES = getattr(SM, "MOUNT_SCHEMES", _MOUNT_SCHEMES_LOCAL)
 MOUNTS_DEFAULT = getattr(SM, "MOUNTS_DEFAULT", "rear_lat")
+# связи, запирающие тепловой рост (shell_model.MOUNT_THERMAL_LOCK): hot_fit=True — свободны в шаге 1, закреплены в шагах 2–5
+THERMAL_LOCK = getattr(SM, "MOUNT_THERMAL_LOCK", {"rear_lat": dict(MR="x"), "determinate": {}, "both_x": dict(MB="x")})
+PAD_BCS = getattr(SM, "PAD_BCS", ("clamp", "pin"))
+PAD_BC_DEFAULT = getattr(SM, "PAD_BC_DEFAULT", "clamp")
+PIN_PADS = ("MA", "MB")    # цапфы: при pad_bc = pin — *RIGID BODY, поворот вокруг поперечной оси x свободен; MR — защемлена
+STATIC_E = ("cold", "hot")  # основа E шагов жёсткости: cold — 20 °C (как шаг частот без PERTURBATION), hot — T шага 1
 
 SLEEVE_T = 0.008           # м, обечайка картриджа (как в быстрой модели: m_cart_case, кольца рам картриджа — 8 мм)
 SLEEVE_MAT = "ti64"        # её материал (быстрая модель: ρ 4430, E при 300 °C)
@@ -87,22 +98,14 @@ F_COVER_FACTOR = 1.1       # f_cover = 1,1 · верх самой высокой
 
 # Полосы отстройки (решение владельца 03.12.2026, окно с вариантами «Полоса отстройки ±15 %»): ни одна собственная
 # частота системы не лежит в полосе ±15 % вокруг 1× и 2× частоты вращения каждого ротора и вокруг 50 и 100 Гц.
-# Заменяет прежнее «все частоты ≥ 1,15·f_op» (shell_model.F_MARGIN).
-# TODO: одна точка правды — shell_model.FREQ_BANDS, когда она появится (тогда берётся оттуда, см. freq_bands_table).
-FREQ_BANDS_LOCAL = dict(
-    half_width=0.15,
-    source="решение владельца 03.12.2026 (окно с вариантами): полоса отстройки ±15 %",
-    centers=[
-        dict(name="1× ротор", per_rotor=1.0, source="частота вращения каждого ротора f = n/60 (дисбаланс)"),
-        dict(name="2× ротор", per_rotor=2.0, source="вторая гармоника вращения каждого ротора (несоосность, овальность шеек)"),
-        dict(name="50 Гц", f_Hz=50.0, source="частота сети (генераторный пакет)"),
-        dict(name="100 Гц", f_Hz=100.0, source="вторая гармоника сети и возбуждение от пакета"),
-    ])
+# Заменяет прежнее «все частоты ≥ 1,15·f_op» (shell_model.F_MARGIN). Одна точка правды — shell_model: таблица FREQ_BANDS,
+# полосы freq_bands, запас band_margin (здесь — без расширения на неопределённость модели: ccx — эталон, unc = 1).
 
 # Тип моды по долям энергии (пороги — допущение; порядок проверки — сверху вниз)
 MODE_RULES = dict(rigid=0.75,    # доля энергии движения как жёсткого тела → «двигатель …» (направление — наибольшая доля)
                   hot=0.5,       # доля горячей части → «горячая часть на клетке»
                   rotor=0.5,     # доля ротора → «ротор …» (направление — доля ротора по x, y, z ≥ 0,5)
+                  cart=0.5,      # доля обечайки и внутренних деталей картриджа → «картридж …» (по гармоникам кольца)
                   beams=0.4,     # доля стоек и пальцев → «стойки и пальцы (местная)»
                   case=0.5,      # доля корпуса (стенка + обечайка + внутренние детали + бобышки) → по гармоникам кольца
                   harm=0.5)      # доля гармоники на кольце наибольшей энергии
@@ -114,59 +117,18 @@ STIFF_BEAMS = ("ROTOR", "SPIDER_HUB", "SPIDER_HOT", "PATCH")
 
 # =========================================================================== частоты: полосы отстройки
 def rotor_freqs():
-    """частоты вращения роторов, Гц (KV-3 — один ротор: f_op = n/60)"""
-    fr = SM.INP.get("f_rotors")
-    return [float(f) for f in fr] if fr else [float(SM.INP["f_op"])]
-
-
-def _norm_band_entry(e, hw):
-    if isinstance(e, dict):
-        name = e.get("name") or e.get("label") or ""
-        src = e.get("source") or e.get("src") or ""
-        h = float(e.get("half_width", e.get("hw", hw)))
-        for k in ("per_rotor", "mult", "harmonic", "x_rotor", "order"):
-            if k in e:
-                return dict(name=name, per_rotor=float(e[k]), source=src, half_width=h)
-        for k in ("f_Hz", "Hz", "f", "center_Hz", "fc"):
-            if k in e:
-                return dict(name=name, f_Hz=float(e[k]), source=src, half_width=h)
-    raise ValueError(f"полоса не разобрана: {e!r}")
+    """частоты вращения роторов, Гц (KV-3 — один ротор: f_op = n/60) — shell_model.rotor_freqs"""
+    return SM.rotor_freqs()
 
 
 def freq_bands_table():
-    """(таблица, откуда): shell_model.FREQ_BANDS, если есть и разбирается; иначе FREQ_BANDS_LOCAL"""
-    tab = getattr(SM, "FREQ_BANDS", None)
-    if tab is not None:
-        try:
-            hw = float(tab.get("half_width", getattr(SM, "FREQ_BAND_HALF", 0.15))) if isinstance(tab, dict) else float(
-                getattr(SM, "FREQ_BAND_HALF", 0.15))
-            cent = tab.get("centers", tab.get("bands")) if isinstance(tab, dict) else tab
-            ents = [_norm_band_entry(e, hw) for e in cent]
-            return dict(half_width=hw, centers=ents, source=(tab.get("source", "") if isinstance(tab, dict) else "")), \
-                "shell_model.FREQ_BANDS"
-        except (ValueError, TypeError, AttributeError, KeyError):
-            pass
-    return FREQ_BANDS_LOCAL, "shell_ccx.FREQ_BANDS_LOCAL"
+    """(таблица, откуда): одна точка правды — shell_model.FREQ_BANDS"""
+    return SM.FREQ_BANDS, "shell_model.FREQ_BANDS"
 
 
 def bands_for(f_rotors=None, table=None):
-    """полосы [lo, hi] вокруг центров: per_rotor — для каждого ротора, f_Hz — абсолютные"""
-    f_rotors = rotor_freqs() if f_rotors is None else list(f_rotors)
-    tab = table or freq_bands_table()[0]
-    hw0 = float(tab.get("half_width", 0.15))
-    out = []
-    for e in tab["centers"]:
-        e = _norm_band_entry(e, hw0)
-        hw = e["half_width"]
-        if "per_rotor" in e:
-            for k, fr in enumerate(f_rotors):
-                nm = e["name"] + (f" (ротор {k + 1})" if len(f_rotors) > 1 else "")
-                fc = e["per_rotor"] * fr
-                out.append(dict(name=nm, fc=fc, lo=fc * (1 - hw), hi=fc * (1 + hw), half_width=hw, source=e["source"]))
-        else:
-            fc = e["f_Hz"]
-            out.append(dict(name=e["name"], fc=fc, lo=fc * (1 - hw), hi=fc * (1 + hw), half_width=hw, source=e["source"]))
-    return sorted(out, key=lambda b: b["fc"])
+    """полосы [lo, hi] вокруг центров (shell_model.freq_bands, без расширения на неопределённость модели)"""
+    return SM.freq_bands(f_rotors, unc=1.0, table=table)
 
 
 def cover_target_Hz(f_rotors=None, table=None):
@@ -179,12 +141,8 @@ def band_check(freqs, f_rotors=None, cover_Hz=None, table=None):
     или неполное покрытие (верх какой-то полосы выше cover_Hz — моды выше покрытия не найдены, полоса не проверена)"""
     tab, src = (table, "аргумент") if table else freq_bands_table()
     bands = bands_for(f_rotors, tab)
-    rows = []
-    for k, f in enumerate(freqs):
-        best = min(bands, key=lambda b: abs(f / b["fc"] - 1.0) - b["half_width"])
-        m = abs(f / best["fc"] - 1.0) - best["half_width"]
-        rows.append(dict(mode=k + 1, f_Hz=round(float(f), 3), band=best["name"], fc_Hz=round(best["fc"], 3), margin=round(m, 4),
-                         ok=bool(m >= 0.0)))
+    rows = [dict(mode=k + 1, f_Hz=round(r["f"], 3), band=r["band"], fc_Hz=round(r["fc"], 3), margin=round(r["margin"], 4), ok=r["ok"])
+            for k, r in enumerate(SM.band_margin(freqs, f_rotors, unc=1.0, table=tab))]
     viol = [r for r in rows if not r["ok"]]
     uncovered = [b["name"] for b in bands if cover_Hz is not None and b["hi"] > cover_Hz]
     status = "нарушение" if viol else ("неполное покрытие" if uncovered else "ok")
@@ -333,24 +291,58 @@ def build_model(p, variant, mesh="coarse", canonical=None, cartridge="sleeve"):
     return model
 
 
-def _bc_lines(name, hold):
-    """«xyz» → строки *BOUNDARY для набора N<name>"""
+def _dof_lines(target, hold):
+    """«xyz» → строки *BOUNDARY «target,первая,последняя» (подряд идущие направления — одной строкой)"""
     d = sorted({"xyz".index(c) + 1 for c in hold})
     out, s = [], 0
     while s < len(d):
         e = s
         while e + 1 < len(d) and d[e + 1] == d[e] + 1:
             e += 1
-        out.append(f"N{name},{d[s]},{d[e]}"); s = e + 1
+        out.append(f"{target},{d[s]},{d[e]}"); s = e + 1
     return out
 
 
-def assemble(model, mounts=None, extra_masses=True):
-    """все узлы, элементы, наборы, массы, опоры и нагрузки модели — без записи файла (write_inp форматирует)"""
+def _bc_lines(name, hold):
+    """«xyz» → строки *BOUNDARY для набора N<name>"""
+    return _dof_lines(f"N{name}", hold)
+
+
+def _support_lines(asm, hold, rot=True):
+    """строки *BOUNDARY опор по словарю {пятно: «xyz»}: защемлённое пятно — все его узлы; цапфа-шарнир (pad_bc = pin) —
+    опорный узел *RIGID BODY, а у узла поворотов (rot=True) заперты повороты вокруг y и z (вокруг оси цапфы x — свободен)"""
+    out = []
+    for name in ("MA", "MB", "MR"):
+        h = hold.get(name, "")
+        if name in asm.get("pin", {}):
+            ref, rnode = asm["pin"][name]
+            out += _dof_lines(str(ref), h) if h else []
+            if rot:
+                out.append(f"{rnode},2,3")
+        elif h:
+            out += _bc_lines(name, h)
+    return out
+
+
+def hold_step1(asm, hot_fit):
+    """что держат опоры в шаге 1: вся схема или (hot_fit) схема без связей, запирающих тепловой рост (THERMAL_LOCK)"""
+    full = dict(asm["mount_hold"])
+    if not hot_fit:
+        return full
+    lock = THERMAL_LOCK.get(asm["mounts"], {})
+    return {k: "".join(c for c in v if c not in lock.get(k, "")) for k, v in full.items()}
+
+
+def assemble(model, mounts=None, extra_masses=True, pad_bc=None):
+    """все узлы, элементы, наборы, массы, опоры и нагрузки модели — без записи файла (write_inp форматирует).
+    pad_bc — условие на колодках цапф MA, MB: clamp (защемлены, по умолчанию) или pin (шарнир вокруг оси x)"""
     mounts = MOUNTS_DEFAULT if mounts is None else mounts
+    pad_bc = PAD_BC_DEFAULT if pad_bc is None else pad_bc
     if mounts not in MOUNT_SCHEMES:
         raise KeyError(f"схема опор {mounts!r}: допустимы {sorted(MOUNT_SCHEMES)}")
-    p, variant, geo = model["p"], model["variant"], model["geo"]
+    if pad_bc not in PAD_BCS:
+        raise KeyError(f"условие на колодке {pad_bc!r}: допустимы {list(PAD_BCS)}")
+    p, geo = model["p"], model["geo"]
     z, th, nid, nz, nt = model["z"], model["th"], model["nid"], model["nz"], model["nt"]
     X, Y, Z = model["X"], model["Y"], model["Z"]
     sl = model["sleeve"]
@@ -400,6 +392,7 @@ def assemble(model, mounts=None, extra_masses=True):
     temps = {}
     can = model["canonical"]
     pads, rotor_nodes, hub_nodes, hot_node = {}, [], [], None
+    pin = {}                        # {цапфа: (опорный узел, узел поворотов)} при pad_bc = pin
     shell_mat = geo["mat"] if geo else None
     if not can:
         on_sleeve = sl is not None
@@ -414,6 +407,14 @@ def assemble(model, mounts=None, extra_masses=True):
                     if math.hypot(z[i] - zm, ds) <= 0.06:
                         sel.append(int(nid[i, j, 3]))
             pads[name] = sel
+        # ------------------------------------------------ цапфы-шарниры: опорный узел и узел поворотов в центре пятна
+        if pad_bc == "pin":
+            Xr, Yr, Zr = X.ravel(), Y.ravel(), np.asarray(Z).ravel()
+            for name in PIN_PADS:
+                ix = np.asarray(pads[name], dtype=np.int64) - 1
+                c = (float(Xr[ix].mean()), float(Yr[ix].mean()), float(Zr[ix].mean()))
+                Tc = float(SM.T_wall(np.array([c[2]]))[0])
+                pin[name] = (new_node(*c, Tc), new_node(*c, Tc))
         # ------------------------------------------------ рамы подшипников
         hubs = {}
         for front in (True, False):
@@ -532,12 +533,22 @@ def assemble(model, mounts=None, extra_masses=True):
     return dict(extra=extra, patch_beams=patch_beams, beams=beams, sections=sections, masses=masses, springs=springs, temps=temps,
                 pads=pads, rotor_nodes=rotor_nodes, hub_nodes=hub_nodes, hot_node=hot_node, mounts=mounts,
                 mount_hold=dict(MOUNT_SCHEMES[mounts]), extra_masses=bool(extra_masses and not can), nmax=nmax,
-                shell_mat=shell_mat)
+                shell_mat=shell_mat, pad_bc=(None if can else pad_bc), pin=pin)
 
 
-def write_inp(model, path, asm=None, n_modes=12, f_cover=None, statics=True, perturbation=False, mounts=None, extra_masses=True):
-    """вход ccx. asm — из assemble (иначе собирается здесь с mounts, extra_masses). Возврат — сведения для разбора."""
-    asm = asm or assemble(model, mounts=mounts, extra_masses=extra_masses)
+def write_inp(model, path, asm=None, n_modes=12, f_cover=None, statics=True, perturbation=False, mounts=None, extra_masses=True,
+              hot_fit=False, static_E=None, static_z=True, step1_loads="all", pad_bc=None):
+    """вход ccx. asm — из assemble (иначе собирается здесь с mounts, extra_masses, pad_bc). Возврат — сведения для разбора.
+    hot_fit — связи THERMAL_LOCK схемы свободны в шаге 1 (шпонка подогнана по горячему), закреплены в шагах 2–5;
+    static_E — основа E шагов жёсткости: cold (20 °C, нагрузки и температура шага 1 сняты — как шаг частот без
+    PERTURBATION; по умолчанию) или hot (T и нагрузки шага 1 остаются, перемещения шага 1 вычитаются; по умолчанию при
+    perturbation); static_z — шаг силы по оси z на ротор (осевая жёсткость); step1_loads — all | thermal (только нагрев)."""
+    asm = asm or assemble(model, mounts=mounts, extra_masses=extra_masses, pad_bc=pad_bc)
+    static_E = ("hot" if perturbation else "cold") if static_E is None else static_E
+    if static_E not in STATIC_E:
+        raise ValueError(f"static_E: {STATIC_E}, не {static_E!r}")
+    if step1_loads not in ("all", "thermal"):
+        raise ValueError(f"step1_loads: all | thermal, не {step1_loads!r}")
     p, geo = model["p"], model["geo"]
     z, nid, nz, nt = model["z"], model["nid"], model["nz"], model["nt"]
     X, Y, Z = model["X"], model["Y"], model["Z"]
@@ -674,6 +685,13 @@ def write_inp(model, path, asm=None, n_modes=12, f_cover=None, statics=True, per
     # ------------------------------------------------ наборы и опоры
     L.append(f"*ELSET, ELSET=EMASS, GENERATE\n1,{last_struct},1")
     pads = asm["pads"]
+    pin = asm.get("pin", {})
+    lock = THERMAL_LOCK.get(asm["mounts"], {}) if (hot_fit and not can) else {}
+    lock = {k: v for k, v in lock.items() if v}
+    rf_sets = []
+    wall_rows = wall_probe_rows(model) if not can else {}
+    ends = {int(a) for (a, b, _s) in asm["patch_beams"]} | {int(b) for (a, b, _s) in asm["patch_beams"]}
+    pad_knots = {name: len(set(map(int, pads.get(name, []))) & ends) for name in ("MA", "MB", "MR")} if not can else {}
     if can:
         ends = [int(n) for n in np.concatenate([nid[0].ravel(), nid[-1].ravel()]) if n in used]
         L.append("*NSET, NSET=NENDS"); L += _chunks(ends)
@@ -685,13 +703,17 @@ def write_inp(model, path, asm=None, n_modes=12, f_cover=None, statics=True, per
     else:
         for name in ("MA", "MB", "MR"):
             L.append(f"*NSET, NSET=N{name}"); L += _chunks(pads[name])
+            if name in pin:
+                L.append(f"*NSET, NSET=Q{name}\n{pin[name][0]}")
+                L.append(f"*RIGID BODY, NSET=N{name}, REF NODE={pin[name][0]}, ROT NODE={pin[name][1]}")
+            rf_sets.append((name, f"Q{name}" if name in pin else f"N{name}"))
         L.append("*BOUNDARY")
-        for name in ("MA", "MB", "MR"):
-            L += _bc_lines(name, asm["mount_hold"][name])
+        L += _support_lines(asm, hold_step1(asm, bool(lock)))
         nrot = asm["hub_nodes"][:1] + asm["rotor_nodes"] + asm["hub_nodes"][1:] + [asm["hot_node"]]
         L.append("*NSET, NSET=NROT"); L += _chunks(nrot)
         nbm = [k for (k, *_r) in extra]
         L.append("*NSET, NSET=NBM"); L += _chunks(nbm)
+        L.append("*NSET, NSET=NWZ"); L += _chunks(sorted({n for row in wall_rows.values() for n in row}))
     if not can:
         L.append("*INITIAL CONDITIONS, TYPE=TEMPERATURE\nNALL,20.")
     temps = asm["temps"]
@@ -701,47 +723,69 @@ def write_inp(model, path, asm=None, n_modes=12, f_cover=None, statics=True, per
         L.append("*STEP\n*STATIC")
         L.append("*TEMPERATURE")
         L += [f"{n},{T:.2f}" for n, T in sorted(temps.items())]
-        L.append("*DLOAD")
-        zones = SM.INP["zones"]
-        Zr = np.asarray(Z).ravel()
-        inner = (E[:, 0] - 1) % (model["nl"] + 1) == 0           # внутренняя грань — S1 у элементов слоя 0
-        zc_ = 0.25 * (Zr[E[:, 0] - 1] + Zr[E[:, 1] - 1] + Zr[E[:, 2] - 1] + Zr[E[:, 3] - 1])
-        zi = SM._zone_of(zc_)
-        for k in np.flatnonzero(inner):
-            pg = zones[int(zi[k])]["p_g"]
-            if pg > 0:
-                L.append(f"{k + 1},P1,{pg:.4e}")
-        L.append("*CLOAD")
-        bnds = [(zones[1]["z0"], zones[0]["p_g"], zones[1]["p_g"]), (zones[2]["z0"], zones[1]["p_g"], zones[2]["p_g"]),
-                (zones[3]["z0"], zones[2]["p_g"], zones[3]["p_g"]), (zones[4]["z0"], zones[3]["p_g"], zones[4]["p_g"]),
-                (z[-1], zones[4]["p_g"], 0.0)]
-        for zb, pl, pr in bnds:
-            F = (pl - pr) * math.pi * float(np.interp(zb, z, model["r_i"])) ** 2
-            if abs(F) < 1.0:
-                continue
-            i = int(np.argmin(np.abs(z - zb)))
-            ring = [int(nid[i, j, 0]) for j in range(nt)]
-            loads_rings.append(i)
-            for n in ring:
-                L.append(f"{n},3,{F / nt:.5e}")
-        L.append("*NODE PRINT, NSET=NROT\nU")
+        if step1_loads == "all":
+            L.append("*DLOAD")
+            zones = SM.INP["zones"]
+            Zr = np.asarray(Z).ravel()
+            inner = (E[:, 0] - 1) % (model["nl"] + 1) == 0           # внутренняя грань — S1 у элементов слоя 0
+            zc_ = 0.25 * (Zr[E[:, 0] - 1] + Zr[E[:, 1] - 1] + Zr[E[:, 2] - 1] + Zr[E[:, 3] - 1])
+            zi = SM._zone_of(zc_)
+            for k in np.flatnonzero(inner):
+                pg = zones[int(zi[k])]["p_g"]
+                if pg > 0:
+                    L.append(f"{k + 1},P1,{pg:.4e}")
+            L.append("*CLOAD")
+            bnds = [(zones[1]["z0"], zones[0]["p_g"], zones[1]["p_g"]), (zones[2]["z0"], zones[1]["p_g"], zones[2]["p_g"]),
+                    (zones[3]["z0"], zones[2]["p_g"], zones[3]["p_g"]), (zones[4]["z0"], zones[3]["p_g"], zones[4]["p_g"]),
+                    (z[-1], zones[4]["p_g"], 0.0)]
+            for zb, pl, pr in bnds:
+                F = (pl - pr) * math.pi * float(np.interp(zb, z, model["r_i"])) ** 2
+                if abs(F) < 1.0:
+                    continue
+                i = int(np.argmin(np.abs(z - zb)))
+                ring = [int(nid[i, j, 0]) for j in range(nt)]
+                loads_rings.append(i)
+                for n in ring:
+                    L.append(f"{n},3,{F / nt:.5e}")
+        L.append("*NODE PRINT, NSET=NROT\nU\n*NODE PRINT, NSET=NWZ\nU")
+        for _name, st in rf_sets:                               # реакции опор шага 1 (итог по пятну)
+            L.append(f"*NODE PRINT, NSET={st}, TOTALS=ONLY\nRF")
         L.append("*EL PRINT, ELSET=EMASS, TOTALS=ONLY\nEMAS")
         L.append("*NODE FILE\nU\n*EL FILE\nS\n*END STEP")
     # ------------------------------------------------ шаг 2: частоты (до f_cover; ccx вернёт не больше n_modes)
     card = f"{int(n_modes)},0.,{f_cover:.4f}" if f_cover else f"{int(n_modes)}"
     L.append("*STEP, PERTURBATION" if (perturbation and not can) else "*STEP")
-    L.append(f"*FREQUENCY\n{card}\n*NODE FILE\nU")
+    L.append(f"*FREQUENCY\n{card}")
+    if lock:                                                    # связи, свободные в шаге 1, в работе держат
+        L.append("*BOUNDARY"); L += _support_lines(asm, lock, rot=False)
+    L.append("*NODE FILE\nU")
     if not can:
         L.append("*EL FILE, FREQUENCY=0\nS\n*NODE PRINT, NSET=NBM\nU\n*EL PRINT, ELSET=EMASS, FREQUENCY=0\nEMAS")
     L.append("*END STEP")
-    # ------------------------------------------------ шаги 3–4: сила по x и по y на массы ротора → k_x, k_y
+    # ------------------------------------------------ шаги 3–5: сила по x, y (и z) на массы ротора → k_x, k_y, k_z
+    comps = ()
     if statics and not can:
         nA, nB = asm["rotor_nodes"]
-        for comp in (1, 2):
-            fx, fy = (0.5 * STATIC_F, 0.0) if comp == 1 else (0.0, 0.5 * STATIC_F)
-            L.append("*STEP\n*STATIC\n*CLOAD")
-            L += [f"{nA},1,{fx:.6e}", f"{nB},1,{fx:.6e}", f"{nA},2,{fy:.6e}", f"{nB},2,{fy:.6e}"]
-            L.append("*NODE PRINT, NSET=NROT\nU\n*NODE FILE, FREQUENCY=0\nU\n*EL FILE, FREQUENCY=0\nS\n*END STEP")
+        comps = (1, 2, 3) if static_z else (1, 2)
+        for comp in comps:
+            fv = [0.0, 0.0, 0.0]
+            fv[comp - 1] = 0.5 * STATIC_F
+            L.append("*STEP\n*STATIC")
+            if static_E == "cold":
+                # холодная основа: опоры заново (вся схема), температура 20 °C, нагрузки шага 1 сняты — отклик только на F
+                L.append("*BOUNDARY, OP=NEW"); L += _support_lines(asm, asm["mount_hold"])
+                L.append("*TEMPERATURE\nNALL,20.")
+                L.append("*DLOAD, OP=NEW")
+                L.append("*CLOAD, OP=NEW")
+                L += [f"{n},{comp},{fv[comp - 1]:.6e}" for n in (nA, nB)]
+            else:
+                # горячая основа: T и нагрузки шага 1 остаются, связи hot_fit держат смещение шага 1 (FIXED)
+                if lock:
+                    L.append("*BOUNDARY, FIXED"); L += _support_lines(asm, lock, rot=False)
+                L.append("*CLOAD")
+                L += [f"{n},{k + 1},{fv[k]:.6e}" for n in (nA, nB) for k in range(3)]
+            L.append("*NODE PRINT, NSET=NROT\nU\n*NODE PRINT, NSET=NWZ\nU\n*NODE FILE, FREQUENCY=0\nU\n*EL FILE, FREQUENCY=0\nS\n"
+                     "*END STEP")
     with open(path, "w") as f:
         f.write("\n".join(L) + "\n")
     return dict(nmax=nmax, extra=len(extra), elements=int(eid - 1), solids=ne + len(es), solids_wall=ne, solids_sleeve=len(es),
@@ -750,7 +794,21 @@ def write_inp(model, path, asm=None, n_modes=12, f_cover=None, statics=True, per
                 mass_sets=[(s, m, g, len(ids)) for (s, m, g, ids) in mass_sets], pads=pads, load_rings=loads_rings,
                 mass_nodes=list(asm["rotor_nodes"]) + ([asm["hot_node"]] if asm["hot_node"] else []), elem_group=elem_group,
                 beam_area=beam_area, last_struct=last_struct, n_modes=int(n_modes), f_cover=f_cover, statics=bool(statics and not can),
-                perturbation=bool(perturbation and not can), springs=len(asm["springs"]))
+                perturbation=bool(perturbation and not can), springs=len(asm["springs"]), static_E=static_E,
+                static_comps=[("x", "y", "z")[c - 1] for c in comps], hot_fit=bool(lock), thermal_lock=lock,
+                step1_hold=(hold_step1(asm, bool(lock)) if not can else None), step1_loads=step1_loads,
+                rf_sets=[name for name, _st in rf_sets], pad_bc=asm.get("pad_bc"), pad_knots=pad_knots, wall_rows=wall_rows)
+
+
+def wall_probe_rows(model, n_ang=8):
+    """узлы внутренней поверхности стенки для печати смещений в шагах жёсткости: n_ang углов в рядах z = 0, сечение цапф,
+    задняя опора, клетка, задняя рама, торец — {подпись: [узлы]} (осевой отклик корпуса под силой на ротор)"""
+    z, nid, nt = model["z"], model["nid"], model["nt"]
+    mi = model["geo"]["minfo"]
+    zs = {"торец передний": 0.0, "цапфы": mi["z_side"], "задняя опора": mi["z_rear"],
+          "клетка": SM.INP["zones"][4]["z0"] + model["p"]["hf_span"], "задняя рама": SM.INP["z_rb"], "торец задний": float(z[-1])}
+    cols = [int(round(k * nt / n_ang)) % nt for k in range(n_ang)]
+    return {lab: [int(nid[int(np.argmin(np.abs(z - zz))), j, 0]) for j in cols] for lab, zz in zs.items()}
 
 
 def _chunks(ids, k=12):
@@ -921,7 +979,10 @@ def mode_signature(model, mp, getu, f_Hz=None):
     e_t = M * t * t
     e_w = np.diag(I) * w * w
     rigid = float((M * float(t @ t) + float(w @ I @ w)) / tot)
-    parts = {"вбок (x)": e_t[0] + e_w[1], "вертикально (y)": e_t[1] + e_w[0], "вдоль оси (z)": e_t[2], "крен (вокруг оси)": e_w[2]}
+    # шесть движений раздельно (SM.RIGID6): тангаж — поворот вокруг x, рыскание — вокруг y (ревью 04.12.2026: прежде тангаж
+    # складывался с вертикалью, рыскание — с боковым смещением)
+    parts = {SM.RIGID6["x"]: e_t[0], SM.RIGID6["y"]: e_t[1], SM.RIGID6["z"]: e_t[2],
+             SM.RIGID6["rx"]: e_w[0], SM.RIGID6["ry"]: e_w[1], SM.RIGID6["rz"]: e_w[2]}
     ps = max(sum(parts.values()), 1e-300)
     parts = {k: float(v / ps) for k, v in parts.items()}
     # кольцо наибольшей энергии (ряд сетки): на стенке или на обечайке — у кого больше доля энергии
@@ -948,12 +1009,26 @@ def mode_signature(model, mp, getu, f_Hz=None):
     return sig
 
 
+def _harm_kind(sig, pre, z_word):
+    """тип по гармоникам кольца наибольшей энергии: pre — «корпус» / «картридж»"""
+    h, R = sig["ring"], MODE_RULES
+    if h["n2"] + h["n3p"] >= R["harm"]:
+        return "оболочка n ≥ 2" if pre == "корпус" else f"{pre} оболочка n ≥ 2"
+    if h["n1"] >= R["harm"]:
+        return f"{pre} изгиб (n = 1)"
+    if h["n0"] >= R["harm"]:
+        return f"{pre} вдоль оси (n = 0)" if (z_word and sig["dir"]["z"] >= 0.5) else f"{pre} осесимметричная (n = 0)"
+    return f"{pre} (смешанная)"
+
+
 def mode_kind(sig):
     R = MODE_RULES
     en = sig["energy"]
     case = sum(en.get(g, 0.0) for g in CASE_GROUPS)
+    # картридж: обечайка и внутренние детали на ней (у оболочки внутренние детали — на стенке, это корпус)
+    cart = en.get("обечайка", 0.0) + en.get("внутренние детали", 0.0) if en.get("обечайка", 0.0) > 0 else 0.0
     if sig["rigid"] >= R["rigid"]:
-        return "двигатель " + max(sig["rigid_dir"], key=sig["rigid_dir"].get)
+        return "двигатель " + max(sig["rigid_dir"], key=sig["rigid_dir"].get)     # = SM.rigid6_kind(ключ)
     if en["горячая часть"] >= R["hot"]:
         return "горячая часть на клетке"
     if en["ротор"] >= R["rotor"]:
@@ -965,17 +1040,12 @@ def mode_kind(sig):
         if rd["x"] >= 0.5:
             return "ротор боковая (x)"
         return "ротор (смешанная)"
+    if cart >= R["cart"] and "ring" in sig:
+        return _harm_kind(sig, "картридж", True)
     if en["балки"] >= R["beams"]:
         return "стойки и пальцы (местная)"
     if case >= R["case"] and "ring" in sig:
-        h = sig["ring"]
-        if h["n2"] + h["n3p"] >= R["harm"]:
-            return "оболочка n ≥ 2"
-        if h["n1"] >= R["harm"]:
-            return "корпус изгиб (n = 1)"
-        if h["n0"] >= R["harm"]:
-            return "корпус осесимметричная (n = 0)"
-        return "корпус (смешанная)"
+        return _harm_kind(sig, "корпус", False)
     return "смешанная"
 
 
@@ -1082,6 +1152,43 @@ def parse_dat_prints(dat):
     return blocks, emas
 
 
+def parse_dat_totals(dat):
+    """итоги *NODE PRINT …, TOTALS=ONLY (RF): [(набор, время шага, (fx, fy, fz))] по порядку"""
+    out, want = [], None
+    with open(dat, errors="replace") as f:
+        for line in f:
+            if "total force (fx,fy,fz) for set" in line:
+                tail = line.split("for set")[1].split()
+                want = (tail[0], float(tail[-1])); continue
+            if want is not None:
+                s = line.split()
+                if len(s) == 3:
+                    try:
+                        out.append((want[0], want[1], tuple(float(v) for v in s))); want = None
+                    except ValueError:
+                        want = None
+                elif s:
+                    want = None
+    return out
+
+
+def support_reaction(totals, rf_sets, hold=None, knots=None):
+    """реакции опор шага 1 (время 1,0) по пятнам, Н: {пятно: [fx, fy, fz]} — только удерживаемые в шаге 1 направления
+    (hold; свободные — None), суммы по осям и пятна с узлами крепления балок (knots): у такого узла ccx разворачивает балку
+    в объём со связями, и RF пятна включает их силы — по свободным направлениям не ноль (c000: финальная балка клетки в
+    пятне MR, RF_z ≈ 5·10⁴ Н при свободном z), по удерживаемым — с погрешностью того же порядка"""
+    names = {f"N{n}": n for n in rf_sets} | {f"Q{n}": n for n in rf_sets}
+    rf = {}
+    for st, t, v in totals:
+        if abs(t - 1.0) < 1e-9 and st in names and names[st] not in rf:
+            h = (hold or {}).get(names[st], "xyz")
+            rf[names[st]] = [round(x, 2) if ax in h else None for ax, x in zip("xyz", v)]
+    tot = [round(sum(v[k] for v in rf.values() if v[k] is not None), 2) for k in range(3)] if rf else None
+    return dict(pads_N=rf, sum_N=tot, pads_with_beam_knots={k: v for k, v in (knots or {}).items() if v},
+                note="только удерживаемые в шаге 1 направления; пятна с узлами крепления балок — RF с силами связей разворота "
+                     "балки (погрешность до ~10⁴ Н)")
+
+
 def _vm(s):
     sxx, syy, szz, sxy, syz, szx = s[:6]
     return math.sqrt(0.5 * ((sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2) + 3 * (sxy ** 2 + syz ** 2 + szx ** 2))
@@ -1092,27 +1199,22 @@ def _vm_arr(S):
     return np.sqrt(0.5 * ((sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2) + 3 * (sxy ** 2 + syz ** 2 + szx ** 2))
 
 
-def _nodal_mass(model):
-    """масса стенки и обечайки по узлам: 1/8 массы элемента (объём — Гаусс 2×2×2) в каждый узел"""
-    out = {}
-    for E, m in element_masses(model).values():
-        for n, mm in zip(E.ravel(), np.repeat(m / 8.0, 8)):
-            out[int(n)] = out.get(int(n), 0.0) + float(mm)
-    return out
-
-
 # =========================================================================== расчёт
 def run(p, variant, out, mesh="coarse", canonical=None, tag="case", threads=2, mounts=None, n_modes=None, f_cover=None,
-        statics=True, cartridge="sleeve", extra_masses=True, perturbation=False, cover_retry=1, keep_frd=True):
+        statics=True, cartridge="sleeve", extra_masses=True, perturbation=False, cover_retry=1, keep_frd=True,
+        hot_fit=False, static_E=None, static_z=True, pad_bc=None, step1_loads="all"):
     """один случай. mounts — схема опор (MOUNT_SCHEMES, по умолчанию rear_lat); n_modes — мод в первом запуске (по
     умолчанию N_MODES_DEFAULT), f_cover — верх шага частот (по умолчанию cover_target_Hz); если найдено n_modes мод и верх
-    не достигнут — повтор с бо́льшим числом (cover_retry раз); statics — шаги k_x, k_y; cartridge — sleeve | legacy;
-    extra_masses — M_INTERNAL и бобышки опор (как в быстрой модели); perturbation — частоты с преднагружением шага 1."""
+    не достигнут — повтор с бо́льшим числом (cover_retry раз); statics — шаги k_x, k_y (static_z — и k_z); static_E — основа
+    E статики (cold — 20 °C, как частоты без PERTURBATION; по умолчанию); cartridge — sleeve | legacy; extra_masses —
+    M_INTERNAL и бобышки опор (как в быстрой модели); perturbation — частоты с преднагружением шага 1; hot_fit — связи,
+    запирающие тепловой рост (THERMAL_LOCK), свободны в шаге 1; pad_bc — clamp | pin (колодки цапф); step1_loads — all |
+    thermal (шаг 1 только с нагревом: проверка реакций опор от теплового роста)."""
     os.makedirs(out, exist_ok=True)
     mounts = MOUNTS_DEFAULT if mounts is None else mounts
     t0 = time.time()
     model = build_model(p, variant, mesh, canonical, cartridge=cartridge)
-    asm = assemble(model, mounts=mounts, extra_masses=extra_masses)
+    asm = assemble(model, mounts=mounts, extra_masses=extra_masses, pad_bc=pad_bc)
     f_rot = rotor_freqs()
     if canonical:
         n_modes, f_cover, statics = (n_modes or 12), None, False
@@ -1124,7 +1226,8 @@ def run(p, variant, out, mesh="coarse", canonical=None, tag="case", threads=2, m
     ccx = shutil.which("ccx")
     attempts = []
     while True:
-        info = write_inp(model, inp, asm, n_modes=n_modes, f_cover=f_cover, statics=statics, perturbation=perturbation)
+        info = write_inp(model, inp, asm, n_modes=n_modes, f_cover=f_cover, statics=statics, perturbation=perturbation,
+                         hot_fit=hot_fit, static_E=static_E, static_z=static_z, step1_loads=step1_loads)
         ta = time.time()
         r = subprocess.run([ccx, "-i", tag], cwd=out, capture_output=True, text=True, env=env, timeout=7200)
         with open(os.path.join(out, tag + ".log"), "w") as f:
@@ -1143,7 +1246,20 @@ def run(p, variant, out, mesh="coarse", canonical=None, tag="case", threads=2, m
                nodes=int(len(model["used"]) + (model["sleeve"]["n_nodes"] if model["sleeve"] else 0) + info["extra"]),
                solids=info["solids"], beams=info["beams"], springs=info["springs"], mounts=asm["mounts"],
                mount_hold=asm["mount_hold"], cartridge=model["cartridge"], extra_masses=asm["extra_masses"],
-               perturbation=info["perturbation"], modes_requested=n_modes, ccx_attempts=attempts)
+               perturbation=info["perturbation"], modes_requested=n_modes, ccx_attempts=attempts, pad_bc=info["pad_bc"],
+               hot_fit=info["hot_fit"], step1_hold=info["step1_hold"], step1_loads=info["step1_loads"],
+               E_basis=dict(freq=("E(T шага 1), *STEP, PERTURBATION" if info["perturbation"] else
+                                  "E(20 °C): *FREQUENCY без PERTURBATION не видит температуру шага 1"),
+                            static=(None if not info["statics"] else
+                                    ("E(20 °C): температура 20 °C, нагрузки шага 1 сняты" if info["static_E"] == "cold" else
+                                     "E(T шага 1): температура и нагрузки шага 1 остаются, перемещения шага 1 вычтены"))))
+    if not canonical:
+        lock_held = {k: v for k, v in THERMAL_LOCK.get(asm["mounts"], {}).items() if v and not info["hot_fit"]}
+        res["thermal_lock_step1"] = lock_held
+        res["strength_step1_note"] = (
+            f"шаг 1 включает тепловую реакцию опор: связи {lock_held} запирают тепловой рост (схема {asm['mounts']}); прочность "
+            f"шага 1 завышена — не публиковать и в отбор не брать до решения владельца (hot_fit или иная схема)" if lock_held else
+            "тепловой рост свободен: схема статически определима или запирающие связи сняты в шаге 1 (hot_fit)")
     frd = os.path.join(out, tag + ".frd")
     if r.returncode != 0 or not os.path.exists(frd):
         res["error"] = (r.stdout[-1500:] + r.stderr[-500:])
@@ -1170,23 +1286,40 @@ def run(p, variant, out, mesh="coarse", canonical=None, tag="case", threads=2, m
                              total_ccx_kg=(round(emas + m_point, 3) if emas is not None else None),
                              sleeve=sleeve_mass_split(model),
                              note="EMAS — сплошные элементы и балки (без *MASS); жёсткие связи ρ = 1 кг/м³")
-    if statics and len(nrot) >= 3:
-        b0, bx, by = nrot[0], nrot[-2], nrot[-1]
+    res["support_reaction_step1"] = support_reaction(parse_dat_totals(dat), info["rf_sets"], info["step1_hold"], info["pad_knots"])
+    comps = info["static_comps"]
+    if info["statics"] and len(nrot) >= 1 + len(comps):
+        b0 = nrot[0]
         nA, nB = asm["rotor_nodes"]
-        ux = 0.5 * ((bx[nA][0] - b0[nA][0]) + (bx[nB][0] - b0[nB][0]))
-        uy = 0.5 * ((by[nA][1] - b0[nA][1]) + (by[nB][1] - b0[nB][1]))
         lab = dict(zip(asm["hub_nodes"][:1] + [nA, nB] + asm["hub_nodes"][1:] + [asm["hot_node"]],
                        ("ступица передняя", "ротор A", "ротор B", "ступица задняя", "горячая часть")))
-        res["static"] = dict(F_N=STATIC_F, k_x_N_m=(STATIC_F / ux if abs(ux) > 0 else None), k_y_N_m=(STATIC_F / uy if abs(uy) > 0 else None),
-                             u_x_m={lab[n]: bx[n][0] - b0[n][0] for n in lab if n in bx},
-                             u_y_m={lab[n]: by[n][1] - b0[n][1] for n in lab if n in by},
-                             note="сила F по x (шаг 3) и по y (шаг 4) поровну на две массы ротора; перемещения шага 1 вычтены")
-        res["k_x_N_m"], res["k_y_N_m"] = res["static"]["k_x_N_m"], res["static"]["k_y_N_m"]
+        cold = info["static_E"] == "cold"
+        st = dict(F_N=STATIC_F, E_basis=info["static_E"],
+                  note=("сила F поровну на две массы ротора по x (шаг 3), y (шаг 4)" + (", z (шаг 5)" if "z" in comps else "") +
+                        ("; холодная основа: E(20 °C), нагрузки и нагрев шага 1 сняты, перемещения — отклик на F" if cold else
+                         "; горячая основа: E(T шага 1), перемещения шага 1 вычтены")))
+        for q, (ax, b) in enumerate(zip(comps, nrot[-len(comps):])):
+            k_ = "xyz".index(ax)
+            du = {n: (b[n][k_] - (0.0 if cold else b0[n][k_])) for n in lab if n in b}
+            u = 0.5 * (du[nA] + du[nB])
+            st[f"k_{ax}_N_m"] = STATIC_F / u if abs(u) > 0 else None
+            st[f"u_{ax}_m"] = {lab[n]: v for n, v in du.items()}
+        nwz = [b for s_, b in blocks if s_ == "NWZ"]
+        if len(nwz) >= 1 + len(comps):
+            w0 = nwz[0]
+            st["u_wall_mean_m"] = {ax: {lab: float(np.mean([b[n]["xyz".index(ax)] - (0.0 if cold else w0[n]["xyz".index(ax)])
+                                                            for n in ns if n in b]))
+                                        for lab, ns in info["wall_rows"].items()} for ax, b in zip(comps, nwz[-len(comps):])}
+        if "z" in comps:
+            uz = st["u_z_m"]
+            st["u_hot_over_rotor_z"] = (uz["горячая часть"] / (0.5 * (uz["ротор A"] + uz["ротор B"]))
+                                        if abs(uz["ротор A"] + uz["ротор B"]) > 0 else None)
+        res["static"] = st
+        res["k_x_N_m"], res["k_y_N_m"], res["k_z_N_m"] = st.get("k_x_N_m"), st.get("k_y_N_m"), st.get("k_z_N_m")
     # ------------------------------------------------ .frd потоком: напряжения шага 1, затем моды
     nid, z, nt = model["nid"], model["z"], model["nt"]
     used = set(model["used"].tolist())
     sl = model["sleeve"]
-    sl_set = set(sl["nid"].ravel().tolist()) if sl else set()
     geo = model["geo"]
     beam_ids = [e for e, g in info["elem_group"].items()]
     coords, elems = None, {}
@@ -1353,12 +1486,14 @@ def _coord(coords, n, model, asm):
     return np.array(_xyz_of(model, xe, int(n)))
 
 
-def _evaluate(p, variant, mounts):
-    """быстрая модель с той же схемой опор (если её evaluate_params принимает mounts)"""
-    try:
-        return SM.evaluate_params(p, variant, with_geom=True, mounts=mounts)
-    except TypeError:
-        return SM.evaluate_params(p, variant, with_geom=True)
+def _evaluate(p, variant, mounts, res=None):
+    """быстрая модель с той же схемой опор; при res — с тем же условием на цапфах и той же основой E частот, что у прогона
+    ccx (шаг *FREQUENCY без PERTURBATION — E при 20 °C, с PERTURBATION — при температурах шага 1)"""
+    kw = dict(mounts=mounts)
+    if res is not None:
+        kw["pad_bc"] = res.get("pad_bc") or PAD_BC_DEFAULT
+        kw["freq_E"] = "hot" if res.get("perturbation") else "cold"
+    return SM.evaluate_params(p, variant, with_geom=True, **kw)
 
 
 def compare(res, geo):
@@ -1372,10 +1507,44 @@ def compare(res, geo):
                          cheap_peak_MPa=(c["Kt"] * c["sig_vm"] + c["sig_th"]) / 1e6))
     out = dict(zones=rows, cheap_f_beam_Hz=o["f_beam_Hz"], cheap_f_shell_Hz=o["f_shell_Hz"], ccx_modes=res.get("modes"),
                cheap_u_wall=o["u_wall"], cheap_u_cage=o["u_cage"], cheap_cage_sigma_MPa=geo["cage"]["sigma"] / 1e6)
-    for k in ("f_min_sys_Hz", "f_vert_Hz", "f_lat_Hz", "f_ax_Hz", "k_x_sys", "k_y_sys"):
+    for k in ("f_min_sys_Hz", "f_vert_Hz", "f_lat_Hz", "f_ax_Hz", "k_x_sys", "k_y_sys", "k_z_sys", "u_case_over_rotor_z", "freq_E",
+              "pad_bc"):
         if k in o:
             out["cheap_" + k] = o[k]
     out["ccx_k_x_N_m"], out["ccx_k_y_N_m"] = res.get("k_x_N_m"), res.get("k_y_N_m")
+    out["ccx_k_z_N_m"] = res.get("k_z_N_m")
+    out["ccx_u_hot_over_rotor_z"] = (res.get("static") or {}).get("u_hot_over_rotor_z")
+    out["mode_pairs"] = mode_pairs(res.get("modes") or [], geo.get("modes_all") or [])
+    return out
+
+
+PAIR_MAX_RATIO = 2.0   # дальше, чем вдвое по частоте, — не пара (мода того же семейства, но другая)
+
+
+def mode_pairs(ccx_modes, cheap_modes):
+    """пары мод ccx ↔ быстрая модель по классу SM.mode_class (двигатель по шести движениям, ротор по направлению, горячая
+    часть, корпус; осевые ротора и двигателя — одно семейство SM.mode_family): каждой моде ccx — ближайшая по ln f мода модели
+    того же семейства не дальше PAIR_MAX_RATIO по частоте, каждая мода модели — не более одного раза; моды корпуса и
+    смешанные — без пары.
+    Без пары — cheap_f_Hz None (у модели нет моды этого класса ниже её верха)"""
+    used, out = set(), []
+    for m in ccx_modes:
+        f, kind = m.get("f_Hz"), m.get("kind")
+        cls = SM.mode_class(kind)
+        best = None
+        if f and cls not in ("other", "case"):
+            for j, c in enumerate(cheap_modes):
+                if j in used or SM.mode_family(SM.mode_class(c["kind"])) != SM.mode_family(cls) or c["f"] <= 0:
+                    continue
+                d = abs(math.log(c["f"] / f))
+                if d <= math.log(PAIR_MAX_RATIO) and (best is None or d < best[0]):
+                    best = (d, j)
+        if best is not None:
+            used.add(best[1])
+            c = cheap_modes[best[1]]
+            out.append(dict(cls=cls, ccx_f_Hz=f, ccx_kind=kind, cheap_f_Hz=c["f"], cheap_kind=c["kind"], ratio=c["f"] / f))
+        else:
+            out.append(dict(cls=cls, ccx_f_Hz=f, ccx_kind=kind, cheap_f_Hz=None, cheap_kind=None, ratio=None))
     return out
 
 
@@ -1388,7 +1557,8 @@ def _one(job):
     out = os.path.join(job["out"], job["tag"])
     o = dict(mounts=job.get("mounts"), n_modes=job.get("n_modes"), f_cover=job.get("f_cover"), statics=job.get("statics", True),
              cartridge=job.get("cartridge", "sleeve"), extra_masses=job.get("extra_masses", True),
-             perturbation=job.get("perturbation", False), keep_frd=job.get("keep_frd", False))
+             perturbation=job.get("perturbation", False), keep_frd=job.get("keep_frd", False), hot_fit=job.get("hot_fit", False),
+             static_E=job.get("static_E"), static_z=job.get("static_z", True), pad_bc=job.get("pad_bc"))
     try:
         if job["kind"] == "canonical":
             mp = SM.mat_props("ti64", 20.0)
@@ -1402,10 +1572,11 @@ def _one(job):
         else:
             p = SM.reference_params(job["variant"], job["reference"]) if job["kind"] == "reference" else SM.decode(job["genome"])
             mounts = o["mounts"] or MOUNTS_DEFAULT
-            geo = _evaluate(p, job["variant"], mounts)
             res = run(p, job["variant"], out, job["mesh"], None, tag="case", threads=job["threads"], mounts=mounts,
                       n_modes=o["n_modes"], f_cover=o["f_cover"], statics=o["statics"], cartridge=o["cartridge"],
-                      extra_masses=o["extra_masses"], perturbation=o["perturbation"], keep_frd=o["keep_frd"])
+                      extra_masses=o["extra_masses"], perturbation=o["perturbation"], keep_frd=o["keep_frd"],
+                      hot_fit=o["hot_fit"], static_E=o["static_E"], static_z=o["static_z"], pad_bc=o["pad_bc"])
+            geo = _evaluate(p, job["variant"], mounts, res)
             r = dict(uid=job["uid"], variant=job["variant"], role=_role(job), mounts=mounts, ccx=res, compare=compare(res, geo))
     except Exception as ex:  # noqa: BLE001
         r = dict(uid=job.get("uid"), role=_role(job) if "kind" in job else None, error=repr(ex)[:500])
@@ -1431,8 +1602,9 @@ def run_batch(path, part, n_parts, workers, mesh, threads, out, **opts):
     with open(path, encoding="utf-8") as f:
         cases = json.load(f)["cases"]
     dflt = {k: v for k, v in opts.items() if v is not None}
-    mine = [dict(dflt, **c, out=out, mesh=mesh, threads=threads, tag=c.get("tag") or f"c{k:03d}") for k, c in enumerate(cases)
-            if k % n_parts == part]
+    # своё у случая главнее умолчаний; метка случая — из файла (tag) или по номеру (ключ tag передаётся один раз)
+    mine = [dict(dflt, **dict(c, out=out, mesh=mesh, threads=threads, tag=c.get("tag") or f"c{k:03d}"))
+            for k, c in enumerate(cases) if k % n_parts == part]
     print(f"[ccx] часть {part}/{n_parts}: случаев {len(mine)}, процессов {workers}, сетка {mesh}, потоков ccx {threads}, "
           f"опоры {dflt.get('mounts', MOUNTS_DEFAULT)}", flush=True)
     with mp.get_context("fork").Pool(max(1, workers)) as pool:
@@ -1458,10 +1630,17 @@ def main():
     ap.add_argument("--no-extra-masses", action="store_true", help="без M_INTERNAL и бобышек опор (как до 03.12.2026)")
     ap.add_argument("--perturbation", action="store_true", help="частоты с преднагружением шага 1 (*STEP, PERTURBATION)")
     ap.add_argument("--keep-frd", action="store_true", help="в пакете не удалять .frd после разбора")
+    ap.add_argument("--hot-fit", action="store_true", help="связи, запирающие тепловой рост (rear_lat: MR по x; both_x: MB по x), "
+                                                            "в шаге 1 свободны — шпонка подогнана по горячему")
+    ap.add_argument("--static-E", default=None, choices=STATIC_E, help="основа E шагов жёсткости (по умолчанию cold; hot — при "
+                                                                       "--perturbation)")
+    ap.add_argument("--no-static-z", action="store_true", help="без шага осевой силы на ротор (k_z)")
+    ap.add_argument("--pad-bc", default=None, choices=PAD_BCS, help=f"колодки цапф: clamp (по умолчанию) или pin (шарнир вокруг x)")
     ap.add_argument("--out", required=True); ap.add_argument("--json")
     a = ap.parse_args()
     opts = dict(mounts=a.mounts, n_modes=a.n_modes, f_cover=a.f_cover, statics=not a.no_statics, cartridge=a.cartridge,
-                extra_masses=not a.no_extra_masses, perturbation=a.perturbation)
+                extra_masses=not a.no_extra_masses, perturbation=a.perturbation, hot_fit=a.hot_fit, static_E=a.static_E,
+                static_z=not a.no_static_z, pad_bc=a.pad_bc)
     if a.batch:
         run_batch(a.batch, a.part, a.n_parts, a.workers, a.mesh, a.threads, a.out, keep_frd=a.keep_frd, **opts)
         return
@@ -1481,8 +1660,8 @@ def main():
             m = json.load(open(a.merged, encoding="utf-8"))
             e = next(x for x in m["archive"]["elites"] if x["uid"] == a.uid)
             p = SM.decode(e["genome"]); tag = a.uid.replace("-", "_"); uid = a.uid; role = "elite"
-        geo = _evaluate(p, a.variant, a.mounts)
         res = run(p, a.variant, a.out, a.mesh, None, tag=tag, threads=a.threads, **opts)
+        geo = _evaluate(p, a.variant, a.mounts, res)
         out = dict(uid=uid, variant=a.variant, role=role, mounts=a.mounts, ccx=res, compare=compare(res, geo))
     js = a.json or os.path.join(a.out, "ccx_result.json")
     with open(js, "w", encoding="utf-8") as f:

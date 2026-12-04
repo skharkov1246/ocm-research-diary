@@ -6,7 +6,8 @@
     мод 1,1·1,15·2·f_op; band_check — запас, нарушение, неполное покрытие.
  2. Схемы опор: строки *BOUNDARY (rear_lat — по умолчанию, determinate, both_x).
  3. Подпись моды на сетке c000 без ccx: жёсткий сдвиг по x — доля x ≥ 0,99, гармоника n = 1 ≥ 0,99, доля ротора =
-    m_r / M ± 1 %; только ротор по оси — «ротор осевая»; овализация стенки — «оболочка n ≥ 2».
+    m_r / M ± 1 %; только ротор по оси — «ротор осевая»; овализация стенки — «оболочка n ≥ 2»; обечайка c028 по оси —
+    «картридж вдоль оси (n = 0)».
  4. Массы: *MASS = 767,17 + 150 + 18 кг (с внутренними деталями и бобышками) и 767,17 кг без них.
  5. Картридж: стойки до обечайки (длина во входе против быстрой модели ± 5 мм), обечайка не вывернута, цилиндры обечайки —
     масса в пределах 3 % от быстрой модели, пружины посадки (Σk = K_SPIGOT поперёк в каждой плоскости).
@@ -15,9 +16,12 @@
 
 С ccx (отдельная группа test_ccx_*: пропуск без ccx; грубая сетка, 1 поток, ≤ 70 с на случай): регрессия прежней схемы
 (determinate, без обечайки и масс 03.12.2026) против чисел плана 03.12.2026 — c028 20,95 Гц, k_x 1,56·10⁷, k_y 4,57·10⁸;
-c000 k_x 1,51·10⁸, k_y 4,07·10⁸; c021 100,26 Гц; c028 с массами 19,4 Гц; c028 по схеме rear_lat с обечайкой.
+c000 k_x 1,51·10⁸, k_y 4,07·10⁸; c021 100,26 Гц; схемы опор: c028 both_x 29,06 и rear_lat 74,33 Гц, c021 rear_lat
+139,29 Гц; c028 с массами 19,4 Гц; c028 по схеме rear_lat с обечайкой;
+c042 с преднагружением (PERTURBATION) — f1 + 5 ± 2 %.
 Числа плана — фикстуры (пометка FIXTURE): получены прежним генератором на грубой сетке.
 """
+import atexit
 import functools
 import json
 import math
@@ -40,6 +44,8 @@ import shell_model as SM  # noqa: E402
 
 CASES = json.load(open(os.path.join(HERE, "verify_elites.json"), encoding="utf-8"))["cases"]
 HAS_CCX = shutil.which("ccx") is not None
+_TMP = tempfile.mkdtemp(prefix="shell_ccx_test_")       # входы и прогоны ccx — во временной папке, удаляется по выходу
+atexit.register(shutil.rmtree, _TMP, True)
 needs_ccx = pytest.mark.skipif(not HAS_CCX, reason="нет ccx (CalculiX) в PATH")
 
 
@@ -54,7 +60,7 @@ def _model(tag, cartridge="sleeve", mounts=SC.MOUNTS_DEFAULT, extra_masses=True)
     p, v = _params(tag)
     m = SC.build_model(p, v, "coarse", cartridge=cartridge)
     asm = SC.assemble(m, mounts=mounts, extra_masses=extra_masses)
-    path = os.path.join(tempfile.mkdtemp(prefix="shell_ccx_"), "case.inp")
+    path = os.path.join(tempfile.mkdtemp(prefix=f"inp_{tag}_", dir=_TMP), "case.inp")
     info = SC.write_inp(m, path, asm, n_modes=12, f_cover=SC.cover_target_Hz(), statics=True)
     return m, asm, info, path
 
@@ -78,9 +84,10 @@ def test_band_check_margin_and_status():
     r = SC.band_check(freqs, [f_op], cover_Hz=700.0)
     rows = {x["f_Hz"]: x for x in r["rows"]}
     assert rows[100.26]["band"] == "100 Гц" and not rows[100.26]["ok"]
-    assert abs(rows[100.26]["margin"] - (abs(100.26 / 100.0 - 1) - 0.15)) < 1e-4
+    # запас в логарифмах (ревью 04.12.2026): max(ln(lo/f), ln(f/hi)), края fc·0,85 и fc·1,15
+    assert abs(rows[100.26]["margin"] - max(math.log(85.0 / 100.26), math.log(100.26 / 115.0))) < 1e-4   # запас округлён до 1e-4
     assert rows[250.0]["band"] == "1× ротор" and not rows[250.0]["ok"]
-    assert rows[300.0]["ok"] and abs(rows[300.0]["margin"] - (300.0 / f_op - 1 - 0.15)) < 1e-4
+    assert rows[300.0]["ok"] and abs(rows[300.0]["margin"] - math.log(300.0 / (1.15 * f_op))) < 1e-4
     assert rows[139.29]["ok"] and rows[20.95]["ok"]
     assert r["status"] == "нарушение" and r["n_violations"] == 2 and not r["ok"]
     r2 = SC.band_check([20.95, 139.29, 300.0], [f_op], cover_Hz=400.0)   # FIXTURE
@@ -145,6 +152,18 @@ def test_signature_rotor_axial_and_ovalization():
     assert s2["kind"] == "оболочка n ≥ 2" and s2["ring"]["n2"] > 0.99
 
 
+def test_signature_cartridge_axial():
+    """обечайка картриджа с внутренними деталями сдвинута по оси (наружная стенка и ротор стоят) — «картридж», не «корпус»"""
+    m, asm, info, _ = _model("c028")
+    mp = SC.mass_points(m, asm, info)
+    sl = m["sleeve"]; id0, id1 = int(sl["nid"].min()), int(sl["nid"].max())
+    sig = SC.mode_signature(m, mp, lambda ns: np.array([[0.0, 0.0, 1.0] if id0 <= int(n) <= id1 else [0.0, 0.0, 0.0]
+                                                         for n in ns]))
+    # остаток — половины масс стоек и пальцев в их концах на обечайке (≈ 2 %)
+    assert sig["energy"]["обечайка"] + sig["energy"]["внутренние детали"] > 0.95 and sig["ring"]["on"] == "обечайка"
+    assert sig["rigid"] < SC.MODE_RULES["rigid"] and sig["kind"] == "картридж вдоль оси (n = 0)"
+
+
 # =========================================================================== 4. массы
 def test_point_masses_as_cheap_model():
     for tag in ("c000", "c028"):
@@ -152,6 +171,7 @@ def test_point_masses_as_cheap_model():
         tot = sum(len(ns) * m for (_s, ns, m, _g) in asm["masses"])
         exp = SM.INP["m_rotor"] + SM.INP["m_hot"] + SM.M_INTERNAL + SC.M_MOUNTS
         assert abs(tot - exp) < 1e-6 * exp, (tag, tot, exp)
+        assert SM.M_INTERNAL == 150.0 and SC.M_MOUNTS == 18.0                 # FIXTURE: оценки модели (кг), см. shell_model
         assert abs(SM.INP["m_rotor"] + SM.INP["m_hot"] - 767.17) < 0.01      # FIXTURE: план 03.12.2026, п. 3.5
     _, asm0, _, _ = _model("c028", cartridge="legacy", mounts="determinate", extra_masses=False)
     assert abs(sum(len(ns) * m for (_s, ns, m, _g) in asm0["masses"]) - (SM.INP["m_rotor"] + SM.INP["m_hot"])) < 1e-6
@@ -235,7 +255,7 @@ def test_inp_cards():
     txt = open(path).read()
     assert f"*FREQUENCY\n12,0.,{SC.cover_target_Hz():.4f}\n" in txt
     assert "*STEP, PERTURBATION" not in txt
-    assert txt.count("*STEP\n*STATIC") == 3                       # шаг 1 + шаги k_x, k_y
+    assert txt.count("*STEP\n*STATIC") == 4                       # шаг 1 + шаги k_x, k_y, k_z (static_z, ревью 04.12.2026)
     nA, nB = asm["rotor_nodes"]
     assert f"{nA},1,{0.5 * SC.STATIC_F:.6e}" in txt and f"{nB},2,{0.5 * SC.STATIC_F:.6e}" in txt
     assert "ELSET=B_ROTOR, MATERIAL=STIFF0," in txt and "ELSET=B_SPIDER_HOT, MATERIAL=STIFF," in txt
@@ -279,12 +299,104 @@ def test_parse_dat_prints(tmp_path):
     assert SC.parse_freq(str(dat)) == [20.95125, 80.68349]      # FIXTURE
 
 
+# =========================================================================== ревью 04.12.2026: подписи мод, пары, пакет
+def test_mode_kind_six_rigid_directions():
+    """тангаж и рыскание — свои подписи (прежде тангаж складывался с вертикалью, рыскание — с боковым смещением)"""
+    base = dict(energy={g: 0.0 for g in SC.GROUPS}, rigid=0.95, dir=dict(x=0.0, y=0.5, z=0.0), rotor_dir=dict(x=0.0, y=1.0, z=0.0))
+    base["energy"]["ротор"] = 0.6
+    for key, lab in SM.RIGID6.items():
+        rd = {v: (0.9 if k == key else 0.02) for k, v in SM.RIGID6.items()}   # FIXTURE: условные доли
+        assert SC.mode_kind(dict(base, rigid_dir=rd)) == SM.rigid6_kind(key) == "двигатель " + lab
+
+
+def test_mode_pairs_by_family():
+    """пары ccx ↔ модель: по семейству класса и ближайшей ln f; мода модели — не более одного раза; корпус — без пары"""
+    ccx = [dict(f_Hz=66.4, kind="двигатель вбок (x)"), dict(f_Hz=74.7, kind="двигатель вдоль оси (z)"),   # FIXTURE: условные
+           dict(f_Hz=105.9, kind="двигатель тангаж (вокруг x)"), dict(f_Hz=235.5, kind="корпус изгиб (n = 1)"),
+           dict(f_Hz=250.0, kind="двигатель тангаж (вокруг x)")]
+    cheap = [dict(f=68.9, kind="двигатель вбок (x)"), dict(f=79.4, kind="ротор осевая на рамах"),        # FIXTURE: условные
+             dict(f=106.1, kind="двигатель тангаж (вокруг x)"), dict(f=139.0, kind="двигатель вертикально (y)")]
+    pr = SC.mode_pairs(ccx, cheap)
+    assert [p["cheap_f_Hz"] for p in pr] == [68.9, 79.4, 106.1, None, None]
+    assert pr[1]["cls"] == "z" and abs(pr[1]["ratio"] - 79.4 / 74.7) < 1e-12
+    assert pr[3]["cls"] == "case" and pr[4]["ratio"] is None             # вторая мода тангажа — модель уже занята
+    far = SC.mode_pairs([dict(f_Hz=95.5, kind="ротор осевая")], [dict(f=251.0, kind="ротор осевая на рамах")])   # FIXTURE
+    assert far[0]["cheap_f_Hz"] is None                                  # дальше, чем вдвое, — не пара
+
+
+def test_run_batch_reads_cases_with_tag(tmp_path, monkeypatch):
+    """ревью 04.12.2026: run_batch передавал ключ tag дважды (TypeError на каждом случае). Своё у случая главнее умолчаний,
+    метка — из файла или по номеру, часть k — случаи k mod n_parts"""
+    cases = [dict(kind="elite", uid=f"u{k}", variant="оболочка", genome=[0.5] * SM.DIM, tag=f"c{k:03d}") for k in range(5)]
+    cases[3].pop("tag")
+    cases[1]["mounts"] = "determinate"
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps(dict(cases=cases)), encoding="utf-8")
+    seen = []
+    monkeypatch.setattr(SC, "_one", lambda job: seen.append(job) or dict(uid=job["uid"], tag=job["tag"]))
+
+    class _Pool:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def map(self, f, xs, chunksize=1):
+            return [f(x) for x in xs]
+
+    import multiprocessing as mp
+    monkeypatch.setattr(mp, "get_context", lambda *a, **k: type("C", (), {"Pool": _Pool})())
+    res = SC.run_batch(str(path), 1, 2, 1, "coarse", 1, str(tmp_path), mounts="rear_lat", n_modes=3)
+    assert [r["tag"] for r in res] == ["c001", "c003"]
+    assert seen[0]["mounts"] == "determinate" and seen[1]["mounts"] == "rear_lat"   # своё у случая главнее
+    assert all(j["mesh"] == "coarse" and j["threads"] == 1 and j["n_modes"] == 3 for j in seen)
+    assert (tmp_path / "ccx_part_001.json").exists()
+
+
+def _fake_run(calls):
+    def run(p, variant, out, mesh="coarse", canonical=None, tag="case", threads=2, **kw):
+        calls.append(dict(kw, variant=variant, canonical=canonical is not None))
+        if canonical is not None:
+            return dict(rc=0, freq_Hz=[500.0])                              # FIXTURE: условная частота элемента
+        return dict(rc=0, freq_Hz=[70.0, 80.0], perturbation=bool(kw.get("perturbation")), pad_bc=kw.get("pad_bc") or "clamp",
+                    zones={}, k_x_N_m=1.0e8, k_y_N_m=2.0e8, k_z_N_m=1.5e8, static=dict(u_hot_over_rotor_z=0.4),  # FIXTURE
+                    modes=[dict(f_Hz=70.0, kind="двигатель вбок (x)"), dict(f_Hz=80.0, kind="двигатель вдоль оси (z)")])
+    return run
+
+
+def test_one_with_fake_run(tmp_path, monkeypatch):
+    """_one: run, затем быстрая модель с той же схемой, условием на цапфах и основой E (ревью 04.12.2026: прежде модель
+    считалась до run и без них); проверка элемента — без быстрой модели"""
+    calls = []
+    monkeypatch.setattr(SC, "run", _fake_run(calls))
+    cases = {c["tag"]: c for c in json.load(open(os.path.join(HERE, "verify_elites.json"), encoding="utf-8"))["cases"]}
+    for tag, extra in (("c000", dict(pad_bc="pin")), ("c021", dict(perturbation=True)), ("c048", {})):
+        job = dict(cases[tag], out=str(tmp_path), mesh="coarse", threads=1, tag=tag, **extra)
+        r = SC._one(job)
+        assert "error" not in r, r.get("error")
+        if cases[tag]["kind"] == "canonical":
+            assert r["uid"] == "canonical" and "compare" not in r
+            continue
+        cmp_ = r["compare"]
+        assert cmp_["ccx_k_z_N_m"] == 1.5e8 and cmp_["ccx_u_hot_over_rotor_z"] == 0.4
+        assert cmp_["cheap_freq_E"] == ("hot" if extra.get("perturbation") else "cold")
+        assert cmp_["cheap_pad_bc"] == extra.get("pad_bc", "clamp")
+        assert [p["cls"] for p in cmp_["mode_pairs"]] == ["x", "z"]
+        if tag == "c000":                                              # у c000 rear_lat модель — 75 и 107 Гц: пары есть
+            assert all(p["cheap_f_Hz"] for p in cmp_["mode_pairs"]), cmp_["mode_pairs"]
+    assert calls[0]["pad_bc"] == "pin" and calls[1]["perturbation"] is True and calls[2]["canonical"]
+
+
 # =========================================================================== с ccx (грубая сетка, 1 поток)
 @functools.lru_cache(maxsize=None)
 def _ccx(tag, **kw):
     p, v = _params(tag)
-    out = tempfile.mkdtemp(prefix=f"shell_ccx_{tag}_")
-    kw = dict(dict(n_modes=6, cover_retry=0, threads=1), **kw)
+    out = tempfile.mkdtemp(prefix=f"ccx_{tag}_", dir=_TMP)
+    kw = dict(dict(n_modes=6, cover_retry=0, threads=1, keep_frd=False), **kw)
     th = kw.pop("threads")
     return SC.run(p, v, out, "coarse", None, tag="case", threads=th, **kw)
 
@@ -308,20 +420,60 @@ def test_ccx_regression_c028_determinate():
     # балки по наборам: физический максимум — не в узлах жёстких связей
     assert set(r["beam_vm_max_MPa"]) == {"STRUT_F", "STRUT_R", "FINGER"} and all(v and v > 0 for v in r["beam_vm_max_MPa"].values())
     assert "ROTOR" in r["stiff_vm_max_MPa_nonphysical"]
+    # нет ложного теплового рассогласования у пятен и паука ступицы: при α = 0 у них было STRUT_R 1597, FINGER 1979 МПа;
+    # прежний генератор (все связи α 13e-6) — 538 и 844 МПа; допускаем +25 %
+    assert r["beam_vm_max_MPa"]["STRUT_R"] <= 1.25 * 538.0                # FIXTURE: прежний генератор, грубая сетка
+    assert r["beam_vm_max_MPa"]["FINGER"] <= 1.25 * 844.0                 # FIXTURE
 
 
 @needs_ccx
-def test_ccx_regression_c000_static():
-    r = _ccx("c000", **LEGACY)
+def test_ccx_regression_c000_freq():
+    r = _ccx("c000", **dict(LEGACY, n_modes=1, statics=False))
     assert r["rc"] == 0, r.get("rc")
     assert abs(r["freq_Hz"][0] / 70.7 - 1) <= 0.03                      # FIXTURE: план, п. 3.4 (оболочка не меняется)
-    assert abs(r["k_x_N_m"] / 1.51e8 - 1) <= 0.15                       # FIXTURE: план, п. 1.1
-    assert abs(r["k_y_N_m"] / 4.07e8 - 1) <= 0.15                       # FIXTURE
+
+
+@needs_ccx
+def test_ccx_regression_c000_static_cold():
+    """статика в холодной основе (по умолчанию с 04.12.2026: E при 20 °C, как частоты без PERTURBATION) и осевая k_z"""
+    r = _ccx("c000", **dict(LEGACY, n_modes=1))
+    assert r["rc"] == 0, r.get("rc")
+    assert r["E_basis"]["static"].startswith("E(20 °C)")
+    assert abs(r["k_x_N_m"] / 1.768e8 - 1) <= 0.05                      # FIXTURE: прогон 04.12.2026 (calib, D1), грубая сетка
+    assert abs(r["k_y_N_m"] / 4.643e8 - 1) <= 0.05                      # FIXTURE: то же
+    assert abs(r["k_z_N_m"] / 1.798e8 - 1) <= 0.05                      # FIXTURE: то же
+    assert abs(r["static"]["u_hot_over_rotor_z"] / 0.441 - 1) <= 0.05   # FIXTURE: то же
+
+
+@needs_ccx
+def test_ccx_regression_c000_static_hot():
+    """прежняя основа статики (E при температурах шага 1, шаг 1 вычтен) — прежние числа плана"""
+    r = _ccx("c000", **dict(LEGACY, n_modes=1, static_E="hot", static_z=False))
+    assert r["rc"] == 0, r.get("rc")
+    assert abs(r["k_x_N_m"] / 1.51e8 - 1) <= 0.05                       # FIXTURE: план, п. 1.1 (1,507·10⁸)
+    assert abs(r["k_y_N_m"] / 4.07e8 - 1) <= 0.05                       # FIXTURE: план (4,073·10⁸)
+
+
+@needs_ccx
+def test_ccx_thermal_lock_reaction():
+    """ревью 04.12.2026: схема rear_lat держит x на MA и MR — тепловой рост в шаге 1 заперт, реакции по x ~3,5·10⁵ Н;
+    с подгонкой по горячему (hot_fit) связь шпонки в шаге 1 свободна — реакции нет. Только нагрев, без частот и статики"""
+    kw = dict(mounts="rear_lat", n_modes=1, statics=False, step1_loads="thermal", extra_masses=False, f_cover=0)
+    lock = _ccx("c000", **kw)
+    fit = _ccx("c000", hot_fit=True, **kw)
+    for r in (lock, fit):
+        assert r["rc"] == 0, r.get("rc")
+    assert lock["thermal_lock_step1"] == {"MR": "x"} and lock["strength_step1_note"]
+    assert fit["hot_fit"] and not fit["thermal_lock_step1"]
+    rx_lock = lock["support_reaction_step1"]["pads_N"]["MA"][0]
+    rx_fit = fit["support_reaction_step1"]["pads_N"]["MA"][0]
+    assert abs(rx_lock) > 1e5, rx_lock                                  # FIXTURE: порог (прогон 04.12.2026: −3,6·10⁵ Н)
+    assert abs(rx_fit) < 1e3, rx_fit                                    # FIXTURE: порог (прогон 04.12.2026: 5·10⁻⁷ Н)
 
 
 @needs_ccx
 def test_ccx_regression_c021_not_hot():
-    r = _ccx("c021", **LEGACY)
+    r = _ccx("c021", **dict(LEGACY, n_modes=2, statics=False))
     assert r["rc"] == 0, r.get("rc")
     assert abs(r["freq_Hz"][0] / 100.26 - 1) <= 0.03                    # FIXTURE: план, п. 3.3
     assert r["modes"][0]["kind"] != "горячая часть на клетке"
@@ -329,8 +481,20 @@ def test_ccx_regression_c021_not_hot():
 
 
 @needs_ccx
+def test_ccx_mount_schemes_c028_c021():
+    """п. 3 плана: схемы опор на прежней конструкции (без обечайки и масс) — c028 both_x 29,06 и rear_lat 74,33 Гц,
+    c021 rear_lat 139,29 Гц ± 3 % (опыты с опорами, план 03.12.2026, п. 1.1)"""
+    kw = dict(cartridge="legacy", extra_masses=False, n_modes=2, statics=False)
+    for tag, mounts, f_plan in (("c028", "both_x", 29.06), ("c028", "rear_lat", 74.33),   # FIXTURE: план, п. 3.3
+                                ("c021", "rear_lat", 139.29)):                            # FIXTURE
+        r = _ccx(tag, mounts=mounts, **kw)
+        assert r["rc"] == 0 and r["mounts"] == mounts, (tag, mounts, r.get("rc"))
+        assert abs(r["freq_Hz"][0] / f_plan - 1) <= 0.03, (tag, mounts, r["freq_Hz"][:2], f_plan)
+
+
+@needs_ccx
 def test_ccx_masses_c028():
-    r = _ccx("c028", mounts="determinate", cartridge="legacy", extra_masses=True)
+    r = _ccx("c028", mounts="determinate", cartridge="legacy", extra_masses=True, n_modes=2, statics=False)
     assert r["rc"] == 0, r.get("rc")
     assert abs(r["freq_Hz"][0] / 19.4 - 1) <= 0.03                      # FIXTURE: план, п. 3.5
     mc = r["mass_check"]
@@ -340,15 +504,29 @@ def test_ccx_masses_c028():
 
 @needs_ccx
 def test_ccx_c028_rear_lat_sleeve():
-    r = _ccx("c028")
+    r = _ccx("c028", static_z=False)                                    # без шага k_z: случай ≤ 70 с
     assert r["rc"] == 0, r.get("rc")
     assert r["mounts"] == "rear_lat" and r["cartridge"] == "sleeve" and r["mount_hold"]["MR"] == "xy"
     assert r["freq_Hz"][0] > 1.0                                        # нет мод жёсткого тела: посадка держит обечайку
     assert r["k_x_N_m"] > 1.56e7                                        # FIXTURE: шпонка сзади держит x — жёстче determinate
+    # регрессия нового умолчания (этот генератор, 04.12.2026, грубая сетка, полный шаг частот до 630 Гц — 101 мода)
+    assert abs(r["freq_Hz"][0] / 62.38 - 1) <= 0.03                     # FIXTURE: этот генератор, 04.12.2026
+    assert r["modes"][0]["kind"] == "двигатель вбок (x)"
+    # статика — холодная основа (по умолчанию с 04.12.2026); calib_static_ccx.json c028 rear_lat
+    assert abs(r["k_x_N_m"] / 2.070e8 - 1) <= 0.05 and abs(r["k_y_N_m"] / 4.647e8 - 1) <= 0.05   # FIXTURE: прогон 04.12.2026
     mc = r["mass_check"]
     assert abs(mc["emas_ccx_kg"] / mc["elements_own_kg"] - 1) <= 0.02
     assert abs(mc["point_masses_kg"] - (767.17 + 150.0 + 18.0)) <= 0.02 * 935.17   # FIXTURE
     assert r["bands"]["cover_Hz"] == r["modes_cover_Hz"] and not r["modes_cover_complete"]
+
+
+@needs_ccx
+def test_ccx_perturbation_c042():
+    """п. 7 плана: частоты с преднагружением шага 1 (давление, температура) — f1 выше на 5 ± 2 %"""
+    kw = dict(LEGACY, n_modes=3, statics=False)
+    r0, r1 = _ccx("c042", **kw), _ccx("c042", perturbation=True, **kw)
+    assert r0["rc"] == 0 and r1["rc"] == 0 and r1["perturbation"] and not r0["perturbation"]
+    assert abs(r1["freq_Hz"][0] / r0["freq_Hz"][0] - 1.05) <= 0.02           # FIXTURE: план 03.12.2026, п. 7
 
 
 if __name__ == "__main__":

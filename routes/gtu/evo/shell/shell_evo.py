@@ -5,6 +5,7 @@
 
 Команды:
   run-part  --variant V --n-islands N --n-parts P --part k --evals E [--seed S] [--workers W] [--picks f.json] --out DIR
+            [--allow-uncalibrated] [--legacy]
   merge     --variant V --n-islands N --in DIR [DIR …] --out merged_V.json [--allow-partial]
   nsga      --variant V --merged merged_V.json --pop 120 --gens 60 --out nsga_V.json
   polish    --variant V --merged merged_V.json --top 3 --evals 1500 --out polish_V.json
@@ -14,6 +15,12 @@
 
 Острова: сид — sha256(seed | номер | вариант); часть — номер mod частей; смесь операторов — по номеру острова mod 4.
 Код модели входит в хэш конфигурации: архивы, посчитанные разным кодом, не сливаются.
+
+Критерий частот — полосы ±15 % (решение владельца 03.12.2026, shell_model.FREQ_BANDS). Пока множитель неопределённости
+FREQ_UNC не задан калибровкой по ccx, у каждой оценки freq_status = «модель не откалибрована по ccx»: run-part пишет это в
+манифест; без --allow-uncalibrated run-part в этом состоянии отказывает (рабочие прогоны эволюции до калибровки не ставить,
+план, п. 14; ревью 04.12.2026). --legacy — прежняя модель и прежний критерий (f ≥ 1,15·f_op) на тех же затравках, только
+для сравнения.
 """
 import os
 
@@ -86,27 +93,37 @@ def code_hash():
     return h.hexdigest()[:16]
 
 
-def config(variant, evals, batch, seed, n_islands, picks_digest=""):
+def freq_criterion(legacy=False):
+    """критерий частот прогона (в конфигурацию и манифест): полосы владельца или прежний (legacy) и статус калибровки"""
+    if legacy:
+        return dict(criterion=f"прежний: все частоты ≥ {SM.F_MARGIN}·f_op (legacy, только для сравнения)", status="legacy")
+    u = SM.freq_unc_info()
+    return dict(criterion=SM.FREQ_BANDS["source"], half_width=u["half_width"], unc=u["value"], unc_source=u["source"], status=u["status"])
+
+
+def config(variant, evals, batch, seed, n_islands, picks_digest="", legacy=False):
     return dict(family="shell", variant=variant, evals_per_island=evals, batch=batch, seed=seed, n_islands=n_islands, dim=SM.DIM,
-                genes=[g["name"] for g in SM.G], desc=SM.DESC_EDGES, w_fit=SM.W_FIT, code=code_hash(), picks=picks_digest)
+                genes=[g["name"] for g in SM.G], desc=SM.DESC_EDGES, w_fit=SM.W_FIT, code=code_hash(), picks=picks_digest,
+                freq=freq_criterion(legacy))
 
 
 def init_genomes(variant, picks):
-    """начальные родители: опорные формы OEM (для сравнения в той же сетке) и выбор владельца"""
+    """начальные родители: опорные формы OEM (для сравнения в той же сетке) и выбор владельца (геномы прежней длины
+    дополняются генами по умолчанию — та же форма)"""
     G0 = [SM.encode(SM.reference_params(variant, k)) for k in SM.REF_KINDS]
     if picks:
-        G0 += [np.asarray(g, float) for g in picks.get("genomes", [])]
+        G0 += [SM.pad_genome(g) for g in picks.get("genomes", [])]
     return G0
 
 
-def run_island(island, variant, evals, batch, seed, cfg_hash, picks=None):
+def run_island(island, variant, evals, batch, seed, cfg_hash, picks=None, legacy=False):
     t0 = time.time()
     rng = IS.rng_for(seed, island, salt=variant)
     ar = A.Archive(GRID)
     o = OPS[island % len(OPS)]
 
     def ev(Gm):
-        return [SM.evaluate(x, variant) for x in Gm]
+        return [SM.evaluate(x, variant, legacy=legacy) for x in Gm]
     hist = A.map_elites(ev, SM.DIM, ar, rng, evals, batch=batch, init=init_genomes(variant, picks), ops=o["ops"], sigma=o["sigma"],
                         uid_prefix=f"{'o' if variant == 'оболочка' else 'k'}{island:04d}-")
     step = max(1, len(hist) // 40)
@@ -117,20 +134,31 @@ def run_island(island, variant, evals, batch, seed, cfg_hash, picks=None):
 def cmd_run_part(a):
     picks = load(a.picks) if a.picks else None
     pd = hashlib.sha256(json.dumps(picks, sort_keys=True).encode()).hexdigest()[:12] if picks else ""
-    cfg = config(a.variant, a.evals, a.batch, a.seed, a.n_islands, pd)
+    cfg = config(a.variant, a.evals, a.batch, a.seed, a.n_islands, pd, legacy=a.legacy)
     ch = IS.config_hash(cfg)
     ids = IS.islands_of_part(a.n_islands, a.n_parts, a.part)
     print(f"[part] вариант {a.variant}: часть {a.part}/{a.n_parts}, острова {ids[:8]}{'…' if len(ids) > 8 else ''} ({len(ids)}), "
           f"оценок на остров {a.evals}, конфигурация {ch}", flush=True)
+    fq = cfg["freq"]
+    print(f"[part] критерий частот: {fq['criterion']}; статус: {fq['status']}", flush=True)
+    if fq["status"] == SM.FREQ_STATUS_UNCAL:
+        if not a.allow_uncalibrated:
+            # ревью 04.12.2026: прежде только предупреждение — рабочий прогон мог уйти с неоткалиброванным критерием частот
+            raise SystemExit("[part] отказ: частоты быстрой модели не откалиброваны по ccx (FREQ_UNC не задан калибровкой; план, "
+                             "п. 14). Рабочие прогоны — после калибровки; проверочный прогон — с --allow-uncalibrated, "
+                             "сравнение с прежним критерием — --legacy")
+        print("[part] ВНИМАНИЕ: частоты быстрой модели не откалиброваны по ccx (--allow-uncalibrated) — архив не для показа и "
+              "не для рабочего отбора (план, п. 14)", flush=True)
     t0 = time.time()
     res = IS.run_part(run_island, a.n_islands, a.n_parts, a.part, workers=a.workers, variant=a.variant, evals=a.evals,
-                      batch=a.batch, seed=a.seed, cfg_hash=ch, picks=picks)
+                      batch=a.batch, seed=a.seed, cfg_hash=ch, picks=picks, legacy=a.legacy)
     d = os.path.join(a.out, "islands", a.variant)
     for r in res:
         dump(r, os.path.join(d, f"island_{r['island']:04d}.json"))
     man = dict(variant=a.variant, part=a.part, n_parts=a.n_parts, n_islands=a.n_islands, islands=ids, config=cfg, config_hash=ch,
                evals=int(sum(r["evals"] for r in res)), seconds=round(time.time() - t0, 1),
-               filled=[len(r["archive"]["elites"]) for r in res])
+               filled=[len(r["archive"]["elites"]) for r in res], freq_status=fq["status"],
+               allow_uncalibrated=bool(fq["status"] == SM.FREQ_STATUS_UNCAL and a.allow_uncalibrated))
     dump(man, os.path.join(a.out, "islands", a.variant, f"part_{a.part:03d}_of_{a.n_parts:03d}.json"))
     print(f"[part] готово: {man['evals']} оценок за {man['seconds']} с; заполнено ячеек по островам {man['filled'][:8]}", flush=True)
 
@@ -147,11 +175,28 @@ def cmd_merge(a):
     merged, rep = IS.merge_archives(isl, range(a.n_islands), ch, allow_partial=a.allow_partial)
     F = np.array([e["meta"]["feats"] for e in merged.elites.values()])
     mu, sd = F.mean(axis=0), F.std(axis=0)
+    els = list(merged.elites.values())
     out = dict(variant=a.variant, config_hash=ch, report=rep, archive=merged.to_dict(), feats_mu=mu.tolist(), feats_sd=sd.tolist(),
-               files=len(files), n_feasible=int(sum(1 for e in merged.elites.values() if e["objs"].get("CV", 1) == 0)))
+               files=len(files), n_feasible=int(sum(1 for e in els if e["objs"].get("CV", 1) == 0)), cons_summary=cons_summary(els),
+               freq_status=sorted({str(e["objs"].get("freq_status", "legacy")) for e in els}))
     dump(out, a.out)
     print(f"[merge] {a.variant}: {rep['status']}; ячеек {rep['merged_filled']} из {GRID.n_cells} ({100 * rep['merged_coverage']:.1f} %), "
-          f"допустимых {out['n_feasible']}, оценок {rep['evals']}", flush=True)
+          f"допустимых {out['n_feasible']}, оценок {rep['evals']}; частоты: {', '.join(out['freq_status'])}", flush=True)
+    for k, v in out["cons_summary"].items():
+        print(f"[merge]   ограничение {k}: нарушено у {v['violated']} элит из {len(els)}, единственное у {v['only']}", flush=True)
+
+
+def cons_summary(elites):
+    """какие ограничения держат: у скольких элит нарушено каждое и у скольких оно единственное нарушенное (meta.cons)"""
+    out = {}
+    for e in elites:
+        c = e.get("meta", {}).get("cons") or {}
+        bad = [k for k, v in c.items() if v > 0]
+        for k in bad:
+            d = out.setdefault(k, dict(violated=0, only=0))
+            d["violated"] += 1
+            d["only"] += int(len(bad) == 1)
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]["violated"]))
 
 
 def _merged(path):
@@ -303,8 +348,10 @@ def cmd_gallery(a):
                        [f"ячейка: {', '.join(SM.DESC_LABELS[j][c] for j, c in enumerate(e['cell']))}; способ: {p['route']}",
                         f"масса {o['mass_kg']:.0f} кг; деталей {o['parts']}, крепёж {o['fasteners']}, N_eff {o['n_eff']:.0f}; ремонт {o['service']:.2f}/10; "
                         f"изготовимость {o['q']:.2f}",
-                        f"наименьшая частота {o['f_min_Hz']:.0f} Гц (нужно ≥ {SM.F_MARGIN * SM.INP['f_op']:.0f}); загрузка стенки {o['u_wall']:.2f}, "
-                        f"клетки {o['u_cage']:.2f}; новизна против типовых форм {r['novelty_oem']:.2f}",
+                        (f"частоты системы: наименьшая {o['f_min_sys_Hz']:.0f} Гц; в полосах ±15 % (1× и 2× f_op, 50, 100 Гц) мод "
+                         f"{o.get('freq_n_in_band')} из {o.get('freq_n_modes')}; {o.get('freq_status')}" if "f_min_sys_Hz" in o else
+                         f"наименьшая частота {o['f_min_Hz']:.0f} Гц (прежний критерий ≥ {SM.F_MARGIN * SM.INP['f_op']:.0f})")
+                        + f"; загрузка стенки {o['u_wall']:.2f}, клетки {o['u_cage']:.2f}; новизна против типовых форм {r['novelty_oem']:.2f}",
                         "все числа — дешёвые модели уровня облика (оценка); проверка — CalculiX (shell_ccx.py)"],
                        px_per_m=1.4 * px, backend=a.backend, view_px=(760, 600))
         sheets.append(os.path.basename(fn))
@@ -330,6 +377,9 @@ def main():
     p.add_argument("--part", type=int, required=True); p.add_argument("--evals", type=int, required=True)
     p.add_argument("--batch", type=int, default=64); p.add_argument("--seed", type=int, default=20261115)
     p.add_argument("--workers", type=int, default=1); p.add_argument("--picks"); p.add_argument("--out", default=OUT)
+    p.add_argument("--legacy", action="store_true", help="прежняя модель и критерий f ≥ 1,15·f_op — только для сравнения")
+    p.add_argument("--allow-uncalibrated", action="store_true",
+                   help="разрешить прогон, пока частоты быстрой модели не откалиброваны по ccx (проверочный, не рабочий)")
     p = sp.add_parser("merge")
     p.add_argument("--variant", required=True, type=lambda v: ALIAS[v], choices=SM.VARIANTS); p.add_argument("--n-islands", type=int, required=True)
     p.add_argument("--in", dest="inp", nargs="+", required=True); p.add_argument("--out", required=True)

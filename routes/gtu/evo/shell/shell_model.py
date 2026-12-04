@@ -55,7 +55,8 @@ PRV = os.path.join(GTU, "organic", "print_review", "print_review_results.json")
 MAN = os.path.join(GTU, "organic", "structure", "manifold_results.json")
 
 VARIANTS = ("оболочка", "картридж")
-F_MARGIN = 1.15          # частоты системы не ниже 1,15·f раб (принято для отбора, оценка; не норма API)
+F_MARGIN = 1.15          # ПРЕЖНИЙ критерий «все частоты ≥ 1,15·f раб» — только для отчёта сравнения (objs cons_freq_old, legacy=True);
+#                          в ограничении не участвует с 04.12.2026: его заменили полосы FREQ_BANDS (решение владельца 03.12.2026)
 SF_YIELD = 1.5           # запас по пределу текучести (оценка, не нормативное значение)
 K_ROUTE = {"печать": 0.9, "литьё_ti": 0.85, "литьё_сталь": 1.0}   # снижение прочности способа (оценка; печать — k_AM organic/structure)
 K_MOUNT = 1.0e11         # Н/м: опоры пакета приняты жёсткими — считаются упругие моды корпуса и узлов; моды двигателя на раме
@@ -74,7 +75,8 @@ CAST_T_MIN = 0.008       # м, наименьшая стенка крупной 
 PRINT_SKIN_MIN = 0.001   # м, наименьшая обшивка печатной стенки под давлением (оценка; элемент IN718 0,381 мм — print_review RULES)
 PORE_MIN, PORE_LONG = 0.003, 0.005   # м, вынос порошка: ≥ 3 мм, при длине > 50 мм ≥ 5 мм (print_review RULES depowder_long_mm)
 
-# ---- частоты системы: план исправлений 03.12.2026, п. 8–12 (scratchpad ultra3/plan.md, разделы 1.1, 1.3, 3, 4)
+# ---- частоты системы: план исправлений 03.12.2026, п. 8–12, разделы 1.1, 1.3, 3, 4 (рабочий документ сессии, в репозитории
+# его нет; решения и итоги — README семейства, раздел «Что пересчитывается», калибровка — calib_static.json)
 # Схемы крепления двигателя в пакете: какие направления держит каждое пятно опоры (x — поперёк, y — вертикаль, z — ось
 # двигателя). Тот же смысл, что *BOUNDARY в shell_ccx: MA — цапфа под углом −mount_drop, MB — зеркальная, MR — задняя снизу.
 MOUNT_SCHEMES = {
@@ -83,7 +85,19 @@ MOUNT_SCHEMES = {
     "both_x": dict(MA="xyz", MB="xyz", MR="y"),         # x на обеих цапфах — для чувствительности
 }
 MOUNTS_DEFAULT = "rear_lat"
-R_PAD = 0.06             # м, радиус пятна опоры и полуширина окна стенки у опоры (как в shell_ccx: круг 0,06 м)
+# Связи сверх статически определимых (6 связей на 6 движений жёсткого тела), которые запирают свободный тепловой рост
+# корпуса. rear_lat: x держат MA (вне оси, θ = −mount_drop) и MR (на оси) — один сдвиг по x не даёт сразу −Δr·cos δ у MA и 0
+# у MR, радиальный рост у MA гасит реакция опор. both_x: x держат обе цапфы — заперт рост между ними. Проверка ревью
+# 04.12.2026 (ccx 2.21, грубая сетка, шаг 1): c000 rear_lat RF_x MR +3,2·10⁵ Н, MA −3,3·10⁵ Н; both_x MA/MB ±3,9·10⁵ Н.
+# shell_ccx: hot_fit=True — эти связи в шаге 1 свободны (шпонка подогнана по горячему), в шагах 2–5 закреплены.
+MOUNT_THERMAL_LOCK = {"rear_lat": dict(MR="x"), "determinate": {}, "both_x": dict(MB="x")}
+# Условие на колодке цапфы: clamp — колодка защемлена (повороты заперты, как *BOUNDARY по всем узлам пятна в ccx; в быстрой
+# модели — поворот пятна в плоскости стенки k_m у пятен, держащих y и z); pin — цапфа-шарнир: поворот вокруг оси цапфы
+# (поперечная ось x) свободен (ccx: *RIGID BODY с опорным узлом; быстрая модель: без k_m тангажа у цапф MA, MB). Задняя опора
+# MR — защемлена в обоих случаях. По умолчанию clamp, пока нет данных пакета (вопрос владельцу; ревью 04.12.2026).
+PAD_BCS = ("clamp", "pin")
+PAD_BC_DEFAULT = "clamp"
+R_PAD = 0.06            # м, радиус пятна опоры и полуширина окна стенки у опоры (как в shell_ccx: круг 0,06 м)
 # Пятно на стенке: по нормали k_n = C_PAD·A^¼·D^¾/R^{3/2} (A, D — мембранная и изгибная жёсткость сэндвича в окне ±R_PAD,
 # те же формулы Iw, Am, что у зон); в плоскости стенки — k_inplane (логарифмический член решения Кельвина), поворот пятна
 # в плоскости — k_inplane_rot. Тензор податливости пятна складывается с 1/K_MOUNT по каждому удерживаемому направлению.
@@ -97,12 +111,54 @@ KAPPA_FINGER = 5.0 / 6.0  # коэффициент сдвига прямоуго
 I_STRONG_C = 0.0378      # I_max профиля NACA 00xx = 0,0378·t·c³ (свой расчёт профиля; I_min = 0,0394·c·t³, A = 0,685·c·t)
 # Нога стойки на стенке (п. 11, 12): по нормали k_fn = C_FOOT·A^¼·D^¾/R^{3/2}, поворот k_fr = C_FOOT_R·A^¼·D^¾/R^{3/2}·c²
 # (c — хорда стойки), в плоскости стенки — та же оценка, что у пятна опоры (k_inplane). Оба — предварительно, до калибровки
-# по статике ccx пакета 1: C_FOOT подобран по вертикальной статике c000 (k_y ccx 4,073·10⁸ Н/м, схема determinate);
-# C_FOOT_R — минимакс отношения модель/ccx по осевым модам ротора c000 (ccx 78,0 Гц, грубая сетка) и c021 (139,3 Гц):
-# вышло +9 % и −9 %. Вертикальная мода c021 (ccx 179,4 Гц) — проверка вне подбора: +13 %.
+# по статике ccx пакета 1: C_FOOT подобран по вертикальной статике c000 (k_y ccx 4,073·10⁸ Н/м, схема determinate; в
+# холодной основе k_y модели 0,99 от ccx 4,643·10⁸ — calib_static.json). C_FOOT_R вместе с C_CASE_AX — подбор
+# calib_static.py по осевой статике ccx (холодная основа, грубая сетка): k_rot = k_z/(1 − r), k_case = k_z/r c000 и c021,
+# наименьшие квадраты в логарифмах; невязки k_rot −8 % и +11 %, k_case +2 % и −2 %. Прежнее 5,07 (минимакс по осевым
+# модам при корпусе, по оси в 9 раз более жёстком, чем в ccx) давало u корпуса / u ротора 0,05 против 0,44 у ccx (c000).
+# 84 — нога почти защемлена от поворота: осевая податливость рамы — изгиб стоек, а не поворот ног.
 C_FOOT = 217.6
-C_FOOT_R = 5.07
-F_MODES_TOP = 1.1 * 1.15 * 2.0   # моды системы возвращаются до F_MODES_TOP·f_op: верх полосы ±15 % у 2·f_op и запас 10 %
+C_FOOT_R = 84.11
+# Осевая податливость корпуса между рамами и z-опорами (ревью 04.12.2026): статика ccx под силой по оси на роторе показала,
+# что корпус на цапфах по оси в разы мягче пятна k_t (c000: u горячей части / u ротора 0,44 против 0,05 у быстрой модели).
+# Жёсткость корпуса по оси k_case = Σ ser(C_CASE_AX·k_t, K_pkg) по пятнам, держащим z; рыскание — без C_CASE_AX.
+# Значение — калибровка calib_static.py по calib_static_ccx.json (статика ccx, холодная основа, грубая сетка; вместе с
+# C_FOOT_R): у оболочки c000 и c021 r = u корпуса / u ротора 0,94 и 1,08 от ccx (прежде 0,12 и 0,09), k_z 0,96 и 1,07,
+# осевая мода c000 1,06 (прежде 1,19), c021 0,93 (прежде 0,95). Картридж с обечайкой (sleeve) так не описывается: k_z c028
+# 0,77 (прежде 1,92), r не сравнимо (клетка на обечайке) — отдельная калибровка посадки (calib_static.json, open issue).
+C_CASE_AX = 0.1165
+F_MODES_TOP = 1.1 * 1.15 * 2.0   # прежняя запись верха мод (1,1 · верх полосы 2·f_op); теперь верх — freq_cover_Hz() по FREQ_BANDS
+
+# ---- критерий частот: решение владельца 03.12.2026 (окно с вариантами «Полоса отстройки ±15 %») — одна точка правды для
+# быстрой модели и shell_ccx. Ни одна собственная частота системы не лежит в полосе ±half_width вокруг центров: 1× и 2×
+# частоты вращения каждого ротора (INP["f_rotors"]), 50 и 100 Гц. Низкие моды двигателя на опорах допустимы вне полос.
+# Заменяет прежнее «все частоты ≥ 1,15·f_op» (F_MARGIN). Ограничение cons["freq"] — наибольшее заглубление моды в полосу
+# (hw − |f/fc − 1|)/hw по всем модам modes_all.
+FREQ_BANDS = dict(
+    half_width=0.15,
+    source="решение владельца 03.12.2026 (окно с вариантами): полоса отстройки ±15 %",
+    centers=[
+        dict(name="1× ротор", per_rotor=1.0, source="решение владельца 03.12.2026: частота вращения каждого ротора f = n/60"),
+        dict(name="2× ротор", per_rotor=2.0, source="решение владельца 03.12.2026: вторая гармоника вращения каждого ротора"),
+        dict(name="50 Гц", f_Hz=50.0, source="решение владельца 03.12.2026: частота сети"),
+        dict(name="100 Гц", f_Hz=100.0, source="решение владельца 03.12.2026: вторая гармоника сети и пакет"),
+    ])
+# Неопределённость быстрой модели по частотам: полосы расширяются до ±(half_width + ln FREQ_UNC). 1,0 — калибровки по ccx нет
+# (полосы не расширены, freq_status «модель не откалибрована по ccx»). После калибровки (план, разд. 4.2: exp(σ_LOO) по типам
+# мод) — значение и FREQ_UNC_SOURCE: results-JSON калибровки и ключ прогона.
+FREQ_UNC = 1.0
+FREQ_UNC_SOURCE = None
+FREQ_STATUS_UNCAL = "модель не откалибрована по ccx"
+FREQ_COVER = 1.1         # моды системы — до FREQ_COVER · верх самой высокой полосы (запас 10 %; как F_COVER_FACTOR в shell_ccx)
+
+# ---- бобышка цапфы и опорное кольцо в плоскости цапф (план, п. 13; гены boss_r, boss_h, mring, mring_h, mring_w)
+BOSS_FILLET = 0.03       # м, скругление бобышки (как в рельефе shell_geom; оценка)
+BOSS_DEFAULT = dict(boss_r=0.07, boss_h=0.04)   # прежняя постоянная бобышка (рельеф до 04.12.2026; в ccx — четвёртый слой).
+#                          C_PAD подобран по статике ccx с ней, поэтому множитель бобышки к k_pad нормирован на неё (= 1 точно)
+M_MOUNTS = 18.0          # кг, опоры при бобышке по умолчанию (3 × 6 кг — оценка); у других размеров — плюс разность объёма бобышек
+# гены, добавленные 04.12.2026, в конце генома: значения для геномов прежней длины (прежняя конструкция: бобышка по умолчанию,
+# кольца в плоскости цапф нет); mring_h и mring_w при mring = «нет» не действуют
+GENE_DEFAULTS = dict(boss_r=BOSS_DEFAULT["boss_r"], boss_h=BOSS_DEFAULT["boss_h"], mring="нет", mring_h=0.04, mring_w=0.04)
 
 
 # =========================================================================== входы
@@ -163,6 +219,8 @@ def load_inputs():
     hi = prv["hot_integral"]
     inp = dict(
         D2=[s1["D2_m"], s2["D2_m"]], D2max=D2max, Dm=Dm, Dtip=Dtip, PR=PR, p3=p3, p2=p2, n_rpm=s1["n_rpm"], f_op=s1["n_rpm"] / 60.0,
+        # частоты вращения роторов, Гц (центры полос FREQ_BANDS): KV-3 — один вал, ступени 1, 2 и турбина на одних оборотах
+        f_rotors=[n / 60.0 for n in sorted({float(s1["n_rpm"]), float(s2["n_rpm"])})],
         P_shaft_kW=cyc["P_shaft_kW"], EGT=cyc["EGT_C"], m_air=s1["m_total_kg_s"], L=L_rot, zones=zones, zs=zs.tolist(),
         m_rotor=m_cw + m_tw + m_shaft, m_rotor_parts=dict(cw=m_cw, tw=m_tw, shaft=m_shaft), m_hot=m_hot,
         r_hot=0.5 * D_hot, dr_hot=hi["dr_free_mm_at_r"]["dr_mm"] * 1e-3 * (0.5 * D_hot) / hi["dr_free_mm_at_r"]["r_m"],
@@ -265,11 +323,20 @@ _g("route", 0, 1, "cat", ["печать", "литьё", "гибрид"])
 _g("cast_mat", 0, 1, "cat", ["zg15", "ti64"])
 _g("build_dir", 0, 1, "cat", ["+z", "-z"])
 _g("extract", 0, 1, "cat", ["вперёд", "назад"])
+DIM_V1 = len(G)          # длина генома до 04.12.2026 (верификационные случаи verify_elites.json, прежние архивы и выбор владельца)
+# план, п. 13 (04.12.2026): бобышка цапфы (радиус полки и высота; общая для трёх опор) и опорное кольцо в плоскости цапф.
+# Высота бобышки — не меньше 0,03 м: без бобышки быстрая модель завышает жёсткость пятна (статика ccx, грубая сетка,
+# determinate: c028 k_x модель/ccx 2,0, c000 — 1,17; вероятно, местное смятие сэндвича под пятном — его в модели нет);
+# цапфе всё равно нужна посадочная бобышка.
+_g("boss_r", 0.06, 0.14); _g("boss_h", 0.03, 0.08)
+_g("mring", 0, 1, "cat", ["нет", "есть"]); _g("mring_h", 0.005, 0.08); _g("mring_w", 0.01, 0.08)
 DIM = len(G)
 GENE_INDEX = {g["name"]: i for i, g in enumerate(G)}
 
 
 def decode(x):
+    """геном [0, 1]^DIM → параметры. Геном прежней длины (DIM_V1, до генов п. 13) раскодируется в прежнюю конструкцию:
+    недостающие гены — GENE_DEFAULTS"""
     x = np.clip(np.asarray(x, float), 0.0, 1.0)
     p = {}
     for v, g in zip(x, G):
@@ -282,14 +349,27 @@ def decode(x):
         elif g["kind"] == "cat":
             o = g["opts"]
             p[g["name"]] = o[min(len(o) - 1, int(math.floor(v * len(o))))]
+    if len(x) < DIM:
+        if len(x) < DIM_V1:
+            raise ValueError(f"геном длины {len(x)}: ожидается {DIM} (или прежняя {DIM_V1})")
+        for g in G[len(x):]:
+            p[g["name"]] = GENE_DEFAULTS[g["name"]]
     return p
+
+
+def pad_genome(x):
+    """геном прежней длины → полной (недостающие гены — кодировка GENE_DEFAULTS); полный — без изменений"""
+    x = np.asarray(x, float)
+    if len(x) >= DIM:
+        return x.copy()
+    return np.concatenate([x, encode(decode(x))[len(x):]])
 
 
 def encode(p):
     """обратное отображение (середина бина для дискретных генов) — для опорных форм и выбора владельца"""
     x = np.zeros(DIM)
     for i, g in enumerate(G):
-        v = p[g["name"]]
+        v = p[g["name"]] if g["name"] in p else GENE_DEFAULTS[g["name"]]
         if g["kind"] == "real":
             x[i] = (v - g["lo"]) / (g["hi"] - g["lo"])
         elif g["kind"] == "int":
@@ -642,8 +722,8 @@ def ring_coeff(N, nseg=144):
     return c
 
 
-for _N in range(3, 49):
-    ring_coeff(_N)           # заранее (кэш) — до ветвления процессов островов
+for _N in [1] + list(range(3, 49)):
+    ring_coeff(_N)           # заранее (кэш) — до ветвления процессов островов (N = 1 — опорное кольцо под цапфой)
 
 
 def ring_I(R, t, ring_h, ring_w, t_extra=0.0):
@@ -656,14 +736,14 @@ def ring_I(R, t, ring_h, ring_w, t_extra=0.0):
     return I1 + A1 * (y1 - yc) ** 2 + I2 + A2 * (y2 - yc) ** 2 + t_extra
 
 
-def hot_cage(p, dr_offset=0.0, shear=False):
+def hot_cage(p, dr_offset=0.0, shear=False, T=600.0):
     """беличья клетка горячей части: N пальцев толщины t (радиально), ширины b (по окружности), осевой пролёт L_span, форма
     s ≥ 1 — длина развёртки L = s·L_span (изогнутые/винтовые пальцы). Изгиб с заделкой и направляющей: σ = 3Etδ/L²,
     k_r = Ebt³/L³, k_θ = Etb³/L³ / s² (изогнутый палец мягче в плоскости — оценка).
     dr_offset — радиальный вылет пальца (от r_hot до стенки): длина по фактической геометрии L = √((s·L_span)² + dr²).
     shear=True — поправка Тимошенко (п. 10 плана): k/(1 + φ), φ = 2(1+ν)/κ·(h/L)², κ = 5/6, h = b для k_θ, t для k_r
     (у элит b/L ≈ 0,58, φ ≈ 0,74–1,23). По умолчанию — прежняя модель (регрессия)."""
-    T = 600.0                                          # °C, температура пальцев (оценка, между корпусом и горячей частью)
+    # T — температура пальцев, °C (600 — оценка между корпусом и горячей частью; 20 — холодная основа частот, как ccx)
     mp = mat_props("in718p", T)
     N, t, b, s, Ls = p["hf_n"], p["hf_t"], p["hf_b"], p["hf_shape"], p["hf_span"]
     L = math.hypot(s * Ls, dr_offset) if dr_offset else s * Ls
@@ -785,15 +865,104 @@ def k_inplane_rot(w, a=R_PAD):
     return 4.0 * math.pi * w["A"] * (1.0 - w["nu"]) / 2.0 * a * a
 
 
-def mount_pads(prof, minfo, E, nu, Er, C=None):
-    """три пятна опор: z, угол θ, наружный радиус, жёсткость по нормали k_n (форма k_pad), вдоль стенки k_t и поворот пятна
-    вокруг нормали k_m"""
-    out = {}
+def plate_disc_k(a, D, kf):
+    """жёсткий диск радиуса a, заделанный в пластину D на винклеровом основании kf (Н/м³): K = F/w0, Н/м. Снаружи
+    w = C1·ker(r/ℓ) + C2·kei(r/ℓ), ℓ = (D/kf)^¼; у края диска w = w0, w' = 0; сила — реакция основания под диском и снаружи
+    (∫ρ·ker = ρ·kei', ∫ρ·kei = −ρ·ker'). Предел a → 0: K = 8·√(D·kf) (точечная сила)."""
+    from scipy import special as sps
+    ell = (D / kf) ** 0.25
+    x = a / ell
+    ker, kei, kerp, keip = sps.ker(x), sps.kei(x), sps.kerp(x), sps.keip(x)
+    return float(kf * ell * ell * (math.pi * x * x - 2.0 * math.pi * x * (kerp ** 2 + keip ** 2) / (ker * keip - kei * kerp)))
+
+
+def _kelvin_rows(x):
+    """ber, bei, ker, kei при ρ = x (x — число или массив; ось 0 — функция, далее — форма x): значения, d/dρ, d²/dρ²,
+    d(∇²)/dρ и первообразная ∫ρ·f dρ (∇²ber = −bei, ∇²bei = ber, ∇²ker = −kei, ∇²kei = ker)"""
+    from scipy import special as sps
+    x = np.asarray(x, float)
+    f = np.array([sps.ber(x), sps.bei(x), sps.ker(x), sps.kei(x)])
+    d = np.array([sps.berp(x), sps.beip(x), sps.kerp(x), sps.keip(x)])
+    lap = np.array([-f[1], f[0], -f[3], f[2]])
+    return f, d, lap - d / x, np.array([-d[1], d[0], -d[3], d[2]]), np.array([x * d[1], -x * d[0], x * d[3], -x * d[2]])
+
+
+def plate_boss_k(a0, ab, D1, D2, kf, nu):
+    """жёсткое пятно радиуса a0 в бобышке (кольцо a0 < r < ab, пластина D1) на стенке D2, основание kf общее: K = F/w0, Н/м.
+    В кольце w = Σ A·{ber, bei, ker, kei}(r/ℓ1), снаружи w = Σ B·{ker, kei}(r/ℓ2); у пятна w = w0, w' = 0; на краю бобышки
+    непрерывны w, w', M_r = −D(w'' + ν·w'/r), Q_r = −D·d(∇²w)/dr. Пределы: D1 = D2 — диск a0 (plate_disc_k), D1 → ∞ — диск ab."""
+    if ab <= a0 * (1.0 + 1e-9):
+        return plate_disc_k(a0, D2, kf)
+    l1, l2 = (D1 / kf) ** 0.25, (D2 / kf) ** 0.25
+    M, rhs = np.zeros((6, 6)), np.zeros(6)
+    f, d, dd, dl, ii = _kelvin_rows([a0 / l1, ab / l1, ab / l2])     # три точки одним вызовом функций Кельвина
+    f0, d0, i0 = f[:, 0], d[:, 0], ii[:, 0]
+    f1, d1, dd1, dl1, i1 = f[:, 1], d[:, 1], dd[:, 1], dl[:, 1], ii[:, 1]
+    f2, d2, dd2, dl2, i2 = f[:, 2], d[:, 2], dd[:, 2], dl[:, 2], ii[:, 2]
+    M[0, :4], rhs[0] = f0, 1.0
+    M[1, :4] = d0 / l1
+    M[2, :4], M[2, 4:] = f1, -f2[2:]
+    M[3, :4], M[3, 4:] = d1 / l1, -d2[2:] / l2
+    M[4, :4], M[4, 4:] = D1 * (dd1 / l1 ** 2 + nu * d1 / (l1 * ab)), -D2 * (dd2[2:] / l2 ** 2 + nu * d2[2:] / (l2 * ab))
+    M[5, :4], M[5, 4:] = D1 * dl1 / l1 ** 3, -D2 * dl2[2:] / l2 ** 3
+    c = np.linalg.solve(M, rhs)
+    F = math.pi * a0 * a0 + 2.0 * math.pi * l1 * l1 * float(c[:4] @ (i1 - i0)) - 2.0 * math.pi * l2 * l2 * float(c[4:] @ i2[2:])
+    return float(kf * F)
+
+
+def boss_D(w, boss_h, E, nu):
+    """изгибная жёсткость стенки с бобышкой высоты boss_h (сплошной слой того же материала снаружи; составное сечение)"""
+    Eb = E / (1.0 - nu * nu)
+    Aw, Iw = w["A"] / Eb, w["D"] / Eb
+    yb = 0.5 * w["t"] + 0.5 * boss_h
+    yc = boss_h * yb / (Aw + boss_h)
+    return Eb * (Iw + Aw * yc * yc + boss_h ** 3 / 12.0 + boss_h * (yb - yc) ** 2)
+
+
+def boss_volume(boss_r, boss_h, fillet=BOSS_FILLET):
+    """объём бобышки рельефа h·профиль(d) (полка boss_r, скругление smoothstep5): h·π·(R² + R·f + 2f²/7), м³"""
+    return boss_h * math.pi * (boss_r * boss_r + boss_r * fillet + 2.0 * fillet * fillet / 7.0)
+
+
+def boss_factor(w, boss_r, boss_h, E, nu):
+    """множитель бобышки к жёсткости пятна по нормали: K(бобышка)/K(бобышка по умолчанию) на той же стенке. Модель —
+    пластина на основании (стенка D, основание A/R² — окружная мембрана; местная оценка), жёсткое пятно R_PAD, бобышка —
+    кольцо R_PAD … boss_r + скругление/2 с изгибной жёсткостью boss_D. Оценка: калибровать по статике ccx (пакет 1)."""
+    if boss_r == BOSS_DEFAULT["boss_r"] and boss_h == BOSS_DEFAULT["boss_h"]:
+        return 1.0
+    kf = w["A"] / w["R"] ** 2
+
+    def K(r, h):
+        return plate_boss_k(R_PAD, r + 0.5 * BOSS_FILLET, boss_D(w, h, E, nu), w["D"], kf, nu)
+    return K(boss_r, boss_h) / K(BOSS_DEFAULT["boss_r"], BOSS_DEFAULT["boss_h"])
+
+
+def mount_ring_k(w, ring_h, ring_w, E):
+    """опорное кольцо в плоскости цапф (ring_w × ring_h снаружи): прибавка к жёсткости пятна по нормали, параллельно стенке,
+    k = E·ΔI/(c(1)·R³) — кольцо под одной радиальной силой, которую держит оболочка касательным потоком (ring_coeff(1));
+    ΔI — прибавка кольца к сечению ring_I сверх полосы стенки"""
+    R, t = w["R"], w["t"]
+    dI = ring_I(R, t, ring_h, ring_w) - ring_I(R, t, 0.0, ring_w)
+    return float(E * dI / (ring_coeff(1) * R ** 3))
+
+
+def mount_pads(prof, minfo, E, nu, Er, C=None, p=None):
+    """три пятна опор: z, угол θ, наружный радиус, жёсткость по нормали k_n (форма k_pad × множитель бобышки + опорное
+    кольцо у цапф MA, MB), вдоль стенки k_t и поворот пятна вокруг нормали k_m. p — параметры формы (гены бобышки и кольца;
+    None или геном прежней длины — бобышка по умолчанию, кольца нет)"""
+    q = dict(GENE_DEFAULTS, **({k: p[k] for k in GENE_DEFAULTS if k in p} if p else {}))
+    out, at_z = {}, {}
     for name, zc, th in (("MA", minfo["z_side"], minfo["th"][0]), ("MB", minfo["z_side"], minfo["th"][1]),
                          ("MR", minfo["z_rear"], minfo["th"][2])):
-        w = wall_window(prof, zc, E, nu, Er)
-        out[name] = dict(z=float(zc), th=float(th), r=w["R"] + 0.5 * w["t"], k_n=k_pad_normal(w, C), k_t=k_inplane(w),
-                         k_m=k_inplane_rot(w), wall=w)
+        if zc not in at_z:                             # стенка осесимметрична: MA и MB в одном сечении — одно окно стенки
+            w0 = wall_window(prof, zc, E, nu, Er)
+            at_z[zc] = (w0, boss_factor(w0, q["boss_r"], q["boss_h"], E, nu))
+        w, bf = at_z[zc]
+        k_ring = mount_ring_k(w, q["mring_h"], q["mring_w"] + (p["rib_fillet"] if p else 0.0), E) \
+            if (q["mring"] == "есть" and name != "MR") else 0.0
+        k_n = k_pad_normal(w, C) * bf + k_ring if (bf != 1.0 or k_ring) else k_pad_normal(w, C)
+        out[name] = dict(z=float(zc), th=float(th), r=w["R"] + 0.5 * w["t"], k_n=k_n, k_t=k_inplane(w),
+                         k_m=k_inplane_rot(w), wall=w, boss_factor=float(bf), k_ring=float(k_ring))
     return out
 
 
@@ -811,13 +980,14 @@ def pad_tensor(pad, held, K_pkg=K_MOUNT):
     return K
 
 
-def mount_springs(pads, scheme=MOUNTS_DEFAULT, K_pkg=K_MOUNT):
+def mount_springs(pads, scheme=MOUNTS_DEFAULT, K_pkg=K_MOUNT, pad_bc=PAD_BC_DEFAULT):
     """пружины опор по схеме для двух плоских моделей. Тензоры пятен одного сечения складываются; связь x–y (цапфа под углом
     mount_drop держит x и y) снимается конденсацией в сечении: k_x = K_xx − K_xy²/K_yy, k_y = K_yy − K_xy²/K_xx (другое
     направление держат только пятна этого сечения — оценка снизу). Поворот вокруг вертикали (рыскание): z-пятна Σ k_z·x² и
     поворот пятна, держащего x и z, в своей плоскости k_m·sin²θ; тангаж: поворот пятна, держащего y и z, в своей плоскости
     k_m·cos²θ (у боковых цапф вертикаль лежит в плоскости стенки). Повороты пятен из плоскости стенки (изгиб) не учтены —
-    запас вниз. Каждое пятно — последовательно с пакетом K_pkg. Возврат: vert, lat [(z, k)], yaw, pitch [(z, k_φ)], k_ax."""
+    запас вниз. Каждое пятно — последовательно с пакетом K_pkg. Возврат: vert, lat [(z, k)], yaw, pitch [(z, k_φ)], k_ax —
+    осевая жёсткость корпуса на z-пятнах Σ ser(C_CASE_AX·k_t, K_pkg) (калибровка calib_static.py; рыскание — без C_CASE_AX)."""
     hold = MOUNT_SCHEMES[scheme]
     planes = {}
     yaw, pitch, k_ax = [], [], 0.0
@@ -827,10 +997,11 @@ def mount_springs(pads, scheme=MOUNTS_DEFAULT, K_pkg=K_MOUNT):
         c2, s2 = math.cos(pd["th"]) ** 2, math.sin(pd["th"]) ** 2
         if "z" in h:
             kz = _ser(pd["k_t"], K_pkg)
-            k_ax += kz
+            k_ax += _ser(C_CASE_AX * pd["k_t"], K_pkg)
             yaw.append((pd["z"], kz * pd["r"] ** 2 * c2 + (pd["k_m"] * s2 if "x" in h else 0.0)))
             if "y" in h:
-                pitch.append((pd["z"], pd["k_m"] * c2))
+                if not (pad_bc == "pin" and name in ("MA", "MB")):     # цапфа-шарнир: поворот вокруг x свободен
+                    pitch.append((pd["z"], pd["k_m"] * c2))
     vert, lat = [], []
     for zz, K in planes.items():
         kxx, kyy, kxy = K[0, 0], K[1, 1], K[0, 1]
@@ -884,15 +1055,9 @@ def _beam_assemble(ei, ga, me, L, nd):
     return K, Mm
 
 
-def beam_system(EI, mz, z, springs, K_f, K_r, K_hot, z_hot, GA=None, rot_springs=(), f_max=None, n_modes=4, shapes=False,
-                static=False):
-    """система в одной плоскости (вертикальной или горизонтальной): корпус — балка Тимошенко (GA_s по узлам; None — Эйлер —
-    Бернулли, тогда при тех же опорах результат совпадает с beam_modes), опоры — поступательные пружины springs [(z, k)] и
-    поворотные rot_springs [(z, k_φ)]; ротор — жёсткое тело (смещение, поворот) на рамах K_f, K_r; горячая часть — масса на
-    клетке K_hot. f_max — все моды ниже f_max (иначе первые n_modes). shapes — доли кинетической энергии (корпус, ротор,
-    горячая часть) каждой моды; static — жёсткость системы под силой на центр масс ротора (как статика ccx: силы на массы
-    ротора, шаг 1 вычтен). Возврат: dict(f, share, k_rotor)."""
-    from scipy.linalg import eigh
+def beam_system_matrices(EI, mz, z, springs, K_f, K_r, K_hot, z_hot, GA=None, rot_springs=()):
+    """матрицы K, M системы beam_system в одной плоскости (те же числа, что прежде собирались внутри beam_system).
+    Возврат: K, M, индексы (iy, ip, ih) — смещение и поворот ротора, смещение горячей части; (m_r, I_t) ротора."""
     n = len(z)
     nd = 2 * n + 3
     le = np.diff(z)
@@ -917,11 +1082,35 @@ def beam_system(EI, mz, z, springs, K_f, K_r, K_hot, z_hot, GA=None, rot_springs
     Mm[ih, ih] += INP["m_hot"]
     v = np.zeros(nd); v[ih] = 1.0; v[2 * i] = -1.0
     K += K_hot * np.outer(v, v)
-    kw = dict(subset_by_value=(-np.inf, (2 * math.pi * f_max) ** 2)) if f_max is not None else dict(subset_by_index=[0, n_modes - 1])
-    if shapes:
-        w2, V = eigh(K, Mm, **kw)
+    return K, Mm, (iy, ip, ih), (mr, It)
+
+
+def beam_system(EI, mz, z, springs, K_f, K_r, K_hot, z_hot, GA=None, rot_springs=(), f_max=None, n_modes=4, shapes=False,
+                static=False):
+    """система в одной плоскости (вертикальной или горизонтальной): корпус — балка Тимошенко (GA_s по узлам; None — Эйлер —
+    Бернулли, тогда при тех же опорах результат совпадает с beam_modes), опоры — поступательные пружины springs [(z, k)] и
+    поворотные rot_springs [(z, k_φ)]; ротор — жёсткое тело (смещение, поворот) на рамах K_f, K_r; горячая часть — масса на
+    клетке K_hot. f_max — все моды ниже f_max (иначе первые n_modes). shapes — доли кинетической энергии (корпус, ротор,
+    горячая часть) каждой моды; static — жёсткость системы под силой на центр масс ротора (как статика ccx: силы на массы
+    ротора, шаг 1 вычтен). Возврат: dict(f, share, k_rotor)."""
+    from scipy.linalg import eigh
+    n = len(z)
+    nd = 2 * n + 3
+    K, Mm, (iy, ip, ih), (mr, It) = beam_system_matrices(EI, mz, z, springs, K_f, K_r, K_hot, z_hot, GA=GA, rot_springs=rot_springs)
+    if f_max is not None:
+        # все моды ниже f_max — обратная постановка M·v = μ·K·v, ω² = 1/μ. У согласованной M узлов поворота масса ~1e-4
+        # против сотен кг (cond M ~ 1e15), K обусловлена хорошо (~1e5). Прямая K·v = ω²·M·v с подмножеством по значению
+        # (LAPACK gvx) теряла малые корни: на 600 случайных геномах 582 вызова с ошибкой > 1 %, до 15×, и ложные 0 Гц
+        # у 132 (проверка 04.12.2026: невязка ‖Kv − ω²Mv‖/‖Kv‖ — 1,8 у прежней, 6·1e−13 у обратной; число корней ниже
+        # пробных частот — по инерции LDLᵀ(K − ω²M), совпало с обратной). K положительно определена (опоры на землю).
+        mu, V = eigh(Mm, K, subset_by_value=(1.0 / (2 * math.pi * f_max) ** 2, np.inf))
+        w2, V = 1.0 / mu[::-1], V[:, ::-1]
+        if not shapes:
+            V = None
+    elif shapes:
+        w2, V = eigh(K, Mm, subset_by_index=[0, n_modes - 1])
     else:
-        w2 = eigh(K, Mm, eigvals_only=True, **kw); V = None
+        w2 = eigh(K, Mm, eigvals_only=True, subset_by_index=[0, n_modes - 1]); V = None
     out = dict(f=np.sqrt(np.maximum(w2, 0.0)) / (2 * math.pi))
     if shapes:
         nc = 2 * n
@@ -933,7 +1122,14 @@ def beam_system(EI, mz, z, springs, K_f, K_r, K_hot, z_hot, GA=None, rot_springs
         # доля эффективной массы поступательного движения (≈ 1 — двигатель смещается целиком, как жёсткое тело)
         r = np.zeros(nd); r[0:nc:2] = 1.0; r[iy] = 1.0; r[ih] = 1.0
         Mr = Mm @ r
-        out["eff_trans"] = (Mr @ V) ** 2 / (r @ Mr) / np.maximum(np.einsum("ik,ij,jk->k", V, Mm, V), 1e-30)
+        vMv = np.maximum(np.einsum("ik,ij,jk->k", V, Mm, V), 1e-30)
+        out["eff_trans"] = (Mr @ V) ** 2 / (r @ Mr) / vMv
+        # поворот жёсткого тела вокруг центра масс системы (тангаж или рыскание): w = z·φ, ψ = φ у корпуса и ротора, затем
+        # M-ортогонально к поступательному r
+        q = np.zeros(nd); q[0:nc:2] = z; q[1:nc:2] = 1.0; q[iy] = INP["rotor_cg"]; q[ip] = 1.0; q[ih] = z_hot
+        q = q - (Mr @ q) / (r @ Mr) * r
+        Mq = Mm @ q
+        out["eff_rot"] = (Mq @ V) ** 2 / max(float(q @ Mq), 1e-30) / vMv
     if static:
         u = np.linalg.solve(K, np.eye(nd)[iy])
         out["k_rotor"] = float(1.0 / u[iy])
@@ -997,27 +1193,80 @@ def shell_freqs_donnell(R, Lz, A11, A22, A12, A66, D11, D22, D12, D66, rho_s, f_
     return sorted(out)
 
 
+# Шесть движений двигателя как жёсткого тела — одна точка правды подписей для быстрой модели и shell_ccx (ревью 04.12.2026:
+# прежде тангаж складывался с вертикалью, рыскание — с боковым смещением, и пары мод ccx ↔ модель сводились неверно).
+RIGID6 = {"x": "вбок (x)", "y": "вертикально (y)", "z": "вдоль оси (z)",
+          "rx": "тангаж (вокруг x)", "ry": "рыскание (вокруг y)", "rz": "крен (вокруг оси)"}
+RIGID_MIN = 0.5          # доля эффективной массы (или момента инерции), с которой мода — «двигатель на опорах»
+
+
+def rigid6_kind(key):
+    return "двигатель " + RIGID6[key]
+
+
+def mode_class(kind):
+    """класс моды для сведения пар ccx ↔ быстрая модель: x, y, z, rx, ry, rz (двигатель на опорах), rotor_x, rotor_y,
+    rotor_z, hot, case, other. Понимает подписи обеих моделей."""
+    k = kind or ""
+    for key, lab in RIGID6.items():
+        if k.startswith(rigid6_kind(key)):
+            return key
+    if k.startswith("ротор"):
+        if "осев" in k:
+            return "rotor_z"
+        if "верт" in k:
+            return "rotor_y"
+        if "бок" in k:
+            return "rotor_x"
+        return "other"
+    if k.startswith("горячая часть"):
+        return "hot"
+    if k.startswith(("корпус осевая", "картридж вдоль оси")):
+        return "z"                    # корпус (у картриджа — обечайка с ротором) по оси
+    if k.startswith(("корпус", "оболочка", "картридж")):
+        return "case"
+    return "other"
+
+
+MODE_FAMILY = {"rotor_z": "z"}   # осевая: ccx относит её к движению двигателя по z (доля жёсткого тела велика), модель — к ротору
+
+
+def mode_family(cls):
+    """семейство класса для сведения пар: осевые моды ротора и двигателя — одно семейство (у ccx проекция на жёсткое тело
+    ротора массой 569 кг на рамах велика, и подпись «двигатель вдоль оси»; у двухмассовой модели — «ротор осевая»)"""
+    return MODE_FAMILY.get(cls, cls)
+
+
 def _plane_modes(res, plane):
-    """тип моды плоской модели: «двигатель на опорах», если эффективная масса поступательного движения ≥ 0,5 всей (двигатель
-    смещается почти целиком), иначе — по наибольшей доле кинетической энергии (корпус, ротор, горячая часть)"""
-    names = ("корпус (изгиб, тангаж)", "ротор на рамах", "горячая часть на клетке")
+    """тип моды плоской модели: «двигатель …» (RIGID6), если эффективная масса поступательного движения или момент инерции
+    поворота вокруг центра масс ≥ RIGID_MIN (двигатель движется почти целиком; в вертикальной плоскости — y или тангаж, в
+    боковой — x или рыскание), иначе — по наибольшей доле кинетической энергии (корпус, ротор, горячая часть)"""
+    names = ("корпус (изгиб)", "ротор на рамах", "горячая часть на клетке")
+    kt, kr = {"верт.": ("y", "rx"), "бок.": ("x", "ry")}[plane]
     out = []
-    for f, sh, ef in zip(res["f"], res["share"], res["eff_trans"]):
-        kind = "двигатель на опорах" if ef >= 0.5 else names[int(np.argmax(sh))]
-        out.append(dict(f=float(f), kind=f"{kind} ({plane})", share=[round(float(x), 3) for x in sh], eff_trans=round(float(ef), 3)))
+    er_all = res.get("eff_rot", np.zeros(len(res["f"])))
+    for f, sh, ef, er in zip(res["f"], res["share"], res["eff_trans"], er_all):
+        if max(ef, er) >= RIGID_MIN:
+            kind = rigid6_kind(kt if ef >= er else kr)
+        else:
+            kind = f"{names[int(np.argmax(sh))]} ({plane})"
+        out.append(dict(f=float(f), kind=kind, share=[round(float(x), 3) for x in sh], eff_trans=round(float(ef), 3),
+                        eff_rot=round(float(er), 3)))
     return out
 
 
-def system_modes(c, mounts=MOUNTS_DEFAULT):
+def system_modes(c, mounts=MOUNTS_DEFAULT, pad_bc=PAD_BC_DEFAULT):
     """все моды системы до F_MODES_TOP·f_op (п. 8–12 плана): вертикальная и горизонтальная плоскости (балка Тимошенко, опоры
     по схеме mounts с податливостью стенки под пятнами, рамы с податливостью ног стоек, клетка со сдвигом пальцев), осевые
     (корпус на z-пятнах, ротор на рамах), горячая часть на клетке (кручение с осевым сдвигом), оболочка по зонам (Доннелл).
     c — промежуточные величины evaluate_params."""
     p, variant, prof = c["p"], c["variant"], c["prof"]
     E, nu, Er = c["E"], c["nu"], c["Er"]
-    f_top = F_MODES_TOP * INP["f_op"]
-    pads = mount_pads(prof, c["minfo"], E, nu, Er)
-    vert, lat, yaw, pitch, k_case_ax = mount_springs(pads, mounts)
+    f_top = freq_cover_Hz()
+    pads = mount_pads(prof, c["minfo"], E, nu, Er, p=p)
+    if pad_bc not in PAD_BCS:
+        raise KeyError(f"условие на колодке {pad_bc!r}: допустимы {list(PAD_BCS)}")
+    vert, lat, yaw, pitch, k_case_ax = mount_springs(pads, mounts, pad_bc=pad_bc)
     # рамы: стойки + ноги на стенке (у картриджа — на его обечайке 8 мм) + кольцо; у картриджа — посадка K_SPIGOT
     frames = {}
     for key, pre, zz, rr, Em in (("front", "f_", INP["z_fb"], c["rA"], c["mf"]["E"]), ("rear", "r_", INP["z_rb"], c["rE"], c["mr"]["E"])):
@@ -1035,7 +1284,7 @@ def system_modes(c, mounts=MOUNTS_DEFAULT):
         frames[key] = dict(K_lat=K_lat, k_z=k_z, feet=ft, struts=fs)
     # клетка: длина пальца по геометрии (от r_hot до стенки или обечайки картриджа), сдвиг пальцев
     r_wall = float(np.interp(c["z_cage"], prof["z"], prof["r_i"])) if variant == "оболочка" else INP["zones"][4]["r_req"]
-    cage = hot_cage(p, dr_offset=max(r_wall - 0.006 - INP["r_hot"], 0.0), shear=True)
+    cage = hot_cage(p, dr_offset=max(r_wall - 0.006 - INP["r_hot"], 0.0), shear=True, T=c.get("T_cage", 600.0))
     K_hot = _ser(cage["K"], c["rings"]["cage"]["K_ring"])
     if variant == "картридж":
         K_hot = _ser(K_hot, K_SPIGOT)
@@ -1058,6 +1307,9 @@ def system_modes(c, mounts=MOUNTS_DEFAULT):
                        kind="ротор осевая на рамах" if e_rot >= e_case else "корпус осевая на опорах",
                        share=[round(float(e_case / (e_case + e_rot)), 3), round(float(e_rot / (e_case + e_rot)), 3), 0.0]))
     f_rot_rigid_ax = math.sqrt(k_rot_ax / INP["m_rotor"]) / (2 * math.pi)
+    # осевая статика под силой на роторе (как шаг ccx «сила по z на ротор»): рамы и корпус последовательно
+    k_z = _ser(k_rot_ax, k_case_ax)
+    u_case_over_rotor_z = k_rot_ax / (k_rot_ax + k_case_ax)
     # горячая часть: кручение с осевым сдвигом (изгиб пальцев по b, I_z = m·r_hot² — оценка сверху) и растяжение пальцев
     hot = [dict(f=math.sqrt(cage["N"] * cage["k_th"] / INP["m_hot"]) / (2 * math.pi), kind="горячая часть на клетке (кручение)",
                 share=[0.0, 0.0, 1.0]),
@@ -1071,12 +1323,106 @@ def system_modes(c, mounts=MOUNTS_DEFAULT):
     fv, fl = _plane_modes(rv, "верт."), _plane_modes(rl, "бок.")
     modes_all = sorted([m for m in fv + fl + ax + hot + shell if m["f"] <= f_top], key=lambda m: m["f"])
     f_min = min([m["f"] for m in modes_all] or [f_top])
-    return dict(mounts=mounts, f_top=f_top, fb_vert=[m["f"] for m in fv], fb_lat=[m["f"] for m in fl], f_ax=ax[0]["f"],
+    return dict(mounts=mounts, pad_bc=pad_bc, E_basis=c.get("E_basis", "hot"), f_top=f_top, fb_vert=[m["f"] for m in fv], fb_lat=[m["f"] for m in fl], f_ax=ax[0]["f"],
                 f_ax_rotor_rigid_case=f_rot_rigid_ax, vert=fv, lat=fl, ax=ax, hot=hot, shell=shell, modes_all=modes_all, f_min=f_min,
-                k_x=rl["k_rotor"], k_y=rv["k_rotor"], pads={k: {kk: v[kk] for kk in ("z", "th", "r", "k_n", "k_t")} for k, v in pads.items()},
+                k_x=rl["k_rotor"], k_y=rv["k_rotor"], k_z=k_z, k_rot_ax=k_rot_ax, k_case_ax=k_case_ax,
+                u_case_over_rotor_z=u_case_over_rotor_z,
+                pads={k: {kk: v[kk] for kk in ("z", "th", "r", "k_n", "k_t", "boss_factor", "k_ring")} for k, v in pads.items()},
                 frames={k: dict(K_lat=v["K_lat"], k_z=v["k_z"], **v["feet"]) for k, v in frames.items()},
                 cage=dict(K=K_hot, K_fingers=cage["K"], L=cage["L"], phi_th=cage["phi_th"],
                           f_rigid_case=math.sqrt(cage["K"] / INP["m_hot"]) / (2 * math.pi)), GA=GA)
+
+
+FREQ_E_BASES = ("hot", "cold")
+
+
+def cold_basis(c, shell_mat, route):
+    """промежуточные величины мод системы при E(20 °C) у всех деталей — основа шага частот ccx без PERTURBATION (ревью
+    04.12.2026: калибровать по ccx при том же E). Жёсткости, линейные по E (EI балки, A·D зон оболочки, кольца рам),
+    пересчитываются отношением E(20)/E(T) своего материала; пятна, рамы и пальцы — со свойствами при 20 °C."""
+    m20 = mat_props(shell_mat, 20.0)
+    r = m20["E"] / c["E"]
+    mf20 = mat_props("ti64" if route != "литьё" else shell_mat, 20.0)
+    mr20 = mat_props("in718p", 20.0)
+    Er20 = m20["E"] if c["variant"] == "оболочка" else mat_props("ti64", 20.0)["E"]
+    rr = Er20 / c["E_ring"]
+    zs = [dict(z, args=tuple(a * r if 2 <= k <= 9 else a for k, a in enumerate(z["args"]))) for z in c["zone_shell"]]
+    rings = {k: dict(v, K_ring=v["K_ring"] * rr) for k, v in c["rings"].items()}
+    return dict(c, E=m20["E"], nu=m20["nu"], mf=mf20, mr=mr20, E_ring=Er20, nu_ring=mat_props("ti64", 20.0)["nu"], rings=rings,
+                EI=c["EI"] * r, zone_shell=zs, T_cage=20.0, E_basis="cold")
+
+
+# =========================================================================== критерий частот: полосы отстройки (FREQ_BANDS)
+def rotor_freqs():
+    """частоты вращения роторов, Гц (центры полос «1×» и «2×»; KV-3 — один вал)"""
+    return [float(f) for f in INP["f_rotors"]]
+
+
+def freq_bands(f_rotors=None, unc=None, table=None):
+    """полосы [lo, hi] вокруг центров таблицы (FREQ_BANDS): per_rotor — у каждого ротора, f_Hz — абсолютные. Полуширина
+    half_width (hw0) задаёт края fc·(1 ∓ hw0); множитель неопределённости модели unc (по умолчанию FREQ_UNC; для ccx — 1)
+    расширяет их симметрично в логарифмах: lo = fc·(1 − hw0)/unc, hi = fc·(1 + hw0)·unc — мода, у которой f/unc или
+    f·unc лежит в исходной полосе, попадает в расширенную (ревью 04.12.2026: линейное hw0 + ln unc у верхнего края уже)"""
+    tab = FREQ_BANDS if table is None else table
+    f_rotors = rotor_freqs() if f_rotors is None else [float(f) for f in f_rotors]
+    u = FREQ_UNC if unc is None else float(unc)
+    if not u >= 1.0:
+        raise ValueError(f"множитель неопределённости частот {u!r}: должен быть ≥ 1")
+    out = []
+    for e in tab["centers"]:
+        hw0 = float(e.get("half_width", tab["half_width"]))
+        if "per_rotor" in e:
+            fcs = [(e["name"] + (f" (ротор {k + 1})" if len(f_rotors) > 1 else ""), e["per_rotor"] * fr) for k, fr in enumerate(f_rotors)]
+        else:
+            fcs = [(e["name"], float(e["f_Hz"]))]
+        for nm, fc in fcs:
+            lo, hi = fc * (1.0 - hw0) / u, fc * (1.0 + hw0) * u
+            out.append(dict(name=nm, fc=fc, lo=lo, hi=hi, half_width=hw0, unc=u, half_width_log=0.5 * math.log(hi / lo),
+                            source=e.get("source", tab.get("source", ""))))
+    return sorted(out, key=lambda b: b["fc"])
+
+
+def freq_cover_Hz(f_rotors=None, unc=None, table=None):
+    """до какой частоты нужны все моды: FREQ_COVER · верх самой высокой полосы (KV-3: 1,1 · 1,15 · 2 · f_op ≈ 630 Гц)"""
+    return FREQ_COVER * max(b["hi"] for b in freq_bands(f_rotors, unc, table))
+
+
+def _log_margin(f, b):
+    """запас моды f до полосы b в логарифмах: > 0 — расстояние до ближайшего края снаружи, < 0 — заглубление внутрь"""
+    f = max(float(f), 1e-12)
+    return max(math.log(b["lo"] / f), math.log(f / b["hi"]))
+
+
+def band_margin(modes, f_rotors=None, unc=None, table=None):
+    """каждой моде (dict с "f" или число, Гц) — ближайшая полоса и запас margin = max(ln(lo/f), ln(f/hi)) (< 0 — мода в
+    полосе; в логарифмах, поэтому края расширенной полосы симметричны), заглубление depth = max(0, −margin)/half_width_log
+    ∈ [0, 1] (1 — мода в среднем геометрическом краёв √(lo·hi)). Возврат: список строк по порядку мод."""
+    bands = freq_bands(f_rotors, unc, table)
+    rows = []
+    for m in modes:
+        f = float(m["f"]) if isinstance(m, dict) else float(m)
+        best = min(bands, key=lambda b: _log_margin(f, b))
+        mg = _log_margin(f, best)
+        rows.append(dict(f=f, kind=(m.get("kind") if isinstance(m, dict) else None), band=best["name"], fc=best["fc"], margin=mg,
+                         depth=min(1.0, max(0.0, -mg) / best["half_width_log"]), ok=bool(mg >= 0.0)))
+    return rows
+
+
+def freq_unc_info():
+    """множитель неопределённости частот, откуда он и статус критерия: без калибровки по ccx — FREQ_STATUS_UNCAL"""
+    cal = FREQ_UNC_SOURCE is not None
+    return dict(value=float(FREQ_UNC), source=FREQ_UNC_SOURCE if cal else "нет калибровки по ccx: множитель 1,0, полосы не расширены",
+                calibrated=cal, status=(f"откалибрована по ccx: {FREQ_UNC_SOURCE}" if cal else FREQ_STATUS_UNCAL),
+                half_width=float(FREQ_BANDS["half_width"]),
+                widening=f"края fc·(1 − {FREQ_BANDS['half_width']})/{FREQ_UNC:g} … fc·(1 + {FREQ_BANDS['half_width']})·{FREQ_UNC:g}")
+
+
+def freq_check(modes, f_rotors=None, unc=None, table=None):
+    """критерий частот по списку мод: ограничение — наибольшее заглубление в полосу; моды в полосах, худшая мода"""
+    rows = band_margin(modes, f_rotors, unc, table)
+    inside = [r for r in rows if not r["ok"]]
+    worst = min(rows, key=lambda r: r["margin"]) if rows else None
+    return dict(cons=max([r["depth"] for r in rows] or [0.0]), n_in_band=len(inside), worst=worst, rows=rows)
 
 
 # =========================================================================== каналы
@@ -1109,11 +1455,18 @@ def fuel_tree(p, prof, n_pts=2):
 
 
 # =========================================================================== оценка
-def evaluate_params(p, variant, with_geom=False, mounts=MOUNTS_DEFAULT, legacy=False):
-    """оценка формы. legacy=True — прежняя модель целиком (регрессия: те же числа, без мод системы). По умолчанию прежние
-    ключи objs (f_min_Hz, f_beam_Hz, cons["freq"]) — те же значения (прежняя балка Эйлера — Бернулли на жёстких опорах, до
-    смены критерия частот), плюс моды системы по п. 8–12 плана: out["modes"], out["modes_all"] и objs f_min_sys_Hz, f_vert_Hz,
-    f_lat_Hz, f_ax_Hz, k_x_sys, k_y_sys; mounts — схема крепления в пакете (MOUNT_SCHEMES)."""
+def evaluate_params(p, variant, with_geom=False, mounts=MOUNTS_DEFAULT, legacy=False, freq_E="hot", pad_bc=PAD_BC_DEFAULT):
+    """оценка формы. По умолчанию — моды системы по п. 8–12 плана (out["modes"], out["modes_all"], objs f_min_sys_Hz,
+    f_vert_Hz, f_lat_Hz, f_ax_Hz, k_x_sys, k_y_sys) и критерий частот владельца 03.12.2026: cons["freq"] — наибольшее
+    заглубление моды в полосу ±15 % (FREQ_BANDS, band_margin), out["freq"] и objs freq_* (запас, полоса, статус
+    freq_status — «модель не откалибрована по ccx», пока FREQ_UNC не задан калибровкой). Прежние objs f_min_Hz, f_beam_Hz
+    (балка Эйлера — Бернулли на жёстких опорах) и cons_freq_old (прежний критерий ≥ 1,15·f_op) — только для сравнения.
+    legacy=True — прежняя модель целиком (регрессия: прежний критерий в cons["freq"], без мод системы). mounts — схема
+    крепления в пакете (MOUNT_SCHEMES). freq_E — основа E мод системы: hot (рабочая: стенка при средней T, стойки и
+    пальцы при своих T; по умолчанию — для критерия) или cold (все при 20 °C — как шаг частот ccx без PERTURBATION; для
+    сверки и калибровки по ccx). pad_bc — колодки цапф: clamp (по умолчанию) или pin (PAD_BCS)."""
+    if freq_E not in FREQ_E_BASES:
+        raise ValueError(f"freq_E: {FREQ_E_BASES}, не {freq_E!r}")
     scheme = mounts                     # имя схемы; ниже «mounts» — список пятен опор (геометрия, как прежде)
     if scheme not in MOUNT_SCHEMES:
         raise KeyError(f"схема опор {scheme!r}: допустимы {sorted(MOUNT_SCHEMES)}")
@@ -1196,10 +1549,16 @@ def evaluate_params(p, variant, with_geom=False, mounts=MOUNTS_DEFAULT, legacy=F
         else:
             pipes_ext += 2
             ch_mass += 2 * (Lc * math.pi * d * 0.0015 * 7850 + 0.5)
-    # ---------------- опоры (бобышки цапф и тяги: 3 × 6 кг — оценка) и итоговая масса
-    m_mounts = 18.0
+    # ---------------- опоры (бобышки цапф и тяги: 3 × 6 кг при бобышке по умолчанию — оценка; другие размеры — плюс разность
+    # объёма трёх бобышек), опорное кольцо в плоскости цапф (как кольца рам: (ring_w + скругление) × ring_h) и итоговая масса
+    pb = dict(GENE_DEFAULTS, **{k: p[k] for k in GENE_DEFAULTS if k in p})
+    m_mounts = M_MOUNTS + 3.0 * rho_m * (boss_volume(pb["boss_r"], pb["boss_h"]) - boss_volume(BOSS_DEFAULT["boss_r"], BOSS_DEFAULT["boss_h"]))
+    m_mring = 0.0
+    if pb["mring"] == "есть":
+        r_mr = float(np.interp(minfo["z_side"], z, r_o)) + 0.5 * pb["mring_h"]
+        m_mring = 2 * math.pi * r_mr * (pb["mring_w"] + p["rib_fillet"]) * pb["mring_h"] * rho_m
     m_rings = sum(r_["mass"] for r_ in rings.values())
-    mass = m_rings + m_wall + m_ribs + fr_f["mass"] + fr_r["mass"] + cage["mass"] + boss_m + max(ch_mass, -0.5 * m_wall) + m_mounts
+    mass = m_rings + m_wall + m_ribs + fr_f["mass"] + fr_r["mass"] + cage["mass"] + boss_m + max(ch_mass, -0.5 * m_wall) + m_mounts + m_mring
     m_cart_case = 0.0
     if variant == "картридж":
         # корпус картриджа (статор внутри) — тонкая стальная/титановая обечайка 8 мм по требуемому радиусу (оценка)
@@ -1297,20 +1656,27 @@ def evaluate_params(p, variant, with_geom=False, mounts=MOUNTS_DEFAULT, legacy=F
         Kh = 1.0 / (1.0 / cage["K"] + 1.0 / K_SPIGOT)
     else:
         Kf, Kr, Kh = fr_f["K_lat"], fr_r["K_lat"], cage["K"]
-    mz_lin = mz_lin + (fr_f["mass"] + fr_r["mass"] + m_mounts) / z[-1]
+    mz_lin = mz_lin + (fr_f["mass"] + fr_r["mass"] + m_mounts + m_mring) / z[-1]
     z_hot = INP["zones"][4]["z0"] + 0.5 * p["hf_span"]
     if legacy:
         fb = beam_modes(EI, mz_lin, zb, [(minfo["z_side"], 2 * K_MOUNT), (minfo["z_rear"], K_MOUNT)], Kf, Kr, Kh, z_hot)
         sysm = None
     else:
-        # прежняя балка (те же числа до бита, быстрее): прежние ключи objs и cons["freq"] не меняются до смены критерия
+        # прежняя балка (те же числа до бита, быстрее): objs f_min_Hz, f_beam_Hz и cons_freq_old — только для сравнения
         fb = beam_system(EI, mz_lin, zb, [(minfo["z_side"], 2 * K_MOUNT), (minfo["z_rear"], K_MOUNT)], Kf, Kr, Kh, z_hot)["f"]
-        sysm = system_modes(dict(p=p, variant=variant, prof=prof, E=E, nu=nu, Er=Er, minfo=minfo, rA=rA, rE=rE, mf=mf, mr=mr,
-                                 E_ring=E_ring, nu_ring=mat_props("ti64", 300.0)["nu"], rings=rings, z_cage=z_cage, z_hot=z_hot,
-                                 rmb=rmb, tb=tb, EI=EI, mz_lin=mz_lin, zb=zb, mass=mass, m_cart_case=m_cart_case,
-                                 zone_shell=zone_shell), scheme)
+        csys = dict(p=p, variant=variant, prof=prof, E=E, nu=nu, Er=Er, minfo=minfo, rA=rA, rE=rE, mf=mf, mr=mr,
+                    E_ring=E_ring, nu_ring=mat_props("ti64", 300.0)["nu"], rings=rings, z_cage=z_cage, z_hot=z_hot,
+                    rmb=rmb, tb=tb, EI=EI, mz_lin=mz_lin, zb=zb, mass=mass, m_cart_case=m_cart_case,
+                    zone_shell=zone_shell, T_cage=600.0, E_basis="hot", rho_m=rho_m, t_solid_eq=t_solid_eq)
+        if freq_E == "cold":
+            csys = cold_basis(csys, shell_mat, route)
+        sysm = system_modes(csys, scheme, pad_bc=pad_bc)
+    # прежний критерий «все частоты ≥ 1,15·f_op» по прежней балке — только для отчёта сравнения (и legacy=True)
     f_need = F_MARGIN * INP["f_op"]
     f_min = float(min(f_shell, fb[0]))
+    cons_freq_old = max(0.0, (f_need - f_min) / f_need)
+    # критерий владельца 03.12.2026: полосы ±15 % (FREQ_BANDS) по всем модам системы modes_all
+    fq = freq_check(sysm["modes_all"]) if sysm is not None else None
     # ---------------- детали, крепёж, ремонт
     D_front, D_rear = 2 * float(r_o[0]) + 0.04, 2 * float(r_o[-1]) + 0.04      # фланцы концов (+0,04 м на бурт — оценка)
     split_D = None
@@ -1443,7 +1809,7 @@ def evaluate_params(p, variant, with_geom=False, mounts=MOUNTS_DEFAULT, legacy=F
     cons["u_strut_r"] = max(0.0, fr_r["sigma"] / sy_r - 1.0)
     cons["u_cage"] = max(0.0, cage["sigma"] / cage["allow"] - 1.0)
     cons["cage_gap"] = 0.0 if cage["gap_ok"] else 0.5
-    cons["freq"] = max(0.0, (f_need - f_min) / f_need)
+    cons["freq"] = cons_freq_old if fq is None else fq["cons"]
     cons["blockage"] = max(0.0, fr_f["blockage"] - BLOCKAGE_MAX) + max(0.0, fr_r["blockage"] - BLOCKAGE_MAX)
     cons["service_strut"] = 0.0 if (fr_f["service_ok"] and fr_r["service_ok"]) else 0.3
     CV = float(sum(cons.values()))
@@ -1476,9 +1842,21 @@ def evaluate_params(p, variant, with_geom=False, mounts=MOUNTS_DEFAULT, legacy=F
                 smooth_fair=sm["fairness"], turning=sm["turning"], curv_excess=curv, inflections=sm["inflections"])
     out = dict(objs=objs, desc=desc, feats=feats, cons=cons, CV=CV)
     if sysm is not None:
+        unc = freq_unc_info()
+        wst = fq["worst"] or dict(f=None, kind=None, band=None, margin=None)
         objs.update(f_min_sys_Hz=float(sysm["f_min"]), f_vert_Hz=[float(v) for v in sysm["fb_vert"]], f_lat_Hz=[float(v) for v in sysm["fb_lat"]],
-                    f_ax_Hz=float(sysm["f_ax"]), k_x_sys=float(sysm["k_x"]), k_y_sys=float(sysm["k_y"]), mounts=scheme)
-        out.update(modes=sysm, modes_all=[dict(f=m["f"], kind=m["kind"]) for m in sysm["modes_all"]])
+                    f_ax_Hz=float(sysm["f_ax"]), k_x_sys=float(sysm["k_x"]), k_y_sys=float(sysm["k_y"]), mounts=scheme,
+                    freq_n_modes=len(fq["rows"]), freq_n_in_band=fq["n_in_band"], freq_margin_min=wst["margin"], freq_worst_f_Hz=wst["f"],
+                    freq_worst_band=wst["band"], freq_worst_kind=wst["kind"], freq_unc=unc["value"], freq_status=unc["status"],
+                    cons_freq_old=cons_freq_old, m_mounts_kg=float(m_mounts), m_mring_kg=float(m_mring), freq_E=sysm["E_basis"],
+                    pad_bc=sysm["pad_bc"], k_z_sys=float(sysm["k_z"]), k_rot_ax_sys=float(sysm["k_rot_ax"]),
+                    k_case_ax_sys=float(sysm["k_case_ax"]), u_case_over_rotor_z=float(sysm["u_case_over_rotor_z"]))
+        out.update(modes=sysm, modes_all=[dict(f=m["f"], kind=m["kind"]) for m in sysm["modes_all"]],
+                   freq=dict(criterion="полосы ±15 % вокруг 1× и 2× частоты каждого ротора, 50 и 100 Гц (решение владельца 03.12.2026)",
+                             bands=freq_bands(), unc=unc, f_cover_Hz=float(sysm["f_top"]), n_in_band=fq["n_in_band"], worst=fq["worst"],
+                             rows=fq["rows"], cons=fq["cons"], cons_old=cons_freq_old,
+                             old_criterion=f"все частоты ≥ {F_MARGIN}·f_op = {f_need:.1f} Гц по прежней балке (только для сравнения)"),
+                   freq_status=unc["status"])
     if with_geom:
         out.update(rings=rings, prof=prof, segs=segs, mounts=mounts, minfo=minfo, rib=rs, frames=dict(front=fr_f, rear=fr_r), cage=cage,
                    fuel=dict(segs=fsegs, info=finfo), zone_rows=zone_rows, f_shell_mode=f_shell_mode, pm=pm, rules=rules, svc=svc,
@@ -1499,7 +1877,7 @@ def reference_params(variant="оболочка", kind="литой с фланц�
              sym_n=1, asym1=0.0, asym2=0.0, asym_phase=0.0, f_n=8, f_lean=0.0, f_bow=0.0, f_cone=0.0, f_chord=0.10, f_tc=0.18,
              f_tub=0.0, r_n=10, r_lean=0.0, r_bow=0.0, r_cone=0.0, r_chord=0.12, r_tc=0.18, hf_n=48, hf_t=0.0015, hf_b=0.06,
              hf_shape=1.0, hf_span=0.10, emb=0, murray_k=2.41, build_dir="+z", extract="вперёд", mount_drop=0.0,
-             ring_h=0.05, ring_w=0.04)
+             ring_h=0.05, ring_w=0.04, **GENE_DEFAULTS)
     if kind == "литой с осевыми рёбрами":
         p.update(rib_type="ортогрид", rib_n=0.7, sym_n=4, rib_h=0.03)
     elif kind == "гладкая оболочка":
@@ -1532,13 +1910,18 @@ def fitness(objs, variant):
     return float(f)
 
 
-def evaluate(x, variant, legacy=False, mounts=MOUNTS_DEFAULT):
+def evaluate(x, variant, legacy=False, mounts=MOUNTS_DEFAULT, freq_E="hot", pad_bc=PAD_BC_DEFAULT):
+    """оценка генома для эволюции: fitness, дескрипторы, objs, meta (признаки и ограничения по отдельности) и freq_status.
+    freq_E — основа E мод системы (hot — рабочие температуры; cold — 20 °C, как частоты ccx без PERTURBATION); pad_bc —
+    условие на цапфах (clamp | pin)"""
     p = decode(x)
     try:
-        r = evaluate_params(p, variant, legacy=legacy, mounts=mounts)
+        r = evaluate_params(p, variant, legacy=legacy, mounts=mounts, freq_E=freq_E, pad_bc=pad_bc)
     except (FloatingPointError, ValueError, np.linalg.LinAlgError, ZeroDivisionError) as ex:
         return dict(fitness=float("nan"), desc=None, objs=dict(error=repr(ex)[:200]))
-    return dict(fitness=fitness(r["objs"], variant), desc=r["desc"], objs=r["objs"], meta=dict(feats=r["feats"].tolist()))
+    return dict(fitness=fitness(r["objs"], variant), desc=r["desc"], objs=r["objs"],
+                meta=dict(feats=r["feats"].tolist(), cons={k: float(v) for k, v in r["cons"].items()}),
+                freq_status=r["objs"].get("freq_status", "прежний критерий f ≥ 1,15·f_op (legacy)"))
 
 
 DESC_NAMES = ["доля решётки", "топология рёбер", "симметрия", "кривизна силуэта"]
