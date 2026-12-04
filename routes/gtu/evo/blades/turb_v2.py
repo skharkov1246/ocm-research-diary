@@ -31,7 +31,19 @@
   * маршрут: простой профиль — только литьё; цельнолитой блиск — если D_периферии ≤ 0,50 м (gtu_explore.LIM D_axcast) и
     ступень не охлаждается; иначе — диск + лопатки в ёлочном замке (1 + z деталей; обод нагружен лопатками, полками,
     шейками и «мёртвой» зоной замка — по frame3_fea); охлаждаемая лопатка — литьё K438 с керамическим стержнем;
-  * геометрия существует, только если втулка r_h ≥ 0,2·r_m (иначе — недопустимо с нарушением по недостаче).
+  * геометрия существует, только если втулка r_h ≥ 0,2·r_m (иначе — недопустимо с нарушением по недостаче);
+  * последняя ступень — свои средний диаметр, ca/U и доля работы (гены dm_L, phi_L, ws_L; промежуточные — линейно);
+  * степень расширения — точки цикла (ER_MODE = "point", с 04.12): множитель s к мощности P_req подбирается так, чтобы давление
+    за последней ступенью было p0in/ER точки; недостача мощности уходит в η_eq/η_cyc. Режим "power" (мощность точки, ER —
+    сколько понадобится) — как meanline_l1.ax_turbine и семейство v1 (тест совпадения с v1);
+  * воздух охлаждения ротора: насосная работа m_c·U_m² (воздух уходит с лопатки с окружной скоростью среднего радиуса) — потеря
+    мощности вала, полная энтальпия выпущенного воздуха h(T3) + U_m²; охладитель в лопатке — относительная температура торможения
+    у корня T3 + U_h²/(2cp) (ротальпия, без закрутки на входе в диск — подкрутки нет);
+  * ресурс лопатки — время до разрушения по типовой кривой IN713C без экстраполяции в выгодную сторону: при σ ниже данных
+    P = min(P(σ), Pmax) (нижняя граница; пометка life_extrap); вариант минимальной кривой (AMS 5391, одна точка: срок ÷ 2,0) —
+    чувствительность в meta, не ограничение;
+  * ресурс диска — быстрая оценка с запасом DISK_LIFE_MARGIN = наибольшему отношению быстрая/CalculiX по ресурсу в проверке
+    «оставь один» текущей калибровки (до полной калибровки AWS: быстрая оценка консервативна по σ, но не по ресурсу).
 """
 from __future__ import annotations
 
@@ -58,6 +70,18 @@ import disk1d as D1                # noqa: E402
 
 FRAME3 = os.path.join(GTU, "frame3", "frame3_point_results.json")
 CAL_JSON = os.path.join(HERE, "turb_v2_disk_calibration.json")
+# все файлы, от которых зависит оценка (замыкание местных импортов и данные): хэш — в code_hash прогона и калибровки
+# (до 04.12 хэш кода не покрывал funnel/*, materials.json и точку frame3 — ревью 04.12)
+DEP_FILES = ([os.path.join(HERE, f) for f in ("core_local.py", "blade_geom.py", "blade_eval.py", "disk1d.py", "turb_v2.py")]
+             + [os.path.join(FUN, f) for f in ("meanline_l1.py", "funnel_l1.py", "funnel_space.py", "funnel_l0.py", "make_model.py",
+                                               "parts_model.py", "plugplay_model.py", "service_model.py", "strength_l1.py",
+                                               "offdesign_l1.py")]
+             + [os.path.join(GTU, "platform", "fea", f) for f in ("disk.py", "materials.json")]
+             + [FRAME3, os.path.join(GTU, "frame3", "frame3_fea_results.json"), os.path.join(GTU, "gtu_explore.py")])
+
+
+def model_hash():
+    return C.files_hash(DEP_FILES)
 
 # =========================================================================== принятые величины (источник — SRC)
 LIFE_H = 25000.0                 # решение владельца 03.12.2026
@@ -69,11 +93,20 @@ K_ANCHOR = dict(T41_C=1200.0, xn=0.055, xr=0.055)   # gtu_family.COOL["K"]: 5,5 
 TM_NGV_C = 1000.0                # make_model.NGV_T41["U"]: неохлаждаемый СА — газ до 1000 °C
 ETA_C = {"cast": 0.5, "print": 0.75}           # exergy.cooling_model (оценка)
 X_ROW_MAX = 0.055                # наибольший расход ряда в треке (класс K) — больше считаем вне класса
+X_ROW_MIN = 0.010                # наименьший расход охлаждаемого ряда (СА и лопатка): канал стержня продувается всегда — без
+                                 # воздуха ряд не охлаждаемый, а полый (оценка: порядок расходов литых конвективных рядов малых
+                                 # ГТУ, по памяти; мини-прогон без нижней границы дал «K2» с нулевым воздухом — полая лопатка)
+X_ITER_CAP = 0.10               # расход ряда, передаваемый в следующий проход итераций, не больше 10 % (вдвое выше класса):
+                                 # при потребности ≥ 0,95 по эффективности (x = 1) сумма воздуха превышала расход, следующий проход шёл
+                                 # с отрицательным расходом (NaN); нарушение считается от неограниченной потребности
 T_TE_COOL = 1.5e-3               # выходная кромка охлаждаемого литого ряда, м (оценка = blade_geom.T_MIN["cast"])
 RHO = {"K418": 7916.0, "K438": 8200.0}          # materials.json in713c; make_model.MAT["K438"]
 D_AXCAST = 0.50                  # gtu_explore.LIM["D_axcast"]: цельнолитое осевое колесо до 0,50 м (оценка)
 T_RIM_PURGE_C = 750.0            # frame3_fea: вариант cooled_750 (обод диска 750 °C при обдуве)
 DISK_FIELD = os.environ.get("TURB_V2_DISK_FIELD", "purge")      # "purge" | "hot"
+ER_MODE = os.environ.get("TURB_V2_ER_MODE", "point")         # "point" — ER точки цикла | "power" — мощность точки (как v1)
+PUMP = True                      # насосная работа и относительная температура охладителя ротора (ревью 04.12)
+S_TOL = 1e-7                     # допуск ln(p_end/p_точки) при подборе множителя мощности s
 K_PN = 0.15                      # масса полки + шейки лопатки в замке = K_PN·ρ·c²·шаг у корня (подгонка по frame3_fea turb1..3)
 FILL_DZ = 0.90                   # заполнение «мёртвой» зоны ёлочного замка (frame3_fea turb1: 6,34 кг против кольца 7,04 кг)
 K_COMP2 = 1.17                   # колесо ступени 2: ccx / быстрая оценка, наибольшее по элитам мини-прогона 15.11 (1,166)
@@ -96,7 +129,27 @@ SRC = dict(
          "обод ≤ 750 °C — frame3_fea cooled_750 при продувке из бюджета утечек x_leak 1,5 % (gtu_family._run)",
     route="gtu_explore.LIM['D_axcast'] = 0,50 м; навык casting-spec: K418 — колёса, K438 — лопатки (~900 °C, горячая коррозия); "
           "охлаждаемый литой блиск не входит в «надёжно испытанные варианты» (решение этой сессии) — лопатки в ёлочном замке",
+    x_min=("X_ROW_MIN 1 % на охлаждаемый ряд (СА и лопатка) — оценка, по памяти: канал стержня продувается всегда; без нижней "
+           "границы поиск находил «охлаждаемые» ряды с нулевым воздухом (полая литая лопатка без охлаждения); сверка: "
+           "organic/thermal/vascular_results.json → cases.ngv, прямые каналы, T41 1000 °C — 0,80 % (печатный СА, PF 0,20, ≤ 950 °C)"),
+    last_stage=("гены dm_L, phi_L, ws_L — форма меридиана, рост осевой скорости и распределение работы (обычные приёмы проектирования "
+                "проточной части); промежуточные ступени — линейно; межступенчатый переход по осевой скорости своей ступени — оценка; "
+                "мини-прогон 03.12 без них: 0 допустимых, у ближайших элит всех классов — только Mw3t и σ120 последней ступени"),
+    iter_cap="X_ITER_CAP 10 % — устойчивость итераций по воздуху (решение 04.12), нарушение — от неограниченной потребности",
     comp2="blades_mini_results.json → comps.comp2.ccx_summary.ratio_max = 1,166 → ×1,17 до перекалибровки таблицы ступени 2",
+    er_mode=("ER точки цикла (frame3 ER = 12,706): множитель мощности s подбирается до p_end = p0in/ER; до 04.12 — мощность точки, "
+             "и у охлаждаемых и менее экономичных турбин последняя ступень считалась при давлении на 3,5–10 % ниже выхлопа цикла "
+             "(ревью 04.12)"),
+    pump=("насосная работа воздуха ротора m_c·U_m² и относительная температура охладителя T3 + U_h²/(2cp) — уравнение Эйлера и "
+          "сохранение ротальпии; подкрутки воздуха нет (оценка: простой профиль)"),
+    life=("ресурс лопатки — время до разрушения по ТИПОВОЙ кривой IN713C (MatWeb, Nickel Institute публ. 337), деформация "
+          "ползучести 1 % не считается, запаса на разброс нет; при σ ниже данных (P(σ) > Pmax) — P = Pmax, нижняя граница; "
+          "минимальная кривая — одна точка AMS 5391 (982 °C, 151,7 МПа, 30 ч; типовая даёт 60,2 ч → срок ÷ 2,0; срок в выдержке "
+          "частично искажён) — чувствительность"),
+    disk_margin=("запас ресурса диска = max отношения быстрая/CalculiX по ресурсу в «оставь один» калибровки "
+                 "(turb_v2_disk_calibration.json → loo; ресурс диска ≥ запас × 25 000 ч); таблица k(h/r) — огибающая по "
+                 "профилям калибровки, эталон CalculiX — сетка 320×48 (на 640×96 ресурс меняется не больше чем на 6 %); "
+                 "локальная калибровка (число профилей — n_profiles файла) — оценка, полная — AWS"),
 )
 
 # =========================================================================== гены
@@ -116,8 +169,38 @@ GENES_T2 = [
     G("w1", 0.6, 1.3), G("w2", 0.6, 1.3), G("w3", 0.6, 1.3), G("w4", 0.6, 1.3),
     G("fish", 0.10, 0.50, "switch", 0.3, "«рыбья кость» полотна диска"),
     G("route", 0, 1, "choice", note="0 — печать (только полный профиль), 1 — литьё"),
+    # рычаги последней ступени (мини-прогон 03.12 без них: 0 допустимых во всех 9 слоях, у ближайших элит каждого класса
+    # нарушены только Mw3 на периферии и σ при 120 % последней ступени — их задают выход турбины и частота, а не число
+    # ступеней и не охлаждение). Промежуточные ступени — линейно по номеру; значения 1 / φ / 1 — прежняя модель (тест)
+    G("dm_L", 0.75, 1.10, note="средний диаметр последней ступени / первой (форма меридиана проточной части)"),
+    G("phi_L", 0.40, 1.10, note="ca/U последней ступени (рост осевой скорости к выходу)"),
+    G("ws_L", 0.55, 1.10, note="работа последней ступени / средняя (остальные делят остаток поровну)"),
 ]
 GENE_NAMES = [g.name for g in GENES_T2]
+N_GENES_V20 = 23                 # длина генома до рычагов последней ступени (мини-прогон 03.12, 23:54)
+
+
+def upgrade_genome(g):
+    """геном до рычагов последней ступени (23 гена) → текущий (26): dm_L = 1, φ_L = φ, ws_L = 1 (та же турбина)"""
+    g = np.asarray(g, float)
+    if len(g) == len(GENES_T2):
+        return g
+    if len(g) != N_GENES_V20:
+        raise ValueError(f"turb_v2: геном длины {len(g)}")
+    phi = GENES_T2[GENE_NAMES.index("phi")].value(g[GENE_NAMES.index("phi")])
+    tail = [GENES_T2[GENE_NAMES.index(nm)].encode(v) for nm, v in (("dm_L", 1.0), ("phi_L", phi), ("ws_L", 1.0))]
+    return np.concatenate([g, np.clip(tail, 0.0, 1.0)])
+
+
+def stage_laws(p, nst):
+    """окружная скорость, ca/U и доля средней работы по ступеням (первая — гены U, φ; последняя — dm_L, φ_L, ws_L)"""
+    fr = [(k - 1) / (nst - 1) if nst > 1 else 0.0 for k in range(1, nst + 1)]
+    U_st = [p["U"] * (1.0 + (p["dm_L"] - 1.0) * f) for f in fr]
+    phi_st = [p["phi"] + (p["phi_L"] - p["phi"]) * f for f in fr]
+    ws = [p["ws_L"] if k == nst else ((nst - p["ws_L"]) / (nst - 1) if nst > 1 else 1.0) for k in range(1, nst + 1)]
+    if nst == 1:
+        ws = [1.0]
+    return U_st, phi_st, ws
 
 
 def decode(x):
@@ -185,6 +268,35 @@ def cal_hash():
     return C.files_hash([CAL_JSON]) if os.path.exists(CAL_JSON) else None
 
 
+def disk_life_margin():
+    """запас ресурса диска: наибольшее отношение быстрая/CalculiX по ресурсу в проверке «оставь один» калибровки (и в самой
+    калибровке), не меньше 1. До 04.12 запаса не было, а быстрая оценка завышала ресурс до ×3,15 (в «оставь один» ×4,6):
+    таблица k(h/r) консервативна по σ, но не по ресурсу (ревью 04.12). Нет файла — 1 (единая поправка пика k_peak)"""
+    if "margin" not in _CAL:
+        m = 1.0
+        if os.path.exists(CAL_JSON):
+            d = json.load(open(CAL_JSON, encoding="utf-8"))
+            for key in ("check", "loo"):
+                rr = (d.get(key) or {}).get("life_ratio_fast_to_ccx_range")
+                if rr:
+                    m = max(m, float(rr[1]))
+        _CAL["margin"] = m
+    return _CAL["margin"]
+
+
+_MINC = {}
+
+
+def min_curve_factor():
+    """во сколько раз типовая кривая IN713C даёт срок больше минимального по AMS 5391 (materials.json → in713c.lmp.spec_min:
+    одна точка, срок в выдержке частично искажён — оценка); ≈ 2,0"""
+    if "f" not in _MINC:
+        T, t, s = D1.material("in713c")["lmp"]["spec_min"][0][:3]
+        life, _ = lmp_fast().life_h(float(s), float(T))
+        _MINC["f"] = max(1.0, life / float(t))
+    return _MINC["f"]
+
+
 class FastLMP:
     """обращение lg σ(P) того же полинома, что platform/fea/disk.py:LMP (квадратное уравнение вместо 80 шагов бисекции; вне
     данных — та же касательная, те же пределы поиска Pmin − 30000 … Pmax + 30000). Совпадение с LMP — тест"""
@@ -233,6 +345,21 @@ class FastLMP:
     def life_h(self, s_MPa, T_C):
         life, ex = self.life_h_v(np.array([s_MPa]), np.array([T_C]))
         return float(life[0]), bool(ex[0])
+
+    def P_cap(self, s_MPa):
+        """P(σ) без экстраполяции в выгодную сторону: σ ниже данных (P > Pmax) — P = Pmax (нижняя граница срока: кривая
+        монотонна); вверх по σ (P < Pmin) — та же касательная, что у LMP (срок там мал, ограничение и так не проходит)"""
+        P = self.P_of_sigma(max(s_MPa, 1.0))
+        return min(P, self.Pmax), bool(P > self.Pmax or P < self.Pmin)
+
+    def life_h_cap(self, s_MPa, T_C):
+        """срок до разрушения (типовая кривая) с P = min(P(σ), Pmax); возврат: срок, экстраполяция (как life_h), срок без
+        ограничения P"""
+        P, ex = self.P_cap(s_MPa)
+        Tk = float(T_C) + 273.15
+        e = P / Tk - self.C
+        e_raw = self.P_of_sigma(max(s_MPa, 1.0)) / Tk - self.C
+        return (10.0 ** e if e < 300 else float("inf")), ex, (10.0 ** e_raw if e_raw < 300 else float("inf"))
 
 
 _LMP = {}
@@ -453,11 +580,102 @@ def _mach_rules(s, p, U):
 
 
 def t_allow_C(lmp, sig_MPa, hours=LIFE_H):
-    """наибольшая температура металла, при которой ресурс по Ларсону — Миллеру не ниже hours при напряжении sig"""
-    return lmp.P_of_sigma(max(sig_MPa, 1.0)) / (lmp.C + math.log10(hours)) - 273.15
+    """наибольшая температура металла, при которой ресурс по Ларсону — Миллеру не ниже hours при напряжении sig (P без
+    экстраполяции в выгодную сторону — FastLMP.P_cap, как ограничение ресурса)"""
+    return lmp.P_cap(sig_MPa)[0] / (lmp.C + math.log10(hours)) - 273.15
 
 
-def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None):
+def _combustor(E, P, x_ngv, x_rot):
+    """камера: горячий поток + воздух СА1 → T41 перед ротором 1; топливо — на воздух камеры и СА1 (баланс энергии)"""
+    x_sum = sum(x_ngv[1:]) + sum(x_rot)                       # воздух, минующий камеру (кроме СА1 — он до T41)
+    m_air_hot = P["W_air"] * (1 - x_sum)                      # воздух камеры + воздух СА1 (до T41)
+    Wf_c = P["far"] * m_air_hot
+    m4 = P["W_air"] * (1 - x_sum - x_ngv[0]) + Wf_c            # поток через СА1 до подмешивания
+    b4 = (Wf_c * (1 + E.AFST)) / m4                            # доля продуктов (линейна по массе)
+    mc1 = x_ngv[0] * P["W_air"]                                # T4 из условия: смешение (m4, T4) + (x_ngv1·W_air, T3) → T41
+    h41 = E.h(P["T41"], b4 * m4 / (m4 + mc1))
+    h4 = ((m4 + mc1) * h41 - mc1 * E.h(P["T3"], 0.0)) / m4
+    return dict(m4=m4, b4=b4, h4=h4, T4=E.T_h(h4, b4), Wf=Wf_c)
+
+
+def _gas_path(E, P, cb, x_ngv, x_rot, M2p, s_P, nst, U_st, phi_st, w_share, cooled, n, zn, zt, p):
+    """путь газа через ступени при множителе мощности s_P (без лопаток и дисков): воздух СА — на выходе СА, воздух ротора — на
+    выходе ротора (насосная работа m_c·U_m², полная энтальпия выпущенного воздуха h(T3) + U_m² при PUMP), потери полного
+    давления на смешение — гипотеза γM²·x. Возврат: ступени, ограничения пути газа, p_end, мощности; или dict(fail=(why, viol))"""
+    hc = E.h(P["T3"], 0.0)
+    m, h0, b, p0 = cb["m4"], cb["h4"], cb["b4"], P["p0in"]
+    stages, cons, Tg_ngv, xn_req = [], [], [], [0.0] * nst
+    P_gas = P_pump = 0.0
+    for k in range(1, nst + 1):
+        T_ngv_in = E.T_h(h0, b)
+        Tg_ngv.append(T_ngv_in)
+        if cooled[k - 1]:
+            xn_req[k - 1] = max(X_ROW_MIN, p["_fK"] * p["_K_ngv"] * _phi(T_ngv_in - 273.15, TM_NGV_C, P["T3"] - 273.15))
+        elif T_ngv_in - 273.15 > TM_NGV_C + 1e-6:
+            cons.append((f"газ перед неохлаждаемым СА{k}", T_ngv_in - 273.15, TM_NGV_C))
+        mc = x_ngv[k - 1] * P["W_air"]
+        m_rot, h0m, bm = _mix(m, h0, b, mc, hc)
+        T01 = E.T_h(h0m, bm)
+        P_k = s_P * P["P_req"] / nst * w_share[k - 1]
+        dh = P_k / m_rot
+        t_te = T_TE_COOL if cooled[k - 1] else ML.T_TE
+        # потеря полного давления на смешение воздуха СА (гипотеза): на выходе СА, M2 — из прошлого прохода (или 0,9)
+        p01 = p0 * (1 - 1.3 * M2p[k - 1] ** 2 * mc / m_rot)
+        try:
+            s = stage_design(E, k, T01, p01, bm, m_rot, dh, U_st[k - 1], n, phi_st[k - 1], zn, zt, t_te, t_te)
+        except (ValueError, ZeroDivisionError, OverflowError) as e:
+            return dict(fail=(f"средняя линия турбины: {e}", 10.0))
+        # втулка: лопатка не длиннее, чем позволяет средний радиус (r_h ≥ 0,2·r_m) — иначе геометрия не существует
+        # (у v1 при U ≥ 340 м/с и 3 ступенях не встречалось; у v2 — при U → 300 м/с и 2 ступенях)
+        # max(H2, NaN) встроенного max возвращает H2 — нечисловая высота (работа ступени вне таблиц свойств) иначе проходила бы
+        # проверку втулки и роняла геометрию лопатки: такая ступень — недопустима, а не исключение
+        hh = (s["H2"], s["H3"], s["Dm"], s["eta_tt"])
+        hr_rel = 1.0 - max(s["H2"], s["H3"]) / s["Dm"] if all(map(math.isfinite, hh)) else float("nan")
+        if not (hr_rel >= 0.2):
+            return dict(fail=(f"втулка ступени {k}: r_h/r_m = {hr_rel:.2f} < 0,2",
+                              5.0 + 10.0 * (0.2 - (hr_rel if math.isfinite(hr_rel) else -1.0))))
+        c_, R_hub, M2h = _mach_rules(s, p, U_st[k - 1])
+        cons += c_
+        s.update(R_hub_v=R_hub, M2_hub_v=M2h, mc_ngv=mc)
+        stages.append(s)
+        # выход ротора: подмешивание воздуха ротора; воздух уходит с лопатки с окружной скоростью U_m (работа Эйлера U_m² на кг
+        # воздуха — из мощности вала); потеря на смешение — гипотеза
+        mcr = x_rot[k - 1] * P["W_air"]
+        hcr = hc + (U_st[k - 1] ** 2 if PUMP else 0.0)
+        P_gas += P_k
+        P_pump += mcr * (U_st[k - 1] ** 2 if PUMP else 0.0)
+        m, h0, b = _mix(m_rot, E.h(s["T03"], bm), bm, mcr, hcr)
+        p0 = s["p03"] * (1 - s["gam3"] * s["Mw3"] ** 2 * mcr / m)
+    if not (math.isfinite(p0) and p0 > 0):
+        return dict(fail=("давление за турбиной не определено", 10.0))
+    return dict(stages=stages, cons=cons, Tg_ngv=Tg_ngv, xn_req=xn_req, p_end=p0, m_end=m, h_end=h0, b_end=b, P_gas=P_gas,
+                P_pump=P_pump, P_shaft=P_gas - P_pump, s_P=s_P)
+
+
+def _solve_scale(path, gp, p_target, it_max=12):
+    """множитель мощности s: ln(p_end(s)/p_target) = 0 (секущие от s = 1 и s = ln ER_точки / ln ER(1))"""
+    if gp.get("fail"):
+        return gp
+    g0 = math.log(gp["p_end"] / p_target)
+    if abs(g0) < S_TOL:
+        return gp
+    s0, s1 = 1.0, math.log(path.ER) / math.log(path.p0in / gp["p_end"])
+    for _ in range(it_max):
+        g1p = path(s1)
+        if g1p.get("fail"):
+            return g1p
+        g1 = math.log(g1p["p_end"] / p_target)
+        if abs(g1) < S_TOL:
+            return g1p
+        if g1 == g0:
+            break
+        s0, s1, g0 = s1, s1 - g1 * (s1 - s0) / (g1 - g0), g1
+        if not (0.3 < s1 < 3.0):
+            return dict(fail=(f"множитель мощности вне 0,3…3 ({s1:.3g})", 10.0))
+    return dict(fail=("подбор множителя мощности не сошёлся", 10.0))
+
+
+def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None, er_mode=None):
     P = point()
     E = ML._E()
     p = decode(x)
@@ -468,10 +686,13 @@ def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None
     if route == "cast":
         p["hwall"] = 0.0
     disk_field = disk_field or DISK_FIELD
+    er_mode = er_mode or ER_MODE
     U, n, phi, zn, zt = p["U"], P["n"], p["phi"], int(p["zn"]), int(p["zt"])
+    U_st, phi_st, w_share = stage_laws(p, nst)
     d_nom = np.array([float(cool == "K") + 2 * float(cool == "K2") + 3 * (nst - 2), math.degrees(math.atan(1 / phi)), U, 1.0, 0.0])
     K_ngv, K_rot, dT_rel = cooling_K()
     fK = ETA_C["cast"] / ETA_C[route]
+    p["_fK"], p["_K_ngv"] = fK, K_ngv
     lmp = lmp_fast()
     uts_tab = np.asarray(D1.material("in713c")["uts_MPa"], float)
     b0 = E.bfrac(P["far"])
@@ -483,55 +704,25 @@ def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None
     out_pass = None
     resid = None
     n_pass = 1 if ncool == 0 else 3
+    p_target = P["p0in"] / P["ER"]
     for ipass in range(n_pass):
-        x_sum = sum(x_ngv[1:]) + sum(x_rot)               # воздух, минующий камеру (кроме СА1 — он до T41)
-        far_c = P["far"]
-        # камера: горячий поток + воздух СА1 → T41 перед ротором 1; топливо — на воздух камеры и СА1 (баланс энергии)
-        m_air_hot = P["W_air"] * (1 - x_sum)                      # воздух камеры + воздух СА1 (до T41)
-        Wf_c = P["far"] * m_air_hot
-        m4 = P["W_air"] * (1 - x_sum - x_ngv[0]) + Wf_c            # поток через СА1 до подмешивания
-        b4 = (Wf_c * (1 + E.AFST)) / m4                            # доля продуктов (линейна по массе)
-        # T4 из условия: смешение (m4, T4) + (x_ngv1·W_air, T3) → T41
-        mc1 = x_ngv[0] * P["W_air"]
-        h41 = E.h(P["T41"], b4 * m4 / (m4 + mc1))
-        h4 = ((m4 + mc1) * h41 - mc1 * hc) / m4
-        T4 = E.T_h(h4, b4)
-        m, h0, b, p0 = m4, h4, b4, P["p0in"]
-        stages, cons, blades, sig_list, Tmet_list = [], [], [], [], []
-        x_ngv_new, x_rot_new = list(x_ngv), list(x_rot)
-        Tg_ngv = []
-        for k in range(1, nst + 1):
-            T_ngv_in = E.T_h(h0, b)
-            Tg_ngv.append(T_ngv_in)
-            if cooled[k - 1]:
-                x_ngv_new[k - 1] = fK * K_ngv * _phi(T_ngv_in - 273.15, TM_NGV_C, P["T3"] - 273.15)
-            elif T_ngv_in - 273.15 > TM_NGV_C + 1e-6:
-                cons.append((f"газ перед неохлаждаемым СА{k}", T_ngv_in - 273.15, TM_NGV_C))
-            mc = x_ngv[k - 1] * P["W_air"]
-            m_rot, h0m, bm = _mix(m, h0, b, mc, hc)
-            T01 = E.T_h(h0m, bm)
-            P_k = P["P_req"] / nst
-            dh = P_k / m_rot
-            t_te_N = T_TE_COOL if cooled[k - 1] else ML.T_TE
-            t_te_R = T_TE_COOL if cooled[k - 1] else ML.T_TE
-            # потеря полного давления на смешение воздуха СА (гипотеза): на выходе СА, M2 — из прошлого прохода (или 0,9)
-            M2_prev = out_pass["stages"][k - 1]["M2"] if out_pass else 0.9
-            g2 = 1.3
-            p01 = p0 * (1 - g2 * M2_prev ** 2 * mc / m_rot)
-            try:
-                s = stage_design(E, k, T01, p01, bm, m_rot, dh, U, n, phi, zn, zt, t_te_N, t_te_R)
-            except (ValueError, ZeroDivisionError, OverflowError) as e:
-                return _infeasible(f"средняя линия турбины: {e}", 10.0, d_nom, p, cool, nst, route)
-            # втулка: лопатка не длиннее, чем позволяет средний радиус (r_h ≥ 0,2·r_m) — иначе геометрия не существует
-            # (у v1 при U ≥ 340 м/с и 3 ступенях не встречалось; у v2 — при U → 300 м/с и 2 ступенях)
-            hr_rel = 1.0 - max(s["H2"], s["H3"]) / s["Dm"]
-            if not (hr_rel >= 0.2):
-                return _infeasible(f"втулка ступени {k}: r_h/r_m = {hr_rel:.2f} < 0,2", 5.0 + 10.0 * (0.2 - (hr_rel if math.isfinite(hr_rel) else -1.0)),
-                                   d_nom, p, cool, nst, route)
-            c_, R_hub, M2h = _mach_rules(s, p, U)
-            cons += c_
-            s.update(R_hub_v=R_hub, M2_hub_v=M2h)
-            # лопатка ротора
+        cb = _combustor(E, P, x_ngv, x_rot)
+        M2p = [s_["M2"] for s_ in out_pass["stages"]] if out_pass else [0.9] * nst
+
+        def path(sP, _cb=cb, _xn=list(x_ngv), _xr=list(x_rot), _M2=M2p):
+            return _gas_path(E, P, _cb, _xn, _xr, _M2, sP, nst, U_st, phi_st, w_share, cooled, n, zn, zt, p)
+        path.ER, path.p0in = P["ER"], P["p0in"]
+        gp = path(1.0)
+        if er_mode == "point":
+            gp = _solve_scale(path, gp, p_target)
+        if gp.get("fail"):
+            return _infeasible(gp["fail"][0], gp["fail"][1], d_nom, p, cool, nst, route)
+        stages, cons = gp["stages"], list(gp["cons"])
+        blades, sig_list, Tmet_list, Tc_list = [], [], [], []
+        x_ngv_new = [min(xr_, X_ITER_CAP) if cooled[i] else 0.0 for i, xr_ in enumerate(gp["xn_req"])]
+        x_rot_new = list(x_rot)
+        for k, s in enumerate(stages, start=1):
+            m_rot = s["m_rot"]
             taper_k = p["taper_L"] if k == nst else p["taper"]
             if cooled[k - 1]:
                 pk = dict(p, hwall=p["cwall"], taper=taper_k)
@@ -547,33 +738,32 @@ def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None
                 bl["alloy"] = "K418" if route == "cast" else "IN713C (печать)"
             sig = bl["sig_c_MPa"] + max(0.0, bl["sig_b_peak_MPa"])
             Tg = s["T_rel_in"] - 273.15
+            Tc = P["T3"] - 273.15
             if cooled[k - 1]:
+                # охладитель в лопатке — относительная температура торможения у корня: T3 + U_h²/(2cp) (ротальпия, без подкрутки)
+                U_h = U_st[k - 1] * bl["rh"] / (0.5 * s["Dm"])
+                Tc = (E.T_h(hc + 0.5 * U_h * U_h, 0.0) if PUMP else P["T3"]) - 273.15
                 Ta = t_allow_C(lmp, sig, LIFE_SIZING)
                 if bl["hollow"] < 0.02:
                     cons.append((f"нет места для каналов стержня {k}", bl["hollow"], 0.02))
-                Tc = P["T3"] - 273.15
                 e_req = max(0.0, (Tg - Ta) / (Tg - Tc))
-                xr = fK * K_rot * (e_req / (1 - e_req)) if e_req < 0.95 else 1.0
-                x_rot_new[k - 1] = xr
+                xr = max(X_ROW_MIN, fK * K_rot * (e_req / (1 - e_req)) if e_req < 0.95 else 1.0)
+                x_rot_new[k - 1] = min(xr, X_ITER_CAP)
                 eps_act = x_rot[k - 1] / (fK * K_rot + x_rot[k - 1]) if x_rot[k - 1] > 0 else 0.0
                 T_met = Tg - eps_act * (Tg - Tc)
                 if xr > X_ROW_MAX:
                     cons.append((f"охлаждение ротора {k} сверх класса K", xr, X_ROW_MAX))
-                if x_ngv_new[k - 1] > X_ROW_MAX:
-                    cons.append((f"охлаждение СА{k} сверх класса K", x_ngv_new[k - 1], X_ROW_MAX))
+                if gp["xn_req"][k - 1] > X_ROW_MAX:
+                    cons.append((f"охлаждение СА{k} сверх класса K", gp["xn_req"][k - 1], X_ROW_MAX))
             else:
                 T_met = Tg
             blades.append(bl)
             sig_list.append(sig)
             Tmet_list.append(T_met)
-            stages.append(s)
-            # выход ротора: подмешивание воздуха ротора (без работы в этом роторе), потеря на смешение — гипотеза
-            mcr = x_rot[k - 1] * P["W_air"]
-            m, h0, b = _mix(m_rot, E.h(s["T03"], bm), bm, mcr, hc)
-            p0 = s["p03"] * (1 - s["gam3"] * s["Mw3"] ** 2 * mcr / m)
+            Tc_list.append(Tc)
         resid = max([abs(a - b_) for a, b_ in zip(x_ngv_new + x_rot_new, x_ngv + x_rot)] + [0.0])
-        out_pass = dict(stages=stages, cons=cons, blades=blades, sig=sig_list, Tmet=Tmet_list, T4=T4, Wf=Wf_c, m_end=m, h_end=h0,
-                        b_end=b, p_end=p0, x_ngv=list(x_ngv), x_rot=list(x_rot), Tg_ngv=Tg_ngv)
+        out_pass = dict(gp, cons=cons, blades=blades, sig=sig_list, Tmet=Tmet_list, Tc=Tc_list, T4=cb["T4"], Wf=cb["Wf"],
+                        x_ngv=list(x_ngv), x_rot=list(x_rot))
         x_ngv, x_rot = x_ngv_new, x_rot_new
         if ipass >= 1 and resid < 1e-3:
             break
@@ -581,12 +771,15 @@ def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None
     o = out_pass
     stages, blades, cons = o["stages"], o["blades"], list(o["cons"])
     ER_need = P["p0in"] / o["p_end"]
-    T_out_ref = E.T_h(E.h(P["T41"], b0) - P["w"], b0)
     if ER_need <= 1.0:
         return _infeasible("степень расширения ≤ 1", 10.0, d_nom, p, cool, nst, route)
-    eta_model = eta_poly(E, P["T41"], T_out_ref, ER_need, b0)
+    # эквивалентная неохлаждаемая турбина полного расхода: работа вала (за вычетом насосной) при степени расширения пути газа
+    # (режим "point" — ER точки; "power" — ER, нужная для мощности точки, как v1)
+    w_net = o["P_shaft"] / P["W_exh"]
+    eta_model = eta_of_w(E, P["T41"], w_net, ER_need, b0)
     shift = ML.ax_shift()
-    eta_eq = eta_model + shift - FS.leaving_loss(phi, U, P["w"] / max(0.5, eta_model + shift))
+    # потеря с выходной скоростью — по осевой скорости последней ступени (FS.leaving_loss отсчитывает от ca = 0,5·U ступени 1)
+    eta_eq = eta_model + shift - FS.leaving_loss(phi_st[-1] * U_st[-1] / U, U, w_net / max(0.5, eta_model + shift))
     # КПД цикла: мощность турбины при степени расширения точки ≈ W_exh·w(η_eq), топливо — по воздуху камеры и СА1
     w_av = w_of_eta(E, P["T41"], eta_eq, P["ER"], b0)
     P_t = P["W_exh"] * w_av
@@ -606,12 +799,14 @@ def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None
     eta = eta_cyc + sum(corr.values())
     # ---- лопатки и диски: ресурс, прочность, детали
     n_rpm = P["n"]
+    margin = disk_life_margin()
     disks, st_out = [], []
     parts_total, parts_unique = 0, 0
+    life_ratio = []
     for i, (s, bl) in enumerate(zip(stages, blades)):
         k = i + 1
         sig, T_met = o["sig"][i], o["Tmet"][i]
-        life, ex = lmp.life_h(max(sig, 1.0), T_met)
+        life, ex, life_raw = lmp.life_h_cap(sig, T_met)
         uts = float(np.interp(T_met, uts_tab[:, 0], uts_tab[:, 1]))
         if life < LIFE_H:
             cons.append((f"ресурс лопатки {k}", life, LIFE_H))
@@ -630,12 +825,13 @@ def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None
         T_rim = min(T_rel_C, T_RIM_PURGE_C) if disk_field == "purge" else T_rel_C
         rho_b = RHO["K438"] if cooled[i] else RHO["K418"]
         dk = turb_disk_v2(_ref_stage(k, nst), bl, zt, p, n_rpm, T_rim, inserted, rho_b, ktab, kpeak)
-        if dk["life"] < LIFE_H:
-            cons.append((f"ресурс диска {k}", dk["life"], LIFE_H))
+        if dk["life"] < margin * LIFE_H:
+            cons.append((f"ресурс диска {k}", dk["life"] / margin, LIFE_H))
         if dk["burst"] < BURST_MIN:
             cons.append((f"разрушение диска {k}", dk["burst"], BURST_MIN))
         if dk["slope_max"] > BG.SLOPE_MAX:
             cons.append((f"диск {k} вне области калибровки", dk["slope_max"], BG.SLOPE_MAX))
+        life_ratio += [life / LIFE_H, dk["life"] / (margin * LIFE_H)]
         disks.append(dk)
         parts_total += 1 if blisk else 1 + zt
         parts_unique += 1 if blisk else 2
@@ -643,25 +839,35 @@ def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None
                            alloy_disk="K418 (≈ IN713C, литьё)" if route == "cast" else "IN713C (печать)",
                            psi=s["psi"], reaction=s["reaction"], R_hub=s["R_hub_v"], M2=s["M2"], M2_hub=s["M2_hub_v"], Mw3=s["Mw3"],
                            Mw3_tip=s["Mw3_tip"], T01_C=s["T01"] - 273.15, T_rel_C=T_rel_C, T_metal_C=T_met, T_gas_ngv_C=o["Tg_ngv"][i] - 273.15,
-                           x_ngv=o["x_ngv"][i], x_rot=o["x_rot"][i], sig_c_MPa=bl["sig_c_MPa"], sig_b_MPa=bl["sig_b_peak_MPa"],
-                           sig_MPa=sig, T_allow_C=t_allow_C(lmp, sig), life_h=life, life_extrap=ex, uts_MPa=uts,
-                           hollow=bl["hollow"], disk_life_h=dk["life"], disk_burst=dk["burst"], disk_p_rim_MPa=dk["p_rim_MPa"],
-                           disk_T_rim_C=dk["T_rim_C"], disk_inserted=dk["inserted"], disk_slope=dk["slope_max"],
-                           m_blade_kg=bl["mass_blade"], m_disk_kg=dk["mass"], H=bl["H"], rh=bl["rh"], Dtip=s["Dtip"],
-                           chord_root=float(bl["chord"][0]), twist_in_deg=bl["features"]["twist_in_deg"], eta_tt=s["eta_tt"],
-                           Yte_N=s["Yte_N"], Yte_R=s["Yte_R"]))
+                           T_cool_rel_C=o["Tc"][i], x_ngv=o["x_ngv"][i], x_rot=o["x_rot"][i], sig_c_MPa=bl["sig_c_MPa"],
+                           sig_b_MPa=bl["sig_b_peak_MPa"], sig_MPa=sig, T_allow_C=t_allow_C(lmp, sig), life_h=life, life_h_raw=life_raw,
+                           life_extrap=ex, uts_MPa=uts, sig120_ratio=1.44 * sig / (0.8 * uts),
+                           hollow=bl["hollow"], disk_life_h=dk["life"], disk_life_margin=margin, disk_burst=dk["burst"],
+                           disk_p_rim_MPa=dk["p_rim_MPa"], disk_T_rim_C=dk["T_rim_C"], disk_inserted=dk["inserted"],
+                           disk_slope=dk["slope_max"], m_blade_kg=bl["mass_blade"], m_disk_kg=dk["mass"], H=bl["H"], rh=bl["rh"],
+                           Dtip=s["Dtip"], chord_root=float(bl["chord"][0]), twist_in_deg=bl["features"]["twist_in_deg"], eta_tt=s["eta_tt"],
+                           Yte_N=s["Yte_N"], Yte_R=s["Yte_R"], U_m=U_st[i], phi=phi_st[i], ca=phi_st[i] * U_st[i], work_share=w_share[i],
+                           p03=s["p03"], zn=zn, zt=zt))
     mass = sum(dk["mass"] + zt * bl["mass_blade"] for dk, bl in zip(disks, blades))
     J = sum(dk["J"] + zt * bl["J_blade"] for dk, bl in zip(disks, blades))
     x_tot = sum(o["x_ngv"]) + sum(o["x_rot"])
     twist_L = abs(blades[-1]["features"]["twist_in_deg"])
     d = np.array([float(int(p["cool"]) * 3 + (nst - 2)), math.degrees(math.atan(1 / phi)), U, math.log10(max(parts_total, 1)), twist_L])
     ref = reference(profile) if use_ref else dict(mass=mass, J=J)
+    leave = FS.leaving_loss(phi_st[-1] * U_st[-1] / U, U, w_net / max(0.5, eta_model + shift))
+    fmin = min_curve_factor()
     meta = dict(comp="turb2", profile=profile, cool=cool, nst=nst, n_cooled=ncool, route=route, eta=eta, eta_cyc=eta_cyc, eta_eq=eta_eq,
-                eta_model=eta_model, ER_need=ER_need, eff_cycle=eff_c, eff_cycle_uncooled_same_eta=eff_ref, corrections=corr,
+                eta_model=eta_model, ER_need=ER_need, ER_point=P["ER"], er_mode=er_mode, P_scale=o["s_P"], P_pump_kW=o["P_pump"] / 1e3,
+                P_shaft_MW=o["P_shaft"] / 1e6, leaving_loss=leave, ca_exit=phi_st[-1] * U_st[-1], eff_cycle=eff_c,
+                eff_cycle_uncooled_same_eta=eff_ref, corrections=corr,
                 x_cool_total=x_tot, x_ngv=o["x_ngv"], x_rot=o["x_rot"], cool_resid=resid, T4_C=o["T4"] - 273.15, Wf=o["Wf"],
-                mass_kg=mass, J_kgm2=J, parts=parts_total, parts_unique=parts_unique, stages=st_out, Dm=stages[0]["Dm"],
+                mass_kg=mass, J_kgm2=J, parts=parts_total, parts_unique=parts_unique, ngv_vanes=nst * zn, stages=st_out, Dm=stages[0]["Dm"],
                 Dtip=max(s["Dtip"] for s in stages), length_m=sum(s["bx_N"] + s["bx_R"] for s in stages) * 1.35,
-                disk_field=disk_field, disk_cal="table" if ktab is not None else "k_peak", phi=phi, U=U,
+                disk_field=disk_field, disk_cal="table" if ktab is not None else "k_peak", disk_life_margin=margin, phi=phi, U=U,
+                dm_L=p["dm_L"], phi_L=p["phi_L"], ws_L=p["ws_L"],
+                life_extrap=[st["stage"] for st in st_out if st["life_extrap"]], life_ratio_min=float(min(life_ratio)),
+                min_curve_factor=fmin, life_ok_min_curve=bool(min(life_ratio) >= fmin),
+                sig120_max=max(st["sig120_ratio"] for st in st_out), Mw3_tip_last=st_out[-1]["Mw3_tip"],
                 novelty_vec=novelty_vector(p, d, nst, cool).tolist(), features=blades[-1]["features"])
     if cons:
         out = _infeasible("; ".join(c[0] for c in cons), BE._viol(cons), d, None, cool, nst, route, meta)
@@ -684,20 +890,22 @@ def _infeasible(why, viol, d, p, cool, nst, route, meta=None):
 def novelty_vector(p, d, nst, cool):
     return np.array([(d[1] - 50) / 20, (d[2] - 300) / 120, d[3] / 2.7, d[4] / 80, (nst - 2) / 2, COOL_NAMES.index(cool) / 2,
                      math.degrees(math.atan(4 * p["bow"])) / 45, (p["sweep"] + 15) / 30, p["tub_A"] / 0.05, (p["taper_L"] - 0.25) / 0.65,
-                     p["fish"] / 0.5])
+                     p["fish"] / 0.5, (p["dm_L"] - 0.75) / 0.35, (p["phi_L"] - 0.40) / 0.70, (p["ws_L"] - 0.55) / 0.55])
 
 
 def baseline_genes(cool="U", nst=3):
     """облик frame3 в генах v2 (как blade_eval.baseline_genes('turb')): φ 0,5, U 420, 40/60 лопаток, сужение 0,6, без приёмов"""
     p = dict(cool=COOL_NAMES.index(cool), nst=nst, phi=0.5, U=420.0, zn=40, zt=60, taper=0.6, taper_L=0.6, hwall=0.0, cwall=2.0,
-             tmax_c=0.20, vortex=-1.0, bow=0.0, lean=0.0, sweep=0.0, tub_A=0.0, tub_n=4, w1=1.0, w2=1.0, w3=1.0, w4=1.0, fish=0.0, route=1)
+             tmax_c=0.20, vortex=-1.0, bow=0.0, lean=0.0, sweep=0.0, tub_A=0.0, tub_n=4, w1=1.0, w2=1.0, w3=1.0, w4=1.0, fish=0.0, route=1,
+             dm_L=1.0, phi_L=0.5, ws_L=1.0)
     return encode(p)
 
 
 def from_v1_genes(g1, cool="U", nst=3):
     """геном семейства v1 (blade_geom.GENES_TURB) → геном v2 (класс, число ступеней; сужение последней = общему)"""
     p1 = BG.decode("turb", np.asarray(g1, float))
-    p = dict(p1, cool=COOL_NAMES.index(cool), nst=nst, taper_L=p1["taper"], cwall=max(1.5, p1["hwall"] or 2.0))
+    p = dict(p1, cool=COOL_NAMES.index(cool), nst=nst, taper_L=p1["taper"], cwall=max(1.5, p1["hwall"] or 2.0), dm_L=1.0,
+             phi_L=p1["phi"], ws_L=1.0)
     p["hwall"] = p1["hwall"]
     return encode(p)
 

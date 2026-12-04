@@ -1,0 +1,133 @@
+{
+ "_comment": "CalculiX дисков элит турбины v2 после слияния частей: файл turb_v2_elites_merged.json (evo_turb_v2.py elites --comp turb2 --merged … --k 16; закоммитить до запуска; нет файла — задача завершается кодом 2), сетка 320×48, 10 частей по срезу элит; сборка — turb_v2_ccx.py elites-merge --n-parts 10 (полнота частей и элит). Колесо ступени 2 (comp2k) — ccx_elites.py, как v1 (даёт перекалибровку множителя 1,17). Сгенерировано make_jobs_turb_v2.py.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30
+ },
+ "jobs": [
+  {
+   "name": "turbv2-ccxel-p000",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 0 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  },
+  {
+   "name": "turbv2-ccxel-p001",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 1 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  },
+  {
+   "name": "turbv2-ccxel-p002",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 2 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  },
+  {
+   "name": "turbv2-ccxel-p003",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 3 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  },
+  {
+   "name": "turbv2-ccxel-p004",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 4 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  },
+  {
+   "name": "turbv2-ccxel-p005",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 5 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  },
+  {
+   "name": "turbv2-ccxel-p006",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 6 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  },
+  {
+   "name": "turbv2-ccxel-p007",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 7 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  },
+  {
+   "name": "turbv2-ccxel-p008",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 8 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  },
+  {
+   "name": "turbv2-ccxel-p009",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py elites --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 9 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 45
+  }
+ ]
+}

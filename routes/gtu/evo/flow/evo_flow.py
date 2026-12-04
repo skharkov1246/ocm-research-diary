@@ -15,26 +15,33 @@ Cantera) на грубой сетке стенки и с векторной сб
 пределе, допустимость) на сокращённой сетке против полной. Итог — flow_calibration.json и README.
 
 Цель: наименьший расход охладителя (дросселем на подводе), при котором температура горячей поверхности всюду не выше
-предела ресурса 25 000 ч для сплава маршрута по Ларсону — Миллеру (кривая IN-713C platform/fea/materials.json; литьё —
-K418 ≈ IN713C без сдвига; печать — Haynes 282, сдвиг −100 K по funnel/make_model.MAT, оценка). Напряжение: рабочая
-лопатка — центробежное + изгиб газом по высоте (средняя линия evo/blades); неподвижные стенки — 89,6 МПа (наименьшее
-напряжение в данных кривой, без экстраполяции; оценка сверху). Ограничения: изготовимость маршрута (cool_geom.checks),
-запас против заброса газа ≥ 2 % у лопаток и ≥ 0,5 % у жаровой трубы (оценка), число Маха в каналах ≤ 0,5 (область несжимаемой модели), выход охладителя
-из всех выпусков.
+предела ресурса 25 000 ч для сплава маршрута по Ларсону — Миллеру. Кривая IN-713C platform/fea/materials.json — типовая
+(средняя) кривая разрушения; предел берётся по минимальной кривой, оценённой как типовая со сроком ×LIFE_FACTOR = 2
+(AMS 5391: не менее 30 ч там, где типовая даёт 60,2 ч; одна точка — оценка). Литьё — K418 ≈ IN713C без сдвига; печать —
+Haynes 282, сдвиг −100 K по funnel/make_model.MAT (оценка). Напряжение: рабочая лопатка — центробежное + изгиб газом по
+высоте (быстрая оценка средней линии evo/blades, CalculiX не проверено; для разрушения при ползучести берётся среднее по
+сечению); неподвижные стенки — 90 МПа (≈ 89,6 — наименьшее напряжение в данных кривой, на краю данных; оценка сверху).
+Ограничения: изготовимость маршрута (cool_geom.checks) и наименьшее дозирующее отверстие 0,5 мм; запас против заброса
+газа у каждого выпуска (давление подвода с накачкой при плотностях из расчёта), ≥ 5 % у лопаток и ≥ 0,5 % у жаровой
+трубы (оценка); число Маха
+в каналах ≤ 0,5 (область несжимаемой модели); выход охладителя из всех выпусков; T_пов ≤ T_пред без допуска.
 
 MAP-Elites: признаки — архитектура × маршрут × расход × неравномерность температуры поверхности (T_max − T_min);
 острова независимы (зерно — core.islands.island_seed), слияние с контролем полноты и хэша конфигурации, по образцу
 evo/blades/evo_blades.py.
 
 Команды:
-  python3 evo_flow.py calib --n 36 --out flow_calibration.json      # сокращённый решатель против полного (vascular)
-  python3 evo_flow.py calib-obj --n 36 --out flow_calibration.json  # целевая величина: сокращённая сетка против полной
+  python3 evo_flow.py calib --n 36 --out cal_A.json                 # сокращённый решатель против полного (vascular)
+  python3 evo_flow.py calib --n 12 --tlim mid|route --sample elites --src DIR/flow_mini_results.json --out cal_A_el.json
+  python3 evo_flow.py calib-obj --n 36 --sample spread|near|elites --out cal_obj.json  # целевая величина: сокращённая против полной
+  python3 evo_flow.py calib-grid --out cal_obj.json                 # расход базовых сетей при пяти сетках стенки
   python3 evo_flow.py mini  --out DIR                               # мини-прогон на этой машине (workers ≤ 2)
-  python3 evo_flow.py part  --part P --n-parts N --n-islands I --cases ngv:1000,blade1:1000 --evals E --out DIR
+  python3 evo_flow.py part  --part P --n-parts N --n-islands I --cases ngv:1000,blade1:1000 --evals E --verify-k 8 --out DIR
   python3 evo_flow.py merge-parts --case ngv:1000 --n-islands I --in DIR [DIR ...] --out merged.json
   python3 evo_flow.py verify --merged merged.json --case ngv:1000 --out verify_ngv.json     # элиты на полной сетке
   python3 evo_flow.py gallery --merged merged.json --case ngv:1000 --out gallery_ngv.png
-  python3 evo_flow.py jobs  --parts 16 --evals 900 --cpu-s-eval 0.3 --out jobs_evo_flow.json   # задания AWS (только файл)
+  python3 evo_flow.py jobs  --parts 24 --evals 700 --verify-k 8 --cpu-from flow_mini_results.json flow_calibration.json \
+      --cases ... --groups ... --out jobs_evo_flow.json             # задания AWS (только файл; полная команда — README)
 """
 from __future__ import annotations
 
@@ -65,25 +72,53 @@ from core import archive as AR  # noqa: E402
 from core import islands as IS  # noqa: E402
 
 SCRATCH = os.environ.get("EVO_OUT", os.path.join(os.environ.get("TMPDIR", "/tmp"), "evo_flow"))
+# хэш кода — всё, от чего зависит оценка и поиск (ревью 04.12.2026: core и disk.py в хэш не входили); данные — в CONFIG
 CODE_FILES = [os.path.join(HERE, "evo_flow.py"), os.path.join(HERE, "cool_geom.py"),
-              os.path.join(GTU, "organic", "thermal", "vascular.py")]
+              os.path.join(GTU, "organic", "thermal", "vascular.py"), os.path.join(EVO, "core", "archive.py"),
+              os.path.join(EVO, "core", "islands.py"), os.path.join(EVO, "core", "shapes.py"),
+              os.path.join(GTU, "platform", "fea", "disk.py")]
 FRAME3 = os.path.join(GTU, "frame3", "frame3_point_results.json")
+MATERIALS = os.path.join(GTU, "platform", "fea", "materials.json")
+
+
+def _file_hash(p):
+    with open(p, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()[:16]
 
 # =========================================================================== допущения (все числа — с источником)
 LIFE_H = 25000.0          # решение владельца 03.12.2026 (routes/gtu/README.md, «Решения 03.12.2026»)
+LIFE_FACTOR = 2.0         # кривая materials.json — типовая (средняя) кривая разрушения, данные до 1000 ч. Предел — по
+#                           минимальной кривой: типовая со сроком ×2 (AMS 5391 для литого 713C: 982,2 °C, 151,7 МПа — не
+#                           менее 30 ч, типовая кривая даёт 60,2 ч; одна точка, выдержка поиска — оценка). Ревью 04.12.2026:
+#                           при ×1 (типовая) предел на 13,6–14,4 K выше. Полоса A (turb_v2) берёт ×1,25 на сходимость.
 SIGMA_STATIC_MPA = 90.0   # неподвижные стенки (СА, жаровая труба) и нижняя граница у рабочей лопатки: ≈ наименьшее
-#                           напряжение в данных кривой IN-713C (materials.json: 982,2 °C, 1000 ч, 89,6 МПа) — без
-#                           экстраполяции; изгиб газом лопатки СА — единицы МПа (оценка), термические напряжения не
-#                           моделируются — потому оценка сверху
-BFM_MIN = {"ngv": 0.02, "rotor": 0.02, "liner": 0.005}
-#                         запас давления подвода над наибольшим давлением газа у выпусков: лопатки — 2 % (оценка; по
-#                         памяти — типично 2–5 % у плёночного охлаждения, первоисточник не открыт); жаровая труба —
-#                         0,5 % (давление газа вдоль стенки постоянно, весь перепад 3 % p3 — vascular; оценка)
+#                           напряжение в данных кривой IN-713C (materials.json: 982,2 °C, 1000 ч, 89,6 МПа) — на
+#                           краю данных (аппроксимация disk.LMP — на ≈ 1,4 K за краем, флаг lmp_extrap); изгиб газом
+#                           лопатки СА — единицы МПа (оценка), термические напряжения не моделируются — потому оценка
+#                           сверху
+BFM_MIN = {"ngv": 0.05, "rotor": 0.05, "liner": 0.005}
+#                         запас против заброса газа у каждого выпуска: давление подвода с накачкой до радиуса выпуска
+#                         (плотности — из расчёта, консервативно; solve: bfm_stat) над давлением газа. Лопатки — 5 %: верх
+#                         диапазона «2–5 %» (по памяти, первоисточник не открыт), консервативный выбор 04.12.2026 вместо
+#                         2 %. У СА 1 наибольший возможный запас у входной кромки — 4,1 % (подвод 0,98·p3 против p01 =
+#                         0,96·p3), выпуски там недопустимы. Жаровая труба — 0,5 % (давление газа вдоль стенки постоянно,
+#                         весь перепад 3 % p3 — vascular; оценка)
+BFM_K = 1000.0            # перевод недостачи запаса в кельвины для общего условия поиска давления (1 % запаса = 10 K)
+MARGIN_MODE = "solution"  # "solution" — запас проверяется в каждой точке поиска с плотностями из расчёта; "floor_v1" —
+#                           модель до 04.12.2026 (вечер): только нижняя граница поиска по порогу с плотностью при p_hi и Tc0
+#                           (для учёта правок, «сумма прячет потерю»)
 METER = True              # выпуски дозируются (отверстия разного сечения, K ≥ 1): расход выпуска ∝ теплу его площадки
 DEM_GRID = (160, 100)      # выборка спроса для дозирования — своя, не зависит от сетки стенки (калибровка 03.12.2026)
 METER_TOL, METER_ITERS = 0.02, 25
 #                           при пределе — как vascular.meter_outlets; обычная практика охлаждаемых лопаток (оценка)
-K_OUT_MAX = 1e4
+K_OUT_MAX = 1e4          # верхняя граница K для выпуска без ограничения отверстием (не достигается при D_HOLE_MIN)
+D_HOLE_MIN = 0.5e-3      # наименьшее дозирующее отверстие выпуска: литьё — электроэрозионное сверление после отливки,
+#                          печать — d_min маршрута (cool_geom.ROUTES['print']); 0,5 мм — оценка, консервативнее 0,3 мм
+CD_HOLE = 1.0            # коэффициент расхода отверстия в K = (d/d_отв)^4/Cd²: 1 — наименьшее K при данном отверстии
+#                          (консервативно для изготовимости). Ревью 04.12.2026: при K ≤ 1e4 элиты рабочей лопатки
+#                          дозировались отверстиями 0,11–0,15 мм
+T_TOL = 0.0              # допуск по T_пов − T_пред, K: без допуска (было 0,5 K — ресурс элит 24 570…24 990 ч)
+G_TARGET = -0.25         # цель поиска давления, K: max(T − T_пред, запас) = −0,25 (с запасом на итерации свойств)
 MACH_MAX = 0.5            # область несжимаемой модели каналов (vascular.py: предупреждение при M > 0,5)
 K_OUT = 1.0               # потеря на выпуске, скоростной напор (как vascular.hydraulics)
 P_TABLE = 1.3e6           # давление таблицы свойств воздуха (μ, k, cp от давления не зависят; ρ пересчитывается)
@@ -112,6 +147,19 @@ PF = {"ngv": 0.20, "ngv2": 0.10, "blade1": 0.10, "blade2": 0.05}
 FEED_LOSS_NGV = 0.02     # потери подвода к СА (vascular.A['ngv'].feed_loss, оценка)
 FEED_LOSS_ROT = 0.10     # потери подвода к корню рабочей лопатки через диск, доля p3 (оценка); накачка в диске не учтена
 D_LE_OVER_C = 0.10       # диаметр входной кромки / хорда (vascular: 4 мм при 40 мм, оценка)
+LE_CAP = True            # в зоне кромки x < πD/4 — только цилиндр (Frössling: 1,14·Re_D^0,5·Pr^0,4·k/D ×F_TU_LE), без закона
+#                          пластины. В vascular там max(цилиндр, пластина 0,0296·Re_x^0,8): при x → 0 пластина растёт как
+#                          x^−0,2 и превышает цилиндр при x < 0,35 мм (СА) и < 0,63 мм (рабочая 1), Re_x на пересечении
+#                          ≈ 2,7·10³ и 7,7·10³ (по h_g случая, 04.12.2026) — область ламинарная, турбулентный закон
+#                          неприменим. С законом vascular расход при пределе рос с измельчением сетки без сходимости: угловая
+#                          ячейка «кромка × корень», h_g 4306 → 5310 → 5874 при 40 × 26 → 120 × 78 → 200 × 130. Сам по себе
+#                          LE_CAP снижает h_g у кромки и расход (рабочая 1: −9,5…−13,7 % у 3 из 5 элит) — поэтому вместе с
+#                          ним введён F_TU_LE. False — закон vascular (для сверки решателей)
+F_TU_LE = 1.3            # усиление теплоотдачи входной кромки турбулентностью потока за камерой (множитель к цилиндру
+#                          Frössling — в зоне кромки и в её спаде): гипотеза, по памяти +30…80 % при Tu 5–20 %, первоисточник
+#                          не открыт; взят нижний край. 1,0 — ламинарный цилиндр (модель до 04.12.2026, вечер)
+TLIM_EDGE = True         # предел ячейки — на её корневой грани (наибольшее напряжение в ячейке): грубая сетка не завышает
+#                          предел у корня (на 40 × 26 центр первой ячейки на 2 K «свободнее» корня; 04.12.2026)
 # средняя линия облика frame3 в генах evo/blades (meanline_l1.ax_turbine; blade_eval.evaluate('turb', baseline),
 # расчёт 03.12.2026): хорда ротора, высота (H2 + H3)/2, втулка, число лопаток, сужение площади, напряжения в корне
 ROTOR = {
@@ -120,11 +168,19 @@ ROTOR = {
     "blade2": dict(stage=2, chord=0.0433323, H=0.0645100, rh=0.2360200, zt=60, taper=0.6, sig_b_root=36.702,
                    sig_c_root_ref=266.186, rho=7916.0),
 }
+K_SIG_ROTOR = 1.0        # множитель к напряжению рабочей лопатки (быстрая оценка blade_eval, CalculiX не проверено): 1 —
+#                          среднее по сечению, по нему считают разрушение при ползучести (местные пики у галтели
+#                          релаксируют; для малоцикловой усталости они важны — здесь не считается); чувствительность к
+#                          ×1,10 и ×1,17 (ccx/быстрая у колеса ступени 2 полосы blades) — README
 CASE_KEYS = ("ngv", "blade1", "ngv2", "blade2", "liner")
-# сокращённая сетка: у лопатки 40 × 26 (расход при пределе в пределах 1 % от 120 × 78), у NGV и жаровой трубы — мельче, чем
-# в первой версии (40 × 24 и 34 × 20 давали +5 и +21 % к расходу против полной на базовых сетях; калибровка 03.12.2026)
-GRID_RED = {"ngv": (60, 36), "ngv2": (60, 66), "blade1": (40, 26), "blade2": (40, 48), "liner": (68, 40)}
-GRID_FULL = {"ngv": (120, 70), "ngv2": (120, 130), "blade1": (120, 78), "blade2": (120, 150), "liner": (100, 60)}
+# сокращённая сетка: у NGV и жаровой трубы — мельче, чем в первой версии (40 × 24 и 34 × 20 давали +5 и +21 % к расходу
+# против полной на базовых сетях; калибровка 03.12.2026)
+# рабочие лопатки: 80 × 52 / 80 × 100 вместо 40 × 26 / 40 × 48 — элиты мини-прогона 04.12.2026 на 40 × 26 занижали расход
+# до 18,6 % против 120 × 78; после LE_CAP и TLIM_EDGE 40 × 26 занижает до 6,5 %, 80 × 52 у литой элиты …191 — в пределах
+# 0,5 % от 200 × 130 (у печати с проливкой в выборке near — на 7,9 % ниже 160 × 104, калибровка слой B);
+# проверочная сетка лопаток — вдвое мельче сокращённой (время оценки почти не растёт: его задаёт гидравлика сети)
+GRID_RED = {"ngv": (60, 36), "ngv2": (60, 66), "blade1": (80, 52), "blade2": (80, 100), "liner": (68, 40)}
+GRID_FULL = {"ngv": (120, 70), "ngv2": (120, 130), "blade1": (160, 104), "blade2": (160, 198), "liner": (100, 60)}
 
 # сетка признаков MAP-Elites
 FLOW_EDGES = {"blade": [0.0, 0.15, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.5, 1e6],      # x, % G на венец
@@ -133,13 +189,24 @@ SPREAD_EDGES = [0.0, 50.0, 100.0, 150.0, 200.0, 275.0, 1e6]                     
 
 CONFIG = dict(
     family="flow", run_key="kv3-flow-v1", base_seed=20261203,
-    me=dict(batch=16, init_frac=0.15, sigma=0.08, s_iso=(0.01, 0.05), s_line=(0.1, 0.35)),
+    me=dict(batch=16, init_frac=0.15, sigma=0.08, s_iso=(0.01, 0.05), s_line=(0.1, 0.35),
+            # поиск v2 (04.12.2026): половина потомков — от пула «допустимые; если их меньше доли top_q архива — лучшие
+            # top_q по приспособленности (наименьшее нарушение)»; остальные — от всего архива, как core.archive.map_elites.
+            # Острова 1…N стартуют с базовых сетей, возмущённых гауссом σ из seed_sigma (по номеру острова), по n_seed на
+            # базовую. Причина — мини-прогон v1 на СА: 760 оценок, допустимая одна ячейка (сама базовая сеть), остров со
+            # случайным стартом допустимых не нашёл; 192 из 193 элит недопустимы, равномерный выбор родителей их и плодил
+            feas_frac=0.5, top_q=0.25, seed_sigma=(0.03, 0.12), n_seed=2),
     fitness="допустимые: −x (x — % расхода компрессора на венец; у жаровой трубы — g, кг/(с·м²)); "
             "недопустимые: −1000 − сумма нормированных нарушений",
     life_h=LIFE_H, sigma_static=SIGMA_STATIC_MPA, bfm_min=BFM_MIN, mach_max=MACH_MAX, routes=list(ROUTES_EVO),
     grid_red=GRID_RED, flow_edges=FLOW_EDGES, spread_edges=SPREAD_EDGES, pf=PF, feed_loss=[FEED_LOSS_NGV, FEED_LOSS_ROT],
     meter=METER, meter_tol=METER_TOL, meter_iters=METER_ITERS, dem_grid=DEM_GRID, k_out_max=K_OUT_MAX,
     point="routes/gtu/frame3/frame3_point_results.json",
+    le_cap=LE_CAP, tlim_edge=TLIM_EDGE,
+    # модель 04.12.2026, вечер (ревью): минимальная кривая, турбулентность у кромки, отверстие, запас по узлам, без допуска
+    life_factor=LIFE_FACTOR, f_tu_le=F_TU_LE, d_hole_min=D_HOLE_MIN, cd_hole=CD_HOLE, t_tol=T_TOL, g_target=G_TARGET,
+    bfm_def="подвод с накачкой, плотность из расчёта (консервативно)", bfm_k=BFM_K, k_sig_rotor=K_SIG_ROTOR,
+    data_hash=dict(frame3=_file_hash(FRAME3), materials=_file_hash(MATERIALS)),
 )
 
 
@@ -189,13 +256,14 @@ def T_lim_C(sigma_MPa, route):
     L = lmp()
     s = np.maximum(np.asarray(sigma_MPa, float), 1.0)
     P = L.P_of_sigma_v(s)
-    T = P / (L.C + math.log10(LIFE_H)) - 273.15 + ROUTE_MAT[route]["dT_cap"]
+    T = P / (L.C + math.log10(LIFE_H * LIFE_FACTOR)) - 273.15 + ROUTE_MAT[route]["dT_cap"]
     return T, (P < L.Pmin) | (P > L.Pmax)
 
 
 def life_min_h(sigma_MPa, T_C, route):
+    """наименьший ресурс по полю, ч, по минимальной кривой (типовая / LIFE_FACTOR)"""
     life, ex = lmp().life_h_v(np.asarray(sigma_MPa, float), np.asarray(T_C, float) - ROUTE_MAT[route]["dT_cap"])
-    return float(np.min(life)), bool(np.any(ex))
+    return float(np.min(life)) / LIFE_FACTOR, bool(np.any(ex))
 
 
 def props(T, p):
@@ -221,7 +289,7 @@ def rotor_sigma(key, s):
     k_ref = g["sig_c_root_ref"] / sig_c[0]                     # подгонка к корню blade_eval (сечения NACA, ≈ 1,4 %)
     c = 1 - (1 - kc) * ss
     sig_b = g["sig_b_root"] * (1 - ss) ** 2 / c ** 3
-    sig = np.maximum(k_ref * sig_c + sig_b, SIGMA_STATIC_MPA)   # к периферии — не ниже, чем у неподвижной стенки
+    sig = np.maximum(K_SIG_ROTOR * (k_ref * sig_c + sig_b), SIGMA_STATIC_MPA)   # к периферии — не ниже неподвижной стенки
     return np.interp(np.asarray(s, float), ss, sig), float(sig_c[0])
 
 
@@ -261,7 +329,7 @@ def make_case(key, T41_C=1000.0):
         C.update(kind="liner", Tg=Tg, hg=hg, p_ext=lambda x: np.full_like(np.asarray(x, float), p_out), p_te=p_out,
                  p_hi=pt["p3"] * 0.99, Tc0=T3, rad=a["eps_rad"], n_walls=None, sigma=lambda s: np.full_like(s, SIGMA_STATIC_MPA),
                  src=dict(hot="vascular.liner_case (оценка: газ 1900 K, T41 + 150 K, 400 Вт/(м²·К), ε 0,20)",
-                          sigma="89,6 МПа — неподвижная стенка (оценка сверху)"))
+                          sigma="90 МПа (≈ 89,6 — наименьшее в данных кривой) — неподвижная стенка (оценка сверху)"))
         return C
     k = 1 if key in ("ngv", "blade1") else 2
     st = F["stages"][k - 1]
@@ -293,16 +361,18 @@ def make_case(key, T41_C=1000.0):
             pr1 = V.gas_props_T(np.array([T01]), p01)
             rho1 = p01 / (RG * T01)
             ReD = rho1 * V1 * a["D_LE"] / pr1["mu"][0]
-            hLE = 1.14 * ReD ** 0.5 * pr1["Pr"][0] ** 0.4 * pr1["k"][0] / a["D_LE"]
+            hLE = 1.14 * ReD ** 0.5 * pr1["Pr"][0] ** 0.4 * pr1["k"][0] / a["D_LE"] * F_TU_LE
             xs = math.pi * a["D_LE"] / 4
-            return np.where(X < xs, np.maximum(hLE, h_t), np.maximum(h_t, hLE * np.exp(-((X - xs) / xs) ** 2)))
+            h_le = np.full_like(h_t, hLE) if LE_CAP else np.maximum(hLE, h_t)
+            return np.where(X < xs, h_le, np.maximum(h_t, hLE * np.exp(-((X - xs) / xs) ** 2)))
         N = int(round(math.pi * F["Dm"] / (a["s_over_c"] * a["chord"])))
         C.update(kind="ngv", Tg=Tg, hg=hg, p_ext=p_ext, p_te=float(p_ext(Lx)), p_hi=pt["p3"] * (1 - FEED_LOSS_NGV), Tc0=T3,
                  n_walls=F_PANEL[key] * N, n_vanes=N, sigma=lambda s: np.full_like(np.asarray(s, float), SIGMA_STATIC_MPA),
                  src=dict(hot="vascular.ngv_case (тот же закон h_g, T_g, p): ступень %d, T01 = %.1f °C, c2 = %.1f м/с, "
                               "неравномерность %.2f (оценка)" % (k, T01 - 273.15, c2, PF[key]),
-                          sigma="89,6 МПа — неподвижная стенка (оценка сверху)",
-                          N="N = π·Dm/(0,8·0,040) — vascular (оценка)"))
+                          sigma="90 МПа (≈ 89,6 — наименьшее в данных кривой) — неподвижная стенка (оценка сверху)",
+                          N="N = π·Dm/(0,8·0,040) — vascular (оценка)",
+                          le="зона кромки x < πD/4: цилиндр Frössling ×%.2f (турбулентность потока — гипотеза)" % F_TU_LE))
         return C
     # ---------------- рабочая лопатка (относительная система)
     g = ROTOR[key]
@@ -344,9 +414,10 @@ def make_case(key, T41_C=1000.0):
         pr1 = V.gas_props_T(np.array([T0r]), p0r_in)
         rho1 = p0r_in / (RG * T0r)
         ReD = rho1 * w2 * D_LE / pr1["mu"][0]
-        hLE = 1.14 * ReD ** 0.5 * pr1["Pr"][0] ** 0.4 * pr1["k"][0] / D_LE
+        hLE = 1.14 * ReD ** 0.5 * pr1["Pr"][0] ** 0.4 * pr1["k"][0] / D_LE * F_TU_LE
         xs = math.pi * D_LE / 4
-        return np.where(X < xs, np.maximum(hLE, h_t), np.maximum(h_t, hLE * np.exp(-((X - xs) / xs) ** 2)))
+        h_le = np.full_like(h_t, hLE) if LE_CAP else np.maximum(hLE, h_t)
+        return np.where(X < xs, h_le, np.maximum(h_t, hLE * np.exp(-((X - xs) / xs) ** 2)))
     cp3 = float(props(np.array([T3]), pt["p3"])["cp"][0])
     r_mid = g["rh"] + H / 2
     Tc0 = T3 + (om * r_mid) ** 2 / (2 * cp3)                    # ротальпия: подвод без предзакрутки (cθ = 0)
@@ -359,13 +430,16 @@ def make_case(key, T41_C=1000.0):
              sigma=lambda s: rotor_sigma(key, s)[0], sig_c_root=sig0,
              src=dict(hot="относительная система: T0rel = %.1f °C (frame3 T_rel_rotor + ΔT41), w2 = %.1f м/с, w3 = %.1f м/с "
                           "(M_w3 %.3f), давление газа у выпусков %.0f кПа (у кромки, w2) … %.0f кПа (выходная кромка, p3 по "
-                          "ER ступени), h_g — как vascular (пластина + цилиндр кромки Ø %.1f мм, оценка), неравномерность "
-                          "%.2f (оценка)" % (T0r - 273.15, w2, w3, Mw3, float(p_ext(0.0)) / 1e3, p3s / 1e3, D_LE * 1e3, PF[key]),
+                          "ER ступени), h_g — как vascular (пластина + цилиндр кромки Ø %.1f мм ×%.2f на турбулентность — "
+                          "гипотеза), неравномерность %.2f (оценка)" % (T0r - 273.15, w2, w3, Mw3, float(p_ext(0.0)) / 1e3,
+                                                                      p3s / 1e3, D_LE * 1e3, F_TU_LE, PF[key]),
                       coolant="подвод через диск без предзакрутки: T_c = T3 + ω²r²/(2cp) (ротальпия), у середины высоты "
                               "%.1f °C; давление у корня (1 − %.2f)·p3 (оценка), накачка в лопатке — в расчёте" % (Tc0 - 273.15, FEED_LOSS_ROT),
                       sigma="центробежное (сужение %.2f; формула даёт в корне %.1f МПа, приведено к %.1f по blade_eval) + "
-                            "изгиб газом %.1f МПа в корне ∝ (1 − s)²/(c/c0)³ (оценка); не ниже %.0f МПа"
-                            % (g["taper"], sig0, g["sig_c_root_ref"], g["sig_b_root"], SIGMA_STATIC_MPA)))
+                            "изгиб газом %.1f МПа в корне ∝ (1 − s)²/(c/c0)³ (оценка); ×%.2f; не ниже %.0f МПа. Быстрая "
+                            "оценка, CalculiX не проверено; галтель, полка и теплообмен с полкой не учтены, край у корня "
+                            "теплоизолирован"
+                            % (g["taper"], sig0, g["sig_c_root_ref"], g["sig_b_root"], K_SIG_ROTOR, SIGMA_STATIC_MPA)))
     return C
 
 
@@ -661,24 +735,55 @@ def solve(C, pan, S, W, p_in, outer=2, Ko=None):
     Q_gas = float(qg.sum() * pan["dx"] * pan["dy"])        # баланс: газ → стенка = стенка → охладитель (проверка сборки)
     vmax = float(np.max(np.abs(hyd["m"]) / (pr["rho"] * S["A"])))
     Mach = vmax / math.sqrt(1.4 * 287.05 * C["Tc0"])
+    # запас против заброса газа у каждого выпуска — классическое определение: давление подвода (после дросселя) с накачкой
+    # до радиуса выпуска над давлением газа у выпуска. Плотность накачки — консервативно по расчёту: где накачка помогает
+    # (выпуск дальше от оси, чем подвод) — наименьшая (наибольшая температура охладителя, наименьшее давление газа), где
+    # мешает — наибольшая (Tc0 при p_in). Узловой запас (давление в узле перед выпуском) — для сведения: при дросселе на
+    # подводе он ниже, чем у равноценной сети с дозированием на выпусках (README, решение о запасе)
+    outs = S["outlets"]
+    if C["omega"] > 0:
+        r_ = C["r0"] + S["P"][:, 1]
+        dr2 = r_[outs] ** 2 - r_[0] ** 2
+        rho_lo = float(props(np.array([max(float(np.max(Tc_seg)), C["Tc0"])]), float(np.min(po)))["rho"][0])
+        rho_hi = float(props(np.array([C["Tc0"]]), p_in)["rho"][0])
+        pump = np.where(dr2 > 0, rho_lo, rho_hi) * C["omega"] ** 2 * dr2 / 2
+    else:
+        pump = 0.0
+    bfm_stat = float(np.min((p_in + pump) / po - 1.0))
+    bfm_node = float(np.min(hyd["p"][outs] / po - 1.0))
     return dict(p_in=p_in, m_c=hyd["m_in"], Ts=Ts, T_max=float(Ts.max()), T_min=float(Ts.min()), T_mean=float(Ts.mean()),
                 T_spread=float(Ts.max() - Ts.min()), T_std=float(Ts.std()), Tc_out=th["Tc_out"], Q_cool_W=th["Q_cool_W"],
-                Q_gas_W=Q_gas, Mach_max=Mach, mo=hyd["mo"], po=po, hyd_res=hyd["residual"], Re_max=float(hyd["Re"].max()))
+                Q_gas_W=Q_gas, Mach_max=Mach, mo=hyd["mo"], po=po, hyd_res=hyd["residual"], Re_max=float(hyd["Re"].max()),
+                bfm_stat=bfm_stat, bfm_node=bfm_node)
 
 
-def p_floor(C, S, rho_c):
-    """наименьшее давление подвода без заброса газа: наибольшее (давление газа у выпуска − накачка до его радиуса)"""
+def p_floor(C, S, rho_c=None):
+    """наименьшее давление подвода без заброса газа без расхода: наибольшее (давление газа у выпуска − накачка до его
+    радиуса). Плотность накачки — при температуре охладителя Tc0 + 100 K (как дозирование) и давлении самого порога
+    (итерация); прежняя плотность при p_hi и Tc0 завышала накачку в 2,3 раза (ревью 04.12.2026). Порог — начало поиска
+    давления; сам запас проверяется в каждой точке поиска с плотностями из расчёта (solve: bfm_stat). rho_c — постоянная
+    плотность (калибровка, тесты)"""
     xo = S["P"][S["outlets"], 0]
     po = C["p_ext"](xo)
-    if C["omega"] > 0:
-        r = C["r0"] + S["P"][:, 1]
-        r0 = C["r0"] + S["P"][0, 1]
-        po = po - rho_c * C["omega"] ** 2 * (r[S["outlets"]] ** 2 - r0 ** 2) / 2
-    return float(np.max(po))
+    if C["omega"] <= 0:
+        return float(np.max(po))
+    r = C["r0"] + S["P"][:, 1]
+    r0 = C["r0"] + S["P"][0, 1]
+    dr2 = r[S["outlets"]] ** 2 - r0 ** 2
+    if rho_c is None and MARGIN_MODE == "floor_v1":
+        rho_c = float(props(np.array([C["Tc0"]]), C["p_hi"])["rho"][0])
+    if rho_c is not None:
+        return float(np.max(po - rho_c * C["omega"] ** 2 * dr2 / 2))
+    pf = float(np.max(po))
+    for _ in range(4):
+        rho = float(props(np.array([C["Tc0"] + 100.0]), pf)["rho"][0])
+        pf = float(np.max(po - rho * C["omega"] ** 2 * dr2 / 2))
+    return pf
 
 
 def tlim_field(C, pan, route):
-    s = pan["Y"] / C["H"]
+    y = pan["Y"] - 0.5 * pan["dy"] if TLIM_EDGE else pan["Y"]
+    s = np.maximum(y, 0.0) / C["H"]
     sig = C["sigma"](s[0])                       # по высоте
     T, ex = T_lim_C(sig, route)
     return np.broadcast_to(T[None, :] + 273.15, pan["Y"].shape), sig, bool(np.any(ex))
@@ -719,6 +824,7 @@ def meter(C, pan, S, W, p_in, Tlim, iters=METER_ITERS, tol=METER_TOL):
     else:
         bf = np.zeros(S["ns"])
     Ko = np.full(len(outs), K_OUT)
+    Kmx = k_max_outlets(S)
     dev = np.inf
     for it in range(iters):
         hyd = hydraulics(S, p_in, po, pr["rho"], pr["mu"], bf, rr, Ko)
@@ -729,53 +835,78 @@ def meter(C, pan, S, W, p_in, Tlim, iters=METER_ITERS, tol=METER_TOL):
         dev = float(np.max(ratio[rel] - 1)) if rel.any() else 0.0
         if dev < tol:
             break
-        Ko = np.clip(Ko * np.where(over, ratio, 1.0) ** 2, K_OUT, K_OUT_MAX)
-    return Ko, dict(iters=it + 1, dev_over=dev, share_unmetered=float(np.mean(Ko <= K_OUT * (1 + 1e-9))), K_max=float(Ko.max()))
+        Ko = np.clip(Ko * np.where(over, ratio, 1.0) ** 2, K_OUT, Kmx)
+    return Ko, dict(iters=it + 1, dev_over=dev, share_unmetered=float(np.mean(Ko <= K_OUT * (1 + 1e-9))), K_max=float(Ko.max()),
+                    d_hole_min_mm=float(np.min(hole_d(S, Ko))) * 1e3, n_at_hole_min=int(np.sum(Ko >= Kmx * (1 - 1e-9))))
+
+
+def k_max_outlets(S):
+    """наибольшее K выпуска: отверстие не меньше D_HOLE_MIN, K = (d/d_отв)^4/Cd² (не меньше K_OUT)"""
+    d = S["d"][S["out_seg"]]
+    return np.clip((d / D_HOLE_MIN) ** 4 / CD_HOLE ** 2, K_OUT, K_OUT_MAX)
+
+
+def hole_d(S, Ko):
+    """эквивалентное дозирующее отверстие выпуска, м: d·(K·Cd²)^(−1/4) (при K = 1 — сам канал)"""
+    d = S["d"][S["out_seg"]]
+    return np.where(np.asarray(Ko) <= K_OUT * (1 + 1e-9), d, d * (np.asarray(Ko) * CD_HOLE ** 2) ** -0.25)
 
 
 def min_flow(C, pan, S, W, Tlim, xtol_frac=2e-3, metering=None, bfm=None):
-    """наименьший расход: давление подвода между порогом заброса газа (×(1 + BFM_MIN)) и наибольшим, при котором
-    max(T_пов − T_пред) ≤ 0; при дозировании K выпусков подбираются у нижней границы давления и дальше не меняются"""
+    """наименьший расход: давление подвода между порогом заброса газа без расхода (×(1 + BFM_MIN)) и наибольшим, при
+    котором выполнены оба условия — max(T_пов − T_пред) ≤ G_TARGET и запас против заброса у каждого выпуска ≥ BFM_MIN
+    (solve: bfm_stat — давление подвода с накачкой при плотностях из расчёта): gc(p) = max(ΔT, BFM_K·(BFM_MIN − bfm_stat)),
+    оба члена убывают с давлением. При дозировании K выпусков подбираются
+    у нижней границы давления и дальше не меняются. Состояния: floor — у нижней границы оба условия выполнены; limit —
+    активен предел температуры; margin — активен запас в узлах; hot — предел не держится и при наибольшем давлении;
+    bfm — запаса нет и при наибольшем давлении"""
     metering = METER if metering is None else metering
-    rho_c = float(props(np.array([C["Tc0"]]), C["p_hi"])["rho"][0])
-    pf = p_floor(C, S, rho_c)
-    lo = pf * (1 + (BFM_MIN[C["kind"]] if bfm is None else bfm))
+    bmin = BFM_MIN[C["kind"]] if bfm is None else bfm
+    pf = p_floor(C, S)
+    lo = pf * (1 + bmin)
     hi = C["p_hi"]
     outer = 3 if C["rad"] else 2                      # излучение (жаровая труба) — на итерацию больше
-    out = dict(p_floor=pf, bfm_avail=hi / pf - 1, metering=None)
-    if lo >= hi:
-        r = solve(C, pan, S, W, hi, outer=3)
-        out.update(r, feasible_T=bool(np.max(r["Ts"] - Tlim) <= 0.5), status="bfm", g=float(np.max(r["Ts"] - Tlim)))
+    out = dict(p_floor=pf, bfm_avail=hi / pf - 1, metering=None, bfm_min=bmin)
+
+    def parts(r):
+        dB = BFM_K * (bmin - r["bfm_stat"]) if MARGIN_MODE == "solution" else -1e9
+        return float(np.max(r["Ts"] - Tlim)), dB
+
+    def fin(r, status):
+        dT, dB = parts(r)
+        out.update(r, feasible_T=dT <= T_TOL, feasible_bfm=(dB <= 0.0) and status != "bfm", status=status, g=dT,
+                   g_bfm=max(dB / BFM_K, -1.0))
         return out
+    if lo >= hi:
+        return fin(solve(C, pan, S, W, hi, outer=3), "bfm")
     Ko = None
     if metering:
         Ko, out["metering"] = meter(C, pan, S, W, lo, Tlim)
 
-    def g(p):
-        return float(np.max(solve(C, pan, S, W, p, outer=outer, Ko=Ko)["Ts"] - Tlim))
-    g_hi = g(hi)
-    if g_hi > 0:
+    def gc(p):
+        return max(parts(solve(C, pan, S, W, p, outer=outer, Ko=Ko))) - G_TARGET
+    r_hi = solve(C, pan, S, W, hi, outer=outer, Ko=Ko)
+    dT_hi, dB_hi = parts(r_hi)
+    if max(dT_hi, dB_hi) > G_TARGET:
         r = solve(C, pan, S, W, hi, outer=3, Ko=Ko)
-        out.update(r, feasible_T=False, status="hot", g=float(np.max(r["Ts"] - Tlim)))
-        return out
-    g_lo = g(lo)
-    if g_lo <= 0:
+        return fin(r, "hot" if parts(r)[0] > T_TOL else ("bfm" if parts(r)[1] > 0 else "limit"))
+    if gc(lo) <= 0:
         p_star, status = lo, "floor"
     else:
-        p_star = brentq(g, lo, hi, xtol=xtol_frac * (hi - lo), rtol=1e-6)
-        status = "limit"
+        p_star = brentq(gc, lo, hi, xtol=xtol_frac * (hi - lo), rtol=1e-6)
+        status = None
     r = solve(C, pan, S, W, p_star, outer=3, Ko=Ko)
-    gg = float(np.max(r["Ts"] - Tlim))
     step = 2 * xtol_frac * (hi - lo)
-    for _ in range(6):                                # итерации outer=3 чуть теплее поисковых — шаг вверх
-        if gg <= 0.5 or status != "limit" or p_star >= hi:
+    for _ in range(8):                                # итерации outer=3 чуть теплее поисковых — шаг вверх
+        if max(parts(r)) <= T_TOL or p_star >= hi:
             break
         p_star = min(hi, p_star + step)
         step *= 2
         r = solve(C, pan, S, W, p_star, outer=3, Ko=Ko)
-        gg = float(np.max(r["Ts"] - Tlim))
-    out.update(r, feasible_T=gg <= 0.5, status=status, g=gg)
-    return out
+    if status is None:
+        dT, dB = parts(r)
+        status = "limit" if dT >= dB else "margin"
+    return fin(r, status)
 
 
 # =========================================================================== оценка генома
@@ -822,9 +953,12 @@ def evaluate(key, T41, g, grid="red", want_field=False):
     S = to_segments(net, min(pan["dx"], pan["dy"]))
     Tlim, sig, extrap = tlim_field(C, pan, route)
     viol = dict(chk["viol"])
+    xs_ch = np.concatenate([np.asarray(e["pts"])[:, 0] for e in chs])
     meta = dict(arch=p["arch"], route=route, n_outlets=len(net.outlets), n_seg=S["ns"], d_mean_mm=d_mean * 1e3,
                 d_min_mm=chk["d_min_mm"], wall_min_mm=chk["wall_min_mm"], T_lim_min_C=float(Tlim.min() - 273.15),
-                T_lim_max_C=float(Tlim.max() - 273.15), lmp_extrap=extrap, t_skin_mm=W["t_skin"] * 1e3)
+                T_lim_max_C=float(Tlim.max() - 273.15), lmp_extrap=extrap, t_skin_mm=W["t_skin"] * 1e3,
+                x_feed_mm=p["x_feed"] * C["Lx"] * 1e3, x_ch_min_mm=float(xs_ch.min()) * 1e3,
+                Ld_max=float(np.max(Lw / dw)), L_ch_max_mm=float(Lw.max()) * 1e3)
     try:
         r = min_flow(C, pan, S, W, Tlim)
     except Exception as e:                                    # отказ решателя — недопустимо, причина в мета
@@ -833,10 +967,10 @@ def evaluate(key, T41, g, grid="red", want_field=False):
         cv = float(sum(viol.values()))
         return dict(fitness=-1000.0 - cv, desc=None, objs={}, meta=meta)
     x = flow_metric(C, r["m_c"])
-    if r["g"] > 0.5:
+    if r["g"] > T_TOL:
         viol["T"] = r["g"] / 100.0
-    if r["status"] == "bfm":
-        viol["bfm"] = max(0.0, (r["p_floor"] * (1 + BFM_MIN[C["kind"]]) - C["p_hi"]) / C["p_hi"]) + 0.01
+    if not r["feasible_bfm"]:                                 # запас против заброса (с плотностями из расчёта)
+        viol["bfm"] = max(r["g_bfm"], (r["p_floor"] * (1 + BFM_MIN[C["kind"]]) - C["p_hi"]) / C["p_hi"], 0.0) + 0.01
     if r["Mach_max"] > MACH_MAX:
         viol["mach"] = (r["Mach_max"] - MACH_MAX) / MACH_MAX
     n_ing = int(np.sum(r["mo"] <= 0))
@@ -846,7 +980,9 @@ def evaluate(key, T41, g, grid="red", want_field=False):
     feasible = cv <= 0
     life, _ = life_min_h(np.broadcast_to(sig[None, :], r["Ts"].shape), r["Ts"] - 273.15, route)
     meta.update(x=x, m_c_kg_s=r["m_c"], p_in_kPa=r["p_in"] / 1e3, p_floor_kPa=r["p_floor"] / 1e3,
-                bfm=r["p_in"] / r["p_floor"] - 1, dp_kPa=(r["p_in"] - C["p_te"]) / 1e3, status=r["status"],
+                bfm=r["bfm_stat"], bfm_node=r["bfm_node"], bfm_floor=r["p_in"] / r["p_floor"] - 1,
+                dp_kPa=(r["p_in"] - C["p_te"]) / 1e3,
+                status=r["status"],
                 T_max_C=r["T_max"] - 273.15, T_mean_C=r["T_mean"] - 273.15, T_min_C=r["T_min"] - 273.15,
                 T_spread=r["T_spread"], T_std=r["T_std"], margin_K=-r["g"], Tc_out_C=r["Tc_out"] - 273.15,
                 Q_cool_W=r["Q_cool_W"], Mach_max=r["Mach_max"], Re_max=r["Re_max"], ingest=n_ing, life_min_h=life,
@@ -914,6 +1050,74 @@ def case_tag(key, T41):
     return f"{key}_{int(round(T41))}"
 
 
+class _Pool:
+    """подмножество архива как источник родителей (core.archive.make_children нужен только sample_genomes)"""
+
+    def __init__(self, genomes):
+        self.G = np.asarray(genomes, float)
+
+    def sample_genomes(self, rng, k):
+        return self.G[rng.integers(0, len(self.G), size=k)]
+
+
+def elite_pool(archive, top_q):
+    """пул родителей с упором на допустимость: все допустимые элиты, если их не меньше доли top_q архива; иначе лучшие
+    top_q по приспособленности (допустимые впереди, затем — с наименьшей суммой нарушений)"""
+    els = sorted(archive.elites.values(), key=lambda e: (-e["fitness"], e["uid"]))
+    feas = [e for e in els if e["meta"].get("feasible")]
+    n = max(2, int(math.ceil(top_q * len(els))))
+    pick = feas if len(feas) >= n else els[:n]
+    return _Pool([e["genome"] for e in pick])
+
+
+def map_elites_fb(evaluate, dim, archive, rng, n_evals, batch, n_init, init, sigma, s_iso, s_line, uid_prefix,
+                  feas_frac, top_q):
+    """цикл MAP-Elites как core.archive.map_elites (начальные геномы → случайные до n_init → потомки), но доля feas_frac
+    потомков каждого пакета — от elite_pool; та же история по пакетам"""
+    hist, done = [], 0
+    pending = [np.clip(np.asarray(g, float), 0.0, 1.0) for g in (init or [])]
+
+    def run(G):
+        nonlocal done
+        res = evaluate(G)
+        if len(res) != len(G):
+            raise RuntimeError("evaluate вернул не столько результатов, сколько геномов")
+        for g, r in zip(G, res):
+            archive.try_add(g, r.get("fitness"), r.get("desc"), r.get("objs"), r.get("meta"), f"{uid_prefix}{done:09d}")
+            done += 1
+        b = archive.best()
+        hist.append(dict(evals=done, filled=len(archive), coverage=archive.coverage(), best=(b["fitness"] if b else None),
+                         feasible=sum(1 for e in archive.elites.values() if e["meta"].get("feasible"))))
+    while pending and done < n_evals:
+        k = min(batch, len(pending), n_evals - done)
+        run(np.stack(pending[:k]))
+        pending = pending[k:]
+    while done < min(n_init, n_evals) or (len(archive) == 0 and done < n_evals):
+        run(rng.random((min(batch, n_evals - done), dim)))
+    while done < n_evals:
+        k = min(batch, n_evals - done)
+        kf = int(round(feas_frac * k)) if len(archive) >= 2 else 0
+        G = []
+        if kf:
+            G.append(AR.make_children(rng, elite_pool(archive, top_q), kf, AR.DEFAULT_OPS, sigma, s_iso, s_line))
+        if k - kf:
+            G.append(AR.make_children(rng, archive, k - kf, AR.DEFAULT_OPS, sigma, s_iso, s_line))
+        run(np.concatenate(G))
+    return hist
+
+
+def island_init(island, rng):
+    """начальные геномы острова: остров 0 — базовые сети как есть; остальные — базовые, возмущённые гауссом σ по номеру
+    острова (seed_sigma), по n_seed на каждую"""
+    me = CONFIG["me"]
+    base = baseline_genomes()
+    if island == 0:
+        return list(base)
+    lo, hi = me["seed_sigma"]
+    sig = lo + ((island * 0.7548776662466927) % 1.0) * (hi - lo)
+    return [AR.gaussian(rng, b, sig) for b in base for _ in range(me["n_seed"])]
+
+
 def run_island(island, key, T41, n_evals, out_dir=None, parents=None):
     t0, c0 = time.time(), time.process_time()
     me = CONFIG["me"]
@@ -923,7 +1127,7 @@ def run_island(island, key, T41, n_evals, out_dir=None, parents=None):
     s_iso = me["s_iso"][0] + q * (me["s_iso"][1] - me["s_iso"][0])
     s_line = me["s_line"][0] + ((island * 0.414213562) % 1.0) * (me["s_line"][1] - me["s_line"][0])
     arch = AR.Archive(grid_for(key))
-    init = list(baseline_genomes()) if island == 0 else []
+    init = island_init(island, rng)
     if parents is not None:
         init += [np.asarray(x, float) for x in parents]
 
@@ -933,14 +1137,17 @@ def run_island(island, key, T41, n_evals, out_dir=None, parents=None):
             r = evaluate(key, T41, gg)
             res.append(dict(fitness=r["fitness"], desc=r["desc"], objs=r["objs"], meta=r["meta"]))
         return res
-    hist = AR.map_elites(ev, CG.DIM, arch, rng, n_evals, batch=me["batch"],
-                         n_init=max(me["batch"], int(me["init_frac"] * n_evals)), init=init or None,
-                         sigma=me["sigma"], s_iso=s_iso, s_line=s_line, uid_prefix=f"{case_tag(key, T41)}:{island:05d}:")
+    hist = map_elites_fb(ev, CG.DIM, arch, rng, n_evals, batch=me["batch"],
+                         n_init=max(me["batch"], int(me["init_frac"] * n_evals)), init=init,
+                         sigma=me["sigma"], s_iso=s_iso, s_line=s_line, uid_prefix=f"{case_tag(key, T41)}:{island:05d}:",
+                         feas_frac=me["feas_frac"], top_q=me["top_q"])
     feas = sum(1 for e in arch.elites.values() if e["meta"].get("feasible"))
     res = dict(family=CONFIG["family"], case=key, T41_C=T41, island=island,
                seed=IS.island_seed(CONFIG["base_seed"], island, salt), config_hash=config_hash(), code_hash=code_hash(),
                evals=n_evals, s_iso=s_iso, s_line=s_line, archive=arch.to_dict(), feasible_cells=feas,
-               hist=hist[-1:] if hist else [], seconds=round(time.time() - t0, 2), cpu_seconds=round(time.process_time() - c0, 2))
+               hist=hist[-1:] if hist else [],
+               trace=[[h["evals"], h["filled"], h["feasible"], h["best"]] for h in hist[::max(1, len(hist) // 10)]],
+               seconds=round(time.time() - t0, 2), cpu_seconds=round(time.process_time() - c0, 2))
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, f"island_{case_tag(key, T41)}_{island:05d}.json"), "w", encoding="utf-8") as f:
@@ -990,11 +1197,20 @@ def cmd_part(a):
         merged, rep = IS.merge_archives(res, isl, config_hash())
         manifest = [dict(island=r["island"], seed=r["seed"], evals=r["evals"], config_hash=r["config_hash"],
                          code_hash=r["code_hash"], digest=archive_digest(AR.Archive.from_dict(r["archive"])),
-                         feasible_cells=r["feasible_cells"], seconds=r["seconds"], cpu_seconds=r["cpu_seconds"]) for r in res]
+                         feasible_cells=r["feasible_cells"], seconds=r["seconds"], cpu_seconds=r["cpu_seconds"],
+                         trace=r.get("trace")) for r in res]
+        # слой C калибровки в масштабе прогона: лучшие допустимые элиты части — на полной сетке (≈ 1–2 с ЦП на элиту)
+        ver = None
+        vk = int(getattr(a, "verify_k", 0) or 0)
+        if vk > 0:
+            els_v = [e for e in select_elites(merged, vk)[0] if e["meta"].get("feasible")]
+            vs, vr = verify_elites(key, T41, els_v)
+            ver = dict(grid_full=GRID_FULL[key], summary=vs, rows=vr)
         pp = os.path.join(a.out, f"part_{case_tag(key, T41)}_{a.part:03d}.json")
         with open(pp, "w", encoding="utf-8") as f:
             json.dump(_round(dict(case=key, T41_C=T41, part=a.part, n_parts=a.n_parts, n_islands=a.n_islands, islands=manifest,
-                                  config_hash=config_hash(), code_hash=code_hash(), archive=merged.to_dict())), f, ensure_ascii=False)
+                                  config_hash=config_hash(), code_hash=code_hash(), verify=ver, archive=merged.to_dict())),
+                      f, ensure_ascii=False)
         for r in res:
             try:
                 os.remove(os.path.join(d_isl, f"island_{case_tag(key, T41)}_{r['island']:05d}.json"))
@@ -1005,56 +1221,86 @@ def cmd_part(a):
         summary["cases"][case_tag(key, T41)] = dict(
             islands=len(isl), evals=sum(m["evals"] for m in manifest), filled=len(merged), feasible_cells=len(feas),
             best_x=min((-e["fitness"] for e in feas), default=None),
-            cpu_s_per_eval=float(np.mean(cpu)) if cpu else None, seconds=round(time.time() - tc, 1))
+            cpu_s_per_eval=float(np.mean(cpu)) if cpu else None, seconds=round(time.time() - tc, 1),
+            verify_full_grid=ver["summary"] if ver else None)
     summary["seconds"] = round(time.time() - t0, 1)
     with open(os.path.join(a.out, f"part_{a.part:03d}_summary.json"), "w", encoding="utf-8") as f:
         json.dump(_round(summary), f, ensure_ascii=False, indent=1)
     print(json.dumps(_round(summary), ensure_ascii=False)[:3000])
 
 
-def merge_parts(key, T41, dirs, n_islands, allow_partial=False):
-    """слияние архивов частей с контролем полноты по манифестам: объединение островов = range(n_islands), без повторов,
-    хэш конфигурации и кода у всех один; слияние «лучший в ячейке» с разрешением равенства по uid ассоциативно —
-    итог равен слиянию всех островов сразу"""
-    tag = case_tag(key, T41)
+def part_files(dirs, tag):
+    """файлы частей случая в папках (рекурсивно), без попыток, снятых прерыванием спота: раннер кладёт их в
+    runs/<run_id>/_lost/a<N>/<задача>/ (runner.py, platform/aws/README) — как funnel/funnel_l2.py"""
     files = []
     for d in dirs:
-        files += sorted(glob.glob(os.path.join(d, "**", f"part_{tag}_*.json"), recursive=True))
+        for fp in sorted(glob.glob(os.path.join(d, "**", f"part_{tag}_*.json"), recursive=True)):
+            if "_lost" in os.path.normpath(os.path.relpath(fp, d)).split(os.sep):
+                continue
+            files.append(fp)
+    return files
+
+
+def merge_parts(key, T41, dirs, n_islands, allow_partial=False):
+    """слияние архивов частей с контролем полноты по манифестам: объединение островов = range(n_islands), хэш
+    конфигурации и кода у всех один, число островов прогона в файлах совпадает с n_islands. Повтор части (два файла с
+    одними островами — повтор задачи раннером) с тем же отпечатком островов — один и тот же расчёт, берётся один раз; с
+    другим — ошибка (разные прогоны в одной папке), как core.islands.merge_archives. Острова вне range(n_islands) —
+    чужие. Слияние «лучший в ячейке» с разрешением равенства по uid ассоциативно — итог равен слиянию всех островов сразу"""
+    tag = case_tag(key, T41)
+    files = part_files(dirs, tag)
     cfg = config_hash()
-    seen, dup, bad = {}, [], []
+    seen, dup_same, dup_diff, bad, foreign, n_isl_bad = {}, [], [], [], [], []
     merged = AR.Archive(grid_for(key))
-    n_ev = 0
+    n_ev, n_skipped = 0, 0
+    vrows = []
     for fp in files:
         with open(fp, encoding="utf-8") as f:
             d = json.load(f)
+        if int(d.get("n_islands", n_islands)) != n_islands:
+            n_isl_bad.append(os.path.relpath(fp))
+        isl = [(int(m["island"]), m) for m in d["islands"]]
+        same = [i for i, m in isl if i in seen and seen[i].get("digest") == m.get("digest")]
+        diff = [i for i, m in isl if i in seen and seen[i].get("digest") != m.get("digest")]
+        if isl and len(same) == len(isl):             # целиком повтор уже взятой части — тот же расчёт
+            dup_same += same
+            n_skipped += 1
+            continue
         ok = True
-        for m in d["islands"]:
-            i = int(m["island"])
-            if i in seen:
-                dup.append(i); ok = False
+        if same or diff:                              # частичное совпадение или другое содержимое — несогласованно
+            dup_diff += same + diff
+            ok = False
+        for i, m in isl:
             if m["config_hash"] != cfg:
                 bad.append(i); ok = False
-            seen[i] = m
+            if not (0 <= i < n_islands):
+                foreign.append(i); ok = False
+            seen.setdefault(i, m)
         if ok or allow_partial:
+            vrows += list((d.get("verify") or {}).get("rows") or [])
             A = AR.Archive.from_dict(d["archive"])
             if A.grid.to_dict() != merged.grid.to_dict():
                 raise ValueError(f"{fp}: другая сетка признаков")
             for c in A.cells():
                 e = A.elites[c]
                 merged.try_add(e["genome"], e["fitness"], e["desc"], e["objs"], e["meta"], e["uid"])
-            n_ev += sum(int(m["evals"]) for m in d["islands"])
+            n_ev += sum(int(m["evals"]) for _, m in isl)
     codes = sorted({m["code_hash"] for m in seen.values()})
     missing = [i for i in range(n_islands) if i not in seen]
-    rep = dict(case=key, T41_C=T41, parts=len(files), expected=n_islands, received=len(seen), missing=missing[:50],
-               n_missing=len(missing), duplicates=sorted(set(dup)), config_mismatch=sorted(set(bad)), code_hashes=codes,
-               evals=n_ev)
-    rep["complete"] = not (missing or dup or bad or len(codes) > 1)
+    rep = dict(case=key, T41_C=T41, parts=len(files), parts_skipped_same=n_skipped, expected=n_islands,
+               received=sum(1 for i in seen if 0 <= i < n_islands), missing=missing[:50], n_missing=len(missing),
+               duplicates=sorted(set(dup_diff)), duplicates_same=len(set(dup_same)), config_mismatch=sorted(set(bad)),
+               foreign=sorted(set(foreign))[:50], n_islands_mismatch=n_isl_bad[:20], code_hashes=codes, evals=n_ev)
+    rep["complete"] = not (missing or dup_diff or bad or foreign or n_isl_bad or len(codes) > 1)
     if not rep["complete"] and not allow_partial:
-        raise ValueError(f"части неполны или несогласованы: нет островов {len(missing)}, повторы {len(set(dup))}, "
-                         f"чужая конфигурация {len(set(bad))}, хэшей кода {len(codes)}")
+        raise ValueError(f"части неполны или несогласованы: нет островов {len(missing)}, повторы с другим содержимым "
+                         f"{len(set(dup_diff))}, чужая конфигурация {len(set(bad))}, чужие острова {len(set(foreign))}, "
+                         f"другое число островов в {len(n_isl_bad)} файлах, хэшей кода {len(codes)}")
     rep["filled"] = len(merged)
     rep["feasible_cells"] = sum(1 for e in merged.elites.values() if e["meta"].get("feasible"))
     rep["digest"] = archive_digest(merged)
+    if vrows:                                         # проверки частей на полной сетке — поштучно (сумма прячет потерю)
+        rep["verify_parts"] = verify_summary(vrows)
     return merged, rep
 
 
@@ -1077,7 +1323,8 @@ def select_elites(arch, k=12):
         for e in sorted(feas, key=lambda e: (-e["fitness"], e["uid"])):
             best.setdefault((e["meta"]["arch"], e["meta"]["route"]), e)
         out = sorted(best.values(), key=lambda e: (ROUTES_EVO.index(e["meta"]["route"]), -e["fitness"]))
-        rest = [e for e in sorted(feas, key=lambda e: (-e["fitness"], e["uid"])) if e not in out]
+        taken = {e["uid"] for e in out}                  # по uid: словари элит содержат массивы, `in` по ним неоднозначно
+        rest = [e for e in sorted(feas, key=lambda e: (-e["fitness"], e["uid"])) if e["uid"] not in taken]
         return (out + rest)[:k], True
     return sorted(els, key=lambda e: (-e["fitness"], e["uid"]))[:k], False
 
@@ -1093,16 +1340,18 @@ def elite_record(key, T41, e):
                        g=np.asarray(e["genome"]).tolist()))
 
 
-def render_gallery(key, T41, elites, path, title=None, near=False):
+def render_gallery(key, T41, elites, path, title=None, near=False, grid="full"):
     """галерея развёрток: поле температуры горячей поверхности (общая шкала), каналы (толщина ∝ диаметру), выпуски,
-    место наименьшего запаса до предела (крест); подпись — архитектура, маршрут, расход, T_max и предел"""
+    место наименьшего запаса до предела (крест); подпись — архитектура, маршрут, расход, T_max и предел. Поле и числа —
+    на проверочной сетке (grid="full"): на сокращённой расход элиты бывает занижен до 14,5 % (калибровка, слой B)"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    import matplotlib.patheffects as pe
     if not elites:
         return None
     C = make_case(key, T41)
-    rs = [evaluate(key, T41, e["genome"], want_field=True) for e in elites]
+    rs = [evaluate(key, T41, e["genome"], grid=grid, want_field=True) for e in elites]
     n = len(rs)
     nc = min(4, n)
     nr = int(math.ceil(n / nc))
@@ -1119,15 +1368,17 @@ def render_gallery(key, T41, elites, path, title=None, near=False):
         im = ax.imshow((Ts - 273.15).T, origin="lower", extent=ext, cmap="magma", aspect="equal", vmin=vmin, vmax=vmax)
         chs = net.ch_edges()
         dmax = max(ch["d"] for ch in chs)
-        for ch in chs:
+        for ch in chs:                       # светлая середина + чёрная обводка: видно и на тёмном, и на светлом конце шкалы
             P = ch["pts"] * 1e3
-            ax.plot(P[:, 0], P[:, 1], color="#8fdcff" if ch["kind"] == "ch" else "#a8ffa8", lw=0.4 + 1.8 * ch["d"] / dmax,
-                    solid_capstyle="round", alpha=0.95)
+            lw = 0.5 + 1.6 * ch["d"] / dmax
+            link = ch["kind"] != "ch"
+            ax.plot(P[:, 0], P[:, 1], color="#a8ffa8" if link else "#8fdcff", lw=lw, ls=(0, (2, 1.2)) if link else "-",
+                    solid_capstyle="round", path_effects=[pe.Stroke(linewidth=lw + 1.1, foreground="black"), pe.Normal()])
         xo = net.P[net.outlets] * 1e3
-        ax.plot(xo[:, 0], xo[:, 1], "o", ms=2.0, mfc="white", mec="none")
+        ax.plot(xo[:, 0], xo[:, 1], "o", ms=3.0, mfc="white", mec="black", mew=0.6)
         k = int(np.argmax(Ts - r["Tlim"]))
         X, Y = r["pan"]["X"].ravel()[k] * 1e3, r["pan"]["Y"].ravel()[k] * 1e3
-        ax.plot([X], [Y], "x", color="#00ff66", ms=7, mew=1.6)
+        ax.plot([X], [Y], "X", ms=8, mfc="#00ff66", mec="black", mew=0.9)
         lim = (f"{m['T_lim_min_C']:.0f}" if abs(m["T_lim_max_C"] - m["T_lim_min_C"]) < 1
                else f"{m['T_lim_min_C']:.0f}…{m['T_lim_max_C']:.0f}")
         bad = "" if m.get("feasible") else "\nНЕДОПУСТИМО: " + ", ".join(sorted(m.get("viol", {})))[:46]
@@ -1145,8 +1396,11 @@ def render_gallery(key, T41, elites, path, title=None, near=False):
     cb.ax.tick_params(labelsize=7)
     fig.suptitle((title or f"Сети охлаждения: {CG.CASES[key]['title']}, T41 = {T41:.0f} °C")
                  + (" — допустимых нет, показаны ближайшие" if near else "")
-                 + "\nканалы — голубые (толщина ∝ диаметру), петли — зелёные, выпуски — белые точки, "
-                   "крест — наименьший запас до предела ресурса 25 000 ч", fontsize=9)
+                 + f"\nсетка стенки {GRID_FULL[key][0]} × {GRID_FULL[key][1]} (проверочная)" * (grid == "full")
+                 + "\nканалы — голубые линии (толщина ∝ диаметру), перемычки петель — зелёный пунктир, выпуски — белые кружки,"
+                   "\nзелёный крест — наименьший запас до предела ресурса 25 000 ч (минимальная кривая ≈ типовая ×2 по сроку, оценка)"
+                 + ("" if C["kind"] == "liner" else "; расход в % G — доля расхода компрессора на венец (все лопатки, обе стороны)"),
+                 fontsize=9)
     fig.savefig(path, dpi=110, bbox_inches="tight")
     plt.close(fig)
     return path
@@ -1176,13 +1430,23 @@ def verify_elites(key, T41, els):
         if r["x_red"] and r["x_full"]:
             r["dx_rel"] = r["x_red"] / r["x_full"] - 1
         rows.append(_round(r))
+    return verify_summary(rows), rows
+
+
+def verify_summary(rows):
+    """сводка проверки элит на полной сетке: сколько допустимых на сокращённой остались допустимыми, сдвиг расхода"""
     fr = [r for r in rows if r["feasible_red"]]
     dx = np.array([r["dx_rel"] for r in fr if r["feasible_full"] and "dx_rel" in r])
+    dT = [r["T_max_red_C"] - r["T_max_full_C"] for r in rows
+          if r.get("T_max_red_C") is not None and r.get("T_max_full_C") is not None]
     summ = dict(n=len(rows), feasible_red=len(fr), still_feasible_full=sum(1 for r in fr if r["feasible_full"]),
-                lost_on_full=[r["uid"] for r in fr if not r["feasible_full"]],
+                lost_on_full=[r["uid"] for r in fr if not r["feasible_full"]][:50],
+                n_lost_on_full=sum(1 for r in fr if not r["feasible_full"]),
+                gained_on_full=sum(1 for r in rows if r["feasible_full"] and not r["feasible_red"]),
+                dT_max_mean=float(np.mean(dT)) if dT else None,
                 dx_rel_mean=float(dx.mean()) if dx.size else None, dx_rel_min=float(dx.min()) if dx.size else None,
                 dx_rel_max=float(dx.max()) if dx.size else None, n_red_lower_2pct=int(np.sum(dx < -0.02)))
-    return _round(summ), rows
+    return _round(summ)
 
 
 def cmd_verify(a):
@@ -1190,7 +1454,8 @@ def cmd_verify(a):
     with open(a.merged, encoding="utf-8") as f:
         d = json.load(f)
     arch = AR.Archive.from_dict(d["archive"])
-    els = sorted([e for e in arch.elites.values() if e["meta"].get("feasible")], key=lambda e: (-e["fitness"], e["uid"]))
+    els = sorted([e for e in arch.elites.values() if a.include_infeasible or e["meta"].get("feasible")],
+                 key=lambda e: (-e["fitness"], e["uid"]))
     if a.k > 0:
         els = els[:a.k]
     summ, rows = verify_elites(key, T41, els)
@@ -1251,7 +1516,22 @@ def full_vascular(C, net, W, p_in, T_lim=None):
             ps = brentq(g, lo, hi, xtol=2e-3 * (hi - lo), rtol=1e-6)
             out["min_flow"] = dict(feasible=True, m_c=V.evaluate(pnl, vn, ps, p_out, C["Tc0"], outer=3)["m_c"], p_in=ps,
                                    status="limit")
+        out["min_flow"].update(lo=lo, hi=hi)
     return out
+
+
+def min_flow_bounds(C, pan, S, W, T_lim, lo, hi):
+    """слой A калибровки: тот же поиск, что у full_vascular (те же границы давления, только тепловой предел T_lim, без
+    дозирования и запаса против заброса), но каждая точка — сокращённый решатель: сравнивается тепловая часть решателя,
+    а не правила поиска (у min_flow порог без расхода и запас против заброса свои, у vascular их нет)"""
+    def g(p):
+        return solve(C, pan, S, W, p, outer=2)["T_max"] - T_lim
+    if g(hi) > 0:
+        return dict(feasible=False, feasible_T=False, m_c=None, p_in=None, status="hot")
+    if g(lo) <= 0:
+        return dict(feasible=True, feasible_T=True, m_c=solve(C, pan, S, W, lo, outer=3)["m_c"], p_in=lo, status="floor")
+    ps = brentq(g, lo, hi, xtol=2e-3 * (hi - lo), rtol=1e-6)
+    return dict(feasible=True, feasible_T=True, m_c=solve(C, pan, S, W, ps, outer=3)["m_c"], p_in=ps, status="limit")
 
 
 def calib_sample(key, n, seed=7):
@@ -1282,12 +1562,17 @@ def cmd_calib(a):
     res = dict(title="Калибровка сокращённого решателя evo_flow по полному vascular.evaluate", date=time.strftime("%Y-%m-%d"),
                method=("одна и та же сеть cool_geom и одни граничные условия; сокращённый — сетка " + json.dumps(GRID_RED)
                        + ", ε-NTU по элементам ≈ 0,7 ячейки; полный — vascular.evaluate на " + json.dumps(GRID_FULL)
-                       + ", элементы 0,5 ячейки; каналы гладкие (в vascular шероховатости нет), без вращения"),
-               cases={})
+                       + ", элементы 0,5 ячейки; каналы гладкие (в vascular шероховатости нет), без вращения; у рабочей "
+                       "лопатки полный — этот же решатель на полной сетке (вращения в vascular нет)"),
+               tlim_mode=a.tlim, sample=a.sample, src=[os.path.basename(x) for x in (a.src or [])], cases={})
     for key in a.cases.split(","):
         C_red, pan = get_case(key, a.T41, "red")
         rows = []
-        G = calib_sample(key, a.n, seed=a.seed)
+        # calib — случайные деревья печати (почти у всех горячее пятно вне каналов: T_max мало зависит от расхода, окно
+        # T_max узкое, и сравнение наименьшего расхода плохо обусловлено); elites — возмущённые допустимые элиты (как
+        # calib-obj --sample elites), у которых предел держат каналы
+        G = calib_sample(key, a.n, seed=a.seed) if a.sample == "calib" else obj_sample(key, a.n, seed=a.seed, mode="elites",
+                                                                                       src=a.src)
         for i, g in enumerate(G):
             p = decode(g)
             net = CG.build(key, p)
@@ -1307,8 +1592,22 @@ def cmd_calib(a):
             tf = time.process_time()
             want_mf = i < a.n_minflow
             rot = C_red["kind"] == "rotor"
-            # предел для сравнения наименьшего расхода: T_max при наибольшем давлении + 30 K (достижим в обоих решателях)
-            T_lim_const = solve(C_red, pan, S, W, C_red["p_hi"], outer=3)["T_max"] + 30.0 if want_mf and not rot else None
+            # предел для сравнения наименьшего расхода (постоянный, один для обоих решателей): plus30 — T_max при наибольшем
+            # давлении + 30 K (часто срабатывает порог заброса — сравнивается гидравлика); mid — середина между T_max при
+            # наибольшем давлении и у порога (предел активен — сравнивается тепловая часть поиска)
+            # route — предел литья при напряжении случая (неподвижные стенки: 90 МПа, постоянный; рабочая — по высоте), как
+            # в переборе. Окно T_lo − T_hi (T_max у нижней границы и при наибольшем давлении, сокращённый) — обусловленность
+            # обратной задачи: при узком окне сдвиг T_max на доли кельвина меняет наименьший расход в разы
+            T_lim_const, T_hi, T_lo = None, None, None
+            if want_mf and (a.tlim == "mid" or not rot):
+                T_hi = solve(C_red, pan, S, W, C_red["p_hi"], outer=3)["T_max"]
+                T_lo = solve(C_red, pan, S, W, pf * (1 + BFM_MIN[C_red["kind"]]), outer=3)["T_max"]
+                if a.tlim == "mid":
+                    T_lim_const = 0.5 * (T_hi + T_lo)
+                elif a.tlim == "route":
+                    T_lim_const = float(tlim_field(C_red, pan, "cast")[0].min())
+                else:
+                    T_lim_const = T_hi + 30.0
             try:
                 if rot:                                   # вращения в vascular нет: полный = этот же решатель на GRID_FULL
                     Cf, panf = get_case(key, a.T41, "full")
@@ -1316,7 +1615,7 @@ def cmd_calib(a):
                     rf = solve(Cf, panf, Sf, W, p_in, outer=3)
                     fr = dict(m_c=rf["m_c"], T_max=rf["T_max"], T_mean=rf["T_mean"], T_spread=rf["T_spread"])
                     if want_mf:
-                        Tlf = tlim_field(Cf, panf, "cast")[0]
+                        Tlf = tlim_field(Cf, panf, "cast")[0] if T_lim_const is None else np.full(panf["X"].shape, T_lim_const)
                         mf_ = min_flow(Cf, panf, Sf, W, Tlf, metering=False)
                         fr["min_flow"] = dict(feasible=bool(mf_["feasible_T"]) and mf_["status"] != "hot", m_c=mf_["m_c"],
                                               p_in=mf_["p_in"])
@@ -1336,16 +1635,30 @@ def cmd_calib(a):
             row["dm_rel"] = rr["m_c"] / fr["m_c"] - 1
             row["dspread"] = rr["T_spread"] - fr["T_spread"]
             if want_mf:
-                if rot:
+                if rot and T_lim_const is None:
                     Tl = tlim_field(C_red, pan, "cast")[0]
                     mr = min_flow(C_red, pan, S, W, Tl, metering=False)
-                else:                                     # тот же поиск, что у полного: без дозирования
+                elif rot:                                 # тот же поиск, что у полного (этот же решатель на GRID_FULL)
                     Tl = np.full(pan["X"].shape, T_lim_const)
                     mr = min_flow(C_red, pan, S, W, Tl, metering=False)
+                else:                                     # тот же поиск, что у full_vascular: те же границы, только предел
+                    Tl = np.full(pan["X"].shape, T_lim_const)
+                    mr = min_flow_bounds(C_red, pan, S, W, T_lim_const, fr["min_flow"]["lo"], fr["min_flow"]["hi"])
                 mf = fr["min_flow"]
+                sens = None
+                if T_lim_const is not None and mr["status"] == "limit":
+                    lo_s = fr["min_flow"]["lo"] if not rot else p_floor(C_red, S) * (1 + BFM_MIN[C_red["kind"]])
+                    hi_s = fr["min_flow"]["hi"] if not rot else C_red["p_hi"]
+                    m_m = min_flow_bounds(C_red, pan, S, W, T_lim_const - 1.0, lo_s, hi_s)
+                    m_p = min_flow_bounds(C_red, pan, S, W, T_lim_const + 1.0, lo_s, hi_s)
+                    m_0 = min_flow_bounds(C_red, pan, S, W, T_lim_const, lo_s, hi_s)
+                    if m_m["feasible"] and m_p["feasible"] and m_0["m_c"]:
+                        sens = (m_m["m_c"] - m_p["m_c"]) / (2.0 * m_0["m_c"])
                 row["minflow"] = dict(T_lim_C=float(Tl.min()) - 273.15, red=dict(feasible=bool(mr["feasible_T"]) and mr["status"] != "hot",
                                                                              m_c=mr["m_c"], status=mr["status"], p_in=mr["p_in"]),
-                                      full=dict(feasible=mf["feasible"], m_c=mf["m_c"], p_in=mf["p_in"]))
+                                      full=dict(feasible=mf["feasible"], m_c=mf["m_c"], p_in=mf["p_in"], status=mf.get("status")),
+                                      T_hi_C=None if T_hi is None else T_hi - 273.15,
+                                      window_K=None if T_hi is None else T_lo - T_hi, dm_rel_per_K=sens)
                 if mf["feasible"] and mr["status"] != "hot":
                     row["minflow"]["dm_rel"] = mr["m_c"] / mf["m_c"] - 1
             rows.append(row)
@@ -1365,8 +1678,20 @@ def cmd_calib(a):
                     dspread_mean=float(np.mean([r["dspread"] for r in ok])) if ok else None,
                     dspread_absmax=float(np.max(np.abs([r["dspread"] for r in ok]))) if ok else None,
                     minflow_n=len(verdict), minflow_verdict_agree=agree,
+                    # состояние поиска у сокращённого: floor — расход задаёт порог заброса (сверяется гидравлика), limit —
+                    # активен тепловой предел, hot — предел не держится (обе стороны недопустимы)
+                    minflow_states={st: sum(1 for r in verdict if r["minflow"]["red"]["status"] == st)
+                                    for st in sorted({r["minflow"]["red"]["status"] for r in verdict})},
                     minflow_dm_rel_mean=float(np.mean(mfs)) if mfs else None,
                     minflow_dm_rel_absmax=float(np.max(np.abs(mfs))) if mfs else None,
+                    minflow_red_feasible_full_not=sum(1 for r in verdict if r["minflow"]["red"]["feasible"]
+                                                      and not r["minflow"]["full"]["feasible"]),
+                    minflow_full_feasible_red_not=sum(1 for r in verdict if r["minflow"]["full"]["feasible"]
+                                                      and not r["minflow"]["red"]["feasible"]),
+                    minflow_window_K=[float(np.min(wk)), float(np.median(wk)), float(np.max(wk))] if (wk := [
+                        r["minflow"]["window_K"] for r in verdict if r["minflow"].get("window_K") is not None]) else None,
+                    minflow_dm_rel_per_K=[float(np.min(sk)), float(np.median(sk)), float(np.max(sk))] if (sk := [
+                        r["minflow"]["dm_rel_per_K"] for r in verdict if r["minflow"].get("dm_rel_per_K") is not None]) else None,
                     cpu_red_mean_s=float(np.mean([r["cpu_red_s"] for r in ok])) if ok else None,
                     cpu_full_mean_s=float(np.mean([r["cpu_full_s"] for r in ok])) if ok else None)
         res["cases"][key] = dict(T41_C=a.T41, summary=summ, rows=rows)
@@ -1377,10 +1702,31 @@ def cmd_calib(a):
         json.dump(_round(res), f, ensure_ascii=False, indent=1)
 
 
-def obj_sample(key, n, seed=11):
-    """геномы для калибровки целевой величины: все архитектуры (с петлями) и все маршруты по кругу + четыре базовых"""
+def obj_sample(key, n, seed=11, mode="spread", src=None):
+    """геномы для калибровки целевой величины. spread — все архитектуры (с петлями) и все маршруты по кругу + четыре
+    базовых (в основном недопустимые: проверка вердикта); near — базовые сети, возмущённые гауссом σ 0,02…0,10 по кругу
+    (без отбора по результату — иначе «полный допустим, сокращённый нет» не увидеть): проверка расхода на допустимых"""
     rng = np.random.default_rng(seed)
-    out = [np.asarray(g, float) for g in baseline_genomes()]
+    base = [np.asarray(g, float) for g in baseline_genomes()]
+    if mode == "elites":
+        # центры — допустимые элиты из файлов src (flow_mini_results.json: cases.*.elites[].g; merged_*.json: archive) того
+        # же вида стенки (ngv2 — элиты ngv, blade2 — элиты blade1) и базовая литая сеть; возмущение σ 0,005…0,03 по кругу
+        kind = {"ngv2": "ngv", "blade2": "blade1"}.get(key, key)
+        cen = [base[1]]
+        for fp in (src or []):
+            with open(fp, encoding="utf-8") as f:
+                d = json.load(f)
+            if "archive" in d:
+                cen += [np.asarray(e["genome"], float) for e in d["archive"]["elites"]
+                        if e["meta"].get("feasible") and e["uid"].split(":")[0].split("_")[0] == kind]
+            for c in d.get("cases", {}).values():
+                if c.get("case") == kind:
+                    cen += [np.asarray(e["g"], float) for e in c.get("elites", []) if e.get("feasible")]
+        sig = (0.005, 0.01, 0.02, 0.03)
+        return [AR.gaussian(rng, cen[i % len(cen)], sig[(i // len(cen)) % len(sig)]) for i in range(n)]
+    if mode == "near":
+        return [AR.gaussian(rng, base[i % len(base)], 0.02 + 0.08 * i / max(n - 1, 1)) for i in range(n)]
+    out = list(base)
     i = 0
     while len(out) < n:
         g = rng.random(CG.DIM)
@@ -1427,13 +1773,16 @@ def cmd_calib_obj(a):
                      "dx_rel = x_red/x_full − 1 по парам, допустимым в обоих; «опасно» — red допустим, full нет, "
                      "или x_red ниже x_full больше 2 %")
     tag = sec.setdefault(a.tag, dict(date=time.strftime("%Y-%m-%d"), cases={}))
-    for key in a.cases.split(","):
+    tag["sample"] = a.sample
+    for item in a.cases.split(","):
+        key, _, tt = item.partition(":")             # случай или случай:T41
+        T41c = float(tt) if tt else a.T41
         rows = []
-        for i, g in enumerate(obj_sample(key, a.n, seed=a.seed)):
+        for i, g in enumerate(obj_sample(key, a.n, seed=a.seed, mode=a.sample, src=a.src)):
             row = dict(i=i)
             try:
                 for grid in ("red", "full"):
-                    m = evaluate(key, a.T41, g, grid=grid)["meta"]
+                    m = evaluate(key, T41c, g, grid=grid)["meta"]
                     row[grid] = dict(x=m.get("x"), feasible=bool(m.get("feasible")), status=m.get("status"),
                                      T_max_C=m.get("T_max_C"), cpu_s=m.get("cpu_s"), viol=m.get("viol"))
                 row.update(arch=m["arch"], route=m["route"])
@@ -1443,10 +1792,48 @@ def cmd_calib_obj(a):
             if "red" in row:
                 print(key, i, row["arch"], row["route"], "x %.4g/%.4g" % (row["red"]["x"], row["full"]["x"]),
                       row["red"]["status"], row["full"]["status"], row["red"]["feasible"], row["full"]["feasible"], flush=True)
-        tag["cases"][key] = dict(T41_C=a.T41, summary=obj_summary(rows), rows=_round(rows))
-        print(key, json.dumps(tag["cases"][key]["summary"], ensure_ascii=False), flush=True)
+        tag["cases"][case_tag(key, T41c) if tt else key] = dict(T41_C=T41c, summary=obj_summary(rows), rows=_round(rows))
+        print(item, json.dumps(obj_summary(rows), ensure_ascii=False), flush=True)
     tag["seconds"] = round(time.time() - t0, 1)
     tag["code_hash"] = code_hash()
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(_round(res), f, ensure_ascii=False, indent=1)
+
+
+GRID_STUDY = {"ngv": [(40, 24), (60, 36), (80, 47), (120, 70), (160, 94)],
+              "blade1": [(40, 26), (60, 39), (80, 52), (120, 78), (160, 104)],
+              "liner": [(34, 20), (50, 30), (68, 40), (100, 60), (140, 84)]}
+
+
+def cmd_calib_grid(a):
+    """сходимость целевой величины по сетке стенки на базовых сетях (литьё: прямые каналы и дерево с одним ветвлением):
+    evaluate при нескольких сетках; дописывается в файл калибровки (раздел grid_study)"""
+    res = {}
+    if os.path.exists(a.out):
+        with open(a.out, encoding="utf-8") as f:
+            res = json.load(f)
+    sec = res.setdefault("grid_study", dict(method="evaluate на сетках GRID_STUDY, базовые сети 1 и 3 (литьё)", cases={}))
+    base = baseline_genomes()
+    keep = dict(GRID_FULL)
+    try:
+        for key in a.cases.split(","):
+            rows = []
+            for gi in (1, 3):
+                for nx, ny in GRID_STUDY[key]:
+                    GRID_FULL[key] = (nx, ny)
+                    _CASES.pop((key, float(a.T41), "full"), None)
+                    m = evaluate(key, a.T41, base[gi], grid="full")["meta"]
+                    rows.append(_round(dict(genome=gi, arch=m["arch"], route=m["route"], grid=[nx, ny], x=m.get("x"),
+                                            T_max_C=m.get("T_max_C"), status=m.get("status"), feasible=m.get("feasible"),
+                                            cpu_s=m.get("cpu_s"))))
+                    print(key, rows[-1], flush=True)
+            sec["cases"][key] = rows
+    finally:
+        GRID_FULL.update(keep)
+        for k in list(_CASES):
+            if k[2] == "full":
+                _CASES.pop(k)
+    sec["code_hash"] = code_hash()
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(_round(res), f, ensure_ascii=False, indent=1)
 
@@ -1457,7 +1844,9 @@ def cmd_mini(a):
     out = dict(title="Семейство «сети охлаждения» (evo/flow): мини-прогон (локально)", date=time.strftime("%Y-%m-%d"),
                config_hash=config_hash(), code_hash=code_hash(), n_islands=a.n_islands, evals_per_island=a.evals,
                workers=a.workers, cases={},
-               assumptions=dict(life_h=LIFE_H, sigma_static_MPa=SIGMA_STATIC_MPA, bfm_min=BFM_MIN, mach_max=MACH_MAX,
+               assumptions=dict(life_h=LIFE_H, life_factor_min_curve=LIFE_FACTOR, sigma_static_MPa=SIGMA_STATIC_MPA,
+                                bfm_min=BFM_MIN, bfm_def=CONFIG["bfm_def"], mach_max=MACH_MAX, f_tu_le=F_TU_LE,
+                                d_hole_min_mm=D_HOLE_MIN * 1e3, cd_hole=CD_HOLE, t_tol_K=T_TOL, k_sig_rotor=K_SIG_ROTOR,
                                 route_materials={k: dict(alloy=v["alloy"], dT_cap=v["dT_cap"], src=v["src"]) for k, v in ROUTE_MAT.items()},
                                 route_geometry={k: dict(d_min_mm=CG.ROUTES[k]["d_min"] * 1e3, t_min_mm=CG.ROUTES[k]["t_min"] * 1e3,
                                                         eps_um=CG.ROUTES[k]["eps"] * 1e6, src=CG.ROUTES[k]["src"]) for k in ROUTES_EVO}))
@@ -1520,37 +1909,96 @@ def cmd_mini(a):
 
 # =========================================================================== задания AWS (только файл; запуск — runner.py)
 NPROC = 64                         # c7a.16xlarge: остров на ядро
-PIP = ["numpy==2.5.3", "scipy==1.18.1", "cantera==3.2.0", "matplotlib==3.10.8"]
+PIP = ["numpy==2.5.3", "scipy==1.18.1", "cantera==3.2.0"]   # те же версии, что у идущего пакета evo/blades; matplotlib
+#                                                          частям не нужен (галерея — после сбора, на машине разработки)
 
 
-def build_jobs(parts, evals, cases, cpu_s_eval, n_islands_per_part=NPROC):
-    """N частей, на каждой — острова части по номеру (islands_of_part) по всем случаям; оценок на остров evals"""
+def build_jobs(parts, evals, cases, cpu_s_eval, n_islands_per_part=NPROC, verify_k=8, margin=1.6, groups=None):
+    """N частей, на каждой — острова части по номеру (islands_of_part); оценок на остров evals. groups — группы случаев
+    (список списков (случай, T41)): каждая группа части — отдельная задача (прерывание спота или сторож теряют одну группу,
+    а не всю часть); без groups — одна задача на часть со всеми случаями. cpu_s_eval — время ЦП одной оценки, с: число
+    или словарь {случай: с}; остров занимает одно ядро, поэтому срок задачи ≈ Σ по случаям группы evals × cpu + проверка
+    verify_k элит на полной сетке"""
     n_isl = parts * n_islands_per_part
-    compute_min = evals * cpu_s_eval * len(cases) / 60.0 * 1.3          # запас 30 % на разброс сетей и слияние
-    max_min = int(min(720, max(30, round(compute_min + 15))))
+    groups = [list(cases)] if not groups else [list(g) for g in groups]
+    flat = [c for g in groups for c in g]
+    if sorted(flat) != sorted(cases) or len(set(flat)) != len(flat):
+        raise ValueError("группы должны разбивать список случаев ровно один раз")
+
+    def cpu(k):
+        return float(cpu_s_eval.get(k, max(cpu_s_eval.values()))) if isinstance(cpu_s_eval, dict) else float(cpu_s_eval)
+
+    def limits(gr):
+        # запас margin: задача ждёт самый медленный из 64 островов (в мини-прогоне острова одного случая расходились на
+        # ±17 %), а длинные острова чаще считают сети у предела (поиск давления дороже) — оценка
+        cm = sum(evals * cpu(k) for k, _ in gr) / 60.0 * margin
+        vm = verify_k * len(gr) * 3.0 / 60.0                                  # ≈ 1–3 с ЦП на элиту, последовательно
+        return cm, vm, int(min(720, max(30, round(cm + vm + 15))))
     setup = ["apt-get update -q", "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
              "python3 -m venv /opt/evo", "/opt/evo/bin/pip install -q " + " ".join(PIP)]
     cs = ",".join(f"{k}:{int(t)}" for k, t in cases)
-    jobs = []
+    jobs, lim = [], []
     for p in range(parts):
-        cmd = (f"export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n"
-               f"/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part {p} --n-parts {parts} "
-               f"--n-islands {n_isl} --cases {cs} --evals {evals} --workers \"$NPROC\" --out \"$GTU_OUT\"")
-        jobs.append(dict(name=f"flow-p{p:03d}", container="ubuntu:24.04", container_setup=setup, command=cmd, max_min=max_min))
+        for gi, gr in enumerate(groups):
+            gcs = ",".join(f"{k}:{int(t)}" for k, t in gr)
+            cm, vm, mm = limits(gr)
+            if p == 0:
+                lim.append((gcs, cm, vm, mm))
+            cmd = (f"export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n"
+                   f"/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part {p} --n-parts {parts} "
+                   f"--n-islands {n_isl} --cases {gcs} --evals {evals} --verify-k {verify_k} --workers \"$NPROC\" "
+                   f"--out \"$GTU_OUT\"")
+            name = f"flow-p{p:03d}" + (f"-g{gi}" if len(groups) > 1 else "")
+            jobs.append(dict(name=name, container="ubuntu:24.04", container_setup=setup, command=cmd, max_min=mm))
     total = n_isl * evals * len(cases)
+    compute_min = sum(x[1] for x in lim)
+    verify_min = sum(x[2] for x in lim)
+    max_min = max(x[3] for x in lim)
+    cpu_txt = (", ".join(f"{k} {cpu(k):.2f}" for k in dict.fromkeys(k for k, _ in cases)) if isinstance(cpu_s_eval, dict)
+               else f"{float(cpu_s_eval):.2f}")
+    gtxt = "; ".join(f"группа {i} ({x[0]}): сторож {x[3]} мин (расчёт с запасом ×{margin:g} ≈ {x[1]:.0f} мин + проверка "
+                     f"{verify_k} элит ≈ {x[2]:.0f} мин + установка)" for i, x in enumerate(lim))
     return dict(
         _comment=(f"Семейство «сети охлаждения» (routes/gtu/evo/flow, README): острова MAP-Elites по частям. Случаи {cs}; "
                   f"островов на случай {n_isl} ({parts} частей × {n_islands_per_part}), оценок на остров {evals}, всего оценок "
-                  + f"{total:,}".replace(",", " ") + f". Время ЦП оценки {cpu_s_eval:.2f} с (мини-прогон, оценка для AWS); срок "
-                  f"задачи {max_min} мин (расчёт ≈ {compute_min:.0f} мин + установка). Сгенерировано evo_flow.py jobs; "
-                  "после сбора — evo_flow.py merge-parts по каждому случаю (контроль полноты), verify (элиты на полной сетке, "
-                  "≈ 1–2 с ЦП на элиту), галерея (gallery)."),
+                  + f"{total:,}".replace(",", " ") + f"; задач {len(jobs)} ({parts} частей × {len(groups)} групп случаев). "
+                  f"Время ЦП оценки, с: {cpu_txt} (наибольшее по случаю из мини-прогона, проб и калибровки у элит на машине разработки; оценка для AWS). {gtxt}. Ставить из "
+                  "замороженной ветки или тега (runner --branch): машины клонируют ветку при старте, а merge-parts не "
+                  "сольёт части с разными хэшами кода. Сгенерировано evo_flow.py jobs; после сбора — evo_flow.py "
+                  "merge-parts --in runs/<run_id> по каждому случаю (контроль полноты, попытки _lost пропускаются, сводка "
+                  "проверок частей), verify (элиты на полной сетке), gallery."),
         defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=30),
         jobs=jobs)
 
 
+def cpu_from_results(d0, cpu):
+    """время ЦП оценки по случаям (наибольшее) из файла итогов: разделы cases в корне и во вложенных разделах (проба
+    probe_T41_1200, сравнение поиска и т. п.); запись случая — словарь с case и timing.cpu_s_per_eval"""
+    def walk(o):
+        if isinstance(o, dict):
+            if "case" in o and isinstance(o.get("timing"), dict) and "cpu_s_per_eval" in o["timing"]:
+                k = o["case"]
+                cpu[k] = max(cpu.get(k, 0.0), float(o["timing"]["cpu_s_per_eval"]))
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(d0)
+    return cpu
+
+
 def cmd_jobs(a):
-    d = build_jobs(a.parts, a.evals, parse_cases(a.cases), a.cpu_s_eval)
+    cpu = a.cpu_s_eval
+    if a.cpu_from:                                    # время ЦП по случаям — из итогов мини-прогона и замеров
+        cpu = {}
+        for fp in a.cpu_from:
+            with open(fp, encoding="utf-8") as f:
+                cpu_from_results(json.load(f), cpu)
+        if cpu_missing := [k for k, _ in parse_cases(a.cases) if k not in cpu]:
+            raise SystemExit(f"нет времени ЦП для случаев {cpu_missing}")
+    groups = [parse_cases(g) for g in a.groups.split(";")] if a.groups else None
+    d = build_jobs(a.parts, a.evals, parse_cases(a.cases), cpu, verify_k=a.verify_k, margin=a.margin, groups=groups)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     print(d["_comment"])
@@ -1565,6 +2013,12 @@ def main(argv=None):
     s.add_argument("--n", type=int, default=36)
     s.add_argument("--n-minflow", type=int, default=10)
     s.add_argument("--seed", type=int, default=7)
+    s.add_argument("--tlim", choices=("plus30", "mid", "route"), default="plus30",
+                   help="предел сравнения наименьшего расхода: plus30 — T_max при наибольшем давлении + 30 K; mid — середина "
+                        "окна T_max; route — предел литья, как в переборе (у рабочей лопатки при plus30 и route — по высоте)")
+    s.add_argument("--sample", choices=("calib", "elites"), default="calib",
+                   help="сети: calib — случайные деревья печати; elites — возмущённые допустимые элиты из --src")
+    s.add_argument("--src", nargs="*", help="итоги мини-прогона / слитые архивы с элитами (для --sample elites)")
     s.add_argument("--out", default=os.path.join(HERE, "flow_calibration.json"))
     s.set_defaults(fn=cmd_calib)
     s = sub.add_parser("calib-obj")
@@ -1573,8 +2027,17 @@ def main(argv=None):
     s.add_argument("--n", type=int, default=36)
     s.add_argument("--seed", type=int, default=11)
     s.add_argument("--tag", default="final")
+    s.add_argument("--sample", choices=("spread", "near", "elites"), default="spread",
+                   help="spread — все архитектуры и маршруты (вердикт); near — возмущения базовых сетей (расход); elites — "
+                        "возмущения допустимых элит из --src (расход у допустимых)")
+    s.add_argument("--src", nargs="*", default=None, help="файлы с элитами для --sample elites")
     s.add_argument("--out", default=os.path.join(HERE, "flow_calibration.json"))
     s.set_defaults(fn=cmd_calib_obj)
+    s = sub.add_parser("calib-grid")
+    s.add_argument("--cases", default="ngv,blade1,liner")
+    s.add_argument("--T41", type=float, default=1000.0)
+    s.add_argument("--out", default=os.path.join(HERE, "flow_calibration.json"))
+    s.set_defaults(fn=cmd_calib_grid)
     s = sub.add_parser("mini")
     s.add_argument("--cases", default="ngv:1000,blade1:1000,liner:1000")
     s.add_argument("--n-islands", type=int, default=2)
@@ -1591,6 +2054,7 @@ def main(argv=None):
     s.add_argument("--cases", required=True)
     s.add_argument("--evals", type=int, default=600)
     s.add_argument("--workers", type=int, default=1)
+    s.add_argument("--verify-k", type=int, default=8, help="лучших допустимых элит части — на полную сетку (0 — нет)")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_part)
     s = sub.add_parser("merge-parts")
@@ -1610,13 +2074,18 @@ def main(argv=None):
     s.add_argument("--case", required=True)
     s.add_argument("--merged", required=True)
     s.add_argument("--k", type=int, default=0, help="сколько лучших допустимых элит проверить (0 — все)")
+    s.add_argument("--include-infeasible", action="store_true", help="проверять и недопустимые элиты (калибровка вердикта)")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_verify)
     s = sub.add_parser("jobs")
     s.add_argument("--parts", type=int, default=16)
     s.add_argument("--evals", type=int, default=600)
     s.add_argument("--cases", default="ngv:1000,blade1:1000,liner:1000,ngv:1100,blade1:1100,ngv2:1200,blade2:1200")
-    s.add_argument("--cpu-s-eval", type=float, required=True, help="время ЦП оценки, с (из мини-прогона)")
+    s.add_argument("--cpu-s-eval", type=float, default=0.4, help="время ЦП оценки, с (если нет --cpu-from)")
+    s.add_argument("--cpu-from", nargs="*", help="итоги мини-прогона / замера (flow_mini_results.json): время ЦП по случаям")
+    s.add_argument("--verify-k", type=int, default=8)
+    s.add_argument("--margin", type=float, default=1.6, help="запас на самый медленный остров части")
+    s.add_argument("--groups", default=None, help="группы случаев через «;» — каждая группа части отдельной задачей")
     s.add_argument("--out", default=os.path.join(HERE, "jobs_evo_flow.json"))
     s.set_defaults(fn=cmd_jobs)
     a = ap.parse_args(argv)

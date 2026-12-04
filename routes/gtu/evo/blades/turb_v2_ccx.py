@@ -11,10 +11,14 @@
     (быстрая пропустила, CalculiX — нет), а не среднее. LOO: таблица без профиля i → вердикт на профиле i.
 
 Команды:
-  python3 turb_v2_ccx.py calibrate --n 12 --workers 2 [--mesh 80 12] [--q 0.9]           # локально (малая)
-  python3 turb_v2_ccx.py rows --part P --n-parts N --n 48 --workers $NPROC --out DIR        # часть калибровки на AWS
-  python3 turb_v2_ccx.py table --in DIR [DIR ...] [--q 0.9] [--write]                      # сборка таблицы + LOO
+  python3 turb_v2_ccx.py calibrate --n 24 --conv 4 --workers 2 [--mesh 160 24] [--q 0.9]  # локально (малая)
+  python3 turb_v2_ccx.py rows --part P --n-parts N --n 1200 --workers $NPROC --out DIR      # часть калибровки на AWS
+  python3 turb_v2_ccx.py table --in DIR [DIR ...] --n-parts N [--q 0.9] [--write]          # сборка таблицы + LOO (полнота частей)
   python3 turb_v2_ccx.py elites --elites FILE --out DIR --workers 2                        # диски элит (100 %)
+  python3 turb_v2_ccx.py elites-merge --in DIR --n-parts N --elites FILE                   # сборка частей CalculiX элит (полнота)
+
+Эталон CalculiX — сетка 160×24 (с 04.12): на 80×12 местный ресурс по ползучести не сходился (на сетке ×2 −13 % и −51 %),
+на 160×24 → 320×48 — 0,2 % (проверка 04.12, профиль d000).
 """
 from __future__ import annotations
 
@@ -38,7 +42,13 @@ DK = D1.DK
 WORK = os.environ.get("EVO_OUT", os.path.join(os.environ.get("TMPDIR", "/tmp"), "evo_turb_v2"))
 X_BINS = [0.0, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0, 1e9]
 YR_MIN = 0.15              # столбцы с σ/σ0,2 по ccx ниже 0,15 (≈ 100 МПа) — отношение неустойчиво, в таблицу не идут
-Q_DEFAULT = 0.9
+Q_DEFAULT = 1.0           # огибающая (04.12): при квантиле 0,9 быстрая оценка завышала ресурс до ×17,9 (24 профиля, сетка 160×24)
+MESH_REF = (320, 48)       # эталонная сетка CalculiX (04.12): 80×12 → 160×24 ресурс −13…−51 %, 160×24 → 320×48 до −35 %
+
+
+def cal_code_hash():
+    """хэш всего, от чего зависят профили калибровки и расчёт: модель (turb_v2.DEP_FILES) и этот файл"""
+    return T2.C.files_hash(T2.DEP_FILES + [os.path.abspath(__file__)])
 
 
 def disk_case(dk, rpm, name, mesh=(80, 12)):
@@ -130,6 +140,9 @@ def calibration_set(n, seed_key="turb-v2-disk-cal", n_try=4000):
                 x[names.index("fish")] = float(rng.uniform(0, 1))
             if rng.random() < 0.3:
                 x[names.index("nst")] = float(rng.uniform(0, 1))
+            if rng.random() < 0.5:           # рычаги последней ступени (с 04.12): меньший диаметр и большая нагрузка обода
+                for nm in ("dm_L", "phi_L", "ws_L"):
+                    x[names.index(nm)] = float(rng.uniform(0, 1))
         k += 1
         prof = "simple"
         if k % 3 == 0:                       # каждый третий — полный профиль, печать: блиски (обод до корня лопатки)
@@ -225,7 +238,11 @@ def write_calibration(rows, q, path=T2.CAL_JSON, extra=None):
     chk = check(rows, table, loo=False, q=q)
     loo = check(rows, table, loo=True, q=q)
     raw = check(rows, None, loo=False, q=q)          # без таблицы (k_peak 1,533 — запасной вариант оценщика)
+    near = [r["tag"] for r in rows if "error" not in r and r["ccx"].get("life_local_h") is not None
+            and float(r["ccx"]["life_local_h"]) < 2 * T2.LIFE_H]
     out = dict(title="Калибровка быстрой оценки дисков турбины v2 по CalculiX (k по местному h/r)",
+               n_near_threshold=len(near), near_threshold=near[:50],
+               near_rule="профили с ресурсом по CalculiX < 2·25 000 ч: без них проверка по вердикту около порога ничего не проверяет",
                method=("CalculiX disk.py (CAX8, CENTRIF, поле T, обод — давлением лопаток, IN-713C, Ларсон — Миллер в узлах) против "
                        "тонкого диска disk1d.solve на тех же профилях; таблица — квантиль %.2f отношения по столбцам в ячейках h/r" % q),
                date=time.strftime("%Y-%m-%d"), quantile=q, n_profiles=len([r for r in rows if "error" not in r]),
@@ -233,7 +250,8 @@ def write_calibration(rows, q, path=T2.CAL_JSON, extra=None):
                domain=dict(slope_max=max((r.get("slope_max") or 0.0) for r in rows if "error" not in r),
                            rule="|dh/dr| ≤ 20 на 0,1…0,95·r_out (blade_geom.SLOPE_MAX) — проверяется в turb_v2.evaluate"),
                rows=[{k: v for k, v in r.items() if k not in ("prof", "columns")} for r in rows],
-               status="оценка; малая локальная калибровка — до полной на AWS (jobs_turb_v2_ccx_cal.json)")
+               status="оценка; малая локальная калибровка — до полной на AWS (jobs_turb_v2_ccx_cal.json)",
+               code_hash=cal_code_hash())          # модель, давшая профили (ревью 04.12: файл не воспроизводился текущим кодом)
     if extra:
         out.update(extra)
     with open(path, "w", encoding="utf-8") as f:
@@ -288,16 +306,69 @@ def cmd_rows(a):
         rows = pool.map(run_disk, jobs)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, f"cal_rows_p{a.part:03d}.json"), "w", encoding="utf-8") as f:
-        json.dump(dict(part=a.part, n_parts=a.n_parts, n=a.n, code_hash=T2.C.files_hash([os.path.join(HERE, "turb_v2.py"), __file__]),
+        json.dump(dict(part=a.part, n_parts=a.n_parts, n=a.n, code_hash=cal_code_hash(), mesh=list(a.mesh), fine=a.fine,
                        rows=rows), f, ensure_ascii=False, default=float)
     print(f"часть {a.part}: {len(rows)} расчётов, ошибок {len([r for r in rows if 'error' in r])}")
 
 
-def cmd_table(a):
-    rows = []
-    for d in a.inp:
+def check_cal_parts(parts, n_parts, expected_tags=None, code=None):
+    """полнота и согласованность частей калибровки (AWS): номера частей = range(n_parts), у всех одни n, n_parts, code_hash
+    (и равен текущему, если задан), базовые теги без повторов и равны тегам calibration_set(n). parts — [(путь, dict)].
+    Возврат: отчёт с complete (до 04.12 сборка склеивала всё найденное — пропавшая часть или чужой прогон проходили молча)"""
+    nums, dup_parts, ns, nps, codes = [], [], set(), set(), set()
+    tags, dup_tags = set(), []
+    for _, d in parts:
+        pn = int(d.get("part", -1))
+        if pn in nums:
+            dup_parts.append(pn)
+        nums.append(pn)
+        ns.add(d.get("n"))
+        nps.add(d.get("n_parts"))
+        codes.add(d.get("code_hash"))
+        for r_ in d.get("rows", []):
+            t = r_["tag"]
+            if t.endswith("_fine"):
+                continue
+            if t in tags:
+                dup_tags.append(t)
+            tags.add(t)
+    missing = sorted(set(range(n_parts)) - set(nums))
+    extra = sorted(set(nums) - set(range(n_parts)))
+    rep = dict(n_files=len(parts), parts=sorted(set(nums)), missing_parts=missing, extra_parts=extra, duplicate_parts=sorted(set(dup_parts)),
+               n_values=sorted(ns, key=str), n_parts_values=sorted(nps, key=str), code_hashes=sorted(codes, key=str),
+               duplicate_tags=sorted(set(dup_tags))[:20], n_tags=len(tags))
+    bad = bool(missing or extra or dup_parts or dup_tags or len(ns) != 1 or nps != {n_parts} or len(codes) != 1)
+    if code is not None and codes != {code}:
+        rep["code_mismatch"] = True
+        bad = True
+    if expected_tags is not None:
+        exp = set(expected_tags)
+        rep["tags_missing"] = sorted(exp - tags)[:20]
+        rep["tags_foreign"] = sorted(tags - exp)[:20]
+        bad = bad or bool(rep["tags_missing"] or rep["tags_foreign"])
+    rep["complete"] = not bad
+    return rep
+
+
+def load_cal_parts(dirs):
+    parts = []
+    for d in dirs:
         for p in sorted(glob.glob(os.path.join(d, "**", "cal_rows_p*.json"), recursive=True)):
-            rows += json.load(open(p, encoding="utf-8"))["rows"]
+            parts.append((p, json.load(open(p, encoding="utf-8"))))
+    return parts
+
+
+def cmd_table(a):
+    parts = load_cal_parts(a.inp)
+    if not parts:
+        raise SystemExit("нет файлов cal_rows_p*.json")
+    n = parts[0][1].get("n")
+    exp = [t for t, _ in calibration_set(int(n))] if n else None
+    rep = check_cal_parts(parts, a.n_parts, exp, None if a.no_code_check else cal_code_hash())
+    print("полнота частей:", json.dumps(rep, ensure_ascii=False))
+    if not rep["complete"] and not a.allow_partial:
+        raise SystemExit("части калибровки неполны или несогласованы (см. выше); неполный набор — только с --allow-partial")
+    rows = [r for _, d in parts for r in d["rows"]]
     base = [r for r in rows if not r["tag"].endswith("_fine")]
     fine = {r["tag"][:-5]: r for r in rows if r["tag"].endswith("_fine")}
     conv = []
@@ -308,9 +379,18 @@ def cmd_table(a):
             conv.append(dict(tag=t, life_coarse=lb, life_fine=lf, life_rel=(lf / lb - 1) if (lb and lf) else None,
                              yr_rel=fr["ccx"]["yield_ratio_max"] / b[0]["ccx"]["yield_ratio_max"] - 1))
     path = T2.CAL_JSON if a.write else os.path.join(WORK, "turb_v2_disk_calibration_aws.json")
-    out = write_calibration(base, a.q, path=path, extra=dict(mesh_convergence=conv, source_dirs=a.inp))
-    print(json.dumps(dict(path=path, n=out["n_profiles"], table=out["table"]["all"], unsafe=out["check"]["n_unsafe"],
-                          loo_unsafe=out["loo"]["n_unsafe"]), ensure_ascii=False, default=float))
+    out = write_calibration(base, a.q, path=os.path.join(WORK, "turb_v2_disk_calibration_aws.json"),
+                            extra=dict(mesh_convergence=conv, source_dirs=a.inp, parts_check=rep, code_hash=cal_code_hash()))
+    if a.write:
+        if out["n_near_threshold"] == 0 and not a.allow_no_near:
+            raise SystemExit("в калибровке нет профилей с ресурсом по CalculiX < 2·25 000 ч — около порога не проверено; "
+                             f"таблица записана только в {os.path.join(WORK, 'turb_v2_disk_calibration_aws.json')} (--allow-no-near — записать)")
+        out = write_calibration(base, a.q, path=path, extra=dict(mesh_convergence=conv, source_dirs=a.inp, parts_check=rep,
+                                                                  code_hash=cal_code_hash()))
+    print(json.dumps(dict(path=path, n=out["n_profiles"], near=out["n_near_threshold"], table=out["table"]["all"],
+                          unsafe=out["check"]["n_unsafe"], loo_unsafe=out["loo"]["n_unsafe"],
+                          life_ratio=out["check"]["life_ratio_fast_to_ccx_range"], loo_life_ratio=out["loo"]["life_ratio_fast_to_ccx_range"]),
+                     ensure_ascii=False, default=float))
 
 
 def run_elite(job):
@@ -332,7 +412,57 @@ def run_elite(job):
     return dict(tag=tag, feasible_fast=r["feasible"], stages=rows)
 
 
-def check_elites(path, out_dir, workers=2, mesh=(80, 12), part=0, n_parts=1):
+def _life_summary(st):
+    """ресурс дисков элит: наименьший по ccx, отношение быстрая/ccx (> 1 — быстрая завышает ресурс), запас по ресурсу
+    с учётом запаса модели (turb_v2.disk_life_margin)"""
+    lr = [s["fast_life_h"] / s["ccx_life_h"] for s in st if s.get("ccx_life_h") and math.isfinite(s["ccx_life_h"]) and s["ccx_life_h"] > 0
+          and math.isfinite(s["fast_life_h"])]
+    lc = [s["ccx_life_h"] for s in st if s.get("ccx_life_h") is not None]
+    return dict(ccx_life_min_h=min(lc) if lc else None, life_ratio_fast_to_ccx=[min(lr), max(lr)] if lr else None,
+                n_fast_over_ccx=sum(1 for x in lr if x > 1.0), disk_life_margin=T2.disk_life_margin(),
+                n_ratio_over_margin=sum(1 for x in lr if x > T2.disk_life_margin()))
+
+
+def merge_elite_parts(dirs, n_parts, elites_path):
+    """сборка частей CalculiX элит (AWS): части 0…n_parts−1 одного файла элит, без повторов, объединение — все элиты файла;
+    иначе отказ. Итог — сводка: опасных (быстрая пропустила, ccx — нет), ворота качества, разрушение, ресурс"""
+    base = os.path.basename(elites_path)[:-5]
+    files = []
+    for d in dirs:
+        files += sorted(glob.glob(os.path.join(d, "**", f"ccx_{base}_p*.json"), recursive=True))
+    ids = [e["id"] for e in json.load(open(elites_path, encoding="utf-8"))["elites"]]
+    seen, dup, src_bad, rows = {}, [], [], []
+    for fp in files:
+        d = json.load(open(fp, encoding="utf-8"))
+        pn = int(d["part"])
+        if pn in seen:
+            dup.append(pn)
+            continue
+        seen[pn] = fp
+        if d.get("source") != os.path.basename(elites_path) or int(d.get("n_parts", -1)) != n_parts:
+            src_bad.append(pn)
+        rows += d["rows"]
+    tags = [r["tag"] for r in rows]
+    rep = dict(n_files=len(files), parts=sorted(seen), missing_parts=sorted(set(range(n_parts)) - set(seen)),
+               extra_parts=sorted(set(seen) - set(range(n_parts))), duplicate_parts=sorted(set(dup)), foreign_parts=sorted(src_bad),
+               elites_missing=sorted(set(ids) - set(tags)), elites_foreign=sorted(set(tags) - set(ids)),
+               elites_duplicate=sorted({t for t in tags if tags.count(t) > 1}))
+    rep["complete"] = not any(rep[k] for k in ("missing_parts", "extra_parts", "duplicate_parts", "foreign_parts", "elites_missing",
+                                               "elites_foreign", "elites_duplicate"))
+    if not rep["complete"]:
+        raise ValueError(f"части CalculiX элит неполны или несогласованы: {rep}")
+    st = [s for r in rows for s in r.get("stages", []) if "error" not in s]
+    errs = [(r["tag"], s.get("stage")) for r in rows for s in r.get("stages", []) if "error" in s] + [(r["tag"], None) for r in rows if "error" in r]
+    summ = dict(n_elites=len(rows), n_disks=len(st), n_errors=len(errs), errors=errs[:20],
+                unsafe=[(r["tag"], s["stage"]) for r in rows for s in r.get("stages", []) if "error" not in s and s["verdict_fast"]
+                        and not s["verdict_ccx"]], all_gates=all(s["ccx_gate"] for s in st) if st else None,
+                burst_ratio=[min(s["ccx_burst"] / s["fast_burst"] for s in st), max(s["ccx_burst"] / s["fast_burst"] for s in st)] if st else None)
+    summ.update(_life_summary(st))
+    summ["n_unsafe"] = len(summ["unsafe"])
+    return dict(report=rep, summary=summ, rows=rows)
+
+
+def check_elites(path, out_dir, workers=2, mesh=MESH_REF, part=0, n_parts=1):
     """CalculiX дисков элит (100 %): ccx против быстрой оценки; part::n_parts — срез элит для задачи AWS"""
     os.makedirs(out_dir, exist_ok=True)
     d = json.load(open(path, encoding="utf-8"))
@@ -345,6 +475,7 @@ def check_elites(path, out_dir, workers=2, mesh=(80, 12), part=0, n_parts=1):
                                                             if "error" not in s and s["verdict_fast"] and not s["verdict_ccx"]],
                 all_gates=all(s["ccx_gate"] for s in st) if st else None,
                 burst_ratio=[min(s["ccx_burst"] / s["fast_burst"] for s in st), max(s["ccx_burst"] / s["fast_burst"] for s in st)] if st else None)
+    summ.update(_life_summary(st))
     summ["n_unsafe"] = len(summ["unsafe"])
     out = dict(source=os.path.basename(path), part=part, n_parts=n_parts, mesh=list(mesh), rows=rows, summary=summ)
     suffix = "" if n_parts == 1 else f"_p{part:03d}"
@@ -357,18 +488,18 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("calibrate")
-    s.add_argument("--n", type=int, default=12)
+    s.add_argument("--n", type=int, default=24)
     s.add_argument("--workers", type=int, default=2)
-    s.add_argument("--mesh", type=int, nargs=2, default=[80, 12])
+    s.add_argument("--mesh", type=int, nargs=2, default=list(MESH_REF))
     s.add_argument("--q", type=float, default=Q_DEFAULT)
     s.add_argument("--conv", type=int, default=0, help="сколько профилей пересчитать на вдвое более мелкой сетке")
     s.set_defaults(fn=cmd_calibrate)
     s = sub.add_parser("rows")
     s.add_argument("--part", type=int, required=True)
     s.add_argument("--n-parts", type=int, required=True)
-    s.add_argument("--n", type=int, default=48)
+    s.add_argument("--n", type=int, default=1200)
     s.add_argument("--workers", type=int, default=2)
-    s.add_argument("--mesh", type=int, nargs=2, default=[80, 12])
+    s.add_argument("--mesh", type=int, nargs=2, default=list(MESH_REF))
     s.add_argument("--fine", type=int, default=0, help="сколько профилей части пересчитать на сетке ×2 (сходимость)")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_rows)
@@ -376,16 +507,33 @@ def main(argv=None):
     s.add_argument("--in", dest="inp", nargs="+", required=True)
     s.add_argument("--q", type=float, default=Q_DEFAULT)
     s.add_argument("--write", action="store_true", help="записать в turb_v2_disk_calibration.json (иначе — в $EVO_OUT)")
+    s.add_argument("--n-parts", type=int, required=True, help="сколько частей было в задании (полнота)")
+    s.add_argument("--allow-partial", action="store_true", help="собрать неполный набор частей (отчёт полноты — в файле)")
+    s.add_argument("--allow-no-near", action="store_true", help="записать, даже если нет профилей около порога ресурса")
+    s.add_argument("--no-code-check", action="store_true", help="не сверять code_hash частей с текущим кодом")
     s.set_defaults(fn=cmd_table)
     s = sub.add_parser("elites")
     s.add_argument("--elites", required=True)
     s.add_argument("--out", default=os.path.join(WORK, "ccx_elites"))
     s.add_argument("--workers", type=int, default=2)
-    s.add_argument("--mesh", type=int, nargs=2, default=[80, 12])
+    s.add_argument("--mesh", type=int, nargs=2, default=list(MESH_REF))
     s.add_argument("--part", type=int, default=0)
     s.add_argument("--n-parts", type=int, default=1)
     s.set_defaults(fn=lambda a: print(json.dumps(check_elites(a.elites, a.out, a.workers, tuple(a.mesh), a.part, a.n_parts)["summary"],
                                                  ensure_ascii=False, default=float)))
+    s = sub.add_parser("elites-merge")
+    s.add_argument("--in", dest="inp", nargs="+", required=True)
+    s.add_argument("--n-parts", type=int, required=True)
+    s.add_argument("--elites", required=True)
+    s.add_argument("--out", default=None)
+
+    def _em(a):
+        res = merge_elite_parts(a.inp, a.n_parts, a.elites)
+        out = a.out or os.path.join(WORK, "ccx_" + os.path.basename(a.elites))
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1, default=float)
+        print(json.dumps(dict(report=res["report"], summary=res["summary"]), ensure_ascii=False, default=float))
+    s.set_defaults(fn=_em)
     a = ap.parse_args(argv)
     a.fn(a)
 
