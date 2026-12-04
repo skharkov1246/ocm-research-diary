@@ -6,7 +6,7 @@
   "image": "al2023",
   "container": "ubuntu:24.04",
   "container_setup": [
-   "printf '%s  %s\\n' 6f4c6104052eb52189f0ec5834ef3f6fb1bd82d90ee730935489575c51566138 routes/gtu/platform/su2/l3_line.py 488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be routes/gtu/platform/su2/factorial_su2.py 1d2ca69e25926afdb6674c30c8d7b54b6f0279404d2f725969ce964fa53a1867 routes/gtu/platform/su2/criteria_v3.py 8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee routes/gtu/platform/su2/sweep_ramp.py eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba routes/gtu/platform/su2/run_case.py d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077 routes/gtu/platform/su2/char_points.py 92ae0f4567ad64ed185053af4a1ca6de1a46b2bb1da1980e377ec85b8ea44a0b routes/gtu/platform/su2/impeller_passage.cfg.tpl a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e routes/gtu/platform/geom/impeller.py 52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79 routes/gtu/platform/geom/bl_build.py 94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc routes/gtu/platform/geom/bl_inflate.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37 routes/gtu/platform/su2/su2_v3_verdict.json 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l23.py'; exit 1; }",
+   "printf '%s  %s\\n' d241f06a246f9ba9db502599b374b441844b7981bdb1d2a602c09d42e4df1523 routes/gtu/platform/su2/l3_line.py 488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be routes/gtu/platform/su2/factorial_su2.py fd23deb47abb0cafb1aeb42bd458638af2b8251d7bac80921b18ee7724a6d470 routes/gtu/platform/su2/criteria_v3.py 8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee routes/gtu/platform/su2/sweep_ramp.py eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba routes/gtu/platform/su2/run_case.py d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077 routes/gtu/platform/su2/char_points.py 92ae0f4567ad64ed185053af4a1ca6de1a46b2bb1da1980e377ec85b8ea44a0b routes/gtu/platform/su2/impeller_passage.cfg.tpl a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e routes/gtu/platform/geom/impeller.py 52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79 routes/gtu/platform/geom/bl_build.py 94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc routes/gtu/platform/geom/bl_inflate.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 routes/gtu/platform/su2/su2_v3_verdict.json 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l23.py'; exit 1; }",
    "apt-get update -q",
    "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
    "python3 -m venv /opt/venv",
@@ -22,26 +22,26 @@
   {
    "name": "l3v3p-r14-j422-c2",
    "max_min": 256,
-   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json --cases-sha 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37 --stage r14_j422_c2 --pfracs 0.5,0.6,0.7,0.8,0.9,1,1.1,1.2 --np 7 --time-limit 12660 --job-max-min 256 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }"
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json --cases-sha 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r14_j422_c2 --pfracs 0.5,0.6,0.7,0.8,0.9,1,1.1,1.2 --np 7 --time-limit 12660 --job-max-min 256 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }"
   },
   {
    "name": "l3v3p-r01-j131-c1",
    "max_min": 172,
-   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json --cases-sha 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37 --stage r01_j131_c1 --pfracs 0.5,0.6,0.7,0.8,0.9,1,1.1,1.2 --np 7 --time-limit 7620 --job-max-min 172 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }"
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json --cases-sha 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r01_j131_c1 --pfracs 0.5,0.6,0.7,0.8,0.9,1,1.1,1.2 --np 7 --time-limit 7620 --job-max-min 172 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }"
   },
   {
    "name": "l3v3p-r25-j1018-c1",
    "max_min": 162,
-   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json --cases-sha 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37 --stage r25_j1018_c1 --pfracs 0.5,0.6,0.7,0.8,0.9,1,1.1,1.2 --np 7 --time-limit 7020 --job-max-min 162 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }"
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json --cases-sha 3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r25_j1018_c1 --pfracs 0.5,0.6,0.7,0.8,0.9,1,1.1,1.2 --np 7 --time-limit 7020 --job-max-min 162 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }"
   }
  ],
  "input": {
   "cases": "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json",
   "verdict": "routes/gtu/platform/su2/su2_v3_verdict.json",
   "code_sha256": {
-   "routes/gtu/platform/su2/l3_line.py": "6f4c6104052eb52189f0ec5834ef3f6fb1bd82d90ee730935489575c51566138",
+   "routes/gtu/platform/su2/l3_line.py": "d241f06a246f9ba9db502599b374b441844b7981bdb1d2a602c09d42e4df1523",
    "routes/gtu/platform/su2/factorial_su2.py": "488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be",
-   "routes/gtu/platform/su2/criteria_v3.py": "1d2ca69e25926afdb6674c30c8d7b54b6f0279404d2f725969ce964fa53a1867",
+   "routes/gtu/platform/su2/criteria_v3.py": "fd23deb47abb0cafb1aeb42bd458638af2b8251d7bac80921b18ee7724a6d470",
    "routes/gtu/platform/su2/sweep_ramp.py": "8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee",
    "routes/gtu/platform/su2/run_case.py": "eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba",
    "routes/gtu/platform/su2/char_points.py": "d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077",
@@ -50,7 +50,7 @@
    "routes/gtu/platform/geom/bl_build.py": "52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79",
    "routes/gtu/platform/geom/bl_inflate.py": "94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc",
    "routes/gtu/gtu_explore.py": "98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b",
-   "routes/gtu/platform/su2/su2_v3_verdict.json": "bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37",
+   "routes/gtu/platform/su2/su2_v3_verdict.json": "bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6",
    "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json": "3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4"
   },
   "selection": {
@@ -109,7 +109,24 @@
   },
   "iter_cap": 15000,
   "stop": "NaN, потолок 15000 или останов SU2 по CONV_RESIDUAL_MINVAL -10 (шаблон impeller_passage.cfg.tpl)",
-  "criteria": "v3.1 (criteria_v3.evaluate_run_v31)",
+  "criteria": "v3.2 (criteria_v3.evaluate_run_v32; порог дисбаланса от эталона — v32.provenance)",
+  "criteria_version": "v3.2",
+  "imb_tol": 0.0166,
+  "imb_tol_provenance": {
+   "version": "v3.2",
+   "imb_tol": 0.0166,
+   "rule": "imb_tol = round(factor x max(дисбаланс венцов сошедшегося эталона), ndigits)",
+   "factor": 1.1,
+   "max_row_imbalance": 0.015113,
+   "raw": 0.0166243,
+   "ndigits": 4,
+   "etalon_run": "20261204T031346Z-7edd",
+   "rows": {
+    "1": 0.009759,
+    "2": 0.015113
+   },
+   "decision": "решение 04.12.2026, вечер, по распоряжению владельца «Все решения принимай \"рекомендованные\", если что — завтра переделаем»: в повторном окне рекомендован вариант «По эталону +10 %», он принят; заменяет порог 1,5 % критериев v3.1 в воротах эталона (шаг 0.5) и выбранный во втором окне (день) порог 1,5 % для L3 (проба и полный L3); владелец может вернуть (routes/gtu/README.md, «Решения 04.12.2026, вечер»)"
+  },
   "launches_max": 17,
   "steps": [
    "n2_01",
@@ -131,7 +148,7 @@
   "reasons": [
    "строго по v3 годной постановки нет: success v3 (verdict_v3) — 6 строк из 96: с повтором — 4 (s1_jones_kv3_r1, s1_jones_kv3_r2, s1_u03_kv3_r1, s1_u03_kv3_r2; success_runs сводки), без повтора — s1_ns05_kv3_r1, s1_ns20_kv3_r1; все — шаг 1 на 50 % частоты; на полной частоте success v3 — 0",
    "эталон шага 0 сошёлся (η_ts как у TestCases до 1e-04 п. п.), но v3 дал ему reached_base: критерий дисбаланса сравнил расходы разных венцов — ошибка критерия (шаг 0.5)",
-   "первый порядок на полной частоте сошёлся до останова SU2 (−10) у c06, c14, c04, c15 на обоих колёсах и обоих повторах; провал v3 у них — только дисбаланс 0,52–1,08 % при неизменном решении (не итерационная невязка; погрешность расхода на сетке — гипотеза, её проверяет сетка medium) — по v3.1 это success",
+   "первый порядок на полной частоте сошёлся до останова SU2 (−10) у c06, c14, c04, c15 на обоих колёсах и обоих повторах; провал v3 у них — только дисбаланс 0,52–1,08 % при неизменном решении (не итерационная невязка; погрешность расхода на сетке — гипотеза, её проверяет сетка medium) — по v3.1 (1,5 %) и v3.2 (1,66 %) это success",
    "второй порядок на полной частоте: core130 — разошёлся везде; KV-3 (c11, c12) — плато невязки −4,78, дисбаланс 0,04–0,06 % — established, не success",
    "η первого порядка ниже плато второго на KV-3 на 2,6–3,2 п. п. (оценка) — числа L3 будут смещены",
    "постановка проверена на двух колёсах из перебора; на новых колёсах L3 (другие π, M1t, b2/D2) и вне расчётной точки (линия частоты до помпажа) — не проверена"
@@ -143,7 +160,15 @@
    },
    {
     "id": "etalon_v31",
-    "status": "нужны истории с S3 (до пробы)"
+    "status": "сделано по истории с S3 (04.12): reached_base, gate.ok false — венцы 0,976, 1,511 % при пороге 1,5 %; сошедшийся эталон не прошёл — ошибка критерия -> v3.2"
+   },
+   {
+    "id": "criteria_v32",
+    "status": "сделано (criteria_v3.py: CRIT_V32, v32_from_numbers, evaluate_run_v32, etalon_v32)"
+   },
+   {
+    "id": "etalon_v32",
+    "status": "по числам шага 0.5 оба венца <= порога v3.2 — ворота откроются; подтвердить повтором criteria_v3.py etalon (блок v32) по истории с S3 до пробы"
    },
    {
     "id": "probe",
@@ -155,17 +180,17 @@
    },
    {
     "id": "mesh_medium",
-    "status": "не проверено; до или после полного L3 — решение владельца"
+    "status": "не проверено; решение владельца 04.12 — параллельно с полным L3 (jobs_su2_v3_medium.json, запущено из коммита 4a7ac5c, итога нет)"
    },
    {
-    "id": "threshold_1p5",
-    "status": "принять для полного L3 — решение владельца"
+    "id": "threshold_v32",
+    "status": "принят решением 04.12 вечер по распоряжению владельца принимать рекомендованные варианты; владелец может вернуть"
    }
   ],
   "gates_full_l3": {
    "code": "make_jobs_l23.py --l3-v3: итог пробы (l3_line.py merge) passed is True; setup_sha256 итога = sha256 текущего su2_v3_verdict.json; expected итога = колёса пробы по текущему отбору; у каждого пакета sha256 постановки и заданий = текущим",
-   "owner": "решения владельца до полного L3 (ссылки — флагами --decision-threshold и --decision-mesh-medium, без них отказ): (1) принять порог дисбаланса 1,5 % для полного L3; (2) сетка medium — до или после полного L3",
-   "before_probe": "шаг 0.5 по v3.1 (etalon_v31 gate.ok) — до запуска пробы"
+   "owner": "решения владельца до полного L3 (ссылки — флагами --decision-threshold и --decision-mesh-medium, без них отказ): (1) порог дисбаланса v3.2 1,66 % (эталон x 1,1; решение 04.12 вечер, заменяет 1,5 %) для полного L3; (2) сетка medium — до или после полного L3 (решено 04.12: параллельно)",
+   "before_probe": "шаг 0.5 по v3.2 (повтор criteria_v3.py etalon по истории с S3: v32.gate.ok) — до запуска пробы"
   }
  },
  "wheels": [
@@ -495,14 +520,16 @@
     "double_sided": false
    }
   ],
-  "pass_rule": "колесо: сетка; v3.1 success >= 4 из 8 точек, подряд по давлению >= 3; расход одномерной модели внутри линии (l3_line.probe_pass); проба пройдена - все 3 колеса (merge passed)",
-  "checks_not": "проба судит по v3.1 с тем же порогом дисбаланса 1,5 %: она проверяет, что порог держится на новых колёсах, но не что дисбаланс - погрешность сетки (это сетка medium)"
+  "pass_rule": "колесо: сетка; все точки оценены v3.2; success >= 4 из 8 точек, подряд по давлению >= 3; расход одномерной модели внутри линии (l3_line.probe_pass); проба пройдена - все 3 колеса (merge passed)",
+  "checks_not": "проба судит по v3.2 с тем же порогом дисбаланса 1,66 %: она проверяет, что порог держится на новых колёсах, но не что дисбаланс - погрешность сетки (это сетка medium)"
  },
  "gates": {
-  "etalon_v31": {
+  "etalon_v32": {
    "ok": null,
-   "check": "до запуска: шаг 0.5 по v3.1 - эталон шага 0 по истории с S3 (criteria_v3.py etalon, блок v31): ворота - v31.gate.ok, то есть вердикт success, imbalance_rows_le_1p5pct is True (пары MassFlowIn_k/Out_k каждого венца за 500 итераций <= 1,5 %) и венцов >= 2; пар нет - not_checked, ворота закрыты; сессия с ключами, без машин",
-   "why": "лестница доверия: критерий v3.1 сначала проверяется на сошедшемся эталоне"
+   "check": "до запуска: шаг 0.5 по v3.2 - эталон шага 0 по истории с S3 (повтор criteria_v3.py etalon, блок v32): ворота - v32.gate.ok, то есть вердикт success, imbalance_rows_le_tol is True (пары MassFlowIn_k/Out_k каждого венца за 500 итераций <= 1,66 %) и венцов >= 2; пар нет - not_checked, ворота закрыты; сессия с ключами, без машин",
+   "expected": "по числам шага 0.5 v3.1 (венцы 0,976 %, 1,511 %) - каждый венец <= 1,66 %: ворота откроются (rows_within_tol True); подтверждает только повтор по истории",
+   "v31_result": "шаг 0.5 по v3.1 по истории с S3: reached_base, gate.ok false - сошедшийся эталон не прошёл порог 1,5 % (ошибка критерия) -> v3.2",
+   "why": "лестница доверия: критерий сначала проверяется на сошедшемся эталоне"
   },
   "code": {
    "ok": null,
@@ -555,17 +582,17 @@
    "[очередь] --max-parallel не задан: 7 машин (сумма квот по регионам / 64 vCPU)",
    "[задача] l3v3p-r14-j422-c2: образ al2023, контейнер ubuntu:24.04, команд container_setup: 9, 64 vCPU, сторож 256 мин",
    "[регион] l3v3p-r14-j422-c2 c7a.16xlarge спот: eu-north-1 0.6746 (с запасом 0.7083)",
-   "[бюджет] l3v3p-r14-j422-c2 на c7a.16xlarge: израсходовано 481.18 + в работе 76.45 + пакет 0.00 + новая 5.73 (в т. ч. передача 0.20) = 563.36 из 2000.00 долл. (MaxPrice 1.2340/ч) — можно",
+   "[бюджет] l3v3p-r14-j422-c2 на c7a.16xlarge: израсходовано 492.51 + в работе 40.15 + пакет 0.00 + новая 5.73 (в т. ч. передача 0.20) = 538.39 из 2000.00 долл. (MaxPrice 1.2340/ч) — можно",
    "[зоны] l3v3p-r14-j422-c2 c7a.16xlarge @eu-north-1: eu-north-1c 0.6746 → eu-north-1a 0.7522 → eu-north-1b 1.0283 (допущение plan); ожидается eu-north-1c по 0.6746 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.2340 и бюджет — по максимуму цены за окно",
    "[регион] l3v3p-r14-j422-c2: eu-north-1, спот (волна 1)",
    "[задача] l3v3p-r01-j131-c1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 9, 64 vCPU, сторож 172 мин",
    "[регион] l3v3p-r01-j131-c1 c7a.16xlarge спот: eu-north-1 0.6746 (с запасом 0.7083)",
-   "[бюджет] l3v3p-r01-j131-c1 на c7a.16xlarge: израсходовано 481.18 + в работе 76.45 + пакет 5.73 + новая 3.98 (в т. ч. передача 0.20) = 567.35 из 2000.00 долл. (MaxPrice 1.2340/ч) — можно",
+   "[бюджет] l3v3p-r01-j131-c1 на c7a.16xlarge: израсходовано 492.51 + в работе 40.15 + пакет 5.73 + новая 3.98 (в т. ч. передача 0.20) = 542.37 из 2000.00 долл. (MaxPrice 1.2340/ч) — можно",
    "[зоны] l3v3p-r01-j131-c1 c7a.16xlarge @eu-north-1: eu-north-1c 0.6746 → eu-north-1a 0.7522 → eu-north-1b 1.0283 (допущение plan); ожидается eu-north-1c по 0.6746 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.2340 и бюджет — по максимуму цены за окно",
    "[регион] l3v3p-r01-j131-c1: eu-north-1, спот (волна 1)",
    "[задача] l3v3p-r25-j1018-c1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 9, 64 vCPU, сторож 162 мин",
    "[регион] l3v3p-r25-j1018-c1 c7a.16xlarge спот: eu-north-1 0.6746 (с запасом 0.7083)",
-   "[бюджет] l3v3p-r25-j1018-c1 на c7a.16xlarge: израсходовано 481.18 + в работе 76.45 + пакет 9.72 + новая 3.78 (в т. ч. передача 0.20) = 571.13 из 2000.00 долл. (MaxPrice 1.2340/ч) — можно",
+   "[бюджет] l3v3p-r25-j1018-c1 на c7a.16xlarge: израсходовано 492.51 + в работе 40.15 + пакет 9.72 + новая 3.78 (в т. ч. передача 0.20) = 546.15 из 2000.00 долл. (MaxPrice 1.2340/ч) — можно",
    "[зоны] l3v3p-r25-j1018-c1 c7a.16xlarge @eu-north-1: eu-north-1c 0.6746 → eu-north-1a 0.7522 → eu-north-1b 1.0283 (допущение plan); ожидается eu-north-1c по 0.6746 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.2340 и бюджет — по максимуму цены за окно",
    "[регион] l3v3p-r25-j1018-c1: eu-north-1, спот (волна 1)",
    "[план] волна 1: eu-north-1 спот ×3",

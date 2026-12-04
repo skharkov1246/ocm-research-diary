@@ -152,10 +152,31 @@ def test_probe_times_and_estimate(probe, wheels):
     f = probe["full_l3_preview"]
     assert f["jobs"] == len(wheels) and f["estimate"]["points"] == 8 * len(wheels)
     assert f["estimate"]["at_cap"]["usd"] > f["estimate"]["usd_expected"]["total"][1]
-    assert probe["gates"]["etalon_v31"]["ok"] is None and "gate.ok" in probe["gates"]["etalon_v31"]["check"]
+    g = probe["gates"]["etalon_v32"]                             # ворота шага 0.5 — по v3.2 (порог от эталона)
+    assert g["ok"] is None and "v32.gate.ok" in g["check"] and "imbalance_rows_le_tol" in g["check"] and "1,66 %" in g["check"]
+    assert "etalon_v31" not in probe["gates"] and "reached_base" in g["v31_result"] and "rows_within_tol True" in g["expected"]
     assert probe["verdict_fitness"]["full_l3"] is False and probe["verdict_fitness"]["gates_full_l3"]
     assert probe["setup"]["combo"] == "c06" and probe["setup"]["launches_max"] == 17
     assert "l3_line.py merge" in probe["merge"]["command"] and L.L3V3["probe_results"] in probe["merge"]["command"]
+
+
+def test_l3_consumers_use_criteria_v32(probe):
+    """Порог дисбаланса и критерии в файле задач и в решении владельца для полного L3 — v3.2 (из вердикта и criteria_v3)."""
+    sys.path.insert(0, os.path.join(L.GTU, "platform", "su2"))
+    import criteria_v3 as C3                                     # noqa: E402
+    vd = json.load(open(L._p(L.L3V3["verdict"]), encoding="utf-8"))
+    tol = C3.CRIT_V32["imb_tol"]
+    assert tol == 0.0166 and vd["l3_setup"]["criteria_thresholds"]["imb_tol"] == tol
+    s = probe["setup"]
+    assert s["imb_tol"] == tol and s["criteria_version"] == "v3.2" and "evaluate_run_v32" in s["criteria"]
+    assert s["imb_tol_provenance"]["raw"] == pytest.approx(0.0166243) and s["imb_tol_provenance"]["factor"] == 1.1
+    assert s["imb_tol_provenance"]["etalon_run"] == "20261204T031346Z-7edd"
+    assert s["imb_tol_provenance"]["rows"] == {"1": 0.009759, "2": 0.015113}           # выгрузка шага 0.5 (f3d6d16)
+    assert "втором окне (день)" in s["imb_tol_provenance"]["decision"] and "утрен" not in s["imb_tol_provenance"]["decision"]
+    assert "v3.2" in probe["probe"]["pass_rule"] and "1,66 %" in probe["probe"]["checks_not"]
+    what = {k: w for k, _, w in L.L3V3_DECISIONS}["threshold"]
+    assert f"{tol * 100:.2f}".replace(".", ",") + " %" in what and "v3.2" in what and "1,5 %" in what
+    assert "1,66 %" in probe["verdict_fitness"]["gates_full_l3"]["owner"]
 
 
 def _probe_ok(wheels, **over):
@@ -203,6 +224,7 @@ def test_full_l3_gates(tmp_path, wheels):
     assert len(d["jobs"]) == len(wheels) and d["gates"]["probe"]["ok"] is True
     assert all(g["ok"] and g["decision"].startswith("FIXTURE") for g in d["gates"]["owner"].values())
     assert set(d["gates"]["owner"]) == {"threshold", "mesh_medium"}
+    assert "1,66 %" in d["gates"]["owner"]["threshold"]["what"] and d["setup"]["imb_tol"] == 0.0166
     assert all(j["name"].startswith("l3v3-") for j in d["jobs"])
     with pytest.raises(SystemExit):
         L.main(["--l3-v3", "--l3-v3-probe", "--no-plan"])

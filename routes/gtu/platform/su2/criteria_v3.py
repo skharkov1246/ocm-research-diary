@@ -23,8 +23,12 @@
 Вердикты: success > established (всё, кроме падения невязки) > reached_base (база достигнута, критерии не выполнены)
 > not_base (база не начата: остановлен на разгоне) > diverged (NaN) > error.
 
+Версии: v3 (CRIT, ниже), v3.1 (CRIT_V31: сходимость — невязка и стационарность, дисбаланс — погрешность расхода с
+порогом 1,5 %; у эталона — внутри венца), v3.2 (CRIT_V32 = v3.1 с порогом дисбаланса от сошедшегося эталона: наибольший
+дисбаланс венца x 1,1, V32_PROVENANCE). Функции и ключи v3.1 сохранены для истории (старые итоги читаются как есть).
+
   python criteria_v3.py run DIR [--pr-1d 4.49]              # папка расчёта factorial_su2.py one (sweep_summary.json)
-  python criteria_v3.py etalon --log su2.log.gz --hist history.csv.gz --case jones --base-iter 500
+  python criteria_v3.py etalon --log su2.log.gz --hist history.csv.gz --case jones --base-iter 500   # блоки v3, v31, v32
 """
 from __future__ import annotations
 
@@ -462,6 +466,7 @@ def evaluate_etalon(log_text: str, csv_text: str, case: str, base_iter: int, cri
     out["note"] = ("сошедшийся эталон без success — ошибка в критериях, а не в эталоне (шаг 0.5 стратегии v3); "
                    "поле (нефизичные узлы) у эталона не проверяется")
     out["v31"] = etalon_v31(out["v3"], h, base_iter, crit)
+    out["v32"] = etalon_v32(out["v3"], h, base_iter, crit)
     return out
 
 
@@ -506,8 +511,13 @@ def v31_from_numbers(n: dict, crit: dict | None = None) -> dict:
     базы: короче окна — критерий окна не выполнен, как в v3), field_bad_frac (None — не проверялось), pr_last,
     eta_last, pr_1d (None — физичность π только > 1), drop_from_base_ref, rho_last, slope_per_100_iter, sign_ok,
     imbalance_mean, eta_range, pr_range_rel, m_in_range_rel, m_out_range_rel (None — истории выхода нет; так у сводок
-    7edd). Возвращает критерии, вердикт и что не проверено."""
-    c = dict(CRIT_V31, **(crit or {}))
+    7edd). Возвращает критерии, вердикт и что не проверено. Ключ дисбаланса — imbalance_le_1p5pct (история; при
+    переопределённом imb_tol имя не меняется — для нового порога v32_from_numbers)."""
+    return _numbers_verdict(n, dict(CRIT_V31, **(crit or {})), "imbalance_le_1p5pct", V31_NOTE)
+
+
+def _numbers_verdict(n: dict, c: dict, imb_key: str, note: str) -> dict:
+    """Общая часть v3.1 и v3.2 по числам: c — полная таблица порогов, imb_key — имя флага дисбаланса."""
     bi = n.get("base_iters")
 
     def full(w):
@@ -529,8 +539,8 @@ def v31_from_numbers(n: dict, crit: dict | None = None) -> dict:
         "pr_eta_physical": phys,
         "residual_converged": bool((_fin(d3) and d3 >= c["drop_min_orders"]) or floor),
         "residual_not_growing": bool(floor or (full("slope_window") and _fin(sl) and sl <= c["slope_max"])),
-        "imbalance_le_1p5pct": bool(full("imb_window") and n.get("sign_ok") and _fin(n.get("imbalance_mean"))
-                                    and n["imbalance_mean"] <= c["imb_tol"]),
+        imb_key: bool(full("imb_window") and n.get("sign_ok") and _fin(n.get("imbalance_mean"))
+                      and n["imbalance_mean"] <= c["imb_tol"]),
         "eta_stable": bool(full("stab_window") and _fin(n.get("eta_range")) and n["eta_range"] <= c["eta_range_max"]),
         "pr_stable": bool(full("stab_window") and _fin(n.get("pr_range_rel"))
                           and n["pr_range_rel"] <= c["pr_range_rel_max"]),
@@ -553,7 +563,7 @@ def v31_from_numbers(n: dict, crit: dict | None = None) -> dict:
     else:
         verdict = "reached_base"
     return {"verdict": verdict, "criteria": crit_flags, "unchecked": unchecked, "su2_floor": floor,
-            "failed": [k for k in must + ["residual_converged"] if crit_flags[k] is False], "note": V31_NOTE}
+            "failed": [k for k in must + ["residual_converged"] if crit_flags[k] is False], "note": note}
 
 
 def numbers_from_merged_row(r: dict) -> dict:
@@ -580,6 +590,31 @@ def evaluate_run_v31(out_dir: str, pr_1d: float | None, field: dict | None = Non
     """Вердикт v3.1 расчёта колеса по папке выхода (истории шагов): числа — evaluate_run (v3) плюс размах расхода на
     выходе за окно стационарности внутри base."""
     c = dict(CRIT_V31, **(crit or {}))
+    n, v3, s = run_numbers(out_dir, pr_1d, field, summ, strat, c)
+    return _run_record(v31_from_numbers(n, c), n, v3, s)
+
+
+def evaluate_run_v32(out_dir: str, pr_1d: float | None, field: dict | None = None, summ: dict | None = None,
+                     strat: dict | None = None, crit: dict | None = None) -> dict:
+    """Вердикт v3.2 расчёта колеса по папке выхода: те же числа, что у evaluate_run_v31, критерии v32_from_numbers
+    (порог дисбаланса CRIT_V32 — от сошедшегося эталона)."""
+    c = dict(CRIT_V32, **(crit or {}))
+    n, v3, s = run_numbers(out_dir, pr_1d, field, summ, strat, c)
+    return _run_record(v32_from_numbers(n, c), n, v3, s)
+
+
+def _run_record(out: dict, n: dict, v3: dict, s: dict) -> dict:
+    v = v3.get("values") or {}
+    out["values"] = dict(n, m_in_last=v.get("m_in_last"),
+                         m_out_last=(s["m_out"][-1] if s["m_out"] else None), base_iters=v.get("base_iters"))
+    out["v3_verdict"] = v3.get("verdict")
+    return out
+
+
+def run_numbers(out_dir: str, pr_1d: float | None, field: dict | None, summ: dict | None, strat: dict | None,
+                c: dict) -> tuple:
+    """Числа расчёта для v31_from_numbers / v32_from_numbers по папке выхода: evaluate_run (v3) плюс размах расхода на
+    выходе за окно стационарности c['stab_window'] внутри base. Возвращает (числа, итог v3, ряды)."""
     summ = summ if summ is not None else json.load(open(os.path.join(out_dir, "sweep_summary.json"), encoding="utf-8"))
     v3 = evaluate_run(out_dir, pr_1d, field, summ, strat)
     s = run_series(out_dir, summ, strat)
@@ -597,11 +632,7 @@ def evaluate_run_v31(out_dir: str, pr_1d: float | None, field: dict | None = Non
          "sign_ok": v.get("sign_ok_window"), "imbalance_mean": v.get("imbalance_mean"), "eta_range": v.get("eta_range"),
          "pr_range_rel": v.get("pr_range_rel"), "m_in_range_rel": v.get("m_in_range_rel"),
          "m_out_range_rel": mo if mo is not None else float("nan")}
-    out = v31_from_numbers(n, c)
-    out["values"] = dict(n, m_in_last=v.get("m_in_last"),
-                         m_out_last=(s["m_out"][-1] if s["m_out"] else None), base_iters=v.get("base_iters"))
-    out["v3_verdict"] = v3.get("verdict")
-    return out
+    return n, v3, s
 
 
 ROW_IN_RE = re.compile(r"^MassFlowIn_(\d+)\[1\]$")
@@ -638,16 +669,20 @@ def etalon_v31(v3: dict, h: dict, base_iter: int, crit: dict | None = None) -> d
     ворота. Ворота шага 0.5 — gate.ok: вердикт success, imbalance_rows_le_1p5pct is True, венцов >= ETALON_MIN_ROWS.
     between_rows — отношение выхода венца k ко входу венца k+1 (справочно, не критерий: расход одного канала, у
     венцов разный шаг)."""
-    c = dict(CRIT_V31, **(crit or {}))
+    return _etalon_rows_verdict(v3, h, base_iter, dict(CRIT_V31, **(crit or {})), "imbalance_rows_le_1p5pct", V31_NOTE)
+
+
+def _etalon_rows_verdict(v3: dict, h: dict, base_iter: int, c: dict, imb_key: str, note: str) -> dict:
+    """Общая часть etalon_v31 и etalon_v32: c — полная таблица порогов, imb_key — имя флага дисбаланса венцов."""
     it_col = h.get("Outer_Iter") or h.get("Inner_Iter") or []
     base_h = next((i for i, it in enumerate(it_col) if it >= base_iter), None)
     rows = etalon_row_imbalance(h, base_h, c["imb_window"])
     cr = dict(v3.get("criteria") or {})
     cr.pop("imbalance_le_0p5pct", None)
     vals = [r["imbalance_mean"] for r in rows.values()]
-    cr["imbalance_rows_le_1p5pct"] = (None if len(rows) < ETALON_MIN_ROWS else
-                                      bool(all(_fin(x) and x <= c["imb_tol"] for x in vals)
-                                           and all(r.get("sign_ok") for r in rows.values())))
+    cr[imb_key] = (None if len(rows) < ETALON_MIN_ROWS else
+                   bool(all(_fin(x) and x <= c["imb_tol"] for x in vals)
+                        and all(r.get("sign_ok") for r in rows.values())))
     must = [k for k in cr if k not in ("residual_drop_ge_3", "field_physical") and cr[k] is not None]
     all_but = all(cr[k] for k in must)
     if not cr.get("no_nan"):
@@ -656,7 +691,7 @@ def etalon_v31(v3: dict, h: dict, base_iter: int, crit: dict | None = None) -> d
         verdict = "not_base"
     elif not all_but:
         verdict = "reached_base"
-    elif cr["imbalance_rows_le_1p5pct"] is None:
+    elif cr[imb_key] is None:
         verdict = "not_checked"
     else:
         verdict = "success" if cr.get("residual_drop_ge_3") else "established"
@@ -671,14 +706,123 @@ def etalon_v31(v3: dict, h: dict, base_iter: int, crit: dict | None = None) -> d
                 q = [y / x for x, y in zip(a, b) if _fin(x) and _fin(y) and x > 0]
                 between[f"{k}->{nxt}"] = {"columns": [outs[k], ins[nxt]],
                                           "in_next_over_out_mean": (sum(q) / len(q)) if q else None}
-    gate = {"ok": bool(verdict == "success" and cr["imbalance_rows_le_1p5pct"] is True
+    gate = {"ok": bool(verdict == "success" and cr[imb_key] is True
                        and len(rows) >= ETALON_MIN_ROWS),
             "rows_with_pairs": len(rows), "min_rows": ETALON_MIN_ROWS,
-            "rule": (f"ворота шага 0.5: вердикт success, imbalance_rows_le_1p5pct is True (каждый венец <= "
+            "rule": (f"ворота шага 0.5: вердикт success, {imb_key} is True (каждый венец <= "
                      f"{c['imb_tol']:g} за {c['imb_window']} итераций базы), венцов с парой вход/выход >= "
                      f"{ETALON_MIN_ROWS}")}
     return {"verdict": verdict, "criteria": cr, "rows": rows, "between_rows": between, "gate": gate,
-            "unchecked": [k for k, v in cr.items() if v is None], "note": V31_NOTE}
+            "unchecked": [k for k, v in cr.items() if v is None], "note": note}
+
+
+# ----------------------------------------------------------------------------------------------- v3.2 (после шага 0.5)
+# Шаг 0.5 по v3.1 на истории эталона с S3 (сессия с ключами AWS, 04.12.2026: criteria_v3.py etalon на истории
+# эталона Jones прогона 20261204T031346Z-7edd, повторы r1 и r2 одинаковы; выгрузка итога — V32_ETALON["export"],
+# коммит f3d6d16): v31.verdict reached_base — выполнены все критерии, кроме imbalance_rows_le_1p5pct: дисбаланс венца 1
+# — 0,9759 %, венца 2 — 1,5113 % (порог 1,5 % превышен на 0,0113 п. п.); gate {ok: false, rows_with_pairs: 2,
+# min_rows: 2}; between_rows 1->2 — 1,145231; невязка упала на 13,6 порядка (итог сессии, в выгрузке нет). По правилу
+# стратегии сошедшийся эталон, не прошедший критерий, — ошибка критерия, а не эталона: порог 1,5 % v3.1 подобран выше
+# наблюдённого на колёсах 7edd (1,08 %), а не по эталону.
+# v3.2 = v3.1 с порогом дисбаланса от эталона: наибольший дисбаланс венца сошедшегося эталона x 1,1 = 1,1 x 0,015113 =
+# 0,0166243 -> 0,0166 (4 знака). Решение принято по числам итога сессии до выгрузки (5 знаков: 1,1 x 0,01511 =
+# 0,016621 -> 0,0166 — тот же порог; V32_PROVENANCE["decision_time"]). Решение 04.12.2026, вечер (распоряжение владельца
+# принимать рекомендованные варианты; в повторном окне рекомендован «По эталону +10 %»): порог заменяет 1,5 % критериев
+# v3.1 в воротах эталона (etalon_v32) и выбранный во втором окне (день) порог 1,5 % для L3 — критерий точки
+# (v32_from_numbers, evaluate_run_v32) и порог полного L3; владелец может вернуть. Повтор criteria_v3.py etalon (блок
+# v32) по истории с S3 — до пробы. Порог по одному эталону — оценка; что дисбаланс колёс — погрешность сетки, проверяет
+# medium.
+V32_ETALON = {
+    "run_id": "20261204T031346Z-7edd", "case": "jones", "repeats": ["r1", "r2"], "repeats_identical": True,
+    "rows_imbalance_mean": {"1": 0.009759, "2": 0.015113},
+    "between_rows_in_next_over_out": {"1->2": 1.145231},
+    "residual_drop_orders": 13.6,
+    "v31": {"verdict": "reached_base", "failed": ["imbalance_rows_le_1p5pct"],
+            "gate": {"ok": False, "rows_with_pairs": 2, "min_rows": 2}},
+    "export": "routes/gtu/platform/su2/aws/su2_etalon_v31_20261204T031346Z-7edd.json",
+    "source": ("criteria_v3.py etalon (блок v31) по истории шага 0 эталона с S3 — сессия с ключами AWS, 04.12.2026; "
+               "выгрузка итога — export (коммит f3d6d16, повторы r1 и r2; дисбаланс венцов и between_rows — 6 знаков); "
+               "residual_drop_orders — из итога той сессии, в выгрузке его нет"),
+    "decision_time_rows_imbalance_mean": {"1": 0.00976, "2": 0.01511},
+}
+V32_FACTOR = 1.1        # +10 % к наибольшему дисбалансу венца сошедшегося эталона (вариант «По эталону +10 %»)
+V32_NDIGITS = 4         # округление порога (доля): 0,0166243 -> 0,0166
+
+
+def tol_from_etalon(rows, factor: float = V32_FACTOR, ndigits: int = V32_NDIGITS) -> float:
+    """Порог дисбаланса по эталону: round(factor x наибольший дисбаланс венца, ndigits). rows — {венец: доля} или
+    список долей; пусто, нечисло или отрицательное — ValueError (порог без эталона не выводится)."""
+    vals = list(rows.values()) if isinstance(rows, dict) else list(rows)
+    if not vals or not all(_fin(x) and x >= 0 for x in vals):
+        raise ValueError(f"дисбаланс венцов эталона {rows!r}: нужны неотрицательные числа")
+    return round(factor * max(vals), ndigits)
+
+
+V32_IMB_TOL = tol_from_etalon(V32_ETALON["rows_imbalance_mean"])
+CRIT_V32 = dict(CRIT_V31, imb_tol=V32_IMB_TOL)
+_V32_MAX = max(V32_ETALON["rows_imbalance_mean"].values())
+V32_PROVENANCE = {
+    "version": "v3.2", "imb_tol": V32_IMB_TOL,
+    "rule": "imb_tol = round(factor x max(дисбаланс венцов сошедшегося эталона), ndigits)",
+    "etalon": V32_ETALON, "max_row_imbalance": _V32_MAX, "factor": V32_FACTOR,
+    "raw": round(V32_FACTOR * _V32_MAX, 9), "ndigits": V32_NDIGITS,
+    "rounding_delta": round(V32_FACTOR * _V32_MAX - V32_IMB_TOL, 9),
+    "margin_over_etalon_max": round(V32_IMB_TOL - _V32_MAX, 9),
+    "replaces": {"v3.1": CRIT_V31["imb_tol"], "v3": CRIT["imb_tol"]},
+    "applies_to": ["ворота шага 0.5: каждый венец эталона (etalon_v32, gate.ok)",
+                   "критерий точки L3 (v32_from_numbers, evaluate_run_v32; l3_line.py point)",
+                   "порог полного L3 (make_jobs_l23.py --l3-v3 --decision-threshold)"],
+    "basis": ("правило стратегии: сошедшийся эталон, не прошедший критерий, — ошибка критерия, а не эталона; порог "
+              "1,5 % v3.1 подобран выше наблюдённого на колёсах 7edd (1,08 %), эталон его превысил (венец 2)"),
+    "decision": ("решение 04.12.2026, вечер, по распоряжению владельца «Все решения принимай \"рекомендованные\", если "
+                 "что — завтра переделаем»: в повторном окне рекомендован вариант «По эталону +10 %», он принят; заменяет "
+                 "порог 1,5 % критериев v3.1 в воротах эталона (шаг 0.5) и выбранный во втором окне (день) порог 1,5 % "
+                 "для L3 (проба и полный L3); владелец может вернуть (routes/gtu/README.md, «Решения 04.12.2026, вечер»)"),
+    "decision_time": {
+        "rows_imbalance_mean": V32_ETALON["decision_time_rows_imbalance_mean"],
+        "max_row_imbalance": max(V32_ETALON["decision_time_rows_imbalance_mean"].values()),
+        "raw": round(V32_FACTOR * max(V32_ETALON["decision_time_rows_imbalance_mean"].values()), 9),
+        "imb_tol": tol_from_etalon(V32_ETALON["decision_time_rows_imbalance_mean"]),
+        "note": ("решение принято по числам итога сессии с ключами до выгрузки (5 знаков); по выгрузке (6 знаков) — тот "
+                 "же порог")},
+    "not_proven": ("порог — по одному эталону (Jones, турбина) — оценка; что дисбаланс колёс 7edd (0,52–1,08 %) — "
+                   "погрешность сетки, проверяет только сетка medium; ворота v3.2 на истории — повтор "
+                   "criteria_v3.py etalon (блок v32) до пробы"),
+}
+V32_NOTE = (f"v3.2 = v3.1 с порогом дисбаланса от эталона: {V32_IMB_TOL:g} = round({V32_FACTOR:g} x {_V32_MAX:g}, "
+            f"{V32_NDIGITS}) — наибольший дисбаланс венца сошедшегося эталона Jones (шаг 0.5 по истории с S3, "
+            f"{V32_ETALON['run_id']}) x {V32_FACTOR:g}; порог 1,5 % v3.1 эталон не прошёл (ошибка критерия); сходимость "
+            "— как в v3.1 (невязка и стационарность); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — "
+            "etalon_v32 gate; флаги imbalance_le_tol / imbalance_rows_le_tol, порог — в imb_tol")
+
+
+def v32_from_numbers(n: dict, crit: dict | None = None) -> dict:
+    """Вердикт v3.2 по числам расчёта — как v31_from_numbers, порог дисбаланса CRIT_V32 (от эталона); флаг —
+    imbalance_le_tol, порог и версия — в записи (imb_tol, version)."""
+    c = dict(CRIT_V32, **(crit or {}))
+    out = _numbers_verdict(n, c, "imbalance_le_tol", V32_NOTE)
+    out.update(version="v3.2", imb_tol=c["imb_tol"])
+    return out
+
+
+def etalon_v32(v3: dict, h: dict, base_iter: int, crit: dict | None = None) -> dict:
+    """Шаг 0.5 по v3.2: как etalon_v31 (дисбаланс внутри каждого венца, не меньше ETALON_MIN_ROWS венцов с парой), порог
+    CRIT_V32; флаг — imbalance_rows_le_tol, порог — в imb_tol записи и ворот. Ворота — gate.ok: вердикт success,
+    imbalance_rows_le_tol is True, венцов >= ETALON_MIN_ROWS."""
+    c = dict(CRIT_V32, **(crit or {}))
+    out = _etalon_rows_verdict(v3, h, base_iter, c, "imbalance_rows_le_tol", V32_NOTE)
+    out["gate"].update(imb_tol=c["imb_tol"], criterion="imbalance_rows_le_tol")
+    out.update(version="v3.2", imb_tol=c["imb_tol"])
+    return out
+
+
+def rows_within_tol(rows: dict, tol: float) -> bool | None:
+    """Только дисбаланс венцов против порога (без прочих критериев ворот): None — венцов меньше ETALON_MIN_ROWS или
+    нечисла; иначе каждый венец <= tol. Для сверки по числам итога шага 0.5 (V32_ETALON) без истории."""
+    vals = list(rows.values())
+    if len(vals) < ETALON_MIN_ROWS or not all(_fin(x) for x in vals):
+        return None
+    return bool(all(x <= tol for x in vals))
 
 
 # ----------------------------------------------------------------------------------------------- v2 пометкой

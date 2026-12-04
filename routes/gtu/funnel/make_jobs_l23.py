@@ -13,8 +13,9 @@
 отбор уровня 3 итога L2 (L3V3_SELECT: по умолчанию v3.3 - aws/l2_v31/funnel_l2_v33_thermal_results.json, summary.l3.v33; v3.2 -
 --l3-select v32) и задания L2 v3.1; задача - одно колесо, 8 точек линии частоты (routes/gtu/platform/su2/l3_line.py pack). Полный L3 -
 только при итоге пробы, прошедшем ворота l3v3_probe_gate (passed is True на текущих вердикте и заданиях, те же колёса), и со
-ссылками на решения владельца по порогу дисбаланса 1,5 % и сетке medium. jobs_l2.json, jobs_l3.json, funnel_budget.json и
-aws/RUNS.json не трогаются.
+ссылками на решения владельца по порогу дисбаланса v3.2 (эталон x 1,1 = 1,66 %; решение 04.12 вечер, заменяет 1,5 %) и сетке
+medium. Критерии точек и ворот эталона - v3.2 (criteria_v3.CRIT_V32; l3_setup.criteria_thresholds вердикта). jobs_l2.json,
+jobs_l3.json, funnel_budget.json и aws/RUNS.json не трогаются.
 
 Режим --only-keys: повторный счёт geom+fea уровня 2 только для вариантов списка (auto - варианты итога aws/l2_v31/funnel_l2_results.json,
 у которых колесо не построено или не записан STEP). Пишет подмножество заданий aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json (варианты
@@ -1170,11 +1171,12 @@ def level3(slots):
 
 # =========================================================================== уровень 3 v3: SU2 по вердикту 7edd (проба, затем полный)
 # Постановка — блок l3_setup вердикта SU2 v3 (routes/gtu/platform/su2/su2_v3_verdict.json: c06 — SST, первый порядок, slow_n2,
-# релаксация 0,1, CFL ref, 10 сечений; сетка bl 10 мкм x 1,2 x 15 без зазора; потолок 15 000; критерии v3.1). Вердикт: для полного
-# L3 постановка не годна как есть — сначала проба на 3 колёсах (--l3-v3-probe -> jobs_l3_v3_probe.json); полный L3 (все колёса
-# отбора, --l3-v3 -> jobs_l3_v3.json) — только по итогу пробы (l3_line.py merge, passed на той же постановке) и решениям владельца
-# по порогу дисбаланса 1,5 % и сетке medium (fitness.gates_full_l3 вердикта). Вход — отбор уровня 3 итога L2 (L3V3_SELECT): по
-# умолчанию v3.3 (решение 04.12, второе окно); v3.2 — флагом --l3-select v32.
+# релаксация 0,1, CFL ref, 10 сечений; сетка bl 10 мкм x 1,2 x 15 без зазора; потолок 15 000; критерии v3.2 — v3.1 с порогом
+# дисбаланса от сошедшегося эталона, 1,66 %). Вердикт: для полного L3 постановка не годна как есть — сначала проба на 3 колёсах
+# (--l3-v3-probe -> jobs_l3_v3_probe.json); полный L3 (все колёса отбора, --l3-v3 -> jobs_l3_v3.json) — только по итогу пробы
+# (l3_line.py merge, passed на той же постановке) и решениям владельца по порогу дисбаланса v3.2 и сетке medium
+# (fitness.gates_full_l3 вердикта). Вход — отбор уровня 3 итога L2 (L3V3_SELECT): по умолчанию v3.3 (решение 04.12, второе окно);
+# v3.2 — флагом --l3-select v32 (здесь v3.2 — версия итога L2, не критериев SU2).
 L3V3 = dict(cases=f"{REL}/aws/l2_v31/l2_cases_KV-3_m3900_v31.json",
             verdict="routes/gtu/platform/su2/su2_v3_verdict.json", out_probe="jobs_l3_v3_probe.json", out_full="jobs_l3_v3.json",
             probe_results=f"{REL}/aws/l3_v3/l3_v3_probe_results.json", full_results=f"{REL}/aws/l3_v3/l3_v3_results.json")
@@ -1204,7 +1206,8 @@ L3V3_MESH_K = 3.0              # запас ко времени сетки на 
 L3V3_LEDGER = ("2026-12-03", "2026-12-04T12:00:00")       # окно журнала раннера для цен и потерь спота eu-north-1 (смета воспроизводима)
 L3V3_PROBE_RULE = ("3 колеса разной трудности из отбора: (1) первая ступень лучшего по уровню 1 варианта; (2) наибольшее M1t "
                    "(трансзвуковой вход); (3) наименьшее b2/D2 (узкий выход); совпадение — следующее по тому же признаку")
-L3V3_DECISIONS = (("threshold", "--decision-threshold", "принять порог дисбаланса v3.1 1,5 % (вместо 0,5 % v3) для полного L3"),
+L3V3_DECISIONS = (("threshold", "--decision-threshold", "порог дисбаланса v3.2 1,66 % (наибольший дисбаланс венца сошедшегося "
+                                                        "эталона x 1,1; решение 04.12 вечер, заменяет 1,5 % v3.1) для полного L3"),
                   ("mesh_medium", "--decision-mesh-medium", "сетка medium (сеточная сходимость дисбаланса) — до или после полного L3"))
 
 
@@ -1404,6 +1407,7 @@ def l3v3_doc(stages, kind, wheels, picked=None, probe_results=None, selection=No
     if miss:
         raise SystemExit(f"нет замера узлов сетки (L3V3_NODES): {miss} - l3_line.py mesh")
     sel = selection or l3v3_selection()
+    imb_tol = setup["criteria_thresholds"]["imb_tol"]
     strat = FS.build_strategy_v3(dict(setup["levels"]), {}, {"base_load": L3V3_PFRACS[0], "iter_cap": setup["iter_cap"]})
     launches, l_typ = MJ3.launches(strat), len(strat["steps"])
     files = {f: _sha_rel(f) for f in L3V3_CODE + (L3V3["verdict"], L3V3["cases"])}
@@ -1439,7 +1443,8 @@ def l3v3_doc(stages, kind, wheels, picked=None, probe_results=None, selection=No
                                  "расчётной точки; перебор 7edd считал одну долю 0,75"),
                    np=L3V3_NP),
         setup=dict(combo=setup["combo"], levels=setup["levels"], mesh=setup["mesh"], iter_cap=setup["iter_cap"], stop=setup["stop"],
-                   criteria=setup["criteria"], launches_max=launches, steps=[x["name"] for x in strat["steps"]],
+                   criteria=setup["criteria"], criteria_version=setup.get("criteria_version"), imb_tol=imb_tol,
+                   imb_tol_provenance=_imb_tol_basis(vd), launches_max=launches, steps=[x["name"] for x in strat["steps"]],
                    eta_bias_pp_kv3=vd["eta_bias_first_order"].get("kv3_stage1", {}).get("d_eta_pp_range")),
         verdict_fitness=dict(full_l3=fit["full_l3"], probe=fit["probe"], reasons=fit["reasons"],
                              fixes=[dict(id=x["id"], status=x["status"]) for x in fit["fixes"]],
@@ -1458,16 +1463,27 @@ def l3v3_doc(stages, kind, wheels, picked=None, probe_results=None, selection=No
         doc["probe"] = dict(rule=L3V3_PROBE_RULE, picked=[dict(stage=p["stage"], variant=p["variant"], why=p["why"], pr_1d=p["pr_1d"],
                                                                m1t=p["m1t"], b2_d2=round(p["b2_d2"], 4), double_sided=p["double_sided"])
                                                           for p in picked or []],
-                            pass_rule=("колесо: сетка; v3.1 success >= 4 из 8 точек, подряд по давлению >= 3; расход одномерной модели "
-                                       "внутри линии (l3_line.probe_pass); проба пройдена - все 3 колеса (merge passed)"),
-                            checks_not=("проба судит по v3.1 с тем же порогом дисбаланса 1,5 %: она проверяет, что порог держится на "
-                                        "новых колёсах, но не что дисбаланс - погрешность сетки (это сетка medium)"))
+                            pass_rule=(f"колесо: сетка; все точки оценены {setup.get('criteria_version')}; success >= 4 из 8 точек, "
+                                       "подряд по давлению >= 3; расход одномерной модели внутри линии (l3_line.probe_pass); проба "
+                                       "пройдена - все 3 колеса (merge passed)"),
+                            checks_not=(f"проба судит по {setup.get('criteria_version')} с тем же порогом дисбаланса {_pct(imb_tol)} %: "
+                                        "она проверяет, что порог держится на новых колёсах, но не что дисбаланс - погрешность сетки "
+                                        "(это сетка medium)"))
+        e5 = (vd.get("v32") or {}).get("etalon_step05") or {}
         doc["gates"] = dict(
-            etalon_v31=dict(ok=None, check=("до запуска: шаг 0.5 по v3.1 - эталон шага 0 по истории с S3 (criteria_v3.py etalon, блок "
-                                            "v31): ворота - v31.gate.ok, то есть вердикт success, imbalance_rows_le_1p5pct is True "
-                                            "(пары MassFlowIn_k/Out_k каждого венца за 500 итераций <= 1,5 %) и венцов >= 2; пар "
-                                            "нет - not_checked, ворота закрыты; сессия с ключами, без машин"),
-                            why="лестница доверия: критерий v3.1 сначала проверяется на сошедшемся эталоне"),
+            etalon_v32=dict(ok=None, check=(f"до запуска: шаг 0.5 по {setup.get('criteria_version')} - эталон шага 0 по истории с S3 "
+                                            "(повтор criteria_v3.py etalon, блок v32): ворота - v32.gate.ok, то есть вердикт success, "
+                                            "imbalance_rows_le_tol is True (пары MassFlowIn_k/Out_k каждого венца за 500 итераций <= "
+                                            f"{_pct(imb_tol)} %) и венцов >= 2; пар нет - not_checked, ворота закрыты; сессия с "
+                                            "ключами, без машин"),
+                            expected=("по числам шага 0.5 v3.1 (венцы " + ", ".join(f"{_pct(x, 3)} %" for x in
+                                                                               (e5.get("rows_imbalance_mean") or {}).values())
+                                      + f") - каждый венец <= {_pct(imb_tol)} %: ворота откроются (rows_within_tol "
+                                      f"{(e5.get('rows_within_tol') or {}).get('v3.2')}); подтверждает только повтор по истории"),
+                            v31_result=("шаг 0.5 по v3.1 по истории с S3: " + str((e5.get("v31_reported") or {}).get("verdict"))
+                                        + ", gate.ok " + str(((e5.get("v31_reported") or {}).get("gate") or {}).get("ok")).lower()
+                                        + " - сошедшийся эталон не прошёл порог 1,5 % (ошибка критерия) -> v3.2"),
+                            why="лестница доверия: критерий сначала проверяется на сошедшемся эталоне"),
             code=dict(ok=None, check=("закоммитить и запушить код и данные input.code_sha256 в ветку " + BRANCH +
                                       " - первая строка container_setup сверяет sha256, иначе отказ до apt")),
             plan=dict(ok=None, check="runner.py plan - код 0 (plan_check)"))
@@ -1482,6 +1498,22 @@ def l3v3_doc(stages, kind, wheels, picked=None, probe_results=None, selection=No
                             code=dict(ok=None, check="закоммитить и запушить код и данные input.code_sha256 в ветку " + BRANCH),
                             plan=dict(ok=None, check="runner.py plan - код 0 (plan_check)"))
     return doc
+
+
+def _pct(x, n=2):
+    """доля -> проценты для текста: запятая, n знаков"""
+    return f"{x * 100:.{n}f}".replace(".", ",")
+
+
+def _imb_tol_basis(vd):
+    """происхождение порога дисбаланса из вердикта (v32.provenance): правило, эталон, множитель, решение"""
+    pv = (vd.get("v32") or {}).get("provenance") or {}
+    if not pv:
+        return None
+    return dict(version=pv.get("version"), imb_tol=pv.get("imb_tol"), rule=pv.get("rule"), factor=pv.get("factor"),
+                max_row_imbalance=pv.get("max_row_imbalance"), raw=pv.get("raw"), ndigits=pv.get("ndigits"),
+                etalon_run=(pv.get("etalon") or {}).get("run_id"), rows=(pv.get("etalon") or {}).get("rows_imbalance_mean"),
+                decision=pv.get("decision"))
 
 
 def l3v3_write(doc, path, plan=True):
@@ -1843,7 +1875,8 @@ def main(argv=None):
                                                            "пробе, прошедшей ворота, и решениях владельца")
     ap.add_argument("--l3-select", default=None, choices=sorted(L3V3_SELECT),
                     help=f"--l3-v3-probe / --l3-v3: отбор уровня 3 итога L2 (по умолчанию {L3V3_SELECT_DEFAULT})")
-    ap.add_argument("--decision-threshold", default=None, help="--l3-v3: ссылка на решение владельца - порог дисбаланса 1,5 %% для полного L3")
+    ap.add_argument("--decision-threshold", default=None,
+                    help="--l3-v3: ссылка на решение владельца - порог дисбаланса v3.2 1,66 %% (эталон x 1,1) для полного L3")
     ap.add_argument("--decision-mesh-medium", default=None, help="--l3-v3: ссылка на решение владельца - сетка medium до или после полного L3")
     ap.add_argument("--probe-results", default=None, help="--l3-v3: итог пробы l3_line.py merge (по умолчанию aws/l3_v3/l3_v3_probe_results.json)")
     ap.add_argument("--out-l3", default=None, help="--l3-v3-probe / --l3-v3: путь файла задач (по умолчанию в папке узла)")

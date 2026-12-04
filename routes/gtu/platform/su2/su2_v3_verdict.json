@@ -2,20 +2,22 @@
  "title": "Вердикт SU2 v3 (прогон 20261204T031346Z-7edd): постановка для уровня 3 воронки",
  "date": "2026-12-04",
  "run_id": "20261204T031346Z-7edd",
- "status": "оценка по сводке прогона и итогу шага 0; истории с S3 не перечитывались",
+ "status": "оценка по сводке прогона и итогу шага 0; шаг 0.5 — числа венцов эталона по истории с S3 из выгрузки сессии с ключами (aws/su2_etalon_v31_*-7edd.json = criteria_v3.V32_ETALON); прочие истории с S3 не перечитывались",
  "sources": {
   "aws/su2_factorial_v3_20261204T031346Z-7edd.json": "3ff6370e354f3079a95f080cefcfef2f3939a84512a97c57889fa7ae346461b6",
   "aws/su2_etalon0_20261204T031346Z-7edd_r1.txt": "0952f34541e66a8a269de03bc97ec647def5f96dcfe470da07f236a41f528634",
-  "aws/su2_etalon0_20261204T031346Z-7edd_r2.txt": "0952f34541e66a8a269de03bc97ec647def5f96dcfe470da07f236a41f528634"
+  "aws/su2_etalon0_20261204T031346Z-7edd_r2.txt": "0952f34541e66a8a269de03bc97ec647def5f96dcfe470da07f236a41f528634",
+  "aws/su2_etalon_v31_20261204T031346Z-7edd.json": "d1f8efc7e61a5e42a289e4d3c7423ded988b67f2b52478d44f7ca44c6cddfaa6"
  },
  "code_sha256": {
-  "routes/gtu/platform/su2/su2_v3_verdict.py": "b5836da9a17354a17ec7fbd57ae97b97901b165250e89091ddcae9b92c3f4cb2",
-  "routes/gtu/platform/su2/criteria_v3.py": "1d2ca69e25926afdb6674c30c8d7b54b6f0279404d2f725969ce964fa53a1867"
+  "routes/gtu/platform/su2/su2_v3_verdict.py": "990b7f1d9fb36aeae78879c9d7706a78dee2072fcda28b2f5ee058b174bc7358",
+  "routes/gtu/platform/su2/criteria_v3.py": "fd23deb47abb0cafb1aeb42bd458638af2b8251d7bac80921b18ee7724a6d470"
  },
  "method": {
   "A_flags": "verdict_v3 и criteria_v3 строк сводки (как записал factorial_su2.merge)",
   "B_numbers": "сырые числа строк (drops, values_v3): пересчёт v3 из чисел и сверка с флагами; критерии v3.1 (criteria_v3.v31_from_numbers); эталон — числа шага 0 против регрессии TestCases",
-  "v31_rule": "v3.1: невязка — падение >= 3 порядков от опорной строки базы или останов SU2 по CONV_RESIDUAL_MINVAL (−10 шаблона); стационарность — η, π, расход на входе (и на выходе, если есть история) за 1000 итераций; дисбаланс <= 1,5 % — погрешность расхода точки, а не сходимость (порог подобран выше наблюдённого 1,08 %: проба проверяет, что он держится на новых колёсах, сетка medium — что это погрешность сетки; принять его для полного L3 — решение владельца); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v31 gate"
+  "v31_rule": "v3.1: невязка — падение >= 3 порядков от опорной строки базы или останов SU2 по CONV_RESIDUAL_MINVAL (−10 шаблона); стационарность — η, π, расход на входе (и на выходе, если есть история) за 1000 итераций; дисбаланс <= 1,5 % — погрешность расхода точки, а не сходимость (порог подобран выше наблюдённого 1,08 %: проба проверяет, что он держится на новых колёсах, сетка medium — что это погрешность сетки; принять его для полного L3 — решение владельца); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v31 gate",
+  "v32_rule": "v3.2 = v3.1 с порогом дисбаланса от эталона: 0.0166 = round(1.1 x 0.015113, 4) — наибольший дисбаланс венца сошедшегося эталона Jones (шаг 0.5 по истории с S3, 20261204T031346Z-7edd) x 1.1; порог 1,5 % v3.1 эталон не прошёл (ошибка критерия); сходимость — как в v3.1 (невязка и стационарность); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v32 gate; флаги imbalance_le_tol / imbalance_rows_le_tol, порог — в imb_tol"
  },
  "etalon_step0": {
   "files": [
@@ -104,7 +106,24 @@
   "diagnosis": "эталон сошёлся: rms[Rho] зон −19,2, −19,1 (падение от опорной строки базы 11,5, 12,2 порядка), η, π и расход на входе за последние 1000 итераций не менялись (наибольший размах 0), η_ts совпал с TestCases до 1e-04 п. п.; расход выхода, восстановленный из дисбаланса (m_вх x (1 + дисбаланс)), совпал с расходом TestCases до 2e-05 отн. Значит, дисбаланс 15,1 % — не невязка: criteria_v3 сравнивает MassFlowIn_1[1] (вход венца статора) и MassFlowOut_2[1] (выход венца колеса) — расходы одного канала двух разных венцов. Шаг у венцов разный (19 и 16 каналов, отношение 1,1875): он объясняет основную часть отношения 1,1512; остаток −3,1 % по сводке не объяснён — это гипотеза, а не доказанная причина: внутри ли венцов он, проверяют ворота шага 0.5 по истории. Шаг 0.5 v3 не пройден из-за критерия (так и предусмотрено стратегией: сошедшийся эталон без success — ошибка в критериях).",
   "v31": {
    "verdict_without_row_imbalance": "success",
-   "row_imbalance": "не проверен",
+   "row_imbalance": "по сводке не проверен (по истории с S3 — s3_history и v32.etalon_step05)",
+   "s3_history": {
+    "verdict": "reached_base",
+    "failed": [
+     "imbalance_rows_le_1p5pct"
+    ],
+    "gate": {
+     "ok": false,
+     "rows_with_pairs": 2,
+     "min_rows": 2
+    },
+    "rows_imbalance_mean": {
+     "1": 0.009759,
+     "2": 0.015113
+    },
+    "source": "criteria_v3.py etalon (блок v31) по истории шага 0 эталона с S3 — сессия с ключами AWS, 04.12.2026; выгрузка итога — export (коммит f3d6d16, повторы r1 и r2; дисбаланс венцов и between_rows — 6 знаков); residual_drop_orders — из итога той сессии, в выгрузке его нет",
+    "note": "шаг 0.5 по v3.1 не пройден из-за порога 1,5 %: венец 2 выше порога при сошедшемся эталоне — ошибка критерия -> v3.2"
+   },
    "gate": "ворота шага 0.5 пройдены только при criteria_v3.etalon_v31 gate.ok: вердикт success, imbalance_rows_le_1p5pct is True, венцов с парой MassFlowIn_k[1]/MassFlowOut_k[1] >= 2; нет пар — not_checked, ворота закрыты",
    "needs_from_s3": "history_*.csv шага 0 (оба повтора): пары столбцов MassFlowIn_k[1] и MassFlowOut_k[1] каждого венца k — criteria_v3.etalon_row_imbalance; команда: python3 routes/gtu/platform/su2/criteria_v3.py etalon --log <su2.log> --hist <history.csv> (блок v31)",
    "rule": "v3.1: невязка — падение >= 3 порядков от опорной строки базы или останов SU2 по CONV_RESIDUAL_MINVAL (−10 шаблона); стационарность — η, π, расход на входе (и на выходе, если есть история) за 1000 итераций; дисбаланс <= 1,5 % — погрешность расхода точки, а не сходимость (порог подобран выше наблюдённого 1,08 %: проба проверяет, что он держится на новых колёсах, сетка medium — что это погрешность сетки; принять его для полного L3 — решение владельца); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v31 gate"
@@ -1325,6 +1344,272 @@
    }
   }
  },
+ "v32": {
+  "thresholds": {
+   "imb_tol": 0.0166,
+   "m_out_range_rel_max": 0.001,
+   "su2_floor_log10": -10.0,
+   "su2_floor_tol": 0.005
+  },
+  "provenance": {
+   "version": "v3.2",
+   "imb_tol": 0.0166,
+   "rule": "imb_tol = round(factor x max(дисбаланс венцов сошедшегося эталона), ndigits)",
+   "etalon": {
+    "run_id": "20261204T031346Z-7edd",
+    "case": "jones",
+    "repeats": [
+     "r1",
+     "r2"
+    ],
+    "repeats_identical": true,
+    "rows_imbalance_mean": {
+     "1": 0.009759,
+     "2": 0.015113
+    },
+    "between_rows_in_next_over_out": {
+     "1->2": 1.145231
+    },
+    "residual_drop_orders": 13.6,
+    "v31": {
+     "verdict": "reached_base",
+     "failed": [
+      "imbalance_rows_le_1p5pct"
+     ],
+     "gate": {
+      "ok": false,
+      "rows_with_pairs": 2,
+      "min_rows": 2
+     }
+    },
+    "export": "routes/gtu/platform/su2/aws/su2_etalon_v31_20261204T031346Z-7edd.json",
+    "source": "criteria_v3.py etalon (блок v31) по истории шага 0 эталона с S3 — сессия с ключами AWS, 04.12.2026; выгрузка итога — export (коммит f3d6d16, повторы r1 и r2; дисбаланс венцов и between_rows — 6 знаков); residual_drop_orders — из итога той сессии, в выгрузке его нет",
+    "decision_time_rows_imbalance_mean": {
+     "1": 0.00976,
+     "2": 0.01511
+    }
+   },
+   "max_row_imbalance": 0.015113,
+   "factor": 1.1,
+   "raw": 0.0166243,
+   "ndigits": 4,
+   "rounding_delta": 2.43e-05,
+   "margin_over_etalon_max": 0.001487,
+   "replaces": {
+    "v3.1": 0.015,
+    "v3": 0.005
+   },
+   "applies_to": [
+    "ворота шага 0.5: каждый венец эталона (etalon_v32, gate.ok)",
+    "критерий точки L3 (v32_from_numbers, evaluate_run_v32; l3_line.py point)",
+    "порог полного L3 (make_jobs_l23.py --l3-v3 --decision-threshold)"
+   ],
+   "basis": "правило стратегии: сошедшийся эталон, не прошедший критерий, — ошибка критерия, а не эталона; порог 1,5 % v3.1 подобран выше наблюдённого на колёсах 7edd (1,08 %), эталон его превысил (венец 2)",
+   "decision": "решение 04.12.2026, вечер, по распоряжению владельца «Все решения принимай \"рекомендованные\", если что — завтра переделаем»: в повторном окне рекомендован вариант «По эталону +10 %», он принят; заменяет порог 1,5 % критериев v3.1 в воротах эталона (шаг 0.5) и выбранный во втором окне (день) порог 1,5 % для L3 (проба и полный L3); владелец может вернуть (routes/gtu/README.md, «Решения 04.12.2026, вечер»)",
+   "decision_time": {
+    "rows_imbalance_mean": {
+     "1": 0.00976,
+     "2": 0.01511
+    },
+    "max_row_imbalance": 0.01511,
+    "raw": 0.016621,
+    "imb_tol": 0.0166,
+    "note": "решение принято по числам итога сессии с ключами до выгрузки (5 знаков); по выгрузке (6 знаков) — тот же порог"
+   },
+   "not_proven": "порог — по одному эталону (Jones, турбина) — оценка; что дисбаланс колёс 7edd (0,52–1,08 %) — погрешность сетки, проверяет только сетка medium; ворота v3.2 на истории — повтор criteria_v3.py etalon (блок v32) до пробы"
+  },
+  "rule": "v3.2 = v3.1 с порогом дисбаланса от эталона: 0.0166 = round(1.1 x 0.015113, 4) — наибольший дисбаланс венца сошедшегося эталона Jones (шаг 0.5 по истории с S3, 20261204T031346Z-7edd) x 1.1; порог 1,5 % v3.1 эталон не прошёл (ошибка критерия); сходимость — как в v3.1 (невязка и стационарность); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v32 gate; флаги imbalance_le_tol / imbalance_rows_le_tol, порог — в imb_tol",
+  "counts": {
+   "diverged": 52,
+   "established": 8,
+   "reached_base": 4,
+   "success": 32
+  },
+  "counts_v31": {
+   "diverged": 52,
+   "established": 8,
+   "reached_base": 4,
+   "success": 32
+  },
+  "transitions_v31_to_v32": {
+   "diverged -> diverged": 52,
+   "established -> established": 8,
+   "reached_base -> reached_base": 4,
+   "success -> success": 32
+  },
+  "by_threshold": {
+   "thresholds": {
+    "v3": "0.005",
+    "v3.1": "0.015",
+    "v3.2": "0.0166"
+   },
+   "verdicts": {
+    "0.005": {
+     "diverged": 52,
+     "established": 6,
+     "reached_base": 32,
+     "success": 6
+    },
+    "0.015": {
+     "diverged": 52,
+     "established": 8,
+     "reached_base": 4,
+     "success": 32
+    },
+    "0.0166": {
+     "diverged": 52,
+     "established": 8,
+     "reached_base": 4,
+     "success": 32
+    }
+   },
+   "success": {
+    "0.005": 6,
+    "0.015": 32,
+    "0.0166": 32
+   },
+   "rows": 96,
+   "rule": "критерии v3.2 по числам строк сводки (v32_from_numbers) с порогом дисбаланса 0,5 % (v3), 1,5 % (v3.1) и порогом v3.2; прочие пороги — CRIT_V32"
+  },
+  "rows_changed_verdict": [],
+  "rows_better": 0,
+  "rows_worse": 0,
+  "rows_changed_imbalance_flag": [],
+  "winner": {
+   "v31": "c06",
+   "v32": "c06",
+   "candidates_v31": [
+    "c06",
+    "c14",
+    "c04",
+    "c15"
+   ],
+   "candidates_v32": [
+    "c06",
+    "c14",
+    "c04",
+    "c15"
+   ],
+   "same": true
+  },
+  "etalon_step05": {
+   "rows_imbalance_mean": {
+    "1": 0.009759,
+    "2": 0.015113
+   },
+   "source": "criteria_v3.py etalon (блок v31) по истории шага 0 эталона с S3 — сессия с ключами AWS, 04.12.2026; выгрузка итога — export (коммит f3d6d16, повторы r1 и r2; дисбаланс венцов и between_rows — 6 знаков); residual_drop_orders — из итога той сессии, в выгрузке его нет",
+   "export": {
+    "file": "aws/su2_etalon_v31_20261204T031346Z-7edd.json",
+    "run_id": "20261204T031346Z-7edd",
+    "case": "jones",
+    "base_iter": 500,
+    "repeats": [
+     "r1",
+     "r2"
+    ],
+    "repeats_identical": true,
+    "per_repeat": {
+     "r1": {
+      "rows_imbalance_mean": {
+       "1": 0.009759,
+       "2": 0.015113
+      },
+      "between_rows": {
+       "1->2": 1.145231
+      },
+      "verdict": "reached_base",
+      "failed": [
+       "imbalance_rows_le_1p5pct"
+      ],
+      "gate": {
+       "ok": false,
+       "rows_with_pairs": 2,
+       "min_rows": 2
+      },
+      "matches_v32_etalon": true
+     },
+     "r2": {
+      "rows_imbalance_mean": {
+       "1": 0.009759,
+       "2": 0.015113
+      },
+      "between_rows": {
+       "1->2": 1.145231
+      },
+      "verdict": "reached_base",
+      "failed": [
+       "imbalance_rows_le_1p5pct"
+      ],
+      "gate": {
+       "ok": false,
+       "rows_with_pairs": 2,
+       "min_rows": 2
+      },
+      "matches_v32_etalon": true
+     }
+    },
+    "matches": true,
+    "decision_time_rows_imbalance_mean": {
+     "1": 0.00976,
+     "2": 0.01511
+    },
+    "decision_time_is_rounding": true,
+    "decision_time_imb_tol": 0.0166,
+    "rule": "числа criteria_v3.V32_ETALON = числа выгрузки каждого повтора (дисбаланс венцов, between_rows, вердикт v3.1, не выполненные критерии, ворота); решение 04.12 вечер принято по числам итога сессии (5 знаков) — это округление выгрузки, порог тот же"
+   },
+   "rows_within_tol": {
+    "v3.1": false,
+    "v3.2": true
+   },
+   "v31_reported": {
+    "verdict": "reached_base",
+    "failed": [
+     "imbalance_rows_le_1p5pct"
+    ],
+    "gate": {
+     "ok": false,
+     "rows_with_pairs": 2,
+     "min_rows": 2
+    }
+   },
+   "v32_expected": "по числам венцов дисбаланс <= порога v3.2, прочие критерии v3.1 у эталона выполнены (v31_reported.failed — только дисбаланс): etalon_v32 даст success и gate.ok true; подтвердить повтором criteria_v3.py etalon (блок v32) по истории с S3 — до пробы",
+   "consistency": {
+    "between_rows_1_2": 1.145231,
+    "observed_out2_over_in1": 1.151194,
+    "signs": {
+     "--": {
+      "out2_over_in1": 1.116916,
+      "rel_diff": -0.0298
+     },
+     "-+": {
+      "out2_over_in1": 1.151194,
+      "rel_diff": -3.4e-07
+     },
+     "+-": {
+      "out2_over_in1": 1.138931,
+      "rel_diff": -0.0107
+     },
+     "++": {
+      "out2_over_in1": 1.173884,
+      "rel_diff": 0.0197
+     }
+    },
+    "closest": "-+",
+    "rule": "out2/in1 = (in2/out1) x (1 ± дисбаланс 1) x (1 ± дисбаланс 2) против сводки шага 0 (1 + дисбаланс v3: выход венца 2 / вход венца 1); знак «-» — выход венца меньше входа; числа выгрузки шага 0.5 — 6 знаков после запятой (округление до ~1e-6 отн.)",
+    "note": "числа венцов выгрузки шага 0.5 согласуются со сводкой шага 0 только при знаках -+: сверка двух выгрузок одного эталона (история и сводка; оценка)"
+   }
+  },
+  "rows_imbalance_between_thresholds": [
+   {
+    "label": "c09_c130_r1",
+    "imbalance_mean": 0.015448,
+    "v31": "diverged",
+    "v32": "diverged",
+    "base_iters": 212
+   }
+  ],
+  "note": "на 7edd порог v3.2 не меняет ни одного вердикта v3.1 из 96: дисбаланс сошедшихся колёс первого порядка 0,52–1,08 % ниже обоих порогов; флаг дисбаланса сменился у 0 строк; дисбаланс между 1,5 % и порогом v3.2 — у 1 строк (c09_c130_r1: diverged, база 212 итераций; окно дисбаланса 500 итераций — короче окна флаг не выполнен ни при каком пороге); меняются ворота эталона шага 0.5 (etalon_step05)"
+ },
  "order_groups": {
   "core130/first": {
    "runs": 12,
@@ -1471,6 +1756,7 @@
   }
  },
  "imbalance_evidence": {
+  "criteria": "v3.2",
   "rows": 16,
   "combos": [
    "c04",
@@ -1586,6 +1872,7 @@
   "note": "при 2 200–12 500 итерациях базы дисбаланс первого порядка стоит в узкой полосе колеса и с длиной базы не убывает. Довод слабый: корреляция — между разными сочетаниями (по одному расчёту на сочетание), а не по ходу одного расчёта; ход дисбаланса по итерациям — по историям с S3. Сильный довод — imbalance_evidence: решение остановилось (SU2 сам по −10) и не меняется, а дисбаланс стоит"
  },
  "eta_bias_first_order": {
+  "criteria": "v3.2",
   "core130": {
    "first_success": 12,
    "second_established": 0,
@@ -1634,7 +1921,7 @@
     "first_eta_mean": 0.86843,
     "rmuscl_eta_mean": 0.93956,
     "d_eta_pp": -7.11,
-    "rmuscl_v31": [
+    "rmuscl_v32": [
      "reached_base"
     ],
     "rmuscl_failed": [
@@ -1646,7 +1933,7 @@
     "first_eta_mean": 0.90118,
     "rmuscl_eta_mean": 0.91985,
     "d_eta_pp": -1.87,
-    "rmuscl_v31": [
+    "rmuscl_v32": [
      "established"
     ],
     "rmuscl_failed": [
@@ -2721,7 +3008,8 @@
   }
  ],
  "winner": {
-  "rule": "success v3.1 у обоих колёс (core130, KV-3) и обоих повторов, builder v3; наименьший худший дисбаланс (до 1e-4), затем меньше итераций на худшем колесе",
+  "rule": "success v3.2 у обоих колёс (core130, KV-3) и обоих повторов, builder v3; наименьший худший дисбаланс (до 1e-4), затем меньше итераций на худшем колесе",
+  "criteria": "v3.2",
   "candidates": [
    {
     "combo": "c06",
@@ -2904,6 +3192,7 @@
   }
  },
  "time_model": {
+  "criteria": "v3.2",
   "C_us_first_order_success": [
    6.47777,
    15.30816
@@ -2990,13 +3279,14 @@
   "base_load": "доля оценки давления выхода точки (pfrac) — у каждой точки свой разгон с нуля",
   "iter_cap": 15000,
   "stop": "NaN, потолок 15000 или останов SU2 по CONV_RESIDUAL_MINVAL -10 (шаблон impeller_passage.cfg.tpl)",
-  "criteria": "v3.1 (criteria_v3.evaluate_run_v31)",
+  "criteria": "v3.2 (criteria_v3.evaluate_run_v32; порог дисбаланса от эталона — v32.provenance)",
+  "criteria_version": "v3.2",
   "criteria_thresholds": {
    "drop_min_orders": 3.0,
    "slope_window": 1000,
    "slope_max": 0.005,
    "imb_window": 500,
-   "imb_tol": 0.015,
+   "imb_tol": 0.0166,
    "stab_window": 1000,
    "eta_range_max": 0.001,
    "pr_range_rel_max": 0.001,
@@ -3020,7 +3310,7 @@
   "reasons": [
    "строго по v3 годной постановки нет: success v3 (verdict_v3) — 6 строк из 96: с повтором — 4 (s1_jones_kv3_r1, s1_jones_kv3_r2, s1_u03_kv3_r1, s1_u03_kv3_r2; success_runs сводки), без повтора — s1_ns05_kv3_r1, s1_ns20_kv3_r1; все — шаг 1 на 50 % частоты; на полной частоте success v3 — 0",
    "эталон шага 0 сошёлся (η_ts как у TestCases до 1e-04 п. п.), но v3 дал ему reached_base: критерий дисбаланса сравнил расходы разных венцов — ошибка критерия (шаг 0.5)",
-   "первый порядок на полной частоте сошёлся до останова SU2 (−10) у c06, c14, c04, c15 на обоих колёсах и обоих повторах; провал v3 у них — только дисбаланс 0,52–1,08 % при неизменном решении (не итерационная невязка; погрешность расхода на сетке — гипотеза, её проверяет сетка medium) — по v3.1 это success",
+   "первый порядок на полной частоте сошёлся до останова SU2 (−10) у c06, c14, c04, c15 на обоих колёсах и обоих повторах; провал v3 у них — только дисбаланс 0,52–1,08 % при неизменном решении (не итерационная невязка; погрешность расхода на сетке — гипотеза, её проверяет сетка medium) — по v3.1 (1,5 %) и v3.2 (1,66 %) это success",
    "второй порядок на полной частоте: core130 — разошёлся везде; KV-3 (c11, c12) — плато невязки −4,78, дисбаланс 0,04–0,06 % — established, не success",
    "η первого порядка ниже плато второго на KV-3 на 2,6–3,2 п. п. (оценка) — числа L3 будут смещены",
    "постановка проверена на двух колёсах из перебора; на новых колёсах L3 (другие π, M1t, b2/D2) и вне расчётной точки (линия частоты до помпажа) — не проверена"
@@ -3033,13 +3323,23 @@
    },
    {
     "id": "etalon_v31",
-    "status": "нужны истории с S3 (до пробы)",
+    "status": "сделано по истории с S3 (04.12): reached_base, gate.ok false — венцы 0,976, 1,511 % при пороге 1,5 %; сошедшийся эталон не прошёл — ошибка критерия -> v3.2",
     "what": "шаг 0.5 по v3.1: пары MassFlowIn_k/Out_k каждого венца эталона за 500 итераций <= 1,5 %; ворота — criteria_v3.etalon_v31 gate.ok (success, imbalance_rows_le_1p5pct is True, венцов >= 2); пар нет — not_checked, ворота закрыты"
+   },
+   {
+    "id": "criteria_v32",
+    "status": "сделано (criteria_v3.py: CRIT_V32, v32_from_numbers, evaluate_run_v32, etalon_v32)",
+    "what": "v3.2 = v3.1 с порогом дисбаланса от эталона: 0.0166 = round(1.1 x 0.015113, 4) — наибольший дисбаланс венца сошедшегося эталона x 1,1; заменяет 1,5 % в воротах эталона и в критерии точки L3 (решение 04.12 вечер)"
+   },
+   {
+    "id": "etalon_v32",
+    "status": "по числам шага 0.5 оба венца <= порога v3.2 — ворота откроются; подтвердить повтором criteria_v3.py etalon (блок v32) по истории с S3 до пробы",
+    "what": "шаг 0.5 по v3.2: те же пары венцов, порог v3.2; ворота — criteria_v3.etalon_v32 gate.ok (success, imbalance_rows_le_tol is True, венцов >= 2)"
    },
    {
     "id": "probe",
     "status": "собрано (routes/gtu/funnel/jobs_l3_v3_probe.json)",
-    "what": "проба c06 + v3.1 на 3 колёсах L3 по 8 точкам линии частоты; ворота полного L3 в сборщике — итог пробы passed is True на той же постановке (sha256 вердикта) и тех же колёсах"
+    "what": "проба c06 + v3.2 на 3 колёсах L3 по 8 точкам линии частоты; ворота полного L3 в сборщике — итог пробы passed is True на той же постановке (sha256 вердикта) и тех же колёсах"
    },
    {
     "id": "muscl_on",
@@ -3048,25 +3348,25 @@
    },
    {
     "id": "mesh_medium",
-    "status": "не проверено; до или после полного L3 — решение владельца",
-    "what": "сеточная сходимость: coarse против medium на победителе — если дисбаланс погрешность сетки, он должен падать со сгущением; это единственная независимая проверка порога 1,5 % (проба судит по v3.1 с тем же порогом). Сборщик --l3-v3 без ссылки на решение владельца отказывает"
+    "status": "не проверено; решение владельца 04.12 — параллельно с полным L3 (jobs_su2_v3_medium.json, запущено из коммита 4a7ac5c, итога нет)",
+    "what": "сеточная сходимость: coarse против medium на победителе — если дисбаланс погрешность сетки, он должен падать со сгущением; это единственная независимая проверка, что дисбаланс колёс — погрешность сетки (проба судит по v3.2 с тем же порогом). Пакет medium судит точки по v3.1 (код закреплён sha256 коммита запуска). Сборщик --l3-v3 без ссылки на решение владельца отказывает"
    },
    {
-    "id": "threshold_1p5",
-    "status": "принять для полного L3 — решение владельца",
-    "what": "порог дисбаланса 1,5 % подобран выше наблюдённого 1,08 %: проба проверяет только, что он держится на новых колёсах (круговая проверка — тот же порог в success); смена принятого критерия стратегии (0,5 %) — решением владельца; сборщик --l3-v3 без ссылки на него отказывает"
+    "id": "threshold_v32",
+    "status": "принят решением 04.12 вечер по распоряжению владельца принимать рекомендованные варианты; владелец может вернуть",
+    "what": "порог дисбаланса v3.2 1,66 % (эталон x 1,1) заменяет 1,5 % второго окна (день) для полного L3: проба проверяет только, что он держится на новых колёсах (круговая проверка — тот же порог в success); сборщик --l3-v3 без ссылки на решение (--decision-threshold) отказывает"
    }
   ],
   "gates_full_l3": {
    "code": "make_jobs_l23.py --l3-v3: итог пробы (l3_line.py merge) passed is True; setup_sha256 итога = sha256 текущего su2_v3_verdict.json; expected итога = колёса пробы по текущему отбору; у каждого пакета sha256 постановки и заданий = текущим",
-   "owner": "решения владельца до полного L3 (ссылки — флагами --decision-threshold и --decision-mesh-medium, без них отказ): (1) принять порог дисбаланса 1,5 % для полного L3; (2) сетка medium — до или после полного L3",
-   "before_probe": "шаг 0.5 по v3.1 (etalon_v31 gate.ok) — до запуска пробы"
+   "owner": "решения владельца до полного L3 (ссылки — флагами --decision-threshold и --decision-mesh-medium, без них отказ): (1) порог дисбаланса v3.2 1,66 % (эталон x 1,1; решение 04.12 вечер, заменяет 1,5 %) для полного L3; (2) сетка medium — до или после полного L3 (решено 04.12: параллельно)",
+   "before_probe": "шаг 0.5 по v3.2 (повтор criteria_v3.py etalon по истории с S3: v32.gate.ok) — до запуска пробы"
   },
   "v3_recheck_mismatch": 0
  },
  "limitations": [
   "по сводке прогона, без историй с S3: дисбаланс, размахи и падение — уже посчитанные criteria_v3 числа; расход на выходе за окно (outflow_stable) в сводке нет — v3.1 по строкам 7edd считает его непроверенным",
-  "порог дисбаланса 1,5 % принят здесь (выше наблюдённого максимума 1,08 %) — подобран под эти данные; проба проверяет только, что он держится на новых колёсах; что дисбаланс — погрешность сетки, не проверено (mesh_medium); принять его для полного L3 — решение владельца; пороги не из документации SU2",
+  "порог дисбаланса v3.2 (1,66 %) — наибольший дисбаланс венца сошедшегося эталона Jones x 1,1, по одному эталону (оценка); числа венцов — выгрузка шага 0.5 по истории с S3 (aws/su2_etalon_v31_*-7edd.json = criteria_v3.V32_ETALON); ворота v3.2 по истории не перепроверены; проба проверяет только, что порог держится на новых колёсах; что дисбаланс колёс — погрешность сетки, не проверено (mesh_medium); порог v3.1 1,5 % был подобран под данные 7edd (выше 1,08 %); пороги не из документации SU2",
   "«дисбаланс не зависит от длины базы» — корреляция между разными сочетаниями, а не по ходу одного расчёта; ход дисбаланса по итерациям внутри расчёта — по историям с S3",
   "отношение расходов венцов эталона 1,1512 против отношения шагов 1,1875: остаток −3,1 % по сводке не объяснён (внутри венца или на смешивающей плоскости) — решают ворота шага 0.5 по истории",
   "смещение η первого порядка — против плато второго порядка (не сошедшегося до 3 порядков) на одном колесе; поправка в числа L3 не вводится",
@@ -3088,6 +3388,14 @@
    "v31_failed": [
     "no_nan",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "residual_converged"
@@ -3128,6 +3436,14 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.336918,
@@ -3158,6 +3474,11 @@
    "v3": "diverged",
    "v31": "diverged",
    "v31_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
     "no_nan",
     "residual_converged"
    ],
@@ -3194,6 +3515,11 @@
     "no_nan",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.813364,
@@ -3226,6 +3552,14 @@
    "v31_failed": [
     "no_nan",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "residual_converged"
@@ -3266,6 +3600,14 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.32684,
@@ -3296,6 +3638,11 @@
    "v3": "diverged",
    "v31": "diverged",
    "v31_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
     "no_nan",
     "residual_converged"
    ],
@@ -3332,6 +3679,11 @@
     "no_nan",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.816336,
@@ -3365,6 +3717,15 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "residual_converged"
@@ -3406,6 +3767,15 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.628164,
@@ -3436,6 +3806,12 @@
    "v3": "diverged",
    "v31": "diverged",
    "v31_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
     "no_nan",
     "pr_stable",
     "residual_converged"
@@ -3474,6 +3850,12 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -5.451535,
@@ -3504,6 +3886,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000513,
@@ -3534,6 +3918,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000452,
@@ -3564,6 +3950,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000385,
@@ -3594,6 +3982,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000664,
@@ -3624,6 +4014,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": false,
    "numbers": {
     "rho_last": -8.546782,
@@ -3654,6 +4046,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": false,
    "numbers": {
     "rho_last": -8.546635,
@@ -3684,6 +4078,12 @@
    "v3": "reached_base",
    "v31": "reached_base",
    "v31_failed": [
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "reached_base",
+   "v32_failed": [
     "eta_stable",
     "pr_stable",
     "residual_converged"
@@ -3722,6 +4122,12 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "reached_base",
+   "v32_failed": [
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -7.859118,
@@ -3752,6 +4158,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000409,
@@ -3782,6 +4190,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000606,
@@ -3812,6 +4222,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.001302,
@@ -3842,6 +4254,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.001175,
@@ -3876,6 +4290,17 @@
     "base_reached",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -3920,6 +4345,17 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -3.345909,
@@ -3953,6 +4389,16 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -3997,6 +4443,17 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.584783,
@@ -4030,6 +4487,16 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -4073,6 +4540,16 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -3.972497,
@@ -4106,6 +4583,16 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -4149,6 +4636,16 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.073005,
@@ -4182,6 +4679,16 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -4225,6 +4732,16 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.094852,
@@ -4258,6 +4775,16 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -4302,6 +4829,17 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.535806,
@@ -4335,6 +4873,16 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -4378,6 +4926,16 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.893301,
@@ -4408,6 +4966,13 @@
    "v3": "diverged",
    "v31": "diverged",
    "v31_failed": [
+    "no_nan",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
     "no_nan",
     "eta_stable",
     "pr_stable",
@@ -4448,6 +5013,13 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -5.601788,
@@ -4478,6 +5050,12 @@
    "v3": "diverged",
    "v31": "diverged",
    "v31_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
     "no_nan",
     "pr_stable",
     "residual_converged"
@@ -4516,6 +5094,12 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.392949,
@@ -4546,6 +5130,10 @@
    "v3": "established",
    "v31": "established",
    "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
     "residual_converged"
    ],
    "su2_floor": false,
@@ -4580,6 +5168,10 @@
    "v31_failed": [
     "residual_converged"
    ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.780316,
@@ -4612,6 +5204,14 @@
    "v31_failed": [
     "no_nan",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "residual_converged"
@@ -4652,6 +5252,14 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.416602,
@@ -4682,6 +5290,10 @@
    "v3": "established",
    "v31": "established",
    "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
     "residual_converged"
    ],
    "su2_floor": false,
@@ -4716,6 +5328,10 @@
    "v31_failed": [
     "residual_converged"
    ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.779815,
@@ -4746,6 +5362,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": false,
    "numbers": {
     "rho_last": -9.777363,
@@ -4776,6 +5394,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": false,
    "numbers": {
     "rho_last": -9.777369,
@@ -4806,6 +5426,10 @@
    "v3": "reached_base",
    "v31": "established",
    "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
     "residual_converged"
    ],
    "su2_floor": false,
@@ -4840,6 +5464,10 @@
    "v31_failed": [
     "residual_converged"
    ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -9.602905,
@@ -4870,6 +5498,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000046,
@@ -4900,6 +5530,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000142,
@@ -4930,6 +5562,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000156,
@@ -4960,6 +5594,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000582,
@@ -4990,6 +5626,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000202,
@@ -5020,6 +5658,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000299,
@@ -5050,6 +5690,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000191,
@@ -5080,6 +5722,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.00115,
@@ -5110,6 +5754,15 @@
    "v3": "diverged",
    "v31": "diverged",
    "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
     "no_nan",
     "residual_not_growing",
     "eta_stable",
@@ -5152,6 +5805,13 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -3.956173,
@@ -5182,6 +5842,15 @@
    "v3": "diverged",
    "v31": "diverged",
    "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
     "no_nan",
     "residual_not_growing",
     "eta_stable",
@@ -5227,6 +5896,16 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.213369,
@@ -5261,6 +5940,17 @@
     "base_reached",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -5305,6 +5995,17 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -3.376346,
@@ -5339,6 +6040,17 @@
     "base_reached",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -5383,6 +6095,17 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.838247,
@@ -5416,6 +6139,16 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -5459,6 +6192,16 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.126266,
@@ -5497,6 +6240,16 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.880673,
@@ -5530,6 +6283,16 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -5574,6 +6337,17 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.098871,
@@ -5607,6 +6381,16 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "inflow_stable",
@@ -5650,6 +6434,16 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.288641,
@@ -5687,6 +6481,15 @@
     "inflow_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.54029,
@@ -5717,6 +6520,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000613,
@@ -5747,6 +6552,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.001005,
@@ -5777,6 +6584,8 @@
    "v3": "success",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000163,
@@ -5807,6 +6616,8 @@
    "v3": "success",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.00011,
@@ -5837,6 +6648,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000924,
@@ -5867,6 +6680,8 @@
    "v3": "success",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000453,
@@ -5897,6 +6712,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.001238,
@@ -5927,6 +6744,8 @@
    "v3": "success",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000271,
@@ -5957,6 +6776,11 @@
    "v3": "reached_base",
    "v31": "reached_base",
    "v31_failed": [
+    "field_physical",
+    "residual_converged"
+   ],
+   "v32": "reached_base",
+   "v32_failed": [
     "field_physical",
     "residual_converged"
    ],
@@ -5993,6 +6817,11 @@
     "field_physical",
     "residual_converged"
    ],
+   "v32": "reached_base",
+   "v32_failed": [
+    "field_physical",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -5.066244,
@@ -6023,6 +6852,10 @@
    "v3": "established",
    "v31": "established",
    "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
     "residual_converged"
    ],
    "su2_floor": false,
@@ -6057,6 +6890,10 @@
    "v31_failed": [
     "residual_converged"
    ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -5.668298,
@@ -6087,6 +6924,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.001292,
@@ -6117,6 +6956,8 @@
    "v3": "reached_base",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000203,
@@ -6147,6 +6988,8 @@
    "v3": "success",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000287,
@@ -6177,6 +7020,8 @@
    "v3": "success",
    "v31": "success",
    "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
    "su2_floor": true,
    "numbers": {
     "rho_last": -10.000011,
@@ -6210,6 +7055,15 @@
     "no_nan",
     "residual_not_growing",
     "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
     "eta_stable",
     "pr_stable",
     "residual_converged"
@@ -6251,6 +7105,15 @@
     "pr_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -4.278883,
@@ -6285,6 +7148,12 @@
     "eta_stable",
     "residual_converged"
    ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "eta_stable",
+    "residual_converged"
+   ],
    "su2_floor": false,
    "numbers": {
     "rho_last": -5.478414,
@@ -6315,6 +7184,12 @@
    "v3": "diverged",
    "v31": "diverged",
    "v31_failed": [
+    "no_nan",
+    "eta_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
     "no_nan",
     "eta_stable",
     "residual_converged"

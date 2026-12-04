@@ -1,7 +1,8 @@
 """Линия частоты колеса уровня 3 воронки на постановке SU2 из вердикта v3 (su2_v3_verdict.json, блок l3_setup):
 сетка bl нового колеса (impeller.py custom без зазора -> bl_build.py --base), точки линии на номинальной частоте —
 каждая со своим разгоном с нуля (уровень ramp постановки, у c06 — slow_n2: p ∝ n² до доли pfrac оценки давления
-выхода), критерии v3.1 (criteria_v3.evaluate_run_v31), сводка линии и сверка с одномерной моделью.
+выхода), критерии v3.2 (criteria_v3.evaluate_run_v32: v3.1 с порогом дисбаланса от сошедшегося эталона), сводка линии
+и сверка с одномерной моделью.
 
   python3 l3_line.py mesh  --cases C --stage S --out DIR [--work W]
   python3 l3_line.py point --cases C --stage S --setup V --pfrac 0.8 --mesh-dir DIR --np 7 --time-limit T --work W --out O
@@ -13,6 +14,8 @@
 построена, 2 — нет l3_point.json у части точек, 0 — все точки записаны (сошлись они или нет — в записи).
 Точка — один расчёт factorial_su2.cmd_one (стратегия build_strategy_v3 с run.base_load = pfrac и потолком из
 постановки): та же стратегия, шаблон, сетка и останов, что у победителя перебора v3; NaN и останов — в записи.
+Вердикт точки — v3.2 (ключи verdict_v32, failed_v32, criteria_v32, criteria_version, imb_tol); записи с verdict_v31
+(история) читаются, но проба колеса требует, чтобы все точки были оценены текущими критериями (CRITERIA_VERSION).
 Числа — оценка модели: RANS одного канала, стационарно, первый порядок (смещение η — в вердикте), без зазора.
 """
 from __future__ import annotations
@@ -41,7 +44,8 @@ REL = "routes/gtu/platform/su2"
 VERDICT = os.path.join(HERE, "su2_v3_verdict.json")
 IMPELLER_KEYS = ("m", "pr", "rpm", "d2", "z", "b2", "beta2b", "d1s", "nu", "t01", "p01")   # как funnel_l2._impeller_cmd
 BL_CASE = "kv3_stage1"   # bl_build.py --base: имя файлов custom (только core130 пишет core130)
-# проба (jobs_l3_v3_probe.json): колесо проходит, если сошлось (v3.1 success) не меньше PASS_MIN_SUCCESS точек из
+CRITERIA_VERSION = "v3.2"   # критерии точки: criteria_v3.evaluate_run_v32 (порог дисбаланса CRIT_V32 — от эталона)
+# проба (jobs_l3_v3_probe.json): колесо проходит, если сошлось (v3.2 success) не меньше PASS_MIN_SUCCESS точек из
 # заданных, из них подряд по давлению — не меньше PASS_MIN_RUN, и расход одномерной модели лежит внутри расходов
 # сошедшихся точек (расчётная точка колеса интерполируется по линии); пороги приняты здесь (оценка)
 PASS_MIN_SUCCESS = 4
@@ -187,24 +191,27 @@ def point_strategy(setup: dict, pfrac: float, mj: dict) -> dict:
     return FS.build_combo_strategy(d, point_label(pfrac), mj)
 
 
-def point_record(out_dir: str, stage: str, pfrac: float, mj: dict, fact: dict | None, v31: dict | None,
+def point_record(out_dir: str, stage: str, pfrac: float, mj: dict, fact: dict | None, v32: dict | None,
                  summ: dict | None) -> dict:
-    """Итог точки: вердикт v3.1, π и η, расход канала и колеса (у двустороннего — две стороны), доля расхода
-    одномерной модели канала, итерации и время."""
+    """Итог точки: вердикт v3.2 (с порогом дисбаланса), π и η, расход канала и колеса (у двустороннего — две
+    стороны), доля расхода одномерной модели канала, итерации и время."""
+    import criteria_v3 as C3
     d1 = mj.get("d1") or {}
     n_pass = int(round(360.0 / float(mj["su2"]["periodic"]["angle_deg"])))
     sides = 2 if d1.get("double_sided") else 1
-    vals = (v31 or {}).get("values") or {}
+    vals = (v32 or {}).get("values") or {}
     m_in = vals.get("m_in_last")
     m_pass_1d = (summ or {}).get("m_passage_1d")
     rec = {"stage": stage, "pfrac": pfrac, "label": point_label(pfrac), "dir": os.path.basename(out_dir),
            "p_out_Pa": (summ or {}).get("p_base_target"),
-           "verdict_v31": (v31 or {}).get("verdict", "error"), "failed_v31": (v31 or {}).get("failed"),
-           "criteria_v31": (v31 or {}).get("criteria"), "verdict_v3": (v31 or {}).get("v3_verdict"),
+           "criteria_version": (v32 or {}).get("version", CRITERIA_VERSION),
+           "imb_tol": (v32 or {}).get("imb_tol", C3.CRIT_V32["imb_tol"]),
+           "verdict_v32": (v32 or {}).get("verdict", "error"), "failed_v32": (v32 or {}).get("failed"),
+           "criteria_v32": (v32 or {}).get("criteria"), "verdict_v3": (v32 or {}).get("v3_verdict"),
            "verdict_sweep": (fact or {}).get("verdict"), "verdict_step": (fact or {}).get("verdict_step"),
            "pr_tt": vals.get("pr_last"), "eta_tt": vals.get("eta_last"),
            "imbalance_mean": vals.get("imbalance_mean"), "rho_last": vals.get("rho_last"),
-           "drop_from_base_ref": vals.get("drop_from_base_ref"), "su2_floor": (v31 or {}).get("su2_floor"),
+           "drop_from_base_ref": vals.get("drop_from_base_ref"), "su2_floor": (v32 or {}).get("su2_floor"),
            "m_in_passage": m_in, "m_out_passage": vals.get("m_out_last"), "n_passages": n_pass, "sides": sides,
            "m_wheel": (m_in * n_pass * sides) if _fin(m_in) else None,
            "m_passage_1d": m_pass_1d, "m_frac_1d": (m_in / m_pass_1d) if _fin(m_in) and _fin(m_pass_1d) else None,
@@ -215,8 +222,23 @@ def point_record(out_dir: str, stage: str, pfrac: float, mj: dict, fact: dict | 
     return rec
 
 
-def cmd_point(a) -> int:
+def point_verdict(out_dir: str, pr_1d: float | None, field: dict | None, summ: dict, strat: dict) -> dict:
+    """Вердикт точки текущими критериями (CRITERIA_VERSION): criteria_v3.evaluate_run_v32."""
     import criteria_v3 as C3
+    return C3.evaluate_run_v32(out_dir, pr_1d, field, summ, strat)
+
+
+def point_verdict_of(r: dict) -> tuple:
+    """(версия критериев, вердикт) записи точки: v3.2 — verdict_v32; запись истории — verdict_v31 (v3.1); нет — (None,
+    None)."""
+    if "verdict_v32" in r:
+        return r.get("criteria_version") or "v3.2", r.get("verdict_v32")
+    if "verdict_v31" in r:
+        return "v3.1", r.get("verdict_v31")
+    return None, None
+
+
+def cmd_point(a) -> int:
     import factorial_su2 as FS
     import run_case as RC
     register_wheel(a.stage)
@@ -236,20 +258,20 @@ def cmd_point(a) -> int:
     fp, sp = os.path.join(a.out, "fact_record.json"), os.path.join(a.out, "sweep_summary.json")
     fact = json.load(open(fp, encoding="utf-8")) if os.path.isfile(fp) else None
     summ = json.load(open(sp, encoding="utf-8")) if os.path.isfile(sp) else None
-    v31 = None
+    v32 = None
     if summ is not None:
         try:
             strat = json.load(open(os.path.join(a.out, "strategy.json"), encoding="utf-8"))
             pr_1d = float(mj["d1"]["PR"]) if (mj.get("d1") or {}).get("PR") else None
-            v31 = C3.evaluate_run_v31(a.out, pr_1d, (fact or {}).get("field"), summ, strat)
+            v32 = point_verdict(a.out, pr_1d, (fact or {}).get("field"), summ, strat)
         except (OSError, ValueError, KeyError) as e:
-            v31 = {"verdict": "error", "error": f"{type(e).__name__}: {e}"}
-    rec = point_record(a.out, a.stage, a.pfrac, mj, fact, v31, summ)
+            v32 = {"verdict": "error", "error": f"{type(e).__name__}: {e}"}
+    rec = point_record(a.out, a.stage, a.pfrac, mj, fact, v32, summ)
     rec["cmd_one_exit"] = rc
     with open(os.path.join(a.out, "l3_point.json"), "w", encoding="utf-8") as f:
         json.dump(rec, f, ensure_ascii=False, indent=1)
-    print(f"[point] {a.stage} {point_label(a.pfrac)}: v3.1 {rec['verdict_v31']}, π {rec['pr_tt']}, η {rec['eta_tt']}, "
-          f"m {rec['m_wheel']}", flush=True)
+    print(f"[point] {a.stage} {point_label(a.pfrac)}: {rec['criteria_version']} {rec['verdict_v32']}, π {rec['pr_tt']}, "
+          f"η {rec['eta_tt']}, m {rec['m_wheel']}", flush=True)
     return 0 if fact is not None else 5
 
 
@@ -263,11 +285,12 @@ def _interp(x0, pts):
 
 
 def line_summary(points: list, stage: dict | None = None, bias_pp: list | None = None) -> dict:
-    """Линия частоты по точкам (l3_point.json): сошедшиеся (v3.1 success) по возрастанию давления, последняя
-    сошедшаяся (сторона помпажа), расчётная точка — интерполяция π и η по расходу колеса на расход одномерной модели,
-    запас по помпажу (π/ṁ последней сошедшейся к π/ṁ расчётной − 1, оценка снизу) и сверка π с одномерной моделью."""
+    """Линия частоты по точкам (l3_point.json): сошедшиеся (success критериев точки — point_verdict_of: v3.2, у
+    записей истории v3.1) по возрастанию давления, последняя сошедшаяся (сторона помпажа), расчётная точка —
+    интерполяция π и η по расходу колеса на расход одномерной модели, запас по помпажу (π/ṁ последней сошедшейся к π/ṁ
+    расчётной − 1, оценка снизу) и сверка π с одномерной моделью; criteria_versions — версии критериев точек."""
     pts = sorted(points, key=lambda r: r["pfrac"])
-    ok = [r for r in pts if r.get("verdict_v31") == "success" and _fin(r.get("m_wheel")) and _fin(r.get("pr_tt"))]
+    ok = [r for r in pts if point_verdict_of(r)[1] == "success" and _fin(r.get("m_wheel")) and _fin(r.get("pr_tt"))]
     run, best = [], []
     for r in pts:
         if r in ok:
@@ -276,16 +299,18 @@ def line_summary(points: list, stage: dict | None = None, bias_pp: list | None =
         else:
             run = []
     out = {"points": len(pts), "success": len(ok), "longest_success_run": len(best),
-           "verdicts": {r["label"]: r.get("verdict_v31") for r in pts},
-           "line": [{k: r.get(k) for k in ("pfrac", "p_out_Pa", "m_wheel", "m_frac_1d", "pr_tt", "eta_tt",
-                                          "imbalance_mean", "verdict_v31", "iters_total")} for r in pts]}
+           "criteria_versions": sorted({str(point_verdict_of(r)[0]) for r in pts}),
+           "verdicts": {r["label"]: point_verdict_of(r)[1] for r in pts},
+           "line": [dict({k: r.get(k) for k in ("pfrac", "p_out_Pa", "m_wheel", "m_frac_1d", "pr_tt", "eta_tt",
+                                                "imbalance_mean", "iters_total")},
+                         verdict=point_verdict_of(r)[1], criteria_version=point_verdict_of(r)[0]) for r in pts]}
     if not ok:
         out["note"] = "нет сошедшихся точек"
         return out
     ls = max(ok, key=lambda r: r["pfrac"])
     above = [r for r in pts if r["pfrac"] > ls["pfrac"]]
     out["last_stable"] = {"pfrac": ls["pfrac"], "m_wheel": ls["m_wheel"], "pr_tt": ls["pr_tt"], "eta_tt": ls["eta_tt"]}
-    out["first_failed_above"] = ({"pfrac": above[0]["pfrac"], "verdict_v31": above[0].get("verdict_v31")}
+    out["first_failed_above"] = ({"pfrac": above[0]["pfrac"], "verdict": point_verdict_of(above[0])[1]}
                                  if above else None)
     by_m = sorted(((r["m_wheel"], r) for r in ok), key=lambda t: t[0])
     mono = sum(1 for (ma, ra), (mb, rb) in zip(by_m, by_m[1:]) if rb["pfrac"] > ra["pfrac"])
@@ -313,15 +338,18 @@ def line_summary(points: list, stage: dict | None = None, bias_pp: list | None =
 
 
 def probe_pass(summary: dict, mesh_ok: bool) -> dict:
-    """Проба колеса: сетка построена; сошлось >= PASS_MIN_SUCCESS точек, подряд >= PASS_MIN_RUN; расход одномерной
-    модели внутри линии (расчётная точка интерполируется)."""
+    """Проба колеса: сетка построена; все точки оценены текущими критериями (CRITERIA_VERSION); сошлось >=
+    PASS_MIN_SUCCESS точек, подряд >= PASS_MIN_RUN; расход одномерной модели внутри линии (расчётная точка
+    интерполируется)."""
     chk = {"mesh_built": bool(mesh_ok),
+           "criteria_current": summary.get("criteria_versions") == [CRITERIA_VERSION],
            "success_ge_min": summary.get("success", 0) >= PASS_MIN_SUCCESS,
            "run_ge_min": summary.get("longest_success_run", 0) >= PASS_MIN_RUN,
            "design_inside_line": bool((summary.get("design") or {}).get("inside_line"))}
     return {"pass": all(chk.values()), "checks": chk,
-            "rule": (f"сетка; v3.1 success >= {PASS_MIN_SUCCESS} точек, подряд по давлению >= {PASS_MIN_RUN}; "
-                     "расход одномерной модели внутри расходов сошедшихся точек")}
+            "rule": (f"сетка; все точки оценены {CRITERIA_VERSION}; {CRITERIA_VERSION} success >= {PASS_MIN_SUCCESS} "
+                     f"точек, подряд по давлению >= {PASS_MIN_RUN}; расход одномерной модели внутри расходов "
+                     "сошедшихся точек")}
 
 
 # ----------------------------------------------------------------------------------------------- пакет машины
