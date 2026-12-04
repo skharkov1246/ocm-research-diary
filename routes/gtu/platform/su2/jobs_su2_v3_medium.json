@@ -1,0 +1,699 @@
+{
+ "_comment": "Сеточная сходимость coarse -> medium на победителе SU2 v3 (c06, su2_v3_verdict.json l3_setup), доля давления выхода 0.75, колёса 7edd: KV-3 ступень 1 и core130 — по машине на колесо, medium (np 53) и coarse-повтор (np 8) параллельно. Решение владельца 04.12.2026 (второе окно, routes/gtu/README.md): medium — параллельно с полным L3. Раннер берёт только defaults и jobs; флаги запуска (D30): --regions eu-north-1 --retries 3. AWS не вызывался; runner.py plan — без AWS. Числа сметы и времени — оценка. Сгенерировано make_jobs_su2_medium.py; правки — в нём.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [],
+  "image": "al2023",
+  "container": "ubuntu:24.04",
+  "container_setup": [
+   "printf '%s  %s\\n' cd39fe1c6516ba69dcf80bb213a9c6050f5b020f392801c4e5b22a5cdf7f6369 routes/gtu/platform/su2/grid_medium.py 488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be routes/gtu/platform/su2/factorial_su2.py 1d2ca69e25926afdb6674c30c8d7b54b6f0279404d2f725969ce964fa53a1867 routes/gtu/platform/su2/criteria_v3.py 8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee routes/gtu/platform/su2/sweep_ramp.py eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba routes/gtu/platform/su2/run_case.py d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077 routes/gtu/platform/su2/char_points.py 92ae0f4567ad64ed185053af4a1ca6de1a46b2bb1da1980e377ec85b8ea44a0b routes/gtu/platform/su2/impeller_passage.cfg.tpl 77bbaf096d3363afff778ead05d546e9d16443084604a0b7d3b74eacbbb4b8af routes/gtu/platform/su2/install_su2.sh a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e routes/gtu/platform/geom/impeller.py 52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79 routes/gtu/platform/geom/bl_build.py 94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc routes/gtu/platform/geom/bl_inflate.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py 1c1c0b067502e838f141c8258375502d6b0b11b387ba4b453b8f54bcc089decf routes/gtu/frame3/frame3_geom.py bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37 routes/gtu/platform/su2/su2_v3_verdict.json 7943c9de7d30632b6137ad21d5e018a4db708c1ad161a963ac6c65ce1a173395 routes/gtu/gtu_explore_results.json 0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f routes/gtu/frame3/frame3_point_results.json ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c routes/gtu/platform/docker/requirements.txt | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_su2_medium.py'; exit 1; }",
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+   "python3 -m venv /opt/venv",
+   "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+   "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+   "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+   "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+   "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+  ],
+  "disk_gb": 80
+ },
+ "jobs": [
+  {
+   "name": "su2-med-kv3",
+   "max_min": 364,
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/grid_medium.py pack --wheel kv3_stage1 --runs medium:53,coarse:8 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37 --pfrac 0.75 --time-limit 17640 --job-max-min 364 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }"
+  },
+  {
+   "name": "su2-med-c130",
+   "max_min": 180,
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/grid_medium.py pack --wheel core130 --runs medium:53,coarse:8 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37 --pfrac 0.75 --time-limit 7800 --job-max-min 180 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }"
+  }
+ ],
+ "input": {
+  "setup": "routes/gtu/platform/su2/su2_v3_verdict.json",
+  "setup_sha256": "bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37",
+  "code_sha256": {
+   "routes/gtu/platform/su2/grid_medium.py": "cd39fe1c6516ba69dcf80bb213a9c6050f5b020f392801c4e5b22a5cdf7f6369",
+   "routes/gtu/platform/su2/factorial_su2.py": "488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be",
+   "routes/gtu/platform/su2/criteria_v3.py": "1d2ca69e25926afdb6674c30c8d7b54b6f0279404d2f725969ce964fa53a1867",
+   "routes/gtu/platform/su2/sweep_ramp.py": "8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee",
+   "routes/gtu/platform/su2/run_case.py": "eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba",
+   "routes/gtu/platform/su2/char_points.py": "d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077",
+   "routes/gtu/platform/su2/impeller_passage.cfg.tpl": "92ae0f4567ad64ed185053af4a1ca6de1a46b2bb1da1980e377ec85b8ea44a0b",
+   "routes/gtu/platform/su2/install_su2.sh": "77bbaf096d3363afff778ead05d546e9d16443084604a0b7d3b74eacbbb4b8af",
+   "routes/gtu/platform/geom/impeller.py": "a2213a7eb5fe8c1ca7b77dd250048e5db6772eae2dff60c07ad95015c7b4b92e",
+   "routes/gtu/platform/geom/bl_build.py": "52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79",
+   "routes/gtu/platform/geom/bl_inflate.py": "94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc",
+   "routes/gtu/gtu_explore.py": "98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b",
+   "routes/gtu/frame3/frame3_geom.py": "1c1c0b067502e838f141c8258375502d6b0b11b387ba4b453b8f54bcc089decf",
+   "routes/gtu/platform/su2/su2_v3_verdict.json": "bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37",
+   "routes/gtu/gtu_explore_results.json": "7943c9de7d30632b6137ad21d5e018a4db708c1ad161a963ac6c65ce1a173395",
+   "routes/gtu/frame3/frame3_point_results.json": "0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f",
+   "routes/gtu/platform/docker/requirements.txt": "ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c"
+  },
+  "code_check": "первая строка container_setup: sha256sum --check --strict по code_sha256 (код цепочки импорта grid_medium.py, шаблон, сборка SU2, постановка, входы колёс, requirements.txt) — при расхождении отказ до apt",
+  "need": "закоммитить и запушить в ветку claude/lucid-allen-yvps5d файлы code_sha256 в этом виде; проверка до run: git fetch origin && for f in routes/gtu/platform/su2/grid_medium.py routes/gtu/platform/su2/factorial_su2.py routes/gtu/platform/su2/criteria_v3.py routes/gtu/platform/su2/sweep_ramp.py routes/gtu/platform/su2/run_case.py routes/gtu/platform/su2/char_points.py routes/gtu/platform/su2/impeller_passage.cfg.tpl routes/gtu/platform/su2/install_su2.sh routes/gtu/platform/geom/impeller.py routes/gtu/platform/geom/bl_build.py routes/gtu/platform/geom/bl_inflate.py routes/gtu/gtu_explore.py routes/gtu/frame3/frame3_geom.py routes/gtu/platform/su2/su2_v3_verdict.json routes/gtu/gtu_explore_results.json routes/gtu/frame3/frame3_point_results.json routes/gtu/platform/docker/requirements.txt; do git show origin/claude/lucid-allen-yvps5d:$f | sha256sum; done",
+  "decision": "решение владельца 04.12.2026, второе окно (routes/gtu/README.md, «Решения 04.12.2026, второе окно»): порог дисбаланса 1,5 % для полного L3; сетка medium на колесе-победителе — параллельно с полным L3 (--decision-mesh-medium make_jobs_l23.py)"
+ },
+ "setup": {
+  "combo": "c06",
+  "levels": {
+   "turb": "sst",
+   "limiter": "nomuscl",
+   "ramp": "slow_n2",
+   "relax": "u01",
+   "cfl": "ref",
+   "nspan": "n10"
+  },
+  "iter_cap": 15000,
+  "stop": "NaN, потолок 15000 или останов SU2 по CONV_RESIDUAL_MINVAL -10 (шаблон impeller_passage.cfg.tpl)",
+  "criteria": "v3.1 (criteria_v3.evaluate_run_v31)",
+  "pfrac": 0.75,
+  "steps": [
+   "n2_01",
+   "n2_02",
+   "n2_03",
+   "n2_04",
+   "n2_05",
+   "a_hold",
+   "base"
+  ],
+  "launches_max": 17,
+  "strategy_equals_7edd": true
+ },
+ "mesh": {
+  "family": "bl (bl_build.py: тетраэдры impeller.py уровня + призматический слой на лопатке и втулке, зазор 0)",
+  "levels": {
+   "coarse": {
+    "kind": "bl",
+    "level": "coarse",
+    "impeller_level": "coarse",
+    "h0_b2": 0.3333333333333333,
+    "hb_b2": 0.14285714285714285,
+    "h1": 1e-05,
+    "growth": 1.2,
+    "layers": 15,
+    "thickness_m": 0.0007203510787293181,
+    "gap": 0.0,
+    "walls": "blade,hub"
+   },
+   "medium": {
+    "kind": "bl",
+    "level": "medium",
+    "impeller_level": "medium",
+    "h0_b2": 0.2,
+    "hb_b2": 0.08333333333333333,
+    "h1": 6.034858955620805e-06,
+    "growth": 1.120697179112416,
+    "layers": 24,
+    "thickness_m": 0.0007203510787293194,
+    "gap": 0.0,
+    "walls": "blade,hub",
+    "r_layer": 1.6570395552800956,
+    "r_tet_size": {
+     "h0": 1.6666666666666665,
+     "hb": 1.7142857142857142,
+     "mean": 1.6903085094570331
+    },
+    "layer_rule": "refine_layer(слой coarse, r_tet_size.mean)"
+   }
+  },
+  "local": {
+   "core130/coarse": {
+    "NPOIN": 214575,
+    "tet_nodes": 49965,
+    "wall_nodes": 10974,
+    "md5": "f4ac7c849c6c285be6cdd318b7c61dfa",
+    "seconds": 28.0,
+    "yplus_median": 10.09
+   },
+   "core130/medium": {
+    "NPOIN": 796153,
+    "tet_nodes": 192745,
+    "wall_nodes": 25142,
+    "md5": "549799a283902079ae8f32d2e9c235c3",
+    "seconds": 124.6,
+    "yplus_median": 6.09
+   },
+   "kv3_stage1/coarse": {
+    "NPOIN": 503667,
+    "tet_nodes": 135777,
+    "wall_nodes": 24526,
+    "md5": "1cf0922460cb9d598ab297ad7916105c",
+    "seconds": 80.1,
+    "yplus_median": 11.23
+   },
+   "kv3_stage1/medium": {
+    "NPOIN": 2190229,
+    "tet_nodes": 589813,
+    "wall_nodes": 66684,
+    "md5": "b1407f1273f52c9db7a2039ffd14c15d",
+    "seconds": 392.6,
+    "yplus_median": 6.78
+   }
+  },
+  "r_by_nodes": {
+   "kv3_stage1": 1.632,
+   "core130": 1.548
+  },
+  "r_by_region": {
+   "kv3_stage1": {
+    "measures": {
+     "nodes": 1.6322,
+     "tet_nodes": 1.6317,
+     "wall_nodes": 1.6489,
+     "layer_wall": 1.657,
+     "layer_top": 1.657
+    },
+    "lo": 1.6317,
+    "hi": 1.657,
+    "ratio_expected_p1": [
+     0.603,
+     0.613
+    ],
+    "ratio_confirm_max": 0.777,
+    "ratio_refute_min": 0.907,
+    "p_needed_for_2x": [
+     1.37,
+     1.42
+    ]
+   },
+   "core130": {
+    "measures": {
+     "nodes": 1.5481,
+     "tet_nodes": 1.5683,
+     "wall_nodes": 1.5136,
+     "layer_wall": 1.657,
+     "layer_top": 1.657
+    },
+    "lo": 1.5136,
+    "hi": 1.657,
+    "ratio_expected_p1": [
+     0.603,
+     0.661
+    ],
+    "ratio_confirm_max": 0.777,
+    "ratio_refute_min": 0.92,
+    "p_needed_for_2x": [
+     1.37,
+     1.67
+    ]
+   }
+  },
+  "r_by_size": {
+   "h0": 1.6666666666666665,
+   "hb": 1.7142857142857142,
+   "layer": 1.6570395552800956
+  },
+  "layer_rule": "слой medium — refine_layer слоя coarse: та же толщина, рост 1,2^(15/24), h1 = 10 мкм x (g_m − 1)/0,2 — шаг по нормали мельче в 1,657 раза по всей толщине слоя (у слоя bl_inflate.LEVEL_BL medium 5 мкм x 1,2 x 20 — в 2 раза у стенки и в 1,03 раза на границе слоя: ревью 04.12, п. 1)",
+  "local_source": "сборки 04.12.2026 в чистой копии HEAD 9930f59 + файлы узла (grid_medium.py mesh, один поток); coarse совпали с 7edd по md5; y+ — априорная оценка bl_inflate.y_plus_estimate по 1D-точке",
+  "mesh_s_local": {
+   "kv3_stage1/coarse": 235.0,
+   "core130/coarse": 51.0,
+   "kv3_stage1/medium": 551.0,
+   "core130/medium": 157.0
+  },
+  "mesh_k": 3.0
+ },
+ "rule": {
+  "r": "r = (N_medium / N_coarse)^(1/3), N — узлы сеток (Celik и др., 2008, J. Fluids Eng. 130: h = (V/N)^(1/3)); вердикт — на всём диапазоне r по областям (r_measures: узлы, тетраэдры, стенка ^(1/2), шаг слоя у стенки и на его границе): grid_error — p >= p_confirm при наибольшем r, not_grid_error — p < p_refute при наименьшем",
+  "r_min": 1.3,
+  "p_formal": 1.0,
+  "p_confirm": 0.5,
+  "p_refute": 0.2,
+  "gci_fs": 3.0,
+  "bc_rel_tol": 1e-06,
+  "repeat_rel_tol": 0.001,
+  "info_abs_imb": 0.005,
+  "info_ratio": 0.5,
+  "sign_floor": 0.001,
+  "why": "c06 — первый порядок (p = 1); по двум сеткам порядок известен грубо — подтверждение: p >= 0,5 (половина формального), опровержение: p < 0,2 (дисбаланс от сетки почти не зависит или растёт); вывод — только если он один на всём диапазоне r по областям (узлы, тетраэдры, стенка, слой). kv3_stage1: r 1.63–1.66, при p = 1 отношение 0.60–0.61, grid_error — <= 0.777, not_grid_error — > 0.907, «≥ 2 раз» — p >= 1.37–1.42; core130: r 1.51–1.66, при p = 1 отношение 0.60–0.66, grid_error — <= 0.777, not_grid_error — > 0.920, «≥ 2 раз» — p >= 1.37–1.67. «≤ 0,5 %» у KV-3 (coarse 0,52 %) выполняется почти без изменения, «≥ 2 раз» быстрее формального первого порядка — оба справочные. Колесо — not_checked, если хоть один уровень не сошёлся по v3.1 (кроме порога дисбаланса), граничные условия разные или сгущение какой-то области < 1,3; смена знака дисбаланса (оба > 0,1 %) — inconclusive",
+  "then": {
+   "grid_error": "дисбаланс убывает со сгущением как погрешность сетки первого порядка: порог v3.1 1,5 % на coarse обоснован как погрешность расхода точки; числа L3 на coarse несут её (дисбаланс coarse и GCI — в итоге); постановка не под подозрением",
+   "not_grid_error": "дисбаланс от сетки почти не зависит при любом r областей. Это противоречит прогонам второго порядка KV-3 c11 и c12 в 7edd (та же сетка coarse и та же постановка выхода Giles: дисбаланс 0,037–0,060 % против 0,52 % у c06, prior_evidence): сначала проверить сетку medium (слой, качество, y+) и итерационную сходимость medium, затем постановку (Giles на выходе, осреднение расхода маркеров, периодичность) — до того, как брать расходы и вердикты v3.1 полного L3",
+   "inconclusive": "убывание есть, но вывод зависит от выбора r по областям, или знак дисбаланса сменился: двух сеток мало — нужна третья (fine); порог 1,5 % остаётся решением владельца без подтверждения сеткой",
+   "not_checked": "проверка не состоялась (нет уровня, не сошёлся medium или coarse по v3.1, разные граничные условия, сгущение какой-то области меньше 1,3): разбор причины, повтор задачи"
+  }
+ },
+ "prior_evidence": {
+  "second_order_7edd": {
+   "kv3_stage1": {
+    "rows": [
+     {
+      "label": "c11_kv3_r1",
+      "verdict_v3": "established",
+      "imbalance_mean": 0.000589,
+      "pr_tt": 3.11378,
+      "eta_tt": 0.755938,
+      "iters_total": 15000
+     },
+     {
+      "label": "c11_kv3_r2",
+      "verdict_v3": "established",
+      "imbalance_mean": 0.000603,
+      "pr_tt": 3.11368,
+      "eta_tt": 0.755969,
+      "iters_total": 15000
+     },
+     {
+      "label": "c12_kv3_r1",
+      "verdict_v3": "established",
+      "imbalance_mean": 0.000374,
+      "pr_tt": 3.116819,
+      "eta_tt": 0.756021,
+      "iters_total": 15000
+     },
+     {
+      "label": "c12_kv3_r2",
+      "verdict_v3": "established",
+      "imbalance_mean": 0.000369,
+      "pr_tt": 3.116871,
+      "eta_tt": 0.756105,
+      "iters_total": 15000
+     }
+    ],
+    "combos": [
+     "c11",
+     "c12"
+    ],
+    "levels": {
+     "c11": {
+      "turb": "sa",
+      "limiter": "venkat",
+      "ramp": "ladder",
+      "relax": "r03",
+      "cfl": "ref",
+      "nspan": "n05"
+     },
+     "c12": {
+      "turb": "sa",
+      "limiter": "venkat",
+      "ramp": "slow_n2",
+      "relax": "u03",
+      "cfl": "ref5",
+      "nspan": "n10"
+     }
+    },
+    "imbalance_range": [
+     0.0003694894168042386,
+     0.0006028362083470137
+    ]
+   }
+  },
+  "note": "до счёта medium: второй порядок (c11, c12) на той же сетке coarse KV-3 и с той же постановкой выхода (Giles STATIC_PRESSURE_1D, осреднение расхода маркеров) дал дисбаланс в разы меньше c06 — довод за дискретизацию, но не доказательство: у c11 и c12 турбулентность SA, релаксация Giles 0,3, невязка лишь до −4,8 (установилось, не сошлось по v3.1); у core130 второй порядок разошёлся. Итог not_grid_error противоречил бы этому — тогда сначала под подозрением сетка medium (THEN.not_grid_error)"
+ },
+ "reference_7edd": {
+  "file": "routes/gtu/platform/su2/aws/su2_factorial_v3_20261204T031346Z-7edd.json",
+  "rows": {
+   "core130": {
+    "label": "c06_c130_r1",
+    "np": 8,
+    "itype": "c7a.16xlarge",
+    "mesh_nodes": 214575,
+    "iters_total": 4389,
+    "seconds_total": 1744.5,
+    "pr_tt": 2.9147968634060946,
+    "eta_tt": 0.6572042210789026,
+    "m_in_passage": 1.098557018,
+    "imbalance_mean": 0.009570345467879077
+   },
+   "kv3_stage1": {
+    "label": "c06_kv3_r1",
+    "np": 8,
+    "itype": "c7a.16xlarge",
+    "mesh_nodes": 503667,
+    "iters_total": 7302,
+    "seconds_total": 6543.9,
+    "pr_tt": 3.0816120938118514,
+    "eta_tt": 0.7265662756628833,
+    "m_in_passage": 1.425454988,
+    "imbalance_mean": 0.005158926904093839
+   }
+  },
+  "expect": "coarse-повтор (np 8, c7a, тот же код SU2-цепочки, что в 7edd: factorial_su2, sweep_ramp, run_case и шаблон не менялись с 9433e41) — история побитно как c06 r1 7edd (D25); иначе — π и η в 0,1 %"
+ },
+ "packs": [
+  {
+   "wheel": "kv3_stage1",
+   "job": "su2-med-kv3",
+   "runs": [
+    {
+     "level": "medium",
+     "np": 53,
+     "nodes": 2190229,
+     "eff": 0.8,
+     "iters_expected": [
+      7303,
+      14606
+     ],
+     "launch_s_model": 47.2,
+     "launch_k_sizing": 3.0,
+     "C_us_expected": [
+      15.12,
+      18.52
+     ],
+     "C_us_sizing": 22.5,
+     "s_per_iter_sizing": 0.93,
+     "run_min_expected": [
+      81.6,
+      191.9
+     ],
+     "run_min_at_cap": 237.8,
+     "run_min_sizing": 277.6,
+     "mem_gb": 28.5
+    },
+    {
+     "level": "coarse",
+     "np": 8,
+     "nodes": 503667,
+     "eff": 1.0,
+     "iters_expected": [
+      7303,
+      7303
+     ],
+     "launch_s_model": 18.6,
+     "launch_k_sizing": 1.0,
+     "C_us_expected": [
+      12.1,
+      14.82
+     ],
+     "C_us_sizing": 18.0,
+     "s_per_iter_sizing": 1.133,
+     "run_min_expected": [
+      94.9,
+      115.7
+     ],
+     "run_min_at_cap": 246.2,
+     "run_min_sizing": 293.6,
+     "mem_gb": 6.5
+    }
+   ],
+   "procs": 61,
+   "mem_gb_su2": 35.0,
+   "mesh_min_expected": 9.2,
+   "mesh_min_sizing": 27.6,
+   "time_limit_s": 17640,
+   "max_min": 364,
+   "machine_min_expected": [
+    134.1,
+    231.1
+   ],
+   "machine_min_at_cap": 285.4,
+   "machine_min_sizing": 351.6
+  },
+  {
+   "wheel": "core130",
+   "job": "su2-med-c130",
+   "runs": [
+    {
+     "level": "medium",
+     "np": 53,
+     "nodes": 796153,
+     "eff": 0.8,
+     "iters_expected": [
+      4389,
+      8778
+     ],
+     "launch_s_model": 23.5,
+     "launch_k_sizing": 3.0,
+     "C_us_expected": [
+      15.12,
+      18.52
+     ],
+     "C_us_sizing": 22.5,
+     "s_per_iter_sizing": 0.338,
+     "run_min_expected": [
+      19.4,
+      43.5
+     ],
+     "run_min_at_cap": 91.9,
+     "run_min_sizing": 109.5,
+     "mem_gb": 10.3
+    },
+    {
+     "level": "coarse",
+     "np": 8,
+     "nodes": 214575,
+     "eff": 1.0,
+     "iters_expected": [
+      4389,
+      4389
+     ],
+     "launch_s_model": 13.6,
+     "launch_k_sizing": 1.0,
+     "C_us_expected": [
+      12.1,
+      14.82
+     ],
+     "C_us_sizing": 18.0,
+     "s_per_iter_sizing": 0.483,
+     "run_min_expected": [
+      25.3,
+      30.7
+     ],
+     "run_min_at_cap": 106.5,
+     "run_min_sizing": 129.6,
+     "mem_gb": 2.8
+    }
+   ],
+   "procs": 61,
+   "mem_gb_su2": 13.1,
+   "mesh_min_expected": 2.6,
+   "mesh_min_sizing": 7.9,
+   "time_limit_s": 7800,
+   "max_min": 180,
+   "machine_min_expected": [
+    57.9,
+    76.1
+   ],
+   "machine_min_at_cap": 139.1,
+   "machine_min_sizing": 167.8
+  }
+ ],
+ "estimate": {
+  "jobs": 2,
+  "runs": 4,
+  "instance_type": "c7a.16xlarge, без запасного (D7)",
+  "launch": {
+   "regions": [
+    "eu-north-1"
+   ],
+   "retries": 3,
+   "flags": "--regions eu-north-1 --retries 3"
+  },
+  "machine_hours": {
+   "expected": [
+    3.2,
+    5.12
+   ],
+   "with_spot_losses": 6.63,
+   "at_cap": 7.08
+  },
+  "usd_expected": {
+   "total": [
+    2.5,
+    4.0
+   ],
+   "with_spot_losses": 5.2,
+   "at_cap": 5.5,
+   "rate_usd_h": 0.777,
+   "spot_price_usd_h": 0.7632,
+   "spot_price_source": "медиана спота c7a.16xlarge в eu-north-1 по журналу раннера 2026-12-03 – 2026-12-04T14:00:00 (n 114)"
+  },
+  "spot_losses": {
+   "region": "eu-north-1",
+   "lost_per_machine_h": 0.18,
+   "p_loss_per_job": [
+    0.204,
+    0.5
+   ],
+   "p_fail_all_attempts_max": 0.0625,
+   "rule": "верхняя оценка частоты потерь eu-north-1 (ledger_stats, hi); expected_with_losses"
+  },
+  "upper_bound_usd": 20.1,
+  "upper_bound_usd_all_retries": 80.5,
+  "upper_bound_rule": "раннер: (наибольший MaxPrice журнала за окно по всем регионам 2.1263 + диск 80 ГБ + IPv4) x (max_min + 10)/60 на машину; all_retries — все 4 попытки до сторожа; MaxPrice, который ставит plan для eu-north-1, — plan_max_price_usd_h",
+  "wall_clock_h": 3.9,
+  "wall_clock_rule": "машины параллельно (квота спота 448 vCPU / 64 = 7; в очереди с полным L3 — позже), верх ожидаемого времени",
+  "outputs_gb": 0.43,
+  "ledger": {
+   "path": "routes/gtu/platform/aws/ledger.jsonl",
+   "since": "2026-12-03",
+   "until": "2026-12-04T14:00:00",
+   "itype": "c7a.16xlarge",
+   "regions": {
+    "eu-north-1": {
+     "spot_usd_h": {
+      "n": 114,
+      "min": 0.6492,
+      "median": 0.7632,
+      "max": 1.0283
+     },
+     "last_by_zone": {
+      "eu-north-1a": 0.7522,
+      "eu-north-1b": 1.0283,
+      "eu-north-1c": 0.6746
+     },
+     "max_usd_h": [
+      1.1942,
+      2.1263
+     ],
+     "quota_spot_vcpu": 448,
+     "spot_machines": 114,
+     "spot_lost": 14,
+     "spot_reconciled": 30,
+     "spot_machine_h": 121.0,
+     "lost_per_machine_h": [
+      0.116,
+      0.18
+     ]
+    },
+    "us-east-1": {
+     "spot_usd_h": {
+      "n": 173,
+      "min": 0.7526,
+      "median": 0.7789,
+      "max": 0.9212
+     },
+     "last_by_zone": {
+      "us-east-1c": 0.7526,
+      "us-east-1b": 0.8733,
+      "us-east-1a": 0.9133
+     },
+     "max_usd_h": [
+      1.7297,
+      2.1263
+     ],
+     "quota_spot_vcpu": 448,
+     "spot_machines": 173,
+     "spot_lost": 30,
+     "spot_reconciled": 32,
+     "spot_machine_h": 106.4,
+     "lost_per_machine_h": [
+      0.282,
+      0.384
+     ]
+    },
+    "us-east-2": {
+     "spot_usd_h": {
+      "n": 124,
+      "min": 0.8522,
+      "median": 1.1021,
+      "max": 1.2323
+     },
+     "last_by_zone": {
+      "us-east-2c": 1.1241,
+      "us-east-2b": 0.8781,
+      "us-east-2a": 1.2323
+     },
+     "max_usd_h": [
+      2.1063,
+      2.1263
+     ],
+     "quota_spot_vcpu": 448,
+     "spot_machines": 139,
+     "spot_lost": 27,
+     "spot_reconciled": 25,
+     "spot_machine_h": 79.5,
+     "lost_per_machine_h": [
+      0.34,
+      0.5
+     ]
+    },
+    "us-west-2": {
+     "spot_usd_h": {
+      "n": 135,
+      "min": 0.9688,
+      "median": 0.9715,
+      "max": 1.7552
+     },
+     "last_by_zone": {
+      "us-west-2a": 0.9715,
+      "us-west-2d": 0.9964,
+      "us-west-2b": 1.7552
+     },
+     "max_usd_h": [
+      2.1063,
+      2.1263
+     ],
+     "quota_spot_vcpu": 448,
+     "spot_machines": 149,
+     "spot_lost": 41,
+     "spot_reconciled": 43,
+     "spot_machine_h": 82.4,
+     "lost_per_machine_h": [
+      0.498,
+      0.737
+     ]
+    }
+   }
+  },
+  "plan_max_price_usd_h": 1.234,
+  "upper_bound_usd_plan_maxprice": 11.7
+ },
+ "time_model": {
+  "C_us_winner": [
+   12.09606,
+   14.81891
+  ],
+  "C_us_at_cap": 15.30816,
+  "C_sizing_us": 18.0,
+  "eff_np_gt_8": 0.8,
+  "iter_k_medium": [
+   1.0,
+   2.0
+  ],
+  "coarse_iters_7edd": {
+   "core130": 4389,
+   "kv3_stage1": 7303
+  },
+  "launch_s": "10 с + 1.7e-05 с x узлы",
+  "aggr_min": 12.0,
+  "launch_k_medium_sizing": 3.0,
+  "rule": "t итерации = C x узлы / np (у np > 8 — C / EFF 0.8); ожидаемое — C победителя 7edd 12.1–14.8 мкс и итерации c06 на coarse (medium — x1…x2), запуски по модели; до потолка — 15000 итераций при C 15.3 мкс + запуски; срок — 15000 x C_sizing 18 мкс (/EFF) + запуски + 5 мин; у medium запуски до потолка и в сроке x3. У KV-3 срок задаёт coarse-повтор на 8 процессах: coarse-повтор до потолка — 4.1 ч, по сроку — 4.9 ч; ожидаемо он кончается на ~7302 итерациях (c06_kv3_r1 7302, c06_kv3_r2 7303), ~1.9 ч",
+  "check": "согласованность, а не проверка: C победителя взят из тех же 4 прогонов c06 7edd, с временем которых сверяется ожидаемый интервал coarse-повтора (тест); независимая проверка модели — факт этого прогона (C и запуск medium на 53 процессах) и проба L3"
+ },
+ "merge": {
+  "commands": [
+   "python3 routes/gtu/platform/su2/grid_medium.py merge --in routes/gtu/platform/aws/runs/<run_id>/su2-med-kv3 routes/gtu/platform/aws/runs/<run_id>/su2-med-c130 --setup routes/gtu/platform/su2/su2_v3_verdict.json --ref routes/gtu/platform/su2/aws/su2_factorial_v3_20261204T031346Z-7edd.json --expect kv3_stage1,core130 --out routes/gtu/platform/su2/aws/su2_grid_medium_<run_id>.json",
+   "python3 routes/gtu/platform/su2/grid_medium.py report --in routes/gtu/platform/su2/aws/su2_grid_medium_<run_id>.json"
+  ],
+  "note": "папки задач — после runner.py collect; merge пересчитывает вердикт v3.1 каждого уровня по его числам (criteria_v3.v31_from_numbers) и сравнение колеса по grid_point.json, сверяет sha256 постановки пакета и coarse-повтор со строкой 7edd; отчёт — таблица coarse/medium (дисбаланс, π, η, расход, GCI)"
+ },
+ "gates": {
+  "code": {
+   "ok": null,
+   "check": "закоммитить и запушить код и данные input.code_sha256 в ветку claude/lucid-allen-yvps5d"
+  },
+  "plan": {
+   "ok": true,
+   "check": "runner.py plan — код 0 (plan_check)"
+  },
+  "not_a_gate": "полный L3 этим не ждёт (решение владельца — параллельно): итог medium подтверждает или снимает довод, что дисбаланс — погрешность сетки"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/platform/su2/jobs_su2_v3_medium.json --assume-price 0.7632 --regions eu-north-1 --retries 3 --branch claude/lucid-allen-yvps5d --assume-zone-prices eu-north-1a=0.7522,eu-north-1b=1.0283,eu-north-1c=0.6746 --vcpu-quota-per-region eu-north-1=448",
+  "exit_code": 0,
+  "lines": [
+   "[очередь] --max-parallel не задан: 7 машин (сумма квот по регионам / 64 vCPU)",
+   "[задача] su2-med-kv3: образ al2023, контейнер ubuntu:24.04, команд container_setup: 9, 64 vCPU, сторож 364 мин",
+   "[регион] su2-med-kv3 c7a.16xlarge спот: eu-north-1 0.6746 (с запасом 0.7083)",
+   "[бюджет] su2-med-kv3 на c7a.16xlarge: израсходовано 481.18 + в работе 76.45 + пакет 0.00 + новая 7.98 (в т. ч. передача 0.20) = 565.61 из 2000.00 долл. (MaxPrice 1.2340/ч) — можно",
+   "[зоны] su2-med-kv3 c7a.16xlarge @eu-north-1: eu-north-1c 0.6746 → eu-north-1a 0.7522 → eu-north-1b 1.0283 (допущение plan); ожидается eu-north-1c по 0.6746 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.2340 и бюджет — по максимуму цены за окно",
+   "[регион] su2-med-kv3: eu-north-1, спот (волна 1)",
+   "[задача] su2-med-c130: образ al2023, контейнер ubuntu:24.04, команд container_setup: 9, 64 vCPU, сторож 180 мин",
+   "[регион] su2-med-c130 c7a.16xlarge спот: eu-north-1 0.6746 (с запасом 0.7083)",
+   "[бюджет] su2-med-c130 на c7a.16xlarge: израсходовано 481.18 + в работе 76.45 + пакет 7.98 + новая 4.15 (в т. ч. передача 0.20) = 569.76 из 2000.00 долл. (MaxPrice 1.2340/ч) — можно",
+   "[зоны] su2-med-c130 c7a.16xlarge @eu-north-1: eu-north-1c 0.6746 → eu-north-1a 0.7522 → eu-north-1b 1.0283 (допущение plan); ожидается eu-north-1c по 0.6746 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.2340 и бюджет — по максимуму цены за окно",
+   "[регион] su2-med-c130: eu-north-1, спот (волна 1)",
+   "[план] волна 1: eu-north-1 спот ×2",
+   "[план] прогноз пакета 12.13 долл. (цена спота — допущение 0.7632/ч; бюджет и MaxPrice — по максимуму по регионам)"
+  ],
+  "userdata_sizes": [
+   "\"UserData\": \"<9690 байт>\"",
+   "\"UserData\": \"<9689 байт>\""
+  ],
+  "stderr": ""
+ }
+}

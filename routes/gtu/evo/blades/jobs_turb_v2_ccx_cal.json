@@ -129,5 +129,26 @@
    "command": "export EVO_OUT=/tmp/evo_turb_v2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py rows --part 9 --n-parts 10 --n 1200 --fine 30 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   }
- ]
+ ],
+ "_guard": {
+  "cal_hash": "d55fe201066beedbf7728ca1b542ab9921794590432e0523a83a8ea17dedee48",
+  "cal_run": [
+   "20261204T031932Z-f0e5"
+  ],
+  "disk_life_margin": 1.0,
+  "model_hash": "08b898c4503d59d2b8c261799c070172617eff5522653fcc2cb447cf57512748",
+  "select_hash": "deb74be25abf24e3d2e4ce0214f8b4de51985d1b6092bcf39fc9ce870549d32d",
+  "disk_mode": "select",
+  "life_curve": "min2",
+  "life_factor": 2.0,
+  "disk_rim": "dt4",
+  "config_hash": "bbc1e7dcba86e9baa9b44b3d969dbf27348caa132406c76e62655547c72a62dc",
+  "code_hash": "1d5e021843af79e69b82ba79cef1b16c404f29948e06db63d26e0142bc7387aa",
+  "seeds_feasible": [
+   20,
+   20
+  ],
+  "dirty": [],
+  "note": "хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)"
+ }
 }
