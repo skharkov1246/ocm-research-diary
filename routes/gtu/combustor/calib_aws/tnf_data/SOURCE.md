@@ -12,3 +12,6 @@
 | LongRecordsFlameD.zip | https://tnfworkshop.org/wp-content/uploads/2019/02/LongRecordsFlameD.zip | 3670259 | 33086127def1dadcad8ce3f941821c39b56a687e5b24606f3fd02b11f9c32a58 |
 
 Состав: pmCDEF.zip — средние и пульсации (Favre/Reynolds) скаляров Sandia по z/D и оси для пламён C–F; TUD_LDV_DEF.zip — скорости LDV (TU Darmstadt) для D, E, F; LongRecordsFlameD.zip — длинные записи пламени D; SandiaPilotDoc21.pdf — описание архива.
+
+## flameD_extracted/
+Распакованные без изменений файлы пламени D для удобства: pmD.stat/* из pmCDEF.zip (средние Yave/Yfav и условные Ycnd по z/D = 1, 2, 3, 7.5, 15, 30, 45, 60, 75 и оси CL) и TUD_LDV_D.* из TUD_LDV_DEF.zip (скорости по сечениям и оси). Первоисточник — zip-архивы выше (sha256).
