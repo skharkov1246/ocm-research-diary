@@ -5,6 +5,16 @@
   python3 make_jobs_l23.py --l2-only --top50 <отбор L1> --cases <задания L2> --out-l2 jobs_l2_<метка>.json --tag <метка>
   python3 make_jobs_l23.py --l2-fea-only [--shards 10] [--machines 2] [--plan-out DIR]   # только прочность по итогам geomfea L2 v3 (4c2c)
   python3 make_jobs_l23.py --only-keys auto|r12_j3133,... [--shards 10] [--machines 1]  # повторный счёт geom+fea подмножества L2 v3.1
+  python3 make_jobs_l23.py --l3-v3-probe [--l3-select v33|v32] [--no-plan]      # уровень 3 SU2 v3: проба на 3 колёсах -> jobs_l3_v3_probe.json
+  python3 make_jobs_l23.py --l3-v3 --decision-threshold <ссылка> --decision-mesh-medium <ссылка> [--probe-results <итог пробы>]
+                                                                                 # полный уровень 3 SU2 v3 (все колёса отбора)
+
+Режимы --l3-v3-probe и --l3-v3: постановка - блок l3_setup вердикта SU2 v3 (routes/gtu/platform/su2/su2_v3_verdict.json), вход -
+отбор уровня 3 итога L2 (L3V3_SELECT: по умолчанию v3.3 - aws/l2_v31/funnel_l2_v33_thermal_results.json, summary.l3.v33; v3.2 -
+--l3-select v32) и задания L2 v3.1; задача - одно колесо, 8 точек линии частоты (routes/gtu/platform/su2/l3_line.py pack). Полный L3 -
+только при итоге пробы, прошедшем ворота l3v3_probe_gate (passed is True на текущих вердикте и заданиях, те же колёса), и со
+ссылками на решения владельца по порогу дисбаланса 1,5 % и сетке medium. jobs_l2.json, jobs_l3.json, funnel_budget.json и
+aws/RUNS.json не трогаются.
 
 Режим --only-keys: повторный счёт geom+fea уровня 2 только для вариантов списка (auto - варианты итога aws/l2_v31/funnel_l2_results.json,
 у которых колесо не построено или не записан STEP). Пишет подмножество заданий aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json (варианты
@@ -38,7 +48,7 @@ funnel_l2.py prepare текущим кодом: диск осевой ступе
 - aws/RUNS.json - прогоны AWS воронки: что сделано (run_id, расход, где результаты), что ждёт и куда класть результаты.
 Числа сметы - оценка; основа - в блоках estimate и в README узла.
 """
-import argparse, glob, hashlib, json, math, os, subprocess, sys
+import argparse, glob, hashlib, json, math, os, re, subprocess, sys
 from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1158,6 +1168,383 @@ def level3(slots):
     return doc
 
 
+# =========================================================================== уровень 3 v3: SU2 по вердикту 7edd (проба, затем полный)
+# Постановка — блок l3_setup вердикта SU2 v3 (routes/gtu/platform/su2/su2_v3_verdict.json: c06 — SST, первый порядок, slow_n2,
+# релаксация 0,1, CFL ref, 10 сечений; сетка bl 10 мкм x 1,2 x 15 без зазора; потолок 15 000; критерии v3.1). Вердикт: для полного
+# L3 постановка не годна как есть — сначала проба на 3 колёсах (--l3-v3-probe -> jobs_l3_v3_probe.json); полный L3 (все колёса
+# отбора, --l3-v3 -> jobs_l3_v3.json) — только по итогу пробы (l3_line.py merge, passed на той же постановке) и решениям владельца
+# по порогу дисбаланса 1,5 % и сетке medium (fitness.gates_full_l3 вердикта). Вход — отбор уровня 3 итога L2 (L3V3_SELECT): по
+# умолчанию v3.3 (решение 04.12, второе окно); v3.2 — флагом --l3-select v32.
+L3V3 = dict(cases=f"{REL}/aws/l2_v31/l2_cases_KV-3_m3900_v31.json",
+            verdict="routes/gtu/platform/su2/su2_v3_verdict.json", out_probe="jobs_l3_v3_probe.json", out_full="jobs_l3_v3.json",
+            probe_results=f"{REL}/aws/l3_v3/l3_v3_probe_results.json", full_results=f"{REL}/aws/l3_v3/l3_v3_results.json")
+L3V3_SELECT = {   # ключ -> (итог уровня 2, ключ отбора в summary.l3, что это)
+    "v33": (f"{REL}/aws/l2_v31/funnel_l2_v33_thermal_results.json", "v33",
+            "итог L2 v3.3: решение 04.12 (второе окно) — диск СТ сплошной, воздух за компрессором, ресурс по «минимальной x2»"),
+    "v32": (f"{REL}/aws/l2_v31/funnel_l2_v32_thermal_results.json", "v32",
+            "итог L2 v3.2: расчётное тепловое поле дисков (заменён решением 04.12 — только для сравнения)")}
+L3V3_SELECT_DEFAULT = "v33"
+L3V3_PFRACS = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2)      # доли оценки давления выхода char_points.p_out_estimate (7edd: 0,75)
+L3V3_NP = 7                                                # 8 x 7 = 56 процессов SU2 <= 61 (make_jobs_su2_v3.MAX_PROCS)
+# код, который исполняет задача: l3_line.py и всё, что он импортирует или запускает (тест test_l3: каждый модуль цепочки — в
+# пинах); gtu_explore.py — impeller.py custom берёт из него comp_stage (размеры входа колеса)
+L3V3_CODE = tuple(f"routes/gtu/platform/{x}" for x in (
+    "su2/l3_line.py", "su2/factorial_su2.py", "su2/criteria_v3.py", "su2/sweep_ramp.py", "su2/run_case.py", "su2/char_points.py",
+    "su2/impeller_passage.cfg.tpl", "geom/impeller.py", "geom/bl_build.py", "geom/bl_inflate.py")) + ("routes/gtu/gtu_explore.py",)
+# Узлы сетки bl колёс отбора: локальная сборка l3_line.py mesh (impeller.py custom, зазор 0, coarse -> bl_build.py --base, один поток)
+# 04.12.2026 по заданиям L2 v3.1 (r21_j428 и r46_j764 — отбор v3.3, той же командой; r10_j757_c2, r21_j428_c2 и r46_j764_c1
+# собраны дважды — md5 совпал); сетка на машине строится тем же кодом заново (mesh_info.json — md5 и NPOIN в итоге пакета)
+L3V3_NODES = {"r01_j131_c1": 183779, "r01_j131_c2": 152423, "r03_j456_c1": 170050, "r03_j456_c2": 228873, "r04_j3_c1": 156017,
+              "r04_j3_c2": 134781, "r08_j2187_c1": 189999, "r08_j2187_c2": 168093, "r10_j757_c1": 161853, "r10_j757_c2": 334961,
+              "r14_j422_c1": 138624, "r14_j422_c2": 312238, "r15_j152_c1": 131733, "r15_j152_c2": 154729, "r25_j1018_c1": 168022,
+              "r25_j1018_c2": 168679, "r26_j53_c1": 146527, "r26_j53_c2": 134235, "r21_j428_c1": 154011, "r21_j428_c2": 254371,
+              "r46_j764_c1": 181157, "r46_j764_c2": 181509}
+L3V3_MESH_S_MAX = 169.0        # наибольшее время сборки сетки (тетраэдры + слой) локально, с (r14_j422_c2; 3 сборки параллельно на 4 ядрах)
+L3V3_MESH_K = 3.0              # запас ко времени сетки на машине (другой процессор, оценка)
+L3V3_LEDGER = ("2026-12-03", "2026-12-04T12:00:00")       # окно журнала раннера для цен и потерь спота eu-north-1 (смета воспроизводима)
+L3V3_PROBE_RULE = ("3 колеса разной трудности из отбора: (1) первая ступень лучшего по уровню 1 варианта; (2) наибольшее M1t "
+                   "(трансзвуковой вход); (3) наименьшее b2/D2 (узкий выход); совпадение — следующее по тому же признаку")
+L3V3_DECISIONS = (("threshold", "--decision-threshold", "принять порог дисбаланса v3.1 1,5 % (вместо 0,5 % v3) для полного L3"),
+                  ("mesh_medium", "--decision-mesh-medium", "сетка medium (сеточная сходимость дисбаланса) — до или после полного L3"))
+
+
+def _su2_mods():
+    su2 = os.path.join(GTU, "platform", "su2")
+    if su2 not in sys.path:
+        sys.path.insert(0, su2)
+    import factorial_su2 as FS            # noqa: E402
+    import make_jobs_su2_v3 as MJ3        # noqa: E402
+    return FS, MJ3
+
+
+def _sha_rel(path):
+    return hashlib.sha256(open(_p(path), "rb").read()).hexdigest()
+
+
+def l3v3_selection(select=None):
+    """отбор уровня 3 итога L2: ключ L3V3_SELECT -> путь итога, ключ summary.l3, варианты (по убыванию оценки уровня 1), sha256"""
+    key = select or L3V3_SELECT_DEFAULT
+    if key not in L3V3_SELECT:
+        raise SystemExit(f"--l3-select {key!r}: есть {sorted(L3V3_SELECT)}")
+    path, l3key, what = L3V3_SELECT[key]
+    if not os.path.isfile(_p(path)):
+        raise SystemExit(f"нет итога уровня 2 {path} (отбор {key}) - сначала закоммитить итог L2")
+    res = json.load(open(_p(path), encoding="utf-8"))
+    sel = (res.get("summary", {}).get("l3") or {}).get(l3key)
+    if not sel:
+        raise SystemExit(f"{path}: нет summary.l3.{l3key}")
+    return dict(key=key, path=path, l3_key=f"summary.l3.{l3key}", what=what, variants=list(sel), sha256=_sha_rel(path))
+
+
+def l3v3_wheels(select=None, cases=None):
+    """колёса отбора уровня 3 (l3v3_selection — по убыванию оценки уровня 1) из файла заданий: ступень, вариант, место, π и M1t
+    одномерной модели, b2/D2, двусторонний вход"""
+    sel = l3v3_selection(select)["variants"]
+    doc = json.load(open(_p(cases or L3V3["cases"]), encoding="utf-8"))
+    by = {v["key"]: v for v in doc["variants"]}
+    miss = [k for k in sel if k not in by]
+    if miss:
+        raise SystemExit(f"в заданиях нет вариантов отбора L3: {miss}")
+    out = []
+    for rank, k in enumerate(sel, 1):
+        for st in by[k]["stages"]:
+            a, ml = st["args"], st.get("meanline") or {}
+            out.append(dict(stage=st["id"], variant=k, rank=rank, stage_n=st.get("stage_n"), pr_1d=ml.get("PRs"), m1t=ml.get("M1t"),
+                            u2=ml.get("U2"), b2_d2=a["b2"] / a["d2"], double_sided=bool(a.get("double_sided")), m=a["m"], rpm=a["rpm"]))
+    return out
+
+
+def l3v3_probe_pick(wheels):
+    """три колеса пробы по L3V3_PROBE_RULE"""
+    picked = []
+
+    def take(cands, why):
+        for w in cands:
+            if w["stage"] not in [p["stage"] for p in picked]:
+                picked.append(dict(w, why=why))
+                return
+    take(sorted(wheels, key=lambda w: (w["rank"], w["stage_n"])), "первая ступень лучшего по уровню 1 варианта")
+    take(sorted(wheels, key=lambda w: -(w["m1t"] or 0)), "наибольшее M1t (трансзвуковой вход)")
+    take(sorted(wheels, key=lambda w: w["b2_d2"]), "наименьшее b2/D2 (узкий выход)")
+    return picked
+
+
+def l3v3_times(nodes, setup, tm, launches, l_typ):
+    """время пакета (8 точек параллельно по L3V3_NP процессов, одна сетка; пакет — самая медленная точка): ожидаемое — C и
+    итерации победителя перебора v3 (вердикт, точка 0,75); до потолка — точка у помпажа идёт до потолка итераций при наибольшем C
+    первого порядка 7edd; срок — C_sizing и потолок итераций; сторож — загрузка + сборка SU2 + сетка + срок + агрегаты + сбор +
+    резерв выгрузки"""
+    FS, MJ3 = _su2_mods()
+    c_lo, c_hi = tm["C_us_winner"]
+    c_cap = float(tm["C_us_first_order_success"][1])
+    it_lo, it_hi = setup["iters_expected_winner"]
+    cap, csz = int(setup["iter_cap"]), float(tm["C_sizing_us"])
+    ls = MJ3.LAUNCH_S[0] + MJ3.LAUNCH_S[1] * nodes
+    lo = it_lo * c_lo * 1e-6 * nodes / L3V3_NP + l_typ * ls
+    hi = it_hi * c_hi * 1e-6 * nodes / L3V3_NP + l_typ * ls
+    at_cap = cap * c_cap * 1e-6 * nodes / L3V3_NP + launches * ls
+    lim = cap * csz * 1e-6 * nodes / L3V3_NP + launches * ls + 300
+    tl = int(math.ceil(lim / 60.0) * 60)
+    mesh_min = max(1.0, L3V3_MESH_S_MAX * L3V3_MESH_K / 60)
+    fixed = MJ3.BOOT_MIN + MJ3.SETUP_MIN + mesh_min
+    max_min = int(math.ceil(fixed + tl / 60 + MJ3.AGGR_MIN + MJ3.FINISH_MIN + MJ3.RUNNER_RESERVE_MIN + 4))
+    if max_min > 720:
+        raise SystemExit(f"сторож {max_min} мин > 720 (узлов {nodes})")
+    tail = MJ3.AGGR_MIN + MJ3.FINISH_MIN
+    return dict(nodes=nodes, run_min_expected=[round(lo / 60, 1), round(hi / 60, 1)], time_limit_s=tl, max_min=max_min,
+                machine_min_expected=[round(fixed + lo / 60 + tail, 1), round(fixed + hi / 60 + tail, 1)],
+                run_min_at_cap=round(at_cap / 60, 1), machine_min_at_cap=round(fixed + at_cap / 60 + tail, 1),
+                run_min_at_cap_sizing=round(lim / 60, 1), mesh_min=round(mesh_min, 1))
+
+
+def l3v3_command(stage, t, cases_sha, setup_sha):
+    """команда пакета: коды l3_line.py pack 4 (sha256 заданий/постановки) и 3 (сетка) - задача падает; 2 и прочее - в pack_exit.txt"""
+    FS, MJ3 = _su2_mods()
+    args = ["--cases", L3V3["cases"], "--cases-sha", cases_sha, "--setup", L3V3["verdict"], "--setup-sha", setup_sha, "--stage", stage,
+            "--pfracs", ",".join(f"{x:g}" for x in L3V3_PFRACS), "--np", str(L3V3_NP), "--time-limit", str(t["time_limit_s"]),
+            "--job-max-min", str(t["max_min"]), "--work", "\"$W\"", "--out", "\"$GTU_OUT\"", "--su2-src", "/opt/SU2-src"]
+    return "\n".join(list(MJ3.M.ENV_LINES) + ["python routes/gtu/platform/su2/l3_line.py pack " + " ".join(args)
+                                              + " > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> "
+                                                "\"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }"])
+
+
+def l3v3_estimate(packs, kind):
+    """смета по журналу раннера (eu-north-1, окно L3V3_LEDGER): медиана спота, верх MaxPrice, частота потерь (верхняя оценка) и
+    ожидаемое время с повторами (make_jobs_su2_v3.expected_with_losses); сценарий «до потолка» — в каждом пакете одна точка
+    (у помпажа) идёт до потолка итераций (пакет ждёт самую медленную точку); верхняя граница - как у раннера"""
+    FS, MJ3 = _su2_mods()
+    lg_all = MJ3.ledger_stats(since=L3V3_LEDGER[0], until=L3V3_LEDGER[1])
+    region = MJ3.LAUNCH_REGIONS[0]
+    lg = lg_all.get(region) or {}
+    price = (lg.get("spot_usd_h") or {}).get("median") or MJ3.M.PRICE_EXPECTED
+    p_upper = max((v.get("max_usd_h") or [0, 0])[1] for v in lg_all.values()) if lg_all else MJ3.M.PRICE_UPPER
+    lam = (lg.get("lost_per_machine_h") or [None, None])[1] or 0.0
+    disk_gb = MJ3.DISK_GB
+    usd_h = price + MJ3.M.IPV4_USD_H + disk_gb * MJ3.M.DISK_USD_GB_H
+    lo = sum(p["machine_min_expected"][0] for p in packs) / 60
+    hi = sum(p["machine_min_expected"][1] for p in packs) / 60
+    cap_h = sum(p["machine_min_at_cap"] for p in packs) / 60
+    losses = [MJ3.expected_with_losses(p["machine_min_expected"][1] / 60, lam) for p in packs]
+    losses_cap = [MJ3.expected_with_losses(p["machine_min_at_cap"] / 60, lam) for p in packs]
+    tot_loss = sum(x["hours"] for x in losses)
+    tot_loss_cap = sum(x["hours"] for x in losses_cap)
+    gb = sum(len(L3V3_PFRACS) * (0.01 + p["nodes"] * 13 * 8 / 1e9) for p in packs)
+    storage = gb * (MJ3.M.S3_USD_GB_MONTH + MJ3.M.EGRESS_USD_GB)
+    one = sum((p_upper + disk_gb * MJ3.M.DISK_USD_GB_H + MJ3.M.IPV4_USD_H) * (p["max_min"] + GRACE_MIN) / 60 for p in packs)
+    slots = max(1, (lg.get("quota_spot_vcpu") or 448) // 64)
+    waves = math.ceil(len(packs) / slots)
+    return dict(kind=kind, jobs=len(packs), points=len(packs) * len(L3V3_PFRACS), instance_type=f"{MJ3.ITYPE}, без запасного (D7)",
+                launch=dict(regions=[region], retries=MJ3.RETRIES, flags=f"--regions {region} --retries {MJ3.RETRIES}"),
+                machine_hours=dict(expected=[round(lo, 2), round(hi, 2)], with_spot_losses=round(tot_loss, 2)),
+                usd_expected=dict(total=[round(lo * usd_h + storage, 1), round(hi * usd_h + storage, 1)],
+                                  with_spot_losses=round(tot_loss * usd_h + storage, 1), rate_usd_h=round(usd_h, 4),
+                                  spot_price_usd_h=price,
+                                  spot_price_source=(f"медиана спота {MJ3.ITYPE} в {region} по журналу раннера {L3V3_LEDGER[0]} – {L3V3_LEDGER[1]} "
+                                                     f"(n {(lg.get('spot_usd_h') or {}).get('n')})")),
+                at_cap=dict(machine_hours=round(cap_h, 2), machine_hours_with_spot_losses=round(tot_loss_cap, 2),
+                            usd=round(cap_h * usd_h + storage, 1), usd_with_spot_losses=round(tot_loss_cap * usd_h + storage, 1),
+                            wall_clock_h=round(max(p["machine_min_at_cap"] for p in packs) / 60 * waves, 1),
+                            rule=("в каждом пакете самая медленная точка (у помпажа, доля 1,0–1,2; перебор 7edd считал только 0,75) "
+                                  "идёт до потолка 15 000 итераций при наибольшем C первого порядка 7edd (C_us_first_order_success); "
+                                  "срок задачи (C_sizing 18 мкс) это покрывает")),
+                spot_losses=dict(region=region, lost_per_machine_h=lam,
+                                 p_loss_per_job=[round(min(x["p_loss"] for x in losses), 3), round(max(x["p_loss"] for x in losses), 3)],
+                                 p_fail_all_attempts_max=round(max(x["p_fail_all"] for x in losses), 4)),
+                upper_bound_usd=round(one, 1), upper_bound_usd_all_retries=round(one * (MJ3.RETRIES + 1), 1),
+                upper_bound_rule=(f"с запасом: (наибольший MaxPrice журнала за окно по всем регионам {p_upper} + диск {disk_gb} ГБ + IPv4) x "
+                                  f"(max_min + {GRACE_MIN})/60 на машину; all_retries - все {MJ3.RETRIES + 1} попытки каждой задачи до сторожа; "
+                                  "MaxPrice, который ставит plan для eu-north-1, - plan_max_price_usd_h"),
+                wall_clock_h=round(max(p["machine_min_expected"][1] for p in packs) / 60 * waves, 1),
+                wall_clock_rule=f"машины параллельно (квота спота {lg.get('quota_spot_vcpu') or 448} vCPU / 64 = {slots}), верх ожидаемого времени",
+                outputs_gb=round(gb, 2),
+                ledger=dict(path="routes/gtu/platform/aws/ledger.jsonl", since=L3V3_LEDGER[0], until=L3V3_LEDGER[1], itype=MJ3.ITYPE,
+                            regions=lg_all),
+                usd_per_point_expected=round(hi * usd_h / max(1, len(packs) * len(L3V3_PFRACS)), 2))
+
+
+def l3v3_probe_gate(pr, wheels):
+    """ворота полного L3 по итогу пробы (l3_line.py merge): passed is True; постановка пробы (setup_sha256 итога и каждого пакета) —
+    текущий вердикт; задания (cases_sha256) — текущие; ожидались и есть колёса пробы по текущему отбору; проблем нет. Возвращает
+    список нарушений (пусто — ворота открыты)."""
+    bad = []
+    vsha, csha = _sha_rel(L3V3["verdict"]), _sha_rel(L3V3["cases"])
+    if pr.get("passed") is not True:
+        bad.append(f"passed {pr.get('passed')!r} (нужно true)")
+    if pr.get("setup_sha256") != vsha:
+        bad.append(f"постановка пробы setup_sha256 {str(pr.get('setup_sha256'))[:12]} != текущий вердикт {vsha[:12]} - вердикт "
+                   "пересобран после пробы: полный L3 на непроверенной постановке")
+    if pr.get("cases_sha256") != csha:
+        bad.append(f"задания пробы cases_sha256 {str(pr.get('cases_sha256'))[:12]} != текущие {csha[:12]}")
+    want = sorted(p["stage"] for p in l3v3_probe_pick(wheels))
+    if sorted(pr.get("expected") or []) != want:
+        bad.append(f"колёса пробы {sorted(pr.get('expected') or [])} != колёса пробы по текущему отбору {want}")
+    ws = pr.get("wheels") or {}
+    for s in want:
+        w = ws.get(s)
+        if not w:
+            bad.append(f"нет колеса пробы {s}")
+            continue
+        if not (w.get("probe") or {}).get("pass"):
+            bad.append(f"{s}: проба колеса не пройдена")
+        if w.get("setup_sha256") != vsha or w.get("cases_sha256") != csha:
+            bad.append(f"{s}: пакет считался не на текущих вердикте и заданиях (sha256)")
+    if pr.get("missing") or pr.get("problems"):
+        bad.append(f"нет {pr.get('missing')}, проблем {len(pr.get('problems') or [])}")
+    return bad
+
+
+def l3v3_doc(stages, kind, wheels, picked=None, probe_results=None, selection=None, decisions=None):
+    """файл задач уровня 3 v3: проба (kind probe) или полный (kind full); раннер берёт defaults и jobs"""
+    FS, MJ3 = _su2_mods()
+    vd = json.load(open(_p(L3V3["verdict"]), encoding="utf-8"))
+    setup, tm, fit = vd["l3_setup"], vd["time_model"], vd["fitness"]
+    if not setup:
+        raise SystemExit("вердикт SU2 v3 без l3_setup: постановки для L3 нет")
+    miss = [s for s in stages if s not in L3V3_NODES]
+    if miss:
+        raise SystemExit(f"нет замера узлов сетки (L3V3_NODES): {miss} - l3_line.py mesh")
+    sel = selection or l3v3_selection()
+    strat = FS.build_strategy_v3(dict(setup["levels"]), {}, {"base_load": L3V3_PFRACS[0], "iter_cap": setup["iter_cap"]})
+    launches, l_typ = MJ3.launches(strat), len(strat["steps"])
+    files = {f: _sha_rel(f) for f in L3V3_CODE + (L3V3["verdict"], L3V3["cases"])}
+    src = json.load(open(os.path.join(GTU, "platform", "su2", "jobs_aws_su2_kv3_v3.json"), encoding="utf-8"))["defaults"]
+    defaults = dict(src, container_setup=[code_check_cmd(files)] + list(src["container_setup"]), disk_gb=MJ3.DISK_GB)
+    tag = "l3v3p" if kind == "probe" else "l3v3"
+    packs, jobs = [], []
+    for st in stages:
+        t = l3v3_times(L3V3_NODES[st], setup, tm, launches, l_typ)
+        t.update(stage=st, job=f"{tag}-{st.replace('_', '-')}")
+        packs.append(t)
+    for t in sorted(packs, key=lambda x: -x["max_min"]):
+        jobs.append(dict(name=t["job"], max_min=t["max_min"],
+                         command=l3v3_command(t["stage"], t, files[L3V3["cases"]], files[L3V3["verdict"]])))
+    est = l3v3_estimate(packs, kind)
+    out_dir = L3V3["probe_results"] if kind == "probe" else L3V3["full_results"]
+    merge = dict(command=(f"python3 routes/gtu/platform/su2/l3_line.py merge --in {task_dirs(jobs)} --cases {L3V3['cases']} --setup "
+                          f"{L3V3['verdict']} --expect {','.join(stages)} --out {out_dir}"),
+                 note=("папки задач - после runner.py collect; линия пересчитывается по l3_point.json (второй способ) и сверяется с "
+                       "пакетом; sha256 постановки и заданий каждого пакета сверяются с текущими"))
+    doc = dict(
+        _comment=(f"Уровень 3 воронки, SU2 v3 ({'проба' if kind == 'probe' else 'полный'}): линия частоты колёс на постановке вердикта "
+                  f"SU2 v3 (su2_v3_verdict.json, l3_setup {setup['combo']}); на машину - одно колесо, {len(L3V3_PFRACS)} точек по "
+                  f"{L3V3_NP} процессов, каждая точка - свой разгон с нуля до доли pfrac оценки давления выхода. Раннер берёт только "
+                  "defaults и jobs. AWS не вызывался; runner.py plan - без AWS. Числа сметы - оценка. Сгенерировано make_jobs_l23.py "
+                  + (f"--l3-v3-probe --l3-select {sel['key']}." if kind == "probe" else f"--l3-v3 --l3-select {sel['key']}.")),
+        defaults=defaults, jobs=jobs,
+        input=dict(cases=L3V3["cases"], verdict=L3V3["verdict"], code_sha256=files,
+                   selection=dict(sel, wheels=len(wheels),
+                                  about=f"{sel['l3_key']} ({len(sel['variants'])} вариантов, {len(wheels)} колёс): {sel['what']}"),
+                   pfracs=list(L3V3_PFRACS),
+                   pfracs_about=("доли оценки давления выхода (char_points.p_out_estimate по одномерной модели колеса), а не "
+                                 "расчётной точки; перебор 7edd считал одну долю 0,75"),
+                   np=L3V3_NP),
+        setup=dict(combo=setup["combo"], levels=setup["levels"], mesh=setup["mesh"], iter_cap=setup["iter_cap"], stop=setup["stop"],
+                   criteria=setup["criteria"], launches_max=launches, steps=[x["name"] for x in strat["steps"]],
+                   eta_bias_pp_kv3=vd["eta_bias_first_order"].get("kv3_stage1", {}).get("d_eta_pp_range")),
+        verdict_fitness=dict(full_l3=fit["full_l3"], probe=fit["probe"], reasons=fit["reasons"],
+                             fixes=[dict(id=x["id"], status=x["status"]) for x in fit["fixes"]],
+                             gates_full_l3=fit.get("gates_full_l3")),
+        wheels=[dict(w, nodes=L3V3_NODES.get(w["stage"])) for w in wheels if w["stage"] in stages],
+        packs=packs, estimate=est, merge=merge,
+        time_model=dict(C_us_winner=tm["C_us_winner"], C_us_at_cap=tm["C_us_first_order_success"][1], C_sizing_us=tm["C_sizing_us"],
+                        iters_expected=setup["iters_expected_winner"], iter_cap=setup["iter_cap"], np=L3V3_NP, launches_max=launches,
+                        steps=l_typ, launch_s=f"{MJ3.LAUNCH_S[0]:g} с + {MJ3.LAUNCH_S[1]:g} с x узлы", mesh_s_local_max=L3V3_MESH_S_MAX,
+                        mesh_k=L3V3_MESH_K,
+                        rule=("пакет - самая медленная из 8 точек (общая сетка): ожидаемое - итерации и C победителя перебора v3 "
+                              "(c06: 4389–7303 итераций, 12,1–14,8 мкс) при доле 0,75; до потолка (machine_min_at_cap) - точка у "
+                              "помпажа идёт до 15 000 итераций при C 15,3 мкс; срок - потолок 15 000 x C_sizing 18 мкс"),
+                        nodes_source="L3V3_NODES - локальная сборка l3_line.py mesh 04.12.2026 (тот же код, один поток)"))
+    if kind == "probe":
+        doc["probe"] = dict(rule=L3V3_PROBE_RULE, picked=[dict(stage=p["stage"], variant=p["variant"], why=p["why"], pr_1d=p["pr_1d"],
+                                                               m1t=p["m1t"], b2_d2=round(p["b2_d2"], 4), double_sided=p["double_sided"])
+                                                          for p in picked or []],
+                            pass_rule=("колесо: сетка; v3.1 success >= 4 из 8 точек, подряд по давлению >= 3; расход одномерной модели "
+                                       "внутри линии (l3_line.probe_pass); проба пройдена - все 3 колеса (merge passed)"),
+                            checks_not=("проба судит по v3.1 с тем же порогом дисбаланса 1,5 %: она проверяет, что порог держится на "
+                                        "новых колёсах, но не что дисбаланс - погрешность сетки (это сетка medium)"))
+        doc["gates"] = dict(
+            etalon_v31=dict(ok=None, check=("до запуска: шаг 0.5 по v3.1 - эталон шага 0 по истории с S3 (criteria_v3.py etalon, блок "
+                                            "v31): ворота - v31.gate.ok, то есть вердикт success, imbalance_rows_le_1p5pct is True "
+                                            "(пары MassFlowIn_k/Out_k каждого венца за 500 итераций <= 1,5 %) и венцов >= 2; пар "
+                                            "нет - not_checked, ворота закрыты; сессия с ключами, без машин"),
+                            why="лестница доверия: критерий v3.1 сначала проверяется на сошедшемся эталоне"),
+            code=dict(ok=None, check=("закоммитить и запушить код и данные input.code_sha256 в ветку " + BRANCH +
+                                      " - первая строка container_setup сверяет sha256, иначе отказ до apt")),
+            plan=dict(ok=None, check="runner.py plan - код 0 (plan_check)"))
+        doc["full_l3_preview"] = None
+    else:
+        doc["gates"] = dict(probe=dict(ok=bool(probe_results is not None and not l3v3_probe_gate(probe_results, wheels)),
+                                       source=L3V3["probe_results"],
+                                       check=("итог пробы l3_line.py merge: passed is True, постановка и задания - текущие (sha256), "
+                                              "колёса - проба по текущему отбору (l3v3_probe_gate)")),
+                            owner={k: dict(ok=bool((decisions or {}).get(k)), decision=(decisions or {}).get(k), flag=f, what=w)
+                                   for k, f, w in L3V3_DECISIONS},
+                            code=dict(ok=None, check="закоммитить и запушить код и данные input.code_sha256 в ветку " + BRANCH),
+                            plan=dict(ok=None, check="runner.py plan - код 0 (plan_check)"))
+    return doc
+
+
+def l3v3_write(doc, path, plan=True):
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    if plan:
+        FS, MJ3 = _su2_mods()
+        est = dict(ledger=doc["estimate"]["ledger"], usd_expected=doc["estimate"]["usd_expected"])
+        doc["plan_check"] = MJ3.plan_check(path, est)
+        doc["gates"]["plan"]["ok"] = doc["plan_check"]["exit_code"] == 0
+        mps = [float(x) for ln in doc["plan_check"].get("lines") or [] for x in re.findall(r"MaxPrice ([0-9.]+)/ч", ln)]
+        if mps:                                                  # верхняя граница по MaxPrice, который ставит раннер для этого пакета
+            e, mp = doc["estimate"], max(mps)
+            e["plan_max_price_usd_h"] = mp
+            e["upper_bound_usd_plan_maxprice"] = round(sum((mp + MJ3.DISK_GB * MJ3.M.DISK_USD_GB_H + MJ3.M.IPV4_USD_H)
+                                                           * (p["max_min"] + GRACE_MIN) / 60 for p in doc["packs"]), 1)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, ensure_ascii=False, indent=1)
+    return doc
+
+
+def main_l3v3(a):
+    """--l3-v3-probe: проба на 3 колёсах (jobs_l3_v3_probe.json, с превью сметы полного L3); --l3-v3: полный L3 (все колёса отбора) -
+    только при итоге пробы, прошедшем ворота l3v3_probe_gate (--probe-results, по умолчанию aws/l3_v3/l3_v3_probe_results.json), и
+    со ссылками на решения владельца (--decision-threshold, --decision-mesh-medium); иначе отказ. Другие файлы не трогаются."""
+    sel = l3v3_selection(a.l3_select)
+    wheels = l3v3_wheels(a.l3_select)
+    if a.l3_v3:
+        dec = {k: (getattr(a, f[2:].replace("-", "_")) or "").strip() for k, f, _ in L3V3_DECISIONS}
+        nod = [f"{f} ({w})" for k, f, w in L3V3_DECISIONS if not dec[k]]
+        if nod:
+            raise SystemExit("полный L3 v3: нет ссылки на решение владельца: " + "; ".join(nod) + " - окно владельцу, а не запуск")
+        pr_path = _p(a.probe_results or L3V3["probe_results"])
+        if not os.path.isfile(pr_path):
+            raise SystemExit(f"полный L3 v3: нет итога пробы {os.path.relpath(pr_path, REPO)} - сначала проба (--l3-v3-probe), "
+                             "runner.py collect и l3_line.py merge")
+        pr = json.load(open(pr_path, encoding="utf-8"))
+        bad = l3v3_probe_gate(pr, wheels)
+        if bad:
+            raise SystemExit(f"полный L3 v3: проба не открывает ворота ({os.path.relpath(pr_path, REPO)}): " + "; ".join(bad)
+                             + " - разбор, а не запуск")
+        doc = l3v3_doc([w["stage"] for w in wheels], "full", wheels, probe_results=pr, selection=sel, decisions=dec)
+        path = a.out_l3 or os.path.join(HERE, L3V3["out_full"])
+    else:
+        picked = l3v3_probe_pick(wheels)
+        doc = l3v3_doc([p["stage"] for p in picked], "probe", wheels, picked=picked, selection=sel)
+        full = l3v3_doc([w["stage"] for w in wheels], "full", wheels, selection=sel)
+        doc["full_l3_preview"] = dict(jobs=len(full["jobs"]), estimate={k: full["estimate"][k] for k in
+                                                                        ("points", "machine_hours", "usd_expected", "at_cap",
+                                                                         "upper_bound_usd", "upper_bound_usd_all_retries",
+                                                                         "wall_clock_h")},
+                                      gate=("итог пробы проходит l3v3_probe_gate и есть решения владельца (--decision-threshold, "
+                                            "--decision-mesh-medium) -> make_jobs_l23.py --l3-v3 -> jobs_l3_v3.json"))
+        path = a.out_l3 or os.path.join(HERE, L3V3["out_probe"])
+    doc = l3v3_write(doc, path, plan=not a.no_plan)
+    e = doc["estimate"]
+    print(f"{os.path.basename(path)}: отбор {sel['key']}, {len(doc['jobs'])} задач ({', '.join(j['name'] for j in doc['jobs'])}); "
+          f"ожидаемо {e['usd_expected']['total']} долл. (с потерями спота {e['usd_expected']['with_spot_losses']}), до потолка "
+          f"{e['at_cap']['usd']}, верхняя граница {e['upper_bound_usd']} ({e['upper_bound_usd_all_retries']} со всеми повторами); "
+          f"plan: код {(doc.get('plan_check') or {}).get('exit_code')}")
+    return 0 if a.no_plan or doc["plan_check"]["exit_code"] == 0 else 1
+
+
 # =========================================================================== сводная смета
 def ledger_runs():
     rows = [json.loads(x) for x in open(os.path.join(GTU, "platform", "aws", "ledger.jsonl"), encoding="utf-8")]
@@ -1451,7 +1838,21 @@ def main(argv=None):
                          "v3.1 с колесом без кода 0 или без STEP) -> jobs_l2_v31_rerun.json и подмножество заданий")
     ap.add_argument("--rerun-results", default=None, help="--only-keys: итог уровня 2, в который сливается повтор (по умолчанию v3.1)")
     ap.add_argument("--rerun-cases-out", default=None, help="--only-keys: файл подмножества заданий (по умолчанию <задания>_rerun.json)")
+    ap.add_argument("--l3-v3-probe", action="store_true", help="уровень 3 SU2 v3: проба на 3 колёсах -> jobs_l3_v3_probe.json")
+    ap.add_argument("--l3-v3", action="store_true", help="уровень 3 SU2 v3: полный (все колёса отбора) -> jobs_l3_v3.json, только при "
+                                                           "пробе, прошедшей ворота, и решениях владельца")
+    ap.add_argument("--l3-select", default=None, choices=sorted(L3V3_SELECT),
+                    help=f"--l3-v3-probe / --l3-v3: отбор уровня 3 итога L2 (по умолчанию {L3V3_SELECT_DEFAULT})")
+    ap.add_argument("--decision-threshold", default=None, help="--l3-v3: ссылка на решение владельца - порог дисбаланса 1,5 %% для полного L3")
+    ap.add_argument("--decision-mesh-medium", default=None, help="--l3-v3: ссылка на решение владельца - сетка medium до или после полного L3")
+    ap.add_argument("--probe-results", default=None, help="--l3-v3: итог пробы l3_line.py merge (по умолчанию aws/l3_v3/l3_v3_probe_results.json)")
+    ap.add_argument("--out-l3", default=None, help="--l3-v3-probe / --l3-v3: путь файла задач (по умолчанию в папке узла)")
+    ap.add_argument("--no-plan", action="store_true", help="--l3-v3-probe / --l3-v3: без runner.py plan")
     a = ap.parse_args(argv)
+    if a.l3_v3_probe or a.l3_v3:
+        if a.l3_v3_probe and a.l3_v3:
+            raise SystemExit("--l3-v3-probe и --l3-v3 - по отдельности")
+        return main_l3v3(a)
     if a.sweep_plan:
         SWEEP_PLAN = a.sweep_plan
     if a.only_keys is not None:

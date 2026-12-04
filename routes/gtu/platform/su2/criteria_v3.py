@@ -461,7 +461,224 @@ def evaluate_etalon(log_text: str, csv_text: str, case: str, base_iter: int, cri
                  "verdict": "success" if all(v2_ok.values()) else "not_success"}
     out["note"] = ("сошедшийся эталон без success — ошибка в критериях, а не в эталоне (шаг 0.5 стратегии v3); "
                    "поле (нефизичные узлы) у эталона не проверяется")
+    out["v31"] = etalon_v31(out["v3"], h, base_iter, crit)
     return out
+
+
+# ----------------------------------------------------------------------------------------------- v3.1 (после 7edd)
+# Прогон 20261204T031346Z-7edd (su2_v3_verdict.json, README, «Вердикт v3»): критерий дисбаланса v3 смешал сходимость
+# с погрешностью измерения расхода.
+#  1) Эталон Jones сошёлся до машинного нуля (rms[Rho] −19,2 и −19,1; η, π и расход за 1000 итераций не менялись),
+#     η_ts 82,2861 % при эталоне TestCases 82,286 %, но получил reached_base: MassFlowIn_1[1] (вход статора) и
+#     MassFlowOut_2[1] (выход колеса) — расходы одного канала двух разных венцов (отношение 1,1512; выход 0,0200556 кг/с
+#     при эталоне 0,020056). Шаг венцов разный (MARKER_PERIODIC Jones_restart.cfg v8.6.0: 18,947° и 22,5° — 19 и 16
+#     каналов, отношение 1,1875): он объясняет основную часть отношения, остаток −3,1 % по сводке не объяснён (внутри
+#     венца или на смешивающей плоскости). Шаг 0.5 не пройден из-за критерия: дисбаланс эталона — внутри венца, и его
+#     проверяют ворота etalon_v31 (gate) по истории с S3.
+#  2) Колёса первого порядка (MUSCL_FLOW= NO) остановил сам SU2 по CONV_RESIDUAL_MINVAL −10, расход на входе за 1000
+#     итераций стоит до 2e-9…6e-8, а дисбаланс по узлам маркеров (Avg_Massflow, MARKER_ANALYZE) — 0,52–1,08 %; у второго
+#     порядка на плато — 0,04–0,06 %. Решение не меняется, а дисбаланс стоит — значит, это не итерационная невязка;
+#     что это погрешность расхода на сетке, проверяет только сгущение сетки (medium; не сделано). Довод «от длины базы
+#     не зависит» (c13: 12 500 итераций базы — 1,014 %, c04: 2 677 — 1,027 %) слабее: сравниваются разные сочетания.
+# v3.1: сходимость — невязка (падение >= 3 порядков от опорной строки или останов SU2 по CONV_RESIDUAL_MINVAL) и
+# стационарность (η, π, расход на входе и — по истории — на выходе за окно); дисбаланс — погрешность расхода точки с
+# санитарным порогом 1,5 %: порог выше наблюдённого максимума 1,08 %, то есть подобран под эти данные. Проба на новых
+# колёсах (jobs_l3_v3_probe.json) проверяет только, что он держится на них; принять его для полного L3 — решение
+# владельца. На данных 7edd v3.1 отличается от v3 только порогом: у всех строк у −10 падение >= 3 порядков
+# (su2_v3_verdict.json, v31.what_changed). Пороги приняты здесь, не из документации SU2.
+CRIT_V31 = dict(CRIT, imb_tol=0.015, m_out_range_rel_max=0.001, su2_floor_log10=-10.0, su2_floor_tol=0.005)
+V31_NOTE = ("v3.1: невязка — падение >= 3 порядков от опорной строки базы или останов SU2 по CONV_RESIDUAL_MINVAL "
+            "(−10 шаблона); стационарность — η, π, расход на входе (и на выходе, если есть история) за 1000 итераций; "
+            "дисбаланс <= 1,5 % — погрешность расхода точки, а не сходимость (порог подобран выше наблюдённого 1,08 %: "
+            "проба проверяет, что он держится на новых колёсах, сетка medium — что это погрешность сетки; принять его "
+            "для полного L3 — решение владельца); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — "
+            "etalon_v31 gate")
+
+
+def su2_floor(rho_last, crit: dict | None = None) -> bool:
+    """SU2 остановился сам по CONV_RESIDUAL_MINVAL: последняя строка rms[Rho] не выше порога + допуск."""
+    c = dict(CRIT_V31, **(crit or {}))
+    return bool(_fin(rho_last) and rho_last <= c["su2_floor_log10"] + c["su2_floor_tol"])
+
+
+def v31_from_numbers(n: dict, crit: dict | None = None) -> dict:
+    """Вердикт v3.1 по числам расчёта (а не по флагам v3). n: no_nan, base_reached, base_iters (окна — только внутри
+    базы: короче окна — критерий окна не выполнен, как в v3), field_bad_frac (None — не проверялось), pr_last,
+    eta_last, pr_1d (None — физичность π только > 1), drop_from_base_ref, rho_last, slope_per_100_iter, sign_ok,
+    imbalance_mean, eta_range, pr_range_rel, m_in_range_rel, m_out_range_rel (None — истории выхода нет; так у сводок
+    7edd). Возвращает критерии, вердикт и что не проверено."""
+    c = dict(CRIT_V31, **(crit or {}))
+    bi = n.get("base_iters")
+
+    def full(w):
+        return bi is None or (_fin(bi) and bi >= c[w])
+    import sweep_ramp as SW  # noqa: E402 — пороги физичности как у гейтов (PHYS)
+    ph = SW.PHYS
+    pr, eta, pr1 = n.get("pr_last"), n.get("eta_last"), n.get("pr_1d")
+    phys = bool(_fin(pr) and pr > 1.0 and (not _fin(pr1) or pr <= ph["pr_max_factor"] * pr1)
+                and _fin(eta) and ph["eta_min"] <= eta < ph["eta_max"])
+    bad = n.get("field_bad_frac")
+    floor = su2_floor(n.get("rho_last"), c)
+    d3 = n.get("drop_from_base_ref")
+    sl = n.get("slope_per_100_iter")
+    mo = n.get("m_out_range_rel")
+    crit_flags = {
+        "no_nan": bool(n.get("no_nan")),
+        "base_reached": bool(n.get("base_reached")),
+        "field_physical": None if bad is None else bool(_fin(bad) and bad <= c["field_bad_max"]),
+        "pr_eta_physical": phys,
+        "residual_converged": bool((_fin(d3) and d3 >= c["drop_min_orders"]) or floor),
+        "residual_not_growing": bool(floor or (full("slope_window") and _fin(sl) and sl <= c["slope_max"])),
+        "imbalance_le_1p5pct": bool(full("imb_window") and n.get("sign_ok") and _fin(n.get("imbalance_mean"))
+                                    and n["imbalance_mean"] <= c["imb_tol"]),
+        "eta_stable": bool(full("stab_window") and _fin(n.get("eta_range")) and n["eta_range"] <= c["eta_range_max"]),
+        "pr_stable": bool(full("stab_window") and _fin(n.get("pr_range_rel"))
+                          and n["pr_range_rel"] <= c["pr_range_rel_max"]),
+        "inflow_stable": bool(full("stab_window") and _fin(n.get("m_in_range_rel"))
+                              and n["m_in_range_rel"] <= c["m_in_range_rel_max"]),
+        "outflow_stable": None if mo is None else bool(full("stab_window") and _fin(mo)
+                                                       and mo <= c["m_out_range_rel_max"]),
+    }
+    unchecked = [k for k, v in crit_flags.items() if v is None]
+    must = [k for k, v in crit_flags.items() if v is not None and k != "residual_converged"]
+    all_but = all(crit_flags[k] for k in must)
+    if not crit_flags["no_nan"]:
+        verdict = "diverged"
+    elif not crit_flags["base_reached"]:
+        verdict = "not_base"
+    elif all_but and crit_flags["residual_converged"]:
+        verdict = "success"
+    elif all_but:
+        verdict = "established"
+    else:
+        verdict = "reached_base"
+    return {"verdict": verdict, "criteria": crit_flags, "unchecked": unchecked, "su2_floor": floor,
+            "failed": [k for k in must + ["residual_converged"] if crit_flags[k] is False], "note": V31_NOTE}
+
+
+def numbers_from_merged_row(r: dict) -> dict:
+    """Числа строки сводки factorial_su2.merge (aws/su2_factorial_v3_*.json) для v31_from_numbers: падение, последняя
+    строка, наклон, дисбаланс, размахи — из drops и values_v3; NaN — по вердикту останова (diverged/error) и записи
+    divergence; поле — доля нефизичных узлов (values.field_bad_frac), а при её отсутствии — флаг criteria_v3."""
+    v, d = r.get("values_v3") or {}, r.get("drops") or {}
+    bad = (r.get("values") or {}).get("field_bad_frac")
+    if bad is None:
+        fp = (r.get("criteria_v3") or {}).get("field_physical")
+        bad = None if fp is None else (0.0 if fp else 1.0)
+    return {"no_nan": r.get("verdict") not in ("diverged", "error") and not r.get("divergence"),
+            "base_reached": int(v.get("base_iters") or 0) > 0, "base_iters": int(v.get("base_iters") or 0),
+            "field_bad_frac": bad,
+            "pr_last": v.get("pr_last"), "eta_last": v.get("eta_last"), "pr_1d": None,
+            "drop_from_base_ref": d.get("drop_from_base_ref"), "rho_last": d.get("rho_last"),
+            "slope_per_100_iter": v.get("rms_rho_slope_per_100_iter"), "sign_ok": v.get("sign_ok_window"),
+            "imbalance_mean": v.get("imbalance_mean"), "eta_range": v.get("eta_range"),
+            "pr_range_rel": v.get("pr_range_rel"), "m_in_range_rel": v.get("m_in_range_rel"), "m_out_range_rel": None}
+
+
+def evaluate_run_v31(out_dir: str, pr_1d: float | None, field: dict | None = None, summ: dict | None = None,
+                     strat: dict | None = None, crit: dict | None = None) -> dict:
+    """Вердикт v3.1 расчёта колеса по папке выхода (истории шагов): числа — evaluate_run (v3) плюс размах расхода на
+    выходе за окно стационарности внутри base."""
+    c = dict(CRIT_V31, **(crit or {}))
+    summ = summ if summ is not None else json.load(open(os.path.join(out_dir, "sweep_summary.json"), encoding="utf-8"))
+    v3 = evaluate_run(out_dir, pr_1d, field, summ, strat)
+    s = run_series(out_dir, summ, strat)
+    b0 = s["_base_start"]
+    mo = None
+    if b0 is not None:
+        w = list(s["m_out"][b0:])
+        if len(w) >= c["stab_window"]:
+            mo = rel_range(w[-c["stab_window"]:])
+    v, d = v3.get("values") or {}, v3.get("drops") or {}
+    n = {"no_nan": v3["criteria"]["no_nan"], "base_reached": b0 is not None, "base_iters": v.get("base_iters") or 0,
+         "field_bad_frac": None if field is None else field.get("bad_frac"), "pr_last": v.get("pr_last"),
+         "eta_last": v.get("eta_last"), "pr_1d": pr_1d, "drop_from_base_ref": d.get("drop_from_base_ref"),
+         "rho_last": d.get("rho_last"), "slope_per_100_iter": v.get("rms_rho_slope_per_100_iter"),
+         "sign_ok": v.get("sign_ok_window"), "imbalance_mean": v.get("imbalance_mean"), "eta_range": v.get("eta_range"),
+         "pr_range_rel": v.get("pr_range_rel"), "m_in_range_rel": v.get("m_in_range_rel"),
+         "m_out_range_rel": mo if mo is not None else float("nan")}
+    out = v31_from_numbers(n, c)
+    out["values"] = dict(n, m_in_last=v.get("m_in_last"),
+                         m_out_last=(s["m_out"][-1] if s["m_out"] else None), base_iters=v.get("base_iters"))
+    out["v3_verdict"] = v3.get("verdict")
+    return out
+
+
+ROW_IN_RE = re.compile(r"^MassFlowIn_(\d+)\[1\]$")
+ROW_OUT_RE = re.compile(r"^MassFlowOut_(\d+)\[1\]$")
+
+
+def etalon_row_imbalance(h: dict, base_row: int | None, window: int) -> dict:
+    """Дисбаланс внутри каждого венца эталона по истории TURBO_PERF: |вход − выход| / вход для пар столбцов
+    MassFlowIn_k[1] и MassFlowOut_k[1] одного венца k (оба положительны: CTurboOutput.cpp:77) — среднее за последние
+    window строк базы. Пары разных венцов не сравниваются: у них разный шаг (расход одного канала)."""
+    ins = {ROW_IN_RE.match(k).group(1): k for k in h if ROW_IN_RE.match(k)}
+    outs = {ROW_OUT_RE.match(k).group(1): k for k in h if ROW_OUT_RE.match(k)}
+    res = {}
+    for row in sorted(set(ins) & set(outs), key=int):
+        a, b = h[ins[row]], h[outs[row]]
+        if base_row is None:
+            res[row] = {"columns": [ins[row], outs[row]], "imbalance_mean": None, "window_full": False}
+            continue
+        a, b = a[base_row:][-window:], b[base_row:][-window:]
+        pairs = [(x, y) for x, y in zip(a, b) if _fin(x) and _fin(y) and x > 0 and y > 0]
+        imb = [abs(x - y) / x for x, y in pairs]
+        res[row] = {"columns": [ins[row], outs[row]], "imbalance_mean": (sum(imb) / len(imb)) if imb and
+                    len(imb) == len(a) else None, "window_full": len(a) >= window, "sign_ok": len(pairs) == len(a)}
+    return res
+
+
+ETALON_MIN_ROWS = 2     # Jones — статор и колесо: ворота шага 0.5 требуют пары вход/выход у каждого из двух венцов
+
+
+def etalon_v31(v3: dict, h: dict, base_iter: int, crit: dict | None = None) -> dict:
+    """Шаг 0.5 по v3.1: критерии v3 эталона, но дисбаланс — внутри каждого венца (etalon_row_imbalance) с порогом
+    v3.1. Венцов с парой столбцов MassFlowIn_k[1]/MassFlowOut_k[1] меньше ETALON_MIN_ROWS — дисбаланс не проверен
+    (None, unchecked), и вердикт не success, а not_checked (всё прочее выполнено): непроверенный критерий не открывает
+    ворота. Ворота шага 0.5 — gate.ok: вердикт success, imbalance_rows_le_1p5pct is True, венцов >= ETALON_MIN_ROWS.
+    between_rows — отношение выхода венца k ко входу венца k+1 (справочно, не критерий: расход одного канала, у
+    венцов разный шаг)."""
+    c = dict(CRIT_V31, **(crit or {}))
+    it_col = h.get("Outer_Iter") or h.get("Inner_Iter") or []
+    base_h = next((i for i, it in enumerate(it_col) if it >= base_iter), None)
+    rows = etalon_row_imbalance(h, base_h, c["imb_window"])
+    cr = dict(v3.get("criteria") or {})
+    cr.pop("imbalance_le_0p5pct", None)
+    vals = [r["imbalance_mean"] for r in rows.values()]
+    cr["imbalance_rows_le_1p5pct"] = (None if len(rows) < ETALON_MIN_ROWS else
+                                      bool(all(_fin(x) and x <= c["imb_tol"] for x in vals)
+                                           and all(r.get("sign_ok") for r in rows.values())))
+    must = [k for k in cr if k not in ("residual_drop_ge_3", "field_physical") and cr[k] is not None]
+    all_but = all(cr[k] for k in must)
+    if not cr.get("no_nan"):
+        verdict = "diverged"
+    elif not cr.get("base_reached"):
+        verdict = "not_base"
+    elif not all_but:
+        verdict = "reached_base"
+    elif cr["imbalance_rows_le_1p5pct"] is None:
+        verdict = "not_checked"
+    else:
+        verdict = "success" if cr.get("residual_drop_ge_3") else "established"
+    between = {}
+    if base_h is not None:
+        ins = {ROW_IN_RE.match(k).group(1): k for k in h if ROW_IN_RE.match(k)}
+        outs = {ROW_OUT_RE.match(k).group(1): k for k in h if ROW_OUT_RE.match(k)}
+        for k in sorted(outs, key=int):
+            nxt = str(int(k) + 1)
+            if nxt in ins:
+                a, b = h[outs[k]][base_h:][-c["imb_window"]:], h[ins[nxt]][base_h:][-c["imb_window"]:]
+                q = [y / x for x, y in zip(a, b) if _fin(x) and _fin(y) and x > 0]
+                between[f"{k}->{nxt}"] = {"columns": [outs[k], ins[nxt]],
+                                          "in_next_over_out_mean": (sum(q) / len(q)) if q else None}
+    gate = {"ok": bool(verdict == "success" and cr["imbalance_rows_le_1p5pct"] is True
+                       and len(rows) >= ETALON_MIN_ROWS),
+            "rows_with_pairs": len(rows), "min_rows": ETALON_MIN_ROWS,
+            "rule": (f"ворота шага 0.5: вердикт success, imbalance_rows_le_1p5pct is True (каждый венец <= "
+                     f"{c['imb_tol']:g} за {c['imb_window']} итераций базы), венцов с парой вход/выход >= "
+                     f"{ETALON_MIN_ROWS}")}
+    return {"verdict": verdict, "criteria": cr, "rows": rows, "between_rows": between, "gate": gate,
+            "unchecked": [k for k, v in cr.items() if v is None], "note": V31_NOTE}
 
 
 # ----------------------------------------------------------------------------------------------- v2 пометкой
