@@ -18,6 +18,10 @@
 Опоры (схема — параметр --mounts, таблица MOUNT_SCHEMES; по умолчанию rear_lat — решение владельца 03.12.2026
 «цапфы + задняя шпонка»): цапфа A — x, y, z (неподвижная точка); цапфа B — y, z (скользит по x); задняя опора снизу — y и
 x (шпонка по оси). determinate (задняя только y) и both_x (x на обеих цапфах) — для чувствительности.
+Рабочая постановка прочности (решение владельца 04.12.2026): шпонка подогнана по горячему — связи, запирающие тепловой
+рост (THERMAL_LOCK: rear_lat — MR по x, both_x — MB по x), в шаге 1 свободны, в шагах 2–5 закреплены (hot_fit, по
+умолчанию). Запертый рост — колонка чувствительности (--locked-growth): в шаге 1 вся схема, тепловая реакция опор входит в
+напряжения. Колодки цапф — защемление (--pad-bc clamp, по умолчанию) до замера на пакете проверки (решение 04.12.2026).
 
 Шаги: (1) статика — давление на внутреннюю поверхность по зонам, осевые силы диафрагм и задней крышки (p·πr²),
 температура стенки T(z), стойки и пальцы — свои температуры, рассогласование горячей части 3,39 мм (organic/print_review)
@@ -28,14 +32,17 @@ x (шпонка по оси). determinate (задняя только y) и both_
 Выход (ccx_result.json): частоты и подпись каждой моды по кинетической энергии (доли стенки, обечайки, ротора,
 горячей части, балок, внутренних деталей и бобышек; доли x, y, z; гармоники n = 0, 1, 2 на кольце наибольшей энергии;
 доля движения как жёсткого тела) и тип моды из этих долей; проверка полос отстройки (band_check: решение владельца
-03.12.2026, ±15 % вокруг 1× и 2× частоты каждого ротора, 50 и 100 Гц); k_x, k_y; напряжения по Мизесу в стенке (без
+03.12.2026, ±15 % вокруг 1× и 2× частоты каждого ротора, 50 и 100 Гц); k_x, k_y; постановка шага 1 (growth: hot_fit —
+рабочая, locked — запертый рост, free — статически определимо), реакции и смещения пятен опор шага 1 (u_x задней опоры —
+подгонка шпонки по горячему); напряжения по Мизесу в стенке (без
 полос у опор и мест крепления балок — особые точки балочной модели) и по зонам; напряжения балок по наборам STRUT_F,
 STRUT_R, FINGER; жёсткие связи (ROTOR, SPIDER, PATCH) — отдельным полем «нефизично»; масса модели (EMAS ccx + *MASS)
 против своей; сверка с дешёвой моделью.
 
   python3 shell_ccx.py --merged merged_V.json --uid <uid> --variant V [--mesh coarse|fine] [--mounts rear_lat] --out DIR
-        [--static-E cold|hot] [--no-static-z] [--pad-bc clamp|pin] [--hot-fit]   (ревью 04.12.2026: основа E статики — по
-        умолчанию 20 °C, как частоты без PERTURBATION; шаг k_z; цапфа-шарнир; шпонка, подогнанная по горячему)
+        [--static-E cold|hot] [--no-static-z] [--pad-bc clamp|pin] [--locked-growth]   (ревью 04.12.2026: основа E статики —
+        по умолчанию 20 °C, как частоты без PERTURBATION; шаг k_z; цапфа-шарнир; решение 04.12.2026: шпонка, подогнанная по
+        горячему, — по умолчанию (--hot-fit оставлен и ничего не меняет), запертый рост — --locked-growth)
   python3 shell_ccx.py --reference "литой с фланцами" --variant оболочка --out DIR
   python3 shell_ccx.py --canonical --out DIR          (проверка элемента: гладкий цилиндр против формулы Доннелла)
   python3 shell_ccx.py --batch verify_elites.json --part K --n-parts N --workers W --threads T --mesh fine --out DIR
@@ -83,6 +90,11 @@ MOUNT_SCHEMES = getattr(SM, "MOUNT_SCHEMES", _MOUNT_SCHEMES_LOCAL)
 MOUNTS_DEFAULT = getattr(SM, "MOUNTS_DEFAULT", "rear_lat")
 # связи, запирающие тепловой рост (shell_model.MOUNT_THERMAL_LOCK): hot_fit=True — свободны в шаге 1, закреплены в шагах 2–5
 THERMAL_LOCK = getattr(SM, "MOUNT_THERMAL_LOCK", {"rear_lat": dict(MR="x"), "determinate": {}, "both_x": dict(MB="x")})
+# рабочая постановка прочности — шпонка, подогнанная по горячему (решение владельца 04.12.2026; shell_model.HOT_FIT_DEFAULT)
+HOT_FIT_DEFAULT = getattr(SM, "HOT_FIT_DEFAULT", True)
+# тепловой рост в шаге 1: hot_fit — запирающие связи сняты (рабочая постановка); locked — заперт (чувствительность);
+# free — схема статически определима (запирающих связей нет); подписи — одно место, shell_model.GROWTH_POSTURE
+GROWTH = SM.GROWTH_POSTURE
 PAD_BCS = getattr(SM, "PAD_BCS", ("clamp", "pin"))
 PAD_BC_DEFAULT = getattr(SM, "PAD_BC_DEFAULT", "clamp")
 PIN_PADS = ("MA", "MB")    # цапфы: при pad_bc = pin — *RIGID BODY, поворот вокруг поперечной оси x свободен; MR — защемлена
@@ -537,13 +549,15 @@ def assemble(model, mounts=None, extra_masses=True, pad_bc=None):
 
 
 def write_inp(model, path, asm=None, n_modes=12, f_cover=None, statics=True, perturbation=False, mounts=None, extra_masses=True,
-              hot_fit=False, static_E=None, static_z=True, step1_loads="all", pad_bc=None):
+              hot_fit=None, static_E=None, static_z=True, step1_loads="all", pad_bc=None):
     """вход ccx. asm — из assemble (иначе собирается здесь с mounts, extra_masses, pad_bc). Возврат — сведения для разбора.
-    hot_fit — связи THERMAL_LOCK схемы свободны в шаге 1 (шпонка подогнана по горячему), закреплены в шагах 2–5;
+    hot_fit — связи THERMAL_LOCK схемы свободны в шаге 1 (шпонка подогнана по горячему), закреплены в шагах 2–5; None —
+    HOT_FIT_DEFAULT (решение владельца 04.12.2026: рабочая постановка), False — запертый рост (чувствительность);
     static_E — основа E шагов жёсткости: cold (20 °C, нагрузки и температура шага 1 сняты — как шаг частот без
     PERTURBATION; по умолчанию) или hot (T и нагрузки шага 1 остаются, перемещения шага 1 вычитаются; по умолчанию при
     perturbation); static_z — шаг силы по оси z на ротор (осевая жёсткость); step1_loads — all | thermal (только нагрев)."""
     asm = asm or assemble(model, mounts=mounts, extra_masses=extra_masses, pad_bc=pad_bc)
+    hot_fit = HOT_FIT_DEFAULT if hot_fit is None else bool(hot_fit)
     static_E = ("hot" if perturbation else "cold") if static_E is None else static_E
     if static_E not in STATIC_E:
         raise ValueError(f"static_E: {STATIC_E}, не {static_E!r}")
@@ -748,6 +762,8 @@ def write_inp(model, path, asm=None, n_modes=12, f_cover=None, statics=True, per
                 for n in ring:
                     L.append(f"{n},3,{F / nt:.5e}")
         L.append("*NODE PRINT, NSET=NROT\nU\n*NODE PRINT, NSET=NWZ\nU")
+        for name in ("MA", "MB", "MR"):                         # смещения пятен опор шага 1 (рост корпуса, подгонка шпонки)
+            L.append(f"*NODE PRINT, NSET=N{name}\nU")
         for _name, st in rf_sets:                               # реакции опор шага 1 (итог по пятну)
             L.append(f"*NODE PRINT, NSET={st}, TOTALS=ONLY\nRF")
         L.append("*EL PRINT, ELSET=EMASS, TOTALS=ONLY\nEMAS")
@@ -1189,6 +1205,32 @@ def support_reaction(totals, rf_sets, hold=None, knots=None):
                      "балки (погрешность до ~10⁴ Н)")
 
 
+def pad_displacement(blocks, hold=None):
+    """смещения пятен опор в шаге 1 (первый блок NMA, NMB, NMR), мм: среднее и размах по узлам пятна, свободные в шаге 1
+    направления. rear_lat с подгонкой по горячему (и determinate): x у MR свободен — u_x(MR) — смещение оси двигателя у
+    задней опоры от теплового роста, на которое подгоняется шпонка; при симметричных цапфах и неподвижной MA оно ≈ ½·u_x(MB)
+    (рост между цапфами делится пополам: MA держит x, ось уходит на Δr·cos δ, MB — на 2·Δr·cos δ)"""
+    first = {}
+    for s, b in blocks:
+        if s in ("NMA", "NMB", "NMR") and s not in first and b:
+            first[s] = b
+    out = {}
+    for s, b in first.items():
+        name = s[1:]
+        U = np.array(list(b.values()))
+        h = (hold or {}).get(name, "")
+        out[name] = dict(mean_mm=[round(float(v) * 1e3, 4) for v in U.mean(axis=0)],
+                         free=[ax for ax in "xyz" if ax not in h],
+                         spread_mm=[round(float(v) * 1e3, 4) for v in (U.max(axis=0) - U.min(axis=0))])
+    if "MR" in out and "MB" in out and "x" in out["MR"]["free"] and "x" in out["MB"]["free"]:
+        ux_r, ux_b = out["MR"]["mean_mm"][0], out["MB"]["mean_mm"][0]
+        out["rear_key_x_mm"] = ux_r
+        out["rear_over_mb_x"] = round(ux_r / ux_b, 4) if abs(ux_b) > 1e-9 else None
+        out["note"] = ("x у MR свободен в шаге 1: u_x(MR) — смещение оси у задней опоры, на которое подгоняется шпонка по "
+                       "горячему; ожидание при симметричных цапфах — ½·u_x(MB)")
+    return out
+
+
 def _vm(s):
     sxx, syy, szz, sxy, syz, szx = s[:6]
     return math.sqrt(0.5 * ((sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2) + 3 * (sxy ** 2 + syz ** 2 + szx ** 2))
@@ -1202,16 +1244,18 @@ def _vm_arr(S):
 # =========================================================================== расчёт
 def run(p, variant, out, mesh="coarse", canonical=None, tag="case", threads=2, mounts=None, n_modes=None, f_cover=None,
         statics=True, cartridge="sleeve", extra_masses=True, perturbation=False, cover_retry=1, keep_frd=True,
-        hot_fit=False, static_E=None, static_z=True, pad_bc=None, step1_loads="all"):
+        hot_fit=None, static_E=None, static_z=True, pad_bc=None, step1_loads="all"):
     """один случай. mounts — схема опор (MOUNT_SCHEMES, по умолчанию rear_lat); n_modes — мод в первом запуске (по
     умолчанию N_MODES_DEFAULT), f_cover — верх шага частот (по умолчанию cover_target_Hz); если найдено n_modes мод и верх
     не достигнут — повтор с бо́льшим числом (cover_retry раз); statics — шаги k_x, k_y (static_z — и k_z); static_E — основа
     E статики (cold — 20 °C, как частоты без PERTURBATION; по умолчанию); cartridge — sleeve | legacy; extra_masses —
     M_INTERNAL и бобышки опор (как в быстрой модели); perturbation — частоты с преднагружением шага 1; hot_fit — связи,
-    запирающие тепловой рост (THERMAL_LOCK), свободны в шаге 1; pad_bc — clamp | pin (колодки цапф); step1_loads — all |
+    запирающие тепловой рост (THERMAL_LOCK), свободны в шаге 1 (None — HOT_FIT_DEFAULT: рабочая постановка, решение
+    владельца 04.12.2026; False — запертый рост, чувствительность); pad_bc — clamp | pin (колодки цапф); step1_loads — all |
     thermal (шаг 1 только с нагревом: проверка реакций опор от теплового роста)."""
     os.makedirs(out, exist_ok=True)
     mounts = MOUNTS_DEFAULT if mounts is None else mounts
+    hot_fit = HOT_FIT_DEFAULT if hot_fit is None else bool(hot_fit)
     t0 = time.time()
     model = build_model(p, variant, mesh, canonical, cartridge=cartridge)
     asm = assemble(model, mounts=mounts, extra_masses=extra_masses, pad_bc=pad_bc)
@@ -1254,12 +1298,18 @@ def run(p, variant, out, mesh="coarse", canonical=None, tag="case", threads=2, m
                                     ("E(20 °C): температура 20 °C, нагрузки шага 1 сняты" if info["static_E"] == "cold" else
                                      "E(T шага 1): температура и нагрузки шага 1 остаются, перемещения шага 1 вычтены"))))
     if not canonical:
-        lock_held = {k: v for k, v in THERMAL_LOCK.get(asm["mounts"], {}).items() if v and not info["hot_fit"]}
+        lock_all = {k: v for k, v in THERMAL_LOCK.get(asm["mounts"], {}).items() if v}
+        lock_held = {} if info["hot_fit"] else lock_all
         res["thermal_lock_step1"] = lock_held
+        res["growth"] = "locked" if lock_held else ("hot_fit" if lock_all else "free")
+        res["strength_posture"] = GROWTH[res["growth"]]
         res["strength_step1_note"] = (
-            f"шаг 1 включает тепловую реакцию опор: связи {lock_held} запирают тепловой рост (схема {asm['mounts']}); прочность "
-            f"шага 1 завышена — не публиковать и в отбор не брать до решения владельца (hot_fit или иная схема)" if lock_held else
-            "тепловой рост свободен: схема статически определима или запирающие связи сняты в шаге 1 (hot_fit)")
+            f"запертый рост: связи {lock_held} держат тепловой рост в шаге 1 (схема {asm['mounts']}, шпонка не подогнана по "
+            f"горячему), в напряжениях шага 1 — тепловая реакция опор; колонка чувствительности, в отбор не брать (рабочая "
+            f"постановка — подгонка по горячему, решение владельца 04.12.2026)" if lock_held else
+            (f"рабочая постановка (решение владельца 04.12.2026): шпонка подогнана по горячему — связи {lock_all} в шаге 1 "
+             f"свободны (шаг 1 держит то же, что determinate), в шагах частот и жёсткости закреплены" if lock_all else
+             "тепловой рост свободен: схема статически определима"))
     frd = os.path.join(out, tag + ".frd")
     if r.returncode != 0 or not os.path.exists(frd):
         res["error"] = (r.stdout[-1500:] + r.stderr[-500:])
@@ -1287,6 +1337,7 @@ def run(p, variant, out, mesh="coarse", canonical=None, tag="case", threads=2, m
                              sleeve=sleeve_mass_split(model),
                              note="EMAS — сплошные элементы и балки (без *MASS); жёсткие связи ρ = 1 кг/м³")
     res["support_reaction_step1"] = support_reaction(parse_dat_totals(dat), info["rf_sets"], info["step1_hold"], info["pad_knots"])
+    res["pad_u_step1"] = pad_displacement(blocks, info["step1_hold"])
     comps = info["static_comps"]
     if info["statics"] and len(nrot) >= 1 + len(comps):
         b0 = nrot[0]
@@ -1557,7 +1608,7 @@ def _one(job):
     out = os.path.join(job["out"], job["tag"])
     o = dict(mounts=job.get("mounts"), n_modes=job.get("n_modes"), f_cover=job.get("f_cover"), statics=job.get("statics", True),
              cartridge=job.get("cartridge", "sleeve"), extra_masses=job.get("extra_masses", True),
-             perturbation=job.get("perturbation", False), keep_frd=job.get("keep_frd", False), hot_fit=job.get("hot_fit", False),
+             perturbation=job.get("perturbation", False), keep_frd=job.get("keep_frd", False), hot_fit=job.get("hot_fit"),
              static_E=job.get("static_E"), static_z=job.get("static_z", True), pad_bc=job.get("pad_bc"))
     try:
         if job["kind"] == "canonical":
@@ -1596,8 +1647,8 @@ def _jdefault(o):
 
 def run_batch(path, part, n_parts, workers, mesh, threads, out, **opts):
     """пакет случаев (verify_elites.json): случай k относится к части k mod n_parts; случаи части — параллельно в workers
-    процессов. opts (mounts, n_modes, f_cover, statics, cartridge, extra_masses, perturbation, keep_frd) — умолчания для
-    случаев, у которых своих нет."""
+    процессов. opts (mounts, n_modes, f_cover, statics, cartridge, extra_masses, perturbation, keep_frd, hot_fit, …) —
+    умолчания для случаев, у которых своих нет (None — не задано: у случая без ключа hot_fit — HOT_FIT_DEFAULT)."""
     import multiprocessing as mp
     with open(path, encoding="utf-8") as f:
         cases = json.load(f)["cases"]
@@ -1614,7 +1665,8 @@ def run_batch(path, part, n_parts, workers, mesh, threads, out, **opts):
     return res
 
 
-def main():
+def main(argv=None):
+    """командная строка; argv — список аргументов (по умолчанию sys.argv): разбор флагов закреплён тестом без ccx"""
     ap = argparse.ArgumentParser()
     ap.add_argument("--batch"); ap.add_argument("--part", type=int, default=0); ap.add_argument("--n-parts", type=int, default=1)
     ap.add_argument("--workers", type=int, default=1)
@@ -1630,14 +1682,18 @@ def main():
     ap.add_argument("--no-extra-masses", action="store_true", help="без M_INTERNAL и бобышек опор (как до 03.12.2026)")
     ap.add_argument("--perturbation", action="store_true", help="частоты с преднагружением шага 1 (*STEP, PERTURBATION)")
     ap.add_argument("--keep-frd", action="store_true", help="в пакете не удалять .frd после разбора")
-    ap.add_argument("--hot-fit", action="store_true", help="связи, запирающие тепловой рост (rear_lat: MR по x; both_x: MB по x), "
-                                                            "в шаге 1 свободны — шпонка подогнана по горячему")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--hot-fit", dest="hot_fit", action="store_const", const=True, default=None,
+                   help="связи, запирающие тепловой рост (rear_lat: MR по x; both_x: MB по x), в шаге 1 свободны — шпонка "
+                        "подогнана по горячему; так и по умолчанию (решение владельца 04.12.2026)")
+    g.add_argument("--locked-growth", dest="hot_fit", action="store_const", const=False,
+                   help="запертый рост: в шаге 1 вся схема опор, тепловая реакция опор входит в напряжения (чувствительность)")
     ap.add_argument("--static-E", default=None, choices=STATIC_E, help="основа E шагов жёсткости (по умолчанию cold; hot — при "
                                                                        "--perturbation)")
     ap.add_argument("--no-static-z", action="store_true", help="без шага осевой силы на ротор (k_z)")
     ap.add_argument("--pad-bc", default=None, choices=PAD_BCS, help=f"колодки цапф: clamp (по умолчанию) или pin (шарнир вокруг x)")
     ap.add_argument("--out", required=True); ap.add_argument("--json")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     opts = dict(mounts=a.mounts, n_modes=a.n_modes, f_cover=a.f_cover, statics=not a.no_statics, cartridge=a.cartridge,
                 extra_masses=not a.no_extra_masses, perturbation=a.perturbation, hot_fit=a.hot_fit, static_E=a.static_E,
                 static_z=not a.no_static_z, pad_bc=a.pad_bc)

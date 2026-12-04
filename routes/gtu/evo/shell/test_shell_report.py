@@ -11,6 +11,10 @@
  5. Полосы владельца и схема опор: band_check результата или пересчёт по freq_Hz; прежние результаты — схема determinate.
  6. Пары сеток (пакет 3): отношения частот и жёсткостей к паре на сетке fine.
  7. Сводка целиком (main): критерий частот — полосы ±15 %, схема по умолчанию rear_lat; прежний критерий — только «old».
+ 7а. Постановка шага 1 (решение владельца 04.12.2026): рабочая — шпонка по горячему; запертый рост — колонка
+    чувствительности с подписью (пометки «не публиковать» нет), группы сводки разделены по постановке; колонки прочности
+    strength_columns: рабочая (rear_lat hot_fit, без него — determinate того же генератора), rear_lat и both_x запертые,
+    «хуже / лучше» против рабочей; итог — по конфигурации (сетка, колодки цапф, …): pin и вторая сетка — не дубли.
  8–14. Генератор заданий: пакеты 144 + 72 + 3, одно разбиение (каждый случай ровно в одной части), N ≥ 10 (по умолчанию 12),
     оценка машино-часов по формуле (140 с на случай, 6 процессов, 1,43 долл./ч — числа задания, FIXTURE), по умолчанию
     только план — без AWS и без записи файлов, формат заданий принимает runner.load_jobs, живой запуск — только --live
@@ -468,15 +472,87 @@ def test_ccx_report_end_to_end():
 
 
 def test_strength_marks_thermal_lock():
-    """ревью 04.12.2026: прочность шага 1 при запертом тепловом росте — не для публикации; основа E и k_z — в строке"""
+    """решение владельца 04.12.2026: рабочая постановка — шпонка по горячему (hot_fit); запертый рост — колонка
+    чувствительности с подписью (прежняя пометка «не публиковать до решения» снята), в отбор не идёт; основа E и k_z — в строке"""
     case = dict(kind="elite", uid="u", variant="оболочка", genome=list(SM.encode(SM.reference_params("оболочка"))), tag="c000")
     zones = {z["name"]: dict(vm_p99_MPa=100.0, vm_median_MPa=50.0) for z in SM.INP["zones"]}   # FIXTURE: условные напряжения
     ccx = dict(mounts="rear_lat", zones=zones, freq_Hz=[70.0], thermal_lock_step1={"MR": "x"}, hot_fit=False,  # FIXTURE
                strength_step1_note="шаг 1 включает тепловую реакцию опор", E_basis=dict(static="E(20 °C)"), k_z_N_m=1.8e8,
                support_reaction_step1=dict(pads_N={"MA": [-3.6e5, 1.0, 2.0], "MR": [3.5e5, None, None]}, sum_N=[0, 1, 2]))
     r = R.ccx_row("c000", dict(uid="u", variant="оболочка", ccx=ccx), case)
-    assert r["strength"]["publishable"] is False and r["strength"]["thermal_lock_step1"] == {"MR": "x"}
+    st = r["strength"]
+    assert st["growth"] == "locked" and st["working_step1"] is False and st["thermal_lock_step1"] == {"MR": "x"}
+    assert "publishable" not in st and "запертый рост" in st["posture"] and st["note"]
+    assert r["growth"] == "locked" and R.group_key(r)[3] == "locked"
     assert r["k_z_N_m"] == 1.8e8 and r["E_basis"]["static"] == "E(20 °C)"
     assert r["support_reaction_step1"]["max_pad"] == dict(pad="MA", dir="x", N=-3.6e5)
-    free = R.ccx_row("c000", dict(uid="u", variant="оболочка", ccx=dict(ccx, thermal_lock_step1={}, hot_fit=True)), case)
-    assert free["strength"]["publishable"] is True
+    fit = R.ccx_row("c000", dict(uid="u", variant="оболочка", ccx=dict(ccx, thermal_lock_step1={}, hot_fit=True)), case)
+    assert fit["strength"]["growth"] == "hot_fit" and fit["strength"]["working_step1"] is True and "note" not in fit["strength"]
+    det = R.ccx_row("c000", dict(uid="u", variant="оболочка", ccx=dict(ccx, mounts="determinate", thermal_lock_step1={},
+                                                                        hot_fit=False)), case)
+    assert det["strength"]["growth"] == "free" and det["strength"]["working_step1"] is True
+    old = R.ccx_row("c000", dict(uid="u", variant="оболочка", ccx=dict(zones=zones, freq_Hz=[70.0])), case)   # прежний генератор
+    assert old["growth"] == "free" and old["mounts"] == "determinate" and old["generator"] == "до 04.12.2026"
+
+
+def test_strength_columns_working_and_locked():
+    """колонки прочности (решение владельца 04.12.2026): рабочая — rear_lat с подгонкой по горячему, без неё — determinate
+    того же генератора (тот же шаг 1); запертый рост rear_lat и both_x — отдельно, с числом «хуже / лучше» против рабочей.
+    Итог — по конфигурации (ревью 04.12.2026): колодки pin и вторая сетка — свои блоки, не дубли и не двойной счёт; determinate
+    прежнего генератора в колонки не идёт; при прогоне rear_lat с подгонкой значение рабочей колонки — из него"""
+    zones_of = lambda k: {z["name"]: dict(vm_p99_MPa=k * 100.0, vm_median_MPa=50.0) for z in SM.INP["zones"]}   # FIXTURE
+    genomes = (list(SM.encode(SM.reference_params("оболочка"))), [0.5] * SM.DIM)
+    allow = [min(R.zone_allow_Pa(SM.decode(g), z["name"])[0] for z in SM.INP["zones"]) / 1e8 for g in genomes]  # u = 1 при k = allow
+
+    def row(j, tag, src, k, mounts=None, hot_fit=False, lock=None, mesh="fine", pad_bc="clamp", old=False):
+        case = dict(kind="elite", uid=f"u{j}", variant="оболочка", genome=genomes[j], tag=tag, src_tag=src)
+        ccx = dict(zones=zones_of(k * allow[j]), freq_Hz=[70.0], mesh=mesh)
+        if not old:                       # прежний генератор (до 04.12.2026): нет полей mounts, pad_bc, hot_fit
+            ccx.update(mounts=mounts, thermal_lock_step1=lock or {}, hot_fit=hot_fit, pad_bc=pad_bc)
+            case["mounts"] = mounts
+        return R.ccx_row(tag, dict(uid=f"u{j}", variant="оболочка", ccx=ccx), case)
+
+    rows = []
+    for j in range(2):
+        for mounts, lock, k in (("determinate", None, 0.9), ("rear_lat", {"MR": "x"}, 1.2), ("both_x", {"MB": "x"}, 0.8)):
+            rows.append(row(j, f"c00{j}_{mounts}", f"c00{j}", k, mounts=mounts, lock=lock))
+    cols = R.strength_columns(rows)
+    assert len(cols["rows"]) == 2 and all(t["working_source"] == "determinate (тот же шаг 1)" for t in cols["rows"])
+    assert len(cols["summary"]) == 1
+    sm = cols["summary"][0]
+    assert (sm["generator"], sm["mesh"], sm["pad_bc"], sm["variant"]) == ("с 04.12.2026", "fine", "clamp", "оболочка")
+    assert sm["working"]["elites_unique"] == 2 and sm["working"]["n_u_gt_1"] == 0
+    assert sm["rear_lat_locked"]["n_u_gt_1"] == 2 and sm["rear_lat_locked"]["worse"] == 2
+    assert sm["both_x_locked"]["better"] == 2 and sm["both_x_locked"]["worse"] == 0
+    # прогон rear_lat с подгонкой главнее determinate — и подпись, и число из него (u 1,1 против 0,9 у determinate)
+    fit = row(0, "c000_fit", "c000", 1.1, mounts="rear_lat", hot_fit=True)
+    assert fit["growth"] == "hot_fit"
+    cols2 = R.strength_columns(rows + [fit])
+    t0 = next(t for t in cols2["rows"] if t["case"] == "c000")
+    assert t0["working_source"] == "rear_lat hot_fit" and t0["working"]["tag"] == "c000_fit"
+    assert abs(t0["working"]["u_max"] - 1.1) < 1e-6 and cols2["summary"][0]["working"]["n_u_gt_1"] == 1
+    assert cols2["summary"][0]["rear_lat_locked"]["worse"] == 2           # 1,2 против 1,1 и против 0,9
+    # determinate прежнего генератора (без поля mounts в результате) — не рабочая колонка: шаг 1 у него другой
+    old = row(0, "c000_old", "c000", 1.3, old=True)
+    assert (old["generator"], old["mounts"], old["growth"]) == ("до 04.12.2026", "determinate", "free")
+    cols3 = R.strength_columns(rows + [old])
+    assert cols3["summary"] == cols["summary"] and all(t["generator"] == "с 04.12.2026" for t in cols3["rows"])
+    # тот же геном с шарнирными цапфами и на второй сетке — свои конфигурации: не дубль, не двойной счёт
+    pin = row(0, "c000_rear_lat_pin", "c000", 1.2, mounts="rear_lat", hot_fit=True, pad_bc="pin")
+    xf = row(0, "c000_rear_lat_xfine", "c000", 1.05, mounts="rear_lat", hot_fit=True, mesh="xfine")
+    cols4 = R.strength_columns(rows + [pin, xf])
+    blk = {(b["mesh"], b["pad_bc"]): b for b in cols4["summary"]}
+    assert set(blk) == {("fine", "clamp"), ("fine", "pin"), ("xfine", "clamp")}
+    assert not any(t["duplicate"] for t in cols4["rows"])
+    assert blk[("fine", "clamp")]["working"]["elites_unique"] == 2 and blk[("fine", "clamp")]["working"]["n_u_gt_1"] == 0
+    assert blk[("fine", "pin")]["working"]["elites_unique"] == 1 and blk[("fine", "pin")]["working"]["n_u_gt_1"] == 1
+    assert blk[("xfine", "clamp")]["working"]["elites_unique"] == 1 and blk[("xfine", "clamp")]["working"]["n_u_gt_1"] == 1
+    # повтор генома в той же конфигурации (как c043 — c042) — дубль, в итог не входит
+    rep = row(0, "c009_determinate", "c009", 1.4, mounts="determinate")
+    cols5 = R.strength_columns(rows + [rep])
+    assert [t["case"] for t in cols5["rows"] if t["duplicate"]] == ["c009"]
+    assert cols5["summary"][0]["working"]["elites_unique"] == 2 and cols5["summary"][0]["working"]["n_u_gt_1"] == 0
+    # группы сводки — и по колодкам цапф
+    b = R.ccx_block(rows + [pin])
+    assert {(g["growth"], g["pad_bc"]) for g in b["groups"]} == {("free", "clamp"), ("locked", "clamp"), ("hot_fit", "pin")}
+    assert R.ccx_block(rows)["strength_columns"]["summary"][0]["working"]["n_u_gt_1"] == 0

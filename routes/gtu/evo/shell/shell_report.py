@@ -21,6 +21,13 @@ DIR (--run) — папка прогона эволюции (merged_o/k.json, nsg
 - прочность стенки — u = p99 ccx по зоне / допускаемое; допускаемое = K_ROUTE(способ)·σ0,2(материал, T зоны INP)/SF_YIELD
   (печать — 0,9·σ0,2(T)/1,5, как в плане 03.12.2026, разд. 2). Быстрая модель берёт наибольшую T профиля в зоне — у
   случаев на границе u ≈ 1 это меняет счёт на единицы; поэтому в сводке есть и число случаев у границы (|u − 1| ≤ 0,05);
+- постановка шага 1 (решение владельца 04.12.2026): рабочая — шпонка, подогнанная по горячему (growth = hot_fit);
+  запертый рост (growth = locked: rear_lat и both_x без подгонки, в том числе пакет v2, посчитанный генератором до
+  решения) — колонка чувствительности: публикуется с подписью, в отбор не идёт; группы сводки разделены по постановке;
+  strength_columns — u по случаю колонками «рабочая / rear_lat запертый / both_x запертый» и сколько стало хуже против
+  рабочей, итог — по каждой конфигурации (генератор, сетка, вариант и картридж, колодки цапф, массы, преднагружение)
+  отдельно. Рабочую колонку дают и случаи determinate того же генератора: шаг 1 у них тот же (STEP1_SAME_NOTE); группы
+  сводки разделены и по колодкам цапф (pad_bc: пакет замера, решение владельца 04.12.2026);
 - критерий частот — полосы владельца ±15 % вокруг 1× и 2× частоты каждого ротора, 50 и 100 Гц (shell_model.FREQ_BANDS):
   band_check из результата ccx, у прежних результатов — тот же band_check по их freq_Hz (мод там 12: полосы выше
   наибольшей найденной частоты не проверены — статус «неполное покрытие»).
@@ -56,6 +63,12 @@ REF_NOTE = ("база системы — литые эталоны (c021–c023 
             "поэтому общее для всех системных случаев смещение (схема крепления, податливость пакета) они не выявят")
 ELEM_NOTE = ("проверка элемента: гладкий цилиндр без балок, масс и опор против формулы Доннелла — не эталон двигателя; "
              "с элитами не сравнивается")
+# постановка шага 1 (решение владельца 04.12.2026: рабочая — шпонка, подогнанная по горячему); подписи — одно место с
+# shell_ccx.GROWTH: shell_model.GROWTH_POSTURE
+GROWTH_NOTE = SM.GROWTH_POSTURE
+STEP1_SAME_NOTE = ("шаг 1 входа ccx у rear_lat с подгонкой по горячему и у determinate совпадает побайтно (те же связи MA xyz, "
+                   "MB yz, MR y, те же нагрузки и температура; test_shell_ccx: test_hot_fit_step1_is_determinate), поэтому "
+                   "рабочую прочность rear_lat дают и случаи determinate той же сетки и конструкции")
 OLD_KIND_NOTE = ("подпись прежнего генератора — по месту наибольшего смещения, без масс и направления: механизм моды она "
                  "не показывает (тип по энергии — у результатов с полем energy)")
 
@@ -165,15 +178,24 @@ def strength(ccx, p):
     out = dict(route=route, material=mat, k_route=k, rows=rows, u_max=w["u"], zone_max=w["zone"],
                p99_max_MPa=max(r["p99_MPa"] for r in rows),
                basis="u = p99 ccx по зоне (без полос у опор и мест крепления балок) / [K_ROUTE·σ0,2(T зоны INP)/SF_YIELD]")
-    # ревью 04.12.2026: при схеме с лишней связью (rear_lat, both_x) шаг 1 держит тепловой рост — в напряжениях шага 1 есть
-    # тепловая реакция опор (c000: ≈ 3,5·10⁵ Н по x на MA и MR). Такие u не публикуются и в отбор не идут до решения владельца
-    lock = ccx.get("thermal_lock_step1")
-    if lock:
-        out.update(thermal_lock_step1=lock, publishable=False,
-                   note=ccx.get("strength_step1_note") or "шаг 1 включает тепловую реакцию опор — не публиковать")
-    elif "thermal_lock_step1" in ccx or "hot_fit" in ccx:
-        out.update(thermal_lock_step1={}, publishable=True)
+    # постановка шага 1 (решение владельца 04.12.2026): рабочая — шпонка подогнана по горячему (hot_fit); запертый рост
+    # (rear_lat, both_x без подгонки: в напряжениях шага 1 — тепловая реакция опор, c000 ≈ 3,5·10⁵ Н по x на MA и MR) —
+    # колонка чувствительности: публикуется с подписью, в отбор не идёт; статически определимая схема — рост свободен
+    g = growth(ccx)
+    out.update(growth=g, posture=GROWTH_NOTE[g], working_step1=(g != "locked"), thermal_lock_step1=ccx.get("thermal_lock_step1") or {})
+    if g == "locked":
+        out["note"] = ccx.get("strength_step1_note") or "запертый рост: шаг 1 включает тепловую реакцию опор — чувствительность"
     return out
+
+
+def growth(ccx):
+    """постановка шага 1 по результату: locked — связи запирают тепловой рост; hot_fit — запирающие связи сняты в шаге 1;
+    free — запирающих связей у схемы нет (determinate; прежний генератор — тоже determinate)"""
+    if ccx.get("growth") in GROWTH_NOTE:
+        return ccx["growth"]
+    if ccx.get("thermal_lock_step1"):
+        return "locked"
+    return "hot_fit" if ccx.get("hot_fit") else "free"
 
 
 def mode_rows(ccx):
@@ -250,8 +272,8 @@ def ccx_row(tag, res, case=None, src=None):
                genome_key=(json.dumps([round(float(x), 12) for x in case["genome"]]) if case and case.get("genome") is not None else None),
                modes=mode_rows(c), bands=bands(c), beams=beams(c), k_x_N_m=c.get("k_x_N_m"), k_y_N_m=c.get("k_y_N_m"),
                k_z_N_m=c.get("k_z_N_m"), E_basis=c.get("E_basis"), pad_bc=c.get("pad_bc"), hot_fit=c.get("hot_fit"),
-               thermal_lock_step1=c.get("thermal_lock_step1"),
-               support_reaction_step1=_support_brief(c.get("support_reaction_step1")),
+               thermal_lock_step1=c.get("thermal_lock_step1"), growth=growth(c),
+               support_reaction_step1=_support_brief(c.get("support_reaction_step1")), pad_u_step1=c.get("pad_u_step1"),
                mass_check=c.get("mass_check"), shell_vm_max_MPa=c.get("shell_vm_max_MPa"),
                shell_vm_note="наибольшее по стенке без полос у опор и креплений балок — всё ещё особые точки балочной модели",
                strength=strength(c, case_params(case)))
@@ -279,11 +301,15 @@ def _rng(xs):
 
 
 def group_key(r):
-    return (r.get("generator"), r.get("mesh"), r.get("mounts"), r.get("extra_masses"), r.get("perturbation"))
+    """конфигурация группы сводки: генератор, сетка, схема опор, постановка шага 1, массы, преднагружение, колодки цапф
+    (pad_bc — последним: пакет замера колодок, решение владельца 04.12.2026, не смешивает clamp и pin)"""
+    return (r.get("generator"), r.get("mesh"), r.get("mounts"), r.get("growth"), r.get("extra_masses"), r.get("perturbation"),
+            r.get("pad_bc"))
 
 
 def group_summary(rows):
-    """сводка одной конфигурации (генератор, сетка, схема опор, массы, преднагружение) по вариантам и конструкции картриджа"""
+    """сводка одной конфигурации (генератор, сетка, схема опор, постановка шага 1, массы, преднагружение, колодки цапф) по
+    вариантам и конструкции картриджа"""
     out = dict(cases=len(rows), variants={})
     uniq_all = []
     for (v, cart) in sorted({(r["variant"], r.get("cartridge")) for r in rows}, key=str):
@@ -343,6 +369,77 @@ def strength_count(elites):
                 u_gt_1=sorted(r["tag"] for r in su if r["strength"]["u_max"] > 1.0))
 
 
+COLS = (("working", "рабочая: rear_lat, шпонка по горячему"), ("rear_lat_locked", "rear_lat, запертый рост"),
+        ("both_x_locked", "both_x, запертый рост"))
+
+
+def _col_of(r):
+    """в какую колонку прочности идёт строка: рабочая (rear_lat hot_fit или determinate — тот же шаг 1), запертый рост"""
+    m, g = r.get("mounts"), r.get("growth")
+    if m == "rear_lat":
+        return "working" if g == "hot_fit" else ("rear_lat_locked" if g == "locked" else None)
+    if m == "determinate" and g == "free" and r.get("generator") == "с 04.12.2026":     # тот же шаг 1 — только у этого генератора
+        return "working_det"
+    if m == "both_x" and g == "locked":
+        return "both_x_locked"
+    return None
+
+
+# конфигурация итога колонок прочности: прогоны разных конфигураций не сводятся в один итог и не считаются дублями друг друга
+# (ревью 04.12.2026: прежде итог был один на все сетки и колодки — прогон того же генома с шарнирными цапфами помечался
+# дублем и выпадал, а прогоны на двух сетках давали двойной счёт элит)
+CFG_FIELDS = ("generator", "mesh", "variant", "cartridge", "pad_bc", "extra_masses", "perturbation")
+
+
+def _cfg(r):
+    return tuple(r.get(k) for k in CFG_FIELDS)
+
+
+def strength_columns(rows):
+    """прочность стенки колонками по случаю (решение владельца 04.12.2026): рабочая постановка — rear_lat с подгонкой шпонки
+    по горячему; если такого прогона нет — determinate той же конфигурации (CFG_FIELDS) и генератора с 04.12.2026 (шаг 1
+    тот же — STEP1_SAME_NOTE); запертый рост rear_lat и both_x — колонки чувствительности. Итог — по каждой конфигурации
+    отдельно (summary: список): сколько уникальных элит с u > 1, и против рабочей — у скольких u стало больше (хуже) и
+    меньше; дубль — повтор генома в той же конфигурации"""
+    by = {}
+    for r in rows:
+        st, col = r.get("strength"), _col_of(r)
+        if not st or col is None:
+            continue
+        key = _cfg(r) + (r.get("src_tag") or r["tag"],)
+        ent = by.setdefault(key, dict(role=r["role"], genome_key=r.get("genome_key")))
+        ent[col] = dict(tag=r["tag"], u_max=st["u_max"], zone_max=st["zone_max"], p99_max_MPa=st["p99_max_MPa"])
+    table, seen = [], set()
+    for key in sorted(by, key=str):
+        ent, cfg = by[key], key[:-1]
+        w = ent.get("working") or ent.get("working_det")
+        row = dict(zip(CFG_FIELDS, cfg), case=key[-1], role=ent["role"], working=w,
+                   working_source=("rear_lat hot_fit" if ent.get("working") else ("determinate (тот же шаг 1)" if w else None)),
+                   rear_lat_locked=ent.get("rear_lat_locked"), both_x_locked=ent.get("both_x_locked"))
+        gk = cfg + (ent.get("genome_key") or key[-1],)
+        row["duplicate"] = gk in seen
+        seen.add(gk)
+        table.append(row)
+    summary = []
+    for cfg in sorted({_cfg(t) for t in table}, key=str):
+        sub = [t for t in table if _cfg(t) == cfg]
+        blk = dict(zip(CFG_FIELDS, cfg))
+        for col, label in COLS:
+            el = [t for t in sub if t["role"] == ROLE_ELITE and not t["duplicate"] and t.get(col)]
+            s = dict(label=label, elites_unique=len(el), n_u_gt_1=sum(1 for t in el if t[col]["u_max"] > 1.0),
+                     n_u_near_1=sum(1 for t in el if abs(t[col]["u_max"] - 1.0) <= U_NEAR))
+            if col != "working":
+                both = [t for t in el if t.get("working")]
+                s.update(vs_working_cases=len(both), worse=sum(1 for t in both if t[col]["u_max"] > t["working"]["u_max"]),
+                         better=sum(1 for t in both if t[col]["u_max"] < t["working"]["u_max"]),
+                         u_ratio_to_working=_rng([t[col]["u_max"] / t["working"]["u_max"] for t in both if t["working"]["u_max"]]))
+            blk[col] = s
+        summary.append(blk)
+    return dict(rows=table, summary=summary, note=STEP1_SAME_NOTE,
+                basis="u = p99 ccx по зоне / [K_ROUTE·σ0,2(T зоны INP)/SF_YIELD]; итог — по конфигурации " + ", ".join(CFG_FIELDS)
+                      + "; уникальные элиты — по геному внутри конфигурации")
+
+
 def mesh_pairs(rows):
     """сходимость сетки (пакет 3): случай с полем pair против своей пары на сетке fine — отношения частот и жёсткостей"""
     by = {r["tag"]: r for r in rows}
@@ -370,11 +467,12 @@ def ccx_block(rows):
         groups.setdefault(group_key(r), []).append(r)
     summ = []
     for k in sorted(groups, key=str):
-        gen, mesh, mounts, xm, pert = k
-        summ.append(dict(generator=gen, mesh=mesh, mounts=mounts, mounts_source=groups[k][0]["mounts_source"], extra_masses=xm,
-                         perturbation=pert, **group_summary(groups[k])))
+        gen, mesh, mounts, gr, xm, pert, pbc = k
+        summ.append(dict(generator=gen, mesh=mesh, mounts=mounts, mounts_source=groups[k][0]["mounts_source"], growth=gr,
+                         posture=GROWTH_NOTE.get(gr), extra_masses=xm, perturbation=pert, pad_bc=pbc, **group_summary(groups[k])))
+    cols = strength_columns(sysr)
     rows = [{k: v for k, v in r.items() if k != "genome_key"} for r in rows]    # ключ генома — только для уникальности
-    return dict(rows=rows, element_check=elem, groups=summ, mesh_pairs=mesh_pairs(sysr),
+    return dict(rows=rows, element_check=elem, groups=summ, strength_columns=cols, mesh_pairs=mesh_pairs(sysr),
                 errors=[dict(tag=r["tag"], error=r["error"]) for r in rows if r.get("error")],
                 notes=dict(references=REF_NOTE, element_check=ELEM_NOTE, mode_kind_old=OLD_KIND_NOTE, legacy_mounts=LEGACY_MOUNTS_NOTE))
 
