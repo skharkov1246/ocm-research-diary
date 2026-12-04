@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 690,
-    "total_bytes": 104056446,
+    "datasets": 694,
+    "total_bytes": 104263733,
     "results_files": 229,
     "results_with_script": 72,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 370,
+      "не определён": 374,
       "прочее": 25
     }
   },
@@ -14604,6 +14604,25 @@
       "last_commit": "3b8a3ed"
     },
     {
+      "path": "routes/gtu/platform/su2/aws/su2_factorial_v2_20261203T190458Z-379b_v3note.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 83894,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "about",
+        "source",
+        "run_id",
+        "thresholds",
+        "estimates",
+        "rows"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "9433e41"
+    },
+    {
       "path": "routes/gtu/platform/su2/aws/su2_factorial_v2_20261203T190458Z-379b.json",
       "track": "не определён",
       "kind": "данные",
@@ -14629,6 +14648,24 @@
       "last_change": "2026-12-03",
       "last_author": "Claude",
       "last_commit": "f52ef5b"
+    },
+    {
+      "path": "routes/gtu/platform/su2/jobs_aws_su2_etalon0.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 5827,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "requires_in_branch",
+        "estimate"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "9433e41"
     },
     {
       "path": "routes/gtu/platform/su2/jobs_aws_su2_kv3_factorial.json",
@@ -14722,6 +14759,31 @@
       "last_commit": "04ac811"
     },
     {
+      "path": "routes/gtu/platform/su2/jobs_aws_su2_kv3_v3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 68899,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "requires_in_branch",
+        "design",
+        "decisions",
+        "success_criteria",
+        "outputs_per_job",
+        "merge",
+        "s3_aggregates_v2_to_request",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "9433e41"
+    },
+    {
       "path": "routes/gtu/platform/su2/jobs_aws_su2_kv3.json",
       "track": "не определён",
       "kind": "данные",
@@ -14791,6 +14853,37 @@
       "last_change": "2026-12-03",
       "last_author": "Claude",
       "last_commit": "8ba4806"
+    },
+    {
+      "path": "routes/gtu/platform/su2/plan_factorial_v3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 48667,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "version",
+        "fixed",
+        "factors",
+        "array",
+        "design_quality",
+        "combos",
+        "oa_combos",
+        "extra_combos",
+        "step1_combos",
+        "step3_combos",
+        "run",
+        "wheels",
+        "packs",
+        "repeat_layout",
+        "gated",
+        "decisions",
+        "criteria"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "9433e41"
     },
     {
       "path": "routes/gtu/platform/su2/plan_smoke_p075.json",
