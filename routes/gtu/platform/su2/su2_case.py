@@ -60,6 +60,11 @@ NUMERICS = dict(
     relax_in=0.3, relax_out=0.3, nspan=10, scheme="ROE", limiter="VENKATAKRISHNAN", venkat=0.05,
     entropy_fix=0.05, cfl=5.0, cfl_adapt="YES", cfl_adapt_param="0.5, 1.1, 1.0, 20.0, 0.1", lin_prec="ILU",
     lin_iter=10, lin_error=1e-4, res_min=-10, wrt_freq=500, ramp_freq=5, output_files="RESTART, PARAVIEW",
+    # явные умолчания SU2 v8.6.0 (Common/src/CConfig.cpp): GILES_EXTRA_RELAXFACTOR (0.1, 0.1) — строка 1750,
+    # WRT_RESTART_COMPACT YES — строка 1265; SPANWISE_KIND — EQUISPACED, как было (умолчание SU2 — AUTOMATIC, строка
+    # 1792, на сетках колеса не запускается); вывод в объём — как было
+    giles_extra="0.1, 0.1", spanwise_kind="EQUISPACED", volume_output="COORDINATES, SOLUTION, PRIMITIVE",
+    restart_compact="YES",
 )
 
 # Критерии сходимости точки — навык su2-turbo, раздел 6 (приняты в навыке, не из документации SU2)
@@ -386,8 +391,13 @@ def build_config(c: dict) -> list:
     add("RAMP_OUTLET_COEFF", f"({g10(c.get('p_ini', c['p_out']))}, {int(n['ramp_freq'])}, {max(int(c.get('ramp_p', 0)), 1)})")
     add("AVERAGE_PROCESS_KIND", "MIXEDOUT")
     add("PERFORMANCE_AVERAGE_PROCESS_KIND", "MIXEDOUT")
-    add("SPANWISE_KIND", "EQUISPACED")
+    if str(n["spanwise_kind"]).upper() == "EQUISPACED" and int(n["nspan"]) < 2:
+        # шаг сечений (max - min)/(n - 1) — CPhysicalGeometry.cpp:5045: при одном сечении SU2 v8.6.0 падает
+        raise ValueError("SPANWISE_KIND EQUISPACED: сечений >= 2 (при одном SU2 v8.6.0 — Segmentation fault)")
+    add("SPANWISE_KIND", str(n["spanwise_kind"]).upper())
     add("NUM_SPANWISE_SECTIONS", int(n["nspan"]))
+    # релаксация Giles у втулки и покрышки: (множитель, доля высоты) — CEulerSolver.cpp:6458–6480
+    add("GILES_EXTRA_RELAXFACTOR", f"({n['giles_extra']})")
     # средние по расходу на входе и выходе — столбцы Avg_*(inlet/outlet) истории
     add("MARKER_ANALYZE", "(inlet, outlet)")
     add("MARKER_ANALYZE_AVERAGE", "MASSFLUX")
@@ -419,7 +429,8 @@ def build_config(c: dict) -> list:
     add("SCREEN_OUTPUT", "(INNER_ITER, WALL_TIME, RMS_DENSITY, RMS_ENERGY, RMS_TKE, SURFACE_MASSFLOW, SURFACE_TOTAL_PRESSURE)")
     add("HISTORY_OUTPUT", "(ITER, WALL_TIME, RMS_RES, FLOW_COEFF, FLOW_COEFF_SURF, TURBO_PERF)")
     add("SCREEN_WRT_FREQ_INNER", 10)
-    add("VOLUME_OUTPUT", "(COORDINATES, SOLUTION, PRIMITIVE)")
+    add("VOLUME_OUTPUT", f"({n['volume_output']})")
+    add("WRT_RESTART_COMPACT", str(n["restart_compact"]).upper())
     add("OUTPUT_FILES", f"({n['output_files']})")
     add("OUTPUT_WRT_FREQ", int(n["wrt_freq"]))
     add("TABULAR_FORMAT", "CSV")

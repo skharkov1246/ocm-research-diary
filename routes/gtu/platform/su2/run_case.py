@@ -56,6 +56,10 @@ NUMERICS = dict(
     CFL=5.0, CFL_ADAPT="YES", CFL_ADAPT_PARAM="0.5, 1.1, 1.0, 20.0, 0.1", LIN_PREC="ILU", LIN_ITER=10,
     RES_MIN=-10, OUTPUT_FILES="RESTART, PARAVIEW", WRT_FREQ=500, EXTRA="",
     WALLS="hub, 0.0, blade, 0.0, shroud, 0.0", SHROUD_LINE="MARKER_SHROUD= (shroud)", EULER_LINE="",
+    # умолчания SU2 v8.6.0 (CConfig.cpp: GILES_EXTRA_RELAXFACTOR (0.1, 0.1), WRT_RESTART_COMPACT YES) — поля шаблона для
+    # перебора v3 (равномерная релаксация Giles, полный вывод итогового шага)
+    GILES_EXTRA="0.1, 0.1", VOLUME_OUTPUT="COORDINATES, SOLUTION, PRIMITIVE", RESTART_COMPACT="YES",
+    SPANWISE_KIND="EQUISPACED",
 )
 
 # Планы стадий. frac — доля номинальной частоты в конце стадии, pfrac — доля оценки статического давления
@@ -250,6 +254,23 @@ def check_keys(cfg_text: str, cconfig: str):
     known = set(re.findall(r'add[A-Za-z]+Option\("([A-Z0-9_]+)"', src))
     keys = {m.group(1) for m in re.finditer(r"^([A-Z][A-Z0-9_]*)\s*=", cfg_text, re.M)}
     return sorted(keys - known), len(known)
+
+
+def check_cfl_adapt_param(text: str) -> list:
+    """CFL_ADAPT_PARAM SU2 v8.6.0 (CConfig.cpp:1932–1944, CSolver.cpp:1915–1972): 4–6 чисел — множитель вниз < 1,
+    множитель вверх > 1, CFL мин. <= макс.; 5-е — допустимая невязка линейного решателя (умолчание 0,001: CFL растёт,
+    только если linRes < max(5-е, LINEAR_SOLVER_ERROR)), 6-е — итерация начала (только вместе с 5-м). Возвращает числа."""
+    try:
+        v = [float(x) for x in str(text).replace("(", " ").replace(")", " ").replace(",", " ").split()]
+    except ValueError:
+        raise SystemExit(f"CFL_ADAPT_PARAM {text!r}: нужны числа") from None
+    if not 4 <= len(v) <= 6:
+        raise SystemExit(f"CFL_ADAPT_PARAM {text!r}: 4–6 чисел, а не {len(v)}")
+    if not (0 < v[0] < 1 < v[1]) or not (0 < v[2] <= v[3]):
+        raise SystemExit(f"CFL_ADAPT_PARAM {text!r}: нужно 0 < вниз < 1 < вверх и 0 < CFL мин. <= макс.")
+    if len(v) >= 5 and not 0 < v[4] < 1:
+        raise SystemExit(f"CFL_ADAPT_PARAM {text!r}: 5-е число (допустимая невязка линейного решателя) в (0; 1)")
+    return v
 
 
 def mpi_cmd(np_: int, exe: str, cfg: str, extra: list[str] | None = None):
@@ -696,6 +717,8 @@ def main(argv=None):
         params[k.strip()] = v.strip()
     if a.extra:
         params["EXTRA"] = "\n".join(a.extra)
+    if str(params.get("CFL_ADAPT", "NO")).upper() == "YES":
+        check_cfl_adapt_param(params["CFL_ADAPT_PARAM"])
     if params["TURB"] == "SA" and not params["SA_OPTIONS"]:
         params["SA_OPTIONS"] = "SA_OPTIONS= NONE"
     gamma, R = float(params["GAMMA"]), float(params["R_GAS"])

@@ -47,6 +47,7 @@ if HERE not in sys.path:
 sys.dont_write_bytecode = True
 import run_case as RC  # noqa: E402
 import char_points as CP  # noqa: E402
+import criteria_v3 as C3  # noqa: E402
 
 RAMP_FREQ = 5          # обновление рамп частоты и давления, итераций (run_case.py --ramp-freq, как в пробе)
 STEP_MARGIN_S = 25.0   # запас на сводку шага после останова SU2 по сроку
@@ -57,11 +58,20 @@ MIN_STEP_S = 90.0      # меньше — шаг не начинается (SU2 
 # порядка на 100 итераций); итоговый (база) — дисбаланс <= 1 % за 50 строк, расход меняется <= 0,5 % за 200 итераций,
 # п и КПД физичны; «успех» — ещё и невязка плотности ниже первой итерации цепочки на 3 порядка (задача владельца:
 # 3–4 порядка). Строже — навык su2-turbo: 4 порядка и п, КПД меняются < 0,1 % за 500 итераций (converged_skill).
+# final3 — итоговый гейт перебора v3 (criteria_v3.CRIT): окно 1000 итераций, дисбаланс <= 0,5 % за 500, наклон
+# rms[Rho] <= 0, размах расхода на входе и π <= 0,1 %, η <= 0,1 п. п.; падение — от первой строки шага base. В v3
+# гейт ничего не останавливает (стратегия с "stop": "nan_or_cap"): вердикт — после факта (criteria_v3.evaluate_run).
 GATES = {
     "intermediate": dict(window=100, imb_rows=20, imb_tol=0.02, m_change_tol=0.01, slope_max=0.05),
     "final": dict(window=200, imb_rows=50, imb_tol=0.01, m_change_tol=0.005, slope_max=0.05,
                   rho_drop_min=3.0, rho_drop_skill=4.0, pi_eta_window=500, pi_eta_tol=1e-3),
+    "final3": dict(window=C3.CRIT["stab_window"], imb_rows=C3.CRIT["imb_window"], imb_tol=C3.CRIT["imb_tol"],
+                   m_change_tol=C3.CRIT["m_in_range_rel_max"], slope_max=C3.CRIT["slope_max"],
+                   rho_drop_min=C3.CRIT["drop_min_orders"], rho_drop_skill=C3.CRIT["drop_skill_orders"],
+                   pi_eta_window=C3.CRIT["stab_window"], pi_eta_tol=C3.CRIT["pr_range_rel_max"],
+                   eta_range_max=C3.CRIT["eta_range_max"]),
 }
+FINAL_KINDS = ("final", "final3")
 PHYS = dict(pr_max_factor=1.3, eta_min=0.5, eta_max=1.0, su2_eff_min=50.0, su2_eff_max=100.0, prtt_rel_tol=0.05)
 VERDICT_RANK = {"success": 6, "established": 5, "reached_base": 4, "stuck": 3, "timeout": 2, "terminated": 2,
                 "diverged": 1, "error": 0}
@@ -89,6 +99,23 @@ def derive_template(text: str, transforms: list) -> tuple:
             have = [x.strip() for x in m[0].group(2).split(",") if x.strip()]
             new = have + [g for g in HIST_ADD if g not in have]
             text = text[:m[0].start()] + m[0].group(1) + ", ".join(new) + m[0].group(3) + text[m[0].end():]
+            applied.append(t)
+        elif t == "riemann_in":
+            # вход MARKER_RIEMANN TOTAL_CONDITIONS_PT вместо Giles, выход — Giles как был. С MARKER_TURBOMACHINERY SU2
+            # v8.6.0 ведёт Riemann через BC_TurboRiemann (CIntegration.cpp:130–137), где направление — в осях решётки
+            # (нормаль, окружное, по высоте: CEulerSolver.cpp:5842–5845), поэтому (1, 0, 0), как у Giles. Riemann на
+            # входе и выходе вместе падал (Segmentation fault, 15.11.2026); вход Riemann + выход Giles — 3 итерации
+            # без ошибки (core130 bl, 2 процесса, 04.12.2026, README, «v3»). НЕ ПОДДЕРЖИВАЕТСЯ в переборе:
+            # BC_TurboRiemann читает GetKind_Data_Giles для маркера Riemann (CEulerSolver.cpp:5804), а для имени вне
+            # MARKER_GILES это элемент за концом массива (CConfig.cpp:9839–9844) — неопределённое поведение
+            # (factorial_su2.STEP3_UNSUPPORTED); правка оставлена для разбора
+            pat = re.compile(r"MARKER_GILES= \(inlet, TOTAL_CONDITIONS_PT, \$\{P01\}, \$\{T01\}, 1\.0, 0\.0, 0\.0, "
+                             r"\$\{RELAX_IN\}, 0\.0, outlet,")
+            m = list(pat.finditer(text))
+            if len(m) != 1:
+                raise SystemExit(f"правка riemann_in: вход Giles найден {len(m)} раз — шаблон изменился")
+            text = (text[:m[0].start()] + "MARKER_RIEMANN= (inlet, TOTAL_CONDITIONS_PT, ${P01}, ${T01}, 1.0, 0.0, 0.0)\n"
+                    "MARKER_GILES= (outlet," + text[m[0].end():])
             applied.append(t)
         elif t == "massflow":
             pat = re.compile(r"outlet, STATIC_PRESSURE_1D, \$\{P_OUT\}, 0\.0,")
@@ -136,7 +163,24 @@ def fs_pressure(d1: dict, init_mach: float | None = None, gamma: float = 1.4) ->
 
 
 STEP_KEYS = {"name", "kind", "plan", "frac", "load", "ramp", "pramp", "iter", "muscl", "muscl_ramp", "cfl",
-             "flow_scheme", "limiter", "gate", "hold", "note", "outlet", "m_frac"}
+             "flow_scheme", "limiter", "gate", "hold", "note", "outlet", "m_frac", "to_cap", "full_output"}
+FULL_VOLUME_OUTPUT = "COORDINATES, SOLUTION, PRIMITIVE, RESIDUAL, LIMITER"   # группы CFlowCompOutput.cpp:255–287
+
+
+def n2_ramp_steps(prefix: str, frac_end: float, ramp_total: int, k: int, load: float, extra_iter: int = 10) -> list:
+    """Разгон частоты 0 -> frac_end за ramp_total итераций k подшагами (частота растёт линейно), давление на выходе
+    каждого подшага — на линии дросселя p ∝ n² (throttle_p при доле частоты конца подшага и нагрузке load): у рамп SU2
+    линейно и частота, и давление, поэтому парабола p(n) приближается ломаной из k звеньев. Подшаги без гейта и без
+    удержания (gate none) — их проверяет гейт следующего шага при постоянной частоте."""
+    seg = int(round(ramp_total / k))
+    if seg < 2:
+        raise SystemExit(f"n2_ramp_steps: {ramp_total} итераций на {k} подшагов — меньше 2 на подшаг")
+    out = []
+    for j in range(1, k + 1):
+        f = round(frac_end * j / k, 6)
+        out.append({"name": f"{prefix}{j:02d}"[:24], "frac": f, "iter": seg + extra_iter, "ramp": seg, "pramp": seg,
+                    "load": load, "gate": "none", "hold": {"iter": seg, "max": 0}})
+    return out
 
 
 def flow_scheme_of(strat: dict, st: dict) -> str:
@@ -177,8 +221,10 @@ def validate_strategy(strat: dict) -> None:
         it = int(st["iter"])
         longest = max(int(st.get("ramp", 0)), int(st.get("pramp", 0)), int(st.get("muscl_ramp", 0)))
         gate = st.get("gate", "intermediate")
-        if gate not in ("intermediate", "final", "none"):
-            raise SystemExit(f"шаг {nm}: gate — intermediate, final или none")
+        if gate not in ("intermediate", "final", "final3", "none"):
+            raise SystemExit(f"шаг {nm}: gate — intermediate, final, final3 или none")
+        if st.get("to_cap") and gate not in FINAL_KINDS:
+            raise SystemExit(f"шаг {nm}: to_cap (итерации до потолка расчёта) — только у итогового шага")
         if gate != "none" and longest > it - GATES[gate]["window"]:
             raise SystemExit(f"шаг {nm}: рампа {longest} итераций не оставляет окна гейта {GATES[gate]['window']} "
                              f"до конца шага ({it})")
@@ -201,8 +247,13 @@ def validate_strategy(strat: dict) -> None:
             if isinstance(st.get("load"), str) and st["load"] != "measured":
                 raise SystemExit(f"шаг {nm}: load — число, null или measured")
         prev_outlet = outlet
+    for tr in strat.get("transforms", []):
+        if tr not in ("hist", "massflow", "riemann_in", "euler"):
+            raise SystemExit(f"неизвестная правка шаблона {tr!r}")
+    if strat.get("stop") not in (None, "gate", "nan_or_cap"):
+        raise SystemExit("stop стратегии — gate (как v2) или nan_or_cap (v3: только NaN или потолок итераций)")
     last = strat["steps"][-1]
-    if last.get("gate", "intermediate") != "final" and last.get("kind") != "plan":
+    if last.get("gate", "intermediate") not in FINAL_KINDS and last.get("kind") != "plan":
         raise SystemExit("последний шаг стратегии — с gate final (база)")
     if last.get("outlet", "pressure") != "pressure" or not isinstance(last.get("load"), (int, float)):
         raise SystemExit("база — по давлению на выходе: последний шаг с числовым load")
@@ -307,9 +358,11 @@ NAN_COLS = ("Avg_Massflow(inlet)", "Avg_Massflow(outlet)", "Avg_TotalPress(inlet
 def deadline_verdict(gate_kind: str, gate: dict, base_done: bool, why: str) -> tuple:
     """Вердикт по сроку. На базе с пройденным гейтом — established; база достигнута (порция итогового шага дошла до
     конца без NaN), гейт не пройден — reached_base (стратегия дошла дальше, чем stuck); иначе — timeout."""
-    if gate_kind == "final" and gate.get("established"):
+    if gate_kind in FINAL_KINDS and gate.get("success"):
+        return ("success", "срок или потолок на базе, критерии гейта выполнены")
+    if gate_kind in FINAL_KINDS and gate.get("established"):
         return ("established", "срок на базе")
-    if gate_kind == "final" and base_done:
+    if gate_kind in FINAL_KINDS and base_done:
         return ("reached_base", "срок на базе, гейт не пройден: " + "; ".join(gate.get("reasons") or []))
     return ("timeout", why)
 
@@ -348,6 +401,8 @@ def gate_metrics(d: dict, gamma: float, window: int, imb_rows: int, pi_eta_windo
         out["TR_tt"] = t2[-1] / t1[-1] if t1[-1] else None
         out["PR_change"] = CP.window_change(pr, pi_eta_window)
         out["eta_change"] = CP.window_change(eta, pi_eta_window)
+        seg = eta[-pi_eta_window - 1:] if len(eta) >= pi_eta_window + 1 else []
+        out["eta_range"] = C3.abs_range(seg) if seg else None      # абсолютный размах η (доли), v3: <= 0,001
     for col, key in (("PRTT", "PRTT_su2"), ("TotTotEff", "TotTotEff_su2"), ("Avg CFL", "avg_cfl"),
                      ("Max CFL", "max_cfl"), ("Linear_Solver_Iterations", "linsol_iter"), ("LinSolRes", "linsol_res")):
         if d.get(col):
@@ -380,8 +435,10 @@ def physical(m: dict, pr_1d: float) -> dict:
     return c
 
 
-def gate_check(m: dict, kind: str, rho_first: float | None, pr_1d: float) -> dict:
-    """Решение гейта по метрикам. intermediate/final: pass — можно дальше; final ещё success и converged_skill."""
+def gate_check(m: dict, kind: str, rho_first: float | None, pr_1d: float, rho_ref: dict | None = None) -> dict:
+    """Решение гейта по метрикам. intermediate/final/final3: pass — можно дальше; final и final3 — ещё success и
+    converged_skill. Падение невязки: final (v2) — от нулевой строки расчёта (rho_first); final3 (v3) — от первой
+    строки шага base (rho_ref["base_first"]). В запись идут все три: от нуля, от максимума, от начала base."""
     if kind == "none":
         return {"pass": True, "reasons": []}
     g = GATES[kind]
@@ -401,13 +458,29 @@ def gate_check(m: dict, kind: str, rho_first: float | None, pr_1d: float) -> dic
     if sl is not None and sl > g["slope_max"]:
         r.append(f"невязка плотности растёт: {sl:+.3f} порядка/100")
     out = {"pass": not r, "reasons": r}
-    if kind == "final":
+    if kind in FINAL_KINDS:
         ph = physical(m, pr_1d)
         out["physical"] = ph
         if not ph["ok"]:
             out["pass"] = False
             out["reasons"].append("п или КПД нефизичны: " + ", ".join(k for k, v in ph.items() if v is False))
-        drop = (rho_first - m["rms_rho_last"]) if (_fin(rho_first) and _fin(m.get("rms_rho_last"))) else None
+    if kind in FINAL_KINDS:
+        last = m.get("rms_rho_last")
+        ref = dict(rho_ref or {})
+        ref.setdefault("zero", rho_first)
+        drops = {f"drop_from_{k}": (ref[k] - last) if (_fin(ref.get(k)) and _fin(last)) else None
+                 for k in ("zero", "max", "base_first")}
+        out["drops"] = drops
+        if kind == "final3":
+            er = m.get("eta_range")
+            if er is None or er > g["eta_range_max"]:
+                out["pass"] = False
+                out["reasons"].append(f"размах η за {g['window']} итераций {er} > {g['eta_range_max']}")
+            pc = m.get("PR_change")
+            if pc is None or pc > g["pi_eta_tol"]:
+                out["pass"] = False
+                out["reasons"].append(f"размах π за {g['window']} итераций {pc} > {g['pi_eta_tol']}")
+        drop = drops["drop_from_base_first"] if kind == "final3" else drops["drop_from_zero"]
         out["rho_drop_orders"] = drop
         out["established"] = out["pass"]
         out["success"] = bool(out["pass"] and drop is not None and drop >= g["rho_drop_min"])
@@ -482,6 +555,9 @@ def step_argv(ctx: dict, strat: dict, st: dict, plan_ref: str, p_out: float, tim
            "--time-limit", f"{max(time_limit, 1.0):.0f}", "--out", out_dir, "--iter-scale", f"{iter_scale:g}"]
     fields = dict(strat.get("set", {}))
     fields.update(st.get("_set", {}))
+    if st.get("full_output"):
+        # итоговый шаг v3: в рестарт — все поля вывода (невязки и ограничитель по узлам — агрегаты на машине)
+        fields.update(VOLUME_OUTPUT=FULL_VOLUME_OUTPUT, RESTART_COMPACT="NO")
     for k, v in sorted(fields.items()):
         cmd += ["--set", f"{k}={v}"]
     extra = list(strat.get("extra", []))
@@ -539,8 +615,12 @@ def run_strategy(strat: dict, ctx: dict, runner=None, clock=time.monotonic) -> d
     state = {"frac": 0.0, "p": fs_p, "load": None, "restart": None, "outlet": "pressure"}
     prev_met = {}   # метрики последней пройденной порции: измеренные давление и расход на выходе для смены условия
     summ = {"steps": [], "verdict": None, "verdict_step": None, "verdict_detail": None, "points_full_speed": [],
-            "divergences": [], "rho_first": None, "backoffs": 0, "iters_total": 0, "time_to_base_s": None,
-            "iters_to_base": None}
+            "divergences": [], "rho_first": None, "rho_max": None, "rho_base_first": None, "backoffs": 0,
+            "iters_total": 0, "time_to_base_s": None, "iters_to_base": None, "forced_advances": [],
+            "stop_policy": strat.get("stop") or "gate"}
+    # v3 (stop = nan_or_cap): гейт ничего не останавливает — промежуточный шаг после исчерпания удержаний идёт дальше
+    # (advance_forced), успех базы не прекращает счёт; останов — NaN, потолок итераций или срок
+    nan_or_cap = strat.get("stop") == "nan_or_cap"
     t_start = clock()
     backoff_cfg = strat.get("backoff") or {}
     queue = [mini_step(s, mini) if mini else dict(s) for s in strat["steps"]]
@@ -624,16 +704,22 @@ def run_strategy(strat: dict, ctx: dict, runner=None, clock=time.monotonic) -> d
                 n_rows += len(dd.get("Inner_Iter", []))
                 if first_rho is None and dd.get("rms[Rho]"):
                     first_rho = dd["rms[Rho]"][0]
+                fin_rho = [x for x in dd.get("rms[Rho]", []) if _fin(x)]
+                if fin_rho and (summ["rho_max"] is None or max(fin_rho) > summ["rho_max"]):
+                    summ["rho_max"] = max(fin_rho)
                 data_last = dd                      # гейт — по последней стадии шага
             if summ["rho_first"] is None and _fin(first_rho):
                 summ["rho_first"] = first_rho
+            if gate_kind in FINAL_KINDS and chunk == 0 and summ["rho_base_first"] is None and _fin(first_rho):
+                summ["rho_base_first"] = first_rho
             summ["iters_total"] += n_rows
             if data_last:
                 buf = merge_rows(buf, data_last)
             g = GATES.get(gate_kind, GATES["intermediate"])
             met = gate_metrics(buf or {}, 1.4, g["window"], g["imb_rows"], GATES["final"]["pi_eta_window"])
             last_met = met
-            gate = gate_check(met, gate_kind, summ["rho_first"], pr_1d)
+            gate = gate_check(met, gate_kind, summ["rho_first"], pr_1d,
+                              {"zero": summ["rho_first"], "max": summ["rho_max"], "base_first": summ["rho_base_first"]})
             last_gate = gate
             log = res.get("log") or {}
             rec = {"step": st["name"], "dir": st["_dir"], "chunk": chunk, "kind": kind, "attempt": st.get("_attempt", 0),
@@ -660,14 +746,12 @@ def run_strategy(strat: dict, ctx: dict, runner=None, clock=time.monotonic) -> d
                 decided = ("error" if status == "error" else "diverged", f"{status} на шаге {st['name']}")
             elif status in ("timeout", "terminated", "no_time") or _CUR["signal"]:
                 rec["decision"] = "stopped"
-                if gate_kind == "final" and gate.get("established"):
-                    decided = ("established", "срок на базе")
-                elif status == "terminated" or _CUR["signal"]:
+                if status == "terminated" or _CUR["signal"]:
                     decided = ("terminated", f"{status} на шаге {st['name']}")
                 else:
                     decided = deadline_verdict(gate_kind, gate, base_done, f"{status} на шаге {st['name']}")
             else:
-                base_done = base_done or gate_kind == "final"
+                base_done = base_done or gate_kind in FINAL_KINDS
                 # порция дошла до конца: состояние зафиксировано, её рестарт — начало следующей
                 if outlet == "massflow":
                     new_load = None
@@ -687,24 +771,33 @@ def run_strategy(strat: dict, ctx: dict, runner=None, clock=time.monotonic) -> d
                          "muscl": rec["muscl"], **{k: met.get(k) for k in ("m_in_last", "imbalance_mean", "PR_tt",
                                                                            "eta_tt", "PRTT_su2", "TotTotEff_su2",
                                                                            "rms_rho_last")}})
-                if gate_kind == "final" and summ["time_to_base_s"] is None:
+                if gate_kind in FINAL_KINDS and summ["time_to_base_s"] is None:
                     summ["time_to_base_s"], summ["iters_to_base"] = round(clock() - t_start, 1), summ["iters_total"]
-                if gate["pass"] and gate_kind != "final":
+                if gate["pass"] and gate_kind not in FINAL_KINDS:
                     rec["decision"] = "advance"
-                elif gate_kind == "final" and gate.get("success"):
+                elif gate_kind in FINAL_KINDS and gate.get("success") and not nan_or_cap:
                     rec["decision"] = "success"
                     decided = ("success", "критерии базы выполнены")
                 elif chunk < hold["max"]:
                     rec["decision"] = "hold"
                 elif not enforce:
                     rec["decision"] = "advance_mini"
-                    if gate_kind == "final":
+                    if gate_kind in FINAL_KINDS:
                         decided = ("established" if gate.get("established") else "reached_base", "миниатюра")
+                elif nan_or_cap and gate_kind not in FINAL_KINDS:
+                    rec["decision"] = "advance_forced"
+                    summ["forced_advances"].append({"step": st["name"], "chunk": chunk,
+                                                    "reasons": list(gate.get("reasons") or [])})
                 else:
                     rec["decision"] = "hold_exhausted" if gate.get("established") else "gate_failed"
                     why = "; ".join(gate["reasons"])
-                    decided = (("established" if gate.get("established") else "reached_base", "удержание исчерпано: " + why)
-                               if gate_kind == "final" else ("stuck", f"гейт шага {st['name']}: {why}"))
+                    if gate_kind in FINAL_KINDS and gate.get("success"):
+                        decided = ("success", "итерации базы кончились, критерии гейта выполнены")
+                    elif gate_kind in FINAL_KINDS:
+                        decided = ("established" if gate.get("established") else "reached_base",
+                                   "удержание исчерпано: " + why)
+                    else:
+                        decided = ("stuck", f"гейт шага {st['name']}: {why}")
             if ctx.get("on_step"):
                 ctx["on_step"](rec, res)
             if rec["decision"] == "hold":
@@ -735,17 +828,34 @@ def run_strategy(strat: dict, ctx: dict, runner=None, clock=time.monotonic) -> d
     summ["seconds_total"] = round(clock() - t_start, 1)
     fin = [r for r in summ["steps"] if r["gate"].get("established") is not None]
     summ["criteria"] = (({k: fin[-1]["gate"].get(k) for k in ("established", "success", "converged_skill",
-                                                             "rho_drop_orders", "physical", "reasons")}
+                                                             "rho_drop_orders", "drops", "physical", "reasons")}
                          | {k: fin[-1]["metrics"].get(k) for k in ("imbalance_mean", "m_in_change", "sign_ok", "PR_tt",
                                                                    "eta_tt", "TR_tt", "PRTT_su2", "TotTotEff_su2",
                                                                    "rms_rho_last", "PR_change", "eta_change",
-                                                                   "m_in_last", "avg_cfl")}) if fin else None)
+                                                                   "eta_range", "m_in_last", "avg_cfl", "max_cfl",
+                                                                   "linsol_iter", "linsol_res")}) if fin else None)
     return summ
 
 
 # ----------------------------------------------------------------------------------------------- run
-def keep_step_files(work_dir: str, out_dir: str) -> list:
+TURBO_DIR = "TURBOMACHINERY"   # SU2 v8.6.0 пишет сюда сечения Giles и TURBO_PERF по высоте (рабочая папка расчёта):
+# spanwise_division_inflow / _outflow (CPhysicalGeometry.cpp:5750, 5752; суффикс _<зона>.dat — только при нескольких
+# зонах), inflow_/outflow_spanwise_kinematic_values.dat и _thermodynamic_values.dat (CFlowCompOutput.cpp:655, 699,
+# 744, 808). «TURBOMACHINERY folder creation failed» — папка уже есть от прежнего запуска (mkdir, :5743–5746).
+
+
+def keep_step_files(work_dir: str, out_dir: str, turbo: bool = False) -> list:
+    """Файлы шага в выход (char_points.keep_files); turbo — ещё папка TURBOMACHINERY (итоговый шаг v3 с full_output:
+    сечения по высоте и кинематика на входе и выходе, ~0,5 МБ)."""
     got = CP.keep_files(work_dir, out_dir, None)
+    tdir = os.path.join(work_dir, TURBO_DIR)
+    if turbo and os.path.isdir(tdir):
+        os.makedirs(os.path.join(out_dir, TURBO_DIR), exist_ok=True)
+        for f in sorted(os.listdir(tdir)):
+            fp = os.path.join(tdir, f)
+            if os.path.isfile(fp):
+                shutil.copy2(fp, os.path.join(out_dir, TURBO_DIR, f))
+                got.append(f"{TURBO_DIR}/{f}")
     if os.path.isfile(os.path.join(work_dir, "run_case.out")):
         shutil.copy2(os.path.join(work_dir, "run_case.out"), os.path.join(out_dir, "run_case.out"))
         got.append("run_case.out")
@@ -792,7 +902,7 @@ def cmd_run(a) -> int:
                        "uptime_at_start_s": round(uptime, 1), "reserve_s": a.reserve_s},
             "gates": GATES, "physical_bounds": PHYS, "ramp_freq": RAMP_FREQ,
             "throttle_line": "p(w) = p_нач + w^2 (доля x оценка - p_нач); база — доля шага gate final"}
-    finals = [s for s in strat["steps"] if s.get("gate") == "final" or s.get("kind") == "plan"]
+    finals = [s for s in strat["steps"] if s.get("gate") in FINAL_KINDS or s.get("kind") == "plan"]
     if finals:
         head["p_base_target"] = finals[-1]["load"] * est["p_out_estimate"]
         head["base_load"] = finals[-1]["load"]
@@ -804,8 +914,11 @@ def cmd_run(a) -> int:
 
     partial = {"steps": [], "verdict": "running"}
 
+    full_steps = {s_["name"] for s_ in strat["steps"] if s_.get("full_output")}
+
     def on_step(rec, res):
-        rec["files"] = keep_step_files(os.path.join(ctx["work"], rec["dir"]), os.path.join(a.out, rec["dir"]))
+        turbo = rec.get("step") in full_steps or str(rec.get("step", "")).split("_r")[0] in full_steps
+        rec["files"] = keep_step_files(os.path.join(ctx["work"], rec["dir"]), os.path.join(a.out, rec["dir"]), turbo)
         partial["steps"].append(rec)
         print(f"[sweep] {head['label']} {rec['dir']}: {rec['status']} {rec['seconds']} с, строк {rec['rows']}, "
               f"дисбаланс {rec['metrics'].get('imbalance_mean')}, гейт {rec['gate'].get('pass')} -> {rec.get('decision')}",

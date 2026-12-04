@@ -1,0 +1,2539 @@
+{
+ "about": "Пометка сводки v2 по критериям v3 (criteria_v3.py revise-v2): вердикты v2 не переписываются; v3_estimate — оценка по сводке, а не граница (дисбаланс за 50 строк вместо 500 итераций, падение — от нулевой строки); что не решается по сводке — needs_from_s3",
+ "source": "su2_factorial_v2_20261203T190458Z-379b.json",
+ "run_id": "20261203T190458Z-379b",
+ "thresholds": {
+  "drop_min_orders": 3.0,
+  "drop_skill_orders": 4.0,
+  "slope_window": 1000,
+  "slope_max": 0.005,
+  "imb_window": 500,
+  "imb_tol": 0.005,
+  "stab_window": 1000,
+  "eta_range_max": 0.001,
+  "pr_range_rel_max": 0.001,
+  "m_in_range_rel_max": 0.001,
+  "field_bad_max": 0.001,
+  "repeat_cross_rel": 0.001
+ },
+ "estimates": {
+  "diverged": 116,
+  "established_or_lower": 2,
+  "not_base": 68,
+  "reached_base": 6
+ },
+ "rows": [
+  {
+   "label": "c00_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c00_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c00_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c00_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c01_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c01_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c01_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c01_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c02_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c02_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c02_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c02_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c03_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c03_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c03_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c03_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c04_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c04_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c04_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c04_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c05_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c05_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c05_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c05_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c06_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c06_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c06_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c06_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c07_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c07_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c07_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c07_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c08_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c08_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c08_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c08_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c09_c130_r1",
+   "v2_verdict": "reached_base",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": false,
+    "imbalance_le_0p5pct_on_50rows": false,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "reached_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": [
+    "history_*.csv всех шагов: падение от первой строки base, наклон за 1000, η/π/расход за 1000, дисбаланс за 500"
+   ]
+  },
+  {
+   "label": "c09_c130_r2",
+   "v2_verdict": "reached_base",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": false,
+    "imbalance_le_0p5pct_on_50rows": false,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "reached_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": [
+    "history_*.csv всех шагов: падение от первой строки base, наклон за 1000, η/π/расход за 1000, дисбаланс за 500"
+   ]
+  },
+  {
+   "label": "c09_kv3_r1",
+   "v2_verdict": "established",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": true,
+    "imbalance_le_0p5pct_on_50rows": true,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "established_or_lower",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": [
+    "history_*.csv всех шагов: падение от первой строки base, наклон за 1000, η/π/расход за 1000, дисбаланс за 500"
+   ]
+  },
+  {
+   "label": "c09_kv3_r2",
+   "v2_verdict": "established",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": true,
+    "imbalance_le_0p5pct_on_50rows": true,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "established_or_lower",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": [
+    "history_*.csv всех шагов: падение от первой строки base, наклон за 1000, η/π/расход за 1000, дисбаланс за 500"
+   ]
+  },
+  {
+   "label": "c10_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c10_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c10_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c10_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c11_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c11_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c11_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c11_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c12_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c12_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c12_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c12_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c13_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c13_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c13_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c13_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c14_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c14_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c14_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c14_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c15_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c15_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c15_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c15_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c16_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c16_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c16_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c16_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c17_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c17_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c17_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c17_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c18_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c18_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c18_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c18_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c19_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c19_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c19_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c19_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c20_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c20_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c20_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c20_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c21_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c21_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c21_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c21_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c22_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c22_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c22_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c22_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c23_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c23_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c23_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c23_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c24_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c24_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c24_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c24_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c25_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c25_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c25_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c25_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c26_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c26_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c26_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c26_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c27_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c27_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c27_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c27_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c28_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c28_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c28_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c28_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c29_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c29_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c29_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c29_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c30_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c30_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c30_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c30_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c31_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c31_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c31_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c31_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c32_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c32_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c32_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c32_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c33_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c33_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c33_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c33_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c34_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c34_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c34_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c34_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c35_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c35_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c35_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c35_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c36_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c36_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c36_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c36_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c37_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c37_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c37_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c37_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c38_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c38_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c38_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c38_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c39_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c39_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c39_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c39_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c40_c130_r1",
+   "v2_verdict": "reached_base",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": false,
+    "imbalance_le_0p5pct_on_50rows": false,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "reached_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": [
+    "history_*.csv всех шагов: падение от первой строки base, наклон за 1000, η/π/расход за 1000, дисбаланс за 500"
+   ]
+  },
+  {
+   "label": "c40_c130_r2",
+   "v2_verdict": "reached_base",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": false,
+    "imbalance_le_0p5pct_on_50rows": false,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "reached_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": [
+    "history_*.csv всех шагов: падение от первой строки base, наклон за 1000, η/π/расход за 1000, дисбаланс за 500"
+   ]
+  },
+  {
+   "label": "c40_kv3_r1",
+   "v2_verdict": "established",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": true,
+    "imbalance_le_0p5pct_on_50rows": false,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "reached_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": [
+    "history_*.csv всех шагов: падение от первой строки base, наклон за 1000, η/π/расход за 1000, дисбаланс за 500"
+   ]
+  },
+  {
+   "label": "c40_kv3_r2",
+   "v2_verdict": "established",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": true,
+    "imbalance_le_0p5pct_on_50rows": false,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "reached_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": [
+    "history_*.csv всех шагов: падение от первой строки base, наклон за 1000, η/π/расход за 1000, дисбаланс за 500"
+   ]
+  },
+  {
+   "label": "c41_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c41_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c41_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c41_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c42_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c42_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c42_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c42_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c43_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c43_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c43_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c43_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c44_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c44_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c44_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c44_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c45_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c45_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c45_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c45_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c46_c130_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c46_c130_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c46_kv3_r1",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c46_kv3_r2",
+   "v2_verdict": "stuck",
+   "v3_known": {
+    "no_nan": true,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "not_base",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c47_c130_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c47_c130_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c47_kv3_r1",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  },
+  {
+   "label": "c47_kv3_r2",
+   "v2_verdict": "diverged",
+   "v3_known": {
+    "no_nan": false,
+    "field_physical": null,
+    "imbalance_le_0p5pct_on_50rows": null,
+    "drop_from_zero_ge_3": false
+   },
+   "v3_estimate": "diverged",
+   "estimate_kind": "оценка по сводке v2 (дисбаланс — окно 50 строк вместо 500 итераций), не граница",
+   "needs_from_s3": []
+  }
+ ]
+}

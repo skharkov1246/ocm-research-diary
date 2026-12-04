@@ -1,0 +1,1015 @@
+{
+ "_comment": "Стратегия SU2 v3 (KV-3 ступень 1, core130): шаг 0 — эталоны, шаг 1 — постановка Jones на нашей сетке, перебор v3 — L18 + 2 сочетания x 2 колеса x 2 повтора = 80 расчётов в 10 частях. Только c7a.16xlarge. Шаг 0 входит в этот файл (задача su2-v3-etalon0) — jobs_aws_su2_etalon0.json отдельно не запускать. Флаги запуска (D30): --regions eu-north-1 --retries 3. Раннер берёт только defaults и jobs; остальное — для сессии. Код — ветка claude/lucid-allen-yvps5d; запуск — после того, как в ветке будут файлы requires_in_branch (sha256 плана — в команде). Сгенерировано make_jobs_su2_v3.py; правки — в нём.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [],
+  "image": "al2023",
+  "container": "ubuntu:24.04",
+  "container_setup": [
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+   "python3 -m venv /opt/venv",
+   "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+   "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+   "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+   "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+   "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "su2-v3-etalon0",
+   "command": "set -e\nexport PATH=\"/opt/su2/bin:$PATH\" PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION /opt/su2_sky/VERSION; python3 -V; mpirun --version | head -n 1; echo \"nproc $(nproc)\"; grep -m1 'model name' /proc/cpuinfo; free -g; } > \"$GTU_OUT/env.txt\" 2>&1 || true\ngit clone --filter=blob:none --no-checkout --depth 1 -b v8.6.0 https://github.com/su2code/TestCases.git \"$W/TestCases\" > \"$GTU_OUT/_testcases.log\" 2>&1\ngit -C \"$W/TestCases\" sparse-checkout set --no-cone 'turbomachinery/APU_turbocharger/*' 'turbomachinery/Aachen_turbine/*' 'turbomachinery/axial_stage_2D/*' 'turbomachinery/transonic_stator_2D/*' 'turbomachinery/multi_interface/*' 'turbomachinery/centrifugal_blade/*' >> \"$GTU_OUT/_testcases.log\" 2>&1\ngit -C \"$W/TestCases\" checkout >> \"$GTU_OUT/_testcases.log\" 2>&1\ntest \"$(git -C \"$W/TestCases\" rev-parse HEAD)\" = 4d2b3728e93f657199c9eec1919c4a752e1159cb\n( cd \"$W/TestCases\" && sha256sum -c --strict - ) < routes/gtu/platform/su2/testcases_v860.sha256 > \"$GTU_OUT/_testcases_sha256.txt\" 2>&1\npython3 routes/gtu/platform/su2/etalon_step0.py --tc-dir \"$W/TestCases/turbomachinery\" --su2-tc-dir /opt/SU2-src/TestCases/turbomachinery --su2 native=/opt/su2/bin/SU2_CFD --su2 sky=/opt/su2_sky/bin/SU2_CFD --work \"$W/e0\" --out \"$GTU_OUT\" --cores \"$(nproc)\" --jones-rep2 --scratch-timeout-s 7200 --deadline-s 7800 > \"$GTU_OUT/etalon_step0.out\" 2>&1 || echo \"etalon_step0 exit $?\" >> \"$GTU_OUT/etalon_step0_exit.txt\"",
+   "max_min": 170,
+   "instance_type": "c7a.16xlarge",
+   "fallback_types": [],
+   "image": "al2023",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends build-essential python3 git pkg-config ca-certificates openmpi-bin libopenmpi-dev",
+    "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+    "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+    "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION",
+    "( cd /opt/SU2-src && ./meson.py setup build_sky -Dwith-mpi=enabled -Dbuildtype=release -Dcpu-arch=skylake --prefix=/opt/su2_sky && ./ninja -C build_sky -j\"$(nproc)\" install ) > \"$GTU_OUT/_su2_sky_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_sky_build.log\"; exit 1; }",
+    "/opt/su2_sky/bin/SU2_CFD --help | head -n 1 | tee /opt/su2_sky/VERSION"
+   ]
+  },
+  {
+   "name": "su2-v3-kv3-p0",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 0 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 390 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 390,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-kv3-p1",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 1 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 390 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 390,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-kv3-p2",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 2 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 390 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 390,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-kv3-p3",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 3 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 390 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 390,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-kv3-p4",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 4 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 390 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 390,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-step1-kv3",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 10 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 263 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 263,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-c130-p0",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 5 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 198 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 198,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-c130-p1",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 6 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 198 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 198,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-c130-p2",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 7 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 198 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 198,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-c130-p3",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 8 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 198 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 198,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-c130-p4",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 9 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 198 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 198,
+   "disk_gb": 80,
+   "fallback_types": []
+  },
+  {
+   "name": "su2-v3-step1-c130",
+   "command": "set -e\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION; python -V; mpirun --version | head -n 1; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; df -h /tmp; } > \"$GTU_OUT/env.txt\" 2>&1 || true\npython routes/gtu/platform/su2/factorial_su2.py pack --design routes/gtu/platform/su2/plan_factorial_v3.json --design-sha f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da --pack 11 --work \"$W\" --out \"$GTU_OUT\" --su2-src /opt/SU2-src --job-max-min 138 > \"$GTU_OUT/pack.out\" 2>&1 || { rc=$?; echo \"pack exit $rc\" >> \"$GTU_OUT/pack_exit.txt\"; if [ $rc -eq 3 ] || [ $rc -eq 4 ]; then exit $rc; fi; }",
+   "max_min": 138,
+   "disk_gb": 80,
+   "fallback_types": []
+  }
+ ],
+ "requires_in_branch": [
+  "routes/gtu/platform/su2/factorial_su2.py",
+  "routes/gtu/platform/su2/plan_factorial_v3.json",
+  "routes/gtu/platform/su2/sweep_ramp.py",
+  "routes/gtu/platform/su2/run_case.py",
+  "routes/gtu/platform/su2/criteria_v3.py",
+  "routes/gtu/platform/su2/impeller_passage.cfg.tpl",
+  "routes/gtu/platform/su2/etalon_step0.py",
+  "routes/gtu/platform/su2/testcases_v860.sha256",
+  "routes/gtu/platform/su2/install_su2.sh",
+  "routes/gtu/platform/su2/char_points.py",
+  "routes/gtu/platform/geom/bl_inflate.py",
+  "routes/gtu/platform/geom/bl_build.py",
+  "routes/gtu/platform/geom/impeller.py",
+  "routes/gtu/frame3/frame3_geom.py",
+  "routes/gtu/frame3/frame3_point_results.json",
+  "routes/gtu/gtu_explore.py",
+  "routes/gtu/gtu_explore_results.json",
+  "routes/gtu/platform/docker/requirements.txt"
+ ],
+ "design": {
+  "file": "routes/gtu/platform/su2/plan_factorial_v3.json",
+  "sha256": "f3c4cc5f7f55ea6258d8072500fece95b7cf04c03cdf4150d12955c847d631da",
+  "quality": {
+   "array": "L18 (2^1 x 3^7)",
+   "runs": 18,
+   "all_pairs_balanced": true,
+   "row1_all_level1": true,
+   "f1_x_f2_estimable": "столбцы 1 и 2 L18 — пара, взаимодействие которой не смешано с остальными столбцами; считается в factorial_su2.merge (oa_extra: средние ячеек F1 x F2, SS и eta²)",
+   "free_columns_1based": [
+    7,
+    8
+   ]
+  },
+  "combos": [
+   {
+    "combo": "c01",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "venkat",
+    "ramp": "ref",
+    "relax": "r03",
+    "cfl": "ref",
+    "nspan": "n10"
+   },
+   {
+    "combo": "c02",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "venkat",
+    "ramp": "ladder",
+    "relax": "u03",
+    "cfl": "ref5",
+    "nspan": "n20"
+   },
+   {
+    "combo": "c03",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "venkat",
+    "ramp": "slow_n2",
+    "relax": "u01",
+    "cfl": "cons",
+    "nspan": "n05"
+   },
+   {
+    "combo": "c04",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "nomuscl",
+    "ramp": "ref",
+    "relax": "r03",
+    "cfl": "ref5",
+    "nspan": "n20"
+   },
+   {
+    "combo": "c05",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "nomuscl",
+    "ramp": "ladder",
+    "relax": "u03",
+    "cfl": "cons",
+    "nspan": "n05"
+   },
+   {
+    "combo": "c06",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "nomuscl",
+    "ramp": "slow_n2",
+    "relax": "u01",
+    "cfl": "ref",
+    "nspan": "n10"
+   },
+   {
+    "combo": "c07",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "wang",
+    "ramp": "ref",
+    "relax": "u03",
+    "cfl": "ref",
+    "nspan": "n05"
+   },
+   {
+    "combo": "c08",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "wang",
+    "ramp": "ladder",
+    "relax": "u01",
+    "cfl": "ref5",
+    "nspan": "n10"
+   },
+   {
+    "combo": "c09",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "wang",
+    "ramp": "slow_n2",
+    "relax": "r03",
+    "cfl": "cons",
+    "nspan": "n20"
+   },
+   {
+    "combo": "c10",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sa",
+    "limiter": "venkat",
+    "ramp": "ref",
+    "relax": "u01",
+    "cfl": "cons",
+    "nspan": "n20"
+   },
+   {
+    "combo": "c11",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sa",
+    "limiter": "venkat",
+    "ramp": "ladder",
+    "relax": "r03",
+    "cfl": "ref",
+    "nspan": "n05"
+   },
+   {
+    "combo": "c12",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sa",
+    "limiter": "venkat",
+    "ramp": "slow_n2",
+    "relax": "u03",
+    "cfl": "ref5",
+    "nspan": "n10"
+   },
+   {
+    "combo": "c13",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sa",
+    "limiter": "nomuscl",
+    "ramp": "ref",
+    "relax": "u03",
+    "cfl": "cons",
+    "nspan": "n10"
+   },
+   {
+    "combo": "c14",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sa",
+    "limiter": "nomuscl",
+    "ramp": "ladder",
+    "relax": "u01",
+    "cfl": "ref",
+    "nspan": "n20"
+   },
+   {
+    "combo": "c15",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sa",
+    "limiter": "nomuscl",
+    "ramp": "slow_n2",
+    "relax": "r03",
+    "cfl": "ref5",
+    "nspan": "n05"
+   },
+   {
+    "combo": "c16",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sa",
+    "limiter": "wang",
+    "ramp": "ref",
+    "relax": "u01",
+    "cfl": "ref5",
+    "nspan": "n05"
+   },
+   {
+    "combo": "c17",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sa",
+    "limiter": "wang",
+    "ramp": "ladder",
+    "relax": "r03",
+    "cfl": "cons",
+    "nspan": "n10"
+   },
+   {
+    "combo": "c18",
+    "source": "oa",
+    "builder": "v3",
+    "turb": "sa",
+    "limiter": "wang",
+    "ramp": "slow_n2",
+    "relax": "u03",
+    "cfl": "ref",
+    "nspan": "n20"
+   },
+   {
+    "combo": "pred",
+    "source": "extra",
+    "builder": "v3",
+    "turb": "sst",
+    "limiter": "wang",
+    "ramp": "slow_n2",
+    "relax": "u03",
+    "cfl": "ref",
+    "nspan": "n10"
+   },
+   {
+    "combo": "v2c40",
+    "source": "control",
+    "builder": "v2",
+    "mesh": "bl",
+    "scheme": "ref",
+    "turb": "sa",
+    "outlet": "p1d",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   {
+    "combo": "s1_jones",
+    "source": "step1",
+    "builder": "jones",
+    "variant": "jones"
+   },
+   {
+    "combo": "s1_u03",
+    "source": "step1",
+    "builder": "jones",
+    "variant": "u03"
+   },
+   {
+    "combo": "s1_rmuscl",
+    "source": "step1",
+    "builder": "jones",
+    "variant": "rmuscl"
+   },
+   {
+    "combo": "s1_ns05",
+    "source": "step1",
+    "builder": "jones",
+    "variant": "ns05"
+   },
+   {
+    "combo": "s1_ns20",
+    "source": "step1",
+    "builder": "jones",
+    "variant": "ns20"
+   }
+  ]
+ },
+ "decisions": [
+  "D1. blwf исключён, пока SU2 не исправлен (функция стенки во вращающейся системе получает абсолютную скорость: SU2_CFD/src/solvers/CNSSolver.cpp:867) и исправление не проверено; tet исключён (нефизичные узлы у стенок); сетка — bl. blwf на исправленном SU2 — только шаг 3.",
+  "D2. MASS_FLOW_OUTLET вместе с RANS не применять (в CTurbSolver::BC_Giles, CTurbSolver.cpp:68–90, ветки нет).",
+  "D3. Разгон Эйлером и decouple не применять.",
+  "D4. Релаксация выхода 1,0 в переборе не применяется; Jones с 1,0 — только вариант шага 1 (50 % частоты). Данными v2 исключение не обосновано: на bl все 5 сочетаний p1d_ref содержали и другие провальные уровни (c14 euler_sst, c17 jst + decouple, c26 и c32 decouple + cons, c41 jst + euler_sst); по всем сеткам до базы дошли 0 из 30 первых повторов p1d_ref против 4 из 36 у p1d (точный тест Фишера: одна сторона 0,08, две — 0,12). На полной частоте 1,0 не проверено; пройдёт s1_jones — релаксация 1,0 входит в перечень шага 3.",
+  "D5. Падение rms[Rho] — от опорной строки базы >= 3 порядков: первая строка шага base, а у базы со сменой нагрузки (лестница: 0,60 -> 0,75) — первая строка после рампы давления, base_start + 300 (criteria_v3.base_ref_shift); плюс наклон за 1000 итераций <= +0,005 порядка на 100 (допуск на шум полки, D34) и стабильность за 1000 итераций. От нулевой строки, от максимума и от первой строки base — в запись; уровни сравниваются ещё по абсолютному log10 rms[Rho] на смещениях базы (D28).",
+  "D6. Останов только по NaN или потолку 15 000 итераций (стратегия \"stop\": \"nan_or_cap\"); удержаний на промежуточных шагах не больше 10 по 200 итераций, затем принудительный переход (advance_forced); вердикт — после факта по сохранённой истории (criteria_v3.evaluate_run в fact_record.json).",
+  "D7. Перебор v3 и шаг 1 — только c7a.16xlarge: runner.py принимает fallback_types [] (Job.fallback_types — список, проверка validate_job), запасного типа нет; пары повторов — один тип. install_su2.sh не менялся.",
+  "D8. Стартовое поле — почти покой, M 0,05. D9. Рампа частоты обязательна (без скачка).",
+  "D10. Рестарты (итоговый и перед NaN) — у всех расчётов v3 в выгрузку на S3, ужатые после агрегатов до координат, решения и скоростей сетки (набор WRT_RESTART_COMPACT= YES во вращающейся системе, CFlowCompOutput.cpp:60–65); в журнал и fact_record — только агрегаты (field_aggregates). Папка TURBOMACHINERY шага base (сечения и кинематика по высоте) — в выгрузку (sweep_ramp.keep_step_files).",
+  "D11. База — один запуск SU2 до потолка (to_cap): локальный CFL сбрасывается к CFL_NUMBER при каждом построении решателя (CFVMFlowSolverBase.inl:271–275, CTurbSSTSolver.cpp:190–195) — порции по 400 итераций v2 обнуляли адаптацию CFL каждые 400 итераций. Полный вывод (PRIMITIVE, RESIDUAL, LIMITER; WRT_RESTART_COMPACT= NO, CConfig.cpp:1265) — только в шаге base.",
+  "D12. F6: одно сечение EQUISPACED SU2 v8.6.0 не принимает — Segmentation fault в Turbo-Vertex Preprocessing (миниатюра 04.12.2026; шаг (max - min)/(n - 1), CPhysicalGeometry.cpp:5045); AUTOMATIC (умолчание, CConfig.cpp:1792, так у Jones) на нашей сетке — отказ «nSpan inflow 43, nSpan outflow 23». По стратегии взят запасной уровень 5. Шаг 1: «NSPAN 1 и 20» -> 5 и 20, вариант jones — 10 сечений шаблона.",
+  "D13. Вход MARKER_RIEMANN в шаге 3 не строится: при MARKER_TURBOMACHINERY он идёт в BC_TurboRiemann (CIntegration.cpp:130–137), а там для маркера Riemann читается GetKind_Data_Giles (CEulerSolver.cpp:5804) — для имени вне MARKER_GILES это элемент за концом массива (CConfig.cpp:9839–9844), неопределённое поведение; миниатюра в 3 итерации корректности не доказывает (factorial_su2.STEP3_UNSUPPORTED). Тот же риск — у эталона centrifugal_blade в etalon_step0.py (CB_SET добавляет MARKER_TURBOMACHINERY к входу и выходу MARKER_RIEMANN).",
+  "D14. Контроль v2c40 — точно как c40 v2 (стратегия v2: удержание базы 400 x 40, останов по гейту, откаты лестницы), потолок 15 000, np 8 у обоих повторов: первые 5000 итераций на c7a должны совпасть с v2 побитно. Шаблон получил явные значения v2: GILES_EXTRA_RELAXFACTOR (0.1, 0.1) и WRT_RESTART_COMPACT YES — умолчания SU2 (CConfig.cpp:1750, 1265), VOLUME_OUTPUT — набор v2; SPANWISE_KIND EQUISPACED — значение шаблона v2, а не умолчание SU2 (умолчание — AUTOMATIC, CConfig.cpp:1792). Общая часть v3 (OUTLIER_MITIGATION_PARAM, D26) к v2c40 не относится.",
+  "D15. Шаг 1: две машины — по колесу; на машине 5 вариантов (np 8) + возмущённый повтор jones, u03, rmuscl (np 7, D25): 61 процесс на 64 ядрах.",
+  "D16. Шаги 1б и 3 — в плане, без задач: 1б — рестарты c09/c40 v2, вероятно, удалены (v2 хранил итоговый рестарт только у повтора 1 со всеми критериями, кроме повтора; у c09 и c40 падение < 3 порядков); 3 — после успеха v3.",
+  "D17. Раскладка частей: на колесо 5 частей; повтор 1 сочетания k — часть k // 4 (np 8), повтор 2 — (k // 4 + 1) mod 5 (np 7, у c01 и v2c40 — np 8): в части 4 первых и 4 вторых повтора, 60 процессов (части с повтором c01 или v2c40 — 61) на 64 ядрах; np расчёта — в плане (runs[].np), factorial_su2 pack передаёт его каждому расчёту.",
+  "D18. Оценка времени — C = 11,4–14,3 мкс на узел и процесс (замер v2 на c7a; верх — наблюдённый максимум v2 на bl/c7a при >= 1000 итераций), срок задачи — по C = 18 мкс и самому малому np части (7); сетка — kv3 4 мин, core130 3 мин.",
+  "D19. F2 nomuscl: LIMITER остаётся в cfg, но при MUSCL_FLOW= NO SU2 ставит ограничитель NONE (CConfig.cpp:3998), группа LIMITER вывода тогда пропускается («Ignoring … volume output», COutput.cpp:1687–1710).",
+  "D20. Полоса Giles на выходе центробежного колеса — 0,1·z_max (CEulerSolver.cpp:6464, z — координата сечений выхода, CPhysicalGeometry.cpp:5021–5028) и шире половины высоты сечений (core130: 0,0126 м против 0,0117 м, z = 0,1026–0,1261 м по spanwise_division_outflow миниатюры) при любом числе сечений: все сечения в полосе, у r03 релаксация среднего 0,10–0,26 (10 сечений), до 0,29 (5 и 20), а не 0,3. Уровни F4 неравноотстоящие: r03 по смыслу между u01 и u03; взаимодействия F4 x F6 через полосу почти нет. Фурье-релаксация в полосе — 0 (:6472, 6476), у нас она 0 и вне полосы.",
+  "D21. Генератор v3 — отдельный make_jobs_su2_v3.py (константы машины и сметы — из make_jobs_su2_factorial.py и make_jobs_su2_kv3.py); make_jobs_su2_factorial.py и plan_factorial_v2.json не менялись — план v2 и его sha256 те же.",
+  "D22. Эталон в критериях v3: расход TURBO_PERF — Density x Velocity[0] x Area по нормальной турбо-составляющей (SU2_CFD/src/output/CTurboOutput.cpp:77), у Jones MassFlowIn и MassFlowOut оба положительны; выход берётся со знаком минус (criteria_v3.ETALON_COLS, m_out_sign), критерий «вход > 0 > выход» общий с расчётами колеса.",
+  "D23. Вердикты v2 по правилам v3 — оценка по сводке, а не граница (дисбаланс — окно 50 строк вместо 500 итераций, падение — от нулевой строки): aws/su2_factorial_v2_20261203T190458Z-379b_v3note.json, поле v3_estimate; граница — только по историям S3 (s3_aggregates_v2_to_request, п. 4); итог v2 не переписан.",
+  "D24. Вход турбулентности у SA — умолчание SU2: ν̃ = FREESTREAM_NU_FACTOR · ν∞ = 3ν∞ (CTurbSASolver.cpp:113–114, 867; CConfig.cpp:1554), μt/μ ≈ 0,21; Tu 5 % и μt/μ 100 читает только SST (CTurbSSTSolver.cpp:119–120, 764–765). F1 — «модель со своим стандартным входом», это смешение записано в титулах; уравнивать не стали: χ = 100 у SA вне диапазона [3, 5] из комментария SU2 (CTurbSASolver.cpp:110), а v2c40 (SA) должен остаться побитно как v2.",
+  "D25. Повторы: побитная сверка v2 уже показала детерминизм (80 из 80 пар c7a ↔ c7a совпали), поэтому повтор 2 — возмущённый: тот же c7a, np 7 вместо 8 (другое разбиение и порядок суммирования), сверка как у межтипной пары — тот же вердикт v3, π и η в пределах 0,1 % (factorial_su2.cross_type_match; оба без базы или оба разошлись — по вердикту). Побитно (np 8 у обоих) — c01 и v2c40 на обоих колёсах (4 пары). Шаг 1: повторы jones, u03, rmuscl — np 7. Цена: части идут на 8/7 дольше.",
+  "D26. Адаптация CFL без флип-флопа во всех расчётах v3 и шага 1: OUTLIER_MITIGATION_PARAM= (999999, 5, 2, 5) (значение-умолчание, config_template.cfg:1598) — само смягчение выбросов не включается (CEulerSolver.cpp:2585), но заданный ключ выключает флип-флоп (CSolver.cpp:1977). У многозонного Jones флип-флопа нет и так (INNER_ITER не задан -> nInnerIter = 1, CConfig.cpp:2829; Res_Count = 0, CSolver.cpp:1923), у однозонного канала Res_Count = 100 (CConfig.cpp:4656–4657), и на шумном плато флип-флоп прижимал CFL к нижнему пределу (CSolver.cpp:2029, 2089) — у cons к 0,5 — независимо от 5-го параметра. Для v2c40 ключ не ставится (D14).",
+  "D27. Шаг 3: вход Riemann не строится (D13); неподвижная покрышка MARKER_SHROUD — только на сетке с радиальным зазором: SetShroudVelocity обнуляет скорость сетки во всех узлах маркера (CGeometry.cpp:3998–4013), в том числе общих с лопаткой, входом и периодичностью (сетка core130 bl: 246, 30, 115 + 115 узлов); вместо неё — shroud_rot (покрышка с прилипанием, вращается с колесом: MARKER_HEATFLUX без MARKER_SHROUD).",
+  "D28. Длина базы не уравнивается (база до потолка 15 000 после разгона: при лестнице с MUSCL и всеми удержаниями — от 1 500 итераций, при ref — от 9 900): уравнять — до +70 % срока у худших частей при риске потери спота. Поэтому эффект F3 и сравнение уровней — по абсолютному log10 rms[Rho] на смещениях +1000, +3000, +6000, +9000 итераций от начала base (rho_abs_*, внутри колеса) и по base_iters рядом; падение от начала base не монотонно по качеству (расчёт, вошедший в базу несошедшимся, проходит его легче) — для success оно остаётся вместе со стабильностью (D5), для сравнения уровней не используется одно.",
+  "D29. Отклики со значением только у выживших (падение, дисбаланс, наклон) — ещё и с худшим значением у разошедшихся (падение −2, дисбаланс 100 %, наклон +1 порядок на 100: *_w); рядом со средним уровня — n_none.",
+  "D30. Запуск — регион eu-north-1, --retries 3 (runner.py: по умолчанию 1, повтор начинает часть заново). Журнал раннера 03.12.2026 00:00 – 04.12.2026 03:00 UTC (ledger_stats, все типы и задачи окна): потерь спота на машино-час — eu-north-1 0,03–0,08 (2 потери на 62 машино-часа), us-west-2 0,46–1,04, us-east-2 0,51–1,06, us-east-1 0,50–0,87 (нижняя — закрытые сверкой машины в знаменателе, верхняя — без них); части v3 идут 3–5 ч, вне eu-north-1 большая их доля теряется. Квота спота eu-north-1 — 448 vCPU (7 машин), очередь раннера ждёт квоту; по требованию (--on-demand-fallback) — не по умолчанию, только по решению запускающей сессии.",
+  "D31. Шаг 1: s1_ns05 и s1_ns20 — диагностические, без повтора; success им не дают (повтор не проверен), в merge — success_no_repeat с оговоркой.",
+  "D32. «Лучшее c09» v2 — ничья по вердикту, разрешённая порядком: c40 лучше по 5 откликам из 6 (падение kv3 1,71 против 0,75, core130 1,20 против −0,18; наклон; дисбаланс core130 2,97 % против 7,83 %), c09 — только по дисбалансу kv3 (0,31 % против 0,60 %). Сочетание не добавлено: ближайшее к c40 на процедуре v3 — c11 (sa, venkat, ladder, r03, ref; отличия — 5 сечений вместо 10 и старт из покоя вместо axial1d, D8); сравнение v2c40 с c11 отделяет процедуру (D6, D11, D26) вместе со стартом и сечениями. Ранжирование v3 ничьи порядком не решает (сумма падений и дисбаланса).",
+  "D33. Смета — по журналу раннера (ledger_stats): ожидаемая цена — медиана спота c7a в регионе запуска за окно, верхняя граница — наибольший MaxPrice раннера (max_usd_h) того же окна на одну попытку и на все 4; ожидаемые потери спота — по верхней оценке частоты региона (expected_with_losses), стена — LPT на 7 машинах.",
+  "D34. Наклон rms[Rho] за 1000 итераций — допуск +0,005 порядка на 100 итераций (за окно +0,05): без допуска на шумной полке вердикт решал шум.",
+  "D35. В шаг 3 идёт победитель с MUSCL; победитель первого порядка (nomuscl) — только с вариантом muscl_on (второй порядок на базе, RAMP_MUSCL 1000), т. к. шаг 4 требует второго порядка.",
+  "D36. Расхождение повторов v2 — вероятно, тип машины, механизм не установлен: все 16 межтипных пар — это ровно все пары kv3 blwf (c7i только у kv3-blwf-p0 и p3), пар kv3 blwf на одном типе не было; сборка с native и -ffast-math или сетка через ядро OpenBLAS — не различены (нужны md5 сеток с S3). D7 (только c7a) верно в любом случае.",
+  "D37. SCREEN_OUTPUT шаблона с RMS_TKE у SA SU2 отбрасывает («Info: Ignoring the following screen output fields: RMS_TKE» — миниатюра c11 04.12.2026; у SA невязка турбулентности — RMS_NU_TILDE, CFlowOutput.cpp:1222–1290); на экране SA невязки турбулентности нет, в истории (RMS_RES, LINSOL с LinSolResTurb) — есть. Шаблон не менялся (побитная сверка v2c40)."
+ ],
+ "success_criteria": {
+  "per_run_v3": [
+   "нет NaN; нефизичных узлов <= 0,1 % (field_check итогового рестарта); π и η физичны (sweep_ramp.physical)",
+   "rms[Rho] упала >= 3 порядков от опорной строки базы (первая строка шага base; у базы со сменой нагрузки — первая строка после рампы давления, criteria_v3.base_ref_shift); наклон за последние 1000 итераций <= +0.005 порядка на 100 итераций (допуск на шум полки, D34); в запись — падение от нулевой строки, от максимума и от первой строки base",
+   "дисбаланс расхода <= 0.5% в среднем за 500 итераций, течение на выходе прямое",
+   "за последние 1000 итераций размах η_tt <= 0,1 п. п., π_tt и расхода на входе <= 0,1 %",
+   ">= 4 порядков — отдельно converged_skill"
+  ],
+  "repeat": "одинаковый np и тип машины — история побитно (без столбцов времени); разный np (возмущённый повтор, D25) или тип — тот же вердикт, π и η в 0,1 % (оба без установившегося течения — по вердикту)",
+  "success": "все критерии у обоих повторов + повтор совпал (factorial_su2.merge, version 3)",
+  "compare_levels": "эффекты уровней — по откликам с худшим значением у разошедшихся (*_w, D29) и по абсолютному log10 rms[Rho] на смещениях базы (rho_abs_*, D28), рядом n_none и base_iters",
+  "v2_annotation": "вердикты v2 — пометкой по правилам v3 (criteria_v3.py revise-v2), без перезаписи итога v2",
+  "thresholds": {
+   "drop_min_orders": 3.0,
+   "drop_skill_orders": 4.0,
+   "slope_window": 1000,
+   "slope_max": 0.005,
+   "imb_window": 500,
+   "imb_tol": 0.005,
+   "stab_window": 1000,
+   "eta_range_max": 0.001,
+   "pr_range_rel_max": 0.001,
+   "m_in_range_rel_max": 0.001,
+   "field_bad_max": 0.001,
+   "repeat_cross_rel": 0.001
+  }
+ },
+ "outputs_per_job": "$GTU_OUT: env.txt (+ md5 SU2_CFD, тип машины, процессор, ядро OpenBLAS), env_pack.json, pack.out, pack_summary.json, mesh.log, mesh/ (mesh_info.json с md5), <расчёт>.out; <расчёт>/: fact_record.json (критерии sweep и v3, поле, агрегаты поля, окружение, md5 сетки, отпечатки истории), sweep_summary.json, strategy.json, final_restart.dat (ужатый), <NN_шаг[_hK]>/ (history_*.csv, su2_*.log, case_*.cfg, run_summary.json, restart_before_nan.dat при NaN — ужатый)",
+ "merge": {
+  "commands": [
+   "python3 routes/gtu/platform/su2/factorial_su2.py merge --in routes/gtu/platform/aws/runs/<run_id> --design routes/gtu/platform/su2/plan_factorial_v3.json --out <scratchpad>/su2_factorial_v3_<run_id>.json --run-id <run_id>",
+   "python3 routes/gtu/platform/su2/criteria_v3.py etalon --log routes/gtu/platform/aws/runs/<run_id>/su2-v3-etalon0/logs/scratch_jones_native_r1.log.gz --hist routes/gtu/platform/aws/runs/<run_id>/su2-v3-etalon0/logs/scratch_jones_native_r1__<history>.csv.gz --case jones --base-iter 500",
+   "python3 routes/gtu/platform/su2/criteria_v3.py etalon --log routes/gtu/platform/aws/runs/<run_id>/su2-v3-etalon0/logs/scratch_jones_native_r2.log.gz --hist routes/gtu/platform/aws/runs/<run_id>/su2-v3-etalon0/logs/scratch_jones_native_r2__<history>.csv.gz --case jones --base-iter 500"
+  ],
+  "then": "успех на обоих колёсах в обоих повторах -> make_jobs_su2_v3.py --step3 <сочетание>"
+ },
+ "s3_aggregates_v2_to_request": [
+  "fact_record.json прогона v2 20261203T190458Z-379b: mesh.md5 и NPOIN у r1 и r2 16 несовпавших пар kv3 blwf; field_before_nan.{bad, T_min_K, T_max_K, M_abs_max, rho_max_over_median} — 58 расхождений; field.* — c09 и c40, оба колеса",
+  "sweep_summary.json: 34 stuck — steps[-1].gate.reasons и metrics.{sign_ok, imbalance_mean, m_in_change, rms_rho_slope_per_100, avg_cfl, max_cfl, linsol_iter}; 58 расхождений — divergence.{residual_growth_last10, avg_cfl_last, max_cfl_last, linsol_iter_last, m_in_last, m_out_last, p_out_at_stop, omega_at_stop_rad_s}; rho_first — c09 и c40",
+  "итоговые рестарты c09 и c40: есть ли, имя, размер, путь S3 (от этого зависит шаг 1б)",
+  "history_*.csv c09 и c40, r1, оба колеса: rms[Rho] — нулевая строка, максимум и его итерация, первая строка base, последняя строка; наклон rms[Rho] за последние 1000 итераций; min и max за последние 500 строк Avg_Massflow(inlet), Avg_Massflow(outlet), PRTT, TotTotEff, Avg CFL, LinSolRes, LinSolResTurb (у SA и SST — log10 невязки линейного решателя турбулентности, CFlowOutput.cpp:1224–1225, 1288–1289)",
+  "su2_*.log RANS-шагов blwf: число строк и первая итерация «Warning: T_Wall < 0», «(y+) did not converge in N points», «y+ < 5 in N points»",
+  "su2_*.log первого шага, по одному на сетку: «Matched N points… max distance», число «Bad match»; min и max Orthogonality Angle, CV Face Area Aspect Ratio, CV Sub-Volume Ratio",
+  "все 24 задачи v2: env.txt и строки «cpu-arch» / «-march» в _su2_build.log",
+  "TURBOMACHINERY в v2 не сохранялась (char_points.KEEP_PATTERNS — без неё): не запрашивать; в v3 — у шага base (sweep_ramp.keep_step_files, turbo): spanwise_division_inflow и _outflow (без «_0.dat» при одной зоне, CPhysicalGeometry.cpp:5750, 5752), {inflow,outflow}_spanwise_{kinematic,thermodynamic}_values.dat (CFlowCompOutput.cpp:655, 699, 744, 808) — узлов на сечение, радиусы, Normal и Tangential Mach"
+ ],
+ "estimate": {
+  "jobs": 13,
+  "instance_type": "c7a.16xlarge, без запасного (D7)",
+  "launch": {
+   "regions": [
+    "eu-north-1"
+   ],
+   "retries": 3,
+   "flags": "--regions eu-north-1 --retries 3",
+   "why": "D30"
+  },
+  "runs": {
+   "v3": 80,
+   "step1": 16,
+   "step3": 0
+  },
+  "machine_hours": {
+   "v3": [
+    29.3,
+    35.5
+   ],
+   "step1_step3": [
+    4.2,
+    5.0
+   ],
+   "step0": [
+    2.4,
+    2.9
+   ],
+   "total": [
+    35.9,
+    43.5
+   ],
+   "total_with_spot_losses": 50.1
+  },
+  "usd_expected": {
+   "v3": [
+    22.8,
+    27.6
+   ],
+   "total": [
+    28.4,
+    34.3
+   ],
+   "total_with_spot_losses": 39.5,
+   "rate_usd_h": 0.777,
+   "spot_price_usd_h": 0.7632,
+   "spot_price_source": "медиана спота c7a.16xlarge в eu-north-1 по журналу раннера 2026-12-03 – 2026-12-04T03:00:00 (n 74, 0.6492–0.9709)"
+  },
+  "spot_losses": {
+   "region": "eu-north-1",
+   "lost_per_machine_h": 0.076,
+   "rule": "верхняя оценка частоты потерь региона (ledger_stats, hi); expected_with_losses",
+   "p_loss_per_job": [
+    0.121,
+    0.305
+   ],
+   "p_fail_all_attempts_max": 0.0087
+  },
+  "upper_bound_usd": 129.9,
+  "upper_bound_usd_all_retries": 519.4,
+  "upper_bound_rule": "раннер: (MaxPrice 2.1263 + диск + IPv4) x (max_min + 10)/60 на машину — наибольший MaxPrice раннера (max_usd_h) в журнале 2026-12-03 – 2026-12-04T03:00:00, все регионы; all_retries — все 4 попытки каждой задачи до сторожа",
+  "wall_clock_h": {
+   "quota7_eu-north-1": 7.1,
+   "rule": "LPT по верхнему времени задач на 7 машинах (квота спота 448 vCPU / 64), без потерь"
+  },
+  "outputs_gb_estimate": 4.55,
+  "time_model": {
+   "run": "t итерации = C x узлы / np; часть — по самому малому np (7); расчёт = потолок итераций (останов по NaN — раньше) + запуски шагов x (10 с + 1,7e-5 с x узлы)",
+   "C_expected_us": [
+    11.4,
+    14.3
+   ],
+   "C_sizing_us": 18.0,
+   "v2_c7a_bl_at_cap": {
+    "core130": {
+     "runs": 4,
+     "C_us_min": 9.17,
+     "C_us_max": 10.23
+    },
+    "kv3_stage1": {
+     "runs": 4,
+     "C_us_min": 9.28,
+     "C_us_max": 10.71
+    }
+   },
+   "nodes": {
+    "core130": 214575,
+    "kv3_stage1": 503667
+   },
+   "mesh_min": {
+    "kv3_stage1": 4.0,
+    "core130": 3.0
+   },
+   "machine": "загрузка 3 + контейнер и сборка SU2 12 + сетка (kv3 4, core130 3) + расчёты (параллельно) + агрегаты 6 + сбор 3 мин"
+  },
+  "step0_note": "шаг 0 — одна машина 145–175 мин x 0.777 долл./ч ~ 1.9–2.3 долл. (в jobs_aws_su2_etalon0.json — допущение цены us-east-1: «1 машина x ~2,4–2,9 ч x 0,71–0,96 долл./ч (допущение цены спота us-east-1, как в плане факторного перебора) ~ 2–3 долл.; верхняя граница по MaxPrice 1,146 x 3 ч ~ 3,5 долл.»; здесь — по журналу)",
+  "ledger": {
+   "path": "routes/gtu/platform/aws/ledger.jsonl",
+   "since": "2026-12-03",
+   "until": "2026-12-04T03:00:00",
+   "itype": "c7a.16xlarge",
+   "regions": {
+    "eu-north-1": {
+     "spot_usd_h": {
+      "n": 74,
+      "min": 0.6492,
+      "median": 0.7632,
+      "max": 0.9709
+     },
+     "last_by_zone": {
+      "eu-north-1a": 0.7632,
+      "eu-north-1b": 0.9709,
+      "eu-north-1c": 0.6709
+     },
+     "max_usd_h": [
+      2.1063,
+      2.1263
+     ],
+     "quota_spot_vcpu": 448,
+     "spot_machines": 76,
+     "spot_lost": 2,
+     "spot_reconciled": 26,
+     "spot_machine_h": 62.0,
+     "lost_per_machine_h": [
+      0.032,
+      0.076
+     ]
+    },
+    "us-east-1": {
+     "spot_usd_h": {
+      "n": 101,
+      "min": 0.7749,
+      "median": 0.7795,
+      "max": 0.9212
+     },
+     "last_by_zone": {
+      "us-east-1c": 0.7749,
+      "us-east-1b": 0.8733,
+      "us-east-1a": 0.9133
+     },
+     "max_usd_h": [
+      1.7297,
+      2.1263
+     ],
+     "quota_spot_vcpu": 448,
+     "spot_machines": 101,
+     "spot_lost": 30,
+     "spot_reconciled": 31,
+     "spot_machine_h": 60.1,
+     "lost_per_machine_h": [
+      0.499,
+      0.866
+     ]
+    },
+    "us-east-2": {
+     "spot_usd_h": {
+      "n": 55,
+      "min": 0.8522,
+      "median": 1.1021,
+      "max": 1.2261
+     },
+     "last_by_zone": {
+      "us-east-2c": 1.1021,
+      "us-east-2b": 0.8522,
+      "us-east-2a": 1.2261
+     },
+     "max_usd_h": [
+      2.1141,
+      2.1263
+     ],
+     "quota_spot_vcpu": 448,
+     "spot_machines": 70,
+     "spot_lost": 21,
+     "spot_reconciled": 23,
+     "spot_machine_h": 41.3,
+     "lost_per_machine_h": [
+      0.509,
+      1.061
+     ]
+    },
+    "us-west-2": {
+     "spot_usd_h": {
+      "n": 74,
+      "min": 0.9688,
+      "median": 0.9715,
+      "max": 0.9966
+     },
+     "last_by_zone": {
+      "us-west-2a": 0.9688,
+      "us-west-2d": 0.9966
+     },
+     "max_usd_h": [
+      2.1141,
+      2.1263
+     ],
+     "quota_spot_vcpu": 448,
+     "spot_machines": 87,
+     "spot_lost": 20,
+     "spot_reconciled": 41,
+     "spot_machine_h": 43.8,
+     "lost_per_machine_h": [
+      0.456,
+      1.044
+     ]
+    }
+   }
+  },
+  "per_pack": [
+   {
+    "job": "su2-v3-kv3-p0",
+    "kind": "v3",
+    "nodes": 503667,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     207.5,
+     259.7
+    ],
+    "time_limit_s": 21000,
+    "machine_min_expected": [
+     235.5,
+     287.7
+    ],
+    "max_min": 390
+   },
+   {
+    "job": "su2-v3-kv3-p1",
+    "kind": "v3",
+    "nodes": 503667,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     207.5,
+     259.7
+    ],
+    "time_limit_s": 21000,
+    "machine_min_expected": [
+     235.5,
+     287.7
+    ],
+    "max_min": 390
+   },
+   {
+    "job": "su2-v3-kv3-p2",
+    "kind": "v3",
+    "nodes": 503667,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     207.5,
+     259.7
+    ],
+    "time_limit_s": 21000,
+    "machine_min_expected": [
+     235.5,
+     287.7
+    ],
+    "max_min": 390
+   },
+   {
+    "job": "su2-v3-kv3-p3",
+    "kind": "v3",
+    "nodes": 503667,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     207.5,
+     259.7
+    ],
+    "time_limit_s": 21000,
+    "machine_min_expected": [
+     235.5,
+     287.7
+    ],
+    "max_min": 390
+   },
+   {
+    "job": "su2-v3-kv3-p4",
+    "kind": "v3",
+    "nodes": 503667,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     207.5,
+     259.7
+    ],
+    "time_limit_s": 21000,
+    "machine_min_expected": [
+     235.5,
+     287.7
+    ],
+    "max_min": 390
+   },
+   {
+    "job": "su2-v3-c130-p0",
+    "kind": "v3",
+    "nodes": 214575,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     89.2,
+     111.4
+    ],
+    "time_limit_s": 9540,
+    "machine_min_expected": [
+     116.2,
+     138.4
+    ],
+    "max_min": 198
+   },
+   {
+    "job": "su2-v3-c130-p1",
+    "kind": "v3",
+    "nodes": 214575,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     89.2,
+     111.4
+    ],
+    "time_limit_s": 9540,
+    "machine_min_expected": [
+     116.2,
+     138.4
+    ],
+    "max_min": 198
+   },
+   {
+    "job": "su2-v3-c130-p2",
+    "kind": "v3",
+    "nodes": 214575,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     89.2,
+     111.4
+    ],
+    "time_limit_s": 9540,
+    "machine_min_expected": [
+     116.2,
+     138.4
+    ],
+    "max_min": 198
+   },
+   {
+    "job": "su2-v3-c130-p3",
+    "kind": "v3",
+    "nodes": 214575,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     89.2,
+     111.4
+    ],
+    "time_limit_s": 9540,
+    "machine_min_expected": [
+     116.2,
+     138.4
+    ],
+    "max_min": 198
+   },
+   {
+    "job": "su2-v3-c130-p4",
+    "kind": "v3",
+    "nodes": 214575,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 15000,
+    "run_min_expected": [
+     89.2,
+     111.4
+    ],
+    "time_limit_s": 9540,
+    "machine_min_expected": [
+     116.2,
+     138.4
+    ],
+    "max_min": 198
+   },
+   {
+    "job": "su2-v3-step1-kv3",
+    "kind": "step1",
+    "nodes": 503667,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 10000,
+    "run_min_expected": [
+     138.6,
+     173.3
+    ],
+    "time_limit_s": 13380,
+    "machine_min_expected": [
+     166.6,
+     201.3
+    ],
+    "max_min": 263
+   },
+   {
+    "job": "su2-v3-step1-c130",
+    "kind": "step1",
+    "nodes": 214575,
+    "runs": 8,
+    "np_min": 7,
+    "iter_cap": 10000,
+    "run_min_expected": [
+     59.6,
+     74.4
+    ],
+    "time_limit_s": 5940,
+    "machine_min_expected": [
+     86.6,
+     101.4
+    ],
+    "max_min": 138
+   }
+  ]
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/platform/su2/jobs_aws_su2_kv3_v3.json --assume-price 0.7632 --regions eu-north-1 --retries 3 --branch claude/lucid-allen-yvps5d --assume-zone-prices eu-north-1a=0.7632,eu-north-1b=0.9709,eu-north-1c=0.6709 --vcpu-quota-per-region eu-north-1=448",
+  "exit_code": 0,
+  "lines": [
+   "[очередь] --max-parallel не задан: 7 машин (сумма квот по регионам / 64 vCPU)",
+   "[задача] su2-v3-etalon0: образ al2023, контейнер ubuntu:24.04, команд container_setup: 7, 64 vCPU, сторож 170 мин",
+   "[регион] su2-v3-etalon0 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-etalon0 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 0.00 + новая 3.73 (в т. ч. передача 0.20) = 290.11 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-etalon0 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-etalon0: eu-north-1, спот (волна 1)",
+   "[задача] su2-v3-kv3-p0: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 390 мин",
+   "[регион] su2-v3-kv3-p0 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-kv3-p0 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 3.73 + новая 8.06 (в т. ч. передача 0.20) = 298.17 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-kv3-p0 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-kv3-p0: eu-north-1, спот (волна 1)",
+   "[задача] su2-v3-kv3-p1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 390 мин",
+   "[регион] su2-v3-kv3-p1 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-kv3-p1 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 11.79 + новая 8.06 (в т. ч. передача 0.20) = 306.23 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-kv3-p1 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-kv3-p1: eu-north-1, спот (волна 1)",
+   "[задача] su2-v3-kv3-p2: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 390 мин",
+   "[регион] su2-v3-kv3-p2 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-kv3-p2 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 19.84 + новая 8.06 (в т. ч. передача 0.20) = 314.29 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-kv3-p2 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-kv3-p2: eu-north-1, спот (волна 1)",
+   "[задача] su2-v3-kv3-p3: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 390 мин",
+   "[регион] su2-v3-kv3-p3 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-kv3-p3 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 27.90 + новая 8.06 (в т. ч. передача 0.20) = 322.35 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-kv3-p3 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-kv3-p3: eu-north-1, спот (волна 1)",
+   "[задача] su2-v3-kv3-p4: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 390 мин",
+   "[регион] su2-v3-kv3-p4 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-kv3-p4 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 35.96 + новая 8.06 (в т. ч. передача 0.20) = 330.41 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-kv3-p4 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-kv3-p4: eu-north-1, спот (волна 1)",
+   "[задача] su2-v3-step1-kv3: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 263 мин",
+   "[регион] su2-v3-step1-kv3 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-step1-kv3 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 44.02 + новая 5.56 (в т. ч. передача 0.20) = 335.97 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-step1-kv3 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-step1-kv3: eu-north-1, спот (волна 1)",
+   "[задача] su2-v3-c130-p0: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 198 мин",
+   "[план] квоты регионов заняты пакетом — волна 2 (после освобождения машин)",
+   "[регион] su2-v3-c130-p0 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-c130-p0 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 49.59 + новая 4.29 (в т. ч. передача 0.20) = 340.26 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-c130-p0 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-c130-p0: eu-north-1, спот (волна 2)",
+   "[задача] su2-v3-c130-p1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 198 мин",
+   "[регион] su2-v3-c130-p1 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-c130-p1 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 53.87 + новая 4.29 (в т. ч. передача 0.20) = 344.55 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-c130-p1 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-c130-p1: eu-north-1, спот (волна 2)",
+   "[задача] su2-v3-c130-p2: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 198 мин",
+   "[регион] su2-v3-c130-p2 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-c130-p2 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 58.16 + новая 4.29 (в т. ч. передача 0.20) = 348.83 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-c130-p2 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-c130-p2: eu-north-1, спот (волна 2)",
+   "[задача] su2-v3-c130-p3: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 198 мин",
+   "[регион] su2-v3-c130-p3 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-c130-p3 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 62.45 + новая 4.29 (в т. ч. передача 0.20) = 353.12 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-c130-p3 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-c130-p3: eu-north-1, спот (волна 2)",
+   "[задача] su2-v3-c130-p4: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 198 мин",
+   "[регион] su2-v3-c130-p4 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-c130-p4 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 66.73 + новая 4.29 (в т. ч. передача 0.20) = 357.41 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-c130-p4 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-c130-p4: eu-north-1, спот (волна 2)",
+   "[задача] su2-v3-step1-c130: образ al2023, контейнер ubuntu:24.04, команд container_setup: 8, 64 vCPU, сторож 138 мин",
+   "[регион] su2-v3-step1-c130 c7a.16xlarge спот: eu-north-1 0.6709 (с запасом 0.7044)",
+   "[бюджет] su2-v3-step1-c130 на c7a.16xlarge: израсходовано 261.84 + в работе 24.55 + пакет 71.02 + новая 3.11 (в т. ч. передача 0.20) = 360.51 из 2000.00 долл. (MaxPrice 1.1651/ч) — можно",
+   "[зоны] su2-v3-step1-c130 c7a.16xlarge @eu-north-1: eu-north-1c 0.6709 → eu-north-1a 0.7632 → eu-north-1b 0.9709 (допущение plan); ожидается eu-north-1c по 0.6709 долл./ч, самая дешёвая eu-north-1c; MaxPrice 1.1651 и бюджет — по максимуму цены за окно",
+   "[регион] su2-v3-step1-c130: eu-north-1, спот (волна 2)",
+   "[очередь] пакет 832 vCPU > квоты 448: одновременно не больше 448 vCPU и 7 машин, остальные ждут освобождения",
+   "[план] волна 1: eu-north-1 спот ×7",
+   "[план] волна 2: eu-north-1 спот ×6",
+   "[план] прогноз пакета 74.13 долл. (цена спота — допущение 0.7632/ч; бюджет и MaxPrice — по максимуму по регионам)"
+  ],
+  "userdata_sizes": [
+   "\"UserData\": \"<8300 байт>\"",
+   "\"UserData\": \"<7555 байт>\"",
+   "\"UserData\": \"<7555 байт>\"",
+   "\"UserData\": \"<7555 байт>\"",
+   "\"UserData\": \"<7555 байт>\"",
+   "\"UserData\": \"<7555 байт>\"",
+   "\"UserData\": \"<7565 байт>\"",
+   "\"UserData\": \"<7558 байт>\"",
+   "\"UserData\": \"<7558 байт>\"",
+   "\"UserData\": \"<7558 байт>\"",
+   "\"UserData\": \"<7558 байт>\"",
+   "\"UserData\": \"<7558 байт>\"",
+   "\"UserData\": \"<7567 байт>\""
+  ],
+  "stderr": ""
+ }
+}

@@ -186,7 +186,9 @@ def test_merge_pairs_repeats_and_effects(tmp_path):
         (d / "fact_record.json").write_text(json.dumps(r), encoding="utf-8")
         paths.append(str(d / "fact_record.json"))
     res = FS.merge(paths, {"oa_combos": ["c00", "c01"]}, str(tmp_path))
-    assert res["repeat"] == {"compared": 2, "matched": 1, "mismatched": ["c01_c130_r1"], "not_comparable": []}
+    assert res["repeat"] == {"compared": 2, "matched": 1, "not_comparable": [],
+                             "mismatched": [{"labels": ["c01_c130_r1", "c01_c130_r2"], "itypes": [None, None],
+                                             "kind": "bitwise", "np": [None, None]}]}
     assert res["success_runs"] == ["c00_c130_r1", "c00_c130_r2"]
     sch = res["effects"]["core130"]["oa"]["factors"]["scheme"]
     assert sch["levels"][lv_a["scheme"]]["success"] == 1.0 and sch["levels"]["jst"]["success"] == 0.0

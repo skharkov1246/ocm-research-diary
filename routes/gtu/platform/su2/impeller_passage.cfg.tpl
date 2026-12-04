@@ -61,12 +61,19 @@ TURBO_PERF_KIND= COMPRESSOR
 % Giles: маркер, тип, p0 [Па], T0 [К], направление в осях решётки (нормаль, окружное, по высоте),
 % релаксация среднего, релаксация Фурье; выход: статическое давление [Па]
 MARKER_GILES= (inlet, TOTAL_CONDITIONS_PT, ${P01}, ${T01}, 1.0, 0.0, 0.0, ${RELAX_IN}, 0.0, outlet, STATIC_PRESSURE_1D, ${P_OUT}, 0.0, 0.0, 0.0, 0.0, ${RELAX_OUT}, 0.0)
+% релаксация Giles у втулки и покрышки (CEulerSolver::BC_Giles, 3D): в полосе spanPercent x z_max (у выхода
+% центробежного колеса — от абсолютной z) релаксация среднего линейно от extrarelfac[0] до заданной; при
+% extrarelfac[0] = заданной релаксации полосы нет. Умолчание SU2 v8.6.0 — (0.1, 0.1) (CConfig.cpp:1750)
+GILES_EXTRA_RELAXFACTOR= (${GILES_EXTRA})
 % рампа давления на выходе (Giles): (начальное давление Па, обновлять каждые N итераций, длина рампы)
 RAMP_OUTLET= ${RAMP_OUT}
 RAMP_OUTLET_COEFF= (${RAMP_OUT_INI}, ${RAMP_OUT_FREQ}, ${RAMP_OUT_ITER})
 AVERAGE_PROCESS_KIND= MIXEDOUT
 PERFORMANCE_AVERAGE_PROCESS_KIND= MIXEDOUT
-SPANWISE_KIND= EQUISPACED
+% сечения по высоте для Giles и TURBO_PERF: EQUISPACED — NUM_SPANWISE_SECTIONS равных сечений (при 1 сечении SU2 v8.6.0
+% падает: шаг (max - min)/(n - 1), CPhysicalGeometry.cpp:5045; миниатюра 04.12.2026 — Segmentation fault);
+% AUTOMATIC (умолчание, CConfig.cpp:1792; так у эталона Jones) — сечения по узлам сетки на ребре выход/периодичность
+SPANWISE_KIND= ${SPANWISE_KIND}
 NUM_SPANWISE_SECTIONS= ${NSPAN}
 MARKER_ANALYZE= (inlet, outlet)
 MARKER_ANALYZE_AVERAGE= MASSFLUX
@@ -102,7 +109,10 @@ CONV_STARTITER= 10
 SCREEN_OUTPUT= (INNER_ITER, WALL_TIME, RMS_DENSITY, RMS_ENERGY, RMS_TKE, SURFACE_MASSFLOW, SURFACE_TOTAL_PRESSURE)
 HISTORY_OUTPUT= (ITER, WALL_TIME, RMS_RES, FLOW_COEFF, FLOW_COEFF_SURF, TURBO_PERF)
 SCREEN_WRT_FREQ_INNER= 10
-VOLUME_OUTPUT= (COORDINATES, SOLUTION, PRIMITIVE)
+VOLUME_OUTPUT= (${VOLUME_OUTPUT})
+% рестарт: YES (умолчание SU2, CConfig.cpp:1265) — координаты, решение и при движении сетки её скорость (COutput.cpp:1631–1646,
+% CFlowCompOutput.cpp:60–65); NO — все поля VOLUME_OUTPUT
+WRT_RESTART_COMPACT= ${RESTART_COMPACT}
 OUTPUT_FILES= (${OUTPUT_FILES})
 OUTPUT_WRT_FREQ= ${WRT_FREQ}
 TABULAR_FORMAT= CSV
