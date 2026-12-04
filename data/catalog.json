@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 681,
-    "total_bytes": 81249442,
-    "results_files": 225,
-    "results_with_script": 70,
+    "datasets": 682,
+    "total_bytes": 81547356,
+    "results_files": 226,
+    "results_with_script": 71,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 76,
+    "results_with_provenance_fields": 77,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 361,
+      "не определён": 362,
       "прочее": 25
     }
   },
@@ -9624,6 +9624,50 @@
       "last_change": "2026-12-03",
       "last_author": "Claude",
       "last_commit": "79b6cd4"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l2_v31/funnel_l2_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 297914,
+      "referenced_in_site": false,
+      "produced_by": "routes/funnel_l2.py",
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "method",
+        "software",
+        "code_sha256",
+        "inputs",
+        "skipped_lost",
+        "superseded",
+        "unreadable",
+        "geom_timeouts",
+        "whats",
+        "shards",
+        "completeness",
+        "pass_rule",
+        "n",
+        "n_pass",
+        "upper_bound",
+        "bore_sens",
+        "isothermal",
+        "tie_bolt",
+        "l3_select",
+        "l3_rule",
+        "l3_select_strength_unchecked",
+        "strength_unchecked_rule"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-04",
+      "last_author": "Claude",
+      "last_commit": "8c8daac"
     },
     {
       "path": "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json",
