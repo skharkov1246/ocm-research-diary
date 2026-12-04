@@ -8,6 +8,7 @@
 """
 import hashlib
 import json
+import math
 import os
 import struct
 import sys
@@ -625,11 +626,14 @@ def test_solver_health_unknown_is_not_ok():
     one = S.solver_health(_health_stub([{"time": 100.0, "net_mass_over_inflow": None}]))["flags"]
     assert one["mass_balanced"] is False and one["fields_steady"] is False
     good = S.solver_health(_health_stub([{"time": 100.0, "net_mass_over_inflow": 0.001,
-                                          "max_abs_dT_K_vs_prev": 0.1}]))["flags"]
+                                          "max_abs_dT_K_per_500_iterations": 0.1}]))["flags"]
     assert good["mass_balanced"] is True and good["fields_steady"] is True
     bad = S.solver_health(_health_stub([{"time": 100.0, "net_mass_over_inflow": -0.02,
-                                         "max_abs_dT_K_vs_prev": 6.0}]))["flags"]
+                                         "max_abs_dT_K_per_500_iterations": 6.0}]))["flags"]
     assert bad["mass_balanced"] is False and bad["fields_steady"] is False
+    old_only = S.solver_health(_health_stub([{"time": 100.0, "net_mass_over_inflow": 0.0,
+                                              "max_abs_dT_K_vs_prev": 0.1}]))["flags"]     # скорости нет — не проверено
+    assert old_only["fields_steady"] is False
 
 
 def test_verdict_stability_without_previous_writes(tmp_path, crit):
@@ -651,7 +655,7 @@ def test_log_residuals(tmp_path):
     r = S.log_residuals(tmp_path)
     assert r["time"] == "100" and r["initial_residuals"] == {"Ux": 2e-4, "p": 8e-4}
     assert r["ok"] is (8e-4 <= S.HEALTH_LIMITS["max_initial_residual_last_iter"])
-    st = _health_stub([{"time": 100.0, "net_mass_over_inflow": 0.0, "max_abs_dT_K_vs_prev": 0.0}])
+    st = _health_stub([{"time": 100.0, "net_mass_over_inflow": 0.0, "max_abs_dT_K_per_500_iterations": 0.0}])
     st["health"]["residuals_last_iteration"] = dict(r, ok=False)
     assert S.solver_health(st)["flags"]["residuals_ok"] is False
 
@@ -882,3 +886,458 @@ def test_real_case_gate_and_postprocessing_F(tmp_path, monkeypatch):
     for i in rad["items"]:
         if i["var"] == "F":
             assert i["deviation"] == pytest.approx(fl[f"radial_TF: {i['what']}"][2], rel=1e-9)
+
+
+# ================================================================================== калибровка v2: несколько кейсов
+FIXTURE_TP = ("FoamFile { version 2.0; format ascii; class dictionary; object turbulenceProperties; }\n"
+              "simulationType RAS;\nRAS { RASModel kEpsilon; turbulence on; printCoeffs on; kEpsilonCoeffs { C1 %s; } }\n")
+FIXTURE_CP = ("FoamFile { version 2.0; format ascii; class dictionary; object combustionProperties; }\n"
+              "combustionModel %s;\nEDCCoeffs { version v2005; }\nPaSRCoeffs { Cmix 1.0; }\n")
+FIXTURE_CHEM_TIGHT = """FoamFile { version 2; format ascii; class dictionary; object chemistryProperties; }
+chemistryType { solver ode; method TDAC; }
+reduction { active on; tolerance 1e-4; method DAC; initialSet { CO ; CH4 ; HO2 ; NO ; NO2 ; N2O ; HCN ; } }
+tabulation { active on; tolerance %s; method ISAT; scaleFactor { otherSpecies 1; Temperature 10000; NO 0.1; } }
+"""
+
+
+def _fixture_case(root: Path, name: str, *, c1="1.6", comb="PaSR", tol="1e-4", variant=None, log_c1=None,
+                  log_comb=None, status=None) -> Path:
+    """Кейс-заготовка без полей (FIXTURE): словари, _variant.json, сжатый журнал, _status.json."""
+    import gzip
+    c = root / name
+    (c / "constant").mkdir(parents=True)
+    (c / "constant" / "turbulenceProperties").write_text(FIXTURE_TP % c1)
+    (c / "constant" / "combustionProperties").write_text(FIXTURE_CP % comb)
+    (c / "constant" / "chemistryProperties").write_text(FIXTURE_CHEM_TIGHT % tol)
+    if variant is not None:
+        (c / "_variant.json").write_text(json.dumps(variant), encoding="utf-8")
+    if log_c1 is not None or log_comb is not None:
+        txt = (f"Selecting combustion model {log_comb or comb}\nkEpsilonCoeffs\n{{\n    Cmu 0.09;\n    C1 {log_c1 or c1};\n"
+               "    C2 1.92;\n}\nTime = 5001\nExecutionTime = 1 s\nEnd\n")
+        with gzip.open(c / "log.reactingFoam.gz", "wt") as fh:
+            fh.write(txt)
+    if status is not None:
+        (c / "_status.json").write_text(json.dumps(status))
+    return c
+
+
+def _fixture_variant(C1=1.6, mesh="m1", chem="tight", comb="PaSR", **kw):
+    v = {"schema": "sandiaD_variant/1", "requested": {"C1": C1, "mesh": mesh, "chem": chem, "comb": comb,
+                                                      "init": "case", "init_case": "FIXTURE_src"},
+         "times": {"start": 5000, "chemistry_from": 5000, "end": 6500}, "mesh": {"cells_expected": 5170}}
+    v.update(kw)
+    return v
+
+
+def test_case_name_regex_v2_and_control():
+    m = S.CASE_NAME_RE.match("SandiaD_C1_1.6_m2_tight_PaSR")
+    assert m and m.group("mesh") == "m2" and m.group("chem") == "tight" and m.group("comb") == "PaSR"
+    assert S.CASE_NAME_RE.match("SandiaD_C1_1.44").group("mesh") is None                       # v1
+    assert S.CASE_NAME_RE.match("SandiaD_C1_1.44_m1_tdac_EDC_cold").group("tag") == "cold"     # контроль
+    assert S.CASE_NAME_RE.match("SandiaD_C1_1.6_m1_tight_FIXTURE") is None
+
+
+def test_variant_and_effective_setup_match(tmp_path):
+    c = _fixture_case(tmp_path, "SandiaD_C1_1.6_m1_tight_PaSR", variant=_fixture_variant(), log_c1="1.6")
+    v = S.case_variant(c)
+    assert v["source"] == "_variant.json" and v["chem"] == "tight" and v["init_case"] == "FIXTURE_src"
+    eff = S.effective_setup(c)                                   # журнал сжат (.gz) — читается
+    assert eff["C1"] == 1.6 and eff["C1_log"] == 1.6 and eff["comb"] == "PaSR" and eff["comb_log"] == "PaSR"
+    chem = S.chemistry_setup(c, 5170, 6500.0)
+    vc = S.variant_check(v, eff, chem, 5170)
+    assert vc["ok"] is True and vc["mismatches"] == []
+
+
+def test_variant_mismatch_blocks_pass(tmp_path):
+    # заявлено C1 1,6, PaSR, tight, m1; действует: словарь C1 1,5, журнал EDC, допуск ISAT 0,003, ячеек 5169 (FIXTURE)
+    c = _fixture_case(tmp_path, "SandiaD_C1_1.6_m1_tight_PaSR", c1="1.5", tol="0.003", variant=_fixture_variant(),
+                      log_c1="1.6", log_comb="EDC")
+    v, eff = S.case_variant(c), S.effective_setup(c)
+    vc = S.variant_check(v, eff, S.chemistry_setup(c, 5169, 6500.0), 5169)
+    txt = " | ".join(vc["mismatches"])
+    assert vc["ok"] is False
+    assert "C1: заявлено 1.6, turbulenceProperties — 1.5" in txt and "журнал решателя — EDC" in txt
+    assert "допуск ISAT 0.003" in txt and "5169" in txt
+    st = _health_stub([{"time": 100.0, "net_mass_over_inflow": 0.0, "max_abs_dT_K_per_500_iterations": 0.0}])
+    st["variant_check"] = vc
+    sh = S.solver_health(st)
+    assert sh["flags"]["setup_as_declared"] is False and "setup_as_declared" in sh["pass_requires"]
+    flags = dict(sh["flags"], verdict_stable_last_writes=True, verdict_same_last_writes=True)
+    v_, why = S.gate_verdict(S.VERDICT_PASS, flags)
+    assert v_ == S.VERDICT_UNDEF and "setup_as_declared" in why
+    st["variant_check"] = {"source": "имя кейса", "ok": True, "mismatches": []}           # без _variant.json — флага нет
+    assert "setup_as_declared" not in S.solver_health(st)["flags"]
+
+
+def test_parallel_tdac_aggregation_and_tails(tmp_path):
+    for k, rows in ((0, [(5001, 600), (5002, 640), (5003, 650)]), (1, [(5002, 300), (5003, 310)])):
+        d = tmp_path / f"processor{k}" / "TDAC"
+        d.mkdir(parents=True)
+        (d / "found_isat.out").write_text("".join(f"{t} {v}\n" for t, v in rows))
+        (d / "cpu_solve.out").write_text("".join(f"{t} 0.5\n" for t, _ in rows))
+    assert [p.parent.name for p in S.tdac_dirs(tmp_path)] == ["processor0", "processor1"]
+    fo = S.tdac_table(tmp_path, "found_isat.out", "sum")
+    assert fo[:, 0].tolist() == [5002.0, 5003.0] and fo[:, 1].tolist() == [940.0, 960.0]   # общие времена, сумма
+    assert S.tdac_table(tmp_path, "found_isat.out", "mean")[:, 1].tolist() == [470.0, 480.0]
+    (tmp_path / "_tails.txt").write_text("==> log.reactingFoam <==\nEnd\n\nFinalising parallel run\n\n"
+                                         "==> log.decomposePar <==\n\nEnd\n\n==> log.sample <==\nFIXTURE error\n")
+    t = S.tails_status(tmp_path)["ends_with_End"]
+    assert t == {"log.reactingFoam": True, "log.decomposePar": True, "log.sample": False}
+
+
+def test_sampledict_of_script_parses(tmp_path):
+    """sampleDict, который пишет cfd/calib_sandiaD.sh (объект sets в functions), читается проверкой: 7 наборов,
+    cellPoint, исправленная станция Radial_15, NO в полях — сценарий и проверка не расходятся."""
+    sh = (HERE / "cfd" / "calib_sandiaD.sh").read_text(encoding="utf-8")
+    body = sh.split("cat > \"$D/system/sampleDict\" <<'EOF'\n", 1)[1].split("\nEOF\n", 1)[0]
+    (tmp_path / "system").mkdir()
+    (tmp_path / "system" / "sampleDict").write_text(body)
+    sd = S.sampledict_sets(tmp_path)
+    assert sd["function_object"] is True and sd["interpolationScheme"] == "cellPoint" and sd["setFormat"] == "raw"
+    assert len(sd["sets"]) == 7 and sd["sets"]["Radial_15"]["end"] == [0.024, 0.0, 0.108]
+    assert {"NO", "CO", "T", "OH"} <= set(sd["fields"])
+    zs = sorted(r["start"][2] for n, r in sd["sets"].items() if n != "Centerline")
+    assert zs == [0.054, 0.108, 0.216, 0.324, 0.432, 0.54]                          # z/D 7,5 … 75 при D = 7,2 мм
+
+
+def test_package_summary_factors_pairs_plan():
+    P, F_, N = S.VERDICT_PASS, S.VERDICT_FAIL, S.VERDICT_NODATA_MODEL
+    healthy = {"flags": {"a": True}, "pass_requires": ["a"], "not_ok": []}
+
+    def case(C1, mesh, chem, comb, verdict, failed, dev, worst):
+        return {"variant": {"C1": C1, "mesh": mesh, "chem": chem, "comb": comb, "init": "fdab", "source": "_variant.json"},
+                "status": "есть результаты" if verdict != N else "нет результатов", "verdict": verdict,
+                "verdict_criteria": verdict if verdict != N else None, "failed": failed, "worst_exceedance": worst,
+                "criteria": [{"id": "axis_T", "pass": "axis_T" not in failed}, {"id": "NO", "pass": "NO" not in failed}],
+                "deviation_of_threshold": dev, "solver_health": healthy, "variant_check": {"ok": True}}
+    cases = {
+        "SandiaD_C1_1.6_m1_tight_EDC": case(1.6, "m1", "tight", "EDC", F_, ["NO"], {"NO: FIXTURE": 1.3}, 1.3),
+        "SandiaD_C1_1.6_m2_tight_EDC": case(1.6, "m2", "tight", "EDC", P, [], {"NO: FIXTURE": 0.8}, 0.8),
+        "SandiaD_C1_1.44_m1_tdac_EDC": case(1.44, "m1", "tdac", "EDC", F_, ["axis_T", "NO"], {"NO: FIXTURE": 1.6}, 1.6),
+    }
+    plan = [{"case": k, "mandatory": k == "SandiaD_C1_1.6_m2_tight_EDC"} for k in cases] + \
+           [{"case": "SandiaD_C1_1.6_m2_tight_PaSR", "mandatory": True}]
+    pk = S.package_summary(cases, plan)
+    assert pk["by_factor"]["C1"]["1.6"]["verdicts"] == {F_: 1, P: 1}
+    assert pk["by_factor"]["chem"]["tdac"]["criteria_pass"] == {"axis_T": "0/1", "NO": "0/1"}
+    assert pk["by_factor"]["mesh"]["m2"]["worst_exceedance_min_median"] == [0.8, 0.8]
+    (pair,) = pk["mesh_pairs"]
+    assert pair["m1"] == "SandiaD_C1_1.6_m1_tight_EDC" and pair["same_failed_set"] is False
+    assert pair["deviation_of_threshold_m2_minus_m1"]["NO: FIXTURE"] == pytest.approx(-0.5)
+    pl = pk["plan"]
+    assert pl["planned"] == 4 and pl["missing"] == ["SandiaD_C1_1.6_m2_tight_PaSR"] and pl["complete"] is False
+    assert pl["mandatory"] == {"SandiaD_C1_1.6_m2_tight_EDC": P, "SandiaD_C1_1.6_m2_tight_PaSR": "нет в собранных файлах"}
+    pv = S.package_verdict(cases)
+    assert pv["L1_allowed"] and pv["case_for_L1"] == "SandiaD_C1_1.6_m2_tight_EDC"
+    res = {"cases": cases, "package": dict(pv, **pk), "run_markers": {}}
+    iss = " | ".join(S.collect_issues({**res, "cases": {}}))
+    assert "нет 1: SandiaD_C1_1.6_m2_tight_PaSR" in iss and "провалены разные критерии" in iss
+    assert "обязательный кейс SandiaD_C1_1.6_m2_tight_PaSR" in iss
+
+
+def test_run_multi_job_without_tnf(tmp_path):
+    """Прогон из двух задач calib-sandiaD-v2-pNN (FIXTURE): кейсы обеих задач, ключи, коды машин и цепочек, полнота."""
+    rd = tmp_path / "FIXTURE_run_v2"
+    j0, j1 = rd / f"{S.JOB_NAME}-v2-p00", rd / f"{S.JOB_NAME}-v2-p01"
+    _fixture_case(j0, "SandiaD_C1_1.6_m2_tdac_EDC", comb="EDC", tol="0.003",
+                  variant=_fixture_variant(mesh="m2", chem="tdac", comb="EDC"),
+                  status={"case": "FIXTURE", "phase": "hot", "exit_code": 30})
+    _fixture_case(j1, "SandiaD_C1_1.6_m1_tight_PaSR", variant=_fixture_variant())
+    (j0 / "_DONE.json").write_text(json.dumps({"exit_code": 30, "phase": "command", "t_cmd": 10, "t_end": 70}))
+    (j1 / "_DONE.json").write_text(json.dumps({"exit_code": 0, "phase": "done", "t_cmd": 10, "t_end": 20}))
+    (j0 / "_chain_SandiaD_C1_1.6_m2_tdac_EDC.json").write_text(json.dumps(
+        {"chain": "FIXTURE", "stage_a": {"case": "SandiaD_C1_1.6_m2_tdac_EDC", "exit_code": 30},
+         "stage_b": {"case": "SandiaD_C1_1.6_m2_tight_EDC", "exit_code": 2}}))
+    jobs = tmp_path / "FIXTURE_jobs.json"
+    jobs.write_text(json.dumps({"criteria": {"sandiaD": FIXTURE_CRIT}}, ensure_ascii=False), encoding="utf-8")
+    plan = tmp_path / "FIXTURE_plan.json"
+    plan.write_text(json.dumps({"plan": {"cases": [{"case": "SandiaD_C1_1.6_m2_tdac_EDC"},
+                                                   {"case": "SandiaD_C1_1.6_m1_tight_PaSR"},
+                                                   {"case": "SandiaD_C1_1.6_m2_tight_EDC", "mandatory": True}]}}))
+    out = tmp_path / "FIXTURE_out.json"
+    res = S.run([rd], jobs, tmp_path / "FIXTURE_no_tnf", out, plan=plan)
+    assert res["schema"] == "sandiaD_check/2" and res["status"] == "нет данных"
+    assert set(res["cases"]) == {"SandiaD_C1_1.6_m2_tdac_EDC", "SandiaD_C1_1.6_m1_tight_PaSR"}
+    assert res["cases"]["SandiaD_C1_1.6_m2_tdac_EDC"]["job"].endswith("-v2-p00")
+    assert len(res["run_markers"]) == 2 and "run_marker" not in res
+    assert all(c["verdict"] == S.VERDICT_NODATA_MODEL for c in res["cases"].values())
+    pl = res["package"]["plan"]
+    assert pl["missing"] == ["SandiaD_C1_1.6_m2_tight_EDC"] and pl["with_results"] == 0
+    iss = " | ".join(res["issues"])
+    assert "-v2-p00: задание завершилось с кодом 30" in iss
+    assert "SandiaD_C1_1.6_m2_tight_EDC: код 2" in iss                     # цепочка: ступень tight
+    assert "задание завершилось с кодом 0, хотя кейс не посчитан" in iss and "-v2-p01" in iss
+    assert "фаза hot, код 30" in res["cases"]["SandiaD_C1_1.6_m2_tdac_EDC"]["reason"]
+    # тот же кейс поштучно (--case) рядом с прогоном — ключи с задачей, без потери кейса
+    res2 = S.run([rd], jobs, tmp_path / "FIXTURE_no_tnf", out, cases=[j1 / "SandiaD_C1_1.6_m1_tight_PaSR"])
+    assert len(res2["cases"]) == 3 and any(k.startswith("case/") for k in res2["cases"])
+
+
+def test_v2_chain_dry_run(tmp_path):
+    """cfd/calib_v2_chain.sh --dry-run: ступень tight продолжает кейс tdac той же цепочки, сроки ступеней по доле."""
+    import subprocess
+    r = subprocess.run(["bash", str(HERE / "cfd" / "calib_v2_chain.sh"), "--c1", "1.6", "--mesh", "m2", "--comb", "PaSR",
+                        "--np", "8", "--stages", "tdac,tight", "--init", "fdab", "--hot-a", "100", "--hot-b", "50",
+                        "--deadline", "2000000000", "--share-a", "25", "--out", str(tmp_path), "--dry-run"],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    a, b = r.stdout.strip().splitlines()
+    assert "--chem tdac" in a and "--init fdab" in a and "--name SandiaD_C1_1.6_m2_tdac_PaSR" in a
+    assert "--chem tight" in b and f"--init case:{tmp_path}/SandiaD_C1_1.6_m2_tdac_PaSR" in b
+    assert "--stop-at 2000000000" in b
+    ch = json.loads((tmp_path / "_chain_SandiaD_C1_1.6_m2_tdac_PaSR.json").read_text())
+    assert ch["stage_a"]["deadline"] < ch["deadline"] and ch["dry_run"] is True
+    bad = subprocess.run(["bash", str(HERE / "cfd" / "calib_v2_chain.sh"), "--c1", "FIXTURE", "--dry-run"],
+                         capture_output=True, text=True, timeout=60)
+    assert bad.returncode == 2
+
+
+V2_JOBS = HERE / "jobs_calib_v2.json"
+
+
+@pytest.mark.skipif(not V2_JOBS.exists(), reason="нет jobs_calib_v2.json")
+def test_v2_package_plan_consistent():
+    """Пакет v2: 24 кейса полного плана + контроль, обязательные в плане, каждый кейс плана ставится цепочкой задачи,
+    имена задач — с префиксом JOB_NAME (их находит sandiaD_check), критерии — ссылка на неизменённые criteria.sandiaD."""
+    import re as _re
+    pk = json.loads(V2_JOBS.read_text(encoding="utf-8"))
+    cases = pk["plan"]["cases"]
+    names = [c["case"] for c in cases]
+    assert len(names) == len(set(names)) == 25
+    full = {(c["C1"], c["mesh"], c["chem"], c["comb"]) for c in cases if not c["control"]}
+    assert len(full) == 24
+    assert {"SandiaD_C1_1.6_m2_tight_EDC", "SandiaD_C1_1.6_m2_tight_PaSR"} <= {c["case"] for c in cases if c["mandatory"]}
+    assert all(S.CASE_NAME_RE.match(n) for n in names)
+    made = set()
+    for j in pk["jobs"]:
+        assert j["name"].startswith(S.JOB_NAME) and 20 <= j["max_min"] <= 720
+        for m in _re.finditer(r"--c1 (\S+) --mesh (\S+) --comb (\S+) .*?--stages (\S+) --init (\S+)", j["command"]):
+            c1, mesh, comb, stages, init = m.groups()
+            made.add(f"SandiaD_C1_{c1}_{mesh}_tdac_{comb}" + ("_cold" if init == "cold" else ""))
+            if "tight" in stages:
+                made.add(f"SandiaD_C1_{c1}_{mesh}_tight_{comb}")
+    assert made == set(names)
+    assert pk["criteria_ref"]["sha256_core_stations_pass_if_then"] == CRITERIA_CORE_SHA256
+    assert pk["plan_check"]["exit_code"] == 0
+
+
+
+# ================================================================================== ревью 04.12.2026: ворота и пакет
+def _stub_v2(hist, run=None, latest=6500.0, end=6500.0, last_chem=None):
+    st = _health_stub(hist)
+    st["latest_time"] = latest
+    st["health"]["chemistry_iterations"]["last"] = int(last_chem if last_chem is not None else latest)
+    st["verdict_stability"] = {"verdict_same": True, "previous": [{"max_drift_of_threshold": 0.01},
+                                                                  {"max_drift_of_threshold": 0.002}]}
+    st["variant_check"] = {"source": "_variant.json", "ok": True}
+    st["variant"] = {"source": "_variant.json", "times": {"start": 5000, "chemistry_from": 5000, "end": end},
+                     "run": run}
+    return st
+
+
+def test_stopped_early_blocks_pass():
+    """Остановка по сроку (writeNow через 10 итераций после плановой записи, FIXTURE): раньше dT за короткий интервал
+    (1,2 K) давал fields_steady, а stopped_early в воротах не был — «проходит». Теперь: скорость 60 K/500 итераций
+    и флаг run_complete False."""
+    hist = [{"time": 6250.0, "net_mass_over_inflow": 0.004, "max_abs_dT_K_per_500_iterations": 60.0},
+            {"time": 6260.0, "net_mass_over_inflow": 0.004, "max_abs_dT_K_vs_prev": 1.2, "iterations_since_prev": 10.0,
+             "max_abs_dT_K_per_500_iterations": 60.0}]
+    sh = S.solver_health(_stub_v2(hist, {"stopped_early": True, "last_time": 6260.0}, latest=6260.0))
+    assert sh["flags"]["run_complete"] is False and sh["flags"]["fields_steady"] is False
+    assert "run_complete" in sh["pass_requires"]
+    v, why = S.gate_verdict(S.VERDICT_PASS, sh["flags"])
+    assert v == S.VERDICT_UNDEF and "run_complete" in why
+    ok = [{"time": 6500.0, "net_mass_over_inflow": 0.004, "max_abs_dT_K_per_500_iterations": 4.9}]
+    sh = S.solver_health(_stub_v2(ok, {"stopped_early": False, "last_time": 6500.0}))
+    assert sh["flags"]["run_complete"] is True and S.gate_verdict(S.VERDICT_PASS, sh["flags"])[0] == S.VERDICT_PASS
+    for run, latest in (({"stopped_early": False, "last_time": 6500.0}, 6250.0),     # запись не та
+                        (None, 6500.0),                                               # блока run нет
+                        ({"stopped_early": False, "last_time": 6000.0}, 6500.0),
+                        ({"stopped_early": True, "last_time": 6500.0}, 6500.0),      # срок, запись совпала с концом
+                        ({"last_time": 6500.0}, 6500.0)):                             # ключа stopped_early нет
+        assert S.solver_health(_stub_v2(ok, run, latest=latest, last_chem=latest))["flags"]["run_complete"] is False
+    assert "run_complete" not in S.solver_health(_health_stub(ok))["flags"]          # v1 без _variant.json
+
+
+def test_fields_steady_is_rate_per_500_iterations():
+    """Порог dT — скорость: 3 K за 250 итераций (tight) = 6 K/500 — не установилось (раньше проходило: 3 ≤ 5)."""
+    for rate, ok in ((6.0, False), (5.0, True), (4.9, True)):
+        h = [{"time": 6500.0, "net_mass_over_inflow": 0.0, "max_abs_dT_K_per_500_iterations": rate}]
+        assert S.solver_health(_health_stub(h))["flags"]["fields_steady"] is ok
+
+
+def test_chemistry_iterations_incomplete_flag():
+    h = [{"time": 100.0, "net_mass_over_inflow": 0.0, "max_abs_dT_K_per_500_iterations": 0.0}]
+    st = _health_stub(h)
+    assert S.solver_health(st)["flags"]["chemistry_iterations_complete"] is True
+    st["health"]["chemistry_iterations"]["last"] = 90
+    assert S.solver_health(st)["flags"]["chemistry_iterations_complete"] is False
+
+
+def test_sample_log_not_in_normal_end():
+    h = [{"time": 100.0, "net_mass_over_inflow": 0.0, "max_abs_dT_K_per_500_iterations": 0.0}]
+    st = _health_stub(h)
+    st["health"]["tails"]["ends_with_End"] = {"log.reactingFoam": True, "log.sample": False}
+    sh = S.solver_health(st)
+    assert sh["flags"]["normal_end_all_logs"] is True and sh["logs_not_in_normal_end"] == ["log.sample"]
+    st["health"]["tails"]["ends_with_End"]["log.reconstructPar"] = False
+    assert S.solver_health(st)["flags"]["normal_end_all_logs"] is False
+
+
+def _stab_case(tmp_path, times):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    for t in times:
+        (tmp_path / str(t)).mkdir()
+        (tmp_path / str(t) / "T").write_text("FIXTURE")
+    return tmp_path
+
+
+def test_verdict_stability_three_writes_and_initial_excluded(tmp_path, crit, monkeypatch):
+    """Устойчивость — по трём записям (две предыдущие); начальная запись кейса (≤ times.chemistry_from) не в счёт."""
+    monkeypatch.setattr(S, "read_field", lambda p, n, *a: {"internal": np.zeros(n)})
+    e0 = ev(crit)
+    monkeypatch.setattr(S, "evaluate", lambda *a, **k: e0)
+
+    class FixtureSampler:                                         # FIXTURE: без триангуляции — evaluate подменён
+        def __init__(self, *a, **k):
+            self.linear = None
+
+    monkeypatch.setattr(S, "FieldSampler", FixtureSampler)
+    args = (e0, crit, fixture_exp(), {}, lambda Y: np.zeros(1), np.zeros((1, 2)), np.zeros((1, 4)), (0.0, 1.0), FIXTURE_D)
+    c = _stab_case(tmp_path / "a", [5000, 5500, 6000, 6500])
+    vs, evs = S.verdict_stability(c, *args, t_min=5000)
+    assert [r["time"] for r in vs["previous"]] == [5500.0, 6000.0] and vs["verdict_same"] is True
+    assert vs["items_deviation_pass_by_time"]["times"] == [5500.0, 6000.0, 6500.0]
+    vs, _ = S.verdict_stability(c, *args, t_min=5500)               # одна предыдущая запись счёта — не проверено
+    assert [r["time"] for r in vs["previous"]] == [6000.0] and vs["verdict_same"] is False
+    vs, _ = S.verdict_stability(c, *args)                            # v1: без t_min — две последние предыдущие
+    assert [r["time"] for r in vs["previous"]] == [5500.0, 6000.0]
+
+
+def test_deviation_vector_skips_zero_ratio():
+    e = {"criteria": [{"id": "CO_max", "items": [{"what": "FIXTURE ось", "deviation": 0.0, "threshold": 2.0}]},
+                      {"id": "NO", "items": [{"what": "FIXTURE 30", "deviation": 2.0, "threshold": 2.5}]},
+                      {"id": "axis_T", "items": [{"what": "FIXTURE T", "deviation": -50.0, "threshold": 100.0}]}]}
+    d = S._deviation_vector(e)
+    assert "CO_max: FIXTURE ось" not in d and d["axis_T: FIXTURE T"] == 0.5
+    assert d["NO: FIXTURE 30"] == pytest.approx(math.log(2.0) / math.log(2.5))
+
+
+def test_empty_patch_nonuniform_0(tmp_path):
+    """reconstructPar 1912 пишет у пустого патча «value nonuniform 0;» — читается как пустой массив (FIXTURE)."""
+    b = _hdr("volScalarField", "ascii") + b"dimensions [0 0 0 1 0 0 0];\ninternalField nonuniform List<scalar> 2(1 2);\n"
+    b += b"boundaryField\n{\n    FIXTURE_empty { type calculated; value nonuniform 0; }\n"
+    b += b"    FIXTURE_in { type fixedValue; value uniform 3; }\n}\n"
+    p = tmp_path / "FIXTURE_T"
+    p.write_bytes(b)
+    f = S.read_field(p, 2, {"FIXTURE_empty": 0, "FIXTURE_in": 1})
+    assert f["patches"]["FIXTURE_empty"]["value"].shape == (0,) and f["patches"]["FIXTURE_in"]["value"].tolist() == [3.0]
+
+
+def test_initialSet_missing_species_is_mismatch(tmp_path):
+    c = _fixture_case(tmp_path, "SandiaD_C1_1.6_m1_tight_PaSR", variant=_fixture_variant(), log_c1="1.6")
+    chem = (c / "constant" / "chemistryProperties").read_text().replace("NO ; NO2 ; ", "")
+    (c / "constant" / "chemistryProperties").write_text(chem)
+    vc = S.variant_check(S.case_variant(c), S.effective_setup(c), S.chemistry_setup(c, 5170, 6500.0), 5170)
+    assert vc["ok"] is False and any("NO" in m and "initialSet" in m for m in vc["mismatches"])
+
+
+def test_plan_incomplete_when_case_without_results():
+    cases = {"SandiaD_C1_1.6_m2_tight_EDC": {"variant": {"C1": 1.6, "mesh": "m2", "chem": "tight", "comb": "EDC"},
+                                             "status": "нет результатов", "verdict": S.VERDICT_NODATA_MODEL}}
+    pl = S.package_summary(cases, [{"case": "SandiaD_C1_1.6_m2_tight_EDC", "mandatory": True}])["plan"]
+    assert pl["missing"] == [] and pl["without_results"] == ["SandiaD_C1_1.6_m2_tight_EDC"] and pl["complete"] is False
+
+
+def _isat(decided_NO):
+    return {"applies": True, "species_abs_tol_est": 3e-3, "T_tol_K_est": 1.0,
+            "items": {"NO: FIXTURE z/D 30": {"decided": decided_NO},
+                      "CO_max: FIXTURE ось": {"decided": "проходит при любом сдвиге"}}}
+
+
+def test_package_requires_isat_decided():
+    """Кейс «проходит» с пунктом NO в пределах допуска ISAT (tdac 0,003 при NO около 1e-4) L1 не разрешает; кейс tight
+    с решёнными пунктами — разрешает (FIXTURE)."""
+    P = S.VERDICT_PASS
+    tdac = {"verdict": P, "C1": 1.44, "worst_exceedance": 0.3, "chemistry_sensitivity": _isat(S.UNDECIDED)}
+    r = S.package_verdict({"FIXTURE_tdac": tdac})
+    assert r["L1_allowed"] is False and r["verdict"] == S.VERDICT_UNDEF
+    assert r["passing_not_eligible_isat"] == {"FIXTURE_tdac": ["NO: FIXTURE z/D 30"]}
+    tight = {"verdict": P, "C1": 1.6, "worst_exceedance": 0.7, "chemistry_sensitivity": _isat("проходит при любом сдвиге")}
+    r = S.package_verdict({"FIXTURE_tdac": tdac, "FIXTURE_tight": tight})
+    assert r["L1_allowed"] and r["case_for_L1"] == "FIXTURE_tight" and r["C1_for_L1"] == 1.6     # не меньший worst
+    iss = " | ".join(S.collect_issues({"cases": {}, "package": r, "run_markers": {}}))
+    assert "FIXTURE_tdac: «проходит», но L1 не разрешает" in iss
+
+
+def test_l1_template_reads_comb_cfd_and_changes():
+    tpl = S.l1_template()
+    assert tpl["comb"] == "EDC" and tpl["chem"] == "tdac" and tpl["tabulation_tolerance"] == 0.003
+    assert tpl["C1"] == 1.44 and "по умолчанию" in tpl["C1_source"]
+    ch = S.l1_changes({"C1": 1.6, "comb": "PaSR", "chem": "tight"}, tpl)
+    assert len(ch) == 3 and ch[0].startswith("C1: калибровка 1.6")
+    assert S.l1_changes({"C1": 1.44, "comb": "EDC", "chem": "tdac"}, tpl) == []
+    assert S.l1_changes({"C1": 1.6}, {"source": None, "note": "FIXTURE"})[0].startswith("настройки L1 не прочитаны")
+
+
+def test_issues_stopped_early_and_skipped_stage():
+    case = {"status": "есть результаты", "artifacts": {"postProcessing": True, "logs": ["log.reactingFoam"]},
+            "variant": {"run": {"stopped_early": True, "last_time": 6260.0, "end_time_requested": 6500.0,
+                                "sample": "failed"}}}
+    res = {"cases": {"FIXTURE_case": case}, "package": {}, "run_markers": {},
+           "chains": {"FIXTURE/chain": {"stage_a": {"case": "FIXTURE_a", "exit_code": 33},
+                                        "stage_b": {"case": "FIXTURE_b", "exit_code": 40,
+                                                    "skipped": "FIXTURE tight не запущен"}}}}
+    iss = " | ".join(S.collect_issues(res))
+    assert "FIXTURE_case: счёт остановлен по сроку на итерации 6260.0 из 6500.0" in iss and "run_complete" in iss
+    assert "FIXTURE_b: код 40 (FIXTURE tight не запущен)" in iss and "выборка sample не удалась" in iss
+
+
+@pytest.mark.skipif(not (REAL_CASE / "5000" / "T").exists() or not (REAL_TNF / S.TNF_ZIP_NAME).exists(),
+                    reason="нет кейса прогона или данных TNF")
+def test_real_case_missing_phi_ydefault_and_rate(tmp_path):
+    """Кейс прогона fdab (симлинки) с правками FIXTURE: у записи 4900 нет phi (как у записи 0 холодного старта) —
+    баланс массы None, без падения; в записи 5000 нет CO — CO берётся из Ydefault (uniform 0,001, FIXTURE), а не 0;
+    скорость dT = max|ΔT| · 500 / 100 итераций."""
+    case = tmp_path / "SandiaD_C1_1.44"
+    case.mkdir()
+    for p in REAL_CASE.iterdir():
+        if p.name in ("constant", "system", "TDAC", "4800") or p.name.startswith(("log.", "_")):
+            (case / p.name).symlink_to(p)
+    for name, skip in (("0.orig", "Ydefault"), ("4900", "phi"), ("5000", "CO")):
+        (case / name).mkdir()
+        for f in (REAL_CASE / name).iterdir():
+            if f.name != skip:
+                (case / name / f.name).symlink_to(f)
+    yd = (REAL_CASE / "0.orig" / "Ydefault").read_text().replace("internalField   uniform 0;",
+                                                                   "internalField   uniform 0.001;")
+    assert "uniform 0.001;" in yd
+    (case / "0.orig" / "Ydefault").write_text(yd)
+    crit_ = S.parse_criteria(json.loads(JOBS.read_text(encoding="utf-8"))["criteria"]["sandiaD"])
+    out = S.analyse_case(case, crit_, S.load_tnf(REAL_TNF, crit_["stations"]))
+    hist = {r["time"]: r for r in out["health"]["history_last_writes"]}
+    assert hist[4900.0]["net_mass_over_inflow"] is None and hist[5000.0]["net_mass_over_inflow"] is not None
+    r5 = hist[5000.0]
+    assert r5["iterations_since_prev"] == 100.0
+    assert r5["max_abs_dT_K_per_500_iterations"] == pytest.approx(5 * r5["max_abs_dT_K_vs_prev"], rel=1e-5)
+    assert any("CO нет в записи 5000" in w and "0.001" in w for w in out.get("warnings", []))
+    co_ax = next(i for c in out["criteria"] if c["id"] == "CO_max" for i in c["items"] if "ось" in i["what"])
+    assert co_ax["model"] == pytest.approx(1e-3, rel=1e-6)
+    assert out["solver_health"]["flags"]["fields_steady"] is False
+
+
+MAKE_JOBS = HERE / "make_jobs_l123.py"
+
+
+@pytest.mark.skipif(not V2_JOBS.exists(), reason="нет jobs_calib_v2.json")
+def test_v2_package_matches_generator():
+    """jobs_calib_v2.json совпадает с пересборкой make_jobs_l123.pkg_calib_v2 (без plan_check — его пишет runner.py
+    plan): правка генератора без пересборки файла ловится."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("make_jobs_l123_FIXTURE", MAKE_JOBS)
+    mj = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mj)
+    pk = json.loads(V2_JOBS.read_text(encoding="utf-8"))
+    pk.pop("plan_check")
+    gen = json.loads(json.dumps(mj.pkg_calib_v2(pk["estimate"]["parts"]), ensure_ascii=False))
+    assert gen == pk

@@ -1,0 +1,940 @@
+{
+ "_comment": "Калибровка v2 Sandia D (README камеры, «Калибровка v2 (план)»): C1 × сетка × химия × горение, 24 кейса полного плана + контроль с холодного старта. Задача - машина c7a.16xlarge с цепочками cfd/calib_v2_chain.sh (ступень tdac, затем tight с её последней записи). Критерии - criteria.sandiaD в jobs_calib.json (не копируются и не меняются). Сверка: sandiaD_check.py --run-dir <прогон> --plan routes/gtu/combustor/jobs_calib_v2.json. Сгенерировано make_jobs_l123.py --only calib_v2.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [],
+  "image": "al2023",
+  "disk_gb": 60,
+  "max_min": 625,
+  "container": "opencfd/openfoam-default:2512",
+  "container_setup": [
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends python3 python3-numpy curl ca-certificates"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "calib-sandiaD-v2-p00",
+   "max_min": 625,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 34920 ))   # мягкий срок цепочек: сторож 625 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v2_chain.sh\nbash $C --c1 1.44 --mesh m2 --comb EDC --np 64 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.44_m2_tdac_EDC.log\" 2>&1 & P1=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 0 \"$R1\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v2-p01",
+   "max_min": 625,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 34920 ))   # мягкий срок цепочек: сторож 625 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v2_chain.sh\nbash $C --c1 1.44 --mesh m2 --comb PaSR --np 64 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.44_m2_tdac_PaSR.log\" 2>&1 & P1=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 1 \"$R1\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v2-p02",
+   "max_min": 625,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 34920 ))   # мягкий срок цепочек: сторож 625 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v2_chain.sh\nbash $C --c1 1.52 --mesh m2 --comb EDC --np 64 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.52_m2_tdac_EDC.log\" 2>&1 & P1=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 2 \"$R1\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v2-p03",
+   "max_min": 625,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 34920 ))   # мягкий срок цепочек: сторож 625 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v2_chain.sh\nbash $C --c1 1.52 --mesh m2 --comb PaSR --np 64 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.52_m2_tdac_PaSR.log\" 2>&1 & P1=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 3 \"$R1\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v2-p04",
+   "max_min": 625,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 34920 ))   # мягкий срок цепочек: сторож 625 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v2_chain.sh\nbash $C --c1 1.6 --mesh m2 --comb EDC --np 64 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.6_m2_tdac_EDC.log\" 2>&1 & P1=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 4 \"$R1\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v2-p05",
+   "max_min": 625,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 34920 ))   # мягкий срок цепочек: сторож 625 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v2_chain.sh\nbash $C --c1 1.6 --mesh m2 --comb PaSR --np 64 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.6_m2_tdac_PaSR.log\" 2>&1 & P1=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 5 \"$R1\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v2-p06",
+   "max_min": 555,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 30720 ))   # мягкий срок цепочек: сторож 555 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v2_chain.sh\nbash $C --c1 1.44 --mesh m1 --comb EDC --np 20 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.44_m1_tdac_EDC.log\" 2>&1 & P1=$!\nbash $C --c1 1.52 --mesh m1 --comb EDC --np 19 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.52_m1_tdac_EDC.log\" 2>&1 & P2=$!\nbash $C --c1 1.6 --mesh m1 --comb EDC --np 19 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.6_m1_tdac_EDC.log\" 2>&1 & P3=$!\nbash $C --c1 1.44 --mesh m1 --comb EDC --np 6 --stages tdac --init cold --hot-a 18500 --write-a 500 --keep 3 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --cold 1500 > \"$GTU_OUT/_chain_SandiaD_C1_1.44_m1_tdac_EDC_cold.log\" 2>&1 & P4=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2; wait $P3; R3=$?; [ $R3 -eq 0 ] || RC=$R3; wait $P4; R4=$?; [ $R4 -eq 0 ] || RC=$R4\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 6 \"$R1,$R2,$R3,$R4\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v2-p07",
+   "max_min": 510,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 28020 ))   # мягкий срок цепочек: сторож 510 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v2_chain.sh\nbash $C --c1 1.44 --mesh m1 --comb PaSR --np 20 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.44_m1_tdac_PaSR.log\" 2>&1 & P1=$!\nbash $C --c1 1.52 --mesh m1 --comb PaSR --np 20 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.52_m1_tdac_PaSR.log\" 2>&1 & P2=$!\nbash $C --c1 1.6 --mesh m1 --comb PaSR --np 20 --stages tdac,tight --init fdab --hot-a 15000 --write-a 500 --keep 3 --deadline $DL --share-a 27 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 1500 --write-b 250 > \"$GTU_OUT/_chain_SandiaD_C1_1.6_m1_tdac_PaSR.log\" 2>&1 & P3=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2; wait $P3; R3=$?; [ $R3 -eq 0 ] || RC=$R3\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 7 \"$R1,$R2,$R3\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  }
+ ],
+ "criteria_ref": {
+  "file": "routes/gtu/combustor/jobs_calib.json",
+  "key": "criteria.sandiaD",
+  "sha256_core_stations_pass_if_then": "269a6d6cc1e3c094f97c46ec527127f7cab0d751ec97d45dc70b97ae8f30e7a6",
+  "note": "та же сумма, что у прогона fdab и в test_sandiaD_check.CRITERIA_CORE_SHA256"
+ },
+ "plan": {
+  "factors": {
+   "C1": [
+    1.44,
+    1.52,
+    1.6
+   ],
+   "mesh": {
+    "m1": "учебник, 5170 ячеек",
+    "m2": "×2 по r и z, 20680 ячеек"
+   },
+   "chem": {
+    "tdac": "как fdab: ISAT 0,003, initialSet CO CH4 HO2",
+    "tight": "ISAT 1e-4, scaleFactor NO NO2 N2O 0,1, initialSet + NO NO2 N2O HCN"
+   },
+   "comb": {
+    "EDC": "v2005",
+    "PaSR": "Cmix 1,0"
+   }
+  },
+  "design": "полный факторный 3 × 2 × 2 × 2 = 24 кейса (обязательные C1 1,6 × m2 × tight × EDC и × PaSR в нём) + контроль C1 1,44 m1 tdac EDC с холодного старта (конец 20 000, как у ступени tdac)",
+  "mandatory": [
+   "SandiaD_C1_1.6_m2_tight_EDC",
+   "SandiaD_C1_1.6_m2_tight_PaSR"
+  ],
+  "cases": [
+   {
+    "case": "SandiaD_C1_1.44_m1_tdac_EDC",
+    "C1": 1.44,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.44_m1_tight_EDC",
+    "C1": 1.44,
+    "mesh": "m1",
+    "chem": "tight",
+    "comb": "EDC",
+    "init": "case:SandiaD_C1_1.44_m1_tdac_EDC",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.44_m1_tdac_PaSR",
+    "C1": 1.44,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "PaSR",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.44_m1_tight_PaSR",
+    "C1": 1.44,
+    "mesh": "m1",
+    "chem": "tight",
+    "comb": "PaSR",
+    "init": "case:SandiaD_C1_1.44_m1_tdac_PaSR",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.44_m2_tdac_EDC",
+    "C1": 1.44,
+    "mesh": "m2",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.44_m2_tight_EDC",
+    "C1": 1.44,
+    "mesh": "m2",
+    "chem": "tight",
+    "comb": "EDC",
+    "init": "case:SandiaD_C1_1.44_m2_tdac_EDC",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.44_m2_tdac_PaSR",
+    "C1": 1.44,
+    "mesh": "m2",
+    "chem": "tdac",
+    "comb": "PaSR",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.44_m2_tight_PaSR",
+    "C1": 1.44,
+    "mesh": "m2",
+    "chem": "tight",
+    "comb": "PaSR",
+    "init": "case:SandiaD_C1_1.44_m2_tdac_PaSR",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.52_m1_tdac_EDC",
+    "C1": 1.52,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.52_m1_tight_EDC",
+    "C1": 1.52,
+    "mesh": "m1",
+    "chem": "tight",
+    "comb": "EDC",
+    "init": "case:SandiaD_C1_1.52_m1_tdac_EDC",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.52_m1_tdac_PaSR",
+    "C1": 1.52,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "PaSR",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.52_m1_tight_PaSR",
+    "C1": 1.52,
+    "mesh": "m1",
+    "chem": "tight",
+    "comb": "PaSR",
+    "init": "case:SandiaD_C1_1.52_m1_tdac_PaSR",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.52_m2_tdac_EDC",
+    "C1": 1.52,
+    "mesh": "m2",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.52_m2_tight_EDC",
+    "C1": 1.52,
+    "mesh": "m2",
+    "chem": "tight",
+    "comb": "EDC",
+    "init": "case:SandiaD_C1_1.52_m2_tdac_EDC",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.52_m2_tdac_PaSR",
+    "C1": 1.52,
+    "mesh": "m2",
+    "chem": "tdac",
+    "comb": "PaSR",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.52_m2_tight_PaSR",
+    "C1": 1.52,
+    "mesh": "m2",
+    "chem": "tight",
+    "comb": "PaSR",
+    "init": "case:SandiaD_C1_1.52_m2_tdac_PaSR",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.6_m1_tdac_EDC",
+    "C1": 1.6,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.6_m1_tight_EDC",
+    "C1": 1.6,
+    "mesh": "m1",
+    "chem": "tight",
+    "comb": "EDC",
+    "init": "case:SandiaD_C1_1.6_m1_tdac_EDC",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.6_m1_tdac_PaSR",
+    "C1": 1.6,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "PaSR",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.6_m1_tight_PaSR",
+    "C1": 1.6,
+    "mesh": "m1",
+    "chem": "tight",
+    "comb": "PaSR",
+    "init": "case:SandiaD_C1_1.6_m1_tdac_PaSR",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.6_m2_tdac_EDC",
+    "C1": 1.6,
+    "mesh": "m2",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.6_m2_tight_EDC",
+    "C1": 1.6,
+    "mesh": "m2",
+    "chem": "tight",
+    "comb": "EDC",
+    "init": "case:SandiaD_C1_1.6_m2_tdac_EDC",
+    "control": false,
+    "mandatory": true,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.6_m2_tdac_PaSR",
+    "C1": 1.6,
+    "mesh": "m2",
+    "chem": "tdac",
+    "comb": "PaSR",
+    "init": "fdab",
+    "control": false,
+    "mandatory": false,
+    "iterations_with_chemistry": 15000,
+    "end_time": 20000
+   },
+   {
+    "case": "SandiaD_C1_1.6_m2_tight_PaSR",
+    "C1": 1.6,
+    "mesh": "m2",
+    "chem": "tight",
+    "comb": "PaSR",
+    "init": "case:SandiaD_C1_1.6_m2_tdac_PaSR",
+    "control": false,
+    "mandatory": true,
+    "iterations_with_chemistry": 1500,
+    "end_time": 21500
+   },
+   {
+    "case": "SandiaD_C1_1.44_m1_tdac_EDC_cold",
+    "C1": 1.44,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "cold",
+    "control": true,
+    "mandatory": false,
+    "iterations_with_chemistry": 18500,
+    "end_time": 20000
+   }
+  ]
+ },
+ "estimate": {
+  "cases": 25,
+  "chains": 13,
+  "parts": 8,
+  "cores_per_machine": 64,
+  "instance_types": [
+   "c7a.16xlarge"
+  ],
+  "core_hours": 1809.7298229548232,
+  "core_hours_by_stage": {
+   "tdac": 473.4317460317461,
+   "tight": 1336.2980769230771
+  },
+  "tight_share_of_core_hours": 0.7383964501072575,
+  "parallel_eff": {
+   "expected": 0.7,
+   "planning": 0.4
+  },
+  "min_cells_per_proc": 250,
+  "machine_hours": {
+   "expected": 48.74777476161405,
+   "planning": 79.50860583282457,
+   "watchdog_cap": 80.25
+  },
+  "outputs_gb": 1.9673466576086955,
+  "usd": {
+   "spot_expected": 34.435428091604166,
+   "spot_planning": 36.56083107121054,
+   "disk": 0.32053331350102393,
+   "ipv4": 0.24373887380807027,
+   "s3_3months": 0.135746919375,
+   "transfer_to_session": 0.17706119918478258,
+   "total_expected": 35.312508397473046,
+   "total_planning": 37.43791137707942
+  },
+  "usd_planning_hours": 60.86460183466776,
+  "usd_watchdog_cap_hours": 61.4292293514365,
+  "per_job": [
+   {
+    "job": "calib-sandiaD-v2-p00",
+    "max_min": 625,
+    "chain_window_min": 582.0,
+    "chains": [
+     {
+      "cases": [
+       "SandiaD_C1_1.44_m2_tdac_EDC",
+       "SandiaD_C1_1.44_m2_tight_EDC"
+      ],
+      "np": 64,
+      "share_a_pct": 27,
+      "core_h": 238.61117216117216,
+      "need_a_min_planning": 151.65178571428572,
+      "need_b_min_planning": 422.5931490384616,
+      "avail_a_min": 157.14,
+      "avail_b_min": 424.86,
+      "fits_planning": true
+     }
+    ],
+    "compute_h": {
+     "expected": 5.32614223574045,
+     "planning": 9.320748912545787
+    },
+    "may_stop_early": false
+   },
+   {
+    "job": "calib-sandiaD-v2-p01",
+    "max_min": 625,
+    "chain_window_min": 582.0,
+    "chains": [
+     {
+      "cases": [
+       "SandiaD_C1_1.44_m2_tdac_PaSR",
+       "SandiaD_C1_1.44_m2_tight_PaSR"
+      ],
+      "np": 64,
+      "share_a_pct": 27,
+      "core_h": 238.61117216117216,
+      "need_a_min_planning": 151.65178571428572,
+      "need_b_min_planning": 422.5931490384616,
+      "avail_a_min": 157.14,
+      "avail_b_min": 424.86,
+      "fits_planning": true
+     }
+    ],
+    "compute_h": {
+     "expected": 5.32614223574045,
+     "planning": 9.320748912545787
+    },
+    "may_stop_early": false
+   },
+   {
+    "job": "calib-sandiaD-v2-p02",
+    "max_min": 625,
+    "chain_window_min": 582.0,
+    "chains": [
+     {
+      "cases": [
+       "SandiaD_C1_1.52_m2_tdac_EDC",
+       "SandiaD_C1_1.52_m2_tight_EDC"
+      ],
+      "np": 64,
+      "share_a_pct": 27,
+      "core_h": 238.61117216117216,
+      "need_a_min_planning": 151.65178571428572,
+      "need_b_min_planning": 422.5931490384616,
+      "avail_a_min": 157.14,
+      "avail_b_min": 424.86,
+      "fits_planning": true
+     }
+    ],
+    "compute_h": {
+     "expected": 5.32614223574045,
+     "planning": 9.320748912545787
+    },
+    "may_stop_early": false
+   },
+   {
+    "job": "calib-sandiaD-v2-p03",
+    "max_min": 625,
+    "chain_window_min": 582.0,
+    "chains": [
+     {
+      "cases": [
+       "SandiaD_C1_1.52_m2_tdac_PaSR",
+       "SandiaD_C1_1.52_m2_tight_PaSR"
+      ],
+      "np": 64,
+      "share_a_pct": 27,
+      "core_h": 238.61117216117216,
+      "need_a_min_planning": 151.65178571428572,
+      "need_b_min_planning": 422.5931490384616,
+      "avail_a_min": 157.14,
+      "avail_b_min": 424.86,
+      "fits_planning": true
+     }
+    ],
+    "compute_h": {
+     "expected": 5.32614223574045,
+     "planning": 9.320748912545787
+    },
+    "may_stop_early": false
+   },
+   {
+    "job": "calib-sandiaD-v2-p04",
+    "max_min": 625,
+    "chain_window_min": 582.0,
+    "chains": [
+     {
+      "cases": [
+       "SandiaD_C1_1.6_m2_tdac_EDC",
+       "SandiaD_C1_1.6_m2_tight_EDC"
+      ],
+      "np": 64,
+      "share_a_pct": 27,
+      "core_h": 238.61117216117216,
+      "need_a_min_planning": 151.65178571428572,
+      "need_b_min_planning": 422.5931490384616,
+      "avail_a_min": 157.14,
+      "avail_b_min": 424.86,
+      "fits_planning": true
+     }
+    ],
+    "compute_h": {
+     "expected": 5.32614223574045,
+     "planning": 9.320748912545787
+    },
+    "may_stop_early": false
+   },
+   {
+    "job": "calib-sandiaD-v2-p05",
+    "max_min": 625,
+    "chain_window_min": 582.0,
+    "chains": [
+     {
+      "cases": [
+       "SandiaD_C1_1.6_m2_tdac_PaSR",
+       "SandiaD_C1_1.6_m2_tight_PaSR"
+      ],
+      "np": 64,
+      "share_a_pct": 27,
+      "core_h": 238.61117216117216,
+      "need_a_min_planning": 151.65178571428572,
+      "need_b_min_planning": 422.5931490384616,
+      "avail_a_min": 157.14,
+      "avail_b_min": 424.86,
+      "fits_planning": true
+     }
+    ],
+    "compute_h": {
+     "expected": 5.32614223574045,
+     "planning": 9.320748912545787
+    },
+    "may_stop_early": false
+   },
+   {
+    "job": "calib-sandiaD-v2-p06",
+    "max_min": 555,
+    "chain_window_min": 512.0,
+    "chains": [
+     {
+      "cases": [
+       "SandiaD_C1_1.44_m1_tdac_EDC",
+       "SandiaD_C1_1.44_m1_tight_EDC"
+      ],
+      "np": 20,
+      "share_a_pct": 27,
+      "core_h": 59.65279304029304,
+      "need_a_min_planning": 123.32142857142858,
+      "need_b_min_planning": 339.0745192307693,
+      "avail_a_min": 138.24,
+      "avail_b_min": 373.76,
+      "fits_planning": true
+     },
+     {
+      "cases": [
+       "SandiaD_C1_1.52_m1_tdac_EDC",
+       "SandiaD_C1_1.52_m1_tight_EDC"
+      ],
+      "np": 19,
+      "share_a_pct": 27,
+      "core_h": 59.65279304029304,
+      "need_a_min_planning": 129.28571428571428,
+      "need_b_min_planning": 356.65738866396765,
+      "avail_a_min": 138.24,
+      "avail_b_min": 373.76,
+      "fits_planning": true
+     },
+     {
+      "cases": [
+       "SandiaD_C1_1.6_m1_tdac_EDC",
+       "SandiaD_C1_1.6_m1_tight_EDC"
+      ],
+      "np": 19,
+      "share_a_pct": 27,
+      "core_h": 59.65279304029304,
+      "need_a_min_planning": 129.28571428571428,
+      "need_b_min_planning": 356.65738866396765,
+      "avail_a_min": 138.24,
+      "avail_b_min": 373.76,
+      "fits_planning": true
+     },
+     {
+      "cases": [
+       "SandiaD_C1_1.44_m1_tdac_EDC_cold"
+      ],
+      "np": 6,
+      "share_a_pct": 100,
+      "core_h": 20.146031746031746,
+      "need_a_min_planning": 508.65079365079356,
+      "need_b_min_planning": 0.0,
+      "avail_a_min": 512.0,
+      "avail_b_min": 0.0,
+      "fits_planning": true
+     }
+    ],
+    "compute_h": {
+     "expected": 4.7966742252456545,
+     "planning": 8.394179894179892
+    },
+    "may_stop_early": false
+   },
+   {
+    "job": "calib-sandiaD-v2-p07",
+    "max_min": 510,
+    "chain_window_min": 467.0,
+    "chains": [
+     {
+      "cases": [
+       "SandiaD_C1_1.44_m1_tdac_PaSR",
+       "SandiaD_C1_1.44_m1_tight_PaSR"
+      ],
+      "np": 20,
+      "share_a_pct": 27,
+      "core_h": 59.65279304029304,
+      "need_a_min_planning": 123.32142857142858,
+      "need_b_min_planning": 339.0745192307693,
+      "avail_a_min": 126.09,
+      "avail_b_min": 340.90999999999997,
+      "fits_planning": true
+     },
+     {
+      "cases": [
+       "SandiaD_C1_1.52_m1_tdac_PaSR",
+       "SandiaD_C1_1.52_m1_tight_PaSR"
+      ],
+      "np": 20,
+      "share_a_pct": 27,
+      "core_h": 59.65279304029304,
+      "need_a_min_planning": 123.32142857142858,
+      "need_b_min_planning": 339.0745192307693,
+      "avail_a_min": 126.09,
+      "avail_b_min": 340.90999999999997,
+      "fits_planning": true
+     },
+     {
+      "cases": [
+       "SandiaD_C1_1.6_m1_tdac_PaSR",
+       "SandiaD_C1_1.6_m1_tight_PaSR"
+      ],
+      "np": 20,
+      "share_a_pct": 27,
+      "core_h": 59.65279304029304,
+      "need_a_min_planning": 123.32142857142858,
+      "need_b_min_planning": 339.0745192307693,
+      "avail_a_min": 126.09,
+      "avail_b_min": 340.90999999999997,
+      "fits_planning": true
+     }
+    ],
+    "compute_h": {
+     "expected": 4.260913788592361,
+     "planning": 7.45659913003663
+    },
+    "may_stop_early": false
+   }
+  ],
+  "timing": {
+   "tdac_s_per_cell_iter": 0.0007014092290688036,
+   "tdac_basis": {
+    "file": "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/sandiaD_check_results.json",
+    "fields": [
+     "cases.SandiaD_C1_1.44.health.log_clock.solver_wall_s_upper_bound",
+     "cases.SandiaD_C1_1.44.health.chemistry_iterations.count",
+     "cases.SandiaD_C1_1.44.mesh.cells"
+    ],
+    "values": {
+     "solver_wall_s_upper_bound": 12692,
+     "chemistry_iterations": 3500,
+     "cells": 5170
+    },
+    "note": "верхняя граница: в стенное время входят и 1500 итераций без химии; 1 процесс (Allrun учебника последовательный) на c7a.16xlarge; табуляция ISAT 0,003"
+   },
+   "tight_s_per_cell_iter": 0.02067772652879036,
+   "tight_basis": {
+    "file": "routes/gtu/combustor/calib_aws/probes_1912_20261204/log.tight.gz",
+    "exec_time_cum_s": [
+     202.92,
+     290.18,
+     383.07,
+     482.34,
+     591.19,
+     705.82,
+     816.47,
+     926.56,
+     1038.62,
+     1163.16,
+     1280.67,
+     1389.76,
+     1491.0,
+     1592.67
+    ],
+    "iterations": [
+     5001,
+     5002,
+     5003,
+     5004,
+     5005,
+     5006,
+     5007,
+     5008,
+     5009,
+     5010,
+     5011,
+     5012,
+     5013,
+     5014
+    ],
+    "cells": 5170,
+    "s_per_iter_iters_2_14": 106.90384615384616,
+    "per_iter_s": [
+     87.26,
+     92.89,
+     99.27,
+     108.85,
+     114.63,
+     110.65,
+     110.09,
+     112.06,
+     124.54,
+     117.51,
+     109.09,
+     101.24,
+     101.67
+    ],
+    "isat_found_cells": [
+     [
+      5001,
+      3692
+     ],
+     [
+      5002,
+      4047
+     ],
+     [
+      5003,
+      4473
+     ],
+     [
+      5004,
+      4605
+     ],
+     [
+      5005,
+      4427
+     ],
+     [
+      5006,
+      4448
+     ],
+     [
+      5007,
+      4557
+     ],
+     [
+      5008,
+      4585
+     ],
+     [
+      5009,
+      4657
+     ],
+     [
+      5010,
+      4696
+     ],
+     [
+      5011,
+      4708
+     ],
+     [
+      5012,
+      4704
+     ],
+     [
+      5013,
+      4699
+     ],
+     [
+      5014,
+      4694
+     ]
+    ],
+    "isat_leaves": [
+     [
+      5001,
+      552
+     ],
+     [
+      5002,
+      853
+     ],
+     [
+      5003,
+      1006
+     ],
+     [
+      5004,
+      1119
+     ],
+     [
+      5005,
+      1222
+     ],
+     [
+      5006,
+      1367
+     ],
+     [
+      5007,
+      1456
+     ],
+     [
+      5008,
+      1539
+     ],
+     [
+      5009,
+      1604
+     ],
+     [
+      5010,
+      1662
+     ],
+     [
+      5011,
+      1712
+     ],
+     [
+      5012,
+      1763
+     ],
+     [
+      5013,
+      1820
+     ],
+     [
+      5014,
+      1865
+     ]
+    ],
+    "maxNLeafs": 5000,
+    "tables": "routes/gtu/combustor/calib_aws/probes_1912_20261204/tight_TDAC (found_isat.out, size_isat.out)",
+    "note": "итерации 2-14 продолжения с записи 5000 fdab; таблица ISAT растёт (552 -> 1865 листьев за 14 итераций при maxNLeafs 5000), найдено в таблице 4694 из 5170 ячеек; таблица заполнится - чистка или сброс (цена может и упасть, и подскочить); ядро общей машины под нагрузкой, не c7a - ошибка в обе стороны, предварительно (SOURCE.md пробы)"
+   },
+   "same_machine": {
+    "file": "routes/gtu/combustor/calib_aws/probes_1912_20261204/log.tdac0.gz",
+    "tdac_s_per_iter_iters_2_14": 6.077692307692307,
+    "tight_s_per_iter_iters_2_14": 106.90384615384616,
+    "tight_over_tdac_iters_2_14": 17.58954562713581,
+    "tdac_s_per_iter_last10": 1.1569999999999994,
+    "tdac_iterations": 40,
+    "note": "одна машина, одна постановка (m1, C1 1,44, EDC, поля 5000 fdab), таблица ISAT в той же фазе заполнения; у tdac к 40-й итерации цена падает (таблица заполнена), у tight за 14 итераций - нет"
+   },
+   "tight_over_tdac_basis": 29.480260127518243,
+   "tight_over_tdac_basis_note": "отношение оснований сметы: tight - проба на apt-1912, tdac - среднее прогона fdab на c7a (верхняя граница, с 1500 итерациями без химии); машины разные - не замер «во сколько раз tight дороже»; на одной машине - same_machine",
+   "notab": {
+    "file": "routes/gtu/combustor/calib_aws/probes_1912_20261204/log.notab.gz",
+    "first_iter_s": 221.56,
+    "cells": 5170,
+    "s_per_cell_iter": 0.04285493230174081,
+    "iters_15000_m1_core_h": 923.1666666666666,
+    "decision": "без табуляции не планируется: 15 000 итераций m1 - около 923 ядро-часов на кейс (по первой итерации); уровень 2 химии - tight: ISAT 1e-4, NO/NO2/N2O с масштабом 0,1 (допуск доли NO 1e-5 против 3e-3 у fdab), NO NO2 N2O HCN в initialSet DAC"
+   }
+  },
+  "method": "ядро-секунды цепочки = ячейки × итерации × (с/ячейку·итерацию одного процесса: tdac - прогон fdab, tight - проба); стенное время машины = наибольшее по цепочкам ядро-секунды / (процессы × доля параллельности); окно цепочки до мягкого срока по доле 0,4: ступень tdac = подготовка + счёт + сборка (по 5 мин), tight = подготовка + счёт; доля срока ступени tdac - вверх до целого процента, окно - так, чтобы и tdac, и tight уложились (per_job.chains.fits_planning); сторож = установка + окно + сборка/выборка после срока + выгрузка, не больше 720 мин; цепочки по машинам - LPT (дорогие первыми, на наименее загруженную), процессы на машине - по доле цены цепочки; только c7a.16xlarge (без запасного c7i)",
+  "risks": [
+   "цена итерации tight - по 13 итерациям (2-14) пробы на общей машине (apt-1912), таблица ISAT ещё росла - ошибка в обе стороны; на той же машине tight дороже tdac в 17.6 раза (итерации 2-14), основания сметы - в 29.5 раза (разные машины); ступень tight - 74 % ядро-часов пакета",
+   "сторож задачи рассчитан по доле параллельности 0,4 (per_job.chains.fits_planning); окажется счёт медленнее - мягкий срок останавливает ступень штатно (stopAt writeNow, затем reconstructPar, блок run, выборка), кейс получает run.stopped_early, «проходит» по нему не ставится (флаг run_complete sandiaD_check.py); у ступени tdac нет записей с химией - tight не запускается (код 40); машины не читают S3, продолжения на другой машине нет",
+   "только c7a.16xlarge: нет спота c7a - задачи ждут в очереди раннера; запасной c7i.16xlarge (32 физических ядра) не ставится - при --np 64 и сроках по c7a ступени оборвались бы по сроку",
+   "PaSR в LTS интегрирует химию на локальном шаге 1/rDeltaT (laminar.C) - итог PaSR зависит от maxDeltaT, у EDC - от tau*; сравнение EDC/PaSR при равном maxDeltaT учебника",
+   "таблица ISAT 5000 листьев на процесс (maxNLeafs учебника): заполнилась - чистка или сброс таблицы, всплеск цены итерации; у m1 при 1 процессе проба доросла до 1865 листьев за 14 итераций",
+   "postProcess sample на v2512 местно не проверен: на apt-1912 любой function object падает (sha1, навык openfoam-combustor, раздел 9); сбой выборки не обесценивает кейс - блок run пишется до неё, log.sample не входит в normal_end_all_logs, профили считаются по полям; до пакета - пробная задача jobs_calib_v2_probe.json (v2512: foamDictionary, mapFields, decomposePar, мягкий срок, выборка)"
+  ],
+  "run_length_basis": "ступень tdac 15 000 итераций с 5000 (конец 20 000): спутный поток 0,9 м/с проходит 0,5 м за 0,56 с = 5600 итераций при maxDeltaT 1e-4 (LTS учебника) - 2,7 прохода; запись каждые 500, хранятся 3 последние (устойчивость вердикта по 3 записям, sandiaD_check.verdict_stability); ступень tight 1500 итераций (m1 и m2) с последней записи tdac, запись каждые 250, хранятся 3; ворота здоровья (HEALTH_LIMITS sandiaD_check.py) - баланс массы ≤ 1 %, скорость max |dT| ≤ 5 K на 500 итераций (между двумя последними записями, приведено к 500 итерациям - сравнимо для записи каждые 500 и 250 и для записи writeNow по сроку), вердикт тот же на 3 записях счёта с химией (начальная запись кейса не в счёт), счёт дошёл до times.end без остановки по сроку (run_complete)"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_calib_v2.json --assume-price 0.75 --assume-zone-prices us-east-1a=0.9554,us-east-1b=0.7478,us-east-1c=0.7064,us-east-1d=0.8576,us-east-1f=1.1804",
+  "exit_code": 0,
+  "forecast_usd": 116.51,
+  "spent_in_ledger": 294.54,
+  "lines": [
+   "[зоны] calib-sandiaD-v2-p05 c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
+   "[бюджет] calib-sandiaD-v2-p06 на c7a.16xlarge: израсходовано 294.54 + в работе 80.94 + пакет 90.68 + новая 13.45 = 479.61 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[зоны] calib-sandiaD-v2-p06 c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
+   "[бюджет] calib-sandiaD-v2-p07 на c7a.16xlarge: израсходовано 294.54 + в работе 80.94 + пакет 104.13 + новая 12.38 = 491.98 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[зоны] calib-sandiaD-v2-p07 c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 116.51 долл. (цена спота — допущение 0.75/ч)"
+  ]
+ }
+}

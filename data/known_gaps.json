@@ -41,10 +41,19 @@
     {
       "id": "gtu-process-v2-scratch-scripts",
       "reference": "routes/gtu/process/README.md",
-      "cited_in": "routes/gtu/process/README.md (раздел «v2 (03.12.2026)»: числа «у скольких стало хуже» шагов 0-6 и подраздел «Ревью 04.12.2026»)",
-      "what_happened": "Сравнения элит архивов (2466 элит base_now / baseline_all) выполнены рабочими скриптами сессий в scratchpad: baseline.py, replay.py, fix_worse.py, rule_worse.py, search_share.py, gene_worse.py, front_stats.py, k_eval.py, k_compare.py, ksplit_eval.py (шаги 0-6), fx_eval.py, fx_cmp.py, hr_cmp.py (ревью 04.12.2026). В репозиторий они не вошли: читают эфемерные выгрузки архивов AWS и мини-архивов (геномы элит), которых в репозитории нет.",
-      "impact": "Числа «было -> стало» и «хуже у N» нельзя повторить одной командой из репозитория. Каждое исправление стоит за переключателем (process_eval.v2_rule_switches, mass_model.V2_FIXES, process_space.V2_SIMPLE_TRL8, heat_recovery.V2_*): при всех выключенных код повторяет прежний (0 отличий на 2466 элитах - проверено), а эталонные элиты каждого исправления закреплены тестами test_process.py (test_v2rv_*) с числами «было» и «стало».",
+      "cited_in": "routes/gtu/process/README.md (раздел «v2 (03.12.2026)»: числа «у скольких стало хуже» шагов 0-6, подразделы «Ревью 04.12.2026» и «v2.2 (04.12.2026): стык ротора и продувка полостей дисков»)",
+      "what_happened": "Сравнения элит архивов (2466 элит base_now / baseline_all) выполнены рабочими скриптами сессий в scratchpad: baseline.py, replay.py, fix_worse.py, rule_worse.py, search_share.py, gene_worse.py, front_stats.py, k_eval.py, k_compare.py, ksplit_eval.py (шаги 0-6), fx_eval.py, fx_cmp.py, hr_cmp.py (ревью 04.12.2026), fx_eval.py с переключателями V22ON/V22OFF, exact_cmp.py, one_detail.py (v2.2: стык ротора и продувка). В репозиторий они не вошли: читают эфемерные выгрузки архивов AWS и мини-архивов (геномы элит), которых в репозитории нет.",
+      "impact": "Числа «было -> стало» и «хуже у N» нельзя повторить одной командой из репозитория. Каждое исправление стоит за переключателем (process_eval.v2_rule_switches, mass_model.V2_FIXES, process_space.V2_SIMPLE_TRL8, heat_recovery.V2_*, process_eval.v22_switches): при всех выключенных код повторяет прежний (0 отличий на 2466 элитах - проверено), а эталонные элиты каждого исправления закреплены тестами test_process.py (test_v2rv_*, test_v22_*) с числами «было» и «стало».",
       "resolution": "Оставить с пометкой до следующего прогона AWS v2: сводки process_aws_v2_*_KV-*.json войдут в репозиторий, по ним сравнения можно будет повторить скриптом в routes/gtu/process.",
+      "noted": "2026-12-04"
+    },
+    {
+      "id": "gtu-comb-calib-v2-probes-1912",
+      "reference": "routes/gtu/combustor/calib_aws/probes_1912_20261204/SOURCE.md",
+      "cited_in": "routes/gtu/combustor/jobs_calib_v2.json → estimate.timing (tight_basis, same_machine, notab); routes/gtu/combustor/README.md, раздел «Калибровка v2 (план)»",
+      "what_happened": "Пробы цены итерации химии (tight, tdac, без табуляции) на apt-1912 запускались вручную командами, записанными в SOURCE.md: кейс собирался cfd/calib_sandiaD.sh --setup-only, затем foamDictionary и reactingFoam. Отдельного сценария пробы в репозитории нет. Журналы (log.tight.gz, log.tdac0.gz, log.notab.gz) и таблицы TDAC пробы tight лежат в каталоге пробы. Каталоги кейсов tdac0 и notab не сохранились.",
+      "impact": "Числа сметы читаются из журналов (make_jobs_l123.v2_timing), их можно проверить. Повторить сами пробы можно только по командам SOURCE.md. Пробы сняты на общей машине под нагрузкой, не на c7a, поэтому цена tight предварительная, ошибка возможна в обе стороны.",
+      "resolution": "Заменить замером на c7a: пробная задача jobs_calib_v2_probe.json пишет журналы v2512; после неё пересчитать estimate.timing.",
       "noted": "2026-12-04"
     }
   ]

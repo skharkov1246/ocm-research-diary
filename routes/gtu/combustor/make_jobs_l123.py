@@ -457,6 +457,336 @@ def pkg_calib(T):
     return pk
 
 
+# =========================================================================== калибровка v2 (Sandia D, полный план)
+FDAB_RESULTS = os.path.join(HERE, "calib_aws", "20261203T221510Z-fdab", "sandiaD_check_results.json")
+FDAB_TEMPLATE = "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6"
+V2_C1 = (1.44, 1.52, 1.6)
+V2_MESH_CELLS = dict(m1=5170, m2=4 * 5170)          # m2 - числа ячеек блоков ×2 по r и по z (calib_sandiaD.sh --mesh m2)
+V2_COMB = ("EDC", "PaSR")
+# ступень tight m2 - 1500, а не 2000 итераций: при 2000 цепочка m2 по доле 0,4 не укладывается в сторож 720 мин
+V2_ITERS = dict(hot_a=15000, write_a=500, hot_b=dict(m1=1500, m2=1500), write_b=250, keep=3, cold_control=1500)
+V2_MANDATORY = ("SandiaD_C1_1.6_m2_tight_EDC", "SandiaD_C1_1.6_m2_tight_PaSR")
+# пробы цены итерации химии на apt-1912 (1 процесс, общая машина из 4 ядер под нагрузкой; кейс m1, EDC, C1 1,44, поля
+# записи 5000 fdab): журналы и таблицы TDAC - в репозитории, числа читаются из них (v2_timing); как сняты и почему
+# предварительно - SOURCE.md каталога и data/known_gaps.json (gtu-comb-calib-v2-probes-1912)
+V2_PROBES = os.path.join(HERE, "calib_aws", "probes_1912_20261204")
+V2_PROBE_CELLS = 5170
+V2_MAXNLEAFS = 5000                                 # maxNLeafs учебника (tight_chemistryProperties пробы)
+V2_EFF = dict(expected=0.7, planning=0.4)           # параллельная доля на химии (ISAT - своя таблица у процесса); допущение
+V2_MIN_CELLS_PER_PROC = 250                         # не мельче: m1 - до 20 процессов на кейс, m2 - до 82
+V2_POST_MIN = 20.0                                  # reconstructPar, выборка, сжатие журналов после мягкого срока (оценка)
+# подготовка ступени (blockMesh, checkMesh, mapFields, decomposePar) и сборка ступени tdac (reconstructPar, выборка) - внутри
+# срока цепочки, до DL: по 5 мин на каждую (оценка с запасом: сборка m2 --setup-only с mapFields на 1912 - 1,3 с)
+V2_STAGE_OVH_MIN = 5.0
+# только c7a.16xlarge (64 физических ядра): запасной c7i.16xlarge - 32 физических ядра (64 потока SMT), --np 64 и сроки
+# ступеней по c7a там вдвое медленнее - ступени обрываются по сроку (ревью 04.12.2026); нет c7a - задача ждёт в очереди
+V2_FALLBACK = []
+
+
+def probe_log(name):
+    """ExecutionTime (накопленное, с) и номера итераций по журналу пробы (calib_aws/probes_1912_20261204/<name>.gz)."""
+    import gzip
+    p = os.path.join(V2_PROBES, name + ".gz")
+    with gzip.open(p, "rt", errors="replace") as fh:
+        txt = fh.read()
+    ex = [float(x) for x in re.findall(r"^ExecutionTime = ([0-9.]+) s", txt, re.M)]
+    it = [int(x) for x in re.findall(r"^Time = (\d+)", txt, re.M)][:len(ex)]
+    return dict(file=os.path.relpath(p, REPO), exec_time_cum_s=ex, iterations=it)
+
+
+def probe_table(name):
+    """Таблица TDAC пробы tight (итерация, значение) -> список пар."""
+    p = os.path.join(V2_PROBES, "tight_TDAC", name)
+    return [[int(float(a)), int(float(b))] for a, b in (ln.split()[:2] for ln in open(p) if ln.strip())]
+
+
+def _iters_2_14(ex):
+    """средняя цена итераций 2-14 (первая - построение моделей и пустая таблица): (ExecutionTime 14 - 1) / 13"""
+    return (ex[13] - ex[0]) / 13.0
+
+
+def v2_timing():
+    """Секунды на ячейку·итерацию одного процесса: tdac - прогон fdab (c7a.16xlarge, 1 процесс), tight - проба на apt-1912
+    (журнал в репозитории); на той же машине - отношение tight/tdac по пробам tdac0 и tight."""
+    d = json.load(open(FDAB_RESULTS, encoding="utf-8"))
+    c = d["cases"]["SandiaD_C1_1.44"]
+    wall = c["health"]["log_clock"]["solver_wall_s_upper_bound"]
+    hot = c["health"]["chemistry_iterations"]["count"]
+    cells = c["mesh"]["cells"]
+    lt, l0, ln = probe_log("log.tight"), probe_log("log.tdac0"), probe_log("log.notab")
+    found, leaves = probe_table("found_isat.out"), probe_table("size_isat.out")
+    tight_iter = _iters_2_14(lt["exec_time_cum_s"])
+    tdac0_iter = _iters_2_14(l0["exec_time_cum_s"])
+    e0 = l0["exec_time_cum_s"]
+    tdac0_last10 = (e0[-1] - e0[-11]) / 10.0
+    first_notab = ln["exec_time_cum_s"][0]
+    tdac_s = wall / hot / cells
+    tight_s = tight_iter / V2_PROBE_CELLS
+    return dict(
+        tdac_s_per_cell_iter=wall / hot / cells,
+        tdac_basis=dict(file=os.path.relpath(FDAB_RESULTS, REPO),
+                        fields=["cases.SandiaD_C1_1.44.health.log_clock.solver_wall_s_upper_bound",
+                                "cases.SandiaD_C1_1.44.health.chemistry_iterations.count", "cases.SandiaD_C1_1.44.mesh.cells"],
+                        values=dict(solver_wall_s_upper_bound=wall, chemistry_iterations=hot, cells=cells),
+                        note="верхняя граница: в стенное время входят и 1500 итераций без химии; 1 процесс (Allrun "
+                             "учебника последовательный) на c7a.16xlarge; табуляция ISAT 0,003"),
+        tight_s_per_cell_iter=tight_s,
+        tight_basis=dict(lt, cells=V2_PROBE_CELLS, s_per_iter_iters_2_14=tight_iter,
+                         per_iter_s=[round(b - a, 2) for a, b in zip(lt["exec_time_cum_s"], lt["exec_time_cum_s"][1:])],
+                         isat_found_cells=found, isat_leaves=leaves, maxNLeafs=V2_MAXNLEAFS,
+                         tables="routes/gtu/combustor/calib_aws/probes_1912_20261204/tight_TDAC (found_isat.out, "
+                                "size_isat.out)",
+                         note=f"итерации 2-14 продолжения с записи 5000 fdab; таблица ISAT растёт ({leaves[0][1]} -> "
+                              f"{leaves[-1][1]} листьев за {len(leaves)} итераций при maxNLeafs {V2_MAXNLEAFS}), найдено в "
+                              f"таблице {found[-1][1]} из {V2_PROBE_CELLS} ячеек; таблица заполнится - чистка или сброс "
+                              "(цена может и упасть, и подскочить); ядро общей машины под нагрузкой, не c7a - ошибка в "
+                              "обе стороны, предварительно (SOURCE.md пробы)"),
+        same_machine=dict(file=l0["file"], tdac_s_per_iter_iters_2_14=tdac0_iter, tight_s_per_iter_iters_2_14=tight_iter,
+                          tight_over_tdac_iters_2_14=tight_iter / tdac0_iter,
+                          tdac_s_per_iter_last10=tdac0_last10, tdac_iterations=len(e0),
+                          note="одна машина, одна постановка (m1, C1 1,44, EDC, поля 5000 fdab), таблица ISAT в той же фазе "
+                               "заполнения; у tdac к 40-й итерации цена падает (таблица заполнена), у tight за 14 "
+                               "итераций - нет"),
+        tight_over_tdac_basis=tight_s / tdac_s,
+        tight_over_tdac_basis_note="отношение оснований сметы: tight - проба на apt-1912, tdac - среднее прогона fdab на "
+                                   "c7a (верхняя граница, с 1500 итерациями без химии); машины разные - не замер "
+                                   "«во сколько раз tight дороже»; на одной машине - same_machine",
+        notab=dict(file=ln["file"], first_iter_s=first_notab, cells=V2_PROBE_CELLS,
+                   s_per_cell_iter=first_notab / V2_PROBE_CELLS, iters_15000_m1_core_h=15000 * first_notab / 3600.0,
+                   decision=f"без табуляции не планируется: 15 000 итераций m1 - около {15000 * first_notab / 3600.0:.0f} "
+                            "ядро-часов на кейс (по первой итерации); уровень 2 химии - tight: ISAT 1e-4, NO/NO2/N2O с "
+                            "масштабом 0,1 (допуск доли NO 1e-5 против 3e-3 у fdab), NO NO2 N2O HCN в initialSet DAC"))
+
+
+def v2_chains():
+    """Цепочки: (C1, сетка, горение) - ступень tdac с полей fdab и ступень tight с последней записи tdac; контроль -
+    C1 1,44 m1 EDC tdac с холодного старта учебника (независимость от начальных полей)."""
+    ch = []
+    for c1 in V2_C1:
+        for mesh in ("m1", "m2"):
+            for comb in V2_COMB:
+                a = f"SandiaD_C1_{c1}_{mesh}_tdac_{comb}"
+                b = f"SandiaD_C1_{c1}_{mesh}_tight_{comb}"
+                ch.append(dict(c1=c1, mesh=mesh, comb=comb, stages="tdac,tight", init="fdab", cases=[a, b],
+                               iters_a=V2_ITERS["hot_a"], iters_b=V2_ITERS["hot_b"][mesh]))
+    ch.append(dict(c1=1.44, mesh="m1", comb="EDC", stages="tdac", init="cold", cases=["SandiaD_C1_1.44_m1_tdac_EDC_cold"],
+                   iters_a=5000 + V2_ITERS["hot_a"] - V2_ITERS["cold_control"], iters_b=0))
+    return ch
+
+
+def pkg_calib_v2(parts=8):
+    tm = v2_timing()
+    chains = v2_chains()
+    parts = max(1, min(int(parts), len(chains)))
+    for c in chains:
+        n = V2_MESH_CELLS[c["mesh"]]
+        cold = V2_ITERS["cold_control"] if c["init"] == "cold" else 0
+        c["cost_a_core_s"] = n * (c["iters_a"] + cold) * tm["tdac_s_per_cell_iter"]   # без химии - по цене tdac (сверху)
+        c["cost_b_core_s"] = n * c["iters_b"] * tm["tight_s_per_cell_iter"]
+        c["cost_core_s"] = c["cost_a_core_s"] + c["cost_b_core_s"]
+        c["np_max"] = max(2, n // V2_MIN_CELLS_PER_PROC)
+    machines = [[] for _ in range(parts)]
+    load = [0.0] * parts
+    for c in sorted(chains, key=lambda x: -x["cost_core_s"]):                 # LPT: дорогие цепочки первыми
+        k = min(range(parts), key=lambda i: load[i])
+        machines[k].append(c)
+        load[k] += c["cost_core_s"]
+    jobs, per_job = [], []
+    for k, mch in enumerate(machines):
+        if not mch:
+            continue
+        tot = sum(c["cost_core_s"] for c in mch)
+        for c in mch:                                                          # процессы - по доле цены цепочки
+            c["np"] = max(2, min(c["np_max"], int(VCPU * c["cost_core_s"] / tot)))
+        free = VCPU - sum(c["np"] for c in mch)
+        for c in sorted(mch, key=lambda x: -x["cost_core_s"]):                 # остаток ядер - дорогим, в пределах np_max
+            add = min(free, c["np_max"] - c["np"])
+            c["np"] += max(0, add)
+            free -= max(0, add)
+        wall = {e: max(c["cost_core_s"] / (c["np"] * V2_EFF[e]) for c in mch) for e in V2_EFF}
+        need_avail = 0.0
+        for c in mch:          # окно цепочки до DL (минуты, доля 0,4): ступень tdac с подготовкой и сборкой, tight с подготовкой
+            c["need_a_min"] = V2_STAGE_OVH_MIN + c["cost_a_core_s"] / (c["np"] * V2_EFF["planning"]) / 60.0 \
+                + (V2_STAGE_OVH_MIN if c["iters_b"] else 0.0)
+            c["need_b_min"] = (V2_STAGE_OVH_MIN + c["cost_b_core_s"] / (c["np"] * V2_EFF["planning"]) / 60.0
+                               if c["iters_b"] else 0.0)
+            c["share_a_pct"] = (max(5, min(95, math.ceil(100.0 * c["need_a_min"] / (c["need_a_min"] + c["need_b_min"]))))
+                                if c["iters_b"] else 100)
+            s_a = c["share_a_pct"] / 100.0
+            need_avail = max(need_avail, c["need_a_min"] / s_a, c["need_b_min"] / (1.0 - s_a) if c["iters_b"] else 0.0)
+        mm = min(720, ceil5(SETUP_MIN + need_avail + V2_POST_MIN + UPLOAD_MIN))
+        avail_min = mm - SETUP_MIN - UPLOAD_MIN - V2_POST_MIN
+        lines = [ROOT_ENV, f"DL=$(( $(date +%s) + {int(avail_min * 60)} ))   # мягкий срок цепочек: сторож {mm} мин - "
+                           f"установка {SETUP_MIN:g} - выгрузка {UPLOAD_MIN:g} - сборка/выборка {V2_POST_MIN:g}",
+                 "C=routes/gtu/combustor/cfd/calib_v2_chain.sh"]
+        pids = []
+        for i, c in enumerate(mch, 1):
+            share = c["share_a_pct"]
+            c["fits_planning"] = (avail_min * share / 100.0 >= c["need_a_min"] - 1e-9
+                                  and avail_min * (1.0 - share / 100.0) >= c["need_b_min"] - 1e-9)
+            args = (f"--c1 {c['c1']} --mesh {c['mesh']} --comb {c['comb']} --np {c['np']} --stages {c['stages']} "
+                    f"--init {c['init']} --hot-a {c['iters_a']} --write-a {V2_ITERS['write_a']} --keep {V2_ITERS['keep']} "
+                    f"--deadline $DL --share-a {share} --template {FDAB_TEMPLATE}")
+            if c["iters_b"]:
+                args += f" --hot-b {c['iters_b']} --write-b {V2_ITERS['write_b']}"
+            if c["init"] == "cold":
+                args += f" --cold {V2_ITERS['cold_control']}"
+            lines.append(f"bash $C {args} > \"$GTU_OUT/_chain_{c['cases'][0]}.log\" 2>&1 & P{i}=$!")
+            pids.append(i)
+        lines.append("RC=0; " + "; ".join(f"wait $P{i}; R{i}=$?; [ $R{i} -eq 0 ] || RC=$R{i}" for i in pids))
+        lines.append("printf '{\"part\": %d, \"codes\": [%s]}\\n' " + str(k)
+                     + " \"" + ",".join(f"$R{i}" for i in pids) + "\" > \"$GTU_OUT/_part.json\"")
+        lines.append("exit $RC")
+        name = f"calib-sandiaD-v2-p{k:02d}"
+        jobs.append(dict(name=name, max_min=mm, command="\n".join(lines)))
+        per_job.append(dict(job=name, max_min=mm, chain_window_min=avail_min,
+                            chains=[dict(cases=c["cases"], np=c["np"], share_a_pct=c["share_a_pct"],
+                                         core_h=c["cost_core_s"] / 3600.0, need_a_min_planning=c["need_a_min"],
+                                         need_b_min_planning=c["need_b_min"],
+                                         avail_a_min=avail_min * c["share_a_pct"] / 100.0,
+                                         avail_b_min=avail_min * (1.0 - c["share_a_pct"] / 100.0) if c["iters_b"] else 0.0,
+                                         fits_planning=c["fits_planning"]) for c in mch],
+                            compute_h=dict((e, w / 3600.0) for e, w in wall.items()),
+                            may_stop_early=not all(c["fits_planning"] for c in mch)))
+    ovh_h = lambda j: (SETUP_MIN + V2_POST_MIN + UPLOAD_MIN + 3 * V2_STAGE_OVH_MIN) / 60.0    # noqa: E731
+    mh_exp = sum(j["compute_h"]["expected"] + ovh_h(j) for j in per_job)
+    mh_plan = sum(j["compute_h"]["planning"] + ovh_h(j) for j in per_job)
+    mh_cap = sum(j["max_min"] for j in per_job) / 60.0
+    core_h = sum(c["cost_core_s"] for c in chains) / 3600.0
+    ch_a = sum(c["cost_a_core_s"] for c in chains) / 3600.0
+    ch_b = sum(c["cost_b_core_s"] for c in chains) / 3600.0
+    sm = tm["same_machine"]
+    gb = 0.0
+    for c in chains:                                     # 3 записи + стартовая (двоичные поля: 3,1 МБ на запись m1 - fdab
+        w_mb = 3.1 * V2_MESH_CELLS[c["mesh"]] / 5170.0  # каталог 5000), журналы gz, журналы TDAC всех процессов
+        it = c["iters_a"] + c["iters_b"]
+        gb += len(c["cases"]) * 4 * w_mb / 1024.0 + it * 7056.0 / LOG_GZIP / 1e9 + c["np"] * 6 * it * 20.0 / 1e9
+    cases = []
+    for c in chains:
+        for j, name in enumerate(c["cases"]):
+            cases.append(dict(case=name, C1=c["c1"], mesh=c["mesh"], chem="tdac" if j == 0 else "tight", comb=c["comb"],
+                              init=("cold" if c["init"] == "cold" else "fdab") if j == 0 else f"case:{c['cases'][0]}",
+                              control=c["init"] == "cold", mandatory=name in V2_MANDATORY,
+                              iterations_with_chemistry=c["iters_a"] if j == 0 else c["iters_b"],
+                              end_time=(5000 + V2_ITERS["hot_a"]) if j == 0 else 5000 + V2_ITERS["hot_a"] + c["iters_b"]))
+    est = dict(
+        cases=len(cases), chains=len(chains), parts=len(jobs), cores_per_machine=VCPU,
+        instance_types=["c7a.16xlarge"] + V2_FALLBACK,
+        core_hours=core_h, core_hours_by_stage=dict(tdac=ch_a, tight=ch_b), tight_share_of_core_hours=ch_b / core_h,
+        parallel_eff=V2_EFF, min_cells_per_proc=V2_MIN_CELLS_PER_PROC,
+        machine_hours=dict(expected=mh_exp, planning=mh_plan, watchdog_cap=mh_cap),
+        outputs_gb=gb, usd=money(mh_exp, gb, 60), usd_planning_hours=money(mh_plan, gb, 60)["total_planning"],
+        usd_watchdog_cap_hours=money(mh_cap, gb, 60)["total_planning"], per_job=per_job, timing=tm,
+        method="ядро-секунды цепочки = ячейки × итерации × (с/ячейку·итерацию одного процесса: tdac - прогон fdab, tight - "
+               "проба); стенное время машины = наибольшее по цепочкам ядро-секунды / (процессы × доля параллельности); "
+               "окно цепочки до мягкого срока по доле 0,4: ступень tdac = подготовка + счёт + сборка (по "
+               f"{V2_STAGE_OVH_MIN:g} мин), tight = подготовка + счёт; доля срока ступени tdac - вверх до целого процента, "
+               "окно - так, чтобы и tdac, и tight уложились (per_job.chains.fits_planning); сторож = установка + окно + "
+               "сборка/выборка после срока + выгрузка, не больше 720 мин; цепочки по машинам - LPT (дорогие первыми, на "
+               "наименее загруженную), процессы на машине - по доле цены цепочки; только c7a.16xlarge (без запасного c7i)",
+        risks=[f"цена итерации tight - по {len(tm['tight_basis']['per_iter_s'])} итерациям (2-14) пробы на общей машине "
+               f"(apt-1912), таблица ISAT ещё росла - ошибка в обе стороны; на той же машине tight дороже tdac в "
+               f"{sm['tight_over_tdac_iters_2_14']:.1f} раза (итерации 2-14), основания сметы - в "
+               f"{tm['tight_over_tdac_basis']:.1f} раза (разные машины); ступень tight - "
+               f"{100.0 * ch_b / core_h:.0f} % ядро-часов пакета",
+               "сторож задачи рассчитан по доле параллельности 0,4 (per_job.chains.fits_planning); окажется счёт медленнее - "
+               "мягкий срок останавливает ступень штатно (stopAt writeNow, затем reconstructPar, блок run, выборка), кейс "
+               "получает run.stopped_early, «проходит» по нему не ставится (флаг run_complete sandiaD_check.py); у ступени "
+               "tdac нет записей с химией - tight не запускается (код 40); машины не читают S3, продолжения на другой "
+               "машине нет",
+               "только c7a.16xlarge: нет спота c7a - задачи ждут в очереди раннера; запасной c7i.16xlarge (32 физических "
+               "ядра) не ставится - при --np 64 и сроках по c7a ступени оборвались бы по сроку",
+               "PaSR в LTS интегрирует химию на локальном шаге 1/rDeltaT (laminar.C) - итог PaSR зависит от maxDeltaT, у EDC "
+               "- от tau*; сравнение EDC/PaSR при равном maxDeltaT учебника",
+               "таблица ISAT 5000 листьев на процесс (maxNLeafs учебника): заполнилась - чистка или сброс таблицы, всплеск "
+               "цены итерации; у m1 при 1 процессе проба доросла до 1865 листьев за 14 итераций",
+               "postProcess sample на v2512 местно не проверен: на apt-1912 любой function object падает (sha1, навык "
+               "openfoam-combustor, раздел 9); сбой выборки не обесценивает кейс - блок run пишется до неё, log.sample не "
+               "входит в normal_end_all_logs, профили считаются по полям; до пакета - пробная задача jobs_calib_v2_probe.json "
+               "(v2512: foamDictionary, mapFields, decomposePar, мягкий срок, выборка)"],
+        run_length_basis=("ступень tdac 15 000 итераций с 5000 (конец 20 000): спутный поток 0,9 м/с проходит 0,5 м за "
+                          "0,56 с = 5600 итераций при maxDeltaT 1e-4 (LTS учебника) - 2,7 прохода; запись каждые 500, "
+                          "хранятся 3 последние (устойчивость вердикта по 3 записям, sandiaD_check.verdict_stability); "
+                          "ступень tight 1500 итераций (m1 и m2) с последней записи tdac, запись каждые 250, "
+                          "хранятся 3; ворота здоровья (HEALTH_LIMITS sandiaD_check.py) - баланс массы ≤ 1 %, скорость "
+                          "max |dT| ≤ 5 K на 500 итераций (между двумя последними записями, приведено к 500 итерациям - "
+                          "сравнимо для записи каждые 500 и 250 и для записи writeNow по сроку), вердикт тот же на 3 "
+                          "записях счёта с химией (начальная запись кейса не в счёт), счёт дошёл до times.end без "
+                          "остановки по сроку (run_complete)"))
+    pk = dict(
+        _comment=("Калибровка v2 Sandia D (README камеры, «Калибровка v2 (план)»): C1 × сетка × химия × горение, 24 кейса "
+                  "полного плана + контроль с холодного старта. Задача - машина c7a.16xlarge с цепочками "
+                  "cfd/calib_v2_chain.sh (ступень tdac, затем tight с её последней записи). Критерии - criteria.sandiaD "
+                  "в jobs_calib.json (не копируются и не меняются). Сверка: sandiaD_check.py --run-dir <прогон> --plan "
+                  "routes/gtu/combustor/jobs_calib_v2.json. Сгенерировано make_jobs_l123.py --only calib_v2."),
+        defaults=dict(instance_type="c7a.16xlarge", fallback_types=list(V2_FALLBACK), image="al2023", disk_gb=60,
+                      max_min=max(j["max_min"] for j in jobs), container=IMG, container_setup=CSETUP),
+        jobs=jobs,
+        criteria_ref=dict(file="routes/gtu/combustor/jobs_calib.json", key="criteria.sandiaD",
+                          sha256_core_stations_pass_if_then="269a6d6cc1e3c094f97c46ec527127f7cab0d751ec97d45dc70b97ae8f30e7a6",
+                          note="та же сумма, что у прогона fdab и в test_sandiaD_check.CRITERIA_CORE_SHA256"),
+        plan=dict(factors=dict(C1=list(V2_C1), mesh=dict(m1="учебник, 5170 ячеек", m2="×2 по r и z, 20680 ячеек"),
+                               chem=dict(tdac="как fdab: ISAT 0,003, initialSet CO CH4 HO2",
+                                         tight="ISAT 1e-4, scaleFactor NO NO2 N2O 0,1, initialSet + NO NO2 N2O HCN"),
+                               comb=dict(EDC="v2005", PaSR="Cmix 1,0")),
+                  design="полный факторный 3 × 2 × 2 × 2 = 24 кейса (обязательные C1 1,6 × m2 × tight × EDC и × PaSR в нём) "
+                         "+ контроль C1 1,44 m1 tdac EDC с холодного старта (конец 20 000, как у ступени tdac)",
+                  mandatory=list(V2_MANDATORY), cases=cases),
+        estimate=est)
+    return pk
+
+
+def pkg_calib_v2_probe():
+    """Пробная задача до пакета v2 (ревью 04.12.2026): на v2512 и c7a проверить то, что на apt-1912 не проверено, -
+    foamDictionary -add/-set, mapFields m1 -> m2, decomposePar/reconstructPar, мягкий срок (writeNow, reconstructPar, блок
+    run, продолжение tight), выборку sets; заодно журналы цены итерации tdac и tight на c7a. Вердикта Sandia D нет -
+    итераций мало."""
+    tm = v2_timing()
+    dl_min, stop_min = 25, 12
+    lines = [ROOT_ENV, f"DL=$(( $(date +%s) + {dl_min * 60} ))   # срок цепочек 1-2",
+             f"DS=$(( $(date +%s) + {stop_min * 60} ))   # срок цепочки 3: ступень tdac обязана остановиться по сроку",
+             "C=routes/gtu/combustor/cfd/calib_v2_chain.sh",
+             f"bash $C --c1 1.6 --mesh m2 --comb PaSR --np 16 --stages tdac,tight --init fdab --hot-a 20 --write-a 10 "
+             f"--keep 3 --deadline $DL --share-a 60 --template {FDAB_TEMPLATE} --hot-b 4 --write-b 2 "
+             "> \"$GTU_OUT/_chain_probe_m2.log\" 2>&1 & P1=$!",
+             f"bash $C --c1 1.44 --mesh m1 --comb EDC --np 8 --stages tdac --init cold --hot-a 4 --write-a 2 --keep 3 "
+             f"--deadline $DL --share-a 100 --template {FDAB_TEMPLATE} --cold 20 > \"$GTU_OUT/_chain_probe_cold.log\" 2>&1 & P2=$!",
+             f"bash $C --c1 1.52 --mesh m1 --comb EDC --np 8 --stages tdac,tight --init fdab --hot-a 100000 --write-a 50 "
+             f"--keep 3 --deadline $DS --share-a 50 --template {FDAB_TEMPLATE} --hot-b 4 --write-b 2 "
+             "> \"$GTU_OUT/_chain_probe_stop.log\" 2>&1 & P3=$!",
+             "RC=0; " + "; ".join(f"wait $P{i}; R{i}=$?; [ $R{i} -eq 0 ] || RC=$R{i}" for i in (1, 2, 3)),
+             "printf '{\"probe\": true, \"codes\": [%s]}\\n' \"$R1,$R2,$R3\" > \"$GTU_OUT/_part.json\"",
+             "exit $RC"]
+    mm = ceil5(SETUP_MIN + dl_min + V2_POST_MIN + UPLOAD_MIN)
+    job = dict(name="calib-sandiaD-v2-probe", max_min=mm, command="\n".join(lines))
+    m2_tight_min = 4 * V2_MESH_CELLS["m2"] * tm["tight_s_per_cell_iter"] / (16 * V2_EFF["planning"]) / 60.0
+    m1_tight_min = 4 * V2_MESH_CELLS["m1"] * tm["tight_s_per_cell_iter"] / (8 * V2_EFF["planning"]) / 60.0
+    mh = mm / 60.0
+    est = dict(machine_hours=dict(expected=mh, planning=mh, watchdog_cap=mh), outputs_gb=0.1,
+               usd=money(mh, 0.1, 60), usd_planning_hours=money(mh, 0.1, 60)["total_planning"],
+               tight_4_iters_min_planning=dict(m2_np16=m2_tight_min, m1_np8=m1_tight_min),
+               note="машино-часы - весь сторож (задача короткая); 4 итерации tight по цене пробы apt-1912 при доле 0,4 - "
+                    "оценка, укладываются в срок цепочек")
+    acceptance = [
+        "все три цепочки: _status.json ступеней - exit_code 0; в журналах решателя нет FOAM FATAL",
+        "цепочка 1 (m2, PaSR): log.mapFields без ошибок; checkMesh 20680 ячеек; _variant.json readback C1 1.6, PaSR Cmix 1.0, "
+        "tolerance 1e-4 у tight; run.C1_printed_in_log 1.6; tight стартует с последней записи tdac (times.start)",
+        "цепочка 2 (холодный старт m1): фаза без химии и фаза с химией, run.hot_phase_run true",
+        "цепочка 3 (срок): у ступени tdac run.stopped_early true, last_time между 5000 и 105000, записи в корне кейса "
+        "(reconstructPar), ступень tight - exit_code 0 с times.start = last_time ступени tdac",
+        "выборка sets на v2512: run.sample ok и *.xy в postProcessing/sample у всех кейсов; failed - разбор log.sample "
+        "до пакета (кейс при этом не теряется: профили по полям)",
+        "цена итерации tdac и tight на c7a по log.reactingFoam.gz (ExecutionTime) - пересчитать estimate.timing пакета v2",
+    ]
+    return dict(
+        _comment=("Пробная задача калибровки v2 Sandia D (ревью 04.12.2026): ставится до jobs_calib_v2.json; проверяет на "
+                  "v2512 сценарии cfd/calib_sandiaD.sh и cfd/calib_v2_chain.sh целиком, включая мягкий срок и выборку. "
+                  "Сгенерировано make_jobs_l123.py --only calib_v2_probe."),
+        defaults=dict(instance_type="c7a.16xlarge", fallback_types=list(V2_FALLBACK), image="al2023", disk_gb=30,
+                      max_min=mm, container=IMG, container_setup=CSETUP),
+        jobs=[job], acceptance=acceptance, estimate=est)
+
+
 # =========================================================================== plan и сводная смета
 def plan(path):
     r = subprocess.run([sys.executable, RUNNER, "plan", path, "--assume-price", str(PRICE["planning"]),
@@ -514,20 +844,24 @@ def other_packages():
     return out
 
 
-PKG_FILES = dict(calib="jobs_calib.json", l1_probe="jobs_l1_probe.json", l1="jobs_l1.json", l2="jobs_l2.json",
-                 l3="jobs_l3.json")
+PKG_FILES = dict(calib="jobs_calib.json", calib_v2="jobs_calib_v2.json", calib_v2_probe="jobs_calib_v2_probe.json",
+                 l1_probe="jobs_l1_probe.json",
+                 l1="jobs_l1.json", l2="jobs_l2.json", l3="jobs_l3.json")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--smoke-dir", help="папка кейсов местной обкатки L1 (журналы reactingFoam) - обновить время")
     ap.add_argument("--only", default=",".join(PKG_FILES),
-                    help="какие пакеты собрать заново (calib,l1_probe,l1,l2,l3); остальные в сводную смету - с диска")
+                    help="какие пакеты собрать заново (calib,calib_v2,calib_v2_probe,l1_probe,l1,l2,l3); остальные в "
+                         "сводную смету - с диска")
     ap.add_argument("--inputs", default=L1_INPUTS, help="входы L1 (prepare_l1.py) - сетки для смет L1 и пробы")
     ap.add_argument("--l1-n", type=int, default=None, help="вариантов L1 (по умолчанию - все во входах)")
     ap.add_argument("--l1-shards", type=int, default=25, help="частей L1 (README: 25)")
     ap.add_argument("--probe-n", type=int, default=None, help="вариантов пробы (по умолчанию - probe_head.n входов)")
     ap.add_argument("--grid-every", type=int, default=10)
+    ap.add_argument("--calib-v2-parts", type=int, default=8,
+                    help="частей (машин) калибровки v2: цепочки (C1, сетка, горение) делятся по ним LPT; не больше 13")
     a = ap.parse_args(argv)
     only = [x.strip() for x in a.only.split(",") if x.strip()]
     bad = set(only) - set(PKG_FILES)
@@ -560,6 +894,10 @@ def main(argv=None):
                                     probe=True)
     if "calib" in only:
         pk["calib"] = pkg_calib(T)
+    if "calib_v2" in only:
+        pk["calib_v2"] = pkg_calib_v2(a.calib_v2_parts)
+    if "calib_v2_probe" in only:
+        pk["calib_v2_probe"] = pkg_calib_v2_probe()
     if "l2" in only:
         pk["l2"] = pkg_l2(T, MS)
     if "l3" in only:

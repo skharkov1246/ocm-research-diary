@@ -1,13 +1,16 @@
 {
- "schema": "sandiaD_check/1",
+ "schema": "sandiaD_check/2",
  "run_id": "20261203T221510Z-fdab",
+ "run_dirs": [
+  "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab"
+ ],
  "job": "calib-sandiaD",
- "generated_utc": "2026-12-04T03:29:42Z",
+ "generated_utc": "2026-12-04T05:18:46Z",
  "code": {
   "path": "routes/gtu/combustor/sandiaD_check.py",
-  "sha256": "4f0382871ee82c7836fc2587ff62419e77b66c84975d99a388e0d7db13e6154a"
+  "sha256": "56f92a4d9fbe3ed7e3f73723bf256bc2e38ac74da168c5840537e935b640890c"
  },
- "code_hash": "4f0382871ee82c7836fc2587ff62419e77b66c84975d99a388e0d7db13e6154a",
+ "code_hash": "56f92a4d9fbe3ed7e3f73723bf256bc2e38ac74da168c5840537e935b640890c",
  "criteria": {
   "source": "routes/gtu/combustor/jobs_calib.json",
   "key": "criteria.sandiaD",
@@ -63,7 +66,8 @@
    "CO_max": "отношение максимумов профиля расчёт/эксперимент на каждом профиле из criteria.stations (ось и радиальные z/D); проходит, если все сравнимые профили в пределах множителя (строгое чтение)",
    "NO": "отношение максимумов профиля на радиальных станциях из criteria.stations в диапазоне z/D и на оси в окне x/d того же диапазона",
    "CO_reading": "текст «CO: максимум профиля…» в единственном числе; принято строгое чтение (все профили). Чтение «только ось» — в sensitivity.CO_reading_axis_only, с ответом, меняет ли оно вердикт кейса",
-   "verdict_gate": "вердикт кейса = критерии + ворота здоровья решателя (PASS_REQUIRES / FAIL_REQUIRES): критерии прошли, а решение не сошлось — «не определён», а не «проходит»; не прошли — «не проходит», только если набор проваленных критериев тот же на последних записях. Критерии проекта не меняются",
+   "verdict_gate": "вердикт кейса = критерии + ворота здоровья решателя (PASS_REQUIRES / FAIL_REQUIRES): критерии прошли, а решение не сошлось — «не определён», а не «проходит»; не прошли — «не проходит», только если набор проваленных критериев тот же на трёх последних записях счёта с химией (начальная запись кейса — копия чужих полей — не в счёт). Критерии проекта не меняются",
+   "L1_eligibility": "L1 разрешает только кейс «проходит», у которого ни один пункт критериев не попал в допуск таблицы химии ISAT (chemistry_sensitivity: «не различим»): при допуске ISAT 0,003 доля NO (около 1e-4) не различима, такой кейс в L1 не ведёт; выбранный вариант сверяется с тем, что L1 считает на деле (comb_cfd.py: C1, горение, химия) — package.L1_changes_needed",
    "ranges": "у каждого пункта deviation_range_variants — разброс отклонения по схемам выборки (линейная, «cell», билинейная по тензорной сетке центров), по точкам (только r ≥ 0), по непрерывному максимуму оси и по предыдущим записям; robust = pass одинаков во всех вариантах. Числа — 6 значащих цифр основной схемы"
   }
  },
@@ -109,9 +113,34 @@
   "itype": "c7a.16xlarge",
   "command_wall_s": 13115
  },
+ "run_markers": {
+  "20261203T221510Z-fdab/calib-sandiaD": {
+   "run_id": "20261203T221510Z-fdab",
+   "job": "calib-sandiaD",
+   "attempt": 1,
+   "phase": "done",
+   "exit_code": 0,
+   "t_start": 1796336144,
+   "t_cmd": 1796336216,
+   "t_end": 1796349331,
+   "nproc": 64,
+   "az": "eu-north-1a",
+   "az_planned": "eu-north-1a",
+   "itype": "c7a.16xlarge",
+   "command_wall_s": 13115
+  }
+ },
  "cases": {
   "SandiaD_C1_1.44": {
    "case": "SandiaD_C1_1.44",
+   "variant": {
+    "source": "имя кейса (v1: учебник — m1, tdac, EDC, холодный старт)",
+    "C1": 1.44,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "cold"
+   },
    "C1": 1.44,
    "C1_source": "в turbulenceProperties нет kEpsilonCoeffs.C1 — значение по умолчанию модели kEpsilon",
    "C1_by_name": 1.44,
@@ -123,12 +152,14 @@
     ],
     "polyMesh": true,
     "postProcessing": false,
+    "postProcessing_times": [],
     "logs": [
      "log.blockMesh",
      "log.sample",
      "log.setFields"
     ],
-    "_tails.txt": true
+    "_tails.txt": true,
+    "_variant.json": false
    },
    "status": "есть результаты",
    "latest_time": 5000.0,
@@ -1071,6 +1102,7 @@
       "max_drift_item": "CO_max: CO max, z/D 60"
      }
     ],
+    "excluded_initial_up_to": null,
     "items_deviation_pass_by_time": {
      "times": [
       4800.0,
@@ -1865,6 +1897,10 @@
    "chemistry_sensitivity": {
     "applies": true,
     "species_abs_tol_est": 0.003,
+    "species_abs_tol_est_by_species": {
+     "CO": 0.003,
+     "NO": 0.003
+    },
     "T_tol_K_est": 30.0,
     "items": {
      "axis_T: максимум T на оси, K": {
@@ -2114,12 +2150,14 @@
       "time": 4400.0,
       "net_mass_over_inflow": 0.174182,
       "max_abs_dT_K_vs_prev": 532.282,
+      "iterations_since_prev": 100.0,
+      "max_abs_dT_K_per_500_iterations": 2661.41,
       "max_abs_dT_at_r_z_m": [
        0.00048,
        0.475456
       ],
       "vol_mean_abs_dT_K": 5.94351,
-      "cells_abs_dT_gt_limit": 1346,
+      "cells_abs_dT_gt_limit": 2129,
       "axis_Tmax_K": 2031.79,
       "axis_Tmax_x_d": 39.4444,
       "axis_COmax": 0.0608831,
@@ -2129,12 +2167,14 @@
       "time": 4500.0,
       "net_mass_over_inflow": 0.0449213,
       "max_abs_dT_K_vs_prev": 382.121,
+      "iterations_since_prev": 100.0,
+      "max_abs_dT_K_per_500_iterations": 1910.61,
       "max_abs_dT_at_r_z_m": [
        0.00048,
        0.495052
       ],
       "vol_mean_abs_dT_K": 3.2952,
-      "cells_abs_dT_gt_limit": 1233,
+      "cells_abs_dT_gt_limit": 1956,
       "axis_Tmax_K": 2034.21,
       "axis_Tmax_x_d": 39.4444,
       "axis_COmax": 0.0612463,
@@ -2144,12 +2184,14 @@
       "time": 4600.0,
       "net_mass_over_inflow": -0.000224415,
       "max_abs_dT_K_vs_prev": 71.2115,
+      "iterations_since_prev": 100.0,
+      "max_abs_dT_K_per_500_iterations": 356.058,
       "max_abs_dT_at_r_z_m": [
        0.0193819,
        0.456251
       ],
       "vol_mean_abs_dT_K": 1.83357,
-      "cells_abs_dT_gt_limit": 1097,
+      "cells_abs_dT_gt_limit": 1817,
       "axis_Tmax_K": 2034.91,
       "axis_Tmax_x_d": 40.4861,
       "axis_COmax": 0.0613667,
@@ -2159,12 +2201,14 @@
       "time": 4700.0,
       "net_mass_over_inflow": 0.0319596,
       "max_abs_dT_K_vs_prev": 64.2432,
+      "iterations_since_prev": 100.0,
+      "max_abs_dT_K_per_500_iterations": 321.216,
       "max_abs_dT_at_r_z_m": [
        0.0151026,
        0.495052
       ],
       "vol_mean_abs_dT_K": 1.76297,
-      "cells_abs_dT_gt_limit": 1055,
+      "cells_abs_dT_gt_limit": 1688,
       "axis_Tmax_K": 2035.44,
       "axis_Tmax_x_d": 40.4861,
       "axis_COmax": 0.0614473,
@@ -2174,12 +2218,14 @@
       "time": 4800.0,
       "net_mass_over_inflow": 0.0577647,
       "max_abs_dT_K_vs_prev": 39.1008,
+      "iterations_since_prev": 100.0,
+      "max_abs_dT_K_per_500_iterations": 195.504,
       "max_abs_dT_at_r_z_m": [
        0.0337552,
        0.383173
       ],
       "vol_mean_abs_dT_K": 1.49476,
-      "cells_abs_dT_gt_limit": 914,
+      "cells_abs_dT_gt_limit": 1583,
       "axis_Tmax_K": 2035.85,
       "axis_Tmax_x_d": 40.4861,
       "axis_COmax": 0.061492,
@@ -2189,12 +2235,14 @@
       "time": 4900.0,
       "net_mass_over_inflow": 0.0665777,
       "max_abs_dT_K_vs_prev": 38.5217,
+      "iterations_since_prev": 100.0,
+      "max_abs_dT_K_per_500_iterations": 192.609,
       "max_abs_dT_at_r_z_m": [
        0.0337552,
        0.428156
       ],
       "vol_mean_abs_dT_K": 1.67654,
-      "cells_abs_dT_gt_limit": 846,
+      "cells_abs_dT_gt_limit": 1507,
       "axis_Tmax_K": 2036.32,
       "axis_Tmax_x_d": 40.4861,
       "axis_COmax": 0.0614609,
@@ -2204,12 +2252,14 @@
       "time": 5000.0,
       "net_mass_over_inflow": 0.0558569,
       "max_abs_dT_K_vs_prev": 37.2483,
+      "iterations_since_prev": 100.0,
+      "max_abs_dT_K_per_500_iterations": 186.241,
       "max_abs_dT_at_r_z_m": [
        0.0355061,
        0.465805
       ],
       "vol_mean_abs_dT_K": 1.6443,
-      "cells_abs_dT_gt_limit": 703,
+      "cells_abs_dT_gt_limit": 1531,
       "axis_Tmax_K": 2036.55,
       "axis_Tmax_x_d": 39.4444,
       "axis_COmax": 0.0614543,
@@ -2219,7 +2269,9 @@
     "chemistry_iterations": {
      "first": 1501,
      "last": 5000,
-     "count": 3500
+     "count": 3500,
+     "processes": 1,
+     "cpu_solve_s_sum_over_processes": 10952.5
     },
     "isat_retrieved_cells_last": 5169,
     "chemistry": {
@@ -2232,7 +2284,12 @@
       "tolerance": 0.003,
       "scaleFactor_otherSpecies": 1.0,
       "scaleFactor_Temperature": 10000.0,
+      "scaleFactor_species": {},
       "species_abs_tol_est": 0.003,
+      "species_abs_tol_est_by_species": {
+       "CO": 0.003,
+       "NO": 0.003
+      },
       "T_tol_K_est": 30.0,
       "tol_over_field_max": {
        "NO": 23.4864,
@@ -2249,6 +2306,9 @@
        "HO2"
       ]
      },
+     "tdac_dirs": [
+      "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44/TDAC"
+     ],
      "tdac_last_window": {
       "iterations": [
        4001,
@@ -2322,6 +2382,47 @@
     },
     "residuals_last_iteration": null
    },
+   "effective_setup": {
+    "C1": 1.44,
+    "C1_source": "в turbulenceProperties нет kEpsilonCoeffs.C1 — значение по умолчанию модели kEpsilon",
+    "C1_log": null,
+    "comb": "EDC",
+    "comb_log": null,
+    "EDC_version": "v2005",
+    "PaSR_Cmix": null
+   },
+   "variant_check": {
+    "source": "имя кейса (v1: учебник — m1, tdac, EDC, холодный старт)",
+    "ok": true,
+    "mismatches": [],
+    "checked": [
+     "C1 (словарь, журнал)",
+     "модель горения (словарь, журнал)",
+     "число ячеек",
+     "допуск ISAT",
+     "initialSet"
+    ]
+   },
+   "deviation_of_threshold": {
+    "axis_T: положение максимума T на оси, x/d": 1.11111,
+    "axis_T: максимум T на оси, K": 0.91526,
+    "radial_TF: z/D 15: T — СКО отклонения": 3.07597,
+    "radial_TF: z/D 15: F — СКО отклонения": 1.21758,
+    "radial_TF: z/D 30: T — СКО отклонения": 2.64683,
+    "radial_TF: z/D 30: F — СКО отклонения": 1.39541,
+    "radial_TF: z/D 45: T — СКО отклонения": 0.97616,
+    "radial_TF: z/D 45: F — СКО отклонения": 1.10959,
+    "CO_max: CO max, ось": 0.651429,
+    "CO_max: CO max, z/D 7.5": 0.0559378,
+    "CO_max: CO max, z/D 15": 1.04069,
+    "CO_max: CO max, z/D 30": 1.10905,
+    "CO_max: CO max, z/D 45": 3.29378,
+    "CO_max: CO max, z/D 60": 0.54196,
+    "NO: NO max на оси, x/d 30–60": 1.08211,
+    "NO: NO max, z/D 30": 1.33627,
+    "NO: NO max, z/D 45": 0.888437,
+    "NO: NO max, z/D 60": 0.482353
+   },
    "solver_health": {
     "flags": {
      "normal_end_all_logs": true,
@@ -2342,7 +2443,7 @@
     ],
     "limits": {
      "net_mass_over_inflow": 0.01,
-     "max_abs_dT_last_interval_K": 5.0,
+     "max_abs_dT_K_per_500_iterations": 5.0,
      "criteria_drift_of_threshold": 0.05,
      "max_initial_residual_last_iter": 0.001
     },
@@ -2362,12 +2463,24 @@
      "no_fatal_in_logs",
      "verdict_same_last_writes"
     ],
-    "residuals_from_log": "нет: log.reactingFoam не попал в собранные файлы (только хвост «End»)"
+    "residuals_from_log": "нет: log.reactingFoam не попал в собранные файлы (только хвост «End»)",
+    "logs_not_in_normal_end": [
+     "log.sample"
+    ]
    },
-   "verdict_reason": "критерии не проходят; набор проваленных критериев тот же на последних записях; решение при этом не установилось (mass_balanced, fields_steady, verdict_stable_last_writes) — провал зафиксирован на неустановившемся решении"
+   "verdict_reason": "критерии не проходят; набор проваленных критериев тот же на последних записях; решение при этом не установилось (mass_balanced, fields_steady, verdict_stable_last_writes) — провал зафиксирован на неустановившемся решении",
+   "job": "20261203T221510Z-fdab/calib-sandiaD"
   },
   "SandiaD_C1_1.6": {
    "case": "SandiaD_C1_1.6",
+   "variant": {
+    "source": "имя кейса (v1: учебник — m1, tdac, EDC, холодный старт)",
+    "C1": 1.6,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "cold"
+   },
    "C1": 1.44,
    "C1_source": "в turbulenceProperties нет kEpsilonCoeffs.C1 — значение по умолчанию модели kEpsilon",
    "C1_by_name": 1.6,
@@ -2376,13 +2489,16 @@
     "time_dirs": [],
     "polyMesh": false,
     "postProcessing": false,
+    "postProcessing_times": [],
     "logs": [],
-    "_tails.txt": false
+    "_tails.txt": false,
+    "_variant.json": false
    },
    "status": "нет результатов",
    "reason": "в собранных файлах только постановка (нет времён > 0, polyMesh, журналов и _tails.txt)",
    "verdict": "нет данных расчёта",
-   "probable_cause": "вывод по признакам (журнал машины _job.log не собран): turbulenceProperties не тронут, хотя сценарий должен был записать C1 = 1.6; foamDictionary -entry RAS.kEpsilonCoeffs.C1 -set завершается FatalIOError, если подсловаря kEpsilonCoeffs нет (lookupScopedDict), и set -e в cfd/calib_sandiaD.sh прерывает сценарий до Allrun"
+   "probable_cause": "вывод по признакам (журнал машины _job.log не собран): turbulenceProperties не тронут, хотя сценарий должен был записать C1 = 1.6; foamDictionary -entry RAS.kEpsilonCoeffs.C1 -set завершается FatalIOError, если подсловаря kEpsilonCoeffs нет (lookupScopedDict), и set -e в cfd/calib_sandiaD.sh прерывает сценарий до Allrun",
+   "job": "20261203T221510Z-fdab/calib-sandiaD"
   }
  },
  "status": "сверено",
@@ -2395,8 +2511,167 @@
   "cases_without_data": [
    "SandiaD_C1_1.6"
   ],
-  "rule": "L1 разрешён, если хотя бы один кейс проходит все критерии и ворота здоровья решателя (verdict «проходит»); в L1 — C1 того кейса",
-  "then": "тот же отклонение - в results-JSON L1 рядом с числами камеры; не прошёл - L1 не запускается, разбор моделей (C1 1,6; PaSR вместо EDC)"
+  "rule": "L1 разрешён, если хотя бы один кейс проходит все критерии и ворота здоровья решателя (verdict «проходит») и ни один его пункт не в пределах допуска таблицы химии ISAT; в L1 — вариант того кейса (C1, горение, химия), сверенный с comb_cfd.py (L1_changes_needed)",
+  "then": "тот же отклонение - в results-JSON L1 рядом с числами камеры; не прошёл - L1 не запускается, разбор моделей (C1 1,6; PaSR вместо EDC)",
+  "cases_table": [
+   {
+    "case": "SandiaD_C1_1.44",
+    "C1": 1.44,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "cold",
+    "init_case": null,
+    "variant_source": "имя кейса (v1: учебник — m1, tdac, EDC, холодный старт)",
+    "status": "есть результаты",
+    "verdict": "не проходит",
+    "verdict_criteria": "не проходит",
+    "failed": [
+     "axis_T",
+     "radial_TF",
+     "CO_max",
+     "NO"
+    ],
+    "worst_exceedance": 3.29378,
+    "healthy": false,
+    "health_not_ok": [
+     "mass_balanced",
+     "fields_steady",
+     "verdict_stable_last_writes"
+    ],
+    "setup_as_declared": true,
+    "run_exit_code": null,
+    "latest_time": 5000.0,
+    "stopped_early": null,
+    "run_complete": null,
+    "isat_undecided": [
+     "axis_T: максимум T на оси, K",
+     "radial_TF: z/D 45: T — СКО отклонения",
+     "CO_max: CO max, z/D 15",
+     "CO_max: CO max, z/D 30",
+     "CO_max: CO max, z/D 60",
+     "NO: NO max на оси, x/d 30–60",
+     "NO: NO max, z/D 30",
+     "NO: NO max, z/D 45",
+     "NO: NO max, z/D 60"
+    ]
+   },
+   {
+    "case": "SandiaD_C1_1.6",
+    "C1": 1.6,
+    "mesh": "m1",
+    "chem": "tdac",
+    "comb": "EDC",
+    "init": "cold",
+    "init_case": null,
+    "variant_source": "имя кейса (v1: учебник — m1, tdac, EDC, холодный старт)",
+    "status": "нет результатов",
+    "verdict": "нет данных расчёта",
+    "verdict_criteria": null,
+    "failed": null,
+    "worst_exceedance": null,
+    "healthy": null,
+    "health_not_ok": null,
+    "setup_as_declared": null,
+    "run_exit_code": null,
+    "latest_time": null,
+    "stopped_early": null,
+    "run_complete": null,
+    "isat_undecided": null
+   }
+  ],
+  "by_factor": {
+   "C1": {
+    "1.44": {
+     "cases": 1,
+     "with_results": 1,
+     "verdicts": {
+      "не проходит": 1
+     },
+     "criteria_pass": {
+      "axis_T": "0/1",
+      "radial_TF": "0/1",
+      "CO_max": "0/1",
+      "NO": "0/1"
+     },
+     "worst_exceedance_min_median": [
+      3.29378,
+      3.29378
+     ]
+    },
+    "1.6": {
+     "cases": 1,
+     "with_results": 0,
+     "verdicts": {
+      "нет данных расчёта": 1
+     },
+     "criteria_pass": {},
+     "worst_exceedance_min_median": null
+    }
+   },
+   "mesh": {
+    "m1": {
+     "cases": 2,
+     "with_results": 1,
+     "verdicts": {
+      "не проходит": 1,
+      "нет данных расчёта": 1
+     },
+     "criteria_pass": {
+      "axis_T": "0/1",
+      "radial_TF": "0/1",
+      "CO_max": "0/1",
+      "NO": "0/1"
+     },
+     "worst_exceedance_min_median": [
+      3.29378,
+      3.29378
+     ]
+    }
+   },
+   "chem": {
+    "tdac": {
+     "cases": 2,
+     "with_results": 1,
+     "verdicts": {
+      "не проходит": 1,
+      "нет данных расчёта": 1
+     },
+     "criteria_pass": {
+      "axis_T": "0/1",
+      "radial_TF": "0/1",
+      "CO_max": "0/1",
+      "NO": "0/1"
+     },
+     "worst_exceedance_min_median": [
+      3.29378,
+      3.29378
+     ]
+    }
+   },
+   "comb": {
+    "EDC": {
+     "cases": 2,
+     "with_results": 1,
+     "verdicts": {
+      "не проходит": 1,
+      "нет данных расчёта": 1
+     },
+     "criteria_pass": {
+      "axis_T": "0/1",
+      "radial_TF": "0/1",
+      "CO_max": "0/1",
+      "NO": "0/1"
+     },
+     "worst_exceedance_min_median": [
+      3.29378,
+      3.29378
+     ]
+    }
+   }
+  },
+  "mesh_pairs": [],
+  "mesh_pairs_note": "отклонение в долях порога (deviation_of_threshold) m2 минус m1 для одной модели; разный набор проваленных критериев — вывод зависит от сетки"
  },
  "issues": [
   "задание завершилось с кодом 0, хотя кейс не посчитан: команда «… & … & wait» без номеров фоновых задач не передаёт их коды возврата",

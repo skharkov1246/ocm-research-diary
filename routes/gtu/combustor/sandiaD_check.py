@@ -21,10 +21,18 @@
   5. Здравый смысл: баланс массы по phi на границах, невязка непрерывности (uniform/cumulativeContErr),
      изменение полей между последними записями, граничные T как в постановке, сумма долей, хвосты журналов.
 
+  6. Несколько кейсов (калибровка v2): кейсы ищутся во всех задачах calib-sandiaD* каждого --run-dir (и --case
+     поштучно); вариант кейса — из _variant.json (calib_sandiaD.sh: запрошено и прочитано обратно), иначе из имени
+     SandiaD_C1_<C1>[_<сетка>_<химия>_<горение>]. Заявленный вариант сверяется с действующими словарями и журналом
+     (C1 из printCoeffs, модель горения, допуск ISAT и initialSet, число ячеек): не совпал — «проходит» не ставится.
+     Вердикт — по каждому кейсу и по пакету (L1 разрешён, если хоть один кейс проходит все критерии и здоров), плюс
+     сводка по уровням факторов, пары сеток m1/m2 одной модели и полнота против плана (--plan jobs_calib_v2.json).
+
 Запуск (из корня репозитория):
   python3 routes/gtu/combustor/sandiaD_check.py
-  python3 routes/gtu/combustor/sandiaD_check.py --run-dir <каталог прогона> --out <json>
-Выход по умолчанию: calib_aws/20261203T221510Z-fdab/sandiaD_check_results.json.
+  python3 routes/gtu/combustor/sandiaD_check.py --run-dir <каталог прогона> [--run-dir <ещё>] [--case <кейс>] \
+      [--plan routes/gtu/combustor/jobs_calib_v2.json] --out <json>
+Выход по умолчанию: <первый --run-dir>/sandiaD_check_results.json (без ключей — прогон fdab).
 """
 from __future__ import annotations
 
@@ -44,7 +52,16 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 JOBS_DEFAULT = HERE / "jobs_calib.json"
 RUN_DEFAULT = HERE / "calib_aws" / "20261203T221510Z-fdab"
-JOB_NAME = "calib-sandiaD"
+JOB_NAME = "calib-sandiaD"            # задача v1; v2 — calib-sandiaD-v2-pNN (все задачи с префиксом JOB_NAME)
+CASE_PREFIX = "SandiaD_C1_"
+CASE_NAME_RE = re.compile(r"^SandiaD_C1_(?P<C1>\d+(?:\.\d+)?)"
+                          r"(?:_(?P<mesh>m\d)_(?P<chem>[a-z]+)_(?P<comb>EDC|PaSR)(?:_(?P<tag>[a-z0-9]+))?)?$")
+FACTORS = ("C1", "mesh", "chem", "comb")
+# ячейки сетки по уровню (calib_sandiaD.sh: m1 — blockMeshDict учебника, m2 — ×2 по r и z)
+MESH_CELLS = {"m1": 5170, "m2": 20680}
+# химия по уровню (calib_sandiaD.sh): допуск ISAT и виды, которые обязаны быть в initialSet DAC
+CHEM_LEVELS = {"tdac": {"tolerance": 0.003, "initialSet_has": []},
+               "tight": {"tolerance": 1e-4, "initialSet_has": ["NO", "NO2", "N2O", "HCN"]}}
 TNF_DIR_DEFAULT = HERE / "calib_aws" / "tnf_data"
 TNF_ZIP_NAME = "pmCDEF.zip"
 TNF_MEMBER_DIR = "pmCDEFarchives/pmD.stat/"
@@ -55,16 +72,25 @@ VERDICT_NODATA_MODEL = "нет данных расчёта"
 VERDICT_UNDEF = "не определён"
 
 # Пороги здравого смысла этого скрипта (НЕ критерии проекта) — флаги здоровья решателя: чистый расход через границы
-# от входящего, изменение T за последний интервал записи, дрейф отклонения критерия между последними записями в долях
-# порога критерия, начальная невязка последней итерации (если log.reactingFoam собран). Критерии проекта не меняют:
-# они только не дают поставить «проходит» несошедшемуся расчёту (ворота gate_verdict, правило ниже).
-HEALTH_LIMITS = {"net_mass_over_inflow": 0.01, "max_abs_dT_last_interval_K": 5.0, "criteria_drift_of_threshold": 0.05,
-                 "max_initial_residual_last_iter": 1e-3}
+# от входящего, скорость изменения T между двумя последними записями (K на 500 итераций: max|ΔT| · 500 / число итераций
+# между записями — сравнимо при записи каждые 100 (fdab), 250 (tight), 500 (tdac) и у внеплановой записи writeNow по
+# сроку), дрейф отклонения критерия между последними записями в долях порога критерия, начальная невязка последней
+# итерации (если log.reactingFoam собран). Критерии проекта не меняют: они только не дают поставить «проходит»
+# несошедшемуся расчёту (ворота gate_verdict, правило ниже).
+DT_RATE_ITERS = 500
+HEALTH_LIMITS = {"net_mass_over_inflow": 0.01, "max_abs_dT_K_per_500_iterations": 5.0,
+                 "criteria_drift_of_threshold": 0.05, "max_initial_residual_last_iter": 1e-3}
+# журналы не решателя: их конец не входит в normal_end_all_logs (выборка sample — профили считаются и по полям)
+NON_SOLVER_LOGS = ("log.sample",)
 # «проходит» ставится, только если все эти флаги True (residuals_ok — только когда журнал решателя собран);
 # «не проходит» — если набор проваленных критериев тот же на последних записях и журналы без аварий.
 PASS_REQUIRES = ("normal_end_all_logs", "chemistry_iterations_complete", "mass_balanced", "fields_steady",
                  "boundary_T_as_setup", "species_sum_1", "inlet_flow_matches_setup", "no_fatal_in_logs",
                  "verdict_stable_last_writes")
+# флаги, которые входят в PASS_REQUIRES, только если их можно проверить: residuals_ok — есть log.reactingFoam;
+# setup_as_declared — есть _variant.json (заявленный вариант совпал с действующими словарями и журналом);
+# run_complete — есть _variant.json: блок run записан, счёт не остановлен по сроку и последняя запись — times.end
+OPTIONAL_PASS_FLAGS = ("residuals_ok", "setup_as_declared", "run_complete")
 FAIL_REQUIRES = ("normal_end_all_logs", "no_fatal_in_logs", "verdict_same_last_writes")
 WORST_EXCEEDANCE_DEF = ("наибольшее по пунктам отклонение в долях порога, меры разные: радиальные СКО — СКО/порог; "
                         "ось — |отклонение|/допуск; CO и NO — |ln(отношение)|/ln(множитель). Нужно только для "
@@ -168,7 +194,12 @@ INTERPRETATION = {
                   "«только ось» — в sensitivity.CO_reading_axis_only, с ответом, меняет ли оно вердикт кейса",
     "verdict_gate": "вердикт кейса = критерии + ворота здоровья решателя (PASS_REQUIRES / FAIL_REQUIRES): критерии "
                     "прошли, а решение не сошлось — «не определён», а не «проходит»; не прошли — «не проходит», только "
-                    "если набор проваленных критериев тот же на последних записях. Критерии проекта не меняются",
+                    "если набор проваленных критериев тот же на трёх последних записях счёта с химией (начальная "
+                    "запись кейса — копия чужих полей — не в счёт). Критерии проекта не меняются",
+    "L1_eligibility": "L1 разрешает только кейс «проходит», у которого ни один пункт критериев не попал в допуск "
+                      "таблицы химии ISAT (chemistry_sensitivity: «не различим»): при допуске ISAT 0,003 доля NO "
+                      "(около 1e-4) не различима, такой кейс в L1 не ведёт; выбранный вариант сверяется с тем, что "
+                      "L1 считает на деле (comb_cfd.py: C1, горение, химия) — package.L1_changes_needed",
     "ranges": "у каждого пункта deviation_range_variants — разброс отклонения по схемам выборки (линейная, «cell», "
               "билинейная по тензорной сетке центров), по точкам (только r ≥ 0), по непрерывному максимуму оси и по "
               "предыдущим записям; robust = pass одинаков во всех вариантах. Числа — 6 значащих цифр основной схемы",
@@ -544,6 +575,8 @@ def _field_value(v, n: int):
         return np.full(n, float(x))
     if isinstance(v, list) and v and v[0] == "nonuniform":
         arr = v[1]
+        if n == 0:                           # пустой патч: reconstructPar 1912 пишет «value nonuniform 0;»
+            return np.zeros((0,) + tuple(np.shape(arr)[1:])) if hasattr(arr, "shape") else np.zeros(0)
         if len(arr) != n:
             raise FoamParseError(f"длина поля {len(arr)} != {n}")
         return arr
@@ -713,8 +746,16 @@ def sampledict_sets(case: Path) -> dict:
         out[k] = m.group(1) if m else None
     mf = re.search(r"\bfields\s*\((.*?)\)\s*;", s, flags=re.S)
     out["fields"] = mf.group(1).split() if mf else []
-    msets = re.search(r"\bsets\s*\{(.*)\}\s*surfaces", s, flags=re.S)
-    body = msets.group(1) if msets else ""
+    out["function_object"] = bool(re.search(r"\bfunctions\s*\{", s)) and bool(re.search(r"\btype\s+sets\s*;", s))
+    body = ""
+    msets = re.search(r"\bsets\s*\{", s)
+    if msets:                               # блок sets по парным скобкам: и словарь утилиты sample, и functions {}
+        depth, i0 = 1, msets.end()
+        for i in range(i0, len(s)):
+            depth += {"{": 1, "}": -1}.get(s[i], 0)
+            if depth == 0:
+                body = s[i0:i]
+                break
     for name, blk in re.findall(r"(\w+)\s*\{([^{}]*)\}", body):
         rec = {}
         for k in ("start", "end"):
@@ -822,6 +863,17 @@ class Bilger:
 
 
 # ======================================================================================= профили расчёта
+def ydefault_uniform(case: Path):
+    """internalField uniform X поля Ydefault (0/, иначе 0.orig/) — значение видов, которых нет в записи; не uniform или
+    нет файла — None."""
+    for d in ("0", "0.orig"):
+        p = case / d / "Ydefault"
+        if p.exists():
+            m = re.search(rb"internalField\s+uniform\s+([-+0-9.eE]+)\s*;", p.read_bytes())
+            return float(m.group(1)) if m else None
+    return None
+
+
 def latest_time_dir(case: Path):
     best = None
     for p in case.iterdir():
@@ -836,8 +888,8 @@ def time_dirs(case: Path) -> list:
     return sorted(out, key=lambda p: float(p.name))
 
 
-def find_postprocessing(case: Path):
-    """postProcessing/<функция>/<время>/*.xy последнего времени -> (каталог, файлы) или None."""
+def find_postprocessing(case: Path, time: float | None = None):
+    """postProcessing/<функция>/<время>/*.xy последнего времени (или заданного time) -> (каталог, файлы) или None."""
     pp = case / "postProcessing"
     if not pp.is_dir():
         return None
@@ -845,10 +897,21 @@ def find_postprocessing(case: Path):
     for d in pp.rglob("*"):
         if d.is_dir() and re.fullmatch(r"\d+(?:\.\d+)?", d.name) and list(d.glob("*.xy")):
             cands.append(d)
+    if time is not None:
+        cands = [d for d in cands if abs(float(d.name) - time) < 1e-9]
     if not cands:
         return None
     best = max(cands, key=lambda d: float(d.name))
     return best, sorted(best.glob("*.xy"))
+
+
+def postprocessing_times(case: Path) -> list:
+    """Времена, для которых есть выборка postProcessing/<функция>/<время>/*.xy."""
+    pp = case / "postProcessing"
+    if not pp.is_dir():
+        return []
+    return sorted({float(d.name) for d in pp.rglob("*")
+                   if d.is_dir() and re.fullmatch(r"\d+(?:\.\d+)?", d.name) and list(d.glob("*.xy"))})
 
 
 def read_raw_set(path: Path, set_names: list) -> tuple:
@@ -1164,15 +1227,80 @@ def evaluate(crit: dict, exp: dict, sample, D: float) -> dict:
             "worst_exceedance_definition": WORST_EXCEEDANCE_DEF}
 
 
+def isat_undecided(c: dict) -> list:
+    """Пункты критериев кейса, которые допуск таблицы химии ISAT не позволяет различить (chemistry_sensitivity)."""
+    chs = c.get("chemistry_sensitivity") or {}
+    if not chs.get("applies"):
+        return []
+    return [k for k, v in (chs.get("items") or {}).items() if v.get("decided") == UNDECIDED]
+
+
+COMB_CFD = HERE / "comb_cfd.py"
+
+
+def l1_template(path: Path = COMB_CFD) -> dict:
+    """Что считает L1 на деле: словари, которые comb_cfd.py пишет в каждый кейс (тела foam_file — строковые константы
+    исходника; разбор ast + _Foam, без импорта): C1 k-epsilon, модель горения, допуск ISAT, initialSet DAC."""
+    import ast
+    if not path.exists():
+        return {"source": None, "note": f"нет {path.name}"}
+    bodies = {}
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "foam_file" and len(node.args) >= 4:
+            obj, body = node.args[2], node.args[3]
+            if isinstance(obj, ast.Constant) and isinstance(body, ast.Constant) and isinstance(body.value, str):
+                bodies.setdefault(obj.value, body.value)
+    need = ("turbulenceProperties", "combustionProperties", "chemistryProperties")
+    if any(k not in bodies for k in need):
+        return {"source": _rel(path), "note": "словари L1 не найдены строковыми константами: "
+                + ", ".join(k for k in need if k not in bodies)}
+    tp, cp, ch = (_Foam(bodies[k].encode()).entries() for k in need)
+    ras = tp.get("RAS") or {}
+    model = ras.get("RASModel")
+    co = ras.get(f"{model}Coeffs") or {}
+    tb, rd = ch.get("tabulation") or {}, ch.get("reduction") or {}
+    tol = float(tb["tolerance"]) if tb.get("tolerance") is not None else None
+    level = next((k for k, lv in CHEM_LEVELS.items() if tol is not None and abs(tol - lv["tolerance"]) <= 1e-9 * tol), None)
+    comb = cp.get("combustionModel")
+    return {"source": _rel(path), "RASModel": model,
+            "C1": float(co["C1"]) if "C1" in co else (1.44 if model == "kEpsilon" else None),
+            "C1_source": f"{model}Coeffs.C1" if "C1" in co else f"не задан — по умолчанию модели {model}",
+            "comb": comb, "comb_coeffs": cp.get(f"{comb}Coeffs"), "tabulation_active": tb.get("active"),
+            "tabulation_tolerance": tol, "chem": level, "initialSet": sorted((rd.get("initialSet") or {}).keys())}
+
+
+def l1_changes(variant: dict, tpl: dict) -> list:
+    """Чем вариант кейса для L1 отличается от того, что L1 считает на деле (l1_template) -> список правок."""
+    if not tpl.get("source") or tpl.get("note"):
+        return [f"настройки L1 не прочитаны ({tpl.get('note')}) — сверить вручную"]
+    out = []
+    if variant.get("C1") is not None and tpl.get("C1") is not None and abs(float(variant["C1"]) - tpl["C1"]) > 1e-9:
+        out.append(f"C1: калибровка {variant['C1']:g}, L1 — {tpl['C1']:g} ({tpl['C1_source']})")
+    if variant.get("comb") and variant["comb"] != tpl.get("comb"):
+        out.append(f"горение: калибровка {variant['comb']}, L1 — {tpl.get('comb')}")
+    if variant.get("chem") and variant["chem"] != tpl.get("chem"):
+        out.append(f"химия: калибровка {variant['chem']} (допуск ISAT {CHEM_LEVELS[variant['chem']]['tolerance']:g}), "
+                   f"L1 — {tpl.get('chem') or 'другой уровень'} (допуск {tpl.get('tabulation_tolerance')})")
+    return out
+
+
 def package_verdict(cases: dict) -> dict:
-    """L1 разрешён, если хотя бы один кейс проходит все критерии; C1 — того кейса (при нескольких — с
-    наименьшим наибольшим превышением отклонения над порогом)."""
+    """L1 разрешён, если хотя бы один кейс проходит все критерии и ворота здоровья и ни один его пункт не попал в
+    допуск таблицы химии (isat_undecided пуст: при ISAT 0,003 доля NO не различима — такой кейс L1 не разрешает); C1 —
+    того кейса (при нескольких — с наименьшим наибольшим превышением отклонения над порогом)."""
     passing = [(k, v) for k, v in cases.items() if v.get("verdict") == VERDICT_PASS]
+    eligible = [(k, v) for k, v in passing if not isat_undecided(v)]
+    not_eligible = {k: isat_undecided(v) for k, v in passing if isat_undecided(v)}
     defined = [v for v in cases.values() if v.get("verdict") in (VERDICT_PASS, VERDICT_FAIL)]
-    if passing:
-        k, v = min(passing, key=lambda kv: kv[1].get("worst_exceedance") or 0.0)
+    if eligible:
+        k, v = min(eligible, key=lambda kv: kv[1].get("worst_exceedance") or 0.0)
         return {"verdict": "L1 разрешён", "L1_allowed": True, "case_for_L1": k, "C1_for_L1": v.get("C1"),
-                "passing_cases": [p[0] for p in passing]}
+                "passing_cases": [p[0] for p in passing], "passing_not_eligible_isat": not_eligible}
+    if passing:
+        return {"verdict": VERDICT_UNDEF, "L1_allowed": False, "case_for_L1": None, "C1_for_L1": None,
+                "passing_cases": [p[0] for p in passing], "passing_not_eligible_isat": not_eligible,
+                "reason": ("критерии и ворота здоровья проходят, но пункты в пределах допуска таблицы химии ISAT (не "
+                           "различимы) — L1 не разрешается; нужен кейс с химией tight (или без табуляции)")}
     if not defined:
         return {"verdict": VERDICT_UNDEF, "L1_allowed": False, "case_for_L1": None, "C1_for_L1": None,
                 "passing_cases": []}
@@ -1181,11 +1309,94 @@ def package_verdict(cases: dict) -> dict:
             "passing_cases": [], "cases_without_data": pending}
 
 
+def case_row(key: str, c: dict) -> dict:
+    """Строка сводной таблицы пакета: вариант, вердикт, провалы, наибольшее превышение, здоровье решателя."""
+    v = c.get("variant") or {}
+    sh = c.get("solver_health") or {}
+    fl = sh.get("flags") or {}
+    healthy = (not [k for k in sh.get("pass_requires", []) if fl.get(k) is not True]) if sh else None
+    return {"case": key, **{f: v.get(f) for f in FACTORS}, "init": v.get("init"), "init_case": v.get("init_case"),
+            "variant_source": v.get("source"), "status": c.get("status"), "verdict": c.get("verdict"),
+            "verdict_criteria": c.get("verdict_criteria"), "failed": c.get("failed"),
+            "worst_exceedance": c.get("worst_exceedance"), "healthy": healthy, "health_not_ok": sh.get("not_ok"),
+            "setup_as_declared": (c.get("variant_check") or {}).get("ok"),
+            "run_exit_code": (c.get("run_status") or {}).get("exit_code"), "latest_time": c.get("latest_time"),
+            "stopped_early": ((v.get("run") or {}).get("stopped_early")), "run_complete": fl.get("run_complete"),
+            "isat_undecided": isat_undecided(c) or None}
+
+
+def _criteria_pass(c: dict) -> dict:
+    return {cr["id"]: bool(cr["pass"]) for cr in c.get("criteria", [])}
+
+
+def package_summary(cases: dict, plan_cases: list | None = None) -> dict:
+    """Сводка пакета из нескольких кейсов (калибровка v2): таблица кейсов, уровни факторов (сколько кейсов уровня
+    проходят каждый критерий и в целом), пары сеток m1/m2 одной модели и полнота против плана."""
+    rows = [case_row(k, c) for k, c in cases.items()]
+    by_factor = {}
+    for f in FACTORS:
+        lv = {}
+        for r, (k, c) in zip(rows, cases.items(), strict=True):
+            if r[f] is None:
+                continue
+            e = lv.setdefault(str(r[f]), {"cases": 0, "with_results": 0, "verdicts": {}, "criteria_pass": {},
+                                          "worst_exceedance": []})
+            e["cases"] += 1
+            e["verdicts"][r["verdict"]] = e["verdicts"].get(r["verdict"], 0) + 1
+            if c.get("status") == "есть результаты":
+                e["with_results"] += 1
+            for cid, ok in _criteria_pass(c).items():
+                e["criteria_pass"].setdefault(cid, [0, 0])
+                e["criteria_pass"][cid][0] += int(ok)
+                e["criteria_pass"][cid][1] += 1
+            if r["worst_exceedance"] is not None:
+                e["worst_exceedance"].append(r["worst_exceedance"])
+        for e in lv.values():
+            we = sorted(e.pop("worst_exceedance"))
+            e["worst_exceedance_min_median"] = ([_r6(we[0]), _r6(we[len(we) // 2])] if we else None)
+            e["criteria_pass"] = {cid: f"{a}/{b}" for cid, (a, b) in e["criteria_pass"].items()}
+        by_factor[f] = lv
+    pairs = []
+    keyed = {}
+    for r, (k, c) in zip(rows, cases.items(), strict=True):
+        keyed.setdefault((r["C1"], r["chem"], r["comb"], r["init"] if r["init"] == "cold" else "hot"), {})[r["mesh"]] = (k, c)
+    for (c1, chem, comb, _), bym in sorted(keyed.items(), key=lambda kv: str(kv[0])):
+        if not ("m1" in bym and "m2" in bym):
+            continue
+        (k1, a), (k2, b) = bym["m1"], bym["m2"]
+        da, db = a.get("deviation_of_threshold") or {}, b.get("deviation_of_threshold") or {}
+        common = sorted(set(da) & set(db))
+        diffs = {i: _r6(db[i] - da[i]) for i in common if da[i] is not None and db[i] is not None}
+        big = max(diffs.items(), key=lambda kv: abs(kv[1])) if diffs else None
+        pairs.append({"C1": c1, "chem": chem, "comb": comb, "m1": k1, "m2": k2,
+                      "verdict_criteria": [a.get("verdict_criteria"), b.get("verdict_criteria")],
+                      "failed": [a.get("failed"), b.get("failed")],
+                      "same_failed_set": (sorted(a.get("failed") or []) == sorted(b.get("failed") or [])
+                                          if a.get("verdict_criteria") and b.get("verdict_criteria") else None),
+                      "deviation_of_threshold_m2_minus_m1": diffs,
+                      "largest_change": {"item": big[0], "delta": big[1]} if big else None})
+    out = {"cases_table": rows, "by_factor": by_factor, "mesh_pairs": pairs,
+           "mesh_pairs_note": ("отклонение в долях порога (deviation_of_threshold) m2 минус m1 для одной модели; "
+                               "разный набор проваленных критериев — вывод зависит от сетки")}
+    if plan_cases is not None:
+        names = {r["case"].split("/")[-1]: r for r in rows}
+        planned = [p["case"] for p in plan_cases]
+        miss = [n for n in planned if n not in names]
+        nodata = [n for n in planned if n in names and names[n]["status"] != "есть результаты"]
+        mand = [p["case"] for p in plan_cases if p.get("mandatory")]
+        out["plan"] = {"planned": len(planned), "present": len(planned) - len(miss),
+                       "with_results": len(planned) - len(miss) - len(nodata), "missing": miss,
+                       "without_results": nodata, "extra": sorted(set(names) - set(planned)),
+                       "mandatory": {n: (names[n]["verdict"] if n in names else "нет в собранных файлах") for n in mand},
+                       "complete": not miss and not nodata}
+    return out
+
+
 def gate_verdict(verdict_criteria: str, flags: dict) -> tuple:
     """Вердикт кейса с воротами здоровья решателя. Критерии проекта не меняются: ворота не дают поставить
     «проходит» несошедшемуся расчёту, а «не проходит» — без подтверждения по последним записям.
     -> (вердикт, причина)."""
-    need_pass = list(PASS_REQUIRES) + (["residuals_ok"] if "residuals_ok" in flags else [])
+    need_pass = list(PASS_REQUIRES) + [k for k in OPTIONAL_PASS_FLAGS if k in flags]
     bad_pass = [k for k in need_pass if flags.get(k) is not True]
     if verdict_criteria == VERDICT_PASS:
         if bad_pass:
@@ -1262,32 +1473,68 @@ def tails_status(case: Path) -> dict:
             out["logs"][cur] = []
         elif cur and ln.strip():
             out["logs"][cur].append(ln.strip())
-    out["ends_with_End"] = {k: (v[-1:] == ["End"]) for k, v in out["logs"].items()}
+    # «End» — последняя строка; у параллельного счёта после неё «Finalising parallel run» (mpirun, OpenFOAM)
+    out["ends_with_End"] = {k: (v[-1:] == ["End"] or v[-2:] == ["End", "Finalising parallel run"])
+                            for k, v in out["logs"].items()}
     return out
+
+
+def log_files(case: Path) -> dict:
+    """Журналы кейса: имя без .gz -> путь (log.reactingFoam или сжатый calib_sandiaD.sh log.reactingFoam.gz)."""
+    out = {}
+    for p in sorted(case.glob("log.*")):
+        name = p.name[:-3] if p.name.endswith(".gz") else p.name
+        if name not in out or not p.name.endswith(".gz"):
+            out[name] = p
+    return out
+
+
+_LOG_CACHE: dict = {}
+
+
+def read_log(p: Path, limit: int | None = None) -> str:
+    """Текст журнала (и сжатого .gz); limit — только начало (символов). Последний целый журнал держится в памяти:
+    его читают несколько проверок подряд (предупреждения, невязки)."""
+    key = (str(p), p.stat().st_size)
+    if key in _LOG_CACHE:
+        s = _LOG_CACHE[key]
+        return s[:limit] if limit else s
+    if p.name.endswith(".gz"):
+        import gzip
+        with gzip.open(p, "rt", errors="replace") as fh:
+            s = fh.read(limit) if limit else fh.read()
+    else:
+        with p.open(errors="replace") as fh:
+            s = fh.read(limit) if limit else fh.read()
+    if not limit:
+        _LOG_CACHE.clear()
+        _LOG_CACHE[key] = s
+    return s
 
 
 def log_warnings(case: Path) -> dict:
     out = {}
-    for p in sorted(case.glob("log.*")):
-        s = p.read_text(errors="replace")
+    for name, p in log_files(case).items():
+        s = read_log(p)
         w = re.findall(r"FOAM Warning", s)
         fat = re.findall(r"FOAM FATAL", s)
         what = sorted(set(re.findall(r'Reading "([^"]+)" at line \d+\s*\n\s*First token could not be read', s)))
-        out[p.name] = {"warnings": len(w), "fatal": len(fat), "header_warnings_files": what}
+        out[name] = {"warnings": len(w), "fatal": len(fat), "header_warnings_files": what}
     return out
 
 
 def log_clock(case: Path) -> dict:
-    """Начала журналов (Date/Time шапки OpenFOAM): решатель шёл между setFields и sample."""
+    """Начала журналов (Date/Time шапки OpenFOAM): решатель шёл между setFields (или mapFields, checkMesh) и sample."""
     out = {}
-    for p in sorted(case.glob("log.*")):
-        s = p.read_text(errors="replace")
+    for name, p in log_files(case).items():
+        s = read_log(p)[:4000]
         md, mt = re.search(r"^Date\s*:\s*(.+)$", s, flags=re.M), re.search(r"^Time\s*:\s*(\d+:\d+:\d+)", s, flags=re.M)
         if md and mt:
-            out[p.name] = _dt.datetime.strptime(f"{md.group(1).strip()} {mt.group(1)}", "%b %d %Y %H:%M:%S")
+            out[name] = _dt.datetime.strptime(f"{md.group(1).strip()} {mt.group(1)}", "%b %d %Y %H:%M:%S")
     res = {k: v.strftime("%Y-%m-%d %H:%M:%S") for k, v in out.items()}
-    if "log.setFields" in out and "log.sample" in out:
-        res["solver_wall_s_upper_bound"] = int((out["log.sample"] - out["log.setFields"]).total_seconds())
+    before = next((k for k in ("log.setFields", "log.mapFields", "log.checkMesh") if k in out), None)
+    if before and "log.sample" in out:
+        res["solver_wall_s_upper_bound"] = int((out["log.sample"] - out[before]).total_seconds())
     return res
 
 
@@ -1304,13 +1551,89 @@ def effective_C1(case: Path) -> dict:
             "model": model}
 
 
+def case_variant(case: Path) -> dict:
+    """Вариант кейса: _variant.json (calib_sandiaD.sh: запрошено, прочитано обратно, сетка, начальные поля, итог
+    счёта) или имя SandiaD_C1_<C1>[_<сетка>_<химия>_<горение>] (без хвоста — v1: учебник, m1, tdac, EDC, холодный
+    старт). -> {source, C1, mesh, chem, comb, init, ...}; source None — вариант не определён."""
+    p = case / "_variant.json"
+    if p.exists():
+        v = json.loads(p.read_text(encoding="utf-8"))
+        rq = v.get("requested") or {}
+        out = {"source": "_variant.json", **{k: rq.get(k) for k in ("C1", "mesh", "chem", "comb", "init", "init_case")}}
+        out.update({k: v.get(k) for k in ("mode", "times", "readback", "init_fields", "run", "openfoam")})
+        out["mesh_cells"] = v.get("mesh")
+        out["iterations"] = {k: rq.get(k) for k in ("cold_iters", "hot_iters", "write_interval", "keep_writes", "np")}
+        return out
+    m = CASE_NAME_RE.match(case.name)
+    if not m:
+        return {"source": None}
+    d = m.groupdict()
+    v1 = d["mesh"] is None
+    return {"source": "имя кейса" + (" (v1: учебник — m1, tdac, EDC, холодный старт)" if v1 else ""),
+            "C1": float(d["C1"]), "mesh": d["mesh"] or "m1", "chem": d["chem"] or "tdac", "comb": d["comb"] or "EDC",
+            "init": "cold" if v1 or d.get("tag") == "cold" else None}
+
+
+def effective_setup(case: Path) -> dict:
+    """Действующие настройки по словарям и журналу решателя: C1 (turbulenceProperties и printCoeffs в
+    log.reactingFoam), модель горения (combustionProperties и «Selecting combustion model» в журнале)."""
+    c1 = effective_C1(case)
+    out = {"C1": c1["C1"], "C1_source": c1["source"], "C1_log": None, "comb": None, "comb_log": None}
+    cp = case / "constant" / "combustionProperties"
+    if cp.exists():
+        e = _Foam(cp.read_bytes()).entries()
+        out["comb"] = e.get("combustionModel")
+        out["EDC_version"] = (e.get("EDCCoeffs") or {}).get("version")
+        cm = (e.get("PaSRCoeffs") or {}).get("Cmix")
+        out["PaSR_Cmix"] = float(cm) if cm is not None else None
+    lp = log_files(case).get("log.reactingFoam")
+    if lp is not None:
+        head = read_log(lp, limit=400_000)                    # коэффициенты печатаются при построении моделей
+        m = re.search(r"kEpsilonCoeffs\s*\{[^}]*?\bC1\s+([-\d.eE+]+)\s*;", head)
+        out["C1_log"] = float(m.group(1)) if m else None
+        mc = re.search(r"Selecting combustion model\s+([A-Za-z]+)", head)
+        out["comb_log"] = mc.group(1) if mc else None
+    return out
+
+
+def variant_check(variant: dict, eff: dict, chem: dict, n_cells: int) -> dict:
+    """Заявленный вариант против действующих настроек: C1 (словарь и журнал), модель горения (словарь и журнал),
+    число ячеек, допуск ISAT и виды initialSet. Несовпадение — флаг setup_as_declared False (если есть _variant.json)."""
+    if not variant.get("source"):
+        return {"source": None, "ok": None, "mismatches": [], "note": "вариант не определён (нет _variant.json и имя "
+                                                                       "не по шаблону)"}
+    mm = []
+    c1 = variant.get("C1")
+    for key, what in (("C1", "turbulenceProperties"), ("C1_log", "printCoeffs в log.reactingFoam")):
+        if c1 is not None and eff.get(key) is not None and abs(float(c1) - eff[key]) > 1e-9:
+            mm.append(f"C1: заявлено {float(c1):g}, {what} — {eff[key]:g}")
+    comb = variant.get("comb")
+    for key, what in (("comb", "combustionProperties"), ("comb_log", "журнал решателя")):
+        if comb and eff.get(key) and eff[key] != comb:
+            mm.append(f"модель горения: заявлено {comb}, {what} — {eff[key]}")
+    exp_cells = (variant.get("mesh_cells") or {}).get("cells_expected") or MESH_CELLS.get(variant.get("mesh"))
+    if exp_cells and n_cells != exp_cells:
+        mm.append(f"сетка {variant.get('mesh')}: ожидалось {exp_cells} ячеек, в polyMesh {n_cells}")
+    lvl = CHEM_LEVELS.get(variant.get("chem"))
+    if lvl and chem.get("file"):
+        tol = (chem.get("tabulation") or {}).get("tolerance")
+        if tol is None or abs(tol - lvl["tolerance"]) > 1e-9 * lvl["tolerance"]:
+            mm.append(f"химия {variant.get('chem')}: допуск ISAT {tol}, ожидалось {lvl['tolerance']:g}")
+        miss = [sp for sp in lvl["initialSet_has"] if sp not in (chem.get("reduction") or {}).get("initialSet", [])]
+        if miss:
+            mm.append(f"химия {variant.get('chem')}: нет в initialSet DAC {', '.join(miss)}")
+    return {"source": variant["source"], "ok": not mm, "mismatches": mm,
+            "checked": ["C1 (словарь, журнал)", "модель горения (словарь, журнал)", "число ячеек",
+                        "допуск ISAT", "initialSet"]}
+
+
 def log_residuals(case: Path):
     """Начальные невязки последней итерации log.reactingFoam (первое «Solving for X» в блоке «Time = …»).
     Нет журнала -> None (флаг residuals_ok тогда не ставится)."""
-    p = case / "log.reactingFoam"
-    if not p.exists():
+    p = log_files(case).get("log.reactingFoam")
+    if p is None:
         return None
-    s = p.read_text(errors="replace")
+    s = read_log(p)
     blocks = re.split(r"^Time = ", s, flags=re.M)[1:]
     for blk in reversed(blocks):
         res = {}
@@ -1328,6 +1651,42 @@ def log_residuals(case: Path):
 
 def _onoff(v) -> bool:
     return str(v).strip().lower() in ("on", "true", "yes", "1")
+
+
+def tdac_dirs(case: Path) -> list:
+    """Каталоги журналов TDAC: case/TDAC (один процесс) или processor*/TDAC (параллельный счёт: у каждого процесса
+    своя таблица и свои журналы — TDACChemistryModel::logFile пишет в time().path()/TDAC)."""
+    if (case / "TDAC").is_dir():
+        return [case / "TDAC"]
+    return sorted((p / "TDAC" for p in case.glob("processor*") if (p / "TDAC").is_dir()),
+                  key=lambda p: int(re.sub(r"\D", "", p.parent.name) or 0))
+
+
+def tdac_table(case: Path, name: str, how: str = "sum"):
+    """Журнал TDAC [время, значение] по всем процессам: how='sum' — сумма (число ячеек, найденных в таблице, листья,
+    секунды ЦП), 'mean' — среднее по процессам (среднее число активных видов); только времена, общие для всех.
+    Нет файла — None."""
+    arrs = []
+    for d in tdac_dirs(case):
+        p = d / name
+        if not p.exists():
+            continue
+        a = np.array([[float(x) for x in ln.split()[:2]] for ln in p.read_text().splitlines() if ln.strip()])
+        if a.size:
+            arrs.append(a)
+    if not arrs:
+        return None
+    if len(arrs) == 1:
+        return arrs[0]
+    common = sorted(set.intersection(*[set(a[:, 0].tolist()) for a in arrs]))
+    if not common:
+        return None
+    cols = []
+    for a in arrs:
+        m = dict(zip(a[:, 0].tolist(), a[:, 1].tolist()))
+        cols.append([m[t] for t in common])
+    v = np.array(cols)
+    return np.column_stack([common, v.sum(axis=0) if how == "sum" else v.mean(axis=0)])
 
 
 def chemistry_setup(case: Path, n_cells: int, latest_time: float, window: int = 1000) -> dict:
@@ -1352,20 +1711,19 @@ def chemistry_setup(case: Path, n_cells: int, latest_time: float, window: int = 
                          "tolerance": float(red["tolerance"]) if "tolerance" in red else None,
                          "initialSet": sorted((red.get("initialSet") or {}).keys())}}
     tb = out["tabulation"]
+    tb["scaleFactor_species"] = {k: float(v) for k, v in sf.items()
+                                 if k not in ("otherSpecies", "Temperature", "Pressure", "deltaT")}
     if tb["active"] and tb["tolerance"] is not None:
         tb["species_abs_tol_est"] = _r6(tb["tolerance"] * tb["scaleFactor_otherSpecies"])
+        # свой масштаб вида (ISAT.C v2512: scaleFactor.<вид>, иначе otherSpecies) — допуск доли этого вида
+        tb["species_abs_tol_est_by_species"] = {
+            sp: _r6(tb["tolerance"] * tb["scaleFactor_species"].get(sp, tb["scaleFactor_otherSpecies"]))
+            for sp in ("CO", "NO")}
         tb["T_tol_K_est"] = _r6(tb["tolerance"] * tb["scaleFactor_Temperature"]) if tb["scaleFactor_Temperature"] \
             else None
-    td = case / "TDAC"
-
-    def _load(name):
-        p = td / name
-        if not p.exists():
-            return None
-        a = np.array([[float(x) for x in ln.split()[:2]] for ln in p.read_text().splitlines() if ln.strip()])
-        return a if a.size else None
-
-    fo, sz, na = _load("found_isat.out"), _load("size_isat.out"), _load("nActiveSpecies.out")
+    out["tdac_dirs"] = [_rel(p) for p in tdac_dirs(case)]
+    fo, sz = tdac_table(case, "found_isat.out", "sum"), tdac_table(case, "size_isat.out", "sum")
+    na = tdac_table(case, "nActiveSpecies.out", "mean")
     if fo is not None:
         sel = fo[:, 0] > latest_time - window
         cs = int(sel.sum()) * n_cells
@@ -1396,6 +1754,7 @@ def isat_sensitivity(ev: dict, chem: dict) -> dict:
     if not tb.get("active") or tb.get("species_abs_tol_est") is None:
         return {"applies": False, "note": "табуляция химии выключена или допуск не задан"}
     ty, tT = tb["species_abs_tol_est"], tb.get("T_tol_K_est")
+    ty_sp = tb.get("species_abs_tol_est_by_species") or {}
     rows = {}
     for r in ev["criteria"]:
         for it in r["items"]:
@@ -1403,6 +1762,7 @@ def isat_sensitivity(ev: dict, chem: dict) -> dict:
             if it.get("pass") is None:
                 continue
             if r["id"] in ("CO_max", "NO"):
+                ty = ty_sp.get("CO" if r["id"] == "CO_max" else "NO", tb["species_abs_tol_est"])
                 m, e, f = it["model"], it["exp"], it["threshold"]
                 lo, hi = max(m - ty, 0.0) / e, (m + ty) / e
                 fail_sure = hi < 1.0 / f or lo > f
@@ -1423,7 +1783,8 @@ def isat_sensitivity(ev: dict, chem: dict) -> dict:
                 rows[key] = {"abs_dT_range_with_isat_tol": [_r6(max(d - tT, 0.0)), _r6(d + tT)],
                              "decided": "не проходит при любом сдвиге" if d - tT > thr else
                              ("проходит при любом сдвиге" if d + tT <= thr else UNDECIDED)}
-    return {"applies": True, "species_abs_tol_est": ty, "T_tol_K_est": tT, "items": rows,
+    return {"applies": True, "species_abs_tol_est": tb["species_abs_tol_est"], "species_abs_tol_est_by_species": ty_sp,
+            "T_tol_K_est": tT, "items": rows,
             "note": "оценка по определению области точности ISAT за шаг химии; погрешность поля не измерена — "
                     "для измерения нужен прогон без табуляции (tabulation off)"}
 
@@ -1483,7 +1844,7 @@ def velocity_diagnostics(Uz_sample, ldv: dict, D: float, z_lim: tuple) -> dict:
 
 
 def health(case: Path, mesh: dict, geo: dict, last: Path, streams: dict, spdb: dict, fields_last: dict,
-           sampler_factory, D: float) -> dict:
+           sampler_factory, D: float, t_start: float | None = None) -> dict:
     h = {}
     nc = mesh["nCells"]
     psz = {k: v["nFaces"] for k, v in mesh["patches"].items()}
@@ -1553,23 +1914,30 @@ def health(case: Path, mesh: dict, geo: dict, last: Path, streams: dict, spdb: d
     # сходимость: изменение полей и баланс массы по последним записям, величины на оси
     tds = time_dirs(case)
     hist = []
-    prev = None
+    prev = prev_t = None
     V = geo["cell_volumes"]
     for td in tds[-8:]:
         Tt = read_field(td / "T", nc)["internal"]
         rec = {"time": float(td.name)}
-        ph = read_field(td / "phi", len(mesh["neighbour"]), psz)
-        pv = [pd_["value"] for pd_ in ph["patches"].values() if "value" in pd_]
+        if t_start is not None and float(td.name) <= t_start:
+            rec["initial_fields"] = True                 # начальная запись кейса (копия полей fdab / ступени tdac)
+        ph = read_field(td / "phi", len(mesh["neighbour"]), psz) if (td / "phi").exists() else {"patches": {}}
+        pv = [pd_["value"] for pd_ in ph["patches"].values() if "value" in pd_]   # нет phi (0 холодного старта) — None
         inn = float(sum(-np.sum(v[v < 0]) for v in pv))
         rec["net_mass_over_inflow"] = _r6(float(sum(np.sum(v) for v in pv)) / inn) if inn else None
         if prev is not None:
             d = np.abs(Tt - prev)
             i = int(np.argmax(d))
+            n_it = float(td.name) - prev_t
+            rate = DT_RATE_ITERS / n_it if n_it > 0 else None
             rec["max_abs_dT_K_vs_prev"] = _r6(d[i])
+            rec["iterations_since_prev"] = _r6(n_it)
+            rec["max_abs_dT_K_per_500_iterations"] = _r6(d[i] * rate) if rate else None
             rec["max_abs_dT_at_r_z_m"] = [_r6(abs(geo["cell_centres"][i, 0])), _r6(geo["cell_centres"][i, 2])]
             rec["vol_mean_abs_dT_K"] = _r6(np.sum(d * V) / V.sum())
-            rec["cells_abs_dT_gt_limit"] = int((d > HEALTH_LIMITS["max_abs_dT_last_interval_K"]).sum())
-        prev = Tt
+            rec["cells_abs_dT_gt_limit"] = (int((d * rate > HEALTH_LIMITS["max_abs_dT_K_per_500_iterations"]).sum())
+                                            if rate else None)
+        prev, prev_t = Tt, float(td.name)
         vals = {"T": Tt}
         for sp in ("CO", "NO"):
             if (td / sp).exists():
@@ -1587,15 +1955,14 @@ def health(case: Path, mesh: dict, geo: dict, last: Path, streams: dict, spdb: d
         hist.append(rec)
     h["history_last_writes"] = hist
     # TDAC: число итераций химии
-    tdac = case / "TDAC" / "cpu_solve.out"
-    if tdac.exists():
-        rows = [ln.split() for ln in tdac.read_text().splitlines() if ln.strip()]
-        h["chemistry_iterations"] = {"first": int(float(rows[0][0])), "last": int(float(rows[-1][0])),
-                                     "count": len(rows)}
-    fi = case / "TDAC" / "found_isat.out"
-    if fi.exists():
-        rows = [ln.split() for ln in fi.read_text().splitlines() if ln.strip()]
-        h["isat_retrieved_cells_last"] = int(float(rows[-1][1]))
+    cs = tdac_table(case, "cpu_solve.out", "sum")            # у параллельного счёта — времена, общие всем процессам
+    if cs is not None:
+        h["chemistry_iterations"] = {"first": int(cs[0, 0]), "last": int(cs[-1, 0]), "count": len(cs),
+                                     "processes": len(tdac_dirs(case)),
+                                     "cpu_solve_s_sum_over_processes": _r6(float(cs[:, 1].sum()))}
+    fi = tdac_table(case, "found_isat.out", "sum")
+    if fi is not None:
+        h["isat_retrieved_cells_last"] = int(fi[-1, 1])
     return h
 
 
@@ -1609,22 +1976,35 @@ def _rel(p: Path) -> str:
 
 def analyse_case(case: Path, crit: dict, tnf: dict | None, ldv: dict | None = None) -> dict:
     out = {"case": case.name}
+    variant = case_variant(case)
+    out["variant"] = variant
     c1 = effective_C1(case)
     out["C1"], out["C1_source"] = c1["C1"], c1["source"]
-    m = re.search(r"C1_([\d.]+)$", case.name)
-    out["C1_by_name"] = float(m.group(1)) if m else None
+    m = CASE_NAME_RE.match(case.name)
+    out["C1_by_name"] = float(m.group("C1")) if m else None
     if out["C1_by_name"] is not None and out["C1"] is not None and abs(out["C1_by_name"] - out["C1"]) > 1e-9:
         out["C1_mismatch"] = (f"имя кейса говорит C1 = {out['C1_by_name']:g}, а в turbulenceProperties "
                               f"действует {out['C1']:g}")
+    st = case / "_status.json"
+    if st.exists():
+        out["run_status"] = json.loads(st.read_text(encoding="utf-8"))
     last = latest_time_dir(case)
+    t_chem0 = ((variant.get("times") or {}).get("chemistry_from")) if variant.get("source") == "_variant.json" else None
     poly = case / "constant" / "polyMesh"
     out["artifacts"] = {"time_dirs": [p.name for p in time_dirs(case)][-3:] if last else [],
                         "polyMesh": poly.is_dir(), "postProcessing": (case / "postProcessing").is_dir(),
-                        "logs": sorted(p.name for p in case.glob("log.*")),
-                        "_tails.txt": (case / "_tails.txt").exists()}
-    if last is None or not poly.is_dir():
+                        "postProcessing_times": postprocessing_times(case),
+                        "logs": sorted(log_files(case)), "_tails.txt": (case / "_tails.txt").exists(),
+                        "_variant.json": (case / "_variant.json").exists()}
+    only_init = last is not None and t_chem0 is not None and float(last.name) <= float(t_chem0)
+    if last is None or not poly.is_dir() or only_init:
         out["status"] = "нет результатов"
-        out["reason"] = ("в собранных файлах только постановка (нет времён > 0, polyMesh, журналов и _tails.txt)")
+        out["reason"] = (f"есть только начальные поля (последняя запись {last.name} не позже начала счёта с химией "
+                         f"{t_chem0:g})" if only_init else
+                         "в собранных файлах только постановка (нет времён > 0, polyMesh, журналов и _tails.txt)")
+        rs = out.get("run_status")
+        if rs and rs.get("exit_code"):
+            out["reason"] += f"; calib_sandiaD.sh: фаза {rs.get('phase')}, код {rs.get('exit_code')}"
         out["verdict"] = VERDICT_NODATA_MODEL
         if out.get("C1_mismatch") and "нет" in c1["source"] and not out["artifacts"]["logs"]:
             out["probable_cause"] = (
@@ -1695,11 +2075,21 @@ def analyse_case(case: Path, crit: dict, tnf: dict | None, ldv: dict | None = No
         "max_abs_F_minus_F_CH_cells_z_gt_0": _r6(np.max(np.abs(F - F_ch)[rz[:, 1] > 0])),
     }
     vals = {k: fields[k] for k in ("T", "F", "CO", "NO") if k in fields}
+    for sp in ("CO", "NO"):            # вид не записан (так пишет reactingFoam виды, взятые из Ydefault) — значение Ydefault
+        if sp not in vals:
+            yd = ydefault_uniform(case)
+            vals[sp] = np.full(nc, yd if yd is not None else 0.0)
+            out.setdefault("warnings", []).append(
+                f"{sp} нет в записи {last.name} — взято по 0/Ydefault (uniform {yd if yd is not None else 'не прочитан, 0'})")
     fs = FieldSampler(rz, boxes, vals, zlim)
     ts = TensorSampler(rz, vals, zlim)
     out["geometry"]["wedge"] = wedge_angle(mesh["points"])
     out["mesh"]["resolution"] = mesh_resolution(rz, boxes, D, crit["stations"], zlim)
-    pp = find_postprocessing(case)
+    pp = find_postprocessing(case, float(last.name))     # выборка того же времени, что и поля
+    if pp is None and out["artifacts"]["postProcessing_times"]:
+        out.setdefault("warnings", []).append(
+            f"postProcessing есть для времён {out['artifacts']['postProcessing_times']}, но не для последней записи "
+            f"{last.name} — профили по полям")
     if pp is not None:
         sets = {}
         for f in pp[1]:
@@ -1731,7 +2121,8 @@ def analyse_case(case: Path, crit: dict, tnf: dict | None, ldv: dict | None = No
     chem = chemistry_setup(case, nc, float(last.name))
     tb_ = chem.get("tabulation") or {}
     if tb_.get("species_abs_tol_est") is not None:
-        tb_["tol_over_field_max"] = {sp: _r6(tb_["species_abs_tol_est"] / float(fields[sp].max()))
+        tsp = tb_.get("species_abs_tol_est_by_species") or {}
+        tb_["tol_over_field_max"] = {sp: _r6(tsp.get(sp, tb_["species_abs_tol_est"]) / float(fields[sp].max()))
                                      for sp in ("NO", "CO") if sp in fields and float(fields[sp].max()) > 0}
     if tnf and tnf.get("ok"):
         exp = tnf["tables"]
@@ -1766,7 +2157,7 @@ def analyse_case(case: Path, crit: dict, tnf: dict | None, ldv: dict | None = No
         variants["axis_continuous"] = {"criteria": [{"id": "axis_T", "items": [
             {"what": w_pos, "deviation": axc["deviation_pos"], "pass": axc["pass_pos"]},
             {"what": w_T, "deviation": axc["dT_K"], "pass": axc["pass_T"]}]}]}
-        vs, evs_prev = verdict_stability(case, ev, crit, exp, spdb, bil, rz, boxes, zlim, D)
+        vs, evs_prev = verdict_stability(case, ev, crit, exp, spdb, bil, rz, boxes, zlim, D, t_min=t_chem0)
         out["verdict_stability"] = vs
         for t_, ev_t in evs_prev:
             variants[f"write_{t_:g}"] = ev_t
@@ -1781,7 +2172,7 @@ def analyse_case(case: Path, crit: dict, tnf: dict | None, ldv: dict | None = No
         fsu = FieldSampler(rz, boxes, {"Uz": Uz}, zlim)
         out["velocity_diagnostics"] = velocity_diagnostics(lambda r, z: fsu.linear("Uz", r, z), ldv or {}, D, zlim)
     out["health"] = health(case, mesh, geo, last, streams, spdb, fields,
-                           lambda v: FieldSampler(rz, boxes, v, zlim), D)
+                           lambda v: FieldSampler(rz, boxes, v, zlim), D, t_start=t_chem0)
     out["health"]["chemistry"] = chem
     w = out["geometry"]["wedge"]
     out["health"]["mass_balance"]["flows_note"] = w["note"]
@@ -1793,6 +2184,10 @@ def analyse_case(case: Path, crit: dict, tnf: dict | None, ldv: dict | None = No
     out["health"]["log_warnings"] = log_warnings(case)
     out["health"]["log_clock"] = log_clock(case)
     out["health"]["residuals_last_iteration"] = log_residuals(case)
+    out["effective_setup"] = effective_setup(case)
+    out["variant_check"] = variant_check(variant, out["effective_setup"], chem, nc)
+    if out.get("criteria"):
+        out["deviation_of_threshold"] = {k: _r6(v) for k, v in _deviation_vector(out).items()}
     out["solver_health"] = solver_health(out)
     if out.get("verdict_criteria"):
         out["verdict"], out["verdict_reason"] = gate_verdict(out["verdict_criteria"], out["solver_health"]["flags"])
@@ -1805,17 +2200,21 @@ def _deviation_vector(ev: dict) -> dict:
     for r in ev["criteria"]:
         for it in r["items"]:
             d, t = it.get("deviation"), it.get("threshold")
-            if d is None or not t:
-                continue
+            if d is None or not t or (r["id"] in ("CO_max", "NO") and d <= 0):
+                continue                     # отношение 0 (в расчёте вида нет) — как в evaluate: в вектор не входит
             out[f"{r['id']}: {it['what']}"] = (abs(math.log(d)) / math.log(t) if r["id"] in ("CO_max", "NO")
                                                else abs(d) / t)
     return out
 
 
-def verdict_stability(case, ev_last, crit, exp, spdb, bil, rz, boxes, zlim, D) -> tuple:
-    """Те же критерии по двум предыдущим записям: меняется ли вердикт и насколько дрейфуют отклонения.
-    -> (сводка, [(время, оценка)]); нет предыдущих записей — verdict_same False (не проверено ≠ устойчиво)."""
-    tds = time_dirs(case)
+def verdict_stability(case, ev_last, crit, exp, spdb, bil, rz, boxes, zlim, D, t_min=None) -> tuple:
+    """Те же критерии по двум предыдущим записям (всего три): меняется ли вердикт и насколько дрейфуют отклонения.
+    t_min — начало счёта с химией кейса (_variant.json, times.chemistry_from): записи не позже него — начальные поля
+    (копия fdab или последней записи ступени tdac), в устойчивость не входят.
+    -> (сводка, [(время, оценка)]); меньше двух предыдущих записей — verdict_same False (не проверено ≠ устойчиво)."""
+    tds = [td for td in time_dirs(case) if t_min is None or float(td.name) > float(t_min)]
+    if not tds:
+        tds = time_dirs(case)[-1:]
     nc = len(rz)
     base = _deviation_vector(ev_last)
     rows, evs = [], []
@@ -1838,23 +2237,24 @@ def verdict_stability(case, ev_last, crit, exp, spdb, bil, rz, boxes, zlim, D) -
     for r in ev_last["criteria"]:
         for it in r["items"]:
             per_item[f"{r['id']}: {it['what']}"].append([it.get("deviation"), it.get("pass")])
-    return {"latest_time": float(tds[-1].name), "previous": rows,
+    return {"latest_time": float(tds[-1].name), "previous": rows, "excluded_initial_up_to": t_min,
             "items_deviation_pass_by_time": {"times": [float(t.name) for t in tds[-3:]], **per_item},
-            "verdict_same": bool(rows) and all(r["verdict"] == ev_last["verdict"] and r["failed"] == ev_last["failed"]
-                                               for r in rows)}, evs
+            "verdict_same": len(rows) == 2 and all(r["verdict"] == ev_last["verdict"]
+                                                   and r["failed"] == ev_last["failed"] for r in rows)}, evs
 
 
 def solver_health(c: dict) -> dict:
     """Флаги здоровья по HEALTH_LIMITS (пороги скрипта, не критерии проекта) и короткая сводка."""
     h = c["health"]
     last = h["history_last_writes"][-1]
+    ends = {k: v for k, v in (h["tails"].get("ends_with_End") or {}).items() if k not in NON_SOLVER_LOGS}
     flags = {
-        "normal_end_all_logs": bool(h["tails"].get("ends_with_End")) and all(h["tails"]["ends_with_End"].values()),
+        "normal_end_all_logs": bool(ends) and all(ends.values()),
         "chemistry_iterations_complete": (h.get("chemistry_iterations", {}).get("last") == int(c["latest_time"])),
         "mass_balanced": last.get("net_mass_over_inflow") is not None
         and abs(last["net_mass_over_inflow"]) <= HEALTH_LIMITS["net_mass_over_inflow"],
-        "fields_steady": last.get("max_abs_dT_K_vs_prev") is not None
-        and last["max_abs_dT_K_vs_prev"] <= HEALTH_LIMITS["max_abs_dT_last_interval_K"],
+        "fields_steady": last.get("max_abs_dT_K_per_500_iterations") is not None
+        and last["max_abs_dT_K_per_500_iterations"] <= HEALTH_LIMITS["max_abs_dT_K_per_500_iterations"],
         "boundary_T_as_setup": all(v["equal"] for v in h["boundary_T"].values()),
         "species_sum_1": abs(h["species_sum"]["min"] - 1) < 1e-6 and abs(h["species_sum"]["max"] - 1) < 1e-6,
         "inlet_flow_matches_setup": all(abs(v["rel_diff"]) < 1e-3 for v in h["inlet_mass_flow_check"].values()),
@@ -1869,11 +2269,21 @@ def solver_health(c: dict) -> dict:
     res = h.get("residuals_last_iteration")
     if res is not None:
         flags["residuals_ok"] = bool(res.get("ok"))
+    vc = c.get("variant_check") or {}
+    if vc.get("source") == "_variant.json":
+        flags["setup_as_declared"] = bool(vc.get("ok"))
+    v = c.get("variant") or {}
+    if v.get("source") == "_variant.json":
+        run_, end = v.get("run") or {}, (v.get("times") or {}).get("end")
+        flags["run_complete"] = bool(run_) and run_.get("stopped_early") is False and end is not None \
+            and run_.get("last_time") is not None and float(run_["last_time"]) == float(end) \
+            and c.get("latest_time") is not None and float(c["latest_time"]) == float(end)
     bad = [k for k, v in flags.items() if not v]
     return {"flags": flags, "not_ok": bad, "limits": HEALTH_LIMITS, "pass_requires": list(PASS_REQUIRES)
-            + (["residuals_ok"] if "residuals_ok" in flags else []), "fail_requires": list(FAIL_REQUIRES),
+            + [k for k in OPTIONAL_PASS_FLAGS if k in flags], "fail_requires": list(FAIL_REQUIRES),
             "residuals_from_log": ("по log.reactingFoam" if res is not None else
-                                   "нет: log.reactingFoam не попал в собранные файлы (только хвост «End»)")}
+                                   "нет: log.reactingFoam не попал в собранные файлы (только хвост «End»)"),
+            "logs_not_in_normal_end": [k for k in (h["tails"].get("ends_with_End") or {}) if k in NON_SOLVER_LOGS]}
 
 
 def _brief(ev):
@@ -1924,16 +2334,60 @@ def code_hash() -> str:
     return _sha256_file(Path(__file__).resolve())
 
 
-def run(run_dir: Path, jobs: Path, tnf_dir: Path, out: Path) -> dict:
+def discover_cases(run_dirs: list, extra: list | None = None) -> tuple:
+    """Кейсы прогонов: во всех задачах с префиксом JOB_NAME каждого каталога прогона (v1 — calib-sandiaD, v2 —
+    calib-sandiaD-v2-pNN), плюс --case поштучно. Имя кейса повторяется — ключ «<прогон>/<задача>/<кейс>».
+    -> ([(ключ, путь, задача)], {задача: _DONE.json}, {цепочка: _chain_*.json})."""
+    found, markers, chains = [], {}, {}
+    for rd in run_dirs:
+        jobs = sorted(p for p in rd.iterdir() if p.is_dir() and p.name.startswith(JOB_NAME)) if rd.is_dir() else []
+        for jd in jobs:
+            mk = f"{rd.name}/{jd.name}"
+            done = jd / "_DONE.json"
+            if done.exists():
+                dj = json.loads(done.read_text())
+                if dj.get("t_end") is not None and dj.get("t_cmd") is not None:
+                    dj["command_wall_s"] = dj["t_end"] - dj["t_cmd"]
+                markers[mk] = dj
+            for ch in sorted(jd.glob("_chain_*.json")):
+                chains[f"{mk}/{ch.stem[len('_chain_'):]}"] = json.loads(ch.read_text())
+            found += [(c.name, c, mk) for c in sorted(jd.iterdir()) if c.is_dir() and c.name.startswith(CASE_PREFIX)]
+    found += [(Path(c).resolve().name, Path(c).resolve(), None) for c in (extra or [])]
+    names = [f[0] for f in found]
+    out = []
+    for name, path, mk in found:
+        key = name if names.count(name) == 1 else f"{mk or 'case'}/{name}"
+        out.append((key, path, mk))
+    return out, markers, chains
+
+
+def load_plan(plan: Path | None):
+    """План пакета v2 (jobs_calib_v2.json, блок plan.cases) -> (список кейсов, сведения о файле) или (None, None)."""
+    if plan is None:
+        return None, None
+    pj = json.loads(plan.read_text(encoding="utf-8"))
+    cases = (pj.get("plan") or {}).get("cases")
+    if not isinstance(cases, list):
+        raise SystemExit(f"{plan}: нет plan.cases")
+    return cases, {"file": _rel(plan), "sha256": _sha256_file(plan), "cases": len(cases),
+                   "mandatory": [c["case"] for c in cases if c.get("mandatory")]}
+
+
+def run(run_dir, jobs: Path, tnf_dir: Path, out: Path, cases: list | None = None, plan: Path | None = None) -> dict:
+    run_dirs = [Path(run_dir)] if isinstance(run_dir, (str, Path)) else [Path(r) for r in run_dir]
     jd = json.loads(jobs.read_text(encoding="utf-8"))
     craw = jd["criteria"]["sandiaD"]
     crit = parse_criteria(craw)
     tnf = load_tnf(tnf_dir, crit["stations"])
     ldv = load_ldv_axial(tnf_dir)
+    found, markers, chains = discover_cases(run_dirs, cases)
+    plan_cases, plan_info = load_plan(plan)
+    job_names = sorted({mk.split("/", 1)[1] for _, _, mk in found if mk} | {mk.split("/", 1)[1] for mk in markers})
     res = {
-        "schema": "sandiaD_check/1",
-        "run_id": run_dir.name,
-        "job": JOB_NAME,
+        "schema": "sandiaD_check/2",
+        "run_id": "+".join(rd.name for rd in run_dirs) or "кейсы --case",
+        "run_dirs": [_rel(rd) for rd in run_dirs],
+        "job": job_names[0] if len(job_names) == 1 else job_names,
         "generated_utc": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "code": {"path": _rel(Path(__file__)), "sha256": code_hash()},
         "code_hash": code_hash(),
@@ -1952,26 +2406,42 @@ def run(run_dir: Path, jobs: Path, tnf_dir: Path, out: Path) -> dict:
                                   "use": "только диагностика (в критериях проекта скоростей нет)"}
                                  if ldv.get("ok") else {"status": "нет данных", "reason": ldv.get("reason")}),
     }
-    rd = run_dir / JOB_NAME
-    done = rd / "_DONE.json"
-    if done.exists():
-        dj = json.loads(done.read_text())
-        dj["command_wall_s"] = dj["t_end"] - dj["t_cmd"]
-        res["run_marker"] = dj
-    cases = {}
-    for case in sorted(p for p in rd.iterdir() if p.is_dir() and p.name.startswith("SandiaD_C1_")):
-        cases[case.name] = analyse_case(case, crit, tnf if tnf.get("ok") else None, ldv)
-    res["cases"] = cases
+    if len(markers) == 1:
+        res["run_marker"] = next(iter(markers.values()))
+    res["run_markers"] = markers
+    if chains:
+        res["chains"] = chains
+    if plan_info:
+        res["plan"] = plan_info
+    res_cases = {}
+    for key, case, mk in found:
+        c = analyse_case(case, crit, tnf if tnf.get("ok") else None, ldv)
+        c["job"] = mk
+        res_cases[key] = c
+    res["cases"] = res_cases
     if not tnf.get("ok"):
         res["status"] = "нет данных"
         res["package"] = {"verdict": VERDICT_UNDEF, "L1_allowed": False, "reason": tnf.get("reason")}
     else:
         res["status"] = "сверено"
-        res["package"] = package_verdict(cases)
+        res["package"] = package_verdict(res_cases)
         res["package"]["rule"] = ("L1 разрешён, если хотя бы один кейс проходит все критерии и ворота здоровья "
-                                  "решателя (verdict «проходит»); в L1 — C1 того кейса")
+                                  "решателя (verdict «проходит») и ни один его пункт не в пределах допуска таблицы химии "
+                                  "ISAT; в L1 — вариант того кейса (C1, горение, химия), сверенный с comb_cfd.py "
+                                  "(L1_changes_needed)")
+        k = res["package"].get("case_for_L1")
+        if k:
+            v = res_cases[k].get("variant") or {}
+            res["package"]["variant_for_L1"] = {f: v.get(f) for f in (*FACTORS, "init")}
+            tpl = l1_template()
+            ch = l1_changes(res["package"]["variant_for_L1"], tpl)
+            res["package"]["L1_template"] = tpl
+            res["package"]["L1_changes_needed"] = ch
+            res["package"]["L1_ready_as_configured"] = not ch
         if not res["package"]["L1_allowed"]:
             res["package"]["then"] = craw.get("then")
+    if len(res_cases) > 1 or plan_cases is not None:
+        res["package"].update(package_summary(res_cases, plan_cases))
     res["issues"] = collect_issues(res)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -1980,10 +2450,41 @@ def run(run_dir: Path, jobs: Path, tnf_dir: Path, out: Path) -> dict:
 
 def collect_issues(res: dict) -> list:
     iss = []
-    rm = res.get("run_marker") or {}
-    if rm.get("exit_code") == 0 and any(c.get("status") != "есть результаты" for c in res["cases"].values()):
-        iss.append("задание завершилось с кодом 0, хотя кейс не посчитан: команда «… & … & wait» без номеров "
-                   "фоновых задач не передаёт их коды возврата")
+    for mk, rm in (res.get("run_markers") or {}).items():
+        if rm.get("exit_code") == 0 and any(c.get("status") != "есть результаты" for c in res["cases"].values()
+                                            if c.get("job") == mk):
+            iss.append(("задание завершилось с кодом 0, хотя кейс не посчитан: команда «… & … & wait» без номеров "
+                        "фоновых задач не передаёт их коды возврата") + ("" if len(res["run_markers"]) == 1 else
+                                                                         f" ({mk})"))
+        elif rm.get("exit_code") not in (0, None):
+            iss.append(f"{mk}: задание завершилось с кодом {rm.get('exit_code')} (фаза {rm.get('phase')})")
+    for ck, ch in (res.get("chains") or {}).items():
+        bad = [f"{st['case']}: код {st['exit_code']}" + (f" ({st['skipped']})" if st.get("skipped") else "")
+               for st in (ch.get("stage_a"), ch.get("stage_b"))
+               if st and st.get("case") and st.get("exit_code") not in (0, None)]
+        if bad:
+            iss.append(f"цепочка {ck}: " + "; ".join(bad))
+    pk = res.get("package") or {}
+    for k, items in (pk.get("passing_not_eligible_isat") or {}).items():
+        iss.append(f"{k}: «проходит», но L1 не разрешает — пункты в пределах допуска таблицы химии ISAT: "
+                   + "; ".join(items))
+    if pk.get("L1_changes_needed"):
+        iss.append("вариант для L1 не совпадает с тем, что считает L1 (comb_cfd.py): " + "; ".join(pk["L1_changes_needed"])
+                   + " — перед L1 передать эти настройки в comb_cfd.py / prepare_l1.py и пересчитать смету L1")
+    pl = pk.get("plan")
+    if pl:
+        if pl["missing"]:
+            iss.append(f"по плану {pl['planned']} кейсов, в собранных файлах нет {len(pl['missing'])}: "
+                       + ", ".join(pl["missing"]))
+        if pl["without_results"]:
+            iss.append(f"кейсы плана без результатов ({len(pl['without_results'])}): " + ", ".join(pl["without_results"]))
+        for n, vd in pl["mandatory"].items():
+            if vd not in (VERDICT_PASS, VERDICT_FAIL):
+                iss.append(f"обязательный кейс {n}: {vd}")
+    for pr in pk.get("mesh_pairs", []):
+        if pr.get("same_failed_set") is False:
+            iss.append(f"C1 {pr['C1']}, {pr['chem']}, {pr['comb']}: на сетках m1 и m2 провалены разные критерии "
+                       f"({pr['failed'][0]} / {pr['failed'][1]}) — вывод зависит от сетки")
     for k, c in res["cases"].items():
         if c.get("status") != "есть результаты":
             iss.append(f"{k}: {c.get('status')} — {c.get('reason', '')}"
@@ -1997,6 +2498,19 @@ def collect_issues(res: dict) -> list:
                        "(хвост в _tails.txt: «End»)")
         if c.get("C1_mismatch"):
             iss.append(f"{k}: {c['C1_mismatch']}")
+        vc = c.get("variant_check") or {}
+        if vc.get("mismatches"):
+            iss.append(f"{k}: заявленный вариант не совпал с действующими настройками — " + "; ".join(vc["mismatches"]))
+        rs = c.get("run_status") or {}
+        if rs.get("exit_code"):
+            iss.append(f"{k}: calib_sandiaD.sh завершился с кодом {rs['exit_code']} в фазе {rs.get('phase')} — "
+                       "результаты неполные")
+        run_ = (c.get("variant") or {}).get("run") or {}
+        if run_.get("stopped_early"):
+            iss.append(f"{k}: счёт остановлен по сроку на итерации {run_.get('last_time')} из "
+                       f"{run_.get('end_time_requested')} (stopAt writeNow) — «проходит» не ставится (run_complete)")
+        if run_.get("sample") == "failed":
+            iss.append(f"{k}: выборка sample не удалась (calib_sandiaD.sh, код 32) — профили по полям")
         for cr in c.get("criteria", []):
             for st in cr.get("not_comparable", []):
                 iss.append(f"{k}: {cr['id']} — профиль z/D {st} не сравним: станция за концом расчётной области "
@@ -2033,7 +2547,9 @@ def collect_issues(res: dict) -> list:
         if chs.get("applies"):
             und = [key for key, v in chs["items"].items() if "не различим" in v.get("decided", "")]
             if und:
-                iss.append(f"{k}: допуск таблицы химии ISAT (доля вида ≈ {chs['species_abs_tol_est']}, T ≈ "
+                bysp = chs.get("species_abs_tol_est_by_species") or {}
+                spx = "".join(f", {sp} ≈ {v}" for sp, v in bysp.items() if v != chs["species_abs_tol_est"])
+                iss.append(f"{k}: допуск таблицы химии ISAT (доля вида ≈ {chs['species_abs_tol_est']}{spx}, T ≈ "
                            f"{chs['T_tol_K_est']} K, оценка) не позволяет различить пункты: {'; '.join(und)} — провал "
                            "по ним нельзя отнести к RANS/EDC; нужен прогон без табуляции")
         mix = c.get("mixing_diagnostics") or {}
@@ -2052,13 +2568,19 @@ def collect_issues(res: dict) -> list:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--run-dir", type=Path, default=RUN_DEFAULT)
-    ap.add_argument("--jobs", type=Path, default=JOBS_DEFAULT)
+    ap.add_argument("--run-dir", type=Path, action="append", default=None,
+                    help="каталог прогона (задачи calib-sandiaD*); можно несколько; по умолчанию — прогон fdab")
+    ap.add_argument("--case", type=Path, action="append", default=None, help="каталог кейса поштучно; можно несколько")
+    ap.add_argument("--plan", type=Path, default=None, help="план пакета (jobs_calib_v2.json, plan.cases) — полнота")
+    ap.add_argument("--jobs", type=Path, default=JOBS_DEFAULT, help="файл с criteria.sandiaD (jobs_calib.json)")
     ap.add_argument("--tnf-dir", type=Path, default=TNF_DIR_DEFAULT)
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args(argv)
-    out = a.out or (a.run_dir / "sandiaD_check_results.json")
-    res = run(a.run_dir, a.jobs, a.tnf_dir, out)
+    run_dirs = a.run_dir if a.run_dir is not None else ([] if a.case else [RUN_DEFAULT])
+    if not run_dirs and a.out is None:
+        ap.error("--case без --run-dir: задать --out")
+    out = a.out or (run_dirs[0] / "sandiaD_check_results.json")
+    res = run(run_dirs, a.jobs, a.tnf_dir, out, cases=a.case, plan=a.plan)
     print(summary(res))
     print(f"-> {_rel(out)}")
     return 0
@@ -2081,6 +2603,12 @@ def summary(res: dict) -> str:
                 L.append(f"        {flag:3s} {it['what']}: расч. {mv}, эксп. {ev}, откл. {it.get('deviation')}, "
                          f"порог {it.get('threshold')}" + (f", разброс {rng[0]}…{rng[1]}" if rng else "")
                          + ("" if it.get("robust", True) else "  [пограничный]"))
+    pk = res.get("package") or {}
+    for f, lv in (pk.get("by_factor") or {}).items():
+        L.append(f"  [{f}] " + "; ".join(f"{k}: {e['verdicts']}" for k, e in lv.items()))
+    if pk.get("plan"):
+        p = pk["plan"]
+        L.append(f"  [план] {p['with_results']}/{p['planned']} с результатами; обязательные: {p['mandatory']}")
     for i in res.get("issues", []):
         L.append(f"  ! {i}")
     return "\n".join(L)
