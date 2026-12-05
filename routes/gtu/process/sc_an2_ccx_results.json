@@ -1,0 +1,2335 @@
+{
+ "title": "Предел AN² монокристаллической лопатки 1-й ступени: проверка CalculiX (v2.3)",
+ "table_hash": "73d69a302a3f914e",
+ "curve": "min_x2",
+ "status": "расчёт CalculiX стержня лопатки (оценка формы: полое перо, анизотропия и замок не учтены)",
+ "basis": "обращение strength_l1.blade_root (K_T frame3) и sigma_allow (Ларсон - Миллер IN-713C со сдвигом монокристалла); полая охлаждаемая лопатка, анизотропия и концентрация у отверстий не учтены - проверка CalculiX: make_jobs_sc_an2.py",
+ "K_T_model": 0.56289,
+ "K_T_fe_ref": 0.67514,
+ "shape_factor_by_geometry": {
+  "0.75/0.4": [
+   1.01566,
+   1.01566
+  ],
+  "0.75/0.6": [
+   1.17084,
+   1.17084
+  ],
+  "0.75/0.8": [
+   1.32601,
+   1.32601
+  ],
+  "0.82/0.4": [
+   1.02217,
+   1.02217
+  ],
+  "0.82/0.6": [
+   1.17518,
+   1.17518
+  ],
+  "0.82/0.8": [
+   1.32817,
+   1.32817
+  ],
+  "0.9/0.4": [
+   1.02903,
+   1.02903
+  ],
+  "0.9/0.6": [
+   1.17974,
+   1.17974
+  ],
+  "0.9/0.8": [
+   1.33046,
+   1.33046
+  ],
+  "0.6018/0.4 frame3": [
+   1.0,
+   1.0
+  ]
+ },
+ "rows": [
+  {
+   "i": 0,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 17916.976488383603,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 413.466,
+   "sigma_formula_MPa": 413.466,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.68571,
+   "K_T_model": 0.56289,
+   "dev_model": -0.17912,
+   "dev_fe_formula": 1e-06,
+   "AN2_lim_fe": 32600000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 411.312
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 412.389
+    }
+   ],
+   "shape_factor": 1.01566,
+   "AN2_lim_shape": 39100000.0
+  },
+  {
+   "i": 1,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 17916.976488383603,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 476.635,
+   "sigma_formula_MPa": 476.634,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.79048,
+   "K_T_model": 0.56289,
+   "dev_model": -0.28791,
+   "dev_fe_formula": 1e-06,
+   "AN2_lim_fe": 28280000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 474.481
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 475.558
+    }
+   ],
+   "shape_factor": 1.17084,
+   "AN2_lim_shape": 33920000.0
+  },
+  {
+   "i": 2,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 17916.976488383603,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 539.803,
+   "sigma_formula_MPa": 539.803,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.89524,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37124,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 24970000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 537.649
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 538.726
+    }
+   ],
+   "shape_factor": 1.32601,
+   "AN2_lim_shape": 29950000.0
+  },
+  {
+   "i": 3,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 20705.31327889417,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 416.116,
+   "sigma_formula_MPa": 416.116,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.69011,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18435,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 32390000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 413.852
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 414.984
+    }
+   ],
+   "shape_factor": 1.02217,
+   "AN2_lim_shape": 38850000.0
+  },
+  {
+   "i": 4,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 20705.31327889417,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 478.401,
+   "sigma_formula_MPa": 478.401,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.79341,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29054,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 28170000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 476.137
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 477.269
+    }
+   ],
+   "shape_factor": 1.17518,
+   "AN2_lim_shape": 33790000.0
+  },
+  {
+   "i": 5,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 20705.31327889417,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 540.686,
+   "sigma_formula_MPa": 540.686,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.8967,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37227,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 24930000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 538.422
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 539.554
+    }
+   ],
+   "shape_factor": 1.32817,
+   "AN2_lim_shape": 29900000.0
+  },
+  {
+   "i": 6,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 27187.9806394117,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 418.907,
+   "sigma_formula_MPa": 418.906,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.69474,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18978,
+   "dev_fe_formula": 1e-06,
+   "AN2_lim_fe": 32170000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 416.526
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 417.716
+    }
+   ],
+   "shape_factor": 1.02903,
+   "AN2_lim_shape": 38590000.0
+  },
+  {
+   "i": 7,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 27187.9806394117,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 480.261,
+   "sigma_formula_MPa": 480.261,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.79649,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29329,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 28060000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 477.881
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 479.071
+    }
+   ],
+   "shape_factor": 1.17974,
+   "AN2_lim_shape": 33660000.0
+  },
+  {
+   "i": 8,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 27187.9806394117,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 541.616,
+   "sigma_formula_MPa": 541.616,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.89825,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37334,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 24880000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 539.236
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 540.426
+    }
+   ],
+   "shape_factor": 1.33046,
+   "AN2_lim_shape": 29850000.0
+  },
+  {
+   "i": 9,
+   "T_metal_C": 800.0,
+   "AN2_lim": 39710000.0,
+   "sigma_lim_MPa": 339.4,
+   "extrapolated": false,
+   "hub_tip": 0.6018,
+   "taper": 0.4,
+   "ref": "frame3",
+   "rpm": 14838.806785178233,
+   "geometry": {
+    "r_hub_m": 0.18054,
+    "h_airfoil_m": 0.11945999999999998,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 407.09,
+   "sigma_formula_MPa": 407.09,
+   "sigma_model_MPa": 339.407,
+   "K_T_fe": 0.67514,
+   "K_T_model": 0.56289,
+   "dev_model": -0.16626,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 33110000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 405.202
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 406.146
+    }
+   ],
+   "shape_factor": 1.0,
+   "AN2_lim_shape": 39710000.0
+  },
+  {
+   "i": 10,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 14996.61848329609,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 289.666,
+   "sigma_formula_MPa": 289.666,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.68571,
+   "K_T_model": 0.56289,
+   "dev_model": -0.17912,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 22840000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 288.157
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 288.911
+    }
+   ],
+   "shape_factor": 1.01566,
+   "AN2_lim_shape": 27390000.0
+  },
+  {
+   "i": 11,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 14996.61848329609,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 333.92,
+   "sigma_formula_MPa": 333.92,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.79048,
+   "K_T_model": 0.56289,
+   "dev_model": -0.28791,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 19810000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 332.411
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 333.166
+    }
+   ],
+   "shape_factor": 1.17084,
+   "AN2_lim_shape": 23760000.0
+  },
+  {
+   "i": 12,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 14996.61848329609,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 378.175,
+   "sigma_formula_MPa": 378.175,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.89524,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37124,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 17490000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 376.666
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 377.42
+    }
+   ],
+   "shape_factor": 1.32601,
+   "AN2_lim_shape": 20980000.0
+  },
+  {
+   "i": 13,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 17330.47336541508,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 291.523,
+   "sigma_formula_MPa": 291.522,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.69011,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18435,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 22690000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 289.936
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 290.729
+    }
+   ],
+   "shape_factor": 1.02217,
+   "AN2_lim_shape": 27220000.0
+  },
+  {
+   "i": 14,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 17330.47336541508,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 335.158,
+   "sigma_formula_MPa": 335.158,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.79341,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29054,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 19740000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 333.572
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 334.365
+    }
+   ],
+   "shape_factor": 1.17518,
+   "AN2_lim_shape": 23670000.0
+  },
+  {
+   "i": 15,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 17330.47336541508,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 378.793,
+   "sigma_formula_MPa": 378.793,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.8967,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37227,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 17460000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 377.207
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 378.0
+    }
+   ],
+   "shape_factor": 1.32817,
+   "AN2_lim_shape": 20950000.0
+  },
+  {
+   "i": 16,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 22756.50544302753,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 293.477,
+   "sigma_formula_MPa": 293.477,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.69474,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18978,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 22540000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 291.81
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 292.643
+    }
+   ],
+   "shape_factor": 1.02903,
+   "AN2_lim_shape": 27040000.0
+  },
+  {
+   "i": 17,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 22756.50544302753,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 336.461,
+   "sigma_formula_MPa": 336.461,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.79649,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29329,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 19660000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 334.794
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 335.627
+    }
+   ],
+   "shape_factor": 1.17974,
+   "AN2_lim_shape": 23580000.0
+  },
+  {
+   "i": 18,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 22756.50544302753,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 379.445,
+   "sigma_formula_MPa": 379.445,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.89825,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37334,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 17430000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 377.778
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 378.611
+    }
+   ],
+   "shape_factor": 1.33046,
+   "AN2_lim_shape": 20910000.0
+  },
+  {
+   "i": 19,
+   "T_metal_C": 850.0,
+   "AN2_lim": 27820000.0,
+   "sigma_lim_MPa": 237.8,
+   "extrapolated": false,
+   "hub_tip": 0.6018,
+   "taper": 0.4,
+   "ref": "frame3",
+   "rpm": 12420.1716873905,
+   "geometry": {
+    "r_hub_m": 0.18054,
+    "h_airfoil_m": 0.11945999999999998,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 285.199,
+   "sigma_formula_MPa": 285.199,
+   "sigma_model_MPa": 237.781,
+   "K_T_fe": 0.67514,
+   "K_T_model": 0.56289,
+   "dev_model": -0.16626,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 23190000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 283.876
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 284.538
+    }
+   ],
+   "shape_factor": 1.0,
+   "AN2_lim_shape": 27820000.0
+  },
+  {
+   "i": 20,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 12403.212214842315,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 198.143,
+   "sigma_formula_MPa": 198.143,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.68571,
+   "K_T_model": 0.56289,
+   "dev_model": -0.17912,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 15620000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 197.111
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 197.627
+    }
+   ],
+   "shape_factor": 1.01566,
+   "AN2_lim_shape": 18740000.0
+  },
+  {
+   "i": 21,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 12403.212214842315,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 228.415,
+   "sigma_formula_MPa": 228.415,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.79048,
+   "K_T_model": 0.56289,
+   "dev_model": -0.28791,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 13550000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 227.383
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 227.899
+    }
+   ],
+   "shape_factor": 1.17084,
+   "AN2_lim_shape": 16250000.0
+  },
+  {
+   "i": 22,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 12403.212214842315,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 258.687,
+   "sigma_formula_MPa": 258.687,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.89524,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37124,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 11970000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 257.655
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 258.171
+    }
+   ],
+   "shape_factor": 1.32601,
+   "AN2_lim_shape": 14350000.0
+  },
+  {
+   "i": 23,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 14333.467186242064,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 199.413,
+   "sigma_formula_MPa": 199.413,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.69011,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18435,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 15520000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 198.328
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 198.871
+    }
+   ],
+   "shape_factor": 1.02217,
+   "AN2_lim_shape": 18620000.0
+  },
+  {
+   "i": 24,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 14333.467186242064,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 229.262,
+   "sigma_formula_MPa": 229.262,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.79341,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29054,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 13500000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 228.177
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 228.719
+    }
+   ],
+   "shape_factor": 1.17518,
+   "AN2_lim_shape": 16190000.0
+  },
+  {
+   "i": 25,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 14333.467186242064,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 259.11,
+   "sigma_formula_MPa": 259.11,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.8967,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37227,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 11950000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 258.025
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 258.568
+    }
+   ],
+   "shape_factor": 1.32817,
+   "AN2_lim_shape": 14330000.0
+  },
+  {
+   "i": 26,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 18821.160689822955,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 200.75,
+   "sigma_formula_MPa": 200.75,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.69474,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18978,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 15420000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 199.609
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 200.18
+    }
+   ],
+   "shape_factor": 1.02903,
+   "AN2_lim_shape": 18490000.0
+  },
+  {
+   "i": 27,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 18821.160689822955,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 230.153,
+   "sigma_formula_MPa": 230.153,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.79649,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29329,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 13450000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 229.012
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 229.583
+    }
+   ],
+   "shape_factor": 1.17974,
+   "AN2_lim_shape": 16130000.0
+  },
+  {
+   "i": 28,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 18821.160689822955,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 259.556,
+   "sigma_formula_MPa": 259.556,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.89825,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37335,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 11930000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 258.415
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 258.985
+    }
+   ],
+   "shape_factor": 1.33046,
+   "AN2_lim_shape": 14300000.0
+  },
+  {
+   "i": 29,
+   "T_metal_C": 900.0,
+   "AN2_lim": 19030000.0,
+   "sigma_lim_MPa": 162.6,
+   "extrapolated": false,
+   "hub_tip": 0.6018,
+   "taper": 0.4,
+   "ref": "frame3",
+   "rpm": 10272.317413093386,
+   "geometry": {
+    "r_hub_m": 0.18054,
+    "h_airfoil_m": 0.11945999999999998,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 195.088,
+   "sigma_formula_MPa": 195.088,
+   "sigma_model_MPa": 162.652,
+   "K_T_fe": 0.67514,
+   "K_T_model": 0.56289,
+   "dev_model": -0.16626,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 15870000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 194.183
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 194.635
+    }
+   ],
+   "shape_factor": 1.0,
+   "AN2_lim_shape": 19030000.0
+  },
+  {
+   "i": 30,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 10132.5006606939,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 132.234,
+   "sigma_formula_MPa": 132.234,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.68571,
+   "K_T_model": 0.56289,
+   "dev_model": -0.17912,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 10430000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 131.545
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 131.89
+    }
+   ],
+   "shape_factor": 1.01566,
+   "AN2_lim_shape": 12500000.0
+  },
+  {
+   "i": 31,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 10132.5006606939,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 152.437,
+   "sigma_formula_MPa": 152.437,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.79048,
+   "K_T_model": 0.56289,
+   "dev_model": -0.28791,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 9040000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 151.748
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 152.092
+    }
+   ],
+   "shape_factor": 1.17084,
+   "AN2_lim_shape": 10850000.0
+  },
+  {
+   "i": 32,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 10132.5006606939,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 172.639,
+   "sigma_formula_MPa": 172.639,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.89524,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37124,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 7990000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 171.95
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 172.295
+    }
+   ],
+   "shape_factor": 1.32601,
+   "AN2_lim_shape": 9580000.0
+  },
+  {
+   "i": 33,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 11709.375218206604,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 133.082,
+   "sigma_formula_MPa": 133.082,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.69011,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18435,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 10360000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 132.358
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 132.72
+    }
+   ],
+   "shape_factor": 1.02217,
+   "AN2_lim_shape": 12420000.0
+  },
+  {
+   "i": 34,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 11709.375218206604,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 153.002,
+   "sigma_formula_MPa": 153.002,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.79341,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29054,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 9010000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 152.278
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 152.64
+    }
+   ],
+   "shape_factor": 1.17518,
+   "AN2_lim_shape": 10810000.0
+  },
+  {
+   "i": 35,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 11709.375218206604,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 172.922,
+   "sigma_formula_MPa": 172.922,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.8967,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37227,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 7970000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 172.198
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 172.56
+    }
+   ],
+   "shape_factor": 1.32817,
+   "AN2_lim_shape": 9560000.0
+  },
+  {
+   "i": 36,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 15375.486593420479,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 133.974,
+   "sigma_formula_MPa": 133.974,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.69474,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18978,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 10290000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 133.213
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 133.593
+    }
+   ],
+   "shape_factor": 1.02903,
+   "AN2_lim_shape": 12340000.0
+  },
+  {
+   "i": 37,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 15375.486593420479,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 153.597,
+   "sigma_formula_MPa": 153.597,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.79649,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29329,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 8980000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 152.835
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 153.216
+    }
+   ],
+   "shape_factor": 1.17974,
+   "AN2_lim_shape": 10770000.0
+  },
+  {
+   "i": 38,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 15375.486593420479,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 173.219,
+   "sigma_formula_MPa": 173.219,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.89825,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37335,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 7960000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 172.458
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 172.838
+    }
+   ],
+   "shape_factor": 1.33046,
+   "AN2_lim_shape": 9550000.0
+  },
+  {
+   "i": 39,
+   "T_metal_C": 950.0,
+   "AN2_lim": 12700000.0,
+   "sigma_lim_MPa": 108.6,
+   "extrapolated": false,
+   "hub_tip": 0.6018,
+   "taper": 0.4,
+   "ref": "frame3",
+   "rpm": 8391.718304269087,
+   "geometry": {
+    "r_hub_m": 0.18054,
+    "h_airfoil_m": 0.11945999999999998,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 130.195,
+   "sigma_formula_MPa": 130.195,
+   "sigma_model_MPa": 108.549,
+   "K_T_fe": 0.67514,
+   "K_T_model": 0.56289,
+   "dev_model": -0.16626,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 10590000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 129.591
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 129.893
+    }
+   ],
+   "shape_factor": 1.0,
+   "AN2_lim_shape": 12700000.0
+  },
+  {
+   "i": 40,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 8181.443746696718,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 86.212,
+   "sigma_formula_MPa": 86.212,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.68571,
+   "K_T_model": 0.56289,
+   "dev_model": -0.17912,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 6800000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 85.763
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 85.988
+    }
+   ],
+   "shape_factor": 1.01566,
+   "AN2_lim_shape": 8150000.0
+  },
+  {
+   "i": 41,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 8181.443746696718,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 99.384,
+   "sigma_formula_MPa": 99.384,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.79048,
+   "K_T_model": 0.56289,
+   "dev_model": -0.28791,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 5900000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 98.935
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 99.159
+    }
+   ],
+   "shape_factor": 1.17084,
+   "AN2_lim_shape": 7070000.0
+  },
+  {
+   "i": 42,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.75,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 8181.443746696718,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 112.555,
+   "sigma_formula_MPa": 112.555,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.89524,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37124,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 5210000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 112.106
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 112.331
+    }
+   ],
+   "shape_factor": 1.32601,
+   "AN2_lim_shape": 6240000.0
+  },
+  {
+   "i": 43,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 9454.684274371548,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 86.765,
+   "sigma_formula_MPa": 86.765,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.69011,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18435,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 6750000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 86.293
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 86.529
+    }
+   ],
+   "shape_factor": 1.02217,
+   "AN2_lim_shape": 8100000.0
+  },
+  {
+   "i": 44,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 9454.684274371548,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 99.752,
+   "sigma_formula_MPa": 99.752,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.79341,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29054,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 5870000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 99.28
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 99.516
+    }
+   ],
+   "shape_factor": 1.17518,
+   "AN2_lim_shape": 7050000.0
+  },
+  {
+   "i": 45,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.82,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 9454.684274371548,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 112.739,
+   "sigma_formula_MPa": 112.739,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.8967,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37227,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 5200000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 112.267
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 112.503
+    }
+   ],
+   "shape_factor": 1.32817,
+   "AN2_lim_shape": 6230000.0
+  },
+  {
+   "i": 46,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 12414.870016257617,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 87.347,
+   "sigma_formula_MPa": 87.347,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.69474,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18978,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 6710000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 86.851
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 87.099
+    }
+   ],
+   "shape_factor": 1.02903,
+   "AN2_lim_shape": 8050000.0
+  },
+  {
+   "i": 47,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 12414.870016257617,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 100.14,
+   "sigma_formula_MPa": 100.14,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.79649,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29329,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 5850000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 99.644
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 99.892
+    }
+   ],
+   "shape_factor": 1.17974,
+   "AN2_lim_shape": 7020000.0
+  },
+  {
+   "i": 48,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.9,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 12414.870016257617,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 112.933,
+   "sigma_formula_MPa": 112.933,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.89825,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37334,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 5190000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 112.437
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 112.685
+    }
+   ],
+   "shape_factor": 1.33046,
+   "AN2_lim_shape": 6220000.0
+  },
+  {
+   "i": 49,
+   "T_metal_C": 1000.0,
+   "AN2_lim": 8280000.0,
+   "sigma_lim_MPa": 70.7,
+   "extrapolated": false,
+   "hub_tip": 0.6018,
+   "taper": 0.4,
+   "ref": "frame3",
+   "rpm": 6775.856577126633,
+   "geometry": {
+    "r_hub_m": 0.18054,
+    "h_airfoil_m": 0.11945999999999998,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 84.883,
+   "sigma_formula_MPa": 84.883,
+   "sigma_model_MPa": 70.77,
+   "K_T_fe": 0.67514,
+   "K_T_model": 0.56289,
+   "dev_model": -0.16626,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 6900000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 84.489
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 84.686
+    }
+   ],
+   "shape_factor": 1.0,
+   "AN2_lim_shape": 8280000.0
+  },
+  {
+   "i": 50,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.75,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 6520.901683345156,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 54.768,
+   "sigma_formula_MPa": 54.768,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.68571,
+   "K_T_model": 0.56289,
+   "dev_model": -0.17912,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 4320000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 54.483
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 54.625
+    }
+   ],
+   "shape_factor": 1.01566,
+   "AN2_lim_shape": 5180000.0
+  },
+  {
+   "i": 51,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.75,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 6520.901683345156,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 63.135,
+   "sigma_formula_MPa": 63.135,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.79048,
+   "K_T_model": 0.56289,
+   "dev_model": -0.28791,
+   "dev_fe_formula": -1e-06,
+   "AN2_lim_fe": 3750000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 62.85
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 62.993
+    }
+   ],
+   "shape_factor": 1.17084,
+   "AN2_lim_shape": 4490000.0
+  },
+  {
+   "i": 52,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.75,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 6520.901683345156,
+   "geometry": {
+    "r_hub_m": 0.22499999999999998,
+    "h_airfoil_m": 0.07500000000000001,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 71.502,
+   "sigma_formula_MPa": 71.502,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.89524,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37124,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 3310000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 71.217
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 71.36
+    }
+   ],
+   "shape_factor": 1.32601,
+   "AN2_lim_shape": 3970000.0
+  },
+  {
+   "i": 53,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.82,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 7535.71967357705,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 55.119,
+   "sigma_formula_MPa": 55.119,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.69011,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18435,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 4290000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 54.819
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 54.969
+    }
+   ],
+   "shape_factor": 1.02217,
+   "AN2_lim_shape": 5150000.0
+  },
+  {
+   "i": 54,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.82,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 7535.71967357705,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 63.369,
+   "sigma_formula_MPa": 63.369,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.79341,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29054,
+   "dev_fe_formula": 1e-06,
+   "AN2_lim_fe": 3730000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 63.069
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 63.219
+    }
+   ],
+   "shape_factor": 1.17518,
+   "AN2_lim_shape": 4480000.0
+  },
+  {
+   "i": 55,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.82,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 7535.71967357705,
+   "geometry": {
+    "r_hub_m": 0.24599999999999997,
+    "h_airfoil_m": 0.05400000000000002,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 71.619,
+   "sigma_formula_MPa": 71.619,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.8967,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37227,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 3300000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 71.32
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 71.47
+    }
+   ],
+   "shape_factor": 1.32817,
+   "AN2_lim_shape": 3960000.0
+  },
+  {
+   "i": 56,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.9,
+   "taper": 0.4,
+   "ref": null,
+   "rpm": 9895.093004851606,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 55.488,
+   "sigma_formula_MPa": 55.488,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.69474,
+   "K_T_model": 0.56289,
+   "dev_model": -0.18978,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 4260000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 55.173
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 55.331
+    }
+   ],
+   "shape_factor": 1.02903,
+   "AN2_lim_shape": 5110000.0
+  },
+  {
+   "i": 57,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.9,
+   "taper": 0.6,
+   "ref": null,
+   "rpm": 9895.093004851606,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.6,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 63.616,
+   "sigma_formula_MPa": 63.616,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.79649,
+   "K_T_model": 0.56289,
+   "dev_model": -0.29329,
+   "dev_fe_formula": 0.0,
+   "AN2_lim_fe": 3720000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 63.3
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 63.458
+    }
+   ],
+   "shape_factor": 1.17974,
+   "AN2_lim_shape": 4460000.0
+  },
+  {
+   "i": 58,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.9,
+   "taper": 0.8,
+   "ref": null,
+   "rpm": 9895.093004851606,
+   "geometry": {
+    "r_hub_m": 0.27,
+    "h_airfoil_m": 0.02999999999999997,
+    "taper": 0.8,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 71.743,
+   "sigma_formula_MPa": 71.743,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.89825,
+   "K_T_model": 0.56289,
+   "dev_model": -0.37335,
+   "dev_fe_formula": 1e-06,
+   "AN2_lim_fe": 3300000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 71.427
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 71.585
+    }
+   ],
+   "shape_factor": 1.33046,
+   "AN2_lim_shape": 3950000.0
+  },
+  {
+   "i": 59,
+   "T_metal_C": 1050.0,
+   "AN2_lim": 5260000.0,
+   "sigma_lim_MPa": 45.0,
+   "extrapolated": true,
+   "hub_tip": 0.6018,
+   "taper": 0.4,
+   "ref": "frame3",
+   "rpm": 5400.598711899731,
+   "geometry": {
+    "r_hub_m": 0.18054,
+    "h_airfoil_m": 0.11945999999999998,
+    "taper": 0.4,
+    "A_root_mm2": 300.0
+   },
+   "rho": 8700.0,
+   "sigma_fe_MPa": 53.923,
+   "sigma_formula_MPa": 53.923,
+   "sigma_model_MPa": 44.958,
+   "K_T_fe": 0.67514,
+   "K_T_model": 0.56289,
+   "dev_model": -0.16626,
+   "dev_fe_formula": -0.0,
+   "AN2_lim_fe": 4390000.0,
+   "meshes": [
+    {
+     "nx": 40,
+     "sigma_root_MPa": 53.673
+    },
+    {
+     "nx": 80,
+     "sigma_root_MPa": 53.798
+    }
+   ],
+   "shape_factor": 1.0,
+   "AN2_lim_shape": 5260000.0
+  }
+ ],
+ "source": "make_jobs_sc_an2.py merge, части 10; локально 04.12.2026: run --part 0..9 --n-parts 10 на рабочей копии v2.3 (задание AWS не собиралось)",
+ "ccx": "This is Version 2.21"
+}

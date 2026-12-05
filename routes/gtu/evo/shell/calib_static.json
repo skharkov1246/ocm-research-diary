@@ -1,0 +1,887 @@
+{
+ "what": "калибровка статики быстрой модели оболочки по ccx (calib_static.py; ревью 04.12.2026)",
+ "source": "calib_static_ccx.json",
+ "ccx_date": "2026-12-04",
+ "ccx_opts": {
+  "mesh": "coarse",
+  "threads": 1,
+  "n_modes": 6,
+  "f_cover": 0,
+  "cover_retry": 0,
+  "extra_masses": true,
+  "cartridge": "sleeve",
+  "statics": true,
+  "static_E": "cold",
+  "static_z": true,
+  "keep_frd": false,
+  "pad_bc": "clamp"
+ },
+ "method": "наименьшие квадраты в логарифмах (scipy least_squares); E при 20 °C у обеих моделей; pad_bc clamp",
+ "fit_targets": {
+  "c000 determinate": [
+   "k_rot",
+   "k_case"
+  ],
+  "c021 determinate": [
+   "k_rot",
+   "k_case"
+  ]
+ },
+ "constants": {
+  "C_FOOT_R": 84.12122077410659,
+  "C_CASE_AX": 0.11648597830473799
+ },
+ "constants_in_module": {
+  "C_FOOT_R": 84.11,
+  "C_CASE_AX": 0.1165
+ },
+ "constants_pre_review": {
+  "C_FOOT_R": 5.07,
+  "C_CASE_AX": 1.0
+ },
+ "residual_log": [
+  -0.08389,
+  0.01523,
+  0.10502,
+  -0.01532
+ ],
+ "out_of_sample": {
+  "оболочка": {
+   "n": 10,
+   "max_abs_log": 0.2063,
+   "rms_log": 0.0823
+  },
+  "картридж": {
+   "n": 6,
+   "max_abs_log": 0.4936,
+   "rms_log": 0.3359
+  },
+  "note": "k_x, k_y, k_z, не входившие в подбор (k_x, k_y всех случаев; k_z rear_lat и c028)"
+ },
+ "freq_pairs": {
+  "оболочка": {
+   "n": 20,
+   "max_abs_log": 0.6912,
+   "rms_log": 0.315
+  },
+  "картридж": {
+   "n": 7,
+   "max_abs_log": 0.417,
+   "rms_log": 0.2289
+  },
+  "note": "частоты в подбор не входили; пары по семейству SM.mode_family"
+ },
+ "before_after": {
+  "summary": {
+   "n": 51,
+   "better": 12,
+   "worse": 6,
+   "same": 33,
+   "tol_log": 0.01,
+   "worse_items": [
+    "c000 determinate k_z: 0.990 → 0.959",
+    "c021 determinate f rotor_z 139.0 Гц: 0.953 → 0.926",
+    "c028 determinate r: 0.786 → 2.679",
+    "c000 rear_lat k_z: 0.987 → 0.957",
+    "c021 rear_lat f rotor_z 139.0 Гц: 0.953 → 0.926",
+    "c028 rear_lat r: 0.794 → 2.708"
+   ]
+  },
+  "items": [
+   {
+    "case": "c000 determinate",
+    "what": "k_x",
+    "before": 0.9681,
+    "after": 0.9682
+   },
+   {
+    "case": "c000 determinate",
+    "what": "k_y",
+    "before": 0.9882,
+    "after": 0.9884
+   },
+   {
+    "case": "c000 determinate",
+    "what": "k_z",
+    "before": 0.9895,
+    "after": 0.9594
+   },
+   {
+    "case": "c000 determinate",
+    "what": "r",
+    "before": 0.1153,
+    "after": 0.9449
+   },
+   {
+    "case": "c000 determinate",
+    "what": "f x 66.4 Гц",
+    "before": 1.0341,
+    "after": 1.0341
+   },
+   {
+    "case": "c000 determinate",
+    "what": "f z 74.7 Гц",
+    "before": 1.1907,
+    "after": 1.0612
+   },
+   {
+    "case": "c000 determinate",
+    "what": "f rx 105.9 Гц",
+    "before": 0.9972,
+    "after": 0.9972
+   },
+   {
+    "case": "c000 determinate",
+    "what": "f ry 160.7 Гц",
+    "before": 1.2939,
+    "after": 1.2941
+   },
+   {
+    "case": "c000 determinate",
+    "what": "f hot 173.4 Гц",
+    "before": 1.5448,
+    "after": 1.5448
+   },
+   {
+    "case": "c000 determinate",
+    "what": "f hot 207.7 Гц",
+    "before": 1.9962,
+    "after": 1.9962
+   },
+   {
+    "case": "c021 determinate",
+    "what": "k_x",
+    "before": 0.9804,
+    "after": 0.9804
+   },
+   {
+    "case": "c021 determinate",
+    "what": "k_y",
+    "before": 0.9688,
+    "after": 0.9688
+   },
+   {
+    "case": "c021 determinate",
+    "what": "k_z",
+    "before": 0.7298,
+    "after": 1.065
+   },
+   {
+    "case": "c021 determinate",
+    "what": "r",
+    "before": 0.0915,
+    "after": 1.0814
+   },
+   {
+    "case": "c021 determinate",
+    "what": "f x 96.7 Гц",
+    "before": 1.049,
+    "after": 1.049
+   },
+   {
+    "case": "c021 determinate",
+    "what": "f rotor_z 139.0 Гц",
+    "before": 0.9529,
+    "after": 0.9256
+   },
+   {
+    "case": "c021 determinate",
+    "what": "f rx 170.5 Гц",
+    "before": 1.2317,
+    "after": 1.2317
+   },
+   {
+    "case": "c021 determinate",
+    "what": "f hot 252.5 Гц",
+    "before": 1.1944,
+    "after": 1.1944
+   },
+   {
+    "case": "c028 determinate",
+    "what": "k_x",
+    "before": 1.0248,
+    "after": 1.0248
+   },
+   {
+    "case": "c028 determinate",
+    "what": "k_y",
+    "before": 0.6264,
+    "after": 0.6265
+   },
+   {
+    "case": "c028 determinate",
+    "what": "k_z",
+    "before": 1.9168,
+    "after": 0.7665
+   },
+   {
+    "case": "c028 determinate",
+    "what": "r",
+    "before": 0.7861,
+    "after": 2.6792
+   },
+   {
+    "case": "c028 determinate",
+    "what": "f x 18.3 Гц",
+    "before": 1.075,
+    "after": 1.075
+   },
+   {
+    "case": "c028 determinate",
+    "what": "f z 70.2 Гц",
+    "before": 1.7839,
+    "after": 0.8664
+   },
+   {
+    "case": "c028 determinate",
+    "what": "f rx 88.8 Гц",
+    "before": 0.659,
+    "after": 0.659
+   },
+   {
+    "case": "c028 determinate",
+    "what": "f y 108.4 Гц",
+    "before": 1.1208,
+    "after": 1.1208
+   },
+   {
+    "case": "c000 rear_lat",
+    "what": "k_x",
+    "before": 1.1306,
+    "after": 1.1308
+   },
+   {
+    "case": "c000 rear_lat",
+    "what": "k_y",
+    "before": 0.9765,
+    "after": 0.9768
+   },
+   {
+    "case": "c000 rear_lat",
+    "what": "k_z",
+    "before": 0.9871,
+    "after": 0.9571
+   },
+   {
+    "case": "c000 rear_lat",
+    "what": "r",
+    "before": 0.1157,
+    "after": 0.9484
+   },
+   {
+    "case": "c000 rear_lat",
+    "what": "f z 74.5 Гц",
+    "before": 1.1929,
+    "after": 1.0632
+   },
+   {
+    "case": "c000 rear_lat",
+    "what": "f x 94.1 Гц",
+    "before": 1.2093,
+    "after": 1.2094
+   },
+   {
+    "case": "c000 rear_lat",
+    "what": "f rx 106.1 Гц",
+    "before": 0.9953,
+    "after": 0.9954
+   },
+   {
+    "case": "c000 rear_lat",
+    "what": "f hot 172.6 Гц",
+    "before": 1.5522,
+    "after": 1.5522
+   },
+   {
+    "case": "c000 rear_lat",
+    "what": "f hot 207.9 Гц",
+    "before": 1.9938,
+    "after": 1.9938
+   },
+   {
+    "case": "c021 rear_lat",
+    "what": "k_x",
+    "before": 1.2291,
+    "after": 1.2291
+   },
+   {
+    "case": "c021 rear_lat",
+    "what": "k_y",
+    "before": 0.9684,
+    "after": 0.9684
+   },
+   {
+    "case": "c021 rear_lat",
+    "what": "k_z",
+    "before": 0.7297,
+    "after": 1.0648
+   },
+   {
+    "case": "c021 rear_lat",
+    "what": "r",
+    "before": 0.0915,
+    "after": 1.0812
+   },
+   {
+    "case": "c021 rear_lat",
+    "what": "f rotor_z 139.0 Гц",
+    "before": 0.9529,
+    "after": 0.9256
+   },
+   {
+    "case": "c021 rear_lat",
+    "what": "f x 164.1 Гц",
+    "before": 1.3897,
+    "after": 1.3897
+   },
+   {
+    "case": "c021 rear_lat",
+    "what": "f rx 170.8 Гц",
+    "before": 1.2294,
+    "after": 1.2294
+   },
+   {
+    "case": "c021 rear_lat",
+    "what": "f hot 252.9 Гц",
+    "before": 1.1944,
+    "after": 1.1944
+   },
+   {
+    "case": "c021 rear_lat",
+    "what": "f hot 257.5 Гц",
+    "before": 1.6746,
+    "after": 1.6746
+   },
+   {
+    "case": "c028 rear_lat",
+    "what": "k_x",
+    "before": 1.3035,
+    "after": 1.3035
+   },
+   {
+    "case": "c028 rear_lat",
+    "what": "k_y",
+    "before": 0.6103,
+    "after": 0.6104
+   },
+   {
+    "case": "c028 rear_lat",
+    "what": "k_z",
+    "before": 1.9085,
+    "after": 0.7632
+   },
+   {
+    "case": "c028 rear_lat",
+    "what": "r",
+    "before": 0.7945,
+    "after": 2.7078
+   },
+   {
+    "case": "c028 rear_lat",
+    "what": "f x 62.4 Гц",
+    "before": 1.4274,
+    "after": 1.4274
+   },
+   {
+    "case": "c028 rear_lat",
+    "what": "f z 70.2 Гц",
+    "before": 1.7837,
+    "after": 0.8664
+   },
+   {
+    "case": "c028 rear_lat",
+    "what": "f y 112.0 Гц",
+    "before": 1.0852,
+    "after": 1.0853
+   }
+  ]
+ },
+ "cases": [
+  {
+   "tag": "c000",
+   "mounts": "determinate",
+   "variant": "оболочка",
+   "fitted": [
+    "k_rot",
+    "k_case"
+   ],
+   "model": {
+    "k_x": 171203767.09686205,
+    "k_y": 458964931.33619434,
+    "k_z": 172524837.24335766,
+    "r": 0.4163059723011361,
+    "k_rot": 295574100.566891,
+    "k_case": 414418357.4636814
+   },
+   "ccx": {
+    "k_x": 176818322.26819006,
+    "k_y": 464335763.0476027,
+    "k_z": 179822317.56801108,
+    "r": 0.44057402880214064,
+    "k_rot": 321440774.6979824,
+    "k_case": 408154602.43292797
+   },
+   "ratio_model_over_ccx": {
+    "k_x": 0.9682,
+    "k_y": 0.9884,
+    "k_z": 0.9594,
+    "r": 0.9449,
+    "k_rot": 0.9195,
+    "k_case": 1.0153
+   },
+   "mode_pairs": [
+    {
+     "cls": "x",
+     "ccx_f_Hz": 66.37764,
+     "ccx_kind": "двигатель вбок (x)",
+     "cheap_f_Hz": 68.6399310116222,
+     "cheap_kind": "двигатель вбок (x)",
+     "ratio": 1.0341
+    },
+    {
+     "cls": "z",
+     "ccx_f_Hz": 74.65716,
+     "ccx_kind": "двигатель вдоль оси (z)",
+     "cheap_f_Hz": 79.22904183835404,
+     "cheap_kind": "ротор осевая на рамах",
+     "ratio": 1.0612
+    },
+    {
+     "cls": "rx",
+     "ccx_f_Hz": 105.9195,
+     "ccx_kind": "двигатель тангаж (вокруг x)",
+     "cheap_f_Hz": 105.62580125271573,
+     "cheap_kind": "двигатель тангаж (вокруг x)",
+     "ratio": 0.9972
+    },
+    {
+     "cls": "ry",
+     "ccx_f_Hz": 160.7106,
+     "ccx_kind": "двигатель рыскание (вокруг y)",
+     "cheap_f_Hz": 207.9713788065838,
+     "cheap_kind": "двигатель рыскание (вокруг y)",
+     "ratio": 1.2941
+    },
+    {
+     "cls": "hot",
+     "ccx_f_Hz": 173.4465,
+     "ccx_kind": "горячая часть на клетке",
+     "cheap_f_Hz": 267.9366187175774,
+     "cheap_kind": "горячая часть на клетке (верт.)",
+     "ratio": 1.5448
+    },
+    {
+     "cls": "hot",
+     "ccx_f_Hz": 207.6662,
+     "ccx_kind": "горячая часть на клетке",
+     "cheap_f_Hz": 414.5476569194268,
+     "cheap_kind": "горячая часть на клетке (кручение)",
+     "ratio": 1.9962
+    }
+   ]
+  },
+  {
+   "tag": "c021",
+   "mounts": "determinate",
+   "variant": "оболочка",
+   "fitted": [
+    "k_rot",
+    "k_case"
+   ],
+   "model": {
+    "k_x": 632641375.2526103,
+    "k_y": 2582424602.4769673,
+    "k_z": 576137249.2246872,
+    "r": 0.3631693214672839,
+    "k_rot": 904694557.9822426,
+    "k_case": 1586414972.7652268
+   },
+   "ccx": {
+    "k_x": 645307421.2289364,
+    "k_y": 2665513032.626146,
+    "k_z": 540974050.827217,
+    "r": 0.3358198123631505,
+    "k_rot": 814498927.997236,
+    "k_case": 1610905702.73506
+   },
+   "ratio_model_over_ccx": {
+    "k_x": 0.9804,
+    "k_y": 0.9688,
+    "k_z": 1.065,
+    "r": 1.0814,
+    "k_rot": 1.1107,
+    "k_case": 0.9848
+   },
+   "mode_pairs": [
+    {
+     "cls": "x",
+     "ccx_f_Hz": 96.6729,
+     "ccx_kind": "двигатель вбок (x)",
+     "cheap_f_Hz": 101.4096593602085,
+     "cheap_kind": "двигатель вбок (x)",
+     "ratio": 1.049
+    },
+    {
+     "cls": "rotor_z",
+     "ccx_f_Hz": 138.9791,
+     "ccx_kind": "ротор осевая",
+     "cheap_f_Hz": 128.63476232245543,
+     "cheap_kind": "ротор осевая на рамах",
+     "ratio": 0.9256
+    },
+    {
+     "cls": "rx",
+     "ccx_f_Hz": 170.4671,
+     "ccx_kind": "двигатель тангаж (вокруг x)",
+     "cheap_f_Hz": 209.96266981780084,
+     "cheap_kind": "двигатель тангаж (вокруг x)",
+     "ratio": 1.2317
+    },
+    {
+     "cls": "case",
+     "ccx_f_Hz": 235.5071,
+     "ccx_kind": "корпус изгиб (n = 1)",
+     "cheap_f_Hz": null,
+     "cheap_kind": null,
+     "ratio": null
+    },
+    {
+     "cls": "hot",
+     "ccx_f_Hz": 252.5023,
+     "ccx_kind": "горячая часть на клетке",
+     "cheap_f_Hz": 301.5809816890802,
+     "cheap_kind": "горячая часть на клетке (бок.)",
+     "ratio": 1.1944
+    },
+    {
+     "cls": "case",
+     "ccx_f_Hz": 280.2795,
+     "ccx_kind": "оболочка n ≥ 2",
+     "cheap_f_Hz": null,
+     "cheap_kind": null,
+     "ratio": null
+    }
+   ]
+  },
+  {
+   "tag": "c028",
+   "mounts": "determinate",
+   "variant": "картридж",
+   "fitted": [],
+   "model": {
+    "k_x": 17577645.13084407,
+    "k_y": 283655498.9822279,
+    "k_z": 151938414.55520052,
+    "r": 0.7902612997674858,
+    "k_rot": 724417641.5070904,
+    "k_case": 192263514.10590968
+   },
+   "ccx": {
+    "k_x": 17152819.01005764,
+    "k_y": 452791299.88684744,
+    "k_z": 198222125.9303184,
+    "r": 0.2949608664923435,
+    "k_rot": 281150529.8211447,
+    "k_case": 672028558.5256232
+   },
+   "ratio_model_over_ccx": {
+    "k_x": 1.0248,
+    "k_y": 0.6265,
+    "k_z": 0.7665,
+    "r": 2.6792,
+    "k_rot": 2.5766,
+    "k_case": 0.2861
+   },
+   "mode_pairs": [
+    {
+     "cls": "x",
+     "ccx_f_Hz": 18.26258,
+     "ccx_kind": "двигатель вбок (x)",
+     "cheap_f_Hz": 19.631634561502782,
+     "cheap_kind": "двигатель вбок (x)",
+     "ratio": 1.075
+    },
+    {
+     "cls": "z",
+     "ccx_f_Hz": 70.19414,
+     "ccx_kind": "картридж вдоль оси (n = 0)",
+     "cheap_f_Hz": 60.81941877308218,
+     "cheap_kind": "ротор осевая на рамах",
+     "ratio": 0.8664
+    },
+    {
+     "cls": "rx",
+     "ccx_f_Hz": 88.80572,
+     "ccx_kind": "двигатель тангаж (вокруг x)",
+     "cheap_f_Hz": 58.51927137700323,
+     "cheap_kind": "двигатель тангаж (вокруг x)",
+     "ratio": 0.659
+    },
+    {
+     "cls": "rotor_z",
+     "ccx_f_Hz": 95.49437,
+     "ccx_kind": "ротор осевая",
+     "cheap_f_Hz": null,
+     "cheap_kind": null,
+     "ratio": null
+    },
+    {
+     "cls": "y",
+     "ccx_f_Hz": 108.4116,
+     "ccx_kind": "двигатель вертикально (y)",
+     "cheap_f_Hz": 121.51062480815112,
+     "cheap_kind": "двигатель вертикально (y)",
+     "ratio": 1.1208
+    },
+    {
+     "cls": "rz",
+     "ccx_f_Hz": 126.9634,
+     "ccx_kind": "двигатель крен (вокруг оси)",
+     "cheap_f_Hz": null,
+     "cheap_kind": null,
+     "ratio": null
+    }
+   ]
+  },
+  {
+   "tag": "c000",
+   "mounts": "rear_lat",
+   "variant": "оболочка",
+   "fitted": [],
+   "model": {
+    "k_x": 385266776.13933325,
+    "k_y": 458964931.33619434,
+    "k_z": 172524837.24335766,
+    "r": 0.4163059723011361,
+    "k_rot": 295574100.566891,
+    "k_case": 414418357.4636814
+   },
+   "ccx": {
+    "k_x": 340697335.9001471,
+    "k_y": 469878000.87585264,
+    "k_z": 180252151.12917155,
+    "r": 0.4389704069228362,
+    "k_rot": 321288134.09024525,
+    "k_case": 410624835.49342525
+   },
+   "ratio_model_over_ccx": {
+    "k_x": 1.1308,
+    "k_y": 0.9768,
+    "k_z": 0.9571,
+    "r": 0.9484,
+    "k_rot": 0.92,
+    "k_case": 1.0092
+   },
+   "mode_pairs": [
+    {
+     "cls": "z",
+     "ccx_f_Hz": 74.51923,
+     "ccx_kind": "двигатель вдоль оси (z)",
+     "cheap_f_Hz": 79.22904183835404,
+     "cheap_kind": "ротор осевая на рамах",
+     "ratio": 1.0632
+    },
+    {
+     "cls": "x",
+     "ccx_f_Hz": 94.05625,
+     "ccx_kind": "двигатель вбок (x)",
+     "cheap_f_Hz": 113.75345451950865,
+     "cheap_kind": "двигатель вбок (x)",
+     "ratio": 1.2094
+    },
+    {
+     "cls": "rx",
+     "ccx_f_Hz": 106.1179,
+     "ccx_kind": "двигатель тангаж (вокруг x)",
+     "cheap_f_Hz": 105.62580125271573,
+     "cheap_kind": "двигатель тангаж (вокруг x)",
+     "ratio": 0.9954
+    },
+    {
+     "cls": "hot",
+     "ccx_f_Hz": 172.6189,
+     "ccx_kind": "горячая часть на клетке",
+     "cheap_f_Hz": 267.9366187175774,
+     "cheap_kind": "горячая часть на клетке (верт.)",
+     "ratio": 1.5522
+    },
+    {
+     "cls": "other",
+     "ccx_f_Hz": 186.6621,
+     "ccx_kind": "смешанная",
+     "cheap_f_Hz": null,
+     "cheap_kind": null,
+     "ratio": null
+    },
+    {
+     "cls": "hot",
+     "ccx_f_Hz": 207.916,
+     "ccx_kind": "горячая часть на клетке",
+     "cheap_f_Hz": 414.5476569194268,
+     "cheap_kind": "горячая часть на клетке (кручение)",
+     "ratio": 1.9938
+    }
+   ]
+  },
+  {
+   "tag": "c021",
+   "mounts": "rear_lat",
+   "variant": "оболочка",
+   "fitted": [],
+   "model": {
+    "k_x": 2174194515.970529,
+    "k_y": 2582424602.4769673,
+    "k_z": 576137249.2246872,
+    "r": 0.3631693214672839,
+    "k_rot": 904694557.9822426,
+    "k_case": 1586414972.7652268
+   },
+   "ccx": {
+    "k_x": 1768981771.4388871,
+    "k_y": 2666558582.158803,
+    "k_z": 541074595.7902231,
+    "r": 0.3358821193242627,
+    "k_rot": 814726739.8367318,
+    "k_case": 1610906221.738664
+   },
+   "ratio_model_over_ccx": {
+    "k_x": 1.2291,
+    "k_y": 0.9684,
+    "k_z": 1.0648,
+    "r": 1.0812,
+    "k_rot": 1.1104,
+    "k_case": 0.9848
+   },
+   "mode_pairs": [
+    {
+     "cls": "rotor_z",
+     "ccx_f_Hz": 138.9712,
+     "ccx_kind": "ротор осевая",
+     "cheap_f_Hz": 128.63476232245543,
+     "cheap_kind": "ротор осевая на рамах",
+     "ratio": 0.9256
+    },
+    {
+     "cls": "x",
+     "ccx_f_Hz": 164.1181,
+     "ccx_kind": "двигатель вбок (x)",
+     "cheap_f_Hz": 228.06897135111495,
+     "cheap_kind": "двигатель вбок (x)",
+     "ratio": 1.3897
+    },
+    {
+     "cls": "rx",
+     "ccx_f_Hz": 170.7905,
+     "ccx_kind": "двигатель тангаж (вокруг x)",
+     "cheap_f_Hz": 209.96266981780084,
+     "cheap_kind": "двигатель тангаж (вокруг x)",
+     "ratio": 1.2294
+    },
+    {
+     "cls": "hot",
+     "ccx_f_Hz": 252.9121,
+     "ccx_kind": "горячая часть на клетке",
+     "cheap_f_Hz": 302.0749868365627,
+     "cheap_kind": "горячая часть на клетке (бок.)",
+     "ratio": 1.1944
+    },
+    {
+     "cls": "hot",
+     "ccx_f_Hz": 257.471,
+     "ccx_kind": "горячая часть на клетке",
+     "cheap_f_Hz": 431.15555876200943,
+     "cheap_kind": "горячая часть на клетке (кручение)",
+     "ratio": 1.6746
+    },
+    {
+     "cls": "case",
+     "ccx_f_Hz": 287.3516,
+     "ccx_kind": "корпус осесимметричная (n = 0)",
+     "cheap_f_Hz": null,
+     "cheap_kind": null,
+     "ratio": null
+    }
+   ]
+  },
+  {
+   "tag": "c028",
+   "mounts": "rear_lat",
+   "variant": "картридж",
+   "fitted": [],
+   "model": {
+    "k_x": 269850285.18218166,
+    "k_y": 283655498.9822279,
+    "k_z": 151938414.55520052,
+    "r": 0.7902612997674858,
+    "k_rot": 724417641.5070904,
+    "k_case": 192263514.10590968
+   },
+   "ccx": {
+    "k_x": 207012228.72988164,
+    "k_y": 464741459.6785662,
+    "k_z": 199084608.9679653,
+    "r": 0.2918433044859735,
+    "k_rot": 281130730.2876755,
+    "k_case": 682162673.9685359
+   },
+   "ratio_model_over_ccx": {
+    "k_x": 1.3035,
+    "k_y": 0.6104,
+    "k_z": 0.7632,
+    "r": 2.7078,
+    "k_rot": 2.5768,
+    "k_case": 0.2818
+   },
+   "mode_pairs": [
+    {
+     "cls": "x",
+     "ccx_f_Hz": 62.37532,
+     "ccx_kind": "двигатель вбок (x)",
+     "cheap_f_Hz": 89.03680478903834,
+     "cheap_kind": "двигатель вбок (x)",
+     "ratio": 1.4274
+    },
+    {
+     "cls": "z",
+     "ccx_f_Hz": 70.20012,
+     "ccx_kind": "картридж вдоль оси (n = 0)",
+     "cheap_f_Hz": 60.81941877308218,
+     "cheap_kind": "ротор осевая на рамах",
+     "ratio": 0.8664
+    },
+    {
+     "cls": "case",
+     "ccx_f_Hz": 89.39708,
+     "ccx_kind": "корпус изгиб (n = 1)",
+     "cheap_f_Hz": null,
+     "cheap_kind": null,
+     "ratio": null
+    },
+    {
+     "cls": "rotor_z",
+     "ccx_f_Hz": 96.00668,
+     "ccx_kind": "ротор осевая",
+     "cheap_f_Hz": null,
+     "cheap_kind": null,
+     "ratio": null
+    },
+    {
+     "cls": "y",
+     "ccx_f_Hz": 111.9646,
+     "ccx_kind": "двигатель вертикально (y)",
+     "cheap_f_Hz": 121.51062480815112,
+     "cheap_kind": "двигатель вертикально (y)",
+     "ratio": 1.0853
+    },
+    {
+     "cls": "case",
+     "ccx_f_Hz": 133.8401,
+     "ccx_kind": "картридж изгиб (n = 1)",
+     "cheap_f_Hz": null,
+     "cheap_kind": null,
+     "ratio": null
+    }
+   ]
+  }
+ ]
+}

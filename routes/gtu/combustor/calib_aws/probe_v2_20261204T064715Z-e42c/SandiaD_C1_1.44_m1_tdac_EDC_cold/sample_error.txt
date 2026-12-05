@@ -1,0 +1,30 @@
+99-    From Foam::IOobjectList Foam::sampledSets::preCheckFields(unsigned int)
+100-    in file sampledSet/sampledSets/sampledSets.C at line 216
+101-    
+102:Cannot find registered field matching 
+103-14
+104-(
+105-T
+106-CO
+107-CO2
+108-H2
+109-H2O
+110-N2
+111-O2
+112-OH
+113-CH4
+114-NO
+--
+180-    From Foam::IOobjectList Foam::sampledSets::preCheckFields(unsigned int)
+181-    in file sampledSet/sampledSets/sampledSets.C at line 216
+182-    
+183:Cannot find registered field matching 
+184-14
+185-(
+186-T
+187-CO
+188-CO2
+189-H2
+190-H2O
+191-N2
+192-O2

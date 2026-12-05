@@ -1,0 +1,522 @@
+{
+ "about": "Сеточная сходимость coarse -> medium на победителе SU2 v3 (grid_medium.py merge): дисбаланс расхода, π, η и расход по уровням, наблюдаемый порядок дисбаланса, вердикт по GRID_RULE",
+ "setup": "routes/gtu/platform/su2/su2_v3_verdict.json",
+ "setup_sha256": "bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37",
+ "combo": "c06",
+ "ref_7edd": "routes/gtu/platform/su2/aws/su2_factorial_v3_20261204T031346Z-7edd.json",
+ "rule": {
+  "r": "r = (N_medium / N_coarse)^(1/3), N — узлы сеток (Celik и др., 2008, J. Fluids Eng. 130: h = (V/N)^(1/3)); вердикт — на всём диапазоне r по областям (r_measures: узлы, тетраэдры, стенка ^(1/2), шаг слоя у стенки и на его границе): grid_error — p >= p_confirm при наибольшем r, not_grid_error — p < p_refute при наименьшем",
+  "r_min": 1.3,
+  "p_formal": 1.0,
+  "p_confirm": 0.5,
+  "p_refute": 0.2,
+  "gci_fs": 3.0,
+  "bc_rel_tol": 1e-06,
+  "repeat_rel_tol": 0.001,
+  "info_abs_imb": 0.005,
+  "info_ratio": 0.5,
+  "sign_floor": 0.001
+ },
+ "expected": [
+  "kv3_stage1",
+  "core130"
+ ],
+ "missing": [],
+ "problems": [],
+ "wheels": {
+  "kv3_stage1": {
+   "dir": "routes/gtu/platform/aws/runs/20261204T184603Z-8bd7/su2-med-kv3",
+   "error": null,
+   "setup_sha256": "bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37",
+   "env_su2_md5": "767639832a11fee6f13a98f40e3da82b",
+   "points": {
+    "coarse": {
+     "np": 8,
+     "mesh": {
+      "mesh": "bl_coarse",
+      "level": "coarse",
+      "NPOIN": 503667,
+      "NELEM": 1394671,
+      "md5": "1cf0922460cb9d598ab297ad7916105c",
+      "tet_nodes": 135777,
+      "wall_nodes": 24526,
+      "prisms": 717045,
+      "tets": 677626,
+      "build": {
+       "kind": "bl",
+       "level": "coarse",
+       "impeller_level": "coarse",
+       "h0_b2": 0.3333333333333333,
+       "hb_b2": 0.14285714285714285,
+       "h1": 1e-05,
+       "growth": 1.2,
+       "layers": 15,
+       "thickness_m": 0.0007203510787293181,
+       "gap": 0.0,
+       "walls": "blade,hub"
+      },
+      "first_layer_median_yplus": 11.231189895896946
+     },
+     "verdict_v31": "success",
+     "failed_v31": [],
+     "pr_tt": 3.0816120938118514,
+     "eta_tt": 0.7265662756628833,
+     "PRTT_su2": 3.07999358,
+     "TotTotEff_su2": 74.42693902,
+     "imbalance_mean": 0.005158926904093839,
+     "imbalance_signed_last": -0.00515915554114993,
+     "m_in_passage": 1.425454988,
+     "m_out_passage": -1.432809132,
+     "rho_last": -10.00130235,
+     "iters_total": 7302,
+     "seconds_total": 7025.2,
+     "C_us": 15.281407396173446,
+     "p_out_Pa": 253649.05404883774,
+     "digest": "5dca77aa93f21d3078e4e63970b4ac7b719f8deadb3b8aba659e3924d54ae0e8",
+     "su2_cfd_md5": "767639832a11fee6f13a98f40e3da82b"
+    },
+    "medium": {
+     "np": 53,
+     "mesh": {
+      "mesh": "bl_medium",
+      "level": "medium",
+      "NPOIN": 2190229,
+      "NELEM": 6363831,
+      "md5": "b1407f1273f52c9db7a2039ffd14c15d",
+      "tet_nodes": 589813,
+      "wall_nodes": 66684,
+      "prisms": 3150192,
+      "tets": 3213639,
+      "build": {
+       "kind": "bl",
+       "level": "medium",
+       "impeller_level": "medium",
+       "h0_b2": 0.2,
+       "hb_b2": 0.08333333333333333,
+       "h1": 6.034858955620805e-06,
+       "growth": 1.120697179112416,
+       "layers": 24,
+       "thickness_m": 0.0007203510787293194,
+       "gap": 0.0,
+       "walls": "blade,hub",
+       "r_layer": 1.6570395552800956,
+       "r_tet_size": {
+        "h0": 1.6666666666666665,
+        "hb": 1.7142857142857142,
+        "mean": 1.6903085094570331
+       },
+       "layer_rule": "refine_layer(слой coarse, r_tet_size.mean)"
+      },
+      "first_layer_median_yplus": 6.77749637813508
+     },
+     "verdict_v31": "success",
+     "failed_v31": [],
+     "pr_tt": 3.107582934053792,
+     "eta_tt": 0.7339776004629505,
+     "PRTT_su2": 3.105278097,
+     "TotTotEff_su2": 75.09352569,
+     "imbalance_mean": 0.003119788808830892,
+     "imbalance_signed_last": -0.0031126418270767103,
+     "m_in_passage": 1.424579263,
+     "m_out_passage": -1.429013468,
+     "rho_last": -10.00043044,
+     "iters_total": 8849,
+     "seconds_total": 7741.7,
+     "C_us": 21.17037190249802,
+     "p_out_Pa": 253649.05404883774,
+     "digest": "24cbf27a44e6525aa597a5467955edc462c6d561729ff5fda53d53bfe57e606e",
+     "su2_cfd_md5": "767639832a11fee6f13a98f40e3da82b"
+    }
+   },
+   "compare": {
+    "levels": [
+     "coarse",
+     "medium"
+    ],
+    "rule": {
+     "r_min": 1.3,
+     "p_formal": 1.0,
+     "p_confirm": 0.5,
+     "p_refute": 0.2,
+     "sign_floor": 0.001
+    },
+    "nodes": {
+     "coarse": 503667,
+     "medium": 2190229,
+     "ratio": 4.348565619744791,
+     "r": 1.632232456063179,
+     "r_tet": 1.6316589116456222
+    },
+    "r": {
+     "measures": {
+      "nodes": 1.632232456063179,
+      "tet_nodes": 1.6316589116456222,
+      "wall_nodes": 1.6489119272758574,
+      "layer_wall": 1.6570395552800956,
+      "layer_top": 1.6570395552800958
+     },
+     "lo": 1.6316589116456222,
+     "hi": 1.6570395552800958,
+     "headline": "nodes"
+    },
+    "same_bc": {
+     "ok": true,
+     "p_out_rel": 0.0,
+     "omega_rel": 0.0
+    },
+    "converged": {
+     "coarse": {
+      "ok": true,
+      "not_met": [],
+      "verdict_v31": "success"
+     },
+     "medium": {
+      "ok": true,
+      "not_met": [],
+      "verdict_v31": "success"
+     }
+    },
+    "imbalance": {
+     "coarse": 0.005158926904093839,
+     "medium": 0.003119788808830892,
+     "signed_last": {
+      "coarse": -0.00515915554114993,
+      "medium": -0.0031126418270767103
+     },
+     "ratio": 0.6047359977818644,
+     "p_observed": 1.0265631916914788,
+     "p_range": [
+      0.9959025887576859,
+      1.0273000909061458
+     ],
+     "same_sign": true,
+     "sign_flip": false,
+     "ratio_expected_p1": 0.6126578333161713,
+     "ratio_expected_p1_range": [
+      0.6034858955620803,
+      0.6128731886687288
+     ],
+     "ratio_confirm_max": 0.7768435463863238,
+     "ratio_refute_min": 0.9067219400787538,
+     "info_medium_le_0p5pct": true,
+     "info_reduction_ge_2x": false
+    },
+    "quantities": {
+     "pr_tt": {
+      "coarse": 3.0816120938118514,
+      "medium": 3.107582934053792,
+      "rel_change_medium_vs_coarse": 0.008427679880310781,
+      "gci_medium_rel": 0.03969190104739902
+     },
+     "eta_tt": {
+      "coarse": 0.7265662756628833,
+      "medium": 0.7339776004629505,
+      "rel_change_medium_vs_coarse": 0.010200480050227204,
+      "gci_medium_rel": 0.047956962428340875,
+      "delta_pp": 0.7411324800067121
+     },
+     "m_in_passage": {
+      "coarse": 1.425454988,
+      "medium": 1.424579263,
+      "rel_change_medium_vs_coarse": -0.000614347704678272,
+      "gci_medium_rel": 0.00291957581121065
+     },
+     "PRTT_su2": {
+      "coarse": 3.07999358,
+      "medium": 3.105278097,
+      "rel_change_medium_vs_coarse": 0.008209275877776272,
+      "gci_medium_rel": 0.03867165769565676
+     },
+     "TotTotEff_su2": {
+      "coarse": 74.42693902,
+      "medium": 75.09352569,
+      "rel_change_medium_vs_coarse": 0.008956255339493081,
+      "gci_medium_rel": 0.042159238366670425,
+      "delta_pp": 0.6665866700000009
+     }
+    },
+    "verdict": "grid_error",
+    "reasons": [],
+    "notes": []
+   },
+   "compare_matches_pack": true,
+   "coarse_vs_7edd": {
+    "checked": true,
+    "ref_label": "c06_kv3_r1",
+    "np_same": true,
+    "nodes_same": true,
+    "iters": [
+     7302,
+     7302
+    ],
+    "rel_diff": {
+     "pr_tt": 0.0,
+     "eta_tt": 0.0,
+     "m_in_passage": 0.0,
+     "imbalance_mean": 0.0
+    },
+    "identical": true,
+    "within_tol": true
+   }
+  },
+  "core130": {
+   "dir": "routes/gtu/platform/aws/runs/20261204T184603Z-8bd7/su2-med-c130",
+   "error": null,
+   "setup_sha256": "bb34bd83241d3dd2048de265f1114f1962eeb67847bd72d7f0e1375d8772eb37",
+   "env_su2_md5": "767639832a11fee6f13a98f40e3da82b",
+   "points": {
+    "coarse": {
+     "np": 8,
+     "mesh": {
+      "mesh": "bl_coarse",
+      "level": "coarse",
+      "NPOIN": 214575,
+      "NELEM": 558953,
+      "md5": "f4ac7c849c6c285be6cdd318b7c61dfa",
+      "tet_nodes": 49965,
+      "wall_nodes": 10974,
+      "prisms": 320190,
+      "tets": 238763,
+      "build": {
+       "kind": "bl",
+       "level": "coarse",
+       "impeller_level": "coarse",
+       "h0_b2": 0.3333333333333333,
+       "hb_b2": 0.14285714285714285,
+       "h1": 1e-05,
+       "growth": 1.2,
+       "layers": 15,
+       "thickness_m": 0.0007203510787293181,
+       "gap": 0.0,
+       "walls": "blade,hub"
+      },
+      "first_layer_median_yplus": 10.086398129589735
+     },
+     "verdict_v31": "success",
+     "failed_v31": [],
+     "pr_tt": 2.9147968634060946,
+     "eta_tt": 0.6572042210789026,
+     "PRTT_su2": 2.914789071,
+     "TotTotEff_su2": 68.53282462,
+     "imbalance_mean": 0.009570345467879077,
+     "imbalance_signed_last": -0.009568988980779545,
+     "m_in_passage": 1.098557018,
+     "m_out_passage": -1.109069098,
+     "rho_last": -10.00040868,
+     "iters_total": 4389,
+     "seconds_total": 1716.3,
+     "C_us": 14.57936092495227,
+     "p_out_Pa": 233570.44321070702,
+     "digest": "13795ab04928c8f7d780537c9e16ed05b5fee2f446f48aa7a987cfdfb9f55c69",
+     "su2_cfd_md5": "767639832a11fee6f13a98f40e3da82b"
+    },
+    "medium": {
+     "np": 53,
+     "mesh": {
+      "mesh": "bl_medium",
+      "level": "medium",
+      "NPOIN": 796153,
+      "NELEM": 2202182,
+      "md5": "549799a283902079ae8f32d2e9c235c3",
+      "tet_nodes": 192745,
+      "wall_nodes": 25142,
+      "prisms": 1183032,
+      "tets": 1019150,
+      "build": {
+       "kind": "bl",
+       "level": "medium",
+       "impeller_level": "medium",
+       "h0_b2": 0.2,
+       "hb_b2": 0.08333333333333333,
+       "h1": 6.034858955620805e-06,
+       "growth": 1.120697179112416,
+       "layers": 24,
+       "thickness_m": 0.0007203510787293194,
+       "gap": 0.0,
+       "walls": "blade,hub",
+       "r_layer": 1.6570395552800956,
+       "r_tet_size": {
+        "h0": 1.6666666666666665,
+        "hb": 1.7142857142857142,
+        "mean": 1.6903085094570331
+       },
+       "layer_rule": "refine_layer(слой coarse, r_tet_size.mean)"
+      },
+      "first_layer_median_yplus": 6.085871228013463
+     },
+     "verdict_v31": "success",
+     "failed_v31": [],
+     "pr_tt": 2.9785067782528967,
+     "eta_tt": 0.6753780730201132,
+     "PRTT_su2": 2.976031761,
+     "TotTotEff_su2": 70.12424859,
+     "imbalance_mean": 0.005747327527799431,
+     "imbalance_signed_last": -0.005749248674874763,
+     "m_in_passage": 1.098463531,
+     "m_out_passage": -1.104778871,
+     "rho_last": -10.00049554,
+     "iters_total": 8820,
+     "seconds_total": 2455.6,
+     "C_us": 18.53396648115753,
+     "p_out_Pa": 233570.44321070702,
+     "digest": "79257ecf981d5776de01e83b8072376db52d5a90ef1405651fe25d3f39f21e61",
+     "su2_cfd_md5": "767639832a11fee6f13a98f40e3da82b"
+    }
+   },
+   "compare": {
+    "levels": [
+     "coarse",
+     "medium"
+    ],
+    "rule": {
+     "r_min": 1.3,
+     "p_formal": 1.0,
+     "p_confirm": 0.5,
+     "p_refute": 0.2,
+     "sign_floor": 0.001
+    },
+    "nodes": {
+     "coarse": 214575,
+     "medium": 796153,
+     "ratio": 3.710371664919026,
+     "r": 1.548124219250177,
+     "r_tet": 1.5683358731719208
+    },
+    "r": {
+     "measures": {
+      "nodes": 1.548124219250177,
+      "tet_nodes": 1.5683358731719208,
+      "wall_nodes": 1.5136220058037726,
+      "layer_wall": 1.6570395552800956,
+      "layer_top": 1.6570395552800958
+     },
+     "lo": 1.5136220058037726,
+     "hi": 1.6570395552800958,
+     "headline": "nodes"
+    },
+    "same_bc": {
+     "ok": true,
+     "p_out_rel": 0.0,
+     "omega_rel": 0.0
+    },
+    "converged": {
+     "coarse": {
+      "ok": true,
+      "not_met": [],
+      "verdict_v31": "success"
+     },
+     "medium": {
+      "ok": true,
+      "not_met": [],
+      "verdict_v31": "success"
+     }
+    },
+    "imbalance": {
+     "coarse": 0.009570345467879077,
+     "medium": 0.005747327527799431,
+     "signed_last": {
+      "coarse": -0.009568988980779545,
+      "medium": -0.005749248674874763
+     },
+     "ratio": 0.6005350117285911,
+     "p_observed": 1.1667802672050764,
+     "p_range": [
+      1.0097057595682466,
+      1.2302234508968015
+     ],
+     "same_sign": true,
+     "sign_flip": false,
+     "ratio_expected_p1": 0.64594299834954,
+     "ratio_expected_p1_range": [
+      0.6034858955620803,
+      0.6606669275193142
+     ],
+     "ratio_confirm_max": 0.7768435463863238,
+     "ratio_refute_min": 0.920442182194789,
+     "info_medium_le_0p5pct": false,
+     "info_reduction_ge_2x": false
+    },
+    "quantities": {
+     "pr_tt": {
+      "coarse": 2.9147968634060946,
+      "medium": 2.9785067782528967,
+      "rel_change_medium_vs_coarse": 0.021857411625026142,
+      "gci_medium_rel": 0.12493555892136227
+     },
+     "eta_tt": {
+      "coarse": 0.6572042210789026,
+      "medium": 0.6753780730201132,
+      "rel_change_medium_vs_coarse": 0.02765327938913018,
+      "gci_medium_rel": 0.15717289810794635,
+      "delta_pp": 1.8173851941210573
+     },
+     "m_in_passage": {
+      "coarse": 1.098557018,
+      "medium": 1.098463531,
+      "rel_change_medium_vs_coarse": -8.509981591142429e-05,
+      "gci_medium_rel": 0.0004970993700313774
+     },
+     "PRTT_su2": {
+      "coarse": 2.914789071,
+      "medium": 2.976031761,
+      "rel_change_medium_vs_coarse": 0.021011019496854792,
+      "gci_medium_rel": 0.12019719384005123
+     },
+     "TotTotEff_su2": {
+      "coarse": 68.53282462,
+      "medium": 70.12424859,
+      "rel_change_medium_vs_coarse": 0.023221339246180247,
+      "gci_medium_rel": 0.13255475356871085,
+      "delta_pp": 1.591423969999994
+     }
+    },
+    "verdict": "grid_error",
+    "reasons": [],
+    "notes": []
+   },
+   "compare_matches_pack": true,
+   "coarse_vs_7edd": {
+    "checked": true,
+    "ref_label": "c06_c130_r1",
+    "np_same": true,
+    "nodes_same": true,
+    "iters": [
+     4389,
+     4389
+    ],
+    "rel_diff": {
+     "pr_tt": 0.0,
+     "eta_tt": 0.0,
+     "m_in_passage": 0.0,
+     "imbalance_mean": 0.0
+    },
+    "identical": true,
+    "within_tol": true
+   }
+  }
+ },
+ "verdict": "grid_error",
+ "per_wheel": {
+  "kv3_stage1": "grid_error",
+  "core130": "grid_error"
+ },
+ "then": "дисбаланс убывает со сгущением как погрешность сетки первого порядка: порог v3.1 1,5 % на coarse обоснован как погрешность расхода точки; числа L3 на coarse несут её (дисбаланс coarse и GCI — в итоге); постановка не под подозрением",
+ "passed": true,
+ "note": "числа — оценка модели (RANS одного канала, первый порядок, без зазора, одна точка 0,75)",
+ "report": [
+  "вердикт: grid_error (kv3_stage1 grid_error, core130 grid_error)",
+  "дальше: дисбаланс убывает со сгущением как погрешность сетки первого порядка: порог v3.1 1,5 % на coarse обоснован как погрешность расхода точки; числа L3 на coarse несут её (дисбаланс coarse и GCI — в итоге); постановка не под подозрением",
+  "core130: узлов 214575 -> 796153 (r по узлам 1.548, по областям 1.514–1.657); вердикт grid_error",
+  "  дисбаланс, %: 0.957 -> 0.5747; отношение 0.601 (p 1.17, по областям 1.01–1.23; при p = 1 ожидалось 0.646; grid_error — отношение <= 0.777, not_grid_error — > 0.920)",
+  "  π_tt: 2.9148 -> 2.9785 (+2.186 %; GCI medium 12.49 %)",
+  "  η_tt: 0.6572 -> 0.67538 (+1.817 п. п.; GCI medium 15.72 %)",
+  "  расход канала, кг/с: 1.0986 -> 1.0985 (-0.009 %; GCI medium 0.05 %)",
+  "  coarse-повтор против 7edd c06_c130_r1: итерации [4389, 4389], побитно True, π и η в 0,1 % True",
+  "kv3_stage1: узлов 503667 -> 2190229 (r по узлам 1.632, по областям 1.632–1.657); вердикт grid_error",
+  "  дисбаланс, %: 0.5159 -> 0.312; отношение 0.605 (p 1.03, по областям 1.00–1.03; при p = 1 ожидалось 0.613; grid_error — отношение <= 0.777, not_grid_error — > 0.907)",
+  "  π_tt: 3.0816 -> 3.1076 (+0.843 %; GCI medium 3.97 %)",
+  "  η_tt: 0.72657 -> 0.73398 (+0.741 п. п.; GCI medium 4.80 %)",
+  "  расход канала, кг/с: 1.4255 -> 1.4246 (-0.061 %; GCI medium 0.29 %)",
+  "  coarse-повтор против 7edd c06_kv3_r1: итерации [7302, 7302], побитно True, π и η в 0,1 % True"
+ ]
+}

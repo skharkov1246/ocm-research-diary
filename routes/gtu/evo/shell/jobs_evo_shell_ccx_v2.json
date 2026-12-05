@@ -1,0 +1,165 @@
+{
+ "_comment": "Пакеты проверки CalculiX v2 семейства routes/gtu/evo/shell (план исправлений 03.12.2026, разд. 5; решения владельца 03.12.2026: полосы ±15 %, схема опор rear_lat по умолчанию). Раннер берёт только defaults и jobs. Случаи — verify_ccx_v2.json (пакеты 1–2) и verify_ccx_v2_mesh.json (пакет 3). Перед прогоном закоммитить routes/gtu/evo в ветку прогона. Сгенерировано make_jobs_evo_shell.py --write; правки — в нём.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 80
+ },
+ "jobs": [
+  {
+   "name": "evo-shell-ccx2-p00",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 0 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p01",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 1 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p02",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 2 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p03",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 3 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p04",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 4 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p05",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 5 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p06",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 6 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p07",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 7 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p08",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 8 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p09",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 9 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p10",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 10 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-p11",
+   "max_min": 88,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2.json --part 11 --n-parts 12 --workers 6 --threads 10 --mesh fine --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  }
+ ],
+ "packs": {
+  "1": "144 = 48 системных случаев verify_elites.json × 3 схемы опор ['rear_lat', 'determinate', 'both_x']; картридж — прежняя конструкция (legacy); статика k_x, k_y; подписи мод по энергии; балки по наборам",
+  "2": "72 = 24 случая картриджа × 3 схемы, cartridge sleeve",
+  "3": "НЕ ЗАПИСАН: в shell_ccx.MESH нет сетки 180 × 360"
+ },
+ "partition": {
+  "n_parts": 12,
+  "rule": "случай k пакетов 1–2 → часть k mod N; случай j пакета 3 → часть j mod N (одно разбиение)"
+ },
+ "estimate": {
+  "machine_h_low": 2.6,
+  "machine_h_scaled": 12.08,
+  "usd_low": 3.72,
+  "usd_scaled": 17.27,
+  "compute_machine_h_low": 1.4,
+  "t_case_s": 140.0,
+  "modes_past": 12,
+  "n_modes": {
+   "пакет 1": 80,
+   "пакет 2": 120
+  },
+  "workers": 6,
+  "threads": 10,
+  "conv_threads": 16,
+  "mesh_factor": 3.375,
+  "setup_min": 6.0,
+  "price_usd_h": 1.43,
+  "watchdog_margin": 1.5,
+  "max_min_max": 88,
+  "basis": "нижняя — медиана прошлого пакета на случай (12 мод, без статики); с поправкой — время ∝ числу мод первого запуска (допущение); сетка 180 × 360 — × (2,25)^1,5 (допущение); 6 процессов на машину; сторож max_min — запас × оценка с поправкой + установка; цена — допущение",
+  "cases_total": 216
+ }
+}

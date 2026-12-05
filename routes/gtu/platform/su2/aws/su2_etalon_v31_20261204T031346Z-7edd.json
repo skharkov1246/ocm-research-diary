@@ -1,0 +1,91 @@
+{
+ "run_id": "20261204T031346Z-7edd",
+ "source": "criteria_v3.py etalon (v3.1), шаг 0.5",
+ "case": "jones",
+ "base_iter": 500,
+ "runs": {
+  "r1": {
+   "verdict": "reached_base",
+   "criteria": {
+    "no_nan": true,
+    "base_reached": true,
+    "field_physical": null,
+    "pr_eta_physical": true,
+    "residual_drop_ge_3": true,
+    "residual_not_growing": true,
+    "eta_stable": true,
+    "pr_stable": true,
+    "inflow_stable": true,
+    "imbalance_rows_le_1p5pct": false
+   },
+   "rows": {
+    "1": {
+     "imbalance_mean": 0.009759,
+     "window_full": true,
+     "sign_ok": true
+    },
+    "2": {
+     "imbalance_mean": 0.015113,
+     "window_full": true,
+     "sign_ok": true
+    }
+   },
+   "between_rows": {
+    "1->2": {
+     "in_next_over_out_mean": 1.145231
+    }
+   },
+   "gate": {
+    "ok": false,
+    "rows_with_pairs": 2,
+    "min_rows": 2,
+    "rule": "ворота шага 0.5: вердикт success, imbalance_rows_le_1p5pct is True (каждый венец <= 0.015 за 500 итераций базы), венцов с парой вход/выход >= 2"
+   },
+   "unchecked": [
+    "field_physical"
+   ]
+  },
+  "r2": {
+   "verdict": "reached_base",
+   "criteria": {
+    "no_nan": true,
+    "base_reached": true,
+    "field_physical": null,
+    "pr_eta_physical": true,
+    "residual_drop_ge_3": true,
+    "residual_not_growing": true,
+    "eta_stable": true,
+    "pr_stable": true,
+    "inflow_stable": true,
+    "imbalance_rows_le_1p5pct": false
+   },
+   "rows": {
+    "1": {
+     "imbalance_mean": 0.009759,
+     "window_full": true,
+     "sign_ok": true
+    },
+    "2": {
+     "imbalance_mean": 0.015113,
+     "window_full": true,
+     "sign_ok": true
+    }
+   },
+   "between_rows": {
+    "1->2": {
+     "in_next_over_out_mean": 1.145231
+    }
+   },
+   "gate": {
+    "ok": false,
+    "rows_with_pairs": 2,
+    "min_rows": 2,
+    "rule": "ворота шага 0.5: вердикт success, imbalance_rows_le_1p5pct is True (каждый венец <= 0.015 за 500 итераций базы), венцов с парой вход/выход >= 2"
+   },
+   "unchecked": [
+    "field_physical"
+   ]
+  }
+ },
+ "summary": "ворота 0.5 не пройдены: венец 2 imbalance_mean 0.015113 > 0.015 (венец 1 — 0.009759); r1 и r2 идентичны; SU2 L3 проба не запускалась"
+}

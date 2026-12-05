@@ -1,0 +1,65 @@
+{
+ "_comment": "Пробная задача калибровки v2 Sandia D (ревью 04.12.2026): ставится до jobs_calib_v2.json; проверяет на v2512 сценарии cfd/calib_sandiaD.sh и cfd/calib_v2_chain.sh целиком, включая мягкий срок и выборку. Сгенерировано make_jobs_l123.py --only calib_v2_probe.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [],
+  "image": "al2023",
+  "disk_gb": 30,
+  "max_min": 70,
+  "container": "opencfd/openfoam-default:2512",
+  "container_setup": [
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends python3 python3-numpy curl ca-certificates"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "calib-sandiaD-v2-probe",
+   "max_min": 70,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 1500 ))   # срок цепочек 1-2\nDS=$(( $(date +%s) + 720 ))   # срок цепочки 3: ступень tdac обязана остановиться по сроку\nC=routes/gtu/combustor/cfd/calib_v2_chain.sh\nbash $C --c1 1.6 --mesh m2 --comb PaSR --np 16 --stages tdac,tight --init fdab --hot-a 20 --write-a 10 --keep 3 --deadline $DL --share-a 60 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 4 --write-b 2 > \"$GTU_OUT/_chain_probe_m2.log\" 2>&1 & P1=$!\nbash $C --c1 1.44 --mesh m1 --comb EDC --np 8 --stages tdac --init cold --hot-a 4 --write-a 2 --keep 3 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --cold 20 > \"$GTU_OUT/_chain_probe_cold.log\" 2>&1 & P2=$!\nbash $C --c1 1.52 --mesh m1 --comb EDC --np 8 --stages tdac,tight --init fdab --hot-a 100000 --write-a 50 --keep 3 --deadline $DS --share-a 50 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 --hot-b 4 --write-b 2 > \"$GTU_OUT/_chain_probe_stop.log\" 2>&1 & P3=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2; wait $P3; R3=$?; [ $R3 -eq 0 ] || RC=$R3\nprintf '{\"probe\": true, \"codes\": [%s]}\\n' \"$R1,$R2,$R3\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  }
+ ],
+ "acceptance": [
+  "все три цепочки: _status.json ступеней - exit_code 0; в журналах решателя нет FOAM FATAL",
+  "цепочка 1 (m2, PaSR): log.mapFields без ошибок; checkMesh 20680 ячеек; _variant.json readback C1 1.6, PaSR Cmix 1.0, tolerance 1e-4 у tight; run.C1_printed_in_log 1.6; tight стартует с последней записи tdac (times.start)",
+  "цепочка 2 (холодный старт m1): фаза без химии и фаза с химией, run.hot_phase_run true",
+  "цепочка 3 (срок): у ступени tdac run.stopped_early true, last_time между 5000 и 105000, записи в корне кейса (reconstructPar), ступень tight - exit_code 0 с times.start = last_time ступени tdac",
+  "выборка sets на v2512: run.sample ok и *.xy в postProcessing/sample у всех кейсов; failed - разбор log.sample до пакета (кейс при этом не теряется: профили по полям)",
+  "цена итерации tdac и tight на c7a по log.reactingFoam.gz (ExecutionTime) - пересчитать estimate.timing пакета v2"
+ ],
+ "estimate": {
+  "machine_hours": {
+   "expected": 1.1666666666666667,
+   "planning": 1.1666666666666667,
+   "watchdog_cap": 1.1666666666666667
+  },
+  "outputs_gb": 0.1,
+  "usd": {
+   "spot_expected": 0.8241333333333334,
+   "spot_planning": 0.875,
+   "disk": 0.0076712328767123295,
+   "ipv4": 0.005833333333333334,
+   "s3_3months": 0.0069,
+   "transfer_to_session": 0.009,
+   "total_expected": 0.8535378995433791,
+   "total_planning": 0.9044045662100457
+  },
+  "usd_planning_hours": 0.9044045662100457,
+  "tight_4_iters_min_planning": {
+   "m2_np16": 4.4543269230769225,
+   "m1_np8": 2.2271634615384612
+  },
+  "note": "машино-часы - весь сторож (задача короткая); 4 итерации tight по цене пробы apt-1912 при доле 0,4 - оценка, укладываются в срок цепочек"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_calib_v2_probe.json --assume-price 0.75 --assume-zone-prices us-east-1a=0.9554,us-east-1b=0.7478,us-east-1c=0.7064,us-east-1d=0.8576,us-east-1f=1.1804",
+  "exit_code": 0,
+  "forecast_usd": 1.9,
+  "spent_in_ledger": 294.54,
+  "lines": [
+   "[бюджет] calib-sandiaD-v2-probe на c7a.16xlarge: израсходовано 294.54 + в работе 80.94 + пакет 0.00 + новая 1.90 = 377.38 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[зоны] calib-sandiaD-v2-probe c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 1.90 долл. (цена спота — допущение 0.75/ч)"
+  ]
+ }
+}

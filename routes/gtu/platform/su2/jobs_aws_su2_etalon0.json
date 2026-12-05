@@ -1,0 +1,48 @@
+{
+  "_comment": "Шаг 0 лестницы доверия SU2 (etalon_step0.py): официальные турбомашинные эталоны SU2 v8.6.0 на той же машине, в том же контейнере и той же сборке, что расчёты колёс KV-3. Одна машина c7a.16xlarge. Сборки: native (install_su2.sh, cpu-arch по умолчанию native — как во всех прежних прогонах) и sky (-Dcpu-arch=skylake — как сборка регрессии SU2 в .github/workflows/regression.yml v8.6.0). Повтор регрессии: 5 случаев x np 1 и 2 x 2 сборки; с нуля до сходимости (сборка native): Jones (2 повтора, np 8), Aachen (np 16), transonic_stator_2D, axial_stage_2D, centrifugal_blade в переводе на v8.6.0 (np 2). Файл проверен только runner.py plan (без AWS).",
+  "defaults": {
+    "instance_type": "c7a.16xlarge",
+    "fallback_types": [
+      "c7i.16xlarge"
+    ],
+    "image": "al2023",
+    "container": "ubuntu:24.04",
+    "container_setup": [
+      "apt-get update -q",
+      "apt-get install -y -q --no-install-recommends build-essential python3 git pkg-config ca-certificates openmpi-bin libopenmpi-dev",
+      "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+      "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+      "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION",
+      "( cd /opt/SU2-src && ./meson.py setup build_sky -Dwith-mpi=enabled -Dbuildtype=release -Dcpu-arch=skylake --prefix=/opt/su2_sky && ./ninja -C build_sky -j\"$(nproc)\" install ) > \"$GTU_OUT/_su2_sky_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_sky_build.log\"; exit 1; }",
+      "/opt/su2_sky/bin/SU2_CFD --help | head -n 1 | tee /opt/su2_sky/VERSION"
+    ],
+    "disk_gb": 50
+  },
+  "jobs": [
+    {
+      "name": "su2-etalon0",
+      "command": "set -e\nexport PATH=\"/opt/su2/bin:$PATH\" PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nW=/tmp/gtu_work; mkdir -p \"$W\"\n{ cat /opt/su2/VERSION /opt/su2_sky/VERSION; python3 -V; mpirun --version | head -n 1; echo \"nproc $(nproc)\"; grep -m1 'model name' /proc/cpuinfo; free -g; } > \"$GTU_OUT/env.txt\" 2>&1 || true\ngit clone --filter=blob:none --no-checkout --depth 1 -b v8.6.0 https://github.com/su2code/TestCases.git \"$W/TestCases\" > \"$GTU_OUT/_testcases.log\" 2>&1\ngit -C \"$W/TestCases\" sparse-checkout set --no-cone 'turbomachinery/APU_turbocharger/*' 'turbomachinery/Aachen_turbine/*' 'turbomachinery/axial_stage_2D/*' 'turbomachinery/transonic_stator_2D/*' 'turbomachinery/multi_interface/*' 'turbomachinery/centrifugal_blade/*' >> \"$GTU_OUT/_testcases.log\" 2>&1\ngit -C \"$W/TestCases\" checkout >> \"$GTU_OUT/_testcases.log\" 2>&1\ntest \"$(git -C \"$W/TestCases\" rev-parse HEAD)\" = 4d2b3728e93f657199c9eec1919c4a752e1159cb\npython3 routes/gtu/platform/su2/etalon_step0.py --tc-dir \"$W/TestCases/turbomachinery\" --su2-tc-dir /opt/SU2-src/TestCases/turbomachinery --su2 native=/opt/su2/bin/SU2_CFD --su2 sky=/opt/su2_sky/bin/SU2_CFD --work \"$W/e0\" --out \"$GTU_OUT\" --cores \"$(nproc)\" --jones-rep2 --scratch-timeout-s 7200 --deadline-s 7800 > \"$GTU_OUT/etalon_step0.out\" 2>&1 || echo \"etalon_step0 exit $?\" >> \"$GTU_OUT/etalon_step0_exit.txt\"",
+      "max_min": 170
+    }
+  ],
+  "requires_in_branch": [
+    "routes/gtu/platform/su2/etalon_step0.py",
+    "routes/gtu/platform/su2/install_su2.sh"
+  ],
+  "estimate": {
+    "machines": 1,
+    "cores_used": "расчёты с нуля: Jones 8 x 2 (сборка native, повторы r1 и r2 — повторяемость на одном разбиении) + Aachen 16 + три 2D по 2 = 38 из 64; повтор регрессии (np 1 и 2, обе сборки) — в оставшихся ядрах",
+    "time_model": "итерация t = C x узлы / np; C = 11,4–14,1 мкс на узел и процесс — замер факторного перебора v2 на c7a.16xlarge (8 расчётов по 8 процессов на машине, aws/su2_factorial_v2_20261203T190458Z-379b.json); для гексаэдров Jones и Aachen — не выше (рёбер на узел меньше, чем у тетраэдров)",
+    "minutes_expected": {
+      "setup_two_builds": 20,
+      "replay_all": "5–10 (самый долгий — Aachen np 1, 6 итераций на 192 346 узлах)",
+      "jones_scratch_np8": "0,14–0,17 с/итерация (95 186 узлов) — 30 000 итераций потолка = 70–85 мин; число итераций до сходимости — неизвестно, это и меряется",
+      "aachen_scratch_np16": "0,14–0,17 с/итерация (192 346 узлов; MGLEVEL 1 добавляет) — 20 000 итераций = 47–57 мин",
+      "centrifugal_blade_np2": "8 108 узлов: 8 505 итераций ~ 6 мин (здесь, 4 процесса под нагрузкой, 0,045 с/итерация)",
+      "transonic_stator_np2": "17 447 узлов: ~ 0,1 с/итерация — 12 000 итераций ~ 20 мин",
+      "axial_stage2D_np2": "44 540 узлов: ~ 0,25–0,3 с/итерация — 12 000 итераций ~ 50–60 мин",
+      "machine_total": "~ 145 мин (сторож 170)"
+    },
+    "usd": "1 машина x ~2,4–2,9 ч x 0,71–0,96 долл./ч (допущение цены спота us-east-1, как в плане факторного перебора) ~ 2–3 долл.; верхняя граница по MaxPrice 1,146 x 3 ч ~ 3,5 долл."
+  }
+}

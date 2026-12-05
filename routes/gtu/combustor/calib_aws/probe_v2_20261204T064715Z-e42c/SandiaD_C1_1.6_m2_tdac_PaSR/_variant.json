@@ -1,0 +1,53 @@
+{
+ "schema": "sandiaD_variant/1",
+ "case": "SandiaD_C1_1.6_m2_tdac_PaSR",
+ "state": "setup",
+ "mode": "v2",
+ "requested": {
+  "C1": 1.6,
+  "mesh": "m2",
+  "chem": "tdac",
+  "comb": "PaSR",
+  "init": "fdab",
+  "init_case": null,
+  "cold_iters": 0,
+  "hot_iters": 20,
+  "write_interval": 10,
+  "keep_writes": 3,
+  "np": 16
+ },
+ "times": {
+  "start": 5000,
+  "chemistry_from": 5000,
+  "end": 5020
+ },
+ "readback": {
+  "C1": 1.6,
+  "combustionModel": "PaSR",
+  "combustion_coeffs": "Cmix 1.0",
+  "tabulation_tolerance": 0.003,
+  "initialSet": [
+   "CO",
+   "CH4",
+   "HO2"
+  ],
+  "scaleFactor_N_species": null
+ },
+ "mesh": {
+  "cells_expected": 20680,
+  "cells_blockMeshDict": 20680,
+  "cells_checkMesh": 20680
+ },
+ "init_fields": {
+  "how": "mapFields -consistent записи 5000 прогона fdab (m1 -> m2)",
+  "fdab_T_sha256": "1a6fce5ed5b618017e531833e5619944bf18cfd41f1a435751da9a864cb8d11e",
+  "fdab_case": "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44",
+  "source_case": null,
+  "source_time": null,
+  "source_T_sha256": null
+ },
+ "template": "template:routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6",
+ "openfoam": "v2512",
+ "host_nproc": 64,
+ "script": "routes/gtu/combustor/cfd/calib_sandiaD.sh"
+}

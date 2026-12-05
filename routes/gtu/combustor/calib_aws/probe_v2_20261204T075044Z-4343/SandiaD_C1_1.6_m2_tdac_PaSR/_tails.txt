@@ -1,0 +1,34 @@
+==> log.blockMesh <==
+
+End
+
+
+==> log.checkMesh <==
+
+End
+
+
+==> log.decomposePar <==
+
+End
+
+
+==> log.mapFields <==
+
+End
+
+
+==> log.reactingFoam <==
+End
+
+Finalising parallel run
+
+==> log.reconstructPar <==
+
+End
+
+
+==> log.sample <==
+
+End
+

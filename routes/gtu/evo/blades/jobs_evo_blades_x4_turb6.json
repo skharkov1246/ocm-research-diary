@@ -1,0 +1,85 @@
+{
+ "_comment": "Досчёт turb для 6 частей evo blades x4 (20261203T152044Z-7bac ушли по сторожу 158 мин после comp1/comp2). --comps turb, сторож 240 мин (оценка: полная часть 147 мин, turb ≈ 63 % счёта; запас ×2). Решение сессии турбины 04.12 12:41.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30
+ },
+ "jobs": [
+  {
+   "name": "blades-p001-turb",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_blades\n/opt/evo/bin/python -u routes/gtu/evo/blades/evo_blades.py part --part 1 --n-parts 24 --n-islands 1536 --comps turb --evals 80000 --k 8 --workers \"$NPROC\" --ccx --scale aws --out \"$GTU_OUT\"",
+   "max_min": 240
+  },
+  {
+   "name": "blades-p007-turb",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_blades\n/opt/evo/bin/python -u routes/gtu/evo/blades/evo_blades.py part --part 7 --n-parts 24 --n-islands 1536 --comps turb --evals 80000 --k 8 --workers \"$NPROC\" --ccx --scale aws --out \"$GTU_OUT\"",
+   "max_min": 240
+  },
+  {
+   "name": "blades-p010-turb",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_blades\n/opt/evo/bin/python -u routes/gtu/evo/blades/evo_blades.py part --part 10 --n-parts 24 --n-islands 1536 --comps turb --evals 80000 --k 8 --workers \"$NPROC\" --ccx --scale aws --out \"$GTU_OUT\"",
+   "max_min": 240
+  },
+  {
+   "name": "blades-p011-turb",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_blades\n/opt/evo/bin/python -u routes/gtu/evo/blades/evo_blades.py part --part 11 --n-parts 24 --n-islands 1536 --comps turb --evals 80000 --k 8 --workers \"$NPROC\" --ccx --scale aws --out \"$GTU_OUT\"",
+   "max_min": 240
+  },
+  {
+   "name": "blades-p014-turb",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_blades\n/opt/evo/bin/python -u routes/gtu/evo/blades/evo_blades.py part --part 14 --n-parts 24 --n-islands 1536 --comps turb --evals 80000 --k 8 --workers \"$NPROC\" --ccx --scale aws --out \"$GTU_OUT\"",
+   "max_min": 240
+  },
+  {
+   "name": "blades-p016-turb",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_blades\n/opt/evo/bin/python -u routes/gtu/evo/blades/evo_blades.py part --part 16 --n-parts 24 --n-islands 1536 --comps turb --evals 80000 --k 8 --workers \"$NPROC\" --ccx --scale aws --out \"$GTU_OUT\"",
+   "max_min": 240
+  }
+ ]
+}

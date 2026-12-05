@@ -1,0 +1,916 @@
+{
+ "_comment": "Уровень 1 воронки камеры KV-3 (README, «Уровень 1»). Раннер берёт только defaults и jobs (max_min - у каждой части свой). Вход - l1_inputs_KV-3_from_parts.json (решение владельца 04.12.2026). Ворота (gates): вердикт пакета Sandia D v2 «L1 разрешён» - l1_gate.py код 0 (на машине - первая строка команды), суммы кода и входа - первая строка container_setup, проба сошлась (jobs_l1_probe.json). Сгенерировано make_jobs_l123.py.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 50,
+  "max_min": 515,
+  "container": "opencfd/openfoam-default:2512",
+  "container_setup": [
+   "printf '%s  %s\\n' cfe6bb1553ac4ff0bb23fe79410e0ae32b806d45a526adbf2dfa76a55fe08a74 routes/gtu/combustor/comb_l1.py 43d3c53e9f7b623443165a4f2ff5195d62dc5a434723007bd67be24a28bd71c9 routes/gtu/combustor/comb_cfd.py bcd6a3e6d8e384ad2aa4c96df2a03c033cd8abb815b940976f73ce36ac5badc8 routes/gtu/combustor/comb_post.py 18356488a3cff803a0d69f609adb6d4463f66a1f16ceebcab0a19561edc375bf routes/gtu/combustor/cfd/foam/reactionsGRI f38321552b3b51ac382162a6c95d6fa6b12e9f72dce6a95d975683aededb53fd routes/gtu/combustor/cfd/foam/thermo.compressibleGasGRI 14c8476901609da670efbd1aa2e798d8d167bb932ece83d5ec91d137e002c495 routes/gtu/combustor/cfd/foam/radiationProperties d506d34f79b54da3e141ab72812a61bb6ed9649d15e695b59a4687221871067d routes/gtu/combustor/l1_gate.py 56f92a4d9fbe3ed7e3f73723bf256bc2e38ac74da168c5840537e935b640890c routes/gtu/combustor/sandiaD_check.py 645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db routes/gtu/combustor/l1_inputs_KV-3_from_parts.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или вход L1 в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l123.py --only l1_probe,l1'; exit 1; }",
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends python3 python3-numpy curl ca-certificates"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "comb-l1-p00",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 0 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p01",
+   "max_min": 460,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 1 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 460"
+  },
+  {
+   "name": "comb-l1-p02",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 2 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p03",
+   "max_min": 415,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 3 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 415"
+  },
+  {
+   "name": "comb-l1-p04",
+   "max_min": 385,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 4 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 385"
+  },
+  {
+   "name": "comb-l1-p05",
+   "max_min": 455,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 5 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 455"
+  },
+  {
+   "name": "comb-l1-p06",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 6 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p07",
+   "max_min": 410,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 7 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 410"
+  },
+  {
+   "name": "comb-l1-p08",
+   "max_min": 430,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 8 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 430"
+  },
+  {
+   "name": "comb-l1-p09",
+   "max_min": 415,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 9 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 415"
+  },
+  {
+   "name": "comb-l1-p10",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 10 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p11",
+   "max_min": 420,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 11 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 420"
+  },
+  {
+   "name": "comb-l1-p12",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 12 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p13",
+   "max_min": 415,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 13 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 415"
+  },
+  {
+   "name": "comb-l1-p14",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 14 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p15",
+   "max_min": 470,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 15 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 470"
+  },
+  {
+   "name": "comb-l1-p16",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 16 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p17",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 17 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p18",
+   "max_min": 410,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 18 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 410"
+  },
+  {
+   "name": "comb-l1-p19",
+   "max_min": 395,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 19 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 395"
+  },
+  {
+   "name": "comb-l1-p20",
+   "max_min": 515,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 20 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 515"
+  },
+  {
+   "name": "comb-l1-p21",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 21 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p22",
+   "max_min": 450,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 22 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 450"
+  },
+  {
+   "name": "comb-l1-p23",
+   "max_min": 475,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 23 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 475"
+  },
+  {
+   "name": "comb-l1-p24",
+   "max_min": 470,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 500 --shard 24 --shards 25 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 225 --machine-min 470"
+  }
+ ],
+ "input": {
+  "file": "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json",
+  "sha256": "645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db",
+  "fingerprint": "42ce04e7298ddefd",
+  "schema": "kv.combustor.l1.inputs/2",
+  "k": 500,
+  "prepare_code_hash": "0604939a9c06b908",
+  "probe_head": [
+   21810,
+   8966,
+   190743,
+   114448,
+   350803,
+   50641
+  ],
+  "decision": "решение владельца 04.12.2026 (README трека, «Решения 04.12.2026»): вход пакета L1 - l1_inputs_KV-3_from_parts.json (отбор prepare_l1.py по полным частям L0 v2, прогон ee95)",
+  "mesh_checked": "420 позиций - те же геометрия и нагрузки, что у входа по итогам слияния (у общих записей отличаются только why, tier, l0_check); его 2 500 кейсов - «Mesh OK.» (04.12.2026); 80 новых позиций - 400 кейсов (ячейки 100/50/30 %, труба, medium у каждой) - «Mesh OK.», часть finished = true (04.12.2026)",
+  "comb_l1_code_hash": "8a034076ac94725b",
+  "code_sha256": {
+   "routes/gtu/combustor/comb_l1.py": "cfe6bb1553ac4ff0bb23fe79410e0ae32b806d45a526adbf2dfa76a55fe08a74",
+   "routes/gtu/combustor/comb_cfd.py": "43d3c53e9f7b623443165a4f2ff5195d62dc5a434723007bd67be24a28bd71c9",
+   "routes/gtu/combustor/comb_post.py": "bcd6a3e6d8e384ad2aa4c96df2a03c033cd8abb815b940976f73ce36ac5badc8",
+   "routes/gtu/combustor/cfd/foam/reactionsGRI": "18356488a3cff803a0d69f609adb6d4463f66a1f16ceebcab0a19561edc375bf",
+   "routes/gtu/combustor/cfd/foam/thermo.compressibleGasGRI": "f38321552b3b51ac382162a6c95d6fa6b12e9f72dce6a95d975683aededb53fd",
+   "routes/gtu/combustor/cfd/foam/radiationProperties": "14c8476901609da670efbd1aa2e798d8d167bb932ece83d5ec91d137e002c495",
+   "routes/gtu/combustor/l1_gate.py": "d506d34f79b54da3e141ab72812a61bb6ed9649d15e695b59a4687221871067d",
+   "routes/gtu/combustor/sandiaD_check.py": "56f92a4d9fbe3ed7e3f73723bf256bc2e38ac74da168c5840537e935b640890c",
+   "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json": "645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db"
+  },
+  "built_from": {
+   "head": "e8d6404de97920217832f85023a4c8a574b9e71a",
+   "differs_from_head": [],
+   "note": "файлы копии, отличные от HEAD при сборке (чистая копия HEAD - пусто); суммы закреплённых файлов - input.code_sha256: после коммита совпадают с веткой, если эти файлы закоммичены в этом виде"
+  },
+  "note": "суммы input.code_sha256 сверяет первая строка container_setup; файл задач и эти файлы должны быть в ветке до run (раннер клонирует ветку)"
+ },
+ "gates": {
+  "rule": "все пункты - до runner.py run --live; ворота Sandia D v2 и суммы кода проверяются ещё и на машине",
+  "code": {
+   "check": "первая строка container_setup: sha256sum --check по input.code_sha256 (код кейса, ворота, сверка Sandia D, вход) - при расхождении отказ до apt (код задачи 20, причина - _container_setup.log)",
+   "need": "закоммитить и запушить в ветку файлы input.code_sha256 в этом виде; правка любого из них (comb_cfd.py по L1_changes_needed, sandiaD_check.py, l1_gate.py, вход) - пересобрать make_jobs_l123.py --only l1_probe,l1 в чистой копии HEAD"
+  },
+  "sandiaD_v2": {
+   "decision": "решение владельца 04.12.2026 (README трека, «Решения 04.12.2026»): калибровка Sandia D v2 - весь план (25 кейсов); не пройдёт - разбор моделей (сетка ×4, модели турбулентности), L1 не запускать",
+   "verdict_file": "routes/gtu/combustor/calib_aws/*/sandiaD_check_results.json с plan.file routes/gtu/combustor/jobs_calib_v2.json (sandiaD_check.py --run-dir <прогон v2> --plan routes/gtu/combustor/jobs_calib_v2.json); закоммитить в ветку до run - машина читает клон",
+   "pass_if": "план v2 посчитан весь (у каждого кейса плана результаты, у обязательных - вердикт «проходит» или «не проходит»; иначе код 65) и package.L1_allowed (вердикт «L1 разрешён»): хоть один кейс проходит критерии jobs_calib.json -> criteria.sandiaD и ворота здоровья, ни один пункт не в допуске ISAT (sandiaD_check.package_verdict)",
+   "file_valid_if": [
+    "схема sandiaD_check/2, статус «сверено»",
+    "plan.sha256 = sha256 routes/gtu/combustor/jobs_calib_v2.json в клоне",
+    "суть критериев = 269a6d6cc1e3c094... (jobs_calib.json, записаны до прогона)",
+    "code.sha256 = sha256 sandiaD_check.py в клоне (вердикт посчитан тем кодом, что в ветке)",
+    "вердикт пакета, пересчитанный по кейсам файла, совпал с записанным",
+    "полнота плана (package.plan), пересчитанная по кейсам файла, совпала с записанной"
+   ],
+   "plan_file_after_v2": "routes/gtu/combustor/jobs_calib_v2.json после прогона v2 не пересобирать (вердикт привязан к sha256 всего файла, в нём plan_check с расходом): смета и пакеты L1 - --only l1_probe,l1",
+   "check_before_run": "python3 routes/gtu/combustor/l1_gate.py - код 0",
+   "on_machine": "первая строка команды каждой задачи: python3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?",
+   "exit_codes": {
+    "0": "L1 разрешён: вердикт пакета Sandia D v2, вариант совпадает с шаблоном L1 (comb_cfd.py)",
+    "60": "нет вердикта пакета Sandia D v2 (sandiaD_check.py --plan jobs_calib_v2.json) - L1 не запускать",
+    "61": "вердикт пакета Sandia D v2 - L1 не разрешён (решение владельца 04.12.2026: разбор моделей, L1 не запускать)",
+    "62": "L1 разрешён, но шаблон L1 (comb_cfd.py) считает другой вариант: правка comb_cfd.py по L1_changes_needed и пересборка пакетов L1 (make_jobs_l123.py --only l1_probe,l1)",
+    "63": "файл вердикта не годен (план, критерии, код сверки или пересчёт вердикта не сходятся) - разбор",
+    "64": "годные файлы вердикта v2 противоречат друг другу - задать --verdict",
+    "65": "v2 не досчитан: вердикт посчитан не по всему плану (не у всех кейсов плана результаты или у обязательного кейса нет вердикта «проходит» / «не проходит»; решение владельца 04.12.2026 - весь план) - досчитать v2, L1 не запускать"
+   },
+   "state_at_build": {
+    "code": 60,
+    "status": "нет вердикта пакета Sandia D v2 (sandiaD_check.py --plan jobs_calib_v2.json) - L1 не запускать",
+    "reason": "годных и негодных файлов вердикта v2 нет; пропущены: 1 (не v2)",
+    "ignored": [
+     "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/sandiaD_check_results.json"
+    ]
+   }
+  },
+  "template": {
+   "rule": "вариант допущенного кейса (C1, горение, химия) должен совпасть с шаблоном L1 comb_cfd.py (sandiaD_check.l1_changes по comb_cfd.py клона); не совпал - код ворот 62: comb_cfd.py по L1_changes_needed НЕ правится в этом выпуске (задача 04.12.2026), правка - отдельно, затем пересборка пакетов L1 (сумма comb_cfd.py закреплена) и смета заново (химия tight - estimate.chem_tight_whatif)",
+   "current": {
+    "source": "routes/gtu/combustor/comb_cfd.py",
+    "RASModel": "kEpsilon",
+    "C1": 1.44,
+    "C1_source": "не задан — по умолчанию модели kEpsilon",
+    "comb": "EDC",
+    "chem": "tdac",
+    "tabulation_tolerance": 0.003,
+    "initialSet": [
+     "CH4",
+     "CO",
+     "HO2",
+     "NO"
+    ]
+   },
+   "plan_cases_ready_as_configured": [
+    "SandiaD_C1_1.44_m1_tdac_EDC",
+    "SandiaD_C1_1.44_m2_tdac_EDC",
+    "SandiaD_C1_1.44_m1_tdac_EDC_cold"
+   ],
+   "plan_cases_need_changes": 22,
+   "plan_cases": 25,
+   "by_case": {
+    "SandiaD_C1_1.44_m1_tdac_EDC": [],
+    "SandiaD_C1_1.44_m1_tight_EDC": [
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.44_m1_tdac_PaSR": [
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.44_m1_tight_PaSR": [
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.44_m2_tdac_EDC": [],
+    "SandiaD_C1_1.44_m2_tight_EDC": [
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.44_m2_tdac_PaSR": [
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.44_m2_tight_PaSR": [
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.52_m1_tdac_EDC": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)"
+    ],
+    "SandiaD_C1_1.52_m1_tight_EDC": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.52_m1_tdac_PaSR": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.52_m1_tight_PaSR": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.52_m2_tdac_EDC": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)"
+    ],
+    "SandiaD_C1_1.52_m2_tight_EDC": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.52_m2_tdac_PaSR": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.52_m2_tight_PaSR": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.6_m1_tdac_EDC": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)"
+    ],
+    "SandiaD_C1_1.6_m1_tight_EDC": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.6_m1_tdac_PaSR": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.6_m1_tight_PaSR": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.6_m2_tdac_EDC": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)"
+    ],
+    "SandiaD_C1_1.6_m2_tight_EDC": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.6_m2_tdac_PaSR": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.6_m2_tight_PaSR": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.44_m1_tdac_EDC_cold": []
+   },
+   "note": "допуск к L1 требует кейса без пунктов в допуске ISAT; у химии tdac (ISAT 0,003) итог fdab - 9 таких пунктов, поэтому допущенный кейс вероятнее с химией tight - тогда правка шаблона нужна при любом C1 и горении (оценка, не результат v2)"
+  },
+  "probe": "проба сошлась: jobs_l1_probe.json -> criteria (merge_l1.py -> comb_l1_probe_KV-3_results.json); не сошёлся хоть один - правка шаблона, не пакет (README камеры, «Критерии прохода», п. 3); проверяет сессия, не машина"
+ },
+ "merge": {
+  "where": "сессия с ключами после run (или collect), Python с cantera==3.2.0",
+  "commands": [
+   "python3 routes/gtu/combustor/merge_l1.py routes/gtu/platform/aws/runs/<run_id> --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --out routes/gtu/combustor/comb_l1_KV-3_results.json"
+  ],
+  "expect": "полнота True, строк 500 из 500; код 2 - потеря части, часть не дошла до конца (finished = false) или чужой отпечаток: разбор, не публикация",
+  "download": "сбор раннера скачивает весь префикс прогона: около 1.0 ГБ (оценка outputs_gb) - проверить место на диске сессии до run"
+ },
+ "estimate": {
+  "level": "L1",
+  "variants": 500,
+  "shards": 25,
+  "variants_per_shard": 20,
+  "cases": 2050,
+  "cases_per_shard": 82,
+  "s_per_cell_iter": {
+   "cold": 5.037593984962406e-05,
+   "hot": 0.0002760280422726797
+  },
+  "iterations": {
+   "cold": 1500,
+   "hot": 4000,
+   "write": 500
+  },
+  "mesh": {
+   "source": "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json",
+   "inputs_fingerprint": "42ce04e7298ddefd",
+   "cell": {
+    "n": 1500,
+    "mean": 4446.511333333333,
+    "min": 1840,
+    "max": 5800
+   },
+   "liner": {
+    "n": 500,
+    "mean": 2936.026,
+    "min": 1332,
+    "max": 7566
+   },
+   "cell_medium": {
+    "n": 50,
+    "mean": 11558.7,
+    "min": 5628,
+    "max": 15168
+   },
+   "medium_positions": [
+    0,
+    10,
+    20,
+    34,
+    44,
+    58,
+    68,
+    82,
+    92,
+    106,
+    116,
+    130,
+    140,
+    154,
+    164,
+    174,
+    178,
+    188,
+    198,
+    202,
+    212,
+    222,
+    226,
+    236,
+    246,
+    250,
+    260,
+    270,
+    284,
+    294,
+    308,
+    318,
+    332,
+    342,
+    356,
+    366,
+    380,
+    390,
+    404,
+    414,
+    424,
+    428,
+    438,
+    448,
+    452,
+    462,
+    472,
+    476,
+    486,
+    496
+   ]
+  },
+  "cpu_s_per_shard": {
+   "max": 434026.42293606774,
+   "mean": 411268.8198282485
+  },
+  "critical_path_s": 17893.32676422667,
+  "critical_path_case": "medium",
+  "pool_s": {
+   "max_64": 17893.32676422667,
+   "max_fallback": 19491.787851088953,
+   "fallback_workers": 32
+  },
+  "max_case_s": 8946.663382113335,
+  "compute_min": {
+   "expected_mean": 266.66420472602977,
+   "expected_max": 298.22211273711116,
+   "planning_max": 487.2946962772238
+  },
+  "setup_min": 15.0,
+  "upload_min": 8.0,
+  "max_min": 515,
+  "max_min_by_shard": [
+   475,
+   460,
+   475,
+   415,
+   385,
+   455,
+   475,
+   410,
+   430,
+   415,
+   475,
+   420,
+   475,
+   415,
+   475,
+   470,
+   475,
+   475,
+   410,
+   395,
+   515,
+   475,
+   450,
+   475,
+   470
+  ],
+  "case_timeout_min": 225,
+  "core_hours": 2856.0334710295037,
+  "machine_hours": {
+   "expected": 120.69341863584573,
+   "planning": 186.29389463033826
+  },
+  "outputs_gb": 1.0210465466198715,
+  "outputs_rule": "упаковка кейса: сетка, 13 полей, система - замер; журналы решателя урезаны comb_l1.trim_log (первые 5 итераций фазы, каждая 250-я, последние 10); сбор раннера скачивает весь префикс",
+  "usd": {
+   "spot_expected": 85.25783092436143,
+   "spot_planning": 90.5200639768843,
+   "disk": 0.6613338007443602,
+   "ipv4": 0.6034670931792286,
+   "s3_3months": 0.07045221171677113,
+   "transfer_to_session": 0.09189418919578843,
+   "total_expected": 86.68497821919757,
+   "total_planning": 91.94721127172045
+  },
+  "usd_planning_hours": 141.8350253105458,
+  "second_pass_from_scratch": {
+   "share": 0.3,
+   "variants": 150,
+   "shards": 8,
+   "iterations": {
+    "cold": 1500,
+    "hot": 7000,
+    "write": 500
+   },
+   "machine_hours_expected": 36.005909214075615,
+   "usd": {
+    "spot_expected": 25.434574268823017,
+    "spot_planning": 27.00443191055671,
+    "disk": 0.1972926532278116,
+    "ipv4": 0.18002954607037808,
+    "s3_3months": 0.02162073701620102,
+    "transfer_to_session": 0.02820096132547959,
+    "total_expected": 25.861718166462886,
+    "total_planning": 27.43157580819658
+   },
+   "note": "не входит в этот пакет и в его смету: второй проход несошедшихся - новый пакет с нуля (1500 + 7000 итераций, по 20 вариантов на часть); продолжить «с последней записи» нельзя - в упаковке 13 полей из 60+ последней записи, рабочие папки удаляются, машина не читает S3; доля 0,3 и сетки - средние по входам, оценка"
+  },
+  "chem_tight_whatif": {
+   "ratio_hot_iteration": 17.58954562713581,
+   "basis": {
+    "file": "routes/gtu/combustor/calib_aws/probes_1912_20261204/log.tdac0.gz",
+    "field": "same_machine.tight_over_tdac_iters_2_14 (make_jobs_l123.v2_timing)",
+    "tdac_s_per_iter": 6.077692307692307,
+    "tight_s_per_iter": 106.90384615384616,
+    "note": "одна машина (apt-1912, общая, под нагрузкой), кейс Sandia D m1, итерации 2-14, таблица ISAT ещё росла - предварительно, ошибка в обе стороны; отношение для пламени камеры KV не мерено"
+   },
+   "iterations": {
+    "cold": 1500,
+    "hot": 4000,
+    "write": 500
+   },
+   "core_hours_coarse": {
+    "as_built": 2666.651222518689,
+    "tight": 44071.49322950123
+   },
+   "longest_coarse_case_h_one_core": 40.974924091632644,
+   "longest_medium_case_h_one_core": 82.14481213612002,
+   "machine_hours_lower_bound": 688.6170817109568,
+   "usd_lower_bound_expected": 486.4391065206199,
+   "fits_one_core_per_case": false,
+   "note": "не в сумме пакета; ядро-часы - кейсы coarse (без medium); машино-часы - ЦП/64 без пути и подготовки (нижняя граница). Самый долгий кейс на одном ядре дольше сторожа 720 мин - при химии tight схема «кейс = ядро» не годится: нужна правка comb_l1/comb_cfd (например, цепочка tdac -> tight с последней записи, как в калибровке v2, или разбиение кейса по процессам) и новая смета - решение после вердикта v2"
+  },
+  "per_shard": [
+   {
+    "shard": 0,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 432472.8,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 43.4
+   },
+   {
+    "shard": 1,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 411632.6,
+    "critical_path_s": 17468.6,
+    "pool_s_64": 17468.6,
+    "pool_s_fallback": 17468.6,
+    "compute_min_expected": 291.1,
+    "compute_min_planning": 436.7,
+    "max_min": 460,
+    "outputs_mb": 41.8
+   },
+   {
+    "shard": 2,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 434026.4,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 43.5
+   },
+   {
+    "shard": 3,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 403227.4,
+    "critical_path_s": 11823.9,
+    "pool_s_64": 11823.9,
+    "pool_s_fallback": 15551.7,
+    "compute_min_expected": 197.1,
+    "compute_min_planning": 388.8,
+    "max_min": 415,
+    "outputs_mb": 41.2
+   },
+   {
+    "shard": 4,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 390594.3,
+    "critical_path_s": 11735.4,
+    "pool_s_64": 11735.4,
+    "pool_s_fallback": 14444.0,
+    "compute_min_expected": 195.6,
+    "compute_min_planning": 361.1,
+    "max_min": 385,
+    "outputs_mb": 40.3
+   },
+   {
+    "shard": 5,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 418031.2,
+    "critical_path_s": 16194.6,
+    "pool_s_64": 16194.6,
+    "pool_s_fallback": 17190.2,
+    "compute_min_expected": 269.9,
+    "compute_min_planning": 429.8,
+    "max_min": 455,
+    "outputs_mb": 42.3
+   },
+   {
+    "shard": 6,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 386753.3,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 40.0
+   },
+   {
+    "shard": 7,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 412497.3,
+    "critical_path_s": 14920.5,
+    "pool_s_64": 14920.5,
+    "pool_s_fallback": 15372.4,
+    "compute_min_expected": 248.7,
+    "compute_min_planning": 384.3,
+    "max_min": 410,
+    "outputs_mb": 41.9
+   },
+   {
+    "shard": 8,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 399377.0,
+    "critical_path_s": 12087.0,
+    "pool_s_64": 12087.0,
+    "pool_s_fallback": 16204.0,
+    "compute_min_expected": 201.4,
+    "compute_min_planning": 405.1,
+    "max_min": 430,
+    "outputs_mb": 40.9
+   },
+   {
+    "shard": 9,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 424728.2,
+    "critical_path_s": 15132.9,
+    "pool_s_64": 15132.9,
+    "pool_s_fallback": 15524.5,
+    "compute_min_expected": 252.2,
+    "compute_min_planning": 388.1,
+    "max_min": 415,
+    "outputs_mb": 42.8
+   },
+   {
+    "shard": 10,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 388403.6,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 40.1
+   },
+   {
+    "shard": 11,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 410464.8,
+    "critical_path_s": 14920.5,
+    "pool_s_64": 14920.5,
+    "pool_s_fallback": 15817.1,
+    "compute_min_expected": 248.7,
+    "compute_min_planning": 395.4,
+    "max_min": 420,
+    "outputs_mb": 41.8
+   },
+   {
+    "shard": 12,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 425064.4,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 42.8
+   },
+   {
+    "shard": 13,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 416154.3,
+    "critical_path_s": 15132.9,
+    "pool_s_64": 15132.9,
+    "pool_s_fallback": 15497.4,
+    "compute_min_expected": 252.2,
+    "compute_min_planning": 387.4,
+    "max_min": 415,
+    "outputs_mb": 42.2
+   },
+   {
+    "shard": 14,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 410944.9,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 41.8
+   },
+   {
+    "shard": 15,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 405517.2,
+    "critical_path_s": 17468.6,
+    "pool_s_64": 17468.6,
+    "pool_s_fallback": 17808.4,
+    "compute_min_expected": 291.1,
+    "compute_min_planning": 445.2,
+    "max_min": 470,
+    "outputs_mb": 41.4
+   },
+   {
+    "shard": 16,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 426359.7,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 42.9
+   },
+   {
+    "shard": 17,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 400316.0,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 41.0
+   },
+   {
+    "shard": 18,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 418275.4,
+    "critical_path_s": 14495.9,
+    "pool_s_64": 14495.9,
+    "pool_s_fallback": 15320.5,
+    "compute_min_expected": 241.6,
+    "compute_min_planning": 383.0,
+    "max_min": 410,
+    "outputs_mb": 42.3
+   },
+   {
+    "shard": 19,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 392290.7,
+    "critical_path_s": 11947.8,
+    "pool_s_64": 11947.8,
+    "pool_s_fallback": 14734.2,
+    "compute_min_expected": 199.1,
+    "compute_min_planning": 368.4,
+    "max_min": 395,
+    "outputs_mb": 40.4
+   },
+   {
+    "shard": 20,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 421827.4,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 19491.8,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 487.3,
+    "max_min": 515,
+    "outputs_mb": 42.6
+   },
+   {
+    "shard": 21,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 402045.4,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 41.1
+   },
+   {
+    "shard": 22,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 416100.1,
+    "critical_path_s": 14708.2,
+    "pool_s_64": 14708.2,
+    "pool_s_fallback": 17066.4,
+    "compute_min_expected": 245.1,
+    "compute_min_planning": 426.7,
+    "max_min": 450,
+    "outputs_mb": 42.2
+   },
+   {
+    "shard": 23,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 429538.9,
+    "critical_path_s": 17893.3,
+    "pool_s_64": 17893.3,
+    "pool_s_fallback": 17893.3,
+    "compute_min_expected": 298.2,
+    "compute_min_planning": 447.3,
+    "max_min": 475,
+    "outputs_mb": 43.2
+   },
+   {
+    "shard": 24,
+    "variants": 20,
+    "cases": 82,
+    "medium": 2,
+    "cpu_s": 405077.2,
+    "critical_path_s": 15132.9,
+    "pool_s_64": 15132.9,
+    "pool_s_fallback": 17681.0,
+    "compute_min_expected": 252.2,
+    "compute_min_planning": 442.0,
+    "max_min": 470,
+    "outputs_mb": 41.4
+   }
+  ],
+  "rule": "кейс - одно ядро; часть - пул comb_l1 (medium первыми, затем ячейки 100 -> 50 -> 30 %, труба после своей ячейки 100 %); время части - модель пула (simulate_shard) на 64 процессах (c7a.16xlarge); запасной c7i.16xlarge - 32 физических ядра (--workers cores): срок сторожа части = подготовка + 1,5 × max(пул на 64, пул на 32) + выгрузка, у каждой части свой (max_min задачи); сторож кейса - 1,5 × самого долгого кейса (medium - вдвое), не дальше срока машины (--machine-min)"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_l1.json --assume-price 0.75 --assume-zone-prices us-east-1a=0.9554,us-east-1b=0.7478,us-east-1c=0.7064,us-east-1d=0.8576,us-east-1f=1.1804",
+  "exit_code": 0,
+  "forecast_usd": 273.86,
+  "spent_in_ledger": 437.96,
+  "lines": [
+   "[зоны] comb-l1-p22 c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
+   "[бюджет] comb-l1-p23 на c7a.16xlarge: израсходовано 437.96 + в работе 186.79 + пакет 250.91 + новая 11.53 = 887.20 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[зоны] comb-l1-p23 c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
+   "[бюджет] comb-l1-p24 на c7a.16xlarge: израсходовано 437.96 + в работе 186.79 + пакет 262.45 + новая 11.42 = 898.62 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[зоны] comb-l1-p24 c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 273.86 долл. (цена спота — допущение 0.75/ч)"
+  ]
+ }
+}

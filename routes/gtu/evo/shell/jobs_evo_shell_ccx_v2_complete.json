@@ -1,0 +1,190 @@
+{
+ "_comment": "Досчёт пакета проверки CalculiX v2 семейства routes/gtu/evo/shell после прогона 20261204T041537Z-941b (собрано 125 из 216, коммит cacb001). Решение владельца 04.12.2026: оставшиеся случаи — в прежней постановке (hot_fit: false у каждого случая, у rear_lat и both_x запертый рост, как у собранных), пакет однородный. Раннер берёт только defaults и jobs. Случаи — verify_ccx_v2_complete.json. Перед прогоном закоммитить routes/gtu/evo в ветку прогона. Сгенерировано make_jobs_evo_shell.py --complete-from … --write; правки — в нём.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 80
+ },
+ "jobs": [
+  {
+   "name": "evo-shell-ccx2-rest-p00",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 0 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-rest-p01",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 1 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-rest-p02",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 2 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-rest-p03",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 3 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-rest-p04",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 4 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-rest-p05",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 5 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-rest-p06",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 6 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-rest-p07",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 7 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-rest-p08",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 8 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  },
+  {
+   "name": "evo-shell-ccx2-rest-p09",
+   "max_min": 264,
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"
+   ],
+   "command": "mkdir -p \"$GTU_OUT/fine\"; python3 -u routes/gtu/evo/shell/shell_ccx.py --batch routes/gtu/evo/shell/verify_ccx_v2_complete.json --part 9 --n-parts 10 --workers 6 --threads 10 --mesh fine --locked-growth --out \"$GTU_OUT/fine\"; r1=$?; exit $r1"
+  }
+ ],
+ "source": {
+  "results": [
+   "aws/ccx2_20261204T041537Z-941b",
+   "aws/ccx2_20261204T144559Z-0e4e"
+  ],
+  "collected": 195,
+  "with_error": [],
+  "cases_v2": 216,
+  "undone": {
+   "total": 21,
+   "rear_lat": 6,
+   "determinate": 8,
+   "both_x": 7
+  },
+  "packs": {
+   "1": 8,
+   "2": 13
+  },
+  "variants": {
+   "картридж": 21
+  },
+  "decision": "решение владельца 04.12.2026: досчёт в прежней постановке, hot_fit: false"
+ },
+ "partition": {
+  "n_parts": 10,
+  "rule": "случай k файла досчёта → часть k mod N (одно разбиение; так делит shell_ccx.run_batch)"
+ },
+ "estimate": {
+  "machine_h_expected": 10.26,
+  "usd_expected": 14.68,
+  "machine_h_at_max": 18.53,
+  "usd_at_max": 26.5,
+  "machine_h_upper": 44.0,
+  "usd_upper": 62.92,
+  "max_min_max": 264,
+  "waves_max": 1,
+  "t_max_s_by_scheme": {
+   "rear_lat": 6202.6,
+   "determinate": 5605.8,
+   "both_x": 6661.0
+  },
+  "t_median_s_by_scheme": {
+   "rear_lat": 2329.1,
+   "determinate": 2242.9,
+   "both_x": 2295.1
+  },
+  "first_attempt_max_s_by_pack": {
+   "1": 1355.8,
+   "2": 3316.0
+  },
+  "case_limit_s": 15000,
+  "case_reserve_s": 600,
+  "prep_max_s": 2.2,
+  "post_bound_s": 59.3,
+  "setup_min": 6.0,
+  "upload_reserve_min": 8,
+  "ccx_timeout_s": 7200,
+  "ccx_attempts": 2,
+  "margin": 1.5,
+  "workers": 6,
+  "threads": 10,
+  "price_usd_h": 1.43,
+  "cases_total": 21,
+  "survivors_941b": {
+   "started": 69,
+   "over_group_median": 16,
+   "over_median_ran_min": [
+    57.4,
+    62.8
+   ],
+   "over_scheme_max": 0,
+   "over_max_ran_min": null,
+   "over_scheme_max_tags": []
+  },
+  "basis": "время части — волны × наибольшее ccx.seconds собранных той схемы (наибольшее по схемам части) + подготовка SETUP_MIN + запас раннера на выгрузку; сторож — наибольшее из запаса × это время и предела случая по коду shell_ccx.run: волны × (2 попытки ccx × 7200 с — после предела попытки случай кончается ошибкой — + запас вне ccx 600 с: сборка и вход у собранных — prep_max_s, разбор после ccx по хронологии 941b — post_bound_s, оценка), + подготовка и запас; ожидаемо — волны × наибольшая медиана групп (схема, пакет, вариант) случаев части + подготовка (медиана собранных занижена: несобранные картриджи шли дольше — survivors_941b); верхняя граница — сумма сторожей; цена — допущение"
+ },
+ "merge": "после сбора: shell_report.py --ccx-dir aws/ccx2_20261204T041537Z-941b aws/ccx2_20261204T144559Z-0e4e <папка досчёта> --out <сводка> (списки случаев по умолчанию — verify_ccx_v2.json; файл досчёта в --cases не добавлять: у его случаев ключ hot_fit, load_cases сочтёт метки разными)"
+}

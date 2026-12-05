@@ -1,0 +1,392 @@
+{
+ "_comment": "Проба уровня 1 (README, «Что сделать до пакета L1», п. 2): головка файла входов l1_inputs_KV-3_from_parts.json (решение владельца 04.12.2026) - по варианту каждой схемы v2 и деление «каналы», до сходимости на v2512 на одной машине. Раннер берёт только defaults и jobs. Ворота (gates): вердикт пакета Sandia D v2 «L1 разрешён» - l1_gate.py код 0 (на машине - первая строка команды), суммы кода и входа - первая строка container_setup. Сгенерировано make_jobs_l123.py.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 50,
+  "max_min": 580,
+  "container": "opencfd/openfoam-default:2512",
+  "container_setup": [
+   "printf '%s  %s\\n' cfe6bb1553ac4ff0bb23fe79410e0ae32b806d45a526adbf2dfa76a55fe08a74 routes/gtu/combustor/comb_l1.py 43d3c53e9f7b623443165a4f2ff5195d62dc5a434723007bd67be24a28bd71c9 routes/gtu/combustor/comb_cfd.py bcd6a3e6d8e384ad2aa4c96df2a03c033cd8abb815b940976f73ce36ac5badc8 routes/gtu/combustor/comb_post.py 18356488a3cff803a0d69f609adb6d4463f66a1f16ceebcab0a19561edc375bf routes/gtu/combustor/cfd/foam/reactionsGRI f38321552b3b51ac382162a6c95d6fa6b12e9f72dce6a95d975683aededb53fd routes/gtu/combustor/cfd/foam/thermo.compressibleGasGRI 14c8476901609da670efbd1aa2e798d8d167bb932ece83d5ec91d137e002c495 routes/gtu/combustor/cfd/foam/radiationProperties d506d34f79b54da3e141ab72812a61bb6ed9649d15e695b59a4687221871067d routes/gtu/combustor/l1_gate.py 56f92a4d9fbe3ed7e3f73723bf256bc2e38ac74da168c5840537e935b640890c routes/gtu/combustor/sandiaD_check.py 645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db routes/gtu/combustor/l1_inputs_KV-3_from_parts.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или вход L1 в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l123.py --only l1_probe,l1'; exit 1; }",
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends python3 python3-numpy curl ca-certificates"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "comb-l1-probe",
+   "max_min": 580,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\npython3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?\npython3 -u routes/gtu/combustor/comb_l1.py --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --n 6 --shard 0 --shards 1 --out \"$GTU_OUT\" --workers cores --grid-every 10 --timeout-min 295 --machine-min 580 --iters 1500,7000,500"
+  }
+ ],
+ "input": {
+  "file": "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json",
+  "sha256": "645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db",
+  "fingerprint": "42ce04e7298ddefd",
+  "schema": "kv.combustor.l1.inputs/2",
+  "k": 500,
+  "prepare_code_hash": "0604939a9c06b908",
+  "probe_head": [
+   21810,
+   8966,
+   190743,
+   114448,
+   350803,
+   50641
+  ],
+  "decision": "решение владельца 04.12.2026 (README трека, «Решения 04.12.2026»): вход пакета L1 - l1_inputs_KV-3_from_parts.json (отбор prepare_l1.py по полным частям L0 v2, прогон ee95)",
+  "mesh_checked": "420 позиций - те же геометрия и нагрузки, что у входа по итогам слияния (у общих записей отличаются только why, tier, l0_check); его 2 500 кейсов - «Mesh OK.» (04.12.2026); 80 новых позиций - 400 кейсов (ячейки 100/50/30 %, труба, medium у каждой) - «Mesh OK.», часть finished = true (04.12.2026)",
+  "comb_l1_code_hash": "8a034076ac94725b",
+  "code_sha256": {
+   "routes/gtu/combustor/comb_l1.py": "cfe6bb1553ac4ff0bb23fe79410e0ae32b806d45a526adbf2dfa76a55fe08a74",
+   "routes/gtu/combustor/comb_cfd.py": "43d3c53e9f7b623443165a4f2ff5195d62dc5a434723007bd67be24a28bd71c9",
+   "routes/gtu/combustor/comb_post.py": "bcd6a3e6d8e384ad2aa4c96df2a03c033cd8abb815b940976f73ce36ac5badc8",
+   "routes/gtu/combustor/cfd/foam/reactionsGRI": "18356488a3cff803a0d69f609adb6d4463f66a1f16ceebcab0a19561edc375bf",
+   "routes/gtu/combustor/cfd/foam/thermo.compressibleGasGRI": "f38321552b3b51ac382162a6c95d6fa6b12e9f72dce6a95d975683aededb53fd",
+   "routes/gtu/combustor/cfd/foam/radiationProperties": "14c8476901609da670efbd1aa2e798d8d167bb932ece83d5ec91d137e002c495",
+   "routes/gtu/combustor/l1_gate.py": "d506d34f79b54da3e141ab72812a61bb6ed9649d15e695b59a4687221871067d",
+   "routes/gtu/combustor/sandiaD_check.py": "56f92a4d9fbe3ed7e3f73723bf256bc2e38ac74da168c5840537e935b640890c",
+   "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json": "645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db"
+  },
+  "built_from": {
+   "head": "e8d6404de97920217832f85023a4c8a574b9e71a",
+   "differs_from_head": [],
+   "note": "файлы копии, отличные от HEAD при сборке (чистая копия HEAD - пусто); суммы закреплённых файлов - input.code_sha256: после коммита совпадают с веткой, если эти файлы закоммичены в этом виде"
+  },
+  "note": "суммы input.code_sha256 сверяет первая строка container_setup; файл задач и эти файлы должны быть в ветке до run (раннер клонирует ветку)"
+ },
+ "gates": {
+  "rule": "все пункты - до runner.py run --live; ворота Sandia D v2 и суммы кода проверяются ещё и на машине",
+  "code": {
+   "check": "первая строка container_setup: sha256sum --check по input.code_sha256 (код кейса, ворота, сверка Sandia D, вход) - при расхождении отказ до apt (код задачи 20, причина - _container_setup.log)",
+   "need": "закоммитить и запушить в ветку файлы input.code_sha256 в этом виде; правка любого из них (comb_cfd.py по L1_changes_needed, sandiaD_check.py, l1_gate.py, вход) - пересобрать make_jobs_l123.py --only l1_probe,l1 в чистой копии HEAD"
+  },
+  "sandiaD_v2": {
+   "decision": "решение владельца 04.12.2026 (README трека, «Решения 04.12.2026»): калибровка Sandia D v2 - весь план (25 кейсов); не пройдёт - разбор моделей (сетка ×4, модели турбулентности), L1 не запускать",
+   "verdict_file": "routes/gtu/combustor/calib_aws/*/sandiaD_check_results.json с plan.file routes/gtu/combustor/jobs_calib_v2.json (sandiaD_check.py --run-dir <прогон v2> --plan routes/gtu/combustor/jobs_calib_v2.json); закоммитить в ветку до run - машина читает клон",
+   "pass_if": "план v2 посчитан весь (у каждого кейса плана результаты, у обязательных - вердикт «проходит» или «не проходит»; иначе код 65) и package.L1_allowed (вердикт «L1 разрешён»): хоть один кейс проходит критерии jobs_calib.json -> criteria.sandiaD и ворота здоровья, ни один пункт не в допуске ISAT (sandiaD_check.package_verdict)",
+   "file_valid_if": [
+    "схема sandiaD_check/2, статус «сверено»",
+    "plan.sha256 = sha256 routes/gtu/combustor/jobs_calib_v2.json в клоне",
+    "суть критериев = 269a6d6cc1e3c094... (jobs_calib.json, записаны до прогона)",
+    "code.sha256 = sha256 sandiaD_check.py в клоне (вердикт посчитан тем кодом, что в ветке)",
+    "вердикт пакета, пересчитанный по кейсам файла, совпал с записанным",
+    "полнота плана (package.plan), пересчитанная по кейсам файла, совпала с записанной"
+   ],
+   "plan_file_after_v2": "routes/gtu/combustor/jobs_calib_v2.json после прогона v2 не пересобирать (вердикт привязан к sha256 всего файла, в нём plan_check с расходом): смета и пакеты L1 - --only l1_probe,l1",
+   "check_before_run": "python3 routes/gtu/combustor/l1_gate.py - код 0",
+   "on_machine": "первая строка команды каждой задачи: python3 routes/gtu/combustor/l1_gate.py --out \"$GTU_OUT/_l1_gate.json\" || exit $?",
+   "exit_codes": {
+    "0": "L1 разрешён: вердикт пакета Sandia D v2, вариант совпадает с шаблоном L1 (comb_cfd.py)",
+    "60": "нет вердикта пакета Sandia D v2 (sandiaD_check.py --plan jobs_calib_v2.json) - L1 не запускать",
+    "61": "вердикт пакета Sandia D v2 - L1 не разрешён (решение владельца 04.12.2026: разбор моделей, L1 не запускать)",
+    "62": "L1 разрешён, но шаблон L1 (comb_cfd.py) считает другой вариант: правка comb_cfd.py по L1_changes_needed и пересборка пакетов L1 (make_jobs_l123.py --only l1_probe,l1)",
+    "63": "файл вердикта не годен (план, критерии, код сверки или пересчёт вердикта не сходятся) - разбор",
+    "64": "годные файлы вердикта v2 противоречат друг другу - задать --verdict",
+    "65": "v2 не досчитан: вердикт посчитан не по всему плану (не у всех кейсов плана результаты или у обязательного кейса нет вердикта «проходит» / «не проходит»; решение владельца 04.12.2026 - весь план) - досчитать v2, L1 не запускать"
+   },
+   "state_at_build": {
+    "code": 60,
+    "status": "нет вердикта пакета Sandia D v2 (sandiaD_check.py --plan jobs_calib_v2.json) - L1 не запускать",
+    "reason": "годных и негодных файлов вердикта v2 нет; пропущены: 1 (не v2)",
+    "ignored": [
+     "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/sandiaD_check_results.json"
+    ]
+   }
+  },
+  "template": {
+   "rule": "вариант допущенного кейса (C1, горение, химия) должен совпасть с шаблоном L1 comb_cfd.py (sandiaD_check.l1_changes по comb_cfd.py клона); не совпал - код ворот 62: comb_cfd.py по L1_changes_needed НЕ правится в этом выпуске (задача 04.12.2026), правка - отдельно, затем пересборка пакетов L1 (сумма comb_cfd.py закреплена) и смета заново (химия tight - estimate.chem_tight_whatif)",
+   "current": {
+    "source": "routes/gtu/combustor/comb_cfd.py",
+    "RASModel": "kEpsilon",
+    "C1": 1.44,
+    "C1_source": "не задан — по умолчанию модели kEpsilon",
+    "comb": "EDC",
+    "chem": "tdac",
+    "tabulation_tolerance": 0.003,
+    "initialSet": [
+     "CH4",
+     "CO",
+     "HO2",
+     "NO"
+    ]
+   },
+   "plan_cases_ready_as_configured": [
+    "SandiaD_C1_1.44_m1_tdac_EDC",
+    "SandiaD_C1_1.44_m2_tdac_EDC",
+    "SandiaD_C1_1.44_m1_tdac_EDC_cold"
+   ],
+   "plan_cases_need_changes": 22,
+   "plan_cases": 25,
+   "by_case": {
+    "SandiaD_C1_1.44_m1_tdac_EDC": [],
+    "SandiaD_C1_1.44_m1_tight_EDC": [
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.44_m1_tdac_PaSR": [
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.44_m1_tight_PaSR": [
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.44_m2_tdac_EDC": [],
+    "SandiaD_C1_1.44_m2_tight_EDC": [
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.44_m2_tdac_PaSR": [
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.44_m2_tight_PaSR": [
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.52_m1_tdac_EDC": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)"
+    ],
+    "SandiaD_C1_1.52_m1_tight_EDC": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.52_m1_tdac_PaSR": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.52_m1_tight_PaSR": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.52_m2_tdac_EDC": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)"
+    ],
+    "SandiaD_C1_1.52_m2_tight_EDC": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.52_m2_tdac_PaSR": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.52_m2_tight_PaSR": [
+     "C1: калибровка 1.52, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.6_m1_tdac_EDC": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)"
+    ],
+    "SandiaD_C1_1.6_m1_tight_EDC": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.6_m1_tdac_PaSR": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.6_m1_tight_PaSR": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.6_m2_tdac_EDC": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)"
+    ],
+    "SandiaD_C1_1.6_m2_tight_EDC": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.6_m2_tdac_PaSR": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC"
+    ],
+    "SandiaD_C1_1.6_m2_tight_PaSR": [
+     "C1: калибровка 1.6, L1 — 1.44 (не задан — по умолчанию модели kEpsilon)",
+     "горение: калибровка PaSR, L1 — EDC",
+     "химия: калибровка tight (допуск ISAT 0.0001), L1 — tdac (допуск 0.003)"
+    ],
+    "SandiaD_C1_1.44_m1_tdac_EDC_cold": []
+   },
+   "note": "допуск к L1 требует кейса без пунктов в допуске ISAT; у химии tdac (ISAT 0,003) итог fdab - 9 таких пунктов, поэтому допущенный кейс вероятнее с химией tight - тогда правка шаблона нужна при любом C1 и горении (оценка, не результат v2)"
+  }
+ },
+ "merge": {
+  "where": "сессия с ключами после run (или collect), Python с cantera==3.2.0",
+  "commands": [
+   "python3 routes/gtu/combustor/merge_l1.py routes/gtu/platform/aws/runs/<run_id> --inputs routes/gtu/combustor/l1_inputs_KV-3_from_parts.json --out routes/gtu/combustor/comb_l1_probe_KV-3_results.json"
+  ],
+  "expect": "полнота True, строк 6 из 6; counts.cases: у каждой позиции труба liner_100_coarse со статусом ok"
+ },
+ "criteria": {
+  "before_run": true,
+  "status": "критерии проекта (оценка), записаны до прогона",
+  "pass_if": [
+   "у каждого варианта сошлись ячейки 100/50/30 % и труба 100 % (comb_post: между двумя последними записями T < 0,2 %, NOx < 5 %, CO < 10 %, баланс массы < 1 %)",
+   "нет решателя, упавшего с химией или без, нет сторожа кейса и срока машины, часть дошла до конца (finished = true)",
+   "ячейка 100 % на сетке medium (позиция 0): разница NOx coarse/medium записана"
+  ],
+  "then": "все сошлись - jobs_l1.json; не сошёлся хоть один - правка шаблона (comb_cfd), не пакет (README, «Критерии прохода», п. 3)"
+ },
+ "estimate": {
+  "level": "L1 (проба)",
+  "variants": 6,
+  "shards": 1,
+  "variants_per_shard": 6,
+  "cases": 25,
+  "cases_per_shard": 25,
+  "s_per_cell_iter": {
+   "cold": 5.037593984962406e-05,
+   "hot": 0.0002760280422726797
+  },
+  "iterations": {
+   "cold": 1500,
+   "hot": 7000,
+   "write": 500
+  },
+  "mesh": {
+   "source": "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json",
+   "inputs_fingerprint": "42ce04e7298ddefd",
+   "cell": {
+    "n": 18,
+    "mean": 4196.666666666667,
+    "min": 2940,
+    "max": 5800
+   },
+   "liner": {
+    "n": 6,
+    "mean": 2751.6666666666665,
+    "min": 1620,
+    "max": 3885
+   },
+   "cell_medium": {
+    "n": 1,
+    "mean": 11028.0,
+    "min": 11028,
+    "max": 11028
+   },
+   "medium_positions": [
+    0
+   ]
+  },
+  "cpu_s_per_shard": {
+   "max": 206955.9064814123,
+   "mean": 206955.9064814123
+  },
+  "critical_path_s": 22141.579548274265,
+  "critical_path_case": "medium",
+  "pool_s": {
+   "max_64": 22141.579548274265,
+   "max_fallback": 22141.579548274265,
+   "fallback_workers": 32
+  },
+  "max_case_s": 11645.009192962527,
+  "compute_min": {
+   "expected_mean": 369.02632580457106,
+   "expected_max": 369.02632580457106,
+   "planning_max": 553.5394887068566
+  },
+  "setup_min": 15.0,
+  "upload_min": 8.0,
+  "max_min": 580,
+  "max_min_by_shard": [
+   580
+  ],
+  "case_timeout_min": 295,
+  "core_hours": 57.4877518003923,
+  "machine_hours": {
+   "expected": 6.533772096742851,
+   "planning": 9.60899147844761
+  },
+  "outputs_gb": 0.012461880588013194,
+  "outputs_rule": "упаковка кейса: сетка, 13 полей, система - замер; журналы решателя урезаны comb_l1.trim_log (первые 5 итераций фазы, каждая 250-я, последние 10); сбор раннера скачивает весь префикс",
+  "usd": {
+   "spot_expected": 4.61545660913915,
+   "spot_planning": 4.900329072557138,
+   "disk": 0.03580149094105672,
+   "ipv4": 0.03266886048371426,
+   "s3_3months": 0.0008598697605729103,
+   "transfer_to_session": 0.0011215692529211875,
+   "total_expected": 4.685908399577416,
+   "total_planning": 4.9707808629954044
+  },
+  "usd_planning_hours": 7.309422013342523,
+  "second_pass_from_scratch": {
+   "share": 0.3,
+   "variants": 2,
+   "shards": 1,
+   "iterations": {
+    "cold": 1500,
+    "hot": 7000,
+    "write": 500
+   },
+   "machine_hours_expected": 4.2584964340246465,
+   "usd": {
+    "spot_expected": 3.0082018809950104,
+    "spot_planning": 3.193872325518485,
+    "disk": 0.023334227035751488,
+    "ipv4": 0.021292482170123233,
+    "s3_3months": 0.0002882764935493469,
+    "transfer_to_session": 0.0003760128176730612,
+    "total_expected": 3.053492879512107,
+    "total_planning": 3.2391633240355815
+   },
+   "note": "не входит в этот пакет и в его смету: второй проход несошедшихся - новый пакет с нуля (1500 + 7000 итераций, по 20 вариантов на часть); продолжить «с последней записи» нельзя - в упаковке 13 полей из 60+ последней записи, рабочие папки удаляются, машина не читает S3; доля 0,3 и сетки - средние по входам, оценка"
+  },
+  "chem_tight_whatif": {
+   "ratio_hot_iteration": 17.58954562713581,
+   "basis": {
+    "file": "routes/gtu/combustor/calib_aws/probes_1912_20261204/log.tdac0.gz",
+    "field": "same_machine.tight_over_tdac_iters_2_14 (make_jobs_l123.v2_timing)",
+    "tdac_s_per_iter": 6.077692307692307,
+    "tight_s_per_iter": 106.90384615384616,
+    "note": "одна машина (apt-1912, общая, под нагрузкой), кейс Sandia D m1, итерации 2-14, таблица ISAT ещё росла - предварительно, ошибка в обе стороны; отношение для пламени камеры KV не мерено"
+   },
+   "iterations": {
+    "cold": 1500,
+    "hot": 7000,
+    "write": 500
+   },
+   "core_hours_coarse": {
+    "as_built": 51.33731303698279,
+    "tight": 870.9468978131503
+   },
+   "longest_coarse_case_h_one_core": 54.8776969833381,
+   "longest_medium_case_h_one_core": 143.5146392833228,
+   "machine_hours_lower_bound": 13.608545278330473,
+   "usd_lower_bound_expected": 9.613076384612647,
+   "fits_one_core_per_case": false,
+   "note": "не в сумме пакета; ядро-часы - кейсы coarse (без medium); машино-часы - ЦП/64 без пути и подготовки (нижняя граница). Самый долгий кейс на одном ядре дольше сторожа 720 мин - при химии tight схема «кейс = ядро» не годится: нужна правка comb_l1/comb_cfd (например, цепочка tdac -> tight с последней записи, как в калибровке v2, или разбиение кейса по процессам) и новая смета - решение после вердикта v2"
+  },
+  "per_shard": [
+   {
+    "shard": 0,
+    "variants": 6,
+    "cases": 25,
+    "medium": 1,
+    "cpu_s": 206955.9,
+    "critical_path_s": 22141.6,
+    "pool_s_64": 22141.6,
+    "pool_s_fallback": 22141.6,
+    "compute_min_expected": 369.0,
+    "compute_min_planning": 553.5,
+    "max_min": 580,
+    "outputs_mb": 12.8
+   }
+  ],
+  "rule": "кейс - одно ядро; часть - пул comb_l1 (medium первыми, затем ячейки 100 -> 50 -> 30 %, труба после своей ячейки 100 %); время части - модель пула (simulate_shard) на 64 процессах (c7a.16xlarge); запасной c7i.16xlarge - 32 физических ядра (--workers cores): срок сторожа части = подготовка + 1,5 × max(пул на 64, пул на 32) + выгрузка, у каждой части свой (max_min задачи); сторож кейса - 1,5 × самого долгого кейса (medium - вдвое), не дальше срока машины (--machine-min)"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_l1_probe.json --assume-price 0.75 --assume-zone-prices us-east-1a=0.9554,us-east-1b=0.7478,us-east-1c=0.7064,us-east-1d=0.8576,us-east-1f=1.1804",
+  "exit_code": 0,
+  "forecast_usd": 14.03,
+  "spent_in_ledger": 437.96,
+  "lines": [
+   "[бюджет] comb-l1-probe на c7a.16xlarge: израсходовано 437.96 + в работе 186.80 + пакет 0.00 + новая 14.03 = 638.79 из 2000.00 долл. (MaxPrice 1.4165/ч) — можно",
+   "[зоны] comb-l1-probe c7a.16xlarge: us-east-1c 0.7064 → us-east-1b 0.7478 → us-east-1d 0.8576 → us-east-1a 0.9554 → us-east-1f 1.1804 (допущение plan); ожидается us-east-1c по 0.7064 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.4165 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 14.03 долл. (цена спота — допущение 0.75/ч)"
+  ]
+ }
+}

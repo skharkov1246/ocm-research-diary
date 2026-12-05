@@ -1,0 +1,1 @@
+{"case": "SandiaD_C1_1.44_m1_tdac_EDC_cold", "phase": "done", "exit_code": 0, "wall_s": 4, "phases_s": {"args": 0, "template": 0, "dicts": 0, "mesh": 1, "init": 0, "decompose": 0, "cold": 1, "hot": 2, "reconstruct": 0, "record": 0, "sample": 0, "done": 0}}

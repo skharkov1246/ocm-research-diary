@@ -1,0 +1,877 @@
+{
+ "_comment": "Семейство «сети охлаждения» (routes/gtu/evo/flow, README): острова MAP-Elites по частям. Случаи ngv:1000,blade1:1000,liner:1000,ngv:1100,blade1:1100,ngv2:1100,blade2:1100,ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200; островов на случай 1536 (24 частей × 64), оценок на остров 700, всего оценок 12 902 400; задач 72 (24 частей × 3 групп случаев). Время ЦП оценки, с: ngv 0.53, blade1 0.68, liner 0.54, ngv2 0.58, blade2 0.87 (наибольшее по случаю из мини-прогона, проб и калибровки у элит на машине разработки; оценка для AWS). группа 0 (ngv:1000,blade1:1000,liner:1000): сторож 57 мин (расчёт с запасом ×2 ≈ 41 мин + проверка 8 элит ≈ 1 мин + установка); группа 1 (ngv:1100,blade1:1100,ngv2:1100,blade2:1100): сторож 79 мин (расчёт с запасом ×2 ≈ 62 мин + проверка 8 элит ≈ 2 мин + установка); группа 2 (ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200): сторож 92 мин (расчёт с запасом ×2 ≈ 75 мин + проверка 8 элит ≈ 2 мин + установка). Ставить из замороженной ветки или тега (runner --branch): машины клонируют ветку при старте, а merge-parts не сольёт части с разными хэшами кода. Сгенерировано evo_flow.py jobs; после сбора — evo_flow.py merge-parts --in runs/<run_id> по каждому случаю (контроль полноты, попытки _lost пропускаются, сводка проверок частей), verify (элиты на полной сетке), gallery.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30
+ },
+ "jobs": [
+  {
+   "name": "flow-p000-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 0 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p000-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 0 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p000-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 0 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p001-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 1 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p001-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 1 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p001-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 1 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p002-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 2 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p002-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 2 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p002-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 2 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p003-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 3 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p003-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 3 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p003-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 3 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p004-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 4 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p004-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 4 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p004-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 4 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p005-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 5 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p005-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 5 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p005-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 5 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p006-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 6 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p006-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 6 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p006-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 6 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p007-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 7 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p007-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 7 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p007-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 7 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p008-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 8 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p008-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 8 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p008-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 8 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p009-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 9 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p009-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 9 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p009-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 9 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p010-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 10 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p010-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 10 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p010-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 10 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p011-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 11 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p011-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 11 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p011-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 11 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p012-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 12 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p012-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 12 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p012-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 12 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p013-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 13 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p013-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 13 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p013-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 13 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p014-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 14 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p014-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 14 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p014-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 14 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p015-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 15 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p015-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 15 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p015-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 15 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p016-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 16 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p016-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 16 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p016-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 16 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p017-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 17 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p017-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 17 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p017-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 17 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p018-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 18 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p018-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 18 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p018-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 18 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p019-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 19 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p019-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 19 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p019-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 19 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p020-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 20 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p020-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 20 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p020-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 20 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p021-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 21 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p021-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 21 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p021-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 21 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p022-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 22 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p022-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 22 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p022-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 22 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  },
+  {
+   "name": "flow-p023-g0",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 23 --n-parts 24 --n-islands 1536 --cases ngv:1000,blade1:1000,liner:1000 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 57
+  },
+  {
+   "name": "flow-p023-g1",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 23 --n-parts 24 --n-islands 1536 --cases ngv:1100,blade1:1100,ngv2:1100,blade2:1100 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 79
+  },
+  {
+   "name": "flow-p023-g2",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "export EVO_OUT=/tmp/evo_flow MPLBACKEND=Agg\n/opt/evo/bin/python -u routes/gtu/evo/flow/evo_flow.py part --part 23 --n-parts 24 --n-islands 1536 --cases ngv:1200,blade1:1200,ngv2:1200,blade2:1200,liner:1200 --evals 700 --verify-k 8 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "max_min": 92
+  }
+ ]
+}

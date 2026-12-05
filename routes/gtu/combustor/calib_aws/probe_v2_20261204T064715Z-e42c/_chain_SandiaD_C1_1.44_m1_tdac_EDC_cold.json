@@ -1,0 +1,1 @@
+{"chain": "SandiaD_C1_1.44_m1_tdac_EDC_cold", "stages": "tdac", "np": 8, "t0": 1796367283, "deadline": 1796368783, "stage_a": {"case": "SandiaD_C1_1.44_m1_tdac_EDC_cold", "deadline": 1796368783, "exit_code": 1, "t_end": 1796367287}, "stage_b": {"case": "", "exit_code": null, "t_end": null, "skipped": null}, "dry_run": false}
