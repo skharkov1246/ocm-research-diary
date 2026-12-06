@@ -433,7 +433,10 @@ def test_jobs_file_consistent(doc):
         T = j["input"]["opts"]["ccx_threads"]
         assert (f"export FEA3D_CCX_THREADS={T}\n" in jb["command"]) == (T > 1)
         assert 20 <= jb["max_min"] <= 720 and jb["container"] == "ubuntu:24.04"
-    assert len(j["merge"]["expect"]["files"]) == S and j["gates"]["census"]["ok"] and j["gates"]["probe"]["ok"]
+    assert len(j["merge"]["expect"]["files"]) == S and j["gates"]["census"]["ok"]
+    # проба: локальная (итог слияния) - ok обязан быть True; без неё (тяжёлый счёт только на AWS) - None и вход probe = None
+    assert j["gates"]["probe"]["ok"] is True if j["input"].get("probe") else (j["gates"]["probe"]["ok"] is None and
+                                                                               "пробы нет" in j["time_model"]["basis"])
     assert j["gates"]["memory"]["ok"] and j["gates"]["plan"]["ok"]
     assert j["missing"]["l2_cases_identity"]["same"]
 
