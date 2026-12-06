@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1099,
-    "total_bytes": 228966070,
-    "results_files": 239,
+    "datasets": 1107,
+    "total_bytes": 229596185,
+    "results_files": 241,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 88,
+    "results_with_provenance_fields": 89,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 777,
+      "не определён": 785,
       "прочее": 25
     }
   },
@@ -7417,7 +7417,7 @@
       "path": "routes/gtu/combustor/comb_budget_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
-      "bytes": 15276,
+      "bytes": 16502,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -7442,7 +7442,7 @@
       ],
       "last_change": "2026-12-06",
       "last_author": "Claude",
-      "last_commit": "08ff1c1"
+      "last_commit": "9a26b44"
     },
     {
       "path": "routes/gtu/combustor/comb_l0_debug_results.json",
@@ -7660,6 +7660,48 @@
       "last_commit": "d76fa16"
     },
     {
+      "path": "routes/gtu/combustor/jobs_calib_v3_probe.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 10707,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "acceptance",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "21e4ec2"
+    },
+    {
+      "path": "routes/gtu/combustor/jobs_calib_v3a.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 23008,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "stage",
+        "defaults",
+        "jobs",
+        "criteria_ref",
+        "owner_decisions",
+        "screen_rule",
+        "plan",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "9a26b44"
+    },
+    {
       "path": "routes/gtu/combustor/jobs_calib.json",
       "track": "не определён",
       "kind": "данные",
@@ -7698,7 +7740,7 @@
       "path": "routes/gtu/combustor/jobs_l1_probe.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 25926,
+      "bytes": 26634,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -7714,13 +7756,13 @@
       ],
       "last_change": "2026-12-06",
       "last_author": "Claude",
-      "last_commit": "08ff1c1"
+      "last_commit": "9a26b44"
     },
     {
       "path": "routes/gtu/combustor/jobs_l1.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 45044,
+      "bytes": 45751,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -7735,7 +7777,7 @@
       ],
       "last_change": "2026-12-06",
       "last_author": "Claude",
-      "last_commit": "08ff1c1"
+      "last_commit": "9a26b44"
     },
     {
       "path": "routes/gtu/combustor/jobs_l2.json",
@@ -8472,6 +8514,47 @@
       "last_commit": "18d25f6"
     },
     {
+      "path": "routes/gtu/evo/blades/turb_v2_cad_turb2-0700.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 12680,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "status",
+        "date",
+        "id",
+        "profile",
+        "cls",
+        "nst",
+        "route",
+        "parts",
+        "mass_model_kg",
+        "mass_cad_kg",
+        "d_mass_total_rel",
+        "model_hash",
+        "verdict",
+        "verdict_sha256",
+        "basis_leader",
+        "tools",
+        "rules",
+        "stages",
+        "step_total_bytes",
+        "step_limit_mb",
+        "step_in_repo",
+        "step_note",
+        "regenerate",
+        "passed"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "4688f4e"
+    },
+    {
       "path": "routes/gtu/evo/blades/turb_v2_cal_review.json",
       "track": "не определён",
       "kind": "данные",
@@ -8646,6 +8729,39 @@
       "last_change": "2026-12-06",
       "last_author": "Claude",
       "last_commit": "64f87f0"
+    },
+    {
+      "path": "routes/gtu/evo/blades/turb_v2_frame3_basis_KV-3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 199156,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "status",
+        "date",
+        "method",
+        "basis",
+        "sources",
+        "selfcheck",
+        "fuel_check_frame3",
+        "checks",
+        "rule",
+        "leaders",
+        "cast_leader",
+        "printed_caveat",
+        "profiles",
+        "note"
+      ],
+      "provenance_fields": [
+        "method",
+        "basis",
+        "date"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "14caa26"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_mini_results.json",
@@ -16288,6 +16404,30 @@
       "last_commit": "f010274"
     },
     {
+      "path": "routes/gtu/funnel/aws/l3_v3/l3_v3_probe_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 14177,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "about",
+        "setup",
+        "setup_sha256",
+        "cases",
+        "cases_sha256",
+        "expected",
+        "missing",
+        "problems",
+        "wheels",
+        "passed",
+        "note"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "5a048ee"
+    },
+    {
       "path": "routes/gtu/funnel/aws/RUNS.json",
       "track": "не определён",
       "kind": "данные",
@@ -22246,6 +22386,30 @@
       "last_commit": "53f6c6d"
     },
     {
+      "path": "routes/gtu/process/jobs_process_v23e_recup_k1.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 34098,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "merge",
+        "evals_basis",
+        "estimate",
+        "profile",
+        "objective",
+        "run",
+        "code",
+        "plan_check"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "eb4d79a"
+    },
+    {
       "path": "routes/gtu/process/jobs_process_v23e_simple_k1.json",
       "track": "не определён",
       "kind": "данные",
@@ -24475,6 +24639,44 @@
       "last_commit": "145171f"
     },
     {
+      "path": "routes/gtu/process/process_aws_v23e_simple_k1_KV-3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 249544,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "kv",
+        "config",
+        "merge",
+        "evals",
+        "feasible",
+        "feasible_share",
+        "stages",
+        "rejects_top",
+        "cpu_s_per_eval",
+        "niches",
+        "best",
+        "top",
+        "best_no_creep",
+        "top_no_creep",
+        "top_constrained",
+        "top_trl",
+        "pareto_global",
+        "pareto_parts",
+        "heat_recovery",
+        "best_by_descriptor",
+        "fronts_top_niches",
+        "detail_top",
+        "history",
+        "run_wall_s",
+        "objective"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "1219a76"
+    },
+    {
       "path": "routes/gtu/process/process_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
@@ -24529,6 +24731,32 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "080faca"
+    },
+    {
+      "path": "routes/gtu/process/recup_k1_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 84104,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "script",
+        "status",
+        "scan_v23",
+        "mini",
+        "archive_points",
+        "rows",
+        "ablation",
+        "mercury50_ref"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "837fd9f"
     },
     {
       "path": "routes/gtu/process/sc_an2_ccx_results.json",
