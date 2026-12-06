@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1115,
-    "total_bytes": 230204912,
+    "datasets": 1116,
+    "total_bytes": 230536238,
     "results_files": 241,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 793,
+      "не определён": 794,
       "прочее": 25
     }
   },
@@ -24940,6 +24940,30 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "080faca"
+    },
+    {
+      "path": "routes/gtu/process/recup_dropin_KV-3_a63a.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 331326,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "script",
+        "status",
+        "archive_points",
+        "rows",
+        "ablation",
+        "mercury50_ref"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "227bf60"
     },
     {
       "path": "routes/gtu/process/recup_k1_results.json",
