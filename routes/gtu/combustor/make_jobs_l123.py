@@ -37,12 +37,13 @@ container_setup сверяет их с клоном ветки (как у пак
 отказ, после этого вердикт пересчитать: иначе ворота L1 - код 63).
 Калибровка v3 (README камеры, «Калибровка v3»): jobs_calib_v3_probe.json (волна 0), jobs_calib_v3a.json (волна A -
 отбор, правило screen_rule), jobs_calib_v3b.json (волна B - только --only calib_v3b --screen <sandiaD_screen_results.json>
-при решении отбора go); ставки - вердикт v2 21fe (v3_timing: медиана - ожидание, максимум - планирование), сроки -
-планирование × 1,2; plan - по регионам США (plan_us). План v3, по которому уже есть итог сверки, не пересобирается
+при решении отбора go и с решением владельца по вопросу 3 - --wedge-decision exclude|keep, иначе отказ); ставки -
+вердикт v2 21fe (v3_timing: медиана - ожидание, максимум - планирование), сроки - планирование × 1,2; plan - по
+регионам США (plan_us). План v3, по которому уже есть итог сверки, не пересобирается
 (--force-calib-v3).
 AWS не вызывается. Запуск: python make_jobs_l123.py [--smoke-dir <папка кейсов обкатки>] [--only l1_probe,l1]
 [--inputs l1_inputs_KV-3_from_parts.json] [--l1-shards 25] [--gate-verdict <вердикт v2>] [--force-calib-v2]
-[--only calib_v3b --screen <итог отбора>] [--force-calib-v3]
+[--only calib_v3b --screen <итог отбора> --wedge-decision exclude|keep] [--force-calib-v3]
 """
 import argparse, glob, json, math, os, re, statistics, subprocess, sys, tempfile
 
@@ -1057,10 +1058,55 @@ def _chain_args(turb, c1, mesh, edc, coflow, pilot, tag):
     return a + (f" --tag {tag}" if tag else "")
 
 
-def v3_owner_decisions():
-    return dict(wedge_normal_excluded=False,
-                note="вопрос владельцу 3 (README камеры, «Калибровка v3»): до ответа - правило v2 (Uy в max_initial); "
-                     "решение записывается сюда до прогона, файл пересобирается")
+WEDGE_DECISIONS = dict(exclude=True, keep=False)     # --wedge-decision -> owner_decisions.wedge_normal_excluded
+
+
+def v2_wedge_failures():
+    """вердикт v2 21fe: у скольких кейсов начальная невязка нормали клина (Uy) последней итерации выше порога, её
+    разброс и у скольких она - единственная выше порога"""
+    d = json.load(open(V2_VERDICT_21FE, encoding="utf-8"))
+    rows = []
+    for c in d["cases"].values():
+        r = ((c.get("health") or {}).get("residuals_last_iteration")) or {}
+        ir = r.get("initial_residuals") or {}
+        if ir:
+            lim = r.get("limit") or 1e-3
+            rows.append((sorted(k for k, x in ir.items() if x is not None and x > lim), ir.get("Uy"), lim))
+    uy = [u for bad, u, _ in rows if "Uy" in bad]
+    return dict(file=os.path.relpath(V2_VERDICT_21FE, REPO), cases=len(rows), Uy_over_limit=len(uy),
+                only_Uy_over_limit=sum(1 for bad, _, _ in rows if bad == ["Uy"]),
+                Uy_min=min(uy) if uy else None, Uy_max=max(uy) if uy else None,
+                limit=max((lim for _, _, lim in rows), default=None),
+                field="cases.*.health.residuals_last_iteration.initial_residuals (limit)")
+
+
+def _wedge_line(w):
+    return (f"в вердикте v2 21fe начальная невязка Uy (нормаль клина) выше порога {w['limit']:g} у {w['Uy_over_limit']} "
+            f"из {w['cases']} кейсов ({w['Uy_min']:.2g}-{w['Uy_max']:.2g}), только она - у {w['only_Uy_over_limit']}")
+
+
+def v3_owner_decisions(wedge=None):
+    """wedge: None - вопрос владельцу 3 не решён (волна A его не использует; волна B без решения не строится),
+    "exclude" / "keep" - решение владельца, записанное флагом --wedge-decision до прогона"""
+    if wedge is None:
+        return dict(wedge_normal_excluded=None,
+                    note="вопрос владельцу 3 (README камеры, «Калибровка v3»): не решён. Отбор волны A residuals_ok не "
+                         "использует (вердикты кейсов A - по правилу v2, для справки); волна B без решения не строится "
+                         "(make_jobs_l123.py --only calib_v3b --wedge-decision exclude|keep)")
+    if wedge not in WEDGE_DECISIONS:
+        raise SystemExit(f"--wedge-decision {wedge!r}: только exclude или keep")
+    out = dict(wedge_normal_excluded=WEDGE_DECISIONS[wedge], recorded_via=f"--wedge-decision {wedge}",
+               note="решение владельца по вопросу 3 (README камеры, «Калибровка v3»), записано до прогона: "
+                    + ("нормаль клина Uy исключена из max_initial, замена - max|U_n|/max|U| ≤ 1e-6" if wedge == "exclude"
+                       else "правило v2 - Uy в max_initial"))
+    w = v2_wedge_failures()
+    out["expected_outcome"] = ("оценка: только повтор провала v2 по residuals_ok - " + _wedge_line(w)
+                               + "; сетка m3g близка к m2" if wedge == "keep" else
+                               "оценка: снят общий для всех кейсов v2 провал по Uy; без Uy невязки v2 в пределах у "
+                               f"{w['only_Uy_over_limit']} из {w['cases']} (у остальных выше порога ещё p, Ux или виды) - "
+                               "«проходит» не гарантировано")
+    out["expected_outcome_basis"] = w
+    return out
 
 
 def _v3_criteria_ref():
@@ -1153,10 +1199,13 @@ def pkg_calib_v3_probe():
         jobs=[job], acceptance=acceptance, estimate=est)
 
 
-def pkg_calib_v3a():
+def pkg_calib_v3a(wedge=None):
     """Волна A (отбор): 12 кейсов, 6 машин по 2 кейса на 32 процесса, tdac 8000 итераций, запись каждые 500, хранятся 5;
     правило останова - screen_rule (sandiaD_check3.screen_decision)."""
     import sandiaD_check3 as C3
+    sr = C3.SCREEN_RULE_DEFAULT
+    if sr["writes_step"] != V3_ITERS["a_write"] or sr["writes_averaged"] > V3_ITERS["keep"]:
+        raise SystemExit("screen_rule (writes_step, writes_averaged) не сходится с записью волны A (V3_ITERS)")
     tm, cells = v3_timing(), v3_cells()
     spec = {r[0]: r for r in V3_A}
     jobs, per_job, cases = [], [], []
@@ -1207,8 +1256,9 @@ def pkg_calib_v3a():
         usd_watchdog_cap_hours=money(mh["watchdog_cap"], gb, 60)["total_planning"], per_job=per_job,
         timing=dict((k, {e: tm["rates"][k][e] for e in ("expected", "planning", "min", "n")}) for k in tm["rates"]),
         timing_basis=dict(file=tm["file"], fields=tm["fields"], note=tm["note"]),
-        wave_B_forecast=dict(wb, note="план волны B строится после отбора (make_jobs_l123.py --only calib_v3b --screen "
-                                      "<sandiaD_screen_results.json>); здесь - оценка по ставкам v2"),
+        wave_B_forecast=dict(wb, note="план волны B строится после отбора и решения владельца по вопросу 3 "
+                                      "(make_jobs_l123.py --only calib_v3b --screen <sandiaD_screen_results.json> "
+                                      "--wedge-decision exclude|keep); здесь - оценка по ставкам v2"),
         program_machine_hours={e: probe_h + mh[e] + wb[e] for e in ("expected", "planning")},
         method="стенное время кейса = ячейки × итерации × ставка v2 (ядро-с на ячейку·итерацию, вердикт 21fe: ожидание - "
                "медиана, планирование - максимум) / процессы; окно до мягкого срока - планирование × 1,2 + подготовка и "
@@ -1220,7 +1270,7 @@ def pkg_calib_v3a():
         stage="v3a",
         defaults=dict(instance_type="c7a.16xlarge", fallback_types=list(V2_FALLBACK), image="al2023", disk_gb=60,
                       max_min=max(j["max_min"] for j in jobs), container=IMG, container_setup=CSETUP),
-        jobs=jobs, criteria_ref=_v3_criteria_ref(), owner_decisions=v3_owner_decisions(),
+        jobs=jobs, criteria_ref=_v3_criteria_ref(), owner_decisions=v3_owner_decisions(wedge),
         screen_rule=C3.SCREEN_RULE_DEFAULT,
         plan=dict(factors=dict(turb=sorted(V3_TT), mesh={m: f"{n} ячеек (cfd/sandiaD_mesh.py)" for m, n in cells.items()},
                                edc=["v2005", "v1981"], coflow=["tnf", "v2"], pilot=["tud", "bulk"], chem="tdac"),
@@ -1229,10 +1279,15 @@ def pkg_calib_v3a():
         estimate=est)
 
 
-def pkg_calib_v3b(screen_path):
-    """Волна B (вердикт) из итога отбора sandiaD_screen_results.json: только при decision go; кейсы A - начальные поля
-    (каталог прогона A в репозитории)."""
+def pkg_calib_v3b(screen_path, wedge=None):
+    """Волна B (вердикт) из итога отбора sandiaD_screen_results.json: только при decision go и с решением владельца по
+    вопросу 3 (wedge - exclude или keep); кейсы A - начальные поля (каталог прогона A в репозитории)."""
     import sandiaD_check3 as C3
+    if wedge not in WEDGE_DECISIONS:
+        raise SystemExit("отказ: волна B без решения владельца по вопросу 3 (README камеры, «Калибровка v3»): исключать "
+                         "ли нормальную к клину Uy из max_initial; " + _wedge_line(v2_wedge_failures())
+                         + " - без решения пакет может лишь повторить провал. Решение - всплывающим окном владельцу, "
+                         "затем --wedge-decision exclude|keep")
     scr = json.load(open(screen_path, encoding="utf-8"))
     if scr.get("schema") != C3.SCREEN_SCHEMA:
         raise SystemExit(f"{screen_path}: схема {scr.get('schema')!r}, нужна {C3.SCREEN_SCHEMA}")
@@ -1304,7 +1359,7 @@ def pkg_calib_v3b(screen_path):
         stage="v3b",
         defaults=dict(instance_type="c7a.16xlarge", fallback_types=list(V2_FALLBACK), image="al2023", disk_gb=60,
                       max_min=max(j["max_min"] for j in jobs), container=IMG, container_setup=CSETUP),
-        jobs=jobs, criteria_ref=_v3_criteria_ref(), owner_decisions=v3_owner_decisions(),
+        jobs=jobs, criteria_ref=_v3_criteria_ref(), owner_decisions=v3_owner_decisions(wedge),
         mesh_gate=C3.MESH_GATE_DEFAULT,
         screen=dict(file=os.path.relpath(os.path.abspath(screen_path), REPO), sha256=sha256_file(screen_path),
                     decision=scr["decision"], M_star=scr.get("M_star"), B6=scr.get("B6")),
@@ -1448,6 +1503,9 @@ def main(argv=None):
                     help="итог отбора волны A (calib_aws/<прогон>/sandiaD_screen_results.json) - вход calib_v3b")
     ap.add_argument("--force-calib-v3", action="store_true",
                     help="пересобрать план v3, хотя по нему уже есть итог сверки (потом итог пересчитать)")
+    ap.add_argument("--wedge-decision", choices=sorted(WEDGE_DECISIONS), default=None,
+                    help="решение владельца по вопросу 3 (нормаль клина Uy в max_initial): exclude - исключить, keep - "
+                         "правило v2; пишется в owner_decisions планов v3; без него calib_v3b не строится")
     a = ap.parse_args(argv)
     only = [x.strip() for x in a.only.split(",") if x.strip()]
     bad = set(only) - set(PKG_FILES)
@@ -1467,6 +1525,9 @@ def main(argv=None):
                          "поменяет его sha256 - итог станет негоден; пересобрать всё же - --force-calib-v3")
     if "calib_v3b" in only and not a.screen:
         ap.error("calib_v3b строится из итога отбора волны A: --screen calib_aws/<прогон>/sandiaD_screen_results.json")
+    if "calib_v3b" in only and not a.wedge_decision:
+        ap.error("calib_v3b - только с решением владельца по вопросу 3 (README камеры, «Калибровка v3»): "
+                 "--wedge-decision exclude|keep; без него ни один клиновой кейс не получит «проходит»")
     T = smoke_timing(a.smoke_dir)
     if a.smoke_dir:
         sm = json.load(open(SMOKE, encoding="utf-8")) if os.path.exists(SMOKE) else {}
@@ -1510,9 +1571,9 @@ def main(argv=None):
     if "calib_v3_probe" in only:
         pk["calib_v3_probe"] = pkg_calib_v3_probe()
     if "calib_v3a" in only:
-        pk["calib_v3a"] = pkg_calib_v3a()
+        pk["calib_v3a"] = pkg_calib_v3a(a.wedge_decision)
     if "calib_v3b" in only:
-        pk["calib_v3b"] = pkg_calib_v3b(a.screen)
+        pk["calib_v3b"] = pkg_calib_v3b(a.screen, a.wedge_decision)
     if "l2" in only:
         pk["l2"] = pkg_l2(T, MS)
     if "l3" in only:
@@ -1567,7 +1628,8 @@ def main(argv=None):
         "пакетов L1 и смета заново; jobs_calib_v2.json после прогона v2 не пересобирать (вердикт привязан к его sha256)",
         "1б. калибровка v3 (README камеры, «Калибровка v3»): jobs_calib_v3_probe.json -> jobs_calib_v3a.json -> "
         "sandiaD_check3.py --plan jobs_calib_v3a.json (sandiaD_screen_results.json: go - jobs_calib_v3b.json по "
-        "make_jobs_l123.py --only calib_v3b --screen; stop_v4 / stop_NO - вопрос владельцу, B не запускается) -> вердикт "
+        "make_jobs_l123.py --only calib_v3b --screen ... --wedge-decision exclude|keep, только после решения владельца по "
+        "вопросу 3 о нормали клина; stop_v4 / stop_NO - вопрос владельцу, B не запускается) -> вердикт "
         "sandiaD_check3.py --plan jobs_calib_v3b.json; ворота L1 - l1_gate.py (решает самый новый план с действующим "
         "вердиктом)",
         "1а. jobs_l1_probe.json (головка входов l1_inputs_KV-3_from_parts.json: по варианту каждой схемы v2 и деление "

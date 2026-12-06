@@ -5,7 +5,6 @@
 import hashlib
 import json
 import math
-import os
 import sys
 from pathlib import Path
 
@@ -88,7 +87,11 @@ def test_variant_check3_mismatches_FIXTURE():
     bad = [dict(eff, RASModel_log="LaunderSharmaKE"), dict(eff, pope_lines_in_log=0), dict(eff, EDC_version="v1981"),
            dict(eff, C1_log=1.6), dict(eff, maxDeltaT=1e-4), dict(eff, pope=dict(present=False)),
            dict(eff, setup_0orig=dict(s0, NO=dict(inletPilot=dict(value=0.0)))),
-           dict(eff, setup_0orig=dict(s0, radiation_hiTcoeffs=dict(O2=[1.0] + [0.0] * 5, N2=[0.0] * 6)))]   # FIXTURE
+           dict(eff, setup_0orig=dict(s0, radiation_hiTcoeffs=dict(O2=[1.0] + [0.0] * 5, N2=[0.0] * 6))),  # FIXTURE
+           dict(eff, setup_0orig=dict(s0, G=dict(s0["G"], **{C3.INL.TRAD_PATCHES[0]: dict(
+               type="MarshakRadiationFixedTemperature", Trad=300.0)}))),                              # FIXTURE: Trad
+           dict(eff, setup_0orig=dict(s0, G=dict(s0["G"], **{C3.INL.TRAD_PATCHES[-1]: dict(
+               type="MarshakRadiation", Trad=291.0)})))]                                              # FIXTURE: тип G
     for e in bad:
         assert C3.variant_check3(v, e, chem, 25600)["ok"] is False
     assert C3.variant_check3(v, eff, chem, 25000)["ok"] is False                                      # число ячеек
@@ -133,9 +136,10 @@ def test_log_residuals3_wedge_normal_FIXTURE(tmp_path, monkeypatch):
 
 # ----------------------------------------------------------------------------------------------- отбор волны A
 def _case_FIXTURE(f_tf, L, axis_T=50.0, no=1.5, co=1.2, drift=0.0, job="FIXTURE_run/calib-sandiaD-v3a-p00",
-                  latest=13000.0):
-    """кейс с тремя записями (12000, 12500, 13000): пункты T и F по радиусу - f_tf × порог (± drift по записям)"""
-    times = [12000.0, 12500.0, 13000.0]
+                  latest=13000.0, turb="kEpsilon", c1=1.52, times=None, vc_ok=True, run_complete=True, end=13000.0):
+    """кейс с тремя записями (12000, 12500, 13000 - записи правила при end_time 13000): пункты T и F по радиусу -
+    f_tf × порог (± drift по записям); постановка как заявлена, счёт до конца"""
+    times = times or [12000.0, 12500.0, 13000.0]
     by = {"times": times}
     for k in TF:
         by[k] = [[THR[k] * (f_tf + drift * (i - 1)), True] for i in range(3)]
@@ -151,13 +155,17 @@ def _case_FIXTURE(f_tf, L, axis_T=50.0, no=1.5, co=1.2, drift=0.0, job="FIXTURE_
     Ls = L if isinstance(L, list) else [L] * 3
     dev = {k: (abs(rows[-1][0]) / THR[k] if not k.startswith(("CO", "NO")) else abs(math.log(rows[-1][0])) /
                math.log(THR[k])) for k, rows in by.items() if k != "times"}
-    return dict(status="есть результаты", verdict="не проходит", job=job, latest_time=latest,
+    variant = dict(source="_variant.json", turb=turb, C1=c1, mesh="m3g", chem="tdac", edc="v2005", coflow="tnf",
+                   pilot="tud", times=dict(start=5000.0, chemistry_from=5000.0, end=end))
+    vc = dict(source="_variant.json", ok=vc_ok, mismatches=[] if vc_ok else ["FIXTURE: RASModel не тот"])
+    return dict(status="есть результаты", verdict="не проходит", job=job, latest_time=latest, variant=variant,
+                variant_check=vc, solver_health=dict(flags=dict(run_complete=run_complete)),
                 verdict_stability=dict(items_deviation_pass_by_time=by),
-                criteria=[dict(id=c, items=its) for c, its in crit.items()], deviation_of_threshold=dev,
+                criteria=[dict(id=c, items=its, **{"pass": True}) for c, its in crit.items()], deviation_of_threshold=dev,
                 v3=dict(L_st_by_write=[dict(time=t, L_st_over_D=x, L_st_over_D_exp=L_EXP) for t, x in zip(times, Ls)]))
 
 
-def _wave_a_FIXTURE(scale=1.0, no=1.5, no_a12=None, pilot_shift=0.0, a3_L=None, edc_tf=0.0):
+def _wave_a_FIXTURE(scale=1.0, no=1.5, no_a12=None, pilot_shift=0.0, a3_L=None, edc_tf=0.0, over=None):
     """волна A: kE - L = 40 + 50 (C1 - 1,44), f = 1,6 - 4,5 (C1 - 1,44) -> C1* = 1,59148, f* = 0,91834; kEP - L 45/48,
     f 1,0; LS - вне диапазона (C1* дальше 0,04); RKE - L 46, f 1,3"""
     rows = {"A1": ("kEpsilon", 1.52, 44.5, 1.2), "A2": ("kEpsilon", 1.44, 40.0, 1.6), "A3": ("kEpsilon", 1.52, 44.0, 1.24),
@@ -171,8 +179,9 @@ def _wave_a_FIXTURE(scale=1.0, no=1.5, no_a12=None, pilot_shift=0.0, a3_L=None, 
         name = f"SandiaD3_{role}_FIXTURE"
         LL = a3_L if (role == "A3" and a3_L) else L
         n = no_a12 if (role == "A12" and no_a12 is not None) else no
-        cases[f"FIXTURE_run/calib-sandiaD-v3a-p00/{name}"] = _case_FIXTURE(f * scale, LL, no=n)
-        plan.append(dict(case=name, role=role, turb=turb, C1=c1))
+        kw = {**dict(no=n, turb=turb, c1=c1), **((over or {}).get(role) or {})}
+        cases[f"FIXTURE_run/calib-sandiaD-v3a-p00/{name}"] = _case_FIXTURE(f * scale, LL, **kw)
+        plan.append(dict(case=name, role=role, turb=turb, C1=c1, end_time=13000))
     return cases, dict(stage="v3a", plan=dict(cases=plan), screen_rule=C3.SCREEN_RULE_DEFAULT)
 
 
@@ -184,6 +193,7 @@ def test_screen_go_interpolation_FIXTURE():
     assert kE["C1_star"] == pytest.approx(1.44 + (L_EXP - 40) / 50, abs=1e-5)
     assert kE["prediction_max_of_threshold"] == pytest.approx(1.6 - 4.5 * (L_EXP - 40) / 50, abs=1e-5)
     assert kE["NO_predicted_ratio"]["NO: NO max, z/D 30"] == pytest.approx(1.5) and kE["NO_ok"] is True
+    assert kE["CO_predicted_ratio_report_only"]["CO_max: CO max, ось"] == pytest.approx(1.2)     # только отчёт
     assert d["second_family"] == "kEP" and d["families"]["kEP"]["prediction_max_of_threshold"] == pytest.approx(1.0)
     assert d["families"]["LS"]["ok"] is False and "дальше" in d["families"]["LS"]["reason"]
     assert d["families"]["RKE"]["prediction_max_of_threshold"] == pytest.approx(1.3)
@@ -202,6 +212,54 @@ def test_screen_unsettled_case_excluded_FIXTURE():
     d = C3.screen_decision(cases, plan)
     assert d["cases"]["A3"]["usable"] is False and d["cases"]["A3"]["drift_L_st_D"] == pytest.approx(6.0)
     assert d["decision"] == "go" and d["families"]["kE"]["C1_star"] == pytest.approx(1.59148, abs=1e-5)
+
+
+def test_screen_stopped_early_not_usable_FIXTURE():
+    """остановленный по сроку кейс (записи 4000/4500/5000 или 9000/9500/10000 при end_time 13000) - не точка отбора"""
+    cases, plan = _wave_a_FIXTURE(over=dict(A3=dict(times=[4000.0, 4500.0, 5000.0], latest=5000.0, run_complete=False),
+                                            A9=dict(times=[9000.0, 9500.0, 10000.0], latest=10000.0,
+                                                    run_complete=False)))                     # FIXTURE
+    d = C3.screen_decision(cases, plan)
+    a3, a9 = d["cases"]["A3"], d["cases"]["A9"]
+    assert a3["usable"] is False and "не дошёл до конца" in a3["reason"] and a3["writes_required"] == [
+        12000.0, 12500.0, 13000.0] and a3["run_complete"] is False
+    assert a9["usable"] is False and a9["times"] == [9000.0, 9500.0, 10000.0]
+    assert d["families"]["kEP"]["ok"] is False                                              # A8 один - C1* нет
+    assert d["families"]["kE"]["C1_star"] == pytest.approx(1.59148, abs=1e-5)               # A2 и A4
+    assert d["M_star"] == "kE" and d["second_family"] == "RKE"
+    ok = C3.case_metrics(_case_FIXTURE(1.0, 47.0), C3.SCREEN_RULE_DEFAULT, dict(end_time=13000, C1=1.52))
+    assert ok["usable"] is True and ok["writes_required"] == [12000.0, 12500.0, 13000.0] and ok["run_complete"] is True
+    # конец счёта в _variant.json не плановый - отказ; без плана - конец из _variant.json
+    m = C3.case_metrics(_case_FIXTURE(1.0, 47.0, end=14000.0), C3.SCREEN_RULE_DEFAULT, dict(end_time=13000))
+    assert m["usable"] is False and "конец счёта" in m["reason"]
+    m = C3.case_metrics(_case_FIXTURE(1.0, 47.0, times=[13000.0, 13500.0, 14000.0], end=14000.0),
+                        C3.SCREEN_RULE_DEFAULT)
+    assert m["usable"] is True
+
+
+def test_screen_setup_not_as_declared_not_usable_FIXTURE():
+    """variant_check.ok не true или заявленное не равно плану - кейс не годен для отбора"""
+    cases, plan = _wave_a_FIXTURE(over=dict(A4=dict(vc_ok=False), A2=dict(c1=1.5)))         # FIXTURE
+    d = C3.screen_decision(cases, plan)
+    assert d["cases"]["A4"]["usable"] is False and "variant_check" in d["cases"]["A4"]["reason"]
+    assert "FIXTURE: RASModel" in d["cases"]["A4"]["reason"]
+    assert d["cases"]["A2"]["usable"] is False and "не равно плану" in d["cases"]["A2"]["reason"]
+    assert d["families"]["kE"]["ok"] is False and d["M_star"] == "kEP"                      # у kE один A3
+    c = _case_FIXTURE(1.0, 47.0)
+    c.pop("variant_check")
+    m = C3.case_metrics(c, C3.SCREEN_RULE_DEFAULT, dict(end_time=13000))
+    assert m["usable"] is False and "variant_check" in m["reason"]
+
+
+def test_wedge_decision_FIXTURE():
+    """план v3b без решения владельца по вопросу 3 не сверяется; v3a и без плана - правило v2"""
+    assert C3.wedge_decision(None) is False
+    assert C3.wedge_decision(dict(stage="v3a", owner_decisions=dict(wedge_normal_excluded=None))) is False
+    assert C3.wedge_decision(dict(stage="v3b", owner_decisions=dict(wedge_normal_excluded=True))) is True
+    assert C3.wedge_decision(dict(stage="v3b", owner_decisions=dict(wedge_normal_excluded=False))) is False
+    for od in (dict(wedge_normal_excluded=None), {}, dict(wedge_normal_excluded="FIXTURE")):
+        with pytest.raises(SystemExit, match="вопрос"):
+            C3.wedge_decision(dict(stage="v3b", owner_decisions=od))
 
 
 def test_screen_stop_rules_FIXTURE():
@@ -301,7 +359,7 @@ def test_l1_gate_v3_FIXTURE(tmp_path, monkeypatch):
 
 
 # ----------------------------------------------------------------------------------------------- пакеты v3
-def test_make_jobs_v3_packages_FIXTURE(tmp_path):
+def test_make_jobs_v3_packages_FIXTURE(tmp_path, capsys):
     import make_jobs_l123 as MJ
     if not V2_VERDICT.exists():
         pytest.skip("нет вердикта 21fe (ставки v3_timing)")
@@ -319,7 +377,8 @@ def test_make_jobs_v3_packages_FIXTURE(tmp_path):
         assert c["case"] in "\n".join(j["command"] for j in a["jobs"]), c["case"]
         assert C3.parse_name(c["case"]) is not None
     assert a["criteria_ref"]["sha256_core_stations_pass_if_then"] == C3.CRITERIA_CORE_SHA256
-    assert a["owner_decisions"]["wedge_normal_excluded"] is False and a["screen_rule"] == C3.SCREEN_RULE_DEFAULT
+    assert a["owner_decisions"]["wedge_normal_excluded"] is None and a["screen_rule"] == C3.SCREEN_RULE_DEFAULT
+    assert a["screen_rule"]["writes_step"] == MJ.V3_ITERS["a_write"]
     pope = [j for j in a["jobs"] if "kEpsilonPope" in j["command"]]
     assert len(pope) == 1                                              # A8 и A9 - на одной машине
     p = MJ.pkg_calib_v3_probe()
@@ -334,7 +393,18 @@ def test_make_jobs_v3_packages_FIXTURE(tmp_path):
         (run / src["job"].split("/", 1)[1] / src["case"]).mkdir(parents=True, exist_ok=True)
     f = run / C3.SCREEN_NAME
     f.write_text(json.dumps(scr, ensure_ascii=False), encoding="utf-8")
-    b = MJ.pkg_calib_v3b(str(f))
+    with pytest.raises(SystemExit, match="вопросу 3"):                     # без решения владельца по клину - отказ
+        MJ.pkg_calib_v3b(str(f))
+    with pytest.raises(SystemExit):
+        MJ.main(["--only", "calib_v3b", "--screen", str(f)])
+    assert "вопросу 3" in capsys.readouterr().err
+    keep = MJ.pkg_calib_v3b(str(f), "keep")
+    assert keep["owner_decisions"]["wedge_normal_excluded"] is False and "повтор провала" in keep["owner_decisions"][
+        "expected_outcome"]
+    w = keep["owner_decisions"]["expected_outcome_basis"]
+    assert w["Uy_over_limit"] == w["cases"] == 25 and w["only_Uy_over_limit"] == 7                # вердикт 21fe
+    b = MJ.pkg_calib_v3b(str(f), "exclude")
+    assert b["owner_decisions"]["wedge_normal_excluded"] is True
     assert sorted(j["name"] for j in b["jobs"]) == [f"calib-sandiaD-v3b-b{i}" for i in range(1, 6)]
     roles = {c["role"]: c for c in b["plan"]["cases"] if c["role"]}
     assert roles["B1"]["chem"] == "tight" and roles["B5"]["mesh"] == "m4g" and roles["B5"]["chem"] == "tdac"
@@ -346,5 +416,26 @@ def test_make_jobs_v3_packages_FIXTURE(tmp_path):
     assert all(j["max_min"] <= 720 for j in b["jobs"])
     stop = dict(scr, decision="stop_v4")
     f.write_text(json.dumps(stop, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(SystemExit, match="волна B не строится"):
+        MJ.pkg_calib_v3b(str(f), "exclude")
+
+
+def test_make_jobs_v3_bound_guard_FIXTURE(tmp_path, monkeypatch):
+    """план v3, по которому уже есть итог сверки, не пересобирается без --force-calib-v3"""
+    import make_jobs_l123 as MJ
+    here = tmp_path / "routes" / "gtu" / "combustor"
+    run = here / "calib_aws" / "FIXTURE_run"
+    run.mkdir(parents=True)
+    plan = here / "jobs_calib_v3a.json"
+    plan.write_text('{"FIXTURE": 1}', encoding="utf-8")
+    sha = hashlib.sha256(plan.read_bytes()).hexdigest()
+    (run / C3.SCREEN_NAME).write_text(json.dumps(dict(plan=dict(file="routes/gtu/combustor/jobs_calib_v3a.json",
+                                                                sha256=sha))), encoding="utf-8")
+    monkeypatch.setattr(MJ, "REPO", str(tmp_path))
+    monkeypatch.setattr(MJ, "HERE", str(here))
+    assert MJ.v3_bound("routes/gtu/combustor/jobs_calib_v3a.json") == [
+        "routes/gtu/combustor/calib_aws/FIXTURE_run/" + C3.SCREEN_NAME]
     with pytest.raises(SystemExit):
-        MJ.pkg_calib_v3b(str(f))
+        MJ.main(["--only", "calib_v3a"])
+    plan.write_text('{"FIXTURE": 2}', encoding="utf-8")                   # другие байты - итог не привязан
+    assert MJ.v3_bound("routes/gtu/combustor/jobs_calib_v3a.json") == []

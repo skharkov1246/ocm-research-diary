@@ -13,15 +13,17 @@ sandiaD_check.py закреплён суммой (вердикт v2 прогон
   log_residuals - нормальная к клину компонента скорости (по нормали патча wedge, не по имени) пишется отдельно; из
     max_initial она исключается только по решению владельца, записанному в план до прогона (owner_decisions.
     wedge_normal_excluded), с заменой на max|U_n|/max|U| ≤ 1e-6 (флаг wedge_normal_ok); порог 1e-3 не меняется; без
-    решения - правило v2;
+    решения (null) - правило v2, а план v3b без решения не сверяется (вопрос владельцу 3);
   l1_template, l1_changes - дополнительно RASModel, поправка Pope и версия EDC.
 Критерии - jobs_calib.json -> criteria.sandiaD, суть (stations, pass_if, then) сверяется с суммой 269a6d6c… (не менялась).
 После счёта - только для отчёта (в вердикт не входит): L_st по записям, вершина параболы пика T на оси рядом с argmax по
 сетке, U и k по радиусу против LDV TUD (x/d 3, 7,5, 15, 30), Frad (оценка), разложение ошибки T на смешение и связь T|F.
 План v3a (волна A) - screen_decision(): правило останова из jobs_calib_v3a.json (screen_rule), итог
-sandiaD_screen_results.json (схема sandiaD_screen/1). План v3b (волна B) - вердикт: L1 разрешён, если хотя бы один из
-B1-B4/B6 «проходит» (ворота здоровья v2, допуск ISAT) и ворота сетки mesh_gate() в норме (B5 m4g против B1 m3g в конце
-tdac: |ΔL_st| ≤ 1,5 D, |Δотклонение| ≤ 0,25 порога по каждому пункту T и F по радиусу).
+sandiaD_screen_results.json (схема sandiaD_screen/1); точка отбора годна, только если три последние записи - записи
+правила (end_time плана - 1000, - 500, end_time), variant_check.ok и заявленное в _variant.json равно плану. План v3b
+(волна B) - вердикт: L1 разрешён, если хотя бы один из B1-B4/B6 «проходит» (ворота здоровья v2, допуск ISAT) и ворота
+сетки mesh_gate() в норме (B5 m4g против B1 m3g в конце tdac: |ΔL_st| ≤ 1,5 D, |Δотклонение| ≤ 0,25 порога по каждому
+пункту T и F по радиусу); план v3b без решения владельца по клину (вопрос 3) не сверяется.
 
   python3 routes/gtu/combustor/sandiaD_check3.py --run-dir <прогон> --plan routes/gtu/combustor/jobs_calib_v3a.json
 Итог - <прогон>/sandiaD_check3_results.json (схема sandiaD_check/3) и при плане v3a - <прогон>/sandiaD_screen_results.json.
@@ -75,7 +77,10 @@ TF_PREFIX = "radial_TF: "                       # шесть пунктов T и
 AXIS_T_KEY = "axis_T: максимум T на оси, K"
 NO_PREFIX = "NO: "
 SCREEN_RULE_DEFAULT = dict(
-    writes_averaged=3, settle_compare="первая и последняя из трёх записей (волна A: 7000 и 8000)",
+    writes_averaged=3, writes_step=500,
+    settle_compare="первая и последняя из трёх записей (волна A: 7000 и 8000 итераций с химией - времена 12000 и 13000)",
+    writes_required="три последние записи - end_time плана - 1000, - 500 и end_time (волна A: 12000, 12500, 13000); "
+                    "другие (счёт остановлен по сроку или сбой) - кейс не годен для отбора",
     settle_tf_of_threshold=0.10, settle_L_st_D=1.0,
     families={"kE": ["A2", "A3", "A4"], "kEP": ["A8", "A9"], "LS": ["A5", "A6"]}, single={"RKE": ["A7"]},
     single_L_st_window_D=2.0, extrapolation_C1=0.04, go_max_of_threshold=1.10, NO_max_ratio=2.0,
@@ -89,6 +94,7 @@ FRAD_EXP = 0.051                                # TNF, пламя D (SandiaPilot
 SIGMA = 5.670374419e-8
 LDV_STATIONS = {"d03": 3.0, "d075": 7.5, "d15": 15.0, "d30": 30.0}
 WEDGE_EXCLUDE = False                           # решение владельца из плана (run3); без него - правило v2
+PLAN_MATCH_KEYS = ("turb", "C1", "mesh", "chem", "edc", "coflow", "pilot")   # план против _variant.json (отбор волны A)
 
 _V2 = {k: getattr(S, k) for k in ("CASE_PREFIX", "CASE_NAME_RE", "FACTORS", "case_variant", "effective_setup",
                                    "variant_check", "log_residuals", "health", "l1_template", "l1_changes",
@@ -653,16 +659,45 @@ def _by_role(cases: dict, plan_doc: dict) -> dict:
     return out
 
 
-def case_metrics(c: dict | None, rule: dict) -> dict:
-    """средние по трём последним записям и установившийся ли кейс (правило screen_rule а-б)"""
+def _no(reason: str, **kw) -> dict:
+    return {"usable": False, "reason": reason, **kw}
+
+
+def case_metrics(c: dict | None, rule: dict, plan_case: dict | None = None) -> dict:
+    """средние по трём последним записям и установившийся ли кейс (правило screen_rule а-б). Годен только кейс, у
+    которого постановка как заявлена (variant_check.ok), заявленное равно плану, а три последние записи - записи правила
+    (end_time плана - 1000, - 500, end_time): остановленный по сроку кейс не становится точкой отбора"""
     if not c or c.get("status") != "есть результаты":
-        return {"usable": False, "reason": "нет результатов"}
+        return _no("нет результатов")
+    pc = plan_case or {}
+    v = c.get("variant") or {}
+    vc = c.get("variant_check") or {}
+    rc = ((c.get("solver_health") or {}).get("flags") or {}).get("run_complete")
+    if vc.get("ok") is not True:
+        why = "; ".join(vc.get("mismatches") or []) or vc.get("note") or f"ok = {vc.get('ok')!r}"
+        return _no(f"постановка не как заявлена (variant_check): {why}", run_complete=rc)
+    diff = [f"{k}: план {pc[k]!r}, _variant.json {v.get(k)!r}" for k in PLAN_MATCH_KEYS if k in pc and pc[k] != v.get(k)]
+    if diff:
+        return _no("заявленное не равно плану: " + "; ".join(diff), run_complete=rc)
     vs = c.get("verdict_stability") or {}
     by = vs.get("items_deviation_pass_by_time") or {}
     times = by.get("times") or []
     n = int(rule["writes_averaged"])
     if len(times) < n:
-        return {"usable": False, "reason": f"записей с химией {len(times)} < {n}"}
+        return _no(f"записей с химией {len(times)} < {n}", run_complete=rc)
+    end_p, end_v = pc.get("end_time"), (v.get("times") or {}).get("end")
+    if end_p is not None and end_v is not None and float(end_p) != float(end_v):
+        return _no(f"конец счёта: план {float(end_p):g}, _variant.json {float(end_v):g}", run_complete=rc)
+    end = end_p if end_p is not None else end_v
+    step = rule.get("writes_step")
+    if end is None or not step:
+        return _no("конец счёта (end_time плана, times.end) или шаг записей правила не определён", run_complete=rc)
+    want = [float(end) - (n - 1 - i) * float(step) for i in range(n)]
+    got = [float(t) for t in times[-n:]]
+    if any(abs(a - b) > 1e-6 for a, b in zip(got, want)):
+        return _no(f"последние записи {', '.join(f'{t:g}' for t in got)} - не записи правила "
+                   f"{', '.join(f'{t:g}' for t in want)}: счёт не дошёл до конца (срок, сбой)", times=got,
+                   writes_required=want, run_complete=rc)
     thr = {f"{r['id']}: {it['what']}": it.get("threshold") for r in c.get("criteria", []) for it in r["items"]}
     raw, frac = {}, {}
     for key, rows in by.items():
@@ -684,7 +719,7 @@ def case_metrics(c: dict | None, rule: dict) -> dict:
     lst = ((c.get("v3") or {}).get("L_st_by_write")) or []
     L = [r.get("L_st_over_D") for r in lst][-n:] if isinstance(lst, list) else []
     if len(L) < n or any(x is None for x in L):
-        return {"usable": False, "reason": "L_st по записям не определена"}
+        return _no("L_st по записям не определена", run_complete=rc)
     tf = [k for k in frac if k.startswith(TF_PREFIX)]
     drift_tf = max((abs(frac[k][-1] - frac[k][0]) for k in tf), default=None)
     drift_L = abs(L[-1] - L[0])
@@ -692,7 +727,8 @@ def case_metrics(c: dict | None, rule: dict) -> dict:
                and drift_L <= rule["settle_L_st_D"])
     L_exp = lst[-1].get("L_st_over_D_exp")
     return {"usable": bool(settled), "settled": bool(settled), "reason": None if settled else "не установилось",
-            "job": c.get("job"), "latest_time": c.get("latest_time"), "times": times[-n:], "drift_tf_of_threshold": _r6(drift_tf), "drift_L_st_D": _r6(drift_L),
+            "job": c.get("job"), "latest_time": c.get("latest_time"), "times": got, "writes_required": want,
+            "run_complete": rc, "drift_tf_of_threshold": _r6(drift_tf), "drift_L_st_D": _r6(drift_L),
             "L_st": _r6(sum(L) / n), "L_st_exp": L_exp, "raw_mean": {k: _r6(v) for k, v in raw.items()},
             "frac_mean": {k: _r6(sum(v) / n) for k, v in frac.items()}, "thresholds": {k: thr[k] for k in raw}}
 
@@ -755,9 +791,11 @@ def _summarise(pred: dict, pred_raw: dict, c1_star, extrap, rule) -> dict:
         sel[AXIS_T_KEY] = pred[AXIS_T_KEY]
     worst = max(sel.values()) if sel else None
     no = {k: math.exp(v) for k, v in pred_raw.items() if k.startswith(NO_PREFIX)}
+    co = {k: math.exp(v) for k, v in pred_raw.items() if k.startswith("CO_max: ")}
     return {"ok": worst is not None, "C1_star": _r6(c1_star), "extrapolation": _r6(extrap),
             "prediction_max_of_threshold": _r6(worst), "items_in_prediction": sorted(sel),
             "predicted_of_threshold": {k: _r6(v) for k, v in sorted(pred.items())},
+            "CO_predicted_ratio_report_only": {k: _r6(v) for k, v in co.items()},
             "NO_predicted_ratio": {k: _r6(v) for k, v in no.items()},
             "NO_ok": bool(no) and all(v <= rule["NO_max_ratio"] + 1e-12 for v in no.values())}
 
@@ -787,7 +825,7 @@ def screen_decision(cases: dict, plan_doc: dict) -> dict:
     roles = _by_role(cases, plan_doc)
     met = {}
     for role, r in sorted(roles.items()):
-        m = case_metrics(r["case"], rule)
+        m = case_metrics(r["case"], rule, r["plan"])
         m.update(case=r["name"], turb=r["plan"].get("turb"), C1=r["plan"].get("C1"), mesh=r["plan"].get("mesh"))
         met[role] = m
     L_exp = next((m["L_st_exp"] for m in met.values() if m.get("L_st_exp") is not None), None)
@@ -957,6 +995,17 @@ def package_verdict3(cases: dict, plan_doc: dict, mg: dict) -> dict:
 
 
 # ============================================================================== счёт
+def wedge_decision(plan_doc: dict | None) -> bool:
+    """owner_decisions.wedge_normal_excluded плана: true - исключать нормаль клина, false или нет плана - правило v2;
+    план v3b (вердикт) без решения (null) - отказ: вопрос владельцу 3, без ответа волна B только повторит провал v2"""
+    w = ((plan_doc or {}).get("owner_decisions") or {}).get("wedge_normal_excluded")
+    if (plan_doc or {}).get("stage") == "v3b" and w not in (True, False):
+        raise SystemExit("план v3b без решения владельца по вопросу 3 (README камеры, «Калибровка v3»): "
+                         "owner_decisions.wedge_normal_excluded должно быть true или false "
+                         "(make_jobs_l123.py --only calib_v3b --wedge-decision exclude|keep)")
+    return w is True
+
+
 def run3(run_dirs, jobs: Path, tnf_dir: Path, out: Path, cases=None, plan: Path | None = None) -> dict:
     global WEDGE_EXCLUDE
     run_dirs = [Path(r) for r in ([run_dirs] if isinstance(run_dirs, (str, Path)) else run_dirs)]
@@ -968,14 +1017,14 @@ def run3(run_dirs, jobs: Path, tnf_dir: Path, out: Path, cases=None, plan: Path 
         raise SystemExit(f"суть критериев {jobs} ({core[:12]}…) не равна закреплённой {CRITERIA_CORE_SHA256[:12]}…")
     if plan_doc and ((plan_doc.get("criteria_ref") or {}).get("sha256_core_stations_pass_if_then") != core):
         raise SystemExit("criteria_ref плана не та суть критериев")
-    WEDGE_EXCLUDE = bool(((plan_doc or {}).get("owner_decisions") or {}).get("wedge_normal_excluded"))
+    WEDGE_EXCLUDE = wedge_decision(plan_doc)
     tmp = out.with_name(out.name + ".v2tmp")
     try:
         with v3_globals():
             res = S.run(run_dirs, Path(jobs), Path(tnf_dir), tmp, cases=cases, plan=plan)
             found, _, _ = S.discover_cases(run_dirs, cases)
     finally:
-        WEDGE_EXCLUDE = False if not plan_doc else WEDGE_EXCLUDE
+        WEDGE_EXCLUDE = False
         if tmp.exists():
             tmp.unlink()
     paths = {k: p for k, p, _ in found}
