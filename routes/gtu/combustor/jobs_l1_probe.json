@@ -10,7 +10,7 @@
   "max_min": 580,
   "container": "opencfd/openfoam-default:2512",
   "container_setup": [
-   "printf '%s  %s\\n' cfe6bb1553ac4ff0bb23fe79410e0ae32b806d45a526adbf2dfa76a55fe08a74 routes/gtu/combustor/comb_l1.py 43d3c53e9f7b623443165a4f2ff5195d62dc5a434723007bd67be24a28bd71c9 routes/gtu/combustor/comb_cfd.py bcd6a3e6d8e384ad2aa4c96df2a03c033cd8abb815b940976f73ce36ac5badc8 routes/gtu/combustor/comb_post.py 18356488a3cff803a0d69f609adb6d4463f66a1f16ceebcab0a19561edc375bf routes/gtu/combustor/cfd/foam/reactionsGRI f38321552b3b51ac382162a6c95d6fa6b12e9f72dce6a95d975683aededb53fd routes/gtu/combustor/cfd/foam/thermo.compressibleGasGRI 14c8476901609da670efbd1aa2e798d8d167bb932ece83d5ec91d137e002c495 routes/gtu/combustor/cfd/foam/radiationProperties 2cb962b13e733ae5094c710b80f61a7edfebcc7a05e977f2f79e7085e8603629 routes/gtu/combustor/l1_gate.py d6e041bdfcd4a6ddfde7f68b35fa912c2f03a633ac59f5811a52056272228d67 routes/gtu/combustor/sandiaD_check.py 32ea948d88464851975f9ddc5af031d0511d530a6b5cc7b66e436b2eda6b21cf routes/gtu/combustor/sandiaD_check3.py 291db0fe7697ab9a7bb81d7ae52ba293691e1671a0a2ac02ee2d3aa8b609cdd0 routes/gtu/combustor/cfd/sandiaD_inlet.py 346ef4b99d6e80887d3ff4fa646200ad12850997916976e993b9940f96b386df routes/gtu/combustor/cfd/sandiaD_mesh.py 645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db routes/gtu/combustor/l1_inputs_KV-3_from_parts.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или вход L1 в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l123.py --only l1_probe,l1'; exit 1; }",
+   "printf '%s  %s\\n' cfe6bb1553ac4ff0bb23fe79410e0ae32b806d45a526adbf2dfa76a55fe08a74 routes/gtu/combustor/comb_l1.py 43d3c53e9f7b623443165a4f2ff5195d62dc5a434723007bd67be24a28bd71c9 routes/gtu/combustor/comb_cfd.py bcd6a3e6d8e384ad2aa4c96df2a03c033cd8abb815b940976f73ce36ac5badc8 routes/gtu/combustor/comb_post.py 18356488a3cff803a0d69f609adb6d4463f66a1f16ceebcab0a19561edc375bf routes/gtu/combustor/cfd/foam/reactionsGRI f38321552b3b51ac382162a6c95d6fa6b12e9f72dce6a95d975683aededb53fd routes/gtu/combustor/cfd/foam/thermo.compressibleGasGRI 14c8476901609da670efbd1aa2e798d8d167bb932ece83d5ec91d137e002c495 routes/gtu/combustor/cfd/foam/radiationProperties 2cb962b13e733ae5094c710b80f61a7edfebcc7a05e977f2f79e7085e8603629 routes/gtu/combustor/l1_gate.py d6e041bdfcd4a6ddfde7f68b35fa912c2f03a633ac59f5811a52056272228d67 routes/gtu/combustor/sandiaD_check.py 5bd179bcbf6d6e0a44d15def26b39ece9d69ae21b00ef10ba7e0edb4fcf02850 routes/gtu/combustor/sandiaD_check3.py 291db0fe7697ab9a7bb81d7ae52ba293691e1671a0a2ac02ee2d3aa8b609cdd0 routes/gtu/combustor/cfd/sandiaD_inlet.py 346ef4b99d6e80887d3ff4fa646200ad12850997916976e993b9940f96b386df routes/gtu/combustor/cfd/sandiaD_mesh.py 645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db routes/gtu/combustor/l1_inputs_KV-3_from_parts.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или вход L1 в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l123.py --only l1_probe,l1'; exit 1; }",
    "apt-get update -q",
    "apt-get install -y -q --no-install-recommends python3 python3-numpy curl ca-certificates"
   ]
@@ -49,13 +49,13 @@
    "routes/gtu/combustor/cfd/foam/radiationProperties": "14c8476901609da670efbd1aa2e798d8d167bb932ece83d5ec91d137e002c495",
    "routes/gtu/combustor/l1_gate.py": "2cb962b13e733ae5094c710b80f61a7edfebcc7a05e977f2f79e7085e8603629",
    "routes/gtu/combustor/sandiaD_check.py": "d6e041bdfcd4a6ddfde7f68b35fa912c2f03a633ac59f5811a52056272228d67",
-   "routes/gtu/combustor/sandiaD_check3.py": "32ea948d88464851975f9ddc5af031d0511d530a6b5cc7b66e436b2eda6b21cf",
+   "routes/gtu/combustor/sandiaD_check3.py": "5bd179bcbf6d6e0a44d15def26b39ece9d69ae21b00ef10ba7e0edb4fcf02850",
    "routes/gtu/combustor/cfd/sandiaD_inlet.py": "291db0fe7697ab9a7bb81d7ae52ba293691e1671a0a2ac02ee2d3aa8b609cdd0",
    "routes/gtu/combustor/cfd/sandiaD_mesh.py": "346ef4b99d6e80887d3ff4fa646200ad12850997916976e993b9940f96b386df",
    "routes/gtu/combustor/l1_inputs_KV-3_from_parts.json": "645088cb05915f7cb6f5e38ccd5834a0b9e54a17be1a28c0e1c8da56af07a5db"
   },
   "built_from": {
-   "head": "d51485234afbd20e46defad8285f565abd97e645",
+   "head": "c82905f20a5afcd9effa1aaf2c6eaf7aee609633",
    "differs_from_head": [],
    "note": "файлы копии, отличные от HEAD при сборке (чистая копия HEAD - пусто); суммы закреплённых файлов - input.code_sha256: после коммита совпадают с веткой, если эти файлы закоммичены в этом виде"
   },

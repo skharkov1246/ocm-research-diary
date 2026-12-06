@@ -52,12 +52,14 @@
   "note": "та же сумма, что у v2 (критерии не меняются)"
  },
  "owner_decisions": {
-  "wedge_normal_excluded": false,
-  "note": "вопрос владельцу 3 (README камеры, «Калибровка v3»): до ответа - правило v2 (Uy в max_initial); решение записывается сюда до прогона, файл пересобирается"
+  "wedge_normal_excluded": null,
+  "note": "вопрос владельцу 3 (README камеры, «Калибровка v3»): не решён. Отбор волны A residuals_ok не использует (вердикты кейсов A - по правилу v2, для справки); волна B без решения не строится (make_jobs_l123.py --only calib_v3b --wedge-decision exclude|keep)"
  },
  "screen_rule": {
   "writes_averaged": 3,
-  "settle_compare": "первая и последняя из трёх записей (волна A: 7000 и 8000)",
+  "writes_step": 500,
+  "settle_compare": "первая и последняя из трёх записей (волна A: 7000 и 8000 итераций с химией - времена 12000 и 13000)",
+  "writes_required": "три последние записи - end_time плана - 1000, - 500 и end_time (волна A: 12000, 12500, 13000); другие (счёт остановлен по сроку или сбой) - кейс не годен для отбора",
   "settle_tf_of_threshold": 0.1,
   "settle_L_st_D": 1.0,
   "families": {
@@ -515,7 +517,7 @@
     "planning": 5.311409114714268
    },
    "machines": 6,
-   "note": "план волны B строится после отбора (make_jobs_l123.py --only calib_v3b --screen <sandiaD_screen_results.json>); здесь - оценка по ставкам v2"
+   "note": "план волны B строится после отбора и решения владельца по вопросу 3 (make_jobs_l123.py --only calib_v3b --screen <sandiaD_screen_results.json> --wedge-decision exclude|keep); здесь - оценка по ставкам v2"
   },
   "program_machine_hours": {
    "expected": 75.10705705804924,
