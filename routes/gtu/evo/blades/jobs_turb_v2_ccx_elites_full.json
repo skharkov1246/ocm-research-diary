@@ -148,10 +148,7 @@
    20,
    20
   ],
-  "dirty": [
-   "routes/gtu/evo/blades/evo_turb_v2.py",
-   "routes/gtu/evo/blades/turb_v2_ccx.py"
-  ],
+  "dirty": [],
   "note": "хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)"
  }
 }
