@@ -475,6 +475,25 @@ EFF_EVALS_BASIS = (
     "как KV-3 профиля simple заданий v2.3 (jobs_process_v23_simple.json: 24 млн, 1 млн на остров) - для прямого сравнения «цель КПД/т "
     "-> цель КПД на клеммах» на том же числе оценок; пространство уже (класс K2 исключён, TRL ниже 5 - отказ), насыщение архива - не "
     "хуже simple (оценка); смотреть history сводки")
+# Лейн КПД с рекуператором (06.12.2026, README «Лейн КПД KV-3 с рекуператором»): профиль recup_k1 (simple_k1, только топологии с
+# рекуператором фольгой; промохлаждение, повторный подогрев, подогрев топлива - выбор поиска), те же цель и TRL, только KV-3, 24 × 1 млн
+RECUP_PROF_KEY = "recup_k1"
+RECUP_EVALS_BASIS = (
+    "как лейн КПД simple_k1 (jobs_process_v23e_simple_k1.json: 24 млн, 1 млн на остров) - прямое сравнение «без рекуператора -> с "
+    "рекуператором» при той же цели, том же TRL и том же числе оценок; пространство шире по топологии (ПО, ПП, подогрев топлива, ε), "
+    "но уже по нишам (только «Р…»: Р, Р+ПО, Р+ПП, Р+ПО+ПП - 4 топологии из 32): насыщение архива - не хуже simple_k1 (оценка); смотреть history сводки")
+EFF_LANES = {
+    EFF_PROF_KEY: dict(
+        evals=EFF_EVALS, basis=EFF_EVALS_BASIS, title="Лейн КПД KV-3 (06.12.2026, README процесса «Лейн КПД KV-3»)",
+        what="simple: литьё КНР или традиционное, K418/K438, класс K - одна охлаждаемая ступень",
+        compare_with=f"{REL}/process_aws_v23_simple_KV-3.json (та же точка и число оценок, цель КПД/т)"),
+    RECUP_PROF_KEY: dict(
+        evals={"KV-3": 24_000_000}, basis=RECUP_EVALS_BASIS,
+        title="Лейн КПД KV-3 с рекуператором (06.12.2026, README процесса «Лейн КПД KV-3 с рекуператором»)",
+        what="simple_k1 и только топологии с рекуператором фольгой: литьё КНР или традиционное, K418/K438, класс K - одна охлаждаемая "
+             "ступень, без SC и K2; промохлаждение, повторный подогрев и подогрев топлива - выбор поиска; без IBC и риформинга",
+        compare_with=f"{REL}/process_aws_v23e_simple_k1_KV-3.json (лейн КПД без рекуператора: та же цель, TRL и число оценок)"),
+}
 
 
 class _ps_state:
@@ -497,13 +516,15 @@ class _ps_state:
         return False
 
 
-def eff_space_hash(env=None):
+def eff_space_hash(env=None, profile=None):
     """отпечаток пространства задания лейна КПД двумя способами: атрибуты process_space в этом процессе и новый процесс Python с
-    переменными окружения задачи (как строка проверки на машине). Расхождение - отказ сборки"""
+    переменными окружения задачи (как строка проверки на машине). Расхождение - отказ сборки. profile - профиль лейна (по умолчанию
+    simple_k1; recup_k1 - лейн с рекуператором)"""
     env = dict(EFF_ENV if env is None else env)
-    with _ps_state(EFF_PROF_KEY, env.get("GTU_PROCESS_OBJECTIVE", ""), int(env.get("GTU_PROCESS_MIN_TRL") or 0)) as PS:
+    profile = EFF_PROF_KEY if profile is None else profile
+    with _ps_state(profile, env.get("GTU_PROCESS_OBJECTIVE", ""), int(env.get("GTU_PROCESS_MIN_TRL") or 0)) as PS:
         h_attr = PS.space_hash()
-    penv = dict(os.environ, GTU_PROCESS_PROFILE=EFF_PROF_KEY, PYTHONDONTWRITEBYTECODE="1", **env)
+    penv = dict(os.environ, GTU_PROCESS_PROFILE=profile, PYTHONDONTWRITEBYTECODE="1", **env)
     r = subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, {HERE!r}); import process_space as PS; print(PS.space_hash())"],
                        capture_output=True, text=True, env=penv, cwd=REPO)
     h_proc = (r.stdout.strip().splitlines() or [""])[-1]
@@ -514,49 +535,55 @@ def eff_space_hash(env=None):
 
 
 def main_eff(a):
-    """задания лейна КПД KV-3 -> jobs_process_v23e_simple_k1.json: 24 части (--parts), только KV-3, профиль simple_k1, цель «КПД на
-    клеммах», TRL не ниже 5; строка проверки отпечатка, блок code, смета, runner.py plan (AWS не вызывается)"""
+    """задания лейна КПД KV-3 -> jobs_process_v23e_<профиль>.json (по умолчанию simple_k1; --eff-profile recup_k1 - с рекуператором):
+    24 части (--parts), только KV-3, цель «КПД на клеммах», TRL не ниже 5; строка проверки отпечатка, блок code, смета, runner.py plan
+    (AWS не вызывается)"""
     import process_space as PS
-    if EFF_PROF_KEY not in PS.PROFILES:
-        raise SystemExit(f"--eff: в process_space нет профиля {EFF_PROF_KEY}")
+    pk = getattr(a, "eff_profile", None) or EFF_PROF_KEY
+    if pk not in EFF_LANES:
+        raise SystemExit(f"--eff-profile {pk}: нет такого лейна (есть: {', '.join(EFF_LANES)})")
+    lane = EFF_LANES[pk]
+    if pk not in PS.PROFILES:
+        raise SystemExit(f"--eff: в process_space нет профиля {pk}")
     if not 10 <= a.parts <= 50:
         raise SystemExit(f"--parts {a.parts}: нужно 10-50")
     code = code_state_v21()
     if code["switches_off"]:
         raise SystemExit(f"--eff: выключены переключатели {code['switches_off']} - раннер считает с включёнными (значения по умолчанию)")
-    h = eff_space_hash()
-    evals = dict(EFF_EVALS)
-    with _ps_state(EFF_PROF_KEY, EFF_ENV["GTU_PROCESS_OBJECTIVE"], int(EFF_ENV["GTU_PROCESS_MIN_TRL"])):
-        tm = probe_cpu_v2(EFF_PROF_KEY, tuple(evals), n=a.probe_n)
+    h = eff_space_hash(profile=pk)
+    evals = dict(lane["evals"])
+    with _ps_state(pk, EFF_ENV["GTU_PROCESS_OBJECTIVE"], int(EFF_ENV["GTU_PROCESS_MIN_TRL"])):
+        tm = probe_cpu_v2(pk, tuple(evals), n=a.probe_n)
     tcpu = {kv: tm[kv]["cpu_s"] for kv in evals}
-    B = build_v2(a.parts, EFF_PROF_KEY, evals, tcpu, a.init_frac, gen=EFF_GEN, space_hash=h, profile=EFF_PROF_KEY, env_extra=EFF_ENV)
+    B = build_v2(a.parts, pk, evals, tcpu, a.init_frac, gen=EFF_GEN, space_hash=h, profile=pk, env_extra=EFF_ENV)
     est = estimate_v2(a.parts, evals, tcpu, B)
     est["probe"] = dict(n_per_kv=a.probe_n, results=tm, rule=probe_cpu_v2.__doc__.split("\n")[0], code_space_D=PS.D)
-    out = a.out or os.path.join(HERE, f"jobs_process_{EFF_GEN}_{EFF_PROF_KEY}.json")
+    out = a.out or os.path.join(HERE, f"jobs_process_{EFF_GEN}_{pk}.json")
     env_s = " ".join(f"{k}={v}" for k, v in EFF_ENV.items())
     doc = dict(
-        _comment=("Лейн КПД KV-3 (06.12.2026, README процесса «Лейн КПД KV-3»): перебор v2.3 с целью «КПД на клеммах» вместо «КПД на "
-                  f"тонну» - профиль {EFF_PROF_KEY} (simple: литьё КНР или традиционное, K418/K438, класс K - одна охлаждаемая ступень), "
+        _comment=(f"{lane['title']}: перебор v2.3 с целью «КПД на клеммах» вместо «КПД на "
+                  f"тонну» - профиль {pk} ({lane['what']}), "
                   f"{env_s} (TRL ниже 5 - отказ trl_min); только KV-3, машина j - остров j (часть j из {a.parts}). Первая строка задачи "
                   "после экспорта переменных сверяет отпечаток пространства кода ветки с code.space_hash_job и выходит с кодом 3 при "
                   f"несовпадении. Код лейна должен быть в ветке {BRANCH} до run. Раннер берёт defaults и jobs; merge, estimate, "
-                  "plan_check, code - для сессии с ключами. Сгенерировано make_jobs_process.py --eff; правки - в нём."),
+                  "plan_check, code - для сессии с ключами. Сгенерировано make_jobs_process.py --eff"
+                  + (f" --eff-profile {pk}" if pk != EFF_PROF_KEY else "") + "; правки - в нём."),
         defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=EBS_GB, python="3.12", pip=PIP),
         jobs=B["jobs"],
         merge=dict(where="сессия с ключами после run: routes/gtu/platform/aws/runs/<run_id>/<задача>/; Python с теми же версиями пакетов "
                          "(pip install " + " ".join(PIP) + "); переменные окружения - те же, что у задач (в начале команды)",
                    commands=B["merge"],
                    checks="слияние откажет (код 2) без острова, при повторе острова, другом отпечатке конфигурации или недосчёте",
-                   into_branch=f"в ветку - сводка {REL}/process_aws_{EFF_GEN}_{EFF_PROF_KEY}_KV-3.json; архив *.json.gz - в runs/ и S3"),
-        evals_basis=EFF_EVALS_BASIS, estimate=est, profile=EFF_PROF_KEY,
-        objective=dict(env=dict(EFF_ENV), profile_rules=PS.PROFILES[EFF_PROF_KEY],
+                   into_branch=f"в ветку - сводка {REL}/process_aws_{EFF_GEN}_{pk}_KV-3.json; архив *.json.gz - в runs/ и S3"),
+        evals_basis=lane["basis"], estimate=est, profile=pk,
+        objective=dict(env=dict(EFF_ENV), profile_rules=PS.PROFILES[pk],
                        rule=("fit сводки - КПД на клеммах, %; КПД на тонну - поле kpt; концепция с наименьшим TRL ниже 5 - отказ trl_min "
                              "(нарушение 0,05 на единицу TRL)"),
-                       compare_with=f"{REL}/process_aws_v23_simple_KV-3.json (та же точка и число оценок, цель КПД/т)"),
+                       compare_with=lane["compare_with"]),
         run=dict(dryrun=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS}",
                  live=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS} --live",
                  note="живой запуск - по решению владельца (траты); раннер ставит машины в очередь под квоты регионов"),
-        code=dict(code, space_hash_job=h, env_job=dict(GTU_PROCESS_PROFILE=EFF_PROF_KEY, **EFF_ENV)))
+        code=dict(code, space_hash_job=h, env_job=dict(GTU_PROCESS_PROFILE=pk, **EFF_ENV)))
     with open(out, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, indent=1)
     rc = 0
@@ -595,6 +622,9 @@ def main(argv=None):
                                                        "× профили, sc - KVS-1…KVS-5 -> jobs_process_v23_<профиль>.json")
     ap.add_argument("--eff", action="store_true", help="лейн КПД KV-3 (06.12.2026): только KV-3, профиль simple_k1, цель «КПД на "
                                                        "клеммах», TRL не ниже 5 -> jobs_process_v23e_simple_k1.json")
+    ap.add_argument("--eff-profile", default=None, choices=sorted(EFF_LANES),
+                    help="с --eff: профиль лейна КПД (по умолчанию simple_k1; recup_k1 - только топологии с рекуператором) -> "
+                         "jobs_process_v23e_<профиль>.json")
     ap.add_argument("--parts", type=int, default=24, help="v2: число частей (машин) на профиль, 10-50")
     ap.add_argument("--profiles", default=None, help="v2: профили через запятую (по умолчанию full,simple,simple_plus; --v23 - и sc)")
     ap.add_argument("--sc-kv", default=None, help="v2.3: точки профиля sc через запятую (по умолчанию точки ветки KVS-1…KVS-5; "
@@ -605,6 +635,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.v2 + a.v21 + a.v23 + a.eff > 1:
         raise SystemExit("--v2, --v21, --v23 и --eff вместе нельзя: одно поколение заданий за вызов")
+    if a.eff_profile and not a.eff:
+        raise SystemExit("--eff-profile - только вместе с --eff")
     if a.eff:
         return main_eff(a)
     if a.profiles is None:

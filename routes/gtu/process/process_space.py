@@ -240,6 +240,13 @@ PROFILES["sc"] = dict(PROFILES["simple_plus"], **_V23_PROF_SC)
 # одной охлаждаемой ступенью (ген ncool = 1: класс K2 исключён). Прочие профили и их отпечатки не меняются (в отпечаток входят правила
 # только действующего профиля)
 PROFILES["simple_k1"] = dict(PROFILES["simple"], ncool=[1])
+# Лейн КПД с рекуператором KV-3 (06.12.2026): simple_k1 (литьё, K418/K438, класс K - одна охлаждаемая ступень, без SC и K2), но
+# топология - только с рекуператором (ниши «Р…»); открыты промохлаждение (TRL 6), повторный подогрев (TRL 5) и подогрев топлива
+# (TRL 8) - organic/cycles TRL. Закрыто то, что ниже TRL 5 и всё равно отсекается GTU_PROCESS_MIN_TRL=5: IBC (4), риформинг (4 / 3),
+# печатный рекуператор (make_model.TRL печать_рекуператор 4), лепестковые подшипники (4); RDC и ВР в simple и так нет. Подшипники -
+# масло (как simple): в цепочке КПД подшипники не участвуют, магнитные дали бы только массу и детали
+PROFILES["recup_k1"] = dict(PROFILES["simple_k1"], recup=[1], ic=["нет", "воздух"], rh=[0, 1], fuel=["нет", "подогрев"],
+                            rmake=["фольга"])
 PROFILE = os.environ.get("GTU_PROCESS_PROFILE", "")
 if PROFILE and PROFILE not in PROFILES:
     raise SystemExit(f"GTU_PROCESS_PROFILE={PROFILE!r}: нет такого профиля (есть: {', '.join(PROFILES)})")
