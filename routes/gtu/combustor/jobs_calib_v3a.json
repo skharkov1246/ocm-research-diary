@@ -1,0 +1,543 @@
+{
+ "_comment": "Калибровка v3 Sandia D, волна A - отбор (README камеры, «Калибровка v3»): 12 кейсов, правило останова screen_rule. Сверка: sandiaD_check3.py --run-dir <прогон> --plan routes/gtu/combustor/jobs_calib_v3a.json -> sandiaD_screen_results.json. Сгенерировано make_jobs_l123.py --only calib_v3a.",
+ "stage": "v3a",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [],
+  "image": "al2023",
+  "disk_gb": 60,
+  "max_min": 560,
+  "container": "opencfd/openfoam-default:2512",
+  "container_setup": [
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends python3 python3-numpy curl ca-certificates"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "calib-sandiaD-v3a-p00",
+   "max_min": 560,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 31020 ))   # мягкий срок: сторож 560 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nbash $C --turb kEpsilon --c1 1.52 --mesh m2p --edc v2005 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_kE_C1_1.52_m2p_tdac_EDC05.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.44 --mesh m3g --edc v2005 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_kE_C1_1.44_m3g_tdac_EDC05.log\" 2>&1 & P2=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 0 \"$R1,$R2\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v3a-p01",
+   "max_min": 560,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 31020 ))   # мягкий срок: сторож 560 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.6 --mesh m3g --edc v2005 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_kE_C1_1.6_m3g_tdac_EDC05.log\" 2>&1 & P2=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 1 \"$R1,$R2\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v3a-p02",
+   "max_min": 560,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 31020 ))   # мягкий срок: сторож 560 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nbash $C --turb LaunderSharmaKE --c1 1.44 --mesh m3g --edc v2005 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_LS_C1_1.44_m3g_tdac_EDC05.log\" 2>&1 & P1=$!\nbash $C --turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v2005 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_LS_C1_1.52_m3g_tdac_EDC05.log\" 2>&1 & P2=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 2 \"$R1,$R2\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v3a-p03",
+   "max_min": 560,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 31020 ))   # мягкий срок: сторож 560 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nbash $C --turb realizableKE --mesh m3g --edc v2005 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_RKE_C1_na_m3g_tdac_EDC05.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --coflow v2 --tag cfv2 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_cfv2.log\" 2>&1 & P2=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 3 \"$R1,$R2\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v3a-p04",
+   "max_min": 560,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 31020 ))   # мягкий срок: сторож 560 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nbash $C --turb kEpsilonPope --c1 1.44 --mesh m3g --edc v2005 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_kEP_C1_1.44_m3g_tdac_EDC05.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v2005 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_kEP_C1_1.52_m3g_tdac_EDC05.log\" 2>&1 & P2=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 4 \"$R1,$R2\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v3a-p05",
+   "max_min": 560,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 31020 ))   # мягкий срок: сторож 560 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --pilot bulk --tag pbulk --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_pbulk.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v1981 --np 32 --stages tdac --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline $DL --share-a 100 --template routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6 > \"$GTU_OUT/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC81.log\" 2>&1 & P2=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2\nprintf '{\"part\": %d, \"codes\": [%s]}\\n' 5 \"$R1,$R2\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  }
+ ],
+ "criteria_ref": {
+  "file": "routes/gtu/combustor/jobs_calib.json",
+  "key": "criteria.sandiaD",
+  "sha256_core_stations_pass_if_then": "269a6d6cc1e3c094f97c46ec527127f7cab0d751ec97d45dc70b97ae8f30e7a6",
+  "note": "та же сумма, что у v2 (критерии не меняются)"
+ },
+ "owner_decisions": {
+  "wedge_normal_excluded": false,
+  "note": "вопрос владельцу 3 (README камеры, «Калибровка v3»): до ответа - правило v2 (Uy в max_initial); решение записывается сюда до прогона, файл пересобирается"
+ },
+ "screen_rule": {
+  "writes_averaged": 3,
+  "settle_compare": "первая и последняя из трёх записей (волна A: 7000 и 8000)",
+  "settle_tf_of_threshold": 0.1,
+  "settle_L_st_D": 1.0,
+  "families": {
+   "kE": [
+    "A2",
+    "A3",
+    "A4"
+   ],
+   "kEP": [
+    "A8",
+    "A9"
+   ],
+   "LS": [
+    "A5",
+    "A6"
+   ]
+  },
+  "single": {
+   "RKE": [
+    "A7"
+   ]
+  },
+  "single_L_st_window_D": 2.0,
+  "extrapolation_C1": 0.04,
+  "go_max_of_threshold": 1.1,
+  "NO_max_ratio": 2.0,
+  "B6_NO_drop": 0.15,
+  "B6_TF_worsen": 0.1,
+  "B6_compare": [
+   "A12",
+   "A3"
+  ],
+  "pilot_shift_question": 0.3,
+  "B_C1_fork": 0.015,
+  "report_only": {
+   "template": [
+    "A1",
+    "v2:SandiaD_C1_1.52_m2_tdac_EDC"
+   ],
+   "mesh": [
+    "A3",
+    "A1"
+   ],
+   "coflow": [
+    "A10",
+    "A3"
+   ],
+   "pilot": [
+    "A11",
+    "A3"
+   ],
+   "edc": [
+    "A12",
+    "A3"
+   ]
+  }
+ },
+ "plan": {
+  "factors": {
+   "turb": [
+    "LaunderSharmaKE",
+    "kEpsilon",
+    "kEpsilonPope",
+    "realizableKE"
+   ],
+   "mesh": {
+    "m2p": "23998 ячеек (cfd/sandiaD_mesh.py)",
+    "m3g": "25600 ячеек (cfd/sandiaD_mesh.py)",
+    "m4g": "51642 ячеек (cfd/sandiaD_mesh.py)"
+   },
+   "edc": [
+    "v2005",
+    "v1981"
+   ],
+   "coflow": [
+    "tnf",
+    "v2"
+   ],
+   "pilot": [
+    "tud",
+    "bulk"
+   ],
+   "chem": "tdac"
+  },
+  "design": "волна A проекта v3: 12 кейсов (A1-A12), отбор по правилу screen_rule",
+  "mandatory": [],
+  "cases": [
+   {
+    "case": "SandiaD3_kE_C1_1.52_m2p_tdac_EDC05",
+    "role": "A1",
+    "turb": "kEpsilon",
+    "C1": 1.52,
+    "mesh": "m2p",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p00",
+    "cells": 23998,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "влияние шаблона против v2 1.52_m2"
+   },
+   {
+    "case": "SandiaD3_kE_C1_1.44_m3g_tdac_EDC05",
+    "role": "A2",
+    "turb": "kEpsilon",
+    "C1": 1.44,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p00",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "тренд C1, сетка"
+   },
+   {
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05",
+    "role": "A3",
+    "turb": "kEpsilon",
+    "C1": 1.52,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p01",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "тренд C1, сетка"
+   },
+   {
+    "case": "SandiaD3_kE_C1_1.6_m3g_tdac_EDC05",
+    "role": "A4",
+    "turb": "kEpsilon",
+    "C1": 1.6,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p01",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "тренд C1, сетка"
+   },
+   {
+    "case": "SandiaD3_LS_C1_1.44_m3g_tdac_EDC05",
+    "role": "A5",
+    "turb": "LaunderSharmaKE",
+    "C1": 1.44,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p02",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "гипотеза 1а, затухание при низком Re"
+   },
+   {
+    "case": "SandiaD3_LS_C1_1.52_m3g_tdac_EDC05",
+    "role": "A6",
+    "turb": "LaunderSharmaKE",
+    "C1": 1.52,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p02",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "гипотеза 1а"
+   },
+   {
+    "case": "SandiaD3_RKE_C1_na_m3g_tdac_EDC05",
+    "role": "A7",
+    "turb": "realizableKE",
+    "C1": null,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p03",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "другая модель раскрытия"
+   },
+   {
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_cfv2",
+    "role": "A10",
+    "turb": "kEpsilon",
+    "C1": 1.52,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "v2",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p03",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "чувствительность к спутному потоку (T2)"
+   },
+   {
+    "case": "SandiaD3_kEP_C1_1.44_m3g_tdac_EDC05",
+    "role": "A8",
+    "turb": "kEpsilonPope",
+    "C1": 1.44,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p04",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "поправка Pope (Cε3 0,79) вместо глобального C1"
+   },
+   {
+    "case": "SandiaD3_kEP_C1_1.52_m3g_tdac_EDC05",
+    "role": "A9",
+    "turb": "kEpsilonPope",
+    "C1": 1.52,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p04",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "поправка Pope"
+   },
+   {
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_pbulk",
+    "role": "A11",
+    "turb": "kEpsilon",
+    "C1": 1.52,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v2005",
+    "coflow": "tnf",
+    "pilot": "bulk",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p05",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "чувствительность к пилоту (T1)"
+   },
+   {
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC81",
+    "role": "A12",
+    "turb": "kEpsilon",
+    "C1": 1.52,
+    "mesh": "m3g",
+    "chem": "tdac",
+    "comb": "EDC",
+    "edc": "v1981",
+    "coflow": "tnf",
+    "pilot": "tud",
+    "init": "fdab",
+    "job": "calib-sandiaD-v3a-p05",
+    "cells": 25600,
+    "iterations_with_chemistry": 8000,
+    "end_time": 13000,
+    "why": "рычаг EDC v1981 по NO и Tmax"
+   }
+  ]
+ },
+ "estimate": {
+  "cases": 12,
+  "parts": 6,
+  "cores_per_machine": 64,
+  "np_per_case": 32,
+  "instance_types": [
+   "c7a.16xlarge"
+  ],
+  "machine_hours": {
+   "expected": 33.652510774586716,
+   "planning": 47.4275933036475,
+   "watchdog_cap": 56.0
+  },
+  "machine_hours_without_pope": {
+   "machines": 5,
+   "watchdog_cap": 46.666666666666664
+  },
+  "outputs_gb": 1.1718457098067867,
+  "usd": {
+   "spot_expected": 23.77213361116806,
+   "spot_planning": 25.239383080940037,
+   "disk": 0.22127678317536467,
+   "ipv4": 0.1682625538729336,
+   "s3_3months": 0.08085735397666828,
+   "transfer_to_session": 0.1054661138826108,
+   "total_expected": 24.347996416075635,
+   "total_planning": 25.815245885847613
+  },
+  "usd_planning_hours": 36.30600908041111,
+  "usd_watchdog_cap_hours": 42.834542645941475,
+  "per_job": [
+   {
+    "job": "calib-sandiaD-v3a-p00",
+    "max_min": 560,
+    "chain_window_min": 517.0,
+    "roles": [
+     "A1",
+     "A2"
+    ],
+    "compute_h": {
+     "expected": 4.72541846243112,
+     "planning": 7.021265550607915
+    },
+    "fits_planning_x1_2": true
+   },
+   {
+    "job": "calib-sandiaD-v3a-p01",
+    "max_min": 560,
+    "chain_window_min": 517.0,
+    "roles": [
+     "A3",
+     "A4"
+    ],
+    "compute_h": {
+     "expected": 4.72541846243112,
+     "planning": 7.021265550607915
+    },
+    "fits_planning_x1_2": true
+   },
+   {
+    "job": "calib-sandiaD-v3a-p02",
+    "max_min": 560,
+    "chain_window_min": 517.0,
+    "roles": [
+     "A5",
+     "A6"
+    ],
+    "compute_h": {
+     "expected": 4.72541846243112,
+     "planning": 7.021265550607915
+    },
+    "fits_planning_x1_2": true
+   },
+   {
+    "job": "calib-sandiaD-v3a-p03",
+    "max_min": 560,
+    "chain_window_min": 517.0,
+    "roles": [
+     "A7",
+     "A10"
+    ],
+    "compute_h": {
+     "expected": 4.72541846243112,
+     "planning": 7.021265550607915
+    },
+    "fits_planning_x1_2": true
+   },
+   {
+    "job": "calib-sandiaD-v3a-p04",
+    "max_min": 560,
+    "chain_window_min": 517.0,
+    "roles": [
+     "A8",
+     "A9"
+    ],
+    "compute_h": {
+     "expected": 4.72541846243112,
+     "planning": 7.021265550607915
+    },
+    "fits_planning_x1_2": true
+   },
+   {
+    "job": "calib-sandiaD-v3a-p05",
+    "max_min": 560,
+    "chain_window_min": 517.0,
+    "roles": [
+     "A11",
+     "A12"
+    ],
+    "compute_h": {
+     "expected": 4.72541846243112,
+     "planning": 7.021265550607915
+    },
+    "fits_planning_x1_2": true
+   }
+  ],
+  "timing": {
+   "tdac": {
+    "expected": 0.002658047885117505,
+    "planning": 0.003949461872216953,
+    "min": 0.0014272082527401677,
+    "n": 6
+   },
+   "tight": {
+    "expected": 0.029607736943907156,
+    "planning": 0.04654132817537073,
+    "min": 0.017272727272727273,
+    "n": 6
+   }
+  },
+  "timing_basis": {
+   "file": "routes/gtu/combustor/calib_aws/20261204T110130Z-21fe/sandiaD_check_results.json",
+   "fields": [
+    "cases.*.health.log_clock.solver_wall_s_upper_bound",
+    "cases.*.health.chemistry_iterations.count",
+    "cases.*.variant.iterations.np",
+    "cases.*.mesh.cells"
+   ],
+   "note": "верхняя граница стенного времени решателя (с подготовкой); ставка m2 при 64 процессах вдвое выше m1 при 19-20 - сетка v3 (25 600 ячеек) ближе к m2; сроки ступеней - планирование × 1,2"
+  },
+  "wave_B_forecast": {
+   "expected": 39.95454628346253,
+   "planning": 58.67243119911643,
+   "chain_h": {
+    "expected": 6.115977439592306,
+    "planning": 9.512204416880433
+   },
+   "b5_h": {
+    "expected": 3.5746590855009948,
+    "planning": 5.311409114714268
+   },
+   "machines": 6,
+   "note": "план волны B строится после отбора (make_jobs_l123.py --only calib_v3b --screen <sandiaD_screen_results.json>); здесь - оценка по ставкам v2"
+  },
+  "program_machine_hours": {
+   "expected": 75.10705705804924,
+   "planning": 107.60002450276393
+  },
+  "method": "стенное время кейса = ячейки × итерации × ставка v2 (ядро-с на ячейку·итерацию, вердикт 21fe: ожидание - медиана, планирование - максимум) / процессы; окно до мягкого срока - планирование × 1,2 + подготовка и сборка (по 5 мин); сторож = установка + окно + сборка/выборка + выгрузка, не больше 720 мин"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_calib_v3a.json --regions us-east-1,us-east-2,us-west-2 --assume-zone-prices us-east-1c=0.703,us-east-1b=0.747,us-east-1d=0.879,us-east-2b=0.601,us-east-2a=0.606,us-west-2a=0.866,us-west-2d=0.952 --vcpu-quota-per-region us-east-1=384,us-east-2=5,us-west-2=384 --assume-price 0.8",
+  "exit_code": 0,
+  "forecast_usd": 66.98,
+  "spent_in_ledger": 693.96,
+  "prices_basis": "спот c7a.16xlarge - замер сессии с ключами 15.11.2026 10:45 UTC (README раннера)",
+  "lines": [
+   "[бюджет] calib-sandiaD-v3a-p03 на c7a.16xlarge: израсходовано 693.96 + в работе 0.00 + пакет 33.49 + новая 11.16 (в т. ч. передача 0.20) = 738.61 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] calib-sandiaD-v3a-p03 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[бюджет] calib-sandiaD-v3a-p04 на c7a.16xlarge: израсходовано 693.96 + в работе 0.00 + пакет 44.65 + новая 11.16 (в т. ч. передача 0.20) = 749.77 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] calib-sandiaD-v3a-p04 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[бюджет] calib-sandiaD-v3a-p05 на c7a.16xlarge: израсходовано 693.96 + в работе 0.00 + пакет 55.81 + новая 11.16 (в т. ч. передача 0.20) = 760.94 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] calib-sandiaD-v3a-p05 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[план] волна 1: us-east-1 спот ×6",
+   "[план] прогноз пакета 66.98 долл. (цена спота — допущение 0.8/ч; бюджет и MaxPrice — по максимуму по регионам)"
+  ]
+ }
+}

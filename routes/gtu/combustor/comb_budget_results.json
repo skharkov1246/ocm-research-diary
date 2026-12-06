@@ -3,7 +3,7 @@
  "method": "машино-часы × цена спота c7a.16xlarge + диск + IPv4 + хранение S3 + передача; верхняя граница - прогноз runner.py plan (MaxPrice × (сторож + 10 мин)); другие пакеты - их поля estimate",
  "software": "python 3.13.18; runner.py plan",
  "date": "2026-12-04",
- "status": "смета - оценка; эталон Sandia D v1 (прогон fdab) не прошёл, калибровка v2 (jobs_calib_v2*.json) поставлена на AWS, вердикта v2 нет; пакеты уровней 1-3 не запускались",
+ "status": "смета - оценка; эталон Sandia D v1 (прогон fdab) не прошёл, калибровка v2 (прогон 21fe) - «L1 не разрешён»; калибровка v3 (jobs_calib_v3*.json) - план, не запускалась; пакеты уровней 1-3 не запускались",
  "inputs": [
   {
    "file": "routes/gtu/combustor/comb_l1_smoke_results.json",
@@ -16,7 +16,7 @@
   {
    "file": "routes/gtu/platform/aws/ledger.jsonl",
    "field": "израсходовано (строка plan)",
-   "used": 682.72
+   "used": 693.96
   },
   {
    "file": "routes/gtu/platform/batch/aws_rates.toml",
@@ -326,6 +326,22 @@
    "plan_exit_code": 0
   },
   {
+   "item": "камера CALIB_V3_PROBE",
+   "file": "routes/gtu/combustor/jobs_calib_v3_probe.json",
+   "expected_usd": 1.1246630136986302,
+   "planning_usd": 1.19006301369863,
+   "upper_runner_usd": 2.12,
+   "plan_exit_code": 0
+  },
+  {
+   "item": "камера CALIB_V3A",
+   "file": "routes/gtu/combustor/jobs_calib_v3a.json",
+   "expected_usd": 24.347996416075635,
+   "planning_usd": 36.30600908041111,
+   "upper_runner_usd": 66.98,
+   "plan_exit_code": 0
+  },
+  {
    "item": "камера L1_PROBE",
    "file": "routes/gtu/combustor/jobs_l1_probe.json",
    "expected_usd": 4.685908399577416,
@@ -480,21 +496,22 @@
   }
  ],
  "totals": {
-  "spent_ledger": 682.72,
-  "combustor_expected": 469.80643765104014,
-  "combustor_planning": 881.402661513012,
-  "combustor_upper": 1360.6947895878857,
+  "spent_ledger": 693.96,
+  "combustor_expected": 495.27909708081444,
+  "combustor_planning": 918.8987336071217,
+  "combustor_upper": 1429.7947895878858,
   "other_expected": 49.059000000000005,
   "other_upper": 167.06,
-  "all_upper": 2210.474789587886,
+  "all_upper": 2290.814789587886,
   "ceiling": 2000.0,
-  "headroom_upper": -210.47478958788588,
-  "share_upper": 1.105237394793943,
+  "headroom_upper": -290.814789587886,
+  "share_upper": 1.145407394793943,
   "engine_funnel_L1plus": "сметы уровней 1+ воронки двигателя в репозитории нет; должна уложиться в headroom_upper"
  },
  "run_order": [
   "0. Перед всем: runner.py plan каждого файла (сделано - plan_check), ветка запушена, ledger.jsonl закоммичен",
   "1. jobs_calib.json (Sandia D v1, прогон fdab): не прошёл - L1 не разрешён. jobs_calib_v2_probe.json и jobs_calib_v2.json (Sandia D v2, весь план, решение владельца 04.12.2026): вердикт пакета sandiaD_check.py --plan jobs_calib_v2.json в calib_aws/<прогон>/ в ветке; ворота L1 - l1_gate.py код 0 («L1 разрешён», вариант совпадает с шаблоном comb_cfd.py); код 65 - v2 посчитан не весь (досчитать, L1 не запускать); код 61 - разбор моделей (сетка ×4, модели турбулентности), уровень 1 не запускается; код 62 - правка comb_cfd.py по L1_changes_needed, пересборка пакетов L1 и смета заново; jobs_calib_v2.json после прогона v2 не пересобирать (вердикт привязан к его sha256)",
+  "1б. калибровка v3 (README камеры, «Калибровка v3»): jobs_calib_v3_probe.json -> jobs_calib_v3a.json -> sandiaD_check3.py --plan jobs_calib_v3a.json (sandiaD_screen_results.json: go - jobs_calib_v3b.json по make_jobs_l123.py --only calib_v3b --screen; stop_v4 / stop_NO - вопрос владельцу, B не запускается) -> вердикт sandiaD_check3.py --plan jobs_calib_v3b.json; ворота L1 - l1_gate.py (решает самый новый план с действующим вердиктом)",
   "1а. jobs_l1_probe.json (головка входов l1_inputs_KV-3_from_parts.json: по варианту каждой схемы v2 и деление «каналы») до сходимости на v2512: не сошёлся хоть один - правка шаблона, не пакет",
   "2. jobs_l1.json: вход l1_inputs_KV-3_from_parts.json (решение владельца 04.12.2026) в ветке; после - merge_l1.py: полнота 500/500, флаги сверки Cantera < 10 % вариантов, сходимость > 70 % кейсов; иначе - стоп (разбор; второй проход несошедшихся - новый пакет с нуля, смета - estimate.second_pass_from_scratch)",
   "3. отчёт раннера после каждых 500 долл. общего расхода - решение владельца о продолжении",
