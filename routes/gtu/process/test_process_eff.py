@@ -200,7 +200,7 @@ def test_eff_mini_run_summary(monkeypatch, tmp_path):
     b = s["best"]
     assert b["fit"] == b["eff"] >= 27.138 and "kpt" in b and b["trl"] >= 5
     assert s["top"] and all(r["fit"] == r["eff"] and r["trl"] >= 5 and "kpt" in r for r in s["top"])
-    assert s["detail_top"] and all(d["reproduced"] for d in s["detail_top"])
+    assert s["detail_top"] and all(str(d["reproduced"]) == "True" for d in s["detail_top"])
 
 
 # =========================================================================== задания AWS
