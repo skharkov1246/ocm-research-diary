@@ -4,10 +4,10 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1095,
-    "total_bytes": 222507931,
-    "results_files": 238,
-    "results_with_script": 74,
+    "datasets": 1098,
+    "total_bytes": 227896603,
+    "results_files": 239,
+    "results_with_script": 75,
     "results_referenced_in_site": 22,
     "results_with_provenance_fields": 88,
     "by_track": {
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 773,
+      "не определён": 776,
       "прочее": 25
     }
   },
@@ -6720,6 +6720,37 @@
       "last_commit": "d76fa16"
     },
     {
+      "path": "routes/gtu/combustor/calib_aws/20261204T110130Z-21fe/sandiaD_check_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 1797472,
+      "referenced_in_site": false,
+      "produced_by": "routes/sandiaD_check.py",
+      "shape": "объект",
+      "top_keys": [
+        "schema",
+        "run_id",
+        "run_dirs",
+        "job",
+        "generated_utc",
+        "code",
+        "code_hash",
+        "criteria",
+        "data_source",
+        "data_source_velocity",
+        "run_markers",
+        "chains",
+        "plan",
+        "cases",
+        "status",
+        "package",
+        "issues"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "55539d2"
+    },
+    {
       "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/_chain_SandiaD_C1_1.44_m1_tdac_EDC_cold.json",
       "track": "не определён",
       "kind": "данные",
@@ -8250,6 +8281,21 @@
       "last_commit": "d997635"
     },
     {
+      "path": "routes/gtu/evo/blades/aws/merged_turb2full_20261204T184604Z-6ddd.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 2702534,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "report",
+        "archive"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "14f1223"
+    },
+    {
       "path": "routes/gtu/evo/blades/blades_mini_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
@@ -8522,6 +8568,25 @@
       "last_change": "2026-12-04",
       "last_author": "Claude",
       "last_commit": "2af14df"
+    },
+    {
+      "path": "routes/gtu/evo/blades/turb_v2_elites_full_merged.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 888666,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "comp",
+        "comp_v2",
+        "elites",
+        "note",
+        "part",
+        "profile"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "14f1223"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_elites_merged.json",
