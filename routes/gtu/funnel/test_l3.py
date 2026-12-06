@@ -3,8 +3,10 @@
 сценарий «до потолка»), ворота полного L3 (итог пробы на той же постановке, решения владельца), неизменность чужих файлов задач;
 задания уровня 3 с правилом запаса по запиранию (--l3-choke-cases): угол атаки, расход 1D внутри предсказанной линии, оба сечения
 входа, отказ throat_choke (вход мал - пересчёт уровня 1, в задачи не идёт), передача в impeller.py, ворота l3ch_check и отказы
-сборщика. Итоги пробы, ссылки на решения и порча заданий в тестах придуманы (FIXTURE);
-отбор, задания и вердикт — настоящие файлы ветки."""
+сборщика; отбор v3.4 choke (--l3-v34-select, --l3-select v34): все колёса отбора проходят правило, отказы переписи повторяются,
+отбор - правило v3.3 по записанной переписи (дважды одинаково), входы сверены по sha256, задания отбора совпадают со сборкой и с
+заданиями v3.3 у общих колёс, полный L3 v3.4 открывается пробой на заданиях v3.3 только при тех же записях колёс пробы.
+Итоги пробы, ссылки на решения и порча заданий в тестах придуманы (FIXTURE); отбор, задания и вердикт — настоящие файлы ветки."""
 import ast
 import hashlib
 import json
@@ -206,8 +208,9 @@ def test_choke_cases_rule_and_wheels(wheels):
     assert L.L3V3["cases"] == L.L3CH["out"] and d["source"]["path"] == L.L3CH["src"] and d["date"] == L.L3CH["date"]
     assert d["source"]["sha256"] == _sha(L._p(L.L3CH["src"])) and d["choke_rule"]["K"] == I.CHOKE_K == 1.04
     assert d["choke_rule"]["model"] == I.CHOKE_MODEL and d["choke_rule"]["B"] == I.CHOKE_B
-    keys = []
-    for k in L.L3V3_SELECT:
+    keys, sels = [], L.l3ch_selects()
+    assert sels == (["v33", "v32"], L.L3CH["out"]) and set(d["selection"]) == {"v33", "v32"}       # v34 - свой файл заданий
+    for k in sels[0]:
         keys += [v for v in L.l3v3_selection(k)["variants"] if v not in keys]
     assert [v["key"] for v in d["variants"]] == keys and d["n_variants"] == 11 and d["n_stages"] == 22
     src = {s["id"]: s for v in json.load(open(L._p(L.L3CH["src"]), encoding="utf-8"))["variants"] for s in v["stages"]}
@@ -337,7 +340,7 @@ def test_committed_choke_cases_are_current(tmp_path):
     """aws/l3_v3/l3_cases_KV-3_m3900_choke.json в ветке совпадает со сборкой текущим кодом (иначе --l3-choke-cases)"""
     I, CC = L._geom_mods()
     out = tmp_path / "cases.json"
-    assert L.main(["--l3-choke-cases", "--out-l3", str(out)]) == 0
+    assert L.main(["--l3-choke-cases", "--l3-workers", "4", "--out-l3", str(out)]) == 0      # пул процессов - тот же итог
     assert CC._close(json.load(open(out, encoding="utf-8")), _cases()) == []
 
 
@@ -410,3 +413,141 @@ def test_committed_probe_file_is_current(wheels):
     sel = L.l3v3_selection(d["input"]["selection"]["key"])
     assert d["input"]["selection"]["variants"] == sel["variants"]
     assert [p["stage"] for p in d["probe"]["picked"]] == [p["stage"] for p in L.l3v3_probe_pick(L.l3v3_wheels(sel["key"]))]
+
+
+# --------------------------------------------------------------------------- отбор v3.4 choke
+V34 = ["r01_j131", "r11_j3147", "r26_j53", "r45_j93", "r21_j428", "r50_j484", "r14_j422", "r25_j1018"]
+V34_REPLACED = {"r08_j2187": "r11_j3147", "r04_j3": "r45_j93", "r46_j764": "r50_j484"}   # выбыл (отказ колеса) -> вошёл
+
+
+def _sel34():
+    return json.load(open(L._p(L.L3V34["select"]), encoding="utf-8"))
+
+
+def test_v34_selection_file():
+    """файл отбора v3.4: входы - текущие (sha256), правило запаса - текущее; отбор - правило v3.3 по записанной переписи, дважды
+    одинаково; все колёса отбора прошли правило (запас >= K, угол в [CHOKE_INC_MIN, 0]); выбыли ровно 3 варианта отбора v3.3 с
+    отказом колеса, каждого заменил следующий того же архетипа; у колёс, общих с заданиями v3.3, перепись = задания (тот же путь)"""
+    I, CC = L._geom_mods()
+    d = _sel34()
+    assert L.l3v34_check(d) == []
+    sel = L.l3v3_selection("v34")
+    assert sel["variants"] == d["summary"]["l3"]["v34"] == V34 and sel["sha256"] == _sha(L._p(L.L3V34["select"]))
+    assert d["base"]["sha256"] == _sha(L._p(L.L3V3_SELECT["v33"][0])) and d["base"]["variants"] == L.l3v3_selection("v33")["variants"]
+    assert d["source"] == dict(path=L.L3CH["src"], sha256=_sha(L._p(L.L3CH["src"]))) and d["choke_rule"] == L.l3ch_rule()
+    rows, vk = L._l3v34_rows(L.l3v3_selection("v33"))
+    ok = {x["key"]: x["passed"] for x in d["variants"]}
+    assert L.l3v34_pick(rows, vk, ok) == L.l3v34_pick(rows, vk, dict(ok)) == V34                    # детерминированно
+    assert (d["n_variants"], d["n_wheels"], d["n_choke_pass"], d["n_v33_pass"]) == (50, 99, 37, 37)
+    assert d["n_v33_and_choke_pass"] == sum(1 for r in rows if r[vk]["pass"] and ok[r["key"]]) == 27
+    by = {x["key"]: x for x in d["variants"]}
+    for k in V34:
+        assert by[k]["passed"] and by[k]["v33_pass"] and by[k]["in_v34"]
+        for w in by[k]["wheels"]:
+            assert w["passed"] and w["margin"] >= I.CHOKE_K and I.CHOKE_INC_MIN <= w["incidence_deg"] <= 0.0
+            assert (w["incidence_deg"] == 0.0) == (w["margin_at_zero_incidence"] >= I.CHOKE_K)
+    l3 = d["summary"]["l3"]
+    assert {r["out"]: r["in"] for r in l3["replaced"]} == V34_REPLACED
+    assert l3["kept"] == [k for k in d["base"]["variants"] if k not in V34_REPLACED] and len(l3["kept"]) == 5
+    for r in l3["replaced"]:
+        assert r["refused"] == [w["id"] for w in by[r["out"]]["wheels"] if not w["passed"]] and len(r["refused"]) == 1
+        assert by[r["in"]]["arch"] == by[r["out"]]["arch"] == r["arch"] and r["rank_l1_in"] > r["rank_l1_out"]
+        between = [x for x in d["archetypes"][r["arch"]] if r["rank_l1_out"] < x["rank_l1"] < r["rank_l1_in"]]
+        assert [x["key"] for x in between] == [x["key"] for x in r["skipped"]]
+        assert all(x["in_v34"] or not (x["v33_pass"] and x["choke_pass"]) for x in between)    # пропущен - не прошёл или уже в отборе
+    assert all(len(v) <= 2 for v in ({a: [k for k in V34 if by[k]["arch"] == a] for a in l3["arch_v34"]}).values())
+    base = {s["id"]: s["choke"] for v in _cases()["variants"] for s in v["stages"]}
+    n = 0
+    for x in d["variants"]:
+        for w in x["wheels"]:
+            if w["id"] not in base:
+                continue
+            n += 1
+            c = base[w["id"]]
+            if c.get("refused"):
+                assert not w["passed"] and w["margin_at_inc_min"] == c["margin_at_inc_min"] and w["reason"] == c["refused"]["reason"]
+            else:
+                assert w["passed"] and (w["incidence_deg"], w["margin"], w["limit"]) == (c["incidence_deg"], c["margin"], c["limit"])
+            assert w["margin_at_zero_incidence"] == c["margin_at_zero_incidence"]
+    assert n == 22
+    bad = json.loads(json.dumps(d))
+    next(x for x in bad["variants"] if x["key"] == "r08_j2187")["passed"] = True                          # FIXTURE: порча
+    assert "проход варианта" in " | ".join(L.l3v34_check(bad))
+    bad = json.loads(json.dumps(d))
+    bad["base"]["sha256"] = "0" * 64                                                                      # FIXTURE
+    assert "базовый итог L2" in " | ".join(L.l3v34_check(bad))
+
+
+def test_v34_refusals_recomputed():
+    """каждое колесо переписи с отказом throat_choke (14 колёс 13 вариантов) - пересчёт тем же путём (_l3ch_stage), 4 процесса:
+    отказ и числа те же, что записаны; варианты отбора v3.4 среди них нет"""
+    d = _sel34()
+    src = {s["id"]: s for v in json.load(open(L._p(L.L3CH["src"]), encoding="utf-8"))["variants"] for s in v["stages"]}
+    ref = [(x["key"], w) for x in d["variants"] for w in x["wheels"] if not w["passed"]]
+    assert len(ref) == 14 and len({k for k, _ in ref}) == 13 and not {k for k, _ in ref} & set(V34)
+    out = L._l3ch_map([src[w["id"]] for _, w in ref], workers=4)
+    for (k, w), (s, err) in zip(ref, out):
+        assert err is None and s["choke"]["refused"]["code"] == "throat_choke" == w["refused"]
+        c = s["choke"]
+        assert (c["margin_at_zero_incidence"], c["margin_at_inc_min"], c["limit_at_inc_min"], c["refused"]["reason"]) == \
+            (w["margin_at_zero_incidence"], w["margin_at_inc_min"], w["limit_at_inc_min"], w["reason"])
+
+
+def test_committed_v34_cases_are_current(tmp_path):
+    """aws/l3_v3/l3_cases_KV-3_m3900_v34_choke.json = сборка текущим кодом (4 процесса); все 16 колёс без отказа, ворота l3ch_check
+    открыты; записи колёс, общих с заданиями v3.3, совпадают; угол и запас - как в переписи; узлы сетки замерены, проба по
+    правилу - те же 3 колеса, что у заданий v3.3"""
+    I, CC = L._geom_mods()
+    out = tmp_path / "v34.json"
+    assert L.main(["--l3-choke-cases", "--l3-select", "v34", "--l3-workers", "4", "--out-l3", str(out)]) == 0
+    d = json.load(open(L._p(L.L3V34["cases"]), encoding="utf-8"))
+    assert CC._close(json.load(open(out, encoding="utf-8")), d) == []
+    assert L.l3v3_cases("v34") == L.L3V34["cases"] == L.l3ch_selects("v34")[1] and L.l3v3_cases("v33") == L.L3V3["cases"]
+    assert [v["key"] for v in d["variants"]] == V34 and list(d["selection"]) == ["v34"] and d["refused"] == []
+    assert d["selection"]["v34"]["sha256"] == _sha(L._p(L.L3V34["select"])) and d["source"] == _cases()["source"]
+    ids = [s["id"] for v in d["variants"] for s in v["stages"]]
+    assert len(ids) == 16 and L.l3ch_check(d, ids) == []
+    base = {s["id"]: s for v in _cases()["variants"] for s in v["stages"]}
+    scan = {w["id"]: w for x in _sel34()["variants"] for w in x["wheels"]}
+    shared = [i for i in ids if i in base]
+    assert len(shared) == 10 and all(_stage(d, i) == base[i] for i in shared)
+    for i in ids:
+        c = _stage(d, i)["choke"]
+        assert c["margin"] >= I.CHOKE_K and (c["incidence_deg"], c["margin"], c["limit"]) == \
+            (scan[i]["incidence_deg"], scan[i]["margin"], scan[i]["limit"])
+    w = L.l3v3_wheels("v34")
+    assert [x["stage"] for x in w] == ids and all(L.L3V3_NODES.get(i, 0) > 100000 for i in ids)
+    assert [p["stage"] for p in L.l3v3_probe_pick(w)] == PROBE_0199
+
+
+def test_v34_full_l3_gate_and_guard(tmp_path):
+    """полный L3 v3.4: проба на заданиях v3.3 открывает ворота, если записи колёс пробы в обоих файлах те же; запись колеса пробы
+    другая - отказ; файл задач другого отбора без --out-l3 не перезаписывается"""
+    out, pr = tmp_path / "full34.json", tmp_path / "probe.json"
+    w34 = L.l3v3_wheels("v34")
+    ok = _probe_ok(L.l3v3_wheels())                              # FIXTURE: итог пробы на заданиях v3.3 (L3V3 cases)
+    assert ok["cases_sha256"] == _sha(L._p(L.L3V3["cases"])) != _sha(L._p(L.L3V34["cases"]))
+    assert L.l3v3_probe_gate(ok, w34, L.L3V34["cases"]) == []
+    json.dump(ok, open(pr, "w", encoding="utf-8"))
+    args = ["--l3-v3", "--l3-select", "v34", "--no-plan", "--probe-results", str(pr), "--out-l3", str(out)] + DEC
+    assert L.main(args) == 0
+    d = json.load(open(out, encoding="utf-8"))
+    assert len(d["jobs"]) == 16 and d["gates"]["probe"]["ok"] is True and d["input"]["cases"] == L.L3V34["cases"]
+    assert d["input"]["selection"]["key"] == "v34" and d["input"]["selection"]["variants"] == V34
+    h = _sha(L._p(L.L3V34["cases"]))
+    assert d["input"]["code_sha256"][L.L3V34["cases"]] == h and L.L3V3["cases"] not in d["input"]["code_sha256"]
+    assert all(f"--cases {L.L3V34['cases']} --cases-sha {h}" in j["command"] for j in d["jobs"])
+    assert f"--cases {L.L3V34['cases']}" in d["merge"]["command"]
+    x = json.load(open(L._p(L.L3V34["cases"]), encoding="utf-8"))
+    _stage(x, "r25_j1018_c1")["meanline"]["M1t"] = 1.0                                                  # FIXTURE: другое колесо пробы
+    p = tmp_path / "v34_bad.json"
+    json.dump(x, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+    msg = " | ".join(L.l3v3_probe_gate(ok, w34, str(p)))
+    assert "задания пробы" in msg and "r25_j1018_c1: запись колеса пробы разная" in msg
+    assert "задания пробы" in " | ".join(L.l3v3_probe_gate(dict(ok, cases_sha256="0" * 64), w34, L.L3V34["cases"]))   # FIXTURE
+    before = _sha(os.path.join(HERE, L.L3V3["out_probe"]))
+    with pytest.raises(SystemExit, match="не перезаписывается"):
+        L.main(["--l3-v3-probe", "--l3-select", "v34", "--no-plan"])
+    assert _sha(os.path.join(HERE, L.L3V3["out_probe"])) == before
+    with pytest.raises(SystemExit):
+        L.main(["--l3-v34-select", "--l3-choke-cases"])

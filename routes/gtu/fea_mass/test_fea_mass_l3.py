@@ -4,7 +4,9 @@
 Проверки:
 1. колесо случая = аргументы impeller.py ступени файла заданий L2 (отпечаток как funnel_l2._stage_fp), чужой отпечаток - отказ;
 2. без полей режима L3 (wheel_args, disc_bore) case_parts = parts3d.variant_parts - прежние режимы не меняются;
-3. файл случаев fea3d_cases_l3_v33.json воспроизводится prepare_from_l3 из отбора L3 v3.3 (8 вариантов, 16 колёс, те же, что у SU2 L3);
+3. файл случаев fea3d_cases_l3_v33.json воспроизводится prepare_from_l3 из отбора L3 v3.3 и записанного в нём файла заданий
+   (8 вариантов, 16 колёс, те же, что у SU2 L3); fea3d_cases_l3_v34_choke.json - из отбора v3.4 choke и его заданий уровня 3:
+   колёса - те же, что у SU2 L3 v3.4 (с углом атаки), каждое проходит правило запаса по запиранию; перепись сеток - по нему;
 4. CHAIN сборщика покрывает все модули и файлы репозитория, которые fea_mass загружает при счёте (иначе пин sha256 не ловит
    правку, которая меняет итог);
 5. сетка: корень пера блиска, пересекающий срез сектора, центрируется поворотом (раньше - отказ Gmsh «Different number of
@@ -109,7 +111,7 @@ def test_case_parts_l3_overrides(doc):
 
 # --------------------------------------------------------------------------- 3. файл случаев = отбор L3 v3.3
 def test_cases_file_reproduced(doc, tmp_path):
-    sel, src = F.prepare_from_l3("v33")
+    sel, src = F.prepare_from_l3("v33", None, os.path.join(REPO, doc["source"]["cases"]))   # файл заданий, по которому собран
     out = F.write_cases(sel, src, str(tmp_path / "c.json"))
     new = json.load(open(out, encoding="utf-8"))
     assert new["cases"] == doc["cases"]
@@ -528,3 +530,56 @@ def test_ccx_threads_env(monkeypatch):
     assert nt == 4 and all(env[k] == "4" for k in C.ENV1)
     monkeypatch.setenv("FEA3D_CCX_THREADS", "x")
     assert C._env()[1] == 1
+
+
+# --------------------------------------------------------------------------- отбор L3 v3.4 choke
+CASES34 = os.path.join(HERE, "fea3d_cases_l3_v34_choke.json")
+
+
+def _l23():
+    if FUNNEL not in sys.path:
+        sys.path.insert(0, FUNNEL)
+    import make_jobs_l23 as L23
+    return L23
+
+
+def test_cases_file_v34_choke(tmp_path):
+    """fea3d_cases_l3_v34_choke.json = prepare_from_l3("v34", задания уровня 3 отбора v3.4); варианты - отбор v3.4 (sha256 файла
+    отбора), колёса - аргументы ступеней заданий v3.4 (те же, что у SU2 L3 v3.4, с углом атаки) и каждое проходит правило запаса
+    по запиранию (колесо как у l3_line.py, зазор 0); запись уровня 1 - та же, что у заданий L2"""
+    L23 = _l23()
+    I, CC = L23._geom_mods()
+    doc34 = json.load(open(CASES34, encoding="utf-8"))
+    cases_rel = L23.L3V34["cases"]
+    sel, src = F.prepare_from_l3("v34", None, os.path.join(REPO, cases_rel))
+    new = json.load(open(F.write_cases(sel, src, str(tmp_path / "c34.json")), encoding="utf-8"))
+    assert new["cases"] == doc34["cases"] and new["source"] == doc34["source"] and doc34["code_sha"] == F.code_sha()
+    s34 = L23.l3v3_selection("v34")
+    assert [c["key"] for c in doc34["cases"]] == s34["variants"] and len(s34["variants"]) == 8
+    assert doc34["source"]["select"] == "v34" and doc34["source"]["select_sha256"] == s34["sha256"]
+    assert doc34["source"]["cases"] == cases_rel and doc34["source"]["cases_sha256"] == MJ._sha(os.path.join(REPO, cases_rel))
+    v33 = json.load(open(CASES, encoding="utf-8"))["source"]
+    assert doc34["source"]["top50_sha256"] == v33["top50_sha256"] and doc34["source"]["n_wheels"] == 16
+    l3 = {s["id"]: s for v in json.load(open(os.path.join(REPO, cases_rel), encoding="utf-8"))["variants"] for s in v["stages"]}
+    ids = sorted(a["id"] for c in doc34["cases"] for a in c["wheel_args"].values())
+    assert ids == sorted(w["stage"] for w in L23.l3v3_wheels("v34")) == sorted(l3)
+    for c in doc34["cases"]:
+        dev, bad = F.wheel_identity(c)
+        assert not bad and dev < F.WHEEL_ARGS_TOL
+        for a in c["wheel_args"].values():
+            assert a["args"] == l3[a["id"]]["args"] and a["fp"] == F.args_fp(a["args"])
+            assert CC.l3_impeller(dict(args=a["args"])).choke()["margin"] >= I.CHOKE_K, a["id"]
+    assert sum(1 for c in doc34["cases"] for a in c["wheel_args"].values() if a["args"]["incidence"] < 0.0) == 11
+
+
+def test_census_v34_choke():
+    """перепись сеток отбора v3.4 (если собрана): по этому файлу случаев и этим кодом, все детали построены, уровень base"""
+    nm = MJ.names(CASES34)
+    if not os.path.isfile(nm["census"]):
+        pytest.skip("перепись v3.4 не собрана (fea_mass.py census)")
+    cen = json.load(open(nm["census"], encoding="utf-8"))
+    doc34 = json.load(open(CASES34, encoding="utf-8"))
+    assert cen["cases_sha256"] == MJ._sha(CASES34) and cen["code_sha"] == F.code_sha() and cen["level"] == "base"
+    assert cen["n_errors"] == 0 and cen["n_parts"] == sum(len(F.case_parts(c)[0]) for c in doc34["cases"])
+    assert sorted(p["l2_stage"] for p in cen["parts"] if p.get("l2_stage")) == \
+        sorted(a["id"] for c in doc34["cases"] for a in c["wheel_args"].values())

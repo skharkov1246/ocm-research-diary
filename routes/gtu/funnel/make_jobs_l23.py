@@ -6,7 +6,9 @@
   python3 make_jobs_l23.py --l2-fea-only [--shards 10] [--machines 2] [--plan-out DIR]   # только прочность по итогам geomfea L2 v3 (4c2c)
   python3 make_jobs_l23.py --only-keys auto|r12_j3133,... [--shards 10] [--machines 1]  # повторный счёт geom+fea подмножества L2 v3.1
   python3 make_jobs_l23.py --l3-choke-cases                # задания уровня 3 с правилом запаса по запиранию -> aws/l3_v3/l3_cases_KV-3_m3900_choke.json
-  python3 make_jobs_l23.py --l3-v3-probe [--l3-select v33|v32] [--no-plan]      # уровень 3 SU2 v3: проба на 3 колёсах -> jobs_l3_v3_probe.json
+  python3 make_jobs_l23.py --l3-v34-select --l3-workers 4  # отбор v3.4 choke: правило запаса по 50 вариантам L2 -> aws/l3_v3/l3_select_v34_choke.json
+  python3 make_jobs_l23.py --l3-choke-cases --l3-select v34 --l3-workers 4    # задания отбора v3.4 -> aws/l3_v3/l3_cases_KV-3_m3900_v34_choke.json
+  python3 make_jobs_l23.py --l3-v3-probe [--l3-select v33|v32|v34] [--no-plan]  # уровень 3 SU2 v3: проба на 3 колёсах -> jobs_l3_v3_probe.json
   python3 make_jobs_l23.py --l3-v3 --decision-threshold <ссылка> --decision-mesh-medium <ссылка> [--probe-results <итог пробы>]
                                                                                  # полный уровень 3 SU2 v3 (все колёса отбора)
 
@@ -14,10 +16,14 @@
 отбор уровня 3 итога L2 (L3V3_SELECT: по умолчанию v3.3 - aws/l2_v31/funnel_l2_v33_thermal_results.json, summary.l3.v33; v3.2 -
 --l3-select v32) и задания уровня 3 с правилом запаса по запиранию горла входа (--l3-choke-cases: задания L2 v3.1 + угол атаки
 args.incidence, ворота l3ch_check); задача - одно колесо, 8 точек линии частоты (routes/gtu/platform/su2/l3_line.py pack). Полный L3 -
-только при итоге пробы, прошедшем ворота l3v3_probe_gate (passed is True на текущих вердикте и заданиях, те же колёса), и со
+только при итоге пробы, прошедшем ворота l3v3_probe_gate (passed is True на текущих вердикте и заданиях - или на другом файле
+заданий ветки с теми же записями колёс пробы, l3v3_same_probe_wheels; те же колёса), и со
 ссылками на решения владельца по порогу дисбаланса v3.2 (эталон x 1,1 = 1,66 %; решение 04.12 вечер, заменяет 1,5 %) и сетке
 medium. Критерии точек и ворот эталона - v3.2 (criteria_v3.CRIT_V32; l3_setup.criteria_thresholds вердикта). jobs_l2.json,
-jobs_l3.json, funnel_budget.json и aws/RUNS.json не трогаются.
+jobs_l3.json, funnel_budget.json и aws/RUNS.json не трогаются. Отбор v3.4 choke (--l3-select v34, L3V34): правило отбора v3.3 по
+итогу L2 v3.3 среди вариантов, у которых все колёса компрессора проходят правило запаса по запиранию (перепись по 50 вариантам -
+--l3-v34-select); его задания уровня 3 - свой файл (--l3-choke-cases --l3-select v34), файл заданий v3.3/v3.2 не меняется. Файл
+задач, собранный по другому отбору, без --out-l3 не перезаписывается.
 
 Режим --only-keys: повторный счёт geom+fea уровня 2 только для вариантов списка (auto - варианты итога aws/l2_v31/funnel_l2_results.json,
 у которых колесо не построено или не записан STEP). Пишет подмножество заданий aws/l2_v31/l2_cases_KV-3_m3900_v31_rerun.json (варианты
@@ -1182,12 +1188,23 @@ def level3(slots):
 L3V3 = dict(cases=f"{REL}/aws/l3_v3/l3_cases_KV-3_m3900_choke.json",
             verdict="routes/gtu/platform/su2/su2_v3_verdict.json", out_probe="jobs_l3_v3_probe.json", out_full="jobs_l3_v3.json",
             probe_results=f"{REL}/aws/l3_v3/l3_v3_probe_results.json", full_results=f"{REL}/aws/l3_v3/l3_v3_results.json")
-L3V3_SELECT = {   # ключ -> (итог уровня 2, ключ отбора в summary.l3, что это)
+# Отбор v3.4 choke (L3V34): правило отбора v3.3 (funnel_l2_thermal.l3_select - прошедшие по убыванию оценки уровня 1, не больше
+# 2 на архетип, до 10) по строкам итога L2 v3.3, проход - v33.pass и все колёса компрессора проходят правило запаса по запиранию
+# (_l3ch_stage, тот же путь, что задания L3CH). Перепись правила по всем вариантам заданий L2 v3.1 и отбор - файл select
+# (make_jobs_l23.py --l3-v34-select), задания уровня 3 отбора - свой файл cases (--l3-choke-cases --l3-select v34): файл
+# заданий v3.3/v3.2 (L3CH out) не меняется - по нему идёт проба на AWS (sha256 в пинах jobs_l3_v3_probe.json).
+L3V34 = dict(select=f"{REL}/aws/l3_v3/l3_select_v34_choke.json", cases=f"{REL}/aws/l3_v3/l3_cases_KV-3_m3900_v34_choke.json",
+             base="v33", date="2026-12-06")
+L3V3_SELECT = {   # ключ -> (итог уровня 2 или файл отбора, ключ отбора в summary.l3, что это)
     "v33": (f"{REL}/aws/l2_v31/funnel_l2_v33_thermal_results.json", "v33",
             "итог L2 v3.3: решение 04.12 (второе окно) — диск СТ сплошной, воздух за компрессором, ресурс по «минимальной x2»"),
     "v32": (f"{REL}/aws/l2_v31/funnel_l2_v32_thermal_results.json", "v32",
-            "итог L2 v3.2: расчётное тепловое поле дисков (заменён решением 04.12 — только для сравнения)")}
+            "итог L2 v3.2: расчётное тепловое поле дисков (заменён решением 04.12 — только для сравнения)"),
+    "v34": (L3V34["select"], "v34",
+            "отбор v3.4 choke: правило отбора v3.3 по итогу L2 v3.3 среди вариантов, у которых все колёса компрессора проходят "
+            "правило запаса по запиранию входа (choke_margin 1,04, раскрытие не дальше -8 град)")}
 L3V3_SELECT_DEFAULT = "v33"
+L3V3_SELECT_CASES = {"v34": L3V34["cases"]}   # отборы со своим файлом заданий уровня 3 (прочие - L3V3["cases"])
 L3V3_PFRACS = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2)      # доли оценки давления выхода char_points.p_out_estimate (7edd: 0,75)
 L3V3_NP = 7                                                # 8 x 7 = 56 процессов SU2 <= 61 (make_jobs_su2_v3.MAX_PROCS)
 # код, который исполняет задача: l3_line.py и всё, что он импортирует или запускает (тест test_l3: каждый модуль цепочки — в
@@ -1200,12 +1217,16 @@ L3V3_CODE = tuple(f"routes/gtu/platform/{x}" for x in (
 # кромки полулопатки), 3 сборки параллельно на 4 ядрах, 39–123 с на колесо. У 5 колёс с углом 0 и 3 колёс с отказом
 # throat_choke (без угла) узлы - как в замере 04.12 по заданиям L2 v3.1; у 14 раскрытых - на 2,5 % меньше ... 0,06 % больше;
 # r25_j1018_c1 и r03_j456_c1 собраны дважды - md5 совпал. Сетка на машине строится тем же кодом заново (mesh_info.json - md5 и
-# NPOIN в итоге пакета)
+# NPOIN в итоге пакета). 6 колёс отбора v3.4 choke (r11_j3147, r45_j93, r50_j484) - та же сборка 06.12.2026 по заданиям L3V34
+# cases, 3 параллельно на 4 ядрах, 22–34 с на колесо; r50_j484_c2 собрано дважды - md5 совпал; r26_j53_c1 по заданиям v3.4 -
+# те же 143836 узлов, что по L3CH
 L3V3_NODES = {"r01_j131_c1": 181814, "r01_j131_c2": 152423, "r03_j456_c1": 165717, "r03_j456_c2": 228873, "r04_j3_c1": 156017,
               "r04_j3_c2": 133717, "r08_j2187_c1": 189999, "r08_j2187_c2": 166462, "r10_j757_c1": 159552, "r10_j757_c2": 334961,
               "r14_j422_c1": 136920, "r14_j422_c2": 307197, "r15_j152_c1": 130709, "r15_j152_c2": 154729, "r25_j1018_c1": 164028,
               "r25_j1018_c2": 168781, "r26_j53_c1": 143836, "r26_j53_c2": 133121, "r21_j428_c1": 152450, "r21_j428_c2": 254371,
-              "r46_j764_c1": 181157, "r46_j764_c2": 178003}
+              "r46_j764_c1": 181157, "r46_j764_c2": 178003,
+              "r11_j3147_c1": 176478, "r11_j3147_c2": 165132, "r45_j93_c1": 145515, "r45_j93_c2": 138957, "r50_j484_c1": 168442,
+              "r50_j484_c2": 233845}
 L3V3_MESH_S_MAX = 169.0        # наибольшее время сборки сетки (тетраэдры + слой) локально, с: 04.12 r14_j422_c2 169 с (3 сборки
                                # параллельно на 4 ядрах); 06.12 по заданиям L3CH - не больше 123 с (r14_j422_c2), оставлено 169 с
 L3V3_MESH_K = 3.0              # запас ко времени сетки на машине (другой процессор, оценка)
@@ -1283,17 +1304,68 @@ def l3ch_refused(doc):
             if (s.get("choke") or {}).get("refused")}
 
 
-def l3_choke_cases():
-    """задания уровня 3 (L3CH): варианты объединения отборов L3V3_SELECT из заданий L2 v3.1 (ступени - id, args, meanline как
-    есть; диски, камера и прочее - в исходном файле), args.incidence по правилу запаса (impeller.Impeller(choke_margin=K)) и
-    блок choke; запас вторым способом - колесо с записанным углом, как его строит l3_line.py (--incidence). Ступень, которой
-    не хватает раскрытия до CHOKE_INC_MIN, - без угла, choke.refused (код throat_choke, запас при 0 и при CHOKE_INC_MIN).
-    Отказ сборки: у ступени уже есть incidence (до расчёта), иной отказ построения, способы расходятся"""
+def _l3ch_stage(st):
+    """одна ступень по правилу запаса (l3_choke_cases и l3v34_scan - один путь): (запись ступени, ошибка сборки или None).
+    Запись: id, args, meanline как есть, args.incidence по правилу (impeller.Impeller(choke_margin=K)) и блок choke; запас
+    вторым способом - колесо с записанным углом, как его строит l3_line.py (--incidence). Ступень, которой не хватает раскрытия
+    до CHOKE_INC_MIN, - без угла, choke.refused (код throat_choke, запас при 0 и при CHOKE_INC_MIN). Ошибка: иной отказ
+    построения, способы расходятся"""
     I, CC = _geom_mods()
+    m0 = CC.l3_impeller(st).choke()["margin"]
+    s = {x: st[x] for x in L3CH_STAGE_KEYS if x in st}
+    try:
+        imp = CC.l3_impeller(st, choke_margin=I.CHOKE_K)
+    except I.InputsRefused as e:
+        if e.code != "throat_choke":
+            return None, f"{st['id']}: {e}"
+        ch8 = CC.l3_impeller(dict(st, args=dict(st["args"], incidence=I.CHOKE_INC_MIN))).choke()
+        s["choke"] = dict(refused=dict(code=e.code, reason=str(e)), margin_at_zero_incidence=m0,
+                          margin_at_inc_min=ch8["margin"], limit_at_inc_min=ch8["limit"])
+        return s, None
+    s["args"] = dict(st["args"], incidence=float(imp.p["incidence"]))
+    rec = _choke_rec(imp.choke(), m0)
+    m2 = CC.l3_impeller(s).choke()["margin"]
+    s["choke"] = rec
+    if m2 < I.CHOKE_K or not math.isclose(m2, rec["margin"], rel_tol=L3CH_REL_TOL):
+        return s, f"{st['id']}: запас по записанному углу {m2:.6f} != {rec['margin']:.6f} или < {I.CHOKE_K}"
+    return s, None
+
+
+def _l3ch_map(stages, workers=1):
+    """_l3ch_stage по ступеням в их порядке; workers > 1 - пул процессов (итог тот же: то же колесо, тот же код)"""
+    if workers > 1 and len(stages) > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(min(workers, len(stages))) as ex:
+            return list(ex.map(_l3ch_stage, stages))
+    return [_l3ch_stage(st) for st in stages]
+
+
+def l3v3_cases(select=None):
+    """файл заданий уровня 3 отбора: свой у отборов L3V3_SELECT_CASES (v34), у прочих (v33, v32) - L3V3["cases"]"""
+    return L3V3_SELECT_CASES.get(select or L3V3_SELECT_DEFAULT) or L3V3["cases"]
+
+
+def l3ch_selects(select=None):
+    """отборы, чьи варианты идут в один файл заданий уровня 3 с отбором select: у отбора со своим файлом (L3V3_SELECT_CASES) -
+    он один; у прочих - объединение отборов без своего файла (v33, v32) в порядке L3V3_SELECT. Возврат: (отборы, файл)"""
+    key = select or L3V3_SELECT_DEFAULT
+    if key not in L3V3_SELECT:
+        raise SystemExit(f"--l3-select {key!r}: есть {sorted(L3V3_SELECT)}")
+    if key in L3V3_SELECT_CASES:
+        return [key], L3V3_SELECT_CASES[key]
+    return [k for k in L3V3_SELECT if k not in L3V3_SELECT_CASES], L3CH["out"]
+
+
+def l3_choke_cases(select=None, workers=1):
+    """задания уровня 3 (L3CH): варианты отборов l3ch_selects(select) (по умолчанию объединение v3.3 и v3.2 -> L3CH["out"]; v34 -
+    свой файл) из заданий L2 v3.1 (ступени - id, args, meanline как есть; диски, камера и прочее - в исходном файле),
+    args.incidence по правилу запаса (impeller.Impeller(choke_margin=K)) и блок choke (_l3ch_stage). Отказ сборки: у ступени уже
+    есть incidence (до расчёта), иной отказ построения, способы расходятся"""
+    keys_sel, _ = l3ch_selects(select)
     src = json.load(open(_p(L3CH["src"]), encoding="utf-8"))
-    sels = {k: l3v3_selection(k) for k in L3V3_SELECT}
+    sels = {k: l3v3_selection(k) for k in keys_sel}
     keys = []
-    for k in L3V3_SELECT:
+    for k in keys_sel:
         keys += [v for v in sels[k]["variants"] if v not in keys]
     by = {v["key"]: v for v in src["variants"]}
     miss = [k for k in keys if k not in by]
@@ -1302,30 +1374,16 @@ def l3_choke_cases():
     pre = [st["id"] for k in keys for st in by[k]["stages"] if st["args"].get("incidence") is not None]
     if pre:
         raise SystemExit(f"{L3CH['src']}: в исходных заданиях уже есть incidence: {pre} (правило подбирает угол само)")
+    res = iter(_l3ch_map([st for k in keys for st in by[k]["stages"]], workers))
     variants, bad = [], []
     for k in keys:
         v, stages = by[k], []
-        for st in v["stages"]:
-            m0 = CC.l3_impeller(st).choke()["margin"]
-            s = {x: st[x] for x in L3CH_STAGE_KEYS if x in st}
-            try:
-                imp = CC.l3_impeller(st, choke_margin=I.CHOKE_K)
-            except I.InputsRefused as e:
-                if e.code != "throat_choke":
-                    bad.append(f"{st['id']}: {e}")
-                    continue
-                ch8 = CC.l3_impeller(dict(st, args=dict(st["args"], incidence=I.CHOKE_INC_MIN))).choke()
-                s["choke"] = dict(refused=dict(code=e.code, reason=str(e)), margin_at_zero_incidence=m0,
-                                  margin_at_inc_min=ch8["margin"], limit_at_inc_min=ch8["limit"])
+        for _ in v["stages"]:
+            s, err = next(res)
+            if err:
+                bad.append(err)
+            if s is not None:
                 stages.append(s)
-                continue
-            s["args"] = dict(st["args"], incidence=float(imp.p["incidence"]))
-            rec = _choke_rec(imp.choke(), m0)
-            m2 = CC.l3_impeller(s).choke()["margin"]
-            if m2 < I.CHOKE_K or not math.isclose(m2, rec["margin"], rel_tol=L3CH_REL_TOL):
-                bad.append(f"{st['id']}: запас по записанному углу {m2:.6f} != {rec['margin']:.6f} или < {I.CHOKE_K}")
-            s["choke"] = rec
-            stages.append(s)
         variants.append(dict({x: v[x] for x in L3CH_VARIANT_KEYS if x in v}, stages=stages))
     if bad:
         raise SystemExit("задания уровня 3 не собраны: " + "; ".join(bad))
@@ -1333,12 +1391,14 @@ def l3_choke_cases():
     ref = [s["id"] for v in variants for s in v["stages"] if s["choke"].get("refused")]
     rrec = [s["choke"] for v in variants for s in v["stages"] if s["choke"].get("refused")]
     incs = [r["incidence_deg"] for r in recs]
+    own = (select or L3V3_SELECT_DEFAULT) in L3V3_SELECT_CASES
     return dict(
-        title="уровень 3: задания отбора с правилом запаса по запиранию входа",
-        date=L3CH["date"], kv=src.get("kv"), status="оценка",
+        title="уровень 3: задания отбора с правилом запаса по запиранию входа" + (f" (отбор {keys_sel[0]})" if own else ""),
+        date=L3V34["date"] if own else L3CH["date"], kv=src.get("kv"), status="оценка",
         method=("ступени - как в заданиях L2 v3.1 (impeller.py --case custom по размерам уровня 1); args.incidence - угол атаки "
                 "входа по правилу choke_rule (impeller.Impeller(choke_margin=K)); ступень с отказом правила (choke.refused) - без "
-                "угла и в задачи не идёт; сгенерировано make_jobs_l23.py --l3-choke-cases"),
+                "угла и в задачи не идёт; сгенерировано make_jobs_l23.py --l3-choke-cases"
+                + (f" --l3-select {keys_sel[0]}" if own else "")),
         source=dict(path=L3CH["src"], sha256=_sha_rel(L3CH["src"]), title=src.get("title"), date=src.get("date")),
         selection={k: dict(path=x["path"], sha256=x["sha256"], l3_key=x["l3_key"], variants=x["variants"]) for k, x in sels.items()},
         choke_rule=l3ch_rule(),
@@ -1398,9 +1458,10 @@ def l3ch_check(doc, stages):
 
 
 def main_l3_choke_cases(a):
-    """--l3-choke-cases: пишет L3CH["out"] (или --out-l3); другие файлы не трогаются"""
-    doc = l3_choke_cases()
-    path = a.out_l3 or _p(L3CH["out"])
+    """--l3-choke-cases [--l3-select v34]: пишет файл заданий отбора (l3ch_selects: L3CH["out"] - v3.3 и v3.2, L3V34["cases"] -
+    v34) или --out-l3; другие файлы не трогаются"""
+    doc = l3_choke_cases(a.l3_select, a.l3_workers)
+    path = a.out_l3 or _p(l3ch_selects(a.l3_select)[1])
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, ensure_ascii=False, indent=1)
@@ -1420,19 +1481,198 @@ def l3v3_selection(select=None):
         raise SystemExit(f"--l3-select {key!r}: есть {sorted(L3V3_SELECT)}")
     path, l3key, what = L3V3_SELECT[key]
     if not os.path.isfile(_p(path)):
-        raise SystemExit(f"нет итога уровня 2 {path} (отбор {key}) - сначала закоммитить итог L2")
+        raise SystemExit(f"нет итога уровня 2 {path} (отбор {key}) - сначала закоммитить итог L2"
+                         + (" (отбор v3.4 choke - make_jobs_l23.py --l3-v34-select)" if key == "v34" else ""))
     res = json.load(open(_p(path), encoding="utf-8"))
     sel = (res.get("summary", {}).get("l3") or {}).get(l3key)
     if not sel:
         raise SystemExit(f"{path}: нет summary.l3.{l3key}")
+    if key == "v34":
+        bad = l3v34_check(res)
+        if bad:
+            raise SystemExit(f"{path}: отбор v3.4 choke не по текущим входам (l3v34_check): " + "; ".join(bad)
+                             + " - пересобрать make_jobs_l23.py --l3-v34-select")
     return dict(key=key, path=path, l3_key=f"summary.l3.{l3key}", what=what, variants=list(sel), sha256=_sha_rel(path))
+
+
+def l3v34_scan(workers=1):
+    """перепись правила запаса по запиранию по всем вариантам заданий L2 v3.1 (L3CH src): каждое колесо компрессора - _l3ch_stage
+    (тот же путь, что задания уровня 3); вариант проходит, если ни одно колесо не в отказе throat_choke. По колесу - угол атаки,
+    запас, запирающее сечение, запас при угле 0; у отказа - причина, запас при CHOKE_INC_MIN и его сечение"""
+    src = json.load(open(_p(L3CH["src"]), encoding="utf-8"))
+    stages = [st for v in src["variants"] for st in v["stages"]]
+    pre = [st["id"] for st in stages if st["args"].get("incidence") is not None]
+    if pre:
+        raise SystemExit(f"{L3CH['src']}: в исходных заданиях уже есть incidence: {pre} (правило подбирает угол само)")
+    res = _l3ch_map(stages, workers)
+    bad = [e for _, e in res if e]
+    if bad:
+        raise SystemExit("перепись правила запаса не собрана: " + "; ".join(bad))
+    by = {s["id"]: s["choke"] for s, _ in res}
+    out = []
+    for v in src["variants"]:
+        wheels = []
+        for st in v["stages"]:
+            c = by[st["id"]]
+            w = dict(id=st["id"], stage_n=st.get("stage_n"), m=st["args"]["m"])
+            if c.get("refused"):
+                w.update(passed=False, refused=c["refused"]["code"], reason=c["refused"]["reason"],
+                         margin_at_zero_incidence=c["margin_at_zero_incidence"], margin_at_inc_min=c["margin_at_inc_min"],
+                         limit_at_inc_min=c["limit_at_inc_min"])
+            else:
+                w.update(passed=True, incidence_deg=c["incidence_deg"], margin=c["margin"], limit=c["limit"],
+                         margin_at_zero_incidence=c["margin_at_zero_incidence"], inc_to_l1_stall_deg=c["inc_to_l1_stall_deg"])
+            wheels.append(w)
+        out.append(dict(key=v["key"], div_rank=v.get("div_rank"), arch=v.get("arch"), score_l1=v.get("score_l1"),
+                        passed=all(w["passed"] for w in wheels), wheels=wheels))
+    return out
+
+
+def _l3v34_rows(base):
+    """строки итога L2 базового отбора (L3V34 base) и проход по нему (v33.pass)"""
+    res = json.load(open(_p(base["path"]), encoding="utf-8"))
+    vk = base["l3_key"].split(".")[-1]
+    return res["rows"], vk
+
+
+def l3v34_pick(rows, vk, choke_pass):
+    """отбор v3.4: funnel_l2_thermal.l3_select (правило v3.3, порядок строк итога - как у него) по проходу vk и правилу запаса"""
+    import funnel_l2_thermal as L2T
+    return L2T.l3_select([dict(r, p=bool(r[vk]["pass"] and choke_pass[r["key"]])) for r in rows], "p")
+
+
+def l3v34_select_doc(workers=1):
+    """файл отбора v3.4 choke (L3V34 select): перепись правила запаса (l3v34_scan) по 50 вариантам, отбор правилом v3.3 среди
+    прошедших итог L2 v3.3 и правило запаса, что сохранено, что выбыло и что вошло (архетип, место по оценке уровня 1, разница
+    оценки). Ворота: правило повторяет отбор v3.3 по строкам итога; варианты переписи и итога L2 - одни и те же"""
+    import funnel_l2_thermal as L2T
+    base = l3v3_selection(L3V34["base"])
+    rows, vk = _l3v34_rows(base)
+    re0 = L2T.l3_select([dict(r, p=r[vk]["pass"]) for r in rows], "p")
+    if re0 != base["variants"]:
+        raise SystemExit(f"правило l3_select не повторяет отбор {base['key']} по строкам итога: {re0} != {base['variants']}")
+    scan = l3v34_scan(workers)
+    by = {x["key"]: x for x in scan}
+    keys = [r["key"] for r in rows]
+    if sorted(keys) != sorted(by):
+        raise SystemExit(f"варианты итога L2 и заданий L2 v3.1 разные: {sorted(set(keys) ^ set(by))}")
+    choke = {k: x["passed"] for k, x in by.items()}
+    sel = l3v34_pick(rows, vk, choke)
+    order = sorted(rows, key=lambda r: -r["score_l1"])
+    place = {r["key"]: i for i, r in enumerate(order, 1)}
+    rv = {r["key"]: r for r in rows}
+
+    def brief(k):
+        r = rv[k]
+        return dict(key=k, arch=r["arch"], score_l1=r["score_l1"], rank_l1=place[k], div_rank=r.get("div_rank"))
+
+    dropped = [dict(brief(k), refused=[w["id"] for w in by[k]["wheels"] if not w["passed"]]) for k in base["variants"] if k not in sel]
+    added = [k for k in sel if k not in base["variants"]]
+    replaced, pos = [], {r["key"]: i for i, r in enumerate(order)}
+    for d in dropped:                          # выбывший -> вошедший того же архетипа (по порядку внутри архетипа)
+        same = [x for x in dropped if x["arch"] == d["arch"]]
+        new = [k for k in added if rv[k]["arch"] == d["arch"]]
+        k_in = new[same.index(d)] if same.index(d) < len(new) else None
+        hi = pos[k_in] if k_in else len(order)
+        skipped = [dict(key=r["key"], rank_l1=place[r["key"]], v33_pass=r[vk]["pass"], choke_pass=choke[r["key"]],
+                        in_v34=r["key"] in sel)
+                   for r in order[pos[d["key"]] + 1:hi] if r["arch"] == d["arch"]]
+        rep = {"out": d["key"], "arch": d["arch"], "refused": d["refused"], "in": k_in, "rank_l1_out": d["rank_l1"],
+               "score_l1_out": d["score_l1"], "skipped": skipped,
+               "why": ("правило v3.3 (не больше 2 на архетип): следующий по оценке уровня 1 вариант того же архетипа, прошедший итог "
+                       "L2 v3.3 и правило запаса; skipped - пропущенные между ними (не прошли одно из двух или уже в отборе)")}
+        if k_in:
+            rep.update(rank_l1_in=place[k_in], score_l1_in=rv[k_in]["score_l1"], d_score_l1=rv[k_in]["score_l1"] - d["score_l1"],
+                       div_rank_out=d["div_rank"], div_rank_in=rv[k_in].get("div_rank"))
+        replaced.append(rep)
+    arch = {}
+    for r in order:
+        arch.setdefault(r["arch"], []).append(dict(key=r["key"], rank_l1=place[r["key"]], score_l1=r["score_l1"],
+                                                   v33_pass=r[vk]["pass"], choke_pass=choke[r["key"]],
+                                                   in_v33=r["key"] in base["variants"], in_v34=r["key"] in sel))
+    n_w = sum(len(x["wheels"]) for x in scan)
+    n_wp = sum(1 for x in scan for w in x["wheels"] if w["passed"])
+    for x in scan:
+        x.update(v33_pass=rv[x["key"]][vk]["pass"], rank_l1=place[x["key"]], in_v33=x["key"] in base["variants"],
+                 in_v34=x["key"] in sel)
+    res = json.load(open(_p(base["path"]), encoding="utf-8"))
+    return dict(
+        title="уровень 3: отбор v3.4 choke - правило отбора v3.3 среди вариантов, у которых все колёса компрессора проходят правило "
+              "запаса по запиранию входа",
+        date=L3V34["date"], kv=json.load(open(_p(L3CH["src"]), encoding="utf-8")).get("kv"), status="оценка",
+        method=("перепись: каждое колесо компрессора каждого варианта заданий L2 v3.1 - правило запаса по запиранию тем же путём, что "
+                "задания уровня 3 (make_jobs_l23._l3ch_stage: impeller.Impeller(choke_margin=K), запирание - наименьшее по сечениям "
+                "входа); вариант проходит, если ни одно колесо не в отказе throat_choke. Отбор - funnel_l2_thermal.l3_select (правило "
+                "funnel_l2.merge, как отбор v3.3) по строкам итога L2 v3.3, проход - v33.pass и правило запаса. Сгенерировано "
+                "make_jobs_l23.py --l3-v34-select"),
+        base=dict(key=base["key"], path=base["path"], sha256=base["sha256"], l3_key=base["l3_key"], variants=base["variants"],
+                  rule_reproduces=True),
+        source=dict(path=L3CH["src"], sha256=_sha_rel(L3CH["src"])),
+        choke_rule=l3ch_rule(),
+        n_variants=len(scan), n_wheels=n_w, n_wheels_pass=n_wp, n_choke_pass=sum(choke.values()),
+        **{f"n_{vk}_pass": sum(1 for r in rows if r[vk]["pass"]),
+           f"n_{vk}_and_choke_pass": sum(1 for r in rows if r[vk]["pass"] and choke[r["key"]])},
+        summary=dict(l3=dict(v34=sel, n_v34=len(sel), stop_point=len(sel) < L2T.L3_MIN, rule=(res.get("summary", {}).get("l3") or {}).get("rule"),
+                             base=base["variants"], kept=[k for k in base["variants"] if k in sel], dropped=dropped,
+                             added=[brief(k) for k in added], replaced=replaced,
+                             arch_v34=dict(Counter(rv[k]["arch"] for k in sel)),
+                             function="make_jobs_l23.l3v34_pick -> funnel_l2_thermal.l3_select (правило funnel_l2.merge)")),
+        archetypes=arch,
+        variants=scan)
+
+
+def l3v34_check(doc):
+    """ворота файла отбора v3.4 choke (без пересчёта колёс): базовый итог L2 и задания L2 v3.1 - те же (sha256), правило запаса -
+    текущее (l3ch_rule), правило отбора повторяет базовый отбор по строкам итога и даёт summary.l3.v34 по записанной переписи
+    (вариант проходит - все его колёса прошли), у каждого колеса отбора нет отказа. Возвращает список нарушений"""
+    bad = []
+    b, src = doc.get("base") or {}, doc.get("source") or {}
+    want = L3V3_SELECT.get(L3V34["base"])
+    if not want or b.get("path") != want[0] or b.get("sha256") != (_sha_rel(want[0]) if os.path.isfile(_p(want[0])) else None):
+        bad.append(f"базовый итог L2 {b.get('path')} sha256 {str(b.get('sha256'))[:12]} - не текущий {want and want[0]}")
+        return bad
+    if src.get("path") != L3CH["src"] or src.get("sha256") != _sha_rel(L3CH["src"]):
+        bad.append(f"задания L2 {src.get('path')} sha256 {str(src.get('sha256'))[:12]} != {L3CH['src']} {_sha_rel(L3CH['src'])[:12]}")
+    rule, cur = doc.get("choke_rule") or {}, l3ch_rule()
+    for k in L3CH_RULE_KEYS:
+        if rule.get(k) != cur[k]:
+            bad.append(f"choke_rule.{k} {rule.get(k)!r} != {cur[k]!r}")
+    vs = {x["key"]: x for x in doc.get("variants") or []}
+    if any(x["passed"] != all(w["passed"] for w in x["wheels"]) for x in vs.values()):
+        bad.append("проход варианта не равен «все колёса прошли»")
+    rows, vk = _l3v34_rows(dict(path=want[0], l3_key=f"summary.l3.{want[1]}"))
+    if sorted(r["key"] for r in rows) != sorted(vs):
+        bad.append("варианты переписи и итога L2 разные")
+        return bad
+    sel = (doc.get("summary", {}).get("l3") or {}).get("v34")
+    if l3v34_pick(rows, vk, {k: x["passed"] for k, x in vs.items()}) != sel:
+        bad.append("summary.l3.v34 не повторяется правилом по записанной переписи")
+    if l3v34_pick(rows, vk, {k: True for k in vs}) != b.get("variants"):
+        bad.append("правило без переписи не повторяет базовый отбор")
+    bad += [f"{k}: колесо в отказе правила запаса" for k in sel or [] if not (vs.get(k) or {}).get("passed")]
+    return bad
+
+
+def main_l3v34_select(a):
+    """--l3-v34-select: пишет L3V34["select"] (или --out-l3); другие файлы не трогаются"""
+    doc = l3v34_select_doc(a.l3_workers)
+    path = a.out_l3 or _p(L3V34["select"])
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    l3 = doc["summary"]["l3"]
+    print(f"{os.path.relpath(path, REPO)}: правило запаса прошли {doc['n_choke_pass']} из {doc['n_variants']} вариантов "
+          f"({doc['n_wheels_pass']} из {doc['n_wheels']} колёс); итог L2 и правило - {doc['n_v33_and_choke_pass']}; отбор v3.4 "
+          f"{l3['n_v34']}: {l3['v34']}; выбыли {[d['out'] for d in l3['replaced']]}, вошли {[d['in'] for d in l3['replaced']]}")
+    return 0
 
 
 def l3v3_wheels(select=None, cases=None):
     """колёса отбора уровня 3 (l3v3_selection — по убыванию оценки уровня 1) из файла заданий: ступень, вариант, место, π и M1t
     одномерной модели, b2/D2, двусторонний вход"""
     sel = l3v3_selection(select)["variants"]
-    doc = json.load(open(_p(cases or L3V3["cases"]), encoding="utf-8"))
+    doc = json.load(open(_p(cases or l3v3_cases(select)), encoding="utf-8"))
     by = {v["key"]: v for v in doc["variants"]}
     miss = [k for k in sel if k not in by]
     if miss:
@@ -1489,10 +1729,10 @@ def l3v3_times(nodes, setup, tm, launches, l_typ):
                 run_min_at_cap_sizing=round(lim / 60, 1), mesh_min=round(mesh_min, 1))
 
 
-def l3v3_command(stage, t, cases_sha, setup_sha):
+def l3v3_command(stage, t, cases_sha, setup_sha, cases=None):
     """команда пакета: коды l3_line.py pack 4 (sha256 заданий/постановки) и 3 (сетка) - задача падает; 2 и прочее - в pack_exit.txt"""
     FS, MJ3 = _su2_mods()
-    args = ["--cases", L3V3["cases"], "--cases-sha", cases_sha, "--setup", L3V3["verdict"], "--setup-sha", setup_sha, "--stage", stage,
+    args = ["--cases", cases or L3V3["cases"], "--cases-sha", cases_sha, "--setup", L3V3["verdict"], "--setup-sha", setup_sha, "--stage", stage,
             "--pfracs", ",".join(f"{x:g}" for x in L3V3_PFRACS), "--np", str(L3V3_NP), "--time-limit", str(t["time_limit_s"]),
             "--job-max-min", str(t["max_min"]), "--work", "\"$W\"", "--out", "\"$GTU_OUT\"", "--su2-src", "/opt/SU2-src"]
     return "\n".join(list(MJ3.M.ENV_LINES) + ["python routes/gtu/platform/su2/l3_line.py pack " + " ".join(args)
@@ -1554,20 +1794,44 @@ def l3v3_estimate(packs, kind):
                 usd_per_point_expected=round(hi * usd_h / max(1, len(packs) * len(L3V3_PFRACS)), 2))
 
 
-def l3v3_probe_gate(pr, wheels):
+def l3v3_same_probe_wheels(pr_sha, cases, stages):
+    """проба на другом файле заданий уровня 3 ветки (L3V3["cases"] или L3V3_SELECT_CASES) с sha256 pr_sha: правило запаса
+    (choke_rule) и исходные задания (source) те же, записи колёс пробы (id, args с углом атаки, meanline, choke) в нём и в файле
+    cases одинаковы - колёса, сетки и точки пробы те же. Возврат: (файл пробы или None, [расхождения])"""
+    known = [L3V3["cases"]] + list(L3V3_SELECT_CASES.values())
+    other = next((c for c in known if c != cases and os.path.isfile(_p(c)) and _sha_rel(c) == pr_sha), None)
+    if other is None:
+        return None, ["файла заданий с этим sha256 в ветке нет"]
+    a, b = (json.load(open(_p(x), encoding="utf-8")) for x in (other, cases))
+    bad = [f"{k} файла пробы и текущего разные" for k in ("choke_rule", "source") if a.get(k) != b.get(k)]
+    sa = {s["id"]: s for v in a["variants"] for s in v["stages"]}
+    sb = {s["id"]: s for v in b["variants"] for s in v["stages"]}
+    bad += [f"{s}: запись колеса пробы разная" for s in stages if s not in sa or s not in sb or sa[s] != sb[s]]
+    return other, bad
+
+
+def l3v3_probe_gate(pr, wheels, cases=None):
     """ворота полного L3 по итогу пробы (l3_line.py merge): passed is True; постановка пробы (setup_sha256 итога и каждого пакета) —
-    текущий вердикт; задания (cases_sha256) — текущие; ожидались и есть колёса пробы по текущему отбору; проблем нет. Возвращает
-    список нарушений (пусто — ворота открыты)."""
+    текущий вердикт; задания (cases_sha256) — текущие или другой файл заданий уровня 3 ветки с теми же записями колёс пробы
+    (l3v3_same_probe_wheels: отбор v3.4 choke и проба на заданиях v3.3); ожидались и есть колёса пробы по текущему отбору; проблем
+    нет. Возвращает список нарушений (пусто — ворота открыты)."""
     bad = []
-    vsha, csha = _sha_rel(L3V3["verdict"]), _sha_rel(L3V3["cases"])
+    cases = cases or L3V3["cases"]
+    vsha, csha = _sha_rel(L3V3["verdict"]), _sha_rel(cases)
     if pr.get("passed") is not True:
         bad.append(f"passed {pr.get('passed')!r} (нужно true)")
     if pr.get("setup_sha256") != vsha:
         bad.append(f"постановка пробы setup_sha256 {str(pr.get('setup_sha256'))[:12]} != текущий вердикт {vsha[:12]} - вердикт "
                    "пересобран после пробы: полный L3 на непроверенной постановке")
-    if pr.get("cases_sha256") != csha:
-        bad.append(f"задания пробы cases_sha256 {str(pr.get('cases_sha256'))[:12]} != текущие {csha[:12]}")
     want = sorted(p["stage"] for p in l3v3_probe_pick(wheels))
+    psha, ok_sha = pr.get("cases_sha256"), {csha}
+    if psha != csha:
+        other, diff = l3v3_same_probe_wheels(psha, cases, want)
+        if other and not diff:
+            ok_sha.add(psha)
+        else:
+            bad.append(f"задания пробы cases_sha256 {str(psha)[:12]} != текущие {csha[:12]}"
+                       + (f" ({other}: {'; '.join(diff)})" if other else ""))
     if sorted(pr.get("expected") or []) != want:
         bad.append(f"колёса пробы {sorted(pr.get('expected') or [])} != колёса пробы по текущему отбору {want}")
     ws = pr.get("wheels") or {}
@@ -1578,7 +1842,7 @@ def l3v3_probe_gate(pr, wheels):
             continue
         if not (w.get("probe") or {}).get("pass"):
             bad.append(f"{s}: проба колеса не пройдена")
-        if w.get("setup_sha256") != vsha or w.get("cases_sha256") != csha:
+        if w.get("setup_sha256") != vsha or w.get("cases_sha256") not in ok_sha:
             bad.append(f"{s}: пакет считался не на текущих вердикте и заданиях (sha256)")
     if pr.get("missing") or pr.get("problems"):
         bad.append(f"нет {pr.get('missing')}, проблем {len(pr.get('problems') or [])}")
@@ -1596,13 +1860,14 @@ def l3v3_doc(stages, kind, wheels, picked=None, probe_results=None, selection=No
     if miss:
         raise SystemExit(f"нет замера узлов сетки (L3V3_NODES): {miss} - l3_line.py mesh")
     sel = selection or l3v3_selection()
-    bad = l3ch_check(json.load(open(_p(L3V3["cases"]), encoding="utf-8")), stages)
+    cases = l3v3_cases(sel["key"])
+    bad = l3ch_check(json.load(open(_p(cases), encoding="utf-8")), stages)
     if bad:
-        raise SystemExit(f"задания уровня 3 {L3V3['cases']} не проходят ворота запирания (l3ch_check): " + "; ".join(bad))
+        raise SystemExit(f"задания уровня 3 {cases} не проходят ворота запирания (l3ch_check): " + "; ".join(bad))
     imb_tol = setup["criteria_thresholds"]["imb_tol"]
     strat = FS.build_strategy_v3(dict(setup["levels"]), {}, {"base_load": L3V3_PFRACS[0], "iter_cap": setup["iter_cap"]})
     launches, l_typ = MJ3.launches(strat), len(strat["steps"])
-    files = {f: _sha_rel(f) for f in L3V3_CODE + (L3V3["verdict"], L3V3["cases"])}
+    files = {f: _sha_rel(f) for f in L3V3_CODE + (L3V3["verdict"], cases)}
     src = json.load(open(os.path.join(GTU, "platform", "su2", "jobs_aws_su2_kv3_v3.json"), encoding="utf-8"))["defaults"]
     defaults = dict(src, container_setup=[code_check_cmd(files)] + list(src["container_setup"]), disk_gb=MJ3.DISK_GB)
     tag = "l3v3p" if kind == "probe" else "l3v3"
@@ -1613,10 +1878,10 @@ def l3v3_doc(stages, kind, wheels, picked=None, probe_results=None, selection=No
         packs.append(t)
     for t in sorted(packs, key=lambda x: -x["max_min"]):
         jobs.append(dict(name=t["job"], max_min=t["max_min"],
-                         command=l3v3_command(t["stage"], t, files[L3V3["cases"]], files[L3V3["verdict"]])))
+                         command=l3v3_command(t["stage"], t, files[cases], files[L3V3["verdict"]], cases)))
     est = l3v3_estimate(packs, kind)
     out_dir = L3V3["probe_results"] if kind == "probe" else L3V3["full_results"]
-    merge = dict(command=(f"python3 routes/gtu/platform/su2/l3_line.py merge --in {task_dirs(jobs)} --cases {L3V3['cases']} --setup "
+    merge = dict(command=(f"python3 routes/gtu/platform/su2/l3_line.py merge --in {task_dirs(jobs)} --cases {cases} --setup "
                           f"{L3V3['verdict']} --expect {','.join(stages)} --out {out_dir}"),
                  note=("папки задач - после runner.py collect; линия пересчитывается по l3_point.json (второй способ) и сверяется с "
                        "пакетом; sha256 постановки и заданий каждого пакета сверяются с текущими"))
@@ -1627,7 +1892,7 @@ def l3v3_doc(stages, kind, wheels, picked=None, probe_results=None, selection=No
                   "defaults и jobs. AWS не вызывался; runner.py plan - без AWS. Числа сметы - оценка. Сгенерировано make_jobs_l23.py "
                   + (f"--l3-v3-probe --l3-select {sel['key']}." if kind == "probe" else f"--l3-v3 --l3-select {sel['key']}.")),
         defaults=defaults, jobs=jobs,
-        input=dict(cases=L3V3["cases"], verdict=L3V3["verdict"], code_sha256=files,
+        input=dict(cases=cases, verdict=L3V3["verdict"], code_sha256=files,
                    selection=dict(sel, wheels=len(wheels),
                                   about=f"{sel['l3_key']} ({len(sel['variants'])} вариантов, {len(wheels)} колёс): {sel['what']}"),
                    pfracs=list(L3V3_PFRACS),
@@ -1682,9 +1947,10 @@ def l3v3_doc(stages, kind, wheels, picked=None, probe_results=None, selection=No
             plan=dict(ok=None, check="runner.py plan - код 0 (plan_check)"))
         doc["full_l3_preview"] = None
     else:
-        doc["gates"] = dict(probe=dict(ok=bool(probe_results is not None and not l3v3_probe_gate(probe_results, wheels)),
+        doc["gates"] = dict(probe=dict(ok=bool(probe_results is not None and not l3v3_probe_gate(probe_results, wheels, cases)),
                                        source=L3V3["probe_results"],
-                                       check=("итог пробы l3_line.py merge: passed is True, постановка и задания - текущие (sha256), "
+                                       check=("итог пробы l3_line.py merge: passed is True, постановка и задания - текущие (sha256) "
+                                              "или файл заданий ветки с теми же записями колёс пробы (l3v3_same_probe_wheels), "
                                               "колёса - проба по текущему отбору (l3v3_probe_gate)")),
                             owner={k: dict(ok=bool((decisions or {}).get(k)), decision=(decisions or {}).get(k), flag=f, what=w)
                                    for k, f, w in L3V3_DECISIONS},
@@ -1734,6 +2000,12 @@ def main_l3v3(a):
     со ссылками на решения владельца (--decision-threshold, --decision-mesh-medium); иначе отказ. Другие файлы не трогаются."""
     sel = l3v3_selection(a.l3_select)
     wheels = l3v3_wheels(a.l3_select)
+    cases = l3v3_cases(sel["key"])
+    name = L3V3["out_full"] if a.l3_v3 else L3V3["out_probe"]
+    if not a.out_l3 and os.path.isfile(os.path.join(HERE, name)):         # файл задач другого отбора (например, уже на AWS) не трогается
+        old = ((json.load(open(os.path.join(HERE, name), encoding="utf-8")).get("input") or {}).get("selection") or {}).get("key")
+        if old and old != sel["key"]:
+            raise SystemExit(f"{name} собран по отбору {old}, а не {sel['key']} - не перезаписывается; путь - --out-l3")
     if a.l3_v3:
         dec = {k: (getattr(a, f[2:].replace("-", "_")) or "").strip() for k, f, _ in L3V3_DECISIONS}
         nod = [f"{f} ({w})" for k, f, w in L3V3_DECISIONS if not dec[k]]
@@ -1744,7 +2016,7 @@ def main_l3v3(a):
             raise SystemExit(f"полный L3 v3: нет итога пробы {os.path.relpath(pr_path, REPO)} - сначала проба (--l3-v3-probe), "
                              "runner.py collect и l3_line.py merge")
         pr = json.load(open(pr_path, encoding="utf-8"))
-        bad = l3v3_probe_gate(pr, wheels)
+        bad = l3v3_probe_gate(pr, wheels, cases)
         if bad:
             raise SystemExit(f"полный L3 v3: проба не открывает ворота ({os.path.relpath(pr_path, REPO)}): " + "; ".join(bad)
                              + " - разбор, а не запуск")
@@ -1753,7 +2025,7 @@ def main_l3v3(a):
     else:
         picked = l3v3_probe_pick(wheels)
         doc = l3v3_doc([p["stage"] for p in picked], "probe", wheels, picked=picked, selection=sel)
-        ref = l3ch_refused(json.load(open(_p(L3V3["cases"]), encoding="utf-8")))
+        ref = l3ch_refused(json.load(open(_p(cases), encoding="utf-8")))
         full = l3v3_doc([w["stage"] for w in wheels if w["stage"] not in ref], "full", wheels, selection=sel)
         doc["full_l3_preview"] = dict(jobs=len(full["jobs"]), estimate={k: full["estimate"][k] for k in
                                                                         ("points", "machine_hours", "usd_expected", "at_cap",
@@ -2068,12 +2340,17 @@ def main(argv=None):
     ap.add_argument("--rerun-results", default=None, help="--only-keys: итог уровня 2, в который сливается повтор (по умолчанию v3.1)")
     ap.add_argument("--rerun-cases-out", default=None, help="--only-keys: файл подмножества заданий (по умолчанию <задания>_rerun.json)")
     ap.add_argument("--l3-choke-cases", action="store_true",
-                    help="задания уровня 3 с правилом запаса по запиранию горла входа -> aws/l3_v3/l3_cases_KV-3_m3900_choke.json")
+                    help="задания уровня 3 с правилом запаса по запиранию горла входа -> aws/l3_v3/l3_cases_KV-3_m3900_choke.json "
+                         "(с --l3-select v34 - aws/l3_v3/l3_cases_KV-3_m3900_v34_choke.json)")
+    ap.add_argument("--l3-v34-select", action="store_true",
+                    help="отбор v3.4 choke: перепись правила запаса по 50 вариантам L2 v3.1 и отбор -> aws/l3_v3/l3_select_v34_choke.json")
+    ap.add_argument("--l3-workers", type=int, default=1,
+                    help="--l3-choke-cases / --l3-v34-select: процессов для правила запаса по колёсам (итог тот же)")
     ap.add_argument("--l3-v3-probe", action="store_true", help="уровень 3 SU2 v3: проба на 3 колёсах -> jobs_l3_v3_probe.json")
     ap.add_argument("--l3-v3", action="store_true", help="уровень 3 SU2 v3: полный (все колёса отбора) -> jobs_l3_v3.json, только при "
                                                            "пробе, прошедшей ворота, и решениях владельца")
     ap.add_argument("--l3-select", default=None, choices=sorted(L3V3_SELECT),
-                    help=f"--l3-v3-probe / --l3-v3: отбор уровня 3 итога L2 (по умолчанию {L3V3_SELECT_DEFAULT})")
+                    help=f"--l3-v3-probe / --l3-v3 / --l3-choke-cases: отбор уровня 3 (по умолчанию {L3V3_SELECT_DEFAULT})")
     ap.add_argument("--decision-threshold", default=None,
                     help="--l3-v3: ссылка на решение владельца - порог дисбаланса v3.2 1,66 %% (эталон x 1,1) для полного L3")
     ap.add_argument("--decision-mesh-medium", default=None, help="--l3-v3: ссылка на решение владельца - сетка medium до или после полного L3")
@@ -2082,6 +2359,10 @@ def main(argv=None):
                                                      "--l3-choke-cases: путь файла заданий")
     ap.add_argument("--no-plan", action="store_true", help="--l3-v3-probe / --l3-v3: без runner.py plan")
     a = ap.parse_args(argv)
+    if a.l3_v34_select:
+        if a.l3_choke_cases or a.l3_v3_probe or a.l3_v3:
+            raise SystemExit("--l3-v34-select - отдельно от --l3-choke-cases, --l3-v3-probe и --l3-v3")
+        return main_l3v34_select(a)
     if a.l3_choke_cases:
         if a.l3_v3_probe or a.l3_v3:
             raise SystemExit("--l3-choke-cases - отдельно от --l3-v3-probe и --l3-v3")
