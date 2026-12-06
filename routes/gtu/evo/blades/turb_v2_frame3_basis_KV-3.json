@@ -1,0 +1,7154 @@
+{
+ "title": "Турбина v2: терминальный КПД элит на базисе frame3 (KV-3) и лидер",
+ "status": "оценка уровня облика: КПД узлов — модель средней линии с привязкой AX_SHIFT; поправки приёмов — оценка (blade_eval.TECH); преимущество печатного маршрута — на допущениях модели (printed_caveat)",
+ "date": "2026-12-06",
+ "method": "P_вал = η_m·W_exh·w(η_т) − G·w_c; КПД на клеммах = P_вал·η_ген·η_ред/(Wf·LHV); η_т = η_eq + Σ поправок приёмов (без поправок — *_nocorr); Wf — топливо элиты (воздух охлаждения ротора и СА2… минует камеру, как gtu_cycle.cycle); ER, T41, W_exh, w_c — точка frame3 (turb_v2.point)",
+ "basis": {
+  "G": 25.55,
+  "PR": 13.5,
+  "T41_C": 1000.0,
+  "x_leak": 0.015,
+  "eta_gen": 0.972,
+  "eta_gb": 0.985,
+  "eta_m": 0.99,
+  "LHV": 50030000.0,
+  "eta_pc": 0.841259,
+  "eta_t": 0.884623,
+  "Wf": 0.365323,
+  "eff_shaft": 0.31629,
+  "eff_el": 0.302823,
+  "P_shaft_kW": 5780.87,
+  "P_el_kW": 5534.73,
+  "P_turb_tables_kW": 16364.7,
+  "P_comp_cantera_kW": 10414.8,
+  "W_exh": 25.5321,
+  "wc_kJkg": 407.624,
+  "LHV_MJkg": 50.03,
+  "k_el": 0.95742
+ },
+ "sources": {
+  "frame3": "gtu/frame3/frame3_point_results.json",
+  "frame3_sha256": "0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f",
+  "verdicts": {
+   "simple": {
+    "verdict": "gtu/evo/blades/turb_v2_elites_verdict.json",
+    "verdict_sha256": "d4ae25197583f5a7a13226d4bcc2ed7f6ba81e2bfb075ae08dc74edaff343997",
+    "verdict_code_hash": "1483914fddad0ef443cac0d44ec73122ddc33178c26c8ece3114d94857de00ed",
+    "comp": "turb2",
+    "n_chosen": 32,
+    "routes": {
+     "cast": 32
+    }
+   },
+   "full": {
+    "verdict": "gtu/evo/blades/turb_v2_elites_full_verdict.json",
+    "verdict_sha256": "50b1bcd9e0f15bdbd8570906216a0798ac6269c3580ec60078cde39f48ee93c0",
+    "verdict_code_hash": "1483914fddad0ef443cac0d44ec73122ddc33178c26c8ece3114d94857de00ed",
+    "comp": "turb2full",
+    "n_chosen": 32,
+    "routes": {
+     "cast": 12,
+     "print": 20
+    }
+   }
+  }
+ },
+ "selfcheck": {
+  "eta_t": 0.884623,
+  "Wf": 0.365323,
+  "computed": {
+   "P_t_kW": 16364.9108496,
+   "P_c_kW": 10414.7932,
+   "P_shaft_kW": 5786.46854111,
+   "P_el_kW": 5540.08071063,
+   "eff_shaft": 0.316596477192,
+   "eff_el": 0.303115799193
+  },
+  "file": {
+   "eff_shaft": 0.31629,
+   "eff_el": 0.302823,
+   "P_shaft_kW": 5780.87,
+   "P_el_kW": 5534.73,
+   "P_turb_tables_kW": 16364.7,
+   "P_comp_cantera_kW": 10414.8
+  },
+  "d_eff_shaft_pp": 0.030647719225,
+  "d_eff_el_pp": 0.0292799193404,
+  "d_P_t_pct": 0.00128844162379,
+  "d_P_c_pct": -6.52917002464e-05,
+  "tol_pp": 0.05,
+  "passed": true,
+  "note": "турбина — таблицы свойств turb_v2 (meanline_l1._E), у frame3 — Cantera; остаток баланса мощности frame3 power_balance.residual_pct того же порядка"
+ },
+ "fuel_check_frame3": {
+  "Wf_gtu_cycle": 0.365323072709,
+  "Wf_file": 0.365323,
+  "d_rel": 1.99027362147e-07
+ },
+ "checks": {
+  "selfcheck_passed": true,
+  "simple.nocorr_two_ways_max_abs_pp": 6.61367320909e-11,
+  "simple.eff_cycle_recalc_max_abs_pp": 6.97664148674e-11,
+  "simple.fuel_cantera_max_abs_rel": 1.58053207633e-07,
+  "simple.reeval_all_match": true,
+  "simple.reeval_all_feasible": true,
+  "full.nocorr_two_ways_max_abs_pp": 8.0635366384e-11,
+  "full.eff_cycle_recalc_max_abs_pp": 8.50652881468e-11,
+  "full.fuel_cantera_max_abs_rel": 1.71187964026e-07,
+  "full.reeval_all_match": true,
+  "full.reeval_all_feasible": true,
+  "fuel_cantera_frame3_rel": 1.99027362147e-07,
+  "reeval_all_match": true,
+  "model_hash": "08b898c4503d59d2b8c261799c070172617eff5522653fcc2cb447cf57512748"
+ },
+ "rule": {
+  "eff_band_pp": 0.05,
+  "mass_band_rel": 0.01,
+  "life_h": 25000.0,
+  "order": [
+   "терминальный КПД на базисе frame3 (с поправками приёмов): лучшие в пределах eff_band_pp",
+   "меньшая масса ротора: в пределах mass_band_rel от наименьшей — равны",
+   "меньше деталей ротора",
+   "больший запас ресурса дисков: min по ступеням ресурса CalculiX по минимальной кривой / life_h"
+  ]
+ },
+ "leaders": {
+  "simple": {
+   "id": "turb2-0700",
+   "route": "cast",
+   "decided_at_step": 1,
+   "steps": [
+    {
+     "step": "терминальный КПД на базисе frame3 (с поправками приёмов): лучшие в пределах eff_band_pp",
+     "best_eff_el": 0.299368864844,
+     "kept": [
+      "turb2-0700"
+     ]
+    },
+    {
+     "step": "меньшая масса ротора: в пределах mass_band_rel от наименьшей — равны",
+     "min_mass_kg": 163.447648888,
+     "kept": [
+      "turb2-0700"
+     ]
+    },
+    {
+     "step": "меньше деталей ротора",
+     "min_parts": 176,
+     "kept": [
+      "turb2-0700"
+     ]
+    },
+    {
+     "step": "больший запас ресурса дисков: min по ступеням ресурса CalculiX по минимальной кривой / life_h",
+     "kept": [
+      "turb2-0700"
+     ],
+     "margin": 119541.794835
+    }
+   ],
+   "why": "turb2-0700: наибольший терминальный КПД на базисе frame3 29.937 % (cast, K, 4 ступени, 163.4 кг, 176 деталей); следующий по тому же правилу — turb2-1040 (29.831 %, на 0.106 п. п. ниже, cast, 205.1 кг, 184 деталей). Решил шаг 1 («терминальный КПД на базисе frame3 (с поправками приёмов): лучшие в пределах eff_band_pp»); без поправок приёмов лидер — turb2-0700; по eff_cycle — turb2-0700",
+   "second_by_rule": "turb2-1040",
+   "gap_to_second_pp": 0.105829058264,
+   "leader_nocorr": "turb2-0700",
+   "leader_eff_cycle": "turb2-0700"
+  },
+  "full": {
+   "id": "turb2full-0655",
+   "route": "print",
+   "decided_at_step": 1,
+   "steps": [
+    {
+     "step": "терминальный КПД на базисе frame3 (с поправками приёмов): лучшие в пределах eff_band_pp",
+     "best_eff_el": 0.311317571717,
+     "kept": [
+      "turb2full-0655"
+     ]
+    },
+    {
+     "step": "меньшая масса ротора: в пределах mass_band_rel от наименьшей — равны",
+     "min_mass_kg": 228.944831413,
+     "kept": [
+      "turb2full-0655"
+     ]
+    },
+    {
+     "step": "меньше деталей ротора",
+     "min_parts": 4,
+     "kept": [
+      "turb2full-0655"
+     ]
+    },
+    {
+     "step": "больший запас ресурса дисков: min по ступеням ресурса CalculiX по минимальной кривой / life_h",
+     "kept": [
+      "turb2full-0655"
+     ],
+     "margin": 1.24612704478
+    }
+   ],
+   "why": "turb2full-0655: наибольший терминальный КПД на базисе frame3 31.132 % (print, K, 4 ступени, 228.9 кг, 4 деталей); следующий по тому же правилу — turb2full-0656 (30.592 %, на 0.540 п. п. ниже, print, 170.6 кг, 4 деталей). Решил шаг 1 («терминальный КПД на базисе frame3 (с поправками приёмов): лучшие в пределах eff_band_pp»); без поправок приёмов лидер — turb2full-0655; по eff_cycle — turb2full-0655",
+   "second_by_rule": "turb2full-0656",
+   "gap_to_second_pp": 0.53991333325,
+   "leader_nocorr": "turb2full-0655",
+   "leader_eff_cycle": "turb2full-0655"
+  }
+ },
+ "cast_leader": {
+  "id": "turb2-0700",
+  "profile": "simple",
+  "decided_at_step": 1,
+  "steps": [
+   {
+    "step": "терминальный КПД на базисе frame3 (с поправками приёмов): лучшие в пределах eff_band_pp",
+    "best_eff_el": 0.299368864844,
+    "kept": [
+     "turb2-0700"
+    ]
+   },
+   {
+    "step": "меньшая масса ротора: в пределах mass_band_rel от наименьшей — равны",
+    "min_mass_kg": 163.447648888,
+    "kept": [
+     "turb2-0700"
+    ]
+   },
+   {
+    "step": "меньше деталей ротора",
+    "min_parts": 176,
+    "kept": [
+     "turb2-0700"
+    ]
+   },
+   {
+    "step": "больший запас ресурса дисков: min по ступеням ресурса CalculiX по минимальной кривой / life_h",
+    "kept": [
+     "turb2-0700"
+    ],
+    "margin": 119541.794835
+   }
+  ],
+  "n_cast": 44,
+  "eff_el_pct": 29.9368864844,
+  "eff_shaft_pct": 31.2682902847,
+  "mass_kg": 163.447648888,
+  "parts": 176,
+  "second_by_rule": "turb2-1040",
+  "gap_to_second_pp": 0.105829058264,
+  "why": "turb2-0700 (simple): наибольший терминальный КПД среди 44 литых элит обоих профилей 29.937 %; следующий — turb2-1040 (simple, 29.831 %). Решил шаг 1"
+ },
+ "printed_caveat": {
+  "assumptions": [
+   {
+    "what": "эффективность охлаждения (exergy.cooling_model, оценка)",
+    "cast": 0.5,
+    "print": 0.75,
+    "source": "turb_v2.ETA_C"
+   },
+   {
+    "what": "наименьшая стенка пера, м (оценка)",
+    "cast": 0.0015,
+    "print": 0.001,
+    "source": "blade_geom.T_MIN; гены hwall, cwall"
+   },
+   {
+    "what": "свойства металла печатного пера и диска",
+    "cast": "IN713C литой (materials.json in713c)",
+    "print": "те же свойства литого IN713C — поправки на печать нет",
+    "source": "turb_v2.evaluate: lmp_fast, in713c"
+   }
+  ],
+  "n_printed": 20,
+  "best_printed": "turb2full-0655",
+  "best_printed_eff_el_pct": 31.1317571717,
+  "cast_leader": "turb2-0700",
+  "cast_leader_eff_el_pct": 29.9368864844,
+  "gap_best_printed_to_cast_leader_pp": 1.19487068729,
+  "full_leader": "turb2full-0655",
+  "full_leader_route": "print",
+  "sensitivity_eta_c": {
+   "what": "печатные элиты full при эффективности охлаждения литых (0.5); стенка и металл — как в модели; годность — быстрая оценка turb_v2.evaluate (вердикта CalculiX при этом допущении нет)",
+   "rows": [
+    {
+     "id": "turb2full-0655",
+     "eff_el_pct": 31.1317571717,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 30.3083745632,
+     "d_pp": -0.823382608489,
+     "x_cool_total": 0.0856915488356,
+     "x_cool_total_base": 0.0558233795729
+    },
+    {
+     "id": "turb2full-0656",
+     "eff_el_pct": 30.5918438384,
+     "feasible": false,
+     "why": "σ лопатки 4 при 120 %",
+     "eff_el_eta_c_cast_pct": 30.0157048812,
+     "d_pp": -0.576138957216,
+     "x_cool_total": 0.0651124582848,
+     "x_cool_total_base": 0.0417287118643
+    },
+    {
+     "id": "turb2full-0650",
+     "eff_el_pct": 30.468498849,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 29.6113469521,
+     "d_pp": -0.857151896907,
+     "x_cool_total": 0.0852829527448,
+     "x_cool_total_base": 0.0554986214192
+    },
+    {
+     "id": "turb2full-0765",
+     "eff_el_pct": 29.5955878666,
+     "feasible": false,
+     "why": "охлаждение ротора 1 сверх класса K",
+     "eff_el_eta_c_cast_pct": 28.6359618657,
+     "d_pp": -0.959626000931,
+     "x_cool_total": 0.0994354162831,
+     "x_cool_total_base": 0.0653148388612
+    },
+    {
+     "id": "turb2full-0726",
+     "eff_el_pct": 29.3948760165,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 28.5924848391,
+     "d_pp": -0.802391177406,
+     "x_cool_total": 0.0826466777233,
+     "x_cool_total_base": 0.0537991969293
+    },
+    {
+     "id": "turb2full-1040",
+     "eff_el_pct": 29.2424220031,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 28.4005728288,
+     "d_pp": -0.84184917433,
+     "x_cool_total": 0.104192353535,
+     "x_cool_total_base": 0.0747501203884
+    },
+    {
+     "id": "turb2full-0522",
+     "eff_el_pct": 29.2277533845,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 28.5597428798,
+     "d_pp": -0.6680105047,
+     "x_cool_total": 0.0582298422751,
+     "x_cool_total_base": 0.0374708804288
+    },
+    {
+     "id": "turb2full-0524",
+     "eff_el_pct": 28.8126587281,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 27.7642070482,
+     "d_pp": -1.04845167988,
+     "x_cool_total": 0.0812318294695,
+     "x_cool_total_base": 0.052398417717
+    },
+    {
+     "id": "turb2full-0766",
+     "eff_el_pct": 28.6895051035,
+     "feasible": false,
+     "why": "охлаждение ротора 1 сверх класса K",
+     "eff_el_eta_c_cast_pct": 27.5930866505,
+     "d_pp": -1.09641845296,
+     "x_cool_total": 0.101091776266,
+     "x_cool_total_base": 0.066339357408
+    },
+    {
+     "id": "turb2full-1070",
+     "eff_el_pct": 28.6846741465,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 27.792199982,
+     "d_pp": -0.892474164505,
+     "x_cool_total": 0.10460254807,
+     "x_cool_total_base": 0.0753588456481
+    },
+    {
+     "id": "turb2full-1053",
+     "eff_el_pct": 28.3585715565,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 27.3273002471,
+     "d_pp": -1.03127130935,
+     "x_cool_total": 0.101509297101,
+     "x_cool_total_base": 0.0726661266946
+    },
+    {
+     "id": "turb2full-0995",
+     "eff_el_pct": 27.9351284864,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 27.1964075189,
+     "d_pp": -0.738720967498,
+     "x_cool_total": 0.0833204541501,
+     "x_cool_total_base": 0.0602582131584
+    },
+    {
+     "id": "turb2full-1031",
+     "eff_el_pct": 27.7475326904,
+     "feasible": false,
+     "why": "σ лопатки 4 при 120 %",
+     "eff_el_eta_c_cast_pct": 26.9557472665,
+     "d_pp": -0.791785423857,
+     "x_cool_total": 0.102702631558,
+     "x_cool_total_base": 0.0737487821178
+    },
+    {
+     "id": "turb2full-1110",
+     "eff_el_pct": 27.7128452273,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 26.9029329492,
+     "d_pp": -0.80991227807,
+     "x_cool_total": 0.100936394316,
+     "x_cool_total_base": 0.0727222099774
+    },
+    {
+     "id": "turb2full-1104",
+     "eff_el_pct": 27.6681061081,
+     "feasible": false,
+     "why": "охлаждение ротора 1 сверх класса K",
+     "eff_el_eta_c_cast_pct": 25.9926002349,
+     "d_pp": -1.67550587319,
+     "x_cool_total": 0.150272258235,
+     "x_cool_total_base": 0.1064889942
+    },
+    {
+     "id": "turb2full-1017",
+     "eff_el_pct": 27.2034910342,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 26.2424385767,
+     "d_pp": -0.961052457439,
+     "x_cool_total": 0.0920049903688,
+     "x_cool_total_base": 0.0662660523632
+    },
+    {
+     "id": "turb2full-1000",
+     "eff_el_pct": 27.0075667613,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 25.7954422492,
+     "d_pp": -1.21212451218,
+     "x_cool_total": 0.108700668214,
+     "x_cool_total_base": 0.0774847148394
+    },
+    {
+     "id": "turb2full-0545",
+     "eff_el_pct": 26.8994674883,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 26.218924223,
+     "d_pp": -0.680543265396,
+     "x_cool_total": 0.0680528713779,
+     "x_cool_total_base": 0.0435719240402
+    },
+    {
+     "id": "turb2full-0964",
+     "eff_el_pct": 26.2650135284,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 25.4085365833,
+     "d_pp": -0.856476945077,
+     "x_cool_total": 0.0964964207082,
+     "x_cool_total_base": 0.0693587911556
+    },
+    {
+     "id": "turb2full-0903",
+     "eff_el_pct": 26.0602639514,
+     "feasible": true,
+     "why": null,
+     "eff_el_eta_c_cast_pct": 24.9945486286,
+     "d_pp": -1.06571532283,
+     "x_cool_total": 0.100819320416,
+     "x_cool_total_base": 0.0720609290579
+    }
+   ],
+   "n_feasible": 15,
+   "d_pp_min": -1.67550587319,
+   "d_pp_max": -0.576138957216,
+   "best": "turb2full-0655",
+   "best_eff_el_pct": 30.3083745632,
+   "gap_best_to_cast_leader_pp": 0.371488078801,
+   "note": "остаток преимущества лучшего годного печатного при той же эффективности охлаждения — на двух других допущениях (тонкая стенка, свойства литого металла) и на блиске без замков; они здесь не проверены"
+  },
+  "text": "Преимущество печатного маршрута — следствие допущений модели, а не проверенного свойства: эффективность охлаждения 0.75 против 0.5, стенка 1.0 мм против 1.5 мм и свойства литого IN713C для печатного металла. Литой лидер для CAD и прототипа выбирается среди литых элит; печатный путь — после испытаний образцов печати (длительная прочность, проливка охлаждения)"
+ },
+ "profiles": {
+  "simple": {
+   "ranking": [
+    {
+     "rank": 1,
+     "id": "turb2-0700",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 29.9368864844,
+     "eff_el_nocorr_pct": 30.3531937842,
+     "eff_cycle_pct": 33.4768586745,
+     "mass_kg": 163.447648888,
+     "parts": 176,
+     "disc_life_margin": 119541.794835,
+     "burst_min": 1.59747555869
+    },
+    {
+     "rank": 2,
+     "id": "turb2-1040",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 29.8310574261,
+     "eff_el_nocorr_pct": 29.6131519548,
+     "eff_cycle_pct": 32.7287042541,
+     "mass_kg": 205.09174162,
+     "parts": 184,
+     "disc_life_margin": 136897.544,
+     "burst_min": 1.61181325224
+    },
+    {
+     "rank": 3,
+     "id": "turb2-0705",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 29.6323010051,
+     "eff_el_nocorr_pct": 29.9356472222,
+     "eff_cycle_pct": 33.0443680881,
+     "mass_kg": 190.265327805,
+     "parts": 232,
+     "disc_life_margin": 150619.832871,
+     "burst_min": 1.67099668473
+    },
+    {
+     "rank": 4,
+     "id": "turb2-0761",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 29.4968232816,
+     "eff_el_nocorr_pct": 29.3269581718,
+     "eff_cycle_pct": 32.3945561222,
+     "mass_kg": 164.712616267,
+     "parts": 127,
+     "disc_life_margin": 5.0690190004,
+     "burst_min": 1.67123335776
+    },
+    {
+     "rank": 5,
+     "id": "turb2-1096",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 29.3781149551,
+     "eff_el_nocorr_pct": 29.2856684364,
+     "eff_cycle_pct": 32.3920734991,
+     "mass_kg": 207.49340878,
+     "parts": 136,
+     "disc_life_margin": 1099.0717372,
+     "burst_min": 1.4637332833
+    },
+    {
+     "rank": 6,
+     "id": "turb2-0521",
+     "route": "cast",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 29.358790469,
+     "eff_el_nocorr_pct": 29.2285324348,
+     "eff_cycle_pct": 32.3001907984,
+     "mass_kg": 174.226745635,
+     "parts": 120,
+     "disc_life_margin": 1821.50998622,
+     "burst_min": 1.33399614473
+    },
+    {
+     "rank": 7,
+     "id": "turb2-0729",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 29.1541446614,
+     "eff_el_nocorr_pct": 29.2703018164,
+     "eff_cycle_pct": 32.3442686206,
+     "mass_kg": 181.664859759,
+     "parts": 140,
+     "disc_life_margin": 6441.39558148,
+     "burst_min": 1.47444802018
+    },
+    {
+     "rank": 8,
+     "id": "turb2-0641",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 29.1503141744,
+     "eff_el_nocorr_pct": 29.0381705808,
+     "eff_cycle_pct": 32.1202260144,
+     "mass_kg": 163.842642386,
+     "parts": 172,
+     "disc_life_margin": 2586.27602655,
+     "burst_min": 1.71187254679
+    },
+    {
+     "rank": 9,
+     "id": "turb2-0528",
+     "route": "cast",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 28.8440418335,
+     "eff_el_nocorr_pct": 28.804601054,
+     "eff_cycle_pct": 31.8467263689,
+     "mass_kg": 149.060738035,
+     "parts": 135,
+     "disc_life_margin": 60584.2157928,
+     "burst_min": 1.39306611896
+    },
+    {
+     "rank": 10,
+     "id": "turb2-0577",
+     "route": "cast",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 28.7570856606,
+     "eff_el_nocorr_pct": 28.6821697577,
+     "eff_cycle_pct": 31.7322932986,
+     "mass_kg": 173.082462117,
+     "parts": 162,
+     "disc_life_margin": 227113.95848,
+     "burst_min": 1.51269364404
+    },
+    {
+     "rank": 11,
+     "id": "turb2-0666",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 28.6858995861,
+     "eff_el_nocorr_pct": 28.7840024718,
+     "eff_cycle_pct": 31.8125219569,
+     "mass_kg": 197.499637458,
+     "parts": 172,
+     "disc_life_margin": 16177.7273225,
+     "burst_min": 1.64818337467
+    },
+    {
+     "rank": 12,
+     "id": "turb2-0576",
+     "route": "cast",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 28.5803400043,
+     "eff_el_nocorr_pct": 28.6817163655,
+     "eff_cycle_pct": 31.7046076671,
+     "mass_kg": 183.174070089,
+     "parts": 174,
+     "disc_life_margin": 840.865194676,
+     "burst_min": 1.52891092889
+    },
+    {
+     "rank": 13,
+     "id": "turb2-0747",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 28.2838351919,
+     "eff_el_nocorr_pct": 28.635399943,
+     "eff_cycle_pct": 31.682350982,
+     "mass_kg": 162.03148217,
+     "parts": 204,
+     "disc_life_margin": 57439.15369,
+     "burst_min": 1.91165586579
+    },
+    {
+     "rank": 14,
+     "id": "turb2-1050",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 28.1323814611,
+     "eff_el_nocorr_pct": 28.6237119027,
+     "eff_cycle_pct": 31.6731994178,
+     "mass_kg": 196.214717454,
+     "parts": 236,
+     "disc_life_margin": 1170.0847169,
+     "burst_min": 1.66757922537
+    },
+    {
+     "rank": 15,
+     "id": "turb2-1084",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 28.0358351853,
+     "eff_el_nocorr_pct": 28.4589848978,
+     "eff_cycle_pct": 31.5033839561,
+     "mass_kg": 165.72460132,
+     "parts": 164,
+     "disc_life_margin": 82566.5815632,
+     "burst_min": 1.56496579031
+    },
+    {
+     "rank": 16,
+     "id": "turb2-0695",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 27.989993647,
+     "eff_el_nocorr_pct": 28.2716594293,
+     "eff_cycle_pct": 31.2867544227,
+     "mass_kg": 155.787380901,
+     "parts": 160,
+     "disc_life_margin": 3.54636126414,
+     "burst_min": 1.86804156588
+    },
+    {
+     "rank": 17,
+     "id": "turb2-0689",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 27.8923484999,
+     "eff_el_nocorr_pct": 27.793047697,
+     "eff_cycle_pct": 30.788498855,
+     "mass_kg": 159.063189961,
+     "parts": 106,
+     "disc_life_margin": 4.4944004562,
+     "burst_min": 1.65772821084
+    },
+    {
+     "rank": 18,
+     "id": "turb2-0565",
+     "route": "cast",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 27.5857321818,
+     "eff_el_nocorr_pct": 27.4238221915,
+     "eff_cycle_pct": 30.4072411379,
+     "mass_kg": 147.261799124,
+     "parts": 123,
+     "disc_life_margin": 297824.493754,
+     "burst_min": 1.48425876358
+    },
+    {
+     "rank": 19,
+     "id": "turb2-0932",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 27.4555419399,
+     "eff_el_nocorr_pct": 27.465645662,
+     "eff_cycle_pct": 30.4514118225,
+     "mass_kg": 174.612226333,
+     "parts": 138,
+     "disc_life_margin": 15794.507489,
+     "burst_min": 1.4835710894
+    },
+    {
+     "rank": 20,
+     "id": "turb2-0674",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 27.3509795049,
+     "eff_el_nocorr_pct": 27.6804101823,
+     "eff_cycle_pct": 30.6777028674,
+     "mass_kg": 162.200114092,
+     "parts": 118,
+     "disc_life_margin": 2.77783244723,
+     "burst_min": 1.86308023514
+    },
+    {
+     "rank": 21,
+     "id": "turb2-1081",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 27.3103516713,
+     "eff_el_nocorr_pct": 27.6257033058,
+     "eff_cycle_pct": 30.6560380667,
+     "mass_kg": 158.110543209,
+     "parts": 136,
+     "disc_life_margin": 2476.9337062,
+     "burst_min": 1.49126421648
+    },
+    {
+     "rank": 22,
+     "id": "turb2-1087",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 27.2884363972,
+     "eff_el_nocorr_pct": 27.4449690352,
+     "eff_cycle_pct": 30.4544426319,
+     "mass_kg": 176.330234156,
+     "parts": 124,
+     "disc_life_margin": 296651.73584,
+     "burst_min": 1.67349620468
+    },
+    {
+     "rank": 23,
+     "id": "turb2-0970",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 27.1195403456,
+     "eff_el_nocorr_pct": 27.0103679295,
+     "eff_cycle_pct": 29.9710829204,
+     "mass_kg": 162.114907693,
+     "parts": 132,
+     "disc_life_margin": 21758.0440005,
+     "burst_min": 1.67729246635
+    },
+    {
+     "rank": 24,
+     "id": "turb2-1012",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 26.9303171872,
+     "eff_el_nocorr_pct": 26.8514817225,
+     "eff_cycle_pct": 29.8117531091,
+     "mass_kg": 169.065216697,
+     "parts": 168,
+     "disc_life_margin": 5226.20173468,
+     "burst_min": 1.50114870731
+    },
+    {
+     "rank": 25,
+     "id": "turb2-0931",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 26.9120531979,
+     "eff_el_nocorr_pct": 26.8578798238,
+     "eff_cycle_pct": 29.8208625461,
+     "mass_kg": 161.022805081,
+     "parts": 138,
+     "disc_life_margin": 7273.53806988,
+     "burst_min": 1.5545964452
+    },
+    {
+     "rank": 26,
+     "id": "turb2-0745",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 26.7425603317,
+     "eff_el_nocorr_pct": 26.7637208273,
+     "eff_cycle_pct": 29.7158642469,
+     "mass_kg": 116.51971515,
+     "parts": 133,
+     "disc_life_margin": 11.1908389752,
+     "burst_min": 1.63565959593
+    },
+    {
+     "rank": 27,
+     "id": "turb2-1057",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 26.6743987008,
+     "eff_el_nocorr_pct": 26.9706525782,
+     "eff_cycle_pct": 29.9431015289,
+     "mass_kg": 146.19319722,
+     "parts": 208,
+     "disc_life_margin": 137107.044882,
+     "burst_min": 1.89651244768
+    },
+    {
+     "rank": 28,
+     "id": "turb2-0975",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 26.6307363677,
+     "eff_el_nocorr_pct": 26.6900524643,
+     "eff_cycle_pct": 29.645695313,
+     "mass_kg": 156.039587611,
+     "parts": 129,
+     "disc_life_margin": 81694.2484904,
+     "burst_min": 1.54997551179
+    },
+    {
+     "rank": 29,
+     "id": "turb2-1024",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 26.5855818628,
+     "eff_el_nocorr_pct": 27.3641813128,
+     "eff_cycle_pct": 30.3673511764,
+     "mass_kg": 182.083424944,
+     "parts": 208,
+     "disc_life_margin": 611153.901116,
+     "burst_min": 1.74091848681
+    },
+    {
+     "rank": 30,
+     "id": "turb2-1061",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 26.537722246,
+     "eff_el_nocorr_pct": 26.7738436473,
+     "eff_cycle_pct": 29.747454522,
+     "mass_kg": 155.603244691,
+     "parts": 136,
+     "disc_life_margin": 21623.8642473,
+     "burst_min": 1.54347875778
+    },
+    {
+     "rank": 31,
+     "id": "turb2-1066",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 25.9547669434,
+     "eff_el_nocorr_pct": 26.3855201357,
+     "eff_cycle_pct": 29.34481481,
+     "mass_kg": 143.479210555,
+     "parts": 144,
+     "disc_life_margin": 10184.1404281,
+     "burst_min": 1.49025823269
+    },
+    {
+     "rank": 32,
+     "id": "turb2-1128",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 25.4123411815,
+     "eff_el_nocorr_pct": 25.9105830029,
+     "eff_cycle_pct": 28.838823247,
+     "mass_kg": 129.769408991,
+     "parts": 184,
+     "disc_life_margin": 34431.312367,
+     "burst_min": 1.71873098963
+    }
+   ],
+   "variants": [
+    {
+     "id": "turb2-0700",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.879816003345,
+     "eta_eq": 0.878422188358,
+     "corrections": {
+      "tubercles": -0.00373181055345,
+      "turb_bow": -0.00196615163888,
+      "turb_vortex": -0.0
+     },
+     "corr_sum": -0.00569796219233,
+     "eta_t_frame3_basis": 0.872724226166,
+     "Wf": 0.3594795328,
+     "x_cool_total": 0.0595953283058,
+     "x_ngv": [
+      0.0435999839127,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.015995344393,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 50.0659335372,
+     "eff_cycle_file": 0.334768586745,
+     "eff_cycle_recalc": 0.334768586745,
+     "P_t_kW": 16200.3237218,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5623.52728462,
+     "P_el_kW": 5384.07749284,
+     "eff_shaft": 0.312682902847,
+     "eff_el": 0.299368864844,
+     "eff_shaft_nocorr": 0.317031123062,
+     "eff_el_nocorr": 0.303531937842,
+     "check_nocorr_two_ways_pp": 1.48600372007e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 33.4768586745,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 32.6082850419,
+       "d_pp": -0.868573632552
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 31.7031123062,
+       "d_pp": -0.905172735737
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 30.3531937842,
+       "d_pp": -1.349918522
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.9368864844,
+       "d_pp": -0.416307299805
+      }
+     ],
+     "mass_kg": 163.447648888,
+     "parts": 176,
+     "parts_unique": 8,
+     "burst_min": 1.59747555869,
+     "disc_life_curve_min_h": 2988544870.87,
+     "disc_life_margin": 119541.794835,
+     "Dtip": 0.651084348891,
+     "f": 90.9314825277,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.359479589534,
+      "d_rel": 1.57823688562e-07,
+      "x_ngv_W1": 0.042945984154,
+      "x_bypass_W1": 0.0157554142271
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 1,
+     "rank_nocorr": 1
+    },
+    {
+     "id": "turb2-1040",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.878504271121,
+     "eta_eq": 0.859480532828,
+     "corrections": {
+      "turb_bow": 0.00328552482476,
+      "turb_vortex": -0.000397020791707
+     },
+     "corr_sum": 0.00288850403305,
+     "eta_t_frame3_basis": 0.862369036861,
+     "Wf": 0.351592083043,
+     "x_cool_total": 0.0813587831416,
+     "x_ngv": [
+      0.0437730933354,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0175856898061,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 99.2832612243,
+     "eff_cycle_file": 0.327287042541,
+     "eff_cycle_recalc": 0.327287042541,
+     "P_t_kW": 16056.0500712,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5480.69637046,
+     "P_el_kW": 5247.328319,
+     "eff_shaft": 0.311577546178,
+     "eff_el": 0.298310574261,
+     "eff_shaft_nocorr": 0.309301580861,
+     "eff_el_nocorr": 0.296131519548,
+     "check_nocorr_two_ways_pp": 2.93693009912e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.7287042541,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.8406454533,
+       "d_pp": -0.888058800769
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.9301580861,
+       "d_pp": -0.910487367225
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.6131519548,
+       "d_pp": -1.31700613131
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.8310574261,
+       "d_pp": 0.217905471343
+      }
+     ],
+     "mass_kg": 205.09174162,
+     "parts": 184,
+     "parts_unique": 8,
+     "burst_min": 1.61181325224,
+     "disc_life_curve_min_h": 3422438600.01,
+     "disc_life_margin": 136897.544,
+     "Dtip": 0.645685546128,
+     "f": 89.3988824193,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.351592138226,
+      "d_rel": 1.56951052155e-07,
+      "x_ngv_W1": 0.0431164969354,
+      "x_bypass_W1": 0.037021904459
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 2,
+     "rank_nocorr": 3
+    },
+    {
+     "id": "turb2-0705",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.875673746895,
+     "eta_eq": 0.870460040827,
+     "corrections": {
+      "tubercles": -0.00367845002641,
+      "turb_bow": 0.00140039196841,
+      "turb_vortex": -0.00183230428066
+     },
+     "corr_sum": -0.00411036233866,
+     "eta_t_frame3_basis": 0.866349678488,
+     "Wf": 0.357504231143,
+     "x_cool_total": 0.0650460737263,
+     "x_ngv": [
+      0.0436437287951,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0214023449312,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 79.5142966565,
+     "eff_cycle_file": 0.330443680881,
+     "eff_cycle_recalc": 0.33044368088,
+     "P_t_kW": 16111.6353539,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5535.72580039,
+     "P_el_kW": 5300.01459581,
+     "eff_shaft": 0.309501587654,
+     "eff_el": 0.296323010051,
+     "eff_shaft_nocorr": 0.31266995908,
+     "eff_el_nocorr": 0.299356472222,
+     "check_nocorr_two_ways_pp": -6.61367320909e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 33.0443680881,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 32.1709953656,
+       "d_pp": -0.873372722512
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 31.266995908,
+       "d_pp": -0.903999457636
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.9356472222,
+       "d_pp": -1.33134868576
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.6323010051,
+       "d_pp": -0.303346217068
+      }
+     ],
+     "mass_kg": 190.265327805,
+     "parts": 232,
+     "parts_unique": 8,
+     "burst_min": 1.67099668473,
+     "disc_life_curve_min_h": 3765495821.78,
+     "disc_life_margin": 150619.832871,
+     "Dtip": 0.604549594445,
+     "f": 90.3117501064,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.357504287488,
+      "d_rel": 1.57606151907e-07,
+      "x_ngv_W1": 0.0429890728632,
+      "x_bypass_W1": 0.0210813097572
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 3,
+     "rank_nocorr": 2
+    },
+    {
+     "id": "turb2-0761",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.873523851421,
+     "eta_eq": 0.864303321523,
+     "corrections": {
+      "turb_bow": 0.00293599031485,
+      "turb_vortex": -0.000627742090415
+     },
+     "corr_sum": 0.00230824822444,
+     "eta_t_frame3_basis": 0.866611569747,
+     "Wf": 0.359380490635,
+     "x_cool_total": 0.0598676092329,
+     "x_ngv": [
+      0.043601156354,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0162664528789,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 44.0885519311,
+     "eff_cycle_file": 0.323945561222,
+     "eff_cycle_recalc": 0.323945561222,
+     "P_t_kW": 16115.2825617,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5539.33653612,
+     "P_el_kW": 5303.47158641,
+     "eff_shaft": 0.308086558476,
+     "eff_el": 0.294968232816,
+     "eff_shaft_nocorr": 0.306312362096,
+     "eff_el_nocorr": 0.293269581718,
+     "check_nocorr_two_ways_pp": 4.53773238984e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.3945561222,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.5257431183,
+       "d_pp": -0.868813003925
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.6312362096,
+       "d_pp": -0.89450690868
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.3269581718,
+       "d_pp": -1.3042780378
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.4968232816,
+       "d_pp": 0.169865109844
+      }
+     ],
+     "mass_kg": 164.712616267,
+     "parts": 127,
+     "parts_unique": 7,
+     "burst_min": 1.67123335776,
+     "disc_life_curve_min_h": 126725.47501,
+     "disc_life_margin": 5.0690190004,
+     "Dtip": 0.620226225054,
+     "f": 90.9496310425,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.35938054735,
+      "d_rel": 1.57812588331e-07,
+      "x_ngv_W1": 0.0429471390087,
+      "x_bypass_W1": 0.0160224560857
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 4,
+     "rank_nocorr": 4
+    },
+    {
+     "id": "turb2-1096",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.872394447719,
+     "eta_eq": 0.852853986267,
+     "corrections": {
+      "turb_bow": 0.00121151502037,
+      "turb_vortex": -0.0
+     },
+     "corr_sum": 0.00121151502037,
+     "eta_t_frame3_basis": 0.854065501287,
+     "Wf": 0.349505522164,
+     "x_cool_total": 0.0871166085748,
+     "x_ngv": [
+      0.0438193679517,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0232972406231,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 115.566334651,
+     "eff_cycle_file": 0.323920734991,
+     "eff_cycle_recalc": 0.323920734991,
+     "P_t_kW": 15939.6373897,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5365.44781581,
+     "P_el_kW": 5136.98704781,
+     "eff_shaft": 0.306846681238,
+     "eff_el": 0.293781149551,
+     "eff_shaft_nocorr": 0.305881101673,
+     "eff_el_nocorr": 0.292856684364,
+     "check_nocorr_two_ways_pp": 2.30660091027e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.3920734991,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.4987129545,
+       "d_pp": -0.893360544645
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.5881101673,
+       "d_pp": -0.910602787158
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.2856684364,
+       "d_pp": -1.30244173092
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.3781149551,
+       "d_pp": 0.0924465187452
+      }
+     ],
+     "mass_kg": 207.49340878,
+     "parts": 136,
+     "parts_unique": 8,
+     "burst_min": 1.4637332833,
+     "disc_life_curve_min_h": 27476793.4299,
+     "disc_life_margin": 1099.0717372,
+     "Dtip": 0.647612424967,
+     "f": 88.0515342767,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.349505576937,
+      "d_rel": 1.56714707433e-07,
+      "x_ngv_W1": 0.0431620774324,
+      "x_bypass_W1": 0.0426477820138
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 5,
+     "rank_nocorr": 5
+    },
+    {
+     "id": "turb2-0521",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.871728297034,
+     "eta_eq": 0.860400148156,
+     "corrections": {
+      "tubercles": -0.00159269469185,
+      "turb_bow": 0.00344775917516,
+      "turb_vortex": -0.000101803665151
+     },
+     "corr_sum": 0.00175326081816,
+     "eta_t_frame3_basis": 0.862153408974,
+     "Wf": 0.357053321273,
+     "x_cool_total": 0.0662834549853,
+     "x_ngv": [
+      0.0436468327983,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0226366221871,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 100.493461109,
+     "eff_cycle_file": 0.323001907984,
+     "eff_cycle_recalc": 0.323001907983,
+     "P_t_kW": 16053.0361842,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5477.71262232,
+     "P_el_kW": 5244.47161886,
+     "eff_shaft": 0.306644842066,
+     "eff_el": 0.29358790469,
+     "eff_shaft_nocorr": 0.305284331169,
+     "eff_el_nocorr": 0.292285324348,
+     "check_nocorr_two_ways_pp": -5.37799415001e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.3001907984,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.4257151247,
+       "d_pp": -0.874475673675
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.5284331169,
+       "d_pp": -0.897282007818
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.2285324348,
+       "d_pp": -1.29990068212
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.358790469,
+       "d_pp": 0.130258034256
+      }
+     ],
+     "mass_kg": 174.226745635,
+     "parts": 120,
+     "parts_unique": 6,
+     "burst_min": 1.33399614473,
+     "disc_life_curve_min_h": 45537749.6555,
+     "disc_life_margin": 1821.50998622,
+     "Dtip": 0.665649122295,
+     "f": 88.7007152629,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.357053377531,
+      "d_rel": 1.57561987013e-07,
+      "x_ngv_W1": 0.0429921303063,
+      "x_bypass_W1": 0.0222970728543
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 6,
+     "rank_nocorr": 7
+    },
+    {
+     "id": "turb2-0729",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.868990382821,
+     "eta_eq": 0.860959634184,
+     "corrections": {
+      "tubercles": -0.00270764298802,
+      "turb_bow": 0.00261220854383,
+      "turb_vortex": -0.00146801905601
+     },
+     "corr_sum": -0.0015634535002,
+     "eta_t_frame3_basis": 0.859396180684,
+     "Wf": 0.357050850839,
+     "x_cool_total": 0.0662977465051,
+     "x_ngv": [
+      0.04365436199,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0226433845151,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 78.6902834349,
+     "eff_cycle_file": 0.323442686206,
+     "eff_cycle_recalc": 0.323442686206,
+     "P_t_kW": 16014.430024,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5439.49252372,
+     "P_el_kW": 5207.87893206,
+     "eff_shaft": 0.304507370447,
+     "eff_el": 0.291541446614,
+     "eff_shaft_nocorr": 0.30572060137,
+     "eff_el_nocorr": 0.292703018164,
+     "check_nocorr_two_ways_pp": 9.45493783266e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.3442686206,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.4697868965,
+       "d_pp": -0.874481724103
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.572060137,
+       "d_pp": -0.897726759483
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.2703018164,
+       "d_pp": -1.30175832063
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.1541446614,
+       "d_pp": -0.116157155027
+      }
+     ],
+     "mass_kg": 181.664859759,
+     "parts": 140,
+     "parts_unique": 8,
+     "burst_min": 1.47444802018,
+     "disc_life_curve_min_h": 161034889.537,
+     "disc_life_margin": 6441.39558148,
+     "Dtip": 0.616243594189,
+     "f": 88.9925761767,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.357050907095,
+      "d_rel": 1.57556160119e-07,
+      "x_ngv_W1": 0.0429995465602,
+      "x_bypass_W1": 0.0223037337474
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 7,
+     "rank_nocorr": 6
+    },
+    {
+     "id": "turb2-0641",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.869093416148,
+     "eta_eq": 0.852361905272,
+     "corrections": {
+      "turb_bow": 0.00156839272815,
+      "turb_vortex": -8.81452263771e-05
+     },
+     "corr_sum": 0.00148024750177,
+     "eta_t_frame3_basis": 0.853842152774,
+     "Wf": 0.352032474459,
+     "x_cool_total": 0.0801442201791,
+     "x_ngv": [
+      0.0437640154272,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0363802047519,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 102.862545208,
+     "eff_cycle_file": 0.321202260144,
+     "eff_cycle_recalc": 0.321202260144,
+     "P_t_kW": 15936.4935496,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5362.33541415,
+     "P_el_kW": 5134.00717221,
+     "eff_shaft": 0.304467362019,
+     "eff_el": 0.291503141744,
+     "eff_shaft_nocorr": 0.303296051689,
+     "eff_el_nocorr": 0.290381705808,
+     "check_nocorr_two_ways_pp": 3.80801740141e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.1202260144,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.2332781721,
+       "d_pp": -0.886947842251
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.3296051689,
+       "d_pp": -0.903673003225
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.0381705808,
+       "d_pp": -1.29143458809
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.1503141744,
+       "d_pp": 0.112143593619
+      }
+     ],
+     "mass_kg": 163.842642386,
+     "parts": 172,
+     "parts_unique": 8,
+     "burst_min": 1.71187254679,
+     "disc_life_curve_min_h": 64656900.6638,
+     "disc_life_margin": 2586.27602655,
+     "Dtip": 0.62611961971,
+     "f": 90.410994287,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.352032529729,
+      "d_rel": 1.5700135414e-07,
+      "x_ngv_W1": 0.0431075551958,
+      "x_bypass_W1": 0.0358345016806
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 8,
+     "rank_nocorr": 8
+    },
+    {
+     "id": "turb2-0528",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.864561661511,
+     "eta_eq": 0.856350274044,
+     "corrections": {
+      "tubercles": -0.00337819702233,
+      "turb_bow": 0.00393015798869,
+      "turb_vortex": -2.02618624314e-05
+     },
+     "corr_sum": 0.000531699103929,
+     "eta_t_frame3_basis": 0.856881973148,
+     "Wf": 0.358574142725,
+     "x_cool_total": 0.0620828512013,
+     "x_ngv": [
+      0.0436091792054,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0184736719959,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 65.812055811,
+     "eff_cycle_file": 0.318467263689,
+     "eff_cycle_recalc": 0.318467263689,
+     "P_t_kW": 15979.1792192,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5404.59422704,
+     "P_el_kW": 5174.46660486,
+     "eff_shaft": 0.301268427999,
+     "eff_el": 0.288440418335,
+     "eff_shaft_nocorr": 0.300856479434,
+     "eff_el_nocorr": 0.28804601054,
+     "check_nocorr_two_ways_pp": 4.66103455832e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.8467263689,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.9759596113,
+       "d_pp": -0.870766757645
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.0856479434,
+       "d_pp": -0.89031166783
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.804601054,
+       "d_pp": -1.28104688943
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.8440418335,
+       "d_pp": 0.0394407795
+      }
+     ],
+     "mass_kg": 149.060738035,
+     "parts": 135,
+     "parts_unique": 6,
+     "burst_min": 1.39306611896,
+     "disc_life_curve_min_h": 1514605394.82,
+     "disc_life_margin": 60584.2157928,
+     "Dtip": 0.674451622276,
+     "f": 89.5222538109,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.358574199284,
+      "d_rel": 1.57733593298e-07,
+      "x_ngv_W1": 0.0429550415173,
+      "x_bypass_W1": 0.018196566916
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 9,
+     "rank_nocorr": 9
+    },
+    {
+     "id": "turb2-0577",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.863529340453,
+     "eta_eq": 0.850837677375,
+     "corrections": {
+      "tubercles": -0.00171928451349,
+      "turb_bow": 0.00385306224454,
+      "turb_vortex": -0.00113662738961
+     },
+     "corr_sum": 0.00099715034144,
+     "eta_t_frame3_basis": 0.851834827716,
+     "Wf": 0.354984577034,
+     "x_cool_total": 0.0719886664245,
+     "x_ngv": [
+      0.0436892629762,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0282994034483,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 112.050465983,
+     "eff_cycle_file": 0.317322932986,
+     "eff_cycle_recalc": 0.317322932986,
+     "P_t_kW": 15908.2360729,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5334.36051215,
+     "P_el_kW": 5107.22344154,
+     "eff_shaft": 0.300360193651,
+     "eff_el": 0.287570856606,
+     "eff_shaft_nocorr": 0.299577716757,
+     "eff_el_nocorr": 0.286821697577,
+     "check_nocorr_two_ways_pp": 3.58532943334e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.7322932986,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.8527214416,
+       "d_pp": -0.879571856989
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.9577716757,
+       "d_pp": -0.89494976596
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.6821697577,
+       "d_pp": -1.27560191795
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.7570856606,
+       "d_pp": 0.0749159028804
+      }
+     ],
+     "mass_kg": 173.082462117,
+     "parts": 162,
+     "parts_unique": 6,
+     "burst_min": 1.51269364404,
+     "disc_life_curve_min_h": 5677848962.0,
+     "disc_life_margin": 227113.95848,
+     "Dtip": 0.649081235578,
+     "f": 89.0411467979,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.354984632886,
+      "d_rel": 1.57337027629e-07,
+      "x_ngv_W1": 0.0430339240316,
+      "x_bypass_W1": 0.0278749123966
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 10,
+     "rank_nocorr": 11
+    },
+    {
+     "id": "turb2-0666",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.862244880614,
+     "eta_eq": 0.859426014117,
+     "corrections": {
+      "tubercles": -0.00161456225764,
+      "turb_bow": 0.00399689710484,
+      "turb_vortex": -0.00371972769454
+     },
+     "corr_sum": -0.00133739284734,
+     "eta_t_frame3_basis": 0.85808862127,
+     "Wf": 0.36166977,
+     "x_cool_total": 0.0535604441813,
+     "x_ngv": [
+      0.0435604441813,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.01,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 35.9193509566,
+     "eff_cycle_file": 0.318125219569,
+     "eff_cycle_recalc": 0.318125219569,
+     "P_t_kW": 15996.1199439,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5421.36554447,
+     "P_el_kW": 5190.52379958,
+     "eff_shaft": 0.299616673833,
+     "eff_el": 0.286858995861,
+     "eff_shaft_nocorr": 0.300641332662,
+     "eff_el_nocorr": 0.287840024718,
+     "check_nocorr_two_ways_pp": -2.24813867522e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.8125219569,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.9492083224,
+       "d_pp": -0.863313634531
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.0641332662,
+       "d_pp": -0.88507505612
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.7840024718,
+       "d_pp": -1.28013079448
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.6858995861,
+       "d_pp": -0.0981028856819
+      }
+     ],
+     "mass_kg": 197.499637458,
+     "parts": 172,
+     "parts_unique": 8,
+     "burst_min": 1.64818337467,
+     "disc_life_curve_min_h": 404443183.063,
+     "disc_life_margin": 16177.7273225,
+     "Dtip": 0.587065889562,
+     "f": 88.4726944994,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.361669827163,
+      "d_rel": 1.58053207633e-07,
+      "x_ngv_W1": 0.0429070375186,
+      "x_bypass_W1": 0.00985
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 11,
+     "rank_nocorr": 10
+    },
+    {
+     "id": "turb2-0576",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.860791533429,
+     "eta_eq": 0.858031740633,
+     "corrections": {
+      "turb_bow": 0.0,
+      "turb_vortex": -0.00137844797088
+     },
+     "corr_sum": -0.00137844797088,
+     "eta_t_frame3_basis": 0.856653292662,
+     "Wf": 0.36166977,
+     "x_cool_total": 0.0535604441813,
+     "x_ngv": [
+      0.0435604441813,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 37.3931366797,
+     "eff_cycle_file": 0.317046076671,
+     "eff_cycle_recalc": 0.317046076672,
+     "P_t_kW": 15975.9686618,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5401.41577514,
+     "P_el_kW": 5171.42349144,
+     "eff_shaft": 0.298514131774,
+     "eff_el": 0.285803400043,
+     "eff_shaft_nocorr": 0.299572981194,
+     "eff_el_nocorr": 0.286817163655,
+     "check_nocorr_two_ways_pp": 4.96982145437e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.7046076671,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.8412940326,
+       "d_pp": -0.863313634476
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.9572981194,
+       "d_pp": -0.883995913222
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.6817163655,
+       "d_pp": -1.27558175392
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.5803400043,
+       "d_pp": -0.101376361175
+      }
+     ],
+     "mass_kg": 183.174070089,
+     "parts": 174,
+     "parts_unique": 6,
+     "burst_min": 1.52891092889,
+     "disc_life_curve_min_h": 21021629.8669,
+     "disc_life_margin": 840.865194676,
+     "Dtip": 0.646837753179,
+     "f": 88.5018611804,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.361669827163,
+      "d_rel": 1.58053207633e-07,
+      "x_ngv_W1": 0.0429070375186,
+      "x_bypass_W1": 0.00985
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 12,
+     "rank_nocorr": 12
+    },
+    {
+     "id": "turb2-0747",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.857210200716,
+     "eta_eq": 0.850370340758,
+     "corrections": {
+      "tubercles": -0.00330948033765,
+      "turb_bow": 0.0,
+      "turb_vortex": -0.00135977493987
+     },
+     "corr_sum": -0.00466925527752,
+     "eta_t_frame3_basis": 0.84570108548,
+     "Wf": 0.355129107921,
+     "x_cool_total": 0.0715987384055,
+     "x_ngv": [
+      0.0436949598893,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0279037785162,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 78.7856086513,
+     "eff_cycle_file": 0.31682350982,
+     "eff_cycle_recalc": 0.316823509821,
+     "P_t_kW": 15821.7203786,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5248.70997481,
+     "P_el_kW": 5025.21990409,
+     "eff_shaft": 0.295417217019,
+     "eff_el": 0.282838351919,
+     "eff_shaft_nocorr": 0.299089218348,
+     "eff_el_nocorr": 0.28635399943,
+     "check_nocorr_two_ways_pp": 5.35088893194e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.682350982,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.8031370943,
+       "d_pp": -0.87921388772
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.9089218348,
+       "d_pp": -0.894215259506
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.635399943,
+       "d_pp": -1.27352189172
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.2838351919,
+       "d_pp": -0.351564751177
+      }
+     ],
+     "mass_kg": 162.03148217,
+     "parts": 204,
+     "parts_unique": 8,
+     "burst_min": 1.91165586579,
+     "disc_life_curve_min_h": 1435978842.25,
+     "disc_life_margin": 57439.15369,
+     "Dtip": 0.609583129282,
+     "f": 89.7234236037,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.355129163799,
+      "d_rel": 1.5734645431e-07,
+      "x_ngv_W1": 0.043039535491,
+      "x_bypass_W1": 0.0274852218385
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 13,
+     "rank_nocorr": 13
+    },
+    {
+     "id": "turb2-1050",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.855257233148,
+     "eta_eq": 0.849394394771,
+     "corrections": {
+      "tubercles": -0.00313472929535,
+      "turb_bow": 0.00102760105421,
+      "turb_vortex": -0.00439563557979
+     },
+     "corr_sum": -0.00650276382093,
+     "eta_t_frame3_basis": 0.84289163095,
+     "Wf": 0.35436331,
+     "x_cool_total": 0.0737078759579,
+     "x_ngv": [
+      0.0437078759579,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.01,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 69.9597283898,
+     "eff_cycle_file": 0.316731994178,
+     "eff_cycle_recalc": 0.316731994178,
+     "P_t_kW": 15781.9594042,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5209.34661018,
+     "P_el_kW": 4987.53263152,
+     "eff_shaft": 0.29383532265,
+     "eff_el": 0.281323814611,
+     "eff_shaft_nocorr": 0.298967139841,
+     "eff_el_nocorr": 0.286237119027,
+     "check_nocorr_two_ways_pp": 4.25711366159e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.6731994178,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.7920855022,
+       "d_pp": -0.881113915608
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.8967139841,
+       "d_pp": -0.895371518081
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.6237119027,
+       "d_pp": -1.27300208144
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.1323814611,
+       "d_pp": -0.491330441549
+      }
+     ],
+     "mass_kg": 196.214717454,
+     "parts": 236,
+     "parts_unique": 8,
+     "burst_min": 1.66757922537,
+     "disc_life_curve_min_h": 29252117.9226,
+     "disc_life_margin": 1170.0847169,
+     "Dtip": 0.606150249692,
+     "f": 87.9406469165,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.354363365729,
+      "d_rel": 1.57264160361e-07,
+      "x_ngv_W1": 0.0430522578185,
+      "x_bypass_W1": 0.02955
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 14,
+     "rank_nocorr": 14
+    },
+    {
+     "id": "turb2-1084",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.853968526236,
+     "eta_eq": 0.846197467805,
+     "corrections": {
+      "tubercles": -0.00413315035874,
+      "turb_bow": -0.00143903293272,
+      "turb_vortex": -2.61834749826e-06
+     },
+     "corr_sum": -0.00557480163896,
+     "eta_t_frame3_basis": 0.840622666166,
+     "Wf": 0.353410462109,
+     "x_cool_total": 0.0763358165175,
+     "x_ngv": [
+      0.0437275824586,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0126082340589,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 73.7973212458,
+     "eff_cycle_file": 0.315033839561,
+     "eff_cycle_recalc": 0.31503383956,
+     "P_t_kW": 15749.800745,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5177.50953758,
+     "P_el_kW": 4957.05118147,
+     "eff_shaft": 0.2928269222,
+     "eff_el": 0.280358351853,
+     "eff_shaft_nocorr": 0.297246609616,
+     "eff_el_nocorr": 0.284589848978,
+     "check_nocorr_two_ways_pp": -5.60068211808e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.5033839561,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.6198944244,
+       "d_pp": -0.883489531678
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.7246609616,
+       "d_pp": -0.895233462863
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.4589848978,
+       "d_pp": -1.26567606374
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.0358351853,
+       "d_pp": -0.423149712496
+      }
+     ],
+     "mass_kg": 165.72460132,
+     "parts": 164,
+     "parts_unique": 8,
+     "burst_min": 1.56496579031,
+     "disc_life_curve_min_h": 2064164539.08,
+     "disc_life_margin": 82566.5815632,
+     "Dtip": 0.634000695803,
+     "f": 88.2002050627,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.353410517651,
+      "d_rel": 1.57158757563e-07,
+      "x_ngv_W1": 0.0430716687217,
+      "x_bypass_W1": 0.032119110548
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 15,
+     "rank_nocorr": 15
+    },
+    {
+     "id": "turb2-0695",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.852951445042,
+     "eta_eq": 0.848585056318,
+     "corrections": {
+      "tubercles": -0.00275180410048,
+      "turb_bow": 0.0035007623825,
+      "turb_vortex": -0.00451691017929
+     },
+     "corr_sum": -0.00376795189727,
+     "eta_t_frame3_basis": 0.844817104421,
+     "Wf": 0.358010483235,
+     "x_cool_total": 0.0636474676633,
+     "x_ngv": [
+      0.0436308884576,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0200165792057,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 55.6267322873,
+     "eff_cycle_file": 0.312867544227,
+     "eff_cycle_recalc": 0.312867544227,
+     "P_t_kW": 15809.2097834,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5236.3244856,
+     "P_el_kW": 5013.361789,
+     "eff_shaft": 0.292348119394,
+     "eff_el": 0.27989993647,
+     "eff_shaft_nocorr": 0.295290044383,
+     "eff_el_nocorr": 0.282716594293,
+     "check_nocorr_two_ways_pp": -3.11072237968e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.2867544227,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.4146167109,
+       "d_pp": -0.872137711802
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.5290044383,
+       "d_pp": -0.885612272632
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.2716594293,
+       "d_pp": -1.25734500898
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.989993647,
+       "d_pp": -0.281665782271
+      }
+     ],
+     "mass_kg": 155.787380901,
+     "parts": 160,
+     "parts_unique": 7,
+     "burst_min": 1.86804156588,
+     "disc_life_curve_min_h": 88659.0316036,
+     "disc_life_margin": 3.54636126414,
+     "Dtip": 0.602411177218,
+     "f": 89.4650281519,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.35801053968,
+      "d_rel": 1.57663260003e-07,
+      "x_ngv_W1": 0.0429764251307,
+      "x_bypass_W1": 0.0197163305176
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 16,
+     "rank_nocorr": 16
+    },
+    {
+     "id": "turb2-0689",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.851559499443,
+     "eta_eq": 0.840497480632,
+     "corrections": {
+      "turb_bow": 0.00387280305601,
+      "turb_vortex": -0.00255647327647
+     },
+     "corr_sum": 0.00131632977954,
+     "eta_t_frame3_basis": 0.841813810412,
+     "Wf": 0.356376604054,
+     "x_cool_total": 0.0681534195615,
+     "x_ngv": [
+      0.0436644168269,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0244890027346,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 63.6739473817,
+     "eff_cycle_file": 0.30788498855,
+     "eff_cycle_recalc": 0.30788498855,
+     "P_t_kW": 15766.7033798,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5194.24314604,
+     "P_el_kW": 4973.07227288,
+     "eff_shaft": 0.291328241524,
+     "eff_el": 0.278923484999,
+     "eff_shaft_nocorr": 0.290291070764,
+     "eff_el_nocorr": 0.27793047697,
+     "check_nocorr_two_ways_pp": 2.64461892385e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.788498855,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.912362655,
+       "d_pp": -0.876136199953
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.0291070764,
+       "d_pp": -0.883255578691
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.793047697,
+       "d_pp": -1.23605937931
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.8923484999,
+       "d_pp": 0.0993008028986
+      }
+     ],
+     "mass_kg": 159.063189961,
+     "parts": 106,
+     "parts_unique": 7,
+     "burst_min": 1.65772821084,
+     "disc_life_curve_min_h": 112360.011405,
+     "disc_life_margin": 4.4944004562,
+     "Dtip": 0.606447593063,
+     "f": 88.9753448806,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.356376660178,
+      "d_rel": 1.57486198971e-07,
+      "x_ngv_W1": 0.0430094505745,
+      "x_bypass_W1": 0.0241216676936
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 17,
+     "rank_nocorr": 17
+    },
+    {
+     "id": "turb2-0565",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.847435279562,
+     "eta_eq": 0.833572454181,
+     "corrections": {
+      "turb_bow": 0.00397192783241,
+      "turb_vortex": -0.00184393544251
+     },
+     "corr_sum": 0.0021279923899,
+     "eta_t_frame3_basis": 0.835700446571,
+     "Wf": 0.354374346807,
+     "x_cool_total": 0.0736720361479,
+     "x_ngv": [
+      0.0437022472401,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0299697889078,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 99.3470002047,
+     "eff_cycle_file": 0.304072411379,
+     "eff_cycle_recalc": 0.304072411379,
+     "P_t_kW": 15679.8731606,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5108.28122904,
+     "P_el_kW": 4890.7706143,
+     "eff_shaft": 0.288125714752,
+     "eff_el": 0.275857321818,
+     "eff_shaft_nocorr": 0.286434607503,
+     "eff_el_nocorr": 0.274238221915,
+     "check_nocorr_two_ways_pp": 4.38147877979e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.4072411379,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.5261546641,
+       "d_pp": -0.881086473766
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.6434607503,
+       "d_pp": -0.882693913851
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.4238221915,
+       "d_pp": -1.21963855875
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.5857321818,
+       "d_pp": 0.161909990252
+      }
+     ],
+     "mass_kg": 147.261799124,
+     "parts": 123,
+     "parts_unique": 6,
+     "burst_min": 1.48425876358,
+     "disc_life_curve_min_h": 7445612343.86,
+     "disc_life_margin": 297824.493754,
+     "Dtip": 0.642979385985,
+     "f": 88.3049759205,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.354374402539,
+      "d_rel": 1.57269039125e-07,
+      "x_ngv_W1": 0.0430467135315,
+      "x_bypass_W1": 0.0295202420742
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 18,
+     "rank_nocorr": 22
+    },
+    {
+     "id": "turb2-0932",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.845744897457,
+     "eta_eq": 0.834110472906,
+     "corrections": {
+      "tubercles": -0.00306066740456,
+      "turb_bow": 0.00375147266736,
+      "turb_vortex": -0.000823630599607
+     },
+     "corr_sum": -0.000132825336807,
+     "eta_t_frame3_basis": 0.833977647569,
+     "Wf": 0.35436331,
+     "x_cool_total": 0.0737078759579,
+     "x_ngv": [
+      0.0437078759579,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.01,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 82.2458308731,
+     "eff_cycle_file": 0.304514118225,
+     "eff_cycle_recalc": 0.304514118225,
+     "P_t_kW": 15655.3612796,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5084.01446685,
+     "P_el_kW": 4867.53713085,
+     "eff_shaft": 0.286765911929,
+     "eff_el": 0.274555419399,
+     "eff_shaft_nocorr": 0.286871442648,
+     "eff_el_nocorr": 0.27465645662,
+     "check_nocorr_two_ways_pp": 4.2820929802e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.4514118225,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.5702979069,
+       "d_pp": -0.881113915608
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.6871442648,
+       "d_pp": -0.883153642128
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.465645662,
+       "d_pp": -1.22149860279
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.4555419399,
+       "d_pp": -0.0101037220734
+      }
+     ],
+     "mass_kg": 174.612226333,
+     "parts": 138,
+     "parts_unique": 6,
+     "burst_min": 1.4835710894,
+     "disc_life_curve_min_h": 394862687.225,
+     "disc_life_margin": 15794.507489,
+     "Dtip": 0.635726703358,
+     "f": 86.9515837648,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.354363365729,
+      "d_rel": 1.57264160361e-07,
+      "x_ngv_W1": 0.0430522578185,
+      "x_bypass_W1": 0.02955
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 19,
+     "rank_nocorr": 20
+    },
+    {
+     "id": "turb2-0674",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.844479140771,
+     "eta_eq": 0.837005552636,
+     "corrections": {
+      "tubercles": -0.00341452319669,
+      "turb_bow": 0.0039790138521,
+      "turb_vortex": -0.00489315516936
+     },
+     "corr_sum": -0.00432866451395,
+     "eta_t_frame3_basis": 0.832676888122,
+     "Wf": 0.354433178292,
+     "x_cool_total": 0.0735181165581,
+     "x_ngv": [
+      0.0437093672931,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.029808749265,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 77.5915845359,
+     "eff_cycle_file": 0.306777028674,
+     "eff_cycle_recalc": 0.306777028674,
+     "P_t_kW": 15636.8122659,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5065.65094321,
+     "P_el_kW": 4849.95552604,
+     "eff_shaft": 0.285673784806,
+     "eff_el": 0.273509795049,
+     "eff_shaft_nocorr": 0.289114601557,
+     "eff_el_nocorr": 0.276804101823,
+     "check_nocorr_two_ways_pp": -1.21973481315e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.6777028674,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.7967626429,
+       "d_pp": -0.880940224465
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.9114601557,
+       "d_pp": -0.885302487196
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.6804101823,
+       "d_pp": -1.23104997343
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.3509795049,
+       "d_pp": -0.329430677378
+      }
+     ],
+     "mass_kg": 162.200114092,
+     "parts": 118,
+     "parts_unique": 7,
+     "burst_min": 1.86308023514,
+     "disc_life_curve_min_h": 69445.8111807,
+     "disc_life_margin": 2.77783244723,
+     "Dtip": 0.600060231624,
+     "f": 88.3126114808,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.354433234034,
+      "d_rel": 1.57270346968e-07,
+      "x_ngv_W1": 0.0430537267837,
+      "x_bypass_W1": 0.029361618026
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 20,
+     "rank_nocorr": 18
+    },
+    {
+     "id": "turb2-1081",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.844506699399,
+     "eta_eq": 0.827636942996,
+     "corrections": {
+      "tubercles": -0.00205613093692,
+      "turb_bow": 0.00152974072412,
+      "turb_vortex": -0.00349418178775
+     },
+     "corr_sum": -0.00402057200055,
+     "eta_t_frame3_basis": 0.823616370995,
+     "Wf": 0.34597230532,
+     "x_cool_total": 0.0968734560783,
+     "x_ngv": [
+      0.043904727913,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0329687281653,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 124.820676893,
+     "eff_cycle_file": 0.306560380667,
+     "eff_cycle_recalc": 0.306560380667,
+     "P_t_kW": 15507.246597,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4937.38093106,
+     "P_el_kW": 4727.14725102,
+     "eff_shaft": 0.285249437774,
+     "eff_el": 0.273103516713,
+     "eff_shaft_nocorr": 0.288543202625,
+     "eff_el_nocorr": 0.276257033058,
+     "check_nocorr_two_ways_pp": 5.15530618195e-13,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.6560380667,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.7535541429,
+       "d_pp": -0.902483923818
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.8543202625,
+       "d_pp": -0.899233880348
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.6257033058,
+       "d_pp": -1.22861695678
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.3103516713,
+       "d_pp": -0.315351634411
+      }
+     ],
+     "mass_kg": 158.110543209,
+     "parts": 136,
+     "parts_unique": 8,
+     "burst_min": 1.49126421648,
+     "disc_life_curve_min_h": 61923342.6549,
+     "disc_life_margin": 2476.9337062,
+     "Dtip": 0.620025177758,
+     "f": 87.6543197589,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.345972359398,
+      "d_rel": 1.56306473764e-07,
+      "x_ngv_W1": 0.0432461569943,
+      "x_bypass_W1": 0.0521741972428
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 21,
+     "rank_nocorr": 19
+    },
+    {
+     "id": "turb2-1087",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.84390382206,
+     "eta_eq": 0.827880640136,
+     "corrections": {
+      "turb_bow": -0.000528811154864,
+      "turb_vortex": -0.0014842305078
+     },
+     "corr_sum": -0.00201304166266,
+     "eta_t_frame3_basis": 0.825867598473,
+     "Wf": 0.348491268293,
+     "x_cool_total": 0.0899165906102,
+     "x_ngv": [
+      0.0438430291136,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0260735614966,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 98.706107389,
+     "eff_cycle_file": 0.304544426319,
+     "eff_cycle_recalc": 0.304544426319,
+     "P_t_kW": 15539.52673,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4969.33826267,
+     "P_el_kW": 4757.74383944,
+     "eff_shaft": 0.285020538502,
+     "eff_el": 0.272884363972,
+     "eff_shaft_nocorr": 0.286655480721,
+     "eff_el_nocorr": 0.274449690352,
+     "check_nocorr_two_ways_pp": 3.13198137425e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.4544426319,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.5584820382,
+       "d_pp": -0.895960593663
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.6655480721,
+       "d_pp": -0.892933966152
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.4449690352,
+       "d_pp": -1.22057903691
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.2884363972,
+       "d_pp": -0.156532637963
+      }
+     ],
+     "mass_kg": 176.330234156,
+     "parts": 124,
+     "parts_unique": 8,
+     "burst_min": 1.67349620468,
+     "disc_life_curve_min_h": 7416293396.0,
+     "disc_life_margin": 296651.73584,
+     "Dtip": 0.617628168044,
+     "f": 87.5054502195,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.348491322867,
+      "d_rel": 1.56599825551e-07,
+      "x_ngv_W1": 0.0431853836769,
+      "x_bypass_W1": 0.0453824580742
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 22,
+     "rank_nocorr": 21
+    },
+    {
+     "id": "turb2-0970",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.841108054502,
+     "eta_eq": 0.828144541695,
+     "corrections": {
+      "turb_bow": 0.00265736094876,
+      "turb_vortex": -0.00122972449286
+     },
+     "corr_sum": 0.0014276364559,
+     "eta_t_frame3_basis": 0.829572178151,
+     "Wf": 0.35436331,
+     "x_cool_total": 0.0737078759579,
+     "x_ngv": [
+      0.0437078759579,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.01,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 68.3070638596,
+     "eff_cycle_file": 0.299710829204,
+     "eff_cycle_recalc": 0.299710829204,
+     "P_t_kW": 15592.5145185,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5021.79617335,
+     "P_el_kW": 4807.96809229,
+     "eff_shaft": 0.283256463679,
+     "eff_el": 0.271195403456,
+     "eff_shaft_nocorr": 0.282116186517,
+     "eff_el_nocorr": 0.270103679295,
+     "check_nocorr_two_ways_pp": 1.65660715146e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.9710829204,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.0899690048,
+       "d_pp": -0.881113915635
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.2116186517,
+       "d_pp": -0.878350353106
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.0103679295,
+       "d_pp": -1.20125072219
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.1195403456,
+       "d_pp": 0.109172416098
+      }
+     ],
+     "mass_kg": 162.114907693,
+     "parts": 132,
+     "parts_unique": 6,
+     "burst_min": 1.67729246635,
+     "disc_life_curve_min_h": 543951100.013,
+     "disc_life_margin": 21758.0440005,
+     "Dtip": 0.65164875635,
+     "f": 87.3017448062,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.354363365729,
+      "d_rel": 1.57264160361e-07,
+      "x_ngv_W1": 0.0430522578185,
+      "x_bypass_W1": 0.02955
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 23,
+     "rank_nocorr": 24
+    },
+    {
+     "id": "turb2-1012",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.838651221644,
+     "eta_eq": 0.824105882174,
+     "corrections": {
+      "tubercles": -0.00172127865417,
+      "turb_bow": 0.00335379461306,
+      "turb_vortex": -0.000610056810465
+     },
+     "corr_sum": 0.00102245914843,
+     "eta_t_frame3_basis": 0.825128341322,
+     "Wf": 0.352380004955,
+     "x_cool_total": 0.0791687070371,
+     "x_ngv": [
+      0.0437397987972,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.0154289082399,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 95.3390849165,
+     "eff_cycle_file": 0.298117531091,
+     "eff_cycle_recalc": 0.298117531091,
+     "P_t_kW": 15528.9297785,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4958.84728074,
+     "P_el_kW": 4747.69956352,
+     "eff_shaft": 0.281280077575,
+     "eff_el": 0.269303171872,
+     "eff_shaft_nocorr": 0.280456661888,
+     "eff_el_nocorr": 0.268514817225,
+     "check_nocorr_two_ways_pp": -1.49929059168e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.8117531091,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.9256800083,
+       "d_pp": -0.88607310078
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.0456661888,
+       "d_pp": -0.880013819483
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.8514817225,
+       "d_pp": -1.19418446632
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.9303171872,
+       "d_pp": 0.0788354646762
+      }
+     ],
+     "mass_kg": 169.065216697,
+     "parts": 168,
+     "parts_unique": 6,
+     "burst_min": 1.50114870731,
+     "disc_life_curve_min_h": 130655043.367,
+     "disc_life_margin": 5226.20173468,
+     "Dtip": 0.660315101594,
+     "f": 86.4717659439,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.352380060297,
+      "d_rel": 1.57052052252e-07,
+      "x_ngv_W1": 0.0430837018152,
+      "x_bypass_W1": 0.0348974746163
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 24,
+     "rank_nocorr": 27
+    },
+    {
+     "id": "turb2-0931",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.838447268883,
+     "eta_eq": 0.823635506618,
+     "corrections": {
+      "tubercles": -0.00108097705529,
+      "turb_bow": 0.00215580253332,
+      "turb_vortex": -0.00037333826429
+     },
+     "corr_sum": 0.00070148721374,
+     "eta_t_frame3_basis": 0.824336993832,
+     "Wf": 0.351820221865,
+     "x_cool_total": 0.0807178624485,
+     "x_ngv": [
+      0.0437566578849,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.0169612045637,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 100.362642277,
+     "eff_cycle_file": 0.298208625461,
+     "eff_cycle_recalc": 0.298208625461,
+     "P_t_kW": 15517.5810563,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4947.61204573,
+     "P_el_kW": 4736.94272482,
+     "eff_shaft": 0.281089315012,
+     "eff_el": 0.269120531979,
+     "eff_shaft_nocorr": 0.280523488373,
+     "eff_el_nocorr": 0.268578798238,
+     "check_nocorr_two_ways_pp": 2.77217289124e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.8208625461,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.9333796096,
+       "d_pp": -0.887482936519
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.0523488373,
+       "d_pp": -0.881030772238
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.8578798238,
+       "d_pp": -1.19446901349
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.9120531979,
+       "d_pp": 0.0541733740398
+      }
+     ],
+     "mass_kg": 161.022805081,
+     "parts": 138,
+     "parts_unique": 6,
+     "burst_min": 1.5545964452,
+     "disc_life_curve_min_h": 181838451.747,
+     "disc_life_margin": 7273.53806988,
+     "Dtip": 0.65081086213,
+     "f": 86.9231232704,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.351820277096,
+      "d_rel": 1.56986050381e-07,
+      "x_ngv_W1": 0.0431003080166,
+      "x_bypass_W1": 0.0364067864952
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 25,
+     "rank_nocorr": 26
+    },
+    {
+     "id": "turb2-0745",
+     "profile": "simple",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.836121927358,
+     "eta_eq": 0.823741664406,
+     "corrections": {
+      "turb_bow": 0.00301939977433,
+      "turb_vortex": -0.00329445347301
+     },
+     "corr_sum": -0.00027505369868,
+     "eta_t_frame3_basis": 0.823466610707,
+     "Wf": 0.35316574958,
+     "x_cool_total": 0.0770172129837,
+     "x_ngv": [
+      0.0437391264144,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0332780865693,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 84.4132349668,
+     "eff_cycle_file": 0.297158642469,
+     "eff_cycle_recalc": 0.297158642469,
+     "P_t_kW": 15505.0988832,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4935.25469442,
+     "P_el_kW": 4725.11154953,
+     "eff_shaft": 0.279319006619,
+     "eff_el": 0.267425603317,
+     "eff_shaft_nocorr": 0.279540022428,
+     "eff_el_nocorr": 0.267637208273,
+     "check_nocorr_two_ways_pp": 2.06212247278e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.7158642469,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.8317625354,
+       "d_pp": -0.884101711472
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 27.9540022428,
+       "d_pp": -0.877760292631
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.7637208273,
+       "d_pp": -1.1902814155
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.7425603317,
+       "d_pp": -0.0211604955849
+      }
+     ],
+     "mass_kg": 116.51971515,
+     "parts": 133,
+     "parts_unique": 7,
+     "burst_min": 1.63565959593,
+     "disc_life_curve_min_h": 279770.974379,
+     "disc_life_margin": 11.1908389752,
+     "Dtip": 0.584009301426,
+     "f": 89.1560031586,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.353165805072,
+      "d_rel": 1.57127697076e-07,
+      "x_ngv_W1": 0.0430830395182,
+      "x_bypass_W1": 0.0327789152708
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 26,
+     "rank_nocorr": 29
+    },
+    {
+     "id": "turb2-1057",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.835495471162,
+     "eta_eq": 0.824330628099,
+     "corrections": {
+      "tubercles": -0.00275180410048,
+      "turb_bow": 0.00351107180508,
+      "turb_vortex": -0.00458381293347
+     },
+     "corr_sum": -0.00382454522887,
+     "eta_t_frame3_basis": 0.82050608287,
+     "Wf": 0.35104940615,
+     "x_cool_total": 0.0828541940889,
+     "x_ngv": [
+      0.043783032815,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0190711612739,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 78.142002099,
+     "eff_cycle_file": 0.299431015289,
+     "eff_cycle_recalc": 0.299431015289,
+     "P_t_kW": 15462.5957374,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4893.17657999,
+     "P_el_kW": 4684.82512121,
+     "eff_shaft": 0.278607076318,
+     "eff_el": 0.266743987008,
+     "eff_shaft_nocorr": 0.281701370122,
+     "eff_el_nocorr": 0.269706525782,
+     "check_nocorr_two_ways_pp": -1.2234551372e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.9431015289,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.0536699043,
+       "d_pp": -0.889431624644
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.1701370122,
+       "d_pp": -0.883532892103
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.9706525782,
+       "d_pp": -1.19948443398
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.6743987008,
+       "d_pp": -0.296253877369
+      }
+     ],
+     "mass_kg": 146.19319722,
+     "parts": 208,
+     "parts_unique": 8,
+     "burst_min": 1.89651244768,
+     "disc_life_curve_min_h": 3427676122.06,
+     "disc_life_margin": 137107.044882,
+     "Dtip": 0.596607824125,
+     "f": 88.1454244735,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.351049461227,
+      "d_rel": 1.56891399872e-07,
+      "x_ngv_W1": 0.0431262873228,
+      "x_bypass_W1": 0.0384850938548
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 27,
+     "rank_nocorr": 25
+    },
+    {
+     "id": "turb2-0975",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.834730505364,
+     "eta_eq": 0.821023844282,
+     "corrections": {
+      "turb_bow": 0.000189714334877,
+      "turb_vortex": -0.000954804940897
+     },
+     "corr_sum": -0.00076509060602,
+     "eta_t_frame3_basis": 0.820258753676,
+     "Wf": 0.351371968886,
+     "x_cool_total": 0.0819548424306,
+     "x_ngv": [
+      0.0437666333292,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.0181882091014,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 94.6685226778,
+     "eff_cycle_file": 0.29645695313,
+     "eff_cycle_recalc": 0.29645695313,
+     "P_t_kW": 15459.0394651,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4889.65587045,
+     "P_el_kW": 4681.45432349,
+     "eff_shaft": 0.278151034736,
+     "eff_el": 0.266307363677,
+     "eff_shaft_nocorr": 0.278770575759,
+     "eff_el_nocorr": 0.266900524643,
+     "check_nocorr_two_ways_pp": 3.28770350944e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.645695313,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.7570801949,
+       "d_pp": -0.888615118091
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 27.8770575759,
+       "d_pp": -0.880022618988
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.6900524643,
+       "d_pp": -1.18700511158
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.6307363677,
+       "d_pp": -0.0593160966056
+      }
+     ],
+     "mass_kg": 156.039587611,
+     "parts": 129,
+     "parts_unique": 6,
+     "burst_min": 1.54997551179,
+     "disc_life_curve_min_h": 2042356212.26,
+     "disc_life_margin": 81694.2484904,
+     "Dtip": 0.647488892948,
+     "f": 86.7283650377,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.351372024029,
+      "d_rel": 1.5693634059e-07,
+      "x_ngv_W1": 0.0431101338293,
+      "x_bypass_W1": 0.0376153859649
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 28,
+     "rank_nocorr": 30
+    },
+    {
+     "id": "turb2-1024",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.834801907503,
+     "eta_eq": 0.827278435163,
+     "corrections": {
+      "tubercles": -0.00435501665775,
+      "turb_bow": -0.000840601230517,
+      "turb_vortex": -0.00479460890982
+     },
+     "corr_sum": -0.00999022679809,
+     "eta_t_frame3_basis": 0.817288208365,
+     "Wf": 0.348923768345,
+     "x_cool_total": 0.08872403274,
+     "x_ngv": [
+      0.0438343552351,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0248896775049,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 125.356835998,
+     "eff_cycle_file": 0.303673511764,
+     "eff_cycle_recalc": 0.303673511764,
+     "P_t_kW": 15416.310239,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4847.35393665,
+     "P_el_kW": 4640.95360602,
+     "eff_shaft": 0.277679407812,
+     "eff_el": 0.265855818628,
+     "eff_shaft_nocorr": 0.285811674216,
+     "eff_el_nocorr": 0.273641813128,
+     "check_nocorr_two_ways_pp": 2.61113600741e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.3673511764,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.4725011491,
+       "d_pp": -0.894850027297
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.5811674216,
+       "d_pp": -0.891333727517
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.3641813128,
+       "d_pp": -1.21698610881
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.5855818628,
+       "d_pp": -0.778599449997
+      }
+     ],
+     "mass_kg": 182.083424944,
+     "parts": 208,
+     "parts_unique": 8,
+     "burst_min": 1.74091848681,
+     "disc_life_curve_min_h": 15278847527.9,
+     "disc_life_margin": 611153.901116,
+     "Dtip": 0.577756381145,
+     "f": 86.598530636,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.348923823003,
+      "d_rel": 1.56646999594e-07,
+      "x_ngv_W1": 0.0431768399066,
+      "x_bypass_W1": 0.0442163323423
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 29,
+     "rank_nocorr": 23
+    },
+    {
+     "id": "turb2-1061",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.833788773772,
+     "eta_eq": 0.819030182069,
+     "corrections": {
+      "turb_bow": 0.00150888160129,
+      "turb_vortex": -0.00452289529209
+     },
+     "corr_sum": -0.0030140136908,
+     "eta_t_frame3_basis": 0.816016168378,
+     "Wf": 0.348243852632,
+     "x_cool_total": 0.0906027719075,
+     "x_ngv": [
+      0.0438519586062,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0267508133014,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 114.968683019,
+     "eff_cycle_file": 0.29747454522,
+     "eff_cycle_recalc": 0.29747454522,
+     "P_t_kW": 15397.9720147,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4829.19909455,
+     "P_el_kW": 4623.57179711,
+     "eff_shaft": 0.277179526708,
+     "eff_el": 0.26537722246,
+     "eff_shaft_nocorr": 0.279645752619,
+     "eff_el_nocorr": 0.267738436473,
+     "check_nocorr_two_ways_pp": 3.73042207125e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.747454522,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.8508573782,
+       "d_pp": -0.896597143824
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 27.9645752619,
+       "d_pp": -0.886282116229
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.7738436473,
+       "d_pp": -1.19073161465
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.537722246,
+       "d_pp": -0.236121401263
+      }
+     ],
+     "mass_kg": 155.603244691,
+     "parts": 136,
+     "parts_unique": 8,
+     "burst_min": 1.54347875778,
+     "disc_life_curve_min_h": 540596606.182,
+     "disc_life_margin": 21623.8642473,
+     "Dtip": 0.585945795848,
+     "f": 86.9938674534,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.348243907156,
+      "d_rel": 1.56568672249e-07,
+      "x_ngv_W1": 0.0431941792271,
+      "x_bypass_W1": 0.0460495511019
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 30,
+     "rank_nocorr": 28
+    },
+    {
+     "id": "turb2-1066",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.826190946646,
+     "eta_eq": 0.81250520845,
+     "corrections": {
+      "turb_bow": -0.000375260706144,
+      "turb_vortex": -0.00507
+     },
+     "corr_sum": -0.00544526070614,
+     "eta_t_frame3_basis": 0.807059947744,
+     "Wf": 0.346615001574,
+     "x_cool_total": 0.0950974994706,
+     "x_ngv": [
+      0.0438880261378,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0312094733328,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 105.856570651,
+     "eff_cycle_file": 0.2934481481,
+     "eff_cycle_recalc": 0.2934481481,
+     "P_t_kW": 15268.5025259,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4701.02430066,
+     "P_el_kW": 4500.85468594,
+     "eff_shaft": 0.271090711948,
+     "eff_el": 0.259547669434,
+     "eff_shaft_nocorr": 0.27558981571,
+     "eff_el_nocorr": 0.263855201357,
+     "check_nocorr_two_ways_pp": 1.73579690621e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.34481481,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.444004279,
+       "d_pp": -0.900810531032
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 27.558981571,
+       "d_pp": -0.885022707931
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.3855201357,
+       "d_pp": -1.17346143529
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 25.9547669434,
+       "d_pp": -0.430753192372
+      }
+     ],
+     "mass_kg": 143.479210555,
+     "parts": 144,
+     "parts_unique": 8,
+     "burst_min": 1.49025823269,
+     "disc_life_curve_min_h": 254603510.702,
+     "disc_life_margin": 10184.1404281,
+     "Dtip": 0.597797246016,
+     "f": 86.8116624625,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.346615055778,
+      "d_rel": 1.56380054461e-07,
+      "x_ngv_W1": 0.0432297057457,
+      "x_bypass_W1": 0.0504413312328
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 31,
+     "rank_nocorr": 31
+    },
+    {
+     "id": "turb2-1128",
+     "profile": "simple",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.818869468981,
+     "eta_eq": 0.807573586882,
+     "corrections": {
+      "tubercles": -0.005,
+      "turb_bow": 0.00376129956737,
+      "turb_vortex": -0.00505893399597
+     },
+     "corr_sum": -0.0062976344286,
+     "eta_t_frame3_basis": 0.801275952453,
+     "Wf": 0.347750329627,
+     "x_cool_total": 0.0919636099525,
+     "x_ngv": [
+      0.043861874303,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0281017356495,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 97.3820382198,
+     "eff_cycle_file": 0.28838823247,
+     "eff_cycle_recalc": 0.28838823247,
+     "P_t_kW": 15184.4925217,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4617.85439644,
+     "P_el_kW": 4421.22615624,
+     "eff_shaft": 0.26542521758,
+     "eff_el": 0.254123411815,
+     "eff_shaft_nocorr": 0.270629222315,
+     "eff_el_nocorr": 0.259105830029,
+     "check_nocorr_two_ways_pp": 7.79142150797e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 28.838823247,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 27.9409536635,
+       "d_pp": -0.897869583531
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 27.0629222315,
+       "d_pp": -0.878031431965
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 25.9105830029,
+       "d_pp": -1.15233922862
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 25.4123411815,
+       "d_pp": -0.498241821347
+      }
+     ],
+     "mass_kg": 129.769408991,
+     "parts": 184,
+     "parts_unique": 8,
+     "burst_min": 1.71873098963,
+     "disc_life_curve_min_h": 860782809.175,
+     "disc_life_margin": 34431.312367,
+     "Dtip": 0.591573458942,
+     "f": 86.753957316,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.347750384054,
+      "d_rel": 1.56513088045e-07,
+      "x_ngv_W1": 0.0432039461885,
+      "x_bypass_W1": 0.0473802096148
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 32,
+     "rank_nocorr": 32
+    }
+   ]
+  },
+  "full": {
+   "ranking": [
+    {
+     "rank": 1,
+     "id": "turb2full-0655",
+     "route": "print",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 31.1317571717,
+     "eff_el_nocorr_pct": 31.2219358721,
+     "eff_cycle_pct": 34.4117955192,
+     "mass_kg": 228.944831413,
+     "parts": 4,
+     "disc_life_margin": 1.24612704478,
+     "burst_min": 1.62280960394
+    },
+    {
+     "rank": 2,
+     "id": "turb2full-0656",
+     "route": "print",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 30.5918438384,
+     "eff_el_nocorr_pct": 30.8771885082,
+     "eff_cycle_pct": 34.0271045043,
+     "mass_kg": 170.628973769,
+     "parts": 4,
+     "disc_life_margin": 1.01797543306,
+     "burst_min": 1.66755253717
+    },
+    {
+     "rank": 3,
+     "id": "turb2full-0650",
+     "route": "print",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 30.468498849,
+     "eff_el_nocorr_pct": 30.5733527512,
+     "eff_cycle_pct": 33.72703517,
+     "mass_kg": 202.630955765,
+     "parts": 4,
+     "disc_life_margin": 9.9970429164,
+     "burst_min": 1.47808536518
+    },
+    {
+     "rank": 4,
+     "id": "turb2full-0765",
+     "route": "print",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 29.5955878666,
+     "eff_el_nocorr_pct": 29.8915858807,
+     "eff_cycle_pct": 33.022712058,
+     "mass_kg": 159.669712752,
+     "parts": 4,
+     "disc_life_margin": 4.15398638968,
+     "burst_min": 1.9648539017
+    },
+    {
+     "rank": 5,
+     "id": "turb2full-0726",
+     "route": "print",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 29.3948760165,
+     "eff_el_nocorr_pct": 30.1581599822,
+     "eff_cycle_pct": 33.286436418,
+     "mass_kg": 214.818916499,
+     "parts": 4,
+     "disc_life_margin": 1.20964786493,
+     "burst_min": 1.68786089757
+    },
+    {
+     "rank": 6,
+     "id": "turb2full-1040",
+     "route": "print",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 29.2424220031,
+     "eff_el_nocorr_pct": 29.1967410561,
+     "eff_cycle_pct": 32.304301339,
+     "mass_kg": 149.006647297,
+     "parts": 4,
+     "disc_life_margin": 7.49280294804,
+     "burst_min": 1.73221214985
+    },
+    {
+     "rank": 7,
+     "id": "turb2full-0522",
+     "route": "print",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 29.2277533845,
+     "eff_el_nocorr_pct": 29.6216311886,
+     "eff_cycle_pct": 32.6962402968,
+     "mass_kg": 164.478538723,
+     "parts": 3,
+     "disc_life_margin": 2.20337055279,
+     "burst_min": 1.70459455669
+    },
+    {
+     "rank": 8,
+     "id": "turb2full-0643",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 28.8902840501,
+     "eff_el_nocorr_pct": 29.5738573891,
+     "eff_cycle_pct": 32.6541360271,
+     "mass_kg": 195.418510271,
+     "parts": 236,
+     "disc_life_margin": 35149.3099841,
+     "burst_min": 1.78414245009
+    },
+    {
+     "rank": 9,
+     "id": "turb2full-0524",
+     "route": "print",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 28.8126587281,
+     "eff_el_nocorr_pct": 29.004779812,
+     "eff_cycle_pct": 32.067494031,
+     "mass_kg": 144.245786491,
+     "parts": 3,
+     "disc_life_margin": 18.5361971187,
+     "burst_min": 1.65497786779
+    },
+    {
+     "rank": 10,
+     "id": "turb2full-0752",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 28.7756602836,
+     "eff_el_nocorr_pct": 28.9572742188,
+     "eff_cycle_pct": 32.0059993227,
+     "mass_kg": 200.580636577,
+     "parts": 180,
+     "disc_life_margin": 5164.63727936,
+     "burst_min": 1.89598468826
+    },
+    {
+     "rank": 11,
+     "id": "turb2full-0766",
+     "route": "print",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 28.6895051035,
+     "eff_el_nocorr_pct": 29.1028423374,
+     "eff_cycle_pct": 32.1921479413,
+     "mass_kg": 167.312274226,
+     "parts": 4,
+     "disc_life_margin": 10.0398332974,
+     "burst_min": 1.80887114966
+    },
+    {
+     "rank": 12,
+     "id": "turb2full-1070",
+     "route": "print",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 28.6846741465,
+     "eff_el_nocorr_pct": 28.6361078686,
+     "eff_cycle_pct": 31.7137762613,
+     "mass_kg": 214.555254794,
+     "parts": 4,
+     "disc_life_margin": 1.72380191718,
+     "burst_min": 1.45249156767
+    },
+    {
+     "rank": 13,
+     "id": "turb2full-0653",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 28.6231110721,
+     "eff_el_nocorr_pct": 28.3542052795,
+     "eff_cycle_pct": 31.3817045701,
+     "mass_kg": 189.443616768,
+     "parts": 144,
+     "disc_life_margin": 14289.3397476,
+     "burst_min": 1.52680114532
+    },
+    {
+     "rank": 14,
+     "id": "turb2full-0703",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 28.3685523994,
+     "eff_el_nocorr_pct": 28.8286181793,
+     "eff_cycle_pct": 31.888461016,
+     "mass_kg": 171.820582744,
+     "parts": 212,
+     "disc_life_margin": 42220.297582,
+     "burst_min": 1.65439633688
+    },
+    {
+     "rank": 15,
+     "id": "turb2full-1053",
+     "route": "print",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 28.3585715565,
+     "eff_el_nocorr_pct": 28.3628913316,
+     "eff_cycle_pct": 31.4213135957,
+     "mass_kg": 180.467017392,
+     "parts": 4,
+     "disc_life_margin": 3.20035625286,
+     "burst_min": 1.58163697932
+    },
+    {
+     "rank": 16,
+     "id": "turb2full-0995",
+     "route": "print",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 27.9351284864,
+     "eff_el_nocorr_pct": 27.7257394136,
+     "eff_cycle_pct": 30.7299541658,
+     "mass_kg": 146.247761483,
+     "parts": 3,
+     "disc_life_margin": 2.20919931936,
+     "burst_min": 1.57106561129
+    },
+    {
+     "rank": 17,
+     "id": "turb2full-0588",
+     "route": "cast",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 27.796960933,
+     "eff_el_nocorr_pct": 28.5377365497,
+     "eff_cycle_pct": 31.5552183704,
+     "mass_kg": 174.918927786,
+     "parts": 162,
+     "disc_life_margin": 463142.260268,
+     "burst_min": 1.57446964653
+    },
+    {
+     "rank": 18,
+     "id": "turb2full-1103",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 27.7833535267,
+     "eff_el_nocorr_pct": 27.8195156068,
+     "eff_cycle_pct": 30.8323457223,
+     "mass_kg": 186.131276487,
+     "parts": 192,
+     "disc_life_margin": 523.66678678,
+     "burst_min": 1.50477373276
+    },
+    {
+     "rank": 19,
+     "id": "turb2full-1031",
+     "route": "print",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 27.7475326904,
+     "eff_el_nocorr_pct": 27.8339508824,
+     "eff_cycle_pct": 30.86495525,
+     "mass_kg": 173.807434983,
+     "parts": 4,
+     "disc_life_margin": 2.08194504772,
+     "burst_min": 1.73200766705
+    },
+    {
+     "rank": 20,
+     "id": "turb2full-1110",
+     "route": "print",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 27.7128452273,
+     "eff_el_nocorr_pct": 27.8624734161,
+     "eff_cycle_pct": 30.8934379553,
+     "mass_kg": 189.428350947,
+     "parts": 4,
+     "disc_life_margin": 4.85008787624,
+     "burst_min": 1.46162963238
+    },
+    {
+     "rank": 21,
+     "id": "turb2full-1104",
+     "route": "print",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 27.6681061081,
+     "eff_el_nocorr_pct": 27.8994380854,
+     "eff_cycle_pct": 30.9870922528,
+     "mass_kg": 163.841989017,
+     "parts": 4,
+     "disc_life_margin": 213.791526765,
+     "burst_min": 1.69365592328
+    },
+    {
+     "rank": 22,
+     "id": "turb2full-0671",
+     "route": "cast",
+     "cls": "K",
+     "nst": 4,
+     "eff_el_pct": 27.4971211026,
+     "eff_el_nocorr_pct": 27.9724944509,
+     "eff_cycle_pct": 30.9824731885,
+     "mass_kg": 165.025293796,
+     "parts": 128,
+     "disc_life_margin": 201.890371113,
+     "burst_min": 1.68380177781
+    },
+    {
+     "rank": 23,
+     "id": "turb2full-1109",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 27.2424094091,
+     "eff_el_nocorr_pct": 27.7423747965,
+     "eff_cycle_pct": 30.7433676813,
+     "mass_kg": 177.121788418,
+     "parts": 236,
+     "disc_life_margin": 13918.7954638,
+     "burst_min": 1.76115090634
+    },
+    {
+     "rank": 24,
+     "id": "turb2full-1002",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 27.2235819197,
+     "eff_el_nocorr_pct": 27.1720566537,
+     "eff_cycle_pct": 30.1591225483,
+     "mass_kg": 175.819499249,
+     "parts": 138,
+     "disc_life_margin": 177666.401472,
+     "burst_min": 1.4567943584
+    },
+    {
+     "rank": 25,
+     "id": "turb2full-1017",
+     "route": "print",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 27.2034910342,
+     "eff_el_nocorr_pct": 27.2240578673,
+     "eff_cycle_pct": 30.2098797902,
+     "mass_kg": 153.981286872,
+     "parts": 3,
+     "disc_life_margin": 3.15748806063,
+     "burst_min": 1.5075845564
+    },
+    {
+     "rank": 26,
+     "id": "turb2full-1055",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 27.0966094348,
+     "eff_el_nocorr_pct": 27.6637633316,
+     "eff_cycle_pct": 30.6769910544,
+     "mass_kg": 166.345136104,
+     "parts": 152,
+     "disc_life_margin": 130999.586712,
+     "burst_min": 1.59504401687
+    },
+    {
+     "rank": 27,
+     "id": "turb2full-1000",
+     "route": "print",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 27.0075667613,
+     "eff_el_nocorr_pct": 26.9964381279,
+     "eff_cycle_pct": 29.9872378866,
+     "mass_kg": 143.346645895,
+     "parts": 3,
+     "disc_life_margin": 213.213069569,
+     "burst_min": 1.66969823471
+    },
+    {
+     "rank": 28,
+     "id": "turb2full-0545",
+     "route": "print",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 26.8994674883,
+     "eff_el_nocorr_pct": 27.5535459007,
+     "eff_cycle_pct": 30.5232924483,
+     "mass_kg": 126.260978883,
+     "parts": 3,
+     "disc_life_margin": 5.43940498552,
+     "burst_min": 1.65028856596
+    },
+    {
+     "rank": 29,
+     "id": "turb2full-0575",
+     "route": "cast",
+     "cls": "K",
+     "nst": 3,
+     "eff_el_pct": 26.3506926763,
+     "eff_el_nocorr_pct": 26.6437935139,
+     "eff_cycle_pct": 29.5738559803,
+     "mass_kg": 135.080263712,
+     "parts": 192,
+     "disc_life_margin": 866721.365652,
+     "burst_min": 1.82434881106
+    },
+    {
+     "rank": 30,
+     "id": "turb2full-0964",
+     "route": "print",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 26.2650135284,
+     "eff_el_nocorr_pct": 26.5889200275,
+     "eff_cycle_pct": 29.544573646,
+     "mass_kg": 130.607187068,
+     "parts": 3,
+     "disc_life_margin": 29.5987706418,
+     "burst_min": 1.64953902932
+    },
+    {
+     "rank": 31,
+     "id": "turb2full-1120",
+     "route": "cast",
+     "cls": "K2",
+     "nst": 4,
+     "eff_el_pct": 26.100808984,
+     "eff_el_nocorr_pct": 26.1053737611,
+     "eff_cycle_pct": 29.0552913369,
+     "mass_kg": 131.573995567,
+     "parts": 196,
+     "disc_life_margin": 3596634.27713,
+     "burst_min": 1.58780011359
+    },
+    {
+     "rank": 32,
+     "id": "turb2full-0903",
+     "route": "print",
+     "cls": "K2",
+     "nst": 3,
+     "eff_el_pct": 26.0602639514,
+     "eff_el_nocorr_pct": 26.5058324184,
+     "eff_cycle_pct": 29.4611234433,
+     "mass_kg": 120.878800656,
+     "parts": 3,
+     "disc_life_margin": 51.770899528,
+     "burst_min": 1.60937224831
+    }
+   ],
+   "variants": [
+    {
+     "id": "turb2full-0655",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 1,
+     "eta": 0.89674811228,
+     "eta_eq": 0.885001457766,
+     "corrections": {
+      "turb_bow": 0.00356082372031,
+      "turb_vortex": -0.00478740777547
+     },
+     "corr_sum": -0.00122658405516,
+     "eta_t_frame3_basis": 0.883774873711,
+     "Wf": 0.354987423875,
+     "x_cool_total": 0.0558233795729,
+     "x_ngv": [
+      0.0275317687932,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0282916107797,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 104.298901296,
+     "eff_cycle_file": 0.344117955192,
+     "eff_cycle_recalc": 0.344117955192,
+     "P_t_kW": 16353.2273496,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5774.90187611,
+     "P_el_kW": 5529.00655423,
+     "eff_shaft": 0.325163012802,
+     "eff_el": 0.311317571717,
+     "eff_shaft_nocorr": 0.326104905601,
+     "eff_el_nocorr": 0.312219358721,
+     "check_nocorr_two_ways_pp": 3.73148502097e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 34.4117955192,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 33.532230716,
+       "d_pp": -0.879564803213
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 32.6104905601,
+       "d_pp": -0.921740155857
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 31.2219358721,
+       "d_pp": -1.38855468805
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 31.1317571717,
+       "d_pp": -0.0901787003829
+      }
+     ],
+     "mass_kg": 228.944831413,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.62280960394,
+     "disc_life_curve_min_h": 31153.1761195,
+     "disc_life_margin": 1.24612704478,
+     "Dtip": 0.684153122024,
+     "f": 89.6204294538,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.354987484464,
+      "d_rel": 1.70678885469e-07,
+      "x_ngv_W1": 0.0271187922613,
+      "x_bypass_W1": 0.027867236618
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 1,
+     "rank_nocorr": 1
+    },
+    {
+     "id": "turb2full-0656",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 1,
+     "eta": 0.888898963193,
+     "eta_eq": 0.886383463546,
+     "corrections": {
+      "tubercles": -0.0013304768033,
+      "turb_bow": -0.00221708595204,
+      "turb_vortex": -0.000388710962669
+     },
+     "corr_sum": -0.00393627371801,
+     "eta_t_frame3_basis": 0.882447189828,
+     "Wf": 0.360119030823,
+     "x_cool_total": 0.0417287118643,
+     "x_ngv": [
+      0.0274838677756,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0142448440888,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 48.253987221,
+     "eff_cycle_file": 0.340271045043,
+     "eff_cycle_recalc": 0.340271045043,
+     "P_t_kW": 16334.9237758,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5756.78133801,
+     "P_el_kW": 5511.65758864,
+     "eff_shaft": 0.319523760089,
+     "eff_el": 0.305918438384,
+     "eff_shaft_nocorr": 0.32250411009,
+     "eff_el_nocorr": 0.308771885082,
+     "check_nocorr_two_ways_pp": -2.76048044423e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 34.0271045043,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 33.1600732815,
+       "d_pp": -0.867031222801
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 32.250411009,
+       "d_pp": -0.909662272488
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 30.8771885082,
+       "d_pp": -1.37322250076
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 30.5918438384,
+       "d_pp": -0.285344669801
+      }
+     ],
+     "mass_kg": 170.628973769,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.66755253717,
+     "disc_life_curve_min_h": 25449.3858266,
+     "disc_life_margin": 1.01797543306,
+     "Dtip": 0.671733379214,
+     "f": 91.6266829241,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.360119092429,
+      "d_rel": 1.71072032096e-07,
+      "x_ngv_W1": 0.027071609759,
+      "x_bypass_W1": 0.0140311714275
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 2,
+     "rank_nocorr": 2
+    },
+    {
+     "id": "turb2full-0650",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 1,
+     "eta": 0.887419465663,
+     "eta_eq": 0.876342104757,
+     "corrections": {
+      "tubercles": -0.00447662753279,
+      "turb_bow": 0.00324274412074,
+      "turb_vortex": -0.00018501881303
+     },
+     "corr_sum": -0.00141890222508,
+     "eta_t_frame3_basis": 0.874923202532,
+     "Wf": 0.355105551483,
+     "x_cool_total": 0.0554986214192,
+     "x_ngv": [
+      0.0275303617783,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0279682596409,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 110.158687838,
+     "eff_cycle_file": 0.3372703517,
+     "eff_cycle_recalc": 0.3372703517,
+     "P_t_kW": 16230.8507447,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5653.74903724,
+     "P_el_kW": 5413.01240324,
+     "eff_shaft": 0.318235454126,
+     "eff_el": 0.30468498849,
+     "eff_shaft_nocorr": 0.319330625548,
+     "eff_el_nocorr": 0.305733527512,
+     "check_nocorr_two_ways_pp": -3.73201649584e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 33.72703517,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 32.8477629583,
+       "d_pp": -0.879272211735
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 31.9330625548,
+       "d_pp": -0.914700403498
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 30.5733527512,
+       "d_pp": -1.35970980358
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 30.468498849,
+       "d_pp": -0.104853902219
+      }
+     ],
+     "mass_kg": 202.630955765,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.47808536518,
+     "disc_life_curve_min_h": 249926.07291,
+     "disc_life_margin": 9.9970429164,
+     "Dtip": 0.638824899097,
+     "f": 90.1537724731,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.355105612095,
+      "d_rel": 1.70688551515e-07,
+      "x_ngv_W1": 0.0271174063516,
+      "x_bypass_W1": 0.0275487357463
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 3,
+     "rank_nocorr": 3
+    },
+    {
+     "id": "turb2full-0765",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 1,
+     "eta": 0.875572708417,
+     "eta_eq": 0.863105737218,
+     "corrections": {
+      "tubercles": -0.00190413880914,
+      "turb_bow": 0.0029294680117,
+      "turb_vortex": -0.00495018865172
+     },
+     "corr_sum": -0.00392485944916,
+     "eta_t_frame3_basis": 0.859180877769,
+     "Wf": 0.351532154885,
+     "x_cool_total": 0.0653148388612,
+     "x_ngv": [
+      0.0275651074872,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.037749731374,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 103.919766992,
+     "eff_cycle_file": 0.33022712058,
+     "eff_cycle_recalc": 0.33022712058,
+     "P_t_kW": 16011.4153955,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5436.50804156,
+     "P_el_kW": 5205.02152915,
+     "eff_shaft": 0.309118128581,
+     "eff_el": 0.295955878666,
+     "eff_shaft_nocorr": 0.31220974996,
+     "eff_el_nocorr": 0.298915858807,
+     "check_nocorr_two_ways_pp": -3.45246071731e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 33.022712058,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 32.1345018635,
+       "d_pp": -0.888210194464
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 31.220974996,
+       "d_pp": -0.913526867523
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.8915858807,
+       "d_pp": -1.32938911533
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.5955878666,
+       "d_pp": -0.295998014093
+      }
+     ],
+     "mass_kg": 159.669712752,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.9648539017,
+     "disc_life_curve_min_h": 103849.659742,
+     "disc_life_margin": 4.15398638968,
+     "Dtip": 0.664783250427,
+     "f": 91.4650963697,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.351532214789,
+      "d_rel": 1.70407765454e-07,
+      "x_ngv_W1": 0.0271516308749,
+      "x_bypass_W1": 0.0371834854034
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 4,
+     "rank_nocorr": 5
+    },
+    {
+     "id": "turb2full-0726",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 1,
+     "eta": 0.872710717757,
+     "eta_eq": 0.871443492409,
+     "corrections": {
+      "tubercles": -0.00445126042119,
+      "turb_bow": -0.00075552525907,
+      "turb_vortex": -0.00507
+     },
+     "corr_sum": -0.0102767856803,
+     "eta_t_frame3_basis": 0.861166706729,
+     "Wf": 0.355724555956,
+     "x_cool_total": 0.0537991969293,
+     "x_ngv": [
+      0.0275253405218,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0262738564075,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 104.968535931,
+     "eff_cycle_file": 0.33286436418,
+     "eff_cycle_recalc": 0.33286436418,
+     "P_t_kW": 16039.2205763,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5464.03517049,
+     "P_el_kW": 5231.37655293,
+     "eff_shaft": 0.307021746114,
+     "eff_el": 0.293948760165,
+     "eff_shaft_nocorr": 0.314994046314,
+     "eff_el_nocorr": 0.301581599822,
+     "check_nocorr_two_ways_pp": 1.93191113107e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 33.286436418,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 32.4086942481,
+       "d_pp": -0.877742169897
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 31.4994046314,
+       "d_pp": -0.909289616678
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 30.1581599822,
+       "d_pp": -1.34124464921
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.3948760165,
+       "d_pp": -0.76328396576
+      }
+     ],
+     "mass_kg": 214.818916499,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.68786089757,
+     "disc_life_curve_min_h": 30241.1966233,
+     "disc_life_margin": 1.20964786493,
+     "Dtip": 0.630391944672,
+     "f": 88.6182341218,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.35572461669,
+      "d_rel": 1.70734253402e-07,
+      "x_ngv_W1": 0.027112460414,
+      "x_bypass_W1": 0.0258797485614
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 5,
+     "rank_nocorr": 4
+    },
+    {
+     "id": "turb2full-1040",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.870625211743,
+     "eta_eq": 0.850146871803,
+     "corrections": {
+      "tubercles": -0.00127977034105,
+      "turb_bow": 0.0039785633288,
+      "turb_vortex": -0.00210256441871
+     },
+     "corr_sum": 0.00059622856904,
+     "eta_t_frame3_basis": 0.850743100372,
+     "Wf": 0.348097210655,
+     "x_cool_total": 0.0747501203884,
+     "x_ngv": [
+      0.027597903459,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0271522169294,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 113.259495159,
+     "eff_cycle_file": 0.32304301339,
+     "eff_cycle_recalc": 0.32304301339,
+     "P_t_kW": 15892.8676302,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5319.1457539,
+     "P_el_kW": 5092.6565277,
+     "eff_shaft": 0.305429404056,
+     "eff_el": 0.292424220031,
+     "eff_shaft_nocorr": 0.304952278583,
+     "eff_el_nocorr": 0.291967410561,
+     "check_nocorr_two_ways_pp": 6.64343580148e-13,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.304301339,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.4073264881,
+       "d_pp": -0.896974850933
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.4952278583,
+       "d_pp": -0.912098629782
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.1967410561,
+       "d_pp": -1.29848680221
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.2424220031,
+       "d_pp": 0.0456809470566
+      }
+     ],
+     "mass_kg": 149.006647297,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.73221214985,
+     "disc_life_curve_min_h": 187320.073701,
+     "disc_life_margin": 7.49280294804,
+     "Dtip": 0.63651910034,
+     "f": 91.1120796231,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.348097269878,
+      "d_rel": 1.70132111732e-07,
+      "x_ngv_W1": 0.0271839349071,
+      "x_bypass_W1": 0.0464449336755
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 6,
+     "rank_nocorr": 8
+    },
+    {
+     "id": "turb2full-0522",
+     "profile": "full",
+     "cls": "K",
+     "nst": 3,
+     "route": "print",
+     "n_cooled": 1,
+     "eta": 0.869789288751,
+     "eta_eq": 0.870882950077,
+     "corrections": {
+      "tubercles": -0.0048089450658,
+      "turb_bow": 0.0,
+      "turb_vortex": -0.000589155847311
+     },
+     "corr_sum": -0.00539810091311,
+     "eta_t_frame3_basis": 0.865484849164,
+     "Wf": 0.36166977,
+     "x_cool_total": 0.0374708804288,
+     "x_ngv": [
+      0.0274708804288,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 40.3871260584,
+     "eff_cycle_file": 0.326962402968,
+     "eff_cycle_recalc": 0.326962402967,
+     "P_t_kW": 16099.5596183,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5523.77082215,
+     "P_el_kW": 5288.56866055,
+     "eff_shaft": 0.305276194194,
+     "eff_el": 0.292277533845,
+     "eff_shaft_nocorr": 0.309390144227,
+     "eff_el_nocorr": 0.296216311886,
+     "check_nocorr_two_ways_pp": -5.5900526208e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.6962402968,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.8329266622,
+       "d_pp": -0.863313634588
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.9390144227,
+       "d_pp": -0.893912239518
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.6216311886,
+       "d_pp": -1.31738323412
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 29.2277533845,
+       "d_pp": -0.393877804085
+      }
+     ],
+     "mass_kg": 164.478538723,
+     "parts": 3,
+     "parts_unique": 3,
+     "burst_min": 1.70459455669,
+     "disc_life_curve_min_h": 55084.2638197,
+     "disc_life_margin": 2.20337055279,
+     "Dtip": 0.678698533499,
+     "f": 89.8724807294,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.361669831914,
+      "d_rel": 1.71187964026e-07,
+      "x_ngv_W1": 0.0270588172224,
+      "x_bypass_W1": 0.00985
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 7,
+     "rank_nocorr": 6
+    },
+    {
+     "id": "turb2full-0643",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.865345675123,
+     "eta_eq": 0.867911656437,
+     "corrections": {
+      "tubercles": -0.00483205898193,
+      "turb_bow": -0.000942215494277,
+      "turb_vortex": -0.00351185411509
+     },
+     "corr_sum": -0.0092861285913,
+     "eta_t_frame3_basis": 0.858625527846,
+     "Wf": 0.359604249406,
+     "x_cool_total": 0.0592508242576,
+     "x_ngv": [
+      0.04359686709,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0156539571677,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 50.5960975565,
+     "eff_cycle_file": 0.326541360271,
+     "eff_cycle_recalc": 0.32654136027,
+     "P_t_kW": 16003.6394967,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5428.80990177,
+     "P_el_kW": 5197.65117615,
+     "eff_shaft": 0.301751415785,
+     "eff_el": 0.288902840501,
+     "eff_shaft_nocorr": 0.308891159461,
+     "eff_el_nocorr": 0.295738573891,
+     "check_nocorr_two_ways_pp": -4.83642126348e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.6541360271,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.78586363,
+       "d_pp": -0.868272397147
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.8891159461,
+       "d_pp": -0.896747683821
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.5738573891,
+       "d_pp": -1.31525855699
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.8902840501,
+       "d_pp": -0.68357333908
+      }
+     ],
+     "mass_kg": 195.418510271,
+     "parts": 236,
+     "parts_unique": 8,
+     "burst_min": 1.78414245009,
+     "disc_life_curve_min_h": 878732749.603,
+     "disc_life_margin": 35149.3099841,
+     "Dtip": 0.607285921847,
+     "f": 89.3542161611,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.359604306164,
+      "d_rel": 1.57835598369e-07,
+      "x_ngv_W1": 0.0429429140836,
+      "x_bypass_W1": 0.0154191478102
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 8,
+     "rank_nocorr": 7
+    },
+    {
+     "id": "turb2full-0524",
+     "profile": "full",
+     "cls": "K",
+     "nst": 3,
+     "route": "print",
+     "n_cooled": 1,
+     "eta": 0.864348403549,
+     "eta_eq": 0.856496536672,
+     "corrections": {
+      "tubercles": -0.00243919101352,
+      "turb_bow": 0.00173768478922,
+      "turb_vortex": -0.00187120146628
+     },
+     "corr_sum": -0.00257270769058,
+     "eta_t_frame3_basis": 0.853923828981,
+     "Wf": 0.356233544104,
+     "x_cool_total": 0.052398417717,
+     "x_ngv": [
+      0.0275178164508,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0248806012663,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 83.064991676,
+     "eff_cycle_file": 0.32067494031,
+     "eff_cycle_recalc": 0.320674940309,
+     "P_t_kW": 15937.6433203,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5363.47368714,
+     "P_el_kW": 5135.09697754,
+     "eff_shaft": 0.30094063972,
+     "eff_el": 0.288126587281,
+     "eff_shaft_nocorr": 0.302947293894,
+     "eff_el_nocorr": 0.29004779812,
+     "check_nocorr_two_ways_pp": -6.39683146453e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.067494031,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.1910059831,
+       "d_pp": -0.876488047882
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.2947293894,
+       "d_pp": -0.89627659372
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.004779812,
+       "d_pp": -1.2899495774
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.8126587281,
+       "d_pp": -0.192121083903
+      }
+     ],
+     "mass_kg": 144.245786491,
+     "parts": 3,
+     "parts_unique": 3,
+     "burst_min": 1.65497786779,
+     "disc_life_curve_min_h": 463404.927967,
+     "disc_life_margin": 18.5361971187,
+     "Dtip": 0.695649947284,
+     "f": 90.1511420311,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.35623360494,
+      "d_rel": 1.70775918518e-07,
+      "x_ngv_W1": 0.027105049204,
+      "x_bypass_W1": 0.0245073922473
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 9,
+     "rank_nocorr": 10
+    },
+    {
+     "id": "turb2full-0752",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.86366124391,
+     "eta_eq": 0.858893524304,
+     "corrections": {
+      "tubercles": -0.000939939616424,
+      "turb_bow": 0.000891659905359,
+      "turb_vortex": -0.00240510379657
+     },
+     "corr_sum": -0.00245338350763,
+     "eta_t_frame3_basis": 0.856440140796,
+     "Wf": 0.359017842026,
+     "x_cool_total": 0.0608711972824,
+     "x_ngv": [
+      0.0436120650242,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0172591322582,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 51.2231151325,
+     "eff_cycle_file": 0.320059993227,
+     "eff_cycle_recalc": 0.320059993227,
+     "P_t_kW": 15972.9761182,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5398.45315702,
+     "P_el_kW": 5168.58702159,
+     "eff_shaft": 0.300554200702,
+     "eff_el": 0.287756602836,
+     "eff_shaft_nocorr": 0.302451110472,
+     "eff_el_nocorr": 0.289572742188,
+     "check_nocorr_two_ways_pp": 4.0392089673e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.0059993227,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.1363087194,
+       "d_pp": -0.869690603326
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.2451110472,
+       "d_pp": -0.89119767215
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.9572742188,
+       "d_pp": -1.28783682839
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.7756602836,
+       "d_pp": -0.181613935198
+      }
+     ],
+     "mass_kg": 200.580636577,
+     "parts": 180,
+     "parts_unique": 8,
+     "burst_min": 1.89598468826,
+     "disc_life_curve_min_h": 129115931.984,
+     "disc_life_margin": 5164.63727936,
+     "Dtip": 0.611633420067,
+     "f": 88.7517849584,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.359017898669,
+      "d_rel": 1.5777122564e-07,
+      "x_ngv_W1": 0.0429578840488,
+      "x_bypass_W1": 0.0170002452743
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 10,
+     "rank_nocorr": 11
+    },
+    {
+     "id": "turb2full-0766",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 1,
+     "eta": 0.863123192029,
+     "eta_eq": 0.852262464076,
+     "corrections": {
+      "tubercles": -0.00192546992453,
+      "turb_bow": 0.00112873482615,
+      "turb_vortex": -0.00463714878083
+     },
+     "corr_sum": -0.00543388387921,
+     "eta_t_frame3_basis": 0.846828580197,
+     "Wf": 0.351159066496,
+     "x_cool_total": 0.066339357408,
+     "x_ngv": [
+      0.0275683698053,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0387709876028,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 117.827539347,
+     "eff_cycle_file": 0.321921479413,
+     "eff_cycle_recalc": 0.321921479413,
+     "P_t_kW": 15837.643206,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5264.47357391,
+     "P_el_kW": 5040.31228913,
+     "eff_shaft": 0.299654332513,
+     "eff_el": 0.286895051035,
+     "eff_shaft_nocorr": 0.303971531171,
+     "eff_el_nocorr": 0.291028423374,
+     "check_nocorr_two_ways_pp": 1.27022492524e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 32.1921479413,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.3029940694,
+       "d_pp": -0.889153871927
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.3971531171,
+       "d_pp": -0.90584095224
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 29.1028423374,
+       "d_pp": -1.29431077973
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.6895051035,
+       "d_pp": -0.413337233933
+      }
+     ],
+     "mass_kg": 167.312274226,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.80887114966,
+     "disc_life_curve_min_h": 250995.832436,
+     "disc_life_margin": 10.0398332974,
+     "Dtip": 0.632224994617,
+     "f": 89.5335770971,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.351159126326,
+      "d_rel": 1.7037770772e-07,
+      "x_ngv_W1": 0.0271548442582,
+      "x_bypass_W1": 0.0381894227888
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 11,
+     "rank_nocorr": 9
+    },
+    {
+     "id": "turb2full-1070",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.862919937697,
+     "eta_eq": 0.842620064718,
+     "corrections": {
+      "tubercles": -0.00215255481064,
+      "turb_bow": 0.00399694520597,
+      "turb_vortex": -0.00121428013222
+     },
+     "corr_sum": 0.00063011026311,
+     "eta_t_frame3_basis": 0.843250174981,
+     "Wf": 0.347875570482,
+     "x_cool_total": 0.0753588456481,
+     "x_ngv": [
+      0.0275999322525,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0277589133956,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 164.140102479,
+     "eff_cycle_file": 0.317137762613,
+     "eff_cycle_recalc": 0.317137762613,
+     "P_t_kW": 15787.0337202,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5214.370183,
+     "P_el_kW": 4992.34230061,
+     "eff_shaft": 0.299603874438,
+     "eff_el": 0.286846741465,
+     "eff_shaft_nocorr": 0.299096612444,
+     "eff_el_nocorr": 0.286361078686,
+     "check_nocorr_two_ways_pp": 7.99338195634e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.7137762613,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.8162299254,
+       "d_pp": -0.897546335899
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.9096612444,
+       "d_pp": -0.90656868098
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.6361078686,
+       "d_pp": -1.27355337579
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.6846741465,
+       "d_pp": 0.0485662778285
+      }
+     ],
+     "mass_kg": 214.555254794,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.45249156767,
+     "disc_life_curve_min_h": 43095.0479294,
+     "disc_life_margin": 1.72380191718,
+     "Dtip": 0.632497742643,
+     "f": 86.6234177851,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.347875629661,
+      "d_rel": 1.70114000442e-07,
+      "x_ngv_W1": 0.0271859332687,
+      "x_bypass_W1": 0.0470425296947
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 12,
+     "rank_nocorr": 13
+    },
+    {
+     "id": "turb2full-0653",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.861539627457,
+     "eta_eq": 0.847656182944,
+     "corrections": {
+      "turb_bow": 0.00358515186831,
+      "turb_vortex": -1.01626238215e-06
+     },
+     "corr_sum": 0.00358413560593,
+     "eta_t_frame3_basis": 0.85124031855,
+     "Wf": 0.356092191044,
+     "x_cool_total": 0.0689387085722,
+     "x_ngv": [
+      0.0436711810538,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0252675275185,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 81.4593223121,
+     "eff_cycle_file": 0.313817045701,
+     "eff_cycle_recalc": 0.313817045701,
+     "P_t_kW": 15899.8670601,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5326.07518955,
+     "P_el_kW": 5099.29090798,
+     "eff_shaft": 0.298960864324,
+     "eff_el": 0.286231110721,
+     "eff_shaft_nocorr": 0.29615221407,
+     "eff_el_nocorr": 0.283542052795,
+     "check_nocorr_two_ways_pp": 4.212469773e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.3817045701,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.5048685948,
+       "d_pp": -0.876835975275
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.615221407,
+       "d_pp": -0.88964718785
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.3542052795,
+       "d_pp": -1.26101612751
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.6231110721,
+       "d_pp": 0.268905792608
+      }
+     ],
+     "mass_kg": 189.443616768,
+     "parts": 144,
+     "parts_unique": 8,
+     "burst_min": 1.52680114532,
+     "disc_life_curve_min_h": 357233493.69,
+     "disc_life_margin": 14289.3397476,
+     "Dtip": 0.617636930464,
+     "f": 88.2664681797,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.356092247113,
+      "d_rel": 1.57455510186e-07,
+      "x_ngv_W1": 0.043016113338,
+      "x_bypass_W1": 0.0248885146057
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 13,
+     "rank_nocorr": 16
+    },
+    {
+     "id": "turb2full-0703",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.858469528339,
+     "eta_eq": 0.852354390483,
+     "corrections": {
+      "tubercles": -0.00109058582858,
+      "turb_bow": 0.0,
+      "turb_vortex": -0.00501609765945
+     },
+     "corr_sum": -0.00610668348803,
+     "eta_t_frame3_basis": 0.846247706995,
+     "Wf": 0.354584411934,
+     "x_cool_total": 0.0731003419681,
+     "x_ngv": [
+      0.0437055651093,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0293947768588,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 95.3298041746,
+     "eff_cycle_file": 0.31888461016,
+     "eff_cycle_recalc": 0.31888461016,
+     "P_t_kW": 15829.4442561,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5256.35661353,
+     "P_el_kW": 5032.54094893,
+     "eff_shaft": 0.296302065963,
+     "eff_el": 0.283685523994,
+     "eff_shaft_nocorr": 0.301107331989,
+     "eff_el_nocorr": 0.288286181793,
+     "check_nocorr_two_ways_pp": -1.08101987362e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.888461016,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 31.007896521,
+       "d_pp": -0.880564495035
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 30.1107331989,
+       "d_pp": -0.897163322042
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.8286181793,
+       "d_pp": -1.28211501961
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.3685523994,
+       "d_pp": -0.460065779882
+      }
+     ],
+     "mass_kg": 171.820582744,
+     "parts": 212,
+     "parts_unique": 8,
+     "burst_min": 1.65439633688,
+     "disc_life_curve_min_h": 1055507439.55,
+     "disc_life_margin": 42220.297582,
+     "Dtip": 0.616385995482,
+     "f": 88.8991848671,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.354584467705,
+      "d_rel": 1.57285670488e-07,
+      "x_ngv_W1": 0.0430499816327,
+      "x_bypass_W1": 0.0289538552059
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 14,
+     "rank_nocorr": 12
+    },
+    {
+     "id": "turb2full-1053",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.858415976528,
+     "eta_eq": 0.840114965023,
+     "corrections": {
+      "tubercles": -0.00395459983634,
+      "turb_bow": 0.003915596457,
+      "turb_vortex": -1.70507516861e-05
+     },
+     "corr_sum": -5.60541310261e-05,
+     "eta_t_frame3_basis": 0.840058910892,
+     "Wf": 0.348854008214,
+     "x_cool_total": 0.0726661266946,
+     "x_ngv": [
+      0.0275854945251,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0250806321695,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 136.837944008,
+     "eff_cycle_file": 0.314213135957,
+     "eff_cycle_recalc": 0.314213135957,
+     "P_t_kW": 15741.8009167,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5169.5897075,
+     "P_el_kW": 4949.46857775,
+     "eff_shaft": 0.296197818684,
+     "eff_el": 0.283585715565,
+     "eff_shaft_nocorr": 0.296242937599,
+     "eff_el_nocorr": 0.283628913316,
+     "check_nocorr_two_ways_pp": -1.53968268135e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.4213135957,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.5262846257,
+       "d_pp": -0.895028969975
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.6242937599,
+       "d_pp": -0.901990865777
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.3628913316,
+       "d_pp": -1.2614024283
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 28.3585715565,
+       "d_pp": -0.00431977518852
+      }
+     ],
+     "mass_kg": 180.467017392,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.58163697932,
+     "disc_life_curve_min_h": 80008.9063214,
+     "disc_life_margin": 3.20035625286,
+     "Dtip": 0.647964333908,
+     "f": 87.8345709644,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.348854067588,
+      "d_rel": 1.70198262817e-07,
+      "x_ngv_W1": 0.0271717121072,
+      "x_bypass_W1": 0.044404422687
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 15,
+     "rank_nocorr": 15
+    },
+    {
+     "id": "turb2full-0995",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 3,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.852233161813,
+     "eta_eq": 0.83650987847,
+     "corrections": {
+      "turb_bow": 0.00386101177922,
+      "turb_vortex": -0.00111224858566
+     },
+     "corr_sum": 0.00274876319356,
+     "eta_t_frame3_basis": 0.839258641664,
+     "Wf": 0.353371804089,
+     "x_cool_total": 0.0602582131584,
+     "x_ngv": [
+      0.0275441603572,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.0127140528012,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 79.2888923785,
+     "eff_cycle_file": 0.307299541658,
+     "eff_cycle_recalc": 0.307299541658,
+     "P_t_kW": 15730.4448961,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5158.34724717,
+     "P_el_kW": 4938.70482138,
+     "eff_shaft": 0.291775067227,
+     "eff_el": 0.279351284864,
+     "eff_shaft_nocorr": 0.289588053451,
+     "eff_el_nocorr": 0.277257394136,
+     "check_nocorr_two_ways_pp": -2.21784460797e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.7299541658,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.8463679825,
+       "d_pp": -0.883586183258
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.9588053451,
+       "d_pp": -0.887562637395
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.7257394136,
+       "d_pp": -1.2330659316
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.9351284864,
+       "d_pp": 0.209389072889
+      }
+     ],
+     "mass_kg": 146.247761483,
+     "parts": 3,
+     "parts_unique": 3,
+     "burst_min": 1.57106561129,
+     "disc_life_curve_min_h": 55229.9829841,
+     "disc_life_margin": 2.20919931936,
+     "Dtip": 0.661699335021,
+     "f": 88.5470252941,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.353371864358,
+      "d_rel": 1.70553610568e-07,
+      "x_ngv_W1": 0.0271309979518,
+      "x_bypass_W1": 0.0322233420092
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 16,
+     "rank_nocorr": 23
+    },
+    {
+     "id": "turb2full-0588",
+     "profile": "full",
+     "cls": "K",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.850201965288,
+     "eta_eq": 0.855400239855,
+     "corrections": {
+      "tubercles": -0.0041406066487,
+      "turb_bow": -0.00152093578809,
+      "turb_vortex": -0.00435643547743
+     },
+     "corr_sum": -0.0100179779142,
+     "eta_t_frame3_basis": 0.845382261941,
+     "Wf": 0.361041792737,
+     "x_cool_total": 0.055279408667,
+     "x_ngv": [
+      0.0435604441813,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0117189644858,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 46.3361128291,
+     "eff_cycle_file": 0.315552183704,
+     "eff_cycle_recalc": 0.315552183704,
+     "P_t_kW": 15817.2082093,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5244.24292717,
+     "P_el_kW": 5020.94306333,
+     "eff_shaft": 0.290331943484,
+     "eff_el": 0.27796960933,
+     "eff_shaft_nocorr": 0.298069149899,
+     "eff_el_nocorr": 0.285377365497,
+     "check_nocorr_two_ways_pp": -8.14219491829e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 31.5552183704,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.6904031332,
+       "d_pp": -0.864815237244
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.8069149899,
+       "d_pp": -0.883488143229
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 28.5377365497,
+       "d_pp": -1.26917844027
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.796960933,
+       "d_pp": -0.740775616656
+      }
+     ],
+     "mass_kg": 174.918927786,
+     "parts": 162,
+     "parts_unique": 6,
+     "burst_min": 1.57446964653,
+     "disc_life_curve_min_h": 11578556506.7,
+     "disc_life_margin": 463142.260268,
+     "Dtip": 0.625701641967,
+     "f": 87.8195073107,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.36104184978,
+      "d_rel": 1.57996377537e-07,
+      "x_ngv_W1": 0.0429070375186,
+      "x_bypass_W1": 0.0115431800185
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 17,
+     "rank_nocorr": 14
+    },
+    {
+     "id": "turb2full-1103",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.85033949778,
+     "eta_eq": 0.836888952949,
+     "corrections": {
+      "tubercles": -0.00443131892345,
+      "turb_bow": 0.00399991222711,
+      "turb_vortex": -4.15510705144e-05
+     },
+     "corr_sum": -0.000472957766854,
+     "eta_t_frame3_basis": 0.836415995182,
+     "Wf": 0.352547933613,
+     "x_cool_total": 0.0787152327263,
+     "x_ngv": [
+      0.0437459962229,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0149692365034,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 79.9798067025,
+     "eff_cycle_file": 0.308323457223,
+     "eff_cycle_recalc": 0.308323457223,
+     "P_t_kW": 15690.0539434,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5118.36020399,
+     "P_el_kW": 4900.4204265,
+     "eff_shaft": 0.290189817705,
+     "eff_el": 0.277833535267,
+     "eff_shaft_nocorr": 0.290567521117,
+     "eff_el_nocorr": 0.278195156068,
+     "check_nocorr_two_ways_pp": -7.99869670498e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.8323457223,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.9466946835,
+       "d_pp": -0.885651038827
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.0567521117,
+       "d_pp": -0.88994257178
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.8195156068,
+       "d_pp": -1.23723650492
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.7833535267,
+       "d_pp": -0.0361620800757
+      }
+     ],
+     "mass_kg": 186.131276487,
+     "parts": 192,
+     "parts_unique": 8,
+     "burst_min": 1.50477373276,
+     "disc_life_curve_min_h": 13091669.6695,
+     "disc_life_margin": 523.66678678,
+     "Dtip": 0.621050084942,
+     "f": 87.1799322902,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.352547988985,
+      "d_rel": 1.57062692185e-07,
+      "x_ngv_W1": 0.0430898062796,
+      "x_bypass_W1": 0.0344446979558
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 18,
+     "rank_nocorr": 21
+    },
+    {
+     "id": "turb2full-1031",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.850121644336,
+     "eta_eq": 0.832860767746,
+     "corrections": {
+      "turb_bow": 0.00395580292414,
+      "turb_vortex": -0.00507
+     },
+     "corr_sum": -0.00111419707586,
+     "eta_t_frame3_basis": 0.83174657067,
+     "Wf": 0.348461645074,
+     "x_cool_total": 0.0737487821178,
+     "x_ngv": [
+      0.0275941328721,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0261546492457,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 109.606143129,
+     "eff_cycle_file": 0.3086495525,
+     "eff_cycle_recalc": 0.3086495525,
+     "P_t_kW": 15623.5407013,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5052.51209426,
+     "P_el_kW": 4837.37612928,
+     "eff_shaft": 0.289815678494,
+     "eff_el": 0.277475326904,
+     "eff_shaft_nocorr": 0.290718293773,
+     "eff_el_nocorr": 0.278339508824,
+     "check_nocorr_two_ways_pp": 2.99379790958e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.86495525,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.9689184895,
+       "d_pp": -0.896036760546
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.0718293773,
+       "d_pp": -0.897089112163
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.8339508824,
+       "d_pp": -1.23787849489
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.7475326904,
+       "d_pp": -0.086418192026
+      }
+     ],
+     "mass_kg": 173.807434983,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.73200766705,
+     "disc_life_curve_min_h": 52048.6261931,
+     "disc_life_margin": 2.08194504772,
+     "Dtip": 0.611936828646,
+     "f": 87.9329453433,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.348461704369,
+      "d_rel": 1.70161416957e-07,
+      "x_ngv_W1": 0.027180220879,
+      "x_bypass_W1": 0.045462329507
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 19,
+     "rank_nocorr": 20
+    },
+    {
+     "id": "turb2full-1110",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.849674405114,
+     "eta_eq": 0.833614458821,
+     "corrections": {
+      "turb_bow": 0.00201273841652,
+      "turb_vortex": -0.00394397997084
+     },
+     "corr_sum": -0.00193124155432,
+     "eta_t_frame3_basis": 0.831683217267,
+     "Wf": 0.348836020088,
+     "x_cool_total": 0.0727222099774,
+     "x_ngv": [
+      0.0275923388428,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0251298711346,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 139.454589896,
+     "eff_cycle_file": 0.308934379553,
+     "eff_cycle_recalc": 0.308934379552,
+     "P_t_kW": 15622.6369251,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5051.6173558,
+     "P_el_kW": 4836.51948879,
+     "eff_shaft": 0.289453377069,
+     "eff_el": 0.277128452273,
+     "eff_shaft_nocorr": 0.291016204133,
+     "eff_el_nocorr": 0.278624734161,
+     "check_nocorr_two_ways_pp": -7.28917776138e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.8934379553,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.9983628321,
+       "d_pp": -0.895075123222
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.1016204133,
+       "d_pp": -0.8967424188
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.8624734161,
+       "d_pp": -1.2391469972
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.7128452273,
+       "d_pp": -0.149628188783
+      }
+     ],
+     "mass_kg": 189.428350947,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.46162963238,
+     "disc_life_curve_min_h": 121252.196906,
+     "disc_life_margin": 4.85008787624,
+     "Dtip": 0.609631260229,
+     "f": 86.5628585749,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.348836079456,
+      "d_rel": 1.70189505599e-07,
+      "x_ngv_W1": 0.0271784537602,
+      "x_bypass_W1": 0.0444529230676
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 20,
+     "rank_nocorr": 19
+    },
+    {
+     "id": "turb2full-1104",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.849963586315,
+     "eta_eq": 0.821448580856,
+     "corrections": {
+      "tubercles": -0.00357141084756,
+      "turb_bow": 0.00268474577587,
+      "turb_vortex": -0.00197135602907
+     },
+     "corr_sum": -0.00285802110076,
+     "eta_t_frame3_basis": 0.818590559755,
+     "Wf": 0.336555403177,
+     "x_cool_total": 0.1064889942,
+     "x_ngv": [
+      0.0277433449429,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.04800628815,
+      0.0207393611069,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 208.822940269,
+     "eff_cycle_file": 0.309870922528,
+     "eff_cycle_recalc": 0.309870922527,
+     "P_t_kW": 15435.0530054,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4865.90927531,
+     "P_el_kW": 4658.71885836,
+     "eff_shaft": 0.28898608874,
+     "eff_el": 0.276681061081,
+     "eff_shaft_nocorr": 0.291402290379,
+     "eff_el_nocorr": 0.278994380854,
+     "check_nocorr_two_ways_pp": -7.48157166219e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.9870922528,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.0593566089,
+       "d_pp": -0.92773564387
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.1402290379,
+       "d_pp": -0.919127571065
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.8994380854,
+       "d_pp": -1.24079095243
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.6681061081,
+       "d_pp": -0.231331977311
+      }
+     ],
+     "mass_kg": 163.841989017,
+     "parts": 4,
+     "parts_unique": 4,
+     "burst_min": 1.69365592328,
+     "disc_life_curve_min_h": 5344788.16913,
+     "disc_life_margin": 213.791526765,
+     "Dtip": 0.649895420882,
+     "f": 88.1787717868,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.336555460103,
+      "d_rel": 1.69143765438e-07,
+      "x_ngv_W1": 0.0273271947688,
+      "x_bypass_W1": 0.077564464518
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 21,
+     "rank_nocorr": 18
+    },
+    {
+     "id": "turb2full-0671",
+     "profile": "full",
+     "cls": "K",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.846486398828,
+     "eta_eq": 0.841702995092,
+     "corrections": {
+      "tubercles": -0.00173751403531,
+      "turb_bow": 0.000507808034864,
+      "turb_vortex": -0.00504553095768
+     },
+     "corr_sum": -0.00627523695813,
+     "eta_t_frame3_basis": 0.835427758134,
+     "Wf": 0.35524902053,
+     "x_cool_total": 0.0712669206844,
+     "x_ngv": [
+      0.0436913793962,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0275755412883,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 78.8160186998,
+     "eff_cycle_file": 0.309824731885,
+     "eff_cycle_recalc": 0.309824731885,
+     "P_t_kW": 15675.9933659,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5104.44023224,
+     "P_el_kW": 4887.09316715,
+     "eff_shaft": 0.287200195344,
+     "eff_el": 0.274971211026,
+     "eff_shaft_nocorr": 0.292165344894,
+     "eff_el_nocorr": 0.279724944509,
+     "check_nocorr_two_ways_pp": 1.92925375675e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.9824731885,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 30.1035560752,
+       "d_pp": -0.87891711331
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 29.2165344894,
+       "d_pp": -0.887021585745
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.9724944509,
+       "d_pp": -1.24404003856
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.4971211026,
+       "d_pp": -0.47537334829
+      }
+     ],
+     "mass_kg": 165.025293796,
+     "parts": 128,
+     "parts_unique": 8,
+     "burst_min": 1.68380177781,
+     "disc_life_curve_min_h": 5047259.27783,
+     "disc_life_margin": 201.890371113,
+     "Dtip": 0.597148650905,
+     "f": 88.1987013502,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.355249076432,
+      "d_rel": 1.57359908881e-07,
+      "x_ngv_W1": 0.0430360087053,
+      "x_bypass_W1": 0.027161908169
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 22,
+     "rank_nocorr": 17
+    },
+    {
+     "id": "turb2full-1109",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.84309235576,
+     "eta_eq": 0.837748403584,
+     "corrections": {
+      "tubercles": -0.00436204570161,
+      "turb_bow": 0.0015787319564,
+      "turb_vortex": -0.00378241848495
+     },
+     "corr_sum": -0.00656573223016,
+     "eta_t_frame3_basis": 0.831182671354,
+     "Wf": 0.35436331,
+     "x_cool_total": 0.0737078759579,
+     "x_ngv": [
+      0.0437078759579,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.01,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 61.2001947759,
+     "eff_cycle_file": 0.307433676813,
+     "eff_cycle_recalc": 0.307433676813,
+     "P_t_kW": 15615.4963222,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5044.54815902,
+     "P_el_kW": 4829.75129841,
+     "eff_shaft": 0.284539798721,
+     "eff_el": 0.272424094091,
+     "eff_shaft_nocorr": 0.289761805649,
+     "eff_el_nocorr": 0.277423747965,
+     "check_nocorr_two_ways_pp": -1.82083288447e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.7433676813,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.8622537656,
+       "d_pp": -0.881113915672
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.9761805649,
+       "d_pp": -0.886073200715
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.7423747965,
+       "d_pp": -1.23380576845
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.2424094091,
+       "d_pp": -0.499965387341
+      }
+     ],
+     "mass_kg": 177.121788418,
+     "parts": 236,
+     "parts_unique": 8,
+     "burst_min": 1.76115090634,
+     "disc_life_curve_min_h": 347969886.595,
+     "disc_life_margin": 13918.7954638,
+     "Dtip": 0.588314342276,
+     "f": 87.8396754371,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.354363365729,
+      "d_rel": 1.57264160361e-07,
+      "x_ngv_W1": 0.0430522578185,
+      "x_bypass_W1": 0.02955
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 23,
+     "rank_nocorr": 22
+    },
+    {
+     "id": "turb2full-1002",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.842768905213,
+     "eta_eq": 0.826102014686,
+     "corrections": {
+      "tubercles": -0.0019491769032,
+      "turb_bow": 0.00354787484763,
+      "turb_vortex": -0.000932789927337
+     },
+     "corr_sum": 0.000665908017093,
+     "eta_t_frame3_basis": 0.826767922703,
+     "Wf": 0.35021766078,
+     "x_cool_total": 0.0851427489602,
+     "x_ngv": [
+      0.0437948480071,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.021347900953,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 125.695044621,
+     "eff_cycle_file": 0.301591225483,
+     "eff_cycle_recalc": 0.301591225483,
+     "P_t_kW": 15552.4043555,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4982.08711197,
+     "P_el_kW": 4769.94984274,
+     "eff_shaft": 0.284343150547,
+     "eff_el": 0.272235819197,
+     "eff_shaft_nocorr": 0.2838049827,
+     "eff_el_nocorr": 0.271720566537,
+     "check_nocorr_two_ways_pp": -4.02964241975e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.1591225483,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.2675785783,
+       "d_pp": -0.891543969991
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.38049827,
+       "d_pp": -0.887080308272
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.1720566537,
+       "d_pp": -1.20844161634
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.2235819197,
+       "d_pp": 0.0515252660082
+      }
+     ],
+     "mass_kg": 175.819499249,
+     "parts": 138,
+     "parts_unique": 6,
+     "burst_min": 1.4567943584,
+     "disc_life_curve_min_h": 4441660036.81,
+     "disc_life_margin": 177666.401472,
+     "Dtip": 0.643154044694,
+     "f": 86.4972097665,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.350217715695,
+      "d_rel": 1.56803067641e-07,
+      "x_ngv_W1": 0.043137925287,
+      "x_bypass_W1": 0.0407276824387
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 24,
+     "rank_nocorr": 27
+    },
+    {
+     "id": "turb2full-1017",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 3,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.84249195656,
+     "eta_eq": 0.827744877838,
+     "corrections": {
+      "turb_bow": 0.0016152539619,
+      "turb_vortex": -0.00188179131737
+     },
+     "corr_sum": -0.00026653735547,
+     "eta_t_frame3_basis": 0.827478340483,
+     "Wf": 0.351183984752,
+     "x_cool_total": 0.0662660523632,
+     "x_ngv": [
+      0.0275632735946,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.0187027787687,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 100.840141052,
+     "eff_cycle_file": 0.302098797902,
+     "eff_cycle_recalc": 0.302098797902,
+     "P_t_kW": 15562.5656884,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4992.14683147,
+     "P_el_kW": 4779.58121938,
+     "eff_shaft": 0.284133306534,
+     "eff_el": 0.272034910342,
+     "eff_shaft_nocorr": 0.284348121694,
+     "eff_el_nocorr": 0.272240578673,
+     "check_nocorr_two_ways_pp": -2.56702359369e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.2098797902,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.3207890082,
+       "d_pp": -0.889090782028
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.4348121694,
+       "d_pp": -0.885976838729
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.2240578673,
+       "d_pp": -1.21075430217
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.2034910342,
+       "d_pp": -0.0205668331136
+      }
+     ],
+     "mass_kg": 153.981286872,
+     "parts": 3,
+     "parts_unique": 3,
+     "burst_min": 1.5075845564,
+     "disc_life_curve_min_h": 78937.2015157,
+     "disc_life_margin": 3.15748806063,
+     "Dtip": 0.67510265056,
+     "f": 87.2489839875,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.351184044588,
+      "d_rel": 1.70383771314e-07,
+      "x_ngv_W1": 0.0271498244907,
+      "x_bypass_W1": 0.0381222370872
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 25,
+     "rank_nocorr": 26
+    },
+    {
+     "id": "turb2full-1055",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.841457721787,
+     "eta_eq": 0.83267879348,
+     "corrections": {
+      "tubercles": -0.00236362572865,
+      "turb_bow": 0.0,
+      "turb_vortex": -0.00497724062219
+     },
+     "corr_sum": -0.00734086635084,
+     "eta_t_frame3_basis": 0.825337927129,
+     "Wf": 0.350427596393,
+     "x_cool_total": 0.0845698316618,
+     "x_ngv": [
+      0.0437965882378,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0207732434241,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 89.4695618282,
+     "eff_cycle_file": 0.306769910544,
+     "eff_cycle_recalc": 0.306769910544,
+     "P_t_kW": 15531.9354507,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4961.82289615,
+     "P_el_kW": 4750.54847723,
+     "eff_shaft": 0.283016956349,
+     "eff_el": 0.270966094348,
+     "eff_shaft_nocorr": 0.288940729582,
+     "eff_el_nocorr": 0.276637633316,
+     "check_nocorr_two_ways_pp": -2.72912342725e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.6769910544,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.7859811943,
+       "d_pp": -0.89100986013
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.8940729582,
+       "d_pp": -0.891908236113
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.6637633316,
+       "d_pp": -1.23030962656
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.0966094348,
+       "d_pp": -0.567153896787
+      }
+     ],
+     "mass_kg": 166.345136104,
+     "parts": 152,
+     "parts_unique": 8,
+     "burst_min": 1.59504401687,
+     "disc_life_curve_min_h": 3274989667.81,
+     "disc_life_margin": 130999.586712,
+     "Dtip": 0.61079787292,
+     "f": 87.3588025522,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.350427651347,
+      "d_rel": 1.56820288755e-07,
+      "x_ngv_W1": 0.0431396394142,
+      "x_bypass_W1": 0.0401616447727
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 26,
+     "rank_nocorr": 24
+    },
+    {
+     "id": "turb2full-1000",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 3,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.840030292974,
+     "eta_eq": 0.820743028509,
+     "corrections": {
+      "turb_bow": 0.00221955507561,
+      "turb_vortex": -0.00207775688001
+     },
+     "corr_sum": 0.0001417981956,
+     "eta_t_frame3_basis": 0.820884826705,
+     "Wf": 0.347100846081,
+     "x_cool_total": 0.0774847148394,
+     "x_ngv": [
+      0.027605145476,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.0298795693634,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 144.614818344,
+     "eff_cycle_file": 0.299872378866,
+     "eff_cycle_recalc": 0.299872378867,
+     "P_t_kW": 15468.0415813,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4898.56796548,
+     "P_el_kW": 4689.98694151,
+     "eff_shaft": 0.282086929052,
+     "eff_el": 0.270075667613,
+     "eff_shaft_nocorr": 0.281970693404,
+     "eff_el_nocorr": 0.269964381279,
+     "check_nocorr_two_ways_pp": 8.0635366384e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.9872378866,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.0876882395,
+       "d_pp": -0.899549647123
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.1970693404,
+       "d_pp": -0.890618899084
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.9964381279,
+       "d_pp": -1.20063121251
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 27.0075667613,
+       "d_pp": 0.0111286334623
+      }
+     ],
+     "mass_kg": 143.346645895,
+     "parts": 3,
+     "parts_unique": 3,
+     "burst_min": 1.66969823471,
+     "disc_life_curve_min_h": 5330326.73922,
+     "disc_life_margin": 213.213069569,
+     "Dtip": 0.646722057721,
+     "f": 87.9498575284,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.347100905108,
+      "d_rel": 1.70055992177e-07,
+      "x_ngv_W1": 0.0271910682939,
+      "x_bypass_W1": 0.0491313758229
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 27,
+     "rank_nocorr": 28
+    },
+    {
+     "id": "turb2full-0545",
+     "profile": "full",
+     "cls": "K",
+     "nst": 3,
+     "route": "print",
+     "n_cooled": 1,
+     "eta": 0.838084769998,
+     "eta_eq": 0.840470064178,
+     "corrections": {
+      "tubercles": -0.00414419680515,
+      "turb_bow": -7.68386506262e-05,
+      "turb_vortex": -0.00450256511003
+     },
+     "corr_sum": -0.00872360056581,
+     "eta_t_frame3_basis": 0.831746463612,
+     "Wf": 0.359447561509,
+     "x_cool_total": 0.0435719240402,
+     "x_ngv": [
+      0.0274890645124,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0160828595278,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 53.0742291885,
+     "eff_cycle_file": 0.305232924483,
+     "eff_cycle_recalc": 0.305232924483,
+     "P_t_kW": 15623.539174,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 5052.51058228,
+     "P_el_kW": 4837.37468169,
+     "eff_shaft": 0.280957860587,
+     "eff_el": 0.268994674883,
+     "eff_shaft_nocorr": 0.287789537515,
+     "eff_el_nocorr": 0.275535459007,
+     "check_nocorr_two_ways_pp": 6.40427211263e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 30.5232924483,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 29.6546415599,
+       "d_pp": -0.868650888393
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 28.7789537515,
+       "d_pp": -0.875687808433
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 27.5535459007,
+       "d_pp": -1.22540785074
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.8994674883,
+       "d_pp": -0.654078412389
+      }
+     ],
+     "mass_kg": 126.260978883,
+     "parts": 3,
+     "parts_unique": 3,
+     "burst_min": 1.65028856596,
+     "disc_life_curve_min_h": 135985.124638,
+     "disc_life_margin": 5.43940498552,
+     "Dtip": 0.643656272362,
+     "f": 88.4621737535,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.359447622982,
+      "d_rel": 1.71021394157e-07,
+      "x_ngv_W1": 0.0270767285447,
+      "x_bypass_W1": 0.0158416166349
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 28,
+     "rank_nocorr": 25
+    },
+    {
+     "id": "turb2full-0575",
+     "profile": "full",
+     "cls": "K",
+     "nst": 3,
+     "route": "cast",
+     "n_cooled": 1,
+     "eta": 0.830722333528,
+     "eta_eq": 0.825845512915,
+     "corrections": {
+      "tubercles": -0.00261627102451,
+      "turb_bow": 0.00368885043912,
+      "turb_vortex": -0.00492299894742
+     },
+     "corr_sum": -0.00385041953281,
+     "eta_t_frame3_basis": 0.821995093382,
+     "Wf": 0.356900503714,
+     "x_cool_total": 0.0667033369309,
+     "x_ngv": [
+      0.0436484066755,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.0230549302554,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 71.9082101994,
+     "eff_cycle_file": 0.295738559803,
+     "eff_cycle_recalc": 0.295738559804,
+     "P_t_kW": 15483.9958387,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4914.36268027,
+     "P_el_kW": 4705.10911735,
+     "eff_shaft": 0.27522605206,
+     "eff_el": 0.263506926763,
+     "eff_shaft_nocorr": 0.278287413193,
+     "eff_el_nocorr": 0.266437935139,
+     "check_nocorr_two_ways_pp": 7.04629374848e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.5738559803,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.699005874,
+       "d_pp": -0.874850106296
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 27.8287413193,
+       "d_pp": -0.870264554732
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.6437935139,
+       "d_pp": -1.18494780537
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.3506926763,
+       "d_pp": -0.293100837551
+      }
+     ],
+     "mass_kg": 135.080263712,
+     "parts": 192,
+     "parts_unique": 6,
+     "burst_min": 1.82434881106,
+     "disc_life_curve_min_h": 21668034141.3,
+     "disc_life_margin": 866721.365652,
+     "Dtip": 0.624722941908,
+     "f": 87.8389954058,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.356900559943,
+      "d_rel": 1.57548143864e-07,
+      "x_ngv_W1": 0.0429936805754,
+      "x_bypass_W1": 0.0227091063016
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 29,
+     "rank_nocorr": 29
+    },
+    {
+     "id": "turb2full-0964",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 3,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.830043311463,
+     "eta_eq": 0.818438318069,
+     "corrections": {
+      "tubercles": -0.0018413640849,
+      "turb_bow": 0.00261233290269,
+      "turb_vortex": -0.00492425165218
+     },
+     "corr_sum": -0.00415328283439,
+     "eta_t_frame3_basis": 0.814285035235,
+     "Wf": 0.350059473836,
+     "x_cool_total": 0.0693587911556,
+     "x_ngv": [
+      0.0275778844957,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.02178090666,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 114.110366745,
+     "eff_cycle_file": 0.29544573646,
+     "eff_cycle_recalc": 0.295445736461,
+     "P_t_kW": 15373.0153244,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4804.4919712,
+     "P_el_kW": 4599.91670307,
+     "eff_shaft": 0.274331155902,
+     "eff_el": 0.262650135284,
+     "eff_shaft_nocorr": 0.277714274064,
+     "eff_el_nocorr": 0.265889200275,
+     "check_nocorr_two_ways_pp": 4.89169464934e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.544573646,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.6526267999,
+       "d_pp": -0.891946846055
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 27.7714274064,
+       "d_pp": -0.881199393517
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.5889200275,
+       "d_pp": -1.18250737897
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.2650135284,
+       "d_pp": -0.323906499073
+      }
+     ],
+     "mass_kg": 130.607187068,
+     "parts": 3,
+     "parts_unique": 3,
+     "burst_min": 1.64953902932,
+     "disc_life_curve_min_h": 739969.266046,
+     "disc_life_margin": 29.5987706418,
+     "Dtip": 0.634324712724,
+     "f": 87.3128720819,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.350059533448,
+      "d_rel": 1.70291958534e-07,
+      "x_ngv_W1": 0.0271642162283,
+      "x_bypass_W1": 0.0411541930601
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 30,
+     "rank_nocorr": 30
+    },
+    {
+     "id": "turb2full-1120",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 4,
+     "route": "cast",
+     "n_cooled": 2,
+     "eta": 0.827874269215,
+     "eta_eq": 0.807646577181,
+     "corrections": {
+      "turb_bow": 0.0,
+      "turb_vortex": -5.73987401526e-05
+     },
+     "corr_sum": -5.73987401526e-05,
+     "eta_t_frame3_basis": 0.807589178441,
+     "Wf": 0.345232282222,
+     "x_cool_total": 0.0989096957005,
+     "x_ngv": [
+      0.0439152995675,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "x_rot": [
+      0.034994396133,
+      0.01,
+      0.0,
+      0.0
+     ],
+     "P_pump_kW": 125.071916488,
+     "eff_cycle_file": 0.290552913369,
+     "eff_cycle_recalc": 0.290552913369,
+     "P_t_kW": 15276.1720153,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4708.61709516,
+     "P_el_kW": 4508.12417925,
+     "eff_shaft": 0.272616082639,
+     "eff_el": 0.26100808984,
+     "eff_shaft_nocorr": 0.272663760534,
+     "eff_el_nocorr": 0.261053737611,
+     "check_nocorr_two_ways_pp": 2.49793186136e-12,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.0552913369,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.1508728925,
+       "d_pp": -0.90441844438
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 27.2663760534,
+       "d_pp": -0.884496839085
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.1053737611,
+       "d_pp": -1.16100229236
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.100808984,
+       "d_pp": -0.00456477706892
+      }
+     ],
+     "mass_kg": 131.573995567,
+     "parts": 196,
+     "parts_unique": 8,
+     "burst_min": 1.58780011359,
+     "disc_life_curve_min_h": 89915856928.2,
+     "disc_life_margin": 3596634.27713,
+     "Dtip": 0.612733869231,
+     "f": 87.4924953986,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.345232336155,
+      "d_rel": 1.56222659031e-07,
+      "x_ngv_W1": 0.043256570074,
+      "x_bypass_W1": 0.054169480191
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 31,
+     "rank_nocorr": 32
+    },
+    {
+     "id": "turb2full-0903",
+     "profile": "full",
+     "cls": "K2",
+     "nst": 3,
+     "route": "print",
+     "n_cooled": 2,
+     "eta": 0.827439531225,
+     "eta_eq": 0.816416238014,
+     "corrections": {
+      "turb_bow": -0.00063458682673,
+      "turb_vortex": -0.00505223424348
+     },
+     "corr_sum": -0.00568682107021,
+     "eta_t_frame3_basis": 0.810729416944,
+     "Wf": 0.349075080817,
+     "x_cool_total": 0.0720609290579,
+     "x_ngv": [
+      0.0275854397443,
+      0.01,
+      0.0
+     ],
+     "x_rot": [
+      0.0244754893136,
+      0.01,
+      0.0
+     ],
+     "P_pump_kW": 113.022804432,
+     "eff_cycle_file": 0.294611234433,
+     "eff_cycle_recalc": 0.294611234433,
+     "P_t_kW": 15321.6427974,
+     "P_c_kW": 10414.7932,
+     "P_shaft_kW": 4753.63316946,
+     "P_el_kW": 4551.2234691,
+     "eff_shaft": 0.272192600441,
+     "eff_el": 0.260602639514,
+     "eff_shaft_nocorr": 0.276846445849,
+     "eff_el_nocorr": 0.265058324184,
+     "check_nocorr_two_ways_pp": 3.25050026895e-11,
+     "bridge": [
+      {
+       "step": "eff_cycle турбины v2 (файл вердикта)",
+       "eff_pct": 29.4611234433,
+       "d_pp": null
+      },
+      {
+       "step": "сжатие воздуха утечек 1,5 % (G·w_c вместо W_air·w_c)",
+       "eff_pct": 28.5666613038,
+       "d_pp": -0.894462139477
+      },
+      {
+       "step": "механический КПД η_m на мощность турбины",
+       "eff_pct": 27.6846445849,
+       "d_pp": -0.882016718969
+      },
+      {
+       "step": "генератор и редуктор (η_ген·η_ред)",
+       "eff_pct": 26.5058324184,
+       "d_pp": -1.17881216642
+      },
+      {
+       "step": "поправки приёмов в КПД турбины (изгиб, закрутка, бугорки)",
+       "eff_pct": 26.0602639514,
+       "d_pp": -0.445568467014
+      }
+     ],
+     "mass_kg": 120.878800656,
+     "parts": 3,
+     "parts_unique": 3,
+     "burst_min": 1.60937224831,
+     "disc_life_curve_min_h": 1294272.4882,
+     "disc_life_margin": 51.770899528,
+     "Dtip": 0.645631457668,
+     "f": 87.5932212023,
+     "fuel_cantera": {
+      "Wf_gtu_cycle": 0.349075140235,
+      "d_rel": 1.70215679107e-07,
+      "x_ngv_W1": 0.0271716581481,
+      "x_bypass_W1": 0.0438083569739
+     },
+     "reeval": {
+      "feasible": true,
+      "match": true,
+      "mismatch": []
+     },
+     "rank": 32,
+     "rank_nocorr": 31
+    }
+   ]
+  }
+ },
+ "note": "eff_cycle (поле meta) — сравнительная мера поиска, не КПД установки. Топливо: у турбины v2 и у gtu_cycle воздух охлаждения ротора топлива не получает (проверка Cantera — fuel_cantera); шаг «топливо неохлаждаемого цикла» моста eff_lane/bridge_a — замена турбины элиты на неохлаждаемую турбину frame3, а не поправка учёта. Числа элит — на базисе таблиц свойств турбины (как самопроверка: +0,03 п. п. к Cantera-валу frame3)"
+}
