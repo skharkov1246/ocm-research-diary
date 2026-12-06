@@ -888,6 +888,63 @@ def test_real_case_gate_and_postprocessing_F(tmp_path, monkeypatch):
             assert i["deviation"] == pytest.approx(fl[f"radial_TF: {i['what']}"][2], rel=1e-9)
 
 
+# v2: postProcess (sets, raw, v2512) пишет один файл на набор, имя — набор и виды по алфавиту; вид, который решатель не
+# записал (из Ydefault, ещё не активен в TDAC), в выборку не попадает: log.sample «Cannot find registered field matching
+# 2(NO NO2)» — контроль с холодного старта пробы 4343. Раньше analyse_case падал KeyError: 'NO' (ProfileSampler.linear,
+# из model_aggregates), и с ним вся сверка пакета 21fe + 4343.
+SYNTHETIC_V2_FIELDS = ["T", "CO", "CO2", "H2", "H2O", "N2", "O2", "OH", "CH4", "NO", "NO2", "N2O", "H", "O"]
+
+
+@pytest.mark.skipif(not (REAL_CASE / "5000" / "T").exists() or not (REAL_TNF / S.TNF_ZIP_NAME).exists(),
+                    reason="нет кейса прогона или данных TNF")
+def test_v2_sample_without_NO_takes_NO_from_fields(tmp_path):
+    """Сетка и поля кейса fdab, но в записи 5000 нет NO и NO2 (как у вида из Ydefault), а выборка postProcessing — файлы
+    SYNTHETIC с именами как у v2512 (<набор>_CH4_CO_CO2_H_H2_H2O_N2_N2O_O_O2_OH_T.xy): сверка не падает, T и CO — из
+    выборки, NO — по полям (Ydefault uniform 0), предупреждение и источник профилей это называют."""
+    case = tmp_path / "SYNTHETIC_run" / "SandiaD_C1_1.44_m1_tdac_EDC_cold"
+    case.mkdir(parents=True)
+    for p in REAL_CASE.iterdir():
+        if p.name in ("constant", "system", "0.orig", "TDAC", "4800", "4900") or p.name.startswith(("log.", "_")):
+            (case / p.name).symlink_to(p)
+    (case / "5000").mkdir()
+    for f in (REAL_CASE / "5000").iterdir():
+        if f.name not in ("NO", "NO2"):
+            (case / "5000" / f.name).symlink_to(f)
+    crit_ = S.parse_criteria(json.loads(JOBS.read_text(encoding="utf-8"))["criteria"]["sandiaD"])
+    sd = S.sampledict_sets(case)
+    mesh = S.read_mesh(case / "constant" / "polyMesh")
+    geo = S.mesh_geometry(mesh)
+    rz = np.column_stack([np.abs(geo["cell_centres"][:, 0]), geo["cell_centres"][:, 2]])
+    names = sorted(n for n in SYNTHETIC_V2_FIELDS if (case / "5000" / n).exists())
+    assert "NO" not in names and {"T", "CO"} <= set(names)
+    fs = S.FieldSampler(rz, S.cell_boxes_rz(mesh), {n: S.read_field(case / "5000" / n, mesh["nCells"])["internal"]
+                                                    for n in names}, (-0.1, 0.5))
+    out_dir = case / "postProcessing" / "sample" / "5000"
+    out_dir.mkdir(parents=True)
+    t_offset = 7.0                                   # SYNTHETIC: сдвиг T выборки, чтобы видеть, откуда взят профиль
+    for sname, rec in sd["sets"].items():
+        a, b, n = np.array(rec["start"]), np.array(rec["end"]), int(rec["nPoints"])
+        pts = a + np.linspace(0.0, 1.0, n)[:, None] * (b - a)
+        cols = [np.linalg.norm(pts - a, axis=1)] + [fs.linear(nm, np.abs(pts[:, 0]), pts[:, 2]) + (t_offset if nm == "T"
+                                                                                                   else 0.0)
+                                                     for nm in names]
+        arr = np.column_stack(cols)
+        np.savetxt(out_dir / f"{sname}_{'_'.join(names)}.xy", arr[np.all(np.isfinite(arr), axis=1)],
+                   header="SYNTHETIC: профили по полям кейса fdab, не вывод OpenFOAM", comments="# ")
+    assert (out_dir / "Radial_075_CH4_CO_CO2_H_H2_H2O_N2_N2O_O_O2_OH_T.xy").exists()
+    out = S.analyse_case(case, crit_, S.load_tnf(REAL_TNF, crit_["stations"]), S.load_ldv_axial(REAL_TNF))
+    assert out["status"] == "есть результаты" and out["verdict_criteria"] in (S.VERDICT_PASS, S.VERDICT_FAIL)
+    assert any("NO нет в выборке postProcessing" in w for w in out["warnings"])
+    assert any(w.startswith("NO нет в записи 5000 — взято по 0/Ydefault") for w in out["warnings"])
+    assert "для T, CO;" in out["profiles_source"] and "F, NO — по полям" in out["profiles_source"]
+    agg = out["model_aggregates"]
+    assert agg["axis_NOmax"] == 0.0                                              # Ydefault uniform 0
+    T_fields = float(np.nanmax(fs.linear("T", np.zeros(2001), np.linspace(0.0, 0.5, 2001))))
+    assert agg["axis_Tmax_K"] == pytest.approx(T_fields + t_offset, abs=0.5)    # T — из выборки, не из полей
+    no = next(c for c in out["criteria"] if c["id"] == "NO")
+    assert no["pass"] is False and all(i["deviation"] == 0.0 for i in no["items"] if i["comparable"])
+
+
 # ================================================================================== калибровка v2: несколько кейсов
 FIXTURE_TP = ("FoamFile { version 2.0; format ascii; class dictionary; object turbulenceProperties; }\n"
               "simulationType RAS;\nRAS { RASModel kEpsilon; turbulence on; printCoeffs on; kEpsilonCoeffs { C1 %s; } }\n")

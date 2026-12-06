@@ -2106,10 +2106,20 @@ def analyse_case(case: Path, crit: dict, tnf: dict | None, ldv: dict | None = No
             if z0 is not None and sname != axis_set:
                 sub_dev.append(np.nanmax(np.abs(s["F_subset"] - fs.linear("F", s["distance"],
                                                                            np.full_like(s["distance"], z0)))))
-        prim = HybridSampler(ProfileSampler(sets, set_z, axis_set, zlim), fs)
-        out["profiles_source"] = (f"postProcessing ({_rel(pp[0])}) для T, CO, NO; F — по полям времени {last.name} "
+        # Вид, которого нет в выборке, — по полям (там подстановка Ydefault выше), а не KeyError в ProfileSampler:
+        # sets пишет только зарегистрированные поля, а вид из Ydefault решатель в записи не пишет (контроль с холодного
+        # старта, проба 4343: log.sample «Cannot find registered field matching 2(NO NO2)», файлы *_O_O2_OH_T.xy без NO).
+        not_sampled = [v for v in ("T", "CO", "NO") if not sets or any(v not in s for s in sets.values())]
+        sampled = [v for v in ("T", "CO", "NO") if v not in not_sampled]
+        if not_sampled:
+            out.setdefault("warnings", []).append(
+                f"{', '.join(not_sampled)} нет в выборке postProcessing {pp[0].name} (хотя бы в одном наборе) — "
+                f"профили {', '.join(not_sampled)} по полям времени {last.name}")
+        prim = HybridSampler(ProfileSampler(sets, set_z, axis_set, zlim), fs, from_fields=("F", *not_sampled))
+        out["profiles_source"] = (f"postProcessing ({_rel(pp[0])}) для {', '.join(sampled) or 'ни одного из T, CO, NO'}"
+                                  f"; {', '.join(('F', *not_sampled))} — по полям времени {last.name} "
                                   f"(все виды механизма): по видам выборки sampleDict ({', '.join(sd['fields'])}) "
-                                  "F смещена")
+                                  "F смещена" + (f"; {', '.join(not_sampled)} в выборке нет" if not_sampled else ""))
         out["F_subset_vs_fields_max_abs"] = _r6(max(sub_dev)) if sub_dev else None
     else:
         prim = None
