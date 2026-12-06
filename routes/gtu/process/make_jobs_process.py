@@ -45,6 +45,12 @@ KV-4 нет); профиль «sc» - на точках ветки «с запа
 линейки и точки) - задания v2.1 на коде v2.3 выходят с кодом 3 (пересобрать как v2.3). -> jobs_process_v23_<профиль>.json.
 
   python3 make_jobs_process.py --v23 --parts 24 --plan                          # четыре файла + смета; plan раннера
+
+Лейн КПД KV-3 (06.12.2026, README «Лейн КПД KV-3»): только KV-3, профиль simple_k1 (класс K - одна охлаждаемая ступень), цель
+«КПД на клеммах» и TRL не ниже 5 (переменные GTU_PROCESS_OBJECTIVE=eff, GTU_PROCESS_MIN_TRL=5 - экспорт до строки проверки
+отпечатка) -> jobs_process_v23e_simple_k1.json; отпечаток задания сверяется двумя способами (атрибуты и новый процесс с переменными).
+
+  python3 make_jobs_process.py --eff --parts 24 --plan                          # один файл + смета; plan раннера
 """
 import argparse
 import json
@@ -223,12 +229,16 @@ def guard_line(space_hash):
             f"{{ echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }}")
 
 
-def build_v2(parts, prof_key, evals_total, tcpu, init_frac, gen="v2", space_hash=None):
+def build_v2(parts, prof_key, evals_total, tcpu, init_frac, gen="v2", space_hash=None, profile=None, env_extra=None):
     """задачи v2: машина j - остров j каждой точки (часть j из parts), точки - по очереди V2_KV. gen - метка поколения в именах
-    задач и сводок ("v2", "v21"); space_hash - строка проверки отпечатка (guard_line) в начале задачи (v2.1); без него - как v2"""
+    задач и сводок ("v2", "v21"); space_hash - строка проверки отпечатка (guard_line) в начале задачи (v2.1); без него - как v2.
+    profile - профиль process_space (по умолчанию V2_PROFILES[prof_key]); env_extra - дополнительные переменные окружения задачи и
+    слияния ({имя: значение}, лейн КПД: GTU_PROCESS_OBJECTIVE, GTU_PROCESS_MIN_TRL) - экспорт до строки проверки отпечатка; без них
+    задачи и команды слияния - прежние"""
     if not 10 <= parts <= 50:
         raise ValueError(f"частей {parts}: нужно 10-50 (решение владельца 22.09.2026 - не меньше 10, большой прогон до 50)")
-    profile = V2_PROFILES[prof_key]
+    profile = V2_PROFILES[prof_key] if profile is None else profile
+    env_extra = dict(env_extra or {})
     per_isl = {kv: int(math.ceil(evals_total[kv] / parts)) for kv in evals_total}
     for kv, n in per_isl.items():
         if n < 1000:
@@ -236,15 +246,16 @@ def build_v2(parts, prof_key, evals_total, tcpu, init_frac, gen="v2", space_hash
     comp_min = sum(per_isl[kv] * tcpu[kv] * SAFETY / (VCPU * EFF_POOL) / 60 for kv in per_isl)
     max_min = max(30, int(math.ceil(SETUP_MIN + 2 * comp_min + 10)))
     env = f"export GTU_PROCESS_PROFILE={profile}" if profile else "export GTU_PROCESS_PROFILE="
+    env_x = [f"export {k}={v}" for k, v in env_extra.items()]
     jobs = []
     for j in range(parts):
-        lines = ["rc=0", env] + ([guard_line(space_hash)] if space_hash else [])
+        lines = ["rc=0", env] + env_x + ([guard_line(space_hash)] if space_hash else [])
         for kv in evals_total:
             lines.append(f"python {REL}/process_elites.py part --kv {kv} --n-islands {parts} --n-parts {parts} --part {j} "
                          f"--evals {per_isl[kv]} --init-frac {init_frac} --batch {BATCH} --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?")
         lines += ["ls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"", "exit $rc"]
         jobs.append(dict(name=f"process-{gen}-{prof_key.replace('_', '-')}-m{j:02d}", command="\n".join(lines), max_min=max_min))
-    pre = f"GTU_PROCESS_PROFILE={profile} " if profile else "GTU_PROCESS_PROFILE= "
+    pre = (f"GTU_PROCESS_PROFILE={profile} " if profile else "GTU_PROCESS_PROFILE= ") + "".join(f"{k}={v} " for k, v in env_extra.items())
     merge = [f"{pre}python3 {REL}/process_elites.py merge --kv {kv} --n-islands {parts} --evals {per_isl[kv]} --init-frac {init_frac} "
              f"--batch {BATCH} --in routes/gtu/platform/aws/runs/<run_id> --out-json {REL}/process_aws_{gen}_{prof_key}_{kv}.json "
              f"--archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_{gen}_{prof_key}_{kv}_archive.json.gz"
@@ -449,6 +460,123 @@ def main_v2(a, gen="v2"):
     return 1 if rc else 0
 
 
+
+# =========================================================================== лейн КПД KV-3 (06.12.2026)
+# «Сколько КПД на клеммах допускает модель v2.3 для простой литой машины KV-3»: профиль simple_k1 (simple, класс K - не больше одной
+# охлаждаемой ступени, сплавы КНР K418/K438), цель отбора - КПД на клеммах (GTU_PROCESS_OBJECTIVE=eff), концепции с наименьшим TRL
+# ниже 5 недопустимы (GTU_PROCESS_MIN_TRL=5). Только KV-3, 24 части × 1 млн (как KV-3 профиля simple в v2.3 - прямое сравнение
+# с process_aws_v23_simple_KV-3.json). Переменные окружения входят в отпечаток пространства: задание на коде без флагов цели выходит
+# с кодом 3 (строка проверки - после экспорта переменных)
+EFF_GEN = "v23e"
+EFF_PROF_KEY = "simple_k1"
+EFF_ENV = {"GTU_PROCESS_OBJECTIVE": "eff", "GTU_PROCESS_MIN_TRL": "5"}
+EFF_EVALS = {"KV-3": 24_000_000}
+EFF_EVALS_BASIS = (
+    "как KV-3 профиля simple заданий v2.3 (jobs_process_v23_simple.json: 24 млн, 1 млн на остров) - для прямого сравнения «цель КПД/т "
+    "-> цель КПД на клеммах» на том же числе оценок; пространство уже (класс K2 исключён, TRL ниже 5 - отказ), насыщение архива - не "
+    "хуже simple (оценка); смотреть history сводки")
+
+
+class _ps_state:
+    """временно профиль, цель и нижний TRL process_space (как в задаче с переменными окружения) - для отпечатка и замера ЦП"""
+
+    def __init__(self, profile, objective="", min_trl=0):
+        self.new = dict(PROFILE=profile, OBJECTIVE=objective, MIN_TRL=int(min_trl))
+
+    def __enter__(self):
+        import process_space as PS
+        self.old = {k: getattr(PS, k) for k in self.new}
+        for k, v in self.new.items():
+            setattr(PS, k, v)
+        return PS
+
+    def __exit__(self, *exc):
+        import process_space as PS
+        for k, v in self.old.items():
+            setattr(PS, k, v)
+        return False
+
+
+def eff_space_hash(env=None):
+    """отпечаток пространства задания лейна КПД двумя способами: атрибуты process_space в этом процессе и новый процесс Python с
+    переменными окружения задачи (как строка проверки на машине). Расхождение - отказ сборки"""
+    env = dict(EFF_ENV if env is None else env)
+    with _ps_state(EFF_PROF_KEY, env.get("GTU_PROCESS_OBJECTIVE", ""), int(env.get("GTU_PROCESS_MIN_TRL") or 0)) as PS:
+        h_attr = PS.space_hash()
+    penv = dict(os.environ, GTU_PROCESS_PROFILE=EFF_PROF_KEY, PYTHONDONTWRITEBYTECODE="1", **env)
+    r = subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, {HERE!r}); import process_space as PS; print(PS.space_hash())"],
+                       capture_output=True, text=True, env=penv, cwd=REPO)
+    h_proc = (r.stdout.strip().splitlines() or [""])[-1]
+    if r.returncode != 0 or h_proc != h_attr:
+        raise SystemExit(f"--eff: отпечаток в процессе {h_attr} != в новом процессе с переменными {h_proc!r} (код {r.returncode}): "
+                         + r.stderr[-400:])
+    return h_attr
+
+
+def main_eff(a):
+    """задания лейна КПД KV-3 -> jobs_process_v23e_simple_k1.json: 24 части (--parts), только KV-3, профиль simple_k1, цель «КПД на
+    клеммах», TRL не ниже 5; строка проверки отпечатка, блок code, смета, runner.py plan (AWS не вызывается)"""
+    import process_space as PS
+    if EFF_PROF_KEY not in PS.PROFILES:
+        raise SystemExit(f"--eff: в process_space нет профиля {EFF_PROF_KEY}")
+    if not 10 <= a.parts <= 50:
+        raise SystemExit(f"--parts {a.parts}: нужно 10-50")
+    code = code_state_v21()
+    if code["switches_off"]:
+        raise SystemExit(f"--eff: выключены переключатели {code['switches_off']} - раннер считает с включёнными (значения по умолчанию)")
+    h = eff_space_hash()
+    evals = dict(EFF_EVALS)
+    with _ps_state(EFF_PROF_KEY, EFF_ENV["GTU_PROCESS_OBJECTIVE"], int(EFF_ENV["GTU_PROCESS_MIN_TRL"])):
+        tm = probe_cpu_v2(EFF_PROF_KEY, tuple(evals), n=a.probe_n)
+    tcpu = {kv: tm[kv]["cpu_s"] for kv in evals}
+    B = build_v2(a.parts, EFF_PROF_KEY, evals, tcpu, a.init_frac, gen=EFF_GEN, space_hash=h, profile=EFF_PROF_KEY, env_extra=EFF_ENV)
+    est = estimate_v2(a.parts, evals, tcpu, B)
+    est["probe"] = dict(n_per_kv=a.probe_n, results=tm, rule=probe_cpu_v2.__doc__.split("\n")[0], code_space_D=PS.D)
+    out = a.out or os.path.join(HERE, f"jobs_process_{EFF_GEN}_{EFF_PROF_KEY}.json")
+    env_s = " ".join(f"{k}={v}" for k, v in EFF_ENV.items())
+    doc = dict(
+        _comment=("Лейн КПД KV-3 (06.12.2026, README процесса «Лейн КПД KV-3»): перебор v2.3 с целью «КПД на клеммах» вместо «КПД на "
+                  f"тонну» - профиль {EFF_PROF_KEY} (simple: литьё КНР или традиционное, K418/K438, класс K - одна охлаждаемая ступень), "
+                  f"{env_s} (TRL ниже 5 - отказ trl_min); только KV-3, машина j - остров j (часть j из {a.parts}). Первая строка задачи "
+                  "после экспорта переменных сверяет отпечаток пространства кода ветки с code.space_hash_job и выходит с кодом 3 при "
+                  f"несовпадении. Код лейна должен быть в ветке {BRANCH} до run. Раннер берёт defaults и jobs; merge, estimate, "
+                  "plan_check, code - для сессии с ключами. Сгенерировано make_jobs_process.py --eff; правки - в нём."),
+        defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=EBS_GB, python="3.12", pip=PIP),
+        jobs=B["jobs"],
+        merge=dict(where="сессия с ключами после run: routes/gtu/platform/aws/runs/<run_id>/<задача>/; Python с теми же версиями пакетов "
+                         "(pip install " + " ".join(PIP) + "); переменные окружения - те же, что у задач (в начале команды)",
+                   commands=B["merge"],
+                   checks="слияние откажет (код 2) без острова, при повторе острова, другом отпечатке конфигурации или недосчёте",
+                   into_branch=f"в ветку - сводка {REL}/process_aws_{EFF_GEN}_{EFF_PROF_KEY}_KV-3.json; архив *.json.gz - в runs/ и S3"),
+        evals_basis=EFF_EVALS_BASIS, estimate=est, profile=EFF_PROF_KEY,
+        objective=dict(env=dict(EFF_ENV), profile_rules=PS.PROFILES[EFF_PROF_KEY],
+                       rule=("fit сводки - КПД на клеммах, %; КПД на тонну - поле kpt; концепция с наименьшим TRL ниже 5 - отказ trl_min "
+                             "(нарушение 0,05 на единицу TRL)"),
+                       compare_with=f"{REL}/process_aws_v23_simple_KV-3.json (та же точка и число оценок, цель КПД/т)"),
+        run=dict(dryrun=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS}",
+                 live=f"python3 routes/gtu/platform/aws/runner.py run {os.path.relpath(out, REPO)} --branch {BRANCH} --regions {REGIONS} --live",
+                 note="живой запуск - по решению владельца (траты); раннер ставит машины в очередь под квоты регионов"),
+        code=dict(code, space_hash_job=h, env_job=dict(GTU_PROCESS_PROFILE=EFF_PROF_KEY, **EFF_ENV)))
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, indent=1)
+    rc = 0
+    if a.runner_plan:
+        os.makedirs(a.plan_out, exist_ok=True)
+        doc["plan_check"] = plan_check(out, a.plan_out, summary=True)
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False, indent=1)
+        rc = int(doc["plan_check"]["exit_code"] != 0)
+    fc = doc.get("plan_check", {}).get("forecast_usd")
+    print(f"{os.path.relpath(out, REPO)}: задач {a.parts}, концепций {est['concepts_total']:,}".replace(",", " ") +
+          f", машино-часов {est['machine_hours']}, долл.: {est['usd']['low']} / {est['usd']['expected']} / {est['usd']['upper']} "
+          f"(0,75 / 0,80 / 1,40 долл./ч), до сторожа {est['upper_bound_watchdog_usd']}; сторож {B['max_min']} мин; отпечаток {h}"
+          + (f"; plan: код {doc['plan_check']['exit_code']}" if a.runner_plan else "")
+          + (f", прогноз раннера {fc} долл." if fc is not None else ""))
+    if a.plan:
+        print("   время ЦП на оценку, с:", tcpu)
+    return rc
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--machines", type=int, default=PROFILE["machines"])
@@ -465,6 +593,8 @@ def main(argv=None):
     ap.add_argument("--v23", action="store_true", help="задания v2.3 (кривая ×2, ветка монокристалла sc, отпечаток с переключателями; "
                                                        "все переключатели включены): точки действующей раскладки (0412 - без KV-4) "
                                                        "× профили, sc - KVS-1…KVS-5 -> jobs_process_v23_<профиль>.json")
+    ap.add_argument("--eff", action="store_true", help="лейн КПД KV-3 (06.12.2026): только KV-3, профиль simple_k1, цель «КПД на "
+                                                       "клеммах», TRL не ниже 5 -> jobs_process_v23e_simple_k1.json")
     ap.add_argument("--parts", type=int, default=24, help="v2: число частей (машин) на профиль, 10-50")
     ap.add_argument("--profiles", default=None, help="v2: профили через запятую (по умолчанию full,simple,simple_plus; --v23 - и sc)")
     ap.add_argument("--sc-kv", default=None, help="v2.3: точки профиля sc через запятую (по умолчанию точки ветки KVS-1…KVS-5; "
@@ -473,8 +603,10 @@ def main(argv=None):
     ap.add_argument("--plan", action="store_true", help="v2: подробная смета в выводе (AWS не вызывается)")
     ap.add_argument("--no-runner-plan", dest="runner_plan", action="store_false", help="v2: без проверки runner.py plan")
     a = ap.parse_args(argv)
-    if a.v2 + a.v21 + a.v23 > 1:
-        raise SystemExit("--v2, --v21 и --v23 вместе нельзя: одно поколение заданий за вызов")
+    if a.v2 + a.v21 + a.v23 + a.eff > 1:
+        raise SystemExit("--v2, --v21, --v23 и --eff вместе нельзя: одно поколение заданий за вызов")
+    if a.eff:
+        return main_eff(a)
     if a.profiles is None:
         a.profiles = "full,simple,simple_plus" + (",sc" if a.v23 else "")
     if a.v23:

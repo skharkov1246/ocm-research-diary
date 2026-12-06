@@ -510,6 +510,14 @@ STATIC_ONLY_CODES = ()
 # и величине нарушений.
 V2_STATIC_VIOL = True
 STATIC_VIOL_BASE = 10.0
+# лейн КПД KV-3 (06.12.2026): отказ по нижнему TRL (process_space.MIN_TRL, по выбору) - нарушение 0,05 на каждую единицу TRL ниже
+# порога: такая концепция по физике допустима, поэтому как родитель недопустимых ниш она ближе к допустимой, чем отказ правил (оценка)
+TRL_MIN_VIOL = 0.05
+
+
+def objective(kpt_value, eff_el):
+    """цель отбора MAP-Elites (поле fitness записи): по умолчанию - КПД на тонну; process_space.OBJECTIVE == "eff" - КПД на клеммах, %"""
+    return float(eff_el) if PS.OBJECTIVE == "eff" else kpt_value
 
 
 def v2_rule_switches():
@@ -697,6 +705,11 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
                    reasons=[dict(code="pnp_blocked", text="Plug&Play: «невозможно» по " + ", ".join(r["plugplay"]["blocked"]))])
         rec["cpu_s"] = round(time.process_time() - t0, 5)
         return rec
+    if PS.MIN_TRL and rec.get("trl") is not None and rec["trl"] < PS.MIN_TRL:     # лейн КПД (06.12.2026), по выбору
+        rec.update(stage="TRL", reject=["trl_min"], violation=round(TRL_MIN_VIOL * (PS.MIN_TRL - rec["trl"]), 4),
+                   reasons=[dict(code="trl_min", text=f"наименьший TRL {rec['trl']} ниже {PS.MIN_TRL} (GTU_PROCESS_MIN_TRL)")])
+        rec["cpu_s"] = round(time.process_time() - t0, 5)
+        return rec
     try:
         m = mass_of(C, r, detail=detail)
     except Exception as e:  # noqa: BLE001
@@ -724,7 +737,7 @@ def evaluate(x=None, kv="KV-3", concept=None, detail=False, uid="", mass_always=
     if m.get("case_T_over"):                # ревью 04.12.2026 (mass_model case_limit): корпус выше предела материала - пометка
         flags.append("корпус выше предела материала каталога (нужен расчёт или другой сплав): " + "; ".join(m["case_T_over"])[:300])
     kpt = m["kpd_per_t"]
-    rec.update(feasible=True, stage="допустима", reject=[], reasons=[], violation=0.0, fitness=kpt,
+    rec.update(feasible=True, stage="допустима", reject=[], reasons=[], violation=0.0, fitness=objective(kpt, rec["eff_el"]),
                mass_t=round(m["total_kg"] / 1e3, 4), mass_lo_t=round(m["total_lo_kg"] / 1e3, 4), mass_hi_t=round(m["total_hi_kg"] / 1e3, 4),
                engine_t=round(m["engine_kg"] / 1e3, 4), hx_t=round(m["hx_kg"] / 1e3, 4), frame_t=round(m["frame_kg"] / 1e3, 4),
                kW_per_kg=m["kW_per_kg"], kpd_per_t=kpt, kpd_per_t_range=m["kpd_per_t_range"],

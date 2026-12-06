@@ -71,18 +71,22 @@ REC_KEYS = ("uid", "fit", "eff", "eff_shaft", "mass", "mass_lo", "mass_hi", "kwk
 
 # =========================================================================== записи и архив ниш
 def compact(rec, genome):
-    """запись архива из записи process_eval (геном хранится: концепция восстанавливается process_space.decode)"""
-    return dict(uid=rec["uid"], g=[round(float(v), 6) for v in genome], fit=rec.get("fitness"), eff=rec.get("eff_el"),
-                eff_shaft=rec.get("eff_shaft"), mass=rec.get("mass_t"), mass_lo=rec.get("mass_lo_t"), mass_hi=rec.get("mass_hi_t"),
-                kwkg=rec.get("kW_per_kg"), parts=rec.get("parts"), pnp=rec.get("pnp"), svc=rec.get("service"), trl=rec.get("trl"),
-                ktrl=rec.get("k_trl"),
-                fit_trl=rec.get("fit_trl"), viol=rec.get("violation"), rej=(rec.get("reject") or [])[:4], label=rec.get("label"),
-                G=rec.get("G_air"), n_rpm=rec.get("n_rpm"), feas=bool(rec.get("feasible")), stage=rec.get("stage"),
-                exh=rec.get("exh"), pkg_dims=rec.get("needs_pkg_dims"), fit_exh_alt=rec.get("kpd_per_t_exh_alt"),
-                fit_exh_alt_hi=rec.get("kpd_per_t_exh_alt_hi"), fit_pkg_hi=rec.get("kpd_per_t_pkg_hi"), life_h=rec.get("life_hot_h"),
-                hr_eta_el_orc=rec.get("hr_eta_el_orc_pct"), hr_fuel_use120=rec.get("hr_fuel_use120_pct"),
-                hr_fuel_use90=rec.get("hr_fuel_use90_pct"), hr_orc_t=rec.get("hr_orc_module_t"), hr_heat_t=rec.get("hr_heat_module_t"),
-                creep=rec.get("creep"), life_x2_h=rec.get("life_hot_min_x2_h"))
+    """запись архива из записи process_eval (геном хранится: концепция восстанавливается process_space.decode); fit - цель отбора
+    (process_eval.objective: по умолчанию КПД на тонну)"""
+    d = dict(uid=rec["uid"], g=[round(float(v), 6) for v in genome], fit=rec.get("fitness"), eff=rec.get("eff_el"),
+             eff_shaft=rec.get("eff_shaft"), mass=rec.get("mass_t"), mass_lo=rec.get("mass_lo_t"), mass_hi=rec.get("mass_hi_t"),
+             kwkg=rec.get("kW_per_kg"), parts=rec.get("parts"), pnp=rec.get("pnp"), svc=rec.get("service"), trl=rec.get("trl"),
+             ktrl=rec.get("k_trl"),
+             fit_trl=rec.get("fit_trl"), viol=rec.get("violation"), rej=(rec.get("reject") or [])[:4], label=rec.get("label"),
+             G=rec.get("G_air"), n_rpm=rec.get("n_rpm"), feas=bool(rec.get("feasible")), stage=rec.get("stage"),
+             exh=rec.get("exh"), pkg_dims=rec.get("needs_pkg_dims"), fit_exh_alt=rec.get("kpd_per_t_exh_alt"),
+             fit_exh_alt_hi=rec.get("kpd_per_t_exh_alt_hi"), fit_pkg_hi=rec.get("kpd_per_t_pkg_hi"), life_h=rec.get("life_hot_h"),
+             hr_eta_el_orc=rec.get("hr_eta_el_orc_pct"), hr_fuel_use120=rec.get("hr_fuel_use120_pct"),
+             hr_fuel_use90=rec.get("hr_fuel_use90_pct"), hr_orc_t=rec.get("hr_orc_module_t"), hr_heat_t=rec.get("hr_heat_module_t"),
+             creep=rec.get("creep"), life_x2_h=rec.get("life_hot_min_x2_h"))
+    if PS.OBJECTIVE:                    # лейн КПД (06.12.2026): цель не КПД на тонну - КПД на тонну отдельным полем
+        d["kpt"] = rec.get("kpd_per_t")
+    return d
 
 
 def _better_best(a, b):
@@ -390,6 +394,10 @@ def run_config(kv, n_islands, evals, init_frac, batch, seed, parents=None):
                front_p_store=FRONT_P_STORE)
     if PS.PROFILE:     # профиль ограничений (process_space.PROFILES); пустой не меняет отпечаток
         cfg["profile"] = PS.PROFILE
+    if PS.OBJECTIVE:   # лейн КПД (06.12.2026): цель и нижний TRL - только непустые (по умолчанию конфигурация прежняя)
+        cfg["objective"] = PS.OBJECTIVE
+    if PS.MIN_TRL:
+        cfg["min_trl"] = int(PS.MIN_TRL)
     return cfg
 
 
@@ -515,6 +523,8 @@ def merge_parts(paths, kv, n_islands, evals, allow_partial=False, init_frac=0.3,
 # =========================================================================== сводка
 def _row(c, cell=None):
     r = {k: c.get(k) for k in REC_KEYS}
+    if "kpt" in c:                      # лейн КПД: при цели «КПД на клеммах» КПД на тонну - отдельно (fit - КПД)
+        r["kpt"] = c["kpt"]
     if cell is not None:
         r["cell"] = list(cell)
         r["niche"] = PS.cell_label(cell)
@@ -614,7 +624,7 @@ def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
                         kpd_per_t=rec.get("kpd_per_t"), kpd_per_t_range=rec.get("kpd_per_t_range"), engine_t=rec.get("engine_t"),
                         hx_t=rec.get("hx_t"), frame_t=rec.get("frame_t"), parts=rec.get("parts"), pnp=rec.get("pnp"), trl=rec.get("trl"),
                         interface=rec.get("interface"), n_rpm=rec.get("n_rpm"), L_engine=rec.get("L_engine"), D_case_max=rec.get("D_case_max"),
-                        reproduced=abs((rec.get("kpd_per_t") or 0) - b["fit"]) < 1e-6,
+                        reproduced=abs((rec.get("fitness") or 0) - b["fit"]) < 1e-6,
                         mass_top_rows=[[x["name"], round(x["mass_kg"])] for x in (m.get("rows") or [])[:8]],
                         compressor=[{k: s.get(k) for k in ("type", "pi", "eta_p", "D2_m", "U2_ms", "mat")}
                                     for s in (bl.get("blocks", {}).get("compressor", {}).get("stages") or [])],
@@ -626,7 +636,7 @@ def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
                         kpd_per_t_exh_alt_hi=rec.get("kpd_per_t_exh_alt_hi"),
                         heat_recovery={k: rec.get(k) for k in rec if k.startswith("hr_")}))
         seen_top.append(b["uid"])
-    return dict(
+    out = dict(
         kv=kv, config=cfg, merge=rep, evals=n_ev, feasible=n_feas, feasible_share=round(n_feas / max(n_ev, 1), 5),
         stages=dict(stages), rejects_top=dict(rejects.most_common(20)),
         cpu_s_per_eval=dict(all=round(sum(cpu.values()) / max(n_ev, 1), 5),
@@ -672,6 +682,11 @@ def summarize(arch, stats, rep, cfg, kv, top=25, detail_top=8, t_run=None):
         history={str(i): s["history"][-1] for i, s in stats.items()},
         run_wall_s=t_run,
     )
+    if PS.OBJECTIVE or PS.MIN_TRL:      # лейн КПД (06.12.2026): fit, best, top, фронты «цель - детали» - по цели прогона
+        out["objective"] = dict(objective=PS.OBJECTIVE, name=PS.OBJECTIVES[PS.OBJECTIVE], min_trl=int(PS.MIN_TRL),
+                                rule="fit - цель отбора (process_eval.objective); при цели «КПД на клеммах» КПД на тонну - поле kpt; "
+                                     "списки «по КПД на тонну» в названиях полей - по цели прогона; min_trl - отказ trl_min ниже порога")
+    return out
 
 
 def write_archive(arch, path, meta):
@@ -738,8 +753,9 @@ def main(argv=None):
     if a.archive_out:
         write_archive(arch, a.archive_out, dict(kind="process_merged", kv=a.kv, merge=rep, config=cfg))
     b = s["best"]
+    goal = "КПД на клеммах" if PS.OBJECTIVE == "eff" else "КПД/т"
     print(f"{a.kv}: оценок {s['evals']}, допустимых {s['feasible']} ({100 * s['feasible_share']:.2f} %), ниш с допустимыми "
-          f"{s['niches']['feasible']} из {s['niches']['total']}, слияние: {rep['status']}; лучший КПД/т "
+          f"{s['niches']['feasible']} из {s['niches']['total']}, слияние: {rep['status']}; лучший {goal} "
           f"{b['fit'] if b else None} ({b['niche'] if b else ''})")
     return 0 if rep["complete"] else 2
 

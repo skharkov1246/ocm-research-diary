@@ -236,9 +236,27 @@ PROFILES = {
 # (blocks/_track.SC_POINTS, не зависят от раскладки линейки); задания sc считаются на них (make_jobs_process.py --v23)
 _V23_PROF_SC = dict(turb=["О"], cool=["K"], tmat=["K418"], st1=["SC"])
 PROFILES["sc"] = dict(PROFILES["simple_plus"], **_V23_PROF_SC)
+# Лейн КПД KV-3 (06.12.2026): «простая литая машина, сплавы КНР (K418), класс K - не больше одной охлаждаемой ступени» - simple с
+# одной охлаждаемой ступенью (ген ncool = 1: класс K2 исключён). Прочие профили и их отпечатки не меняются (в отпечаток входят правила
+# только действующего профиля)
+PROFILES["simple_k1"] = dict(PROFILES["simple"], ncool=[1])
 PROFILE = os.environ.get("GTU_PROCESS_PROFILE", "")
 if PROFILE and PROFILE not in PROFILES:
     raise SystemExit(f"GTU_PROCESS_PROFILE={PROFILE!r}: нет такого профиля (есть: {', '.join(PROFILES)})")
+
+# Цель отбора и нижний TRL - по выбору (лейн КПД KV-3, 06.12.2026). По умолчанию (пусто, 0) - как прежде: цель MAP-Elites - «КПД на
+# тонну», TRL не отсеивает, отпечаток пространства прежний. GTU_PROCESS_OBJECTIVE=eff - цель «КПД на клеммах» (лучшая точка ниши -
+# по КПД; КПД на тонну остаётся в записи, kpd_per_t / kpt): показывает, сколько КПД модель допускает, когда масса не входит в цель.
+# GTU_PROCESS_MIN_TRL=n - концепция с наименьшим TRL ниже n недопустима (отказ trl_min). Непустые значения входят в отпечаток
+# пространства (space_hash): части разных целей не сливаются, задание на коде без этих флагов выходит с кодом 3
+OBJECTIVES = {"": "КПД на тонну (по умолчанию)", "eff": "КПД на клеммах"}
+OBJECTIVE = os.environ.get("GTU_PROCESS_OBJECTIVE", "")
+if OBJECTIVE not in OBJECTIVES:
+    raise SystemExit(f"GTU_PROCESS_OBJECTIVE={OBJECTIVE!r}: нет такой цели (есть: {', '.join(repr(k) for k in OBJECTIVES)})")
+_min_trl = os.environ.get("GTU_PROCESS_MIN_TRL", "").strip()
+if _min_trl and not (_min_trl.isdigit() and 0 <= int(_min_trl) <= 9):
+    raise SystemExit(f"GTU_PROCESS_MIN_TRL={_min_trl!r}: нужно целое 0-9")
+MIN_TRL = int(_min_trl or 0)
 
 GI = {g: i for i, g in enumerate(GENE_IDS)}
 D = len(GENES)
@@ -957,6 +975,10 @@ def space_hash():
     d.update(eta_el_by_point=bool(FS.ETA_EL_BY_POINT))
     if PROFILE:        # пустой профиль не меняет отпечаток - прошлые прогоны всего пространства остаются сливаемыми
         d.update(profile=PROFILE, profile_rules=PROFILES[PROFILE])
+    if OBJECTIVE:      # лейн КПД (06.12.2026): цель по умолчанию и TRL 0 отпечаток не меняют
+        d.update(objective=OBJECTIVE)
+    if MIN_TRL:
+        d.update(min_trl=int(MIN_TRL))
     s = json.dumps(d, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(s.encode("utf-8")).hexdigest()[:16]
 
