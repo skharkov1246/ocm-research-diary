@@ -26,7 +26,8 @@ INPUTS_MERGED = os.path.join(HERE, "l1_inputs_KV-3.json")          # прежн�
 # закреплённый код пакетов L1 - явным списком (не через make_jobs_l123.L1_PINNED_CODE): код кейса, ворота, сверка Sandia D
 L1_PINNED_CODE_EXPECTED = {"routes/gtu/combustor/" + f for f in (
     "comb_l1.py", "comb_cfd.py", "comb_post.py", "cfd/foam/reactionsGRI", "cfd/foam/thermo.compressibleGasGRI",
-    "cfd/foam/radiationProperties", "l1_gate.py", "sandiaD_check.py")}
+    "cfd/foam/radiationProperties", "l1_gate.py", "sandiaD_check.py",
+    "sandiaD_check3.py", "cfd/sandiaD_inlet.py", "cfd/sandiaD_mesh.py")}
 
 
 # --------------------------------------------------------------------------- отбор по ярусам (FIXTURE)

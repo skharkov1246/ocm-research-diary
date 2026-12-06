@@ -30,6 +30,16 @@ calib_aws/ есть вердикт по его нынешним байтам, - 
 make_jobs_l123.py --only l1_probe,l1. Код 63 по plan.sha256 говорит, изменился ли сам план (число кейсов, обязательные,
 имена посчитанных кейсов) или только байты файла.
 
+Калибровка v3 (README камеры, «Калибровка v3»): реестр планов PLANS - v2 (jobs_calib_v2.json, сверка sandiaD_check.py,
+вердикты calib_aws/*/sandiaD_check_results.json) и v3 (jobs_calib_v3b.json - волна B, сверка sandiaD_check3.py поверх
+sandiaD_check.py, вердикты calib_aws/*/sandiaD_check3_results.json, схема sandiaD_check/3). Решает самый новый план с
+действующим вердиктом (годен и посчитан по всему плану): есть такой вердикт v3 - решает он (коды 0, 61, 62), иначе -
+v2 по правилам выше, состояние v3 - в предупреждениях; старые вердикты хранятся. Годность вердикта v3 - как у v2 (схема,
+статус, plan.sha256 jobs_calib_v3b.json, суть критериев, полнота плана) плюс суммы обоих кодов сверки (sandiaD_check3.py
+и sandiaD_check.py, тот же d6e041bd…, что у вердикта v2) и пересчёт вторым способом: ворота сетки (sandiaD_check3.
+mesh_gate) и вердикт пакета (package_verdict3) по кейсам файла. Провал ворот сетки - код 61 с причиной mesh_gate.
+Коды 0/60-65 те же. Волна A (jobs_calib_v3a.json) - отбор, L1 не решает.
+
 Запуск (из корня репозитория):
   python3 routes/gtu/combustor/l1_gate.py [--verdict <json> ...] [--out <json>]
 На машине - первая строка команды задач jobs_l1_probe.json и jobs_l1.json (make_jobs_l123.py): не прошли ворота -
@@ -57,6 +67,18 @@ CRITERIA_REL = "routes/gtu/combustor/jobs_calib.json"
 VERDICT_GLOB = os.path.join(HERE, "calib_aws", "*", "sandiaD_check_results.json")
 VERDICT_SCHEMA = "sandiaD_check/2"
 L1_ALLOWED = "L1 разрешён"
+PLAN_V3_REL = "routes/gtu/combustor/jobs_calib_v3b.json"
+VERDICT_GLOB3 = os.path.join(HERE, "calib_aws", "*", "sandiaD_check3_results.json")
+VERDICT_SCHEMA3 = "sandiaD_check/3"
+CHECKER3_REL = "routes/gtu/combustor/sandiaD_check3.py"
+CHECKER_REL = "routes/gtu/combustor/sandiaD_check.py"
+# реестр планов: что решает ворота (самый новый план с действующим вердиктом - последний в списке)
+PLANS = dict(v2=dict(plan=PLAN_REL, verdict_glob="VERDICT_GLOB", schema=VERDICT_SCHEMA, checkers=(CHECKER_REL,),
+                     plan_sha256_at_verdict="4dc1701bad6dad4c3d2aedc26f334505477bf22aa02ab33119a7ed89571728ef",
+                     checker_sha256_at_verdict="d6e041bdfcd4a6ddfde7f68b35fa912c2f03a633ac59f5811a52056272228d67",
+                     verdict_run="calib_aws/20261204T110130Z-21fe/sandiaD_check_results.json"),
+             v3=dict(plan=PLAN_V3_REL, verdict_glob="VERDICT_GLOB3", schema=VERDICT_SCHEMA3,
+                     checkers=(CHECKER3_REL, CHECKER_REL)))
 
 OK, NO_VERDICT, NOT_ALLOWED, TEMPLATE, INVALID, CONFLICT, INCOMPLETE = 0, 60, 61, 62, 63, 64, 65
 CODES = {OK: "L1 разрешён: вердикт пакета Sandia D v2, вариант совпадает с шаблоном L1 (comb_cfd.py)",
@@ -102,6 +124,11 @@ def expected() -> dict:
                 criteria_file=CRITERIA_REL, criteria_core_sha256=S.criteria_core_sha256(jc["criteria"]["sandiaD"]),
                 criteria_ref_sha256=(pj.get("criteria_ref") or {}).get("sha256_core_stations_pass_if_then"),
                 checker=rel(S.__file__), checker_sha256=S.code_hash())
+
+
+def _C3():
+    import sandiaD_check3 as C3    # noqa: N806 - сверка v3 (numpy); только когда есть вердикт v3
+    return C3
 
 
 def load_candidates(paths=None) -> tuple:
@@ -240,8 +267,8 @@ def plan_case_changes(plan_path: str | None = None, comb_cfd: str | None = None)
                 need_changes=sum(1 for r in rows if r["L1_changes_needed"]), cases=rows)
 
 
-def evaluate(paths=None) -> dict:
-    """Ворота L1 -> {code, status, reason, verdicts, ignored, template, L1_changes_needed, ...}."""
+def evaluate_v2(paths=None) -> dict:
+    """Ворота L1 по вердикту v2 -> {code, status, reason, verdicts, ignored, template, L1_changes_needed, ...}."""
     S = _S()
     exp = expected()
     cands, ignored = load_candidates(paths)
@@ -306,10 +333,189 @@ def evaluate(paths=None) -> dict:
     return done(OK, f"кейс {r['case_for_L1']}, вариант {r['variant_for_L1']}")
 
 
+# =========================================================================== план v3 (волна B)
+def expected3() -> dict | None:
+    """Что должен подтверждать годный вердикт v3 (по файлам этой копии); нет jobs_calib_v3b.json - None."""
+    S = _S()
+    plan_p = os.path.join(REPO, PLAN_V3_REL)
+    if not os.path.exists(plan_p):
+        return None
+    pj = json.load(open(plan_p, encoding="utf-8"))
+    jc = json.load(open(os.path.join(REPO, CRITERIA_REL), encoding="utf-8"))
+    plan = pj.get("plan") or {}
+    names = [c["case"] for c in plan.get("cases") or []]
+    return dict(plan_file=PLAN_V3_REL, plan_sha256=sha256_file(plan_p), plan_cases=len(names), plan_case_names=names,
+                mandatory=list(plan.get("mandatory") or []), plan_doc=pj, stage=pj.get("stage"),
+                criteria_file=CRITERIA_REL, criteria_core_sha256=S.criteria_core_sha256(jc["criteria"]["sandiaD"]),
+                criteria_ref_sha256=(pj.get("criteria_ref") or {}).get("sha256_core_stations_pass_if_then"),
+                checker=rel(S.__file__), checker_sha256=S.code_hash(),
+                checker3=CHECKER3_REL, checker3_sha256=sha256_file(os.path.join(REPO, CHECKER3_REL)))
+
+
+def load_candidates3(paths=None) -> tuple:
+    """Кандидаты v3: явные файлы схемы sandiaD_check/3 или все calib_aws/*/sandiaD_check3_results.json с plan.file
+    jobs_calib_v3b.json (итог волны A - отбор, в счёт не идёт)."""
+    explicit = paths is not None
+    files = [os.path.abspath(p) for p in paths] if explicit else sorted(glob.glob(VERDICT_GLOB3))
+    cands, ignored = [], []
+    for p in files:
+        try:
+            d = json.load(open(p, encoding="utf-8"))
+        except (OSError, ValueError) as ex:
+            if explicit:
+                cands.append(dict(file=rel(p), error=f"{type(ex).__name__}: {str(ex)[:200]}", explicit=True))
+            else:
+                ignored.append(dict(file=rel(p), reason=f"не читается: {type(ex).__name__}"))
+            continue
+        pf = (d.get("plan") or {}).get("file") if isinstance(d, dict) else None
+        if pf != PLAN_V3_REL and not explicit:
+            ignored.append(dict(file=rel(p), reason=f"не вердикт волны B v3 (plan.file {pf!r})"))
+            continue
+        cands.append(dict(file=rel(p), doc=d, explicit=explicit))
+    return cands, ignored
+
+
+def validate3(doc: dict, exp: dict | None) -> list:
+    """Почему файл вердикта v3 не годен (пусто - годен)."""
+    S, C3 = _S(), _C3()
+    if exp is None:
+        return [f"нет {PLAN_V3_REL} в этой копии"]
+    bad = []
+    if doc.get("schema") != VERDICT_SCHEMA3:
+        bad.append(f"схема {doc.get('schema')!r}, нужна {VERDICT_SCHEMA3}")
+    if doc.get("status") != "сверено":
+        bad.append(f"статус {doc.get('status')!r}, нужен «сверено» (данные TNF есть)")
+    if doc.get("stage") != "v3b" or exp.get("stage") != "v3b":
+        bad.append(f"стадия {doc.get('stage')!r} (план {exp.get('stage')!r}), нужна v3b")
+    pl = doc.get("plan") or {}
+    if pl.get("file") != exp["plan_file"]:
+        bad.append(f"plan.file {pl.get('file')!r} - не план v3b ({exp['plan_file']})")
+    elif pl.get("sha256") != exp["plan_sha256"]:
+        bad.append(f"plan.sha256 {str(pl.get('sha256'))[:12]}... не равна sha256 {exp['plan_file']} этой копии "
+                   f"({exp['plan_sha256'][:12]}...) - " + plan_change(doc, exp))
+    cr = doc.get("criteria") or {}
+    if exp["criteria_core_sha256"] != exp["criteria_ref_sha256"]:
+        bad.append(f"суть критериев {exp['criteria_file']} не равна criteria_ref плана v3b")
+    if cr.get("sha256_core_stations_pass_if_then") != exp["criteria_core_sha256"]:
+        bad.append("суть критериев в вердикте (sha256 stations, pass_if, then) не та, что записана до прогона")
+    if cr.get("before_run") is not True:
+        bad.append("criteria.before_run не true")
+    code = (doc.get("code") or {}).get("sha256")
+    if code != exp["checker_sha256"] or ((doc.get("checker_v2") or {}).get("sha256") != exp["checker_sha256"]):
+        bad.append(f"вердикт посчитан другим sandiaD_check.py (code.sha256 {str(code)[:12]}..., в копии "
+                   f"{exp['checker_sha256'][:12]}...)")
+    if exp["checker_sha256"] != C3.CHECKER_V2_SHA256:
+        bad.append(f"sandiaD_check.py этой копии ({exp['checker_sha256'][:12]}...) не тот, что у вердикта v2 "
+                   f"({C3.CHECKER_V2_SHA256[:12]}...)")
+    c3 = (doc.get("code3") or {}).get("sha256")
+    if c3 != exp["checker3_sha256"]:
+        bad.append(f"вердикт посчитан другим sandiaD_check3.py (code3.sha256 {str(c3)[:12]}..., в копии "
+                   f"{exp['checker3_sha256'][:12]}...)")
+    pk, cases = doc.get("package"), doc.get("cases")
+    if not isinstance(pk, dict) or not isinstance(pk.get("L1_allowed"), bool) or not isinstance(cases, dict):
+        bad.append("нет package.L1_allowed или cases")
+        return bad
+    pp = pk.get("plan")
+    if not isinstance(pp, dict) or not isinstance(pp.get("complete"), bool):
+        bad.append("нет package.plan.complete (полнота плана v3b)")
+    elif (pl.get("file"), pl.get("sha256")) == (exp["plan_file"], exp["plan_sha256"]):
+        pc = plan_completeness(doc, exp)
+        if (pp.get("planned"), pp.get("with_results"), pp.get("complete")) != (pc["planned"], pc["with_results"],
+                                                                              not pc["without_results"]):
+            bad.append("полнота плана в вердикте не сходится с пересчётом по кейсам файла")
+    mg = C3.mesh_gate(cases, exp["plan_doc"])                 # второй способ: ворота сетки и вердикт по кейсам файла
+    again = C3.package_verdict3(cases, exp["plan_doc"], mg)
+    if (again["L1_allowed"], again.get("case_for_L1"), bool(mg.get("ok"))) != (
+            pk["L1_allowed"], pk.get("case_for_L1"), bool((pk.get("mesh_gate") or {}).get("ok"))):
+        bad.append(f"пересчёт (ворота сетки {mg.get('ok')}, {again['verdict']}, {again.get('case_for_L1')}) не совпал с "
+                   f"записанным ({(pk.get('mesh_gate') or {}).get('ok')}, {pk.get('verdict')}, {pk.get('case_for_L1')})")
+    if pk["L1_allowed"]:
+        v = pk.get("variant_for_L1")
+        if not isinstance(v, dict) or any(v.get(k) is None for k in ("turb", "comb", "chem", "edc")):
+            bad.append("нет variant_for_L1 (turb, comb, chem, edc) у разрешающего вердикта")
+        c = cases.get(pk.get("case_for_L1")) or {}
+        if c.get("verdict") != S.VERDICT_PASS or S.isat_undecided(c):
+            bad.append(f"кейс для L1 {pk.get('case_for_L1')!r}: вердикт {c.get('verdict')!r}")
+    return bad
+
+
+def evaluate_v3(paths=None) -> dict | None:
+    """Ворота по вердикту v3 -> итог как у evaluate_v2; кандидатов нет - None."""
+    cands, ignored = load_candidates3(paths)
+    if not cands:
+        return None
+    exp = expected3()
+    out = dict(plan="v3", ignored=ignored, verdicts=[], warnings=[], expected=None if exp is None else {
+        k: v for k, v in exp.items() if k != "plan_doc"})
+
+    def done(code, reason=None, **kw):
+        out.update(code=code, status=CODES[code].replace("Sandia D v2", "Sandia D v3"), reason=reason, **kw)
+        return out
+    good = []
+    for c in cands:
+        d = c.get("doc")
+        probs = [f"не читается: {c['error']}"] if "error" in c else validate3(d, exp)
+        pk = (d or {}).get("package") or {}
+        row = dict(file=c["file"], problems=probs, verdict=pk.get("verdict"), L1_allowed=pk.get("L1_allowed"),
+                   case_for_L1=pk.get("case_for_L1"), variant_for_L1=pk.get("variant_for_L1"),
+                   mesh_gate=pk.get("mesh_gate"), plan_recount=None if probs else plan_completeness(d, exp))
+        out["verdicts"].append(row)
+        if not probs:
+            good.append(row)
+    if len(good) < len(out["verdicts"]):
+        return done(INVALID, "; ".join(f"{r['file']}: {', '.join(r['problems'])}" for r in out["verdicts"]
+                                       if r["problems"]))
+    full = [r for r in good if r["plan_recount"]["complete"]]
+    if not full:
+        return done(INCOMPLETE, "план v3b посчитан не весь: " + "; ".join(
+            f"{r['file']}: без результатов {r['plan_recount']['without_results'][:5]}" for r in good))
+    if len({(r["L1_allowed"], r["case_for_L1"]) for r in full}) > 1:
+        return done(CONFLICT, "разные вердикты v3: " + "; ".join(f"{r['file']}: {r['verdict']}" for r in full))
+    r = full[0]
+    if not r["L1_allowed"]:
+        mg = r["mesh_gate"] or {}
+        return done(NOT_ALLOWED, f"{r['file']}: {r['verdict']}" + ("" if mg.get("ok") else
+                                                                    f"; mesh_gate: {mg.get('reason')}"))
+    C3 = _C3()
+    tpl = C3.l1_template3()
+    ch = C3.l1_changes3(r["variant_for_L1"], tpl)
+    out["template"] = {k: tpl.get(k) for k in ("source", "RASModel", "C1", "comb", "chem", "EDC_version", "pope")}
+    out["L1_changes_needed"] = ch
+    if ch:
+        return done(TEMPLATE, f"кейс {r['case_for_L1']}: " + "; ".join(ch))
+    return done(OK, f"кейс {r['case_for_L1']}, вариант {r['variant_for_L1']}")
+
+
+def evaluate(paths=None) -> dict:
+    """Ворота L1: решает самый новый план с действующим вердиктом (v3, затем v2); итог v2 - прежний."""
+    p2 = p3 = None
+    if paths:
+        p2, p3 = [], []
+        for p in paths:
+            try:
+                sch = json.load(open(p, encoding="utf-8")).get("schema")
+            except (OSError, ValueError, AttributeError):
+                sch = None
+            (p3 if sch == VERDICT_SCHEMA3 else p2).append(p)
+    v3 = evaluate_v3(p3) if (p3 or not paths) else None
+    if v3 is not None and v3["code"] in (OK, NOT_ALLOWED, TEMPLATE):
+        out = dict(schema=SCHEMA, generated_utc=_dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                   gate=dict(file=rel(__file__), sha256=sha256_file(os.path.abspath(__file__))),
+                   search=None if paths else rel(VERDICT_GLOB3), **v3)
+        return out
+    out = evaluate_v2(p2 if paths else None)
+    if v3 is not None:
+        out["warnings"].append(f"вердикт v3 не действует (код {v3['code']}: {v3.get('reason')}) - решает v2")
+        out["v3_state"] = {k: v3.get(k) for k in ("code", "status", "reason", "ignored")}
+    out["plan"] = "v2"
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--verdict", action="append", default=None,
-                    help="файл вердикта sandiaD_check.py пакета v2 (можно несколько); по умолчанию - поиск в calib_aws/")
+                    help="файл вердикта sandiaD_check.py пакета v2 или sandiaD_check3.py волны B v3 (можно несколько); "
+                         "по умолчанию - поиск в calib_aws/")
     ap.add_argument("--out", help="JSON итога ворот (на машине - $GTU_OUT/_l1_gate.json)")
     a = ap.parse_args(argv)
     res = evaluate(a.verdict)

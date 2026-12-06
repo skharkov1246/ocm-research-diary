@@ -10,6 +10,14 @@
 # v2 (пакет jobs_calib_v2.json, make_jobs_l123.py --only calib_v2):
 #   bash routes/gtu/combustor/cfd/calib_sandiaD.sh --c1 1.6 --mesh m2 --chem tight --comb PaSR --init fdab \
 #        --hot 15000 --write 500 --keep 4 --np 16
+# v3 (README камеры, «Калибровка v3»; пакеты jobs_calib_v3*.json):
+#   bash routes/gtu/combustor/cfd/calib_sandiaD.sh --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --chem tdac \
+#        --init fdab --hot 8000 --write 500 --keep 5 --np 32
+#   Шаблон v3 (T1-T7): вход на срезе z = 0 без трубы и канала пилота, профили U, k струи и пилота по LDV TUD
+#   (cfd/sandiaD_inlet.py), спутный поток I 1 %, L 5 мм, NO пилота 4,8e-6, излучение без O2/N2 и Trad 291 K на
+#   inletAir/outlet/wallOutside, область до z = 650 мм (cfd/sandiaD_mesh.py), выборка по оси до x/d 90, maxDeltaT 3e-4
+#   (fvSolution PIMPLE - там его читает LTS учебника), только EDC. Без --calib v3 всё как v2 (вывод байт в байт).
+#   Каталог по умолчанию SandiaD3_<kE|kEP|LS|RKE>_C1_<C1|na>_<сетка>_<химия>_<EDC05|EDC81>.
 # Ключи:
 #   --c1 X            C1 модели k-epsilon; пишется явно в RAS.kEpsilonCoeffs.C1 (подсловарь создаётся, если его нет)
 #                     и читается обратно; не совпало - код 21. Прогон fdab: -set на несуществующий подсловарь
@@ -41,12 +49,26 @@
 #   --setup-only      собрать кейс: словари с чтением обратно, blockMesh, checkMesh, начальные поля; без счёта
 #   --out DIR         корень выхода (по умолчанию $GTU_OUT, иначе /tmp/sandia)
 #   --name NAME       имя каталога кейса (по умолчанию SandiaD_C1_<C1>_<mesh>_<chem>_<comb>; v1 - SandiaD_C1_<C1>)
+# Только с --calib v3 (иначе код 2); каждый сверяется чтением обратно (foamDictionary), расхождение - код 21 (EDC - 22):
+#   --calib v2|v3     шаблон (v2 по умолчанию; --template - копия учебника, поэтому ключ шаблона другой)
+#   --turb kEpsilon|kEpsilonPope|LaunderSharmaKE|realizableKE
+#                     RAS.RASModel и RAS.<модель>Coeffs.C1; kEpsilonPope - kEpsilon + coded fvOption (поправка Pope,
+#                     Cε3 0,79); LaunderSharmaKE - стенки k = ε = 1e-10, nutLowReWallFunction; realizableKE - без C1
+#                     (--c1 - код 21)
+#   --edc v2005|v1981 EDCCoeffs.version (v2005 по умолчанию)
+#   --mesh m2p|m3g|m4g  сетка v3 (m3g по умолчанию; числа ячеек - sandiaD_mesh.py, пишутся в _variant.json)
+#   --coflow tnf|v2   спутный поток: tnf - I 1 %, L 5 мм; v2 - как учебник (I 4,71 %, L 19,7 мм)
+#   --pilot tud|bulk  пилот: tud - профиль LDV; bulk - однородный 11,4 м/с, I 6,28 % (v2)
+#   --max-dt X        PIMPLE.maxDeltaT (3e-4 по умолчанию)
+#   --init fdab|map:DIR:TIME|case:DIR|cold
+#                     fdab - mapFields записи 5000 прогона fdab на сетку v3; map:DIR:TIME - mapFields записи TIME кейса DIR
+#                     (несовпадающие сетки: B5 m4g от поля m3g); case:DIR - копия последней записи кейса той же сетки
 # Пишет в каталог кейса: _variant.json (запрошено, прочитано обратно из словарей, сетка, начальные поля, времена фаз),
 # _status.json (фаза, код), журналы log.* (log.reactingFoam сжат в log.reactingFoam.gz после хвостов), _tails.txt,
 # хранимые записи полей, postProcessing/sample/<время>/*.xy (sets, cellPoint) для каждой хранимой записи с химией.
 # Коды выхода: 0 - готово (в том числе остановка по сроку с записями с химией: run.stopped_early); 2 - ключи;
 # 10 - учебник не получен; 21 - C1; 22 - модель горения; 23 - химия; 24 - blockMesh/checkMesh; 25 - число ячеек;
-# 26 - начальные поля; 27 - controlDict/sampleDict; 30 - решатель; 31 - reconstructPar; 32 - выборка sample (блок run
+# 26 - начальные поля; 27 - controlDict/sampleDict (v3: и fvSolution); 30 - решатель; 31 - reconstructPar; 32 - выборка sample (блок run
 # в _variant.json к этому моменту уже записан); 33 - срок наступил до первой записи с химией. Любой другой код - сбой
 # команды вне этих проверок (set -e). Код решателя не теряется: каждый шаг проверяется, код пишется в _status.json.
 set -euo pipefail
@@ -64,11 +86,12 @@ need() { [ "$2" -ge 2 ] || fail 2 "ключу $1 нужно значение"; }
 
 C1=""; MESH=m1; CHEM=tdac; COMB=EDC; INIT=cold; COLD=1500; HOT=3500; WRITE=100; KEEP=0; NP=1
 TEMPLATE=""; SETUP_ONLY=0; OUTROOT="${GTU_OUT:-/tmp/sandia}"; NAME=""; V1=0; STOP_AT=0; INIT_CASE=
+CALIB=v2; TURB=""; EDCV=""; COFLOW=""; PILOT=""; MAXDT=""; MESH_SET=0; V3_KEYS=""; MAP_TIME=""; GOT_MAXDT=""; TT=""
 if [ $# -ge 1 ] && [[ "$1" =~ ^[0-9]+([.][0-9]+)?$ ]]; then C1="$1"; V1=1; shift; fi
 while [ $# -gt 0 ]; do
   case "$1" in
     --c1) need "$1" $#; C1="$2"; shift 2;;
-    --mesh) need "$1" $#; MESH="$2"; shift 2;;
+    --mesh) need "$1" $#; MESH="$2"; MESH_SET=1; shift 2;;
     --chem) need "$1" $#; CHEM="$2"; shift 2;;
     --comb) need "$1" $#; COMB="$2"; shift 2;;
     --init) need "$1" $#; INIT="$2"; shift 2;;
@@ -82,21 +105,56 @@ while [ $# -gt 0 ]; do
     --name) need "$1" $#; NAME="$2"; shift 2;;
     --stop-at) need "$1" $#; STOP_AT="$2"; shift 2;;
     --setup-only) SETUP_ONLY=1; shift;;
+    --calib) need "$1" $#; CALIB="$2"; shift 2;;
+    --turb) need "$1" $#; TURB="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --edc) need "$1" $#; EDCV="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --coflow) need "$1" $#; COFLOW="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --pilot) need "$1" $#; PILOT="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --max-dt) need "$1" $#; MAXDT="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     *) fail 2 "неизвестный ключ $1";;
   esac
 done
+case "$CALIB" in v2|v3) ;; *) fail 2 "--calib v2|v3";; esac
+if [ "$CALIB" = v3 ]; then
+  [ "$V1" = 0 ] || fail 2 "--calib v3: C1 - ключом --c1"
+  TURB=${TURB:-kEpsilon}; EDCV=${EDCV:-v2005}; COFLOW=${COFLOW:-tnf}; PILOT=${PILOT:-tud}; MAXDT=${MAXDT:-3e-4}
+  [ "$MESH_SET" = 1 ] || MESH=m3g
+  case "$TURB" in
+    kEpsilon) TT=kE; RASM=kEpsilon;; kEpsilonPope) TT=kEP; RASM=kEpsilon;;
+    LaunderSharmaKE) TT=LS; RASM=LaunderSharmaKE;; realizableKE) TT=RKE; RASM=realizableKE;;
+    *) fail 2 "--turb kEpsilon|kEpsilonPope|LaunderSharmaKE|realizableKE";;
+  esac
+  if [ "$TT" = RKE ]; then [ -z "$C1" ] || fail 21 "realizableKE: C1 не задаётся (у модели нет C1), --c1 $C1"
+  else [[ "$C1" =~ ^[0-9]+([.][0-9]+)?$ ]] || fail 2 "C1 - число (--c1 1.52)"; fi
+  case "$MESH" in m2p|m3g|m4g) ;; *) fail 2 "--calib v3: --mesh m2p|m3g|m4g";; esac
+  case "$EDCV" in v2005|v1981) ;; *) fail 2 "--edc v2005|v1981";; esac
+  case "$COFLOW" in tnf|v2) ;; *) fail 2 "--coflow tnf|v2";; esac
+  case "$PILOT" in tud|bulk) ;; *) fail 2 "--pilot tud|bulk";; esac
+  [[ "$MAXDT" =~ ^[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$ ]] || fail 2 "--max-dt - число"
+  [ "$COMB" = EDC ] || fail 2 "--calib v3: только EDC (T7)"
+else
+  [ -z "$V3_KEYS" ] || fail 2 "ключи${V3_KEYS} - только с --calib v3"
+  RASM=kEpsilon
 [[ "$C1" =~ ^[0-9]+([.][0-9]+)?$ ]] || fail 2 "C1 - число (--c1 1.6 или первым аргументом)"
 case "$MESH" in m1|m2) ;; *) fail 2 "--mesh m1|m2";; esac
+fi
 case "$CHEM" in tdac|tight) ;; *) fail 2 "--chem tdac|tight";; esac
 case "$COMB" in EDC|PaSR) ;; *) fail 2 "--comb EDC|PaSR";; esac
 case "$INIT" in
   cold|fdab) ;;
   case:?*) INIT_CASE="$(cd "${INIT#case:}" 2>/dev/null && pwd)" || fail 2 "--init $INIT: нет каталога"; INIT=case;;
+  map:?*:?*) [ "$CALIB" = v3 ] || fail 2 "--init map:DIR:TIME - только с --calib v3"
+    MAP_TIME="${INIT##*:}"; MAP_DIR="${INIT#map:}"; MAP_DIR="${MAP_DIR%:*}"
+    [[ "$MAP_TIME" =~ ^[0-9]+$ ]] || fail 2 "--init map:DIR:TIME - TIME целое"
+    INIT_CASE="$(cd "$MAP_DIR" 2>/dev/null && pwd)" || fail 2 "--init $INIT: нет каталога"; INIT=map;;
   *) fail 2 "--init cold|fdab|case:DIR";;
 esac
+REQ_INIT=$INIT
+if [ "$CALIB" = v3 ] && [ "$INIT" = fdab ]; then INIT=map; INIT_CASE=$FDAB_CASE; MAP_TIME=$FDAB_TIME; fi  # v3: сетка другая
 POLL_S="${CALIB_STOP_POLL_S:-20}"
 for v in COLD HOT WRITE KEEP NP STOP_AT POLL_S; do [[ "${!v}" =~ ^[0-9]+$ ]] || fail 2 "$v - целое"; done
 [ "$NP" -ge 1 ] && [ "$WRITE" -ge 1 ] && [ "$HOT" -ge 1 ] || fail 2 "--np, --write, --hot >= 1"
+if [ -z "$NAME" ] && [ "$CALIB" = v3 ]; then NAME="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_${CHEM}_EDC${EDCV: -2}"; fi
 if [ -z "$NAME" ]; then
   if [ "$V1" = 1 ] && [ "$MESH$CHEM$COMB$INIT" = "m1tdacEDCcold" ]; then NAME="SandiaD_C1_$C1"
   else NAME="SandiaD_C1_${C1}_${MESH}_${CHEM}_${COMB}"; fi
@@ -104,6 +162,7 @@ fi
 [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || fail 2 "--name: только [A-Za-z0-9._-]"
 if [ "$INIT" = cold ]; then T_START=0; T_HOT0=$COLD
 elif [ "$INIT" = fdab ]; then T_START=$FDAB_TIME; T_HOT0=$FDAB_TIME
+elif [ "$INIT" = map ]; then T_START=$MAP_TIME; T_HOT0=$MAP_TIME
 else    # последняя запись кейса-источника (целое число итераций LTS)
   T_START=$(cd "$INIT_CASE" && ls -d [0-9]* 2>/dev/null | grep -E '^[0-9]+$' | sort -n | tail -n 1)
   [ -n "$T_START" ] && [ "$T_START" -gt 0 ] || fail 2 "--init case:$INIT_CASE: нет записей полей (времён > 0)"
@@ -176,10 +235,22 @@ num_eq() { python3 -c 'import sys; a, b = float(sys.argv[1]), float(sys.argv[2])
 phase dicts
 TP_F="$D/constant/turbulenceProperties"
 [ "$(fd_get "$TP_F" RAS.RASModel)" = "kEpsilon" ] || fail 21 "RAS.RASModel не kEpsilon"
+if [ "$CALIB" = v3 ]; then      # модель турбулентности v3: RASModel и <модель>Coeffs.C1 (у realizableKE C1 нет)
+  fd_set "$TP_F" RAS.RASModel "$RASM" || fail 21 "RAS.RASModel не записан"
+  [ "$(fd_get "$TP_F" RAS.RASModel)" = "$RASM" ] || fail 21 "RAS.RASModel прочитан обратно не $RASM"
+  GOT_C1=""
+  if [ -n "$C1" ]; then
+    foamDictionary "$TP_F" -entry "RAS.${RASM}Coeffs" -add '{}' > /dev/null 2>&1 || fail 21 "подсловарь RAS.${RASM}Coeffs не создан"
+    fd_set "$TP_F" "RAS.${RASM}Coeffs.C1" "$C1" || fail 21 "C1 не записан"
+    GOT_C1=$(fd_get "$TP_F" "RAS.${RASM}Coeffs.C1" || true)
+    num_eq "$GOT_C1" "$C1" || fail 21 "C1 прочитан обратно как '$GOT_C1', ожидалось $C1"
+  fi
+else
 foamDictionary "$TP_F" -entry RAS.kEpsilonCoeffs -add '{}' > /dev/null 2>&1 || fail 21 "подсловарь RAS.kEpsilonCoeffs не создан"
 fd_set "$TP_F" RAS.kEpsilonCoeffs.C1 "$C1" || fail 21 "C1 не записан"
 GOT_C1=$(fd_get "$TP_F" RAS.kEpsilonCoeffs.C1 || true)
 num_eq "$GOT_C1" "$C1" || fail 21 "C1 прочитан обратно как '$GOT_C1', ожидалось $C1"
+fi
 [ "$(fd_get "$TP_F" RAS.printCoeffs)" = "on" ] || fd_set "$TP_F" RAS.printCoeffs on   # C1 печатается в журнале решателя
 
 # --------------------------------------------------------------------------- модель горения (код 22)
@@ -187,9 +258,10 @@ CP_F="$D/constant/combustionProperties"
 fd_set "$CP_F" combustionModel "$COMB" || fail 22 "combustionModel не записан"
 if [ "$COMB" = EDC ]; then
   foamDictionary "$CP_F" -entry EDCCoeffs -add '{}' > /dev/null 2>&1 || fail 22 "EDCCoeffs"
-  fd_set "$CP_F" EDCCoeffs.version v2005 || fail 22 "EDCCoeffs.version"
-  [ "$(fd_get "$CP_F" EDCCoeffs.version)" = v2005 ] || fail 22 "EDCCoeffs.version не v2005"
-  COMB_COEF="v2005"
+  EV=v2005; [ "$CALIB" = v3 ] && EV=$EDCV
+  fd_set "$CP_F" EDCCoeffs.version "$EV" || fail 22 "EDCCoeffs.version"
+  [ "$(fd_get "$CP_F" EDCCoeffs.version)" = "$EV" ] || fail 22 "EDCCoeffs.version не $EV"
+  COMB_COEF="$EV"
 else
   foamDictionary "$CP_F" -entry PaSRCoeffs -add '{}' > /dev/null 2>&1 || fail 22 "PaSRCoeffs"
   fd_set "$CP_F" PaSRCoeffs.Cmix 1.0 || fail 22 "PaSRCoeffs.Cmix"
@@ -222,7 +294,11 @@ GOT_TOL="$(fd_get "$CH_F" tabulation.tolerance)"
 
 # --------------------------------------------------------------------------- сетка (коды 24, 25)
 BM_F="$D/system/blockMeshDict"
-if [ "$MESH" = m2 ]; then
+if [ "$CALIB" = v3 ]; then      # сетка v3 - генератор (числа ячеек и уклоны - там же, в _v3_mesh.json)
+  python3 "$HERE/sandiaD_mesh.py" --mesh "$MESH" --out "$BM_F" --json > "$D/_v3_mesh.json" || fail 24 "sandiaD_mesh.py"
+  CELLS_EXP=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["cells"])' "$D/_v3_mesh.json") \
+    || fail 25 "число ячеек сетки v3 не прочитано"
+elif [ "$MESH" = m2 ]; then
   python3 - "$BM_F" <<'PY' || fail 24 "blockMeshDict: блоки не удвоены"
 import re, sys
 p = sys.argv[1]
@@ -301,6 +377,50 @@ grep -qF "fields              $SAMPLE_FIELDS;" "$D/system/sampleDict" || fail 27
   sed -n '/^    sample$/,/^    }$/p' "$D/system/sampleDict" | sed '1s/^    sample$/sampleSandia/; s/^    //'
 } > "$D/system/sampleSandia"
 [ "$(fd_get "$D/system/sampleSandia" sampleSandia.type)" = sets ] || fail 27 "system/sampleSandia не читается"
+if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обоих файлах выборки
+  for f in "$D/system/sampleDict" "$D/system/sampleSandia"; do
+    sed -i 's|end (0.00001 0 0.500); nPoints 500;|end (0.00001 0 0.648); nPoints 650;|' "$f"
+    grep -qF 'end (0.00001 0 0.648); nPoints 650;' "$f" || fail 27 "$(basename "$f"): ось не удлинена до 0,648 м"
+  done
+  # ----------------------------------------------------------------------- постановка v3 в 0.orig и constant (код 21)
+  phase v3setup
+  V3ARGS=(--case "$D" --mesh "$MESH" --pilot "$PILOT" --coflow "$COFLOW" --tnf-dir "$COMB_DIR/calib_aws/tnf_data"
+          --out "$D/_v3_setup.json")
+  [ "$TT" = LS ] && V3ARGS+=(--low-re)
+  [ "$TT" = kEP ] && V3ARGS+=(--pope)
+  python3 "$HERE/sandiaD_inlet.py" "${V3ARGS[@]}" > /dev/null || fail 21 "постановка v3 (sandiaD_inlet.py)"
+  : > "$D/_v3_readback.tsv"
+  rb() {   # $1 - файл от кейса, $2 - запись, $3 - ожидание (без пробелов); второй способ к записанному sandiaD_inlet.py
+    local got; got=$(fd_get "$D/$1" "$2" || true)
+    printf '%s\t%s\t%s\n' "$1" "$2" "$got" >> "$D/_v3_readback.tsv"
+    [ "$(printf '%s' "$got" | tr -d ' ')" = "$(printf '%s' "$3" | tr -d ' ')" ] \
+      || fail 21 "$1 $2: прочитано '$got', ожидалось '$3'"
+  }
+  rb 0.orig/U boundaryField.inletCH4.type fixedProfile
+  rb 0.orig/k boundaryField.inletCH4.type fixedProfile
+  if [ "$PILOT" = tud ]; then rb 0.orig/U boundaryField.inletPilot.type fixedProfile; rb 0.orig/k boundaryField.inletPilot.type fixedProfile
+  else rb 0.orig/U boundaryField.inletPilot.value "uniform (0 0 11.4)"; rb 0.orig/k boundaryField.inletPilot.intensity 0.0628; fi
+  if [ "$COFLOW" = tnf ]; then CI=0.01; CL=0.005; else CI=0.0471; CL=0.019677; fi
+  rb 0.orig/k boundaryField.inletAir.intensity "$CI"
+  rb 0.orig/epsilon boundaryField.inletAir.mixingLength "$CL"
+  rb 0.orig/NO boundaryField.inletPilot.value "uniform 4.8e-06"
+  for p in inletAir outlet wallOutside; do
+    rb 0.orig/G "boundaryField.$p.type" MarshakRadiationFixedTemperature; rb 0.orig/G "boundaryField.$p.Trad" "uniform 291"
+  done
+  for sp in O2 N2; do rb constant/radiationProperties "greyMeanAbsorptionEmissionCoeffs.$sp.hiTcoeffs" "(0 0 0 0 0 0)"; done
+  if [ "$TT" = kEP ]; then rb constant/fvOptions popeCorrection.type scalarCodedSource
+  else ! grep -q popeCorrection "$D/constant/fvOptions" || fail 21 "popeCorrection в fvOptions без --turb kEpsilonPope"; fi
+  if [ "$TT" = LS ]; then
+    for p in wallTube wallOutside; do
+      rb 0.orig/nut "boundaryField.$p.type" nutLowReWallFunction; rb 0.orig/k "boundaryField.$p.value" "uniform 1e-10"
+      rb 0.orig/epsilon "boundaryField.$p.value" "uniform 1e-10"
+    done
+  fi
+  fd_set "$D/system/fvSolution" PIMPLE.maxDeltaT "$MAXDT" || fail 27 "PIMPLE.maxDeltaT"
+  GOT_MAXDT=$(fd_get "$D/system/fvSolution" PIMPLE.maxDeltaT || true)
+  num_eq "$GOT_MAXDT" "$MAXDT" || fail 21 "PIMPLE.maxDeltaT прочитан обратно как '$GOT_MAXDT', ожидалось $MAXDT"
+  printf '%s\t%s\t%s\n' system/fvSolution PIMPLE.maxDeltaT "$GOT_MAXDT" >> "$D/_v3_readback.tsv"
+fi
 if [ "$NP" -gt 1 ]; then
   cat > "$D/system/decomposeParDict" <<EOF
 FoamFile
@@ -331,7 +451,23 @@ CELLS_MESH=$(awk '/^ *cells:/ {print $2; exit}' log.checkMesh)
 phase init
 rm -rf 0 && cp -r 0.orig 0
 INIT_NOTE=""
-if [ "$INIT" = cold ]; then
+if [ "$INIT" = map ]; then      # v3: сетки источника и кейса разные - mapFields без -consistent
+  [ -f "$INIT_CASE/$MAP_TIME/T" ] || fail 26 "нет полей $INIT_CASE/$MAP_TIME"
+  rm -rf "./$T_START"; cp -r 0 "./$T_START"     # поля с граничными условиями v3: mapFields правит только внутренние значения
+  for f in "$INIT_CASE/$MAP_TIME"/*; do         # виды записи источника без файла в 0.orig - из Ydefault (иначе не перенесутся)
+    n=$(basename "$f")
+    case "$n" in *[:\<]*|phi|Qdot|TabulationResults|a|qr|rDeltaT|uniform) continue;; esac
+    [ -f "$f" ] && [ ! -e "./$T_START/$n" ] || continue
+    sed "s/^\( *object *\)Ydefault;/\1$n;/" 0.orig/Ydefault > "./$T_START/$n"
+  done
+  printf 'FoamFile\n{\n    version     2.0;\n    format      ascii;\n    class       dictionary;\n    object      mapFieldsDict;\n}\npatchMap        ( );\ncuttingPatches  ( );\n' \
+    > system/mapFieldsDict
+  fd_set "$CD_F" startFrom startTime; fd_set "$CD_F" startTime "$T_START"
+  mapFields "$INIT_CASE" -sourceTime "$MAP_TIME" > log.mapFields 2>&1 || fail 26 "mapFields"
+  fd_set "$CD_F" startFrom latestTime; fd_set "$CD_F" startTime 0
+  [ -f "./$T_START/T" ] && [ -f "./$T_START/U" ] && [ -f "./$T_START/NO" ] || fail 26 "в $T_START нет T, U или NO"
+  INIT_NOTE="mapFields (сетки разные, mapFieldsDict без patchMap и cuttingPatches) записи $MAP_TIME кейса $(basename "$INIT_CASE"): внутри области источника - интерполяция, вне её - значения 0.orig; граничные условия - v3"
+elif [ "$INIT" = cold ]; then
   setFields > log.setFields 2>&1 || fail 26 "setFields"
   INIT_NOTE="0.orig + setFields (учебник)"
 elif [ "$INIT" = fdab ]; then    # только fdab: при case:DIR запись 5000 fdab не копируется (была лишней в кейсе tight)
@@ -379,18 +515,19 @@ FDAB_T_SHA=""
 [ "$INIT" = fdab ] && FDAB_T_SHA=$(sha256sum "$FDAB_CASE/$FDAB_TIME/T" | cut -d' ' -f1)
 SRC_T_SHA=""
 [ "$INIT" = case ] && SRC_T_SHA=$(sha256sum "$INIT_CASE/$T_START/T" | cut -d' ' -f1)
+[ "$INIT" = map ] && SRC_T_SHA=$(sha256sum "$INIT_CASE/$MAP_TIME/T" | cut -d' ' -f1)
 
 write_variant() {   # $1 - состояние: setup | run
   python3 - "$D" "$1" <<PY
 import json, os, sys
 d, state = sys.argv[1], sys.argv[2]
 v = {"schema": "sandiaD_variant/1", "case": "$NAME", "state": state, "mode": "v1" if $V1 and "$NAME" == "SandiaD_C1_$C1" else "v2",
-     "requested": {"C1": float("$C1"), "mesh": "$MESH", "chem": "$CHEM", "comb": "$COMB", "init": "$INIT",
+     "requested": {"C1": float("$C1") if "$C1" else None, "mesh": "$MESH", "chem": "$CHEM", "comb": "$COMB", "init": "$INIT",
                    "init_case": os.path.basename("$INIT_CASE") or None,
                    "cold_iters": $COLD if "$INIT" == "cold" else 0, "hot_iters": $HOT, "write_interval": $WRITE,
                    "keep_writes": $KEEP, "np": $NP},
      "times": {"start": $T_START, "chemistry_from": $T_HOT0, "end": $T_END},
-     "readback": {"C1": float("$GOT_C1"), "combustionModel": "$COMB", "combustion_coeffs": "$COMB_COEF",
+     "readback": {"C1": float("$GOT_C1") if "$GOT_C1" else None, "combustionModel": "$COMB", "combustion_coeffs": "$COMB_COEF",
                   "tabulation_tolerance": float("$GOT_TOL"), "initialSet": "$GOT_ISET".split(),
                   "scaleFactor_N_species": 0.1 if "$CHEM" == "tight" else None},
      "mesh": {"cells_expected": $CELLS_EXP, "cells_blockMeshDict": $CELLS_DICT, "cells_checkMesh": $CELLS_MESH},
@@ -401,6 +538,21 @@ v = {"schema": "sandiaD_variant/1", "case": "$NAME", "state": state, "mode": "v1
                      "source_T_sha256": "$SRC_T_SHA" or None, "ydefault_copied_from": $YDEF_NOTE},
      "template": "$SRC", "openfoam": os.environ.get("WM_PROJECT_VERSION"), "host_nproc": os.cpu_count(),
      "script": "routes/gtu/combustor/cfd/calib_sandiaD.sh"}
+if "$CALIB" == "v3":            # схема 2: факторы v3 и их чтение обратно (sandiaD_check3.py сверяет)
+    v["schema"], v["mode"] = "sandiaD_variant/2", "v3"
+    v["requested"].update({"init": "$REQ_INIT", "calib": "v3", "turb": "$TURB", "RASModel": "$RASM", "edc": "$EDCV",
+                           "coflow": "$COFLOW", "pilot": "$PILOT", "max_dt": float("$MAXDT"),
+                           "map_time": int("$MAP_TIME") if "$MAP_TIME" else None})
+    v["init_fields"]["source_time"] = int("$T_START") if "$INIT" in ("case", "map") else None
+    s3 = json.load(open(os.path.join(d, "_v3_setup.json")))
+    rb = [ln.rstrip("\n").split("\t") for ln in open(os.path.join(d, "_v3_readback.tsv")) if ln.strip()]
+    v["readback"].update({"RASModel": "$RASM", "EDC_version": "$COMB_COEF", "maxDeltaT": float("$GOT_MAXDT"),
+                          "foamDictionary": [{"file": a, "entry": b, "value": c} for a, b, c in rb],
+                          "setup": s3.get("readback_0orig")})
+    v["inlet"] = {k: s3.get(k) for k in ("source", "pilot", "coflow", "coflow_values", "pilot_NO", "means_m_s",
+                                         "k_assumption", "radiation", "low_re_walls", "pope")}
+    v["mesh"]["spec"] = json.load(open(os.path.join(d, "_v3_mesh.json")))
+    v["sample"] = {"centerline_end_m": 0.648, "centerline_points": 650}
 p = os.path.join(d, "_variant.json")
 if os.path.exists(p):
     old = json.load(open(p))
@@ -481,14 +633,15 @@ phase record
 TIMES=$( (ls -d [0-9]* 2>/dev/null || true) | awk -v t0="$T_HOT0" '$1 ~ /^[0-9]+([.][0-9]+)?$/ && $1 + 0 > t0 + 0' \
          | sort -n | tr '\n' ',' | sed 's/,$//')
 run_record() {   # $1 - состояние выборки: pending | ok:<число *.xy> | failed
-  python3 - "$D" "$TIMES" "$T_END" "$STOP_AT" "$STOPPED" "$1" <<'PY'
+  python3 - "$D" "$TIMES" "$T_END" "$STOP_AT" "$STOPPED" "$1" "$RASM" "$CALIB" <<'PY'
 import json, os, re, sys
 d, times, t_end, stop_at, stopped, sample = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), sys.argv[5], sys.argv[6]
+rasm, calib = sys.argv[7], sys.argv[8]
 p = os.path.join(d, "_variant.json")
 v = json.load(open(p))
 lp = next((os.path.join(d, f) for f in ("log.reactingFoam", "log.reactingFoam.cold") if os.path.exists(os.path.join(d, f))), None)
 log = open(lp, errors="replace").read(400_000) if lp else ""
-m = re.search(r"kEpsilonCoeffs\s*\{[^}]*?\bC1\s+([-\d.eE+]+)\s*;", log)
+m = re.search(re.escape(rasm) + r"Coeffs\s*\{[^}]*?\bC1\s+([-\d.eE+]+)\s*;", log)
 kept = [float(t) for t in times.split(",")] if times else []
 sa = os.path.join(d, "_stopped_at")
 v["run"] = {"kept_times": kept, "C1_printed_in_log": float(m.group(1)) if m else None,
@@ -500,6 +653,10 @@ v["run"] = {"kept_times": kept, "C1_printed_in_log": float(m.group(1)) if m else
             "sample": "ok" if sample.startswith("ok:") else sample,
             "sample_xy_files": int(sample.split(":")[1]) if sample.startswith("ok:") else 0,
             "sample_how": (sample.split(":") + [None, None])[2] if sample.startswith("ok:") else None}
+if calib == "v3":     # поправка Pope печатает строку на каждой итерации; модель - по журналу (printCoeffs)
+    v["run"]["pope_lines_in_log"] = len(re.findall(r"^popeCorrection: ", log, flags=re.M))
+    mm = re.search(r"Selecting RAS turbulence model\s+(\w+)", log)
+    v["run"]["RASModel_in_log"] = mm.group(1) if mm else None
 json.dump(v, open(p, "w"), ensure_ascii=False, indent=1)
 PY
 }

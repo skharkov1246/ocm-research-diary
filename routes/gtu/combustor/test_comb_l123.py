@@ -485,7 +485,8 @@ def test_calib_v2_rebuild_refused_after_verdict_FIXTURE(tmp_path, monkeypatch):
 # закреплённые файлы пакетов L1 - явным списком (не через make_jobs_l123.L1_PINNED_CODE): код кейса, ворота, сверка, вход
 L1_PINNED_EXPECTED = {"routes/gtu/combustor/" + f for f in (
     "comb_l1.py", "comb_cfd.py", "comb_post.py", "cfd/foam/reactionsGRI", "cfd/foam/thermo.compressibleGasGRI",
-    "cfd/foam/radiationProperties", "l1_gate.py", "sandiaD_check.py", "l1_inputs_KV-3_from_parts.json")}
+    "cfd/foam/radiationProperties", "l1_gate.py", "sandiaD_check.py", "sandiaD_check3.py", "cfd/sandiaD_inlet.py",
+    "cfd/sandiaD_mesh.py", "l1_inputs_KV-3_from_parts.json")}
 
 
 def test_l1_code_check_line_rejects_changed_file(tmp_path):
