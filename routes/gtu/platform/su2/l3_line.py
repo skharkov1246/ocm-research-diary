@@ -42,7 +42,8 @@ IMPELLER = os.path.join(GEOM, "impeller.py")
 BL_BUILD = os.path.join(GEOM, "bl_build.py")
 REL = "routes/gtu/platform/su2"
 VERDICT = os.path.join(HERE, "su2_v3_verdict.json")
-IMPELLER_KEYS = ("m", "pr", "rpm", "d2", "z", "b2", "beta2b", "d1s", "nu", "t01", "p01")   # как funnel_l2._impeller_cmd
+# как funnel_l2._impeller_cmd + incidence: угол атаки ступени из заданий уровня 3 с правилом запаса по запиранию (impeller.CHOKE_K)
+IMPELLER_KEYS = ("m", "pr", "rpm", "d2", "z", "b2", "beta2b", "d1s", "nu", "t01", "p01", "incidence")
 BL_CASE = "kv3_stage1"   # bl_build.py --base: имя файлов custom (только core130 пишет core130)
 CRITERIA_VERSION = "v3.2"   # критерии точки: criteria_v3.evaluate_run_v32 (порог дисбаланса CRIT_V32 — от эталона)
 # проба (jobs_l3_v3_probe.json): колесо проходит, если сошлось (v3.2 success) не меньше PASS_MIN_SUCCESS точек из
@@ -91,8 +92,8 @@ def parse_fracs(s: str) -> list:
 
 # ----------------------------------------------------------------------------------------------- сетка
 def impeller_argv(st: dict, out_dir: str, threads: int = 1) -> list:
-    """impeller.py custom по аргументам ступени (как funnel_l2._impeller_cmd), но зазор 0 (сетка bl перебора v3 —
-    без зазора), без STEP, coarse."""
+    """impeller.py custom по аргументам ступени (как funnel_l2._impeller_cmd; incidence — если задан в заданиях уровня 3),
+    но зазор 0 (сетка bl перебора v3 — без зазора), без STEP, coarse."""
     a = st["args"]
     cmd = [sys.executable, IMPELLER, "--case", "custom", "--level", "coarse", "--out", out_dir, "--threads",
            str(threads), "--no-step", "--gap", "0"]

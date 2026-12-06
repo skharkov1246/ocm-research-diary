@@ -837,8 +837,12 @@ v3.2 на 96 строках 7edd (блок `v32` вердикта, `v32_from_num
 
 `l3_line.py` — линия частоты колеса уровня 3:
 
-- `mesh` — `impeller.py custom`, зазор 0 → `bl_build.py --base`, один поток. Локально 04.12.2026 22 колеса отборов v3.2 и
-  v3.3 — 28–169 с на колесо, см. `make_jobs_l23.L3V3_NODES`;
+- `mesh` — `impeller.py custom`, зазор 0 → `bl_build.py --base`, один поток. Угол атаки ступени `args.incidence` из заданий
+  уровня 3 передаётся как `--incidence` (`IMPELLER_KEYS`). Задания `routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json`
+  раскрывают горло входа, пока запирающее сечение (у кромки полулопатки) не даст запас 1,04 (`impeller.CHOKE_K`, README узла
+  geom, «Горло входа и запирание»); три колеса с отказом `throat_choke` — без угла и в задачи не идут. У заданий L2 без угла
+  ключа нет — колесо как раньше. Локально 22 колеса отборов v3.2 и v3.3: 04.12.2026 по заданиям L2 — 28–169 с на колесо;
+  06.12.2026 по заданиям уровня 3 — 39–123 с (14 колёс с углом). Узлы — `make_jobs_l23.L3V3_NODES`;
 - `point` — `factorial_su2.cmd_one` с `base_load = pfrac`, вердикт — `criteria_v3.evaluate_run_v32` (ключи
   `verdict_v32`, `failed_v32`, `criteria_version`, `imb_tol`). Записи точек с `verdict_v31` читаются как история, но
   проба требует, чтобы все точки были по текущей версии (`probe_pass`: `criteria_current`);

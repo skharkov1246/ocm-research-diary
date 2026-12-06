@@ -467,7 +467,9 @@ def test_medium_jobs_pins_vs_tree():
     pins = d["input"]["code_sha256"]
     assert d["input"]["setup_sha256"] == pins[d["input"]["setup"]]
     bad = sorted(p for p, h in pins.items() if V.sha256(os.path.join(root, p)) != h)
-    assert set(bad) <= {f"{V.REL}/criteria_v3.py", f"{V.REL}/su2_v3_verdict.json"}, bad
+    # impeller.py сменился 06.12 (горло входа и правило запаса по запиранию, choke_margin); без choke_margin колесо прежнее:
+    # сетка r14_j422_c2 по команде l3_line.py совпала по md5 со сборкой до правки (README узла geom)
+    assert set(bad) <= {f"{V.REL}/criteria_v3.py", f"{V.REL}/su2_v3_verdict.json", "routes/gtu/platform/geom/impeller.py"}, bad
     assert all(h in d["defaults"]["container_setup"][0] for h in pins.values())    # первая строка сверяет те же sha256
     if bad:
         pytest.skip(f"закрепы пакета medium (запуск из 4a7ac5c) расходятся с деревом: {', '.join(os.path.basename(b) for b in bad)}"

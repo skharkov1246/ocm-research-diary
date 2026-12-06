@@ -74,10 +74,29 @@ DEFAULTS = dict(
     Lz=None,              # осевая длина колеса по втулке, м; None - корреляция Аунгира
     beta1h=None,          # угол лопатки на входе у втулки, град от осевого; None - треугольник + incidence
     beta1s=None,          # то же на периферии
+    choke_margin=None,    # запас по запиранию входа: None - углы входа по треугольнику + incidence (как раньше); K - горло
+                          # раскрывается углом атаки i <= 0, пока запирание (наименьшее по сечениям) >= K m (Impeller._size_throat)
 )
 
 # допуск проверки «объём канала до вычитания лопаток = 1/Z тела вращения» (ошибка выбора объёма или сектора - десятки процентов)
 VOL_TOL = 1e-3
+
+# запирание входа (оценка; README «Горло входа и запирание», калибровка - choke_calibration.py -> choke_calibration.json):
+# m_geo сечения - расход при M = 1 во всём геометрическом сечении (Impeller.throat), относительное движение без закрутки на
+# входе (ротальпия, изоэнтропически), газ постановки SU2 (идеальный, γ 1,4, R 287,058); сечения: main - горло входа, split -
+# у входной кромки полулопатки (два подканала); запирание = наименьшее по сечениям (1 - CHOKE_B[сечение]) m_geo (гипотеза min,
+# выбрана по SU2 - choke_calibration.json, hypotheses)
+CHOKE_GAMMA, CHOKE_R = 1.4, 287.058
+CHOKE_MODEL = "min"    # гипотеза калибровки: запирание - наименьшее по сечениям (choke_calibration.HYPOTHESES)
+CHOKE_B = dict(main=0.105,   # горло входа: наибольшее загромождение, при котором горло пропускает запирание SU2 всех 3 колёс
+                             # пробы L3 0199 (SU2 v3.2, c06, сетка bl, зазор 0) - их запирает не горло
+               split=0.194)  # сечение у кромки полулопатки: подгонка по тем же 3 колёсам (разброс запирание SU2 / m_geo 0,4 %)
+CHOKE_TOL = 0.038      # наибольшая ошибка предсказания запирания по колесу вне подгонки (скользящий контроль, 5 колёс SU2)
+CHOKE_K = 1.04         # правило: запирание >= CHOKE_K x расход; K >= 1 + CHOKE_TOL - расход внутри линии SU2 и при худшей ошибке
+CHOKE_INC_MIN = -8.0   # раскрытие горла углом атаки (лопатка минус поток) не дальше -8 град: признак срыва уровня 1 на
+                       # периферии входа (offdesign_l1.TIP_INC_STALL 8 град, угол потока минус лопатки)
+CHOKE_SPLIT_DM = 0.3   # сечение у полулопатки: её сторона от входной кромки на 0,3 длины (ближайшая точка - у кромки)
+CHOKE_GRID = (31, 241)  # сечений по высоте, точек по длине лопатки при поиске сечений (сгущение вдвое - m_geo до 0,06 %)
 
 
 class ImpellerFail(Exception):
@@ -220,6 +239,8 @@ class Impeller:
         self._size_1d(m, PR, rpm, D2)
         self._contours()
         self._camber()
+        if self.p["choke_margin"] is not None:
+            self._size_throat(float(self.p["choke_margin"]))
 
     def _check_inputs(self, m, PR, rpm, D2):
         """явный отказ на значениях, при которых построение теряет смысл (иначе - math domain error в comp_stage
@@ -250,6 +271,13 @@ class Impeller:
             bad.append(f"D1s = {p['D1s']} не меньше D2 = {D2}")
         if p["b2"] is not None and p["Lz"] is not None and p["Lz"] <= p["b2"]:
             bad.append(f"Lz = {p['Lz']} не больше b2 = {p['b2']}")
+        if p["choke_margin"] is not None:
+            if not 1.0 <= p["choke_margin"] < 1.5:
+                bad.append(f"choke_margin = {p['choke_margin']} (нужно 1 <= K < 1,5)")
+            if p["beta1h"] is not None or p["beta1s"] is not None:
+                bad.append("choke_margin вместе с заданными beta1h/beta1s (горло раскрывается углом атаки к углу потока)")
+            if p["incidence"] != 0.0:
+                bad.append(f"choke_margin вместе с incidence = {p['incidence']} (угол атаки подбирает правило)")
         for k in ("beta1h", "beta1s"):
             if p[k] is not None and not 0.0 < p[k] < 90.0:
                 bad.append(f"{k} = {p[k]} (нужно 0 < {k} < 90 град)")
@@ -453,6 +481,170 @@ class Impeller:
         if bh.min() < -5.0:
             self.warnings.append(f"угол лопатки у втулки уходит до {bh.min():.1f} град")
 
+    # ------------------------------------------------------------------ горло входа и запирание
+    def _set_incidence(self, inc):
+        """углы лопатки на входе = углы потока своего треугольника + inc (как _size_1d при beta1h/beta1s = None), лопатка заново"""
+        d = self.d1
+        self.p["incidence"] = float(inc)
+        d["beta1h"], d["beta1s"] = d["beta1h_flow"] + inc, d["beta1s_flow"] + inc
+        self._camber()
+
+    def blade_side(self, m, s, m0=0.0, side=1, rot=0.0, dm=1e-5):
+        """точки (N,3) стороны лопатки на доле высоты s - как blade_sections: средняя поверхность + side x половина толщины по
+        нормали середины размаха (side +1 - давление, -1 - разрежение); m0 - начало лопатки (полулопатка - m_split)"""
+        m = np.asarray(m, float)
+        n = len(m)
+        H, S = self.hs(np.concatenate([m - dm, m, m + dm]))
+        Cm, Cc, Cp = (0.5 * (H[k * n:(k + 1) * n] + S[k * n:(k + 1) * n]) for k in range(3))
+        Hc, Sc = H[n:2 * n], S[n:2 * n]
+        nv = np.cross(Cp - Cm, Sc - Hc)
+        nv /= np.linalg.norm(nv, axis=1)[:, None]
+        et = np.stack([-Cc[:, 1], Cc[:, 0], np.zeros(n)], axis=1)
+        nv *= np.sign((nv * et).sum(1))[:, None]
+        p, D2 = self.p, self.d1["D2"]
+        t = (p["t_hub"] + (p["t_tip"] - p["t_hub"]) * s) * D2
+        x = (np.minimum(m, 1.0) - m0) / p["le_len"]
+        g = np.where(x >= 1, 1.0, p["le_ratio"] + (1 - p["le_ratio"]) * (1 - (1 - np.maximum(x, 0.0)) ** 2))
+        y = (1 - np.minimum(m, 1.0)) / p["te_len"]
+        g2 = np.where(y <= 0, p["te_ratio"], np.where(y >= 1, 1.0, p["te_ratio"] + (1 - p["te_ratio"]) * (1 - (1 - y) ** 2)))
+        return _rotz(Hc + s * (Sc - Hc) + side * 0.5 * (t * g * g2)[:, None] * nv, rot)
+
+    def gstar(self, r):
+        """расход на единицу площади при M = 1 в относительном движении на радиусе r: вход без закрутки - ротальпия = h01,
+        T0rel = T01 + U²/(2 cp), p0rel изоэнтропически; газ CHOKE_GAMMA, CHOKE_R (постановка SU2)"""
+        d, g, R = self.d1, CHOKE_GAMMA, CHOKE_R
+        U = d["omega"] * np.asarray(r, float)
+        T0r = d["T01"] + U * U * (g - 1) / (2 * g * R)
+        p0r = d["p01"] * (T0r / d["T01"]) ** (g / (g - 1))
+        return p0r * np.sqrt(g / (R * T0r)) * (2 / (g + 1)) ** ((g + 1) / (2 * (g - 1)))
+
+    @staticmethod
+    def _nearest(A, B):
+        """индексы ближайшей пары точек двух сторон"""
+        dd = ((A[:, None, :] - B[None, :, :]) ** 2).sum(-1)
+        i, j = np.unravel_index(int(np.argmin(dd)), dd.shape)
+        return int(i), int(j)
+
+    def _strips(self, segs):
+        """площадь и расход при M = 1 по полосам между соседними по высоте отрезками сечения (gstar на среднем радиусе полосы)"""
+        area = mg = 0.0
+        for (a0, b0), (a1, b1) in zip(segs, segs[1:]):
+            q = 0.5 * float(np.linalg.norm(np.cross(a1 - b0, b1 - a0)))
+            rm = 0.25 * sum(math.hypot(x[0], x[1]) for x in (a0, b0, a1, b1))
+            area += q
+            mg += q * float(self.gstar(rm))
+        return area, mg
+
+    def throat(self, ns=None, nm=None):
+        """геометрические сечения входа одной стороны колеса: на ns долях высоты - отрезок наименьшего расстояния между сторонами
+        соседних лопаток; площадь - полосы между соседними отрезками, x Z; m_geo_side - расход при M = 1 по всему сечению.
+        main (ключи верхнего уровня) - горло входа: сторона давления лопатки от входной кромки до начала полулопатки (без
+        полулопаток - до половины длины) против стороны разрежения соседней (поворот на 360/Z).
+        split - сечение у входной кромки полулопатки (поворот на 180/Z, blade_sections), два подканала: давление основной против
+        разрежения полулопатки и давление полулопатки против разрежения соседней основной; сторона полулопатки - от её кромки
+        на CHOKE_SPLIT_DM длины, основной - от входной кромки до m_split + CHOKE_SPLIT_DM. Без полулопаток split = None"""
+        ns, nm = ns or CHOKE_GRID[0], nm or CHOKE_GRID[1]
+        p = self.p
+        Z = int(p["Z"])
+        pitch = 2 * math.pi / Z
+        sp, ms = bool(p["splitters"]), float(p["m_split"])
+        m_end = ms if sp else 0.5
+        ma = np.linspace(0.0, m_end, nm)
+        mb = np.linspace(0.0, min(1.0, m_end + 0.3), 2 * nm)
+        mS = np.linspace(ms, min(1.0, ms + CHOKE_SPLIT_DM), nm)
+        mF = np.linspace(0.0, min(1.0, ms + CHOKE_SPLIT_DM), 2 * nm)
+        segs, idx, sub = [], [], ([], [])
+        for s in np.linspace(0.0, 1.0, ns):
+            A = self.blade_side(ma, s, 0.0, +1, 0.0)
+            B = self.blade_side(mb, s, 0.0, -1, pitch)
+            i, j = self._nearest(A, B)
+            segs.append((A[i], B[j]))
+            idx.append((float(ma[i]), float(mb[j])))
+            if sp:
+                Fp, Fs = self.blade_side(mF, s, 0.0, +1, 0.0), self.blade_side(mF, s, 0.0, -1, pitch)
+                Sp, Ss = self.blade_side(mS, s, ms, +1, 0.5 * pitch), self.blade_side(mS, s, ms, -1, 0.5 * pitch)
+                i, j = self._nearest(Fp, Ss)
+                sub[0].append((Fp[i], Ss[j], float(mF[i]), float(mS[j])))
+                i, j = self._nearest(Sp, Fs)
+                sub[1].append((Sp[i], Fs[j], float(mS[i]), float(mF[j])))
+        area, mg = self._strips(segs)
+        o = [float(np.linalg.norm(a - b)) for a, b in segs]
+        out = dict(A_side_m2=Z * area, m_geo_side=Z * mg, o_hub_m=o[0], o_mid_m=o[len(o) // 2], o_tip_m=o[-1],
+                   m_ps_hub=idx[0][0], m_ps_tip=idx[-1][0], m_ss_hub=idx[0][1], m_ss_tip=idx[-1][1], grid=[ns, nm], split=None)
+        if sp:
+            fl = [self._strips([(a, b) for a, b, _, _ in x]) for x in sub]
+            k = ns // 2
+            om = [float(np.linalg.norm(x[k][0] - x[k][1])) for x in sub]
+            msp = [x[j][3 - n] for n, x in enumerate(sub) for j in range(ns)]     # где ближайшая точка на полулопатке
+            mfp = [x[j][2 + n] for n, x in enumerate(sub) for j in range(ns)]     # и на основной лопатке
+            out["split"] = dict(A_side_m2=Z * (fl[0][0] + fl[1][0]), m_geo_side=Z * (fl[0][1] + fl[1][1]),
+                                m_geo_side_sub=[Z * fl[0][1], Z * fl[1][1]], o_mid_m=sum(om), o_mid_sub_m=om,
+                                m_split_end=[min(msp), max(msp)], m_main_end=[min(mfp), max(mfp)], m_main_max=float(mF[-1]),
+                                dm=CHOKE_SPLIT_DM)
+        return out
+
+    def choke(self):
+        """запирание входа (оценка): по сечениям throat (main - горло входа, split - у кромки полулопатки) m_geo (обе стороны
+        двустороннего колеса) и (1 - CHOKE_B[сечение]) m_geo; запирание - наименьшее, limit - его сечение; запас к расходу m,
+        угол атаки (лопатка минус поток) и остаток до признака срыва уровня 1"""
+        d = self.d1
+        th = self.throat()
+        sides = 2 if d["double_sided"] else 1
+        sec = dict(main=dict(m_geo=th["m_geo_side"] * sides, A_side_m2=th["A_side_m2"], o_hub_mm=th["o_hub_m"] * 1e3,
+                             o_mid_mm=th["o_mid_m"] * 1e3, o_tip_mm=th["o_tip_m"] * 1e3, m_le=[th["m_ps_hub"], th["m_ps_tip"]]))
+        if th["split"] is not None:
+            t = th["split"]
+            sec["split"] = dict(m_geo=t["m_geo_side"] * sides, A_side_m2=t["A_side_m2"], o_mid_mm=t["o_mid_m"] * 1e3,
+                                o_mid_sub_mm=[x * 1e3 for x in t["o_mid_sub_m"]], m_split_end=t["m_split_end"],
+                                m_main_end=t["m_main_end"])
+        for k, x in sec.items():
+            x["B"] = CHOKE_B[k]
+            x["m_choke"] = (1.0 - CHOKE_B[k]) * x["m_geo"]
+            x["margin"] = x["m_choke"] / d["m"]
+        lim = min(sec, key=lambda k: sec[k]["m_choke"])
+        m_ch = sec[lim]["m_choke"]
+        inc = float(self.p["incidence"]) if self.p["beta1h"] is None and self.p["beta1s"] is None else None
+        return dict(m_choke=m_ch, margin=m_ch / d["m"], limit=lim, sections=sec, K=CHOKE_K, tol=CHOKE_TOL,
+                    meets_K=bool(m_ch >= CHOKE_K * d["m"]), incidence_deg=inc,
+                    inc_to_l1_stall_deg=(None if inc is None else -CHOKE_INC_MIN + min(inc, 0.0)), grid=th["grid"],
+                    gas=dict(gamma=CHOKE_GAMMA, R=CHOKE_R),
+                    rule=(f"запирание = наименьшее по сечениям входа (1 - B) x расход при M = 1 в геометрическом сечении "
+                          f"(относительное движение, без закрутки на входе): горло входа B {CHOKE_B['main']}, у кромки полулопатки "
+                          f"B {CHOKE_B['split']}; правило уровня 3: запирание >= {CHOKE_K} x расход, раскрытие горла углом атаки "
+                          f"не дальше {CHOKE_INC_MIN:g} град; ошибка предсказания до {CHOKE_TOL * 100:.1f} % (оценка)"))
+
+    def _size_throat(self, K):
+        """правило запаса по запиранию: наименьшее раскрытие горла углом атаки i <= 0 (обе кромки входа - на i от угла потока),
+        при котором запирание (наименьшее по сечениям входа, choke) >= K m; i округляется вниз до 0,01 град и, пока запас < K
+        (поиск сечений по точкам сетки даёт ступеньки m_geo ~1e-4), ещё на 0,01 град; нужно раскрыть дальше CHOKE_INC_MIN -
+        отказ throat_choke (вход колеса мал - пересчёт уровня 1)"""
+        warn0 = list(self.warnings)
+
+        def f(inc):
+            self.warnings = list(warn0)
+            self._set_incidence(inc)
+            return self.choke()["margin"] - K
+
+        if f(0.0) >= 0.0:
+            inc = 0.0
+        else:
+            if f(CHOKE_INC_MIN) < 0.0:
+                ch = self.choke()
+                raise InputsRefused("throat_choke", f"запас по запиранию {K} не набрать раскрытием горла до {CHOKE_INC_MIN:g} град: "
+                                                    f"запирание {ch['m_choke']:.3f} кг/с (сечение {ch['limit']}) при расходе "
+                                                    f"{self.d1['m']:.3f} кг/с - вход колеса мал, пересчёт уровня 1")
+            inc = math.floor(brentq(f, CHOKE_INC_MIN, 0.0, xtol=1e-4) * 100.0) / 100.0
+            while f(inc) < 0.0:
+                if inc - 0.01 < CHOKE_INC_MIN - 1e-9:
+                    raise InputsRefused("throat_choke", f"запас по запиранию {K} не набрать раскрытием горла до "
+                                                        f"{CHOKE_INC_MIN:g} град (ступеньки поиска горла)")
+                inc = round(inc - 0.01, 2)
+        self.warnings = list(warn0)
+        self._set_incidence(inc)
+        if inc < 0.0:
+            self.warnings.append(f"горло раскрыто углом атаки {inc:.2f} град (лопатка минус поток) под запас по запиранию {K}; "
+                                 f"до признака срыва уровня 1 на периферии остаётся {-CHOKE_INC_MIN + inc:.2f} град")
+
     def merid(self, which, m):
         """(z, r, theta) средней линии на втулке/покрышке для доли длины m (m<0 - вход, m>1 - за колесом)"""
         d = self.d1
@@ -567,9 +759,13 @@ class Impeller:
         return zr + g * N
 
     def summary(self):
+        try:
+            ch = self.choke()
+        except (ValueError, ArithmeticError, IndexError) as e:   # оценка запирания не должна ронять построение
+            ch = dict(error=f"{type(e).__name__}: {e}")
         return dict(case=self.case, source=self.source, material=self.material,
                     params={k: (list(v) if isinstance(v, tuple) else v) for k, v in self.p.items()},
-                    d1=self.d1, area=self.area, geometry=self.geo,
+                    d1=self.d1, area=self.area, geometry=self.geo, choke=ch,
                     contours=dict(hub_bezier_zr=self.Ph.tolist(), shroud_bezier_zr=self.Ps.tolist(),
                                   z_in=self.z_in, r_out=self.r_out),
                     warnings=list(self.warnings))
@@ -1160,6 +1356,7 @@ def main(argv=None):
     ap.add_argument("--beta2b", type=float, help="загиб назад, град от радиали")
     ap.add_argument("--gap", type=float, help="радиальный зазор, м")
     ap.add_argument("--incidence", type=float)
+    ap.add_argument("--choke-margin", type=float, help="запас по запиранию входа K: горло раскрывается углом атаки <= 0")
     ap.add_argument("--t01", type=float, help="полная температура на входе, К (по умолчанию стандартная)")
     ap.add_argument("--p01", type=float, help="полное давление на входе, Па (по умолчанию стандартное)")
     ap.add_argument("--double-sided", action="store_true",
@@ -1179,7 +1376,7 @@ def main(argv=None):
     ap.add_argument("--record", action="store_true", help="дописать краткий итог в impeller_results.json")
     a = ap.parse_args(argv)
     over = dict(Z=a.z, m_split=a.m_split, incidence=a.incidence, D1s=a.d1s, nu=a.nu, b2=a.b2, Lz=a.lz,
-                beta1h=a.beta1h, beta1s=a.beta1s, r_bore=a.r_bore)
+                beta1h=a.beta1h, beta1s=a.beta1s, r_bore=a.r_bore, choke_margin=a.choke_margin)
     over = {k: v for k, v in over.items() if v is not None}
     if a.beta2b is not None:
         over["beta2b"] = a.beta2b
