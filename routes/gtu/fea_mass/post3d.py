@@ -288,7 +288,7 @@ def campbell(table, rpm, Z, eo_sources, op, free_stator=None, k_soft=None):
             fe = s["eo"] * frac * rpm / 60.0
             for k in range(CRIT["k_modes_hard"]):
                 f = f_of(h, k, frac)
-                if f:
+                if f and fe > 0:                     # граница диапазона 0 об/мин: возбуждения нет, отстройка не определена
                     margins.append(dict(rpm_frac=frac, eo=s["eo"], kind=s["kind"], nd=h, mode=k + 1, f_Hz=f, f_exc_Hz=fe,
                                         margin=abs(f - fe) / fe))
     mmin = min(margins, key=lambda x: x["margin"]) if margins else None

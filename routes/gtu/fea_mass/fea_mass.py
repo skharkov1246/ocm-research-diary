@@ -6,6 +6,7 @@
 
   python3 fea_mass.py prepare --l1-in <папка частей уровня 1> --kv KV-3 --m 3983 --shards 40 --out cases/fea3d_cases_KV-3_m3983.json
   python3 fea_mass.py prepare --top50 ../funnel/funnel_l1_top50.json --out cases/fea3d_cases_probe.json
+  python3 fea_mass.py prepare --l3-select v33 --out fea3d_cases_l3_v33.json   # отбор уровня 3 (колёса SU2 L3), диски сплошные
   python3 fea_mass.py run --cases <файл случаев> --shards S --shard 0,7 --workers "$NPROC" --out "$GTU_OUT"
   python3 fea_mass.py merge --cases <файл случаев> --in <папки частей> --out-dir <папка>
   python3 fea_mass.py select --l1-in <части уровня 1> --kv KV-3 --m 3983 --shards 40 --verdicts <fea3d_verdicts.json> --out-dir <папка>
@@ -13,7 +14,16 @@
 
 Деление на части - одно, по месту варианта в файле случаев: вариант r -> часть r % S; все его детали - в той же части.
 Внутри части - пул процессов по деталям (--workers; ccx в один поток): 8-16 вариантов на машине идут одновременно.
+--freq-split K: частоты детали - до K вызовов ccx одновременно (свой вход на долю частоты вращения и отрезок ND, преднагружение
+считается в каждом заново); итог - тот же набор частот, настенное время детали ~ в K раз меньше. Для части с малым числом
+деталей на многоядерной машине (режим L3: вариант на машину). K - не параметр счёта (в opts не входит): части с разным K
+сливаются. По умолчанию 1 - вход частот прежний, один на деталь. --conv-nd-max N: у сетки сходимости частоты только ND 0..N
+(сверка первых трёх частот - по общим ND; на fine самые дорогие - комплексные ND), в opts.
 AWS этот скрипт не вызывает: задачи - jobs_fea_mass.json (make_jobs_fea_mass.py), запуск - routes/gtu/platform/aws/runner.py.
+Режим L3 (prepare --l3-select): варианты отбора уровня 3 итога L2 (make_jobs_l23.l3v3_selection), записи уровня 1 - вход
+файла заданий L2; колесо компрессора строится по аргументам impeller.py ступени из файла заданий L2 (wheel_args - то же колесо,
+что у SU2 L3, только зазор - из аргументов, у SU2 - 0), диски осевых ступеней - сплошные (disc_bore: решение 04.12.2026).
+Файлы случаев без wheel_args и disc_bore считаются как прежде.
 Все величины, кроме взятых из записей уровня 1 и расчёта ccx, - оценка (geom3d.A, parts3d, post3d.CRIT).
 """
 import argparse
@@ -29,7 +39,7 @@ import sys
 import tempfile
 import time
 import traceback
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
 import numpy as np
 
@@ -131,12 +141,58 @@ def _mat_cards(mats, mesh):
     return out
 
 
-def run_part(part, workdir, opts, level=None, freq_fracs=None, static_fracs=None, keep=False):
-    """деталь: сетка -> статика -> частоты -> критерии -> вердикт. Ошибка не роняет вариант: статус «ошибка» с причиной"""
+def freq_units(ff, nd_max, split):
+    """отрезки частот при --freq-split: (доля, ND от, ND до); на долю - m = ⌈split / число долей⌉ отрезков ND поровну
+    (не больше числа ND). split <= 1 - None (один вход на все доли, как прежде)"""
+    if split <= 1:
+        return None
+    n_nd = int(nd_max) + 1
+    m = max(1, min(n_nd, -(-int(split) // len(ff))))
+    edges = [round(i * n_nd / m) for i in range(m + 1)]
+    return [(f, a, b - 1) for f in ff for a, b in zip(edges[:-1], edges[1:]) if b > a]
+
+
+def _freq_split(workdir, N, cards, rpm, ff, node_ids, T, nmodes, nd_max, timeout, split):
+    """частоты отрезками freq_units: до split вызовов ccx одновременно (потоки - только ожидание процессов ccx), каждый в своей
+    папке со ссылкой на mesh.inp. Возврат: (сводка вызовов как run_ccx, таблицы частот по долям ff - [{ND: [f...]}])"""
+    units = freq_units(ff, nd_max, split)
+    mesh = os.path.abspath(os.path.join(workdir, "mesh.inp"))
+
+    def one(iu):
+        i, (f, a, b) = iu
+        wd = os.path.join(workdir, f"fq{i:03d}")
+        os.makedirs(wd, exist_ok=True)
+        os.symlink(mesh, os.path.join(wd, "mesh.inp"))
+        r = C.run_ccx_retry(wd, "freq", C.freq_deck(N, cards, rpm, [f], node_ids, T, nmodes, b, nd_min=a), timeout=timeout)
+        eig = C.read_eigen_steps(os.path.join(wd, "freq.dat")) if r["ok"] else []
+        shutil.rmtree(wd, ignore_errors=True)
+        return r, eig
+    t0, tc0 = time.time(), C._children_cpu()
+    with ThreadPoolExecutor(min(int(split), len(units))) as ex:
+        outs = list(ex.map(one, enumerate(units)))
+    errs = [f"доля {u[0]:g}, ND {u[1]}-{u[2]}: {r['errors'] or r['rc']}" for u, (r, _) in zip(units, outs) if not r["ok"]]
+    bad = [f"доля {u[0]:g}, ND {u[1]}-{u[2]}: таблиц {len(e)}" for u, (r, e) in zip(units, outs) if r["ok"] and len(e) != 1]
+    tables = {f: {} for f in ff}
+    for (f, a, b), (r, e) in zip(units, outs):
+        if r["ok"] and len(e) == 1:
+            tables[f].update({nd: v for nd, v in e[0].items() if a <= nd <= b})
+    run = dict(ok=not errs and not bad, rc=0 if not errs else "units", errors=(errs + bad)[:5], seconds=round(time.time() - t0, 2),
+               cpu_s=round(C._children_cpu() - tc0, 2), warnings=sum(r["warnings"] for r, _ in outs),
+               maxrss_mb=max(r.get("maxrss_mb") or 0 for r, _ in outs), split=int(split), units=len(units),
+               unit_seconds=[r["seconds"] for r, _ in outs])
+    return run, [tables[f] for f in ff]
+
+
+def run_part(part, workdir, opts, level=None, freq_fracs=None, static_fracs=None, keep=False, freq_split=1, nd_max=None):
+    """деталь: сетка -> статика -> частоты -> критерии -> вердикт. Ошибка не роняет вариант: статус «ошибка» с причиной.
+    freq_split > 1 - частоты отрезками (_freq_split), кроме cold_zero; nd_max - частоты только ND 0..nd_max (сетка сходимости;
+    None - все ND 0..N/2)"""
     level = level or opts["level"]
     t0 = time.time()
     res = dict(id=part["id"], kind=part["kind"], role=part["role"], stage=part["stage"], rpm=part["rpm"], alloy=part["alloy"],
                disc_alloy=part.get("disc_alloy"), level=level, status="ok")
+    if part.get("l2_stage"):                                 # режим L3: колесо - ступень файла заданий L2 (отпечаток аргументов)
+        res.update(l2_stage=part["l2_stage"], args_fp=part["args_fp"])
     os.makedirs(workdir, exist_ok=True)
     try:
         mesh = build_mesh(part, level)
@@ -152,11 +208,12 @@ def run_part(part, workdir, opts, level=None, freq_fracs=None, static_fracs=None
         mesh.write_inp(os.path.join(workdir, "mesh.inp"))
         cards = _mat_cards(mats, mesh)
         N = mesh.meta["Z"]
-        excl = 2.0 * mesh.meta["r_bore"] if (part["kind"] == "wheel" and part["geom"].get("bore") == "core") else None
+        excl = 2.0 * mesh.meta["r_bore"] if part["geom"].get("bore") == "core" else None   # колесо заодно, сплошной диск
         res["T_field"] = dict(spec=part["T_spec"], T_min_C=float(T.min()), T_max_C=float(T.max()))
         # ------------------------------------------------ статика
         sf = static_fracs or opts["static_fracs"]
-        st_run = C.run_ccx(workdir, "static", C.static_deck(N, cards, part["rpm"], sf, mesh.node_ids, T), timeout=opts["timeout_s"])
+        st_run = C.run_ccx_retry(workdir, "static", C.static_deck(N, cards, part["rpm"], sf, mesh.node_ids, T),
+                                 timeout=opts["timeout_s"])
         res["ccx_static"] = st_run
         if not st_run["ok"]:
             raise RuntimeError(f"ccx статика: {st_run['errors'] or st_run['rc']}")
@@ -199,9 +256,16 @@ def run_part(part, workdir, opts, level=None, freq_fracs=None, static_fracs=None
                     pass
         # ------------------------------------------------ частоты
         ff = freq_fracs if freq_fracs is not None else opts["freq_fracs"]
-        if ff:
-            fr = C.run_ccx(workdir, "freq", C.freq_deck(N, cards, part["rpm"], ff, mesh.node_ids, T, opts["nmodes"], N // 2,
-                                                       opts.get("cold_zero")), timeout=opts["timeout_s"])
+        ndm = N // 2 if nd_max is None else max(0, min(N // 2, int(nd_max)))
+        if ff and freq_split > 1 and not opts.get("cold_zero"):
+            fr, eig = _freq_split(workdir, N, cards, part["rpm"], ff, mesh.node_ids, T, opts["nmodes"], ndm, opts["timeout_s"],
+                                  freq_split)
+            res["ccx_freq"] = fr
+            if not fr["ok"]:
+                raise RuntimeError(f"ccx частоты: {fr['errors'] or fr['rc']}")
+        elif ff:
+            fr = C.run_ccx_retry(workdir, "freq", C.freq_deck(N, cards, part["rpm"], ff, mesh.node_ids, T, opts["nmodes"], ndm,
+                                                             opts.get("cold_zero")), timeout=opts["timeout_s"])
             res["ccx_freq"] = fr
             if not fr["ok"]:
                 raise RuntimeError(f"ccx частоты: {fr['errors'] or fr['rc']}")
@@ -209,6 +273,7 @@ def run_part(part, workdir, opts, level=None, freq_fracs=None, static_fracs=None
             if opts.get("cold_zero"):
                 res["freq_cold"] = {str(k): v for k, v in eig[0].items()}
                 eig = eig[1:]
+        if ff:
             if len(eig) != len(ff):
                 raise RuntimeError(f"в freq.dat {len(eig)} таблиц частот из {len(ff)}")
             table = list(zip(ff, eig))
@@ -257,18 +322,23 @@ def _conv(base, fine):
                 devs.append(y / x - 1)
         if devs:
             out["freq_first3_max_abs"] = max(abs(d) for d in devs)
+    # сетка fine: узлы и время (вход сметы make_jobs_fea_mass.py; ccx_*, t_* при слиянии в сверку повтора не входят)
+    m = fine.get("mesh") or {}
+    out["fine"] = dict(n_nodes=m.get("n_nodes"), t_geometry_s=m.get("t_geometry_s"), t_mesh_s=m.get("t_mesh_s"),
+                       t_total_s=fine.get("t_total_s"), ccx_static=fine.get("ccx_static"), ccx_freq=fine.get("ccx_freq"))
     return out
 
 
 # =========================================================================== вариант
 def _part_job(args):
-    j, part, root, opts, mode = args
+    j, part, root, opts, mode, split = args
     wd = os.path.join(root, f"j{j}_{part['id']}_{mode}")
     try:
         if mode == "conv":
-            r = run_part(part, wd, opts, level=opts["conv_level"], freq_fracs=[1.0], static_fracs=[1.0])
+            r = run_part(part, wd, opts, level=opts["conv_level"], freq_fracs=[1.0], static_fracs=[1.0], freq_split=split,
+                         nd_max=opts.get("conv_nd_max"))
         else:
-            r = run_part(part, wd, opts)
+            r = run_part(part, wd, opts, freq_split=split)
     finally:
         shutil.rmtree(wd, ignore_errors=True)
     return j, part["id"], mode, r
@@ -309,19 +379,20 @@ def summarize_variant(c, parts_res, pending, conv=None, t_s=None):
                    feasible_l1=c.get("feasible"), verdict=v, reasons_hard=hard, reasons_soft=soft, errors=errs, pending=pending,
                    summary=dict(burst_min_120=b120, yield_ratio_max=yr, life_min_h=life, lcf_min_cycles=lcf, resonances_in_range=nres,
                                 parts=len(parts_res), parts_ok=sum(1 for p in parts_res if p.get("status") == "ok")),
-                   parts=parts_res, conv=conv, t_s=t_s))
+                   parts=parts_res, conv=conv, t_s=t_s, **({"key": c["key"]} if c.get("key") else {})))
 
 
-def run_variants(cases, root, opts, workers=1, conv_every=0):
-    """все детали всех вариантов - один пул процессов; итог - по вариантам в порядке cases"""
+def run_variants(cases, root, opts, workers=1, conv_every=0, freq_split=1, conv_freq_split=1):
+    """все детали всех вариантов - один пул процессов; итог - по вариантам в порядке cases. freq_split / conv_freq_split -
+    отрезков частот одновременно у детали основной сетки / сетки сходимости (память ccx на сетке fine больше)"""
     jobs, meta = [], {}
     for r, c in enumerate(cases):
-        parts, pending = P.variant_parts(c)
+        parts, pending = case_parts(c)
         meta[c["j"]] = dict(c=c, n=len(parts), pending=pending, order=[p["id"] for p in parts], t0=None)
         for p in parts:
-            jobs.append((c["j"], p, root, opts, "main"))
+            jobs.append((c["j"], p, root, opts, "main", freq_split))
             if conv_every and r % conv_every == 0:
-                jobs.append((c["j"], p, root, opts, "conv"))
+                jobs.append((c["j"], p, root, opts, "conv", conv_freq_split))
                 meta[c["j"]]["conv"] = True
     got = {}
     t0 = time.time()
@@ -384,6 +455,155 @@ def prepare_from_top50(path):
     return sel, dict(kind="top50", file=os.path.relpath(path, GTU), sha256=_sha(path), kv=d.get("kv"), M=d.get("M"))
 
 
+# --------------------------------------------------------------------------- режим L3: отбор уровня 3 итога L2
+WHEEL_ARGS_TOL = 2e-3      # колесо записи уровня 1 против аргументов файла заданий L2: те же числа до округления funnel_l2 (4-5 знаков)
+L3_DISC_RULE = ("диски осевых ступеней - сплошные (решение 04.12.2026: вердикт - сплошной диск, как уровень 1; v3.3 - СТ сплошной): "
+                "технологическое отверстие geom3d.A solid_disc_bore_R·R, пик у него из оценок исключается, опора для частот - "
+                "отверстие и торцы ступицы до disc_shaft_R·R (оценка); поле температур - уровня 1 «a» (обод Tb - 150 K, ступица "
+                "-200 K по квадрату радиуса от оси), а не расчётное поле disc_thermal v3.3")
+
+
+WHEEL_BASE_ARGS = ("m", "pr", "rpm", "d2", "z", "no_splitters", "b2", "beta2b", "d1s", "nu", "gap", "t01", "p01", "double_sided")
+# прочие аргументы impeller.py --case custom (имя в файле заданий -> параметр impeller.Impeller): в записи уровня 1 их нет, колесо
+# строится с ними (impeller_extra -> geom3d.make_impeller); например incidence - раскрытие входа под запирание (L3 v3.3+)
+WHEEL_EXTRA_ARGS = dict(incidence="incidence", m_split="m_split", lz="Lz", beta1h="beta1h", beta1s="beta1s")
+
+
+def wheel_geom_from_args(a):
+    """аргументы impeller.py ступени файла заданий L2 (funnel_l2.variant_case) -> поля geom колеса (geom3d.make_impeller).
+    Аргумент вне WHEEL_BASE_ARGS и WHEEL_EXTRA_ARGS - отказ (колесо не то, что у SU2 L3, молча строить нельзя)"""
+    unknown = sorted(set(a) - set(WHEEL_BASE_ARGS) - set(WHEEL_EXTRA_ARGS))
+    if unknown:
+        raise ValueError(f"аргументы impeller.py {unknown} не переносятся в geom3d (дописать WHEEL_EXTRA_ARGS)")
+    g = dict(m=float(a["m"]), PR=float(a["pr"]), rpm=float(a["rpm"]), D2=float(a["d2"]), Z=int(a["z"]),
+             splitters=not a.get("no_splitters"), b2=float(a["b2"]), beta2b=float(a["beta2b"]), D1s=float(a["d1s"]),
+             nu=float(a["nu"]), gap=float(a["gap"]), double_sided=bool(a.get("double_sided")), T01=float(a["t01"]),
+             p01=float(a["p01"]))
+    extra = {WHEEL_EXTRA_ARGS[k]: float(v) for k, v in sorted(a.items()) if k in WHEEL_EXTRA_ARGS and v is not None}
+    if extra:
+        g["impeller_extra"] = extra
+    return g
+
+
+def args_fp(a):
+    """отпечаток аргументов колеса - как funnel_l2._stage_fp (json с сортировкой ключей), sha256[:16]"""
+    return hashlib.sha256(json.dumps(a, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def case_parts(c):
+    """детали варианта (parts3d.variant_parts) и правки режима L3: колесо - по аргументам ступени файла заданий L2 (wheel_args),
+    диски осевых ступеней - сплошные (disc_bore). Без этих полей - как parts3d"""
+    parts, pending = P.variant_parts(c)
+    wa = c.get("wheel_args") or {}
+    for p in parts:
+        if p["kind"] == "wheel" and p["role"] == "comp" and str(p["stage"]) in wa:
+            a = wa[str(p["stage"])]
+            if args_fp(a["args"]) != a["fp"]:
+                raise ValueError(f"{a['id']}: отпечаток аргументов колеса не совпадает с файлом случаев")
+            p["geom"] = dict(p["geom"], **wheel_geom_from_args(a["args"]))
+            p["l2_stage"], p["args_fp"] = a["id"], a["fp"]
+        elif p["kind"] == "axial" and c.get("disc_bore") == "solid":
+            p["geom"] = dict(p["geom"], bore="core", bore_R=G.A["solid_disc_bore_R"])
+            p["T_spec"] = dict(p["T_spec"], r_bore=0.0)
+    return parts, pending
+
+
+def wheel_identity(c):
+    """колёса варианта из записи уровня 1 (parts3d) против аргументов файла заданий L2: наибольшее относительное отличие чисел,
+    целые и флаги - точно; ступени без пары. Возврат: (наибольшее отличие, [расхождения])"""
+    parts, _ = P.variant_parts(c)
+    wa = c.get("wheel_args") or {}
+    wheels = {str(p["stage"]): p for p in parts if p["kind"] == "wheel" and p["role"] == "comp"}
+    bad, dev = [], 0.0
+    for st in sorted(set(wheels) | set(wa)):
+        if st not in wheels or st not in wa:
+            bad.append(f"ступень {st}: " + ("нет колеса в записи уровня 1" if st not in wheels else "нет аргументов в файле заданий L2"))
+            continue
+        g0, g1 = wheels[st]["geom"], wheel_geom_from_args(wa[st]["args"])
+        for k, v in g1.items():
+            if k == "impeller_extra":                    # аргументов сверх записи уровня 1 там нет - сверять не с чем
+                continue
+            u = g0.get(k)
+            if isinstance(v, bool) or isinstance(v, int):
+                if bool(u) != v if isinstance(v, bool) else int(u) != v:
+                    bad.append(f"ступень {st}: {k} {u} != {v}")
+            else:
+                d = abs(float(u) - v) / max(abs(v), 1e-12)
+                dev = max(dev, d)
+                if d > WHEEL_ARGS_TOL:
+                    bad.append(f"ступень {st}: {k} {u:.6g} != {v:.6g} ({d:.2e})")
+    return dev, bad
+
+
+def _l2_top50(MJ, l2, depth=0):
+    """записи уровня 1 файла заданий: input (файл заданий funnel_l2.prepare) или source - файл заданий, из которого собран этот
+    (например, колёса L3 с раскрытым входом), по цепочке; sha256 каждого звена сверяется. Возврат: (путь от корня, sha256, документ)"""
+    if l2.get("input", {}).get("path"):
+        rel, sha = l2["input"]["path"], l2["input"]["sha256"]
+        if _sha(MJ._p(rel)) != sha:
+            raise SystemExit(f"{rel}: sha256 не тот, что записан в файле заданий - записи уровня 1 не те")
+        return rel, sha, json.load(open(MJ._p(rel), encoding="utf-8"))
+    src = l2.get("source") or {}
+    if depth < 3 and src.get("path") and src.get("sha256"):
+        if _sha(MJ._p(src["path"])) != src["sha256"]:
+            raise SystemExit(f"{src['path']}: sha256 не тот, что записан в файле заданий (source)")
+        return _l2_top50(MJ, json.load(open(MJ._p(src["path"]), encoding="utf-8")), depth + 1)
+    raise SystemExit("в файле заданий нет ссылки на записи уровня 1 (input или source с sha256)")
+
+
+def prepare_from_l3(select=None, keys=None, l2_cases=None):
+    """варианты отбора уровня 3 итога L2 -> случаи 3D: запись уровня 1 (вход файла заданий L2, sha256 сверен) + аргументы колёс
+    (wheel_args) + сплошные диски (disc_bore). Ворота: вариант L2 - та же запись уровня 1 (j, idx, место), колёса совпадают до
+    округления (WHEEL_ARGS_TOL), колёса всех ступеней с парой. Порядок - как в отборе (убывание оценки уровня 1).
+    l2_cases - файл заданий с колёсами (путь от корня репозитория; по умолчанию make_jobs_l23.L3V3["cases"] - тот же, что у SU2 L3):
+    на новый отбор или колёса с раскрытым входом пересборка - тем же вызовом с другим файлом"""
+    if FUNNEL not in sys.path:
+        sys.path.insert(0, FUNNEL)
+    import make_jobs_l23 as MJ                   # noqa: E402 - единственный источник отбора L3 и файла заданий
+    sel = MJ.l3v3_selection(select)
+    cases_rel = os.path.relpath(os.path.abspath(l2_cases), os.path.dirname(os.path.dirname(GTU))) if l2_cases else MJ.L3V3["cases"]
+    l2 = json.load(open(MJ._p(cases_rel), encoding="utf-8"))
+    top_rel, top_sha, top = _l2_top50(MJ, l2)
+    by_key = {v["key"]: v for v in l2["variants"]}
+    by_j = {int(v["j"]): v for v in top["selected"]}
+    out, ident = [], []
+    if keys:
+        miss = [k for k in keys if k not in sel["variants"]]
+        if miss:
+            raise SystemExit(f"--keys {miss}: нет в отборе {sel['key']} ({sel['variants']})")
+    for rank, key in enumerate(sel["variants"], 1):
+        if keys and key not in keys:
+            continue
+        v2 = by_key.get(key)
+        if v2 is None:
+            raise SystemExit(f"{cases_rel}: нет варианта отбора {key}")
+        rec = by_j.get(int(v2["j"]))
+        if rec is None or int(rec["idx"]) != int(v2["idx"]) or int(rec["div_rank"]) != int(v2["div_rank"]):
+            raise SystemExit(f"{key}: запись уровня 1 (j {v2['j']}) не совпадает с файлом заданий L2 по idx или месту")
+        c = P.compact(dict(rec, kv=rec.get("kv") or top.get("kv"), feasible=1, score=rec.get("score"), G=rec["G"], n_rpm=rec["n_rpm"]))
+        c.update(key=key, div_rank=int(v2["div_rank"]), l3_rank=rank, disc_bore="solid",
+                 wheel_args={str(st["stage"]): dict(id=st["id"], args=st["args"], fp=args_fp(st["args"])) for st in v2["stages"]})
+        dev, bad = wheel_identity(c)
+        if bad:
+            raise SystemExit(f"{key}: колёса записи уровня 1 и файла заданий L2 разные: {bad[:4]}")
+        extra = sorted({k for w in c["wheel_args"].values() for k in w["args"] if k in WHEEL_EXTRA_ARGS})
+        ident.append(dict(key=key, wheels=[w["id"] for w in c["wheel_args"].values()], max_rel_dev=dev,
+                          **({"args_beyond_l1": extra} if extra else {})))
+        out.append(c)
+    n_wheels = sum(len(c["wheel_args"]) for c in out)
+    src = dict(kind="l3_select", select=sel["key"], select_file=sel["path"], select_sha256=sel["sha256"], l3_key=sel["l3_key"],
+               what=sel["what"], cases=cases_rel, cases_sha256=_sha(MJ._p(cases_rel)), top50=top_rel, top50_sha256=top_sha,
+               kv=l2.get("kv") or top.get("kv"), M=top.get("M"), n_variants=len(out), n_wheels=n_wheels,
+               subset=(list(keys) if keys else None),
+               identity=dict(rule=f"колесо = аргументы impeller.py ступени файла заданий L2 (отпечаток args_fp, как funnel_l2._stage_fp); "
+                                  f"запись уровня 1 даёт те же числа до округления (допуск {WHEEL_ARGS_TOL:g})",
+                             max_rel_dev=max([x["max_rel_dev"] for x in ident], default=None), variants=ident,
+                             su2_l3="SU2 L3 (platform/su2/l3_line.py) строит колесо тем же impeller.py custom по тем же аргументам, но с "
+                                    "зазором 0 (сетка CFD); здесь - зазор из аргументов (лопатка короче на зазор)"),
+               disc_rule=L3_DISC_RULE)
+    return out, src
+
+
 def write_cases(sel, src, out):
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     doc = dict(title="массовая 3D-прочность: случаи (варианты уровня 1)", date=DATE, source=src, n=len(sel), code_sha=code_sha(),
@@ -393,12 +613,40 @@ def write_cases(sel, src, out):
     return out
 
 
+# =========================================================================== перепись сеток (для сметы)
+def _census_job(args):
+    j, key, part, level = args
+    t0 = time.time()
+    try:
+        mesh = build_mesh(part, level)
+        m = mesh.meta
+        return dict(j=j, key=key, id=part["id"], kind=part["kind"], role=part["role"], Z=m["Z"], nd=m["Z"] // 2 + 1, nodes=m["n_nodes"],
+                    elems=m["n_elems"], n_bore=len(mesh.sets["NBORE"]), minSICN2=m["quality"].get("minSICN_order2"),
+                    t_mesh_s=round(time.time() - t0, 1), l2_stage=part.get("l2_stage"))
+    except Exception as e:                                   # noqa: BLE001
+        return dict(j=j, key=key, id=part["id"], kind=part["kind"], error=f"{type(e).__name__}: {e}"[:300], t_mesh_s=round(time.time() - t0, 1))
+
+
+def census(cases_path, level="base", workers=1):
+    """сетки всех деталей файла случаев без ccx: узлы, элементы, Z, число узловых диаметров - вход сметы make_jobs_fea_mass.py"""
+    doc, cases = load_cases(cases_path)
+    jobs = [(c["j"], c.get("key"), p, level) for c in cases for p in case_parts(c)[0]]
+    if workers > 1:
+        with ProcessPoolExecutor(workers) as ex:
+            rows = list(ex.map(_census_job, jobs))
+    else:
+        rows = [_census_job(jb) for jb in jobs]
+    return dict(title="массовая 3D-прочность: перепись сеток (без ccx)", date=DATE, cases=os.path.basename(cases_path),
+                cases_sha256=_sha(cases_path), code_sha=code_sha(), level=level, n_parts=len(rows),
+                n_errors=sum(1 for r in rows if r.get("error")), parts=_r(rows))
+
+
 # =========================================================================== части и слияние
 def part_name(kv, n, k, S, tag=""):
     return f"{PART_PREFIX}{tag}_{kv}_n{n}_s{k:03d}of{S:03d}.json.gz"
 
 
-def run_shards(cases_path, shards, shard_list, out, opts, workers, tag=""):
+def run_shards(cases_path, shards, shard_list, out, opts, workers, tag="", freq_split=1, conv_freq_split=1):
     doc, cases = load_cases(cases_path)
     kv = doc["source"].get("kv") or (cases[0]["kv"] if cases else "KV")
     os.makedirs(out, exist_ok=True)
@@ -407,13 +655,14 @@ def run_shards(cases_path, shards, shard_list, out, opts, workers, tag=""):
     try:
         mine = [(k, [c for r, c in enumerate(cases) if r % shards == k]) for k in shard_list]
         flat = [c for _, cs in mine for c in cs]
-        res, wall = run_variants(flat, root, opts, workers, opts.get("conv_every") or 0)
+        res, wall = run_variants(flat, root, opts, workers, opts.get("conv_every") or 0, freq_split, conv_freq_split)
         by_j = {r["j"]: r for r in res}
         for k, cs in mine:
             rows = [by_j[c["j"]] for c in cs]
             meta = dict(level=LEVEL_TAG, kv=kv, n=len(cases), shards=shards, shard=k, cases_sha256=_sha(cases_path),
                         cases_file=os.path.basename(cases_path), code_sha=code_sha(), opts=opts, ccx=C.ccx_version(),
-                        j=[c["j"] for c in cs], workers=workers, wall_s=wall, host_nproc=os.cpu_count())
+                        j=[c["j"] for c in cs], workers=workers, wall_s=wall, host_nproc=os.cpu_count(),
+                        **({"freq_split": freq_split, "conv_freq_split": conv_freq_split} if freq_split > 1 or conv_freq_split > 1 else {}))
             p = os.path.join(out, part_name(kv, len(cases), k, shards, tag))
             with gzip.open(p, "wt", encoding="utf-8") as fh:
                 json.dump(dict(meta, results=rows), fh, ensure_ascii=False)
@@ -631,6 +880,9 @@ def main(argv=None):
     a = sub.add_parser("prepare")
     a.add_argument("--l1-in", nargs="*")
     a.add_argument("--top50")
+    a.add_argument("--l3-select", default=None, help="отбор уровня 3 итога L2 (make_jobs_l23.L3V3_SELECT: v33, v32)")
+    a.add_argument("--keys", default=None, help="с --l3-select: только эти варианты через запятую (проба)")
+    a.add_argument("--l2-cases", default=None, help="с --l3-select: файл заданий с колёсами (по умолчанию make_jobs_l23.L3V3 cases)")
     a.add_argument("--kv", default="KV-3")
     a.add_argument("--m", type=int)
     a.add_argument("--shards", type=int)
@@ -647,6 +899,9 @@ def main(argv=None):
     b.add_argument("--conv-every", type=int, default=0, help="каждый K-й вариант - ещё сетка conv-level (сходимость)")
     b.add_argument("--freq-fracs", default=None, help="доли частоты вращения для частот, через запятую")
     b.add_argument("--timeout", type=int, default=DEFAULTS["timeout_s"])
+    b.add_argument("--freq-split", type=int, default=1, help="отрезков частот детали одновременно (ccx на отрезок); 1 - как прежде")
+    b.add_argument("--conv-freq-split", type=int, default=1, help="то же для сетки сходимости (память ccx на fine больше)")
+    b.add_argument("--conv-nd-max", type=int, default=None, help="сетка сходимости: частоты только ND 0..N (по умолчанию все)")
     b.add_argument("--tag", default="")
     b.add_argument("--out", default=os.environ.get("GTU_OUT", "."))
     c = sub.add_parser("merge")
@@ -664,6 +919,11 @@ def main(argv=None):
     d.add_argument("--out-dir", required=True)
     d.add_argument("--suffix", default="")
     d.add_argument("--scale", action="store_true")
+    f = sub.add_parser("census")
+    f.add_argument("--cases", required=True)
+    f.add_argument("--level", default=DEFAULTS["level"], choices=list(G.A["levels"]))
+    f.add_argument("--workers", type=int, default=1)
+    f.add_argument("--out", required=True)
     e = sub.add_parser("probe")
     e.add_argument("--out-dir", default=None)
     e.add_argument("--workers", type=int, default=None)
@@ -671,7 +931,9 @@ def main(argv=None):
     e.add_argument("--n", type=int, default=2)
     x = ap.parse_args(argv)
     if x.cmd == "prepare":
-        if x.top50:
+        if x.l3_select:
+            sel, src = prepare_from_l3(x.l3_select, [k for k in (x.keys or "").split(",") if k] or None, x.l2_cases)
+        elif x.top50:
             sel, src = prepare_from_top50(x.top50)
         else:
             sel, src = prepare_from_l1(x.l1_in, x.kv, x.m, x.shards, x.tag, not x.all_with_details, x.score_min)
@@ -680,9 +942,12 @@ def main(argv=None):
         doc, cases = load_cases(x.cases)
         shard_list = list(range(x.shards)) if x.shard == "all" else [int(s) for s in x.shard.split(",") if s != ""]
         opts = dict(DEFAULTS, level=x.level, conv_every=x.conv_every, timeout_s=x.timeout)
+        if x.conv_nd_max is not None:          # параметр счёта (в opts, сверяется слиянием); без флага opts - прежние
+            opts["conv_nd_max"] = int(x.conv_nd_max)
         if x.freq_fracs:
             opts["freq_fracs"] = [float(s) for s in x.freq_fracs.split(",")]
-        for p in run_shards(x.cases, x.shards, shard_list, x.out, opts, x.workers, x.tag):
+        for p in run_shards(x.cases, x.shards, shard_list, x.out, opts, x.workers, x.tag, max(1, x.freq_split),
+                            max(1, x.conv_freq_split)):
             print(p)
     elif x.cmd == "merge":
         try:
@@ -695,6 +960,12 @@ def main(argv=None):
     elif x.cmd == "select":
         r = select(x.l1_in, x.kv, x.m, x.shards, x.verdicts, x.out_dir, x.suffix, no_scale=not x.scale)
         print(json.dumps(r["res"]["selection"]["n"] if isinstance(r, dict) and "res" in r else "готово", ensure_ascii=False))
+    elif x.cmd == "census":
+        r = census(x.cases, x.level, x.workers)
+        with open(x.out, "w", encoding="utf-8") as fh:
+            json.dump(r, fh, ensure_ascii=False, indent=1)
+        print(x.out, r["n_parts"], "ошибок", r["n_errors"])
+        return 1 if r["n_errors"] else 0
     elif x.cmd == "probe":
         r = probe(x.out_dir, x.workers, x.level, x.n)
         print(json.dumps(r, ensure_ascii=False, indent=1)[:4000])

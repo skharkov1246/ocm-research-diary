@@ -4,7 +4,9 @@
 1. ring_centrif   - вращающееся кольцо (сектор 40°, C3D10 из geom3d, циклическая симметрия, закрепление одним узлом):
                     σθ у отверстия и на ободе против аналитики тонкого диска; средние окружные (post3d.robinson) против
                     равновесия полудиска ρω²(b³ - a³)/(3(b - a)).
-2. ring_hoopfree  - мёртвый обод без окружной жёсткости (ccx3d.ring_cards): σθ в кольце ~ 0 при вращении.
+2. ring_hoopfree  - мёртвый обод без окружной жёсткости (ccx3d.ring_cards) на живом кольце: σθ в мёртвом слое ~ 0 при вращении,
+                    его нагрузку несёт живое кольцо (было: кольцо целиком мёртвое и без опоры - равновесия без окружных напряжений
+                    нет, ccx честно давал εθ ≈ 0,74 и σθ = E_θ·εθ ≈ 2,4 изотропного; проверка была поставлена неверно).
 3. beam_freq      - консольная балка C3D10: первая частота изгиба против Эйлера - Бернулли.
 4. spin_campbell  - кольцо-сектор с частотами при 0 и n (преднагружение, NLGEOM): низшая частота каждого ND растёт,
                     Саутвелл (post3d.southwell) по 3 скоростям - невязка < 1 %; пересечение с EO находится.
@@ -93,26 +95,32 @@ def t_ring_centrif(work):
 
 
 def t_ring_hoopfree(work):
-    """кольцо целиком - мёртвый обод: окружные напряжения должны быть малы против изотропного кольца"""
-    a, b, thk, Z, rpm = 0.05, 0.20, 0.004, 9, 10000.0
+    """мёртвый слой c..b (ортотропный, E_θ = 1e-3 E) на живом изотропном кольце a..c: окружные напряжения в мёртвом слое малы
+    против изотропного кольца a..b, а его центробежную нагрузку несёт живое кольцо (σr на стыке ~ нагрузка слоя)"""
+    a, b, c, thk, Z, rpm = 0.05, 0.20, 0.12, 0.004, 9, 10000.0
     m = G.ring_sector(a, b, thk, Z, 0.008)
-    m.ecls[:] = G.CLASS_RING
+    cen = m.nodes[m.elems[:, :4] - 1].mean(axis=1)
+    m.ecls[:] = np.where(np.hypot(cen[:, 0], cen[:, 1]) > c, G.CLASS_RING, G.CLASS_HUB)
     d = os.path.join(work, "ringfree")
     os.makedirs(d)
     m.write_inp(os.path.join(d, "mesh.inp"))
     T = np.full(len(m.node_ids), 20.0)
-    cards = C.ring_cards(Steel(), RHO, 1.0, 1e-3)
+    cards = C.material_cards(Steel(), "MAT", "EHUB") + C.ring_cards(Steel(), RHO, 1.0, 1e-3)
     r = C.run_ccx(d, "static", C.static_deck(Z, cards, rpm, [1.0], m.node_ids, T))
     assert r["ok"], r
     st = C.read_frd_steps(os.path.join(d, "static.frd"))
     ids, S = st[0]["STRESS"]
     Sn = Q.align(m, ids, S[:, :6])
+    rn = np.hypot(m.nodes[:, 0], m.nodes[:, 1])
     hoop = np.abs(Q.hoop(Sn, m.nodes))
     w = 2 * math.pi * rpm / 60
-    ref = centrif_hoop(a, w, a, b)
-    ratio = float(np.nanmax(hoop) / ref)
-    return dict(ok=ratio < 0.02, hoop_max_over_isotropic=ratio,
-                note="E_θ = 1e-3 E: окружная связь обода порвана - σθ << изотропного кольца (проверка ориентации CYLINDRICAL)")
+    ref = centrif_hoop(c, w, a, b)
+    dead = rn > c + 0.02                                     # узлы мёртвого слоя вдали от стыка
+    ratio = float(np.nanmax(hoop[dead]) / ref)
+    live = (rn < a + 0.005)
+    bore_ratio = float(np.nanmedian(hoop[live]) / centrif_hoop(a, w, a, c))  # отверстие живого кольца нагружено слоем: > 1
+    return dict(ok=bool(ratio < 0.02 and bore_ratio > 1.2), hoop_dead_max_over_isotropic=ratio, bore_hoop_over_live_alone=bore_ratio,
+                note="E_θ = 1e-3 E: окружная связь мёртвого слоя порвана - σθ << изотропного кольца; его нагрузку несёт живое кольцо")
 
 
 def t_beam(work):

@@ -8,16 +8,30 @@
     «*STATIC с NLGEOM (CENTRIF + температуры) -> *STEP, PERTURBATION + *FREQUENCY» - частоты с преднагружением во
     вращающейся системе, без Кориолиса; узловые диаметры 0..⌊N/2⌋ (*SELECT CYCLIC SYMMETRY MODES, NMAX задаётся явно -
     без него ccx 2.21 считает только ND 0). Опора - узлы отверстия (посадка на вал), без узлов slave.
-Единицы - СИ (м, кг, с, Па, °C). ccx - в один поток (навык calculix-rotor, раздел 2); параллельно - разные детали.
+Единицы - СИ (м, кг, с, Па, °C). ccx - в один поток (навык calculix-rotor, раздел 2); параллельно - разные детали и
+(fea_mass --freq-split) отрезки частот одной детали: свой freq.inp на долю частоты вращения и отрезок ND (nd_min..nd_max).
+FEA3D_CCX_THREADS=T в окружении - T потоков на вызов ccx (CCX_NPROC_*, OMP_NUM_THREADS); без неё - один поток, как прежде.
+Отказ NLGEOM «too many cutbacks» (медленная сходимость: мёртвый обод без окружной жёсткости при 115-120 %) - повтор того же входа
+с большим числом итераций до дробления приращения (run_ccx_retry); сошедшиеся входы не меняются.
 """
 import math
 import os
+import re
+import resource
 import subprocess
 import time
 
 import numpy as np
 
 ENV1 = dict(OMP_NUM_THREADS="1", CCX_NPROC_EQUATION_SOLVER="1", CCX_NPROC_STIFFNESS="1", CCX_NPROC_RESULTS="1")
+
+
+def _env():
+    """окружение вызова ccx: один поток (ENV1) или FEA3D_CCX_THREADS потоков"""
+    t = os.environ.get("FEA3D_CCX_THREADS", "").strip()
+    if not t or not t.isdigit() or int(t) <= 1:
+        return dict(os.environ, **ENV1), 1
+    return dict(os.environ, **{k: t for k in ENV1}), int(t)
 
 
 def ccx_version():
@@ -92,11 +106,11 @@ def static_deck(N, mat_cards, rpm, fractions, node_ids, T):
     return "\n".join(L) + "\n"
 
 
-def freq_deck(N, mat_cards, rpm, fractions, node_ids, T, nmodes, nd_max, cold_zero=False):
+def freq_deck(N, mat_cards, rpm, fractions, node_ids, T, nmodes, nd_max, cold_zero=False, nd_min=0):
     """частоты с преднагружением: для каждой доли f (0 допускается) - *STATIC с NLGEOM (CENTRIF при f > 0 и поле
     температур режима), затем *STEP, PERTURBATION + *FREQUENCY. cold_zero - ещё шаг без нагрузки и нагрева в начале
-    (частоты в покое на стенде, для сведения)"""
-    sel = f"*SELECT CYCLIC SYMMETRY MODES, NMIN=0, NMAX={int(nd_max)}"
+    (частоты в покое на стенде, для сведения). nd_min..nd_max - отрезок узловых диаметров (по умолчанию 0..nd_max)"""
+    sel = f"*SELECT CYCLIC SYMMETRY MODES, NMIN={int(nd_min)}, NMAX={int(nd_max)}"
     L = ["*HEADING", "fea_mass frequency", "*INCLUDE, INPUT=mesh.inp"] + mat_cards + cyclic_cards(N)
     L += ["*BOUNDARY", "NBORE, 1, 3", "*INITIAL CONDITIONS, TYPE=TEMPERATURE", "NALL, 20."]
     if cold_zero:
@@ -116,9 +130,9 @@ def run_ccx(workdir, job, text, timeout=3600):
     with open(os.path.join(workdir, job + ".inp"), "w") as f:
         f.write(text)
     t0, tc0 = time.time(), _children_cpu()
+    env, nt = _env()
     try:
-        p = subprocess.run(["ccx", "-i", job], cwd=workdir, capture_output=True, text=True, timeout=timeout,
-                           env=dict(os.environ, **ENV1))
+        p = subprocess.run(["ccx", "-i", job], cwd=workdir, capture_output=True, text=True, timeout=timeout, env=env)
         log, rc = p.stdout + p.stderr, p.returncode
     except subprocess.TimeoutExpired as e:
         log, rc = (e.stdout or "") if isinstance(e.stdout, str) else "", "timeout"
@@ -126,8 +140,37 @@ def run_ccx(workdir, job, text, timeout=3600):
         f.write(log[-200000:])
     err = [ln.strip() for ln in log.splitlines() if "*ERROR" in ln][:5]
     ok = rc == 0 and not err
-    return dict(ok=ok, rc=rc, errors=err, seconds=round(time.time() - t0, 2), cpu_s=round(_children_cpu() - tc0, 2),
-                warnings=sum(1 for ln in log.splitlines() if "*WARNING" in ln))
+    # maxrss_mb - наибольший RSS дочерних процессов этого процесса к концу вызова (накопительно: верхняя оценка памяти ccx)
+    out = dict(ok=ok, rc=rc, errors=err, seconds=round(time.time() - t0, 2), cpu_s=round(_children_cpu() - tc0, 2),
+               warnings=sum(1 for ln in log.splitlines() if "*WARNING" in ln),
+               maxrss_mb=round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024.0, 1))
+    if nt > 1:
+        out["threads"] = nt
+    return out
+
+
+# повтор после «too many cutbacks»: *CONTROLS, PARAMETERS=TIME INCREMENTATION - I_C (итераций до дробления приращения) 40 вместо 16,
+# остальные - умолчания ccx 2.21 (I_0 4, I_R 8, I_P 9, I_L 10, I_G 4, I_S 12, I_A 5). Проверено на pt2 r25_j1018 (сплошной диск,
+# 120 %): приращение сошлось за 17 итераций, прежний вход - отказ после 6 дроблений
+CONTROLS_SLOW = ("*CONTROLS, PARAMETERS=TIME INCREMENTATION", "4,8,9,40,10,4,12,5")
+
+
+def slow_controls(text):
+    """вход с CONTROLS_SLOW в каждом шаге *STATIC (после строки приращений)"""
+    return re.sub(r"(\*STATIC\n[^\n]*\n)", lambda m: m.group(1) + "\n".join(CONTROLS_SLOW) + "\n", text)
+
+
+def run_ccx_retry(workdir, job, text, timeout=3600):
+    """run_ccx; отказ «too many cutbacks» - повтор с slow_controls в остаток тайм-аута (обе попытки - не дольше timeout: срок команды
+    задачи не растёт). seconds и cpu_s - сумма попыток, retry - первая попытка"""
+    r = run_ccx(workdir, job, text, timeout)
+    left = int(timeout - r["seconds"])
+    if r["ok"] or not any("too many cutbacks" in e for e in r["errors"]) or left < 60:
+        return r
+    r2 = run_ccx(workdir, job, slow_controls(text), left)
+    r2["retry"] = dict(reason="too many cutbacks", controls=CONTROLS_SLOW[1], first_seconds=r["seconds"], first_cpu_s=r["cpu_s"])
+    r2["seconds"], r2["cpu_s"] = round(r["seconds"] + r2["seconds"], 2), round(r["cpu_s"] + r2["cpu_s"], 2)
+    return r2
 
 
 def _children_cpu():

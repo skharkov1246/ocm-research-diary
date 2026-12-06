@@ -1,0 +1,527 @@
+#!/usr/bin/env python3
+"""Режим L3 массовой 3D-прочности (fea_mass.py prepare --l3-select) и сборщик задач AWS make_jobs_fea_mass.py.
+
+Проверки:
+1. колесо случая = аргументы impeller.py ступени файла заданий L2 (отпечаток как funnel_l2._stage_fp), чужой отпечаток - отказ;
+2. без полей режима L3 (wheel_args, disc_bore) case_parts = parts3d.variant_parts - прежние режимы не меняются;
+3. файл случаев fea3d_cases_l3_v33.json воспроизводится prepare_from_l3 из отбора L3 v3.3 (8 вариантов, 16 колёс, те же, что у SU2 L3);
+4. CHAIN сборщика покрывает все модули и файлы репозитория, которые fea_mass загружает при счёте (иначе пин sha256 не ловит
+   правку, которая меняет итог);
+5. сетка: корень пера блиска, пересекающий срез сектора, центрируется поворотом (раньше - отказ Gmsh «Different number of
+   points»), вставная лопатка строится (раньше - UnboundLocalError r_ft);
+6. смета, модель времени и памяти, потоки ccx, скорость процессора (локально против c7a), частоты сетки сходимости ND 0..N,
+   выбор K, Kc и T сборщика - на придуманных числах (FIXTURE, правило 18); файл задач, если
+   собран, - пины, команды, отрезки частот;
+7. пересборка на новом отборе: аргумент impeller.py сверх записи уровня 1 (incidence - раскрытие входа) доходит до колеса,
+   неизвестный - отказ; файл заданий со ссылкой source на прежний находит записи уровня 1; имена файлов - от файла случаев;
+8. FEA3D_CCX_THREADS: без неё - один поток, как прежде; повтор ccx после «too many cutbacks» - только после отказа, вход тот же
+   плюс *CONTROLS в каждом шаге *STATIC.
+Запуск: python3 -m pytest -q -p no:cacheprovider test_fea_mass_l3.py
+"""
+import copy
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+FUNNEL = os.path.join(os.path.dirname(HERE), "funnel")
+sys.path.insert(0, HERE)
+import fea_mass as F                 # noqa: E402
+import parts3d as P                  # noqa: E402
+import geom3d as G                   # noqa: E402
+import make_jobs_fea_mass as MJ      # noqa: E402
+
+CASES = os.path.join(HERE, MJ.CASES)
+JOBS = MJ.names(os.path.join(HERE, MJ.CASES))["out"]
+ARGS = dict(m=4.1, pr=3.2, rpm=31000.0, d2=0.31, z=13, b2=0.021, beta2b=-38.0, d1s=0.19, nu=0.42, gap=0.0004, t01=300.0,
+            p01=101325.0, no_splitters=True)     # FIXTURE: аргументы impeller.py, числа придуманные
+
+
+@pytest.fixture(scope="module")
+def doc():
+    return json.load(open(CASES, encoding="utf-8"))
+
+
+# --------------------------------------------------------------------------- 1. колесо по аргументам L2
+def test_wheel_geom_from_args_fixture():
+    g = F.wheel_geom_from_args(ARGS)
+    assert g["D2"] == 0.31 and g["Z"] == 13 and g["PR"] == 3.2 and g["T01"] == 300.0 and g["p01"] == 101325.0
+    assert g["splitters"] is False and g["double_sided"] is False and g["gap"] == 0.0004
+    assert F.wheel_geom_from_args(dict(ARGS, no_splitters=False, double_sided=True))["splitters"] is True
+
+
+def test_args_fp_same_as_funnel_l2():
+    if FUNNEL not in sys.path:
+        sys.path.insert(0, FUNNEL)
+    import hashlib
+    import funnel_l2 as FL2
+    d = dict(variants=[dict(key="FIXTURE_k", stages=[dict(id="FIXTURE_w", args=ARGS)])])
+    s = FL2._stage_fp(d)["FIXTURE_k"][0][1]
+    assert F.args_fp(ARGS) == hashlib.sha256(s.encode()).hexdigest()[:16]
+
+
+def test_case_parts_fp_mismatch(doc):
+    c = copy.deepcopy(doc["cases"][0])
+    st = next(iter(c["wheel_args"]))
+    c["wheel_args"][st]["fp"] = "0" * 16        # FIXTURE: чужой отпечаток
+    with pytest.raises(ValueError):
+        F.case_parts(c)
+
+
+# --------------------------------------------------------------------------- 2. прежние режимы
+def test_case_parts_without_l3_fields_is_variant_parts(doc):
+    for c in doc["cases"]:
+        c0 = {k: v for k, v in c.items() if k not in ("wheel_args", "disc_bore")}
+        a, pa = F.case_parts(c0)
+        b, pb = P.variant_parts(c0)
+        assert json.dumps(a, sort_keys=True, default=str) == json.dumps(b, sort_keys=True, default=str)
+        assert pa == pb
+
+
+def test_case_parts_l3_overrides(doc):
+    n_w = 0
+    for c in doc["cases"]:
+        parts, _ = F.case_parts(c)
+        base, _ = P.variant_parts(c)
+        for p, p0 in zip(parts, base):
+            assert p["id"] == p0["id"]
+            if p["kind"] == "wheel" and p["role"] == "comp":
+                a = c["wheel_args"][str(p["stage"])]
+                assert p["l2_stage"] == a["id"] and p["args_fp"] == a["fp"] == F.args_fp(a["args"])
+                for k, v in F.wheel_geom_from_args(a["args"]).items():
+                    assert p["geom"][k] == v
+                n_w += 1
+            elif p["kind"] == "axial":
+                assert p["geom"]["bore"] == "core" and p["geom"]["bore_R"] == G.A["solid_disc_bore_R"]
+                assert p["T_spec"]["r_bore"] == 0.0
+                assert {k: v for k, v in p["geom"].items() if k not in ("bore", "bore_R")} == \
+                    {k: v for k, v in p0["geom"].items() if k not in ("bore", "bore_R")}
+            else:
+                assert p == p0
+    assert n_w == doc["source"]["n_wheels"] == 16
+
+
+# --------------------------------------------------------------------------- 3. файл случаев = отбор L3 v3.3
+def test_cases_file_reproduced(doc, tmp_path):
+    sel, src = F.prepare_from_l3("v33")
+    out = F.write_cases(sel, src, str(tmp_path / "c.json"))
+    new = json.load(open(out, encoding="utf-8"))
+    assert new["cases"] == doc["cases"]
+    assert new["source"] == doc["source"]
+    assert doc["code_sha"] == F.code_sha(), "файл случаев собран другим кодом fea_mass - пересобрать prepare --l3-select v33"
+
+
+def test_cases_file_selection(doc):
+    if FUNNEL not in sys.path:
+        sys.path.insert(0, FUNNEL)
+    import make_jobs_l23 as L23
+    sel = L23.l3v3_selection("v33")
+    assert [c["key"] for c in doc["cases"]] == sel["variants"] and len(sel["variants"]) == 8
+    assert doc["source"]["select_sha256"] == sel["sha256"]
+    su2 = sorted((w["variant"], w["stage"]) for w in L23.l3v3_wheels("v33"))         # колёса SU2 L3
+    ours = sorted((c["key"], a["id"]) for c in doc["cases"] for a in c["wheel_args"].values())
+    assert ours == su2 and len(ours) == 16
+    assert doc["source"]["identity"]["max_rel_dev"] < F.WHEEL_ARGS_TOL
+    for c in doc["cases"]:
+        dev, bad = F.wheel_identity(c)
+        assert not bad and dev < F.WHEEL_ARGS_TOL
+
+
+# --------------------------------------------------------------------------- 4. CHAIN покрывает загруженное
+_PROBE_CHAIN = r"""
+import builtins, json, os, sys
+REPO, HERE, CASES = sys.argv[1:4]
+opened = set()
+_open = builtins.open
+def rec(f, *a, **k):
+    if isinstance(f, (str, bytes, os.PathLike)):
+        p = os.path.realpath(os.fsdecode(f))
+        if p.startswith(REPO + os.sep):
+            opened.add(os.path.relpath(p, REPO))
+    return _open(f, *a, **k)
+builtins.open = rec
+sys.path.insert(0, HERE)
+import fea_mass as F, geom3d as G, ccx3d as C, post3d as Q
+doc, cases = F.load_cases(CASES)
+seen = set()
+for c in cases:
+    for p in F.case_parts(c)[0]:
+        F.part_materials(p)
+        if p["kind"] not in seen:            # сетка одной детали каждого вида (coarse)
+            seen.add(p["kind"])
+            m = F.build_mesh(p, "coarse")
+            F.temperature_nodes(m, p)
+G.impeller_module()
+mods = sorted(os.path.relpath(os.path.realpath(m.__file__), REPO) for m in list(sys.modules.values())
+              if getattr(m, "__file__", None) and os.path.realpath(m.__file__).startswith(REPO + os.sep))
+print(json.dumps(dict(mods=mods, opened=sorted(opened))))
+"""
+
+
+def test_chain_covers_loaded_files():
+    r = subprocess.run([sys.executable, "-B", "-c", _PROBE_CHAIN, os.path.realpath(REPO), HERE, CASES], capture_output=True,
+                       text=True, timeout=900, env=dict(os.environ, MPLBACKEND="Agg"))
+    assert r.returncode == 0, r.stderr[-3000:]
+    got = json.loads(r.stdout.strip().splitlines()[-1])
+    pinned = {f"{MJ.REL}/{f}" for f in F.CODE_FILES} | set(MJ.CHAIN) | {MJ.REQUIREMENTS, os.path.relpath(CASES, REPO)}
+    loaded = set(got["mods"]) | set(got["opened"])
+    assert loaded - pinned == set(), f"не в пинах сборщика: {sorted(loaded - pinned)}"
+    assert set(MJ.CHAIN) - loaded == set(), f"в CHAIN лишнее (не загружается): {sorted(set(MJ.CHAIN) - loaded)}"
+
+
+# --------------------------------------------------------------------------- 5. сетки осевых ступеней
+def _part(doc, key, pid):
+    c = next(c for c in doc["cases"] if c["key"] == key)
+    return next(p for p in F.case_parts(c)[0] if p["id"] == pid)
+
+
+def test_blisk_root_crossing_centered(doc):
+    """r14_j422 turb1: корень пера (θ от -0,0154/r до +0,0124/r) шире полушага с одной стороны - поворот пера; turb2 - без поворота"""
+    m1 = G.axial_sector(_part(doc, "r14_j422", "turb1")["geom"], level="coarse")
+    m2 = G.axial_sector(_part(doc, "r14_j422", "turb2")["geom"], level="coarse")
+    assert m1.meta["blisk"] and m1.meta["foil_rot_rad"] != 0.0 and abs(m1.meta["foil_rot_rad"]) < 0.5 * m1.meta["pitch_rad"]
+    assert m2.meta["foil_rot_rad"] == 0.0
+    for m in (m1, m2):
+        assert m.meta["periodic"]["ok"] and m.meta["bore"] == "core" and len(m.sets["NBORE"]) > 0
+
+
+def test_inserted_blade_meshes(doc):
+    """вставная лопатка (r01_j131 pt1): r_ft задаётся до ширины ножки"""
+    m = G.axial_sector(_part(doc, "r01_j131", "pt1")["geom"], level="coarse")
+    assert not m.meta["blisk"] and m.meta["r_foot_top"] > m.meta["R_live"] and m.meta["periodic"]["ok"]
+
+
+# --------------------------------------------------------------------------- 5а. частоты отрезками (--freq-split)
+def test_freq_units():
+    assert F.freq_units([0.0, 1.0], 7, 1) is None
+    for ff, nd_max, k in (([0.0, 0.5, 1.0, 1.2], 7, 8), ([0.0, 0.5, 1.0, 1.2], 7, 3), ([1.0], 2, 10), ([1.0], 18, 5)):
+        u = F.freq_units(ff, nd_max, k)
+        for f in ff:
+            nds = [nd for g, a, b in u if g == f for nd in range(a, b + 1)]
+            assert nds == list(range(nd_max + 1))                   # каждый ND ровно один раз, по порядку
+    assert len(F.freq_units([0.0, 0.5, 1.0, 1.2], 7, 8)) == 8 and len(F.freq_units([1.0], 2, 10)) == 3
+
+
+def test_freq_split_same_frequencies(doc, tmp_path):
+    """отрезки частот дают те же частоты, что один вход (сетка coarse, доли 0 и 1)"""
+    if not shutil.which("ccx"):
+        pytest.skip("нет ccx")
+    part = _part(doc, "r25_j1018", "turb2")
+    opts = dict(F.DEFAULTS, timeout_s=1800)
+    a = F.run_part(part, str(tmp_path / "one"), opts, level="coarse", static_fracs=[1.0], freq_fracs=[0.0, 1.0])
+    b = F.run_part(part, str(tmp_path / "split"), opts, level="coarse", static_fracs=[1.0], freq_fracs=[0.0, 1.0], freq_split=4)
+    assert a["status"] == b["status"] == "ok", (a.get("error"), b.get("error"))
+    assert b["ccx_freq"]["split"] == 4 and b["ccx_freq"]["units"] == 4 and "split" not in a["ccx_freq"]
+    ta, tb = a["campbell"]["table"], b["campbell"]["table"]
+    assert [t["rpm_frac"] for t in ta] == [t["rpm_frac"] for t in tb]
+    for x, y in zip(ta, tb):
+        assert sorted(x["nd"]) == sorted(y["nd"])
+        for nd, v in x["nd"].items():
+            w = y["nd"][nd]
+            assert len(v) == len(w) and all(abs(p - q) <= 1e-4 * max(abs(p), 1.0) + 0.011 for p, q in zip(v, w)), (nd, v, w)
+    assert a["static"] == b["static"] and a["verdict"] == b["verdict"]
+
+
+# --------------------------------------------------------------------------- 6. сборщик
+PROBE_ROWS = [dict(key="FIXTURE", id="comp1", kind="wheel", nodes=40000, nd=6, t_mesh_s=40.0, cpu_static_s=300.0, cpu_freq_s=1200.0,
+                   units=1, n_static=3, n_freq=4, t_total_s=1600.0),
+              dict(key="FIXTURE", id="turb1", kind="axial", nodes=5000, nd=20, t_mesh_s=2.0, cpu_static_s=10.0, cpu_freq_s=80.0,
+                   units=1, n_static=3, n_freq=4, t_total_s=100.0)]       # FIXTURE: придуманные времена
+CALIB = dict(rows=[
+    dict(id="comp1", kind="wheel", level="base", nodes=40000, t_mesh_s=40.0, static=dict(ok=True, cpu_s=100.0, maxrss_mb=1000.0),
+         freq_nd1=dict(ok=True, cpu_s=180.0, maxrss_mb=1600.0)),
+    dict(id="comp1", kind="wheel", level="fine", nodes=160000, t_mesh_s=200.0, static=dict(ok=True, cpu_s=1600.0, maxrss_mb=5000.0),
+         freq_nd1=dict(ok=True, cpu_s=2880.0, maxrss_mb=6400.0)),
+    dict(id="turb1", kind="axial", level="base", nodes=5000, t_mesh_s=2.0, static=dict(ok=True, cpu_s=4.0, maxrss_mb=100.0),
+         freq_nd1=dict(ok=True, cpu_s=6.0, maxrss_mb=120.0)),
+    dict(id="turb1", kind="axial", level="fine", nodes=12500, t_mesh_s=5.0, static=dict(ok=True, cpu_s=16.0, maxrss_mb=250.0),
+         freq_nd1=dict(ok=True, cpu_s=24.0, maxrss_mb=300.0))])            # FIXTURE: придуманный замер
+
+
+def test_calib_model_fixture():
+    cm = MJ.calib_model(CALIB)
+    w = cm["comp1"]
+    assert w["fine_k"] == 4.0 and abs(w["p_static"] - 2.0) < 1e-12           # 1600/100 = 16 = 4^2
+    assert abs(w["e_nd1_base_s"] - 80.0) < 1e-12 and abs(w["p_eig"] - 2.0) < 1e-12   # (2880-1600)/(180-100) = 16
+    assert abs(w["p_mem"] - 1.0) < 1e-12                                      # 6400/1600 = 4
+    bad = dict(rows=[dict(r, static=dict(r["static"], ok=False)) if r["level"] == "fine" else r for r in CALIB["rows"]])
+    assert MJ.calib_model(bad) == {}
+
+
+def test_time_model_fixture():
+    tm = MJ.time_model(PROBE_ROWS, MJ.calib_model(CALIB))
+    assert set(tm["kinds"]) == {"wheel", "axial"} and abs(tm["p"] - 2.0) < 1e-12 and abs(tm["pm"] - 1.0) < 1e-12
+    c = tm["kinds"]["wheel"]
+    n = 40000 ** 2.0
+    assert abs(c["static"] - 300.0 / n) < 1e-18
+    e_probe = max(1200.0 - 300.0 * MJ.INC_FREQ_PRE / MJ.INC_STATIC, 600.0) / (6 * 4) / n
+    assert abs(c["eig"] - max(e_probe, 80.0 / n)) < 1e-18                    # не меньше замера на ND 1
+    assert abs(c["pre"] - 100.0 / n) < 1e-18 and c["fine_k"] == 4.0 and abs(c["rss"] - 1600.0 / 40000) < 1e-12
+    assert abs(c["mesh"] - 200.0 / 160000) < 1e-15                          # наибольшее с на узел: сетка fine замера
+    mesh = c["mesh"] * 40000
+    # та же деталь без отрезков: сетка + статика + частоты пробы (e - по пробе, если не меньше замера)
+    x = MJ.part_pred(tm, "wheel", 40000, 6, 3, 4, 1)
+    pre = 300.0 * MJ.INC_FREQ_PRE / MJ.INC_STATIC
+    assert abs(x["wall_min"] * 60 - (mesh + 300.0 + pre + c["eig"] * n * 6 * 4)) < 1e-6 and x["units"] == 1 and x["conc"] == 1
+    # отрезки: 8 на 4 доли -> 2 отрезка ND по 3, одна волна; настенное - самый долгий отрезок; память - 8 отрезков разом
+    y = MJ.part_pred(tm, "wheel", 40000, 6, 3, 4, 8)
+    assert y["units"] == 8 and y["conc"] == 8
+    assert abs(y["wall_min"] * 60 - (mesh + 300.0 + 100.0 + c["eig"] * n * 3)) < 1e-6
+    assert abs(y["mem_gib"] - 8 * 1600.0 / 1024) < 1e-9 and y["wall_min"] < x["wall_min"] and y["cpu_min"] > x["cpu_min"] - 1e-9
+    # проба отрезками (--freq-split): преднагружение - q·n^p на каждый отрезок (замер), а не статика 3 доли
+    rows4 = [dict(r, units=4, cpu_freq_s=r["cpu_freq_s"] + (4 * 100.0 - 300.0 * MJ.INC_FREQ_PRE / MJ.INC_STATIC if r["kind"] == "wheel"
+                                                           else 0.0)) for r in PROBE_ROWS]      # FIXTURE: те же формы, 4 отрезка
+    small_e = dict(rows=[dict(r, freq_nd1=dict(r["freq_nd1"], cpu_s=r["static"]["cpu_s"] + 1.0)) for r in CALIB["rows"]])  # FIXTURE
+    cm = MJ.calib_model(small_e)                                            # e на ND 1 мало - решает проба
+    e1, e4 = MJ.time_model(PROBE_ROWS, cm)["kinds"]["wheel"]["eig"], MJ.time_model(rows4, cm)["kinds"]["wheel"]["eig"]
+    assert abs(e1 * n - e_probe * n) < 1e-9 and abs(e4 - e1) < 1e-18
+    # сетка fine: узлы × fine_k, статика одной доли
+    z = MJ.part_pred(tm, "wheel", 40000, 6, 1, 1, 2, fine=True)
+    assert z["nodes"] == 160000 and z["units"] == 2
+
+
+def test_units_same_as_freq_units():
+    for n_frac, nd, k in ((4, 8, 8), (4, 5, 8), (1, 8, 3), (4, 19, 16), (1, 5, 6), (4, 7, 1)):
+        u = F.freq_units([0.1 * i for i in range(n_frac)], nd - 1, k)
+        units, longest, conc = MJ._units(n_frac, nd, k)
+        if u is None:
+            assert (units, longest, conc) == (1, nd, 1)
+        else:
+            assert units == len(u) and longest == max(b - a + 1 for _, a, b in u) and conc == min(k, len(u))
+
+
+def test_choose_splits_memory_fixture():
+    tm = MJ.time_model(PROBE_ROWS, MJ.calib_model(CALIB))
+    cen = dict(parts=[dict(j=1, id="comp1", kind="wheel", nodes=80000, nd=6),
+                     dict(j=1, id="turb1", kind="axial", nodes=6000, nd=20)])   # FIXTURE
+    cases = [dict(j=1, key="FIXTURE")]
+    opts = dict(F.DEFAULTS)
+    K, Kc, T, st, tried = MJ.choose_splits(cen, cases, 1, tm, opts, 1)
+    assert T == 1 and st[0]["mem_peak_gib"] <= MJ.MEM_FRAC * MJ.MEM_GIB and st[0]["ccx_start"] <= MJ.NPROC
+    ok = [t for t in tried if t["ok"]]
+    assert min(t["wall_min"] for t in ok) == pytest.approx(st[0]["wall_min"], abs=0.051)
+    assert all(t["mem_peak_gib"] > MJ.MEM_FRAC * MJ.MEM_GIB or t["ccx_start"] * t["T"] > MJ.NPROC for t in tried if not t["ok"])
+    assert len(ok) < len(tried)
+    # потоки: ускорение из замера (FIXTURE) - выбраны 2 потока, срок меньше, вызовов × потоков не больше ядер
+    thr = {1: (1.0, 1.0, 1.0), 2: (1 / 1.3, 1.2, 1.0)}                       # FIXTURE
+    K2, Kc2, T2, st2, tried2 = MJ.choose_splits(cen, cases, 1, tm, opts, 1, thr)
+    assert T2 == 2 and st2[0]["wall_min"] < st[0]["wall_min"] and st2[0]["ccx_start"] * 2 <= MJ.NPROC
+    assert len(tried2) == 2 * len(tried)
+    big = dict(parts=[dict(j=1, id="comp1", kind="wheel", nodes=8_000_000, nd=6)])        # FIXTURE: память не влезает даже без отрезков
+    with pytest.raises(SystemExit):
+        MJ.choose_splits(big, cases, 1, tm, opts, 1)
+
+
+def test_estimate_fixture():
+    lg = {r: dict(spot_usd_h=dict(median=m, max=x), lost_per_machine_h=[0.0, lam]) for r, m, x, lam in
+          (("eu-north-1", 0.8, 1.2, 0.3), ("us-east-1", 1.0, 2.0, 0.5))}   # FIXTURE: цены и потери
+    rows = [dict(shard=0, wall_min=30.0), dict(shard=1, wall_min=60.0)]
+    e = MJ.estimate(rows, 200, lg)
+    assert e["spot_price_usd_h"]["expected_region"] == "eu-north-1" and e["spot_price_usd_h"]["max_window"] == 2.0
+    h = [(MJ.SETUP_MIN + w * MJ.TIME_K + MJ.UPLOAD_MIN) / 60.0 for w in (30.0, 60.0)]
+    q = [1 - math.exp(-0.3 * x) for x in h]
+    att = [(1 - math.exp(-0.3 * x)) / 0.3 for x in h]                   # средняя длина попытки до потери
+    exp = sum(a * 0.8 * sum(p ** k for k in range(MJ.RETRIES + 1)) for a, p in zip(att, q))
+    assert abs(e["usd_expected"] - round(exp, 2)) < 1e-9
+    assert e["usd_expected"] <= e["usd_upper_bound"]
+    assert abs(e["per_job"][1]["p_fail_all"] - round(q[1] ** (MJ.RETRIES + 1), 3)) < 1e-9
+    e2 = MJ.estimate([dict(shard=0, wall_min=1000.0)], 100, lg)        # прогноз дольше сторожа - время по сторожу
+    assert e2["per_job"][0]["h_job"] == round((100 + 10) / 60.0, 2) and e2["usd_expected"] <= e2["usd_upper_bound"]
+    assert abs(e["usd_upper_bound"] - round(2 * (200 + 10) / 60.0 * 2.0 * (1 + MJ.RETRIES), 2)) < 1e-9
+
+
+def test_thread_model_fixture(tmp_path):
+    one = {1: (1.0, 1.0, 1.0)}
+    assert MJ.thread_model(None) == one and MJ.thread_model(str(tmp_path / "нет.json")) == one
+    p = tmp_path / "thr.json"
+    p.write_text(json.dumps(dict(speedup_vs_1={"2": dict(wall_static=1.4, wall_freq=1.25, cpu_freq=1.2, mem_freq=1.6),
+                                               "4": dict(wall_static=1.7, wall_freq=1.5, cpu_freq=1.5, mem_freq=2.0)})))  # FIXTURE
+    m = MJ.thread_model(str(p))
+    assert set(m) == {1, 2} and abs(m[2][0] - 1 / 1.25) < 1e-12 and m[2][1:] == (1.2, 1.6)   # 4 потока - сверх THREADS_MAX
+    p.write_text(json.dumps(dict(speedup_vs_1={"2": dict(wall_static=0.9, wall_freq=1.1, cpu_freq=1.3, mem_freq=1.0)})))  # FIXTURE
+    assert MJ.thread_model(str(p)) == one                                   # замедление статики - один поток
+    p.write_text(json.dumps(dict(speedup_vs_1={"2": dict(wall_static=1.004, wall_freq=1.078, cpu_freq=1.3, mem_freq=1.6)})))  # FIXTURE
+    assert MJ.thread_model(str(p)) == one                                   # ускорение меньше THREAD_MIN_GAIN - один поток
+    tm = MJ.time_model(PROBE_ROWS, MJ.calib_model(CALIB))
+    a = MJ.part_pred(tm, "wheel", 40000, 6, 3, 4, 1)
+    b = MJ.part_pred(tm, "wheel", 40000, 6, 3, 4, 1, threads=2, thr={1: (1.0, 1.0, 1.0), 2: (0.5, 1.5, 1.6)})   # FIXTURE
+    mesh = tm["kinds"]["wheel"]["mesh"] * 40000 / 60.0
+    assert abs((b["wall_min"] - mesh) - 0.5 * (a["wall_min"] - mesh)) < 1e-9 and abs((b["cpu_min"] - mesh) - 1.5 * (a["cpu_min"] - mesh)) < 1e-9
+    assert abs(b["mem_gib"] - 1.6 * a["mem_gib"]) < 1e-12
+
+
+def test_cpu_ratio_fixture(tmp_path):
+    bench = tmp_path / "bench.json"
+    bench.write_text(json.dumps(dict(run_id="FIXTURE", ccx=[dict(itype=MJ.DEFAULTS["instance_type"], job="FIXTURE", meshes=[
+        dict(nodes=10000, static_by_threads={"1": dict(wall_s=10.0)}), dict(nodes=20000, static_by_threads={"1": dict(wall_s=40.0)}),
+        dict(nodes=40000, static_by_threads={"1": dict(wall_s=120.0)})])])))                  # FIXTURE: время c7a
+    loc = tmp_path / "speed_ccx_core130.json"
+    loc.write_text(json.dumps(dict(date="FIXTURE", meshes=[
+        dict(nodes=15000, static=[dict(threads=1, status="finished", wall_s=45.0), dict(threads=4, status="finished", wall_s=20.0)]),
+        dict(nodes=40000, static=[dict(threads=1, status="finished", wall_s=300.0)]),
+        dict(nodes=60000, static=[dict(threads=1, status="skipped_time")])])))           # FIXTURE: локальное время
+    r = MJ.cpu_ratio(str(loc), str(tmp_path / "cpu.json"), bench=str(bench))
+    t15 = 10.0 * 1.5 ** 2.0                                                  # между 10 и 20 тыс.: степень 2
+    assert len(r["rows"]) == 2 and abs(r["rows"][0]["c7a_s"] - round(t15, 2)) < 1e-9
+    assert abs(r["rows"][1]["ratio"] - 2.5) < 1e-9 and abs(r["cpu_k"] - min(2.5, round(45.0 / t15, 3))) < 1e-9
+    assert MJ.cpu_model(str(tmp_path / "cpu.json")) == r["cpu_k"] and MJ.cpu_model(None) == 1.0
+    tm = MJ.time_model(PROBE_ROWS, MJ.calib_model(CALIB))
+    a = MJ.part_pred(tm, "wheel", 40000, 6, 3, 4, 1)
+    b = MJ.part_pred(dict(tm, cpu_k=2.0), "wheel", 40000, 6, 3, 4, 1)
+    assert abs(b["wall_min"] - a["wall_min"] / 2) < 1e-9 and abs(b["cpu_min"] - a["cpu_min"] / 2) < 1e-9 and b["mem_gib"] == a["mem_gib"]
+
+
+def test_conv_nd_max_fixture():
+    tm = MJ.time_model(PROBE_ROWS, MJ.calib_model(CALIB))
+    cen = dict(parts=[dict(j=1, id="comp1", kind="wheel", nodes=40000, nd=8)])               # FIXTURE
+    opts = dict(F.DEFAULTS)
+    full = MJ.shard_times(cen, [dict(j=1, key="FIXTURE")], 1, tm, dict(opts, conv_nd_max=None), 1, 1, 1)[0]["rows"]
+    cap = MJ.shard_times(cen, [dict(j=1, key="FIXTURE")], 1, tm, dict(opts, conv_nd_max=2), 1, 1, 1)[0]["rows"]
+    cf, cc = [r for r in full if r["mode"] == "conv"][0], [r for r in cap if r["mode"] == "conv"][0]
+    assert cf["nd"] == 8 and cc["nd"] == 3 and cc["min"] < cf["min"]
+    assert [r for r in full if r["mode"] == "main"] == [r for r in cap if r["mode"] == "main"]
+
+
+def test_run_part_nd_max_coarse(doc, tmp_path):
+    """сетка сходимости с --conv-nd-max: частоты только ND 0..nd_max (настоящий ccx, грубая сетка осевой ступени)"""
+    if not shutil.which("ccx"):
+        pytest.skip("нет ccx")
+    parts, _ = F.case_parts(doc["cases"][0])
+    p = next(x for x in parts if x["kind"] == "axial")
+    opts = dict(F.DEFAULTS, level="coarse")
+    r = F.run_part(p, str(tmp_path / "w"), opts, freq_fracs=[1.0], static_fracs=[1.0], nd_max=1)
+    assert r["status"] == "ok", r.get("error")
+    nds = {str(k) for k in r["campbell"]["table"][-1]["nd"]}
+    assert nds == {"0", "1"}
+
+
+def test_names_from_cases():
+    nm = MJ.names(os.path.join(HERE, "fea3d_cases_l3_v33.json"))
+    assert nm["sfx"] == "_l3_v33" and nm["tag"] == "_l3v33" and nm["results"] == f"{MJ.REL}/l3_v33"
+    assert nm["out"] == os.path.join(HERE, "jobs_fea_mass_l3_v33.json")
+    assert nm["probe_full"] == os.path.join(HERE, "l3_v33_probe", "fea3d_results_l3_v33_probe.json.gz")
+    assert nm["threads"] == os.path.join(HERE, "l3_v33_probe", "fea3d_threads_l3_v33.json")
+    assert nm["cpu"] == os.path.join(HERE, "l3_v33_probe", "fea3d_cpu_l3_v33.json")
+    nm2 = MJ.names(os.path.join(HERE, "fea3d_cases_l3_v34_choke.json"))     # FIXTURE: имя нового отбора
+    assert nm2["tag"] == "_l3v34choke" and nm2["census"].endswith("fea3d_census_l3_v34_choke_base.json")
+
+
+def test_jobs_file_consistent(doc):
+    if not os.path.isfile(JOBS):
+        pytest.skip(f"{MJ.OUT if hasattr(MJ, 'OUT') else 'файл задач'} ещё не собран (собирается вторым коммитом в чистой копии)")
+    j = json.load(open(JOBS, encoding="utf-8"))
+    S = len(doc["cases"])
+    assert len(j["jobs"]) == S and j["defaults"]["instance_type"] == "c7a.16xlarge" and j["defaults"]["image"] == "al2023"
+    pins = j["input"]["code_sha256"]
+    assert pins == MJ.pins(CASES), "пины файла задач не совпадают с файлами - пересобрать make_jobs_fea_mass.py"
+    assert j["input"]["code_sha_fea_mass"] == F.code_sha() and j["input"]["cases_sha256"] == MJ._sha(CASES)
+    K, Kc = j["input"]["opts"]["freq_split"], j["input"]["opts"]["conv_freq_split"]
+    tag = MJ.names(CASES)["tag"]
+    for k, jb in enumerate(j["jobs"]):
+        first = jb["container_setup"][0]
+        assert first.startswith("printf") and all(f"{sha} {p}" in first for p, sha in pins.items())
+        assert f"--shards {S} --shard {k} " in jb["command"] and f"--tag {tag}" in jb["command"]
+        assert f"--freq-split {K} --conv-freq-split {Kc} " in jb["command"]
+        cv = j["input"]["opts"]["conv_every"]
+        assert (f"--conv-nd-max {MJ.CONV_ND_MAX} " in jb["command"]) == bool(cv)
+        T = j["input"]["opts"]["ccx_threads"]
+        assert (f"export FEA3D_CCX_THREADS={T}\n" in jb["command"]) == (T > 1)
+        assert 20 <= jb["max_min"] <= 720 and jb["container"] == "ubuntu:24.04"
+    assert len(j["merge"]["expect"]["files"]) == S and j["gates"]["census"]["ok"] and j["gates"]["probe"]["ok"]
+    assert j["gates"]["memory"]["ok"] and j["gates"]["plan"]["ok"]
+    assert j["missing"]["l2_cases_identity"]["same"]
+
+
+# --------------------------------------------------------------------------- 7. пересборка на новом отборе
+def test_wheel_extra_args_passed_to_impeller(doc):
+    args = next(iter(doc["cases"][0]["wheel_args"].values()))["args"]      # колесо отбора (аргументы файла заданий L2)
+    g = F.wheel_geom_from_args(dict(args, incidence=-1.17))                 # FIXTURE: раскрытие входа
+    assert g["impeller_extra"] == {"incidence": -1.17} and "impeller_extra" not in F.wheel_geom_from_args(args)
+    imp = G.make_impeller(dict(g, name="FIXTURE"))
+    assert imp.p["incidence"] == -1.17
+    assert G.make_impeller(dict(F.wheel_geom_from_args(args), name="FIXTURE")).p["incidence"] == 0.0
+    with pytest.raises(ValueError):
+        F.wheel_geom_from_args(dict(args, r_bore=0.1))                      # FIXTURE: аргумент, которого geom3d не переносит
+
+
+def test_wheel_identity_ignores_extra_args(doc):
+    c = copy.deepcopy(doc["cases"][0])
+    for w in c["wheel_args"].values():
+        w["args"]["incidence"] = -2.0                                       # FIXTURE
+        w["fp"] = F.args_fp(w["args"])
+    dev, bad = F.wheel_identity(c)
+    assert not bad and dev < F.WHEEL_ARGS_TOL
+    parts, _ = F.case_parts(c)
+    assert all(p["geom"]["impeller_extra"] == {"incidence": -2.0} for p in parts if p["kind"] == "wheel")
+
+
+def test_l2_top50_via_source_chain(tmp_path):
+    if FUNNEL not in sys.path:
+        sys.path.insert(0, FUNNEL)
+    import make_jobs_l23 as L23
+    base = L23._p(L23.L3V3["cases"])
+    l2 = json.load(open(base, encoding="utf-8"))
+    a = F._l2_top50(L23, l2)
+    chained = dict(title="FIXTURE", source=dict(path=L23.L3V3["cases"], sha256=MJ._sha(base)), variants=l2["variants"])
+    b = F._l2_top50(L23, chained)
+    assert a[0] == b[0] and a[1] == b[1] and a[2]["selected"] == b[2]["selected"]
+    with pytest.raises(SystemExit):
+        F._l2_top50(L23, dict(source=dict(path=L23.L3V3["cases"], sha256="0" * 64)))    # FIXTURE: чужой sha256
+    p = tmp_path / "l2_fixture.json"
+    p.write_text(json.dumps(chained), encoding="utf-8")
+    sel, src = F.prepare_from_l3("v33", ["r25_j1018"], str(p))
+    sel0, src0 = F.prepare_from_l3("v33", ["r25_j1018"])
+    assert sel == sel0 and src["cases"] != src0["cases"] and src["top50_sha256"] == src0["top50_sha256"]
+
+
+# --------------------------------------------------------------------------- 8. потоки ccx, повтор после «too many cutbacks»
+def test_slow_controls_in_every_static_step():
+    import ccx3d as C
+    cards = ["*MATERIAL, NAME=FIXTURE"]                                      # FIXTURE
+    st = C.static_deck(3, cards, 1000.0, [1.0, 1.15, 1.2], [1], [20.0])
+    fq = C.freq_deck(3, cards, 1000.0, [0.0, 0.5, 1.0], [1], [20.0], 4, 1, cold_zero=True)
+    for deck, n in ((st, 3), (fq, 3)):
+        s = C.slow_controls(deck)
+        assert s.count(C.CONTROLS_SLOW[0]) == deck.count("*STATIC\n") == n
+        assert s.replace("\n".join(C.CONTROLS_SLOW) + "\n", "") == deck            # больше ничего не меняется
+
+
+def test_run_ccx_retry_only_after_cutbacks(monkeypatch, tmp_path):
+    import ccx3d as C
+    calls = []
+
+    def fake(workdir, job, text, timeout=3600):                              # FIXTURE: вызов ccx без ccx
+        calls.append(text)
+        cut = len(calls) == 1 and "cutbacks" in job
+        return dict(ok=not cut, rc=201 if cut else 0, errors=["*ERROR: too many cutbacks"] if cut else [], seconds=10.0, cpu_s=9.0,
+                    warnings=0, maxrss_mb=1.0)
+    monkeypatch.setattr(C, "run_ccx", fake)
+    deck = C.static_deck(3, ["*MATERIAL, NAME=FIXTURE"], 1000.0, [1.0], [1], [20.0])
+    r = C.run_ccx_retry(str(tmp_path), "ok", deck)
+    assert r["ok"] and "retry" not in r and len(calls) == 1 and calls[0] == deck
+    calls.clear()
+    r = C.run_ccx_retry(str(tmp_path), "cutbacks", deck)
+    assert r["ok"] and r["retry"]["first_cpu_s"] == 9.0 and r["cpu_s"] == 18.0 and r["seconds"] == 20.0
+    assert len(calls) == 2 and C.CONTROLS_SLOW[0] in calls[1] and C.CONTROLS_SLOW[0] not in calls[0]
+    calls.clear()
+    r = C.run_ccx_retry(str(tmp_path), "cutbacks", deck, timeout=65)       # остаток тайм-аута < 60 с - без повтора
+    assert not r["ok"] and len(calls) == 1
+
+
+# --------------------------------------------------------------------------- 8. потоки ccx
+def test_ccx_threads_env(monkeypatch):
+    import ccx3d as C
+    monkeypatch.delenv("FEA3D_CCX_THREADS", raising=False)
+    env, nt = C._env()
+    assert nt == 1 and all(env[k] == "1" for k in C.ENV1)
+    monkeypatch.setenv("FEA3D_CCX_THREADS", "4")
+    env, nt = C._env()
+    assert nt == 4 and all(env[k] == "4" for k in C.ENV1)
+    monkeypatch.setenv("FEA3D_CCX_THREADS", "x")
+    assert C._env()[1] == 1

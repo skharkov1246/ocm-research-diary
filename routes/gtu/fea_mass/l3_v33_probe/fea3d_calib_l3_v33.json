@@ -1,0 +1,107 @@
+{
+ "title": "массовая 3D-прочность: замер сеток base и fine (статика одной доли, частоты одной доли ND 1)",
+ "cases": "fea3d_cases_l3_v33_probe.json",
+ "cases_sha256": "5019f777ef4c3eae4aa48e20959170f9911ec1740d7cb49ed379cc6675fdf6c8",
+ "code_sha": "2494e81895b0f329",
+ "key": "r25_j1018",
+ "ccx": "This is Version 2.21",
+ "host": {
+  "nproc": 4,
+  "cpu": "x86_64 2.10GHz"
+ },
+ "note": "деталь за деталью, один процесс ccx в один поток; maxrss_mb - наибольший RSS дочерних процессов к концу вызова (накопительно по вызовам этого процесса - у частот не меньше статики)",
+ "rows": [
+  {
+   "id": "pt2",
+   "kind": "axial",
+   "level": "base",
+   "nodes": 9367,
+   "Z": 37,
+   "t_mesh_s": 1.4,
+   "static": {
+    "ok": true,
+    "cpu_s": 12.46,
+    "seconds": 13.66,
+    "maxrss_mb": 153.9
+   },
+   "freq_nd1": {
+    "ok": true,
+    "cpu_s": 19.58,
+    "seconds": 21.77,
+    "maxrss_mb": 200.5
+   },
+   "nd_found": [
+    1
+   ]
+  },
+  {
+   "id": "pt2",
+   "kind": "axial",
+   "level": "fine",
+   "nodes": 25307,
+   "Z": 37,
+   "t_mesh_s": 2.4,
+   "static": {
+    "ok": true,
+    "cpu_s": 58.04,
+    "seconds": 61.79,
+    "maxrss_mb": 311.2
+   },
+   "freq_nd1": {
+    "ok": true,
+    "cpu_s": 83.42,
+    "seconds": 87.49,
+    "maxrss_mb": 660.9
+   },
+   "nd_found": [
+    1
+   ]
+  },
+  {
+   "id": "comp2",
+   "kind": "wheel",
+   "level": "base",
+   "nodes": 41234,
+   "Z": 14,
+   "t_mesh_s": 25.7,
+   "static": {
+    "ok": true,
+    "cpu_s": 129.17,
+    "seconds": 133.19,
+    "maxrss_mb": 660.9
+   },
+   "freq_nd1": {
+    "ok": true,
+    "cpu_s": 237.4,
+    "seconds": 247.11,
+    "maxrss_mb": 1602.3
+   },
+   "nd_found": [
+    1
+   ]
+  },
+  {
+   "id": "comp2",
+   "kind": "wheel",
+   "level": "fine",
+   "nodes": 100175,
+   "Z": 14,
+   "t_mesh_s": 34.3,
+   "static": {
+    "ok": true,
+    "cpu_s": 855.28,
+    "seconds": 887.94,
+    "maxrss_mb": 1826.3
+   },
+   "freq_nd1": {
+    "ok": true,
+    "cpu_s": 1400.76,
+    "seconds": 1429.34,
+    "maxrss_mb": 5350.4
+   },
+   "nd_found": [
+    1
+   ]
+  }
+ ]
+}

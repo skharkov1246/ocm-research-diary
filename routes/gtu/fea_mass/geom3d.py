@@ -53,6 +53,12 @@ A = dict(
     ring_E_theta=1e-3,         # окружная жёсткость мёртвого обода / E (паз рвёт окружную связь; оценка)
     rim_w_bx=1.15,             # ширина обода / осевая хорда (frame3_fea turb_w_rim_cax)
     disc_bore_R=0.20,          # радиус отверстия диска / радиус живого обода (как funnel_l2.R_BORE)
+    # сплошной диск (спецификация bore = "core"; режим L3 - решение 04.12.2026 «сплошной»): технологическое отверстие - ось внутри
+    # сектора ccx не держит, пик у отверстия из оценок исключается (как core_bore_r1h колеса); опора для частот - торцы ступицы
+    # до r = disc_shaft_R·R (цапфа или торцевое соединение стяжки в цапфе) и отверстие (оценка)
+    solid_disc_bore_R=0.05,
+    disc_shaft_R=0.30,
+    foil_root_margin=0.03,     # запас корня пера блиска до плоскости среза сектора, доля полушага (иначе перо поворачивается)
 )
 
 _IMP = None
@@ -342,6 +348,7 @@ def make_impeller(spec):
     for k in ("Lz", "beta1h", "beta1s", "t_hub", "t_tip"):
         if spec.get(k) is not None:
             kw[k] = spec[k]
+    kw.update(spec.get("impeller_extra") or {})   # режим L3: параметры impeller.py сверх записи уровня 1 (fea_mass.WHEEL_EXTRA_ARGS)
     return IM.Impeller(m=spec["m"], PR=spec["PR"], rpm=spec["rpm"], D2=spec["D2"], case=spec.get("name", "part"), material="ti",
                        source="запись уровня 1", T01=spec.get("T01"), p01=spec.get("p01"), **kw)
 
@@ -593,8 +600,8 @@ def _poly_area_centroid(P):
 def disc_design(spec):
     """равнопрочный диск под нагрузку лопаток этой геометрии (как strength_l1.disc_axial, но масса пера, полки, ножки и мёртвого
     обода - из размеров 3D-модели, а не из доли массы уровня 1): t_об = F/(2πRσ_d), t(r) = t_об·exp(ρω²(R² − r²)/(2σ_d)),
-    σ_d - расчётное напряжение диска уровня 1; ширина обода не меньше rim_w_bx·bx (место под замок, оценка); отверстие 0,2 R;
-    толщина ступицы не больше DISC_RATIO_MAX·t_об"""
+    σ_d - расчётное напряжение диска уровня 1; ширина обода не меньше rim_w_bx·bx (место под замок, оценка); отверстие 0,2 R
+    (сплошной диск - spec["bore_R"], A solid_disc_bore_R); толщина ступицы не больше DISC_RATIO_MAX·t_об"""
     Z, R, r_h, r_t = int(spec["Z"]), spec["R_live"], spec["r_hub"], spec["r_tip"]
     pitch = 2 * math.pi / Z
     om = 2 * math.pi * spec["rpm"] / 60.0
@@ -641,7 +648,8 @@ def disc_design(spec):
             break
         L = Ln
     t_rim = L
-    r = [R * (A["disc_bore_R"] + (1 - A["disc_bore_R"]) * k / 12) for k in range(13)]
+    rb = spec.get("bore_R") or A["disc_bore_R"]
+    r = [R * (rb + (1 - rb) * k / 12) for k in range(13)]
     t = [min(6.0 * t_rim, t_rim * math.exp(rho_d * om ** 2 * (R ** 2 - x ** 2) / (2 * s_d))) for x in r]
     return dict(r=r, t=t, t_rim=t_rim, w_rim=t_rim, r_ft=r_ft, F_rim_N=Z * F_of(L), sigma_d_MPa=spec["sigma_d_MPa"],
                 rim_width_governed=("замок (rim_w_bx·bx)" if t_rim <= w_min + 1e-12 else "нагрузка лопаток"),
@@ -720,9 +728,9 @@ def axial_sector(spec, level="base", threads=1, keep_step=None):
             # 2) замок: «мёртвый» обод R..r_ft (хвостовики лопаток и выступы диска между пазами) - кольцевой слой без окружной
             #    жёсткости (ортотропный материал в ccx3d: E_θ ≈ 0 - паз рвёт окружную связь), плотность - доля заполнения;
             #    ножка лопатки r_ft..r_h - сегмент толщиной neck_w_pitch шага, связан с полкой и мёртвым ободом
+            r_ft = design["r_ft"]              # до a_neck (было после: вставные лопатки падали UnboundLocalError на r_ft)
             a_neck = 0.5 * A["neck_w_pitch"] * pitch * R / r_ft
             L_att = float(prof_t[-1])          # ширина мёртвого обода = ширине живого обода (совпадающие грани без щелей)
-            r_ft = design["r_ft"]
             ov = 2e-3 * R
             ring = _box_wedge(occ, R - ov, r_ft, L_att, -0.5 * pitch, pitch)
             neck = _box_wedge(occ, r_ft - ov, r_h + 0.5 * t_plat, L_att, -a_neck, 2 * a_neck)   # верх - в середине полки
@@ -732,11 +740,21 @@ def axial_sector(spec, level="base", threads=1, keep_step=None):
             solids.append((3, plat))
             r_root = r_h + t_plat
         # 4) перо: сечения (свободный вихрь), центр сечения - на оси x
-        wires = []
+        wires, foil_rot = [], 0.0
         for i, sec in enumerate(secs):
             rr = (r_root - 0.3 * t_plat if not blisk else r_root - 0.06 * chord) if i == 0 else (r_t if i == len(secs) - 1 else sec["r"])
             pts, _ = _airfoil(sec["c_ax"], sec["beta_in"], sec["beta_out"], sec["t_max_c"], A["t_te_c"])
             pts = pts - pts.mean(axis=0)
+            if blisk and i == 0:
+                # корень пера блиска сидит в ободе: если он пересекает плоскость среза сектора, периодические грани обода
+                # не совпадают (Gmsh: «Different number of points»). Поворот пера вокруг оси - тот же ротор (срез сектора
+                # произволен), поэтому центрируем корневое сечение в секторе; без пересечения перо не трогаем
+                th = np.arctan2(pts[:, 1], rr)
+                if max(abs(th.min()), abs(th.max())) > 0.5 * pitch * (1 - A["foil_root_margin"]):
+                    foil_rot = -0.5 * float(th.min() + th.max())
+                    if 0.5 * float(th.max() - th.min()) > 0.5 * pitch * (1 - A["foil_root_margin"]):
+                        raise RuntimeError(f"корень пера блиска шире шага: {np.degrees(th.max() - th.min()):.2f} > "
+                                           f"{np.degrees(pitch):.2f} град (нужен наклонный срез сектора)")
             # сечение - плоское (плоскость x = r, касательная при θ = 0): у неплоских сечений OCC не строит торцы и тело
             # пера выходит незамкнутым
             ptags = [occ.addPoint(rr, yy, xx) for xx, yy in pts]
@@ -744,6 +762,8 @@ def axial_sector(spec, level="base", threads=1, keep_step=None):
         foil = [t for dd, t in occ.addThruSections(wires, makeSolid=True, makeRuled=False) if dd == 3]
         if len(foil) != 1:
             raise RuntimeError("перо не построено (addThruSections)")
+        if foil_rot:
+            occ.rotate([(3, foil[0])], 0, 0, 0, 0, 0, 1, foil_rot)
         solids.append((3, foil[0]))
         occ.synchronize()
         V_foil = occ.getMass(3, foil[0])
@@ -756,7 +776,8 @@ def axial_sector(spec, level="base", threads=1, keep_step=None):
         impeller_module()._keep_only(gmsh, [vol])
         V_sector = occ.getMass(3, vol)
         tol = max(1e-6, 1e-4 * r_t)
-        master, slave, bore_f = [], [], []
+        solid = spec.get("bore") == "core"
+        master, slave, bore_f, side_f = [], [], [], []
         for _, f in gmsh.model.getBoundary([(3, vol)], oriented=False):
             f = abs(f)
             P = _face_points(gmsh, f)
@@ -768,6 +789,8 @@ def axial_sector(spec, level="base", threads=1, keep_step=None):
                 slave.append(f)
             elif np.all(np.abs(r - prof_r[0]) < tol):
                 bore_f.append(f)
+            elif solid and np.all(r < R - tol):         # торцы полотна сплошного диска (опора для частот - у оси)
+                side_f.append(f)
         if not master or not bore_f:
             raise RuntimeError(f"не найдены грани: периодические {len(master)}/{len(slave)}, отверстие {len(bore_f)}")
         pairs = _pair_faces(gmsh, master, slave, pitch, 10 * tol)
@@ -785,6 +808,7 @@ def axial_sector(spec, level="base", threads=1, keep_step=None):
         t1 = time.time()
         q, snap = _mesh_volume(gmsh, vol, pairs, pitch, size, 0.2 * h_b, h_hub, threads, curv=10)
         nodes, ids, elems, nm, ns, nb = _extract(gmsh, vol, master, slave, bore_f)
+        ne = _extract_nodes(gmsh, side_f) if solid else []
         t_mesh = time.time() - t1
     finally:
         gmsh.logger.stop()
@@ -799,16 +823,26 @@ def axial_sector(spec, level="base", threads=1, keep_step=None):
     if not blisk:
         ecls = np.where((rc >= R) & (rc < r_ft), CLASS_RING, ecls)
     nfix = _fix_node(nodes, nb, ns, nm, 0.0)
-    sets = dict(NMASTER=nm, NSLAVE=ns, NBORE=[t for t in nb if t not in set(ns)], NFIX=[nfix])
+    if solid:                                      # опора для частот: отверстие и торцы ступицы до r = disc_shaft_R·R
+        Pe = nodes[np.asarray(ne, dtype=int) - 1] if ne else np.zeros((0, 3))
+        shaft = [t for t, x in zip(ne, Pe) if math.hypot(x[0], x[1]) <= A["disc_shaft_R"] * R]
+        nhub = sorted((set(nb) | set(shaft)) - set(ns))
+    else:
+        nhub = [t for t in nb if t not in set(ns)]
+    sets = dict(NMASTER=nm, NSLAVE=ns, NBORE=nhub, NFIX=[nfix])
     meta = dict(kind="axial", Z=Z, pitch_rad=pitch, blisk=blisk, r_bore=float(prof_r[0]), R_live=R, r_hub=r_h, r_root=r_root, r_tip=r_t,
                 r_foot_top=(None if blisk else r_ft), dead_fill=A["dead_fill"], disc_design=design,
-                w_rim=w_rim, chord=chord, bx=bx, t_plat=t_plat, h_blade=h_b, h_hub=h_hub, level=level,
+                w_rim=w_rim, chord=chord, bx=bx, t_plat=t_plat, h_blade=h_b, h_hub=h_hub, level=level, foil_rot_rad=foil_rot,
                 volume=dict(V_sector_occ=V_sector, V_airfoil=V_foil), quality=q, periodic=per, periodic_snap=snap,
                 n_nodes=int(len(ids)), n_elems=int(len(elems)), n_hub_elems=int((ecls == CLASS_HUB).sum()),
                 n_att_elems=int((ecls == CLASS_ATT).sum()), t_geometry_s=round(t_geo, 1), t_mesh_s=round(t_mesh, 1),
                 note=("блиск: перо на ободе" if blisk else
                       "вставная лопатка: хвостовик и ножка связаны с живым ободом, выступ диска отдельно (паз без окружной связи); "
                       "контакт и смятие зубьев не моделируются") + "; перо - дуговая средняя линия, NACA 00xx (оценка)")
+    if solid:
+        meta.update(bore="core", bore_R=float(prof_r[0] / R), shaft_r=A["disc_shaft_R"] * R, n_shaft_nodes=len(nhub) - len(set(nb) - set(ns)),
+                    support="сплошной диск: технологическое отверстие (пик у него из оценок исключается) + торцы ступицы до "
+                            f"r = {A['disc_shaft_R']:g} R - опора для частот (оценка)")
     return Mesh3D(nodes, ids, elems, ecls, sets, meta)
 
 
