@@ -484,6 +484,13 @@ def test_etalon_matches_testcases(doc):
     assert e["testcases"]["m_out_kg_s"]["closest"] == "m_in_x_(1+imb)"
     assert abs(e["testcases"]["m_out_kg_s"]["rel_diff"]) < 1e-4
     assert all(z["rho_last"] < -18 for z in e["zones"].values())
+    # наклон зон — порядков на 100 итераций: выгрузка записана до исправления единиц (Codex P2), x (1/шаг экрана)^2
+    raw = json.load(open(V.ETALONS[0], encoding="utf-8"))
+    rpi = 1.0 / raw["screen_step_iter"]
+    for z, x in e["zones"].items():
+        sl = raw["v3"]["per_zone_residual"][z]["slope_per_100_iter"]
+        assert x["slope_per_100_iter_export"] == pytest.approx(sl, abs=1e-6)
+        assert x["slope_per_100_iter"] == pytest.approx(sl * rpi * rpi, rel=1e-3) and x["slope_per_100_iter"] <= C3.CRIT["slope_max"]
     assert e["v31"]["verdict_without_row_imbalance"] == "success"
     assert e["v31"]["row_imbalance"].startswith("по сводке не проверен")
     assert "gate.ok" in e["v31"]["gate"] and "not_checked" in e["v31"]["gate"]

@@ -165,8 +165,14 @@ def etalon_block(paths: list = ETALONS) -> dict:
     cand = {"m_in_x_(1+imb)": m_in * (1 + imb), "m_in_x_(1-imb)": m_in * (1 - imb)}
     best = min(cand, key=lambda k: abs(cand[k] - tgt["m_out_kg_s"]))
     eta_pct = vals["eta_last"] * 100.0
+    # наклон зон в выгрузке записан criteria_v3 до исправления единиц (замечание Codex P2): порядков/100 строк экрана,
+    # делённые на строк/итерацию вместо умножения; на 100 итераций = записанный x (строк/итерацию)^2, строк/итерацию =
+    # 1/screen_step_iter (экран раз в ~10 итераций: x 0,01). Флаги не меняются: |наклон| был и остался ниже +0,005 и +0,05
+    rpi = 1.0 / d["screen_step_iter"]
     zones = {z: {"rho_last": x["drops"]["rho_last"], "rho_base_ref": x["drops"]["rho_base_ref"],
-                 "drop_from_base_ref": x["drops"]["drop_from_base_ref"], "slope_per_100_iter": _r(x["slope_per_100_iter"])}
+                 "drop_from_base_ref": x["drops"]["drop_from_base_ref"],
+                 "slope_per_100_iter": float(f"{x['slope_per_100_iter'] * rpi * rpi:.4g}"),
+                 "slope_per_100_iter_export": _r(x["slope_per_100_iter"])}
              for z, x in v3["per_zone_residual"].items()}
     cr = dict(v3["criteria"])
     cr.pop("imbalance_le_0p5pct", None)
@@ -178,6 +184,10 @@ def etalon_block(paths: list = ETALONS) -> dict:
         "files": [os.path.relpath(p, HERE) for p in paths], "repeats_identical": same,
         "case": d["case"], "base_iter": d["base_iter"], "history_rows": d["history_rows"],
         "screen_rows": d["screen_rows"], "zones": zones,
+        "slope_note": ("slope_per_100_iter — наклон выгрузки в порядках на 100 итераций: записанный x (1/screen_step_iter)^2 "
+                       "(criteria_v3 до исправления делил наклон на строк/итерацию, а не умножал); slope_per_100_iter_export — "
+                       "как в выгрузке (txt не переписывается); v2 slope_200 выгрузки — так же завышен в step^2 раз; флаги "
+                       "residual_not_growing и slope_le_0p05 от исправления не меняются"),
         "values": {"eta_ts_last": vals["eta_last"], "prts_last": vals["pr_last"], "m_in_last_kg_s": m_in,
                    "imbalance_mean": imb, "eta_range_last1000": vals["eta_range"],
                    "pr_range_rel_last1000": vals["pr_range_rel"], "m_in_range_rel_last1000": vals["m_in_range_rel"],

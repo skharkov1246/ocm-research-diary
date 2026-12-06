@@ -164,7 +164,8 @@ def evaluate_series(s: dict, base_start: int | None, physical: dict | None, fiel
     rho_w, rho_full = win("rho", c["slope_window"])
     sl = slope_per_100(rho_w)
     if sl is not None:
-        sl = sl / rows_per_iter        # на 100 итераций, а не строк
+        # порядков/100 строк -> порядков/100 итераций: x (строк на итерацию); экран раз в 10 итераций — x 0,1
+        sl = sl * rows_per_iter
     mi_w, mi_full = win("m_in", c["imb_window"])
     mo_w, mo_full = win("m_out", c["imb_window"])
     pairs = [(a, b) for a, b in zip(mi_w, mo_w)]
@@ -454,7 +455,8 @@ def evaluate_etalon(log_text: str, csv_text: str, case: str, base_iter: int, cri
     seg = m_in[-201:]
     m_ch = rel_range(seg) if len(seg) == 201 else None
     rho_last = {j: [r[int(j) + 1] for r in rows if len(r) > int(j) + 1] for j in per_zone}
-    sl200 = {j: (slope_per_100(v[-max(int(200 / step), 10):]) or 0.0) / (1.0 / step) for j, v in rho_last.items()}
+    # наклон за 200 итераций: порядков/100 строк экрана x (1/step строк на итерацию) = порядков/100 итераций
+    sl200 = {j: (slope_per_100(v[-max(int(200 / step), 10):]) or 0.0) * (1.0 / step) for j, v in rho_last.items()}
     v2_ok = {"drop_ge_3_from_zero": all(_fin(x) and x >= 3.0 for x in v2.values()),
              "imbalance_le_1pct_50rows": bool(imb50) and sum(imb50) / len(imb50) <= 0.01,
              "m_in_change_le_0p5pct_200": _fin(m_ch) and m_ch <= 0.005,

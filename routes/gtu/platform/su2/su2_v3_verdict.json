@@ -10,8 +10,8 @@
   "aws/su2_etalon_v31_20261204T031346Z-7edd.json": "d1f8efc7e61a5e42a289e4d3c7423ded988b67f2b52478d44f7ca44c6cddfaa6"
  },
  "code_sha256": {
-  "routes/gtu/platform/su2/su2_v3_verdict.py": "990b7f1d9fb36aeae78879c9d7706a78dee2072fcda28b2f5ee058b174bc7358",
-  "routes/gtu/platform/su2/criteria_v3.py": "fd23deb47abb0cafb1aeb42bd458638af2b8251d7bac80921b18ee7724a6d470"
+  "routes/gtu/platform/su2/su2_v3_verdict.py": "d2feb7387057a7652fd0bb60eda457bb31a1500f7d2173ad819e4f74ccaff5b3",
+  "routes/gtu/platform/su2/criteria_v3.py": "391dd9be7894d6a9b7bbbf502d9b1ddf8c193a69877e715bccb08d0a02421b62"
  },
  "method": {
   "A_flags": "verdict_v3 и criteria_v3 строк сводки (как записал factorial_su2.merge)",
@@ -34,15 +34,18 @@
     "rho_last": -19.180025,
     "rho_base_ref": -7.656659,
     "drop_from_base_ref": 11.523366,
-    "slope_per_100_iter": -0.067362
+    "slope_per_100_iter": -0.0006737,
+    "slope_per_100_iter_export": -0.067362
    },
    "4": {
     "rho_last": -19.053805,
     "rho_base_ref": -6.827294,
     "drop_from_base_ref": 12.226511,
-    "slope_per_100_iter": 0.002737
+    "slope_per_100_iter": 2.737e-05,
+    "slope_per_100_iter_export": 0.002737
    }
   },
+  "slope_note": "slope_per_100_iter — наклон выгрузки в порядках на 100 итераций: записанный x (1/screen_step_iter)^2 (criteria_v3 до исправления делил наклон на строк/итерацию, а не умножал); slope_per_100_iter_export — как в выгрузке (txt не переписывается); v2 slope_200 выгрузки — так же завышен в step^2 раз; флаги residual_not_growing и slope_le_0p05 от исправления не меняются",
   "values": {
    "eta_ts_last": 0.8228610651,
    "prts_last": 6.138475165,

@@ -161,6 +161,48 @@ def test_etalon_cli_reads_gz(tmp_path):
     assert json.loads(op.read_text(encoding="utf-8"))["v3"]["verdict"] == "success"
 
 
+# ----------------------------------------------------------------------------------------------- единицы наклона
+def test_slope_units_rows_per_iter():
+    """Замечание Codex P2 (PR #62): slope_per_100 — порядков на 100 строк; на 100 итераций — умножить на строк/итерацию.
+    FIXTURE: log10 rms[Rho] падает линейно с известной скоростью; ряд каждой итерации (rows_per_iter = 1) и каждой
+    10-й (0,1, как экран эталона) дают один и тот же наклон на 100 итераций и один и тот же флаг роста невязки."""
+    n, b0 = 3000, 500
+    for rate, grows in ((-0.3, False), (0.004, False), (0.008, True)):      # порядков на 100 итераций; порог +0,005
+        rho = [-3.0 + rate / 100.0 * i for i in range(n)]
+        e1 = C3.evaluate_series({"rho": rho}, b0, None, None)
+        e10 = C3.evaluate_series({"rho": rho[::10]}, b0 // 10, None, None, rows_per_iter=0.1)
+        for e in (e1, e10):
+            assert e["values"]["rms_rho_slope_per_100_iter"] == pytest.approx(rate, rel=1e-9, abs=1e-12), rate
+            assert e["criteria"]["residual_not_growing"] is (not grows), rate
+            assert e["values"]["base_iters"] == n - b0
+
+
+def etalon_linear_log(rates, n_iter=6000, every=10):
+    """FIXTURE экран эталона Jones: rms[Rho] зон (столбцы 2 и 4 criteria_v3.ETALON_COLS) меняется линейно с заданной
+    скоростью rates = (зона 2, зона 4), порядков на 100 итераций; строка экрана — раз в every итераций."""
+    lines = ["FIXTURE", "------------------------------ Begin Solver -----------------------------"]
+    for it in range(0, n_iter, every):
+        r0, r1 = -9.0 + rates[0] / 100.0 * it, -8.5 + rates[1] / 100.0 * it
+        lines.append(f"|{it:>12d}|{-4.0:>12.5f}|{-4.1:>12.5f}|{r0:>12.6f}|{r0 + 1:>12.6f}|{r1:>12.6f}|")
+    return "\n".join(lines) + "\n"
+
+
+def test_etalon_slope_per_100_iter_screen_every_10():
+    """Наклон невязки эталона (v3: за 1000 итераций по зонам; v2 slope_200: за 200 итераций) по экрану раз в 10 итераций
+    равен истинному наклону на 100 итераций и совпадает с экраном каждой итерации. До исправления экран раз в 10 итераций
+    давал наклон в 100 раз больше: +0,004 становилось +0,4 и проваливало оба порога (v3 +0,005, v2 +0,05)."""
+    rates = (-0.3, 0.004)
+    _, hist = etalon_files()
+    for every in (10, 1):
+        e = C3.evaluate_etalon(etalon_linear_log(rates, every=every), hist, "jones", 500)
+        assert e["screen_step_iter"] == float(every)
+        for j, rate in zip(("2", "4"), rates):
+            assert e["v3"]["per_zone_residual"][j]["slope_per_100_iter"] == pytest.approx(rate, abs=1e-5), (every, j)
+            assert e["v2"]["values"]["slope_200"][j] == pytest.approx(rate, abs=1e-4), (every, j)
+        assert e["v3"]["criteria"]["residual_not_growing"] is True, every
+        assert e["v2"]["criteria"]["slope_le_0p05"] is True, every
+
+
 def test_revise_v2_row_estimates():
     ok = {"label": "c09_kv3_r1", "verdict": "established",
           "values": {"imbalance_mean": 0.004, "field_bad_frac": 0.0, "rho_drop_orders": 2.1}}
