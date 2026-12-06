@@ -975,8 +975,8 @@ def cmd_merge_parts(a):
 
 def cmd_elites(a):
     """элиты слитого архива. --tries N: по классу N кандидатов в порядке class_order (сверх k — запас для «следующей элиты
-    ниши»): их вердикт CalculiX — задачи jobs_turb_v2_ccx_elites.json (turb_v2_ccx.py verdict), отбор k прошедших —
-    turb_v2_ccx.py verdict-merge"""
+    ниши»): их вердикт CalculiX — задачи jobs_turb_v2_ccx_elites.json (turb2) и jobs_turb_v2_ccx_elites_full.json (turb2full;
+    turb_v2_ccx.py verdict --profile), отбор k прошедших — turb_v2_ccx.py verdict-merge --profile (файл — один компонент)"""
     d = json.load(open(a.merged, encoding="utf-8"))
     arch = archive_from_dict(d["archive"], make_archive(a.comp, a.scale).C)
     sel = select_elites(a.comp, arch, a.k, tries=a.tries)

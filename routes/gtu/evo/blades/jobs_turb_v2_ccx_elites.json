@@ -1,5 +1,5 @@
 {
- "_comment": "Вердикт CalculiX дисков элит турбины v2 после слияния частей (решение владельца 04.12 (1): допустимость решает CalculiX, быстрая оценка — отбор): файл кандидатов turb_v2_elites_merged.json (evo_turb_v2.py elites --comp turb2 --merged … --k 16 --tries 48: по классу 48 кандидатов в порядке отбора, feasible None до вердикта; закоммитить до запуска; нет файла — задача завершается кодом 2); поле disc_thermal с продувкой (d1/d10/d2, огибающая d9), disk.py 320×48 (эталона 640×96 нет), ресурс по минимальной кривой ×2; 10 частей по срезу кандидатов; отбор — turb_v2_ccx.py verdict-merge --n-parts 10 --k 16 --out-elites … (полнота частей и кандидатов, один code_hash частей и sha256 файла кандидатов; по классу первые 16 прошедших — отвергнутую заменяет следующая элита ниши). Только простой профиль (turb2): элиты полного профиля (turb2full) проходят вердикт CalculiX только в частях (part --ccx), слитые элиты turb2full этими задачами не проверяются. Колесо ступени 2 (comp2k) — ccx_elites.py, как v1. Сгенерировано make_jobs_turb_v2.py.",
+ "_comment": "Вердикт CalculiX дисков элит турбины v2 после слияния частей (решение владельца 04.12 (1): допустимость решает CalculiX, быстрая оценка — отбор), компонент turb2 (профиль simple): файл кандидатов turb_v2_elites_merged.json (evo_turb_v2.py elites --comp turb2 --merged … --k 16 --tries 48: по классу 48 кандидатов в порядке отбора, feasible None до вердикта; закоммитить до запуска; нет файла — задача завершается кодом 2; файл другого или смешанных профилей — отказ до расчёта, verdict --profile simple); поле disc_thermal с продувкой (d1/d10/d2, огибающая d9), disk.py 320×48 (эталона 640×96 нет), ресурс по минимальной кривой ×2; 10 частей по срезу кандидатов; отбор — turb_v2_ccx.py verdict-merge --n-parts 10 --k 16 --profile simple --out-elites … (полнота частей и кандидатов, один code_hash частей, sha256 файла кандидатов, один профиль и компонент — смешанные не сливаются; по классу первые 16 прошедших — отвергнутую заменяет следующая элита ниши). Полный профиль (turb2full) — свой файл задач jobs_turb_v2_ccx_elites_full.json (решение 04.12 вечера). Колесо ступени 2 (comp2k) — ccx_elites.py, как v1. Сгенерировано make_jobs_turb_v2.py.",
  "defaults": {
   "instance_type": "c7a.16xlarge",
   "fallback_types": [
@@ -18,7 +18,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 0 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 0 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   },
   {
@@ -30,7 +30,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 1 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 1 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   },
   {
@@ -42,7 +42,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 2 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 2 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   },
   {
@@ -54,7 +54,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 3 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 3 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   },
   {
@@ -66,7 +66,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 4 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 4 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   },
   {
@@ -78,7 +78,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 5 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 5 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   },
   {
@@ -90,7 +90,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 6 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 6 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   },
   {
@@ -102,7 +102,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 7 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 7 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   },
   {
@@ -114,7 +114,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 8 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 8 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   },
   {
@@ -126,7 +126,7 @@
     "python3 -m venv /opt/evo",
     "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
    ],
-   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 9 --n-parts 10 --mesh 320 48 --workers \"$NPROC\" --out \"$GTU_OUT\"",
+   "command": "export EVO_OUT=/tmp/evo_turb_v2\ntest -f routes/gtu/evo/blades/turb_v2_elites_merged.json || exit 2\n/opt/evo/bin/python -u routes/gtu/evo/blades/turb_v2_ccx.py verdict --elites routes/gtu/evo/blades/turb_v2_elites_merged.json --part 9 --n-parts 10 --mesh 320 48 --profile simple --workers \"$NPROC\" --out \"$GTU_OUT\"",
    "max_min": 45
   }
  ],
@@ -143,12 +143,15 @@
   "life_factor": 2.0,
   "disk_rim": "dt4",
   "config_hash": "bbc1e7dcba86e9baa9b44b3d969dbf27348caa132406c76e62655547c72a62dc",
-  "code_hash": "1d5e021843af79e69b82ba79cef1b16c404f29948e06db63d26e0142bc7387aa",
+  "code_hash": "1483914fddad0ef443cac0d44ec73122ddc33178c26c8ece3114d94857de00ed",
   "seeds_feasible": [
    20,
    20
   ],
-  "dirty": [],
+  "dirty": [
+   "routes/gtu/evo/blades/evo_turb_v2.py",
+   "routes/gtu/evo/blades/turb_v2_ccx.py"
+  ],
   "note": "хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)"
  }
 }

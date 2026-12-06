@@ -615,7 +615,9 @@ def test_slab_archive_separates_classes_and_partition_invariant():
     assert b.digest() == a1.digest()
 
 
-JOB_FILES = ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_cal.json", "jobs_turb_v2_ccx_elites.json")
+JOB_FILES = ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_cal.json", "jobs_turb_v2_ccx_elites.json", "jobs_turb_v2_ccx_elites_full.json")
+ELITE_JOB_FILES = {"jobs_turb_v2_ccx_elites.json": ("turb_v2_elites_merged.json", "simple"),          # вердикт после слияния: файл
+                   "jobs_turb_v2_ccx_elites_full.json": ("turb_v2_elites_full_merged.json", "full")}  # кандидатов и профиль
 
 
 def test_job_files_valid():
@@ -635,9 +637,13 @@ def test_job_files_valid():
     d = have["jobs_turb_v2_ccx_cal.json"]
     n = int(d["jobs"][0]["command"].split("--n ")[1].split()[0])
     assert n >= 48 and "--mesh 320 48" in d["jobs"][0]["command"]
-    if "jobs_turb_v2_ccx_elites.json" in have:
-        assert all("test -f" in j["command"] and "|| exit 2" in j["command"] and " verdict --elites " in j["command"]
-                   for j in have["jobs_turb_v2_ccx_elites.json"]["jobs"])
+    for name, (cand, prof) in ELITE_JOB_FILES.items():
+        if name in have:
+            assert all("test -f" in j["command"] and "|| exit 2" in j["command"] and " verdict --elites " in j["command"]
+                       and f"/{cand} " in j["command"] and f" --profile {prof} " in j["command"] for j in have[name]["jobs"]), name
+    if all(n in have for n in ELITE_JOB_FILES):                     # профили не делят ни имён задач, ни файла кандидатов
+        a_, b_ = (have[n]["jobs"] for n in ELITE_JOB_FILES)
+        assert not {j["name"] for j in a_} & {j["name"] for j in b_}
     if "jobs_evo_turb_v2.json" in have:
         assert all("--smt-scale" in j["command"] for j in have["jobs_evo_turb_v2.json"]["jobs"])
         # вердикт CalculiX решает допустимость элит части: сетка 320×48, эталон 640×96 у первой допустимой класса, потолки
@@ -651,12 +657,18 @@ def test_island_job_files_match_calibration(T2):
     коду: dirty == [] (сборка в git worktree add --detach <коммит>; None — сборка вне git, состояние неизвестно — не принимается;
     до ревью 04.12 «not dirty» пропускал None), model_hash и code_hash — те, что у кода в репозитории (рабочая копия с правками
     файлов кода — сверка dirty и хэшей пропускается с их списком: хэши на диске не те, что в git). До 04.12 — xfail strict (файлы при
-    таблице 24 профилей, без _guard), снят после пересборки"""
+    таблице 24 профилей, без _guard), снят после пересборки. Запущенный прогон (_guard.launched: коммит сборки и code_hash частей;
+    ревью 04.12, поздний вечер — острова, запущенные по 2af14df) — запись: его code_hash и model_hash сверяются с кодом коммита
+    сборки (make_jobs_turb_v2.hash_at — по содержимому файлов в git), а не с текущим (части прогона несут код сборки, merge-parts
+    требует один код на все части); config, калибровка и таблица — с текущими (merge-parts сверяет config_hash с текущим)"""
     import evo_turb_v2 as E
     import make_jobs_turb_v2 as MJ
     files = E.code_files() + [T2.CAL_JSON, T2.SELECT_JSON, E.SEEDS_V2]
     local = MJ._git_dirty(files)
-    for name in ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_elites.json"):
+    if not MJ._git_dirty(T2.DEP_FILES):      # hash_at повторяет core_local.files_hash: на чистых файлах HEAD — тот же хэш
+        assert MJ.hash_at("HEAD", T2.DEP_FILES) == T2.model_hash()
+    no_git = []
+    for name in ("jobs_evo_turb_v2.json", *ELITE_JOB_FILES):
         p = os.path.join(HERE, name)
         if not os.path.exists(p):
             continue
@@ -665,12 +677,22 @@ def test_island_job_files_match_calibration(T2):
         assert g.get("select_hash") == T2.select_hash() and g.get("config_hash") == E.config_hash("aws"), f"{name}: другая конфигурация"
         assert g.get("life_curve") == T2.LIFE_CURVE and g.get("disk_rim") == T2.DISK_RIM and g.get("disk_mode") == T2.DISK_MODE
         assert (g.get("seeds_feasible") or [0])[0] > 0, f"{name}: допустимых в затравке 0"
+        rec = g.get("launched")
+        if rec:                             # запись запущенного прогона: не зависит от правок рабочей копии
+            assert g.get("dirty") == [] and rec.get("code_hash") == g.get("code_hash") and rec.get("commit"), f"{name}: запись запуска"
+            code_at, model_at = MJ.hash_at(rec["commit"], E.code_files()), MJ.hash_at(rec["commit"], T2.DEP_FILES)
+            if code_at is None:
+                no_git.append(name)
+                continue
+            assert g["code_hash"] == code_at and g.get("model_hash") == model_at, f"{name}: хэши не те, что у кода коммита {rec['commit']}"
+            continue
         if local:
             continue                        # правки кода в рабочей копии: хэши на диске — не закоммиченные (список — в skip ниже)
         assert g.get("dirty") == [], f"{name}: собран по незакоммиченному коду или вне git (dirty {g.get('dirty')!r})"
         assert g.get("model_hash") == T2.model_hash() and g.get("code_hash") == E.code_hash(), f"{name}: собран по другому коду"
-    if local:
-        pytest.skip(f"рабочая копия с правками файлов кода — dirty и хэши кода не сверены (сверка — в чистой копии HEAD после коммита; gate эти тесты не запускает): {local}")
+    if local or no_git:
+        pytest.skip(f"рабочая копия с правками файлов кода — dirty и хэши кода не сверены (сверка — в чистой копии HEAD после коммита; gate эти тесты не запускает): {local}"
+                    + (f"; нет коммита сборки в истории git (мелкий клон?): {no_git}" if no_git else ""))
 
 
 def test_make_jobs_guard(T2, tmp_path, monkeypatch):
@@ -693,7 +715,9 @@ def test_make_jobs_guard(T2, tmp_path, monkeypatch):
         assert g["cal_hash"] == T2.cal_hash() and g["seeds_feasible"] == [n_seeds, n_seeds] and g["cal_run"] == ["20261204T031932Z-f0e5"]
         assert g["select_hash"] == T2.select_hash() and g["config_hash"] == E.config_hash("aws") and g["life_factor"] == 2.0
         assert g["model_hash"] == T2.model_hash() and (g["dirty"] is None or isinstance(g["dirty"], list))
-    assert all(" verdict --elites " in j["command"] for j in fb["jobs_turb_v2_ccx_elites.json"]["jobs"])
+    for n, (cand, prof) in ELITE_JOB_FILES.items():
+        assert all(" verdict --elites " in j["command"] and f"/{cand} " in j["command"] and f" --profile {prof} " in j["command"]
+                   for j in fb[n]["jobs"]), n
     assert all(" --ccx " in j["command"] and f"--ccx-mesh {MJ.CCX['mesh']}" in j["command"] and f"--ccx-ref-k {MJ.CCX['ref_k']}" in j["command"]
                for j in fb["jobs_evo_turb_v2.json"]["jobs"])
     assert MJ.CCX["mesh"] == "320 48" and MJ.CCX["ref_mesh"] == "640 96" and MJ.CCX["ref_k"] == 1 and MJ.ccx_minutes() > 0
@@ -724,6 +748,35 @@ def test_make_jobs_guard(T2, tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as e:
         MJ.main(["--out-dir", str(v)])
     assert e.value.code == 3 and not v.exists()
+
+
+def test_make_jobs_keeps_launched_record(tmp_path):
+    """запущенный прогон — запись (ревью 04.12, поздний вечер: добавление файла вердикта turb2full перезаписало _guard файлов
+    островов и калибровки, запущенных по 2af14df): файл с _guard.launched полная сборка не трогает — код 4 и ни одного файла;
+    --only-elites пишет только два файла вердикта элит (острова и калибровка — байт в байт прежние); --replace-launched — явно.
+    Файл островов в репозитории — запись запуска: коммит 2af14df, code_hash 1d5e0218…, у кода коммита — тот же хэш (FIXTURE — копии)"""
+    import shutil
+    import evo_turb_v2 as E
+    import make_jobs_turb_v2 as MJ
+    isl = json.load(open(os.path.join(HERE, "jobs_evo_turb_v2.json"), encoding="utf-8"))
+    rec = isl["_guard"].get("launched")
+    assert rec and rec["commit"].startswith("2af14df") and rec["code_hash"] == isl["_guard"]["code_hash"]
+    assert rec["code_hash"].startswith("1d5e0218") and MJ.hash_at(rec["commit"], E.code_files()) in (rec["code_hash"], None)
+    d = tmp_path / "jobs"
+    d.mkdir()
+    for n in ("jobs_evo_turb_v2.json", "jobs_turb_v2_ccx_cal.json"):
+        shutil.copy(os.path.join(HERE, n), d / n)
+    before = {n: (d / n).read_bytes() for n in os.listdir(d)}
+    with pytest.raises(SystemExit) as e:
+        MJ.main(["--out-dir", str(d)])
+    assert e.value.code == 4 and {n: (d / n).read_bytes() for n in os.listdir(d)} == before
+    MJ.main(["--out-dir", str(d), "--only-elites"])
+    assert sorted(os.listdir(d)) == sorted(JOB_FILES) and all((d / n).read_bytes() == b for n, b in before.items())
+    for n, (cand, prof) in ELITE_JOB_FILES.items():
+        j = json.load(open(d / n, encoding="utf-8"))
+        assert len(j["jobs"]) == 10 and all(f"/{cand} " in x["command"] and f" --profile {prof} " in x["command"] for x in j["jobs"])
+    MJ.main(["--out-dir", str(d), "--replace-launched"])
+    assert "launched" not in json.load(open(d / "jobs_evo_turb_v2.json", encoding="utf-8"))["_guard"]
 
 
 def test_code_hash_covers_imported_modules():
@@ -1296,13 +1349,14 @@ def test_verdict_merge_picks_first_k_passed(tmp_path):
     sha = hashlib.sha256(el.read_bytes()).hexdigest()
     code = E.code_hash()
 
-    def write(d, parts, src="cand-FIXTURE.json", sha_=None, code_=None):
+    def write(d, parts, src="cand-FIXTURE.json", sha_=None, code_=None, mesh_=None):
         os.makedirs(d, exist_ok=True)
         for p in parts:
+            m, t = (mesh_(p) if mesh_ else None) or (TC.MESH_REF, TC.TH_MESH)
             rows = [dict(tag=e["id"], cls=e["cls"], rank_in_class=e["rank_in_class"], passed=e["id"] in ok, feasible_fast=True,
-                         passed_disks=e["id"] in ok, why=None, ccx_life_curve_min_h=1.0) for e in els[p::3]]
+                         passed_disks=e["id"] in ok, why=None, ccx_life_curve_min_h=1.0, mesh=list(m)) for e in els[p::3]]
             (d / f"verdict_cand-FIXTURE_p{p:03d}.json").write_text(json.dumps(dict(
-                source=src, part=p, n_parts=3, rows=rows, source_sha256=sha_ or sha,
+                source=src, part=p, n_parts=3, rows=rows, source_sha256=sha_ or sha, mesh=list(m), th_mesh=list(t),
                 code_hash=(code_(p) if callable(code_) else code_) or code)), encoding="utf-8")
     write(tmp_path / "ok", range(3))
     res = TC.verdict_merge([str(tmp_path / "ok")], 3, str(el), k=2, out_elites=str(tmp_path / "out-FIXTURE.json"))
@@ -1310,6 +1364,18 @@ def test_verdict_merge_picks_first_k_passed(tmp_path):
     out = json.load(open(tmp_path / "out-FIXTURE.json", encoding="utf-8"))
     assert [e["id"] for e in out["elites"] if e["feasible"]] == res["chosen"] and all(e["admissible_by"] == "ccx" for e in out["elites"])
     assert out["verdict"]["source_sha256"] == sha and out["verdict"]["code_hash"] == code
+    assert out["verdict"]["mesh"] == [320, 48] and out["verdict"]["th_mesh"] == list(TC.TH_MESH) and "320×48" in out["verdict"]["note"]
+    for name, mesh_ in (("m80", lambda p: ((80, 12), (20, 6)) if p == 1 else None),          # часть на грубой сетке (ревью 04.12)
+                        ("th", lambda p: (TC.MESH_REF, (40, 6)) if p == 2 else None)):          # другая тепловая сетка
+        write(tmp_path / name, range(3), mesh_=mesh_)
+        with pytest.raises(ValueError, match=r"'mesh_mismatch': \[%d\]" % (1 if name == "m80" else 2)):
+            TC.verdict_merge([str(tmp_path / name)], 3, str(el))
+    write(tmp_path / "all80", range(3), mesh_=lambda p: ((80, 12), (20, 6)))                     # вся сборка на 80×12 — только явно
+    with pytest.raises(ValueError, match=r"'mesh_mismatch': \[0, 1, 2\]"):
+        TC.verdict_merge([str(tmp_path / "all80")], 3, str(el))
+    r80 = TC.verdict_merge([str(tmp_path / "all80")], 3, str(el), mesh=(80, 12), th_mesh=(20, 6), out_elites=str(tmp_path / "o80-FIXTURE.json"))
+    o80 = json.load(open(tmp_path / "o80-FIXTURE.json", encoding="utf-8"))["verdict"]
+    assert r80["report"]["complete"] and o80["mesh"] == [80, 12] and "80×12" in o80["note"] and "320×48" not in o80["note"]
     write(tmp_path / "code", range(3), code_=lambda p: "other-code-FIXTURE" if p == 1 else None)     # одна часть — другим кодом
     with pytest.raises(ValueError, match="'code_mismatch': True"):
         TC.verdict_merge([str(tmp_path / "code")], 3, str(el))
@@ -1327,6 +1393,160 @@ def test_verdict_merge_picks_first_k_passed(tmp_path):
     write(tmp_path / "foreign", range(3), src="other-FIXTURE.json")
     with pytest.raises(ValueError):
         TC.verdict_merge([str(tmp_path / "foreign")], 3, str(el))
+
+
+def _cand_FIXTURE(E, path, comp, n=6, profile_of=None, comp_of=None, near=0):
+    """файл кандидатов в формате evo_turb_v2.write_elites (FIXTURE): по классу K и K2 кандидаты в порядке ниши; profile_of / comp_of —
+    подмена профиля или компонента отдельной элиты (смешанный файл); near — «почти допустимые» класса U (select_elites: в классе
+    нет допустимых по отбору; в вердикт не идут)"""
+    prof = E.CONFIG["profiles"][comp]
+    recs = []
+    for j in range(n):
+        cl = "K" if j < n // 2 else "K2"
+        r = dict(id=f"{comp}-{j:04d}", cls=cl, rank_in_class=j if j < n // 2 else j - n // 2, g=[0.5] * 27, meta=dict(cool=cl),
+                 profile=(profile_of or {}).get(j, prof), feasible=None, feasible_fast=True, candidate=True, near_feasible=False)
+        if comp_of and j in comp_of:
+            r["comp"] = comp_of[j]
+        recs.append(r)
+    for j in range(near):
+        recs.append(dict(id=f"{comp}-{100 + j:04d}", cls="U", rank_in_class=j, g=[0.5] * 27, meta=dict(cool="U"), profile=prof,
+                         feasible=None, feasible_fast=False, candidate=False, near_feasible=True))
+    E.write_elites(comp, recs, str(path))
+    return recs
+
+
+def test_make_jobs_elites_full_mirrors_turb2():
+    """путь после слияния для turb2full (решение 04.12 вечера): свой файл задач того же устройства, что у turb2 — те же части, срок,
+    образ и установка, файл кандидатов и профиль — свои (verdict --profile full), имена задач не пересекаются; задачи turb2 —
+    прежние имена и файл кандидатов, команда — с --profile simple; одинаковые файлы кандидатов профилей — отказ"""
+    import make_jobs_turb_v2 as MJ
+    a = MJ.build_elites(10, "turb_v2_elites_merged.json", 16, 48, comp="turb2")
+    b = MJ.build_elites(10, "turb_v2_elites_full_merged.json", 16, 48, comp="turb2full")
+    assert [j["name"] for j in a["jobs"]] == [f"turbv2-ccxel-p{p:03d}" for p in range(10)]
+    assert [j["name"] for j in b["jobs"]] == [f"turbv2-ccxelf-p{p:03d}" for p in range(10)]
+    assert a["defaults"] == b["defaults"]
+    for ja, jb in zip(a["jobs"], b["jobs"]):
+        assert " --profile simple " in ja["command"] and " --profile full " in jb["command"]
+        assert "/turb_v2_elites_merged.json " in ja["command"] and "turb_v2_elites_full_merged.json" not in ja["command"]
+        mirror = jb["command"].replace("turb_v2_elites_full_merged.json", "turb_v2_elites_merged.json").replace("--profile full", "--profile simple")
+        assert mirror == ja["command"] and {k: v for k, v in jb.items() if k not in ("name", "command")} == \
+            {k: v for k, v in ja.items() if k not in ("name", "command")}
+    assert "turb2full" in b["_comment"] and "--profile full" in b["_comment"] and "--k 16 --tries 48" in b["_comment"]
+    with pytest.raises(SystemExit, match="различаться"):
+        MJ.main(["--elites-file", "same-FIXTURE.json", "--elites-file-full", "same-FIXTURE.json", "--out-dir", "/nonexistent-FIXTURE"])
+
+
+def test_candidates_profile_guard(tmp_path):
+    """файл кандидатов — одного компонента и профиля (turb2 — simple, turb2full — full): смешанные профили, смешанные компоненты,
+    профиль не по компоненту, колесо, не тот ожидаемый профиль — отказ (FIXTURE)"""
+    import evo_turb_v2 as E
+    import turb_v2_ccx as TC
+    p = tmp_path / "full-FIXTURE.json"
+    _cand_FIXTURE(E, p, "turb2full")
+    d = json.load(open(p, encoding="utf-8"))
+    assert TC.candidates_profile(d) == ("turb2full", "full") == TC.candidates_profile(d, "full")
+    with pytest.raises(ValueError, match="ждали 'simple'"):
+        TC.candidates_profile(d, "simple")
+    _cand_FIXTURE(E, p, "turb2full", profile_of={4: "simple"})                      # одна элита — простого профиля
+    with pytest.raises(ValueError, match="смешение профилей"):
+        TC.candidates_profile(json.load(open(p, encoding="utf-8")))
+    _cand_FIXTURE(E, p, "turb2", comp_of={1: "turb2full"})                          # один профиль строкой, но два компонента
+    with pytest.raises(ValueError, match="смешение профилей"):
+        TC.candidates_profile(json.load(open(p, encoding="utf-8")))
+    bad = dict(d, profile="simple", elites=[dict(e, profile="simple") for e in d["elites"]])   # turb2full с профилем simple
+    with pytest.raises(ValueError, match="компонент 'turb2full' с профилем 'simple'"):
+        TC.candidates_profile(bad)
+    wheel = dict(comp="comp2", comp_v2="comp2k", profile=None, elites=[dict(id="comp2k-0000", g=[0.5] * 10)])
+    with pytest.raises(ValueError, match="только турбина"):
+        TC.candidates_profile(wheel)
+    assert TC.candidates_profile(dict(elites=[dict(id="x-FIXTURE")])) == (None, "simple")   # без полей — как verdict_part: simple
+    with pytest.raises(ValueError, match="смешение профилей"):                           # профиль файла simple, элиты — full
+        TC.candidates_profile(dict(d, profile="simple"))
+    with pytest.raises(ValueError, match="смешение профилей"):                           # компонент файла turb2, элиты — turb2full
+        TC.candidates_profile(dict(d, comp="turb2", comp_v2="turb2", elites=[dict(e, comp="turb2full") for e in d["elites"]]))
+
+
+def test_verdict_path_turb2full(tmp_path, monkeypatch):
+    """путь после слияния для turb2full (FIXTURE CalculiX — подмена verdict_elites): verdict_part с --profile full пишет части с
+    компонентом и профилем; файл не того или смешанного профиля — отказ до расчёта; verdict-merge --profile full выбирает первые k
+    прошедших по классу; части другого кода, по другому содержимому файла кандидатов, со строками или частью другого профиля или
+    компонента — отказ; ожидание --profile simple на файле turb2full — отказ"""
+    import evo_turb_v2 as E
+    import turb_v2_ccx as TC
+    el = tmp_path / "cand-full-FIXTURE.json"
+    _cand_FIXTURE(E, el, "turb2full", near=1)
+    ok = {"turb2full-0001", "turb2full-0002", "turb2full-0004"}
+    calls = []
+
+    def verdict(items, workers=1, mesh=TC.MESH_REF, th_mesh=TC.TH_MESH):
+        calls.append([(t, p) for _, t, p in items])
+        return [dict(tag=t, profile=p, passed=t in ok, passed_disks=t in ok, feasible_fast=True, why=None if t in ok else "диск 1: ресурс",
+                     ccx_life_curve_min_h=1e5 if t in ok else 1e3, mesh=list(mesh), disks=[]) for _, t, p in items]
+    monkeypatch.setattr(TC, "verdict_elites", verdict)
+    out = tmp_path / "parts"
+    for part in range(2):
+        r = TC.verdict_part(str(el), str(out), workers=1, part=part, n_parts=2, profile="full")
+        assert r["profile"] == "full" and r["comp"] == "turb2full" and all(x["comp"] == "turb2full" for x in r["rows"])
+    assert all(p == "full" for c in calls for _, p in c) and sum(len(c) for c in calls) == 6
+    n_calls = len(calls)
+    with pytest.raises(ValueError, match="ждали 'simple'"):                         # задача turb2 на файле turb2full
+        TC.verdict_part(str(el), str(tmp_path / "wrong"), workers=1, profile="simple")
+    mixed = tmp_path / "mixed-FIXTURE.json"
+    _cand_FIXTURE(E, mixed, "turb2full", profile_of={0: "simple"})
+    with pytest.raises(ValueError, match="смешение профилей"):
+        TC.verdict_part(str(mixed), str(tmp_path / "mixed"), workers=1, profile="full")
+    assert len(calls) == n_calls and not (tmp_path / "wrong").exists() and not (tmp_path / "mixed").exists()   # до расчёта
+    res = TC.verdict_merge([str(out)], 2, str(el), k=1, profile="full", out_elites=str(tmp_path / "out-FIXTURE.json"))
+    assert res["report"]["complete"] and res["report"]["profile"] == "full" and res["report"]["comp"] == "turb2full"
+    assert res["chosen"] == ["turb2full-0001", "turb2full-0004"] and sorted(res["by_class"]) == ["K", "K2"]
+    o = json.load(open(tmp_path / "out-FIXTURE.json", encoding="utf-8"))
+    assert o["profile"] == "full" and o["verdict"]["profile"] == "full" and [e["id"] for e in o["elites"] if e["feasible"]] == res["chosen"]
+    src_ids = [e["id"] for e in json.load(open(el, encoding="utf-8"))["elites"]]
+    assert [e["id"] for e in o["elites"]] == src_ids and res["near_feasible"] == o["verdict"]["near_feasible"] == ["turb2full-0100"]
+    u = [e for e in o["elites"] if e["id"] == "turb2full-0100"][0]                       # «почти допустимая» класса U — в файле,
+    assert u["near_feasible"] is True and u["feasible"] is False and u["selected_by_verdict"] is False and u["ccx_verdict"] is None
+    with pytest.raises(ValueError, match="ждали 'simple'"):
+        TC.verdict_merge([str(out)], 2, str(el), k=1, profile="simple")
+
+    def variant(name, fn):
+        d = tmp_path / name
+        os.makedirs(d)
+        for f in sorted(os.listdir(out)):
+            x = json.load(open(out / f, encoding="utf-8"))
+            if x["part"] == 1:
+                fn(x)
+            (d / f).write_text(json.dumps(x), encoding="utf-8")
+        return str(d)
+    for name, fn, what in (
+            ("rows-simple", lambda x: [r.update(profile="simple") for r in x["rows"]], r"'profile_mismatch': \[1\]"),
+            ("part-simple", lambda x: x.update(profile="simple"), r"'profile_mismatch': \[1\]"),
+            ("rows-noprof", lambda x: ([r.pop("profile") for r in x["rows"]], x.pop("profile")), r"'profile_mismatch': \[1\]"),
+            ("rows-turb2", lambda x: [r.update(comp="turb2") for r in x["rows"]], r"'profile_mismatch': \[1\]"),
+            ("part-turb2", lambda x: x.update(comp="turb2"), r"'profile_mismatch': \[1\]"),
+            ("code", lambda x: x.update(code_hash="other-code-FIXTURE"), "'code_mismatch': True"),
+            ("sha", lambda x: x.update(source_sha256="0" * 64), r"'source_sha_mismatch': \[1\]")):
+        with pytest.raises(ValueError, match=what):
+            TC.verdict_merge([variant(name, fn)], 2, str(el), k=1, profile="full")
+    nc = tmp_path / "cand-nocomp-FIXTURE.json"                                         # файл кандидатов без компонента
+    _cand_FIXTURE(E, nc, "turb2full")
+    x = json.load(open(nc, encoding="utf-8"))
+    for key in ("comp", "comp_v2"):
+        x.pop(key)
+    nc.write_text(json.dumps(x), encoding="utf-8")
+    out2 = tmp_path / "parts-nocomp"
+    for part in range(2):
+        assert TC.verdict_part(str(nc), str(out2), workers=1, part=part, n_parts=2, profile="full")["comp"] is None
+    assert TC.verdict_merge([str(out2)], 2, str(nc), k=1, profile="full")["report"]["complete"]
+    f1 = out2 / "verdict_cand-nocomp-FIXTURE_p001.json"
+    y = json.load(open(f1, encoding="utf-8"))
+    for r in y["rows"]:
+        r["comp"] = "turb2full"                                                         # строки с компонентом при файле без него
+    f1.write_text(json.dumps(y), encoding="utf-8")
+    with pytest.raises(ValueError, match=r"'profile_mismatch': \[1\]"):
+        TC.verdict_merge([str(out2)], 2, str(nc), k=1, profile="full")
+    _cand_FIXTURE(E, el, "turb2full", profile_of={5: "simple"})                       # файл кандидатов стал смешанным
+    with pytest.raises(ValueError, match="смешение профилей"):
+        TC.verdict_merge([str(out)], 2, str(el), k=1)
 
 
 def test_switch_review_recorded(T2):

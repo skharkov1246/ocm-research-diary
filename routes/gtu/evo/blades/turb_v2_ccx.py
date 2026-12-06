@@ -17,8 +17,8 @@
   python3 turb_v2_ccx.py elites --elites FILE --out DIR --workers 2                        # диски элит (100 %)
   python3 turb_v2_ccx.py elites-merge --in DIR --n-parts N --elites FILE                   # сборка частей CalculiX элит (полнота)
   python3 turb_v2_ccx.py select-table --in DIR --n-parts N [--write]                        # таблица отбора q 0,99 (решение 04.12 (1))
-  python3 turb_v2_ccx.py verdict --elites FILE --part P --n-parts N --workers $NPROC --out DIR   # вердикт CalculiX кандидатов
-  python3 turb_v2_ccx.py verdict-merge --in DIR --n-parts N --elites FILE --k 4 [--out-elites F]  # отбор: k прошедших на класс
+  python3 turb_v2_ccx.py verdict --elites FILE --part P --n-parts N --workers $NPROC --profile simple|full --out DIR  # вердикт кандидатов
+  python3 turb_v2_ccx.py verdict-merge --in DIR --n-parts N --elites FILE --k 4 --profile simple|full [--out-elites F]  # k прошедших на класс
   python3 turb_v2_ccx.py rim-rule --workers 4 [--write] [--rows-from <файл>]                # правило обода отбора (DISK_RIM dt4)
   python3 turb_v2_ccx.py seeds-check --workers 4 --write                                     # вторая проверка затравки
 
@@ -26,7 +26,9 @@
 лопаток — воздух ротора по F1, 0,25 % G по F3 — d10; без него — 0,5 % G поровну — d2), огибающая d9 (центральная, «обод
 горячее», h × 0,5); прочность и ресурс — disk.py 320×48 по минимальной кривой ×2 (AMS 5391); быстрая оценка — только отбор.
 Эталонная сетка 640×96 — только в evo_turb_v2.py part --ccx (у первой допустимой класса) и в seeds-check (затравка); verdict и
-verdict-merge — 320×48.
+verdict-merge — 320×48. Путь после слияния — у обоих профилей турбины (решение 04.12 вечера): файл кандидатов одного компонента
+и профиля (turb2 — simple, turb_v2_elites_merged.json; turb2full — full, turb_v2_elites_full_merged.json), смешанные профили
+verdict и verdict-merge не принимают (candidates_profile).
 
 Эталон CalculiX — сетка 160×24 (с 04.12): на 80×12 местный ресурс по ползучести не сходился (на сетке ×2 −13 % и −51 %),
 на 160×24 → 320×48 — 0,2 % (проверка 04.12, профиль d000).
@@ -1020,41 +1022,75 @@ def _file_sha256(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def verdict_part(path, out_dir, workers=2, mesh=MESH_REF, th_mesh=TH_MESH, part=0, n_parts=1):
+def candidates_profile(d, expected=None):
+    """(компонент, профиль) файла кандидатов вердикта (evo_turb_v2.py elites): профиль элиты — e.profile, иначе профиль файла,
+    иначе "simple" (так verdict_part и считает элиту); компонент — e.comp, иначе comp_v2 / comp файла. Файл — одного профиля и одного
+    компонента; компонент — турбина (evo_turb_v2.CONFIG["profiles"]: turb2 — simple, turb2full — full) с профилем по этой таблице;
+    expected — профиль, которого ждёт задача или сборка (verdict --profile, verdict-merge --profile). Иначе ValueError (решение
+    04.12 вечера, путь после слияния и для turb2full): один геном даёт в простом и полном профиле разные диски (маршрут литьё /
+    печать, стенка), и отбор «первые k прошедших на класс» по смешанному файлу смешал бы два поиска"""
+    import evo_turb_v2 as E
+    els = d.get("elites") or []
+    fp, fc = d.get("profile"), d.get("comp_v2") or d.get("comp")
+    profs = {e.get("profile") or fp or "simple" for e in els} | ({fp} if fp else set()) or {"simple"}
+    comps = {e.get("comp") or fc for e in els} | ({fc} if fc else set()) or {None}
+    if len(profs) != 1 or len(comps) != 1:
+        raise ValueError(f"смешение профилей в файле кандидатов: профили {sorted(profs)}, компоненты {sorted(comps, key=str)} — "
+                         "вердикт и отбор — по файлу одного профиля (turb2 — simple, turb2full — full)")
+    (prof,), (comp,) = profs, comps
+    if comp is not None and E.CONFIG["profiles"].get(comp) != prof:
+        raise ValueError(f"компонент {comp!r} с профилем {prof!r}: вердикт дисков — только турбина с профилем по "
+                         f"evo_turb_v2.CONFIG['profiles'] {E.CONFIG['profiles']}")
+    if expected is not None and prof != expected:
+        raise ValueError(f"файл кандидатов профиля {prof!r} (компонент {comp!r}), а ждали {expected!r}")
+    return comp, prof
+
+
+def verdict_part(path, out_dir, workers=2, mesh=MESH_REF, th_mesh=TH_MESH, part=0, n_parts=1, profile=None):
     """вердикт CalculiX кандидатов файла элит (evo_turb_v2.py elites --tries N: по классу кандидаты в порядке class_order);
     part::n_parts — срез для задачи AWS → verdict_<файл>_p<part>.json. В части — хэш кода прогона (evo_turb_v2.code_hash: модель,
-    этот модуль, disc_thermal.py; до ревью 04.12 — только хэш модели) и sha256 файла кандидатов: verdict_merge сверяет их"""
+    этот модуль, disc_thermal.py; до ревью 04.12 — только хэш модели), sha256 файла кандидатов, компонент и профиль: verdict_merge
+    сверяет их. Файл смешанных профилей или не того профиля (profile — ждёт задача) — отказ до расчёта (candidates_profile)"""
     import evo_turb_v2 as E
-    os.makedirs(out_dir, exist_ok=True)
     d = json.load(open(path, encoding="utf-8"))
+    comp, prof = candidates_profile(d, profile)
+    os.makedirs(out_dir, exist_ok=True)
     els = [e for e in d["elites"] if not e.get("near_feasible")][part::n_parts]
     rows = verdict_elites([(e["g"], e["id"], e.get("profile") or d.get("profile") or "simple") for e in els], workers, mesh, th_mesh)
     for e, v in zip(els, rows):
         v.update(cls=e.get("cls") or e["meta"].get("cool"), rank_in_class=e.get("rank_in_class"), comp=e.get("comp") or d.get("comp_v2") or d.get("comp"))
-    out = dict(source=os.path.basename(path), source_sha256=_file_sha256(path), part=part, n_parts=n_parts, mesh=list(mesh),
-               th_mesh=list(th_mesh), code_hash=E.code_hash(), model_hash=T2.model_hash(), dt_hash=T2.C.files_hash([DT_FILE()]), rows=rows)
+    out = dict(source=os.path.basename(path), source_sha256=_file_sha256(path), part=part, n_parts=n_parts, comp=comp, profile=prof,
+               mesh=list(mesh), th_mesh=list(th_mesh), code_hash=E.code_hash(), model_hash=T2.model_hash(),
+               dt_hash=T2.C.files_hash([DT_FILE()]), rows=rows)
     with open(os.path.join(out_dir, f"verdict_{os.path.basename(path)[:-5]}_p{part:03d}.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1, default=float)
     return out
 
 
-def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=None):
-    """сборка частей вердикта (полнота частей и кандидатов, как merge_elite_parts) и отбор: по (компоненту, классу) — первые k
-    прошедших в порядке rank_in_class (отвергнутую заменяет следующая элита ниши; решение владельца 04.12 (1)). Части — одного
-    кода (code_hash один на все и, при check_code, равен текущему evo_turb_v2.code_hash) и по тому же содержимому файла кандидатов
-    (source_sha256 = sha256 elites_path), иначе отказ (ревью 04.12: сверялись только имя файла и теги — части по другому коду или
-    перегенерированному файлу с тем же именем сливались молча). Эталона 640×96 здесь нет (только 320×48 частей). out_elites —
-    файл элит с итогом вердикта: feasible = отбор И вердикт CalculiX прошёл (выбранные), admissible_by "ccx"""
+def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=None, profile=None, mesh=MESH_REF, th_mesh=TH_MESH):
+    """сборка частей вердикта (полнота частей и кандидатов, как merge_elite_parts) и отбор: по классу — первые k прошедших в
+    порядке rank_in_class (отвергнутую заменяет следующая элита ниши; решение владельца 04.12 (1)). Части — одного кода (code_hash
+    один на все и, при check_code, равен текущему evo_turb_v2.code_hash) и по тому же содержимому файла кандидатов (source_sha256 =
+    sha256 elites_path), иначе отказ (ревью 04.12: сверялись только имя файла и теги — части по другому коду или перегенерированному
+    файлу с тем же именем сливались молча). Профиль (решение 04.12 вечера: путь после слияния и для turb2full): файл кандидатов —
+    одного компонента и профиля (candidates_profile; profile — какой ждали: turb2 — simple, turb2full — full), у каждой части и
+    строки — тот же профиль и компонент (строка без профиля — "simple", как verdict_part считает элиту без профиля), иначе отказ
+    (profile_mismatch): смешанные профили не сливаются. Сетка частей — mesh / th_mesh (по умолчанию MESH_REF 320×48 и TH_MESH;
+    ревью 04.12, поздний вечер: часть на другой или смешанной сетке сливалась и подписывалась «320×48»), иначе отказ (mesh_mismatch).
+    Эталона 640×96 здесь нет. out_elites — файл элит с итогом вердикта: feasible = отбор И вердикт CalculiX прошёл (выбранные),
+    admissible_by "ccx"; «почти допустимые» файла кандидатов (near_feasible: класс без допустимых по отбору — select_elites; в
+    вердикт не идут) остаются в файле с feasible False и без вердикта, как в элитах части (elite_records)"""
     import evo_turb_v2 as E
     base = os.path.basename(elites_path)[:-5]
     files = []
     for d in dirs:
         files += sorted(glob.glob(os.path.join(d, "**", f"verdict_{base}_p*.json"), recursive=True))
     src = json.load(open(elites_path, encoding="utf-8"))
+    comp, prof = candidates_profile(src, profile)
     sha = _file_sha256(elites_path)
     els = [e for e in src["elites"] if not e.get("near_feasible")]
     ids = [e["id"] for e in els]
-    seen, dup, src_bad, rows, codes, sha_bad = {}, [], [], [], set(), []
+    seen, dup, src_bad, rows, codes, sha_bad, prof_bad, mesh_bad = {}, [], [], [], set(), [], [], []
     for fp in files:
         d = json.load(open(fp, encoding="utf-8"))
         pn = int(d["part"])
@@ -1066,6 +1102,13 @@ def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=N
             src_bad.append(pn)
         if d.get("source_sha256") != sha:
             sha_bad.append(pn)
+        r_prof = {d.get("profile")} - {None} | {r.get("profile") or d.get("profile") or "simple" for r in d["rows"]}
+        r_comp = {d.get("comp")} - {None} | {r.get("comp") for r in d["rows"]} - {None}
+        if r_prof - {prof} or (comp is not None and r_comp - {comp}) or (comp is None and r_comp):
+            prof_bad.append(pn)
+        if (d.get("mesh") != list(mesh) or d.get("th_mesh") != list(th_mesh)
+                or any(r.get("mesh") is not None and list(r["mesh"]) != list(mesh) for r in d["rows"])):
+            mesh_bad.append(pn)
         codes.add(d.get("code_hash"))
         rows += d["rows"]
     tags = [r["tag"] for r in rows]
@@ -1073,18 +1116,18 @@ def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=N
                extra_parts=sorted(set(seen) - set(range(n_parts))), duplicate_parts=sorted(set(dup)), foreign_parts=sorted(src_bad),
                source_sha_mismatch=sorted(sha_bad), code_hashes=sorted(codes, key=str),
                code_mismatch=bool(len(codes) != 1 or (check_code and codes != {E.code_hash()})),
+               comp=comp, profile=prof, profile_mismatch=sorted(prof_bad), mesh=list(mesh), th_mesh=list(th_mesh),
+               mesh_mismatch=sorted(mesh_bad),
                elites_missing=sorted(set(ids) - set(tags)), elites_foreign=sorted(set(tags) - set(ids)),
                elites_duplicate=sorted({t for t in tags if tags.count(t) > 1}))
     rep["complete"] = not any(rep[k] for k in ("missing_parts", "extra_parts", "duplicate_parts", "foreign_parts", "source_sha_mismatch",
-                                               "code_mismatch", "elites_missing", "elites_foreign", "elites_duplicate"))
+                                               "code_mismatch", "profile_mismatch", "mesh_mismatch", "elites_missing",
+                                               "elites_foreign", "elites_duplicate"))
     if not rep["complete"]:
         raise ValueError(f"части вердикта CalculiX неполны или несогласованы: {rep}")
-    comp_of = {e["id"]: (e.get("comp") or src.get("comp_v2") or src.get("comp")) for e in els}
     by = {}
-    for r in rows:
-        cl = r.get("cls")
-        key = cl if len(set(comp_of.values())) <= 1 else f"{comp_of.get(r['tag'])}:{cl}"
-        by.setdefault(key, []).append(r)
+    for r in rows:                                    # один компонент на файл (candidates_profile) — ключ отбора — класс
+        by.setdefault(r.get("cls"), []).append(r)
     chosen, summ = [], {}
     for cl, rr in sorted(by.items(), key=lambda t: str(t[0])):
         rr.sort(key=lambda r: (r.get("rank_in_class") is None, r.get("rank_in_class") or 0))
@@ -1096,21 +1139,29 @@ def verdict_merge(dirs, n_parts, elites_path, k=4, check_code=True, out_elites=N
                         rejected_by_ccx=sum(1 for r in rr if r.get("feasible_fast") and r.get("passed_disks") is False),
                         no_verdict=sum(1 for r in rr if r.get("passed") is None),
                         life_curve_min_h=[r.get("ccx_life_curve_min_h") for r in ok])
+    m_txt, t_txt = "×".join(map(str, mesh)), "×".join(map(str, th_mesh))
+    near = [e["id"] for e in src["elites"] if e.get("near_feasible")]
     res = dict(report=rep, k=k, chosen=chosen, by_class=summ, rows=rows, mesh=sorted({tuple(r.get("mesh") or ()) for r in rows}),
-               note="эталона 640×96 нет: только сетка частей (320×48)")
+               near_feasible=near, note=f"эталона 640×96 нет: только сетка частей ({m_txt}, тепловая {t_txt})")
     if out_elites:
         vby = {r["tag"]: r for r in rows}
         sel = set(chosen)
         recs = []
-        for e in els:
+        for e in src["elites"]:                       # порядок файла кандидатов; «почти допустимые» — без вердикта, недопустимы
+            if e.get("near_feasible"):
+                recs.append(dict(e, feasible=False, candidate=None, admissible_by="ccx", selected_by_verdict=False,
+                                 ccx_verdict=None, ccx_ref=None))
+                continue
             v = vby.get(e["id"])
             ok = bool(e["id"] in sel and v is not None and v.get("passed") is True and e.get("feasible_fast", True))
             recs.append(dict(e, feasible=ok, candidate=None, admissible_by="ccx", selected_by_verdict=bool(e["id"] in sel),
                              ccx_verdict=E.verdict_brief(dict(v, check="main")) if v is not None else None, ccx_ref=None))
         d_out = dict(src, elites=recs, verdict=dict(source=os.path.basename(elites_path), source_sha256=sha, k=k, n_parts=n_parts,
-                                                     code_hash=next(iter(codes)), chosen=chosen,
-                                                     note="feasible — отбор и вердикт CalculiX 320×48 (эталона нет); выбраны первые k "
-                                                          "прошедших по (компоненту, классу)"))
+                                                     code_hash=next(iter(codes)), chosen=chosen, comp=comp, profile=prof,
+                                                     mesh=list(mesh), th_mesh=list(th_mesh), near_feasible=near,
+                                                     note=f"feasible — отбор и вердикт CalculiX {m_txt} (тепловая сетка {t_txt}; "
+                                                          "эталона 640×96 нет); выбраны первые k прошедших по классу (файл одного "
+                                                          "компонента и профиля); near_feasible — без вердикта, feasible False"))
         with open(out_elites, "w", encoding="utf-8") as f:
             json.dump(T2.C._canon(d_out), f, ensure_ascii=False)
         res["out_elites"] = out_elites
@@ -1168,9 +1219,11 @@ def main(argv=None):
     s.add_argument("--th-mesh", type=int, nargs=2, default=list(TH_MESH))
     s.add_argument("--part", type=int, default=0)
     s.add_argument("--n-parts", type=int, default=1)
+    s.add_argument("--profile", choices=T2.PROFILES, default=None,
+                   help="профиль, которого ждёт задача (turb2 — simple, turb2full — full): файл другого или смешанных — отказ до расчёта")
     s.set_defaults(fn=lambda a: print(json.dumps([dict(tag=r["tag"], passed=r["passed"], why=r.get("why"))
                                                   for r in verdict_part(a.elites, a.out, a.workers, tuple(a.mesh), tuple(a.th_mesh),
-                                                                        a.part, a.n_parts)["rows"]], ensure_ascii=False)))
+                                                                        a.part, a.n_parts, a.profile)["rows"]], ensure_ascii=False)))
     s = sub.add_parser("seeds-check")
     s.add_argument("--seeds", default=os.path.join(HERE, "turb_v2_seeds.json"))
     s.add_argument("--workers", type=int, default=2)
@@ -1196,9 +1249,11 @@ def main(argv=None):
     s.add_argument("--out", default=None)
     s.add_argument("--out-elites", default=None, help="файл элит с итогом вердикта (feasible — вердикт CalculiX, admissible_by ccx)")
     s.add_argument("--no-code-check", action="store_true", help="не сверять code_hash частей с текущим кодом (один на все — всегда)")
+    s.add_argument("--profile", choices=T2.PROFILES, default=None,
+                   help="профиль, который сливаем (turb2 — simple, turb2full — full); смешанные профили — отказ всегда")
 
     def _vm(a):
-        res = verdict_merge(a.inp, a.n_parts, a.elites, a.k, check_code=not a.no_code_check, out_elites=a.out_elites)
+        res = verdict_merge(a.inp, a.n_parts, a.elites, a.k, check_code=not a.no_code_check, out_elites=a.out_elites, profile=a.profile)
         out = a.out or os.path.join(WORK, "verdict_" + os.path.basename(a.elites))
         with open(out, "w", encoding="utf-8") as f:
             json.dump(res, f, ensure_ascii=False, indent=1, default=float)
