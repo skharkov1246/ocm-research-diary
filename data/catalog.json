@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1116,
-    "total_bytes": 230536238,
+    "datasets": 1120,
+    "total_bytes": 230705410,
     "results_files": 241,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 794,
+      "не определён": 798,
       "прочее": 25
     }
   },
@@ -15274,6 +15274,29 @@
       "last_commit": "7f53197"
     },
     {
+      "path": "routes/gtu/fea_mass/fea3d_cases_l3_v34_choke.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 68222,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "source",
+        "n",
+        "code_sha",
+        "order",
+        "cases"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "69041b6"
+    },
+    {
       "path": "routes/gtu/fea_mass/fea3d_census_l3_v33_base.json",
       "track": "не определён",
       "kind": "данные",
@@ -15297,6 +15320,31 @@
       "last_change": "2026-12-06",
       "last_author": "Claude",
       "last_commit": "7f53197"
+    },
+    {
+      "path": "routes/gtu/fea_mass/fea3d_census_l3_v34_choke_base.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 12162,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "cases",
+        "cases_sha256",
+        "code_sha",
+        "level",
+        "n_parts",
+        "n_errors",
+        "parts"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "2def011"
     },
     {
       "path": "routes/gtu/fea_mass/jobs_fea_mass_l3_v33.json",
@@ -16549,6 +16597,70 @@
       "last_change": "2026-12-06",
       "last_author": "Claude",
       "last_commit": "1b6f79d"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_v34_choke.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 30303,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "kv",
+        "status",
+        "method",
+        "source",
+        "selection",
+        "choke_rule",
+        "n_variants",
+        "n_stages",
+        "refused",
+        "summary",
+        "variants"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "205493b"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l3_v3/l3_select_v34_choke.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 58485,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "kv",
+        "status",
+        "method",
+        "base",
+        "source",
+        "choke_rule",
+        "n_variants",
+        "n_wheels",
+        "n_wheels_pass",
+        "n_choke_pass",
+        "n_v33_pass",
+        "n_v33_and_choke_pass",
+        "summary",
+        "archetypes",
+        "variants"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-06",
+      "last_author": "Claude",
+      "last_commit": "1535e05"
     },
     {
       "path": "routes/gtu/funnel/aws/l3_v3/l3_v3_probe_results.json",
