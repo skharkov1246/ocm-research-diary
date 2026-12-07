@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1126,
-    "total_bytes": 230847733,
+    "datasets": 1128,
+    "total_bytes": 230878374,
     "results_files": 242,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 804,
+      "не определён": 806,
       "прочее": 25
     }
   },
@@ -15507,6 +15507,48 @@
       "last_change": "2026-12-06",
       "last_author": "Claude",
       "last_commit": "7f53197"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_v33/fea3d_summary_l3_v33.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 2168,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "cases",
+        "merge_checks",
+        "summary",
+        "criteria"
+      ],
+      "last_change": "2026-12-07",
+      "last_author": "Claude",
+      "last_commit": "d678a65"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_v33/fea3d_verdicts_l3_v33.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 28473,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "cases",
+        "cases_sha256",
+        "code_sha",
+        "criteria",
+        "criteria_basis",
+        "variants",
+        "results"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-07",
+      "last_author": "Claude",
+      "last_commit": "d678a65"
     },
     {
       "path": "routes/gtu/frame3/frame3_fea_results.json",
