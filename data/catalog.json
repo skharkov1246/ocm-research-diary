@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1128,
-    "total_bytes": 230878374,
+    "datasets": 1129,
+    "total_bytes": 230903000,
     "results_files": 242,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 806,
+      "не определён": 807,
       "прочее": 25
     }
   },
@@ -7436,7 +7436,7 @@
       "path": "routes/gtu/combustor/comb_budget_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
-      "bytes": 16502,
+      "bytes": 16749,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -7459,9 +7459,9 @@
         "software",
         "date"
       ],
-      "last_change": "2026-12-06",
+      "last_change": "2026-12-07",
       "last_author": "Claude",
-      "last_commit": "9a26b44"
+      "last_commit": "fac8a78"
     },
     {
       "path": "routes/gtu/combustor/comb_l0_debug_results.json",
@@ -7696,6 +7696,28 @@
       "last_change": "2026-12-06",
       "last_author": "Claude",
       "last_commit": "21e4ec2"
+    },
+    {
+      "path": "routes/gtu/combustor/jobs_calib_v3_probe2.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 24379,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "stage",
+        "defaults",
+        "jobs",
+        "gates",
+        "acceptance",
+        "plan",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-07",
+      "last_author": "Claude",
+      "last_commit": "fac8a78"
     },
     {
       "path": "routes/gtu/combustor/jobs_calib_v3a.json",
