@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1125,
-    "total_bytes": 230824867,
+    "datasets": 1126,
+    "total_bytes": 230847733,
     "results_files": 242,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 803,
+      "не определён": 804,
       "прочее": 25
     }
   },
@@ -16780,6 +16780,25 @@
       "last_commit": "5a048ee"
     },
     {
+      "path": "routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_flags.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 22212,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "criteria_version",
+        "source",
+        "thresholds",
+        "note",
+        "wheels"
+      ],
+      "last_change": "2026-12-07",
+      "last_author": "Claude",
+      "last_commit": "f4a8da2"
+    },
+    {
       "path": "routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
@@ -17792,7 +17811,7 @@
       ],
       "last_change": "2026-12-06",
       "last_author": "Claude",
-      "last_commit": "f6abd76"
+      "last_commit": "f2b3e74"
     },
     {
       "path": "routes/gtu/funnel/jobs_l3.json",
@@ -22419,7 +22438,7 @@
       "path": "routes/gtu/platform/su2/su2_v3_verdict.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 180121,
+      "bytes": 180775,
       "referenced_in_site": false,
       "produced_by": "routes/su2_v3_verdict.py",
       "shape": "объект",
@@ -22452,9 +22471,9 @@
         "method",
         "date"
       ],
-      "last_change": "2026-12-04",
+      "last_change": "2026-12-06",
       "last_author": "Claude",
-      "last_commit": "53fa2f1"
+      "last_commit": "f2b3e74"
     },
     {
       "path": "routes/gtu/platform/surrogate/test_surrogate_results.json",
