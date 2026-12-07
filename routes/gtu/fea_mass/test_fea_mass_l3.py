@@ -583,3 +583,23 @@ def test_census_v34_choke():
     assert cen["n_errors"] == 0 and cen["n_parts"] == sum(len(F.case_parts(c)[0]) for c in doc34["cases"])
     assert sorted(p["l2_stage"] for p in cen["parts"] if p.get("l2_stage")) == \
         sorted(a["id"] for c in doc34["cases"] for a in c["wheel_args"].values())
+
+
+def test_calib_from_other_selection(tmp_path):
+    """--calib-from: замер сеток другого отбора (тот же код fea_mass, те же виды деталей) вместо своего - вход calib и его sha256 в
+    файле задач, в основании времени пометка «замер другого отбора»; у своего замера пометки нет; без ключа и без своего замера - отказ"""
+    nm34 = MJ.names(CASES34)
+    if not os.path.isfile(nm34["census"]):
+        pytest.skip("перепись v3.4 не собрана (fea_mass.py census)")
+    cal33 = MJ.names(CASES)["calib"]
+    out = tmp_path / "jobs34.json"
+    assert MJ.main(["--cases", CASES34, "--calib-from", cal33, "--no-plan", "--out", str(out)]) == 0
+    j = json.load(open(out, encoding="utf-8"))
+    assert j["input"]["calib"] == MJ._rel(cal33) and j["input"]["calib_sha256"] == MJ._sha(cal33)
+    assert "замер другого отбора" in j["time_model"]["basis"] and MJ._rel(nm34["census"]) in j["time_model"]["basis"]
+    assert len(j["jobs"]) == 8 and j["input"]["cases"] == MJ._rel(CASES34) and j["input"]["code_sha256"] == MJ.pins(CASES34)
+    own = MJ.build(CASES, 8, str(tmp_path / "jobs33.json"), MJ.CONV_EVERY)
+    assert "замер другого отбора" not in own["time_model"]["basis"] and own["input"]["calib"] == MJ._rel(cal33)
+    if not os.path.isfile(nm34["calib"]):
+        with pytest.raises(FileNotFoundError):
+            MJ.main(["--cases", CASES34, "--no-plan", "--out", str(tmp_path / "no_calib.json")])
