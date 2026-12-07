@@ -5,7 +5,7 @@
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
     "datasets": 1129,
-    "total_bytes": 230903000,
+    "total_bytes": 230914706,
     "results_files": 242,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
@@ -17873,9 +17873,9 @@
         "full_l3_preview",
         "plan_check"
       ],
-      "last_change": "2026-12-06",
+      "last_change": "2026-12-07",
       "last_author": "Claude",
-      "last_commit": "f2b3e74"
+      "last_commit": "1919ee5"
     },
     {
       "path": "routes/gtu/funnel/jobs_l3.json",
@@ -22502,7 +22502,7 @@
       "path": "routes/gtu/platform/su2/su2_v3_verdict.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 180775,
+      "bytes": 192481,
       "referenced_in_site": false,
       "produced_by": "routes/su2_v3_verdict.py",
       "shape": "объект",
@@ -22519,6 +22519,7 @@
         "method_b_numbers",
         "v31",
         "v32",
+        "v33",
         "order_groups",
         "imbalance_evidence",
         "imbalance_vs_base_length",
@@ -22535,9 +22536,9 @@
         "method",
         "date"
       ],
-      "last_change": "2026-12-06",
+      "last_change": "2026-12-07",
       "last_author": "Claude",
-      "last_commit": "f2b3e74"
+      "last_commit": "1919ee5"
     },
     {
       "path": "routes/gtu/platform/surrogate/test_surrogate_results.json",
