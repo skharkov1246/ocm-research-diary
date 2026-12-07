@@ -20,6 +20,8 @@
 (aws/su2_etalon_v31_*-7edd.json = criteria_v3.V32_ETALON; оценка; что требует историй — в fixes и limitations). Анализы,
 которые идут в постановку L3 (смещение η, модель времени, довод о дисбалансе), отбирают строки по текущим критериям
 (CURRENT — v3.2); блоки v31, order_groups, not_converged, imbalance_vs_base — история v3.1 (на 7edd v3.1 = v3.2).
+Блок v33 — что меняет v3.3 (ветвь невязки «полка») по числам сводки: окна полки в сводке нет, вердикты те же; оценка
+established-строк по условиям, не зависящим от окна; постановка L3 судит по v3.2 до решения владельца.
 """
 from __future__ import annotations
 
@@ -65,6 +67,11 @@ def load(path: str = SRC) -> dict:
 
 def _r(x, n=6):
     return None if x is None else round(float(x), n)
+
+
+def _g(x, n=4):
+    """n значащих цифр (малые размахи и доли не теряются округлением до знаков после запятой)."""
+    return None if x is None else float(f"{float(x):.{n}g}")
 
 
 def _ru(x, n=2) -> str:
@@ -657,6 +664,62 @@ def v32_block(vr: list, rows: list, et: dict, win31: dict, win32: dict) -> dict:
                  (f"порог v3.2 меняет вердикт у {len(changed)} строк из {len(vr)} (rows_changed_verdict)"))}
 
 
+def v33_block(rows: list) -> dict:
+    """Что меняет v3.3 (ветвь невязки «полка», criteria_v3.v33_from_numbers) против v3.2 на 96 строках 7edd по числам
+    сводки. Окна 3000 итераций в сводке нет — ветвь полки по сводке не проверяется (P2, P3 — None, ветвь закрыта), поэтому
+    вердикты обязаны совпасть. Второй способ — оценка по числам, которые от окна не зависят или ограничивают его снизу:
+    P1 (падение от холодного старта), P4 (база), P5 (поле) и размахи η, π, расхода на входе за 1000 итераций — размах за
+    3000 итераций (то же окно плюс 2000 итераций до него) не меньше размаха за 1000, поэтому P3, не выполненное по окну
+    1000, не выполнено и по окну 3000. Строка established v3.2, которую ни одно из этих условий не исключает, — кандидат
+    в success v3.3, решают истории (reverdict_v33.py). Наклон за 1000 — справочно (от окна зависит не монотонно)."""
+    c = C3.CRIT_V33
+    rank = C3.VERDICT_RANK
+    tr, changed, est = Counter(), [], []
+    for r in rows:
+        n = C3.numbers_from_merged_row(r)
+        a, b = C3.v32_from_numbers(n), C3.v33_from_numbers(n)
+        tr[f"{a['verdict']} -> {b['verdict']}"] += 1
+        if a["verdict"] != b["verdict"]:
+            changed.append({"label": r["label"], "v32": a["verdict"], "v33": b["verdict"],
+                            "branch": b["residual_branch"]})
+        if a["verdict"] != "established":
+            continue
+        dz, bi, bad = n.get("drop_from_zero"), n.get("base_iters"), n.get("field_bad_frac")
+        r1000 = {"eta_range": n.get("eta_range"), "pr_range_rel": n.get("pr_range_rel"),
+                 "m_in_range_rel": n.get("m_in_range_rel")}
+        excl = []
+        if C3._fin(dz) and dz < c["plateau_drop_zero_min"]:
+            excl.append("P1_drop_from_zero")
+        if any(C3._fin(v) and v > c["plateau_range_max"] for v in r1000.values()):
+            excl.append("P3_integrals_frozen (окно 1000)")
+        if C3._fin(bi) and bi < c["plateau_base_min"]:
+            excl.append("P4_base_long")
+        if C3._fin(bad) and bad > c["plateau_field_bad_max"]:
+            excl.append("P5_field_clean")
+        est.append({"label": r["label"], "drop_from_zero": _g(dz), "base_iters": bi, "field_bad_frac": _g(bad),
+                    **{f"{k}_1000": _g(v) for k, v in r1000.items()},
+                    "slope_per_100_iter_1000": _g(n.get("slope_per_100_iter")), "excluded_by": excl})
+    cand = [x["label"] for x in est if not x["excluded_by"]]
+    return {
+        "thresholds": {k: c[k] for k in C3.PLATEAU_KEYS}, "provenance": C3.V33_PROVENANCE, "rule": C3.V33_NOTE,
+        "counts": dict(sorted(Counter(C3.v33_from_numbers(C3.numbers_from_merged_row(r))["verdict"]
+                                      for r in rows).items())),
+        "transitions_v32_to_v33": dict(sorted(tr.items())), "rows_changed_verdict": changed,
+        "rows_worse": sum(1 for x in changed if rank[x["v33"]] < rank[x["v32"]]),
+        "plateau_checkable_from_summary": False,
+        "established_v32_estimate": est, "candidates_from_summary": cand,
+        "rule_estimate": ("исключает строку условие, которое не зависит от окна (P1, P4, P5) или выполнено по окну 1000 "
+                          "хуже порога (P3: размах за 3000 >= размаха за 1000); размах расхода на выходе в сводке не "
+                          "записан; наклон за 1000 — справочно"),
+        "note": ((f"по сводке 7edd v3.3 не меняет ни одного вердикта v3.2 из {len(rows)} (окна полки нет — ветвь закрыта); "
+                  f"established v3.2 — {len(est)} строк, каждую исключает хотя бы одно условие полки, не зависящее от "
+                  "окна или ограниченное окном 1000 снизу" + (f"; не исключены: {', '.join(cand)} — решают истории"
+                                                            if cand else "") +
+                  "; окна 3000 и подтверждение — перевердикт историй (reverdict_v33.py)") if not changed else
+                 f"v3.3 меняет вердикт у {len(changed)} строк из {len(rows)} по сводке — ошибка: окна полки в сводке нет"),
+        "status": C3.V33_PROVENANCE["decision"]}
+
+
 def fitness(et: dict, mb: dict, win: dict, bias: dict, og: dict, flags: dict) -> dict:
     e5 = {"v31": C3.V32_ETALON["v31"], "rows_imbalance_mean": C3.V32_ETALON["rows_imbalance_mean"]}
     s3 = flags.get("success_runs") or []
@@ -792,7 +855,7 @@ def build() -> dict:
             "A_flags": "verdict_v3 и criteria_v3 строк сводки (как записал factorial_su2.merge)",
             "B_numbers": ("сырые числа строк (drops, values_v3): пересчёт v3 из чисел и сверка с флагами; критерии "
                           "v3.1 (criteria_v3.v31_from_numbers); эталон — числа шага 0 против регрессии TestCases"),
-            "v31_rule": C3.V31_NOTE, "v32_rule": C3.V32_NOTE},
+            "v31_rule": C3.V31_NOTE, "v32_rule": C3.V32_NOTE, "v33_rule": C3.V33_NOTE},
         "etalon_step0": et,
         "method_a_flags": {"verdicts_v3": d.get("verdicts_v3"), "success_runs": d.get("success_runs"),
                            "repeat": {k: d["repeat"].get(k) for k in ("compared", "matched")}},
@@ -803,6 +866,7 @@ def build() -> dict:
                 "what_changed": what_changed(rows),
                 "by_combo": by_combo(vr, rows)},
         "v32": v32_block(vr, rows, et, win31, win),
+        "v33": v33_block(rows),
         "order_groups": og,
         "imbalance_evidence": imbalance_evidence(vr, CURRENT),
         "imbalance_vs_base_length": imbalance_vs_base(vr),
@@ -838,7 +902,8 @@ def main(argv=None) -> int:
         f.write(text)
     doc = json.loads(text)
     print(f"[verdict] v3.1: {doc['v31']['counts']}; v3.2 (порог {doc['v32']['thresholds']['imb_tol']:g}): "
-          f"{doc['v32']['counts']}, success при порогах {doc['v32']['by_threshold']['success']}; "
+          f"{doc['v32']['counts']}, success при порогах {doc['v32']['by_threshold']['success']}; v3.3: "
+          f"{doc['v33']['transitions_v32_to_v33']}, кандидатов по сводке {doc['v33']['candidates_from_summary']}; "
           f"победитель {doc['winner']['combo']} ({doc['winner']['criteria']}); полный L3: "
           f"{doc['fitness']['full_l3']}, проба: {doc['fitness']['probe']}; сверка v3 из чисел — расхождений "
           f"{doc['method_b_numbers']['verdict_mismatch']}")

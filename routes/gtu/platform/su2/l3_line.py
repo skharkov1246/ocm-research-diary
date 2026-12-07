@@ -15,7 +15,9 @@
 Точка — один расчёт factorial_su2.cmd_one (стратегия build_strategy_v3 с run.base_load = pfrac и потолком из
 постановки): та же стратегия, шаблон, сетка и останов, что у победителя перебора v3; NaN и останов — в записи.
 Вердикт точки — v3.2 (ключи verdict_v32, failed_v32, criteria_v32, criteria_version, imb_tol); записи с verdict_v31
-(история) читаются, но проба колеса требует, чтобы все точки были оценены текущими критериями (CRITERIA_VERSION).
+(история) читаются, но проба колеса требует, чтобы все точки были оценены текущими критериями (CRITERIA_VERSION). Рядом
+пишется v3.3 (CRITERIA_ALONGSIDE: verdict_v33, failed_v33, residual_branch_v32/_v33, plateau_v33 и числа полки) — она ворота
+не решает; применить её к пробе и полному L3 — решение владельца (смена CRITERIA_VERSION и l3_setup вердикта).
 Числа — оценка модели: RANS одного канала, стационарно, первый порядок (смещение η — в вердикте), без зазора.
 """
 from __future__ import annotations
@@ -46,6 +48,7 @@ VERDICT = os.path.join(HERE, "su2_v3_verdict.json")
 IMPELLER_KEYS = ("m", "pr", "rpm", "d2", "z", "b2", "beta2b", "d1s", "nu", "t01", "p01", "incidence")
 BL_CASE = "kv3_stage1"   # bl_build.py --base: имя файлов custom (только core130 пишет core130)
 CRITERIA_VERSION = "v3.2"   # критерии точки: criteria_v3.evaluate_run_v32 (порог дисбаланса CRIT_V32 — от эталона)
+CRITERIA_ALONGSIDE = "v3.3"  # пишется рядом (criteria_v3.evaluate_run_v33: ветвь полки), ворота пробы не решает
 # проба (jobs_l3_v3_probe.json): колесо проходит, если сошлось (v3.2 success) не меньше PASS_MIN_SUCCESS точек из
 # заданных, из них подряд по давлению — не меньше PASS_MIN_RUN, и расход одномерной модели лежит внутри расходов
 # сошедшихся точек (расчётная точка колеса интерполируется по линии); пороги приняты здесь (оценка)
@@ -193,9 +196,10 @@ def point_strategy(setup: dict, pfrac: float, mj: dict) -> dict:
 
 
 def point_record(out_dir: str, stage: str, pfrac: float, mj: dict, fact: dict | None, v32: dict | None,
-                 summ: dict | None) -> dict:
-    """Итог точки: вердикт v3.2 (с порогом дисбаланса), π и η, расход канала и колеса (у двустороннего — две
-    стороны), доля расхода одномерной модели канала, итерации и время."""
+                 summ: dict | None, v33: dict | None = None) -> dict:
+    """Итог точки: вердикт v3.2 (с порогом дисбаланса), рядом — v3.3 (ветвь полки: условия P1–P5, по какой ветви
+    засчитана невязка, падение от холодного старта, наклон и размахи за окно полки), π и η, расход канала и колеса (у
+    двустороннего — две стороны), доля расхода одномерной модели канала, итерации и время."""
     import criteria_v3 as C3
     d1 = mj.get("d1") or {}
     n_pass = int(round(360.0 / float(mj["su2"]["periodic"]["angle_deg"])))
@@ -220,7 +224,27 @@ def point_record(out_dir: str, stage: str, pfrac: float, mj: dict, fact: dict | 
            "iter_cap_hit": (fact or {}).get("iter_cap_hit"), "stopped_by_time": (fact or {}).get("stopped_by_time"),
            "field_bad_frac": ((fact or {}).get("field") or {}).get("bad_frac"),
            "d1": {k: d1.get(k) for k in ("m", "PR", "rpm", "double_sided")}}
+    rec.update(point_record_v33(v32, v33))
     return rec
+
+
+def point_record_v33(v32: dict | None, v33: dict | None) -> dict:
+    """Ключи v3.3 записи точки (рядом с v3.2): вердикт, проваленные флаги, ветвь невязки обеих версий, условия полки и
+    числа, по которым они решены (числа — из записи v3.3, а если её нет — из v3.2: run_numbers общий)."""
+    pl = (v33 or {}).get("plateau") or {}
+    vals = (v33 or {}).get("values") or (v32 or {}).get("values") or {}
+    keys = ("rho_zero", "rho_zero_row", "drop_from_zero", "base_ref_row", "rho_base_ref", "base_iters",
+            "plateau_window_iter", "plateau_window_rows", "slope_per_100_iter_plateau", "eta_range_plateau",
+            "pr_range_rel_plateau", "m_in_range_rel_plateau", "m_out_range_rel_plateau")
+    out = {"criteria_alongside": CRITERIA_ALONGSIDE, "verdict_v33": (v33 or {}).get("verdict", "error"),
+           "failed_v33": (v33 or {}).get("failed"), "criteria_v33": (v33 or {}).get("criteria"),
+           "residual_branch_v32": (v32 or {}).get("residual_branch"),
+           "residual_branch_v33": (v33 or {}).get("residual_branch"),
+           "plateau_v33": {k: pl.get(k) for k in ("ok", "conditions", "failed", "unchecked")} if pl else None}
+    out.update({k: vals.get(k) for k in keys})
+    if (v33 or {}).get("error"):
+        out["error_v33"] = v33["error"]
+    return out
 
 
 def point_verdict(out_dir: str, pr_1d: float | None, field: dict | None, summ: dict, strat: dict) -> dict:
@@ -229,9 +253,17 @@ def point_verdict(out_dir: str, pr_1d: float | None, field: dict | None, summ: d
     return C3.evaluate_run_v32(out_dir, pr_1d, field, summ, strat)
 
 
-def point_verdict_of(r: dict) -> tuple:
+def point_verdict_v33(out_dir: str, pr_1d: float | None, field: dict | None, summ: dict, strat: dict) -> dict:
+    """Вердикт точки критериями, которые пишутся рядом (CRITERIA_ALONGSIDE): criteria_v3.evaluate_run_v33."""
+    import criteria_v3 as C3
+    return C3.evaluate_run_v33(out_dir, pr_1d, field, summ, strat)
+
+
+def point_verdict_of(r: dict, version: str | None = None) -> tuple:
     """(версия критериев, вердикт) записи точки: v3.2 — verdict_v32; запись истории — verdict_v31 (v3.1); нет — (None,
-    None)."""
+    None). version "v3.3" — вердикт v3.3, записанный рядом (verdict_v33; нет — (None, None))."""
+    if version == "v3.3":
+        return ("v3.3", r.get("verdict_v33")) if "verdict_v33" in r else (None, None)
     if "verdict_v32" in r:
         return r.get("criteria_version") or "v3.2", r.get("verdict_v32")
     if "verdict_v31" in r:
@@ -259,19 +291,27 @@ def cmd_point(a) -> int:
     fp, sp = os.path.join(a.out, "fact_record.json"), os.path.join(a.out, "sweep_summary.json")
     fact = json.load(open(fp, encoding="utf-8")) if os.path.isfile(fp) else None
     summ = json.load(open(sp, encoding="utf-8")) if os.path.isfile(sp) else None
-    v32 = None
+    v32 = v33 = None
     if summ is not None:
+        strat = pr_1d = None
         try:
             strat = json.load(open(os.path.join(a.out, "strategy.json"), encoding="utf-8"))
             pr_1d = float(mj["d1"]["PR"]) if (mj.get("d1") or {}).get("PR") else None
             v32 = point_verdict(a.out, pr_1d, (fact or {}).get("field"), summ, strat)
         except (OSError, ValueError, KeyError) as e:
             v32 = {"verdict": "error", "error": f"{type(e).__name__}: {e}"}
-    rec = point_record(a.out, a.stage, a.pfrac, mj, fact, v32, summ)
+        try:                        # v3.3 рядом: её сбой не трогает вердикт v3.2
+            if strat is None:
+                raise ValueError("нет strategy.json (см. вердикт v3.2)")
+            v33 = point_verdict_v33(a.out, pr_1d, (fact or {}).get("field"), summ, strat)
+        except Exception as e:      # noqa: BLE001 — любой сбой v3.3 не теряет запись точки и вердикт v3.2
+            v33 = {"verdict": "error", "error": f"{type(e).__name__}: {e}"}
+    rec = point_record(a.out, a.stage, a.pfrac, mj, fact, v32, summ, v33)
     rec["cmd_one_exit"] = rc
     with open(os.path.join(a.out, "l3_point.json"), "w", encoding="utf-8") as f:
         json.dump(rec, f, ensure_ascii=False, indent=1)
-    print(f"[point] {a.stage} {point_label(a.pfrac)}: {rec['criteria_version']} {rec['verdict_v32']}, π {rec['pr_tt']}, "
+    print(f"[point] {a.stage} {point_label(a.pfrac)}: {rec['criteria_version']} {rec['verdict_v32']} "
+          f"(v3.3 {rec['verdict_v33']}, ветвь {rec['residual_branch_v33']}), π {rec['pr_tt']}, "
           f"η {rec['eta_tt']}, m {rec['m_wheel']}", flush=True)
     return 0 if fact is not None else 5
 
@@ -285,13 +325,16 @@ def _interp(x0, pts):
     return None
 
 
-def line_summary(points: list, stage: dict | None = None, bias_pp: list | None = None) -> dict:
+def line_summary(points: list, stage: dict | None = None, bias_pp: list | None = None, version: str | None = None) -> dict:
     """Линия частоты по точкам (l3_point.json): сошедшиеся (success критериев точки — point_verdict_of: v3.2, у
-    записей истории v3.1) по возрастанию давления, последняя сошедшаяся (сторона помпажа), расчётная точка —
-    интерполяция π и η по расходу колеса на расход одномерной модели, запас по помпажу (π/ṁ последней сошедшейся к π/ṁ
-    расчётной − 1, оценка снизу) и сверка π с одномерной моделью; criteria_versions — версии критериев точек."""
+    записей истории v3.1; version "v3.3" — по вердикту v3.3, записанному рядом) по возрастанию давления, последняя
+    сошедшаяся (сторона помпажа), расчётная точка — интерполяция π и η по расходу колеса на расход одномерной модели,
+    запас по помпажу (π/ṁ последней сошедшейся к π/ṁ расчётной − 1, оценка снизу) и сверка π с одномерной моделью;
+    criteria_versions — версии критериев точек."""
+    def pv(r):
+        return point_verdict_of(r, version)
     pts = sorted(points, key=lambda r: r["pfrac"])
-    ok = [r for r in pts if point_verdict_of(r)[1] == "success" and _fin(r.get("m_wheel")) and _fin(r.get("pr_tt"))]
+    ok = [r for r in pts if pv(r)[1] == "success" and _fin(r.get("m_wheel")) and _fin(r.get("pr_tt"))]
     run, best = [], []
     for r in pts:
         if r in ok:
@@ -300,18 +343,18 @@ def line_summary(points: list, stage: dict | None = None, bias_pp: list | None =
         else:
             run = []
     out = {"points": len(pts), "success": len(ok), "longest_success_run": len(best),
-           "criteria_versions": sorted({str(point_verdict_of(r)[0]) for r in pts}),
-           "verdicts": {r["label"]: point_verdict_of(r)[1] for r in pts},
+           "criteria_versions": sorted({str(pv(r)[0]) for r in pts}),
+           "verdicts": {r["label"]: pv(r)[1] for r in pts},
            "line": [dict({k: r.get(k) for k in ("pfrac", "p_out_Pa", "m_wheel", "m_frac_1d", "pr_tt", "eta_tt",
                                                 "imbalance_mean", "iters_total")},
-                         verdict=point_verdict_of(r)[1], criteria_version=point_verdict_of(r)[0]) for r in pts]}
+                         verdict=pv(r)[1], criteria_version=pv(r)[0]) for r in pts]}
     if not ok:
         out["note"] = "нет сошедшихся точек"
         return out
     ls = max(ok, key=lambda r: r["pfrac"])
     above = [r for r in pts if r["pfrac"] > ls["pfrac"]]
     out["last_stable"] = {"pfrac": ls["pfrac"], "m_wheel": ls["m_wheel"], "pr_tt": ls["pr_tt"], "eta_tt": ls["eta_tt"]}
-    out["first_failed_above"] = ({"pfrac": above[0]["pfrac"], "verdict": point_verdict_of(above[0])[1]}
+    out["first_failed_above"] = ({"pfrac": above[0]["pfrac"], "verdict": pv(above[0])[1]}
                                  if above else None)
     by_m = sorted(((r["m_wheel"], r) for r in ok), key=lambda t: t[0])
     mono = sum(1 for (ma, ra), (mb, rb) in zip(by_m, by_m[1:]) if rb["pfrac"] > ra["pfrac"])
@@ -338,17 +381,18 @@ def line_summary(points: list, stage: dict | None = None, bias_pp: list | None =
     return out
 
 
-def probe_pass(summary: dict, mesh_ok: bool) -> dict:
-    """Проба колеса: сетка построена; все точки оценены текущими критериями (CRITERIA_VERSION); сошлось >=
-    PASS_MIN_SUCCESS точек, подряд >= PASS_MIN_RUN; расход одномерной модели внутри линии (расчётная точка
-    интерполируется)."""
+def probe_pass(summary: dict, mesh_ok: bool, version: str | None = None) -> dict:
+    """Проба колеса: сетка построена; все точки оценены текущими критериями (CRITERIA_VERSION; version — другая версия,
+    для справки: v3.3 рядом); сошлось >= PASS_MIN_SUCCESS точек, подряд >= PASS_MIN_RUN; расход одномерной модели внутри
+    линии (расчётная точка интерполируется)."""
+    want = version or CRITERIA_VERSION
     chk = {"mesh_built": bool(mesh_ok),
-           "criteria_current": summary.get("criteria_versions") == [CRITERIA_VERSION],
+           "criteria_current": summary.get("criteria_versions") == [want],
            "success_ge_min": summary.get("success", 0) >= PASS_MIN_SUCCESS,
            "run_ge_min": summary.get("longest_success_run", 0) >= PASS_MIN_RUN,
            "design_inside_line": bool((summary.get("design") or {}).get("inside_line"))}
     return {"pass": all(chk.values()), "checks": chk,
-            "rule": (f"сетка; все точки оценены {CRITERIA_VERSION}; {CRITERIA_VERSION} success >= {PASS_MIN_SUCCESS} "
+            "rule": (f"сетка; все точки оценены {want}; {want} success >= {PASS_MIN_SUCCESS} "
                      f"точек, подряд по давлению >= {PASS_MIN_RUN}; расход одномерной модели внутри расходов "
                      "сошедшихся точек")}
 
@@ -466,6 +510,7 @@ def cmd_merge(a) -> int:
             pts = [json.load(open(p, encoding="utf-8"))
                    for p in sorted(glob.glob(os.path.join(os.path.dirname(ps), "p*", "l3_point.json")))]
             line = line_summary(pts, st, bias)
+            line33 = line_summary(pts, st, bias, version=CRITERIA_ALONGSIDE)     # справочно: ворота — по v3.2
             rec_line = pk.get("line") or {}
             same = (rec_line.get("success") == line.get("success")
                     and rec_line.get("verdicts") == line.get("verdicts"))
@@ -483,13 +528,15 @@ def cmd_merge(a) -> int:
                              "mesh_tet_nodes": (pk.get("mesh_info") or {}).get("tet_nodes"),
                              "error": pk.get("error"), "line": line, "line_matches_pack": same,
                              "probe": probe_pass(line, not pk.get("error")),
+                             "line_v33": line33, "probe_v33": probe_pass(line33, not pk.get("error"), CRITERIA_ALONGSIDE),
                              "seconds_max": max((p.get("seconds_total") or 0 for p in pts), default=None),
                              "iters_max": max((p.get("iters_total") or 0 for p in pts), default=None)}
     expected = [s for s in (a.expect or "").split(",") if s]
     missing = [s for s in expected if s not in wheels]
     ok = bool(wheels) and not missing and not problems and all(w["probe"]["pass"] for w in wheels.values())
     doc = {"about": ("Итог пробы уровня 3 SU2 (l3_line.py merge): линия частоты каждого колеса по l3_point.json, "
-                     "проба колеса — probe_pass; ворота полного L3 (make_jobs_l23.py --l3-v3) — passed"),
+                     "проба колеса — probe_pass; ворота полного L3 (make_jobs_l23.py --l3-v3) — passed (по "
+                     f"{CRITERIA_VERSION}); line_v33 и probe_v33 — справочно по {CRITERIA_ALONGSIDE}, записанной рядом"),
            "setup": os.path.relpath(a.setup, os.getcwd()) if a.setup else None,
            "setup_sha256": setup_sha, "cases": os.path.relpath(a.cases, os.getcwd()) if a.cases else None,
            "cases_sha256": cases_sha, "expected": expected, "missing": missing,

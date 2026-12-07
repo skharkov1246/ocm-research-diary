@@ -1,5 +1,5 @@
-"""Тесты вердикта SU2 v3 (su2_v3_verdict.py), критериев v3.1 и v3.2 (criteria_v3.py) и линии частоты уровня 3
-(l3_line.py) без SU2 и без AWS. Истории, точки линии и строки сводки в тестах придуманы (FIXTURE): по формату — как у SU2 v8.6.0
+"""Тесты вердикта SU2 v3 (su2_v3_verdict.py), критериев v3.1, v3.2 и v3.3 (criteria_v3.py), перевердикта
+(reverdict_v33.py) и линии частоты уровня 3 (l3_line.py) без SU2 и без AWS. Истории, точки линии и строки сводки в тестах придуманы (FIXTURE): по формату — как у SU2 v8.6.0
 и factorial_su2, числа не из расчётов. Проверки на настоящих данных — по сводке прогона 7edd и файлу вердикта."""
 import csv
 import json
@@ -703,3 +703,388 @@ def test_pack_refuses_wrong_sha(tmp_path):
                   "--pfracs", "0.5,0.6", "--time-limit", "100", "--work", str(tmp_path / "w"),
                   "--out", str(tmp_path / "o")])
     assert rc == 4 and not (tmp_path / "w").exists()
+
+
+
+# ----------------------------------------------------------------------------------------------- v3.3: ветвь «полка»
+# Ряды ниже придуманы (FIXTURE): похожи по форме на точки пробы L3 (холодный старт, разгон, база), числа не из расчётов.
+P_IN, T_IN = 101325.0, 288.15
+FIELD_OK = {"ok": True, "bad_frac": 0.0}
+RANGES = ("eta_range_plateau", "pr_range_rel_plateau", "m_in_range_rel_plateau", "m_out_range_rel_plateau")
+# охрана полки снята: ветвь засчитывается всегда — проверка, что точку держат флаги, не связанные с невязкой
+LOOSE = {"plateau_drop_zero_min": -1e9, "plateau_slope_abs_max": 1e9, "plateau_range_max": 1e9, "plateau_base_min": 0,
+         "plateau_field_bad_max": 1e9}
+
+
+def tr_from(pr, eta):
+    """Отношение полных температур, при котором η_tt (criteria_v3.pr_eta_from_avg) равна eta."""
+    return 1.0 + (pr ** (0.4 / 1.4) - 1.0) / eta
+
+
+def write_run_dir(d, rho, base_start, m_in, m_out, pr, eta, field_bad=0.0, l3=None, wheel="w_fx", label=None):
+    """FIXTURE папка расчёта как у factorial_su2.cmd_one / l3_line.py point: шаги a_spin (строки до base_start) и base,
+    history_<шаг>.csv в папке шага, sweep_summary.json, strategy.json (нагрузка базы та же — опора падения невязки =
+    начало base), fact_record.json (поле: доля нефизичных узлов; None — не проверено); l3 — запись l3_point.json."""
+    n = len(rho)
+    os.makedirs(d, exist_ok=True)
+    steps = []
+    for k, (name, lo, hi) in enumerate((("a_spin", 0, base_start), ("base", base_start, n))):
+        sd = f"{k + 1:02d}_{name}"
+        os.makedirs(os.path.join(d, sd), exist_ok=True)
+        with open(os.path.join(d, sd, f"history_{sd}.csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow([f'"{c}"' for c in COLS])
+            for i in range(lo, hi):
+                w.writerow([i - lo, rho[i], m_in[i], m_out[i], P_IN, P_IN * pr[i], T_IN, T_IN * tr_from(pr[i], eta[i]),
+                            pr[i], 100 * eta[i], 12.0])
+        steps.append({"step": name, "dir": sd, "decision": "advance" if name == "a_spin" else "cap",
+                      "metrics": {"TR_tt": tr_from(pr[hi - 1], eta[hi - 1])}})
+    json.dump({"verdict": "cap", "steps": steps}, open(os.path.join(d, "sweep_summary.json"), "w", encoding="utf-8"))
+    json.dump({"steps": [{"name": "a_spin", "load": 0.75}, {"name": "base", "load": 0.75, "pramp": 150}]},
+              open(os.path.join(d, "strategy.json"), "w", encoding="utf-8"))
+    field = None if field_bad is None else {"ok": field_bad <= 1e-3, "bad_frac": field_bad}
+    json.dump({"label": label or os.path.basename(d), "wheel": wheel, "field": field},
+              open(os.path.join(d, "fact_record.json"), "w", encoding="utf-8"))
+    if l3 is not None:
+        json.dump(l3, open(os.path.join(d, "l3_point.json"), "w", encoding="utf-8"))
+    return field
+
+
+def ser_restart(n_base=13500, base_start=1500, rho0=-4.70, rho_b=-6.50, shelf=-8.10, tau_rho=600.0, tau_int=300.0,
+                eta_drift=0.0, rho_slope=0.0):
+    """FIXTURE точка, вошедшая в базу почти сошедшейся (как с рестарта соседней точки линии): холодный старт rho0, к началу
+    base невязка уже rho_b; в базе спадает ещё на rho_b − shelf (1,6 порядка — меньше 3 от опоры) и встаёт на полку;
+    интегралы застывают (переход затухает с tau_int). eta_drift — дрейф η за итерацию базы, rho_slope — невязка в базе
+    вместо полки идёт прямой (порядков за итерацию)."""
+    rho = [rho0 + (rho_b - rho0) * i / base_start for i in range(base_start)]
+    if rho_slope:
+        rho += [rho_b + rho_slope * k for k in range(n_base)]
+    else:
+        rho += [shelf + (rho_b - shelf) * math.exp(-k / tau_rho) for k in range(n_base)]
+    dec = [1.0] * base_start + [math.exp(-k / tau_int) for k in range(n_base)]
+    m_in = [1.0 + 0.02 * x for x in dec]
+    m_out = [-0.99 * x for x in m_in]                               # дисбаланс 1 % — ниже порога v3.2
+    pr = [3.2 * (1.0 + 0.01 * x) for x in dec]
+    eta = [0.72 + 0.01 * x for x in dec[:base_start]] + [0.72 + 0.01 * dec[base_start + k] + eta_drift * k
+                                                         for k in range(n_base)]
+    return {"rho": rho, "base_start": base_start, "m_in": m_in, "m_out": m_out, "pr": pr, "eta": eta}
+
+
+def ser_surge(n_base=6500, base_start=1500):
+    """FIXTURE помпаж: невязка стоит на −5,7 ± 0,1 (холодный старт −4,7 — падение около порядка), расход на входе
+    колеблется и уходит в минус (обратный ток), на выходе — со сдвигом фазы, π колеблется на 5 %, η 1,09–1,11 (нефизично)."""
+    rho = [-4.70 - 0.8 * i / base_start for i in range(base_start)] + [-5.70 + 0.1 * math.sin(k / 50.0)
+                                                                       for k in range(n_base)]
+    n = len(rho)
+    m_in = [0.30 + 0.50 * math.sin(i / 37.0) for i in range(n)]
+    m_out = [-(0.30 + 0.45 * math.sin(i / 37.0 + 0.6)) for i in range(n)]
+    pr = [3.0 * (1.0 + 0.05 * math.sin(i / 41.0)) for i in range(n)]
+    eta = [1.10 + 0.01 * math.sin(i / 23.0) for i in range(n)]
+    return {"rho": rho, "base_start": base_start, "m_in": m_in, "m_out": m_out, "pr": pr, "eta": eta}
+
+
+def ser_imbalance(n_base=6000, base_start=1500):
+    """FIXTURE дисбаланс выше допуска и монотонно убывает (8,7 % -> 6,0 %; выход больше входа по модулю нет — выход
+    меньше), невязка идёт прямой −0,034 порядка на 100 итераций до пола SU2 (−10,0003): останов по полу."""
+    rho = [-4.70 + (-7.96 + 4.70) * i / base_start for i in range(base_start)]
+    rho += [-7.96 - (10.0003 - 7.96) * k / (n_base - 1) for k in range(n_base)]
+    imb = [0.087] * base_start + [0.060 + 0.027 * math.exp(-k / 800.0) for k in range(n_base)]
+    n = len(rho)
+    return {"rho": rho, "base_start": base_start, "m_in": [1.0] * n, "m_out": [-(1.0 - x) for x in imb],
+            "pr": [3.2] * n, "eta": [0.72] * n}
+
+
+def ser_cold(n_base=3700, base_start=300):
+    """FIXTURE холодный старт без рестарта: в базе невязка падает на 4,6 порядка от начала base (не до пола), база короче
+    5000 итераций — полка закрыта (P4), success только по ветви падения."""
+    rho = [-4.70 - 0.30 * i / base_start for i in range(base_start)]
+    rho += [-9.60 + 4.60 * math.exp(-k / 500.0) for k in range(n_base)]
+    dec = [1.0] * base_start + [math.exp(-k / 300.0) for k in range(n_base)]
+    return {"rho": rho, "base_start": base_start, "m_in": [1.0 + 0.02 * x for x in dec],
+            "m_out": [-0.99 * (1.0 + 0.02 * x) for x in dec], "pr": [3.2 * (1 + 0.01 * x) for x in dec],
+            "eta": [0.72 + 0.01 * x for x in dec]}
+
+
+def _run(tmp_path, name, ser, field_bad=0.0, **kw):
+    d = str(tmp_path / name)
+    field = write_run_dir(d, ser["rho"], ser["base_start"], ser["m_in"], ser["m_out"], ser["pr"], ser["eta"],
+                          field_bad=field_bad, **kw)
+    return d, field
+
+
+def test_crit_v33_table_and_versions():
+    """Пороги v3.3 — таблица CRIT_V33 = CRIT_V32 плюс шесть порогов полки (прочие не тронуты), у каждого — основание;
+    версии: v3.3 — вывод по умолчанию, v3.2 — для перевердикта; ворота пробы L3 — по v3.2 до решения владельца."""
+    assert {k: v for k, v in C3.CRIT_V33.items() if k not in C3.PLATEAU_KEYS} == C3.CRIT_V32
+    assert {k: C3.CRIT_V33[k] for k in C3.PLATEAU_KEYS} == {
+        "plateau_drop_zero_min": 3.0, "plateau_window": 3000, "plateau_slope_abs_max": 0.001, "plateau_range_max": 1e-5,
+        "plateau_base_min": 5000, "plateau_field_bad_max": 1e-4}
+    assert set(C3.V33_PROVENANCE["basis"]) == set(C3.PLATEAU_KEYS) and "владельца" in C3.V33_PROVENANCE["decision"]
+    assert C3.CRITERIA_VERSIONS == ("v3.2", "v3.3") and C3.CRITERIA_DEFAULT == "v3.3"
+    assert C3.verdict_from_numbers(nums())["version"] == "v3.3"
+    assert C3.verdict_from_numbers(nums(), "v3.2")["version"] == "v3.2"
+    with pytest.raises(ValueError):
+        C3.verdict_from_numbers(nums(), "v3.4")
+    assert L3.CRITERIA_VERSION == "v3.2" and L3.CRITERIA_ALONGSIDE == "v3.3"
+
+
+def test_v33_restart_plateau_success_v32_not(tmp_path):
+    """Точка с рестартом: полка невязки на 1,6 порядка ниже опорной строки базы, интегралы застыли, от холодного старта —
+    3,4 порядка: v3.3 — success по ветви полки, v3.2 — established (не выполнена только невязка). Откуда уровни — в записи:
+    строка 0 (холодный старт), опорная строка базы, строки окна полки."""
+    d, field = _run(tmp_path, "restart", ser_restart())
+    v32, v33 = C3.evaluate_run_v32(d, None, field), C3.evaluate_run_v33(d, None, field)
+    assert v32["verdict"] == "established" and v32["failed"] == ["residual_converged"]
+    assert v32["residual_branch"] == "none" and "plateau" not in v32
+    assert v33["verdict"] == "success" and v33["version"] == "v3.3" and v33["failed"] == []
+    assert v33["residual_branch"] == "plateau" and v33["criteria"]["residual_converged"] and v33["plateau"]["ok"]
+    vals = v33["values"]
+    assert 1.0 <= vals["drop_from_base_ref"] <= 2.0 and vals["drop_from_base_ref"] == pytest.approx(1.6, abs=1e-6)
+    assert vals["drop_from_zero"] == pytest.approx(3.4, abs=1e-6) and vals["rho_zero"] == -4.70
+    assert vals["rho_zero_row"] == 0 and vals["base_start_row"] == vals["base_ref_row"] == 1500
+    assert vals["rho_base_ref"] == pytest.approx(-6.50) and vals["base_iters"] == 13500
+    assert vals["plateau_window_rows"] == [12000, 14999] and vals["plateau_window_iter"] == 3000
+    assert abs(vals["slope_per_100_iter_plateau"]) <= 1e-6 and all(vals[k] <= 1e-12 for k in RANGES)
+    assert v33["plateau"]["values"]["rho_zero_row"] == 0 and v33["plateau"]["thresholds"]["plateau_window"] == 3000
+    both = C3.evaluate_run_versions(d, None, field)                   # перевердикт: обе версии по одним числам
+    assert (both["v3.2"]["verdict"], both["v3.3"]["verdict"]) == ("established", "success")
+    assert both["v3.2"]["values"] == both["v3.3"]["values"]
+    summ = json.load(open(os.path.join(d, "sweep_summary.json"), encoding="utf-8"))   # потребитель: l3_line.py point
+    strat = json.load(open(os.path.join(d, "strategy.json"), encoding="utf-8"))
+    p32, p33 = L3.point_verdict(d, None, field, summ, strat), L3.point_verdict_v33(d, None, field, summ, strat)
+    assert (p32["verdict"], p33["verdict"], p33["residual_branch"]) == ("established", "success", "plateau")
+    nof = C3.evaluate_run_v33(d, None, None)                          # поле не проверено — ветвь закрыта
+    assert nof["verdict"] == "established" and nof["plateau"]["unchecked"] == ["P5_field_clean"]
+    out = tmp_path / "v.json"                                         # CLI: v3.3 по умолчанию, v3.2 — ключом
+    assert C3.main(["verdict", d, "--out", str(out)]) == 0               # поле — из fact_record.json
+    r = json.load(open(out, encoding="utf-8"))
+    assert r["version"] == "v3.3" and r["verdict"] == "success" and r["residual_branch"] == "plateau"
+    assert C3.main(["verdict", d, "--criteria", "v3.2", "--out", str(out)]) == 0
+    assert json.load(open(out, encoding="utf-8"))["verdict"] == "established"
+    assert C3.main(["verdict", d, "--criteria", "both", "--field-bad-frac", "5e-4", "--out", str(out)]) == 0
+    r = json.load(open(out, encoding="utf-8"))
+    assert r["v3.3"]["verdict"] == "established" and r["v3.3"]["plateau"]["failed"] == ["P5_field_clean"]
+
+
+def test_v33_surge_not_success_any_residual_branch(tmp_path):
+    """Помпаж: расход на входе колеблется и уходит в минус, η > 1 — не success ни в одной версии; полка не засчитана
+    (P1 — падение от старта около порядка, P3 — интегралы не застыли), и даже засчитанная невязка (охрана полки снята)
+    не делает точку success: держат флаги, не связанные с невязкой."""
+    ser = ser_surge()
+    assert min(ser["m_in"]) < 0 < max(ser["m_in"]) and min(ser["eta"]) > 1.0          # FIXTURE: обратный ток, η > 1
+    d, field = _run(tmp_path, "surge", ser)
+    recs = C3.evaluate_run_versions(d, None, field)
+    for v in recs.values():
+        assert v["verdict"] == "reached_base", v["failed"]
+        assert {"pr_eta_physical", "imbalance_le_tol", "eta_stable", "pr_stable", "inflow_stable",
+                "residual_converged"} <= set(v["failed"])
+        assert v["residual_branch"] == "none"
+    pl = recs["v3.3"]["plateau"]
+    assert not pl["ok"] and {"P1_drop_from_zero", "P3_integrals_frozen"} <= set(pl["failed"])
+    assert pl["values"]["drop_from_zero"] < 1.5
+    loose = C3.evaluate_run_v33(d, None, field, crit=LOOSE)
+    assert loose["plateau"]["ok"] and loose["residual_branch"] == "plateau" and loose["criteria"]["residual_converged"]
+    assert loose["verdict"] == "reached_base" and "residual_converged" not in loose["failed"]
+    assert {"pr_eta_physical", "imbalance_le_tol"} <= set(loose["failed"])
+
+
+def test_v33_imbalance_above_tol_decreasing_not_success(tmp_path):
+    """Дисбаланс выше допуска v3.2 и монотонно убывает (8,7 % -> 6,0 %), невязка дошла до пола SU2: невязка засчитана по
+    полу в обеих версиях, но точка — reached_base (не выполнен только дисбаланс); полка не засчитана (P2 — невязка ещё
+    падает, P3 — расход на выходе не застыл), и снятая охрана полки вердикт не меняет."""
+    d, field = _run(tmp_path, "imb", ser_imbalance())
+    recs = C3.evaluate_run_versions(d, None, field)
+    for v in recs.values():
+        assert v["verdict"] == "reached_base" and v["failed"] == ["imbalance_le_tol"]
+        assert v["residual_branch"] == "floor" and v["su2_floor"]
+        assert v["values"]["imbalance_mean"] == pytest.approx(0.060, abs=2e-4)
+        assert v["values"]["imbalance_mean"] > 3 * C3.CRIT_V32["imb_tol"]
+    pl = recs["v3.3"]["plateau"]
+    assert {"P2_slope_flat", "P3_integrals_frozen"} <= set(pl["failed"])
+    assert pl["values"]["slope_per_100_iter_plateau"] == pytest.approx(-0.034, abs=1e-3)
+    loose = C3.evaluate_run_v33(d, None, field, crit=LOOSE)
+    assert loose["verdict"] == "reached_base" and loose["failed"] == ["imbalance_le_tol"]
+
+
+def test_v33_plateau_with_drifting_eta_not_success(tmp_path):
+    """Полка невязки, π и расходы застыли, но η дрейфует на 2e-5 за 1000 итераций: стационарность v3.2 (размах 1e-3 за
+    1000) выполнена — established; полка v3.3 закрыта только размахом η за 3000 (6e-5 > 1e-5) — тоже established."""
+    d, field = _run(tmp_path, "eta", ser_restart(eta_drift=2e-8))
+    recs = C3.evaluate_run_versions(d, None, field)
+    assert recs["v3.2"]["verdict"] == recs["v3.3"]["verdict"] == "established"
+    assert recs["v3.2"]["criteria"]["eta_stable"] is True
+    pl = recs["v3.3"]["plateau"]
+    assert pl["failed"] == ["P3_integrals_frozen"] and pl["unchecked"] == []
+    assert pl["ranges_ok"] == {"eta_range_plateau": False, "pr_range_rel_plateau": True, "m_in_range_rel_plateau": True,
+                               "m_out_range_rel_plateau": True}
+    assert pl["values"]["eta_range_plateau"] == pytest.approx(6e-5, rel=1e-3)
+    assert recs["v3.3"]["values"]["eta_range"] == pytest.approx(2e-5, rel=1e-3)
+
+
+def test_v33_cold_start_drop_success_both(tmp_path):
+    """Холодный старт с падением >= 3 порядков от начала base — success в обеих версиях по ветви падения; полка закрыта
+    (база 3700 < 5000, невязка ещё спадает), так что success v3.3 держится на прежней ветви."""
+    d, field = _run(tmp_path, "cold", ser_cold())
+    recs = C3.evaluate_run_versions(d, None, field)
+    for v in recs.values():
+        assert v["verdict"] == "success" and v["residual_branch"] == "drop" and not v["su2_floor"]
+        assert v["values"]["drop_from_base_ref"] >= 3.0
+    pl = recs["v3.3"]["plateau"]                                      # база короче 5000, невязка ещё спадает
+    assert not pl["ok"] and "P4_base_long" in pl["failed"] and pl["conditions"]["P1_drop_from_zero"] is True
+
+
+@pytest.mark.parametrize("kind,cond", [("near_cold", "P1_drop_from_zero"), ("converging", "P2_slope_flat"),
+                                       ("short_base", "P4_base_long"), ("field_bad", "P5_field_clean")])
+def test_v33_each_guard_closes_plateau(tmp_path, kind, cond):
+    """Каждое условие охраны полки закрывает ветвь само: ряд как у точки с рестартом, нарушено ровно одно условие —
+    established в обеих версиях. near_cold — холодный старт −6,0 (падение 2,1 < 3); converging — невязка ещё падает
+    (−0,02 порядка на 100 итераций, за базу 2,7 < 3); short_base — база 4000 < 5000; field_bad — нефизичных узлов 5e-4
+    (field_physical v3.2 выполнен: <= 1e-3)."""
+    ser, fb = {"near_cold": (ser_restart(rho0=-6.0), 0.0),
+               "converging": (ser_restart(rho_slope=-2e-4), 0.0),
+               "short_base": (ser_restart(n_base=4000, tau_rho=150.0, tau_int=100.0), 0.0),
+               "field_bad": (ser_restart(), 5e-4)}[kind]
+    d, field = _run(tmp_path, kind, ser, field_bad=fb)
+    recs = C3.evaluate_run_versions(d, None, field)
+    assert recs["v3.2"]["verdict"] == recs["v3.3"]["verdict"] == "established", recs["v3.3"]["failed"]
+    assert recs["v3.3"]["plateau"]["failed"] == [cond] and recs["v3.3"]["residual_branch"] == "none"
+    assert recs["v3.3"]["failed"] == ["residual_converged"]
+
+
+def test_v33_never_worse_than_v32_on_numbers():
+    """v3.3 строго шире v3.2: на сетке придуманных чисел (FIXTURE) вердикт v3.3 не хуже; различаются только
+    established -> success по ветви полки; прочие флаги совпадают."""
+    import itertools
+    rank = C3.VERDICT_RANK
+    seen = set()
+    grid = itertools.product((0.5, 3.1), (-8.0, -10.0003), (0.0, 0.02), (0.01, 0.02), (800, 4000, 6000),
+                             (0.0, 5e-5, 5e-4, None), (0.72, 1.05), (True, False), (3.5, 2.0), (0.0, 0.0005),
+                             (0.0, 3e-5), (True, False))
+    for d3, rl, sl3, imb, bi, bad, eta, sign, dz, slp, rng, full in grid:
+        n = nums(drop_from_base_ref=d3, rho_last=rl, imbalance_mean=imb, base_iters=bi, field_bad_frac=bad, eta_last=eta,
+                 sign_ok=sign, drop_from_zero=dz, plateau_window_full=full, slope_per_100_iter_plateau=slp,
+                 eta_range_plateau=rng, pr_range_rel_plateau=rng / 2, m_in_range_rel_plateau=0.0,
+                 m_out_range_rel_plateau=0.0, m_out_range_rel=1e-6, slope_per_100_iter=sl3 - 0.01)
+        a, b = C3.v32_from_numbers(n), C3.v33_from_numbers(n)
+        assert rank[b["verdict"]] >= rank[a["verdict"]], n
+        if a["verdict"] != b["verdict"]:
+            assert (a["verdict"], b["verdict"], b["residual_branch"]) == ("established", "success", "plateau"), n
+        assert {k: v for k, v in a["criteria"].items() if k != "residual_converged"} == \
+               {k: v for k, v in b["criteria"].items() if k != "residual_converged"}
+        seen.add((a["verdict"], b["verdict"]))
+    assert ("established", "success") in seen and ("established", "established") in seen   # ветвь работает и закрыта
+
+
+def test_v33_plateau_numbers_short_window_and_summary_rows():
+    """Окно полки короче 3000 итераций — P2 и P3 не выполнены (False); у строк сводки окна нет — не проверены (None), ветвь
+    закрыта: на 7edd по сводке v3.3 = v3.2 (блок v33 вердикта — то же и оценка established-строк по условиям, не
+    зависящим от окна)."""
+    s = ser_restart(n_base=2500)
+    pn = C3.plateau_numbers(s, s["base_start"], 3000)
+    assert pn["plateau_window_full"] is False and pn["slope_per_100_iter_plateau"] is None
+    pl = C3.plateau_check(nums(drop_from_zero=3.5, base_iters=2500, **pn))
+    assert pl["conditions"]["P2_slope_flat"] is False and pl["conditions"]["P3_integrals_frozen"] is False
+    r = {"verdict": "cap", "divergence": None, "drops": {"drop_from_base_ref": 1.5, "rho_last": -8.0, "rho_zero": -4.7,
+                                                         "drop_from_zero": 3.3},
+         "values_v3": {"base_iters": 9000, "pr_last": 3.0, "eta_last": 0.7, "rms_rho_slope_per_100_iter": 0.0,
+                       "sign_ok_window": True, "imbalance_mean": 0.01, "eta_range": 0.0, "pr_range_rel": 0.0,
+                       "m_in_range_rel": 0.0}, "values": {"field_bad_frac": 0.0}}
+    n = C3.numbers_from_merged_row(r)
+    assert n["drop_from_zero"] == 3.3 and n["slope_per_100_iter_plateau"] is None
+    b = C3.v33_from_numbers(n)
+    assert b["verdict"] == "established" and set(b["plateau"]["unchecked"]) == {"P2_slope_flat", "P3_integrals_frozen"}
+
+
+def test_verdict_v33_block(doc):
+    """Блок v33 вердикта 7edd: вердикты v3.2 и v3.3 по сводке совпадают (окна полки нет), каждую established-строку
+    исключает условие полки, не зависящее от окна или ограниченное окном 1000 снизу; постановка L3 — по v3.2."""
+    v = doc["v33"]
+    assert v["thresholds"] == {k: C3.CRIT_V33[k] for k in C3.PLATEAU_KEYS} and v["provenance"] == C3.V33_PROVENANCE
+    assert v["counts"] == doc["v32"]["counts"] and v["rows_changed_verdict"] == [] and v["rows_worse"] == 0
+    assert v["plateau_checkable_from_summary"] is False and v["candidates_from_summary"] == []
+    est = {x["label"]: x["excluded_by"] for x in v["established_v32_estimate"]}
+    assert len(est) == doc["v32"]["counts"]["established"] == 8
+    assert all("P1_drop_from_zero" in est[k] for k in ("c11_kv3_r1", "c12_kv3_r2", "s1_rmuscl_kv3_r1"))
+    assert est["c13_kv3_r1"] == ["P3_integrals_frozen (окно 1000)"]                 # ещё сходится: P3 по окну 1000
+    assert doc["method"]["v33_rule"] == C3.V33_NOTE and doc["l3_setup"]["criteria_version"] == "v3.2"
+
+
+def test_l3_point_record_v33_alongside_and_line_by_version():
+    """Точка L3: v3.2 решает ворота, v3.3 пишется рядом (verdict_v33, ветви невязки обеих версий, условия полки, числа);
+    линия и проба по v3.3 — по ключу version (справочно), по умолчанию — v3.2."""
+    mj = {"d1": {"m": 21.0, "PR": 3.5, "rpm": 30000.0, "double_sided": False}, "su2": {"periodic": {"angle_deg": 40.0}}}
+    v32 = {"verdict": "established", "failed": ["residual_converged"], "criteria": {}, "residual_branch": "none",
+           "version": "v3.2", "imb_tol": 0.0166, "values": {"m_in_last": 1.0, "pr_last": 3.4, "eta_last": 0.7}}
+    v33 = dict(v32, verdict="success", failed=[], residual_branch="plateau", version="v3.3",
+               plateau={"ok": True, "conditions": {"P1_drop_from_zero": True}, "failed": [], "unchecked": []},
+               values={"m_in_last": 1.0, "pr_last": 3.4, "eta_last": 0.7, "rho_zero": -4.7, "drop_from_zero": 3.4,
+                       "slope_per_100_iter_plateau": 0.0, "eta_range_plateau": 0.0})      # FIXTURE
+    rec = L3.point_record("/x/p080", "r01_j131_c1", 0.8, mj, None, v32, {"m_passage_1d": 1.1}, v33)
+    assert rec["verdict_v32"] == "established" and rec["criteria_version"] == "v3.2"
+    assert rec["verdict_v33"] == "success" and rec["criteria_alongside"] == "v3.3"
+    assert rec["residual_branch_v32"] == "none" and rec["residual_branch_v33"] == "plateau"
+    assert rec["plateau_v33"]["ok"] is True and rec["drop_from_zero"] == 3.4 and rec["rho_zero"] == -4.7
+    assert set(RANGES) <= set(rec) and "slope_per_100_iter_plateau" in rec and "field_bad_frac" in rec
+    err = L3.point_record("/x/p080", "r01_j131_c1", 0.8, mj, None, v32, None, {"verdict": "error", "error": "x"})
+    assert err["verdict_v33"] == "error" and err["error_v33"] == "x" and err["verdict_v32"] == "established"
+    st = {"args": {"m": 21.0}, "meanline": {"PRs": 3.5, "eta_p": 0.86}}
+    pts = pts_fixture(n_ok=3)
+    for p in pts[3:5]:
+        p["verdict_v33"] = "success"
+    for p in pts[:3] + pts[5:]:
+        p["verdict_v33"] = p["verdict_v32"]
+    s2, s3 = L3.line_summary(pts, st), L3.line_summary(pts, st, version="v3.3")
+    assert s2["success"] == 3 and s3["success"] == 5 and s3["criteria_versions"] == ["v3.3"]
+    assert not L3.probe_pass(s2, True)["pass"] and L3.probe_pass(s3, True, version="v3.3")["pass"]
+    assert L3.probe_pass(s3, True)["checks"]["criteria_current"] is False       # ворота — только v3.2
+    src = open(L3.__file__, encoding="utf-8").read()
+    assert "evaluate_run_v33(" in src and "point_verdict_v33(" in src
+
+
+def _l3_rec(stage, pf, verdict_v32, m):
+    return {"stage": stage, "label": L3.point_label(pf), "pfrac": pf, "p_out_Pa": 1e5 * (1 + pf), "m_wheel": m,
+            "m_frac_1d": None, "pr_tt": 3.0 + pf, "eta_tt": 0.72, "imbalance_mean": 0.01, "iters_total": 15000,
+            "criteria_version": "v3.2", "verdict_v32": verdict_v32, "d1": {"m": 21.0, "PR": 3.5, "rpm": 3e4}}
+
+
+def test_reverdict_v33_on_fixture_dirs(tmp_path):
+    """Перевердикт папок задач (FIXTURE): точка с полкой — established -> success, холодный старт — success в обеих,
+    помпаж — reached_base в обеих; хуже не стало ни у кого, заведомо плохая точка не получила success, пересчёт v3.2
+    совпал с записью на машине; попытки _lost пропущены; линия колеса — по v3.2 и по v3.3. Нарушение любой проверки —
+    код 3."""
+    import reverdict_v33 as RV
+    root = tmp_path / "runs" / "fx"
+    job = root / "l3v3p-w1"
+    _run(job, "p080", ser_restart(), l3=_l3_rec("w1", 0.8, "established", 22.0))
+    _run(job, "p090", ser_cold(), l3=_l3_rec("w1", 0.9, "success", 21.5))
+    _run(job, "p120", ser_surge(), l3=_l3_rec("w1", 1.2, "reached_base", 19.0))
+    _run(root / "_lost" / "a1" / "l3v3p-w1", "p080", ser_cold(), l3=_l3_rec("w1", 0.8, "success", 22.0))
+    cases = tmp_path / "l3_cases_fx.json"                             # FIXTURE задания: расход и π одномерной модели
+    json.dump({"variants": [{"key": "v_fx", "stages": [{"id": "w1", "args": {"m": 21.0},
+                                                         "meanline": {"PRs": 3.5, "eta_p": 0.86}}]}]},
+              open(cases, "w", encoding="utf-8"))
+    out = tmp_path / "rv.json"
+    rc = RV.main(["--in", f"fx={root}", "--out", str(out), "--must-not-success", "fx:w1/p120",
+                  "--cases", f"fx={cases}"])
+    d = json.load(open(out, encoding="utf-8"))
+    assert rc == 0 and d["passed"], d["checks"]
+    assert d["points"] == 3 and d["problems"] == [] and d["errors"] == []
+    assert d["transitions"] == {"established -> success": 1, "reached_base -> reached_base": 1, "success -> success": 1}
+    assert d["rows_better"] == 1 and d["rows_worse"] == 0 and d["changed"][0]["point"] == "p080"
+    w = d["runs"]["fx"]["wheels"]["w1"]
+    assert (w["p080"]["verdict_v32"], w["p080"]["verdict_v33"], w["p080"]["residual_branch_v33"]) == \
+           ("established", "success", "plateau")
+    assert w["p090"]["residual_branch_v32"] == w["p090"]["residual_branch_v33"] == "drop"
+    assert w["p120"]["plateau_v33"]["ok"] is False and all(x["recorded_matches"] for x in w.values())
+    assert w["p080"]["values"]["drop_from_zero"] == pytest.approx(3.4, abs=1e-6) and w["p080"]["values"]["pr_1d"] == 3.5
+    assert w["p080"]["dir"] == os.path.join("l3v3p-w1", "p080") and w["p080"]["field_source"] == "fact_record.json field"
+    ln = d["runs"]["fx"]["lines_l3"]["w1"]
+    assert ln["v3.2"]["line"]["success"] == 1 and ln["v3.3"]["line"]["success"] == 2
+    assert ln["v3.3"]["line"]["m_1d"] == 21.0 and d["cases"]["fx"]["sha256"] == V.sha256(str(cases))
+    assert d["code_sha256"][f"{RV.REL}/criteria_v3.py"] == V.sha256(C3.__file__)
+    assert RV.main(["--in", f"fx={root}", "--out", str(out), "--must-not-success", "*:w1/p09*"]) == 3
+    assert json.load(open(out, encoding="utf-8"))["checks"]["must_not_success_ok"] is False
+    json.dump(_l3_rec("w1", 0.9, "established", 21.5), open(job / "p090" / "l3_point.json", "w", encoding="utf-8"))
+    assert RV.main(["--in", f"fx={root}", "--out", str(out)]) == 3              # пересчёт v3.2 расходится с записью
+    assert json.load(open(out, encoding="utf-8"))["recorded_mismatch"]
+    assert RV.main(["--in", f"fx={tmp_path / 'nope'}", "--out", str(out)]) == 1

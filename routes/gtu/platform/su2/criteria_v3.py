@@ -25,9 +25,13 @@
 
 Версии: v3 (CRIT, ниже), v3.1 (CRIT_V31: сходимость — невязка и стационарность, дисбаланс — погрешность расхода с
 порогом 1,5 %; у эталона — внутри венца), v3.2 (CRIT_V32 = v3.1 с порогом дисбаланса от сошедшегося эталона: наибольший
-дисбаланс венца x 1,1, V32_PROVENANCE). Функции и ключи v3.1 сохранены для истории (старые итоги читаются как есть).
+дисбаланс венца x 1,1, V32_PROVENANCE), v3.3 (CRIT_V33 = v3.2 плюс третья ветвь невязки «полка» с охраной: падение от
+холодного старта, застывшие интегралы за 3000 итераций, длинная база, чистое поле — V33_PROVENANCE; строго шире v3.2).
+Функции и ключи v3.1 сохранены для истории (старые итоги читаются как есть). Точка L3 и ворота пробы судят по v3.2
+(l3_line.CRITERIA_VERSION), v3.3 пишется рядом: применить её к пробе и полному L3 — решение владельца.
 
   python criteria_v3.py run DIR [--pr-1d 4.49]              # папка расчёта factorial_su2.py one (sweep_summary.json)
+  python criteria_v3.py verdict DIR [--criteria v3.3|v3.2|both] [--pr-1d 4.49] [--field-bad-frac X]   # вердикт v3.x
   python criteria_v3.py etalon --log su2.log.gz --hist history.csv.gz --case jones --base-iter 500   # блоки v3, v31, v32
 """
 from __future__ import annotations
@@ -105,7 +109,7 @@ def residual_drops(rho: list, base_start: int | None, base_ref: int | None = Non
         return out
     i_max, v_max = max(fin, key=lambda t: t[1])
     last = rho[-1] if _fin(rho[-1]) else None
-    out.update(rho_zero=fin[0][1], rho_max=v_max, row_of_max=i_max, rho_last=last)
+    out.update(rho_zero=fin[0][1], row_of_zero=fin[0][0], rho_max=v_max, row_of_max=i_max, rho_last=last)
     if base_start is not None and 0 <= base_start < len(rho) and _fin(rho[base_start]):
         out["rho_base_first"] = rho[base_start]
     ref = base_start if base_ref is None else base_ref
@@ -518,8 +522,23 @@ def v31_from_numbers(n: dict, crit: dict | None = None) -> dict:
     return _numbers_verdict(n, dict(CRIT_V31, **(crit or {})), "imbalance_le_1p5pct", V31_NOTE)
 
 
-def _numbers_verdict(n: dict, c: dict, imb_key: str, note: str) -> dict:
-    """Общая часть v3.1 и v3.2 по числам: c — полная таблица порогов, imb_key — имя флага дисбаланса."""
+def residual_branch(drop_ok: bool, floor: bool, plateau_ok: bool | None = None) -> str:
+    """По какой ветви засчитана невязка (первая выполненная по порядку): drop — падение от опорной строки базы >=
+    drop_min_orders, floor — останов SU2 по CONV_RESIDUAL_MINVAL, plateau — полка v3.3 (plateau_check), none — ни одна."""
+    if drop_ok:
+        return "drop"
+    if floor:
+        return "floor"
+    if plateau_ok:
+        return "plateau"
+    return "none"
+
+
+def _numbers_verdict(n: dict, c: dict, imb_key: str, note: str, plateau: bool | None = None) -> dict:
+    """Общая часть v3.1, v3.2 и v3.3 по числам: c — полная таблица порогов, imb_key — имя флага дисбаланса; plateau —
+    итог ветви полки v3.3 (plateau_check ok; None у v3.1 и v3.2 — ветви нет). Ветвь полки меняет только
+    residual_converged (ИЛИ к падению и полу): прочие флаги и порядок вердиктов — общие, поэтому вердикт v3.3 не хуже
+    v3.2 на тех же числах."""
     bi = n.get("base_iters")
 
     def full(w):
@@ -534,12 +553,13 @@ def _numbers_verdict(n: dict, c: dict, imb_key: str, note: str) -> dict:
     d3 = n.get("drop_from_base_ref")
     sl = n.get("slope_per_100_iter")
     mo = n.get("m_out_range_rel")
+    drop_ok = bool(_fin(d3) and d3 >= c["drop_min_orders"])
     crit_flags = {
         "no_nan": bool(n.get("no_nan")),
         "base_reached": bool(n.get("base_reached")),
         "field_physical": None if bad is None else bool(_fin(bad) and bad <= c["field_bad_max"]),
         "pr_eta_physical": phys,
-        "residual_converged": bool((_fin(d3) and d3 >= c["drop_min_orders"]) or floor),
+        "residual_converged": bool(drop_ok or floor or plateau),
         "residual_not_growing": bool(floor or (full("slope_window") and _fin(sl) and sl <= c["slope_max"])),
         imb_key: bool(full("imb_window") and n.get("sign_ok") and _fin(n.get("imbalance_mean"))
                       and n["imbalance_mean"] <= c["imb_tol"]),
@@ -565,6 +585,7 @@ def _numbers_verdict(n: dict, c: dict, imb_key: str, note: str) -> dict:
     else:
         verdict = "reached_base"
     return {"verdict": verdict, "criteria": crit_flags, "unchecked": unchecked, "su2_floor": floor,
+            "residual_branch": residual_branch(drop_ok, floor, plateau),
             "failed": [k for k in must + ["residual_converged"] if crit_flags[k] is False], "note": note}
 
 
@@ -584,7 +605,11 @@ def numbers_from_merged_row(r: dict) -> dict:
             "drop_from_base_ref": d.get("drop_from_base_ref"), "rho_last": d.get("rho_last"),
             "slope_per_100_iter": v.get("rms_rho_slope_per_100_iter"), "sign_ok": v.get("sign_ok_window"),
             "imbalance_mean": v.get("imbalance_mean"), "eta_range": v.get("eta_range"),
-            "pr_range_rel": v.get("pr_range_rel"), "m_in_range_rel": v.get("m_in_range_rel"), "m_out_range_rel": None}
+            "pr_range_rel": v.get("pr_range_rel"), "m_in_range_rel": v.get("m_in_range_rel"), "m_out_range_rel": None,
+            # ветвь полки v3.3: падение от холодного старта — из drops сводки; окна 3000 итераций в сводке нет —
+            # наклон и размахи полки не проверены (None), ветвь закрыта
+            "rho_zero": d.get("rho_zero"), "drop_from_zero": d.get("drop_from_zero"),
+            "plateau_window_full": None, **{k: None for k in PLATEAU_WINDOW_KEYS}}
 
 
 def evaluate_run_v31(out_dir: str, pr_1d: float | None, field: dict | None = None, summ: dict | None = None,
@@ -615,8 +640,10 @@ def _run_record(out: dict, n: dict, v3: dict, s: dict) -> dict:
 
 def run_numbers(out_dir: str, pr_1d: float | None, field: dict | None, summ: dict | None, strat: dict | None,
                 c: dict) -> tuple:
-    """Числа расчёта для v31_from_numbers / v32_from_numbers по папке выхода: evaluate_run (v3) плюс размах расхода на
-    выходе за окно стационарности c['stab_window'] внутри base. Возвращает (числа, итог v3, ряды)."""
+    """Числа расчёта для v31_from_numbers / v32_from_numbers / v33_from_numbers по папке выхода: evaluate_run (v3)
+    плюс размах расхода на выходе за окно стационарности c['stab_window'] внутри base, падение от холодного старта
+    (строка 0 склеенной истории) и числа полки за окно c['plateau_window'] (по умолчанию — CRIT_V33) с номерами строк,
+    откуда они взяты. Возвращает (числа, итог v3, ряды)."""
     summ = summ if summ is not None else json.load(open(os.path.join(out_dir, "sweep_summary.json"), encoding="utf-8"))
     v3 = evaluate_run(out_dir, pr_1d, field, summ, strat)
     s = run_series(out_dir, summ, strat)
@@ -633,7 +660,13 @@ def run_numbers(out_dir: str, pr_1d: float | None, field: dict | None, summ: dic
          "rho_last": d.get("rho_last"), "slope_per_100_iter": v.get("rms_rho_slope_per_100_iter"),
          "sign_ok": v.get("sign_ok_window"), "imbalance_mean": v.get("imbalance_mean"), "eta_range": v.get("eta_range"),
          "pr_range_rel": v.get("pr_range_rel"), "m_in_range_rel": v.get("m_in_range_rel"),
-         "m_out_range_rel": mo if mo is not None else float("nan")}
+         "m_out_range_rel": mo if mo is not None else float("nan"),
+         # откуда уровни невязки: строка 0 — холодный старт первого шага (опора полки), опорная строка базы — опора
+         # ветви падения (начало base или конец рампы давления базы, base_ref_shift)
+         "rho_zero": d.get("rho_zero"), "rho_zero_row": d.get("row_of_zero"), "drop_from_zero": d.get("drop_from_zero"),
+         "base_start_row": b0, "base_ref_row": d.get("base_ref_row"), "rho_base_ref": d.get("rho_base_ref"),
+         "base_ref_shift_iter": v.get("base_ref_shift_iter")}
+    n.update(plateau_numbers(s, b0, int(c.get("plateau_window", CRIT_V33["plateau_window"]))))
     return n, v3, s
 
 
@@ -827,6 +860,201 @@ def rows_within_tol(rows: dict, tol: float) -> bool | None:
     return bool(all(x <= tol for x in vals))
 
 
+# ----------------------------------------------------------------------------------------------- v3.3 (после пробы L3 №2)
+# Проба L3 №2 (прогон 20261206T225116Z-6fe6; разбор по точкам — routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_flags.json): у
+# всех established-точек r01_j131_c1 и r25_j1018_c1 не выполнен ровно один флаг — residual_converged. Падение от
+# опорной строки базы 0,54–2,97 порядка, а наклон rms[Rho] ~0 и размахи η, π и обоих расходов за 1000 итераций < 5e-7
+# держатся тысячи итераций: невязка стоит на полке на 1–2 порядка ниже опоры. Точка входит в базу уже почти сошедшейся,
+# и падение от начала base её штрафует — обратная сторона оговорки v3 выше («расчёт, вошедший в базу несошедшимся,
+# проходит его легче»).
+# v3.3 = v3.2 плюс третья ветвь невязки — полка (plateau_check); засчитывается, только если выполнены все пять условий:
+#   P1 падение log10 rms[Rho] от строки 0 склеенной истории (холодный старт, M 0,05) до последней >= 3 порядков — та же
+#      мера, что у v2 (sweep_ramp, rho_first), и тот же порог, что у ветви падения;
+#   P2 |наклон МНК rms[Rho]| за последние 3000 итераций базы <= 0,001 порядка на 100 итераций (1/5 slope_max);
+#   P3 размахи за те же 3000 итераций: η_tt (абсолютный), π_tt, расход на входе и на выходе (к последнему) <= 1e-5;
+#   P4 база >= 5000 итераций (окно 3000 + 2000 на переход после начала базы);
+#   P5 поле проверено и нефизичных узлов <= 1e-4 (не проверено — ветвь закрыта).
+# Прежние ветви (падение от опоры >= 3, останов SU2 по −10) и все прочие флаги v3.2 не меняются: v3.3 строго шире v3.2
+# (добавлено только ИЛИ), ни один вердикт не хуже. Полка не даёт converged_skill. Отклонены: падение от максимума после
+# ступеньки (между a_hold и base ступеньки нагрузки нет); падение от холодного старта без охраны (пропускает ещё
+# сходящиеся c13_kv3 7edd); абсолютный уровень rms[Rho] (не нормирован между колёсами); «интегралы застыли» с порогами
+# 1e-3 (8 ложных success на 7edd). Пороги приняты здесь (оценка), не из документации SU2; основание — V33_PROVENANCE.
+# Применить v3.3 к пробе и полному L3 — решение владельца (окно через родительскую сессию). До него точка L3 судится v3.2,
+# v3.3 пишется рядом (l3_line.py point: verdict_v33, residual_branch_v33, plateau_v33); перевердикт сохранённых историй
+# по обеим версиям — reverdict_v33.py.
+CRIT_V33 = dict(
+    CRIT_V32,
+    plateau_drop_zero_min=3.0,      # P1: порядков от строки 0 (холодный старт) до последней строки
+    plateau_window=3000,            # P2, P3: итераций базы в окне полки (последние)
+    plateau_slope_abs_max=0.001,    # P2: |наклон| rms[Rho], порядков на 100 итераций (за окно — не больше 0,03)
+    plateau_range_max=1e-5,         # P3: размах η (абсолютный), π, расхода на входе и на выходе (к последнему)
+    plateau_base_min=5000,          # P4: итераций базы (окно не раньше 2000-й итерации базы)
+    plateau_field_bad_max=1e-4,     # P5: доля нефизичных узлов (в 10 раз строже field_bad_max)
+)
+PLATEAU_KEYS = ("plateau_drop_zero_min", "plateau_window", "plateau_slope_abs_max", "plateau_range_max",
+                "plateau_base_min", "plateau_field_bad_max")
+PLATEAU_RANGE_KEYS = ("eta_range_plateau", "pr_range_rel_plateau", "m_in_range_rel_plateau", "m_out_range_rel_plateau")
+PLATEAU_WINDOW_KEYS = ("slope_per_100_iter_plateau",) + PLATEAU_RANGE_KEYS
+CRITERIA_VERSIONS = ("v3.2", "v3.3")     # версии критериев точки, которые пишутся рядом (перевердикт — обе)
+CRITERIA_DEFAULT = "v3.3"                # вывод criteria_v3.py verdict и reverdict_v33.py без ключа --criteria
+V33_PROVENANCE = {
+    "version": "v3.3", "base": "v3.2 (CRIT_V32) без изменений", "added": {k: CRIT_V33[k] for k in PLATEAU_KEYS},
+    "rule": ("residual_converged = [drop_from_base_ref >= drop_min_orders] ИЛИ [su2_floor] ИЛИ [plateau: P1 и P2 и P3 и P4 "
+             "и P5]; прочие флаги v3.2 — без изменений; полка не даёт converged_skill"),
+    "data": {"run_id": "20261206T225116Z-6fe6", "flags": "routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_flags.json",
+             "control": "7edd (96 строк сводки), проба №1 0199, эталон Jones шага 0.5"},
+    "basis": {
+        "plateau_drop_zero_min": ("та же мера, что у v2 (rho_first, sweep_ramp) и тот же порог, что drop_min_orders; опора не "
+                                  "зависит от длины a_hold: у сочетаний одного колеса rho_zero совпадает до 2e-4 (7edd); на "
+                                  "7edd разделяет зависший второй порядок (0,007–0,90) и сошедшийся или вставший на полку "
+                                  "первый (>= 3,09); эталон >= 11,5"),
+        "plateau_slope_abs_max": ("1/5 slope_max; эталон на машинном нуле: −0,00067 и +0,00003; полки пробы №2 <= 2,3e-5 за "
+                                  "3300–3900 итераций (запас > 40 раз); ещё сходящиеся отсекаются с запасом 20–34 раза "
+                                  "(c13 −0,025, c05 −0,020…−0,028, r25 p110 −0,034)"),
+        "plateau_range_max": ("полка должна быть стационарнее принятой по полу r14 p080 (η 1,13e-4, π 1,38e-4 за 1000) не "
+                              "меньше чем в 10 раз; у полок пробы №2 < 5e-7 (запас 20 раз); ближайшие несошедшиеся: c13_kv3 "
+                              "2,7e-5 (в 2,7 раза выше порога), r25 p110 7,8e-5–9e-5, c11/c12 >= 7,9e-5 по η; 1e-5 по η — "
+                              "0,001 п. п., в 2600–3200 раз меньше смещения η первого порядка"),
+        "plateau_window": ("3 окна стационарности; длиннее самой длинной вылазки невязки в данных (r01 p110: база 3400…5600, "
+                           "+0,23 порядка)"),
+        "plateau_base_min": ("окно 3000 + 2000 итераций на переход после начала базы (самое крутое изменение — первые "
+                             "1400–2700 итераций базы); защищает от расчётов, обрезанных по времени; у кандидатов пробы №2 "
+                             "база 11 650–13 650"),
+        "plateau_field_bad_max": ("в 10 раз строже field_bad_max: у сошедшегося первого порядка 7edd <= 4,0e-6, у c11/c12 "
+                                  "7,6e-4; полку, которую держит карман нефизичных узлов (r25 p060/p070 > 1e-3), ветвь не "
+                                  "засчитывает"),
+    },
+    "not_proven": ("пороги подобраны на трёх колёсах (оценка); смещение состояния полки против полностью сошедшегося "
+                   "решения не измерено (калибровка по точкам, сошедшимся по падению или полу, — по историям); запас P3 до "
+                   "ещё сходящейся c13_kv3 — 2,7 раза"),
+    "decision": ("не применён к пробе и полному L3: решение владельца (окно через родительскую сессию); точка L3 судится "
+                 "v3.2, v3.3 пишется рядом; перевердикт историй — reverdict_v33.py"),
+}
+V33_NOTE = ("v3.3 = v3.2 плюс ветвь невязки «полка»: падение от холодного старта (строка 0) >= "
+            f"{CRIT_V33['plateau_drop_zero_min']:g} порядков, |наклон| rms[Rho] за {CRIT_V33['plateau_window']} итераций "
+            f"базы <= {CRIT_V33['plateau_slope_abs_max']:g} на 100 итераций, размахи η, π, расходов на входе и выходе за "
+            f"то же окно <= {CRIT_V33['plateau_range_max']:g}, база >= {CRIT_V33['plateau_base_min']} итераций, "
+            f"нефизичных узлов <= {CRIT_V33['plateau_field_bad_max']:g} (поле не проверено — ветвь закрыта); прежние "
+            "ветви (падение от опоры, останов SU2) и прочие флаги — как в v3.2: v3.3 не хуже v3.2; пороги — оценка "
+            "(V33_PROVENANCE)")
+
+
+def plateau_numbers(s: dict, base_start: int | None, window: int, rows_per_iter: float = 1.0) -> dict:
+    """Числа ветви полки v3.3 по рядам расчёта: окно — последние window итераций шага base (только внутри базы): МНК-
+    наклон log10 rms[Rho] (порядков на 100 итераций), размах η (абсолютный), π, расхода на входе и на выходе
+    (относительные, к последнему значению) и строки окна в склеенной истории — откуда взяты числа. База короче окна —
+    plateau_window_full false, числа None (условия P2 и P3 не выполнены)."""
+    out = {"plateau_window_iter": window, "plateau_window_full": False, "plateau_window_rows": None,
+           **{k: None for k in PLATEAU_WINDOW_KEYS}}
+    if base_start is None:
+        return out
+    rho = list(s.get("rho") or [])
+    n = max(1, int(round(window * rows_per_iter)))
+    if len(rho) - base_start < n:
+        return out
+
+    def seg(key):
+        seq = list(s.get(key) or [])[base_start:]
+        return seq[-n:] if len(seq) >= n else []
+    sl = slope_per_100(seg("rho"))
+    out.update(plateau_window_full=True, plateau_window_rows=[len(rho) - n, len(rho) - 1],
+               slope_per_100_iter_plateau=(sl * rows_per_iter) if sl is not None else None,
+               eta_range_plateau=abs_range(seg("eta")), pr_range_rel_plateau=rel_range(seg("pr")),
+               m_in_range_rel_plateau=rel_range(seg("m_in")), m_out_range_rel_plateau=rel_range(seg("m_out")))
+    return out
+
+
+def plateau_check(n: dict, crit: dict | None = None) -> dict:
+    """Ветвь полки v3.3 по числам расчёта (run_numbers или numbers_from_merged_row): условия P1–P5 (True, False или None —
+    не проверено), ok — все пять True. Окно полки короче нужного (plateau_window_full false) — P2 и P3 не выполнены;
+    чисел окна нет (сводка без окна 3000) — не проверены. В записи — числа, пороги и откуда взяты уровни невязки."""
+    c = dict(CRIT_V33, **(crit or {}))
+    dz, sl, bi, bad = (n.get("drop_from_zero"), n.get("slope_per_100_iter_plateau"), n.get("base_iters"),
+                       n.get("field_bad_frac"))
+    short = n.get("plateau_window_full") is False
+    rng = {k: n.get(k) for k in PLATEAU_RANGE_KEYS}
+    by_range = {k: (None if v is None and not short else bool(_fin(v) and v <= c["plateau_range_max"]))
+                for k, v in rng.items()}
+    cond = {
+        "P1_drop_from_zero": None if dz is None else bool(_fin(dz) and dz >= c["plateau_drop_zero_min"]),
+        "P2_slope_flat": (False if short else None if sl is None else
+                          bool(_fin(sl) and abs(sl) <= c["plateau_slope_abs_max"])),
+        "P3_integrals_frozen": (False if any(v is False for v in by_range.values()) else
+                                None if any(v is None for v in by_range.values()) else True),
+        "P4_base_long": None if bi is None else bool(_fin(bi) and bi >= c["plateau_base_min"]),
+        "P5_field_clean": None if bad is None else bool(_fin(bad) and bad <= c["plateau_field_bad_max"]),
+    }
+    return {"ok": all(v is True for v in cond.values()), "conditions": cond, "ranges_ok": by_range,
+            "failed": [k for k, v in cond.items() if v is False], "unchecked": [k for k, v in cond.items() if v is None],
+            "values": {"rho_zero": n.get("rho_zero"), "rho_zero_row": n.get("rho_zero_row"), "rho_last": n.get("rho_last"),
+                       "drop_from_zero": dz, "slope_per_100_iter_plateau": sl, **rng, "base_iters": bi,
+                       "field_bad_frac": bad, "plateau_window_iter": n.get("plateau_window_iter"),
+                       "plateau_window_rows": n.get("plateau_window_rows")},
+            "thresholds": {k: c[k] for k in PLATEAU_KEYS}}
+
+
+def v33_from_numbers(n: dict, crit: dict | None = None) -> dict:
+    """Вердикт v3.3 по числам расчёта: v32_from_numbers плюс ветвь полки (plateau_check) в residual_converged;
+    residual_branch — по какой ветви засчитана невязка (drop | floor | plateau | none); plateau — условия, числа,
+    пороги ветви."""
+    c = dict(CRIT_V33, **(crit or {}))
+    pl = plateau_check(n, c)
+    out = _numbers_verdict(n, c, "imbalance_le_tol", V33_NOTE, plateau=pl["ok"])
+    out.update(version="v3.3", imb_tol=c["imb_tol"], plateau=pl)
+    return out
+
+
+FROM_NUMBERS = {"v3.2": v32_from_numbers, "v3.3": v33_from_numbers}
+
+
+def verdict_from_numbers(n: dict, version: str = CRITERIA_DEFAULT, crit: dict | None = None) -> dict:
+    """Вердикт по числам расчёта выбранной версией критериев (v3.2 — для перевердикта, v3.3 — по умолчанию)."""
+    if version not in FROM_NUMBERS:
+        raise ValueError(f"версия критериев {version!r}: есть {', '.join(FROM_NUMBERS)}")
+    return FROM_NUMBERS[version](n, crit)
+
+
+def evaluate_run_v33(out_dir: str, pr_1d: float | None, field: dict | None = None, summ: dict | None = None,
+                     strat: dict | None = None, crit: dict | None = None) -> dict:
+    """Вердикт v3.3 расчёта колеса по папке выхода: те же числа, что у evaluate_run_v32, плюс числа полки за окно
+    CRIT_V33['plateau_window'] и падение от холодного старта; критерии v33_from_numbers."""
+    c = dict(CRIT_V33, **(crit or {}))
+    n, v3, s = run_numbers(out_dir, pr_1d, field, summ, strat, c)
+    return _run_record(v33_from_numbers(n, c), n, v3, s)
+
+
+def run_inputs(out_dir: str, pr_1d: float | None = None, field_bad_frac: float | None = None) -> tuple:
+    """π одномерной модели и поле расчёта для перевердикта по папке: заданные явно — как есть; иначе π — d1.PR из
+    l3_point.json (точка L3: как l3_line.py point), поле — field из fact_record.json (factorial_su2.cmd_one); нет —
+    None (физичность π — только > 1, поле не проверено: ветвь полки закрыта)."""
+    def _load(name):
+        p = os.path.join(out_dir, name)
+        try:
+            return json.load(open(p, encoding="utf-8")) if os.path.isfile(p) else {}
+        except (OSError, ValueError):
+            return {}
+    if pr_1d is None:
+        pr = ((_load("l3_point.json").get("d1") or {}).get("PR"))
+        pr_1d = float(pr) if _fin(pr) else None
+    if field_bad_frac is not None:
+        field = {"ok": bool(_fin(field_bad_frac) and field_bad_frac <= CRIT["field_bad_max"]),
+                 "bad_frac": field_bad_frac, "source": "--field-bad-frac"}
+    else:
+        field = _load("fact_record.json").get("field") or None
+    return pr_1d, field
+
+
+def evaluate_run_versions(out_dir: str, pr_1d: float | None, field: dict | None = None, summ: dict | None = None,
+                          strat: dict | None = None, versions=CRITERIA_VERSIONS) -> dict:
+    """Вердикты расчёта колеса по папке выхода сразу в нескольких версиях критериев (по умолчанию v3.2 и v3.3 — рядом)
+    по одним и тем же числам: {версия: запись как у evaluate_run_v32}."""
+    bad = [v for v in versions if v not in FROM_NUMBERS]
+    if bad:
+        raise ValueError(f"версии критериев {bad}: есть {', '.join(FROM_NUMBERS)}")
+    n, v3, s = run_numbers(out_dir, pr_1d, field, summ, strat, CRIT_V33)
+    return {v: _run_record(FROM_NUMBERS[v](n), n, v3, s) for v in versions}
+
+
 # ----------------------------------------------------------------------------------------------- v2 пометкой
 def revise_v2_row(row: dict) -> dict:
     """Пометка строки сводки v2 (aws/su2_factorial_v2_*.json) по правилам v3 — что можно решить по сводке без
@@ -872,9 +1100,21 @@ def main(argv=None) -> int:
     v = sub.add_parser("revise-v2")
     v.add_argument("summary")
     v.add_argument("--out", required=True)
+    x = sub.add_parser("verdict", help="вердикт v3.x по папке расчёта (по умолчанию v3.3; v3.2 — для перевердикта)")
+    x.add_argument("dir")
+    x.add_argument("--criteria", default=CRITERIA_DEFAULT, choices=list(CRITERIA_VERSIONS) + ["both"])
+    x.add_argument("--pr-1d", type=float, default=None, help="π одномерной модели (по умолчанию — l3_point.json d1.PR)")
+    x.add_argument("--field-bad-frac", type=float, default=None,
+                   help="доля нефизичных узлов (по умолчанию — field из fact_record.json; нет — поле не проверено)")
+    x.add_argument("--out", default=None)
     a = ap.parse_args(argv)
     if a.cmd == "run":
         res = evaluate_run(a.dir, a.pr_1d)
+    elif a.cmd == "verdict":
+        pr_1d, field = run_inputs(a.dir, a.pr_1d, a.field_bad_frac)
+        vers = CRITERIA_VERSIONS if a.criteria == "both" else (a.criteria,)
+        recs = evaluate_run_versions(a.dir, pr_1d, field, versions=vers)
+        res = recs if a.criteria == "both" else recs[a.criteria]
     elif a.cmd == "etalon":
         res = evaluate_etalon(_open_text(a.log), _open_text(a.hist), a.case, a.base_iter)
     else:
