@@ -1,0 +1,367 @@
+"""Пересчёт правил прочности уровня 1 по готовым записям - БЕЗ оптимизации: какие варианты отбора прошли бы правила v3.5.
+
+Вход: записи 50 вариантов итога L1 v3 (aws/l1_v3/funnel_l1_top50_KV-3_m3900.json, прогон 503a - посчитан до CREEP_PER_STAGE и
+каталога v2.1) и 8 + 8 вариантов отборов L3 v3.3 и v3.4 (файлы случаев 3D fea_mass/fea3d_cases_l3_v33.json, *_v34_choke.json: те же
+записи уровня 1, колёса компрессора - аргументы impeller.py заданий L2/L3, их и строит 3D). Точка варианта не меняется: правила
+считаются по его геометрии, частотам и температурам; найдёт ли оптимизатор допустимую точку по новым правилам - не проверяется.
+
+Три набора правил прочности (коды - как в funnel_l1.strength):
+  * record - как записано в итоге L1 v3 (strength записи: запасы, отношения, ресурс);
+  * v2 - действующий код до v3.5 (CREEP_PER_STAGE: K_T, по ступеням, охлаждение n_cool; колесо «Ni» 8000; СТ - K418 8000,
+    разгон по худшей по ползучести ступени);
+  * v35 - правила v3.5 (strength_l1_3d: правки B, C, D; калибровка C - l1_calib_3d.json; без файла - правила C выключены);
+    v35_no_calib - то же без правил калибровки (вклад B + D + плотности колёс);
+и пределы колёс компрессора каталога v2.1 (funnel_space.check: U_comp, T_cw - действующие make_model), добавленные к v2 и v35.
+Диски (disc_t, disc_pt) и радиальная турбина (burst_t, creep_t) v3.5 не меняет - берутся из записи.
+
+  python3 routes/gtu/funnel/recheck_l1_rules.py          # -> routes/gtu/funnel/recheck_l1_rules_KV-3.json
+"""
+import argparse
+import collections
+import datetime
+import hashlib
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GTU = os.path.dirname(HERE)
+REPO = os.path.dirname(os.path.dirname(GTU))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import make_model as MK          # noqa: E402
+import strength_l1 as ST         # noqa: E402
+import strength_l1_3d as S3      # noqa: E402
+
+TOP50 = "routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json"
+CASES = (("l3_v33", "routes/gtu/fea_mass/fea3d_cases_l3_v33.json"), ("l3_v34", "routes/gtu/fea_mass/fea3d_cases_l3_v34_choke.json"))
+OUT = "routes/gtu/funnel/recheck_l1_rules_KV-3.json"
+T_TI_MAX = 427.0                 # как funnel_l1.T_TI_MAX (без импорта funnel_l1 - он тянет оптимизатор)
+RHO_V2 = {"Ti64": 4430.0, "Al": 2800.0, "Ni": 8000.0}     # funnel_l1.strength v2: плотность колеса компрессора по «материалу ступени»
+SETS = ("record", "v2", "v35_no_calib", "v35", "v35_ref")
+
+
+def _rel(p):
+    return os.path.relpath(os.path.realpath(p), REPO)
+
+
+def _sha(p):
+    return hashlib.sha256(open(p, "rb").read()).hexdigest()
+
+
+R = S3._rule
+
+
+# =========================================================================== колёса компрессора
+def wheels(v):
+    """(номер геометрии k, материал, U2, D2, b2, β2л, T1, T2, основание) неосевых ступеней; колёса L3 - по wheel_args"""
+    geo, ml, sc = v["geometry"]["compressor"], v["meanline"]["compressor"], v["strength"]["comp"]
+    nonax = [i for i, g in enumerate(geo) if g.get("type") != "осевая"]
+    wa = v.get("wheel_args") or {}
+    out = []
+    for n, (i, st) in enumerate(zip(nonax, ml)):
+        s = next((w for w in sc if int(w.get("stage") or 0) == i + 1), None) or sc[n]
+        a = (wa.get(str(i + 1)) or {}).get("args")
+        if a:
+            U2, D2, b2, beta, basis = math.pi * a["d2"] * a["rpm"] / 60.0, a["d2"], a["b2"], a["beta2b"], "wheel_args (колесо 3D/SU2)"
+        else:
+            U2, D2, b2, beta, basis = st["U2"], st["D2"], st["b2"], st["beta2b_deg"], "meanline записи уровня 1"
+        out.append((i, s.get("mat"), float(U2), float(D2), float(b2), float(beta), float(s["T_in_C"]), float(s["T_out_C"]), basis))
+    return out, [i for i, g in enumerate(geo) if g.get("type") == "осевая"]
+
+
+def comp_check_v21(v, wl):
+    """пределы колёс каталога v2.1 (funnel_space.check): U_comp и жёсткие T_cw - по действующему make_model"""
+    out = []
+    m_cw = v["concept"]["m_cw"]
+    for i, mat, U2, D2, b2, beta, T1, T2, _ in wl:
+        Ul, ub = MK.u_limit_comp_T(mat, m_cw, T2)
+        out.append(R(f"U_comp{i + 1}", U2 <= Ul, U2, Ul, f"окружная скорость ступени {i + 1} ({mat}, {m_cw}): {ub}"))
+        for code, hard, ok, lim, txt in MK.comp_mat_rules(mat, m_cw, T2, "Ц"):
+            if hard:
+                out.append(R(f"{code}{i + 1}", ok, T2, lim, txt))
+    return out
+
+
+def comp_v2(v, wl):
+    out, rec = [], []
+    solid = v["concept"].get("rotor_join") in ("заодно", "сварка")
+    for i, mat, U2, D2, b2, beta, T1, T2, _ in wl:
+        w = ST.wheel("comp", mat, RHO_V2[mat], U2, 0.5 * (T1 + T2), solid=solid)
+        rec.append(dict(stage=i + 1, mat=mat, rho=RHO_V2[mat], vm_MPa=w["vm_MPa"], burst_margin_120=w.get("burst_margin_120")))
+        if w.get("burst_margin_120") is not None:
+            out.append(R(f"burst_c{i + 1}", w["burst_margin_120"] >= 1.0, w["burst_margin_120"], 1.0, "запас при 120 % (v2)"))
+        if mat == "Ti64":
+            out.append(R(f"T_ti{i + 1}", T2 <= T_TI_MAX, T2, T_TI_MAX, "Ti-6Al-4V за колесом"))
+    return out, rec
+
+
+def comp_v35(v, wl, calib):
+    out, rec = [], []
+    c = v["concept"]
+    solid = c.get("rotor_join") in ("заодно", "сварка")
+    for i, mat, U2, D2, b2, beta, T1, T2, basis in wl:
+        w, Rw = S3.wheel_rules(i, mat, c["mat_tw"], U2, D2, b2, beta, T1, T2, solid, calib, t_ti_max=T_TI_MAX)
+        rec.append(dict(stage=i + 1, mat=mat, alloy=w["alloy"], rho=w["rho"], U2=U2, b2_D2=b2 / D2, beta2b=beta, geometry=basis,
+                        vm_MPa=w["vm_MPa"], burst_margin_120=w.get("burst_margin_120"), ys_mean_MPa=w.get("ys_mean_MPa"),
+                        ys_T2_MPa=w.get("ys_T2_MPa"), yield_ratio=w.get("yield_ratio"), sigma_te_MPa=w.get("sigma_te_MPa"),
+                        te_ratio=w.get("te_ratio"), note=w.get("rules_note") or (w["calib"] if isinstance(w["calib"], str) else None)))
+        out += Rw
+    return out, rec
+
+
+# =========================================================================== осевые турбины
+def _pt_rpm(v):
+    return float((v["geometry"].get("power_turbine") or {}).get("n_rpm") or v["n_rpm"])
+
+
+def gg_v2(v):
+    """funnel_l1.strength, ветка CREEP_PER_STAGE (K_T)"""
+    c, tm = v["concept"], v["meanline"]["turbine"]["stages"]
+    mat = c["mat_tw"]
+    rho = MK.MAT.get(mat, {}).get("rho", 8000.0)
+    cooled = MK.rotor_cooled(c["cool"], c["m_tw"])
+    n_cool = min(int(c.get("n_cool") or (1 if cooled else 0)) if cooled else 0, len(tm))
+    dT, _ = ST.creep_material(mat)
+    per = []
+    for k, sk in enumerate(tm):
+        Tk = sk["T_rel_in"] - 273.15 - (ST.DT_COOL if k < n_cool else 0.0)
+        sg = ST.blade_root(rho, sk["AN2"])
+        sa, _ = ST.sigma_allow(Tk, dT_cap=dT)
+        ut, _ = ST._uts("in713c", Tk - dT)
+        lf, _ = ST.rupture_hours(sg, Tk, dT)
+        per.append(dict(stage=k + 1, T_blade_C=Tk, sigma_root_MPa=sg, sigma_allow_MPa=sa, uts_MPa=ut, life_h=lf or 0.0))
+    wc = max(per, key=lambda q: q["sigma_root_MPa"] / q["sigma_allow_MPa"])
+    wb = max(per, key=lambda q: q["sigma_root_MPa"] * ST.OVERSPEED ** 2 / q["uts_MPa"])
+    return [R("blade_t", wb["sigma_root_MPa"] * ST.OVERSPEED ** 2 <= wb["uts_MPa"], wb["sigma_root_MPa"] * ST.OVERSPEED ** 2, wb["uts_MPa"],
+              f"v2: K_T, худшая по разгону ступень {wb['stage']}"),
+            R("creep_bl", wc["sigma_root_MPa"] <= wc["sigma_allow_MPa"], wc["sigma_root_MPa"], wc["sigma_allow_MPa"],
+              f"v2: K_T, худшая по ползучести ступень {wc['stage']} (охлаждаемых {n_cool})")], dict(n_cool=n_cool, stages=per)
+
+
+def pt_v2(v):
+    """funnel_l1.strength, СТ при CREEP_PER_STAGE: K418 8000, худшая по ползучести; разгон - для неё же"""
+    per = []
+    for sk in v["meanline"]["power_turbine"]["stages"]:
+        Tk = sk["T_rel_in"] - 273.15
+        sg = ST.blade_root(8000.0, sk["AN2"])
+        per.append((sg / ST.sigma_allow(Tk)[0], Tk, sk["AN2"], sg, sk.get("stage")))
+    _, Tb, AN2, sig, st = max(per)
+    uts, _ = ST._uts("in713c", Tb)
+    s_al, _ = ST.sigma_allow(Tb)
+    return [R("blade_pt", sig * ST.OVERSPEED ** 2 <= uts, sig * ST.OVERSPEED ** 2, uts, f"v2: K_T, ступень {st} (худшая по ползучести)"),
+            R("creep_pt", sig <= s_al, sig, s_al, f"v2: K_T, ступень {st}")], dict(stage=st, T_blade_C=Tb, sigma_root_MPa=sig)
+
+
+def gg_v35(v):
+    c, tm = v["concept"], v["meanline"]["turbine"]["stages"]
+    mat = c["mat_tw"]
+    rho = MK.MAT.get(mat, {}).get("rho", 8000.0)
+    cooled = MK.rotor_cooled(c["cool"], c["m_tw"])
+    n_cool = min(int(c.get("n_cool") or (1 if cooled else 0)) if cooled else 0, len(tm))
+    per, mi = S3.axial_stages(tm, rho, mat, n_cool)
+    Ra, wc, wb = S3.axial_rules(per, mi, "turb", n_cool)
+    return Ra, dict(n_cool=n_cool, alloy=mat, rho=rho, worst_creep=wc["stage"], worst_overspeed=wb["stage"], stages=per)
+
+
+def pt_v35(v):
+    c = v["concept"]
+    alloy, rho = S3.pt_blade_alloy(c["m_tw"], c["mat_tw"])
+    per, mi = S3.axial_stages(v["meanline"]["power_turbine"]["stages"], rho, alloy, 0)
+    Ra, wc, wb = S3.axial_rules(per, mi, "pt")
+    return Ra, dict(alloy=alloy, rho=rho, worst_creep=wc["stage"], worst_overspeed=wb["stage"], stages=per)
+
+
+# =========================================================================== из записи
+def record_rules(v):
+    """правила прочности по полям strength записи (как их посчитал код прогона)"""
+    s, c = v["strength"], v["concept"]
+    out = []
+    for w in s.get("comp") or []:
+        k = int(w.get("stage") or 0)
+        if w.get("burst_margin_120") is not None:
+            out.append(R(f"burst_c{k}", w["burst_margin_120"] >= 1.0, w["burst_margin_120"], 1.0, "запись"))
+        if w.get("mat") == "Ti64" and w.get("T_out_C") is not None:
+            out.append(R(f"T_ti{k}", w["T_out_C"] <= T_TI_MAX, w["T_out_C"], T_TI_MAX, "запись"))
+    t = s.get("turb") or {}
+    if c.get("turb") == "Р":
+        out += radial_from_record(v)
+    elif t:
+        out.append(R("blade_t", t["overspeed_ratio"] <= 1.0, t["overspeed_ratio"], 1.0, "запись: σ·1,44/σв"))
+        out.append(R("creep_bl", t["sigma_root_MPa"] <= t["sigma_allow_MPa"], t["sigma_root_MPa"], t["sigma_allow_MPa"], "запись"))
+    p = s.get("pt") or {}
+    if p:
+        out.append(R("blade_pt", p["overspeed_ratio"] <= 1.0, p["overspeed_ratio"], 1.0, "запись: σ·1,44/σв"))
+        out.append(R("creep_pt", (p.get("life_h") or 0.0) >= ST.RUPTURE_H, p.get("life_h"), ST.RUPTURE_H, "запись: ресурс, ч"))
+    return out + discs_from_record(v)
+
+
+def radial_from_record(v):
+    t = v["strength"].get("turb") or {}
+    out = []
+    if t.get("weibull"):
+        out.append(R("weibull_t", t["weibull"]["pf"] <= ST.PF_MAX, t["weibull"]["pf"], ST.PF_MAX, "из записи"))
+    else:
+        if t.get("burst_margin_120") is not None:
+            out.append(R("burst_t", t["burst_margin_120"] >= 1.0, t["burst_margin_120"], 1.0, "из записи"))
+        if t.get("sigma_rim_MPa") is not None:
+            out.append(R("creep_t", t["sigma_rim_MPa"] <= t["sigma_allow_MPa"], t["sigma_rim_MPa"], t["sigma_allow_MPa"], "из записи"))
+    return out
+
+
+def discs_from_record(v):
+    out = []
+    for key, code in (("turb", "disc_t"), ("pt", "disc_pt")):
+        d = ((v["strength"].get(key) or {}).get("disc") or {})
+        if d.get("ratio") is not None:
+            out.append(R(code, d["ratio"] <= ST.DISC_RATIO_MAX, d["ratio"], ST.DISC_RATIO_MAX, "из записи (v3.5 диски не меняет)"))
+    return out
+
+
+# =========================================================================== вариант
+def variant(v, calib, calib_ref=None):
+    wl, axial = wheels(v)
+    v21 = comp_check_v21(v, wl)
+    radial = v["concept"].get("turb") == "Р"
+    sets, detail = {}, {}
+    sets["record"] = record_rules(v)
+    c2, dc2 = comp_v2(v, wl)
+    gg2, dg2 = ([], None) if radial else gg_v2(v)
+    pt2, dp2 = pt_v2(v) if v["meanline"].get("power_turbine") else ([], None)
+    rad = radial_from_record(v) if radial else []
+    sets["v2"] = c2 + gg2 + pt2 + rad + discs_from_record(v) + v21
+    c3, dc3 = comp_v35(v, wl, calib)
+    c3n, _ = comp_v35(v, wl, None)
+    gg3, dg3 = ([], None) if radial else gg_v35(v)
+    pt3, dp3 = pt_v35(v) if v["meanline"].get("power_turbine") else ([], None)
+    sets["v35"] = c3 + gg3 + pt3 + rad + discs_from_record(v) + v21
+    sets["v35_no_calib"] = c3n + gg3 + pt3 + rad + discs_from_record(v) + v21
+    c3r, _ = comp_v35(v, wl, calib_ref) if calib_ref else (c3n, None)
+    sets["v35_ref"] = c3r + gg3 + pt3 + rad + discs_from_record(v) + v21
+    detail = dict(comp_v2=dc2, comp_v35=dc3, gg_v2=dg2, gg_v35=dg3, pt_v2=dp2, pt_v35=dp3,
+                  axial_comp_stages_unchecked=[i + 1 for i in axial] or None)
+    res = {}
+    for k, rr in sets.items():
+        bad = [r for r in rr if not r["ok"]]
+        res[k] = dict(passed=not bad, failed=[dict(code=r["code"], val=r["val"], lim=r["lim"], text=r["text"]) for r in bad])
+    return res, detail
+
+
+def _num(x, k=5):
+    if isinstance(x, float):
+        return float(f"{x:.{k}g}") if math.isfinite(x) else None
+    if isinstance(x, dict):
+        return {a: _num(b, k) for a, b in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_num(b, k) for b in x]
+    return x
+
+
+def _family(code):
+    return code.rstrip("0123456789").rstrip("_")
+
+
+def _excess(f):
+    """во сколько раз превышен предел (для правил «>= предела» - обратное отношение)"""
+    v, l = f.get("val"), f.get("lim")
+    if not isinstance(v, (int, float)) or not isinstance(l, (int, float)) or v <= 0 or l <= 0:
+        return None
+    ge = f["code"].startswith("burst") or (f["code"] == "creep_pt" and "ресурс" in f["text"])     # правила «не меньше предела»
+    return l / v if ge else v / l
+
+
+def summarize(rows):
+    """по набору правил: сколько проходит; по семействам правил - сколько вариантов не проходят, у скольких это единственная
+    причина, наибольшее и срединное превышение (худшая ступень варианта)"""
+    out = {}
+    for s in SETS:
+        fam, only, exc = collections.Counter(), collections.Counter(), collections.defaultdict(list)
+        for r in rows:
+            fs = {}
+            for f in r["rules"][s]["failed"]:
+                e = _excess(f)
+                k = _family(f["code"])
+                fs[k] = max(fs.get(k) or 0.0, e or 0.0)
+            for k, e in fs.items():
+                fam[k] += 1
+                if e:
+                    exc[k].append(e)
+            if len(fs) == 1:
+                only[next(iter(fs))] += 1
+        reasons = {k: dict(variants=n, only_reason=only.get(k, 0),
+                           excess_max=float(f"{max(exc[k]):.4g}") if exc[k] else None,
+                           excess_median=float(f"{sorted(exc[k])[len(exc[k]) // 2]:.4g}") if exc[k] else None)
+                   for k, n in fam.most_common()}
+        for k in reasons:                       # прошли бы, если не считать это семейство правил
+            reasons[k]["pass_without"] = sum(1 for r in rows if all(_family(f["code"]) == k for f in r["rules"][s]["failed"]))
+        out[s] = dict(n=len(rows), passed=sum(1 for r in rows if r["rules"][s]["passed"]),
+                      passed_keys=[r["key"] for r in rows if r["rules"][s]["passed"]], reasons=reasons)
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", default=OUT)
+    ap.add_argument("--no-calib", action="store_true", help="без l1_calib_3d.json (правила C выключены и в наборе v35)")
+    a = ap.parse_args(argv)
+    calib = None if a.no_calib else S3.load_calib()
+    ref = (calib or {}).get("reference") or {}
+    calib_ref = (dict(calib, C_te=ref["C_te_without_flagged"], k_hub=ref["k_hub_without_flagged"],
+                      status=f"{calib.get('status')}; справочно - без колёс с пометками")
+                 if calib and ref.get("C_te_without_flagged") and ref.get("k_hub_without_flagged") else None)
+    groups, sources = {}, []
+    p50 = os.path.join(REPO, TOP50)
+    d50 = json.load(open(p50, encoding="utf-8"))
+    sources.append(dict(file=TOP50, sha256=_sha(p50), code_sha_l1=d50.get("code_sha"), what="итог L1 v3 (прогон 503a), 50 вариантов"))
+    groups["top50"] = [dict(v, key=f"r{v['div_rank']:02d}_j{v['j']}") for v in d50["selected"]]
+    for name, rel in CASES:
+        p = os.path.join(REPO, rel)
+        d = json.load(open(p, encoding="utf-8"))
+        sources.append(dict(file=rel, sha256=_sha(p), what=f"файл случаев 3D {name} (записи уровня 1 + колёса L2/L3)"))
+        groups[name] = d["cases"]
+    out_rows, summary = {}, {}
+    for g, vs in groups.items():
+        rows = []
+        for v in vs:
+            res, det = variant(v, calib, calib_ref)
+            rows.append(dict(key=v["key"], j=v["j"], concept={k: v["concept"].get(k) for k in (
+                "turb", "comp", "cool", "n_cool", "m_tw", "mat_tw", "m_cw", "mat_cw", "rotor_join", "nt", "npt")},
+                rules=res, detail=_num(det)))
+        out_rows[g] = rows
+        summary[g] = summarize(rows)
+    code = ["routes/gtu/funnel/recheck_l1_rules.py", "routes/gtu/funnel/strength_l1_3d.py", "routes/gtu/funnel/strength_l1.py",
+            "routes/gtu/funnel/make_model.py", "routes/gtu/frame3/frame3_fea_results.json", "routes/gtu/platform/fea/materials.json",
+            "routes/gtu/platform/fea/disk_results.json"]
+    cf = S3.CALIB_FILE
+    doc = dict(title="Правила прочности уровня 1 v3.5 по готовым записям KV-3 (без оптимизации)", date=datetime.date.today().isoformat(),
+               method=__doc__.split("\n\n")[0] + " " + __doc__.split("\n\n")[2].replace("\n", " "),
+               sets=dict(record="как записано в итоге L1 v3 (код прогона 503a)",
+                         v2="действующий код до v3.5 (CREEP_PER_STAGE, K_T, «Ni» 8000, СТ K418) + пределы колёс v2.1 (U_comp, T_cw)",
+                         v35_no_calib="v3.5 без правил калибровки 3D (B + D + плотность и сплав колёс как 3D) + пределы v2.1",
+                         v35="v3.5 полностью (B + C + D, калибровка l1_calib_3d.json) + пределы v2.1",
+                         v35_ref=("справочно: v3.5 с калибровкой без колёс с пометками (l1_calib_3d.json reference: пик не там, где "
+                                  "стоит правило) - чувствительность к верхней оценке")),
+               calib=dict(S3.calib_brief(calib), sha256=_sha(cf) if os.path.isfile(cf) and calib else None,
+                          reference=dict(C_te=calib_ref["C_te"], k_hub=calib_ref["k_hub"]) if calib_ref else None),
+               summary=summary, groups=out_rows, sources=sources,
+               code=[dict(file=f, sha256=_sha(os.path.join(REPO, f))) for f in code],
+               caveats=["точка варианта не переоптимизирована: допустимую точку по правилам v3.5 оптимизатор мог бы найти (или нет)",
+                        "диски и радиальная турбина - из записи (v3.5 их не меняет; диск СТ считан при прежней худшей ступени)",
+                        "ступени осевого компрессора (ОЦ) - U_comp не проверяется: в записи нет одномерной модели осевой ступени",
+                        "калибровка C - предварительная (число колёс - calib.n_wheels); k_hub и C_te - верхняя оценка по колёсам 3D",
+                        "σ0,2 никелевых колёс - оценка σ0,2(20)·σв(T)/σв(20) по IN-713C; Ti64 - деформируемый (литого в данных нет)"])
+    path = os.path.join(REPO, a.out) if not os.path.isabs(a.out) else a.out
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    for g, s in summary.items():
+        print(g, " ".join(f"{k}: {v['passed']}/{v['n']}" for k, v in s.items()))
+        for k in ("v2", "v35"):
+            print(f"   {k}:", {f: (x["variants"], x["only_reason"], x["excess_median"]) for f, x in s[k]["reasons"].items()})
+    print("->", _rel(path))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

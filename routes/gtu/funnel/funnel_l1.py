@@ -38,6 +38,9 @@ import service_model as SM       # noqa: E402
 import meanline_l1 as ML         # noqa: E402
 import strength_l1 as ST         # noqa: E402
 import offdesign_l1 as OD        # noqa: E402
+# strength_l1_3d (v3.5) загружается в strength(): модули, берущие у уровня 1 только константы (evo/blades turb_v2, blade_eval), его не
+# загружают и не зависят от него; в отпечатке уровня 1 он есть (CODE_FILES)
+CALIB_3D = os.path.join(HERE, "l1_calib_3d.json")   # = strength_l1_3d.CALIB_FILE
 
 DATE = FS.DATE
 SEED = FS.SEED
@@ -70,6 +73,11 @@ CREEP_PER_STAGE = True  # v2 (03.12.2026, план рычагов упрощен
 #                         каждой ступени (напряжение по AN² ступени, металл - T_rel ступени, охлаждение - только у охлаждаемых
 #                         ступеней: класс K - 1-я, K2 - две, n_cool концепции); False - как прежде: напряжение ступени с
 #                         наибольшим AN², температура 1-й (охлаждаемой) ступени - отбрасывало 224 из 226 элит
+STRENGTH_V35 = True     # v3.5 (07.12.2026, разбор отказов 3D L3 v3.3; strength_l1_3d.py): колёса компрессора - плотность и σ0,2
+#                         реального сплава (как 3D), текучесть ступицы и изгиб корня выходной кромки по калибровке l1_calib_3d.json
+#                         (нет файла - эти два правила выключены); корень пера осевых ступеней - формула frame3 с сужением по
+#                         положению ступени и (H2+H3)/2 вместо K_T; сплав лопаток СТ - как parts3d (печать -> mat_tw); СТ: разгон -
+#                         по худшей по разгону ступени, ползучесть - по худшей по ползучести. False - правила v2 (CREEP_PER_STAGE)
 
 # рекуператор (оценка): печатные каналы, ламинарное течение
 REC = dict(DH=1.5e-3, NU=6.0, FRE=20.0, POROSITY=0.8, T_WALL=1.5e-4, K_WALL=15.0,
@@ -275,10 +283,21 @@ def strength(c, tgt, perf, g, sol):
     out, R = dict(comp=[], turb=None, pt=None), []
     n = sol["n"]
     solid = c["rotor_join"] in ("заодно", "сварка")
+    calib = None
+    if STRENGTH_V35:
+        import strength_l1_3d as S3  # noqa: E402
+        calib = S3.load_calib()
+        out["v35"] = S3.calib_brief(calib)
     for k, (s, cc) in enumerate(zip(g["stages"], sol["ccs"])):
         if cc is None:
             continue
         T1, T2 = cc["T01"] - 273.15, cc["T02"] - 273.15
+        if STRENGTH_V35:             # v3.5: сплав колеса как 3D, текучесть ступицы и корень выходной кромки (калибровка 3D)
+            w, Rw = S3.wheel_rules(k, s["mat"], c["mat_tw"], cc["U2"], cc["D2"], cc["b2"], cc["beta2b_deg"], T1, T2, solid, calib,
+                                   rule=_rule, t_ti_max=T_TI_MAX)
+            out["comp"].append(w)
+            R += Rw
+            continue
         rho = {"Ti64": 4430.0, "Al": 2800.0, "Ni": 8000.0}[s["mat"]]
         w = ST.wheel("comp", s["mat"], rho, cc["U2"], 0.5 * (T1 + T2), solid=solid)
         w.update(stage=k + 1, mat=s["mat"], T_out_C=T2, T_in_C=T1)
@@ -317,6 +336,22 @@ def strength(c, tgt, perf, g, sol):
                            f"напряжение на ободе радиального колеса против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа "
                            f"(Ларсон - Миллер; {basis})"))
         out["turb"] = w
+    elif STRENGTH_V35:               # v3.5: σ корня - frame3 с сужением по ступени; худшие по разгону и по ползучести - отдельно
+        n_cool = min(int(c.get("n_cool") or (1 if cooled else 0)) if cooled else 0, len(tm["stages"]))
+        per, mi = S3.axial_stages(tm["stages"], rho_t, mat, n_cool)
+        Ra, wc, wb = S3.axial_rules(per, mi, "turb", n_cool, rule=_rule)
+        Tb = per[0]["T_blade_C"]
+        m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
+        dk = ST.disc_axial(rho_t if g["blisk"][0] else 8190.0, n, tg["D"], tg["h"], m_bl, Tb - 150.0,
+                           "IN718" if not g["blisk"][0] else mat, dT if g["blisk"][0] else MK.MAT["IN718"]["dT_cap"])
+        out["turb"] = dict(T_blade_C=Tb, AN2=max(q["AN2"] for q in per), sigma_root_MPa=wc["sigma_root_MPa"],
+                           sigma_allow_MPa=wc["sigma_allow_MPa"], overspeed_ratio=wb["overspeed_ratio"],
+                           life_h=min(q["life_h"] for q in per), life_extrapolated=any(q["life_extrapolated"] for q in per),
+                           creep_basis=basis, n_cool=n_cool, stages=per, disc=dk, worst_creep=wc["stage"], worst_overspeed=wb["stage"],
+                           alloy=mat, rho=rho_t, v35=True)
+        R += Ra
+        R.append(_rule("disc_t", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
+                       "равнопрочный диск турбины: толщина ступицы / обода (оценка)"))
     elif CREEP_PER_STAGE:
         n_cool = min(int(c.get("n_cool") or (1 if cooled else 0)) if cooled else 0, len(tm["stages"]))
         per = []
@@ -366,7 +401,20 @@ def strength(c, tgt, perf, g, sol):
         R.append(_rule("disc_t", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
                        "равнопрочный диск турбины: толщина ступицы / обода (оценка)"))
     pm = sol["pm"]
-    if pm:
+    if pm and STRENGTH_V35:          # v3.5: сплав лопаток СТ как parts3d; разгон - худшая по разгону, ползучесть - худшая по ползучести
+        alloy_pt, rho_pt = S3.pt_blade_alloy(c["m_tw"], c["mat_tw"])
+        per, mi = S3.axial_stages(pm["stages"], rho_pt, alloy_pt, 0)
+        Ra, wc, wb = S3.axial_rules(per, mi, "pt", rule=_rule)
+        Tb = wc["T_blade_C"]
+        dk = ST.disc_axial(8190.0, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, "IN718",
+                           MK.MAT["IN718"]["dT_cap"])
+        out["pt"] = dict(T_blade_C=Tb, AN2=wc["AN2"], sigma_root_MPa=wc["sigma_root_MPa"], sigma_allow_MPa=wc["sigma_allow_MPa"],
+                         overspeed_ratio=wb["overspeed_ratio"], life_h=min(q["life_h"] for q in per),
+                         life_extrapolated=any(q["life_extrapolated"] for q in per), stages=per, worst_creep=wc["stage"],
+                         worst_overspeed=wb["stage"], alloy=alloy_pt, rho=rho_pt, creep_basis=mi["creep_basis"], disc=dk, v35=True)
+        R += Ra
+        R.append(_rule("disc_pt", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX, "равнопрочный диск СТ (оценка)"))
+    elif pm:
         s1 = pm["stages"][0]
         Tb = s1["T_rel_in"] - 273.15
         AN2 = max(s["AN2"] for s in pm["stages"])
@@ -1042,10 +1090,16 @@ def order_entries(sel, top=None):
     return out[:top] if top else out
 
 
+CODE_FILES = ("funnel_l1.py", "meanline_l1.py", "strength_l1.py", "offdesign_l1.py", "strength_l1_3d.py")
+
+
 def code_sha():
+    """отпечаток кода уровня 1: модули расчёта, калибровка правил по 3D (l1_calib_3d.json, если есть - v3.5) и код уровня 0"""
     h = hashlib.sha256()
-    for f in ("funnel_l1.py", "meanline_l1.py", "strength_l1.py", "offdesign_l1.py"):
+    for f in CODE_FILES:
         h.update(open(os.path.join(HERE, f), "rb").read())
+    if STRENGTH_V35 and os.path.isfile(CALIB_3D):
+        h.update(open(CALIB_3D, "rb").read())
     h.update(L0.code_sha().encode())
     return h.hexdigest()[:16]
 
@@ -1087,7 +1141,7 @@ def method_text():
             "ограничением «превышение правил = 0»; вариант оси «корпус» - из отбора уровня 0; "
             "одномерные модели ступеней (meanline_l1: Oh/Yoon/Chung, Soderberg + зазор Kacker - Okapuu, вид Baines; привязка уровня к "
             "формулам трека), цикл funnel_space._core (таблицы Cantera), рекуператор по эффективности, быстрая прочность (подобие "
-            "disk.py, Ларсон - Миллер IN-713C, Вейбулл Si3N4), нерасчётные режимы −30…+45 °C и 50-100 %, запас по помпажу, пуск "
+            "disk.py, Ларсон - Миллер IN-713C, Вейбулл Si3N4; v3.5 - правила по итогам 3D: strength_l1_3d, l1_calib_3d.json), нерасчётные режимы −30…+45 °C и 50-100 %, запас по помпажу, пуск "
             "(offdesign_l1); баллы деталей, Plug&Play, монтажа, изготовимости - модели уровня 0; КПД и размер - уровня 1. Всё - оценка.")
 
 

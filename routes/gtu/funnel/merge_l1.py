@@ -530,7 +530,9 @@ def summary(recs):
 def inputs(ref):
     files = ["funnel/funnel_l1.py", "funnel/merge_l1.py", "funnel/meanline_l1.py", "funnel/strength_l1.py", "funnel/offdesign_l1.py",
              "funnel/funnel_l0.py", "funnel/funnel_space.py", "frame3/frame3_point.py", "frame3/frame3_fea_results.json",
-             "platform/fea/materials.json", "platform/fea/disk_results.json", "platform/fea/disk.py", "gtu_explore.py", "gtu_family_results.json"]
+             "platform/fea/materials.json", "platform/fea/disk_results.json", "platform/fea/disk.py", "gtu_explore.py", "gtu_family_results.json",
+             "funnel/strength_l1_3d.py", "funnel/l1_calib_3d.json"]          # v3.5: правила по итогам 3D и их калибровка (если есть)
+    files = [f for f in files if f != "funnel/l1_calib_3d.json" or os.path.isfile(os.path.join(GTU, f))]
     out = [dict(file="routes/gtu/" + f, sha256=hashlib.sha256(open(os.path.join(GTU, f), "rb").read()).hexdigest()) for f in files]
     out.append(dict(file="отбор уровня 0", field=f"{ref['input']} sha256 {ref['input_sha256']}, отпечаток выборки {ref.get('fingerprint')}, "
                                                  f"код уровня 0 {ref.get('l0_code_sha')}"))

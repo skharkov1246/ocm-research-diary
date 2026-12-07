@@ -272,6 +272,7 @@ def _creep_case(n_cool):
 def test_creep_per_stage_v2(monkeypatch):
     """v2 (model_fixes п. 5): длительная прочность лопаток - по каждой ступени, охлаждение - только у охлаждаемых (класс K -
     1-я, K2 - две). Прежде брали T 1-й (охлаждаемой) ступени и AN² последней - неохлаждаемая 2-я выпадала из проверки"""
+    monkeypatch.setattr(L1, "STRENGTH_V35", False)                              # правила v2 (v3.5 - test_l1_v35.py)
     monkeypatch.setattr(L1, "CREEP_PER_STAGE", True)
     out, R = _creep_case(1)
     t = out["turb"]
