@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1120,
-    "total_bytes": 230705410,
+    "datasets": 1123,
+    "total_bytes": 230797719,
     "results_files": 241,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 798,
+      "не определён": 801,
       "прочее": 25
     }
   },
@@ -15369,6 +15369,80 @@
       "last_change": "2026-12-06",
       "last_author": "Claude",
       "last_commit": "e750dc4"
+    },
+    {
+      "path": "routes/gtu/fea_mass/jobs_fea_mass_l3_v34_choke.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 91831,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "input",
+        "missing",
+        "time_model",
+        "merge",
+        "launch",
+        "estimate",
+        "gates",
+        "plan_check"
+      ],
+      "last_change": "2026-12-07",
+      "last_author": "Claude",
+      "last_commit": "57a1b36"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_v33_aws_partial/s004/_DONE.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 240,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "job",
+        "attempt",
+        "phase",
+        "exit_code",
+        "t_start",
+        "t_cmd",
+        "t_end",
+        "nproc",
+        "az",
+        "az_planned",
+        "itype"
+      ],
+      "last_change": "2026-12-07",
+      "last_author": "Claude",
+      "last_commit": "b363687"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_v33_aws_partial/s007/_DONE.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 238,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "job",
+        "attempt",
+        "phase",
+        "exit_code",
+        "t_start",
+        "t_cmd",
+        "t_end",
+        "nproc",
+        "az",
+        "az_planned",
+        "itype"
+      ],
+      "last_change": "2026-12-07",
+      "last_author": "Claude",
+      "last_commit": "b363687"
     },
     {
       "path": "routes/gtu/fea_mass/l3_v33_probe/fea3d_calib_l3_v33.json",
