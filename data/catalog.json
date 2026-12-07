@@ -4,9 +4,9 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1124,
-    "total_bytes": 230810076,
-    "results_files": 241,
+    "datasets": 1125,
+    "total_bytes": 230824867,
+    "results_files": 242,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
     "results_with_provenance_fields": 89,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 802,
+      "не определён": 803,
       "прочее": 25
     }
   },
@@ -16778,6 +16778,30 @@
       "last_change": "2026-12-06",
       "last_author": "Claude",
       "last_commit": "5a048ee"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 14791,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "about",
+        "setup",
+        "setup_sha256",
+        "cases",
+        "cases_sha256",
+        "expected",
+        "missing",
+        "problems",
+        "wheels",
+        "passed",
+        "note"
+      ],
+      "last_change": "2026-12-07",
+      "last_author": "Claude",
+      "last_commit": "a6fd358"
     },
     {
       "path": "routes/gtu/funnel/aws/RUNS.json",
