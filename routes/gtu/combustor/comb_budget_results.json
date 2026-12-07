@@ -16,7 +16,7 @@
   {
    "file": "routes/gtu/platform/aws/ledger.jsonl",
    "field": "израсходовано (строка plan)",
-   "used": 693.96
+   "used": 725.16
   },
   {
    "file": "routes/gtu/platform/batch/aws_rates.toml",
@@ -334,6 +334,14 @@
    "plan_exit_code": 0
   },
   {
+   "item": "камера CALIB_V3_PROBE2",
+   "file": "routes/gtu/combustor/jobs_calib_v3_probe2.json",
+   "expected_usd": 1.5088753424657535,
+   "planning_usd": 1.5960753424657534,
+   "upper_runner_usd": 2.69,
+   "plan_exit_code": 0
+  },
+  {
    "item": "камера CALIB_V3A",
    "file": "routes/gtu/combustor/jobs_calib_v3a.json",
    "expected_usd": 24.347996416075635,
@@ -496,16 +504,16 @@
   }
  ],
  "totals": {
-  "spent_ledger": 693.96,
-  "combustor_expected": 495.27909708081444,
-  "combustor_planning": 918.8987336071217,
-  "combustor_upper": 1429.7947895878858,
+  "spent_ledger": 725.16,
+  "combustor_expected": 496.78797242328017,
+  "combustor_planning": 920.4948089495875,
+  "combustor_upper": 1432.4847895878856,
   "other_expected": 49.059000000000005,
   "other_upper": 167.06,
-  "all_upper": 2290.814789587886,
+  "all_upper": 2324.7047895878854,
   "ceiling": 2000.0,
-  "headroom_upper": -290.814789587886,
-  "share_upper": 1.145407394793943,
+  "headroom_upper": -324.70478958788544,
+  "share_upper": 1.1623523947939427,
   "engine_funnel_L1plus": "сметы уровней 1+ воронки двигателя в репозитории нет; должна уложиться в headroom_upper"
  },
  "run_order": [
