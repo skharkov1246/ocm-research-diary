@@ -22,14 +22,16 @@
 9. запас по разрушающей частоте при 120 % - по решённому шагу 120 % (post3d.burst_margin_120), пересчёт от 100 % - только без
    шага, основание - в причине отказа, сводке варианта и выгрузке уровня 1; reverdict - вердикты заново по сохранённым частям
    (без ccx) со сменой вердикта и code_sha расчёта (FIXTURE); слияние частей другого кода - вердикты заново текущим кодом,
-   вердикты деталей, вариантов, выгрузка уровня 1 и сводка согласованы; части текущего кода - итог байт в байт как у прежнего
-   write_merge (версия fea_mass.py из истории git);
+   вердикты деталей, вариантов, выгрузка уровня 1 и сводка согласованы, сводка варианта прежнего формата (пересчёт от 100 %, без
+   основания) пересчитана; части текущего кода - итог байт в байт как у прежнего write_merge (версия fea_mass.py из истории git);
 10. отпечаток кода сетки, входа ccx и времени (mesh_code_sha): правка вердиктов его не меняет, правка сетки - меняет; сетка и
    входы ccx строятся без post3d; перепись, замер и части пишут его; сборщик принимает прежние записи (без поля) по тому же
    code_sha или по пинам версии файла задач в истории git, чужой код - отказ;
 10а. записи до отпечатка (перепись v3.3 и v3.4, замер v3.3) несут аттестацию mesh_code_sha и mesh_code_basis - сборщик принимает их
    без git, аттестация = запасной путь по истории; запасной путь: коммит без родителей (граничный мелкого клона) - «истории нет»,
-   файлы по пинам с другим code_sha - отказ (история-заглушка, FIXTURE); слияние частей разного mesh_code_sha - отказ.
+   файлы по пинам с другим code_sha - отказ, с тем же code_sha, но другим кодом сетки - отказ (история-заглушка, FIXTURE); сборщик
+   (build, main --calib-from) на записи чужого mesh_code_sha - отказ; слияние частей разного mesh_code_sha - отказ; входы файлов
+   задач (перепись, замер) - те же записи: sha256 файла без двух строк аттестации = записанному в файле задач.
 Файлы задач и случаев - записи: проверки не зависят от истории git (squash-слияние PR, мелкий клон) - внутренняя согласованность
 всегда, сверка с файлами - по диску или коммиту записи, если история надёжна, иначе skip с пояснением.
 Запуск: python3 -m pytest -q -p no:cacheprovider test_fea_mass_l3.py
@@ -581,7 +583,8 @@ def test_jobs_file_consistent(cases_path, calib_cases):
                 at[rel] = None
         if at != pins and _touched(c, pins):
             pytest.skip(f"файл задач - запись запущенного прогона, код с тех пор изменился; коммит {c[:12]} меняет и файл задач, и "
-                        "файлы пинов (squash-слияние) - файлов, которыми он собран, в истории нет")
+                        "файлы пинов (squash-слияние) - коммита с файлами, которыми он собран, в истории HEAD нет (ветка PR - в своей "
+                        "ссылке, здесь не ищется; внутренняя согласованность проверена выше)")
         assert at == pins, f"пины файла задач - не файлы коммита {c[:12]}, последним менявшего файл задач"
         src = f"коммит {c[:12]}"
     code_files, = _defs_by(read, f"{MJ.REL}/fea_mass.py", "CODE_FILES")
@@ -755,9 +758,18 @@ def test_census_v34_choke():
         sorted(a["id"] for c in doc34["cases"] for a in c["wheel_args"].values())
 
 
+def _calib_basis_ok(basis, cal):
+    """основание времени с замером другого отбора: замер принят по отпечатку кода сетки (текущий mesh_code_sha), код fea_mass
+    замера назван отдельно и не выдаётся за текущий"""
+    code = json.load(open(cal, encoding="utf-8"))["code_sha"]
+    assert f"тот же код сетки и входа ccx - mesh_code_sha {F.mesh_code_sha()}" in basis and "input.mesh_code_check.calib" in basis
+    assert f"код fea_mass замера - {code}" in basis and "тот же код fea_mass" not in basis
+
+
 def test_calib_from_other_selection(tmp_path):
-    """--calib-from: замер сеток другого отбора (тот же код fea_mass, те же виды деталей) вместо своего - вход calib и его sha256 в
-    файле задач, в основании времени пометка «замер другого отбора»; у своего замера пометки нет; без ключа и без своего замера - отказ"""
+    """--calib-from: замер сеток другого отбора (тот же код сетки и входа ccx - mesh_code_sha, те же виды деталей) вместо своего -
+    вход calib и его sha256 в файле задач, в основании времени пометка «замер другого отбора» с отпечатком сетки и кодом fea_mass
+    замера; у своего замера пометки нет; без ключа и без своего замера - отказ"""
     nm34 = MJ.names(CASES34)
     if not os.path.isfile(nm34["census"]):
         pytest.skip("перепись v3.4 не собрана (fea_mass.py census)")
@@ -767,6 +779,7 @@ def test_calib_from_other_selection(tmp_path):
     j = json.load(open(out, encoding="utf-8"))
     assert j["input"]["calib"] == MJ._rel(cal33) and j["input"]["calib_sha256"] == MJ._sha(cal33)
     assert "замер другого отбора" in j["time_model"]["basis"] and MJ._rel(nm34["census"]) in j["time_model"]["basis"]
+    _calib_basis_ok(j["time_model"]["basis"], cal33)
     assert len(j["jobs"]) == 8 and j["input"]["cases"] == MJ._rel(CASES34) and j["input"]["code_sha256"] == MJ.pins(CASES34)
     own = MJ.build(CASES, 8, str(tmp_path / "jobs33.json"), MJ.CONV_EVERY)
     assert "замер другого отбора" not in own["time_model"]["basis"] and own["input"]["calib"] == MJ._rel(cal33)
@@ -813,8 +826,18 @@ def test_burst_120_fallback_scaled():
     assert s["burst_min_120"] == 0.95 and s["burst_min_120_basis"] == Q.BURST_120_SCALED
 
 
+def _old_summary(s, parts):
+    """FIXTURE: сводка варианта в формате прежнего кода (до основания запаса при 120 %, как у частей bfd5 кода 2494e81895b0f329):
+    burst_min_120 - наименьший пересчёт от 100 % (margin_120), ключа burst_min_120_basis нет"""
+    out = {k: v for k, v in s.items() if k != "burst_min_120_basis"}
+    m = [p["burst"]["margin_120"] for p in parts if isinstance((p.get("burst") or {}).get("margin_120"), (int, float))]
+    out["burst_min_120"] = min(m) if m else None
+    return out
+
+
 def _shard_fixture(d, code_sha="FIXTURE_old_code"):
-    """FIXTURE: файл случаев (2 варианта) и одна часть (S = 1) с вердиктами прежнего кода (по пересчёту от 100 %)"""
+    """FIXTURE: файл случаев (2 варианта) и одна часть (S = 1) с вердиктами прежнего кода (по пересчёту от 100 %); у части не
+    текущего кода сводка варианта - прежнего формата (_old_summary: пересчёт, без основания), у части текущего - текущего"""
     cases = [dict(j=7, idx=107, kv="KV-T", key="FIXTURE_a"), dict(j=8, idx=108, kv="KV-T", key="FIXTURE_b")]
     cp = d / "cases.json"
     cp.write_text(json.dumps(dict(source=dict(kv="KV-T"), cases=cases)), encoding="utf-8")
@@ -823,6 +846,8 @@ def _shard_fixture(d, code_sha="FIXTURE_old_code"):
     for c in cases:
         r = F.summarize_variant(dict(c, score=1.0, feasible=1), parts[c["j"]], [])
         assert r["verdict"] == "годен"                                    # прежний вердикт: причин у деталей нет
+        if code_sha != F.code_sha():
+            r["summary"] = _old_summary(r["summary"], parts[c["j"]])
         rows.append(r)
     sh = d / "shards"
     sh.mkdir()
@@ -833,8 +858,16 @@ def _shard_fixture(d, code_sha="FIXTURE_old_code"):
     return cp, sh
 
 
+def _shard_summaries(sh):
+    """сводки вариантов в части приспособления (по j)"""
+    with gzip.open(next(sh.iterdir()), "rt", encoding="utf-8") as fh:
+        return {r["j"]: r["summary"] for r in json.load(fh)["results"]}
+
+
 def test_reverdict_reports_change(tmp_path):
     cp, sh = _shard_fixture(tmp_path)
+    was = _shard_summaries(sh)                                            # сводки прежнего кода: пересчёт 1,05 и 1,10, без основания
+    assert (was[7]["burst_min_120"], was[8]["burst_min_120"]) == (1.05, 1.10) and not any("burst_min_120_basis" in s for s in was.values())
     for cases in (str(cp), None):                                         # слияние с контролем полноты и части как есть
         out = tmp_path / f"rv_{'m' if cases else 'f'}.json"
         doc = F.write_reverdict([str(sh)], str(out), cases)
@@ -849,6 +882,9 @@ def test_reverdict_reports_change(tmp_path):
         assert doc["verdicts_was"] == {"годен": 2} and doc["verdicts_now"] == {"отказ": 1, "годен": 1}
         v7 = next(v for v in doc["variants"] if v["j"] == 7)
         assert v7["verdict"] == "отказ" and v7["reasons_hard"][0].startswith("turb1: запас по разрушающей частоте при 120 %")
+        sv = {v["j"]: v["summary"] for v in doc["variants"]}             # сводка пересчитана: шаг 120 %, основание рядом
+        assert [(sv[j]["burst_min_120"], sv[j]["burst_min_120_basis"]) for j in (7, 8)] == [(0.97, Q.BURST_120_DIRECT),
+                                                                                           (1.08, Q.BURST_120_DIRECT)]
         r7 = next(x["result"] for x in doc["results"] if x["key"] == "j7:turb1")
         assert r7["burst_margin_120"] == 0.97 and r7["burst_margin_120_basis"] == Q.BURST_120_DIRECT and r7["verdict"] == "отказ"
     p1, _, _, _ = F.write_merge(str(cp), [str(sh)], str(tmp_path / "merged"))   # слияние частей прежнего кода - вердикты уже заново
@@ -875,6 +911,8 @@ def test_merge_old_code_reverdicts(tmp_path):
     """части прежнего кода (вердикт «годен» по пересчёту 1,05; шаг 120 % - 0,97; code_sha FIXTURE_old_code): слияние текущим кодом -
     «отказ» в деталях, вариантах, выгрузке уровня 1 и сводке; в итоге - code_sha расчёта и текущий, reverdict, смены вердиктов"""
     cp, sh = _shard_fixture(tmp_path)
+    was = _shard_summaries(sh)                                            # сводки частей - прежнего формата (пересчёт, без основания)
+    assert was[7]["burst_min_120"] == 1.05 and "burst_min_120_basis" not in was[7]
     out = tmp_path / "merged"
     p1, p2, p3, s = F.write_merge(str(cp), [str(sh)], str(out))
     full, ver, summ = _merged(str(out))
@@ -892,6 +930,8 @@ def test_merge_old_code_reverdicts(tmp_path):
     assert t7["verdict"] == "отказ" and Q.BURST_120_DIRECT in t7["reasons_hard"][0] and t7["burst"]["margin_120"] == 1.05
     assert v7["verdict"] == "отказ" and v7["summary"]["burst_min_120"] == 0.97
     assert v7["summary"]["burst_min_120_basis"] == Q.BURST_120_DIRECT
+    v8 = next(v for v in full["variants"] if v["j"] == 8)
+    assert (v8["verdict"], v8["summary"]["burst_min_120"], v8["summary"]["burst_min_120_basis"]) == ("годен", 1.08, Q.BURST_120_DIRECT)
     for r in full["variants"]:
         vv = next(v for v in ver["variants"] if v["j"] == r["j"])
         assert vv["verdict"] == r["verdict"] == ("отказ" if r["j"] == 7 else "годен") and vv["summary"] == r["summary"]
@@ -929,7 +969,8 @@ def _ref_fea_mass(tmp_path):
             m = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(m)
             return c, m
-    pytest.skip("в истории git нет версии fea_mass.py до вердиктов заново при слиянии (мелкий клон)")
+    pytest.skip("в истории HEAD нет версии fea_mass.py до вердиктов заново при слиянии (мелкий клон или squash-слияние PR: прежние "
+                "версии - только в ветке PR)")
 
 
 def test_merge_same_code_unchanged_vs_previous(tmp_path, monkeypatch):
@@ -1079,6 +1120,7 @@ def test_records_attested_without_git(monkeypatch, tmp_path):
         assert rec["mesh_code_sha"] == now, path
         b = rec["mesh_code_basis"]
         assert rec["code_sha"] in b and "e750dc4" in b and now in b, path
+        assert "PR #62" in b and "refs/pull/62/head" in b, path           # коммиты основания после squash-слияния - в ссылке PR
         r = MJ.mesh_code_check(rec, path, jobs, "FIXTURE")
         assert r == dict(basis="mesh_code_sha записи", mesh_code_sha=now, record_basis=b)
         old = {k: v for k, v in rec.items() if k not in ("mesh_code_sha", "mesh_code_basis")}
@@ -1088,24 +1130,33 @@ def test_records_attested_without_git(monkeypatch, tmp_path):
     cal33 = MJ.names(CASES)["calib"]
     out = tmp_path / "jobs34.json"
     assert MJ.main(["--cases", CASES34, "--calib-from", cal33, "--no-plan", "--out", str(out)]) == 0
-    chk = json.load(open(out, encoding="utf-8"))["input"]["mesh_code_check"]
+    j34 = json.load(open(out, encoding="utf-8"))
+    chk = j34["input"]["mesh_code_check"]
     assert set(chk) == {"census", "calib"} and all(x["basis"] == "mesh_code_sha записи" and x["mesh_code_sha"] == now
                                                    for x in chk.values())
+    assert j34["input"]["calib"] == MJ._rel(cal33) and j34["input"]["calib_sha256"] == MJ._sha(cal33)     # замер v3.3, не свой
+    assert "замер другого отбора" in j34["time_model"]["basis"]
+    _calib_basis_ok(j34["time_model"]["basis"], cal33)
     d33 = MJ.build(CASES, 8, str(tmp_path / "jobs33.json"), MJ.CONV_EVERY)
     assert d33["input"]["mesh_code_sha"] == now and d33["input"]["code_sha256"] == MJ.pins(CASES)
 
 
-def _fake_history(jobs_rel, inp, parents=True, shallow=False):
-    """FIXTURE: история git из одной версии файла задач jobs_rel (коммит FIXTURE_c1, вход inp); остальные файлы - только на диске"""
+def _fake_history(jobs_rel, inp, parents=True, shallow=False, files=None):
+    """FIXTURE: история git из одной версии файла задач jobs_rel (коммит FIXTURE_c1, вход inp) и версий файлов files (путь от
+    корня -> bytes) в том же коммите; остальные файлы - только на диске"""
+    files = files or {}
+
     def git(*a):
         if a[:2] == ("rev-parse", "--is-shallow-repository"):
             return b"true\n" if shallow else b"false\n"
         if a[:2] == ("rev-list", "--parents"):
             return b"FIXTURE_c1 FIXTURE_c0\n" if parents else b"FIXTURE_c1\n"
-        if a[0] == "log":                                               # версия файла задач - в другой ссылке (ветка после squash)
-            return b"FIXTURE_c1\n" if a[-1] == jobs_rel and "--all" in a else b""
+        if a[0] == "log":                                               # версии - в другой ссылке (ветка после squash): только --all
+            return b"FIXTURE_c1\n" if (a[-1] == jobs_rel or a[-1] in files) and "--all" in a else b""
         if a == ("show", f"FIXTURE_c1:{jobs_rel}"):
             return json.dumps(dict(input=inp)).encode("utf-8")
+        if a[0] == "show" and a[1].startswith("FIXTURE_c1:") and a[1].split(":", 1)[1] in files:
+            return files[a[1].split(":", 1)[1]]
         return None
     return git
 
@@ -1141,6 +1192,92 @@ def test_legacy_pins_must_give_code_sha(monkeypatch):
     monkeypatch.setattr(MJ, "_BLOBS", {})
     monkeypatch.setattr(MJ, "_git", _fake_history(MJ._rel(jobs), dict(code_sha_fea_mass="FIXTURE_code_sha", code_sha256=bad)))
     assert "файлов по пинам нет" in MJ.legacy_mesh_code("FIXTURE_code_sha", jobs)["error"]
+
+
+def test_legacy_other_mesh_code_refused(monkeypatch):
+    """запасной путь: файлы по пинам версии файла задач дают code_sha записи, но код сетки у них другой (geom3d.py той версии -
+    FIXTURE) - legacy_mesh_code возвращает отпечаток, mesh_code_check отказывает «по пинам другие: geom3d.py» (иначе запись чужой
+    сетки прошла бы с текущим mesh_code_sha в input.mesh_code_check); та же история с правкой только post3d.py (вердикты, не сетка) -
+    приём по пинам (контроль приспособления)"""
+    jobs = os.path.join(HERE, "jobs_FIXTURE_legacy.json")               # FIXTURE: файла нет, версия - только в истории-заглушке
+    rec = os.path.join(HERE, "rec_FIXTURE.json")
+    disk = {f: open(os.path.join(HERE, f), "rb").read() for f in F.CODE_FILES}
+
+    def history(name, tail):
+        """версия кода в FIXTURE_c1: файл name с припиской tail, остальные - как на диске; возврат - её code_sha"""
+        files = dict(disk, **{name: disk[name] + tail})
+        cs = hashlib.sha256(b"".join(files[f] for f in F.CODE_FILES)).hexdigest()[:16]
+        rel = f"{MJ.REL}/{name}"
+        pins = dict(MJ.pins(CASES), **{rel: hashlib.sha256(files[name]).hexdigest()})
+        monkeypatch.setattr(MJ, "_BLOBS", {})
+        monkeypatch.setattr(MJ, "_git", _fake_history(MJ._rel(jobs), dict(code_sha_fea_mass=cs, code_sha256=pins),
+                                                      files={rel: files[name]}))
+        return cs
+    cs = history("geom3d.py", "\n# FIXTURE: geom3d.py другого кода сетки\n".encode("utf-8"))
+    assert cs != F.code_sha()
+    leg = MJ.legacy_mesh_code(cs, jobs)
+    assert "error" not in leg and leg["commit"] == "FIXTURE_c1" and leg["mesh_code_sha"] != F.mesh_code_sha()
+    cur = F.mesh_code_parts()
+    assert [k for k, v in leg["parts"].items() if v != cur.get(k)] == ["geom3d.py"]
+    with pytest.raises(SystemExit, match="по пинам другие: geom3d.py"):
+        MJ.mesh_code_check(dict(code_sha=cs), rec, jobs, "FIXTURE")
+    cs2 = history("post3d.py", "\n# FIXTURE: post3d.py другого кода вердиктов\n".encode("utf-8"))
+    assert cs2 not in (cs, F.code_sha())
+    r = MJ.mesh_code_check(dict(code_sha=cs2), rec, jobs, "FIXTURE")
+    assert r == dict(basis="пины файла задач того же code_sha (прежняя запись без mesh_code_sha)", code_sha=cs2,
+                     mesh_code_sha=F.mesh_code_sha(), jobs=MJ._rel(jobs), commit="FIXTURE_c1")
+
+
+def _foreign_record(path, out):
+    """FIXTURE: копия записи (перепись, замер) с чужим отпечатком кода сетки"""
+    rec = json.load(open(path, encoding="utf-8"))
+    rec["mesh_code_sha"] = "FIXTURE_mesh_other"
+    out.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+    return str(out)
+
+
+def test_build_refuses_foreign_mesh_code(tmp_path):
+    """сквозной путь сборщика: перепись (build) или замер (build, main --calib-from) чужого кода сетки - отказ «другой код сетки»
+    до задач, файл задач не пишется (приём тех же записей с текущим отпечатком - test_records_attested_without_git)"""
+    nm = MJ.names(CASES)
+    with pytest.raises(SystemExit, match="другой код сетки"):
+        MJ.build(CASES, 8, str(tmp_path / "j1.json"), MJ.CONV_EVERY, MJ.LEVEL,
+                 dict(nm, census=_foreign_record(nm["census"], tmp_path / "census.json")))
+    with pytest.raises(SystemExit, match="другой код сетки"):
+        MJ.build(CASES, 8, str(tmp_path / "j2.json"), MJ.CONV_EVERY, MJ.LEVEL,
+                 dict(nm, calib=_foreign_record(nm["calib"], tmp_path / "calib.json")))
+    with pytest.raises(SystemExit, match="другой код сетки"):
+        MJ.main(["--cases", CASES34, "--calib-from", _foreign_record(nm["calib"], tmp_path / "calib34.json"), "--no-plan",
+                 "--out", str(tmp_path / "j3.json")])
+    assert not [f for f in ("j1.json", "j2.json", "j3.json") if (tmp_path / f).exists()]
+
+
+_ATTEST = re.compile(rb'^ "mesh_code_(?:sha|basis)": [^\n]*\n', re.M)
+
+
+@pytest.mark.parametrize("cases_path", [CASES, CASES34], ids=["l3_v33", "l3_v34_choke"])
+def test_jobs_inputs_match_records(cases_path):
+    """файл задач - запись прогона, записи его входов (перепись, замер, проба, cpu, потоки) - на диске: sha256 входа = sha256 файла
+    как есть или без двух строк аттестации (mesh_code_sha, mesh_code_basis; дописаны после сборки задач) - числа записей не
+    менялись, связь файла задач с записями держится без истории git (squash-слияние, мелкий клон)"""
+    jobs = MJ.names(cases_path)["out"]
+    if not os.path.isfile(jobs):
+        pytest.skip(f"{os.path.basename(jobs)} ещё не собран")
+    inp = json.load(open(jobs, encoding="utf-8"))["input"]
+    seen = []
+    for k in ("census", "probe", "calib", "cpu", "threads"):
+        if not inp.get(k):
+            continue
+        b = _read_disk(inp[k])
+        seen.append(k)
+        if hashlib.sha256(b).hexdigest() == inp[f"{k}_sha256"]:
+            continue
+        old, n = _ATTEST.subn(b"", b)
+        assert n == 2 and hashlib.sha256(old).hexdigest() == inp[f"{k}_sha256"], f"{inp[k]}: не та запись, по которой собран файл задач"
+        rec, was = json.loads(b), json.loads(old)
+        assert {x: v for x, v in rec.items() if x not in ("mesh_code_sha", "mesh_code_basis")} == was and "mesh_code_sha" not in was
+        assert list(rec).index("mesh_code_sha") == list(rec).index("code_sha") + 1 and rec["mesh_code_basis"]
+    assert {"census", "calib"} <= set(seen)
 
 
 def test_as_of_shallow_boundary(monkeypatch):

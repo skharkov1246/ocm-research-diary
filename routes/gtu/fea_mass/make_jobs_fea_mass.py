@@ -775,7 +775,8 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
                    f"замер сеток base и fine {_rel(nm['calib'])} ({cal.get('host', {}).get('cpu')}, {cal.get('host', {}).get('nproc')} ядра): "
                    "процессорное время ccx и сетки, память ccx"
                    + ("" if _rel(nm["calib"]) == _rel(names(cases_path)["calib"]) else
-                      f" (замер другого отбора, тот же код fea_mass {cal.get('code_sha')}; время деталей - по узлам переписи "
+                      f" (замер другого отбора: тот же код сетки и входа ccx - mesh_code_sha {F.mesh_code_sha()}, основание - "
+                      f"input.mesh_code_check.calib; код fea_mass замера - {cal.get('code_sha')}; время деталей - по узлам переписи "
                       f"{_rel(nm['census'])} - оценка)")
                    + ("" if has_probe else
                    f"; статика 3 долей = {STATIC3_K:g} × одна доля, частоты - ND 1 замера × число ND и долей - оценка до счёта на AWS")),
@@ -880,8 +881,8 @@ def main(argv=None):
     ap.add_argument("--out", default=None, help="по умолчанию - jobs_fea_mass<sfx>.json рядом с файлом случаев")
     ap.add_argument("--no-plan", action="store_true")
     ap.add_argument("--calib-from", default=None,
-                    help="замер сеток другого отбора (тот же код fea_mass, те же виды деталей: колесо и осевая ступень) вместо своего; "
-                         "время деталей - по узлам переписи этого отбора")
+                    help="замер сеток другого отбора (тот же код сетки и входа ccx - mesh_code_sha, те же виды деталей: колесо и осевая "
+                         "ступень) вместо своего; время деталей - по узлам переписи этого отбора")
     a = ap.parse_args(argv)
     nm = names(a.cases)
     if a.calib_from:

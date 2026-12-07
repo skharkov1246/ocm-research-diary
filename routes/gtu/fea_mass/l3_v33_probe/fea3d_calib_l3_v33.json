@@ -4,7 +4,7 @@
  "cases_sha256": "5019f777ef4c3eae4aa48e20959170f9911ec1740d7cb49ed379cc6675fdf6c8",
  "code_sha": "2494e81895b0f329",
  "mesh_code_sha": "939e599a918c3cd4",
- "mesh_code_basis": "аттестация 07.12.2026 (запись сделана до поля mesh_code_sha): make_jobs_fea_mass.legacy_mesh_code - пины файла задач jobs_fea_mass_l3_v33.json в коммите e750dc4 (code_sha_fea_mass 2494e81895b0f329 = code_sha записи; файлы CODE_FILES по пинам дают тот же code_sha), отпечаток кода сетки по ним 939e599a918c3cd4 = текущему; тот же результат - пины jobs_fea_mass_l3_v34_choke.json в коммите 57a1b36; второй способ - файлы кода в коммите записи 7f53197: code_sha 2494e81895b0f329, отпечаток 939e599a918c3cd4",
+ "mesh_code_basis": "аттестация 07.12.2026 (запись сделана до поля mesh_code_sha): make_jobs_fea_mass.legacy_mesh_code - пины файла задач jobs_fea_mass_l3_v33.json в коммите e750dc4 (code_sha_fea_mass 2494e81895b0f329 = code_sha записи; файлы CODE_FILES по пинам дают тот же code_sha), отпечаток кода сетки по ним 939e599a918c3cd4 = текущему; тот же результат - пины jobs_fea_mass_l3_v34_choke.json в коммите 57a1b36; второй способ - файлы кода в коммите записи 7f53197: code_sha 2494e81895b0f329, отпечаток 939e599a918c3cd4; коммиты основания - ветки claude/lucid-allen-yvps5d (PR #62); после squash-слияния PR в main - в ссылке refs/pull/62/head (git fetch origin pull/62/head)",
  "key": "r25_j1018",
  "ccx": "This is Version 2.21",
  "host": {
