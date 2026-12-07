@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1123,
-    "total_bytes": 230797719,
+    "datasets": 1124,
+    "total_bytes": 230810076,
     "results_files": 241,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 801,
+      "не определён": 802,
       "прочее": 25
     }
   },
@@ -6749,6 +6749,25 @@
       "last_change": "2026-12-06",
       "last_author": "Claude",
       "last_commit": "55539d2"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261206T223201Z-c5d5/c5d5_summary.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 12357,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "schema",
+        "generated_by",
+        "collapse_rule",
+        "variants",
+        "source"
+      ],
+      "last_change": "2026-12-07",
+      "last_author": "Claude",
+      "last_commit": "52c1801"
     },
     {
       "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/_chain_SandiaD_C1_1.44_m1_tdac_EDC_cold.json",
