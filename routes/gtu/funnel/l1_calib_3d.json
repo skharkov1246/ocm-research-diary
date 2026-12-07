@@ -1,0 +1,279 @@
+{
+ "title": "Калибровка правил прочности колёс компрессора уровня 1 (v3.5) по 3D",
+ "date": "2026-12-07",
+ "status": "предварительно, 4 колеса (2 варианта)",
+ "n_wheels": 4,
+ "n_variants": 2,
+ "C_te": 184.12,
+ "C_te_from": "r21_j428/comp2",
+ "k_hub": 1.4378,
+ "k_hub_from": "r21_j428/comp2",
+ "rule": {
+  "te": "σ_te = C_te·ρU2²·(b2/D2)²·sin β2л <= σ0,2(T2) (strength_l1_3d.wheel_rules, te_cN)",
+  "hub": "σ_L1/σ0,2(T_ср) <= 1/k_hub (yield_cN); σ_L1 - strength_l1.wheel с плотностью сплава колеса"
+ },
+ "how": "верхняя оценка - наибольшее по колёсам; C = σ_лопатки,3D/(ρU2²(b2/D2)² sin β2л), k = max(σ_ступицы,3D/σ_L1, σ_ступицы,3D/σ_L2·ρ_L2/ρ_3D); σ_3D - «осреднённый пик» post3d при 100 % частоты (радиус 1,5 элемента, галтелей нет - зависит от сетки; рост на fine - conv_fine у каждого колеса). Оценка",
+ "spread": {
+  "C": {
+   "min": 126.91,
+   "max": 184.12,
+   "mean": 156.25,
+   "n": 4
+  },
+  "k_hub": {
+   "min": 0.79396,
+   "max": 1.4378,
+   "mean": 1.2106,
+   "n": 4
+  },
+  "k_L1": {
+   "min": 0.79396,
+   "max": 1.4378,
+   "mean": 1.2106,
+   "n": 4
+  },
+  "k_L2": {
+   "min": 0.77462,
+   "max": 1.3782,
+   "mean": 1.1886,
+   "n": 4
+  },
+  "k_yr": {
+   "min": 0.80809,
+   "max": 1.409,
+   "mean": 1.1289,
+   "n": 4
+  }
+ },
+ "reference": {
+  "C_te_without_flagged": 161.46,
+  "k_hub_without_flagged": 1.3266,
+  "note": "справочно: без колёс с пометками (пик не там, где стоит правило) - в правилах не используется"
+ },
+ "wheels": [
+  {
+   "source": "routes/gtu/fea_mass/l3_v33_aws_partial/s004/fea3d_l3v33_KV-3_n8_s004of008.json.gz",
+   "cases_file": "fea3d_cases_l3_v33.json",
+   "key": "r21_j428",
+   "part": "comp1",
+   "alloy": "CM247LC",
+   "rho_3d": 8500.0,
+   "solid": true,
+   "bore": "core",
+   "rpm": 14563.0,
+   "D2": 0.62766,
+   "b2_D2": 0.078163,
+   "beta2b": 46.886,
+   "U2": 478.6,
+   "T_in_C": 15.0,
+   "T_out_C": 155.29,
+   "blade": {
+    "sigma_3d_MPa": 1324.2,
+    "at_r_r2": 0.99579,
+    "yr_3d": 1.9873,
+    "formula_MPa": 8.6835,
+    "C": 152.5,
+    "conv_fine": 0.064416
+   },
+   "hub": {
+    "sigma_3d_MPa": 434.34,
+    "at_r_m": 0.31382,
+    "yr_3d": 0.65202,
+    "T_at_C": 155.29,
+    "sigma_L1_MPa": 547.05,
+    "rho_L1": 8500.0,
+    "yr_L1": 0.80687,
+    "k_L1": 0.79396,
+    "k_yr": 0.80809,
+    "conv_fine": 0.54614,
+    "sigma_L2_MPa": 522.191,
+    "rho_L2": 7916.0,
+    "sigma_L2_at_rho3d_MPa": 560.72,
+    "k_L2": 0.77462,
+    "k": 0.79396
+   },
+   "flags": []
+  },
+  {
+   "source": "routes/gtu/fea_mass/l3_v33_aws_partial/s004/fea3d_l3v33_KV-3_n8_s004of008.json.gz",
+   "cases_file": "fea3d_cases_l3_v33.json",
+   "key": "r21_j428",
+   "part": "comp2",
+   "alloy": "CM247LC",
+   "rho_3d": 8500.0,
+   "solid": true,
+   "bore": "core",
+   "rpm": 14563.0,
+   "D2": 0.62674,
+   "b2_D2": 0.040814,
+   "beta2b": 32.922,
+   "U2": 477.9,
+   "T_in_C": 155.29,
+   "T_out_C": 313.72,
+   "blade": {
+    "sigma_3d_MPa": 323.61,
+    "at_r_r2": 0.52921,
+    "yr_3d": 0.49789,
+    "formula_MPa": 1.7576,
+    "C": 184.12,
+    "conv_fine": -0.0058713
+   },
+   "hub": {
+    "sigma_3d_MPa": 784.27,
+    "at_r_m": 0.019864,
+    "yr_3d": 1.1774,
+    "T_at_C": 155.48,
+    "sigma_L1_MPa": 545.45,
+    "rho_L1": 8500.0,
+    "yr_L1": 0.83561,
+    "k_L1": 1.4378,
+    "k_yr": 1.409,
+    "conv_fine": 0.026139,
+    "sigma_L2_MPa": 529.97,
+    "rho_L2": 7916.0,
+    "sigma_L2_at_rho3d_MPa": 569.07,
+    "k_L2": 1.3782,
+    "k": 1.4378
+   },
+   "flags": [
+    "пик лопатки не у корня выходной кромки (r/r2 0.529) - C по нему - верхняя оценка",
+    "пик ступицы у границы исключения технологического отверстия (r 19.86 мм, r_отв 9.33 мм; концентрация ложная - geom3d core_bore_r1h, не доказано)"
+   ]
+  },
+  {
+   "source": "routes/gtu/fea_mass/l3_v33_aws_partial/s007/fea3d_l3v33_KV-3_n8_s007of008.json.gz",
+   "cases_file": "fea3d_cases_l3_v33.json",
+   "key": "r25_j1018",
+   "part": "comp1",
+   "alloy": "Ti64",
+   "rho_3d": 4430.0,
+   "solid": false,
+   "bore": "tie",
+   "rpm": 25918.0,
+   "D2": 0.40553,
+   "b2_D2": 0.063916,
+   "beta2b": 48.749,
+   "U2": 550.33,
+   "T_in_C": 15.0,
+   "T_out_C": 206.66,
+   "blade": {
+    "sigma_3d_MPa": 665.36,
+    "at_r_r2": 0.99635,
+    "yr_3d": 1.0463,
+    "formula_MPa": 4.1209,
+    "C": 161.46,
+    "conv_fine": 0.1365
+   },
+   "hub": {
+    "sigma_3d_MPa": 879.77,
+    "at_r_m": 0.020293,
+    "yr_3d": 1.0638,
+    "T_at_C": 15.0,
+    "sigma_L1_MPa": 685.22,
+    "rho_L1": 4430.0,
+    "yr_L1": 0.93449,
+    "k_L1": 1.2839,
+    "k_yr": 1.1384,
+    "conv_fine": 0.055617,
+    "sigma_L2_MPa": 687.444,
+    "rho_L2": 4430.0,
+    "sigma_L2_at_rho3d_MPa": 687.44,
+    "k_L2": 1.2798,
+    "k": 1.2839
+   },
+   "flags": []
+  },
+  {
+   "source": "routes/gtu/fea_mass/l3_v33_aws_partial/s007/fea3d_l3v33_KV-3_n8_s007of008.json.gz",
+   "cases_file": "fea3d_cases_l3_v33.json",
+   "key": "r25_j1018",
+   "part": "comp2",
+   "alloy": "Ti64",
+   "rho_3d": 4430.0,
+   "solid": false,
+   "bore": "tie",
+   "rpm": 25918.0,
+   "D2": 0.35524,
+   "b2_D2": 0.049009,
+   "beta2b": 42.898,
+   "U2": 482.08,
+   "T_in_C": 206.66,
+   "T_out_C": 360.94,
+   "blade": {
+    "sigma_3d_MPa": 213.63,
+    "at_r_r2": 0.99606,
+    "yr_3d": 0.4122,
+    "formula_MPa": 1.6833,
+    "C": 126.91,
+    "conv_fine": 0.13083
+   },
+   "hub": {
+    "sigma_3d_MPa": 697.53,
+    "at_r_m": 0.012818,
+    "yr_3d": 1.0996,
+    "T_at_C": 206.66,
+    "sigma_L1_MPa": 525.81,
+    "rho_L1": 4430.0,
+    "yr_L1": 0.94787,
+    "k_L1": 1.3266,
+    "k_yr": 1.1601,
+    "conv_fine": 0.060428,
+    "sigma_L2_MPa": 527.8,
+    "rho_L2": 4430.0,
+    "sigma_L2_at_rho3d_MPa": 527.8,
+    "k_L2": 1.3216,
+    "k": 1.3266
+   },
+   "flags": []
+  }
+ ],
+ "sources": [
+  {
+   "file": "routes/gtu/funnel/aws/l2_v31/funnel_l2_results.json",
+   "sha256": "78efbdc5d3ae9e428c4c1e06e49f861173a2e7cb9f4e04d1317922f37fb51aa4",
+   "what": "итог L2 (disk.py): rows[key].fea[compN].vm_max_MPa"
+  },
+  {
+   "file": "routes/gtu/fea_mass/fea3d_cases_l3_v33.json",
+   "sha256": "aa7e323b0e69703b668ef0e99cd51b9c2b7fe127b4c9b9d24446940d52555d15",
+   "what": "файл случаев 3D (концепция, прочность уровня 1, колёса)"
+  },
+  {
+   "file": "routes/gtu/fea_mass/l3_v33_aws_partial/s004/fea3d_l3v33_KV-3_n8_s004of008.json.gz",
+   "sha256": "0c499bae70c802bc8d752c7825522143323f53395b56072536643f9ce632b1fe",
+   "code_sha_fea_mass": "2494e81895b0f329",
+   "run": "base",
+   "what": "итог 3D (fea_mass): колёса компрессора, статика 100 %"
+  },
+  {
+   "file": "routes/gtu/fea_mass/l3_v33_aws_partial/s007/fea3d_l3v33_KV-3_n8_s007of008.json.gz",
+   "sha256": "84795e8c66840ffbc28024f4b701af177af1c34bb9a4a226c9e3e2e663bbac37",
+   "code_sha_fea_mass": "2494e81895b0f329",
+   "run": "base",
+   "what": "итог 3D (fea_mass): колёса компрессора, статика 100 %"
+  }
+ ],
+ "code": [
+  {
+   "file": "routes/gtu/funnel/calib_l1_from_3d.py",
+   "sha256": "8b411df70e4c81d42fef6444b17f7ffcb74441cabe84287f8545f355e32b724f"
+  },
+  {
+   "file": "routes/gtu/funnel/strength_l1_3d.py",
+   "sha256": "13a04062eee526407fdf872b9ddd95acd66f93cd1a125fb33223d265a56d36ac"
+  },
+  {
+   "file": "routes/gtu/funnel/strength_l1.py",
+   "sha256": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba"
+  },
+  {
+   "file": "routes/gtu/platform/fea/disk_results.json",
+   "sha256": "5687c5b66684b76592ee8a6c69f6e6c34792a99e36ec0ed810eb4c171765de6e"
+  },
+  {
+   "file": "routes/gtu/platform/fea/materials.json",
+   "sha256": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76"
+  }
+ ],
+ "note": "перезаписывается по слитым итогам 3D v3.3 и v3.4 (16 вариантов): python3 routes/gtu/funnel/calib_l1_from_3d.py --results <fea3d_results_*.json.gz> ...; правила v3.5 читают C_te и k_hub из этого файла (нет файла - правила выключены)"
+}
