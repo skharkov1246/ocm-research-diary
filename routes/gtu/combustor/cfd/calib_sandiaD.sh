@@ -63,6 +63,14 @@
 #   --init fdab|map:DIR:TIME|case:DIR|cold
 #                     fdab - mapFields записи 5000 прогона fdab на сетку v3; map:DIR:TIME - mapFields записи TIME кейса DIR
 #                     (несовпадающие сетки: B5 m4g от поля m3g); case:DIR - копия последней записи кейса той же сетки
+#   --isat-tau-width W  окно ISAT по времени интегрирования (с; у EDC - tau*): полуширина EOA вдоль deltaT =
+#                     tolerance × scaleFactor.deltaT (chemPointISAT.C l.286-310, v2512) - пишется
+#                     tabulation.scaleFactor.deltaT = W / tolerance (tdac 6e-6 -> 2e-3, tight -> 0,06), читается обратно
+#                     числом (код 23); имя по умолчанию - хвост _tw<W>; вместе с --frozen - код 2 (проба 2, Q3)
+#   --frozen          фаза с химией идёт с chemistry off (поток от отображённого горячего поля без химии; проба 2, Q4);
+#                     словарь проверяется до счёта (код 30), run.hot_chemistry_dict; имя по умолчанию - хвост _frz
+#   --diag            fieldMinMax v3minmax в controlDict (T U p k epsilon Qdot, location yes, каждая итерация): в журнале
+#                     решателя - значение и место min/max (разбор - sandiaD_probe_digest.py); числа счёта не меняет
 # Пишет в каталог кейса: _variant.json (запрошено, прочитано обратно из словарей, сетка, начальные поля, времена фаз),
 # _status.json (фаза, код), журналы log.* (log.reactingFoam сжат в log.reactingFoam.gz после хвостов), _tails.txt,
 # хранимые записи полей, postProcessing/sample/<время>/*.xy (sets, cellPoint) для каждой хранимой записи с химией.
@@ -87,6 +95,7 @@ need() { [ "$2" -ge 2 ] || fail 2 "ключу $1 нужно значение"; }
 C1=""; MESH=m1; CHEM=tdac; COMB=EDC; INIT=cold; COLD=1500; HOT=3500; WRITE=100; KEEP=0; NP=1
 TEMPLATE=""; SETUP_ONLY=0; OUTROOT="${GTU_OUT:-/tmp/sandia}"; NAME=""; V1=0; STOP_AT=0; INIT_CASE=
 CALIB=v2; TURB=""; EDCV=""; COFLOW=""; PILOT=""; MAXDT=""; MESH_SET=0; V3_KEYS=""; MAP_TIME=""; GOT_MAXDT=""; TT=""
+TAUW=""; HOTCHEM=on; DIAG=0; GOT_TAU=""; GOT_TAUSF=""
 if [ $# -ge 1 ] && [[ "$1" =~ ^[0-9]+([.][0-9]+)?$ ]]; then C1="$1"; V1=1; shift; fi
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -111,6 +120,9 @@ while [ $# -gt 0 ]; do
     --coflow) need "$1" $#; COFLOW="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --pilot) need "$1" $#; PILOT="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --max-dt) need "$1" $#; MAXDT="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --isat-tau-width) need "$1" $#; TAUW="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --frozen) HOTCHEM=off; V3_KEYS="$V3_KEYS $1"; shift;;
+    --diag) DIAG=1; V3_KEYS="$V3_KEYS $1"; shift;;
     *) fail 2 "неизвестный ключ $1";;
   esac
 done
@@ -131,6 +143,11 @@ if [ "$CALIB" = v3 ]; then
   case "$COFLOW" in tnf|v2) ;; *) fail 2 "--coflow tnf|v2";; esac
   case "$PILOT" in tud|bulk) ;; *) fail 2 "--pilot tud|bulk";; esac
   [[ "$MAXDT" =~ ^[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$ ]] || fail 2 "--max-dt - число"
+  if [ -n "$TAUW" ]; then
+    [[ "$TAUW" =~ ^[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$ ]] || fail 2 "--isat-tau-width - число (с)"
+    if [[ "$TAUW" =~ ^0+([.]0+)?([eE].*)?$ ]]; then fail 2 "--isat-tau-width > 0"; fi
+    [ "$HOTCHEM" = on ] || fail 2 "--frozen и --isat-tau-width вместе: без химии окна ISAT нет"
+  fi
   [ "$COMB" = EDC ] || fail 2 "--calib v3: только EDC (T7)"
 else
   [ -z "$V3_KEYS" ] || fail 2 "ключи${V3_KEYS} - только с --calib v3"
@@ -154,7 +171,11 @@ if [ "$CALIB" = v3 ] && [ "$INIT" = fdab ]; then INIT=map; INIT_CASE=$FDAB_CASE;
 POLL_S="${CALIB_STOP_POLL_S:-20}"
 for v in COLD HOT WRITE KEEP NP STOP_AT POLL_S; do [[ "${!v}" =~ ^[0-9]+$ ]] || fail 2 "$v - целое"; done
 [ "$NP" -ge 1 ] && [ "$WRITE" -ge 1 ] && [ "$HOT" -ge 1 ] || fail 2 "--np, --write, --hot >= 1"
-if [ -z "$NAME" ] && [ "$CALIB" = v3 ]; then NAME="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_${CHEM}_EDC${EDCV: -2}"; fi
+if [ -z "$NAME" ] && [ "$CALIB" = v3 ]; then
+  NAME="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_${CHEM}_EDC${EDCV: -2}"
+  if [ -n "$TAUW" ]; then NAME="${NAME}_tw$TAUW"; fi
+  if [ "$HOTCHEM" = off ]; then NAME="${NAME}_frz"; fi
+fi
 if [ -z "$NAME" ]; then
   if [ "$V1" = 1 ] && [ "$MESH$CHEM$COMB$INIT" = "m1tdacEDCcold" ]; then NAME="SandiaD_C1_$C1"
   else NAME="SandiaD_C1_${C1}_${MESH}_${CHEM}_${COMB}"; fi
@@ -291,6 +312,13 @@ if [ "$CHEM" = tight ]; then
   for sp in $TIGHT_EXTRA_SPECIES; do case " $GOT_ISET " in *" $sp "*) ;; *) fail 23 "$sp нет в initialSet";; esac; done
 fi
 GOT_TOL="$(fd_get "$CH_F" tabulation.tolerance)"
+if [ -n "$TAUW" ]; then   # полуширина EOA ISAT вдоль tau* = tolerance × scaleFactor.deltaT (chemPointISAT.C l.286-310, v2512)
+  GOT_TAUSF=$(python3 -c 'import sys; print("%.6g" % (float(sys.argv[1]) / float(sys.argv[2])))' "$TAUW" "$GOT_TOL") \
+    || fail 23 "scaleFactor.deltaT не посчитан (tolerance '$GOT_TOL')"
+  fd_set "$CH_F" tabulation.scaleFactor.deltaT "$GOT_TAUSF" || fail 23 "tabulation.scaleFactor.deltaT"
+  GOT_TAU=$(fd_get "$CH_F" tabulation.scaleFactor.deltaT || true)
+  num_eq "$GOT_TAU" "$GOT_TAUSF" || fail 23 "scaleFactor.deltaT прочитан обратно как '$GOT_TAU', ожидалось $GOT_TAUSF"
+fi
 
 # --------------------------------------------------------------------------- сетка (коды 24, 25)
 BM_F="$D/system/blockMeshDict"
@@ -387,8 +415,9 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
   V3ARGS=(--case "$D" --mesh "$MESH" --pilot "$PILOT" --coflow "$COFLOW" --tnf-dir "$COMB_DIR/calib_aws/tnf_data"
           --out "$D/_v3_setup.json")
   [ "$TT" = LS ] && V3ARGS+=(--low-re)
-  [ "$TT" = kEP ] && V3ARGS+=(--pope)
-  python3 "$HERE/sandiaD_inlet.py" "${V3ARGS[@]}" > /dev/null || fail 21 "постановка v3 (sandiaD_inlet.py)"
+  INLET_PY=sandiaD_inlet.py
+  if [ "$TT" = kEP ]; then V3ARGS+=(--pope); INLET_PY=sandiaD_pope.py; fi   # запись Pope по v2512 (sandiaD_pope.py)
+  python3 "$HERE/$INLET_PY" "${V3ARGS[@]}" > /dev/null || fail 21 "постановка v3 ($INLET_PY)"
   : > "$D/_v3_readback.tsv"
   rb() {   # $1 - файл от кейса, $2 - запись, $3 - ожидание (без пробелов); второй способ к записанному sandiaD_inlet.py
     local got; got=$(fd_get "$D/$1" "$2" || true)
@@ -396,6 +425,15 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
     [ "$(printf '%s' "$got" | tr -d ' ')" = "$(printf '%s' "$3" | tr -d ' ')" ] \
       || fail 21 "$1 $2: прочитано '$got', ожидалось '$3'"
   }
+  rbn() {  # то же числом: foamDictionary пишет 2e-3 как 0.002 (rb сравнивает строки); $4 - код (21 по умолчанию)
+    local got; got=$(fd_get "$D/$1" "$2" || true)
+    printf '%s\t%s\t%s\n' "$1" "$2" "$got" >> "$D/_v3_readback.tsv"
+    num_eq "$got" "$3" || fail "${4:-21}" "$1 $2: прочитано '$got', ожидалось $3"
+  }
+  rbn constant/chemistryProperties tabulation.tolerance "$GOT_TOL" 23
+  rbn constant/chemistryProperties tabulation.scaleFactor.deltaT "${GOT_TAUSF:-1}" 23
+  rbn constant/chemistryProperties tabulation.scaleFactor.Temperature 10000 23
+  [ -n "$GOT_TAU" ] || GOT_TAU=$(fd_get "$CH_F" tabulation.scaleFactor.deltaT || true)
   rb 0.orig/U boundaryField.inletCH4.type fixedProfile
   rb 0.orig/k boundaryField.inletCH4.type fixedProfile
   if [ "$PILOT" = tud ]; then rb 0.orig/U boundaryField.inletPilot.type fixedProfile; rb 0.orig/k boundaryField.inletPilot.type fixedProfile
@@ -408,7 +446,16 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
     rb 0.orig/G "boundaryField.$p.type" MarshakRadiationFixedTemperature; rb 0.orig/G "boundaryField.$p.Trad" "uniform 291"
   done
   for sp in O2 N2; do rb constant/radiationProperties "greyMeanAbsorptionEmissionCoeffs.$sp.hiTcoeffs" "(0 0 0 0 0 0)"; done
-  if [ "$TT" = kEP ]; then rb constant/fvOptions popeCorrection.type scalarCodedSource
+  if [ "$TT" = kEP ]; then
+    rb constant/fvOptions popeCorrection.type scalarCodedSource
+    # записи CodedSource::read v2512 (CodedFvSource.C l.166-201); второй способ - sandiaD_pope.pope_missing
+    PK=" $(foamDictionary "$D/constant/fvOptions" -entry popeCorrection -keywords 2>/dev/null | tr '\n' ' ') "
+    for k in name fields codeCorrect codeConstrain codeAddSupRho; do
+      case "$PK" in
+        *" $k "*) printf '%s\t%s\t%s\n' constant/fvOptions "popeCorrection.$k" present >> "$D/_v3_readback.tsv";;
+        *) fail 21 "fvOptions popeCorrection: нет записи $k (v2512 CodedFvSource.C l.166-201)";;
+      esac
+    done
   else ! grep -q popeCorrection "$D/constant/fvOptions" || fail 21 "popeCorrection в fvOptions без --turb kEpsilonPope"; fi
   if [ "$TT" = LS ]; then
     for p in wallTube wallOutside; do
@@ -420,6 +467,14 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
   GOT_MAXDT=$(fd_get "$D/system/fvSolution" PIMPLE.maxDeltaT || true)
   num_eq "$GOT_MAXDT" "$MAXDT" || fail 21 "PIMPLE.maxDeltaT прочитан обратно как '$GOT_MAXDT', ожидалось $MAXDT"
   printf '%s\t%s\t%s\n' system/fvSolution PIMPLE.maxDeltaT "$GOT_MAXDT" >> "$D/_v3_readback.tsv"
+  if [ "$DIAG" = 1 ]; then      # --diag: min/max и место полей каждую итерацию в журнале решателя (числа счёта те же)
+    foamDictionary "$D/system/controlDict" -entry functions -add '{}' > /dev/null 2>&1 || fail 27 "controlDict functions"
+    foamDictionary "$D/system/controlDict" -entry functions.v3minmax -add '{ type fieldMinMax; libs (fieldFunctionObjects); fields (T U p k epsilon Qdot); location yes; mode magnitude; writeControl timeStep; writeInterval 1; }' \
+      > /dev/null || fail 27 "controlDict functions.v3minmax"
+    rb system/controlDict functions.v3minmax.type fieldMinMax
+    rb system/controlDict functions.v3minmax.location yes
+    rb system/controlDict functions.v3minmax.writeInterval 1
+  fi
 fi
 if [ "$NP" -gt 1 ]; then
   cat > "$D/system/decomposeParDict" <<EOF
@@ -542,11 +597,15 @@ if "$CALIB" == "v3":            # схема 2: факторы v3 и их чте
     v["schema"], v["mode"] = "sandiaD_variant/2", "v3"
     v["requested"].update({"init": "$REQ_INIT", "calib": "v3", "turb": "$TURB", "RASModel": "$RASM", "edc": "$EDCV",
                            "coflow": "$COFLOW", "pilot": "$PILOT", "max_dt": float("$MAXDT"),
-                           "map_time": int("$MAP_TIME") if "$MAP_TIME" else None})
+                           "map_time": int("$MAP_TIME") if "$MAP_TIME" else None,
+                           "isat_tau_width_s": float("$TAUW") if "$TAUW" else None, "hot_chemistry": "$HOTCHEM",
+                           "diag": bool($DIAG)})
     v["init_fields"]["source_time"] = int("$T_START") if "$INIT" in ("case", "map") else None
     s3 = json.load(open(os.path.join(d, "_v3_setup.json")))
     rb = [ln.rstrip("\n").split("\t") for ln in open(os.path.join(d, "_v3_readback.tsv")) if ln.strip()]
     v["readback"].update({"RASModel": "$RASM", "EDC_version": "$COMB_COEF", "maxDeltaT": float("$GOT_MAXDT"),
+                          "isat_scaleFactor_deltaT": float("$GOT_TAU") if "$GOT_TAU" else None,
+                          "tabulation_tolerance": float("$GOT_TOL"),
                           "foamDictionary": [{"file": a, "entry": b, "value": c} for a, b, c in rb],
                           "setup": s3.get("readback_0orig")})
     v["inlet"] = {k: s3.get(k) for k in ("source", "pilot", "coflow", "coflow_values", "pilot_NO", "means_m_s",
@@ -612,8 +671,9 @@ if [ "$INIT" = cold ]; then
 fi
 if [ "$STOPPED" = 0 ]; then
   phase hot
-  fd_set "$CD_F" endTime "$T_END"; fd_set constant/chemistryProperties chemistry on
-  [ "$(fd_get constant/chemistryProperties chemistry)" = on ] || fail 30 "химия не включилась"
+  fd_set "$CD_F" endTime "$T_END"; fd_set constant/chemistryProperties chemistry "$HOTCHEM"
+  [ "$(fd_get constant/chemistryProperties chemistry)" = "$HOTCHEM" ] \
+    || fail 30 "$([ "$HOTCHEM" = on ] && echo "химия не включилась" || echo "химия не выключилась (--frozen)")"
   solve log.reactingFoam || fail 30 "reactingFoam с химией"
   grep -q "^End" log.reactingFoam || fail 30 "журнал решателя без End"
   after_solve
@@ -657,6 +717,10 @@ if calib == "v3":     # поправка Pope печатает строку на
     v["run"]["pope_lines_in_log"] = len(re.findall(r"^popeCorrection: ", log, flags=re.M))
     mm = re.search(r"Selecting RAS turbulence model\s+(\w+)", log)
     v["run"]["RASModel_in_log"] = mm.group(1) if mm else None
+    cp = os.path.join(d, "constant", "chemistryProperties")       # --frozen: второй способ к проверке до счёта (код 30)
+    mc = re.search(r"(?m)^\s*chemistry\s+(on|off)\s*;", re.sub(r"//[^\n]*", "", open(cp).read())) if os.path.exists(cp) else None
+    v["run"]["hot_chemistry_dict"] = mc.group(1) if mc else None
+    v["run"]["pope_nan"] = bool(re.search(r"^popeCorrection: .*max\|S\|\s+-?nan", log, flags=re.M | re.I))
 json.dump(v, open(p, "w"), ensure_ascii=False, indent=1)
 PY
 }

@@ -40,7 +40,10 @@ container_setup сверяет их с клоном ветки (как у пак
 при решении отбора go и с решением владельца по вопросу 3 - --wedge-decision exclude|keep, иначе отказ); ставки -
 вердикт v2 21fe (v3_timing: медиана - ожидание, максимум - планирование), сроки - планирование × 1,2; plan - по
 регионам США (plan_us). План v3, по которому уже есть итог сверки, не пересобирается
-(--force-calib-v3).
+(--force-calib-v3). Проба 2 (после срыва c5d5) - jobs_calib_v3_probe2.json (--only calib_v3_probe2): ставка - сводка
+calib_aws/20261206T223201Z-c5d5/c5d5_summary.json (нет сводки - отказ «сводки c5d5 нет»), ворота и правило волны A -
+sandiaD_probe_digest.py; jobs_calib_v3_probe.json - запись прогона c5d5, не пересобирается (--force-calib-v3). Пробы
+v3 - только явным --only.
 AWS не вызывается. Запуск: python make_jobs_l123.py [--smoke-dir <папка кейсов обкатки>] [--only l1_probe,l1]
 [--inputs l1_inputs_KV-3_from_parts.json] [--l1-shards 25] [--gate-verdict <вердикт v2>] [--force-calib-v2]
 [--only calib_v3b --screen <итог отбора> --wedge-decision exclude|keep] [--force-calib-v3]
@@ -1129,6 +1132,28 @@ def v3_wave_b_forecast(tm, cells, b6=True, b4=True):
     return out
 
 
+def _v3_setup_roles():
+    """--setup-only волны 0: 12 вариантов A и 4 типа B (B5 - map: с записи 5000 fdab)"""
+    fd = "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44"
+    setups = [(r, _chain_args(t, c, m, e, cf, pl, "") + " --init fdab") for r, t, c, m, e, cf, pl, _tag, _w in V3_A]
+    setups += [("B5type", "--turb kEpsilon --c1 1.52 --mesh m4g --init map:" + fd + ":5000"),
+               ("Btight", "--turb kEpsilon --c1 1.52 --mesh m3g --chem tight --init fdab"),
+               ("B6LS", "--turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v1981 --init fdab"),
+               ("B6kEP", "--turb kEpsilonPope --c1 1.52 --mesh m3g --edc v1981 --init fdab")]
+    return setups
+
+
+def _v3_setup_subshell(setups):
+    """фоновая подоболочка: --setup-only по очереди (1 ядро), коды - setup/_codes.txt, итог - 51 при любом сбое"""
+    sub = ["( RS=0"]
+    for role, args in setups:
+        sub.append(f"  bash $S --calib v3 {args} --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_{role} "
+                   f"> \"$GTU_OUT/setup/{role}.log\" 2>&1; r=$?; echo \"{role} $r\" >> \"$GTU_OUT/setup/_codes.txt\"; "
+                   "[ $r -eq 0 ] || RS=51")
+    sub.append("  exit $RS ) & PS=$!")
+    return sub
+
+
 def pkg_calib_v3_probe():
     """Волна 0 (проект v3): одна машина, предел 1,5 ч - P1-P4 (m3g, tdac 400 итераций: kEpsilon 1,52, LaunderSharmaKE,
     realizableKE, kEpsilon + поправка Pope - компиляция coded fvOption), P5 (tight 50 итераций - цена на m3g) и --setup-only
@@ -1136,23 +1161,11 @@ def pkg_calib_v3_probe():
     tm, cells = v3_timing(), v3_cells()
     mm = 90
     avail = mm - SETUP_MIN - UPLOAD_MIN - V2_POST_MIN
-    fd = "routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44"
     lines = [ROOT_ENV, f"DL=$(( $(date +%s) + {int(avail * 60)} ))   # мягкий срок: сторож {mm} мин - установка "
                        f"{SETUP_MIN:g} - выгрузка {UPLOAD_MIN:g} - сборка/выборка {V2_POST_MIN:g}",
              "C=routes/gtu/combustor/cfd/calib_v3_chain.sh", "S=routes/gtu/combustor/cfd/calib_sandiaD.sh",
              f"T={FDAB_TEMPLATE}", "mkdir -p \"$GTU_OUT/setup\""]
-    setups = [(r, _chain_args(t, c, m, e, cf, pl, "") + " --init fdab") for r, t, c, m, e, cf, pl, _tag, _w in V3_A]
-    setups += [("B5type", "--turb kEpsilon --c1 1.52 --mesh m4g --init map:" + fd + ":5000"),
-               ("Btight", "--turb kEpsilon --c1 1.52 --mesh m3g --chem tight --init fdab"),
-               ("B6LS", "--turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v1981 --init fdab"),
-               ("B6kEP", "--turb kEpsilonPope --c1 1.52 --mesh m3g --edc v1981 --init fdab")]
-    sub = ["( RS=0"]
-    for role, args in setups:
-        sub.append(f"  bash $S --calib v3 {args} --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_{role} "
-                   f"> \"$GTU_OUT/setup/{role}.log\" 2>&1; r=$?; echo \"{role} $r\" >> \"$GTU_OUT/setup/_codes.txt\"; "
-                   "[ $r -eq 0 ] || RS=51")
-    sub.append("  exit $RS ) & PS=$!")
-    lines += sub
+    lines += _v3_setup_subshell(_v3_setup_roles())
     probes = [("P1", "kEpsilon", 1.52), ("P2", "LaunderSharmaKE", 1.52), ("P3", "realizableKE", None),
               ("P4", "kEpsilonPope", 1.52)]
     np_a, np_t = 12, 16
@@ -1197,6 +1210,147 @@ def pkg_calib_v3_probe():
         defaults=dict(instance_type="c7a.16xlarge", fallback_types=list(V2_FALLBACK), image="al2023", disk_gb=30,
                       max_min=mm, container=IMG, container_setup=CSETUP),
         jobs=[job], acceptance=acceptance, estimate=est)
+
+
+# ---------------------------------------------------------------------------- проба 2 (README камеры, «Проба 2»)
+C5D5_SUMMARY_REL = "routes/gtu/combustor/calib_aws/20261206T223201Z-c5d5/c5d5_summary.json"
+C5D5_SUMMARY = os.path.join(REPO, C5D5_SUMMARY_REL)
+NO_C5D5 = ("сводки c5d5 нет ({}): ставка пробы 2 и волны A - из неё (агрегаты по журналам AWS пишет сессия с "
+           "журналами); пакет не собирается")
+V3_PROBE2 = dict(max_min=120, post_min=8, hot=420, hot_frozen=1000, hot_pope=20, write=50, keep=3, case_setup_min=3)
+V3_PROBE2_TAU_W = "6e-6"
+# id, изменение против P1 c5d5 (одно), ключ цепочки, np, итераций (ключ V3_PROBE2), проверяемый механизм
+V3_PROBE2_CASES = (
+    ("Q0", "нет (повтор P1; fieldMinMax чисел не меняет)", "", 12, "hot", "детерминизм; где и что срывается первым"),
+    ("Q1", "--max-dt 1e-4 (значение v2, отказ от T6)", "--max-dt 1e-4", 12, "hot",
+     "потолок шага LTS в крупных ячейках: спутный поток, дальнее поле, хвост z > 0,5 м вне отображения"),
+    ("Q2", "--mesh m2p", "--mesh m2p", 12, "hot", "разрешение ближнего поля и отношение сеток при отображении"),
+    ("Q3", f"--isat-tau-width {V3_PROBE2_TAU_W} (tabulation.scaleFactor.deltaT 2e-3)",
+     f"--isat-tau-width {V3_PROBE2_TAU_W}", 20, "hot", "слепота ISAT к tau* EDC (химия, ранг 1, C1)"),
+    ("Q4", "--frozen: chemistry off в фазе с химией", "--frozen", 2, "hot_frozen",
+     "нужна ли химия вообще - против чистого переходного процесса потока от отображённого старта"),
+    ("Q5", "--turb kEpsilonPope с исправленной записью (codeCorrect, codeConstrain)", "--turb kEpsilonPope", 2,
+     "hot_pope", "coded fvOption собирается и работает на v2512"))
+V3_PROBE2_SETUP_NEW = (   # три новых ключа (и окно ISAT на tight - волна B держит то же окно 6e-6 с)
+    ("N_tw", f"--turb kEpsilon --c1 1.52 --mesh m3g --init fdab --isat-tau-width {V3_PROBE2_TAU_W}"),
+    ("N_tw_tight", f"--turb kEpsilon --c1 1.52 --mesh m3g --chem tight --init fdab --isat-tau-width {V3_PROBE2_TAU_W}"),
+    ("N_frz", "--turb kEpsilon --c1 1.52 --mesh m3g --init fdab --frozen"),
+    ("N_diag", "--turb kEpsilon --c1 1.52 --mesh m3g --init fdab --diag"))
+
+
+def c5d5_rate(path=None):
+    """ставка P1 c5d5 (kEpsilon 1,52, m3g, tdac, np 12) из сводки: ожидание - среднее по последним 100 итерациям,
+    планирование - вся фаза с химией / n_hot (со стартом); нет файла - SystemExit «сводки c5d5 нет»"""
+    path = path or C5D5_SUMMARY
+    if not os.path.exists(path):
+        raise SystemExit(NO_C5D5.format(os.path.relpath(path, REPO)))
+    d = json.load(open(path, encoding="utf-8"))
+    if d.get("schema") != "c5d5_summary/1":
+        raise SystemExit(f"{os.path.relpath(path, REPO)}: схема {d.get('schema')!r}, нужна c5d5_summary/1")
+    v = {x["id"]: x for x in d["variants"]}
+    p1 = v["P1"]
+    if (p1.get("np"), p1.get("chem"), p1.get("turb")) != (12, "tdac", "kEpsilon"):
+        raise SystemExit("сводка c5d5: P1 не kEpsilon / tdac / np 12")
+    hot_s = (p1.get("status") or {}).get("phases_s", {}).get("hot")
+    return dict(file=os.path.relpath(path, REPO), sha256=sha256_file(path), case=p1["case"], np=p1["np"],
+                s_per_iter=dict(expected=p1["s_per_iter_mean_last100"], planning=hot_s / p1["n_hot"]),
+                n_hot=p1["n_hot"], hot_phase_s=hot_s, collapse_iter=p1["collapse_iter"], fatal_iter=p1["fatal_iter"],
+                fatal_rank=p1["fatal_rank"], cores_busy_total=p1.get("cores_busy_total"),
+                collapse={k: dict(collapse_iter=x.get("collapse_iter"), fatal_iter=x.get("fatal_iter"),
+                                  fatal_rank=x.get("fatal_rank"), n_hot=x.get("n_hot"),
+                                  exit_code=(x.get("status") or {}).get("exit_code"))
+                          for k, x in sorted(v.items())},
+                fields=["variants[P1].s_per_iter_mean_last100", "variants[P1].status.phases_s.hot",
+                        "variants[P1].n_hot", "variants[*].collapse_iter, fatal_iter, fatal_rank"],
+                note="замер с 64 занятыми ядрами по сводке (cores_busy_total); P4 упал на 3-й с, P3 - на 1244-й, P2 - "
+                     "на 1460-й - фактическая загрузка на части окна ниже; планирование - вся фаза с химией / n_hot")
+
+
+def pkg_calib_v3_probe2(summary=None):
+    """Проба 2 камеры (README, «Калибровка v3», «Проба 2»): одна машина, сторож 120 мин - Q0-Q5 из одного горячего
+    старта fdab, у всех --diag; ворота и правило волны A - sandiaD_probe_digest.py (записаны до прогона); фоновый
+    --setup-only вариантов A, типов B и трёх новых ключей. Ставка - сводка c5d5 (P1)."""
+    import sandiaD_probe_digest as D
+    rate = c5d5_rate(summary)
+    cells = v3_cells()
+    P = V3_PROBE2
+    mm = P["max_min"]
+    avail_min = mm - SETUP_MIN - UPLOAD_MIN - P["post_min"]
+    dl_s = int(avail_min * 60)
+    lines = [ROOT_ENV, f"DL=$(( $(date +%s) + {dl_s} ))   # мягкий срок: сторож {mm} мин - установка {SETUP_MIN:g} - "
+                       f"выгрузка {UPLOAD_MIN:g} - сборка/выборка {P['post_min']:g} (21fe: reconstructPar и sample <= 2 с)",
+             "C=routes/gtu/combustor/cfd/calib_v3_chain.sh", "S=routes/gtu/combustor/cfd/calib_sandiaD.sh",
+             f"T={FDAB_TEMPLATE}", "mkdir -p \"$GTU_OUT/setup\""]
+    setups = _v3_setup_roles() + list(V3_PROBE2_SETUP_NEW)
+    lines += _v3_setup_subshell(setups)
+    cases, sp = [], rate["s_per_iter"]
+    for i, (q, change, flag, np_, hot_key, why) in enumerate(V3_PROBE2_CASES, 1):
+        turb = "kEpsilonPope" if flag == "--turb kEpsilonPope" else "kEpsilon"
+        mesh = "m2p" if flag == "--mesh m2p" else "m3g"
+        tag = q.lower()
+        extra = "" if flag in ("", "--turb kEpsilonPope", "--mesh m2p") else " " + flag
+        hot = P[hot_key]
+        lines.append(f"bash $C {_chain_args(turb, 1.52, mesh, 'v2005', 'tnf', 'tud', tag)}{extra} --np {np_} "
+                     f"--stages tdac --init fdab --hot-a {hot} --write-a {P['write']} --keep {P['keep']} --diag "
+                     f"--deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_{q}.log\" 2>&1 & P{i}=$!")
+        if q in ("Q0", "Q1"):           # та же химия tdac: EDC интегрирует по tau*, а не по шагу LTS
+            s_it, basis = dict(sp), "замер P1 c5d5 (np 12, m3g)"
+        elif q == "Q2":
+            s_it = {e: x * cells["m2p"] / cells["m3g"] for e, x in sp.items()}
+            basis = "оценка: P1 c5d5 × ячейки m2p / m3g"
+        elif q == "Q3":
+            s_it = dict(expected=1.5 * sp["expected"] * 12 / np_, planning=4.0 * sp["planning"] * 12 / np_)
+            basis = "оценка: P1 c5d5 × 12/20 × 1,5-4 (догадка плана: maxNLeafs заполняется быстрее); при ×3 и выше - " \
+                    "INCONCLUSIVE"
+        elif q == "Q4":
+            s_it, basis = dict(expected=2.0, planning=4.0), "оценка: 2-4 с/итерацию на np 2 (догадка плана)"
+        else:
+            s_it = {e: x * 12 / np_ for e, x in sp.items()}
+            basis = "оценка: P1 c5d5 × 12/2 (линейно; химия та же, плюс поправка Pope)"
+        solve_s = dl_s - P["case_setup_min"] * 60
+        win = {e: int(solve_s / x) for e, x in s_it.items()}        # итераций в окне до мягкого срока
+        cases.append(dict(id=q, case=v3_name(turb, 1.52, mesh, "tdac", "v2005", tag), change=change, np=np_, hot_iters=hot,
+                          end_time=5000 + hot, mechanism=why, s_per_iter=s_it, s_per_iter_basis=basis,
+                          iterations_window=win, iterations_fit={e: min(hot, w) for e, w in win.items()},
+                          estimate=q not in ("Q0", "Q1")))
+    n = len(V3_PROBE2_CASES)
+    lines.append("RC=0; " + "; ".join(f"wait $P{i}; R{i}=$?; [ $R{i} -eq 0 ] || RC=$R{i}" for i in range(1, n + 1))
+                 + "; wait $PS; RS=$?; [ $RS -eq 0 ] || RC=$RS")
+    lines.append("printf '{\"probe\": \"v3-probe2\", \"codes\": [%s], \"setup_code\": %s}\\n' \""
+                 + ",".join(f"$R{i}" for i in range(1, n + 1)) + "\" \"$RS\" > \"$GTU_OUT/_part.json\"")
+    lines.append("python3 routes/gtu/combustor/sandiaD_probe_digest.py --run-dir \"$GTU_OUT\" --out "
+                 "\"$GTU_OUT/probe2_results.json\" > \"$GTU_OUT/_digest.log\" 2>&1 || true   # разбор - только агрегаты")
+    lines.append("exit $RC")
+    job = dict(name="calib-sandiaD-v3-probe2", max_min=mm, command="\n".join(lines))
+    cores = sum(c["np"] for c in cases) + 1
+    np12 = [c for c in cases if c["np"] == 12 and c["id"] in ("Q0", "Q1")]
+    mh = mm / 60.0
+    gb = 0.5
+    est = dict(machine_hours=dict(expected=mh, planning=mh, watchdog_cap=mh), outputs_gb=gb,
+               usd=money(mh, gb, 30), usd_planning_hours=money(mh, gb, 30)["total_planning"],
+               cores=dict(cases={c["id"]: c["np"] for c in cases}, setup=1, total=cores, vcpu=VCPU),
+               deadline_offset_s=dl_s, case_setup_min=P["case_setup_min"],
+               solve_window_s=dl_s - P["case_setup_min"] * 60,
+               fits_400_np12={e: all(c["iterations_window"][e] >= 400 for c in np12) for e in ("expected", "planning")},
+               cases=cases, rate=rate,
+               note="машино-часы - весь сторож; ставка Q0 и Q1 - замер P1 c5d5, Q2-Q5 - оценка (s_per_iter_basis); "
+                    "доживание до 300-400 итераций не доказывает устойчивость на 8000; доллары - оценка")
+    return dict(
+        _comment=("Проба 2 калибровки v3 Sandia D (README камеры, «Калибровка v3», «Проба 2»): Q0-Q5 из горячего старта "
+                  "fdab после срыва c5d5. Разбор - sandiaD_probe_digest.py --run-dir <прогон> -> probe2_results.json "
+                  "(ворота gates и правило волны A wave_a_fix). Сгенерировано make_jobs_l123.py --only calib_v3_probe2."),
+        stage="v3-probe2",
+        defaults=dict(instance_type="c7a.16xlarge", fallback_types=list(V2_FALLBACK), image="al2023", disk_gb=30,
+                      max_min=mm, container=IMG, container_setup=CSETUP),
+        jobs=[job], gates=D.GATES, acceptance=D.acceptance(),
+        plan=dict(design="проба 2 (план пробы 2, разделы 0-1): по одному изменению против P1 c5d5 в каждом варианте",
+                  common="--stages tdac --init fdab --c1 1.52 --edc v2005 --diag --write-a "
+                         f"{P['write']} --keep {P['keep']} --deadline $DL --share-a 100 --template $T",
+                  cases=[dict(id=c["id"], case=c["case"], change=c["change"], np=c["np"], hot_iters=c["hot_iters"],
+                              mechanism=c["mechanism"]) for c in cases],
+                  setup_only=[r for r, _ in setups], c5d5_record="routes/gtu/combustor/jobs_calib_v3_probe.json "
+                                                                   "(не пересобирается)"),
+        estimate=est)
 
 
 def pkg_calib_v3a(wedge=None):
@@ -1473,20 +1627,23 @@ def calib_v2_bound_verdicts():
 
 
 PKG_FILES = dict(calib="jobs_calib.json", calib_v2="jobs_calib_v2.json", calib_v2_probe="jobs_calib_v2_probe.json",
-                 calib_v3_probe="jobs_calib_v3_probe.json", calib_v3a="jobs_calib_v3a.json", calib_v3b="jobs_calib_v3b.json",
+                 calib_v3_probe="jobs_calib_v3_probe.json", calib_v3_probe2="jobs_calib_v3_probe2.json",
+                 calib_v3a="jobs_calib_v3a.json", calib_v3b="jobs_calib_v3b.json",
                  l1_probe="jobs_l1_probe.json",
                  l1="jobs_l1.json", l2="jobs_l2.json", l3="jobs_l3.json")
-# пакеты v3 - plan по регионам США (plan_us); волна B - только явно (--only calib_v3b --screen ...)
-V3_PKGS = ("calib_v3_probe", "calib_v3a", "calib_v3b")
-DEFAULT_ONLY = tuple(k for k in PKG_FILES if k != "calib_v3b")
+# пакеты v3 - plan по регионам США (plan_us); волна B - только явно (--only calib_v3b --screen ...); пробы - только явно:
+# jobs_calib_v3_probe.json - запись прогона c5d5 (не пересобирается), jobs_calib_v3_probe2.json - --only calib_v3_probe2
+V3_PKGS = ("calib_v3_probe", "calib_v3_probe2", "calib_v3a", "calib_v3b")
+DEFAULT_ONLY = tuple(k for k in PKG_FILES if k not in ("calib_v3b", "calib_v3_probe", "calib_v3_probe2"))
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--smoke-dir", help="папка кейсов местной обкатки L1 (журналы reactingFoam) - обновить время")
     ap.add_argument("--only", default=",".join(DEFAULT_ONLY),
-                    help="какие пакеты собрать заново (calib,calib_v2,calib_v2_probe,calib_v3_probe,calib_v3a,calib_v3b,"
-                         "l1_probe,l1,l2,l3; по умолчанию все, кроме calib_v3b); остальные в сводную смету - с диска")
+                    help="какие пакеты собрать заново (calib,calib_v2,calib_v2_probe,calib_v3_probe,calib_v3_probe2,"
+                         "calib_v3a,calib_v3b,l1_probe,l1,l2,l3; по умолчанию все, кроме calib_v3b и проб v3 - их "
+                         "только явно); остальные в сводную смету - с диска")
     ap.add_argument("--inputs", default=L1_INPUTS, help="входы L1 (prepare_l1.py) - сетки для смет L1 и пробы")
     ap.add_argument("--l1-n", type=int, default=None, help="вариантов L1 (по умолчанию - все во входах)")
     ap.add_argument("--l1-shards", type=int, default=25, help="частей L1 (README: 25)")
@@ -1523,6 +1680,9 @@ def main(argv=None):
             if bound:
                 ap.error(f"{PKG_FILES[k]} - план, по которому уже есть итог сверки ({', '.join(bound)}): пересборка "
                          "поменяет его sha256 - итог станет негоден; пересобрать всё же - --force-calib-v3")
+    if "calib_v3_probe" in only and not a.force_calib_v3 and os.path.exists(C5D5_SUMMARY):
+        ap.error("jobs_calib_v3_probe.json - запись прогона c5d5 (сводка " + C5D5_SUMMARY_REL + "): не пересобирается; "
+                 "проба 2 - --only calib_v3_probe2; пересобрать всё же - --force-calib-v3")
     if "calib_v3b" in only and not a.screen:
         ap.error("calib_v3b строится из итога отбора волны A: --screen calib_aws/<прогон>/sandiaD_screen_results.json")
     if "calib_v3b" in only and not a.wedge_decision:
@@ -1570,6 +1730,8 @@ def main(argv=None):
         pk["calib_v2_probe"] = pkg_calib_v2_probe()
     if "calib_v3_probe" in only:
         pk["calib_v3_probe"] = pkg_calib_v3_probe()
+    if "calib_v3_probe2" in only:
+        pk["calib_v3_probe2"] = pkg_calib_v3_probe2()
     if "calib_v3a" in only:
         pk["calib_v3a"] = pkg_calib_v3a(a.wedge_decision)
     if "calib_v3b" in only:

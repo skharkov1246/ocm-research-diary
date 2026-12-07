@@ -12,6 +12,8 @@
 #   --turb kEpsilon|kEpsilonPope|LaunderSharmaKE|realizableKE (у realizableKE без --c1); --edc v2005|v1981;
 #   --coflow tnf|v2, --pilot tud|bulk, --max-dt X - как calib_sandiaD.sh; --tag T - хвост имени кейса (_T, [a-z0-9])
 #   --init fdab|map:DIR:TIME|case:DIR - начальные поля ступени tdac (как calib_sandiaD.sh)
+#   --isat-tau-width W, --frozen, --diag - как calib_sandiaD.sh (обеим ступеням; вместе --isat-tau-width и --frozen -
+#   код 2); имя кейса - по --tag (проба 2: q0..q5), хвостов _tw/_frz в нём нет
 #   --dry-run: только напечатать вызовы calib_sandiaD.sh
 # Код выхода: 0 - все ступени с кодом 0; иначе код первой упавшей ступени (40 - tight не запущен).
 # Итог - $OUT/_chain_<кейс tdac>.json.
@@ -19,7 +21,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TURB=kEpsilon; C1=""; MESH=m3g; EDC=v2005; COFLOW=tnf; PILOT=tud; MAXDT=3e-4; TAG=""
 NP=1; STAGES=tdac; INIT=fdab; HA=8000; HB=1500; WA=500; WB=100; KEEP=5
-DEADLINE=0; SHARE_A=50; OUT="${GTU_OUT:-/tmp/sandia}"; DRY=0; EXTRA=()
+DEADLINE=0; SHARE_A=50; OUT="${GTU_OUT:-/tmp/sandia}"; DRY=0; EXTRA=(); TAUW=""; FROZEN=0; DIAG=0
 die() { echo "[calib_v3_chain] $1" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -43,6 +45,9 @@ while [ $# -gt 0 ]; do
     --share-a) SHARE_A="$2"; shift 2;;
     --out) OUT="$2"; shift 2;;
     --template) EXTRA+=(--template "$2"); shift 2;;
+    --isat-tau-width) TAUW="$2"; shift 2;;
+    --frozen) FROZEN=1; shift;;
+    --diag) DIAG=1; shift;;
     --dry-run) DRY=1; shift;;
     *) die "неизвестный ключ $1";;
   esac
@@ -60,12 +65,19 @@ case "$INIT" in fdab|map:?*:?*|case:?*) ;; *) die "--init fdab|map:DIR:TIME|case
 [ -z "$TAG" ] || [[ "$TAG" =~ ^[a-z0-9]+$ ]] || die "--tag: [a-z0-9]"
 for v in NP HA HB WA WB KEEP DEADLINE SHARE_A; do [[ "${!v}" =~ ^[0-9]+$ ]] || die "$v - целое"; done
 [ "$SHARE_A" -ge 1 ] && [ "$SHARE_A" -le 100 ] || die "--share-a 1..100"
+if [ -n "$TAUW" ]; then
+  [[ "$TAUW" =~ ^[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$ ]] || die "--isat-tau-width - число (с)"
+  [ "$FROZEN" = 0 ] || die "--frozen и --isat-tau-width вместе: без химии окна ISAT нет"
+fi
 SUF=""; [ -n "$TAG" ] && SUF="_$TAG"
 NAME_A="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_tdac_EDC${EDC: -2}${SUF}"
 NAME_B="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_tight_EDC${EDC: -2}${SUF}"
 CS="$HERE/calib_sandiaD.sh"
 COMMON=(--calib v3 --turb "$TURB" --mesh "$MESH" --edc "$EDC" --coflow "$COFLOW" --pilot "$PILOT" --max-dt "$MAXDT")
 [ -n "$C1" ] && COMMON+=(--c1 "$C1")
+[ -n "$TAUW" ] && COMMON+=(--isat-tau-width "$TAUW")
+[ "$FROZEN" = 1 ] && COMMON+=(--frozen)
+[ "$DIAG" = 1 ] && COMMON+=(--diag)
 T0=$(date +%s)
 [ "$DEADLINE" -gt 0 ] || DEADLINE=$((T0 + 720 * 60))
 run_stage() {   # $1 - срок (эпоха), остальное - ключи calib_sandiaD.sh
