@@ -8,7 +8,7 @@
   python3 fea_mass.py prepare --top50 ../funnel/funnel_l1_top50.json --out cases/fea3d_cases_probe.json
   python3 fea_mass.py prepare --l3-select v33 --out fea3d_cases_l3_v33.json   # отбор уровня 3 (колёса SU2 L3), диски сплошные
   python3 fea_mass.py run --cases <файл случаев> --shards S --shard 0,7 --workers "$NPROC" --out "$GTU_OUT"
-  python3 fea_mass.py merge --cases <файл случаев> --in <папки частей> --out-dir <папка>
+  python3 fea_mass.py merge --cases <файл случаев> --in <папки частей> --out-dir <папка>   # части другим кодом - вердикты заново
   python3 fea_mass.py reverdict --in <fea3d_results*.json.gz или папки частей> [--cases <файл случаев>] --out <файл>   # без ccx
   python3 fea_mass.py select --l1-in <части уровня 1> --kv KV-3 --m 3983 --shards 40 --verdicts <fea3d_verdicts.json> --out-dir <папка>
   python3 fea_mass.py probe            # миниатюра: 2 варианта funnel_l1_top50.json локально
@@ -20,6 +20,10 @@
 деталей на многоядерной машине (режим L3: вариант на машину). K - не параметр счёта (в opts не входит): части с разным K
 сливаются. По умолчанию 1 - вход частот прежний, один на деталь. --conv-nd-max N: у сетки сходимости частоты только ND 0..N
 (сверка первых трёх частот - по общим ND; на fine самые дорогие - комплексные ND), в opts.
+Слияние частей, посчитанных другим кодом (code_sha частей не равен текущему code_sha()): вердикты деталей и вариантов и сводка -
+заново текущим кодом по сохранённым числам ccx (reverdict), в итоге слияния, вердиктах и сводке - code_sha_results, code_sha_now,
+reverdict и смены вердиктов changed; части текущим кодом - итог как прежде. Части, перепись и замер пишут ещё mesh_code_sha -
+отпечаток кода сетки, входа ccx и времени (сборщик задач сверяет его, а не code_sha: правка вердиктов сетки не меняет).
 AWS этот скрипт не вызывает: задачи - jobs_fea_mass.json (make_jobs_fea_mass.py), запуск - routes/gtu/platform/aws/runner.py.
 Режим L3 (prepare --l3-select): варианты отбора уровня 3 итога L2 (make_jobs_l23.l3v3_selection), записи уровня 1 - вход
 файла заданий L2; колесо компрессора строится по аргументам impeller.py ступени из файла заданий L2 (wheel_args - то же колесо,
@@ -28,6 +32,7 @@ AWS этот скрипт не вызывает: задачи - jobs_fea_mass.js
 Все величины, кроме взятых из записей уровня 1 и расчёта ccx, - оценка (geom3d.A, parts3d, post3d.CRIT).
 """
 import argparse
+import ast
 import glob
 import gzip
 import hashlib
@@ -68,6 +73,59 @@ def code_sha():
     h = hashlib.sha256()
     for f in CODE_FILES:
         h.update(open(os.path.join(HERE, f), "rb").read())
+    return h.hexdigest()[:16]
+
+
+# отпечаток кода сетки, входа ccx и времени счёта (mesh_code_sha): перепись сеток, замер сеток и проба - вход сметы
+# make_jobs_fea_mass.py - зависят только от него и входа (файл случаев), а не от критериев и вердиктов. Сетка - geom3d (Gmsh),
+# свойства - materials3d, детали и их поле температур - parts3d, карты ccx и вызов ccx - ccx3d; в fea_mass.py - определения
+# MESH_CODE_DEFS: детали режима L3 (колесо по аргументам L2, сплошной диск), сетка детали, температуры узлов, карты материалов,
+# сборка входов статики и частот (доли, ND, отрезки, сетка сходимости), строки переписи, округление. post3d.py сюда не входит:
+# он читает итоги ccx (.frd, .dat) после счёта, модули сетки его не импортируют. run_part входит целиком (в нём и разбор итогов:
+# правка разбора тоже меняет отпечаток - с запасом). Цепочка вне папки (CHAIN сборщика: impeller.py, materials.json и др.) в
+# отпечаток, как и в code_sha, не входит - её сверяют пины задачи (sha256sum --check в начале задачи)
+MESH_CODE_FILES = ("geom3d.py", "ccx3d.py", "materials3d.py", "parts3d.py")
+MESH_CODE_DEFS = ("DEFAULTS", "WHEEL_BASE_ARGS", "WHEEL_EXTRA_ARGS", "wheel_geom_from_args", "args_fp", "case_parts", "load_cases",
+                  "build_mesh", "temperature_nodes", "part_materials", "_mat_cards", "freq_units", "_freq_split", "run_part",
+                  "_part_job", "run_variants", "_census_job", "_r")
+NO_DEF = "<нет определения>"
+
+
+def _top_defs(src):
+    """текст определений верхнего уровня модуля: функции, классы, присваивания одному имени"""
+    out = {}
+    for node in ast.parse(src).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out[node.name] = ast.get_source_segment(src, node)
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            out[node.targets[0].id] = ast.get_source_segment(src, node)
+    return out
+
+
+def mesh_defs_sha(src):
+    """sha256 текста определений MESH_CODE_DEFS исходника fea_mass.py (нет определения - метка NO_DEF: отпечаток другой)"""
+    d = _top_defs(src)
+    h = hashlib.sha256()
+    for n in MESH_CODE_DEFS:
+        h.update(f"{n}\0{d.get(n, NO_DEF)}\0".encode("utf-8"))
+    return h.hexdigest()
+
+
+def mesh_code_parts(read=None):
+    """составляющие отпечатка: sha256 файлов MESH_CODE_FILES и определений MESH_CODE_DEFS (ключ fea_mass.py#mesh). read(имя) ->
+    bytes - исходник файла этой папки (по умолчанию - с диска; для записи прежнего кода - из истории git)"""
+    read = read or (lambda f: open(os.path.join(HERE, f), "rb").read())
+    out = {f: hashlib.sha256(read(f)).hexdigest() for f in MESH_CODE_FILES}
+    out["fea_mass.py#mesh"] = mesh_defs_sha(read("fea_mass.py").decode("utf-8"))
+    return out
+
+
+def mesh_code_sha(read=None):
+    """отпечаток кода сетки, входа ccx и времени (sha256[:16] составляющих mesh_code_parts); правка критериев и вердиктов
+    (post3d.py, summarize_variant, слияние) его не меняет"""
+    h = hashlib.sha256()
+    for k, v in sorted(mesh_code_parts(read).items()):
+        h.update(f"{k}\0{v}\0".encode("utf-8"))
     return h.hexdigest()[:16]
 
 
@@ -639,7 +697,7 @@ def census(cases_path, level="base", workers=1):
     else:
         rows = [_census_job(jb) for jb in jobs]
     return dict(title="массовая 3D-прочность: перепись сеток (без ccx)", date=DATE, cases=os.path.basename(cases_path),
-                cases_sha256=_sha(cases_path), code_sha=code_sha(), level=level, n_parts=len(rows),
+                cases_sha256=_sha(cases_path), code_sha=code_sha(), mesh_code_sha=mesh_code_sha(), level=level, n_parts=len(rows),
                 n_errors=sum(1 for r in rows if r.get("error")), parts=_r(rows))
 
 
@@ -662,7 +720,8 @@ def run_shards(cases_path, shards, shard_list, out, opts, workers, tag="", freq_
         for k, cs in mine:
             rows = [by_j[c["j"]] for c in cs]
             meta = dict(level=LEVEL_TAG, kv=kv, n=len(cases), shards=shards, shard=k, cases_sha256=_sha(cases_path),
-                        cases_file=os.path.basename(cases_path), code_sha=code_sha(), opts=opts, ccx=C.ccx_version(),
+                        cases_file=os.path.basename(cases_path), code_sha=code_sha(), mesh_code_sha=mesh_code_sha(), opts=opts,
+                        ccx=C.ccx_version(),
                         j=[c["j"] for c in cs], workers=workers, wall_s=wall, host_nproc=os.cpu_count(),
                         **({"freq_split": freq_split, "conv_freq_split": conv_freq_split} if freq_split > 1 or conv_freq_split > 1 else {}))
             p = os.path.join(out, part_name(kv, len(cases), k, shards, tag))
@@ -705,7 +764,7 @@ def merge(cases_path, dirs, tag=""):
         except (OSError, EOFError, ValueError) as e:
             checks["unreadable"].append(dict(file=os.path.basename(p), error=type(e).__name__))
             continue
-        meta = {k: d.get(k) for k in ("level", "n", "shards", "cases_sha256", "code_sha", "opts")}
+        meta = {k: d.get(k) for k in ("level", "n", "shards", "cases_sha256", "code_sha", "opts", "mesh_code_sha")}
         if ref is None:
             ref = meta
         bad = {k: [meta[k], ref[k]] for k in meta if meta[k] != ref[k]}
@@ -781,16 +840,34 @@ def _verdict_blocks(rows):
     return variants, res
 
 
-def verdicts_doc(rows, cases_path, ref):
-    """вердикты для возврата к записям уровня 1 (_verdict_blocks)"""
+def verdicts_doc(rows, cases_path, ref, rv=None):
+    """вердикты для возврата к записям уровня 1 (_verdict_blocks); rv - блок вердиктов заново (_merge_reverdict)"""
     variants, res = _verdict_blocks(rows)
     return dict(title="массовая 3D-прочность: вердикты вариантов уровня 1", date=DATE, cases=os.path.basename(cases_path),
-                cases_sha256=_sha(cases_path), code_sha=ref.get("code_sha"), criteria=Q.CRIT, criteria_basis=Q.CRIT_BASIS,
+                cases_sha256=_sha(cases_path), code_sha=ref.get("code_sha"), **(rv or {}), criteria=Q.CRIT, criteria_basis=Q.CRIT_BASIS,
                 variants=variants, results=res)
+
+
+def _merge_reverdict(rows, ref):
+    """части посчитаны другим кодом (code_sha частей не равен текущему code_sha()): вердикты деталей и вариантов и сводки - заново
+    текущим кодом (reverdict по сохранённым числам ccx), иначе выгрузка уровня 1 (запас при 120 % - текущим post3d) и вердикты
+    частей разошлись бы. Возврат: (строки, блок итога: code_sha_results, code_sha_now, reverdict, вердикты до, смены changed - как
+    у write_reverdict). Части текущим кодом - (строки как есть, None): итог слияния как прежде"""
+    now = code_sha()
+    if ref.get("code_sha") == now:
+        return rows, None
+    from collections import Counter
+    new, ch = reverdict(rows, {r["j"]: ref.get("code_sha") for r in rows})
+    return new, dict(code_sha_results=ref.get("code_sha"), code_sha_now=now, reverdict=True,
+                     verdicts_was=dict(Counter(r.get("verdict") for r in rows)), changed=ch,
+                     reverdict_note="части посчитаны другим кодом: вердикты деталей и вариантов, сводки и выгрузка уровня 1 - текущим "
+                                    "post3d.verdict и summarize_variant по сохранённым числам ccx; code_sha - код расчёта этих чисел")
 
 
 def write_merge(cases_path, dirs, out_dir, sfx="", tag=""):
     rows, ref, checks, by = merge(cases_path, dirs, tag)
+    rows, rv = _merge_reverdict(rows, ref)
+    rv = rv or {}
     os.makedirs(out_dir, exist_ok=True)
     doc, cases = load_cases(cases_path)
     s = summary(rows)
@@ -798,6 +875,7 @@ def write_merge(cases_path, dirs, out_dir, sfx="", tag=""):
                 method=__doc__.split("\n")[0], software=dict(ccx=next((v["ccx"] for v in by.values() if v.get("ccx")), None),
                                                             python=sys.version.split()[0], numpy=np.__version__),
                 cases=os.path.basename(cases_path), cases_sha256=_sha(cases_path), source=doc.get("source"), code_sha=ref["code_sha"],
+                **({"mesh_code_sha": ref["mesh_code_sha"]} if ref.get("mesh_code_sha") else {}), **rv,
                 opts=ref["opts"], merge_checks=checks, criteria=Q.CRIT, criteria_basis=Q.CRIT_BASIS, geometry_assumptions=G.A,
                 parts_rules=dict(low_eo=P.LOW_EO, op_range=P.OP_RANGE, op_basis=P.OP_BASIS, diffuser_z=P.DIFF_Z_RANGE),
                 summary=s, variants=rows,
@@ -808,10 +886,11 @@ def write_merge(cases_path, dirs, out_dir, sfx="", tag=""):
         json.dump(full, fh, ensure_ascii=False)
     p2 = os.path.join(out_dir, f"fea3d_verdicts{sfx}.json")
     with open(p2, "w", encoding="utf-8") as fh:
-        json.dump(verdicts_doc(rows, cases_path, ref), fh, ensure_ascii=False, indent=1)
+        json.dump(verdicts_doc(rows, cases_path, ref, rv), fh, ensure_ascii=False, indent=1)
     p3 = os.path.join(out_dir, f"fea3d_summary{sfx}.json")
     with open(p3, "w", encoding="utf-8") as fh:
-        json.dump(dict(cases=os.path.basename(cases_path), merge_checks=checks, summary=s, criteria=Q.CRIT), fh, ensure_ascii=False, indent=1)
+        json.dump(dict(cases=os.path.basename(cases_path), merge_checks=checks, **rv, summary=s, criteria=Q.CRIT), fh, ensure_ascii=False,
+                  indent=1)
     return p1, p2, p3, s
 
 
@@ -1056,6 +1135,14 @@ def main(argv=None):
             return 2
         print(p1, p2, p3)
         print(json.dumps(s["verdicts"], ensure_ascii=False))
+        v = json.load(open(p2, encoding="utf-8"))
+        if v.get("reverdict"):
+            ch = v["changed"]
+            print(f"части - код {v['code_sha_results']}, текущий {v['code_sha_now']}: вердикты заново текущим кодом; было "
+                  f"{json.dumps(v['verdicts_was'], ensure_ascii=False)}, деталей со сменой {len(ch['parts'])}, вариантов {len(ch['variants'])}")
+            for x in ch["parts"]:
+                print(f"  j{x['j']} {x['part']}: {x['verdict_was']} -> {x['verdict_now']} (запас 120 %: пересчёт {x['margin_120']}, "
+                      f"шаг {x['margin_120_direct']})")
     elif x.cmd == "reverdict":
         try:
             r = write_reverdict(x.inp, x.out, x.cases, x.tag)

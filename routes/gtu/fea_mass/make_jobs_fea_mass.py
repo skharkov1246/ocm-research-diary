@@ -36,12 +36,16 @@ threads) дал ускорение, ccx в T потоков (FEA3D_CCX_THREADS).
 
 Первая строка container_setup - sha256sum --check по пинам: CODE_FILES fea_mass (их хэш code_sha пишет каждая часть, слияние его
 сверяет), всё, что fea_mass импортирует или читает из репозитория при счёте (CHAIN, сверка - test_fea_mass_l3.py), файл
-зависимостей и файл случаев; расхождение - отказ до apt. Контейнер ubuntu:24.04 (системный Python 3.12 - проверка в
+зависимостей и файл случаев; расхождение - отказ до apt. Перепись, замер и проба сверяются с текущим кодом по отпечатку кода сетки,
+входа ccx и времени (fea_mass.mesh_code_sha), а не по code_sha: после правки только критериев и вердиктов (post3d.py, слияние) они годны;
+у прежних записей без mesh_code_sha - тот же code_sha или пины версии файла задач с тем же code_sha в истории git
+(legacy_mesh_code), иначе отказ; основание - input.mesh_code_check. Контейнер ubuntu:24.04 (системный Python 3.12 - проверка в
 container_setup), calculix-ccx 2.21 из apt, numpy/scipy/gmsh/cantera - requirements.txt платформы, matplotlib (geom3d -
 matplotlib.path). Регионы - eu-north-1 (D30 make_jobs_su2_v3: наименьшие потери спота) и us-east-1 (соседние мощности: квота
 eu-north-1 - 7 машин, наименьшие потери из регионов США).
 """
 import argparse
+import ast
 import gzip
 import hashlib
 import json
@@ -156,6 +160,87 @@ def container_setup(files):
             "ccx -v 2>&1 | grep -q 'Version 2.21' || { echo 'отказ: нет ccx 2.21 (calculix-ccx из apt)'; exit 1; }"]
 
 
+# --------------------------------------------------------------------------- код сетки переписи, замера и пробы
+def _git(*args):
+    """вывод git (bytes) в корне репозитория; None - нет git, истории или объекта"""
+    try:
+        r = subprocess.run(["git", *args], cwd=REPO, capture_output=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def _git_commits(rel, limit=100):
+    out = _git("log", f"-{limit}", "--format=%H", "--", rel)
+    return out.decode().split() if out else []
+
+
+_BLOBS = {}
+
+
+def _blob(rel, sha):
+    """содержимое файла rel (путь от корня репозитория) с данным sha256: файл на диске или его версия в истории git; None - нет"""
+    if (rel, sha) not in _BLOBS:
+        p = os.path.join(REPO, rel)
+        b = open(p, "rb").read() if os.path.isfile(p) else None
+        if b is None or hashlib.sha256(b).hexdigest() != sha:
+            b = next((x for x in (_git("show", f"{c}:{rel}") for c in _git_commits(rel))
+                      if x is not None and hashlib.sha256(x).hexdigest() == sha), None)
+        _BLOBS[(rel, sha)] = b
+    return _BLOBS[(rel, sha)]
+
+
+def legacy_mesh_code(code_sha, jobs_path):
+    """отпечаток кода сетки (F.mesh_code_sha) записи прежнего кода, где есть только code_sha: версия файла задач jobs_path в
+    истории git с тем же code_sha_fea_mass -> её пины (sha256 файлов при сборке) -> файлы CODE_FILES того кода (диск или история
+    git; список - из fea_mass.py по пину); их code_sha обязан быть равен записанному -> mesh_code_sha по ним.
+    Возврат: dict(mesh_code_sha, parts, commit, jobs) или dict(error=...)"""
+    rel_jobs = _rel(jobs_path)
+    for c in _git_commits(rel_jobs, 50):
+        try:
+            inp = json.loads(_git("show", f"{c}:{rel_jobs}") or b"null")["input"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        if inp.get("code_sha_fea_mass") != code_sha:
+            continue
+        pins_ = inp.get("code_sha256") or {}
+        fm = _blob(f"{REL}/fea_mass.py", pins_.get(f"{REL}/fea_mass.py") or "")
+        if fm is None:
+            return dict(error=f"{rel_jobs} ({c[:12]}): fea_mass.py по пину нет ни на диске, ни в истории git")
+        seg = F._top_defs(fm.decode("utf-8")).get("CODE_FILES")
+        files = ast.literal_eval(ast.parse(seg).body[0].value) if seg else F.CODE_FILES
+        blobs = {f: _blob(f"{REL}/{f}", pins_.get(f"{REL}/{f}") or "") for f in files}
+        miss = [f for f in (*files, *F.MESH_CODE_FILES) if blobs.get(f) is None]
+        if miss:
+            return dict(error=f"{rel_jobs} ({c[:12]}): файлов по пинам нет ни на диске, ни в истории git: {miss}")
+        sha = hashlib.sha256(b"".join(blobs[f] for f in files)).hexdigest()[:16]
+        if sha != code_sha:
+            return dict(error=f"{rel_jobs} ({c[:12]}): code_sha файлов по пинам {sha}, а не {code_sha}")
+        return dict(mesh_code_sha=F.mesh_code_sha(blobs.__getitem__), parts=F.mesh_code_parts(blobs.__getitem__), commit=c, jobs=rel_jobs)
+    return dict(error=f"в истории git {rel_jobs} нет версии с code_sha_fea_mass {code_sha} (или истории нет)")
+
+
+def mesh_code_check(rec, path, jobs_path, redo):
+    """перепись, замер или проба сделаны тем же кодом сетки, входа ccx и времени, что сейчас (F.mesh_code_sha): поле mesh_code_sha
+    записи; у записи прежнего кода (без поля) - тот же code_sha или legacy_mesh_code (пины версии файла задач в истории git).
+    Иначе SystemExit (redo - что сделать). Возврат: основание сверки (input.mesh_code_check файла задач)"""
+    now, name = F.mesh_code_sha(), _rel(path)
+    if rec.get("mesh_code_sha"):
+        if rec["mesh_code_sha"] != now:
+            raise SystemExit(f"{name}: другой код сетки и входа ccx (mesh_code_sha {rec['mesh_code_sha']} против {now}) - {redo}")
+        return dict(basis="mesh_code_sha записи", mesh_code_sha=now)
+    cs = rec.get("code_sha")
+    if cs and cs == F.code_sha():
+        return dict(basis="code_sha записи (прежняя запись без mesh_code_sha)", code_sha=cs)
+    leg = legacy_mesh_code(cs, jobs_path) if cs else dict(error="в записи нет ни mesh_code_sha, ни code_sha")
+    if leg.get("mesh_code_sha") == now:
+        return dict(basis="пины файла задач того же code_sha (прежняя запись без mesh_code_sha)", code_sha=cs, mesh_code_sha=now,
+                    jobs=leg["jobs"], commit=leg["commit"])
+    cur = F.mesh_code_parts()
+    why = leg.get("error") or "по пинам другие: " + ", ".join(k for k, v in leg["parts"].items() if v != cur.get(k))
+    raise SystemExit(f"{name}: другой код fea_mass ({cs} против {F.code_sha()}), код сетки и входа ccx не подтверждён ({why}) - {redo}")
+
+
 # --------------------------------------------------------------------------- замер сеток base и fine (локально, ccx)
 def calibrate(cases_path, key, part_ids, out, timeout=14400):
     """для деталей варианта key: сетка base и fine (fea_mass conv_level), статика одной доли (100 %) и частоты одной доли с ND 1
@@ -191,8 +276,8 @@ def calibrate(cases_path, key, part_ids, out, timeout=14400):
                 shutil.rmtree(wd, ignore_errors=True)
             print(json.dumps(rows[-1], ensure_ascii=False), flush=True)
     res = dict(title="массовая 3D-прочность: замер сеток base и fine (статика одной доли, частоты одной доли ND 1)",
-               cases=os.path.basename(cases_path), cases_sha256=_sha(cases_path), code_sha=F.code_sha(), key=key,
-               ccx=C.ccx_version(), host=dict(nproc=os.cpu_count(), cpu=_cpu_name()),
+               cases=os.path.basename(cases_path), cases_sha256=_sha(cases_path), code_sha=F.code_sha(), mesh_code_sha=F.mesh_code_sha(),
+               key=key, ccx=C.ccx_version(), host=dict(nproc=os.cpu_count(), cpu=_cpu_name()),
                note="деталь за деталью, один процесс ccx в один поток; maxrss_mb - наибольший RSS дочерних процессов к концу вызова "
                     "(накопительно по вызовам этого процесса - у частот не меньше статики)",
                rows=rows)
@@ -243,7 +328,8 @@ def threads_probe(cases_path, key, part_id, nts, out, timeout=3600):
                                      mem_freq=round(r["freq_nd1"]["maxrss_mb"] / one["freq_nd1"]["maxrss_mb"], 3))
              for r in rows if one and r["threads"] != 1 and r["ok"] and one["ok"]}
     res = dict(title="массовая 3D-прочность: потоки ccx (FEA3D_CCX_THREADS) - статика одной доли и частоты одной доли ND 1",
-               cases=os.path.basename(cases_path), cases_sha256=_sha(cases_path), code_sha=F.code_sha(), key=key, part=part_id,
+               cases=os.path.basename(cases_path), cases_sha256=_sha(cases_path), code_sha=F.code_sha(), mesh_code_sha=F.mesh_code_sha(),
+               key=key, part=part_id,
                nodes=rows[0]["nodes"] if rows else None, level=F.DEFAULTS["level"], ccx=rows[0]["ccx"] if rows else None,
                host=dict(nproc=os.cpu_count(), cpu=_cpu_name()),
                note="ускорение - время при 1 потоке / время при n; частоты - вызов целиком (преднагружение + ND 1); память - наибольший "
@@ -573,8 +659,8 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
     cen = json.load(open(nm["census"], encoding="utf-8"))
     if cen["cases_sha256"] != _sha(cases_path):
         raise SystemExit(f"{nm['census']}: перепись сеток не по этому файлу случаев (sha256)")
-    if cen["code_sha"] != F.code_sha():
-        raise SystemExit(f"{nm['census']}: перепись сеток - другой код fea_mass ({cen['code_sha']} против {F.code_sha()}) - переписать")
+    jobs_rec = nm.get("out") or names(cases_path)["out"]       # файл задач этого отбора: его версии в истории git - пины прежнего кода
+    mcheck = dict(census=mesh_code_check(cen, nm["census"], jobs_rec, "переписать (fea_mass.py census)"))
     if cen.get("n_errors"):
         raise SystemExit(f"{nm['census']}: у {cen['n_errors']} деталей сетка не построена")
     if cen.get("level") != level:
@@ -583,13 +669,11 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
     if has_probe:
         psum = json.load(open(nm["probe"], encoding="utf-8"))
         pfull, prow = probe_parts(nm["probe_full"])
-        if pfull.get("code_sha") != F.code_sha():
-            raise SystemExit(f"{nm['probe_full']}: проба - другой код fea_mass ({pfull.get('code_sha')}) - повторить пробу")
+        mcheck["probe"] = mesh_code_check(pfull, nm["probe_full"], jobs_rec, "повторить пробу")
     else:                                      # проба не локально: время - по замеру сеток (calib) с запасом TIME_K
         psum, pfull, prow = {}, {"variants": []}, []
     cal = json.load(open(nm["calib"], encoding="utf-8"))
-    if cal.get("code_sha") != F.code_sha():
-        raise SystemExit(f"{nm['calib']}: замер - другой код fea_mass ({cal.get('code_sha')}) - повторить calibrate")
+    mcheck["calib"] = mesh_code_check(cal, nm["calib"], jobs_rec, "повторить calibrate")
     cm = calib_model(cal)
     tm = time_model(prow, cm)
     tm["cpu_k"] = cpu_model(nm.get("cpu"))
@@ -635,7 +719,8 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
         expect=dict(parts=shards, variants=len(cases), files=[f"{F.part_name(kv, len(cases), k, shards, tag)}" for k in range(shards)]),
         where="сессия с ключами после runner.py collect всех задач; --in - папки задач (runs/<run_id>/<задача>; попытка после потери "
               "спота - своя папка, повтор части с тем же содержанием принимается как duplicate_same)",
-        check=(f"слияние: полнота частей, тот же файл случаев (sha256), код (code_sha), параметры; итог - fea3d_results{sfx}.json.gz, "
+        check=(f"слияние: полнота частей, тот же файл случаев (sha256), код (code_sha; части не текущего кода - вердикты заново текущим, "
+               f"reverdict и смены вердиктов - в итоге), параметры; итог - fea3d_results{sfx}.json.gz, "
                f"fea3d_verdicts{sfx}.json, fea3d_summary{sfx}.json; деталь со статусом «ошибка» - вердикт варианта «ошибка», "
                "причина в errors"))
     est = estimate(st, max_min, ledger())
@@ -650,6 +735,7 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
         defaults=dict(DEFAULTS),
         jobs=jobs,
         input=dict(cases=rel_cases, cases_sha256=_sha(cases_path), source=srcs, code_sha_fea_mass=F.code_sha(), code_sha256=files,
+                   mesh_code_sha=F.mesh_code_sha(), mesh_code_check=mcheck,
                    level=level, opts=dict(static_fracs=opts["static_fracs"], freq_fracs=opts["freq_fracs"], nmodes=opts["nmodes"],
                                           conv_every=conv_every, conv_level=opts["conv_level"], conv_nd_max=opts["conv_nd_max"],
                                           timeout_s=timeout_s,
