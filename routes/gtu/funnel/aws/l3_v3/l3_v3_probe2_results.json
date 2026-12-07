@@ -1,0 +1,488 @@
+{
+ "about": "Итог пробы уровня 3 SU2 (l3_line.py merge): линия частоты каждого колеса по l3_point.json, проба колеса — probe_pass; ворота полного L3 (make_jobs_l23.py --l3-v3) — passed",
+ "setup": "routes/gtu/platform/su2/su2_v3_verdict.json",
+ "setup_sha256": "bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6",
+ "cases": "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json",
+ "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+ "expected": [
+  "r01_j131_c1",
+  "r25_j1018_c1",
+  "r14_j422_c2"
+ ],
+ "missing": [],
+ "problems": [],
+ "wheels": {
+  "r14_j422_c2": {
+   "dir": "routes/gtu/platform/aws/runs/20261206T225116Z-6fe6/l3v3p-r14-j422-c2",
+   "variant": "r14_j422",
+   "setup_sha256": "bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6",
+   "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+   "mesh_nodes": 307197,
+   "mesh_tet_nodes": 75792,
+   "error": null,
+   "line": {
+    "points": 8,
+    "success": 4,
+    "longest_success_run": 4,
+    "criteria_versions": [
+     "v3.2"
+    ],
+    "verdicts": {
+     "p050": "reached_base",
+     "p060": "established",
+     "p070": "established",
+     "p080": "success",
+     "p090": "success",
+     "p100": "success",
+     "p110": "success",
+     "p120": "reached_base"
+    },
+    "line": [
+     {
+      "pfrac": 0.5,
+      "p_out_Pa": 396026.11867827823,
+      "m_wheel": 12.685642162699999,
+      "m_frac_1d": 1.0337482917899197,
+      "pr_tt": 1.4139618623228898,
+      "eta_tt": 0.4954186658665831,
+      "imbalance_mean": 0.003497892797297385,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.6,
+      "p_out_Pa": 475231.34241393383,
+      "m_wheel": 12.685642162699999,
+      "m_frac_1d": 1.0337482917899197,
+      "pr_tt": 1.7296698249632885,
+      "eta_tt": 0.57968693734883,
+      "imbalance_mean": 0.0038579626811406434,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.7,
+      "p_out_Pa": 554436.5661495895,
+      "m_wheel": 12.685642165299999,
+      "m_frac_1d": 1.0337482920017929,
+      "pr_tt": 2.062039456968484,
+      "eta_tt": 0.6511707295536007,
+      "imbalance_mean": 0.004361322562868569,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.8,
+      "p_out_Pa": 633641.7898852453,
+      "m_wheel": 12.6856422004,
+      "m_frac_1d": 1.0337482948620789,
+      "pr_tt": 2.4034094120501117,
+      "eta_tt": 0.7167735252817384,
+      "imbalance_mean": 0.00488740927691446,
+      "iters_total": 4478,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.9,
+      "p_out_Pa": 712847.0136209008,
+      "m_wheel": 12.6856421705,
+      "m_frac_1d": 1.033748292425539,
+      "pr_tt": 2.7341497737935994,
+      "eta_tt": 0.785456940641418,
+      "imbalance_mean": 0.005381913620164089,
+      "iters_total": 4896,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.0,
+      "p_out_Pa": 792052.2373565565,
+      "m_wheel": 12.6218918176,
+      "m_frac_1d": 1.02855329972701,
+      "pr_tt": 3.06352937516273,
+      "eta_tt": 0.8515627788475287,
+      "imbalance_mean": 0.00589037182634773,
+      "iters_total": 5308,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.1,
+      "p_out_Pa": 871257.4610922122,
+      "m_wheel": 11.5768367182,
+      "m_frac_1d": 0.9433921458827365,
+      "pr_tt": 3.4131661615165814,
+      "eta_tt": 0.8948725241439388,
+      "imbalance_mean": 0.006876641602002281,
+      "iters_total": 6242,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.2,
+      "p_out_Pa": 950462.6848278677,
+      "m_wheel": 0.0119443258844,
+      "m_frac_1d": 0.0009733387022287414,
+      "pr_tt": 2.659097122156866,
+      "eta_tt": 0.8290136200692869,
+      "imbalance_mean": 9.064636421765483,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     }
+    ],
+    "last_stable": {
+     "pfrac": 1.1,
+     "m_wheel": 11.5768367182,
+     "pr_tt": 3.4131661615165814,
+     "eta_tt": 0.8948725241439388
+    },
+    "first_failed_above": {
+     "pfrac": 1.2,
+     "verdict": "reached_base"
+    },
+    "monotonic_m_vs_p_violations": 0,
+    "m_range_wheel": [
+     11.5768367182,
+     12.6856422004
+    ],
+    "m_1d": 12.2715,
+    "design": {
+     "m": 12.2715,
+     "pr_tt": 3.1807575185789823,
+     "eta_tt": 0.866083908291244,
+     "inside_line": true
+    },
+    "surge_margin_lower_bound": 0.13745601766899118,
+    "vs_1d": {
+     "pr_1d": 3.18012,
+     "pr_cfd_over_1d": 0.0002004699756557038,
+     "eta_p_1d": 0.8567,
+     "eta_tt_cfd": 0.866083908291244,
+     "note": "η_p одномерной модели — политропный, η_tt CFD — изоэнтропический по полным параметрам: прямого равенства нет; η CFD первого порядка занижен на 2.6–3.2 п. п. (вердикт v3, KV-3), зазор 0 — завышен"
+    }
+   },
+   "line_matches_pack": true,
+   "probe": {
+    "pass": true,
+    "checks": {
+     "mesh_built": true,
+     "criteria_current": true,
+     "success_ge_min": true,
+     "run_ge_min": true,
+     "design_inside_line": true
+    },
+    "rule": "сетка; все точки оценены v3.2; v3.2 success >= 4 точек, подряд по давлению >= 3; расход одномерной модели внутри расходов сошедшихся точек"
+   },
+   "seconds_max": 9109.0,
+   "iters_max": 15000
+  },
+  "r01_j131_c1": {
+   "dir": "routes/gtu/platform/aws/runs/20261206T225116Z-6fe6/l3v3p-r01-j131-c1",
+   "variant": "r01_j131",
+   "setup_sha256": "bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6",
+   "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+   "mesh_nodes": 181814,
+   "mesh_tet_nodes": 39149,
+   "error": null,
+   "line": {
+    "points": 8,
+    "success": 1,
+    "longest_success_run": 1,
+    "criteria_versions": [
+     "v3.2"
+    ],
+    "verdicts": {
+     "p050": "established",
+     "p060": "established",
+     "p070": "success",
+     "p080": "established",
+     "p090": "established",
+     "p100": "established",
+     "p110": "established",
+     "p120": "reached_base"
+    },
+    "line": [
+     {
+      "pfrac": 0.5,
+      "p_out_Pa": 155791.59315017174,
+      "m_wheel": 25.00876485,
+      "m_frac_1d": 1.0456917900150526,
+      "pr_tt": 1.7366162900315503,
+      "eta_tt": 0.5808220632075137,
+      "imbalance_mean": 0.007621744821995911,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.6,
+      "p_out_Pa": 186949.91178020608,
+      "m_wheel": 25.00876485,
+      "m_frac_1d": 1.0456917900150526,
+      "pr_tt": 2.135572486309341,
+      "eta_tt": 0.6357376308253561,
+      "imbalance_mean": 0.008299081351872606,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.7,
+      "p_out_Pa": 218108.23041024042,
+      "m_wheel": 25.008764993999996,
+      "m_frac_1d": 1.0456917960361263,
+      "pr_tt": 2.553503606852605,
+      "eta_tt": 0.6748381775304306,
+      "imbalance_mean": 0.00943693685220462,
+      "iters_total": 15000,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.8,
+      "p_out_Pa": 249266.5490402748,
+      "m_wheel": 25.008765011999998,
+      "m_frac_1d": 1.0456917967887607,
+      "pr_tt": 2.985553434210905,
+      "eta_tt": 0.7196185101958698,
+      "imbalance_mean": 0.010601241679578637,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.9,
+      "p_out_Pa": 280424.86767030915,
+      "m_wheel": 25.008664932000002,
+      "m_frac_1d": 1.0456876121424987,
+      "pr_tt": 3.4062348737997863,
+      "eta_tt": 0.7718659782297284,
+      "imbalance_mean": 0.011675213802652558,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.0,
+      "p_out_Pa": 311583.1863003435,
+      "m_wheel": 24.974860877999998,
+      "m_frac_1d": 1.0442741628198695,
+      "pr_tt": 3.828809934636223,
+      "eta_tt": 0.8219365795465899,
+      "imbalance_mean": 0.012765346063682738,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.1,
+      "p_out_Pa": 342741.5049303779,
+      "m_wheel": 24.576163326,
+      "m_frac_1d": 1.0276034172102357,
+      "pr_tt": 4.262568372528089,
+      "eta_tt": 0.8641535336008457,
+      "imbalance_mean": 0.014078780459354762,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.2,
+      "p_out_Pa": 373899.82356041216,
+      "m_wheel": 0.36492319908,
+      "m_frac_1d": 0.015258538178625188,
+      "pr_tt": 2.4829630017525766,
+      "eta_tt": 0.3817484576683078,
+      "imbalance_mean": 0.8874323349317159,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     }
+    ],
+    "last_stable": {
+     "pfrac": 0.7,
+     "m_wheel": 25.008764993999996,
+     "pr_tt": 2.553503606852605,
+     "eta_tt": 0.6748381775304306
+    },
+    "first_failed_above": {
+     "pfrac": 0.8,
+     "verdict": "established"
+    },
+    "monotonic_m_vs_p_violations": 0,
+    "m_range_wheel": [
+     25.008764993999996,
+     25.008764993999996
+    ],
+    "m_1d": 23.916,
+    "design": {
+     "m": 23.916,
+     "pr_tt": null,
+     "eta_tt": null,
+     "inside_line": false
+    }
+   },
+   "line_matches_pack": true,
+   "probe": {
+    "pass": false,
+    "checks": {
+     "mesh_built": true,
+     "criteria_current": true,
+     "success_ge_min": false,
+     "run_ge_min": false,
+     "design_inside_line": false
+    },
+    "rule": "сетка; все точки оценены v3.2; v3.2 success >= 4 точек, подряд по давлению >= 3; расход одномерной модели внутри расходов сошедшихся точек"
+   },
+   "seconds_max": 5466.1,
+   "iters_max": 15000
+  },
+  "r25_j1018_c1": {
+   "dir": "routes/gtu/platform/aws/runs/20261206T225116Z-6fe6/l3v3p-r25-j1018-c1",
+   "variant": "r25_j1018",
+   "setup_sha256": "bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6",
+   "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+   "mesh_nodes": 164028,
+   "mesh_tet_nodes": 31653,
+   "error": null,
+   "line": {
+    "points": 8,
+    "success": 0,
+    "longest_success_run": 0,
+    "criteria_versions": [
+     "v3.2"
+    ],
+    "verdicts": {
+     "p050": "reached_base",
+     "p060": "reached_base",
+     "p070": "reached_base",
+     "p080": "established",
+     "p090": "established",
+     "p100": "established",
+     "p110": "reached_base",
+     "p120": "reached_base"
+    },
+    "line": [
+     {
+      "pfrac": 0.5,
+      "p_out_Pa": 173973.85566217414,
+      "m_wheel": 11.922527645,
+      "m_frac_1d": 1.042042358519425,
+      "pr_tt": 1.9640060462673543,
+      "eta_tt": 0.635136947861095,
+      "imbalance_mean": 0.009296408304130185,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.6,
+      "p_out_Pa": 208768.62679460898,
+      "m_wheel": 11.922426558,
+      "m_frac_1d": 1.042033523401652,
+      "pr_tt": 2.3927779023397977,
+      "eta_tt": 0.7007714323621214,
+      "imbalance_mean": 0.009186200415427217,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.7,
+      "p_out_Pa": 243563.39792704378,
+      "m_wheel": 11.921943478200001,
+      "m_frac_1d": 1.0419913016824718,
+      "pr_tt": 2.8495769212320248,
+      "eta_tt": 0.7375587206911159,
+      "imbalance_mean": 0.009780657332692294,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.8,
+      "p_out_Pa": 278358.1690594786,
+      "m_wheel": 11.9166904878,
+      "m_frac_1d": 1.041532184398899,
+      "pr_tt": 3.3189491359068524,
+      "eta_tt": 0.772549415045804,
+      "imbalance_mean": 0.01066081325432274,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.9,
+      "p_out_Pa": 313152.94019191345,
+      "m_wheel": 11.852017550800001,
+      "m_frac_1d": 1.0358796967880086,
+      "pr_tt": 3.791477596731896,
+      "eta_tt": 0.8086359987651588,
+      "imbalance_mean": 0.011694676970052581,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.0,
+      "p_out_Pa": 347947.7113243483,
+      "m_wheel": 11.455577448,
+      "m_frac_1d": 1.0012303848271644,
+      "pr_tt": 4.283939457099409,
+      "eta_tt": 0.834922843978047,
+      "imbalance_mean": 0.013072564720527893,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.1,
+      "p_out_Pa": 382742.4824567831,
+      "m_wheel": 2.8541415783999997,
+      "m_frac_1d": 0.24945519192413584,
+      "pr_tt": 4.732278005020415,
+      "eta_tt": 0.6747740075921858,
+      "imbalance_mean": 0.05991163409998197,
+      "iters_total": 9017,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.2,
+      "p_out_Pa": 417537.25358921796,
+      "m_wheel": 0.29476207698,
+      "m_frac_1d": 0.025762537864790457,
+      "pr_tt": 2.362114012412474,
+      "eta_tt": 0.29727096313105955,
+      "imbalance_mean": 0.5017511660706847,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     }
+    ],
+    "note": "нет сошедшихся точек"
+   },
+   "line_matches_pack": true,
+   "probe": {
+    "pass": false,
+    "checks": {
+     "mesh_built": true,
+     "criteria_current": true,
+     "success_ge_min": false,
+     "run_ge_min": false,
+     "design_inside_line": false
+    },
+    "rule": "сетка; все точки оценены v3.2; v3.2 success >= 4 точек, подряд по давлению >= 3; расход одномерной модели внутри расходов сошедшихся точек"
+   },
+   "seconds_max": 4720.6,
+   "iters_max": 15000
+  }
+ },
+ "passed": false,
+ "note": "числа — оценка модели (RANS одного канала, первый порядок, без зазора)"
+}
