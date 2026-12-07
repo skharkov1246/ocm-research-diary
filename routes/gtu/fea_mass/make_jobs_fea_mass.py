@@ -37,9 +37,12 @@ threads) дал ускорение, ccx в T потоков (FEA3D_CCX_THREADS).
 Первая строка container_setup - sha256sum --check по пинам: CODE_FILES fea_mass (их хэш code_sha пишет каждая часть, слияние его
 сверяет), всё, что fea_mass импортирует или читает из репозитория при счёте (CHAIN, сверка - test_fea_mass_l3.py), файл
 зависимостей и файл случаев; расхождение - отказ до apt. Перепись, замер и проба сверяются с текущим кодом по отпечатку кода сетки,
-входа ccx и времени (fea_mass.mesh_code_sha), а не по code_sha: после правки только критериев и вердиктов (post3d.py, слияние) они годны;
-у прежних записей без mesh_code_sha - тот же code_sha или пины версии файла задач с тем же code_sha в истории git
-(legacy_mesh_code), иначе отказ; основание - input.mesh_code_check. Контейнер ubuntu:24.04 (системный Python 3.12 - проверка в
+входа ccx и времени (fea_mass.mesh_code_sha), а не по code_sha: после правки только критериев и вердиктов (post3d.py, слияние) они годны.
+Отпечаток - поле mesh_code_sha записи (новые записи пишут его сами; прежним, сделанным до отпечатка, оно дописано аттестацией с
+основанием mesh_code_basis) - история git не нужна. Запасной путь для прежней записи без поля - тот же code_sha или пины версии файла
+задач с тем же code_sha в истории git (legacy_mesh_code: файлы по пинам ищутся по sha256 на диске и во всех ссылках истории; коммит
+без родителей - граничный мелкого клона или корневой - «истории нет», отказ), иначе отказ; основание - input.mesh_code_check.
+Контейнер ubuntu:24.04 (системный Python 3.12 - проверка в
 container_setup), calculix-ccx 2.21 из apt, numpy/scipy/gmsh/cantera - requirements.txt платформы, matplotlib (geom3d -
 matplotlib.path). Регионы - eu-north-1 (D30 make_jobs_su2_v3: наименьшие потери спота) и us-east-1 (соседние мощности: квота
 eu-north-1 - 7 машин, наименьшие потери из регионов США).
@@ -171,8 +174,20 @@ def _git(*args):
 
 
 def _git_commits(rel, limit=100):
-    out = _git("log", f"-{limit}", "--format=%H", "--", rel)
+    """коммиты, менявшие файл rel, во всех ссылках (--all: после squash-слияния версии файла из ветки остаются в её ссылке)"""
+    out = _git("log", "--all", f"-{limit}", "--format=%H", "--", rel)
     return out.decode().split() if out else []
+
+
+def _no_history(c):
+    """None - у коммита c есть родитель (его версия файла - из полной истории); иначе пояснение «истории нет»: граничный коммит мелкого
+    клона (git rev-parse --is-shallow-repository) или корневой - без родителей, по нему не установить, когда и каким кодом файл менялся"""
+    par = (_git("rev-list", "--parents", "-n", "1", c) or b"").decode().split()
+    if len(par) > 1:
+        return None
+    shallow = (_git("rev-parse", "--is-shallow-repository") or b"").strip() == b"true"
+    return (f"мелкий клон: коммит {c[:12]} граничный, без родителей - истории нет" if shallow else
+            f"коммит {c[:12]} без родителей - истории нет")
 
 
 _BLOBS = {}
@@ -191,9 +206,10 @@ def _blob(rel, sha):
 
 
 def legacy_mesh_code(code_sha, jobs_path):
-    """отпечаток кода сетки (F.mesh_code_sha) записи прежнего кода, где есть только code_sha: версия файла задач jobs_path в
-    истории git с тем же code_sha_fea_mass -> её пины (sha256 файлов при сборке) -> файлы CODE_FILES того кода (диск или история
-    git; список - из fea_mass.py по пину); их code_sha обязан быть равен записанному -> mesh_code_sha по ним.
+    """запасной путь (запись прежнего кода без поля mesh_code_sha, где есть только code_sha): версия файла задач jobs_path в
+    истории git (все ссылки) с тем же code_sha_fea_mass -> её пины (sha256 файлов при сборке) -> файлы CODE_FILES того кода (диск
+    или история git по sha256; список - из fea_mass.py по пину); их code_sha обязан быть равен записанному -> mesh_code_sha по ним.
+    Коммит этой версии без родителей (граничный мелкого клона, корневой) - «истории нет», отказ.
     Возврат: dict(mesh_code_sha, parts, commit, jobs) или dict(error=...)"""
     rel_jobs = _rel(jobs_path)
     for c in _git_commits(rel_jobs, 50):
@@ -203,6 +219,9 @@ def legacy_mesh_code(code_sha, jobs_path):
             continue
         if inp.get("code_sha_fea_mass") != code_sha:
             continue
+        why = _no_history(c)
+        if why:
+            return dict(error=f"{rel_jobs}: {why}")
         pins_ = inp.get("code_sha256") or {}
         fm = _blob(f"{REL}/fea_mass.py", pins_.get(f"{REL}/fea_mass.py") or "")
         if fm is None:
@@ -222,13 +241,15 @@ def legacy_mesh_code(code_sha, jobs_path):
 
 def mesh_code_check(rec, path, jobs_path, redo):
     """перепись, замер или проба сделаны тем же кодом сетки, входа ccx и времени, что сейчас (F.mesh_code_sha): поле mesh_code_sha
-    записи; у записи прежнего кода (без поля) - тот же code_sha или legacy_mesh_code (пины версии файла задач в истории git).
+    записи (новая запись пишет его сама, прежней оно дописано аттестацией - основание в mesh_code_basis; git не нужен); у записи
+    прежнего кода без поля - тот же code_sha или legacy_mesh_code (пины версии файла задач в истории git).
     Иначе SystemExit (redo - что сделать). Возврат: основание сверки (input.mesh_code_check файла задач)"""
     now, name = F.mesh_code_sha(), _rel(path)
     if rec.get("mesh_code_sha"):
         if rec["mesh_code_sha"] != now:
             raise SystemExit(f"{name}: другой код сетки и входа ccx (mesh_code_sha {rec['mesh_code_sha']} против {now}) - {redo}")
-        return dict(basis="mesh_code_sha записи", mesh_code_sha=now)
+        return dict(basis="mesh_code_sha записи", mesh_code_sha=now,
+                    **({"record_basis": rec["mesh_code_basis"]} if rec.get("mesh_code_basis") else {}))
     cs = rec.get("code_sha")
     if cs and cs == F.code_sha():
         return dict(basis="code_sha записи (прежняя запись без mesh_code_sha)", code_sha=cs)
