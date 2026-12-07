@@ -9,6 +9,7 @@
   python3 fea_mass.py prepare --l3-select v33 --out fea3d_cases_l3_v33.json   # отбор уровня 3 (колёса SU2 L3), диски сплошные
   python3 fea_mass.py run --cases <файл случаев> --shards S --shard 0,7 --workers "$NPROC" --out "$GTU_OUT"
   python3 fea_mass.py merge --cases <файл случаев> --in <папки частей> --out-dir <папка>
+  python3 fea_mass.py reverdict --in <fea3d_results*.json.gz или папки частей> [--cases <файл случаев>] --out <файл>   # без ccx
   python3 fea_mass.py select --l1-in <части уровня 1> --kv KV-3 --m 3983 --shards 40 --verdicts <fea3d_verdicts.json> --out-dir <папка>
   python3 fea_mass.py probe            # миниатюра: 2 варианта funnel_l1_top50.json локально
 
@@ -367,7 +368,8 @@ def summarize_variant(c, parts_res, pending, conv=None, t_s=None):
     def mins(fn):
         vals = [x for x in (fn(p) for p in parts_res) if isinstance(x, (int, float))]
         return min(vals) if vals else None
-    b120 = mins(lambda p: (p.get("burst") or {}).get("margin_120"))
+    b120s = [x for x in (Q.burst_margin_120(p.get("burst")) for p in parts_res) if isinstance(x[0], (int, float))]
+    b120, b120_basis = min(b120s, key=lambda x: x[0]) if b120s else (None, None)     # шаг 120 %, пересчёт - если шага нет
     yr = max([x for x in ((((p.get("static") or {}).get("steps") or [{}])[0]).get("yield_ratio_avg_max") for p in parts_res)
               if isinstance(x, (int, float))], default=None)
     life = mins(lambda p: min([x for x in [v_.get("life_avg_h") if k != "blade_root" else v_.get("life_h")
@@ -377,8 +379,8 @@ def summarize_variant(c, parts_res, pending, conv=None, t_s=None):
     nres = sum(1 for p in parts_res for x in ((p.get("campbell") or {}).get("crossings") or []) if x["in_range"])
     return _r(dict(j=c["j"], idx=c["idx"], kv=c.get("kv"), arch=c.get("arch"), niche=c.get("niche"), score_l1=c.get("score"),
                    feasible_l1=c.get("feasible"), verdict=v, reasons_hard=hard, reasons_soft=soft, errors=errs, pending=pending,
-                   summary=dict(burst_min_120=b120, yield_ratio_max=yr, life_min_h=life, lcf_min_cycles=lcf, resonances_in_range=nres,
-                                parts=len(parts_res), parts_ok=sum(1 for p in parts_res if p.get("status") == "ok")),
+                   summary=dict(burst_min_120=b120, burst_min_120_basis=b120_basis, yield_ratio_max=yr, life_min_h=life,
+                                lcf_min_cycles=lcf, resonances_in_range=nres, parts=len(parts_res), parts_ok=sum(1 for p in parts_res if p.get("status") == "ok")),
                    parts=parts_res, conv=conv, t_s=t_s, **({"key": c["key"]} if c.get("key") else {})))
 
 
@@ -765,18 +767,26 @@ def summary(rows):
                 ccx_cpu_s=dict(mean=float(np.mean(cpu)) if cpu else None, total=float(sum(cpu))), mesh_convergence=conv_s)
 
 
-def verdicts_doc(rows, cases_path, ref):
-    """вердикты для возврата к записям уровня 1: по j (и idx для сверки); блок results - в формате funnel_l1_fea_results.json
-    (ключ «j<номер>:<деталь>», burst_margin_120) - его читает merge_l1.apply_fea_results"""
+def _verdict_blocks(rows):
+    """блоки variants (по j, idx - для сверки) и results (формат funnel_l1_fea_results.json: ключ «j<номер>:<деталь>»,
+    burst_margin_120 - его читает merge_l1.apply_fea_results; запас при 120 % - post3d.burst_margin_120, основание - рядом)"""
     res = []
     for r in rows:
         for p in r["parts"]:
-            res.append(dict(key=f"j{r['j']}:{p['id']}", result=dict(burst_margin_120=(p.get("burst") or {}).get("margin_120"),
+            m120, basis = Q.burst_margin_120(p.get("burst"))
+            res.append(dict(key=f"j{r['j']}:{p['id']}", result=dict(burst_margin_120=m120, burst_margin_120_basis=basis,
                                                                   verdict=p.get("verdict"), status=p.get("status"))))
+    variants = [dict(j=r["j"], idx=r["idx"], verdict=r["verdict"], reasons_hard=r["reasons_hard"], reasons_soft=r["reasons_soft"],
+                     errors=r["errors"], summary=r["summary"]) for r in rows]
+    return variants, res
+
+
+def verdicts_doc(rows, cases_path, ref):
+    """вердикты для возврата к записям уровня 1 (_verdict_blocks)"""
+    variants, res = _verdict_blocks(rows)
     return dict(title="массовая 3D-прочность: вердикты вариантов уровня 1", date=DATE, cases=os.path.basename(cases_path),
                 cases_sha256=_sha(cases_path), code_sha=ref.get("code_sha"), criteria=Q.CRIT, criteria_basis=Q.CRIT_BASIS,
-                variants=[dict(j=r["j"], idx=r["idx"], verdict=r["verdict"], reasons_hard=r["reasons_hard"], reasons_soft=r["reasons_soft"],
-                               errors=r["errors"], summary=r["summary"]) for r in rows], results=res)
+                variants=variants, results=res)
 
 
 def write_merge(cases_path, dirs, out_dir, sfx="", tag=""):
@@ -803,6 +813,90 @@ def write_merge(cases_path, dirs, out_dir, sfx="", tag=""):
     with open(p3, "w", encoding="utf-8") as fh:
         json.dump(dict(cases=os.path.basename(cases_path), merge_checks=checks, summary=s, criteria=Q.CRIT), fh, ensure_ascii=False, indent=1)
     return p1, p2, p3, s
+
+
+# =========================================================================== вердикты заново по сохранённым результатам (без ccx)
+def _load_results(inp, cases_path=None, tag=""):
+    """строки вариантов с результатами деталей и code_sha расчёта по j. С cases_path папки частей сливаются merge (полнота, тот же
+    файл случаев, код и параметры); без него - итог слияния fea3d_results*.json.gz, файлы и папки частей как есть: полнота не
+    проверяется, у j - первое вхождение, повтор с другим содержанием - в duplicate_conflict"""
+    if cases_path:
+        rows, ref, checks, _ = merge(cases_path, inp, tag)
+        return rows, {r["j"]: ref.get("code_sha") for r in rows}, dict(mode="merge", cases=os.path.basename(cases_path),
+                                                                      cases_sha256=_sha(cases_path), merge_checks=checks)
+    files = []
+    for p in inp:
+        files += (sorted(glob.glob(os.path.join(p, "**", f"{PART_PREFIX}{tag}_*_s*of*.json.gz"), recursive=True))
+                  if os.path.isdir(p) else [p])
+    if not files:
+        raise ValueError(f"{inp}: файлов частей и итогов слияния не найдено")
+    rows, sha_by_j, hashes, conflicts = [], {}, {}, []
+    for f in files:
+        with (gzip.open(f, "rt", encoding="utf-8") if f.endswith(".gz") else open(f, encoding="utf-8")) as fh:
+            d = json.load(fh)
+        for r in (d["variants"] if "variants" in d else d.get("results") or []):
+            if "parts" not in r:
+                raise ValueError(f"{os.path.basename(f)}: j {r.get('j')} без результатов деталей (вход - итог слияния или части)")
+            h = _content_hash([r])
+            if r["j"] in hashes:
+                if hashes[r["j"]] != h:
+                    conflicts.append(dict(j=r["j"], file=os.path.basename(f)))
+                continue
+            hashes[r["j"]], sha_by_j[r["j"]] = h, d.get("code_sha")
+            rows.append(r)
+    return rows, sha_by_j, dict(mode="files", files=[os.path.basename(f) for f in files], completeness="не проверялась (без --cases)",
+                                duplicate_conflict=conflicts)
+
+
+def reverdict(rows, sha_by_j=None):
+    """вердикты деталей заново текущим post3d.verdict по сохранённым результатам (числа ccx те же, ccx не нужен), вариант -
+    summarize_variant; деталь с ошибкой - как была. Возврат: (новые строки, изменения: детали и варианты со сменой вердикта,
+    число деталей с новыми причинами при том же вердикте)"""
+    sha_by_j = sha_by_j or {}
+    out, parts_ch, var_ch, n_reasons = [], [], [], 0
+    for r in rows:
+        parts = []
+        for p in r["parts"]:
+            q = dict(p)
+            if p.get("status") == "ok":
+                v, hard, soft = Q.verdict(p)
+                q.update(verdict=v, reasons_hard=hard, reasons_soft=soft)
+                if v != p.get("verdict"):
+                    b = p.get("burst") or {}
+                    parts_ch.append(dict(j=r["j"], key=r.get("key"), part=p["id"], code_sha_results=sha_by_j.get(r["j"]),
+                                         verdict_was=p.get("verdict"), verdict_now=v, margin_120=b.get("margin_120"),
+                                         margin_120_direct=b.get("margin_120_direct"), burst_basis=Q.burst_margin_120(b)[1],
+                                         reasons_hard_was=p.get("reasons_hard"), reasons_hard_now=hard))
+                elif (hard, soft) != (p.get("reasons_hard"), p.get("reasons_soft")):
+                    n_reasons += 1
+            parts.append(q)
+        c = dict(j=r["j"], idx=r["idx"], kv=r.get("kv"), arch=r.get("arch"), niche=r.get("niche"), score=r.get("score_l1"),
+                 feasible=r.get("feasible_l1"), **({"key": r["key"]} if r.get("key") else {}))
+        nr = summarize_variant(c, parts, r.get("pending"), r.get("conv"), r.get("t_s"))
+        if nr["verdict"] != r.get("verdict"):
+            var_ch.append(dict(j=r["j"], key=r.get("key"), code_sha_results=sha_by_j.get(r["j"]), verdict_was=r.get("verdict"),
+                               verdict_now=nr["verdict"]))
+        out.append(nr)
+    return out, dict(parts=parts_ch, variants=var_ch, parts_reasons_only=n_reasons)
+
+
+def write_reverdict(inp, out, cases_path=None, tag=""):
+    """reverdict по итогу слияния или частям -> файл: code_sha расчёта и текущий, изменения, вердикты в формате fea3d_verdicts"""
+    from collections import Counter
+    rows, sha_by_j, src = _load_results(inp, cases_path, tag)
+    new, ch = reverdict(rows, sha_by_j)
+    variants, res = _verdict_blocks(new)
+    doc = dict(title="массовая 3D-прочность: вердикты заново по сохранённым результатам (без ccx)", date=DATE, input=src,
+               code_sha_results=sorted({s for s in sha_by_j.values() if s}), code_sha_now=code_sha(), criteria=Q.CRIT,
+               criteria_basis=Q.CRIT_BASIS, n_variants=len(new), n_parts=sum(len(r["parts"]) for r in new),
+               verdicts_was=dict(Counter(r.get("verdict") for r in rows)), verdicts_now=dict(Counter(r["verdict"] for r in new)),
+               changed=ch, variants=variants, results=res,
+               note="вердикты деталей - текущий post3d.verdict по сохранённым результатам (числа ccx - расчёта code_sha_results); "
+                    "variants и results - в формате fea3d_verdicts (select --verdicts, merge_l1.apply_fea_results)")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    return doc
 
 
 # =========================================================================== возврат к уровню 1 и отбор 50
@@ -910,6 +1004,11 @@ def main(argv=None):
     c.add_argument("--out-dir", required=True)
     c.add_argument("--suffix", default="")
     c.add_argument("--tag", default="")
+    rv = sub.add_parser("reverdict", help="вердикты заново текущим post3d по сохранённым результатам (без ccx)")
+    rv.add_argument("--in", dest="inp", nargs="+", required=True, help="итог слияния fea3d_results*.json.gz, файлы или папки частей")
+    rv.add_argument("--cases", default=None, help="файл случаев: части сливаются merge с контролем полноты")
+    rv.add_argument("--tag", default="")
+    rv.add_argument("--out", required=True)
     d = sub.add_parser("select")
     d.add_argument("--l1-in", nargs="+", required=True)
     d.add_argument("--kv", default="KV-3")
@@ -957,6 +1056,18 @@ def main(argv=None):
             return 2
         print(p1, p2, p3)
         print(json.dumps(s["verdicts"], ensure_ascii=False))
+    elif x.cmd == "reverdict":
+        try:
+            r = write_reverdict(x.inp, x.out, x.cases, x.tag)
+        except (MergeError, ValueError) as e:
+            print("вердикты заново - отказ:", e, file=sys.stderr)
+            return 2
+        print(x.out, "код расчёта", r["code_sha_results"], "текущий", r["code_sha_now"])
+        print(json.dumps(dict(was=r["verdicts_was"], now=r["verdicts_now"], parts_changed=len(r["changed"]["parts"]),
+                              variants_changed=r["changed"]["variants"]), ensure_ascii=False))
+        for p in r["changed"]["parts"]:
+            print(f"  j{p['j']} {p['part']}: {p['verdict_was']} -> {p['verdict_now']} (запас 120 %: пересчёт {p['margin_120']}, "
+                  f"шаг {p['margin_120_direct']})")
     elif x.cmd == "select":
         r = select(x.l1_in, x.kv, x.m, x.shards, x.verdicts, x.out_dir, x.suffix, no_scale=not x.scale)
         print(json.dumps(r["res"]["selection"]["n"] if isinstance(r, dict) and "res" in r else "готово", ensure_ascii=False))

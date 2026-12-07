@@ -18,6 +18,9 @@
    неизвестный - отказ; файл заданий со ссылкой source на прежний находит записи уровня 1; имена файлов - от файла случаев;
 8. FEA3D_CCX_THREADS: без неё - один поток, как прежде; повтор ccx после «too many cutbacks» - только после отказа, вход тот же
    плюс *CONTROLS в каждом шаге *STATIC.
+9. запас по разрушающей частоте при 120 % - по решённому шагу 120 % (post3d.burst_margin_120), пересчёт от 100 % - только без
+   шага, основание - в причине отказа, сводке варианта и выгрузке уровня 1; reverdict - вердикты заново по сохранённым частям
+   (без ccx) со сменой вердикта и code_sha расчёта (FIXTURE).
 Запуск: python3 -m pytest -q -p no:cacheprovider test_fea_mass_l3.py
 """
 import copy
@@ -37,6 +40,7 @@ sys.path.insert(0, HERE)
 import fea_mass as F                 # noqa: E402
 import parts3d as P                  # noqa: E402
 import geom3d as G                   # noqa: E402
+import post3d as Q                   # noqa: E402
 import make_jobs_fea_mass as MJ      # noqa: E402
 
 CASES = os.path.join(HERE, MJ.CASES)
@@ -603,3 +607,91 @@ def test_calib_from_other_selection(tmp_path):
     if not os.path.isfile(nm34["calib"]):
         with pytest.raises(FileNotFoundError):
             MJ.main(["--cases", CASES34, "--no-plan", "--out", str(tmp_path / "no_calib.json")])
+
+
+# --------------------------------------------------------------------------- 9. запас при 120 %: шаг 120 % против пересчёта от 100 %
+
+def _burst_part(m120, m120d, verdict="годен", pid="turb1"):
+    """FIXTURE: деталь с сохранёнными результатами (числа придуманные, правило 18); остальные критерии проходят"""
+    return dict(id=pid, kind="axial", role="turb", stage=1, status="ok", verdict=verdict, reasons_hard=[], reasons_soft=[],
+                burst=dict(margin=round(m120 * 1.2, 6), margin_120=m120, margin_120_direct=m120d),
+                static=dict(fractions=[1.0, 1.15, 1.2], steps=[dict(yield_ratio_avg_max=0.8, yield_ratio_node_max=0.9)]),
+                creep={}, lcf={}, campbell=dict(crossings=[], margin_min=None, free_stator=None))
+
+
+def test_burst_120_direct_governs():
+    """пересчёт 1,05 проходит, решённый шаг 120 % - 0,97: отказ, в причине - основание «шаг 120 %»"""
+    p = _burst_part(1.05, 0.97)
+    assert Q.burst_margin_120(p["burst"]) == (0.97, Q.BURST_120_DIRECT)
+    v, hard, soft = Q.verdict(p)
+    assert v == "отказ" and len(hard) == 1 and not soft
+    assert "0.970" in hard[0] and Q.BURST_120_DIRECT in hard[0] and Q.BURST_120_SCALED not in hard[0]
+    assert F._reason_kind(hard[0]) == "burst"
+    assert Q.verdict(_burst_part(0.98, 1.02))[0] == "годен"             # шаг 120 % выше пересчёта - решает шаг
+    s = F.summarize_variant(dict(j=1, idx=101), [p], [])["summary"]       # FIXTURE: случай
+    assert s["burst_min_120"] == 0.97 and s["burst_min_120_basis"] == Q.BURST_120_DIRECT
+    _, res = F._verdict_blocks([dict(j=1, idx=101, verdict="отказ", reasons_hard=[], reasons_soft=[], errors=[], summary=s,
+                                     parts=[p])])
+    assert res[0]["result"]["burst_margin_120"] == 0.97 and res[0]["result"]["burst_margin_120_basis"] == Q.BURST_120_DIRECT
+
+
+def test_burst_120_fallback_scaled():
+    """шага 120 % нет (margin_120_direct None) - пересчёт от 100 % с основанием «шаг 120 % не считался»"""
+    p = _burst_part(0.95, None)
+    assert Q.burst_margin_120(p["burst"]) == (0.95, Q.BURST_120_SCALED)
+    v, hard, _ = Q.verdict(p)
+    assert v == "отказ" and Q.BURST_120_SCALED in hard[0] and "0.950" in hard[0]
+    assert Q.verdict(_burst_part(1.05, None))[0] == "годен"
+    assert Q.burst_margin_120(None) == (None, None) and Q.burst_margin_120(dict(margin=None)) == (None, None)
+    s = F.summarize_variant(dict(j=1, idx=101), [p, _burst_part(1.3, 1.25, pid="comp1")], [])["summary"]
+    assert s["burst_min_120"] == 0.95 and s["burst_min_120_basis"] == Q.BURST_120_SCALED
+
+
+def _shard_fixture(d, code_sha="FIXTURE_old_code"):
+    """FIXTURE: файл случаев (2 варианта) и одна часть (S = 1) с вердиктами прежнего кода (по пересчёту от 100 %)"""
+    import gzip
+    cases = [dict(j=7, idx=107, kv="KV-T", key="FIXTURE_a"), dict(j=8, idx=108, kv="KV-T", key="FIXTURE_b")]
+    cp = d / "cases.json"
+    cp.write_text(json.dumps(dict(source=dict(kv="KV-T"), cases=cases)), encoding="utf-8")
+    parts = {7: [_burst_part(1.05, 0.97), _burst_part(1.3, 1.28, pid="comp1")], 8: [_burst_part(1.10, 1.08)]}
+    rows = []
+    for c in cases:
+        r = F.summarize_variant(dict(c, score=1.0, feasible=1), parts[c["j"]], [])
+        assert r["verdict"] == "годен"                                    # прежний вердикт: причин у деталей нет
+        rows.append(r)
+    sh = d / "shards"
+    sh.mkdir()
+    meta = dict(level=F.LEVEL_TAG, kv="KV-T", n=2, shards=1, shard=0, cases_sha256=F._sha(str(cp)), code_sha=code_sha, opts={},
+                j=[c["j"] for c in cases])
+    with gzip.open(sh / F.part_name("KV-T", 2, 0, 1), "wt", encoding="utf-8") as fh:
+        json.dump(dict(meta, results=rows), fh, ensure_ascii=False)
+    return cp, sh
+
+
+def test_reverdict_reports_change(tmp_path):
+    cp, sh = _shard_fixture(tmp_path)
+    for cases in (str(cp), None):                                         # слияние с контролем полноты и части как есть
+        out = tmp_path / f"rv_{'m' if cases else 'f'}.json"
+        doc = F.write_reverdict([str(sh)], str(out), cases)
+        assert json.load(open(out, encoding="utf-8"))["code_sha_now"] == F.code_sha() == doc["code_sha_now"]
+        assert doc["code_sha_results"] == ["FIXTURE_old_code"] and doc["input"]["mode"] == ("merge" if cases else "files")
+        ch = doc["changed"]
+        assert [(p["j"], p["part"], p["verdict_was"], p["verdict_now"]) for p in ch["parts"]] == [(7, "turb1", "годен", "отказ")]
+        p = ch["parts"][0]
+        assert p["code_sha_results"] == "FIXTURE_old_code" and p["burst_basis"] == Q.BURST_120_DIRECT
+        assert p["margin_120"] == 1.05 and p["margin_120_direct"] == 0.97 and Q.BURST_120_DIRECT in p["reasons_hard_now"][0]
+        assert [(v["j"], v["verdict_was"], v["verdict_now"]) for v in ch["variants"]] == [(7, "годен", "отказ")]
+        assert doc["verdicts_was"] == {"годен": 2} and doc["verdicts_now"] == {"отказ": 1, "годен": 1}
+        v7 = next(v for v in doc["variants"] if v["j"] == 7)
+        assert v7["verdict"] == "отказ" and v7["reasons_hard"][0].startswith("turb1: запас по разрушающей частоте при 120 %")
+        r7 = next(x["result"] for x in doc["results"] if x["key"] == "j7:turb1")
+        assert r7["burst_margin_120"] == 0.97 and r7["burst_margin_120_basis"] == Q.BURST_120_DIRECT and r7["verdict"] == "отказ"
+    p1, _, _, _ = F.write_merge(str(cp), [str(sh)], str(tmp_path / "merged"))   # итог слияния прежнего кода -> вход reverdict
+    dm = F.write_reverdict([p1], str(tmp_path / "rv_merged.json"))
+    assert dm["code_sha_results"] == ["FIXTURE_old_code"] and [(p["j"], p["part"]) for p in dm["changed"]["parts"]] == [(7, "turb1")]
+    rows, _, _ = F._load_results([str(sh)])
+    again, ch2 = F.reverdict(F.reverdict(rows)[0])                        # повтор на новых вердиктах - изменений нет
+    assert ch2["parts"] == [] and ch2["variants"] == [] and ch2["parts_reasons_only"] == 0
+    with pytest.raises(ValueError):
+        F._load_results([str(tmp_path / "rv_m.json")])                     # файл вердиктов без деталей - отказ
+    assert F.main(["reverdict", "--in", str(sh), "--cases", str(cp), "--out", str(tmp_path / "cli.json")]) == 0
