@@ -5,6 +5,7 @@ import csv
 import json
 import math
 import os
+import random
 import sys
 
 import pytest
@@ -959,10 +960,11 @@ def test_v33_never_worse_than_v32_on_numbers():
     seen = set()
     grid = itertools.product((0.5, 3.1), (-8.0, -10.0003), (0.0, 0.02), (0.01, 0.02), (800, 4000, 6000),
                              (0.0, 5e-5, 5e-4, None), (0.72, 1.05), (True, False), (3.5, 2.0), (0.0, 0.0005),
-                             (0.0, 3e-5), (True, False))
-    for d3, rl, sl3, imb, bi, bad, eta, sign, dz, slp, rng, full in grid:
+                             (0.0, 3e-5), (True, False), (0.0, 0.8))
+    for d3, rl, sl3, imb, bi, bad, eta, sign, dz, slp, rng, full, cyc in grid:
         n = nums(drop_from_base_ref=d3, rho_last=rl, imbalance_mean=imb, base_iters=bi, field_bad_frac=bad, eta_last=eta,
-                 sign_ok=sign, drop_from_zero=dz, plateau_window_full=full, slope_per_100_iter_plateau=slp,
+                 sign_ok=sign, drop_from_zero=dz, drop_from_zero_plateau=dz - cyc, plateau_window_full=full,
+                 slope_per_100_iter_plateau=slp,
                  eta_range_plateau=rng, pr_range_rel_plateau=rng / 2, m_in_range_rel_plateau=0.0,
                  m_out_range_rel_plateau=0.0, m_out_range_rel=1e-6, slope_per_100_iter=sl3 - 0.01)
         a, b = C3.v32_from_numbers(n), C3.v33_from_numbers(n)
@@ -971,6 +973,8 @@ def test_v33_never_worse_than_v32_on_numbers():
             assert (a["verdict"], b["verdict"], b["residual_branch"]) == ("established", "success", "plateau"), n
         assert {k: v for k, v in a["criteria"].items() if k != "residual_converged"} == \
                {k: v for k, v in b["criteria"].items() if k != "residual_converged"}
+        if b["residual_branch"] == "plateau":                       # P1 — по худшей строке окна, не по последней
+            assert n["drop_from_zero_plateau"] >= C3.CRIT_V33["plateau_drop_zero_min"], n
         seen.add((a["verdict"], b["verdict"]))
     assert ("established", "success") in seen and ("established", "established") in seen   # ветвь работает и закрыта
 
@@ -978,7 +982,8 @@ def test_v33_never_worse_than_v32_on_numbers():
 def test_v33_plateau_numbers_short_window_and_summary_rows():
     """Окно полки короче 3000 итераций — P2 и P3 не выполнены (False); у строк сводки окна нет — не проверены (None), ветвь
     закрыта: на 7edd по сводке v3.3 = v3.2 (блок v33 вердикта — то же и оценка established-строк по условиям, не
-    зависящим от окна)."""
+    зависящим от окна). P1 по сводке — только верхняя граница: худшей строки окна нет, падение до последней строки
+    >= 3 — P1 не проверено (None), < 3 — не выполнено (False)."""
     s = ser_restart(n_base=2500)
     pn = C3.plateau_numbers(s, s["base_start"], 3000)
     assert pn["plateau_window_full"] is False and pn["slope_per_100_iter_plateau"] is None
@@ -990,9 +995,14 @@ def test_v33_plateau_numbers_short_window_and_summary_rows():
                        "sign_ok_window": True, "imbalance_mean": 0.01, "eta_range": 0.0, "pr_range_rel": 0.0,
                        "m_in_range_rel": 0.0}, "values": {"field_bad_frac": 0.0}}
     n = C3.numbers_from_merged_row(r)
-    assert n["drop_from_zero"] == 3.3 and n["slope_per_100_iter_plateau"] is None
+    assert n["drop_from_zero"] == 3.3 and n["slope_per_100_iter_plateau"] is None and n["drop_from_zero_plateau"] is None
+    assert n["rho_max_plateau"] is None
     b = C3.v33_from_numbers(n)
-    assert b["verdict"] == "established" and set(b["plateau"]["unchecked"]) == {"P2_slope_flat", "P3_integrals_frozen"}
+    assert b["verdict"] == "established" and set(b["plateau"]["unchecked"]) == {"P1_drop_from_zero", "P2_slope_flat",
+                                                                                "P3_integrals_frozen"}
+    r["drops"]["drop_from_zero"] = 2.9
+    b = C3.v33_from_numbers(C3.numbers_from_merged_row(r))
+    assert b["plateau"]["conditions"]["P1_drop_from_zero"] is False and "P1_drop_from_zero" in b["plateau"]["failed"]
 
 
 def test_verdict_v33_block(doc):
@@ -1018,13 +1028,16 @@ def test_l3_point_record_v33_alongside_and_line_by_version():
     v33 = dict(v32, verdict="success", failed=[], residual_branch="plateau", version="v3.3",
                plateau={"ok": True, "conditions": {"P1_drop_from_zero": True}, "failed": [], "unchecked": []},
                values={"m_in_last": 1.0, "pr_last": 3.4, "eta_last": 0.7, "rho_zero": -4.7, "drop_from_zero": 3.4,
-                       "slope_per_100_iter_plateau": 0.0, "eta_range_plateau": 0.0})      # FIXTURE
+                       "drop_from_zero_plateau": 3.35, "rho_max_plateau": -8.05, "rho_max_plateau_row": 12000,
+                       "rho_range_plateau": 0.05, "slope_per_100_iter_plateau": 0.0, "eta_range_plateau": 0.0})  # FIXTURE
     rec = L3.point_record("/x/p080", "r01_j131_c1", 0.8, mj, None, v32, {"m_passage_1d": 1.1}, v33)
     assert rec["verdict_v32"] == "established" and rec["criteria_version"] == "v3.2"
     assert rec["verdict_v33"] == "success" and rec["criteria_alongside"] == "v3.3"
     assert rec["residual_branch_v32"] == "none" and rec["residual_branch_v33"] == "plateau"
     assert rec["plateau_v33"]["ok"] is True and rec["drop_from_zero"] == 3.4 and rec["rho_zero"] == -4.7
     assert set(RANGES) <= set(rec) and "slope_per_100_iter_plateau" in rec and "field_bad_frac" in rec
+    assert (rec["drop_from_zero_plateau"], rec["rho_max_plateau"], rec["rho_max_plateau_row"], rec["rho_range_plateau"]) \
+        == (3.35, -8.05, 12000, 0.05)                                   # опора P1 — худшая строка окна полки
     err = L3.point_record("/x/p080", "r01_j131_c1", 0.8, mj, None, v32, None, {"verdict": "error", "error": "x"})
     assert err["verdict_v33"] == "error" and err["error_v33"] == "x" and err["verdict_v32"] == "established"
     st = {"args": {"m": 21.0}, "meanline": {"PRs": 3.5, "eta_p": 0.86}}
@@ -1088,3 +1101,135 @@ def test_reverdict_v33_on_fixture_dirs(tmp_path):
     assert RV.main(["--in", f"fx={root}", "--out", str(out)]) == 3              # пересчёт v3.2 расходится с записью
     assert json.load(open(out, encoding="utf-8"))["recorded_mismatch"]
     assert RV.main(["--in", f"fx={tmp_path / 'nope'}", "--out", str(out)]) == 1
+
+
+# ----------------------------------------------------------------------------------------------- v3.3: правки по скептикам
+def ser_cycle(mean, amp, period=None, end="trough", seed=None, n_base=13500, base_start=1500, rho0=-4.70, rho_b=-6.50):
+    """FIXTURE невязка на полке с циклом или шумом при застывших интегралах (интегралы, расходы, η и π — как у
+    ser_restart): холодный старт rho0, к началу base — rho_b, в базе переход к среднему mean (затухает с 600 итерациями) и
+    размах ±amp, нарастающий так же (опорная строка базы — ровно rho_b). Цикл — косинус с периодом period итераций
+    (целое число периодов в окне — наклон МНК около нуля), шум — равномерный (seed). end — фаза последней строки:
+    trough — впадина (mean − amp), crest — гребень (mean + amp)."""
+    s = ser_restart(n_base=n_base, base_start=base_start, rho0=rho0, rho_b=rho_b)
+    rnd = random.Random(seed)
+    sign = -1.0 if end == "trough" else 1.0
+    rho = s["rho"][:base_start]
+    for k in range(n_base):
+        if period:
+            w = sign * math.cos(2.0 * math.pi * (k - (n_base - 1)) / period)
+        else:
+            w = rnd.uniform(-1.0, 1.0) if k < n_base - 1 else sign
+        g = 1.0 - math.exp(-k / 600.0)
+        rho.append(mean + (rho_b - mean) * (1.0 - g) + amp * g * w)
+    s["rho"] = rho
+    return s
+
+
+# имя -> (среднее, размах, период; None — шум): падение от холодного старта −4,70 до впадины >= 3, до гребня < 3
+CYCLES = {"cycle_p10": (-7.0, 1.0, 10), "cycle_p4": (-7.0, 1.0, 4), "cycle_p8_wide": (-7.0, 1.5, 8),
+          "mean_ok_crest_not": (-7.8, 0.3, 10), "noise": (-7.60, 0.15, None)}
+
+
+@pytest.mark.parametrize("name", sorted(CYCLES))
+def test_v33_cycle_or_noise_on_plateau_not_success_any_phase(tmp_path, name):
+    """Замечание скептика 1: цикл или шум rms[Rho] на полке с нулевым наклоном при застывших интегралах. До правки P1
+    мерил падение до последней строки: впадина в конце давала success по полке, гребень — established (вердикт от фазы).
+    Теперь P1 — до худшей (максимальной) строки окна полки: обе фазы — established, полку закрывает только P1, хотя до
+    последней строки (впадины) падение >= 3. mean_ok_crest_not — среднее падение по окну 3,1 >= 3, до худшей строки 2,8:
+    ловит и замену худшей строки средним. Ровная полка (ser_restart) — по-прежнему success (test_v33_restart_...)."""
+    mean, amp, period = CYCLES[name]
+    got = {}
+    for end in ("trough", "crest"):
+        ser = ser_cycle(mean, amp, period, end, seed=7)
+        d, field = _run(tmp_path, f"{name}_{end}", ser)
+        recs = C3.evaluate_run_versions(d, None, field)
+        v32, v33 = recs["v3.2"], recs["v3.3"]
+        assert v32["verdict"] == "established" and v32["failed"] == ["residual_converged"], (end, v32["failed"])
+        assert v33["verdict"] == "established" and v33["residual_branch"] == "none", (end, v33["plateau"]["values"])
+        pl, vals = v33["plateau"], v33["values"]
+        assert pl["failed"] == ["P1_drop_from_zero"] and pl["unchecked"] == []          # P2–P5 выполнены: держит только P1
+        assert abs(vals["slope_per_100_iter_plateau"]) <= C3.CRIT_V33["plateau_slope_abs_max"]
+        lo, hi = vals["plateau_window_rows"]
+        row = vals["rho_max_plateau_row"]
+        assert lo <= row <= hi and vals["rho_max_plateau"] == ser["rho"][row] == max(ser["rho"][lo:hi + 1])
+        assert vals["drop_from_zero_plateau"] == pytest.approx(-4.70 - vals["rho_max_plateau"], abs=1e-12)
+        assert vals["drop_from_zero_plateau"] < 3.0 and vals["rho_range_plateau"] > amp
+        assert pl["values"]["drop_from_zero_plateau"] == vals["drop_from_zero_plateau"]
+        if period:
+            assert vals["rho_max_plateau"] == pytest.approx(mean + amp, abs=1e-6)
+        if end == "trough":                                             # по последней строке P1 был бы выполнен
+            assert vals["drop_from_zero"] >= 3.0 and vals["rho_last"] == pytest.approx(mean - amp, abs=1e-6)
+        got[end] = v33["verdict"]
+    assert got["trough"] == got["crest"]                                # вердикт не зависит от фазы последней строки
+    if name == "mean_ok_crest_not":
+        n = len(ser["rho"])
+        w = ser["rho"][n - 3000:]
+        assert -4.70 - sum(w) / len(w) >= 3.0                           # среднее падение по окну >= 3
+
+
+def test_v33_p1_worst_row_of_window_on_numbers():
+    """P1 по числам: решает падение до худшей строки окна (drop_from_zero_plateau), а не до последней строки; без худшей
+    строки (сводка, нечисло в окне) — верхняя граница: падение до последней строки < 3 — не выполнено, иначе не проверено."""
+    base = dict(drop_from_zero=3.4, plateau_window_full=True, slope_per_100_iter_plateau=0.0, eta_range_plateau=0.0,
+                pr_range_rel_plateau=0.0, m_in_range_rel_plateau=0.0, m_out_range_rel_plateau=0.0, base_iters=13500)
+    p1 = lambda **kw: C3.plateau_check(nums(**dict(base, **kw)))["conditions"]["P1_drop_from_zero"]    # noqa: E731
+    assert p1(drop_from_zero_plateau=3.05) is True
+    assert p1(drop_from_zero_plateau=2.8) is False                      # до последней 3,4, до худшей строки окна 2,8
+    assert p1(drop_from_zero_plateau=float("nan")) is False
+    assert p1(drop_from_zero_plateau=None) is None
+    assert p1(drop_from_zero_plateau=None, drop_from_zero=2.5) is False
+    assert C3.plateau_check(nums(**dict(base, drop_from_zero_plateau=3.05)))["ok"] is True
+    ok = C3.v33_from_numbers(nums(**dict(base, drop_from_zero_plateau=3.05, drop_from_base_ref=1.6, rho_last=-8.1)))
+    no = C3.v33_from_numbers(nums(**dict(base, drop_from_zero_plateau=2.8, drop_from_base_ref=1.6, rho_last=-8.1)))
+    assert (ok["verdict"], ok["residual_branch"]) == ("success", "plateau")
+    assert (no["verdict"], no["residual_branch"]) == ("established", "none")
+    s = ser_restart()
+    s["rho"][-5] = float("nan")                                          # нечисло в окне: худшей строки нет
+    pn = C3.plateau_numbers(s, s["base_start"], 3000)
+    assert pn["plateau_window_full"] is True and pn["rho_max_plateau"] is None and pn["rho_max_plateau_row"] is None
+
+
+def _rv_root(tmp_path):
+    """FIXTURE папки задач для --must-not-success: p080 — полка (v3.2 established, v3.3 success — только по v3.3), p110 —
+    цикл невязки (established в обеих), p120 — помпаж (reached_base в обеих)."""
+    root = tmp_path / "runs" / "fx"
+    job = root / "l3v3p-w1"
+    _run(job, "p080", ser_restart(), l3=_l3_rec("w1", 0.8, "established", 22.0))
+    _run(job, "p110", ser_cycle(-7.0, 1.0, 10, "trough"), l3=_l3_rec("w1", 1.1, "established", 20.0))
+    _run(job, "p120", ser_surge(), l3=_l3_rec("w1", 1.2, "reached_base", 19.0))
+    return root
+
+
+def test_reverdict_must_not_success_v33_only_and_unmatched(tmp_path):
+    """Замечание скептика 2: --must-not-success ловит точку, которая стала success только по v3.3 (главный риск — заведомо
+    плохая точка проходит по полке), а шаблон без совпадений (опечатка в метке, колесе или точке) — не пройденная
+    проверка (must_not_success_matched false, must_not_success_unmatched), а не пустой успех. Совпавшие точки — в выводе."""
+    import reverdict_v33 as RV
+    root, out = _rv_root(tmp_path), tmp_path / "rv.json"
+
+    def run(*specs):
+        rc = RV.main(["--in", f"fx={root}", "--out", str(out), "--must-not-success", *specs])
+        return rc, json.load(open(out, encoding="utf-8"))
+    rc, d = run("fx:w1/p110", "fx:w1/p12*")                            # заведомо плохие: не success, шаблоны совпали
+    assert rc == 0 and d["passed"] and d["checks"]["must_not_success_matched"] is True, d["checks"]
+    assert d["must_not_success_unmatched"] == [] and d["must_not_success_violated"] == []
+    assert d["must_not_success_matched"] == {
+        "fx:w1/p110": [{"point": "fx:w1/p110", "v32": "established", "v33": "established", "error": False}],
+        "fx:w1/p12*": [{"point": "fx:w1/p120", "v32": "reached_base", "v33": "reached_base", "error": False}]}
+    p110 = d["runs"]["fx"]["wheels"]["w1"]["p110"]
+    assert p110["plateau_v33"]["failed"] == ["P1_drop_from_zero"]       # числа P1 — в выводе перевердикта
+    assert p110["values"]["drop_from_zero_plateau"] < 3.0 <= p110["values"]["drop_from_zero"]
+    assert p110["values"]["rho_max_plateau"] == pytest.approx(-6.0, abs=1e-6) and p110["values"]["rho_range_plateau"] > 1.9
+    rc, d = run("fx:w1/p080")                                           # success только по v3.3 — нарушение
+    assert rc == 3 and not d["passed"] and d["checks"]["must_not_success_ok"] is False
+    assert d["checks"]["must_not_success_matched"] is True
+    assert len(d["must_not_success_violated"]) == 1
+    assert "v3.2 established, v3.3 success" in d["must_not_success_violated"][0]
+    for typo in ("fx:w1/p12O", "fx:w_fx/p120", "zz:w1/p120"):           # опечатка в точке, колесе, метке прогона
+        rc, d = run("fx:w1/p120", typo)
+        assert rc == 3 and not d["passed"], typo
+        assert d["checks"]["must_not_success_ok"] is True and d["checks"]["must_not_success_matched"] is False
+        assert d["must_not_success_unmatched"] == [typo] and d["must_not_success_matched"][typo] == []
+        assert [h["point"] for h in d["must_not_success_matched"]["fx:w1/p120"]] == ["fx:w1/p120"]
+    rc, d = run()                                                       # без шаблонов — проверять нечего
+    assert rc == 0 and d["checks"]["must_not_success_matched"] is True and d["must_not_success_matched"] == {}

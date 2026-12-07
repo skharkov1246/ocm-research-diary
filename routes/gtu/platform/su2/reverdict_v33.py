@@ -5,13 +5,14 @@
 историям шагов один раз (criteria_v3.run_numbers) и вердикты обеих версий по одним и тем же числам
 (criteria_v3.evaluate_run_versions). Пишет агрегаты в JSON: метка прогона -> колесо -> точка -> вердикты v3.2 и v3.3,
 ветвь невязки (drop | floor | plateau | none), флаги, условия полки P1–P5 и числа, по которым они решены (падение от
-холодного старта и от опорной строки базы с номерами строк, наклон и размахи за 1000 и за 3000 итераций, дисбаланс,
-поле). Строк историй в выводе нет.
+холодного старта — до последней строки и до худшей строки окна полки (опора P1) — и от опорной строки базы с номерами
+строк, наклон и размахи за 1000 и за 3000 итераций, дисбаланс, поле). Строк историй в выводе нет.
 
 Второй способ: пересчёт v3.2 сверяется с вердиктом, записанным на машине (l3_point.json verdict_v32; у расчётов перебора —
 v3 в fact_record.json criteria_v3), линии частоты колёс L3 пересчитываются по v3.2 и по v3.3 (l3_line.line_summary,
 probe_pass). Проверки итога: ни одна точка не стала хуже (v3.3 строго шире v3.2), точки --must-not-success не получили
-success, пересчёт совпал с записью.
+success ни в одной версии, каждый шаблон --must-not-success совпал хотя бы с одной точкой (опечатка в метке, колесе или
+точке иначе прошла бы проверку вхолостую; совпавшие точки — must_not_success_matched), пересчёт совпал с записью.
 
   python3 reverdict_v33.py --in 6fe6=routes/gtu/platform/aws/runs/20261206T225116Z-6fe6 [0199=... ...] --out FILE \\
       [--criteria v3.2,v3.3] [--must-not-success '6fe6:r14_j422_c2/p120' ...] [--cases [МЕТКА=]ЗАДАНИЯ ...] [--include-lost]
@@ -19,7 +20,8 @@ success, пересчёт совпал с записью.
 --cases — задания уровня 3, по которым считала проба (расход и π одномерной модели колеса для линии частоты): МЕТКА=ФАЙЛ —
 для одного прогона, ФАЙЛ без метки — для остальных; без заданий линия считается без расчётной точки.
 
-Коды: 0 — записан, проверки пройдены; 3 — записан, проверка не пройдена (checks); 1 — расчётов не найдено.
+Коды: 0 — записан, проверки пройдены; 3 — записан, проверка не пройдена (checks: в том числе шаблон --must-not-success без
+совпадений); 1 — расчётов не найдено.
 """
 from __future__ import annotations
 
@@ -42,7 +44,8 @@ import criteria_v3 as C3  # noqa: E402
 
 REL = "routes/gtu/platform/su2"
 # числа точки в выводе (из записи criteria_v3: run_numbers + _run_record); окно 1000 — стационарность v3.2, окно полки — v3.3
-VALUE_KEYS = ("rho_zero", "rho_zero_row", "rho_last", "drop_from_zero", "base_start_row", "base_ref_row", "rho_base_ref",
+VALUE_KEYS = ("rho_zero", "rho_zero_row", "rho_last", "drop_from_zero", "drop_from_zero_plateau", "rho_max_plateau",
+              "rho_max_plateau_row", "rho_range_plateau", "base_start_row", "base_ref_row", "rho_base_ref",
               "base_ref_shift_iter", "drop_from_base_ref", "base_iters", "slope_per_100_iter", "eta_range", "pr_range_rel",
               "m_in_range_rel", "m_out_range_rel", "imbalance_mean", "sign_ok", "plateau_window_iter",
               "plateau_window_rows", "slope_per_100_iter_plateau", "eta_range_plateau", "pr_range_rel_plateau",
@@ -195,6 +198,7 @@ def matches(spec: str, label: str, wheel, point) -> bool:
 def build(inputs: list, versions: tuple, must_not: list, cases: dict | None, include_lost: bool) -> dict:
     import l3_line as L3
     runs, problems, changed, worse, mns_bad, mismatch, errors = {}, [], [], [], [], [], []
+    mns_hit = {spec: [] for spec in must_not}          # шаблон -> совпавшие точки: без совпадений проверка не пройдена
     total = Counter()
     for label, root in inputs:
         if not os.path.isdir(root):
@@ -210,6 +214,10 @@ def build(inputs: list, versions: tuple, must_not: list, cases: dict | None, inc
             w[point] = e
             if line is not None:
                 lines_in.setdefault(str(wheel), []).append((d, line))
+            for spec in must_not:
+                if matches(spec, label, wheel, point):
+                    mns_hit[spec].append({"point": f"{label}:{wheel}/{point}", "v32": e.get("verdict_v32"),
+                                          "v33": e.get("verdict_v33"), "error": "error" in e})
             if "error" in e:
                 errors.append(f"{label}:{wheel}/{point}: {e['error']}")
                 continue
@@ -245,8 +253,9 @@ def build(inputs: list, versions: tuple, must_not: list, cases: dict | None, inc
                        "counts_v33": dict(sorted(Counter(e.get("verdict_v33") for w in wheels.values()
                                                          for e in w.values() if "error" not in e).items()))}
     n_pts = sum(r["points"] for r in runs.values())
-    checks = {"worse_none": not worse, "must_not_success_ok": not mns_bad, "recorded_v32_match": not mismatch,
-              "no_errors": not errors, "inputs_found": bool(n_pts) and not problems}
+    mns_unmatched = [spec for spec, hit in mns_hit.items() if not hit]
+    checks = {"worse_none": not worse, "must_not_success_ok": not mns_bad, "must_not_success_matched": not mns_unmatched,
+              "recorded_v32_match": not mismatch, "no_errors": not errors, "inputs_found": bool(n_pts) and not problems}
     return _clean({
         "about": ("Перевердикт сохранённых расчётов SU2 по критериям v3.2 и v3.3 рядом (reverdict_v33.py): числа — по "
                   "историям шагов один раз, вердикты обеих версий — по одним числам; только агрегаты (вердикты, флаги, "
@@ -262,10 +271,13 @@ def build(inputs: list, versions: tuple, must_not: list, cases: dict | None, inc
         "points": n_pts, "transitions": dict(sorted(total.items())), "changed": changed,
         "rows_better": sum(1 for c in changed if c["change"] == "better"), "rows_worse": len(worse),
         "checks": checks, "passed": all(checks.values()),
-        "worse": worse, "must_not_success_violated": mns_bad, "recorded_mismatch": mismatch, "errors": errors,
+        "worse": worse, "must_not_success_violated": mns_bad, "must_not_success_matched": mns_hit,
+        "must_not_success_unmatched": mns_unmatched, "recorded_mismatch": mismatch, "errors": errors,
         "problems": problems, "runs": runs,
         "note": ("v3.3 = v3.2 плюс ветвь невязки «полка» (ИЛИ): хуже не может стать ни одна точка — worse обязан быть "
-                 "пуст; must_not_success — заведомо плохие точки, которые не должны получить success ни в одной версии; "
+                 "пуст; must_not_success — заведомо плохие точки, которые не должны получить success ни в одной версии "
+                 "(каждый шаблон обязан совпасть хотя бы с одной точкой: must_not_success_matched, без совпадений — "
+                 "must_not_success_unmatched, проверка не пройдена); "
                  "recorded_matches — пересчёт v3.2 (у перебора — v3) против записанного на машине"),
     })
 
@@ -276,7 +288,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--criteria", default=",".join(C3.CRITERIA_VERSIONS),
                     help="версии через запятую (v3.2,v3.3 — по умолчанию; v3.3 — без v3.2)")
-    ap.add_argument("--must-not-success", nargs="*", default=[], help="'МЕТКА:КОЛЕСО/ТОЧКА', шаблоны fnmatch")
+    ap.add_argument("--must-not-success", nargs="*", default=[],
+                    help="'МЕТКА:КОЛЕСО/ТОЧКА', шаблоны fnmatch; каждый обязан совпасть хотя бы с одной точкой "
+                         "(иначе код 3)")
     ap.add_argument("--cases", nargs="*", default=[],
                     help="задания уровня 3: [МЕТКА=]ФАЙЛ (расход и π одномерной модели колеса для линии частоты)")
     ap.add_argument("--include-lost", action="store_true", help="считать и попытки _lost (прерванные споты)")
@@ -292,6 +306,10 @@ def main(argv=None) -> int:
         f.write("\n")
     print(f"[reverdict] точек {doc['points']}; переходы {doc['transitions']}; лучше {doc['rows_better']}, хуже "
           f"{doc['rows_worse']}; проверки {doc['checks']}")
+    for spec, hit in doc["must_not_success_matched"].items():
+        print(f"[reverdict] --must-not-success {spec!r}: совпало точек {len(hit)}"
+              + (" — ШАБЛОН БЕЗ СОВПАДЕНИЙ, проверка не пройдена" if not hit else
+                 ": " + ", ".join(f"{h['point']} (v3.2 {h['v32']}, v3.3 {h['v33']})" for h in hit)))
     if not doc["points"]:
         return 1
     return 0 if doc["passed"] else 3

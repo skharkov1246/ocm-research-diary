@@ -230,10 +230,13 @@ def point_record(out_dir: str, stage: str, pfrac: float, mj: dict, fact: dict | 
 
 def point_record_v33(v32: dict | None, v33: dict | None) -> dict:
     """Ключи v3.3 записи точки (рядом с v3.2): вердикт, проваленные флаги, ветвь невязки обеих версий, условия полки и
-    числа, по которым они решены (числа — из записи v3.3, а если её нет — из v3.2: run_numbers общий)."""
+    числа, по которым они решены (числа — из записи v3.3, а если её нет — из v3.2: run_numbers общий); P1 — падение от
+    строки 0 до худшей строки окна полки (drop_from_zero_plateau, rho_max_plateau и её строка), drop_from_zero — до
+    последней строки (справочно)."""
     pl = (v33 or {}).get("plateau") or {}
     vals = (v33 or {}).get("values") or (v32 or {}).get("values") or {}
-    keys = ("rho_zero", "rho_zero_row", "drop_from_zero", "base_ref_row", "rho_base_ref", "base_iters",
+    keys = ("rho_zero", "rho_zero_row", "drop_from_zero", "drop_from_zero_plateau", "rho_max_plateau",
+            "rho_max_plateau_row", "rho_range_plateau", "base_ref_row", "rho_base_ref", "base_iters",
             "plateau_window_iter", "plateau_window_rows", "slope_per_100_iter_plateau", "eta_range_plateau",
             "pr_range_rel_plateau", "m_in_range_rel_plateau", "m_out_range_rel_plateau")
     out = {"criteria_alongside": CRITERIA_ALONGSIDE, "verdict_v33": (v33 or {}).get("verdict", "error"),
