@@ -10,7 +10,7 @@ log.reactingFoam). Выход - probe2_results.json (схема sandiaD_probe2/1
 
 Привязка строк журнала к итерации (reactingFoam v2512, reactingFoam.C и Time::run): «Time scales min/max: / Flow = a, b»
 печатается до «Time = N» и задаёт шаг итерации N; невязки, «min/max(T)», «bounding», «popeCorrection» - внутри
-итерации N; «ExecutionTime» - её конец; строки fieldMinMax (functionObjects::execute в Time::run) идут после
+итерации N; «ExecutionTime = a s  ClockTime = b s» - её конец (a - процессорное время мастера, b - по часам); строки fieldMinMax (functionObjects::execute в Time::run) идут после
 ExecutionTime итерации N и относятся к N; FOAM FATAL - к начатой итерации. n_hot - номер последней начатой итерации
 минус начало счёта с химией (times.chemistry_from, 5000).
 
@@ -44,8 +44,10 @@ GATES = [
          text="нет «bounding k|epsilon» после итерации 5010"),
     dict(id="G4", key="thermo",
          text="нет предупреждений janafThermo о минусе и о пределе итераций по T"),
-    dict(id="G5", key="Tmax", max=2300.0, max_step=10.0,
-         text="Tmax ≤ 2300 K и |ΔTmax| ≤ 10 K за итерацию (P1 c5d5 дрейфовал +0,06 K/итерацию, предвестник P2 - +17 K)"),
+    dict(id="G5", key="Tmax", max=2300.0, max_step=10.0, step_frozen="rise",
+         text="Tmax ≤ 2300 K и |ΔTmax| ≤ 10 K за итерацию (P1 c5d5 дрейфовал +0,06 K/итерацию, предвестник P2 - ΔTmax "
+              "+16,3 K на 5108); без химии (hot_chemistry off: Q4, --frozen) - только рост ΔTmax ≤ +10 K: остывание "
+              "пламени без источника тепла - не нарушение"),
     dict(id="G6", key="p0", max=0.1,
          text="начальная невязка p первого корректора ≤ 0,1 (гладкий участок 0,02-0,06, предвестники 0,18-0,34, "
               "срыв 0,98)"),
@@ -60,7 +62,10 @@ AFFORD = dict(max_s_per_iter_np12=20.0, last_iters=100,
 Q5_RULE = dict(iters=20, pope_lines_min=20, ras_model="kEpsilon",
                text="Q5 (поправка Pope): 20 итераций без FATAL, pope_lines_in_log ≥ 20, без nan, RASModel_in_log "
                     "kEpsilon; не прошёл - A8 и A9 выходят из волны A")
-Q0_EXPECT = dict(iter=5136, tol=3, source="calib_aws/20261206T223201Z-c5d5/c5d5_summary.json: P1 collapse_iter")
+Q0_EXPECT = dict(iter=5136, tol=3, source="calib_aws/20261206T223201Z-c5d5/c5d5_summary.json: P1 collapse_iter",
+                 text="контроль Q0 (повтор P1) действителен, только если FAIL с первым нарушением на 5136 ± 3 и заявленное "
+                      "в _variant.json подтверждено; иначе (PASS, INCONCLUSIVE, срыв вне 5136 ± 3, заявленное не "
+                      "подтверждено) проба недействительна для ранжирования - волна A не строится (правило 0)")
 # что вариант обязан заявить в _variant.json (requested): P1 c5d5 и одно изменение (раздел 1 плана); сверка с
 # make_jobs_l123.V3_PROBE2_CASES - тест test_probe2_plan
 EXPECT_BASE = dict(turb="kEpsilon", C1=1.52, mesh="m3g", chem="tdac", edc="v2005", init="fdab", max_dt=3e-4,
@@ -72,7 +77,7 @@ FIX_ARGS = {"Q3": "--isat-tau-width 6e-6", "Q1": "--max-dt 1e-4", "Q2": "--mesh 
 
 _NUM = r"[-+]?(?:\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?|nan|inf)"
 RE_TIME = re.compile(r"^Time = (\d+(?:\.\d+)?)\s*$")
-RE_EXEC = re.compile(r"^ExecutionTime = (" + _NUM + r") s")
+RE_EXEC = re.compile(r"^ExecutionTime = (" + _NUM + r") s(?:\s+ClockTime = (" + _NUM + r") s)?")
 RE_FLOW = re.compile(r"^\s*Flow\s*=\s*(" + _NUM + r"),\s*(" + _NUM + ")")
 RE_TMINMAX = re.compile(r"^\s*min/max\(T\) = (" + _NUM + r"), (" + _NUM + ")")
 RE_P = re.compile(r"Solving for p, Initial residual = (" + _NUM + ")")
@@ -101,7 +106,8 @@ def parse_log(lines, t_hot0: int = T_HOT0) -> dict:
     pope_n, pope_nan, ras = 0, False, None
 
     def rec(n):
-        return it.setdefault(n, dict(exec=None, p0=None, Tmax=None, flow_min=None, bounding=[], thermo=0, diag={}))
+        return it.setdefault(n, dict(exec=None, clock=None, p0=None, Tmax=None, flow_min=None, bounding=[], thermo=0,
+                                     diag={}))
 
     for ln in lines:
         m = RE_TIME.match(ln)
@@ -117,7 +123,9 @@ def parse_log(lines, t_hot0: int = T_HOT0) -> dict:
             continue
         m = RE_EXEC.match(ln)
         if m and cur is not None:
-            rec(cur)["exec"] = _f(m.group(1))
+            r = rec(cur)
+            r["exec"] = _f(m.group(1))
+            r["clock"] = _f(m.group(2)) if m.group(2) is not None else None
             done = cur
             continue
         m = RE_FMM.match(ln)
@@ -179,9 +187,10 @@ def read_log(case: Path):
     return [], None
 
 
-def s_per_iter(iters: dict, last_n: int = AFFORD["last_iters"]):
-    """с/итерацию по приращениям ExecutionTime последних last_n законченных итераций (подряд идущих)"""
-    ex = sorted((n, r["exec"]) for n, r in iters.items() if r.get("exec") is not None)
+def s_per_iter(iters: dict, last_n: int = AFFORD["last_iters"], field: str = "exec"):
+    """с/итерацию по приращениям ExecutionTime (field="exec"; "clock" - ClockTime, по часам) последних last_n законченных
+    итераций"""
+    ex = sorted((n, r[field]) for n, r in iters.items() if r.get(field) is not None)
     ex = [(n, e) for n, e in ex if n > T_HOT0]
     if len(ex) < 2:
         return None, 0
@@ -190,8 +199,9 @@ def s_per_iter(iters: dict, last_n: int = AFFORD["last_iters"]):
     return ((tail[-1][1] - tail[0][1]) / dn if dn > 0 else None), dn
 
 
-def violations(parsed: dict, status: dict | None) -> list[dict]:
-    """нарушения G1, G3-G7 по итерациям (G2 - не нарушение, а мера полноты)"""
+def violations(parsed: dict, status: dict | None, frozen: bool = False) -> list[dict]:
+    """нарушения G1, G3-G7 по итерациям (G2 - не нарушение, а мера полноты); frozen - фаза с химией без химии (Q4):
+    шаг G5 - только рост Tmax (step_frozen "rise"), остывание пламени без источника тепла нарушением не считается"""
     g = {x["id"]: x for x in GATES}
     out = []
     hi = EXCLUDE_ITERS[1]
@@ -217,7 +227,8 @@ def violations(parsed: dict, status: dict | None) -> list[dict]:
             tp = (its.get(n - 1) or {}).get("Tmax")
             if t != t or t > g["G5"]["max"]:
                 out.append(dict(gate="G5", key="Tmax", iter=n, detail=f"Tmax {t:g} K > {g['G5']['max']:g}"))
-            elif tp is not None and abs(t - tp) > g["G5"]["max_step"]:
+            elif tp is not None and ((t - tp) if frozen and g["G5"]["step_frozen"] == "rise" else abs(t - tp)) \
+                    > g["G5"]["max_step"]:
                 out.append(dict(gate="G5", key="Tmax", iter=n, detail=f"ΔTmax {t - tp:+.3g} K за итерацию"))
         p0 = r["p0"]
         if p0 is not None and (p0 != p0 or p0 > g["G6"]["max"]):
@@ -255,6 +266,16 @@ def _declared(variant: dict | None, vid: str):
     return not mm, mm
 
 
+def hot_chemistry(var: dict | None, vid: str):
+    """химия фазы с химией: словарь после счёта (run.hot_chemistry_dict), иначе заявленное (requested.hot_chemistry),
+    иначе план варианта (EXPECT) - нет _variant.json"""
+    for v in (((var or {}).get("run") or {}).get("hot_chemistry_dict"),
+              ((var or {}).get("requested") or {}).get("hot_chemistry")):
+        if v in ("on", "off"):
+            return v
+    return EXPECT.get(vid, {}).get("hot_chemistry")
+
+
 def digest_case(case: Path, vid: str) -> dict:
     """вариант пробы -> вердикт по GATES, цена, место первого нарушения"""
     st = json.loads((case / "_status.json").read_text(encoding="utf-8")) if (case / "_status.json").exists() else None
@@ -266,7 +287,9 @@ def digest_case(case: Path, vid: str) -> dict:
 
 
 def evaluate(P: dict, st: dict | None, var: dict | None, vid: str, case: str = "", logname: str | None = None) -> dict:
-    vio = violations(P, st)
+    hc = hot_chemistry(var, vid)
+    frozen = hc == "off"
+    vio = violations(P, st, frozen=frozen)
     first = vio[0] if vio else None
     n_hot = P["n_hot"]
     g2 = next(x for x in GATES if x["id"] == "G2")
@@ -280,6 +303,7 @@ def evaluate(P: dict, st: dict | None, var: dict | None, vid: str, case: str = "
         verdict, summary = "INCONCLUSIVE", f"INCONCLUSIVE (n_hot {n_hot} < {g2['min']})"
     np_ = ((var or {}).get("requested") or {}).get("np")
     spi, span = s_per_iter(P["iters"])
+    spc, _ = s_per_iter(P["iters"], field="clock")
     eq = spi * np_ / 12.0 if (spi is not None and np_) else None
     ok_decl, mism = _declared(var, vid)
     run = (var or {}).get("run") or {}
@@ -295,12 +319,14 @@ def evaluate(P: dict, st: dict | None, var: dict | None, vid: str, case: str = "
                violations_at_first_iter=[v["gate"] for v in vio if first and v["iter"] == first["iter"]],
                n_violations=len(vio), n_hot=n_hot, target_iters=g2["target"], last_iter=P["last_iter"],
                exit_code=(st or {}).get("exit_code"), np=np_, s_per_iter_last=spi, s_per_iter_span_iters=span,
-               s_per_iter_np12_equiv=eq,
+               s_per_iter_np12_equiv=eq, s_per_iter_clock_last=spc,
                affordable=(eq <= AFFORD["max_s_per_iter_np12"]) if eq is not None else None,
                fatal_rank=(P["fatal"] or {}).get("rank"), fatal_iter=(P["fatal"] or {}).get("iter"),
                diag_at_first_violation=_diag_at(P["iters"], v_at), diag_trace_before=trace,
                pope_lines_in_log=P["pope_lines"], pope_nan=P["pope_nan"], RASModel_in_log=P["RASModel"],
-               hot_chemistry_dict=run.get("hot_chemistry_dict"), declared_ok=ok_decl, declared_mismatches=mism)
+               hot_chemistry_dict=run.get("hot_chemistry_dict"), hot_chemistry=hc,
+               g5_step="рост ΔTmax ≤ +10 K (без химии)" if frozen else "|ΔTmax| ≤ 10 K",
+               declared_ok=ok_decl, declared_mismatches=mism)
     if vid == "Q5":
         out["q5"] = q5_verdict(out)
     return out
@@ -330,20 +356,51 @@ def _passed(res: dict, vid: str) -> bool:
     return bool(r) and r["verdict"] == "PASS" and r.get("declared_ok") is True
 
 
+def q0_control(q0: dict | None) -> dict:
+    """контроль Q0 (повтор P1 c5d5): воспроизвёл ли он срыв - FAIL с первым нарушением на Q0_EXPECT ± tol и
+    подтверждённое заявленное (declared_ok True). failure - почему нет (None - контроль действителен)"""
+    if q0 is None:
+        return dict(valid=False, reproduces=False, failure="нет Q0", first_violation_iter=None)
+    fv = (q0.get("first_violation") or {}).get("iter")
+    lo, hi = Q0_EXPECT["iter"] - Q0_EXPECT["tol"], Q0_EXPECT["iter"] + Q0_EXPECT["tol"]
+    repro = q0.get("verdict") == "FAIL" and fv is not None and lo <= fv <= hi
+    if q0.get("verdict") == "PASS":           # сырой вердикт: заявленное здесь не важно - срыва не было
+        failure = "PASS"
+    elif q0.get("verdict") == "INCONCLUSIVE":
+        last = q0.get("last_iter")
+        failure = ("INCONCLUSIVE: журнал кончился на %s, до %d" % (last, hi) if last is None or last < hi
+                   else "INCONCLUSIVE: без нарушений до %s (после %d)" % (last, hi))
+    elif not repro:
+        failure = f"FAIL на {fv} - вне {Q0_EXPECT['iter']} ± {Q0_EXPECT['tol']}"
+    elif q0.get("declared_ok") is not True:
+        failure = "заявленное в _variant.json не подтверждено (%s)" % (
+            "; ".join(q0.get("declared_mismatches") or []) or "declared_ok %r" % q0.get("declared_ok"))
+    else:
+        failure = None
+    return dict(valid=failure is None, reproduces=repro, failure=failure, first_violation_iter=fv)
+
+
 def wave_a_fix(res: dict) -> dict:
-    """правило волны A (раздел 6 плана пробы 2, первое совпадение): 1 - Q3 PASS и по карману; 2 - Q1 PASS;
-    3 - Q2 PASS; 4 - ничего: волна A не строится, следующая проба по Q4. Q0 PASS - проба недействительна."""
+    """правило волны A (раздел 6 плана пробы 2, первое совпадение): 0 - контроль Q0 недействителен (PASS, INCONCLUSIVE,
+    срыв вне 5136 ± 3, заявленное не подтверждено): проба недействительна для ранжирования, волна A не строится;
+    1 - Q3 PASS и по карману; 2 - Q1 PASS; 3 - Q2 PASS; 4 - ничего: волна A не строится, следующая проба по Q4."""
     q0 = res.get("Q0")
     if q0 is None:
         return dict(rule=None, build_wave_a=False, fix_args=None, reason="нет Q0 - правило не применяется")
-    fv = (q0.get("first_violation") or {}).get("iter")
-    repro = q0["verdict"] == "FAIL" and fv is not None and abs(fv - Q0_EXPECT["iter"]) <= Q0_EXPECT["tol"]
-    base = dict(q0_verdict=q0["verdict"], q0_first_violation_iter=fv, q0_reproduces_c5d5=repro)
-    if _passed(res, "Q0"):
+    ctl = q0_control(q0)
+    base = dict(q0_verdict=q0["verdict"], q0_first_violation_iter=ctl["first_violation_iter"],
+                q0_reproduces_c5d5=ctl["reproduces"], q0_control_valid=ctl["valid"], q0_control_failure=ctl["failure"])
+    if not ctl["valid"]:
+        if q0["verdict"] == "PASS":
+            why = "Q0 (повтор P1) прошёл: срыв не детерминирован"
+        elif ctl["failure"].startswith("INCONCLUSIVE: журнал"):
+            why = f"Q0 не дошёл до {Q0_EXPECT['iter'] + Q0_EXPECT['tol']} - воспроизведение срыва не проверено"
+        else:
+            why = f"Q0 не воспроизвёл срыв c5d5 ({ctl['failure']})"
+        nxt = (["повтор пробы с окном, где Q0 доходит до 5139 (цена итерации - по этой пробе)"]
+               if ctl["failure"].startswith("INCONCLUSIVE: журнал") else ["повтор Q0 на np 12", "повтор Q0 на np 16"])
         return dict(base, rule=0, build_wave_a=False, fix_args=None,
-                    reason="Q0 (повтор P1) прошёл: срыв не детерминирован - проба недействительна для ранжирования, "
-                           "волна A не строится",
-                    next_probe=["повтор Q0 на np 12", "повтор Q0 на np 16"])
+                    reason=why + " - проба недействительна для ранжирования, волна A не строится", next_probe=nxt)
     q3 = res.get("Q3") or {}
     if _passed(res, "Q3") and q3.get("affordable"):
         return dict(base, rule=1, build_wave_a=True, variant="Q3", fix_args=FIX_ARGS["Q3"], cases=12,
@@ -376,14 +433,20 @@ def wave_a_fix(res: dict) -> dict:
 
 
 def mechanism(res: dict) -> dict:
-    """чтение механизма (раздел 6): только толкование, правило волны A - wave_a_fix"""
+    """чтение механизма (раздел 6): только толкование, правило волны A - wave_a_fix. Контроль Q0 недействителен -
+    толкование остальных вариантов против него недостоверно (пишется первым)"""
     v = {k: (res.get(k) or {}).get("verdict") for k in ("Q0", "Q1", "Q2", "Q3", "Q4")}
     m = {}
+    ctl = q0_control(res.get("Q0")) if res.get("Q0") else None
+    if ctl and not ctl["valid"]:
+        m["Q0"] = f"контроль не воспроизвёл c5d5 ({ctl['failure']}): сравнение вариантов с ним недостоверно"
     if v["Q4"] == "FAIL":
-        m["Q4"] = "срыв без химии: причина в потоке или постановке; химия - самое большее усилитель"
+        fv = (res.get("Q4") or {}).get("first_violation") or {}
+        m["Q4"] = (f"срыв без химии ({fv.get('gate')}@{fv.get('iter')}, {fv.get('key')}): причина в потоке или "
+                   "постановке; химия - самое большее усилитель (G5 без химии считает только рост Tmax)")
     elif v["Q4"] == "PASS":
         m["Q4"] = "без химии срыва нет: связь с химией необходима"
-    if v["Q3"] == "PASS" and v["Q0"] == "FAIL":
+    if v["Q3"] == "PASS" and ctl and ctl["valid"]:
         m["Q3"] = "окно ISAT по tau* причинно (слепота ISAT к tau*)"
     elif v["Q3"] == "FAIL":
         m["Q3"] = "C1 (слепота ISAT к tau*) - не единственный спусковой механизм"
@@ -420,9 +483,10 @@ def acceptance() -> list[str]:
     return ([f"{g['id']}: {g['text']}" for g in GATES]
             + [f"итерации {lo}-{hi} - переходный участок после отображения полей, G3-G7 его не смотрят",
                "вердикт: " + "; ".join(f"{k} - {v}" for k, v in VERDICTS.items()), AFFORD["text"], Q5_RULE["text"],
-               f"Q0 должен сорваться на {Q0_EXPECT['iter']} ± {Q0_EXPECT['tol']}; Q0 PASS - проба недействительна, "
-               "волна A не строится (повтор Q0 на np 12 и 16)",
-               "правило волны A (первое совпадение) - wave_a_fix в probe2_results.json: 1 - Q3 PASS и по карману; "
+               f"Q0 должен сорваться на {Q0_EXPECT['iter']} ± {Q0_EXPECT['tol']}: " + Q0_EXPECT["text"]
+               + " (повтор Q0 на np 12 и 16)",
+               "правило волны A (первое совпадение) - wave_a_fix в probe2_results.json: 0 - контроль Q0 недействителен; "
+               "1 - Q3 PASS и по карману; "
                "2 - Q1 PASS (отступление T6); 3 - Q2 PASS (m2p, 11 кейсов); 4 - ни один: волна A не строится, "
                "следующая проба по Q4",
                "разбор: python3 routes/gtu/combustor/sandiaD_probe_digest.py --run-dir <каталог пробы>"])

@@ -1217,7 +1217,10 @@ C5D5_SUMMARY_REL = "routes/gtu/combustor/calib_aws/20261206T223201Z-c5d5/c5d5_su
 C5D5_SUMMARY = os.path.join(REPO, C5D5_SUMMARY_REL)
 NO_C5D5 = ("сводки c5d5 нет ({}): ставка пробы 2 и волны A - из неё (агрегаты по журналам AWS пишет сессия с "
            "журналами); пакет не собирается")
-V3_PROBE2 = dict(max_min=120, post_min=8, hot=420, hot_frozen=1000, hot_pope=20, write=50, keep=3, case_setup_min=3)
+# write_pope: у Q5 20 итераций - запись 50 не наступила бы, код 32 «нет записей с химией» шёл бы всегда; запись каждые 10
+# даёт записи 5010 и 5020, сборку reconstructPar и выборку с поправкой Pope (код 0 - G1 без допуска 32)
+V3_PROBE2 = dict(max_min=120, post_min=8, hot=420, hot_frozen=1000, hot_pope=20, write=50, write_pope=10, keep=3,
+                 case_setup_min=3)
 V3_PROBE2_TAU_W = "6e-6"
 # id, изменение против P1 c5d5 (одно), ключ цепочки, np, итераций (ключ V3_PROBE2), проверяемый механизм
 V3_PROBE2_CASES = (
@@ -1290,8 +1293,11 @@ def pkg_calib_v3_probe2(summary=None):
         tag = q.lower()
         extra = "" if flag in ("", "--turb kEpsilonPope", "--mesh m2p") else " " + flag
         hot = P[hot_key]
+        wr = P["write_pope"] if hot_key == "hot_pope" else P["write"]
+        if wr > hot:
+            raise SystemExit(f"проба 2, {q}: запись {wr} > итераций {hot} - записей с химией не будет (код 32)")
         lines.append(f"bash $C {_chain_args(turb, 1.52, mesh, 'v2005', 'tnf', 'tud', tag)}{extra} --np {np_} "
-                     f"--stages tdac --init fdab --hot-a {hot} --write-a {P['write']} --keep {P['keep']} --diag "
+                     f"--stages tdac --init fdab --hot-a {hot} --write-a {wr} --keep {P['keep']} --diag "
                      f"--deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_{q}.log\" 2>&1 & P{i}=$!")
         if q in ("Q0", "Q1"):           # та же химия tdac: EDC интегрирует по tau*, а не по шагу LTS
             s_it, basis = dict(sp), "замер P1 c5d5 (np 12, m3g)"
@@ -1310,7 +1316,7 @@ def pkg_calib_v3_probe2(summary=None):
         solve_s = dl_s - P["case_setup_min"] * 60
         win = {e: int(solve_s / x) for e, x in s_it.items()}        # итераций в окне до мягкого срока
         cases.append(dict(id=q, case=v3_name(turb, 1.52, mesh, "tdac", "v2005", tag), change=change, np=np_, hot_iters=hot,
-                          end_time=5000 + hot, mechanism=why, s_per_iter=s_it, s_per_iter_basis=basis,
+                          write=wr, end_time=5000 + hot, mechanism=why, s_per_iter=s_it, s_per_iter_basis=basis,
                           iterations_window=win, iterations_fit={e: min(hot, w) for e, w in win.items()},
                           estimate=q not in ("Q0", "Q1")))
     n = len(V3_PROBE2_CASES)
@@ -1345,9 +1351,10 @@ def pkg_calib_v3_probe2(summary=None):
         jobs=[job], gates=D.GATES, acceptance=D.acceptance(),
         plan=dict(design="проба 2 (план пробы 2, разделы 0-1): по одному изменению против P1 c5d5 в каждом варианте",
                   common="--stages tdac --init fdab --c1 1.52 --edc v2005 --diag --write-a "
-                         f"{P['write']} --keep {P['keep']} --deadline $DL --share-a 100 --template $T",
+                         f"{P['write']} (Q5 - {P['write_pope']}: 20 итераций) --keep {P['keep']} --deadline $DL "
+                         "--share-a 100 --template $T",
                   cases=[dict(id=c["id"], case=c["case"], change=c["change"], np=c["np"], hot_iters=c["hot_iters"],
-                              mechanism=c["mechanism"]) for c in cases],
+                              write=c["write"], mechanism=c["mechanism"]) for c in cases],
                   setup_only=[r for r, _ in setups], c5d5_record="routes/gtu/combustor/jobs_calib_v3_probe.json "
                                                                    "(не пересобирается)"),
         estimate=est)

@@ -79,13 +79,31 @@ def add_pope(case: Path) -> dict:
 _INL_READBACK = INL.readback
 
 
+def entry_text(ft: str, start: int) -> str:
+    """текст записи словаря от start до её закрывающей «}» (скобки внутри блоков кода #{ ... #} не считаются); нет
+    скобок - до конца текста"""
+    masked = re.sub(r"#\{.*?#\}", lambda m: " " * len(m.group(0)), ft, flags=re.S)
+    i = masked.find("{", start)
+    if i < 0:
+        return ft[start:]
+    depth = 0
+    for j in range(i, len(masked)):
+        if masked[j] == "{":
+            depth += 1
+        elif masked[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return ft[start:j + 1]
+    return ft[start:]
+
+
 def readback(case: Path, mesh: str) -> dict:
     """sandiaD_inlet.readback + записи Pope v2512 в fvOptions: codeCorrect, codeConstrain, missing (None - записи нет)"""
     res = _INL_READBACK(case, mesh)
     fo = Path(case) / "constant" / "fvOptions"
     ft = fo.read_text(encoding="utf-8") if fo.exists() else ""
     mp = re.search(r"(?m)^\s*popeCorrection\s*$", ft)
-    pe = ft[mp.start():] if mp else ""
+    pe = entry_text(ft, mp.start()) if mp else ""       # только запись popeCorrection, не записи после неё
     res["readback_0orig"]["fvOptions"].update(codeCorrect=bool(re.search(r"\bcodeCorrect\s*#\{", pe)),
                                               codeConstrain=bool(re.search(r"\bcodeConstrain\s*#\{", pe)),
                                               missing=pope_missing(pe) if mp else None)

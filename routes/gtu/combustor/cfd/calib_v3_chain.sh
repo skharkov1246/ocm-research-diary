@@ -66,7 +66,8 @@ case "$INIT" in fdab|map:?*:?*|case:?*) ;; *) die "--init fdab|map:DIR:TIME|case
 for v in NP HA HB WA WB KEEP DEADLINE SHARE_A; do [[ "${!v}" =~ ^[0-9]+$ ]] || die "$v - целое"; done
 [ "$SHARE_A" -ge 1 ] && [ "$SHARE_A" -le 100 ] || die "--share-a 1..100"
 if [ -n "$TAUW" ]; then
-  [[ "$TAUW" =~ ^[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$ ]] || die "--isat-tau-width - число (с)"
+  [[ "$TAUW" =~ ^[0-9]+([.][0-9]+)?([eE]-?[0-9]+)?$ ]] || die "--isat-tau-width - число без «+» (с; 6e-6)"
+  if [[ "$TAUW" =~ ^0+([.]0+)?([eE].*)?$ ]]; then die "--isat-tau-width > 0"; fi
   [ "$FROZEN" = 0 ] || die "--frozen и --isat-tau-width вместе: без химии окна ISAT нет"
 fi
 SUF=""; [ -n "$TAG" ] && SUF="_$TAG"

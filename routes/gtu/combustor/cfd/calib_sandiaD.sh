@@ -144,7 +144,8 @@ if [ "$CALIB" = v3 ]; then
   case "$PILOT" in tud|bulk) ;; *) fail 2 "--pilot tud|bulk";; esac
   [[ "$MAXDT" =~ ^[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$ ]] || fail 2 "--max-dt - число"
   if [ -n "$TAUW" ]; then
-    [[ "$TAUW" =~ ^[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$ ]] || fail 2 "--isat-tau-width - число (с)"
+    # без «+» в порядке: значение идёт в имя кейса (_tw<W>, [A-Za-z0-9._-])
+    [[ "$TAUW" =~ ^[0-9]+([.][0-9]+)?([eE]-?[0-9]+)?$ ]] || fail 2 "--isat-tau-width - число без «+» (с; 6e-6)"
     if [[ "$TAUW" =~ ^0+([.]0+)?([eE].*)?$ ]]; then fail 2 "--isat-tau-width > 0"; fi
     [ "$HOTCHEM" = on ] || fail 2 "--frozen и --isat-tau-width вместе: без химии окна ISAT нет"
   fi
@@ -449,7 +450,8 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
   if [ "$TT" = kEP ]; then
     rb constant/fvOptions popeCorrection.type scalarCodedSource
     # записи CodedSource::read v2512 (CodedFvSource.C l.166-201); второй способ - sandiaD_pope.pope_missing
-    PK=" $(foamDictionary "$D/constant/fvOptions" -entry popeCorrection -keywords 2>/dev/null | tr '\n' ' ') "
+    # || true: сбой foamDictionary (set -e, pipefail) не обрывает сценарий своим кодом - отказ ниже, код 21
+    PK=" $(foamDictionary "$D/constant/fvOptions" -entry popeCorrection -keywords 2>/dev/null | tr '\n' ' ' || true) "
     for k in name fields codeCorrect codeConstrain codeAddSupRho; do
       case "$PK" in
         *" $k "*) printf '%s\t%s\t%s\n' constant/fvOptions "popeCorrection.$k" present >> "$D/_v3_readback.tsv";;
