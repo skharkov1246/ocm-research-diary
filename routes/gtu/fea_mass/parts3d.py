@@ -19,7 +19,7 @@ rpm (расчётная частота детали), material (сплав), м�
   * поле температур (уровень 1, по радиусу): колесо компрессора - T_вх у отверстия -> T_вых на r2 по квадрату радиуса (как
     disk.py); радиальная турбина - обод T_rim_C (уровень 1), центр на 240 K холоднее (как merge_l1.fea); осевая ступень -
     перо и полка при температуре металла лопатки (относительная температура торможения на входе ротора минус охлаждение -
-    как strength_l1), обод диска на 150 K холоднее (strength_l1.disc_axial), ступица ещё на 200 K (frame3_fea, funnel_l2);
+    как strength_l1; охлаждаются только первые n_cool ступеней ГГ, как funnel_l1 CREEP_PER_STAGE), обод диска на 150 K холоднее (strength_l1.disc_axial), ступица ещё на 200 K (frame3_fea, funnel_l2);
   * источники возбуждения: число лопаток СА × 1 и × 2 (ступень турбины и СТ), число горелок (1-я ступень турбины газогенератора),
     поворотный ВНА × 1 и × 2 (1-я ступень компрессора), низкие порядки 1..LOW_EO; число лопаток диффузора в записи нет -
     для колёс компрессора считается, какие числа лопаток диффузора 9..40 дают резонанс (выбор - за конструктором);
@@ -201,6 +201,18 @@ def _cooled(v):
     return False
 
 
+def _n_cool(v, n_stages):
+    """число охлаждаемых ступеней турбины газогенератора - как funnel_l1.strength (CREEP_PER_STAGE): у охлаждаемого ротора
+    n_cool концепции (K2 - две), без него - 1 (класс K - только 1-я); n_cool записи уровня 1 (strength.turb.n_cool) - если в
+    концепции его нет; неохлаждаемый ротор - 0. До 07.12.2026 parts3d снимал 175 K со всех ступеней охлаждаемого ротора, и 3D
+    считала неохлаждаемую 2-ю ступень на 175 K холоднее, чем правило уровня 1 (разбор отказов L3 v3.3)"""
+    if not _cooled(v):
+        return 0
+    c, t = v["concept"], (v["strength"].get("turb") or {})
+    k = c.get("n_cool") or t.get("n_cool") or 1
+    return max(0, min(int(k), n_stages))
+
+
 def _free_vortex_sections(st, n_rpm, r_h, r_t):
     """углы пера на корне, середине и периферии по свободному вихрю: cθ2·r = const, на выходе без закрутки (ax_turbine)"""
     Dm = float(st["Dm"])
@@ -253,6 +265,7 @@ def axial_parts(v, role):
         alloy = c.get("mat_tw") if m_tw == "печать" else "K418"
         cooled = False
     disc = t.get("disc") or {}
+    n_cool = _n_cool(v, len(tm.get("stages") or [])) if cooled else 0
     for i, st in enumerate(tm.get("stages") or []):
         sid = f"{sk}{i + 1}"
         Dm, H3 = float(st["Dm"]), float(st["H3"])
@@ -266,7 +279,7 @@ def axial_parts(v, role):
         if not disc or not disc.get("sigma_d_MPa"):
             pending.append(dict(id=sid, what="диск ступени", why="в записи уровня 1 нет диска (strength.disc)"))
             continue
-        Tb = float(st["T_rel_in"]) - 273.15 - (175.0 if cooled else 0.0)
+        Tb = float(st["T_rel_in"]) - 273.15 - (175.0 if i < n_cool else 0.0)     # охлаждаются только первые n_cool ступеней
         if i == 0 and t.get("T_blade_C") is not None:
             Tb = float(t["T_blade_C"])
         Tdisc = Tb - T_DISC_DROP
