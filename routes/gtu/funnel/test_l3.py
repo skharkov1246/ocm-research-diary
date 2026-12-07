@@ -342,6 +342,8 @@ def test_committed_choke_cases_are_current(tmp_path):
     out = tmp_path / "cases.json"
     assert L.main(["--l3-choke-cases", "--l3-workers", "4", "--out-l3", str(out)]) == 0      # пул процессов - тот же итог
     assert CC._close(json.load(open(out, encoding="utf-8")), _cases()) == []
+    # файл закреплён sha256 в задачах пробы L3 на AWS: сборка обязана совпасть побайтно, а не с допуском
+    assert hashlib.sha256(out.read_bytes()).hexdigest() == L._sha_rel(L.L3V3["cases"])
 
 
 def _probe_ok(wheels, **over):
@@ -551,3 +553,29 @@ def test_v34_full_l3_gate_and_guard(tmp_path):
     assert _sha(os.path.join(HERE, L.L3V3["out_probe"])) == before
     with pytest.raises(SystemExit):
         L.main(["--l3-v34-select", "--l3-choke-cases"])
+
+
+def test_duplicate_stage_id_refused(tmp_path, monkeypatch):
+    """повтор id ступени в заданиях (FIXTURE): l3_line.py берёт первую запись, словари проверок - последнюю; ворота пробы
+    (l3v3_same_probe_wheels) и заданий (l3ch_check) отказывают, а не сверяют не ту запись"""
+    import copy
+    src = L.L3V3_SELECT_CASES["v34"]
+    doc = json.load(open(L._p(src), encoding="utf-8"))
+    st = next(s for v in doc["variants"] for s in v["stages"] if s["id"] == "r25_j1018_c1")
+    extra = copy.deepcopy(doc["variants"][0])
+    extra["id"] = "zz_extra_FIXTURE"
+    bad_st = copy.deepcopy(st)
+    bad_st["args"]["incidence"] = -7.5
+    extra["stages"] = [bad_st]
+    doc["variants"].insert(0, extra)
+    assert L._dup_stage_ids(doc) == ["r25_j1018_c1"]
+    rel = "routes/gtu/funnel/aws/l3_v3/FIXTURE_dup_cases.json"
+    path = L._p(rel)
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False)
+        other, bad = L.l3v3_same_probe_wheels(L._sha_rel(L.L3V3["cases"]), rel, ["r25_j1018_c1"])
+        assert other == L.L3V3["cases"] and any("повтор id колёс в файле текущем" in b for b in bad)
+        assert any("повтор id колёс в заданиях" in b for b in L.l3ch_check(doc, ["r25_j1018_c1"]))
+    finally:
+        os.remove(path)

@@ -1413,6 +1413,12 @@ def l3_choke_cases(select=None, workers=1):
         variants=variants)
 
 
+def _dup_stage_ids(doc):
+    """id ступеней, встречающиеся в заданиях больше одного раза (по всем вариантам), по возрастанию"""
+    ids = [s.get("id") for v in doc.get("variants", []) for s in v.get("stages", [])]
+    return sorted({i for i in ids if ids.count(i) > 1}, key=str)
+
+
 def l3ch_check(doc, stages):
     """ворота заданий уровня 3 (l3v3_doc): блок choke_rule есть и совпадает с impeller.CHOKE_* и калибровкой (sha256);
     исходные задания - те же (sha256); у ступени задачи нет отказа правила (throat_choke - пересчёт уровня 1), есть
@@ -1432,6 +1438,9 @@ def l3ch_check(doc, stages):
                    f"{_sha_rel(L3CH['src'])[:12]}")
     orig = {s["id"]: s for v in json.load(open(_p(L3CH["src"]), encoding="utf-8"))["variants"] for s in v["stages"]}
     by = {s.get("id"): s for v in doc.get("variants", []) for s in v.get("stages", [])}
+    dup = _dup_stage_ids(doc)
+    if dup:
+        bad.append(f"повтор id колёс в заданиях: {dup} (l3_line.py берёт первую запись, проверка - последнюю)")
     for sid in stages:
         st = by.get(sid)
         if st is None:
@@ -1804,6 +1813,10 @@ def l3v3_same_probe_wheels(pr_sha, cases, stages):
         return None, ["файла заданий с этим sha256 в ветке нет"]
     a, b = (json.load(open(_p(x), encoding="utf-8")) for x in (other, cases))
     bad = [f"{k} файла пробы и текущего разные" for k in ("choke_rule", "source") if a.get(k) != b.get(k)]
+    for nm, d in (("пробы", a), ("текущем", b)):                # повтор id: словарь берёт последнюю запись, l3_line - первую
+        dup = _dup_stage_ids(d)
+        if dup:
+            bad.append(f"повтор id колёс в файле {nm}: {dup}")
     sa = {s["id"]: s for v in a["variants"] for s in v["stages"]}
     sb = {s["id"]: s for v in b["variants"] for s in v["stages"]}
     bad += [f"{s}: запись колеса пробы разная" for s in stages if s not in sa or s not in sb or sa[s] != sb[s]]
