@@ -5,6 +5,10 @@
   python make_jobs_l0.py --v3                 # v3 (решения владельца 15.11.2026): jobs_l0_v3.json (KV-3 200 000, KV-1 200 000,
                                               # KV-6 100 000) и следующий шаг KV-1 jobs_l0_v3_kv1_n400000.json; v2-файлы не трогает
   python make_jobs_l0.py --v3-kv1 800000      # следующий шаг сходимости ниш KV-1 (удвоение N), если прирост ниш >= 3 %
+  python make_jobs_l0.py --v3d                # v3d (07.12.2026, перезапуск L0 -> L1 v3.5, решение D1): только KV-3 200 000 на текущем коде
+                                              # уровня 0 -> jobs_l0_v3d_kv3.json, итоги - l0_aws_v3d/; файлы и папки v3 (записи
+                                              # прогонов 5b0d, 4f67) не трогает. ВНИМАНИЕ: --v3 перезаписывает jobs_l0_v3.json и
+                                              # jobs_l0_v3_kv1_n400000.json (записи), а его команды слияния пишут в l0_aws_v3/
 
 Части (--shards, вход прогона; 10 у отладки, 20-50 у полного) - единственное деление выборки, по индексу варианта
 (i % S == k). Части группируются в задачи-машины (--machines): машина считает свои части одним пулом процессов на все
@@ -46,6 +50,17 @@ PROFILES.update({
                    "для каждой концепции, где оболочка входит в камеру LPBF; KV-6 - правки A, B1, B2 (сначала при исходном входе), C и ключ "
                    "кэша; KV-3 200 000, KV-1 200 000 (первый шаг сходимости ниш), KV-6 100 000; 6 машин - одна волна под квоту 384 vCPU"),
 })
+
+
+# v3d (07.12.2026): перезапуск L0 -> L1 v3.5 (правила прочности по итогам 3D L3 v3.3, решения D1/D2; README «L1 v3.5»). Отбор L0 v3
+# (l0_aws_v3, прогон 5b0d) и L0 v3 на коде 080faca (l0_aws_v3c, прогон 4f67) уровень 1 не принимает - код уровня 0 с тех пор менялся
+# (funnel_l1.load_select: отпечаток кода). Только KV-3 - N и части как у KV-3 в v3; своя папка итогов, свой файл задач
+V3D_DIR = "l0_aws_v3d"
+PROFILES["v3d"] = dict(file="jobs_l0_v3d_kv3.json", runs=[("KV-3", 200000)], shards=30, machines=6, max_min=None,
+                       merge=dict(top=1000, target=4000, k_near=1, near_max=0.25), v3=True, out_dir=V3D_DIR,
+                       why="уровень 0 v3d (07.12.2026): KV-3 200 000 на текущем коде уровня 0 - вход уровня 1 v3.5 (правила прочности по "
+                           "итогам 3D L3 v3.3, n_cool = 1 - решение D1); выборка, части и отбор - как у KV-3 в v3 (30 частей, "
+                           "merge_l0 --target 4000); KV-1 и KV-6 не считаются; 6 машин - одна волна под квоту 384 vCPU")
 
 
 def v3_kv1_profile(n):
@@ -121,7 +136,7 @@ def build(profile, shards=None, machines=None, branch="claude/lucid-allen-yvps5d
             lines.append("exit $rc")
         jobs.append(dict(name=f"l0-{name}-m{j}", command="\n".join(lines), max_min=P["max_min"]))
     merge = []
-    out_dir = V3_DIR if P.get("v3") else f"l0_aws_{name}"
+    out_dir = P.get("out_dir") or (V3_DIR if P.get("v3") else f"l0_aws_{name}")
     for kv, n in P["runs"]:
         m = P["merge"]
         merge.append(f"python3 {REL}/merge_l0.py --kv {kv} --n {n} --shards {S} --in routes/gtu/platform/aws/runs/<run_id> "
@@ -220,6 +235,45 @@ def write_v3(plan_out, kv1_next=400000, only_kv1=None):
     return out
 
 
+def write_v3d(plan_out):
+    """файл задач v3d (KV-3 200 000 -> l0_aws_v3d/): блоки merge (команды под l0_aws_v3d, затем make_jobs_l1.py --v35), estimate,
+    plan_check; файлы v3 не трогает"""
+    P, S, M, jobs, merge = build("v3d")
+    t, b, per = measured_v3(P["runs"])
+    est = estimate(P, S, M, jobs, t, b, SAFETY_V3)
+    est["time_basis"] = (f"s_per_concept_core пробы v3 KV-3 (l0_v3_probe/funnel_v3_probe_compare.json: {per['KV-3']['v3']:.3f} с, v2 "
+                         f"{per['KV-3']['v2']:.3f}) × запас {SAFETY_V3:g}; проба - настенное время на общем контейнере с холодным кэшем: "
+                         "на AWS быстрее (v2: смета 1,16 долл., факт 0,24)")
+    doc = dict(_comment=("Уровень 0 воронки, v3d: KV-3 200 000 на текущем коде уровня 0 - вход уровня 1 v3.5 (README узла funnel, раздел "
+                         "«L1 v3.5»). Раннер берёт только defaults и jobs; блоки merge, estimate, plan_check - для сессии с ключами. Код - "
+                         f"ветка {BRANCH}. Сгенерировано make_jobs_l0.py --v3d; правки - в нём."),
+               defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=EBS_GB,
+                             python="3.12", pip=PIP),
+               jobs=jobs,
+               merge=dict(csv_rule="CSV крупнее 5 МБ - в --csv-dir внутри runs/ (в .gitignore) и в S3; в ветку - только "
+                                   f"{REL}/{V3D_DIR}/funnel_l0_results_*.json и funnel_l0_select_*.json",
+                          where="сессия с ключами после run: результаты в routes/gtu/platform/aws/runs/<run_id>/<задача>/; Python с теми же "
+                                "версиями пакетов (pip install " + " ".join(PIP) + ")",
+                          commands=merge, profile_why=P["why"],
+                          checks="слияние откажет (код 2), если потеряна или задвоена часть, индекс или запись оси «корпус», или у частей "
+                                 "разные отпечатки выборки и кода",
+                          after=(f"отбор KV-3 v3d ({V3D_DIR}/funnel_l0_select_KV-3_n200000.json) -> в ветку -> python3 "
+                                 "routes/gtu/funnel/make_jobs_l1.py --v35 (M = число записей отбора) -> jobs_l1_v35.json")),
+               converge=None, estimate=est)
+    path = os.path.join(HERE, P["file"])
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    doc["plan_check"] = plan_check(path, plan_out)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    print(f"{P['file']}: {len(jobs)} машин, {S} частей, {est['concepts']} концепций, ожидаемо {est['usd']['total_expected']} долл., "
+          f"верхняя граница {est['upper_bound_usd']} долл.; plan: код {doc['plan_check']['exit_code']}")
+    for ln in doc["plan_check"]["lines"]:
+        if ln.startswith(("[план]", "[бюджет]")):
+            print("  ", ln)
+    return doc
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--shards", type=int, default=None, help="частей полного прогона (20-50)")
@@ -227,7 +281,10 @@ def main(argv=None):
     ap.add_argument("--plan-out", default=os.environ.get("TMPDIR", "/tmp"))
     ap.add_argument("--v3", action="store_true", help="только файлы v3: jobs_l0_v3.json и jobs_l0_v3_kv1_n400000.json")
     ap.add_argument("--v3-kv1", type=int, default=None, help="только следующий шаг сходимости ниш KV-1 v3 с этим N")
+    ap.add_argument("--v3d", action="store_true", help="только файл v3d: jobs_l0_v3d_kv3.json (KV-3 200 000 -> l0_aws_v3d/, вход L1 v3.5)")
     a = ap.parse_args(argv)
+    if a.v3d:
+        return 0 if write_v3d(a.plan_out)["plan_check"]["exit_code"] == 0 else 1
     if a.v3 or a.v3_kv1:
         docs = write_v3(a.plan_out, only_kv1=a.v3_kv1)
         return 0 if all(d["plan_check"]["exit_code"] == 0 for d in docs) else 1

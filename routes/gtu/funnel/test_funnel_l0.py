@@ -290,7 +290,8 @@ def test_selection_on_real_sample_keeps_niches(parts, tmp):
 
 
 # =========================================================================== файлы задач AWS
-@pytest.mark.parametrize("fname", ["jobs_l0_debug.json", "jobs_l0.json", "jobs_l0_v3.json", "jobs_l0_v3_kv1_n400000.json"])
+@pytest.mark.parametrize("fname", ["jobs_l0_debug.json", "jobs_l0.json", "jobs_l0_v3.json", "jobs_l0_v3_kv1_n400000.json",
+                                   "jobs_l0_v3d_kv3.json"])
 def test_jobs_files_cover_every_shard_once(fname):
     path = os.path.join(HERE, fname)
     if not os.path.exists(path):
@@ -319,7 +320,11 @@ def test_jobs_files_cover_every_shard_once(fname):
     if "v3" in fname:                                                 # v3: код выхода - наихудший из шагов; plan - код 0; правило сходимости KV-1
         assert all(j.command.splitlines()[-1] == "exit $rc" for j in jobs)
         assert doc["plan_check"]["exit_code"] == 0 and "estimate" in doc and doc["merge"]["commands"]
-        assert doc["converge"] and "3 %" in doc["converge"]["rule"]
+        if "v3d" in fname:                                            # v3d: только KV-3, итоги - l0_aws_v3d, сходимости KV-1 нет
+            assert {kv for kv, _, _ in seen} == {"KV-3"} and all("--out-dir routes/gtu/funnel/l0_aws_v3d " in c for c in doc["merge"]["commands"])
+            assert doc["converge"] is None
+        else:
+            assert doc["converge"] and "3 %" in doc["converge"]["rule"]
 
 
 # =========================================================================== исправления скептиков и выборка v2

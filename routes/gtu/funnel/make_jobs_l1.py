@@ -2,7 +2,11 @@
 
   python make_jobs_l1.py        # jobs_l1_debug.json, jobs_l1.json, jobs_l1_fea.json, READY_L1.json
   python make_jobs_l1.py --v3   # v3 (решения владельца 15.11.2026): jobs_l1_v3.json и jobs_l1_v3_fea.json по отбору уровня 0 v3
-                                # (l0_aws_v3/funnel_l0_select_KV-3_n200000.json); v2-файлы не трогает
+                                # (l0_aws_v3/funnel_l0_select_KV-3_n200000.json); v2-файлы не трогает. jobs_l1_v3.json - запись
+                                # прогона 503a, который шёл по отбору l0_aws_v3c (прогон 4f67), а не по входу PROFILES["v3"]
+  python make_jobs_l1.py --v35  # v3.5 (07.12.2026, правила прочности по итогам 3D L3 v3.3, решения D1/D2): jobs_l1_v35.json и
+                                # jobs_l1_v35_fea.json по отбору уровня 0 v3d (l0_aws_v3d/funnel_l0_select_KV-3_n200000.json,
+                                # make_jobs_l0.py --v3d); без входа или калибровки 3D - отказ с объяснением; файлы v3 не трогает
 
 Вход уровня 1 - отбор слитого уровня 0 (merge_l0): отладка - l0_aws_debug/funnel_l0_select_KV-3_n2000.json (выборка v2, уже в
 ветке, 307 вариантов), полный - l0_aws_full/funnel_l0_select_KV-3_n200000.json (выборка v2, прогон 20261115T010625Z-8893, в
@@ -47,6 +51,14 @@ PROFILES["v3"] = dict(file="jobs_l1_v3.json", input=f"{REL}/l0_aws_v3/funnel_l0_
                       why="уровень 1 v3: отбор слитого уровня 0 v3 KV-3 N = 200 000 (jobs_l0_v3.json, merge_l0 --target 4000; ниша - с осью "
                           "«корпус», вариант корпуса - из записи отбора); итоговая оценка × (0,5 + 0,5·TRL/9) и в цели оптимизации; 4 старта "
                           "(DE 25 поколений + доводка COBYLA 200); проверка сходимости - первые 640 вариантов с 8 стартами (l1-starts2x)")
+PROFILES["v35"] = dict(file="jobs_l1_v35.json", input=f"{REL}/l0_aws_v3d/funnel_l0_select_KV-3_n200000.json", M=4000, shards=40,
+                       machines=5, starts=4, maxfev=200, conv=dict(M=640, starts=8, shards=10), fea_dir="l1_v35_fea", v3=True,
+                       fea_file="jobs_l1_v35_fea.json",
+                       why="уровень 1 v3.5 (07.12.2026): отбор уровня 0 v3d KV-3 N = 200 000 (jobs_l0_v3d_kv3.json, merge_l0 --target 4000) "
+                           "с переоптимизацией по правилам прочности v3.5 (funnel_l1.STRENGTH_V35: strength_l1_3d, калибровка "
+                           "l1_calib_3d.json - решение D2; n_cool = 1 - решение D1, класс K2 - только если допустимых KV-3 не будет); "
+                           "4 старта (DE 25 поколений + доводка COBYLA 200); сходимость - первые 640 вариантов с 8 стартами (l1-starts2x)")
+L0_V3D_MAKE = "python3 routes/gtu/funnel/make_jobs_l0.py --v3d"
 RESCORE_V2 = (f"python3 {REL}/merge_l1.py --rescore --kv KV-3 --m 3983 --shards 40 --in routes/gtu/platform/aws/runs/<run_id_l1_full_v2> "
               f"--out-dir {REL}/aws/l1_full_rescore_v3 --suffix _KV-3_m3983_rescore_v3 --fea-results {REL}/aws/l1_fea/funnel_l1_fea_results.json")
 
@@ -228,11 +240,82 @@ def write_v3(plan_out):
     return doc, fj
 
 
+def v35_ready(P=None):
+    """готовность сборки L1 v3.5: (ok, причины). Нужны вход - отбор уровня 0 v3d на текущем коде уровня 0 - и калибровка 3D правил
+    v3.5 (l1_calib_3d.json, k_hub в базе запасов) при funnel_l1.STRENGTH_V35"""
+    import funnel_l1 as L1
+    import strength_l1_3d as S3
+    P = P or PROFILES["v35"]
+    why = []
+    if not os.path.exists(os.path.join(REPO, P["input"])):
+        why.append(f"нет входа {P['input']}: уровень 0 v3d ещё не посчитан и не слит - сначала jobs_l0_v3d_kv3.json ({L0_V3D_MAKE}; "
+                   "runner.py run в сессии с ключами), затем merge_l0 (команда merge.commands файла задач) -> отбор в ветку -> "
+                   "python3 routes/gtu/funnel/make_jobs_l1.py --v35")
+    if not L1.STRENGTH_V35:
+        why.append("funnel_l1.STRENGTH_V35 = False - уровень 1 считал бы по правилам v2, а не v3.5")
+    cal = S3.load_calib()
+    if not cal:
+        why.append(f"нет калибровки 3D ({os.path.relpath(S3.CALIB_FILE, REPO)}): правила текучести ступицы и корня кромки были бы "
+                   "выключены - python3 routes/gtu/funnel/calib_l1_from_3d.py")
+    elif cal.get("k_hub_basis") != S3.HUB_BASIS:
+        why.append(f"калибровка k_hub в базе {cal.get('k_hub_basis')!r}, правило - в базе {S3.HUB_BASIS!r}: пересобрать calib_l1_from_3d.py")
+    return not why, why
+
+
+def write_v35(plan_out):
+    """jobs_l1_v35.json (по отбору уровня 0 v3d, правила v3.5) и jobs_l1_v35_fea.json; без входа или калибровки - отказ (SystemExit)
+    с объяснением, файлы не пишутся"""
+    ok, why = v35_ready()
+    if not ok:
+        raise SystemExit("make_jobs_l1.py --v35: файл задач L1 v3.5 не собран:\n  - " + "\n  - ".join(why))
+    import strength_l1_3d as S3
+    P, jobs, merge, tv, m = build("v35")
+    est = estimate(P, jobs, tv, m)
+    cal = S3.calib_brief(S3.load_calib())
+    doc = dict(_comment=("Уровень 1 воронки, v3.5 (README узла funnel, раздел «L1 v3.5»). Раннер берёт только defaults и jobs; блоки "
+                         "input, calib, merge, estimate, plan_check - для сессии с ключами. Код - ветка claude/lucid-allen-yvps5d. "
+                         "Сгенерировано make_jobs_l1.py --v35; правки - в нём."),
+               defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=J0.EBS_GB,
+                             python="3.12", pip=PIP),
+               jobs=jobs,
+               input=dict(file=P["input"], entries=P.get("input_entries"), M=P["M"], M_requested=P.get("M_requested"), pending=False,
+                          note="в ветке; отпечатки выборки и кода уровня 0 совпадают с текущими (funnel_l1.load_select)"),
+               calib=cal,
+               merge=dict(command=merge["first"], final=merge["final"],
+                          where="сессия с ключами после run (раннер скачивает части в routes/gtu/platform/aws/runs/<run_id>/)",
+                          then=(f"первое слияние - без масштабирования, пишет funnel_l1_fea_cases.json -> в ветку -> {P['fea_file']} "
+                                f"(CalculiX лучших 300) -> итог в aws/{P['fea_dir']}/ -> окончательное слияние (final) -> L2 -> L3 (3D); "
+                                "нет допустимых KV-3 - решение D1: класс K2 (охлаждение 2-й ступени ГГ)"),
+                          profile_why=P["why"]),
+               estimate=est)
+    path = os.path.join(HERE, P["file"])
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    doc["plan_check"] = J0.plan_check(path, plan_out)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    print(f"{P['file']}: {len(jobs)} машин, {P['M']} вариантов, {P['starts']} стартов × {P['maxfev']}, ожидаемо "
+          f"{est['usd']['total_expected']} долл., верхняя граница {est['upper_bound_usd']} долл.; plan: код {doc['plan_check']['exit_code']}")
+    fj = fea_jobs("l1_v35", "l1-v35-fea300")
+    pf = os.path.join(HERE, P["fea_file"])
+    with open(pf, "w", encoding="utf-8") as fh:
+        json.dump(fj, fh, ensure_ascii=False, indent=1)
+    fj["plan_check"] = J0.plan_check(pf, plan_out)
+    with open(pf, "w", encoding="utf-8") as fh:
+        json.dump(fj, fh, ensure_ascii=False, indent=1)
+    print(f"{P['fea_file']}: plan код {fj['plan_check']['exit_code']}")
+    return doc, fj
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--plan-out", default=os.environ.get("TMPDIR", "/tmp"))
     ap.add_argument("--v3", action="store_true", help="только jobs_l1_v3.json и jobs_l1_v3_fea.json")
+    ap.add_argument("--v35", action="store_true", help="только jobs_l1_v35.json и jobs_l1_v35_fea.json (вход - отбор уровня 0 v3d)")
     a = ap.parse_args(argv)
+    if a.v35:
+        doc, fj = write_v35(a.plan_out)
+        return 0 if doc["plan_check"]["exit_code"] == 0 and fj["plan_check"]["exit_code"] == 0 else 1
     if a.v3:
         doc, fj = write_v3(a.plan_out)
         return 0 if doc["plan_check"]["exit_code"] == 0 and fj["plan_check"]["exit_code"] == 0 else 1

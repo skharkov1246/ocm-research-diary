@@ -9,8 +9,11 @@
   * record - как записано в итоге L1 v3 (strength записи: запасы, отношения, ресурс);
   * v2 - действующий код до v3.5 (CREEP_PER_STAGE: K_T, по ступеням, охлаждение n_cool; колесо «Ni» 8000; СТ - K418 8000,
     разгон по худшей по ползучести ступени);
-  * v35 - правила v3.5 (strength_l1_3d: правки B, C, D; калибровка C - l1_calib_3d.json; без файла - правила C выключены);
+  * v35 - правила v3.5 (strength_l1_3d: правки B, C, D; калибровка C - l1_calib_3d.json: верхняя оценка без колёс с пометками
+    артефакта 3D, k_hub в базе запасов - решение D2; без файла - правила C выключены);
     v35_no_calib - то же без правил калибровки (вклад B + D + плотности колёс);
+    v35_all - справочно: v3.5 с калибровкой по всем колёсам, с пометками (l1_calib_3d.json reference.all_wheels) - чувствительность
+    к исключению артефактов;
 и пределы колёс компрессора каталога v2.1 (funnel_space.check: U_comp, T_cw - действующие make_model), добавленные к v2 и v35.
 Диски (disc_t, disc_pt) и радиальная турбина (burst_t, creep_t) v3.5 не меняет - берутся из записи.
 
@@ -39,7 +42,7 @@ CASES = (("l3_v33", "routes/gtu/fea_mass/fea3d_cases_l3_v33.json"), ("l3_v34", "
 OUT = "routes/gtu/funnel/recheck_l1_rules_KV-3.json"
 T_TI_MAX = 427.0                 # как funnel_l1.T_TI_MAX (без импорта funnel_l1 - он тянет оптимизатор)
 RHO_V2 = {"Ti64": 4430.0, "Al": 2800.0, "Ni": 8000.0}     # funnel_l1.strength v2: плотность колеса компрессора по «материалу ступени»
-SETS = ("record", "v2", "v35_no_calib", "v35", "v35_ref")
+SETS = ("record", "v2", "v35_no_calib", "v35", "v35_all")
 
 
 def _rel(p):
@@ -220,7 +223,15 @@ def discs_from_record(v):
 
 
 # =========================================================================== вариант
-def variant(v, calib, calib_ref=None):
+def all_wheels_calib(calib):
+    """калибровка набора v35_all: C_te и k_hub - наибольшие по всем колёсам 3D (l1_calib_3d.json reference.all_wheels), база - та же"""
+    al = ((calib or {}).get("reference") or {}).get("all_wheels") or {}
+    if not calib or al.get("C_te") is None or al.get("k_hub") is None:
+        return None
+    return dict(calib, C_te=al["C_te"], k_hub=al["k_hub"], status=f"{calib.get('status')}; справочно - по всем колёсам, с пометками")
+
+
+def variant(v, calib, calib_all=None):
     wl, axial = wheels(v)
     v21 = comp_check_v21(v, wl)
     radial = v["concept"].get("turb") == "Р"
@@ -237,8 +248,8 @@ def variant(v, calib, calib_ref=None):
     pt3, dp3 = pt_v35(v) if v["meanline"].get("power_turbine") else ([], None)
     sets["v35"] = c3 + gg3 + pt3 + rad + discs_from_record(v) + v21
     sets["v35_no_calib"] = c3n + gg3 + pt3 + rad + discs_from_record(v) + v21
-    c3r, _ = comp_v35(v, wl, calib_ref) if calib_ref else (c3n, None)
-    sets["v35_ref"] = c3r + gg3 + pt3 + rad + discs_from_record(v) + v21
+    c3a, _ = comp_v35(v, wl, calib_all) if calib_all else (c3n, None)
+    sets["v35_all"] = c3a + gg3 + pt3 + rad + discs_from_record(v) + v21
     detail = dict(comp_v2=dc2, comp_v35=dc3, gg_v2=dg2, gg_v35=dg3, pt_v2=dp2, pt_v35=dp3,
                   axial_comp_stages_unchecked=[i + 1 for i in axial] or None)
     res = {}
@@ -306,10 +317,7 @@ def main(argv=None):
     ap.add_argument("--no-calib", action="store_true", help="без l1_calib_3d.json (правила C выключены и в наборе v35)")
     a = ap.parse_args(argv)
     calib = None if a.no_calib else S3.load_calib()
-    ref = (calib or {}).get("reference") or {}
-    calib_ref = (dict(calib, C_te=ref["C_te_without_flagged"], k_hub=ref["k_hub_without_flagged"],
-                      status=f"{calib.get('status')}; справочно - без колёс с пометками")
-                 if calib and ref.get("C_te_without_flagged") and ref.get("k_hub_without_flagged") else None)
+    calib_all = all_wheels_calib(calib)
     groups, sources = {}, []
     p50 = os.path.join(REPO, TOP50)
     d50 = json.load(open(p50, encoding="utf-8"))
@@ -324,7 +332,7 @@ def main(argv=None):
     for g, vs in groups.items():
         rows = []
         for v in vs:
-            res, det = variant(v, calib, calib_ref)
+            res, det = variant(v, calib, calib_all)
             rows.append(dict(key=v["key"], j=v["j"], concept={k: v["concept"].get(k) for k in (
                 "turb", "comp", "cool", "n_cool", "m_tw", "mat_tw", "m_cw", "mat_cw", "rotor_join", "nt", "npt")},
                 rules=res, detail=_num(det)))
@@ -340,16 +348,17 @@ def main(argv=None):
                          v2="действующий код до v3.5 (CREEP_PER_STAGE, K_T, «Ni» 8000, СТ K418) + пределы колёс v2.1 (U_comp, T_cw)",
                          v35_no_calib="v3.5 без правил калибровки 3D (B + D + плотность и сплав колёс как 3D) + пределы v2.1",
                          v35="v3.5 полностью (B + C + D, калибровка l1_calib_3d.json) + пределы v2.1",
-                         v35_ref=("справочно: v3.5 с калибровкой без колёс с пометками (l1_calib_3d.json reference: пик не там, где "
-                                  "стоит правило) - чувствительность к верхней оценке")),
+                         v35_all=("справочно: v3.5 с калибровкой по всем колёсам 3D, с пометками артефакта (l1_calib_3d.json "
+                                  "reference.all_wheels) - чувствительность к исключению артефактов")),
                calib=dict(S3.calib_brief(calib), sha256=_sha(cf) if os.path.isfile(cf) and calib else None,
-                          reference=dict(C_te=calib_ref["C_te"], k_hub=calib_ref["k_hub"]) if calib_ref else None),
+                          all_wheels=dict(C_te=calib_all["C_te"], k_hub=calib_all["k_hub"]) if calib_all else None),
                summary=summary, groups=out_rows, sources=sources,
                code=[dict(file=f, sha256=_sha(os.path.join(REPO, f))) for f in code],
                caveats=["точка варианта не переоптимизирована: допустимую точку по правилам v3.5 оптимизатор мог бы найти (или нет)",
                         "диски и радиальная турбина - из записи (v3.5 их не меняет; диск СТ считан при прежней худшей ступени)",
                         "ступени осевого компрессора (ОЦ) - U_comp не проверяется: в записи нет одномерной модели осевой ступени",
-                        "калибровка C - предварительная (число колёс - calib.n_wheels); k_hub и C_te - верхняя оценка по колёсам 3D",
+                        "калибровка C - предварительная (статус - calib.status); k_hub и C_te - верхняя оценка по колёсам 3D без "
+                        "пометок артефакта (k_hub - в базе запасов yr_3D/yr_L1); v35_all - по всем колёсам, справочно",
                         "σ0,2 никелевых колёс - оценка σ0,2(20)·σв(T)/σв(20) по IN-713C; Ti64 - деформируемый (литого в данных нет)"])
     path = os.path.join(REPO, a.out) if not os.path.isabs(a.out) else a.out
     with open(path, "w", encoding="utf-8") as fh:
