@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1129,
-    "total_bytes": 230914706,
+    "datasets": 1132,
+    "total_bytes": 230964305,
     "results_files": 242,
     "results_with_script": 75,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 807,
+      "не определён": 810,
       "прочее": 25
     }
   },
@@ -15388,6 +15388,33 @@
       "last_commit": "2def011"
     },
     {
+      "path": "routes/gtu/fea_mass/fea3d_static_screen_v34.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 13552,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "source_run",
+        "archive_sha256",
+        "source_manifest_sha256",
+        "target_manifest_sha256",
+        "code_sha",
+        "method",
+        "yield_ratio_max",
+        "n_target_parts",
+        "n_matched_parts",
+        "n_variants_with_matched_exceedance",
+        "variants"
+      ],
+      "provenance_fields": [
+        "method"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "b53cb8d"
+    },
+    {
       "path": "routes/gtu/fea_mass/jobs_fea_mass_l3_v33.json",
       "track": "не определён",
       "kind": "данные",
@@ -15546,6 +15573,33 @@
       "last_change": "2026-12-07",
       "last_author": "Claude",
       "last_commit": "d678a65"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_v33/fea3d_verdicts_direct_120_l3_v33.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 33709,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "cases",
+        "cases_sha256",
+        "code_sha",
+        "criteria",
+        "criteria_basis",
+        "title",
+        "method",
+        "variants",
+        "results",
+        "comparison",
+        "archive"
+      ],
+      "provenance_fields": [
+        "method"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "b53cb8d"
     },
     {
       "path": "routes/gtu/fea_mass/l3_v33/fea3d_verdicts_l3_v33.json",
@@ -16861,6 +16915,31 @@
       "last_change": "2026-12-07",
       "last_author": "Claude",
       "last_commit": "f4a8da2"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_flow_bound.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 2338,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "method",
+        "inputs",
+        "imb_tol",
+        "imb_tol_source",
+        "min_success",
+        "min_consecutive",
+        "wheels",
+        "full_l3_excluded_on_recorded_points"
+      ],
+      "provenance_fields": [
+        "method"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "b53cb8d"
     },
     {
       "path": "routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_results.json",
