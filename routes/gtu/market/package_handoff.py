@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 
 MARKET = "routes/gtu/market"
 PILOT = ("KV-3-operator.pdf", "KV-3-partner.pdf", "KV-3-site.xlsx")
+SITE_PROFILE = ("hourly_site_template.csv", "hourly_site.md")
 REPOSITORY = "https://github.com/skharkov1246/ocm-research-diary"
 PT2_SHA = "2e762dd187f9fd779989a455c4e60d9538395aaef47fdbe5b2b0c378940bd75f"
 SU2_SHA = "8891e3ab95052b7b64a29f769b52f115ab78e90697363fc53df2465a92ed43f9"
@@ -71,6 +72,9 @@ def main():
     stamp = args.date or datetime.fromtimestamp(int(git("show", "-s", "--format=%ct", commit)), timezone.utc).date()
     market = read_market(commit)
     pilot = {name: market[f"{MARKET}/{name}"] for name in PILOT}
+    for name in SITE_PROFILE:
+        if f"{MARKET}/{name}" in market:
+            pilot[name] = market[f"{MARKET}/{name}"]
     if f"{MARKET}/HANDOFF.md" not in market:
         parser.error("В ревизии нет HANDOFF.md")
     readme = (f"# KV-3 · Продолжение работы\n\nНачните с [{MARKET}/HANDOFF.md]({MARKET}/HANDOFF.md). "

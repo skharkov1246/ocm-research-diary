@@ -1,0 +1,47 @@
+import io
+import json
+from pathlib import Path
+
+import pytest
+
+from gg_site_profile import FIELDS, SOURCE, calculate
+
+
+def series(*rows):
+    return io.StringIO(",".join(FIELDS) + "\n" + "\n".join(rows))
+
+
+def test_hourly_savings_both_models_and_excluded_hours():
+    source = json.loads(SOURCE.read_bytes())["winner"]["models"]
+    result = calculate(series("2026-01-01T00:00Z,nominal,8,6,9","2026-01-01T01:00Z,nominal,12,6,9",
+                              "2026-01-01T03:00Z,offdesign,,,","2026-01-01T04:00Z,stopped,,,",
+                              "2026-01-01T05:00Z,nominal,8,6,1.55"))
+    assert (result["missing_hours_within_span"], result["offdesign_hours"], result["stopped_hours"]) == (1, 1, 1)
+    for name, counts in (("calibrated", (3, 0)), ("raw", (2, 1))):
+        t = result["models"][name]
+        assert (t["comparable_hours"], t["insufficient_boiler_hours"]) == counts
+        expected = ((counts[0]-1)*source[name]["saving"] + source[name]["saved_12_usd_y"])/6000
+        assert t["fuel_saved_USD_comparable_hours"] == pytest.approx(expected, abs=.0001)
+
+
+def test_one_hour_above_both_capacities_and_zero_fuel_price():
+    rows = ("2024-02-29T04:00+00:00,nominal,20,0,50", "2024-02-29T05:00+00:00,nominal,24,0,50")
+    both = calculate(series(*rows))
+    one = calculate(series(rows[0]))
+    for name, t in both["models"].items():
+        assert t["fuel_saved_USD_comparable_hours"] == 0
+        assert t["fuel_saved_GJ_comparable_hours"] == pytest.approx(2*one["models"][name]["fuel_saved_GJ_comparable_hours"], abs=2e-6)
+
+
+@pytest.mark.parametrize("record", ["2026-01-01T00:30Z,nominal,8,6,1", "2026-01-01T00:00,nominal,8,6,1",
+    "2026-01-01T00:00Z,nominal,-1,6,2", "2026-01-01T00:00Z,nominal,8,6,inf",
+    "2026-01-01T00:00Z,nominal,8,6,","2026-01-01T00:00Z,unknown,8,6,2"])
+def test_invalid_observations(record):
+    with pytest.raises(ValueError, match="Строка 2"):
+        calculate(series(record))
+
+
+def test_duplicate_utc_and_template_headers():
+    assert Path(__file__).with_name("hourly_site_template.csv").read_text().strip() == ",".join(FIELDS)
+    with pytest.raises(ValueError, match="Строка 3"):
+        calculate(series("2026-01-01T01:00Z,stopped,,,", "2026-01-01T01:00+00:00,nominal,8,6,9"))

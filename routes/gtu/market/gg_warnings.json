@@ -1,0 +1,305 @@
+{
+  "id": "GG1-012659d80533",
+  "genome_genes": 53,
+  "genome_sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+  "chamber": {
+    "key": "LPP|кольцевая",
+    "source_index": 92034,
+    "source_hard_ok": false,
+    "metric": "NOx, ppmvd при 15 % O2, природный газ",
+    "chamber_target_kind": "hard",
+    "NOx_ppmvd": {
+      "100": 316.795,
+      "50": 48.9717,
+      "30": 19.2183
+    },
+    "CO_ppmvd": {
+      "100": 11.922,
+      "50": 1.19896,
+      "30": 0.212042
+    },
+    "no_data_load_pct": [
+      75
+    ],
+    "main_target": {
+      "max": 9.0,
+      "load_pct": [
+        50,
+        100
+      ]
+    },
+    "lower_target": {
+      "max": 15.0,
+      "load_pct": [
+        30,
+        50
+      ],
+      "note": "нижняя часть диапазона — до 15 ppm (оценка)"
+    }
+  },
+  "models": {
+    "calibrated": {
+      "hard_pass_codes": [
+        "ic_stages",
+        "T41_class",
+        "pkg_Wexh",
+        "recup_T",
+        "comb_T4_flame",
+        "comb_flameout",
+        "perf",
+        "U_comp1",
+        "T_al1",
+        "pi_ax1",
+        "htr_ax1",
+        "U_comp2",
+        "T_cw2",
+        "pi_ax2",
+        "htr_ax2",
+        "U_comp3",
+        "T_cw3",
+        "pi_ax3",
+        "htr_ax3",
+        "U_comp4",
+        "T_cw4",
+        "phi4",
+        "rpm_pkg",
+        "U_turb",
+        "turb_psi",
+        "turb_htr",
+        "turb_ansq",
+        "pt_psi",
+        "pt_htr",
+        "pt_ansq",
+        "turb_M2",
+        "pt_M2",
+        "envelope",
+        "soft_G",
+        "soft_EGT",
+        "life_hot",
+        "pt_ngv_T2",
+        "conn_clamp"
+      ],
+      "native_L1_pass_codes": [
+        "M1t4",
+        "dH4",
+        "D1D2_4",
+        "a2_4",
+        "b2b4",
+        "tM2_1",
+        "tMw3_1",
+        "tR_1",
+        "tM2h_1",
+        "tRh_1",
+        "tMw3t_1",
+        "ptM2_1",
+        "ptR_1",
+        "ptM2h_1",
+        "ptRh_1",
+        "ptM2_2",
+        "ptR_2",
+        "ptM2h_2",
+        "ptRh_2"
+      ],
+      "continuity_L1_status": "pass",
+      "continuity_L1_count": 19,
+      "engine_emissions_ok": false,
+      "failed_warning_rules": {
+        "purge_pt_stage1": {
+          "hard": false,
+          "group": "цикл",
+          "val": 1.3024,
+          "lim": 3.2499,
+          "text": "продувка СТ: давление за 1-й ступенью компрессора с потерей тракта 1.30 бар меньше нужного 3.25 бар (вход СТ + 5%) - отбор за ступенью 4 (оценка; решение d12 - отбор за 1-й ступенью)"
+        },
+        "nox_gas": {
+          "hard": false,
+          "group": "выбросы",
+          "val": 316.8,
+          "lim": 9.0,
+          "text": "NOx наибольший на 50, 100 % (100 %) лучшего варианта LPP|кольцевая уровня 0 камеры, ppm при 15 % O2 (targets.json nox: 9 ppm на 50-100 %); 75 % - нет данных уровня 0 камеры"
+        },
+        "nox_low": {
+          "hard": false,
+          "group": "выбросы",
+          "val": 48.97,
+          "lim": 15.0,
+          "text": "NOx наибольший на 30, 50 % (50 %) лучшего варианта LPP|кольцевая уровня 0 камеры, ppm при 15 % O2 (targets.json nox: 15 ppm на 30-50 %)"
+        },
+        "rjoint_pt_bore": {
+          "hard": false,
+          "group": "сборка",
+          "val": null,
+          "lim": null,
+          "text": "силовая турбина на центральной стяжке через отверстия дисков: проход диска СТ с отверстием 0,2 R не решён (ресурс за данными кривой у всех 50 дисков, уровень 2 v3.2) - нужен расчёт или стяжка до цапфы"
+        }
+      },
+      "axial_compressor_stages_fixed_in_matching": 3,
+      "centrifugal_eta_used": 0.8536487288496921,
+      "centrifugal_eta_internal": 0.8156144182768849,
+      "purge": {
+        "stage_one_supply_bar_abs": 1.302421772599141,
+        "stage_one_required_bar_abs": 3.2499455781385382,
+        "selected_compressor_stage": 4,
+        "path_pressure_loss_fraction": 0.15,
+        "required_over_PT_inlet_fraction": 0.05,
+        "selected_supply_bar_abs": 6.711868615725002,
+        "selected_required_bar_abs": 3.2309925953747034,
+        "inlet_air_kg_s": 22.937864296195634,
+        "GG_fraction": 0.0025,
+        "PT_fraction": 0.0075,
+        "GG_kg_s": 0.057344660740489085,
+        "PT_kg_s": 0.17203398222146726,
+        "returns_after_last_turbine": true,
+        "compressor_work_saved_J_kg": 0.0,
+        "all_purge_vs_no_purge_efficiency_pp": -0.5125,
+        "all_purge_vs_no_purge_specific_work_pct": -2.0659
+      },
+      "sizing": {
+        "GG_rpm": 17050.744903800824,
+        "PT_rpm": 14950.000000000002,
+        "GG_mean_diameter_mm": 470.4433253261242,
+        "PT_mean_diameter_mm": 468.45846928533524,
+        "GG_exit_height_mm": 62.224077282222524,
+        "PT2_exit_height_mm": 146.78733197171087,
+        "GG_speed_m_s": 420.0,
+        "GG_allowed_speed_m_s": 420.0,
+        "width_m": 2.471,
+        "height_m": 1.342
+      }
+    },
+    "raw": {
+      "hard_pass_codes": [
+        "ic_stages",
+        "T41_class",
+        "pkg_Wexh",
+        "recup_T",
+        "comb_T4_flame",
+        "comb_flameout",
+        "perf",
+        "U_comp1",
+        "T_al1",
+        "pi_ax1",
+        "htr_ax1",
+        "U_comp2",
+        "T_cw2",
+        "pi_ax2",
+        "htr_ax2",
+        "U_comp3",
+        "T_cw3",
+        "pi_ax3",
+        "htr_ax3",
+        "U_comp4",
+        "T_cw4",
+        "phi4",
+        "rpm_pkg",
+        "U_turb",
+        "turb_psi",
+        "turb_htr",
+        "turb_ansq",
+        "pt_psi",
+        "pt_htr",
+        "pt_ansq",
+        "turb_M2",
+        "pt_M2",
+        "envelope",
+        "soft_G",
+        "soft_EGT",
+        "life_hot",
+        "pt_ngv_T2",
+        "conn_clamp"
+      ],
+      "native_L1_pass_codes": [
+        "M1t4",
+        "dH4",
+        "D1D2_4",
+        "a2_4",
+        "b2b4",
+        "tM2_1",
+        "tMw3_1",
+        "tR_1",
+        "tM2h_1",
+        "tRh_1",
+        "tMw3t_1",
+        "ptM2_1",
+        "ptR_1",
+        "ptM2h_1",
+        "ptRh_1",
+        "ptM2_2",
+        "ptR_2",
+        "ptM2h_2",
+        "ptRh_2"
+      ],
+      "continuity_L1_status": "pass",
+      "continuity_L1_count": 19,
+      "engine_emissions_ok": false,
+      "failed_warning_rules": {
+        "purge_pt_stage1": {
+          "hard": false,
+          "group": "цикл",
+          "val": 1.3024,
+          "lim": 3.251,
+          "text": "продувка СТ: давление за 1-й ступенью компрессора с потерей тракта 1.30 бар меньше нужного 3.25 бар (вход СТ + 5%) - отбор за ступенью 4 (оценка; решение d12 - отбор за 1-й ступенью)"
+        },
+        "nox_gas": {
+          "hard": false,
+          "group": "выбросы",
+          "val": 316.8,
+          "lim": 9.0,
+          "text": "NOx наибольший на 50, 100 % (100 %) лучшего варианта LPP|кольцевая уровня 0 камеры, ppm при 15 % O2 (targets.json nox: 9 ppm на 50-100 %); 75 % - нет данных уровня 0 камеры"
+        },
+        "nox_low": {
+          "hard": false,
+          "group": "выбросы",
+          "val": 48.97,
+          "lim": 15.0,
+          "text": "NOx наибольший на 30, 50 % (50 %) лучшего варианта LPP|кольцевая уровня 0 камеры, ppm при 15 % O2 (targets.json nox: 15 ppm на 30-50 %)"
+        },
+        "rjoint_pt_bore": {
+          "hard": false,
+          "group": "сборка",
+          "val": null,
+          "lim": null,
+          "text": "силовая турбина на центральной стяжке через отверстия дисков: проход диска СТ с отверстием 0,2 R не решён (ресурс за данными кривой у всех 50 дисков, уровень 2 v3.2) - нужен расчёт или стяжка до цапфы"
+        }
+      },
+      "axial_compressor_stages_fixed_in_matching": 3,
+      "centrifugal_eta_used": 0.8536722753475243,
+      "centrifugal_eta_internal": 0.8156379647747183,
+      "purge": {
+        "stage_one_supply_bar_abs": 1.302421772599141,
+        "stage_one_required_bar_abs": 3.2510453903285073,
+        "selected_compressor_stage": 4,
+        "path_pressure_loss_fraction": 0.15,
+        "required_over_PT_inlet_fraction": 0.05,
+        "selected_supply_bar_abs": 6.711868615725002,
+        "selected_required_bar_abs": 3.2320943233964603,
+        "inlet_air_kg_s": 22.596698002108617,
+        "GG_fraction": 0.0025,
+        "PT_fraction": 0.0075,
+        "GG_kg_s": 0.05649174500527154,
+        "PT_kg_s": 0.16947523501581463,
+        "returns_after_last_turbine": true,
+        "compressor_work_saved_J_kg": 0.0,
+        "all_purge_vs_no_purge_efficiency_pp": -0.5145,
+        "all_purge_vs_no_purge_specific_work_pct": -2.0638
+      },
+      "sizing": {
+        "GG_rpm": 17178.979276263435,
+        "PT_rpm": 14950.000000000002,
+        "GG_mean_diameter_mm": 466.93164959543776,
+        "PT_mean_diameter_mm": 468.45846928533524,
+        "GG_exit_height_mm": 61.74658675225343,
+        "PT2_exit_height_mm": 144.10773597307204,
+        "GG_speed_m_s": 420.0,
+        "GG_allowed_speed_m_s": 420.0,
+        "width_m": 2.461,
+        "height_m": 1.336
+      }
+    }
+  },
+  "source_sha256": {
+    "routes/gtu/market/gg_match_margin.json": "982d88c306f554f2860dab25f4a18ca81351bad419897013c1bf53c4877a0b15",
+    "routes/gtu/combustor/l0_aws/comb_l0_KV-3_n262144_results.json": "51da47b76b1970f248cf8d79687d757300e660ac65d4dac4254960ffee87b04e",
+    "routes/gtu/combustor/targets.json": "a100b32855bec2c2b44cf8531dbf639d0cc2a702bd12813ab711c570e1cb72c2"
+  }
+}
