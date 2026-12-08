@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1135,
-    "total_bytes": 231010008,
+    "datasets": 1136,
+    "total_bytes": 231127980,
     "results_files": 243,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 813,
+      "не определён": 814,
       "прочее": 25
     }
   },
@@ -8533,9 +8533,9 @@
         "jobs",
         "_guard"
       ],
-      "last_change": "2026-12-06",
-      "last_author": "Claude",
-      "last_commit": "18d25f6"
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "f1e42ba"
     },
     {
       "path": "routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json",
@@ -8550,9 +8550,9 @@
         "jobs",
         "_guard"
       ],
-      "last_change": "2026-12-06",
-      "last_author": "Claude",
-      "last_commit": "18d25f6"
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "f1e42ba"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_cad_turb2-0700.json",
@@ -20364,6 +20364,23 @@
       "last_change": "2026-12-08",
       "last_author": "Stepan Kharkov",
       "last_commit": "76e34db"
+    },
+    {
+      "path": "routes/gtu/market/k1_trade_evidence.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 117972,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "archive_sha256",
+        "reference_steam_t_h",
+        "source",
+        "best_by_station_fuel"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "3fd0ac2"
     },
     {
       "path": "routes/gtu/market/su2_midpoints_jobs.json",
