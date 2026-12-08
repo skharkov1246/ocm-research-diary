@@ -9,7 +9,6 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-from economics import load_inputs
 
 
 HERE = Path(__file__).resolve().parent
@@ -77,11 +76,9 @@ def draw():
     doc = Brief()
     with (HERE/"fit_screen.csv").open() as f:
         rows=list(csv.DictReader(f))
-    shortlist=[r for r in rows if int(r["fuel_WH_heat90_pass"])]
-    if len(shortlist) != 3:
-        raise ValueError("Update the three-row commercial shortlist layout")
-    power, cases, _=load_inputs()
-    baseline=cases["taurus60_gs"]["fuel_gj_lhv_per_mwh_e"]
+    with (HERE/"archive_steam.csv").open() as source:
+        steam = {(r["uid"], int(r["demand_t_h"])): r for r in csv.DictReader(source)
+                 if r["pinch_K"] == "15"}
     fits=sum(int(r["side_WH_pass"]) for r in rows)
     both=sum(int(r["fuel_WH_heat90_pass"]) for r in rows)
     reserved=sum(int(r["fuel_WH30mm_heat90_pass"]) for r in rows)
@@ -130,25 +127,35 @@ def draw():
     doc.link(43,546,"Таблица всех 82 вариантов",BRANCH+"market/fit_screen.csv")
     doc.end()
 
-    doc.page("Топливо и стоимость недоотпуска тепла",3)
-    doc.text(42,105,"Сколько тепла меняет экономику решения",28,"Serif")
-    doc.para(43,142,"Сценарий полной нагрузки: 5,67 МВт на клеммах, 6 000 часов в год, газ по 6 USD/ГДж по низшей теплоте сгорания. Сравнение предполагает, что выбранная машина выдаст заданную мощность.",750,12,17)
-    xs=[49,325,500,656]
-    doc.rect(42,204,758,34,INK)
-    for x,s in zip(xs,["Вариант KV-3","КПД модели","Экономия в год¹","Порог потери²"]):
-        doc.text(x,226,s,11,"Bold","#FFFFFF")
-    for j,r in enumerate(shortlist):
-        key=r["uid"]; eta=float(r["eta_el_model_pct"]); delta=baseline-360/eta
-        y=257+41*j
-        for x,s in zip(xs,[key,num(eta,2)+"%",num(delta*power*6000*6/1000,1)+" тыс. $",num(delta*power*.9/3.6,2)+" МВт"]):
-            doc.text(x,y,s,13,"Bold",INK)
-        doc.text(xs[0],y+14,"Потенциал выхлопа "+num(100*float(r["exhaust_heat_above_120C_vs_GS"]),1)+"% от паспортного",9,color=MUTE)
-        doc.line(42,y+21,800,y+21)
-    doc.para(44,386,"¹ Расчётное сокращение стоимости газа относительно паспортного Taurus 60 до компенсации потери полезного тепла. Капзатраты, сервис, простои и финансирование в расчёт не входят.",745,10.5,15,color=MUTE)
-    doc.para(44,431,"² Средний недоотпуск полезного тепла в часы работы, при котором исчезает экономия газа, если потерю покрывает газовый котёл с КПД 90%. Каждый дополнительный 1 МВт тепла при этих условиях стоит 144 тыс. USD в год.",745,11.5,17)
-    doc.para(44,496,"При 8 т/ч пара три варианта экономят 53–71 тыс. USD/год. При 12 т/ч затраты растут на 17–27 тыс. USD/год. Приняты 10,3 бар изб., вода 105 °C, напор испарителя 15 K и КПД резервного котла 90%.",744,11,16,color=TEAL)
-    doc.link(44,546,"Изменить цену, часы и потерю тепла в таблице расчёта",BRANCH+"market/KV-3-site.xlsx")
-    doc.link(525,546,"Расчёт по пару и чувствительности",BRANCH+"market/steam_screen.md")
+    doc.page("Пар и топливо на площадке",3)
+    doc.text(42,104,"Сколько пара нужно вашей станции?",28,"Serif")
+    doc.para(43,142,"Сравнение с Taurus 60 GS при одинаковом отпуске электроэнергии и насыщенного пара. "
+             "Котёл с КПД 90% восполняет недостающий пар. Обе установки работают на полной нагрузке "
+             "5,67 МВт по 6 000 часов в год. Газ стоит 6 USD/ГДж по низшей теплоте сгорания.",750,12,17)
+    xs = [49, 247, 425, 552, 689]
+    doc.rect(42,205,758,44,INK)
+    for x,head,unit in zip(xs, ["Вариант КВ-3","Пар от выхлопа","Спрос 8 т/ч","Спрос 12 т/ч","Равенство"],
+                           ["","т/ч","тыс. USD/год","тыс. USD/год","т/ч пара"]):
+        doc.text(x,223,head,10.5,"Bold","#FFFFFF")
+        doc.text(x,239,unit,9,"Sans","#FFFFFF")
+    selected = ["KV-3:014:00987079","KV-3:014:00909203","KV-3:001:00937349"]
+    for j,uid in enumerate(selected):
+        low, high = steam[uid,8], steam[uid,12]
+        y=277+38*j
+        for x,v in zip(xs,[uid, num(float(low["steam_capacity_t_h"]),2),
+                           "+"+num(int(low["net_fuel_saved_USD_y"])/1000),
+                           num(int(high["net_fuel_saved_USD_y"])/1000).replace("-", "−"),
+                           num(float(low["fuel_parity_demand_t_h"]),2)]):
+            doc.text(x,y,v,12,"Bold")
+        doc.line(42,y+12,800,y+12)
+    doc.para(44,394,"Плюс означает экономию топлива обоих агрегатов станции относительно GS с котлом. "
+             "При спросе 8 т/ч две верхние строки требуют соответственно 1,79 и 1,56 т/ч пара от котла. "
+             "У GS модельный отпуск от выхлопа достигает 12,95 т/ч.",745,11.3,17)
+    doc.para(44,462,"При 8 т/ч шесть вариантов экономят газ и оставляют боковой запас по 30 мм. При 12 т/ч "
+             "в этой модели все 82 увеличивают расход газа. Приняты давление 10,3 бар изб., питательная вода "
+             "105 °C и температурный напор испарителя 15 K.",745,11.3,17,color=TEAL)
+    doc.link(44,546,"Изменить спрос в Excel → лист «Спрос на пар»",BRANCH+"market/KV-3-site.xlsx")
+    doc.link(474,546,"Исходный расчёт по всем 82 вариантам",BRANCH+"market/archive_steam.md")
     doc.end()
 
     doc.page("Данные площадки и решение о пилоте",4)
@@ -168,9 +175,9 @@ def draw():
         doc.line(43,y+67,798,y+67)
     doc.rect(42,439,758,77,"#E6EFEB")
     doc.text(55,461,"Открытая инженерная проверка",12,"Bold",INK)
-    doc.para(55,481,"У всех трёх вариантов поток у втулки второй ступени превышает проектный предел числа Маха, а степень реактивности отрицательна. Перед изготовлением прототипа требуется доработка проточной части.",718,10.5,15)
+    doc.para(55,481,"У двух вариантов с наибольшей экономией среди шести турбина газогенератора нарушает два проектных критерия у втулки. До изготовления требуется доработка проточной части. Окно остановки и мощность проверяются на конкретной площадке.",718,10.5,15)
     doc.link(44,546,"Исходные данные для проверки режима",BRANCH+"validation/plant_data_request.toml")
-    doc.link(385,546,"Проверка второй ступени трёх кандидатов",BRANCH+"market/turb2_meanline.md")
+    doc.link(385,546,"Расчёт ступеней газогенератора",BRANCH+"market/archive_aero_gg.md")
     doc.end()
     doc.c.save()
 

@@ -1,5 +1,6 @@
 """Generate KV-3-site.xlsx: python3 routes/gtu/market/economics_workbook.py."""
 import argparse
+import csv
 from datetime import datetime
 from pathlib import Path
 
@@ -27,6 +28,7 @@ def build(path):
         scenario = book.add_worksheet("Сценарий")
         site = book.add_worksheet("Данные площадки")
         sources = book.add_worksheet("Источники")
+        steam = book.add_worksheet("Спрос на пар")
         base = {"font_name": "Calibri", "font_size": 11, "valign": "vcenter", "font_color": "#1E3445"}
         def fmt(**kwargs):
             return book.add_format(base | kwargs)
@@ -48,7 +50,7 @@ def build(path):
         entry_text = fmt(font_color="#004A91", bg_color="#E2F2FF", text_wrap=True, bottom=1,
                          bottom_color="#70A4CD")
         link = fmt(font_color="#005A89", underline=True)
-        for sheet in (scenario, site, sources):
+        for sheet in (scenario, site, sources, steam):
             sheet.hide_gridlines(2)
             sheet.set_landscape()
             sheet.set_paper(9)
@@ -253,7 +255,78 @@ def build(path):
             site.write_url(f"A{r}", f"internal:'Сценарий'!{cell}", link, name)
             site.write(f"B{r}", f"Сценарий!{cell}", note)
         site.freeze_panes(4, 1)
-        site.print_area("A1:D21")
+        site.write_url("A22", "internal:'Спрос на пар'!B3", link, "Спрос на пар и все 82 варианта")
+        site.write("B22", "Спрос на пар!B3", note)
+        site.print_area("A1:D22")
+
+        with Path(__file__).with_name("archive_steam.csv").open(encoding="utf-8", newline="") as source:
+            rows = [r for r in csv.DictReader(source)
+                    if float(r["pinch_K"]) == 15 and float(r["demand_t_h"]) == 8]
+        rows.sort(key=lambda r: (-int(r["side_WH30mm_pass"]), -int(r["side_WH_pass"]),
+                                 -float(r["net_fuel_saved_USD_y"]), r["uid"]))
+        if not rows or len(rows) != len({r["uid"] for r in rows}):
+            raise ValueError("Для каждого варианта требуется одна базовая строка расчёта по пару")
+        reference_values = {(float(r["gs_steam_capacity_t_h"]), float(r["steam_enthalpy_rise_kJ_kg"]))
+                            for r in rows}
+        (reference_capacity, enthalpy), = reference_values
+        steam.set_column("A:A", 27)
+        steam.set_column("B:C", 17)
+        steam.set_column("D:D", 22)
+        steam.set_column("E:J", 17)
+        banner(steam, 1, 9, "Расход газа на станции при одинаковом отпуске пара и электричества", title)
+        steam.merge_range("A2:J2", "Введите обычный спрос в B3. Для второго режима укажите спрос и часы в строке 6. Общие часы, цена газа и КПД котла заданы на листе «Сценарий».", note)
+        steam.write("A3", "Обычный спрос, т/ч", label)
+        steam.write("B3", 8, entry)
+        rule(steam, "B3", "decimal", ">=", 0)
+        steam.merge_range("C3:I3", "Насыщенный пар 10,3 бар изб., питательная вода 105 °C, напор испарителя 15 K, уходящие газы ≥120 °C, номинал 5,67 МВт.", note)
+        steam.write("A4", "Пар от выхлопа GS, т/ч", label)
+        steam.write("B4", reference_capacity, rate)
+        steam.merge_range("C4:D4", "Прирост энтальпии воды, кДж/кг", label)
+        steam.write("E4", enthalpy, num)
+        steam.merge_range("F4:I4", "Котёл покрывает недостающий пар у каждой машины.", note)
+        steam.merge_range("A5:I5", "Экономия учитывает топливо обеих ГТУ и их котлов. Габариты относятся к эскизу боковой компоновки. Аэродинамика, монтаж, собственные нужды и капитальные затраты требуют отдельных проверок.", note)
+        steam.set_row(4, 32)
+        steam.write("A6", "Второй спрос, т/ч", label)
+        steam.write("B6", 12, entry)
+        rule(steam, "B6", "decimal", ">=", 0)
+        steam.merge_range("C6:D6", "Часы второго режима за год", label)
+        steam.write("E6", 0, entry)
+        rule(steam, "E6", "decimal", "between", 0, 8760)
+        steam.merge_range("F6:J6", "Остальные часы работы относятся к обычному спросу. Мощность ГТУ одинакова в двух режимах.", note)
+        headings(steam, 7, ["Вариант КВ-3", "Ширина, м", "Весь запас ширины, мм",
+                            "Боковой габарит", "Пар от выхлопа, т/ч",
+                            "Пар от котла КВ-3, т/ч", "Экономия газа ГТУ, ГДж/ч",
+                            "Добавочный газ котла к GS, ГДж/ч", "Экономия при обычном спросе, USD/год",
+                            "Экономия с учётом двух режимов, USD/год"])
+        valid = """IFERROR(AND(ISNUMBER($B$3),$B$3>=0,'Сценарий'!$B$10="Ввод принят"),FALSE)"""
+        valid_second = f"""IFERROR(AND({valid},COUNT($B$6,$E$6)=2,$B$6>=0,$E$6>=0,$E$6<='Сценарий'!$B$6),FALSE)"""
+        for row_number, r in enumerate(rows, 8):
+            capacity = float(r["steam_capacity_t_h"])
+            fuel = float(r["turbine_fuel_saved_GJ_h"])
+            makeup = max(0, 8 - capacity)
+            extra_gas = (makeup - max(0, 8 - reference_capacity)) * enthalpy / 1000 / boiler_eta
+            fit = "По 30 мм с боков" if int(r["side_WH30mm_pass"]) else (
+                "Внешний габарит" if int(r["side_WH_pass"]) else "Вне габарита")
+            i = row_number
+            steam.write_row(f"A{i}", [r["uid"], float(r["side_width_m"]), int(r["total_width_margin_mm"]), fit])
+            steam.write_number(f"E{i}", capacity, rate)
+            steam.write_number(f"G{i}", fuel, rate)
+            for col, expr, cached, style in (
+                ("F", f"MAX(0,$B$3-E{i})", makeup, rate),
+                ("H", f"(F{i}-MAX(0,$B$3-$B$4))*$E$4/1000/'Сценарий'!$B$8", extra_gas, rate),
+                ("I", f"(G{i}-H{i})*'Сценарий'!$B$6*'Сценарий'!$B$7", (fuel-extra_gas)*hours*price, value),
+            ):
+                steam.write_formula(f"{col}{i}", f'=IF({valid},{expr},"Проверьте ввод")', style, cached)
+            high_gas = f"(MAX(0,$B$6-E{i})-MAX(0,$B$6-$B$4))*$E$4/1000/'Сценарий'!$B$8"
+            annual = f"((G{i}-H{i})*('Сценарий'!$B$6-$E$6)+(G{i}-{high_gas})*$E$6)*'Сценарий'!$B$7"
+            steam.write_formula(f"J{i}", f'=IF({valid_second},{annual},"Проверьте ввод")',
+                                value, (fuel-extra_gas)*hours*price)
+        end = 7 + len(rows)
+        steam.autofilter(f"A7:J{end}")
+        steam.freeze_panes(7, 1)
+        steam.repeat_rows(6, 6)
+        steam.fit_to_pages(1, 0)
+        steam.print_area(f"A1:J{end}")
 
 
 if __name__ == "__main__":
