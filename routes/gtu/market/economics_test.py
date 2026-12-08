@@ -1,4 +1,5 @@
 """Reproduce the fuel scenarios with Python's standard-library unittest."""
+import csv
 import json
 import unittest
 from pathlib import Path
@@ -57,6 +58,29 @@ class StationaryFuelTest(unittest.TestCase):
         saved = Path(__file__).with_name("economics_results.json")
         self.assertEqual(economics.report([2000, 6000, 8000], [3, 6, 12]),
                          json.loads(saved.read_text()))
+
+    def test_shortlist_matches_fit_and_steam_screens(self):
+        power, cases, _ = economics.load_inputs()
+        shortlist = {c["id"]: c for c in cases.values()
+                     if c.get("passes_nominal_side_fit_fuel_and_heat90")}
+        with Path(__file__).with_name("fit_screen.csv").open() as source:
+            fit = {r["uid"]: r for r in csv.DictReader(source) if r["fuel_WH_heat90_pass"] == "1"}
+        self.assertEqual(len(fit), 3)
+        self.assertEqual(shortlist.keys(), fit.keys())
+        with Path(__file__).with_name("steam_screen.csv").open() as source:
+            steam = list(csv.DictReader(source))
+        for uid, item in shortlist.items():
+            rate = item["fuel_gj_lhv_per_mwh_e"]
+            self.assertAlmostEqual(rate, float(fit[uid]["heat_rate_model_GJ_MWh"]), places=4)
+            saved_gj_h = power * (cases["taurus60_gs"]["fuel_gj_lhv_per_mwh_e"] - rate)
+            rows = [r for r in steam if r["uid"] == uid]
+            self.assertEqual(len(rows), 27)
+            for row in rows:
+                self.assertAlmostEqual(saved_gj_h, float(row["turbine_fuel_saved_GJ_h"]), places=4)
+                # Steam CSV retains four decimal places in lost heat and whole USD annually.
+                lost_mw = float(row["lost_useful_heat_MW"])
+                net_usd = (saved_gj_h - 3.6 * lost_mw / .90) * 6000 * 6
+                self.assertAlmostEqual(net_usd, float(row["net_fuel_saved_USD_y"]), delta=7.71)
 
 
 if __name__ == "__main__":

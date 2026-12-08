@@ -1,0 +1,5 @@
+period,gs_regime,hours,gas_usd_gj_lhv,boiler_eta_pct,gs_aux_mw,site_gs_terminal_mw,site_gs_fuel_gj_mwh
+winter,T-15_L75,1800,6,90,0.10,,
+shoulder,T+15_L100,1800,6,90,0.10,,
+summer,T+30_L75,1800,6,90,0.10,,
+hot,T+45_L50,600,6,90,0.10,,

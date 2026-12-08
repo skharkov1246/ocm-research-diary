@@ -1,0 +1,13 @@
+period,uid,gs_source,hours,gas_usd_gj_lhv,gs_terminal_mw,equal_grid_mw,variant_terminal_mw,capacity_basis,gs_eta_pct,gs_fuel_gj_h,heat_deficit_mwth,boiler_fuel_gj_h,required_variant_eta_pct,required_pct_of_design,gas_parity_possible,variant_eta_pct,variant_eta_source,variant_fuel_gj_h,gs_eta_pct_at_parity,fuel_saving_usd
+winter,KV-3:010:00731158,GS_shaft_model,1800.0,6.0,5.147756,5.047756,5.147756,unverified,30.542128,60.676588,1.0,4.0,32.697665,100.676351,True,,unknown,,,
+winter,KV-3:001:00937349,GS_shaft_model,1800.0,6.0,5.147756,5.047756,5.147756,unverified,30.542128,60.676588,1.0,4.0,32.697665,101.068451,True,,unknown,,,
+winter,KV-3:008:00812745,GS_shaft_model,1800.0,6.0,5.147756,5.047756,5.147756,unverified,30.542128,60.676588,1.0,4.0,32.697665,101.469914,True,,unknown,,,
+shoulder,KV-3:010:00731158,OEM_ISO,1800.0,6.0,5.67,5.57,5.67,unverified,31.496063,64.8081,0.5,2.0,32.498993,100.064637,True,32.478,KV3_design_model,62.848698,31.476345,-438.453863
+shoulder,KV-3:001:00937349,OEM_ISO,1800.0,6.0,5.67,5.57,5.67,unverified,31.496063,64.8081,0.5,2.0,32.498993,100.454355,True,32.352,KV3_design_model,63.093472,31.357983,-3082.015549
+shoulder,KV-3:008:00812745,OEM_ISO,1800.0,6.0,5.67,5.57,5.67,unverified,31.496063,64.8081,0.5,2.0,32.498993,100.853379,True,32.224,KV3_design_model,63.344091,31.237713,-5788.706693
+summer,KV-3:010:00731158,GS_shaft_model,1800.0,6.0,3.781096,3.681096,3.781096,unverified,27.658864,49.213681,0.25,1.0,28.232536,86.928186,True,,unknown,,,
+summer,KV-3:001:00937349,GS_shaft_model,1800.0,6.0,3.781096,3.681096,3.781096,unverified,27.658864,49.213681,0.25,1.0,28.232536,87.266742,True,,unknown,,,
+summer,KV-3:008:00812745,GS_shaft_model,1800.0,6.0,3.781096,3.681096,3.781096,unverified,27.658864,49.213681,0.25,1.0,28.232536,87.613383,True,,unknown,,,
+hot,KV-3:010:00731158,GS_shaft_model,600.0,6.0,2.167697,2.067697,2.167697,unverified,20.950993,37.247442,0.0,0.0,20.950993,64.50826,True,,unknown,,,
+hot,KV-3:001:00937349,GS_shaft_model,600.0,6.0,2.167697,2.067697,2.167697,unverified,20.950993,37.247442,0.0,0.0,20.950993,64.759497,True,,unknown,,,
+hot,KV-3:008:00812745,GS_shaft_model,600.0,6.0,2.167697,2.067697,2.167697,unverified,20.950993,37.247442,0.0,0.0,20.950993,65.016735,True,,unknown,,,

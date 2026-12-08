@@ -1,4 +1,5 @@
 """Verify Excel formula caches and recalculate boundary cases with LibreOffice."""
+import csv
 import shutil
 import subprocess
 import tempfile
@@ -7,7 +8,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from economics import report
+from economics import HEAT_ID, HEAT_001_ID, HEAT_008_ID, report
 from economics_workbook import KEYS, OUTPUT, build
 
 
@@ -25,6 +26,14 @@ class SiteWorkbookTest(unittest.TestCase):
             expected_saving = expected["cases"][key]["annual_fuel_saving_usd_vs_taurus"]
             self.assertAlmostEqual(sheet[f"F{row}"].value, expected_saving, places=2)
         self.assertAlmostEqual(sheet["G25"].value, .489850605, places=8)
+        with Path(__file__).with_name("steam_screen.csv").open() as source:
+            fuel = {r["uid"]: float(r["turbine_fuel_saved_GJ_h"]) for r in csv.DictReader(source)}
+        for r, t, uid in [(35, 41, HEAT_ID), (36, 42, HEAT_001_ID), (37, 43, HEAT_008_ID)]:
+            self.assertEqual(sheet[f"A{r}"].value, uid)
+            self.assertEqual(sheet[f"A{t}"].value, uid)
+            threshold_from_steam = fuel[uid] * .90 / 3.6
+            self.assertAlmostEqual(sheet[f"G{t}"].value, threshold_from_steam, delta=.000013)
+            self.assertAlmostEqual(sheet[f"F{t}"].value, fuel[uid] * 6000 * 6, delta=1.81)
 
     @unittest.skipUnless(shutil.which("soffice"), "LibreOffice is needed to evaluate Excel formulas")
     def test_recalculate_edited_inputs(self):
@@ -39,6 +48,7 @@ class SiteWorkbookTest(unittest.TestCase):
             "ZeroBoiler": ({"B8": 0}, error), "OversizedYear": ({"B6": 8761}, error),
             "NegativeHeat": ({"B25": -1}, error), "BlankHeat": ({"B25": None}, error),
             "NoGasPrice": ({"B7": None}, error),
+            "ThreeHeatInputs": ({"B25": .25, "B42": .50, "B43": .75}, base-36000),
         }
         with tempfile.TemporaryDirectory() as name:
             temp = Path(name)
@@ -63,6 +73,13 @@ class SiteWorkbookTest(unittest.TestCase):
                         self.assertEqual(actual, expected)
                     else:
                         self.assertAlmostEqual(actual, expected, places=5)
+            updated = result["ThreeHeatInputs"]
+            for row, initial, heat_mw in [(41, base, .25), (42, 61726.61483679, .50),
+                                          (43, 52704.31102284, .75)]:
+                self.assertEqual(updated[f"B{row}"].value, heat_mw)
+                self.assertAlmostEqual(updated[f"F{row}"].value, initial-144000*heat_mw, places=5)
+                self.assertAlmostEqual(updated[f"G{row}"].value, initial/144000, places=8)
+            self.assertEqual(result["NegativeHeat"]["F41"].value, error)
 
 
 if __name__ == "__main__":

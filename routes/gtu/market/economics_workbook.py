@@ -9,6 +9,12 @@ from economics import FLEET, RECUP, SIMPLE, load_inputs
 
 
 KEYS = ("taurus60_gs", "kv3_recup_compact", "kv3_recup_side", "kv3_recup_heat", "kv3_simple")
+# Existing cell addresses are part of the customer workbook interface.
+# Each tuple holds the case key, source row, electricity row and useful-heat row.
+CASE_ROWS = [(key, 7+i, 14+i, 22+i) for i, key in enumerate(KEYS)] + [
+    ("kv3_recup_heat_001", 23, 36, 42),
+    ("kv3_recup_heat_008", 24, 37, 43),
+]
 OUTPUT = Path(__file__).with_name("KV-3-site.xlsx")
 
 
@@ -82,10 +88,13 @@ def build(path):
         banner(sources, 3, 6, "Мощность в паспортной точке, МВт электрических", band)
         sources.write("A4", power, num)
         sources.merge_range("B4:G4", "Taurus 60 GS, полная нагрузка в условиях ISO, на клеммах генератора.", note)
-        headings(sources, 6, ["Вариант / UID", "Основание", "Электрический КПД",
-                              "Паспортный расход, ГДж/МВт·ч", "Модельная масса, т",
-                              "Потенциал выхлопа >120 °C, доля GS", "Файл проекта"])
-        for src_row, key in enumerate(KEYS, 7):
+        source_headers = ["Вариант / UID", "Основание", "Электрический КПД",
+                          "Паспортный расход, ГДж/МВт·ч", "Модельная масса, т",
+                          "Потенциал выхлопа >120 °C, доля GS", "Файл проекта"]
+        headings(sources, 6, source_headers)
+        banner(sources, 21, 6, "Ещё два варианта бокового отбора", band)
+        headings(sources, 22, source_headers)
+        for key, src_row, _, _ in CASE_ROWS:
             item = cases[key]
             sources.write(f"A{src_row}", item["id"], label)
             sources.write(f"B{src_row}", item["evidence"], label)
@@ -110,7 +119,7 @@ def build(path):
         sources.set_row(18, 30)
         sources.set_row(19, 30)
         sources.freeze_panes(6, 1)
-        sources.print_area("A1:G20")
+        sources.print_area("A1:G24")
 
         banner(scenario, 1, 6, "КВ-3  /  Газ для генерации и замещения тепла", title)
         scenario.merge_range("A2:G2", "Введите данные в голубые ячейки. Пример относится к одинаковой выработке на клеммах при полной нагрузке. Скобки обозначают перерасход относительно GS.", note)
@@ -142,15 +151,24 @@ def build(path):
                                         "error_message": "Введите КПД больше 0% и до 100%."})
 
         banner(scenario, 12, 6, "Газ на производство одинакового количества электроэнергии", band)
-        headings(scenario, 13, ["Вариант / UID", "Электрический КПД", "ГДж газа / МВт·ч эл.",
-                                "Газ на выработку, ГДж/год", "Газ на выработку, USD/год",
-                                "Экономия газа к GS, ГДж/год", "Экономия на газе к GS, USD/год"])
+        energy_headers = ["Вариант / UID", "Электрический КПД", "ГДж газа / МВт·ч эл.",
+                          "Газ на выработку, ГДж/год", "Газ на выработку, USD/год",
+                          "Экономия газа к GS, ГДж/год", "Экономия на газе к GS, USD/год"]
+        headings(scenario, 13, energy_headers)
         banner(scenario, 20, 6, "С учётом замещения недоотпуска полезного тепла", band)
-        headings(scenario, 21, ["Вариант / UID", "Недоотпуск тепла, МВт тепл.",
-                                "Газ котла, ГДж/год", "Весь газ, ГДж/год", "Весь газ, USD/год",
-                                "Экономия к GS с котлом, USD/год", "Порог недоотпуска по газу, МВт тепл."])
-        for offset, key in enumerate(KEYS):
-            src, r, t = 7+offset, 14+offset, 22+offset
+        thermal_headers = ["Вариант / UID", "Недоотпуск тепла, МВт тепл.",
+                           "Газ котла, ГДж/год", "Весь газ, ГДж/год", "Весь газ, USD/год",
+                           "Экономия к GS с котлом, USD/год", "Порог недоотпуска по газу, МВт тепл."]
+        headings(scenario, 21, thermal_headers)
+        banner(scenario, 32, 6, "Боковой отбор · три варианта из 82 · топливо на генерацию", band)
+        scenario.merge_range("A33:G33", "Удельный расход газа ниже GS, ширина ≤2,60 м, высота ≤3,20 м, потенциал выхлопа выше 120 °C ≥90% от GS. Это номинальные габариты. При дополнительных 30 мм с каждой стороны все три выходят за предел ширины.", note)
+        scenario.set_row(32, 32)
+        headings(scenario, 34, energy_headers)
+        banner(scenario, 38, 6, "Боковой отбор · сколько полезного тепла может заместить котёл", band)
+        scenario.merge_range("A39:G39", "Введите недоотпуск для 010 в B25, для 001 и 008 — в B42 и B43. Для 010 строка 41 показывает результат из строки 25. Объём полезного отпуска задаёт площадка.", note)
+        scenario.set_row(38, 32)
+        headings(scenario, 40, thermal_headers)
+        for key, src, r, t in CASE_ROWS:
             item = cases[key]
             reference = key == "taurus60_gs"
             efficiency, gas_rate = item["efficiency_pct_at_terminals"]/100, item["fuel_gj_lhv_per_mwh_e"]
@@ -186,13 +204,26 @@ def build(path):
             threshold_expr = f'IF(AND($B$6>0,$C$14>C{r}),$B$5*($C$14-C{r})*$B$8/3.6,"")'
             checked("G", t, threshold_expr, threshold if threshold > 0 else "", threshold_number)
 
+            if key == "kv3_recup_heat":
+                # The original candidate has one editable heat input at B25.
+                for col, style, cached_e, cached_t in zip(
+                    "ABCDEFG", (label, ratio, rate, num, num, num, value),
+                    (item["id"], efficiency, gas_rate, annual_gj, annual_gj*price, avoided_gj, avoided_gj*price),
+                    (item["id"], 0, 0, annual_gj, annual_gj*price, avoided_gj*price, threshold),
+                ):
+                    form(f"{col}35", f'IF({col}{r}="","",{col}{r})', cached_e, style)
+                    form(f"{col}41", f'IF({col}{t}="","",{col}{t})', cached_t,
+                         {"A": label, "F": value, "G": threshold_number}.get(col, num))
+
         scenario.merge_range("A28:G28", "Недоотпуск — средняя потеря полезного тепла относительно GS в часы работы. Укажите её отдельно по каждой проектной конфигурации. По умолчанию 0 МВт соответствует электрогенерации без оплачиваемого тепла.", note)
         scenario.merge_range("A29:G29", "Порог показывает, при каком недоотпуске замещающий газовый котёл поглощает всю экономию газа. Вне часов работы и при отсутствии исходной экономии порог не выводится.", note)
         scenario.merge_range("A30:G30", "Сравнивается топливо при одном тарифе и равной полезной поставке. Капиталовложения, ремонт, простои, собственные нужды, пуски, частичная нагрузка и выручка требуют отдельного расчёта.", note)
         for r in (28,29,30):
             scenario.set_row(r-1, 33)
         scenario.freeze_panes(4, 1)
-        scenario.print_area("A1:G30")
+        scenario.fit_to_pages(1, 0)
+        scenario.set_h_pagebreaks([31])
+        scenario.print_area("A1:G43")
 
         banner(site, 1, 3, "Данные площадки  /  Запрос владельцу", title)
         site.merge_range("A2:D2", "Укажите источник, период и точку замера. Персональные и коммерческие поля заполняйте по необходимости. Числовые поля расчёта доступны по ссылкам ниже.", note)
@@ -217,11 +248,12 @@ def build(path):
             site.set_row(r-1, 37)
         banner(site, 16, 3, "Поля, которые изменяют расчёт", band)
         for r, cell, name in [(17, "B6", "Полные часы"), (18, "B7", "Цена газа"),
-                              (19, "B8", "КПД котла"), (20, "B23", "Недоотпуск тепла по вариантам")]:
+                              (19, "B8", "КПД котла"), (20, "B23", "Недоотпуск тепла по вариантам"),
+                              (21, "A32", "Три варианта бокового отбора")]:
             site.write_url(f"A{r}", f"internal:'Сценарий'!{cell}", link, name)
             site.write(f"B{r}", f"Сценарий!{cell}", note)
         site.freeze_panes(4, 1)
-        site.print_area("A1:D20")
+        site.print_area("A1:D21")
 
 
 if __name__ == "__main__":

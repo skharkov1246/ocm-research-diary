@@ -22,7 +22,6 @@ ORANGE, LINE, PAPER = "#A44823", "#CBD8D3", "#F8F9F5"
 BRANCH = "https://github.com/skharkov1246/ocm-research-diary/blob/claude/lucid-allen-yvps5d/routes/gtu/"
 OEM = "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-49890#page=2"
 PILOT = "https://s7d2.scene7.com/is/content/Caterpillar/CM20210420-53204-f59fa"
-SEL = ["KV-3:007:00952479", "KV-3:010:00731158"]
 
 
 def num(x, n=1):
@@ -78,7 +77,9 @@ def draw():
     doc = Brief()
     with (HERE/"fit_screen.csv").open() as f:
         rows=list(csv.DictReader(f))
-    chosen={r["uid"]:r for r in rows}
+    shortlist=[r for r in rows if int(r["fuel_WH_heat90_pass"])]
+    if len(shortlist) != 3:
+        raise ValueError("Update the three-row commercial shortlist layout")
     power, cases, _=load_inputs()
     baseline=cases["taurus60_gs"]["fuel_gj_lhv_per_mwh_e"]
     fits=sum(int(r["side_WH_pass"]) for r in rows)
@@ -136,17 +137,18 @@ def draw():
     doc.rect(42,204,758,34,INK)
     for x,s in zip(xs,["Вариант KV-3","КПД модели","Экономия в год¹","Порог потери²"]):
         doc.text(x,226,s,11,"Bold","#FFFFFF")
-    for j,key in enumerate(SEL):
-        r=chosen[key]; eta=float(r["eta_el_model_pct"]); delta=baseline-360/eta
-        y=271+57*j
+    for j,r in enumerate(shortlist):
+        key=r["uid"]; eta=float(r["eta_el_model_pct"]); delta=baseline-360/eta
+        y=257+41*j
         for x,s in zip(xs,[key,num(eta,2)+"%",num(delta*power*6000*6/1000,1)+" тыс. $",num(delta*power*.9/3.6,2)+" МВт"]):
             doc.text(x,y,s,13,"Bold",INK)
-        doc.text(xs[0],y+19,"Потенциал выхлопа "+num(100*float(r["exhaust_heat_above_120C_vs_GS"]),1)+"% от паспортного",9,color=MUTE)
-        doc.line(42,y+29,800,y+29)
+        doc.text(xs[0],y+14,"Потенциал выхлопа "+num(100*float(r["exhaust_heat_above_120C_vs_GS"]),1)+"% от паспортного",9,color=MUTE)
+        doc.line(42,y+21,800,y+21)
     doc.para(44,386,"¹ Расчётное сокращение стоимости газа относительно паспортного Taurus 60 до компенсации потери полезного тепла. Капзатраты, сервис, простои и финансирование в расчёт не входят.",745,10.5,15,color=MUTE)
     doc.para(44,431,"² Средний недоотпуск полезного тепла в часы работы, при котором исчезает экономия газа, если потерю покрывает газовый котёл с КПД 90%. Каждый дополнительный 1 МВт тепла при этих условиях стоит 144 тыс. USD в год.",745,11.5,17)
-    doc.para(44,496,"Для варианта с сохранением 92,5% потенциала исход расчёта меняется уже при потере 0,49 МВт полезного тепла. Для выбора нужны данные теплосчётчика и цена резервного тепла.",744,11,16,color=TEAL)
+    doc.para(44,496,"При 8 т/ч пара три варианта экономят 53–71 тыс. USD/год. При 12 т/ч затраты растут на 17–27 тыс. USD/год. Приняты 10,3 бар изб., вода 105 °C, напор испарителя 15 K и КПД резервного котла 90%.",744,11,16,color=TEAL)
     doc.link(44,546,"Изменить цену, часы и потерю тепла в таблице расчёта",BRANCH+"market/KV-3-site.xlsx")
+    doc.link(525,546,"Расчёт по пару и чувствительности",BRANCH+"market/steam_screen.md")
     doc.end()
 
     doc.page("Данные площадки и решение о пилоте",4)

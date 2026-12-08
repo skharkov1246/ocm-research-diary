@@ -19,6 +19,8 @@ RECUP = "routes/gtu/process/recup_dropin_KV-3_a63a.json"
 COMPACT_ID = "KV-3:007:00924263"
 SIDE_FIT_ID = "KV-3:007:00952479"
 HEAT_ID = "KV-3:010:00731158"
+HEAT_001_ID = "KV-3:001:00937349"
+HEAT_008_ID = "KV-3:008:00812745"
 GJ_PER_MWH = 3.6
 
 
@@ -58,24 +60,34 @@ def load_inputs():
     compact, = [r for r in rows if r["uid"] == COMPACT_ID]
     side, = [r for r in rows if r["uid"] == SIDE_FIT_ID]
     heat, = [r for r in rows if r["uid"] == HEAT_ID]
+    heat_001, = [r for r in rows if r["uid"] == HEAT_001_ID]
+    heat_008, = [r for r in rows if r["uid"] == HEAT_008_ID]
     peak = max(rows, key=lambda r: r["eff_el"])
     for key, row, rule in (
         ("kv3_recup_compact", compact, "Зафиксированная точка фронта КПД–масса из разбора посадки a63a"),
         ("kv3_recup_side", side, "Сравнительный вариант с боковым размещением в номинальной ширине рамы"),
         ("kv3_recup_heat", heat, "Сравнительный вариант с большей долей теплового потенциала выхлопа"),
         ("kv3_recup_peak", peak, "Максимальный КПД в сохранённых воспроизведённых точках фронта a63a"),
+        ("kv3_recup_heat_001", heat_001, "Боковой отбор с сохранением ≥90% потенциала выхлопа выше 120 °C"),
+        ("kv3_recup_heat_008", heat_008, "Боковой отбор с сохранением ≥90% потенциала выхлопа выше 120 °C"),
     ):
         fit = row["dropin"]
         if not fit["package"].startswith("Taurus 60 (генератор)"):
             raise ValueError(f"{row['uid']} has a different reference package")
+        gas_rate = 100 * GJ_PER_MWH / row["eff_el"]
+        package = fit["pkg_fit"]
         cases[key] = {
             "id": row["uid"], "evidence": "Модель профиля recup_k1",
             "efficiency_pct_at_terminals": row["eff_el"], "model_mass_t": row["mass_t"],
-            "fuel_gj_lhv_per_mwh_e": 100 * GJ_PER_MWH / row["eff_el"],
+            "fuel_gj_lhv_per_mwh_e": gas_rate,
             "source": RECUP, "selection": rule,
             "side_layout_width_m": fit["pkg_fit"]["side_W_m"],
             "oem_package_width_m": fit["pkg_fit"]["pkg_LWH_m"][1],
             "exhaust_heat_above_120_c_relative_to_reference": fit["exh_heat_above_120C_x"],
+            "passes_nominal_side_fit_fuel_and_heat90": (
+                gas_rate < ref_rate and package["side_fits"] and package["H_fits"]
+                and fit["exh_heat_above_120C_x"] >= .90
+            ),
         }
     return reference["power_kW"] / 1000, cases, sources
 
