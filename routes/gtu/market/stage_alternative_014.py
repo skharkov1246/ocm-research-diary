@@ -21,9 +21,9 @@ def evaluate(row, nt):
     return analyze(row, nt, g)
 
 
-def analyze(row, nt, g):
+def analyze(row, nt, g, expected_npt=2):
     rec, fc, geom, ch, air, inputs = alt.capture_cycle(g, row["uid"] if nt == 1 else row["uid"]+"-nt2")
-    if not ch["ok"] or (fc["rotors"], fc["nt"], fc["npt"]) != (2, nt, 2):
+    if not ch["ok"] or (fc["rotors"], fc["nt"], fc["npt"]) != (2, nt, expected_npt):
         raise ValueError("Incomplete physical cycle")
     if nt == 1 and not (rec["feasible"] and rec["eff_el"] == row["eff_el"] and rec["mass_t"] == row["mass_t"]
                         and rec["life_hot_min_x2_h"] == row["life_x2_h"]):
