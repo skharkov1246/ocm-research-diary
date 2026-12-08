@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1134,
-    "total_bytes": 231005973,
+    "datasets": 1135,
+    "total_bytes": 231010008,
     "results_files": 243,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 812,
+      "не определён": 813,
       "прочее": 25
     }
   },
@@ -20384,6 +20384,41 @@
       "last_change": "2026-12-08",
       "last_author": "Stepan Kharkov",
       "last_commit": "e53d1a6"
+    },
+    {
+      "path": "routes/gtu/market/turb2_meanline.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 4035,
+      "referenced_in_site": false,
+      "produced_by": "routes/turb2_meanline.py",
+      "shape": "объект",
+      "top_keys": [
+        "inputs",
+        "model",
+        "Dm",
+        "cx",
+        "ctheta2",
+        "ctheta3",
+        "T2",
+        "p2",
+        "T03",
+        "T3",
+        "level1_rules",
+        "p03_blocks",
+        "p3_blocks",
+        "p03_ml",
+        "p3_ml",
+        "p03_model_delta_pct",
+        "H3_model_delta_pct",
+        "p03_section_delta_pct",
+        "eta_p_raw",
+        "eta_p_reported",
+        "stage_result"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "af2f481"
     },
     {
       "path": "routes/gtu/materials/materials_catalog.json",
