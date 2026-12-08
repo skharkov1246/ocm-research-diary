@@ -552,7 +552,7 @@ def _mix(m, h0, b, mc, hc):
     return mm, (m * h0 + mc * hc) / mm, m * b / mm
 
 
-def stage_design(E, k, T01, p01, b, m_rot, dh, U, n, phi, zn, zt, t_te_N, t_te_R):
+def stage_design(E, k, T01, p01, b, m_rot, dh, U, n, phi, zn, zt, t_te_N, t_te_R, vortex=-1.0):
     """одна ступень (логика ax_turbine): вход T01, p01 (после подмешивания воздуха СА), расход ротора m_rot, работа dh"""
     Rg = E.Rg(b)
     Dm = 60 * U / (math.pi * n)
@@ -596,7 +596,8 @@ def stage_design(E, k, T01, p01, b, m_rot, dh, U, n, phi, zn, zt, t_te_N, t_te_R
         eta = eta0 * (1 - d_tc)
     cpg = ML.cp(T2, b)
     rh2 = max(0.05 * rm, rm - H2 / 2)
-    c2h = math.hypot(ca, psi * U * rm / rh2)
+    # Сечение 2 за соплом: скорость и статическая температура на одном радиусе.
+    c2h = math.hypot(ca, psi * U * (rh2 / rm) ** vortex)
     T2h = E.T_h(h01 - 0.5 * c2h * c2h, b)
     M2h = c2h / math.sqrt(ML.gam(T2h, b) * Rg * T2h)
     rhr = max(0.05 * rm, rm - Hr / 2)
@@ -605,7 +606,7 @@ def stage_design(E, k, T01, p01, b, m_rot, dh, U, n, phi, zn, zt, t_te_N, t_te_R
     return dict(stage=k, psi=psi, phi=phi, reaction=1 - psi / 2, alpha2_deg=math.degrees(a2), beta2_deg=math.degrees(b2),
                 beta3_deg=math.degrees(b3), M1=M1, M2=M2, Mw3=Mw3, Mw2=Mw2, H2=H2, H3=H3, Dm=Dm, Dtip=Dm + H3,
                 zeta_N=rowN["zeta"], zeta_R=rowR["zeta"], Yte_N=rowN["Yte"], Yte_R=rowR["Yte"], chord_R=rowR["chord"],
-                bx_N=rowN["b_ax"], bx_R=rowR["b_ax"], AR_R=rowR["AR"], eta_tt=eta, M2_hub=M2h, reaction_hub=1 - (psi / 2) * (rm / rhr) ** 2,
+                bx_N=rowN["b_ax"], bx_R=rowR["b_ax"], AR_R=rowR["AR"], eta_tt=eta, M2_hub=M2h, reaction_hub=1 - (psi / 2) * (rhr / rm) ** (vortex - 1),
                 Mw3_tip=Mw3t, T_rel_in=T2 + 0.5 * w2 * w2 / cpg, T01=T01, T03=T03, p01=p01, p03=p03, dh=dh, m_rot=m_rot, b=b,
                 gam3=ML.gam(T3, b), gam2=ML.gam(T2, b))
 
@@ -695,24 +696,16 @@ def turb_disk_v2(k_ref, bl, zt, p, rpm, T_rim_C, inserted, rho_blade, ktab, kpea
 # =========================================================================== оценка турбины v2
 
 
-def _mach_rules(s, p, U):
-    """числа Маха и реактивность (как blade_eval.eval_turb: закон закрутки cθ ∝ r^n у втулки)"""
+def _mach_rules(s):
+    """Числа Маха и реактивность при законе закрутки ступени, рассчитанные в stage_design."""
     k = s["stage"]
-    rm = s["Dm"] / 2
-    Hr = 0.5 * (s["H2"] + s["H3"])
-    rh = rm - Hr / 2
-    nv = p["vortex"]
-    R_hub = 1 - (s["psi"] / 2) * (rh / rm) ** (nv - 1)
-    ca = s["phi"] * U
-    c2h = math.hypot(ca, s["psi"] * U * (rh / rm) ** nv)
-    M2h = s["M2_hub"] * c2h / math.hypot(ca, s["psi"] * U * rm / max(rm - s["H2"] / 2, 1e-6))
     cons = []
     for nm_, val, lim, up in (("M2", s["M2"], FL.M2T_MAX, True), ("Mw3", s["Mw3"], FL.MW3_MAX, True), ("R", s["reaction"], FL.R_MIN, False),
-                              ("M2h", M2h, ML.HUB_M2_MAX, True), ("Rh", R_hub, ML.R_HUB_MIN, False),
+                              ("M2h", s["M2_hub"], ML.HUB_M2_MAX, True), ("Rh", s["reaction_hub"], ML.R_HUB_MIN, False),
                               ("Mw3t", s["Mw3_tip"], FL.MW3_MAX, True)):
         if (up and val > lim) or (not up and val < lim):
             cons.append((f"{nm_}{k}", val, lim if lim != 0 else 0.01))
-    return cons, R_hub, M2h
+    return cons
 
 
 def t_allow_C(lmp, sig_MPa, hours=LIFE_H):
@@ -759,7 +752,7 @@ def _gas_path(E, P, cb, x_ngv, x_rot, M2p, s_P, nst, U_st, phi_st, w_share, cool
         # потеря полного давления на смешение воздуха СА (гипотеза): на выходе СА, M2 — из прошлого прохода (или 0,9)
         p01 = p0 * (1 - 1.3 * M2p[k - 1] ** 2 * mc / m_rot)
         try:
-            s = stage_design(E, k, T01, p01, bm, m_rot, dh, U_st[k - 1], n, phi_st[k - 1], zn, zt, t_te, t_te)
+            s = stage_design(E, k, T01, p01, bm, m_rot, dh, U_st[k - 1], n, phi_st[k - 1], zn, zt, t_te, t_te, vortex=p["vortex"])
         except (ValueError, ZeroDivisionError, OverflowError) as e:
             return dict(fail=(f"средняя линия турбины: {e}", 10.0))
         # втулка: лопатка не длиннее, чем позволяет средний радиус (r_h ≥ 0,2·r_m) — иначе геометрия не существует
@@ -771,9 +764,8 @@ def _gas_path(E, P, cb, x_ngv, x_rot, M2p, s_P, nst, U_st, phi_st, w_share, cool
         if not (hr_rel >= 0.2):
             return dict(fail=(f"втулка ступени {k}: r_h/r_m = {hr_rel:.2f} < 0,2",
                               5.0 + 10.0 * (0.2 - (hr_rel if math.isfinite(hr_rel) else -1.0))))
-        c_, R_hub, M2h = _mach_rules(s, p, U_st[k - 1])
-        cons += c_
-        s.update(R_hub_v=R_hub, M2_hub_v=M2h, mc_ngv=mc)
+        cons += _mach_rules(s)
+        s["mc_ngv"] = mc
         stages.append(s)
         # выход ротора: подмешивание воздуха ротора; воздух уходит с лопатки с окружной скоростью U_m (работа Эйлера U_m² на кг
         # воздуха — из мощности вала); потеря на смешение — гипотеза
@@ -1001,7 +993,7 @@ def evaluate(x, profile="simple", want_geom=False, use_ref=True, disk_field=None
         parts_unique += 1 if blisk else 2
         st_out.append(dict(stage=k, cooled=bool(cooled[i]), blisk=bool(blisk), alloy_blade=bl["alloy"],
                            alloy_disk="K418 (≈ IN713C, литьё)" if route == "cast" else "IN713C (печать)",
-                           psi=s["psi"], reaction=s["reaction"], R_hub=s["R_hub_v"], M2=s["M2"], M2_hub=s["M2_hub_v"], Mw3=s["Mw3"],
+                           psi=s["psi"], reaction=s["reaction"], R_hub=s["reaction_hub"], M2=s["M2"], M2_hub=s["M2_hub"], Mw3=s["Mw3"],
                            Mw3_tip=s["Mw3_tip"], T01_C=s["T01"] - 273.15, T_rel_C=T_rel_C, T_metal_C=T_met, T_gas_ngv_C=o["Tg_ngv"][i] - 273.15,
                            T_cool_rel_C=o["Tc"][i], x_ngv=o["x_ngv"][i], x_rot=o["x_rot"][i], sig_c_MPa=bl["sig_c_MPa"],
                            T_ngv_metal_C=T_ngv_met, ngv_life_min_curve_h=ngv_life_c,

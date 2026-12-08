@@ -69,6 +69,23 @@ def cal24(T2, monkeypatch):
 # =========================================================================== модель
 
 
+@pytest.mark.parametrize(("vortex", "reference_key", "hub_fails"), [(-1.0, "M2_hub", True), (0.0, "M2", False)])
+def test_nozzle_hub_mach_uses_station_2(T2, vortex, reference_key, hub_fails):
+    """Вход второй ступени 001: свободный вихрь совпадает с L1, постоянная Cθ даёт M₂ среднего радиуса."""
+    E = T2.ML._E()
+    T01, p01, b, mass = 1112.6893, 329458.8284, 0.25237232, 25.186571
+    U, n, work, phi, zn, zt = 420.0, 15110.0, 269833.9947, 0.6433, 40, 60
+    reference = T2.ML.ax_turbine(T01, p01, b, mass, U, n, work, 1, phi, zn, zt)["stages"][0]
+    gas = dict(m4=mass, h4=E.h(T01, b), b4=b)
+    point = dict(p0in=p01, W_air=mass, P_req=work * mass, T3=579.15562)
+    result = T2._gas_path(E, point, gas, x_ngv=[0], x_rot=[0], M2p=[0], s_P=1, nst=1,
+                          U_st=[U], phi_st=[phi], w_share=[1], cooled=[False], n=n, zn=zn, zt=zt,
+                          p={"vortex": vortex, "_Tngv_lim": 1000})
+    stage, = result["stages"]
+    assert stage["M2_hub"] == pytest.approx(reference[reference_key], rel=1e-10)
+    assert ("M2h1" in {name for name, value, limit in result["cons"]}) == hub_fails
+
+
 def test_class_U_3_stages_reproduces_v1(T2, BE):
     """класс U, 3 ступени, полный профиль (маршрут из гена), режим «мощность точки» — тот же КПД, что у семейства v1; режим
     «ER точки» (по умолчанию с 04.12) — давление за турбиной = p0in/ER точки, КПД отличается мало"""
