@@ -1,0 +1,2 @@
+uid,rotor_mass_model_kg,original_speed_in_inertia_model_rpm,candidate_design_rpm,original_model_rotor_J_kg_m2,candidate_inferred_J_kg_m2,inertia_ratio,stored_relative_rotor_energy,original_bare_rotor_at_original_speed_mj,candidate_bare_rotor_at_original_speed_mj,candidate_bare_rotor_at_design_speed_mj,starting_adequacy_archive
+KV-3:001:00937349,228.1,14950.0,15110.0,5.4304264,6.3313912,1.1659105,1.191,6.654931,7.759054,7.9260228,нет данных
