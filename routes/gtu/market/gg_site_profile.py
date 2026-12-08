@@ -48,10 +48,11 @@ def calculate(stream, boiler_efficiency=.90):
         cases[name] = (model["steam"], ref["power"] * 360 / model["eff_el"])
         totals[name] = dict(comparable_hours=0, insufficient_boiler_hours=0,
                             peak_required_boiler_t_h=0., max_steam_shortfall_t_h=0.,
-                            fuel_saved_GJ_comparable_hours=0., fuel_saved_USD_comparable_hours=0.)
+                            fuel_saved_GJ_comparable_hours=0., fuel_saved_USD_comparable_hours=0.,
+                            fuel_saved_USD_common_hours=0.)
     result = dict(candidate=UID, nominal_terminal_MW=winner["models"]["calibrated"]["terminal_MW"], boiler_efficiency=boiler_efficiency,
                   input_hours=0, nominal_hours=0, offdesign_hours=0, stopped_hours=0,
-                  missing_hours_within_span=0, models=totals)
+                  missing_hours_within_span=0, common_comparable_hours=0, models=totals)
     first = previous = None
     for i, row in enumerate(rows, 2):
         try:
@@ -76,6 +77,9 @@ def calculate(stream, boiler_efficiency=.90):
                 continue
             demand, price, boiler = (number(row, key) for key in FIELDS[2:])
             gs_makeup = max(0., demand - ref["capacity"])
+            common = demand - min(ref["capacity"], *(case[0] for case in cases.values())) <= boiler + 1e-8
+            if common:
+                result["common_comparable_hours"] += 1
             for name, (capacity, fuel) in cases.items():
                 t = totals[name]
                 makeup = max(0., demand - capacity)
@@ -89,6 +93,8 @@ def calculate(stream, boiler_efficiency=.90):
                 t["comparable_hours"] += 1
                 t["fuel_saved_GJ_comparable_hours"] += saving
                 t["fuel_saved_USD_comparable_hours"] += price * saving
+                if common:
+                    t["fuel_saved_USD_common_hours"] += price * saving
         except ValueError as exc:
             raise ValueError(f"Строка {i}: {exc}") from exc
     if first is None:
