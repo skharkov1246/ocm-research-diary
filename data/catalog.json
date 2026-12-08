@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1139,
-    "total_bytes": 231307879,
+    "datasets": 1143,
+    "total_bytes": 231337667,
     "results_files": 243,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 817,
+      "не определён": 821,
       "прочее": 25
     }
   },
@@ -20366,6 +20366,57 @@
       "last_commit": "76e34db"
     },
     {
+      "path": "routes/gtu/market/gg_combustor.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6869,
+      "referenced_in_site": false,
+      "produced_by": "routes/gg_combustor.py",
+      "shape": "объект",
+      "top_keys": [
+        "candidate",
+        "candidate_sha256",
+        "load_pct",
+        "mechanism",
+        "cantera_version",
+        "concept_index",
+        "code_hash",
+        "control_boundary_hash",
+        "network_inputs",
+        "units",
+        "archived_alternatives",
+        "control",
+        "candidate_100"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "d51dcc0"
+    },
+    {
+      "path": "routes/gtu/market/gg_fixed_geometry.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 5610,
+      "referenced_in_site": false,
+      "produced_by": "routes/gg_fixed_geometry.py",
+      "shape": "объект",
+      "top_keys": [
+        "id",
+        "sha256",
+        "turbine_model",
+        "frozen_capacity_K",
+        "calibrated_eta_anchor",
+        "raw_fixed_annulus_eta_anchor",
+        "nominal_rpm_GG_PT",
+        "downstream_target_kPa",
+        "fixed_state",
+        "local_section_match"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "0fad693"
+    },
+    {
       "path": "routes/gtu/market/gg_match_margin.json",
       "track": "не определён",
       "kind": "данные",
@@ -20414,6 +20465,49 @@
       "last_change": "2026-12-08",
       "last_author": "Stepan Kharkov",
       "last_commit": "12f99fa"
+    },
+    {
+      "path": "routes/gtu/market/gg_strength_pt1.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7233,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "id",
+        "genome_sha256",
+        "inputs_sha256",
+        "form",
+        "geometry_source",
+        "station",
+        "gmsh",
+        "brep_sha256",
+        "assessed",
+        "limits"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "0fad693"
+    },
+    {
+      "path": "routes/gtu/market/gg_warnings.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 10076,
+      "referenced_in_site": false,
+      "produced_by": "routes/gg_warnings.py",
+      "shape": "объект",
+      "top_keys": [
+        "id",
+        "genome_genes",
+        "genome_sha256",
+        "chamber",
+        "models",
+        "source_sha256"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "2cb745f"
     },
     {
       "path": "routes/gtu/market/k1_trade_evidence.json",
