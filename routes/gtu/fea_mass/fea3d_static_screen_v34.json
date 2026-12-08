@@ -1,0 +1,458 @@
+{
+  "source_run": "20261206T225216Z-bfd5",
+  "archive_sha256": "4a6882b321b19f3fac9626709fc413227b4a839d6d8a157a869e0c469aa265cd",
+  "source_manifest_sha256": "5cc692671430fa8070b1025387ff3a4f98d17bdc48cc4b050dc82404e6a30504",
+  "target_manifest_sha256": "d63cc24b861c0aaaa04817a6a1b643ae8551830a72ef4290623b382bd3a4ed60",
+  "code_sha": "2494e81895b0f329",
+  "method": "Сравнение полных входов case_parts при совпадении j, idx и id детали. По совпавшим входам приведён осреднённый пик σ/σ0,2 при 100 % на основной сетке из архива v3.3. Частоты, сходимость и полный вердикт v3.4 здесь не оценивались.",
+  "yield_ratio_max": 1.0,
+  "n_target_parts": 48,
+  "n_matched_parts": 20,
+  "n_variants_with_matched_exceedance": 5,
+  "variants": [
+    {
+      "target": "r01_j131",
+      "j": 131,
+      "idx": 173288,
+      "matched_static": {
+        "turb1": {
+          "yield_ratio_avg_max": 1.0373,
+          "peak_regions": {
+            "blade": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.16504,
+                "z": 0.021618,
+                "T_C": 762.91
+              },
+              "vm_avg_at_yield_MPa": 584.49,
+              "ys_MPa_at": 563.48,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "turb2": {
+          "yield_ratio_avg_max": 2.0003,
+          "peak_regions": {
+            "blade": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.14805,
+                "z": 0.021592,
+                "T_C": 611.15
+              },
+              "vm_avg_at_yield_MPa": 1178.4,
+              "ys_MPa_at": 589.12,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt1": {
+          "yield_ratio_avg_max": 0.88907,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.18797,
+                "z": 0.01229,
+                "T_C": 649.75
+              },
+              "vm_avg_at_yield_MPa": 517.97,
+              "ys_MPa_at": 582.6,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt2": {
+          "yield_ratio_avg_max": 2.5308,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.15982,
+                "z": 0.023713,
+                "T_C": 541.78
+              },
+              "vm_avg_at_yield_MPa": 1520.6,
+              "ys_MPa_at": 600.84,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        }
+      },
+      "unmatched": [
+        "comp1",
+        "comp2"
+      ],
+      "matched_above_yield_limit": [
+        "turb1",
+        "turb2",
+        "pt2"
+      ]
+    },
+    {
+      "target": "r11_j3147",
+      "j": 3147,
+      "idx": 75560,
+      "matched_static": {},
+      "unmatched": [
+        "comp1",
+        "comp2",
+        "turb1",
+        "turb2",
+        "pt1",
+        "pt2"
+      ],
+      "matched_above_yield_limit": []
+    },
+    {
+      "target": "r26_j53",
+      "j": 53,
+      "idx": 21633,
+      "matched_static": {
+        "turb1": {
+          "yield_ratio_avg_max": 0.92406,
+          "peak_regions": {
+            "blade": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.16578,
+                "z": 0.024423,
+                "T_C": 785.0
+              },
+              "vm_avg_at_yield_MPa": 517.24,
+              "ys_MPa_at": 559.74,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "turb2": {
+          "yield_ratio_avg_max": 1.5746,
+          "peak_regions": {
+            "blade": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.15078,
+                "z": 0.024397,
+                "T_C": 653.35
+              },
+              "vm_avg_at_yield_MPa": 916.39,
+              "ys_MPa_at": 581.99,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt1": {
+          "yield_ratio_avg_max": 0.77846,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.19596,
+                "z": -0.021418,
+                "T_C": 706.11
+              },
+              "vm_avg_at_yield_MPa": 446.12,
+              "ys_MPa_at": 573.07,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt2": {
+          "yield_ratio_avg_max": 2.1102,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.169,
+                "z": 0.022158,
+                "T_C": 603.44
+              },
+              "vm_avg_at_yield_MPa": 1245.9,
+              "ys_MPa_at": 590.42,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        }
+      },
+      "unmatched": [
+        "comp1",
+        "comp2"
+      ],
+      "matched_above_yield_limit": [
+        "turb2",
+        "pt2"
+      ]
+    },
+    {
+      "target": "r45_j93",
+      "j": 93,
+      "idx": 103166,
+      "matched_static": {},
+      "unmatched": [
+        "comp1",
+        "comp2",
+        "turb1",
+        "turb2",
+        "pt1",
+        "pt2"
+      ],
+      "matched_above_yield_limit": []
+    },
+    {
+      "target": "r21_j428",
+      "j": 428,
+      "idx": 74810,
+      "matched_static": {
+        "turb1": {
+          "yield_ratio_avg_max": 1.0297,
+          "peak_regions": {
+            "blade": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.2031,
+                "z": 0.012765,
+                "T_C": 779.79
+              },
+              "vm_avg_at_yield_MPa": 577.27,
+              "ys_MPa_at": 560.62,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "turb2": {
+          "yield_ratio_avg_max": 1.877,
+          "peak_regions": {
+            "blade": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.18368,
+                "z": 0.012762,
+                "T_C": 648.19
+              },
+              "vm_avg_at_yield_MPa": 1094.0,
+              "ys_MPa_at": 582.86,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt1": {
+          "yield_ratio_avg_max": 1.406,
+          "peak_regions": {
+            "blade": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.18063,
+                "z": 0.011341,
+                "T_C": 709.56
+              },
+              "vm_avg_at_yield_MPa": 804.9,
+              "ys_MPa_at": 572.49,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt2": {
+          "yield_ratio_avg_max": 2.3962,
+          "peak_regions": {
+            "blade": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.15277,
+                "z": 0.010854,
+                "T_C": 604.69
+              },
+              "vm_avg_at_yield_MPa": 1414.3,
+              "ys_MPa_at": 590.21,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        }
+      },
+      "unmatched": [
+        "comp1",
+        "comp2"
+      ],
+      "matched_above_yield_limit": [
+        "turb1",
+        "turb2",
+        "pt1",
+        "pt2"
+      ]
+    },
+    {
+      "target": "r50_j484",
+      "j": 484,
+      "idx": 67578,
+      "matched_static": {},
+      "unmatched": [
+        "comp1",
+        "comp2",
+        "turb1",
+        "turb2",
+        "pt1",
+        "pt2"
+      ],
+      "matched_above_yield_limit": []
+    },
+    {
+      "target": "r14_j422",
+      "j": 422,
+      "idx": 41644,
+      "matched_static": {
+        "turb1": {
+          "yield_ratio_avg_max": 0.7232,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.15075,
+                "z": 0.018787,
+                "T_C": 785.52
+              },
+              "vm_avg_at_yield_MPa": 404.75,
+              "ys_MPa_at": 559.66,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "turb2": {
+          "yield_ratio_avg_max": 1.2348,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.14025,
+                "z": 0.018755,
+                "T_C": 638.92
+              },
+              "vm_avg_at_yield_MPa": 721.67,
+              "ys_MPa_at": 584.43,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt1": {
+          "yield_ratio_avg_max": 0.78327,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.19552,
+                "z": -0.023086,
+                "T_C": 679.6
+              },
+              "vm_avg_at_yield_MPa": 452.38,
+              "ys_MPa_at": 577.55,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt2": {
+          "yield_ratio_avg_max": 2.4039,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.16755,
+                "z": 0.024,
+                "T_C": 574.28
+              },
+              "vm_avg_at_yield_MPa": 1431.2,
+              "ys_MPa_at": 595.35,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        }
+      },
+      "unmatched": [
+        "comp1",
+        "comp2"
+      ],
+      "matched_above_yield_limit": [
+        "turb2",
+        "pt2"
+      ]
+    },
+    {
+      "target": "r25_j1018",
+      "j": 1018,
+      "idx": 101340,
+      "matched_static": {
+        "turb1": {
+          "yield_ratio_avg_max": 1.0271,
+          "peak_regions": {
+            "hub": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.017115,
+                "z": -0.00049495,
+                "T_C": 461.02
+              },
+              "vm_avg_at_yield_MPa": 631.14,
+              "ys_MPa_at": 614.48,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "turb2": {
+          "yield_ratio_avg_max": 1.2081,
+          "peak_regions": {
+            "blade": {
+              "material": "CM247LC",
+              "yield_at": {
+                "r": 0.13011,
+                "z": 0.016506,
+                "T_C": 651.46
+              },
+              "vm_avg_at_yield_MPa": 703.5,
+              "ys_MPa_at": 582.31,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt1": {
+          "yield_ratio_avg_max": 0.88043,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.19873,
+                "z": -0.020277,
+                "T_C": 685.56
+              },
+              "vm_avg_at_yield_MPa": 507.61,
+              "ys_MPa_at": 576.55,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        },
+        "pt2": {
+          "yield_ratio_avg_max": 3.0384,
+          "peak_regions": {
+            "blade": {
+              "material": "K418",
+              "yield_at": {
+                "r": 0.16916,
+                "z": 0.020836,
+                "T_C": 572.78
+              },
+              "vm_avg_at_yield_MPa": 1809.7,
+              "ys_MPa_at": 595.6,
+              "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) (оценка: при нагреве данных σ0,2 нет)"
+            }
+          }
+        }
+      },
+      "unmatched": [
+        "comp1",
+        "comp2"
+      ],
+      "matched_above_yield_limit": [
+        "turb1",
+        "turb2",
+        "pt2"
+      ]
+    }
+  ]
+}

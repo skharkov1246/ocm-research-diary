@@ -1,0 +1,61 @@
+{
+  "run_id": "20261206T225116Z-6fe6",
+  "method": "Для v3.2 и v3.3 дисбаланс обязателен. Диапазон включает все точки, прошедшие только его численный порог. В v3.3 меняется только критерий невязки: число возможных success ограничено суммой success и established v3.2. Границы оптимистичны; вердикт v3.3 отдельных точек определяется по историям.",
+  "inputs": [
+    "routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_results.json",
+    "routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_flags.json",
+    "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json",
+    "routes/gtu/funnel/jobs_l3_v3_probe.json"
+  ],
+  "imb_tol": 0.0166,
+  "imb_tol_source": "criteria_v3.tol_from_etalon: максимум дисбаланса венцов эталона 7edd × 1,1 с округлением до 4 знаков",
+  "min_success": 4,
+  "min_consecutive": 3,
+  "wheels": {
+    "r01_j131_c1": {
+      "observed_v32_pass": false,
+      "observed_v32_success": 1,
+      "target_kg_s": 23.916,
+      "flow_range_imbalance_only_kg_s": [
+        24.576163326,
+        25.008765011999998
+      ],
+      "min_minus_target_pct": 2.7603417210235737,
+      "v33_success_at_most": 7,
+      "v33_consecutive_at_most": 7,
+      "necessarily_failed_checks": [
+        "design_inside_line"
+      ]
+    },
+    "r14_j422_c2": {
+      "observed_v32_pass": true,
+      "observed_v32_success": 4,
+      "target_kg_s": 12.2715,
+      "flow_range_imbalance_only_kg_s": [
+        11.5768367182,
+        12.6856422004
+      ],
+      "min_minus_target_pct": -5.660785411726366,
+      "v33_success_at_most": 6,
+      "v33_consecutive_at_most": 6,
+      "necessarily_failed_checks": []
+    },
+    "r25_j1018_c1": {
+      "observed_v32_pass": false,
+      "observed_v32_success": 0,
+      "target_kg_s": 11.4415,
+      "flow_range_imbalance_only_kg_s": [
+        11.455577448,
+        11.922527645
+      ],
+      "min_minus_target_pct": 0.12303848271641993,
+      "v33_success_at_most": 3,
+      "v33_consecutive_at_most": 3,
+      "necessarily_failed_checks": [
+        "design_inside_line",
+        "success_ge_min"
+      ]
+    }
+  },
+  "full_l3_excluded_on_recorded_points": true
+}
