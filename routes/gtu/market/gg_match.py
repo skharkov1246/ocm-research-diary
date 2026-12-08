@@ -128,7 +128,7 @@ def solve(bound, form, resize=False):
     return r
 
 
-def result(bound, r, form, resize=False):
+def result(bound, r, form, resize=False, detail=False):
     """For calibrated sections, propagate a constant section poly-efficiency to obtain continuity areas for each row."""
     e, fc, ch = alt.model.track.FS()._E(), bound['fc'], r['ch']
     corrected = []
@@ -205,6 +205,14 @@ def result(bound, r, form, resize=False):
         codes=sorted(set(rec['reject'])|{rule['code'] for rule in hard if not rule['ok']})
         row.update(hard_process=','.join(codes) or 'pass',hard_count=len(hard),side_width_m=pkg['side_W_m'],height_m=pkg['H_m'],
                    process_life_h=rec['life_hot_min_x2_h'])
+        if detail:
+            row['process_thermal_stages'] = rec['blocks']['life_hot']['stages']
+            row['process_gate_rows'] = hard
+    if detail:
+        row['native_stages'] = r['gg']['stages'] + r['pt']['stages']
+        row['continuity_stages'] = corrected[0] + corrected[1]
+        row['l1_rule_count'] = len(rules)
+        row['continuity_thermal_stages'] = lf['stages']
     return row
 
 

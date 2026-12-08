@@ -1,5 +1,6 @@
 """Verify Excel formula caches and recalculate boundary cases with LibreOffice."""
 import csv
+import json
 import shutil
 import subprocess
 import tempfile
@@ -39,11 +40,16 @@ class SiteWorkbookTest(unittest.TestCase):
         with Path(__file__).with_name("archive_steam.csv").open() as source:
             expected = {r["uid"]: r for r in csv.DictReader(source)
                         if r["pinch_K"] == "15" and r["demand_t_h"] == "8"}
-        self.assertEqual(steam.max_row - 7, len(expected))
-        for uid, _, _, _, _, makeup, _, _, saving, mixed in steam.iter_rows(min_row=8, values_only=True):
+        end = 7 + len(expected)
+        self.assertEqual(steam.auto_filter.ref, f"A7:J{end}")
+        for uid, _, _, _, _, makeup, _, _, saving, mixed in steam.iter_rows(min_row=8, max_row=end, values_only=True):
             self.assertAlmostEqual(makeup, float(expected[uid]["backup_steam_t_h"]), places=5)
             self.assertAlmostEqual(saving, float(expected[uid]["net_fuel_saved_USD_y"]), delta=.56)
             self.assertEqual(mixed, saving)
+        models = json.loads(Path(__file__).with_name("gg_match_margin.json").read_text())["winner"]["models"]
+        for i, model in enumerate(("raw", "calibrated"), end+5):
+            self.assertAlmostEqual(steam[f"I{i}"].value, models[model]["saving"], delta=1)
+            self.assertAlmostEqual(steam[f"E{i}"].value, models[model]["steam"], places=5)
 
     @unittest.skipUnless(shutil.which("soffice"), "LibreOffice is needed to evaluate Excel formulas")
     def test_recalculate_edited_inputs(self):

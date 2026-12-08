@@ -92,7 +92,22 @@ def assess(parent, spec, steam_props, ref):
     return dict(id=result["id"], parent=uid, sha256=digest, g=g, spec=spec, result=result)
 
 
-def run():
+def write_base_cycles(path, seeds):
+    selected = {}
+    same_settings = {}
+    for seed in seeds:
+        ratio = seed["spec"]["pi"]
+        key = f"{seed['parent'][-3:]}-pi{ratio:.4f}"
+        selected[key] = seed
+        signature = ",".join(str(seed["spec"][k]) for k in PARAMS)
+        same_settings.setdefault(signature, []).append(key)
+    if len(selected) != len(seeds):
+        raise ValueError("Duplicate parent and compressor ratio")
+    path.write_text(json.dumps(dict(selected=selected, shared_trial_settings=list(same_settings.values())),
+                               indent=2, ensure_ascii=False)+"\n")
+
+
+def run(cycles_path=None):
     parents = {r["uid"]:r for r in json.loads(stages.alt.model.ARCHIVE.read_bytes())["rows"]}
     ref, = (r for r in json.loads(steam.FLEET.read_bytes())["records"] if r["variant"]=="GS")
     props = steam.steam_properties(steam.PRESSURE_BAR, 105, 5)
@@ -108,6 +123,8 @@ def run():
                 if item:
                     sampled.append(item)
         seeds = [i for i in sampled if not i["result"]["L1_failed"]]
+        if cycles_path is not None:
+            write_base_cycles(cycles_path, seeds)
         for seed in seeds:
             for kd,eps in itertools.product((1.70,1.73,1.76,1.80,1.84), (seed["spec"]["eps"],.70)):
                 spec = dict(seed["spec"], kD=kd, eps=eps)
@@ -136,8 +153,9 @@ def run():
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--genomes", type=Path)
+    cli.add_argument("--cycles", type=Path, help="write the eight production- and L1-pass genomes before packaging changes")
     args = cli.parse_args()
-    selected, counts = run()
+    selected, counts = run(args.cycles)
     if args.genomes:
         args.genomes.write_text(json.dumps(dict(counts=counts, selected=selected), indent=2, ensure_ascii=False)+"\n")
     rows = [dict(role=role, **{k:round(v,6) if isinstance(v,float) else v for k,v in item["result"].items()})

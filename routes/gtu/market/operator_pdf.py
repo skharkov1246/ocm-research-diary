@@ -1,5 +1,6 @@
 """Generate the Russian site-operator brief from the KV-3 screening results."""
 import csv
+import json
 from pathlib import Path
 
 from reportlab.lib.colors import HexColor
@@ -25,6 +26,10 @@ PILOT = "https://s7d2.scene7.com/is/content/Caterpillar/CM20210420-53204-f59fa"
 
 def num(x, n=1):
     return f"{x:,.{n}f}".replace(",", " ").replace(".", ",")
+
+
+def format_saving(value):
+    return ("+" if value >= 0 else "−") + num(abs(value)/1000)
 
 
 class Brief:
@@ -134,25 +139,33 @@ def draw():
              "5,67 МВт по 6 000 часов в год. Газ стоит 6 USD/ГДж по низшей теплоте сгорания.",750,12,17)
     xs = [49, 247, 425, 552, 689]
     doc.rect(42,205,758,44,INK)
-    for x,head,unit in zip(xs, ["Вариант КВ-3","Пар от выхлопа","Спрос 8 т/ч","Спрос 12 т/ч","Равенство"],
+    for x,head,unit in zip(xs, ["Вариант КВ-3","Пар от выхлопа","Спрос 8 т/ч","Спрос 12 т/ч","Порог экономии"],
                            ["","т/ч","тыс. USD/год","тыс. USD/год","т/ч пара"]):
         doc.text(x,223,head,10.5,"Bold","#FFFFFF")
         doc.text(x,239,unit,9,"Sans","#FFFFFF")
-    selected = ["KV-3:014:00987079","KV-3:014:00909203","KV-3:001:00937349"]
-    for j,uid in enumerate(selected):
-        low, high = steam[uid,8], steam[uid,12]
+    winner = json.loads((HERE/"gg_match_margin.json").read_text())["winner"]["models"]
+    reference = steam["KV-3:001:00937349",8]
+    boiler_gj_t = float(reference["steam_enthalpy_rise_kJ_kg"]) / 1000 / .90
+    comparison = []
+    for key, label in (("calibrated","С калибровкой"),("raw","Исходные потери")):
+        case = winner[key]
+        saved_fuel = 5.67 * (11.43 - 360/case["eff_el"])
+        parity = case["steam"] + saved_fuel / boiler_gj_t
+        comparison.append((label, case["steam"], case["saving"], case["saved_12_usd_y"], parity))
+    uid = "KV-3:001:00937349"
+    low, high = steam[uid,8], steam[uid,12]
+    comparison.append((uid, float(low["steam_capacity_t_h"]), int(low["net_fuel_saved_USD_y"]),
+                       int(high["net_fuel_saved_USD_y"]), float(low["fuel_parity_demand_t_h"])))
+    for j,(label,capacity,low_saving,high_saving,parity) in enumerate(comparison):
         y=277+38*j
-        for x,v in zip(xs,[uid, num(float(low["steam_capacity_t_h"]),2),
-                           "+"+num(int(low["net_fuel_saved_USD_y"])/1000),
-                           num(int(high["net_fuel_saved_USD_y"])/1000).replace("-", "−"),
-                           num(float(low["fuel_parity_demand_t_h"]),2)]):
+        for x,v in zip(xs,[label, num(capacity,2), format_saving(low_saving), format_saving(high_saving), num(parity,2)]):
             doc.text(x,y,v,12,"Bold")
         doc.line(42,y+12,800,y+12)
-    doc.para(44,394,"Плюс означает экономию топлива обоих агрегатов станции относительно GS с котлом. "
-             "При спросе 8 т/ч две верхние строки требуют соответственно 1,79 и 1,56 т/ч пара от котла. "
-             "У GS модельный отпуск от выхлопа достигает 12,95 т/ч.",745,11.3,17)
-    doc.para(44,462,"При 8 т/ч шесть вариантов экономят газ и оставляют боковой запас по 30 мм. При 12 т/ч "
-             "в этой модели все 82 увеличивают расход газа. Приняты давление 10,3 бар изб., питательная вода "
+    doc.para(44,394,f"В первых двух строках — один доработанный двигатель {winner['calibrated']['id']} "
+             "при двух моделях потерь. Последняя строка — исходный вариант с более горячим выхлопом. "
+             "Плюс означает экономию топлива ГТУ и котла относительно GS при одинаковом отпуске.",745,11.3,17)
+    doc.para(44,462,"Для доработанной машины экономия исчезает при постоянном спросе 9,32–9,42 т/ч. При 12 т/ч "
+             "растут и затраты всех 82 исходных вариантов. Приняты давление 10,3 бар изб., питательная вода "
              "105 °C и температурный напор испарителя 15 K.",745,11.3,17,color=TEAL)
     doc.link(44,546,"Изменить спрос в Excel → лист «Спрос на пар»",BRANCH+"market/KV-3-site.xlsx")
     doc.link(474,546,"Исходный расчёт по всем 82 вариантам",BRANCH+"market/archive_steam.md")
@@ -175,9 +188,9 @@ def draw():
         doc.line(43,y+67,798,y+67)
     doc.rect(42,439,758,77,"#E6EFEB")
     doc.text(55,461,"Открытая инженерная проверка",12,"Bold",INK)
-    doc.para(55,481,"У двух вариантов с наибольшей экономией среди шести турбина газогенератора нарушает два проектных критерия у втулки. До изготовления требуется доработка проточной части. Окно остановки и мощность проверяются на конкретной площадке.",718,10.5,15)
+    doc.para(55,481,"Для доработанной компоновки согласованы мощность и давление в номинальной точке. До пилота нужны 3D-проверка потока и прочности её деталей, измерения на частичной нагрузке, проверка пуска и обмер маршрута замены.",718,10.5,15)
     doc.link(44,546,"Исходные данные для проверки режима",BRANCH+"validation/plant_data_request.toml")
-    doc.link(385,546,"Расчёт ступеней газогенератора",BRANCH+"market/archive_aero_gg.md")
+    doc.link(385,546,"Проверка доработанного варианта",BRANCH+"market/gg_match_margin.md")
     doc.end()
     doc.c.save()
 

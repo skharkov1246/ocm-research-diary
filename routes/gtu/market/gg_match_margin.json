@@ -1,0 +1,4315 @@
+{
+  "case_count": 24,
+  "unique_seed_count": 11,
+  "duplicate_casings": {
+    "079-pi7.9521": "min_pressure"
+  },
+  "pass_count": 8,
+  "winner": {
+    "label": "max_gg_reaction-u0.9700-u0.9650",
+    "id": "GG1-012659d80533",
+    "sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+    "parent": "KV-3:014:00987079",
+    "kUpt": 0.965,
+    "source_ngg": 1,
+    "source_npt": 2,
+    "source_hard": [],
+    "models": {
+      "raw": {
+        "id": "GG1-012659d80533",
+        "sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+        "model": "raw",
+        "terminal_MW": 5.6698,
+        "eff_el": 35.8968910859564,
+        "steam": 6.364244489566085,
+        "saving": 132794.32615936585,
+        "saved_12_usd_y": -241917.43194803587,
+        "width": 2.461,
+        "height": 1.336,
+        "gg_rpm": 17178.979276263435,
+        "pt_rpm": 14950.000000000002,
+        "air": 22.596698002108617,
+        "exhaust_kg_s": 22.5718755246543,
+        "exhaust_C": 350.6665388990068,
+        "exhaust_target_kPa": 106.9688025,
+        "exhaust_L1_kPa": 106.96880250000046,
+        "worst_R": 0.03614177465027091,
+        "weakest_stage": "GG1",
+        "weakest_reading": "native_R",
+        "stages": {
+          "GG1": {
+            "native_R": 0.03614177465027091,
+            "continuity_R": 0.03614177465027091,
+            "M2_hub": 1.1576481197304715,
+            "H3_mm": 61.74658675225343,
+            "H3_to_R0_mm": 15.03842139959543
+          },
+          "PT1": {
+            "native_R": 0.26298037690727494,
+            "continuity_R": 0.26298037690727494,
+            "M2_hub": 0.840020531813232,
+            "H3_mm": 92.19877783714024,
+            "H3_to_R0_mm": 109.1081189214735
+          },
+          "PT2": {
+            "native_R": 0.055536008090642075,
+            "continuity_R": 0.055536008090642075,
+            "M2_hub": 0.970309862592491,
+            "H3_mm": 144.10773597307204,
+            "H3_to_R0_mm": 19.184335564637443
+          }
+        },
+        "process_life_h": 76802.9,
+        "life_margin_h": 51802.899999999994,
+        "continuity_life_h": 103323.6,
+        "hottest_life_constraint": {
+          "station": "PT1",
+          "material": "K418",
+          "metal_C": 749.2,
+          "stress_MPa": 247.8,
+          "threshold_metal_C": 769.3736723692866,
+          "thermal_margin_K": 20.173672369286578,
+          "model_extrapolated": false
+        },
+        "life_ratio": 3.072116,
+        "hard_count": 38,
+        "hard": "pass",
+        "L1_count": 19,
+        "native_L1": "pass",
+        "continuity_L1": "pass",
+        "passes": true,
+        "temperature_rules": {
+          "T41_class": {
+            "val": 1054.2,
+            "lim": 1100.0
+          },
+          "recup_T": {
+            "val": 573.39,
+            "lim": 700.0
+          },
+          "pt_ngv_T2": {
+            "val": 692.3,
+            "lim": 850.5
+          }
+        }
+      },
+      "calibrated": {
+        "id": "GG1-012659d80533",
+        "sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+        "model": "calibrated",
+        "terminal_MW": 5.6698,
+        "eff_el": 35.4874739527178,
+        "steam": 6.521484012348613,
+        "saving": 123907.34098181475,
+        "saved_12_usd_y": -250804.4171255871,
+        "width": 2.471,
+        "height": 1.342,
+        "gg_rpm": 17050.744903800824,
+        "pt_rpm": 14950.000000000002,
+        "air": 22.937864296195634,
+        "exhaust_kg_s": 22.91154840257132,
+        "exhaust_C": 352.08987055552666,
+        "exhaust_target_kPa": 106.9688025,
+        "exhaust_L1_kPa": 106.96880249999998,
+        "worst_R": 0.036049414856104245,
+        "weakest_stage": "GG1",
+        "weakest_reading": "continuity_R",
+        "stages": {
+          "GG1": {
+            "native_R": 0.03609179337524682,
+            "continuity_R": 0.036049414856104245,
+            "M2_hub": 1.1577492978426556,
+            "H3_mm": 62.224077282222524,
+            "H3_to_R0_mm": 15.112223722420728
+          },
+          "PT1": {
+            "native_R": 0.27094479347741396,
+            "continuity_R": 0.26929352040477006,
+            "M2_hub": 0.8314494051757073,
+            "H3_mm": 93.87502694064372,
+            "H3_to_R0_mm": 111.59794824736429
+          },
+          "PT2": {
+            "native_R": 0.06835777427105638,
+            "continuity_R": 0.05841731649117288,
+            "M2_hub": 0.9601235502312851,
+            "H3_mm": 146.78733197171087,
+            "H3_to_R0_mm": 20.075698829184503
+          }
+        },
+        "process_life_h": 65743.9,
+        "life_margin_h": 40743.899999999994,
+        "continuity_life_h": 82260.3,
+        "hottest_life_constraint": {
+          "station": "PT1",
+          "material": "K418",
+          "metal_C": 750.8,
+          "stress_MPa": 250.0,
+          "threshold_metal_C": 768.1622389123045,
+          "thermal_margin_K": 17.36223891230452,
+          "model_extrapolated": false
+        },
+        "life_ratio": 2.629756,
+        "hard_count": 38,
+        "hard": "pass",
+        "L1_count": 19,
+        "native_L1": "pass",
+        "continuity_L1": "pass",
+        "passes": true,
+        "temperature_rules": {
+          "T41_class": {
+            "val": 1054.2,
+            "lim": 1100.0
+          },
+          "recup_T": {
+            "val": 576.73,
+            "lim": 700.0
+          },
+          "pt_ngv_T2": {
+            "val": 693.9,
+            "lim": 850.5
+          }
+        }
+      }
+    },
+    "passes": true,
+    "min_R": 0.036049414856104245,
+    "g": [
+      0.9355,
+      0.65185,
+      0.092036,
+      0.631083,
+      0.491263,
+      0.11092,
+      0.473729,
+      1.0,
+      0.907861,
+      0.097957,
+      0.494491,
+      0.579839,
+      0.792534,
+      0.397732,
+      0.204939,
+      0.433836,
+      0.892571,
+      0.78748,
+      0.480605,
+      0.94747,
+      0.0,
+      0.213427,
+      0.428054,
+      0.21679386164548123,
+      0.9966666666666668,
+      0.7710000000000002,
+      0.0,
+      0.235078,
+      0.084423,
+      0.720373,
+      0.504883,
+      0.7849999999999999,
+      0.9726666666666667,
+      0.09936363636363633,
+      0.5005714285714284,
+      0.7666666666666665,
+      0.8382857142857141,
+      0.0,
+      0.354253,
+      0.680015,
+      0.869431,
+      0.729897,
+      0.0,
+      0.788952,
+      0.482931,
+      0.280976,
+      0.426929,
+      0.115667,
+      0.713036,
+      0.499259,
+      0.092871,
+      0.45934,
+      0.464612
+    ]
+  },
+  "cases": [
+    {
+      "label": "economy",
+      "id": "GG1-64078de1a54f",
+      "sha256": "64078de1a54fde9679493b986b7dc22bcc36f5762c0079218acc3658e762dda3",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.9697,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-64078de1a54f",
+          "sha256": "64078de1a54fde9679493b986b7dc22bcc36f5762c0079218acc3658e762dda3",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.1719160082084,
+          "steam": 6.4147764484023515,
+          "saving": 153092.4335950759,
+          "saved_12_usd_y": -221619.3245123258,
+          "width": 2.421,
+          "height": 1.306,
+          "gg_rpm": 17991.104624413005,
+          "pt_rpm": 14950.0,
+          "air": 21.925883401292293,
+          "exhaust_kg_s": 21.90873474222704,
+          "exhaust_C": 356.24608460208117,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999846,
+          "worst_R": -0.009606534078214102,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.009606534078214102,
+              "continuity_R": -0.009606534078214102,
+              "M2_hub": 1.1936197894819902,
+              "H3_mm": 62.23534952264759,
+              "H3_to_R0_mm": -3.7437106791336077
+            },
+            "PT1": {
+              "native_R": 0.2802664757319221,
+              "continuity_R": 0.2802664757319221,
+              "M2_hub": 0.8593702021651445,
+              "H3_mm": 83.33118287737918,
+              "H3_to_R0_mm": 120.0844082457266
+            },
+            "PT2": {
+              "native_R": 0.09725803754296514,
+              "continuity_R": 0.09725803754296514,
+              "M2_hub": 0.9842212663803783,
+              "H3_mm": 132.44117796801427,
+              "H3_to_R0_mm": 35.26721955671566
+            }
+          },
+          "process_life_h": 101232.6,
+          "life_margin_h": 76232.6,
+          "continuity_life_h": 138547.3,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 756.7,
+            "stress_MPa": 225.8,
+            "threshold_metal_C": 782.000176290457,
+            "thermal_margin_K": 25.30017629045699,
+            "model_extrapolated": false
+          },
+          "life_ratio": 4.049304,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.19,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 699.3,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-64078de1a54f",
+          "sha256": "64078de1a54fde9679493b986b7dc22bcc36f5762c0079218acc3658e762dda3",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.58795646311195,
+          "steam": 6.640000181069607,
+          "saving": 140856.2513171198,
+          "saved_12_usd_y": -233855.50679028188,
+          "width": 2.435,
+          "height": 1.314,
+          "gg_rpm": 17800.50319926603,
+          "pt_rpm": 14950.0,
+          "air": 22.397946326263337,
+          "exhaust_kg_s": 22.378832029972127,
+          "exhaust_C": 358.31921883176085,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999464,
+          "worst_R": -0.009615958727769769,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.009615958727769769,
+              "continuity_R": -0.009254680530831116,
+              "M2_hub": 1.1937019802159525,
+              "H3_mm": 62.749945558564015,
+              "H3_to_R0_mm": -3.6462461776527317
+            },
+            "PT1": {
+              "native_R": 0.2926038564749954,
+              "continuity_R": 0.2904101628359226,
+              "M2_hub": 0.8468586339440135,
+              "H3_mm": 85.33711354722959,
+              "H3_to_R0_mm": 124.40138636159173
+            },
+            "PT2": {
+              "native_R": 0.11684798977885025,
+              "continuity_R": 0.10346536078024149,
+              "M2_hub": 0.9690315499739841,
+              "H3_mm": 135.95591876108696,
+              "H3_to_R0_mm": 37.314027442768435
+            }
+          },
+          "process_life_h": 82948.6,
+          "life_margin_h": 57948.600000000006,
+          "continuity_life_h": 101701.0,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 759.0,
+            "stress_MPa": 227.9,
+            "threshold_metal_C": 780.7522871101077,
+            "thermal_margin_K": 21.75228711010766,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.3179440000000002,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 582.06,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 701.7,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.009615958727769769
+    },
+    {
+      "label": "unload14",
+      "id": "GG1-8526d359dd71",
+      "sha256": "8526d359dd71ab9be1096d944d1b8a13a559b1f17e7f06c3ca3fc62448fdd093",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.942,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-8526d359dd71",
+          "sha256": "8526d359dd71ab9be1096d944d1b8a13a559b1f17e7f06c3ca3fc62448fdd093",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.69972719960255,
+          "steam": 6.655020745140514,
+          "saving": 148728.04456419428,
+          "saved_12_usd_y": -225983.71354320756,
+          "width": 2.444,
+          "height": 1.315,
+          "gg_rpm": 18048.027309312245,
+          "pt_rpm": 14950.0,
+          "air": 23.02746733614949,
+          "exhaust_kg_s": 22.997918197370968,
+          "exhaust_C": 354.61939631102166,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999893,
+          "worst_R": -0.003261363962919095,
+          "weakest_stage": "PT2",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.010560699885382996,
+              "continuity_R": 0.010560699885382996,
+              "M2_hub": 1.157707269656732,
+              "H3_mm": 68.27756630586782,
+              "H3_to_R0_mm": 4.065392838497356
+            },
+            "PT1": {
+              "native_R": 0.22599830544614696,
+              "continuity_R": 0.22599830544614696,
+              "M2_hub": 0.8620799809080454,
+              "H3_mm": 93.72507782269541,
+              "H3_to_R0_mm": 89.6223082104977
+            },
+            "PT2": {
+              "native_R": -0.003261363962919095,
+              "continuity_R": -0.003261363962919095,
+              "M2_hub": 0.9982132054060004,
+              "H3_mm": 146.0517570048758,
+              "H3_to_R0_mm": -1.066831967234394
+            }
+          },
+          "process_life_h": 82520.9,
+          "life_margin_h": 57520.899999999994,
+          "continuity_life_h": 113312.1,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 748.6,
+            "stress_MPa": 246.6,
+            "threshold_metal_C": 770.0381683110181,
+            "thermal_margin_K": 21.438168311018103,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.300836,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "ptRh_2",
+          "continuity_L1": "ptRh_2",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1050.4,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.58,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 694.4,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-8526d359dd71",
+          "sha256": "8526d359dd71ab9be1096d944d1b8a13a559b1f17e7f06c3ca3fc62448fdd093",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.10745789653269,
+          "steam": 6.890930617765599,
+          "saving": 136102.53546491207,
+          "saved_12_usd_y": -238609.22264248965,
+          "width": 2.459,
+          "height": 1.324,
+          "gg_rpm": 17852.331010746497,
+          "pt_rpm": 14950.0,
+          "air": 23.535086147850997,
+          "exhaust_kg_s": 23.5032513919111,
+          "exhaust_C": 356.6433970620268,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999778,
+          "worst_R": 0.00022750430842455316,
+          "weakest_stage": "PT2",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.010487065450242805,
+              "continuity_R": 0.0107690412849073,
+              "M2_hub": 1.1578586128943333,
+              "H3_mm": 68.90668217962939,
+              "H3_to_R0_mm": 4.191911635000073
+            },
+            "PT1": {
+              "native_R": 0.23856299535571035,
+              "continuity_R": 0.23554591876159203,
+              "M2_hub": 0.8493265204935937,
+              "H3_mm": 96.21514165763197,
+              "H3_to_R0_mm": 93.24731072924527
+            },
+            "PT2": {
+              "native_R": 0.01777581517060811,
+              "continuity_R": 0.00022750430842455316,
+              "M2_hub": 0.9833935296593841,
+              "H3_mm": 149.99023597984066,
+              "H3_to_R0_mm": 0.0738101997527496
+            }
+          },
+          "process_life_h": 66979.9,
+          "life_margin_h": 41979.899999999994,
+          "continuity_life_h": 81549.5,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 750.9,
+            "stress_MPa": 249.2,
+            "threshold_metal_C": 768.6017473659396,
+            "thermal_margin_K": 17.701747365939582,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.6791959999999997,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1050.4,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 582.33,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 696.7,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.003261363962919095
+    },
+    {
+      "label": "min_pressure",
+      "id": "GG1-c1c294e6c35e",
+      "sha256": "c1c294e6c35e649224d58af8e635c8325e90ccf012a0d0c6378e35cd5b8639d6",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.9532,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-c1c294e6c35e",
+          "sha256": "c1c294e6c35e649224d58af8e635c8325e90ccf012a0d0c6378e35cd5b8639d6",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.08695437497402,
+          "steam": 6.2177077299134025,
+          "saving": 129848.56558483645,
+          "saved_12_usd_y": -244863.19252256525,
+          "width": 2.473,
+          "height": 1.336,
+          "gg_rpm": 17176.141955799343,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.60416409889765,
+          "exhaust_kg_s": 22.577575176173607,
+          "exhaust_C": 347.2465734620299,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999967,
+          "worst_R": 0.004717996403962754,
+          "weakest_stage": "PT2",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03607275245623043,
+              "continuity_R": 0.03607275245623043,
+              "M2_hub": 1.157778716158415,
+              "H3_mm": 61.754468268248964,
+              "H3_to_R0_mm": 15.012004874123443
+            },
+            "PT1": {
+              "native_R": 0.23254482418093836,
+              "continuity_R": 0.23254482418093836,
+              "M2_hub": 0.8501370862747206,
+              "H3_mm": 94.27779989557587,
+              "H3_to_R0_mm": 93.6521805363134
+            },
+            "PT2": {
+              "native_R": 0.004717996403962754,
+              "continuity_R": 0.004717996403962754,
+              "M2_hub": 0.9883364179605426,
+              "H3_mm": 147.29799040448145,
+              "H3_to_R0_mm": 1.566926819389386
+            }
+          },
+          "process_life_h": 77532.1,
+          "life_margin_h": 52532.100000000006,
+          "continuity_life_h": 103961.8,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 747.7,
+            "stress_MPa": 250.2,
+            "threshold_metal_C": 768.0525415570503,
+            "thermal_margin_K": 20.352541557050245,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.101284,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.32,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 692.2,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-c1c294e6c35e",
+          "sha256": "c1c294e6c35e649224d58af8e635c8325e90ccf012a0d0c6378e35cd5b8639d6",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.70325174923821,
+          "steam": 6.3617030498010125,
+          "saving": 121453.84504749443,
+          "saved_12_usd_y": -253257.91305990724,
+          "width": 2.482,
+          "height": 1.342,
+          "gg_rpm": 17055.889316000004,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.92402930573392,
+          "exhaust_kg_s": 22.89600055609583,
+          "exhaust_C": 348.55262860712685,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000203,
+          "worst_R": 0.007026209157365737,
+          "weakest_stage": "PT2",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.0360252898870973,
+              "continuity_R": 0.035983196477093915,
+              "M2_hub": 1.1578747336438984,
+              "H3_mm": 62.20315187858552,
+              "H3_to_R0_mm": 15.07974457489053
+            },
+            "PT1": {
+              "native_R": 0.24021058078267232,
+              "continuity_R": 0.23851119296181322,
+              "M2_hub": 0.841876319514613,
+              "H3_mm": 95.89211522370643,
+              "H3_to_R0_mm": 95.93421438092294
+            },
+            "PT2": {
+              "native_R": 0.017405636044469985,
+              "continuity_R": 0.007026209157365737,
+              "M2_hub": 0.9785375479060756,
+              "H3_mm": 149.865879346023,
+              "H3_to_R0_mm": 2.3213269728990236
+            }
+          },
+          "process_life_h": 66980.1,
+          "life_margin_h": 41980.100000000006,
+          "continuity_life_h": 83854.6,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 749.2,
+            "stress_MPa": 252.2,
+            "threshold_metal_C": 766.9594928280679,
+            "thermal_margin_K": 17.75949282806789,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.6792040000000004,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.46,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 693.8,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": true,
+      "min_R": 0.004717996403962754
+    },
+    {
+      "label": "max_gg_reaction",
+      "id": "GG1-ee06c36ff8d7",
+      "sha256": "ee06c36ff8d75ce6451451881642de947610c4bf53484946edfd3a96b907f35a",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.9532,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-ee06c36ff8d7",
+          "sha256": "ee06c36ff8d75ce6451451881642de947610c4bf53484946edfd3a96b907f35a",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.89772916477884,
+          "steam": 6.363926254867946,
+          "saving": 132812.3059181339,
+          "saved_12_usd_y": -241899.45218926787,
+          "width": 2.461,
+          "height": 1.336,
+          "gg_rpm": 17179.241701500912,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.596007645846054,
+          "exhaust_kg_s": 22.57118819001223,
+          "exhaust_C": 350.66361385627954,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999896,
+          "worst_R": 0.004561409014776863,
+          "weakest_stage": "PT2",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03614187709261196,
+              "continuity_R": 0.03614187709261196,
+              "M2_hub": 1.1576479122697152,
+              "H3_mm": 61.74565401302443,
+              "H3_to_R0_mm": 15.038234468154457
+            },
+            "PT1": {
+              "native_R": 0.23241279434000517,
+              "continuity_R": 0.23241279434000517,
+              "M2_hub": 0.850250134702817,
+              "H3_mm": 94.25483975342617,
+              "H3_to_R0_mm": 93.60035165533884
+            },
+            "PT2": {
+              "native_R": 0.004561409014776863,
+              "continuity_R": 0.004561409014776863,
+              "M2_hub": 0.9884779371103329,
+              "H3_mm": 147.27412419391268,
+              "H3_to_R0_mm": 1.514955697163034
+            }
+          },
+          "process_life_h": 77439.9,
+          "life_margin_h": 52439.899999999994,
+          "continuity_life_h": 103828.2,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 747.8,
+            "stress_MPa": 250.1,
+            "threshold_metal_C": 768.1073812672491,
+            "thermal_margin_K": 20.307381267249184,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.097596,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.38,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 692.3,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-ee06c36ff8d7",
+          "sha256": "ee06c36ff8d75ce6451451881642de947610c4bf53484946edfd3a96b907f35a",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.51406707503943,
+          "steam": 6.511160719308878,
+          "saving": 124490.81230435363,
+          "saved_12_usd_y": -250220.9458030481,
+          "width": 2.471,
+          "height": 1.342,
+          "gg_rpm": 17059.076396061377,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.915464493641235,
+          "exhaust_kg_s": 22.889246662614514,
+          "exhaust_C": 351.99773093620047,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999927,
+          "worst_R": 0.006871548344736578,
+          "weakest_stage": "PT2",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.036095036128281244,
+              "continuity_R": 0.03605265824698678,
+              "M2_hub": 1.157742736083488,
+              "H3_mm": 62.194021486716174,
+              "H3_to_R0_mm": 15.106207354053915
+            },
+            "PT1": {
+              "native_R": 0.24007443872278822,
+              "continuity_R": 0.2383769865252977,
+              "M2_hub": 0.8419932968359936,
+              "H3_mm": 95.86720643397008,
+              "H3_to_R0_mm": 95.88189891232531
+            },
+            "PT2": {
+              "native_R": 0.017242979882678533,
+              "continuity_R": 0.006871548344736578,
+              "M2_hub": 0.978682267002403,
+              "H3_mm": 149.83960982199295,
+              "H3_to_R0_mm": 2.27029761651118
+            }
+          },
+          "process_life_h": 66906.3,
+          "life_margin_h": 41906.3,
+          "continuity_life_h": 83760.9,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 749.3,
+            "stress_MPa": 252.1,
+            "threshold_metal_C": 767.0139766784224,
+            "thermal_margin_K": 17.713976678422455,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.6762520000000003,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.51,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 693.8,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": true,
+      "min_R": 0.004561409014776863
+    },
+    {
+      "label": "079-pi8.1026",
+      "id": "GG1-24efe059984b",
+      "sha256": "24efe059984b69059b07e4dbdac89d82c8dbc75be86ad8c60200373c3e5044e1",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.9465,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-24efe059984b",
+          "sha256": "24efe059984b69059b07e4dbdac89d82c8dbc75be86ad8c60200373c3e5044e1",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.854397126938245,
+          "steam": 6.507086552631348,
+          "saving": 143749.33554992173,
+          "saved_12_usd_y": -230962.42255748002,
+          "width": 2.534,
+          "height": 1.401,
+          "gg_rpm": 17818.4720259258,
+          "pt_rpm": 14950.0,
+          "air": 22.827061783968016,
+          "exhaust_kg_s": 22.799156148391077,
+          "exhaust_C": 352.5191393652391,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000152,
+          "worst_R": -0.00024730510852633003,
+          "weakest_stage": "PT2",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03257522421087011,
+              "continuity_R": 0.03257522421087011,
+              "M2_hub": 1.1999239711172291,
+              "H3_mm": 57.28103215494192,
+              "H3_to_R0_mm": 13.124639655580722
+            },
+            "PT1": {
+              "native_R": 0.228980836719742,
+              "continuity_R": 0.228980836719742,
+              "M2_hub": 0.8573187382114381,
+              "H3_mm": 93.63968310469896,
+              "H3_to_R0_mm": 91.45758024968202
+            },
+            "PT2": {
+              "native_R": -0.00024730510852633003,
+              "continuity_R": -0.00024730510852633003,
+              "M2_hub": 0.995520627369631,
+              "H3_mm": 146.40803771370952,
+              "H3_to_R0_mm": -0.08143087294593121
+            }
+          },
+          "process_life_h": 115561.9,
+          "life_margin_h": 90561.9,
+          "continuity_life_h": 157844.2,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 742.3,
+            "stress_MPa": 247.3,
+            "threshold_metal_C": 769.6502248707136,
+            "thermal_margin_K": 27.350224870713646,
+            "model_extrapolated": false
+          },
+          "life_ratio": 4.622476,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "ptRh_2",
+          "continuity_L1": "ptRh_2",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1051.0,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 569.71,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 687.5,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-24efe059984b",
+          "sha256": "24efe059984b69059b07e4dbdac89d82c8dbc75be86ad8c60200373c3e5044e1",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 34.884680542087445,
+          "steam": 6.890222546026935,
+          "saving": 122669.48113191343,
+          "saved_12_usd_y": -252042.2769754884,
+          "width": 2.559,
+          "height": 1.417,
+          "gg_rpm": 17502.418634774,
+          "pt_rpm": 14950.0,
+          "air": 23.658913621673868,
+          "exhaust_kg_s": 23.627272617622122,
+          "exhaust_C": 355.8155936920401,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000011,
+          "worst_R": 0.0017180999950213716,
+          "weakest_stage": "PT2",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.032448581054864256,
+              "continuity_R": 0.029641083704817217,
+              "M2_hub": 1.2001750714412396,
+              "H3_mm": 59.483110677829906,
+              "H3_to_R0_mm": 12.131581137943465
+            },
+            "PT1": {
+              "native_R": 0.241501529464745,
+              "continuity_R": 0.23901313861902207,
+              "M2_hub": 0.8393179846210813,
+              "H3_mm": 98.6943564978523,
+              "H3_to_R0_mm": 94.68708019177069
+            },
+            "PT2": {
+              "native_R": 0.016154607433211288,
+              "continuity_R": 0.0017180999950213716,
+              "M2_hub": 0.9738718577060659,
+              "H3_mm": 152.96787071189144,
+              "H3_to_R0_mm": 0.5565728901979483
+            }
+          },
+          "process_life_h": 68707.7,
+          "life_margin_h": 43707.7,
+          "continuity_life_h": 85100.8,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 746.1,
+            "stress_MPa": 257.3,
+            "threshold_metal_C": 764.2039339372392,
+            "thermal_margin_K": 18.103933937239162,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.7483079999999998,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tM2h_1",
+          "continuity_L1": "tM2h_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1051.0,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.53,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 691.3,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.00024730510852633003
+    },
+    {
+      "label": "079-pi8.1788",
+      "id": "GG1-16f27187da1c",
+      "sha256": "16f27187da1cb21b2175696f8b755c8b62dbebe96e63c926da70eef0d9e8387c",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.9402,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-16f27187da1c",
+          "sha256": "16f27187da1cb21b2175696f8b755c8b62dbebe96e63c926da70eef0d9e8387c",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.06413069082946,
+          "steam": 6.459439257751853,
+          "saving": 151204.78806477945,
+          "saved_12_usd_y": -223506.97004262227,
+          "width": 2.516,
+          "height": 1.39,
+          "gg_rpm": 17972.23710318884,
+          "pt_rpm": 14950.0,
+          "air": 22.48224960675401,
+          "exhaust_kg_s": 22.457687154614973,
+          "exhaust_C": 353.6401201871855,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000143,
+          "worst_R": -0.062440219304646716,
+          "weakest_stage": "PT2",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.0037936113792021997,
+              "continuity_R": 0.0037936113792021997,
+              "M2_hub": 1.1950475552628854,
+              "H3_mm": 61.80340910154983,
+              "H3_to_R0_mm": 1.48698807071352
+            },
+            "PT1": {
+              "native_R": 0.19339714541201347,
+              "continuity_R": 0.19339714541201347,
+              "M2_hub": 0.8639473285351573,
+              "H3_mm": 96.28997867951946,
+              "H3_to_R0_mm": 75.28904985976514
+            },
+            "PT2": {
+              "native_R": -0.062440219304646716,
+              "continuity_R": -0.062440219304646716,
+              "M2_hub": 1.0140932266151381,
+              "H3_mm": 150.87599115559004,
+              "H3_to_R0_mm": -19.796546554496448
+            }
+          },
+          "process_life_h": 94417.4,
+          "life_margin_h": 69417.4,
+          "continuity_life_h": 125706.5,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 743.4,
+            "stress_MPa": 251.8,
+            "threshold_metal_C": 767.1775342765068,
+            "thermal_margin_K": 23.7775342765068,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.776696,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "ptRh_2",
+          "continuity_L1": "ptRh_2",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1055.8,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 569.96,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 689.4,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-16f27187da1c",
+          "sha256": "16f27187da1cb21b2175696f8b755c8b62dbebe96e63c926da70eef0d9e8387c",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.66446266947508,
+          "steam": 6.613634983514261,
+          "saving": 142815.8250608655,
+          "saved_12_usd_y": -231895.93304653623,
+          "width": 2.526,
+          "height": 1.397,
+          "gg_rpm": 17841.558400190715,
+          "pt_rpm": 14950.0,
+          "air": 22.81279366768186,
+          "exhaust_kg_s": 22.786776954792803,
+          "exhaust_C": 355.0259126599617,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999819,
+          "worst_R": -0.061255772531436214,
+          "weakest_stage": "PT2",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.003741442081394486,
+              "continuity_R": 0.0031190904860326496,
+              "M2_hub": 1.1951539285933903,
+              "H3_mm": 62.49756164037581,
+              "H3_to_R0_mm": 1.2309659239080548
+            },
+            "PT1": {
+              "native_R": 0.20028437357615203,
+              "continuity_R": 0.1987063040026158,
+              "M2_hub": 0.8555349042179168,
+              "H3_mm": 98.17791226901933,
+              "H3_to_R0_mm": 77.17135323230049
+            },
+            "PT2": {
+              "native_R": -0.051421523502662714,
+              "continuity_R": -0.061255772531436214,
+              "M2_hub": 1.0040218459498005,
+              "H3_mm": 153.61759169264093,
+              "H3_to_R0_mm": -19.29691805568634
+            }
+          },
+          "process_life_h": 78761.4,
+          "life_margin_h": 53761.399999999994,
+          "continuity_life_h": 99009.2,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 745.0,
+            "stress_MPa": 254.8,
+            "threshold_metal_C": 765.5490700952582,
+            "thermal_margin_K": 20.54907009525823,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.1504559999999997,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "ptRh_2",
+          "continuity_L1": "ptRh_2",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1055.8,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.23,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 691.0,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.062440219304646716
+    },
+    {
+      "label": "079-pi8.3701",
+      "id": "GG1-80239d33af7f",
+      "sha256": "80239d33af7f7aea28eddb2e7e6fe3b9929641c84bcd18c3b3065f3c8a7394d1",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.9697,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-80239d33af7f",
+          "sha256": "80239d33af7f7aea28eddb2e7e6fe3b9929641c84bcd18c3b3065f3c8a7394d1",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.48415353160971,
+          "steam": 6.233097049586037,
+          "saving": 153458.98939697424,
+          "saved_12_usd_y": -221252.76871042742,
+          "width": 2.52,
+          "height": 1.396,
+          "gg_rpm": 18034.011861652187,
+          "pt_rpm": 14950.0,
+          "air": 21.821673653787347,
+          "exhaust_kg_s": 21.80342022106492,
+          "exhaust_C": 352.63908633797644,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.9688024999653,
+          "worst_R": -0.0036651409080163955,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.0036651409080163955,
+              "continuity_R": -0.0036651409080163955,
+              "M2_hub": 1.1869703068225608,
+              "H3_mm": 61.82021318489062,
+              "H3_to_R0_mm": -1.427922910894254
+            },
+            "PT1": {
+              "native_R": 0.27879911122679735,
+              "continuity_R": 0.27879911122679735,
+              "M2_hub": 0.8613677399986112,
+              "H3_mm": 82.7306393347353,
+              "H3_to_R0_mm": 119.56524954377826
+            },
+            "PT2": {
+              "native_R": 0.09601664197657345,
+              "continuity_R": 0.09601664197657345,
+              "M2_hub": 0.9868193175976901,
+              "H3_mm": 131.76524269073673,
+              "H3_to_R0_mm": 34.865174670073245
+            }
+          },
+          "process_life_h": 104774.7,
+          "life_margin_h": 79774.7,
+          "continuity_life_h": 143326.1,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 757.0,
+            "stress_MPa": 224.2,
+            "threshold_metal_C": 782.9573861497781,
+            "thermal_margin_K": 25.95738614977813,
+            "model_extrapolated": false
+          },
+          "life_ratio": 4.190988,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.93,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 699.7,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-80239d33af7f",
+          "sha256": "80239d33af7f7aea28eddb2e7e6fe3b9929641c84bcd18c3b3065f3c8a7394d1",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.90364914201022,
+          "steam": 6.450931781715605,
+          "saving": 141300.32674505856,
+          "saved_12_usd_y": -233411.43136234302,
+          "width": 2.535,
+          "height": 1.406,
+          "gg_rpm": 17844.496292902382,
+          "pt_rpm": 14950.0,
+          "air": 22.287644493487637,
+          "exhaust_kg_s": 22.267398691118984,
+          "exhaust_C": 354.6678497178526,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999293,
+          "worst_R": -0.0036752996734648047,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.0036752996734648047,
+              "continuity_R": -0.0033358639192522244,
+              "M2_hub": 1.1870527706816925,
+              "H3_mm": 62.33303522184137,
+              "H3_to_R0_mm": -1.3137943130814567
+            },
+            "PT1": {
+              "native_R": 0.29107849746635395,
+              "continuity_R": 0.2889323708468664,
+              "M2_hub": 0.8488868407173112,
+              "H3_mm": 84.69964659841554,
+              "H3_to_R0_mm": 123.88882051790358
+            },
+            "PT2": {
+              "native_R": 0.11550917677605954,
+              "continuity_R": 0.1023051349062325,
+              "M2_hub": 0.9716109117497571,
+              "H3_mm": 135.2368072860778,
+              "H3_to_R0_mm": 36.9520063042256
+            }
+          },
+          "process_life_h": 85914.0,
+          "life_margin_h": 60914.0,
+          "continuity_life_h": 105492.1,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 759.3,
+            "stress_MPa": 226.2,
+            "threshold_metal_C": 781.7617478507682,
+            "thermal_margin_K": 22.461747850768234,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.43656,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 581.79,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 702.0,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.0036752996734648047
+    },
+    {
+      "label": "203-pi8.1026",
+      "id": "GG1-e24e04f5f98c",
+      "sha256": "e24e04f5f98c7000f96bfed8ddb22724a87330c8f1361fc70c10ce453b4da6ab",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.9465,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-e24e04f5f98c",
+          "sha256": "e24e04f5f98c7000f96bfed8ddb22724a87330c8f1361fc70c10ce453b4da6ab",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.881156090800204,
+          "steam": 6.496010672488641,
+          "saving": 144240.21029479397,
+          "saved_12_usd_y": -230471.54781260778,
+          "width": 2.556,
+          "height": 1.423,
+          "gg_rpm": 17826.324923062704,
+          "pt_rpm": 14950.0,
+          "air": 22.806954545354916,
+          "exhaust_kg_s": 22.779115974578676,
+          "exhaust_C": 352.3951649294885,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.9688025000001,
+          "worst_R": -0.00038841868159300574,
+          "weakest_stage": "PT2",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03351789303729891,
+              "continuity_R": 0.03351789303729891,
+              "M2_hub": 1.1988530900560137,
+              "H3_mm": 57.21357324300628,
+              "H3_to_R0_mm": 13.503026779341697
+            },
+            "PT1": {
+              "native_R": 0.22876003963967728,
+              "continuity_R": 0.22876003963967728,
+              "M2_hub": 0.857672756831702,
+              "H3_mm": 93.51871474743534,
+              "H3_to_R0_mm": 91.39024699442322
+            },
+            "PT2": {
+              "native_R": -0.00038841868159300574,
+              "continuity_R": -0.00038841868159300574,
+              "M2_hub": 0.9959769306019505,
+              "H3_mm": 146.2740529674854,
+              "H3_to_R0_mm": -0.12793828595369927
+            }
+          },
+          "process_life_h": 116292.9,
+          "life_margin_h": 91292.9,
+          "continuity_life_h": 158829.5,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 742.4,
+            "stress_MPa": 247.0,
+            "threshold_metal_C": 769.8163761284973,
+            "thermal_margin_K": 27.41637612849729,
+            "model_extrapolated": false
+          },
+          "life_ratio": 4.6517159999999995,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "ptRh_2",
+          "continuity_L1": "ptRh_2",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1051.0,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 569.67,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 687.6,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-e24e04f5f98c",
+          "sha256": "e24e04f5f98c7000f96bfed8ddb22724a87330c8f1361fc70c10ce453b4da6ab",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 34.91263105865195,
+          "steam": 6.878057023027515,
+          "saving": 123216.23991196837,
+          "saved_12_usd_y": -251495.5181954333,
+          "width": 2.581,
+          "height": 1.44,
+          "gg_rpm": 17510.685944059165,
+          "pt_rpm": 14950.0,
+          "air": 23.636578758986953,
+          "exhaust_kg_s": 23.605013994731006,
+          "exhaust_C": 355.6888763605849,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999838,
+          "worst_R": 0.001619744923998745,
+          "weakest_stage": "PT2",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03339165672715483,
+              "continuity_R": 0.03058695167516201,
+              "M2_hub": 1.199103366099306,
+              "H3_mm": 59.41212540138406,
+              "H3_to_R0_mm": 12.517003530470625
+            },
+            "PT1": {
+              "native_R": 0.24127584700573157,
+              "continuity_R": 0.23879799211220742,
+              "M2_hub": 0.8396825859650543,
+              "H3_mm": 98.55933978892375,
+              "H3_to_R0_mm": 94.62669005069083
+            },
+            "PT2": {
+              "native_R": 0.016014021117406796,
+              "continuity_R": 0.001619744923998745,
+              "M2_hub": 0.9743285223543845,
+              "H3_mm": 152.8172297901405,
+              "H3_to_R0_mm": 0.5249188472358224
+            }
+          },
+          "process_life_h": 69178.0,
+          "life_margin_h": 44178.0,
+          "continuity_life_h": 85707.1,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 746.1,
+            "stress_MPa": 257.0,
+            "threshold_metal_C": 764.3647855896505,
+            "thermal_margin_K": 18.2647855896505,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.76712,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1051.0,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.49,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 691.4,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.00038841868159300574
+    },
+    {
+      "label": "203-pi7.6754",
+      "id": "GG1-c2fe4eeb1514",
+      "sha256": "c2fe4eeb1514a1239bdee6df49553ebd151c12c3eb4d01d2141e7e40c9b33262",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.942,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-c2fe4eeb1514",
+          "sha256": "c2fe4eeb1514a1239bdee6df49553ebd151c12c3eb4d01d2141e7e40c9b33262",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.986752700002654,
+          "steam": 6.494456383760391,
+          "saving": 150103.9777530162,
+          "saved_12_usd_y": -224607.7803543854,
+          "width": 2.564,
+          "height": 1.429,
+          "gg_rpm": 18097.752647625905,
+          "pt_rpm": 14950.0,
+          "air": 22.901100757959203,
+          "exhaust_kg_s": 22.870927838066383,
+          "exhaust_C": 351.7901842553464,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000139,
+          "worst_R": -0.004163193254930864,
+          "weakest_stage": "PT2",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.017480117897116787,
+              "continuity_R": 0.017480117897116787,
+              "M2_hub": 1.1501537135487119,
+              "H3_mm": 67.78084143239266,
+              "H3_to_R0_mm": 6.7272900306411945
+            },
+            "PT1": {
+              "native_R": 0.22458879635959506,
+              "continuity_R": 0.22458879635959506,
+              "M2_hub": 0.8642756862031469,
+              "H3_mm": 92.97049962772518,
+              "H3_to_R0_mm": 89.19033101253486
+            },
+            "PT2": {
+              "native_R": -0.004163193254930864,
+              "continuity_R": -0.004163193254930864,
+              "M2_hub": 1.0010531681095591,
+              "H3_mm": 145.21191861294702,
+              "H3_to_R0_mm": -1.364675365398249
+            }
+          },
+          "process_life_h": 85584.1,
+          "life_margin_h": 60584.100000000006,
+          "continuity_life_h": 117479.8,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 749.0,
+            "stress_MPa": 244.6,
+            "threshold_metal_C": 771.1515686119642,
+            "thermal_margin_K": 22.151568611964194,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.4233640000000003,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "ptRh_2",
+          "continuity_L1": "ptRh_2",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1050.4,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.37,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 694.8,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-c2fe4eeb1514",
+          "sha256": "c2fe4eeb1514a1239bdee6df49553ebd151c12c3eb4d01d2141e7e40c9b33262",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.398188542353076,
+          "steam": 6.723461544988324,
+          "saving": 137605.27136513666,
+          "saved_12_usd_y": -237106.4867422651,
+          "width": 2.58,
+          "height": 1.439,
+          "gg_rpm": 17903.329118486476,
+          "pt_rpm": 14950.0,
+          "air": 23.401196480018648,
+          "exhaust_kg_s": 23.368732074706713,
+          "exhaust_C": 353.7812011181551,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999977,
+          "worst_R": -0.0005206925595622192,
+          "weakest_stage": "PT2",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.017407786031914285,
+              "continuity_R": 0.017665582063195906,
+              "M2_hub": 1.1503026439234296,
+              "H3_mm": 68.40653830017955,
+              "H3_to_R0_mm": 6.873814738165923
+            },
+            "PT1": {
+              "native_R": 0.23709203659017697,
+              "continuity_R": 0.23413830018652848,
+              "M2_hub": 0.8515581619927994,
+              "H3_mm": 95.41459962594038,
+              "H3_to_R0_mm": 92.83033442007464
+            },
+            "PT2": {
+              "native_R": 0.016758950060569378,
+              "continuity_R": -0.0005206925595622192,
+              "M2_hub": 0.986209834568612,
+              "H3_mm": 149.09489871991786,
+              "H3_to_R0_mm": -0.16931952561471952
+            }
+          },
+          "process_life_h": 69533.0,
+          "life_margin_h": 44533.0,
+          "continuity_life_h": 84794.9,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 751.3,
+            "stress_MPa": 247.2,
+            "threshold_metal_C": 769.7055902820991,
+            "thermal_margin_K": 18.405590282099183,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.78132,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "ptRh_2",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1050.4,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 582.11,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 697.1,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.004163193254930864
+    },
+    {
+      "label": "203-pi8.1788",
+      "id": "GG1-7a6eefda94e8",
+      "sha256": "7a6eefda94e87d30b8fe5c163691a21f75ef09dd0221b9bdf7d431804ebf145b",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.9402,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-7a6eefda94e8",
+          "sha256": "7a6eefda94e87d30b8fe5c163691a21f75ef09dd0221b9bdf7d431804ebf145b",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.08962269612777,
+          "steam": 6.448969782538402,
+          "saving": 151663.2726122897,
+          "saved_12_usd_y": -223048.4854951119,
+          "width": 2.538,
+          "height": 1.413,
+          "gg_rpm": 17979.736052343917,
+          "pt_rpm": 14950.0,
+          "air": 22.463499822224364,
+          "exhaust_kg_s": 22.438997760617163,
+          "exhaust_C": 353.52049813479596,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999842,
+          "worst_R": -0.06254566325518485,
+          "weakest_stage": "PT2",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.004756850560561077,
+              "continuity_R": 0.004756850560561077,
+              "M2_hub": 1.1939606654809203,
+              "H3_mm": 61.734152369768424,
+              "H3_to_R0_mm": 1.8644098219649936
+            },
+            "PT1": {
+              "native_R": 0.19319891008582435,
+              "continuity_R": 0.19319891008582435,
+              "M2_hub": 0.8642927357519453,
+              "H3_mm": 96.17204006495679,
+              "H3_to_R0_mm": 75.2294794561859
+            },
+            "PT2": {
+              "native_R": -0.06254566325518485,
+              "continuity_R": -0.06254566325518485,
+              "M2_hub": 1.0145394238346672,
+              "H3_mm": 150.74562125204693,
+              "H3_to_R0_mm": -19.836724752246404
+            }
+          },
+          "process_life_h": 94971.1,
+          "life_margin_h": 69971.1,
+          "continuity_life_h": 126426.9,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 743.5,
+            "stress_MPa": 251.5,
+            "threshold_metal_C": 767.3412512252128,
+            "thermal_margin_K": 23.841251225212773,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.7988440000000003,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "ptRh_2",
+          "continuity_L1": "ptRh_2",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1055.8,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 569.93,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 689.5,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-7a6eefda94e8",
+          "sha256": "7a6eefda94e87d30b8fe5c163691a21f75ef09dd0221b9bdf7d431804ebf145b",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.69054276267889,
+          "steam": 6.602701364123873,
+          "saving": 143297.18181123384,
+          "saved_12_usd_y": -231414.57629616774,
+          "width": 2.548,
+          "height": 1.419,
+          "gg_rpm": 17849.252647041623,
+          "pt_rpm": 14950.0,
+          "air": 22.793130162751,
+          "exhaust_kg_s": 22.767177364243683,
+          "exhaust_C": 354.90452979652287,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.9688024999992,
+          "worst_R": -0.06134117026802843,
+          "weakest_stage": "PT2",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.004712528100585089,
+              "continuity_R": 0.004088448670836797,
+              "M2_hub": 1.1940580333394932,
+              "H3_mm": 62.42742321502964,
+              "H3_to_R0_mm": 1.6133857556341058
+            },
+            "PT1": {
+              "native_R": 0.200077774102826,
+              "continuity_R": 0.19850817985690383,
+              "M2_hub": 0.8558880057260798,
+              "H3_mm": 98.05354967645276,
+              "H3_to_R0_mm": 77.11344682508832
+            },
+            "PT2": {
+              "native_R": -0.051541469376017,
+              "continuity_R": -0.06134117026802843,
+              "M2_hub": 1.0044676211518462,
+              "H3_mm": 153.48022005647135,
+              "H3_to_R0_mm": -19.330938061785595
+            }
+          },
+          "process_life_h": 79232.6,
+          "life_margin_h": 54232.600000000006,
+          "continuity_life_h": 99615.1,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 745.1,
+            "stress_MPa": 254.5,
+            "threshold_metal_C": 765.7112095860477,
+            "thermal_margin_K": 20.61120958604772,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.1693040000000003,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "ptRh_2",
+          "continuity_L1": "ptRh_2",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1055.8,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.2,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 691.1,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.06254566325518485
+    },
+    {
+      "label": "203-pi8.3701",
+      "id": "GG1-ad3f5b2776a3",
+      "sha256": "ad3f5b2776a3a7dc1fddfb22fa866696f3ed1600f7ee93d0a76760edee37a365",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.9697,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-ad3f5b2776a3",
+          "sha256": "ad3f5b2776a3a7dc1fddfb22fa866696f3ed1600f7ee93d0a76760edee37a365",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.50858206611303,
+          "steam": 6.223322134106651,
+          "saving": 153890.97375021508,
+          "saved_12_usd_y": -220820.78435718664,
+          "width": 2.553,
+          "height": 1.43,
+          "gg_rpm": 18041.14166489337,
+          "pt_rpm": 14950.0,
+          "air": 21.804429346389327,
+          "exhaust_kg_s": 21.78622777298503,
+          "exhaust_C": 352.52159273702773,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249997936,
+          "worst_R": -0.00272283405385898,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.00272283405385898,
+              "continuity_R": -0.00272283405385898,
+              "M2_hub": 1.185908853453201,
+              "H3_mm": 61.75432640974253,
+              "H3_to_R0_mm": -1.060736974472988
+            },
+            "PT1": {
+              "native_R": 0.2785508094201026,
+              "continuity_R": 0.2785508094201026,
+              "M2_hub": 0.8616948070116713,
+              "H3_mm": 82.63454647074401,
+              "H3_to_R0_mm": 119.47573875383718
+            },
+            "PT2": {
+              "native_R": 0.09579948196423038,
+              "continuity_R": 0.09579948196423038,
+              "M2_hub": 0.9872439484528843,
+              "H3_mm": 131.6574183780362,
+              "H3_to_R0_mm": 34.79378700097027
+            }
+          },
+          "process_life_h": 105315.1,
+          "life_margin_h": 80315.1,
+          "continuity_life_h": 144051.7,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 757.1,
+            "stress_MPa": 224.0,
+            "threshold_metal_C": 783.0774331347969,
+            "thermal_margin_K": 25.97743313479691,
+            "model_extrapolated": false
+          },
+          "life_ratio": 4.212604,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.9,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 699.7,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-ad3f5b2776a3",
+          "sha256": "ad3f5b2776a3a7dc1fddfb22fa866696f3ed1600f7ee93d0a76760edee37a365",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.928631015742944,
+          "steam": 6.440636634488205,
+          "saving": 141758.99328945982,
+          "saved_12_usd_y": -232952.76481794193,
+          "width": 2.568,
+          "height": 1.44,
+          "gg_rpm": 17851.81909988529,
+          "pt_rpm": 14950.0,
+          "air": 22.26936348314651,
+          "exhaust_kg_s": 22.24917351776192,
+          "exhaust_C": 354.549142746073,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999556,
+          "worst_R": -0.0027329658926267264,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.0027329658926267264,
+              "continuity_R": -0.0023969635661709177,
+              "M2_hub": 1.1859910828055298,
+              "H3_mm": 62.26679382939861,
+              "H3_to_R0_mm": -0.9439421691540204
+            },
+            "PT1": {
+              "native_R": 0.2908198837122462,
+              "continuity_R": 0.2886814073666292,
+              "M2_hub": 0.8492198402752995,
+              "H3_mm": 84.59750250381498,
+              "H3_to_R0_mm": 123.79990572533373
+            },
+            "PT2": {
+              "native_R": 0.11527542617074882,
+              "continuity_R": 0.10210008312011509,
+              "M2_hub": 0.9720339758775911,
+              "H3_mm": 135.12174894850978,
+              "H3_to_R0_mm": 36.886736030279785
+            }
+          },
+          "process_life_h": 86368.9,
+          "life_margin_h": 61368.899999999994,
+          "continuity_life_h": 106074.4,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 759.4,
+            "stress_MPa": 226.0,
+            "threshold_metal_C": 781.880918589865,
+            "thermal_margin_K": 22.48091858986504,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.4547559999999997,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 581.75,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 702.1,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.0027329658926267264
+    },
+    {
+      "label": "economy-u0.9865",
+      "id": "GG1-43ed5b5d90d4",
+      "sha256": "43ed5b5d90d4ddf390e9120ad570489a5f953568ea1b5bb0a9d2b3ba904f1245",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.9865,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-43ed5b5d90d4",
+          "sha256": "43ed5b5d90d4ddf390e9120ad570489a5f953568ea1b5bb0a9d2b3ba904f1245",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.17893525231769,
+          "steam": 6.4121131997301575,
+          "saving": 153237.08649085002,
+          "saved_12_usd_y": -221474.67161655167,
+          "width": 2.421,
+          "height": 1.306,
+          "gg_rpm": 17993.394849785396,
+          "pt_rpm": 14950.0,
+          "air": 21.920302240075713,
+          "exhaust_kg_s": 21.90317681637529,
+          "exhaust_C": 356.22102943307743,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999754,
+          "worst_R": -0.0096064186081104,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.0096064186081104,
+              "continuity_R": -0.0096064186081104,
+              "M2_hub": 1.1936187962858198,
+              "H3_mm": 62.227552839120925,
+              "H3_to_R0_mm": -3.7431884778663034
+            },
+            "PT1": {
+              "native_R": 0.31711449424849447,
+              "continuity_R": 0.31711449424849447,
+              "M2_hub": 0.8481186447404049,
+              "H3_mm": 80.84565840268108,
+              "H3_to_R0_mm": 141.18842224257145
+            },
+            "PT2": {
+              "native_R": 0.15513287298117284,
+              "continuity_R": 0.15513287298117284,
+              "M2_hub": 0.9644272462892576,
+              "H3_mm": 128.53383963206105,
+              "H3_to_R0_mm": 59.093865811070515
+            }
+          },
+          "process_life_h": 99048.4,
+          "life_margin_h": 74048.4,
+          "continuity_life_h": 136442.2,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 758.6,
+            "stress_MPa": 223.1,
+            "threshold_metal_C": 783.6187412092727,
+            "thermal_margin_K": 25.01874120927266,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.9619359999999997,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.13,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 699.3,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-43ed5b5d90d4",
+          "sha256": "43ed5b5d90d4ddf390e9120ad570489a5f953568ea1b5bb0a9d2b3ba904f1245",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.54839645186451,
+          "steam": 6.655525090185259,
+          "saving": 140012.74426396517,
+          "saved_12_usd_y": -234699.0138434365,
+          "width": 2.436,
+          "height": 1.315,
+          "gg_rpm": 17787.585761760878,
+          "pt_rpm": 14950.0,
+          "air": 22.430489149119033,
+          "exhaust_kg_s": 22.411239322265082,
+          "exhaust_C": 358.45888715096805,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999926,
+          "worst_R": -0.009616584231362024,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.009616584231362024,
+              "continuity_R": -0.00925532571175891,
+              "M2_hub": 1.193707517039204,
+              "H3_mm": 62.79481324063549,
+              "H3_to_R0_mm": -3.6491522918401382
+            },
+            "PT1": {
+              "native_R": 0.32983108378857806,
+              "continuity_R": 0.32776282604720497,
+              "M2_hub": 0.8351638713652937,
+              "H3_mm": 82.93375741050558,
+              "H3_to_R0_mm": 145.9257015976178
+            },
+            "PT2": {
+              "native_R": 0.17466419723337012,
+              "continuity_R": 0.16218384598654756,
+              "M2_hub": 0.9486633134887026,
+              "H3_mm": 132.21766472991249,
+              "H3_to_R0_mm": 61.457128196424016
+            }
+          },
+          "process_life_h": 79844.1,
+          "life_margin_h": 54844.100000000006,
+          "continuity_life_h": 97962.7,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 761.2,
+            "stress_MPa": 225.3,
+            "threshold_metal_C": 782.2987019597907,
+            "thermal_margin_K": 21.098701959790674,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.1937640000000003,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 582.39,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 701.9,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.009616584231362024
+    },
+    {
+      "label": "unload14-u0.9588",
+      "id": "GG1-89373e39ed0e",
+      "sha256": "89373e39ed0e42883810acec86a0caf31296ac974b9e2fdcf307361bbd8bc050",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.9588,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-89373e39ed0e",
+          "sha256": "89373e39ed0e42883810acec86a0caf31296ac974b9e2fdcf307361bbd8bc050",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.697635305489136,
+          "steam": 6.655840304996273,
+          "saving": 148684.19810732643,
+          "saved_12_usd_y": -226027.56000007532,
+          "width": 2.444,
+          "height": 1.315,
+          "gg_rpm": 18047.33640234558,
+          "pt_rpm": 14950.0,
+          "air": 23.029230492971195,
+          "exhaust_kg_s": 22.999673416516842,
+          "exhaust_C": 354.62658434213233,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999882,
+          "worst_R": 0.010560439602510963,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.010560439602510963,
+              "continuity_R": 0.010560439602510963,
+              "M2_hub": 1.1577078051754552,
+              "H3_mm": 68.28014968713738,
+              "H3_to_R0_mm": 4.065448197722754
+            },
+            "PT1": {
+              "native_R": 0.26974737239828794,
+              "continuity_R": 0.26974737239828794,
+              "M2_hub": 0.8484554285117875,
+              "H3_mm": 90.84732887281568,
+              "H3_to_R0_mm": 111.62294353700983
+            },
+            "PT2": {
+              "native_R": 0.069125552750257,
+              "continuity_R": 0.069125552750257,
+              "M2_hub": 0.9737212403100876,
+              "H3_mm": 141.6397754049589,
+              "H3_to_R0_mm": 23.913414666959927
+            }
+          },
+          "process_life_h": 81220.8,
+          "life_margin_h": 56220.8,
+          "continuity_life_h": 112228.8,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 750.5,
+            "stress_MPa": 243.6,
+            "threshold_metal_C": 771.7110678259088,
+            "thermal_margin_K": 21.2110678259088,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.248832,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1050.4,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.6,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 694.4,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-89373e39ed0e",
+          "sha256": "89373e39ed0e42883810acec86a0caf31296ac974b9e2fdcf307361bbd8bc050",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.055785386379576,
+          "steam": 6.911890793799396,
+          "saving": 134980.80454284663,
+          "saved_12_usd_y": -239730.95356455498,
+          "width": 2.46,
+          "height": 1.325,
+          "gg_rpm": 17835.249045882705,
+          "pt_rpm": 14950.0,
+          "air": 23.580189867619914,
+          "exhaust_kg_s": 23.54815199479625,
+          "exhaust_C": 356.8189942212474,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999798,
+          "worst_R": 0.0104806454755062,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.0104806454755062,
+              "continuity_R": 0.010762614935176051,
+              "M2_hub": 1.1578717922973387,
+              "H3_mm": 68.97192322347932,
+              "H3_to_R0_mm": 4.193420628264735
+            },
+            "PT1": {
+              "native_R": 0.28274928962741464,
+              "continuity_R": 0.2799067027421408,
+              "M2_hub": 0.8352276960697589,
+              "H3_mm": 93.45096478949264,
+              "H3_to_R0_mm": 115.65101635639842
+            },
+            "PT2": {
+              "native_R": 0.09002138029266316,
+              "continuity_R": 0.0738151116669099,
+              "M2_hub": 0.9582637351142954,
+              "H3_mm": 145.78152833198763,
+              "H3_to_R0_mm": 25.332715210407002
+            }
+          },
+          "process_life_h": 64775.1,
+          "life_margin_h": 39775.1,
+          "continuity_life_h": 78773.4,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 753.0,
+            "stress_MPa": 246.3,
+            "threshold_metal_C": 770.2047058223516,
+            "thermal_margin_K": 17.20470582235157,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.591004,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1050.4,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 582.75,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 696.9,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": true,
+      "min_R": 0.0104806454755062
+    },
+    {
+      "label": "min_pressure-u0.9700",
+      "id": "GG1-435bac6cb467",
+      "sha256": "435bac6cb46763ca92e4b3a979afe6a57498c344d494aaf39006bed7b9f97106",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.97,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-435bac6cb467",
+          "sha256": "435bac6cb46763ca92e4b3a979afe6a57498c344d494aaf39006bed7b9f97106",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.084979546709995,
+          "steam": 6.21844099195095,
+          "saving": 129805.8161649814,
+          "saved_12_usd_y": -244905.94194242032,
+          "width": 2.473,
+          "height": 1.336,
+          "gg_rpm": 17175.523160054752,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.605792883347576,
+          "exhaust_kg_s": 22.57919662964453,
+          "exhaust_C": 347.25331814504455,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999957,
+          "worst_R": 0.036072507866091064,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.036072507866091064,
+              "continuity_R": 0.036072507866091064,
+              "M2_hub": 1.1577792111516747,
+              "H3_mm": 61.75666832118333,
+              "H3_to_R0_mm": 15.012443532217583
+            },
+            "PT1": {
+              "native_R": 0.27543469224547557,
+              "continuity_R": 0.27543469224547557,
+              "M2_hub": 0.8358295249815086,
+              "H3_mm": 91.37537212795499,
+              "H3_to_R0_mm": 115.6881074979809
+            },
+            "PT2": {
+              "native_R": 0.07591483344237049,
+              "continuity_R": 0.07591483344237049,
+              "M2_hub": 0.9629882250771001,
+              "H3_mm": 142.82966254516637,
+              "H3_to_R0_mm": 26.64977414530728
+            }
+          },
+          "process_life_h": 76541.9,
+          "life_margin_h": 51541.899999999994,
+          "continuity_life_h": 103121.8,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 749.7,
+            "stress_MPa": 247.0,
+            "threshold_metal_C": 769.8163761284973,
+            "thermal_margin_K": 20.116376128497222,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.061676,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.34,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 692.3,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-435bac6cb467",
+          "sha256": "435bac6cb46763ca92e4b3a979afe6a57498c344d494aaf39006bed7b9f97106",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.66473008787634,
+          "steam": 6.376330714838131,
+          "saving": 120601.09928504858,
+          "saved_12_usd_y": -254110.658822353,
+          "width": 2.483,
+          "height": 1.343,
+          "gg_rpm": 17043.813913988863,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.956523785222764,
+          "exhaust_kg_s": 22.92834874985128,
+          "exhaust_C": 348.6832606271804,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000079,
+          "worst_R": 0.03597843725917693,
+          "weakest_stage": "GG1",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03602053134862149,
+              "continuity_R": 0.03597843725917693,
+              "M2_hub": 1.1578843560811833,
+              "H3_mm": 62.246736031377985,
+              "H3_to_R0_mm": 15.08842472497273
+            },
+            "PT1": {
+              "native_R": 0.2835242823593399,
+              "continuity_R": 0.2818897967530394,
+              "M2_hub": 0.8271299201939726,
+              "H3_mm": 93.0796468929557,
+              "H3_to_R0_mm": 118.2669096797834
+            },
+            "PT2": {
+              "native_R": 0.08879980001445476,
+              "continuity_R": 0.07902537020502431,
+              "M2_hub": 0.9526442580254453,
+              "H3_mm": 145.55753337978982,
+              "H3_to_R0_mm": 27.599578898553688
+            }
+          },
+          "process_life_h": 65262.6,
+          "life_margin_h": 40262.6,
+          "continuity_life_h": 81632.9,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 751.4,
+            "stress_MPa": 249.1,
+            "threshold_metal_C": 768.6567670397476,
+            "thermal_margin_K": 17.256767039747615,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.610504,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.77,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 693.9,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": true,
+      "min_R": 0.03597843725917693
+    },
+    {
+      "label": "max_gg_reaction-u0.9700",
+      "id": "GG1-782029a4f2b0",
+      "sha256": "782029a4f2b05a3608b6af8fd4d3904263746ddf6cbc4f3c09f53419fb73397c",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.97,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-782029a4f2b0",
+          "sha256": "782029a4f2b05a3608b6af8fd4d3904263746ddf6cbc4f3c09f53419fb73397c",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.895800584869846,
+          "steam": 6.3646585961414415,
+          "saving": 132770.92979456205,
+          "saved_12_usd_y": -241940.8283128397,
+          "width": 2.461,
+          "height": 1.336,
+          "gg_rpm": 17178.637810341203,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.597596336318198,
+          "exhaust_kg_s": 22.572769926942456,
+          "exhaust_C": 350.67034487610783,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000035,
+          "worst_R": 0.03614164135392961,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03614164135392961,
+              "continuity_R": 0.03614164135392961,
+              "M2_hub": 1.1576483896745526,
+              "H3_mm": 61.74780046892881,
+              "H3_to_R0_mm": 15.038664642445625
+            },
+            "PT1": {
+              "native_R": 0.27530497909068385,
+              "continuity_R": 0.27530497909068385,
+              "M2_hub": 0.8359391760877765,
+              "H3_mm": 91.35291674815866,
+              "H3_to_R0_mm": 115.63486651868725
+            },
+            "PT2": {
+              "native_R": 0.07576237380570139,
+              "continuity_R": 0.07576237380570139,
+              "M2_hub": 0.9631242287484957,
+              "H3_mm": 142.80611688298472,
+              "H3_to_R0_mm": 26.596744874930106
+            }
+          },
+          "process_life_h": 76454.4,
+          "life_margin_h": 51454.399999999994,
+          "continuity_life_h": 102994.4,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 749.8,
+            "stress_MPa": 246.9,
+            "threshold_metal_C": 769.8717965917157,
+            "thermal_margin_K": 20.071796591715724,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.0581759999999996,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.4,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 692.3,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-782029a4f2b0",
+          "sha256": "782029a4f2b05a3608b6af8fd4d3904263746ddf6cbc4f3c09f53419fb73397c",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.47558104192972,
+          "steam": 6.526105784256597,
+          "saving": 123646.11981774186,
+          "saved_12_usd_y": -251065.63828965984,
+          "width": 2.471,
+          "height": 1.342,
+          "gg_rpm": 17047.018809136272,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.947892793904153,
+          "exhaust_kg_s": 22.921532996708113,
+          "exhaust_C": 352.13106326848686,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000011,
+          "worst_R": 0.036047964515468434,
+          "weakest_stage": "GG1",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03609034332095873,
+              "continuity_R": 0.036047964515468434,
+              "M2_hub": 1.1577522319296472,
+              "H3_mm": 62.23752867313065,
+              "H3_to_R0_mm": 15.114916411755775
+            },
+            "PT1": {
+              "native_R": 0.2833904870756282,
+              "continuity_R": 0.28175781352463725,
+              "M2_hub": 0.8272433498258059,
+              "H3_mm": 93.05517754419262,
+              "H3_to_R0_mm": 118.21314851384427
+            },
+            "PT2": {
+              "native_R": 0.08864144611619729,
+              "continuity_R": 0.07887416044228657,
+              "M2_hub": 0.9527831704949575,
+              "H3_mm": 145.53163723731492,
+              "H3_to_R0_mm": 27.54746846671069
+            }
+          },
+          "process_life_h": 65193.8,
+          "life_margin_h": 40193.8,
+          "continuity_life_h": 81546.2,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 751.4,
+            "stress_MPa": 249.1,
+            "threshold_metal_C": 768.6567670397476,
+            "thermal_margin_K": 17.256767039747615,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.607752,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.83,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 694.0,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": true,
+      "min_R": 0.036047964515468434
+    },
+    {
+      "label": "079-pi8.1026-u0.9633",
+      "id": "GG1-59cfff6b08dd",
+      "sha256": "59cfff6b08dd201b0826ae70c9948bf6b4dcc9cf56023f380f567b5fa6dbbd37",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.9633,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-59cfff6b08dd",
+          "sha256": "59cfff6b08dd201b0826ae70c9948bf6b4dcc9cf56023f380f567b5fa6dbbd37",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.85292031497886,
+          "steam": 6.507654379195235,
+          "saving": 143718.10818720062,
+          "saved_12_usd_y": -230993.64992020113,
+          "width": 2.534,
+          "height": 1.401,
+          "gg_rpm": 17817.991004021093,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.828294298335127,
+          "exhaust_kg_s": 22.80038312957434,
+          "exhaust_C": 352.5242047214123,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999967,
+          "worst_R": 0.03257503082130819,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03257503082130819,
+              "continuity_R": 0.03257503082130819,
+              "M2_hub": 1.1999243549928296,
+              "H3_mm": 57.28256328377998,
+              "H3_to_R0_mm": 13.124915697700981
+            },
+            "PT1": {
+              "native_R": 0.2723017437158419,
+              "continuity_R": 0.2723017437158419,
+              "M2_hub": 0.8432678695206385,
+              "H3_mm": 90.75454780530296,
+              "H3_to_R0_mm": 113.45978766725888
+            },
+            "PT2": {
+              "native_R": 0.07165911123513868,
+              "continuity_R": 0.07165911123513868,
+              "M2_hub": 0.9704183868013205,
+              "H3_mm": 141.96555675595263,
+              "H3_to_R0_mm": 24.948283629554897
+            }
+          },
+          "process_life_h": 113904.1,
+          "life_margin_h": 88904.1,
+          "continuity_life_h": 156396.9,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 744.3,
+            "stress_MPa": 244.2,
+            "threshold_metal_C": 771.3751429805369,
+            "thermal_margin_K": 27.075142980536953,
+            "model_extrapolated": false
+          },
+          "life_ratio": 4.556164,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1051.0,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 569.72,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 687.5,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-59cfff6b08dd",
+          "sha256": "59cfff6b08dd201b0826ae70c9948bf6b4dcc9cf56023f380f567b5fa6dbbd37",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 34.841395513798446,
+          "steam": 6.907820113477284,
+          "saving": 121701.03469469066,
+          "saved_12_usd_y": -253010.7234127111,
+          "width": 2.56,
+          "height": 1.418,
+          "gg_rpm": 17488.300455486708,
+          "pt_rpm": 14950.000000000002,
+          "air": 23.697128382609986,
+          "exhaust_kg_s": 23.665315736048235,
+          "exhaust_C": 355.9613958046176,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999997,
+          "worst_R": 0.029635456857399656,
+          "weakest_stage": "GG1",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.032442943432183124,
+              "continuity_R": 0.029635456857399656,
+              "M2_hub": 1.2001862358221798,
+              "H3_mm": 59.530668137791935,
+              "H3_to_R0_mm": 12.13906060088419
+            },
+            "PT1": {
+              "native_R": 0.28569160914361813,
+              "continuity_R": 0.2833467367613375,
+              "M2_hub": 0.8249468828663206,
+              "H3_mm": 95.81820253656713,
+              "H3_to_R0_mm": 117.1917474030638
+            },
+            "PT2": {
+              "native_R": 0.08916461052112545,
+              "continuity_R": 0.07578820695031485,
+              "M2_hub": 0.9483369733108726,
+              "H3_mm": 148.60250432035366,
+              "H3_to_R0_mm": 25.98687284280371
+            }
+          },
+          "process_life_h": 66802.7,
+          "life_margin_h": 41802.7,
+          "continuity_life_h": 82644.4,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 748.2,
+            "stress_MPa": 254.3,
+            "threshold_metal_C": 765.8193893114295,
+            "thermal_margin_K": 17.619389311429472,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.6721079999999997,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tM2h_1",
+          "continuity_L1": "tM2h_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1051.0,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.88,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 691.5,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": 0.029635456857399656
+    },
+    {
+      "label": "079-pi8.1788-u0.9570",
+      "id": "GG1-8c54e14533af",
+      "sha256": "8c54e14533af7194d8f2e697e59dad61f377009318e72f4fefcb8e8d770ddfe9",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.957,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-8c54e14533af",
+          "sha256": "8c54e14533af7194d8f2e697e59dad61f377009318e72f4fefcb8e8d770ddfe9",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.0740593075473,
+          "steam": 6.4556528988044874,
+          "saving": 151410.88758826867,
+          "saved_12_usd_y": -223300.87051913305,
+          "width": 2.516,
+          "height": 1.39,
+          "gg_rpm": 17975.483464807323,
+          "pt_rpm": 14950.0,
+          "air": 22.47412977823386,
+          "exhaust_kg_s": 22.44960306740706,
+          "exhaust_C": 353.6055990762517,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.9688025001016,
+          "worst_R": 0.0037939917446134785,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.0037939917446134785,
+              "continuity_R": 0.0037939917446134785,
+              "M2_hub": 1.195045940515594,
+              "H3_mm": 61.792408482968774,
+              "H3_to_R0_mm": 1.4868683222252141
+            },
+            "PT1": {
+              "native_R": 0.23974021940024703,
+              "continuity_R": 0.23974021940024703,
+              "M2_hub": 0.8481434985668502,
+              "H3_mm": 93.238211399617,
+              "H3_to_R0_mm": 97.49485284352173
+            },
+            "PT2": {
+              "native_R": 0.01688710610223121,
+              "continuity_R": 0.01688710610223121,
+              "M2_hub": 0.9856157080482091,
+              "H3_mm": 146.13151317934611,
+              "H3_to_R0_mm": 5.6764899396813115
+            }
+          },
+          "process_life_h": 94029.3,
+          "life_margin_h": 69029.3,
+          "continuity_life_h": 125852.4,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 745.3,
+            "stress_MPa": 248.4,
+            "threshold_metal_C": 769.0424115406262,
+            "thermal_margin_K": 23.74241154062622,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.761172,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1055.8,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 569.88,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 689.4,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-8c54e14533af",
+          "sha256": "8c54e14533af7194d8f2e697e59dad61f377009318e72f4fefcb8e8d770ddfe9",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.64042419471048,
+          "steam": 6.623018350522478,
+          "saving": 142305.15439026337,
+          "saved_12_usd_y": -232406.60371713844,
+          "width": 2.527,
+          "height": 1.397,
+          "gg_rpm": 17833.696495307664,
+          "pt_rpm": 14950.0,
+          "air": 22.832911936179197,
+          "exhaust_kg_s": 22.80680670063521,
+          "exhaust_C": 355.10892550184246,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999778,
+          "worst_R": 0.0031159575918681126,
+          "weakest_stage": "GG1",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.003738307742137792,
+              "continuity_R": 0.0031159575918681126,
+              "M2_hub": 1.1951603162567017,
+              "H3_mm": 62.52482219946547,
+              "H3_to_R0_mm": 1.2302711923776606
+            },
+            "PT1": {
+              "native_R": 0.24715875786615482,
+              "continuity_R": 0.2456660873911124,
+              "M2_hub": 0.8392881380120085,
+              "H3_mm": 95.18352842816498,
+              "H3_to_R0_mm": 99.69157600695543
+            },
+            "PT2": {
+              "native_R": 0.028377479477008527,
+              "continuity_R": 0.019143645911199325,
+              "M2_hub": 0.9749505600032592,
+              "H3_mm": 149.01276929453877,
+              "H3_to_R0_mm": 6.395570271478023
+            }
+          },
+          "process_life_h": 77495.8,
+          "life_margin_h": 52495.8,
+          "continuity_life_h": 97531.2,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 747.1,
+            "stress_MPa": 251.5,
+            "threshold_metal_C": 767.3412512252128,
+            "thermal_margin_K": 20.24125122521275,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.099832,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1055.8,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.43,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 691.1,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": true,
+      "min_R": 0.0031159575918681126
+    },
+    {
+      "label": "079-pi8.3701-u0.9865",
+      "id": "GG1-d81ecd3c40a9",
+      "sha256": "d81ecd3c40a9c646d868a02d800faabff957350bebc4848caf18dddd6e7e5a5d",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.9865,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-d81ecd3c40a9",
+          "sha256": "d81ecd3c40a9c646d868a02d800faabff957350bebc4848caf18dddd6e7e5a5d",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.49160963401533,
+          "steam": 6.230343842278273,
+          "saving": 153612.60567947902,
+          "saved_12_usd_y": -221099.15242792256,
+          "width": 2.52,
+          "height": 1.396,
+          "gg_rpm": 18036.445416433813,
+          "pt_rpm": 14950.0,
+          "air": 21.815785502933764,
+          "exhaust_kg_s": 21.797557241792084,
+          "exhaust_C": 352.6128821168221,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249997824,
+          "worst_R": -0.003665008041447315,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.003665008041447315,
+              "continuity_R": -0.003665008041447315,
+              "M2_hub": 1.1869692419529034,
+              "H3_mm": 61.812004689484176,
+              "H3_to_R0_mm": -1.427678209355923
+            },
+            "PT1": {
+              "native_R": 0.31561264340765616,
+              "continuity_R": 0.31561264340765616,
+              "M2_hub": 0.8500724091593963,
+              "H3_mm": 80.26106121830529,
+              "H3_to_R0_mm": 140.63426781754933
+            },
+            "PT2": {
+              "native_R": 0.15379619449298,
+              "continuity_R": 0.15379619449298,
+              "M2_hub": 0.966957982103874,
+              "H3_mm": 127.87570978787693,
+              "H3_to_R0_mm": 58.65744639060988
+            }
+          },
+          "process_life_h": 102510.9,
+          "life_margin_h": 77510.9,
+          "continuity_life_h": 141163.5,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 759.0,
+            "stress_MPa": 221.5,
+            "threshold_metal_C": 784.5855316486658,
+            "thermal_margin_K": 25.58553164866578,
+            "model_extrapolated": false
+          },
+          "life_ratio": 4.100436,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.87,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 699.6,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-d81ecd3c40a9",
+          "sha256": "d81ecd3c40a9c646d868a02d800faabff957350bebc4848caf18dddd6e7e5a5d",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.86425829765853,
+          "steam": 6.465968768557406,
+          "saving": 140461.0300559879,
+          "saved_12_usd_y": -234250.72805141384,
+          "width": 2.536,
+          "height": 1.406,
+          "gg_rpm": 17831.63270030317,
+          "pt_rpm": 14950.0,
+          "air": 22.319812337542167,
+          "exhaust_kg_s": 22.299428969238047,
+          "exhaust_C": 354.8047553250241,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999012,
+          "worst_R": -0.003675975724610314,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.003675975724610314,
+              "continuity_R": -0.003336558844456272,
+              "M2_hub": 1.1870583349521207,
+              "H3_mm": 62.37730272804967,
+              "H3_to_R0_mm": -1.3150173185379614
+            },
+            "PT1": {
+              "native_R": 0.3282824497730843,
+              "continuity_R": 0.32625584850928846,
+              "M2_hub": 0.8371361360345699,
+              "H3_mm": 82.3131989743078,
+              "H3_to_R0_mm": 145.38111636123995
+            },
+            "PT2": {
+              "native_R": 0.17324481646264045,
+              "continuity_R": 0.16092001461377936,
+              "M2_hub": 0.9511672877649212,
+              "H3_mm": 131.51692342423848,
+              "H3_to_R0_mm": 61.062408609787596
+            }
+          },
+          "process_life_h": 82689.4,
+          "life_margin_h": 57689.399999999994,
+          "continuity_life_h": 101607.7,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 761.5,
+            "stress_MPa": 223.7,
+            "threshold_metal_C": 783.2576694880709,
+            "thermal_margin_K": 21.75766948807086,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.3075759999999996,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 582.11,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 702.2,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.003675975724610314
+    },
+    {
+      "label": "203-pi8.1026-u0.9633",
+      "id": "GG1-15b394099656",
+      "sha256": "15b3940996562f5f686d535db0a59be1bafd9c3bed51ffab06d0f0e187768a25",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.9633,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-15b394099656",
+          "sha256": "15b3940996562f5f686d535db0a59be1bafd9c3bed51ffab06d0f0e187768a25",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.87986200414973,
+          "steam": 6.4965074558107325,
+          "saving": 144212.88369411198,
+          "saved_12_usd_y": -230498.87441328977,
+          "width": 2.556,
+          "height": 1.423,
+          "gg_rpm": 17825.903449624275,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.808033047683626,
+          "exhaust_kg_s": 22.780189634062328,
+          "exhaust_C": 352.39960513621224,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999944,
+          "worst_R": 0.03351772390954566,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03351772390954566,
+              "continuity_R": 0.03351772390954566,
+              "M2_hub": 1.198853425754101,
+              "H3_mm": 57.21491261350811,
+              "H3_to_R0_mm": 13.503277586392915
+            },
+            "PT1": {
+              "native_R": 0.2720653863315273,
+              "continuity_R": 0.2720653863315273,
+              "M2_hub": 0.8436176036124239,
+              "H3_mm": 90.63670308620512,
+              "H3_to_R0_mm": 113.38449378732813
+            },
+            "PT2": {
+              "native_R": 0.07148275792282155,
+              "continuity_R": 0.07148275792282155,
+              "M2_hub": 0.9708678231216591,
+              "H3_mm": 141.83452091364418,
+              "H3_to_R0_mm": 24.894355107125175
+            }
+          },
+          "process_life_h": 114628.9,
+          "life_margin_h": 89628.9,
+          "continuity_life_h": 157382.5,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 744.3,
+            "stress_MPa": 243.9,
+            "threshold_metal_C": 771.543020755883,
+            "thermal_margin_K": 27.243020755883094,
+            "model_extrapolated": false
+          },
+          "life_ratio": 4.585156,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1051.0,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 569.69,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 687.6,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-15b394099656",
+          "sha256": "15b3940996562f5f686d535db0a59be1bafd9c3bed51ffab06d0f0e187768a25",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 34.86929300509748,
+          "steam": 6.895646475498628,
+          "saving": 122248.019707235,
+          "saved_12_usd_y": -252463.73840016677,
+          "width": 2.583,
+          "height": 1.441,
+          "gg_rpm": 17496.551748811813,
+          "pt_rpm": 14950.000000000002,
+          "air": 23.67478273941488,
+          "exhaust_kg_s": 23.643046342986352,
+          "exhaust_C": 355.83491138527563,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000069,
+          "worst_R": 0.030581329287166392,
+          "weakest_stage": "GG1",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.033386023514022756,
+              "continuity_R": 0.030581329287166392,
+              "M2_hub": 1.1991145209563128,
+              "H3_mm": 59.45965629184793,
+              "H3_to_R0_mm": 12.5248027047443
+            },
+            "PT1": {
+              "native_R": 0.2854540841184423,
+              "continuity_R": 0.28311811835565737,
+              "M2_hub": 0.8253012946345375,
+              "H3_mm": 95.68720362599639,
+              "H3_to_R0_mm": 117.12490310036414
+            },
+            "PT2": {
+              "native_R": 0.08898948836126219,
+              "continuity_R": 0.07564888753114762,
+              "M2_hub": 0.9487807808409774,
+              "H3_mm": 148.4563966419447,
+              "H3_to_R0_mm": 25.94836161930905
+            }
+          },
+          "process_life_h": 67256.6,
+          "life_margin_h": 42256.600000000006,
+          "continuity_life_h": 83228.6,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 748.3,
+            "stress_MPa": 253.9,
+            "threshold_metal_C": 766.0359573845727,
+            "thermal_margin_K": 17.73595738457277,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.6902640000000004,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1051.0,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.84,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 691.5,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": 0.030581329287166392
+    },
+    {
+      "label": "203-pi7.6754-u0.9588",
+      "id": "GG1-32aa3276e5d6",
+      "sha256": "32aa3276e5d66afb172c7d9ebc9a5a2d816546060ddcd1267e82652c3826706e",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.9588,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-32aa3276e5d6",
+          "sha256": "32aa3276e5d66afb172c7d9ebc9a5a2d816546060ddcd1267e82652c3826706e",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.98600715092283,
+          "steam": 6.494741748379164,
+          "saving": 150088.40548505748,
+          "saved_12_usd_y": -224623.35262234428,
+          "width": 2.564,
+          "height": 1.429,
+          "gg_rpm": 18097.506449855468,
+          "pt_rpm": 14950.0,
+          "air": 22.90172385355679,
+          "exhaust_kg_s": 22.871548079004025,
+          "exhaust_C": 351.7927198507663,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999901,
+          "worst_R": 0.01748002618303557,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.01748002618303557,
+              "continuity_R": 0.01748002618303557,
+              "M2_hub": 1.15015390257223,
+              "H3_mm": 67.78175254572095,
+              "H3_to_R0_mm": 6.727346210196814
+            },
+            "PT1": {
+              "native_R": 0.26823773195330336,
+              "continuity_R": 0.26823773195330336,
+              "M2_hub": 0.8506259488280139,
+              "H3_mm": 90.11157699825758,
+              "H3_to_R0_mm": 111.14000398588934
+            },
+            "PT2": {
+              "native_R": 0.06800016028707845,
+              "continuity_R": 0.06800016028707845,
+              "M2_hub": 0.9765210862005238,
+              "H3_mm": 140.81709626045605,
+              "H3_to_R0_mm": 23.56845551007422
+            }
+          },
+          "process_life_h": 84259.9,
+          "life_margin_h": 59259.899999999994,
+          "continuity_life_h": 116410.2,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 751.0,
+            "stress_MPa": 241.6,
+            "threshold_metal_C": 772.8357374409353,
+            "thermal_margin_K": 21.835737440935304,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.370396,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1050.4,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 577.38,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 694.8,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-32aa3276e5d6",
+          "sha256": "32aa3276e5d66afb172c7d9ebc9a5a2d816546060ddcd1267e82652c3826706e",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.34791783243292,
+          "steam": 6.743373621407236,
+          "saving": 136518.30917303916,
+          "saved_12_usd_y": -238193.4489343625,
+          "width": 2.581,
+          "height": 1.44,
+          "gg_rpm": 17886.716285119077,
+          "pt_rpm": 14950.0,
+          "air": 23.444685816793207,
+          "exhaust_kg_s": 23.412022108374405,
+          "exhaust_C": 353.9502712607649,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999994,
+          "worst_R": 0.01740161426946618,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.01740161426946618,
+              "continuity_R": 0.017659404099343523,
+              "M2_hub": 1.150315337783606,
+              "H3_mm": 68.46933096201698,
+              "H3_to_R0_mm": 6.877789947813559
+            },
+            "PT1": {
+              "native_R": 0.2811833965057827,
+              "continuity_R": 0.27839956981651337,
+              "M2_hub": 0.8374272037585442,
+              "H3_mm": 92.66753103982333,
+              "H3_to_R0_mm": 115.18537293280973
+            },
+            "PT2": {
+              "native_R": 0.08879440050354492,
+              "continuity_R": 0.07282681123950752,
+              "M2_hub": 0.9610353428317172,
+              "H3_mm": 144.90138577393014,
+              "H3_to_R0_mm": 25.045959378364735
+            }
+          },
+          "process_life_h": 67266.2,
+          "life_margin_h": 42266.2,
+          "continuity_life_h": 81955.1,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 753.4,
+            "stress_MPa": 244.3,
+            "threshold_metal_C": 771.319221274861,
+            "thermal_margin_K": 17.919221274861002,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.690648,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1050.4,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 582.51,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 697.3,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": 0.01740161426946618
+    },
+    {
+      "label": "203-pi8.1788-u0.9570",
+      "id": "GG1-adedcc128c37",
+      "sha256": "adedcc128c376bfa58c8a75282dc1457afc21327dff97b0d9b655096743e80bd",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.957,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-adedcc128c37",
+          "sha256": "adedcc128c376bfa58c8a75282dc1457afc21327dff97b0d9b655096743e80bd",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.09954698580385,
+          "steam": 6.445190952371055,
+          "saving": 151869.04157083796,
+          "saved_12_usd_y": -222842.7165365637,
+          "width": 2.538,
+          "height": 1.412,
+          "gg_rpm": 17982.981027511843,
+          "pt_rpm": 14950.0,
+          "air": 22.4553936108805,
+          "exhaust_kg_s": 22.430927245281513,
+          "exhaust_C": 353.4859899751883,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250008094,
+          "worst_R": 0.0047569318087017365,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.0047569318087017365,
+              "continuity_R": 0.0047569318087017365,
+              "M2_hub": 1.1939593902418562,
+              "H3_mm": 61.7231870866741,
+              "H3_to_R0_mm": 1.8641047031088334
+            },
+            "PT1": {
+              "native_R": 0.23952738389011508,
+              "continuity_R": 0.23952738389011508,
+              "M2_hub": 0.848482009596298,
+              "H3_mm": 93.12386861061964,
+              "H3_to_R0_mm": 97.42872913783782
+            },
+            "PT2": {
+              "native_R": 0.016742918361593695,
+              "continuity_R": 0.016742918361593695,
+              "M2_hub": 0.9860507071635206,
+              "H3_mm": 146.0053233174352,
+              "H3_to_R0_mm": 5.629739131014194
+            }
+          },
+          "process_life_h": 94577.2,
+          "life_margin_h": 69577.2,
+          "continuity_life_h": 126571.4,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 745.4,
+            "stress_MPa": 248.1,
+            "threshold_metal_C": 769.2079600081033,
+            "thermal_margin_K": 23.80796000810335,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.783088,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1055.8,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 569.85,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 689.5,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-adedcc128c37",
+          "sha256": "adedcc128c376bfa58c8a75282dc1457afc21327dff97b0d9b655096743e80bd",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.666533449646124,
+          "steam": 6.612058875481666,
+          "saving": 142787.80447783176,
+          "saved_12_usd_y": -231923.95362957008,
+          "width": 2.549,
+          "height": 1.42,
+          "gg_rpm": 17841.40089652948,
+          "pt_rpm": 14950.0,
+          "air": 22.813196451567098,
+          "exhaust_kg_s": 22.78715533995442,
+          "exhaust_C": 354.98747041907814,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250021546,
+          "worst_R": 0.004085328242809605,
+          "weakest_stage": "GG1",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.004709406239438274,
+              "continuity_R": 0.004085328242809605,
+              "M2_hub": 1.194064397074814,
+              "H3_mm": 62.454605572796744,
+              "H3_to_R0_mm": 1.612863288794876
+            },
+            "PT1": {
+              "native_R": 0.24693764125066942,
+              "continuity_R": 0.24545213126055576,
+              "M2_hub": 0.8396341370610102,
+              "H3_mm": 95.06277385400217,
+              "H3_to_R0_mm": 99.6268640410551
+            },
+            "PT2": {
+              "native_R": 0.028219506253289617,
+              "continuity_R": 0.019014984212662567,
+              "M2_hub": 0.9753865995118908,
+              "H3_mm": 148.87931132185471,
+              "H3_to_R0_mm": 6.354692568765252
+            }
+          },
+          "process_life_h": 77958.0,
+          "life_margin_h": 52958.0,
+          "continuity_life_h": 98126.9,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 747.1,
+            "stress_MPa": 251.2,
+            "threshold_metal_C": 767.5051278856894,
+            "thermal_margin_K": 20.405127885689353,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.11832,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1055.8,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.4,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 691.2,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": 0.004085328242809605
+    },
+    {
+      "label": "203-pi8.3701-u0.9865",
+      "id": "GG1-9fadfaea8933",
+      "sha256": "9fadfaea8933c18e9ad3f85ac00291ca0fd331a4c5d3f9f86a78257b53dfec60",
+      "parent": "KV-3:014:00909203",
+      "kUpt": 0.9865,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-9fadfaea8933",
+          "sha256": "9fadfaea8933c18e9ad3f85ac00291ca0fd331a4c5d3f9f86a78257b53dfec60",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 36.51612555162093,
+          "steam": 6.220540627364163,
+          "saving": 154046.20407924705,
+          "saved_12_usd_y": -220665.5540281546,
+          "width": 2.553,
+          "height": 1.43,
+          "gg_rpm": 18043.603592583193,
+          "pt_rpm": 14950.0,
+          "air": 21.798479618454614,
+          "exhaust_kg_s": 21.78030348579802,
+          "exhaust_C": 352.4950729382517,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249984711,
+          "worst_R": -0.002722699848678678,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.002722699848678678,
+              "continuity_R": -0.002722699848678678,
+              "M2_hub": 1.1859077780815446,
+              "H3_mm": 61.74603448594026,
+              "H3_to_R0_mm": -1.060539756222563
+            },
+            "PT1": {
+              "native_R": 0.3153590839254655,
+              "continuity_R": 0.3153590839254655,
+              "M2_hub": 0.8503924012583701,
+              "H3_mm": 80.16756318645089,
+              "H3_to_R0_mm": 140.53894780081288
+            },
+            "PT2": {
+              "native_R": 0.15356462498923584,
+              "continuity_R": 0.15356462498923584,
+              "M2_hub": 0.9673719241297655,
+              "H3_mm": 127.77061819719154,
+              "H3_to_R0_mm": 58.580396180436786
+            }
+          },
+          "process_life_h": 103040.2,
+          "life_margin_h": 78040.2,
+          "continuity_life_h": 141881.1,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 759.0,
+            "stress_MPa": 221.3,
+            "threshold_metal_C": 784.7067853990926,
+            "thermal_margin_K": 25.70678539909261,
+            "model_extrapolated": false
+          },
+          "life_ratio": 4.121608,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.83,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 699.7,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-9fadfaea8933",
+          "sha256": "9fadfaea8933c18e9ad3f85ac00291ca0fd331a4c5d3f9f86a78257b53dfec60",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.88928175672024,
+          "steam": 6.455635599997929,
+          "saving": 140921.6339888663,
+          "saved_12_usd_y": -233790.12411853543,
+          "width": 2.569,
+          "height": 1.44,
+          "gg_rpm": 17838.969978655048,
+          "pt_rpm": 14950.0,
+          "air": 22.301455560558253,
+          "exhaust_kg_s": 22.28112832187694,
+          "exhaust_C": 354.6859495330856,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999724,
+          "worst_R": -0.0027336400553861218,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": -0.0027336400553861218,
+              "continuity_R": -0.002397656526767822,
+              "M2_hub": 1.1859966301960199,
+              "H3_mm": 62.31094567182365,
+              "H3_to_R0_mm": -0.9448961405488441
+            },
+            "PT1": {
+              "native_R": 0.32802058506885234,
+              "continuity_R": 0.3260006894666896,
+              "M2_hub": 0.8374600566350651,
+              "H3_mm": 82.2136980057253,
+              "H3_to_R0_mm": 145.28697005501277
+            },
+            "PT2": {
+              "native_R": 0.1729993499006235,
+              "continuity_R": 0.16069956934666219,
+              "M2_hub": 0.951577972013722,
+              "H3_mm": 131.40470122002242,
+              "H3_to_R0_mm": 60.99187865631531
+            }
+          },
+          "process_life_h": 83126.7,
+          "life_margin_h": 58126.7,
+          "continuity_life_h": 102168.8,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 761.6,
+            "stress_MPa": 223.4,
+            "threshold_metal_C": 783.4381053431867,
+            "thermal_margin_K": 21.838105343186726,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.325068,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "tRh_1",
+          "continuity_L1": "tRh_1",
+          "passes": false,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1070.7,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 582.08,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 702.2,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": false,
+      "min_R": -0.0027336400553861218
+    },
+    {
+      "label": "max_gg_reaction-u0.9700-u0.9650",
+      "id": "GG1-012659d80533",
+      "sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.965,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-012659d80533",
+          "sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.8968910859564,
+          "steam": 6.364244489566085,
+          "saving": 132794.32615936585,
+          "saved_12_usd_y": -241917.43194803587,
+          "width": 2.461,
+          "height": 1.336,
+          "gg_rpm": 17178.979276263435,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.596698002108617,
+          "exhaust_kg_s": 22.5718755246543,
+          "exhaust_C": 350.6665388990068,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000046,
+          "worst_R": 0.03614177465027091,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03614177465027091,
+              "continuity_R": 0.03614177465027091,
+              "M2_hub": 1.1576481197304715,
+              "H3_mm": 61.74658675225343,
+              "H3_to_R0_mm": 15.03842139959543
+            },
+            "PT1": {
+              "native_R": 0.26298037690727494,
+              "continuity_R": 0.26298037690727494,
+              "M2_hub": 0.840020531813232,
+              "H3_mm": 92.19877783714024,
+              "H3_to_R0_mm": 109.1081189214735
+            },
+            "PT2": {
+              "native_R": 0.055536008090642075,
+              "continuity_R": 0.055536008090642075,
+              "M2_hub": 0.970309862592491,
+              "H3_mm": 144.10773597307204,
+              "H3_to_R0_mm": 19.184335564637443
+            }
+          },
+          "process_life_h": 76802.9,
+          "life_margin_h": 51802.899999999994,
+          "continuity_life_h": 103323.6,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 749.2,
+            "stress_MPa": 247.8,
+            "threshold_metal_C": 769.3736723692866,
+            "thermal_margin_K": 20.173672369286578,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.072116,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.39,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 692.3,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-012659d80533",
+          "sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.4874739527178,
+          "steam": 6.521484012348613,
+          "saving": 123907.34098181475,
+          "saved_12_usd_y": -250804.4171255871,
+          "width": 2.471,
+          "height": 1.342,
+          "gg_rpm": 17050.744903800824,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.937864296195634,
+          "exhaust_kg_s": 22.91154840257132,
+          "exhaust_C": 352.08987055552666,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880249999998,
+          "worst_R": 0.036049414856104245,
+          "weakest_stage": "GG1",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03609179337524682,
+              "continuity_R": 0.036049414856104245,
+              "M2_hub": 1.1577492978426556,
+              "H3_mm": 62.224077282222524,
+              "H3_to_R0_mm": 15.112223722420728
+            },
+            "PT1": {
+              "native_R": 0.27094479347741396,
+              "continuity_R": 0.26929352040477006,
+              "M2_hub": 0.8314494051757073,
+              "H3_mm": 93.87502694064372,
+              "H3_to_R0_mm": 111.59794824736429
+            },
+            "PT2": {
+              "native_R": 0.06835777427105638,
+              "continuity_R": 0.05841731649117288,
+              "M2_hub": 0.9601235502312851,
+              "H3_mm": 146.78733197171087,
+              "H3_to_R0_mm": 20.075698829184503
+            }
+          },
+          "process_life_h": 65743.9,
+          "life_margin_h": 40743.899999999994,
+          "continuity_life_h": 82260.3,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 750.8,
+            "stress_MPa": 250.0,
+            "threshold_metal_C": 768.1622389123045,
+            "thermal_margin_K": 17.36223891230452,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.629756,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.73,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 693.9,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": true,
+      "min_R": 0.036049414856104245
+    },
+    {
+      "label": "max_gg_reaction-u0.9700-u0.9750",
+      "id": "GG1-61d5ce5c673e",
+      "sha256": "61d5ce5c673ea77a91abe2ad8bac3e4b068ecf445ecf57e80e3375f732a1c31a",
+      "parent": "KV-3:014:00987079",
+      "kUpt": 0.975,
+      "source_ngg": 1,
+      "source_npt": 2,
+      "source_hard": [],
+      "models": {
+        "raw": {
+          "id": "GG1-61d5ce5c673e",
+          "sha256": "61d5ce5c673ea77a91abe2ad8bac3e4b068ecf445ecf57e80e3375f732a1c31a",
+          "model": "raw",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.894470289555805,
+          "steam": 6.365163796218264,
+          "saving": 132742.3867973401,
+          "saved_12_usd_y": -241969.37131006175,
+          "width": 2.461,
+          "height": 1.336,
+          "gg_rpm": 17178.22125760022,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.598692282712282,
+          "exhaust_kg_s": 22.573861076482423,
+          "exhaust_C": 350.674987665594,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000085,
+          "worst_R": 0.036141478747765854,
+          "weakest_stage": "GG1",
+          "weakest_reading": "native_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.036141478747765854,
+              "continuity_R": 0.036141478747765854,
+              "M2_hub": 1.1576487189743772,
+              "H3_mm": 61.74928114193981,
+              "H3_to_R0_mm": 15.038961386999116
+            },
+            "PT1": {
+              "native_R": 0.287276212747822,
+              "continuity_R": 0.287276212747822,
+              "M2_hub": 0.8320046207362796,
+              "H3_mm": 90.52084591902947,
+              "H3_to_R0_mm": 122.13508648809525
+            },
+            "PT2": {
+              "native_R": 0.09523526044334574,
+              "continuity_R": 0.09523526044334574,
+              "M2_hub": 0.9562272363064602,
+              "H3_mm": 141.52616123053159,
+              "H3_to_R0_mm": 33.966165646872824
+            }
+          },
+          "process_life_h": 76066.9,
+          "life_margin_h": 51066.899999999994,
+          "continuity_life_h": 102609.8,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 750.4,
+            "stress_MPa": 246.0,
+            "threshold_metal_C": 770.3714095094085,
+            "thermal_margin_K": 19.971409509408545,
+            "model_extrapolated": false
+          },
+          "life_ratio": 3.0426759999999997,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 573.41,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 692.3,
+              "lim": 850.5
+            }
+          }
+        },
+        "calibrated": {
+          "id": "GG1-61d5ce5c673e",
+          "sha256": "61d5ce5c673ea77a91abe2ad8bac3e4b068ecf445ecf57e80e3375f732a1c31a",
+          "model": "calibrated",
+          "terminal_MW": 5.6698,
+          "eff_el": 35.46336793587958,
+          "steam": 6.5308552421929535,
+          "saving": 123377.68592030313,
+          "saved_12_usd_y": -251334.0721870985,
+          "width": 2.472,
+          "height": 1.343,
+          "gg_rpm": 17043.19234740106,
+          "pt_rpm": 14950.000000000002,
+          "air": 22.95819826827291,
+          "exhaust_kg_s": 22.93179335517823,
+          "exhaust_C": 352.17335704378024,
+          "exhaust_target_kPa": 106.9688025,
+          "exhaust_L1_kPa": 106.96880250000058,
+          "worst_R": 0.03604647525898785,
+          "weakest_stage": "GG1",
+          "weakest_reading": "continuity_R",
+          "stages": {
+            "GG1": {
+              "native_R": 0.03608885435932396,
+              "continuity_R": 0.03604647525898785,
+              "M2_hub": 1.1577552446689399,
+              "H3_mm": 62.25134853245999,
+              "H3_to_R0_mm": 15.11768292094963
+            },
+            "PT1": {
+              "native_R": 0.29548087649605115,
+              "continuity_R": 0.29386629588169844,
+              "M2_hub": 0.8231858644750799,
+              "H3_mm": 92.24912957252766,
+              "H3_to_R0_mm": 124.80282455782694
+            },
+            "PT2": {
+              "native_R": 0.10816993738303826,
+              "continuity_R": 0.09857060062872725,
+              "M2_hub": 0.9457345913431062,
+              "H3_mm": 144.29733795231428,
+              "H3_to_R0_mm": 34.977065695310756
+            }
+          },
+          "process_life_h": 64612.4,
+          "life_margin_h": 39612.4,
+          "continuity_life_h": 80790.2,
+          "hottest_life_constraint": {
+            "station": "PT1",
+            "material": "K418",
+            "metal_C": 752.1,
+            "stress_MPa": 248.2,
+            "threshold_metal_C": 769.1527589937788,
+            "thermal_margin_K": 17.052758993778752,
+            "model_extrapolated": false
+          },
+          "life_ratio": 2.584496,
+          "hard_count": 38,
+          "hard": "pass",
+          "L1_count": 19,
+          "native_L1": "pass",
+          "continuity_L1": "pass",
+          "passes": true,
+          "temperature_rules": {
+            "T41_class": {
+              "val": 1054.2,
+              "lim": 1100.0
+            },
+            "recup_T": {
+              "val": 576.93,
+              "lim": 700.0
+            },
+            "pt_ngv_T2": {
+              "val": 694.0,
+              "lim": 850.5
+            }
+          }
+        }
+      },
+      "passes": true,
+      "min_R": 0.03604647525898785
+    }
+  ]
+}

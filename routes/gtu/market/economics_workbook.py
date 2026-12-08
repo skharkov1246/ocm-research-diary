@@ -1,6 +1,7 @@
 """Generate KV-3-site.xlsx: python3 routes/gtu/market/economics_workbook.py."""
 import argparse
 import csv
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -295,22 +296,18 @@ def build(path):
         steam.write("E6", 0, entry)
         rule(steam, "E6", "decimal", "between", 0, 8760)
         steam.merge_range("F6:J6", "Остальные часы работы относятся к обычному спросу. Мощность ГТУ одинакова в двух режимах.", note)
-        headings(steam, 7, ["Вариант КВ-3", "Ширина, м", "Весь запас ширины, мм",
+        steam_headers = ["Вариант КВ-3", "Ширина, м", "Весь запас ширины, мм",
                             "Боковой габарит", "Пар от выхлопа, т/ч",
                             "Пар от котла КВ-3, т/ч", "Экономия газа ГТУ, ГДж/ч",
                             "Добавочный газ котла к GS, ГДж/ч", "Экономия при обычном спросе, USD/год",
-                            "Экономия с учётом двух режимов, USD/год"])
+                            "Экономия с учётом двух режимов, USD/год"]
+        headings(steam, 7, steam_headers)
         valid = """IFERROR(AND(ISNUMBER($B$3),$B$3>=0,'Сценарий'!$B$10="Ввод принят"),FALSE)"""
         valid_second = f"""IFERROR(AND({valid},COUNT($B$6,$E$6)=2,$B$6>=0,$E$6>=0,$E$6<='Сценарий'!$B$6),FALSE)"""
-        for row_number, r in enumerate(rows, 8):
-            capacity = float(r["steam_capacity_t_h"])
-            fuel = float(r["turbine_fuel_saved_GJ_h"])
+        def write_steam_row(i, name, width, margin, fit, capacity, fuel):
             makeup = max(0, 8 - capacity)
             extra_gas = (makeup - max(0, 8 - reference_capacity)) * enthalpy / 1000 / boiler_eta
-            fit = "По 30 мм с боков" if int(r["side_WH30mm_pass"]) else (
-                "Внешний габарит" if int(r["side_WH_pass"]) else "Вне габарита")
-            i = row_number
-            steam.write_row(f"A{i}", [r["uid"], float(r["side_width_m"]), int(r["total_width_margin_mm"]), fit])
+            steam.write_row(f"A{i}", [name, width, margin, fit])
             steam.write_number(f"E{i}", capacity, rate)
             steam.write_number(f"G{i}", fuel, rate)
             for col, expr, cached, style in (
@@ -323,12 +320,34 @@ def build(path):
             annual = f"((G{i}-H{i})*('Сценарий'!$B$6-$E$6)+(G{i}-{high_gas})*$E$6)*'Сценарий'!$B$7"
             steam.write_formula(f"J{i}", f'=IF({valid_second},{annual},"Проверьте ввод")',
                                 value, (fuel-extra_gas)*hours*price)
+
+        for i, r in enumerate(rows, 8):
+            fit = "По 30 мм с боков" if int(r["side_WH30mm_pass"]) else (
+                "Внешний габарит" if int(r["side_WH_pass"]) else "Вне габарита")
+            write_steam_row(i, r["uid"], float(r["side_width_m"]), int(r["total_width_margin_mm"]), fit,
+                            float(r["steam_capacity_t_h"]), float(r["turbine_fuel_saved_GJ_h"]))
         end = 7 + len(rows)
         steam.autofilter(f"A7:J{end}")
+        candidate = json.loads(Path(__file__).with_name("gg_match_margin.json").read_text())["winner"]
+        models = candidate["models"]
+        banner(steam, end+2, 9, f'Доработанный КВ-3  /  {models["calibrated"]["id"]}', band)
+        steam.write_url("J4", f"internal:'Спрос на пар'!A{end+2}", link, "Новый вариант ↓")
+        steam.merge_range(f"A{end+3}:J{end+3}",
+                          "Две оценки одного проектного двигателя при согласованном давлении и мощности обоих валов. "
+                          "Диапазон показывает влияние модели потерь на расход газа. Результаты относятся к расчётной точке.", note)
+        steam.set_row(end+2, 33)
+        headings(steam, end+4, ["Модель потерь"] + steam_headers[1:])
+        for i, (model, label_text) in enumerate((("raw", "Исходные потери"),
+                                                  ("calibrated", "С калибровкой")), end+5):
+            case = models[model]
+            margin = round(1000 * (2.60 - case["width"]))
+            fit = "По 30 мм с боков" if margin >= 60 and case["height"] <= 3.2 else "Сверить габарит"
+            saving = power*(cases["taurus60_gs"]["fuel_gj_lhv_per_mwh_e"] - 360/case["eff_el"])
+            write_steam_row(i, label_text, case["width"], margin, fit, case["steam"], saving)
         steam.freeze_panes(7, 1)
         steam.repeat_rows(6, 6)
         steam.fit_to_pages(1, 0)
-        steam.print_area(f"A1:J{end}")
+        steam.print_area(f"A1:J{end+6}")
 
 
 if __name__ == "__main__":
