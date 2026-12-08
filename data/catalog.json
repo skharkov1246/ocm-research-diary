@@ -4,10 +4,10 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1132,
-    "total_bytes": 230964305,
-    "results_files": 242,
-    "results_with_script": 75,
+    "datasets": 1134,
+    "total_bytes": 230998327,
+    "results_files": 243,
+    "results_with_script": 76,
     "results_referenced_in_site": 22,
     "results_with_provenance_fields": 89,
     "by_track": {
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 810,
+      "не определён": 812,
       "прочее": 25
     }
   },
@@ -20344,6 +20344,46 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "07b61b6"
+    },
+    {
+      "path": "routes/gtu/market/economics_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 24814,
+      "referenced_in_site": false,
+      "produced_by": "routes/economics.py",
+      "shape": "объект",
+      "top_keys": [
+        "scope",
+        "reference_electric_mw",
+        "source_sha256",
+        "cases",
+        "assumptions",
+        "scenarios"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "e53d1a6"
+    },
+    {
+      "path": "routes/gtu/market/su2_midpoints_jobs.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 9208,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "input",
+        "defaults",
+        "jobs",
+        "plan_command",
+        "runtime_limits",
+        "rights_check_command"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "e53d1a6"
     },
     {
       "path": "routes/gtu/materials/materials_catalog.json",
