@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1136,
-    "total_bytes": 231127980,
+    "datasets": 1139,
+    "total_bytes": 231307879,
     "results_files": 243,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 814,
+      "не определён": 817,
       "прочее": 25
     }
   },
@@ -20364,6 +20364,56 @@
       "last_change": "2026-12-08",
       "last_author": "Stepan Kharkov",
       "last_commit": "76e34db"
+    },
+    {
+      "path": "routes/gtu/market/gg_match_margin.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 143850,
+      "referenced_in_site": false,
+      "produced_by": "routes/gg_match_margin.py",
+      "shape": "объект",
+      "top_keys": [
+        "case_count",
+        "unique_seed_count",
+        "duplicate_casings",
+        "pass_count",
+        "winner",
+        "cases"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "1589b87"
+    },
+    {
+      "path": "routes/gtu/market/gg_redesign_cycles.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 20800,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "selected",
+        "shared_trial_settings"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "1589b87"
+    },
+    {
+      "path": "routes/gtu/market/gg_redesign_genomes.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 15249,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "counts",
+        "selected"
+      ],
+      "last_change": "2026-12-08",
+      "last_author": "Stepan Kharkov",
+      "last_commit": "12f99fa"
     },
     {
       "path": "routes/gtu/market/k1_trade_evidence.json",
