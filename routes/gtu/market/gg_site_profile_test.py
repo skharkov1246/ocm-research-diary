@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from gg_site_profile import FIELDS, SOURCE, calculate
+from gg_site_profile import FIELDS, HERE, calculate
 
 
 def series(*rows):
@@ -12,18 +12,18 @@ def series(*rows):
 
 
 def test_hourly_savings_both_models_and_excluded_hours():
-    source = json.loads(SOURCE.read_bytes())["winner"]["models"]
+    source = json.loads((HERE / "gg_fixed_geometry.json").read_bytes())["local_section_match"]
     result = calculate(series("2026-01-01T00:00Z,nominal,8,6,9","2026-01-01T01:00Z,nominal,12,6,9",
                               "2026-01-01T03:00Z,offdesign,,,","2026-01-01T04:00Z,stopped,,,",
                               "2026-01-01T05:00Z,nominal,8,6,1.55"))
     assert (result["missing_hours_within_span"], result["offdesign_hours"], result["stopped_hours"]) == (1, 1, 1)
     assert result["common_comparable_hours"] == 2
-    for name, counts in (("calibrated", (3, 0)), ("raw", (2, 1))):
+    for name, counts in (("calibrated_design", (3, 0)), ("raw_fixed_power", (2, 1))):
         t = result["models"][name]
         assert (t["comparable_hours"], t["insufficient_boiler_hours"]) == counts
-        expected = ((counts[0]-1)*source[name]["saving"] + source[name]["saved_12_usd_y"])/6000
+        expected = ((counts[0]-1)*source[name]["station_fuel_saving_8_USD_y"] + source[name]["station_fuel_saving_12_USD_y"])/6000
         assert t["fuel_saved_USD_comparable_hours"] == pytest.approx(expected, abs=.0001)
-        common = (source[name]["saving"] + source[name]["saved_12_usd_y"]) / 6000
+        common = (source[name]["station_fuel_saving_8_USD_y"] + source[name]["station_fuel_saving_12_USD_y"]) / 6000
         assert t["fuel_saved_USD_common_hours"] == pytest.approx(common, abs=.0001)
 
 

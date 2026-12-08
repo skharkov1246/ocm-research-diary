@@ -143,15 +143,13 @@ def draw():
                            ["","т/ч","тыс. USD/год","тыс. USD/год","т/ч пара"]):
         doc.text(x,223,head,10.5,"Bold","#FFFFFF")
         doc.text(x,239,unit,9,"Sans","#FFFFFF")
-    winner = json.loads((HERE/"gg_match_margin.json").read_text())["winner"]["models"]
-    reference = steam["KV-3:001:00937349",8]
-    boiler_gj_t = float(reference["steam_enthalpy_rise_kJ_kg"]) / 1000 / .90
+    fixed = json.loads((HERE/"gg_fixed_geometry.json").read_text())
     comparison = []
-    for key, label in (("calibrated","С калибровкой"),("raw","Исходные потери")):
-        case = winner[key]
-        saved_fuel = 5.67 * (11.43 - 360/case["eff_el"])
-        parity = case["steam"] + saved_fuel / boiler_gj_t
-        comparison.append((label, case["steam"], case["saving"], case["saved_12_usd_y"], parity))
+    for key, label in (("calibrated_design","С калибровкой"),("raw_fixed_power","Исходные потери")):
+        case = fixed["local_section_match"][key]
+        low, high = case["station_fuel_saving_8_USD_y"], case["station_fuel_saving_12_USD_y"]
+        parity = 8 + 4*low/(low-high)
+        comparison.append((label, case["steam_capacity_t_h"], low, high, parity))
     uid = "KV-3:001:00937349"
     low, high = steam[uid,8], steam[uid,12]
     comparison.append((uid, float(low["steam_capacity_t_h"]), int(low["net_fuel_saved_USD_y"]),
@@ -161,10 +159,10 @@ def draw():
         for x,v in zip(xs,[label, num(capacity,2), format_saving(low_saving), format_saving(high_saving), num(parity,2)]):
             doc.text(x,y,v,12,"Bold")
         doc.line(42,y+12,800,y+12)
-    doc.para(44,394,f"В первых двух строках — один доработанный двигатель {winner['calibrated']['id']} "
-             "при двух моделях потерь. Последняя строка — исходный вариант с более горячим выхлопом. "
+    doc.para(44,394,f"В первых двух строках — один доработанный двигатель {fixed['id']} "
+             "при неизменных сечениях и двух моделях потерь. Последняя строка — исходный вариант с более горячим выхлопом. "
              "Плюс означает экономию топлива ГТУ и котла относительно GS при одинаковом отпуске.",745,11.3,17)
-    doc.para(44,462,"Для доработанной машины экономия исчезает при постоянном спросе 9,32–9,42 т/ч. При 12 т/ч "
+    doc.para(44,462,"Для доработанной машины экономия исчезает при постоянном спросе 9,32–9,33 т/ч. При 12 т/ч "
              "растут и затраты всех 82 исходных вариантов. Приняты давление 10,3 бар изб., питательная вода "
              "105 °C и температурный напор испарителя 15 K.",745,11.3,17,color=TEAL)
     doc.link(44,546,"Изменить спрос в Excel → лист «Спрос на пар»",BRANCH+"market/KV-3-site.xlsx")
@@ -188,7 +186,7 @@ def draw():
         doc.line(43,y+67,798,y+67)
     doc.rect(42,439,758,77,"#E6EFEB")
     doc.text(55,461,"Выбросы и условия допуска",12,"Bold",INK)
-    doc.para(55,481,"Для выбранного типа камеры расчёт при полной нагрузке даёт 317 ppmvd NOₓ при 15% O₂. Цель проекта — 9 ppmvd. Нужны предел из разрешения площадки и измерения камеры на природном газе в режимах КВ-3.",718,10.5,15)
+    doc.para(55,481,"Архивная оценка для выбранного типа камеры — 317 ppmvd NOₓ при 15% O₂, цель проекта — 9 ppmvd. На режиме КВ-3 исходным смесителям требуется около 60 кПа при доступных 37. До пилота нужны предел площадки, доработка камеры и измерения.",718,10.5,15)
     doc.link(44,546,"Исходные данные для проверки режима",BRANCH+"validation/plant_data_request.toml")
     doc.link(385,546,"Проверка доработанного варианта",BRANCH+"market/gg_match_margin.md")
     doc.end()

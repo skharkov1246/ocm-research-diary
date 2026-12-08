@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from economics import FLEET, ROOT
-from gg_pilot_economics import SOURCE, UID
+from gg_pilot_economics import UID
 
 HERE = Path(__file__).resolve().parent
 FIELDS = ("timestamp_utc", "regime", "steam_demand_t_h", "gas_USD_per_GJ_LHV", "available_boiler_t_h")
@@ -34,8 +34,8 @@ def reference():
 def calculate(stream, boiler_efficiency=.90):
     if not 0 < boiler_efficiency <= 1:
         raise ValueError("КПД котла должен быть больше нуля и не выше единицы")
-    winner = json.loads(SOURCE.read_bytes())["winner"]
-    if winner["id"] != UID:
+    design = json.loads((HERE / "gg_fixed_geometry.json").read_bytes())
+    if design["id"] != UID:
         raise ValueError("Идентификатор расчётного двигателя изменился")
     ref = reference()
     rows = csv.DictReader(stream)
@@ -43,14 +43,14 @@ def calculate(stream, boiler_efficiency=.90):
         raise ValueError("Столбцы файла должны совпадать с hourly_site_template.csv")
     cases = {}
     totals = {}
-    for name in ("calibrated", "raw"):
-        model = winner["models"][name]
-        cases[name] = (model["steam"], ref["power"] * 360 / model["eff_el"])
+    for name in ("calibrated_design", "raw_fixed_power"):
+        model = design["local_section_match"][name]
+        cases[name] = (model["steam_capacity_t_h"], ref["power"] * 360 / model["eff_el_pct"])
         totals[name] = dict(comparable_hours=0, insufficient_boiler_hours=0,
                             peak_required_boiler_t_h=0., max_steam_shortfall_t_h=0.,
                             fuel_saved_GJ_comparable_hours=0., fuel_saved_USD_comparable_hours=0.,
                             fuel_saved_USD_common_hours=0.)
-    result = dict(candidate=UID, nominal_terminal_MW=winner["models"]["calibrated"]["terminal_MW"], boiler_efficiency=boiler_efficiency,
+    result = dict(candidate=UID, nominal_terminal_MW=design["local_section_match"]["calibrated_design"]["P_el_MW"], boiler_efficiency=boiler_efficiency,
                   input_hours=0, nominal_hours=0, offdesign_hours=0, stopped_hours=0,
                   missing_hours_within_span=0, common_comparable_hours=0, models=totals)
     first = previous = None
