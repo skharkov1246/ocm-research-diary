@@ -1,0 +1,230 @@
+"""Generate KV-3-site.xlsx: python3 routes/gtu/market/economics_workbook.py."""
+import argparse
+from datetime import datetime
+from pathlib import Path
+
+import xlsxwriter
+
+from economics import FLEET, RECUP, SIMPLE, load_inputs
+
+
+KEYS = ("taurus60_gs", "kv3_recup_compact", "kv3_recup_side", "kv3_recup_heat", "kv3_simple")
+OUTPUT = Path(__file__).with_name("KV-3-site.xlsx")
+
+
+def build(path):
+    power, cases, hashes = load_inputs()
+    hours, price, boiler_eta = 6000, 6, 0.90
+    with xlsxwriter.Workbook(path) as book:
+        book.set_properties({"title": "КВ-3 | Расчёт газа и замещения тепла",
+                             "author": "КВ-3", "created": datetime(1980, 1, 1)})
+        scenario = book.add_worksheet("Сценарий")
+        site = book.add_worksheet("Данные площадки")
+        sources = book.add_worksheet("Источники")
+        base = {"font_name": "Calibri", "font_size": 11, "valign": "vcenter", "font_color": "#1E3445"}
+        def fmt(**kwargs):
+            return book.add_format(base | kwargs)
+        title = fmt(bold=True, font_size=20, font_color="white", bg_color="#12324B")
+        band = fmt(bold=True, font_size=13, font_color="white", bg_color="#13676B")
+        header = fmt(text_wrap=True, bold=True, font_color="#183C4F", bg_color="#DCEAEC", bottom=1,
+                     bottom_color="#7B9BA0")
+        label = fmt(text_wrap=True)
+        note = fmt(text_wrap=True, font_color="#495E6D", font_size=10)
+        num = fmt(num_format="#,##0.00;[Red](#,##0.00);0.00")
+        ratio = fmt(num_format="0.000%")
+        rate = fmt(num_format="0.000")
+        threshold_number = fmt(num_format="0.00000")
+        value = fmt(num_format="#,##0.00;[Red](#,##0.00);0.00", bold=True)
+        entry = fmt(num_format="#,##0.000", font_color="#004A91", bg_color="#E2F2FF", bottom=1,
+                    bottom_color="#70A4CD")
+        entry_percent = fmt(num_format="0.0%", font_color="#004A91", bg_color="#E2F2FF", bottom=1,
+                            bottom_color="#70A4CD")
+        entry_text = fmt(font_color="#004A91", bg_color="#E2F2FF", text_wrap=True, bottom=1,
+                         bottom_color="#70A4CD")
+        link = fmt(font_color="#005A89", underline=True)
+        for sheet in (scenario, site, sources):
+            sheet.hide_gridlines(2)
+            sheet.set_landscape()
+            sheet.set_paper(9)
+            sheet.fit_to_pages(1, 1)
+            sheet.set_margins(.35, .35, .4, .45)
+            sheet.set_default_row(23)
+        scenario.set_column("A:A", 27)
+        scenario.set_column("B:C", 17)
+        scenario.set_column("D:G", 22)
+        site.set_column("A:A", 34)
+        site.set_column("B:B", 33)
+        site.set_column("C:C", 24)
+        site.set_column("D:D", 77)
+        sources.set_column("A:A", 26)
+        sources.set_column("B:B", 33)
+        sources.set_column("C:F", 18)
+        sources.set_column("G:G", 55)
+
+        def banner(sheet, row, last, text, style):
+            sheet.merge_range(row-1, 0, row-1, last, text, style)
+            sheet.set_row(row-1, 38 if style == title else 26)
+
+        def headings(sheet, row, names):
+            sheet.write_row(row-1, 0, names, header)
+            sheet.set_row(row-1, 47)
+
+        def rule(ws, cell, kind, criteria, limit, maximum=None):
+            options = {"validate": kind, "criteria": criteria, "value": limit, "ignore_blank": False,
+                       "error_type": "stop", "error_title": "Проверьте значение",
+                       "error_message": "Введите число в допустимом диапазоне."}
+            if maximum is not None:
+                options.update({"minimum": limit, "maximum": maximum})
+                del options["value"]
+            ws.data_validation(cell, options)
+
+        banner(sources, 1, 6, "Источники и границы расчёта", title)
+        banner(sources, 3, 6, "Мощность в паспортной точке, МВт электрических", band)
+        sources.write("A4", power, num)
+        sources.merge_range("B4:G4", "Taurus 60 GS, полная нагрузка в условиях ISO, на клеммах генератора.", note)
+        headings(sources, 6, ["Вариант / UID", "Основание", "Электрический КПД",
+                              "Паспортный расход, ГДж/МВт·ч", "Модельная масса, т",
+                              "Потенциал выхлопа >120 °C, доля GS", "Файл проекта"])
+        for src_row, key in enumerate(KEYS, 7):
+            item = cases[key]
+            sources.write(f"A{src_row}", item["id"], label)
+            sources.write(f"B{src_row}", item["evidence"], label)
+            sources.write(f"C{src_row}", item["efficiency_pct_at_terminals"] / 100, ratio)
+            if key == "taurus60_gs":
+                sources.write(f"D{src_row}", item["fuel_gj_lhv_per_mwh_e"], rate)
+            if "model_mass_t" in item:
+                sources.write(f"E{src_row}", item["model_mass_t"], num)
+            if "exhaust_heat_above_120_c_relative_to_reference" in item:
+                sources.write(f"F{src_row}", item["exhaust_heat_above_120_c_relative_to_reference"], ratio)
+            sources.write(f"G{src_row}", item["source"], note)
+            sources.set_row(src_row-1, 36)
+        banner(sources, 13, 6, "Проверка происхождения исходных данных", band)
+        sources.write_url("A14", cases[KEYS[0]]["oem_heat_rate_citation"].split()[0],
+                          link, "Паспорт Taurus 60 GS (PDF)")
+        sources.merge_range("B14:G14", "11 430 кДж/кВт·ч = 11,430 ГДж/МВт·ч. В пересчёте на КПД округлённое паспортное значение равно 31,5%.", note)
+        for r, source in enumerate((FLEET, SIMPLE, RECUP), 15):
+            sources.merge_range(f"A{r}:C{r}", source, note)
+            sources.merge_range(f"D{r}:G{r}", f"SHA-256  {hashes[source]}", note)
+        sources.merge_range("A19:G19", "Мощность и удельный расход GS взяты из паспорта. Проектные КПД получены расчётом, фактические показатели двигателя и площадки требуют измерений.", note)
+        sources.merge_range("A20:G20", "Тепловой потенциал выхлопа — расчётное отношение к GS. Для отпуска полезного тепла нужны температуры, график потребителя и характеристики котла-утилизатора.", note)
+        sources.set_row(18, 30)
+        sources.set_row(19, 30)
+        sources.freeze_panes(6, 1)
+        sources.print_area("A1:G20")
+
+        banner(scenario, 1, 6, "КВ-3  /  Газ для генерации и замещения тепла", title)
+        scenario.merge_range("A2:G2", "Введите данные в голубые ячейки. Пример относится к одинаковой выработке на клеммах при полной нагрузке. Скобки обозначают перерасход относительно GS.", note)
+        scenario.set_row(1, 32)
+        headings(scenario, 4, ["Параметр", "Значение", "Единица", "Как использовать", "", "", ""])
+        scenario.merge_range("D4:G4", "Как использовать", header)
+        settings = [
+            (5, "Мощность по паспорту", "МВт эл.", "Одинаковая номинальная мощность для сравнения всех вариантов."),
+            (6, "Работа на полной нагрузке", "ч/год", "От 0 до 8760. В остальные часы установка остановлена."),
+            (7, "Цена газа с доставкой", "USD/ГДж LHV", "Одна цена газа для турбины и замещающего котла, база низшей теплоты сгорания (LHV)."),
+            (8, "КПД замещающего котла", "%, по LHV", "Больше 0%, максимум 100%. Исходное значение 90% — допущение для примера."),
+            (9, "Выработка за год", "МВт·ч эл./год", "Мощность на клеммах, умноженная на часы работы под полной нагрузкой."),
+            (10, "Проверка общих входов", "", "Нулевые часы или нулевая цена газа допустимы."),
+        ]
+        for r, name, unit, desc in settings:
+            scenario.write(f"A{r}", name, label)
+            scenario.write(f"C{r}", unit, label)
+            scenario.merge_range(f"D{r}:G{r}", desc, note)
+        scenario.write_formula("B5", "='Источники'!A4", num, power)
+        scenario.write("B6", hours, entry)
+        scenario.write("B7", price, entry)
+        scenario.write("B8", boiler_eta, entry_percent)
+        scenario.write_formula("B9", '=IF(B10="Ввод принят",B5*B6,"")', num, power*hours)
+        scenario.write_formula("B10", '=IF(IFERROR(AND(COUNT(B6:B8)=3,B6>=0,B6<=8760,B7>=0,B8>0,B8<=1),FALSE),"Ввод принят","Проверьте ввод")', label, "Ввод принят")
+        rule(scenario, "B6", "decimal", "between", 0, 8760)
+        rule(scenario, "B7", "decimal", ">=", 0)
+        scenario.data_validation("B8", {"validate": "custom", "value": "=AND(ISNUMBER(B8),B8>0,B8<=1)",
+                                        "ignore_blank": False, "error_type": "stop",
+                                        "error_message": "Введите КПД больше 0% и до 100%."})
+
+        banner(scenario, 12, 6, "Газ на производство одинакового количества электроэнергии", band)
+        headings(scenario, 13, ["Вариант / UID", "Электрический КПД", "ГДж газа / МВт·ч эл.",
+                                "Газ на выработку, ГДж/год", "Газ на выработку, USD/год",
+                                "Экономия газа к GS, ГДж/год", "Экономия на газе к GS, USD/год"])
+        banner(scenario, 20, 6, "С учётом замещения недоотпуска полезного тепла", band)
+        headings(scenario, 21, ["Вариант / UID", "Недоотпуск тепла, МВт тепл.",
+                                "Газ котла, ГДж/год", "Весь газ, ГДж/год", "Весь газ, USD/год",
+                                "Экономия к GS с котлом, USD/год", "Порог недоотпуска по газу, МВт тепл."])
+        for offset, key in enumerate(KEYS):
+            src, r, t = 7+offset, 14+offset, 22+offset
+            item = cases[key]
+            reference = key == "taurus60_gs"
+            efficiency, gas_rate = item["efficiency_pct_at_terminals"]/100, item["fuel_gj_lhv_per_mwh_e"]
+            reference_rate = cases[KEYS[0]]["fuel_gj_lhv_per_mwh_e"]
+            annual_gj = power*hours*gas_rate
+            avoided_gj = power*hours*(reference_rate-gas_rate)
+            def form(address, expr, cached, style=num):
+                scenario.write_formula(address, "=" + expr, style, cached)
+            def checked(col, row, expr, cached, style=num):
+                form(f"{col}{row}", f'IF($B$10="Ввод принят",{expr},"")', cached, style)
+
+            form(f"A{r}", f"'Источники'!A{src}", item["id"], label)
+            form(f"B{r}", f"'Источники'!C{src}", efficiency, ratio)
+            form(f"C{r}", f"'Источники'!D{src}" if reference else f"3.6/B{r}", gas_rate, rate)
+            checked("D", r, f"$B$9*C{r}", annual_gj)
+            checked("E", r, f"D{r}*$B$7", annual_gj*price)
+            checked("F", r, f"$D$14-D{r}", avoided_gj)
+            checked("G", r, f"F{r}*$B$7", avoided_gj*price, value)
+            form(f"A{t}", f"A{r}", item["id"], label)
+            if reference:
+                form(f"B{t}", "0", 0)
+            else:
+                scenario.write(f"B{t}", 0, entry)
+                rule(scenario, f"B{t}", "decimal", ">=", 0)
+            valid_heat = f'IFERROR(AND($B$10="Ввод принят",ISNUMBER(B{t}),B{t}>=0),FALSE)'
+            def thermal(col, expr, cached, style=num):
+                form(f"{col}{t}", f'IF({valid_heat},{expr},"Проверьте ввод")', cached, style)
+            thermal("C", f"B{t}*3.6*$B$6/$B$8", 0)
+            thermal("D", f"D{r}+C{t}", annual_gj)
+            thermal("E", f"D{t}*$B$7", annual_gj*price)
+            thermal("F", f"E$14-E{t}", avoided_gj*price, value)
+            threshold = power*(reference_rate-gas_rate)*boiler_eta/3.6
+            threshold_expr = f'IF(AND($B$6>0,$C$14>C{r}),$B$5*($C$14-C{r})*$B$8/3.6,"")'
+            checked("G", t, threshold_expr, threshold if threshold > 0 else "", threshold_number)
+
+        scenario.merge_range("A28:G28", "Недоотпуск — средняя потеря полезного тепла относительно GS в часы работы. Укажите её отдельно по каждой проектной конфигурации. По умолчанию 0 МВт соответствует электрогенерации без оплачиваемого тепла.", note)
+        scenario.merge_range("A29:G29", "Порог показывает, при каком недоотпуске замещающий газовый котёл поглощает всю экономию газа. Вне часов работы и при отсутствии исходной экономии порог не выводится.", note)
+        scenario.merge_range("A30:G30", "Сравнивается топливо при одном тарифе и равной полезной поставке. Капиталовложения, ремонт, простои, собственные нужды, пуски, частичная нагрузка и выручка требуют отдельного расчёта.", note)
+        for r in (28,29,30):
+            scenario.set_row(r-1, 33)
+        scenario.freeze_panes(4, 1)
+        scenario.print_area("A1:G30")
+
+        banner(site, 1, 3, "Данные площадки  /  Запрос владельцу", title)
+        site.merge_range("A2:D2", "Укажите источник, период и точку замера. Персональные и коммерческие поля заполняйте по необходимости. Числовые поля расчёта доступны по ссылкам ниже.", note)
+        headings(site, 4, ["Параметр", "Ответ владельца", "Единица", "Какой документ или измерение использовать"])
+        fields = [
+            ("Площадка / контакт", "", "Обозначение площадки и ответственного за расчёт."),
+            ("Установленная машина", "", "Производитель, модификация, компоновка, состояние."),
+            ("Режим работы", "ряд по часам", "Годовой ряд мощности на клеммах, часов пуска, полной и частичной нагрузки."),
+            ("Фактический расход газа", "ГДж LHV / МВт·ч эл.", "Синхронно измеренные подача газа, LHV и выработка. Укажите единицы, базу и даты."),
+            ("Условия площадки", "°C, кПа, м", "Температура воздуха, высота, потери давления во впуске и выхлопе."),
+            ("Утилизация тепла", "МВт тепл., °C", "Базовый полезный отпуск и температурный график по часам. Для каждого варианта — ожидаемый полезный отпуск на границе потребителя."),
+            ("Данные котла", "%, по LHV", "КПД замещающей котельной по данным испытаний с указанием режима."),
+            ("Тарифы и договор", "валюта / единица", "Переменная цена доставленного газа, пересчёт HHV/LHV, обязательные объёмы и тариф резервного топлива."),
+            ("Обслуживание и простои", "ч/год, USD/год", "Выполненные ремонты, длительность и стоимость простоев, гарантийные условия."),
+            ("Ввод и переоснащение", "USD, календарные дни", "Смета и план работ с границами поставки, требования к размещению и подключениям."),
+        ]
+        for r, (name, unit, desc) in enumerate(fields, 5):
+            site.write(f"A{r}", name, label)
+            site.write_blank(f"B{r}", None, entry_text)
+            site.write(f"C{r}", unit, note)
+            site.write(f"D{r}", desc, note)
+            site.set_row(r-1, 37)
+        banner(site, 16, 3, "Поля, которые изменяют расчёт", band)
+        for r, cell, name in [(17, "B6", "Полные часы"), (18, "B7", "Цена газа"),
+                              (19, "B8", "КПД котла"), (20, "B23", "Недоотпуск тепла по вариантам")]:
+            site.write_url(f"A{r}", f"internal:'Сценарий'!{cell}", link, name)
+            site.write(f"B{r}", f"Сценарий!{cell}", note)
+        site.freeze_panes(4, 1)
+        site.print_area("A1:D20")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=OUTPUT)
+    build(parser.parse_args().out)
