@@ -1,4 +1,6 @@
 """Reproduce one generator turbine stage on the a63a post-mixing conditions."""
+import argparse
+import csv
 import hashlib
 import json
 import math
@@ -18,11 +20,11 @@ UID = 'KV-3:001:00937349'
 ARCHIVE = GTU / 'process' / 'recup_dropin_KV-3_a63a.json'
 
 
-def stage_inputs():
-    row, = (r for r in json.loads(ARCHIVE.read_bytes())['rows'] if r['uid'] == UID)
+def stage_inputs(uid=UID):
+    row, = (r for r in json.loads(ARCHIVE.read_bytes())['rows'] if r['uid'] == uid)
     fs = track.FS()
     with recup_lane._state(), patch.object(fs, 'axial_stages', wraps=fs.axial_stages) as calls:
-        record = pe.evaluate(row['g'], recup_lane.KV, detail=True, uid=UID)
+        record = pe.evaluate(row['g'], recup_lane.KV, detail=True, uid=uid)
     if not (record['feasible'] and record['eff_el'] == row['eff_el'] and record['mass_t'] == row['mass_t']
             and record['life_hot_min_x2_h'] == row['life_x2_h']):
         raise ValueError('The selected archive record no longer reproduces')
@@ -52,7 +54,7 @@ def stage_inputs():
     mixing_temperature = eb.T_h((h_hot + mix_fraction * eb.h(mix_temperature, 0.0)) / second['mu'], b2)
     assert math.isclose(mixing_temperature, second['T01'], abs_tol=1.e-6)
     design = blocks['concept']['turbine']
-    return dict(uid=UID, archive_sha256=hashlib.sha256(ARCHIVE.read_bytes()).hexdigest(),
+    return dict(uid=uid, archive_sha256=hashlib.sha256(ARCHIVE.read_bytes()).hexdigest(),
                 stage=2, rotors=blocks['concept']['rotors'], nst=design['nt'], cooled=stage['cooled'],
                 mass_before_stage1_kg_s=kw['m'], added_after_stage1_kg_s=mix_fraction * kw['m'],
                 mix_air_K=mix_temperature, mu=second['mu'], b_before=b, b_after=b2,
@@ -63,8 +65,8 @@ def stage_inputs():
                 Trel2_blocks=second['T_rel_in'], M2_blocks=second['M2'], n_package=blocks['package']['n_pkg'])
 
 
-def evaluate():
-    x = stage_inputs()
+def evaluate(uid=UID):
+    x = stage_inputs(uid)
     result = ml.ax_turbine(x['T01'], x['p01'], x['b_after'], x['m'], x['U'], x['n'], x['w'], 1,
                            x['phi'], x['zn'], x['zt'])
     s, = result['stages']
@@ -98,5 +100,41 @@ def evaluate():
                 eta_p_reported=result['eta_p'], stage_result=physical_stage)
 
 
+def shortlist():
+    from fit_screen import screen
+
+    rows = []
+    for candidate in screen():
+        if not candidate['fuel_WH_heat90_pass']:
+            continue
+        result = evaluate(candidate['uid'])
+        inputs, stage = result['inputs'], result['stage_result']
+        rules = {rule['code']: rule for rule in result['level1_rules']}
+        mach, reaction = rules['tM2h_2'], rules['tRh_2']
+        rows.append(dict(uid=inputs['uid'], stage_mass_kg_s=round(inputs['m'], 5),
+                         inlet_T0_K=round(inputs['T01'], 3), inlet_p0_kPa=round(inputs['p01']/1000, 3),
+                         n_rpm=inputs['n'], M2_mean=round(stage['M2'], 5), M2_hub=round(stage['M2_hub'], 5),
+                         M2_hub_max=mach['lim'], reaction_mean=round(stage['reaction'], 5),
+                         reaction_hub=round(stage['reaction_hub'], 5), reaction_hub_min=reaction['lim'],
+                         both_hub_rules_pass=int(mach['ok'] and reaction['ok']),
+                         failed_level1_rules='|'.join(code for code, rule in rules.items() if not rule['ok']),
+                         H3_mm=round(1000*stage['H3'], 3), H3_blocks_mm=round(1000*inputs['H3_blocks'], 3),
+                         p03_kPa=round(result['p03_ml']/1000, 3), p03_blocks_kPa=round(result['p03_blocks']/1000, 3)))
+    if not rows:
+        raise ValueError('The commercial shortlist is empty')
+    return rows
+
+
 if __name__ == '__main__':
-    print(json.dumps(evaluate(), indent=2, ensure_ascii=False, allow_nan=False))
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--uid', default=UID, help='Full a63a UID for a single-stage JSON report')
+    group.add_argument('--shortlist', action='store_true', help='Write a CSV for the commercial shortlist')
+    options = parser.parse_args()
+    if options.shortlist:
+        rows = shortlist()
+        writer = csv.DictWriter(sys.stdout, fieldnames=rows[0], lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(rows)
+    else:
+        print(json.dumps(evaluate(options.uid), indent=2, ensure_ascii=False, allow_nan=False))
