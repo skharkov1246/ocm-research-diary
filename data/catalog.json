@@ -5,7 +5,7 @@
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
     "datasets": 1134,
-    "total_bytes": 230998327,
+    "total_bytes": 231005973,
     "results_files": 243,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20349,7 +20349,7 @@
       "path": "routes/gtu/market/economics_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
-      "bytes": 24814,
+      "bytes": 32460,
       "referenced_in_site": false,
       "produced_by": "routes/economics.py",
       "shape": "объект",
@@ -20363,7 +20363,7 @@
       ],
       "last_change": "2026-12-08",
       "last_author": "Stepan Kharkov",
-      "last_commit": "e53d1a6"
+      "last_commit": "76e34db"
     },
     {
       "path": "routes/gtu/market/su2_midpoints_jobs.json",
