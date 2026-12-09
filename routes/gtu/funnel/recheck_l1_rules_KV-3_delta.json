@@ -1,0 +1,327 @@
+{
+ "title": "Пересчёт правил прочности уровня 1 v3.5: что изменилось против прежнего пересчёта (набор v35)",
+ "date": "2026-12-09",
+ "new": {
+  "file": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
+  "sha256": "817dc11e1e45ba60dd5db1986d5459b66eda35ba3e8c2cedc817e7a8954f3c7a",
+  "calib": {
+   "on": true,
+   "C_te": 164.64,
+   "k_hub": 1.3516,
+   "k_hub_basis": "yr",
+   "k_hub_ys_T": "T1",
+   "hub_rule_on": true,
+   "n_wheels": 30,
+   "status": "предварительно, 30 колёс (16 вариантов; l3_v33, l3_v34_choke)",
+   "file": "routes/gtu/funnel/l1_calib_3d.json",
+   "sha256": "99b13e277437086186e50c1c9c5b4e99c3b880a16bda6647bdde462f992a42b2",
+   "all_wheels": {
+    "C_te": 254.88,
+    "k_hub": 1.4418
+   }
+  }
+ },
+ "prev": {
+  "label": "fdbd43c",
+  "sha256": "9cc5c4fa3272616e345121d667bc3485f250ac86de8fc3b06dad9e9435b96672",
+  "calib": {
+   "on": true,
+   "C_te": 163.27,
+   "k_hub": 1.1601,
+   "k_hub_basis": "yr",
+   "hub_rule_on": true,
+   "n_wheels": 16,
+   "status": "предварительно, 16 колёс (8 вариантов), до итогов v3.4 ef60",
+   "file": "routes/gtu/funnel/l1_calib_3d.json",
+   "sha256": "56ba2495cd90e1449ed0c7a00bfd6a42d0a3979498b3bca5f2a200b5c82fba29",
+   "all_wheels": {
+    "C_te": 250.28,
+    "k_hub": 1.4108
+   }
+  }
+ },
+ "how": "u = значение/предел правила колеса (yield_c: yr_L1·k_hub, te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не применялось (Al); остальные правила - только отказы (у прошедших значения в записи нет)",
+ "k_hub": {
+  "old": 1.1601,
+  "new": 1.3516
+ },
+ "C_te": {
+  "old": 163.27,
+  "new": 164.64
+ },
+ "groups": {
+  "top50": {
+   "n": 50,
+   "passed": {
+    "old": 0,
+    "new": 0
+   },
+   "reasons_variants": {
+    "T_cw": {
+     "old": 1,
+     "new": 1,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "U_comp": {
+     "old": 21,
+     "new": 21,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "blade_pt": {
+     "old": 20,
+     "new": 20,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "creep_bl": {
+     "old": 47,
+     "new": 47,
+     "only_old": 3,
+     "only_new": 1
+    },
+    "creep_pt": {
+     "old": 1,
+     "new": 1,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "te_c": {
+     "old": 20,
+     "new": 30,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "yield_c": {
+     "old": 31,
+     "new": 48,
+     "only_old": 0,
+     "only_new": 0
+    }
+   },
+   "comp_rules": {
+    "yield_c": {
+     "stricter": 70,
+     "softer": 15,
+     "same": 0,
+     "first_checked": 14,
+     "no_longer_checked": 0,
+     "fail_old": 34,
+     "fail_new": 82,
+     "pass_to_fail": 48,
+     "fail_to_pass": 0
+    },
+    "te_c": {
+     "stricter": 85,
+     "softer": 0,
+     "same": 0,
+     "first_checked": 14,
+     "no_longer_checked": 0,
+     "fail_old": 28,
+     "fail_new": 40,
+     "pass_to_fail": 12,
+     "fail_to_pass": 0
+    }
+   },
+   "other_rules": {
+    "T_cw": {
+     "fail_old": 1,
+     "fail_new": 1,
+     "gained": 0,
+     "lost": 0
+    },
+    "U_comp": {
+     "fail_old": 32,
+     "fail_new": 32,
+     "gained": 0,
+     "lost": 0
+    },
+    "blade_pt": {
+     "fail_old": 20,
+     "fail_new": 20,
+     "gained": 0,
+     "lost": 0
+    },
+    "creep_bl": {
+     "fail_old": 47,
+     "fail_new": 47,
+     "gained": 0,
+     "lost": 0
+    },
+    "creep_pt": {
+     "fail_old": 1,
+     "fail_new": 1,
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "l3_v33": {
+   "n": 8,
+   "passed": {
+    "old": 0,
+    "new": 0
+   },
+   "reasons_variants": {
+    "U_comp": {
+     "old": 3,
+     "new": 3,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "blade_pt": {
+     "old": 2,
+     "new": 2,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "creep_bl": {
+     "old": 8,
+     "new": 8,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "te_c": {
+     "old": 4,
+     "new": 6,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "yield_c": {
+     "old": 5,
+     "new": 8,
+     "only_old": 0,
+     "only_new": 0
+    }
+   },
+   "comp_rules": {
+    "yield_c": {
+     "stricter": 12,
+     "softer": 2,
+     "same": 0,
+     "first_checked": 2,
+     "no_longer_checked": 0,
+     "fail_old": 6,
+     "fail_new": 15,
+     "pass_to_fail": 9,
+     "fail_to_pass": 0
+    },
+    "te_c": {
+     "stricter": 14,
+     "softer": 0,
+     "same": 0,
+     "first_checked": 2,
+     "no_longer_checked": 0,
+     "fail_old": 6,
+     "fail_new": 9,
+     "pass_to_fail": 3,
+     "fail_to_pass": 0
+    }
+   },
+   "other_rules": {
+    "U_comp": {
+     "fail_old": 5,
+     "fail_new": 5,
+     "gained": 0,
+     "lost": 0
+    },
+    "blade_pt": {
+     "fail_old": 2,
+     "fail_new": 2,
+     "gained": 0,
+     "lost": 0
+    },
+    "creep_bl": {
+     "fail_old": 8,
+     "fail_new": 8,
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "l3_v34": {
+   "n": 8,
+   "passed": {
+    "old": 0,
+    "new": 0
+   },
+   "reasons_variants": {
+    "U_comp": {
+     "old": 4,
+     "new": 4,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "blade_pt": {
+     "old": 2,
+     "new": 2,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "creep_bl": {
+     "old": 8,
+     "new": 8,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "te_c": {
+     "old": 5,
+     "new": 7,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "yield_c": {
+     "old": 5,
+     "new": 8,
+     "only_old": 0,
+     "only_new": 0
+    }
+   },
+   "comp_rules": {
+    "yield_c": {
+     "stricter": 12,
+     "softer": 2,
+     "same": 0,
+     "first_checked": 2,
+     "no_longer_checked": 0,
+     "fail_old": 6,
+     "fail_new": 15,
+     "pass_to_fail": 9,
+     "fail_to_pass": 0
+    },
+    "te_c": {
+     "stricter": 14,
+     "softer": 0,
+     "same": 0,
+     "first_checked": 2,
+     "no_longer_checked": 0,
+     "fail_old": 8,
+     "fail_new": 11,
+     "pass_to_fail": 3,
+     "fail_to_pass": 0
+    }
+   },
+   "other_rules": {
+    "U_comp": {
+     "fail_old": 6,
+     "fail_new": 6,
+     "gained": 0,
+     "lost": 0
+    },
+    "blade_pt": {
+     "fail_old": 2,
+     "fail_new": 2,
+     "gained": 0,
+     "lost": 0
+    },
+    "creep_bl": {
+     "fail_old": 8,
+     "fail_new": 8,
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  }
+ }
+}

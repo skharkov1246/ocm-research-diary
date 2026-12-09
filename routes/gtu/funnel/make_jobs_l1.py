@@ -56,7 +56,7 @@ PROFILES["v35"] = dict(file="jobs_l1_v35.json", input=f"{REL}/l0_aws_v3d/funnel_
                        fea_file="jobs_l1_v35_fea.json",
                        why="уровень 1 v3.5 (07.12.2026): отбор уровня 0 v3d KV-3 N = 200 000 (jobs_l0_v3d_kv3.json, merge_l0 --target 4000) "
                            "с переоптимизацией по правилам прочности v3.5 (funnel_l1.STRENGTH_V35: strength_l1_3d, калибровка "
-                           "l1_calib_3d.json - решение D2; n_cool = 1 - решение D1, класс K2 - только если допустимых KV-3 не будет); "
+                           "l1_calib_3d.json - решения D2, D3; n_cool = 1 - решение D1, класс K2 - только если допустимых KV-3 не будет); "
                            "4 старта (DE 25 поколений + доводка COBYLA 200); сходимость - первые 640 вариантов с 8 стартами (l1-starts2x)")
 L0_V3D_MAKE = "python3 routes/gtu/funnel/make_jobs_l0.py --v3d"
 RESCORE_V2 = (f"python3 {REL}/merge_l1.py --rescore --kv KV-3 --m 3983 --shards 40 --in routes/gtu/platform/aws/runs/<run_id_l1_full_v2> "
@@ -242,7 +242,7 @@ def write_v3(plan_out):
 
 def v35_ready(P=None):
     """готовность сборки L1 v3.5: (ok, причины). Нужны вход - отбор уровня 0 v3d на текущем коде уровня 0 - и калибровка 3D правил
-    v3.5 (l1_calib_3d.json, k_hub в базе запасов) при funnel_l1.STRENGTH_V35"""
+    v3.5 (l1_calib_3d.json, k_hub в базе запасов при σ0,2(T1) - решения D2, D3) при funnel_l1.STRENGTH_V35"""
     import funnel_l1 as L1
     import strength_l1_3d as S3
     P = P or PROFILES["v35"]
@@ -257,8 +257,9 @@ def v35_ready(P=None):
     if not cal:
         why.append(f"нет калибровки 3D ({os.path.relpath(S3.CALIB_FILE, REPO)}): правила текучести ступицы и корня кромки были бы "
                    "выключены - python3 routes/gtu/funnel/calib_l1_from_3d.py")
-    elif cal.get("k_hub_basis") != S3.HUB_BASIS:
-        why.append(f"калибровка k_hub в базе {cal.get('k_hub_basis')!r}, правило - в базе {S3.HUB_BASIS!r}: пересобрать calib_l1_from_3d.py")
+    elif not S3.hub_basis_ok(cal):
+        why.append(f"калибровка k_hub в базе {cal.get('k_hub_basis')!r} при σ0,2({cal.get('k_hub_ys_T')}), правило - в базе "
+                   f"{S3.HUB_BASIS!r} при σ0,2({S3.HUB_YS_T}) (решения D2, D3): пересобрать calib_l1_from_3d.py")
     return not why, why
 
 

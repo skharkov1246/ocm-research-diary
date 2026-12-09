@@ -9,15 +9,22 @@
   * record - как записано в итоге L1 v3 (strength записи: запасы, отношения, ресурс);
   * v2 - действующий код до v3.5 (CREEP_PER_STAGE: K_T, по ступеням, охлаждение n_cool; колесо «Ni» 8000; СТ - K418 8000,
     разгон по худшей по ползучести ступени);
-  * v35 - правила v3.5 (strength_l1_3d: правки B, C, D; калибровка C - l1_calib_3d.json: верхняя оценка без колёс с пометками
-    артефакта 3D, k_hub в базе запасов - решение D2; без файла - правила C выключены);
+  * v35 - правила v3.5 (strength_l1_3d: правки B, C, D; калибровка C - l1_calib_3d.json: верхняя оценка без колёс с исключающими
+    пометками артефакта 3D, k_hub в базе запасов при σ0,2(T1) - решения D2, D3; Al - σ0,2 materials3d.AL; без файла - правила C
+    выключены);
     v35_no_calib - то же без правил калибровки (вклад B + D + плотности колёс);
-    v35_all - справочно: v3.5 с калибровкой по всем колёсам, с пометками (l1_calib_3d.json reference.all_wheels) - чувствительность
-    к исключению артефактов;
+    v35_all - справочно: v3.5 с калибровкой по всем колёсам, с пометками, без поправки Ламе (l1_calib_3d.json reference.all_wheels) -
+    чувствительность к исключению артефактов;
 и пределы колёс компрессора каталога v2.1 (funnel_space.check: U_comp, T_cw - действующие make_model), добавленные к v2 и v35.
 Диски (disc_t, disc_pt) и радиальная турбина (burst_t, creep_t) v3.5 не меняет - берутся из записи.
 
+Сравнение с прежним пересчётом (--prev <файл прежнего recheck_l1_rules_KV-3.json>): какие правила у каких вариантов стали строже
+или мягче (по коэффициенту использования u = значение/предел колёс компрессора yield_c, te_c), сколько отказов прибавилось и ушло
+по каждому семейству правил -> recheck_l1_rules_KV-3_delta.json.
+
   python3 routes/gtu/funnel/recheck_l1_rules.py          # -> routes/gtu/funnel/recheck_l1_rules_KV-3.json
+  git show <коммит>:routes/gtu/funnel/recheck_l1_rules_KV-3.json > /tmp/prev.json
+  python3 routes/gtu/funnel/recheck_l1_rules.py --prev /tmp/prev.json --prev-label <коммит>   # + ..._delta.json
 """
 import argparse
 import collections
@@ -40,6 +47,7 @@ import strength_l1_3d as S3      # noqa: E402
 TOP50 = "routes/gtu/funnel/aws/l1_v3/funnel_l1_top50_KV-3_m3900.json"
 CASES = (("l3_v33", "routes/gtu/fea_mass/fea3d_cases_l3_v33.json"), ("l3_v34", "routes/gtu/fea_mass/fea3d_cases_l3_v34_choke.json"))
 OUT = "routes/gtu/funnel/recheck_l1_rules_KV-3.json"
+DELTA_OUT = "routes/gtu/funnel/recheck_l1_rules_KV-3_delta.json"
 T_TI_MAX = 427.0                 # как funnel_l1.T_TI_MAX (без импорта funnel_l1 - он тянет оптимизатор)
 RHO_V2 = {"Ti64": 4430.0, "Al": 2800.0, "Ni": 8000.0}     # funnel_l1.strength v2: плотность колеса компрессора по «материалу ступени»
 SETS = ("record", "v2", "v35_no_calib", "v35", "v35_all")
@@ -106,9 +114,10 @@ def comp_v35(v, wl, calib):
     solid = c.get("rotor_join") in ("заодно", "сварка")
     for i, mat, U2, D2, b2, beta, T1, T2, basis in wl:
         w, Rw = S3.wheel_rules(i, mat, c["mat_tw"], U2, D2, b2, beta, T1, T2, solid, calib, t_ti_max=T_TI_MAX)
-        rec.append(dict(stage=i + 1, mat=mat, alloy=w["alloy"], rho=w["rho"], U2=U2, b2_D2=b2 / D2, beta2b=beta, geometry=basis,
-                        vm_MPa=w["vm_MPa"], burst_margin_120=w.get("burst_margin_120"), ys_mean_MPa=w.get("ys_mean_MPa"),
-                        ys_T2_MPa=w.get("ys_T2_MPa"), yield_ratio=w.get("yield_ratio"), sigma_te_MPa=w.get("sigma_te_MPa"),
+        rec.append(dict(stage=i + 1, mat=mat, alloy=w["alloy"], group=w.get("group"), rho=w["rho"], U2=U2, b2_D2=b2 / D2, beta2b=beta,
+                        geometry=basis, vm_MPa=w["vm_MPa"], burst_margin_120=w.get("burst_margin_120"), T_hub_C=w.get("T_hub_C"),
+                        ys_hub_MPa=w.get("ys_hub_MPa"), ys_T2_MPa=w.get("ys_T2_MPa"), yield_ratio=w.get("yield_ratio"),
+                        sigma_te_MPa=w.get("sigma_te_MPa"),
                         te_ratio=w.get("te_ratio"), note=w.get("rules_note") or (w["calib"] if isinstance(w["calib"], str) else None)))
         out += Rw
     return out, rec
@@ -311,10 +320,93 @@ def summarize(rows):
     return out
 
 
+# =========================================================================== сравнение с прежним пересчётом
+COMP_RULES = ("yield_c", "te_c")       # правила колёс компрессора, у которых в детали записи есть значение и у прошедших
+
+
+def _util(rec, family, k_hub):
+    """коэффициент использования правила колеса u = значение/предел (u <= 1 - проходит): yield_c - yr_L1·k_hub, te_c - σ_te/σ0,2(T2);
+    None - правило к колесу не применялось (нет σ0,2 сплава или калибровки)"""
+    if family == "yield_c":
+        return rec["yield_ratio"] * k_hub if rec.get("yield_ratio") is not None and k_hub and rec.get("note") is None else None
+    return rec.get("te_ratio")
+
+
+def delta(old, new, tol=1e-6):
+    """прежний и новый пересчёт (документы recheck_l1_rules_KV-3.json) -> что изменилось в наборе v35: прошли (было/стало),
+    семейства причин (вариантов было/стало), по каждому правилу колеса (yield_c, te_c; вариант × ступень) - строже / мягче / так же /
+    впервые проверено / больше не проверяется и переходы «прошло -> отказ», «отказ -> прошло»; по остальным правилам - отказы
+    прибавились / ушли (их значения у прошедших в записи нет)"""
+    kh = {d: (doc.get("calib") or {}).get("k_hub") if (doc.get("calib") or {}).get("hub_rule_on") else None for d, doc in
+          (("old", old), ("new", new))}
+    out = dict(k_hub=kh, C_te={d: (doc.get("calib") or {}).get("C_te") for d, doc in (("old", old), ("new", new))},
+               groups={})
+    for g, rows in new["groups"].items():
+        prev = {r["key"]: r for r in (old.get("groups") or {}).get(g) or []}
+        st = {f: collections.Counter() for f in COMP_RULES}
+        fam_old, fam_new, gained, lost = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
+        p_old = p_new = 0
+        for r in rows:
+            o = prev.get(r["key"])
+            if o is None:
+                continue
+            p_old += bool(o["rules"]["v35"]["passed"])
+            p_new += bool(r["rules"]["v35"]["passed"])
+            fo = {f["code"] for f in o["rules"]["v35"]["failed"]}
+            fn = {f["code"] for f in r["rules"]["v35"]["failed"]}
+            for c in fo | fn:
+                fam = _family(c)
+                if fam in COMP_RULES:
+                    continue
+                fam_old[fam] += c in fo
+                fam_new[fam] += c in fn
+                gained[fam] += c in fn and c not in fo
+                lost[fam] += c in fo and c not in fn
+            wo = {w["stage"]: w for w in (o.get("detail") or {}).get("comp_v35") or []}
+            for w in (r.get("detail") or {}).get("comp_v35") or []:
+                v = wo.get(w["stage"])
+                for fam in COMP_RULES:
+                    code = f"{fam}{w['stage']}"
+                    uo = _util(v, fam, kh["old"]) if v else None
+                    un = _util(w, fam, kh["new"])
+                    c = st[fam]
+                    if uo is None and un is None:
+                        continue
+                    if uo is None:
+                        c["first_checked"] += 1
+                    elif un is None:
+                        c["no_longer_checked"] += 1
+                    elif un > uo * (1 + tol):
+                        c["stricter"] += 1
+                    elif un < uo * (1 - tol):
+                        c["softer"] += 1
+                    else:
+                        c["same"] += 1
+                    was_fail, now_fail = code in fo, code in fn
+                    c["fail_old"] += was_fail
+                    c["fail_new"] += now_fail
+                    c["pass_to_fail"] += now_fail and not was_fail
+                    c["fail_to_pass"] += was_fail and not now_fail
+        so = (old.get("summary") or {}).get(g, {}).get("v35", {}).get("reasons", {})
+        sn = (new.get("summary") or {}).get(g, {}).get("v35", {}).get("reasons", {})
+        out["groups"][g] = dict(
+            n=len(rows), passed=dict(old=p_old, new=p_new),
+            reasons_variants={f: dict(old=(so.get(f) or {}).get("variants", 0), new=(sn.get(f) or {}).get("variants", 0),
+                                      only_old=(so.get(f) or {}).get("only_reason", 0), only_new=(sn.get(f) or {}).get("only_reason", 0))
+                              for f in sorted(set(so) | set(sn))},
+            comp_rules={f: {k: int(st[f].get(k, 0)) for k in ("stricter", "softer", "same", "first_checked", "no_longer_checked",
+                                                                "fail_old", "fail_new", "pass_to_fail", "fail_to_pass")} for f in COMP_RULES},
+            other_rules={f: dict(fail_old=fam_old[f], fail_new=fam_new[f], gained=gained[f], lost=lost[f]) for f in sorted(fam_old | fam_new)})
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--no-calib", action="store_true", help="без l1_calib_3d.json (правила C выключены и в наборе v35)")
+    ap.add_argument("--prev", default=None, help="прежний recheck_l1_rules_KV-3.json - сравнение (строже / мягче) в --delta-out")
+    ap.add_argument("--prev-label", default=None, help="метка прежнего пересчёта (коммит)")
+    ap.add_argument("--delta-out", default=DELTA_OUT)
     a = ap.parse_args(argv)
     calib = None if a.no_calib else S3.load_calib()
     calib_all = all_wheels_calib(calib)
@@ -348,8 +440,8 @@ def main(argv=None):
                          v2="действующий код до v3.5 (CREEP_PER_STAGE, K_T, «Ni» 8000, СТ K418) + пределы колёс v2.1 (U_comp, T_cw)",
                          v35_no_calib="v3.5 без правил калибровки 3D (B + D + плотность и сплав колёс как 3D) + пределы v2.1",
                          v35="v3.5 полностью (B + C + D, калибровка l1_calib_3d.json) + пределы v2.1",
-                         v35_all=("справочно: v3.5 с калибровкой по всем колёсам 3D, с пометками артефакта (l1_calib_3d.json "
-                                  "reference.all_wheels) - чувствительность к исключению артефактов")),
+                         v35_all=("справочно: v3.5 с калибровкой по всем колёсам 3D, с пометками артефакта, без поправки Ламе "
+                                  "(l1_calib_3d.json reference.all_wheels) - чувствительность к исключению артефактов")),
                calib=dict(S3.calib_brief(calib), sha256=_sha(cf) if os.path.isfile(cf) and calib else None,
                           all_wheels=dict(C_te=calib_all["C_te"], k_hub=calib_all["k_hub"]) if calib_all else None),
                summary=summary, groups=out_rows, sources=sources,
@@ -358,12 +450,30 @@ def main(argv=None):
                         "диски и радиальная турбина - из записи (v3.5 их не меняет; диск СТ считан при прежней худшей ступени)",
                         "ступени осевого компрессора (ОЦ) - U_comp не проверяется: в записи нет одномерной модели осевой ступени",
                         "калибровка C - предварительная (статус - calib.status); k_hub и C_te - верхняя оценка по колёсам 3D без "
-                        "пометок артефакта (k_hub - в базе запасов yr_3D/yr_L1); v35_all - по всем колёсам, справочно",
-                        "σ0,2 никелевых колёс - оценка σ0,2(20)·σв(T)/σв(20) по IN-713C; Ti64 - деформируемый (литого в данных нет)"])
+                        "исключающих пометок артефакта (k_hub - в базе запасов yr_3D/yr_L1 при σ0,2(T1), у цельных колёс - с поправкой "
+                        "Ламе на ложное отверстие); v35_all - по всем колёсам без поправок, справочно",
+                        "σ0,2 никелевых колёс - оценка σ0,2(20)·σв(T)/σв(20) по IN-713C; Ti64 - деформируемый (литого в данных нет); Al - "
+                        "таблица materials3d.AL (2618-T61 по памяти справочника, не проверено, оценка)"])
     path = os.path.join(REPO, a.out) if not os.path.isabs(a.out) else a.out
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, ensure_ascii=False, indent=1)
         fh.write("\n")
+    if a.prev:
+        old = json.load(open(a.prev, encoding="utf-8"))
+        dd = dict(title="Пересчёт правил прочности уровня 1 v3.5: что изменилось против прежнего пересчёта (набор v35)",
+                  date=doc["date"], new=dict(file=_rel(path), sha256=_sha(path), calib=doc["calib"]),
+                  prev=dict(label=a.prev_label, sha256=_sha(a.prev), calib=old.get("calib")),
+                  how=("u = значение/предел правила колеса (yield_c: yr_L1·k_hub, te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, "
+                       "вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не "
+                       "применялось (Al); остальные правила - только отказы (у прошедших значения в записи нет)"),
+                  **delta(old, doc))
+        dpath = os.path.join(REPO, a.delta_out) if not os.path.isabs(a.delta_out) else a.delta_out
+        with open(dpath, "w", encoding="utf-8") as fh:
+            json.dump(dd, fh, ensure_ascii=False, indent=1)
+            fh.write("\n")
+        for g, x in dd["groups"].items():
+            print(g, "v35 прошли", x["passed"], {f: {k: v for k, v in c.items() if v} for f, c in x["comp_rules"].items()})
+        print("->", _rel(dpath))
     for g, s in summary.items():
         print(g, " ".join(f"{k}: {v['passed']}/{v['n']}" for k, v in s.items()))
         for k in ("v2", "v35"):

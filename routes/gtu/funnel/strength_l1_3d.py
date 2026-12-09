@@ -8,16 +8,22 @@
   * Колёса компрессора (правка C): плотность и свойства - реального сплава колеса, как 3D (parts3d.comp_parts + materials3d.for_part):
     «Ni» -> сплав турбины mat_tw, плотность make_model.MAT (CM247LC 8500 вместо 8000 «Ni»); Ti64 и Al - как прежде.
     σ0,2(T): Ti64 - таблица materials.json; никелевые - σ0,2(20)·σв(T)/σв(20) по таблицам IN-713C, как materials3d.Material.ys
-    (оценка: при нагреве данных σ0,2 нет); Al - данных в materials.json нет, правила текучести не применяются.
-    Правило текучести ступицы (жёсткое, решение D2 07.12.2026): yr_L1 = σ_L1/σ0,2(T_ср) <= 1/k_hub (σ_L1 - Мизес примера
-    disk_results.json в масштабе ρU², как strength_l1.wheel; T_ср = (T1 + T2)/2). Правило и калибровка - в ОДНОЙ базе, базе
-    отношения запасов (HUB_BASIS = "yr"): k_hub = наибольшее k_yr = yr_3D/yr_L1 по колёсам 3D без пометок артефакта, где
-    yr_3D = σ_3D/σ0,2(T у пика) (post3d yield_ratio_avg), а yr_L1 считает hub_yield_L1 - та же функция, что у правила. Тогда
-    yr_L1·k_hub - это предсказание yr_3D, и на колесе оценки правило даёт ровно yr_3D <= 1. Отношение напряжений σ_3D/σ_L1 (так
-    k_hub калибровался до D2) с этим правилом несогласовано: пик 3D у расточки при T входа, а σ0,2 правила - при T_ср; k_L1/k_yr =
-    σ0,2(T у пика)/σ0,2(T_ср) - у холодной расточки множитель по напряжениям строже 3D (bfd5: 0,98-1,17, l1_calib_3d.json
-    spread.k_L1_over_k_yr). Калибровка в другой базе (k_hub_basis не "yr" или нет поля) правило
-    текучести ступицы выключает с пометкой в записи колеса.
+    (оценка: при нагреве данных σ0,2 нет); Al - таблица AL_YS = materials3d.AL["ys_MPa"] (2618-T61 по памяти справочника, НЕ
+    ПРОВЕРЕНО, оценка; тест сверяет числа с materials3d), за краем таблицы - крайнее значение, как 3D. До 09.12.2026 у Al σ0,2 не
+    было, и правила текучести ступицы и корня кромки к Al-колёсам не применялись - это была дыра (оба Al-колеса L3 v3.3 в 3D -
+    отказ).
+    Правило текучести ступицы (жёсткое, решение D2 07.12.2026): yr_L1 = σ_L1/σ0,2(T1) <= 1/k_hub (σ_L1 - Мизес примера
+    disk_results.json в масштабе ρU², как strength_l1.wheel; T1 - температура входа колеса). Правило и калибровка - в ОДНОЙ базе,
+    базе отношения запасов (HUB_BASIS = "yr"), и при одной температуре σ0,2 (HUB_YS_T = "T1"): k_hub = наибольшее k_yr =
+    yr_3D/yr_L1 по колёсам 3D без исключающих пометок (calib_l1_from_3d.ARTIFACTS), где yr_3D = σ_3D/σ0,2(T у пика) (post3d
+    yield_ratio_avg, у цельных колёс - с поправкой Ламе на ложное отверстие), а yr_L1 считает hub_yield_L1 - та же функция, что у
+    правила. Тогда yr_L1·k_hub - предсказание yr_3D, и на колесе оценки правило даёт ровно yr_3D <= 1.
+    Почему T1, а не T_ср (решение D3 09.12.2026, принято как рекомендованное): пик 3D ступицы у расточки у всех колёс 3D v3.3 и
+    v3.4 (кроме пиков на ободе, их калибровка исключает) лежит при T входа (расхождение до 0,4 °C). При σ0,2(T_ср)
+    k_yr = k_L1·σ0,2(T_ср)/σ0,2(T1) несёт температурный множитель сплава: у Ti64 σ0,2 круто падает с температурой (множитель
+    0,86-0,88), у никеля почти нет (около 0,98) - k_hub по Ti64 переносился на никель мягче 3D на 12-13 % (проверка 09.12).
+    При σ0,2(T1) k_yr ≈ k_L1 (отношение напряжений; l1_calib_3d.json by_group.*.k_L1_over_k_yr) и переносится между сплавами. Калибровка в другой базе или при другой
+    температуре (k_hub_basis не "yr", k_hub_ys_T не "T1" или нет поля) правило текучести ступицы выключает с пометкой в записи.
     Правило изгиба корня выходной кромки: σ_te = C_te·ρU2²·(b2/D2)²·sin β2л <= σ0,2(T2) (пик 3D у корня кромки - при T выхода).
     k_hub и C_te НЕ зашиты: l1_calib_3d.json (calib_l1_from_3d.py по итогам 3D); файла нет - эти два правила выключены, в записи
     колеса пометка «калибровки 3D нет».
@@ -49,6 +55,12 @@ NO_CALIB = "калибровки 3D нет (l1_calib_3d.json) - правила �
 TAPER_POS = (0.0, 0.5, 1.0)       # относительное положение ступеней frame3 (первая, вторая, последняя из трёх)
 WHEEL_RHO_FALLBACK = 8000.0       # «Ni» без плотности сплава турбины в make_model.MAT (gtu_explore.finalize) - как прежний уровень 1
 HUB_BASIS = "yr"                  # база k_hub: отношение запасов yr_3D/yr_L1 (калибровка) против yr_L1 <= 1/k_hub (правило yield_cN)
+HUB_YS_T = "T1"                   # σ0,2 ступицы - при T входа колеса (решение D3 09.12.2026): там пик 3D у всех колёс; поле k_hub_ys_T
+# σ0,2(T) алюминиевого колеса, °C -> МПа: те же числа, что fea_mass/materials3d.AL["ys_MPa"] (3D; test_l1_v35 сверяет) - НЕ ПРОВЕРЕНО
+AL_YS = ((20.0, 340.0), (150.0, 310.0), (200.0, 250.0))
+GROUPS = {"ti64": "Ti64", "in713c": "Ni", "al": "Al"}    # группа сплава колеса (ключ данных -> группа калибровки)
+AL_YS_BASIS = ("σ0,2(T) - таблица fea_mass/materials3d.AL (2618-T61 по памяти справочника; не проверено, оценка; литой сплав "
+               "слабее)")
 
 
 # =========================================================================== калибровка по 3D
@@ -71,11 +83,17 @@ def load_calib(path=None):
     return dict(d) if d is not None else None
 
 
+def hub_basis_ok(calib):
+    """калибровка k_hub - в базе правила yield_cN: отношение запасов (HUB_BASIS) и σ0,2 при той же температуре (HUB_YS_T)"""
+    return bool(calib) and calib.get("k_hub_basis") == HUB_BASIS and calib.get("k_hub_ys_T") == HUB_YS_T
+
+
 def calib_brief(calib):
     if not calib:
         return dict(on=False, note=NO_CALIB)
     return dict(on=True, C_te=calib["C_te"], k_hub=calib["k_hub"], k_hub_basis=calib.get("k_hub_basis"),
-                hub_rule_on=calib.get("k_hub_basis") == HUB_BASIS, n_wheels=calib.get("n_wheels"), status=calib.get("status"),
+                k_hub_ys_T=calib.get("k_hub_ys_T"), hub_rule_on=hub_basis_ok(calib), n_wheels=calib.get("n_wheels"),
+                status=calib.get("status"),
                 file=os.path.relpath(CALIB_FILE, os.path.dirname(os.path.dirname(os.path.dirname(HERE)))))
 
 
@@ -160,11 +178,12 @@ def axial_rules(per, mat, role, n_cool=0, rule=None):
 # =========================================================================== колёса компрессора
 def wheel_alloy(mat, mat_tw):
     """сплав, плотность и ключ данных колеса компрессора - как 3D: parts3d.comp_parts (alloy = mat_tw у «Ni») и
-    materials3d.for_part (плотность make_model.MAT, свойства Ti64 - materials.json, никелевые - таблицы IN-713C)"""
+    materials3d.for_part (плотность make_model.MAT, свойства Ti64 - materials.json, никелевые - таблицы IN-713C, Al - таблица
+    materials3d.AL)"""
     if mat in ("Ti64", "ti64"):
         return "Ti64", float(ST._data()["mats"]["ti64"]["density"]), "ti64"
     if mat in ("Al", "al"):
-        return "Al", float(MK.MAT["Al"]["rho"]), None
+        return "Al", float(MK.MAT["Al"]["rho"]), "al"
     alloy = mat_tw if mat == "Ni" else mat
     m = MK.MAT.get(alloy) or {}
     if m.get("ceramic") or alloy in ("Si3N4", "CMC") or m.get("rho") is None:
@@ -174,27 +193,32 @@ def wheel_alloy(mat, mat_tw):
 
 def ys_wheel(key, T_C):
     """σ0,2(T), МПа, и основание: Ti64 - таблица materials.json; никелевые - σ0,2(20)·σв(T)/σв(20) IN-713C (как materials3d,
-    оценка); иначе None"""
+    оценка); Al - таблица AL_YS (= materials3d.AL, не проверено, оценка; за краем таблицы - крайнее значение, как 3D); иначе None"""
     if key == "ti64":
         return ST._ys("ti64", T_C)[0], "таблица materials.json[ti64]"
     if key == "in713c":
         m = ST._data()["mats"]["in713c"]
         ys20, uts20 = float(m["ys_MPa"][0][1]), float(m["uts_MPa"][0][1])
         return ys20 * ST._uts("in713c", T_C)[0] / uts20, "σ0,2(20 °C)·σв(T)/σв(20 °C) по таблицам IN-713C (оценка, как materials3d)"
-    return None, "нет σ0,2 в materials.json"
+    if key == "al":
+        ys, _ = ST._interp(AL_YS, T_C)
+        hot = T_C > AL_YS[-1][0]
+        return ys, AL_YS_BASIS + (f"; {T_C:.0f} °C выше края таблицы {AL_YS[-1][0]:.0f} °C - крайнее значение" if hot else "")
+    return None, "нет σ0,2 сплава"
 
 
 def hub_yield_L1(mat, mat_tw, U2, T1_C, T2_C, solid):
     """запас по текучести ступицы уровня 1 - ОДНА функция для правила yield_cN (wheel_rules) и калибровки k_hub (calib_l1_from_3d):
-    сплав и плотность как 3D (wheel_alloy), σ_L1 - strength_l1.wheel, σ0,2 при T_ср = (T1 + T2)/2 (ys_wheel); yr_L1 = σ_L1/σ0,2(T_ср)
-    или None (нет σ0,2 сплава). Возврат: dict(w - запись strength_l1.wheel, alloy, rho, key, T_mean_C, sigma_L1_MPa, ys_mean_MPa,
-    ys_basis, yr_L1)"""
+    сплав и плотность как 3D (wheel_alloy), σ_L1 - strength_l1.wheel (запас разрушения - при T_ср, как прежде), σ0,2 - при T1,
+    температуре входа колеса (HUB_YS_T, решение D3: там пик 3D ступицы); yr_L1 = σ_L1/σ0,2(T1) или None (нет σ0,2 сплава).
+    Возврат: dict(w - запись strength_l1.wheel, alloy, rho, key, group, T_mean_C, T_hub_C, sigma_L1_MPa, ys_hub_MPa, ys_basis,
+    yr_L1)"""
     alloy, rho, key = wheel_alloy(mat, mat_tw)
     Tm = 0.5 * (T1_C + T2_C)
     w = ST.wheel("comp", mat if mat != "Ni" else alloy, rho, U2, Tm, solid=solid)
-    ys_m, ysb = ys_wheel(key, Tm)
-    return dict(w=w, alloy=alloy, rho=rho, key=key, T_mean_C=Tm, sigma_L1_MPa=w["vm_MPa"], ys_mean_MPa=ys_m, ys_basis=ysb,
-                yr_L1=w["vm_MPa"] / ys_m if ys_m else None)
+    ys_h, ysb = ys_wheel(key, T1_C)
+    return dict(w=w, alloy=alloy, rho=rho, key=key, group=GROUPS.get(key), T_mean_C=Tm, T_hub_C=T1_C, sigma_L1_MPa=w["vm_MPa"],
+                ys_hub_MPa=ys_h, ys_basis=ysb, yr_L1=w["vm_MPa"] / ys_h if ys_h else None)
 
 
 def sigma_te(C_te, rho, U2, b2, D2, beta2b_deg):
@@ -216,30 +240,30 @@ def wheel_rules(k, mat, mat_tw, U2, D2, b2, beta2b_deg, T1_C, T2_C, solid, calib
                       f"запас по разрушающей частоте колеса компрессора при 120 % (подобие disk.py, k = 1; {alloy} ρ {rho:.0f})"))
     if mat == "Ti64" and t_ti_max is not None:
         R.append(rule(f"T_ti{k + 1}", T2_C <= t_ti_max, T2_C, t_ti_max, "Ti-6Al-4V за колесом: предел данных materials.json"))
-    ys_m, ysb = hy["ys_mean_MPa"], hy["ys_basis"]
+    ys_h, ysb = hy["ys_hub_MPa"], hy["ys_basis"]
     ys_2, _ = ys_wheel(key, T2_C)
-    w.update(ys_mean_MPa=ys_m, ys_T2_MPa=ys_2, ys_basis=ysb)
-    if ys_m is not None:
+    w.update(ys_hub_MPa=ys_h, T_hub_C=T1_C, ys_T2_MPa=ys_2, ys_basis=ysb, group=hy["group"])
+    if ys_h is not None:
         w["yield_ratio"] = hy["yr_L1"]
     if not calib:
         w["calib"] = NO_CALIB
         return w, R
-    basis = calib.get("k_hub_basis")
-    w["calib"] = dict(C_te=calib["C_te"], k_hub=calib["k_hub"], k_hub_basis=basis, status=calib.get("status"))
-    if ys_m is None:
+    basis, ys_T = calib.get("k_hub_basis"), calib.get("k_hub_ys_T")
+    w["calib"] = dict(C_te=calib["C_te"], k_hub=calib["k_hub"], k_hub_basis=basis, k_hub_ys_T=ys_T, status=calib.get("status"))
+    if ys_h is None:
         w["rules_note"] = f"{alloy}: {ysb} - правила текучести ступицы и корня выходной кромки не применяются"
         return w, R
     kh, C = float(calib["k_hub"]), float(calib["C_te"])
     s_te = sigma_te(C, rho, U2, b2, D2, beta2b_deg)
     w.update(sigma_te_MPa=s_te, te_ratio=s_te / ys_2)
-    if basis == HUB_BASIS:
+    if hub_basis_ok(calib):
         w["hub_ratio_3d"] = w["yield_ratio"] * kh                # предсказание yr_3D = σ_3D/σ0,2(T у пика)
         R.append(rule(f"yield_c{k + 1}", w["yield_ratio"] <= 1.0 / kh, w["yield_ratio"], 1.0 / kh,
-                      f"текучесть ступицы колеса компрессора: yr_L1 = σ_L1/σ0,2(T_ср) <= 1/k_hub, k_hub {kh:.4f} - отношение "
-                      f"запасов yr_3D/yr_L1 (l1_calib_3d.json, {calib.get('status', '')}); {ysb}"))
+                      f"текучесть ступицы колеса компрессора: yr_L1 = σ_L1/σ0,2(T1) <= 1/k_hub, k_hub {kh:.4f} - отношение "
+                      f"запасов yr_3D/yr_L1 при σ0,2(T1) (l1_calib_3d.json, {calib.get('status', '')}); {ysb}"))
     else:
-        w["rules_note"] = (f"k_hub в базе {basis!r}, а правило текучести ступицы сравнивает запасы (база {HUB_BASIS!r}) - правило "
-                           "выключено до калибровки в базе запасов (calib_l1_from_3d.py)")
+        w["rules_note"] = (f"k_hub в базе {basis!r} при σ0,2({ys_T}), а правило текучести ступицы сравнивает запасы (база "
+                           f"{HUB_BASIS!r}) при σ0,2({HUB_YS_T}) - правило выключено до калибровки в этой базе (calib_l1_from_3d.py)")
     R.append(rule(f"te_c{k + 1}", s_te <= ys_2, s_te, ys_2,
                   f"изгиб корня выходной кромки: C_te·ρU2²·(b2/D2)²·sin β2л <= σ0,2(T2), МПа; C_te {C:.1f} (l1_calib_3d.json, "
                   f"{calib.get('status', '')}); b2/D2 {b2 / D2:.4f}, β2л {abs(beta2b_deg):.1f}°"))
