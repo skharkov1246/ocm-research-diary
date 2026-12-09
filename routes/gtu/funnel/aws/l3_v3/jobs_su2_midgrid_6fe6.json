@@ -1,0 +1,138 @@
+{
+ "_comment": "Плотная сетка промежуточных давлений для диагностики расхода пробы 6fe6: 9 точек на одной машине (63 MPI-процесса). Основа и постановка - routes/gtu/market/su2_midpoints_jobs.json; генератор - routes/gtu/funnel/make_jobs_su2_midgrid.py. Автозапуска нет.",
+ "input": {
+  "source_commit": "a6fd3585a08623c7da382735188e4970a5dd0873",
+  "source_jobs": "routes/gtu/funnel/jobs_l3_v3_probe.json",
+  "solver_commit": "7048fd35f56d4bf52e586429d6746a36a10255f8",
+  "criteria_version": "v3.2",
+  "points": [
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.12,
+    "np": 7,
+    "iter_cap": 15000,
+    "time_limit_s": 7560,
+    "mesh_nodes": 181814,
+    "out_dir": "r01_j131_c1_p112"
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.14,
+    "np": 7,
+    "iter_cap": 15000,
+    "time_limit_s": 7560,
+    "mesh_nodes": 181814,
+    "out_dir": "r01_j131_c1_p114"
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.15,
+    "np": 7,
+    "iter_cap": 15000,
+    "time_limit_s": 7560,
+    "mesh_nodes": 181814,
+    "out_dir": "r01_j131_c1_p115",
+    "p_base_target_Pa": 358320.664245395,
+    "strategy_sha256": "515f735653e949c15b868dd2bd7b619707b2010ff4dc8fa37f408deaa0522ec5",
+    "mesh_md5": "e4d700322a118447a18d86ed8bba7040"
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.16,
+    "np": 7,
+    "iter_cap": 15000,
+    "time_limit_s": 7560,
+    "mesh_nodes": 181814,
+    "out_dir": "r01_j131_c1_p116"
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.18,
+    "np": 7,
+    "iter_cap": 15000,
+    "time_limit_s": 7560,
+    "mesh_nodes": 181814,
+    "out_dir": "r01_j131_c1_p118"
+   },
+   {
+    "stage": "r25_j1018_c1",
+    "pfrac": 1.02,
+    "np": 7,
+    "iter_cap": 15000,
+    "time_limit_s": 6900,
+    "mesh_nodes": 164028,
+    "out_dir": "r25_j1018_c1_p102"
+   },
+   {
+    "stage": "r25_j1018_c1",
+    "pfrac": 1.04,
+    "np": 7,
+    "iter_cap": 15000,
+    "time_limit_s": 6900,
+    "mesh_nodes": 164028,
+    "out_dir": "r25_j1018_c1_p104"
+   },
+   {
+    "stage": "r25_j1018_c1",
+    "pfrac": 1.05,
+    "np": 7,
+    "iter_cap": 15000,
+    "time_limit_s": 6900,
+    "mesh_nodes": 164028,
+    "out_dir": "r25_j1018_c1_p105",
+    "p_base_target_Pa": 365345.0968905657,
+    "strategy_sha256": "2dc1ddddeb49180c943340ee8700067687b092f913db968d2915b4b5719b4355",
+    "mesh_md5": "ffe2986ce2036fbec294aa82d2373512"
+   },
+   {
+    "stage": "r25_j1018_c1",
+    "pfrac": 1.08,
+    "np": 7,
+    "iter_cap": 15000,
+    "time_limit_s": 6900,
+    "mesh_nodes": 164028,
+    "out_dir": "r25_j1018_c1_p108"
+   }
+  ],
+  "fingerprints_note": "mesh_md5 и strategy_sha256 - только у двух точек основы (локальная подготовка); у остальных сетка того же колеса, число узлов проверяется блоком итога",
+  "base_jobs": "routes/gtu/market/su2_midpoints_jobs.json"
+ },
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [],
+  "image": "al2023",
+  "container": "ubuntu:24.04",
+  "container_setup": [
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+   "git -c safe.directory=\"$PWD\" fetch --quiet --no-tags --depth=1 origin a6fd3585a08623c7da382735188e4970a5dd0873 && git -c safe.directory=\"$PWD\" -c advice.detachedHead=false checkout --quiet --detach a6fd3585a08623c7da382735188e4970a5dd0873 && test \"$(git -c safe.directory=\"$PWD\" rev-parse HEAD)\" = a6fd3585a08623c7da382735188e4970a5dd0873",
+   "printf '%s  %s\\n' 7972859f2e9dd26caadb0c47541a9b6e541df76b3a3974c1e5ea4644c98ed1fa routes/gtu/platform/su2/l3_line.py 488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be routes/gtu/platform/su2/factorial_su2.py fd23deb47abb0cafb1aeb42bd458638af2b8251d7bac80921b18ee7724a6d470 routes/gtu/platform/su2/criteria_v3.py 8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee routes/gtu/platform/su2/sweep_ramp.py eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba routes/gtu/platform/su2/run_case.py d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077 routes/gtu/platform/su2/char_points.py 92ae0f4567ad64ed185053af4a1ca6de1a46b2bb1da1980e377ec85b8ea44a0b routes/gtu/platform/su2/impeller_passage.cfg.tpl 51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986 routes/gtu/platform/geom/impeller.py 52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79 routes/gtu/platform/geom/bl_build.py 94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc routes/gtu/platform/geom/bl_inflate.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 routes/gtu/platform/su2/su2_v3_verdict.json b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или задания в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_l23.py'; exit 1; }",
+   "python3 -m venv /opt/venv",
+   "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+   "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+   "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+   "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+   "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+  ],
+  "disk_gb": 80
+ },
+ "jobs": [
+  {
+   "name": "su2-l3-midgrid-6fe6",
+   "max_min": 180,
+   "command": "set -eu\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nexport OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1\nW=/tmp/gtu_midgrid\nmkdir -p \"$W\"\nmkdir -p \"$GTU_OUT/r01_j131_c1_p112\"\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r01_j131_c1 --pfracs 1.12 --np 7 --time-limit 7560 --job-max-min 180 --su2-src /opt/SU2-src --work \"$W/r01_j131_c1_p112\" --out \"$GTU_OUT/r01_j131_c1_p112\" > \"$GTU_OUT/r01_j131_c1_p112\"/pack.out 2>&1 &\npid_0=$!\nmkdir -p \"$GTU_OUT/r01_j131_c1_p114\"\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r01_j131_c1 --pfracs 1.14 --np 7 --time-limit 7560 --job-max-min 180 --su2-src /opt/SU2-src --work \"$W/r01_j131_c1_p114\" --out \"$GTU_OUT/r01_j131_c1_p114\" > \"$GTU_OUT/r01_j131_c1_p114\"/pack.out 2>&1 &\npid_1=$!\nmkdir -p \"$GTU_OUT/r01_j131_c1_p115\"\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r01_j131_c1 --pfracs 1.15 --np 7 --time-limit 7560 --job-max-min 180 --su2-src /opt/SU2-src --work \"$W/r01_j131_c1_p115\" --out \"$GTU_OUT/r01_j131_c1_p115\" > \"$GTU_OUT/r01_j131_c1_p115\"/pack.out 2>&1 &\npid_2=$!\nmkdir -p \"$GTU_OUT/r01_j131_c1_p116\"\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r01_j131_c1 --pfracs 1.16 --np 7 --time-limit 7560 --job-max-min 180 --su2-src /opt/SU2-src --work \"$W/r01_j131_c1_p116\" --out \"$GTU_OUT/r01_j131_c1_p116\" > \"$GTU_OUT/r01_j131_c1_p116\"/pack.out 2>&1 &\npid_3=$!\nmkdir -p \"$GTU_OUT/r01_j131_c1_p118\"\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r01_j131_c1 --pfracs 1.18 --np 7 --time-limit 7560 --job-max-min 180 --su2-src /opt/SU2-src --work \"$W/r01_j131_c1_p118\" --out \"$GTU_OUT/r01_j131_c1_p118\" > \"$GTU_OUT/r01_j131_c1_p118\"/pack.out 2>&1 &\npid_4=$!\nmkdir -p \"$GTU_OUT/r25_j1018_c1_p102\"\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r25_j1018_c1 --pfracs 1.02 --np 7 --time-limit 6900 --job-max-min 180 --su2-src /opt/SU2-src --work \"$W/r25_j1018_c1_p102\" --out \"$GTU_OUT/r25_j1018_c1_p102\" > \"$GTU_OUT/r25_j1018_c1_p102\"/pack.out 2>&1 &\npid_5=$!\nmkdir -p \"$GTU_OUT/r25_j1018_c1_p104\"\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r25_j1018_c1 --pfracs 1.04 --np 7 --time-limit 6900 --job-max-min 180 --su2-src /opt/SU2-src --work \"$W/r25_j1018_c1_p104\" --out \"$GTU_OUT/r25_j1018_c1_p104\" > \"$GTU_OUT/r25_j1018_c1_p104\"/pack.out 2>&1 &\npid_6=$!\nmkdir -p \"$GTU_OUT/r25_j1018_c1_p105\"\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r25_j1018_c1 --pfracs 1.05 --np 7 --time-limit 6900 --job-max-min 180 --su2-src /opt/SU2-src --work \"$W/r25_j1018_c1_p105\" --out \"$GTU_OUT/r25_j1018_c1_p105\" > \"$GTU_OUT/r25_j1018_c1_p105\"/pack.out 2>&1 &\npid_7=$!\nmkdir -p \"$GTU_OUT/r25_j1018_c1_p108\"\npython routes/gtu/platform/su2/l3_line.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha bfe2b87ca567c94aacf99dc0be6a21ae3717d2af7bd9bfec3b3a3db122d374b6 --stage r25_j1018_c1 --pfracs 1.08 --np 7 --time-limit 6900 --job-max-min 180 --su2-src /opt/SU2-src --work \"$W/r25_j1018_c1_p108\" --out \"$GTU_OUT/r25_j1018_c1_p108\" > \"$GTU_OUT/r25_j1018_c1_p108\"/pack.out 2>&1 &\npid_8=$!\nrc=0\nwait \"$pid_0\" || rc=1\nwait \"$pid_1\" || rc=1\nwait \"$pid_2\" || rc=1\nwait \"$pid_3\" || rc=1\nwait \"$pid_4\" || rc=1\nwait \"$pid_5\" || rc=1\nwait \"$pid_6\" || rc=1\nwait \"$pid_7\" || rc=1\nwait \"$pid_8\" || rc=1\npython - \"$GTU_OUT\" <<'PYVERIFY'\nimport json, math, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1])\nbad = []\nfor d, wheel, label, load, nodes in [('r01_j131_c1_p112','r01_j131_c1','p112',1.12,181814), ('r01_j131_c1_p114','r01_j131_c1','p114',1.14,181814), ('r01_j131_c1_p115','r01_j131_c1','p115',1.15,181814), ('r01_j131_c1_p116','r01_j131_c1','p116',1.16,181814), ('r01_j131_c1_p118','r01_j131_c1','p118',1.18,181814), ('r25_j1018_c1_p102','r25_j1018_c1','p102',1.02,164028), ('r25_j1018_c1_p104','r25_j1018_c1','p104',1.04,164028), ('r25_j1018_c1_p105','r25_j1018_c1','p105',1.05,164028), ('r25_j1018_c1_p108','r25_j1018_c1','p108',1.08,164028)]:\n    p = root / d\n    try:\n        point = json.loads((p / label / 'l3_point.json').read_text())\n        pack = json.loads((p / 'l3_pack_summary.json').read_text())\n        if pack['mesh_info']['NPOIN'] != nodes or pack['pfracs'] != [load]:\n            raise ValueError('unexpected mesh or pressure')\n        if point['stage'] != wheel or point['pfrac'] != load or point['criteria_version'] != 'v3.2' or point['verdict_v32'] == 'error':\n            raise ValueError('no usable v3.2 point record')\n        if not math.isclose(point['imb_tol'], 0.0166, rel_tol=0, abs_tol=1e-12):\n            raise ValueError('unexpected imbalance threshold')\n        print(d, point['p_out_Pa'], point['m_wheel'], point['verdict_v32'])\n    except Exception as e:\n        bad.append(f'{d}: {e}')\nif bad:\n    raise SystemExit('; '.join(bad))\nPYVERIFY\ntest \"$rc\" = 0"
+  }
+ ],
+ "plan_command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/aws/l3_v3/jobs_su2_midgrid_6fe6.json --regions eu-north-1 --max-parallel 1 --max-vcpu 64 --retries 0 --max-job-min 180 --branch claude/lucid-allen-yvps5d --assume-price 0.7632 --assume-zone-prices eu-north-1a=0.7522,eu-north-1b=1.0283,eu-north-1c=0.6746 --vcpu-quota-per-region eu-north-1=64",
+ "runtime_limits": {
+  "spot_region": "eu-north-1",
+  "vcpu": 64,
+  "instance_count": 1,
+  "spot_retries": 0,
+  "watchdog_min": 180,
+  "collector_grace_min": 10,
+  "rationale": "Одна c7a.16xlarge: 9 независимых процессов pack по 7 MPI (63 из 64 ядер), лимиты точки 7560 с (r01) и 6900 с (r25), как в основе. Нагрузка на память выше, чем при 14 процессах основы: точка, не дошедшая до предела итераций за лимит, получает вердикт по своей истории, а не ошибку.",
+  "budget_note": "--ceiling применяется к накопленным расходам и открытым резервам всего журнала. Перед запуском сверить незакрытые машины и квоту, обновить ledger, задать согласованный остаток. Стоимость из plan зависит от допущения цены."
+ },
+ "rights_check_command": "python3 routes/gtu/platform/aws/runner.py run routes/gtu/funnel/aws/l3_v3/jobs_su2_midgrid_6fe6.json --dryrun --regions eu-north-1 --max-parallel 1 --max-vcpu 64 --retries 0 --max-job-min 180 --branch claude/lucid-allen-yvps5d"
+}
