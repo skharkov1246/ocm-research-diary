@@ -1,9 +1,11 @@
 {
  "title": "Калибровка правил прочности колёс компрессора уровня 1 (v3.5) по 3D",
  "date": "2026-12-09",
- "status": "предварительно, 30 колёс (16 вариантов; l3_v33, l3_v34_choke)",
+ "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
  "n_wheels": 30,
  "n_variants": 16,
+ "n_concepts": 11,
+ "n_distinct_wheels": 22,
  "runs": [
   "l3_v33",
   "l3_v34_choke"
@@ -13,11 +15,14 @@
  "k_hub": 1.3516,
  "k_hub_from": "l3_v33:r04_j3/comp2",
  "k_hub_from_group": "Ni",
+ "k_hub_from_class": "single",
  "k_hub_basis": "yr",
  "k_hub_ys_T": "T1",
  "n_used": {
   "C_te": 26,
-  "k_hub": 19
+  "k_hub": 19,
+  "C_te_distinct": 19,
+  "k_hub_distinct": 15
  },
  "excluded": {
   "C_te": [
@@ -60,9 +65,8 @@
    },
    {
     "wheel": "l3_v33:r26_j53/comp1",
-    "value": 0.55762,
+    "value": 0.92127,
     "flags": [
-     "hub_unconverged",
      "hub_rim"
     ]
    },
@@ -75,17 +79,15 @@
    },
    {
     "wheel": "l3_v33:r21_j428/comp1",
-    "value": 0.8212,
+    "value": 1.2697,
     "flags": [
-     "hub_unconverged",
      "hub_rim"
     ]
    },
    {
     "wheel": "l3_v33:r14_j422/comp1",
-    "value": 0.95228,
+    "value": 1.235,
     "flags": [
-     "hub_unconverged",
      "hub_rim"
     ]
    },
@@ -98,9 +100,8 @@
    },
    {
     "wheel": "l3_v34_choke:r26_j53/comp1",
-    "value": 0.57408,
+    "value": 0.85319,
     "flags": [
-     "hub_unconverged",
      "hub_rim"
     ]
    },
@@ -113,25 +114,22 @@
    },
    {
     "wheel": "l3_v34_choke:r45_j93/comp1",
-    "value": 0.63348,
+    "value": 0.97646,
     "flags": [
-     "hub_unconverged",
      "hub_rim"
     ]
    },
    {
     "wheel": "l3_v34_choke:r21_j428/comp1",
-    "value": 0.96451,
+    "value": 1.2151,
     "flags": [
-     "hub_unconverged",
      "hub_rim"
     ]
    },
    {
     "wheel": "l3_v34_choke:r14_j422/comp1",
-    "value": 0.92694,
+    "value": 1.159,
     "flags": [
-     "hub_unconverged",
      "hub_rim"
     ]
    }
@@ -144,6 +142,9 @@
    {
     "wheel": "l3_v33:r04_j3/comp1",
     "factor": 1.08529,
+    "formulas": [
+     "lame_mises"
+    ],
     "yr_3d": 0.92006,
     "yr_3d_corr": 0.84775,
     "k_yr_raw": 1.1547,
@@ -153,6 +154,9 @@
    {
     "wheel": "l3_v33:r04_j3/comp2",
     "factor": 1.05784,
+    "formulas": [
+     "lame_mises"
+    ],
     "yr_3d": 1.1701,
     "yr_3d_corr": 1.1061,
     "k_yr_raw": 1.4298,
@@ -160,8 +164,24 @@
     "used": true
    },
    {
+    "wheel": "l3_v33:r26_j53/comp1",
+    "factor": 0.605279,
+    "formulas": [
+     "lame_mises",
+     "fine_mesh"
+    ],
+    "yr_3d": 0.4259,
+    "yr_3d_corr": 0.70364,
+    "k_yr_raw": 0.55762,
+    "k_yr": 0.92127,
+    "used": false
+   },
+   {
     "wheel": "l3_v33:r26_j53/comp2",
     "factor": 1.08883,
+    "formulas": [
+     "lame_mises"
+    ],
     "yr_3d": 1.1698,
     "yr_3d_corr": 1.0744,
     "k_yr_raw": 1.4376,
@@ -169,8 +189,24 @@
     "used": false
    },
    {
+    "wheel": "l3_v33:r21_j428/comp1",
+    "factor": 0.646772,
+    "formulas": [
+     "lame_mises",
+     "fine_mesh"
+    ],
+    "yr_3d": 0.65202,
+    "yr_3d_corr": 1.0081,
+    "k_yr_raw": 0.8212,
+    "k_yr": 1.2697,
+    "used": false
+   },
+   {
     "wheel": "l3_v33:r21_j428/comp2",
     "factor": 1.07055,
+    "formulas": [
+     "lame_mises"
+    ],
     "yr_3d": 1.1774,
     "yr_3d_corr": 1.0998,
     "k_yr_raw": 1.4379,
@@ -178,8 +214,36 @@
     "used": true
    },
    {
+    "wheel": "l3_v33:r14_j422/comp1",
+    "factor": 0.771052,
+    "formulas": [
+     "fine_mesh"
+    ],
+    "yr_3d": 0.8753,
+    "yr_3d_corr": 1.1352,
+    "k_yr_raw": 0.95228,
+    "k_yr": 1.235,
+    "used": false
+   },
+   {
+    "wheel": "l3_v34_choke:r26_j53/comp1",
+    "factor": 0.672861,
+    "formulas": [
+     "lame_mises",
+     "fine_mesh"
+    ],
+    "yr_3d": 0.43847,
+    "yr_3d_corr": 0.65165,
+    "k_yr_raw": 0.57408,
+    "k_yr": 0.85319,
+    "used": false
+   },
+   {
     "wheel": "l3_v34_choke:r26_j53/comp2",
     "factor": 1.08883,
+    "formulas": [
+     "lame_mises"
+    ],
     "yr_3d": 1.1732,
     "yr_3d_corr": 1.0775,
     "k_yr_raw": 1.4418,
@@ -187,17 +251,102 @@
     "used": false
    },
    {
+    "wheel": "l3_v34_choke:r45_j93/comp1",
+    "factor": 0.648757,
+    "formulas": [
+     "lame_mises",
+     "fine_mesh"
+    ],
+    "yr_3d": 0.47236,
+    "yr_3d_corr": 0.7281,
+    "k_yr_raw": 0.63348,
+    "k_yr": 0.97646,
+    "used": false
+   },
+   {
     "wheel": "l3_v34_choke:r45_j93/comp2",
     "factor": 1.06426,
+    "formulas": [
+     "lame_mises"
+    ],
     "yr_3d": 1.1692,
     "yr_3d_corr": 1.0986,
     "k_yr_raw": 1.4305,
     "k_yr": 1.3441,
     "used": true
+   },
+   {
+    "wheel": "l3_v34_choke:r21_j428/comp1",
+    "factor": 0.793752,
+    "formulas": [
+     "lame_mises",
+     "fine_mesh"
+    ],
+    "yr_3d": 0.7658,
+    "yr_3d_corr": 0.96478,
+    "k_yr_raw": 0.96451,
+    "k_yr": 1.2151,
+    "used": false
+   },
+   {
+    "wheel": "l3_v34_choke:r14_j422/comp1",
+    "factor": 0.799802,
+    "formulas": [
+     "fine_mesh"
+    ],
+    "yr_3d": 0.85201,
+    "yr_3d_corr": 1.0653,
+    "k_yr_raw": 0.92694,
+    "k_yr": 1.159,
+    "used": false
    }
   ],
   "rule": "пометка с action correct: yr_3D колеса делится на множитель формулы (ARTIFACTS, CORRECTIONS); k_yr - после поправки, k_yr_raw - до"
  },
+ "review": [
+  {
+   "wheel": "l3_v33:r26_j53/comp1",
+   "flags": [
+    "hub_underresolved"
+   ]
+  },
+  {
+   "wheel": "l3_v33:r21_j428/comp1",
+   "flags": [
+    "hub_underresolved"
+   ]
+  },
+  {
+   "wheel": "l3_v33:r14_j422/comp1",
+   "flags": [
+    "hub_underresolved"
+   ]
+  },
+  {
+   "wheel": "l3_v34_choke:r26_j53/comp1",
+   "flags": [
+    "hub_underresolved"
+   ]
+  },
+  {
+   "wheel": "l3_v34_choke:r45_j93/comp1",
+   "flags": [
+    "hub_underresolved"
+   ]
+  },
+  {
+   "wheel": "l3_v34_choke:r21_j428/comp1",
+   "flags": [
+    "hub_underresolved"
+   ]
+  },
+  {
+   "wheel": "l3_v34_choke:r14_j422/comp1",
+   "flags": [
+    "hub_underresolved"
+   ]
+  }
+ ],
  "duplicates": [
   {
    "input_fp": "a71c00169aa24e35",
@@ -238,10 +387,49 @@
    "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   }
  ],
+ "twins": {
+  "wheels": [
+   {
+    "wheel": "l3_v34_choke:r01_j131/comp1",
+    "twin_of": "l3_v33:r01_j131/comp1"
+   },
+   {
+    "wheel": "l3_v34_choke:r26_j53/comp1",
+    "twin_of": "l3_v33:r26_j53/comp1"
+   },
+   {
+    "wheel": "l3_v34_choke:r26_j53/comp2",
+    "twin_of": "l3_v33:r26_j53/comp2"
+   },
+   {
+    "wheel": "l3_v34_choke:r21_j428/comp1",
+    "twin_of": "l3_v33:r21_j428/comp1"
+   },
+   {
+    "wheel": "l3_v34_choke:r14_j422/comp1",
+    "twin_of": "l3_v33:r14_j422/comp1"
+   },
+   {
+    "wheel": "l3_v34_choke:r14_j422/comp2",
+    "twin_of": "l3_v33:r14_j422/comp2"
+   },
+   {
+    "wheel": "l3_v34_choke:r25_j1018/comp1",
+    "twin_of": "l3_v33:r25_j1018/comp1"
+   },
+   {
+    "wheel": "l3_v34_choke:r25_j1018/comp2",
+    "twin_of": "l3_v33:r25_j1018/comp2"
+   }
+  ],
+  "key": "twin_key: D2, b2, β2л, частота, сплав, расточка, двусторонность, поле температур (сетка 3D)",
+  "note": "почти одинаковые колёса двух отборов одной концепции: выход и ступица те же, различаются только углы входа (beta1h, beta1s) и зависящее от них (объём, узлы сетки) - не независимые данные"
+ },
  "artifacts": [
   {
    "code": "bore_edge",
    "region": "hub",
+   "at": "yield_at",
    "action": "correct",
    "affects": "k_hub",
    "measure": "r_peak/r_bore",
@@ -249,23 +437,41 @@
    "lim": null,
    "when": "bore == core",
    "formula": "lame_mises",
-   "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)"
+   "review": null,
+   "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate"
   },
   {
    "code": "hub_unconverged",
    "region": "hub",
+   "at": "yield_at",
    "action": "exclude",
    "affects": "k_hub",
-   "measure": "|conv vm_hub_avg|",
+   "measure": "conv vm_hub_avg",
+   "op": "<",
+   "lim": -0.15,
+   "when": null,
+   "formula": null,
+   "review": null,
+   "text": "пик ступицы на сетке fine ниже base более чем на 15 % (conv vm_hub_avg итога 3D < −0,15): base завышает пик - колесо исключается из оценки"
+  },
+  {
+   "code": "hub_underresolved",
+   "region": "hub",
+   "at": "yield_at",
+   "action": "correct",
+   "affects": "k_hub",
+   "measure": "conv vm_hub_avg",
    "op": ">",
    "lim": 0.15,
    "when": null,
-   "formula": null,
-   "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+   "formula": "fine_mesh",
+   "review": true,
+   "text": "пик ступицы на сетке fine выше base более чем на 15 % (conv > +0,15): base занижает пик - это худший случай, исключать нельзя; yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор"
   },
   {
    "code": "hub_rim",
    "region": "hub",
+   "at": "yield_at",
    "action": "exclude",
    "affects": "k_hub",
    "measure": "r_peak/r2",
@@ -273,11 +479,13 @@
    "lim": 0.95,
    "when": null,
    "formula": null,
+   "review": null,
    "text": "пик «ступицы» на ободе r = r2 (у выходной кромки, а не у расточки: правило текучести ступицы его не описывает)"
   },
   {
    "code": "blade_mid",
    "region": "blade",
+   "at": "at",
    "action": "exclude",
    "affects": "C_te",
    "measure": "r_peak/r2",
@@ -285,27 +493,46 @@
    "lim": 0.9,
    "when": null,
    "formula": null,
+   "review": null,
    "text": "пик лопатки в середине пера, а не у корня выходной кромки (правило te_cN его не описывает)"
+  },
+  {
+   "code": "blade_mesh",
+   "region": "blade",
+   "at": "at",
+   "action": "note",
+   "affects": "C_te",
+   "measure": "conv vm_blade_avg",
+   "op": ">",
+   "lim": 0.15,
+   "when": null,
+   "formula": null,
+   "review": null,
+   "text": "пик лопатки на сетке fine выше base более чем на 15 %: у корня кромки галтели нет, пик угла растёт со сгущением сетки - C_te намеренно калибруется по сетке base, как вердикт 3D (post3d); C_te по пикам fine - mesh_basis; колесо не исключается и не поправляется"
   }
  ],
  "corrections": {
-  "lame_mises": "yr_3D / √(1 + 3·(r_отв/r_пика)⁴) - множитель Ламе по Мизесу у отверстия (тонкий диск, r_отв << r_пика << r2; оценка)"
+  "lame_mises": "yr_3D / √(1 + 3·(r_отв/r_пика)⁴) - множитель Ламе по Мизесу у отверстия (тонкий диск, r_отв << r_пика << r2; оценка)",
+  "fine_mesh": "yr_3D·(1 + conv) - пик сетки fine (base его занижает: пик не разрешён); колесо - на разбор (review)"
  },
  "rule": {
   "te": "σ_te = C_te·ρU2²·(b2/D2)²·sin β2л <= σ0,2(T2) (strength_l1_3d.wheel_rules, te_cN)",
-  "hub": "yr_L1 = σ_L1/σ0,2(T1) <= 1/k_hub (yield_cN; strength_l1_3d.hub_yield_L1 - та же функция, что у калибровки); k_hub в базе запасов при σ0,2(T1): k_yr = yr_3D/yr_L1, yr_3D = σ_3D/σ0,2(T у пика) (у цельных колёс - с поправкой Ламе) - yr_L1·k_hub = yr_3D колеса оценки",
-  "decisions": "D2 (07.12.2026): текучесть ступицы - жёсткое правило в базе запасов, артефакты 3D - не в оценке; D3 (09.12.2026, принято как рекомендованное): σ0,2 правила и калибровки - при T1 (там пик 3D), поправка Ламе вместо исключения пика у ложного отверстия, исключение - только несошедшийся пик; Al - таблица σ0,2 materials3d.AL (не проверено, оценка)"
+  "hub": "yr_L1 = σ_L1/σ0,2(T1) <= 1/k_hub (yield_cN; strength_l1_3d.hub_yield_L1 - та же функция, что у калибровки); k_hub в базе запасов при σ0,2(T1): k_yr = yr_3D/yr_L1, yr_3D = σ_3D/σ0,2(T у пика) (у цельных колёс - с поправкой Ламе) - yr_L1·k_hub = yr_3D колеса оценки; k_hub общий (strength_l1_3d.HUB_K_MODE)",
+  "decisions": "D2 (07.12.2026): текучесть ступицы - жёсткое правило в базе запасов, артефакты 3D - не в оценке; D3 (09.12.2026, принято как рекомендованное): σ0,2 правила и калибровки - при T1 (там пик 3D - по допущению поля температур 3D: T у оси = T входа, не проверено), поправка Ламе вместо исключения пика у ложного отверстия, исключение - только пик, который base завышает (conv < −0,15); Al - таблица σ0,2 materials3d.AL (не проверено, оценка). Не принято (окно владельцу): k_hub по классу колеса (k_hub_by_class), вердикт L3 цельных колёс (l3_gate)"
  },
- "how": "верхняя оценка - наибольшее по колёсам без исключающих пометок артефакта 3D, общее для всех сплавов; C = σ_лопатки,3D/(ρU2²(b2/D2)² sin β2л), k_yr = yr_3D/yr_L1; σ_3D - «осреднённый пик» post3d при 100 % частоты (радиус 1,5 элемента, галтелей нет - зависит от сетки; изменение на fine - conv_fine у каждого колеса). Оценка",
+ "how": "оценка - наибольшее по колёсам без исключающих пометок артефакта 3D, общее для всех сплавов и классов колёс; C = σ_лопатки,3D/(ρU2²(b2/D2)² sin β2л), k_yr = yr_3D/yr_L1; σ_3D - «осреднённый пик» post3d при 100 % частоты на сетке base (радиус 1,5 элемента, галтелей нет - зависит от сетки; изменение на fine - conv_fine у каждого колеса, константы по fine - mesh_basis), как вердикт 3D L3. Оценка",
  "by_group": {
   "Al": {
    "n_wheels": 4,
+   "n_distinct": 2,
    "C_te": 164.64,
    "C_te_from": "l3_v34_choke:r14_j422/comp1",
    "n_used_C_te": 4,
+   "n_used_C_te_distinct": 2,
    "k_hub": 1.081,
    "k_hub_from": "l3_v33:r01_j131/comp1",
    "n_used_k_hub": 2,
+   "n_used_k_hub_distinct": 1,
    "k_yr_used": {
     "min": 1.0807,
     "max": 1.081,
@@ -317,16 +544,26 @@
     "max": 1.0001,
     "mean": 1.0,
     "n": 2
-   }
+   },
+   "classes": {
+    "double": 2,
+    "single": 2
+   },
+   "classes_used_k_hub": [
+    "double"
+   ]
   },
   "Ni": {
    "n_wheels": 11,
+   "n_distinct": 8,
    "C_te": 152.5,
    "C_te_from": "l3_v33:r21_j428/comp1",
    "n_used_C_te": 10,
+   "n_used_C_te_distinct": 7,
    "k_hub": 1.3516,
    "k_hub_from": "l3_v33:r04_j3/comp2",
    "n_used_k_hub": 3,
+   "n_used_k_hub_distinct": 3,
    "k_yr_used": {
     "min": 1.3432,
     "max": 1.3516,
@@ -338,16 +575,26 @@
     "max": 1.0,
     "mean": 0.99995,
     "n": 3
-   }
+   },
+   "classes": {
+    "double": 4,
+    "single": 7
+   },
+   "classes_used_k_hub": [
+    "single"
+   ]
   },
   "Ti64": {
    "n_wheels": 15,
+   "n_distinct": 12,
    "C_te": 161.46,
    "C_te_from": "l3_v33:r25_j1018/comp1",
    "n_used_C_te": 12,
+   "n_used_C_te_distinct": 10,
    "k_hub": 1.3303,
    "k_hub_from": "l3_v33:r46_j764/comp2",
    "n_used_k_hub": 14,
+   "n_used_k_hub_distinct": 11,
    "k_yr_used": {
     "min": 0.90841,
     "max": 1.3303,
@@ -359,8 +606,207 @@
     "max": 1.0,
     "mean": 0.99999,
     "n": 14
+   },
+   "classes": {
+    "double": 4,
+    "single": 11
+   },
+   "classes_used_k_hub": [
+    "double",
+    "single"
+   ]
+  }
+ },
+ "by_class": {
+  "double": {
+   "n_wheels": 10,
+   "n_distinct": 8,
+   "C_te": 146.25,
+   "C_te_from": "l3_v34_choke:r11_j3147/comp1",
+   "n_used_C_te": 9,
+   "n_used_C_te_distinct": 7,
+   "k_hub": 1.081,
+   "k_hub_from": "l3_v33:r01_j131/comp1",
+   "n_used_k_hub": 5,
+   "n_used_k_hub_distinct": 4,
+   "k_yr_used": {
+    "min": 0.90841,
+    "max": 1.081,
+    "mean": 0.99,
+    "n": 5
+   },
+   "k_L1_over_k_yr": {
+    "min": 0.99999,
+    "max": 1.0001,
+    "mean": 1.0,
+    "n": 5
+   },
+   "what": "двустороннее колесо 1-й ступени (вход «двух»: общий диск, t_back вдвое тоньше - geom3d.py:419-423)",
+   "groups": {
+    "Al": 2,
+    "Ni": 4,
+    "Ti64": 4
+   },
+   "groups_used_k_hub": {
+    "Al": 2,
+    "Ti64": 3
+   },
+   "t_back_r2": {
+    "min": 0.038072,
+    "max": 0.053557,
+    "mean": 0.04663,
+    "n": 10
+   }
+  },
+  "single": {
+   "n_wheels": 20,
+   "n_distinct": 14,
+   "C_te": 164.64,
+   "C_te_from": "l3_v34_choke:r14_j422/comp1",
+   "n_used_C_te": 17,
+   "n_used_C_te_distinct": 12,
+   "k_hub": 1.3516,
+   "k_hub_from": "l3_v33:r04_j3/comp2",
+   "n_used_k_hub": 14,
+   "n_used_k_hub_distinct": 11,
+   "k_yr_used": {
+    "min": 1.2797,
+    "max": 1.3516,
+    "mean": 1.3178,
+    "n": 14
+   },
+   "k_L1_over_k_yr": {
+    "min": 0.99992,
+    "max": 1.0,
+    "mean": 0.99998,
+    "n": 14
+   },
+   "what": "одностороннее колесо",
+   "groups": {
+    "Al": 2,
+    "Ni": 7,
+    "Ti64": 11
+   },
+   "groups_used_k_hub": {
+    "Ni": 3,
+    "Ti64": 11
+   },
+   "t_back_r2": {
+    "min": 0.059999,
+    "max": 0.075518,
+    "mean": 0.061552,
+    "n": 20
    }
   }
+ },
+ "k_hub_by_class": {
+  "double": {
+   "k_hub": 1.081,
+   "k_hub_from": "l3_v33:r01_j131/comp1",
+   "n_used": 5,
+   "n_used_distinct": 4,
+   "groups_used": {
+    "Al": 2,
+    "Ti64": 3
+   },
+   "what": "двустороннее колесо 1-й ступени (вход «двух»: общий диск, t_back вдвое тоньше - geom3d.py:419-423)",
+   "over_common": [
+    1.25,
+    1.488
+   ],
+   "status": "предварительно: 5 колёс, 4 разных; наибольшее в классе"
+  },
+  "single": {
+   "k_hub": 1.3516,
+   "k_hub_from": "l3_v33:r04_j3/comp2",
+   "n_used": 14,
+   "n_used_distinct": 11,
+   "groups_used": {
+    "Ni": 3,
+    "Ti64": 11
+   },
+   "what": "одностороннее колесо",
+   "over_common": [
+    1.0,
+    1.056
+   ],
+   "status": "предварительно: 14 колёс, 11 разных; наибольшее в классе"
+  }
+ },
+ "class_effect": "разброс k_yr - по классу колеса, а не по сплаву: двустороннее колесо 1-й ступени - k_yr 0.90841-1.081 (5 колёс оценки), одностороннее - 1.2797-1.3516 (14 колёс оценки); влияние сплава данными не отделяется: Al-колёса оценки k_hub - только двусторонние (одно колесо 3D в двух отборах), Ni - только односторонние цельные; общий k_hub к двусторонним колёсам оценки строже 3D в 1.25-1.488 раза",
+ "mesh_basis": {
+  "basis": "base",
+  "same_as": "post3d.verdict - вердикт 3D L3 судит пики сетки base",
+  "k_hub_fine": 1.4155,
+  "k_hub_fine_from": "l3_v33:r08_j2187/comp2",
+  "k_hub_fine_over_base": 1.047,
+  "C_te_fine": 183.5,
+  "C_te_fine_from": "l3_v33:r25_j1018/comp1",
+  "C_te_fine_over_base": 1.115,
+  "conv_hub_used": {
+   "min": 0.0040593,
+   "max": 0.099828,
+   "mean": 0.052406,
+   "n": 19,
+   "n_positive": 19
+  },
+  "conv_blade_used": {
+   "min": -0.14403,
+   "max": 0.18905,
+   "mean": 0.07076,
+   "n": 26,
+   "n_positive": 21
+  },
+  "note": "k_hub и C_te подогнаны к пикам сетки base - как вердикт 3D L3 (тот же post3d на той же сетке); это не верхняя оценка против сошедшегося по сетке 3D: по пикам сетки fine (×(1 + conv) у тех же колёс) k_hub и C_te выше (k_hub_fine, C_te_fine). Пик лопатки у корня кромки без галтели растёт со сгущением (особенность угла) - для C_te база base выбрана намеренно (пометка blade_mesh); пик ступицы у расточки, недоразрешённый более чем на 15 %, берётся с сетки fine (hub_underresolved)"
+ },
+ "l3_gate": {
+  "verdict": "post3d.verdict: σ/σ0,2 осреднённого пика при 100 % (yield_ratio_avg_max) <= CRIT yield_ratio_max = 1 - по сырому yr сетки base, с ложным отверстием цельного колеса; поправки Ламе в fea_mass нет (код fea_mass закреплён)",
+  "mismatch": "цельное колесо на пределе правила v3.5 (yr_L1·k_hub = 1) в 3D даст yr = множитель Ламе 1.058-1.089 > 1 - отказ 3D L3 при допуске L1",
+  "solid_wheels": [
+   {
+    "wheel": "l3_v33:r04_j3/comp1",
+    "factor": 1.08529,
+    "used": false
+   },
+   {
+    "wheel": "l3_v33:r04_j3/comp2",
+    "factor": 1.05784,
+    "used": true
+   },
+   {
+    "wheel": "l3_v33:r26_j53/comp2",
+    "factor": 1.08883,
+    "used": false
+   },
+   {
+    "wheel": "l3_v33:r21_j428/comp2",
+    "factor": 1.07055,
+    "used": true
+   },
+   {
+    "wheel": "l3_v34_choke:r26_j53/comp2",
+    "factor": 1.08883,
+    "used": false
+   },
+   {
+    "wheel": "l3_v34_choke:r45_j93/comp2",
+    "factor": 1.06426,
+    "used": true
+   }
+  ],
+  "factor_range": [
+   1.05784,
+   1.08883
+  ],
+  "k_hub_l3raw": 1.4379,
+  "k_hub_l3raw_from": "l3_v33:r21_j428/comp2",
+  "k_hub_l3raw_over_common": 1.064,
+  "options": [
+   "правило v3.5 (поправка Ламе, действует) + вердикт L3 цельных колёс с той же поправкой (reverdict_l3_solid.py, сторона воронки; fea_mass закреплён)",
+   "правило v3.5 + 3D цельного колеса без ложного отверстия (новый прогон 3D)",
+   "строже: правило в базе вердикта L3 - k_hub_l3raw (наибольшее k_yr без поправки Ламе; recheck_l1_rules.py, набор v35_l3raw)"
+  ],
+  "decision": "решение владельца (окно, правило 8) не принято; до него действует правило v3.5 с поправкой Ламе"
  },
  "spread": {
   "C": {
@@ -370,9 +816,9 @@
    "n": 30
   },
   "k_yr": {
-   "min": 0.55762,
+   "min": 0.85319,
    "max": 1.3516,
-   "mean": 1.1158,
+   "mean": 1.1892,
    "n": 30
   },
   "k_L1": {
@@ -388,7 +834,7 @@
    "n": 14
   },
   "k_L1_over_k_yr": {
-   "min": 0.91323,
+   "min": 0.9132,
    "max": 1.0001,
    "mean": 0.98851,
    "n": 30
@@ -430,6 +876,11 @@
    "group": "Al",
    "input_fp": "818d641275e6ec7b",
    "args_fp": "2e85cc1c6a7e84d6",
+   "twin_key": "1a4b47a47be7ba2d",
+   "twin_of": null,
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.044924,
    "rho_3d": 2800.0,
    "solid": false,
    "bore": "tie",
@@ -448,12 +899,16 @@
     "yr_3d": 1.0194,
     "formula_MPa": 1.9172,
     "C": 142.39,
-    "conv_fine": 0.038538
+    "yield_at_r_r2": 0.99649,
+    "C_at_yield": 142.39,
+    "conv_fine": 0.038538,
+    "C_fine": 147.87
    },
    "hub": {
     "sigma_3d_MPa": 407.94,
     "at_r_m": 0.021505,
     "at_r_r2": 0.088746,
+    "vm_peak_at_r_r2": 0.088746,
     "yr_3d": 1.1998,
     "T_at_C": 15.0,
     "correction": 1.0,
@@ -469,7 +924,8 @@
     "k_L1": 1.0811,
     "k_L1_corr": 1.0811,
     "no_k_yr": null,
-    "conv_fine": 0.032456
+    "conv_fine": 0.032456,
+    "k_yr_fine": 1.1161
    },
    "flags": []
   },
@@ -483,6 +939,11 @@
    "group": "Ti64",
    "input_fp": "a71c00169aa24e35",
    "args_fp": "756299849af7b3d3",
+   "twin_key": "7cc8a12687688e99",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.06,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -501,12 +962,16 @@
     "yr_3d": 0.77337,
     "formula_MPa": 3.1767,
     "C": 126.9,
-    "conv_fine": 0.12425
+    "yield_at_r_r2": 0.99593,
+    "C_at_yield": 126.9,
+    "conv_fine": 0.12425,
+    "C_fine": 142.67
    },
    "hub": {
     "sigma_3d_MPa": 737.25,
     "at_r_m": 0.018717,
     "at_r_r2": 0.079293,
+    "vm_peak_at_r_r2": 0.079293,
     "yr_3d": 1.1253,
     "T_at_C": 186.47,
     "correction": 1.0,
@@ -523,6 +988,7 @@
     "k_L1_corr": 1.3012,
     "no_k_yr": null,
     "conv_fine": 0.071916,
+    "k_yr_fine": 1.3949,
     "sigma_L2_MPa": 568.953,
     "rho_L2": 4430.0,
     "sigma_L2_at_rho3d_MPa": 568.95,
@@ -540,6 +1006,11 @@
    "group": "Ti64",
    "input_fp": "44d90cc29aa94fed",
    "args_fp": "41e58b30a923d904",
+   "twin_key": "58f8f3fa113c54e1",
+   "twin_of": null,
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.038072,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -558,12 +1029,16 @@
     "yr_3d": 0.49832,
     "formula_MPa": 2.3738,
     "C": 160.64,
-    "conv_fine": -0.10055
+    "yield_at_r_r2": 0.99642,
+    "C_at_yield": 137.05,
+    "conv_fine": -0.10055,
+    "C_fine": 144.48
    },
    "hub": {
     "sigma_3d_MPa": 558.46,
     "at_r_m": 0.021446,
     "at_r_r2": 0.084327,
+    "vm_peak_at_r_r2": 0.084327,
     "yr_3d": 0.67529,
     "T_at_C": 15.0,
     "correction": 1.0,
@@ -580,6 +1055,7 @@
     "k_L1_corr": 0.9084,
     "no_k_yr": null,
     "conv_fine": 0.099828,
+    "k_yr_fine": 0.99909,
     "sigma_L2_MPa": 617.344,
     "rho_L2": 4430.0,
     "sigma_L2_at_rho3d_MPa": 617.34,
@@ -589,6 +1065,7 @@
     {
      "code": "blade_mid",
      "region": "blade",
+     "at": "at",
      "action": "exclude",
      "affects": "C_te",
      "measure": "r_peak/r2",
@@ -610,6 +1087,11 @@
    "group": "Ti64",
    "input_fp": "25c6ed16fb6b716c",
    "args_fp": "cce0ae3a8a2c01d2",
+   "twin_key": "6e542d9ddd8df495",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.06,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -628,12 +1110,16 @@
     "yr_3d": 0.56484,
     "formula_MPa": 2.0114,
     "C": 145.42,
-    "conv_fine": -0.097949
+    "yield_at_r_r2": 0.97185,
+    "C_at_yield": 145.13,
+    "conv_fine": -0.097949,
+    "C_fine": 131.18
    },
    "hub": {
     "sigma_3d_MPa": 800.22,
     "at_r_m": 0.018594,
     "at_r_r2": 0.073727,
+    "vm_peak_at_r_r2": 0.073727,
     "yr_3d": 1.2284,
     "T_at_C": 190.09,
     "correction": 1.0,
@@ -650,6 +1136,7 @@
     "k_L1_corr": 1.3236,
     "no_k_yr": null,
     "conv_fine": 0.069381,
+    "k_yr_fine": 1.4155,
     "sigma_L2_MPa": 609.572,
     "rho_L2": 4430.0,
     "sigma_L2_at_rho3d_MPa": 609.57,
@@ -667,6 +1154,11 @@
    "group": "Ni",
    "input_fp": "20e34621917c722e",
    "args_fp": "48cf8a91bf466e71",
+   "twin_key": "db74a7e8e9866a7d",
+   "twin_of": null,
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.046663,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -685,12 +1177,16 @@
     "yr_3d": 1.0301,
     "formula_MPa": 4.7225,
     "C": 144.66,
-    "conv_fine": 0.11899
+    "yield_at_r_r2": 0.99526,
+    "C_at_yield": 144.66,
+    "conv_fine": 0.11899,
+    "C_fine": 161.88
    },
    "hub": {
     "sigma_3d_MPa": 633.92,
     "at_r_m": 0.019201,
     "at_r_r2": 0.080501,
+    "vm_peak_at_r_r2": 0.080501,
     "yr_3d": 0.92006,
     "T_at_C": 15.287,
     "correction": 1.08529,
@@ -707,6 +1203,7 @@
     "k_L1_corr": 1.064,
     "no_k_yr": null,
     "conv_fine": -0.50126,
+    "k_yr_fine": 0.53064,
     "sigma_L2_MPa": 531.43,
     "rho_L2": 7916.0,
     "sigma_L2_at_rho3d_MPa": 570.64,
@@ -716,6 +1213,7 @@
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -723,20 +1221,21 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.08529
     },
     {
      "code": "hub_unconverged",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
-     "value": 0.5013,
-     "op": ">",
-     "lim": 0.15,
+     "measure": "conv vm_hub_avg",
+     "value": -0.5013,
+     "op": "<",
+     "lim": -0.15,
      "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "text": "пик ступицы на сетке fine ниже base более чем на 15 % (conv vm_hub_avg итога 3D < −0,15): base завышает пик - колесо исключается из оценки"
     }
    ]
   },
@@ -750,6 +1249,11 @@
    "group": "Ni",
    "input_fp": "317c4975a4a29cc4",
    "args_fp": "152588d8cd079dd0",
+   "twin_key": "c5d2bbf958006e93",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.060002,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -768,12 +1272,16 @@
     "yr_3d": 0.93268,
     "formula_MPa": 4.6599,
     "C": 127.3,
-    "conv_fine": 0.088825
+    "yield_at_r_r2": 0.99519,
+    "C_at_yield": 127.3,
+    "conv_fine": 0.088825,
+    "C_fine": 138.6
    },
    "hub": {
     "sigma_3d_MPa": 775.64,
     "at_r_m": 0.019141,
     "at_r_r2": 0.080726,
+    "vm_peak_at_r_r2": 0.080726,
     "yr_3d": 1.1701,
     "T_at_C": 174.46,
     "correction": 1.05784,
@@ -790,6 +1298,7 @@
     "k_L1_corr": 1.3515,
     "no_k_yr": null,
     "conv_fine": 0.018166,
+    "k_yr_fine": 1.3762,
     "sigma_L2_MPa": 528.865,
     "rho_L2": 7916.0,
     "sigma_L2_at_rho3d_MPa": 567.88,
@@ -799,6 +1308,7 @@
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -806,7 +1316,7 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.05784
     }
    ]
@@ -821,6 +1331,11 @@
    "group": "Ni",
    "input_fp": "ae91f3d0d39cb0ad",
    "args_fp": "5d636de3f563a045",
+   "twin_key": "034ea4663c38ff5b",
+   "twin_of": null,
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.052206,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -839,28 +1354,33 @@
     "yr_3d": 1.3021,
     "formula_MPa": 6.1535,
     "C": 140.68,
-    "conv_fine": 0.18905
+    "yield_at_r_r2": 0.99537,
+    "C_at_yield": 140.68,
+    "conv_fine": 0.18905,
+    "C_fine": 167.27
    },
    "hub": {
     "sigma_3d_MPa": 283.04,
     "at_r_m": 0.24185,
     "at_r_r2": 1.0,
+    "vm_peak_at_r_r2": 1.0,
     "yr_3d": 0.4259,
     "T_at_C": 164.63,
-    "correction": 1.0,
-    "yr_3d_corr": 0.4259,
+    "correction": 0.605279,
+    "yr_3d_corr": 0.70364,
     "sigma_L1_MPa": 526.24,
     "rho_L1": 8500.0,
     "T_ys_C": 15.0,
     "ys_L1_MPa": 689.0,
     "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) по таблицам IN-713C (оценка, как materials3d)",
     "yr_L1": 0.76378,
-    "k_yr": 0.55762,
+    "k_yr": 0.92127,
     "k_yr_raw": 0.55762,
     "k_L1": 0.53785,
-    "k_L1_corr": 0.53785,
+    "k_L1_corr": 0.8886,
     "no_k_yr": null,
     "conv_fine": 0.65213,
+    "k_yr_fine": 0.92127,
     "sigma_L2_MPa": 508.188,
     "rho_L2": 7916.0,
     "sigma_L2_at_rho3d_MPa": 545.68,
@@ -870,6 +1390,7 @@
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -877,24 +1398,28 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.0
     },
     {
-     "code": "hub_unconverged",
+     "code": "hub_underresolved",
      "region": "hub",
-     "action": "exclude",
+     "at": "yield_at",
+     "action": "correct",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
+     "measure": "conv vm_hub_avg",
      "value": 0.6521,
      "op": ">",
      "lim": 0.15,
-     "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "formula": "fine_mesh",
+     "text": "пик ступицы на сетке fine выше base более чем на 15 % (conv > +0,15): base занижает пик - это худший случай, исключать нельзя; yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор",
+     "review": true,
+     "factor": 0.605279
     },
     {
      "code": "hub_rim",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
      "measure": "r_peak/r2",
@@ -903,6 +1428,19 @@
      "lim": 0.95,
      "formula": null,
      "text": "пик «ступицы» на ободе r = r2 (у выходной кромки, а не у расточки: правило текучести ступицы его не описывает)"
+    },
+    {
+     "code": "blade_mesh",
+     "region": "blade",
+     "at": "at",
+     "action": "note",
+     "affects": "C_te",
+     "measure": "conv vm_blade_avg",
+     "value": 0.189,
+     "op": ">",
+     "lim": 0.15,
+     "formula": null,
+     "text": "пик лопатки на сетке fine выше base более чем на 15 %: у корня кромки галтели нет, пик угла растёт со сгущением сетки - C_te намеренно калибруется по сетке base, как вердикт 3D (post3d); C_te по пикам fine - mesh_basis; колесо не исключается и не поправляется"
     }
    ]
   },
@@ -916,6 +1454,11 @@
    "group": "Ni",
    "input_fp": "2ef69ea1721dbd97",
    "args_fp": "9c9a4bf7bfae52da",
+   "twin_key": "3659d8efe51943a4",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -934,12 +1477,16 @@
     "yr_3d": 1.4074,
     "formula_MPa": 6.8454,
     "C": 131.59,
-    "conv_fine": 0.081253
+    "yield_at_r_r2": 0.99547,
+    "C_at_yield": 131.59,
+    "conv_fine": 0.081253,
+    "C_fine": 142.28
    },
    "hub": {
     "sigma_3d_MPa": 777.35,
     "at_r_m": 0.017497,
     "at_r_r2": 0.071367,
+    "vm_peak_at_r_r2": 0.071367,
     "yr_3d": 1.1698,
     "T_at_C": 164.83,
     "correction": 1.08883,
@@ -956,6 +1503,7 @@
     "k_L1_corr": 1.3202,
     "no_k_yr": null,
     "conv_fine": -0.43356,
+    "k_yr_fine": 0.74788,
     "sigma_L2_MPa": 521.113,
     "rho_L2": 7916.0,
     "sigma_L2_at_rho3d_MPa": 559.56,
@@ -965,6 +1513,7 @@
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -972,20 +1521,21 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.08883
     },
     {
      "code": "hub_unconverged",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
-     "value": 0.4336,
-     "op": ">",
-     "lim": 0.15,
+     "measure": "conv vm_hub_avg",
+     "value": -0.4336,
+     "op": "<",
+     "lim": -0.15,
      "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "text": "пик ступицы на сетке fine ниже base более чем на 15 % (conv vm_hub_avg итога 3D < −0,15): base завышает пик - колесо исключается из оценки"
     }
    ]
   },
@@ -999,6 +1549,11 @@
    "group": "Ni",
    "input_fp": "13994213c8c34d26",
    "args_fp": "0194d4cdce91a5f7",
+   "twin_key": "b65a74e9cd789abd",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.060001,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -1017,28 +1572,33 @@
     "yr_3d": 1.9873,
     "formula_MPa": 8.6835,
     "C": 152.5,
-    "conv_fine": 0.064416
+    "yield_at_r_r2": 0.99579,
+    "C_at_yield": 152.5,
+    "conv_fine": 0.064416,
+    "C_fine": 162.32
    },
    "hub": {
     "sigma_3d_MPa": 434.34,
     "at_r_m": 0.31382,
     "at_r_r2": 0.99997,
+    "vm_peak_at_r_r2": 0.99997,
     "yr_3d": 0.65202,
     "T_at_C": 155.29,
-    "correction": 1.0,
-    "yr_3d_corr": 0.65202,
+    "correction": 0.646772,
+    "yr_3d_corr": 1.0081,
     "sigma_L1_MPa": 547.05,
     "rho_L1": 8500.0,
     "T_ys_C": 15.0,
     "ys_L1_MPa": 689.0,
     "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) по таблицам IN-713C (оценка, как materials3d)",
     "yr_L1": 0.79398,
-    "k_yr": 0.8212,
+    "k_yr": 1.2697,
     "k_yr_raw": 0.8212,
     "k_L1": 0.79396,
-    "k_L1_corr": 0.79396,
+    "k_L1_corr": 1.2276,
     "no_k_yr": null,
     "conv_fine": 0.54614,
+    "k_yr_fine": 1.2697,
     "sigma_L2_MPa": 522.191,
     "rho_L2": 7916.0,
     "sigma_L2_at_rho3d_MPa": 560.72,
@@ -1048,6 +1608,7 @@
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -1055,24 +1616,28 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.0
     },
     {
-     "code": "hub_unconverged",
+     "code": "hub_underresolved",
      "region": "hub",
-     "action": "exclude",
+     "at": "yield_at",
+     "action": "correct",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
+     "measure": "conv vm_hub_avg",
      "value": 0.5461,
      "op": ">",
      "lim": 0.15,
-     "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "formula": "fine_mesh",
+     "text": "пик ступицы на сетке fine выше base более чем на 15 % (conv > +0,15): base занижает пик - это худший случай, исключать нельзя; yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор",
+     "review": true,
+     "factor": 0.646772
     },
     {
      "code": "hub_rim",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
      "measure": "r_peak/r2",
@@ -1094,6 +1659,11 @@
    "group": "Ni",
    "input_fp": "92d39c1a5b737359",
    "args_fp": "7b517f78ec61571f",
+   "twin_key": "546c223a2dfed4bb",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -1112,12 +1682,16 @@
     "yr_3d": 0.49789,
     "formula_MPa": 1.7576,
     "C": 184.12,
-    "conv_fine": -0.0058713
+    "yield_at_r_r2": 0.56368,
+    "C_at_yield": 186.41,
+    "conv_fine": -0.0058713,
+    "C_fine": 183.04
    },
    "hub": {
     "sigma_3d_MPa": 784.27,
     "at_r_m": 0.019864,
     "at_r_r2": 0.063388,
+    "vm_peak_at_r_r2": 0.063388,
     "yr_3d": 1.1774,
     "T_at_C": 155.48,
     "correction": 1.07055,
@@ -1134,6 +1708,7 @@
     "k_L1_corr": 1.3431,
     "no_k_yr": null,
     "conv_fine": 0.026139,
+    "k_yr_fine": 1.3783,
     "sigma_L2_MPa": 529.97,
     "rho_L2": 7916.0,
     "sigma_L2_at_rho3d_MPa": 569.07,
@@ -1143,6 +1718,7 @@
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -1150,12 +1726,13 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.07055
     },
     {
      "code": "blade_mid",
      "region": "blade",
+     "at": "at",
      "action": "exclude",
      "affects": "C_te",
      "measure": "r_peak/r2",
@@ -1177,6 +1754,11 @@
    "group": "Ti64",
    "input_fp": "2ab8c2e330cecba3",
    "args_fp": "2b2f634f5a6e7b3c",
+   "twin_key": "d227d9ce9de7dfa1",
+   "twin_of": null,
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.038999,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -1195,12 +1777,16 @@
     "yr_3d": 0.4916,
     "formula_MPa": 2.4166,
     "C": 137.98,
-    "conv_fine": 0.094563
+    "yield_at_r_r2": 0.99662,
+    "C_at_yield": 137.98,
+    "conv_fine": 0.094563,
+    "C_fine": 151.02
    },
    "hub": {
     "sigma_3d_MPa": 531.18,
     "at_r_m": 0.021071,
     "at_r_r2": 0.083861,
+    "vm_peak_at_r_r2": 0.083861,
     "yr_3d": 0.6423,
     "T_at_C": 15.0,
     "correction": 1.0,
@@ -1217,6 +1803,7 @@
     "k_L1_corr": 0.93154,
     "no_k_yr": null,
     "conv_fine": 0.081084,
+    "k_yr_fine": 1.0071,
     "sigma_L2_MPa": 568.98,
     "rho_L2": 4430.0,
     "sigma_L2_at_rho3d_MPa": 568.98,
@@ -1234,6 +1821,11 @@
    "group": "Ti64",
    "input_fp": "75292ab3eda7bcc6",
    "args_fp": "23b811f199065ffa",
+   "twin_key": "0770cc45135eb6df",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.060002,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -1252,12 +1844,16 @@
     "yr_3d": 0.41508,
     "formula_MPa": 1.6521,
     "C": 146.46,
-    "conv_fine": -0.14403
+    "yield_at_r_r2": 0.99636,
+    "C_at_yield": 131.19,
+    "conv_fine": -0.14403,
+    "C_fine": 125.36
    },
    "hub": {
     "sigma_3d_MPa": 801.44,
     "at_r_m": 0.019111,
     "at_r_r2": 0.073999,
+    "vm_peak_at_r_r2": 0.073999,
     "yr_3d": 1.1836,
     "T_at_C": 165.21,
     "correction": 1.0,
@@ -1274,6 +1870,7 @@
     "k_L1_corr": 1.3303,
     "no_k_yr": null,
     "conv_fine": 0.049436,
+    "k_yr_fine": 1.3961,
     "sigma_L2_MPa": 607.59,
     "rho_L2": 4430.0,
     "sigma_L2_at_rho3d_MPa": 607.59,
@@ -1291,6 +1888,11 @@
    "group": "Al",
    "input_fp": "53316985f13dc423",
    "args_fp": "649e242d7eb2e791",
+   "twin_key": "574a2e7f47e56889",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.075518,
    "rho_3d": 2800.0,
    "solid": false,
    "bore": "tie",
@@ -1309,45 +1911,54 @@
     "yr_3d": 2.3578,
     "formula_MPa": 4.4875,
     "C": 163.27,
-    "conv_fine": 0.069078
+    "yield_at_r_r2": 0.99657,
+    "C_at_yield": 163.27,
+    "conv_fine": 0.069078,
+    "C_fine": 174.54
    },
    "hub": {
     "sigma_3d_MPa": 271.78,
     "at_r_m": 0.18969,
     "at_r_r2": 1.0,
+    "vm_peak_at_r_r2": 1.0,
     "yr_3d": 0.8753,
     "T_at_C": 147.82,
-    "correction": 1.0,
-    "yr_3d_corr": 0.8753,
+    "correction": 0.771052,
+    "yr_3d_corr": 1.1352,
     "sigma_L1_MPa": 312.52,
     "rho_L1": 2800.0,
     "T_ys_C": 15.0,
     "ys_L1_MPa": 340.0,
     "ys_basis": "σ0,2(T) - таблица fea_mass/materials3d.AL (2618-T61 по памяти справочника; не проверено, оценка; литой сплав слабее)",
     "yr_L1": 0.91917,
-    "k_yr": 0.95228,
+    "k_yr": 1.235,
     "k_yr_raw": 0.95228,
     "k_L1": 0.86965,
-    "k_L1_corr": 0.86965,
+    "k_L1_corr": 1.1279,
     "no_k_yr": null,
-    "conv_fine": 0.29693
+    "conv_fine": 0.29693,
+    "k_yr_fine": 1.235
    },
    "flags": [
     {
-     "code": "hub_unconverged",
+     "code": "hub_underresolved",
      "region": "hub",
-     "action": "exclude",
+     "at": "yield_at",
+     "action": "correct",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
+     "measure": "conv vm_hub_avg",
      "value": 0.2969,
      "op": ">",
      "lim": 0.15,
-     "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "formula": "fine_mesh",
+     "text": "пик ступицы на сетке fine выше base более чем на 15 % (conv > +0,15): base занижает пик - это худший случай, исключать нельзя; yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор",
+     "review": true,
+     "factor": 0.771052
     },
     {
      "code": "hub_rim",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
      "measure": "r_peak/r2",
@@ -1369,6 +1980,11 @@
    "group": "Ti64",
    "input_fp": "1c2f2fda9c768e40",
    "args_fp": "13c3d292c36efbef",
+   "twin_key": "50e725a2563d9a1f",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -1387,12 +2003,16 @@
     "yr_3d": 0.27803,
     "formula_MPa": 0.72817,
     "C": 250.28,
-    "conv_fine": -0.080274
+    "yield_at_r_r2": 0.48595,
+    "C_at_yield": 250.28,
+    "conv_fine": -0.080274,
+    "C_fine": 230.19
    },
    "hub": {
     "sigma_3d_MPa": 824.32,
     "at_r_m": 0.014924,
     "at_r_r2": 0.069667,
+    "vm_peak_at_r_r2": 0.069667,
     "yr_3d": 1.186,
     "T_at_C": 147.83,
     "correction": 1.0,
@@ -1409,6 +2029,7 @@
     "k_L1_corr": 1.3072,
     "no_k_yr": null,
     "conv_fine": 0.058836,
+    "k_yr_fine": 1.3841,
     "sigma_L2_MPa": 636.043,
     "rho_L2": 4430.0,
     "sigma_L2_at_rho3d_MPa": 636.04,
@@ -1418,6 +2039,7 @@
     {
      "code": "blade_mid",
      "region": "blade",
+     "at": "at",
      "action": "exclude",
      "affects": "C_te",
      "measure": "r_peak/r2",
@@ -1439,6 +2061,11 @@
    "group": "Ti64",
    "input_fp": "04240104f6236386",
    "args_fp": "acfa6fa3fef915f7",
+   "twin_key": "31d294da0a23645a",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -1457,12 +2084,16 @@
     "yr_3d": 1.0463,
     "formula_MPa": 4.1209,
     "C": 161.46,
-    "conv_fine": 0.1365
+    "yield_at_r_r2": 0.99635,
+    "C_at_yield": 161.46,
+    "conv_fine": 0.1365,
+    "C_fine": 183.5
    },
    "hub": {
     "sigma_3d_MPa": 879.77,
     "at_r_m": 0.020293,
     "at_r_r2": 0.10008,
+    "vm_peak_at_r_r2": 0.10008,
     "yr_3d": 1.0638,
     "T_at_C": 15.0,
     "correction": 1.0,
@@ -1479,6 +2110,7 @@
     "k_L1_corr": 1.2839,
     "no_k_yr": null,
     "conv_fine": 0.055617,
+    "k_yr_fine": 1.3553,
     "sigma_L2_MPa": 687.444,
     "rho_L2": 4430.0,
     "sigma_L2_at_rho3d_MPa": 687.44,
@@ -1496,6 +2128,11 @@
    "group": "Ti64",
    "input_fp": "311e75d3bb28083b",
    "args_fp": "2d05dcb54d190ed8",
+   "twin_key": "47c69e761145be65",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -1514,12 +2151,16 @@
     "yr_3d": 0.4122,
     "formula_MPa": 1.6833,
     "C": 126.91,
-    "conv_fine": 0.13083
+    "yield_at_r_r2": 0.99606,
+    "C_at_yield": 126.91,
+    "conv_fine": 0.13083,
+    "C_fine": 143.52
    },
    "hub": {
     "sigma_3d_MPa": 697.53,
     "at_r_m": 0.012818,
     "at_r_r2": 0.072165,
+    "vm_peak_at_r_r2": 0.072165,
     "yr_3d": 1.0996,
     "T_at_C": 206.66,
     "correction": 1.0,
@@ -1536,6 +2177,7 @@
     "k_L1_corr": 1.3266,
     "no_k_yr": null,
     "conv_fine": 0.060428,
+    "k_yr_fine": 1.4067,
     "sigma_L2_MPa": 527.8,
     "rho_L2": 4430.0,
     "sigma_L2_at_rho3d_MPa": 527.8,
@@ -1553,6 +2195,11 @@
    "group": "Al",
    "input_fp": "01441a3d5eba998a",
    "args_fp": "140263dad8cad84f",
+   "twin_key": "1a4b47a47be7ba2d",
+   "twin_of": "l3_v33:r01_j131/comp1",
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.044924,
    "rho_3d": 2800.0,
    "solid": false,
    "bore": "tie",
@@ -1571,12 +2218,16 @@
     "yr_3d": 1.0113,
     "formula_MPa": 1.9172,
     "C": 138.59,
-    "conv_fine": 0.066426
+    "yield_at_r_r2": 0.99996,
+    "C_at_yield": 140.43,
+    "conv_fine": 0.066426,
+    "C_fine": 147.8
    },
    "hub": {
     "sigma_3d_MPa": 407.81,
     "at_r_m": 0.021501,
     "at_r_r2": 0.08873,
+    "vm_peak_at_r_r2": 0.08873,
     "yr_3d": 1.1994,
     "T_at_C": 15.0,
     "correction": 1.0,
@@ -1592,7 +2243,8 @@
     "k_L1": 1.0807,
     "k_L1_corr": 1.0807,
     "no_k_yr": null,
-    "conv_fine": 0.031804
+    "conv_fine": 0.031804,
+    "k_yr_fine": 1.115
    },
    "flags": []
   },
@@ -1606,6 +2258,11 @@
    "group": "Ti64",
    "input_fp": "8401a5f2af59e3d5",
    "args_fp": "2f24fcb310c12774",
+   "twin_key": "b83cf96361f616b8",
+   "twin_of": null,
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.049307,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -1624,12 +2281,16 @@
     "yr_3d": 0.91321,
     "formula_MPa": 4.1132,
     "C": 146.25,
-    "conv_fine": 0.1084
+    "yield_at_r_r2": 0.99623,
+    "C_at_yield": 146.25,
+    "conv_fine": 0.1084,
+    "C_fine": 162.11
    },
    "hub": {
     "sigma_3d_MPa": 581.76,
     "at_r_m": 0.020755,
     "at_r_r2": 0.088833,
+    "vm_peak_at_r_r2": 0.088833,
     "yr_3d": 0.70346,
     "T_at_C": 15.0,
     "correction": 1.0,
@@ -1645,20 +2306,22 @@
     "k_L1": 0.93805,
     "k_L1_corr": 0.93805,
     "no_k_yr": null,
-    "conv_fine": -0.4867
+    "conv_fine": -0.4867,
+    "k_yr_fine": 0.4815
    },
    "flags": [
     {
      "code": "hub_unconverged",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
-     "value": 0.4867,
-     "op": ">",
-     "lim": 0.15,
+     "measure": "conv vm_hub_avg",
+     "value": -0.4867,
+     "op": "<",
+     "lim": -0.15,
      "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "text": "пик ступицы на сетке fine ниже base более чем на 15 % (conv vm_hub_avg итога 3D < −0,15): base завышает пик - колесо исключается из оценки"
     }
    ]
   },
@@ -1672,6 +2335,11 @@
    "group": "Ti64",
    "input_fp": "fafaf9f3af5afab3",
    "args_fp": "c9fa0c78910b0816",
+   "twin_key": "f60598f0be61b7fd",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -1690,12 +2358,16 @@
     "yr_3d": 0.84667,
     "formula_MPa": 3.5898,
     "C": 122.25,
-    "conv_fine": 0.18227
+    "yield_at_r_r2": 0.99647,
+    "C_at_yield": 122.25,
+    "conv_fine": 0.18227,
+    "C_fine": 144.53
    },
    "hub": {
     "sigma_3d_MPa": 811.73,
     "at_r_m": 0.01836,
     "at_r_r2": 0.078088,
+    "vm_peak_at_r_r2": 0.078088,
     "yr_3d": 1.235,
     "T_at_C": 184.42,
     "correction": 1.0,
@@ -1711,9 +2383,24 @@
     "k_L1": 1.2924,
     "k_L1_corr": 1.2924,
     "no_k_yr": null,
-    "conv_fine": 0.054723
+    "conv_fine": 0.054723,
+    "k_yr_fine": 1.3632
    },
-   "flags": []
+   "flags": [
+    {
+     "code": "blade_mesh",
+     "region": "blade",
+     "at": "at",
+     "action": "note",
+     "affects": "C_te",
+     "measure": "conv vm_blade_avg",
+     "value": 0.1823,
+     "op": ">",
+     "lim": 0.15,
+     "formula": null,
+     "text": "пик лопатки на сетке fine выше base более чем на 15 %: у корня кромки галтели нет, пик угла растёт со сгущением сетки - C_te намеренно калибруется по сетке base, как вердикт 3D (post3d); C_te по пикам fine - mesh_basis; колесо не исключается и не поправляется"
+    }
+   ]
   },
   {
    "source": "routes/gtu/fea_mass/l3_v34_choke/fea3d_results_l3_v34_choke.json.gz",
@@ -1725,6 +2412,11 @@
    "group": "Ni",
    "input_fp": "7dedb5535788ae77",
    "args_fp": "96f38069e25c8310",
+   "twin_key": "034ea4663c38ff5b",
+   "twin_of": "l3_v33:r26_j53/comp1",
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.052206,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -1743,33 +2435,39 @@
     "yr_3d": 1.3114,
     "formula_MPa": 6.1535,
     "C": 141.68,
-    "conv_fine": 0.13434
+    "yield_at_r_r2": 0.99541,
+    "C_at_yield": 141.68,
+    "conv_fine": 0.13434,
+    "C_fine": 160.71
    },
    "hub": {
     "sigma_3d_MPa": 291.39,
     "at_r_m": 0.24185,
     "at_r_r2": 1.0,
+    "vm_peak_at_r_r2": 1.0,
     "yr_3d": 0.43847,
     "T_at_C": 164.63,
-    "correction": 1.0,
-    "yr_3d_corr": 0.43847,
+    "correction": 0.672861,
+    "yr_3d_corr": 0.65165,
     "sigma_L1_MPa": 526.24,
     "rho_L1": 8500.0,
     "T_ys_C": 15.0,
     "ys_L1_MPa": 689.0,
     "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) по таблицам IN-713C (оценка, как materials3d)",
     "yr_L1": 0.76378,
-    "k_yr": 0.57408,
+    "k_yr": 0.85319,
     "k_yr_raw": 0.57408,
     "k_L1": 0.55372,
-    "k_L1_corr": 0.55372,
+    "k_L1_corr": 0.82293,
     "no_k_yr": null,
-    "conv_fine": 0.48619
+    "conv_fine": 0.48619,
+    "k_yr_fine": 0.85319
    },
    "flags": [
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -1777,24 +2475,28 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.0
     },
     {
-     "code": "hub_unconverged",
+     "code": "hub_underresolved",
      "region": "hub",
-     "action": "exclude",
+     "at": "yield_at",
+     "action": "correct",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
+     "measure": "conv vm_hub_avg",
      "value": 0.4862,
      "op": ">",
      "lim": 0.15,
-     "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "formula": "fine_mesh",
+     "text": "пик ступицы на сетке fine выше base более чем на 15 % (conv > +0,15): base занижает пик - это худший случай, исключать нельзя; yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор",
+     "review": true,
+     "factor": 0.672861
     },
     {
      "code": "hub_rim",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
      "measure": "r_peak/r2",
@@ -1816,6 +2518,11 @@
    "group": "Ni",
    "input_fp": "e771baee164d360b",
    "args_fp": "d192811734900707",
+   "twin_key": "3659d8efe51943a4",
+   "twin_of": "l3_v33:r26_j53/comp2",
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -1834,12 +2541,16 @@
     "yr_3d": 1.3985,
     "formula_MPa": 6.8454,
     "C": 130.76,
-    "conv_fine": 0.17663
+    "yield_at_r_r2": 0.99564,
+    "C_at_yield": 130.76,
+    "conv_fine": 0.17663,
+    "C_fine": 153.86
    },
    "hub": {
     "sigma_3d_MPa": 779.6,
     "at_r_m": 0.017497,
     "at_r_r2": 0.071367,
+    "vm_peak_at_r_r2": 0.071367,
     "yr_3d": 1.1732,
     "T_at_C": 164.83,
     "correction": 1.08883,
@@ -1855,12 +2566,14 @@
     "k_L1": 1.4417,
     "k_L1_corr": 1.324,
     "no_k_yr": null,
-    "conv_fine": -0.42851
+    "conv_fine": -0.42851,
+    "k_yr_fine": 0.75674
    },
    "flags": [
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -1868,20 +2581,34 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.08883
     },
     {
      "code": "hub_unconverged",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
-     "value": 0.4285,
+     "measure": "conv vm_hub_avg",
+     "value": -0.4285,
+     "op": "<",
+     "lim": -0.15,
+     "formula": null,
+     "text": "пик ступицы на сетке fine ниже base более чем на 15 % (conv vm_hub_avg итога 3D < −0,15): base завышает пик - колесо исключается из оценки"
+    },
+    {
+     "code": "blade_mesh",
+     "region": "blade",
+     "at": "at",
+     "action": "note",
+     "affects": "C_te",
+     "measure": "conv vm_blade_avg",
+     "value": 0.1766,
      "op": ">",
      "lim": 0.15,
      "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "text": "пик лопатки на сетке fine выше base более чем на 15 %: у корня кромки галтели нет, пик угла растёт со сгущением сетки - C_te намеренно калибруется по сетке base, как вердикт 3D (post3d); C_te по пикам fine - mesh_basis; колесо не исключается и не поправляется"
     }
    ]
   },
@@ -1895,6 +2622,11 @@
    "group": "Ni",
    "input_fp": "9355663c5beda713",
    "args_fp": "16f279dafc0d6082",
+   "twin_key": "ae44e51c509b4c11",
+   "twin_of": null,
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.053557,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -1913,33 +2645,39 @@
     "yr_3d": 1.3581,
     "formula_MPa": 6.4333,
     "C": 140.6,
-    "conv_fine": 0.16889
+    "yield_at_r_r2": 0.99665,
+    "C_at_yield": 140.6,
+    "conv_fine": 0.16889,
+    "C_fine": 164.35
    },
    "hub": {
     "sigma_3d_MPa": 314.51,
     "at_r_m": 0.2419,
     "at_r_r2": 0.99996,
+    "vm_peak_at_r_r2": 0.99996,
     "yr_3d": 0.47236,
     "T_at_C": 157.09,
-    "correction": 1.0,
-    "yr_3d_corr": 0.47236,
+    "correction": 0.648757,
+    "yr_3d_corr": 0.7281,
     "sigma_L1_MPa": 513.76,
     "rho_L1": 8500.0,
     "T_ys_C": 15.0,
     "ys_L1_MPa": 689.0,
     "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) по таблицам IN-713C (оценка, как materials3d)",
     "yr_L1": 0.74565,
-    "k_yr": 0.63348,
+    "k_yr": 0.97646,
     "k_yr_raw": 0.63348,
     "k_L1": 0.61218,
-    "k_L1_corr": 0.61218,
+    "k_L1_corr": 0.94362,
     "no_k_yr": null,
-    "conv_fine": 0.54141
+    "conv_fine": 0.54141,
+    "k_yr_fine": 0.97646
    },
    "flags": [
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -1947,24 +2685,28 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.0
     },
     {
-     "code": "hub_unconverged",
+     "code": "hub_underresolved",
      "region": "hub",
-     "action": "exclude",
+     "at": "yield_at",
+     "action": "correct",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
+     "measure": "conv vm_hub_avg",
      "value": 0.5414,
      "op": ">",
      "lim": 0.15,
-     "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "formula": "fine_mesh",
+     "text": "пик ступицы на сетке fine выше base более чем на 15 % (conv > +0,15): base занижает пик - это худший случай, исключать нельзя; yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор",
+     "review": true,
+     "factor": 0.648757
     },
     {
      "code": "hub_rim",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
      "measure": "r_peak/r2",
@@ -1973,6 +2715,19 @@
      "lim": 0.95,
      "formula": null,
      "text": "пик «ступицы» на ободе r = r2 (у выходной кромки, а не у расточки: правило текучести ступицы его не описывает)"
+    },
+    {
+     "code": "blade_mesh",
+     "region": "blade",
+     "at": "at",
+     "action": "note",
+     "affects": "C_te",
+     "measure": "conv vm_blade_avg",
+     "value": 0.1689,
+     "op": ">",
+     "lim": 0.15,
+     "formula": null,
+     "text": "пик лопатки на сетке fine выше base более чем на 15 %: у корня кромки галтели нет, пик угла растёт со сгущением сетки - C_te намеренно калибруется по сетке base, как вердикт 3D (post3d); C_te по пикам fine - mesh_basis; колесо не исключается и не поправляется"
     }
    ]
   },
@@ -1986,6 +2741,11 @@
    "group": "Ni",
    "input_fp": "986cbb87d6e65b55",
    "args_fp": "71da95860a559e2a",
+   "twin_key": "69cca1c493d404cb",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -2004,12 +2764,16 @@
     "yr_3d": 1.0938,
     "formula_MPa": 5.3298,
     "C": 131.31,
-    "conv_fine": -0.10687
+    "yield_at_r_r2": 0.98337,
+    "C_at_yield": 131.31,
+    "conv_fine": -0.10687,
+    "C_fine": 117.27
    },
    "hub": {
     "sigma_3d_MPa": 778.46,
     "at_r_m": 0.019395,
     "at_r_r2": 0.077901,
+    "vm_peak_at_r_r2": 0.077901,
     "yr_3d": 1.1692,
     "T_at_C": 157.4,
     "correction": 1.06426,
@@ -2025,12 +2789,14 @@
     "k_L1": 1.4305,
     "k_L1_corr": 1.3441,
     "no_k_yr": null,
-    "conv_fine": 0.0040593
+    "conv_fine": 0.0040593,
+    "k_yr_fine": 1.3496
    },
    "flags": [
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -2038,7 +2804,7 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.06426
     }
    ]
@@ -2053,6 +2819,11 @@
    "group": "Ni",
    "input_fp": "d84dfec5f92beca6",
    "args_fp": "73bc668482444aca",
+   "twin_key": "b65a74e9cd789abd",
+   "twin_of": "l3_v33:r21_j428/comp1",
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.060001,
    "rho_3d": 8500.0,
    "solid": true,
    "bore": "core",
@@ -2071,33 +2842,39 @@
     "yr_3d": 1.957,
     "formula_MPa": 8.6835,
     "C": 150.17,
-    "conv_fine": 0.074923
+    "yield_at_r_r2": 0.99586,
+    "C_at_yield": 150.17,
+    "conv_fine": 0.074923,
+    "C_fine": 161.42
    },
    "hub": {
     "sigma_3d_MPa": 510.13,
     "at_r_m": 0.31382,
     "at_r_r2": 0.99997,
+    "vm_peak_at_r_r2": 0.99997,
     "yr_3d": 0.7658,
     "T_at_C": 155.29,
-    "correction": 1.0,
-    "yr_3d_corr": 0.7658,
+    "correction": 0.793752,
+    "yr_3d_corr": 0.96478,
     "sigma_L1_MPa": 547.05,
     "rho_L1": 8500.0,
     "T_ys_C": 15.0,
     "ys_L1_MPa": 689.0,
     "ys_basis": "σ0,2(20 °C)·σв(T)/σв(20 °C) по таблицам IN-713C (оценка, как materials3d)",
     "yr_L1": 0.79398,
-    "k_yr": 0.96451,
+    "k_yr": 1.2151,
     "k_yr_raw": 0.96451,
     "k_L1": 0.93251,
-    "k_L1_corr": 0.93251,
+    "k_L1_corr": 1.1748,
     "no_k_yr": null,
-    "conv_fine": 0.25984
+    "conv_fine": 0.25984,
+    "k_yr_fine": 1.2151
    },
    "flags": [
     {
      "code": "bore_edge",
      "region": "hub",
+     "at": "yield_at",
      "action": "correct",
      "affects": "k_hub",
      "measure": "r_peak/r_bore",
@@ -2105,24 +2882,28 @@
      "op": null,
      "lim": null,
      "formula": "lame_mises",
-     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %)",
+     "text": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate",
      "factor": 1.0
     },
     {
-     "code": "hub_unconverged",
+     "code": "hub_underresolved",
      "region": "hub",
-     "action": "exclude",
+     "at": "yield_at",
+     "action": "correct",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
+     "measure": "conv vm_hub_avg",
      "value": 0.2598,
      "op": ">",
      "lim": 0.15,
-     "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "formula": "fine_mesh",
+     "text": "пик ступицы на сетке fine выше base более чем на 15 % (conv > +0,15): base занижает пик - это худший случай, исключать нельзя; yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор",
+     "review": true,
+     "factor": 0.793752
     },
     {
      "code": "hub_rim",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
      "measure": "r_peak/r2",
@@ -2144,6 +2925,11 @@
    "group": "Ti64",
    "input_fp": "24ea98478fdb97ed",
    "args_fp": "6c6400bd2faab635",
+   "twin_key": "83b2445294430810",
+   "twin_of": null,
+   "double_sided": true,
+   "wheel_class": "double",
+   "t_back_r2": 0.045446,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -2162,12 +2948,16 @@
     "yr_3d": 0.57037,
     "formula_MPa": 2.8519,
     "C": 136.55,
-    "conv_fine": 0.14278
+    "yield_at_r_r2": 1.0,
+    "C_at_yield": 136.55,
+    "conv_fine": 0.14278,
+    "C_fine": 156.04
    },
    "hub": {
     "sigma_3d_MPa": 496.29,
     "at_r_m": 0.02125,
     "at_r_r2": 0.085758,
+    "vm_peak_at_r_r2": 0.085758,
     "yr_3d": 0.60011,
     "T_at_C": 15.0,
     "correction": 1.0,
@@ -2183,7 +2973,8 @@
     "k_L1": 0.94836,
     "k_L1_corr": 0.94836,
     "no_k_yr": null,
-    "conv_fine": 0.050958
+    "conv_fine": 0.050958,
+    "k_yr_fine": 0.99669
    },
    "flags": []
   },
@@ -2197,6 +2988,11 @@
    "group": "Ti64",
    "input_fp": "69a7b6d87f246769",
    "args_fp": "7c87a523e08c24bb",
+   "twin_key": "9a0858cc6d3cc4a6",
+   "twin_of": null,
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.06,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -2215,12 +3011,16 @@
     "yr_3d": 0.37434,
     "formula_MPa": 1.3467,
     "C": 145.71,
-    "conv_fine": -0.092952
+    "yield_at_r_r2": 0.96762,
+    "C_at_yield": 145.71,
+    "conv_fine": -0.092952,
+    "C_fine": 132.16
    },
    "hub": {
     "sigma_3d_MPa": 834.34,
     "at_r_m": 0.019389,
     "at_r_r2": 0.071022,
+    "vm_peak_at_r_r2": 0.071022,
     "yr_3d": 1.222,
     "T_at_C": 159.75,
     "correction": 1.0,
@@ -2236,7 +3036,8 @@
     "k_L1": 1.3135,
     "k_L1_corr": 1.3135,
     "no_k_yr": null,
-    "conv_fine": 0.060419
+    "conv_fine": 0.060419,
+    "k_yr_fine": 1.3928
    },
    "flags": []
   },
@@ -2250,6 +3051,11 @@
    "group": "Al",
    "input_fp": "27594b7690feeb54",
    "args_fp": "0b52a295761cce32",
+   "twin_key": "574a2e7f47e56889",
+   "twin_of": "l3_v33:r14_j422/comp1",
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.075518,
    "rho_3d": 2800.0,
    "solid": false,
    "bore": "tie",
@@ -2268,45 +3074,54 @@
     "yr_3d": 2.3795,
     "formula_MPa": 4.4875,
     "C": 164.64,
-    "conv_fine": 0.050336
+    "yield_at_r_r2": 1.0,
+    "C_at_yield": 164.64,
+    "conv_fine": 0.050336,
+    "C_fine": 172.93
    },
    "hub": {
     "sigma_3d_MPa": 264.55,
     "at_r_m": 0.18969,
     "at_r_r2": 1.0,
+    "vm_peak_at_r_r2": 1.0,
     "yr_3d": 0.85201,
     "T_at_C": 147.82,
-    "correction": 1.0,
-    "yr_3d_corr": 0.85201,
+    "correction": 0.799802,
+    "yr_3d_corr": 1.0653,
     "sigma_L1_MPa": 312.52,
     "rho_L1": 2800.0,
     "T_ys_C": 15.0,
     "ys_L1_MPa": 340.0,
     "ys_basis": "σ0,2(T) - таблица fea_mass/materials3d.AL (2618-T61 по памяти справочника; не проверено, оценка; литой сплав слабее)",
     "yr_L1": 0.91917,
-    "k_yr": 0.92694,
+    "k_yr": 1.159,
     "k_yr_raw": 0.92694,
     "k_L1": 0.84651,
-    "k_L1_corr": 0.84651,
+    "k_L1_corr": 1.0584,
     "no_k_yr": null,
-    "conv_fine": 0.25031
+    "conv_fine": 0.25031,
+    "k_yr_fine": 1.159
    },
    "flags": [
     {
-     "code": "hub_unconverged",
+     "code": "hub_underresolved",
      "region": "hub",
-     "action": "exclude",
+     "at": "yield_at",
+     "action": "correct",
      "affects": "k_hub",
-     "measure": "|conv vm_hub_avg|",
+     "measure": "conv vm_hub_avg",
      "value": 0.2503,
      "op": ">",
      "lim": 0.15,
-     "formula": null,
-     "text": "пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"
+     "formula": "fine_mesh",
+     "text": "пик ступицы на сетке fine выше base более чем на 15 % (conv > +0,15): base занижает пик - это худший случай, исключать нельзя; yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор",
+     "review": true,
+     "factor": 0.799802
     },
     {
      "code": "hub_rim",
      "region": "hub",
+     "at": "yield_at",
      "action": "exclude",
      "affects": "k_hub",
      "measure": "r_peak/r2",
@@ -2328,6 +3143,11 @@
    "group": "Ti64",
    "input_fp": "b5e11239fb892931",
    "args_fp": "f8f8b0a9024368ad",
+   "twin_key": "50e725a2563d9a1f",
+   "twin_of": "l3_v33:r14_j422/comp2",
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -2346,12 +3166,16 @@
     "yr_3d": 0.29105,
     "formula_MPa": 0.72817,
     "C": 254.88,
-    "conv_fine": 0.010884
+    "yield_at_r_r2": 0.57086,
+    "C_at_yield": 254.88,
+    "conv_fine": 0.010884,
+    "C_fine": 257.66
    },
    "hub": {
     "sigma_3d_MPa": 836.77,
     "at_r_m": 0.014924,
     "at_r_r2": 0.069667,
+    "vm_peak_at_r_r2": 0.069667,
     "yr_3d": 1.2039,
     "T_at_C": 147.83,
     "correction": 1.0,
@@ -2367,12 +3191,14 @@
     "k_L1": 1.3269,
     "k_L1_corr": 1.3269,
     "no_k_yr": null,
-    "conv_fine": 0.048807
+    "conv_fine": 0.048807,
+    "k_yr_fine": 1.3917
    },
    "flags": [
     {
      "code": "blade_mid",
      "region": "blade",
+     "at": "at",
      "action": "exclude",
      "affects": "C_te",
      "measure": "r_peak/r2",
@@ -2394,6 +3220,11 @@
    "group": "Ti64",
    "input_fp": "146ebbaf0ab20e70",
    "args_fp": "c654ece5471fbd0e",
+   "twin_key": "31d294da0a23645a",
+   "twin_of": "l3_v33:r25_j1018/comp1",
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -2412,12 +3243,16 @@
     "yr_3d": 1.0109,
     "formula_MPa": 4.1209,
     "C": 155.62,
-    "conv_fine": 0.17019
+    "yield_at_r_r2": 0.99995,
+    "C_at_yield": 155.62,
+    "conv_fine": 0.17019,
+    "C_fine": 182.1
    },
    "hub": {
     "sigma_3d_MPa": 876.84,
     "at_r_m": 0.020293,
     "at_r_r2": 0.10008,
+    "vm_peak_at_r_r2": 0.10008,
     "yr_3d": 1.0603,
     "T_at_C": 15.0,
     "correction": 1.0,
@@ -2433,9 +3268,24 @@
     "k_L1": 1.2797,
     "k_L1_corr": 1.2797,
     "no_k_yr": null,
-    "conv_fine": 0.059863
+    "conv_fine": 0.059863,
+    "k_yr_fine": 1.3563
    },
-   "flags": []
+   "flags": [
+    {
+     "code": "blade_mesh",
+     "region": "blade",
+     "at": "at",
+     "action": "note",
+     "affects": "C_te",
+     "measure": "conv vm_blade_avg",
+     "value": 0.1702,
+     "op": ">",
+     "lim": 0.15,
+     "formula": null,
+     "text": "пик лопатки на сетке fine выше base более чем на 15 %: у корня кромки галтели нет, пик угла растёт со сгущением сетки - C_te намеренно калибруется по сетке base, как вердикт 3D (post3d); C_te по пикам fine - mesh_basis; колесо не исключается и не поправляется"
+    }
+   ]
   },
   {
    "source": "routes/gtu/fea_mass/l3_v34_choke/fea3d_results_l3_v34_choke.json.gz",
@@ -2447,6 +3297,11 @@
    "group": "Ti64",
    "input_fp": "4131cdaa70f3e5b4",
    "args_fp": "c9970a8200560bf0",
+   "twin_key": "47c69e761145be65",
+   "twin_of": "l3_v33:r25_j1018/comp2",
+   "double_sided": false,
+   "wheel_class": "single",
+   "t_back_r2": 0.059999,
    "rho_3d": 4430.0,
    "solid": false,
    "bore": "tie",
@@ -2465,12 +3320,16 @@
     "yr_3d": 0.47123,
     "formula_MPa": 1.6833,
     "C": 145.97,
-    "conv_fine": -0.12991
+    "yield_at_r_r2": 0.96712,
+    "C_at_yield": 145.97,
+    "conv_fine": -0.12991,
+    "C_fine": 127.0
    },
    "hub": {
     "sigma_3d_MPa": 696.45,
     "at_r_m": 0.012818,
     "at_r_r2": 0.072165,
+    "vm_peak_at_r_r2": 0.072165,
     "yr_3d": 1.0979,
     "T_at_C": 206.66,
     "correction": 1.0,
@@ -2486,7 +3345,8 @@
     "k_L1": 1.3245,
     "k_L1_corr": 1.3245,
     "no_k_yr": null,
-    "conv_fine": 0.061799
+    "conv_fine": 0.061799,
+    "k_yr_fine": 1.4064
    },
    "flags": []
   }
@@ -2525,11 +3385,11 @@
  "code": [
   {
    "file": "routes/gtu/funnel/calib_l1_from_3d.py",
-   "sha256": "18f2423ff26fee203615e5f7645ef0b2d47a4bd0daa1785f237414b56d1631ef"
+   "sha256": "0a5640839f0133eff7094af31bf4bb37b80c966c88c693fb0f4a496b8960f872"
   },
   {
    "file": "routes/gtu/funnel/strength_l1_3d.py",
-   "sha256": "c356da4b0d8f9b2dc181a07fdd78df2db7b55990ed87a02a30e3769fe63a5c80"
+   "sha256": "6f1e44881d91c2d817d87df02ef94bf89431193d7780f19501e8594e880a9d0b"
   },
   {
    "file": "routes/gtu/funnel/strength_l1.py",
@@ -2544,5 +3404,5 @@
    "sha256": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76"
   }
  ],
- "note": "перезаписывается по слитым итогам 3D: python3 routes/gtu/funnel/calib_l1_from_3d.py [--results <fea3d_results_*.json.gz> ...]; правила v3.5 читают C_te, k_hub, k_hub_basis и k_hub_ys_T из этого файла (нет файла - правила выключены; k_hub в другой базе или при другой температуре σ0,2 - правило текучести ступицы выключено)"
+ "note": "перезаписывается по слитым итогам 3D: python3 routes/gtu/funnel/calib_l1_from_3d.py [--results <fea3d_results_*.json.gz> ...]; правила v3.5 читают C_te, k_hub, k_hub_basis, k_hub_ys_T (и k_hub_by_class при HUB_K_MODE by_class) из этого файла (нет файла - правила выключены; k_hub в другой базе или при другой температуре σ0,2 - правило текучести ступицы выключено); отпечаток уровня 1 (funnel_l1.code_sha) - по полям strength_l1_3d.CALIB_RULE_FIELDS, дата и sha256 кода его не меняют"
 }

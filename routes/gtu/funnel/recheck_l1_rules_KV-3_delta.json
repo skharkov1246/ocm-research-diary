@@ -3,7 +3,7 @@
  "date": "2026-12-09",
  "new": {
   "file": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
-  "sha256": "1d157e39095d781b1169bf9b384e18fe22a2937fe6a3a3cdbbee701ac018cce4",
+  "sha256": "fbbdbf32ab687a2ec85aa2aa355bc67e6acdba2508bc4defccdf44c004a1e955",
   "calib": {
    "on": true,
    "C_te": 164.64,
@@ -11,13 +11,22 @@
    "k_hub_basis": "yr",
    "k_hub_ys_T": "T1",
    "hub_rule_on": true,
+   "k_hub_mode": "common",
+   "k_hub_by_class": {
+    "double": 1.081,
+    "single": 1.3516
+   },
    "n_wheels": 30,
-   "status": "предварительно, 30 колёс (16 вариантов; l3_v33, l3_v34_choke)",
+   "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+   "fingerprint": "90168911041506f8",
    "file": "routes/gtu/funnel/l1_calib_3d.json",
-   "sha256": "97d0210a8b5ef53fa710a15d3c27cc8a676f601c303c4ca719bd9335c619bb62",
+   "sha256": "a097bec330ac6f7a33f665f8d1633ffc9782ae1d48ef73dbadb7063c9ff4ea6a",
    "all_wheels": {
     "C_te": 254.88,
     "k_hub": 1.4418
+   },
+   "l3raw": {
+    "k_hub": 1.4379
    }
   }
  },

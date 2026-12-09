@@ -10,13 +10,21 @@
      текучести ступицы и корня кромки выключены с пометкой; с калибровкой - пороги 1/k_hub и C_te·ρU2²(b2/D2)² sin β2л;
      калибровка по итогам 3D bfd5 и ef60 считает C и k_yr так же, как ручной расчёт по сетке 3D; полный итог содержит 4 колеса
      частей s004/s007 с теми же числами; одна деталь двух отборов (тот же вход 3D) - один раз; пометки артефактов - по таблице
-     порогов и формул, исключающие пометки убирают колесо из верхней оценки своей величины, поправка Ламе делит yr_3D цельного
+     порогов и формул, исключающие пометки убирают колесо из оценки своей величины, поправка Ламе делит yr_3D цельного
      колеса (придуманные колёса - FIXTURE); оценка - наибольшее, не среднее; k_hub и правило yield_cN - в одной базе запасов
      (решение D2) при σ0,2(T1) (решение D3): на колесе оценки yr_L1·k_hub = yr_3D, калибровка в другой базе правило выключает;
      calib_l1_from_3d.main и recheck_l1_rules.main воспроизводят закоммиченные l1_calib_3d.json и recheck_l1_rules_KV-3.json;
-  C3. дефекты проверки 09.12 (FIXTURE и мутации): (1) σ0,2 ступицы при T1 - k_yr переносится между Ti64 и никелем; (2) у цельного
-     колеса пик у ложного отверстия не исключается, а делится на множитель Ламе, исключается только несошедшийся по сетке пик;
+  C3. дефекты проверки 09.12 (FIXTURE и мутации): (1) σ0,2 ступицы при T1 - в k_yr нет температурного множителя сплава; (2) у цельного
+     колеса пик у ложного отверстия не исключается, а делится на множитель Ламе, исключается только пик, который сетка base
+     завышает;
      (3) Al-колёса проверяются правилами yield_c и te_c по таблице σ0,2 materials3d.AL, калибровка даёт k_yr Al;
+  C4. замечания проверки 09.12, круг 2: (1) класс колеса (двустороннее 1-й ступени / одностороннее) - в строках, by_class и
+     k_hub_by_class, правило по классу - только по k_mode (справочно, набор v35_class), класс из funnel_l1 и записи; (2) несоответствие
+     с вердиктом 3D L3 у цельных колёс - l3_gate, набор v35_l3raw, вердикт L3 с поправкой Ламе - reverdict_l3_solid.py; (3) константы -
+     по сетке base (mesh_basis), исключение по сходимости - только если base завышает пик, недоразрешённый пик - с сетки fine и на
+     разбор; (4) почти одинаковые колёса двух отборов - twin_of, 11 концепций и 22 разных колеса; (6) пометки ступицы - в точке
+     наибольшего yield_ratio_avg; (8) запись колеса в одной базе σ0,2(T1); (9) отпечаток уровня 1 - по содержанию калибровки, не по
+     дате;
   E. пересчёт записи r21_j428 совпадает с funnel_l1.strength на той же точке и с независимым расчётом разбора (296,4 МПа,
      ~2884 ч на 2-й ступени ГГ; pt2 1,0095).
 Придуманные числа - FIXTURE (правило 18). ccx, gmsh и оптимизатор не нужны. Запуск: python3 -m pytest -q test_l1_v35.py
@@ -36,6 +44,7 @@ sys.path.insert(0, HERE)
 import calib_l1_from_3d as CB    # noqa: E402
 import funnel_l1 as L1           # noqa: E402
 import recheck_l1_rules as RC    # noqa: E402
+import reverdict_l3_solid as RV  # noqa: E402
 import strength_l1 as ST         # noqa: E402
 import strength_l1_3d as S3      # noqa: E402
 
@@ -168,6 +177,14 @@ def test_wheel_rules_with_calib_fixture():
     for bad in (dict(CALIB_FIX, k_hub_ys_T="Tmean"), {k: v for k, v in CALIB_FIX.items() if k != "k_hub_ys_T"}):
         wb, Rb = S3.wheel_rules(0, "Ni", "CM247LC", U2, D2, b2, beta, T1, T2, True, bad)   # калибровка при другой T σ0,2
         assert not any(r["code"] == "yield_c1" for r in Rb) and "правило выключено" in wb["rules_note"]
+    T1t, T2t = 170.0, 340.0                                                     # FIXTURE: Ti64 горячей 2-й ступени
+    wt, Rt = S3.wheel_rules(1, "Ti64", "CM247LC", 480.0, 0.47, 0.025, 45.0, T1t, T2t, False, CALIB_FIX)
+    yt = next(r for r in Rt if r["code"] == "yield_c2")
+    ys1, ysm = S3.ys_wheel("ti64", T1t)[0], S3.ys_wheel("ti64", 0.5 * (T1t + T2t))[0]
+    assert yt["val"] == pytest.approx(wt["vm_MPa"] / ys1, rel=1e-5)                 # σ0,2 при T1 - и для Ti64 (откат к T_ср ловится)
+    assert abs(yt["val"] - wt["vm_MPa"] / ysm) > 0.05 * yt["val"]
+    assert wt["yield_ratio"] == pytest.approx(wt["vm_MPa"] / wt["ys_hub_MPa"], rel=1e-12)       # запись - в одной базе (T1)
+    assert "ys_MPa" not in wt and "ys_in_data" not in wt and wt["ys_mean_MPa"] == pytest.approx(ysm, rel=1e-12)
 
 
 def test_load_calib_missing_and_committed(tmp_path):
@@ -202,9 +219,11 @@ def _by_hand(path, key, part_id):
     sc = case["strength"]["comp"][p["stage"] - 1]
     solid = case["concept"]["rotor_join"] in ("заодно", "сварка")
     w = ST.wheel("comp", p["alloy"] if p["alloy"] in ("Ti64", "Al") else "in713c", p["materials"]["HUB"]["rho"], U2, 20.0, solid=solid)
-    a, rp = m["r_bore"], reg["hub"]["at"]["r"]
+    a, rp = m["r_bore"], reg["hub"]["yield_at"]["r"]                          # точка наибольшего yield_ratio_avg ступицы
     lame = math.sqrt(1 + 3 * (a / rp) ** 4) if m["bore"] == "core" else 1.0      # Ламе по Мизесу у ложного отверстия цельного колеса
-    k_yr = reg["hub"]["yield_ratio_avg"] / lame / (w["vm_MPa"] / M3.for_part(p["alloy"]).ys(sc["T_in_C"]))   # σ0,2 при T1
+    cv = ((r.get("conv") or {}).get(part_id) or {}).get("vm_hub_avg")
+    fine = 1.0 + cv if cv is not None and cv > 0.15 else 1.0                   # base занижает пик более чем на 15 % - пик сетки fine
+    k_yr = reg["hub"]["yield_ratio_avg"] / lame * fine / (w["vm_MPa"] / M3.for_part(p["alloy"]).ys(sc["T_in_C"]))   # σ0,2 при T1
     return C, k_yr, reg["hub"]["vm_peak_avg_MPa"] / w["vm_MPa"]
 
 
@@ -216,7 +235,8 @@ def test_calib_from_partial_3d_by_hand():
         assert row["blade"]["C"] == pytest.approx(C, rel=1e-4) and row["hub"]["k_L1"] == pytest.approx(k_s, rel=1e-4)
         assert row["hub"]["k_yr"] == pytest.approx(k_yr, rel=1e-4)
     doc = CB.calibrate(copy.deepcopy(rows), src)
-    assert doc["status"] == "предварительно, 4 колеса (2 варианта; l3_v33)" and doc["n_wheels"] == 4
+    assert doc["status"] == "предварительно, 4 колеса (2 варианта, 2 концепции, 4 разных колеса по выходу и ступице; l3_v33)"
+    assert doc["n_wheels"] == 4
     # r21 comp1 - пик «ступицы» на ободе и не сошёлся по сетке; r21 comp2 - у ложного отверстия (поправка Ламе, сошёлся: +2,6 %) и
     # пик лопатки в середине пера (разбор: C 152/184/161/127)
     assert doc["C_te"] == pytest.approx(161.46, abs=0.01) and doc["C_te_from"] == "l3_v33:r25_j1018/comp1"
@@ -240,11 +260,11 @@ def test_full_33_contains_partial_wheels_same_numbers():
 def test_calib_flags_on_bfd5():
     rows, _ = CB.wheel_rows([FULL33], None)
     fl = {f"{r['key']}/{r['part']}": {f["code"] for f in r["flags"]} for r in rows}
-    assert fl["r21_j428/comp2"] == {"bore_edge", "blade_mid"} and fl["r21_j428/comp1"] == {"bore_edge", "hub_unconverged", "hub_rim"}
-    assert fl["r26_j53/comp1"] == {"bore_edge", "hub_unconverged", "hub_rim"} and fl["r14_j422/comp2"] == {"blade_mid"}
+    assert fl["r21_j428/comp2"] == {"bore_edge", "blade_mid"} and fl["r21_j428/comp1"] == {"bore_edge", "hub_underresolved", "hub_rim"}
+    assert fl["r26_j53/comp1"] == {"bore_edge", "hub_underresolved", "hub_rim", "blade_mesh"} and fl["r14_j422/comp2"] == {"blade_mid"}
     assert fl["r25_j1018/comp2"] == set() and fl["r04_j3/comp2"] == {"bore_edge"}
     assert fl["r04_j3/comp1"] == fl["r26_j53/comp2"] == {"bore_edge", "hub_unconverged"}       # разбор: −50 и −43 % на fine
-    assert fl["r14_j422/comp1"] == {"hub_unconverged", "hub_rim"}                               # Al: пик «ступицы» на ободе
+    assert fl["r14_j422/comp1"] == {"hub_underresolved", "hub_rim"}                             # Al: пик «ступицы» на ободе, +30 %
     assert all("bore_edge" in fl[f"{r['key']}/{r['part']}"] for r in rows if r["bore"] == "core")
     assert not any("bore_edge" in v for n, v in fl.items() if n.split("/")[0] in ("r01_j131", "r25_j1018", "r46_j764"))   # tie
     r = next(x for x in rows if x["key"] == "r04_j3" and x["part"] == "comp2")      # разбор: r/r_отв 2,241 -> Ламе 1,058
@@ -263,9 +283,13 @@ def _fx_reg(r_hub, r_blade):
 def test_artifact_flags_table_fixture():
     """пометки - по таблице порогов и формул (ARTIFACTS), с порогом из неё; FIXTURE"""
     A = {a["code"]: a for a in CB.ARTIFACTS}
-    assert set(A) == {"bore_edge", "hub_unconverged", "hub_rim", "blade_mid"}
+    assert set(A) == {"bore_edge", "hub_unconverged", "hub_underresolved", "hub_rim", "blade_mid", "blade_mesh"}
     assert A["bore_edge"]["action"] == "correct" and A["bore_edge"]["formula"] == "lame_mises" and A["bore_edge"]["when"] == "bore == core"
-    assert A["hub_unconverged"]["lim"] == 0.15 and all(A[c]["action"] == "exclude" for c in ("hub_unconverged", "hub_rim", "blade_mid"))
+    assert (A["hub_unconverged"]["op"], A["hub_unconverged"]["lim"]) == ("<", -0.15) and A["hub_underresolved"]["lim"] == 0.15
+    assert all(A[c]["action"] == "exclude" for c in ("hub_unconverged", "hub_rim", "blade_mid"))
+    assert A["hub_underresolved"]["action"] == "correct" and A["hub_underresolved"]["review"] and A["blade_mesh"]["action"] == "note"
+    assert {c: a["at"] for c, a in A.items()} == {"bore_edge": "yield_at", "hub_unconverged": "yield_at", "hub_underresolved": "yield_at",
+                                                  "hub_rim": "yield_at", "blade_mid": "at", "blade_mesh": "at"}
     lim = {c: a["lim"] for c, a in A.items()}
     codes = lambda m, g, cv=None: {f["code"] for f in CB.artifact_flags(m, g, conv=cv)}   # noqa: E731
     assert codes(_fx_mesh(), _fx_reg(0.022, 0.249)) == {"bore_edge"}           # 2,2 r_отв у цельного колеса - поправка
@@ -276,25 +300,29 @@ def test_artifact_flags_table_fixture():
     assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.25 * lim["blade_mid"])) == set()                 # «<» не включает порог
     assert codes(_fx_mesh("tie"), _fx_reg(0.25 * lim["hub_rim"], 0.249)) == {"hub_rim"}              # «>=» включает
     cv = lambda x: dict(vm_hub_avg=x)                                          # noqa: E731 - сходимость fine/base − 1 (FIXTURE)
-    assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.249), cv(lim["hub_unconverged"])) == set()       # «>» не включает порог
-    assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.249), cv(-0.151)) == {"hub_unconverged"}          # по модулю
-    assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.249), cv(0.151)) == {"hub_unconverged"}
+    assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.249), cv(lim["hub_unconverged"])) == set()       # «<» не включает порог
+    assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.249), cv(-0.151)) == {"hub_unconverged"}          # base завышает - исключение
+    assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.249), cv(0.151)) == {"hub_underresolved"}         # base занижает - пик fine
+    assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.249), cv(lim["hub_underresolved"])) == set()
     assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.249), {}) == set()                                # нет данных - нет пометки
+    assert codes(_fx_mesh("tie"), _fx_reg(0.010, 0.249), dict(vm_blade_avg=0.19)) == {"blade_mesh"}   # только пометка
     f = CB.artifact_flags(_fx_mesh(), _fx_reg(0.250, 0.120))
     assert {(x["code"], x["affects"], x["action"]) for x in f} == {("bore_edge", "k_hub", "correct"), ("hub_rim", "k_hub", "exclude"),
                                                                     ("blade_mid", "C_te", "exclude")}
     tab = (dict(A["hub_rim"], lim=1.01),)                                       # порог берётся из таблицы, а не из кода
     assert CB.artifact_flags(_fx_mesh(), _fx_reg(0.250, 0.249), tab) == []
-    tab = (dict(A["hub_unconverged"], lim=0.5),)
-    assert CB.artifact_flags(_fx_mesh(), _fx_reg(0.010, 0.249), tab, conv=cv(0.3)) == []
+    tab = (dict(A["hub_unconverged"], lim=-0.5),)
+    assert CB.artifact_flags(_fx_mesh(), _fx_reg(0.010, 0.249), tab, conv=cv(-0.3)) == []
 
 
-def _fx_row(name, C, k_yr, k_L1, mesh, reg, conv=None, group="Ti64"):
-    """придуманное колесо калибровки (FIXTURE): k_yr - до поправки (как yr_3D/yr_L1 итога 3D); поправка - по пометкам таблицы"""
+def _fx_row(name, C, k_yr, k_L1, mesh, reg, conv=None, group="Ti64", cls="single", twin=None):
+    """придуманное колесо калибровки (FIXTURE): k_yr - до поправки (как yr_3D/yr_L1 итога 3D); поправка - по пометкам таблицы;
+    cls - класс колеса, twin - ключ почти одинаковых колёс (по умолчанию - своё имя)"""
     key, part = name.split("/")
     flags = CB.artifact_flags(mesh, reg, conv=conv)
     f = CB.correction(flags, "k_hub")
-    return dict(cases_file="FIXTURE.json", run="FIXTURE", key=key, part=part, group=group, blade=dict(C=C),
+    return dict(cases_file="FIXTURE.json", run="FIXTURE", key=key, part=part, group=group, wheel_class=cls, twin_key=twin or name,
+                bore=mesh.get("bore"), blade=dict(C=C),
                 hub=dict(k_yr=k_yr / f if k_yr is not None else None, k_yr_raw=k_yr, k_L1=k_L1, k_L1_corr=k_L1 / f, correction=f,
                          yr_3d=k_yr, yr_3d_corr=k_yr / f if k_yr is not None else None),
                 flags=flags)
@@ -434,7 +462,8 @@ def test_calib_committed_matches_rebuild(tmp_path):
         new.pop(k), old.pop(k)
     assert new == old
     assert old["k_hub_basis"] == S3.HUB_BASIS and old["k_hub_ys_T"] == S3.HUB_YS_T
-    assert old["status"] == "предварительно, 30 колёс (16 вариантов; l3_v33, l3_v34_choke)" and len(old["duplicates"]) == 2
+    assert old["status"] == ("предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, "
+                             "l3_v34_choke)") and len(old["duplicates"]) == 2
 
 
 def _wheel_3d(key, part_id, run="l3_v33"):
@@ -470,6 +499,8 @@ def test_hub_rule_and_calib_same_basis():
         w, R = S3.wheel_rules(*args, d, t_ti_max=427.0)
         y = next(r for r in R if r["code"] == f"yield_c{k + 1}")
         assert y["lim"] == pytest.approx(1.0 / d["k_hub"], rel=1e-5) and y["val"] == pytest.approx(w["yield_ratio"], rel=1e-5)
+        assert y["val"] == pytest.approx(rows[name]["hub"]["yr_L1"], rel=1e-4), name    # правило = калибровка (одна функция, T1)
+        assert w["yield_ratio"] == pytest.approx(w["vm_MPa"] / w["ys_hub_MPa"], rel=1e-12) and "ys_MPa" not in w
         assert w["hub_ratio_3d"] == pytest.approx(w["yield_ratio"] * d["k_hub"], rel=1e-12)
         if name == d["k_hub_from"]:
             assert w["hub_ratio_3d"] == pytest.approx(yr3c, rel=1e-4)
@@ -507,6 +538,227 @@ def test_calib_dry_run_does_not_write(tmp_path):
     assert CB.main(["--results", *PARTIAL, "--l2", "", "--out", str(out)]) == 0 and json.loads(out.read_text("utf-8"))["n_wheels"] == 4
 
 
+# =========================================================================== C4. замечания проверки 09.12, круг 2
+def _calib_full():
+    return CB.calibrate(*CB.wheel_rows([FULL33, FULL34], None))
+
+
+def test_r1_wheel_class_in_calibration():
+    """замечание 1: разброс k_yr - по классу колеса (двустороннее 1-й ступени / одностороннее), а не по сплаву: Al-колёса оценки -
+    только двусторонние, Ni - только односторонние; общий k_hub к двусторонним строже 3D в 1,25-1,49 раза (k_hub_by_class -
+    справочно, правило - общий k_hub)"""
+    d = _calib_full()
+    rows = {CB._name(r): r for r in d["wheels"]}
+    assert all(r["wheel_class"] == ("double" if r["double_sided"] else "single") for r in rows.values())
+    assert all(r["wheel_class"] == "single" for r in rows.values() if r["part"] != "comp1")
+    assert all(r["t_back_r2"] < 0.055 for r in rows.values() if r["wheel_class"] == "double")          # общий диск тоньше
+    dbl, sgl = d["by_class"]["double"]["k_yr_used"], d["by_class"]["single"]["k_yr_used"]
+    assert dbl["max"] < 1.1 and sgl["min"] > 1.27 and dbl["n"] == 5 and sgl["n"] == 14
+    kc = d["k_hub_by_class"]
+    assert kc["single"]["k_hub"] == d["k_hub"] and kc["double"]["k_hub"] == pytest.approx(1.081, abs=1e-3)
+    assert (kc["double"]["n_used"], kc["double"]["n_used_distinct"]) == (5, 4) and kc["double"]["groups_used"] == {"Al": 2, "Ti64": 3}
+    assert kc["double"]["over_common"][0] == pytest.approx(1.25, abs=1e-3) and kc["double"]["over_common"][1] == pytest.approx(1.488, abs=1e-3)
+    assert d["by_group"]["Al"]["classes_used_k_hub"] == ["double"] and d["by_group"]["Ni"]["classes_used_k_hub"] == ["single"]
+    assert d["k_hub_from_class"] == "single" and S3.HUB_K_MODE == "common" and "не по сплаву" in d["class_effect"]
+
+
+def test_r1_hub_k_by_class_fixture():
+    """правило по классу колеса - только при k_mode "by_class" (по умолчанию - общий k_hub); класс не задан или его нет в
+    калибровке - общий. FIXTURE"""
+    cal = dict(CALIB_FIX, k_hub_by_class=dict(double=dict(k_hub=1.05), single=dict(k_hub=1.25)))      # FIXTURE
+    args = (0, "Ti64", "CM247LC", 450.0, 0.47, 0.025, 45.0, 15.0, 160.0, False, cal)
+    def y(**kw):
+        w, R = S3.wheel_rules(*args, **kw)
+        return w, next(r for r in R if r["code"] == "yield_c1")
+    assert y(double_sided=True)[1]["lim"] == pytest.approx(1 / 1.25, rel=1e-5)                  # по умолчанию - общий
+    w, r = y(double_sided=True, k_mode="by_class")
+    assert r["lim"] == pytest.approx(1 / 1.05, rel=1e-5) and w["k_hub_used"] == 1.05 and w["wheel_class"] == "double"
+    assert w["hub_ratio_3d"] == pytest.approx(w["yield_ratio"] * 1.05, rel=1e-12)
+    assert y(double_sided=False, k_mode="by_class")[1]["lim"] == pytest.approx(1 / 1.25, rel=1e-5)
+    w, r = y(double_sided=None, k_mode="by_class")
+    assert r["lim"] == pytest.approx(1 / 1.25, rel=1e-5) and "не задан" in w["k_hub_used_basis"]
+    w, r = S3.wheel_rules(*args[:-1], CALIB_FIX, double_sided=True, k_mode="by_class")                # класса нет в калибровке
+    assert w["k_hub_used"] == 1.25 and "нет" in w["k_hub_used_basis"]
+    with pytest.raises(ValueError):
+        S3.wheel_rules(*args, k_mode="FIXTURE")
+
+
+def test_r1_class_from_record_matches_inlet():
+    """класс колеса пересчёта (wheel_args double_sided или dbl одномерной ступени) = вход «двух» и 1-я ступень - у всех записей"""
+    d50 = json.load(open(os.path.join(RC.REPO, RC.TOP50), encoding="utf-8"))["selected"]
+    cases = json.load(open(CASES33, encoding="utf-8"))["cases"] + json.load(open(CASES34, encoding="utf-8"))["cases"]
+    n = 0
+    for v in d50 + cases:
+        wl, _ = RC.wheels(v)
+        for x in wl:
+            assert x[9] == (x[0] == 0 and v["concept"]["inlet"] == "двух"), (v.get("key"), x[0])
+            n += x[9]
+    assert n == 34 + 5 + 5                                                     # top50: 34 двухвходовых; L3 v3.3 и v3.4 - по 5
+
+
+def test_r1_recheck_v35_class_set_fixture():
+    """набор v35_class пересчёта судит двустороннее колесо по k_hub своего класса, v35 - по общему. FIXTURE: общий k_hub 5 (предел
+    0,2 - отказ), двусторонних 0,5 (предел 2 - проходит)"""
+    v = next(c for c in json.load(open(CASES33, encoding="utf-8"))["cases"] if c["concept"]["inlet"] == "двух")
+    cal = dict(CALIB_FIX, k_hub=5.0, k_hub_by_class=dict(double=dict(k_hub=0.5), single=dict(k_hub=5.0)))     # FIXTURE
+    res, _ = RC.variant(v, cal, None, None)
+    codes = lambda s: {f["code"] for f in res[s]["failed"]}                                    # noqa: E731
+    assert "yield_c1" in codes("v35") and "yield_c1" not in codes("v35_class") and "yield_c2" in codes("v35_class")
+
+
+def test_r1_r2_recheck_alternatives_committed():
+    """справочные наборы пересчёта: k_hub по классу (v35_class) убирает отказы yield_c у двусторонних колёс top50 23 -> 6, у
+    односторонних - те же; k_hub без поправки Ламе (v35_l3raw) - не мягче v35"""
+    d = json.load(open(os.path.join(HERE, "recheck_l1_rules_KV-3.json"), encoding="utf-8"))
+    a = d["alternatives"]["top50"]
+    assert a["v35"]["yield_c_checked_by_class"] == {"double": 34, "single": 65}
+    assert a["v35"]["yield_c_fail_by_class"]["double"] == 23 and a["v35_class"]["yield_c_fail_by_class"]["double"] == 6
+    for g in ("top50", "l3_v33", "l3_v34"):
+        x = d["alternatives"][g]
+        assert x["v35_class"]["yield_c_fail_by_class"]["single"] == x["v35"]["yield_c_fail_by_class"]["single"]
+        for c, n in x["v35"]["yield_c_fail_by_class"].items():
+            assert x["v35_l3raw"]["yield_c_fail_by_class"][c] >= n >= x["v35_class"]["yield_c_fail_by_class"].get(c, 0)
+    cal = S3.load_calib()
+    assert d["calib"]["l3raw"]["k_hub"] == cal["l3_gate"]["k_hub_l3raw"] and d["calib"]["k_hub_by_class"]["double"] == cal["k_hub_by_class"]["double"]["k_hub"]
+
+
+def test_r2_l3_gate_on_3d():
+    """замечание 2: вердикт 3D L3 судит цельные колёса по сырому yr - цельное колесо на пределе правила v3.5 даёт в 3D yr = множитель
+    Ламе 1,058-1,089; k_hub в базе вердикта L3 (без поправки Ламе) - наибольшее k_yr_raw колёс оценки (1,4379)"""
+    d = _calib_full()
+    g = d["l3_gate"]
+    rows = {CB._name(r): r for r in d["wheels"]}
+    excl = {e["wheel"] for e in d["excluded"]["k_hub"]}
+    assert g["factor_range"][0] == pytest.approx(1.05784, abs=1e-5) and g["factor_range"][1] == pytest.approx(1.08883, abs=1e-5)
+    for x in g["solid_wheels"]:
+        r = rows[x["wheel"]]
+        assert r["bore"] == "core" and r["hub"]["yr_3d"] / r["hub"]["yr_3d_corr"] == pytest.approx(x["factor"], rel=1e-4)
+        if x["used"]:                                                          # правило на пределе -> 3D без поправки > 1
+            assert r["hub"]["k_yr_raw"] / r["hub"]["k_yr"] == pytest.approx(x["factor"], rel=1e-4) and x["factor"] > 1.05
+    raw = max(r["hub"]["k_yr_raw"] for n, r in rows.items() if n not in excl and r["hub"].get("k_yr_raw") is not None)
+    assert g["k_hub_l3raw"] == pytest.approx(raw, rel=1e-6) == 1.4379 and g["k_hub_l3raw_from"] == "l3_v33:r21_j428/comp2"
+    assert "решение владельца" in g["decision"] and len(g["options"]) == 3
+
+
+def test_r2_reverdict_solid_fixture():
+    """вердикт L3 цельного колеса с поправкой Ламе (reverdict_l3_solid): пик ступицы у ложного отверстия делится на множитель - тем
+    же post3d.verdict отказ по осреднённому пику уходит; колесо со стяжкой не трогается; деталь итога не меняется. FIXTURE"""
+    sys.path.insert(0, os.path.join(GTU, "fea_mass"))
+    import post3d as Q
+    reg = dict(hub=dict(yield_ratio_avg=1.05, yield_ratio_node=1.2, at=dict(r=0.022), yield_at=dict(r=0.022)),
+               blade=dict(yield_ratio_avg=0.9, yield_ratio_node=0.95, at=dict(r=0.249), yield_at=dict(r=0.249)))   # FIXTURE
+    part = dict(role="comp", kind="wheel", id="comp2", status="ok", mesh=dict(bore="core", r_bore=0.01, r2=0.25),
+                static=dict(steps=[dict(rpm_frac=1.0, regions=reg, yield_ratio_avg_max=1.05, yield_ratio_node_max=1.2)]))
+    assert Q.verdict(part)[0] == "отказ"
+    q, k = RV.corrected_part(part, {})
+    assert k == pytest.approx(CB.lame_mises(0.022, 0.01), rel=1e-5)
+    assert q["static"]["steps"][0]["yield_ratio_avg_max"] == pytest.approx(1.05 / k, rel=1e-5)
+    assert Q.verdict(q)[0] == "условно"                                       # узел 1,2/1,083 > 1 - местная пластичность
+    assert part["static"]["steps"][0]["regions"]["hub"]["yield_ratio_avg"] == 1.05
+    tie = copy.deepcopy(part)
+    tie["mesh"]["bore"] = "tie"
+    assert RV.corrected_part(tie, {}) == (None, None)
+
+
+def test_r2_reverdict_solid_on_3d_and_committed(tmp_path):
+    """на итогах bfd5 и ef60: 12 цельных колёс, сырой вердикт post3d = записанному, с поправкой Ламе вердикт не меняется (r04_j3/comp2
+    1,170 -> 1,106 - всё равно > 1); закоммиченный reverdict_l3_solid_KV-3.json = пересборка"""
+    out = tmp_path / "rv.json"
+    assert RV.main(["--out", str(out)]) == 0
+    d = json.loads(out.read_text("utf-8"))
+    assert d["n_parts"] == 12 and d["n_raw_differs_from_recorded"] == 0 and d["n_changed"] == 0
+    p = {f"{x['run']}:{x['key']}/{x['part']}": x for x in d["parts"]}
+    x = p["l3_v33:r04_j3/comp2"]
+    assert x["yr_hub_corrected"] == pytest.approx(1.1701 / 1.05784, rel=1e-4) and x["verdict_corrected"] == "отказ"
+    c = json.load(open(os.path.join(HERE, "reverdict_l3_solid_KV-3.json"), encoding="utf-8"))
+    for k in ("parts", "n_parts", "n_changed", "changed", "sources", "criteria", "correction"):
+        assert d[k] == c[k], k
+
+
+def test_r3_mesh_basis_on_3d():
+    """замечания 3 и 10: константы - по пикам сетки base, как вердикт 3D; по пикам fine у тех же колёс k_hub выше на 4,7 %, C_te - на
+    11,5 %; сходимость пика ступицы у всех колёс оценки положительна; исключение по сходимости - только если base завышает пик"""
+    d = _calib_full()
+    mb = d["mesh_basis"]
+    assert mb["basis"] == "base" and mb["k_hub_fine"] == pytest.approx(1.4155, abs=2e-4) and mb["k_hub_fine_from"] == "l3_v33:r08_j2187/comp2"
+    assert mb["C_te_fine"] == pytest.approx(183.5, abs=0.1) and mb["C_te_fine_from"] == "l3_v33:r25_j1018/comp1"
+    assert mb["conv_hub_used"]["n_positive"] == mb["conv_hub_used"]["n"] == 19 and mb["conv_blade_used"]["n_positive"] == 21
+    ex = {e["wheel"]: e["flags"] for e in d["excluded"]["k_hub"]}
+    for r in d["wheels"]:
+        c, n = r["hub"]["conv_fine"], CB._name(r)
+        if c > 0.15:                                                           # base занижает: не исключается за сходимость
+            assert "hub_unconverged" not in ex.get(n, []) and "hub_underresolved" in {f["code"] for f in r["flags"]}
+            assert r["hub"]["k_yr"] == pytest.approx(r["hub"]["k_yr_raw"] / CB.correction(r["flags"], "k_hub", skip=("fine_mesh",))
+                                                     * (1 + c), rel=1e-4)
+        elif c < -0.15:
+            assert "hub_unconverged" in ex[n]
+    assert {x["wheel"] for x in d["review"]} == {CB._name(r) for r in d["wheels"] if r["hub"]["conv_fine"] > 0.15}
+    assert "верхняя оценка" not in d["how"] and "сетке base" in d["how"]
+
+
+def test_r3_underresolved_hub_kept_scaled_fixture():
+    """пик ступицы, который сетка base занижает больше чем на 15 %, - худший случай: колесо остаётся в оценке с пиком сетки fine и
+    идёт на разбор; пик, который base завышает, - исключается. FIXTURE"""
+    rows = [_fx_row("a/comp2", 130.0, 1.30, 1.30, _fx_mesh("tie"), _fx_reg(0.010, 0.249), dict(vm_hub_avg=0.05)),
+            _fx_row("b/comp2", 130.0, 1.20, 1.20, _fx_mesh("tie"), _fx_reg(0.010, 0.249), dict(vm_hub_avg=0.20)),
+            _fx_row("c/comp2", 130.0, 1.50, 1.50, _fx_mesh("tie"), _fx_reg(0.010, 0.249), dict(vm_hub_avg=-0.20))]
+    doc = CB.calibrate(copy.deepcopy(rows), [])
+    assert doc["k_hub"] == pytest.approx(1.20 * 1.20, rel=1e-5) and doc["k_hub_from"] == "FIXTURE:b/comp2"
+    assert {e["wheel"] for e in doc["excluded"]["k_hub"]} == {"FIXTURE:c/comp2"} and [x["wheel"] for x in doc["review"]] == ["FIXTURE:b/comp2"]
+
+
+def test_r4_twins_concepts_distinct():
+    """замечание 4: 8 колёс v3.4 - почти копии v3.3 (та же концепция: выход и ступица, частота, сплав, расточка, поле температур;
+    различаются углы входа) - twin_of; в данных 11 концепций и 22 разных колеса; Al-группа k_hub - одно колесо"""
+    rows, _ = CB.wheel_rows([FULL33, FULL34], None)
+    tw = {CB._name(r): r["twin_of"] for r in rows if r["twin_of"]}
+    assert set(tw) == {f"l3_v34_choke:{k}" for k in ("r01_j131/comp1", "r14_j422/comp1", "r14_j422/comp2", "r21_j428/comp1",
+                                                     "r25_j1018/comp1", "r25_j1018/comp2", "r26_j53/comp1", "r26_j53/comp2")}
+    assert all(v == k.replace("l3_v34_choke", "l3_v33") for k, v in tw.items())
+    m33 = {f"{v['key']}/{p['id']}": p for v in _load3d(FULL33) for p in v["parts"]}
+    m34 = {f"{v['key']}/{p['id']}": p for v in _load3d(FULL34) for p in v["parts"]}
+    for k in tw:
+        a, b = m33[k.split(":")[1]], m34[k.split(":")[1]]
+        assert {q for q in ("D2", "b2", "beta2b", "bore", "r_bore", "r2", "t_back", "double_sided") if a["mesh"][q] != b["mesh"][q]} == set()
+        assert a["T_field"]["spec"] == b["T_field"]["spec"] and (a["mesh"]["beta1h"], a["mesh"]["beta1s"]) != (b["mesh"]["beta1h"], b["mesh"]["beta1s"])
+    d = CB.calibrate(rows, [])
+    assert (d["n_concepts"], d["n_distinct_wheels"]) == (11, 22) and d["by_group"]["Al"]["n_used_k_hub_distinct"] == 1
+    assert d["n_used"]["C_te_distinct"] < d["n_used"]["C_te"] and d["n_used"]["k_hub_distinct"] < d["n_used"]["k_hub"]
+
+
+def test_r6_hub_flags_at_yield_peak():
+    """замечание 6: пометки ступицы (bore_edge, hub_rim, сходимость) - в точке наибольшего yield_ratio_avg (по нему калибруется
+    k_hub), лопатки - в пике Мизеса (по нему C). FIXTURE и итоги 3D (сегодня точки ступицы совпадают)"""
+    reg = dict(hub=dict(at=dict(r=0.250), yield_at=dict(r=0.022)), blade=dict(at=dict(r=0.120), yield_at=dict(r=0.249)))   # FIXTURE
+    f = {x["code"]: x for x in CB.artifact_flags(_fx_mesh(), reg)}
+    assert set(f) == {"bore_edge", "blade_mid"} and f["bore_edge"]["at"] == "yield_at"
+    assert f["bore_edge"]["factor"] == pytest.approx(CB.lame_mises(0.022, 0.01), rel=1e-5)
+    reg2 = dict(hub=dict(at=dict(r=0.022), yield_at=dict(r=0.250)), blade=dict(at=dict(r=0.249), yield_at=dict(r=0.120)))
+    assert {x["code"] for x in CB.artifact_flags(_fx_mesh(), reg2)} == {"bore_edge", "hub_rim"}
+    rows = {CB._name(r): r for r in CB.wheel_rows([FULL33, FULL34], None)[0]}
+    assert all(r["hub"]["at_r_r2"] == r["hub"]["vm_peak_at_r_r2"] for r in rows.values())
+    r = rows["l3_v33:r08_j2187/comp1"]                                        # пик Мизеса лопатки в середине пера, пик запаса - у кромки
+    assert r["blade"]["at_r_r2"] < 0.4 and r["blade"]["yield_at_r_r2"] > 0.99 and r["blade"]["C_at_yield"] == pytest.approx(137.0, abs=0.1)
+    assert "blade_mid" in {x["code"] for x in r["flags"]}
+
+
+def test_r9_l1_code_sha_by_calib_content(tmp_path, monkeypatch):
+    """замечание 9: отпечаток уровня 1 зависит от полей калибровки, которые читают правила, а не от даты сборки и sha256 кода"""
+    c = S3.load_calib()
+    fp = S3.calib_fingerprint(c)
+    assert S3.calib_fingerprint(dict(c, date="2000-01-01", code=[], status="FIXTURE", wheels=[])) == fp
+    for k, v in (("k_hub", c["k_hub"] + 1e-4), ("C_te", c["C_te"] + 1.0), ("k_hub_ys_T", "Tmean"), ("artifacts", []),
+                 ("k_hub_by_class", None)):
+        assert S3.calib_fingerprint(dict(c, **{k: v})) != fp, k
+    sha0 = L1.code_sha()
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps(dict(c, date="2000-01-01", code=[])), encoding="utf-8")
+    monkeypatch.setattr(L1, "CALIB_3D", str(p))
+    assert L1.code_sha() == sha0
+    p.write_text(json.dumps(dict(c, k_hub=1.0)), encoding="utf-8")
+    assert L1.code_sha() != sha0
+
+
 # =========================================================================== E. пересчёт по записям
 def _r21():
     return next(c for c in json.load(open(CASES33, encoding="utf-8"))["cases"] if c["key"] == "r21_j428")
@@ -532,11 +784,13 @@ def test_recheck_equals_funnel_l1_strength(monkeypatch):
     monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(CALIB_FIX))
     res, _ = RC.variant(v, dict(CALIB_FIX))
     wl, _ = RC.wheels(v)
-    ccs = [dict(T01=T1 + 273.15, T02=T2 + 273.15, U2=U2, D2=D2, b2=b2, beta2b_deg=beta) for i, mat, U2, D2, b2, beta, T1, T2, _ in wl]
+    ccs = [dict(T01=T1 + 273.15, T02=T2 + 273.15, U2=U2, D2=D2, b2=b2, beta2b_deg=beta, dbl=dbl)
+           for i, mat, U2, D2, b2, beta, T1, T2, _, dbl in wl]
     g = dict(stages=[dict(mat=w[1]) for w in wl], tg=dict(D=0.4, h=0.1, U=400.0), mass=dict(tw=40.0, pt=60.0), blisk=[False],
              pt=dict(D=0.46, h=0.1))                                             # FIXTURE: диски
     sol = dict(n=v["n_rpm"], ccs=ccs, tm=v["meanline"]["turbine"], pm=v["meanline"]["power_turbine"])
     out, R = L1.strength(v["concept"], dict(n_pkg=RC._pt_rpm(v)), None, g, sol)
+    assert [w["double_sided"] for w in out["comp"]] == [x[9] for x in wl] == [False, False]     # класс колеса - из одномерной ступени
     mine = {r["code"]: r for r in R if not r["code"].startswith("disc")}
     rc = {f["code"]: f for f in res["v35"]["failed"]}
     for code, r in mine.items():
@@ -564,7 +818,7 @@ def test_recheck_main_reproduces_committed(tmp_path):
     out = tmp_path / "rc.json"
     assert RC.main(["--out", str(out)]) == 0
     new, old = json.loads(out.read_text("utf-8")), json.load(open(p, encoding="utf-8"))
-    for k in ("summary", "groups", "calib", "sources", "sets"):
+    for k in ("summary", "alternatives", "groups", "calib", "sources", "sets"):
         assert new[k] == old[k], k
     assert old["calib"]["all_wheels"] == {k: S3.load_calib()["reference"]["all_wheels"][k] for k in ("C_te", "k_hub")}
 

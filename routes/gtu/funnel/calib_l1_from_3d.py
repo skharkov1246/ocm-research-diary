@@ -5,17 +5,24 @@
   * ступица (решение D2 07.12.2026): k_yr = yr_3D / yr_L1 - отношение ЗАПАСОВ, в той же базе, что правило yield_cN:
     yr_3D = σ_ступицы,3D/σ0,2(T у пика) (post3d yield_ratio_avg; у цельного колеса - с поправкой Ламе, см. ниже), yr_L1 =
     σ_L1/σ0,2(T1) - strength_l1_3d.hub_yield_L1, та же функция, что у правила (σ_L1 - Мизес примера disk_results.json в масштабе
-    ρU², плотность и сплав колеса как 3D; σ0,2 при T входа колеса - решение D3 09.12.2026: пик 3D у расточки лежит при T входа,
-    и k_yr ≈ k_L1 переносится между сплавами). Правило yr_L1 <= 1/k_hub при k_hub = k_yr колеса даёт ровно yr_3D <= 1.
+    ρU², плотность и сплав колеса как 3D; σ0,2 при T входа колеса - решение D3 09.12.2026: пик 3D у расточки лежит при T входа -
+    по допущению поля температур 3D, T у оси = T входа, - и в k_yr ≈ k_L1 нет температурного множителя сплава). Правило
+    yr_L1 <= 1/k_hub при k_hub = k_yr колеса даёт ровно yr_3D <= 1.
     Отношения напряжений k_L1 = σ_3D/σ_L1 и (если есть итог L2, disk.py) k_L2 = σ_3D/σ_L2 (σ_L2 приведено к плотности 3D: в L2
     никелевое колесо - IN-713C, 7916) - справочно.
 Пометки артефактов 3D - таблица ARTIFACTS (правило 4 - порог и формула таблицей). Пометка действует на ту величину, которую
-калибрует область пика (пик ступицы -> k_hub, пик лопатки -> C_te): action "exclude" - колесо исключается из верхней оценки
-этой величины, action "correct" - величина колеса делится на множитель формулы (поправка Ламе на ложное отверстие цельного
-колеса). Колесо с пометкой пишется в файл со своими числами (yr_3D до и после поправки). Верхняя оценка - наибольшее по колёсам
-без исключающих пометок, общее для всех сплавов (правило одно); по группам сплава (Ti64 / Ni / Al) - справочно (by_group);
-по всем колёсам без поправок и исключений - справочно (reference.all_wheels). Это оценка: 3D-пик зависит от сетки (радиус
-осреднения 1,5 элемента, галтелей нет; изменение пика на сетке fine - conv_fine у каждого колеса).
+калибрует область пика (пик ступицы -> k_hub, пик лопатки -> C_te), и ищется в той точке, где взята калибруемая величина (поле at:
+ступица - yield_at, точка наибольшего yield_ratio_avg, лопатка - at, пик Мизеса, по которому считается C): action "exclude" -
+колесо исключается из оценки этой величины, action "correct" - величина колеса делится на множитель формулы (поправка Ламе на
+ложное отверстие цельного колеса; пик сетки fine у недоразрешённого пика ступицы), action "note" - пометка без влияния на оценку.
+Колесо с пометкой пишется в файл со своими числами (yr_3D до и после поправки). Оценка - наибольшее по колёсам без исключающих
+пометок, общее для всех сплавов и классов колёс (правило одно); по группам сплава (Ti64 / Ni / Al) и по классу колеса
+(двустороннее 1-й ступени / одностороннее) - справочно (by_group, by_class, k_hub_by_class); по всем колёсам без поправок и
+исключений - справочно (reference.all_wheels). Это оценка на сетке base, как вердикт 3D L3 (post3d), а не верхняя оценка против
+сошедшегося по сетке 3D: пик зависит от сетки (радиус осреднения 1,5 элемента, галтелей нет); изменение пика на сетке fine -
+conv_fine у каждого колеса, константы по пикам fine - mesh_basis. Несоответствие с вердиктом 3D L3 у цельных колёс (вердикт - по
+сырому yr с ложным отверстием) - поле l3_gate. Почти одинаковые колёса двух отборов (тот же выход и ступица: D2, b2, β2л, частота,
+сплав, расточка, поле температур; различаются только углы входа) - поле twin_of; status называет число концепций и разных колёс.
 
 Вход: слитые итоги 3D (fea3d_results_*.json.gz: поля cases и variants) или части (*.json.gz: cases_file и results) - любые файлы
 с этими полями; файлы случаев (fea3d_cases_l3_v33.json, *_v34_choke.json) - по имени из итога. Одна и та же деталь берётся один
@@ -27,6 +34,7 @@
   python3 routes/gtu/funnel/calib_l1_from_3d.py --results 'routes/gtu/fea_mass/**/fea3d_results_*.json.gz' --dry-run
 """
 import argparse
+import collections
 import datetime
 import glob
 import gzip
@@ -59,30 +67,54 @@ def lame_mises(r_peak, r_bore):
     return math.sqrt(1.0 + 3.0 * x * x)
 
 
-CORRECTIONS = {"lame_mises": (lame_mises, "yr_3D / √(1 + 3·(r_отв/r_пика)⁴) - множитель Ламе по Мизесу у отверстия (тонкий диск, "
-                                          "r_отв << r_пика << r2; оценка)")}
+def fine_mesh(conv):
+    """множитель, на который делится yr_3D сетки base, чтобы получить пик сетки fine: 1/(1 + conv), conv = σ_fine/σ_base − 1"""
+    return 1.0 / (1.0 + float(conv))
 
-# Пометки артефактов 3D (правило 4 - порог и формула таблицей). region - область пика post3d, measure - величина пика, op/lim -
-# условие пометки (op None - всегда, если выполнено when), when - условие применимости по сетке, affects - калибруемая величина,
-# action - exclude (колесо исключается из верхней оценки affects) или correct (величина колеса делится на множитель formula).
-# Пороги - оценка по 32 колёсам bfd5 и ef60: пик ступицы у расточки - r/r2 <= 0,1, на ободе - 1,000; у ложного отверстия -
-# 2,0-2,24 r_отв при исключении fea_mass 2·r_отв (fea_mass.py:270), там его объясняет Ламе (+6-9 % по Мизесу), а не ложная
-# концентрация целиком; сходимость пика ступицы на сетке fine - у колёс оценки до 10 %, у несошедшихся пиков 25-65 %; пик лопатки
-# у корня кромки - r/r2 0,96-1,0, в середине пера - 0,37-0,57.
+
+# формула поправки: (множитель от места пика и сходимости, текст); yr_3D делится на множитель
+CORRECTIONS = {"lame_mises": (lambda x: lame_mises(x["r_peak"], x["r_bore"]),
+                              "yr_3D / √(1 + 3·(r_отв/r_пика)⁴) - множитель Ламе по Мизесу у отверстия (тонкий диск, r_отв << r_пика << "
+                              "r2; оценка)"),
+               "fine_mesh": (lambda x: fine_mesh(x["conv"]),
+                             "yr_3D·(1 + conv) - пик сетки fine (base его занижает: пик не разрешён); колесо - на разбор (review)")}
+MESH_CONV_LIM = 0.15     # порог сходимости пика по сетке |σ_fine/σ_base − 1| (оценка: у колёс оценки ступица до 0,10, лопатка до 0,19)
+
+# Пометки артефактов 3D (правило 4 - порог и формула таблицей). region - область пика post3d, at - точка пика, в которой ищется
+# пометка (yield_at - наибольший yield_ratio_avg, по нему калибруется k_hub; at - пик Мизеса, по нему - C), measure - величина
+# пика, op/lim - условие пометки (op None - всегда, если выполнено when), when - условие применимости по сетке, affects -
+# калибруемая величина, action - exclude (колесо исключается из оценки affects), correct (величина колеса делится на множитель
+# formula) или note (только пометка), review - колесо на разбор. Пороги - оценка по 32 колёсам bfd5 и ef60: пик ступицы у
+# расточки - r/r2 <= 0,1, на ободе - 1,000; у ложного отверстия - 2,0-2,24 r_отв при исключении fea_mass 2·r_отв (fea_mass.py:270),
+# там его объясняет Ламе (+6-9 % по Мизесу), а не ложная концентрация целиком; сходимость пика ступицы на сетке fine (conv =
+# σ_fine/σ_base − 1) - у колёс оценки +0,004…+0,10, у пиков у расточки, где base завышает, −0,43…−0,50, у пиков на ободе
+# +0,25…+0,65; пик лопатки у корня кромки - r/r2 0,96-1,0, в середине пера - 0,37-0,57, conv лопатки у колёс оценки до +0,19.
+# Знак сходимости: conv < −0,15 - base завышает пик (ложная концентрация), колесо исключается; conv > +0,15 - base занижает пик,
+# это худший случай, его нельзя исключать: yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор.
 ARTIFACTS = (
-    dict(code="bore_edge", region="hub", action="correct", affects="k_hub", measure="r_peak/r_bore", op=None, lim=None,
+    dict(code="bore_edge", region="hub", at="yield_at", action="correct", affects="k_hub", measure="r_peak/r_bore", op=None, lim=None,
          when="bore == core", formula="lame_mises",
          text="цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass "
               "исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - "
-              "исключение пика целиком, хотя отверстие объясняет 6-9 %)"),
-    dict(code="hub_unconverged", region="hub", action="exclude", affects="k_hub", measure="|conv vm_hub_avg|", op=">", lim=0.15,
-         when=None, formula=None,
-         text="пик ступицы не сошёлся по сетке: |σ_fine/σ_base − 1| > 15 % (conv vm_hub_avg итога 3D)"),
-    dict(code="hub_rim", region="hub", action="exclude", affects="k_hub", measure="r_peak/r2", op=">=", lim=0.95, when=None,
-         formula=None, text="пик «ступицы» на ободе r = r2 (у выходной кромки, а не у расточки: правило текучести ступицы его не "
-                            "описывает)"),
-    dict(code="blade_mid", region="blade", action="exclude", affects="C_te", measure="r_peak/r2", op="<", lim=0.9, when=None,
+              "исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate"),
+    dict(code="hub_unconverged", region="hub", at="yield_at", action="exclude", affects="k_hub", measure="conv vm_hub_avg", op="<",
+         lim=-MESH_CONV_LIM, when=None, formula=None,
+         text="пик ступицы на сетке fine ниже base более чем на 15 % (conv vm_hub_avg итога 3D < −0,15): base завышает пик - "
+              "колесо исключается из оценки"),
+    dict(code="hub_underresolved", region="hub", at="yield_at", action="correct", affects="k_hub", measure="conv vm_hub_avg", op=">",
+         lim=MESH_CONV_LIM, when=None, formula="fine_mesh", review=True,
+         text="пик ступицы на сетке fine выше base более чем на 15 % (conv > +0,15): base занижает пик - это худший случай, исключать "
+              "нельзя; yr_3D берётся с сетки fine (×(1 + conv)), колесо - на разбор"),
+    dict(code="hub_rim", region="hub", at="yield_at", action="exclude", affects="k_hub", measure="r_peak/r2", op=">=", lim=0.95,
+         when=None, formula=None, text="пик «ступицы» на ободе r = r2 (у выходной кромки, а не у расточки: правило текучести ступицы "
+                                       "его не описывает)"),
+    dict(code="blade_mid", region="blade", at="at", action="exclude", affects="C_te", measure="r_peak/r2", op="<", lim=0.9, when=None,
          formula=None, text="пик лопатки в середине пера, а не у корня выходной кромки (правило te_cN его не описывает)"),
+    dict(code="blade_mesh", region="blade", at="at", action="note", affects="C_te", measure="conv vm_blade_avg", op=">",
+         lim=MESH_CONV_LIM, when=None, formula=None,
+         text="пик лопатки на сетке fine выше base более чем на 15 %: у корня кромки галтели нет, пик угла растёт со сгущением сетки - "
+              "C_te намеренно калибруется по сетке base, как вердикт 3D (post3d); C_te по пикам fine - mesh_basis; колесо не "
+              "исключается и не поправляется"),
 )
 _OPS = {"<=": lambda x, y: x <= y, ">=": lambda x, y: x >= y, "<": lambda x, y: x < y, ">": lambda x, y: x > y}
 
@@ -111,12 +143,17 @@ def _step100(part):
     return None
 
 
-def _measure(name, mesh, reg, conv=None):
-    """величина пика для таблицы ARTIFACTS (None - не определена у этой сетки или нет данных сходимости)"""
-    if name == "|conv vm_hub_avg|":
-        c = (conv or {}).get("vm_hub_avg")
-        return abs(float(c)) if isinstance(c, (int, float)) else None
-    r = float(reg["at"]["r"])
+def _at(reg, at="at"):
+    """точка пика области post3d: at - пик Мизеса, yield_at - наибольший yield_ratio_avg (нет yield_at - пик Мизеса)"""
+    return reg.get(at) or reg["at"]
+
+
+def _measure(name, mesh, reg, conv=None, at="at"):
+    """величина пика для таблицы ARTIFACTS (None - не определена у этой сетки или нет данных сходимости); at - точка пика"""
+    if name.startswith("conv "):
+        c = (conv or {}).get(name.split()[1])
+        return float(c) if isinstance(c, (int, float)) else None
+    r = float(_at(reg, at)["r"])
     if name == "r_peak/r2":
         return r / float(mesh["r2"])
     if name == "r_peak/r_bore":
@@ -134,22 +171,27 @@ def artifact_flags(mesh, regions, table=ARTIFACTS, conv=None):
         reg = regions.get(a["region"])
         if not reg:
             continue
-        x = _measure(a["measure"], mesh, reg, conv)
+        at = a.get("at", "at")
+        x = _measure(a["measure"], mesh, reg, conv, at)
         if x is None or (a["op"] is not None and not _OPS[a["op"]](x, a["lim"])):
             continue
-        f = dict(code=a["code"], region=a["region"], action=a["action"], affects=a["affects"], measure=a["measure"], value=_r(x, 4),
-                 op=a["op"], lim=a["lim"], formula=a.get("formula"), text=a["text"])
+        f = dict(code=a["code"], region=a["region"], at=at, action=a["action"], affects=a["affects"], measure=a["measure"],
+                 value=_r(x, 4), op=a["op"], lim=a["lim"], formula=a.get("formula"), text=a["text"])
+        if a.get("review"):
+            f["review"] = True
         if a.get("formula"):
-            f["factor"] = _r(CORRECTIONS[a["formula"]][0](float(reg["at"]["r"]), float(mesh["r_bore"])), 6)
+            c = (conv or {}).get(a["measure"].split()[1]) if a["measure"].startswith("conv ") else None
+            ctx = dict(r_peak=float(_at(reg, at)["r"]), r_bore=float(mesh["r_bore"]) if mesh.get("r_bore") else None, conv=c)
+            f["factor"] = _r(CORRECTIONS[a["formula"]][0](ctx), 6)
         out.append(f)
     return out
 
 
-def correction(flags, what):
-    """произведение множителей поправок (action correct) колеса для калибруемой величины what"""
+def correction(flags, what, skip=()):
+    """произведение множителей поправок (action correct) колеса для калибруемой величины what; skip - формулы, которые не учитывать"""
     k = 1.0
     for f in flags:
-        if f.get("action") == "correct" and f["affects"] == what:
+        if f.get("action") == "correct" and f["affects"] == what and f.get("formula") not in skip:
             k *= float(f["factor"])
     return k
 
@@ -160,6 +202,15 @@ def input_fp(part, code_sha=None):
     mesh = {k: v for k, v in (part.get("mesh") or {}).items() if not k.startswith("t_")}
     d = dict(mesh=mesh, materials=part.get("materials"), T_field=(part.get("T_field") or {}).get("spec"), rpm=part.get("rpm"),
              stage=part.get("stage"), role=part.get("role"), kind=part.get("kind"), alloy=part.get("alloy"), code_sha=code_sha)
+    return hashlib.sha256(json.dumps(d, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def twin_key(part):
+    """ключ почти одинаковых колёс: выход и ступица (D2, b2, β2л), частота, сплав, расточка, поле температур - у колёс одной
+    концепции двух отборов различаются только углы входа (beta1h, beta1s) и то, что от них зависит (объём, узлы сетки)"""
+    m = part.get("mesh") or {}
+    d = dict(D2=m.get("D2"), b2=m.get("b2"), beta2b=m.get("beta2b"), rpm=part.get("rpm"), alloy=part.get("alloy"), bore=m.get("bore"),
+             double_sided=m.get("double_sided"), T_field=(part.get("T_field") or {}).get("spec"))
     return hashlib.sha256(json.dumps(d, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
@@ -224,6 +275,7 @@ def wheel_rows(results_paths, l2_path=None, cases_dir=None, duplicates=None):
                 used = True
                 m, reg = part["mesh"], st["regions"]
                 pconv = conv.get(part["id"]) or {}
+                hat, bat = _at(reg["hub"], "yield_at"), _at(reg["blade"], "at")     # точки калибруемых величин (ARTIFACTS at)
                 k = int(part["stage"]) - 1
                 sc = next((w for w in c["strength"]["comp"] if int(w.get("stage") or 0) == k + 1), None) or c["strength"]["comp"][k]
                 T1, T2 = float(sc["T_in_C"]), float(sc["T_out_C"])
@@ -236,25 +288,37 @@ def wheel_rows(results_paths, l2_path=None, cases_dir=None, duplicates=None):
                 hy = S3.hub_yield_L1(sc.get("mat") or c["concept"].get("mat_cw"), c["concept"].get("mat_tw"), U2, T1, T2, solid)
                 flags = artifact_flags(m, reg, conv=pconv)
                 f_hub = correction(flags, "k_hub")
+                f_base = correction(flags, "k_hub", skip=("fine_mesh",))      # поправки без перехода на сетку fine
                 yr3 = reg["hub"].get("yield_ratio_avg")
                 yr3c = float(yr3) / f_hub if yr3 is not None else None
                 k_yr = yr3c / hy["yr_L1"] if hy["yr_L1"] and yr3c is not None else None
                 k_yr_raw = float(yr3) / hy["yr_L1"] if hy["yr_L1"] and yr3 is not None else None
+                ch, cb = pconv.get("vm_hub_avg"), pconv.get("vm_blade_avg")
+                k_fine = (float(yr3) / f_base * (1.0 + float(ch)) / hy["yr_L1"]
+                          if hy["yr_L1"] and yr3 is not None and isinstance(ch, (int, float)) else None)
+                dbl = m.get("double_sided")
+                yb = reg["blade"].get("yield_at") or {}
+                vb_y = reg["blade"].get("vm_avg_at_yield_MPa")
                 row = dict(source=_rel(p), run=run, cases_file=os.path.basename(cf), key=res["key"], part=part["id"],
-                           alloy=part.get("alloy"), group=hy["group"], input_fp=fp, args_fp=part.get("args_fp"),
+                           alloy=part.get("alloy"), group=hy["group"], input_fp=fp, args_fp=part.get("args_fp"), twin_key=twin_key(part),
+                           twin_of=None, double_sided=dbl, wheel_class=S3.wheel_class(dbl),
+                           t_back_r2=_r(float(m["t_back"]) / float(m["r2"])) if m.get("t_back") and m.get("r2") else None,
                            rho_3d=rho_b, solid=solid, bore=m.get("bore"), r_bore=m.get("r_bore"), r2=m.get("r2"), rpm=float(part["rpm"]),
                            D2=D2, b2_D2=_r(b2 / D2), beta2b=beta, U2=_r(U2), T_in_C=_r(T1), T_out_C=_r(T2),
-                           blade=dict(sigma_3d_MPa=sb, at_r_r2=_r(float(reg["blade"]["at"]["r"]) / float(m["r2"])),
+                           blade=dict(sigma_3d_MPa=sb, at_r_r2=_r(float(bat["r"]) / float(m["r2"])),
                                       yr_3d=reg["blade"].get("yield_ratio_avg"), formula_MPa=_r(f_te), C=_r(sb / f_te),
-                                      conv_fine=pconv.get("vm_blade_avg")),
-                           hub=dict(sigma_3d_MPa=sh, at_r_m=float(reg["hub"]["at"]["r"]), at_r_r2=_r(float(reg["hub"]["at"]["r"]) / float(m["r2"])),
-                                    yr_3d=yr3, T_at_C=reg["hub"]["at"].get("T_C"), correction=_r(f_hub, 6), yr_3d_corr=_r(yr3c),
+                                      yield_at_r_r2=_r(float(yb["r"]) / float(m["r2"])) if yb.get("r") is not None else None,
+                                      C_at_yield=_r(float(vb_y) / f_te) if vb_y is not None else None,
+                                      conv_fine=cb, C_fine=_r(sb / f_te * (1.0 + float(cb))) if isinstance(cb, (int, float)) else None),
+                           hub=dict(sigma_3d_MPa=sh, at_r_m=float(hat["r"]), at_r_r2=_r(float(hat["r"]) / float(m["r2"])),
+                                    vm_peak_at_r_r2=_r(float(reg["hub"]["at"]["r"]) / float(m["r2"])),
+                                    yr_3d=yr3, T_at_C=hat.get("T_C"), correction=_r(f_hub, 6), yr_3d_corr=_r(yr3c),
                                     sigma_L1_MPa=_r(hy["sigma_L1_MPa"]), rho_L1=hy["rho"], T_ys_C=_r(hy["T_hub_C"]),
                                     ys_L1_MPa=_r(hy["ys_hub_MPa"]), ys_basis=hy["ys_basis"], yr_L1=_r(hy["yr_L1"]), k_yr=_r(k_yr),
                                     k_yr_raw=_r(k_yr_raw), k_L1=_r(sh / hy["sigma_L1_MPa"]), k_L1_corr=_r(sh / f_hub / hy["sigma_L1_MPa"]),
                                     no_k_yr=None if k_yr is not None else
                                     (f"{hy['alloy']}: {hy['ys_basis']}" if not hy["yr_L1"] else "нет yield_ratio_avg ступицы в итоге 3D"),
-                                    conv_fine=pconv.get("vm_hub_avg")),
+                                    conv_fine=ch, k_yr_fine=_r(k_fine)),
                            flags=flags)
                 l2v = ((l2.get(res["key"]) or {}).get("fea") or {}).get(part["id"]) or {}
                 if l2v.get("vm_max_MPa") and hy["key"] in L2_RHO and run == "l3_v33":
@@ -265,6 +329,10 @@ def wheel_rows(results_paths, l2_path=None, cases_dir=None, duplicates=None):
         if used:
             sources.append(dict(file=_rel(p), sha256=_sha(p), code_sha_fea_mass=doc.get("code_sha"), run=doc.get("opts", {}).get("level"),
                                 what="итог 3D (fea_mass): колёса компрессора, статика 100 %"))
+    first = {}
+    for r in rows:                                   # почти одинаковое колесо - первое по порядку файлов
+        r["twin_of"] = first.get(r["twin_key"])
+        first.setdefault(r["twin_key"], _name(r))
     return rows, sources
 
 
@@ -286,12 +354,12 @@ def _name(r):
 
 
 def _excluded(r, what):
-    """коды пометок колеса, исключающих его из верхней оценки what (C_te | k_hub)"""
+    """коды пометок колеса, исключающих его из оценки what (C_te | k_hub)"""
     return [f["code"] for f in r["flags"] if f["affects"] == what and f.get("action", "exclude") == "exclude"]
 
 
 def upper(rows, what, value):
-    """верхняя оценка what по колёсам без исключающих пометок: (наибольшее, колесо, использованные, исключённые, без значения).
+    """оценка what по колёсам без исключающих пометок: (наибольшее, колесо, использованные, исключённые, без значения).
     value(row) -> число или None"""
     used, excl, none = [], [], []
     for r in rows:
@@ -308,17 +376,132 @@ def upper(rows, what, value):
     return v, who, [n for _, n in used], excl, none
 
 
+def _distinct(rows, names=None):
+    """число разных колёс (по twin_key) среди строк (или среди строк с именами names)"""
+    return len({r.get("twin_key") or _name(r) for r in rows if names is None or _name(r) in names})
+
+
+def _summary_of(rg):
+    """оценки C_te и k_hub по набору строк - тем же правилом исключений, с числом разных колёс (twin_key)"""
+    C, Cf, Cu, _, _ = upper(rg, "C_te", lambda r: r["blade"]["C"])
+    K, Kf, Ku, _, _ = upper(rg, "k_hub", lambda r: r["hub"].get("k_yr"))
+    ku = set(Ku)
+    return dict(n_wheels=len(rg), n_distinct=_distinct(rg), C_te=C, C_te_from=Cf, n_used_C_te=len(Cu),
+                n_used_C_te_distinct=_distinct(rg, set(Cu)), k_hub=K, k_hub_from=Kf, n_used_k_hub=len(Ku),
+                n_used_k_hub_distinct=_distinct(rg, ku),
+                k_yr_used=_spread([r["hub"]["k_yr"] for r in rg if _name(r) in ku]),
+                k_L1_over_k_yr=_spread([r["hub"]["k_L1_corr"] / r["hub"]["k_yr"] for r in rg if _name(r) in ku]))
+
+
 def by_group(rows):
-    """справочно: верхние оценки C_te и k_hub по группам сплава (Ti64 / Ni / Al) - тем же правилом исключений"""
+    """справочно: оценки C_te и k_hub по группам сплава (Ti64 / Ni / Al) - тем же правилом исключений; классы колёс в группе"""
     out = {}
     for g in sorted({r.get("group") for r in rows if r.get("group")}):
         rg = [r for r in rows if r.get("group") == g]
-        C, Cf, Cu, _, _ = upper(rg, "C_te", lambda r: r["blade"]["C"])
-        K, Kf, Ku, _, _ = upper(rg, "k_hub", lambda r: r["hub"].get("k_yr"))
-        out[g] = dict(n_wheels=len(rg), C_te=C, C_te_from=Cf, n_used_C_te=len(Cu), k_hub=K, k_hub_from=Kf, n_used_k_hub=len(Ku),
-                      k_yr_used=_spread([r["hub"]["k_yr"] for r in rg if _name(r) in set(Ku)]),
-                      k_L1_over_k_yr=_spread([r["hub"]["k_L1_corr"] / r["hub"]["k_yr"] for r in rg if _name(r) in set(Ku)]))
+        out[g] = dict(_summary_of(rg), classes=dict(sorted(collections.Counter(r.get("wheel_class") for r in rg).items())),
+                      classes_used_k_hub=sorted({r.get("wheel_class") for r in rg if _name(r) in set(upper(
+                          rg, "k_hub", lambda r: r["hub"].get("k_yr"))[2])}))
     return out
+
+
+CLASS_TEXT = {"double": "двустороннее колесо 1-й ступени (вход «двух»: общий диск, t_back вдвое тоньше - geom3d.py:419-423)",
+              "single": "одностороннее колесо"}
+
+
+def by_class(rows):
+    """справочно: оценки C_te и k_hub по классу колеса (двустороннее / одностороннее) - тем же правилом исключений; сплавы в
+    классе"""
+    out = {}
+    for c in sorted({r.get("wheel_class") for r in rows if r.get("wheel_class")}):
+        rc = [r for r in rows if r.get("wheel_class") == c]
+        ku = set(upper(rc, "k_hub", lambda r: r["hub"].get("k_yr"))[2])
+        out[c] = dict(_summary_of(rc), what=CLASS_TEXT.get(c, c),
+                      groups=dict(sorted(collections.Counter(r.get("group") for r in rc).items())),
+                      groups_used_k_hub=dict(sorted(collections.Counter(r.get("group") for r in rc if _name(r) in ku).items())),
+                      t_back_r2=_spread([r.get("t_back_r2") for r in rc]))
+    return out
+
+
+def _ratio_range(k, xs):
+    """(k/наибольшее, k/наименьшее) - во сколько раз общий k строже 3D у колёс xs"""
+    xs = [x for x in xs if isinstance(x, (int, float)) and x > 0]
+    return [_r(k / max(xs), 4), _r(k / min(xs), 4)] if xs and k else None
+
+
+def k_hub_by_class(rows, k_hub):
+    """справочно (решение владельца): k_hub по классу колеса - наибольшее k_yr колёс класса без исключающих пометок; во сколько раз
+    общий k_hub строже 3D у колёс класса (over_common)"""
+    out = {}
+    for c, v in by_class(rows).items():
+        ku = [r for r in rows if r.get("wheel_class") == c and _name(r) in set(
+            upper([x for x in rows if x.get("wheel_class") == c], "k_hub", lambda r: r["hub"].get("k_yr"))[2])]
+        out[c] = dict(k_hub=v["k_hub"], k_hub_from=v["k_hub_from"], n_used=v["n_used_k_hub"], n_used_distinct=v["n_used_k_hub_distinct"],
+                      groups_used=v["groups_used_k_hub"], what=v["what"],
+                      over_common=_ratio_range(k_hub, [r["hub"]["k_yr"] for r in ku]),
+                      status=(f"предварительно: {v['n_used_k_hub']} {_plural(v['n_used_k_hub'], ('колесо', 'колеса', 'колёс'))}, "
+                              f"{v['n_used_k_hub_distinct']} разных; наибольшее в классе"))
+    return out
+
+
+def _class_effect(cls, kbc):
+    """текст: разброс k_yr колёс оценки по классу колеса и во сколько раз общий k_hub строже 3D у двусторонних"""
+    def sp(c):
+        x = (cls.get(c) or {}).get("k_yr_used") or {}
+        return f"{x.get('min')}-{x.get('max')} ({x.get('n')} колёс оценки)" if x else "нет колёс"
+    oc = (kbc.get("double") or {}).get("over_common")
+    return ("разброс k_yr - по классу колеса, а не по сплаву: двустороннее колесо 1-й ступени - k_yr " + sp("double") +
+            ", одностороннее - " + sp("single") + "; влияние сплава данными не отделяется: Al-колёса оценки k_hub - только "
+            "двусторонние (одно колесо 3D в двух отборах), Ni - только односторонние цельные" +
+            (f"; общий k_hub к двусторонним колёсам оценки строже 3D в {oc[0]}-{oc[1]} раза" if oc else ""))
+
+
+def mesh_basis(rows, C_used, k_used, C_te, k_hub):
+    """константы - по пикам сетки base, как вердикт 3D (post3d); те же колёса по пикам сетки fine (×(1 + conv)) - справочно"""
+    def mx(names, val):
+        xs = [(val(r), _name(r)) for r in rows if _name(r) in names and val(r) is not None]
+        return max(xs) if xs else (None, None)
+    kf, kf_from = mx(set(k_used), lambda r: r["hub"].get("k_yr_fine"))
+    cf, cf_from = mx(set(C_used), lambda r: r["blade"].get("C_fine"))
+    ch = [r["hub"].get("conv_fine") for r in rows if _name(r) in set(k_used)]
+    cb = [r["blade"].get("conv_fine") for r in rows if _name(r) in set(C_used)]
+    return dict(basis="base", same_as="post3d.verdict - вердикт 3D L3 судит пики сетки base",
+                k_hub_fine=kf, k_hub_fine_from=kf_from, k_hub_fine_over_base=_r(kf / k_hub, 4) if kf and k_hub else None,
+                C_te_fine=cf, C_te_fine_from=cf_from, C_te_fine_over_base=_r(cf / C_te, 4) if cf and C_te else None,
+                conv_hub_used=dict(_spread(ch) or {}, n_positive=sum(1 for x in ch if isinstance(x, (int, float)) and x > 0)),
+                conv_blade_used=dict(_spread(cb) or {}, n_positive=sum(1 for x in cb if isinstance(x, (int, float)) and x > 0)),
+                note=("k_hub и C_te подогнаны к пикам сетки base - как вердикт 3D L3 (тот же post3d на той же сетке); это не верхняя "
+                      "оценка против сошедшегося по сетке 3D: по пикам сетки fine (×(1 + conv) у тех же колёс) k_hub и C_te выше "
+                      "(k_hub_fine, C_te_fine). Пик лопатки у корня кромки без галтели растёт со сгущением (особенность угла) - для C_te "
+                      "база base выбрана намеренно (пометка blade_mesh); пик ступицы у расточки, недоразрешённый более чем на 15 %, берётся "
+                      "с сетки fine (hub_underresolved)"))
+
+
+def l3_gate(rows, k_used, k_hub):
+    """несоответствие правила v3.5 и вердикта 3D L3 у цельных колёс: правило калибровано по yr_3D с поправкой Ламе, вердикт 3D
+    (post3d.verdict, CRIT yield_ratio_max = 1) - по сырому yr с ложным отверстием. Цельное колесо на пределе правила
+    (yr_L1·k_hub = 1) даёт в 3D yr = множитель Ламе. Строже - k_hub в базе вердикта L3: наибольшее k_yr без поправки Ламе"""
+    used = set(k_used)
+    solid = [r for r in rows if r.get("bore") == "core" and any(f["code"] == "bore_edge" for f in r["flags"])
+             and not any(f["code"] == "hub_rim" for f in r["flags"])]
+    fac = [dict(wheel=_name(r), factor=next(f["factor"] for f in r["flags"] if f["code"] == "bore_edge"), used=_name(r) in used)
+           for r in solid]
+    raw = [(r["hub"]["k_yr_raw"] / correction(r["flags"], "k_hub", skip=("lame_mises",)), _name(r)) for r in rows
+           if _name(r) in used and r["hub"].get("k_yr_raw") is not None]
+    kr, kr_from = max(raw) if raw else (None, None)
+    fs = [x["factor"] for x in fac]
+    return dict(
+        verdict="post3d.verdict: σ/σ0,2 осреднённого пика при 100 % (yield_ratio_avg_max) <= CRIT yield_ratio_max = 1 - по сырому yr "
+                "сетки base, с ложным отверстием цельного колеса; поправки Ламе в fea_mass нет (код fea_mass закреплён)",
+        mismatch=(f"цельное колесо на пределе правила v3.5 (yr_L1·k_hub = 1) в 3D даст yr = множитель Ламе "
+                  f"{_r(min(fs), 4)}-{_r(max(fs), 4)} > 1 - отказ 3D L3 при допуске L1" if fs else None),
+        solid_wheels=fac, factor_range=[_r(min(fs), 6), _r(max(fs), 6)] if fs else None,
+        k_hub_l3raw=_r(kr), k_hub_l3raw_from=kr_from, k_hub_l3raw_over_common=_r(kr / k_hub, 4) if kr and k_hub else None,
+        options=["правило v3.5 (поправка Ламе, действует) + вердикт L3 цельных колёс с той же поправкой (reverdict_l3_solid.py, "
+                 "сторона воронки; fea_mass закреплён)",
+                 "правило v3.5 + 3D цельного колеса без ложного отверстия (новый прогон 3D)",
+                 "строже: правило в базе вердикта L3 - k_hub_l3raw (наибольшее k_yr без поправки Ламе; recheck_l1_rules.py, набор "
+                 "v35_l3raw)"],
+        decision="решение владельца (окно, правило 8) не принято; до него действует правило v3.5 с поправкой Ламе")
 
 
 def calibrate(rows, sources, duplicates=None):
@@ -331,46 +514,71 @@ def calibrate(rows, sources, duplicates=None):
     all_k = max(with_k, key=lambda r: r["hub"]["k_yr_raw"]) if with_k else None
     used_set = set(k_used)
     k_s_used = [r["hub"]["k_L1_corr"] for r in rows if _name(r) in used_set]
-    corrected = [dict(wheel=_name(r), factor=r["hub"]["correction"], yr_3d=r["hub"]["yr_3d"], yr_3d_corr=r["hub"]["yr_3d_corr"],
-                      k_yr_raw=r["hub"]["k_yr_raw"], k_yr=r["hub"]["k_yr"], used=_name(r) in used_set)
+    corrected = [dict(wheel=_name(r), factor=r["hub"]["correction"], formulas=[f["formula"] for f in r["flags"]
+                                                                                if f.get("action") == "correct"],
+                      yr_3d=r["hub"]["yr_3d"], yr_3d_corr=r["hub"]["yr_3d_corr"], k_yr_raw=r["hub"]["k_yr_raw"], k_yr=r["hub"]["k_yr"],
+                      used=_name(r) in used_set)
                  for r in rows if r["hub"].get("correction") not in (None, 1.0)]
     n = len(rows)
     nvar = len({(r["cases_file"], r["key"]) for r in rows})
+    ncon = len({r["key"] for r in rows})
+    ndist = _distinct(rows)
     runs = sorted({r.get("run") for r in rows if r.get("run")})
     grp = by_group(rows)
+    cls = by_class(rows)
+    kbc = k_hub_by_class(rows, k_hub)
     code = ["routes/gtu/funnel/calib_l1_from_3d.py", "routes/gtu/funnel/strength_l1_3d.py", "routes/gtu/funnel/strength_l1.py",
             "routes/gtu/platform/fea/disk_results.json", "routes/gtu/platform/fea/materials.json"]
     kf = next((r for r in rows if _name(r) == k_from), None)
+    twins = [dict(wheel=_name(r), twin_of=r["twin_of"]) for r in rows if r.get("twin_of")]
+    review = [dict(wheel=_name(r), flags=[f["code"] for f in r["flags"] if f.get("review")]) for r in rows
+              if any(f.get("review") for f in r["flags"])]
     return dict(
         title="Калибровка правил прочности колёс компрессора уровня 1 (v3.5) по 3D",
         date=datetime.date.today().isoformat(),
         status=(f"предварительно, {n} {_plural(n, ('колесо', 'колеса', 'колёс'))} "
-                f"({nvar} {_plural(nvar, ('вариант', 'варианта', 'вариантов'))}; {', '.join(runs)})"),
-        n_wheels=n, n_variants=nvar, runs=runs,
+                f"({nvar} {_plural(nvar, ('вариант', 'варианта', 'вариантов'))}, {ncon} "
+                f"{_plural(ncon, ('концепция', 'концепции', 'концепций'))}, {ndist} "
+                f"{_plural(ndist, ('разное колесо', 'разных колеса', 'разных колёс'))} по выходу и ступице; {', '.join(runs)})"),
+        n_wheels=n, n_variants=nvar, n_concepts=ncon, n_distinct_wheels=ndist, runs=runs,
         C_te=C_te, C_te_from=C_from, k_hub=k_hub, k_hub_from=k_from, k_hub_from_group=kf.get("group") if kf else None,
+        k_hub_from_class=kf.get("wheel_class") if kf else None,
         k_hub_basis=S3.HUB_BASIS, k_hub_ys_T=S3.HUB_YS_T,
-        n_used=dict(C_te=len(C_used), k_hub=len(k_used)),
+        n_used=dict(C_te=len(C_used), k_hub=len(k_used), C_te_distinct=_distinct(rows, set(C_used)),
+                    k_hub_distinct=_distinct(rows, used_set)),
         excluded=dict(C_te=C_excl, k_hub=k_excl, k_hub_no_value=k_none,
                       rule="пометка с action exclude исключает колесо из оценки величины, которую калибрует область пика (ARTIFACTS: "
                            "пик ступицы -> k_hub, пик лопатки -> C_te); k_hub_no_value - нет σ0,2 сплава или yr_3D"),
         corrected=dict(k_hub=corrected, rule="пометка с action correct: yr_3D колеса делится на множитель формулы (ARTIFACTS, "
                                              "CORRECTIONS); k_yr - после поправки, k_yr_raw - до"),
+        review=review,
         duplicates=list(duplicates or []),
-        artifacts=[{k: a[k] for k in ("code", "region", "action", "affects", "measure", "op", "lim", "when", "formula", "text")}
-                   for a in ARTIFACTS],
+        twins=dict(wheels=twins, key="twin_key: D2, b2, β2л, частота, сплав, расточка, двусторонность, поле температур (сетка 3D)",
+                   note="почти одинаковые колёса двух отборов одной концепции: выход и ступица те же, различаются только углы входа "
+                        "(beta1h, beta1s) и зависящее от них (объём, узлы сетки) - не независимые данные"),
+        artifacts=[{k: a.get(k) for k in ("code", "region", "at", "action", "affects", "measure", "op", "lim", "when", "formula",
+                                          "review", "text")} for a in ARTIFACTS],
         corrections={k: v[1] for k, v in CORRECTIONS.items()},
         rule=dict(te="σ_te = C_te·ρU2²·(b2/D2)²·sin β2л <= σ0,2(T2) (strength_l1_3d.wheel_rules, te_cN)",
                   hub=("yr_L1 = σ_L1/σ0,2(T1) <= 1/k_hub (yield_cN; strength_l1_3d.hub_yield_L1 - та же функция, что у калибровки); "
                        "k_hub в базе запасов при σ0,2(T1): k_yr = yr_3D/yr_L1, yr_3D = σ_3D/σ0,2(T у пика) (у цельных колёс - "
-                       "с поправкой Ламе) - yr_L1·k_hub = yr_3D колеса оценки"),
+                       "с поправкой Ламе) - yr_L1·k_hub = yr_3D колеса оценки; k_hub общий (strength_l1_3d.HUB_K_MODE)"),
                   decisions="D2 (07.12.2026): текучесть ступицы - жёсткое правило в базе запасов, артефакты 3D - не в оценке; D3 "
-                            "(09.12.2026, принято как рекомендованное): σ0,2 правила и калибровки - при T1 (там пик 3D), поправка "
-                            "Ламе вместо исключения пика у ложного отверстия, исключение - только несошедшийся пик; Al - таблица "
-                            "σ0,2 materials3d.AL (не проверено, оценка)"),
-        how=("верхняя оценка - наибольшее по колёсам без исключающих пометок артефакта 3D, общее для всех сплавов; C = σ_лопатки,3D/"
-             "(ρU2²(b2/D2)² sin β2л), k_yr = yr_3D/yr_L1; σ_3D - «осреднённый пик» post3d при 100 % частоты (радиус 1,5 элемента, "
-             "галтелей нет - зависит от сетки; изменение на fine - conv_fine у каждого колеса). Оценка"),
+                            "(09.12.2026, принято как рекомендованное): σ0,2 правила и калибровки - при T1 (там пик 3D - по допущению "
+                            "поля температур 3D: T у оси = T входа, не проверено), поправка Ламе вместо исключения пика у ложного "
+                            "отверстия, исключение - только пик, который base завышает (conv < −0,15); Al - таблица σ0,2 "
+                            "materials3d.AL (не проверено, оценка). Не принято (окно владельцу): k_hub по классу колеса "
+                            "(k_hub_by_class), вердикт L3 цельных колёс (l3_gate)"),
+        how=("оценка - наибольшее по колёсам без исключающих пометок артефакта 3D, общее для всех сплавов и классов колёс; C = "
+             "σ_лопатки,3D/(ρU2²(b2/D2)² sin β2л), k_yr = yr_3D/yr_L1; σ_3D - «осреднённый пик» post3d при 100 % частоты на сетке base "
+             "(радиус 1,5 элемента, галтелей нет - зависит от сетки; изменение на fine - conv_fine у каждого колеса, константы по fine - "
+             "mesh_basis), как вердикт 3D L3. Оценка"),
         by_group=grp,
+        by_class=cls,
+        k_hub_by_class=kbc,
+        class_effect=_class_effect(cls, kbc),
+        mesh_basis=mesh_basis(rows, C_used, k_used, C_te, k_hub),
+        l3_gate=l3_gate(rows, k_used, k_hub),
         spread=dict(C=_spread([r["blade"]["C"] for r in rows]), k_yr=_spread([r["hub"].get("k_yr") for r in rows]),
                     k_L1=_spread([r["hub"].get("k_L1") for r in rows]), k_L2=_spread([r["hub"].get("k_L2") for r in rows]),
                     k_L1_over_k_yr=_spread([r["hub"]["k_L1_corr"] / r["hub"]["k_yr"] for r in rows if r["hub"].get("k_yr")]),
@@ -387,8 +595,10 @@ def calibrate(rows, sources, duplicates=None):
         wheels=rows, sources=sources,
         code=[dict(file=f, sha256=_sha(os.path.join(REPO, f))) for f in code],
         note=("перезаписывается по слитым итогам 3D: python3 routes/gtu/funnel/calib_l1_from_3d.py [--results <fea3d_results_*.json.gz> "
-              "...]; правила v3.5 читают C_te, k_hub, k_hub_basis и k_hub_ys_T из этого файла (нет файла - правила выключены; k_hub в "
-              "другой базе или при другой температуре σ0,2 - правило текучести ступицы выключено)"))
+              "...]; правила v3.5 читают C_te, k_hub, k_hub_basis, k_hub_ys_T (и k_hub_by_class при HUB_K_MODE by_class) из этого файла "
+              "(нет файла - правила выключены; k_hub в другой базе или при другой температуре σ0,2 - правило текучести ступицы "
+              "выключено); отпечаток уровня 1 (funnel_l1.code_sha) - по полям strength_l1_3d.CALIB_RULE_FIELDS, дата и sha256 кода "
+              "его не меняют"))
 
 
 def main(argv=None):

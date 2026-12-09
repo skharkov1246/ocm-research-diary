@@ -294,7 +294,8 @@ def strength(c, tgt, perf, g, sol):
         T1, T2 = cc["T01"] - 273.15, cc["T02"] - 273.15
         if STRENGTH_V35:             # v3.5: сплав колеса как 3D, текучесть ступицы и корень выходной кромки (калибровка 3D)
             w, Rw = S3.wheel_rules(k, s["mat"], c["mat_tw"], cc["U2"], cc["D2"], cc["b2"], cc["beta2b_deg"], T1, T2, solid, calib,
-                                   rule=_rule, t_ti_max=T_TI_MAX)
+                                   rule=_rule, t_ti_max=T_TI_MAX,
+                                   double_sided=bool(cc["dbl"]) if cc.get("dbl") is not None else None)
             out["comp"].append(w)
             R += Rw
             continue
@@ -1094,12 +1095,14 @@ CODE_FILES = ("funnel_l1.py", "meanline_l1.py", "strength_l1.py", "offdesign_l1.
 
 
 def code_sha():
-    """отпечаток кода уровня 1: модули расчёта, калибровка правил по 3D (l1_calib_3d.json, если есть - v3.5) и код уровня 0"""
+    """отпечаток кода уровня 1: модули расчёта, калибровка правил по 3D (v3.5: отпечаток полей l1_calib_3d.json, которые читают
+    правила, - strength_l1_3d.calib_fingerprint; дата сборки и sha256 кода в файле калибровки отпечаток не меняют) и код уровня 0"""
     h = hashlib.sha256()
     for f in CODE_FILES:
         h.update(open(os.path.join(HERE, f), "rb").read())
     if STRENGTH_V35 and os.path.isfile(CALIB_3D):
-        h.update(open(CALIB_3D, "rb").read())
+        import strength_l1_3d as S3  # noqa: E402
+        h.update(("calib_3d:" + str(S3.calib_fingerprint(S3.load_calib(CALIB_3D)))).encode())
     h.update(L0.code_sha().encode())
     return h.hexdigest()[:16]
 
