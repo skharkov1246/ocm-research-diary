@@ -569,9 +569,11 @@ def test_recheck_main_reproduces_committed(tmp_path):
     assert old["calib"]["all_wheels"] == {k: S3.load_calib()["reference"]["all_wheels"][k] for k in ("C_te", "k_hub")}
 
 
-def _fx_doc(k_hub, wheels, failed):
-    """придуманный пересчёт (FIXTURE): одна группа, один вариант; wheels - [(ступень, yr_L1, te_ratio)], failed - коды отказов v35"""
-    comp = [dict(stage=s, yield_ratio=y, te_ratio=t, note=None if y is not None else "нет σ0,2") for s, y, t in wheels]
+def _fx_doc(k_hub, wheels, failed, groups=("Al", "Ti64")):
+    """придуманный пересчёт (FIXTURE): одна группа, один вариант; wheels - [(ступень, yr_L1, te_ratio)], failed - коды отказов v35;
+    groups - группа сплава колеса по ступеням"""
+    comp = [dict(stage=s, yield_ratio=y, te_ratio=t, group=g, note=None if y is not None else "нет σ0,2")
+            for (s, y, t), g in zip(wheels, groups)]
     row = dict(key="FIXTURE", rules=dict(v35=dict(passed=not failed, failed=[dict(code=c, val=1.0, lim=1.0, text="") for c in failed])),
                detail=dict(comp_v35=comp))
     return dict(calib=dict(k_hub=k_hub, hub_rule_on=True, C_te=150.0), groups=dict(g=[row]), summary={})
@@ -590,6 +592,11 @@ def test_recheck_delta_fixture():
     assert d["other_rules"]["U_comp"] == dict(fail_old=1, fail_new=0, gained=0, lost=1)
     soft = RC.delta(new, _fx_doc(1.35, [(1, 0.60, 1.10), (2, 0.70, 0.95)], []))["groups"]["g"]["comp_rules"]
     assert soft["yield_c"]["softer"] == 1 and soft["yield_c"]["same"] == 1 and soft["yield_c"]["fail_to_pass"] == 2
+    ba = d["comp_rules_by_alloy"]                                    # по группе сплава: ступень 1 - Al (впервые), 2 - Ti64 (строже)
+    assert ba["yield_c"]["Al"] == dict(fail_new=1, first_checked=1)
+    assert ba["yield_c"]["Ti64"]["stricter"] == 1 and ba["yield_c"]["Ti64"]["fail_new"] == 1
+    assert ba["yield_c"]["Ti64"]["u_ratio_min"] == ba["yield_c"]["Ti64"]["u_ratio_max"] == round(0.70 * 1.35 / (0.80 * 1.16), 4)
+    assert ba["te_c"]["Ti64"]["u_ratio_max"] == round(0.95 / 0.90, 4) and "u_ratio_min" not in ba["te_c"]["Al"]
 
 
 def test_recheck_delta_committed():
@@ -603,6 +610,12 @@ def test_recheck_delta_committed():
     assert set(d["groups"]) == {"top50", "l3_v33", "l3_v34"} and d["k_hub"]["new"] == S3.load_calib()["k_hub"]
     for g in d["groups"].values():
         assert all(v["gained"] == 0 and v["lost"] == 0 for v in g["other_rules"].values())     # правила B, D и пределы v2.1 - те же
+        for fam, tot in g["comp_rules"].items():                     # разбивка по сплавам сходится с итогом правила
+            by = g["comp_rules_by_alloy"][fam]
+            for k in ("stricter", "softer", "same", "first_checked", "no_longer_checked", "fail_new"):
+                assert sum(v.get(k, 0) for v in by.values()) == tot[k], (fam, k)
+        assert set(g["comp_rules_by_alloy"]["yield_c"]["Al"]) == {"first_checked", "fail_new"}   # Al - впервые (D3 Al), до 09.12 не проверялся
+        assert g["comp_rules_by_alloy"]["yield_c"]["Ni"]["u_ratio_min"] > 1.10                    # Ni строже: σ0,2(T1) и новый k_hub
 
 
 # =========================================================================== F. файлы задач L0 v3d -> L1 v3.5

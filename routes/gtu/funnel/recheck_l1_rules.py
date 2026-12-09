@@ -344,6 +344,8 @@ def delta(old, new, tol=1e-6):
     for g, rows in new["groups"].items():
         prev = {r["key"]: r for r in (old.get("groups") or {}).get(g) or []}
         st = {f: collections.Counter() for f in COMP_RULES}
+        by_alloy = {f: collections.defaultdict(collections.Counter) for f in COMP_RULES}    # то же по группе сплава колеса
+        ratio = {f: collections.defaultdict(list) for f in COMP_RULES}                       # u_new/u_old по группе сплава
         fam_old, fam_new, gained, lost = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
         p_old = p_new = 0
         for r in rows:
@@ -373,20 +375,26 @@ def delta(old, new, tol=1e-6):
                     if uo is None and un is None:
                         continue
                     if uo is None:
-                        c["first_checked"] += 1
+                        kind = "first_checked"
                     elif un is None:
-                        c["no_longer_checked"] += 1
+                        kind = "no_longer_checked"
                     elif un > uo * (1 + tol):
-                        c["stricter"] += 1
+                        kind = "stricter"
                     elif un < uo * (1 - tol):
-                        c["softer"] += 1
+                        kind = "softer"
                     else:
-                        c["same"] += 1
+                        kind = "same"
+                    c[kind] += 1
+                    alloy = w.get("group") or "?"
+                    by_alloy[fam][alloy][kind] += 1
+                    if uo is not None and un is not None and uo > 0:
+                        ratio[fam][alloy].append(un / uo)
                     was_fail, now_fail = code in fo, code in fn
                     c["fail_old"] += was_fail
                     c["fail_new"] += now_fail
                     c["pass_to_fail"] += now_fail and not was_fail
                     c["fail_to_pass"] += was_fail and not now_fail
+                    by_alloy[fam][alloy]["fail_new"] += now_fail
         so = (old.get("summary") or {}).get(g, {}).get("v35", {}).get("reasons", {})
         sn = (new.get("summary") or {}).get(g, {}).get("v35", {}).get("reasons", {})
         out["groups"][g] = dict(
@@ -396,6 +404,10 @@ def delta(old, new, tol=1e-6):
                               for f in sorted(set(so) | set(sn))},
             comp_rules={f: {k: int(st[f].get(k, 0)) for k in ("stricter", "softer", "same", "first_checked", "no_longer_checked",
                                                                 "fail_old", "fail_new", "pass_to_fail", "fail_to_pass")} for f in COMP_RULES},
+            comp_rules_by_alloy={f: {al: dict({k: int(v) for k, v in sorted(cnt.items())},
+                                              **({"u_ratio_min": round(min(ratio[f][al]), 4), "u_ratio_max": round(max(ratio[f][al]), 4)}
+                                                 if ratio[f][al] else {}))
+                                     for al, cnt in sorted(by_alloy[f].items())} for f in COMP_RULES},
             other_rules={f: dict(fail_old=fam_old[f], fail_new=fam_new[f], gained=gained[f], lost=lost[f]) for f in sorted(fam_old | fam_new)})
     return out
 
@@ -465,7 +477,8 @@ def main(argv=None):
                   prev=dict(label=a.prev_label, sha256=_sha(a.prev), calib=old.get("calib")),
                   how=("u = значение/предел правила колеса (yield_c: yr_L1·k_hub, te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, "
                        "вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не "
-                       "применялось (Al); остальные правила - только отказы (у прошедших значения в записи нет)"),
+                       "применялось (Al); comp_rules_by_alloy - то же по группе сплава колеса (Ti64 / Ni / Al) с fail_new и диапазоном "
+                       "u_new/u_old (u_ratio_min, u_ratio_max); остальные правила - только отказы (у прошедших значения в записи нет)"),
                   **delta(old, doc))
         dpath = os.path.join(REPO, a.delta_out) if not os.path.isabs(a.delta_out) else a.delta_out
         with open(dpath, "w", encoding="utf-8") as fh:

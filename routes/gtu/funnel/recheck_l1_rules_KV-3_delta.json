@@ -3,7 +3,7 @@
  "date": "2026-12-09",
  "new": {
   "file": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
-  "sha256": "817dc11e1e45ba60dd5db1986d5459b66eda35ba3e8c2cedc817e7a8954f3c7a",
+  "sha256": "1d157e39095d781b1169bf9b384e18fe22a2937fe6a3a3cdbbee701ac018cce4",
   "calib": {
    "on": true,
    "C_te": 164.64,
@@ -14,7 +14,7 @@
    "n_wheels": 30,
    "status": "предварительно, 30 колёс (16 вариантов; l3_v33, l3_v34_choke)",
    "file": "routes/gtu/funnel/l1_calib_3d.json",
-   "sha256": "99b13e277437086186e50c1c9c5b4e99c3b880a16bda6647bdde462f992a42b2",
+   "sha256": "97d0210a8b5ef53fa710a15d3c27cc8a676f601c303c4ca719bd9335c619bb62",
    "all_wheels": {
     "C_te": 254.88,
     "k_hub": 1.4418
@@ -40,7 +40,7 @@
    }
   }
  },
- "how": "u = значение/предел правила колеса (yield_c: yr_L1·k_hub, te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не применялось (Al); остальные правила - только отказы (у прошедших значения в записи нет)",
+ "how": "u = значение/предел правила колеса (yield_c: yr_L1·k_hub, te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не применялось (Al); comp_rules_by_alloy - то же по группе сплава колеса (Ti64 / Ni / Al) с fail_new и диапазоном u_new/u_old (u_ratio_min, u_ratio_max); остальные правила - только отказы (у прошедших значения в записи нет)",
  "k_hub": {
   "old": 1.1601,
   "new": 1.3516
@@ -122,6 +122,45 @@
      "fail_new": 40,
      "pass_to_fail": 12,
      "fail_to_pass": 0
+    }
+   },
+   "comp_rules_by_alloy": {
+    "yield_c": {
+     "Al": {
+      "fail_new": 14,
+      "first_checked": 14
+     },
+     "Ni": {
+      "fail_new": 29,
+      "stricter": 34,
+      "u_ratio_min": 1.1401,
+      "u_ratio_max": 1.1468
+     },
+     "Ti64": {
+      "fail_new": 39,
+      "softer": 15,
+      "stricter": 36,
+      "u_ratio_min": 0.9917,
+      "u_ratio_max": 1.0673
+     }
+    },
+    "te_c": {
+     "Al": {
+      "fail_new": 10,
+      "first_checked": 14
+     },
+     "Ni": {
+      "fail_new": 20,
+      "stricter": 34,
+      "u_ratio_min": 1.0083,
+      "u_ratio_max": 1.0084
+     },
+     "Ti64": {
+      "fail_new": 10,
+      "stricter": 51,
+      "u_ratio_min": 1.0083,
+      "u_ratio_max": 1.0084
+     }
     }
    },
    "other_rules": {
@@ -219,6 +258,45 @@
      "fail_to_pass": 0
     }
    },
+   "comp_rules_by_alloy": {
+    "yield_c": {
+     "Al": {
+      "fail_new": 2,
+      "first_checked": 2
+     },
+     "Ni": {
+      "fail_new": 6,
+      "stricter": 6,
+      "u_ratio_min": 1.1411,
+      "u_ratio_max": 1.1465
+     },
+     "Ti64": {
+      "fail_new": 7,
+      "softer": 2,
+      "stricter": 6,
+      "u_ratio_min": 0.9942,
+      "u_ratio_max": 1.0631
+     }
+    },
+    "te_c": {
+     "Al": {
+      "fail_new": 2,
+      "first_checked": 2
+     },
+     "Ni": {
+      "fail_new": 5,
+      "stricter": 6,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "Ti64": {
+      "fail_new": 2,
+      "stricter": 8,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     }
+    }
+   },
    "other_rules": {
     "U_comp": {
      "fail_old": 5,
@@ -300,6 +378,45 @@
      "fail_new": 11,
      "pass_to_fail": 3,
      "fail_to_pass": 0
+    }
+   },
+   "comp_rules_by_alloy": {
+    "yield_c": {
+     "Al": {
+      "fail_new": 2,
+      "first_checked": 2
+     },
+     "Ni": {
+      "fail_new": 6,
+      "stricter": 6,
+      "u_ratio_min": 1.1415,
+      "u_ratio_max": 1.1465
+     },
+     "Ti64": {
+      "fail_new": 7,
+      "softer": 2,
+      "stricter": 6,
+      "u_ratio_min": 0.993,
+      "u_ratio_max": 1.0671
+     }
+    },
+    "te_c": {
+     "Al": {
+      "fail_new": 2,
+      "first_checked": 2
+     },
+     "Ni": {
+      "fail_new": 5,
+      "stricter": 6,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "Ti64": {
+      "fail_new": 4,
+      "stricter": 8,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     }
     }
    },
    "other_rules": {
