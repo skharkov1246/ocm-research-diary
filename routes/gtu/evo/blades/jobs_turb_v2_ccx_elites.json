@@ -136,14 +136,14 @@
    "20261204T031932Z-f0e5"
   ],
   "disk_life_margin": 1.0,
-  "model_hash": "90f0e2bafa8665f3ec5985c66b07c8f0e2c5d0c2058de74cb500375604ed3621",
+  "model_hash": "c99c39a72d9de5efa80c9fdafb8d282e30b21031709b2bfe8ae7c35fe258dba0",
   "select_hash": "deb74be25abf24e3d2e4ce0214f8b4de51985d1b6092bcf39fc9ce870549d32d",
   "disk_mode": "select",
   "life_curve": "min2",
   "life_factor": 2.0,
   "disk_rim": "dt4",
   "config_hash": "bbc1e7dcba86e9baa9b44b3d969dbf27348caa132406c76e62655547c72a62dc",
-  "code_hash": "f9fadf9587555ceb914f7c7efa71083229053430bed6ffae620d6fdbb2e8dea2",
+  "code_hash": "e0a17359d1617a4624ddbff50b985aafd6b934971437d6eee3b0ddb632914f5c",
   "seeds_feasible": [
    20,
    20

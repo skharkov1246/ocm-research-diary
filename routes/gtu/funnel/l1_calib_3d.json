@@ -3389,7 +3389,7 @@
   },
   {
    "file": "routes/gtu/funnel/strength_l1_3d.py",
-   "sha256": "6f1e44881d91c2d817d87df02ef94bf89431193d7780f19501e8594e880a9d0b"
+   "sha256": "853e503e91326401ed00f01b9c91a550e0dbd1b24eb796a399b0944fb1df0f17"
   },
   {
    "file": "routes/gtu/funnel/strength_l1.py",
