@@ -299,8 +299,50 @@ def test_merge_commands_chain(doc):
     assert "l3_line_medium.py merge" in cmds[0] and f"--jobs {G.REL_OUT}" in cmds[0] and "--expect" in cmds[0]
     assert "runs/<run_id>" in cmds[0] and "--setup" not in cmds[0]
     assert "su2_reline.py --medium" in cmds[1] and "--out" in cmds[1]
-    assert doc["merge"]["chain"] == " && ".join(doc["merge"]["commands"])
-    assert "--attempt N" in doc["merge"]["note"] and "summary.json" in doc["merge"]["note"]
+    note = doc["merge"]["note"]
+    assert "--attempt N" in note and "summary.json" in note
+    # пересборка — через «;»: код 1 у merge не останавливает su2_reline (merge_invalid пишет он), код цепочки — его код
+    assert doc["merge"]["chain"] == "; ".join(doc["merge"]["commands"]) and " && " not in doc["merge"]["chain"]
+    assert "до первого ненулевого кода" not in note and "не останавливает su2_reline.py --medium" in note
+    assert "код цепочки — код su2_reline" in note and "--exclude-point" in note
+    assert "справочное r14_j422_c2 с merge_invalid код не меняет" in note
+
+
+def test_merge_chain_runs_reline_after_failed_merge(doc, tmp_path):
+    """Семантика цепочки в bash: merge заменён на команду с кодом 1, su2_reline — на запись метки с кодом 0, 1 или 2.
+    Пересборка («;»): su2_reline идёт и после кода 1 у merge, код цепочки — код su2_reline; прежняя редакция (&&) —
+    su2_reline не идёт, код цепочки — код merge (FIXTURE)."""
+    import subprocess
+    cmds = doc["merge"]["commands"]
+    sep = doc["merge"]["chain"][len(cmds[0]):len(doc["merge"]["chain"]) - len(cmds[1])]
+    assert sep == "; "
+    mark = tmp_path / "reline_ran_FIXTURE"
+
+    def run(sep, merge_rc, reline_rc):
+        if mark.exists():
+            mark.unlink()
+        chain = f"(exit {merge_rc}){sep}{{ touch {mark}; exit {reline_rc}; }}"
+        return subprocess.run(["bash", "-c", chain], capture_output=True, text=True, timeout=30).returncode, mark.exists()
+    for reline_rc in (0, 1):
+        assert run(sep, 1, reline_rc) == (reline_rc, True)
+        assert run(sep, 0, reline_rc) == (reline_rc, True)
+    assert run(" && ", 1, 0) == (1, False)              # прежняя редакция: решение не пишется
+
+
+def test_legacy_merge_block_matches_live_jobs_file():
+    """Прежняя редакция (build(legacy=True)) — блок merge файла задач живого запуска: цепочка через && и прежняя заметка;
+    файл не пересобирается (прогон идёт по нему), --check принимает его как прежнюю сборку."""
+    if not os.path.isfile(G.OUT):
+        pytest.skip("файл задач ещё не собран (второй коммит)")
+    have = json.load(open(G.OUT, encoding="utf-8"))
+    if have["input"]["source_commit"] != G.LIVE_UNCAPPED_COMMIT:
+        pytest.skip("файл задач пересобран: прежней редакции нет")
+    legacy = G.merge_block(have["merge"]["commands"], legacy=True)
+    assert have["merge"] == legacy and have["merge"]["chain"] == " && ".join(have["merge"]["commands"])
+    assert "до первого ненулевого кода" in have["merge"]["note"]
+    new = G.merge_block(have["merge"]["commands"])
+    assert new["commands"] == legacy["commands"] and new["chain"] == "; ".join(legacy["commands"])
+    assert G.build(legacy=True)["merge"] == legacy
 
 
 def test_committed_jobs_file():

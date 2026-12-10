@@ -66,15 +66,40 @@ def test_classify_collapsed_healthy_not_healthy():
     assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, v32="reached_base", v33="success"), m1d) == "not_healthy"
 
 def test_classify_invalid_never_collapsed():
-    """Точка без записи — invalid, не сорвана, даже с малым расходом: нет расхода, вердикт v3.2 error / not_base / diverged
-    или не записан (FIXTURE)."""
+    """Точка без записи — invalid (расход не записан, вердикт v3.2 error или не записан, исключена вручную), досчитанная, но
+    не разрешившаяся — unresolved (вердикт not_base / diverged, расход NaN при записи v3.2); ни та, ни другая не сорвана,
+    даже с малым расходом (FIXTURE)."""
     m1d = 20.0
     assert R.classify(_pt("p1", 1.0, None, 3.0, 0.8), m1d) == "invalid"
-    for v in ("error", "not_base", "diverged", None):
+    for v in ("error", None):
         assert R.classify(_pt("p1", 1.0, 0.1, 3.0, 0.8, v32=v), m1d) == "invalid", v
         assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, v32=v), m1d) == "invalid", v
+    for v in ("not_base", "diverged"):
+        assert R.classify(_pt("p1", 1.0, 0.1, 3.0, 0.8, v32=v), m1d) == "unresolved", v
+        assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, v32=v), m1d) == "unresolved", v
+    assert R.classify(_pt("p1", 1.0, float("nan"), 3.0, 0.8, v32="reached_base"), m1d) == "unresolved"
+    assert R.classify(_pt("p1", 1.0, float("nan"), 3.0, 0.8, v32="error"), m1d) == "invalid"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, excluded="FIXTURE"), m1d) == "invalid"
     assert R.classify(_pt("p1", 1.0, 0.1, 3.0, 0.8, v32="reached_base"), m1d) == "collapsed"
     assert R.invalid(_pt("p1", 1.0, None, 3.0, 0.8)) == "расход колеса не записан"
+
+
+def test_classify_unresolved_at_iter_cap():
+    """Не здоровая точка при потолке итераций (итераций >= потолка или iter_cap_hit) с целым потоком — unresolved: повтор
+    того же задания побитно даёт тот же исход; ниже потолка или без известного потолка — not_healthy; сорванная при
+    потолке — collapsed; established при потолке — healthy (FIXTURE)."""
+    m1d, cap = 20.0, 15000
+    rb = dict(v32="reached_base")
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, iters_total=15000, **rb), m1d, iter_cap=cap) == "unresolved"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, iters_total=9000, iter_cap_hit=True, **rb), m1d,
+                      iter_cap=cap) == "unresolved"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, iters_total=9000, **rb), m1d, iter_cap=cap) == "not_healthy"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, iters_total=15000, **rb), m1d) == "not_healthy"
+    assert R.classify(_pt("p1", 1.0, 0.1, 3.0, 0.8, iters_total=15000, **rb), m1d, iter_cap=cap) == "collapsed"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, iters_total=15000), m1d, iter_cap=cap) == "healthy"
+    r = R.analyze_wheel(_st(), [_pt("p100", 1.0, 20.8, 3.9, 0.83, v32="reached_base", iters_total=15000)], iter_cap=cap)
+    assert r["unresolved"] == {"p100": "вердикт v3.2 'reached_base' при потолке итераций (15000 из 15000): поток цел, "
+                                       "точка не установилась"} and r["counts"]["unresolved"] == 1
 
 
 def test_classify_unfinished():
@@ -128,7 +153,7 @@ def test_surge_lb_formula_of_l3_line():
 
 def test_analyze_wheel_reached():
     r = R.analyze_wheel(_st(), copy.deepcopy(_line_fixture()))
-    assert r["counts"] == {"healthy": 4, "not_healthy": 0, "collapsed": 1, "unfinished": 0, "invalid": 0}
+    assert r["counts"] == {"healthy": 4, "not_healthy": 0, "collapsed": 1, "unfinished": 0, "invalid": 0, "unresolved": 0}
     assert r["gap_to_edge"] == []
     assert r["last_healthy"]["label"] == "p110" and r["first_collapsed"]["label"] == "p115"
     assert r["stall_edge"]["pfrac"] == [1.1, 1.15] and r["healthy_below_collapse"]
@@ -228,16 +253,20 @@ def test_medium_relined_flow_tolerance():
     assert d["decision"] == "reline_to_medium" and "перепривязанный расход" in d["why"]
 
 
-def test_medium_collapse_left_of_relined_point_cancels():
-    """Сорванная точка левее перепривязанной (p102 FIXTURE, ṁ 2 % от 1D): ветвь — p090, p100 (π 3,6 и 3,9 < π 1D 4,0);
-    π 1D достигается только правее срыва — reline_cancelled, интерполяции через срыв нет."""
+def test_medium_collapse_left_of_relined_point_non_monotone():
+    """Сорванная точка левее перепривязанной (p102 FIXTURE, ṁ 2 % от 1D), а p105, p110 правее неё здоровы: ветвь — p090,
+    p100 (π 3,6 и 3,9 < π 1D 4,0), π 1D достигается только правее срыва, интерполяции через срыв нет. Линия немонотонна
+    (каждая точка medium разгоняется с нуля) — не reline_cancelled, а incomplete с non_monotone: пересчитать p102 с другим
+    стартом; отмена, которой не было, записана в cancel_withheld."""
     m = _med(_scaled(add=[_pt("p102", 1.02, 0.4, 2.5, 0.37, v32="reached_base", iters_total=15000)]))
     assert m["first_collapsed"]["label"] == "p102" and m["last_healthy"]["label"] == "p100"
     assert m["design_pr_reached"] and not m["design_pr_reached_below_collapse"] and m["relined"] is None
     assert m["healthy_above_first_collapse"] == ["p105", "p110"] and not m["healthy_below_collapse"]
     assert m["stall_edge"]["pfrac"] == [1.0, 1.02]
     d = R.medium_compare(_coarse(), m)
-    assert d["decision"] == "reline_cancelled" and "p102" in d["why"]
+    assert d["decision"] == "incomplete" and d["non_monotone"] and d["recompute"] == ["p102"]
+    assert d["non_monotone_points"] == ["p102"] and "другим стартом" in d["recompute_how"]["p102"]
+    assert "немонотонна" in d["why"] and "p102" in d["cancel_withheld"] and d["unresolved"] == []
     # π 1D не достигнута, следующая за последней здоровой p110 (π 3,74) рассчитанная точка p115 сорвана — признак срыва
     d = R.medium_compare(_coarse(), _med(_scaled(pr=0.85)))
     assert d["decision"] == "reline_cancelled" and "p110" in d["why"] and "p115 сорвана" in d["why"]
@@ -250,17 +279,35 @@ def test_medium_collapse_left_of_relined_point_cancels():
 def test_medium_collapse_right_of_relined_point_is_left_shift_of_edge():
     """Сорванная p107 правее перепривязанной (pfrac ≈ 1,017) и здоровая p110 правее неё: граница — по первой сорванной,
     запас — по p105 (пометка note_edge). На coarse последняя здоровая — p110, шаг medium левее неё — p107: p107 сорвана —
-    граница сдвинулась влево больше чем на шаг (moved), запас ≈ 6,4 % < 10 %, рядом сорванная точка — отмена, а не
-    confirmed (раньше точка здоровая на coarse и сорванная на medium выпадала из сравнения) (FIXTURE)."""
+    граница сдвинулась влево больше чем на шаг (moved), запас ≈ 6,4 % < 10 %, рядом сорванная точка. На монотонной линии
+    это отмена, но p110 правее сорванной p107 здорова — линия немонотонна: incomplete с non_monotone, пересчитать p107
+    (не confirmed, как раньше, когда точка здоровая на coarse и сорванная на medium выпадала из сравнения) (FIXTURE)."""
     m = _med(_scaled(add=[_pt("p107", 1.07, 0.4, 2.5, 0.37, v32="reached_base")]))
     assert m["last_healthy"]["label"] == "p105" and m["stall_edge"]["pfrac"] == [1.05, 1.07]
     assert m["relined"]["between"] == ["p100", "p105"]
     d = R.medium_compare(_coarse(), m)
-    assert d["decision"] == "reline_cancelled" and "p110" in d["note_edge"] and d["edge_moved"]
+    assert d["decision"] == "incomplete" and d["non_monotone"] and d["recompute"] == ["p107"]
+    assert "p110" in d["note_edge"] and d["edge_moved"] and "reline_cancelled" in d["why"]
+    assert d["sm_bounded_by"] == "p105" and "p105" in d["cancel_withheld"]
     ec = d["stall_edge_check"]
     assert ec["status"] == "moved" and ec["step_left_pfrac"] == 1.07 and ec["coarse_edge_pfrac"] == [1.1, 1.15]
     assert d["sm_at_relined_medium"] == pytest.approx((4.2 / 20.4) / (4.0 / m["relined"]["m_wheel"]) - 1.0)
     assert d["sm_at_relined_medium"] < R.SM_MIN and not d["sm_ok"]
+
+
+def test_medium_non_monotone_robust_decision_is_kept():
+    """Сорванная p115 и здоровая p120 правее неё (FIXTURE): линия немонотонна, но граница и запас — по первой сорванной
+    (консервативно: граница не правее неё), и по ним всё в норме — confirmed с пометкой non_monotone, не incomplete;
+    граница сдвинулась (p107 сорвана, p110 здорова), а запас >= 10 % — reline_to_medium с edge_moved и non_monotone."""
+    d = R.medium_compare(_coarse(), _med(_scaled(add=[_pt("p120", 1.2, 19.0, 4.6, 0.86)])))
+    assert d["decision"] == "confirmed" and d["non_monotone"] and d["non_monotone_points"] == ["p115"]
+    assert "note_edge" in d and "recompute" not in d
+    st = _st(pr=3.8)
+    c = R.analyze_wheel(st, copy.deepcopy(_line_fixture()))
+    base = [p for p in _line_fixture() if p["label"] in ("p090", "p100", "p105")]
+    d = R.medium_compare(c, R.analyze_wheel(st, copy.deepcopy(base + [_pt("p107", 1.07, 0.3, 2.5, 0.37, v32="reached_base"),
+                                                                      _pt("p110", 1.1, 19.9, 4.4, 0.86)]), iter_cap=15000))
+    assert d["decision"] == "reline_to_medium" and d["edge_moved"] and d["non_monotone"] and d["sm_ok"]
 
 
 def test_medium_not_bracketed():
@@ -365,12 +412,9 @@ def test_stall_edge_check_and_sm_min_branches():
     assert d["sm_ok"] and d["decision"] == "reline_to_medium" and "в общих точках" in d["why"]
 
 
-def test_medium_left_shift_of_stall_edge_on_committed_r01(doc):
-    """Сценарий проверки на настоящей линии coarse r01 (граница p114–p115, запас 11,3 %): на medium p100, p105, p108,
-    p110 здоровы (ṁ x 1,002, π x 1,003 — общие точки в допуске), p112–p115 сорваны. Граница сдвинулась к p110–p112 — больше
-    чем на шаг (шаг medium левее p114 — p113), запас по p110 ≈ 4,4 % < 10 %, следующая рассчитанная p112 сорвана —
-    reline_cancelled (раньше — confirmed: p112, p114 выпадали из сравнения). Сдвиг на шаг (p114 сорвана, p113 здорова) —
-    граница в допуске, но запас по p113 ниже 10 % — тоже отмена: у r01 запас мал (FIXTURE)."""
+def _r01_line(doc, healthy, collapsed, pr_k=1.003, m_k=1.002):
+    """Линия medium r01 FIXTURE на настоящих числах coarse: здоровые точки — coarse (p105, p108 — линейно p100–p110, p113 —
+    середина p112–p114) с ṁ x m_k и π x pr_k, сорванные — ṁ 1,6 % от 1D, π 2,49."""
     w, r = "r01_j131_c1", doc["wheels"]["r01_j131_c1"]
     m1d = r["design_1d"]["m_kg_s"]
     cp = {p["label"]: p for p in r["points"]}
@@ -383,31 +427,115 @@ def test_medium_left_shift_of_stall_edge_on_committed_r01(doc):
             "p112": (cp["p112"]["m_wheel"], cp["p112"]["pr_tt"]),
             "p113": (lin("p112", "p114", 0.5, "m_wheel"), lin("p112", "p114", 0.5, "pr_tt")),
             "p114": (cp["p114"]["m_wheel"], cp["p114"]["pr_tt"])}
+    recs = [_rec(w, r, lb, int(lb[1:]) / 100, vals[lb][0] * m_k / m1d, vals[lb][1] * pr_k) for lb in healthy]
+    recs += [_rec(w, r, lb, int(lb[1:]) / 100, 0.016, 2.49, v32="reached_base") for lb in collapsed]
+    return recs
 
-    def rec(lb, healthy=True):
-        pf = int(lb[1:]) / 100
-        if not healthy:
-            return _rec(w, r, lb, pf, 0.016, 2.49, v32="reached_base")
-        m, pr = vals[lb]
-        return _rec(w, r, lb, pf, m * 1.002 / m1d, pr * 1.003)
-    d = _decide(doc, w, [rec(x) for x in ("p100", "p105", "p108", "p110")]
-                + [rec(x, False) for x in ("p112", "p113", "p114", "p115")])
+
+def test_medium_left_shift_of_stall_edge_on_committed_r01(doc):
+    """Сценарий проверки на настоящей линии coarse r01 (граница p114–p115, запас 11,3 %): на medium p100, p105, p108,
+    p110 здоровы (ṁ x 1,002, π x 1,003 — общие точки в допуске), p112–p115 сорваны. Граница сдвинулась к p110–p112 — больше
+    чем на шаг (шаг medium левее p114 — p113), запас по p110 ≈ 4,4 % < 10 %, следующая рассчитанная p112 сорвана —
+    reline_cancelled (раньше — confirmed: p112, p114 выпадали из сравнения); граница на месте — confirmed (FIXTURE)."""
+    w = "r01_j131_c1"
+    d = _decide(doc, w, _r01_line(doc, ("p100", "p105", "p108", "p110"), ("p112", "p113", "p114", "p115")))
     ec = d["stall_edge_check"]
     assert ec["status"] == "moved" and ec["coarse_edge_pfrac"] == [1.14, 1.15] and ec["medium_edge_pfrac"] == [1.1, 1.12]
     assert ec["step_left_pfrac"] == 1.13 and [x["label"] for x in ec["coarse_healthy_medium_collapsed"]] == ["p112", "p114"]
     assert d["shared_ok"] == {"enough": True, "flow": True, "pr": True} and d["relined_flow_ok"]
     assert d["decision"] == "reline_cancelled" and d["edge_moved"] and "p112 сорвана" in d["why"]
+    assert d["sm_bounded_by"] == "p110" and "по последней здоровой medium p110" in d["why"]
     assert round(d["sm_at_relined_medium"] * 100, 1) == 4.4 and round(d["sm_at_relined_coarse"] * 100, 1) == 11.3
-    # сдвиг на шаг: p114 сорвана на medium, p113 здорова
-    d = _decide(doc, w, [rec(x) for x in ("p100", "p105", "p108", "p110", "p112", "p113")]
-                + [rec(x, False) for x in ("p114", "p115")])
-    assert d["stall_edge_check"]["status"] == "ok"
-    assert [x["label"] for x in d["stall_edge_check"]["coarse_healthy_medium_collapsed"]] == ["p114"]
-    assert d["sm_at_relined_medium"] < R.SM_MIN and d["decision"] == "reline_cancelled"
-    # граница на месте (p114 здорова, p115 сорвана) — confirmed, запас ≈ 11,3 %
-    d = _decide(doc, w, [rec(x) for x in ("p100", "p105", "p108", "p110", "p112", "p113", "p114")] + [rec("p115", False)])
+    # граница на месте (p114 здорова, p115 сорвана) — confirmed, запас по p114 ≈ 11,3 %, линия coarse подтверждена
+    d = _decide(doc, w, _r01_line(doc, ("p100", "p105", "p108", "p110", "p112", "p113", "p114"), ("p115",)))
     assert d["stall_edge_check"]["status"] == "ok" and d["sm_ok"] and d["decision"] == "confirmed"
-    assert d["stall_edge_check"]["coarse_healthy_medium_collapsed"] == []
+    assert d["stall_edge_check"]["coarse_healthy_medium_collapsed"] == [] and not d["edge_shifted_one_step"]
+    assert d["sm_bounded_by"] == "p114" and "линия coarse подтверждена" in d["why"]
+
+
+def test_medium_one_step_shift_on_committed_r01(doc):
+    """Сдвиг границы на шаг на настоящей линии coarse r01 (FIXTURE): p114 на medium сорвана, p113 здорова — граница в
+    допуске (ok, edge_shifted_one_step), а решение — по запасу у рабочей точки medium по последней здоровой medium p113
+    (MEDIUM_RULE stall_edge_check): при π как на coarse запас 9,3 % < 10 % и следующая p114 сорвана — reline_cancelled;
+    при π medium выше на 1 % — 10,5 % — confirmed, но не «линия coarse подтверждена»: в why названы сорванная p114 и p113,
+    по которой считан запас. Порог — π выше на ≈ 0,6 % (оценка; у 8bd7 π на medium выше на 0,8–2,2 %)."""
+    w = "r01_j131_c1"
+    healthy, collapsed = ("p100", "p105", "p108", "p110", "p112", "p113"), ("p114", "p115")
+    d = _decide(doc, w, _r01_line(doc, healthy, collapsed, pr_k=1.0, m_k=1.0))
+    ec = d["stall_edge_check"]
+    assert ec["status"] == "ok" and ec["shifted_one_step"] and ec["coarse_last_healthy_on_medium"] == "collapsed"
+    assert [x["label"] for x in ec["coarse_healthy_medium_collapsed"]] == ["p114"] and d["edge_shifted_one_step"]
+    assert round(d["sm_at_relined_medium"] * 100, 1) == 9.3 and d["sm_bounded_by"] == "p113"
+    assert d["decision"] == "reline_cancelled" and "по последней здоровой medium p113" in d["why"]
+    assert "p114 сорвана" in d["why"] and "сдвинулась влево на шаг" in d["why"]
+    d = _decide(doc, w, _r01_line(doc, healthy, collapsed, pr_k=1.01, m_k=1.0))
+    assert d["edge_shifted_one_step"] and d["sm_ok"] and round(d["sm_at_relined_medium"] * 100, 1) == 10.5
+    assert d["decision"] == "confirmed" and d["sm_bounded_by"] == "p113" and "линия coarse подтверждена" not in d["why"]
+    assert "p114" in d["why"] and "по последней здоровой medium p113" in d["why"] and "на шаг левее coarse" in d["why"]
+    # порог по π (оценка): +0,5 % — отмена, +0,6 % — подтверждение; ṁ при равномерном сдвиге на запас не влияет
+    sm = {k: _decide(doc, w, _r01_line(doc, healthy, collapsed, pr_k=k, m_k=1.0))["sm_at_relined_medium"]
+          for k in (1.005, 1.006)}
+    assert sm[1.005] < R.SM_MIN <= sm[1.006]
+    assert _decide(doc, w, _r01_line(doc, healthy, collapsed, pr_k=1.01, m_k=1.005))["sm_at_relined_medium"] == \
+        pytest.approx(d["sm_at_relined_medium"], rel=1e-12)
+    # сдвиг на шаг при не оценённой p114 (остановлена сроком): запас по p113 ниже 10 % — incomplete, досчитать p114
+    recs = _r01_line(doc, healthy, ("p115",), pr_k=1.0, m_k=1.0)
+    recs.append(dict(_r01_line(doc, ("p114",), ())[0], stopped_by_time=True))
+    d = _decide(doc, w, recs)
+    assert d["decision"] == "incomplete" and d["recompute"] == ["p114"] and d["unresolved"] == []
+    assert "с большим сроком SU2" in d["recompute_how"]["p114"] and "без признака срыва" not in d["why"]
+
+
+def test_medium_non_monotone_on_committed_r01(doc):
+    """Немонотонная линия medium на настоящей coarse r01 (FIXTURE): (D) p100–p112 здоровы, p113 сорвана, p114 здорова,
+    p115 сорвана; (C) сорвана только p112, p113 и p114 здоровы. Раньше — reline_cancelled (запас 7,3 % и 4,0 %), теперь —
+    incomplete с non_monotone: сорванная между здоровыми — признак зависимости от разгона (каждая точка medium
+    разгоняется с нуля), пересчитать её с другим стартом."""
+    w = "r01_j131_c1"
+    d = _decide(doc, w, _r01_line(doc, ("p100", "p105", "p108", "p110", "p112", "p114"), ("p113", "p115"), 1.0, 1.0))
+    assert d["decision"] == "incomplete" and d["non_monotone"] and d["recompute"] == ["p113"]
+    assert d["healthy_above_first_collapse"] == ["p114"] and round(d["sm_at_relined_medium"] * 100, 1) == 7.3
+    d = _decide(doc, w, _r01_line(doc, ("p100", "p105", "p108", "p110", "p113", "p114"), ("p112", "p115"), 1.0, 1.0))
+    assert d["decision"] == "incomplete" and d["non_monotone"] and d["recompute"] == ["p112"]
+    assert round(d["sm_at_relined_medium"] * 100, 1) == 4.0 and "reline_cancelled" in d["why"]
+
+
+def test_medium_unresolved_points_terminate_incomplete(doc):
+    """Не разрешившиеся точки (FIXTURE на настоящей coarse r01): p100–p113 здоровы, p114 — reached_base при потолке
+    итераций (15 000, iter_cap_hit) с целым потоком, p115 сорвана; запас по p113 9,3 % < 10 %. Повтор того же задания
+    побитно даёт тот же исход, поэтому p114 — не в recompute, а в unresolved: incomplete со списком (terminal), без
+    «признака срыва рядом нет» — p115 рядом сорвана. То же у p114 с NaN-расходом (diverged) и при вердикте reached_base с
+    расходом NaN. Рядом с недосчитанной p113 (срок) — recompute [p113], unresolved [p114], не terminal."""
+    w, r = "r01_j131_c1", doc["wheels"]["r01_j131_c1"]
+    healthy = ("p100", "p105", "p108", "p110", "p112", "p113")
+    tail = _r01_line(doc, (), ("p115",))
+    p114 = _r01_line(doc, ("p114",), (), 1.0, 1.0)[0]
+    for bad in (dict(p114, verdict_v32="reached_base", verdict_v33="reached_base"),
+                dict(p114, verdict_v32="diverged", verdict_v33="diverged", m_wheel=float("nan")),
+                dict(p114, verdict_v32="reached_base", verdict_v33="reached_base", m_wheel=float("nan"))):
+        d = _decide(doc, w, _r01_line(doc, healthy, (), 1.0, 1.0) + [bad] + tail)
+        assert d["decision"] == "incomplete" and d["recompute"] == [] and d["unresolved"] == ["p114"], bad
+        assert d["terminal"] and "p114" in d["unresolved_medium"] and "потолком итераций" in d["unresolved_how"]["p114"]
+        assert "без признака срыва" not in d["why"] and "p115" in d["why"] and "решение на этом кончается" in d["why"]
+        assert d["sm_bounded_by"] == "p113" and round(d["sm_at_relined_medium"] * 100, 1) == 9.3
+    recs = (_r01_line(doc, healthy[:-1], (), 1.0, 1.0) + [dict(_r01_line(doc, ("p113",), (), 1.0, 1.0)[0],
+                                                                stopped_by_time=True),
+                                                           dict(p114, verdict_v32="reached_base")] + tail)
+    d = _decide(doc, w, recs)
+    assert d["decision"] == "incomplete" and d["recompute"] == ["p113"] and d["unresolved"] == ["p114"]
+    assert not d["terminal"] and d["sm_bounded_by"] == "p112"
+
+
+def test_sm_exactly_sm_min_is_confirmed():
+    """Граница порога (MEDIUM_RULE: запас >= sm_min): запас ровно равен sm_min — confirmed, на ulp выше порога — уже нет
+    (следующая рассчитанная p115 сорвана — reline_cancelled) (FIXTURE)."""
+    import math
+    c, m = _coarse(), _med(_scaled(m=1.002))
+    sm = m["surge_margin_lower_bound"]["at_relined"]
+    d = R.medium_compare(c, m, {"sm_min": sm})
+    assert d["sm_at_relined_medium"] == d["sm_min"] == sm and d["sm_ok"] and d["decision"] == "confirmed"
+    d = R.medium_compare(c, m, {"sm_min": math.nextafter(sm, 1.0)})
+    assert not d["sm_ok"] and d["decision"] == "reline_cancelled"
 
 
 def test_sm_min_is_project_value_two_ways(doc):
@@ -423,19 +551,34 @@ def test_sm_min_is_project_value_two_ways(doc):
 
 
 def test_r01_alternative_rejected_and_reline_accepted(doc):
-    """Путь «турбина и цикл по 1D» у r01 — запас ниже 10 % по обеим оценкам: 7,8 % снизу (по p114) и 9,8 % экстраполяцией
-    p112–p114 к p115 (второй способ — пересчёт по точкам); перепривязка принята как рекомендованная, у r01 запас 11,3 %."""
+    """Путь «турбина и цикл по 1D» у r01 отвергнут по оценке снизу 7,8 % (по p114, как критерий L3: граница — последняя
+    устойчивая точка) — её одной достаточно; оценка у края — 9,8 % линейно p112–p114 и 10,1 % параболой p110/p112/p114
+    (второй способ — пересчёт по точкам): около порога, решение по ней не принимается и от выбора экстраполяции не
+    зависит. Перепривязка принята как рекомендованная, у r01 запас 11,3 %."""
     r = doc["wheels"]["r01_j131_c1"]
     alt = r["alternatives"][0]
     assert alt["option"] == "turbine_1d" and alt["status"] == "rejected" and r["choice"]["rejected"] == ["turbine_1d"]
-    p112, p114 = _pt_of(doc, "r01_j131_c1", "p112"), _pt_of(doc, "r01_j131_c1", "p114")
+    assert alt["rejected_by"].startswith("sm_lower_bound") and "одной достаточно" in alt["why"]
+    p110, p112, p114 = (_pt_of(doc, "r01_j131_c1", x) for x in ("p110", "p112", "p114"))
     pr_e = p114["pr_tt"] + (p114["pr_tt"] - p112["pr_tt"]) * 0.5
     m_e = p114["m_wheel"] + (p114["m_wheel"] - p112["m_wheel"]) * 0.5
     k1d = 4.12012 / 23.916
     assert alt["sm_edge_estimate"] == pytest.approx((pr_e / m_e) / k1d - 1.0, rel=1e-9)
+    # парабола по pfrac через p110 (1,10), p112 (1,12), p114 (1,14) в 1,15: веса Лагранжа 0,375, −1,25, 1,875
+    w = [(1.15 - 1.12) * (1.15 - 1.14) / ((1.10 - 1.12) * (1.10 - 1.14)),
+         (1.15 - 1.10) * (1.15 - 1.14) / ((1.12 - 1.10) * (1.12 - 1.14)),
+         (1.15 - 1.10) * (1.15 - 1.12) / ((1.14 - 1.10) * (1.14 - 1.12))]
+    assert w == pytest.approx([0.375, -1.25, 1.875])
+    pr_q = sum(c * p["pr_tt"] for c, p in zip(w, (p110, p112, p114)))
+    m_q = sum(c * p["m_wheel"] for c, p in zip(w, (p110, p112, p114)))
+    assert (round(pr_q, 4), round(m_q, 4)) == (4.4942, 23.7023)
+    assert alt["sm_edge_estimate_quadratic"] == pytest.approx((pr_q / m_q) / k1d - 1.0, rel=1e-9)
     assert round(alt["sm_lower_bound"] * 100, 1) == 7.8 and round(alt["sm_edge_estimate"] * 100, 1) == 9.8
-    assert max(alt["sm_lower_bound"], alt["sm_edge_estimate"]) < R.SM_MIN
+    assert round(alt["sm_edge_estimate_quadratic"] * 100, 1) == 10.1
+    assert alt["sm_lower_bound"] < R.SM_MIN and alt["sm_edge_estimate_range"][0] < R.SM_MIN < alt["sm_edge_estimate_range"][1]
+    assert "9.8–10.1 %" in alt["why"] and "решение по ней не принимается" in alt["why"]
     ex = r["surge_margin_edge_estimate"]
+    assert ex["quadratic"]["edge"]["from"] == ["p110", "p112", "p114"] and round(ex["quadratic"]["at_relined"] * 100, 1) == 13.7
     assert ex["edge"]["from"] == ["p112", "p114"] and ex["edge"]["to"] == "p115" and "оценка, экстраполяция" in ex["edge"]["basis"]
     assert round(ex["at_relined"] * 100, 1) == 13.4 and ex["meets_sm_min"] == {"at_relined": True, "at_1d_throttle_line": False}
     assert r["surge_margin_lower_bound"]["meets_sm_min"]["at_relined"] is True
@@ -585,10 +728,11 @@ def test_r14_reference(doc):
 
 
 def test_collapse_threshold_does_not_matter_on_real_points(doc):
+    cap = int(L3.load_setup(R._p(R.SETUP))["iter_cap"])
     for w, r in doc["wheels"].items():
         st = {"args": {"m": r["design_1d"]["m_kg_s"], "pr": r["design_1d"]["pr_tt"]}, "meanline": {"PRs": r["design_1d"]["pr_tt"]}}
         for f in (0.3, 0.9):
-            again = R.analyze_wheel(st, copy.deepcopy(r["points"]), collapse_frac=f)
+            again = R.analyze_wheel(st, copy.deepcopy(r["points"]), collapse_frac=f, iter_cap=cap)
             assert [p["state"] for p in again["points"]] == [p["state"] for p in r["points"]], (w, f)
 
 
@@ -610,15 +754,16 @@ def _merge_fixture(d, passed=True, problems=(), missing=(), expected=("r01_j131_
 
 
 def test_medium_path_end_to_end(tmp_path):
-    """--medium по итогу merge FIXTURE: здоровость — по v3.2 (p112 не здорова, p114 здорова), решение confirmed, запись в
-    отдельный файл; без --out — отказ."""
+    """--medium по итогу merge FIXTURE: здоровость — по v3.2 (p112 — reached_base при потолке итераций: не разрешилась,
+    p114 здорова), решение confirmed, запись в отдельный файл; без --out — отказ; --exclude-point без --medium или не
+    в форме колесо:метка — отказ."""
     d = R.build()
     src, out = tmp_path / "merge_FIXTURE.json", tmp_path / "reline_medium_FIXTURE.json"
     src.write_text(json.dumps(_merge_fixture(d)), encoding="utf-8")
     assert R.main(["--medium", str(src), "--out", str(out)]) == 0
     got = json.load(open(out, encoding="utf-8"))["wheels"]["r01_j131_c1"]
     states = {p["label"]: p["state"] for p in got["medium"]["points"]}
-    assert states["p112"] == "not_healthy" and states["p114"] == "healthy"
+    assert states["p112"] == "unresolved" and states["p114"] == "healthy"
     assert got["medium"]["last_healthy"]["label"] == "p114"
     assert got["medium_decision"]["decision"] == "confirmed"
     assert got["medium_decision"]["flow_change_relined"] == pytest.approx(0.005, abs=1e-9)
@@ -626,6 +771,13 @@ def test_medium_path_end_to_end(tmp_path):
     assert got["medium"]["mesh_nodes"]["NPOIN"] == 700000
     with pytest.raises(SystemExit):
         R.main(["--medium", str(src)])            # без --out не перезаписывает итог coarse
+    with pytest.raises(SystemExit):
+        R.main(["--check", "--exclude-point", "r01_j131_c1:p113"])
+    for bad in ("p113", "r99_FIXTURE:p113", "r01_j131_c1:113"):
+        with pytest.raises(SystemExit):
+            R.parse_exclude([bad])
+    assert R.parse_exclude(["r01_j131_c1:p113", "r01_j131_c1:p113", "r14_j422_c2:p100"]) == {
+        "r01_j131_c1": ["p113"], "r14_j422_c2": ["p100"]}
 
 
 def test_medium_merge_invalid(tmp_path):
@@ -676,7 +828,8 @@ def _decide(doc, w, recs):
 def test_medium_on_committed_coarse_incomplete_cases(doc):
     """Колёса r01 и r14 настоящие (coarse), точки medium — FIXTURE: (a) все точки остановлены сроком при целом потоке —
     incomplete у обоих; (b) r01: p100 здорова (π 3,89), p105–p114 остановлены сроком (π 4,14–4,51), p115 сорвана —
-    incomplete; (c) то же, но p105–p114 — reached_base при целом потоке — incomplete. Отмены перепривязки нет."""
+    incomplete, досчитать с большим сроком; (c) то же, но p105–p114 — reached_base при потолке итераций при целом потоке:
+    не разрешились — incomplete со списком unresolved (terminal), recompute пуст. Отмены перепривязки нет."""
     for w in ("r01_j131_c1", "r14_j422_c2"):
         r = doc["wheels"][w]
         pfs = [p["pfrac"] for p in r["points"]][-4:]
@@ -690,9 +843,10 @@ def test_medium_on_committed_coarse_incomplete_cases(doc):
     b = base + [_rec(w, r, L3.point_label(pf), pf, 1.03, pr, stopped_by_time=True) for pf, pr in mid] + tail
     d = _decide(doc, w, b)
     assert d["decision"] == "incomplete" and d["recompute"] == ["p105", "p108", "p110", "p112", "p113", "p114"]
+    assert all("большим сроком" in d["recompute_how"][x] for x in d["recompute"]) and d["unresolved"] == []
     c = base + [_rec(w, r, L3.point_label(pf), pf, 1.03, pr, v32="reached_base") for pf, pr in mid] + tail
     d = _decide(doc, w, c)
-    assert d["decision"] == "incomplete" and len(d["recompute"]) == 6
+    assert d["decision"] == "incomplete" and d["recompute"] == [] and len(d["unresolved"]) == 6 and d["terminal"]
     # признак срыва есть: p100 здорова (π 3,89 < 4,12), следующая рассчитанная p105 сорвана — отмена
     d = _decide(doc, w, base + [_rec(w, r, "p105", 1.05, 0.016, 2.49, v32="reached_base")])
     assert d["decision"] == "reline_cancelled" and "p105 сорвана" in d["why"]
@@ -722,10 +876,13 @@ def test_medium_error_point_through_real_merge(doc):
 
 
 # ----------------------------------------------------------------------------------------------- настоящий merge по заданию
-def _fixture_run(root, doc, drop_jobs=(), patch=None):
+def _fixture_run(root, doc, drop_jobs=(), patch=None, failed=None):
     """Выход прогона FIXTURE по настоящему файлу задач jobs_su2_medium_stall_6fe6.json: все задачи (кроме drop_jobs), по
     задаче — пакет с пинами sha256 задания, точки medium = coarse (по меткам coarse; промежуточные — линейно по pfrac между
-    соседними точками coarse) с ṁ x 1,005, _DONE.json код 0, summary.json статус ok. patch(колесо, запись) — порча точки."""
+    соседними точками coarse) с ṁ x 1,005, _DONE.json код 0, summary.json статус ok. patch(колесо, запись) — порча точки.
+    failed — {задача: последняя строка _stdout.log}: задача кончилась кодом 1 (отказ проверки итога на машине), статус
+    failed, как у runner.py после ненулевого кода."""
+    failed = failed or {}
     jobs = R.load(R.MEDIUM_JOBS)
     pins, run = jobs["input"]["code_sha256"], root / "runs" / "FIXTURE-run"
     results = {}
@@ -763,13 +920,36 @@ def _fixture_run(root, doc, drop_jobs=(), patch=None):
                 rec = patch(w, rec)
             (d / lb).mkdir()
             (d / lb / "l3_point.json").write_text(json.dumps(rec))
-        (run / pk["job"] / "_DONE.json").write_text(json.dumps({"attempt": 1, "phase": "done", "exit_code": 0}))
-        results[pk["job"]] = {"status": "ok", "attempts": 1}
+        bad = pk["job"] in failed
+        (run / pk["job"] / "_stdout.log").write_text(
+            f"mesh {pk['nodes_medium_estimate'][0]} FIXTURE\n" + (failed[pk["job"]] + "\n" if bad else ""), encoding="utf-8")
+        (run / pk["job"] / "_DONE.json").write_text(json.dumps({"attempt": 1, "phase": "cmd" if bad else "done",
+                                                                "exit_code": 1 if bad else 0}))
+        results[pk["job"]] = {"status": "failed" if bad else "ok", "attempts": 1}
     (run / "summary.json").write_text(json.dumps({"results": results}))
     return run
 
 
-def _merge_and_decide(tmp_path, run, jobs_path=None):
+def _raise_constant(tok):
+    raise ValueError(f"не строгий JSON: {tok}")
+
+
+def _assert_strict_json(path):
+    """Файл читается строгим разбором: json.loads с ошибкой на NaN / Infinity и, если есть node, JSON.parse (им читает
+    tools/build_catalog.mjs)."""
+    import shutil
+    import subprocess
+    json.loads(open(path, encoding="utf-8").read(), parse_constant=_raise_constant)
+    node = shutil.which("node")
+    if node:
+        r = subprocess.run([node, "-e", "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))", str(path)],
+                           capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0, r.stderr
+
+
+def _merge_and_decide(tmp_path, run, jobs_path=None, extra=()):
+    """merge --jobs по выходу прогона FIXTURE и su2_reline --medium (extra — его доп. аргументы); итог su2_reline читается
+    строгим разбором (NaN и Infinity — ошибка)."""
     su2_dir = os.path.join(R.ROOT, "routes", "gtu", "platform", "su2")
     if su2_dir not in sys.path:
         sys.path.insert(0, su2_dir)
@@ -778,8 +958,8 @@ def _merge_and_decide(tmp_path, run, jobs_path=None):
     rc_m = LM.main(["merge", "--in", str(run), "--jobs", str(jobs_path or R._p(R.MEDIUM_JOBS)),
                     "--expect", "r01_j131_c1,r14_j422_c2", "--out", str(mo)])
     merged = json.loads(mo.read_text())
-    rc_r = R.main(["--medium", str(mo), "--out", str(ro)])
-    return rc_m, merged, rc_r, json.loads(ro.read_text())
+    rc_r = R.main(["--medium", str(mo), "--out", str(ro)] + list(extra))
+    return rc_m, merged, rc_r, json.loads(ro.read_text(encoding="utf-8"), parse_constant=_raise_constant)
 
 
 def test_real_merge_r14_lost_does_not_block_r01(doc, tmp_path, monkeypatch):
@@ -804,9 +984,11 @@ def test_real_merge_r14_lost_does_not_block_r01(doc, tmp_path, monkeypatch):
 
 def test_real_merge_nan_point_is_point_level(doc, tmp_path, monkeypatch):
     """Расходящаяся точка medium (вердикт v3.2 diverged, расход NaN) — у merge проблема колеса r01, у su2_reline — не
-    оценённая точка, а не merge_invalid обоих колёс: p113 (не важна: p114 здорова, запас по p114) — confirmed; p114 (важна:
-    последняя здоровая — p113, запас по ней < 10 %, между ней и сорванной p115 — p114) — incomplete, досчитать p114; r14
-    решается в обоих случаях. Точка с вердиктом error (сбой записи) — merge_invalid только у r01, код 1 (FIXTURE)."""
+    разрешившаяся точка (unresolved), а не merge_invalid обоих колёс: p113 (не важна: p114 здорова, запас по p114) —
+    confirmed; p114 (важна: последняя здоровая — p113, запас по ней < 10 %, между ней и сорванной p115 — p114) —
+    incomplete со списком unresolved [p114] (повтор того же задания даст тот же NaN), recompute пуст; r14 решается в обоих
+    случаях. Итог su2_reline — строгий JSON: NaN расхода записан null с пометкой non_finite (раньше — токен NaN, который
+    JSON.parse не читает). Точка с вердиктом error (сбой записи) — merge_invalid только у r01, код 1 (FIXTURE)."""
     monkeypatch.chdir(tmp_path)
 
     def nan_at(label, verdict="diverged"):
@@ -822,10 +1004,14 @@ def test_real_merge_nan_point_is_point_level(doc, tmp_path, monkeypatch):
         assert rc_m == 1 and merged["problems"] == [f"r01_j131_c1: точки без записи v3.2 или расхода ['{lb}']"]
         assert got["medium_decisions"] == {"r01_j131_c1": want, "r14_j422_c2": "confirmed"}, lb
         md = got["wheels"]["r01_j131_c1"]["medium_decision"]
-        assert lb in md["merge_point_level"] and lb in md["invalid_medium"]
+        assert lb in md["merge_point_level"] and lb in md["unresolved_medium"]
         assert got["medium_merge"]["validity"]["by_wheel"] == {} and rc_r == 0
+        pt = next(p for p in got["wheels"]["r01_j131_c1"]["medium"]["points"] if p["label"] == lb)
+        assert pt["m_wheel"] is None and pt["non_finite"]["m_wheel"]["value"] == "nan" and pt["state"] == "unresolved"
+        _assert_strict_json(sub / "reline_FIXTURE.json")
         if want == "incomplete":
-            assert md["recompute"] == ["p114"] and md["sm_at_relined_medium"] < R.SM_MIN
+            assert md["recompute"] == [] and md["unresolved"] == ["p114"] and md["terminal"]
+            assert md["sm_at_relined_medium"] < R.SM_MIN and md["sm_bounded_by"] == "p113"
     sub = tmp_path / "error"
     sub.mkdir()
     rc_m, merged, rc_r, got = _merge_and_decide(sub, _fixture_run(sub, doc, patch=nan_at("p113", "error")))
@@ -843,3 +1029,127 @@ def test_real_merge_snapshot_problem_blocks_all(doc, tmp_path, monkeypatch):
     rc_m, merged, rc_r, got = _merge_and_decide(tmp_path, _fixture_run(tmp_path, doc), jobs_path=jf)
     assert rc_m == 1 and any("не закреплённый" in p for p in got["medium_merge"]["validity"]["common"])
     assert got["medium_decisions"] == {"r01_j131_c1": "merge_invalid", "r14_j422_c2": "merge_invalid"} and rc_r == 1
+
+
+def test_strict_json_dumps(tmp_path):
+    """dumps — строгий JSON: NaN и ±Infinity в словаре и в списке -> null, ключ — в non_finite ближайшего словаря с исходным
+    значением; json.loads с ошибкой на NaN читает; исходный документ не меняется (FIXTURE)."""
+    nan, inf = float("nan"), float("inf")
+    src = {"a": nan, "b": [1.0, inf], "c": {"d": -inf, "e": 2}, "f": [[nan]], "g": (3.0, nan)}
+    text = R.dumps(src)
+    (tmp_path / "strict_FIXTURE.json").write_text(text, encoding="utf-8")
+    _assert_strict_json(tmp_path / "strict_FIXTURE.json")
+    got = json.loads(text, parse_constant=_raise_constant)
+    assert got["a"] is None and got["b"] == [1.0, None] and got["c"]["d"] is None and got["f"] == [[None]]
+    assert got["g"] == [3.0, None]
+    assert {k: v["value"] for k, v in got["non_finite"].items()} == {"a": "nan", "b[1]": "inf", "g[1]": "nan"}
+    assert got["c"]["non_finite"] == {"d": {"value": "-inf", "why": R.NON_FINITE_WHY}}
+    assert src["b"][1] == inf and "non_finite" not in src
+
+
+def _verify_fail_line(labels):
+    """Последняя строка _stdout.log при отказе проверки итога на машине (make_jobs_su2_medium_stall.command:
+    SystemExit('; '.join(bad)), bad — «<метка>: no usable v3.2 point record»)."""
+    return "; ".join(f"{lb}: no usable v3.2 point record" for lb in labels)
+
+
+def test_real_merge_exclude_point_manual_path(doc, tmp_path, monkeypatch):
+    """Ручной путь для точки с вердиктом error (MEDIUM_RULE exclude_point), цепочка merge -> su2_reline по настоящему файлу
+    задач на выходе FIXTURE, как на машине: у r01 p113 вердикт error без расхода, проверка итога задачи отказала строкой
+    «p113: no usable v3.2 point record», задача — код 1, статус failed. Без исключения — r01 merge_invalid, код 1; с
+    --exclude-point r01_j131_c1:p113 — проблемы merge, объяснённые только p113 (запись, код и статус задачи), сняты
+    (merge_excused), p113 не оценена (invalid, «исключена вручную»), r01 confirmed (запас по p114), код 0; исключена p114
+    (важна для решения) — incomplete, recompute [p114] (повтор задачи); строка _stdout.log называет и другую причину —
+    проблема задачи остаётся, merge_invalid, код 1 (FIXTURE)."""
+    monkeypatch.chdir(tmp_path)
+    jobs = R.load(R.MEDIUM_JOBS)
+    job_of = {(x["stage"], x["label"]): x["job"] for x in jobs["input"]["points"]}
+
+    def error_at(label):
+        def patch(w, rec):
+            if w == "r01_j131_c1" and rec["label"] == label:
+                return dict(rec, verdict_v32="error", verdict_v33="error", m_wheel=None, m_frac_1d=None)
+            return rec
+        return patch
+    cases = (("p113", [], "merge_invalid", 1), ("p113", ["r01_j131_c1:p113"], "confirmed", 0),
+             ("p114", ["r01_j131_c1:p114"], "incomplete", 0))
+    for lb, extra, want, rc in cases:
+        sub = tmp_path / f"{lb}-{len(extra)}"
+        sub.mkdir()
+        job = job_of[("r01_j131_c1", lb)]
+        run = _fixture_run(sub, doc, patch=error_at(lb), failed={job: _verify_fail_line([lb])})
+        args = [x for e in extra for x in ("--exclude-point", e)]
+        rc_m, merged, rc_r, got = _merge_and_decide(sub, run, extra=args)
+        assert rc_m == 1 and any("без записи v3.2" in p and lb in p for p in merged["problems"])
+        assert any(f"задача {job}: код 1" in p for p in merged["problems"])
+        assert any(f"задача {job}: статус в итоге прогона 'failed'" in p for p in merged["problems"])
+        assert got["medium_decisions"] == {"r01_j131_c1": want, "r14_j422_c2": "confirmed"}, (lb, extra)
+        assert rc_r == rc, (lb, extra)
+        if not extra:
+            continue
+        md = got["wheels"]["r01_j131_c1"]["medium_decision"]
+        assert md["excluded_points"] == {lb: R.EXCLUDED_WHY} and md["invalid_medium"] == {lb: R.EXCLUDED_WHY}
+        assert len(md["merge_excused"]) == 3 and got["medium_merge"]["excluded_points"] == {"r01_j131_c1": [lb]}
+        v = got["medium_merge"]["validity"]
+        assert v["by_wheel"] == {} and v["common"] == [] and lb in v["point_level"]["r01_j131_c1"]
+        if want == "incomplete":
+            assert md["recompute"] == [lb] and "повтор задачи" in md["recompute_how"][lb] and md["unresolved"] == []
+    # строка отказа называет и другую причину — код и статус задачи не сняты: merge_invalid
+    sub = tmp_path / "other-reason"
+    sub.mkdir()
+    job = job_of[("r01_j131_c1", "p113")]
+    run = _fixture_run(sub, doc, patch=error_at("p113"),
+                       failed={job: _verify_fail_line(["p113"]) + "; pack: mesh not medium: medium 1000"})
+    rc_m, merged, rc_r, got = _merge_and_decide(sub, run, extra=["--exclude-point", "r01_j131_c1:p113"])
+    assert got["medium_decisions"]["r01_j131_c1"] == "merge_invalid" and rc_r == 1
+    by = got["medium_merge"]["validity"]["by_wheel"]["r01_j131_c1"]
+    assert any(f"задача {job}: код 1" in x for x in by) and not any("без записи" in x for x in by)
+
+
+def test_point_absent_from_merge_excluded_is_placeholder(doc):
+    """Исключённая точка, которой нет в итоге merge (не записана), добавляется без записи (invalid): граница не проходит
+    через неё — p114 нет, p115 сорвана, запас по p113 < 10 %: incomplete с recompute [p114], а не reline_cancelled (FIXTURE)."""
+    w, r = "r01_j131_c1", doc["wheels"]["r01_j131_c1"]
+    recs = _r01_line(doc, ("p100", "p105", "p108", "p110", "p112", "p113"), ("p115",), 1.0, 1.0)
+    pts = R.medium_points({"points": recs}, {"p114": 1.14})
+    assert [p["label"] for p in pts][-1] == "p114" and pts[-1]["excluded"].startswith(R.EXCLUDED_WHY)
+    d = R.medium_compare(r, R.analyze_wheel(_st_of(r), pts, iter_cap=15000))
+    assert d["decision"] == "incomplete" and d["recompute"] == ["p114"]
+    d = R.medium_compare(r, R.analyze_wheel(_st_of(r), R.medium_points({"points": recs}), iter_cap=15000))
+    assert d["decision"] == "reline_cancelled"          # без исключения p114 просто нет: следующая рассчитанная — p115
+
+
+def test_medium_rc1_when_required_wheel_has_no_decision(doc, tmp_path):
+    """В итоге merge только справочное r14 (ожидалось только оно, merge пройден): решения по обязательному r01 нет — код 1,
+    хотя merge_invalid ни у кого нет (FIXTURE)."""
+    pts = [{"label": p["label"], "pfrac": p["pfrac"], "p_out_Pa": p["p_out_Pa"], "m_wheel": p["m_wheel"] * 1.005,
+            "pr_tt": p["pr_tt"], "eta_tt": p["eta_tt"], "verdict_v32": p["verdicts"]["v3.2"],
+            "verdict_v33": p["verdicts"]["v3.2"], "iters_total": 15000, "stopped_by_time": False, "iter_cap_hit": True,
+            "mesh_level": "medium"} for p in doc["wheels"]["r14_j422_c2"]["points"]]
+    m = {"about": "FIXTURE", "passed": True, "problems": [], "missing": [], "expected": ["r14_j422_c2"],
+         "wheels": {"r14_j422_c2": {"points": pts, "mesh_nodes": 400000}}}
+    src, out = tmp_path / "merge_r14_only_FIXTURE.json", tmp_path / "reline_r14_only_FIXTURE.json"
+    src.write_text(json.dumps(m), encoding="utf-8")
+    assert R.main(["--medium", str(src), "--out", str(out)]) == 1
+    got = json.load(open(out, encoding="utf-8"))
+    assert list(got["medium_decisions"]) == ["r14_j422_c2"] and got["medium_decisions"]["r14_j422_c2"] != "merge_invalid"
+
+
+def test_lost_job_maps_to_stage_through_jobs_file(doc, tmp_path):
+    """«нет пакета <задача>/…» относится к колесу по файлу задач, с которым шёл merge (pinned.jobs, input.points), а не по
+    имени: у задач FIXTURE имена не в форме su2-medstall-rNN-mK, по имени колесо не найти — потеря задачи r14 всё равно
+    снимает только r14, r01 решается (FIXTURE)."""
+    jf = tmp_path / "jobs_names_FIXTURE.json"
+    jf.write_text(json.dumps({"input": {"points": [
+        {"stage": "r01_j131_c1", "label": "p100", "pfrac": 1.0, "job": "FIXTURE-alpha", "out_dir": "r01_j131_c1_m1"},
+        {"stage": "r14_j422_c2", "label": "p100", "pfrac": 1.0, "job": "FIXTURE-beta", "out_dir": "r14_j422_c2_m2"}]}}))
+    assert R._stage_of_job("FIXTURE-beta", {}) is None                     # по имени не найти
+    m = _merge_fixture(doc, passed=False, problems=["нет пакета FIXTURE-beta/r14_j422_c2_m2 (задача не собрана или папка "
+                                                     "не там)"], missing=["r14_j422_c2"],
+                       expected=["r01_j131_c1", "r14_j422_c2"])
+    m["pinned"] = {"jobs": str(jf)}
+    v = R.medium_validity(m)
+    assert v["common"] == [] and list(v["by_wheel"]) == ["r14_j422_c2"]
+    assert any("FIXTURE-beta" in x for x in v["by_wheel"]["r14_j422_c2"])
+    got = R.build(m)
+    assert got["medium_decisions"] == {"r01_j131_c1": "confirmed", "r14_j422_c2": "merge_invalid"}

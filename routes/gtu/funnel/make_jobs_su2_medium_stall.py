@@ -97,7 +97,8 @@ TOTAL_MAX_USD = 60.0        # верхняя граница пакета на о
 #                             запуска плюс неиспользованную часть «в работе» машин других прогонов (см. ceiling_rule)
 CEILING_CAP_USD = 2000.0    # бюджетный предохранитель владельца (14.11.2026) — --ceiling раннера по умолчанию: CEIL не выше
 LIVE_UNCAPPED_COMMIT = "69787ebd64b17311f2e6d688c811803f34cf131a"   # снимок живого запуска 10.12.2026: файл задач собран
-#                             до предела 2000 в CEIL — --check принимает его run_command / ceiling в прежней форме
+#                             до предела 2000 в CEIL и с цепочкой сведения через && — --check принимает его
+#                             run_command / ceiling / merge в прежней форме (build(legacy=True))
 QUOTA_VCPU = 384            # одна волна: машин <= 384 / 64 = 6
 VCPU = 64
 PROCS_MAX = MJ3.MAX_PROCS   # 61 процесс SU2 на c7a.16xlarge (3 ядра — система и агрегаты)
@@ -426,9 +427,43 @@ def r14_decision(r01: list, r14: list, pr: dict) -> dict:
                      f"в {REGION}) < {TOTAL_MAX_USD:g} долл.; все повторы — upper_bound_usd_all_retries")}
 
 
-def build(legacy_ceiling: bool = False) -> dict:
-    """Файл задач; legacy_ceiling — потолок в прежней форме (без предела 2000, прежний текст правила), как в файле задач
-    живого запуска LIVE_UNCAPPED_COMMIT: только для --check этого файла."""
+MERGE_NOTE_COMMON = (
+    "collect не нужен: run --live кладёт последнюю попытку каждой задачи в runs/<run_id>/<задача>, "
+    "прерванные — в _lost/a<N>/; collect без --attempt положил бы первую попытку поверх последней. "
+    "Если папка задачи пропала — collect --run-id <run_id> --job <задача> --attempt N (N — "
+    "results[<задача>].attempts в runs/<run_id>/summary.json) --out <новая папка>/<задача>, "
+    "summary.json — туда же, и merge --in <новая папка>. merge --jobs: sha256 постановки и заданий — "
+    "закреплённые в задании (input.code_sha256; содержимое — из снимка, если файл с тех пор "
+    "менялся), ожидаемые пакеты и точки — из задания; проблема — пакет или точка не записаны, "
+    "сетки разные, уровень не medium, ненулевой код точки, точка без записи v3.2 или расхода, "
+    "_DONE.json задачи не код 0 / не последняя попытка прогона / статус не ok; _lost/ "
+    "пропускается; недосчитанные точки — unfinished (не проблема); код 1 при проблемах. ")
+
+
+def merge_block(merge_cmds: list, legacy: bool = False) -> dict:
+    """Цепочка сведения. legacy — прежняя редакция файла задач живого запуска (через &&, прежняя заметка: неверна — при
+    коде merge 1 su2_reline не запустится, а решение merge_invalid пишет именно он): только для --check этого файла.
+    Пересборка — через «;»: su2_reline.py --medium идёт при любом коде merge, код цепочки — его код."""
+    if legacy:
+        return {"commands": merge_cmds, "chain": " && ".join(merge_cmds),
+                "note": ("команды — по порядку, до первого ненулевого кода (chain — та же цепочка через &&). "
+                         + MERGE_NOTE_COMMON + "su2_reline.py --medium — решение medium_decision по MEDIUM_RULE, при "
+                         "merge с проблемами — merge_invalid и код 1")}
+    return {"commands": merge_cmds, "chain": "; ".join(merge_cmds),
+            "note": ("команды — по порядку, вторая — при любом коде первой (chain — та же цепочка через «;», не &&): "
+                     "код 1 у merge не останавливает su2_reline.py --medium — именно он относит проблемы merge к колёсам "
+                     "и пишет решение; код цепочки — код su2_reline. " + MERGE_NOTE_COMMON
+                     + "su2_reline.py --medium — решение medium_decision по MEDIUM_RULE для каждого колеса: колесо с "
+                     "проблемой merge (своей или общей) — merge_invalid, остальные решаются; код 1 — если обязательное "
+                     "r01_j131_c1 merge_invalid или по нему нет решения, справочное r14_j422_c2 с merge_invalid код не "
+                     "меняет. Точка с вердиктом error (сбой записи) — повтор задачи; если повтора не будет — ручной путь "
+                     "su2_reline.py --medium … --exclude-point <колесо>:<метка> (точка не оценена, проблемы merge, "
+                     "объяснённые только ею, сняты; MEDIUM_RULE exclude_point)")}
+
+
+def build(legacy: bool = False) -> dict:
+    """Файл задач; legacy — прежняя редакция файла задач живого запуска LIVE_UNCAPPED_COMMIT: потолок без предела 2000
+    и прежний текст правила, цепочка сведения через && с прежней заметкой (merge_block) — только для --check этого файла."""
     base, mid, rel = load(BASE), load(MIDGRID), load(RELINE)
     setup = L3.load_setup(_p(SETUP))
     phys = setup_check(base)
@@ -508,27 +543,14 @@ def build(legacy_ceiling: bool = False) -> dict:
         "plan_command": "python3 " + " ".join([RUNNER] + [shlex.quote(x) for x in plan_args(pr)]),
         "rights_check_command": (f"python3 {RUNNER} run {REL_OUT} --dryrun --regions {REGION} --retries {RETRIES} "
                                  f"--max-parallel {QUOTA_VCPU // VCPU} --max-job-min 720 --branch {BRANCH}"),
-        "ceiling": dict({"envelope_usd": TOTAL_MAX_USD, "command": ceiling_command(None if legacy_ceiling else CEILING_CAP_USD),
-                         "rule": ceiling_rule(legacy_ceiling)},
-                        **({} if legacy_ceiling else {"cap_usd": CEILING_CAP_USD})),
-        "run_command": (f"{ceiling_command(None if legacy_ceiling else CEILING_CAP_USD)} && python3 {RUNNER} run {REL_OUT} "
+        "ceiling": dict({"envelope_usd": TOTAL_MAX_USD, "command": ceiling_command(None if legacy else CEILING_CAP_USD),
+                         "rule": ceiling_rule(legacy)},
+                        **({} if legacy else {"cap_usd": CEILING_CAP_USD})),
+        "run_command": (f"{ceiling_command(None if legacy else CEILING_CAP_USD)} && python3 {RUNNER} run {REL_OUT} "
                         f"--live --regions {REGION} --retries "
                         f"{RETRIES} --max-parallel {QUOTA_VCPU // VCPU} --max-job-min 720 --branch {BRANCH} "
                         '--ceiling "$CEIL"  # только по решению владельца'),
-        "merge": {"commands": merge_cmds, "chain": " && ".join(merge_cmds),
-                  "note": ("команды — по порядку, до первого ненулевого кода (chain — та же цепочка через &&). collect "
-                           "не нужен: run --live кладёт последнюю попытку каждой задачи в runs/<run_id>/<задача>, "
-                           "прерванные — в _lost/a<N>/; collect без --attempt положил бы первую попытку поверх последней. "
-                           "Если папка задачи пропала — collect --run-id <run_id> --job <задача> --attempt N (N — "
-                           "results[<задача>].attempts в runs/<run_id>/summary.json) --out <новая папка>/<задача>, "
-                           "summary.json — туда же, и merge --in <новая папка>. merge --jobs: sha256 постановки и заданий — "
-                           "закреплённые в задании (input.code_sha256; содержимое — из снимка, если файл с тех пор "
-                           "менялся), ожидаемые пакеты и точки — из задания; проблема — пакет или точка не записаны, "
-                           "сетки разные, уровень не medium, ненулевой код точки, точка без записи v3.2 или расхода, "
-                           "_DONE.json задачи не код 0 / не последняя попытка прогона / статус не ok; _lost/ "
-                           "пропускается; недосчитанные точки — unfinished (не проблема); код 1 при проблемах. "
-                           "su2_reline.py --medium — решение medium_decision по MEDIUM_RULE, при merge с проблемами — "
-                           "merge_invalid и код 1")},
+        "merge": merge_block(merge_cmds, legacy),
     }
     return doc
 
@@ -572,10 +594,11 @@ def main(argv=None) -> int:
             (have.get(blk) or {}).pop(key, None)
         same = ok and dumps(have) == dumps(doc)
         live = (not same and ok and (have.get("input") or {}).get("source_commit") == LIVE_UNCAPPED_COMMIT
-                and dumps(have) == dumps(build(legacy_ceiling=True)))
+                and dumps(have) == dumps(build(legacy=True)))
         plan_ok = pc.get("exit_code") == 0 and pc.get("command") == doc["plan_command"]
         print(("✓ совпадает" if same else
-               "✓ совпадает с прежней сборкой: файл задач живого запуска (CEIL без предела 2000 — пересборка добавит)"
+               "✓ совпадает с прежней сборкой: файл задач живого запуска (CEIL без предела 2000, цепочка сведения через && — "
+               "пересборка запишет предел и «;»)"
                if live else "✗ файл задач устарел") + ("; plan код 0" if plan_ok else "; ✗ plan не записан с кодом 0"))
         return 0 if (same or live) and plan_ok else 1
     with open(OUT, "w", encoding="utf-8") as f:
