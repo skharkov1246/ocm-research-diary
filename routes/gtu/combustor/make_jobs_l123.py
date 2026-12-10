@@ -1552,6 +1552,15 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
             for e in ("expected", "planning"):
                 left = solve_s - (c["cold"] * cold_it[e] if cold_it else 0)
                 win[e] = int(left / s_it[e]) if left > 0 else 0
+            pe = {}
+            if c["start"] == "cold":     # круг 5: доля np > 12, при которой окно планирования ровно равно нужному (оценка)
+                a0, b0 = cold_it["planning"] * P["par_eff"], s_it["planning"] * P["par_eff"]
+                pe = dict(par_eff_break_even=dict(
+                    planning=round((need * b0 + c["cold"] * a0) / solve_s, 4), assumed=P["par_eff"], need=need,
+                    formula="окно(e) = (solve_s e - cold a0) / b0, a0 и b0 - ставки планирования без доли; e* - окно = need",
+                    note="оценка: доля на np 44 (582 ячейки на ранг, z-слои simple 1 1 44) не замерена - m3g считался до "
+                         "np 20; ниже e* R1 не наберёт 600 итераций с химией (SHORT, вывода нет), ставку покажет "
+                         "rate_profile фаз без химии и с химией"))
             cases.append(dict(id=c["id"], machine=mach, case=v3_name(turb, 1.52, mesh, "tdac", "v2005", c["tag"]),
                               change=c["change"], np=c["np"], cold_iters=c["cold"], hot_iters=c["hot"], write=c["write"],
                               keep=c["keep"], start=c["start"], mechanism=c["why"], s_per_iter=s_it,
@@ -1560,7 +1569,7 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
                               affordable_estimate={e: x * c["np"] / 12.0 <= D.AFFORD["max_s_per_iter_np12"]
                                                    for e, x in s_it.items()} if c["start"] != "frozen" else None,
                               iterations_window=win, iterations_needed=need,
-                              fits={e: min(c["hot"], w) >= need for e, w in win.items()}, estimate=c["id"] != "R0",
+                              fits={e: min(c["hot"], w) >= need for e, w in win.items()}, estimate=c["id"] != "R0", **pe,
                               **(_probe3_cold_outlook(c, win, s_it, cold_it, D3) if c["start"] == "cold" else {})))
         for x in cases:
             if x["machine"] == mach and not x["fits"]["planning"]:
