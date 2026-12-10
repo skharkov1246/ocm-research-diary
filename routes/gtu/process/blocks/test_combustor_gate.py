@@ -82,7 +82,9 @@ def test_l1_gate_gg1_fails_three_targets_nox_low_no_data():
 def test_l1_gate_gg1_control_nox_low_exceeds():
     """контрольная камера GG1 (запись 92034 уровня 0 камеры, LPP|кольцевая; market/gg_warnings.json chamber.NOx_ppmvd - тот же
     источник, что control.published.NOx_100 в gg_combustor.json): NOx при 50 % 48,97 и при 30 % 19,22 > 15 - гейт отказывает
-    comb_nox_low по превышению, а не из-за отсутствия данных; числа в targets_l1.json gg1_check.nox_low_control - те же"""
+    comb_nox_low по превышению, а не из-за отсутствия данных; числа в targets_l1.json gg1_check.nox_low_control - те же.
+    NOx контроля - на граничных условиях уровня 0 KV-3 (p3 1,368 МПа, T3 683,5 K; gg_combustor.json control.state), а не в точке
+    GG1 (p3 0,770 МПа, T3 736,4 K; candidate_100.state); у записи 92034 hard_ok = False"""
     w = json.load(open(os.path.join(T.GTU, "market", "gg_warnings.json"), encoding="utf-8"))
     gg = _gg()
     assert w["chamber"]["source_index"] == gg["concept_index"] == 92034 and w["chamber"]["key"] == "LPP|кольцевая"
@@ -99,6 +101,11 @@ def test_l1_gate_gg1_control_nox_low_exceeds():
     tl = json.load(open(combustor._targets_l1_path(), encoding="utf-8"))["gg1_check"]
     assert {int(k): v for k, v in tl["nox_low_control"]["NOx_ppmvd"].items()} == nox
     assert "48,97" in tl["nox_low"] and "19,22" in tl["nox_low"]
+    st, st1, bc = gg["control"]["state"], gg["candidate_100"]["state"], tl["nox_low_control"]   # граничные условия контроля
+    assert (st["p3_Pa"], round(st["T3_K"], 1)) == (bc["boundary"]["p3_Pa"], 683.5) and round(bc["boundary"]["T3_K"], 1) == 683.5
+    assert round(st1["p3_Pa"], 1) == bc["gg1_point"]["p3_Pa"] and round(st1["T3_K"], 2) == bc["gg1_point"]["T3_K"]
+    assert w["chamber"]["source_hard_ok"] is False and bc["source_hard_ok"] is False
+    assert "p3 1,368 МПа, T3 683,5 K" in tl["nox_low"] and "p3 0,770 МПа, T3 736,4 K" in tl["nox_low"]
 
 
 def test_l1_gate_passes_inside():
