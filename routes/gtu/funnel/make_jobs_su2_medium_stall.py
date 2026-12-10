@@ -92,8 +92,12 @@ LINES = {
 R14_MAX_USD = 15.0          # r14 — только если его ожидаемая цена (с потерями спота, до потолка) меньше (задача 10.12;
 #                             «стоит» — ожидаемый расход денег; верхняя граница одной попытки r14 выше и записана рядом)
 TOTAL_MAX_USD = 60.0        # верхняя граница пакета на одну попытку каждой задачи — меньше (все повторы — записаны рядом);
-#                             при запуске — потолок раннера --ceiling = итого журнала (runner.py status) + TOTAL_MAX_USD:
-#                             повторы после потерь спота тоже не выходят за 60 долл. сверх уже потраченного
+#                             при запуске — потолок раннера --ceiling = min(итого журнала (runner.py status) + TOTAL_MAX_USD,
+#                             CEILING_CAP_USD): повторы после потерь спота не выходят за 60 долл. сверх журнала на момент
+#                             запуска плюс неиспользованную часть «в работе» машин других прогонов (см. ceiling_rule)
+CEILING_CAP_USD = 2000.0    # бюджетный предохранитель владельца (14.11.2026) — --ceiling раннера по умолчанию: CEIL не выше
+LIVE_UNCAPPED_COMMIT = "69787ebd64b17311f2e6d688c811803f34cf131a"   # снимок живого запуска 10.12.2026: файл задач собран
+#                             до предела 2000 в CEIL — --check принимает его run_command / ceiling в прежней форме
 QUOTA_VCPU = 384            # одна волна: машин <= 384 / 64 = 6
 VCPU = 64
 PROCS_MAX = MJ3.MAX_PROCS   # 61 процесс SU2 на c7a.16xlarge (3 ядра — система и агрегаты)
@@ -365,10 +369,33 @@ def command(p: dict, files: dict) -> str:
     return "\n".join(head + verify + ['test "$rc" = 0'])
 
 
-def ceiling_command() -> str:
-    """Строка оболочки: CEIL = «итого» runner.py status (журнал, без AWS) + TOTAL_MAX_USD."""
-    return (f"CEIL=$(python3 {RUNNER} status | python3 -c 'import re, sys; print(round(float(re.search(r\"^итого "
-            f"([0-9.]+) из\", sys.stdin.read(), re.M).group(1)) + {TOTAL_MAX_USD:g}, 2))')")
+def ceiling_command(cap: float | None = CEILING_CAP_USD) -> str:
+    """Строка оболочки: CEIL = min(«итого» runner.py status (журнал, без AWS) + TOTAL_MAX_USD, cap); cap None — прежняя
+    форма без предела (так собран файл задач живого запуска LIVE_UNCAPPED_COMMIT)."""
+    total = 'float(re.search(r\"^итого ([0-9.]+) из\", sys.stdin.read(), re.M).group(1))'
+    expr = f"{total} + {TOTAL_MAX_USD:g}" if cap is None else f"min({total} + {TOTAL_MAX_USD:g}, {cap:g})"
+    return f"CEIL=$(python3 {RUNNER} status | python3 -c 'import re, sys; print(round({expr}, 2))')"
+
+
+def ceiling_rule(legacy: bool = False) -> str:
+    """Правило потолка словами; legacy — прежняя редакция файла задач живого запуска (неверна: «потолок только строже»)."""
+    if legacy:
+        return (f"потолок раннера --ceiling = «итого» runner.py status (израсходовано + в работе по журналу, без "
+                f"AWS) + {TOTAL_MAX_USD:g} долл.: раннер не запустит ни первую попытку, ни повтор после потери "
+                f"спота, если израсходованное, в работе и новая машина (по MaxPrice x сторож) выйдут за "
+                f"{TOTAL_MAX_USD:g} долл. сверх журнала на момент запуска; машины других прогонов, запущенные "
+                "за это время, тоже входят в «в работе» — потолок от этого только строже (повтор откажет, "
+                "а не перерасходует)")
+    return (f"потолок раннера --ceiling = min(«итого» runner.py status + {TOTAL_MAX_USD:g}, {CEILING_CAP_USD:g}) долл.: "
+            "«итого» — израсходовано + «в работе» по журналу (без AWS), "
+            f"{CEILING_CAP_USD:g} — бюджетный предохранитель владельца (14.11.2026, --ceiling раннера по умолчанию). "
+            "Раннер не запустит ни первую попытку, ни повтор после потери спота, если израсходованное, «в работе» и новая "
+            "машина (по MaxPrice x сторож) выйдут за потолок. «В работе» — открытые машины по верхней границе (MaxPrice x "
+            "max(срок, сейчас − запуск)), а потолок закреплён при запуске: если машины других прогонов, открытые при "
+            "запуске, закроются дешевле своей границы, разница освобождается — этому прогону достаётся "
+            f"{TOTAL_MAX_USD:g} долл. плюс неиспользованная часть границы тех машин (запас может вырасти); машины, "
+            "запущенные другими прогонами позже, запас сокращают. Ровно "
+            f"{TOTAL_MAX_USD:g} долл. сверх журнала — при запуске без открытых машин («открыто: 0» в runner.py status)")
 
 
 def plan_args(pr: dict) -> list:
@@ -399,7 +426,9 @@ def r14_decision(r01: list, r14: list, pr: dict) -> dict:
                      f"в {REGION}) < {TOTAL_MAX_USD:g} долл.; все повторы — upper_bound_usd_all_retries")}
 
 
-def build() -> dict:
+def build(legacy_ceiling: bool = False) -> dict:
+    """Файл задач; legacy_ceiling — потолок в прежней форме (без предела 2000, прежний текст правила), как в файле задач
+    живого запуска LIVE_UNCAPPED_COMMIT: только для --check этого файла."""
     base, mid, rel = load(BASE), load(MIDGRID), load(RELINE)
     setup = L3.load_setup(_p(SETUP))
     phys = setup_check(base)
@@ -479,14 +508,11 @@ def build() -> dict:
         "plan_command": "python3 " + " ".join([RUNNER] + [shlex.quote(x) for x in plan_args(pr)]),
         "rights_check_command": (f"python3 {RUNNER} run {REL_OUT} --dryrun --regions {REGION} --retries {RETRIES} "
                                  f"--max-parallel {QUOTA_VCPU // VCPU} --max-job-min 720 --branch {BRANCH}"),
-        "ceiling": {"envelope_usd": TOTAL_MAX_USD, "command": ceiling_command(),
-                    "rule": (f"потолок раннера --ceiling = «итого» runner.py status (израсходовано + в работе по журналу, без "
-                             f"AWS) + {TOTAL_MAX_USD:g} долл.: раннер не запустит ни первую попытку, ни повтор после потери "
-                             f"спота, если израсходованное, в работе и новая машина (по MaxPrice x сторож) выйдут за "
-                             f"{TOTAL_MAX_USD:g} долл. сверх журнала на момент запуска; машины других прогонов, запущенные "
-                             "за это время, тоже входят в «в работе» — потолок от этого только строже (повтор откажет, "
-                             "а не перерасходует)")},
-        "run_command": (f"{ceiling_command()} && python3 {RUNNER} run {REL_OUT} --live --regions {REGION} --retries "
+        "ceiling": dict({"envelope_usd": TOTAL_MAX_USD, "command": ceiling_command(None if legacy_ceiling else CEILING_CAP_USD),
+                         "rule": ceiling_rule(legacy_ceiling)},
+                        **({} if legacy_ceiling else {"cap_usd": CEILING_CAP_USD})),
+        "run_command": (f"{ceiling_command(None if legacy_ceiling else CEILING_CAP_USD)} && python3 {RUNNER} run {REL_OUT} "
+                        f"--live --regions {REGION} --retries "
                         f"{RETRIES} --max-parallel {QUOTA_VCPU // VCPU} --max-job-min 720 --branch {BRANCH} "
                         '--ceiling "$CEIL"  # только по решению владельца'),
         "merge": {"commands": merge_cmds, "chain": " && ".join(merge_cmds),
@@ -545,9 +571,13 @@ def main(argv=None) -> int:
         for blk, key in PLAN_DERIVED:
             (have.get(blk) or {}).pop(key, None)
         same = ok and dumps(have) == dumps(doc)
+        live = (not same and ok and (have.get("input") or {}).get("source_commit") == LIVE_UNCAPPED_COMMIT
+                and dumps(have) == dumps(build(legacy_ceiling=True)))
         plan_ok = pc.get("exit_code") == 0 and pc.get("command") == doc["plan_command"]
-        print(("✓ совпадает" if same else "✗ файл задач устарел") + ("; plan код 0" if plan_ok else "; ✗ plan не записан с кодом 0"))
-        return 0 if same and plan_ok else 1
+        print(("✓ совпадает" if same else
+               "✓ совпадает с прежней сборкой: файл задач живого запуска (CEIL без предела 2000 — пересборка добавит)"
+               if live else "✗ файл задач устарел") + ("; plan код 0" if plan_ok else "; ✗ plan не записан с кодом 0"))
+        return 0 if (same or live) and plan_ok else 1
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(dumps(doc))
     if not a.no_plan:

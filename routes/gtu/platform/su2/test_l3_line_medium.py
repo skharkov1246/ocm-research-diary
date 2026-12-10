@@ -287,3 +287,31 @@ def test_cmd_merge_with_jobs_pinned_snapshot_and_attempts(tmp_path, monkeypatch)
     rc, doc = merge("--jobs", str(jf))
     assert rc == 1 and any("нет пакета su2-medstall-r01-m2/r01_j131_c1_m2" in p for p in doc["problems"])
 
+
+def test_pinned_file_checks_snapshot_sha256(tmp_path, monkeypatch):
+    """pinned_file на репозитории FIXTURE (git init во временной папке, REPO подменён): файл ветки с закреплённым sha256 —
+    он сам; ветка изменена — содержимое снимка (git show), если его sha256 закреплённый; sha256 не совпал ни с веткой, ни со
+    снимком — проблема «не закреплённый» и пути нет (без сверки снимка вернулся бы чужой файл); файла в снимке нет —
+    проблема."""
+    repo = tmp_path / "repo"
+    (repo / "d").mkdir(parents=True)
+    f = repo / "d" / "setup_FIXTURE.json"
+    f.write_bytes(b'{"FIXTURE": 1}\n')
+    env = dict(os.environ, GIT_AUTHOR_NAME="FIXTURE", GIT_AUTHOR_EMAIL="fixture@example.invalid",
+               GIT_COMMITTER_NAME="FIXTURE", GIT_COMMITTER_EMAIL="fixture@example.invalid")
+    for cmd in (["init", "-q"], ["add", "d/setup_FIXTURE.json"], ["commit", "-q", "-m", "FIXTURE"]):
+        subprocess.run(["git", "-C", str(repo)] + cmd, check=True, capture_output=True, env=env)
+    commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    sha_a = hashlib.sha256(b'{"FIXTURE": 1}\n').hexdigest()
+    monkeypatch.setattr(LM, "REPO", str(repo))
+    out = tmp_path / "out"
+    out.mkdir()
+    path, prob = LM.pinned_file("d/setup_FIXTURE.json", sha_a, commit, str(out))
+    assert prob is None and path == str(f)                                    # ветка = снимок
+    f.write_bytes(b'{"FIXTURE": 2}\n')                                         # ветку поменяли после снимка
+    path, prob = LM.pinned_file("d/setup_FIXTURE.json", sha_a, commit, str(out))
+    assert prob is None and path != str(f) and open(path, "rb").read() == b'{"FIXTURE": 1}\n'
+    path, prob = LM.pinned_file("d/setup_FIXTURE.json", "0" * 64, commit, str(out))
+    assert path is None and "не закреплённый" in prob                         # ни ветка, ни снимок
+    path, prob = LM.pinned_file("d/none_FIXTURE.json", sha_a, commit, str(out))
+    assert path is None and "файла снимка" in prob

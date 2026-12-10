@@ -3,8 +3,9 @@
 верхняя граница пакета (< 60 долл.), пины sha256 по всей цепочке импорта, физика — как у плотной сетки 2942 (файлы и
 l3_setup), строки снимка в сборке контейнера, проверка итога на машине (корректный Python, уровень medium, v3.2 и рядом v3.3),
 срок и сторож не меньше оценки, срок SU2 — пересчётом формулы (с членом запусков x3), охват перепривязанной точки и границы
-срыва, потолок раннера (итого журнала + 60 долл., строка CEIL исполняется без AWS), цепочка сведения без collect (merge
---jobs); записанный файл задач — совпадает со сборкой, runner.py plan записан с кодом 0, прогноз раннера по r14 — рядом. Коммит снимка в сборочных тестах — FIXTURE; задания, журнал раннера, вердикт, замеры и
+срыва, потолок раннера (min(итого журнала + 60, 2000) долл., строка CEIL исполняется без AWS, предел — при «итого» FIXTURE
+1950), цепочка сведения без collect (merge --jobs); записанный файл задач — совпадает со сборкой (файл живого запуска — с
+прежней сборкой потолка без предела), runner.py plan записан с кодом 0, прогноз раннера по r14 — рядом. Коммит снимка в сборочных тестах — FIXTURE; задания, журнал раннера, вердикт, замеры и
 итог перепривязки — настоящие файлы ветки."""
 import ast
 import copy
@@ -204,6 +205,14 @@ def test_verify_block_on_fixture_outputs(doc, tmp_path):
     rec = json.loads((root / lab / "l3_point.json").read_text())
     (root / lab / "l3_point.json").write_text(json.dumps(dict(rec, pfrac=rec["pfrac"] + 0.01)))
     assert run() != 0
+    write()                                       # пакет medium, но одна точка записана на coarse — отказ (M3)
+    rec = json.loads((root / lab / "l3_point.json").read_text())
+    (root / lab / "l3_point.json").write_text(json.dumps(dict(rec, mesh_level="coarse")))
+    assert run() != 0
+    write()                                       # у точки нет mesh_level — отказ
+    rec = json.loads((root / lab / "l3_point.json").read_text())
+    (root / lab / "l3_point.json").write_text(json.dumps({k: v for k, v in rec.items() if k != "mesh_level"}))
+    assert run() != 0
     write()                                       # остановка сроком не отказ: точка печатается, решает su2_reline
     rec = json.loads((root / lab / "l3_point.json").read_text())
     (root / lab / "l3_point.json").write_text(json.dumps(dict(rec, stopped_by_time=True)))
@@ -219,6 +228,33 @@ def test_ceiling_command_offline():
     st = subprocess.run([sys.executable, G._p(G.RUNNER), "status"], capture_output=True, text=True, cwd=G.ROOT, timeout=120)
     total = float(re.search(r"^итого ([0-9.]+) из", st.stdout, re.M).group(1))
     assert r.returncode == 0 and float(r.stdout.strip()) == pytest.approx(total + 60.0, abs=0.05)
+
+
+def _ceil_with_total(cmd: str, total: float) -> float:
+    """Строка CEIL на «итого» журнала FIXTURE: runner.py status заменён печатью строки итога (без журнала и AWS)."""
+    import subprocess
+    fake = cmd.replace(f"python3 {G.RUNNER} status", f"printf 'итого {total:.2f} из 2000.00, остаток 0 долл.\\n'")
+    assert fake != cmd
+    r = subprocess.run(["bash", "-c", fake + ' && echo "$CEIL"'], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return float(r.stdout.strip())
+
+
+def test_ceiling_capped_at_owner_fuse(doc):
+    """CEIL = min(итого + 60, 2000): при «итого» журнала FIXTURE 1950 — 2000 (прежняя форма без предела дала бы 2010 —
+    сверх предохранителя владельца), при 750,47 — 810,47; предел — --ceiling раннера по умолчанию (2000, 14.11.2026);
+    правило говорит, что запас может вырасти, когда машины других прогонов закрываются дешевле своей границы."""
+    assert _ceil_with_total(G.ceiling_command(), 1950.0) == 2000.0
+    assert _ceil_with_total(G.ceiling_command(), 750.47) == pytest.approx(810.47)
+    assert _ceil_with_total(G.ceiling_command(None), 1950.0) == pytest.approx(2010.0)      # прежняя форма — без предела
+    src = open(G._p(G.RUNNER), encoding="utf-8").read()
+    dflt = re.search(r'add_argument\("--ceiling", type=float, default=([0-9.]+)', src)
+    assert dflt and float(dflt.group(1)) == G.CEILING_CAP_USD == 2000.0
+    assert doc["ceiling"]["cap_usd"] == 2000.0 and "min(" in doc["ceiling"]["command"]
+    assert doc["run_command"].startswith(G.ceiling_command() + " && ")
+    rule = doc["ceiling"]["rule"]
+    assert "min(" in rule and "может вырасти" in rule and "только строже" not in rule
+    assert "только строже" in G.ceiling_rule(legacy=True)                     # прежняя редакция — неверная, только для --check
 
 
 def test_time_limit_formula(doc):
@@ -283,3 +319,9 @@ def test_committed_jobs_file():
     assert have["input"]["source_commit"] == G.pin_commit()
     assert re.fullmatch(r"[0-9a-f]{40}", have["input"]["source_commit"])
     assert G.main(["--check"]) == 0
+    # файл задач живого запуска собран до предела 2000: run_command и ceiling — в прежней форме (файл не пересобирается,
+    # прогон идёт по нему); пересборка генератором запишет min(итого + 60, 2000)
+    if have["input"]["source_commit"] == G.LIVE_UNCAPPED_COMMIT and "min(" not in have["run_command"]:
+        assert have["run_command"].startswith(G.ceiling_command(None) + " && ")
+        assert have["ceiling"]["rule"] == G.ceiling_rule(legacy=True) and "cap_usd" not in have["ceiling"]
+        assert "min(" in G.build()["run_command"] and G.build()["ceiling"]["cap_usd"] == G.CEILING_CAP_USD
