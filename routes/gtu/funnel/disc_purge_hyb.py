@@ -145,6 +145,27 @@ def prepare(a):
     print("->", IN_REL)
 
 
+def _jd(o):
+    """json.dump(default=...): numpy в типы Python - скаляр (numpy.bool_, numpy.float64, numpy.int64) - .tolist() даёт
+    bool / float / int, массив - список. disc_thermal.solve отдаёт numpy.bool_ (quality.converged): без этого run() падал
+    на записи итога (TypeError, итог обрезан)"""
+    if hasattr(o, "tolist"):
+        return o.tolist()
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+
+
+def _plain(o):
+    """итог случая - только типы Python (dict, list, str, int, float, bool, None): numpy - через _jd, рекурсивно.
+    numpy.float64 - подкласс float, поэтому проверка по type(), а не isinstance"""
+    if isinstance(o, dict):
+        return {str(k): _plain(x) for k, x in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_plain(x) for x in o]
+    if o is None or type(o) in (str, int, float, bool):
+        return o
+    return _plain(_jd(o))
+
+
 def _one(args):
     x, v = args
     import disc_thermal as DT
@@ -162,15 +183,17 @@ def _one(args):
     s, Tb = res["summary"], float(x["Tb_C"])
     T_rim = float(s["T_rim_mid_C"])
     drop = Tb - T_rim
-    return dict(id=x["id"], t41_C=x["t41_C"], purge=x["purge"], Tb_C=round(Tb, 2), T_rim_mid_C=round(T_rim, 2),
-                T_hub_mid_C=round(float(s["T_hub_mid_C"]), 2), T_max_C=round(float(s.get("T_max_C", T_rim)), 2),
-                drop_K=round(drop, 2), drop_l1_K=DROP_L1, rim_cap_C=T_RIM_CAP_C, rim_ok_650=bool(T_rim <= T_RIM_CAP_C),
-                drop_ask_K=list(DROP_ASK), drop_ge_lo=bool(drop >= DROP_ASK[0]), drop_ge_hi=bool(drop >= DROP_ASK[1]),
-                T_air_in_C=round(float(s["T_air_in_C"]), 2),
-                m_face_kg_s=[s["m_face_F1_kg_s"], s["m_face_F3_kg_s"]], G_core=bc["G_core"], bleed_ok=bc["bleed_ok"],
-                quality=dict(passed=res["quality"]["passed"], converged=res["quality"]["converged"],
-                             fe_balance=res["quality"]["fe_balance"], air_balance=res["quality"]["air_balance"]),
-                flags=res["flags"] + bc["flags"], summary=s, seconds=round(time.time() - t0, 1))
+    q = res["quality"]
+    return _plain(dict(id=x["id"], t41_C=x["t41_C"], purge=x["purge"], Tb_C=round(Tb, 2), T_rim_mid_C=round(T_rim, 2),
+                       T_hub_mid_C=round(float(s["T_hub_mid_C"]), 2), T_max_C=round(float(s.get("T_max_C", T_rim)), 2),
+                       drop_K=round(drop, 2), drop_l1_K=DROP_L1, rim_cap_C=T_RIM_CAP_C, rim_ok_650=bool(T_rim <= T_RIM_CAP_C),
+                       drop_ask_K=list(DROP_ASK), drop_ge_lo=bool(drop >= DROP_ASK[0]), drop_ge_hi=bool(drop >= DROP_ASK[1]),
+                       T_air_in_C=round(float(s["T_air_in_C"]), 2),
+                       m_face_kg_s=[float(s["m_face_F1_kg_s"]), float(s["m_face_F3_kg_s"])], G_core=float(bc["G_core"]),
+                       bleed_ok=bool(bc["bleed_ok"]),
+                       quality=dict(passed=bool(q["passed"]), converged=bool(q["converged"]), fe_balance=float(q["fe_balance"]),
+                                    air_balance=float(q["air_balance"])),
+                       flags=list(res["flags"]) + list(bc["flags"]), summary=s, seconds=round(time.time() - t0, 1)))
 
 
 def run(a):
@@ -190,7 +213,8 @@ def run(a):
                             drop_K_range=[min((r["drop_K"] for r in ok), default=None), max((r["drop_K"] for r in ok), default=None)],
                             gates_passed=sum(r["quality"]["passed"] for r in ok)),
                seconds=round(time.time() - t0, 1))
-    json.dump(out, open(os.path.join(a.out, "disc_purge_hyb_result.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with open(os.path.join(a.out, "disc_purge_hyb_result.json"), "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False, indent=1, default=_jd)
     for r in res:
         print(r["id"], r.get("error") or f"Tb {r['Tb_C']} обод {r['T_rim_mid_C']} перепад {r['drop_K']} 650: {r['rim_ok_650']}")
     return 0 if len(ok) == len(res) else 1
