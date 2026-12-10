@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1149,
-    "total_bytes": 231487865,
+    "datasets": 1155,
+    "total_bytes": 232812139,
     "results_files": 244,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 827,
+      "не определён": 833,
       "прочее": 25
     }
   },
@@ -8560,9 +8560,9 @@
         "jobs",
         "_guard"
       ],
-      "last_change": "2026-12-08",
-      "last_author": "Stepan Kharkov",
-      "last_commit": "f1e42ba"
+      "last_change": "2026-12-09",
+      "last_author": "Claude",
+      "last_commit": "e9ffc84"
     },
     {
       "path": "routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json",
@@ -8577,9 +8577,9 @@
         "jobs",
         "_guard"
       ],
-      "last_change": "2026-12-08",
-      "last_author": "Stepan Kharkov",
-      "last_commit": "f1e42ba"
+      "last_change": "2026-12-09",
+      "last_author": "Claude",
+      "last_commit": "e9ffc84"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_cad_turb2-0700.json",
@@ -17123,6 +17123,42 @@
       "last_commit": "a6fd358"
     },
     {
+      "path": "routes/gtu/funnel/aws/l3_v3/su2_midgrid_6fe6_reverdict.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 41067,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "about",
+        "criteria",
+        "code_sha256",
+        "inputs",
+        "include_lost",
+        "must_not_success",
+        "cases",
+        "points",
+        "transitions",
+        "changed",
+        "rows_better",
+        "rows_worse",
+        "checks",
+        "passed",
+        "worse",
+        "must_not_success_violated",
+        "must_not_success_matched",
+        "must_not_success_unmatched",
+        "recorded_mismatch",
+        "errors",
+        "problems",
+        "runs",
+        "note"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "643e262"
+    },
+    {
       "path": "routes/gtu/funnel/aws/RUNS.json",
       "track": "не определён",
       "kind": "данные",
@@ -17684,6 +17720,26 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "07b61b6"
+    },
+    {
+      "path": "routes/gtu/funnel/jobs_l0_v3d_kv3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 10334,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "merge",
+        "converge",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-09",
+      "last_author": "Claude",
+      "last_commit": "567014c"
     },
     {
       "path": "routes/gtu/funnel/jobs_l0.json",
@@ -20020,6 +20076,47 @@
       "last_commit": "30ffa19"
     },
     {
+      "path": "routes/gtu/funnel/l1_calib_3d.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 121210,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "n_wheels",
+        "n_variants",
+        "n_concepts",
+        "n_distinct_wheels",
+        "runs",
+        "C_te",
+        "C_te_from",
+        "k_hub",
+        "k_hub_from",
+        "k_hub_from_group",
+        "k_hub_from_class",
+        "k_hub_basis",
+        "k_hub_ys_T",
+        "k_hub_model",
+        "c_th",
+        "n_used",
+        "excluded",
+        "corrected",
+        "review",
+        "duplicates",
+        "twins",
+        "artifacts"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "684388e"
+    },
+    {
       "path": "routes/gtu/funnel/l2_cases_probe_KV-3.json",
       "track": "не определён",
       "kind": "данные",
@@ -20171,6 +20268,89 @@
       "last_change": "2026-11-15",
       "last_author": "Claude",
       "last_commit": "04ac811"
+    },
+    {
+      "path": "routes/gtu/funnel/recheck_l1_rules_KV-3_delta.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 9231,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "new",
+        "prev",
+        "how",
+        "k_hub",
+        "C_te",
+        "groups"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "684388e"
+    },
+    {
+      "path": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1128215,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "method",
+        "sets",
+        "calib",
+        "summary",
+        "alternatives",
+        "groups",
+        "sources",
+        "code",
+        "caveats"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "684388e"
+    },
+    {
+      "path": "routes/gtu/funnel/reverdict_l3_solid_KV-3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 14217,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "method",
+        "correction",
+        "criteria",
+        "n_parts",
+        "n_corrected",
+        "n_changed",
+        "changed",
+        "n_raw_differs_from_recorded",
+        "parts",
+        "sources",
+        "code"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "684388e"
     },
     {
       "path": "routes/gtu/funnel/simple/simple_profile_results.json",
