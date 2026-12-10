@@ -1,8 +1,36 @@
 {
- "title": "Ожидание серии l3_lame до счёта (предсказание Ламе по числам исходного итога 3D, сетка base)",
- "rule": "Ламе: yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴), r_пика - точка yield_at; yr_0 по s < 1 (наименьшие квадраты через начало) против yr(1)/L(1): |отклонение| <= 0.02 - колесо подтверждает, больше - отвергает. База - всегда сетка base; сетка fine (yr·(1 + conv)) - справочно, разница dev base и fine не порог; не решено, если влияние отверстия (доля Ламе >= 0.5) по base и fine разное. Не решено и при: |conv| > 0.15 хоть у одного s (колесо не из калибровки - справочно, в сводный вердикт не входит), нет conv, пик на ободе, пик сместился (|Δr_пика| > R_av или не на задней грани), нет данных, r_отв не тот, s = 1 не воспроизвёл источник (yr 0.002 отн., conv 0.005 абс.). Сводный: хоть одно входящее колесо отвергает - отвергнута; все входящие подтверждают - подтверждена; иначе не решено. При решённом исходе k_hub пересчитывается с замеренным множителем (k_hub_check): меняется - калибровку пересобрать и при «подтверждена». Область - односторонние цельные колёса с пиком на задней грани",
+ "title": "Ожидание серии l3_lame до счёта (предсказание Ламе по числам исходного итога 3D)",
+ "rule": "Физика (опорная сетка fine): Ламе yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴), r_пика - точка yield_at; yr_0 по s < 1 (наименьшие квадраты через начало) против yr(1)/L(1); yr fine = yr base·(1 + conv), dev_fine ≈ dev_base + mesh_term (mesh_term = средний conv(s < 1) − conv(1)). Допуск колеса = 0.02 + |mesh_term| + |ball_fine| (ball_fine - dev точного Ламе при осреднении по шару fine R = 0.65·R_av, lame_avg, оценка): |dev_fine| <= допуска - подтверждена, больше - отвергнута. Не решено: |conv| > 0.05 хоть у одного s, нет conv, conv(1) не воспроизвёл источник (0.005 абс.), допуск колеса не меньше отклонения при «отверстие не влияет» D_no = L(1)·ΣL/ΣL² − 1, доля Ламе (factor_measured − 1)/(L(1) − 1) >= 0.5 по одной сетке и <= 0.25 по другой, и любая причина калибровки. Ламе верна, а |dev_base| > 0.02 - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку factor_measured base», не «отвергнута». Сводный: колёса excluded (|conv| > 0.15 и не в калибровке) не входят; хоть одно отвергает - отвергнута; все подтверждают - подтверждена; иначе не решено. Область - односторонние цельные колёса с пиком на задней грани. Калибровка (сетка base, всегда): factor_measured = yr(1)/yr_0 сетки base; k_hub_check: k_yr = k_yr_raw / factor_measured base у колёс калибровки с применимым множителем при любом вердикте физики; колесо выше общего k_hub - калибровку пересобрать с factor_measured base (и при «отвергнута» - тоже); k_hub_l3raw (вариант c) - сырое k_yr, не меняется. Множитель неприменим: нет итога s = 1 или s < 1, r_отв не тот, пик на ободе (r/r2 >= 0.95), пик сместился (|Δr_пика| > R_av или не на задней грани), нет R_av, s = 1 не воспроизвёл источник (yr 0.002 отн.), |conv| > 0.15 хоть у одного s",
+ "rule_physics": "Физика (опорная сетка fine): Ламе yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴), r_пика - точка yield_at; yr_0 по s < 1 (наименьшие квадраты через начало) против yr(1)/L(1); yr fine = yr base·(1 + conv), dev_fine ≈ dev_base + mesh_term (mesh_term = средний conv(s < 1) − conv(1)). Допуск колеса = 0.02 + |mesh_term| + |ball_fine| (ball_fine - dev точного Ламе при осреднении по шару fine R = 0.65·R_av, lame_avg, оценка): |dev_fine| <= допуска - подтверждена, больше - отвергнута. Не решено: |conv| > 0.05 хоть у одного s, нет conv, conv(1) не воспроизвёл источник (0.005 абс.), допуск колеса не меньше отклонения при «отверстие не влияет» D_no = L(1)·ΣL/ΣL² − 1, доля Ламе (factor_measured − 1)/(L(1) − 1) >= 0.5 по одной сетке и <= 0.25 по другой, и любая причина калибровки. Ламе верна, а |dev_base| > 0.02 - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку factor_measured base», не «отвергнута». Сводный: колёса excluded (|conv| > 0.15 и не в калибровке) не входят; хоть одно отвергает - отвергнута; все подтверждают - подтверждена; иначе не решено. Область - односторонние цельные колёса с пиком на задней грани",
+ "rule_calibration": "Калибровка (сетка base, всегда): factor_measured = yr(1)/yr_0 сетки base; k_hub_check: k_yr = k_yr_raw / factor_measured base у колёс калибровки с применимым множителем при любом вердикте физики; колесо выше общего k_hub - калибровку пересобрать с factor_measured base (и при «отвергнута» - тоже); k_hub_l3raw (вариант c) - сырое k_yr, не меняется. Множитель неприменим: нет итога s = 1 или s < 1, r_отв не тот, пик на ободе (r/r2 >= 0.95), пик сместился (|Δr_пика| > R_av или не на задней грани), нет R_av, s = 1 не воспроизвёл источник (yr 0.002 отн.), |conv| > 0.15 хоть у одного s",
  "scope": "исход серии относится к односторонним цельным колёсам компрессора с пиком ступицы на задней (свободной) грани (плоское напряжённое состояние у грани); двусторонние цельные колёса (пик внутри металла у плоскости симметрии, l3_v33:r04_j3/comp1) серией не проверены - для них поправка Ламе остаётся непроверенной оценкой",
  "tol": 0.02,
+ "conv_phys": 0.05,
+ "fine_rav_k": 0.65,
+ "bore_mid": 0.5,
+ "bore_lo": 0.25,
+ "scenarios": {
+  "base_lame_point": "сетка base следует Ламе в точке; conv(1) источника, conv(s < 1) = 0 (ошибка base у отверстия уходит вместе с ним; сетка fine выше Ламе на conv(1))",
+  "base_lame_point_conv_const": "сетка base следует Ламе в точке; conv(s) = conv(1) у всех s (ошибка сетки от отверстия не зависит)",
+  "base_lame_ball": "сетка base следует Ламе, осреднённому по шару base (R_av); conv как у base_lame_point",
+  "fine_lame_point": "сетка fine (сошедшаяся) следует Ламе в точке; base(1) = fine(1)/(1 + conv(1) источника) - base недоразрешает отверстие при s = 1; conv(s < 1) = 0",
+  "fine_lame_ball": "сетка fine следует Ламе, осреднённому по шару fine (R = 0,65·R_av); base(1) = fine(1)/(1 + conv(1)); conv(s < 1) = 0",
+  "own_ball": "пиковое поле - точно Ламе; каждая сетка осредняет по своему шару (fine R = 0,65·R_av, base R_av); base при s = 1 недоразрешает отверстие на conv(1) источника; conv(s < 1) = lame_avg fine / lame_avg base − 1",
+  "no_effect": "отверстие не влияет: yr base от s не зависит, conv(s) = conv(1)",
+  "no_effect_base_under": "отверстие не влияет: yr fine от s не зависит; base при s = 1 недоразрешает на conv(1), conv(s < 1) = 0"
+ },
+ "lame_true": [
+  "base_lame_point",
+  "base_lame_point_conv_const",
+  "base_lame_ball",
+  "fine_lame_point",
+  "fine_lame_ball",
+  "own_ball"
+ ],
+ "no_effect": [
+  "no_effect",
+  "no_effect_base_under"
+ ],
  "wheels": [
   {
    "wheel": "l3_v33:r04_j3/comp2",
@@ -15,19 +43,31 @@
    "calib_used": true,
    "yr0_lame": 1.10613,
    "conv_hub_s1": 0.018166,
-   "basis": "base",
-   "units": "сетка base (сырой yr ступицы, как калибровка и вердикт L3)",
+   "basis": {
+    "physics": "fine",
+    "calibration": "base"
+   },
+   "units": "yr - сетка base (сырой yr ступицы, как калибровка и вердикт L3); физика - yr·(1 + conv)",
    "double_sided": false,
    "back_face": true,
-   "expected": "при Ламе (точка, шар; conv(s < 1) = 0 или conv(1)) - подтверждена; если отверстие не влияет - отвергнута",
+   "expected": "физика: при Ламе (6 сценариев) - подтверждена; если отверстие не влияет - отвергнута",
+   "decidable": true,
+   "a_priori": null,
    "excluded_expected": false,
    "scenarios": {
-    "lame_point": {
+    "base_lame_point": {
      "verdict": "подтверждена",
-     "dev": 0.0,
-     "factor_measured": 1.05784,
+     "dev_fine": -0.0178419,
+     "dev_base": 0.0,
+     "mesh_term": -0.018166,
+     "tol_wheel": 0.0398646,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
      "excluded": false,
      "why": [],
+     "factor_measured_base": 1.05784,
+     "bore_effect_base": 1.0,
+     "bore_effect_fine": 1.33227,
      "yr": {
       "1": 1.1701,
       "0.5": 1.11023,
@@ -38,14 +78,22 @@
       "0.5": 0.0,
       "0.25": 0.0
      },
-     "k_yr_measured": 1.1718
+     "k_yr_measured": 1.1718,
+     "k_hub_changes": false
     },
-    "lame_point_conv_const": {
+    "base_lame_point_conv_const": {
      "verdict": "подтверждена",
-     "dev": 0.0,
-     "factor_measured": 1.05784,
+     "dev_fine": 0.0,
+     "dev_base": 0.0,
+     "mesh_term": 0.0,
+     "tol_wheel": 0.0216986,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
      "excluded": false,
      "why": [],
+     "factor_measured_base": 1.05784,
+     "bore_effect_base": 1.0,
+     "bore_effect_fine": 1.0,
      "yr": {
       "1": 1.1701,
       "0.5": 1.11023,
@@ -56,34 +104,22 @@
       "0.5": 0.018166,
       "0.25": 0.018166
      },
-     "k_yr_measured": 1.1718
+     "k_yr_measured": 1.1718,
+     "k_hub_changes": false
     },
-    "no_effect": {
-     "verdict": "отвергнута",
-     "dev": 0.0557497,
-     "factor_measured": 1.00198,
-     "excluded": false,
-     "why": [
-      "|отклонение| 0.0557 > 0.02"
-     ],
-     "yr": {
-      "1": 1.1701,
-      "0.5": 1.1701,
-      "0.25": 1.1701
-     },
-     "conv": {
-      "1": 0.018166,
-      "0.5": 0.018166,
-      "0.25": 0.018166
-     },
-     "k_yr_measured": 1.2372
-    },
-    "lame_ball": {
+    "base_lame_ball": {
      "verdict": "подтверждена",
-     "dev": 0.00678139,
-     "factor_measured": 1.05071,
+     "dev_fine": -0.0111815,
+     "dev_base": 0.00678139,
+     "mesh_term": -0.018166,
+     "tol_wheel": 0.0398646,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
      "excluded": false,
      "why": [],
+     "factor_measured_base": 1.05071,
+     "bore_effect_base": 0.8768,
+     "bore_effect_fine": 1.20683,
      "yr": {
       "1": 1.1701,
       "0.5": 1.11751,
@@ -94,11 +130,147 @@
       "0.5": 0.0,
       "0.25": 0.0
      },
-     "k_yr_measured": 1.1798
+     "k_yr_measured": 1.1798,
+     "k_hub_changes": false
+    },
+    "fine_lame_point": {
+     "verdict": "подтверждена",
+     "dev_fine": 0.0,
+     "dev_base": 0.018166,
+     "mesh_term": -0.018166,
+     "tol_wheel": 0.0398646,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
+     "excluded": false,
+     "why": [],
+     "factor_measured_base": 1.03896,
+     "bore_effect_base": 0.673663,
+     "bore_effect_fine": 1.0,
+     "yr": {
+      "1": 1.1701,
+      "0.5": 1.1304,
+      "0.25": 1.12648
+     },
+     "conv": {
+      "1": 0.018166,
+      "0.5": 0.0,
+      "0.25": 0.0
+     },
+     "k_yr_measured": 1.1931,
+     "k_hub_changes": false
+    },
+    "fine_lame_ball": {
+     "verdict": "подтверждена",
+     "dev_fine": 0.00169859,
+     "dev_base": 0.0198954,
+     "mesh_term": -0.018166,
+     "tol_wheel": 0.0398646,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
+     "excluded": false,
+     "why": [],
+     "factor_measured_base": 1.0372,
+     "bore_effect_base": 0.643201,
+     "bore_effect_fine": 0.968985,
+     "yr": {
+      "1": 1.1701,
+      "0.5": 1.13226,
+      "0.25": 1.12846
+     },
+     "conv": {
+      "1": 0.018166,
+      "0.5": 0.0,
+      "0.25": 0.0
+     },
+     "k_yr_measured": 1.1951,
+     "k_hub_changes": true
+    },
+    "own_ball": {
+     "verdict": "подтверждена",
+     "dev_fine": 0.00169859,
+     "dev_base": 0.0197001,
+     "mesh_term": -0.017975,
+     "tol_wheel": 0.0396736,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
+     "excluded": false,
+     "why": [],
+     "factor_measured_base": 1.0374,
+     "bore_effect_base": 0.646636,
+     "bore_effect_fine": 0.968985,
+     "yr": {
+      "1": 1.1701,
+      "0.5": 1.13185,
+      "0.25": 1.12843
+     },
+     "conv": {
+      "1": 0.018166,
+      "0.5": 0.000359392,
+      "0.25": 2.2592e-05
+     },
+     "k_yr_measured": 1.1949,
+     "k_hub_changes": true
+    },
+    "no_effect": {
+     "verdict": "отвергнута",
+     "dev_fine": 0.0557497,
+     "dev_base": 0.0557497,
+     "mesh_term": 0.0,
+     "tol_wheel": 0.0216986,
+     "resolvable": true,
+     "reading": "Ламе неверна (сетка fine) — в калибровку factor_measured base вместо формулы",
+     "excluded": false,
+     "why": [
+      "|dev_fine| 0.0557 > допуска колеса 0.0217"
+     ],
+     "factor_measured_base": 1.00198,
+     "bore_effect_base": 0.0341557,
+     "bore_effect_fine": 0.0341557,
+     "yr": {
+      "1": 1.1701,
+      "0.5": 1.1701,
+      "0.25": 1.1701
+     },
+     "conv": {
+      "1": 0.018166,
+      "0.5": 0.018166,
+      "0.25": 0.018166
+     },
+     "k_yr_measured": 1.2372,
+     "k_hub_changes": true
+    },
+    "no_effect_base_under": {
+     "verdict": "отвергнута",
+     "dev_fine": 0.0557497,
+     "dev_base": 0.0749284,
+     "mesh_term": -0.018166,
+     "tol_wheel": 0.0398646,
+     "resolvable": true,
+     "reading": "Ламе неверна (сетка fine) — в калибровку factor_measured base вместо формулы",
+     "excluded": false,
+     "why": [
+      "|dev_fine| 0.0557 > допуска колеса 0.0399"
+     ],
+     "factor_measured_base": 0.984098,
+     "bore_effect_base": -0.274949,
+     "bore_effect_fine": 0.0341557,
+     "yr": {
+      "1": 1.1701,
+      "0.5": 1.19136,
+      "0.25": 1.19136
+     },
+     "conv": {
+      "1": 0.018166,
+      "0.5": 0.0,
+      "0.25": 0.0
+     },
+     "k_yr_measured": 1.2596,
+     "k_hub_changes": true
     }
    },
    "ball": {
     "R_av_mm": 5.513,
+    "R_fine_mm": 3.583,
     "excl_mm": 17.09,
     "n_avg_elems": 9,
     "R_av_over_r_peak": 0.288,
@@ -107,9 +279,27 @@
      "0.5": 1.00324,
      "0.25": 1.0002
     },
+    "lame_avg_fine": {
+     "1": 1.05598,
+     "0.5": 1.0036,
+     "0.25": 1.00023
+    },
     "dev_if_lame": 0.00678139,
+    "dev_if_lame_fine": 0.00169859,
     "dev_if_lame_sector": 0.00756346,
-    "note": "оценка: точное поле Ламе тонкого диска, осреднённое по шару post3d (R_av вокруг пика, центроиды r > 2·r_отв), против множителя в точке; dev_if_lame_sector - шар срезан сектором (пик в середине сектора); базовое поле и σ0,2 в шаре постоянны, в шаре base мало элементов - грубо"
+    "note": "оценка: точное поле Ламе тонкого диска, осреднённое по шару post3d (R_av вокруг пика base; fine - 0.65·R_av; центроиды r > 2·r_отв), против множителя в точке; dev_if_lame_fine входит в допуск физики; dev_if_lame_sector - шар base срезан сектором; базовое поле и σ0,2 в шаре постоянны, в шаре base мало элементов - грубо"
+   },
+   "tol_wheel": {
+    "rule": "0.02 + |mesh_term| + |ball_fine| (mesh_term замеряется: 0, если ошибка сетки от отверстия не зависит; ≈ −conv(1) = -0.0182, если base при s < 1 разрешает отверстие, а при s = 1 - нет)",
+    "ball_fine": 0.00169859,
+    "range": [
+     0.0216986,
+     0.0398646
+    ],
+    "no_effect_dev": 0.0557497,
+    "margin_min": 0.0158851,
+    "detectable_share_max": 0.715064,
+    "note": "различимость: колесо подтверждает Ламе, если доля Ламе сетки fine в 1 ± допуск/D_no (оценка) - проверка отличает Ламе от «отверстие не влияет», а частичное влияние в пределах этой доли - нет"
    },
    "k_hub": {
     "k_yr_calib": 1.1718,
@@ -117,7 +307,7 @@
     "used": true,
     "k_hub": 1.1932,
     "dev_sets_k_hub": 0.0182625,
-    "note": "dev больше dev_sets_k_hub - замеренный k_yr колеса выше общего k_hub (k_hub_check changed; оценка)"
+    "note": "dev_base больше dev_sets_k_hub - замеренный k_yr колеса (множитель base) выше общего k_hub (k_hub_check changed; оценка)"
    },
    "pred": {
     "1": {
@@ -144,7 +334,7 @@
     "dev": 0.0557497,
     "verdict": "отвергнута"
    },
-   "note": "если отверстие не влияет (yr(s) = yr(1)), отклонение ≈ L(1) − 1 - больше допуска: проверка различает; pred - сетка base (yr - Ламе в точке, yr_ball - осреднение по шару, оценка)"
+   "note": "pred - сетка base, если она следует Ламе (yr - в точке, yr_ball - осреднение по шару base, оценка); сценарии - исход того же правила на числах источника"
   },
   {
    "wheel": "l3_v33:r21_j428/comp2",
@@ -157,19 +347,31 @@
    "calib_used": true,
    "yr0_lame": 1.09981,
    "conv_hub_s1": 0.026139,
-   "basis": "base",
-   "units": "сетка base (сырой yr ступицы, как калибровка и вердикт L3)",
+   "basis": {
+    "physics": "fine",
+    "calibration": "base"
+   },
+   "units": "yr - сетка base (сырой yr ступицы, как калибровка и вердикт L3); физика - yr·(1 + conv)",
    "double_sided": false,
    "back_face": true,
-   "expected": "при Ламе (точка, шар; conv(s < 1) = 0 или conv(1)) - подтверждена; если отверстие не влияет - отвергнута",
+   "expected": "физика: при Ламе (6 сценариев) - подтверждена; если отверстие не влияет - отвергнута",
+   "decidable": true,
+   "a_priori": null,
    "excluded_expected": false,
    "scenarios": {
-    "lame_point": {
+    "base_lame_point": {
      "verdict": "подтверждена",
-     "dev": 0.0,
-     "factor_measured": 1.07055,
+     "dev_fine": -0.0254732,
+     "dev_base": 0.0,
+     "mesh_term": -0.026139,
+     "tol_wheel": 0.0567449,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
      "excluded": false,
      "why": [],
+     "factor_measured_base": 1.07055,
+     "bore_effect_base": 1.0,
+     "bore_effect_fine": 1.39662,
      "yr": {
       "1": 1.1774,
       "0.5": 1.10481,
@@ -180,14 +382,22 @@
       "0.5": 0.0,
       "0.25": 0.0
      },
-     "k_yr_measured": 1.1685
+     "k_yr_measured": 1.1685,
+     "k_hub_changes": false
     },
-    "lame_point_conv_const": {
+    "base_lame_point_conv_const": {
      "verdict": "подтверждена",
-     "dev": 0.0,
-     "factor_measured": 1.07055,
+     "dev_fine": 0.0,
+     "dev_base": 0.0,
+     "mesh_term": 0.0,
+     "tol_wheel": 0.0306059,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
      "excluded": false,
      "why": [],
+     "factor_measured_base": 1.07055,
+     "bore_effect_base": 1.0,
+     "bore_effect_fine": 1.0,
      "yr": {
       "1": 1.1774,
       "0.5": 1.10481,
@@ -198,34 +408,22 @@
       "0.5": 0.026139,
       "0.25": 0.026139
      },
-     "k_yr_measured": 1.1685
+     "k_yr_measured": 1.1685,
+     "k_hub_changes": false
     },
-    "no_effect": {
-     "verdict": "отвергнута",
-     "dev": 0.0679641,
-     "factor_measured": 1.00242,
-     "excluded": false,
-     "why": [
-      "|отклонение| 0.0680 > 0.02"
-     ],
-     "yr": {
-      "1": 1.1774,
-      "0.5": 1.1774,
-      "0.25": 1.1774
-     },
-     "conv": {
-      "1": 0.026139,
-      "0.5": 0.026139,
-      "0.25": 0.026139
-     },
-     "k_yr_measured": 1.2479
-    },
-    "lame_ball": {
+    "base_lame_ball": {
      "verdict": "подтверждена",
-     "dev": 0.0177974,
-     "factor_measured": 1.05183,
+     "dev_fine": -0.00812908,
+     "dev_base": 0.0177974,
+     "mesh_term": -0.026139,
+     "tol_wheel": 0.0567449,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
      "excluded": false,
      "why": [],
+     "factor_measured_base": 1.05183,
+     "bore_effect_base": 0.73467,
+     "bore_effect_fine": 1.12436,
      "yr": {
       "1": 1.1774,
       "0.5": 1.12381,
@@ -236,11 +434,147 @@
       "0.5": 0.0,
       "0.25": 0.0
      },
-     "k_yr_measured": 1.1893
+     "k_yr_measured": 1.1893,
+     "k_hub_changes": false
+    },
+    "fine_lame_point": {
+     "verdict": "подтверждена",
+     "dev_fine": 0.0,
+     "dev_base": 0.026139,
+     "mesh_term": -0.026139,
+     "tol_wheel": 0.0567449,
+     "resolvable": true,
+     "reading": "Ламе верна; base недооценивает отверстие — в калибровку factor_measured base",
+     "excluded": false,
+     "why": [],
+     "factor_measured_base": 1.04328,
+     "bore_effect_base": 0.613479,
+     "bore_effect_fine": 1.0,
+     "yr": {
+      "1": 1.1774,
+      "0.5": 1.13369,
+      "0.25": 1.12887
+     },
+     "conv": {
+      "1": 0.026139,
+      "0.5": 0.0,
+      "0.25": 0.0
+     },
+     "k_yr_measured": 1.199,
+     "k_hub_changes": true
+    },
+    "fine_lame_ball": {
+     "verdict": "подтверждена",
+     "dev_fine": 0.0106059,
+     "dev_base": 0.0370221,
+     "mesh_term": -0.026139,
+     "tol_wheel": 0.0567449,
+     "resolvable": true,
+     "reading": "Ламе верна; base недооценивает отверстие — в калибровку factor_measured base",
+     "excluded": false,
+     "why": [],
+     "factor_measured_base": 1.03233,
+     "bore_effect_base": 0.458294,
+     "bore_effect_fine": 0.840758,
+     "yr": {
+      "1": 1.1774,
+      "0.5": 1.14531,
+      "0.25": 1.14126
+     },
+     "conv": {
+      "1": 0.026139,
+      "0.5": 0.0,
+      "0.25": 0.0
+     },
+     "k_yr_measured": 1.2117,
+     "k_hub_changes": true
+    },
+    "own_ball": {
+     "verdict": "подтверждена",
+     "dev_fine": 0.0106059,
+     "dev_base": 0.0367425,
+     "mesh_term": -0.0258702,
+     "tol_wheel": 0.0564761,
+     "resolvable": true,
+     "reading": "Ламе верна; base недооценивает отверстие — в калибровку factor_measured base",
+     "excluded": false,
+     "why": [],
+     "factor_measured_base": 1.03261,
+     "bore_effect_base": 0.46224,
+     "bore_effect_fine": 0.840758,
+     "yr": {
+      "1": 1.1774,
+      "0.5": 1.14473,
+      "0.25": 1.14122
+     },
+     "conv": {
+      "1": 0.026139,
+      "0.5": 0.000505866,
+      "0.25": 3.1807e-05
+     },
+     "k_yr_measured": 1.2114,
+     "k_hub_changes": true
+    },
+    "no_effect": {
+     "verdict": "отвергнута",
+     "dev_fine": 0.0679641,
+     "dev_base": 0.0679641,
+     "mesh_term": 0.0,
+     "tol_wheel": 0.0306059,
+     "resolvable": true,
+     "reading": "Ламе неверна (сетка fine) — в калибровку factor_measured base вместо формулы",
+     "excluded": false,
+     "why": [
+      "|dev_fine| 0.0680 > допуска колеса 0.0306"
+     ],
+     "factor_measured_base": 1.00242,
+     "bore_effect_base": 0.0343651,
+     "bore_effect_fine": 0.0343651,
+     "yr": {
+      "1": 1.1774,
+      "0.5": 1.1774,
+      "0.25": 1.1774
+     },
+     "conv": {
+      "1": 0.026139,
+      "0.5": 0.026139,
+      "0.25": 0.026139
+     },
+     "k_yr_measured": 1.2479,
+     "k_hub_changes": true
+    },
+    "no_effect_base_under": {
+     "verdict": "отвергнута",
+     "dev_fine": 0.0679641,
+     "dev_base": 0.0958796,
+     "mesh_term": -0.026139,
+     "tol_wheel": 0.0567449,
+     "resolvable": true,
+     "reading": "Ламе неверна (сетка fine) — в калибровку factor_measured base вместо формулы",
+     "excluded": false,
+     "why": [
+      "|dev_fine| 0.0680 > допуска колеса 0.0567"
+     ],
+     "factor_measured_base": 0.97689,
+     "bore_effect_base": -0.327558,
+     "bore_effect_fine": 0.0343651,
+     "yr": {
+      "1": 1.1774,
+      "0.5": 1.20818,
+      "0.25": 1.20818
+     },
+     "conv": {
+      "1": 0.026139,
+      "0.5": 0.0,
+      "0.25": 0.0
+     },
+     "k_yr_measured": 1.2805,
+     "k_hub_changes": true
     }
    },
    "ball": {
     "R_av_mm": 7.286,
+    "R_fine_mm": 4.736,
     "excl_mm": 18.66,
     "n_avg_elems": 3,
     "R_av_over_r_peak": 0.367,
@@ -249,9 +583,27 @@
      "0.5": 1.00328,
      "0.25": 1.00021
     },
+    "lame_avg_fine": {
+     "1": 1.05889,
+     "0.5": 1.00379,
+     "0.25": 1.00024
+    },
     "dev_if_lame": 0.0177974,
+    "dev_if_lame_fine": 0.0106059,
     "dev_if_lame_sector": 0.0179145,
-    "note": "оценка: точное поле Ламе тонкого диска, осреднённое по шару post3d (R_av вокруг пика, центроиды r > 2·r_отв), против множителя в точке; dev_if_lame_sector - шар срезан сектором (пик в середине сектора); базовое поле и σ0,2 в шаре постоянны, в шаре base мало элементов - грубо"
+    "note": "оценка: точное поле Ламе тонкого диска, осреднённое по шару post3d (R_av вокруг пика base; fine - 0.65·R_av; центроиды r > 2·r_отв), против множителя в точке; dev_if_lame_fine входит в допуск физики; dev_if_lame_sector - шар base срезан сектором; базовое поле и σ0,2 в шаре постоянны, в шаре base мало элементов - грубо"
+   },
+   "tol_wheel": {
+    "rule": "0.02 + |mesh_term| + |ball_fine| (mesh_term замеряется: 0, если ошибка сетки от отверстия не зависит; ≈ −conv(1) = -0.0261, если base при s < 1 разрешает отверстие, а при s = 1 - нет)",
+    "ball_fine": 0.0106059,
+    "range": [
+     0.0306059,
+     0.0567449
+    ],
+    "no_effect_dev": 0.0679641,
+    "margin_min": 0.0112191,
+    "detectable_share_max": 0.834926,
+    "note": "различимость: колесо подтверждает Ламе, если доля Ламе сетки fine в 1 ± допуск/D_no (оценка) - проверка отличает Ламе от «отверстие не влияет», а частичное влияние в пределах этой доли - нет"
    },
    "k_hub": {
     "k_yr_calib": 1.1685,
@@ -259,7 +611,7 @@
     "used": true,
     "k_hub": 1.1932,
     "dev_sets_k_hub": 0.0211382,
-    "note": "dev больше dev_sets_k_hub - замеренный k_yr колеса выше общего k_hub (k_hub_check changed; оценка)"
+    "note": "dev_base больше dev_sets_k_hub - замеренный k_yr колеса (множитель base) выше общего k_hub (k_hub_check changed; оценка)"
    },
    "pred": {
     "1": {
@@ -286,7 +638,7 @@
     "dev": 0.0679641,
     "verdict": "отвергнута"
    },
-   "note": "если отверстие не влияет (yr(s) = yr(1)), отклонение ≈ L(1) − 1 - больше допуска: проверка различает; pred - сетка base (yr - Ламе в точке, yr_ball - осреднение по шару, оценка)"
+   "note": "pred - сетка base, если она следует Ламе (yr - в точке, yr_ball - осреднение по шару base, оценка); сценарии - исход того же правила на числах источника"
   },
   {
    "wheel": "l3_v34_choke:r45_j93/comp2",
@@ -299,19 +651,31 @@
    "calib_used": true,
    "yr0_lame": 1.0986,
    "conv_hub_s1": 0.0040593,
-   "basis": "base",
-   "units": "сетка base (сырой yr ступицы, как калибровка и вердикт L3)",
+   "basis": {
+    "physics": "fine",
+    "calibration": "base"
+   },
+   "units": "yr - сетка base (сырой yr ступицы, как калибровка и вердикт L3); физика - yr·(1 + conv)",
    "double_sided": false,
    "back_face": true,
-   "expected": "при Ламе (точка, шар; conv(s < 1) = 0 или conv(1)) - подтверждена; если отверстие не влияет - отвергнута",
+   "expected": "физика: при Ламе (6 сценариев) - подтверждена; если отверстие не влияет - отвергнута",
+   "decidable": true,
+   "a_priori": null,
    "excluded_expected": false,
    "scenarios": {
-    "lame_point": {
+    "base_lame_point": {
      "verdict": "подтверждена",
-     "dev": 0.0,
-     "factor_measured": 1.06426,
+     "dev_fine": -0.00404289,
+     "dev_base": 0.0,
+     "mesh_term": -0.0040593,
+     "tol_wheel": 0.0288152,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
      "excluded": false,
      "why": [],
+     "factor_measured_base": 1.06426,
+     "bore_effect_base": 1.0,
+     "bore_effect_fine": 1.06723,
      "yr": {
       "1": 1.1692,
       "0.5": 1.10315,
@@ -322,14 +686,22 @@
       "0.5": 0.0,
       "0.25": 0.0
      },
-     "k_yr_measured": 1.168
+     "k_yr_measured": 1.168,
+     "k_hub_changes": false
     },
-    "lame_point_conv_const": {
+    "base_lame_point_conv_const": {
      "verdict": "подтверждена",
-     "dev": 0.0,
-     "factor_measured": 1.06426,
+     "dev_fine": 0.0,
+     "dev_base": 0.0,
+     "mesh_term": 0.0,
+     "tol_wheel": 0.0247559,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
      "excluded": false,
      "why": [],
+     "factor_measured_base": 1.06426,
+     "bore_effect_base": 1.0,
+     "bore_effect_fine": 1.0,
      "yr": {
       "1": 1.1692,
       "0.5": 1.10315,
@@ -340,34 +712,22 @@
       "0.5": 0.0040593,
       "0.25": 0.0040593
      },
-     "k_yr_measured": 1.168
+     "k_yr_measured": 1.168,
+     "k_hub_changes": false
     },
-    "no_effect": {
-     "verdict": "отвергнута",
-     "dev": 0.0619229,
-     "factor_measured": 1.0022,
-     "excluded": false,
-     "why": [
-      "|отклонение| 0.0619 > 0.02"
-     ],
-     "yr": {
-      "1": 1.1692,
-      "0.5": 1.1692,
-      "0.25": 1.1692
-     },
-     "conv": {
-      "1": 0.0040593,
-      "0.5": 0.0040593,
-      "0.25": 0.0040593
-     },
-     "k_yr_measured": 1.2404
-    },
-    "lame_ball": {
+    "base_lame_ball": {
      "verdict": "подтверждена",
-     "dev": 0.0106606,
-     "factor_measured": 1.05303,
+     "dev_fine": 0.00657459,
+     "dev_base": 0.0106606,
+     "mesh_term": -0.0040593,
+     "tol_wheel": 0.0288152,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
      "excluded": false,
      "why": [],
+     "factor_measured_base": 1.05303,
+     "bore_effect_base": 0.825307,
+     "bore_effect_fine": 0.891826,
      "yr": {
       "1": 1.1692,
       "0.5": 1.11451,
@@ -378,11 +738,147 @@
       "0.5": 0.0,
       "0.25": 0.0
      },
-     "k_yr_measured": 1.1805
+     "k_yr_measured": 1.1805,
+     "k_hub_changes": false
+    },
+    "fine_lame_point": {
+     "verdict": "подтверждена",
+     "dev_fine": 0.0,
+     "dev_base": 0.0040593,
+     "mesh_term": -0.0040593,
+     "tol_wheel": 0.0288152,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
+     "excluded": false,
+     "why": [],
+     "factor_measured_base": 1.05996,
+     "bore_effect_base": 0.933043,
+     "bore_effect_fine": 1.0,
+     "yr": {
+      "1": 1.1692,
+      "0.5": 1.10763,
+      "0.25": 1.10335
+     },
+     "conv": {
+      "1": 0.0040593,
+      "0.5": 0.0,
+      "0.25": 0.0
+     },
+     "k_yr_measured": 1.1728,
+     "k_hub_changes": false
+    },
+    "fine_lame_ball": {
+     "verdict": "подтверждена",
+     "dev_fine": 0.00475594,
+     "dev_base": 0.00883454,
+     "mesh_term": -0.0040593,
+     "tol_wheel": 0.0288152,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
+     "excluded": false,
+     "why": [],
+     "factor_measured_base": 1.05494,
+     "bore_effect_base": 0.854968,
+     "bore_effect_fine": 0.921607,
+     "yr": {
+      "1": 1.1692,
+      "0.5": 1.11272,
+      "0.25": 1.10877
+     },
+     "conv": {
+      "1": 0.0040593,
+      "0.5": 0.0,
+      "0.25": 0.0
+     },
+     "k_yr_measured": 1.1784,
+     "k_hub_changes": false
+    },
+    "own_ball": {
+     "verdict": "подтверждена",
+     "dev_fine": 0.00475594,
+     "dev_base": 0.00860957,
+     "mesh_term": -0.00383693,
+     "tol_wheel": 0.0285929,
+     "resolvable": true,
+     "reading": "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)",
+     "excluded": false,
+     "why": [],
+     "factor_measured_base": 1.05518,
+     "bore_effect_base": 0.858629,
+     "bore_effect_fine": 0.921607,
+     "yr": {
+      "1": 1.1692,
+      "0.5": 1.11225,
+      "0.25": 1.10874
+     },
+     "conv": {
+      "1": 0.0040593,
+      "0.5": 0.00041842,
+      "0.25": 2.6312e-05
+     },
+     "k_yr_measured": 1.1781,
+     "k_hub_changes": false
+    },
+    "no_effect": {
+     "verdict": "отвергнута",
+     "dev_fine": 0.0619229,
+     "dev_base": 0.0619229,
+     "mesh_term": 0.0,
+     "tol_wheel": 0.0247559,
+     "resolvable": true,
+     "reading": "Ламе неверна (сетка fine) — в калибровку factor_measured base вместо формулы",
+     "excluded": false,
+     "why": [
+      "|dev_fine| 0.0619 > допуска колеса 0.0248"
+     ],
+     "factor_measured_base": 1.0022,
+     "bore_effect_base": 0.0342615,
+     "bore_effect_fine": 0.0342615,
+     "yr": {
+      "1": 1.1692,
+      "0.5": 1.1692,
+      "0.25": 1.1692
+     },
+     "conv": {
+      "1": 0.0040593,
+      "0.5": 0.0040593,
+      "0.25": 0.0040593
+     },
+     "k_yr_measured": 1.2404,
+     "k_hub_changes": true
+    },
+    "no_effect_base_under": {
+     "verdict": "отвергнута",
+     "dev_fine": 0.0619229,
+     "dev_base": 0.0662336,
+     "mesh_term": -0.0040593,
+     "tol_wheel": 0.0288152,
+     "resolvable": true,
+     "reading": "Ламе неверна (сетка fine) — в калибровку factor_measured base вместо формулы",
+     "excluded": false,
+     "why": [
+      "|dev_fine| 0.0619 > допуска колеса 0.0288"
+     ],
+     "factor_measured_base": 0.99815,
+     "bore_effect_base": -0.0287907,
+     "bore_effect_fine": 0.0342615,
+     "yr": {
+      "1": 1.1692,
+      "0.5": 1.17395,
+      "0.25": 1.17395
+     },
+     "conv": {
+      "1": 0.0040593,
+      "0.5": 0.0,
+      "0.25": 0.0
+     },
+     "k_yr_measured": 1.2454,
+     "k_hub_changes": true
     }
    },
    "ball": {
     "R_av_mm": 5.789,
+    "R_fine_mm": 3.763,
     "excl_mm": 17.79,
     "n_avg_elems": 5,
     "R_av_over_r_peak": 0.298,
@@ -391,9 +887,27 @@
      "0.5": 1.00338,
      "0.25": 1.00021
     },
+    "lame_avg_fine": {
+     "1": 1.05903,
+     "0.5": 1.0038,
+     "0.25": 1.00024
+    },
     "dev_if_lame": 0.0106606,
+    "dev_if_lame_fine": 0.00475594,
     "dev_if_lame_sector": 0.0107587,
-    "note": "оценка: точное поле Ламе тонкого диска, осреднённое по шару post3d (R_av вокруг пика, центроиды r > 2·r_отв), против множителя в точке; dev_if_lame_sector - шар срезан сектором (пик в середине сектора); базовое поле и σ0,2 в шаре постоянны, в шаре base мало элементов - грубо"
+    "note": "оценка: точное поле Ламе тонкого диска, осреднённое по шару post3d (R_av вокруг пика base; fine - 0.65·R_av; центроиды r > 2·r_отв), против множителя в точке; dev_if_lame_fine входит в допуск физики; dev_if_lame_sector - шар base срезан сектором; базовое поле и σ0,2 в шаре постоянны, в шаре base мало элементов - грубо"
+   },
+   "tol_wheel": {
+    "rule": "0.02 + |mesh_term| + |ball_fine| (mesh_term замеряется: 0, если ошибка сетки от отверстия не зависит; ≈ −conv(1) = -0.0041, если base при s < 1 разрешает отверстие, а при s = 1 - нет)",
+    "ball_fine": 0.00475594,
+    "range": [
+     0.0247559,
+     0.0288152
+    ],
+    "no_effect_dev": 0.0619229,
+    "margin_min": 0.0331077,
+    "detectable_share_max": 0.46534,
+    "note": "различимость: колесо подтверждает Ламе, если доля Ламе сетки fine в 1 ± допуск/D_no (оценка) - проверка отличает Ламе от «отверстие не влияет», а частичное влияние в пределах этой доли - нет"
    },
    "k_hub": {
     "k_yr_calib": 1.1681,
@@ -401,7 +915,7 @@
     "used": true,
     "k_hub": 1.1932,
     "dev_sets_k_hub": 0.0214879,
-    "note": "dev больше dev_sets_k_hub - замеренный k_yr колеса выше общего k_hub (k_hub_check changed; оценка)"
+    "note": "dev_base больше dev_sets_k_hub - замеренный k_yr колеса (множитель base) выше общего k_hub (k_hub_check changed; оценка)"
    },
    "pred": {
     "1": {
@@ -428,7 +942,7 @@
     "dev": 0.0619229,
     "verdict": "отвергнута"
    },
-   "note": "если отверстие не влияет (yr(s) = yr(1)), отклонение ≈ L(1) − 1 - больше допуска: проверка различает; pred - сетка base (yr - Ламе в точке, yr_ball - осреднение по шару, оценка)"
+   "note": "pred - сетка base, если она следует Ламе (yr - в точке, yr_ball - осреднение по шару base, оценка); сценарии - исход того же правила на числах источника"
   },
   {
    "wheel": "l3_v34_choke:r26_j53/comp2",
@@ -441,21 +955,35 @@
    "calib_used": false,
    "yr0_lame": 1.07748,
    "conv_hub_s1": -0.42851,
-   "basis": "base",
-   "units": "сетка base (сырой yr ступицы, как калибровка и вердикт L3)",
+   "basis": {
+    "physics": "fine",
+    "calibration": "base"
+   },
+   "units": "yr - сетка base (сырой yr ступицы, как калибровка и вердикт L3); физика - yr·(1 + conv)",
    "double_sided": false,
    "back_face": true,
    "expected": "не решено: в источнике |conv| > 0.15 (hub_unconverged) - сетка не сошлась; колесо не в калибровке - справочно, в сводный вердикт не входит",
+   "decidable": false,
+   "a_priori": "не решено",
    "excluded_expected": true,
    "scenarios": {
-    "lame_point": {
+    "base_lame_point": {
      "verdict": "не решено",
-     "dev": 0.0,
-     "factor_measured": 1.08883,
+     "dev_fine": 0.749812,
+     "dev_base": 0.0,
+     "mesh_term": 0.42851,
+     "tol_wheel": 0.467608,
+     "resolvable": false,
+     "reading": "физика не решена (why) — множитель base в калибровку, только если calibration.applicable",
      "excluded": true,
      "why": [
-      "сетка не сошлась: |conv| > 0.15 у s ['1'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит"
+      "сетка не сошлась: |conv| > 0.15 у s ['1'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит",
+      "допуск колеса 0.4676 (TOL 0.02 + |mesh_term| 0.4285 + шар fine 0.0191) не меньше отклонения при «отверстие не влияет» 0.0855 - сетка не различает Ламе и «не влияет»",
+      "сетки расходятся качественно: доля Ламе base 1.00, fine -4.25 (есть >= 0.5, нет <= 0.25)"
      ],
+     "factor_measured_base": 1.08883,
+     "bore_effect_base": 1.0,
+     "bore_effect_fine": -4.25218,
      "yr": {
       "1": 1.1732,
       "0.5": 1.08371,
@@ -467,14 +995,21 @@
       "0.25": 0.0
      }
     },
-    "lame_point_conv_const": {
+    "base_lame_point_conv_const": {
      "verdict": "не решено",
-     "dev": 0.0,
-     "factor_measured": 1.08883,
+     "dev_fine": 0.0,
+     "dev_base": 0.0,
+     "mesh_term": 0.0,
+     "tol_wheel": 0.0390983,
+     "resolvable": true,
+     "reading": "физика не решена (why) — множитель base в калибровку, только если calibration.applicable",
      "excluded": true,
      "why": [
       "сетка не сошлась: |conv| > 0.15 у s ['1', '0.5', '0.25'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит"
      ],
+     "factor_measured_base": 1.08883,
+     "bore_effect_base": 1.0,
+     "bore_effect_fine": 1.0,
      "yr": {
       "1": 1.1732,
       "0.5": 1.08371,
@@ -486,14 +1021,130 @@
       "0.25": -0.42851
      }
     },
+    "base_lame_ball": {
+     "verdict": "не решено",
+     "dev_fine": 0.796722,
+     "dev_base": 0.0268085,
+     "mesh_term": 0.42851,
+     "tol_wheel": 0.467608,
+     "resolvable": false,
+     "reading": "физика не решена (why) — множитель base в калибровку, только если calibration.applicable",
+     "excluded": true,
+     "why": [
+      "сетка не сошлась: |conv| > 0.15 у s ['1'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит",
+      "допуск колеса 0.4676 (TOL 0.02 + |mesh_term| 0.4285 + шар fine 0.0191) не меньше отклонения при «отверстие не влияет» 0.0855 - сетка не различает Ламе и «не влияет»",
+      "сетки расходятся качественно: доля Ламе base 0.68, fine -4.44 (есть >= 0.5, нет <= 0.25)"
+     ],
+     "factor_measured_base": 1.06041,
+     "bore_effect_base": 0.679992,
+     "bore_effect_fine": -4.43506,
+     "yr": {
+      "1": 1.1732,
+      "0.5": 1.11175,
+      "0.25": 1.10779
+     },
+     "conv": {
+      "1": -0.42851,
+      "0.5": 0.0,
+      "0.25": 0.0
+     }
+    },
+    "fine_lame_point": {
+     "verdict": "не решено",
+     "dev_fine": 0.0,
+     "dev_base": -0.42851,
+     "mesh_term": 0.42851,
+     "tol_wheel": 0.467608,
+     "resolvable": false,
+     "reading": "физика не решена (why) — множитель base в калибровку, только если calibration.applicable",
+     "excluded": true,
+     "why": [
+      "сетка не сошлась: |conv| > 0.15 у s ['1'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит",
+      "допуск колеса 0.4676 (TOL 0.02 + |mesh_term| 0.4285 + шар fine 0.0191) не меньше отклонения при «отверстие не влияет» 0.0855 - сетка не различает Ламе и «не влияет»"
+     ],
+     "factor_measured_base": 1.90526,
+     "bore_effect_base": 10.1903,
+     "bore_effect_fine": 1.0,
+     "yr": {
+      "1": 1.1732,
+      "0.5": 0.619331,
+      "0.25": 0.615993
+     },
+     "conv": {
+      "1": -0.42851,
+      "0.5": 0.0,
+      "0.25": 0.0
+     }
+    },
+    "fine_lame_ball": {
+     "verdict": "не решено",
+     "dev_fine": 0.0190983,
+     "dev_base": -0.417596,
+     "mesh_term": 0.42851,
+     "tol_wheel": 0.467608,
+     "resolvable": false,
+     "reading": "физика не решена (why) — множитель base в калибровку, только если calibration.applicable",
+     "excluded": true,
+     "why": [
+      "сетка не сошлась: |conv| > 0.15 у s ['1'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит",
+      "допуск колеса 0.4676 (TOL 0.02 + |mesh_term| 0.4285 + шар fine 0.0191) не меньше отклонения при «отверстие не влияет» 0.0855 - сетка не различает Ламе и «не влияет»"
+     ],
+     "factor_measured_base": 1.86955,
+     "bore_effect_base": 9.78839,
+     "bore_effect_fine": 0.770302,
+     "yr": {
+      "1": 1.1732,
+      "0.5": 0.630744,
+      "0.25": 0.628175
+     },
+     "conv": {
+      "1": -0.42851,
+      "0.5": 0.0,
+      "0.25": 0.0
+     }
+    },
+    "own_ball": {
+     "verdict": "не решено",
+     "dev_fine": 0.0190983,
+     "dev_base": -0.417765,
+     "mesh_term": 0.4288,
+     "tol_wheel": 0.467899,
+     "resolvable": false,
+     "reading": "физика не решена (why) — множитель base в калибровку, только если calibration.applicable",
+     "excluded": true,
+     "why": [
+      "сетка не сошлась: |conv| > 0.15 у s ['1'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит",
+      "допуск колеса 0.4679 (TOL 0.02 + |mesh_term| 0.4288 + шар fine 0.0191) не меньше отклонения при «отверстие не влияет» 0.0855 - сетка не различает Ламе и «не влияет»"
+     ],
+     "factor_measured_base": 1.8701,
+     "bore_effect_base": 9.79452,
+     "bore_effect_fine": 0.770302,
+     "yr": {
+      "1": 1.1732,
+      "0.5": 0.6304,
+      "0.25": 0.628153
+     },
+     "conv": {
+      "1": -0.42851,
+      "0.5": 0.000546164,
+      "0.25": 3.4376e-05
+     }
+    },
     "no_effect": {
      "verdict": "не решено",
-     "dev": 0.0854921,
-     "factor_measured": 1.00308,
+     "dev_fine": 0.0854921,
+     "dev_base": 0.0854921,
+     "mesh_term": 0.0,
+     "tol_wheel": 0.0390983,
+     "resolvable": true,
+     "reading": "физика не решена (why) — множитель base в калибровку, только если calibration.applicable",
      "excluded": true,
      "why": [
       "сетка не сошлась: |conv| > 0.15 у s ['1', '0.5', '0.25'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит"
      ],
+     "factor_measured_base": 1.00308,
+     "bore_effect_base": 0.0346659,
+     "bore_effect_fine": 0.0346659,
      "yr": {
       "1": 1.1732,
       "0.5": 1.1732,
@@ -505,18 +1156,27 @@
       "0.25": -0.42851
      }
     },
-    "lame_ball": {
+    "no_effect_base_under": {
      "verdict": "не решено",
-     "dev": 0.0268085,
-     "factor_measured": 1.06041,
+     "dev_fine": 0.0854921,
+     "dev_base": -0.379652,
+     "mesh_term": 0.42851,
+     "tol_wheel": 0.467608,
+     "resolvable": false,
+     "reading": "физика не решена (why) — множитель base в калибровку, только если calibration.applicable",
      "excluded": true,
      "why": [
-      "сетка не сошлась: |conv| > 0.15 у s ['1'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит"
+      "сетка не сошлась: |conv| > 0.15 у s ['1'] (пики base и fine могут быть разными точками - точки пика fine в итоге нет); колесо не в калибровке (hub_unconverged) - справочно, в сводный вердикт не входит",
+      "допуск колеса 0.4676 (TOL 0.02 + |mesh_term| 0.4285 + шар fine 0.0191) не меньше отклонения при «отверстие не влияет» 0.0855 - сетка не различает Ламе и «не влияет»",
+      "сетки расходятся качественно: доля Ламе base 8.50, fine 0.03 (есть >= 0.5, нет <= 0.25)"
      ],
+     "factor_measured_base": 1.7552,
+     "bore_effect_base": 8.50117,
+     "bore_effect_fine": 0.0346659,
      "yr": {
       "1": 1.1732,
-      "0.5": 1.11175,
-      "0.25": 1.10779
+      "0.5": 0.670472,
+      "0.25": 0.670472
      },
      "conv": {
       "1": -0.42851,
@@ -527,6 +1187,7 @@
    },
    "ball": {
     "R_av_mm": 5.7,
+    "R_fine_mm": 3.705,
     "excl_mm": 17.45,
     "n_avg_elems": 4,
     "R_av_over_r_peak": 0.326,
@@ -535,9 +1196,27 @@
      "0.5": 1.00382,
      "0.25": 1.00024
     },
+    "lame_avg_fine": {
+     "1": 1.06763,
+     "0.5": 1.00436,
+     "0.25": 1.00027
+    },
     "dev_if_lame": 0.0268085,
+    "dev_if_lame_fine": 0.0190983,
     "dev_if_lame_sector": 0.027383,
-    "note": "оценка: точное поле Ламе тонкого диска, осреднённое по шару post3d (R_av вокруг пика, центроиды r > 2·r_отв), против множителя в точке; dev_if_lame_sector - шар срезан сектором (пик в середине сектора); базовое поле и σ0,2 в шаре постоянны, в шаре base мало элементов - грубо"
+    "note": "оценка: точное поле Ламе тонкого диска, осреднённое по шару post3d (R_av вокруг пика base; fine - 0.65·R_av; центроиды r > 2·r_отв), против множителя в точке; dev_if_lame_fine входит в допуск физики; dev_if_lame_sector - шар base срезан сектором; базовое поле и σ0,2 в шаре постоянны, в шаре base мало элементов - грубо"
+   },
+   "tol_wheel": {
+    "rule": "0.02 + |mesh_term| + |ball_fine| (mesh_term замеряется: 0, если ошибка сетки от отверстия не зависит; ≈ −conv(1) = +0.4285, если base при s < 1 разрешает отверстие, а при s = 1 - нет)",
+    "ball_fine": 0.0190983,
+    "range": [
+     0.0390983,
+     0.467608
+    ],
+    "no_effect_dev": 0.0854921,
+    "margin_min": -0.382116,
+    "detectable_share_max": 5.46961,
+    "note": "различимость: колесо подтверждает Ламе, если доля Ламе сетки fine в 1 ± допуск/D_no (оценка) - проверка отличает Ламе от «отверстие не влияет», а частичное влияние в пределах этой доли - нет"
    },
    "k_hub": {
     "k_yr_calib": 1.162,
@@ -545,7 +1224,7 @@
     "used": false,
     "k_hub": 1.1932,
     "dev_sets_k_hub": null,
-    "note": "dev больше dev_sets_k_hub - замеренный k_yr колеса выше общего k_hub (k_hub_check changed; оценка)"
+    "note": "dev_base больше dev_sets_k_hub - замеренный k_yr колеса (множитель base) выше общего k_hub (k_hub_check changed; оценка)"
    },
    "pred": {
     "1": {
@@ -572,7 +1251,7 @@
     "dev": 0.0854921,
     "verdict": "не решено"
    },
-   "note": "если отверстие не влияет (yr(s) = yr(1)), отклонение ≈ L(1) − 1 - больше допуска: проверка различает; pred - сетка base (yr - Ламе в точке, yr_ball - осреднение по шару, оценка)"
+   "note": "pred - сетка base, если она следует Ламе (yr - в точке, yr_ball - осреднение по шару base, оценка); сценарии - исход того же правила на числах источника"
   }
  ],
  "aggregate_wheels": [
@@ -581,15 +1260,69 @@
   "l3_v34_choke:r45_j93/comp2"
  ],
  "aggregate_expected": {
-  "lame_ball": "подтверждена",
-  "lame_point": "подтверждена",
-  "lame_point_conv_const": "подтверждена",
-  "no_effect": "отвергнута"
+  "base_lame_ball": "подтверждена",
+  "base_lame_point": "подтверждена",
+  "base_lame_point_conv_const": "подтверждена",
+  "fine_lame_ball": "подтверждена",
+  "fine_lame_point": "подтверждена",
+  "no_effect": "отвергнута",
+  "no_effect_base_under": "отвергнута",
+  "own_ball": "подтверждена"
  },
- "note": "предсказание - оценка тонкого диска; пик ступицы при s < 1 - в той же области, что при s = 1 (исключение 2·r_отв(s = 1)); r_пика при s < 1 может сместиться - check берёт свой r_пика, а смещение больше R_av - «не решено»; все yr - сетка base; scenarios - исход по тому же правилу (wheel_verdict) при допущениях",
+ "calibration_expected": {
+  "base_lame_ball": {
+   "k_hub_changed": false,
+   "k_hub_measured": 1.1932,
+   "k_hub_measured_from": "l3_v33:r25_j1018/comp2",
+   "k_hub_l3raw_changed": false
+  },
+  "base_lame_point": {
+   "k_hub_changed": false,
+   "k_hub_measured": 1.1932,
+   "k_hub_measured_from": "l3_v33:r25_j1018/comp2",
+   "k_hub_l3raw_changed": false
+  },
+  "base_lame_point_conv_const": {
+   "k_hub_changed": false,
+   "k_hub_measured": 1.1932,
+   "k_hub_measured_from": "l3_v33:r25_j1018/comp2",
+   "k_hub_l3raw_changed": false
+  },
+  "fine_lame_ball": {
+   "k_hub_changed": true,
+   "k_hub_measured": 1.2117,
+   "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+   "k_hub_l3raw_changed": false
+  },
+  "fine_lame_point": {
+   "k_hub_changed": true,
+   "k_hub_measured": 1.199,
+   "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+   "k_hub_l3raw_changed": false
+  },
+  "no_effect": {
+   "k_hub_changed": true,
+   "k_hub_measured": 1.2479,
+   "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+   "k_hub_l3raw_changed": false
+  },
+  "no_effect_base_under": {
+   "k_hub_changed": true,
+   "k_hub_measured": 1.2805,
+   "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+   "k_hub_l3raw_changed": false
+  },
+  "own_ball": {
+   "k_hub_changed": true,
+   "k_hub_measured": 1.2114,
+   "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+   "k_hub_l3raw_changed": false
+  }
+ },
+ "note": "предсказание - оценка тонкого диска; пик ступицы при s < 1 - в той же области, что при s = 1 (исключение 2·r_отв(s = 1)); r_пика при s < 1 может сместиться - check берёт свой r_пика, а смещение больше R_av - «не решено»; aggregate_expected - вердикт физики по сценарию; calibration_expected - k_hub_check по множителю base в сценарии",
  "cases": "routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json",
  "cases_sha256": "c3a90c3369b41f93cca317c80e459c68f510708263036af2d21305d9d5c802d0",
  "calib": "routes/gtu/funnel/l1_calib_3d.json",
- "calib_sha256": "721ca518516f4b10c97eef67c4f901ad6aa3c63940e31ef96e16feab77d522ff",
+ "calib_sha256": "46dc5d0287ad5a067794fe9b19cf7e3ab36aec05c6fae51438d5bb60db5d6d9c",
  "date": "2026-12-10"
 }

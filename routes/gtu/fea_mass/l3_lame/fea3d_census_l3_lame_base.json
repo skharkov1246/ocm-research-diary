@@ -218,7 +218,7 @@
  "derived": {
   "note": "перепись производная (объёмная сетка локально не строилась): s = 1 - строки переписи источника, s < 1 - узлы оценкой по поверхностной сетке (routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json); сетки s < 1 не проверены до счёта на AWS; узлы сетки fine (nodes_fine, сетка сходимости) - замер итога 3D источника при s = 1 (на 4,5-5,7 % больше, чем узлы base × fine_k замера), при s < 1 - тем же отношением 2D",
   "feasibility": "routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json",
-  "feasibility_sha256": "db97a047f8989744981fe9649a6e8386a07f7e64ad43f06e64398634fcb92a4a",
+  "feasibility_sha256": "91a1d99fbc2d9e17f2222bddae2817a779d0ecfa580a36cbf1f05a95e8882358",
   "nodes_exp_2d": 1.5,
   "sources": [
    {
