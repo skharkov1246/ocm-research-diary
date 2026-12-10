@@ -416,20 +416,28 @@ def test_series_identity_record():
 
 # --------------------------------------------------------------------------- 7. ожидание и правило на числах колёс серии
 def test_series_expect_reproduces(tmp_path):
-    """lame_expect_l3_lame.json = lame_series.expect тем же кодом; калибровка L1 сменилась (sha) - сверка без полей k_hub"""
+    """lame_expect_l3_lame.json = lame_series.expect тем же кодом; калибровка L1 сменилась (sha) - сверка без полей калибровки
+    (k_hub колеса, k_yr_measured и k_hub_changes сценариев, calibration_expected). Сценарии записаны до счёта: при любом сценарии
+    «Ламе верна» физика - подтверждена, при «отверстие не влияет» - отвергнута; r26 (не сошлось, вне калибровки) - «не решено» априори"""
     ex = _need(LS.EXPECT)
     d = json.loads(json.dumps(LS.expect(out=str(tmp_path / "expect.json")), ensure_ascii=False))
     if ex["calib_sha256"] != d["calib_sha256"]:
         for doc in (ex, d):
             doc.pop("calib_sha256")
+            doc.pop("calibration_expected")
             for w in doc["wheels"]:
                 w.pop("k_hub")
                 for sc in w["scenarios"].values():
                     sc.pop("k_yr_measured", None)
+                    sc.pop("k_hub_changes", None)
     assert d == ex
-    assert ex["aggregate_expected"] == dict(lame_ball="подтверждена", lame_point="подтверждена", lame_point_conv_const="подтверждена",
-                                            no_effect="отвергнута")
+    assert ex["aggregate_expected"] == {**{k: "подтверждена" for k in LS.LC.LAME_TRUE}, **{k: "отвергнута" for k in LS.LC.NO_EFFECT}}
     assert ex["aggregate_wheels"] == [w["wheel"] for w in ex["wheels"] if w["calib_used"]]
+    assert [w["wheel"] for w in ex["wheels"] if w["a_priori"]] == ["l3_v34_choke:r26_j53/comp2"]
+    for w in ex["wheels"]:
+        if w["calib_used"]:
+            assert w["decidable"] and w["tol_wheel"]["margin_min"] > 0 and w["expected"].startswith("физика: при Ламе")
+            assert w["scenarios"]["fine_lame_point"]["dev_base"] == pytest.approx(w["conv_hub_s1"], rel=1e-5)    # зеркальный случай
 
 
 def _series_results(fn_yr, fn_conv):
@@ -451,7 +459,9 @@ def _series_results(fn_yr, fn_conv):
 
 def test_rule_on_series_wheels():
     """проверка правки круга 1: base следует Ламе в точке, conv(1) источника, conv(s < 1) = 0 - подтверждена (r26 вне сводного); то же
-    с осреднением по шару (lame_avg) - подтверждена, dev - как в ожидании; без влияния отверстия - отвергнута (итоги - FIXTURE)"""
+    с осреднением по шару (lame_avg) - подтверждена, dev_base - как в ожидании; без влияния отверстия - отвергнута. Правка круга 4 -
+    зеркальный случай: сетка fine следует Ламе, base при s = 1 недоразрешает отверстие на conv(1) источника - физика подтверждена, у
+    r21 (dev_base +0,026 > TOL) - «Ламе верна; base недооценивает отверстие», калибровка - множитель base: k_hub растёт (итоги - FIXTURE)"""
     cases_doc = LS._load(LS.CASES)
     cal = json.load(open(LS.L1_CALIB, encoding="utf-8"))
     L = lambda src, s: LS.LC.lame(s, src["r_bore"], src["r_peak"])                       # noqa: E731
@@ -459,13 +469,28 @@ def test_rule_on_series_wheels():
     d = LS.LC.check(_series_results(lambda src, s: src["yr"] / L(src, 1.0) * L(src, s), conv0), cases_doc, calib=cal)
     assert d["verdict"] == "подтверждена" and d["excluded"] == ["l3_v34_choke:r26_j53/comp2"]
     assert all(r["verdict"] == "подтверждена" and r["consistency"]["ok"] for r in d["wheels"] if not r["excluded"])
-    assert not d["k_hub_check"]["changed"] and len(d["k_hub_check"]["wheels"]) == 3
+    kh = d["calibration"]["k_hub_check"]
+    assert not kh["changed"] and len(kh["wheels"]) == 3 and kh["basis"] == "base" and kh["k_hub_l3raw_changed"] is False
     La = lambda src, s: LS.LC.lame_avg(s, src["r_bore"], src["r_peak"], src["R_av_m"], LS.LC.EXCL_K * src["r_bore"])   # noqa: E731
     d = LS.LC.check(_series_results(lambda src, s: src["yr"] / La(src, 1.0) * La(src, s), conv0), cases_doc, calib=cal)
-    ex = {w["wheel"]: w for w in _need(LS.EXPECT)["wheels"]}
+    ex_doc = _need(LS.EXPECT)
+    ex = {w["wheel"]: w for w in ex_doc["wheels"]}
     assert d["verdict"] == "подтверждена"
     for r in d["wheels"]:
-        assert r["dev"] == pytest.approx(ex[r["wheel"]]["ball"]["dev_if_lame"], rel=1e-4) and r["dev"] > 0.0
-        assert r["dev"] < LS.LC.TOL or r["excluded"]                                    # r26 (вне сводного): +2,7 %
+        assert r["dev_base"] == pytest.approx(ex[r["wheel"]]["ball"]["dev_if_lame"], rel=1e-4) and r["dev_base"] > 0.0
+        assert r["dev_base"] < LS.LC.TOL or r["excluded"]                               # r26 (вне сводного): +2,7 %
     d = LS.LC.check(_series_results(lambda src, s: src["yr"], lambda src, s: src["conv_hub"]), cases_doc, calib=cal)
-    assert d["verdict"] == "отвергнута" and d["k_hub_check"]["changed"]
+    assert d["verdict"] == "отвергнута" and d["calibration"]["k_hub_check"]["changed"]
+    yf = lambda src, s: src["yr"] * (1.0 + src["conv_hub"]) / L(src, 1.0) * L(src, s)    # noqa: E731
+    d = LS.LC.check(_series_results(lambda src, s: src["yr"] if s == 1.0 else yf(src, s), conv0), cases_doc, calib=cal)
+    assert d["verdict"] == "подтверждена" and d["excluded"] == ["l3_v34_choke:r26_j53/comp2"]
+    rows = {r["wheel"]: r for r in d["wheels"] if not r["excluded"]}
+    for w, r in rows.items():
+        assert r["verdict"] == "подтверждена" and abs(r["dev_fine"]) < 1e-6 and r["dev_base"] == pytest.approx(ex[w]["conv_hub_s1"], rel=1e-5)
+        assert r["reading"] == (LS.LC.READ_UNDER if r["dev_base"] > LS.LC.TOL else LS.LC.READ_OK)
+    assert rows["l3_v33:r21_j428/comp2"]["reading"] == LS.LC.READ_UNDER
+    kh = d["calibration"]["k_hub_check"]
+    assert kh["changed"] and kh["k_hub_measured_from"] == "l3_v33:r21_j428/comp2" and kh["k_hub_l3raw_changed"] is False
+    assert "пересобрать калибровку" in d["calibration"]["action"] and "factor_measured base" in d["calibration"]["action"]
+    if ex_doc["calib_sha256"] == LS.LC._sha(LS.L1_CALIB):
+        assert kh["k_hub_measured"] == ex_doc["calibration_expected"]["fine_lame_point"]["k_hub_measured"]

@@ -70,7 +70,10 @@ BUDGET_MAX_USD = 40.0      # и верхняя граница сметы мен�
 RETRIES = 2                # повторы раннера после потери спота (--retries); верхняя граница по-раннерному - задач × (1 + RETRIES) × цена
                            # новой попытки plan (runner_upper): при 3 повторах была бы не меньше BUDGET_MAX_USD (запись - файл задач,
                            # estimate.usd_upper_bound_runner; решение 10.12.2026)
-OLD_CODE = "c2ab68a"       # код до правки (L1 v3.5, отпечаток сетки записей 939e599a918c3cd4); правка - n_cool parts3d и масштаб отверстия
+OLD_CODE = "c2ab68a"       # код до правки (L1 v3.5, отпечаток сетки записей 939e599a918c3cd4); правка - n_cool parts3d и масштаб отверстия.
+                           # Код fea_mass в c2ab68a и в 24348a8 (основа круга 4) один и тот же; папки routes/gtu/funnel и platform после
+                           # c2ab68a менялись (файлы CHAIN - нет), поэтому повтор identity от c2ab68a даст chain_changed не пустым - запись
+                           # тождества (fea3d_identity_l3_lame.json) сделана на c2ab68a и не пересчитывалась
 RECORDS = (("census", os.path.join(HERE, "fea3d_census_l3_v33_base.json")),
            ("census", os.path.join(HERE, "fea3d_census_l3_v34_choke_base.json")),
            ("calib", CALIB_FROM))
@@ -231,7 +234,10 @@ def feasibility(cases=CASES, out=FEAS, workers=4):
                cases=_rel(cases), cases_sha256=_sha(cases), code_sha=F.code_sha(), mesh_code_sha=F.mesh_code_sha(),
                rule=(f"годно: геометрия и поверхностная сетка без ошибки, у граней отверстия треугольники есть, их minSICN >= {SICN_BORE_MIN:g}"
                      f" (оценка); s = 0,25 - ещё и на сетке fine (сетка сходимости). Объёмная сетка локально не строилась (минуты на "
-                     f"колесо): что она строится при s < 1 - не проверено до счёта на AWS"),
+                     f"колесо): что она строится при s < 1 - не проверено до счёта на AWS. У граней нового отверстия (r < r_отв(1)) размер "
+                     f"- min(h_лопатки уровня, core_bore_arc_k·r·шаг): где дуга меньше h_лопатки fine (r < h_fine/(core_bore_arc_k·шаг)), "
+                     f"он от уровня не зависит, поэтому строки fine повторяют base на гранях отверстия и проверяют сетку fine только на "
+                     f"остальной поверхности"),
                all_meshable=all(r["meshable"] for r in rows), wall_s=round(time.time() - t0, 1), workers=workers, rows=rows)
     _dump(doc, out)
     return doc
@@ -576,12 +582,18 @@ def expect(cases=CASES, out=EXPECT):
     return doc
 
 
-AFTER = ("подтверждена - поправка Ламе калибровки L1 v3.5 у односторонних цельных колёс с пиком на задней грани стоит (l3_gate (b) "
-         "для них закрыт этой серией), но k_hub пересчитывается с замеренным множителем (lame_check k_hub_check): меняется - калибровку "
-         "пересобрать с factor_measured; двусторонние цельные колёса (l3_v33:r04_j3/comp1, пик внутри металла у плоскости симметрии) "
-         "серией не проверены - их поправка остаётся оценкой; отвергнута - множитель отверстия односторонних колёс - замеренный "
-         "(factor_measured, сетка base) вместо формулы, калибровку пересобрать; не решено - разбор (причины - why колеса; колесо "
-         "excluded - справочно), калибровку не менять. Поле action итога проверки - то же по сводному вердикту и k_hub_check")
+AFTER = dict(
+    physics=("вердикт физики (сетка fine, допуск колеса): подтверждена - зависимость Ламе у односторонних цельных колёс с пиком на задней "
+             "грани верна (l3_gate (b) для них закрыт серией), вариант a l3_gate (общий k_hub у цельных колёс) обоснован физикой - "
+             "смягчение c -> a возможно, поправка base - factor_measured base, не формула; отвергнута - формулу Ламе заменить замеренным "
+             "множителем base, вариант c остаётся; не решено - разбор (why колеса; excluded - справочно), вариант c остаётся. "
+             "Двусторонние цельные колёса (l3_v33:r04_j3/comp1) серией не проверены - их поправка остаётся оценкой"),
+    calibration=("калибровка (всегда сетка base, при любом вердикте физики): k_hub_check с factor_measured base - k_yr = k_yr_raw / "
+                 "factor_measured; колесо серии выше общего k_hub - калибровку пересобрать с factor_measured base, при «отвергнута» - "
+                 "пересобрать и при неизменном k_hub (c_th, классы); k_hub_l3raw (вариант c) - сырое k_yr, серия его не меняет. "
+                 "«Ламе верна, а |dev_base| > TOL» - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку "
+                 "factor_measured base»"),
+    note="поле action итога проверки - то же по сводному вердикту физики и k_hub_check (physics.action, calibration.action)")
 NOT_CALIB = ("итоги серии (fea3d_results_l3_lame.json.gz) - не вход калибровки L1: calib_l1_from_3d запускать без glob "
              "routes/gtu/fea_mass/**/fea3d_results_*.json.gz (по умолчанию или явными файлами l3_v3*/) - иначе случаи s < 1 с меньшим "
              "отверстием попадут в калибровку, а копии s = 1 не отсеются как повторы (input_fp включает code_sha)")
@@ -622,10 +634,16 @@ def jobs_doc(cases=CASES):
                        "правки - в них. НЕ ЗАПУСКАЛОСЬ.")
     doc["merge"]["commands"].append(f"python3 {MJ.REL}/lame_check.py check --results {res} --cases {_rel(cases)} "
                                     f"--calib {_rel(L1_CALIB)} --out {chk}")
-    doc["lame_check"] = dict(rule=LC.RULE, scope=LC.SCOPE, tol=LC.TOL, bore_mid=LC.BORE_MID, conv_lim=LC.CONV_LIM,
-                             repro_tol=LC.REPRO_TOL, conv_repro_tol=LC.CONV_REPRO_TOL, aggregate_wheels=ex["aggregate_wheels"],
-                             aggregate_expected=ex["aggregate_expected"], expect=_rel(EXPECT), expect_sha256=_sha(EXPECT),
-                             command=doc["merge"]["commands"][-1], decided=DECIDED, after=AFTER, not_calib_input=NOT_CALIB)
+    doc["lame_check"] = dict(rule=LC.RULE, rule_physics=LC.RULE_PHYSICS, rule_calibration=LC.RULE_CALIB, scope=LC.SCOPE,
+                             questions=dict(physics=LC.Q_PHYS, calibration=LC.Q_CAL), tol=LC.TOL,
+                             tol_wheel="TOL + |mesh_term| + |ball_fine| (ball_fine колёс - lame_expect wheels[].tol_wheel)",
+                             conv_phys=LC.CONV_PHYS, fine_rav_k=LC.FINE_RAV_K, bore_mid=LC.BORE_MID, bore_lo=LC.BORE_LO,
+                             conv_lim=LC.CONV_LIM, repro_tol=LC.REPRO_TOL, conv_repro_tol=LC.CONV_REPRO_TOL,
+                             aggregate_wheels=ex["aggregate_wheels"], aggregate_expected=ex["aggregate_expected"],
+                             calibration_expected=ex["calibration_expected"],
+                             a_priori_undecided=[w["wheel"] for w in ex["wheels"] if w["a_priori"] and not w["excluded_expected"]],
+                             expect=_rel(EXPECT), expect_sha256=_sha(EXPECT), command=doc["merge"]["commands"][-1], decided=DECIDED,
+                             after=AFTER, not_calib_input=NOT_CALIB)
     doc["gates"]["identity"] = dict(ok=bool(idn["ok"]), file=_rel(IDENT), sha256=_sha(IDENT),
                                     check="код сетки до правки и после: детали, входы сетки, вызовы Gmsh те же (lame_series.py identity)")
     doc["gates"]["feasibility"] = dict(ok=bool(fz["all_meshable"]), file=_rel(FEAS), sha256=_sha(FEAS), check=fz["rule"])
