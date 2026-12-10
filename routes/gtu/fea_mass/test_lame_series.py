@@ -10,10 +10,12 @@
    край отверстия тела сектора на s·r_отв, правило размеров вне r < r_отв(s = 1) то же, внутри - не больше дуги сектора;
 4. поле температур и исключение пика при s < 1 - от отверстия s = 1 (r_bore_ref);
 5. fea_mass run --freq-fracs none - без частот у основной сетки и у сетки сходимости; смета make_jobs без частот (K = Kc = 1);
-   узлы сетки fine из переписи (nodes_fine), повторы раннера в смете, верхняя граница по-раннерному из строк plan;
+   узлы сетки fine из переписи (nodes_fine), повторы раннера в смете и в runner.py plan, верхняя граница по-раннерному из строк plan;
 6. серия: файл случаев воспроизводится lame_series.prepare (s = 1 - тот же вход, что у источника, часть r % 4 - одно колесо);
    перепись, файл задач и проверка тождества кода (если собраны) - согласованы, одна волна, смета в рамке; файл задач
-   пересобирается тем же кодом (lame_series.jobs_doc) - команды, тайм-аут ccx, opts, смета - как записано.
+   пересобирается тем же кодом (lame_series.jobs_doc) - команды, тайм-аут ccx, opts, смета - как записано; ожидание до счёта
+   воспроизводится (lame_check.expect); на числах lame_src колёс серии правило подтверждает Ламе с ошибкой сетки от отверстия
+   (conv(1) источника, conv(s < 1) = 0) и с осреднением по шару, отвергает без влияния отверстия (итоги - FIXTURE).
 Числа FIXTURE - придуманные (правило 18). ccx не вызывается; объёмная сетка не строится. Запуск: python3 -m pytest -q test_lame_series.py
 """
 import copy
@@ -286,6 +288,23 @@ def test_runner_upper():
     assert LS.runner_upper(dict(lines=[]), 4, 2) is None
 
 
+def test_plan_check_retries(monkeypatch, tmp_path):
+    """повторы раннера в runner.py plan - из сметы (est["retries"]), без поля - RETRIES (3); subprocess подменён (FIXTURE)"""
+    got = []
+
+    def run(cmd, **k):
+        got.append(cmd)
+        return SimpleNamespace(returncode=0, stdout="[план] прогноз пакета 1.00 долл.\n", stderr="")      # FIXTURE
+    monkeypatch.setattr(MJ.subprocess, "run", run)
+    path = tmp_path / "jobs.json"
+    path.write_text("{}", encoding="utf-8")
+    for est, want in ((dict(spot_price_usd_h=dict(expected=0.75), retries=2), "2"), (dict(spot_price_usd_h=dict(expected=0.75)), "3")):
+        pc = MJ.plan_check(str(path), est)
+        cmd = got[-1]
+        assert cmd[cmd.index("--retries") + 1] == want and f"--retries {want}" in pc["command"] and pc["exit_code"] == 0
+    assert MJ.RETRIES == 3
+
+
 def test_choose_splits_static_only():
     cen = dict(parts=[dict(j=1, id="comp2", kind="wheel", nodes=40000, nd=8)])     # FIXTURE
     cases = [dict(j=1, key="FIXTURE")]
@@ -312,6 +331,11 @@ def test_series_prepare_reproduces(tmp_path):
         else:
             assert p["geom"] == dict(src["geom"], core_bore_scale=c["core_bore_scale"])
         assert c["lame_src"]["lame"] == pytest.approx(c["lame_src"]["lame_calib"], abs=2e-5)    # формула та же, что у калибровки
+        res = LS._load(os.path.join(HERE, LS.SOURCES[run]["results"]))                         # радиус осреднения - из итога источника
+        v = next(x for x in res["variants"] if x["key"] == key)
+        st = next(x for x in next(q for q in v["parts"] if q["id"] == LS.PART)["static"]["steps"] if x["rpm_frac"] == 1.0)
+        assert c["lame_src"]["R_av_m"] == st["R_av_m"] > 0 and c["lame_src"]["n_avg_elems"] == st["regions"]["hub"]["n_avg_elems"]
+    assert d["source"]["n_wheels"] == len(LS.SERIES) and d["source"]["n_variants"] == len(cs)
     if os.path.isfile(LS.CASES):
         assert open(out, "rb").read() == open(LS.CASES, "rb").read()                           # файл серии воспроизводится
 
@@ -361,6 +385,7 @@ def test_series_jobs():
     for jb in j["jobs"]:
         assert "--freq-fracs none" in jb["command"] and "--conv-nd-max" not in jb["command"] and "--conv-every 1" in jb["command"]
     assert MJ._rel(nm["out"]) in j["launch"]["command"] and "lame_check.py check" in j["merge"]["commands"][-1]
+    assert f"--calib {MJ._rel(LS.L1_CALIB)}" in j["merge"]["commands"][-1] and "не вход калибровки" in j["lame_check"]["not_calib_input"]
     assert j["lame_check"]["expect_sha256"] == MJ._sha(LS.EXPECT) and j["lame_check"]["rule"] == LS.LC.RULE
     assert f"--retries {LS.RETRIES}" in j["launch"]["command"] and f"--retries {LS.RETRIES}" in j["plan_check"]["command"]
     up = j["estimate"]["usd_upper_bound_runner"]                                    # бюджет по-раннерному (цена попытки из plan)
@@ -387,3 +412,59 @@ def test_series_identity_record():
     for _, path in LS.RECORDS:                                                      # записи переаттестованы этим кодом
         rec = json.load(open(path, encoding="utf-8"))
         assert rec["mesh_code_sha"] == F.mesh_code_sha() and os.path.basename(LS.IDENT) in rec["mesh_code_basis"]
+
+
+# --------------------------------------------------------------------------- 7. ожидание и правило на числах колёс серии
+def test_series_expect_reproduces(tmp_path):
+    """lame_expect_l3_lame.json = lame_series.expect тем же кодом; калибровка L1 сменилась (sha) - сверка без полей k_hub"""
+    ex = _need(LS.EXPECT)
+    d = json.loads(json.dumps(LS.expect(out=str(tmp_path / "expect.json")), ensure_ascii=False))
+    if ex["calib_sha256"] != d["calib_sha256"]:
+        for doc in (ex, d):
+            doc.pop("calib_sha256")
+            for w in doc["wheels"]:
+                w.pop("k_hub")
+                for sc in w["scenarios"].values():
+                    sc.pop("k_yr_measured", None)
+    assert d == ex
+    assert ex["aggregate_expected"] == dict(lame_ball="подтверждена", lame_point="подтверждена", lame_point_conv_const="подтверждена",
+                                            no_effect="отвергнута")
+    assert ex["aggregate_wheels"] == [w["wheel"] for w in ex["wheels"] if w["calib_used"]]
+
+
+def _series_results(fn_yr, fn_conv):
+    """FIXTURE: слитый итог серии по lame_src файла случаев - пик в точке источника, отверстие s·r_отв; yr и conv - функции"""
+    doc = F.load_cases(LS.CASES)[1]
+    out = []
+    for c in doc:
+        src, s = c["lame_src"], c["core_bore_scale"]
+        at = dict(r=src["r_peak"], z=src["z_peak"], T_C=100.0)
+        hub = dict(yield_ratio_avg=fn_yr(src, s), yield_at=at, at=at, n_avg_elems=src["n_avg_elems"], vm_peak_avg_MPa=700.0)
+        mesh = dict(r_bore=s * src["r_bore"], r2=src["r2"], z_back=src["z_back"], double_sided=src["double_sided"],
+                    pitch_rad=src["pitch_rad"], n_nodes=src["n_nodes"])
+        if s != 1.0:
+            mesh.update(r_bore_ref=src["r_bore"], core_bore_scale=s)
+        part = dict(id=LS.PART, status="ok", mesh=mesh, static=dict(steps=[dict(rpm_frac=1.0, R_av_m=src["R_av_m"], regions=dict(hub=hub))]))
+        out.append(dict(j=c["j"], key=c["key"], parts=[part], conv={LS.PART: dict(vm_hub_avg=fn_conv(src, s))}))
+    return dict(variants=out, code_sha="FIXTURE")
+
+
+def test_rule_on_series_wheels():
+    """проверка круга 4: base следует Ламе в точке, conv(1) источника, conv(s < 1) = 0 - подтверждена (r26 вне сводного); то же
+    с осреднением по шару (lame_avg) - подтверждена, dev - как в ожидании; без влияния отверстия - отвергнута (итоги - FIXTURE)"""
+    cases_doc = LS._load(LS.CASES)
+    cal = json.load(open(LS.L1_CALIB, encoding="utf-8"))
+    L = lambda src, s: LS.LC.lame(s, src["r_bore"], src["r_peak"])                       # noqa: E731
+    conv0 = lambda src, s: src["conv_hub"] if s == 1.0 else 0.0                           # noqa: E731
+    d = LS.LC.check(_series_results(lambda src, s: src["yr"] / L(src, 1.0) * L(src, s), conv0), cases_doc, calib=cal)
+    assert d["verdict"] == "подтверждена" and d["excluded"] == ["l3_v34_choke:r26_j53/comp2"]
+    assert all(r["verdict"] == "подтверждена" and r["consistency"]["ok"] for r in d["wheels"] if not r["excluded"])
+    assert not d["k_hub_check"]["changed"] and len(d["k_hub_check"]["wheels"]) == 3
+    La = lambda src, s: LS.LC.lame_avg(s, src["r_bore"], src["r_peak"], src["R_av_m"], LS.LC.EXCL_K * src["r_bore"])   # noqa: E731
+    d = LS.LC.check(_series_results(lambda src, s: src["yr"] / La(src, 1.0) * La(src, s), conv0), cases_doc, calib=cal)
+    ex = {w["wheel"]: w for w in _need(LS.EXPECT)["wheels"]}
+    assert d["verdict"] == "подтверждена"
+    for r in d["wheels"]:
+        assert r["dev"] == pytest.approx(ex[r["wheel"]]["ball"]["dev_if_lame"], rel=1e-4) and 0.0 < r["dev"] < LS.LC.TOL
+    d = LS.LC.check(_series_results(lambda src, s: src["yr"], lambda src, s: src["conv_hub"]), cases_doc, calib=cal)
+    assert d["verdict"] == "отвергнута" and d["k_hub_check"]["changed"]

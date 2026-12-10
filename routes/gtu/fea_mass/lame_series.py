@@ -151,7 +151,8 @@ def prepare(out=CASES):
                                          yr=pt["yr"], r_peak=pt["r_peak"], r_vm=pt["r_vm"], same_point=pt["same_point"],
                                          z_peak=pt["z_peak"], z_back=pt["z_back"], back_face=pt["back_face"],
                                          double_sided=pt["double_sided"], r_bore=pt["r_bore"], r2=pt["r2"], n_nodes=pt["n_nodes"],
-                                         n_nodes_fine=pt["n_nodes_fine"], conv_hub=pt["conv_hub"],
+                                         n_nodes_fine=pt["n_nodes_fine"], conv_hub=pt["conv_hub"], R_av_m=pt["R_av_m"],
+                                         n_avg_elems=pt["n_avg_elems"], pitch_rad=pt["pitch_rad"],
                                          lame=LC._r(LC.lame(1.0, pt["r_bore"], pt["r_peak"])), lame_calib=cw.get("factor"),
                                          calib_used=cw.get("used"), calib_flags=cw.get("flags")))
     for s in SCALES:
@@ -176,7 +177,7 @@ def prepare(out=CASES):
                               same_as_source=(s == 1.0), geom_diff=g_diff))
             sel.append(c)
     src = dict(kind="l3_lame", select=NAME, what="3D-проверка поправки Ламе ложного отверстия цельных колёс компрессора (l3_gate (b))",
-               kv=sel[0].get("kv"), n_variants=len(sel), n_wheels=len(sel), part=PART, scales=list(SCALES),
+               kv=sel[0].get("kv"), n_variants=len(sel), n_wheels=len(SERIES), part=PART, scales=list(SCALES),
                wheels=[f"{r}:{k}/{PART}" for r, k in SERIES], sources=sorted({json.dumps(dict(cases=v[2]["cases"], sha256=v[2]["cases_sha256"],
                                                                                               results=v[2]["results"],
                                                                                               results_sha256=v[2]["results_sha256"]),
@@ -569,17 +570,21 @@ def attest(ident=IDENT):
 
 # --------------------------------------------------------------------------- expect, jobs
 def expect(cases=CASES, out=EXPECT):
-    doc = LC.expect(_load(cases))
-    doc.update(cases=_rel(cases), cases_sha256=_sha(cases), date=DATE)
+    doc = LC.expect(_load(cases), calib=json.load(open(L1_CALIB, encoding="utf-8")))
+    doc.update(cases=_rel(cases), cases_sha256=_sha(cases), calib=_rel(L1_CALIB), calib_sha256=_sha(L1_CALIB), date=DATE)
     _dump(doc, out)
     return doc
 
 
 AFTER = ("подтверждена - поправка Ламе калибровки L1 v3.5 у односторонних цельных колёс с пиком на задней грани стоит (l3_gate (b) "
-         "для них закрыт этой серией); двусторонние цельные колёса (l3_v33:r04_j3/comp1, пик внутри металла у плоскости симметрии) "
+         "для них закрыт этой серией), но k_hub пересчитывается с замеренным множителем (lame_check k_hub_check): меняется - калибровку "
+         "пересобрать с factor_measured; двусторонние цельные колёса (l3_v33:r04_j3/comp1, пик внутри металла у плоскости симметрии) "
          "серией не проверены - их поправка остаётся оценкой; отвергнута - множитель отверстия односторонних колёс - замеренный "
          "(factor_measured, сетка base) вместо формулы, калибровку пересобрать; не решено - разбор (причины - why колеса; колесо "
-         "excluded - справочно)")
+         "excluded - справочно), калибровку не менять. Поле action итога проверки - то же по сводному вердикту и k_hub_check")
+NOT_CALIB = ("итоги серии (fea3d_results_l3_lame.json.gz) - не вход калибровки L1: calib_l1_from_3d запускать без glob "
+             "routes/gtu/fea_mass/**/fea3d_results_*.json.gz (по умолчанию или явными файлами l3_v3*/) - иначе случаи s < 1 с меньшим "
+             "отверстием попадут в калибровку, а копии s = 1 не отсеются как повторы (input_fp включает code_sha)")
 
 
 def runner_upper(plan, n_jobs, retries):
@@ -614,11 +619,12 @@ def jobs_doc(cases=CASES):
                        "сходимости fine у каждого случая; часть r % 4 - одно колесо. Раннер берёт только defaults и jobs. AWS не вызывался; "
                        "runner.py plan - без AWS. Числа сметы - оценка. Сгенерировано lame_series.py jobs (make_jobs_fea_mass.build); "
                        "правки - в них. НЕ ЗАПУСКАЛОСЬ.")
-    doc["merge"]["commands"].append(f"python3 {MJ.REL}/lame_check.py check --results {res} --cases {_rel(cases)} --out {chk}")
-    doc["lame_check"] = dict(rule=LC.RULE, scope=LC.SCOPE, tol=LC.TOL, consist_tol=LC.CONSIST_TOL, conv_lim=LC.CONV_LIM,
+    doc["merge"]["commands"].append(f"python3 {MJ.REL}/lame_check.py check --results {res} --cases {_rel(cases)} "
+                                    f"--calib {_rel(L1_CALIB)} --out {chk}")
+    doc["lame_check"] = dict(rule=LC.RULE, scope=LC.SCOPE, tol=LC.TOL, bore_mid=LC.BORE_MID, conv_lim=LC.CONV_LIM,
                              repro_tol=LC.REPRO_TOL, conv_repro_tol=LC.CONV_REPRO_TOL, aggregate_wheels=ex["aggregate_wheels"],
-                             expect=_rel(EXPECT), expect_sha256=_sha(EXPECT), command=doc["merge"]["commands"][-1], decided=DECIDED,
-                             after=AFTER)
+                             aggregate_expected=ex["aggregate_expected"], expect=_rel(EXPECT), expect_sha256=_sha(EXPECT),
+                             command=doc["merge"]["commands"][-1], decided=DECIDED, after=AFTER, not_calib_input=NOT_CALIB)
     doc["gates"]["identity"] = dict(ok=bool(idn["ok"]), file=_rel(IDENT), sha256=_sha(IDENT),
                                     check="код сетки до правки и после: детали, входы сетки, вызовы Gmsh те же (lame_series.py identity)")
     doc["gates"]["feasibility"] = dict(ok=bool(fz["all_meshable"]), file=_rel(FEAS), sha256=_sha(FEAS), check=fz["rule"])
