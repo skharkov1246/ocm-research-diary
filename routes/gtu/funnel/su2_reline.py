@@ -3,20 +3,25 @@
 колесу сводятся в одну линию, расход колеса — как у l3_line.py (point_record: ṁ канала x число каналов 360/угол
 периодичности x сторон), вердикт каждой точки — по всем записанным версиям критериев (v3.2 — ворота, v3.3 — рядом).
 
-По колесу: здоровая ветвь — точки success или established по v3.2, не сорванные, не недосчитанные и левее первой
-сорванной точки (здоровые точки правее первой сорванной в ветвь не входят и перечислены отдельно); последняя здоровая
-точка ветви и первая сорванная — граница срыва. На ветви (оценка, интерполяция):
+По колесу: здоровая ветвь — точки success или established по v3.2, не сорванные, не недосчитанные, с записью и левее
+первой сорванной точки (здоровые точки правее первой сорванной в ветвь не входят и перечислены отдельно); последняя
+здоровая точка ветви и первая сорванная — граница срыва; точки без записи (вердикт error / not_base / diverged или нет
+расхода) — invalid: не здоровы и не сорваны. На ветви (оценка, интерполяция):
   - перепривязанная точка — ṁ, η, pfrac при расчётной π одномерной модели, линейно по π между соседними точками ветви
     (через сорванную точку не интерполируем); разброс интерполяции — хорда против парабол через соседнюю точку ветви;
-  - точка 1D на линии SU2 — π и η при ṁ 1D, линейно по расходу (определение l3_line.line_summary, design);
+  - точка 1D на линии SU2 — π и η при ṁ 1D, линейно по расходу (формула l3_line.line_summary, design, на ветви
+    success + established; у l3_line ветвь — только success, по ней у r01 и r25 значения нет);
   - точка на дроссельной линии 1D — пересечение ветви с π/ṁ = π_1D/ṁ_1D (турбина остаётся по 1D);
 оценка снизу запаса по срыву (π/ṁ последней здоровой) / (π/ṁ рабочей точки) − 1 — у перепривязанной точки, у точки 1D
-на линии SU2 (как l3_line.line_summary; нет, если ṁ 1D вне ветви) и вдоль дроссельной линии 1D (π и ṁ одномерной модели);
+на линии SU2 (формула l3_line.line_summary на ветви success + established; нет, если ṁ 1D вне ветви) и вдоль
+дроссельной линии 1D (π и ṁ одномерной модели);
 запас до запирания (наибольший расход ветви); флаг design_pr_reached (наибольшая π здоровых точек >= π 1D) и
 design_pr_reached_below_collapse (то же на ветви до срыва); вердикт и предложение по колесу — с тем, что из него применено.
 
 С --medium (итог l3_line_medium.py merge) — те же числа на сетке medium и решение по правилу MEDIUM_RULE: итог merge с
-проблемами — merge_invalid; сравнение сеток — по общим здоровым точкам без интерполяции (ṁ и π), рабочая точка — по medium.
+проблемами — merge_invalid; отмена перепривязки — только при аэродинамическом признаке срыва ниже π 1D, без него (точки
+у границы недосчитаны, без записи или не установились) — incomplete; сравнение сеток — по общим здоровым точкам без
+интерполяции (ṁ и π), рабочая точка — по medium.
 
   python3 routes/gtu/funnel/su2_reline.py                       # пишет aws/l3_v3/su2_reline_KV-3.json
   python3 routes/gtu/funnel/su2_reline.py --check               # файл совпадает с пересчётом
@@ -61,13 +66,22 @@ GATE_VERSION = L3.CRITERIA_VERSION        # v3.2
 ALONG_VERSION = L3.CRITERIA_ALONGSIDE     # v3.3
 COLLAPSE_FRAC = 0.5    # срыв: ṁ колеса < 0,5 x ṁ 1D (принято здесь; у сорванных точек 6fe6/2942 — 0,1–27 %, у прочих
 #                        от 94 % (r14 p110): порог в разрыве, и от его выбора в 0,3–0,9 ничего не меняется — тест)
-STATES = ("healthy", "not_healthy", "collapsed", "unfinished")
+STATES = ("healthy", "not_healthy", "collapsed", "unfinished", "invalid")
+INVALID_VERDICTS = ("error", "not_base", "diverged")   # нет записи, история не дошла до основы, NaN: о срыве не говорят
 # Правило решения по сетке medium (принято до счёта medium; решение — medium_compare):
 MEDIUM_RULE = {
     "flow_tol": 0.01, "min_shared": 2,
-    "order": ["merge_invalid — итог merge не пройден (passed не true, проблема колеса или колеса нет): решения нет",
-              "reline_cancelled — на medium π 1D не достигнута здоровой точкой, или достигнута только правее первой "
-              "сорванной (граница срыва левее точки π 1D): колесо — исключить или перепроектировать, как r25",
+    "order": ["merge_invalid — итог merge не пройден (passed не true, проблема колеса или колеса нет; у merge проблема — и "
+              "пакет без части точек, ненулевой код точки или задачи, точка без записи v3.2, итог не последней попытки): "
+              "решения нет",
+              "reline_cancelled — на ветви medium до срыва π 1D не достигнута, и это показано аэродинамически: π 1D "
+              "достигнута здоровой точкой только правее первой сорванной, или следующая за последней здоровой рассчитанная "
+              "точка сорвана (между ними нет недосчитанных, без записи и не установившихся точек): колесо — исключить или "
+              "перепроектировать, как r25",
+              "incomplete — π 1D на ветви не достигнута, но признака срыва ниже π 1D нет: правее последней здоровой точки "
+              "(до первой сорванной или до конца линии) есть недосчитанные, без записи или не установившиеся точки, или "
+              "линия кончилась раньше π 1D без сорванных точек: решения нет, досчитать перечисленные точки (recompute) или "
+              "продлить линию; перепривязка coarse до этого не меняется",
               "not_bracketed — π 1D на ветви до срыва достигнута, но снизу её не охватывает здоровая точка (например, "
               "p100 на medium не здорова): решения нет, досчитать точку левее",
               "confirmed — общих здоровых точек coarse и medium (без интерполяции) не меньше min_shared, у каждой "
@@ -77,17 +91,22 @@ MEDIUM_RULE = {
     "pr_tol": ("flow_tol x ṁ перепривязки coarse / (π 1D x наибольший |dṁ/dπ| ветви coarse на отрезке перепривязки и "
                "соседних): сдвиг π, который при этом наклоне сдвигает ṁ при π 1D на flow_tol (оценка)"),
     "stall_edge": ("граница срыва — первая сорванная точка; здоровые точки правее неё в ветвь не входят (запас — по "
-                   "последней здоровой левее неё); сорванных точек на линии нет — граница не левее последней точки "
-                   "линии, запас — оценка снизу по последней здоровой, решение по перепривязке от этого не меняется"),
+                   "последней здоровой левее неё); сорванных точек на линии нет — граница не левее последней здоровой "
+                   "точки (если правее неё есть неоценённые точки — граница там не определена), запас — оценка снизу по "
+                   "последней здоровой, решение по перепривязке от этого не меняется"),
     "unfinished": ("точка остановлена сроком (stopped_by_time) или established при итерациях меньше потолка без "
                    "останова по потолку — недосчитана: не здорова и не сорвана, в ветвь и границу не входит"),
+    "invalid": ("у точки нет записи: вердикт v3.2 error, not_base (история не дошла до основы) или diverged (NaN), либо "
+                "расход не записан — не здорова и не сорвана, в ветвь и границу не входит (у merge точка error — проблема)"),
     "why": ("8bd7 (coarse -> medium, π 0,75): расход канала при том же давлении −0,01…−0,06 %, π +0,8…+2,2 %. Рабочая "
             "точка при π 1D сдвигается от сетки через сдвиг π x наклон ветви: у r01 наклон |dṁ/dπ| 0,92 (p100–p110) … "
-            "2,69 (p110–p112) кг/с на единицу π, сдвиг π на 2,2 % — это +0,3…+1,0 % расхода (оценка). Поэтому сетки "
+            "2,68 (p110–p112) кг/с на единицу π, сдвиг π на 2,2 % — это +0,3…+1,0 % расхода (оценка). Поэтому сетки "
             "сравниваются в общих точках без интерполяции: ṁ — с допуском 1 % (втрое меньше отклонения перепривязки "
             "r01 от 1D, +3,3 %), π — с допуском pr_tol (у r01 ≈ 2,2 %). Сравнение перепривязанных расходов coarse и "
             "medium не решает: хорда p100–p110 на вогнутой ветви ṁ(π) занижает ṁ coarse на 0,2–0,6 % "
-            "(interp_spread), у medium отрезок другой.")}
+            "(interp_spread), у medium отрезок другой. Отмена перепривязки — самое сильное решение, поэтому только по "
+            "признаку срыва: недосчитанная точка (например, сетка medium крупнее оценки и SU2 упёрся в срок) о срыве не "
+            "говорит.")}
 
 
 def _p(rel: str) -> str:
@@ -163,12 +182,26 @@ def unfinished(pt: dict, iter_cap: int | None) -> str | None:
     return None
 
 
+def invalid(pt: dict) -> str | None:
+    """Почему у точки нет записи (None — запись есть): вердикт версии ворот не записан, error, not_base или diverged, либо
+    расход колеса не записан. Такая точка о срыве не говорит — не collapsed."""
+    v = pt["verdicts"].get(GATE_VERSION)
+    if v is None or v in INVALID_VERDICTS:
+        return f"вердикт {GATE_VERSION} {v!r}"
+    if not _fin(pt.get("m_wheel")):
+        return "расход колеса не записан"
+    return None
+
+
 def classify(pt: dict, m1d: float, collapse_frac: float = COLLAPSE_FRAC, iter_cap: int | None = None) -> str:
-    """unfinished — недосчитана (unfinished()); collapsed — ṁ колеса < collapse_frac x ṁ 1D; healthy — не сорвана и вердикт
-    версии ворот success/established; иначе not_healthy (поток цел, но точка не установилась)."""
+    """unfinished — недосчитана (unfinished()); invalid — нет записи (invalid()); collapsed — ṁ колеса < collapse_frac x
+    ṁ 1D; healthy — не сорвана и вердикт версии ворот success/established; иначе not_healthy (поток цел, но точка не
+    установилась)."""
     if unfinished(pt, iter_cap):
         return "unfinished"
-    if not _fin(pt.get("m_wheel")) or pt["m_wheel"] < collapse_frac * m1d:
+    if invalid(pt):
+        return "invalid"
+    if pt["m_wheel"] < collapse_frac * m1d:
         return "collapsed"
     return "healthy" if pt["verdicts"].get(GATE_VERSION) in HEALTHY else "not_healthy"
 
@@ -275,6 +308,8 @@ def analyze_wheel(st: dict, points: list, collapse_frac: float = COLLAPSE_FRAC, 
         why = unfinished(r, iter_cap)
         if why:
             r["unfinished"] = why
+        elif r["state"] == "invalid":
+            r["invalid"] = invalid(r)
     healthy = [r for r in pts if r["state"] == "healthy"]
     collapsed = [r for r in pts if r["state"] == "collapsed"]
     fc = min(collapsed, key=lambda r: r["pfrac"]) if collapsed else None
@@ -285,21 +320,31 @@ def analyze_wheel(st: dict, points: list, collapse_frac: float = COLLAPSE_FRAC, 
                          "source": f"{CASES}: args.m, meanline.PRs (= args.pr: {abs(pr1d - float(a['pr'])) < 1e-12})"},
            "points": pts, "duplicate_labels": sorted({x for x in labels if labels.count(x) > 1}),
            "counts": {s: sum(1 for r in pts if r["state"] == s) for s in STATES},
-           "unfinished": {r["label"]: r["unfinished"] for r in pts if r.get("unfinished")}}
+           "unfinished": {r["label"]: r["unfinished"] for r in pts if r.get("unfinished")},
+           "invalid": {r["label"]: r["invalid"] for r in pts if r.get("invalid")}}
     keep = ("label", "pfrac", "p_out_Pa", "run", "m_wheel", "pr_tt", "eta_tt", "verdicts")
     out["last_healthy"] = {k: ls[k] for k in keep} if ls else None
     out["first_collapsed"] = {k: fc[k] for k in keep} if fc else None
     out["healthy_above_first_collapse"] = [r["label"] for r in healthy if fc and r["pfrac"] > fc["pfrac"]]
     out["healthy_below_collapse"] = not out["healthy_above_first_collapse"]
+    # точки правее последней здоровой ветви и левее первой сорванной (или до конца линии), которые не оценены: недосчитаны,
+    # без записи или не установились — между последней здоровой и срывом нет аэродинамического признака
+    out["gap_to_edge"] = [r["label"] for r in pts if r["state"] in ("not_healthy", "unfinished", "invalid")
+                          and (ls is None or r["pfrac"] > ls["pfrac"]) and (fc is None or r["pfrac"] < fc["pfrac"])]
     if fc:
         out["stall_edge"] = {"pfrac": [ls["pfrac"] if ls else None, fc["pfrac"]],
                              "p_out_kPa": [round(ls["p_out_Pa"] / 1e3, 1) if ls and _fin(ls["p_out_Pa"]) else None,
                                            round(fc["p_out_Pa"] / 1e3, 1) if _fin(fc["p_out_Pa"]) else None]}
     else:
         out["stall_edge"] = None
-        out["stall_edge_beyond_line"] = {"last_point_pfrac": max((r["pfrac"] for r in pts), default=None),
-                                         "note": ("сорванных точек нет: граница срыва не левее последней точки линии, "
-                                                  "запас — оценка снизу по последней здоровой")}
+        gap = out["gap_to_edge"]
+        out["stall_edge_beyond_line"] = {
+            "last_point_pfrac": max((r["pfrac"] for r in pts), default=None),
+            "last_healthy_pfrac": ls["pfrac"] if ls else None, "not_rated_right_of_last_healthy": gap,
+            "note": (f"сорванных точек нет, но правее последней здоровой {ls['label'] if ls else '—'} точки {', '.join(gap)} "
+                     "не оценены: граница срыва правее последней здоровой не определена, запас — оценка снизу по ней"
+                     if gap else "сорванных точек нет: граница срыва не левее последней точки линии, запас — оценка "
+                                 "снизу по последней здоровой")}
     out["last_success"] = {}
     for ver in (GATE_VERSION, ALONG_VERSION):
         ok = [r for r in pts if r["verdicts"].get(ver) == "success" and r["state"] not in ("collapsed", "unfinished")]
@@ -323,7 +368,8 @@ def analyze_wheel(st: dict, points: list, collapse_frac: float = COLLAPSE_FRAC, 
                               (f"π 1D достигнута только правее первой сорванной {fc['label']}: граница срыва левее точки π 1D"
                                if not out["design_pr_reached_below_collapse"] else
                                "π 1D на ветви до срыва снизу не охвачена здоровой точкой"))
-    # точка 1D на линии SU2 — как l3_line.line_summary (design): π и η при ṁ 1D линейно по расходу на ветви
+    # точка 1D на линии SU2 — по формуле l3_line.line_summary (design) на ветви success + established (у l3_line — только
+    # success): π и η при ṁ 1D линейно по расходу на ветви
     by_m = sorted(branch, key=lambda r: r["m_wheel"])
     pr_d = L3._interp(m1d, [(r["m_wheel"], r["pr_tt"]) for r in by_m])
     eta_d = L3._interp(m1d, [(r["m_wheel"], r["eta_tt"]) for r in by_m if _fin(r.get("eta_tt"))])
@@ -332,8 +378,10 @@ def analyze_wheel(st: dict, points: list, collapse_frac: float = COLLAPSE_FRAC, 
         "pr_vs_1d_pct": ((pr_d / pr1d - 1.0) * 100.0) if pr_d is not None else None,
         "m_range_branch": [by_m[0]["m_wheel"], by_m[-1]["m_wheel"]] if by_m else None,
         "m1d_vs_last_healthy_pct": ((m1d / ls["m_wheel"] - 1.0) * 100.0) if ls else None,
-        "basis": ("как l3_line.line_summary (design): π и η SU2 при ṁ 1D — линейно по расходу между соседними точками "
-                  "здоровой ветви (оценка, интерполяция); ṁ 1D вне расходов ветви — нет")}
+        "basis": ("по формуле l3_line.line_summary (design) на ветви success + established: π и η SU2 при ṁ 1D — линейно "
+                  "по расходу между соседними точками здоровой ветви (оценка, интерполяция); ṁ 1D вне расходов ветви — "
+                  "нет; у l3_line ветвь — только success v3.2, по ней у r01 и r25 значения нет (у r14 оба определения "
+                  "совпадают — checks)")}
     k1d = pr1d / m1d
     th = interp_on_throttle(k1d, branch, barriers)
     out["throttle_1d"] = {"pr_over_m": k1d, "point": th,
@@ -348,14 +396,17 @@ def analyze_wheel(st: dict, points: list, collapse_frac: float = COLLAPSE_FRAC, 
                      "basis": "наибольший расход здоровой ветви (полка запирания, если расход на ней постоянен); оценка"}
                     if m_top else None)
     out["surge_margin_lower_bound"] = {
-        "formula": "(π/ṁ последней здоровой) / (π/ṁ рабочей точки) − 1 — l3_line.line_summary, оценка снизу",
+        "formula": ("(π/ṁ последней здоровой) / (π/ṁ рабочей точки) − 1 — формула l3_line.line_summary, оценка снизу; "
+                    "последняя здоровая — по ветви success + established (у l3_line — по success)"),
         "last_healthy": ls["label"] if ls else None,
         "at_relined": surge_lb(ls, rl["pr_tt"], rl["m_wheel"]) if (ls and rl) else None,
         "at_1d_flow_l3_line": surge_lb(ls, pr_d, m1d) if (ls and pr_d is not None) else None,
         "at_1d_throttle_line": surge_lb(ls, pr1d, m1d) if ls else None,
         "definitions": {"at_relined": "рабочая точка — перепривязанная (ṁ SU2 при π 1D)",
-                        "at_1d_flow_l3_line": ("рабочая точка — точка линии SU2 при ṁ 1D (π SU2 при ṁ 1D), ровно как "
-                                               "l3_line.line_summary; нет, если ṁ 1D вне расходов ветви"),
+                        "at_1d_flow_l3_line": ("рабочая точка — точка линии SU2 при ṁ 1D (π SU2 при ṁ 1D): по формуле "
+                                               "l3_line.line_summary на ветви success + established (у l3_line ветвь — "
+                                               "только success; по ней у r01 и r25 значения нет); нет, если ṁ 1D вне "
+                                               "расходов ветви"),
                         "at_1d_throttle_line": ("запас вдоль дроссельной линии через точку 1D (π и ṁ одномерной модели; "
                                                 "точки на линии SU2 нет — это запас рабочей точки throttle_1d, если "
                                                 "турбина остаётся по 1D)")}}
@@ -374,9 +425,9 @@ def verdict_text(w: str, r: dict) -> dict:
     edge = (f"граница срыва — между {ls['label']} и {fc['label']} ({r['stall_edge']['p_out_kPa'][0]}–"
             f"{r['stall_edge']['p_out_kPa'][1]} кПа)") if ls and fc else "сорванных точек нет"
     at1d = (f"при ṁ 1D {d['m_kg_s']:g} SU2 даёт π {_f(d1s['pr_tt'])} ({d1s['pr_vs_1d_pct']:+.1f} % к 1D), запас по "
-            f"l3_line {sm['at_1d_flow_l3_line'] * 100:+.1f} %" if d1s["inside_line"] else
+            f"формуле l3_line {sm['at_1d_flow_l3_line'] * 100:+.1f} %" if d1s["inside_line"] else
             f"ṁ 1D {d['m_kg_s']:g} вне расходов здоровой ветви ({d1s['m1d_vs_last_healthy_pct']:+.2f} % к последней "
-            f"здоровой {ls['label'] if ls else '—'}): точки 1D на линии SU2 нет, запаса по l3_line нет")
+            f"здоровой {ls['label'] if ls else '—'}): точки 1D на линии SU2 нет, запаса по формуле l3_line нет")
     thr = (f"по дроссельной линии 1D (π/ṁ {r['throttle_1d']['pr_over_m']:.5f}) — ṁ {th['m_wheel']:.2f} кг/с, π "
            f"{th['pr_tt']:.2f}, pfrac {th['pfrac']:.3f}, запас {sm['at_1d_throttle_line'] * 100:.1f} % (оценка)" if th else
            f"дроссельная линия 1D (π/ṁ {r['throttle_1d']['pr_over_m']:.4f}) за линией срыва (π/ṁ последней здоровой "
@@ -435,9 +486,16 @@ def _shared(coarse: dict, medium: dict) -> list:
     return rows
 
 
+def _between(points: list, lo: float | None, hi: float | None, states=("not_healthy", "unfinished", "invalid")) -> list:
+    """Метки точек состояний states строго между pfrac lo и hi (None — без границы)."""
+    return [p["label"] for p in sorted(points or [], key=lambda r: r["pfrac"]) if p.get("state") in states
+            and (lo is None or p["pfrac"] > lo) and (hi is None or p["pfrac"] < hi)]
+
+
 def medium_compare(coarse: dict, medium: dict, rule: dict | None = None) -> dict:
-    """Решение по итогу medium (MEDIUM_RULE, по порядку order): reline_cancelled, not_bracketed, confirmed,
-    reline_to_medium; not_comparable — нет перепривязки на coarse (merge_invalid решает build до вызова)."""
+    """Решение по итогу medium (MEDIUM_RULE, по порядку order): reline_cancelled (только по признаку срыва), incomplete,
+    not_bracketed, confirmed, reline_to_medium; not_comparable — нет перепривязки на coarse (merge_invalid решает build до
+    вызова)."""
     g = dict(MEDIUM_RULE, **(rule or {}))
     rc, rm = coarse.get("relined"), medium.get("relined")
     if not rc:
@@ -446,20 +504,38 @@ def medium_compare(coarse: dict, medium: dict, rule: dict | None = None) -> dict
     edge = {"stall_edge_medium": medium.get("stall_edge"),
             "first_collapsed_medium": {"label": fc["label"], "pfrac": fc["pfrac"]} if fc else None,
             "healthy_above_first_collapse": medium.get("healthy_above_first_collapse") or [],
-            "unfinished_medium": medium.get("unfinished") or {}}
+            "unfinished_medium": medium.get("unfinished") or {}, "invalid_medium": medium.get("invalid") or {},
+            "gap_to_edge_medium": medium.get("gap_to_edge") or []}
     if not fc:
         edge["stall_edge_beyond_line"] = medium.get("stall_edge_beyond_line")
-    if not medium.get("design_pr_reached"):
-        return dict(edge, decision="reline_cancelled", why="на medium π 1D не достигнута здоровой точкой",
-                    healthy_pr_max_medium=medium.get("healthy_pr_max"))
+    ls = medium.get("last_healthy")
+    pr1d = (coarse.get("design_1d") or {}).get("pr_tt")
     if not medium.get("design_pr_reached_below_collapse"):
-        return dict(edge, decision="reline_cancelled",
-                    why=(f"граница срыва на medium левее точки π 1D: π 1D достигнута только правее первой сорванной "
-                         f"{fc['label']} (pfrac {fc['pfrac']}); на ветви до срыва наибольшая π "
-                         f"{_f(medium.get('branch_pr_max'))}"),
-                    branch_pr_max_medium=medium.get("branch_pr_max"))
+        bpm = dict(branch_pr_max_medium=medium.get("branch_pr_max"), healthy_pr_max_medium=medium.get("healthy_pr_max"))
+        if medium.get("design_pr_reached"):          # здоровая точка с π >= π 1D есть, но только правее первой сорванной
+            return dict(edge, **bpm, decision="reline_cancelled",
+                        why=(f"граница срыва на medium левее точки π 1D: π 1D достигнута только правее первой сорванной "
+                             f"{fc['label']} (pfrac {fc['pfrac']}); на ветви до срыва наибольшая π "
+                             f"{_f(medium.get('branch_pr_max'))}"))
+        gap = edge["gap_to_edge_medium"]
+        if fc and not gap:                          # следующая за последней здоровой рассчитанная точка сорвана
+            return dict(edge, **bpm, decision="reline_cancelled",
+                        why=("граница срыва на medium левее точки π 1D: " +
+                             (f"последняя здоровая {ls['label']} (π {_f(ls['pr_tt'])} < π 1D {_f(pr1d)}), следующая "
+                              f"рассчитанная точка {fc['label']} сорвана" if ls else
+                              f"сорвана уже первая рассчитанная точка {fc['label']}, здоровых левее нет")))
+        return dict(edge, **bpm, decision="incomplete", recompute=gap, extend_right=not gap and not fc,
+                    why=((f"π 1D на medium здоровой точкой не достигнута, но признака срыва ниже π 1D нет: правее "
+                          f"последней здоровой {ls['label'] if ls else '—'} " +
+                          (f"до первой сорванной {fc['label']} " if fc else "") +
+                          f"точки {', '.join(gap)} не оценены (недосчитаны, без записи или не установились) — "
+                          "досчитать их; перепривязка coarse не меняется") if gap else
+                         ("π 1D правее последней точки линии medium, сорванных точек нет — продлить линию вправо; "
+                          "перепривязка coarse не меняется")))
     if not rm:
-        return dict(edge, decision="not_bracketed",
+        lo_branch = min((p["pfrac"] for p in medium.get("points") or [] if p.get("state") == "healthy"
+                         and (not fc or p["pfrac"] < fc["pfrac"])), default=None)
+        return dict(edge, decision="not_bracketed", recompute=_between(medium.get("points"), None, lo_branch),
                     why="π 1D на ветви medium до срыва достигнута, но снизу не охвачена здоровой точкой: досчитать точку левее")
     rows = _shared(coarse, medium)
     s = (rc.get("interp_spread") or {}).get("dm_dpr_abs_max")
@@ -476,6 +552,8 @@ def medium_compare(coarse: dict, medium: dict, rule: dict | None = None) -> dict
                coarse_interp_band=[(rc.get("interp_spread") or {}).get("m_min"), (rc.get("interp_spread") or {}).get("m_max")],
                eta_relined_coarse=rc["eta_tt"], eta_relined_medium=rm["eta_tt"],
                sm_at_relined_medium=(medium.get("surge_margin_lower_bound") or {}).get("at_relined"))
+    seg = [next(p["pfrac"] for p in medium["points"] if p["label"] == x) for x in rm["between"]]
+    out["relined_segment_not_rated"] = _between(medium.get("points"), min(seg), max(seg))
     out["decision"] = "confirmed" if (enough and ok_m and ok_pr) else "reline_to_medium"
     out["why"] = ("общие точки coarse и medium совпали в допуске: линия coarse подтверждена; рабочая точка — по medium"
                   if out["decision"] == "confirmed" else
@@ -568,7 +646,8 @@ def build(medium_doc: dict | None = None) -> dict:
                 r["medium_decision"] = {"decision": "merge_invalid", "why": bad}
                 continue
             rm = analyze_wheel(st, medium_points(mw_doc), iter_cap=cap)
-            r["medium"] = {k: rm.get(k) for k in ("points", "counts", "unfinished", "last_healthy", "first_collapsed",
+            r["medium"] = {k: rm.get(k) for k in ("points", "counts", "unfinished", "invalid", "gap_to_edge",
+                                                  "last_healthy", "first_collapsed",
                                                   "healthy_above_first_collapse", "stall_edge", "stall_edge_beyond_line",
                                                   "last_success", "healthy_pr_max", "branch_pr_max", "design_pr_reached",
                                                   "design_pr_reached_below_collapse", "relined", "relined_missing",
@@ -585,17 +664,23 @@ def build(medium_doc: dict | None = None) -> dict:
                   "по колесу; ṁ колеса — как l3_line.point_record; π и η — SU2 (полные параметры); интерполяция — оценка"),
         "date": DATE,
         "inputs": {rel: sha256(rel) for rel in (PROBE2, MIDGRID, CASES, FLOW_BOUND, MIDPOINTS_JOBS, SETUP)},
-        "rules": {"healthy": (f"вердикт {GATE_VERSION} в {list(HEALTHY)}, не сорвана, не недосчитана и левее первой сорванной "
-                              f"точки (ветвь); {ALONG_VERSION} — рядом, справочно"),
+        "rules": {"healthy": (f"вердикт {GATE_VERSION} в {list(HEALTHY)}, не сорвана, не недосчитана, с записью и левее "
+                              f"первой сорванной точки (ветвь); {ALONG_VERSION} — рядом, справочно"),
                   "collapse": f"ṁ колеса < {COLLAPSE_FRAC} x ṁ 1D",
                   "unfinished": MEDIUM_RULE["unfinished"] + f" (потолок {cap})",
+                  "invalid": MEDIUM_RULE["invalid"] + f" (вердикты {list(INVALID_VERDICTS)})",
+                  "gap_to_edge": ("не оценённые точки (не установились, недосчитаны, без записи) правее последней здоровой "
+                                  "ветви и левее первой сорванной (или до конца линии)"),
                   "relined": ("π 1D -> ṁ, η, pfrac линейно по π между соседними точками ветви; через сорванную точку и "
                               "без экстраполяции; interp_spread — хорда против парабол через соседнюю точку"),
-                  "design_1d_on_su2_line": "как l3_line.line_summary design: π и η при ṁ 1D линейно по расходу на ветви",
+                  "design_1d_on_su2_line": ("по формуле l3_line.line_summary design на ветви success + established "
+                                            "(у l3_line ветвь — только success; по ней у r01 и r25 значения нет): π и η "
+                                            "при ṁ 1D линейно по расходу на ветви"),
                   "throttle_1d": "пересечение ветви с π/ṁ = π_1D/ṁ_1D — рабочая точка, если турбина остаётся по 1D",
                   "design_pr_reached": "наибольшая π здоровых точек >= π 1D (meanline.PRs); _below_collapse — на ветви",
-                  "surge_margin_lower_bound": ("l3_line.line_summary: (π_ls/ṁ_ls)/(π_d/ṁ_d) − 1; at_1d_flow_l3_line — "
-                                               "определение l3_line (d — точка SU2 при ṁ 1D), at_1d_throttle_line — d — "
+                  "surge_margin_lower_bound": ("формула l3_line.line_summary: (π_ls/ṁ_ls)/(π_d/ṁ_d) − 1, ls и d — на "
+                                               "ветви success + established (у l3_line — только success); "
+                                               "at_1d_flow_l3_line — d — точка SU2 при ṁ 1D, at_1d_throttle_line — d — "
                                                "точка 1D (π и ṁ одномерной модели), at_relined — d — перепривязанная"),
                   "medium": MEDIUM_RULE,
                   "v33_note": ("v3.3 у точек 6fe6 не пересчитана (истории не в репозитории; l3_v3_probe2_flags.json — "

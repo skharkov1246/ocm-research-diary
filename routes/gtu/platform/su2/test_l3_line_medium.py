@@ -2,10 +2,15 @@
 impeller.py и bl_build.py — ровно как у l3_line.py, на medium — те же, кроме уровня, основы и слоя grid_medium (как сетка
 medium 8bd7, та же толщина); точка — l3_line.cmd_point под level_patch с записью уровня и сетки; пакет — l3_line.cmd_pack,
 подпроцессы которого — этот файл (и путь возвращается при сбое); merge — проблемы при разных сетках, не том уровне, sha256
-и повторе точек. Пакеты и точки в тестах придуманы (FIXTURE); задания колёс и постановка — настоящие файлы ветки."""
+и повторе точек, при пакете без части точек, ненулевом коде точки, точке без записи v3.2 или расхода, итоге задачи не той
+попытки или не с кодом 0; с --jobs — sha256 и постановка из снимка задания (а не файлы на момент merge), ожидаемые пакеты
+и точки. Пакеты и точки в тестах придуманы (FIXTURE); задания колёс и постановка — настоящие файлы ветки."""
 import argparse
+import hashlib
 import json
 import os
+import shutil
+import subprocess
 import sys
 
 import pytest
@@ -186,3 +191,99 @@ def test_cmd_merge_two_machines_and_lost_attempt(tmp_path, monkeypatch):
     w = doc["wheels"]["r01_j131_c1"]
     assert [p["label"] for p in w["points"]] == ["p100", "p110"] and len(w["packs"]) == 2
     assert w["mesh_md5"] == "FIXTURE-md5" and w["line"]["success"] == 2
+
+
+def test_merge_pack_point_and_done_problems(st):
+    """Проблемы merge (FIXTURE): пакет с pfracs 1,05 и 1,13, у p105 код 1 и записана только p113; точка без записи v3.2
+    или расхода; итог задачи (_DONE.json) — код 143, попытка 1 при последней попытке прогона 2, статус lost, нет итога при
+    обязательном; нет ожидаемой точки и лишняя точка."""
+    pk = dict(_pack("m1"), pfracs=[1.05, 1.13], exits={"p105": 1, "p113": 0}, points_written=1)
+    probs, _ = LM.merge_stage("r01_j131_c1", [pk], [_point("p113", 1.13)], st, None, "S", "C")
+    assert any("записано точек 1 из 2" in p for p in probs) and any("ненулевые коды точек {'p105': 1}" in p for p in probs)
+    for bad in (dict(_point("p105", 1.05), verdict_v32="error", m_wheel=None), dict(_point("p105", 1.05), m_wheel=None),
+                dict(_point("p105", 1.05), verdict_v32=None)):
+        probs, _ = LM.merge_stage("r01_j131_c1", [_pack("m1")], [bad, _point("p113", 1.13)], st, None, "S", "C")
+        assert any("без записи v3.2 или расхода ['p105']" in p for p in probs), probs
+    ok = dict(_pack("m1"), job="su2-medstall-r01-m1", done={"attempt": 2, "phase": "done", "exit_code": 0},
+              run_attempts=2, run_status="ok", require_done=True)
+    probs, _ = LM.merge_stage("r01_j131_c1", [ok], [_point("p113", 1.13)], st, None, "S", "C")
+    assert probs == []
+    cases = {"код 143": dict(ok, done={"attempt": 2, "phase": "done", "exit_code": 143}),
+             "итог попытки 1": dict(ok, done={"attempt": 1, "phase": "done", "exit_code": 0}),
+             "статус в итоге прогона 'lost'": dict(ok, run_status="lost"),
+             "нет _DONE.json": dict(ok, done=None)}
+    for what, p in cases.items():
+        probs, _ = LM.merge_stage("r01_j131_c1", [p], [_point("p113", 1.13)], st, None, "S", "C")
+        assert any(what in x for x in probs), (what, probs)
+    probs, _ = LM.merge_stage("r01_j131_c1", [_pack("m1")], [_point("p113", 1.13), _point("p120", 1.2)], st, None, "S",
+                              "C", expected_labels=["p105", "p113"])
+    assert any("нет точек ['p105']" in p for p in probs) and any("вне задания ['p120']" in p for p in probs)
+
+
+SNAP = "a6fd3585a08623c7da382735188e4970a5dd0873"        # снимок плотной сетки 2942: su2_v3_verdict.json тогда был другим
+SETUP_REL, CASES_REL = "routes/gtu/platform/su2/su2_v3_verdict.json", "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json"
+
+
+def test_cmd_merge_with_jobs_pinned_snapshot_and_attempts(tmp_path, monkeypatch):
+    """merge --jobs (файл задач FIXTURE со снимком a6fd3585, где sha256 постановки — не нынешний): пакеты считали на
+    постановке снимка — проблем нет, постановка прочитана из снимка (git show); тот же прогон без --jobs — проблема sha256
+    (сверка с файлом на момент merge). collect без --attempt (в папке задачи итог попытки 1 с кодом 143 при последней
+    попытке 2) — проблема; пакет без точки p105 с кодом 1 — проблема; задачи m2 нет — проблема."""
+    old = subprocess.run(["git", "-C", LM.REPO, "show", f"{SNAP}:{SETUP_REL}"], capture_output=True)
+    if old.returncode:
+        pytest.skip("снимка a6fd3585 нет в истории")
+    setup_old, cases_sha = hashlib.sha256(old.stdout).hexdigest(), L3.sha256(CASES)
+    assert setup_old != L3.sha256(L3.VERDICT)
+    jobs = {"input": {"source_commit": SNAP, "setup": SETUP_REL, "cases": CASES_REL,
+                      "code_sha256": {SETUP_REL: setup_old, CASES_REL: cases_sha},
+                      "points": [{"stage": "r01_j131_c1", "label": lb, "pfrac": pf, "job": "su2-medstall-r01-m1",
+                                  "out_dir": "r01_j131_c1_m1"} for lb, pf in (("p105", 1.05), ("p113", 1.13))]}}
+    jf = tmp_path / "jobs_FIXTURE.json"
+    jf.write_text(json.dumps(jobs))
+    run = tmp_path / "runs" / "FIXTURE-run"
+    job = run / "su2-medstall-r01-m1"
+    d = job / "r01_j131_c1_m1"
+
+    def write(points=(("p105", 1.05), ("p113", 1.13)), exits=None, done=(2, 0), attempts=2):
+        shutil.rmtree(run, ignore_errors=True)
+        d.mkdir(parents=True)
+        (d / "l3_pack_summary.json").write_text(json.dumps(
+            {"stage": "r01_j131_c1", "pfracs": [1.05, 1.13], "np": 30, "setup_sha256": setup_old, "cases_sha256": cases_sha,
+             "exits": exits or {lb: 0 for lb, _ in points},
+             "mesh_info": {"md5": "FIXTURE-md5", "NPOIN": 700000, "level": "medium", "seconds": 1.0}}))
+        for lb, pf in points:
+            (d / lb).mkdir()
+            (d / lb / "l3_point.json").write_text(json.dumps(dict(_point(lb, pf), stage="r01_j131_c1")))
+        (job / "_DONE.json").write_text(json.dumps({"run_id": "FIXTURE-run", "job": "su2-medstall-r01-m1",
+                                                    "attempt": done[0], "phase": "done", "exit_code": done[1]}))
+        (run / "summary.json").write_text(json.dumps({"run_id": "FIXTURE-run", "results": {
+            "su2-medstall-r01-m1": {"status": "ok", "attempts": attempts}}}))
+
+    def merge(*extra):
+        out = tmp_path / "merge_FIXTURE.json"
+        rc = LM.main(["merge", "--in", str(run), "--out", str(out)] + list(extra))
+        return rc, json.loads(out.read_text())
+    monkeypatch.chdir(tmp_path)
+    write()
+    rc, doc = merge("--jobs", str(jf))
+    assert rc == 0 and doc["passed"] and doc["problems"] == [] and doc["expected"] == ["r01_j131_c1"]
+    assert doc["setup_sha256"] == setup_old and doc["pinned"]["setup_from"].startswith("git show")
+    assert doc["pinned"]["cases_from"] == "ветка" and doc["setup"] == SETUP_REL
+    rc, doc = merge("--cases", CASES, "--setup", L3.VERDICT)          # без --jobs: сверка с файлом на момент merge
+    assert rc == 1 and any("sha256 постановки" in p for p in doc["problems"])
+    write(done=(1, 143))                                              # collect без --attempt: первая попытка поверх
+    rc, doc = merge("--jobs", str(jf))
+    assert rc == 1 and any("итог попытки 1" in p for p in doc["problems"]) and any("код 143" in p for p in doc["problems"])
+    write(points=(("p113", 1.13),), exits={"p105": 1, "p113": 0})
+    rc, doc = merge("--jobs", str(jf))
+    assert rc == 1 and any("нет точек ['p105']" in p for p in doc["problems"])
+    assert any("записано точек 1 из 2" in p for p in doc["problems"]) and any("'p105': 1" in p for p in doc["problems"])
+    rc, doc = merge("--cases", CASES, "--setup", L3.VERDICT)          # и без --jobs пакет без точки — проблема
+    assert rc == 1 and any("записано точек 1 из 2" in p for p in doc["problems"])
+    jobs["input"]["points"].append({"stage": "r01_j131_c1", "label": "p100", "pfrac": 1.0, "job": "su2-medstall-r01-m2",
+                                    "out_dir": "r01_j131_c1_m2"})
+    jf.write_text(json.dumps(jobs))
+    write()
+    rc, doc = merge("--jobs", str(jf))
+    assert rc == 1 and any("нет пакета su2-medstall-r01-m2/r01_j131_c1_m2" in p for p in doc["problems"])
+

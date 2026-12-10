@@ -91,7 +91,9 @@ LINES = {
 }
 R14_MAX_USD = 15.0          # r14 — только если его ожидаемая цена (с потерями спота, до потолка) меньше (задача 10.12;
 #                             «стоит» — ожидаемый расход денег; верхняя граница одной попытки r14 выше и записана рядом)
-TOTAL_MAX_USD = 60.0        # верхняя граница пакета на одну попытку каждой задачи — меньше (все повторы — записаны рядом)
+TOTAL_MAX_USD = 60.0        # верхняя граница пакета на одну попытку каждой задачи — меньше (все повторы — записаны рядом);
+#                             при запуске — потолок раннера --ceiling = итого журнала (runner.py status) + TOTAL_MAX_USD:
+#                             повторы после потерь спота тоже не выходят за 60 долл. сверх уже потраченного
 QUOTA_VCPU = 384            # одна волна: машин <= 384 / 64 = 6
 VCPU = 64
 PROCS_MAX = MJ3.MAX_PROCS   # 61 процесс SU2 на c7a.16xlarge (3 ядра — система и агрегаты)
@@ -102,6 +104,7 @@ LEDGER_WINDOW = ("2026-12-04", "2026-12-10T00:00:00")   # журнал ранн�
 C_SIZING_K = 1.3            # срок: наибольший замер C x 1,3 (как C_SIZING make_jobs_su2_v3: верх замера x ~1,3)
 MIN_NODES_K = 2.0           # проверка на машине: узлов сетки >= 2 x узлов coarse (иначе построен не medium)
 JOB_PREFIX = "su2-medstall"
+PLAN_DERIVED = (("r14_decision", "runner_plan_forecast_usd"),)   # дописывается после runner.py plan, --check не сравнивает
 MIDGRID_COMMIT = "a6fd3585a08623c7da382735188e4970a5dd0873"
 
 
@@ -362,6 +365,12 @@ def command(p: dict, files: dict) -> str:
     return "\n".join(head + verify + ['test "$rc" = 0'])
 
 
+def ceiling_command() -> str:
+    """Строка оболочки: CEIL = «итого» runner.py status (журнал, без AWS) + TOTAL_MAX_USD."""
+    return (f"CEIL=$(python3 {RUNNER} status | python3 -c 'import re, sys; print(round(float(re.search(r\"^итого "
+            f"([0-9.]+) из\", sys.stdin.read(), re.M).group(1)) + {TOTAL_MAX_USD:g}, 2))')")
+
+
 def plan_args(pr: dict) -> list:
     zones = ",".join(f"{z}={v}" for z, v in pr["zones"].items())
     return ["plan", REL_OUT, "--regions", REGION, "--retries", str(RETRIES), "--max-parallel", str(QUOTA_VCPU // VCPU),
@@ -380,6 +389,9 @@ def r14_decision(r01: list, r14: list, pr: dict) -> dict:
             "cost_metric": "usd_with_spot_losses",
             "upper_bound_one_attempt_usd": c14["upper_bound_usd"],
             "upper_bound_one_attempt_lt_max": c14["upper_bound_usd"] < R14_MAX_USD,
+            "runner_plan_forecast_note": ("runner_plan_forecast_usd — сумма «новая» строк [бюджет] runner.py plan по "
+                                          "задачам r14 (одна попытка при MaxPrice раннера по допущению цен зон); "
+                                          "дописывается после plan, в --check не сравнивается (как plan_check)"),
             "rule": (f"цена r14 — ожидаемая с потерями спота (верхняя оценка частоты потерь, {RETRIES} повтора, все точки до "
                      f"потолка) < {R14_MAX_USD:g} долл.: «стоит» в задаче — ожидаемый расход денег; по верхней границе "
                      f"одной попытки ({c14['upper_bound_usd']:g} долл.) r14 не прошёл бы; машин всего <= "
@@ -419,10 +431,11 @@ def build() -> dict:
         raise SystemExit(f"линия r01 не охватывает перепривязанную точку и границу срыва: {cover}")
     jobs = [{"name": p["job"], "max_min": p["max_min"], "command": command(p, files)}
             for p in sorted(packs, key=lambda x: -x["max_min"])]
+    # без collect: run --live сам кладёт последнюю попытку каждой задачи в runs/<run_id>/<задача> (а прерванные — в
+    # runs/<run_id>/_lost/a<N>/<задача>); collect без --attempt положил бы туда первую попытку поверх последней
     merge_cmds = [
-        *(f"python3 {RUNNER} collect --run-id <run_id> --job {j['name']}" for j in jobs),
-        f"python3 {SU2R}/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --cases {CASES} --setup "
-        f"{SETUP} --expect {','.join(sorted({p['stage'] for p in packs}))} "
+        f"python3 {SU2R}/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --jobs {REL_OUT} "
+        f"--expect {','.join(sorted({p['stage'] for p in packs}))} "
         "--out routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json",
         "python3 routes/gtu/funnel/su2_reline.py --medium routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json "
         "--out routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3_medium_<run_id>.json"]
@@ -466,15 +479,30 @@ def build() -> dict:
         "plan_command": "python3 " + " ".join([RUNNER] + [shlex.quote(x) for x in plan_args(pr)]),
         "rights_check_command": (f"python3 {RUNNER} run {REL_OUT} --dryrun --regions {REGION} --retries {RETRIES} "
                                  f"--max-parallel {QUOTA_VCPU // VCPU} --max-job-min 720 --branch {BRANCH}"),
-        "run_command": (f"python3 {RUNNER} run {REL_OUT} --live --regions {REGION} --retries {RETRIES} --max-parallel "
-                        f"{QUOTA_VCPU // VCPU} --max-job-min 720 --branch {BRANCH}  # только по решению владельца"),
+        "ceiling": {"envelope_usd": TOTAL_MAX_USD, "command": ceiling_command(),
+                    "rule": (f"потолок раннера --ceiling = «итого» runner.py status (израсходовано + в работе по журналу, без "
+                             f"AWS) + {TOTAL_MAX_USD:g} долл.: раннер не запустит ни первую попытку, ни повтор после потери "
+                             f"спота, если израсходованное, в работе и новая машина (по MaxPrice x сторож) выйдут за "
+                             f"{TOTAL_MAX_USD:g} долл. сверх журнала на момент запуска; машины других прогонов, запущенные "
+                             "за это время, тоже входят в «в работе» — потолок от этого только строже (повтор откажет, "
+                             "а не перерасходует)")},
+        "run_command": (f"{ceiling_command()} && python3 {RUNNER} run {REL_OUT} --live --regions {REGION} --retries "
+                        f"{RETRIES} --max-parallel {QUOTA_VCPU // VCPU} --max-job-min 720 --branch {BRANCH} "
+                        '--ceiling "$CEIL"  # только по решению владельца'),
         "merge": {"commands": merge_cmds, "chain": " && ".join(merge_cmds),
-                  "note": ("команды — по порядку, до первого ненулевого кода (chain — та же цепочка через &&): collect "
-                           "кладёт задачу в runs/<run_id>/<задача> (повтор после прерывания — --attempt N); merge сводит "
-                           "пакеты колеса с разных машин (одна сетка по md5, уровень medium у пакетов и точек, sha256 "
-                           "постановки и заданий; _lost/ пропускается; недосчитанные точки — unfinished) и возвращает 1 "
-                           "при проблемах; su2_reline.py --medium — решение medium_decision по MEDIUM_RULE, при merge с "
-                           "проблемами — merge_invalid и код 1")},
+                  "note": ("команды — по порядку, до первого ненулевого кода (chain — та же цепочка через &&). collect "
+                           "не нужен: run --live кладёт последнюю попытку каждой задачи в runs/<run_id>/<задача>, "
+                           "прерванные — в _lost/a<N>/; collect без --attempt положил бы первую попытку поверх последней. "
+                           "Если папка задачи пропала — collect --run-id <run_id> --job <задача> --attempt N (N — "
+                           "results[<задача>].attempts в runs/<run_id>/summary.json) --out <новая папка>/<задача>, "
+                           "summary.json — туда же, и merge --in <новая папка>. merge --jobs: sha256 постановки и заданий — "
+                           "закреплённые в задании (input.code_sha256; содержимое — из снимка, если файл с тех пор "
+                           "менялся), ожидаемые пакеты и точки — из задания; проблема — пакет или точка не записаны, "
+                           "сетки разные, уровень не medium, ненулевой код точки, точка без записи v3.2 или расхода, "
+                           "_DONE.json задачи не код 0 / не последняя попытка прогона / статус не ok; _lost/ "
+                           "пропускается; недосчитанные точки — unfinished (не проблема); код 1 при проблемах. "
+                           "su2_reline.py --medium — решение medium_decision по MEDIUM_RULE, при merge с проблемами — "
+                           "merge_invalid и код 1")},
     }
     return doc
 
@@ -489,9 +517,14 @@ def plan_check(pr: dict) -> dict:
     fc = [float(x) for ln in keep for x in re.findall(r"прогноз пакета ([0-9.]+)", ln)]
     mp = [float(x) for ln in keep for x in re.findall(r"MaxPrice ([0-9.]+)/ч", ln)]
     waves = [ln for ln in keep if ln.startswith("[план] волна")]
+    new = {m.group(1): float(m.group(2)) for ln in keep
+           for m in [re.match(r"\[бюджет\] (\S+) на .*?новая ([0-9.]+)", ln)] if m}
+    by_stage = {short: round(sum(v for k, v in new.items() if k.startswith(f"{JOB_PREFIX}-{short}-")), 2)
+                for short in (x["short"] for x in LINES.values())}
     return {"command": "python3 " + " ".join([RUNNER] + [shlex.quote(x) for x in plan_args(pr)]),
             "exit_code": r.returncode, "machines": sum(1 for ln in keep if ln.startswith("[задача]")),
             "waves": waves, "forecast_usd": fc[0] if fc else None, "max_price_usd_h": max(mp) if mp else None,
+            "new_usd_by_job": new, "new_usd_by_wheel": by_stage,
             "lines": keep, "stderr": r.stderr.strip()[-2000:]}
 
 
@@ -509,6 +542,8 @@ def main(argv=None) -> int:
         ok = os.path.isfile(OUT)
         have = json.load(open(OUT, encoding="utf-8")) if ok else {}
         pc = have.pop("plan_check", None) or {}
+        for blk, key in PLAN_DERIVED:
+            (have.get(blk) or {}).pop(key, None)
         same = ok and dumps(have) == dumps(doc)
         plan_ok = pc.get("exit_code") == 0 and pc.get("command") == doc["plan_command"]
         print(("✓ совпадает" if same else "✗ файл задач устарел") + ("; plan код 0" if plan_ok else "; ✗ plan не записан с кодом 0"))
@@ -517,6 +552,8 @@ def main(argv=None) -> int:
         f.write(dumps(doc))
     if not a.no_plan:
         doc["plan_check"] = plan_check(doc["estimate"]["prices"])
+        if doc["r14_decision"]["include"]:
+            doc["r14_decision"]["runner_plan_forecast_usd"] = doc["plan_check"]["new_usd_by_wheel"].get("r14")
         with open(OUT, "w", encoding="utf-8") as f:
             f.write(dumps(doc))
     e = doc["estimate"]

@@ -2,8 +2,9 @@
 метки, машины (процессы <= 61, одна волна в квоте 384 vCPU), правило включения r14 (< 15 долл. ожидаемо с потерями) и
 верхняя граница пакета (< 60 долл.), пины sha256 по всей цепочке импорта, физика — как у плотной сетки 2942 (файлы и
 l3_setup), строки снимка в сборке контейнера, проверка итога на машине (корректный Python, уровень medium, v3.2 и рядом v3.3),
-срок и сторож не меньше оценки, охват перепривязанной точки и границы срыва; записанный файл задач — совпадает со сборкой и
-runner.py plan записан с кодом 0. Коммит снимка в сборочных тестах — FIXTURE; задания, журнал раннера, вердикт, замеры и
+срок и сторож не меньше оценки, срок SU2 — пересчётом формулы (с членом запусков x3), охват перепривязанной точки и границы
+срыва, потолок раннера (итого журнала + 60 долл., строка CEIL исполняется без AWS), цепочка сведения без collect (merge
+--jobs); записанный файл задач — совпадает со сборкой, runner.py plan записан с кодом 0, прогноз раннера по r14 — рядом. Коммит снимка в сборочных тестах — FIXTURE; задания, журнал раннера, вердикт, замеры и
 итог перепривязки — настоящие файлы ветки."""
 import ast
 import copy
@@ -56,6 +57,9 @@ def test_machines_one_wave_and_budget(doc):
     assert e["usd_expected"][0] <= e["usd_expected"][1] <= e["usd_with_spot_losses"] + 1e-9
     assert doc["estimate"]["prices"]["max_price_region"] >= doc["estimate"]["prices"]["spot_max"] * 1.2
     assert "--regions eu-north-1" in doc["run_command"] and "--retries 3" in doc["run_command"]
+    # потолок раннера: итого журнала + 60 долл. — повторы тоже не выходят за 60 долл. сверх журнала
+    assert doc["run_command"].startswith(G.ceiling_command() + " && ") and '--ceiling "$CEIL"' in doc["run_command"]
+    assert doc["ceiling"]["envelope_usd"] == G.TOTAL_MAX_USD == 60.0 and doc["ceiling"]["command"] == G.ceiling_command()
     assert "--vcpu-quota-per-region eu-north-1=384" in doc["plan_command"]
     assert "--branch claude/lucid-allen-yvps5d" in doc["plan_command"]
 
@@ -207,6 +211,32 @@ def test_verify_block_on_fixture_outputs(doc, tmp_path):
     assert r.returncode == 0 and "stopped_by_time True" in r.stdout and "estimate" in r.stdout
 
 
+def test_ceiling_command_offline():
+    """Строка CEIL исполняется без AWS (runner.py status читает журнал) и даёт «итого» журнала + 60 долл."""
+    import subprocess
+    r = subprocess.run(["bash", "-c", G.ceiling_command() + ' && echo "$CEIL"'], capture_output=True, text=True,
+                       cwd=G.ROOT, timeout=120)
+    st = subprocess.run([sys.executable, G._p(G.RUNNER), "status"], capture_output=True, text=True, cwd=G.ROOT, timeout=120)
+    total = float(re.search(r"^итого ([0-9.]+) из", st.stdout, re.M).group(1))
+    assert r.returncode == 0 and float(r.stdout.strip()) == pytest.approx(total + 60.0, abs=0.05)
+
+
+def test_time_limit_formula(doc):
+    """Срок SU2 = потолок x C_sizing x узлы (верх) / np + запуски x (a + b x узлы) x LAUNCH_K_MEDIUM + 300 с, вверх до минуты
+    — пересчёт по записанной модели времени, отдельно от генератора; член запусков с множителем x3 в сроке есть."""
+    tm = doc["time_model"]
+    cap = int(L3.load_setup(G._p(G.SETUP))["iter_cap"])
+    a, b = G.MJ3.LAUNCH_S
+    assert G.MJM.LAUNCH_K_MEDIUM == 3
+    for pk in doc["packs"]:
+        n_hi = pk["nodes_coarse"] * tm["ratio_hi"]
+        launch = tm["launches_max"] * (a + b * n_hi) * G.MJM.LAUNCH_K_MEDIUM
+        lim = cap * tm["C_sizing_us"] * 1e-6 * n_hi / pk["np"] + launch + 300
+        assert pk["time_limit_s"] == int(-(-lim // 60) * 60), pk["job"]
+        assert pk["time_limit_s"] >= cap * tm["C_sizing_us"] * 1e-6 * n_hi / pk["np"] + launch + 300
+        assert launch > 600                       # без множителя запусков срок был бы короче больше чем на минуту
+
+
 def test_time_limits_not_below_estimate(doc):
     for pk in doc["packs"]:
         assert pk["time_limit_s"] >= pk["run_min_expected"][1] * 60
@@ -226,14 +256,15 @@ def test_coverage_of_relined_point_and_stall_edge(doc):
 
 
 def test_merge_commands_chain(doc):
+    """Цепочка без collect (run --live сам кладёт последнюю попытку; collect без --attempt положил бы первую поверх):
+    merge --jobs по файлу задач (снимок, ожидаемые пакеты и точки, _DONE.json), затем su2_reline.py --medium."""
     cmds = doc["merge"]["commands"]
-    collects = [c for c in cmds if " collect " in c]
-    assert sorted(c.split("--job ")[1] for c in collects) == sorted(j["name"] for j in doc["jobs"])
-    assert all("--run-id <run_id>" in c for c in collects)
-    cmds = cmds[len(collects) - 1:]
-    assert "l3_line_medium.py merge" in cmds[1] and "--expect" in cmds[1]
-    assert "su2_reline.py --medium" in cmds[2] and "--out" in cmds[2]
+    assert len(cmds) == 2 and not any(" collect " in c for c in cmds)
+    assert "l3_line_medium.py merge" in cmds[0] and f"--jobs {G.REL_OUT}" in cmds[0] and "--expect" in cmds[0]
+    assert "runs/<run_id>" in cmds[0] and "--setup" not in cmds[0]
+    assert "su2_reline.py --medium" in cmds[1] and "--out" in cmds[1]
     assert doc["merge"]["chain"] == " && ".join(doc["merge"]["commands"])
+    assert "--attempt N" in doc["merge"]["note"] and "summary.json" in doc["merge"]["note"]
 
 
 def test_committed_jobs_file():
@@ -244,6 +275,11 @@ def test_committed_jobs_file():
     pc = have["plan_check"]
     assert pc["exit_code"] == 0 and pc["machines"] == have["estimate"]["machines"] == len(have["jobs"])
     assert len(pc["waves"]) == 1 and pc["command"] == have["plan_command"]
+    # прогноз раннера по r14 (сумма «новая» строк [бюджет]) записан рядом с двумя другими мерами цены r14
+    if have["r14_decision"]["include"]:
+        r14 = [v for k, v in pc["new_usd_by_job"].items() if "-r14-" in k]
+        assert len(r14) == 2 and have["r14_decision"]["runner_plan_forecast_usd"] == round(sum(r14), 2)
+        assert pc["new_usd_by_wheel"]["r14"] == have["r14_decision"]["runner_plan_forecast_usd"]
     assert have["input"]["source_commit"] == G.pin_commit()
     assert re.fullmatch(r"[0-9a-f]{40}", have["input"]["source_commit"])
     assert G.main(["--check"]) == 0
