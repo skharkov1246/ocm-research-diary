@@ -89,4 +89,4 @@ python routes/gtu/market/operator_pdf.py
 python routes/gtu/market/partner_pdf.py
 ```
 
-Ссылки в PDF ведут на ветку `main` (ключ `--ref` у `operator_pdf.py`; у `partner_pdf.py` ссылка берётся из `partner_brief.md`). Файлы этой ветки по таким ссылкам открываются только после её слияния в `main`; до слияния для проверки собирать PDF с `--ref <SHA>`. Шрифты Open Sans для меморандума ищутся в `/usr/share/fonts/truetype`, другой каталог задаётся переменной `KV3_FONT_DIR`.
+Ссылки в PDF ведут на ветку `main` (ключ `--ref` у `operator_pdf.py`; у `partner_pdf.py` ссылка берётся из `partner_brief.md`). Файлы этой ветки по таким ссылкам открываются только после её слияния в `main`. До слияния для проверки PDF оператора собирается с `--ref <SHA>`; в меморандуме партнёра ссылки остаются на `main`. Шрифты Open Sans для меморандума ищутся в `/usr/share/fonts/truetype`, другой каталог задаётся переменной `KV3_FONT_DIR`.
