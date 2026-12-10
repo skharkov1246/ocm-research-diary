@@ -36,6 +36,7 @@
      ~2884 ч на 2-й ступени ГГ; pt2 1,0095).
 Придуманные числа - FIXTURE (правило 18). ccx, gmsh и оптимизатор не нужны. Запуск: python3 -m pytest -q test_l1_v35.py
 """
+import collections
 import copy
 import gzip
 import json
@@ -534,9 +535,13 @@ def test_hub_rule_and_calib_same_basis():
         args, yr3 = _wheel_3d(*kp.split("/"), run=run)
         yr3c = yr3 / rows[name]["hub"]["correction"]
         k = args[0]
-        w, R = S3.wheel_rules(*args, d, t_ti_max=427.0)
+        w, R = S3.wheel_rules(*args, d, t_ti_max=427.0, k_mode="common")          # база калибровки - общий k_hub
         y = next(r for r in R if r["code"] == f"yield_c{k + 1}")
         assert y["lim"] == pytest.approx(1.0 / d["k_hub"], rel=1e-5) and y["val"] == pytest.approx(w["yield_ratio"], rel=1e-5)
+        wd, Rd = S3.wheel_rules(*args, d, t_ti_max=427.0)                          # действующий режим (l3_gate c): цельные - k_hub_l3raw
+        kd = d["l3_gate"]["k_hub_l3raw"] if args[9] else d["k_hub"]
+        assert next(r for r in Rd if r["code"] == f"yield_c{k + 1}")["lim"] == pytest.approx(1.0 / kd, rel=1e-5), name
+        assert wd["k_hub_used"] == kd and wd["yield_ratio"] == w["yield_ratio"]
         assert y["val"] == pytest.approx(rows[name]["hub"]["yr_L1"], rel=1e-4), name    # правило = калибровка (одна функция, T1)
         assert w["yield_ratio"] == pytest.approx(w["sigma_L1_MPa"] / w["ys_hub_MPa"], rel=1e-12) and "ys_MPa" not in w
         assert w["sigma_L1_MPa"] == pytest.approx(w["vm_MPa"] + d["c_th"] * w["sigma_th_MPa"], rel=1e-12) and w["c_th"] == d["c_th"]
@@ -600,7 +605,7 @@ def test_r1_wheel_class_in_calibration():
     assert (kc["double"]["n_used"], kc["double"]["n_used_distinct"]) == (5, 4) and kc["double"]["groups_used"] == {"Al": 2, "Ti64": 3}
     assert kc["double"]["over_common"][0] == pytest.approx(1.397, abs=1e-3) and kc["double"]["over_common"][1] == pytest.approx(1.463, abs=1e-3)
     assert d["by_group"]["Al"]["classes_used_k_hub"] == ["double"] and d["by_group"]["Ni"]["classes_used_k_hub"] == ["single"]
-    assert d["k_hub_from_class"] == "single" and S3.HUB_K_MODE == "common" and "не по сплаву" not in d["class_effect"]
+    assert d["k_hub_from_class"] == "single" and S3.HUB_K_MODE == "l3raw_solid" and "не по сплаву" not in d["class_effect"]
 
 
 def test_r1_hub_k_by_class_fixture():
@@ -648,24 +653,26 @@ def test_r1_recheck_v35_class_set_fixture():
 
 
 def test_r1_r2_recheck_alternatives_committed():
-    """справочные наборы пересчёта: k_hub по классу (v35_class) убирает отказы yield_c у двусторонних колёс top50 20 -> 6, у
-    односторонних - те же; k_hub без поправки Ламе (v35_l3raw) - не мягче v35 и только у цельных колёс (у колёс на стяжке отказы
-    те же, что у v35)"""
+    """наборы пересчёта k_hub: действующий v35 (l3_gate вариант c - у цельных колёс k_hub_l3raw) против справочных: общий k_hub
+    (v35_common, варианты a и b) - у двусторонних колёс top50 отказов yield_c 23 против 20, у колёс на стяжке те же, у цельных
+    v35 не мягче; k_hub по классу (v35_class) - у двусторонних 6, у односторонних те же, что общий"""
     d = json.load(open(os.path.join(HERE, "recheck_l1_rules_KV-3.json"), encoding="utf-8"))
     a = d["alternatives"]["top50"]
     assert a["v35"]["yield_c_checked_by_class"] == {"double": 34, "single": 65}
-    assert a["v35"]["yield_c_fail_by_class"]["double"] == 20 and a["v35_class"]["yield_c_fail_by_class"]["double"] == 6
+    assert a["v35"]["yield_c_fail_by_class"] == {"double": 23, "single": 61}
+    assert a["v35_common"]["yield_c_fail_by_class"] == {"double": 20, "single": 59} and a["v35_class"]["yield_c_fail_by_class"]["double"] == 6
     assert a["v35"]["yield_c_checked_by_join"] == {"solid": 34, "tie": 65}
     for g in ("top50", "l3_v33", "l3_v34"):
         x = d["alternatives"][g]
-        assert x["v35_class"]["yield_c_fail_by_class"]["single"] == x["v35"]["yield_c_fail_by_class"]["single"]
-        for c, n in x["v35"]["yield_c_fail_by_class"].items():
-            assert x["v35_l3raw"]["yield_c_fail_by_class"][c] >= n >= x["v35_class"]["yield_c_fail_by_class"].get(c, 0)
-        assert x["v35_l3raw"]["yield_c_fail_by_join"].get("tie", 0) == x["v35"]["yield_c_fail_by_join"].get("tie", 0)
-        assert x["v35_l3raw"]["yield_c_fail_by_join"].get("solid", 0) >= x["v35"]["yield_c_fail_by_join"].get("solid", 0)
+        assert x["v35_class"]["yield_c_fail_by_class"]["single"] == x["v35_common"]["yield_c_fail_by_class"]["single"]
+        for c, n in x["v35_common"]["yield_c_fail_by_class"].items():
+            assert x["v35"]["yield_c_fail_by_class"][c] >= n >= x["v35_class"]["yield_c_fail_by_class"].get(c, 0)
+        assert x["v35_common"]["yield_c_fail_by_join"].get("tie", 0) == x["v35"]["yield_c_fail_by_join"].get("tie", 0)
+        assert x["v35"]["yield_c_fail_by_join"].get("solid", 0) >= x["v35_common"]["yield_c_fail_by_join"].get("solid", 0)
     cal = S3.load_calib()
     assert d["calib"]["l3raw"]["k_hub"] == cal["l3_gate"]["k_hub_l3raw"] and d["calib"]["k_hub_by_class"]["double"] == cal["k_hub_by_class"]["double"]["k_hub"]
     assert "цельные" in d["calib"]["l3raw"]["applies_to"] and d["calib"]["k_hub_model"] == S3.HUB_MODEL and d["calib"]["c_th"] == cal["c_th"]
+    assert d["calib"]["l3raw"]["in_sets"] == ["v35"] and d["calib"]["k_hub_mode"] == "l3raw_solid"
 
 
 def ex_flags(d, name):
@@ -694,8 +701,10 @@ def test_r2_l3_gate_on_3d():
     assert g["k_hub_l3raw"] == pytest.approx(raw, rel=1e-6) == 1.2653 and g["k_hub_l3raw_from"] == "l3_v34_choke:r26_j53/comp2"
     assert "hub_unconverged" in ex_flags(d, g["k_hub_l3raw_from"])
     assert raw > max(rows[n]["hub"]["k_yr_raw"] for n in sw if n not in excl)            # без несошедшихся было бы мягче
-    assert "решение владельца" in g["decision"] and len(g["options"]) == 3 and not g["decided"] and g["decision_code"] is None
-    assert "l3raw_solid" in g["options"][2] and "цельные" in g["applies_to"]
+    assert g["decided"] and g["decision_code"] == CB.L3_GATE_DECISION == "c" and "принято как рекомендованное (10.12.2026)" in g["decision"]
+    assert [o[:2] for o in g["options"]] == ["a:", "b:", "c:"] and g["option_codes"] == list(CB.L3_GATE_OPTIONS)
+    assert "l3raw_solid" in g["options"][2] and "цельные" in g["applies_to"] and g["k_modes"]["c"] == ["l3raw_solid"]
+    assert "только вариант b" in g["lame_note"] and "смягчается до общего k_hub (вариант a)" in g["lame_note"]
 
 
 def test_r2_reverdict_solid_fixture():
@@ -728,11 +737,15 @@ def test_r2_reverdict_solid_on_3d_and_committed(tmp_path):
     assert RV.main(["--out", str(out)]) == 0
     d = json.loads(out.read_text("utf-8"))
     assert d["n_parts"] == 12 and d["n_raw_differs_from_recorded"] == 0 and d["n_changed"] == 0
+    assert d["n_distinct"] == 11 and d["n_duplicates"] == 1 and d["applied_to_l3"] is RV.APPLIED_TO_L3 is False
+    assert d["duplicates"] == [dict(part="l3_v34_choke:r21_j428/comp2", duplicate_of="l3_v33:r21_j428/comp2", input_fp="92d39c1a5b737359")]
+    assert sum(1 for x in d["parts"] if not x["duplicate_of"]) == 11 == len({x["input_fp"] for x in d["parts"]})
     p = {f"{x['run']}:{x['key']}/{x['part']}": x for x in d["parts"]}
     x = p["l3_v33:r04_j3/comp2"]
     assert x["yr_hub_corrected"] == pytest.approx(1.1701 / 1.05784, rel=1e-4) and x["verdict_corrected"] == "отказ"
     c = json.load(open(os.path.join(HERE, "reverdict_l3_solid_KV-3.json"), encoding="utf-8"))
-    for k in ("parts", "n_parts", "n_changed", "changed", "sources", "criteria", "correction"):
+    for k in ("parts", "n_parts", "n_distinct", "duplicates", "n_corrected", "n_changed", "changed", "sources", "criteria", "correction",
+              "applied_to_l3"):
         assert d[k] == c[k], k
 
 
@@ -946,8 +959,8 @@ def test_r3c2_l3raw_solid_only_fixture():
         _, R = S3.wheel_rules(*args, solid, cal, k_mode="l3raw_solid")
         assert next(r for r in R if r["code"] == "yield_c1")["lim"] == pytest.approx(1 / k, rel=1e-5)
     v = next(c for c in json.load(open(CASES33, encoding="utf-8"))["cases"] if c["concept"]["rotor_join"] not in ("заодно", "сварка"))
-    res, _ = RC.variant(v, dict(cal, k_hub=1e-3, l3_gate=dict(k_hub_l3raw=1e3)), None)     # стяжка: набор v35_l3raw = v35
-    assert res["v35_l3raw"] == res["v35"]
+    res, _ = RC.variant(v, dict(cal, k_hub=1e-3, l3_gate=dict(k_hub_l3raw=1e3)), None)     # стяжка: v35 (l3raw_solid) = v35_common
+    assert res["v35_common"] == res["v35"]
 
 
 def test_r3c5_conv_point_mismatch_fixture():
@@ -1090,10 +1103,12 @@ def test_recheck_r21_matches_gap_analysis():
 
 
 def test_recheck_equals_funnel_l1_strength(monkeypatch):
-    """правила v3.5 пересчёта = funnel_l1.strength на точке записи r21_j428 (диски - не сравниваются: в записи нет масс)"""
+    """правила v3.5 пересчёта = funnel_l1.strength на точке записи r21_j428 (диски - не сравниваются: в записи нет масс); мягкие флаги
+    (blade_mid_cN) - не отказ ни там, ни там, списки флагов совпадают. FIXTURE: калибровка с blade_mid_check"""
     v = _r21()
-    monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(CALIB_FIX))
-    res, _ = RC.variant(v, dict(CALIB_FIX))
+    cal = dict(CALIB_FIX, blade_mid_check=dict(ratio_max=1.274))                   # FIXTURE
+    monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(cal))
+    res, _ = RC.variant(v, dict(cal))
     wl, _ = RC.wheels(v)
     ccs = [dict(T01=T1 + 273.15, T02=T2 + 273.15, U2=U2, D2=D2, b2=b2, beta2b_deg=beta, dbl=dbl)
            for i, mat, U2, D2, b2, beta, T1, T2, _, dbl in wl]
@@ -1102,8 +1117,11 @@ def test_recheck_equals_funnel_l1_strength(monkeypatch):
     sol = dict(n=v["n_rpm"], ccs=ccs, tm=v["meanline"]["turbine"], pm=v["meanline"]["power_turbine"])
     out, R = L1.strength(v["concept"], dict(n_pkg=RC._pt_rpm(v)), None, g, sol)
     assert [w["double_sided"] for w in out["comp"]] == [x[9] for x in wl] == [False, False]     # класс колеса - из одномерной ступени
-    mine = {r["code"]: r for r in R if not r["code"].startswith("disc")}
+    mine = {r["code"]: r for r in R if not r["code"].startswith("disc") and not r.get("soft")}
+    soft = sorted(r["code"] for r in R if r.get("soft") and not r["ok"])
+    assert soft == sorted(res["v35"]["soft"]) and soft and all(c.startswith(S3.BLADE_MID_SOFT) for c in soft)
     rc = {f["code"]: f for f in res["v35"]["failed"]}
+    assert not any(c.startswith(S3.BLADE_MID_SOFT) for c in rc)
     for code, r in mine.items():
         assert (code in rc) == (not r["ok"]), code
         if code in rc:
@@ -1164,8 +1182,17 @@ def test_recheck_delta_fixture():
     assert ba["te_c"]["Ti64"]["u_ratio_max"] == round(0.95 / 0.90, 4) and "u_ratio_min" not in ba["te_c"]["Al"]
 
 
+def _delta_sums(g):
+    for fam, tot in g["comp_rules"].items():                          # разбивки по сплаву и по колесу сходятся с итогом правила
+        for by in (g["comp_rules_by_alloy"][fam], g["comp_rules_by_wheel"][fam]):
+            for k in ("stricter", "softer", "same", "first_checked", "no_longer_checked", "fail_new"):
+                assert sum(v.get(k, 0) for v in by.values()) == tot[k], (fam, k)
+
+
 def test_recheck_delta_committed():
-    """закоммиченное сравнение с прежним пересчётом - по закоммиченному recheck_l1_rules_KV-3.json (sha256) и его калибровке"""
+    """закоммиченное сравнение с прежним пересчётом (c2ab68a, круг 3) - по закоммиченному recheck_l1_rules_KV-3.json (sha256) и его
+    калибровке: решение l3_gate (вариант c) делает строже только yield_c цельных колёс, ровно в k_hub_l3raw/k_hub раз; мягче - нигде;
+    te_c и остальные правила - те же"""
     p = os.path.join(HERE, "recheck_l1_rules_KV-3_delta.json")
     if not os.path.isfile(p):
         pytest.skip("сравнения нет")
@@ -1173,14 +1200,269 @@ def test_recheck_delta_committed():
     rc = os.path.join(HERE, "recheck_l1_rules_KV-3.json")
     assert d["new"]["sha256"] == CB._sha(rc) and d["new"]["calib"] == json.load(open(rc, encoding="utf-8"))["calib"]
     assert set(d["groups"]) == {"top50", "l3_v33", "l3_v34"} and d["k_hub"]["new"] == S3.load_calib()["k_hub"]
+    assert d["prev"]["label"] == "c2ab68a" and d["prev"]["calib"]["k_hub_mode"] == "common" and d["new"]["calib"]["k_hub_mode"] == "l3raw_solid"
+    cal = S3.load_calib()
+    q = round(cal["l3_gate"]["k_hub_l3raw"] / cal["k_hub"], 4)
     for g in d["groups"].values():
         assert all(v["gained"] == 0 and v["lost"] == 0 for v in g["other_rules"].values())     # правила B, D и пределы v2.1 - те же
-        for fam, tot in g["comp_rules"].items():                     # разбивка по сплавам сходится с итогом правила
-            by = g["comp_rules_by_alloy"][fam]
-            for k in ("stricter", "softer", "same", "first_checked", "no_longer_checked", "fail_new"):
-                assert sum(v.get(k, 0) for v in by.values()) == tot[k], (fam, k)
+        _delta_sums(g)
+        y, t = g["comp_rules"]["yield_c"], g["comp_rules"]["te_c"]
+        assert y["softer"] == 0 == y["fail_to_pass"] and t["stricter"] == t["softer"] == 0 and t["fail_old"] == t["fail_new"]
+        for wk, x in g["comp_rules_by_wheel"]["yield_c"].items():
+            if "/solid/" in wk:
+                assert x.get("stricter") and x["u_ratio_min"] == x["u_ratio_max"] == q, wk
+            else:
+                assert not x.get("stricter") and x["u_ratio_min"] == x["u_ratio_max"] == 1.0, wk
+        assert g["passed"]["old"] == g["passed"]["new"]
+    top = d["groups"]["top50"]["comp_rules"]["yield_c"]
+    assert (top["stricter"], top["same"], top["fail_old"], top["fail_new"], top["pass_to_fail"]) == (34, 65, 79, 84, 5)
+    import hashlib
+    import subprocess
+    try:
+        raw = subprocess.run(["git", "-C", os.path.dirname(os.path.dirname(GTU)), "show",
+                              "c2ab68a:routes/gtu/funnel/recheck_l1_rules_KV-3.json"], capture_output=True, check=True, timeout=60).stdout
+        prev = json.loads(raw)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pytest.skip("git с историей недоступен - пересчёт сравнения пропущен")
+    assert d["prev"]["sha256"] == hashlib.sha256(raw).hexdigest()                 # прежний пересчёт - файл коммита c2ab68a
+    assert RC.delta(prev, json.load(open(rc, encoding="utf-8"))) == {k: d[k] for k in ("k_hub", "C_te", "groups")}
+
+
+def test_r4_frozen_deltas_of_earlier_rounds():
+    """сравнения прежних кругов, замороженные файлами (README «Против fdbd43c», «Против круга 2»): fdbd43c -> c2ab68a - Al впервые,
+    Ni строже; afb2d0a -> c2ab68a - на L3 v3.3 и v3.4 отказов yield_c 15 -> 14, по одному двустороннему Ti64 «отказ -> прошло»,
+    вердикт вариантов тот же. Если git доступен - файлы = сравнение пересчётов этих коммитов текущим кодом"""
+    import subprocess
+    f1 = json.load(open(os.path.join(HERE, "recheck_l1_rules_KV-3_delta_fdbd43c_c2ab68a.json"), encoding="utf-8"))
+    f2 = json.load(open(os.path.join(HERE, "recheck_l1_rules_KV-3_delta_afb2d0a_c2ab68a.json"), encoding="utf-8"))
+    assert (f1["prev"]["label"], f1["new"]["label"], f2["prev"]["label"], f2["new"]["label"]) == ("fdbd43c", "c2ab68a", "afb2d0a", "c2ab68a")
+    for g in f1["groups"].values():
+        _delta_sums(g)
         assert set(g["comp_rules_by_alloy"]["yield_c"]["Al"]) == {"first_checked", "fail_new"}   # Al - впервые (D3 Al), до 09.12 не проверялся
         assert g["comp_rules_by_alloy"]["yield_c"]["Ni"]["u_ratio_min"] > 1.10                    # Ni строже: σ0,2(T1) и новый k_hub
+    for name in ("l3_v33", "l3_v34"):
+        g = f2["groups"][name]
+        _delta_sums(g)
+        y = g["comp_rules"]["yield_c"]
+        assert (y["fail_old"], y["fail_new"], y["fail_to_pass"], y["pass_to_fail"]) == (15, 14, 1, 0)
+        dt = g["comp_rules_by_wheel"]["yield_c"]["double/tie/Ti64"]
+        assert (dt["fail_old"], dt["fail_new"]) == (1, 0) and g["passed"] == dict(old=0, new=0)
+    y = f2["groups"]["top50"]["comp_rules"]["yield_c"]
+    assert (y["fail_old"], y["fail_new"], y["fail_to_pass"]) == (82, 79, 3)
+    repo = os.path.dirname(os.path.dirname(GTU))
+    try:
+        docs = {c: json.loads(subprocess.run(["git", "-C", repo, "show", f"{c}:routes/gtu/funnel/recheck_l1_rules_KV-3.json"],
+                                             capture_output=True, check=True, timeout=60).stdout) for c in ("fdbd43c", "afb2d0a", "c2ab68a")}
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pytest.skip("git с историей недоступен - сверка с пересчётом коммитов пропущена")
+    assert RC.delta(docs["fdbd43c"], docs["c2ab68a"]) == {k: f1[k] for k in ("k_hub", "C_te", "groups")}
+    assert RC.delta(docs["afb2d0a"], docs["c2ab68a"]) == {k: f2[k] for k in ("k_hub", "C_te", "groups")}
+
+
+# =========================================================================== C6. замечания проверки 10.12, круг 4 (решение l3_gate c)
+PROBE = os.path.join(HERE, "l0_v3_probe", "funnel_l0_select_KV-3_n300.json")
+
+
+def test_r4_hub_k_mode_l3raw_solid_committed():
+    """решение l3_gate - вариант c: HUB_K_MODE "l3raw_solid" - в закоммиченном пересчёте у цельных колёс k_hub_l3raw, у колёс на
+    стяжке - общий k_hub; отказ yield_c - ровно yr_L1·k_hub_used > 1"""
+    cal = S3.load_calib()
+    assert S3.HUB_K_MODE == "l3raw_solid" and S3.calib_brief(cal)["l3_gate_decision"] == "c"
+    d = json.load(open(os.path.join(HERE, "recheck_l1_rules_KV-3.json"), encoding="utf-8"))
+    n = collections.Counter()
+    for g, rows in d["groups"].items():
+        for r in rows:
+            failed = {f["code"] for f in r["rules"]["v35"]["failed"]}
+            for w in r["detail"]["comp_v35"] or []:
+                if w.get("yield_ratio") is None or w.get("note"):
+                    continue
+                k = cal["l3_gate"]["k_hub_l3raw"] if w["solid"] else cal["k_hub"]
+                assert w["k_hub_used"] == k and ("вердикта 3D L3" in w["k_hub_used_basis"]) == w["solid"], (g, r["key"], w["stage"])
+                assert (w["yield_ratio"] * k > 1.0) == (f"yield_c{w['stage']}" in failed), (g, r["key"], w["stage"])
+                n["solid" if w["solid"] else "tie"] += 1
+    assert n["solid"] > 0 and n["tie"] > 0
+
+
+def test_r4_e2e_evaluate_variant_v35():
+    """сквозной путь оптимизатора уровня 1 с STRENGTH_V35: funnel_l1.evaluate_variant на двух вариантах закоммиченного отбора пробы
+    уровня 0 (strict=False: отпечаток кода уровня 0 устарел, см. README) - правила калибровки включены, k_hub по виду колеса (цельное
+    - k_hub_l3raw, на стяжке - общий), у колёс Al, Ni и Ti64 есть yield_c и te_c, отказы и мягкие флаги записи - из этих чисел"""
+    assert L1.STRENGTH_V35
+    d, _ = L1.load_select(PROBE, strict=False)
+    by = {e["idx"]: e for e in d["selected"]}
+    cal = S3.load_calib()
+    groups, kinds = set(), set()
+    for idx in (147, 126):                                                    # 147: Al + Ti64 на стяжке; 126: Ni цельный ротор
+        rec, det = L1.evaluate_variant(0, by[idx], d["kv"], d["n"], d["seed"], 1, 30, detail=True, de_gens=2)
+        v = det["strength"]["v35"]
+        assert v["on"] and v["hub_rule_on"] and v["k_hub"] == cal["k_hub"] and v["k_hub_mode"] == "l3raw_solid"
+        reject, soft = set(rec["reject"].split("|")), set((rec.get("soft") or "").split("|"))
+        for w in det["strength"]["comp"]:
+            k = cal["l3_gate"]["k_hub_l3raw"] if w["solid"] else cal["k_hub"]
+            assert w["k_hub_used"] == k and w["yield_ratio"] is not None and w["te_ratio"] is not None, (idx, w["stage"])
+            assert (w["yield_ratio"] * k > 1.0) == (f"yield_c{w['stage']}" in reject), (idx, w["stage"])
+            assert (w["te_ratio"] > 1.0) == (f"te_c{w['stage']}" in reject), (idx, w["stage"])
+            bm = w["blade_mid_est"]["ratio"]
+            assert (bm > 1.0) == (f"{S3.BLADE_MID_SOFT}{w['stage']}" in soft) and f"{S3.BLADE_MID_SOFT}{w['stage']}" not in reject
+            groups.add(w["group"])
+            kinds.add((w["group"], w["solid"]))
+    assert groups == {"Al", "Ni", "Ti64"} and ("Ni", True) in kinds and ("Al", False) in kinds and ("Ti64", False) in kinds
+
+
+def test_r4_lame_sensitivity_confounding_on_3d():
+    """замечания круга 3 о смешении: сплав отделяется только в двустороннем классе (Al и Ti64 - оба на стяжке); в одностороннем
+    Ni - только цельные (g 1/4, поправка Ламе), Ti64 - только на стяжке, c_th класса зависит от показателя Ламе (0 / 0,697 / 1,595 /
+    2,765 при p 1,5 / 1 / 0,5 / 0); запас никеля к k_hub 1,8 %, при половине поправки никель задал бы k_hub (1,209); проверка физикой
+    - по обоим классам (c·k 0,95 и 0,68)"""
+    d = _calib_full()
+    t = d["thermal"]
+    bca = t["by_class_alloy"]
+    assert not bca["double"]["confounded"] and bca["double"]["separable_by"] == ["tie"]
+    assert bca["single"]["confounded"] and bca["single"]["separable_by"] == []
+    assert bca["single"]["groups"]["Ni"]["joins"] == {"solid": 3} and set(bca["single"]["groups"]["Ti64"]["joins"]) == {"tie"}
+    assert "сплав смешан с соединением ротора" in d["class_effect"] and "сплав отделяется" in d["class_effect"]
+    assert d["class_effect"].index("сплав отделяется") < d["class_effect"].index("одностороннее")
+    ls = t["lame_sensitivity"]
+    by = {x["lame_exp"]: x for x in ls["by_exp"]}
+    assert [round(by[p]["single"]["c_th"], 3) for p in (1.5, 1.0, 0.5, 0.0)] == [0.0, 0.697, 1.595, 2.765]
+    assert all(by[p]["double"]["c_th"] == by[1.0]["double"]["c_th"] for p in by)       # двусторонний класс от Ламе не зависит
+    assert by[1.0]["c_th"] == d["c_th"] and by[1.0]["k_hub_at_c_th"] == d["k_hub"]
+    nm = t["ni_margin"]
+    assert nm["margin"] == pytest.approx(0.018, abs=5e-4) and nm["ni_k_yr_max"] == pytest.approx(1.1718, abs=1e-4)
+    assert nm["ni_sets_k_hub_half_lame"] and nm["ni_k_yr_max_half_lame"] == pytest.approx(1.209, abs=1e-3)
+    td = t["thin_disk_check"]["by_class"]
+    assert td["single"]["c_k"] == pytest.approx(0.95, abs=0.005) and td["double"]["c_k"] == pytest.approx(0.68, abs=0.005)
+    assert td["single"]["c_k_class"] == pytest.approx(0.84, abs=0.005) and td["double"]["c_k_class"] == pytest.approx(0.69, abs=0.005)
+    rows = {CB._name(r): r for r in d["wheels"]}
+    for name in ("l3_v33:r04_j3/comp2", "l3_v34_choke:r45_j93/comp2"):            # c_th класса при p - независимым счётом
+        r = rows[name]
+        assert r["bore"] == "core" and r["group"] == "Ni" and r["wheel_class"] == "single"
+
+
+def test_r4_transfer_band_single_al():
+    """полоса переноса k_hub на одностороннее Al-колесо (пометка k_hub_transfer): отношение k_hub класса при показателе Ламе от 0,5 до
+    1,25 к правилу - около -8 %..+11 % (оценка); у двустороннего класса полосы нет (c_th класса от Ламе не зависит); в
+    закоммиченном пересчёте - у всех пяти колёс top50 и в alternatives.k_hub_transfer"""
+    cal = S3.load_calib()
+    w, _ = S3.wheel_rules(0, "Al", "CM247LC", 450.0, 0.48, 0.03, 45.0, 15.0, 180.0, False, cal, double_sided=False)
+    lo, hi = w["k_hub_transfer_band"]
+    assert 0.85 < lo < 1.0 < hi < 1.2 and "полоса переноса" in w["k_hub_transfer"] and "оценка" in w["k_hub_transfer"]
+    b = S3.transfer_band(cal, "single", w["sigma_mech_MPa"], w["sigma_th_MPa"], w["k_hub_used"])
+    assert (b["lo"], b["hi"]) == (lo, hi) and b["exp"] == list(CB.LAME_BAND)
+    assert S3.transfer_band(cal, "double", 100.0, 50.0, 1.0) is None
+    d = json.load(open(os.path.join(HERE, "recheck_l1_rules_KV-3.json"), encoding="utf-8"))
+    x = d["alternatives"]["k_hub_transfer"]["top50"]["single/tie/Al"]
+    assert x["n"] == 5 and 0.90 < x["band_lo"] < 0.94 and 1.09 < x["band_hi"] < 1.13 and x["u_min"] > x["band_hi"]   # отказ и при +11 %
+
+
+def test_r4_rim_bore_unknown_and_rule_vs_3d():
+    """колёса с пиком на ободе (hub_rim): yr у расточки не известен (bore_yr None, верхняя оценка k_yr 1,38-1,74), такие колёса не
+    считаются «3D прошло» (rule_vs_3d: bore_unknown); при решении c правило ни у одного колеса 3D не мягче (rule_softer 0, наименьшее
+    u/yr_3D по сплаву >= 1), при общем k_hub у никеля 0,943 - цельное колесо на пределе прошло бы L1 и не прошло L3"""
+    d = _calib_full()
+    rc = d["rim_check"]
+    assert rc["bore_yr_known"] is False and all(x["bore_yr"] is None for x in rc["wheels"])
+    assert rc["bore_k_yr_upper_range"] == [pytest.approx(1.384, abs=1e-3), pytest.approx(1.74, abs=1e-3)]
+    assert rc["bore_k_yr_upper_range"][0] > d["k_hub"] and rc["no_bore_data"] == ["double/Ni", "single/Al", "single/Ni"]
+    assert "не известен" in rc["note"] and "не считаются" in rc["note"]
+    rv = d["rule_vs_3d"]
+    for m in ("l3raw_solid", "common"):
+        c = rv[m]["counts"]
+        assert c["bore_unknown"] == rc["n"] == 7 and c.get("rule_softer", 0) == 0 and c["rule_stricter"] == 1
+        assert [x["wheel"] for x in rv[m]["wheels"] if x["category"] == "rule_stricter"] == ["l3_v33:r04_j3/comp1"]
+    assert all(v >= 1.0 for v in rv["l3raw_solid"]["min_rule_over_3d"].values())
+    assert rv["common"]["min_rule_over_3d"]["Ni"] == pytest.approx(0.943, abs=1e-3)
+
+
+def test_r4_blade_mid_soft_flag_fixture():
+    """пик лопатки в середине пера: оценка blade_mid_est > 1 - мягкий флаг blade_mid_cN (не отказ) в правилах колеса, в пересчёте
+    (soft) и в отборе уровня 1 (merge_l1.early_check - варианты на раннюю проверку L2/3D). FIXTURE: калибровка и записи отбора"""
+    import merge_l1 as MG
+    cal = dict(CALIB_FIX, blade_mid_check=dict(ratio_max=1.274))                    # FIXTURE
+    args = (0, "Ti64", "CM247LC", 450.0, 0.48, 0.03, 45.0, 15.0, 180.0, False)
+    w, R = S3.wheel_rules(*args, cal)
+    f = next(r for r in R if r["code"] == f"{S3.BLADE_MID_SOFT}1")
+    assert f["soft"] and f["val"] == pytest.approx(w["te_ratio"] * 1.274, rel=1e-5) and f["ok"] == (w["te_ratio"] * 1.274 <= 1.0)
+    assert "не защищает" in w["blade_mid_est"]["status"]
+    _, R0 = S3.wheel_rules(*args, CALIB_FIX)
+    assert not any(r["code"].startswith(S3.BLADE_MID_SOFT) for r in R0)            # без blade_mid_check флага нет
+    top = [dict(div_rank=1, j=10, idx=5, soft_flags=["creep_cw2", "blade_mid_c1", "blade_mid_c2"]), dict(div_rank=2, j=11, idx=6),
+           dict(div_rank=3, j=12, idx=7, soft_flags=["creep_cw2"])]                    # FIXTURE
+    ec = MG.early_check(top)
+    assert ec["n_blade_mid"] == 1 and ec["blade_mid"] == [dict(div_rank=1, j=10, idx=5, stages=["1", "2"])]
+    d = json.load(open(os.path.join(HERE, "recheck_l1_rules_KV-3.json"), encoding="utf-8"))
+    bm = d["alternatives"]["blade_mid_est"]["top50"]
+    assert bm["over_1"] == len(bm["over_1_list"]) == bm["soft_flags_v35"] == 57 and bm["over_1_te_ok"] == 17
+    assert all(x["est"] > 1.0 for x in bm["over_1_list"])
+    assert not any(f["code"].startswith(S3.BLADE_MID_SOFT) for g in d["groups"].values() for r in g for f in r["rules"]["v35"]["failed"])
+
+
+def test_r4_class_effect_confounding_fixture():
+    """текст class_effect из данных: сплав в классе, где все колёса одного соединения, - отделяется; где сплав совпадает с
+    соединением (один сплав - цельные, другой - на стяжке) - смешан. FIXTURE"""
+    def row(name, cls, grp, k, k0, bore):
+        key, part = name.split("/")
+        return dict(run="FIXTURE", key=key, part=part, wheel_class=cls, group=grp, twin_key=name, flags=[], bore=bore,
+                    hub=dict(k_yr=k, k_yr_c0=k0, sigma_mech_MPa=400.0, sigma_th_MPa=100.0))
+    rows = [row("a/comp1", "double", "Al", 0.84, 0.95, "tie"), row("b/comp1", "double", "Ti64", 0.85, 0.82, "tie"),
+            row("c/comp2", "single", "Ni", 1.17, 1.20, "core"), row("d/comp2", "single", "Ti64", 1.19, 1.17, "tie")]
+    used = [CB._name(r) for r in rows]
+    bca = CB.by_class_alloy(rows, used)
+    assert not bca["double"]["confounded"] and bca["single"]["confounded"]
+    txt = CB._class_effect(None, {}, bca, CB.thermal_block(rows, used, None, 0.5))
+    dbl, sgl = txt.split("одностороннее")
+    assert "сплав отделяется" in dbl and "смешан" not in dbl and "сплав смешан с соединением ротора" in sgl
+    rows[3]["bore"] = "core"                                                    # и Ti64 цельный - соединение одно, сплав отделяется
+    bca2 = CB.by_class_alloy(rows, used)
+    assert not bca2["single"]["confounded"] and bca2["single"]["separable_by"] == ["solid"]
+
+
+def _ru(x, nd):
+    return f"{x:.{nd}f}".replace(".", ",")
+
+
+def test_r4_readme_numbers_match_delta():
+    """числа README (раздел «L1 v3.5») о сравнении пересчётов - из закоммиченных файлов сравнения: круг 4 против c2ab68a
+    (recheck_l1_rules_KV-3_delta.json), круг 3 против fdbd43c и против круга 2 (замороженные ..._delta_fdbd43c_c2ab68a.json,
+    ..._delta_afb2d0a_c2ab68a.json); строки собираются из файлов и ищутся в README дословно"""
+    readme = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    sec = readme[readme.index("## L1 v3.5"):readme.index("## Что не закрыто")]
+    ld = lambda f: json.load(open(os.path.join(HERE, f), encoding="utf-8"))          # noqa: E731
+    cur, f1, f2 = ld("recheck_l1_rules_KV-3_delta.json"), ld("recheck_l1_rules_KV-3_delta_fdbd43c_c2ab68a.json"), \
+        ld("recheck_l1_rules_KV-3_delta_afb2d0a_c2ab68a.json")
+    lab = {"top50": "top50", "l3_v33": "L3 v3.3", "l3_v34": "L3 v3.4"}
+    want = []
+    ti = f1["groups"]["top50"]["comp_rules_by_alloy"]["yield_c"]["Ti64"]              # строка D3 и строка «по сплавам»
+    want.append(f"у Ti64 в top50 мягче у {ti['softer']} проверок и строже у {ti['stricter']}, u_new/u_old "
+                f"{_ru(ti['u_ratio_min'], 3)}–{_ru(ti['u_ratio_max'], 3)}")
+    want.append(f"`yield_c` у Ti64 строже у {ti['stricter']} и мягче у {ti['softer']}, u_new/u_old "
+                f"{_ru(ti['u_ratio_min'], 4)}–{_ru(ti['u_ratio_max'], 4)}")
+    ni = f1["groups"]["top50"]["comp_rules_by_alloy"]["yield_c"]["Ni"]
+    want.append(f"`yield_c` у Ni строже у всех {ni['stricter']}, u_new/u_old {_ru(ni['u_ratio_min'], 4)}–{_ru(ni['u_ratio_max'], 4)}")
+    for g, x in f1["groups"].items():                                                   # таблица «круг 3 против fdbd43c»
+        for fam, c in x["comp_rules"].items():
+            want.append(f"| {lab[g]} | `{fam}` | {c['stricter']} | {c['softer']} | {c['first_checked']} | {c['fail_old']} → "
+                        f"{c['fail_new']} | {c['pass_to_fail']} | {c['fail_to_pass']} |")
+        r = x["reasons_variants"]
+        want.append(f"| {lab[g]} | {r['yield_c']['old']} → {r['yield_c']['new']} | {r['te_c']['old']} → {r['te_c']['new']} |")
+    for g, x in cur["groups"].items():                                                  # таблица «против круга 3»
+        c, r = x["comp_rules"]["yield_c"], x["reasons_variants"]["yield_c"]
+        want.append(f"| {lab[g]} | {c['stricter']} / {c['softer']} / {c['same']} | {c['fail_old']} → {c['fail_new']} | "
+                    f"{c['pass_to_fail']} | {r['old']} → {r['new']} |")
+    bw = cur["groups"]["top50"]["comp_rules_by_wheel"]["yield_c"]
+    want.append(f"двусторонних {bw['double/solid/Ni']['stricter']}: отказов {bw['double/solid/Ni']['fail_old']} → "
+                f"{bw['double/solid/Ni']['fail_new']}; односторонних {bw['single/solid/Ni']['stricter']}:\n"
+                f"{bw['single/solid/Ni']['fail_old']} → {bw['single/solid/Ni']['fail_new']}")
+    cal = S3.load_calib()
+    want.append(f"ровно в k_hub_l3raw/k_hub = {_ru(cal['l3_gate']['k_hub_l3raw'] / cal['k_hub'], 4)} раза")
+    y = f2["groups"]["top50"]["comp_rules"]["yield_c"]                                  # против круга 2
+    want.append(f"Отказов `yield_c` в top50 {y['fail_old']} → {y['fail_new']}")
+    want.append(f"Отказ → «прошло» у {y['fail_to_pass']} колёс Ti64 двусторонних в top50")
+    y3, y4 = f2["groups"]["l3_v33"]["comp_rules"]["yield_c"], f2["groups"]["l3_v34"]["comp_rules"]["yield_c"]
+    assert (y3["fail_old"], y3["fail_new"], y3["fail_to_pass"]) == (y4["fail_old"], y4["fail_new"], y4["fail_to_pass"])
+    want.append(f"L3 v3.3 и L3 v3.4 — в каждом отказов `yield_c` {y3['fail_old']} → {y3['fail_new']}")
+    missing = [w for w in want if w not in sec]
+    assert not missing, missing
 
 
 # =========================================================================== F. файлы задач L0 v3d -> L1 v3.5
@@ -1201,8 +1483,8 @@ def test_l0_v3d_profile_separate_from_v3():
 
 
 def test_l1_v35_refuses_without_input_or_calib(tmp_path, monkeypatch):
-    """сборка jobs_l1_v35.json без отбора уровня 0 v3d, без калибровки 3D (или в другой базе) или до решения владельца по l3_gate
-    отказывает понятным текстом и файлов не пишет"""
+    """сборка jobs_l1_v35.json без отбора уровня 0 v3d, без калибровки 3D (или в другой базе) отказывает понятным текстом и файлов не
+    пишет; при закоммиченных калибровке и коде (решение l3_gate 10.12.2026 - вариант c) отказ - только без входа"""
     import make_jobs_l1 as J1
     P = J1.PROFILES["v35"]
     assert P["input"].startswith("routes/gtu/funnel/l0_aws_v3d/") and P["file"] == "jobs_l1_v35.json" != J1.PROFILES["v3"]["file"]
@@ -1211,21 +1493,19 @@ def test_l1_v35_refuses_without_input_or_calib(tmp_path, monkeypatch):
         before = os.path.exists(out)
         with pytest.raises(SystemExit) as e:
             J1.write_v35(str(tmp_path))
-        assert "уровень 0 v3d ещё не посчитан" in str(e.value) and "make_jobs_l0.py --v3d" in str(e.value)
+        msg = str(e.value)
+        assert "уровень 0 v3d ещё не посчитан" in msg and "make_jobs_l0.py --v3d" in msg and msg.count("\n  - ") == 1   # одна причина
         assert os.path.exists(out) == before
     have = dict(P, input="routes/gtu/funnel/l0_aws_v3c/funnel_l0_select_KV-3_n200000.json")    # любой лежащий файл - только наличие
-    ok, why = J1.v35_ready(have)                                              # закоммиченная калибровка: l3_gate не решён
-    assert not ok and len(why) == 1 and why[0].startswith("l3_gate не решён") and "правило 8" in why[0]
-    assert not S3.load_calib()["l3_gate"]["decided"] and CB.L3_GATE_DECISION is None
-    gate = dict(decided=True, decision_code="a")                              # FIXTURE: решение принято
+    assert J1.v35_ready(have) == (True, [])                                  # закоммиченная калибровка, решение c - согласовано
+    assert S3.load_calib()["l3_gate"]["decision_code"] == CB.L3_GATE_DECISION == "c" and S3.HUB_K_MODE == "l3raw_solid"
+    gate = dict(decided=True, decision_code="c", k_hub_l3raw=1.5)            # FIXTURE: решение c в калибровке
     monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(CALIB_FIX, l3_gate=gate))
     assert J1.v35_ready(have) == (True, [])
-    monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(CALIB_FIX, l3_gate=dict(decided=False)))
-    assert J1.v35_ready(have)[1][0].startswith("l3_gate не решён")
     monkeypatch.setattr(S3, "load_calib", lambda path=None: None)
     ok, why = J1.v35_ready(have)
-    assert not ok and "нет калибровки 3D" in why[0]
-    monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(CALIB_FIX, k_hub_basis="sigma"))
+    assert not ok and "нет калибровки 3D" in why[0] and len(why) == 1
+    monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(CALIB_FIX, k_hub_basis="sigma", l3_gate=gate))
     ok, why = J1.v35_ready(have)
     assert not ok and "в базе 'sigma'" in why[0]
     monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(CALIB_FIX, k_hub_ys_T="Tmean", l3_gate=gate))       # калибровка до D3
@@ -1234,6 +1514,68 @@ def test_l1_v35_refuses_without_input_or_calib(tmp_path, monkeypatch):
     monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(CALIB_FIX, k_hub_model=None, l3_gate=gate))        # без теплового члена
     ok, why = J1.v35_ready(have)
     assert not ok and "модель None" in why[0]
+
+
+def test_r4_l3_gate_decision_consistency(monkeypatch):
+    """решение l3_gate - код a / b / c (None - не принято), иное - ошибка; сборка L1 v3.5 проверяет согласованность решения с кодом
+    и калибровкой: c - нужен HUB_K_MODE "l3raw_solid" и k_hub_l3raw в калибровке; a - вердикт L3 цельных колёс с поправкой Ламе
+    применён на стороне L3 (reverdict_l3_solid.APPLIED_TO_L3); b - записанная задача 3D цельного колеса без ложного отверстия; код
+    решения в калибровке = в коде. FIXTURE: калибровки и номер задачи"""
+    import make_jobs_l1 as J1
+    have = dict(J1.PROFILES["v35"], input="routes/gtu/funnel/l0_aws_v3c/funnel_l0_select_KV-3_n200000.json")
+    assert CB.L3_GATE_OPTIONS == ("a", "b", "c") and CB.l3_gate_code() == "c" and CB.l3_gate_code("a") == "a"
+    for bad in ("d", "C", "", 1):
+        with pytest.raises(ValueError):
+            CB.l3_gate_code(bad)
+        with pytest.raises(ValueError):
+            CB.l3_gate_problems(bad)
+    assert CB.l3_gate_problems("c", "l3raw_solid") == [] and CB.l3_gate_problems("c") == []
+    assert CB.l3_gate_problems(None)[0].startswith("l3_gate не решён")
+    assert "требует 'l3raw_solid'" in CB.l3_gate_problems("c", "common")[0]
+    assert "требует 'l3raw_solid'" in CB.l3_gate_problems("c", "by_class")[0]
+    assert "APPLIED_TO_L3" in " ".join(CB.l3_gate_problems("a", "common", l3_applied=False))
+    assert CB.l3_gate_problems("a", "common", l3_applied=True) == [] and CB.l3_gate_problems("a", "by_class", l3_applied=True) == []
+    assert any("требует" in x for x in CB.l3_gate_problems("a", "l3raw_solid", l3_applied=True))
+    assert "L3_GATE_PENDING_3D" in CB.l3_gate_problems("b", "common", pending_3d="")[0]
+    assert CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-job-l3gate-b") == []
+    assert CB.l3_gate_problems("a", "common") and not RV.APPLIED_TO_L3                     # по умолчанию: reverdict не применён
+    gate = lambda code, **kw: dict(CALIB_FIX, l3_gate=dict(decided=code is not None, decision_code=code, **kw))   # noqa: E731 FIXTURE
+    monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("c", k_hub_l3raw=1.5))
+    monkeypatch.setattr(S3, "HUB_K_MODE", "common")                          # c при общем k_hub - отказ
+    ok, why = J1.v35_ready(have)
+    assert not ok and "требует 'l3raw_solid'" in why[0] and len(why) == 1
+    monkeypatch.setattr(S3, "HUB_K_MODE", "l3raw_solid")
+    monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("c"))     # c без k_hub_l3raw в калибровке - отказ
+    ok, why = J1.v35_ready(have)
+    assert not ok and "нет l3_gate.k_hub_l3raw" in why[0]
+    monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("a"))     # калибровка при другом решении - отказ
+    ok, why = J1.v35_ready(have)
+    assert not ok and "пересобрать calib_l1_from_3d.py" in why[0] and "'a'" in why[0]
+    monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("z"))
+    with pytest.raises(ValueError):
+        J1.v35_ready(have)
+    monkeypatch.setattr(CB, "L3_GATE_DECISION", None)                       # не решено - отказ
+    monkeypatch.setattr(S3, "load_calib", lambda path=None: gate(None))
+    ok, why = J1.v35_ready(have)
+    assert not ok and why[0].startswith("l3_gate не решён")
+    monkeypatch.setattr(CB, "L3_GATE_DECISION", "x")                        # неизвестный код - ошибка, не отказ
+    with pytest.raises(ValueError):
+        J1.v35_ready(have)
+    monkeypatch.setattr(CB, "L3_GATE_DECISION", "a")                        # a: общий k_hub и вердикт L3 с поправкой
+    monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("a"))
+    monkeypatch.setattr(S3, "HUB_K_MODE", "common")
+    ok, why = J1.v35_ready(have)
+    assert not ok and "APPLIED_TO_L3" in why[0] and len(why) == 1
+    monkeypatch.setattr(RV, "APPLIED_TO_L3", True)
+    assert J1.v35_ready(have) == (True, [])
+    monkeypatch.setattr(CB, "L3_GATE_DECISION", "b")                        # b: общий k_hub и записанная задача 3D
+    monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("b"))
+    ok, why = J1.v35_ready(have)
+    assert not ok and "L3_GATE_PENDING_3D" in why[0]
+    monkeypatch.setattr(CB, "L3_GATE_PENDING_3D", "FIXTURE-job-l3gate-b")
+    assert J1.v35_ready(have) == (True, [])
+    monkeypatch.setattr(S3, "HUB_K_MODE", "l3raw_solid")                    # b при k_hub_l3raw - отказ
+    assert not J1.v35_ready(have)[0]
 
 
 def test_l1_v35_builder_with_stub_input(tmp_path, monkeypatch):

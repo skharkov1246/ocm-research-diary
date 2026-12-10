@@ -243,11 +243,16 @@ def write_v3(plan_out):
 def v35_ready(P=None):
     """готовность сборки L1 v3.5: (ok, причины). Нужны вход - отбор уровня 0 v3d на текущем коде уровня 0 - и калибровка 3D правил
     v3.5 (l1_calib_3d.json, k_hub в базе запасов при σ0,2(T1), модель σ_L1 с тепловым членом - решения D2, D3) при
-    funnel_l1.STRENGTH_V35, и решение владельца по вердикту 3D L3 цельных колёс (l1_calib_3d.json l3_gate.decided; задаётся
-    calib_l1_from_3d.L3_GATE_DECISION): до него цельное колесо на пределе правила v3.5 3D L3 заведомо отвергнет (yr = множитель
-    Ламе > 1), и сборка отказывает"""
+    funnel_l1.STRENGTH_V35, и решение по вердикту 3D L3 цельных колёс (l3_gate; calib_l1_from_3d.L3_GATE_DECISION - вариант a, b
+    или c, None - не принято), согласованное с кодом (calib_l1_from_3d.l3_gate_problems): c - у цельных колёс k_hub_l3raw
+    (strength_l1_3d.HUB_K_MODE = "l3raw_solid"); a - вердикт L3 цельных колёс с поправкой Ламе применён на стороне L3
+    (reverdict_l3_solid.APPLIED_TO_L3); b - записана задача 3D цельного колеса без ложного отверстия (L3_GATE_PENDING_3D); то же
+    решение - в калибровке (l1_calib_3d.json l3_gate.decision_code) и есть k_hub_l3raw для варианта c. Неизвестный код решения -
+    ValueError (не отказ, а ошибка кода). Решение 10.12.2026 - вариант c (принято как рекомендованное), так что при текущем коде
+    сборка отказывает только без входа"""
     import funnel_l1 as L1
     import strength_l1_3d as S3
+    import calib_l1_from_3d as CB
     P = P or PROFILES["v35"]
     why = []
     if not os.path.exists(os.path.join(REPO, P["input"])):
@@ -264,18 +269,25 @@ def v35_ready(P=None):
         why.append(f"калибровка k_hub в базе {cal.get('k_hub_basis')!r} при σ0,2({cal.get('k_hub_ys_T')}), модель "
                    f"{cal.get('k_hub_model')!r}; правило - в базе {S3.HUB_BASIS!r} при σ0,2({S3.HUB_YS_T}), модель {S3.HUB_MODEL!r} "
                    "(решения D2, D3): пересобрать calib_l1_from_3d.py")
-    if cal and not (cal.get("l3_gate") or {}).get("decided"):
+    code = CB.l3_gate_code()                  # None или вариант из L3_GATE_OPTIONS; иное - ValueError
+    why += CB.l3_gate_problems(code)
+    if cal:
         g = cal.get("l3_gate") or {}
-        why.append("l3_gate не решён: вердикт 3D L3 судит цельные колёса по сырому yr (с ложным отверстием), цельное колесо на пределе "
-                   f"правила v3.5 в 3D даст yr {g.get('factor_range')} > 1; нужно решение владельца (окно, CLAUDE.md правило 8) - "
-                   "варианты в l1_calib_3d.json l3_gate.options; решение записать в calib_l1_from_3d.L3_GATE_DECISION и пересобрать "
-                   "калибровку")
+        cc = g.get("decision_code")
+        if cc is not None and cc not in CB.L3_GATE_OPTIONS:
+            raise ValueError(f"l1_calib_3d.json l3_gate.decision_code {cc!r}: допустимо None или {CB.L3_GATE_OPTIONS}")
+        if code is not None and cc != code:
+            why.append(f"калибровка записана при решении l3_gate {cc!r}, код - {code!r} "
+                       "(calib_l1_from_3d.L3_GATE_DECISION): пересобрать calib_l1_from_3d.py")
+        if code == "c" and g.get("k_hub_l3raw") is None:
+            why.append("l3_gate = 'c', а в калибровке нет l3_gate.k_hub_l3raw: цельные колёса получили бы общий k_hub - "
+                       "пересобрать calib_l1_from_3d.py")
     return not why, why
 
 
 def write_v35(plan_out):
-    """jobs_l1_v35.json (по отбору уровня 0 v3d, правила v3.5) и jobs_l1_v35_fea.json; без входа или калибровки - отказ (SystemExit)
-    с объяснением, файлы не пишутся"""
+    """jobs_l1_v35.json (по отбору уровня 0 v3d, правила v3.5) и jobs_l1_v35_fea.json; без входа, без калибровки или при решении
+    l3_gate, не согласованном с кодом, - отказ (SystemExit) с объяснением, файлы не пишутся"""
     ok, why = v35_ready()
     if not ok:
         raise SystemExit("make_jobs_l1.py --v35: файл задач L1 v3.5 не собран:\n  - " + "\n  - ".join(why))

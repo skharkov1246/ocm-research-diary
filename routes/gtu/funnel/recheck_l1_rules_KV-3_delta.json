@@ -3,6 +3,44 @@
  "date": "2026-12-10",
  "new": {
   "file": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
+  "label": null,
+  "sha256": "54b4ac4558979d321acff45cefbe4127cc066e11f556e040affe7918ddffdfd8",
+  "calib": {
+   "on": true,
+   "C_te": 164.64,
+   "k_hub": 1.1932,
+   "k_hub_basis": "yr",
+   "k_hub_ys_T": "T1",
+   "k_hub_model": "mech+th",
+   "c_th": 0.796,
+   "hub_rule_on": true,
+   "k_hub_mode": "l3raw_solid",
+   "k_hub_by_class": {
+    "double": 0.85385,
+    "single": 1.1932
+   },
+   "l3_gate_decided": true,
+   "l3_gate_decision": "c",
+   "n_wheels": 30,
+   "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+   "fingerprint": "52d4f58abd28f953",
+   "file": "routes/gtu/funnel/l1_calib_3d.json",
+   "sha256": "46dc5d0287ad5a067794fe9b19cf7e3ab36aec05c6fae51438d5bb60db5d6d9c",
+   "all_wheels": {
+    "C_te": 254.88,
+    "k_hub": 1.2653
+   },
+   "l3raw": {
+    "k_hub": 1.2653,
+    "applies_to": "цельные колёса (rotor_join «заодно», «сварка»); на стяжке - общий k_hub",
+    "in_sets": [
+     "v35"
+    ]
+   }
+  }
+ },
+ "prev": {
+  "label": "c2ab68a",
   "sha256": "4667effaa5bbe89fe0f2fd6fd91f0e039ca8ba9d434c6a20bcd421bb3ebf99b1",
   "calib": {
    "on": true,
@@ -34,32 +72,13 @@
    }
   }
  },
- "prev": {
-  "label": "fdbd43c",
-  "sha256": "9cc5c4fa3272616e345121d667bc3485f250ac86de8fc3b06dad9e9435b96672",
-  "calib": {
-   "on": true,
-   "C_te": 163.27,
-   "k_hub": 1.1601,
-   "k_hub_basis": "yr",
-   "hub_rule_on": true,
-   "n_wheels": 16,
-   "status": "предварительно, 16 колёс (8 вариантов), до итогов v3.4 ef60",
-   "file": "routes/gtu/funnel/l1_calib_3d.json",
-   "sha256": "56ba2495cd90e1449ed0c7a00bfd6a42d0a3979498b3bca5f2a200b5c82fba29",
-   "all_wheels": {
-    "C_te": 250.28,
-    "k_hub": 1.4108
-   }
-  }
- },
- "how": "u = значение/предел правила колеса (yield_c: yr_L1·k_hub, te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не применялось (Al); comp_rules_by_alloy - то же по группе сплава колеса (Ti64 / Ni / Al) с fail_new и диапазоном u_new/u_old (u_ratio_min, u_ratio_max); остальные правила - только отказы (у прошедших значения в записи нет)",
+ "how": "u = значение/предел правила колеса (yield_c: yr_L1·k, k - k_hub колеса: k_hub_used детали, в пересчётах до него - общий k_hub; te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не применялось (Al); comp_rules_by_alloy - то же по группе сплава колеса (Ti64 / Ni / Al) с fail_new и диапазоном u_new/u_old (u_ratio_min, u_ratio_max); comp_rules_by_wheel - то же по классу колеса / соединению ротора (solid - цельный, tie - на стяжке) / сплаву; мягкие флаги (soft) - не отказ; остальные правила - только отказы (у прошедших значения в записи нет)",
  "k_hub": {
-  "old": 1.1601,
+  "old": 1.1932,
   "new": 1.1932
  },
  "C_te": {
-  "old": 163.27,
+  "old": 164.64,
   "new": 164.64
  },
  "groups": {
@@ -91,8 +110,8 @@
     "creep_bl": {
      "old": 47,
      "new": 47,
-     "only_old": 3,
-     "only_new": 1
+     "only_old": 1,
+     "only_new": 0
     },
     "creep_pt": {
      "old": 1,
@@ -101,39 +120,39 @@
      "only_new": 0
     },
     "te_c": {
-     "old": 20,
+     "old": 30,
      "new": 30,
      "only_old": 0,
      "only_new": 0
     },
     "yield_c": {
-     "old": 31,
-     "new": 48,
+     "old": 48,
+     "new": 50,
      "only_old": 0,
      "only_new": 0
     }
    },
    "comp_rules": {
     "yield_c": {
-     "stricter": 58,
-     "softer": 27,
-     "same": 0,
-     "first_checked": 14,
+     "stricter": 34,
+     "softer": 0,
+     "same": 65,
+     "first_checked": 0,
      "no_longer_checked": 0,
-     "fail_old": 34,
-     "fail_new": 79,
-     "pass_to_fail": 45,
+     "fail_old": 79,
+     "fail_new": 84,
+     "pass_to_fail": 5,
      "fail_to_pass": 0
     },
     "te_c": {
-     "stricter": 85,
+     "stricter": 0,
      "softer": 0,
-     "same": 0,
-     "first_checked": 14,
+     "same": 99,
+     "first_checked": 0,
      "no_longer_checked": 0,
-     "fail_old": 28,
+     "fail_old": 40,
      "fail_new": 40,
-     "pass_to_fail": 12,
+     "pass_to_fail": 0,
      "fail_to_pass": 0
     }
    },
@@ -141,38 +160,131 @@
     "yield_c": {
      "Al": {
       "fail_new": 14,
-      "first_checked": 14
+      "same": 14,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      },
      "Ni": {
-      "fail_new": 29,
+      "fail_new": 34,
       "stricter": 34,
-      "u_ratio_min": 1.1396,
-      "u_ratio_max": 1.1771
+      "u_ratio_min": 1.0604,
+      "u_ratio_max": 1.0604
      },
      "Ti64": {
       "fail_new": 36,
-      "softer": 27,
-      "stricter": 24,
-      "u_ratio_min": 0.9703,
-      "u_ratio_max": 1.0463
+      "same": 51,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      }
     },
     "te_c": {
      "Al": {
       "fail_new": 10,
-      "first_checked": 14
+      "same": 14,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      },
      "Ni": {
       "fail_new": 20,
-      "stricter": 34,
-      "u_ratio_min": 1.0083,
-      "u_ratio_max": 1.0084
+      "same": 34,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      },
      "Ti64": {
       "fail_new": 10,
-      "stricter": 51,
-      "u_ratio_min": 1.0083,
-      "u_ratio_max": 1.0084
+      "same": 51,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     }
+    }
+   },
+   "comp_rules_by_wheel": {
+    "yield_c": {
+     "double/solid/Ni": {
+      "fail_new": 12,
+      "fail_old": 9,
+      "stricter": 12,
+      "u_ratio_min": 1.0604,
+      "u_ratio_max": 1.0604
+     },
+     "double/tie/Al": {
+      "fail_new": 9,
+      "fail_old": 9,
+      "same": 9,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "double/tie/Ti64": {
+      "fail_new": 2,
+      "fail_old": 2,
+      "same": 13,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/solid/Ni": {
+      "fail_new": 22,
+      "fail_old": 20,
+      "stricter": 22,
+      "u_ratio_min": 1.0604,
+      "u_ratio_max": 1.0604
+     },
+     "single/tie/Al": {
+      "fail_new": 5,
+      "fail_old": 5,
+      "same": 5,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/tie/Ti64": {
+      "fail_new": 34,
+      "fail_old": 34,
+      "same": 38,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     }
+    },
+    "te_c": {
+     "double/solid/Ni": {
+      "fail_new": 8,
+      "fail_old": 8,
+      "same": 12,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "double/tie/Al": {
+      "fail_new": 7,
+      "fail_old": 7,
+      "same": 9,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "double/tie/Ti64": {
+      "fail_new": 3,
+      "fail_old": 3,
+      "same": 13,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/solid/Ni": {
+      "fail_new": 12,
+      "fail_old": 12,
+      "same": 22,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/tie/Al": {
+      "fail_new": 3,
+      "fail_old": 3,
+      "same": 5,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/tie/Ti64": {
+      "fail_new": 7,
+      "fail_old": 7,
+      "same": 38,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      }
     }
    },
@@ -235,13 +347,13 @@
      "only_new": 0
     },
     "te_c": {
-     "old": 4,
+     "old": 6,
      "new": 6,
      "only_old": 0,
      "only_new": 0
     },
     "yield_c": {
-     "old": 5,
+     "old": 8,
      "new": 8,
      "only_old": 0,
      "only_new": 0
@@ -249,25 +361,25 @@
    },
    "comp_rules": {
     "yield_c": {
-     "stricter": 10,
-     "softer": 4,
-     "same": 0,
-     "first_checked": 2,
+     "stricter": 6,
+     "softer": 0,
+     "same": 10,
+     "first_checked": 0,
      "no_longer_checked": 0,
-     "fail_old": 6,
+     "fail_old": 14,
      "fail_new": 14,
-     "pass_to_fail": 8,
+     "pass_to_fail": 0,
      "fail_to_pass": 0
     },
     "te_c": {
-     "stricter": 14,
+     "stricter": 0,
      "softer": 0,
-     "same": 0,
-     "first_checked": 2,
+     "same": 16,
+     "first_checked": 0,
      "no_longer_checked": 0,
-     "fail_old": 6,
+     "fail_old": 9,
      "fail_new": 9,
-     "pass_to_fail": 3,
+     "pass_to_fail": 0,
      "fail_to_pass": 0
     }
    },
@@ -275,38 +387,131 @@
     "yield_c": {
      "Al": {
       "fail_new": 2,
-      "first_checked": 2
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      },
      "Ni": {
       "fail_new": 6,
       "stricter": 6,
-      "u_ratio_min": 1.1418,
-      "u_ratio_max": 1.162
+      "u_ratio_min": 1.0604,
+      "u_ratio_max": 1.0604
      },
      "Ti64": {
       "fail_new": 6,
-      "softer": 4,
-      "stricter": 4,
-      "u_ratio_min": 0.9801,
-      "u_ratio_max": 1.0374
+      "same": 8,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      }
     },
     "te_c": {
      "Al": {
       "fail_new": 2,
-      "first_checked": 2
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      },
      "Ni": {
       "fail_new": 5,
-      "stricter": 6,
-      "u_ratio_min": 1.0084,
-      "u_ratio_max": 1.0084
+      "same": 6,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      },
      "Ti64": {
       "fail_new": 2,
-      "stricter": 8,
-      "u_ratio_min": 1.0084,
-      "u_ratio_max": 1.0084
+      "same": 8,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     }
+    }
+   },
+   "comp_rules_by_wheel": {
+    "yield_c": {
+     "double/solid/Ni": {
+      "fail_new": 2,
+      "fail_old": 2,
+      "stricter": 2,
+      "u_ratio_min": 1.0604,
+      "u_ratio_max": 1.0604
+     },
+     "double/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "same": 1,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "double/tie/Ti64": {
+      "fail_new": 0,
+      "fail_old": 0,
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/solid/Ni": {
+      "fail_new": 4,
+      "fail_old": 4,
+      "stricter": 4,
+      "u_ratio_min": 1.0604,
+      "u_ratio_max": 1.0604
+     },
+     "single/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "same": 1,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/tie/Ti64": {
+      "fail_new": 6,
+      "fail_old": 6,
+      "same": 6,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     }
+    },
+    "te_c": {
+     "double/solid/Ni": {
+      "fail_new": 2,
+      "fail_old": 2,
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "double/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "same": 1,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "double/tie/Ti64": {
+      "fail_new": 0,
+      "fail_old": 0,
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/solid/Ni": {
+      "fail_new": 3,
+      "fail_old": 3,
+      "same": 4,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "same": 1,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/tie/Ti64": {
+      "fail_new": 2,
+      "fail_old": 2,
+      "same": 6,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      }
     }
    },
@@ -357,13 +562,13 @@
      "only_new": 0
     },
     "te_c": {
-     "old": 5,
+     "old": 7,
      "new": 7,
      "only_old": 0,
      "only_new": 0
     },
     "yield_c": {
-     "old": 5,
+     "old": 8,
      "new": 8,
      "only_old": 0,
      "only_new": 0
@@ -371,25 +576,25 @@
    },
    "comp_rules": {
     "yield_c": {
-     "stricter": 10,
-     "softer": 4,
-     "same": 0,
-     "first_checked": 2,
+     "stricter": 6,
+     "softer": 0,
+     "same": 10,
+     "first_checked": 0,
      "no_longer_checked": 0,
-     "fail_old": 6,
+     "fail_old": 14,
      "fail_new": 14,
-     "pass_to_fail": 8,
+     "pass_to_fail": 0,
      "fail_to_pass": 0
     },
     "te_c": {
-     "stricter": 14,
+     "stricter": 0,
      "softer": 0,
-     "same": 0,
-     "first_checked": 2,
+     "same": 16,
+     "first_checked": 0,
      "no_longer_checked": 0,
-     "fail_old": 8,
+     "fail_old": 11,
      "fail_new": 11,
-     "pass_to_fail": 3,
+     "pass_to_fail": 0,
      "fail_to_pass": 0
     }
    },
@@ -397,38 +602,131 @@
     "yield_c": {
      "Al": {
       "fail_new": 2,
-      "first_checked": 2
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      },
      "Ni": {
       "fail_new": 6,
       "stricter": 6,
-      "u_ratio_min": 1.1418,
-      "u_ratio_max": 1.1596
+      "u_ratio_min": 1.0604,
+      "u_ratio_max": 1.0604
      },
      "Ti64": {
       "fail_new": 6,
-      "softer": 4,
-      "stricter": 4,
-      "u_ratio_min": 0.9801,
-      "u_ratio_max": 1.0463
+      "same": 8,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      }
     },
     "te_c": {
      "Al": {
       "fail_new": 2,
-      "first_checked": 2
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      },
      "Ni": {
       "fail_new": 5,
-      "stricter": 6,
-      "u_ratio_min": 1.0084,
-      "u_ratio_max": 1.0084
+      "same": 6,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      },
      "Ti64": {
       "fail_new": 4,
-      "stricter": 8,
-      "u_ratio_min": 1.0084,
-      "u_ratio_max": 1.0084
+      "same": 8,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     }
+    }
+   },
+   "comp_rules_by_wheel": {
+    "yield_c": {
+     "double/solid/Ni": {
+      "fail_new": 2,
+      "fail_old": 2,
+      "stricter": 2,
+      "u_ratio_min": 1.0604,
+      "u_ratio_max": 1.0604
+     },
+     "double/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "same": 1,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "double/tie/Ti64": {
+      "fail_new": 0,
+      "fail_old": 0,
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/solid/Ni": {
+      "fail_new": 4,
+      "fail_old": 4,
+      "stricter": 4,
+      "u_ratio_min": 1.0604,
+      "u_ratio_max": 1.0604
+     },
+     "single/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "same": 1,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/tie/Ti64": {
+      "fail_new": 6,
+      "fail_old": 6,
+      "same": 6,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     }
+    },
+    "te_c": {
+     "double/solid/Ni": {
+      "fail_new": 2,
+      "fail_old": 2,
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "double/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "same": 1,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "double/tie/Ti64": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "same": 2,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/solid/Ni": {
+      "fail_new": 3,
+      "fail_old": 3,
+      "same": 4,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "same": 1,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
+     },
+     "single/tie/Ti64": {
+      "fail_new": 3,
+      "fail_old": 3,
+      "same": 6,
+      "u_ratio_min": 1.0,
+      "u_ratio_max": 1.0
      }
     }
    },

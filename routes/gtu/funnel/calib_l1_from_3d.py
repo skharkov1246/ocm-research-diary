@@ -10,8 +10,11 @@
     допущению поля температур 3D, T у оси = T входа, - и в k_yr = k_L1 = σ_3D/σ_L1 нет температурного множителя σ0,2 сплава.
     c_th подбирается здесь же (fit_c_th): наименьшая сумма квадратов отклонений ln k_yr от среднего своего класса колеса
     (двустороннее / одностороннее) по разным колёсам оценки (по одному на twin_key), сетка c_th 0…C_TH_MAX с шагом C_TH_STEP;
-    класс - отдельный множитель, поэтому подбор c_th не смешивает класс со сплавом. Правило yr_L1 <= 1/k_hub при k_hub = k_yr
-    колеса даёт ровно yr_3D <= 1.
+    класс - отдельный множитель, поэтому подбор c_th не смешивает класс со сплавом. Сплав от геометрии данные отделяют только в
+    двустороннем классе (Al и Ti64 - оба на стяжке): в одностороннем все никелевые колёса оценки цельные (g = 1/4, поправка Ламе),
+    все Ti64 - на стяжке, и c_th одностороннего класса не отделяется от поправки Ламе (thermal.by_class_alloy.*.confounded,
+    thermal.lame_sensitivity - подбор при показателе множителя Ламе 0…1,5). Правило yr_L1 <= 1/k_hub при k_hub = k_yr колеса
+    даёт ровно yr_3D <= 1.
     Отношения напряжений k_L1 = σ_3D/σ_L1 и (если есть итог L2, disk.py) k_L2 = σ_3D/σ_L2 (σ_L2 приведено к плотности 3D: в L2
     никелевое колесо - IN-713C, 7916) - справочно.
 Пометки артефактов 3D - таблица ARTIFACTS (правило 4 - порог и формула таблицей). Пометка действует на ту величину, которую
@@ -41,6 +44,7 @@ conv_fine у каждого колеса, константы по пикам fin
 """
 import argparse
 import collections
+import copy
 import datetime
 import glob
 import gzip
@@ -129,9 +133,26 @@ ARTIFACTS = (
               "C_te намеренно калибруется по сетке base, как вердикт 3D (post3d); C_te по пикам fine - mesh_basis; колесо не "
               "исключается и не поправляется"),
 )
-# решение владельца по вердикту 3D L3 цельных колёс (l3_gate, окно - правило 8): None - не принято (сборка L1 v3.5 отказывает);
-# "a" | "b" | "c" - вариант l3_gate.options по порядку
-L3_GATE_DECISION = None
+# решение владельца по вердикту 3D L3 цельных колёс (l3_gate): None - не принято (сборка L1 v3.5 отказывает); иначе - вариант из
+# L3_GATE_OPTIONS (l3_gate.options по порядку), любое другое значение - ошибка (ValueError). Решение 10.12.2026 - вариант c, принято
+# как рекомендованное (распоряжение владельца: принимать рекомендованный вариант, без окна)
+L3_GATE_OPTIONS = ("a", "b", "c")
+L3_GATE_DECISION = "c"
+L3_GATE_DECIDED = "принято как рекомендованное (10.12.2026)"
+L3_GATE_WHY = ("единственный вариант, при котором непроверенная оценка Ламе (тонкий диск) не несёт правило цельных колёс на L1, и он "
+               "судит цельные колёса так же, как закреплённый вердикт 3D L3 (post3d, сырой yr)")
+# вариант b: номер задачи 3D цельного колеса без ложного отверстия (готовится отдельно - проверка поправки Ламе). Пока не записан -
+# вариант b сборку L1 v3.5 не открывает (l3_gate_problems)
+L3_GATE_PENDING_3D = None
+# какой k_mode правила (strength_l1_3d.HUB_K_MODE) требует вариант: a и b - правило с поправкой Ламе (общий k_hub; "by_class" -
+# отдельное решение), c - у цельных колёс k_hub_l3raw
+L3_GATE_K_MODES = {"a": ("common", "by_class"), "b": ("common", "by_class"), "c": ("l3raw_solid",)}
+# чувствительность к поправке Ламе (тонкий диск, не проверено 3D): yr_3D цельного колеса делится на множитель Ламе в степени p
+# (p = 1 - действует); подбор c_th и k_hub - при каждом p (thermal.lame_sensitivity). LAME_BAND - диапазон p полосы переноса k_hub
+# на одностороннее колесо без колёс оценки (оценка: поправка Ламе тонкого диска - от половины до 1,25 своей величины)
+LAME_EXPS = (1.5, 1.25, 1.0, 0.75, 0.5, 0.0)
+LAME_BAND = (0.5, 1.25)
+LAME_TRANSFER_CLASS = "single"
 _OPS = {"<=": lambda x, y: x <= y, ">=": lambda x, y: x >= y, "<": lambda x, y: x < y, ">": lambda x, y: x > y}
 
 
@@ -342,7 +363,7 @@ def wheel_rows(results_paths, l2_path=None, cases_dir=None, duplicates=None):
                                       conv_fine=cb, C_fine=_r(sb / f_te * (1.0 + float(cb))) if isinstance(cb, (int, float)) else None),
                            hub=dict(sigma_3d_MPa=sh, at_r_m=float(hat["r"]), at_r_r2=_r(float(hat["r"]) / float(m["r2"])),
                                     vm_peak_at_r_r2=_r(float(reg["hub"]["at"]["r"]) / float(m["r2"])),
-                                    yr_3d=yr3, T_at_C=hat.get("T_C"), correction=_r(f_hub, 6),
+                                    yr_3d=yr3, yr_node_3d=reg["hub"].get("yield_ratio_node"), T_at_C=hat.get("T_C"), correction=_r(f_hub, 6),
                                     sigma_mech_MPa=hy["sigma_mech_MPa"], sigma_th_MPa=hy["sigma_th_MPa"],
                                     th_d_eps=_r(hy["th"].get("d_eps"), 6), th_E_MPa=_r(hy["th"].get("E_MPa")), th_geom=hy["th"].get("geom"),
                                     rho_L1=hy["rho"], T_ys_C=_r(hy["T_hub_C"]), ys_L1_MPa=hy["ys_hub_MPa"], ys_basis=hy["ys_basis"],
@@ -529,7 +550,7 @@ def _ratio_range(k, xs):
 
 
 def k_hub_by_class(rows, k_hub):
-    """справочно (решение владельца): k_hub по классу колеса - наибольшее k_yr колёс класса без исключающих пометок; во сколько раз
+    """справочно (не принято): k_hub по классу колеса - наибольшее k_yr колёс класса без исключающих пометок; во сколько раз
     общий k_hub строже 3D у колёс класса (over_common)"""
     out = {}
     for c, v in by_class(rows).items():
@@ -548,9 +569,17 @@ def _rng(xs):
     return f"{_r(min(xs), 4)}" if xs and min(xs) == max(xs) else (f"{_r(min(xs), 4)}-{_r(max(xs), 4)}" if xs else "-")
 
 
+def _join(r):
+    """соединение колеса для разбора смешения: "solid" - цельное (bore = core: g = 1/4 теплового члена, поправка Ламе), "tie" - на
+    стяжке (g = 1/2, без поправки)"""
+    return "solid" if r.get("bore") == "core" else "tie"
+
+
 def by_class_alloy(rows, k_used):
     """справочно: k_yr колёс оценки по классу колеса и группе сплава - при c_th калибровки (k_yr) и без теплового члена (k_yr_c0);
-    сдвиг сплава внутри класса - отношение наибольшего среднего k_yr группы к наименьшему, минус 1"""
+    сдвиг сплава внутри класса - отношение наибольшего среднего k_yr группы к наименьшему, минус 1. Соединение колёс группы (joins:
+    solid - цельное, g = 1/4 и поправка Ламе; tie - на стяжке) и смешение: сплав отделяется от соединения, только если хотя бы
+    одно соединение есть у двух групп и больше (separable_by); иначе confounded - сдвиг сплава класса смешан с g и поправкой Ламе"""
     used = set(k_used)
     out = {}
     for c in sorted({r.get("wheel_class") for r in rows if r.get("wheel_class") and _name(r) in used}):
@@ -560,12 +589,16 @@ def by_class_alloy(rows, k_used):
             g[grp] = dict(n=len(rr), n_distinct=_distinct(rr), k_yr=_spread([r["hub"].get("k_yr") for r in rr]),
                           k_yr_c0=_spread([r["hub"].get("k_yr_c0") for r in rr]),
                           th_share=_spread([r["hub"].get("sigma_th_MPa") / r["hub"]["sigma_mech_MPa"] for r in rr
-                                            if r["hub"].get("sigma_mech_MPa") and r["hub"].get("sigma_th_MPa") is not None]))
+                                            if r["hub"].get("sigma_mech_MPa") and r["hub"].get("sigma_th_MPa") is not None]),
+                          joins=dict(sorted(collections.Counter(_join(r) for r in rr).items())),
+                          n_lame=sum(1 for r in rr if any(f["code"] == "bore_edge" and f.get("action") == "correct" for f in r["flags"])))
 
         def shift(key):
             m = [v[key]["mean"] for v in g.values() if v.get(key)]
             return _r(max(m) / min(m) - 1.0, 4) if len(m) > 1 else None
-        out[c] = dict(groups=g, alloy_shift=shift("k_yr"), alloy_shift_c0=shift("k_yr_c0"))
+        sep = sorted(j for j in ("solid", "tie") if sum(1 for v in g.values() if v["joins"].get(j)) >= 2)
+        out[c] = dict(groups=g, alloy_shift=shift("k_yr"), alloy_shift_c0=shift("k_yr_c0"), separable_by=sep,
+                      confounded=len(g) > 1 and not sep)
     return out
 
 
@@ -580,6 +613,13 @@ def _class_effect(cls, kbc, bca, thermal):
                        for g, x in v["groups"].items() if x.get("k_yr"))
         sh = (f"; сдвиг сплава внутри класса {v['alloy_shift_c0']:.1%} без теплового члена, {v['alloy_shift']:.1%} с ним"
               if v.get("alloy_shift") is not None and v.get("alloy_shift_c0") is not None else "; сплав в классе один")
+        jn = {"solid": "цельные (g 1/4, поправка Ламе)", "tie": "на стяжке (g 1/2)"}
+        if v.get("confounded"):
+            sh += (" - сплав смешан с соединением ротора: " + ", ".join(f"{g} - {', '.join(jn[j] for j in x['joins'])}"
+                                                                       for g, x in v["groups"].items()) +
+                   "; сдвиг сплава не отделяется от g и поправки Ламе")
+        elif v.get("separable_by") and len(v["groups"]) > 1:
+            sh += f" - сплав отделяется: у групп одно соединение ({', '.join(jn[j] for j in v['separable_by'])})"
         parts.append(f"{names.get(c, c)} - k_yr {gs}{sh}")
     c_th = (thermal or {}).get("c_th")
     nc = (thermal or {}).get("not_covered") or []
@@ -589,20 +629,102 @@ def _class_effect(cls, kbc, bca, thermal):
             (f". Общий k_hub к двусторонним колёсам оценки строже 3D в {oc[0]}-{oc[1]} раза" if oc else ""))
 
 
-def thermal_block(rows, k_used, fit, c_th):
-    """тепловой член правила: c_th, формула, подбор, сочетания класса и сплава с колёсами оценки (covered) и без них"""
+def _k_yr_at(r, c):
+    """k_yr строки при тепловом коэффициенте c (поправки - по пометкам строки): yr_3D,испр·σ0,2(T1)/(σ_мех + c·σ_th); None - нет данных"""
+    h = r["hub"]
+    if "sigma_mech_MPa" not in h or not h.get("ys_L1_MPa") or h.get("yr_3d") is None:
+        return None
+    return (float(h["yr_3d"]) / correction(r["flags"], "k_hub") * float(h["ys_L1_MPa"])
+            / S3.hub_sigma_L1(h["sigma_mech_MPa"], h.get("sigma_th_MPa"), c))
+
+
+def _lame_pow(rows, p):
+    """копия строк, в которой множитель Ламе пометки bore_edge возведён в степень p (p = 1 - как есть, 0 - без поправки)"""
+    out = copy.deepcopy(rows)
+    for r in out:
+        for f in r["flags"]:
+            if f["code"] == "bore_edge" and f.get("factor"):
+                f["factor"] = float(f["factor"]) ** p
+    return out
+
+
+def lame_sensitivity(rows, c_th, k_hub):
+    """чувствительность к поправке Ламе (тонкий диск, не проверено 3D): yr_3D цельных колёс делится на множитель Ламе в степени p
+    (LAME_EXPS; 1 - действует). При каждом p: c_th подбора по обоим классам; по каждому классу отдельно - c_th класса, k_hub класса
+    (наибольшее k_yr при этом c_th) и c_th·k_hub; k_hub при c_th калибровки (общий) и наибольшее k_yr никелевых колёс при нём.
+    Полоса переноса k_hub на колесо класса LAME_TRANSFER_CLASS без колёс оценки - strength_l1_3d.transfer_band по p в LAME_BAND"""
+    by = []
+    for p in LAME_EXPS:
+        rp = _lame_pow(rows, p)
+        fit = fit_c_th(rp)
+        x = dict(lame_exp=p, c_th=fit["c_th"] if fit else None)
+        for cl in ("double", "single"):
+            rc = [r for r in rp if r.get("wheel_class") == cl]
+            f1 = fit_c_th(rc)
+            if not f1:
+                continue
+            k, kf, *_ = upper(rc, "k_hub", lambda r, c=f1["c_th"]: _k_yr_at(r, c))
+            x[cl] = dict(c_th=f1["c_th"], at_bound=f1["at_bound"], k_hub=_r(k), k_hub_from=kf, c_k=_r(f1["c_th"] * k, 4) if k else None)
+        kc, kcf, *_ = upper(rp, "k_hub", lambda r: _k_yr_at(r, c_th))
+        kn, knf, *_ = upper([r for r in rp if r.get("group") == "Ni"], "k_hub", lambda r: _k_yr_at(r, c_th))
+        x.update(k_hub_at_c_th=_r(kc), k_hub_at_c_th_from=kcf, ni_k_yr_max_at_c_th=_r(kn), ni_from=knf)
+        by.append(x)
+    return dict(exps=list(LAME_EXPS), band_exp=list(LAME_BAND), transfer_class=LAME_TRANSFER_CLASS, by_exp=by,
+                rule=("yr_3D цельного колеса / множитель Ламе^p; c_th - подбор fit_c_th (по обоим классам и по одному классу); k_hub - "
+                      "наибольшее k_yr колёс оценки при этом c_th; c_k = c_th·k_hub класса"),
+                note=("оценка: в одностороннем классе все никелевые колёса оценки цельные (поправка Ламе), все Ti64 - на стяжке, поэтому "
+                      "c_th класса зависит от показателя Ламе; полоса переноса k_hub на одностороннее Al-колесо (пометка k_hub_transfer) "
+                      "- по p от band_exp[0] до band_exp[1]"))
+
+
+def ni_margin(ls, k_hub):
+    """запас общего k_hub над наибольшим k_yr никелевых колёс оценки (при c_th калибровки) и то же при половине поправки Ламе"""
+    by = {x["lame_exp"]: x for x in ls["by_exp"]}
+    a, h = by.get(1.0) or {}, by.get(0.5) or {}
+    kn = a.get("ni_k_yr_max_at_c_th")
+    if not kn or not k_hub:
+        return None
+    kh = h.get("ni_k_yr_max_at_c_th")
+    return dict(k_hub=k_hub, ni_k_yr_max=kn, ni_from=a.get("ni_from"), margin=_r(k_hub / kn - 1.0, 4),
+                ni_k_yr_max_half_lame=kh, ni_sets_k_hub_half_lame=bool(kh and kh > k_hub),
+                note=("никель держит общий k_hub с запасом margin; при половине поправки Ламе (p = 0,5) наибольшее k_yr никеля - "
+                      "ni_k_yr_max_half_lame, и при нём никель задал бы общий k_hub (колёса на стяжке) - оценка"))
+
+
+def thin_disk_check(ls, c_th, kbc):
+    """сверка теплового члена с тонким диском (оценка): σ_3D ≈ k·(σ_мех + c·σ_th), тепловая часть 3D / σ_th тонкого диска = c·k;
+    тонкий диск дал бы 1. По классу: c_th калибровки × k_hub класса и c_th своего класса × k_hub класса при нём (p = 1)"""
+    a = next((x for x in ls["by_exp"] if x["lame_exp"] == 1.0), {})
+    out = {}
+    for cl, v in sorted((kbc or {}).items()):
+        if v.get("k_hub") is None:
+            continue
+        out[cl] = dict(c_th=c_th, k_hub=v["k_hub"], c_k=_r(c_th * v["k_hub"], 4), c_th_class=(a.get(cl) or {}).get("c_th"),
+                       k_hub_class=(a.get(cl) or {}).get("k_hub"), c_k_class=(a.get(cl) or {}).get("c_k"))
+    return dict(by_class=out, note=("c·k - во сколько раз тепловое напряжение у расточки в 3D больше оценки тонкого диска (тонкий диск "
+                                    "дал бы 1): односторонние близко к 1, двусторонние - около 2/3; у односторонних c_th не отделяется "
+                                    "от поправки Ламе (lame_sensitivity) - подтверждением теории это не служит, оценка"))
+
+
+def thermal_block(rows, k_used, fit, c_th, k_hub=None, kbc=None):
+    """тепловой член правила: c_th, формула, подбор, сочетания класса и сплава с колёсами оценки (covered) и без них;
+    чувствительность к поправке Ламе (lame_sensitivity), запас никеля (ni_margin), сверка с тонким диском (thin_disk_check)"""
     used = set(k_used)
     cov = sorted({f"{r['wheel_class']}/{r['group']}" for r in rows if _name(r) in used and r.get("wheel_class") and r.get("group")})
     allc = [f"{c}/{g}" for c in ("double", "single") for g in sorted(set(S3.GROUPS.values()))]
+    ls = lame_sensitivity(rows, c_th, k_hub) if k_hub and any("sigma_mech_MPa" in r["hub"] for r in rows) else None
     return dict(model=S3.HUB_MODEL, c_th=c_th,
                 formula=("σ_L1 = σ_мех + c_th·σ_th (strength_l1_3d.hub_sigma_L1); σ_th = g·E(T_ср)·Δε, Δε = α(T2)(T2 − 20) − α(T1)(T1 − 20), "
                          "g = 1/2 у отверстия (сборный ротор), 1/4 у сплошного центра (цельный; strength_l1_3d.sigma_th) - тонкий диск, "
                          "поле 3D; таблицы E и КТР - как 3D; оценка"),
                 fit=fit, covered=cov, not_covered=[x for x in allc if x not in cov],
-                by_class_alloy=by_class_alloy(rows, k_used),
+                by_class_alloy=by_class_alloy(rows, k_used), lame_sensitivity=ls, ni_margin=ni_margin(ls, k_hub) if ls else None,
+                thin_disk_check=thin_disk_check(ls, c_th, kbc) if ls else None,
                 note=("c_th подобран по разным колёсам оценки внутри класса колеса; per_class - подбор по одному классу "
-                      "(чувствительность). Сочетания not_covered (класс/сплав) колёс оценки не имеют: для них k_hub перенесён по тепловому "
-                      "члену - оценка, в записи колеса уровня 1 пометка k_hub_transfer"))
+                      "(чувствительность). Сплав от геометрии отделяется только в двустороннем классе (by_class_alloy.*.confounded): там "
+                      "c_th стоит на одной геометрии Al-колеса; в одностороннем c_th не отделяется от поправки Ламе (lame_sensitivity). "
+                      "Сочетания not_covered (класс/сплав) колёс оценки не имеют: для них k_hub перенесён по тепловому члену - оценка, в "
+                      "записи колеса уровня 1 пометка k_hub_transfer (у одностороннего - с полосой переноса по показателю Ламе)"))
 
 
 def blade_mid_check(rows, C_te):
@@ -639,14 +761,25 @@ def rim_check(rows):
         c = h.get("conv_fine")
         fine = float(h["yr_3d"]) * (1.0 + float(c)) if isinstance(c, (int, float)) and c > 0 else float(h["yr_3d"])
         at = b.get("yield_at_r_r2")
-        out.append(dict(wheel=_name(r), group=r.get("group"), hub_yr_base=h["yr_3d"], conv=c, hub_yr_fine=_r(fine, 4),
+        yn, yl = h.get("yr_node_3d"), h.get("yr_L1")
+        out.append(dict(wheel=_name(r), group=r.get("group"), wheel_class=r.get("wheel_class"), hub_yr_base=h["yr_3d"], conv=c,
+                        hub_yr_fine=_r(fine, 4), hub_yr_node=_r(yn, 4) if isinstance(yn, (int, float)) else None,
+                        bore_yr=None, bore_k_yr_upper=_r(float(yn) / float(yl), 4) if isinstance(yn, (int, float)) and yl else None,
                         blade_yr=b.get("yr_3d"), blade_yield_at_r_r2=at,
                         covered=b.get("yr_3d") is not None and at is not None and at >= 0.95 and float(b["yr_3d"]) >= fine))
+    ku = [x["bore_k_yr_upper"] for x in out if x.get("bore_k_yr_upper") is not None]
     return dict(wheels=out, n=len(out), n_hub_fine_over_1=sum(1 for x in out if x["hub_yr_fine"] > 1.0),
                 hub_yr_fine_max=max((x["hub_yr_fine"] for x in out), default=None), all_covered=all(x["covered"] for x in out),
+                bore_yr_known=False, bore_k_yr_upper_range=[min(ku), max(ku)] if ku else None,
+                no_bore_data=sorted({f"{x['wheel_class']}/{x['group']}" for x in out}),
                 note=("пик «ступицы» на ободе (r = r2, у выходной кромки) правило текучести ступицы не описывает - колесо исключено из "
-                      "k_hub (hub_rim); его покрывает te_c: у каждого такого колеса yr лопатки у кромки (r/r2 >= 0,95) не ниже yr обода "
-                      "по сетке fine (covered)"))
+                      "k_hub (hub_rim); пик обода покрывает te_c: у каждого такого колеса yr лопатки у кромки (r/r2 >= 0,95) не ниже yr "
+                      "обода по сетке fine (covered). Это покрытие ПИКА ОБОДА, а не расточки: post3d осредняет в узле наибольшего "
+                      "σ/σ0,2 области (угол обода), yr у расточки этих колёс не записан - не известен (bore_yr None). Узловой максимум "
+                      "области (hub_yr_node) даёт только верхнюю оценку k_yr расточки (bore_k_yr_upper = hub_yr_node / yr_L1) - она выше "
+                      "k_hub, так что расточка может быть и строже, и мягче калибровки. При оценке, строже ли правило 3D, эти колёса "
+                      "не считаются «3D прошло» (rule_vs_3d: bore_unknown). Без данных у расточки - сочетания no_bore_data; проверка - "
+                      "перечитать сохранённые .frd с окном у расточки (на стороне воронки, fea_mass закреплён) - не сделано"))
 
 
 def mesh_basis(rows, C_used, k_used, C_te, k_hub):
@@ -670,13 +803,81 @@ def mesh_basis(rows, C_used, k_used, C_te, k_hub):
                       "с сетки fine (hub_underresolved)"))
 
 
+def rule_vs_3d(rows, k_hub, k_l3raw, mode):
+    """правило текучести ступицы на колёсах 3D против вердикта 3D L3 (сырой yr сетки base, как post3d): u = yr_L1·k (k - по режиму
+    mode: "l3raw_solid" - у цельных колёс k_l3raw, "common" - общий k_hub) против yr_3D без поправок. Классы: fail_both, pass_both,
+    rule_stricter (правило отказывает, 3D проходит), rule_softer (правило пропускает, 3D отказывает - опасно); пик на ободе (hub_rim)
+    - bore_unknown: yr у расточки не известен, «3D прошло» не считается. min_rule_over_3d - наименьшее u/yr_3D по группе сплава"""
+    cats, per, ratio = collections.Counter(), [], collections.defaultdict(list)
+    for r in rows:
+        h = r["hub"]
+        if h.get("yr_L1") is None or h.get("yr_3d") is None:
+            continue
+        sol = r.get("bore") == "core"
+        k = k_l3raw if (mode == "l3raw_solid" and sol and k_l3raw) else k_hub
+        u, y = float(h["yr_L1"]) * float(k), float(h["yr_3d"])
+        if any(f["code"] == "hub_rim" for f in r["flags"]):
+            cat = "bore_unknown"
+        else:
+            cat = ("fail_both" if u > 1 and y > 1 else "pass_both" if u <= 1 and y <= 1 else "rule_stricter" if u > 1 else "rule_softer")
+            ratio[r.get("group")].append(u / y)
+        cats[cat] += 1
+        per.append(dict(wheel=_name(r), group=r.get("group"), solid=sol, k=_r(k), u=_r(u, 4), yr_3d_raw=_r(y, 4), category=cat))
+    return dict(mode=mode, counts=dict(sorted(cats.items())), wheels=per,
+                min_rule_over_3d={g: _r(min(v), 4) for g, v in sorted(ratio.items()) if g},
+                note=("вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе "
+                      "(hub_rim) - bore_unknown, не «3D прошло»"))
+
+
+def l3_gate_code(decision=None):
+    """код решения l3_gate: None (не принято) или вариант из L3_GATE_OPTIONS; любое другое значение - ValueError"""
+    d = L3_GATE_DECISION if decision is None else decision
+    if d is not None and d not in L3_GATE_OPTIONS:
+        raise ValueError(f"L3_GATE_DECISION {d!r}: допустимо None или {L3_GATE_OPTIONS}")
+    return d
+
+
+def l3_gate_problems(decision, k_mode=None, l3_applied=None, pending_3d=None):
+    """согласованность решения l3_gate с кодом (причины отказа сборки L1 v3.5, пустой список - согласовано). decision - код решения
+    (None - не принято); k_mode - режим k_hub правила (по умолчанию strength_l1_3d.HUB_K_MODE); l3_applied - вердикт L3 цельных
+    колёс с поправкой Ламе применяется в отборе L3 (по умолчанию reverdict_l3_solid.APPLIED_TO_L3); pending_3d - номер задачи 3D
+    цельного колеса без ложного отверстия (по умолчанию L3_GATE_PENDING_3D). Неизвестный код - ValueError:
+      c - нужен HUB_K_MODE "l3raw_solid" (у цельных колёс k_hub_l3raw);
+      a - правило с поправкой Ламе (HUB_K_MODE не "l3raw_solid") и вердикт L3 цельных колёс с той же поправкой на стороне L3;
+      b - правило с поправкой Ламе и записанная задача 3D цельного колеса без ложного отверстия"""
+    if decision is None:
+        return ["l3_gate не решён: вердикт 3D L3 судит цельные колёса по сырому yr (с ложным отверстием); решение записать в "
+                "calib_l1_from_3d.L3_GATE_DECISION и пересобрать калибровку"]
+    if decision not in L3_GATE_OPTIONS:
+        raise ValueError(f"решение l3_gate {decision!r}: допустимо {L3_GATE_OPTIONS}")
+    mode = k_mode or S3.HUB_K_MODE
+    why = []
+    if mode not in L3_GATE_K_MODES[decision]:
+        why.append(f"l3_gate = {decision!r}, а strength_l1_3d.HUB_K_MODE = {mode!r}: вариант {decision} требует "
+                   f"{' или '.join(repr(x) for x in L3_GATE_K_MODES[decision])}")
+    if decision == "a":
+        if l3_applied is None:
+            import reverdict_l3_solid as RV      # noqa: E402  (тянет post3d fea_mass - только чтение, только для варианта a)
+            l3_applied = RV.APPLIED_TO_L3
+        if not l3_applied:
+            why.append("l3_gate = 'a': вердикт L3 цельных колёс с поправкой Ламе (reverdict_l3_solid.py) на стороне L3 не применяется "
+                       "(reverdict_l3_solid.APPLIED_TO_L3 = False) - L3 по-прежнему судит сырой yr post3d")
+    if decision == "b":
+        job = L3_GATE_PENDING_3D if pending_3d is None else pending_3d
+        if not (isinstance(job, str) and job.strip()):
+            why.append("l3_gate = 'b': задача 3D цельного колеса без ложного отверстия не записана (calib_l1_from_3d.L3_GATE_PENDING_3D)")
+    return why
+
+
 def l3_gate(rows, k_used, k_hub):
-    """несоответствие правила v3.5 и вердикта 3D L3 у цельных колёс: правило калибровано по yr_3D с поправкой Ламе, вердикт 3D
-    (post3d.verdict, CRIT yield_ratio_max = 1) - по сырому yr сетки base с ложным отверстием. Цельное колесо на пределе правила
-    (yr_L1·k_hub = 1) даёт в 3D yr = множитель Ламе. Строже - k_hub в базе вердикта L3 у цельных колёс (k_hub_l3raw): наибольшее
-    сырое k_yr (без поправок, сетка base) по всем цельным колёсам, которые вердикт L3 судит по сырому yr, - и с пометкой
-    hub_unconverged (вердикт её не знает); без пиков на ободе (hub_rim: правило текучести ступицы их не описывает, их покрывает te_c -
-    rim_check). Применяется только к цельным колёсам (strength_l1_3d.HUB_K_MODE "l3raw_solid")"""
+    """несоответствие правила v3.5 и вердикта 3D L3 у цельных колёс: правило с общим k_hub калибровано по yr_3D с поправкой Ламе,
+    вердикт 3D (post3d.verdict, CRIT yield_ratio_max = 1) - по сырому yr сетки base с ложным отверстием. Цельное колесо на пределе
+    правила с общим k_hub (yr_L1·k_hub = 1) даёт в 3D yr = множитель Ламе. Строже - k_hub в базе вердикта L3 у цельных колёс
+    (k_hub_l3raw): наибольшее сырое k_yr (без поправок, сетка base) по всем цельным колёсам, которые вердикт L3 судит по сырому yr, -
+    и с пометкой hub_unconverged (вердикт её не знает); без пиков на ободе (hub_rim: правило текучести ступицы их не описывает, их
+    покрывает te_c - rim_check). Применяется только к цельным колёсам (strength_l1_3d.HUB_K_MODE "l3raw_solid") - решение
+    10.12.2026, вариант c (L3_GATE_DECISION)"""
+    code = l3_gate_code()
     used = set(k_used)
     solid = [r for r in rows if r.get("bore") == "core" and any(f["code"] == "bore_edge" for f in r["flags"])
              and not any(f["code"] == "hub_rim" for f in r["flags"])]
@@ -687,10 +888,16 @@ def l3_gate(rows, k_used, k_hub):
     raw = [(r["hub"]["k_yr_raw"], _name(r)) for r in solid if r["hub"].get("k_yr_raw") is not None]
     kr, kr_from = max(raw) if raw else (None, None)
     fs = [x["factor"] for x in fac]
+    options = {"a": ("правило v3.5 с общим k_hub (поправка Ламе) + вердикт L3 цельных колёс с той же поправкой (reverdict_l3_solid.py, "
+                     "сторона воронки; fea_mass закреплён): оценка Ламе (тонкий диск) несёт и правило L1, и вердикт L3 - без проверки"),
+               "b": ("правило v3.5 с общим k_hub + 3D цельного колеса без ложного отверстия (новый прогон 3D): единственный вариант, "
+                     "который проверяет оценку Ламе"),
+               "c": ("строже: у цельных колёс правило в базе вердикта L3 - k_hub_l3raw (strength_l1_3d.HUB_K_MODE \"l3raw_solid\"; "
+                     "recheck_l1_rules.py, набор v35 с 10.12.2026; прежнее правило - набор v35_common)")}
     return dict(
         verdict="post3d.verdict: σ/σ0,2 осреднённого пика при 100 % (yield_ratio_avg_max) <= CRIT yield_ratio_max = 1 - по сырому yr "
                 "сетки base, с ложным отверстием цельного колеса; поправки Ламе в fea_mass нет (код fea_mass закреплён)",
-        mismatch=(f"цельное колесо на пределе правила v3.5 (yr_L1·k_hub = 1) в 3D даст yr = множитель Ламе "
+        mismatch=(f"цельное колесо на пределе правила v3.5 с общим k_hub (yr_L1·k_hub = 1) в 3D даст yr = множитель Ламе "
                   f"{_r(min(fs), 4)}-{_r(max(fs), 4)} > 1 - отказ 3D L3 при допуске L1" if fs else None),
         solid_wheels=fac, factor_range=[_r(min(fs), 6), _r(max(fs), 6)] if fs else None,
         k_hub_l3raw=_r(kr), k_hub_l3raw_from=kr_from, k_hub_l3raw_over_common=_r(kr / k_hub, 4) if kr and k_hub else None,
@@ -698,15 +905,17 @@ def l3_gate(rows, k_used, k_hub):
                           "hub_unconverged (вердикт L3 судит их по тем же сырым пикам), без hub_rim (пик на ободе - te_c); применяется "
                           "только к цельным колёсам"),
         applies_to="цельные колёса (bore = core, rotor_join «заодно» или «сварка»); у сборных - общий k_hub",
-        options=["правило v3.5 (поправка Ламе, действует) + вердикт L3 цельных колёс с той же поправкой (reverdict_l3_solid.py, "
-                 "сторона воронки; fea_mass закреплён)",
-                 "правило v3.5 + 3D цельного колеса без ложного отверстия (новый прогон 3D)",
-                 "строже: у цельных колёс правило в базе вердикта L3 - k_hub_l3raw (strength_l1_3d.HUB_K_MODE \"l3raw_solid\"; "
-                 "recheck_l1_rules.py, набор v35_l3raw)"],
-        decided=L3_GATE_DECISION is not None, decision_code=L3_GATE_DECISION,
-        decision=("решение владельца (окно, правило 8) не принято; до него сборка L1 v3.5 отказывает (make_jobs_l1.v35_ready), "
-                  "пересчёт - по правилу v3.5 с поправкой Ламе" if L3_GATE_DECISION is None else
-                  f"решение владельца: вариант {L3_GATE_DECISION}"))
+        options=[f"{k}: {v}" for k, v in options.items()], option_codes=list(L3_GATE_OPTIONS),
+        k_modes={k: list(v) for k, v in L3_GATE_K_MODES.items()},
+        decided=code is not None, decision_code=code,
+        decision=("решение не принято; до него сборка L1 v3.5 отказывает (make_jobs_l1.v35_ready)" if code is None else
+                  f"вариант {code}: {options[code]} - {L3_GATE_DECIDED}; почему: {L3_GATE_WHY}"),
+        decided_how=L3_GATE_DECIDED if code is not None else None,
+        pending_3d=L3_GATE_PENDING_3D,
+        lame_note=("только вариант b (3D цельного колеса без ложного отверстия) проверяет оценку Ламе; вариант a делает её несущей и на "
+                   "L1, и на L3 без проверки. Если 3D подтвердит поправку Ламе, правило цельных колёс смягчается до общего k_hub "
+                   "(вариант a). При варианте c оценка Ламе остаётся в c_th и общем k_hub (никелевые цельные колёса - в их подборе): "
+                   "колёса на стяжке её чувствуют - thermal.lame_sensitivity"))
 
 
 def calibrate(rows, sources, duplicates=None, c_th=None):
@@ -738,7 +947,8 @@ def calibrate(rows, sources, duplicates=None, c_th=None):
     grp = by_group(rows)
     cls = by_class(rows)
     kbc = k_hub_by_class(rows, k_hub)
-    th = thermal_block(rows, k_used, fit, c)
+    th = thermal_block(rows, k_used, fit, c, k_hub, kbc)
+    gate = l3_gate(rows, k_used, k_hub)
     code = ["routes/gtu/funnel/calib_l1_from_3d.py", "routes/gtu/funnel/strength_l1_3d.py", "routes/gtu/funnel/strength_l1.py",
             "routes/gtu/platform/fea/disk_results.json", "routes/gtu/platform/fea/materials.json"]
     kf = next((r for r in rows if _name(r) == k_from), None)
@@ -775,14 +985,16 @@ def calibrate(rows, sources, duplicates=None, c_th=None):
                   hub=("yr_L1 = (σ_мех + c_th·σ_th)/σ0,2(T1) <= 1/k_hub (yield_cN; strength_l1_3d.hub_yield_L1 - та же функция, что "
                        "у калибровки; σ_th - тепловое напряжение у расточки по сплаву, strength_l1_3d.sigma_th); k_hub в базе запасов при "
                        "σ0,2(T1): k_yr = yr_3D/yr_L1, yr_3D = σ_3D/σ0,2(T у пика) (у цельных колёс - с поправкой Ламе) - yr_L1·k_hub = "
-                       "yr_3D колеса оценки; c_th - подбор fit_c_th (thermal.fit); k_hub общий (strength_l1_3d.HUB_K_MODE)"),
+                       "yr_3D колеса оценки; c_th - подбор fit_c_th (thermal.fit); k_hub по strength_l1_3d.HUB_K_MODE: с 10.12.2026 "
+                       "(l3_gate, вариант c) у цельных колёс - l3_gate.k_hub_l3raw, у колёс на стяжке - общий k_hub"),
                   decisions="D2 (07.12.2026): текучесть ступицы - жёсткое правило в базе запасов, артефакты 3D - не в оценке; D3 "
                             "(09.12.2026, принято как рекомендованное): σ0,2 правила и калибровки - при T1 (там пик 3D - по допущению "
                             "поля температур 3D: T у оси = T входа, не проверено), поправка Ламе вместо исключения пика у ложного "
                             "отверстия, исключение - только пик, который base завышает (conv < −0,15); Al - таблица σ0,2 "
                             "materials3d.AL (не проверено, оценка). Тепловой член c_th·σ_th (10.12.2026) - исправление замечания "
-                            "проверки (сплав колеса в σ_L1), не решение владельца. Не принято (окно владельцу): k_hub по классу колеса "
-                            "(k_hub_by_class), вердикт L3 цельных колёс (l3_gate; до решения сборка L1 v3.5 отказывает)"),
+                            "проверки (сплав колеса в σ_L1), не решение владельца. l3_gate (вердикт L3 цельных колёс) - вариант c, "
+                            "принято как рекомендованное (10.12.2026): у цельных колёс k_hub_l3raw. Не принято: k_hub по классу колеса "
+                            "(k_hub_by_class)"),
         how=("оценка - наибольшее по колёсам без исключающих пометок артефакта 3D, общее для всех сплавов и классов колёс (сплав - через "
              "тепловой член c_th·σ_th, c_th - подбор внутри класса колеса); C = σ_лопатки,3D/(ρU2²(b2/D2)² sin β2л), k_yr = "
              "yr_3D/yr_L1; σ_3D - «осреднённый пик» post3d при 100 % частоты на сетке base (радиус 1,5 элемента, галтелей нет - "
@@ -794,9 +1006,10 @@ def calibrate(rows, sources, duplicates=None, c_th=None):
         thermal=th,
         class_effect=_class_effect(cls, kbc, th["by_class_alloy"], th),
         mesh_basis=mesh_basis(rows, C_used, k_used, C_te, k_hub),
-        l3_gate=l3_gate(rows, k_used, k_hub),
+        l3_gate=gate,
         blade_mid_check=blade_mid_check(rows, C_te),
         rim_check=rim_check(rows),
+        rule_vs_3d={m: rule_vs_3d(rows, k_hub, gate.get("k_hub_l3raw"), m) for m in ("l3raw_solid", "common")},
         spread=dict(C=_spread([r["blade"]["C"] for r in rows]), k_yr=_spread([r["hub"].get("k_yr") for r in rows]),
                     k_L1=_spread([r["hub"].get("k_L1") for r in rows]), k_L2=_spread([r["hub"].get("k_L2") for r in rows]),
                     k_L1_over_k_yr=_spread([r["hub"]["k_L1_corr"] / r["hub"]["k_yr"] for r in rows if r["hub"].get("k_yr")]),
@@ -815,7 +1028,8 @@ def calibrate(rows, sources, duplicates=None, c_th=None):
         code=[dict(file=f, sha256=_sha(os.path.join(REPO, f))) for f in code],
         note=("перезаписывается по слитым итогам 3D: python3 routes/gtu/funnel/calib_l1_from_3d.py [--results <fea3d_results_*.json.gz> "
               "...]; правила v3.5 читают C_te, k_hub, k_hub_basis, k_hub_ys_T, k_hub_model, c_th (и k_hub_by_class при HUB_K_MODE "
-              "by_class, l3_gate.k_hub_l3raw при l3raw_solid, thermal.covered и blade_mid_check - пометки записи) из этого файла (нет "
+              "by_class, l3_gate.k_hub_l3raw при l3raw_solid - действует с 10.12.2026, thermal.covered, thermal.lame_sensitivity и "
+              "blade_mid_check - пометки записи) из этого файла (нет "
               "файла - правила выключены; k_hub в другой базе, при другой температуре σ0,2 или по другой модели σ_L1 - правило "
               "текучести ступицы выключено); отпечаток уровня 1 (funnel_l1.code_sha) - по полям strength_l1_3d.CALIB_RULE_FIELDS, "
               "дата и sha256 кода его не меняют"))

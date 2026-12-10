@@ -38,6 +38,7 @@ import funnel_l1 as L1           # noqa: E402
 import meanline_l1 as ML         # noqa: E402
 import strength_l1 as ST         # noqa: E402
 import offdesign_l1 as OD        # noqa: E402
+import strength_l1_3d as S3      # noqa: E402
 
 DATE = FS.DATE
 TOP_N = 50
@@ -363,6 +364,9 @@ def entry(r, det, sel, k, Fsel):
              V_env_m3=r["V_env"], mass_kg_estimate=r["mass_kg"], trl_min=r["trl_min"], SM_min=r["SM_min"], SM_min_at=r["SM_min_at"],
              n_self_sustain=r["n_self_sustain"], P_starter_kW_estimate=r["P_starter_kW"], burst_min_120=r["burst_min_120"],
              pi=r["pi"], t41_C=r["t41"], n_rpm=r["n_rpm"], G=r["G"], dG_pct=r["dG_pct"], EGT=r["EGT"], dEGT=r["dEGT"])
+    sf = [x for x in str(r.get("soft") or "").split("|") if x]
+    if sf:
+        e["soft_flags"] = sf                 # мягкие флаги уровня 1 (не отказ): столбец soft записи
     if nn:
         e["nearest"] = dict(j=nn["j"], idx=nn["idx"], arch=nn["arch"], distance=round(distance(Fsel[j], Fsel[nn["j"]]), 4),
                             differs=diff_axes(nn, r))
@@ -374,6 +378,17 @@ def entry(r, det, sel, k, Fsel):
                  concept=det.get("concept"), optimization=dict(runs=det.get("optimization", {}).get("runs"),
                                                                evals=det.get("optimization", {}).get("evals")))
     return e
+
+
+def early_check(top):
+    """варианты отбора с мягким флагом пика лопатки в середине пера (strength_l1_3d.BLADE_MID_SOFT, правила v3.5): прохождение te_c
+    на уровне 1 от этой формы отказа не защищает (blade_mid_check, оценка) - их колёса на раннюю проверку L2/3D"""
+    bm = [dict(div_rank=e["div_rank"], j=e["j"], idx=e["idx"],
+               stages=[f[len(S3.BLADE_MID_SOFT):] for f in e.get("soft_flags") or [] if f.startswith(S3.BLADE_MID_SOFT)])
+          for e in top if any(f.startswith(S3.BLADE_MID_SOFT) for f in e.get("soft_flags") or [])]
+    return dict(blade_mid=bm, n_blade_mid=len(bm),
+                note=(f"мягкий флаг {S3.BLADE_MID_SOFT}N (ступень N): оценка пика лопатки в середине пера te_ratio·blade_mid_check."
+                      "ratio_max > 1 (не проверено); не отказ - колёса этих вариантов на раннюю проверку L2/3D до отбора L3"))
 
 
 def _od_sum(od):
@@ -662,7 +677,7 @@ def run_merge(found, kv, M, shards, out_dir, sfx="", scale_kv=("KV-1", "KV-6"), 
                    rule=dict(top_n=TOP_N, niche_max=NICHE_MAX, score_min=SCORE_MIN, score_min_basis=SCORE_MIN_BASIS, score_min_on=SCORE_MIN_ON,
                              score_min_on_note=SCORE_MIN_ON_NOTE[SCORE_MIN_ON], lam=LAMBDA, d0=D0,
                              basis=DIV_BASIS, distance=dict(disc_weights=DISC_W, cont=CONT_N, cont_weight=CONT_W)),
-                   selection_note=sel_note, price_of_diversity=pod, selected=top,
+                   selection_note=sel_note, price_of_diversity=pod, selected=top, early_check=early_check(top),
                    note="все числа - оценка уровня 1 (одномерные модели, привязанные к формулам трека; README узла, раздел «Уровень 1»)")
     with open(p_top, "w", encoding="utf-8") as fh:
         json.dump(L1._clean(top_doc), fh, ensure_ascii=False, indent=1)

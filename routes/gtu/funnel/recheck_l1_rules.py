@@ -10,16 +10,18 @@
   * v2 - действующий код до v3.5 (CREEP_PER_STAGE: K_T, по ступеням, охлаждение n_cool; колесо «Ni» 8000; СТ - K418 8000,
     разгон по худшей по ползучести ступени);
   * v35 - правила v3.5 (strength_l1_3d: правки B, C, D; калибровка C - l1_calib_3d.json: наибольшее по колёсам 3D без исключающих
-    пометок артефакта 3D на сетке base, как вердикт 3D, k_hub общий, в базе запасов при σ0,2(T1) - решения D2, D3; σ_L1 ступицы -
+    пометок артефакта 3D на сетке base, как вердикт 3D, в базе запасов при σ0,2(T1) - решения D2, D3; k_hub - по решению l3_gate
+    10.12.2026, вариант c (принято как рекомендованное): у цельных колёс (rotor_join «заодно», «сварка») k_hub в базе вердикта 3D L3 -
+    без поправки Ламе (l3_gate.k_hub_l3raw), у колёс на стяжке - общий (strength_l1_3d.HUB_K_MODE "l3raw_solid"); σ_L1 ступицы -
     механическое плюс тепловое по сплаву c_th·σ_th (модель "mech+th"); Al - σ0,2, E, α materials3d.AL; без файла - правила C
-    выключены);
+    выключены; мягкие флаги (blade_mid_cN) в отказ не идут - поле soft);
     v35_no_calib - то же без правил калибровки (вклад B + D + плотности колёс);
     v35_all - справочно: v3.5 с калибровкой по всем колёсам, с пометками, без поправки Ламе (l1_calib_3d.json reference.all_wheels) -
     чувствительность к исключению артефактов;
-    v35_class - справочно (решение владельца не принято): k_hub по классу колеса (k_hub_by_class: двустороннее 1-й ступени /
-    одностороннее; класс - wheel_args double_sided или dbl одномерной ступени записи);
-    v35_l3raw - справочно (решение владельца не принято): у цельных колёс (rotor_join «заодно», «сварка») k_hub в базе вердикта 3D L3 -
-    без поправки Ламе (l3_gate.k_hub_l3raw), строже; у колёс на стяжке - общий (strength_l1_3d.hub_k, k_mode "l3raw_solid");
+    v35_class - справочно (не принято): k_hub по классу колеса (k_hub_by_class: двустороннее 1-й ступени / одностороннее; класс -
+    wheel_args double_sided или dbl одномерной ступени записи);
+    v35_common - справочно (варианты a и b решения l3_gate): общий k_hub у всех колёс, у цельных - с поправкой Ламе (k_mode "common";
+    набор v35 до 10.12.2026);
 и пределы колёс компрессора каталога v2.1 (funnel_space.check: U_comp, T_cw - действующие make_model), добавленные к v2 и v35.
 Диски (disc_t, disc_pt) и радиальная турбина (burst_t, creep_t) v3.5 не меняет - берутся из записи.
 
@@ -30,6 +32,9 @@
   python3 routes/gtu/funnel/recheck_l1_rules.py          # -> routes/gtu/funnel/recheck_l1_rules_KV-3.json
   git show <коммит>:routes/gtu/funnel/recheck_l1_rules_KV-3.json > /tmp/prev.json
   python3 routes/gtu/funnel/recheck_l1_rules.py --prev /tmp/prev.json --prev-label <коммит>   # + ..._delta.json
+  # только сравнение двух готовых пересчётов (без пересчёта; например, прежних кругов между собой):
+  python3 routes/gtu/funnel/recheck_l1_rules.py --delta-only --prev /tmp/a.json --prev-label A --new /tmp/b.json --new-label B \
+      --delta-out routes/gtu/funnel/recheck_l1_rules_KV-3_delta_A_B.json
 """
 import argparse
 import collections
@@ -55,7 +60,7 @@ OUT = "routes/gtu/funnel/recheck_l1_rules_KV-3.json"
 DELTA_OUT = "routes/gtu/funnel/recheck_l1_rules_KV-3_delta.json"
 T_TI_MAX = 427.0                 # как funnel_l1.T_TI_MAX (без импорта funnel_l1 - он тянет оптимизатор)
 RHO_V2 = {"Ti64": 4430.0, "Al": 2800.0, "Ni": 8000.0}     # funnel_l1.strength v2: плотность колеса компрессора по «материалу ступени»
-SETS = ("record", "v2", "v35_no_calib", "v35", "v35_all", "v35_class", "v35_l3raw")
+SETS = ("record", "v2", "v35_no_calib", "v35", "v35_all", "v35_class", "v35_common")
 
 
 def _rel(p):
@@ -129,7 +134,8 @@ def comp_v35(v, wl, calib, k_mode=None):
                         ys_hub_MPa=w.get("ys_hub_MPa"), ys_T2_MPa=w.get("ys_T2_MPa"), yield_ratio=w.get("yield_ratio"),
                         sigma_mech_MPa=w.get("sigma_mech_MPa"), sigma_th_MPa=w.get("sigma_th_MPa"), c_th=w.get("c_th"),
                         sigma_L1_MPa=w.get("sigma_L1_MPa"), solid=solid, k_hub_used=w.get("k_hub_used"),
-                        k_hub_transfer=w.get("k_hub_transfer"), sigma_te_MPa=w.get("sigma_te_MPa"),
+                        k_hub_used_basis=w.get("k_hub_used_basis"), k_hub_transfer=w.get("k_hub_transfer"),
+                        k_hub_transfer_band=w.get("k_hub_transfer_band"), sigma_te_MPa=w.get("sigma_te_MPa"),
                         te_ratio=w.get("te_ratio"), blade_mid_est=w.get("blade_mid_est"), note=w.get("rules_note") or (w["calib"] if isinstance(w["calib"], str) else None)))
         out += Rw
     return out, rec
@@ -253,8 +259,8 @@ def all_wheels_calib(calib):
 
 
 def l3raw_k(calib):
-    """k_hub набора v35_l3raw у цельных колёс: в базе вердикта 3D L3 - без поправки Ламе (l1_calib_3d.json l3_gate.k_hub_l3raw);
-    колёса на стяжке набор судит общим k_hub (strength_l1_3d.hub_k, k_mode "l3raw_solid")"""
+    """k_hub цельных колёс набора v35 (решение l3_gate 10.12.2026, вариант c): в базе вердикта 3D L3 - без поправки Ламе
+    (l1_calib_3d.json l3_gate.k_hub_l3raw); колёса на стяжке набор судит общим k_hub (strength_l1_3d.hub_k, k_mode "l3raw_solid")"""
     return ((calib or {}).get("l3_gate") or {}).get("k_hub_l3raw")
 
 
@@ -279,14 +285,15 @@ def variant(v, calib, calib_all=None):
     sets["v35_all"] = c3a + gg3 + pt3 + rad + discs_from_record(v) + v21
     c3c, _ = comp_v35(v, wl, calib, k_mode="by_class")
     sets["v35_class"] = c3c + gg3 + pt3 + rad + discs_from_record(v) + v21
-    c3r, _ = comp_v35(v, wl, calib, k_mode="l3raw_solid") if l3raw_k(calib) is not None else (c3n, None)
-    sets["v35_l3raw"] = c3r + gg3 + pt3 + rad + discs_from_record(v) + v21
+    c3m, _ = comp_v35(v, wl, calib, k_mode="common")
+    sets["v35_common"] = c3m + gg3 + pt3 + rad + discs_from_record(v) + v21
     detail = dict(comp_v2=dc2, comp_v35=dc3, gg_v2=dg2, gg_v35=dg3, pt_v2=dp2, pt_v35=dp3,
                   axial_comp_stages_unchecked=[i + 1 for i in axial] or None)
     res = {}
     for k, rr in sets.items():
-        bad = [r for r in rr if not r["ok"]]
-        res[k] = dict(passed=not bad, failed=[dict(code=r["code"], val=r["val"], lim=r["lim"], text=r["text"]) for r in bad])
+        bad = [r for r in rr if not r["ok"] and not r.get("soft")]          # мягкие флаги - не отказ (как funnel_l1.evaluate_point)
+        res[k] = dict(passed=not bad, failed=[dict(code=r["code"], val=r["val"], lim=r["lim"], text=r["text"]) for r in bad],
+                      soft=[r["code"] for r in rr if not r["ok"] and r.get("soft")])
     return res, detail
 
 
@@ -342,7 +349,7 @@ def summarize(rows):
     return out
 
 
-ALT_SETS = ("v35", "v35_class", "v35_l3raw")      # действующий набор и справочные варианты k_hub (решения владельца не приняты)
+ALT_SETS = ("v35", "v35_class", "v35_common")     # действующий набор (l3_gate вариант c) и справочные варианты k_hub
 
 
 def alternatives(rows):
@@ -379,10 +386,12 @@ COMP_RULES = ("yield_c", "te_c")       # правила колёс компре�
 
 
 def _util(rec, family, k_hub):
-    """коэффициент использования правила колеса u = значение/предел (u <= 1 - проходит): yield_c - yr_L1·k_hub, te_c - σ_te/σ0,2(T2);
-    None - правило к колесу не применялось (нет σ0,2 сплава или калибровки)"""
+    """коэффициент использования правила колеса u = значение/предел (u <= 1 - проходит): yield_c - yr_L1·k, k - k_hub колеса
+    (k_hub_used детали; в пересчётах до него - общий k_hub документа), te_c - σ_te/σ0,2(T2); None - правило к колесу не применялось
+    (нет σ0,2 сплава или калибровки)"""
     if family == "yield_c":
-        return rec["yield_ratio"] * k_hub if rec.get("yield_ratio") is not None and k_hub and rec.get("note") is None else None
+        k = rec.get("k_hub_used") or k_hub
+        return rec["yield_ratio"] * k if rec.get("yield_ratio") is not None and k_hub and k and rec.get("note") is None else None
     return rec.get("te_ratio")
 
 
@@ -400,6 +409,8 @@ def delta(old, new, tol=1e-6):
         st = {f: collections.Counter() for f in COMP_RULES}
         by_alloy = {f: collections.defaultdict(collections.Counter) for f in COMP_RULES}    # то же по группе сплава колеса
         ratio = {f: collections.defaultdict(list) for f in COMP_RULES}                       # u_new/u_old по группе сплава
+        by_wheel = {f: collections.defaultdict(collections.Counter) for f in COMP_RULES}    # по классу / соединению / сплаву
+        ratio_w = {f: collections.defaultdict(list) for f in COMP_RULES}
         fam_old, fam_new, gained, lost = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
         p_old = p_new = 0
         for r in rows:
@@ -440,15 +451,20 @@ def delta(old, new, tol=1e-6):
                         kind = "same"
                     c[kind] += 1
                     alloy = w.get("group") or "?"
+                    wk = f"{w.get('wheel_class') or '?'}/{'solid' if w.get('solid') else 'tie'}/{alloy}"
                     by_alloy[fam][alloy][kind] += 1
+                    by_wheel[fam][wk][kind] += 1
                     if uo is not None and un is not None and uo > 0:
                         ratio[fam][alloy].append(un / uo)
+                        ratio_w[fam][wk].append(un / uo)
                     was_fail, now_fail = code in fo, code in fn
                     c["fail_old"] += was_fail
                     c["fail_new"] += now_fail
                     c["pass_to_fail"] += now_fail and not was_fail
                     c["fail_to_pass"] += was_fail and not now_fail
                     by_alloy[fam][alloy]["fail_new"] += now_fail
+                    by_wheel[fam][wk]["fail_new"] += now_fail
+                    by_wheel[fam][wk]["fail_old"] += was_fail
         so = (old.get("summary") or {}).get(g, {}).get("v35", {}).get("reasons", {})
         sn = (new.get("summary") or {}).get(g, {}).get("v35", {}).get("reasons", {})
         out["groups"][g] = dict(
@@ -462,8 +478,76 @@ def delta(old, new, tol=1e-6):
                                               **({"u_ratio_min": round(min(ratio[f][al]), 4), "u_ratio_max": round(max(ratio[f][al]), 4)}
                                                  if ratio[f][al] else {}))
                                      for al, cnt in sorted(by_alloy[f].items())} for f in COMP_RULES},
+            comp_rules_by_wheel={f: {wk: dict({k: int(v) for k, v in sorted(cnt.items())},
+                                              **({"u_ratio_min": round(min(ratio_w[f][wk]), 4), "u_ratio_max": round(max(ratio_w[f][wk]), 4)}
+                                                 if ratio_w[f][wk] else {}))
+                                     for wk, cnt in sorted(by_wheel[f].items())} for f in COMP_RULES},
             other_rules={f: dict(fail_old=fam_old[f], fail_new=fam_new[f], gained=gained[f], lost=lost[f]) for f in sorted(fam_old | fam_new)})
     return out
+
+
+DELTA_HOW = ("u = значение/предел правила колеса (yield_c: yr_L1·k, k - k_hub колеса: k_hub_used детали, в пересчётах до него - общий "
+             "k_hub; te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, вариант × ступень; строже - u выросло, мягче - упало (допуск "
+             "1e-6); first_checked - прежде правило к колесу не применялось (Al); comp_rules_by_alloy - то же по группе сплава колеса "
+             "(Ti64 / Ni / Al) с fail_new и диапазоном u_new/u_old (u_ratio_min, u_ratio_max); comp_rules_by_wheel - то же по классу "
+             "колеса / соединению ротора (solid - цельный, tie - на стяжке) / сплаву; мягкие флаги (soft) - не отказ; остальные "
+             "правила - только отказы (у прошедших значения в записи нет)")
+
+
+def write_delta(old, prev_path, prev_label, new, new_path, new_label, delta_out):
+    """сравнение двух пересчётов -> файл delta_out (recheck_l1_rules_KV-3_delta*.json)"""
+    dd = dict(title="Пересчёт правил прочности уровня 1 v3.5: что изменилось против прежнего пересчёта (набор v35)",
+              date=new.get("date"), new=dict(file=_rel(new_path) if not _rel(new_path).startswith("..") else None, label=new_label,
+                                             sha256=_sha(new_path), calib=new.get("calib")),
+              prev=dict(label=prev_label, sha256=_sha(prev_path), calib=old.get("calib")), how=DELTA_HOW, **delta(old, new))
+    dpath = os.path.join(REPO, delta_out) if not os.path.isabs(delta_out) else delta_out
+    with open(dpath, "w", encoding="utf-8") as fh:
+        json.dump(dd, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    for g, x in dd["groups"].items():
+        print(g, "v35 прошли", x["passed"], {f: {k: v for k, v in c.items() if v} for f, c in x["comp_rules"].items()})
+    print("->", _rel(dpath))
+    return dd
+
+
+def _wheels_v35(rows):
+    for r in rows:
+        for w in (r.get("detail") or {}).get("comp_v35") or []:
+            yield r, w
+
+
+def blade_mid_summary(rows):
+    """оценка пика лопатки в середине пера (blade_mid_est): сколько колёс проверено, у скольких > 1 и у скольких из них te_c проходит;
+    список колёс с оценкой > 1 (вариант, ступень, сплав, оценка, te_ratio) - на раннюю проверку L2/3D (мягкий флаг blade_mid_cN)"""
+    lst = [dict(key=r["key"], stage=w["stage"], alloy=w.get("group"), wheel_class=w.get("wheel_class"),
+                est=(w.get("blade_mid_est") or {}).get("ratio"), te_ratio=w.get("te_ratio"),
+                te_ok=(w.get("te_ratio") or 0) <= 1.0, variant_passed_v35=bool(r["rules"]["v35"]["passed"]))
+           for r, w in _wheels_v35(rows) if (w.get("blade_mid_est") or {}).get("over_1")]
+    return dict(checked=sum(1 for _, w in _wheels_v35(rows) if w.get("blade_mid_est")), over_1=len(lst),
+                over_1_te_ok=sum(1 for x in lst if x["te_ok"]),
+                over_1_in_passed_v35=sum(1 for x in lst if x["variant_passed_v35"]),
+                soft_flags_v35=sum(len(r["rules"]["v35"].get("soft") or []) for r in rows),
+                over_1_list=sorted(lst, key=lambda x: -(x["est"] or 0)))
+
+
+def transfer_summary(rows):
+    """колёса с пометкой k_hub_transfer (класса и сплава в оценке k_hub нет): сколько, по классу и сплаву, полоса переноса
+    (k_hub_transfer_band - отношение k_hub по одному классу при показателе Ламе из полосы к k_hub колеса, оценка) и u yield_c"""
+    out = collections.defaultdict(lambda: dict(n=0, band_lo=None, band_hi=None, u_min=None, u_max=None))
+    for r, w in _wheels_v35(rows):
+        if not w.get("k_hub_transfer"):
+            continue
+        x = out[f"{w.get('wheel_class') or '?'}/{'solid' if w.get('solid') else 'tie'}/{w.get('group') or '?'}"]
+        x["n"] += 1
+        b = w.get("k_hub_transfer_band")
+        if b:
+            x["band_lo"] = b[0] if x["band_lo"] is None else min(x["band_lo"], b[0])
+            x["band_hi"] = b[1] if x["band_hi"] is None else max(x["band_hi"], b[1])
+        u = _util(w, "yield_c", w.get("k_hub_used"))
+        if u is not None:
+            x["u_min"] = u if x["u_min"] is None else min(x["u_min"], u)
+            x["u_max"] = u if x["u_max"] is None else max(x["u_max"], u)
+    return {k: _num(v) for k, v in sorted(out.items())}
 
 
 def main(argv=None):
@@ -473,7 +557,17 @@ def main(argv=None):
     ap.add_argument("--prev", default=None, help="прежний recheck_l1_rules_KV-3.json - сравнение (строже / мягче) в --delta-out")
     ap.add_argument("--prev-label", default=None, help="метка прежнего пересчёта (коммит)")
     ap.add_argument("--delta-out", default=DELTA_OUT)
+    ap.add_argument("--delta-only", action="store_true", help="без пересчёта: сравнить --prev с готовым --new")
+    ap.add_argument("--new", default=None, help="с --delta-only: новый пересчёт (файл recheck_l1_rules_KV-3.json)")
+    ap.add_argument("--new-label", default=None, help="с --delta-only: метка нового пересчёта (коммит)")
     a = ap.parse_args(argv)
+    if a.delta_only:
+        if not (a.prev and a.new):
+            ap.error("--delta-only: нужны --prev и --new")
+        npath = os.path.join(REPO, a.new) if not os.path.isabs(a.new) else a.new
+        write_delta(json.load(open(a.prev, encoding="utf-8")), a.prev, a.prev_label,
+                    json.load(open(npath, encoding="utf-8")), npath, a.new_label, a.delta_out)
+        return 0
     calib = None if a.no_calib else S3.load_calib()
     calib_all = all_wheels_calib(calib)
     groups, sources = {}, []
@@ -505,30 +599,27 @@ def main(argv=None):
                sets=dict(record="как записано в итоге L1 v3 (код прогона 503a)",
                          v2="действующий код до v3.5 (CREEP_PER_STAGE, K_T, «Ni» 8000, СТ K418) + пределы колёс v2.1 (U_comp, T_cw)",
                          v35_no_calib="v3.5 без правил калибровки 3D (B + D + плотность и сплав колёс как 3D) + пределы v2.1",
-                         v35="v3.5 полностью (B + C + D, калибровка l1_calib_3d.json) + пределы v2.1",
+                         v35=("v3.5 полностью (B + C + D, калибровка l1_calib_3d.json; k_hub по решению l3_gate 10.12.2026 - "
+                              "вариант c, принято как рекомендованное: у цельных колёс k_hub_l3raw, на стяжке - общий) + пределы v2.1"),
                          v35_all=("справочно: v3.5 с калибровкой по всем колёсам 3D, с пометками артефакта, без поправки Ламе "
                                   "(l1_calib_3d.json reference.all_wheels) - чувствительность к исключению артефактов"),
-                         v35_class=("справочно, решение владельца не принято: v3.5 с k_hub по классу колеса (l1_calib_3d.json "
+                         v35_class=("справочно, не принято: v3.5 с k_hub по классу колеса (l1_calib_3d.json "
                                     "k_hub_by_class: двустороннее 1-й ступени / одностороннее)"),
-                         v35_l3raw=("справочно, решение владельца не принято: v3.5, у цельных колёс k_hub в базе вердикта 3D L3 - "
-                                    "без поправки Ламе (l1_calib_3d.json l3_gate.k_hub_l3raw), строже; колёса на стяжке - общий k_hub")),
+                         v35_common=("справочно (варианты a и b решения l3_gate; набор v35 до 10.12.2026): v3.5 с общим k_hub у "
+                                     "всех колёс, у цельных - с поправкой Ламе на ложное отверстие, мягче v35 на цельных колёсах")),
                calib=dict(S3.calib_brief(calib), sha256=_sha(cf) if os.path.isfile(cf) and calib else None,
                           all_wheels=dict(C_te=calib_all["C_te"], k_hub=calib_all["k_hub"]) if calib_all else None,
-                          l3raw=dict(k_hub=l3raw_k(calib), applies_to="цельные колёса (rotor_join «заодно», «сварка»); на стяжке - общий k_hub")
+                          l3raw=dict(k_hub=l3raw_k(calib), applies_to="цельные колёса (rotor_join «заодно», «сварка»); на стяжке - общий k_hub",
+                                     in_sets=["v35"] if S3.HUB_K_MODE == "l3raw_solid" else [])
                           if l3raw_k(calib) is not None else None),
                summary=summary,
-               alternatives=dict(how=("справочно, решения владельца не приняты: v35_class - k_hub по классу колеса "
-                                      "(k_hub_by_class), v35_l3raw - у цельных колёс k_hub без поправки Ламе (база вердикта 3D L3); отказы "
-                                      "yield_cN - вариант × ступень, по классу колеса (double - двустороннее 1-й ступени), по сплаву и по "
-                                      "соединению (solid - цельный ротор, tie - на стяжке)"),
-                                 blade_mid_est={g: dict(checked=sum(1 for r in rows for w in (r.get("detail") or {}).get("comp_v35") or []
-                                                                    if w.get("blade_mid_est")),
-                                                        over_1=sum(1 for r in rows for w in (r.get("detail") or {}).get("comp_v35") or []
-                                                                   if (w.get("blade_mid_est") or {}).get("over_1")),
-                                                        over_1_te_ok=sum(1 for r in rows for w in (r.get("detail") or {}).get("comp_v35") or []
-                                                                         if (w.get("blade_mid_est") or {}).get("over_1")
-                                                                         and (w.get("te_ratio") or 0) <= 1.0))
-                                                for g, rows in out_rows.items()},
+               alternatives=dict(how=("v35 - действующий набор (l3_gate вариант c: у цельных колёс k_hub_l3raw); справочно: "
+                                      "v35_class - k_hub по классу колеса (k_hub_by_class), v35_common - общий k_hub у всех колёс (у "
+                                      "цельных - с поправкой Ламе; варианты a и b); отказы yield_cN - вариант × ступень, по классу колеса "
+                                      "(double - двустороннее 1-й ступени), по сплаву и по соединению (solid - цельный ротор, tie - на "
+                                      "стяжке)"),
+                                 blade_mid_est={g: blade_mid_summary(rows) for g, rows in out_rows.items()},
+                                 k_hub_transfer={g: transfer_summary(rows) for g, rows in out_rows.items()},
                                  **{g: alternatives(rows) for g, rows in out_rows.items()}),
                groups=out_rows, sources=sources,
                code=[dict(file=f, sha256=_sha(os.path.join(REPO, f))) for f in code],
@@ -540,14 +631,19 @@ def main(argv=None):
                         "σ_мех + c_th·σ_th, у цельных колёс - с поправкой Ламе на ложное отверстие); против сетки fine k_hub и C_te "
                         "ниже (l1_calib_3d.json mesh_basis); v35_all - по всем колёсам без поправок, справочно",
                         "тепловой член c_th·σ_th переносит k_hub между сплавами: колёс Al одностороннего и Ni двустороннего класса в "
-                        "оценке нет (l1_calib_3d.json thermal.not_covered, пометка k_hub_transfer в детали колеса) - оценка",
-                        "k_hub общий: к двусторонним колёсам 1-й ступени строже 3D (l1_calib_3d.json k_hub_by_class.double.over_common); "
-                        "по классу - набор v35_class, справочно (решение владельца не принято)",
-                        "вердикт 3D L3 судит цельные колёса по сырому yr (с ложным отверстием): цельное колесо на пределе правила v3.5 "
-                        "в 3D даст yr = множитель Ламе (l1_calib_3d.json l3_gate.factor_range) > 1; в базе вердикта L3 у цельных колёс - "
-                        "набор v35_l3raw, справочно; задания L1 v3.5 до решения владельца не собираются (make_jobs_l1.v35_ready)",
-                        "пик лопатки в середине пера te_c не описывает: blade_mid_est = te_ratio·blade_mid_check.ratio_max - оценка, "
-                        "не проверено, правилом не применяется (alternatives.blade_mid_est)",
+                        "оценке нет (l1_calib_3d.json thermal.not_covered, пометка k_hub_transfer в детали колеса); у одностороннего "
+                        "класса c_th не отделяется от оценки Ламе (сплав смешан с соединением: Ni - цельные, Ti64 - на стяжке), полоса "
+                        "переноса - k_hub_transfer_band детали и alternatives.k_hub_transfer (l1_calib_3d.json thermal.lame_sensitivity) "
+                        "- оценка",
+                        "k_hub на стяжке общий: к двусторонним колёсам 1-й ступени строже 3D (l1_calib_3d.json "
+                        "k_hub_by_class.double.over_common); по классу - набор v35_class, справочно (не принято)",
+                        "вердикт 3D L3 судит цельные колёса по сырому yr (с ложным отверстием): решение l3_gate 10.12.2026 - вариант c "
+                        "(принято как рекомендованное), у цельных колёс набор v35 берёт k_hub_l3raw (база вердикта L3, без поправки "
+                        "Ламе); набор v35_common - общий k_hub с поправкой Ламе (варианты a и b), справочно; если 3D цельного колеса без "
+                        "ложного отверстия подтвердит поправку Ламе, правило смягчается до общего k_hub (вариант a)",
+                        "пик лопатки в середине пера te_c не описывает: прохождение te_c от этой формы не защищает; blade_mid_est = "
+                        "te_ratio·blade_mid_check.ratio_max - оценка, не проверено; в наборе v35 - мягкий флаг blade_mid_cN (поле soft, "
+                        "не отказ), колёса с оценкой > 1 - alternatives.blade_mid_est.over_1_list (ранняя проверка L2/3D)",
                         "σ0,2 никелевых колёс - оценка σ0,2(20)·σв(T)/σв(20) по IN-713C; Ti64 - деформируемый (литого в данных нет); Al - "
                         "таблица materials3d.AL (2618-T61 по памяти справочника, не проверено, оценка)"])
     path = os.path.join(REPO, a.out) if not os.path.isabs(a.out) else a.out
@@ -555,22 +651,7 @@ def main(argv=None):
         json.dump(doc, fh, ensure_ascii=False, indent=1)
         fh.write("\n")
     if a.prev:
-        old = json.load(open(a.prev, encoding="utf-8"))
-        dd = dict(title="Пересчёт правил прочности уровня 1 v3.5: что изменилось против прежнего пересчёта (набор v35)",
-                  date=doc["date"], new=dict(file=_rel(path), sha256=_sha(path), calib=doc["calib"]),
-                  prev=dict(label=a.prev_label, sha256=_sha(a.prev), calib=old.get("calib")),
-                  how=("u = значение/предел правила колеса (yield_c: yr_L1·k_hub, te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, "
-                       "вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не "
-                       "применялось (Al); comp_rules_by_alloy - то же по группе сплава колеса (Ti64 / Ni / Al) с fail_new и диапазоном "
-                       "u_new/u_old (u_ratio_min, u_ratio_max); остальные правила - только отказы (у прошедших значения в записи нет)"),
-                  **delta(old, doc))
-        dpath = os.path.join(REPO, a.delta_out) if not os.path.isabs(a.delta_out) else a.delta_out
-        with open(dpath, "w", encoding="utf-8") as fh:
-            json.dump(dd, fh, ensure_ascii=False, indent=1)
-            fh.write("\n")
-        for g, x in dd["groups"].items():
-            print(g, "v35 прошли", x["passed"], {f: {k: v for k, v in c.items() if v} for f, c in x["comp_rules"].items()})
-        print("->", _rel(dpath))
+        write_delta(json.load(open(a.prev, encoding="utf-8")), a.prev, a.prev_label, doc, path, a.new_label, a.delta_out)
     for g, s in summary.items():
         print(g, " ".join(f"{k}: {v['passed']}/{v['n']}" for k, v in s.items()))
         print("   альтернативы k_hub:", {k: (x["passed"], x["yield_c_fail_by_class"]) for k, x in doc["alternatives"][g].items()})
