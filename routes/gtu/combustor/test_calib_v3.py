@@ -1725,7 +1725,9 @@ def test_probe3_mechanism_FIXTURE():
     assert "после установления" in D3.mechanism(_res3_FIXTURE(R1_at=7000, R1_est=6500))["template"]
     m = D3.mechanism(_res3_FIXTURE(R1="IGNITION_ONLY"))
     assert "cold" in m and "H1/H2" not in m and "ignition_check PASS" in m["cold"]
-    assert "ignition_check" not in D3.mechanism(_res3_FIXTURE(R1="IGNITION_ONLY", R1_ic="SHORT"))["cold"]
+    # круг 8 (IGNITION_R8): при SHORT - не PASS-чтение, а «проверка воспламенения без итога - повтор R1» (прежде - ни слова)
+    c = D3.mechanism(_res3_FIXTURE(R1="IGNITION_ONLY", R1_ic="SHORT"))["cold"]
+    assert "ignition_check PASS" not in c and "проверка воспламенения без итога (ignition_check SHORT" in c
     h2 = D3.mechanism(_res3_FIXTURE(R3="SURVIVED"))["H2"]
     assert "положение выхода" in h2 and "не разделены" in h2 and "чтение 1" in h2 and "чтение 2" in h2
     assert "np 8" not in json.dumps(D3.mechanism(_res3_FIXTURE(R4="SURVIVED", R5="SURVIVED")), ensure_ascii=False)
@@ -2592,19 +2594,24 @@ def test_probe3_round6_config_fatal_FIXTURE(tmp_path):
     assert "срыв не сняла" not in m["H5"] and "о H5 вывода нет" in m["H5"] and "CONFIG_FATAL" in m["H5"]
     assert "template" not in m and "неустойчив" not in json.dumps(m, ensure_ascii=False)
     assert "о шаблоне v3 на m3g вывода нет" in m["cold"] and "R1 - FOAM FATAL IO ERROR, журнал cold" in m["config_fatal"]
-    # R1: круг 7 (поправка круга 6) - итерации считаются по кейсу: FATAL решателя химии на первой итерации с химией после
-    # законченной фазы без химии (30 итераций) - K1, COLLAPSE (как срыв P1 c5d5), а не SETUP; FATAL после законченной
-    # итерации холодной фазы - K1, COLLAPSE, «шаблон v3 неустойчив» (как раньше)
+    # R1: круг 8 (CONFIG_FATAL_R8, поправка круга 7) - FATAL решателя химии на первой итерации с химией после законченной
+    # фазы без химии (30 итераций) - SETUP «постановка или мгновенный срыв - не различено», как у R3 (круг 7 давал K1,
+    # COLLAPSE и «шаблон v3 неустойчив»: фаза без химии постановку химии не проверяет); FATAL после законченной итерации
+    # холодной фазы - K1, COLLAPSE, «шаблон v3 неустойчив» (как раньше)
     cold_ok = _log3_FIXTURE(0, 30, s_iter=0.3, T0=1880.0, dT=0.0)
     d = _case3_FIXTURE(tmp_path / "FIXTURE_r1a", "R1", _log3_FIXTURE(5300, 5301, fatal=5301), 30, t0=5300,
                        cold_log=cold_ok)
     r = D3.digest_case(d, "R1")
-    assert r["verdict"] == "COLLAPSE" and r["config_fatal"] is None and r["first_collapse"] == dict(
-        mark="K1", iter=5301, detail="FOAM FATAL на ранге 4") and r["cold_phase"]["done_iters"] == 30
+    assert r["verdict"] == "SETUP" and r["first_collapse"] is None and r["cold_phase"]["done_iters"] == 30
+    assert {k: r["config_fatal"][k] for k in ("iter", "log_phase", "cause", "completed_before_case")} == dict(
+        iter=5301, log_phase="hot", cause="setup_or_instant", completed_before_case=30)
     res = _res3_FIXTURE()
     res["R1"] = r
-    t = D3.mechanism(res)["template"]
-    assert "неустойчив" in t and "немедленный отказ решателя на первой итерации с химией" in t
+    m = D3.mechanism(res)
+    assert "template" not in m and "о шаблоне v3 на m3g вывода нет" in m["cold"]
+    assert "немедленный отказ с химией после 30 законченных итераций фазы без химии" in m["cold"]
+    n = D3.wave_a_rule3(res)["next_probe"]
+    assert n.index(D3.PROBE4_R1_REPEAT) == n.index(D3.PROBE4_H5_TIGHT) + 1
     d = _case3_FIXTURE(tmp_path / "FIXTURE_r1b", "R1", "", 30, t0=5300, phase="cold",
                        cold_log=_log3_FIXTURE(0, 20, fatal=20, s_iter=0.3))
     r = D3.digest_case(d, "R1")
@@ -3102,3 +3109,221 @@ def test_probe3_round6_preregistration_FIXTURE():
     for name in ("PROBE4_H5_TIGHT", "PROBE4_H5_REPEAT", "PROBE4_COLD_LONGER", "PROBE4_SEAM_OUTLET", "PROBE4_H5_SPLIT"):
         assert hasattr(D3, name)
     assert "оценка" in D3.PROBE4_H5_DAMP_ONLY and "оценка" in D3.R11_DOUBLE["text"] and "оценка" in D3.DAMP_NOTE["text"]
+
+
+# круг 8 (проверка круга 7): FATAL журнала с химией без законченной итерации у R1 - SETUP; R7 до первой строки Time;
+# PAST_R0 по kind и без срыва R0; R1 IGNITION_ONLY при SHORT и без flameProbes
+E42C_STYLE_FIXTURE = ("Selecting chemistryReader foamChemistryReader\n[0] \n[0] \n[0] --> FOAM FATAL ERROR: (openfoam-2512)\n"
+                      "[0] cannot find file \"/gtu/out/FIXTURE_case/processor0/0/Ydefault\"\n[0] \n"
+                      "[0]     From virtual Foam::autoPtr<Foam::ISstream> Foam::fileOperations::uncollatedFileOperation::"
+                      "readStream(Foam::regIOobject&, const Foam::fileName&, const Foam::word&, bool) const\n"
+                      "FOAM parallel run exiting\n")
+PRESTACK_FIXTURE = ("Starting time loop\n\nTime scales min/max:\n    Flow        = 7.2e-07, 0.0003\n"
+                    "[3] #0  Foam::error::printStack(Foam::Ostream&) at /opt/FIXTURE/OpenFOAM/lnInclude/error.C:123\n"
+                    "[3] #1  Foam::sigFpe::sigHandler(int) at ??:?\n")
+E42C_REAL = HERE / "calib_aws" / "probe_v2_20261204T064715Z-e42c" / "SandiaD_C1_1.52_m1_tdac_EDC" / "log.reactingFoam.gz"
+
+
+def _r1_run_FIXTURE(run, hot_log, *, with_a=True):
+    """каталог прогона пробы 3 (FIXTURE): машина B - R1 (фаза без химии - 30 законченных итераций, журнал с химией hot_log),
+    R5, R8 и _part.json в корне каталога машины; with_a - машина A с R0 (срыв K3 на 5136) и R4"""
+    cold_ok = _log3_FIXTURE(0, 30, s_iter=0.3, T0=1880.0, dT=0.0)
+    _case3_FIXTURE(run, "R1", hot_log, 30, t0=5300, cold_log=cold_ok)
+    _case3_FIXTURE(run, "R5", _log_FIXTURE(5300), 0)
+    _case3_FIXTURE(run, "R8", _log_FIXTURE(5300), 0)
+    b = run / "calib-sandiaD-v3-probe3-b"
+    (b / "_part.json").write_text(json.dumps(dict(machine="B", ids=["R1", "R5", "R8", "R9", "R10"], codes=[30, 0, 0],
+                                                  setup_code=0)), encoding="utf-8")
+    if with_a:
+        _case3_FIXTURE(run, "R0", _log_FIXTURE(5137, bound=(5136,), fatal=5137, flow={5136: 2.05e-8}), 30)
+        _case3_FIXTURE(run, "R4", _log_FIXTURE(5300), 0)
+    return b
+
+
+def test_probe3_round8_r1_hot_fatal_FIXTURE(tmp_path):
+    """круг 8 (CONFIG_FATAL_R8): у R1 после законченной фазы без химии FATAL журнала с химией до первой его законченной
+    итерации - FOAM FATAL ERROR до первой строки Time (форма v2512, журнал e42c), printStack до неё, FOAM FATAL IO ERROR,
+    FOAM FATAL ERROR на первой итерации - SETUP, а не K1 с итерацией None (круг 7 падал TypeError в diag_trace и не писал
+    ни разбора машины B, ни сводного); причина по виду и месту; о шаблоне вывода нет; повтор R1 после пункта H5"""
+    cases = ((E42C_STYLE_FIXTURE, None, "FOAM FATAL ERROR", "setup_pre_time",
+              'cannot find file "…/processor0/0/Ydefault"'),
+             (PRESTACK_FIXTURE, None, "printStack", "setup_or_instant",
+              "#0 Foam::error::printStack(Foam::Ostream&) at …/OpenFOAM/lnInclude/error.C:123"),
+             (IO_FATAL_FIXTURE, None, "FOAM FATAL IO ERROR", "setup",
+              "Entry 'rDeltaTDampingCoeff' not found in dictionary FIXTURE/system/fvSolution/PIMPLE"),
+             (_log3_FIXTURE(5300, 5301, fatal=5301), 5301, "FOAM FATAL ERROR", "setup_or_instant",
+              "Integration steps greater than maximum 10000"))
+    for i, (hot, it, kind, cause, msg) in enumerate(cases):
+        run = tmp_path / f"FIXTURE_run{i}"
+        b = _r1_run_FIXTURE(run, hot)
+        outb = b / "probe3_results_B.json"
+        assert D3.main(["--run-dir", str(b), "--out", str(outb)]) == 0, kind       # разбор машины B пишется
+        rb = json.loads(outb.read_text(encoding="utf-8"))
+        assert rb["machines"]["scope"] == "machine" and sorted(rb["variants"]) == ["R1", "R5", "R8"], kind
+        assert rb["variants"]["R1"]["verdict"] == "SETUP" and "H3" in rb["mechanism"], kind     # чтения R8 не потеряны
+        out = run / "probe3_results.json"
+        assert D3.main(["--run-dir", str(run), "--out", str(out)]) == 0, kind      # сводный - тоже
+        res = json.loads(out.read_text(encoding="utf-8"))
+        r1, m, w = res["variants"]["R1"], res["mechanism"], res["wave_a_rule3"]
+        cf = r1["config_fatal"]
+        assert r1["verdict"] == "SETUP" and r1["first_collapse"] is None and r1["collapse_marks"] == {}, kind
+        assert r1["diag_trace_before_collapse"] is None and r1["ignition_check"]["verdict"] == "SETUP", kind
+        assert {k: cf[k] for k in ("iter", "kind", "cause", "log_phase", "completed_before_case", "message")} == dict(
+            iter=it, kind=kind, cause=cause, log_phase="hot", completed_before_case=30, message=msg), kind
+        assert "template" not in m and "неустойчив" not in json.dumps(m, ensure_ascii=False), kind
+        assert m["cold"].startswith("R1 SETUP (FATAL до первой законченной итерации") and \
+            "о шаблоне v3 на m3g вывода нет" in m["cold"] and "PROBE4_R1_REPEAT" in m["cold"], kind
+        assert ("немедленный отказ с химией после 30" in m["cold"]) == (cause == "setup_or_instant"), kind
+        assert ("до первой строки Time" in m["cold"]) == (it is None), kind
+        n = w["next_probe"]
+        assert w["rule"] == 6 and n.index(D3.PROBE4_R1_REPEAT) == n.index(D3.PROBE4_H5_REPEAT) + 1, kind
+        assert res["round8"]["supersedes"] == D3.ROUND8["supersedes"] and res["acceptance_round8"], kind
+    # FATAL фазы без химии после её законченных итераций - K1 (холодный старт сорвался), трасса - по итерации
+    d = _case3_FIXTURE(tmp_path / "FIXTURE_r1c", "R1", E42C_STYLE_FIXTURE, 30, t0=5300, phase="cold",
+                       cold_log=_log3_FIXTURE(0, 20, fatal=20, s_iter=0.3))
+    r = D3.digest_case(d, "R1")
+    assert r["verdict"] == "COLLAPSE" and r["config_fatal"] is None and r["first_collapse"]["iter"] == 20
+    assert r["first_collapse"]["detail"].startswith("фаза без химии")
+    # настоящий журнал v2512 (e42c пробы v2: «cannot find file» - FOAM FATAL ERROR, не IO) - так же
+    if E42C_REAL.exists():
+        with gzip.open(E42C_REAL, "rt") as fh:
+            real = fh.read()
+        d = _case3_FIXTURE(tmp_path / "FIXTURE_e42c", "R1", real, 30, t0=5300,
+                           cold_log=_log3_FIXTURE(0, 30, s_iter=0.3, T0=1880.0, dT=0.0))
+        r = D3.digest_case(d, "R1")
+        assert r["verdict"] == "SETUP" and r["config_fatal"]["cause"] == "setup_pre_time"
+        assert r["config_fatal"]["message"] == 'cannot find file "…/processor0/0/Ydefault"'
+
+
+def test_probe3_round8_r1_cold_fatal_first_iter_FIXTURE(tmp_path):
+    """круг 6, закреплено в круге 8 (мутант MY2): FOAM FATAL ERROR или printStack фазы без химии до первой её законченной
+    итерации - SETUP (cause setup_or_instant, журнал cold), а не COLLAPSE и «шаблон v3 неустойчив»; повтор R1"""
+    ps_cold = PRESTACK_FIXTURE.replace("Starting time loop\n\n", "Starting time loop\n\nTime = 1\n\n")
+    for i, (cold, kind, it) in enumerate(((_log3_FIXTURE(0, 1, fatal=1), "FOAM FATAL ERROR", 1),
+                                          (ps_cold, "printStack", 1),
+                                          (E42C_STYLE_FIXTURE, "FOAM FATAL ERROR", None))):
+        d = _case3_FIXTURE(tmp_path / f"FIXTURE_c{i}", "R1", "", 30, t0=5300, phase="cold", cold_log=cold)
+        r = D3.digest_case(d, "R1")
+        cf = r["config_fatal"]
+        assert r["verdict"] == "SETUP" and r["first_collapse"] is None, kind
+        assert (cf["kind"], cf["iter"], cf["log_phase"], cf["completed_before_case"]) == (kind, it, "cold", 0), kind
+        assert cf["cause"] == ("setup_pre_time" if it is None else "setup_or_instant"), kind
+        res = _res3_FIXTURE()
+        res["R1"] = r
+        m, n = D3.mechanism(res), D3.wave_a_rule3(res)["next_probe"]
+        assert "template" not in m and "о шаблоне v3 на m3g вывода нет" in m["cold"], kind
+        assert D3.PROBE4_R1_REPEAT in n and n.index(D3.PROBE4_R1_REPEAT) == n.index(D3.PROBE4_H5_TIGHT) + 1, kind
+
+
+def test_probe3_round8_r7_pre_time_FIXTURE():
+    """круг 8 (POPE_SETUP, поправка): любой FATAL или printStack до первой строки Time, не называющий поправку, - SETUP_FAIL
+    (A8 и A9 ждут повтора); FOAM FATAL ERROR на первой итерации или FATAL о поправке - FAIL по Q5, как раньше"""
+    st30, run = {"exit_code": 30, "phase": "hot"}, dict(run=dict(solver_user="nobody"))
+
+    def pope(log):
+        return D3.evaluate(log.splitlines(), "FIXTURE", st30, run, "R7", t0=5000)["pope"]
+    for log in (E42C_STYLE_FIXTURE, PRESTACK_FIXTURE):
+        p = pope(log)
+        assert p["verdict"] == "SETUP_FAIL" and "ждут повтора R7 после исправления постановки" in p["wave_a"]
+        assert "до первой строки Time" in p["reasons"][0] and "поправка Pope в них не вычисляется" in p["reasons"][0]
+    assert "постановка (до первой строки Time" in pope(E42C_STYLE_FIXTURE)["reasons"][0]
+    assert "мгновенный срыв" not in pope(E42C_STYLE_FIXTURE)["reasons"][0]
+    assert pope(_log_FIXTURE(5001, fatal=5001))["verdict"] == "FAIL"                     # первая итерация - Q5
+    named = E42C_STYLE_FIXTURE.replace("cannot find file", "codedFvSource popeCorrection: cannot find file")
+    assert pope(named)["verdict"] == "FAIL"                                               # о поправке - FAIL
+    if E42C_REAL.exists():
+        with gzip.open(E42C_REAL, "rt") as fh:
+            assert pope(fh.read())["verdict"] == "SETUP_FAIL"
+
+
+def test_probe3_round8_past_r0_FIXTURE():
+    """круг 8 (PAST_R0_R8): ветка чтения по kind; R11 TERMINATED уровня SURVIVED - без «о H5 вывода нет», с R11_DOUBLE и
+    повтором; граница 300 после участка включительно (299 - слабее SURVIVED); R0 действителен лишь по строгому признаку
+    (без срыва) - «контроль R0 не сорвался ... пережить нечего», past_r0 None"""
+    def term(vid, si, last=5600):
+        res = _res3_FIXTURE(**{vid: "TERMINATED", vid + "_last": last, "R0_am": True, vid + "_am": False})
+        res[vid].update(survive_iters=si, exit_code=31, termination=dict(kind="unknown", phase="reconstruct"))
+        return res
+    for vid, key, hyp in (("R11", "H5", "H5 (или повторной химии в шаге)"), ("R4", "H1_pilot", "H1 (пилот)")):
+        res = term(vid, 300)
+        h = D3.mechanism(res)[key]
+        assert D3._past_kind(res, vid) == "survived_level" and D3._past_r0(res, vid) == (464, 5136), vid
+        assert h.startswith(f"{vid} TERMINATED: насчитал 300 ≥ 300 итераций после переходного участка"), vid
+        assert f"уровня SURVIVED в пользу {hyp}" in h and "вывода нет" not in h and "слабее SURVIVED" not in h, vid
+        res = term(vid, 299)
+        h = D3.mechanism(res)[key]
+        assert D3._past_kind(res, vid) == "past" and "слабее SURVIVED (после участка 299 < 300 итераций)" in h, vid
+        assert "уровня SURVIVED" not in h and "вывода нет" not in h, vid
+    h = D3.mechanism(term("R11", 300))["H5"]
+    assert "R11_DOUBLE" in h and "PROBE4_H5_REPEAT" in h and "мода оси:" in h
+    # kind: near (0-49), before (< 0)
+    assert D3._past_kind(_res3_FIXTURE(R3="SHORT", R3_last=5185), "R3") == "near"
+    assert D3._past_kind(_res3_FIXTURE(R3="SHORT", R3_last=5100), "R3") == "before"
+    assert D3._past_kind(_res3_FIXTURE(R3="SURVIVED"), "R3") is None
+    # R0 действителен по строгому G6 на 5136, но не сорвался (SHORT до 5160): пережить нечего
+    res = _res3_FIXTURE(R0="SHORT", R0_last=5160, R11="SHORT", R11_last=5190, R4="SHORT", R4_last=5190)
+    res["R0"]["strict"] = dict(verdict="FAIL", first_violation=dict(iter=5136, gate="G6"))
+    assert D3._ctl(res)["valid"] is True and D3._past_kind(res, "R11") == "no_collapse"
+    assert D3._past_r0(res, "R11") is None
+    m, w = D3.mechanism(res), D3.wave_a_rule3(res)
+    for key, vid in (("H5", "R11"), ("H1_pilot", "R4")):
+        assert "контроль R0 не сорвался (R0 SHORT; строгий признак G6 на 5136" in m[key], key
+        assert "пережить нечего" in m[key] and "пережил" not in m[key] and "вывода нет" in m[key], key
+    assert m["H1_pilot"].startswith("R4 SHORT: контроль R0 не сорвался")
+    assert w["past_r0"]["R11"] is None and w["past_r0_kind"] == dict(R3=None, R4="no_collapse", R5=None,
+                                                                      R11="no_collapse")
+    assert D3.PROBE4_H5_REPEAT in w["next_probe"]
+
+
+def test_probe3_round8_ignition_FIXTURE(tmp_path):
+    """круг 8 (IGNITION_R8): R1 IGNITION_ONLY - полный холодный старт первым только при ignition_check PASS; DOUBT - после
+    пункта H5; SHORT (с устойчивыми флагами и без) или нет проверки - повтор R1 после пункта H5, полный холодный старт не
+    ставится; нет выборки flameProbes - «нет данных зондов пламени», а не «не установилось»"""
+    for ic in ("SHORT", None):
+        for persistent in (True, False):
+            res = _res3_FIXTURE(R1="IGNITION_ONLY")
+            res["R1"].update(cold_flags={"K3": 50}, ignition_check=dict(verdict=ic, persistence=dict(
+                persistent=persistent, longest_run=50, longest_run_from=5601, fraction=0.25, post_ignition_iters=200)))
+            w, m = D3.wave_a_rule3(res), D3.mechanism(res)
+            n = w["next_probe"]
+            assert n[0] == D3.PROBE4_H5_DAMP_ONLY and D3.PROBE4_COLD_LONGER not in n, (ic, persistent)
+            assert n.index(D3.PROBE4_R1_REPEAT) == n.index(D3.PROBE4_H5_TIGHT) + 1, (ic, persistent)
+            assert "проверка воспламенения без итога" in w["reason"] and "PROBE4_R1_REPEAT" in m["cold"], (ic, persistent)
+    n = D3.wave_a_rule3(_res3_FIXTURE(R1="IGNITION_ONLY", R1_ic="PASS"))["next_probe"]
+    assert n[0] == D3.PROBE4_COLD_LONGER and D3.PROBE4_R1_REPEAT not in n
+    n = D3.wave_a_rule3(_res3_FIXTURE(R1="IGNITION_ONLY", R1_ic="DOUBT"))["next_probe"]
+    assert n.index(D3.PROBE4_COLD_LONGER) == n.index(D3.PROBE4_H5_TIGHT) + 1 and D3.PROBE4_R1_REPEAT not in n
+    # нет flameProbes: IGNITION_ONLY, чтение - «нет данных зондов»; выборка есть, пламя не пришло - «не установилось»
+    r = _cold3_FIXTURE(tmp_path, 6000)
+    assert r["verdict"] == "IGNITION_ONLY" and r["flame"]["arrival"]["probes"] is None
+    res = _res3_FIXTURE()
+    res["R1"] = r
+    c = D3.mechanism(res)["cold"]
+    assert c.startswith("нет данных зондов пламени") and "не установилось" not in c and "ignition_check PASS" in c
+    r = _cold3_FIXTURE(tmp_path, 6000, _flame_FIXTURE(99999))
+    assert r["verdict"] == "IGNITION_ONLY" and r["flame"]["arrival"]["probes"] is not None
+    res["R1"] = r
+    assert D3.mechanism(res)["cold"].startswith("пламя холодного старта не установилось")
+
+
+def test_probe3_round8_preregistration_FIXTURE():
+    """круг 8: ROUND8 - 8 замен (где, было, стало, почему), acceptance_round8() - поверх кругов 6-7; тексты кругов 6-7
+    поправлены на месте с пометкой; acceptance() и CASES не тронуты (копия в jobs_calib_v3_probe3.json); вывод
+    --probe-locations - прежний (sha256 круга 7)"""
+    a8 = D3.acceptance_round8()
+    sup = D3.ROUND8["supersedes"]
+    assert len(sup) == 8 and all(set(x) == {"where", "was", "now", "why"} and x["why"] for x in sup)
+    assert len(a8) == 4 + 8 and a8[0] == D3.ROUND8["preregistration"]
+    for x in (D3.CONFIG_FATAL_R8, D3.PAST_R0_R8, D3.IGNITION_R8):
+        assert x["text"] in a8
+    names = " ".join(x["where"] for x in sup)
+    for k in ("CONFIG_FATAL", "diag_trace", "_cause", "POPE_SETUP", "PAST_R0", "H5", "правило 6", "mechanism cold"):
+        assert k in names, k
+    for x in (D3.CONFIG_FATAL, D3.PAST_R0, D3.POPE_SETUP):
+        assert "поправка круга 8" in x["text"] or "Поправка круга 8" in x["text"]
+    import hashlib
+    assert len(D3.ROUND7["supersedes"]) == 12 and D3.ROUND8["probe_locations_sha256"] == D3.ROUND7["probe_locations_sha256"]
+    assert hashlib.sha256((D3.probe_locations_foam() + "\n").encode()).hexdigest() == D3.ROUND8["probe_locations_sha256"]
+    assert set(D3.CAUSE_TEXT) == {"setup", "setup_or_instant", "setup_pre_time"}
+    jobs = json.loads((HERE / "jobs_calib_v3_probe3.json").read_text(encoding="utf-8"))
+    assert "круг 8" not in json.dumps(jobs, ensure_ascii=False)
