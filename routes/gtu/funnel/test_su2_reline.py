@@ -7,7 +7,9 @@ l3_line.point_record (каналы x стороны), классы точек (�
 точках у границы или при неопределённой границе, not_bracketed, граница срыва medium против coarse — ok / moved /
 undetermined, сравнение сеток в общих точках и перепривязанного расхода) через analyze_wheel, через настоящий
 l3_line_medium.merge_stage и merge по настоящему файлу задач (потеря задач r14 не блокирует r01; точка с NaN — не
-оценённая точка, а не merge_invalid) и путь --medium; SM_MIN — из offdesign_l1.py двумя способами; путь «турбина по
+оценённая точка, а не merge_invalid; --exclude-point — только для точки без записи v3.2, с ненулевым кодом или названной
+проблемой merge, иначе код 2; какие проблемы merge он снимает) и путь --medium; граница срыва при не оценённой на medium
+последней здоровой coarse (edge_not_rated_at, не сдвиг); SM_MIN — из offdesign_l1.py двумя способами; путь «турбина по
 1D» у r01 отвергнут по SM_MIN; на настоящих файлах ветки — числа пробы 6fe6 и плотной сетки 2942, которые перепривязка
 должна воспроизвести, и совпадение записанного su2_reline_KV-3.json с пересчётом.
 Числа точек в тестах FIXTURE придуманы; пробы, перевердикт, задания колёс и итог перепривязки — настоящие файлы ветки."""
@@ -478,12 +480,14 @@ def test_medium_one_step_shift_on_committed_r01(doc):
     assert sm[1.005] < R.SM_MIN <= sm[1.006]
     assert _decide(doc, w, _r01_line(doc, healthy, collapsed, pr_k=1.01, m_k=1.005))["sm_at_relined_medium"] == \
         pytest.approx(d["sm_at_relined_medium"], rel=1e-12)
-    # сдвиг на шаг при не оценённой p114 (остановлена сроком): запас по p113 ниже 10 % — incomplete, досчитать p114
+    # p114 не оценена (остановлена сроком) — сдвига не видно (edge_not_rated_at, не edge_shifted_one_step): запас по p113
+    # ниже 10 % — incomplete, досчитать p114 (при запасе не ниже 10 % — confirmed: test_medium_coarse_edge_point_not_rated_…)
     recs = _r01_line(doc, healthy, ("p115",), pr_k=1.0, m_k=1.0)
     recs.append(dict(_r01_line(doc, ("p114",), ())[0], stopped_by_time=True))
     d = _decide(doc, w, recs)
     assert d["decision"] == "incomplete" and d["recompute"] == ["p114"] and d["unresolved"] == []
     assert "с большим сроком SU2" in d["recompute_how"]["p114"] and "без признака срыва" not in d["why"]
+    assert not d["edge_shifted_one_step"] and d["edge_not_rated_at"] == "p114"
 
 
 def test_medium_non_monotone_on_committed_r01(doc):
@@ -876,13 +880,15 @@ def test_medium_error_point_through_real_merge(doc):
 
 
 # ----------------------------------------------------------------------------------------------- настоящий merge по заданию
-def _fixture_run(root, doc, drop_jobs=(), patch=None, failed=None):
+def _fixture_run(root, doc, drop_jobs=(), patch=None, failed=None, exits=None, missing=()):
     """Выход прогона FIXTURE по настоящему файлу задач jobs_su2_medium_stall_6fe6.json: все задачи (кроме drop_jobs), по
     задаче — пакет с пинами sha256 задания, точки medium = coarse (по меткам coarse; промежуточные — линейно по pfrac между
     соседними точками coarse) с ṁ x 1,005, _DONE.json код 0, summary.json статус ok. patch(колесо, запись) — порча точки.
     failed — {задача: последняя строка _stdout.log}: задача кончилась кодом 1 (отказ проверки итога на машине), статус
-    failed, как у runner.py после ненулевого кода."""
-    failed = failed or {}
+    failed, как у runner.py после ненулевого кода. exits — {(колесо, метка): код} точки в l3_pack_summary.json (как
+    l3_line.cmd_pack: exits[метка] = код подпроцесса точки; по умолчанию 0); missing — {(колесо, метка)}: папка точки не
+    записана (подпроцесс упал до записи l3_point.json)."""
+    failed, exits, missing = failed or {}, exits or {}, set(missing)
     jobs = R.load(R.MEDIUM_JOBS)
     pins, run = jobs["input"]["code_sha256"], root / "runs" / "FIXTURE-run"
     results = {}
@@ -895,9 +901,12 @@ def _fixture_run(root, doc, drop_jobs=(), patch=None, failed=None):
         d.mkdir(parents=True)
         (d / "l3_pack_summary.json").write_text(json.dumps(
             {"stage": w, "pfracs": pk["pfracs"], "np": pk["np"], "setup_sha256": pins[jobs["input"]["setup"]],
-             "cases_sha256": pins[jobs["input"]["cases"]], "exits": {lb: 0 for lb in pk["labels"]},
+             "cases_sha256": pins[jobs["input"]["cases"]], "exits": {lb: exits.get((w, lb), 0) for lb in pk["labels"]},
+             "points_written": sum(1 for lb in pk["labels"] if (w, lb) not in missing),
              "mesh_info": {"md5": f"FIXTURE-{w}", "NPOIN": pk["nodes_medium_estimate"][0], "level": "medium"}}))
         for lb, pf in zip(pk["labels"], pk["pfracs"]):
+            if (w, lb) in missing:
+                continue
             same = [x for x in cp if abs(x["pfrac"] - pf) < 1e-9]
             if same:
                 src = same[0]
@@ -1090,6 +1099,8 @@ def test_real_merge_exclude_point_manual_path(doc, tmp_path, monkeypatch):
         md = got["wheels"]["r01_j131_c1"]["medium_decision"]
         assert md["excluded_points"] == {lb: R.EXCLUDED_WHY} and md["invalid_medium"] == {lb: R.EXCLUDED_WHY}
         assert len(md["merge_excused"]) == 3 and got["medium_merge"]["excluded_points"] == {"r01_j131_c1": [lb]}
+        assert "вердикт v3.2 'error' — нет записи v3.2" in md["exclude_basis"][lb]       # основание исключения
+        assert got["medium_merge"]["validity"]["exclude_refused"] == {}
         v = got["medium_merge"]["validity"]
         assert v["by_wheel"] == {} and v["common"] == [] and lb in v["point_level"]["r01_j131_c1"]
         if want == "incomplete":
@@ -1104,6 +1115,197 @@ def test_real_merge_exclude_point_manual_path(doc, tmp_path, monkeypatch):
     assert got["medium_decisions"]["r01_j131_c1"] == "merge_invalid" and rc_r == 1
     by = got["medium_merge"]["validity"]["by_wheel"]["r01_j131_c1"]
     assert any(f"задача {job}: код 1" in x for x in by) and not any("без записи" in x for x in by)
+
+
+def _collapsed_at(*labels):
+    """patch для _fixture_run: точки r01 labels сорваны — reached_base, ṁ 1,6 % от 1D, π 2,49, как сорванная p115 coarse
+    (FIXTURE)."""
+    def patch(w, rec):
+        if w == "r01_j131_c1" and rec["label"] in labels:
+            m1d = rec["m_wheel"] / rec["m_frac_1d"]
+            return dict(rec, verdict_v32="reached_base", verdict_v33="reached_base", m_wheel=0.016 * m1d, m_frac_1d=0.016,
+                        pr_tt=2.49)
+        return rec
+    return patch
+
+
+def _error_at(*labels):
+    """patch для _fixture_run: у точек r01 labels вердикт error и расхода нет — сбой записи (FIXTURE)."""
+    def patch(w, rec):
+        if w == "r01_j131_c1" and rec["label"] in labels:
+            return dict(rec, verdict_v32="error", verdict_v33="error", m_wheel=None, m_frac_1d=None)
+        return rec
+    return patch
+
+
+def _missing_line(out_dir, labels):
+    """Последняя строка _stdout.log, если папки точки нет: проверка итога на машине читает <пакет>/<метка>/l3_point.json
+    и пишет «<метка>: <ошибка>» (make_jobs_su2_medium_stall.command; путь — FIXTURE)."""
+    return "; ".join(f"{lb}: [Errno 2] No such file or directory: '/FIXTURE/gtu_out/{out_dir}/{lb}/l3_point.json'"
+                     for lb in labels)
+
+
+def test_exclude_point_refused_for_recorded_point(doc, tmp_path, monkeypatch, capsys):
+    """--exclude-point снимает только точку, которую итог merge показывает без записи v3.2 (error), с ненулевым кодом или
+    называет в проблеме колеса; иначе отказ — код 2, итог не пишется, решение не меняется молча (FIXTURE по настоящему
+    файлу задач, merge без проблем): (a) p114 сорвана (запись reached_base, код 0) — без флага reline_cancelled (запас по
+    p113 9,3 %), исключить её нельзя; (b) немонотонная линия (сорвана p113 между здоровыми) — без флага incomplete с
+    non_monotone, исключить p113 нельзя; (c) метки p120 у r01 нет ни в итоге, ни в задании — отказ; (d) вместе с точкой
+    без записи v3.2 (её исключить можно) — отказ целиком, а одна точка без записи — снимается."""
+    monkeypatch.chdir(tmp_path)
+    w = "r01_j131_c1"
+    job_of = {(x["stage"], x["label"]): x["job"] for x in R.load(R.MEDIUM_JOBS)["input"]["points"]}
+    cases = (("a", _collapsed_at("p114"), None, "reline_cancelled", [f"{w}:p114"], ["p114"]),
+             ("b", _collapsed_at("p113"), None, "incomplete", [f"{w}:p113"], ["p113"]),
+             ("c", None, None, "confirmed", [f"{w}:p120"], ["p120"]),
+             ("d", lambda w_, r: _collapsed_at("p114")(w_, _error_at("p112")(w_, r)),
+              {job_of[(w, "p112")]: _verify_fail_line(["p112"])}, "merge_invalid", [f"{w}:p112", f"{w}:p114"], ["p114"]))
+    for name, patch, failed, want, excl, refused in cases:
+        sub = tmp_path / name
+        sub.mkdir()
+        rc_m, merged, rc_r, got = _merge_and_decide(sub, _fixture_run(sub, doc, patch=patch, failed=failed))
+        assert got["medium_decisions"][w] == want, name
+        if name == "b":
+            assert got["wheels"][w]["medium_decision"]["non_monotone"]
+        capsys.readouterr()
+        out = sub / "reline_excluded_FIXTURE.json"
+        args = ["--medium", str(sub / "merge_FIXTURE.json"), "--out", str(out)]
+        assert R.main(args + [x for e in excl for x in ("--exclude-point", e)]) == 2, name
+        err = capsys.readouterr().err
+        assert not out.exists() and "отказ" in err and all(f"{w}:{lb}" in err for lb in refused), (name, err)
+        exw = {w: [e.split(":")[1] for e in excl]}
+        assert sorted(R.medium_validity(merged, exw)["exclude_refused"][w]) == refused, name
+        with pytest.raises(R.ExcludeRefused):
+            R.build(merged, exw)
+        if name == "d":            # p112 без записи v3.2 — снимается одна: основание — вердикт error
+            v = R.medium_validity(merged, {w: ["p112"]})
+            assert v["exclude_refused"] == {} and "нет записи v3.2" in v["exclude_basis"][w]["p112"]
+            assert R.main(args + ["--exclude-point", f"{w}:p112"]) == 0 and out.exists()
+            assert json.loads(out.read_text(encoding="utf-8"))["medium_decisions"][w] == "reline_cancelled"
+    # ненулевой код точки — основание, даже при записи v3.2 (точка не снята молча: код и запись — в exclude_basis)
+    sub = tmp_path / "exit-only"
+    sub.mkdir()
+    rc_m, merged, rc_r, got = _merge_and_decide(sub, _fixture_run(sub, doc, exits={(w, "p113"): 1}))
+    assert rc_m == 1 and got["medium_decisions"][w] == "merge_invalid"
+    v = R.medium_validity(merged, {w: ["p113"]})
+    assert v["exclude_refused"] == {} and "ненулевой код точки 1" in v["exclude_basis"][w]["p113"]
+    assert "названа проблемой merge" in v["exclude_basis"][w]["p113"]
+
+
+def test_medium_coarse_edge_point_not_rated_on_committed_r01(doc):
+    """Последняя здоровая coarse p114 на medium не оценена (остановлена сроком, не разрешилась при потолке итераций) или её
+    нет на линии, p113 здорова, p115 сорвана (FIXTURE на настоящей coarse r01): сдвиг границы не виден —
+    edge_shifted_one_step нет, edge_not_rated_at p114, и решение — по оценке снизу запаса по p113: при π medium выше на 1 %
+    (10,5 % >= 10 %) — confirmed без досчёта, но не «сдвинулась» и не «линия coarse подтверждена»; при π как на coarse
+    (9,3 %) — incomplete с p114 в recompute (срок) или в unresolved (потолок), а если p114 нет на линии — следующая
+    рассчитанная p115 сорвана: reline_cancelled. Сорванная p114 — сдвиг на шаг (edge_shifted_one_step)."""
+    w = "r01_j131_c1"
+    healthy = ("p100", "p105", "p108", "p110", "p112", "p113")
+    for pr_k, want in ((1.01, {"unfinished": "confirmed", "unresolved": "confirmed", None: "confirmed"}),
+                       (1.0, {"unfinished": "incomplete", "unresolved": "incomplete", None: "reline_cancelled"})):
+        p114 = _r01_line(doc, ("p114",), (), pr_k, 1.0)[0]
+        for state, bad in (("unfinished", dict(p114, stopped_by_time=True)),
+                           ("unresolved", dict(p114, verdict_v32="reached_base", verdict_v33="reached_base")),
+                           (None, None)):
+            d = _decide(doc, w, _r01_line(doc, healthy, ("p115",), pr_k, 1.0) + ([bad] if bad else []))
+            ec = d["stall_edge_check"]
+            assert d["decision"] == want[state] and ec["status"] == "ok", (pr_k, state, d["decision"])
+            assert not d["edge_shifted_one_step"] and not ec["shifted_one_step"] and d["edge_not_rated_at"] == "p114"
+            assert ec["coarse_last_healthy_on_medium"] == state and d["sm_bounded_by"] == "p113"
+            assert "сдвинулась" not in d["why"] and "на шаг левее coarse" not in d["why"]
+            assert "линия coarse подтверждена" not in d["why"] and "сдвига границы не видно" in ec["why"]
+            if want[state] != "incomplete":
+                assert "p114 на medium" in d["why"]
+            if want[state] == "confirmed":
+                assert d["sm_ok"] and round(d["sm_at_relined_medium"] * 100, 1) == 10.5 and "по оценке снизу" in d["why"]
+            else:
+                assert not d["sm_ok"] and round(d["sm_at_relined_medium"] * 100, 1) == 9.3
+            if want[state] == "incomplete":
+                assert (d["recompute"], d["unresolved"]) == ((["p114"], []) if state == "unfinished" else ([], ["p114"]))
+            if want[state] == "reline_cancelled":
+                assert "p115 сорвана" in d["why"] and "нет на линии medium" in d["why"]
+    d = _decide(doc, w, _r01_line(doc, healthy, ("p114", "p115"), 1.01, 1.0))
+    assert d["edge_shifted_one_step"] and d["edge_not_rated_at"] is None and d["decision"] == "confirmed"
+
+
+def test_real_merge_exclude_point_exit_codes_and_missing_points(doc, tmp_path, monkeypatch):
+    """Проблемы merge, которые --exclude-point снимает (_excusable), на выходе прогона FIXTURE по настоящему файлу задач,
+    как на машине (l3_line.cmd_pack пишет код каждой точки, проверка итога задачи пишет «<метка>: <ошибка>»):
+    (A) у p113 вердикт error и код точки 1 — снято: без записи v3.2, ненулевые коды, код и статус задачи — confirmed, код 0;
+    (B) папки p114 нет, код точки 1 — снято: записано точек 1 из 2, ненулевые коды, нет точек, код и статус задачи —
+    incomplete, recompute [p114] (повтор задачи), код 0;
+    (C) папок p108 и p114 нет (оба в пакете m3), исключена только p114 — не снято ничего из пакета m3 (записано 0 из 2,
+    коды {p108, p114}, нет точек [p108, p114], задача) — merge_invalid, код 1;
+    (D) исключена p113 (error, код 1), а у p112 запись есть и код точки 1 (задача m1 код 0) — снято всё по p113, остаётся
+    одна проблема «ненулевые коды {p112: 1}» — merge_invalid, код 1."""
+    monkeypatch.chdir(tmp_path)
+    w = "r01_j131_c1"
+    jobs = R.load(R.MEDIUM_JOBS)
+    pk_of = {lb: pk for pk in jobs["packs"] if pk["stage"] == w for lb in pk["labels"]}
+
+    def run(name, **kw):
+        sub = tmp_path / name
+        sub.mkdir()
+        return sub, _fixture_run(sub, doc, **kw)
+    sub, r = run("A", patch=_error_at("p113"), exits={(w, "p113"): 1},
+                 failed={pk_of["p113"]["job"]: _verify_fail_line(["p113"])})
+    rc_m, merged, rc_r, got = _merge_and_decide(sub, r, extra=["--exclude-point", f"{w}:p113"])
+    assert any(p.endswith("ненулевые коды точек {'p113': 1}") for p in merged["problems"]), merged["problems"]
+    md = got["wheels"][w]["medium_decision"]
+    assert got["medium_decisions"] == {w: "confirmed", "r14_j422_c2": "confirmed"} and rc_r == 0
+    assert len(md["merge_excused"]) == 4 and any("ненулевые коды" in x for x in md["merge_excused"])
+    assert "ненулевой код точки 1" in md["exclude_basis"]["p113"] and "нет записи v3.2" in md["exclude_basis"]["p113"]
+
+    sub, r = run("B", exits={(w, "p114"): 1}, missing={(w, "p114")},
+                 failed={pk_of["p114"]["job"]: _missing_line(pk_of["p114"]["out_dir"], ["p114"])})
+    rc_m, merged, rc_r, got = _merge_and_decide(sub, r, extra=["--exclude-point", f"{w}:p114"])
+    want = ("записано точек 1 из 2", "ненулевые коды точек {'p114': 1}", "нет точек ['p114']",
+            f"задача {pk_of['p114']['job']}: код 1", f"задача {pk_of['p114']['job']}: статус в итоге прогона 'failed'")
+    assert all(any(x in p for p in merged["problems"]) for x in want), merged["problems"]
+    md, v = got["wheels"][w]["medium_decision"], got["medium_merge"]["validity"]
+    assert got["medium_decisions"][w] == "incomplete" and rc_r == 0 and v["by_wheel"] == {}
+    assert all(any(x in e for e in md["merge_excused"]) for x in want) and len(md["merge_excused"]) == 5
+    assert md["recompute"] == ["p114"] and "повтор задачи" in md["recompute_how"]["p114"]
+    assert md["edge_not_rated_at"] == "p114" and not md["edge_shifted_one_step"]
+    assert "ненулевой код точки 1" in md["exclude_basis"]["p114"] and "нет точек ['p114']" in md["exclude_basis"]["p114"]
+
+    sub, r = run("C", exits={(w, "p108"): 1, (w, "p114"): 1}, missing={(w, "p108"), (w, "p114")},
+                 failed={pk_of["p114"]["job"]: _missing_line(pk_of["p114"]["out_dir"], ["p108", "p114"])})
+    rc_m, merged, rc_r, got = _merge_and_decide(sub, r, extra=["--exclude-point", f"{w}:p114"])
+    v = got["medium_merge"]["validity"]
+    assert got["medium_decisions"][w] == "merge_invalid" and rc_r == 1 and v["exclude_refused"] == {}
+    want = ("записано точек 0 из 2", "ненулевые коды точек {'p108': 1, 'p114': 1}", "нет точек ['p108', 'p114']",
+            f"задача {pk_of['p114']['job']}: код 1", f"задача {pk_of['p114']['job']}: статус в итоге прогона 'failed'")
+    assert all(any(x in p for p in v["by_wheel"][w]) for x in want), v["by_wheel"][w]
+    assert v["excused"].get(w, []) == []
+
+    sub, r = run("D", patch=_error_at("p113"), exits={(w, "p113"): 1, (w, "p112"): 1},
+                 failed={pk_of["p113"]["job"]: _verify_fail_line(["p113"])})
+    rc_m, merged, rc_r, got = _merge_and_decide(sub, r, extra=["--exclude-point", f"{w}:p113"])
+    v = got["medium_merge"]["validity"]
+    assert got["medium_decisions"][w] == "merge_invalid" and rc_r == 1
+    assert len(v["by_wheel"][w]) == 1 and v["by_wheel"][w][0].endswith("ненулевые коды точек {'p112': 1}")
+    assert pk_of["p112"]["out_dir"] in v["by_wheel"][w][0] and len(v["excused"][w]) == 4
+
+
+def test_exclude_basis_written_fewer_without_jobs_file(doc):
+    """merge без --jobs (нет «нет точек»): пакет записал 1 из 2 — проблема называет только пакет; точка, которой не хватает
+    (p114, по pfracs пакета), — основание для исключения, проблема снимается (не хватает только исключённой); записанная
+    p108 (код 0) — отказ (настоящий l3_line_medium.merge_stage, FIXTURE)."""
+    su2_dir = os.path.join(R.ROOT, "routes", "gtu", "platform", "su2")
+    sys.path.insert(0, su2_dir)
+    import l3_line_medium as LM
+    w, r = "r01_j131_c1", doc["wheels"]["r01_j131_c1"]
+    pk = {"dir": "FIXTURE/r01_j131_c1_m3", "job": "FIXTURE-m3", "mesh_md5": "FIXTURE", "mesh_nodes": 700000,
+          "mesh_level": "medium", "pfracs": [1.08, 1.14], "exits": {"p108": 0}, "points_written": 1}
+    probs, wd = LM.merge_stage(w, [pk], [_rec(w, r, "p108", 1.08, 1.03, 4.27)], L3.load_stage(R._p(R.CASES), w),
+                               None, None, None, iter_cap=15000)
+    assert probs == [f"{w}: пакет FIXTURE/r01_j131_c1_m3: записано точек 1 из 2"]
+    merged = {"passed": False, "problems": probs, "missing": [], "expected": [w], "wheels": {w: wd}}
+    ok, bad = R.exclude_basis(merged, {w: ["p114", "p108"]})
+    assert list(ok[w]) == ["p114"] and "записано точек 1 из 2" in ok[w]["p114"] and list(bad[w]) == ["p108"]
+    v = R.medium_validity(merged, {w: ["p114"]})
+    assert v["by_wheel"] == {} and len(v["excused"][w]) == 1 and v["exclude_refused"] == {}
 
 
 def test_point_absent_from_merge_excluded_is_placeholder(doc):

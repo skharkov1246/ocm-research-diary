@@ -27,7 +27,9 @@ v3.2, но без расхода — NaN расходящегося расчёт
 — incomplete (немонотонная линия — non_monotone; не разрешившиеся точки — unresolved, отдельно от recompute);
 confirmed — π 1D на ветви medium, перепривязанный расход и общие точки в допуске, граница срыва medium не левее coarse
 больше чем на шаг линии medium, запас по последней здоровой medium >= SM_MIN (offdesign_l1.SM_MIN; сдвиг на шаг —
-edge_shifted_one_step). Вывод — строгий JSON: не конечные числа — null и пометка non_finite.
+последняя здоровая coarse на medium сорвана — edge_shifted_one_step; она на medium не оценена — edge_not_rated_at, решение
+по оценке снизу). --exclude-point — только для точки, которую итог merge показывает без записи v3.2, с ненулевым кодом
+или называет в проблеме; иначе отказ, код 2. Вывод — строгий JSON: не конечные числа — null и пометка non_finite.
 
   python3 routes/gtu/funnel/su2_reline.py                       # пишет aws/l3_v3/su2_reline_KV-3.json
   python3 routes/gtu/funnel/su2_reline.py --check               # файл совпадает с пересчётом
@@ -123,10 +125,12 @@ MEDIUM_RULE = {
               "(stall_edge_check moved), а запас у рабочей точки medium не меньше sm_min: перепривязка по medium с меньшим "
               "запасом (edge_moved)",
               "confirmed — граница срыва medium не левее coarse больше чем на шаг (stall_edge_check ok; сдвиг ровно на шаг "
-              "— edge_shifted_one_step — допустим только потому, что запас считается по последней здоровой medium), запас "
-              "у рабочей точки medium >= sm_min, перепривязанный расход medium отличается от coarse не больше flow_tol, "
-              "общих здоровых точек coarse и medium (без интерполяции) не меньше min_shared, у каждой |Δṁ| <= flow_tol и "
-              "|Δπ| <= pr_tol: перепривязка подтверждена сеткой (без сдвига границы — и линия coarse)",
+              "— edge_shifted_one_step, последняя здоровая coarse на medium сорвана — допустим только потому, что запас "
+              "считается по последней здоровой medium), запас у рабочей точки medium >= sm_min, перепривязанный расход "
+              "medium отличается от coarse не больше flow_tol, общих здоровых точек coarse и medium (без интерполяции) не "
+              "меньше min_shared, у каждой |Δṁ| <= flow_tol и |Δπ| <= pr_tol: перепривязка подтверждена сеткой (без сдвига "
+              "границы — и линия coarse; последняя здоровая coarse на medium не оценена — edge_not_rated_at — "
+              "перепривязка подтверждена по оценке снизу запаса, граница срыва medium не уточнена)",
               "reline_to_medium — иначе: линия зависит от сетки, рабочая точка — по medium"],
     "operating_point": ("в случаях confirmed и reline_to_medium рабочая точка — ṁ, η, pfrac при π 1D на ветви medium "
                         "(оценка, интерполяция)"),
@@ -142,9 +146,15 @@ MEDIUM_RULE = {
                          "сорванной на medium может оказаться только сама последняя здоровая coarse); moved — первая "
                          "сорванная medium не правее q (граница левее coarse больше чем на шаг); иначе undetermined — точки "
                          "между последней здоровой и первой сорванной medium не оценены (not_rated). Сдвиг на шаг (ok, "
-                         "последняя здоровая medium левее последней здоровой coarse — edge_shifted_one_step) допустим только "
-                         "при запасе у рабочей точки medium по последней здоровой medium >= sm_min; иначе reline_cancelled "
-                         "(следующая рассчитанная точка сорвана) или incomplete (между ними не оценённые точки). Точка, "
+                         "последняя здоровая medium левее последней здоровой coarse, а та на medium сорвана — "
+                         "edge_shifted_one_step) допустим только при запасе у рабочей точки medium по последней здоровой "
+                         "medium >= sm_min; иначе reline_cancelled (следующая рассчитанная точка сорвана) или incomplete "
+                         "(между ними не оценённые точки). Если последняя здоровая coarse на medium не оценена (недосчитана, "
+                         "без записи, не разрешилась, не установилась) или её нет на линии — сдвига не видно (ok, "
+                         "edge_not_rated_at, edge_shifted_one_step нет): граница срыва medium между последней здоровой medium "
+                         "и первой сорванной не уточнена, решение — по оценке снизу запаса по последней здоровой medium: "
+                         ">= sm_min — confirmed без досчёта; ниже — incomplete с этой точкой в recompute или unresolved "
+                         "(reline_cancelled — только если её нет на линии, а следующая рассчитанная точка сорвана). Точка, "
                          "здоровая на ветви coarse и сорванная на medium, — расхождение (coarse_healthy_medium_collapsed), а "
                          "не выпавшая из сравнения точка. В решении названа точка, по которой считан запас (sm_bounded_by)"),
     "sm_min_rule": (f"запас у рабочей точки medium — (π/ṁ последней здоровой medium) / (π/ṁ перепривязанной medium) − 1 "
@@ -153,8 +163,9 @@ MEDIUM_RULE = {
                    "останова по потолку — недосчитана: не здорова и не сорвана, в ветвь и границу не входит; в решении — "
                    "recompute (повтор с большим сроком SU2)"),
     "invalid": ("у точки нет записи: вердикт v3.2 error или пуст, расход не записан (None) или точка исключена вручную "
-                "(exclude_point) — сбой записи, а не исход расчёта: не здорова и не сорвана, в ветвь и границу не "
-                "входит; в решении — recompute (повтор задачи)"),
+                "(exclude_point: по итогу merge — без записи v3.2, с ненулевым кодом или названа проблемой merge) — сбой "
+                "записи, а не исход расчёта: не здорова и не сорвана, в ветвь и границу не входит; в решении — recompute "
+                "(повтор задачи)"),
     "unresolved": ("досчитанная точка, которая не разрешилась: вердикт v3.2 diverged (NaN) или not_base (база не начата), "
                    "запись есть, а расход не конечен (NaN расходящегося SU2), или вердикт не здоровый (reached_base) при "
                    "потолке итераций (iter_cap_hit или итераций >= потолка) при целом потоке. Повтор того же задания "
@@ -174,7 +185,12 @@ MEDIUM_RULE = {
                       "снимает проблемы merge, которые объясняются только ею: точка без записи v3.2 или расхода, ненулевой "
                       "код точки, пакет записал меньше точек (не хватает только исключённых), нет точки; код и статус "
                       "задачи — только если последняя строка _stdout.log задачи (отказ проверки итога на машине) называет "
-                      "только исключённые точки. Остальные проблемы колеса — merge_invalid, как без исключения"),
+                      "только исключённые точки. Остальные проблемы колеса — merge_invalid, как без исключения. Исключить "
+                      "можно только точку, которая по итогу merge такая: вердикт v3.2 error или пуст, ненулевой код точки "
+                      "в пакете или её называет проблема merge этого колеса (точки без записи v3.2 или расхода, ненулевые "
+                      "коды, нет точек, пакет записал меньше точек — не хватает её); основание — exclude_basis. Иначе "
+                      "(запись v3.2 и код 0, проблемы merge её не называют; точки нет ни в итоге, ни в проблемах) — отказ: "
+                      "код 2, итог не пишется — записанную точку (например, сорванную) вручную не снимают"),
     "why": ("8bd7 (coarse -> medium, π 0,75): расход канала при том же давлении −0,01…−0,06 %, π +0,8…+2,2 %. Рабочая "
             "точка при π 1D сдвигается от сетки через сдвиг π x наклон ветви: у r01 наклон |dṁ/dπ| 0,92 (p100–p110) … "
             "2,68 (p110–p112) кг/с на единицу π, сдвиг π на 2,2 % — это +0,3…+1,0 % расхода (оценка). Поэтому сетки "
@@ -709,11 +725,13 @@ def _between(points: list, lo: float | None, hi: float | None, states=NOT_RATED)
 
 def stall_edge_check(coarse: dict, medium: dict) -> dict:
     """Граница срыва medium против coarse (MEDIUM_RULE["stall_edge_check"]). q — ближайшая точка линии medium левее
-    последней здоровой coarse (шаг линии medium); ok — последняя здоровая medium не левее q (shifted_one_step — левее
-    последней здоровой coarse, то есть ровно на шаг); moved — первая сорванная medium не правее q (граница левее coarse
-    больше чем на шаг); иначе undetermined — между последней здоровой и первой сорванной medium не оценённые точки
-    (not_rated). Точки, здоровые на ветви coarse и сорванные на medium, — расхождение (coarse_healthy_medium_collapsed),
-    здоровые на ветви coarse и не оценённые на medium — рядом."""
+    последней здоровой coarse (шаг линии medium); ok — последняя здоровая medium не левее q: если она левее последней
+    здоровой coarse, а та на medium сорвана — shifted_one_step (граница сдвинулась ровно на шаг); если та на medium не
+    оценена или её нет на линии — edge_not_rated_at (сдвига не видно, граница medium не уточнена, решение — по оценке
+    снизу запаса по последней здоровой medium); moved — первая сорванная medium не правее q (граница левее coarse больше
+    чем на шаг); иначе undetermined — между последней здоровой и первой сорванной medium не оценённые точки (not_rated).
+    Точки, здоровые на ветви coarse и сорванные на medium, — расхождение (coarse_healthy_medium_collapsed), здоровые на
+    ветви coarse и не оценённые на medium — рядом."""
     cls, cfc = coarse.get("last_healthy"), coarse.get("first_collapsed")
     mls, mfc = medium.get("last_healthy"), medium.get("first_collapsed")
     pts = sorted(medium.get("points") or [], key=lambda r: r["pfrac"])
@@ -728,34 +746,44 @@ def stall_edge_check(coarse: dict, medium: dict) -> dict:
                                                for p in pts if p["label"] in cb and p.get("state") in NOT_RATED]}
     if not cls or not mls:
         return dict(out, status="undetermined", step_left_pfrac=None, step=None, not_rated=[], shifted_one_step=False,
-                    why="нет последней здоровой точки coarse или medium: границу не с чем сравнить")
+                    edge_not_rated_at=None, why="нет последней здоровой точки coarse или medium: границу не с чем сравнить")
     q = max((p["pfrac"] for p in pts if p["pfrac"] < cls["pfrac"] - EPS), default=None)
     out.update(step_left_pfrac=q, step=(cls["pfrac"] - q) if q is not None else None)
     if q is None:
         return dict(out, status="undetermined", not_rated=[], extend_left=True, shifted_one_step=False,
+                    edge_not_rated_at=None,
                     why=(f"на линии medium нет точки левее последней здоровой coarse {cls['label']}: шаг не определён — "
                          "продлить линию влево"))
     ql = next(p["label"] for p in pts if abs(p["pfrac"] - q) < EPS)
     if mls["pfrac"] >= q - EPS:
-        shifted = mls["pfrac"] < cls["pfrac"] - EPS
+        left = mls["pfrac"] < cls["pfrac"] - EPS
         cm = next((p for p in pts if p["label"] == cls["label"]), None)
-        st = ("нет на линии medium" if cm is None else "сорвана" if cm.get("state") == "collapsed" else
-              f"не оценена ({cm.get('state')})")
+        cm_state = None if cm is None else cm.get("state")
+        # сдвиг виден, только если последняя здоровая coarse на medium сорвана; не оценена или её нет — сдвига не видно
+        shifted = left and cm_state == "collapsed"
+        unrated = left and not shifted
+        st = "нет на линии medium" if cm is None else f"не оценена ({cm_state})"
+        if shifted:
+            why = (f"граница срыва сдвинулась влево на шаг: последняя здоровая coarse {cls['label']} на medium сорвана, "
+                   f"последняя здоровая medium — {mls['label']} (ближайшая точка линии medium левее {cls['label']}); "
+                   "сдвиг на шаг допустим только при запасе по последней здоровой medium не ниже sm_min")
+        elif unrated:
+            why = (f"последняя здоровая coarse {cls['label']} на medium {st}: сдвига границы не видно — граница срыва "
+                   f"medium между последней здоровой medium {mls['label']} (ближайшая точка линии medium левее "
+                   f"{cls['label']}) и " + (f"первой сорванной {mfc['label']}" if mfc else "концом линии")
+                   + f" не уточнена; решение — по оценке снизу запаса по {mls['label']}")
+        else:
+            why = (f"последняя здоровая medium {mls['label']} не левее последней здоровой coarse {cls['label']}: "
+                   "граница срыва влево не сдвинулась")
         return dict(out, status="ok", not_rated=[], shifted_one_step=shifted,
-                    coarse_last_healthy_on_medium=None if cm is None else cm.get("state"),
-                    why=((f"граница срыва сдвинулась влево на шаг: последняя здоровая coarse {cls['label']} на medium — "
-                          f"{st}, последняя здоровая medium — {mls['label']} (ближайшая точка линии medium левее "
-                          f"{cls['label']}); сдвиг на шаг допустим только при запасе по последней здоровой medium не ниже "
-                          "sm_min") if shifted else
-                         (f"последняя здоровая medium {mls['label']} не левее последней здоровой coarse {cls['label']}: "
-                          "граница срыва влево не сдвинулась")))
+                    edge_not_rated_at=cls["label"] if unrated else None, coarse_last_healthy_on_medium=cm_state, why=why)
     if mfc and mfc["pfrac"] <= q + EPS:
-        return dict(out, status="moved", not_rated=[], shifted_one_step=False,
+        return dict(out, status="moved", not_rated=[], shifted_one_step=False, edge_not_rated_at=None,
                     why=(f"первая сорванная medium {mfc['label']} не правее {ql}: граница срыва medium "
                          f"({mls['label']}–{mfc['label']}) левее coarse ({cls['label']}–{cfc['label'] if cfc else '—'}) больше "
                          "чем на шаг линии medium"))
     gap = _between(pts, mls["pfrac"], mfc["pfrac"] if mfc else None)
-    return dict(out, status="undetermined", not_rated=gap, shifted_one_step=False,
+    return dict(out, status="undetermined", not_rated=gap, shifted_one_step=False, edge_not_rated_at=None,
                 why=(f"последняя здоровая medium {mls['label']} левее {ql}, а точки {', '.join(gap)} до "
                      + (f"первой сорванной {mfc['label']}" if mfc else "конца линии") + " не оценены: граница срыва medium "
                      "не определена"))
@@ -883,7 +911,7 @@ def medium_compare(coarse: dict, medium: dict, rule: dict | None = None) -> dict
                coarse_interp_band=[(rc.get("interp_spread") or {}).get("m_min"), (rc.get("interp_spread") or {}).get("m_max")],
                eta_relined_coarse=rc["eta_tt"], eta_relined_medium=rm["eta_tt"],
                stall_edge_check=ec, edge_moved=ec["status"] == "moved",
-               edge_shifted_one_step=bool(ec.get("shifted_one_step")),
+               edge_shifted_one_step=bool(ec.get("shifted_one_step")), edge_not_rated_at=ec.get("edge_not_rated_at"),
                sm_at_relined_medium=sm, sm_at_relined_coarse=(coarse.get("surge_margin_lower_bound") or {}).get("at_relined"),
                sm_bounded_by=ls["label"], sm_min=g["sm_min"], sm_ok=bool(ok_sm))
     seg = [next(p["pfrac"] for p in pts if p["label"] == x) for x in rm["between"]]
@@ -901,7 +929,7 @@ def medium_compare(coarse: dict, medium: dict, rule: dict | None = None) -> dict
         head = f"{smb} < {smin} (SM_MIN, как критерий L3)"
         if fc and not gap:
             cancel(out, (f"{head}, следующая рассчитанная точка {fc['label']} сорвана"
-                         + (f" ({ec['why']})" if ec.get("shifted_one_step") else "")
+                         + (f" ({ec['why']})" if ec.get("shifted_one_step") or ec.get("edge_not_rated_at") else "")
                          + ("; граница срыва medium левее coarse больше чем на шаг" if ec["status"] == "moved" else "")
                          + ": колесо — исключить или перепроектировать"))
         else:
@@ -925,6 +953,11 @@ def medium_compare(coarse: dict, medium: dict, rule: dict | None = None) -> dict
             out.update(decision="confirmed",
                        why=(f"{ec['why']}; {smb} >= {smin} — сдвиг на шаг допустим; {tail}: перепривязка подтверждена "
                             "(граница — на шаг левее coarse); рабочая точка — по medium"))
+        elif ec.get("edge_not_rated_at"):
+            out.update(decision="confirmed",
+                       why=(f"{ec['why']}; {smb} >= {smin} — решение опирается на оценку снизу запаса по "
+                            f"{ls['label']} ({ec['edge_not_rated_at']} на medium не оценена, досчёт для решения не "
+                            f"нужен); {tail}: перепривязка подтверждена по оценке снизу запаса; рабочая точка — по medium"))
         else:
             out.update(decision="confirmed",
                        why=(f"{ec['why']}; {smb} >= {smin}; {tail}: линия coarse подтверждена; рабочая точка — по "
@@ -951,7 +984,8 @@ def _medium_nodes_estimate() -> dict:
     return {p["stage"]: p["nodes_medium_estimate"] for p in j.get("packs") or []}
 
 
-EXCLUDED_WHY = "исключена вручную (--exclude-point): сбой записи — точка не оценена, повтор задачи"
+EXCLUDED_WHY = ("исключена вручную (--exclude-point; основание по итогу merge — exclude_basis: нет записи v3.2, ненулевой код "
+                "или точку называет проблема merge): сбой записи — точка не оценена, повтор задачи")
 
 
 def medium_points(mw_doc: dict, excluded: dict | None = None) -> list:
@@ -1056,6 +1090,61 @@ def _excusable(txt: str, w: str, wdoc: dict, labels: list) -> str | None:
     return None
 
 
+class ExcludeRefused(Exception):
+    """--exclude-point для точки, которую итог merge не показывает ни без записи v3.2, ни с ненулевым кодом, ни в проблеме
+    колеса (MEDIUM_RULE exclude_point): решение по записанной точке вручную не меняют — main отказывает с кодом 2."""
+
+
+def _named_by_problem(lb: str, w: str, wdoc: dict, problems: list) -> list:
+    """Проблемы merge колеса w, которые называют точку lb: метка — словом в тексте проблемы (точки без записи v3.2 или
+    расхода, ненулевые коды, нет точек, повторяются, вне задания), или пакет записал меньше точек и не хватает lb (по pfracs
+    пакета)."""
+    have = {x.get("label") for x in wdoc.get("points") or []}
+    token = re.compile(rf"(?<![\w]){re.escape(lb)}(?![\w])")
+    out = []
+    for prob in problems:
+        txt = str(prob)
+        m = STAGE_PREFIX.match(txt)
+        if not m or m.group("stage") != w:
+            continue
+        wf = WRITTEN_FEWER.match(txt)
+        if wf:
+            pk = next((p for p in wdoc.get("packs") or [] if p.get("dir") == wf.group("dir")), None)
+            if lb in {L3.point_label(x) for x in (pk or {}).get("pfracs") or []} - have:
+                out.append(txt)
+        elif token.search(txt[m.end():]):
+            out.append(txt)
+    return out
+
+
+def exclude_basis(medium_doc: dict, exclude: dict | None) -> tuple:
+    """({колесо: {метка: основание}}, {колесо: {метка: почему отказ}}) для --exclude-point (MEDIUM_RULE exclude_point):
+    исключить можно точку, которую итог merge показывает без записи v3.2 (вердикт error или пуст), с ненулевым кодом в
+    пакете или называет в проблеме колеса (_named_by_problem); иначе — отказ."""
+    wheels, problems = medium_doc.get("wheels") or {}, medium_doc.get("problems") or []
+    ok, bad = {}, {}
+    for w, labels in (exclude or {}).items():
+        wdoc = wheels.get(w) or {}
+        for lb in labels:
+            recs = [x for x in wdoc.get("points") or [] if x.get("label") == lb]
+            codes = {pk.get("dir"): (pk.get("exits") or {}).get(lb) for pk in wdoc.get("packs") or []
+                     if (pk.get("exits") or {}).get(lb) not in (None, 0)}
+            why = [f"вердикт v3.2 {x.get('verdict_v32')!r} — нет записи v3.2" for x in recs
+                   if x.get("verdict_v32") in (None, "error")]
+            why += [f"ненулевой код точки {c} (пакет {d})" for d, c in codes.items()]
+            why += [f"названа проблемой merge: «{t}»" for t in _named_by_problem(lb, w, wdoc, problems)]
+            if why:
+                ok.setdefault(w, {})[lb] = "; ".join(why)
+            elif recs:
+                x = recs[0]
+                bad.setdefault(w, {})[lb] = (f"в итоге merge запись v3.2 {x.get('verdict_v32')!r}, расход "
+                                             f"{x.get('m_wheel')!r}, код точки 0, проблемы merge колеса её не называют")
+            else:
+                bad.setdefault(w, {})[lb] = ("точки нет ни в итоге merge, ни в проблемах колеса (не точка колеса в задании "
+                                             "или колеса нет в итоге)")
+    return ok, bad
+
+
 def _job_stages(medium_doc: dict) -> dict:
     """{задача: колесо} по файлу задач, с которым шёл merge (pinned.jobs), иначе — по MEDIUM_JOBS; задача вне файла —
     по имени su2-medstall-<rNN>-mK (колесо, чьё имя начинается с rNN_)."""
@@ -1087,6 +1176,7 @@ def medium_validity(medium_doc: dict, exclude: dict | None = None) -> dict:
     exclude_point): тогда она — point_level, а проблемы merge, которые объясняются только исключёнными точками, — excused."""
     wheels = medium_doc.get("wheels") or {}
     exclude = exclude or {}
+    basis, refused = exclude_basis(medium_doc, exclude)
     known = set(WHEELS) | set(wheels) | set(medium_doc.get("expected") or []) | set(medium_doc.get("missing") or [])
     jobs = _job_stages(medium_doc)
     common, by_wheel, point_level, excused = [], {}, {}, {}
@@ -1139,11 +1229,13 @@ def medium_validity(medium_doc: dict, exclude: dict | None = None) -> dict:
     if not wheels:
         common.append("в итоге merge нет колёс")
     return {"common": common, "by_wheel": by_wheel, "point_level": point_level, "excused": excused,
-            "excluded": {w: list(v) for w, v in exclude.items()},
+            "excluded": {w: list(v) for w, v in exclude.items()}, "exclude_basis": basis, "exclude_refused": refused,
             "rule": ("годность — по колесу: общая причина или проблема колеса — merge_invalid этого колеса; проблема "
                      "другого колеса (например, справочного r14) не блокирует; точка с записью v3.2 без расхода — "
                      "не проблема колеса, а не разрешившаяся точка; точка, снятая вручную (--exclude-point), — не "
-                     "оценённая точка, и проблемы merge, которые объясняются только ею, сняты (excused)")}
+                     "оценённая точка, и проблемы merge, которые объясняются только ею, сняты (excused); снять можно "
+                     "только точку без записи v3.2, с ненулевым кодом или названную проблемой merge (exclude_basis), "
+                     "иначе — отказ (exclude_refused; build — ExcludeRefused, main — код 2)")}
 
 
 def medium_invalid(medium_doc: dict, w: str, validity: dict | None = None) -> list:
@@ -1179,6 +1271,13 @@ def build(medium_doc: dict | None = None, exclude: dict | None = None) -> dict:
     cap = int(L3.load_setup(_p(SETUP))["iter_cap"])
     nodes_est = _medium_nodes_estimate() if medium_doc is not None else {}
     validity = medium_validity(medium_doc, exclude) if medium_doc is not None else None
+    if validity and validity["exclude_refused"]:
+        raise ExcludeRefused(
+            "--exclude-point: отказ — " + "; ".join(f"{w}:{lb} — {why}" for w, v in validity["exclude_refused"].items()
+                                                  for lb, why in v.items())
+            + ". Исключить можно только точку, которую итог merge показывает без записи v3.2 (вердикт error), с ненулевым "
+              "кодом или называет в проблеме колеса (MEDIUM_RULE exclude_point); решение по записанной точке вручную не "
+              "меняют. Итог не записан")
     jpf = _jobs_pfrac(medium_doc) if exclude else {}
     checks, wheels = {}, {}
     for w in WHEELS:
@@ -1241,6 +1340,7 @@ def build(medium_doc: dict | None = None, exclude: dict | None = None) -> dict:
                 r["medium_decision"]["merge_point_level"] = validity["point_level"][w]
             if exw:
                 r["medium_decision"]["excluded_points"] = {lb: EXCLUDED_WHY for lb in exw}
+                r["medium_decision"]["exclude_basis"] = validity["exclude_basis"].get(w) or {}
                 r["medium_decision"]["merge_excused"] = validity["excused"].get(w) or []
     ok = all(v is True or (isinstance(v, float) and v < 1e-6) for c in checks.values() for v in c.values())
     doc = {
@@ -1336,7 +1436,8 @@ def main(argv=None) -> int:
     ap.add_argument("--exclude-point", action="append", default=[], metavar="КОЛЕСО:МЕТКА",
                     help=("только с --medium: снять точку без записи v3.2 (error) или с ненулевым кодом с колеса — она не "
                           "оценена, а проблемы merge, которые объясняются только ею, сняты (MEDIUM_RULE exclude_point); "
-                          "можно несколько"))
+                          "точку, которую итог merge так не показывает и в проблемах не называет, снять нельзя — код 2, "
+                          "итог не пишется; можно несколько"))
     a = ap.parse_args(argv)
     out = a.out or OUT
     if a.medium and not a.out:
@@ -1344,7 +1445,11 @@ def main(argv=None) -> int:
     if a.exclude_point and not a.medium:
         raise SystemExit("--exclude-point — только с --medium")
     exclude = parse_exclude(a.exclude_point)
-    doc = build(json.load(open(a.medium, encoding="utf-8")) if a.medium else None, exclude)
+    try:
+        doc = build(json.load(open(a.medium, encoding="utf-8")) if a.medium else None, exclude)
+    except ExcludeRefused as e:          # решение по записанной точке вручную не меняют: итог не пишется
+        print(str(e), file=sys.stderr)
+        return 2
     text = dumps(doc)
     if a.check:
         same = os.path.isfile(out) and open(out, encoding="utf-8").read() == text
