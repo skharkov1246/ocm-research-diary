@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1167,
-    "total_bytes": 237653447,
+    "datasets": 1174,
+    "total_bytes": 238136914,
     "results_files": 244,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 845,
+      "не определён": 852,
       "прочее": 25
     }
   },
@@ -15390,7 +15390,7 @@
       "path": "routes/gtu/fea_mass/fea3d_census_l3_v33_base.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 12987,
+      "bytes": 13758,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -15409,15 +15409,15 @@
       "provenance_fields": [
         "date"
       ],
-      "last_change": "2026-12-07",
+      "last_change": "2026-12-10",
       "last_author": "Claude",
-      "last_commit": "457aebe"
+      "last_commit": "523286e"
     },
     {
       "path": "routes/gtu/fea_mass/fea3d_census_l3_v34_choke_base.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 13102,
+      "bytes": 13873,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -15436,9 +15436,9 @@
       "provenance_fields": [
         "date"
       ],
-      "last_change": "2026-12-07",
+      "last_change": "2026-12-10",
       "last_author": "Claude",
-      "last_commit": "457aebe"
+      "last_commit": "523286e"
     },
     {
       "path": "routes/gtu/fea_mass/fea3d_static_screen_v34.json",
@@ -15516,6 +15516,184 @@
       "last_commit": "57a1b36"
     },
     {
+      "path": "routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 110427,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "source",
+        "n",
+        "code_sha",
+        "order",
+        "cases"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "1b1869c"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_lame/fea3d_census_l3_lame_base.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 6984,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "cases",
+        "cases_sha256",
+        "code_sha",
+        "mesh_code_sha",
+        "mesh_code_basis",
+        "level",
+        "n_parts",
+        "n_errors",
+        "parts",
+        "derived"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "3bfc044"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 16243,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "cases",
+        "cases_sha256",
+        "code_sha",
+        "mesh_code_sha",
+        "rule",
+        "all_meshable",
+        "wall_s",
+        "workers",
+        "rows"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "3bfc044"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_lame/fea3d_identity_l3_lame.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 21908,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "ok",
+        "old_commit",
+        "old",
+        "new",
+        "mesh_code_parts_changed",
+        "defs_changed",
+        "chain_changed",
+        "data_changed",
+        "cases_files",
+        "cases_sha256",
+        "parts",
+        "wheels",
+        "series_s1",
+        "mesh_volume_calls",
+        "note",
+        "wall_s"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "523286e"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_lame/jobs_fea_mass_l3_lame.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 88019,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "input",
+        "missing",
+        "time_model",
+        "merge",
+        "launch",
+        "estimate",
+        "gates",
+        "lame_check",
+        "plan_check"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "9051af4"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_lame/lame_expect_l3_lame.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 168908,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "rule",
+        "rule_physics",
+        "rule_calibration",
+        "scope",
+        "tol",
+        "conv_phys",
+        "fine_rav_k",
+        "share_band",
+        "mesh_term_cap_rule",
+        "rich_guard_rule",
+        "scenarios",
+        "lame_true",
+        "no_effect",
+        "richardson",
+        "richardson_k",
+        "lame_check_sha256",
+        "pinned",
+        "wheels",
+        "aggregate_wheels",
+        "aggregate_expected",
+        "soften_expected",
+        "noise",
+        "a_priori_undecided",
+        "calibration_expected"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "9051af4"
+    },
+    {
       "path": "routes/gtu/fea_mass/l3_v33_aws_partial/s004/_DONE.json",
       "track": "не определён",
       "kind": "данные",
@@ -15569,7 +15747,7 @@
       "path": "routes/gtu/fea_mass/l3_v33_probe/fea3d_calib_l3_v33.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 3133,
+      "bytes": 3903,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -15585,9 +15763,9 @@
         "note",
         "rows"
       ],
-      "last_change": "2026-12-07",
+      "last_change": "2026-12-10",
       "last_author": "Claude",
-      "last_commit": "457aebe"
+      "last_commit": "523286e"
     },
     {
       "path": "routes/gtu/fea_mass/l3_v33_probe/fea3d_cases_l3_v33_probe.json",
@@ -17314,7 +17492,7 @@
       "path": "routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 77843,
+      "bytes": 80138,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -17333,7 +17511,7 @@
       ],
       "last_change": "2026-12-10",
       "last_author": "Claude",
-      "last_commit": "bc1e396"
+      "last_commit": "e3b09b8"
     },
     {
       "path": "routes/gtu/funnel/aws/RUNS.json",
@@ -20118,6 +20296,38 @@
       "last_commit": "03d840e"
     },
     {
+      "path": "routes/gtu/funnel/l0_v3_probe_l1test/funnel_l0_select_KV-3_n300.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 65804,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "kv",
+        "n",
+        "seed",
+        "fingerprint",
+        "code_sha",
+        "weights",
+        "params",
+        "how_to_rebuild",
+        "summary",
+        "selected"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "988e308"
+    },
+    {
       "path": "routes/gtu/funnel/l0_v3_probe/funnel_l0_results_KV-1_n300.json",
       "track": "не определён",
       "kind": "данные",
@@ -20630,13 +20840,13 @@
       ],
       "last_change": "2026-12-10",
       "last_author": "Claude",
-      "last_commit": "fca9b71"
+      "last_commit": "bc40f2c"
     },
     {
       "path": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 1210285,
+      "bytes": 1210852,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -20658,7 +20868,7 @@
       ],
       "last_change": "2026-12-10",
       "last_author": "Claude",
-      "last_commit": "fca9b71"
+      "last_commit": "bc40f2c"
     },
     {
       "path": "routes/gtu/funnel/reverdict_l3_solid_KV-3.json",
