@@ -586,7 +586,9 @@ AFTER = dict(
     physics=("вердикт физики (сетка fine, допуск колеса): подтверждена - зависимость Ламе у односторонних цельных колёс с пиком на задней "
              "грани верна (l3_gate (b) для них закрыт серией), вариант a l3_gate (общий k_hub у цельных колёс) обоснован физикой - "
              "смягчение c -> a возможно, поправка base - factor_measured base, не формула; отвергнута - формулу Ламе заменить замеренным "
-             "множителем base, вариант c остаётся; не решено - разбор (why колеса; excluded - справочно), вариант c остаётся. "
+             "множителем base, вариант c остаётся; не решено - разбор (why колеса; excluded - справочно), вариант c остаётся; у колёс "
+             "a_priori_undecided «не решено» ожидаемо при сценариях a_priori_undecided_scenarios (Ламе верна, но остаточная ошибка "
+             "fine при s = 1 велика - сила проверки, не ложное подтверждение). "
              "Двусторонние цельные колёса (l3_v33:r04_j3/comp1) серией не проверены - их поправка остаётся оценкой"),
     calibration=("калибровка (всегда сетка base, при любом вердикте физики): k_hub_check с factor_measured base - k_yr = k_yr_raw / "
                  "factor_measured; колесо серии выше общего k_hub - калибровку пересобрать с factor_measured base, при «отвергнута» - "
@@ -636,12 +638,17 @@ def jobs_doc(cases=CASES):
                                     f"--calib {_rel(L1_CALIB)} --out {chk}")
     doc["lame_check"] = dict(rule=LC.RULE, rule_physics=LC.RULE_PHYSICS, rule_calibration=LC.RULE_CALIB, scope=LC.SCOPE,
                              questions=dict(physics=LC.Q_PHYS, calibration=LC.Q_CAL), tol=LC.TOL,
-                             tol_wheel="TOL + |mesh_term| + |ball_fine| (ball_fine колёс - lame_expect wheels[].tol_wheel)",
-                             conv_phys=LC.CONV_PHYS, fine_rav_k=LC.FINE_RAV_K, bore_mid=LC.BORE_MID, bore_lo=LC.BORE_LO,
+                             tol_wheel=("TOL + |mesh_term| + |ball_fine|, |mesh_term| <= |conv(1) источника| + CONV_REPRO_TOL (больше - не "
+                                        "решено); ball_fine, mesh_term_cap, range, confirm_share колёс - lame_expect wheels[].tol_wheel"),
+                             mesh_term_cap_rule=LC.MT_CAP_RULE, share_band=LC.SHARE_BAND,
+                             conv_phys=LC.CONV_PHYS, fine_rav_k=LC.FINE_RAV_K,
                              conv_lim=LC.CONV_LIM, repro_tol=LC.REPRO_TOL, conv_repro_tol=LC.CONV_REPRO_TOL,
+                             scenarios=list(ex["scenarios"]), rich_k=ex["rich_k"],
                              aggregate_wheels=ex["aggregate_wheels"], aggregate_expected=ex["aggregate_expected"],
                              calibration_expected=ex["calibration_expected"],
-                             a_priori_undecided=[w["wheel"] for w in ex["wheels"] if w["a_priori"] and not w["excluded_expected"]],
+                             a_priori_undecided=ex["a_priori_undecided"],
+                             a_priori_undecided_scenarios={w["wheel"]: w["undecided_lame_true"] for w in ex["wheels"]
+                                                           if w["a_priori"] and not w["excluded_expected"]},
                              expect=_rel(EXPECT), expect_sha256=_sha(EXPECT), command=doc["merge"]["commands"][-1], decided=DECIDED,
                              after=AFTER, not_calib_input=NOT_CALIB)
     doc["gates"]["identity"] = dict(ok=bool(idn["ok"]), file=_rel(IDENT), sha256=_sha(IDENT),

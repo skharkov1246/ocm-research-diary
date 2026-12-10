@@ -418,7 +418,9 @@ def test_series_identity_record():
 def test_series_expect_reproduces(tmp_path):
     """lame_expect_l3_lame.json = lame_series.expect тем же кодом; калибровка L1 сменилась (sha) - сверка без полей калибровки
     (k_hub колеса, k_yr_measured и k_hub_changes сценариев, calibration_expected). Сценарии записаны до счёта: при любом сценарии
-    «Ламе верна» физика - подтверждена, при «отверстие не влияет» - отвергнута; r26 (не сошлось, вне калибровки) - «не решено» априори"""
+    «Ламе верна» без ошибки fine при s = 1 физика - подтверждена, при «отверстие не влияет» - отвергнута; в семействе Ричардсона
+    (остаточная ошибка fine k·conv(1)) r04 и r21 при части k - «не решено» (априори, честно), «отвергнута» при Ламе - нигде; r45 решает
+    при всех; r26 (не сошлось, вне калибровки) - «не решено» априори"""
     ex = _need(LS.EXPECT)
     d = json.loads(json.dumps(LS.expect(out=str(tmp_path / "expect.json")), ensure_ascii=False))
     if ex["calib_sha256"] != d["calib_sha256"]:
@@ -431,13 +433,22 @@ def test_series_expect_reproduces(tmp_path):
                     sc.pop("k_yr_measured", None)
                     sc.pop("k_hub_changes", None)
     assert d == ex
-    assert ex["aggregate_expected"] == {**{k: "подтверждена" for k in LS.LC.LAME_TRUE}, **{k: "отвергнута" for k in LS.LC.NO_EFFECT}}
+    core = [k for k in LS.LC.LAME_TRUE if k not in LS.LC.RICH]
+    agg = ex["aggregate_expected"]
+    assert all(agg[k] == "подтверждена" for k in core) and all(agg[k] == "отвергнута" for k in LS.LC.NO_EFFECT)
+    assert all(agg[k] in ("подтверждена", "не решено") for k in LS.LC.RICH)            # Ричардсон: при Ламе не «отвергнута»
     assert ex["aggregate_wheels"] == [w["wheel"] for w in ex["wheels"] if w["calib_used"]]
-    assert [w["wheel"] for w in ex["wheels"] if w["a_priori"]] == ["l3_v34_choke:r26_j53/comp2"]
+    assert [w["wheel"] for w in ex["wheels"] if w["a_priori"]] == ["l3_v33:r04_j3/comp2", "l3_v33:r21_j428/comp2", "l3_v34_choke:r26_j53/comp2"]
+    assert ex["a_priori_undecided"] == ["l3_v33:r04_j3/comp2", "l3_v33:r21_j428/comp2"]
     for w in ex["wheels"]:
         if w["calib_used"]:
-            assert w["decidable"] and w["tol_wheel"]["margin_min"] > 0 and w["expected"].startswith("физика: при Ламе")
+            assert w["tol_wheel"]["margin_min"] > 0 and w["false_reject_lame_true"] == [] and set(w["undecided_lame_true"]) <= set(LS.LC.RICH)
+            assert all(w["scenarios"][k]["verdict"] == "подтверждена" for k in core)
+            assert all(w["scenarios"][k]["verdict"] == "отвергнута" for k in LS.LC.NO_EFFECT)
+            assert w["richardson"]["point"]["monotone"] and w["richardson"]["ball"]["monotone"]
+            assert w["richardson"]["ball"]["k_first_rejected"] is None or w["richardson"]["ball"]["k_first_rejected"] > 1.5
             assert w["scenarios"]["fine_lame_point"]["dev_base"] == pytest.approx(w["conv_hub_s1"], rel=1e-5)    # зеркальный случай
+            assert w["decidable"] is (w["wheel"] == "l3_v34_choke:r45_j93/comp2") and (w["a_priori"] is None) is w["decidable"]
 
 
 def _series_results(fn_yr, fn_conv):

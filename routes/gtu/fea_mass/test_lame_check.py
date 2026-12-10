@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """lame_check.py - вердикт серии l3_lame (поправка Ламе) по слитому итогу 3D. Все итоги здесь - FIXTURE (числа придуманные,
 правило 18). Два вопроса раздельно (правка круга 4): физика - сетка fine (yr·(1 + conv)) с допуском колеса TOL + |mesh_term| +
-|ball_fine|, калибровка - замеренный множитель сетки base (k_hub_check). Случаи: пики по формуле Ламе (подтверждена), без влияния
-отверстия (отвергнута), зеркальный - сетка fine следует Ламе, а base недоразрешает отверстие при s = 1 (физика подтверждена, в
-калибровку - множитель base), с несошедшейся сеткой («не решено», колесо вне калибровки - вне сводного), со сдвигом сетки base между
-s (решает fine), с ошибкой сетки от отверстия (conv(1) ≠ conv(s < 1)), неразличимый (допуск колеса >= D_no), качественное
-расхождение сеток, края допуска колеса (шар fine), без данных, без воспроизведения s = 1, с пиком на ободе или сместившимся пиком
-(не решено); осреднение по шару (lame_avg). Формула - та же, что у калибровки L1 v3.5 (calib_l1_from_3d.lame_mises).
+|ball_fine| (|mesh_term| не больше предела до счёта |conv(1) источника| + CONV_REPRO_TOL) и долей Ламе fine в 1 ± SHARE_BAND,
+калибровка - замеренный множитель сетки base (k_hub_check). Случаи: пики по формуле Ламе (подтверждена), без влияния отверстия
+(отвергнута), зеркальный - сетка fine следует Ламе, а base недоразрешает отверстие при s = 1 (физика подтверждена, в калибровку -
+множитель base), Ричардсон (обе сетки ошиблись при s = 1; монотонно), с несошедшейся сеткой («не решено», колесо вне калибровки - вне
+сводного), со сдвигом сетки base между s (решает fine), с ошибкой сетки от отверстия (conv(1) ≠ conv(s < 1)), неразличимый (допуск
+колеса >= D_no), расхождение сеток сверх предела, доля fine вне полосы, yield_at не в пике Мизеса, края допуска колеса (шар fine),
+без данных, без воспроизведения s = 1, с пиком на ободе или сместившимся пиком (не решено); осреднение по шару (lame_avg). Формула -
+та же, что у калибровки L1 v3.5 (calib_l1_from_3d.lame_mises).
 Запуск: python3 -m pytest -q test_lame_check.py
 """
 import gzip
@@ -290,14 +292,44 @@ def test_mirror_fine_follows_lame():
 
 
 def test_fine_within_base_outside_confirms():
-    """FIXTURE: fine - Ламе с отклонением +0,032 (в допуске колеса TOL + 0,02 + шар fine), base при s = 1 недоразрешает на 2 %, поэтому
-    dev_base +0,053 - за допуском колеса; физику решает fine - подтверждена, «base недооценивает отверстие»"""
-    yf = {s: Y0 * _L(s) * (1.032 if s < 1 else 1.0) for s in SS}
-    cs, res = _one({s: (yf[s] / 1.02 if s == 1.0 else yf[s]) for s in SS}, {s: (0.02 if s == 1.0 else 0.0) for s in SS})
-    [r] = LC.check(res, cs)["wheels"]
-    assert r["dev_fine"] == pytest.approx(0.032, rel=1e-6) and r["dev_base"] == pytest.approx(1.032 * 1.02 - 1.0, rel=1e-6)
+    """FIXTURE: fine - Ламе с отклонением +0,025 (в допуске колеса TOL + 0,02 + шар fine, доля Ламе fine 0,56 - в полосе), base при
+    s = 1 недоразрешает на 2 %, поэтому dev_base +0,0455 - за допуском колеса; физику решает fine - подтверждена, «base недооценивает
+    отверстие». Отклонение fine +0,032 - тоже в допуске, но доля fine 0,44 вне 1 ± 0,5: «не решено» и только по этой причине"""
+    def run(dev):
+        yf = {s: Y0 * _L(s) * (1.0 + dev if s < 1 else 1.0) for s in SS}
+        cs, res = _one({s: (yf[s] / 1.02 if s == 1.0 else yf[s]) for s in SS}, {s: (0.02 if s == 1.0 else 0.0) for s in SS})
+        return LC.check(res, cs)["wheels"][0]
+    r = run(0.025)
+    assert r["dev_fine"] == pytest.approx(0.025, rel=1e-6) and r["dev_base"] == pytest.approx(1.025 * 1.02 - 1.0, rel=1e-6)
     assert abs(r["dev_base"]) > r["physics"]["tol"] >= abs(r["dev_fine"]) and r["physics"]["resolvable"] and r["consistency"]["ok"]
+    assert r["physics"]["share_fine"] == pytest.approx((_L(1.0) / 1.025 - 1.0) / (_L(1.0) - 1.0), rel=1e-5) and r["physics"]["share_ok"]
     assert r["verdict"] == "подтверждена" and r["reading"] == LC.READ_UNDER
+    r = run(0.032)
+    assert r["physics"]["ref_verdict"] == "подтверждена" and not r["physics"]["share_ok"] and r["physics"]["share_fine"] < 0.5
+    assert r["verdict"] == "не решено" and len(r["why"]) == 1 and "вне 1 ± 0.5" in r["why"][0] and r["calibration"]["applicable"]
+
+
+def test_share_band_edges():
+    """FIXTURE: край полосы доли Ламе fine 0,5 при большом допуске (conv(1) 0,03, conv(s < 1) 0 - |mesh_term| 0,03 в пределе 0,035):
+    доля 0,52 - подтверждена, 0,48 - не решено (в допуске - не отвергнута); то же с другой стороны (доля 1,48 / 1,52) на колесе с большим
+    отверстием, где допуск шире полосы"""
+    L1 = _L(1.0)
+    dev_at = lambda sh, L1=L1: L1 / (1.0 + sh * (L1 - 1.0)) - 1.0                   # noqa: E731
+    for sh, verdict in ((0.52, "подтверждена"), (0.48, "не решено")):
+        dv = dev_at(sh)
+        yf = {s: Y0 * _L(s) * (1.0 + dv if s < 1 else 1.0) for s in SS}
+        cs, res = _one({s: (yf[s] / 1.03 if s == 1.0 else yf[s]) for s in SS}, {s: (0.03 if s == 1.0 else 0.0) for s in SS})
+        [r] = LC.check(res, cs)["wheels"]
+        assert r["physics"]["share_fine"] == pytest.approx(sh, rel=1e-4) and abs(r["dev_fine"]) <= r["physics"]["tol"], sh
+        assert r["verdict"] == verdict and r["physics"]["resolvable"] and r["consistency"]["ok"], (sh, r["why"])
+    L = {s: _L(s, RB2, RP) for s in SS}
+    for sh, verdict in ((1.48, "подтверждена"), (1.52, "не решено")):
+        dv = dev_at(sh, L[1.0])
+        yf = {s: Y0 * L[s] * (1.0 + dv if s < 1 else 1.0) for s in SS}
+        cs, res = _one({s: (yf[s] / 1.035 if s == 1.0 else yf[s]) for s in SS}, {s: (0.035 if s == 1.0 else 0.0) for s in SS}, RB2, RP, RAV2)
+        [r] = LC.check(res, cs)["wheels"]
+        assert r["physics"]["share_fine"] == pytest.approx(sh, rel=1e-4) and abs(r["dev_fine"]) <= r["physics"]["tol"], sh
+        assert r["verdict"] == verdict, (sh, r["why"])
 
 
 def test_unresolvable_mesh_term_undecided():
@@ -311,40 +343,129 @@ def test_unresolvable_mesh_term_undecided():
     assert r["calibration"]["applicable"] and r["physics"]["tol"] >= r["no_effect_dev"]
 
 
-def test_qualitative_mesh_disagreement_undecided():
-    """FIXTURE: base следует Ламе, а на сетке fine отверстие не влияет (yr_fine постоянен, conv(s) = C/yr_base(s) − 1 до 0,058) -
-    «не решено» (сетки расходятся качественно; заодно |conv| > CONV_PHYS и неразличимо); наоборот (base без влияния, fine - Ламе) - тоже.
-    Колесо с большим отверстием: доля Ламе base ≈ 0,6, fine ≈ 0,2, |conv| <= 0,032 - различимо (допуск < D_no), fine отвергала бы Ламе,
-    но сетки расходятся качественно - «не решено» и только по этой причине"""
+SRC = {"r04": (1.1701, 0.019141, 0.0085425, 0.018166, 0.0055129), "r21": (1.1774, 0.019864, 0.0093312, 0.026139, 0.0072859),
+       "r45": (1.1692, 0.019395, 0.0088938, 0.0040593, 0.0057886)}      # FIXTURE: числа lame_src колёс калибровки (yr, r_пика, r_отв, conv(1), R_av)
+
+
+def _share_world(name, share, mt):
+    """FIXTURE (проба проверки круга 4): поле fine yf(s) = Y0·(1 + share·(L(s) − 1)); conv(1) = conv(1) источника (контроль s = 1
+    проходит), conv(s < 1) = conv(1) + mt; base yb = yf/(1 + conv); пик - на задней грани"""
+    yr, rp, rb, c1, rav = SRC[name]
+    L = {s: _L(s, rb, rp) for s in SS}
+    yf = {s: 1.0 + share * (L[s] - 1.0) for s in SS}
+    cv = {s: (c1 if s == 1.0 else c1 + mt) for s in SS}
+    k = yr * (1.0 + c1) / yf[1.0]
+    return _one({s: k * yf[s] / (1.0 + cv[s]) for s in SS}, cv, rb, rp, rav, name)
+
+
+def test_mesh_disagreement_beyond_cap_undecided():
+    """расхождение сеток - через предел |mesh_term| <= |conv(1) источника| + CONV_REPRO_TOL, записанный до счёта (FIXTURE):
+    (a) base следует Ламе, на сетке fine отверстие не влияет (conv(1) 0, conv(s < 1) до 0,058) - |mesh_term| за пределом 0,005: не
+        решено; наоборот (base постоянен, fine - Ламе: conv(1) источника 0,058, предел 0,063) - не решено по |conv| > CONV_PHYS;
+    (b) r45-подобное колесо (conv(1) источника 0,004, предел 0,009): fine - точно Ламе, base при s < 1 ниже fine на 2,5 % (mesh_term
+        +0,021) - допуск сам по себе подтвердил бы (доля fine 1), но |mesh_term| за пределом - «не решено» и только по этой причине;
+        множитель base применим;
+    (c) колесо с большим отверстием: доля Ламе base ≈ 0,6, fine ≈ 0,2, |mesh_term| ≈ 0,030 в пределе 0,037 - решает fine: отвергнута
+        (прежняя качественная сверка долей давала «не решено»)"""
     yb = {s: Y0 * _L(s) for s in SS}
     cv = {s: yb[1.0] / yb[s] - 1.0 for s in yb}
     cs = _cases(dict(a=(yb[1.0], RP, cv[1.0])))
     [r] = LC.check(_results(cs, lambda w, s: yb[s], a={s: dict(conv=c) for s, c in cv.items()}), cs)["wheels"]
-    assert r["verdict"] == "не решено" and any("расходятся качественно" in x for x in r["why"])
-    assert r["consistency"]["bore_effect_base"] >= LC.BORE_MID and r["consistency"]["bore_effect_fine"] <= LC.BORE_LO
+    assert r["verdict"] == "не решено" and any("больше предела" in x for x in r["why"]) and not r["consistency"]["ok"]
     cv2 = {s: yb[s] / Y0 - 1.0 for s in yb}                                          # base постоянен, fine - Ламе
     cs2 = _cases(dict(a=(Y0, RP, cv2[1.0])))
     [r] = LC.check(_results(cs2, lambda w, s: Y0, a={s: dict(conv=c) for s, c in cv2.items()}), cs2)["wheels"]
-    assert r["verdict"] == "не решено" and any("расходятся качественно" in x for x in r["why"]) and not r["consistency"]["ok"]
+    assert r["verdict"] == "не решено" and r["conv_wide"] == ["1"] and r["consistency"]["ok"]
+    yr, rp, rb, c1, rav = SRC["r45"]
+    L = {s: _L(s, rb, rp) for s in SS}
+    yf = {s: yr * (1.0 + c1) / L[1.0] * L[s] for s in SS}
+    cvb = {s: (c1 if s == 1.0 else 0.025) for s in SS}
+    cs, res = _one({s: yf[s] / (1.0 + cvb[s]) for s in SS}, cvb, rb, rp, rav, "r45")
+    [r] = LC.check(res, cs)["wheels"]
+    assert r["physics"]["ref_verdict"] == "подтверждена" and r["physics"]["share_ok"] and abs(r["dev_fine"]) < 1e-9
+    assert r["physics"]["mesh_term_cap"] == pytest.approx(c1 + LC.CONV_REPRO_TOL, rel=1e-6) and r["fine"]["mesh_term"] == pytest.approx(0.025 - c1, rel=1e-6)
+    assert r["verdict"] == "не решено" and len(r["why"]) == 1 and "больше предела" in r["why"][0] and r["calibration"]["applicable"]
     L = {s: _L(s, RB2, RP) for s in SS}
     cs, res = _one({s: Y0 * (1 + 0.6 * (L[s] - 1)) for s in SS},
                    {s: (1 + 0.2 * (L[s] - 1)) / (1 + 0.6 * (L[s] - 1)) - 1.0 for s in SS}, RB2, RP, RAV2)
     [r] = LC.check(res, cs)["wheels"]
-    assert r["physics"]["resolvable"] and r["physics"]["ref_verdict"] == "отвергнута" and not r["consistency"]["ok"]
-    assert r["verdict"] == "не решено" and len(r["why"]) == 1 and "расходятся качественно" in r["why"][0]
+    assert r["consistency"]["ok"] and r["consistency"]["bore_effect_base"] > 0.5 and r["consistency"]["bore_effect_fine"] < 0.25
+    assert r["consistency"]["share_gap"] == pytest.approx(r["consistency"]["share_gap_from_mesh_term"], abs=0.03)
+    assert r["verdict"] == "отвергнута" and r["physics"]["resolvable"]
+
+
+def test_partial_bore_effect_never_confirmed():
+    """проба проверки круга 4 (FIXTURE, числа lame_src): доля Ламе fine 0,05 при mesh_term −0,036 / −0,034 / −0,036 (r45 / r04 / r21) и
+    доля 0,3 при mesh_term ±0,018 (r04, r45) раньше давали «подтверждена» (допуск рос с |mesh_term|). Теперь ни одна не подтверждена:
+    |mesh_term| за пределом - не решено; в пределе - доля fine вне 1 ± 0,5 (в допуске - не решено, за допуском - отвергнута)"""
+    for name, share, mt in (("r45", 0.05, -0.036), ("r04", 0.05, -0.034), ("r21", 0.05, -0.036), ("r04", 0.3, -0.018),
+                            ("r04", 0.3, 0.018), ("r45", 0.3, 0.018), ("r45", 0.3, -0.018), ("r21", 0.1, -0.0261)):
+        cs, res = _share_world(name, share, mt)
+        [r] = LC.check(res, cs)["wheels"]
+        assert r["verdict"] != "подтверждена", (name, share, mt, r["why"])
+        assert r["fine"]["bore_effect_ratio"] == pytest.approx(share, abs=0.05)
+        cap = SRC[name][3] + LC.CONV_REPRO_TOL
+        if abs(mt) > cap:
+            assert any("больше предела" in x for x in r["why"]) and r["verdict"] == "не решено", (name, share, mt)
+        else:
+            assert not r["physics"]["share_ok"], (name, share, mt)
+    cs, res = _share_world("r04", 0.3, -0.018)                                       # в пределе: доля вне полосы, а допуск подтвердил бы
+    [r] = LC.check(res, cs)["wheels"]
+    assert r["physics"]["ref_verdict"] == "подтверждена" and r["verdict"] == "не решено" and len(r["why"]) == 1 and "вне 1 ± 0.5" in r["why"][0]
+    for name in SRC:                                                                  # то же поле с долей 1 - подтверждена
+        cs, res = _share_world(name, 1.0, -SRC[name][3])
+        assert LC.check(res, cs)["verdict"] == "подтверждена", name
+
+
+def test_richardson_monotone_and_old_guard_case():
+    """семейство Ричардсона (FIXTURE на числах lame_src): при s = 1 ошиблись обе сетки, остаточная ошибка fine = k·conv(1), при s < 1
+    ошибки нет. Вердикт монотонен по k (подтверждена -> не решено -> отвергнута) у всех трёх колёс в точке и по шару fine. Случай,
+    который прежняя качественная сверка делала «не решено» (r21, по шару fine, k 0,75: доля base ≈ 0,17 <= 0,25, fine ≈ 0,55 >= 0,5) -
+    теперь подтверждена; при k 1,5 - не решено, не «отвергнута»"""
+    for name, (yr, rp, rb, c1, rav) in SRC.items():
+        src = dict(run="FIXTURE", key=name, part="comp2", yr=yr, r_peak=rp, r_bore=rb, conv_hub=c1, r2=R2, z_peak=ZB, z_back=ZB,
+                   back_face=True, double_sided=False, R_av_m=rav, calib_used=True, same_point=True)
+        for fam in ("point", "ball"):
+            sc = LC.rich_scan(f"FIXTURE:{name}/comp2", src, list(SS), fam=fam, grid=(0.0, 3.0, 0.25))
+            assert sc["monotone"] and sc["k_confirm_max"] >= 0.5, (name, fam, sc)
+            assert sc["k_first_rejected"] is None or sc["k_first_rejected"] > 1.5, (name, fam, sc)
+    yr, rp, rb, c1, rav = SRC["r21"]
+    src = dict(yr=yr, r_peak=rp, r_bore=rb, conv_hub=c1, R_av_m=rav)
+    for k, verdict in ((0.75, "подтверждена"), (1.5, "не решено")):
+        yb, cv = LC.rich_points(src, list(SS), k, "ball")
+        cs, res = _one(yb, cv, rb, rp, rav, "r21")
+        [r] = LC.check(res, cs)["wheels"]
+        assert r["verdict"] == verdict, (k, r["why"])
+        if k == 0.75:
+            assert r["consistency"]["bore_effect_base"] <= 0.25 and r["consistency"]["bore_effect_fine"] >= 0.5 and r["why"] == []
+        assert r["fine"]["mesh_term"] == pytest.approx(-c1, rel=1e-6) and r["consistency"]["ok"]
 
 
 def test_conv_above_phys_limit_undecided_but_calibration_applies():
     """FIXTURE: |conv| 0,06 у s = 0,5 (больше CONV_PHYS 0,05, меньше CONV_LIM 0,15) - физика «не решено», множитель base применим и
     входит в k_hub_check"""
     cs = _cases(dict(a=(Y0 * _L(1.0), RP, 0.02)))
-    d = LC.check(_results(cs, lambda w, s: Y0 * _L(s) * (1.019 if s < 1 else 1.0), a={0.5: dict(conv=0.06)}), cs, calib=_calib())
+    d = LC.check(_results(cs, lambda w, s: Y0 * _L(s) * (1.019 if s < 1 else 1.0), a={0.5: dict(conv=0.06), 0.25: dict(conv=-0.02)}), cs,
+                 calib=_calib())
     [r] = d["wheels"]
+    assert r["physics"]["ref_verdict"] == "подтверждена" and r["physics"]["share_ok"] and r["consistency"]["ok"]
     assert r["verdict"] == "не решено" and r["conv_wide"] == ["0.5"] and r["unconverged"] == [] and len(r["why"]) == 1
     assert "поправка первого порядка" in r["why"][0] and r["calibration"]["applicable"]
     kh = d["calibration"]["k_hub_check"]
     assert [w["wheel"] for w in kh["wheels"]] == ["FIXTURE:a/comp2"] and kh["wheels"][0]["physics"] == "не решено"
     assert kh["changed"] and "пересобрать калибровку" in d["calibration"]["action"] and d["physics"]["action"].startswith("физика: не решено")
+
+
+def test_conv_above_phys_limit_at_s1():
+    """FIXTURE (замечание проверки круга 4): |conv(1)| 0,06 (источник тоже 0,06 - контроль s = 1 проходит), conv(s < 1) 0,03
+    (|mesh_term| 0,03 в пределе 0,065) - физика «не решено» по CONV_PHYS у s = 1, множитель base применим"""
+    yf = {s: Y0 * _L(s) for s in SS}
+    cv = {s: (0.06 if s == 1.0 else 0.03) for s in SS}
+    cs, res = _one({s: yf[s] / (1.0 + cv[s]) for s in SS}, cv)
+    [r] = LC.check(res, cs)["wheels"]
+    assert r["conv_wide"] == ["1"] and r["repro"]["conv"]["ok"] and r["consistency"]["ok"] and r["physics"]["ref_verdict"] == "подтверждена"
+    assert r["verdict"] == "не решено" and len(r["why"]) == 1 and "поправка первого порядка" in r["why"][0]
+    assert r["calibration"]["applicable"]
 
 
 def test_peak_moved_undecided():
@@ -430,6 +551,25 @@ def test_k_hub_check_on_confirmed():
     assert "k_hub_check не выполнен" in LC.action_calib("подтверждена", None) and LC.action_physics("не решено").startswith("физика: не решено")
 
 
+def test_k_hub_set_by_series_wheel():
+    """FIXTURE (замечание проверки круга 4): общий k_hub задаёт само колесо серии (k_hub_from - FIXTURE:a/comp2), замеренный множитель
+    base выше формулы (dev_base −0,01) - k_yr колеса ниже прежнего k_hub, наибольший остаётся прежним, но k_hub задавало это колесо по
+    формуле: changed (from_series) - калибровку пересобрать"""
+    cs = _cases(dict(a=(Y0 * _L(1.0), RP, 0.02)))
+    kraw = 1.2396
+    cal = _calib(k_yr_raw=kraw, k_hub=kraw / _L(1.0))
+    cal["k_hub_from"] = "FIXTURE:a/comp2"
+    d = LC.check(_results(cs, lambda w, s: Y0 * _L(s) * (0.99 if s < 1 else 1.0)), cs, calib=cal)
+    kh = d["calibration"]["k_hub_check"]
+    [w] = kh["wheels"]
+    assert d["verdict"] == "подтверждена" and w["k_yr_measured"] < kh["k_hub"] and kh["k_hub_measured"] == pytest.approx(kh["k_hub"], rel=1e-4)
+    assert kh["k_hub_measured_from"] == "FIXTURE:a/comp2" and kh["from_series"] and kh["changed"]
+    assert "пересобрать калибровку" in d["calibration"]["action"]
+    cal["k_hub_from"] = "FIXTURE:ti/comp2"                                             # k_hub задаёт другое колесо - не меняется
+    kh = LC.check(_results(cs, lambda w, s: Y0 * _L(s) * (0.99 if s < 1 else 1.0)), cs, calib=cal)["calibration"]["k_hub_check"]
+    assert not kh["from_series"] and not kh["changed"]
+
+
 def test_lame_avg_ball():
     """осреднение по шару: объём весов - объём шара; малый шар - множитель в точке; без отверстия - 1; квадратура сходится и совпадает
     с Монте-Карло (FIXTURE: зерно 11); у точного поля Ламе dev > 0; шар fine (0,65·R_av) - меньше смещение"""
@@ -458,11 +598,23 @@ def test_lame_avg_ball():
 
 
 def test_peak_point_is_yield_at():
-    """пик запаса (yield_at) и пик Мизеса (at) - разные точки (FIXTURE): L берётся в точке yield_at"""
+    """пик запаса (yield_at) и пик Мизеса (at) - разные точки (FIXTURE): L берётся в точке yield_at; conv - отношение пиков Мизеса,
+    к yr точки yield_at его не применить - физика «не решено», множитель base применим. То же, если точки разные только у s = 0,5
+    (зеркальный мир r21: раньше - «подтверждена» без причины)"""
     cs = _cases(dict(a=(Y0 * _L(1.0), RP, 0.02)))
     [r] = LC.check(_results(cs, lambda w, s: Y0 * _L(s), a={s: dict(same=False) for s in (1.0, 0.5, 0.25)}), cs)["wheels"]
-    assert r["verdict"] == "подтверждена" and abs(r["dev_base"]) < 1e-9 and r["lame_s1"] == pytest.approx(_L(1.0), rel=1e-6)
-    assert r["per_s"]["1"]["same_point"] is False
+    assert abs(r["dev_base"]) < 1e-9 and r["lame_s1"] == pytest.approx(_L(1.0), rel=1e-6) and r["per_s"]["1"]["same_point"] is False
+    assert r["physics"]["ref_verdict"] == "подтверждена" and r["verdict"] == "не решено" and r["other_point"] == ["1", "0.5", "0.25"]
+    assert len(r["why"]) == 1 and "same_point" in r["why"][0] and r["calibration"]["applicable"]
+    yr, rp, rb, c1, rav = SRC["r21"]
+    L = {s: _L(s, rb, rp) for s in SS}
+    yb = {s: (yr if s == 1.0 else yr * (1.0 + c1) / L[1.0] * L[s]) for s in SS}
+    cs, res = _one(yb, {s: (c1 if s == 1.0 else 0.0) for s in SS}, rb, rp, rav, "r21")
+    assert LC.check(res, cs)["verdict"] == "подтверждена"
+    hub = next(v for v in res["variants"] if v["j"] == 50)["parts"][0]["static"]["steps"][0]["regions"]["hub"]
+    hub["at"] = dict(r=rp * 1.3, z=0.05, T_C=150.0)                                  # FIXTURE: пик Мизеса у s = 0,5 в другой точке
+    [r] = LC.check(res, cs)["wheels"]
+    assert r["verdict"] == "не решено" and r["other_point"] == ["0.5"] and r["calibration"]["applicable"]
 
 
 def test_undecidable_cases():
@@ -533,33 +685,49 @@ def test_expect_predictions():
         assert a["pred"][s]["yr"] == pytest.approx(Y0 * _L(float(s)), rel=1e-5)
         assert u["pred"][s]["yr"] == pytest.approx(1.3 / _L(1.0) * _L(float(s)), rel=1e-5)   # сетка base, не yr·(1 + conv)
     sc = a["scenarios"]
-    assert set(sc) == set(LC.LAME_TRUE) | set(LC.NO_EFFECT) == set(d["scenarios"])
-    assert {k: v["verdict"] for k, v in sc.items()} == {**{k: "подтверждена" for k in LC.LAME_TRUE}, **{k: "отвергнута" for k in LC.NO_EFFECT}}
+    assert set(sc) == set(LC.LAME_TRUE) | set(LC.NO_EFFECT) == set(d["scenarios"]) and len(LC.RICH) == 6 and set(LC.RICH) <= set(sc)
+    core = [k for k in LC.LAME_TRUE if k not in LC.RICH]
+    assert {k: sc[k]["verdict"] for k in core + list(LC.NO_EFFECT)} == {**{k: "подтверждена" for k in core}, **{k: "отвергнута" for k in LC.NO_EFFECT}}
+    assert all(sc[k]["verdict"] != "отвергнута" for k in LC.RICH)                     # при Ламе - не «отвергнута»
+    assert a["undecided_lame_true"] == [k for k in LC.LAME_TRUE if sc[k]["verdict"] != "подтверждена"] and a["false_reject_lame_true"] == []
+    assert a["decidable"] is (a["undecided_lame_true"] == []) and (a["a_priori"] is None) is a["decidable"]
     assert sc["base_lame_point"]["conv"] == {"1": 0.02, "0.5": 0.0, "0.25": 0.0} and sc["base_lame_point"]["dev_base"] == 0.0
     assert sc["base_lame_point"]["dev_fine"] == pytest.approx(1 / 1.02 - 1, rel=1e-5)
     assert sc["fine_lame_point"]["dev_fine"] == 0.0 and sc["fine_lame_point"]["dev_base"] == pytest.approx(0.02, rel=1e-6)
     assert sc["fine_lame_point"]["yr"]["1"] == pytest.approx(Y0 * _L(1.0), rel=1e-5)                 # base(1) = yr источника
     assert sc["fine_lame_ball"]["dev_fine"] == pytest.approx(a["ball"]["dev_if_lame_fine"], rel=1e-5)
     assert sc["base_lame_ball"]["dev_base"] == pytest.approx(a["ball"]["dev_if_lame"], rel=1e-5) and sc["base_lame_ball"]["dev_base"] > 0
+    for k in (0.5, 1.0, 1.5):                                                        # Ричардсон в точке: dev_fine = 1/(1 − k·conv(1)) − 1
+        assert sc[f"rich_point_k{round(10 * k):02d}"]["dev_fine"] == pytest.approx(1.0 / (1.0 - 0.02 * k) - 1.0, rel=1e-5)
+        assert sc[f"rich_point_k{round(10 * k):02d}"]["yr"]["1"] == pytest.approx(Y0 * _L(1.0), rel=1e-5)
+    assert a["richardson"]["point"]["monotone"] and a["richardson"]["ball"]["monotone"] and u["richardson"] is None
+    assert a["richardson"]["point"]["k_confirm_max"] >= a["richardson"]["ball"]["k_confirm_max"]
     assert a["no_effect"]["verdict"] == "отвергнута" and a["no_effect"]["dev"] == sc["no_effect"]["dev_fine"] > LC.TOL
-    assert a["tol_wheel"]["range"] == [pytest.approx(LC.TOL + abs(_ball_fine()), rel=1e-4), pytest.approx(LC.TOL + 0.02 + abs(_ball_fine()), rel=1e-4)]
-    assert a["tol_wheel"]["margin_min"] > 0 and a["decidable"] and a["a_priori"] is None
+    bf = abs(_ball_fine())
+    tw = a["tol_wheel"]
+    assert tw["range"] == [pytest.approx(LC.TOL + bf, rel=1e-4), pytest.approx(LC.TOL + 0.02 + LC.CONV_REPRO_TOL + bf, rel=1e-4)]
+    assert tw["mesh_term_cap"] == pytest.approx(0.02 + LC.CONV_REPRO_TOL, rel=1e-6) and tw["margin_min"] > 0
+    assert tw["confirm_share"] == [0.5, 1.5] and 0.5 < tw["confirm_share_mesh_term0"][0] and tw["share_no_effect"] < 0.1
     assert a["k_hub"]["dev_sets_k_hub"] == pytest.approx(1.1932 / (1.2396 / _L(1.0)) - 1.0, rel=1e-5)
     assert sc["fine_lame_point"]["k_yr_measured"] == pytest.approx(1.2396 * 1.02 / _L(1.0), rel=1e-4)    # множитель base = L(1)/1,02
-    assert not a["excluded_expected"] and a["expected"].startswith("физика: при Ламе") and "подтверждена" in a["expected"]
-    assert u["expected"].startswith("не решено") and not u["excluded_expected"] and d["aggregate_wheels"] == [a["wheel"], u["wheel"]]
+    assert not a["excluded_expected"] and not u["excluded_expected"] and d["aggregate_wheels"] == [a["wheel"], u["wheel"]]
+    assert u["expected"].startswith("не решено") and u["wheel"] in d["a_priori_undecided"]
     assert d["aggregate_expected"]["base_lame_point"] == "не решено"                  # u в сводном и не сошлось
     assert d["calibration_expected"]["fine_lame_point"]["k_hub_changed"] is (0.02 > a["k_hub"]["dev_sets_k_hub"])
     cs2 = _cases(dict(a=(Y0 * _L(1.0), RP, 0.02), u=(1.3, RP, -0.43)), calib_used=dict(a=True, u=False))
     d = LC.expect(cs2)
     assert d["wheels"][1]["excluded_expected"] and d["aggregate_wheels"] == ["FIXTURE:a/comp2"] and "двусторонние" in d["scope"]
-    assert d["aggregate_expected"] == {**{k: "подтверждена" for k in LC.LAME_TRUE}, **{k: "отвергнута" for k in LC.NO_EFFECT}}
-    assert d["wheels"][0]["k_hub"] is None and d["calibration_expected"] is None
+    assert d["aggregate_expected"] == {k: d["wheels"][0]["scenarios"][k]["verdict"] for k in LC.LAME_TRUE + LC.NO_EFFECT}
+    assert d["wheels"][0]["k_hub"] is None and d["calibration_expected"] is None and "FIXTURE:u/comp2" not in d["a_priori_undecided"]
     cs3 = _cases(dict(a=(Y0 * _L(1.0), RP, 0.04)))                                   # conv(1) 0,04: зеркальный случай не различим
     d = LC.expect(cs3)
     [a] = d["wheels"]
     assert not a["decidable"] and a["a_priori"] == "не решено" and a["expected"].startswith("не решено априори")
     assert a["scenarios"]["fine_lame_point"]["verdict"] == "не решено" and a["tol_wheel"]["margin_min"] < 0
+    assert "fine_lame_point" in a["undecided_lame_true"] and d["a_priori_undecided"] == ["FIXTURE:a/comp2"]
+    cs4 = _cases(dict(a=(Y0 * _L(1.0), RP, 0.004)))                                  # conv(1) 0,004 (как r45): решает при всех сценариях
+    [a] = LC.expect(cs4)["wheels"]
+    assert a["decidable"] and a["a_priori"] is None and a["expected"].startswith("физика: при Ламе (12 сценариев)")
 
 
 def test_cases_sha_and_cli(tmp_path):

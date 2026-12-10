@@ -15,14 +15,20 @@ L = √(1 + 3·(r_отв/r_пика)⁴) (1,058-1,089 у колёс калибр
 отверстия factor_measured = yr(1)/Y_fit.
 1. ФИЗИКА - верна ли зависимость Ламе? Опорная сетка - fine: yr_fine(s) = yr(s)·(1 + conv(s)) (conv = σ_fine/σ_base − 1 пика Мизеса
    ступицы, fea_mass._conv), dev_fine ≈ dev_base + mesh_term, mesh_term = средний conv(s < 1) − conv(1). Допуск колеса:
-   TOL + |mesh_term| + |ball_fine| - сетка fine тоже не сошлась (её остаточная ошибка у отверстия оценена той же |mesh_term|), а yr -
-   среднее по шару post3d (R_av = 1,5·h_лопатки своего уровня; у fine шар FINE_RAV_K = 0,65 от base), и точное поле Ламе, осреднённое
-   по шару fine, даёт dev = ball_fine (lame_avg, оценка). |dev_fine| <= допуска - подтверждена, больше - отвергнута. Не решено: нет
-   conv хоть при одном s; |conv| > CONV_PHYS хоть при одном s (поправка первого порядка на сетку не держит); conv(1) не воспроизвёл
-   источник; допуск колеса не меньше отклонения при «отверстие не влияет» D_no = L(1)·ΣL(s)/ΣL(s)² − 1 (сетка не различает Ламе и
-   «не влияет»); сетки расходятся качественно (доля Ламе (factor_measured − 1)/(L(1) − 1) по одной >= BORE_MID, по другой <= BORE_LO);
-   и все причины п. 2. Ламе верна, а |dev_base| > TOL - «Ламе верна; base недооценивает отверстие — в калибровку factor_measured base»
-   (dev_base > 0; < 0 - переоценивает), а не «отвергнута».
+   TOL + |mesh_term| + |ball_fine| - |mesh_term| - замеренное расхождение сеток (ошибка поправки первого порядка того же порядка), а
+   yr - среднее по шару post3d (R_av = 1,5·h_лопатки своего уровня; у fine шар FINE_RAV_K = 0,65 от base), и точное поле Ламе,
+   осреднённое по шару fine, даёт dev = ball_fine (lame_avg, оценка). Предел |mesh_term| записан до счёта у каждого колеса:
+   mesh_term_cap = |conv(1) источника| + CONV_REPRO_TOL; больше - не решено, допуск не расширяется (допуск колеса не больше
+   TOL + mesh_term_cap + |ball_fine|). Подтверждена: |dev_fine| <= допуска И доля Ламе сетки fine (factor_fine − 1)/(L(1) − 1) в
+   1 ± SHARE_BAND (fine показывает не меньше половины и не больше полутора влияний Ламе; доля - монотонная функция dev_fine).
+   |dev_fine| > допуска - отвергнута. Не решено: в допуске, но доля fine вне 1 ± SHARE_BAND (допуск не отличает Ламе от частичного
+   влияния); нет conv хоть при одном s; |conv| > CONV_PHYS хоть при одном s (поправка первого порядка на сетку не держит); conv(1) не
+   воспроизвёл источник; |mesh_term| > mesh_term_cap; точка yield_at - не точка пика Мизеса хоть при одном s (conv относится к другой
+   точке); допуск колеса не меньше отклонения при «отверстие не влияет» D_no = L(1)·ΣL(s)/ΣL(s)² − 1 (сетка не различает Ламе и
+   «не влияет»); и все причины п. 2. Прежняя качественная сверка долей base и fine (BORE_MID / BORE_LO) снята: доля fine - функция
+   доли base и conv (разность ≈ −mesh_term·L(1)/(L(1) − 1)), сверка была скрытым пределом |mesh_term| и немонотонной. Ламе верна, а
+   |dev_base| > TOL - «Ламе верна; base недооценивает отверстие — в калибровку factor_measured base» (dev_base > 0; < 0 -
+   переоценивает), а не «отвергнута».
 2. КАЛИБРОВКА - что менять в калибровке L1? Всегда сетка base: калибровка L1 и вердикт L3 берут сырой yr 3D сетки base, поэтому
    множитель отверстия для них - factor_measured base. k_hub_check: k_yr колеса = k_yr_raw / factor_measured base; k_hub_l3raw
    (вариант c l3_gate) - сырое k_yr без множителя, серия его не меняет. Множитель base неприменим (и физика не решена): нет итога
@@ -40,6 +46,7 @@ L = √(1 + 3·(r_отв/r_пика)⁴) (1,058-1,089 у колёс калибр
       --calib ../funnel/l1_calib_3d.json --out l3_lame/lame_check_l3_lame.json
 """
 import argparse
+import functools
 import gzip
 import hashlib
 import json
@@ -59,15 +66,18 @@ CONV_REPRO_TOL = 5e-3      # контроль s = 1 сетки fine: |conv се�
 CONV_LIM = 0.15            # = calib_l1_from_3d.MESH_CONV_LIM: |conv| больше - сетка не сошлась (множитель base неприменим)
 CONV_PHYS = 0.05           # физика: |conv| <= при каждом s - поправка первого порядка на сетку fine держит (оценка; задание круга 4)
 FINE_RAV_K = 0.65          # R_av сетки fine / R_av base = k_blade fine / k_blade base (geom3d A levels; post3d R_av = 1,5·h_лопатки)
-BORE_MID = 0.5             # доля Ламе (factor_measured − 1)/(L(1) − 1) не меньше - влияние отверстия по сетке «есть»
-BORE_LO = 0.25             # не больше - «нет»; «есть» по одной сетке и «нет» по другой - сетки расходятся качественно (оценка;
-                           # при Ламе и ошибке сетки base у отверстия порядка conv(1) источника доля base не ниже 0,46 - ожидание)
-RIM_LIM = 0.95             # = ARTIFACTS hub_rim: пик «ступицы» на ободе (r/r2 >= 0,95) правило ступицы не описывает
+SHARE_BAND = 0.5           # подтверждение: доля Ламе сетки fine (factor_fine − 1)/(L(1) − 1) в 1 ± SHARE_BAND (задание: доля fine
+                           # >= 0,5; верх 1,5 - симметрично). Доля fine - монотонная функция dev_fine (L(1)/(1 + dev_fine) = factor_fine),
+                           # поэтому это предел на dev_fine, а не сверка сеток; доли base и fine вместе не сравниваются (замечание
+                           # проверки: прежние BORE_MID/BORE_LO по двум сеткам - скрытый предел |mesh_term|, немонотонный)
+RICH_K = (0.5, 1.0, 1.5)   # сценарии Ричардсона: при s = 1 ошиблись обе сетки, остаточная ошибка fine = k·conv(1) источника
+RICH_SCAN = (0.0, 4.0, 0.05)  # перебор k в ожидании (от, до, шаг): k, до которого колесо подтверждает, и k первого «отвергнута»
+RIM_LIM = 0.95            # = ARTIFACTS hub_rim: пик «ступицы» на ободе (r/r2 >= 0,95) правило ступицы не описывает
 FACE_TOL = 1e-4            # пик на задней грани: |z_пика − z_back| <= 0,1 мм (итог округлён до 5 значащих цифр)
 EXCL_K = 2.0               # исключение пика у отверстия = 2·r_отв(s = 1) (fea_mass.run_part) - нижняя граница шара осреднения
 AVG_NR, AVG_NT = 3000, 600  # сетка квадратуры lame_avg по r и по углу (сходимость - тест)
 VERDICTS = ("подтверждена", "отвергнута", "не решено")
-READ_OK = "Ламе верна; base в допуске TOL — в калибровку factor_measured base (≈ формула)"
+READ_OK = "Ламе верна; base в допуске TOL — в калибровку factor_measured base (следствие для k_hub - calibration.k_hub_check)"
 READ_UNDER = "Ламе верна; base недооценивает отверстие — в калибровку factor_measured base"
 READ_OVER = "Ламе верна; base переоценивает отверстие — в калибровку factor_measured base"
 READ_REJ = "Ламе неверна (сетка fine) — в калибровку factor_measured base вместо формулы"
@@ -107,8 +117,14 @@ def lame_avg(s, r_bore, r_peak, R, excl, half_width=None):
     """множитель Ламе, осреднённый по объёму шара осреднения пика (post3d: R_av вокруг узла пика, центроиды r > excl) - оценка
     смещения: yr итога - среднее по шару, а калибровка делит его на множитель в точке. Плоское поле тонкого диска, базовое поле и
     σ0,2 в шаре постоянны (оценка; в шаре base 3-9 элементов - сплошной шар грубо)"""
-    a = float(s) * float(r_bore)
-    r, w = ball_weights(float(r_peak), float(R), float(excl), half_width)
+    return _lame_avg(float(s), float(r_bore), float(r_peak), float(R), float(excl), None if half_width is None else float(half_width))
+
+
+@functools.lru_cache(maxsize=4096)
+def _lame_avg(s, r_bore, r_peak, R, excl, half_width):
+    """lame_avg с запоминанием (чистая функция чисел; перебор сценариев ожидания зовёт её с теми же числами)"""
+    a = s * r_bore
+    r, w = ball_weights(r_peak, R, excl, half_width)
     f = np.sqrt(1.0 + 3.0 * (a / np.maximum(r, a)) ** 4)
     return float(np.sum(w * f) / np.sum(w))
 
@@ -205,6 +221,17 @@ def no_effect_dev(L, lows):
     return _fit({s: 1.0 for s in L}, L, lows)[2]
 
 
+def share_of_dev(dev, L1):
+    """доля Ламе (factor − 1)/(L(1) − 1) по отклонению правила: factor = yr(1)/Y_fit = L(1)/(1 + dev) - убывает с dev"""
+    return (L1 / (1.0 + dev) - 1.0) / (L1 - 1.0)
+
+
+def mesh_term_cap(src):
+    """предел |mesh_term|, записанный до счёта: |conv(1) источника| + CONV_REPRO_TOL (None - conv источника нет)"""
+    c = _num((src or {}).get("conv_hub"))
+    return None if c is None else abs(c) + CONV_REPRO_TOL
+
+
 def _sorted(d):
     return sorted(d.items(), reverse=True)
 
@@ -298,7 +325,11 @@ def wheel_verdict(w, src, pts, tol=TOL):
                                           if row["excluded"] else ""))
     if wide:
         phys_why.append(f"|conv| > {CONV_PHYS:g} у s {wide} - поправка первого порядка на сетку fine не держит, физику не судить")
-    row.update(conv_hub={f"{s:g}": c for s, c in _sorted(convs)}, unconverged=unconv, conv_wide=wide,
+    other_pt = [f"{s:g}" for s, p in _sorted(allp) if p.get("same_point") is False]
+    if other_pt:
+        phys_why.append(f"yield_at ≠ точка пика Мизеса (same_point false) у s {other_pt} - conv (пик Мизеса) к yr точки yield_at не "
+                        "применим, физику не судить")
+    row.update(conv_hub={f"{s:g}": c for s, c in _sorted(convs)}, unconverged=unconv, conv_wide=wide, other_point=other_pt,
                scope=dict(double_sided=p1.get("double_sided"), back_face={f"{s:g}": p.get("back_face") for s, p in _sorted(allp)}))
     if bad_ref:
         return _close(row, base_why, phys_why)
@@ -314,11 +345,12 @@ def wheel_verdict(w, src, pts, tol=TOL):
         f1, ffit, dev_f = _fit(yf, L, lows)
         f_f = yf[1.0] / ffit
         mt = sum(convs[s] for s in lows) / len(lows) - convs[1.0]
+        ber_f = (f_f - 1.0) / (L[1.0] - 1.0)
         fine = dict(dev=_r(dev_f), yr0_from_s1=_r(f1), yr0_fit=_r(ffit), factor_measured=_r(f_f),
-                    bore_effect_ratio=_r((f_f - 1.0) / (L[1.0] - 1.0)), mesh_term=_r(mt),
-                    note="yr·(1 + conv) - пик base, пересчитанный на сетку fine (верно, только если пики base и fine - одна точка); fine - "
-                         "опорная сетка физики, но не сошедшаяся (conv - разность двух сеток) и с меньшим шаром осреднения "
-                         "(R_av ∝ h_лопатки уровня, FINE_RAV_K); dev_fine ≈ dev_base + mesh_term")
+                    bore_effect_ratio=_r(ber_f), mesh_term=_r(mt),
+                    note="yr·(1 + conv) - пик base, пересчитанный на сетку fine (верно, только если пики base и fine - одна точка и "
+                         "yield_at - точка пика Мизеса); fine - опорная сетка физики, но не сошедшаяся (conv - разность двух сеток) и с "
+                         "меньшим шаром осреднения (R_av ∝ h_лопатки уровня, FINE_RAV_K); dev_fine ≈ dev_base + mesh_term")
     avg, bb_f = None, None
     if R_av is not None:
         Rf = FINE_RAV_K * R_av
@@ -344,23 +376,35 @@ def wheel_verdict(w, src, pts, tol=TOL):
     ph = None
     if fine is not None and bb_f is not None:
         tol_w = tol + abs(mt) + abs(bb_f)
-        ber_f = fine["bore_effect_ratio"]
-        disagree = (ber_b >= BORE_MID and ber_f <= BORE_LO) or (ber_f >= BORE_MID and ber_b <= BORE_LO)
+        cap = mesh_term_cap(src)
+        in_band = abs(ber_f - 1.0) <= SHARE_BAND
+        ref = "подтверждена" if abs(dev_f) <= tol_w else "отвергнута"
         ph = dict(dev=_r(dev_f), tol=_r(tol_w), tol_parts=dict(tol=tol, mesh_term_abs=_r(abs(mt)), ball_fine=_r(abs(bb_f))),
-                  no_effect_dev=_r(d_no), margin=_r(d_no - tol_w), resolvable=tol_w < d_no, detectable_share=_r(tol_w / d_no),
-                  ref_verdict="подтверждена" if abs(dev_f) <= tol_w else "отвергнута",
-                  tol_rule="TOL + |mesh_term| + |ball_fine|: fine тоже не сошлась (остаточная ошибка у отверстия - порядка |mesh_term|), "
-                           "yr - среднее по шару fine (ball_fine - dev точного Ламе при осреднении, оценка)")
-        row["consistency"] = dict(bore_effect_base=_r(ber_b), bore_effect_fine=_r(ber_f), mesh_term=_r(mt), bore_mid=BORE_MID,
-                                  bore_lo=BORE_LO, ok=not disagree,
-                                  rule="качественная: влияние отверстия «есть» (доля Ламе >= bore_mid) по одной сетке и «нет» (<= bore_lo) по "
-                                       "другой - не решено; доли base и fine различаются на ≈ −mesh_term/(L(1) − 1) - это не порог")
+                  mesh_term_cap=_r(cap) if cap is not None else None,
+                  tol_max=_r(tol + cap + abs(bb_f)) if cap is not None else None,
+                  no_effect_dev=_r(d_no), margin=_r(d_no - tol_w), resolvable=tol_w < d_no,
+                  share_fine=_r(ber_f), share_band=[1.0 - SHARE_BAND, 1.0 + SHARE_BAND], share_ok=in_band, ref_verdict=ref,
+                  tol_rule="TOL + |mesh_term| + |ball_fine|, |mesh_term| <= mesh_term_cap (|conv(1) источника| + CONV_REPRO_TOL, до счёта) - "
+                           "больше: не решено, допуск не расширяется; yr - среднее по шару fine (ball_fine - dev точного Ламе при "
+                           "осреднении, оценка); подтверждение - ещё и доля Ламе fine в share_band; ref_verdict - по одному допуску")
+        row["consistency"] = dict(bore_effect_base=_r(ber_b), bore_effect_fine=_r(ber_f), share_gap=_r(ber_f - ber_b),
+                                  share_gap_from_mesh_term=_r(-mt * L[1.0] / (L[1.0] - 1.0)), mesh_term=_r(mt),
+                                  mesh_term_cap=_r(cap) if cap is not None else None,
+                                  ok=bool(cap is not None and abs(mt) <= cap),
+                                  rule="расхождение сеток - через |mesh_term| <= mesh_term_cap (предел записан до счёта: |conv(1) "
+                                       "источника| + CONV_REPRO_TOL). Доли base и fine справочно: разность ≈ −mesh_term·L(1)/(L(1) − 1), "
+                                       "отдельной сверки долей нет (она не независима от mesh_term и немонотонна)")
+        if cap is None:
+            phys_why.append("в lame_src нет conv источника - предел |mesh_term| (|conv(1) источника| + CONV_REPRO_TOL) не задан")
+        elif abs(mt) > cap:
+            phys_why.append(f"|mesh_term| {abs(mt):.4f} больше предела, записанного до счёта, {cap:.4f} (|conv(1) источника| + "
+                            f"{CONV_REPRO_TOL:g}) - сетки расходятся сильнее записанных сценариев; допуск колеса не расширяется")
         if tol_w >= d_no:
             phys_why.append(f"допуск колеса {tol_w:.4f} (TOL {tol:g} + |mesh_term| {abs(mt):.4f} + шар fine {abs(bb_f):.4f}) не меньше "
                             f"отклонения при «отверстие не влияет» {d_no:.4f} - сетка не различает Ламе и «не влияет»")
-        if disagree:
-            phys_why.append(f"сетки расходятся качественно: доля Ламе base {ber_b:.2f}, fine {ber_f:.2f} (есть >= {BORE_MID:g}, нет <= "
-                            f"{BORE_LO:g})")
+        if ref == "подтверждена" and not in_band:
+            phys_why.append(f"доля Ламе сетки fine {ber_f:.2f} вне 1 ± {SHARE_BAND:g} - допуск колеса не отличает Ламе от частичного "
+                            "влияния отверстия")
     return _close(row, base_why, phys_why, ph)
 
 
@@ -456,19 +500,23 @@ def check(results, cases_doc, cases_sha=None, tol=TOL, calib=None):
                 physics=dict(question=Q_PHYS, verdict=verdict, counts=n, excluded=exc, rule=RULE_PHYSICS, action=ap),
                 calibration=dict(question=Q_CAL, basis="base", k_hub_check=kh, rule=RULE_CALIB, action=ac),
                 action=f"{ap} || {ac}", rule=RULE, scope=SCOPE, tol=tol, conv_phys=CONV_PHYS, fine_rav_k=FINE_RAV_K,
-                repro_tol=REPRO_TOL, conv_repro_tol=CONV_REPRO_TOL, conv_lim=CONV_LIM, bore_mid=BORE_MID, bore_lo=BORE_LO,
-                rim_lim=RIM_LIM, wheels=rows, code_sha_results=results.get("code_sha"), cases_sha256=cases_sha)
+                repro_tol=REPRO_TOL, conv_repro_tol=CONV_REPRO_TOL, conv_lim=CONV_LIM, share_band=SHARE_BAND,
+                mesh_term_cap_rule=MT_CAP_RULE, rim_lim=RIM_LIM, wheels=rows, code_sha_results=results.get("code_sha"), cases_sha256=cases_sha)
 
 
+MT_CAP_RULE = (f"|mesh_term| <= |conv(1) источника| + {CONV_REPRO_TOL:g} (предел записан до счёта у каждого колеса, lame_expect "
+               "wheels[].tol_wheel.mesh_term_cap); больше - физика не решена, допуск колеса не расширяется")
 RULE_PHYSICS = (
     "Физика (опорная сетка fine): Ламе yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴), r_пика - точка yield_at; yr_0 по s < 1 (наименьшие "
     "квадраты через начало) против yr(1)/L(1); yr fine = yr base·(1 + conv), dev_fine ≈ dev_base + mesh_term (mesh_term = средний "
     f"conv(s < 1) − conv(1)). Допуск колеса = {TOL:g} + |mesh_term| + |ball_fine| (ball_fine - dev точного Ламе при осреднении по шару "
-    f"fine R = {FINE_RAV_K:g}·R_av, lame_avg, оценка): |dev_fine| <= допуска - подтверждена, больше - отвергнута. Не решено: |conv| > "
-    f"{CONV_PHYS:g} хоть у одного s, нет conv, conv(1) не воспроизвёл источник ({CONV_REPRO_TOL:g} абс.), допуск колеса не меньше "
-    f"отклонения при «отверстие не влияет» D_no = L(1)·ΣL/ΣL² − 1, доля Ламе (factor_measured − 1)/(L(1) − 1) >= {BORE_MID:g} по одной "
-    f"сетке и <= {BORE_LO:g} по другой, и любая причина калибровки. Ламе верна, а |dev_base| > {TOL:g} - «Ламе верна; base недооценивает "
-    "(переоценивает) отверстие — в калибровку factor_measured base», не «отвергнута». Сводный: колёса excluded (|conv| > "
+    f"fine R = {FINE_RAV_K:g}·R_av, lame_avg, оценка); {MT_CAP_RULE}. Подтверждена: |dev_fine| <= допуска и доля Ламе сетки fine "
+    f"(factor_fine − 1)/(L(1) − 1) в 1 ± {SHARE_BAND:g}; |dev_fine| > допуска - отвергнута. Не решено: в допуске, но доля fine вне "
+    f"1 ± {SHARE_BAND:g}; |conv| > {CONV_PHYS:g} хоть у одного s; нет conv; conv(1) не воспроизвёл источник ({CONV_REPRO_TOL:g} абс.); "
+    "|mesh_term| больше предела; yield_at - не точка пика Мизеса хоть у одного s (same_point false); допуск колеса не меньше "
+    "отклонения при «отверстие не влияет» D_no = L(1)·ΣL/ΣL² − 1; и любая причина калибровки. Доли base и fine вместе не сравниваются "
+    f"(их разность ≈ −mesh_term·L(1)/(L(1) − 1) - уже в пределе mesh_term). Ламе верна, а |dev_base| > {TOL:g} - «Ламе верна; base "
+    "недооценивает (переоценивает) отверстие — в калибровку factor_measured base», не «отвергнута». Сводный: колёса excluded (|conv| > "
     f"{CONV_LIM:g} и не в калибровке) не входят; хоть одно отвергает - отвергнута; все подтверждают - подтверждена; иначе не решено. "
     "Область - односторонние цельные колёса с пиком на задней грани")
 RULE_CALIB = (
@@ -479,8 +527,10 @@ RULE_CALIB = (
     f"нет R_av, s = 1 не воспроизвёл источник (yr {REPRO_TOL:g} отн.), |conv| > {CONV_LIM:g} хоть у одного s")
 RULE = RULE_PHYSICS + ". " + RULE_CALIB
 
-# сценарии ожидания (до счёта): Ламе верна - ожидается «подтверждена»; отверстие не влияет - «отвергнута»
-LAME_TRUE = ("base_lame_point", "base_lame_point_conv_const", "base_lame_ball", "fine_lame_point", "fine_lame_ball", "own_ball")
+# сценарии ожидания (до счёта): Ламе верна - ожидается «подтверждена»; отверстие не влияет - «отвергнута». Семейство Ричардсона
+# (rich_*): при s = 1 ошиблись обе сетки, остаточная ошибка fine = k·conv(1) источника (k из RICH_K), при s < 1 ошибки нет
+RICH = tuple(f"rich_{fam}_k{round(10 * k):02d}" for fam in ("point", "ball") for k in RICH_K)
+LAME_TRUE = ("base_lame_point", "base_lame_point_conv_const", "base_lame_ball", "fine_lame_point", "fine_lame_ball", "own_ball") + RICH
 NO_EFFECT = ("no_effect", "no_effect_base_under")
 SCENARIOS = dict(
     base_lame_point="сетка base следует Ламе в точке; conv(1) источника, conv(s < 1) = 0 (ошибка base у отверстия уходит вместе с ним; "
@@ -492,6 +542,10 @@ SCENARIOS = dict(
     fine_lame_ball="сетка fine следует Ламе, осреднённому по шару fine (R = 0,65·R_av); base(1) = fine(1)/(1 + conv(1)); conv(s < 1) = 0",
     own_ball="пиковое поле - точно Ламе; каждая сетка осредняет по своему шару (fine R = 0,65·R_av, base R_av); base при s = 1 "
              "недоразрешает отверстие на conv(1) источника; conv(s < 1) = lame_avg fine / lame_avg base − 1",
+    **{f"rich_{fam}_k{round(10 * k):02d}": (
+        f"Ричардсон: поле - Ламе {'в точке' if fam == 'point' else 'по шару fine (0,65·R_av)'}; при s = 1 ошиблись обе сетки - fine "
+        f"ниже точного на {k:g}·conv(1) источника, base ниже fine на conv(1) (base(1) = fine(1)/(1 + conv(1))); при s < 1 ошибки нет, "
+        "conv(s < 1) = 0") for fam in ("point", "ball") for k in RICH_K},
     no_effect="отверстие не влияет: yr base от s не зависит, conv(s) = conv(1)",
     no_effect_base_under="отверстие не влияет: yr fine от s не зависит; base при s = 1 недоразрешает на conv(1), conv(s < 1) = 0")
 
@@ -499,11 +553,28 @@ SCENARIOS = dict(
 def _synth(src, s, yr, conv):
     """точка итога по числам источника (для ожидания до счёта): пик в той же точке, отверстие s·r_отв"""
     r_b0 = float(src["r_bore"])
-    return dict(yr=yr, r_peak=float(src["r_peak"]), z_peak=src.get("z_peak"), r_vm=src.get("r_vm"), same_point=src.get("same_point"),
+    return dict(yr=yr, r_peak=float(src["r_peak"]), z_peak=src.get("z_peak"), r_vm=src.get("r_vm"), same_point=src.get("same_point") is not False,
                 n_avg_elems=src.get("n_avg_elems"), R_av_m=_num(src.get("R_av_m")), pitch_rad=_num(src.get("pitch_rad")),
                 r_bore=s * r_b0, r_bore_ref=r_b0, scale=s, r2=float(src["r2"]), n_nodes=None, double_sided=src.get("double_sided"),
                 z_back=src.get("z_back"), back_face=src.get("back_face"), conv_hub=conv, n_nodes_fine=None, excl_r=None, own_yr=None,
                 own_r_peak=None)
+
+
+def rich_points(src, scales, k, fam="point"):
+    """сценарий Ричардсона: поле - Ламе (fam point - в точке, ball - по шару fine); при s = 1 fine ниже точного на k·conv(1), base ниже
+    fine на conv(1) (base(1) = yr источника, контроль s = 1 проходит); при s < 1 ошибки нет, conv = 0. None - нет шара для ball"""
+    r_b0, rp, y = float(src["r_bore"]), float(src["r_peak"]), float(src["yr"])
+    c1 = _num(src.get("conv_hub"))
+    c1 = 0.0 if c1 is None else c1
+    R = _num(src.get("R_av_m"))
+    if fam == "point":
+        F = {s: lame(s, r_b0, rp) for s in scales}
+    elif R:
+        F = {s: lame_avg(s, r_b0, rp, FINE_RAV_K * R, EXCL_K * r_b0) for s in scales}
+    else:
+        return None
+    y_true1 = y * (1.0 + c1) / (1.0 - k * c1)
+    return ({s: (y if s == 1.0 else y_true1 / F[1.0] * F[s]) for s in scales}, {s: (c1 if s == 1.0 else 0.0) for s in scales})
 
 
 def scenario_points(src, scales):
@@ -527,9 +598,42 @@ def scenario_points(src, scales):
         fo = {s: yf1 / Lf[1.0] * Lf[s] for s in scales}
         bo = {s: (y if s == 1.0 else fo[s] * La[s] / Lf[s]) for s in scales}
         hyp["own_ball"] = (bo, {s: (c1 if s == 1.0 else fo[s] / bo[s] - 1.0) for s in scales})
+    for fam in ("point", "ball"):
+        for k in RICH_K:
+            pts = rich_points(src, scales, k, fam)
+            if pts is not None:
+                hyp[f"rich_{fam}_k{round(10 * k):02d}"] = pts
     hyp["no_effect"] = ({s: y for s in scales}, {s: c1 for s in scales})
     hyp["no_effect_base_under"] = ({s: (y if s == 1.0 else yf1) for s in scales}, c0)
     return {k: hyp[k] for k in LAME_TRUE + NO_EFFECT if k in hyp}
+
+
+_ORDER = {"подтверждена": 0, "не решено": 1, "отвергнута": 2}
+
+
+def rich_scan(w, src, scales, tol=TOL, fam="point", grid=RICH_SCAN):
+    """перебор семейства Ричардсона по k (остаточная ошибка fine при s = 1 = k·conv(1)): вердикты физики по сетке k, наибольший k,
+    до которого колесо подтверждает (все k' <= k), первый k «не решено» и первый «отвергнута»; монотонность последовательности
+    подтверждена -> не решено -> отвергнута"""
+    lo, hi, st = grid
+    ks = [round(lo + i * st, 6) for i in range(int(round((hi - lo) / st)) + 1)]
+    seq = []
+    for k in ks:
+        pts = rich_points(src, scales, k, fam)
+        if pts is None:
+            return None
+        ys, cs = pts
+        seq.append(wheel_verdict(w, src, {s: _synth(src, s, ys[s], cs[s]) for s in scales}, tol)["verdict"])
+    conf = None
+    for k, v in zip(ks, seq):
+        if v != "подтверждена":
+            break
+        conf = k
+    first = lambda v: next((k for k, x in zip(ks, seq) if x == v), None)   # noqa: E731
+    return dict(family=fam, grid=list(grid), k_confirm_max=conf, k_first_undecided=first("не решено"), k_first_rejected=first("отвергнута"),
+                monotone=all(_ORDER[a] <= _ORDER[b] for a, b in zip(seq, seq[1:])),
+                note="k - остаточная ошибка сетки fine при s = 1 в долях conv(1) источника (base ниже fine на conv(1), при s < 1 ошибки "
+                     "нет); при Ламе колесо подтверждает до k_confirm_max, «отвергнута» при Ламе - с k_first_rejected (оценка)")
 
 
 def expect(cases_doc, tol=TOL, calib=None):
@@ -557,6 +661,7 @@ def expect(cases_doc, tol=TOL, calib=None):
                          mesh_term=_c((r.get("fine") or {}).get("mesh_term")), tol_wheel=_c(ph.get("tol")), resolvable=ph.get("resolvable"),
                          reading=r["reading"], excluded=r["excluded"], why=r.get("why") or [], factor_measured_base=cal.get("factor_measured"),
                          bore_effect_base=_c(r.get("bore_effect_ratio")), bore_effect_fine=_c((r.get("fine") or {}).get("bore_effect_ratio")),
+                         mesh_term_cap=_c(ph.get("mesh_term_cap")),
                          yr={f"{s:g}": _r(ys[s]) for s in scales}, conv={f"{s:g}": _c(cs[s]) for s in scales})
             if cw and cw.get("used") and cal.get("applicable"):
                 km = float(cw["k_yr_raw"]) / float(cal["factor_measured"])
@@ -579,25 +684,38 @@ def expect(cases_doc, tol=TOL, calib=None):
                              "мало элементов - грубо")
         d_no = no_effect_dev(L, lows)
         tol_pre = None
-        if bb_f is not None and conv is not None:
-            lo, hi = tol + abs(bb_f), tol + abs(conv) + abs(bb_f)
-            tol_pre = dict(rule=f"{tol:g} + |mesh_term| + |ball_fine| (mesh_term замеряется: 0, если ошибка сетки от отверстия не зависит; "
+        cap = mesh_term_cap(src)
+        if bb_f is not None and cap is not None:
+            lo, hi = tol + abs(bb_f), tol + cap + abs(bb_f)
+            sh = [max(1.0 - SHARE_BAND, share_of_dev(hi, L[1.0])), min(1.0 + SHARE_BAND, share_of_dev(-hi, L[1.0]))]
+            sh0 = [max(1.0 - SHARE_BAND, share_of_dev(lo, L[1.0])), min(1.0 + SHARE_BAND, share_of_dev(-lo, L[1.0]))]
+            tol_pre = dict(rule=f"{tol:g} + |mesh_term| + |ball_fine|, |mesh_term| <= mesh_term_cap = |conv(1) источника| + "
+                                f"{CONV_REPRO_TOL:g} = {cap:.4f} (больше - не решено; mesh_term 0, если ошибка сетки от отверстия не зависит; "
                                 f"≈ −conv(1) = {-conv:+.4f}, если base при s < 1 разрешает отверстие, а при s = 1 - нет)",
-                           ball_fine=_r(abs(bb_f)), range=[_r(lo), _r(hi)], no_effect_dev=_r(d_no), margin_min=_r(d_no - hi),
-                           detectable_share_max=_r(hi / d_no),
-                           note="различимость: колесо подтверждает Ламе, если доля Ламе сетки fine в 1 ± допуск/D_no (оценка) - проверка "
-                                "отличает Ламе от «отверстие не влияет», а частичное влияние в пределах этой доли - нет")
-        exp_true = sorted({sc[k]["verdict"] for k in LAME_TRUE if k in sc})
-        exp_no = sorted({sc[k]["verdict"] for k in NO_EFFECT if k in sc})
+                           ball_fine=_r(abs(bb_f)), mesh_term_cap=_r(cap), range=[_r(lo), _r(hi)], no_effect_dev=_r(d_no),
+                           margin_min=_r(d_no - hi), share_band=[1.0 - SHARE_BAND, 1.0 + SHARE_BAND],
+                           confirm_share=[_r(sh[0], 3), _r(sh[1], 3)], confirm_share_mesh_term0=[_r(sh0[0], 3), _r(sh0[1], 3)],
+                           share_no_effect=_r(share_of_dev(d_no, L[1.0]), 3),
+                           note="различимость (правило, а не оценка): подтверждённое колесо показывает на сетке fine долю Ламе в "
+                                "confirm_share (при наибольшем допуске; при mesh_term 0 - confirm_share_mesh_term0) - не меньше половины и не "
+                                "больше полутора влияний Ламе; «отверстие не влияет» (доля share_no_effect) отвергается, пока допуск < D_no; "
+                                "«половина Ламе» лежит на краю - от Ламе не отличается")
+        exp_true = sorted({sc[k]["verdict"] for k in LAME_TRUE if k in sc}, key=_ORDER.get)
+        exp_no = sorted({sc[k]["verdict"] for k in NO_EFFECT if k in sc}, key=_ORDER.get)
+        und = [k for k in LAME_TRUE if k in sc and sc[k]["verdict"] != "подтверждена"]
+        false_rej = [k for k in LAME_TRUE if k in sc and sc[k]["verdict"] == "отвергнута"]
         decidable = exp_true == ["подтверждена"] and exp_no == ["отвергнута"]
+        rich = None if unconv else {fam: rich_scan(w, src, scales, tol, fam) for fam in ("point", "ball")}
         if unconv:
             expected = ("не решено: в источнике |conv| > %g (hub_unconverged) - сетка не сошлась%s" %
                         (CONV_LIM, "; колесо не в калибровке - справочно, в сводный вердикт не входит" if excl else ""))
         elif decidable:
             expected = f"физика: при Ламе ({len([k for k in LAME_TRUE if k in sc])} сценариев) - подтверждена; если отверстие не влияет - отвергнута"
         else:
-            expected = (f"не решено априори: при Ламе - {' / '.join(exp_true)}, без влияния отверстия - {' / '.join(exp_no)} - сценарии не "
-                        "различаются этим правилом")
+            expected = (f"не решено априори: при Ламе в сценариях {', '.join(und)} - {' / '.join(sorted({sc[k]['verdict'] for k in und}, key=_ORDER.get))}"
+                        f" (в остальных - подтверждена), без влияния отверстия - {' / '.join(exp_no)}"
+                        + (f"; ЛОЖНОЕ «отвергнута» при Ламе: {', '.join(false_rej)}" if false_rej else "")
+                        + " - при этих сценариях колесо не подтверждает, хотя Ламе верна (сила проверки, а не ложное подтверждение)")
         kh = None
         if cw and k_hub:
             kh = dict(k_yr_calib=cw.get("k_yr"), k_yr_raw=cw.get("k_yr_raw"), used=cw.get("used"), k_hub=k_hub,
@@ -610,6 +728,7 @@ def expect(cases_doc, tol=TOL, calib=None):
                          units="yr - сетка base (сырой yr ступицы, как калибровка и вердикт L3); физика - yr·(1 + conv)",
                          double_sided=src.get("double_sided"), back_face=src.get("back_face"), expected=expected,
                          decidable=decidable and not unconv, a_priori=None if (decidable and not unconv) else "не решено",
+                         undecided_lame_true=und, false_reject_lame_true=false_rej, richardson=rich,
                          excluded_expected=excl, scenarios=sc, ball=ball, tol_wheel=tol_pre, k_hub=kh,
                          pred={f"{s:g}": dict(lame=_r(L[s]), yr=_r(y / L[1.0] * L[s]), drop_vs_s1=_r(L[s] / L[1.0] - 1.0),
                                               yr_ball=_r(sc["base_lame_ball"]["yr"][f"{s:g}"]) if "base_lame_ball" in sc else None)
@@ -628,8 +747,10 @@ def expect(cases_doc, tol=TOL, calib=None):
                           k_hub_l3raw_changed=kh["k_hub_l3raw_changed"])
     return dict(title="Ожидание серии l3_lame до счёта (предсказание Ламе по числам исходного итога 3D)", rule=RULE,
                 rule_physics=RULE_PHYSICS, rule_calibration=RULE_CALIB, scope=SCOPE, tol=tol, conv_phys=CONV_PHYS, fine_rav_k=FINE_RAV_K,
-                bore_mid=BORE_MID, bore_lo=BORE_LO, scenarios=SCENARIOS, lame_true=list(LAME_TRUE), no_effect=list(NO_EFFECT),
+                share_band=SHARE_BAND, mesh_term_cap_rule=MT_CAP_RULE, rich_k=list(RICH_K), scenarios=SCENARIOS,
+                lame_true=list(LAME_TRUE), no_effect=list(NO_EFFECT), richardson=list(RICH),
                 wheels=rows, aggregate_wheels=inc, aggregate_expected=dict(sorted(agg.items())),
+                a_priori_undecided=[r["wheel"] for r in rows if r["a_priori"] and not r["excluded_expected"]],
                 calibration_expected=dict(sorted(cal.items())) if calib else None,
                 note="предсказание - оценка тонкого диска; пик ступицы при s < 1 - в той же области, что при s = 1 (исключение "
                      "2·r_отв(s = 1)); r_пика при s < 1 может сместиться - check берёт свой r_пика, а смещение больше R_av - «не решено»; "
