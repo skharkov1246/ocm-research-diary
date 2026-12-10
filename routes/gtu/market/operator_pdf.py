@@ -1,4 +1,9 @@
-"""Generate the Russian site-operator brief from the KV-3 screening results."""
+"""Generate the Russian site-operator brief from the KV-3 screening results.
+
+python routes/gtu/market/operator_pdf.py               # links point to the main branch
+python routes/gtu/market/operator_pdf.py --ref <SHA>   # links pinned to one commit
+"""
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -19,7 +24,8 @@ for alias, filename in (("Sans", "DejaVuSans.ttf"), ("Bold", "DejaVuSans-Bold.tt
     pdfmetrics.registerFont(TTFont(alias, str(FONT_DIR / filename)))
 INK, TEAL, MUTE = "#163540", "#00776F", "#455C60"
 ORANGE, LINE, PAPER = "#A44823", "#CBD8D3", "#F8F9F5"
-BRANCH = "https://github.com/skharkov1246/ocm-research-diary/blob/claude/lucid-allen-yvps5d/routes/gtu/"
+REPO = "https://github.com/skharkov1246/ocm-research-diary/blob/"
+REF = "main"
 OEM = "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-49890#page=2"
 PILOT = "https://s7d2.scene7.com/is/content/Caterpillar/CM20210420-53204-f59fa"
 
@@ -70,14 +76,17 @@ class Brief:
         self.text(222,32,name,10,"Sans",MUTE)
         self.line(42,46,W-42,46)
         self.line(42,H-38,W-42,H-38)
-        self.text(42,H-20,"Предпроектная оценка для оператора ГТЭС   ·   8 декабря 2026 г.",9,color=MUTE)
+        self.text(42,H-20,"Предпроектная оценка для оператора ГТЭС   ·   10 декабря 2026 г.",9,color=MUTE)
         self.text(W-78,H-20,f"{n} / 4",9,color=MUTE)
 
     def end(self):
         self.c.showPage()
 
 
-def draw():
+def draw(ref=REF):
+    if not ref or any(ch in ref for ch in " /?#"):
+        raise ValueError("ref must be a branch name or a commit SHA")
+    BRANCH = REPO + ref + "/routes/gtu/"
     doc = Brief()
     with (HERE/"fit_screen.csv").open() as f:
         rows=list(csv.DictReader(f))
@@ -160,7 +169,7 @@ def draw():
             doc.text(x,y,v,12,"Bold")
         doc.line(42,y+12,800,y+12)
     doc.para(44,394,f"В первых двух строках — один доработанный двигатель {fixed['id']} "
-             "при неизменных сечениях и двух моделях потерь. Последняя строка — исходный вариант с более горячим выхлопом. "
+             "при неизменных сечениях и двух моделях потерь; вариант условный, не проходит L1 v3.5 (с. 4). Последняя строка — исходный вариант с более горячим выхлопом. "
              "Плюс означает экономию топлива ГТУ и котла относительно GS при одинаковом отпуске.",745,11.3,17)
     doc.para(44,462,"Для доработанной машины экономия исчезает при постоянном спросе 9,32–9,33 т/ч. При 12 т/ч "
              "растут и затраты всех 82 исходных вариантов. Приняты давление 10,3 бар изб., питательная вода "
@@ -179,19 +188,37 @@ def draw():
         ("Условия допуска","Требуемые располагаемая мощность, параметры пара, доступность, предельное окно простоя, нормы выбросов и шума.","Протокол приёмки с согласованными порогами, источниками сигналов и условиями остановки пилота."),
     ]
     for j,(head,left,right) in enumerate(items):
-        y=186+85*j
+        y=186+80*j
         doc.text(44,y,head,12,"Bold")
         doc.para(44,y+19,left,359,10.5,15)
         doc.para(437,y+19,right,350,10.5,15)
         doc.line(43,y+67,798,y+67)
-    doc.rect(42,439,758,77,"#E6EFEB")
-    doc.text(55,461,"Выбросы и условия допуска",12,"Bold",INK)
-    doc.para(55,481,"Архивная оценка для выбранного типа камеры — 317 ppmvd NOₓ при 15% O₂, цель проекта — 9 ppmvd. На режиме КВ-3 исходным смесителям требуется около 60 кПа при доступных 37. До пилота нужны предел площадки, доработка камеры и измерения.",718,10.5,15)
+    check = json.loads((HERE/"gg_l1v35_check.json").read_text())
+    if check["id"] != fixed["id"] or not check["status"].startswith("условный"):
+        raise ValueError("gg_l1v35_check.json does not describe the conditional candidate")
+    cal = check["forms"]["calibrated"]
+    pt1 = cal["pt_blades"][0]
+    hub = next(r for w in cal["wheels"] for r in w["rules"] if r["code"].startswith("yield_c"))
+    comb, head = check["combustor"], check["exhaust_head"]
+    doc.rect(42,424,758,106,"#E6EFEB")
+    doc.text(55,443,f"Вариант {fixed['id']} условный: не проходит L1 v3.5",12,"Bold",INK)
+    doc.para(55,462,f"Лопатка PT1: напряжение у корня на {num((pt1['creep_ratio']-1)*100)} % выше допустимого, "
+             f"средний ресурс {num(pt1['life_mean_h'],0)} ч при цели 25 000 ч. Ступица алюминиевого колеса компрессора: "
+             f"{num(hub['val'],3)} при пределе {num(hub['lim'],3)} (предварительно). Камера: NOₓ {num(comb['NOx_ppmvd_15O2'])} ppmvd "
+             f"при 15% O₂ и цели {num(comb['NOx_target_ppmvd'],0)} ppmvd, смесителям нужно {num(comb['dp_required_kPa'])} кПа "
+             f"при доступных {num(comb['dp_available_kPa'])} кПа. КПД {num(fixed['local_section_match']['calibrated_design']['eff_el_pct'],2)} % "
+             f"опирается на потери турбин модели L1 и на полное восстановление скоростного напора за PT2 "
+             f"(q/p0 {num(cal['pt2_exit']['q_over_p0'],3)}); без него модель процесса даёт {num(head['lower_bound_eff_el_pct'],2)} % "
+             f"вместо {num(head['process_eff_el_pct'],2)} %. Всё — оценка. До пилота нужны предел площадки, доработка камеры и измерения.",
+             718,10.5,15)
     doc.link(44,546,"Исходные данные для проверки режима",BRANCH+"validation/plant_data_request.toml")
-    doc.link(385,546,"Проверка доработанного варианта",BRANCH+"market/gg_match_margin.md")
+    doc.link(385,546,"Проверка доработанного варианта",BRANCH+"market/gg_fixed_geometry.md")
+    doc.link(612,546,"Проверка по правилам L1 v3.5",BRANCH+"market/gg_l1v35_check.json")
     doc.end()
     doc.c.save()
 
 
 if __name__=="__main__":
-    draw()
+    cli = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    cli.add_argument("--ref", default=REF, help="branch or commit SHA for the links (default: main)")
+    draw(cli.parse_args().ref)

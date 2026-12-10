@@ -328,22 +328,28 @@ def build(path):
                             float(r["steam_capacity_t_h"]), float(r["turbine_fuel_saved_GJ_h"]))
         end = 7 + len(rows)
         steam.autofilter(f"A7:J{end}")
-        candidate = json.loads(Path(__file__).with_name("gg_match_margin.json").read_text())["winner"]
-        models = candidate["models"]
-        banner(steam, end+2, 9, f'Доработанный КВ-3  /  {models["calibrated"]["id"]}', band)
+        # Рабочие точки — одна зафиксированная геометрия калиброванного номинала (gg_fixed_geometry.json).
+        # Габарит ширины и высоты относится к этому же эскизу; он записан только в gg_match_margin.json
+        # (модель «calibrated» той же геометрии), поэтому берётся оттуда при совпадении генома.
+        fixed = json.loads(Path(__file__).with_name("gg_fixed_geometry.json").read_text())
+        sketch = json.loads(Path(__file__).with_name("gg_match_margin.json").read_text())["winner"]["models"]["calibrated"]
+        if "steam_basis" in fixed or (sketch["id"], sketch["sha256"]) != (fixed["id"], fixed["sha256"]):
+            raise ValueError("Рабочие точки и эскиз габарита относятся к разным двигателям или к другому пару")
+        models = fixed["local_section_match"]
+        banner(steam, end+2, 9, f'Доработанный КВ-3  /  {fixed["id"]}  /  условный', band)
         steam.write_url("J4", f"internal:'Спрос на пар'!A{end+2}", link, "Новый вариант ↓")
         steam.merge_range(f"A{end+3}:J{end+3}",
-                          "Две оценки одного проектного двигателя при согласованном давлении и мощности обоих валов. "
-                          "Диапазон показывает влияние модели потерь на расход газа. Результаты относятся к расчётной точке.", note)
+                          "Одна зафиксированная геометрия, две модели потерь, 5,67 МВт на клеммах. Вариант условный: не проходит "
+                          "правила L1 v3.5 (ползучесть PT1, текучесть ступицы колеса), камера сгорания не подтверждена.", note)
         steam.set_row(end+2, 33)
         headings(steam, end+4, ["Модель потерь"] + steam_headers[1:])
-        for i, (model, label_text) in enumerate((("raw", "Исходные потери"),
-                                                  ("calibrated", "С калибровкой")), end+5):
+        for i, (model, label_text) in enumerate((("raw_fixed_power", "Исходные потери"),
+                                                  ("calibrated_design", "С калибровкой")), end+5):
             case = models[model]
-            margin = round(1000 * (2.60 - case["width"]))
-            fit = "По 30 мм с боков" if margin >= 60 and case["height"] <= 3.2 else "Сверить габарит"
-            saving = power*(cases["taurus60_gs"]["fuel_gj_lhv_per_mwh_e"] - 360/case["eff_el"])
-            write_steam_row(i, label_text, case["width"], margin, fit, case["steam"], saving)
+            margin = round(1000 * (2.60 - sketch["width"]))
+            fit = "По 30 мм с боков" if margin >= 60 and sketch["height"] <= 3.2 else "Сверить габарит"
+            saving = power*(cases["taurus60_gs"]["fuel_gj_lhv_per_mwh_e"] - 360/case["eff_el_pct"])
+            write_steam_row(i, label_text, sketch["width"], margin, fit, case["steam_capacity_t_h"], saving)
         steam.freeze_panes(7, 1)
         steam.repeat_rows(6, 6)
         steam.fit_to_pages(1, 0)

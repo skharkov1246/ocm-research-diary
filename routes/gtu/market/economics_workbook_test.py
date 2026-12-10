@@ -46,10 +46,14 @@ class SiteWorkbookTest(unittest.TestCase):
             self.assertAlmostEqual(makeup, float(expected[uid]["backup_steam_t_h"]), places=5)
             self.assertAlmostEqual(saving, float(expected[uid]["net_fuel_saved_USD_y"]), delta=.56)
             self.assertEqual(mixed, saving)
-        models = json.loads(Path(__file__).with_name("gg_match_margin.json").read_text())["winner"]["models"]
-        for i, model in enumerate(("raw", "calibrated"), end+5):
-            self.assertAlmostEqual(steam[f"I{i}"].value, models[model]["saving"], delta=1)
-            self.assertAlmostEqual(steam[f"E{i}"].value, models[model]["steam"], places=5)
+        fixed = json.loads(Path(__file__).with_name("gg_fixed_geometry.json").read_text())
+        models = fixed["local_section_match"]
+        self.assertIn(fixed["id"], steam[f"A{end+2}"].value)
+        self.assertIn("условный", steam[f"A{end+2}"].value)
+        for i, model in enumerate(("raw_fixed_power", "calibrated_design"), end+5):
+            self.assertAlmostEqual(steam[f"I{i}"].value, models[model]["station_fuel_saving_8_USD_y"], delta=1)
+            self.assertAlmostEqual(steam[f"E{i}"].value, models[model]["steam_capacity_t_h"], places=5)
+            self.assertEqual(steam[f"B{i}"].value, 2.471)
 
     @unittest.skipUnless(shutil.which("soffice"), "LibreOffice is needed to evaluate Excel formulas")
     def test_recalculate_edited_inputs(self):

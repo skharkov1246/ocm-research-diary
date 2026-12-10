@@ -1,4 +1,7 @@
-"""Build the two-page partner memo from partner_brief.md using ReportLab."""
+"""Build the two-page partner memo from partner_brief.md using ReportLab.
+
+Fonts are read from /usr/share/fonts/truetype (open-sans/, dejavu/); KV3_FONT_DIR points to another directory
+with the same layout."""
 from html import escape
 from datetime import datetime, timezone
 import os
@@ -27,7 +30,7 @@ LINE = "#BDCEC8"
 
 
 def register_fonts():
-    directories = Path("/usr/share/fonts/truetype")
+    directories = Path(os.environ.get("KV3_FONT_DIR", "/usr/share/fonts/truetype"))
     fonts = {
         "Open": directories / "open-sans/OpenSans-Regular.ttf",
         "OpenBold": directories / "open-sans/OpenSans-Semibold.ttf",
@@ -108,7 +111,7 @@ def page_chrome(canvas, page):
     canvas.line(MARGIN, 40, W - MARGIN, 40)
     canvas.setFillColor(HexColor(BODY))
     canvas.setFont("Open", 8.5)
-    canvas.drawString(MARGIN, 25, "8 декабря 2026 года")
+    canvas.drawString(MARGIN, 25, "10 декабря 2026 года")
     canvas.drawRightString(W - MARGIN, 25, f"{page} / 2")
 
 
@@ -149,7 +152,7 @@ def build():
         pages[-1].append(block)
     if len(pages) != 2:
         raise ValueError("The memo must have two page titles.")
-    os.environ.setdefault("SOURCE_DATE_EPOCH", str(int(datetime(2026, 12, 8, tzinfo=timezone.utc).timestamp())))
+    os.environ.setdefault("SOURCE_DATE_EPOCH", str(int(datetime(2026, 12, 10, tzinfo=timezone.utc).timestamp())))
     canvas = Canvas(str(ROOT / "KV-3-partner.pdf"), pagesize=A4,
                     pageCompression=1, invariant=1)
     canvas.setTitle("КВ-3 для действующей газотурбинной электростанции")

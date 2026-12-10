@@ -1,4 +1,7 @@
-"""Installed-cost premium for GG1-012659d80533 versus GS at equal electricity and steam."""
+"""Installed-cost premium for GG1-012659d80533 versus GS at equal electricity and steam.
+
+Source: gg_fixed_geometry.json (one fixed calibrated annulus, two loss models at 5.67 MW). The candidate is conditional:
+it does not pass funnel L1 v3.5 rules (gg_l1v35_check.json)."""
 import argparse
 import csv
 import itertools
@@ -11,22 +14,29 @@ from pilot_capex import ceiling
 
 UID = 'GG1-012659d80533'
 GENOME = '012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d'
-SOURCE = Path(__file__).with_name('gg_match_margin.json')
-# Basis of model_row.gas_at in gg_match_margin.py and archive_steam.HOURS/PRICE.
+SOURCE = Path(__file__).with_name('gg_fixed_geometry.json')
+# Loss models on the same fixed annulus: calibrated anchors, and raw (internal) losses with terminal power held.
+MODELS = {'calibrated': 'calibrated_design', 'raw': 'raw_fixed_power'}
+# Basis of station_fuel_saving_* in gg_fixed_geometry.py (archive_steam.HOURS/PRICE).
 SOURCE_HOURS, SOURCE_PRICE = 6000, 6
 
 
+def source_models():
+    data = json.loads(SOURCE.read_bytes())
+    if data['id'] != UID or data['sha256'] != GENOME:
+        raise ValueError(f'The fixed-geometry candidate is no longer {UID}')
+    if 'steam_basis' in data:
+        raise ValueError('The source was computed for a site steam basis, not the published one')
+    return {key: data['local_section_match'][name] for key, name in MODELS.items()}
+
+
 def fuel_rates():
-    winner = json.loads(SOURCE.read_bytes())['winner']
-    if winner['id'] != UID or winner['sha256'] != GENOME:
-        raise ValueError(f'The published winner is no longer {UID}')
     rates = {}
-    for key in ('calibrated', 'raw'):
-        model = winner['models'][key]
-        if (model['id'] != UID or model['sha256'] != GENOME or model['model'] != key
-                or not math.isclose(model['terminal_MW'], 5.6698, abs_tol=.0001)):
-            raise ValueError(f'Unmatched source or terminal power for {key}')
-        low, high = (model[field]/(SOURCE_PRICE*SOURCE_HOURS) for field in ('saving', 'saved_12_usd_y'))
+    for key, model in source_models().items():
+        if not math.isclose(model['P_el_MW'], 5.6698, abs_tol=.0001):
+            raise ValueError(f'Unmatched terminal power for {key}')
+        low, high = (model[field]/(SOURCE_PRICE*SOURCE_HOURS)
+                     for field in ('station_fuel_saving_8_USD_y', 'station_fuel_saving_12_USD_y'))
         if not (math.isfinite(low) and math.isfinite(high) and low > high):
             raise ValueError(f'Invalid mode savings for {key}')
         rates[key] = low, high
