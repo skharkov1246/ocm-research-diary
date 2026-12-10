@@ -1360,6 +1360,172 @@ def pkg_calib_v3_probe2(summary=None):
         estimate=est)
 
 
+# ---------------------------------------------------------------------------- проба 3 (README камеры, «Проба 3»)
+PROBE2_RESULTS_REL = "routes/gtu/combustor/calib_aws/20261207T032543Z-6ec0/probe2_results.json"
+PROBE2_RESULTS = os.path.join(REPO, PROBE2_RESULTS_REL)
+# сторож 180 мин на машину (проба 2 - 120): R1 (5300 итераций без химии + 600 с химией на np 32) и R2 (m2p + окно ISAT,
+# 22-25 с/итерацию на np 20 - оценка) в 120 мин не помещаются по ставке планирования
+V3_PROBE3 = dict(max_min=180, post_min=8, case_setup_min=3, par_eff=0.7, out_gb=1.0)
+V3_PROBE3_MACHINES = dict(A="горячий старт fdab: контроль, Q1+Q2+Q3, шов, вход, Pope; фоном --setup-only",
+                          B="холодный старт m3g (своя машина: 5300 итераций без химии и воспламенение не помещаются рядом "
+                            "с вариантами A) и поток без химии")
+V3_PROBE3_SETUP_NEW = (   # новые ключи пробы 3: сетка m3t, холодный старт v3, Q1+Q2+Q3, Pope с защитой оси
+    ("N_m3t", "--turb kEpsilon --c1 1.52 --mesh m3t --init fdab"),
+    ("N_cold", "--turb kEpsilon --c1 1.52 --mesh m3g --init cold --cold 5300"),
+    ("N_combo", "--turb kEpsilon --c1 1.52 --mesh m2p --init fdab --max-dt 1e-4 --isat-tau-width 6e-6"),
+    ("N_pope", "--turb kEpsilonPope --c1 1.52 --mesh m3g --init fdab"),
+    ("N_frz_m3t", "--turb kEpsilon --c1 1.52 --mesh m3t --init fdab --frozen"))
+
+
+def probe2_rates(path=None):
+    """ставки вариантов пробы 2 (6ec0) из probe2_results.json: с/итерацию по последним 100 итерациям (exec, clock)"""
+    path = path or PROBE2_RESULTS
+    if not os.path.exists(path):
+        raise SystemExit(f"итога пробы 2 нет ({os.path.relpath(path, REPO)}): ставки пробы 3 - из него; пакет не собирается")
+    d = json.load(open(path, encoding="utf-8"))
+    if d.get("schema") != "sandiaD_probe2/1":
+        raise SystemExit(f"{os.path.relpath(path, REPO)}: схема {d.get('schema')!r}, нужна sandiaD_probe2/1")
+    v = d["variants"]
+    return dict(file=os.path.relpath(path, REPO), sha256=sha256_file(path),
+                **{k: dict(np=v[k]["np"], exec=v[k]["s_per_iter_last"], clock=v[k]["s_per_iter_clock_last"],
+                           n_hot=v[k]["n_hot"], last_iter=v[k]["last_iter"], exit_code=v[k]["exit_code"])
+                   for k in ("Q0", "Q2", "Q3", "Q4")},
+                fields=["variants[Q0,Q2,Q3,Q4].s_per_iter_last (exec)", "variants[*].s_per_iter_clock_last (clock)"])
+
+
+def _probe3_rate(c, sp, p2, cells, eff):
+    """ставка варианта пробы 3 (с/итерацию; холодный старт - и фаза без химии) и её основание"""
+    np_, ratio_p = c["np"], sp["planning"] / sp["expected"]
+    hot = c.get("mesh", "m3g") if c["start"] != "frozen" else None
+    if c["start"] == "frozen":
+        r = dict(expected=p2["Q4"]["exec"] * 2 / np_, planning=p2["Q4"]["clock"] * 2 / np_)
+        return r, None, "замер Q4 пробы 2 (np 2, m3g, без химии): exec - ожидание, clock - планирование"
+    if c["start"] == "cold":
+        cold = dict(expected=p2["Q4"]["exec"] * 2 / np_, planning=p2["Q4"]["clock"] * 2 / np_ / eff)
+        r = dict(expected=sp["expected"] * 12 / np_, planning=sp["planning"] * 12 / np_ / eff)
+        return r, cold, (f"оценка: без химии - Q4 пробы 2 × 2/{np_}, с химией - P1 c5d5 × 12/{np_}; планирование / "
+                         f"{eff:g} (параллельная доля на np > 12 - допущение)")
+    if c["id"] == "R2":
+        k = p2["Q2"]["exec"] / p2["Q0"]["exec"]
+        e = p2["Q3"]["exec"] * k * 20 / np_
+        return (dict(expected=e, planning=e * ratio_p), None,
+                "оценка: Q3 пробы 2 (np 20, m3g, окно ISAT) × Q2/Q0 (m2p против m3g) × 20/np; планирование × "
+                "планирование/ожидание P1")
+    if hot == "m3t":
+        return ({e: x * cells["m3t"] / cells["m3g"] * 12 / np_ for e, x in sp.items()}, None,
+                "оценка: P1 c5d5 × ячейки m3t / m3g")
+    r = {e: x * 12 / np_ for e, x in sp.items()}
+    if c["id"] == "R0":
+        return r, None, "замер P1 c5d5 и Q0 пробы 2 (np 12, m3g)"
+    return r, None, f"оценка: P1 c5d5 × 12/{np_}" + (" (химия та же, плюс поправка Pope и сборка кода)"
+                                                     if c["start"] == "pope" else "")
+
+
+def pkg_calib_v3_probe3(summary=None, probe2=None):
+    """Проба 3 камеры (README, «Калибровка v3», «Проба 3»): две машины, сторож 180 мин. A - горячий старт fdab: R0 контроль,
+    R2 = Q1 + Q2 + Q3 вместе (правило 4 пробы 2), R3 шов (m3t), R4 пилот bulk, R5 спутный v2, R7 Pope не от root; фоном
+    --setup-only. B - холодный старт m3g (R1 5300 и R6 1500 итераций без химии) и поток без химии R8-R10. Вердикт «срыв»
+    и правило волны A - sandiaD_probe3_digest.py (записаны до прогона). Ставки - сводка c5d5 (P1) и итог пробы 2."""
+    import sandiaD_probe3_digest as D3
+    import sandiaD_probe_digest as D
+    sys.path.insert(0, os.path.join(HERE, "cfd"))
+    import sandiaD_mesh3 as SM3
+    rate, p2 = c5d5_rate(summary), probe2_rates(probe2)
+    cells = {m: SM3.spec(m)["cells"] for m in SM3.MESHES}
+    P = V3_PROBE3
+    mm = P["max_min"]
+    dl_s = int((mm - SETUP_MIN - UPLOAD_MIN - P["post_min"]) * 60)
+    solve_s = dl_s - P["case_setup_min"] * 60
+    head = [ROOT_ENV, f"DL=$(( $(date +%s) + {dl_s} ))   # мягкий срок: сторож {mm} мин - установка {SETUP_MIN:g} - "
+                      f"выгрузка {UPLOAD_MIN:g} - сборка/выборка {P['post_min']:g}",
+            "C=routes/gtu/combustor/cfd/calib_v3_chain.sh", "S=routes/gtu/combustor/cfd/calib_sandiaD.sh",
+            f"T={FDAB_TEMPLATE}"]
+    setups = _v3_setup_roles() + list(V3_PROBE2_SETUP_NEW) + list(V3_PROBE3_SETUP_NEW)
+    jobs, cases, sp = [], [], rate["s_per_iter"]
+    for mach in ("A", "B"):
+        lines = list(head)
+        if mach == "A":
+            lines.append("mkdir -p \"$GTU_OUT/setup\"")
+            lines += _v3_setup_subshell(setups)
+        mc = [c for c in D3.CASES if c["machine"] == mach]
+        for i, c in enumerate(mc, 1):
+            turb, mesh = c.get("turb", "kEpsilon"), c.get("mesh", "m3g")
+            if c["write"] > c["hot"]:
+                raise SystemExit(f"проба 3, {c['id']}: запись {c['write']} > итераций {c['hot']} - записей с химией нет")
+            init = "" if "--init" in c["args"] else " --init fdab"
+            extra = (" " + c["args"]) if c["args"] else ""
+            lines.append(f"bash $C {_chain_args(turb, 1.52, mesh, 'v2005', c.get('coflow', 'tnf'), c.get('pilot', 'tud'), c['tag'])}"
+                         f"{extra} --np {c['np']} --stages tdac{init} --hot-a {c['hot']} --write-a {c['write']} "
+                         f"--keep {c['keep']} --diag --deadline $DL --share-a 100 --template $T "
+                         f"> \"$GTU_OUT/_chain_{c['id']}.log\" 2>&1 & P{i}=$!")
+            s_it, cold_it, basis = _probe3_rate(c, sp, p2, cells, P["par_eff"])
+            need = (D3.EXCL["cold"] if c["start"] == "cold" else D3.EXCL["mapped"]) + D3.SURVIVE_MIN
+            if c["start"] == "pope":
+                need = D.Q5_RULE["iters"]
+            if c["id"] == "R0":
+                need = D.Q0_EXPECT["iter"] + D.Q0_EXPECT["tol"] - 5000
+            win = {}
+            for e in ("expected", "planning"):
+                left = solve_s - (c["cold"] * cold_it[e] if cold_it else 0)
+                win[e] = int(left / s_it[e]) if left > 0 else 0
+            cases.append(dict(id=c["id"], machine=mach, case=v3_name(turb, 1.52, mesh, "tdac", "v2005", c["tag"]),
+                              change=c["change"], np=c["np"], cold_iters=c["cold"], hot_iters=c["hot"], write=c["write"],
+                              keep=c["keep"], start=c["start"], mechanism=c["why"], s_per_iter=s_it,
+                              s_per_iter_cold=cold_it, s_per_iter_basis=basis, iterations_window=win,
+                              iterations_needed=need, fits={e: min(c["hot"], w) >= need for e, w in win.items()},
+                              estimate=c["id"] != "R0"))
+        for x in cases:
+            if x["machine"] == mach and x["start"] == "cold" and not x["fits"]["planning"]:
+                raise SystemExit(f"проба 3, {x['id']}: холодный старт не помещается в окно {mm} мин по ставке планирования")
+        n = len(mc)
+        tail = "; wait $PS; RS=$?; [ $RS -eq 0 ] || RC=$RS" if mach == "A" else "; RS=null"
+        lines.append("RC=0; " + "; ".join(f"wait $P{i}; E{i}=$?; [ $E{i} -eq 0 ] || RC=$E{i}" for i in range(1, n + 1))
+                     + tail)
+        lines.append(f"printf '{{\"probe\": \"v3-probe3\", \"machine\": \"{mach}\", \"ids\": [%s], \"codes\": [%s], "
+                     "\"setup_code\": %s}\\n' \"" + ",".join(f"\\\"{c['id']}\\\"" for c in mc) + "\" \""
+                     + ",".join(f"$E{i}" for i in range(1, n + 1)) + "\" \"$RS\" > \"$GTU_OUT/_part.json\"")
+        lines.append("python3 routes/gtu/combustor/sandiaD_probe3_digest.py --run-dir \"$GTU_OUT\" --out "
+                     f"\"$GTU_OUT/probe3_results_{mach}.json\" > \"$GTU_OUT/_digest.log\" 2>&1 || true   # агрегаты")
+        lines.append("exit $RC")
+        jobs.append(dict(name=f"calib-sandiaD-v3-probe3-{mach.lower()}", max_min=mm, command="\n".join(lines)))
+    cores = {m: sum(c["np"] for c in cases if c["machine"] == m) + (1 if m == "A" else 0) for m in ("A", "B")}
+    for m, n in cores.items():
+        if n > VCPU:
+            raise SystemExit(f"проба 3, машина {m}: ядер {n} > {VCPU}")
+    mh = len(jobs) * mm / 60.0
+    gb = P["out_gb"]
+    est = dict(machine_hours=dict(expected=mh, planning=mh, watchdog_cap=mh), outputs_gb=gb, usd=money(mh, gb, 30),
+               usd_planning_hours=money(mh, gb, 30)["total_planning"],
+               cores=dict(per_machine=cores, cases={c["id"]: c["np"] for c in cases}, setup=1, vcpu=VCPU),
+               machines={m: dict(job=f"calib-sandiaD-v3-probe3-{m.lower()}", role=V3_PROBE3_MACHINES[m],
+                                 cases=[c["id"] for c in cases if c["machine"] == m]) for m in ("A", "B")},
+               deadline_offset_s=dl_s, case_setup_min=P["case_setup_min"], solve_window_s=solve_s,
+               parallel_efficiency_np_gt_12=P["par_eff"], fits_all={e: all(c["fits"][e] for c in cases)
+                                                                    for e in ("expected", "planning")},
+               cases=cases, rate=rate, probe2_rates=p2,
+               note="машино-часы - весь сторож обеих машин; ставки, кроме R0 (замер P1 и Q0), - оценка (s_per_iter_basis); "
+                    "доживание до 300-600 итераций не доказывает устойчивость на 8000; доллары - оценка")
+    return dict(
+        _comment=("Проба 3 калибровки v3 Sandia D (README камеры, «Калибровка v3», «Проба 3»): после пробы 2 (6ec0, все "
+                  "шесть FAIL, правило 4). Две машины: A - горячий старт fdab, B - холодный старт m3g и поток без химии. "
+                  "Разбор - sandiaD_probe3_digest.py --run-dir <прогон> -> probe3_results.json (признаки срыва, строгие "
+                  "ворота, правило волны A wave_a_rule3). Сгенерировано make_jobs_l123.py --only calib_v3_probe3."),
+        stage="v3-probe3",
+        defaults=dict(instance_type="c7a.16xlarge", fallback_types=list(V2_FALLBACK), image="al2023", disk_gb=30,
+                      max_min=mm, container=IMG, container_setup=CSETUP),
+        jobs=jobs, gates=dict(collapse=D3.COLLAPSE, strict=D.GATES, exclude=D3.EXCL, survive_min=D3.SURVIVE_MIN),
+        acceptance=D3.acceptance(),
+        plan=dict(design="проба 3: обязательные варианты правила 4 пробы 2 (холодный старт m3g; Q1 + Q2 + Q3 вместе), "
+                         "контроль R0 (12 ядер), по одному изменению против P1 c5d5 в вариантах разбора",
+                  common="--stages tdac --c1 1.52 --edc v2005 --diag --deadline $DL --share-a 100 --template $T; "
+                         "горячий старт - --init fdab",
+                  cases=[dict(id=c["id"], machine=c["machine"], case=c["case"], change=c["change"], np=c["np"],
+                              cold_iters=c["cold_iters"], hot_iters=c["hot_iters"], write=c["write"], keep=c["keep"],
+                              mechanism=c["mechanism"]) for c in cases],
+                  setup_only=[r for r, _ in setups], probe2_results=PROBE2_RESULTS_REL),
+        estimate=est)
+
+
 def pkg_calib_v3a(wedge=None):
     """Волна A (отбор): 12 кейсов, 6 машин по 2 кейса на 32 процесса, tdac 8000 итераций, запись каждые 500, хранятся 5;
     правило останова - screen_rule (sandiaD_check3.screen_decision)."""
@@ -1635,13 +1801,15 @@ def calib_v2_bound_verdicts():
 
 PKG_FILES = dict(calib="jobs_calib.json", calib_v2="jobs_calib_v2.json", calib_v2_probe="jobs_calib_v2_probe.json",
                  calib_v3_probe="jobs_calib_v3_probe.json", calib_v3_probe2="jobs_calib_v3_probe2.json",
+                 calib_v3_probe3="jobs_calib_v3_probe3.json",
                  calib_v3a="jobs_calib_v3a.json", calib_v3b="jobs_calib_v3b.json",
                  l1_probe="jobs_l1_probe.json",
                  l1="jobs_l1.json", l2="jobs_l2.json", l3="jobs_l3.json")
 # пакеты v3 - plan по регионам США (plan_us); волна B - только явно (--only calib_v3b --screen ...); пробы - только явно:
-# jobs_calib_v3_probe.json - запись прогона c5d5 (не пересобирается), jobs_calib_v3_probe2.json - --only calib_v3_probe2
-V3_PKGS = ("calib_v3_probe", "calib_v3_probe2", "calib_v3a", "calib_v3b")
-DEFAULT_ONLY = tuple(k for k in PKG_FILES if k not in ("calib_v3b", "calib_v3_probe", "calib_v3_probe2"))
+# jobs_calib_v3_probe.json - запись прогона c5d5 (не пересобирается), jobs_calib_v3_probe2.json - --only calib_v3_probe2,
+# jobs_calib_v3_probe3.json - --only calib_v3_probe3
+V3_PKGS = ("calib_v3_probe", "calib_v3_probe2", "calib_v3_probe3", "calib_v3a", "calib_v3b")
+DEFAULT_ONLY = tuple(k for k in PKG_FILES if k not in ("calib_v3b", "calib_v3_probe", "calib_v3_probe2", "calib_v3_probe3"))
 
 
 def main(argv=None):
@@ -1649,6 +1817,7 @@ def main(argv=None):
     ap.add_argument("--smoke-dir", help="папка кейсов местной обкатки L1 (журналы reactingFoam) - обновить время")
     ap.add_argument("--only", default=",".join(DEFAULT_ONLY),
                     help="какие пакеты собрать заново (calib,calib_v2,calib_v2_probe,calib_v3_probe,calib_v3_probe2,"
+                         "calib_v3_probe3,"
                          "calib_v3a,calib_v3b,l1_probe,l1,l2,l3; по умолчанию все, кроме calib_v3b и проб v3 - их "
                          "только явно); остальные в сводную смету - с диска")
     ap.add_argument("--inputs", default=L1_INPUTS, help="входы L1 (prepare_l1.py) - сетки для смет L1 и пробы")
@@ -1739,6 +1908,8 @@ def main(argv=None):
         pk["calib_v3_probe"] = pkg_calib_v3_probe()
     if "calib_v3_probe2" in only:
         pk["calib_v3_probe2"] = pkg_calib_v3_probe2()
+    if "calib_v3_probe3" in only:
+        pk["calib_v3_probe3"] = pkg_calib_v3_probe3()
     if "calib_v3a" in only:
         pk["calib_v3a"] = pkg_calib_v3a(a.wedge_decision)
     if "calib_v3b" in only:

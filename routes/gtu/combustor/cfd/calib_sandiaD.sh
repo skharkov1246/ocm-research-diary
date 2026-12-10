@@ -56,13 +56,21 @@
 #                     Cε3 0,79); LaunderSharmaKE - стенки k = ε = 1e-10, nutLowReWallFunction; realizableKE - без C1
 #                     (--c1 - код 21)
 #   --edc v2005|v1981 EDCCoeffs.version (v2005 по умолчанию)
-#   --mesh m2p|m3g|m4g  сетка v3 (m3g по умолчанию; числа ячеек - sandiaD_mesh.py, пишутся в _variant.json)
+#   --mesh m2p|m3g|m4g|m3t  сетка v3 (m3g по умолчанию; числа ячеек - sandiaD_mesh.py, пишутся в _variant.json);
+#                     m3t - m3g без хвоста z > 0,4987 м (ряды 0-293, cfd/sandiaD_mesh3.py; проба 3, R3): вход - как у m3g
 #   --coflow tnf|v2   спутный поток: tnf - I 1 %, L 5 мм; v2 - как учебник (I 4,71 %, L 19,7 мм)
 #   --pilot tud|bulk  пилот: tud - профиль LDV; bulk - однородный 11,4 м/с, I 6,28 % (v2)
 #   --max-dt X        PIMPLE.maxDeltaT (3e-4 по умолчанию)
 #   --init fdab|map:DIR:TIME|case:DIR|cold
 #                     fdab - mapFields записи 5000 прогона fdab на сетку v3; map:DIR:TIME - mapFields записи TIME кейса DIR
-#                     (несовпадающие сетки: B5 m4g от поля m3g); case:DIR - копия последней записи кейса той же сетки
+#                     (несовпадающие сетки: B5 m4g от поля m3g); case:DIR - копия последней записи кейса той же сетки;
+#                     cold - 0.orig + setFields учебника и --cold итераций без химии (v3: коробка setFieldsDict - трубка
+#                     z < 0 учебника, на сетках v3 ячеек не выбирает; число выбранных - в начальных полях _variant.json)
+#   --turb kEpsilonPope под root (контейнер раннера - --user 0:0): dynamicCode v2512 не собирает код кейса под euid 0
+#                     (dynamicCode::checkSecurity, isAdministrator() до allowSystemOperations) - решатель идёт от
+#                     непривилегированного пользователя CALIB_SOLVER_USER (foamrun; нет - useradd): chown каталога кейса
+#                     после decomposePar, setpriv --reuid/--regid --clear-groups; до счёта - wmake, g++|c++, setpriv,
+#                     проба записи от этого пользователя (нет - код 28). CALIB_EUID - подмена id -u (тесты)
 #   --isat-tau-width W  окно ISAT по времени интегрирования (с; у EDC - tau*): полуширина EOA вдоль deltaT =
 #                     tolerance × scaleFactor.deltaT (chemPointISAT.C l.286-310, v2512) - пишется
 #                     tabulation.scaleFactor.deltaT = W / tolerance (tdac 6e-6 -> 2e-3, tight -> 0,06), читается обратно
@@ -77,7 +85,8 @@
 # Коды выхода: 0 - готово (в том числе остановка по сроку с записями с химией: run.stopped_early); 2 - ключи;
 # 10 - учебник не получен; 21 - C1; 22 - модель горения; 23 - химия; 24 - blockMesh/checkMesh; 25 - число ячеек;
 # 26 - начальные поля; 27 - controlDict/sampleDict (v3: и fvSolution); 30 - решатель; 31 - reconstructPar; 32 - выборка sample (блок run
-# в _variant.json к этому моменту уже записан); 33 - срок наступил до первой записи с химией. Любой другой код - сбой
+# в _variant.json к этому моменту уже записан); 33 - срок наступил до первой записи с химией; 28 - решатель с кодом кейса
+# (kEpsilonPope) под root, а непривилегированный не готов (нет wmake, g++, setpriv, пользователя или записи). Любой другой код - сбой
 # команды вне этих проверок (set -e). Код решателя не теряется: каждый шаг проверяется, код пишется в _status.json.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -138,7 +147,7 @@ if [ "$CALIB" = v3 ]; then
   esac
   if [ "$TT" = RKE ]; then [ -z "$C1" ] || fail 21 "realizableKE: C1 не задаётся (у модели нет C1), --c1 $C1"
   else [[ "$C1" =~ ^[0-9]+([.][0-9]+)?$ ]] || fail 2 "C1 - число (--c1 1.52)"; fi
-  case "$MESH" in m2p|m3g|m4g) ;; *) fail 2 "--calib v3: --mesh m2p|m3g|m4g";; esac
+  case "$MESH" in m2p|m3g|m4g|m3t) ;; *) fail 2 "--calib v3: --mesh m2p|m3g|m4g|m3t";; esac
   case "$EDCV" in v2005|v1981) ;; *) fail 2 "--edc v2005|v1981";; esac
   case "$COFLOW" in tnf|v2) ;; *) fail 2 "--coflow tnf|v2";; esac
   case "$PILOT" in tud|bulk) ;; *) fail 2 "--pilot tud|bulk";; esac
@@ -324,7 +333,9 @@ fi
 # --------------------------------------------------------------------------- сетка (коды 24, 25)
 BM_F="$D/system/blockMeshDict"
 if [ "$CALIB" = v3 ]; then      # сетка v3 - генератор (числа ячеек и уклоны - там же, в _v3_mesh.json)
-  python3 "$HERE/sandiaD_mesh.py" --mesh "$MESH" --out "$BM_F" --json > "$D/_v3_mesh.json" || fail 24 "sandiaD_mesh.py"
+  MESH_PY=sandiaD_mesh.py; INLET_MESH=$MESH     # m3t - sandiaD_mesh3.py (sandiaD_mesh.py закреплён в L1); вход - как у m3g
+  if [ "$MESH" = m3t ]; then MESH_PY=sandiaD_mesh3.py; INLET_MESH=m3g; fi
+  python3 "$HERE/$MESH_PY" --mesh "$MESH" --out "$BM_F" --json > "$D/_v3_mesh.json" || fail 24 "$MESH_PY"
   CELLS_EXP=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["cells"])' "$D/_v3_mesh.json") \
     || fail 25 "число ячеек сетки v3 не прочитано"
 elif [ "$MESH" = m2 ]; then
@@ -413,7 +424,7 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
   done
   # ----------------------------------------------------------------------- постановка v3 в 0.orig и constant (код 21)
   phase v3setup
-  V3ARGS=(--case "$D" --mesh "$MESH" --pilot "$PILOT" --coflow "$COFLOW" --tnf-dir "$COMB_DIR/calib_aws/tnf_data"
+  V3ARGS=(--case "$D" --mesh "$INLET_MESH" --pilot "$PILOT" --coflow "$COFLOW" --tnf-dir "$COMB_DIR/calib_aws/tnf_data"
           --out "$D/_v3_setup.json")
   [ "$TT" = LS ] && V3ARGS+=(--low-re)
   INLET_PY=sandiaD_inlet.py
@@ -458,6 +469,12 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
         *) fail 21 "fvOptions popeCorrection: нет записи $k (v2512 CodedFvSource.C l.166-201)";;
       esac
     done
+    # проба 3: защита оси в теле C++ (sandiaD_pope.POPE_GUARD); второй способ - sandiaD_pope.guard_marks в _v3_setup.json
+    for g in 'if (r < rMin)' 'if (mag(chi) > chiMax)' 'eqn.diag() += Sp*V'; do
+      grep -qF "$g" "$D/constant/fvOptions" || fail 21 "fvOptions popeCorrection: нет защиты оси «$g» (sandiaD_pope.py)"
+      printf '%s\t%s\t%s\n' constant/fvOptions "popeCorrection.guard" "$g" >> "$D/_v3_readback.tsv"
+    done
+    ! grep -qF 'if (r < SMALL)' "$D/constant/fvOptions" || fail 21 "fvOptions popeCorrection: прежняя проверка r < SMALL"
   else ! grep -q popeCorrection "$D/constant/fvOptions" || fail 21 "popeCorrection в fvOptions без --turb kEpsilonPope"; fi
   if [ "$TT" = LS ]; then
     for p in wallTube wallOutside; do
@@ -527,6 +544,10 @@ if [ "$INIT" = map ]; then      # v3: сетки источника и кейс�
 elif [ "$INIT" = cold ]; then
   setFields > log.setFields 2>&1 || fail 26 "setFields"
   INIT_NOTE="0.orig + setFields (учебник)"
+  if [ "$CALIB" = v3 ]; then     # коробка учебника - трубка z < 0: на сетках v3 (вход на z = 0) ячеек не выбирает
+    NSEL=$( (grep -oE 'Selected [0-9]+ cells' log.setFields || true) | awk '{s += $2} END {print s + 0}')
+    INIT_NOTE="$INIT_NOTE; setFields выбрал ячеек: $NSEL (коробка setFieldsDict учебника - трубка z < 0)"
+  fi
 elif [ "$INIT" = fdab ]; then    # только fdab: при case:DIR запись 5000 fdab не копируется (была лишней в кейсе tight)
   [ -f "$FDAB_CASE/$FDAB_TIME/T" ] || fail 26 "нет полей fdab $FDAB_CASE/$FDAB_TIME"
   FDAB_CELLS=$(sed -n 's/.*nCells: *\([0-9]*\).*/\1/p' "$FDAB_CASE/constant/polyMesh/owner" | head -n 1)
@@ -629,18 +650,39 @@ if [ "$SETUP_ONLY" = 1 ]; then
   exit 0
 fi
 
-# --------------------------------------------------------------------------- счёт (коды 30, 31)
+# --------------------------------------------------------------------------- счёт (коды 28, 30, 31)
 export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
-solve() {   # $1 - журнал
+RUN_AS=()       # пусто - решатель от текущего пользователя; иначе - setpriv к непривилегированному (код кейса, Pope)
+solve() {   # $1 - журнал (пишет оболочка: журнал - от текущего пользователя, каталог кейса - от RUN_AS)
   if [ "$NP" -gt 1 ]; then
-    mpirun --bind-to none --oversubscribe -np "$NP" reactingFoam -parallel > "$1" 2>&1
+    "${RUN_AS[@]}" mpirun --bind-to none --oversubscribe -np "$NP" reactingFoam -parallel > "$1" 2>&1
   else
-    reactingFoam > "$1" 2>&1
+    "${RUN_AS[@]}" reactingFoam > "$1" 2>&1
   fi
 }
 if [ "$NP" -gt 1 ]; then
   phase decompose
   decomposePar -force > log.decomposePar 2>&1 || fail 30 "decomposePar"
+fi
+EUID_NOW="${CALIB_EUID:-$(id -u)}"
+if [ "$TT" = kEP ] && [ "$EUID_NOW" = 0 ]; then
+  # Проба 2, Q5: FOAM FATAL IO ERROR dynamicCode::checkSecurity (dynamicCode.C l.73 v2512) - «code should not be executed
+  # by someone with administrator rights»: isAdministrator() (geteuid() == 0, POSIX.C l.417-420) проверяется до
+  # allowSystemOperations - ключом словаря не лечится. Решатель - от непривилегированного пользователя.
+  phase nonroot
+  command -v wmake > /dev/null 2>&1 || fail 28 "kEpsilonPope под root: нет wmake - dynamicCode не соберёт popeCorrection"
+  command -v g++ > /dev/null 2>&1 || command -v c++ > /dev/null 2>&1 || fail 28 "kEpsilonPope под root: нет g++ и c++"
+  command -v setpriv > /dev/null 2>&1 || fail 28 "kEpsilonPope под root: нет setpriv (util-linux)"
+  SOLVER_USER="${CALIB_SOLVER_USER:-foamrun}"
+  if ! id -u "$SOLVER_USER" > /dev/null 2>&1; then
+    useradd -M -r -s /bin/bash "$SOLVER_USER" > /dev/null 2>&1 || fail 28 "нет пользователя $SOLVER_USER, useradd не удался"
+  fi
+  SU_UID=$(id -u "$SOLVER_USER"); SU_GID=$(id -g "$SOLVER_USER")
+  [ "$SU_UID" != 0 ] || fail 28 "пользователь решателя $SOLVER_USER - root"
+  chown -R "$SU_UID:$SU_GID" "$D" || fail 28 "chown каталога кейса к $SOLVER_USER"
+  RUN_AS=(setpriv --reuid="$SU_UID" --regid="$SU_GID" --clear-groups env HOME="$D" USER="$SOLVER_USER")
+  "${RUN_AS[@]}" test -w "$D" || fail 28 "$SOLVER_USER не пишет в каталог кейса $D"
+  echo "$SOLVER_USER $SU_UID:$SU_GID" > _solver_user
 fi
 if [ "$STOP_AT" -gt 0 ]; then    # мягкий срок: штатная запись и выход решателя до сторожа машины
   # writeNow ставится повторно раз в POLL_S, пока сторож не снят: решатель (fileModificationChecking timeStamp*)
@@ -722,6 +764,8 @@ if calib == "v3":     # поправка Pope печатает строку на
     cp = os.path.join(d, "constant", "chemistryProperties")       # --frozen: второй способ к проверке до счёта (код 30)
     mc = re.search(r"(?m)^\s*chemistry\s+(on|off)\s*;", re.sub(r"//[^\n]*", "", open(cp).read())) if os.path.exists(cp) else None
     v["run"]["hot_chemistry_dict"] = mc.group(1) if mc else None
+    su = os.path.join(d, "_solver_user")      # решатель от непривилегированного пользователя (kEpsilonPope под root)
+    v["run"]["solver_user"] = open(su).read().split()[0] if os.path.exists(su) else None
     v["run"]["pope_nan"] = bool(re.search(r"^popeCorrection: .*max\|S\|\s+-?nan", log, flags=re.M | re.I))
 json.dump(v, open(p, "w"), ensure_ascii=False, indent=1)
 PY

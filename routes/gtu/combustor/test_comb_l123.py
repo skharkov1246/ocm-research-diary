@@ -185,6 +185,38 @@ def test_jobs_files_load_offline():
         assert d["plan_check"]["exit_code"] == 0
 
 
+def test_jobs_calib_v3_probe3_file():
+    """jobs_calib_v3_probe3.json (README камеры, «Проба 3»): раннер его читает, plan_check код 0, две машины по 180 мин,
+    ядер на машине ≤ 64, задачи - те же, что собирает код (make_jobs_l123.pkg_calib_v3_probe3 по тем же сводкам), у
+    каждого варианта разбора - свой вызов цепочки и тег; разбор и ворота - sandiaD_probe3_digest.py"""
+    p = os.path.join(HERE, "jobs_calib_v3_probe3.json")
+    if not os.path.exists(p):
+        pytest.skip("jobs_calib_v3_probe3.json ещё не собран (make_jobs_l123.py --only calib_v3_probe3)")
+    sys.path.insert(0, os.path.join(HERE, "..", "platform", "aws"))
+    import runner
+    import make_jobs_l123 as MJ
+    import sandiaD_probe3_digest as D3
+    jobs = runner.load_jobs(p)
+    d = json.load(open(p, encoding="utf-8"))
+    assert [j.name for j in jobs] == ["calib-sandiaD-v3-probe3-a", "calib-sandiaD-v3-probe3-b"]
+    assert all(j.max_min == 180 for j in jobs) and d["defaults"]["instance_type"] == "c7a.16xlarge"
+    assert d["plan_check"]["exit_code"] == 0 and d["plan_check"]["forecast_usd"] is not None
+    assert "--assume-price" in d["plan_check"]["command"] and "--regions" in d["plan_check"]["command"]
+    assert max(d["estimate"]["cores"]["per_machine"].values()) <= MJ.VCPU
+    fresh = MJ.pkg_calib_v3_probe3()
+    assert [j["command"] for j in d["jobs"]] == [j["command"] for j in fresh["jobs"]]
+    assert d["estimate"]["cases"] == json.loads(json.dumps(fresh["estimate"]["cases"]))
+    assert d["gates"]["collapse"] == D3.COLLAPSE and d["acceptance"] == D3.acceptance()
+    for c in D3.CASES:
+        cmd = d["jobs"][0 if c["machine"] == "A" else 1]["command"]
+        assert sum(f"--tag {c['tag']} " in ln for ln in cmd.splitlines()) == 1, c["id"]
+    b = d["jobs"][1]["command"]
+    assert "--init cold --cold 5300 --np 32" in b and "--init cold --cold 1500 --np 24" in b
+    a = d["jobs"][0]["command"]
+    assert "--mesh m2p --edc v2005 --tag r2 --max-dt 1e-4 --isat-tau-width 6e-6 --np 20" in a
+    assert "--turb kEpsilonPope" in a and "--hot-a 20 --write-a 10" in a
+
+
 # --------------------------------------------------------------------------- исправления проверки 04.12.2026 (FIXTURE)
 def test_liner_minor_species_FIXTURE(inputs, tmp_path):
     """выход ячейки несёт H2O2, HO2, NO2, N2O, O...: у трубы - свои файлы полей (раньше KeyError 'H2O2' в rho_of)"""

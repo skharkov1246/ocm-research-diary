@@ -11,7 +11,9 @@
 #        --init fdab --hot-a 8000 --write-a 500 --keep 5 --deadline <EPOCH>
 #   --turb kEpsilon|kEpsilonPope|LaunderSharmaKE|realizableKE (у realizableKE без --c1); --edc v2005|v1981;
 #   --coflow tnf|v2, --pilot tud|bulk, --max-dt X - как calib_sandiaD.sh; --tag T - хвост имени кейса (_T, [a-z0-9])
-#   --init fdab|map:DIR:TIME|case:DIR - начальные поля ступени tdac (как calib_sandiaD.sh)
+#   --init fdab|map:DIR:TIME|case:DIR|cold - начальные поля ступени tdac (как calib_sandiaD.sh); cold - холодный старт
+#   учебника: --cold N итераций без химии (по умолчанию - 1500 calib_sandiaD.sh), затем --hot-a с химией (проба 3, R1);
+#   --cold без --init cold - код 2
 #   --isat-tau-width W, --frozen, --diag - как calib_sandiaD.sh (обеим ступеням; вместе --isat-tau-width и --frozen -
 #   код 2); имя кейса - по --tag (проба 2: q0..q5), хвостов _tw/_frz в нём нет
 #   --dry-run: только напечатать вызовы calib_sandiaD.sh
@@ -21,7 +23,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TURB=kEpsilon; C1=""; MESH=m3g; EDC=v2005; COFLOW=tnf; PILOT=tud; MAXDT=3e-4; TAG=""
 NP=1; STAGES=tdac; INIT=fdab; HA=8000; HB=1500; WA=500; WB=100; KEEP=5
-DEADLINE=0; SHARE_A=50; OUT="${GTU_OUT:-/tmp/sandia}"; DRY=0; EXTRA=(); TAUW=""; FROZEN=0; DIAG=0
+DEADLINE=0; SHARE_A=50; OUT="${GTU_OUT:-/tmp/sandia}"; DRY=0; EXTRA=(); TAUW=""; FROZEN=0; DIAG=0; COLD=""
 die() { echo "[calib_v3_chain] $1" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -36,6 +38,7 @@ while [ $# -gt 0 ]; do
     --np) NP="$2"; shift 2;;
     --stages) STAGES="$2"; shift 2;;
     --init) INIT="$2"; shift 2;;
+    --cold) COLD="$2"; shift 2;;
     --hot-a) HA="$2"; shift 2;;
     --hot-b) HB="$2"; shift 2;;
     --write-a) WA="$2"; shift 2;;
@@ -58,10 +61,16 @@ case "$TURB" in
 esac
 if [ "$TT" = RKE ]; then [ -z "$C1" ] || die "realizableKE: без --c1"
 else [[ "$C1" =~ ^[0-9]+([.][0-9]+)?$ ]] || die "--c1 - число"; fi
-case "$MESH" in m2p|m3g|m4g) ;; *) die "--mesh m2p|m3g|m4g";; esac
+case "$MESH" in m2p|m3g|m4g|m3t) ;; *) die "--mesh m2p|m3g|m4g|m3t";; esac
 case "$EDC" in v2005|v1981) ;; *) die "--edc v2005|v1981";; esac
 case "$STAGES" in tdac|tdac,tight) ;; *) die "--stages tdac|tdac,tight";; esac
-case "$INIT" in fdab|map:?*:?*|case:?*) ;; *) die "--init fdab|map:DIR:TIME|case:DIR";; esac
+case "$INIT" in fdab|cold|map:?*:?*|case:?*) ;; *) die "--init fdab|cold|map:DIR:TIME|case:DIR";; esac
+COLD_ARGS=()
+if [ -n "$COLD" ]; then
+  [ "$INIT" = cold ] || die "--cold - только с --init cold"
+  [[ "$COLD" =~ ^[0-9]+$ ]] && [ "$COLD" -ge 1 ] || die "--cold - целое >= 1"
+  COLD_ARGS=(--cold "$COLD")
+fi
 [ -z "$TAG" ] || [[ "$TAG" =~ ^[a-z0-9]+$ ]] || die "--tag: [a-z0-9]"
 for v in NP HA HB WA WB KEEP DEADLINE SHARE_A; do [[ "${!v}" =~ ^[0-9]+$ ]] || die "$v - целое"; done
 [ "$SHARE_A" -ge 1 ] && [ "$SHARE_A" -le 100 ] || die "--share-a 1..100"
@@ -88,7 +97,8 @@ run_stage() {   # $1 - срок (эпоха), остальное - ключи ca
 }
 DL_A=$(( T0 + (DEADLINE - T0) * SHARE_A / 100 ))
 [[ "$STAGES" == *tight* ]] || DL_A=$DEADLINE
-run_stage "$DL_A" "${COMMON[@]}" --chem tdac --init "$INIT" --hot "$HA" --write "$WA" --keep "$KEEP" --name "$NAME_A"
+run_stage "$DL_A" "${COMMON[@]}" --chem tdac --init "$INIT" "${COLD_ARGS[@]}" --hot "$HA" --write "$WA" --keep "$KEEP" \
+          --name "$NAME_A"
 RC_A=$?
 T_A=$(date +%s)
 RC_B=null; T_B=null; SKIP_B=""

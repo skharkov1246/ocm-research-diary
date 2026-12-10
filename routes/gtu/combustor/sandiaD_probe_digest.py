@@ -187,11 +187,11 @@ def read_log(case: Path):
     return [], None
 
 
-def s_per_iter(iters: dict, last_n: int = AFFORD["last_iters"], field: str = "exec"):
+def s_per_iter(iters: dict, last_n: int = AFFORD["last_iters"], field: str = "exec", t_hot0: int = T_HOT0):
     """с/итерацию по приращениям ExecutionTime (field="exec"; "clock" - ClockTime, по часам) последних last_n законченных
-    итераций"""
+    итераций после t_hot0 (проба 2 - 5000; проба 3 - times.chemistry_from варианта, sandiaD_probe3_digest.py)"""
     ex = sorted((n, r[field]) for n, r in iters.items() if r.get(field) is not None)
-    ex = [(n, e) for n, e in ex if n > T_HOT0]
+    ex = [(n, e) for n, e in ex if n > t_hot0]
     if len(ex) < 2:
         return None, 0
     tail = ex[-(last_n + 1):]
@@ -199,12 +199,14 @@ def s_per_iter(iters: dict, last_n: int = AFFORD["last_iters"], field: str = "ex
     return ((tail[-1][1] - tail[0][1]) / dn if dn > 0 else None), dn
 
 
-def violations(parsed: dict, status: dict | None, frozen: bool = False) -> list[dict]:
+def violations(parsed: dict, status: dict | None, frozen: bool = False, exclude_hi: int | None = None) -> list[dict]:
     """нарушения G1, G3-G7 по итерациям (G2 - не нарушение, а мера полноты); frozen - фаза с химией без химии (Q4):
-    шаг G5 - только рост Tmax (step_frozen "rise"), остывание пламени без источника тепла нарушением не считается"""
+    шаг G5 - только рост Tmax (step_frozen "rise"), остывание пламени без источника тепла нарушением не считается;
+    exclude_hi - последняя итерация переходного участка (по умолчанию EXCLUDE_ITERS[1] = 5010; проба 3 - от
+    times.chemistry_from варианта)"""
     g = {x["id"]: x for x in GATES}
     out = []
-    hi = EXCLUDE_ITERS[1]
+    hi = EXCLUDE_ITERS[1] if exclude_hi is None else exclude_hi
     fat = parsed.get("fatal")
     if fat:
         out.append(dict(gate="G1", key="fatal", iter=fat["iter"],
