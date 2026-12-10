@@ -1465,6 +1465,202 @@ def test_r4_readme_numbers_match_delta():
     assert not missing, missing
 
 
+
+# =========================================================================== C7. замечания проверки 10.12, круг 5
+def _readme_sec_norm():
+    """раздел «L1 v3.5» README без переносов строк и отступов (строки ищутся по тексту, а не по раскладке)"""
+    readme = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    return " ".join(readme[readme.index("## L1 v3.5"):readme.index("## Что не закрыто")].split())
+
+
+def _ldj(f):
+    return json.load(open(os.path.join(HERE, f), encoding="utf-8"))
+
+
+def test_r5_readme_reasons_from_summary():
+    """таблица «Причины v3.5» README - из summary.*.v35.reasons закоммиченного пересчёта: у причины, общей для трёх наборов, в каждой
+    ячейке «вариантов (у скольких - единственная)», причины только top50 - строкой ниже, v35_all - так же; вариант, у которого при
+    v35_common единственной причиной была creep_bl, а при v35 (решение c) добавился yield_c, - r20_j2163: u обеих ступеней из записи
+    пересчёта (v35 - значение/предел правила, v35_common - yr_L1·общий k_hub)"""
+    sec = _readme_sec_norm()
+    d = _ldj("recheck_l1_rules_KV-3.json")
+    S = {g: d["summary"][g]["v35"]["reasons"] for g in ("top50", "l3_v33", "l3_v34")}
+    cell = lambda x: f"{x['variants']} ({x['only_reason']})"                         # noqa: E731
+    common = [f for f in S["top50"] if all(f in S[g] for g in S)]
+    extra = [f for f in S["top50"] if f not in common]
+    want = [f"`{f}` | " + " | ".join(cell(S[g][f]) for g in S) + " |" for f in common]
+    want.append("В top50 ещё " + " и ".join(f"`{f}` {cell(S['top50'][f])}" for f in extra) + ".")
+    a = d["summary"]["top50"]["v35_all"]["reasons"]
+    want.append(f"Со всеми колёсами (`v35_all`) в top50 `yield_c` {a['yield_c']['variants']}, `te_c` {a['te_c']['variants']}.")
+    assert all(x["only_reason"] == 0 for g in S for x in S[g].values())
+    want.append("Единственной причины нет ни у одного варианта.")
+    cal = S3.load_calib()
+    moved = []
+    for r in d["groups"]["top50"]:
+        fc = [f["code"] for f in r["rules"]["v35_common"]["failed"]]
+        fy = [f for f in r["rules"]["v35"]["failed"] if f["code"].startswith("yield_c")]
+        if fc == ["creep_bl"] and fy:
+            moved.append((r, fy))
+    assert [r["key"] for r, _ in moved] == ["r20_j2163"]
+    r, fy = moved[0]
+    st = {w["stage"]: w for w in r["detail"]["comp_v35"]}
+    un = [f["val"] / f["lim"] for f in fy]
+    uc = [st[int(f["code"][len("yield_c"):])]["yield_ratio"] * cal["k_hub"] for f in fy]
+    assert len(fy) == 2 and all(u > 1.0 for u in un) and all(1.0 - 0.003 <= u <= 1.0 for u in uc)     # в пределах 0,3 % от предела
+    assert r["concept"]["rotor_join"] == "сварка" and all(w["group"] == "Ni" and w["solid"] for w in st.values())
+    assert st[1]["wheel_class"] == "double"
+    want.append(f"у {r['key']} (ротор «{r['concept']['rotor_join']}», цельные Ni-колёса, 1-я ступень двусторонняя)")
+    want.append(f"с u {_ru(uc[0], 4)} и {_ru(uc[1], 4)} — в пределах 0,3 % от предела")
+    want.append(f"С k_hub_l3raw u {_ru(un[0], 4)} и {_ru(un[1], 4)} — отказ `yield_c` обеих ступеней")
+    want.append(f"(u {_ru(un[0], 4)} и {_ru(un[1], 4)} против {_ru(uc[0], 4)} и {_ru(uc[1], 4)})")
+    missing = [w for w in want if w not in sec]
+    assert not missing, missing
+
+
+def test_r5_readme_wheel_sums_and_band():
+    """числа README о колёсах - из закоммиченных файлов: суммы по колёсам сравнения с кругом 3 (comp_rules_by_wheel: Al и Ti64 - все
+    на стяжке, «так же»; цельные Ni - строже; доли новых отказов двусторонних и односторонних), полоса переноса одностороннего Al,
+    её значение при p = 0 и диапазон u (alternatives.k_hub_transfer). Строки собираются из файлов"""
+    sec = _readme_sec_norm()
+    cur = _ldj("recheck_l1_rules_KV-3_delta.json")
+    g = cur["groups"]["top50"]
+    bw = g["comp_rules_by_wheel"]["yield_c"]
+    n = lambda v: sum(v.get(k, 0) for k in ("stricter", "softer", "same", "first_checked"))       # noqa: E731
+    al = {k: v for k, v in bw.items() if k.endswith("/Al")}
+    ti = {k: v for k, v in bw.items() if k.endswith("/Ti64")}
+    ni = {k: v for k, v in bw.items() if k.endswith("/Ni")}
+    assert all("/tie/" in k and n(v) == v["same"] for k, v in {**al, **ti}.items())
+    assert all("/solid/" in k and n(v) == v["stricter"] for k, v in ni.items())
+    want = [f"Al ({sum(map(n, al.values()))}) и Ti64 ({sum(map(n, ti.values()))}), все на стяжке, — так же",
+            f"строже — все {sum(map(n, ni.values()))} цельных Ni-колеса"]
+    dd, ds = bw["double/solid/Ni"], bw["single/solid/Ni"]
+    p2f = g["comp_rules"]["yield_c"]["pass_to_fail"]
+    d_new, s_new = dd["fail_new"] - dd["fail_old"], ds["fail_new"] - ds["fail_old"]
+    assert d_new + s_new == p2f and g["comp_rules"]["yield_c"]["fail_to_pass"] == 0
+    want.append(f"из {p2f} новых отказов `yield_c` top50 («прошло → отказ», против c2ab68a) {d_new} — у двусторонних цельных "
+                f"Ni-колёс (отказов {dd['fail_old']} → {dd['fail_new']}), {s_new} — у односторонних ({ds['fail_old']} → {ds['fail_new']})")
+    want.append(f"({d_new} из {p2f} новых отказов `yield_c` top50)")
+    x = _ldj("recheck_l1_rules_KV-3.json")["alternatives"]["k_hub_transfer"]["top50"]["single/tie/Al"]
+    assert x["band_lo"] < 1.0 < x["band_hi"] < x["band_p0_lo"] <= x["band_p0_hi"] < x["u_min"]          # отказ и при p = 0
+    pc = lambda v: round(abs(v - 1.0) * 100)                                                            # noqa: E731
+    want += [f"top50 {_ru(x['band_lo'], 3)}–{_ru(x['band_hi'], 3)}, то есть около −{pc(x['band_lo'])} %…+{pc(x['band_hi'])} % (оценка)",
+             f"у тех же колёс {_ru(x['band_p0_lo'], 3)}–{_ru(x['band_p0_hi'], 3)}, то есть +{pc(x['band_p0_lo'])}…+{pc(x['band_p0_hi'])} %",
+             f"u этих колёс {_ru(x['u_min'], 3)}–{_ru(x['u_max'], 3)}: отказ и на верхнем краю полосы, и при p = 0",
+             f"на 11 %, при p = 0 — на {pc(x['band_p0_lo'])}–{pc(x['band_p0_hi'])} %"]
+    assert pc(x["band_hi"]) == 11
+    missing = [w for w in want if w not in sec]
+    assert not missing, missing
+    full = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()                # таблица файлов: наборы и замороженные сравнения
+    row = next(ln for ln in full.splitlines() if ln.startswith("| `recheck_l1_rules.py`"))
+    assert "v35_common" in row and "v35_l3raw" not in row and "решение `l3_gate` c" in row
+    assert set(RC.SETS) <= {w.strip(" (),:`") for w in row.replace(",", " ").split()}
+    assert any(ln.startswith("| `recheck_l1_rules_KV-3_delta_fdbd43c_c2ab68a.json`, `recheck_l1_rules_KV-3_delta_afb2d0a_c2ab68a.json`")
+               for ln in full.splitlines())
+
+
+def test_r5_transfer_band_p0():
+    """значение переноса при показателе Ламе 0 (вне полосы, справочно; band_p0_*) = независимый счёт по thermal.lame_sensitivity
+    калибровки: k_hub одного класса при p = 0 · (σ_мех + c_th класса · σ_th) / (k_hub колеса · (σ_мех + c_th · σ_th)) у каждого колеса
+    с пометкой k_hub_transfer; в полосе (p 0,5-1,25) recheck_l1_rules.transfer_at_exp даёт её края"""
+    cal = S3.load_calib()
+    ls = cal["thermal"]["lame_sensitivity"]
+    x0 = next(x for x in ls["by_exp"] if x["lame_exp"] == 0.0)[ls["transfer_class"]]
+    d = _ldj("recheck_l1_rules_KV-3.json")
+    for g, rows in d["groups"].items():
+        rr, band = [], []
+        for r in rows:
+            for w in r["detail"]["comp_v35"]:
+                if w.get("k_hub_transfer") and w.get("k_hub_transfer_band"):
+                    sm, sth, k = w["sigma_mech_MPa"], w["sigma_th_MPa"], w["k_hub_used"]
+                    rr.append(x0["k_hub"] * (sm + x0["c_th"] * sth) / (k * (sm + cal["c_th"] * sth)))
+                    b = [RC.transfer_at_exp(cal, w, p) for p in ls["band_exp"]]
+                    band.append((min(y["lo"] for y in b), max(y["hi"] for y in b)))
+        x = d["alternatives"]["k_hub_transfer"][g]["single/tie/Al"]
+        assert len(rr) == x["n"] >= 1
+        assert x["band_p0_lo"] == pytest.approx(min(rr), abs=2e-4) and x["band_p0_hi"] == pytest.approx(max(rr), abs=2e-4)
+        assert min(b[0] for b in band) == pytest.approx(x["band_lo"], abs=2e-4)
+        assert max(b[1] for b in band) == pytest.approx(x["band_hi"], abs=2e-4)
+    assert RC.TRANSFER_P_OUT == 0.0 and RC.TRANSFER_P_OUT < ls["band_exp"][0]
+
+
+def test_r5_bore_data_by_wheels():
+    """данные у расточки по колёсам калибровки, а не по сочетаниям колёс hub_rim: у сочетания класса и сплава колеса с пиком на ободе
+    данные есть, если у этого сочетания есть колесо с пиком ступицы не на ободе; нет - только у одностороннего Al; у двустороннего Ni
+    такое колесо одно, и оно hub_unconverged; README говорит то же (поле калибровки no_bore_data - отложенный патч)"""
+    c = _calib_full()
+    codes = lambda r: {f["code"] for f in r["flags"]}                                     # noqa: E731
+    cb = lambda r: f"{r['wheel_class']}/{r['group']}"                                     # noqa: E731
+    combos = sorted({cb(r) for r in c["wheels"] if "hub_rim" in codes(r)})
+    bore = {k: [r for r in c["wheels"] if cb(r) == k and "hub_rim" not in codes(r) and r["hub"].get("yr_3d") is not None]
+            for k in combos}
+    no_data = [k for k in combos if not bore[k]]
+    unconv = [k for k in combos if bore[k] and all("hub_unconverged" in codes(r) for r in bore[k])]
+    assert combos == ["double/Ni", "single/Al", "single/Ni"] and no_data == ["single/Al"] and unconv == ["double/Ni"]
+    dn = bore["double/Ni"][0]
+    word = {5: "пяти"}[len(bore["single/Ni"])]
+    sec = _readme_sec_norm()
+    for w in ("Данных у расточки нет только у одностороннего Al",
+              f"у одностороннего Ni пик у расточки есть у {word} цельных колёс",
+              f"у двустороннего Ni — у одного колеса ({dn['run']}:{dn['key']}/{dn['part']}), и оно `hub_unconverged`",
+              f"сырое k_yr {_ru(dn['hub']['k_yr_raw'], 4)}"):
+        assert w in sec, w
+    assert all(r["bore"] == "core" for r in bore["single/Ni"] + bore["double/Ni"])          # все - цельные (k_hub_l3raw)
+    assert c["l3_gate"]["k_hub_l3raw_from"] in {f"{r['run']}:{r['key']}/{r['part']}" for r in bore["single/Ni"]}
+
+
+def test_r5_rule_vs_3d_in_sample():
+    """rule_vs_3d при решении c: у колёс множества, по которому взяты константы (колёса оценки k_hub - на стяжке, цельные колёса
+    l3_gate - для k_hub_l3raw), u = yr_L1·k >= yr_3D по построению (k - наибольшее по ним же; отношение 1 - у колёс, задающих
+    константы); вне множества (без пика на ободе) - одно колесо l3_v34_choke:r11_j3147/comp1 (hub_unconverged, на стяжке); README"""
+    c = _calib_full()
+    nm = lambda r: f"{r['run']}:{r['key']}/{r['part']}"                                  # noqa: E731
+    ex = {x["wheel"] for x in c["excluded"]["k_hub"]}
+    used = {nm(r) for r in c["wheels"]} - ex
+    solid = {x["wheel"] for x in c["l3_gate"]["solid_wheels"]}
+    ws = [x for x in c["rule_vs_3d"]["l3raw_solid"]["wheels"] if x["category"] != "bore_unknown"]
+    ins = [x for x in ws if (x["wheel"] in solid if x["solid"] else x["wheel"] in used)]
+    out = [x for x in ws if x not in ins]
+    assert all(x["u"] / x["yr_3d_raw"] >= 1.0 - 2e-4 for x in ins)
+    tight = {x["wheel"] for x in ins if abs(x["u"] / x["yr_3d_raw"] - 1.0) < 2e-4}
+    assert {c["k_hub_from"], c["l3_gate"]["k_hub_l3raw_from"]} <= tight
+    assert [x["wheel"] for x in out] == ["l3_v34_choke:r11_j3147/comp1"] and not out[0]["solid"]
+    fl = next(r for r in c["wheels"] if nm(r) == out[0]["wheel"])["flags"]
+    assert "hub_unconverged" in {f["code"] for f in fl}
+    sec = _readme_sec_norm()
+    for w in (f"{len(ins)} из {len(ws)} колёс без пика на ободе входят в множество",
+              f"{out[0]['wheel']} (`hub_unconverged`, на стяжке): правило и 3D проходят вместе, u/yr_3D "
+              f"{_ru(out[0]['u'] / out[0]['yr_3d_raw'], 2)}", "поэтому у них u ≥ yr_3D по построению"):
+        assert w in sec, w
+    assert out[0]["category"] == "pass_both"
+
+
+def test_r5_merge_entry_soft_flags_to_early_check():
+    """мягкие флаги записи уровня 1 (столбец soft, «код|код») доходят до отбора: merge_l1.entry кладёт их в soft_flags, early_check
+    перечисляет вариант с blade_mid_cN и его ступени; запись без soft - без soft_flags. FIXTURE: записи уровня 1"""
+    import funnel_space as FS
+    import merge_l1 as MG
+
+    def rec(j, soft):
+        r = {c: None for c in L1.COLUMNS}
+        r.update(j=j, idx=500 + j, arch=FS.ARCH_KEYS[0], niche="FIXTURE", score=5.0, _adj=5.0, _pen=0.0, comp="2Ц", turb="Р", nt=1,
+                 npt=1, rotors=1, cores=1, inlet="одн", cool="K", comb="FIXTURE", bear="масло", rotor_join="сварка", m_cw="литьё",
+                 mat_cw="Ni", m_tw="литьё", mat_tw="K418", recup="нет", soft=soft)                  # FIXTURE
+        return r
+    R = [rec(10, "creep_cw2|blade_mid_c1"), rec(11, None), rec(12, "creep_cw2")]
+    top = [MG.entry(r, None, [r], k, {}) for k, r in enumerate(R)]
+    assert top[0]["soft_flags"] == ["creep_cw2", "blade_mid_c1"] and "soft_flags" not in top[1]
+    assert top[2]["soft_flags"] == ["creep_cw2"]
+    ec = MG.early_check(top)
+    assert ec["n_blade_mid"] == 1 and ec["blade_mid"] == [dict(div_rank=1, j=10, idx=510, stages=["1"])]
+
+
+def test_r5_l3_gate_b_whitespace_job():
+    """вариант b решения l3_gate: номер задачи 3D из одних пробелов - не записан (отказ), как и пустой. FIXTURE: номера задачи"""
+    for job in ("", " ", "  ", "\t\n"):
+        why = CB.l3_gate_problems("b", "common", pending_3d=job)
+        assert len(why) == 1 and "L3_GATE_PENDING_3D" in why[0], repr(job)
+
+
 # =========================================================================== F. файлы задач L0 v3d -> L1 v3.5
 def test_l0_v3d_profile_separate_from_v3():
     """v3d - только KV-3 с N и частями KV-3 v3, свой файл задач и своя папка итогов; записи v3 (jobs_l0_v3*.json, l0_aws_v3) не задеты"""

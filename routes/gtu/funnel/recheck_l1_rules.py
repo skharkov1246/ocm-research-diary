@@ -530,10 +530,28 @@ def blade_mid_summary(rows):
                 over_1_list=sorted(lst, key=lambda x: -(x["est"] or 0)))
 
 
-def transfer_summary(rows):
+# показатель Ламе вне полосы переноса (calib thermal.lame_sensitivity.band_exp): p = 0 - ложное отверстие цельного колеса 3D не
+# повышает напряжение у расточки вовсе. Физически не ожидается (отверстие во вращающемся диске пик у расточки повышает), поэтому в
+# полосу не входит; отношение переноса при нём - справочно (band_p0_lo, band_p0_hi), чтобы был виден край без отбора p
+TRANSFER_P_OUT = 0.0
+
+
+def transfer_at_exp(calib, w, p):
+    """отношение переноса k_hub на колесо записи w при одном показателе Ламе p - strength_l1_3d.transfer_band с полосой [p, p]
+    (by_exp калибровки; None - нет данных или класс без полосы). Справочно, оценка"""
+    ls = ((calib or {}).get("thermal") or {}).get("lame_sensitivity")
+    if not ls or w.get("sigma_th_MPa") is None or w.get("sigma_mech_MPa") is None or not w.get("k_hub_used"):
+        return None
+    cp = dict(calib, thermal=dict(calib["thermal"], lame_sensitivity=dict(ls, band_exp=[p, p])))
+    return S3.transfer_band(cp, w.get("wheel_class"), w["sigma_mech_MPa"], w["sigma_th_MPa"], w["k_hub_used"])
+
+
+def transfer_summary(rows, calib=None):
     """колёса с пометкой k_hub_transfer (класса и сплава в оценке k_hub нет): сколько, по классу и сплаву, полоса переноса
-    (k_hub_transfer_band - отношение k_hub по одному классу при показателе Ламе из полосы к k_hub колеса, оценка) и u yield_c"""
-    out = collections.defaultdict(lambda: dict(n=0, band_lo=None, band_hi=None, u_min=None, u_max=None))
+    (k_hub_transfer_band - отношение k_hub по одному классу при показателе Ламе из полосы к k_hub колеса, оценка), то же при
+    показателе вне полосы TRANSFER_P_OUT (band_p0_*, справочно) и u yield_c"""
+    out = collections.defaultdict(lambda: dict(n=0, band_lo=None, band_hi=None, band_p0_lo=None, band_p0_hi=None, u_min=None,
+                                               u_max=None))
     for r, w in _wheels_v35(rows):
         if not w.get("k_hub_transfer"):
             continue
@@ -543,6 +561,10 @@ def transfer_summary(rows):
         if b:
             x["band_lo"] = b[0] if x["band_lo"] is None else min(x["band_lo"], b[0])
             x["band_hi"] = b[1] if x["band_hi"] is None else max(x["band_hi"], b[1])
+            b0 = transfer_at_exp(calib, w, TRANSFER_P_OUT)
+            if b0:
+                x["band_p0_lo"] = b0["lo"] if x["band_p0_lo"] is None else min(x["band_p0_lo"], b0["lo"])
+                x["band_p0_hi"] = b0["hi"] if x["band_p0_hi"] is None else max(x["band_p0_hi"], b0["hi"])
         u = _util(w, "yield_c", w.get("k_hub_used"))
         if u is not None:
             x["u_min"] = u if x["u_min"] is None else min(x["u_min"], u)
@@ -619,7 +641,7 @@ def main(argv=None):
                                       "(double - двустороннее 1-й ступени), по сплаву и по соединению (solid - цельный ротор, tie - на "
                                       "стяжке)"),
                                  blade_mid_est={g: blade_mid_summary(rows) for g, rows in out_rows.items()},
-                                 k_hub_transfer={g: transfer_summary(rows) for g, rows in out_rows.items()},
+                                 k_hub_transfer={g: transfer_summary(rows, calib) for g, rows in out_rows.items()},
                                  **{g: alternatives(rows) for g, rows in out_rows.items()}),
                groups=out_rows, sources=sources,
                code=[dict(file=f, sha256=_sha(os.path.join(REPO, f))) for f in code],
@@ -634,7 +656,8 @@ def main(argv=None):
                         "оценке нет (l1_calib_3d.json thermal.not_covered, пометка k_hub_transfer в детали колеса); у одностороннего "
                         "класса c_th не отделяется от оценки Ламе (сплав смешан с соединением: Ni - цельные, Ti64 - на стяжке), полоса "
                         "переноса - k_hub_transfer_band детали и alternatives.k_hub_transfer (l1_calib_3d.json thermal.lame_sensitivity) "
-                        "- оценка",
+                        "- оценка; при показателе Ламе 0 (ложное отверстие не повышает напряжение - вне полосы, физически не "
+                        "ожидается) - alternatives.k_hub_transfer band_p0_lo/band_p0_hi, справочно",
                         "k_hub на стяжке общий: к двусторонним колёсам 1-й ступени строже 3D (l1_calib_3d.json "
                         "k_hub_by_class.double.over_common); по классу - набор v35_class, справочно (не принято)",
                         "вердикт 3D L3 судит цельные колёса по сырому yr (с ложным отверстием): решение l3_gate 10.12.2026 - вариант c "
