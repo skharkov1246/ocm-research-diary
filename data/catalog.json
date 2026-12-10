@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1189,
-    "total_bytes": 238827235,
-    "results_files": 244,
+    "datasets": 1190,
+    "total_bytes": 239125500,
+    "results_files": 245,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 89,
+    "results_with_provenance_fields": 90,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 867,
+      "не определён": 868,
       "прочее": 25
     }
   },
@@ -17128,6 +17128,28 @@
       "last_commit": "21b7ec0"
     },
     {
+      "path": "routes/gtu/funnel/aws/l1_v35_fea/funnel_l1_fea_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 186520,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "method",
+        "date",
+        "input",
+        "n",
+        "results"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "abde2df"
+    },
+    {
       "path": "routes/gtu/funnel/aws/l1_v35/funnel_l1_fea_cases.json",
       "track": "не определён",
       "kind": "данные",
@@ -17154,7 +17176,7 @@
       "path": "routes/gtu/funnel/aws/l1_v35/funnel_l1_results_KV-3_m3644.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 22934,
+      "bytes": 58859,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -17191,13 +17213,13 @@
       ],
       "last_change": "2026-12-10",
       "last_author": "Claude",
-      "last_commit": "2635ed0"
+      "last_commit": "abde2df"
     },
     {
       "path": "routes/gtu/funnel/aws/l1_v35/funnel_l1_top50_KV-3_m3644.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 1792759,
+      "bytes": 1868579,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -17226,7 +17248,7 @@
       ],
       "last_change": "2026-12-10",
       "last_author": "Claude",
-      "last_commit": "2635ed0"
+      "last_commit": "abde2df"
     },
     {
       "path": "routes/gtu/funnel/aws/l2_v3/funnel_l2_results.json",
