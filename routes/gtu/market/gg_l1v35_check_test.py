@@ -16,8 +16,8 @@ class ConditionalCandidateTest(unittest.TestCase):
     def test_reasons_for_conditional_status(self):
         d = self.data
         self.assertTrue(d["status"].startswith("условный"))
-        for code in ("calibrated:creep_pt", "calibrated:yield_c4", "raw_fixed_power:creep_pt", "raw_fixed_power:yield_c4"):
-            self.assertIn(code, d["l1v35_fails"])
+        # On the fixed geometry the only L1 v3.5 failure is PT1 creep (rule D), in all three forms.
+        self.assertEqual(d["l1v35_fails"], ["calibrated:creep_pt", "raw_fixed_T41:creep_pt", "raw_fixed_power:creep_pt"])
         # The resized raw geometry is a reference only; the combustor targets are not L1 v3.5 rules.
         self.assertFalse([c for c in d["l1v35_fails"] if c.startswith(("raw_resized:", "combustor"))])
         self.assertEqual(d["combustor_fails"], ["nox_gas", "dp"])
@@ -26,9 +26,13 @@ class ConditionalCandidateTest(unittest.TestCase):
         self.assertAlmostEqual(pt1["sigma_root_MPa"] / pt1["sigma_allow_25000h_MPa"], pt1["creep_ratio"], places=3)
         self.assertGreater(pt1["creep_ratio"], 1.04)
         self.assertLess(pt1["life_mean_h"], 25000)
+        # The stage-4 wheel is Ti64 (aluminium is the first stage only) and passes rule C: hub yield, burst, Ti64 temperature.
         wheel, = d["forms"]["calibrated"]["wheels"]
+        self.assertEqual((wheel["stage"], wheel["material"]), (4, "Ti64"))
+        self.assertTrue(all(x["ok"] for x in wheel["rules"]))
         yield_rule, = (x for x in wheel["rules"] if x["code"] == "yield_c4")
-        self.assertGreater(yield_rule["val"], yield_rule["lim"])
+        self.assertLess(yield_rule["val"], yield_rule["lim"])
+        self.assertIn("T_ti4", [x["code"] for x in wheel["rules"]])
         self.assertGreater(d["forms"]["calibrated"]["pt2_exit"]["q_over_p0"], 0.10)
         c = d["combustor"]
         self.assertGreater(c["NOx_ppmvd_15O2"], 30 * c["NOx_target_ppmvd"])
@@ -75,6 +79,19 @@ class ConditionalCandidateTest(unittest.TestCase):
             self.assertAlmostEqual(hot["T41_C"], 1054.2, places=6)
             self.assertLess(hot["P_el_MW"], 5.6698)
             self.assertLess(hot["eff_el_pct"], held["eff_el_pct"])
+
+    def test_wheel_alloy_per_stage(self):
+        # Wheel alloy per stage as funnel_l1 (funnel_space._stage_mat), FIXTURE concepts: aluminium only on the first stage,
+        # Ti64 after it; mat_last (gene cwlast) on the last stage unless the wheels are nickel.
+        al = dict(compressor=dict(mat="Al"))
+        self.assertEqual([chk.wheel_mat(al, k, 4) for k in range(4)], ["Al", "Ti64", "Ti64", "Ti64"])
+        self.assertEqual(chk.wheel_mat(dict(compressor=dict(mat="Al", mat_last="Ti6242")), 3, 4), "Ti6242")
+        self.assertEqual(chk.wheel_mat(dict(compressor=dict(mat="Ni", mat_last="Ti6242")), 3, 4), "Ni")
+        self.assertEqual(chk.wheel_mat(dict(compressor=dict(mat="Ti64", mat_last=None)), 3, 4), "Ti64")
+        # Every form rates the centrifugal stage 4 of this genome as Ti64, not the first stage's aluminium.
+        for form in self.data["forms"].values():
+            wheel, = form["wheels"]
+            self.assertEqual((wheel["stage"], wheel["material"]), (4, "Ti64"))
 
     def test_pt_blade_alloy_from_concept(self):
         # The PT blade alloy follows the concept's turbine make and material (FIXTURE concepts below), not a constant.

@@ -206,14 +206,19 @@ def draw(ref=REF):
         raise ValueError("gg_l1v35_check.json does not describe the conditional candidate")
     cal = check["forms"]["calibrated"]
     pt1 = cal["pt_blades"][0]
-    hub = next(r for w in cal["wheels"] for r in w["rules"] if r["code"].startswith("yield_c"))
+    fails = sorted(code.split(":", 1)[1] for code in check["l1v35_fails"] if code.startswith("calibrated:"))
+    if fails != ["creep_pt"]:
+        raise ValueError(f"The operator text names only creep_pt; calibrated L1 v3.5 failures are {fails}")
+    wheel, = cal["wheels"]
+    if not all(x["ok"] for x in wheel["rules"]):
+        raise ValueError("The operator text says the compressor wheel passes its rules")
     comb = check["combustor"]
     low = check["exhaust_head"]["fixed_geometry"]["calibrated"]["power_held"]
     doc.rect(42,424,758,106,"#E6EFEB")
     doc.text(55,443,f"Вариант {fixed['id']} условный: не проходит L1 v3.5 на зафиксированной геометрии",12,"Bold",INK)
     doc.para(55,462,f"Лопатка PT1: напряжение у корня на {num((pt1['creep_ratio']-1)*100)} % выше допустимого, "
-             f"средний ресурс {num(pt1['life_mean_h'],0)} ч при цели 25 000 ч; ступица алюминиевого колеса компрессора "
-             f"{num(hub['val'],3)} при пределе {num(hub['lim'],3)} (предварительно). Отдельно от L1 v3.5 — цели камеры: "
+             f"средний ресурс {num(pt1['life_mean_h'],0)} ч при цели 25 000 ч; колесо компрессора (ступень {wheel['stage']}, "
+             f"{wheel['material']}) правила L1 v3.5 проходит. Отдельно от L1 v3.5 — цели камеры: "
              f"NOₓ {num(comb['NOx_ppmvd_15O2'])} ppmvd при 15% O₂ и цели {num(comb['NOx_target_ppmvd'],0)} ppmvd, смесителям нужно "
              f"{num(comb['dp_required_kPa'])} кПа при доступных {num(comb['dp_available_kPa'])} кПа. "
              f"КПД {num(fixed['local_section_match']['calibrated_design']['eff_el_pct'],2)} % "

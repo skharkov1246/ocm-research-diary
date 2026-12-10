@@ -5,11 +5,8 @@
   "status": "условный: не проходит правила L1 v3.5; камера сгорания не достигает своих целей",
   "l1v35_fails": [
     "calibrated:creep_pt",
-    "calibrated:yield_c4",
     "raw_fixed_T41:creep_pt",
-    "raw_fixed_T41:yield_c4",
-    "raw_fixed_power:creep_pt",
-    "raw_fixed_power:yield_c4"
+    "raw_fixed_power:creep_pt"
   ],
   "combustor_fails": [
     "nox_gas",
@@ -70,28 +67,42 @@
       "wheels": [
         {
           "stage": 4,
-          "material": "Al",
+          "material": "Ti64",
           "U2_m_s": 385.8,
           "D2_m": 0.4321,
           "rules": [
             {
+              "code": "burst_c4",
+              "ok": true,
+              "val": 1.8865,
+              "lim": 1.0,
+              "soft": false
+            },
+            {
+              "code": "T_ti4",
+              "ok": true,
+              "val": 187.042,
+              "lim": 427.0,
+              "soft": false
+            },
+            {
               "code": "yield_c4",
-              "ok": false,
-              "val": 0.8659,
+              "ok": true,
+              "val": 0.4948,
               "lim": 0.8381,
               "soft": false
             },
             {
               "code": "te_c4",
               "ok": true,
-              "val": 95.7641,
-              "lim": 265.549,
+              "val": 151.512,
+              "lim": 654.589,
               "soft": false
             },
             {
               "code": "blade_mid_c4",
               "ok": true,
-              "val": 0.4594,
+              "val": 0.2949,
               "lim": 1.0,
               "soft": true
             }
@@ -165,28 +176,42 @@
       "wheels": [
         {
           "stage": 4,
-          "material": "Al",
+          "material": "Ti64",
           "U2_m_s": 384.5,
           "D2_m": 0.4321,
           "rules": [
             {
+              "code": "burst_c4",
+              "ok": true,
+              "val": 1.8938,
+              "lim": 1.0,
+              "soft": false
+            },
+            {
+              "code": "T_ti4",
+              "ok": true,
+              "val": 185.977,
+              "lim": 427.0,
+              "soft": false
+            },
+            {
               "code": "yield_c4",
-              "ok": false,
-              "val": 0.8599,
+              "ok": true,
+              "val": 0.4914,
               "lim": 0.8381,
               "soft": false
             },
             {
               "code": "te_c4",
               "ok": true,
-              "val": 95.1275,
-              "lim": 266.828,
+              "val": 150.505,
+              "lim": 655.688,
               "soft": false
             },
             {
               "code": "blade_mid_c4",
               "ok": true,
-              "val": 0.4542,
+              "val": 0.2924,
               "lim": 1.0,
               "soft": true
             }
@@ -260,28 +285,42 @@
       "wheels": [
         {
           "stage": 4,
-          "material": "Al",
+          "material": "Ti64",
           "U2_m_s": 386.0,
           "D2_m": 0.4321,
           "rules": [
             {
+              "code": "burst_c4",
+              "ok": true,
+              "val": 1.8855,
+              "lim": 1.0,
+              "soft": false
+            },
+            {
+              "code": "T_ti4",
+              "ok": true,
+              "val": 187.177,
+              "lim": 427.0,
+              "soft": false
+            },
+            {
               "code": "yield_c4",
-              "ok": false,
-              "val": 0.8668,
+              "ok": true,
+              "val": 0.4953,
               "lim": 0.8381,
               "soft": false
             },
             {
               "code": "te_c4",
               "ok": true,
-              "val": 95.8553,
-              "lim": 265.387,
+              "val": 151.657,
+              "lim": 654.449,
               "soft": false
             },
             {
               "code": "blade_mid_c4",
               "ok": true,
-              "val": 0.4602,
+              "val": 0.2952,
               "lim": 1.0,
               "soft": true
             }
@@ -348,28 +387,42 @@
       "wheels": [
         {
           "stage": 4,
-          "material": "Al",
+          "material": "Ti64",
           "U2_m_s": 385.8,
           "D2_m": 0.4289,
           "rules": [
             {
+              "code": "burst_c4",
+              "ok": true,
+              "val": 1.8866,
+              "lim": 1.0,
+              "soft": false
+            },
+            {
+              "code": "T_ti4",
+              "ok": true,
+              "val": 187.039,
+              "lim": 427.0,
+              "soft": false
+            },
+            {
               "code": "yield_c4",
-              "ok": false,
-              "val": 0.8659,
+              "ok": true,
+              "val": 0.4948,
               "lim": 0.8381,
               "soft": false
             },
             {
               "code": "te_c4",
               "ok": true,
-              "val": 95.7696,
-              "lim": 265.554,
+              "val": 151.521,
+              "lim": 654.592,
               "soft": false
             },
             {
               "code": "blade_mid_c4",
               "ok": true,
-              "val": 0.4595,
+              "val": 0.2949,
               "lim": 1.0,
               "soft": true
             }

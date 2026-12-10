@@ -3,7 +3,8 @@
 python routes/gtu/market/gg_l1v35_check.py > /tmp/gg_l1v35_check.json
 
 Read-only use of the funnel rules (strength_l1_3d: rule D for PT blades, rule C for compressor wheels; funnel_l1 rule
-switches) and of the project process model (exh_alt_eff, loss fraction f = 0.8). Everything is an estimate of the
+switches; the wheel alloy per stage as funnel_space._stage_mat) and of the project process model (exh_alt_eff, loss
+fraction f = 0.8). Everything is an estimate of the
 one-dimensional models; no CalculiX, SU2 or Cantera network is run here. Combustor numbers are read from gg_combustor.json
 and the NOx target from routes/gtu/combustor/targets.json; they are separate targets, not L1 v3.5 rules.
 
@@ -27,6 +28,7 @@ import gg_offdesign_backpressure as fixed
 import strength_l1_3d as S3
 import make_model as MK
 import funnel_l1 as L1
+import funnel_space as FS
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "gg_match_margin.json"
@@ -60,6 +62,16 @@ def rule(x):
 def pt_alloy(C):
     """PT blade alloy and density from the decoded concept, as funnel_l1 (S3.pt_blade_alloy of turbine make and material)."""
     return S3.pt_blade_alloy(C["turbine"]["make"], C["turbine"]["mat"])
+
+
+def wheel_mat(C, k, n):
+    """Compressor wheel alloy of stage k of n, as funnel_l1 takes it (funnel_space._stage_mat of the funnel concept that
+    process/blocks/concept.to_funnel builds): aluminium only on the first stage, Ti64 after it; the last stage from mat_last
+    (gene cwlast) unless the wheels are nickel. The concept's compressor material is the first stage's."""
+    c = dict(mat_cw=C["compressor"]["mat"])
+    if C["compressor"].get("mat_last"):
+        c["mat_cw_last"] = C["compressor"]["mat_last"]
+    return FS._stage_mat(c, k, n)
 
 
 def exit_head(b, stage, gas=None):
@@ -117,8 +129,9 @@ def operating_point(model, mode):
     return row, chains[-1], impeller[-1]
 
 
-def strength(C, calib, rows, k_cc, wheel):
-    """Rule D (PT blades), the cooled GG blade and rule C (compressor wheel) on given stage rows and wheel state."""
+def strength(C, calib, rows, k_cc, wheel, wheel_alloy):
+    """Rule D (PT blades), the cooled GG blade and rule C (compressor wheel of stage k_cc, alloy wheel_alloy of that stage) on
+    given stage rows and wheel state."""
     alloy, rho = pt_alloy(C)
     gg_alloy = C["turbine"].get("mat") or "K418"
     gg_rho = MK.MAT.get(gg_alloy, {}).get("rho", 8000.0)
@@ -129,10 +142,10 @@ def strength(C, calib, rows, k_cc, wheel):
     if wheel:
         solid = C["build"]["rotor_join"] in ("заодно", "сварка")
         dbl = bool(wheel["dbl"]) if wheel.get("dbl") is not None else None
-        _, rules = S3.wheel_rules(k_cc, C["compressor"]["mat"], C["turbine"]["mat"], wheel["U2"], wheel["D2"], wheel["b2"],
+        _, rules = S3.wheel_rules(k_cc, wheel_alloy, C["turbine"]["mat"], wheel["U2"], wheel["D2"], wheel["b2"],
                                   wheel["beta2b_deg"], wheel["T01"] - 273.15, wheel["T02"] - 273.15, solid, calib,
                                   rule=L1._rule, t_ti_max=L1.T_TI_MAX, double_sided=dbl)
-        wheels.append(dict(stage=k_cc + 1, material=C["compressor"]["mat"], U2_m_s=r(wheel["U2"], 1), D2_m=r(wheel["D2"]),
+        wheels.append(dict(stage=k_cc + 1, material=wheel_alloy, U2_m_s=r(wheel["U2"], 1), D2_m=r(wheel["D2"]),
                            rules=[dict(rule(x), soft=bool(x.get("soft"))) for x in rules]))
     return dict(pt_blades=[blade(q) for q in per], pt_rules=[rule(x) for x in pt_rules],
                 gg_blade=dict(blade(gg[0]), alloy=gg_alloy), wheels=wheels)
@@ -166,6 +179,10 @@ def calculate():
     with match.alt.model.recup_lane._state():
         b = match.capture(seed)
         C = b["C"]
+        # Wheel alloys per stage: the captured geometry (funnel_space._stage_mats) and the rule of funnel_l1 must agree.
+        mats = [s["mat"] for s in b["geom"]["stages"]]
+        if mats != [wheel_mat(C, k, len(mats)) for k in range(len(mats))]:
+            raise ValueError("Captured wheel alloys differ from funnel_space._stage_mat")
         for form in FORMS:
             point = match.solve(b, form, resize=True)
             res = match.result(b, point, form, resize=True, detail=True)
@@ -173,7 +190,7 @@ def calculate():
             (k_cc, cc), = ((k, cc) for k, cc in enumerate(point["ccs"]) if cc)
             name = "raw_resized" if form == "raw" else form
             out[name] = dict(geometry=GEOMETRY[name], eff_el_pct=r(res["eff_el"]), stage_reading="continuity_stages",
-                             **strength(C, calib, stages, k_cc, cc), pt2_exit=exit_head(b, stages[-1]))
+                             **strength(C, calib, stages, k_cc, cc, mats[k_cc]), pt2_exit=exit_head(b, stages[-1]))
             if form == "calibrated":
                 rows, cal_cc, cal_k, cal_n = stages, cc, k_cc, point["n"]
         # The calibrated matched geometry is the fixed annulus: same speeds, the same stage states from the design chain,
@@ -209,7 +226,7 @@ def calculate():
                              operating_point=dict(P_el_MW=r(row["P_el_MW"]), T41_C=r(row["T41_C"], 2), gg_rpm=r(n_gg, 1),
                                                   pt_rpm=r(row["pt_rpm"], 1), air_kg_s=r(air)),
                              stage_reading="fixed annulus rows (calibrated continuity_stages) + ml.ax_turbine states",
-                             **strength(C, calib, fixed_rows, cal_k, wheel),
+                             **strength(C, calib, fixed_rows, cal_k, wheel, mats[cal_k]),
                              pt2_exit=exit_head(b, dict(states[-1], Cx=cx), gas=pt["b"]))
             if name == "raw_fixed_power":
                 raw_chain = ch

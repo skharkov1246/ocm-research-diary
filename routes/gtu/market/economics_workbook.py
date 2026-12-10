@@ -336,11 +336,14 @@ def build(path):
         if "steam_basis" in fixed or (sketch["id"], sketch["sha256"]) != (fixed["id"], fixed["sha256"]):
             raise ValueError("Рабочие точки и эскиз габарита относятся к разным двигателям или к другому пару")
         models = fixed["local_section_match"]
+        check = json.loads(Path(__file__).with_name("gg_l1v35_check.json").read_text())
+        if check["id"] != fixed["id"] or {c.split(":", 1)[1] for c in check["l1v35_fails"]} != {"creep_pt"}:
+            raise ValueError("Пояснение называет из правил L1 v3.5 только ползучесть PT1, а gg_l1v35_check.json — другое")
         banner(steam, end+2, 9, f'Доработанный КВ-3  /  {fixed["id"]}  /  условный', band)
         steam.write_url("J4", f"internal:'Спрос на пар'!A{end+2}", link, "Новый вариант ↓")
         steam.merge_range(f"A{end+3}:J{end+3}",
                           "Одна зафиксированная геометрия, две модели потерь, 5,67 МВт на клеммах. Вариант условный: не проходит "
-                          "правила L1 v3.5 (ползучесть PT1, текучесть ступицы колеса), камера сгорания не подтверждена.", note)
+                          "правило L1 v3.5 по ползучести лопатки PT1, камера сгорания не подтверждена.", note)
         steam.set_row(end+2, 33)
         headings(steam, end+4, ["Модель потерь"] + steam_headers[1:])
         for i, (model, label_text) in enumerate((("raw_fixed_power", "Исходные потери"),
