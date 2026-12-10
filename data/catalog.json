@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1155,
-    "total_bytes": 232812139,
+    "datasets": 1157,
+    "total_bytes": 235002388,
     "results_files": 244,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 833,
+      "не определён": 835,
       "прочее": 25
     }
   },
@@ -19825,6 +19825,81 @@
       "last_change": "2026-12-03",
       "last_author": "Claude",
       "last_commit": "e119e67"
+    },
+    {
+      "path": "routes/gtu/funnel/l0_aws_v3d/funnel_l0_results_KV-3_n200000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 653346,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "status",
+        "kv",
+        "target",
+        "n",
+        "seed",
+        "shards",
+        "inputs",
+        "calib_ns",
+        "merge_checks",
+        "timing",
+        "weights",
+        "normalization",
+        "summary",
+        "top",
+        "pareto",
+        "sensitivity",
+        "niches",
+        "case_axis",
+        "trl_multiplier",
+        "selection",
+        "convergence"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "03d840e"
+    },
+    {
+      "path": "routes/gtu/funnel/l0_aws_v3d/funnel_l0_select_KV-3_n200000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1536903,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "kv",
+        "n",
+        "seed",
+        "fingerprint",
+        "code_sha",
+        "weights",
+        "params",
+        "how_to_rebuild",
+        "summary",
+        "selected"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "03d840e"
     },
     {
       "path": "routes/gtu/funnel/l0_v3_probe/funnel_l0_results_KV-1_n300.json",
