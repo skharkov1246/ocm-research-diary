@@ -178,6 +178,7 @@ def test_medium_compare_shared_points():
     d = R.medium_compare(c, _med(_scaled(m=1.005)))
     assert d["decision"] == "confirmed" and [x["label"] for x in d["shared_points"]] == ["p090", "p100", "p105", "p110"]
     assert d["pr_tol"] == pytest.approx(pr_tol) and d["flow_change_relined"] == pytest.approx(0.005, abs=1e-9)
+    assert c["relined"]["pr_tol_medium"] == pytest.approx(pr_tol)          # тот же допуск записан в итоге coarse
     assert d["operating_point_medium"]["m_wheel"] == pytest.approx(c["relined"]["m_wheel"] * 1.005)
     assert R.medium_compare(c, _med(_scaled(m=0.9905)))["decision"] == "confirmed"
     assert R.medium_compare(c, _med(_scaled(m=0.9895)))["decision"] == "reline_to_medium"
@@ -339,6 +340,9 @@ def test_r01_relined(doc):
     sp = rl["interp_spread"]
     assert round(sp["quadratic"]["p100/p110/p112"], 2) == 24.85 and round(sp["quadratic"]["p090/p100/p110"], 2) == 24.75
     assert round(sp["dm_dpr_abs_max"], 2) == 2.68
+    # допуск π правила medium у r01: 0,01 x ṁ перепривязки / (π 1D x 2,68) ≈ 2,24 % (оценка)
+    assert rl["pr_tol_medium"] == pytest.approx(0.01 * rl["m_wheel"] / (4.12012 * sp["dm_dpr_abs_max"]), rel=1e-12)
+    assert round(rl["pr_tol_medium"] * 100, 2) == 2.24
 
 
 def test_r25_not_reached(doc):

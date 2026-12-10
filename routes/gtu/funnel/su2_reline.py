@@ -250,6 +250,13 @@ def interp_spread(rl: dict, branch: list) -> dict:
             "basis": "оценка: хорда против парабол через соседнюю точку ветви; наклоны — по точкам ветви"}
 
 
+def pr_tol(rl: dict, flow_tol: float) -> float | None:
+    """Допуск π правила medium: сдвиг π, который при наибольшем |dṁ/dπ| ветви у перепривязанной точки сдвигает ṁ при π 1D
+    на flow_tol: flow_tol x ṁ / (π x |dṁ/dπ|) — оценка."""
+    s = (rl.get("interp_spread") or {}).get("dm_dpr_abs_max")
+    return flow_tol * rl["m_wheel"] / (rl["pr_tt"] * s) if _fin(s) and s > 0 else None
+
+
 def surge_lb(ls: dict, pr_d: float, m_d: float) -> float | None:
     """l3_line.line_summary: surge_margin_lower_bound = (π_ls/ṁ_ls) / (π_d/ṁ_d) − 1."""
     if not all(_fin(x) for x in (ls.get("pr_tt"), ls.get("m_wheel"), pr_d, m_d)) or ls["m_wheel"] <= 0 or m_d <= 0:
@@ -309,6 +316,7 @@ def analyze_wheel(st: dict, points: list, collapse_frac: float = COLLAPSE_FRAC, 
     if rl:
         rl["dev_from_1d_pct"] = (rl["m_wheel"] / m1d - 1.0) * 100.0
         rl["interp_spread"] = interp_spread(rl, branch)
+        rl["pr_tol_medium"] = pr_tol(rl, MEDIUM_RULE["flow_tol"])
     out["relined"] = rl
     out["relined_missing"] = (None if rl else
                               "π 1D не достигнута здоровой точкой" if not out["design_pr_reached"] else
@@ -455,11 +463,11 @@ def medium_compare(coarse: dict, medium: dict, rule: dict | None = None) -> dict
                     why="π 1D на ветви medium до срыва достигнута, но снизу не охвачена здоровой точкой: досчитать точку левее")
     rows = _shared(coarse, medium)
     s = (rc.get("interp_spread") or {}).get("dm_dpr_abs_max")
-    pr_tol = g["flow_tol"] * rc["m_wheel"] / (rc["pr_tt"] * s) if _fin(s) and s > 0 else None
+    tol = pr_tol(rc, g["flow_tol"])
     ok_m = all(abs(x["dm"]) <= g["flow_tol"] for x in rows)
-    ok_pr = pr_tol is not None and all(abs(x["dpr"]) <= pr_tol for x in rows)
+    ok_pr = tol is not None and all(abs(x["dpr"]) <= tol for x in rows)
     enough = len(rows) >= g["min_shared"]
-    out = dict(edge, shared_points=rows, flow_tol=g["flow_tol"], pr_tol=pr_tol, dm_dpr_abs_max_coarse=s,
+    out = dict(edge, shared_points=rows, flow_tol=g["flow_tol"], pr_tol=tol, dm_dpr_abs_max_coarse=s,
                shared_ok={"enough": enough, "flow": ok_m, "pr": ok_pr},
                operating_point_medium={k: rm.get(k) for k in ("m_wheel", "pr_tt", "eta_tt", "pfrac", "p_out_Pa",
                                                                "between", "basis")},
