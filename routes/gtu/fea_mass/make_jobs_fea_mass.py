@@ -535,7 +535,9 @@ def part_pred(tm, kind, nodes, nd, n_static, n_freq, split, fine=False, threads=
     mesh = c["mesh"] * n
     static = c["static"] * np_ * n_static / 3.0 if not fine else c["pre"] * np_     # fine: статика одной доли
     units, longest, conc = _units(n_frac=n_freq, nd=nd, split=split)
-    if units == 1:
+    if not n_freq:                                       # только статика (fea_mass run --freq-fracs none): частот нет
+        freq_wall = freq_cpu = 0.0
+    elif units == 1:
         freq_wall = (c["static"] * np_ * INC_FREQ_PRE / INC_STATIC if not fine else c["pre"] * np_) + c["eig"] * np_ * nd * n_freq
         freq_cpu = freq_wall
     else:
@@ -566,7 +568,8 @@ def shard_times(census, cases, shards, tm, opts, conv_every, split, conv_split, 
                                  cpu_min=round(x["cpu_min"], 1), mem_gib=round(x["mem_gib"], 2), units=x["units"], conc=x["conc"]))
                 if conv_every and r % conv_every == 0:
                     ndc = p["nd"] if opts.get("conv_nd_max") is None else min(p["nd"], int(opts["conv_nd_max"]) + 1)
-                    y = part_pred(tm, p["kind"], p["nodes"], ndc, 1, 1, conv_split, fine=True, threads=threads, thr=thr)
+                    y = part_pred(tm, p["kind"], p["nodes"], ndc, 1, 1 if opts["freq_fracs"] else 0, conv_split, fine=True,
+                                  threads=threads, thr=thr)
                     rows.append(dict(key=c.get("key"), id=p["id"], mode="conv", nodes=y["nodes"], nd=ndc, min=round(y["wall_min"], 1),
                                      cpu_min=round(y["cpu_min"], 1), mem_gib=round(y["mem_gib"], 2), units=y["units"], conc=y["conc"]))
         slow = max(rows, key=lambda x: x["min"]) if rows else None
@@ -581,8 +584,9 @@ def choose_splits(census, cases, shards, tm, opts, conv_every, thr=None):
     наименьший срок самой долгой части, при равенстве - меньше вызовов ccx (меньше повторов преднагружения), затем меньше потоков.
     Возврат: (K, Kc, T, части, перебор)"""
     tried, best = [], None
-    for K in SPLITS_MAIN:
-        for Kc in SPLITS_CONV:
+    stat = not opts["freq_fracs"]                         # только статика: отрезков частот нет - K = Kc = 1
+    for K in ((1,) if stat else SPLITS_MAIN):
+        for Kc in ((1,) if stat else SPLITS_CONV):
             for T in sorted(thr or {1: None}, reverse=True):
                 st = shard_times(census, cases, shards, tm, opts, conv_every, K, Kc, T, thr)
                 mem = max(s["mem_peak_gib"] for s in st)
@@ -674,7 +678,9 @@ def missing_block(cases, src):
 
 
 # --------------------------------------------------------------------------- сборка
-def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
+def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_only=False):
+    """файл задач по файлу случаев, переписи и замеру. static_only - только статика (fea_mass run --freq-fracs none, и у сетки
+    сходимости; серия l3_lame): частот в задачах и в смете нет"""
     nm = paths or names(cases_path)
     doc, cases = F.load_cases(cases_path)
     cen = json.load(open(nm["census"], encoding="utf-8"))
@@ -700,7 +706,9 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
     tm["cpu_k"] = cpu_model(nm.get("cpu"))
     if set(tm["kinds"]) != {"wheel", "axial"} or any(not c["pre"] or not c["rss"] for c in tm["kinds"].values()):
         raise SystemExit(f"в пробе и замере нет деталей обоих видов с данными (есть {sorted(tm['kinds'])}, замер {sorted(cm)})")
-    opts = dict(F.DEFAULTS, level=level, conv_every=conv_every, conv_nd_max=CONV_ND_MAX if conv_every else None)
+    opts = dict(F.DEFAULTS, level=level, conv_every=conv_every, conv_nd_max=CONV_ND_MAX if conv_every and not static_only else None)
+    if static_only:
+        opts["freq_fracs"] = []
     thr = thread_model(nm.get("threads"))
     K, Kc, T, st, tried = choose_splits(cen, cases, shards, tm, opts, conv_every, thr)
     wall = max(s["wall_min"] for s in st)
@@ -711,7 +719,8 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
     # повтор ccx после «too many cutbacks» (ccx3d.run_ccx_retry) - в тот же тайм-аут
     mesh_max = (max(tm["kinds"][p["kind"]]["mesh"] * p["nodes"] * tm["kinds"][p["kind"]]["fine_k"] for p in cen["parts"]) * TIME_K / 60.0
                 / tm["cpu_k"])
-    timeout_s = int(60 * max(10.0, (max_min - UPLOAD_MIN - SETUP_MIN - 5 - mesh_max) / 2.0))
+    # только статика (static_only): вызов ccx у детали один - тайм-аут на весь остаток срока
+    timeout_s = int(60 * max(10.0, (max_min - UPLOAD_MIN - SETUP_MIN - 5 - mesh_max) / (1.0 if static_only else 2.0)))
     waves = [dict(shard=s["shard"], **r) for s in st for r in s["rows"] if r["units"] > r["conc"]]
     budget = max_min - SETUP_MIN - UPLOAD_MIN - 10
     at_risk = [dict(shard=s["shard"], **r) for s in st for r in s["rows"] if r["min"] * TIME_K > budget]
@@ -729,7 +738,8 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
                "set +e\n"
                f"/opt/venv/bin/python {REL}/fea_mass.py run --cases {rel_cases} --shards {shards} --shard {k} --workers \"$NPROC\" "
                f"--level {level} --conv-every {conv_every} "
-               + (f"--conv-nd-max {CONV_ND_MAX} " if conv_every else "") +
+               + (f"--conv-nd-max {CONV_ND_MAX} " if conv_every and not static_only else "")
+               + ("--freq-fracs none " if static_only else "") +
                f"--freq-split {K} --conv-freq-split {Kc} --timeout {timeout_s} --tag {tag} "
                "--out \"$GTU_OUT\" > \"$GTU_OUT/run.out\" 2>&1\n"
                "rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc")
@@ -779,7 +789,8 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
                       f"input.mesh_code_check.calib; код fea_mass замера - {cal.get('code_sha')}; время деталей - по узлам переписи "
                       f"{_rel(nm['census'])} - оценка)")
                    + ("" if has_probe else
-                   f"; статика 3 долей = {STATIC3_K:g} × одна доля, частоты - ND 1 замера × число ND и долей - оценка до счёта на AWS")),
+                   f"; статика 3 долей = {STATIC3_K:g} × одна доля, частоты - ND 1 замера × число ND и долей - оценка до счёта на AWS")
+                   + ("; только статика (--freq-fracs none): частот нет ни у основной сетки, ни у сетки сходимости" if static_only else "")),
             node_exp=round(tm["p"], 3), mem_exp=round(tm["pm"], 3), calib=cm, cpu_k=tm["cpu_k"],
             cpu_basis=_rel(nm["cpu"]) if os.path.isfile(nm.get("cpu") or "") else "замера нет: время машины задачи = локальному",
             coef_by_kind={kd: dict(static3_s_per_nodep=c["static"], eig_s_per_nodep_nd_frac=c["eig"], pre_s_per_nodep=c["pre"],
@@ -796,7 +807,7 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
                   "в начале части - ccx_start, долгие - колёса), настенное время ≈ процессорному самого долгого отрезка; перенос по "
                   "узлам и ND - оценка; пик памяти - все отрезки всех деталей части разом (оценка сверху)")),
         merge=merge,
-        launch=dict(command=(f"python3 routes/gtu/platform/aws/runner.py run {REL}/{os.path.basename(out)} --branch {BRANCH} --live "
+        launch=dict(command=(f"python3 routes/gtu/platform/aws/runner.py run {_rel(out)} --branch {BRANCH} --live "     # файл задач в подпапке (l3_lame) - его путь
                              f"--regions {','.join(REGIONS)} --extra-fallback {','.join(EXTRA_FALLBACK)} --retries {RETRIES}"),
                     note=("eu-north-1 - D30 (наименьшие потери спота), us-east-1 - соседние мощности (квота eu-north-1 - 7 машин); "
                           "c6a.16xlarge не запасной: в команде свой срок (--timeout) при wd_k 2")),
@@ -807,7 +818,8 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None):
                    probe=dict(ok=probe_ok, check=("локальная проба: все детали со статусом ok, слияние прошло (merge_checks)" if has_probe else
                                                   "пробы нет: время - замер сеток × TIME_K; деталь сверх тайм-аута пишется «ошибкой» с "
                                                   "причиной, пакет не теряется; итог пакета - замер для следующих отборов")),
-                   census=dict(ok=not cen.get("n_errors"), n_parts=cen["n_parts"], check="сетки всех деталей построены (перепись)"),
+                   census=(dict(ok=None, n_parts=cen["n_parts"], check=cen["derived"]["note"]) if cen.get("derived") else
+                           dict(ok=not cen.get("n_errors"), n_parts=cen["n_parts"], check="сетки всех деталей построены (перепись)")),
                    memory=dict(ok=max(s["mem_peak_gib"] for s in st) <= MEM_FRAC * MEM_GIB, check=f"пик памяти части <= {MEM_FRAC:g} × "
                                                                                                   f"{MEM_GIB} ГиБ (оценка сверху)"),
                    plan=dict(ok=None, check="runner.py plan - код 0 (plan_check)")))
@@ -880,6 +892,7 @@ def main(argv=None):
     ap.add_argument("--level", default=LEVEL)
     ap.add_argument("--out", default=None, help="по умолчанию - jobs_fea_mass<sfx>.json рядом с файлом случаев")
     ap.add_argument("--no-plan", action="store_true")
+    ap.add_argument("--static-only", action="store_true", help="только статика (fea_mass run --freq-fracs none, и у сетки сходимости)")
     ap.add_argument("--calib-from", default=None,
                     help="замер сеток другого отбора (тот же код сетки и входа ccx - mesh_code_sha, те же виды деталей: колесо и осевая "
                          "ступень) вместо своего; время деталей - по узлам переписи этого отбора")
@@ -890,7 +903,7 @@ def main(argv=None):
     out = a.out or nm["out"]
     _, cases = F.load_cases(a.cases)
     shards = a.shards or len(cases)
-    doc = build(a.cases, shards, out, a.conv_every, a.level, nm)
+    doc = build(a.cases, shards, out, a.conv_every, a.level, nm, static_only=a.static_only)
     write(doc, out, plan=not a.no_plan)
     e, t = doc["estimate"], doc["time_model"]
     print(f"{_rel(out)}: задач {len(doc['jobs'])}, K {t['freq_split']}, Kc {t['conv_freq_split']}, потоков ccx {t['ccx_threads']}, сторож {t['max_min']} мин (прогноз самой "

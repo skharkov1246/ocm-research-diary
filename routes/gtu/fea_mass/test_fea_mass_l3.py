@@ -1094,7 +1094,15 @@ def test_mesh_code_check_records(tmp_path):
         with pytest.raises(SystemExit):
             MJ.mesh_code_check(old, cen_path, JOBS, "FIXTURE")
         pytest.skip(f"запасной путь по истории git не проверить ({leg['error']}): отказ проверен, приём - нет")
-    assert leg["mesh_code_sha"] == now and cen.get("mesh_code_sha") in (None, now)         # аттестация = запасной путь
+    if leg["mesh_code_sha"] != now:
+        # код сетки менялся после переписи (10.12.2026: n_cool parts3d, масштаб отверстия geom3d): запасной путь даёт код переписи,
+        # он записан в основании; запись переаттестована текущим отпечатком (lame_series.py attest, тождество - l3_lame/
+        # fea3d_identity_l3_lame.json), а без аттестации - отказ
+        assert cen.get("mesh_code_sha") == now and leg["mesh_code_sha"] in cen["mesh_code_basis"], cen_path
+        with pytest.raises(SystemExit):
+            MJ.mesh_code_check(old, cen_path, JOBS, "FIXTURE")
+        return
+    assert cen.get("mesh_code_sha") in (None, now)                                       # аттестация = запасной путь
     r = MJ.mesh_code_check(old, cen_path, JOBS, "FIXTURE")
     j_commit = json.loads(_git("show", f"{leg['commit']}:{os.path.relpath(JOBS, REPO)}"))
     assert r["mesh_code_sha"] == now and r["code_sha"] == old["code_sha"] == j_commit["input"]["code_sha_fea_mass"]

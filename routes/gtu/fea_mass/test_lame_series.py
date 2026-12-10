@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Серия l3_lame (3D-проверка поправки Ламе): масштаб технологического отверстия цельных колёс компрессора и режим «только статика».
+
+Проверки:
+1. без поля core_bore_scale или с s = 1 детали всех случаев v3.3 и v3.4 - те же, что без поля (тот же путь кода, в geom поля нет);
+   поле температур и исключение пика у сетки без r_bore_ref - как прежде;
+2. s < 1 уменьшает только отверстие цельного колеса компрессора (bore = core): колёса под стяжку, радиальная турбина, сплошные
+   диски осевых ступеней (тоже bore = core) не меняются; s вне [core_bore_scale_min, 1) и колесо под стяжку - отказ; only_parts;
+3. геометрия (до объёмной сетки - перехват geom3d._mesh_volume): s = 1 - те же входы сетки, что без поля; s = 0,5 - отверстие
+   s·r_отв, правило размеров вне r < r_отв(s = 1) то же, внутри - не больше дуги сектора;
+4. поле температур и исключение пика при s < 1 - от отверстия s = 1 (r_bore_ref);
+5. fea_mass run --freq-fracs none - без частот у основной сетки и у сетки сходимости; смета make_jobs без частот (K = Kc = 1);
+6. серия: файл случаев воспроизводится lame_series.prepare (s = 1 - тот же вход, что у источника, часть r % 4 - одно колесо);
+   перепись, файл задач и проверка тождества кода (если собраны) - согласованы, одна волна, смета в рамке.
+Числа FIXTURE - придуманные (правило 18). ccx не вызывается; объёмная сетка не строится. Запуск: python3 -m pytest -q test_lame_series.py
+"""
+import copy
+import json
+import os
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import fea_mass as F                 # noqa: E402
+import geom3d as G                   # noqa: E402
+import parts3d as P                  # noqa: E402
+import make_jobs_fea_mass as MJ      # noqa: E402
+import lame_series as LS             # noqa: E402
+
+CASES33 = os.path.join(HERE, "fea3d_cases_l3_v33.json")
+CASES34 = os.path.join(HERE, "fea3d_cases_l3_v34_choke.json")
+
+
+def _cases(path):
+    return json.load(open(path, encoding="utf-8"))["cases"]
+
+
+def _case(path, key):
+    return copy.deepcopy(next(c for c in _cases(path) if c["key"] == key))
+
+
+# --------------------------------------------------------------------------- 1. путь по умолчанию
+@pytest.mark.parametrize("path", [CASES33, CASES34])
+def test_default_path_same_parts(path):
+    for c in _cases(path):
+        p0, q0 = F.case_parts(c)
+        p1, q1 = F.case_parts(dict(c, core_bore_scale=1.0))
+        assert p0 == p1 and q0 == q1, c["key"]
+        assert all("core_bore_scale" not in p["geom"] for p in p0)
+
+
+def test_core_bore_scale_rule():
+    assert G.core_bore_scale({}) == 1.0 and G.core_bore_scale(dict(bore="core", core_bore_scale=1.0)) == 1.0
+    assert G.core_bore_scale(dict(bore="core", core_bore_scale=0.5)) == 0.5
+    assert G.core_bore_scale(dict(bore="core", core_bore_scale=G.A["core_bore_scale_min"])) == G.A["core_bore_scale_min"]
+    for bad in (0.1, 1.5, G.A["core_bore_scale_min"] * 0.99):                        # FIXTURE: вне допустимого
+        with pytest.raises(ValueError):
+            G.core_bore_scale(dict(bore="core", core_bore_scale=bad))
+    with pytest.raises(ValueError):                                                  # колесо под стяжку: отверстие конструктивное
+        G.core_bore_scale(dict(bore="tie", core_bore_scale=0.5))
+    assert G.core_bore_scale(dict(bore="tie")) == 1.0
+
+
+# --------------------------------------------------------------------------- 2. что масштабируется
+def test_scale_only_solid_compressor_wheels():
+    c = _case(CASES33, "r04_j3")                                                     # rotor_join «сварка»: колёса цельные
+    p0, q0 = F.case_parts(c)
+    p1, q1 = F.case_parts(dict(c, core_bore_scale=0.5))
+    assert q0 == q1 and [p["id"] for p in p0] == [p["id"] for p in p1]
+    n = 0
+    for a, b in zip(p0, p1):
+        if a["kind"] == "wheel" and a["role"] == "comp" and a["geom"].get("bore") == "core":
+            assert b["geom"] == dict(a["geom"], core_bore_scale=0.5) and {k: v for k, v in b.items() if k != "geom"} == \
+                {k: v for k, v in a.items() if k != "geom"}
+            n += 1
+        else:
+            assert a == b, a["id"]                                                   # осевые ступени (сплошной диск bore = core)
+    assert n == 2 and any(p["kind"] == "axial" and p["geom"].get("bore") == "core" for p in p0)
+
+
+def test_tie_wheels_untouched():
+    c = _case(CASES33, "r01_j131")                                                   # «сборный»: колёса под стяжку
+    assert all(p["geom"].get("bore") != "core" for p in F.case_parts(c)[0] if p["kind"] == "wheel")
+    with pytest.raises(ValueError, match="нет цельного колеса компрессора"):
+        F.case_parts(dict(c, core_bore_scale=0.5))
+    assert F.case_parts(dict(c, core_bore_scale=1.0)) == F.case_parts(c)
+
+
+def test_scale_skips_other_core_wheels(monkeypatch):
+    """FIXTURE: радиальная турбина (bore = core), колесо компрессора под стяжку и цельное - масштаб только у цельного компрессора"""
+    def parts(v):
+        return ([dict(id="comp1", kind="wheel", role="comp", stage=1, geom=dict(bore="tie")),
+                 dict(id="comp2", kind="wheel", role="comp", stage=2, geom=dict(bore="core")),
+                 dict(id="turb1", kind="wheel", role="turb", stage=1, geom=dict(bore="core")),
+                 dict(id="pt1", kind="axial", role="pt", stage=1, geom=dict(bore="core"))], [dict(id="pt1", what="FIXTURE")])
+    monkeypatch.setattr(P, "variant_parts", parts)
+    got = {p["id"]: p["geom"] for p in F.case_parts(dict(core_bore_scale=0.25))[0]}
+    assert got == dict(comp1=dict(bore="tie"), comp2=dict(bore="core", core_bore_scale=0.25), turb1=dict(bore="core"),
+                       pt1=dict(bore="core"))
+    ps, pend = F.case_parts(dict(core_bore_scale=0.25, only_parts=["turb1", "comp2"]))
+    assert [p["id"] for p in ps] == ["comp2", "turb1"] and pend == []
+    with pytest.raises(ValueError, match="only_parts"):
+        F.case_parts(dict(only_parts=["comp9"]))
+    with pytest.raises(ValueError):
+        F.case_parts(dict(core_bore_scale=0.1))                                      # FIXTURE: вне допустимого - отказ до сетки
+
+
+# --------------------------------------------------------------------------- 3. геометрия: входы сетки (без объёмной сетки)
+class _Stop(Exception):
+    pass
+
+
+def _mesh_inputs(spec, monkeypatch, pts):
+    """входы объёмной сетки колеса: перехват geom3d._mesh_volume до генерации (геометрия OCC строится, сетки нет)"""
+    got = {}
+
+    def cap(gmsh, vol, pairs, pitch, size_cb, h_min, h_max, threads=1, opt_netgen=True, curv=0):
+        got.update(pairs=list(pairs), pitch=pitch, h_min=h_min, h_max=h_max, threads=threads, curv=curv,
+                   size=[size_cb(*p) for p in pts], n_ent=len(gmsh.model.getEntities()),
+                   bb=gmsh.model.getBoundingBox(-1, -1))
+        raise _Stop
+    monkeypatch.setattr(G, "_mesh_volume", cap)
+    with pytest.raises(_Stop):
+        G.wheel_sector(spec, level="base")
+    return got
+
+
+def test_wheel_mesh_inputs_default_and_scaled(monkeypatch):
+    c = _case(CASES33, "r04_j3")
+    p = next(x for x in F.case_parts(c)[0] if x["id"] == "comp2")
+    rng = np.random.default_rng(7)                                                   # FIXTURE: точки проверки правила размеров
+    rb0 = 0.0085425                                                                  # r_отв итога 3D v3.3 (r04_j3/comp2)
+    pts = [(r * np.cos(t), r * np.sin(t), z) for r, t, z in zip(rng.uniform(0.0005, 0.06, 400), rng.uniform(-0.2, 0.2, 400),
+                                                                  rng.uniform(0.0, 0.14, 400))]
+    a = _mesh_inputs(p["geom"], monkeypatch, pts)
+    b = _mesh_inputs(dict(p["geom"], core_bore_scale=1.0), monkeypatch, pts)
+    assert a == b                                                                    # s = 1 - те же входы, что без поля
+    s = _mesh_inputs(dict(p["geom"], core_bore_scale=0.5), monkeypatch, pts)
+    assert s["h_min"] == a["h_min"] and s["h_max"] == a["h_max"] and s["pitch"] == a["pitch"]
+    rr = np.hypot([q[0] for q in pts], [q[1] for q in pts])
+    out = rr > rb0 * 1.001
+    assert np.allclose(np.asarray(s["size"])[out], np.asarray(a["size"])[out], rtol=0, atol=0)   # вне отверстия s = 1 - то же правило
+    inn = rr < rb0 * 0.999
+    assert inn.sum() > 10 and np.all(np.asarray(s["size"])[inn] <= rr[inn] * a["pitch"] * G.A["core_bore_arc_k"] + 1e-15)
+
+
+# --------------------------------------------------------------------------- 4. поле температур и исключение пика
+def _quad_part():
+    return dict(T_spec=dict(type="quad", T_in=100.0, T_out=400.0, r_out=0.1))       # FIXTURE
+
+
+def test_temperature_default_and_ref():
+    nodes = np.array([[0.0, 0.0, 0.0], [0.002, 0.0, 0.0], [0.01, 0.0, 0.0], [0.05, 0.0, 0.0], [0.1, 0.0, 0.0]])  # FIXTURE
+    m0 = SimpleNamespace(nodes=nodes, meta=dict(r_bore=0.01))
+    T0 = F.temperature_nodes(m0, _quad_part())
+    x = np.clip((np.hypot(nodes[:, 0], nodes[:, 1]) - 0.01) / (0.1 - 0.01), 0, 1)
+    assert np.array_equal(T0, 100.0 + 300.0 * x ** 2)                              # как до правки (r_in = r_bore)
+    m1 = SimpleNamespace(nodes=nodes, meta=dict(r_bore=0.005, r_bore_ref=0.01, core_bore_scale=0.5))
+    assert np.array_equal(F.temperature_nodes(m1, _quad_part()), T0)                # s < 1: поле - как при s = 1
+    m2 = SimpleNamespace(nodes=nodes, meta=dict(r_bore=0.005))
+    assert not np.array_equal(F.temperature_nodes(m2, _quad_part()), T0)
+
+
+def test_run_part_exclusion_pinned(monkeypatch, tmp_path):
+    """FIXTURE-сетка и заглушки ccx и post3d: исключение пика - 2·r_отв(s = 1) при s < 1, 2·r_отв без r_bore_ref; при s < 1 -
+    ещё пик у своего отверстия (bore_scale.hub_own)"""
+    import ccx3d as C
+    import post3d as Q
+    excl = []
+
+    class M(SimpleNamespace):
+        def write_inp(self, path):
+            open(path, "w").close()
+    for meta in (dict(r_bore=0.01, Z=8), dict(r_bore=0.005, r_bore_ref=0.01, core_bore_scale=0.5, Z=8)):
+        excl.clear()
+        mesh = M(nodes=np.zeros((3, 3)), meta=dict(meta), ecls=np.array([1]), node_ids=np.arange(3), sets={})
+        monkeypatch.setattr(F, "build_mesh", lambda part, level, m=mesh: m)
+        monkeypatch.setattr(F, "part_materials", lambda part: {G.CLASS_HUB: SimpleNamespace(describe=lambda: {}, creep=None)})
+        monkeypatch.setattr(F, "temperature_nodes", lambda mesh, part: np.zeros(3))
+        monkeypatch.setattr(F, "_mat_cards", lambda mats, mesh: "")
+        monkeypatch.setattr(C, "static_deck", lambda *a, **k: "")
+        monkeypatch.setattr(C, "run_ccx_retry", lambda *a, **k: dict(ok=True, cpu_s=0.0))
+        monkeypatch.setattr(C, "read_frd_steps", lambda p: [dict(STRESS=(None, np.zeros((3, 6))), DISP=(None, np.zeros((3, 3))))] * 3)
+        monkeypatch.setattr(Q, "align", lambda mesh, ids, S: S)
+
+        def ev(mesh, mats, T, S, f, ex):
+            excl.append(ex)
+            return dict(rpm_frac=f, regions=dict(hub=dict(yield_ratio_avg=ex))), None
+        monkeypatch.setattr(Q, "static_eval", ev)
+        monkeypatch.setattr(Q, "robinson", lambda *a: None)
+        monkeypatch.setattr(Q, "creep_eval", lambda *a: {})
+        monkeypatch.setattr(Q, "lcf_eval", lambda *a: {})
+        monkeypatch.setattr(Q, "verdict", lambda res: ("годен", [], []))
+        part = dict(id="comp2", kind="wheel", role="comp", stage=2, rpm=1000.0, alloy="FIXTURE", geom=dict(bore="core"),
+                    T_spec=_quad_part()["T_spec"])
+        r = F.run_part(part, str(tmp_path / "w"), dict(F.DEFAULTS, freq_fracs=[]))
+        assert r["status"] == "ok", r.get("error")
+        assert "campbell" not in r and "ccx_freq" not in r                         # без частот
+        if "r_bore_ref" in meta:
+            assert excl == [0.02, 0.02, 0.02, 0.01] and r["bore_scale"]["excl_r"] == 0.02
+            assert r["bore_scale"]["hub_own"]["yield_ratio_avg"] == 0.01 and r["bore_scale"]["scale"] == 0.5
+        else:
+            assert excl == [0.02, 0.02, 0.02] and "bore_scale" not in r
+
+
+# --------------------------------------------------------------------------- 5. только статика
+def test_cli_freq_fracs_none(monkeypatch, tmp_path):
+    got = {}
+
+    def rs(cases, shards, shard_list, out, opts, *a):
+        got.update(opts)
+        return []
+    monkeypatch.setattr(F, "run_shards", rs)
+    F.main(["run", "--cases", CASES33, "--shards", "8", "--shard", "0", "--out", str(tmp_path), "--freq-fracs", "none"])
+    assert got["freq_fracs"] == [] and got["static_fracs"] == F.DEFAULTS["static_fracs"]
+    F.main(["run", "--cases", CASES33, "--shards", "8", "--shard", "0", "--out", str(tmp_path), "--freq-fracs", "0,1"])
+    assert got["freq_fracs"] == [0.0, 1.0]
+
+
+def test_conv_job_static_only(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(F, "run_part", lambda part, wd, opts, **k: calls.append(k) or {})
+    part = dict(id="comp2")
+    for ff in ([], [0.0, 1.0]):
+        F._part_job((1, part, str(tmp_path), dict(F.DEFAULTS, freq_fracs=ff, conv_level="fine"), "conv", 1))
+    assert calls[0]["freq_fracs"] == [] and calls[1]["freq_fracs"] == [1.0]
+
+
+def _tm():
+    """FIXTURE: модель времени колеса (коэффициенты придуманные)"""
+    c = dict(static=1e-6, eig=2e-7, pre=4e-7, mesh=1e-4, rss=1e-3, fine_k=2.4)
+    return dict(p=1.6, pm=1.0, kinds=dict(wheel=c, axial=c))
+
+
+def test_part_pred_static_only():
+    tm = _tm()
+    a = MJ.part_pred(tm, "wheel", 40000, 8, 3, 0, 1)
+    b = MJ.part_pred(tm, "wheel", 40000, 8, 3, 4, 1)
+    c = tm["kinds"]["wheel"]
+    assert a["wall_min"] == pytest.approx((c["mesh"] * 40000 + c["static"] * 40000 ** 1.6) / 60.0)
+    assert b["wall_min"] > a["wall_min"]
+    f = MJ.part_pred(tm, "wheel", 40000, 8, 1, 0, 1, fine=True)
+    assert f["wall_min"] == pytest.approx((c["mesh"] * 96000 + c["pre"] * 96000 ** 1.6) / 60.0)
+
+
+def test_choose_splits_static_only():
+    cen = dict(parts=[dict(j=1, id="comp2", kind="wheel", nodes=40000, nd=8)])     # FIXTURE
+    cases = [dict(j=1, key="FIXTURE")]
+    opts = dict(F.DEFAULTS, freq_fracs=[], conv_nd_max=None)
+    K, Kc, T, st, tried = MJ.choose_splits(cen, cases, 1, _tm(), opts, 1)
+    assert (K, Kc) == (1, 1) and {(x["K"], x["Kc"]) for x in tried} == {(1, 1)}
+    assert [r["mode"] for r in st[0]["rows"]] == ["main", "conv"] and all(r["units"] == 1 for r in st[0]["rows"])
+
+
+# --------------------------------------------------------------------------- 6. серия
+def test_series_prepare_reproduces(tmp_path):
+    out = LS.prepare(str(tmp_path / "fea3d_cases_l3_lame.json"))
+    d = json.load(open(out, encoding="utf-8"))
+    cs = d["cases"]
+    assert len(cs) == len(LS.SERIES) * len(LS.SCALES) and len({c["j"] for c in cs}) == len(cs)
+    for r, c in enumerate(cs):
+        run, key = LS.SERIES[r % LS.SHARDS]
+        assert c["lame_src"]["run"] == run and c["lame_src"]["key"] == key                   # часть r % 4 - одно колесо
+        assert c["core_bore_scale"] == LS.SCALES[r // LS.SHARDS] and c["only_parts"] == [LS.PART]
+        [p] = F.case_parts(c)[0]
+        src = next(x for x in F.case_parts(_case(os.path.join(HERE, LS.SOURCES[run]["cases"]), key))[0] if x["id"] == LS.PART)
+        if c["core_bore_scale"] == 1.0:
+            assert p == src and LS.part_fp(p) == c["lame_src"]["part_fp"]
+        else:
+            assert p["geom"] == dict(src["geom"], core_bore_scale=c["core_bore_scale"])
+        assert c["lame_src"]["lame"] == pytest.approx(c["lame_src"]["lame_calib"], abs=2e-5)    # формула та же, что у калибровки
+    if os.path.isfile(LS.CASES):
+        assert open(out, "rb").read() == open(LS.CASES, "rb").read()                           # файл серии воспроизводится
+
+
+def _need(path):
+    if not os.path.isfile(path):
+        pytest.skip(f"{os.path.relpath(path, HERE)} не собран (lame_series.py all)")
+    return json.load(open(path, encoding="utf-8"))
+
+
+def test_series_census_and_feasibility():
+    nm = MJ.names(LS.CASES)
+    cen, fz = _need(nm["census"]), _need(LS.FEAS)
+    sha = MJ._sha(LS.CASES)
+    assert cen["cases_sha256"] == fz["cases_sha256"] == sha and fz["all_meshable"] and cen["n_errors"] == 0
+    cs = F.load_cases(LS.CASES)[1]
+    assert [(p["j"], p["id"]) for p in cen["parts"]] == [(c["j"], LS.PART) for c in cs]
+    for c, p in zip(cs, cen["parts"]):
+        if c["core_bore_scale"] == 1.0:
+            assert p["nodes"] == c["lame_src"]["n_nodes"]                               # строка переписи источника = итог 3D
+        else:
+            assert p["nodes"] > c["lame_src"]["n_nodes"] and "оценка" in p["derived"]
+    assert {(r["level"], r["scale"]) for r in fz["rows"]} >= {("base", s) for s in LS.SCALES} | {("fine", s) for s in LS.FINE_SCALES}
+
+
+def test_series_jobs():
+    nm = MJ.names(LS.CASES)
+    j = _need(nm["out"])
+    e, inp = j["estimate"], j["input"]
+    assert inp["cases_sha256"] == MJ._sha(LS.CASES) and inp["code_sha256"] == MJ.pins(LS.CASES)
+    assert inp["census_sha256"] == MJ._sha(nm["census"]) and inp["calib"] == MJ._rel(LS.CALIB_FROM)
+    assert inp["opts"]["freq_fracs"] == [] and inp["opts"]["conv_every"] == 1 and inp["opts"]["conv_nd_max"] is None
+    assert len(j["jobs"]) == LS.SHARDS == e["machines"] <= LS.MACHINES_MAX and e["usd_upper_bound"] < LS.BUDGET_MAX_USD
+    assert j["plan_check"]["exit_code"] == 0 and j["gates"]["plan"]["ok"] and j["gates"]["identity"]["ok"]
+    slow = max(r["min"] for s in j["time_model"]["shards"] for r in s["rows"])     # один вызов ccx у детали: тайм-аут - не меньше
+    assert inp["opts"]["timeout_s"] == j["time_model"]["ccx_timeout_s"] >= 60 * MJ.TIME_K * slow       # запаса TIME_K к прогнозу
+    assert j["gates"]["identity"]["sha256"] == MJ._sha(LS.IDENT) and j["gates"]["feasibility"]["sha256"] == MJ._sha(LS.FEAS)
+    for jb in j["jobs"]:
+        assert "--freq-fracs none" in jb["command"] and "--conv-nd-max" not in jb["command"] and "--conv-every 1" in jb["command"]
+    assert MJ._rel(nm["out"]) in j["launch"]["command"] and "lame_check.py check" in j["merge"]["commands"][-1]
+    assert j["lame_check"]["expect_sha256"] == MJ._sha(LS.EXPECT)
+
+
+def test_series_identity_record():
+    d = _need(LS.IDENT)
+    assert d["ok"] and d["new"]["mesh_code_sha"] == F.mesh_code_sha() and d["mesh_volume_calls"]["same"]
+    assert not d["parts"]["geom_differs"] and not d["wheels"]["differ"] and all(x["same"] for x in d["series_s1"]["rows"].values())
+    assert all(x["keys"] == ["T_spec"] and x["kind"] == "axial" and x["role"] == "turb" for x in d["parts"]["differ"])
+    for _, path in LS.RECORDS:                                                      # записи переаттестованы этим кодом
+        rec = json.load(open(path, encoding="utf-8"))
+        assert rec["mesh_code_sha"] == F.mesh_code_sha() and os.path.basename(LS.IDENT) in rec["mesh_code_basis"]

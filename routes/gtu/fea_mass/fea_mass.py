@@ -29,6 +29,10 @@ AWS этот скрипт не вызывает: задачи - jobs_fea_mass.js
 файла заданий L2; колесо компрессора строится по аргументам impeller.py ступени из файла заданий L2 (wheel_args - то же колесо,
 что у SU2 L3, только зазор - из аргументов, у SU2 - 0), диски осевых ступеней - сплошные (disc_bore: решение 04.12.2026).
 Файлы случаев без wheel_args и disc_bore считаются как прежде.
+Серия l3_lame (lame_series.py, 3D-проверка поправки Ламе калибровки L1 v3.5): поля случая core_bore_scale (отверстие цельного колеса
+компрессора × s, geom3d.core_bore_scale) и only_parts (только эти детали); при s < 1 исключение пика и поле температур - от отверстия
+s = 1 (пик - в той же области, что у колеса s = 1), пик у своего отверстия - bore_scale.hub_own (справочно); run --freq-fracs none -
+только статика (и у сетки сходимости). Без этих полей и флага - как прежде.
 Все величины, кроме взятых из записей уровня 1 и расчёта ccx, - оценка (geom3d.A, parts3d, post3d.CRIT).
 """
 import argparse
@@ -154,7 +158,7 @@ def temperature_nodes(mesh, part):
     r = np.hypot(mesh.nodes[:, 0], mesh.nodes[:, 1])
     ts = part["T_spec"]
     if ts["type"] == "quad":
-        r_in = mesh.meta.get("r_bore", 0.0)
+        r_in = mesh.meta.get("r_bore_ref", mesh.meta.get("r_bore", 0.0))     # уменьшенное отверстие (l3_lame): поле - как при s = 1
         r_out = ts["r_out"]
         x = np.clip((r - r_in) / max(r_out - r_in, 1e-9), 0.0, 1.0)
         return ts["T_in"] + (ts["T_out"] - ts["T_in"]) * x ** 2
@@ -267,7 +271,9 @@ def run_part(part, workdir, opts, level=None, freq_fracs=None, static_fracs=None
         mesh.write_inp(os.path.join(workdir, "mesh.inp"))
         cards = _mat_cards(mats, mesh)
         N = mesh.meta["Z"]
-        excl = 2.0 * mesh.meta["r_bore"] if part["geom"].get("bore") == "core" else None   # колесо заодно, сплошной диск
+        # колесо заодно, сплошной диск; уменьшенное отверстие (l3_lame) - исключение то же, что при s = 1 (2·r_отв(s = 1)): пик ищется в той
+        # же области ступицы, что у колеса s = 1 (проверка Ламе, lame_check.py); пик у своего отверстия (2·r_отв) - bore_scale, справочно
+        excl = 2.0 * mesh.meta.get("r_bore_ref", mesh.meta["r_bore"]) if part["geom"].get("bore") == "core" else None
         res["T_field"] = dict(spec=part["T_spec"], T_min_C=float(T.min()), T_max_C=float(T.max()))
         # ------------------------------------------------ статика
         sf = static_fracs or opts["static_fracs"]
@@ -293,6 +299,13 @@ def run_part(part, workdir, opts, level=None, freq_fracs=None, static_fracs=None
             if abs(f - 1.2) < 1e-9:
                 rob120 = Q.robinson(mesh, mats[G.CLASS_HUB], Sn, T)
         res["static"] = dict(fractions=sf, steps=sres)
+        if mesh.meta.get("core_bore_scale") is not None:   # l3_lame: та же статика, исключение у своего отверстия (правило post3d) - справочно
+            ev_own, _ = Q.static_eval(mesh, mats, T, S100, sf[0], 2.0 * mesh.meta["r_bore"])
+            res["bore_scale"] = dict(scale=mesh.meta["core_bore_scale"], r_bore=mesh.meta["r_bore"], r_bore_ref=mesh.meta["r_bore_ref"],
+                                     excl_r=excl, excl_own_r=2.0 * mesh.meta["r_bore"], rpm_frac=sf[0],
+                                     hub_own=ev_own["regions"].get("hub"),
+                                     note="static.steps - исключение 2·r_отв(s = 1), как у колеса s = 1; hub_own - то же решение ccx, "
+                                          "исключение 2·r_отв своего отверстия (правило post3d), справочно")
         rob = Q.robinson(mesh, mats[G.CLASS_HUB], S100, T)
         if rob and rob.get("margin") is not None:
             rob = dict(rob, margin_120=rob["margin"] / 1.2,
@@ -393,9 +406,9 @@ def _part_job(args):
     j, part, root, opts, mode, split = args
     wd = os.path.join(root, f"j{j}_{part['id']}_{mode}")
     try:
-        if mode == "conv":
-            r = run_part(part, wd, opts, level=opts["conv_level"], freq_fracs=[1.0], static_fracs=[1.0], freq_split=split,
-                         nd_max=opts.get("conv_nd_max"))
+        if mode == "conv":                       # без частот основной сетки (--freq-fracs none) - и у сетки сходимости только статика
+            r = run_part(part, wd, opts, level=opts["conv_level"], freq_fracs=[1.0] if opts["freq_fracs"] else [], static_fracs=[1.0],
+                         freq_split=split, nd_max=opts.get("conv_nd_max"))
         else:
             r = run_part(part, wd, opts, freq_split=split)
     finally:
@@ -552,7 +565,10 @@ def args_fp(a):
 
 def case_parts(c):
     """детали варианта (parts3d.variant_parts) и правки режима L3: колесо - по аргументам ступени файла заданий L2 (wheel_args),
-    диски осевых ступеней - сплошные (disc_bore). Без этих полей - как parts3d"""
+    диски осевых ступеней - сплошные (disc_bore). Без этих полей - как parts3d.
+    Серия l3_lame (lame_series.py): core_bore_scale s - технологическое отверстие цельных колёс компрессора (bore = core) × s
+    (geom3d.core_bore_scale; колёса под стяжку и турбины не меняются; s = 1 - как без поля; нет цельного колеса компрессора -
+    отказ), only_parts - только эти детали варианта (нет такой детали - отказ)"""
     parts, pending = P.variant_parts(c)
     wa = c.get("wheel_args") or {}
     for p in parts:
@@ -565,6 +581,23 @@ def case_parts(c):
         elif p["kind"] == "axial" and c.get("disc_bore") == "solid":
             p["geom"] = dict(p["geom"], bore="core", bore_R=G.A["solid_disc_bore_R"])
             p["T_spec"] = dict(p["T_spec"], r_bore=0.0)
+    only = c.get("only_parts")
+    if only:
+        miss = sorted(set(only) - {p["id"] for p in parts})
+        if miss:
+            raise ValueError(f"only_parts {miss}: таких деталей у варианта нет ({[p['id'] for p in parts]})")
+        parts = [p for p in parts if p["id"] in set(only)]
+        pending = [x for x in pending if x.get("id") in set(only)]
+    s = c.get("core_bore_scale")
+    if s is not None and float(s) != 1.0:
+        G.core_bore_scale(dict(bore="core", core_bore_scale=s))            # s вне допустимого - отказ здесь, до сетки
+        scaled = 0
+        for p in parts:
+            if p["kind"] == "wheel" and p["role"] == "comp" and p["geom"].get("bore") == "core":
+                p["geom"] = dict(p["geom"], core_bore_scale=float(s))
+                scaled += 1
+        if not scaled:
+            raise ValueError(f"core_bore_scale {float(s):g}: у деталей случая нет цельного колеса компрессора (bore = core)")
     return parts, pending
 
 
@@ -1070,7 +1103,8 @@ def main(argv=None):
     b.add_argument("--workers", type=int, default=int(os.environ.get("NPROC", "1") or 1))
     b.add_argument("--level", default=DEFAULTS["level"], choices=list(G.A["levels"]))
     b.add_argument("--conv-every", type=int, default=0, help="каждый K-й вариант - ещё сетка conv-level (сходимость)")
-    b.add_argument("--freq-fracs", default=None, help="доли частоты вращения для частот, через запятую")
+    b.add_argument("--freq-fracs", default=None, help="доли частоты вращения для частот, через запятую; none - без частот "
+                                                       "(только статика, и у сетки сходимости)")
     b.add_argument("--timeout", type=int, default=DEFAULTS["timeout_s"])
     b.add_argument("--freq-split", type=int, default=1, help="отрезков частот детали одновременно (ccx на отрезок); 1 - как прежде")
     b.add_argument("--conv-freq-split", type=int, default=1, help="то же для сетки сходимости (память ccx на fine больше)")
@@ -1123,7 +1157,7 @@ def main(argv=None):
         if x.conv_nd_max is not None:          # параметр счёта (в opts, сверяется слиянием); без флага opts - прежние
             opts["conv_nd_max"] = int(x.conv_nd_max)
         if x.freq_fracs:
-            opts["freq_fracs"] = [float(s) for s in x.freq_fracs.split(",")]
+            opts["freq_fracs"] = ([] if x.freq_fracs.strip().lower() == "none" else [float(s) for s in x.freq_fracs.split(",")])
         for p in run_shards(x.cases, x.shards, shard_list, x.out, opts, x.workers, x.tag, max(1, x.freq_split),
                             max(1, x.conv_freq_split)):
             print(p)

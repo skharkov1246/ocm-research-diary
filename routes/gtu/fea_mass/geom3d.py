@@ -39,6 +39,13 @@ A = dict(
                 fine=dict(k_blade=0.65, k_hub=4.0, grow=0.25)),
     core_bore_r1h=0.15,        # цельное колесо (заодно, сварка): технологическое отверстие r = 0,15 r1h (ось внутри
     #                            сектора ccx не держит; пик у этого отверстия из оценок исключается - концентрация ×2 ложная)
+    # масштаб s технологического отверстия цельного колеса (spec core_bore_scale; серия l3_lame - 3D-проверка поправки Ламе
+    # калибровки L1 v3.5): r_отв = s · core_bore_r1h · r1h. Без поля или s = 1 - колесо как прежде (тот же путь кода). Наименьшее
+    # s - дуга сектора у отверстия s·r_отв·2π/Z не меньше наименьшего элемента сетки base 0,25·h_лопатки (у колёс серии
+    # 0,96-1,63 мм против 0,92-1,21 мм при s = 0,25; проверка - lame_series.py feasibility, оценка)
+    core_bore_scale_min=0.25,
+    core_bore_arc_k=1.0,       # при s < 1: элемент в новом металле у оси (r < r_отв при s = 1) - не больше k·r·2π/Z и h_лопатки
+    #                            (дуга сектора на радиусе r; оценка), в металле колеса s = 1 - правило размеров s = 1
     tie_bore_r1h=0.35,
     shaft_r1h=0.60,            # цельное колесо: опора для частот - торцы ступицы у оси до r = 0,6 r1h (цапфы вала, оценка)         # колесо сборного ротора: отверстие под стяжку r = 0,35 r1h (как impeller.DEFAULTS r_bore)
     # осевое колесо
@@ -197,8 +204,9 @@ def _quality(gmsh):
                 n_SICN_below_0_1=int((sicn < 0.1).sum()))
 
 
-def _mesh_volume(gmsh, vol, pairs, pitch, size_cb, h_min, h_max, threads=1, opt_netgen=True, curv=0):
-    """периодическая сетка C3D10 одного объёма; size_cb(x, y, z) -> размер элемента"""
+def _mesh_options(gmsh, pairs, pitch, size_cb, h_min, h_max, threads=1, curv=0):
+    """периодичность граней, размер элемента size_cb(x, y, z) в пределах h_min..h_max и параметры Gmsh - общие для объёмной сетки
+    (_mesh_volume) и проверки поверхностной сетки (surface_check)"""
     for fs, fm in pairs:
         gmsh.model.mesh.setPeriodic(2, [fs], [fm], _rotT(pitch))
     gmsh.model.mesh.setSizeCallback(lambda dim, tag, x, y, z, lc: max(h_min, min(h_max, size_cb(x, y, z))))
@@ -206,6 +214,46 @@ def _mesh_volume(gmsh, vol, pairs, pitch, size_cb, h_min, h_max, threads=1, opt_
                  ("Mesh.MeshSizeMin", h_min), ("Mesh.MeshSizeMax", h_max), ("Mesh.Algorithm", 6), ("Mesh.Algorithm3D", 1),
                  ("Mesh.Optimize", 1), ("Mesh.ElementOrder", 1), ("Mesh.MaxNumThreads3D", threads)):
         gmsh.option.setNumber(k, v)
+
+
+def surface_check(gmsh, pairs, pitch, size_cb, h_min, h_max, faces_of_interest, threads=1):
+    """только поверхностная сетка (2D) с теми же параметрами, что у объёмной (_mesh_options): проверка, строится ли сетка при
+    малом отверстии, без объёмной сетки (секунды вместо минут). Возврат: число узлов и треугольников, minSICN треугольников (все
+    грани и faces_of_interest), их число, длины рёбер на faces_of_interest"""
+    _mesh_options(gmsh, pairs, pitch, size_cb, h_min, h_max, threads)
+    gmsh.model.mesh.generate(2)
+    tags, coords, _ = gmsh.model.mesh.getNodes()
+    pos = {int(t): i for i, t in enumerate(tags)}
+    coords = np.asarray(coords).reshape(-1, 3)
+
+    def tri(dim_tags):
+        out = []
+        for f in dim_tags:
+            et, etags, _ = gmsh.model.mesh.getElements(2, f)
+            out += [int(t) for ty, tt in zip(et, etags) if int(ty) == 2 for t in tt]
+        return out
+    all_f = [t for _, t in gmsh.model.getEntities(2)]
+    t_all, t_foi = tri(all_f), tri(faces_of_interest)
+    q_all = np.asarray(gmsh.model.mesh.getElementQualities(t_all, "minSICN")) if t_all else np.zeros(0)
+    q_foi = np.asarray(gmsh.model.mesh.getElementQualities(t_foi, "minSICN")) if t_foi else np.zeros(0)
+    L = []
+    for f in faces_of_interest:
+        et, _, en = gmsh.model.mesh.getElements(2, f)
+        for ty, nn in zip(et, en):
+            if int(ty) != 2:
+                continue
+            P = coords[[pos[int(t)] for t in nn]].reshape(-1, 3, 3)
+            L += np.linalg.norm(P - np.roll(P, 1, axis=1), axis=2).ravel().tolist()
+    L = np.asarray(L)
+    return dict(n_nodes_2d=int(len(tags)), n_tri=int(len(t_all)), minSICN_tri=float(q_all.min()) if len(q_all) else None,
+                p01SICN_tri=float(np.percentile(q_all, 1)) if len(q_all) else None, n_tri_bore=int(len(t_foi)),
+                minSICN_tri_bore=float(q_foi.min()) if len(q_foi) else None,
+                edge_bore_min_m=float(L.min()) if len(L) else None, edge_bore_max_m=float(L.max()) if len(L) else None)
+
+
+def _mesh_volume(gmsh, vol, pairs, pitch, size_cb, h_min, h_max, threads=1, opt_netgen=True, curv=0):
+    """периодическая сетка C3D10 одного объёма; size_cb(x, y, z) -> размер элемента"""
+    _mesh_options(gmsh, pairs, pitch, size_cb, h_min, h_max, threads, curv)
     gmsh.model.addPhysicalGroup(3, [vol], name="EVOL")
     gmsh.model.mesh.generate(3)
     et, _, _ = gmsh.model.mesh.getElements(3)
@@ -406,9 +454,27 @@ def _inside(poly, z, r):
     return Path(poly).contains_points(np.stack([z, r], 1), radius=1e-9)
 
 
-def wheel_sector(spec, level="base", threads=1, keep_step=None):
+def core_bore_scale(spec):
+    """масштаб s технологического отверстия цельного колеса (spec core_bore_scale, серия l3_lame): 1.0 - поля нет или оно 1 (колесо
+    как прежде). Масштаб - только у отверстия цельного колеса (bore = core): у колеса сборного ротора отверстие под стяжку -
+    конструктивное, масштаб - отказ; s вне [core_bore_scale_min, 1] - отказ (сетка у малого отверстия не проверена)"""
+    s = spec.get("core_bore_scale")
+    if s is None or float(s) == 1.0:
+        return 1.0
+    s = float(s)
+    if spec.get("bore") != "core":
+        raise ValueError(f"core_bore_scale {s:g}: масштаб отверстия - только у цельного колеса (bore = core), здесь bore = "
+                         f"{spec.get('bore')}")
+    if not A["core_bore_scale_min"] <= s < 1.0:
+        raise ValueError(f"core_bore_scale {s:g} вне [{A['core_bore_scale_min']:g}, 1]")
+    return s
+
+
+def wheel_sector(spec, level="base", threads=1, keep_step=None, upto=None):
     """сектор колеса заодно с лопатками: impeller.py -> ступица-сектор (закрученные границы) + лопатки -> C3D10.
-    spec: parts3d.wheel_spec (D2, b2, D1s, nu, beta2b, Z, splitters, double_sided, bore, ...)"""
+    spec: parts3d.wheel_spec (D2, b2, D1s, nu, beta2b, Z, splitters, double_sided, bore, core_bore_scale, ...).
+    upto "surface" - без объёмной сетки: геометрия и поверхностная сетка (surface_check) -> dict сведений (проверка, строится ли
+    сетка при малом отверстии; lame_series.py feasibility); None - сетка C3D10 (Mesh3D), как прежде"""
     IM = impeller_module()
     gmsh = _gmsh()
     t0 = time.time()
@@ -423,7 +489,9 @@ def wheel_sector(spec, level="base", threads=1, keep_step=None):
         t_back = max(p["t_back"] * d["D2"], 1.5 * 0.25 * d["b2"])
     z_n, z_bk = -0.3 * d["r1h"], d["Lz"] + t_back
     solid = spec.get("bore") == "core"
-    r_b = (A["core_bore_r1h"] if solid else A["tie_bore_r1h"]) * d["r1h"]
+    r_b0 = (A["core_bore_r1h"] if solid else A["tie_bore_r1h"]) * d["r1h"]
+    s_b = core_bore_scale(spec)
+    r_b = r_b0 * s_b if s_b != 1.0 else r_b0          # s = 1 - то же число, что до масштаба
     e = 0.05 * d["D2"]
     phi1 = -0.25 * pitch if p["splitters"] else -0.5 * pitch
     outer, tho, s, bore_z = _hub_chain(imp, z_n, z_bk, r_b, e)
@@ -517,17 +585,31 @@ def wheel_sector(spec, level="base", threads=1, keep_step=None):
             gmsh.write(keep_step)
         t_geo = time.time() - t0
         poly = _hub_polygon(imp, z_n, z_bk, r_b, dbl)
+        # многоугольник правила размеров: при уменьшенном отверстии (s < 1) - с отверстием s = 1, в металле колеса s = 1 правило то же
+        poly_h = poly if s_b == 1.0 else _hub_polygon(imp, z_n, z_bk, r_b0, dbl)
         from matplotlib.path import Path
-        path = Path(poly)
-        hz = poly
+        path = Path(poly_h)
+        hz = poly_h
 
         def size(x, y, z):
             r = math.hypot(x, y)
+            if s_b != 1.0 and r < r_b0:             # новый металл у оси (s < 1): не больше дуги сектора на радиусе r
+                return min(h_b, A["core_bore_arc_k"] * r * pitch)
             if not path.contains_point((z, r), radius=-1e-9):
                 return h_b
             # расстояние до наружной границы ступицы
             dmin = float(np.min(np.hypot(hz[:, 0] - z, hz[:, 1] - r)))
             return min(h_hub, h_b * (1 + lv["grow"] * dmin / h_b))
+        if upto == "surface":
+            t1 = time.time()
+            sc = surface_check(gmsh, pairs, pitch, size, 0.25 * h_b, h_hub, bore_f, threads)
+            return dict(kind="wheel", Z=Z, pitch_rad=pitch, bore=spec.get("bore"), core_bore_scale=s_b, r_bore=r_b, r_bore_ref=r_b0,
+                        r1h=d["r1h"], r2=d["r2"], h_blade=h_b, h_hub=h_hub, h_min=0.25 * h_b, level=level,
+                        bore_arc_m=r_b * pitch, n_bore_faces=len(bore_f), n_periodic_pairs=len(pairs),
+                        volume=dict(V_sector_occ=V_sector, V_hub_sector=V_hub, V_blades_trimmed=V_bl, hub_vs_body_over_Z=V_rel),
+                        surface=sc, t_geometry_s=round(t_geo, 1), t_surface_s=round(time.time() - t1, 1))
+        if upto is not None:
+            raise ValueError(f"upto {upto!r}: только None или 'surface'")
         t1 = time.time()
         q, snap = _mesh_volume(gmsh, vol, pairs, pitch, size, 0.25 * h_b, h_hub, threads)
         nodes, ids, elems, nm, ns, nb = _extract(gmsh, vol, master, slave, bore_f)
@@ -565,6 +647,8 @@ def wheel_sector(spec, level="base", threads=1, keep_step=None):
                 t_geometry_s=round(t_geo, 1), t_mesh_s=round(t_mesh, 1),
                 note="сектор колеса: ступица - тело вращения impeller.py с закрученными границами по середине между лопатками, "
                      "лопатки impeller.py целиком; галтели у корня лопаток нет - пик Мизеса у корня зависит от сетки (оценка)")
+    if s_b != 1.0:                 # уменьшенное отверстие (серия l3_lame); при s = 1 сведения сетки - как прежде (без этих полей)
+        meta.update(core_bore_scale=s_b, r_bore_ref=r_b0)
     return Mesh3D(nodes, ids, elems, ecls, sets, meta)
 
 
