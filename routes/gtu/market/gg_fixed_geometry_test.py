@@ -40,6 +40,20 @@ class SharedAnnulusTest(unittest.TestCase):
             else:
                 self.assertNotIn("station_fuel_saving_8_USD_y",r)
 
+    def test_site_steam_basis_changes_only_steam_fields(self):
+        site=geo.calculate(pinch_k=10,boiler_eff=.85)
+        self.assertEqual(site["steam_basis"]["pinch_k"],10)
+        self.assertEqual(site["fixed_state"],self.data["fixed_state"])
+        steam_keys={"steam_capacity_t_h","station_fuel_saving_8_USD_y","station_fuel_saving_12_USD_y"}
+        for label,r in self.data["local_section_match"].items():
+            other=site["local_section_match"][label]
+            self.assertEqual({k:v for k,v in other.items() if k not in steam_keys},{k:v for k,v in r.items() if k not in steam_keys})
+            if "steam_capacity_t_h" in r:
+                self.assertGreater(other["steam_capacity_t_h"],r["steam_capacity_t_h"])  # smaller pinch, more steam
+        self.assertNotIn("steam_basis",geo.calculate(pinch_k=15.,boiler_eff=.9,feed_c=105.,pressure_bar_abs=11.31325))
+        with self.assertRaises(ValueError):
+            geo.calculate(boiler_eff=0)
+
 
 if __name__=="__main__":
     unittest.main()

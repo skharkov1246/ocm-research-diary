@@ -1,4 +1,9 @@
-"""Re-evaluate turbine losses on the calibrated GG1 annuli, then change only local section efficiency anchors."""
+"""Re-evaluate turbine losses on the calibrated GG1 annuli, then change only local section efficiency anchors.
+
+Steam conditions of the site are parameters (defaults = published basis, gg_fixed_geometry.json):
+python routes/gtu/market/gg_fixed_geometry.py --pressure-bar-abs 11.31325 --pinch-k 15 --feed-c 105 --boiler-eff 0.90
+"""
+import argparse
 import json
 import math
 from pathlib import Path
@@ -68,7 +73,17 @@ def section(rows, section_flow, U, gas_b, pin, design_pin, eta_design, zn, zt):
     return labels,pin,eta_p
 
 
-def calculate():
+# Published steam basis: saturated steam 11.31325 bar abs., feedwater 105 °C, evaporator pinch 15 K, backup boiler 90 % LHV.
+STEAM_DEFAULTS = dict(pressure_bar_abs=fixed.match.cooling.steam.PRESSURE_BAR, pinch_k=15,
+                      feed_c=fixed.match.cooling.steam.FEED_C, boiler_eff=fixed.match.cooling.steam.BOILER_EFF)
+
+
+def calculate(pressure_bar_abs=STEAM_DEFAULTS["pressure_bar_abs"], pinch_k=STEAM_DEFAULTS["pinch_k"],
+              feed_c=STEAM_DEFAULTS["feed_c"], boiler_eff=STEAM_DEFAULTS["boiler_eff"]):
+    """Fixed-annulus points; the steam arguments only change steam_capacity_t_h and station_fuel_saving_*.
+    A non-default steam basis is written to the result as steam_basis."""
+    if not (0 < boiler_eff <= 1 and pinch_k > 0 and 0 < pressure_bar_abs < 220.64):
+        raise ValueError("Use a subcritical positive pressure, a positive pinch and boiler efficiency in (0, 1]")
     d = fixed.design()
     w = json.loads((MARKET/"gg_match_margin.json").read_bytes())["winner"]
     with fixed.match.alt.model.recup_lane._state():
@@ -88,7 +103,7 @@ def calculate():
         conditions = {}
         cooling = fixed.match.cooling
         ref, = (r for r in json.loads(cooling.steam.FLEET.read_bytes())["records"] if r["variant"]=="GS")
-        props = cooling.steam.steam_properties(cooling.steam.PRESSURE_BAR,105,5)
+        props = cooling.steam.steam_properties(pressure_bar_abs,feed_c,5)
         cols = ("T41_C","gg_rpm","pt_rpm","P_el_MW","air_kg_s","fuel_kg_s","eff_el_pct","PT_exit_kPa","downstream_kPa",
                 "capacity_err_gg","capacity_err_pt","compressor_stall","T41_class_headroom_K","exhaust_C","exhaust_kg_s")
         for label,model,mode in (("calibrated_design",d,"fixed"),("raw_fixed_T41",modified,"fixed"),
@@ -98,20 +113,33 @@ def calculate():
             if label in ("calibrated_design","raw_fixed_power"):
                 case=dict(terminal_kw=p["P_el_MW"]*1000,water_t_h=0,eff=p["eff_el_pct"],fuel_kg_s=p["fuel_kg_s"],
                           exhaust=p["exhaust_kg_s"],egt=p["exhaust_C"])
-                cap,s8=cooling.station(case,ref,props)
+                cap,s8=cooling.station(case,ref,props,pinch_k,boiler_eff)
                 gas=ref["power_kW"]/1000*ref["heat_rate_kJ_kWh"]/1000
-                gs_cap,_=cooling.steam.capacity(ref["exh_flow_kg_s"],ref["exh_temp_C"],gas,props,15)
+                gs_cap,_=cooling.steam.capacity(ref["exh_flow_kg_s"],ref["exh_temp_C"],gas,props,pinch_k)
                 added_loss=(max(12-cap,0)-max(8-cap,0))-(max(12-gs_cap,0)-max(8-gs_cap,0))
-                s12=s8-added_loss*props[1]/1e6/cooling.steam.BOILER_EFF*cooling.steam.HOURS*cooling.steam.PRICE
+                s12=s8-added_loss*props[1]/1e6/boiler_eff*cooling.steam.HOURS*cooling.steam.PRICE
                 conditions[label].update(steam_capacity_t_h=cap,station_fuel_saving_8_USD_y=s8,station_fuel_saving_12_USD_y=s12)
+        basis = dict(pressure_bar_abs=pressure_bar_abs,pinch_k=pinch_k,feed_c=feed_c,boiler_eff=boiler_eff)
+        extra = {} if basis == STEAM_DEFAULTS else dict(steam_basis=dict(basis,demands_t_h=[8,12],
+            note="site steam basis, not the published file"))
         return dict(id=w["id"],sha256=w["sha256"], turbine_model=ml.AX_MODEL,
             frozen_capacity_K=[s["K"] for s in d["sections"]],
             calibrated_eta_anchor=[s["eta_d"] for s in d["sections"]], raw_fixed_annulus_eta_anchor=[raw_gg,raw_pt],
             nominal_rpm_GG_PT=[d["n"],d["n_pt"]], downstream_target_kPa=conditions["calibrated_design"]["downstream_kPa"],
             fixed_state=dict(stages=dict(zip(("GG1","PT1","PT2"),gg_rows+pt_rows)),
                 turbine_exit_target_kPa=pt["p_out"]/1000,turbine_exit_raw_kPa=pp/1000,
-                turbine_exit_mismatch_pct=100*(pp/pt["p_out"]-1)), local_section_match=conditions)
+                turbine_exit_mismatch_pct=100*(pp/pt["p_out"]-1)), local_section_match=conditions, **extra)
 
 
 if __name__=="__main__":
-    print(json.dumps(calculate(),indent=2,ensure_ascii=False,allow_nan=False))
+    cli = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    cli.add_argument("--pressure-bar-abs", type=float, default=STEAM_DEFAULTS["pressure_bar_abs"], help="saturated steam, bar abs.")
+    cli.add_argument("--pinch-k", type=float, default=STEAM_DEFAULTS["pinch_k"], help="evaporator pinch, K")
+    cli.add_argument("--feed-c", type=float, default=STEAM_DEFAULTS["feed_c"], help="feedwater, °C")
+    cli.add_argument("--boiler-eff", type=float, default=STEAM_DEFAULTS["boiler_eff"], help="backup boiler, LHV fraction")
+    a = cli.parse_args()
+    try:
+        out = calculate(a.pressure_bar_abs, a.pinch_k, a.feed_c, a.boiler_eff)
+    except ValueError as err:
+        cli.error(str(err))
+    print(json.dumps(out,indent=2,ensure_ascii=False,allow_nan=False))

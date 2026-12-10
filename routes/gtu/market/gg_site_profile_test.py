@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from gg_site_profile import FIELDS, HERE, calculate
+from gg_site_profile import FIELDS, HERE, PUBLISHED_STEAM, calculate, reference, site_steam
 
 
 def series(*rows):
@@ -48,3 +48,23 @@ def test_duplicate_utc_and_template_headers():
     assert Path(__file__).with_name("hourly_site_template.csv").read_text().strip() == ",".join(FIELDS)
     with pytest.raises(ValueError, match="Строка 3"):
         calculate(series("2026-01-01T01:00Z,stopped,,,", "2026-01-01T01:00+00:00,nominal,8,6,9"))
+
+
+def test_site_steam_recomputes_published_basis_and_marks_other_conditions():
+    design = json.loads((HERE / "gg_fixed_geometry.json").read_bytes())
+    ref, steam = site_steam(design, **PUBLISHED_STEAM)
+    stored = reference()
+    for key, tolerance in (("capacity", 1e-6), ("fuel", 1e-7), ("power", 0), ("enthalpy", 1e-8)):
+        assert ref[key] == pytest.approx(stored[key], abs=tolerance)
+    for name, capacity in steam.items():
+        assert capacity == pytest.approx(design["local_section_match"][name]["steam_capacity_t_h"], abs=1e-9)
+    rows = ("2026-01-01T00:00Z,nominal,8,6,9", "2026-01-01T01:00Z,nominal,12,6,9")
+    published = calculate(series(*rows))
+    assert "steam_basis" not in published
+    assert calculate(series(*rows), pinch_k=15, feed_c=105, pressure_bar_abs=11.31325) == published
+    site = calculate(series(*rows), pinch_k=10)
+    assert site["steam_basis"]["pinch_k"] == 10
+    for name, t in site["models"].items():
+        assert t["fuel_saved_USD_comparable_hours"] > published["models"][name]["fuel_saved_USD_comparable_hours"]
+    with pytest.raises(ValueError):
+        calculate(series(*rows), pressure_bar_abs=0)

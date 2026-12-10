@@ -53,7 +53,9 @@ def row_pair(row):
     return control, full_k2
 
 
-def station(case, ref, steam_props):
+def station(case, ref, steam_props, pinch=15, boiler_eff=None):
+    """Steam from exhaust (t/h) and station fuel saving at 8 t/h (USD/y); pinch in K, backup boiler LHV efficiency
+    (default archive_steam.BOILER_EFF)."""
     kw = ref["power_kW"]
     if not math.isclose(case["terminal_kw"], kw, abs_tol=.5) or case["water_t_h"]:
         raise ValueError("Different electricity boundary or steam injection")
@@ -61,9 +63,9 @@ def station(case, ref, steam_props):
     base = kw/1000*ref["heat_rate_kJ_kWh"]/1000
     if not math.isclose(case["fuel_kg_s"], turbine*1e9/3600/steam.hr.LHV_CH4, rel_tol=.0002):
         raise ValueError("Fuel flow does not reproduce the turbine heat rate")
-    cap, _ = steam.capacity(case["exhaust"], case["egt"], turbine, steam_props, 15)
-    gs_cap, _ = steam.capacity(ref["exh_flow_kg_s"], ref["exh_temp_C"], base, steam_props, 15)
-    boiler = steam_props[1]/1.e6/steam.BOILER_EFF
+    cap, _ = steam.capacity(case["exhaust"], case["egt"], turbine, steam_props, pinch)
+    gs_cap, _ = steam.capacity(ref["exh_flow_kg_s"], ref["exh_temp_C"], base, steam_props, pinch)
+    boiler = steam_props[1]/1.e6/(steam.BOILER_EFF if boiler_eff is None else boiler_eff)
     saved = (base + max(0, 8-gs_cap)*boiler) - (turbine + max(0, 8-cap)*boiler)
     return cap, saved*steam.HOURS*steam.PRICE
 

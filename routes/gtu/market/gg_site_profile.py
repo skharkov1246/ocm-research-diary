@@ -11,6 +11,8 @@ from gg_pilot_economics import UID
 
 HERE = Path(__file__).resolve().parent
 FIELDS = ("timestamp_utc", "regime", "steam_demand_t_h", "gas_USD_per_GJ_LHV", "available_boiler_t_h")
+# Steam basis of archive_steam.csv (pinch 15 K rows) and gg_fixed_geometry.json; archive_steam_test checks the constants.
+PUBLISHED_STEAM = dict(pressure_bar_abs=11.31325, pinch_k=15., feed_c=105.)
 
 
 def number(row, field):
@@ -31,13 +33,41 @@ def reference():
                 power=gs["power_kW"] / 1000, enthalpy=float(row["steam_enthalpy_rise_kJ_kg"]) / 1000)
 
 
-def calculate(stream, boiler_efficiency=.90):
+def site_steam(design, pressure_bar_abs, pinch_k, feed_c):
+    """GS reference and steam from the GG1 exhaust recomputed for the site's steam (archive_steam.capacity)."""
+    import archive_steam as arc
+    if not (0 < pressure_bar_abs < 220.64 and pinch_k > 0 and math.isfinite(feed_c)):
+        raise ValueError("Давление пара — докритическое положительное, напор испарителя — положительный")
+    props = arc.steam_properties(pressure_bar_abs, feed_c, 5)
+    gs, = (r for r in json.loads((ROOT / FLEET).read_bytes())["records"] if r["variant"] == "GS")
+    power = gs["power_kW"] / 1000
+    fuel = power * gs["heat_rate_kJ_kWh"] / 1000
+    ref = dict(capacity=arc.capacity(gs["exh_flow_kg_s"], gs["exh_temp_C"], fuel, props, pinch_k)[0],
+               fuel=fuel, power=power, enthalpy=props[1] / 1e6)
+    steam = {}
+    for name in ("calibrated_design", "raw_fixed_power"):
+        model = design["local_section_match"][name]
+        steam[name] = arc.capacity(model["exhaust_kg_s"], model["exhaust_C"], power * 360 / model["eff_el_pct"],
+                                   props, pinch_k)[0]
+    return ref, steam
+
+
+def calculate(stream, boiler_efficiency=.90, pressure_bar_abs=PUBLISHED_STEAM["pressure_bar_abs"],
+              pinch_k=PUBLISHED_STEAM["pinch_k"], feed_c=PUBLISHED_STEAM["feed_c"]):
+    """Hourly balance. The default steam basis reads the published files; any other pressure (bar abs.),
+    evaporator pinch (K) or feedwater temperature (°C) recomputes both exhausts and adds steam_basis to the result."""
     if not 0 < boiler_efficiency <= 1:
         raise ValueError("КПД котла должен быть больше нуля и не выше единицы")
     design = json.loads((HERE / "gg_fixed_geometry.json").read_bytes())
     if design["id"] != UID:
         raise ValueError("Идентификатор расчётного двигателя изменился")
-    ref = reference()
+    basis = dict(pressure_bar_abs=pressure_bar_abs, pinch_k=pinch_k, feed_c=feed_c)
+    if basis == PUBLISHED_STEAM:
+        ref = reference()
+        steam = {name: design["local_section_match"][name]["steam_capacity_t_h"]
+                 for name in ("calibrated_design", "raw_fixed_power")}
+    else:
+        ref, steam = site_steam(design, pressure_bar_abs, pinch_k, feed_c)
     rows = csv.DictReader(stream)
     if tuple(rows.fieldnames or ()) != FIELDS:
         raise ValueError("Столбцы файла должны совпадать с hourly_site_template.csv")
@@ -45,7 +75,7 @@ def calculate(stream, boiler_efficiency=.90):
     totals = {}
     for name in ("calibrated_design", "raw_fixed_power"):
         model = design["local_section_match"][name]
-        cases[name] = (model["steam_capacity_t_h"], ref["power"] * 360 / model["eff_el_pct"])
+        cases[name] = (steam[name], ref["power"] * 360 / model["eff_el_pct"])
         totals[name] = dict(comparable_hours=0, insufficient_boiler_hours=0,
                             peak_required_boiler_t_h=0., max_steam_shortfall_t_h=0.,
                             fuel_saved_GJ_comparable_hours=0., fuel_saved_USD_comparable_hours=0.,
@@ -53,6 +83,10 @@ def calculate(stream, boiler_efficiency=.90):
     result = dict(candidate=UID, nominal_terminal_MW=design["local_section_match"]["calibrated_design"]["P_el_MW"], boiler_efficiency=boiler_efficiency,
                   input_hours=0, nominal_hours=0, offdesign_hours=0, stopped_hours=0,
                   missing_hours_within_span=0, common_comparable_hours=0, models=totals)
+    if basis != PUBLISHED_STEAM:
+        result["steam_basis"] = dict(basis, gs_steam_capacity_t_h=round(ref["capacity"], 6),
+                                     steam_capacity_t_h={k: round(v, 6) for k, v in steam.items()},
+                                     source="archive_steam.capacity, пересчёт для площадки")
     first = previous = None
     for i, row in enumerate(rows, 2):
         try:
@@ -112,6 +146,11 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("input", type=Path)
     cli.add_argument("--boiler-efficiency", type=float, default=.9)
+    cli.add_argument("--pressure-bar-abs", type=float, default=PUBLISHED_STEAM["pressure_bar_abs"],
+                     help="давление насыщенного пара, бар абс.")
+    cli.add_argument("--pinch-k", type=float, default=PUBLISHED_STEAM["pinch_k"], help="напор испарителя, K")
+    cli.add_argument("--feed-c", type=float, default=PUBLISHED_STEAM["feed_c"], help="питательная вода, °C")
     args = cli.parse_args()
     with args.input.open(encoding="utf-8-sig", newline="") as data:
-        print(json.dumps(calculate(data, args.boiler_efficiency), ensure_ascii=False, indent=2))
+        print(json.dumps(calculate(data, args.boiler_efficiency, args.pressure_bar_abs, args.pinch_k, args.feed_c),
+                         ensure_ascii=False, indent=2))

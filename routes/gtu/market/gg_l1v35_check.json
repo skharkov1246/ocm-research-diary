@@ -1,0 +1,213 @@
+{
+  "id": "GG1-012659d80533",
+  "sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+  "about": "Проверка условного кандидата по правилам L1 v3.5 (strength_l1_3d, funnel_l1) и нижняя граница КПД без восстановления динамического напора за PT2. Всё — оценка одномерных моделей.",
+  "status": "условный: не проходит L1 v3.5",
+  "fails": [
+    "calibrated:creep_pt",
+    "calibrated:yield_c4",
+    "raw:creep_pt",
+    "raw:yield_c4",
+    "combustor:nox_gas",
+    "combustor:dp"
+  ],
+  "forms": {
+    "calibrated": {
+      "eff_el_pct_resized": 35.4875,
+      "stage_reading": "continuity_stages",
+      "pt_blades": [
+        {
+          "stage": 1,
+          "tau": 0.7,
+          "T_blade_C": 750.78,
+          "sigma_root_MPa": 324.97,
+          "sigma_allow_25000h_MPa": 309.46,
+          "creep_ratio": 1.0501,
+          "life_mean_h": 16933,
+          "overspeed_ratio": 0.7521
+        },
+        {
+          "stage": 2,
+          "tau": 0.4,
+          "T_blade_C": 638.56,
+          "sigma_root_MPa": 401.05,
+          "sigma_allow_25000h_MPa": 633.64,
+          "creep_ratio": 0.6329,
+          "life_mean_h": 2348907,
+          "overspeed_ratio": 0.8981
+        }
+      ],
+      "pt_rules": [
+        {
+          "code": "blade_pt",
+          "ok": true,
+          "val": 577.516,
+          "lim": 643.021
+        },
+        {
+          "code": "creep_pt",
+          "ok": false,
+          "val": 324.965,
+          "lim": 309.464
+        }
+      ],
+      "gg_blade": {
+        "stage": 1,
+        "tau": 0.7,
+        "T_blade_C": 735.77,
+        "sigma_root_MPa": 278.78,
+        "sigma_allow_25000h_MPa": 342.94,
+        "creep_ratio": 0.8129,
+        "life_mean_h": 132496,
+        "overspeed_ratio": 0.6424,
+        "alloy": "K418"
+      },
+      "wheels": [
+        {
+          "stage": 4,
+          "material": "Al",
+          "U2_m_s": 385.8,
+          "D2_m": 0.4321,
+          "rules": [
+            {
+              "code": "yield_c4",
+              "ok": false,
+              "val": 0.8659,
+              "lim": 0.8381,
+              "soft": false
+            },
+            {
+              "code": "te_c4",
+              "ok": true,
+              "val": 95.7641,
+              "lim": 265.549,
+              "soft": false
+            },
+            {
+              "code": "blade_mid_c4",
+              "ok": true,
+              "val": 0.4594,
+              "lim": 1.0,
+              "soft": true
+            }
+          ]
+        }
+      ],
+      "pt2_exit": {
+        "Cx_m_s": 272.6,
+        "M": 0.482,
+        "q_over_p0": 0.1418
+      }
+    },
+    "raw": {
+      "eff_el_pct_resized": 35.8969,
+      "stage_reading": "continuity_stages",
+      "pt_blades": [
+        {
+          "stage": 1,
+          "tau": 0.7,
+          "T_blade_C": 749.17,
+          "sigma_root_MPa": 320.34,
+          "sigma_allow_25000h_MPa": 312.93,
+          "creep_ratio": 1.0237,
+          "life_mean_h": 20738,
+          "overspeed_ratio": 0.7411
+        },
+        {
+          "stage": 2,
+          "tau": 0.4,
+          "T_blade_C": 635.22,
+          "sigma_root_MPa": 395.1,
+          "sigma_allow_25000h_MPa": 646.09,
+          "creep_ratio": 0.6115,
+          "life_mean_h": 3379433,
+          "overspeed_ratio": 0.8839
+        }
+      ],
+      "pt_rules": [
+        {
+          "code": "blade_pt",
+          "ok": true,
+          "val": 568.944,
+          "lim": 643.641
+        },
+        {
+          "code": "creep_pt",
+          "ok": false,
+          "val": 320.34,
+          "lim": 312.926
+        }
+      ],
+      "gg_blade": {
+        "stage": 1,
+        "tau": 0.7,
+        "T_blade_C": 735.81,
+        "sigma_root_MPa": 278.75,
+        "sigma_allow_25000h_MPa": 342.86,
+        "creep_ratio": 0.813,
+        "life_mean_h": 132342,
+        "overspeed_ratio": 0.6423,
+        "alloy": "K418"
+      },
+      "wheels": [
+        {
+          "stage": 4,
+          "material": "Al",
+          "U2_m_s": 385.8,
+          "D2_m": 0.4289,
+          "rules": [
+            {
+              "code": "yield_c4",
+              "ok": false,
+              "val": 0.8659,
+              "lim": 0.8381,
+              "soft": false
+            },
+            {
+              "code": "te_c4",
+              "ok": true,
+              "val": 95.7696,
+              "lim": 265.554,
+              "soft": false
+            },
+            {
+              "code": "blade_mid_c4",
+              "ok": true,
+              "val": 0.4595,
+              "lim": 1.0,
+              "soft": true
+            }
+          ]
+        }
+      ],
+      "pt2_exit": {
+        "Cx_m_s": 272.6,
+        "M": 0.483,
+        "q_over_p0": 0.1423
+      }
+    }
+  },
+  "exhaust_head": {
+    "process_eff_el_pct": 33.79,
+    "lower_bound_eff_el_pct": 30.444,
+    "loss_f": 0.8,
+    "d_eta_last": 0.11361,
+    "turbine": "pt",
+    "basis": "пакетный - нижняя граница: выходной напор последней турбины не восстанавливается (доля потерь 0.8, оценка; levers_plan structure-2)"
+  },
+  "fixed_geometry_eff_el_pct": {
+    "calibrated": 35.487,
+    "raw": 35.811
+  },
+  "combustor": {
+    "NOx_ppmvd_15O2": 293.77,
+    "NOx_target_ppmvd": 9.0,
+    "dp_required_kPa": 59.86,
+    "dp_available_kPa": 37.33,
+    "basis": "оценка: сеть реакторов Cantera на границах GG1 и несжимаемое отверстие с фиксированным CD (gg_combustor.json)"
+  },
+  "calibration": {
+    "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+    "n_wheels": 30
+  }
+}

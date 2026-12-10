@@ -57,6 +57,26 @@ class ArchiveSteamTest(unittest.TestCase):
             self.assertLess(cutoff_t_h, r["gs_steam_capacity_t_h"])
             self.assertAlmostEqual(extra_gas, r["turbine_fuel_saved_GJ_h"], places=5)
 
+    def test_site_steam_parameters(self):
+        # The published basis is the default; one pinch reproduces its own rows of the full table.
+        only15 = list(arc.results(pinches=(15,)))
+        self.assertEqual(only15, [r for r in self.rows if r["pinch_K"] == 15])
+        lower = {(r["uid"], r["demand_t_h"]): r for r in arc.results(pinches=(15,), boiler_eff=.80)}
+        for r in only15:
+            other = lower[r["uid"], r["demand_t_h"]]
+            self.assertEqual(other["steam_capacity_t_h"], r["steam_capacity_t_h"])
+            self.assertAlmostEqual(other["boiler_GJ_h"] * .80, r["boiler_GJ_h"] * .90, places=6)
+        warm = list(arc.results(pressure_bar=8., pinches=(15,), feed_c=90.))
+        self.assertEqual({r["pressure_bar_abs"] for r in warm}, {8.})
+        self.assertNotEqual(warm[0]["steam_enthalpy_rise_kJ_kg"], only15[0]["steam_enthalpy_rise_kJ_kg"])
+        for bad in (dict(boiler_eff=0), dict(pinches=()), dict(pressure_bar=250.)):
+            with self.assertRaises(ValueError):
+                list(arc.results(**bad))
+
+    def test_published_constants_match_hourly_calculator(self):
+        from gg_site_profile import PUBLISHED_STEAM
+        self.assertEqual(PUBLISHED_STEAM, dict(pressure_bar_abs=arc.PRESSURE_BAR, pinch_k=15, feed_c=arc.FEED_C))
+
 
 if __name__ == "__main__":
     unittest.main()
