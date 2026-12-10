@@ -19,7 +19,9 @@ import merge_l1 as M1            # noqa: E402
 import offdesign_l1 as OD        # noqa: E402
 import strength_l1 as ST         # noqa: E402
 
-SEL = os.path.join(HERE, "l0_v3_probe", "funnel_l0_select_KV-3_n300.json")   # v3: отбор короткой пробы уровня 0 тем же кодом (l0_v3_probe)
+# отбор короткой пробы уровня 0 ТЕКУЩИМ кодом (funnel_l0.py и merge_l0.py без правок, KV-3 N = 300, --target 150; 10.12.2026) -
+# отдельный файл: l0_v3_probe/ - замороженный вход трека процесса (process_space.FUNNEL_V3_SELECT), его не трогаем
+SEL = os.path.join(HERE, "l0_v3_probe_l1test", "funnel_l0_select_KV-3_n300.json")
 
 
 @pytest.fixture(scope="module")
@@ -221,6 +223,20 @@ def test_order_entries_round_robin(sel):
     assert {e["arch"] for e in E[:len(archs)]} == archs
     assert len(E) == len(d["selected"]) and len({(e["idx"], e.get("case_arch")) for e in E}) == len(E)
     assert L1.order_entries(d, 12) == E[:12]
+
+
+def test_sel_fixture_current_l0_code():
+    """вход проверок уровня 1 - отбор текущего кода уровня 0 (l0_v3_probe_l1test: code_sha = funnel_l0.code_sha, строгая загрузка без
+    замечаний, те же n, seed и параметры слияния, что у l0_v3_probe); l0_v3_probe - замороженный вход трека процесса, отдельный файл"""
+    import funnel_l0 as L0
+    d, problems = L1.load_select(SEL)
+    assert problems == [] and d["code_sha"] == L0.code_sha() and d["kv"] == "KV-3"
+    frozen = os.path.join(HERE, "l0_v3_probe", "funnel_l0_select_KV-3_n300.json")
+    assert os.path.realpath(SEL) != os.path.realpath(frozen)
+    f = json.load(open(frozen, encoding="utf-8"))
+    assert (d["n"], d["seed"], d["params"]) == (f["n"], f["seed"], f["params"])
+    seeds = json.load(open(os.path.join(os.path.dirname(HERE), "process", "process_seeds.json"), encoding="utf-8"))
+    assert "l0_v3_probe_l1test" not in json.dumps(seeds) and "l0_v3_probe/funnel_l0_select_KV-3_n300.json" in json.dumps(seeds)
 
 
 def test_reject_foreign_select(tmp_path):
