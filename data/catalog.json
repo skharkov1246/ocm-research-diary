@@ -5,7 +5,7 @@
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
     "datasets": 1163,
-    "total_bytes": 235264586,
+    "total_bytes": 235287916,
     "results_files": 244,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -17191,7 +17191,7 @@
       "path": "routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 54513,
+      "bytes": 77843,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -17210,7 +17210,7 @@
       ],
       "last_change": "2026-12-10",
       "last_author": "Claude",
-      "last_commit": "69787eb"
+      "last_commit": "bc1e396"
     },
     {
       "path": "routes/gtu/funnel/aws/RUNS.json",
