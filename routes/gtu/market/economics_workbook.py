@@ -23,11 +23,17 @@ L1V35_WORDS = dict(creep_pt="ползучесть лопатки PT1", disc_t="�
                    blade_pt="разгон лопатки СТ", disc_pt="диск СТ", blade_t="разгон лопатки ГГ", creep_bl="ползучесть лопатки ГГ")
 
 
-def l1v35_reasons(fails):
-    """Все правила из l1v35_fails gg_l1v35_check.json (любая из фиксированных форм) — словами, в порядке кодов."""
-    codes = sorted({code.split(":", 1)[1] for code in fails})
+def l1v35_reasons(check):
+    """Все правила из l1v35_fails gg_l1v35_check.json (любая из фиксированных форм) — словами, в порядке кодов.
+    Слова creep_pt называют PT1: в каждой форме, где creep_pt не проходит, PT1 — худшая по ползучести ступень СТ (как в
+    operator_pdf); иначе сборка останавливается."""
+    codes = sorted({code.split(":", 1)[1] for code in check["l1v35_fails"]})
     if not codes or set(codes) - set(L1V35_WORDS):
         raise ValueError(f"Пояснение не называет правила L1 v3.5 {codes}")
+    for form in sorted({code.split(":", 1)[0] for code in check["l1v35_fails"] if code.endswith(":creep_pt")}):
+        blades = check["forms"][form]["pt_blades"]
+        if blades[0]["stage"] != 1 or blades[0]["creep_ratio"] != max(q["creep_ratio"] for q in blades):
+            raise ValueError(f"Пояснение называет PT1 худшей по ползучести ступенью СТ, а в форме {form} это не так")
     return ", ".join(L1V35_WORDS[c] for c in codes)
 
 
@@ -354,7 +360,7 @@ def build(path):
         steam.write_url("J4", f"internal:'Спрос на пар'!A{end+2}", link, "Новый вариант ↓")
         steam.merge_range(f"A{end+3}:J{end+3}",
                           "Одна зафиксированная геометрия, две модели потерь, 5,67 МВт на клеммах. Вариант условный: не проходит "
-                          f"правила L1 v3.5 — {l1v35_reasons(check['l1v35_fails'])}; камера сгорания не подтверждена.", note)
+                          f"правила L1 v3.5 — {l1v35_reasons(check)}; камера сгорания не подтверждена.", note)
         steam.set_row(end+2, 33)
         headings(steam, end+4, ["Модель потерь"] + steam_headers[1:])
         for i, (model, label_text) in enumerate((("raw_fixed_power", "Исходные потери"),

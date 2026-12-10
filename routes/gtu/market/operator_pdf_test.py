@@ -39,10 +39,29 @@ def test_page4_names_every_l1v35_failure():
     assert "лопатка PT1" in text and "диск турбины ГГ" in text and op.num(disc["ratio"], 2) in text
     assert "если 80 % этого напора теряется" in text and "по тому же правилу" not in text
     assert "предварительно" in text
+    # The rework list before the pilot follows l1v35_fails (in code order) and then the combustor targets.
+    assert "До пилота нужны доработка лопатки PT1, диска ГГ и камеры, предел площадки и измерения." in text
+    only_disc = dict(check, l1v35_fails=[c for c in check["l1v35_fails"] if c.endswith(":disc_t")])
+    assert "нужны доработка диска ГГ и камеры, предел" in op.l1v35_text(only_disc, fixed).replace(" ", " ")
+    no_combustor = dict(check, combustor_fails=[])
+    assert "нужны доработка лопатки PT1 и диска ГГ, предел" in op.l1v35_text(no_combustor, fixed).replace(" ", " ")
     # A failing rule the page has no words for, or a fixed form failing a rule the calibrated form passes, stops the build.
     for extra in ("calibrated:blade_t", "raw_fixed_power:disc_pt"):
         with pytest.raises(ValueError, match="names"):
             op.l1v35_text(dict(check, l1v35_fails=check["l1v35_fails"] + [extra]), fixed)
+
+
+def test_page4_text_stays_in_its_box(monkeypatch):
+    # The published text ends inside the box; one line more stops the build before the file is written.
+    check = json.loads((op.HERE / "gg_l1v35_check.json").read_bytes())
+    lines = op.glued(op.l1v35_text(check, op.fixed_geometry()), 10.5, 718)
+    assert 424 + 14.5 * (len(lines) - 1) <= 386 + 146 - 4
+    pdf = op.HERE / "KV-3-operator.pdf"
+    before = pdf.read_bytes()
+    monkeypatch.setattr(op, "l1v35_text", lambda check, fixed: " ".join(["слово"] * 200))
+    with pytest.raises(ValueError, match="runs out of its box"):
+        op.draw()
+    assert pdf.read_bytes() == before
 
 
 def test_ref_accepts_branch_names_with_slash(monkeypatch):

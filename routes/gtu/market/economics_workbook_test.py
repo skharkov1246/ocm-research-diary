@@ -56,13 +56,34 @@ class SiteWorkbookTest(unittest.TestCase):
             self.assertIn(L1V35_WORDS[code], steam[f"A{end+3}"].value)
         self.assertIn("диск турбины ГГ", steam[f"A{end+3}"].value)
         with self.assertRaises(ValueError):
-            l1v35_reasons(check["l1v35_fails"] + ["calibrated:new_rule"])
+            l1v35_reasons(dict(check, l1v35_fails=check["l1v35_fails"] + ["calibrated:new_rule"]))
         with self.assertRaises(ValueError):
-            l1v35_reasons([])
+            l1v35_reasons(dict(check, l1v35_fails=[]))
         for i, model in enumerate(("raw_fixed_power", "calibrated_design"), end+5):
             self.assertAlmostEqual(steam[f"I{i}"].value, models[model]["station_fuel_saving_8_USD_y"], delta=1)
             self.assertAlmostEqual(steam[f"E{i}"].value, models[model]["steam_capacity_t_h"], places=5)
             self.assertEqual(steam[f"B{i}"].value, 2.471)
+
+    def test_creep_pt_words_name_the_worst_pt_stage(self):
+        # «ползучесть лопатки PT1» holds only while PT1 is the worst PT creep row in every form where creep_pt fails.
+        check = json.loads(Path(__file__).with_name("gg_l1v35_check.json").read_text())
+        forms = sorted({c.split(":", 1)[0] for c in check["l1v35_fails"] if c.endswith(":creep_pt")})
+        self.assertEqual(forms, ["calibrated", "raw_fixed_T41", "raw_fixed_power"])
+        for form in forms:
+            blades = check["forms"][form]["pt_blades"]
+            self.assertEqual(blades[0]["stage"], 1)
+            self.assertEqual(blades[0]["creep_ratio"], max(q["creep_ratio"] for q in blades))
+        self.assertIn("ползучесть лопатки PT1", l1v35_reasons(check))
+        # FIXTURE drift: PT2 becomes the worst creep row in one failing form (any of them) — the build stops.
+        for form in forms:
+            drift = json.loads(json.dumps(check))
+            drift["forms"][form]["pt_blades"][1]["creep_ratio"] = drift["forms"][form]["pt_blades"][0]["creep_ratio"] + 0.01
+            with self.assertRaisesRegex(ValueError, "PT1"):
+                l1v35_reasons(drift)
+        # The guard follows the failing forms only: drift in the reference form raw_resized does not stop the build.
+        drift = json.loads(json.dumps(check))
+        drift["forms"]["raw_resized"]["pt_blades"][1]["creep_ratio"] = 2.0
+        self.assertEqual(l1v35_reasons(drift), l1v35_reasons(check))
 
     @unittest.skipUnless(shutil.which("soffice"), "LibreOffice is needed to evaluate Excel formulas")
     def test_recalculate_edited_inputs(self):

@@ -46,7 +46,12 @@
 
 ```bash
 git am .agent/held/2026-12-10/0001-l1-v35-r5-calib.patch
-python3 -m pytest -q routes/gtu/funnel/test_l1_v35.py      # ожидается 83 passed
+python3 -m pytest -q routes/gtu/funnel/test_l1_v35.py      # ожидается 82 passed, 1 failed (см. ниже), не 83 passed
+# 83 passed было на копии 6e71c23. На верхушке 6d4e7b7 (git apply 0001, повтор 10.12.2026) падает
+# test_r5h_l3_gate_b_fea_mass_job: тест ждёт задачи fea_mass только из jobs_fea_mass_l3_v33.json и
+# jobs_fea_mass_l3_v34_choke.json, а fea_mass_job_names() читает все файлы задач fea_mass ветки, в том числе
+# l3_lame/jobs_fea_mass_l3_lame.json (4 лишние задачи fea3d-l3lame-s000…s003). Без 0001 — 80 passed. Код патча
+# не виноват, устарел список файлов в тесте; правка теста — в лейне 0001.
 # каталог: node tools/build_catalog.mjs в чистой копии HEAD → отдельный коммит, затем --check (патч каталог не трогает)
 ```
 

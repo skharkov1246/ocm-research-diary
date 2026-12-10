@@ -35,6 +35,11 @@ def num(x, n=1):
     return f"{x:,.{n}f}".replace(",", " ").replace(".", ",")
 
 
+def and_list(items):
+    """«a», «a и b», «a, b и c»."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " и " + items[-1]
+
+
 def format_saving(value):
     return ("+" if value >= 0 else "−") + num(abs(value)/1000)
 
@@ -225,7 +230,9 @@ def draw(ref=REF):
         raise ValueError("gg_l1v35_check.json does not describe the conditional candidate")
     doc.rect(42,386,758,146,"#E6EFEB")
     doc.text(55,405,f"Вариант {fixed['id']} условный: не проходит L1 v3.5 на зафиксированной геометрии",12,"Bold",INK)
-    doc.para(55,424,l1v35_text(check, fixed),718,10.5,14.5,glue=True)
+    # The last baseline stays inside the box (bottom 386 + 146, minus the descent of 10.5 pt text); the file is not saved.
+    if doc.para(55,424,l1v35_text(check, fixed),718,10.5,14.5,glue=True) - 14.5 > 386 + 146 - 4:
+        raise ValueError("The page 4 text runs out of its box")
     doc.link(44,546,"Исходные данные для проверки режима",BRANCH+"validation/plant_data_request.toml")
     doc.link(385,546,"Проверка доработанного варианта",BRANCH+"market/gg_fixed_geometry.md")
     doc.link(612,546,"Проверка по правилам L1 v3.5",BRANCH+"market/gg_l1v35_check.json")
@@ -234,8 +241,9 @@ def draw(ref=REF):
 
 
 def l1v35_text(check, fixed):
-    """Page 4 text from gg_l1v35_check.json: every rule in l1v35_fails (any fixed form) is named with the calibrated numbers;
-    a failing rule without wording here stops the build."""
+    """Page 4 text from gg_l1v35_check.json: every rule in l1v35_fails (any fixed form) is named with the calibrated numbers
+    and listed for rework before the pilot, followed by the combustor when it misses its targets; a failing rule without
+    wording here stops the build."""
     cal = check["forms"]["calibrated"]
     pt1 = cal["pt_blades"][0]
     if pt1["creep_ratio"] != max(q["creep_ratio"] for q in cal["pt_blades"]):
@@ -245,10 +253,14 @@ def l1v35_text(check, fixed):
         creep_pt=f"лопатка PT1 — напряжение у корня на {num((pt1['creep_ratio']-1)*100)} % выше допустимого, средний ресурс "
                  f"{num(pt1['life_mean_h'],0)} ч при цели 25 000 ч",
         disc_t=f"диск турбины ГГ — отношение толщин ступицы и обода {num(disc['ratio'],2)} при пределе {num(disc['ratio_max'])}")
+    # What the last sentence lists for rework before the pilot (genitive), one entry per failing rule.
+    rework = dict(creep_pt="лопатки PT1", disc_t="диска ГГ")
     fails = sorted({code.split(":", 1)[1] for code in check["l1v35_fails"]})
     calibrated = sorted(code.split(":", 1)[1] for code in check["l1v35_fails"] if code.startswith("calibrated:"))
-    if not fails or calibrated != fails or set(fails) - set(says):
-        raise ValueError(f"The operator text names {sorted(says)}; L1 v3.5 failures are {fails}, calibrated {calibrated}")
+    if not fails or calibrated != fails or set(fails) - (set(says) & set(rework)):
+        raise ValueError(f"The operator text names {sorted(set(says) & set(rework))}; L1 v3.5 failures are {fails}, "
+                         f"calibrated {calibrated}")
+    todo = [rework[c] for c in fails] + (["камеры"] if check["combustor_fails"] else [])
     words = {1: "одно правило", 2: "два правила", 3: "три правила", 4: "четыре правила"}
     text = f"Не проходят {words[len(fails)]} L1 v3.5: " + "; ".join(says[c] for c in fails) + "."
     if "disc_t" in fails:
@@ -269,7 +281,7 @@ def l1v35_text(check, fixed):
             f"опирается на потери турбин модели L1 и на полное восстановление скоростного напора за PT2 "
             f"(q/p0 {num(cal['pt2_exit']['q_over_p0'],3)}); если {num(head*100,0)} % этого напора теряется (f = {num(head)}, "
             f"правило exh_alt_eff), на этой геометрии {num(low['eff_el_pct'],2)} % при {num(low['P_el_MW'],2)} МВт. "
-            "Всё — оценка. До пилота нужны доработка диска ГГ и камеры, предел площадки и измерения.")
+            f"Всё — оценка. До пилота нужны доработка {and_list(todo)}, предел площадки и измерения.")
     # No-break spaces (glued): thousands, number and unit, "L1 v3.5", a dash after its word.
     text = re.sub(r"(?<=\d) (?=\d{3}\b|%|ч\b|K\b|кПа|МВт|ppmvd)", "\u00a0", text)
     return text.replace("L1 v3.5", "L1\u00a0v3.5").replace(" — ", "\u00a0— ")

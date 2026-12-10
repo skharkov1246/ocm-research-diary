@@ -1,6 +1,7 @@
 """The conditional status of GG1-012659d80533 is reproducible from the funnel L1 v3.5 rules."""
 import copy
 import json
+import math
 import unittest
 from unittest.mock import patch
 
@@ -76,6 +77,45 @@ class ConditionalCandidateTest(unittest.TestCase):
         c = d["combustor"]
         self.assertGreater(c["NOx_ppmvd_15O2"], 30 * c["NOx_target_ppmvd"])
         self.assertGreater(c["dp_required_kPa"], c["dp_available_kPa"])
+
+    def test_gg_disc_and_to_limit_follow_the_disc_formula(self):
+        # The GG disc of every fixed form and its to_limit (published in the operator PDF, README, HANDOFF and the partner
+        # brief) are pinned to the equal-strength disc of strength_l1.disc_axial, ratio = exp(rho*omega^2*R^2/(2*sigma_d)), at
+        # the form's own GG speed read from gg_fixed_geometry.json, not from the check.
+        speeds = json.loads(chk.FIXED.read_bytes())["local_section_match"]
+        own = dict(calibrated=speeds["calibrated_design"]["gg_rpm"], raw_fixed_power=speeds["raw_fixed_power"]["gg_rpm"],
+                   raw_fixed_T41=speeds["raw_fixed_T41"]["gg_rpm"])
+        rho, dT_cap = chk.MK.MAT["IN718"]["rho"], chk.MK.MAT["IN718"]["dT_cap"]   # GG disc of funnel_l1 (not a blisk): IN718
+
+        def ratio(n, R, sigma_d):
+            return math.exp(rho * (2 * math.pi * n / 60) ** 2 * R ** 2 / (2 * sigma_d * 1e6))
+        for form, n in own.items():
+            g = self.data["forms"][form]["discs"]["gg"]
+            lim = g["to_limit"]
+            self.assertEqual(g["material"], "IN718")
+            # The form's own GG speed reaches the disc rule (raw_fixed_power runs 57 rpm below the nominal, raw_fixed_T41 8 above).
+            self.assertAlmostEqual(g["n_rpm"], n, delta=0.06, msg=form)
+            if form != "calibrated":
+                self.assertEqual(g["n_rpm"], self.data["forms"][form]["operating_point"]["gg_rpm"], form)
+            # disc_axial called here at that speed with the published geometry and rim temperature; the explicit formula too.
+            own_disc = chk.ST.disc_axial(rho, n, g["Dm_m"], g["h_m"], 1.0, g["T_rim_C"], "IN718", dT_cap)
+            self.assertAlmostEqual(own_disc["sigma_d_MPa"], g["sigma_d_MPa"], delta=0.02, msg=form)
+            self.assertEqual(own_disc["governed_by"], g["governed_by"], form)
+            self.assertAlmostEqual(own_disc["ratio"] / g["ratio"], 1.0, delta=6e-4, msg=form)
+            self.assertAlmostEqual(ratio(n, g["R_rim_m"], g["sigma_d_MPa"]) / g["ratio"], 1.0, delta=6e-4, msg=form)
+            # One change alone: the exponent shrinks by k = ln 6 / ln ratio, so sigma_d rises by 1/k and the GG speed and the
+            # live-rim radius fall by sqrt(k) (the exponent goes with n^2 and R^2).
+            k = math.log(g["ratio_max"]) / math.log(g["ratio"])
+            self.assertAlmostEqual(lim["exponent_factor"], k, delta=1e-4, msg=form)
+            self.assertAlmostEqual(lim["sigma_d_factor"], 1 / k, delta=1e-4, msg=form)
+            self.assertAlmostEqual(lim["speed_factor"], math.sqrt(k), delta=1e-4, msg=form)
+            self.assertAlmostEqual(lim["rim_radius_factor"], math.sqrt(k), delta=1e-4, msg=form)
+            self.assertAlmostEqual(lim["gg_rpm_at_limit"], n * math.sqrt(k), delta=0.6, msg=form)
+            self.assertAlmostEqual(lim["sigma_d_needed_MPa"], g["sigma_d_MPa"] / k, delta=0.1, msg=form)
+            # The disc formula at each limit returns the ratio limit 6.
+            self.assertAlmostEqual(ratio(lim["gg_rpm_at_limit"], g["R_rim_m"], g["sigma_d_MPa"]), 6.0, delta=0.01, msg=form)
+            self.assertAlmostEqual(ratio(n, g["R_rim_m"] * lim["rim_radius_factor"], g["sigma_d_MPa"]), 6.0, delta=0.01, msg=form)
+            self.assertAlmostEqual(ratio(n, g["R_rim_m"], lim["sigma_d_needed_MPa"]), 6.0, delta=0.01, msg=form)
 
     def test_every_funnel_rule_is_in_the_check(self):
         # Every rule code funnel_l1.strength (v3.5) produces for this GG form is in the check output with its value; the
