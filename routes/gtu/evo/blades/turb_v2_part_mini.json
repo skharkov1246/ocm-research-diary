@@ -1,0 +1,2722 @@
+{
+ "code_hash": "1d2a6ad47bc08bd7fa4f0532085c4aae35ce379a00d18c607b55d02a0e6d05a5",
+ "code_hash_now": "1d2a6ad47bc08bd7fa4f0532085c4aae35ce379a00d18c607b55d02a0e6d05a5",
+ "command": "evo_turb_v2.py part --part 0 --n-parts 1 --n-islands 4 --comps turb2,turb2full,comp2k --evals-by turb2=1500,turb2full=600,comp2k=500 --k 2 --workers 2 --ccx --scale mini --ccx-tries 8 --ccx-ref-k 1 --ccx-ref-tries 2 --out <рабочая папка>",
+ "comps": {
+  "comp2k": {
+   "by_class": null,
+   "ccx_rows": [],
+   "ccx_summary": {
+    "all_gates": true,
+    "comp": "comp2",
+    "conservative_share": 0.0,
+    "n": 4,
+    "ratio_max": 1.13253659539,
+    "ratio_min": 1.1072589839
+   },
+   "cells_total": 128,
+   "elites": [
+    {
+     "admissible_by": "fast_select",
+     "ccx": null,
+     "ccx_ref": null,
+     "cls": null,
+     "df_best_seed_class": null,
+     "disks": [],
+     "eta": 0.827094141599,
+     "f": -1000.11141702,
+     "feasible": false,
+     "feasible_fast": false,
+     "id": "comp2k-0055",
+     "mass_kg": 96.2023915344,
+     "near_feasible": true,
+     "nst": null,
+     "parts": 1,
+     "route": "cast",
+     "seed_distance": null,
+     "why_fast": "изгиб лопатки; загрузка диска (×1,17)",
+     "x_cool_total": null
+    },
+    {
+     "admissible_by": "fast_select",
+     "ccx": null,
+     "ccx_ref": null,
+     "cls": null,
+     "df_best_seed_class": null,
+     "disks": [],
+     "eta": 0.824080624412,
+     "f": -1000.12238036,
+     "feasible": false,
+     "feasible_fast": false,
+     "id": "comp2k-0027",
+     "mass_kg": 89.9322197024,
+     "near_feasible": true,
+     "nst": null,
+     "parts": 1,
+     "route": "cast",
+     "seed_distance": null,
+     "why_fast": "загрузка диска (×1,17)",
+     "x_cool_total": null
+    }
+   ],
+   "elites_feasible": 0,
+   "elites_n": 2,
+   "elites_select": 0,
+   "evals": 2000,
+   "feasible_cells_fast": 0,
+   "filled": 83,
+   "islands": 4,
+   "ms_per_eval_wall": 34.7,
+   "seconds_elites": 4.4,
+   "seconds_islands": 35.0
+  },
+  "turb2": {
+   "by_class": {
+    "K-2": {
+     "best_viol": 5.00238398306,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 5
+    },
+    "K-3": {
+     "best_viol": 0.0342334454595,
+     "eta_best": 0.844936715524,
+     "f_best": 86.2590798432,
+     "feasible": 1,
+     "filled": 12
+    },
+    "K-4": {
+     "best_viol": 0.00147501140553,
+     "eta_best": 0.871444981567,
+     "f_best": 89.6976600323,
+     "feasible": 2,
+     "filled": 12
+    },
+    "K2-2": {
+     "best_viol": 5.01444546011,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 4
+    },
+    "K2-3": {
+     "best_viol": 1.08329497533,
+     "eta_best": 0.823536021263,
+     "f_best": 83.8274477583,
+     "feasible": 2,
+     "filled": 11
+    },
+    "K2-4": {
+     "best_viol": 0.0976465608553,
+     "eta_best": 0.854973931442,
+     "f_best": 88.4294039466,
+     "feasible": 2,
+     "filled": 12
+    },
+    "U-2": {
+     "best_viol": 5.14899876169,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 8
+    },
+    "U-3": {
+     "best_viol": 0.192693341389,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 12
+    },
+    "U-4": {
+     "best_viol": 1.3225989602,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 12
+    }
+   },
+   "ccx_rows": [
+    {
+     "burst_min": 1.6773452307,
+     "check": "main",
+     "cls": "K",
+     "disk_seconds": 297.8,
+     "feasible_fast": true,
+     "life_curve_min_h": 3222938561.76,
+     "mesh": [
+      320,
+      48
+     ],
+     "passed": true,
+     "rank_in_class": 0,
+     "retried": false,
+     "round": 0,
+     "tag": "turb2-0094",
+     "why": null
+    },
+    {
+     "burst_min": 1.71855665297,
+     "check": "main",
+     "cls": "K",
+     "disk_seconds": 261.5,
+     "feasible_fast": true,
+     "life_curve_min_h": 162278141.812,
+     "mesh": [
+      320,
+      48
+     ],
+     "passed": true,
+     "rank_in_class": 1,
+     "retried": false,
+     "round": 0,
+     "tag": "turb2-0081",
+     "why": null
+    },
+    {
+     "burst_min": 1.75096217902,
+     "check": "main",
+     "cls": "K2",
+     "disk_seconds": 231.6,
+     "feasible_fast": true,
+     "life_curve_min_h": 152031227.485,
+     "mesh": [
+      320,
+      48
+     ],
+     "passed": true,
+     "rank_in_class": 0,
+     "retried": false,
+     "round": 0,
+     "tag": "turb2-0129",
+     "why": null
+    },
+    {
+     "burst_min": 1.64092141841,
+     "check": "main",
+     "cls": "K2",
+     "disk_seconds": 251.4,
+     "feasible_fast": true,
+     "life_curve_min_h": 1155223477.59,
+     "mesh": [
+      320,
+      48
+     ],
+     "passed": true,
+     "rank_in_class": 1,
+     "retried": false,
+     "round": 0,
+     "tag": "turb2-0142",
+     "why": null
+    },
+    {
+     "burst_min": 1.67734522717,
+     "check": "ref",
+     "cls": "K",
+     "disk_seconds": 1227.0,
+     "feasible_fast": true,
+     "life_curve_min_h": 3223589494.96,
+     "mesh": [
+      640,
+      96
+     ],
+     "passed": true,
+     "rank_in_class": 0,
+     "retried": false,
+     "round": 1,
+     "tag": "turb2-0094",
+     "why": null
+    },
+    {
+     "burst_min": 1.75096215962,
+     "check": "ref",
+     "cls": "K2",
+     "disk_seconds": 1108.4,
+     "feasible_fast": true,
+     "life_curve_min_h": 152043615.064,
+     "mesh": [
+      640,
+      96
+     ],
+     "passed": true,
+     "rank_in_class": 0,
+     "retried": false,
+     "round": 1,
+     "tag": "turb2-0129",
+     "why": null
+    }
+   ],
+   "ccx_summary": {
+    "by_class": {
+     "K": {
+      "candidates": 3,
+      "cells": 29,
+      "checked": 2,
+      "disk_seconds_main": 559.3,
+      "disk_seconds_per_elite_main": 279.6,
+      "disk_seconds_per_elite_ref": 1227.0,
+      "disk_seconds_ref": 1227.0,
+      "failed": 0,
+      "near": 0,
+      "no_verdict": 0,
+      "passed": 2,
+      "queue": 3,
+      "ref_checked": 1,
+      "ref_failed": 0,
+      "ref_no_verdict": 0,
+      "ref_passed": 1,
+      "ref_retried": 0,
+      "rejected": 0,
+      "rejected_by_ccx": 0,
+      "retried": 0,
+      "selected": 2,
+      "selected_tags": [
+       94,
+       81
+      ],
+      "stop": "k",
+      "surplus": 0,
+      "why": {},
+      "why_examples": []
+     },
+     "K2": {
+      "candidates": 4,
+      "cells": 27,
+      "checked": 2,
+      "disk_seconds_main": 483.0,
+      "disk_seconds_per_elite_main": 241.5,
+      "disk_seconds_per_elite_ref": 1108.4,
+      "disk_seconds_ref": 1108.4,
+      "failed": 0,
+      "near": 0,
+      "no_verdict": 0,
+      "passed": 2,
+      "queue": 4,
+      "ref_checked": 1,
+      "ref_failed": 0,
+      "ref_no_verdict": 0,
+      "ref_passed": 1,
+      "ref_retried": 0,
+      "rejected": 0,
+      "rejected_by_ccx": 0,
+      "retried": 0,
+      "selected": 2,
+      "selected_tags": [
+       129,
+       142
+      ],
+      "stop": "k",
+      "surplus": 0,
+      "why": {},
+      "why_examples": []
+     },
+     "U": {
+      "candidates": 0,
+      "cells": 32,
+      "checked": 0,
+      "disk_seconds_main": 0.0,
+      "disk_seconds_per_elite_main": null,
+      "disk_seconds_per_elite_ref": null,
+      "disk_seconds_ref": 0.0,
+      "failed": 0,
+      "near": 1,
+      "no_verdict": 0,
+      "passed": 0,
+      "queue": 0,
+      "ref_checked": 0,
+      "ref_failed": 0,
+      "ref_no_verdict": 0,
+      "ref_passed": 0,
+      "ref_retried": 0,
+      "rejected": 0,
+      "rejected_by_ccx": 0,
+      "retried": 0,
+      "selected": 0,
+      "selected_tags": [],
+      "stop": "no_fast_feasible",
+      "surplus": 0,
+      "why": {},
+      "why_examples": []
+     }
+    },
+    "k": 2,
+    "params": {
+     "batch_min": 0,
+     "k": 2,
+     "mesh": [
+      320,
+      48
+     ],
+     "order": "selection",
+     "profile": "simple",
+     "ref_k": 1,
+     "ref_mesh": [
+      640,
+      96
+     ],
+     "ref_tries": 2,
+     "tries": 8,
+     "workers": 2
+    },
+    "ref_k": 1,
+    "rounds_detail": [
+     {
+      "check": "main",
+      "mesh": [
+       320,
+       48
+      ],
+      "n": 4,
+      "seconds": 524.2,
+      "workers": 2
+     },
+     {
+      "check": "ref",
+      "mesh": [
+       640,
+       96
+      ],
+      "n": 2,
+      "seconds": 1172.23,
+      "workers": 2
+     }
+    ],
+    "total": {
+     "candidates": 7,
+     "checked": 4,
+     "disk_seconds_per_elite_main": 260.6,
+     "disk_seconds_per_elite_ref": 1167.7,
+     "failed": 0,
+     "no_verdict": 0,
+     "passed": 4,
+     "ref_checked": 2,
+     "ref_failed": 0,
+     "ref_no_verdict": 0,
+     "ref_passed": 2,
+     "ref_retried": 0,
+     "rejected": 0,
+     "rejected_by_ccx": 0,
+     "retried": 0,
+     "rounds": 2,
+     "seconds": 1696.4,
+     "selected": 4,
+     "surplus": 0,
+     "wall_seconds_main": 524.2,
+     "wall_seconds_per_elite_main": 131.1,
+     "wall_seconds_per_elite_ref": 586.1,
+     "wall_seconds_ref": 1172.2,
+     "why": {}
+    }
+   },
+   "cells_total": 144,
+   "elites": [
+    {
+     "admissible_by": "ccx",
+     "ccx": null,
+     "ccx_ref": null,
+     "cls": "U",
+     "df_best_seed_class": null,
+     "disks": [],
+     "eta": 0.868271729907,
+     "f": -1000.19269334,
+     "feasible": false,
+     "feasible_fast": false,
+     "id": "turb2-0017",
+     "mass_kg": 228.835685932,
+     "near_feasible": true,
+     "nst": 3,
+     "parts": 96,
+     "route": "cast",
+     "seed_distance": null,
+     "why_fast": "газ перед неохлаждаемым СА1; σ лопатки 3 при 120 %",
+     "x_cool_total": 0.0
+    },
+    {
+     "admissible_by": "ccx",
+     "ccx": {
+      "burst_min": 1.6773452307,
+      "disk_seconds": 297.8,
+      "life_curve_min_h": 3222938561.76,
+      "life_typical_min_h": 6445877123.53,
+      "passed": true,
+      "why": null
+     },
+     "ccx_ref": {
+      "burst_min": 1.67734522717,
+      "disk_seconds": 1227.0,
+      "life_curve_min_h": 3223589494.96,
+      "passed": true,
+      "why": null
+     },
+     "cls": "K",
+     "df_best_seed_class": 0.0329472819,
+     "disks": [
+      {
+       "T_blade_C": 855.784608522,
+       "T_rim_fast_C": 613.317018941,
+       "T_rim_max_C": 594.754,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 295707472.171,
+       "fast_life_h": 591414944.342,
+       "fields": {
+        "central": {
+         "T_rim_C": 557.021,
+         "burst": 1.6798388464,
+         "life_curve_h": 893363570492.0,
+         "seconds": 23.1
+        },
+        "hx05": {
+         "T_rim_C": 594.754,
+         "burst": 1.6773452307,
+         "life_curve_h": 4718008750.2,
+         "seconds": 25.3
+        },
+        "rimhi": {
+         "T_rim_C": 591.781,
+         "burst": 1.67926829662,
+         "life_curve_h": 3222938561.76,
+         "seconds": 27.2
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 3222938561.76,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 764.100083176,
+       "T_rim_fast_C": 615.739955201,
+       "T_rim_max_C": 599.007,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 61080965.991,
+       "fast_life_h": 122161931.982,
+       "fields": {
+        "central": {
+         "T_rim_C": 566.733,
+         "burst": 1.83116406132,
+         "life_curve_h": 420446422174.0,
+         "seconds": 20.8
+        },
+        "hx05": {
+         "T_rim_C": 598.655,
+         "burst": 1.82502416155,
+         "life_curve_h": 17435836141.1,
+         "seconds": 25.8
+        },
+        "rimhi": {
+         "T_rim_C": 599.007,
+         "burst": 1.82967824936,
+         "life_curve_h": 3279649331.67,
+         "seconds": 23.0
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 3279649331.67,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 613.733187102,
+       "T_rim_fast_C": 567.649614499,
+       "T_rim_max_C": 534.347,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 597727527.35,
+       "fast_life_h": 1195455054.7,
+       "fields": {
+        "central": {
+         "T_rim_C": 513.929,
+         "burst": 1.99205015419,
+         "life_curve_h": 8636366469710.0,
+         "seconds": 25.8
+        },
+        "hx05": {
+         "T_rim_C": 534.347,
+         "burst": 1.98498873943,
+         "life_curve_h": 764485656530.0,
+         "seconds": 24.5
+        },
+        "rimhi": {
+         "T_rim_C": 531.87,
+         "burst": 1.99032439137,
+         "life_curve_h": 2440995805270.0,
+         "seconds": 26.2
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 764485656530.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 507.612134663,
+       "T_rim_fast_C": 507.612134663,
+       "T_rim_max_C": 496.877,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 5445446943.0,
+       "fast_life_h": 10890893886.0,
+       "fields": {
+        "central": {
+         "T_rim_C": 492.337,
+         "burst": 2.45880989137,
+         "life_curve_h": 2645245908580000.0,
+         "seconds": 25.5
+        },
+        "hx05": {
+         "T_rim_C": 496.877,
+         "burst": 2.45525384908,
+         "life_curve_h": 979227633889000.0,
+         "seconds": 24.5
+        },
+        "rimhi": {
+         "T_rim_C": 496.614,
+         "burst": 2.4575882508,
+         "life_curve_h": 1752038612390000.0,
+         "seconds": 26.1
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 979227633889000.0,
+       "stage": 4
+      },
+      {
+       "T_blade_C": 855.784608522,
+       "T_rim_fast_C": 613.317018941,
+       "T_rim_max_C": 594.754,
+       "check": "ref",
+       "cooled": true,
+       "fast_life_curve_h": 295707472.171,
+       "fast_life_h": 591414944.342,
+       "fields": {
+        "central": {
+         "T_rim_C": 557.021,
+         "burst": 1.6798388493,
+         "life_curve_h": 893689237451.0,
+         "seconds": 75.7
+        },
+        "hx05": {
+         "T_rim_C": 594.754,
+         "burst": 1.67734522717,
+         "life_curve_h": 4718955483.6,
+         "seconds": 110.5
+        },
+        "rimhi": {
+         "T_rim_C": 591.781,
+         "burst": 1.67926829531,
+         "life_curve_h": 3223589494.96,
+         "seconds": 80.7
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 3223589494.96,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 764.100083176,
+       "T_rim_fast_C": 615.739955201,
+       "T_rim_max_C": 599.007,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 61080965.991,
+       "fast_life_h": 122161931.982,
+       "fields": {
+        "central": {
+         "T_rim_C": 566.733,
+         "burst": 1.83116405218,
+         "life_curve_h": 420607143709.0,
+         "seconds": 77.2
+        },
+        "hx05": {
+         "T_rim_C": 598.655,
+         "burst": 1.82502414899,
+         "life_curve_h": 17441089992.0,
+         "seconds": 108.6
+        },
+        "rimhi": {
+         "T_rim_C": 599.007,
+         "burst": 1.82967823565,
+         "life_curve_h": 3280384165.49,
+         "seconds": 78.7
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 3280384165.49,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 613.733187102,
+       "T_rim_fast_C": 567.649614499,
+       "T_rim_max_C": 534.347,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 597727527.35,
+       "fast_life_h": 1195455054.7,
+       "fields": {
+        "central": {
+         "T_rim_C": 513.929,
+         "burst": 1.99205016126,
+         "life_curve_h": 6753082348100.0,
+         "seconds": 140.1
+        },
+        "hx05": {
+         "T_rim_C": 534.347,
+         "burst": 1.98498875138,
+         "life_curve_h": 604434037275.0,
+         "seconds": 88.3
+        },
+        "rimhi": {
+         "T_rim_C": 531.87,
+         "burst": 1.99032439835,
+         "life_curve_h": 1902526828070.0,
+         "seconds": 120.8
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 604434037275.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 507.612134663,
+       "T_rim_fast_C": 507.612134663,
+       "T_rim_max_C": 496.877,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 5445446943.0,
+       "fast_life_h": 10890893886.0,
+       "fields": {
+        "central": {
+         "T_rim_C": 492.337,
+         "burst": 2.458809904,
+         "life_curve_h": 2648599318980000.0,
+         "seconds": 141.9
+        },
+        "hx05": {
+         "T_rim_C": 496.877,
+         "burst": 2.45525386606,
+         "life_curve_h": 980348910650000.0,
+         "seconds": 86.8
+        },
+        "rimhi": {
+         "T_rim_C": 496.614,
+         "burst": 2.45758825913,
+         "life_curve_h": 1754206669080000.0,
+         "seconds": 117.7
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 980348910650000.0,
+       "stage": 4
+      }
+     ],
+     "eta": 0.871444981567,
+     "f": 89.6976600323,
+     "feasible": true,
+     "feasible_fast": true,
+     "id": "turb2-0094",
+     "mass_kg": 196.235154144,
+     "near_feasible": false,
+     "nst": 4,
+     "parts": 232,
+     "route": "cast",
+     "seed_distance": {
+      "cheb": 0.004008567234,
+      "f_seed": 89.6647127504,
+      "rms": 0.00112374357069,
+      "seed": "seed-K-4-0"
+     },
+     "why_fast": null,
+     "x_cool_total": 0.0648500608163
+    },
+    {
+     "admissible_by": "ccx",
+     "ccx": {
+      "burst_min": 1.71855665297,
+      "disk_seconds": 261.5,
+      "life_curve_min_h": 162278141.812,
+      "life_typical_min_h": 324556283.625,
+      "passed": true,
+      "why": null
+     },
+     "ccx_ref": null,
+     "cls": "K",
+     "df_best_seed_class": -0.5220886652,
+     "disks": [
+      {
+       "T_blade_C": 879.032753386,
+       "T_rim_fast_C": 618.703846587,
+       "T_rim_max_C": 615.73,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 206448809.794,
+       "fast_life_h": 412897619.587,
+       "fields": {
+        "central": {
+         "T_rim_C": 574.245,
+         "burst": 1.72161369877,
+         "life_curve_h": 56900373857.5,
+         "seconds": 26.9
+        },
+        "hx05": {
+         "T_rim_C": 615.73,
+         "burst": 1.71855665297,
+         "life_curve_h": 295419307.424,
+         "seconds": 22.0
+        },
+        "rimhi": {
+         "T_rim_C": 613.583,
+         "burst": 1.72087731435,
+         "life_curve_h": 162278141.812,
+         "seconds": 23.9
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 162278141.812,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 770.450077051,
+       "T_rim_fast_C": 617.770810242,
+       "T_rim_max_C": 608.519,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 56438414.9585,
+       "fast_life_h": 112876829.917,
+       "fields": {
+        "central": {
+         "T_rim_C": 575.572,
+         "burst": 1.8466510981,
+         "life_curve_h": 128855362115.0,
+         "seconds": 25.2
+        },
+        "hx05": {
+         "T_rim_C": 607.876,
+         "burst": 1.84020313801,
+         "life_curve_h": 6051789954.25,
+         "seconds": 18.8
+        },
+        "rimhi": {
+         "T_rim_C": 608.519,
+         "burst": 1.84509467536,
+         "life_curve_h": 1068324788.77,
+         "seconds": 22.8
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 1068324788.77,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 624.327933306,
+       "T_rim_fast_C": 571.03802623,
+       "T_rim_max_C": 542.095,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 625207749.24,
+       "fast_life_h": 1250415498.48,
+       "fields": {
+        "central": {
+         "T_rim_C": 521.211,
+         "burst": 1.9846757352,
+         "life_curve_h": 5075489530370.0,
+         "seconds": 23.2
+        },
+        "hx05": {
+         "T_rim_C": 542.095,
+         "burst": 1.97753365292,
+         "life_curve_h": 427759298925.0,
+         "seconds": 20.6
+        },
+        "rimhi": {
+         "T_rim_C": 540.049,
+         "burst": 1.98297742985,
+         "life_curve_h": 1347830698230.0,
+         "seconds": 19.6
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 427759298925.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 512.47878578,
+       "T_rim_fast_C": 512.47878578,
+       "T_rim_max_C": 500.328,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 4643658024.73,
+       "fast_life_h": 9287316049.47,
+       "fields": {
+        "central": {
+         "T_rim_C": 492.556,
+         "burst": 2.36130399995,
+         "life_curve_h": 854921289862000.0,
+         "seconds": 20.7
+        },
+        "hx05": {
+         "T_rim_C": 500.328,
+         "burst": 2.3567659013,
+         "life_curve_h": 270807997817000.0,
+         "seconds": 19.4
+        },
+        "rimhi": {
+         "T_rim_C": 497.964,
+         "burst": 2.35985733071,
+         "life_curve_h": 496057737891000.0,
+         "seconds": 18.4
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 270807997817000.0,
+       "stage": 4
+      }
+     ],
+     "eta": 0.868432031946,
+     "f": 89.1426240852,
+     "feasible": true,
+     "feasible_fast": true,
+     "id": "turb2-0081",
+     "mass_kg": 204.877360907,
+     "near_feasible": false,
+     "nst": 4,
+     "parts": 232,
+     "route": "cast",
+     "seed_distance": {
+      "cheb": 0.004755798581,
+      "f_seed": 89.1080611236,
+      "rms": 0.00168294998685,
+      "seed": "seed-K-4-1"
+     },
+     "why_fast": null,
+     "x_cool_total": 0.0558704091015
+    },
+    {
+     "admissible_by": "ccx",
+     "ccx": {
+      "burst_min": 1.75096217902,
+      "disk_seconds": 231.6,
+      "life_curve_min_h": 152031227.485,
+      "life_typical_min_h": 304062454.97,
+      "passed": true,
+      "why": null
+     },
+     "ccx_ref": {
+      "burst_min": 1.75096215962,
+      "disk_seconds": 1108.4,
+      "life_curve_min_h": 152043615.064,
+      "passed": true,
+      "why": null
+     },
+     "cls": "K2",
+     "df_best_seed_class": 0.122439254,
+     "disks": [
+      {
+       "T_blade_C": 877.800168124,
+       "T_rim_fast_C": 618.418244256,
+       "T_rim_max_C": 615.512,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 206186288.422,
+       "fast_life_h": 412372576.844,
+       "fields": {
+        "central": {
+         "T_rim_C": 573.836,
+         "burst": 1.75413899759,
+         "life_curve_h": 55583387649.5,
+         "seconds": 22.0
+        },
+        "hx05": {
+         "T_rim_C": 615.512,
+         "burst": 1.75096217902,
+         "life_curve_h": 283987134.023,
+         "seconds": 20.1
+        },
+        "rimhi": {
+         "T_rim_C": 613.409,
+         "burst": 1.75337342579,
+         "life_curve_h": 152031227.485,
+         "seconds": 20.6
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 152031227.485,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 744.230077496,
+       "T_rim_fast_C": 587.468718557,
+       "T_rim_max_C": 585.839,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 518937466.03,
+       "fast_life_h": 1037874932.06,
+       "fields": {
+        "central": {
+         "T_rim_C": 554.563,
+         "burst": 1.89146982486,
+         "life_curve_h": 2826639637770.0,
+         "seconds": 20.2
+        },
+        "hx05": {
+         "T_rim_C": 585.839,
+         "burst": 1.88555196294,
+         "life_curve_h": 97645077022.6,
+         "seconds": 19.7
+        },
+        "rimhi": {
+         "T_rim_C": 584.807,
+         "burst": 1.89011157655,
+         "life_curve_h": 21898865431.7,
+         "seconds": 20.1
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 21898865431.7,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 620.335586374,
+       "T_rim_fast_C": 569.761193834,
+       "T_rim_max_C": 540.914,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 585186084.075,
+       "fast_life_h": 1170372168.15,
+       "fields": {
+        "central": {
+         "T_rim_C": 519.894,
+         "burst": 2.05013881738,
+         "life_curve_h": 6868989093540.0,
+         "seconds": 17.8
+        },
+        "hx05": {
+         "T_rim_C": 540.914,
+         "burst": 2.04250809136,
+         "life_curve_h": 559893817104.0,
+         "seconds": 19.0
+        },
+        "rimhi": {
+         "T_rim_C": 538.421,
+         "burst": 2.04829549083,
+         "life_curve_h": 1799252436370.0,
+         "seconds": 18.3
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 559893817104.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 510.249528298,
+       "T_rim_fast_C": 510.249528298,
+       "T_rim_max_C": 501.218,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 3805663300.07,
+       "fast_life_h": 7611326600.14,
+       "fields": {
+        "central": {
+         "T_rim_C": 495.16,
+         "burst": 2.45484261155,
+         "life_curve_h": 706068660625000.0,
+         "seconds": 17.4
+        },
+        "hx05": {
+         "T_rim_C": 501.218,
+         "burst": 2.45073379853,
+         "life_curve_h": 284925994504000.0,
+         "seconds": 18.8
+        },
+        "rimhi": {
+         "T_rim_C": 499.406,
+         "burst": 2.4536290991,
+         "life_curve_h": 456304675117000.0,
+         "seconds": 17.6
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 284925994504000.0,
+       "stage": 4
+      },
+      {
+       "T_blade_C": 877.800168124,
+       "T_rim_fast_C": 618.418244256,
+       "T_rim_max_C": 615.512,
+       "check": "ref",
+       "cooled": true,
+       "fast_life_curve_h": 206186288.422,
+       "fast_life_h": 412372576.844,
+       "fields": {
+        "central": {
+         "T_rim_C": 573.836,
+         "burst": 1.75413898028,
+         "life_curve_h": 55599588327.7,
+         "seconds": 95.3
+        },
+        "hx05": {
+         "T_rim_C": 615.512,
+         "burst": 1.75096215962,
+         "life_curve_h": 284040540.572,
+         "seconds": 108.1
+        },
+        "rimhi": {
+         "T_rim_C": 613.409,
+         "burst": 1.75337339993,
+         "life_curve_h": 152043615.064,
+         "seconds": 98.9
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 152043615.064,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 744.230077496,
+       "T_rim_fast_C": 587.468718557,
+       "T_rim_max_C": 585.839,
+       "check": "ref",
+       "cooled": true,
+       "fast_life_curve_h": 518937466.03,
+       "fast_life_h": 1037874932.06,
+       "fields": {
+        "central": {
+         "T_rim_C": 554.563,
+         "burst": 1.89146980851,
+         "life_curve_h": 2827658437700.0,
+         "seconds": 94.2
+        },
+        "hx05": {
+         "T_rim_C": 585.839,
+         "burst": 1.88555194392,
+         "life_curve_h": 97672799523.1,
+         "seconds": 107.8
+        },
+        "rimhi": {
+         "T_rim_C": 584.807,
+         "burst": 1.89011155421,
+         "life_curve_h": 21903545316.0,
+         "seconds": 97.4
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 21903545316.0,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 620.335586374,
+       "T_rim_fast_C": 569.761193834,
+       "T_rim_max_C": 540.914,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 585186084.075,
+       "fast_life_h": 1170372168.15,
+       "fields": {
+        "central": {
+         "T_rim_C": 519.894,
+         "burst": 2.05013880208,
+         "life_curve_h": 5495018045350.0,
+         "seconds": 83.1
+        },
+        "hx05": {
+         "T_rim_C": 540.914,
+         "burst": 2.04250807648,
+         "life_curve_h": 452071130233.0,
+         "seconds": 81.6
+        },
+        "rimhi": {
+         "T_rim_C": 538.421,
+         "burst": 2.04829547127,
+         "life_curve_h": 1440244526710.0,
+         "seconds": 88.3
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 452071130233.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 510.249528298,
+       "T_rim_fast_C": 510.249528298,
+       "T_rim_max_C": 501.218,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 3805663300.07,
+       "fast_life_h": 7611326600.14,
+       "fields": {
+        "central": {
+         "T_rim_C": 495.16,
+         "burst": 2.45484259868,
+         "life_curve_h": 441728760155000.0,
+         "seconds": 84.0
+        },
+        "hx05": {
+         "T_rim_C": 501.218,
+         "burst": 2.45073379701,
+         "life_curve_h": 180137080228000.0,
+         "seconds": 81.2
+        },
+        "rimhi": {
+         "T_rim_C": 499.406,
+         "burst": 2.45362908928,
+         "life_curve_h": 285991501847000.0,
+         "seconds": 88.5
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 180137080228000.0,
+       "stage": 4
+      }
+     ],
+     "eta": 0.854973931442,
+     "f": 88.4294039466,
+     "feasible": true,
+     "feasible_fast": true,
+     "id": "turb2-0129",
+     "mass_kg": 190.935797041,
+     "near_feasible": false,
+     "nst": 4,
+     "parts": 248,
+     "route": "cast",
+     "seed_distance": {
+      "cheb": 0.036157664264,
+      "f_seed": 88.3069646926,
+      "rms": 0.0117980220239,
+      "seed": "seed-K2-4-0"
+     },
+     "why_fast": null,
+     "x_cool_total": 0.0759144246305
+    },
+    {
+     "admissible_by": "ccx",
+     "ccx": {
+      "burst_min": 1.64092141841,
+      "disk_seconds": 251.4,
+      "life_curve_min_h": 1155223477.59,
+      "life_typical_min_h": 2310446955.18,
+      "passed": true,
+      "why": null
+     },
+     "ccx_ref": null,
+     "cls": "K2",
+     "df_best_seed_class": -0.2940191495,
+     "disks": [
+      {
+       "T_blade_C": 862.982333395,
+       "T_rim_fast_C": 614.984803771,
+       "T_rim_max_C": 603.358,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 368909642.151,
+       "fast_life_h": 737819284.303,
+       "fields": {
+        "central": {
+         "T_rim_C": 564.98,
+         "burst": 1.64348683914,
+         "life_curve_h": 325966835544.0,
+         "seconds": 23.6
+        },
+        "hx05": {
+         "T_rim_C": 603.358,
+         "burst": 1.64092141841,
+         "life_curve_h": 1865163850.29,
+         "seconds": 21.9
+        },
+        "rimhi": {
+         "T_rim_C": 600.879,
+         "burst": 1.64288075702,
+         "life_curve_h": 1155223477.59,
+         "seconds": 24.5
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 1155223477.59,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 740.019160475,
+       "T_rim_fast_C": 586.493006974,
+       "T_rim_max_C": 581.558,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 707035815.98,
+       "fast_life_h": 1414071631.96,
+       "fields": {
+        "central": {
+         "T_rim_C": 551.097,
+         "burst": 1.7955894946,
+         "life_curve_h": 2984575517730.0,
+         "seconds": 20.5
+        },
+        "hx05": {
+         "T_rim_C": 581.558,
+         "burst": 1.79022582937,
+         "life_curve_h": 116633826980.0,
+         "seconds": 20.0
+        },
+        "rimhi": {
+         "T_rim_C": 580.598,
+         "burst": 1.79435787565,
+         "life_curve_h": 47337987648.0,
+         "seconds": 24.8
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 47337987648.0,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 610.417677519,
+       "T_rim_fast_C": 566.589248224,
+       "T_rim_max_C": 535.151,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 782887283.48,
+       "fast_life_h": 1565774566.96,
+       "fields": {
+        "central": {
+         "T_rim_C": 515.163,
+         "burst": 1.96488106816,
+         "life_curve_h": 5864566647630.0,
+         "seconds": 19.7
+        },
+        "hx05": {
+         "T_rim_C": 535.151,
+         "burst": 1.9578455024,
+         "life_curve_h": 540168952419.0,
+         "seconds": 19.4
+        },
+        "rimhi": {
+         "T_rim_C": 532.674,
+         "burst": 1.96316561128,
+         "life_curve_h": 1683153974800.0,
+         "seconds": 19.4
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 540168952419.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 508.555148226,
+       "T_rim_fast_C": 508.555148226,
+       "T_rim_max_C": 498.172,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 5223799350.05,
+       "fast_life_h": 10447598700.1,
+       "fields": {
+        "central": {
+         "T_rim_C": 491.158,
+         "burst": 2.43619303567,
+         "life_curve_h": 2688206102410000.0,
+         "seconds": 18.1
+        },
+        "hx05": {
+         "T_rim_C": 498.172,
+         "burst": 2.43196690486,
+         "life_curve_h": 956246352391000.0,
+         "seconds": 20.3
+        },
+        "rimhi": {
+         "T_rim_C": 495.944,
+         "burst": 2.4348329099,
+         "life_curve_h": 1634397516690000.0,
+         "seconds": 19.2
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 956246352391000.0,
+       "stage": 4
+      }
+     ],
+     "eta": 0.856522597483,
+     "f": 88.0129455431,
+     "feasible": true,
+     "feasible_fast": true,
+     "id": "turb2-0142",
+     "mass_kg": 199.008369946,
+     "near_feasible": false,
+     "nst": 4,
+     "parts": 232,
+     "route": "cast",
+     "seed_distance": {
+      "cheb": 0.017193771508,
+      "f_seed": 87.9365397683,
+      "rms": 0.00442232144156,
+      "seed": "seed-K2-4-1"
+     },
+     "why_fast": null,
+     "x_cool_total": 0.0823471571254
+    }
+   ],
+   "elites_feasible": 4,
+   "elites_n": 5,
+   "elites_select": 4,
+   "evals": 6000,
+   "feasible_cells_fast": 7,
+   "filled": 88,
+   "islands": 4,
+   "ms_per_eval_wall": 55.38,
+   "seconds_elites": 1696.8,
+   "seconds_islands": 170.1
+  },
+  "turb2full": {
+   "by_class": {
+    "K-2": {
+     "best_viol": 6.48025629689,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 2
+    },
+    "K-3": {
+     "best_viol": 0.0130180499788,
+     "eta_best": 0.847534647421,
+     "f_best": 87.122465871,
+     "feasible": 2,
+     "filled": 12
+    },
+    "K-4": {
+     "best_viol": 1.28578119711,
+     "eta_best": 0.871386067685,
+     "f_best": 89.6811253196,
+     "feasible": 2,
+     "filled": 13
+    },
+    "K2-2": {
+     "best_viol": 5.42709053678,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 4
+    },
+    "K2-3": {
+     "best_viol": 0.111027286972,
+     "eta_best": 0.82909182732,
+     "f_best": 85.4091808681,
+     "feasible": 2,
+     "filled": 12
+    },
+    "K2-4": {
+     "best_viol": 0.155903982092,
+     "eta_best": 0.854918622354,
+     "f_best": 88.3773813086,
+     "feasible": 2,
+     "filled": 12
+    },
+    "U-2": {
+     "best_viol": 5.14346573686,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 5
+    },
+    "U-3": {
+     "best_viol": 0.354653762403,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 16
+    },
+    "U-4": {
+     "best_viol": 1.57624050514,
+     "eta_best": null,
+     "f_best": null,
+     "feasible": 0,
+     "filled": 11
+    }
+   },
+   "ccx_rows": [
+    {
+     "burst_min": 1.67647095122,
+     "check": "main",
+     "cls": "K",
+     "disk_seconds": 306.9,
+     "feasible_fast": true,
+     "life_curve_min_h": 3254094371.33,
+     "mesh": [
+      320,
+      48
+     ],
+     "passed": true,
+     "rank_in_class": 0,
+     "retried": false,
+     "round": 0,
+     "tag": "turb2full-0095",
+     "why": null
+    },
+    {
+     "burst_min": 1.70650517133,
+     "check": "main",
+     "cls": "K",
+     "disk_seconds": 291.8,
+     "feasible_fast": true,
+     "life_curve_min_h": 1493457354.66,
+     "mesh": [
+      320,
+      48
+     ],
+     "passed": true,
+     "rank_in_class": 1,
+     "retried": false,
+     "round": 0,
+     "tag": "turb2full-0083",
+     "why": null
+    },
+    {
+     "burst_min": 1.74657780464,
+     "check": "main",
+     "cls": "K2",
+     "disk_seconds": 256.3,
+     "feasible_fast": true,
+     "life_curve_min_h": 154692303.263,
+     "mesh": [
+      320,
+      48
+     ],
+     "passed": true,
+     "rank_in_class": 0,
+     "retried": false,
+     "round": 0,
+     "tag": "turb2full-0131",
+     "why": null
+    },
+    {
+     "burst_min": 1.64077195792,
+     "check": "main",
+     "cls": "K2",
+     "disk_seconds": 238.8,
+     "feasible_fast": true,
+     "life_curve_min_h": 1310886841.21,
+     "mesh": [
+      320,
+      48
+     ],
+     "passed": true,
+     "rank_in_class": 1,
+     "retried": false,
+     "round": 0,
+     "tag": "turb2full-0143",
+     "why": null
+    },
+    {
+     "burst_min": 1.67647096053,
+     "check": "ref",
+     "cls": "K",
+     "disk_seconds": 1204.2,
+     "feasible_fast": true,
+     "life_curve_min_h": 3254843632.83,
+     "mesh": [
+      640,
+      96
+     ],
+     "passed": true,
+     "rank_in_class": 0,
+     "retried": false,
+     "round": 1,
+     "tag": "turb2full-0095",
+     "why": null
+    },
+    {
+     "burst_min": 1.74657778639,
+     "check": "ref",
+     "cls": "K2",
+     "disk_seconds": 1402.1,
+     "feasible_fast": true,
+     "life_curve_min_h": 154705878.894,
+     "mesh": [
+      640,
+      96
+     ],
+     "passed": true,
+     "rank_in_class": 0,
+     "retried": false,
+     "round": 1,
+     "tag": "turb2full-0131",
+     "why": null
+    }
+   ],
+   "ccx_summary": {
+    "by_class": {
+     "K": {
+      "candidates": 4,
+      "cells": 27,
+      "checked": 2,
+      "disk_seconds_main": 598.7,
+      "disk_seconds_per_elite_main": 299.4,
+      "disk_seconds_per_elite_ref": 1204.2,
+      "disk_seconds_ref": 1204.2,
+      "failed": 0,
+      "near": 0,
+      "no_verdict": 0,
+      "passed": 2,
+      "queue": 4,
+      "ref_checked": 1,
+      "ref_failed": 0,
+      "ref_no_verdict": 0,
+      "ref_passed": 1,
+      "ref_retried": 0,
+      "rejected": 0,
+      "rejected_by_ccx": 0,
+      "retried": 0,
+      "selected": 2,
+      "selected_tags": [
+       95,
+       83
+      ],
+      "stop": "k",
+      "surplus": 0,
+      "why": {},
+      "why_examples": []
+     },
+     "K2": {
+      "candidates": 4,
+      "cells": 28,
+      "checked": 2,
+      "disk_seconds_main": 495.1,
+      "disk_seconds_per_elite_main": 247.6,
+      "disk_seconds_per_elite_ref": 1402.1,
+      "disk_seconds_ref": 1402.1,
+      "failed": 0,
+      "near": 0,
+      "no_verdict": 0,
+      "passed": 2,
+      "queue": 4,
+      "ref_checked": 1,
+      "ref_failed": 0,
+      "ref_no_verdict": 0,
+      "ref_passed": 1,
+      "ref_retried": 0,
+      "rejected": 0,
+      "rejected_by_ccx": 0,
+      "retried": 0,
+      "selected": 2,
+      "selected_tags": [
+       131,
+       143
+      ],
+      "stop": "k",
+      "surplus": 0,
+      "why": {},
+      "why_examples": []
+     },
+     "U": {
+      "candidates": 0,
+      "cells": 32,
+      "checked": 0,
+      "disk_seconds_main": 0.0,
+      "disk_seconds_per_elite_main": null,
+      "disk_seconds_per_elite_ref": null,
+      "disk_seconds_ref": 0.0,
+      "failed": 0,
+      "near": 1,
+      "no_verdict": 0,
+      "passed": 0,
+      "queue": 0,
+      "ref_checked": 0,
+      "ref_failed": 0,
+      "ref_no_verdict": 0,
+      "ref_passed": 0,
+      "ref_retried": 0,
+      "rejected": 0,
+      "rejected_by_ccx": 0,
+      "retried": 0,
+      "selected": 0,
+      "selected_tags": [],
+      "stop": "no_fast_feasible",
+      "surplus": 0,
+      "why": {},
+      "why_examples": []
+     }
+    },
+    "k": 2,
+    "params": {
+     "batch_min": 0,
+     "k": 2,
+     "mesh": [
+      320,
+      48
+     ],
+     "order": "selection",
+     "profile": "full",
+     "ref_k": 1,
+     "ref_mesh": [
+      640,
+      96
+     ],
+     "ref_tries": 2,
+     "tries": 8,
+     "workers": 2
+    },
+    "ref_k": 1,
+    "rounds_detail": [
+     {
+      "check": "main",
+      "mesh": [
+       320,
+       48
+      ],
+      "n": 4,
+      "seconds": 548.97,
+      "workers": 2
+     },
+     {
+      "check": "ref",
+      "mesh": [
+       640,
+       96
+      ],
+      "n": 2,
+      "seconds": 1306.79,
+      "workers": 2
+     }
+    ],
+    "total": {
+     "candidates": 8,
+     "checked": 4,
+     "disk_seconds_per_elite_main": 273.5,
+     "disk_seconds_per_elite_ref": 1303.2,
+     "failed": 0,
+     "no_verdict": 0,
+     "passed": 4,
+     "ref_checked": 2,
+     "ref_failed": 0,
+     "ref_no_verdict": 0,
+     "ref_passed": 2,
+     "ref_retried": 0,
+     "rejected": 0,
+     "rejected_by_ccx": 0,
+     "retried": 0,
+     "rounds": 2,
+     "seconds": 1855.8,
+     "selected": 4,
+     "surplus": 0,
+     "wall_seconds_main": 549.0,
+     "wall_seconds_per_elite_main": 137.2,
+     "wall_seconds_per_elite_ref": 653.4,
+     "wall_seconds_ref": 1306.8,
+     "why": {}
+    }
+   },
+   "cells_total": 144,
+   "elites": [
+    {
+     "admissible_by": "ccx",
+     "ccx": null,
+     "ccx_ref": null,
+     "cls": "U",
+     "df_best_seed_class": null,
+     "disks": [],
+     "eta": 0.840586511517,
+     "f": -1000.35465376,
+     "feasible": false,
+     "feasible_fast": false,
+     "id": "turb2full-0028",
+     "mass_kg": 244.826860983,
+     "near_feasible": true,
+     "nst": 3,
+     "parts": 129,
+     "route": "cast",
+     "seed_distance": null,
+     "why_fast": "газ перед неохлаждаемым СА1; Mw3t3; ресурс лопатки 1; σ лопатки 3 при 120 %",
+     "x_cool_total": 0.0
+    },
+    {
+     "admissible_by": "ccx",
+     "ccx": {
+      "burst_min": 1.67647095122,
+      "disk_seconds": 306.9,
+      "life_curve_min_h": 3254094371.33,
+      "life_typical_min_h": 6508188742.65,
+      "passed": true,
+      "why": null
+     },
+     "ccx_ref": {
+      "burst_min": 1.67647096053,
+      "disk_seconds": 1204.2,
+      "life_curve_min_h": 3254843632.83,
+      "passed": true,
+      "why": null
+     },
+     "cls": "K",
+     "df_best_seed_class": 0.0164125692,
+     "disks": [
+      {
+       "T_blade_C": 855.614333611,
+       "T_rim_fast_C": 613.277564541,
+       "T_rim_max_C": 594.724,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 297456149.261,
+       "fast_life_h": 594912298.521,
+       "fields": {
+        "central": {
+         "T_rim_C": 557.033,
+         "burst": 1.67896454565,
+         "life_curve_h": 902696556877.0,
+         "seconds": 28.0
+        },
+        "hx05": {
+         "T_rim_C": 594.724,
+         "burst": 1.67647095122,
+         "life_curve_h": 4780240410.68,
+         "seconds": 27.7
+        },
+        "rimhi": {
+         "T_rim_C": 591.769,
+         "burst": 1.67839374515,
+         "life_curve_h": 3254094371.33,
+         "seconds": 29.3
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 3254094371.33,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 764.09640415,
+       "T_rim_fast_C": 615.738778575,
+       "T_rim_max_C": 599.029,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 61266639.9565,
+       "fast_life_h": 122533279.913,
+       "fields": {
+        "central": {
+         "T_rim_C": 566.758,
+         "burst": 1.83055559435,
+         "life_curve_h": 423937568793.0,
+         "seconds": 27.6
+        },
+        "hx05": {
+         "T_rim_C": 598.661,
+         "burst": 1.82441468,
+         "life_curve_h": 17617828721.2,
+         "seconds": 27.2
+        },
+        "rimhi": {
+         "T_rim_C": 599.029,
+         "burst": 1.8290681732,
+         "life_curve_h": 3294525254.46,
+         "seconds": 25.8
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 3294525254.46,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 613.743321805,
+       "T_rim_fast_C": 567.65285578,
+       "T_rim_max_C": 534.386,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 600000402.185,
+       "fast_life_h": 1200000804.37,
+       "fields": {
+        "central": {
+         "T_rim_C": 514.002,
+         "burst": 1.99226746232,
+         "life_curve_h": 8968104192400.0,
+         "seconds": 23.6
+        },
+        "hx05": {
+         "T_rim_C": 534.386,
+         "burst": 1.98520680989,
+         "life_curve_h": 794605071189.0,
+         "seconds": 24.0
+        },
+        "rimhi": {
+         "T_rim_C": 531.94,
+         "burst": 1.9905401668,
+         "life_curve_h": 2534806418450.0,
+         "seconds": 24.1
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 794605071189.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 507.631737232,
+       "T_rim_fast_C": 507.631737232,
+       "T_rim_max_C": 496.896,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 5425142307.3,
+       "fast_life_h": 10850284614.6,
+       "fields": {
+        "central": {
+         "T_rim_C": 492.356,
+         "burst": 2.45904218409,
+         "life_curve_h": 2661945293810000.0,
+         "seconds": 22.1
+        },
+        "hx05": {
+         "T_rim_C": 496.896,
+         "burst": 2.4554876094,
+         "life_curve_h": 985819519344000.0,
+         "seconds": 24.6
+        },
+        "rimhi": {
+         "T_rim_C": 496.634,
+         "burst": 2.45781965547,
+         "life_curve_h": 1762621576960000.0,
+         "seconds": 22.9
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 985819519344000.0,
+       "stage": 4
+      },
+      {
+       "T_blade_C": 855.614333611,
+       "T_rim_fast_C": 613.277564541,
+       "T_rim_max_C": 594.724,
+       "check": "ref",
+       "cooled": true,
+       "fast_life_curve_h": 297456149.261,
+       "fast_life_h": 594912298.521,
+       "fields": {
+        "central": {
+         "T_rim_C": 557.033,
+         "burst": 1.67896455709,
+         "life_curve_h": 903046307953.0,
+         "seconds": 115.7
+        },
+        "hx05": {
+         "T_rim_C": 594.724,
+         "burst": 1.67647096053,
+         "life_curve_h": 4781182982.22,
+         "seconds": 90.4
+        },
+        "rimhi": {
+         "T_rim_C": 591.769,
+         "burst": 1.67839375401,
+         "life_curve_h": 3254843632.83,
+         "seconds": 83.0
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 3254843632.83,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 764.09640415,
+       "T_rim_fast_C": 615.738778575,
+       "T_rim_max_C": 599.029,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 61266639.9565,
+       "fast_life_h": 122533279.913,
+       "fields": {
+        "central": {
+         "T_rim_C": 566.758,
+         "burst": 1.83055558346,
+         "life_curve_h": 424106382311.0,
+         "seconds": 116.2
+        },
+        "hx05": {
+         "T_rim_C": 598.661,
+         "burst": 1.82441466687,
+         "life_curve_h": 17623998313.1,
+         "seconds": 88.9
+        },
+        "rimhi": {
+         "T_rim_C": 599.029,
+         "burst": 1.82906815486,
+         "life_curve_h": 3295360080.46,
+         "seconds": 80.8
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 3295360080.46,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 613.743321805,
+       "T_rim_fast_C": 567.65285578,
+       "T_rim_max_C": 534.386,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 600000402.185,
+       "fast_life_h": 1200000804.37,
+       "fields": {
+        "central": {
+         "T_rim_C": 514.002,
+         "burst": 1.99226746601,
+         "life_curve_h": 6998111339570.0,
+         "seconds": 111.5
+        },
+        "hx05": {
+         "T_rim_C": 534.386,
+         "burst": 1.98520681034,
+         "life_curve_h": 627124227794.0,
+         "seconds": 94.9
+        },
+        "rimhi": {
+         "T_rim_C": 531.94,
+         "burst": 1.99054016436,
+         "life_curve_h": 1971790689720.0,
+         "seconds": 112.0
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 627124227794.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 507.631737232,
+       "T_rim_fast_C": 507.631737232,
+       "T_rim_max_C": 496.896,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 5425142307.3,
+       "fast_life_h": 10850284614.6,
+       "fields": {
+        "central": {
+         "T_rim_C": 492.356,
+         "burst": 2.45904218773,
+         "life_curve_h": 2665481557070000.0,
+         "seconds": 109.8
+        },
+        "hx05": {
+         "T_rim_C": 496.896,
+         "burst": 2.45548762186,
+         "life_curve_h": 986976047926000.0,
+         "seconds": 91.3
+        },
+        "rimhi": {
+         "T_rim_C": 496.634,
+         "burst": 2.45781965801,
+         "life_curve_h": 1764956492730000.0,
+         "seconds": 109.7
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 986976047926000.0,
+       "stage": 4
+      }
+     ],
+     "eta": 0.871386067685,
+     "f": 89.6811253196,
+     "feasible": true,
+     "feasible_fast": true,
+     "id": "turb2full-0095",
+     "mass_kg": 196.517568767,
+     "near_feasible": false,
+     "nst": 4,
+     "parts": 232,
+     "route": "cast",
+     "seed_distance": {
+      "cheb": 0.021453450965,
+      "f_seed": 89.6647127504,
+      "rms": 0.00436422638019,
+      "seed": "seed-K-4-0"
+     },
+     "why_fast": null,
+     "x_cool_total": 0.0649228317405
+    },
+    {
+     "admissible_by": "ccx",
+     "ccx": {
+      "burst_min": 1.70650517133,
+      "disk_seconds": 291.8,
+      "life_curve_min_h": 1493457354.66,
+      "life_typical_min_h": 2986914709.33,
+      "passed": true,
+      "why": null
+     },
+     "ccx_ref": null,
+     "cls": "K",
+     "df_best_seed_class": -0.3964567717,
+     "disks": [
+      {
+       "T_blade_C": 857.711820235,
+       "T_rim_fast_C": 613.763573167,
+       "T_rim_max_C": 599.821,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 316838196.689,
+       "fast_life_h": 633676393.378,
+       "fields": {
+        "central": {
+         "T_rim_C": 561.039,
+         "burst": 1.70914614493,
+         "life_curve_h": 441120758895.0,
+         "seconds": 24.2
+        },
+        "hx05": {
+         "T_rim_C": 599.821,
+         "burst": 1.70650517133,
+         "life_curve_h": 2275347800.89,
+         "seconds": 26.1
+        },
+        "rimhi": {
+         "T_rim_C": 596.901,
+         "burst": 1.70853402739,
+         "life_curve_h": 1493457354.66,
+         "seconds": 30.3
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 1493457354.66,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 765.899555373,
+       "T_rim_fast_C": 616.315462399,
+       "T_rim_max_C": 602.797,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 67355834.369,
+       "fast_life_h": 134711668.738,
+       "fields": {
+        "central": {
+         "T_rim_C": 570.354,
+         "burst": 1.83786397395,
+         "life_curve_h": 236958093298.0,
+         "seconds": 21.7
+        },
+        "hx05": {
+         "T_rim_C": 602.493,
+         "burst": 1.83167676602,
+         "life_curve_h": 10196510094.0,
+         "seconds": 24.5
+        },
+        "rimhi": {
+         "T_rim_C": 602.797,
+         "burst": 1.83639424042,
+         "life_curve_h": 1979126308.04,
+         "seconds": 27.7
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 1979126308.04,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 618.303244986,
+       "T_rim_fast_C": 569.111210412,
+       "T_rim_max_C": 537.249,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 741983650.435,
+       "fast_life_h": 1483967300.87,
+       "fields": {
+        "central": {
+         "T_rim_C": 516.716,
+         "burst": 1.97611872309,
+         "life_curve_h": 5851816538390.0,
+         "seconds": 25.3
+        },
+        "hx05": {
+         "T_rim_C": 537.249,
+         "burst": 1.96918984589,
+         "life_curve_h": 518697198773.0,
+         "seconds": 22.7
+        },
+        "rimhi": {
+         "T_rim_C": 535.008,
+         "burst": 1.97448421778,
+         "life_curve_h": 1618566908960.0,
+         "seconds": 23.2
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 518697198773.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 510.380381828,
+       "T_rim_fast_C": 510.380381828,
+       "T_rim_max_C": 498.08,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 6295050576.2,
+       "fast_life_h": 12590101152.4,
+       "fields": {
+        "central": {
+         "T_rim_C": 490.258,
+         "burst": 2.38051977226,
+         "life_curve_h": 1165346933390000.0,
+         "seconds": 23.1
+        },
+        "hx05": {
+         "T_rim_C": 498.08,
+         "burst": 2.37597616738,
+         "life_curve_h": 369277414647000.0,
+         "seconds": 22.0
+        },
+        "rimhi": {
+         "T_rim_C": 495.674,
+         "burst": 2.37906970497,
+         "life_curve_h": 674853909443000.0,
+         "seconds": 21.0
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 369277414647000.0,
+       "stage": 4
+      }
+     ],
+     "eta": 0.867079795838,
+     "f": 89.2682559787,
+     "feasible": true,
+     "feasible_fast": true,
+     "id": "turb2full-0083",
+     "mass_kg": 196.960395423,
+     "near_feasible": false,
+     "nst": 4,
+     "parts": 240,
+     "route": "cast",
+     "seed_distance": {
+      "cheb": 0.004049166655,
+      "f_seed": 89.2396561993,
+      "rms": 0.000954552566611,
+      "seed": "seed-K-4-3"
+     },
+     "why_fast": null,
+     "x_cool_total": 0.0635844112029
+    },
+    {
+     "admissible_by": "ccx",
+     "ccx": {
+      "burst_min": 1.74657780464,
+      "disk_seconds": 256.3,
+      "life_curve_min_h": 154692303.263,
+      "life_typical_min_h": 309384606.527,
+      "passed": true,
+      "why": null
+     },
+     "ccx_ref": {
+      "burst_min": 1.74657778639,
+      "disk_seconds": 1402.1,
+      "life_curve_min_h": 154705878.894,
+      "passed": true,
+      "why": null
+     },
+     "cls": "K2",
+     "df_best_seed_class": 0.070416616,
+     "disks": [
+      {
+       "T_blade_C": 878.180441495,
+       "T_rim_fast_C": 618.506357399,
+       "T_rim_max_C": 615.51,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 197445059.237,
+       "fast_life_h": 394890118.474,
+       "fields": {
+        "central": {
+         "T_rim_C": 573.675,
+         "burst": 1.74975534547,
+         "life_curve_h": 56429623348.4,
+         "seconds": 22.9
+        },
+        "hx05": {
+         "T_rim_C": 615.51,
+         "burst": 1.74657780464,
+         "life_curve_h": 283492761.469,
+         "seconds": 25.0
+        },
+        "rimhi": {
+         "T_rim_C": 613.278,
+         "burst": 1.74898947959,
+         "life_curve_h": 154692303.263,
+         "seconds": 24.8
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 154692303.263,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 744.487028525,
+       "T_rim_fast_C": 587.52825668,
+       "T_rim_max_C": 585.997,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 501867871.76,
+       "fast_life_h": 1003735743.52,
+       "fields": {
+        "central": {
+         "T_rim_C": 554.764,
+         "burst": 1.88711811429,
+         "life_curve_h": 2684160399390.0,
+         "seconds": 21.4
+        },
+        "hx05": {
+         "T_rim_C": 585.997,
+         "burst": 1.88120992546,
+         "life_curve_h": 94139901560.6,
+         "seconds": 23.7
+        },
+        "rimhi": {
+         "T_rim_C": 585.03,
+         "burst": 1.88576034431,
+         "life_curve_h": 21038621169.7,
+         "seconds": 23.7
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 21038621169.7,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 620.735185607,
+       "T_rim_fast_C": 569.888993661,
+       "T_rim_max_C": 541.164,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 566594483.3,
+       "fast_life_h": 1133188966.6,
+       "fields": {
+        "central": {
+         "T_rim_C": 520.04,
+         "burst": 2.04587892163,
+         "life_curve_h": 6429678508820.0,
+         "seconds": 19.8
+        },
+        "hx05": {
+         "T_rim_C": 541.164,
+         "burst": 2.03821884438,
+         "life_curve_h": 519779951384.0,
+         "seconds": 18.3
+        },
+        "rimhi": {
+         "T_rim_C": 538.61,
+         "burst": 2.0440247928,
+         "life_curve_h": 1686171020040.0,
+         "seconds": 19.7
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 519779951384.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 510.326363882,
+       "T_rim_fast_C": 510.326363882,
+       "T_rim_max_C": 501.286,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 3751975280.7,
+       "fast_life_h": 7503950561.4,
+       "fields": {
+        "central": {
+         "T_rim_C": 495.226,
+         "burst": 2.45077192807,
+         "life_curve_h": 709622636343000.0,
+         "seconds": 20.7
+        },
+        "hx05": {
+         "T_rim_C": 501.286,
+         "burst": 2.44666782446,
+         "life_curve_h": 285640286938000.0,
+         "seconds": 18.1
+        },
+        "rimhi": {
+         "T_rim_C": 499.475,
+         "burst": 2.44955900109,
+         "life_curve_h": 458475597851000.0,
+         "seconds": 18.2
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 285640286938000.0,
+       "stage": 4
+      },
+      {
+       "T_blade_C": 878.180441495,
+       "T_rim_fast_C": 618.506357399,
+       "T_rim_max_C": 615.51,
+       "check": "ref",
+       "cooled": true,
+       "fast_life_curve_h": 197445059.237,
+       "fast_life_h": 394890118.474,
+       "fields": {
+        "central": {
+         "T_rim_C": 573.675,
+         "burst": 1.74975533053,
+         "life_curve_h": 56444929825.7,
+         "seconds": 88.4
+        },
+        "hx05": {
+         "T_rim_C": 615.51,
+         "burst": 1.74657778639,
+         "life_curve_h": 283525744.93,
+         "seconds": 78.5
+        },
+        "rimhi": {
+         "T_rim_C": 613.278,
+         "burst": 1.74898946044,
+         "life_curve_h": 154705878.894,
+         "seconds": 84.3
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 154705878.894,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 744.487028525,
+       "T_rim_fast_C": 587.52825668,
+       "T_rim_max_C": 585.997,
+       "check": "ref",
+       "cooled": true,
+       "fast_life_curve_h": 501867871.76,
+       "fast_life_h": 1003735743.52,
+       "fields": {
+        "central": {
+         "T_rim_C": 554.764,
+         "burst": 1.88711809132,
+         "life_curve_h": 2685089165610.0,
+         "seconds": 82.6
+        },
+        "hx05": {
+         "T_rim_C": 585.997,
+         "burst": 1.8812099027,
+         "life_curve_h": 94163622923.9,
+         "seconds": 79.3
+        },
+        "rimhi": {
+         "T_rim_C": 585.03,
+         "burst": 1.88576031378,
+         "life_curve_h": 21045755515.4,
+         "seconds": 84.5
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 21045755515.4,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 620.735185607,
+       "T_rim_fast_C": 569.888993661,
+       "T_rim_max_C": 541.164,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 566594483.3,
+       "fast_life_h": 1133188966.6,
+       "fields": {
+        "central": {
+         "T_rim_C": 520.04,
+         "burst": 2.04587891876,
+         "life_curve_h": 5137190034600.0,
+         "seconds": 147.1
+        },
+        "hx05": {
+         "T_rim_C": 541.164,
+         "burst": 2.03821884261,
+         "life_curve_h": 419184163199.0,
+         "seconds": 105.9
+        },
+        "rimhi": {
+         "T_rim_C": 538.61,
+         "burst": 2.0440247889,
+         "life_curve_h": 1348029025800.0,
+         "seconds": 199.1
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 419184163199.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 510.326363882,
+       "T_rim_fast_C": 510.326363882,
+       "T_rim_max_C": 501.286,
+       "check": "ref",
+       "cooled": false,
+       "fast_life_curve_h": 3751975280.7,
+       "fast_life_h": 7503950561.4,
+       "fields": {
+        "central": {
+         "T_rim_C": 495.226,
+         "burst": 2.45077192097,
+         "life_curve_h": 444746046802000.0,
+         "seconds": 143.2
+        },
+        "hx05": {
+         "T_rim_C": 501.286,
+         "burst": 2.44666782793,
+         "life_curve_h": 180893733763000.0,
+         "seconds": 110.3
+        },
+        "rimhi": {
+         "T_rim_C": 499.475,
+         "burst": 2.4495589933,
+         "life_curve_h": 287859803401000.0,
+         "seconds": 198.9
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 180893733763000.0,
+       "stage": 4
+      }
+     ],
+     "eta": 0.854918622354,
+     "f": 88.3773813086,
+     "feasible": true,
+     "feasible_fast": true,
+     "id": "turb2full-0131",
+     "mass_kg": 191.968695043,
+     "near_feasible": false,
+     "nst": 4,
+     "parts": 240,
+     "route": "cast",
+     "seed_distance": {
+      "cheb": 0.031006688443,
+      "f_seed": 88.3069646926,
+      "rms": 0.00825384247954,
+      "seed": "seed-K2-4-0"
+     },
+     "why_fast": null,
+     "x_cool_total": 0.0758214507873
+    },
+    {
+     "admissible_by": "ccx",
+     "ccx": {
+      "burst_min": 1.64077195792,
+      "disk_seconds": 238.8,
+      "life_curve_min_h": 1310886841.21,
+      "life_typical_min_h": 2621773682.42,
+      "passed": true,
+      "why": null
+     },
+     "ccx_ref": null,
+     "cls": "K2",
+     "df_best_seed_class": -0.349325521,
+     "disks": [
+      {
+       "T_blade_C": 863.854179182,
+       "T_rim_fast_C": 615.186819158,
+       "T_rim_max_C": 602.411,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 348457103.692,
+       "fast_life_h": 696914207.384,
+       "fields": {
+        "central": {
+         "T_rim_C": 563.878,
+         "burst": 1.64331356344,
+         "life_curve_h": 373448291372.0,
+         "seconds": 21.3
+        },
+        "hx05": {
+         "T_rim_C": 602.411,
+         "burst": 1.64077195792,
+         "life_curve_h": 2037096987.64,
+         "seconds": 20.9
+        },
+        "rimhi": {
+         "T_rim_C": 599.722,
+         "burst": 1.64271546354,
+         "life_curve_h": 1310886841.21,
+         "seconds": 21.4
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 1310886841.21,
+       "stage": 1
+      },
+      {
+       "T_blade_C": 740.192369541,
+       "T_rim_fast_C": 586.533141246,
+       "T_rim_max_C": 580.756,
+       "check": "main",
+       "cooled": true,
+       "fast_life_curve_h": 695024247.84,
+       "fast_life_h": 1390048495.68,
+       "fields": {
+        "central": {
+         "T_rim_C": 550.302,
+         "burst": 1.79459931508,
+         "life_curve_h": 3362306577570.0,
+         "seconds": 19.8
+        },
+        "hx05": {
+         "T_rim_C": 580.756,
+         "burst": 1.78929160678,
+         "life_curve_h": 132773552961.0,
+         "seconds": 19.8
+        },
+        "rimhi": {
+         "T_rim_C": 579.778,
+         "burst": 1.79338203129,
+         "life_curve_h": 50884778905.6,
+         "seconds": 21.4
+        }
+       },
+       "governed_by": "rimhi",
+       "inserted": true,
+       "life_curve_h": 50884778905.6,
+       "stage": 2
+      },
+      {
+       "T_blade_C": 610.628480719,
+       "T_rim_fast_C": 566.656667304,
+       "T_rim_max_C": 534.673,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 780749427.725,
+       "fast_life_h": 1561498855.45,
+       "fields": {
+        "central": {
+         "T_rim_C": 514.657,
+         "burst": 1.96293753763,
+         "life_curve_h": 6604015163880.0,
+         "seconds": 19.6
+        },
+        "hx05": {
+         "T_rim_C": 534.673,
+         "burst": 1.955953095,
+         "life_curve_h": 607773789912.0,
+         "seconds": 19.6
+        },
+        "rimhi": {
+         "T_rim_C": 532.203,
+         "burst": 1.96123616816,
+         "life_curve_h": 1897253525830.0,
+         "seconds": 19.3
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 607773789912.0,
+       "stage": 3
+      },
+      {
+       "T_blade_C": 508.761383978,
+       "T_rim_fast_C": 508.761383978,
+       "T_rim_max_C": 498.199,
+       "check": "main",
+       "cooled": false,
+       "fast_life_curve_h": 5377545202.75,
+       "fast_life_h": 10755090405.5,
+       "fields": {
+        "central": {
+         "T_rim_C": 491.098,
+         "burst": 2.43284419946,
+         "life_curve_h": 3346469873150000.0,
+         "seconds": 18.7
+        },
+        "hx05": {
+         "T_rim_C": 498.199,
+         "burst": 2.42858341275,
+         "life_curve_h": 985796721355000.0,
+         "seconds": 18.9
+        },
+        "rimhi": {
+         "T_rim_C": 495.945,
+         "burst": 2.43147315531,
+         "life_curve_h": 2022162381630000.0,
+         "seconds": 18.1
+        }
+       },
+       "governed_by": "hx05",
+       "inserted": true,
+       "life_curve_h": 985796721355000.0,
+       "stage": 4
+      }
+     ],
+     "eta": 0.855960946171,
+     "f": 87.9576391716,
+     "feasible": true,
+     "feasible_fast": true,
+     "id": "turb2full-0143",
+     "mass_kg": 199.038959374,
+     "near_feasible": false,
+     "nst": 4,
+     "parts": 232,
+     "route": "cast",
+     "seed_distance": {
+      "cheb": 0.003019067378,
+      "f_seed": 87.9365397683,
+      "rms": 0.000873686763248,
+      "seed": "seed-K2-4-1"
+     },
+     "why_fast": null,
+     "x_cool_total": 0.0820301518147
+    }
+   ],
+   "elites_feasible": 4,
+   "elites_n": 5,
+   "elites_select": 4,
+   "evals": 2400,
+   "feasible_cells_fast": 8,
+   "filled": 87,
+   "islands": 4,
+   "ms_per_eval_wall": 44.35,
+   "seconds_elites": 1856.0,
+   "seconds_islands": 58.4
+  }
+ },
+ "config_hash_aws": "bbc1e7dcba86e9baa9b44b3d969dbf27348caa132406c76e62655547c72a62dc",
+ "config_hash_mini": "c8b6654b2a6132deeb05e6b75991b99cea0b0811e46cc717a426fbdd7e1537f9",
+ "config_hash_mini_now": "c8b6654b2a6132deeb05e6b75991b99cea0b0811e46cc717a426fbdd7e1537f9",
+ "date": "2026-12-04",
+ "host": "контейнер 4 ядра, 15 ГБ (лимит памяти общий с соседними потоками); копия 0ee9b33 с файлами полосы поверх (модули воронки HEAD 3622c81 отбор не меняют — 270 оценок); средняя загрузка 5–8 (соседние потоки); 2 процесса: первая попытка с 4 процессами остановлена после 3 снятий ccx 640×96 ядром по памяти",
+ "model": {
+  "disk_mode": "select",
+  "disk_rim": "dt4",
+  "life_curve": "min2",
+  "ngv_limit": "min2"
+ },
+ "seconds_part": 3820.9,
+ "seeds_match": true,
+ "software": {
+  "numpy": "2.5.3",
+  "python": "3.13.18",
+  "scipy": "1.18.1"
+ },
+ "source": "evo_turb_v2.py digest-part: part_000_summary.json, part_<comp>_000.json, elites_<comp>_part000.json, ccx_verdict_<comp>_part000.json (поля без пересчёта; ms_per_eval_wall — сумма seconds островов / оценок, стена процесса острова; seed_distance — до ближайшей затравки turb_v2_seeds.json того же слоя, доли диапазона гена)",
+ "status": "черновик, оценка уровня облика; проверка пути задания AWS на малом архиве (mini: 16 ячеек на слой), не поиск; AWS не вызывался",
+ "title": "Турбина v2: мини-часть с вердиктом CalculiX (part --ccx, локально)",
+ "workers": 2
+}

@@ -1,0 +1,2441 @@
+{
+ "title": "уровень 3: отбор v3.4 choke - правило отбора v3.3 среди вариантов, у которых все колёса компрессора проходят правило запаса по запиранию входа",
+ "date": "2026-12-06",
+ "kv": "KV-3",
+ "status": "оценка",
+ "method": "перепись: каждое колесо компрессора каждого варианта заданий L2 v3.1 - правило запаса по запиранию тем же путём, что задания уровня 3 (make_jobs_l23._l3ch_stage: impeller.Impeller(choke_margin=K), запирание - наименьшее по сечениям входа); вариант проходит, если ни одно колесо не в отказе throat_choke. Отбор - funnel_l2_thermal.l3_select (правило funnel_l2.merge, как отбор v3.3) по строкам итога L2 v3.3, проход - v33.pass и правило запаса. Сгенерировано make_jobs_l23.py --l3-v34-select",
+ "base": {
+  "key": "v33",
+  "path": "routes/gtu/funnel/aws/l2_v31/funnel_l2_v33_thermal_results.json",
+  "sha256": "a3e0aa4438c6e9c1167608ddb2fddbc557827147df45565221dedded0a47a2a5",
+  "l3_key": "summary.l3.v33",
+  "variants": [
+   "r01_j131",
+   "r08_j2187",
+   "r04_j3",
+   "r26_j53",
+   "r21_j428",
+   "r46_j764",
+   "r14_j422",
+   "r25_j1018"
+  ],
+  "rule_reproduces": true
+ },
+ "source": {
+  "path": "routes/gtu/funnel/aws/l2_v31/l2_cases_KV-3_m3900_v31.json",
+  "sha256": "3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4"
+ },
+ "choke_rule": {
+  "model": "min",
+  "B": {
+   "main": 0.105,
+   "split": 0.194
+  },
+  "tol": 0.038,
+  "K": 1.04,
+  "inc_min_deg": -8.0,
+  "grid": [
+   31,
+   241
+  ],
+  "split_dm": 0.3,
+  "gas": {
+   "gamma": 1.4,
+   "R": 287.058
+  },
+  "calibration": "routes/gtu/platform/geom/choke_calibration.json",
+  "calibration_sha256": "9a64d883bd64894bd59d6d743108fb4cbfca24dc4808b55918c632d14f949f52",
+  "text": "запирание = наименьшее по сечениям входа (1 - B) x расход при M = 1 в геометрическом сечении (impeller.Impeller.throat, зазор 0, как l3_line.py): горло входа B 0.105, у кромки полулопатки B 0.194 (гипотеза min, choke_calibration.json); угол атаки (лопатка минус поток, обе кромки входа) - наименьшее раскрытие i <= 0, при котором запирание >= K x расход, вниз до 0,01 град; дальше -8 град - отказ throat_choke (вход мал, пересчёт уровня 1); ошибка предсказания запирания до 3.8 % (скользящий контроль, оценка)"
+ },
+ "n_variants": 50,
+ "n_wheels": 99,
+ "n_wheels_pass": 85,
+ "n_choke_pass": 37,
+ "n_v33_pass": 37,
+ "n_v33_and_choke_pass": 27,
+ "summary": {
+  "l3": {
+   "v34": [
+    "r01_j131",
+    "r11_j3147",
+    "r26_j53",
+    "r45_j93",
+    "r21_j428",
+    "r50_j484",
+    "r14_j422",
+    "r25_j1018"
+   ],
+   "n_v34": 8,
+   "stop_point": false,
+   "rule": "прошедшие по убыванию оценки уровня 1, не больше 2 на архетип, до 10 (не меньше 5 - иначе точка остановки)",
+   "base": [
+    "r01_j131",
+    "r08_j2187",
+    "r04_j3",
+    "r26_j53",
+    "r21_j428",
+    "r46_j764",
+    "r14_j422",
+    "r25_j1018"
+   ],
+   "kept": [
+    "r01_j131",
+    "r26_j53",
+    "r21_j428",
+    "r14_j422",
+    "r25_j1018"
+   ],
+   "dropped": [
+    {
+     "key": "r08_j2187",
+     "arch": "безмасляный",
+     "score_l1": 5.4927,
+     "rank_l1": 2,
+     "div_rank": 8,
+     "refused": [
+      "r08_j2187_c1"
+     ]
+    },
+    {
+     "key": "r04_j3",
+     "arch": "литой монолит",
+     "score_l1": 5.2615,
+     "rank_l1": 7,
+     "div_rank": 4,
+     "refused": [
+      "r04_j3_c1"
+     ]
+    },
+    {
+     "key": "r46_j764",
+     "arch": "печатный рекуператор",
+     "score_l1": 4.9797,
+     "rank_l1": 27,
+     "div_rank": 46,
+     "refused": [
+      "r46_j764_c1"
+     ]
+    }
+   ],
+   "added": [
+    {
+     "key": "r11_j3147",
+     "arch": "безмасляный",
+     "score_l1": 5.4869,
+     "rank_l1": 4,
+     "div_rank": 11
+    },
+    {
+     "key": "r45_j93",
+     "arch": "литой монолит",
+     "score_l1": 5.2367,
+     "rank_l1": 10,
+     "div_rank": 45
+    },
+    {
+     "key": "r50_j484",
+     "arch": "печатный рекуператор",
+     "score_l1": 4.9321,
+     "rank_l1": 32,
+     "div_rank": 50
+    }
+   ],
+   "replaced": [
+    {
+     "out": "r08_j2187",
+     "arch": "безмасляный",
+     "refused": [
+      "r08_j2187_c1"
+     ],
+     "in": "r11_j3147",
+     "rank_l1_out": 2,
+     "score_l1_out": 5.4927,
+     "skipped": [
+      {
+       "key": "r05_j2211",
+       "rank_l1": 3,
+       "v33_pass": false,
+       "choke_pass": true,
+       "in_v34": false
+      }
+     ],
+     "why": "правило v3.3 (не больше 2 на архетип): следующий по оценке уровня 1 вариант того же архетипа, прошедший итог L2 v3.3 и правило запаса; skipped - пропущенные между ними (не прошли одно из двух или уже в отборе)",
+     "rank_l1_in": 4,
+     "score_l1_in": 5.4869,
+     "d_score_l1": -0.005799999999999805,
+     "div_rank_out": 8,
+     "div_rank_in": 11
+    },
+    {
+     "out": "r04_j3",
+     "arch": "литой монолит",
+     "refused": [
+      "r04_j3_c1"
+     ],
+     "in": "r45_j93",
+     "rank_l1_out": 7,
+     "score_l1_out": 5.2615,
+     "skipped": [
+      {
+       "key": "r26_j53",
+       "rank_l1": 9,
+       "v33_pass": true,
+       "choke_pass": true,
+       "in_v34": true
+      }
+     ],
+     "why": "правило v3.3 (не больше 2 на архетип): следующий по оценке уровня 1 вариант того же архетипа, прошедший итог L2 v3.3 и правило запаса; skipped - пропущенные между ними (не прошли одно из двух или уже в отборе)",
+     "rank_l1_in": 10,
+     "score_l1_in": 5.2367,
+     "d_score_l1": -0.024799999999999933,
+     "div_rank_out": 4,
+     "div_rank_in": 45
+    },
+    {
+     "out": "r46_j764",
+     "arch": "печатный рекуператор",
+     "refused": [
+      "r46_j764_c1"
+     ],
+     "in": "r50_j484",
+     "rank_l1_out": 27,
+     "score_l1_out": 4.9797,
+     "skipped": [
+      {
+       "key": "r34_j470",
+       "rank_l1": 29,
+       "v33_pass": false,
+       "choke_pass": false,
+       "in_v34": false
+      },
+      {
+       "key": "r29_j750",
+       "rank_l1": 30,
+       "v33_pass": false,
+       "choke_pass": true,
+       "in_v34": false
+      }
+     ],
+     "why": "правило v3.3 (не больше 2 на архетип): следующий по оценке уровня 1 вариант того же архетипа, прошедший итог L2 v3.3 и правило запаса; skipped - пропущенные между ними (не прошли одно из двух или уже в отборе)",
+     "rank_l1_in": 32,
+     "score_l1_in": 4.9321,
+     "d_score_l1": -0.04760000000000009,
+     "div_rank_out": 46,
+     "div_rank_in": 50
+    }
+   ],
+   "arch_v34": {
+    "безмасляный": 2,
+    "литой монолит": 2,
+    "печатный рекуператор": 2,
+    "кластер": 2
+   },
+   "function": "make_jobs_l23.l3v34_pick -> funnel_l2_thermal.l3_select (правило funnel_l2.merge)"
+  }
+ },
+ "archetypes": {
+  "безмасляный": [
+   {
+    "key": "r01_j131",
+    "rank_l1": 1,
+    "score_l1": 5.5709,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": true,
+    "in_v34": true
+   },
+   {
+    "key": "r08_j2187",
+    "rank_l1": 2,
+    "score_l1": 5.4927,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": true,
+    "in_v34": false
+   },
+   {
+    "key": "r05_j2211",
+    "rank_l1": 3,
+    "score_l1": 5.4869,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r11_j3147",
+    "rank_l1": 4,
+    "score_l1": 5.4869,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": true
+   },
+   {
+    "key": "r02_j72",
+    "rank_l1": 5,
+    "score_l1": 5.4225,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r09_j3159",
+    "rank_l1": 6,
+    "score_l1": 5.4096,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r07_j12",
+    "rank_l1": 8,
+    "score_l1": 5.2475,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r20_j2163",
+    "rank_l1": 12,
+    "score_l1": 5.2041,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r12_j3133",
+    "rank_l1": 13,
+    "score_l1": 5.1859,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r17_j2159",
+    "rank_l1": 15,
+    "score_l1": 5.1603,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r35_j2419",
+    "rank_l1": 17,
+    "score_l1": 5.1454,
+    "v33_pass": false,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r24_j3135",
+    "rank_l1": 18,
+    "score_l1": 5.1397,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r06_j399",
+    "rank_l1": 19,
+    "score_l1": 5.1339,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r13_j3225",
+    "rank_l1": 20,
+    "score_l1": 5.1151,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r23_j3183",
+    "rank_l1": 22,
+    "score_l1": 5.0584,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r36_j518",
+    "rank_l1": 23,
+    "score_l1": 5.0509,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r18_j2530",
+    "rank_l1": 24,
+    "score_l1": 5.0349,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r31_j2683",
+    "rank_l1": 26,
+    "score_l1": 5.0044,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r32_j693",
+    "rank_l1": 28,
+    "score_l1": 4.9775,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r38_j3367",
+    "rank_l1": 31,
+    "score_l1": 4.9332,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r37_j3355",
+    "rank_l1": 33,
+    "score_l1": 4.9294,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r16_j1173",
+    "rank_l1": 35,
+    "score_l1": 4.9096,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r30_j700",
+    "rank_l1": 39,
+    "score_l1": 4.8592,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r19_j3459",
+    "rank_l1": 40,
+    "score_l1": 4.8525,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r41_j3391",
+    "rank_l1": 41,
+    "score_l1": 4.8425,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r42_j2901",
+    "rank_l1": 42,
+    "score_l1": 4.8405,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r28_j2716",
+    "rank_l1": 44,
+    "score_l1": 4.8255,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r39_j3455",
+    "rank_l1": 45,
+    "score_l1": 4.7845,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r22_j3461",
+    "rank_l1": 46,
+    "score_l1": 4.7646,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r48_j2860",
+    "rank_l1": 49,
+    "score_l1": 4.5674,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   }
+  ],
+  "литой монолит": [
+   {
+    "key": "r04_j3",
+    "rank_l1": 7,
+    "score_l1": 5.2615,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": true,
+    "in_v34": false
+   },
+   {
+    "key": "r26_j53",
+    "rank_l1": 9,
+    "score_l1": 5.246,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": true,
+    "in_v34": true
+   },
+   {
+    "key": "r45_j93",
+    "rank_l1": 10,
+    "score_l1": 5.2367,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": true
+   },
+   {
+    "key": "r47_j43",
+    "rank_l1": 11,
+    "score_l1": 5.2229,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r33_j13",
+    "rank_l1": 21,
+    "score_l1": 5.0834,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   }
+  ],
+  "печатный рекуператор": [
+   {
+    "key": "r10_j757",
+    "rank_l1": 14,
+    "score_l1": 5.1616,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r03_j456",
+    "rank_l1": 16,
+    "score_l1": 5.1485,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r21_j428",
+    "rank_l1": 25,
+    "score_l1": 5.0111,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": true,
+    "in_v34": true
+   },
+   {
+    "key": "r46_j764",
+    "rank_l1": 27,
+    "score_l1": 4.9797,
+    "v33_pass": true,
+    "choke_pass": false,
+    "in_v33": true,
+    "in_v34": false
+   },
+   {
+    "key": "r34_j470",
+    "rank_l1": 29,
+    "score_l1": 4.9627,
+    "v33_pass": false,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r29_j750",
+    "rank_l1": 30,
+    "score_l1": 4.9381,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r50_j484",
+    "rank_l1": 32,
+    "score_l1": 4.9321,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": true
+   },
+   {
+    "key": "r44_j477",
+    "rank_l1": 38,
+    "score_l1": 4.8883,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r27_j792",
+    "rank_l1": 43,
+    "score_l1": 4.8375,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   }
+  ],
+  "кластер": [
+   {
+    "key": "r14_j422",
+    "rank_l1": 34,
+    "score_l1": 4.917,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": true,
+    "in_v34": true
+   },
+   {
+    "key": "r25_j1018",
+    "rank_l1": 37,
+    "score_l1": 4.8953,
+    "v33_pass": true,
+    "choke_pass": true,
+    "in_v33": true,
+    "in_v34": true
+   },
+   {
+    "key": "r49_j1564",
+    "rank_l1": 47,
+    "score_l1": 4.6526,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   },
+   {
+    "key": "r40_j1414",
+    "rank_l1": 48,
+    "score_l1": 4.625,
+    "v33_pass": false,
+    "choke_pass": false,
+    "in_v33": false,
+    "in_v34": false
+   }
+  ],
+  "печатный монолит": [
+   {
+    "key": "r15_j152",
+    "rank_l1": 36,
+    "score_l1": 4.9007,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   }
+  ],
+  "RDC": [
+   {
+    "key": "r43_j1559",
+    "rank_l1": 50,
+    "score_l1": 4.546,
+    "v33_pass": false,
+    "choke_pass": true,
+    "in_v33": false,
+    "in_v34": false
+   }
+  ]
+ },
+ "variants": [
+  {
+   "key": "r01_j131",
+   "div_rank": 1,
+   "arch": "безмасляный",
+   "score_l1": 5.5709,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r01_j131_c1",
+     "stage_n": 1,
+     "m": 23.916,
+     "passed": true,
+     "incidence_deg": -3.48,
+     "margin": 1.0400518497329947,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9833667984340776,
+     "inc_to_l1_stall_deg": 4.52
+    },
+    {
+     "id": "r01_j131_c2",
+     "stage_n": 2,
+     "m": 23.916,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.094687251388888,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.094687251388888,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 1,
+   "in_v33": true,
+   "in_v34": true
+  },
+  {
+   "key": "r02_j72",
+   "div_rank": 2,
+   "arch": "безмасляный",
+   "score_l1": 5.4225,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r02_j72_c1",
+     "stage_n": 1,
+     "m": 24.338,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 24.201 кг/с (сечение split) при расходе 24.338 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.8667095252560736,
+     "margin_at_inc_min": 0.994382177372015,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r02_j72_c2",
+     "stage_n": 2,
+     "m": 24.338,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 25.146 кг/с (сечение split) при расходе 24.338 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.8994061125840026,
+     "margin_at_inc_min": 1.033192936780972,
+     "limit_at_inc_min": "split"
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 5,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r03_j456",
+   "div_rank": 3,
+   "arch": "печатный рекуператор",
+   "score_l1": 5.1485,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r03_j456_c1",
+     "stage_n": 1,
+     "m": 21.647,
+     "passed": true,
+     "incidence_deg": -7.55,
+     "margin": 1.0403009218352643,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9275390551176581,
+     "inc_to_l1_stall_deg": 0.4500000000000002
+    },
+    {
+     "id": "r03_j456_c2",
+     "stage_n": 2,
+     "m": 21.647,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0863692267576952,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0863692267576952,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 16,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r04_j3",
+   "div_rank": 4,
+   "arch": "литой монолит",
+   "score_l1": 5.2615,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r04_j3_c1",
+     "stage_n": 1,
+     "m": 24.909,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 25.622 кг/с (сечение split) при расходе 24.909 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.9131827233989791,
+     "margin_at_inc_min": 1.0286401022206628,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r04_j3_c2",
+     "stage_n": 2,
+     "m": 24.909,
+     "passed": true,
+     "incidence_deg": -2.49,
+     "margin": 1.040026402220978,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0035072167920231,
+     "inc_to_l1_stall_deg": 5.51
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 7,
+   "in_v33": true,
+   "in_v34": false
+  },
+  {
+   "key": "r05_j2211",
+   "div_rank": 5,
+   "arch": "безмасляный",
+   "score_l1": 5.4869,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r05_j2211_c1",
+     "stage_n": 1,
+     "m": 24.425,
+     "passed": true,
+     "incidence_deg": -5.44,
+     "margin": 1.0400395471792852,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9618659906320677,
+     "inc_to_l1_stall_deg": 2.5599999999999996
+    },
+    {
+     "id": "r05_j2211_c2",
+     "stage_n": 2,
+     "m": 24.425,
+     "passed": true,
+     "incidence_deg": -3.4,
+     "margin": 1.040244788037812,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9849582641401877,
+     "inc_to_l1_stall_deg": 4.6
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 3,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r06_j399",
+   "div_rank": 6,
+   "arch": "безмасляный",
+   "score_l1": 5.1339,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r06_j399_c1",
+     "stage_n": 1,
+     "m": 22.022,
+     "passed": true,
+     "incidence_deg": -4.49,
+     "margin": 1.0401143716869041,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9678932546440915,
+     "inc_to_l1_stall_deg": 3.51
+    },
+    {
+     "id": "r06_j399_c2",
+     "stage_n": 2,
+     "m": 22.022,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0461263460934045,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0461263460934045,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 19,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r07_j12",
+   "div_rank": 7,
+   "arch": "безмасляный",
+   "score_l1": 5.2475,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r07_j12_c1",
+     "stage_n": 1,
+     "m": 25.665,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 26.354 кг/с (сечение split) при расходе 25.665 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.9219628350517096,
+     "margin_at_inc_min": 1.0268550836914287,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r07_j12_c2",
+     "stage_n": 2,
+     "m": 25.665,
+     "passed": true,
+     "incidence_deg": -2.85,
+     "margin": 1.0400305446611269,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0015562662527062,
+     "inc_to_l1_stall_deg": 5.15
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 8,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r08_j2187",
+   "div_rank": 8,
+   "arch": "безмасляный",
+   "score_l1": 5.4927,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r08_j2187_c1",
+     "stage_n": 1,
+     "m": 23.319,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 23.599 кг/с (сечение split) при расходе 23.319 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.8815593260374176,
+     "margin_at_inc_min": 1.0120086434021556,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r08_j2187_c2",
+     "stage_n": 2,
+     "m": 23.319,
+     "passed": true,
+     "incidence_deg": -2.03,
+     "margin": 1.0400349836057137,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0041471726969609,
+     "inc_to_l1_stall_deg": 5.970000000000001
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 2,
+   "in_v33": true,
+   "in_v34": false
+  },
+  {
+   "key": "r09_j3159",
+   "div_rank": 9,
+   "arch": "безмасляный",
+   "score_l1": 5.4096,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r09_j3159_c1",
+     "stage_n": 1,
+     "m": 24.896,
+     "passed": true,
+     "incidence_deg": -3.15,
+     "margin": 1.0401272962231614,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.993534792722826,
+     "inc_to_l1_stall_deg": 4.85
+    },
+    {
+     "id": "r09_j3159_c2",
+     "stage_n": 2,
+     "m": 24.896,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0710049226767082,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0710049226767082,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 6,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r10_j757",
+   "div_rank": 10,
+   "arch": "печатный рекуператор",
+   "score_l1": 5.1616,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r10_j757_c1",
+     "stage_n": 1,
+     "m": 21.597,
+     "passed": true,
+     "incidence_deg": -5.5,
+     "margin": 1.0401223203114158,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9602733199364336,
+     "inc_to_l1_stall_deg": 2.5
+    },
+    {
+     "id": "r10_j757_c2",
+     "stage_n": 2,
+     "m": 21.597,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0972647489941318,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0972647489941318,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 14,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r11_j3147",
+   "div_rank": 11,
+   "arch": "безмасляный",
+   "score_l1": 5.4869,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r11_j3147_c1",
+     "stage_n": 1,
+     "m": 23.476,
+     "passed": true,
+     "incidence_deg": -2.25,
+     "margin": 1.0402754706207291,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0004870392513434,
+     "inc_to_l1_stall_deg": 5.75
+    },
+    {
+     "id": "r11_j3147_c2",
+     "stage_n": 2,
+     "m": 23.476,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0925598257257687,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0925598257257687,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 4,
+   "in_v33": false,
+   "in_v34": true
+  },
+  {
+   "key": "r12_j3133",
+   "div_rank": 12,
+   "arch": "безмасляный",
+   "score_l1": 5.1859,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r12_j3133_c1",
+     "stage_n": 1,
+     "m": 25.16,
+     "passed": true,
+     "incidence_deg": -5.47,
+     "margin": 1.0401196680222942,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9584063614891215,
+     "inc_to_l1_stall_deg": 2.5300000000000002
+    },
+    {
+     "id": "r12_j3133_c2",
+     "stage_n": 2,
+     "m": 25.16,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0771106134575188,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0771106134575188,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 13,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r13_j3225",
+   "div_rank": 13,
+   "arch": "безмасляный",
+   "score_l1": 5.1151,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r13_j3225_c1",
+     "stage_n": 1,
+     "m": 21.909,
+     "passed": true,
+     "incidence_deg": -3.04,
+     "margin": 1.0400692951661505,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9904711893178992,
+     "inc_to_l1_stall_deg": 4.96
+    },
+    {
+     "id": "r13_j3225_c2",
+     "stage_n": 2,
+     "m": 21.909,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.080738721948491,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.080738721948491,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 20,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r14_j422",
+   "div_rank": 14,
+   "arch": "кластер",
+   "score_l1": 4.917,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r14_j422_c1",
+     "stage_n": 1,
+     "m": 12.2715,
+     "passed": true,
+     "incidence_deg": -6.18,
+     "margin": 1.0400194101116773,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9407488278311481,
+     "inc_to_l1_stall_deg": 1.8200000000000003
+    },
+    {
+     "id": "r14_j422_c2",
+     "stage_n": 2,
+     "m": 12.2715,
+     "passed": true,
+     "incidence_deg": -3.38,
+     "margin": 1.0400703864173377,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.979904901287549,
+     "inc_to_l1_stall_deg": 4.62
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 34,
+   "in_v33": true,
+   "in_v34": true
+  },
+  {
+   "key": "r15_j152",
+   "div_rank": 15,
+   "arch": "печатный монолит",
+   "score_l1": 4.9007,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r15_j152_c1",
+     "stage_n": 1,
+     "m": 24.436,
+     "passed": true,
+     "incidence_deg": -5.9,
+     "margin": 1.040321788073982,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9477554853301327,
+     "inc_to_l1_stall_deg": 2.0999999999999996
+    },
+    {
+     "id": "r15_j152_c2",
+     "stage_n": 2,
+     "m": 24.436,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0722559457040595,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0722559457040595,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 36,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r16_j1173",
+   "div_rank": 16,
+   "arch": "безмасляный",
+   "score_l1": 4.9096,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r16_j1173_c1",
+     "stage_n": 1,
+     "m": 21.783,
+     "passed": true,
+     "incidence_deg": -7.49,
+     "margin": 1.0400915834902216,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9240108581716959,
+     "inc_to_l1_stall_deg": 0.5099999999999998
+    },
+    {
+     "id": "r16_j1173_c2",
+     "stage_n": 2,
+     "m": 21.783,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0676801984883935,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0676801984883935,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 35,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r17_j2159",
+   "div_rank": 17,
+   "arch": "безмасляный",
+   "score_l1": 5.1603,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r17_j2159_c1",
+     "stage_n": 1,
+     "m": 24.89,
+     "passed": true,
+     "incidence_deg": -7.8,
+     "margin": 1.0401124625193128,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9304444055644389,
+     "inc_to_l1_stall_deg": 0.20000000000000018
+    },
+    {
+     "id": "r17_j2159_c2",
+     "stage_n": 2,
+     "m": 24.89,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.043781105526262,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.043781105526262,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 15,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r18_j2530",
+   "div_rank": 18,
+   "arch": "безмасляный",
+   "score_l1": 5.0349,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r18_j2530_c1",
+     "stage_n": 1,
+     "m": 22.025,
+     "passed": true,
+     "incidence_deg": -4.71,
+     "margin": 1.0400028746356336,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.969520008833462,
+     "inc_to_l1_stall_deg": 3.29
+    },
+    {
+     "id": "r18_j2530_c2",
+     "stage_n": 2,
+     "m": 22.025,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.085651556959984,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.085651556959984,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 24,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r19_j3459",
+   "div_rank": 19,
+   "arch": "безмасляный",
+   "score_l1": 4.8525,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r19_j3459_c1",
+     "stage_n": 1,
+     "m": 23.964,
+     "passed": true,
+     "incidence_deg": -2.03,
+     "margin": 1.0400927205976433,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0069571394423829,
+     "inc_to_l1_stall_deg": 5.970000000000001
+    },
+    {
+     "id": "r19_j3459_c2",
+     "stage_n": 2,
+     "m": 23.964,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.2378738473414457,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.2378738473414457,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 40,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r20_j2163",
+   "div_rank": 20,
+   "arch": "безмасляный",
+   "score_l1": 5.2041,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r20_j2163_c1",
+     "stage_n": 1,
+     "m": 25.507,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 25.946 кг/с (сечение split) при расходе 25.507 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.908325669244076,
+     "margin_at_inc_min": 1.0171932759768767,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r20_j2163_c2",
+     "stage_n": 2,
+     "m": 25.507,
+     "passed": true,
+     "incidence_deg": -0.98,
+     "margin": 1.040061428053749,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0201743437171178,
+     "inc_to_l1_stall_deg": 7.02
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 12,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r21_j428",
+   "div_rank": 21,
+   "arch": "печатный рекуператор",
+   "score_l1": 5.0111,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r21_j428_c1",
+     "stage_n": 1,
+     "m": 24.528,
+     "passed": true,
+     "incidence_deg": -3.2,
+     "margin": 1.0400743120955624,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9922628828298576,
+     "inc_to_l1_stall_deg": 4.8
+    },
+    {
+     "id": "r21_j428_c2",
+     "stage_n": 2,
+     "m": 24.528,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.1665285981400706,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.1665285981400706,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 25,
+   "in_v33": true,
+   "in_v34": true
+  },
+  {
+   "key": "r22_j3461",
+   "div_rank": 22,
+   "arch": "безмасляный",
+   "score_l1": 4.7646,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r22_j3461_c1",
+     "stage_n": 1,
+     "m": 23.41,
+     "passed": true,
+     "incidence_deg": -2.11,
+     "margin": 1.0407695671695618,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0016918081672588,
+     "inc_to_l1_stall_deg": 5.890000000000001
+    },
+    {
+     "id": "r22_j3461_c2",
+     "stage_n": 2,
+     "m": 23.41,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.1656757043153798,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.1656757043153798,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 46,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r23_j3183",
+   "div_rank": 23,
+   "arch": "безмасляный",
+   "score_l1": 5.0584,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r23_j3183_c1",
+     "stage_n": 1,
+     "m": 23.609,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 24.548 кг/с (сечение split) при расходе 23.609 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.9115728693989898,
+     "margin_at_inc_min": 1.039789491563254,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r23_j3183_c2",
+     "stage_n": 2,
+     "m": 23.609,
+     "passed": true,
+     "incidence_deg": -4.3,
+     "margin": 1.0400297821447329,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9736671481757555,
+     "inc_to_l1_stall_deg": 3.7
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 22,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r24_j3135",
+   "div_rank": 24,
+   "arch": "безмасляный",
+   "score_l1": 5.1397,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r24_j3135_c1",
+     "stage_n": 1,
+     "m": 23.895,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0519836290149849,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0519836290149849,
+     "inc_to_l1_stall_deg": 8.0
+    },
+    {
+     "id": "r24_j3135_c2",
+     "stage_n": 2,
+     "m": 23.895,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.1783393365461579,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.1783393365461579,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 18,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r25_j1018",
+   "div_rank": 25,
+   "arch": "кластер",
+   "score_l1": 4.8953,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r25_j1018_c1",
+     "stage_n": 1,
+     "m": 11.4415,
+     "passed": true,
+     "incidence_deg": -7.24,
+     "margin": 1.040117103533199,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9247631951549206,
+     "inc_to_l1_stall_deg": 0.7599999999999998
+    },
+    {
+     "id": "r25_j1018_c2",
+     "stage_n": 2,
+     "m": 11.4415,
+     "passed": true,
+     "incidence_deg": -0.73,
+     "margin": 1.0401698289505297,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0256750993193668,
+     "inc_to_l1_stall_deg": 7.27
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 37,
+   "in_v33": true,
+   "in_v34": true
+  },
+  {
+   "key": "r26_j53",
+   "div_rank": 26,
+   "arch": "литой монолит",
+   "score_l1": 5.246,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r26_j53_c1",
+     "stage_n": 1,
+     "m": 24.726,
+     "passed": true,
+     "incidence_deg": -6.54,
+     "margin": 1.0401526504974434,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9506049077268658,
+     "inc_to_l1_stall_deg": 1.46
+    },
+    {
+     "id": "r26_j53_c2",
+     "stage_n": 2,
+     "m": 24.726,
+     "passed": true,
+     "incidence_deg": -1.75,
+     "margin": 1.0400667619130735,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.012050116040304,
+     "inc_to_l1_stall_deg": 6.25
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 9,
+   "in_v33": true,
+   "in_v34": true
+  },
+  {
+   "key": "r27_j792",
+   "div_rank": 27,
+   "arch": "печатный рекуператор",
+   "score_l1": 4.8375,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r27_j792_c1",
+     "stage_n": 1,
+     "m": 22.916,
+     "passed": true,
+     "incidence_deg": -1.31,
+     "margin": 1.0401041834356346,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0169785208726825,
+     "inc_to_l1_stall_deg": 6.6899999999999995
+    },
+    {
+     "id": "r27_j792_c2",
+     "stage_n": 2,
+     "m": 22.916,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.1126803515004828,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.1126803515004828,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 43,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r28_j2716",
+   "div_rank": 28,
+   "arch": "безмасляный",
+   "score_l1": 4.8255,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r28_j2716_c1",
+     "stage_n": 1,
+     "m": 24.058,
+     "passed": true,
+     "incidence_deg": -5.95,
+     "margin": 1.040004144769907,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9464181929307492,
+     "inc_to_l1_stall_deg": 2.05
+    },
+    {
+     "id": "r28_j2716_c2",
+     "stage_n": 2,
+     "m": 24.058,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.12785226942069,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.12785226942069,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 44,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r29_j750",
+   "div_rank": 29,
+   "arch": "печатный рекуператор",
+   "score_l1": 4.9381,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r29_j750_c1",
+     "stage_n": 1,
+     "m": 22.865,
+     "passed": true,
+     "incidence_deg": -2.48,
+     "margin": 1.0400037047012638,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0055253796918593,
+     "inc_to_l1_stall_deg": 5.52
+    },
+    {
+     "id": "r29_j750_c2",
+     "stage_n": 2,
+     "m": 22.865,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0645309526661035,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0645309526661035,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 30,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r30_j700",
+   "div_rank": 30,
+   "arch": "безмасляный",
+   "score_l1": 4.8592,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r30_j700_c1",
+     "stage_n": 1,
+     "m": 25.087,
+     "passed": true,
+     "incidence_deg": -4.97,
+     "margin": 1.0400222367175715,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9726601104527735,
+     "inc_to_l1_stall_deg": 3.0300000000000002
+    },
+    {
+     "id": "r30_j700_c2",
+     "stage_n": 2,
+     "m": 25.087,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.1074108440591743,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.1074108440591743,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 39,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r31_j2683",
+   "div_rank": 31,
+   "arch": "безмасляный",
+   "score_l1": 5.0044,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r31_j2683_c1",
+     "stage_n": 1,
+     "m": 22.661,
+     "passed": true,
+     "incidence_deg": -7.5,
+     "margin": 1.0402848899261576,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9225948410564758,
+     "inc_to_l1_stall_deg": 0.5
+    },
+    {
+     "id": "r31_j2683_c2",
+     "stage_n": 2,
+     "m": 22.661,
+     "passed": true,
+     "incidence_deg": -2.98,
+     "margin": 1.040100881436604,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9873044435699451,
+     "inc_to_l1_stall_deg": 5.02
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 26,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r32_j693",
+   "div_rank": 32,
+   "arch": "безмасляный",
+   "score_l1": 4.9775,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r32_j693_c1",
+     "stage_n": 1,
+     "m": 22.633,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 23.525 кг/с (сечение split) при расходе 22.633 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.9182852309963199,
+     "margin_at_inc_min": 1.0394125068375013,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r32_j693_c2",
+     "stage_n": 2,
+     "m": 22.633,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0476421993802905,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0476421993802905,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 28,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r33_j13",
+   "div_rank": 33,
+   "arch": "литой монолит",
+   "score_l1": 5.0834,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r33_j13_c1",
+     "stage_n": 1,
+     "m": 24.492,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 24.522 кг/с (сечение split) при расходе 24.492 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.8825918419378982,
+     "margin_at_inc_min": 1.0012098879591378,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r33_j13_c2",
+     "stage_n": 2,
+     "m": 24.492,
+     "passed": true,
+     "incidence_deg": -2.66,
+     "margin": 1.0401030918677734,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9994823184526044,
+     "inc_to_l1_stall_deg": 5.34
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 21,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r34_j470",
+   "div_rank": 34,
+   "arch": "печатный рекуператор",
+   "score_l1": 4.9627,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r34_j470_c1",
+     "stage_n": 1,
+     "m": 24.41,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 25.229 кг/с (сечение split) при расходе 24.410 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.9196326075404744,
+     "margin_at_inc_min": 1.0335379775769629,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r34_j470_c2",
+     "stage_n": 2,
+     "m": 24.41,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0616021645894451,
+     "limit": "main",
+     "margin_at_zero_incidence": 1.0616021645894451,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 29,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r35_j2419",
+   "div_rank": 35,
+   "arch": "безмасляный",
+   "score_l1": 5.1454,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r35_j2419_c1",
+     "stage_n": 1,
+     "m": 25.1,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 25.445 кг/с (сечение split) при расходе 25.100 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.8774361059334737,
+     "margin_at_inc_min": 1.0137303659094428,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r35_j2419_c2",
+     "stage_n": 2,
+     "m": 25.1,
+     "passed": true,
+     "incidence_deg": -7.43,
+     "margin": 1.0402728199254854,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.8986631395878998,
+     "inc_to_l1_stall_deg": 0.5700000000000003
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 17,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r36_j518",
+   "div_rank": 36,
+   "arch": "безмасляный",
+   "score_l1": 5.0509,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r36_j518_c1",
+     "stage_n": 1,
+     "m": 23.661,
+     "passed": true,
+     "incidence_deg": -6.91,
+     "margin": 1.0400225438055917,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9400826175510888,
+     "inc_to_l1_stall_deg": 1.0899999999999999
+    },
+    {
+     "id": "r36_j518_c2",
+     "stage_n": 2,
+     "m": 23.661,
+     "passed": true,
+     "incidence_deg": -1.65,
+     "margin": 1.0400922248838675,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0132511945524316,
+     "inc_to_l1_stall_deg": 6.35
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 23,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r37_j3355",
+   "div_rank": 37,
+   "arch": "безмасляный",
+   "score_l1": 4.9294,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r37_j3355_c1",
+     "stage_n": 1,
+     "m": 23.529,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0437236692218048,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0437236692218048,
+     "inc_to_l1_stall_deg": 8.0
+    },
+    {
+     "id": "r37_j3355_c2",
+     "stage_n": 2,
+     "m": 23.529,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.1529144568938392,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.1529144568938392,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 33,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r38_j3367",
+   "div_rank": 38,
+   "arch": "безмасляный",
+   "score_l1": 4.9332,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r38_j3367_c1",
+     "stage_n": 1,
+     "m": 22.606,
+     "passed": true,
+     "incidence_deg": -6.27,
+     "margin": 1.04010046980205,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9433295412292424,
+     "inc_to_l1_stall_deg": 1.7300000000000004
+    },
+    {
+     "id": "r38_j3367_c2",
+     "stage_n": 2,
+     "m": 22.606,
+     "passed": true,
+     "incidence_deg": -0.7,
+     "margin": 1.040098130375805,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0281954434839444,
+     "inc_to_l1_stall_deg": 7.3
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 31,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r39_j3455",
+   "div_rank": 39,
+   "arch": "безмасляный",
+   "score_l1": 4.7845,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r39_j3455_c1",
+     "stage_n": 1,
+     "m": 22.796,
+     "passed": true,
+     "incidence_deg": -7.36,
+     "margin": 1.040073771048803,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9295767940227502,
+     "inc_to_l1_stall_deg": 0.6399999999999997
+    },
+    {
+     "id": "r39_j3455_c2",
+     "stage_n": 2,
+     "m": 22.796,
+     "passed": true,
+     "incidence_deg": -2.93,
+     "margin": 1.040023306195046,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9929748028191449,
+     "inc_to_l1_stall_deg": 5.07
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 45,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r40_j1414",
+   "div_rank": 40,
+   "arch": "кластер",
+   "score_l1": 4.625,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r40_j1414_c1",
+     "stage_n": 1,
+     "m": 12.7595,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 12.640 кг/с (сечение split) при расходе 12.759 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.8529713206769544,
+     "margin_at_inc_min": 0.9906659206651409,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r40_j1414_c2",
+     "stage_n": 2,
+     "m": 12.7595,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.057287776714168,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.057287776714168,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 48,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r41_j3391",
+   "div_rank": 41,
+   "arch": "безмасляный",
+   "score_l1": 4.8425,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r41_j3391_c1",
+     "stage_n": 1,
+     "m": 22.46,
+     "passed": true,
+     "incidence_deg": -3.93,
+     "margin": 1.0400523980008052,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9772186791022643,
+     "inc_to_l1_stall_deg": 4.07
+    },
+    {
+     "id": "r41_j3391_c2",
+     "stage_n": 2,
+     "m": 22.46,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0659383330323577,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0659383330323577,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 41,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r42_j2901",
+   "div_rank": 42,
+   "arch": "безмасляный",
+   "score_l1": 4.8405,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r42_j2901_c1",
+     "stage_n": 1,
+     "m": 23.26,
+     "passed": true,
+     "incidence_deg": -5.77,
+     "margin": 1.0400273612072097,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9515389501460951,
+     "inc_to_l1_stall_deg": 2.2300000000000004
+    },
+    {
+     "id": "r42_j2901_c2",
+     "stage_n": 2,
+     "m": 23.26,
+     "passed": true,
+     "incidence_deg": -1.72,
+     "margin": 1.040110051296069,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.009891611091745,
+     "inc_to_l1_stall_deg": 6.28
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 42,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r43_j1559",
+   "div_rank": 43,
+   "arch": "RDC",
+   "score_l1": 4.546,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r43_j1559_c1",
+     "stage_n": 1,
+     "m": 22.448,
+     "passed": true,
+     "incidence_deg": -4.36,
+     "margin": 1.0400265905570152,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9718685252470003,
+     "inc_to_l1_stall_deg": 3.6399999999999997
+    },
+    {
+     "id": "r43_j1559_c2",
+     "stage_n": 2,
+     "m": 22.448,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.128529983275298,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.128529983275298,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 50,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r44_j477",
+   "div_rank": 44,
+   "arch": "печатный рекуператор",
+   "score_l1": 4.8883,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r44_j477_c1",
+     "stage_n": 1,
+     "m": 22.84,
+     "passed": true,
+     "incidence_deg": -4.54,
+     "margin": 1.0401249994402826,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9716840111413685,
+     "inc_to_l1_stall_deg": 3.46
+    },
+    {
+     "id": "r44_j477_c2",
+     "stage_n": 2,
+     "m": 22.84,
+     "passed": true,
+     "incidence_deg": -0.09,
+     "margin": 1.0400500616280393,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0385514752205014,
+     "inc_to_l1_stall_deg": 7.91
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 38,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r45_j93",
+   "div_rank": 45,
+   "arch": "литой монолит",
+   "score_l1": 5.2367,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r45_j93_c1",
+     "stage_n": 1,
+     "m": 24.981,
+     "passed": true,
+     "incidence_deg": -5.39,
+     "margin": 1.0401047392492686,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9641544953022071,
+     "inc_to_l1_stall_deg": 2.6100000000000003
+    },
+    {
+     "id": "r45_j93_c2",
+     "stage_n": 2,
+     "m": 24.981,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0506954853923398,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0506954853923398,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 10,
+   "in_v33": false,
+   "in_v34": true
+  },
+  {
+   "key": "r46_j764",
+   "div_rank": 46,
+   "arch": "печатный рекуператор",
+   "score_l1": 4.9797,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r46_j764_c1",
+     "stage_n": 1,
+     "m": 22.176,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 22.280 кг/с (сечение split) при расходе 22.176 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.8544782221654816,
+     "margin_at_inc_min": 1.0046894431693658,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r46_j764_c2",
+     "stage_n": 2,
+     "m": 22.176,
+     "passed": true,
+     "incidence_deg": -4.24,
+     "margin": 1.0400357754485368,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9669573424326091,
+     "inc_to_l1_stall_deg": 3.76
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 27,
+   "in_v33": true,
+   "in_v34": false
+  },
+  {
+   "key": "r47_j43",
+   "div_rank": 47,
+   "arch": "литой монолит",
+   "score_l1": 5.2229,
+   "passed": false,
+   "wheels": [
+    {
+     "id": "r47_j43_c1",
+     "stage_n": 1,
+     "m": 25.403,
+     "passed": false,
+     "refused": "throat_choke",
+     "reason": "запас по запиранию 1.04 не набрать раскрытием горла до -8 град: запирание 25.471 кг/с (сечение split) при расходе 25.403 кг/с - вход колеса мал, пересчёт уровня 1",
+     "margin_at_zero_incidence": 0.8954635495682751,
+     "margin_at_inc_min": 1.0026879714107282,
+     "limit_at_inc_min": "split"
+    },
+    {
+     "id": "r47_j43_c2",
+     "stage_n": 2,
+     "m": 25.403,
+     "passed": true,
+     "incidence_deg": -3.99,
+     "margin": 1.0401081107552048,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9839560462415166,
+     "inc_to_l1_stall_deg": 4.01
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 11,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r48_j2860",
+   "div_rank": 48,
+   "arch": "безмасляный",
+   "score_l1": 4.5674,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r48_j2860_c4",
+     "stage_n": 1,
+     "m": 25.225,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.1917085203914557,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.1917085203914557,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 49,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r49_j1564",
+   "div_rank": 49,
+   "arch": "кластер",
+   "score_l1": 4.6526,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r49_j1564_c1",
+     "stage_n": 1,
+     "m": 11.842,
+     "passed": true,
+     "incidence_deg": -6.72,
+     "margin": 1.0400401376261323,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9332258516693822,
+     "inc_to_l1_stall_deg": 1.2800000000000002
+    },
+    {
+     "id": "r49_j1564_c2",
+     "stage_n": 2,
+     "m": 11.842,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.110920634072525,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.110920634072525,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": false,
+   "rank_l1": 47,
+   "in_v33": false,
+   "in_v34": false
+  },
+  {
+   "key": "r50_j484",
+   "div_rank": 50,
+   "arch": "печатный рекуператор",
+   "score_l1": 4.9321,
+   "passed": true,
+   "wheels": [
+    {
+     "id": "r50_j484_c1",
+     "stage_n": 1,
+     "m": 22.288,
+     "passed": true,
+     "incidence_deg": -5.42,
+     "margin": 1.0401316522447737,
+     "limit": "split",
+     "margin_at_zero_incidence": 0.9537769695848644,
+     "inc_to_l1_stall_deg": 2.58
+    },
+    {
+     "id": "r50_j484_c2",
+     "stage_n": 2,
+     "m": 22.288,
+     "passed": true,
+     "incidence_deg": 0.0,
+     "margin": 1.0582798790771712,
+     "limit": "split",
+     "margin_at_zero_incidence": 1.0582798790771712,
+     "inc_to_l1_stall_deg": 8.0
+    }
+   ],
+   "v33_pass": true,
+   "rank_l1": 32,
+   "in_v33": false,
+   "in_v34": true
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+total 76
+-rw-r--r--. 1 root root 45941 Dec  6 23:02 _container_setup.log
+-rw-r--r--. 1 root root     0 Dec  6 23:48 _parts_list.txt
+-rw-r--r--. 1 root root     0 Dec  6 23:01 _stdout.log
+-rw-r--r--. 1 root root   261 Dec  6 23:02 env.txt
+-rw-r--r--. 1 root root 20259 Dec  6 23:48 fea3d_l3v33_KV-3_n8_s007of008.json.gz
+-rw-r--r--. 1 root root    47 Dec  6 23:48 run.out

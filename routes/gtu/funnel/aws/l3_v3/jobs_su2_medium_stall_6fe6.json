@@ -1,0 +1,771 @@
+{
+ "_comment": "Линия SU2 на сетке medium у границы срыва r01_j131_c1 и справочно r14_j422_c2 (решение su2_reline_KV-3.json: перепривязка r01 подтверждается сеткой medium). Постановка — как у плотной сетки 2942 (jobs_su2_midgrid_6fe6.json), отличие — уровень сетки (l3_line_medium.py). Точки упакованы по 2–3 на машину: по одной — 14 машин, в волну квоты 384 vCPU входит 6. Раннер берёт только defaults и jobs. Автозапуска нет; AWS не вызывался; runner.py plan — без AWS. Числа времени и сметы — оценка. Сгенерировано make_jobs_su2_medium_stall.py; правки — в нём.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [],
+  "image": "al2023",
+  "container": "ubuntu:24.04",
+  "container_setup": [
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
+   "git -c safe.directory=\"$PWD\" fetch --quiet --no-tags --depth=1 origin 69787ebd64b17311f2e6d688c811803f34cf131a && git -c safe.directory=\"$PWD\" -c advice.detachedHead=false checkout --quiet --detach 69787ebd64b17311f2e6d688c811803f34cf131a && test \"$(git -c safe.directory=\"$PWD\" rev-parse HEAD)\" = 69787ebd64b17311f2e6d688c811803f34cf131a",
+   "printf '%s  %s\\n' 80642f0922dcf49a4c05fa926b8f16d874a5dd04a912c1b24fbacab444b721c5 routes/gtu/platform/su2/l3_line_medium.py 8fe3164652e8aef0ac8c87fda8488e7340db6ddf4aa9b79cd511b9c3641eec5f routes/gtu/platform/su2/l3_line.py cd39fe1c6516ba69dcf80bb213a9c6050f5b020f392801c4e5b22a5cdf7f6369 routes/gtu/platform/su2/grid_medium.py 488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be routes/gtu/platform/su2/factorial_su2.py a49485244d5355199a493810678a11a4f2dd765d7c412a70ad3f2c6c6f7efa14 routes/gtu/platform/su2/criteria_v3.py 8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee routes/gtu/platform/su2/sweep_ramp.py eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba routes/gtu/platform/su2/run_case.py d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077 routes/gtu/platform/su2/char_points.py 92ae0f4567ad64ed185053af4a1ca6de1a46b2bb1da1980e377ec85b8ea44a0b routes/gtu/platform/su2/impeller_passage.cfg.tpl 77bbaf096d3363afff778ead05d546e9d16443084604a0b7d3b74eacbbb4b8af routes/gtu/platform/su2/install_su2.sh 51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986 routes/gtu/platform/geom/impeller.py 52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79 routes/gtu/platform/geom/bl_build.py 94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc routes/gtu/platform/geom/bl_inflate.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py 1c1c0b067502e838f141c8258375502d6b0b11b387ba4b453b8f54bcc089decf routes/gtu/frame3/frame3_geom.py 4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34 routes/gtu/platform/su2/su2_v3_verdict.json b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c routes/gtu/platform/docker/requirements.txt | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные снимка не те, что при сборке файла задач (input.code_sha256) - пересобрать make_jobs_su2_medium_stall.py'; exit 1; }",
+   "python3 -m venv /opt/venv",
+   "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
+   "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
+   "JOBS=\"$(nproc)\" bash routes/gtu/platform/su2/install_su2.sh /opt/su2 /opt/SU2-src > \"$GTU_OUT/_su2_build.log\" 2>&1 || { tail -n 40 \"$GTU_OUT/_su2_build.log\"; exit 1; }",
+   "test \"$(git -C /opt/SU2-src rev-parse HEAD)\" = 7048fd35f56d4bf52e586429d6746a36a10255f8",
+   "/opt/su2/bin/SU2_CFD --help | head -n 1 | tee /opt/su2/VERSION"
+  ],
+  "disk_gb": 80
+ },
+ "jobs": [
+  {
+   "name": "su2-medstall-r14-m1",
+   "max_min": 552,
+   "command": "set -eu\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nexport OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1\nW=/tmp/gtu_medstall\nmkdir -p \"$W\" \"$GTU_OUT/r14_j422_c2_m1\"\nrc=0\npython routes/gtu/platform/su2/l3_line_medium.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha 4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34 --stage r14_j422_c2 --pfracs 0.80,1.00,1.15 --np 20 --time-limit 29580 --job-max-min 552 --su2-src /opt/SU2-src --work \"$W/r14_j422_c2_m1\" --out \"$GTU_OUT/r14_j422_c2_m1\" > \"$GTU_OUT/r14_j422_c2_m1/pack.out\" 2>&1 || rc=$?\npython - \"$GTU_OUT\" <<'PYVERIFY'\nimport json, math, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1]) / 'r14_j422_c2_m1'\nbad = []\ntry:\n    pack = json.loads((root / 'l3_pack_summary.json').read_text())\n    mi = pack.get('mesh_info') or {}\n    if mi.get('level') != 'medium' or (mi.get('NPOIN') or 0) < 614394:\n        raise ValueError(f\"mesh not medium: {mi.get('level')} {mi.get('NPOIN')}\")\n    if pack['pfracs'] != [0.8, 1.0, 1.15] or pack['stage'] != 'r14_j422_c2':\n        raise ValueError('unexpected stage or pressures')\n    print('mesh', mi.get('NPOIN'), 'estimate', [1139815, 1335866], mi.get('md5'), mi.get('seconds'))\nexcept Exception as e:\n    bad.append(f'pack: {e}')\nfor label, load in [('p080',0.80), ('p100',1.00), ('p115',1.15)]:\n    try:\n        point = json.loads((root / label / 'l3_point.json').read_text())\n        if point['stage'] != 'r14_j422_c2' or point['pfrac'] != load or point.get('mesh_level') != 'medium':\n            raise ValueError('unexpected point')\n        if point['criteria_version'] != 'v3.2' or point['verdict_v32'] == 'error':\n            raise ValueError('no usable v3.2 point record')\n        if point.get('criteria_alongside') != 'v3.3' or 'verdict_v33' not in point:\n            raise ValueError('no v3.3 alongside')\n        if not math.isclose(point['imb_tol'], 0.0166, rel_tol=0, abs_tol=1e-12):\n            raise ValueError('unexpected imbalance threshold')\n        print(label, point['p_out_Pa'], point['m_wheel'], point['pr_tt'], point['verdict_v32'], point['verdict_v33'],\n              point['iters_total'], point['seconds_total'], 'stopped_by_time', point.get('stopped_by_time'),\n              'iter_cap_hit', point.get('iter_cap_hit'))\n    except Exception as e:\n        bad.append(f'{label}: {e}')\nif bad:\n    raise SystemExit('; '.join(bad))\nPYVERIFY\ntest \"$rc\" = 0"
+  },
+  {
+   "name": "su2-medstall-r14-m2",
+   "max_min": 552,
+   "command": "set -eu\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nexport OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1\nW=/tmp/gtu_medstall\nmkdir -p \"$W\" \"$GTU_OUT/r14_j422_c2_m2\"\nrc=0\npython routes/gtu/platform/su2/l3_line_medium.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha 4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34 --stage r14_j422_c2 --pfracs 0.90,1.10,1.20 --np 20 --time-limit 29580 --job-max-min 552 --su2-src /opt/SU2-src --work \"$W/r14_j422_c2_m2\" --out \"$GTU_OUT/r14_j422_c2_m2\" > \"$GTU_OUT/r14_j422_c2_m2/pack.out\" 2>&1 || rc=$?\npython - \"$GTU_OUT\" <<'PYVERIFY'\nimport json, math, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1]) / 'r14_j422_c2_m2'\nbad = []\ntry:\n    pack = json.loads((root / 'l3_pack_summary.json').read_text())\n    mi = pack.get('mesh_info') or {}\n    if mi.get('level') != 'medium' or (mi.get('NPOIN') or 0) < 614394:\n        raise ValueError(f\"mesh not medium: {mi.get('level')} {mi.get('NPOIN')}\")\n    if pack['pfracs'] != [0.9, 1.1, 1.2] or pack['stage'] != 'r14_j422_c2':\n        raise ValueError('unexpected stage or pressures')\n    print('mesh', mi.get('NPOIN'), 'estimate', [1139815, 1335866], mi.get('md5'), mi.get('seconds'))\nexcept Exception as e:\n    bad.append(f'pack: {e}')\nfor label, load in [('p090',0.90), ('p110',1.10), ('p120',1.20)]:\n    try:\n        point = json.loads((root / label / 'l3_point.json').read_text())\n        if point['stage'] != 'r14_j422_c2' or point['pfrac'] != load or point.get('mesh_level') != 'medium':\n            raise ValueError('unexpected point')\n        if point['criteria_version'] != 'v3.2' or point['verdict_v32'] == 'error':\n            raise ValueError('no usable v3.2 point record')\n        if point.get('criteria_alongside') != 'v3.3' or 'verdict_v33' not in point:\n            raise ValueError('no v3.3 alongside')\n        if not math.isclose(point['imb_tol'], 0.0166, rel_tol=0, abs_tol=1e-12):\n            raise ValueError('unexpected imbalance threshold')\n        print(label, point['p_out_Pa'], point['m_wheel'], point['pr_tt'], point['verdict_v32'], point['verdict_v33'],\n              point['iters_total'], point['seconds_total'], 'stopped_by_time', point.get('stopped_by_time'),\n              'iter_cap_hit', point.get('iter_cap_hit'))\n    except Exception as e:\n        bad.append(f'{label}: {e}')\nif bad:\n    raise SystemExit('; '.join(bad))\nPYVERIFY\ntest \"$rc\" = 0"
+  },
+  {
+   "name": "su2-medstall-r01-m1",
+   "max_min": 259,
+   "command": "set -eu\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nexport OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1\nW=/tmp/gtu_medstall\nmkdir -p \"$W\" \"$GTU_OUT/r01_j131_c1_m1\"\nrc=0\npython routes/gtu/platform/su2/l3_line_medium.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha 4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34 --stage r01_j131_c1 --pfracs 1.00,1.12 --np 30 --time-limit 12420 --job-max-min 259 --su2-src /opt/SU2-src --work \"$W/r01_j131_c1_m1\" --out \"$GTU_OUT/r01_j131_c1_m1\" > \"$GTU_OUT/r01_j131_c1_m1/pack.out\" 2>&1 || rc=$?\npython - \"$GTU_OUT\" <<'PYVERIFY'\nimport json, math, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1]) / 'r01_j131_c1_m1'\nbad = []\ntry:\n    pack = json.loads((root / 'l3_pack_summary.json').read_text())\n    mi = pack.get('mesh_info') or {}\n    if mi.get('level') != 'medium' or (mi.get('NPOIN') or 0) < 363628:\n        raise ValueError(f\"mesh not medium: {mi.get('level')} {mi.get('NPOIN')}\")\n    if pack['pfracs'] != [1.0, 1.12] or pack['stage'] != 'r01_j131_c1':\n        raise ValueError('unexpected stage or pressures')\n    print('mesh', mi.get('NPOIN'), 'estimate', [674598, 790630], mi.get('md5'), mi.get('seconds'))\nexcept Exception as e:\n    bad.append(f'pack: {e}')\nfor label, load in [('p100',1.00), ('p112',1.12)]:\n    try:\n        point = json.loads((root / label / 'l3_point.json').read_text())\n        if point['stage'] != 'r01_j131_c1' or point['pfrac'] != load or point.get('mesh_level') != 'medium':\n            raise ValueError('unexpected point')\n        if point['criteria_version'] != 'v3.2' or point['verdict_v32'] == 'error':\n            raise ValueError('no usable v3.2 point record')\n        if point.get('criteria_alongside') != 'v3.3' or 'verdict_v33' not in point:\n            raise ValueError('no v3.3 alongside')\n        if not math.isclose(point['imb_tol'], 0.0166, rel_tol=0, abs_tol=1e-12):\n            raise ValueError('unexpected imbalance threshold')\n        print(label, point['p_out_Pa'], point['m_wheel'], point['pr_tt'], point['verdict_v32'], point['verdict_v33'],\n              point['iters_total'], point['seconds_total'], 'stopped_by_time', point.get('stopped_by_time'),\n              'iter_cap_hit', point.get('iter_cap_hit'))\n    except Exception as e:\n        bad.append(f'{label}: {e}')\nif bad:\n    raise SystemExit('; '.join(bad))\nPYVERIFY\ntest \"$rc\" = 0"
+  },
+  {
+   "name": "su2-medstall-r01-m2",
+   "max_min": 259,
+   "command": "set -eu\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nexport OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1\nW=/tmp/gtu_medstall\nmkdir -p \"$W\" \"$GTU_OUT/r01_j131_c1_m2\"\nrc=0\npython routes/gtu/platform/su2/l3_line_medium.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha 4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34 --stage r01_j131_c1 --pfracs 1.05,1.13 --np 30 --time-limit 12420 --job-max-min 259 --su2-src /opt/SU2-src --work \"$W/r01_j131_c1_m2\" --out \"$GTU_OUT/r01_j131_c1_m2\" > \"$GTU_OUT/r01_j131_c1_m2/pack.out\" 2>&1 || rc=$?\npython - \"$GTU_OUT\" <<'PYVERIFY'\nimport json, math, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1]) / 'r01_j131_c1_m2'\nbad = []\ntry:\n    pack = json.loads((root / 'l3_pack_summary.json').read_text())\n    mi = pack.get('mesh_info') or {}\n    if mi.get('level') != 'medium' or (mi.get('NPOIN') or 0) < 363628:\n        raise ValueError(f\"mesh not medium: {mi.get('level')} {mi.get('NPOIN')}\")\n    if pack['pfracs'] != [1.05, 1.13] or pack['stage'] != 'r01_j131_c1':\n        raise ValueError('unexpected stage or pressures')\n    print('mesh', mi.get('NPOIN'), 'estimate', [674598, 790630], mi.get('md5'), mi.get('seconds'))\nexcept Exception as e:\n    bad.append(f'pack: {e}')\nfor label, load in [('p105',1.05), ('p113',1.13)]:\n    try:\n        point = json.loads((root / label / 'l3_point.json').read_text())\n        if point['stage'] != 'r01_j131_c1' or point['pfrac'] != load or point.get('mesh_level') != 'medium':\n            raise ValueError('unexpected point')\n        if point['criteria_version'] != 'v3.2' or point['verdict_v32'] == 'error':\n            raise ValueError('no usable v3.2 point record')\n        if point.get('criteria_alongside') != 'v3.3' or 'verdict_v33' not in point:\n            raise ValueError('no v3.3 alongside')\n        if not math.isclose(point['imb_tol'], 0.0166, rel_tol=0, abs_tol=1e-12):\n            raise ValueError('unexpected imbalance threshold')\n        print(label, point['p_out_Pa'], point['m_wheel'], point['pr_tt'], point['verdict_v32'], point['verdict_v33'],\n              point['iters_total'], point['seconds_total'], 'stopped_by_time', point.get('stopped_by_time'),\n              'iter_cap_hit', point.get('iter_cap_hit'))\n    except Exception as e:\n        bad.append(f'{label}: {e}')\nif bad:\n    raise SystemExit('; '.join(bad))\nPYVERIFY\ntest \"$rc\" = 0"
+  },
+  {
+   "name": "su2-medstall-r01-m3",
+   "max_min": 259,
+   "command": "set -eu\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nexport OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1\nW=/tmp/gtu_medstall\nmkdir -p \"$W\" \"$GTU_OUT/r01_j131_c1_m3\"\nrc=0\npython routes/gtu/platform/su2/l3_line_medium.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha 4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34 --stage r01_j131_c1 --pfracs 1.08,1.14 --np 30 --time-limit 12420 --job-max-min 259 --su2-src /opt/SU2-src --work \"$W/r01_j131_c1_m3\" --out \"$GTU_OUT/r01_j131_c1_m3\" > \"$GTU_OUT/r01_j131_c1_m3/pack.out\" 2>&1 || rc=$?\npython - \"$GTU_OUT\" <<'PYVERIFY'\nimport json, math, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1]) / 'r01_j131_c1_m3'\nbad = []\ntry:\n    pack = json.loads((root / 'l3_pack_summary.json').read_text())\n    mi = pack.get('mesh_info') or {}\n    if mi.get('level') != 'medium' or (mi.get('NPOIN') or 0) < 363628:\n        raise ValueError(f\"mesh not medium: {mi.get('level')} {mi.get('NPOIN')}\")\n    if pack['pfracs'] != [1.08, 1.14] or pack['stage'] != 'r01_j131_c1':\n        raise ValueError('unexpected stage or pressures')\n    print('mesh', mi.get('NPOIN'), 'estimate', [674598, 790630], mi.get('md5'), mi.get('seconds'))\nexcept Exception as e:\n    bad.append(f'pack: {e}')\nfor label, load in [('p108',1.08), ('p114',1.14)]:\n    try:\n        point = json.loads((root / label / 'l3_point.json').read_text())\n        if point['stage'] != 'r01_j131_c1' or point['pfrac'] != load or point.get('mesh_level') != 'medium':\n            raise ValueError('unexpected point')\n        if point['criteria_version'] != 'v3.2' or point['verdict_v32'] == 'error':\n            raise ValueError('no usable v3.2 point record')\n        if point.get('criteria_alongside') != 'v3.3' or 'verdict_v33' not in point:\n            raise ValueError('no v3.3 alongside')\n        if not math.isclose(point['imb_tol'], 0.0166, rel_tol=0, abs_tol=1e-12):\n            raise ValueError('unexpected imbalance threshold')\n        print(label, point['p_out_Pa'], point['m_wheel'], point['pr_tt'], point['verdict_v32'], point['verdict_v33'],\n              point['iters_total'], point['seconds_total'], 'stopped_by_time', point.get('stopped_by_time'),\n              'iter_cap_hit', point.get('iter_cap_hit'))\n    except Exception as e:\n        bad.append(f'{label}: {e}')\nif bad:\n    raise SystemExit('; '.join(bad))\nPYVERIFY\ntest \"$rc\" = 0"
+  },
+  {
+   "name": "su2-medstall-r01-m4",
+   "max_min": 259,
+   "command": "set -eu\nexport PATH=\"/opt/venv/bin:/opt/su2/bin:$PATH\" SU2_RUN=/opt/su2/bin PYTHONDONTWRITEBYTECODE=1\nexport OMPI_MCA_btl_vader_single_copy_mechanism=none OMPI_MCA_osc=^ucx\nexport OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1\nW=/tmp/gtu_medstall\nmkdir -p \"$W\" \"$GTU_OUT/r01_j131_c1_m4\"\nrc=0\npython routes/gtu/platform/su2/l3_line_medium.py pack --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --cases-sha b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 --setup routes/gtu/platform/su2/su2_v3_verdict.json --setup-sha 4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34 --stage r01_j131_c1 --pfracs 1.10,1.15 --np 30 --time-limit 12420 --job-max-min 259 --su2-src /opt/SU2-src --work \"$W/r01_j131_c1_m4\" --out \"$GTU_OUT/r01_j131_c1_m4\" > \"$GTU_OUT/r01_j131_c1_m4/pack.out\" 2>&1 || rc=$?\npython - \"$GTU_OUT\" <<'PYVERIFY'\nimport json, math, sys\nfrom pathlib import Path\nroot = Path(sys.argv[1]) / 'r01_j131_c1_m4'\nbad = []\ntry:\n    pack = json.loads((root / 'l3_pack_summary.json').read_text())\n    mi = pack.get('mesh_info') or {}\n    if mi.get('level') != 'medium' or (mi.get('NPOIN') or 0) < 363628:\n        raise ValueError(f\"mesh not medium: {mi.get('level')} {mi.get('NPOIN')}\")\n    if pack['pfracs'] != [1.1, 1.15] or pack['stage'] != 'r01_j131_c1':\n        raise ValueError('unexpected stage or pressures')\n    print('mesh', mi.get('NPOIN'), 'estimate', [674598, 790630], mi.get('md5'), mi.get('seconds'))\nexcept Exception as e:\n    bad.append(f'pack: {e}')\nfor label, load in [('p110',1.10), ('p115',1.15)]:\n    try:\n        point = json.loads((root / label / 'l3_point.json').read_text())\n        if point['stage'] != 'r01_j131_c1' or point['pfrac'] != load or point.get('mesh_level') != 'medium':\n            raise ValueError('unexpected point')\n        if point['criteria_version'] != 'v3.2' or point['verdict_v32'] == 'error':\n            raise ValueError('no usable v3.2 point record')\n        if point.get('criteria_alongside') != 'v3.3' or 'verdict_v33' not in point:\n            raise ValueError('no v3.3 alongside')\n        if not math.isclose(point['imb_tol'], 0.0166, rel_tol=0, abs_tol=1e-12):\n            raise ValueError('unexpected imbalance threshold')\n        print(label, point['p_out_Pa'], point['m_wheel'], point['pr_tt'], point['verdict_v32'], point['verdict_v33'],\n              point['iters_total'], point['seconds_total'], 'stopped_by_time', point.get('stopped_by_time'),\n              'iter_cap_hit', point.get('iter_cap_hit'))\n    except Exception as e:\n        bad.append(f'{label}: {e}')\nif bad:\n    raise SystemExit('; '.join(bad))\nPYVERIFY\ntest \"$rc\" = 0"
+  }
+ ],
+ "input": {
+  "source_commit": "69787ebd64b17311f2e6d688c811803f34cf131a",
+  "source_commit_rule": "git log -1 по PIN_FILES (последнее изменение закреплённых файлов)",
+  "base_jobs": "routes/gtu/market/su2_midpoints_jobs.json",
+  "midgrid_jobs": "routes/gtu/funnel/aws/l3_v3/jobs_su2_midgrid_6fe6.json",
+  "solver_commit": "7048fd35f56d4bf52e586429d6746a36a10255f8",
+  "criteria_version": "v3.2",
+  "criteria_alongside": "v3.3",
+  "cases": "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json",
+  "setup": "routes/gtu/platform/su2/su2_v3_verdict.json",
+  "code_sha256": {
+   "routes/gtu/platform/su2/l3_line_medium.py": "80642f0922dcf49a4c05fa926b8f16d874a5dd04a912c1b24fbacab444b721c5",
+   "routes/gtu/platform/su2/l3_line.py": "8fe3164652e8aef0ac8c87fda8488e7340db6ddf4aa9b79cd511b9c3641eec5f",
+   "routes/gtu/platform/su2/grid_medium.py": "cd39fe1c6516ba69dcf80bb213a9c6050f5b020f392801c4e5b22a5cdf7f6369",
+   "routes/gtu/platform/su2/factorial_su2.py": "488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be",
+   "routes/gtu/platform/su2/criteria_v3.py": "a49485244d5355199a493810678a11a4f2dd765d7c412a70ad3f2c6c6f7efa14",
+   "routes/gtu/platform/su2/sweep_ramp.py": "8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee",
+   "routes/gtu/platform/su2/run_case.py": "eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba",
+   "routes/gtu/platform/su2/char_points.py": "d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077",
+   "routes/gtu/platform/su2/impeller_passage.cfg.tpl": "92ae0f4567ad64ed185053af4a1ca6de1a46b2bb1da1980e377ec85b8ea44a0b",
+   "routes/gtu/platform/su2/install_su2.sh": "77bbaf096d3363afff778ead05d546e9d16443084604a0b7d3b74eacbbb4b8af",
+   "routes/gtu/platform/geom/impeller.py": "51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986",
+   "routes/gtu/platform/geom/bl_build.py": "52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79",
+   "routes/gtu/platform/geom/bl_inflate.py": "94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc",
+   "routes/gtu/gtu_explore.py": "98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b",
+   "routes/gtu/frame3/frame3_geom.py": "1c1c0b067502e838f141c8258375502d6b0b11b387ba4b453b8f54bcc089decf",
+   "routes/gtu/platform/su2/su2_v3_verdict.json": "4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34",
+   "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+   "routes/gtu/platform/docker/requirements.txt": "ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c"
+  },
+  "reline": "routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3.json",
+  "need": "коммит 69787ebd64b1 должен быть в origin (ветка claude/lucid-allen-yvps5d): задача делает git fetch этого коммита; вливать в ветку merge-коммитом (снимок остаётся достижимым, пересборка не нужна; смета воспроизводима — окно журнала LEDGER_WINDOW закрыто); после rebase — пересобрать генератором в чистой копии нового HEAD",
+  "points": [
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.0,
+    "label": "p100",
+    "job": "su2-medstall-r01-m1",
+    "out_dir": "r01_j131_c1_m1",
+    "np": 30,
+    "iter_cap": 15000,
+    "time_limit_s": 12420,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 181814,
+    "mesh_nodes_medium_estimate": [
+     674598,
+     790630
+    ]
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.12,
+    "label": "p112",
+    "job": "su2-medstall-r01-m1",
+    "out_dir": "r01_j131_c1_m1",
+    "np": 30,
+    "iter_cap": 15000,
+    "time_limit_s": 12420,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 181814,
+    "mesh_nodes_medium_estimate": [
+     674598,
+     790630
+    ]
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.05,
+    "label": "p105",
+    "job": "su2-medstall-r01-m2",
+    "out_dir": "r01_j131_c1_m2",
+    "np": 30,
+    "iter_cap": 15000,
+    "time_limit_s": 12420,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 181814,
+    "mesh_nodes_medium_estimate": [
+     674598,
+     790630
+    ]
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.13,
+    "label": "p113",
+    "job": "su2-medstall-r01-m2",
+    "out_dir": "r01_j131_c1_m2",
+    "np": 30,
+    "iter_cap": 15000,
+    "time_limit_s": 12420,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 181814,
+    "mesh_nodes_medium_estimate": [
+     674598,
+     790630
+    ]
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.08,
+    "label": "p108",
+    "job": "su2-medstall-r01-m3",
+    "out_dir": "r01_j131_c1_m3",
+    "np": 30,
+    "iter_cap": 15000,
+    "time_limit_s": 12420,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 181814,
+    "mesh_nodes_medium_estimate": [
+     674598,
+     790630
+    ]
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.14,
+    "label": "p114",
+    "job": "su2-medstall-r01-m3",
+    "out_dir": "r01_j131_c1_m3",
+    "np": 30,
+    "iter_cap": 15000,
+    "time_limit_s": 12420,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 181814,
+    "mesh_nodes_medium_estimate": [
+     674598,
+     790630
+    ]
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.1,
+    "label": "p110",
+    "job": "su2-medstall-r01-m4",
+    "out_dir": "r01_j131_c1_m4",
+    "np": 30,
+    "iter_cap": 15000,
+    "time_limit_s": 12420,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 181814,
+    "mesh_nodes_medium_estimate": [
+     674598,
+     790630
+    ]
+   },
+   {
+    "stage": "r01_j131_c1",
+    "pfrac": 1.15,
+    "label": "p115",
+    "job": "su2-medstall-r01-m4",
+    "out_dir": "r01_j131_c1_m4",
+    "np": 30,
+    "iter_cap": 15000,
+    "time_limit_s": 12420,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 181814,
+    "mesh_nodes_medium_estimate": [
+     674598,
+     790630
+    ]
+   },
+   {
+    "stage": "r14_j422_c2",
+    "pfrac": 0.8,
+    "label": "p080",
+    "job": "su2-medstall-r14-m1",
+    "out_dir": "r14_j422_c2_m1",
+    "np": 20,
+    "iter_cap": 15000,
+    "time_limit_s": 29580,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 307197,
+    "mesh_nodes_medium_estimate": [
+     1139815,
+     1335866
+    ]
+   },
+   {
+    "stage": "r14_j422_c2",
+    "pfrac": 1.0,
+    "label": "p100",
+    "job": "su2-medstall-r14-m1",
+    "out_dir": "r14_j422_c2_m1",
+    "np": 20,
+    "iter_cap": 15000,
+    "time_limit_s": 29580,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 307197,
+    "mesh_nodes_medium_estimate": [
+     1139815,
+     1335866
+    ]
+   },
+   {
+    "stage": "r14_j422_c2",
+    "pfrac": 1.15,
+    "label": "p115",
+    "job": "su2-medstall-r14-m1",
+    "out_dir": "r14_j422_c2_m1",
+    "np": 20,
+    "iter_cap": 15000,
+    "time_limit_s": 29580,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 307197,
+    "mesh_nodes_medium_estimate": [
+     1139815,
+     1335866
+    ]
+   },
+   {
+    "stage": "r14_j422_c2",
+    "pfrac": 0.9,
+    "label": "p090",
+    "job": "su2-medstall-r14-m2",
+    "out_dir": "r14_j422_c2_m2",
+    "np": 20,
+    "iter_cap": 15000,
+    "time_limit_s": 29580,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 307197,
+    "mesh_nodes_medium_estimate": [
+     1139815,
+     1335866
+    ]
+   },
+   {
+    "stage": "r14_j422_c2",
+    "pfrac": 1.1,
+    "label": "p110",
+    "job": "su2-medstall-r14-m2",
+    "out_dir": "r14_j422_c2_m2",
+    "np": 20,
+    "iter_cap": 15000,
+    "time_limit_s": 29580,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 307197,
+    "mesh_nodes_medium_estimate": [
+     1139815,
+     1335866
+    ]
+   },
+   {
+    "stage": "r14_j422_c2",
+    "pfrac": 1.2,
+    "label": "p120",
+    "job": "su2-medstall-r14-m2",
+    "out_dir": "r14_j422_c2_m2",
+    "np": 20,
+    "iter_cap": 15000,
+    "time_limit_s": 29580,
+    "mesh_level": "medium",
+    "mesh_nodes_coarse": 307197,
+    "mesh_nodes_medium_estimate": [
+     1139815,
+     1335866
+    ]
+   }
+  ],
+  "midgrid_points": [
+   "r01_j131_c1 p112",
+   "r01_j131_c1 p114",
+   "r01_j131_c1 p115",
+   "r01_j131_c1 p116",
+   "r01_j131_c1 p118",
+   "r25_j1018_c1 p102",
+   "r25_j1018_c1 p104",
+   "r25_j1018_c1 p105",
+   "r25_j1018_c1 p108"
+  ]
+ },
+ "physics": {
+  "same_files_as_midgrid": [
+   "routes/gtu/platform/su2/factorial_su2.py",
+   "routes/gtu/platform/su2/sweep_ramp.py",
+   "routes/gtu/platform/su2/run_case.py",
+   "routes/gtu/platform/su2/char_points.py",
+   "routes/gtu/platform/su2/impeller_passage.cfg.tpl",
+   "routes/gtu/platform/geom/impeller.py",
+   "routes/gtu/platform/geom/bl_build.py",
+   "routes/gtu/platform/geom/bl_inflate.py",
+   "routes/gtu/gtu_explore.py",
+   "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json"
+  ],
+  "changed_since_midgrid": {
+   "routes/gtu/platform/su2/l3_line.py": "запись v3.3 рядом (point_record_v33), расчёт точки тот же",
+   "routes/gtu/platform/su2/criteria_v3.py": "критерии v3.3 добавлены рядом; v3.2 те же (recorded_v32_match 2942)",
+   "routes/gtu/platform/su2/su2_v3_verdict.json": "вне l3_setup (блок v33, code_sha256) — l3_setup побитно тот же (setup_check)"
+  },
+  "l3_setup_equal_midgrid": true,
+  "solver_commit": "7048fd35f56d4bf52e586429d6746a36a10255f8",
+  "criteria_version": "v3.2",
+  "criteria_alongside": "v3.3",
+  "iter_cap": 15000,
+  "combo": "c06",
+  "levels": {
+   "turb": "sst",
+   "limiter": "nomuscl",
+   "ramp": "slow_n2",
+   "relax": "u01",
+   "cfl": "ref",
+   "nspan": "n10"
+  },
+  "mesh": "medium (l3_line_medium.py; coarse у 2942 — l3_line.py)"
+ },
+ "coverage_r01": {
+  "relined_pfrac": 1.0672,
+  "stall_edge_pfrac": [
+   1.14,
+   1.15
+  ],
+  "throttle_1d_pfrac": 1.0943,
+  "line_pfrac": [
+   1.0,
+   1.15
+  ],
+  "relined_inside": true,
+  "throttle_1d_inside": true,
+  "stall_edge_inside": true,
+  "edge_right_of_line": "сорванных точек на medium нет — граница срыва не левее p115, запас — оценка снизу по последней здоровой; решение по перепривязке не меняется (MEDIUM_RULE)"
+ },
+ "r14_decision": {
+  "include": true,
+  "checks": {
+   "extra_expected_lt_max": true,
+   "one_wave": true,
+   "total_upper_lt_max": true
+  },
+  "extra": {
+   "machines": 2,
+   "machine_hours_expected": [
+    7.87,
+    13.1
+   ],
+   "machine_hours_with_spot_losses": 17.14,
+   "usd_expected": [
+    6.17,
+    10.2
+   ],
+   "usd_with_spot_losses": 13.32,
+   "p_loss_per_job": [
+    0.445,
+    0.445
+   ],
+   "upper_bound_usd": 23.62,
+   "upper_bound_usd_all_retries": 94.48,
+   "upper_bound_usd_ledger_max_price": 43.56,
+   "rate_usd_h": 0.7715,
+   "outputs_gb": 0.89
+  },
+  "max_usd": 15.0,
+  "cost_metric": "usd_with_spot_losses",
+  "upper_bound_one_attempt_usd": 23.62,
+  "upper_bound_one_attempt_lt_max": false,
+  "runner_plan_forecast_note": "runner_plan_forecast_usd — сумма «новая» строк [бюджет] runner.py plan по задачам r14 (одна попытка при MaxPrice раннера по допущению цен зон); дописывается после plan, в --check не сравнивается (как plan_check)",
+  "rule": "цена r14 — ожидаемая с потерями спота (верхняя оценка частоты потерь, 3 повтора, все точки до потолка) < 15 долл.: «стоит» в задаче — ожидаемый расход денег; по верхней границе одной попытки (23.62 долл.) r14 не прошёл бы; машин всего <= 6; верхняя граница пакета — на одну попытку каждой задачи (MaxPrice при запуске в eu-north-1) < 60 долл.; все повторы — upper_bound_usd_all_retries",
+  "runner_plan_forecast_usd": 20.64
+ },
+ "packs": [
+  {
+   "stage": "r01_j131_c1",
+   "job": "su2-medstall-r01-m1",
+   "out_dir": "r01_j131_c1_m1",
+   "pfracs": [
+    1.0,
+    1.12
+   ],
+   "labels": [
+    "p100",
+    "p112"
+   ],
+   "np": 30,
+   "procs": 60,
+   "nodes_coarse": 181814,
+   "nodes_medium_estimate": [
+    674598,
+    790630
+   ],
+   "min_nodes_check": 363628,
+   "mem_gb_su2": 20.6,
+   "iters_expected": 15000,
+   "run_min_expected": [
+    81.4,
+    142.2
+   ],
+   "time_limit_s": 12420,
+   "max_min": 259,
+   "mesh_min_expected": 3.3,
+   "mesh_min_sizing": 9.9,
+   "machine_min_expected": [
+    114.7,
+    175.5
+   ],
+   "machine_min_sizing": 246.9
+  },
+  {
+   "stage": "r01_j131_c1",
+   "job": "su2-medstall-r01-m2",
+   "out_dir": "r01_j131_c1_m2",
+   "pfracs": [
+    1.05,
+    1.13
+   ],
+   "labels": [
+    "p105",
+    "p113"
+   ],
+   "np": 30,
+   "procs": 60,
+   "nodes_coarse": 181814,
+   "nodes_medium_estimate": [
+    674598,
+    790630
+   ],
+   "min_nodes_check": 363628,
+   "mem_gb_su2": 20.6,
+   "iters_expected": 15000,
+   "run_min_expected": [
+    81.4,
+    142.2
+   ],
+   "time_limit_s": 12420,
+   "max_min": 259,
+   "mesh_min_expected": 3.3,
+   "mesh_min_sizing": 9.9,
+   "machine_min_expected": [
+    114.7,
+    175.5
+   ],
+   "machine_min_sizing": 246.9
+  },
+  {
+   "stage": "r01_j131_c1",
+   "job": "su2-medstall-r01-m3",
+   "out_dir": "r01_j131_c1_m3",
+   "pfracs": [
+    1.08,
+    1.14
+   ],
+   "labels": [
+    "p108",
+    "p114"
+   ],
+   "np": 30,
+   "procs": 60,
+   "nodes_coarse": 181814,
+   "nodes_medium_estimate": [
+    674598,
+    790630
+   ],
+   "min_nodes_check": 363628,
+   "mem_gb_su2": 20.6,
+   "iters_expected": 15000,
+   "run_min_expected": [
+    81.4,
+    142.2
+   ],
+   "time_limit_s": 12420,
+   "max_min": 259,
+   "mesh_min_expected": 3.3,
+   "mesh_min_sizing": 9.9,
+   "machine_min_expected": [
+    114.7,
+    175.5
+   ],
+   "machine_min_sizing": 246.9
+  },
+  {
+   "stage": "r01_j131_c1",
+   "job": "su2-medstall-r01-m4",
+   "out_dir": "r01_j131_c1_m4",
+   "pfracs": [
+    1.1,
+    1.15
+   ],
+   "labels": [
+    "p110",
+    "p115"
+   ],
+   "np": 30,
+   "procs": 60,
+   "nodes_coarse": 181814,
+   "nodes_medium_estimate": [
+    674598,
+    790630
+   ],
+   "min_nodes_check": 363628,
+   "mem_gb_su2": 20.6,
+   "iters_expected": 15000,
+   "run_min_expected": [
+    81.4,
+    142.2
+   ],
+   "time_limit_s": 12420,
+   "max_min": 259,
+   "mesh_min_expected": 3.3,
+   "mesh_min_sizing": 9.9,
+   "machine_min_expected": [
+    114.7,
+    175.5
+   ],
+   "machine_min_sizing": 246.9
+  },
+  {
+   "stage": "r14_j422_c2",
+   "job": "su2-medstall-r14-m1",
+   "out_dir": "r14_j422_c2_m1",
+   "pfracs": [
+    0.8,
+    1.0,
+    1.15
+   ],
+   "labels": [
+    "p080",
+    "p100",
+    "p115"
+   ],
+   "np": 20,
+   "procs": 60,
+   "nodes_coarse": 307197,
+   "nodes_medium_estimate": [
+    1139815,
+    1335866
+   ],
+   "min_nodes_check": 614394,
+   "mem_gb_su2": 52.1,
+   "iters_expected": 15000,
+   "run_min_expected": [
+    200.6,
+    357.3
+   ],
+   "time_limit_s": 29580,
+   "max_min": 552,
+   "mesh_min_expected": 5.6,
+   "mesh_min_sizing": 16.8,
+   "machine_min_expected": [
+    236.2,
+    392.9
+   ],
+   "machine_min_sizing": 539.8
+  },
+  {
+   "stage": "r14_j422_c2",
+   "job": "su2-medstall-r14-m2",
+   "out_dir": "r14_j422_c2_m2",
+   "pfracs": [
+    0.9,
+    1.1,
+    1.2
+   ],
+   "labels": [
+    "p090",
+    "p110",
+    "p120"
+   ],
+   "np": 20,
+   "procs": 60,
+   "nodes_coarse": 307197,
+   "nodes_medium_estimate": [
+    1139815,
+    1335866
+   ],
+   "min_nodes_check": 614394,
+   "mem_gb_su2": 52.1,
+   "iters_expected": 15000,
+   "run_min_expected": [
+    200.6,
+    357.3
+   ],
+   "time_limit_s": 29580,
+   "max_min": 552,
+   "mesh_min_expected": 5.6,
+   "mesh_min_sizing": 16.8,
+   "machine_min_expected": [
+    236.2,
+    392.9
+   ],
+   "machine_min_sizing": 539.8
+  }
+ ],
+ "time_model": {
+  "C_medium_8bd7_us": {
+   "kv3_stage1": 21.17037190249802,
+   "core130": 18.53396648115753
+  },
+  "medium_over_coarse_nodes_8bd7": {
+   "kv3_stage1": 4.348565619744791,
+   "core130": 3.710371664919026
+  },
+  "C_coarse_6fe6_us": {
+   "r14_j422_c2": 13.837591729953958,
+   "r01_j131_c1": 14.02997935619186,
+   "r25_j1018_c1": 13.430308646491248
+  },
+  "coarse_nodes": {
+   "r14_j422_c2": 307197,
+   "r01_j131_c1": 181814,
+   "r25_j1018_c1": 164028
+  },
+  "mesh_s_per_node": 0.00025157186759923277,
+  "C_hi_us": 21.17037190249802,
+  "C_sizing_us": 27.52,
+  "ratio_lo": 3.710371664919026,
+  "ratio_hi": 4.348565619744791,
+  "rule": "t = потолок 15 000 итераций x C x узлы / np + запуски; ожидаемо — низ: C coarse 6fe6 колеса (np 7) и узлы coarse x наименьшее отношение medium/coarse 8bd7, верх: наибольший C medium 8bd7 (np 53) и наибольшее отношение; срок SU2 — C x 1.3 (C_sizing_us), запуски x 3 + 5 мин; сетка — наибольшее время локальной сборки medium 8bd7 на узел (MJM.MESH_S), в сроке x 3; узлы medium колёс L3 — оценка (локально не строились: дольше минуты)",
+  "launches_max": 17,
+  "steps": 7
+ },
+ "estimate": {
+  "machines": 6,
+  "machine_hours_expected": [
+   15.52,
+   24.8
+  ],
+  "machine_hours_with_spot_losses": 30.48,
+  "usd_expected": [
+   12.16,
+   19.31
+  ],
+  "usd_with_spot_losses": 23.7,
+  "p_loss_per_job": [
+   0.231,
+   0.445
+  ],
+  "upper_bound_usd": 46.23,
+  "upper_bound_usd_all_retries": 184.93,
+  "upper_bound_usd_ledger_max_price": 85.26,
+  "rate_usd_h": 0.7715,
+  "outputs_gb": 1.63,
+  "prices": {
+   "region": "eu-north-1",
+   "window": [
+    "2026-12-04",
+    "2026-12-10T00:00:00"
+   ],
+   "spot_median": 0.7577,
+   "spot_n": 96,
+   "spot_max": 1.0392,
+   "zones": {
+    "eu-north-1a": 0.8116,
+    "eu-north-1b": 0.8887,
+    "eu-north-1c": 0.7887
+   },
+   "max_price_region": 1.2471,
+   "max_price_ledger": 2.3116,
+   "lost_per_machine_h": 0.09,
+   "quota_spot_vcpu_ledger": 448
+  },
+  "retries": 3,
+  "rule": "ожидаемо — медиана спота окна журнала x ожидаемое время машин; с потерями — верхняя оценка частоты потерь eu-north-1 и 3 повтора с начала (MJ3.expected_with_losses); верхняя граница — (MaxPrice при запуске в eu-north-1 = наибольшая цена окна x 1,2 + диск + IPv4) x (сторож + 10 мин) на машину, одна попытка; ledger_max_price — тот же расчёт при наибольшем MaxPrice журнала (запуск с соседними регионами, прогон 2942: 2,3116) — поэтому запускать только с --regions eu-north-1"
+ },
+ "plan_command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --regions eu-north-1 --retries 3 --max-parallel 6 --vcpu-quota-per-region eu-north-1=384 --max-job-min 720 --branch claude/lucid-allen-yvps5d --assume-price 0.7577 --assume-zone-prices eu-north-1a=0.8116,eu-north-1b=0.8887,eu-north-1c=0.7887",
+ "rights_check_command": "python3 routes/gtu/platform/aws/runner.py run routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --dryrun --regions eu-north-1 --retries 3 --max-parallel 6 --max-job-min 720 --branch claude/lucid-allen-yvps5d",
+ "ceiling": {
+  "envelope_usd": 60.0,
+  "command": "CEIL=$(python3 routes/gtu/platform/aws/runner.py status | python3 -c 'import re, sys; print(round(float(re.search(r\"^итого ([0-9.]+) из\", sys.stdin.read(), re.M).group(1)) + 60, 2))')",
+  "rule": "потолок раннера --ceiling = «итого» runner.py status (израсходовано + в работе по журналу, без AWS) + 60 долл.: раннер не запустит ни первую попытку, ни повтор после потери спота, если израсходованное, в работе и новая машина (по MaxPrice x сторож) выйдут за 60 долл. сверх журнала на момент запуска; машины других прогонов, запущенные за это время, тоже входят в «в работе» — потолок от этого только строже (повтор откажет, а не перерасходует)"
+ },
+ "run_command": "CEIL=$(python3 routes/gtu/platform/aws/runner.py status | python3 -c 'import re, sys; print(round(float(re.search(r\"^итого ([0-9.]+) из\", sys.stdin.read(), re.M).group(1)) + 60, 2))') && python3 routes/gtu/platform/aws/runner.py run routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --live --regions eu-north-1 --retries 3 --max-parallel 6 --max-job-min 720 --branch claude/lucid-allen-yvps5d --ceiling \"$CEIL\"  # только по решению владельца",
+ "merge": {
+  "commands": [
+   "python3 routes/gtu/platform/su2/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --jobs routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --expect r01_j131_c1,r14_j422_c2 --out routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json",
+   "python3 routes/gtu/funnel/su2_reline.py --medium routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json --out routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3_medium_<run_id>.json"
+  ],
+  "chain": "python3 routes/gtu/platform/su2/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --jobs routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --expect r01_j131_c1,r14_j422_c2 --out routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json && python3 routes/gtu/funnel/su2_reline.py --medium routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json --out routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3_medium_<run_id>.json",
+  "note": "команды — по порядку, до первого ненулевого кода (chain — та же цепочка через &&). collect не нужен: run --live кладёт последнюю попытку каждой задачи в runs/<run_id>/<задача>, прерванные — в _lost/a<N>/; collect без --attempt положил бы первую попытку поверх последней. Если папка задачи пропала — collect --run-id <run_id> --job <задача> --attempt N (N — results[<задача>].attempts в runs/<run_id>/summary.json) --out <новая папка>/<задача>, summary.json — туда же, и merge --in <новая папка>. merge --jobs: sha256 постановки и заданий — закреплённые в задании (input.code_sha256; содержимое — из снимка, если файл с тех пор менялся), ожидаемые пакеты и точки — из задания; проблема — пакет или точка не записаны, сетки разные, уровень не medium, ненулевой код точки, точка без записи v3.2 или расхода, _DONE.json задачи не код 0 / не последняя попытка прогона / статус не ok; _lost/ пропускается; недосчитанные точки — unfinished (не проблема); код 1 при проблемах. su2_reline.py --medium — решение medium_decision по MEDIUM_RULE, при merge с проблемами — merge_invalid и код 1"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --regions eu-north-1 --retries 3 --max-parallel 6 --vcpu-quota-per-region eu-north-1=384 --max-job-min 720 --branch claude/lucid-allen-yvps5d --assume-price 0.7577 --assume-zone-prices eu-north-1a=0.8116,eu-north-1b=0.8887,eu-north-1c=0.7887",
+  "exit_code": 0,
+  "machines": 6,
+  "waves": [
+   "[план] волна 1: eu-north-1 спот ×6"
+  ],
+  "forecast_usd": 40.81,
+  "max_price_usd_h": 1.0665,
+  "new_usd_by_job": {
+   "su2-medstall-r14-m1": 10.32,
+   "su2-medstall-r14-m2": 10.32,
+   "su2-medstall-r01-m1": 5.04,
+   "su2-medstall-r01-m2": 5.04,
+   "su2-medstall-r01-m3": 5.04,
+   "su2-medstall-r01-m4": 5.04
+  },
+  "new_usd_by_wheel": {
+   "r01": 20.16,
+   "r14": 20.64
+  },
+  "lines": [
+   "[задача] su2-medstall-r14-m1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 552 мин",
+   "[регион] su2-medstall-r14-m1 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
+   "[бюджет] su2-medstall-r14-m1 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 0.00 + новая 10.32 (в т. ч. передача 0.20) = 760.56 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[регион] su2-medstall-r14-m1: eu-north-1, спот (волна 1)",
+   "[задача] su2-medstall-r14-m2: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 552 мин",
+   "[регион] su2-medstall-r14-m2 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
+   "[бюджет] su2-medstall-r14-m2 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 10.32 + новая 10.32 (в т. ч. передача 0.20) = 770.88 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[регион] su2-medstall-r14-m2: eu-north-1, спот (волна 1)",
+   "[задача] su2-medstall-r01-m1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 259 мин",
+   "[регион] su2-medstall-r01-m1 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
+   "[бюджет] su2-medstall-r01-m1 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 20.64 + новая 5.04 (в т. ч. передача 0.20) = 775.92 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[регион] su2-medstall-r01-m1: eu-north-1, спот (волна 1)",
+   "[задача] su2-medstall-r01-m2: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 259 мин",
+   "[регион] su2-medstall-r01-m2 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
+   "[бюджет] su2-medstall-r01-m2 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 25.68 + новая 5.04 (в т. ч. передача 0.20) = 780.96 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[регион] su2-medstall-r01-m2: eu-north-1, спот (волна 1)",
+   "[задача] su2-medstall-r01-m3: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 259 мин",
+   "[регион] su2-medstall-r01-m3 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
+   "[бюджет] su2-medstall-r01-m3 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 30.72 + новая 5.04 (в т. ч. передача 0.20) = 786.01 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[регион] su2-medstall-r01-m3: eu-north-1, спот (волна 1)",
+   "[задача] su2-medstall-r01-m4: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 259 мин",
+   "[регион] su2-medstall-r01-m4 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
+   "[бюджет] su2-medstall-r01-m4 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 35.77 + новая 5.04 (в т. ч. передача 0.20) = 791.05 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[регион] su2-medstall-r01-m4: eu-north-1, спот (волна 1)",
+   "[план] волна 1: eu-north-1 спот ×6",
+   "[план] прогноз пакета 40.81 долл. (цена спота — допущение 0.7577/ч; бюджет и MaxPrice — по максимуму по регионам)"
+  ],
+  "stderr": ""
+ }
+}

@@ -1,0 +1,118 @@
+From 4f7ce4d3e4a8be1f0283c69751b1e8d17a7072bd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 19:53:58 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?=D0=9A=D0=B0=D1=82=D0=B0=D0=BB=D0=BE=D0=B3?=
+ =?UTF-8?q?=20=D0=B4=D0=B0=D0=BD=D0=BD=D1=8B=D1=85:=20=D0=BA=D1=80=D0=B8?=
+ =?UTF-8?q?=D1=82=D0=B5=D1=80=D0=B8=D0=B8=20SU2=20v3.2,=20=D0=B2=D0=B5?=
+ =?UTF-8?q?=D1=80=D0=B4=D0=B8=D0=BA=D1=82=20=D0=B8=20=D0=BF=D1=80=D0=BE?=
+ =?UTF-8?q?=D0=B1=D0=B0=20L3,=20=D0=B2=D1=8B=D0=B3=D1=80=D1=83=D0=B7=D0=BA?=
+ =?UTF-8?q?=D0=B0=20=D1=88=D0=B0=D0=B3=D0=B0=200.5=20=D1=8D=D1=82=D0=B0?=
+ =?UTF-8?q?=D0=BB=D0=BE=D0=BD=D0=B0=207edd=20(=D1=81=D0=B1=D0=BE=D1=80?=
+ =?UTF-8?q?=D0=BA=D0=B0=20=D0=B2=20=D1=87=D0=B8=D1=81=D1=82=D0=BE=D0=B9=20?=
+ =?UTF-8?q?=D0=BA=D0=BE=D0=BF=D0=B8=D0=B8=20HEAD)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Claude-Session: https://claude.ai/code/session_01R8mwsq1xZzPdr4A8TUXHRu
+---
+ data/catalog.json | 34 +++++++++++++++++++++++++++-------
+ 1 file changed, 27 insertions(+), 7 deletions(-)
+
+diff --git a/data/catalog.json b/data/catalog.json
+index b2c79c8..1be084c 100644
+--- a/data/catalog.json
++++ b/data/catalog.json
+@@ -4,8 +4,8 @@
+   "generated_by": "tools/build_catalog.mjs",
+   "how_to_refresh": "node tools/build_catalog.mjs",
+   "summary": {
+-    "datasets": 1027,
+-    "total_bytes": 200516984,
++    "datasets": 1028,
++    "total_bytes": 200547811,
+     "results_files": 238,
+     "results_with_script": 74,
+     "results_referenced_in_site": 22,
+@@ -20,7 +20,7 @@
+       "h2-electrocatalysis": 8,
+       "ocm": 83,
+       "polyolefins": 34,
+-      "не определён": 705,
++      "не определён": 706,
+       "прочее": 25
+     }
+   },
+@@ -16529,7 +16529,7 @@
+       "path": "routes/gtu/funnel/jobs_l3_v3_probe.json",
+       "track": "не определён",
+       "kind": "данные",
+-      "bytes": 29461,
++      "bytes": 32180,
+       "referenced_in_site": false,
+       "shape": "объект",
+       "top_keys": [
+@@ -16551,7 +16551,7 @@
+       ],
+       "last_change": "2026-12-04",
+       "last_author": "Claude",
+-      "last_commit": "a30f856"
++      "last_commit": "abe6ec0"
+     },
+     {
+       "path": "routes/gtu/funnel/jobs_l3.json",
+@@ -20517,6 +20517,25 @@
+       "last_author": "Claude",
+       "last_commit": "3b8a3ed"
+     },
++    {
++      "path": "routes/gtu/platform/su2/aws/su2_etalon_v31_20261204T031346Z-7edd.json",
++      "track": "не определён",
++      "kind": "данные",
++      "bytes": 2338,
++      "referenced_in_site": false,
++      "shape": "объект",
++      "top_keys": [
++        "run_id",
++        "source",
++        "case",
++        "base_iter",
++        "runs",
++        "summary"
++      ],
++      "last_change": "2026-12-04",
++      "last_author": "Claude",
++      "last_commit": "f3d6d16"
++    },
+     {
+       "path": "routes/gtu/platform/su2/aws/su2_factorial_v2_20261203T190458Z-379b_v3note.json",
+       "track": "не определён",
+@@ -21087,7 +21106,7 @@
+       "path": "routes/gtu/platform/su2/su2_v3_verdict.json",
+       "track": "не определён",
+       "kind": "данные",
+-      "bytes": 154351,
++      "bytes": 180121,
+       "referenced_in_site": false,
+       "produced_by": "routes/su2_v3_verdict.py",
+       "shape": "объект",
+@@ -21103,6 +21122,7 @@
+         "method_a_flags",
+         "method_b_numbers",
+         "v31",
++        "v32",
+         "order_groups",
+         "imbalance_evidence",
+         "imbalance_vs_base_length",
+@@ -21121,7 +21141,7 @@
+       ],
+       "last_change": "2026-12-04",
+       "last_author": "Claude",
+-      "last_commit": "d225f14"
++      "last_commit": "abe6ec0"
+     },
+     {
+       "path": "routes/gtu/platform/surrogate/test_surrogate_results.json",
+-- 
+2.43.0
+

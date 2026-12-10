@@ -1,0 +1,1 @@
+{"run_id":"20261203T170432Z-a6d3","job":"evo-shell-ccx-p3","attempt":1,"phase":"done","exit_code":0,"t_start":1796317552,"t_cmd":1796317608,"t_end":1796318029,"nproc":64,"az":"us-east-1b","az_planned":"us-east-1b","itype":"c7a.16xlarge"}

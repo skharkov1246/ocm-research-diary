@@ -1,0 +1,443 @@
+{
+ "kv": "KV-7",
+ "config": {
+  "version": "process_elites v2 (03.12.2026)",
+  "kv": "KV-7",
+  "n_islands": 24,
+  "evals": 400000,
+  "init_frac": 0.3,
+  "batch": 1024,
+  "seed": 20261115,
+  "space": "eed9456b846a693b",
+  "front_cap": 6,
+  "ops": [
+   [
+    "gauss",
+    0.4
+   ],
+   [
+    "iso_line",
+    0.3
+   ],
+   [
+    "reset",
+    0.2
+   ],
+   [
+    "sbx",
+    0.1
+   ]
+  ],
+  "sigma": 0.06,
+  "p_feas": 0.8,
+  "tournament": 3,
+  "seeds": 17,
+  "seeds_hash": "0affd9c072404739",
+  "front_p_cap": 8,
+  "front_p_store": 64,
+  "profile": "simple_plus"
+ },
+ "merge": {
+  "expected_islands": 24,
+  "present": 24,
+  "missing": [],
+  "duplicates": [],
+  "foreign": [],
+  "config_mismatch_files": [],
+  "short_islands": [],
+  "parts": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23
+  ],
+  "config_hash": "5a781fd2fd079227",
+  "evals_total": 9600000,
+  "evals_expected": 9600000,
+  "complete": true,
+  "status": "полное"
+ },
+ "evals": 9600000,
+ "feasible": 0,
+ "feasible_share": 0.0,
+ "stages": {
+  "блоки": 8741002,
+  "совместимость": 858998
+ },
+ "rejects_top": {
+  "funnel_solve": 4405064,
+  "pkg_Wexh": 4106810,
+  "soft_G": 2718303,
+  "soft_EGT": 2440495,
+  "size:колесо компрессора 1": 1950834,
+  "size:диск СТ 1": 1455631,
+  "envelope": 1395576,
+  "chain": 1290617,
+  "comb_flameout": 1049878,
+  "U_comp1": 1047487,
+  "life_hot": 1020868,
+  "comb_cat_preburner": 938643,
+  "size:колесо компрессора 2": 879357,
+  "T41_class": 858998,
+  "turb_htr": 846049,
+  "turb_ansq": 791658,
+  "turb_ns": 780911,
+  "size:секция компрессора (сварка)": 761634,
+  "conn_clamp": 700480,
+  "turb_M2": 695919
+ },
+ "cpu_s_per_eval": {
+  "all": 0.0043,
+  "by_stage": {
+   "блоки": 0.00469,
+   "совместимость": 0.00032
+  }
+ },
+ "niches": {
+  "total": 27648,
+  "touched": 336,
+  "feasible": 0,
+  "coverage": 0.0,
+  "qd_score": 0.0,
+  "per_descriptor": {
+   "топология": {
+    "bins": 32,
+    "used": 0,
+    "labels": []
+   },
+   "камера": {
+    "bins": 6,
+    "used": 0,
+    "labels": []
+   },
+   "архитектура": {
+    "bins": 24,
+    "used": 0,
+    "labels": []
+   },
+   "изготовление": {
+    "bins": 6,
+    "used": 0,
+    "labels": []
+   }
+  },
+  "front_points": 0
+ },
+ "best": null,
+ "top": [],
+ "best_no_creep": null,
+ "top_no_creep": {
+  "rule": "v2.3 (04.12.2026): лучшие без флага «нужен расчёт ползучести» (creep_cw: колесо компрессора Ti64 при T2 300-400 °C, mass_model creep_check) - в каждой нише лучшая по КПД на тонну из сохранённых точек (лучшая ниши и фронты) с creep = false; точки архивов до v2.3 (creep нет) не входят. Хранится не всё: элита ниши без флага, вытесненная лучшей с флагом и не попавшая во фронты, здесь не видна - нижняя оценка",
+  "n_best_creep": 0,
+  "n_best_unknown": 0,
+  "rows": []
+ },
+ "top_constrained": {
+  "rule": "вспомогательный список: Plug&Play >= 7, по КПД на тонну (порогов деталей и сервиса нет - решение владельца 03.12.2026 п. 1; сервис - столбец svc; детали опорной точки frame3 - 868.2)",
+  "rows": []
+ },
+ "top_trl": {
+  "rule": "КПД на тонну × (0,5 + 0,5·TRL/9) - множитель готовности владельца 15.11.2026",
+  "rows": []
+ },
+ "pareto_global": {
+  "rule": "недоминируемые по (КПД на клеммах max, масса min) среди фронтов всех ниш",
+  "rows": []
+ },
+ "pareto_parts": {
+  "rule": "v2 (решение владельца 03.12.2026, п. 1): недоминируемые по (КПД на тонну max, эффективные детали min) среди фронтов «КПД на тонну - детали» всех ниш; порогов нет; колено - наибольшее расстояние до хорды между крайними точками в нормированных осях",
+  "knee": null,
+  "rows": [],
+  "niches": [],
+  "by_exh": {
+   "свой": {
+    "n": 0,
+    "knee": null,
+    "needs_pkg_dims": false,
+    "rows": []
+   },
+   "пакетный": {
+    "n": 0,
+    "knee": null,
+    "needs_pkg_dims": true,
+    "rows": []
+   }
+  },
+  "front_p_capped": 0
+ },
+ "heat_recovery": {
+  "rule": "решение владельца 03.12.2026 п. 2: модуль утилизации отдельно - электрический КПД с ORC и использование топлива при отпуске тепла до 120 / 90 °C; масса модулей отдельно, в КПД на тонну не входит; паровой цикл не рассматривается (heat_recovery.py, оценки помечены)",
+  "rows": []
+ },
+ "best_by_descriptor": {
+  "топология": {},
+  "камера": {},
+  "архитектура": {},
+  "изготовление": {}
+ },
+ "fronts_top_niches": [],
+ "detail_top": [],
+ "history": {
+  "0": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 50.8
+  },
+  "1": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 49.5
+  },
+  "2": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 52.1
+  },
+  "3": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 49.9
+  },
+  "4": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 50.2
+  },
+  "5": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 51.7
+  },
+  "6": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 51.6
+  },
+  "7": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 49.7
+  },
+  "8": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 50.6
+  },
+  "9": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 50.5
+  },
+  "10": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 51.7
+  },
+  "11": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 68.5
+  },
+  "12": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 51.0
+  },
+  "13": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 52.8
+  },
+  "14": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 64.1
+  },
+  "15": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 52.7
+  },
+  "16": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 52.3
+  },
+  "17": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 51.7
+  },
+  "18": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 83.8
+  },
+  "19": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 56.4
+  },
+  "20": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 55.0
+  },
+  "21": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 58.1
+  },
+  "22": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 54.6
+  },
+  "23": {
+   "evals": 400000,
+   "src": "потомки",
+   "feasible_cells": 0,
+   "cells": 336,
+   "feasible": 0,
+   "best": null,
+   "qd": 0.0,
+   "wall_s": 85.9
+  }
+ },
+ "run_wall_s": null
+}

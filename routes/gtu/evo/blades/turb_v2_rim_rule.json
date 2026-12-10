@@ -1,0 +1,5068 @@
+{
+ "code_hash": "395183b4e8b3c9636574f126f591cb2f2522cf4a48606b85b7f975802b33a874",
+ "command": "turb_v2_ccx.py rim-rule --workers 4 --n-per-cat 36",
+ "date": "2026-12-04",
+ "how": "диски — rim_rule_set (затравка и старты с шумом 0 / 0,02 / 0,05 / 0,12, другой класс у каждого пятого, полный профиль с печатью у каждого третьего, малая U у части литых — блиски D ≤ 0,50 м), стратификация по категории и по T лопатки (полосы 20 K); тепловой расчёт — disc_thermal.solve на сетке TH_MESH с граничными условиями вердикта (disc_bc: d1/d10/d2, φ 0,35 / 1, L 0,03·Dm) по трём полям огибающей d9 (центральная, «обод горячее», h × 0,5); T обода — средняя плоскость на конце полотна (summary.T_rim_mid_C), наибольшая из трёх; правило — верхняя опорная прямая T обода − T возд ≤ c0 + c1·(T лопатки − T возд) по категории (build_rim_rule), не выше T лопатки",
+ "model_hash": "6e631b5e6c7f16f10ace0db1b72465a3a97a5f75875d4ec051198181e169ddb5",
+ "n_per_cat": 36,
+ "pool": {
+  "blisk_cooled": 906,
+  "blisk_uncooled": 2990,
+  "inserted_cooled": 1737,
+  "inserted_uncooled": 5042
+ },
+ "rows": [
+  {
+   "T_blade_C": 889.960216506,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 621.226,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 423.333,
+     "T_rim_C": 579.751,
+     "gate": true,
+     "seconds": 5.4
+    },
+    "hx05": {
+     "T_hub_C": 431.971,
+     "T_rim_C": 621.226,
+     "gate": true,
+     "seconds": 4.3
+    },
+    "rimhi": {
+     "T_hub_C": 423.945,
+     "T_rim_C": 619.296,
+     "gate": true,
+     "seconds": 5.0
+    }
+   },
+   "r_out": 0.198962534168,
+   "stage": 1,
+   "tag": "inserted_cooled_g0071_s_s1",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 863.161125201,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 602.878,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.83% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.059,
+     "T_rim_C": 563.878,
+     "gate": true,
+     "seconds": 5.4
+    },
+    "hx05": {
+     "T_hub_C": 429.874,
+     "T_rim_C": 602.878,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "rimhi": {
+     "T_hub_C": 422.572,
+     "T_rim_C": 600.13,
+     "gate": true,
+     "seconds": 5.5
+    }
+   },
+   "r_out": 0.19440404218,
+   "stage": 1,
+   "tag": "inserted_cooled_g0005_s_s1",
+   "x_rot": 0.0182888108313
+  },
+  {
+   "T_blade_C": 845.129104873,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 607.896,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 423.203,
+     "T_rim_C": 569.786,
+     "gate": true,
+     "seconds": 5.0
+    },
+    "hx05": {
+     "T_hub_C": 432.627,
+     "T_rim_C": 607.896,
+     "gate": true,
+     "seconds": 3.8
+    },
+    "rimhi": {
+     "T_hub_C": 423.836,
+     "T_rim_C": 605.976,
+     "gate": true,
+     "seconds": 5.0
+    }
+   },
+   "r_out": 0.199062374272,
+   "stage": 1,
+   "tag": "inserted_cooled_g0001_s_s1",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 836.821445203,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 606.702,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.31% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 424.916,
+     "T_rim_C": 565.145,
+     "gate": true,
+     "seconds": 4.8
+    },
+    "hx05": {
+     "T_hub_C": 440.505,
+     "T_rim_C": 606.702,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "rimhi": {
+     "T_hub_C": 426.917,
+     "T_rim_C": 604.221,
+     "gate": true,
+     "seconds": 4.5
+    }
+   },
+   "r_out": 0.152585673432,
+   "stage": 1,
+   "tag": "inserted_cooled_g0044_s_s1",
+   "x_rot": 0.0230618284156
+  },
+  {
+   "T_blade_C": 811.154969692,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 581.44,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 4.16% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 421.851,
+     "T_rim_C": 548.364,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 428.617,
+     "T_rim_C": 581.44,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "rimhi": {
+     "T_hub_C": 422.23,
+     "T_rim_C": 578.906,
+     "gate": true,
+     "seconds": 4.1
+    }
+   },
+   "r_out": 0.197440021371,
+   "stage": 1,
+   "tag": "inserted_cooled_g0109_s_s1",
+   "x_rot": 0.0416045179567
+  },
+  {
+   "T_blade_C": 784.9798403,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 577.105,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 5.51% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.06,
+     "T_rim_C": 546.649,
+     "gate": true,
+     "seconds": 4.2
+    },
+    "hx05": {
+     "T_hub_C": 429.301,
+     "T_rim_C": 577.105,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 422.489,
+     "T_rim_C": 575.576,
+     "gate": true,
+     "seconds": 4.0
+    }
+   },
+   "r_out": 0.197067221573,
+   "stage": 1,
+   "tag": "inserted_cooled_g0155_s_s1",
+   "x_rot": 0.0551454254217
+  },
+  {
+   "T_blade_C": 760.747724746,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 587.652,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 430.163,
+     "T_rim_C": 556.2,
+     "gate": true,
+     "seconds": 3.8
+    },
+    "hx05": {
+     "T_hub_C": 446.847,
+     "T_rim_C": 587.652,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "rimhi": {
+     "T_hub_C": 432.201,
+     "T_rim_C": 586.967,
+     "gate": true,
+     "seconds": 3.7
+    }
+   },
+   "r_out": 0.18296825802,
+   "stage": 2,
+   "tag": "inserted_cooled_g0097_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 741.827482232,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 577.429,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 431.243,
+     "T_rim_C": 547.058,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "hx05": {
+     "T_hub_C": 449.567,
+     "T_rim_C": 577.429,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "rimhi": {
+     "T_hub_C": 433.72,
+     "T_rim_C": 576.439,
+     "gate": true,
+     "seconds": 3.3
+    }
+   },
+   "r_out": 0.17383274521,
+   "stage": 2,
+   "tag": "inserted_cooled_g0013_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 738.700744603,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 579.714,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 432.12,
+     "T_rim_C": 549.274,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "hx05": {
+     "T_hub_C": 451.893,
+     "T_rim_C": 579.714,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "rimhi": {
+     "T_hub_C": 434.854,
+     "T_rim_C": 578.684,
+     "gate": true,
+     "seconds": 3.8
+    }
+   },
+   "r_out": 0.170738199349,
+   "stage": 2,
+   "tag": "inserted_cooled_g0010_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 709.39150216,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 556.656,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 4.08% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 426.998,
+     "T_rim_C": 532.008,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "hx05": {
+     "T_hub_C": 438.809,
+     "T_rim_C": 556.656,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "rimhi": {
+     "T_hub_C": 428.097,
+     "T_rim_C": 556.219,
+     "gate": true,
+     "seconds": 3.5
+    }
+   },
+   "r_out": 0.194344576621,
+   "stage": 2,
+   "tag": "inserted_cooled_g0197_s_s2",
+   "x_rot": 0.0408478285939
+  },
+  {
+   "T_blade_C": 681.390391062,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 561.095,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 436.071,
+     "T_rim_C": 535.639,
+     "gate": true,
+     "seconds": 3.0
+    },
+    "hx05": {
+     "T_hub_C": 458.272,
+     "T_rim_C": 561.095,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "rimhi": {
+     "T_hub_C": 439.303,
+     "T_rim_C": 559.608,
+     "gate": true,
+     "seconds": 2.7
+    }
+   },
+   "r_out": 0.168337631833,
+   "stage": 2,
+   "tag": "inserted_cooled_g0206_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 661.323941619,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 552.217,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 436.145,
+     "T_rim_C": 528.995,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "hx05": {
+     "T_hub_C": 457.716,
+     "T_rim_C": 552.217,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 439.125,
+     "T_rim_C": 550.733,
+     "gate": true,
+     "seconds": 2.7
+    }
+   },
+   "r_out": 0.173858841645,
+   "stage": 2,
+   "tag": "inserted_cooled_g0001_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 649.648687062,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 553.636,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 446.4,
+     "T_rim_C": 529.562,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "hx05": {
+     "T_hub_C": 475.369,
+     "T_rim_C": 553.636,
+     "gate": true,
+     "seconds": 1.9
+    },
+    "rimhi": {
+     "T_hub_C": 451.818,
+     "T_rim_C": 550.944,
+     "gate": true,
+     "seconds": 2.4
+    }
+   },
+   "r_out": 0.148083391156,
+   "stage": 2,
+   "tag": "inserted_cooled_g0326_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 636.346670358,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 536.556,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 7.56% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 432.955,
+     "T_rim_C": 515.983,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "hx05": {
+     "T_hub_C": 450.712,
+     "T_rim_C": 536.556,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "rimhi": {
+     "T_hub_C": 435.715,
+     "T_rim_C": 535.895,
+     "gate": true,
+     "seconds": 2.8
+    }
+   },
+   "r_out": 0.158213989099,
+   "stage": 2,
+   "tag": "inserted_cooled_g0364_s_s2",
+   "x_rot": 0.0755586655058
+  },
+  {
+   "T_blade_C": 617.227864575,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 521.161,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 10.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 429.601,
+     "T_rim_C": 503.247,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "hx05": {
+     "T_hub_C": 443.702,
+     "T_rim_C": 521.161,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "rimhi": {
+     "T_hub_C": 431.541,
+     "T_rim_C": 520.781,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.165559098378,
+   "stage": 2,
+   "tag": "inserted_cooled_g1160_s_s2",
+   "x_rot": 0.1
+  },
+  {
+   "T_blade_C": 884.669515285,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 617.737,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.03% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.98,
+     "T_rim_C": 575.655,
+     "gate": true,
+     "seconds": 4.4
+    },
+    "hx05": {
+     "T_hub_C": 432.169,
+     "T_rim_C": 617.737,
+     "gate": true,
+     "seconds": 3.3
+    },
+    "rimhi": {
+     "T_hub_C": 423.706,
+     "T_rim_C": 615.595,
+     "gate": true,
+     "seconds": 4.3
+    }
+   },
+   "r_out": 0.191174003393,
+   "stage": 1,
+   "tag": "inserted_cooled_g0125_s_s1",
+   "x_rot": 0.0102535722883
+  },
+  {
+   "T_blade_C": 862.879869095,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 601.089,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.89% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.314,
+     "T_rim_C": 563.051,
+     "gate": true,
+     "seconds": 4.5
+    },
+    "hx05": {
+     "T_hub_C": 429.987,
+     "T_rim_C": 601.089,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 422.792,
+     "T_rim_C": 598.47,
+     "gate": true,
+     "seconds": 4.5
+    }
+   },
+   "r_out": 0.198772128395,
+   "stage": 1,
+   "tag": "inserted_cooled_g0008_s_s1",
+   "x_rot": 0.018922915289
+  },
+  {
+   "T_blade_C": 845.971546344,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 594.696,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.52% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.457,
+     "T_rim_C": 557.795,
+     "gate": true,
+     "seconds": 4.5
+    },
+    "hx05": {
+     "T_hub_C": 430.312,
+     "T_rim_C": 594.696,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 422.984,
+     "T_rim_C": 592.051,
+     "gate": true,
+     "seconds": 4.5
+    }
+   },
+   "r_out": 0.195657049983,
+   "stage": 1,
+   "tag": "inserted_cooled_g0007_s_s1",
+   "x_rot": 0.0252030290962
+  },
+  {
+   "T_blade_C": 829.917236093,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": null,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 3.24% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": false,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.051,
+     "T_rim_C": 552.107,
+     "gate": false,
+     "seconds": 4.1
+    },
+    "hx05": {
+     "T_hub_C": 429.173,
+     "T_rim_C": 587.264,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "rimhi": {
+     "T_hub_C": 422.484,
+     "T_rim_C": 584.511,
+     "gate": true,
+     "seconds": 4.3
+    }
+   },
+   "r_out": 0.195840124094,
+   "stage": 1,
+   "tag": "inserted_cooled_g0055_s_s1",
+   "x_rot": 0.03237672181
+  },
+  {
+   "T_blade_C": 809.773166294,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 579.878,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 4.42% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.376,
+     "T_rim_C": 548.357,
+     "gate": true,
+     "seconds": 4.4
+    },
+    "hx05": {
+     "T_hub_C": 428.878,
+     "T_rim_C": 579.878,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "rimhi": {
+     "T_hub_C": 422.706,
+     "T_rim_C": 577.61,
+     "gate": true,
+     "seconds": 4.4
+    }
+   },
+   "r_out": 0.203265427421,
+   "stage": 1,
+   "tag": "inserted_cooled_g0143_s_s1",
+   "x_rot": 0.0442058986341
+  },
+  {
+   "T_blade_C": 783.194556287,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 568.063,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 5.39% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 423.155,
+     "T_rim_C": 536.573,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "hx05": {
+     "T_hub_C": 430.92,
+     "T_rim_C": 568.063,
+     "gate": true,
+     "seconds": 3.3
+    },
+    "rimhi": {
+     "T_hub_C": 423.808,
+     "T_rim_C": 565.904,
+     "gate": true,
+     "seconds": 4.0
+    }
+   },
+   "r_out": 0.184583557568,
+   "stage": 1,
+   "tag": "inserted_cooled_g0161_s_s1",
+   "x_rot": 0.0539010003398
+  },
+  {
+   "T_blade_C": 760.77665144,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 585.435,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 430.359,
+     "T_rim_C": 554.918,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "hx05": {
+     "T_hub_C": 445.971,
+     "T_rim_C": 585.435,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "rimhi": {
+     "T_hub_C": 432.158,
+     "T_rim_C": 584.996,
+     "gate": true,
+     "seconds": 3.7
+    }
+   },
+   "r_out": 0.192259414227,
+   "stage": 2,
+   "tag": "inserted_cooled_g0266_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 742.5459148,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 580.835,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 431.787,
+     "T_rim_C": 549.988,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "hx05": {
+     "T_hub_C": 451.219,
+     "T_rim_C": 580.835,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "rimhi": {
+     "T_hub_C": 434.473,
+     "T_rim_C": 579.778,
+     "gate": true,
+     "seconds": 3.4
+    }
+   },
+   "r_out": 0.16962782015,
+   "stage": 2,
+   "tag": "inserted_cooled_g0014_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 739.720109351,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 581.101,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 432.302,
+     "T_rim_C": 550.552,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "hx05": {
+     "T_hub_C": 452.046,
+     "T_rim_C": 581.101,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "rimhi": {
+     "T_hub_C": 435.053,
+     "T_rim_C": 580.1,
+     "gate": true,
+     "seconds": 3.4
+    }
+   },
+   "r_out": 0.170385842792,
+   "stage": 2,
+   "tag": "inserted_cooled_g0061_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 700.439593088,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 563.688,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.97% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 432.043,
+     "T_rim_C": 537.402,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "hx05": {
+     "T_hub_C": 450.216,
+     "T_rim_C": 563.688,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 434.547,
+     "T_rim_C": 562.971,
+     "gate": true,
+     "seconds": 3.6
+    }
+   },
+   "r_out": 0.172592578985,
+   "stage": 2,
+   "tag": "inserted_cooled_g0512_s_s2",
+   "x_rot": 0.0297084659743
+  },
+  {
+   "T_blade_C": 682.555974401,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 557.346,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 4.60% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 429.23,
+     "T_rim_C": 532.523,
+     "gate": true,
+     "seconds": 2.7
+    },
+    "hx05": {
+     "T_hub_C": 445.54,
+     "T_rim_C": 557.346,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "rimhi": {
+     "T_hub_C": 431.192,
+     "T_rim_C": 556.385,
+     "gate": true,
+     "seconds": 2.6
+    }
+   },
+   "r_out": 0.170476535531,
+   "stage": 2,
+   "tag": "inserted_cooled_g0382_s_s2",
+   "x_rot": 0.0459805882731
+  },
+  {
+   "T_blade_C": 662.914175192,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 555.897,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 439.586,
+     "T_rim_C": 531.956,
+     "gate": true,
+     "seconds": 2.7
+    },
+    "hx05": {
+     "T_hub_C": 464.023,
+     "T_rim_C": 555.897,
+     "gate": true,
+     "seconds": 1.9
+    },
+    "rimhi": {
+     "T_hub_C": 443.448,
+     "T_rim_C": 554.25,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.164163131367,
+   "stage": 2,
+   "tag": "inserted_cooled_g0101_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 657.582723173,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 547.257,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 435.054,
+     "T_rim_C": 524.857,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "hx05": {
+     "T_hub_C": 455.156,
+     "T_rim_C": 547.257,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "rimhi": {
+     "T_hub_C": 437.71,
+     "T_rim_C": 545.955,
+     "gate": true,
+     "seconds": 2.8
+    }
+   },
+   "r_out": 0.178739838887,
+   "stage": 2,
+   "tag": "inserted_cooled_g0701_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 627.204202835,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 525.517,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 10.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 427.284,
+     "T_rim_C": 507.461,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "hx05": {
+     "T_hub_C": 439.017,
+     "T_rim_C": 525.517,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "rimhi": {
+     "T_hub_C": 428.518,
+     "T_rim_C": 525.133,
+     "gate": true,
+     "seconds": 2.9
+    }
+   },
+   "r_out": 0.17976548244,
+   "stage": 2,
+   "tag": "inserted_cooled_g3760_s_s2",
+   "x_rot": 0.1
+  },
+  {
+   "T_blade_C": 880.967732503,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 618.49,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.35% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 423.373,
+     "T_rim_C": 577.191,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 432.647,
+     "T_rim_C": 618.49,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "rimhi": {
+     "T_hub_C": 424.116,
+     "T_rim_C": 616.629,
+     "gate": true,
+     "seconds": 4.5
+    }
+   },
+   "r_out": 0.193940408656,
+   "stage": 1,
+   "tag": "inserted_cooled_g0130_s_s1",
+   "x_rot": 0.0135440771082
+  },
+  {
+   "T_blade_C": 879.783739475,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 616.267,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.21% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 423.08,
+     "T_rim_C": 574.728,
+     "gate": true,
+     "seconds": 4.9
+    },
+    "hx05": {
+     "T_hub_C": 432.275,
+     "T_rim_C": 616.267,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 423.812,
+     "T_rim_C": 614.173,
+     "gate": true,
+     "seconds": 4.6
+    }
+   },
+   "r_out": 0.191605347433,
+   "stage": 1,
+   "tag": "inserted_cooled_g0025_s_s1",
+   "x_rot": 0.0120674380622
+  },
+  {
+   "T_blade_C": 849.576694616,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 595.865,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.34% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.15,
+     "T_rim_C": 558.517,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 429.973,
+     "T_rim_C": 595.865,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "rimhi": {
+     "T_hub_C": 422.662,
+     "T_rim_C": 593.15,
+     "gate": true,
+     "seconds": 4.5
+    }
+   },
+   "r_out": 0.195245421848,
+   "stage": 1,
+   "tag": "inserted_cooled_g0010_s_s1",
+   "x_rot": 0.023410015795
+  },
+  {
+   "T_blade_C": 839.549717619,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 595.052,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.96% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.569,
+     "T_rim_C": 558.686,
+     "gate": true,
+     "seconds": 4.5
+    },
+    "hx05": {
+     "T_hub_C": 430.502,
+     "T_rim_C": 595.052,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 423.123,
+     "T_rim_C": 592.799,
+     "gate": true,
+     "seconds": 4.2
+    }
+   },
+   "r_out": 0.194381228543,
+   "stage": 1,
+   "tag": "inserted_cooled_g0083_s_s1",
+   "x_rot": 0.0295817430229
+  },
+  {
+   "T_blade_C": 801.657648782,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 582.161,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 4.99% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.074,
+     "T_rim_C": 551.945,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 428.564,
+     "T_rim_C": 582.161,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "rimhi": {
+     "T_hub_C": 422.369,
+     "T_rim_C": 580.538,
+     "gate": true,
+     "seconds": 4.7
+    }
+   },
+   "r_out": 0.20747808937,
+   "stage": 1,
+   "tag": "inserted_cooled_g0160_s_s1",
+   "x_rot": 0.0498991223775
+  },
+  {
+   "T_blade_C": 795.735789118,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 571.977,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 5.76% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 422.049,
+     "T_rim_C": 545.449,
+     "gate": true,
+     "seconds": 4.8
+    },
+    "hx05": {
+     "T_hub_C": 427.897,
+     "T_rim_C": 571.977,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "rimhi": {
+     "T_hub_C": 422.227,
+     "T_rim_C": 570.14,
+     "gate": true,
+     "seconds": 4.8
+    }
+   },
+   "r_out": 0.21690099435,
+   "stage": 1,
+   "tag": "inserted_cooled_g0178_s_s1",
+   "x_rot": 0.0575680878026
+  },
+  {
+   "T_blade_C": 761.808323769,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 591.533,
+   "cat": "inserted_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 430.031,
+     "T_rim_C": 560.326,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "hx05": {
+     "T_hub_C": 446.537,
+     "T_rim_C": 591.533,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "rimhi": {
+     "T_hub_C": 431.928,
+     "T_rim_C": 591.072,
+     "gate": true,
+     "seconds": 4.0
+    }
+   },
+   "r_out": 0.188358723276,
+   "stage": 2,
+   "tag": "inserted_cooled_g0334_s_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 920.630255543,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 661.706,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 426.792,
+     "T_rim_C": 620.759,
+     "gate": true,
+     "seconds": 5.3
+    },
+    "hx05": {
+     "T_hub_C": 438.696,
+     "T_rim_C": 658.91,
+     "gate": true,
+     "seconds": 4.1
+    },
+    "rimhi": {
+     "T_hub_C": 427.722,
+     "T_rim_C": 661.706,
+     "gate": true,
+     "seconds": 5.3
+    }
+   },
+   "r_out": 0.202120947442,
+   "stage": 1,
+   "tag": "inserted_uncooled_g0146_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 917.010221892,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 661.195,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 426.062,
+     "T_rim_C": 618.426,
+     "gate": true,
+     "seconds": 5.2
+    },
+    "hx05": {
+     "T_hub_C": 438.508,
+     "T_rim_C": 659.178,
+     "gate": true,
+     "seconds": 4.3
+    },
+    "rimhi": {
+     "T_hub_C": 427.14,
+     "T_rim_C": 661.195,
+     "gate": true,
+     "seconds": 5.2
+    }
+   },
+   "r_out": 0.193493125144,
+   "stage": 1,
+   "tag": "inserted_uncooled_g0020_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 881.348963338,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 649.847,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 426.889,
+     "T_rim_C": 611.972,
+     "gate": true,
+     "seconds": 5.2
+    },
+    "hx05": {
+     "T_hub_C": 438.943,
+     "T_rim_C": 647.365,
+     "gate": true,
+     "seconds": 4.4
+    },
+    "rimhi": {
+     "T_hub_C": 427.772,
+     "T_rim_C": 649.847,
+     "gate": true,
+     "seconds": 5.0
+    }
+   },
+   "r_out": 0.206856133721,
+   "stage": 1,
+   "tag": "inserted_uncooled_g0017_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 872.609738858,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 650.438,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 427.847,
+     "T_rim_C": 611.465,
+     "gate": true,
+     "seconds": 5.2
+    },
+    "hx05": {
+     "T_hub_C": 441.575,
+     "T_rim_C": 648.119,
+     "gate": true,
+     "seconds": 4.1
+    },
+    "rimhi": {
+     "T_hub_C": 429.064,
+     "T_rim_C": 650.438,
+     "gate": true,
+     "seconds": 4.9
+    }
+   },
+   "r_out": 0.199322820284,
+   "stage": 1,
+   "tag": "inserted_uncooled_g0004_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 783.789422397,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 614.098,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 434.88,
+     "T_rim_C": 580.277,
+     "gate": true,
+     "seconds": 4.3
+    },
+    "hx05": {
+     "T_hub_C": 456.276,
+     "T_rim_C": 612.948,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "rimhi": {
+     "T_hub_C": 437.944,
+     "T_rim_C": 614.098,
+     "gate": true,
+     "seconds": 4.3
+    }
+   },
+   "r_out": 0.177821581718,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0281_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 767.262246856,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 603.973,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 434.55,
+     "T_rim_C": 571.457,
+     "gate": true,
+     "seconds": 4.3
+    },
+    "hx05": {
+     "T_hub_C": 456.693,
+     "T_rim_C": 603.599,
+     "gate": true,
+     "seconds": 3.2
+    },
+    "rimhi": {
+     "T_hub_C": 437.712,
+     "T_rim_C": 603.973,
+     "gate": true,
+     "seconds": 4.1
+    }
+   },
+   "r_out": 0.172290134028,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0005_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 759.229951264,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 600.262,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 434.853,
+     "T_rim_C": 568.415,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "hx05": {
+     "T_hub_C": 457.298,
+     "T_rim_C": 600.098,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "rimhi": {
+     "T_hub_C": 438.108,
+     "T_rim_C": 600.262,
+     "gate": true,
+     "seconds": 4.0
+    }
+   },
+   "r_out": 0.169917039916,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0109_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 721.602453505,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 587.424,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 434.71,
+     "T_rim_C": 560.036,
+     "gate": true,
+     "seconds": 4.0
+    },
+    "hx05": {
+     "T_hub_C": 455.203,
+     "T_rim_C": 587.03,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "rimhi": {
+     "T_hub_C": 437.312,
+     "T_rim_C": 587.424,
+     "gate": true,
+     "seconds": 3.8
+    }
+   },
+   "r_out": 0.185020197981,
+   "stage": 2,
+   "tag": "inserted_uncooled_g2768_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 700.538261908,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 574.839,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 435.646,
+     "T_rim_C": 549.948,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "hx05": {
+     "T_hub_C": 454.542,
+     "T_rim_C": 574.329,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "rimhi": {
+     "T_hub_C": 438.056,
+     "T_rim_C": 574.839,
+     "gate": true,
+     "seconds": 3.4
+    }
+   },
+   "r_out": 0.193434741785,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0167_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 683.552909741,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 589.975,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 465.517,
+     "T_rim_C": 560.911,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "hx05": {
+     "T_hub_C": 507.151,
+     "T_rim_C": 589.975,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "rimhi": {
+     "T_hub_C": 474.371,
+     "T_rim_C": 585.444,
+     "gate": true,
+     "seconds": 2.7
+    }
+   },
+   "r_out": 0.126136059245,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0002_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 678.30236937,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 568.816,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 440.949,
+     "T_rim_C": 544.907,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "hx05": {
+     "T_hub_C": 465.07,
+     "T_rim_C": 568.816,
+     "gate": true,
+     "seconds": 2.7
+    },
+    "rimhi": {
+     "T_hub_C": 444.733,
+     "T_rim_C": 568.538,
+     "gate": true,
+     "seconds": 2.7
+    }
+   },
+   "r_out": 0.173854216295,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0004_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 643.130930271,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 548.006,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 439.918,
+     "T_rim_C": 526.82,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "hx05": {
+     "T_hub_C": 462.71,
+     "T_rim_C": 548.006,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 443.555,
+     "T_rim_C": 547.147,
+     "gate": true,
+     "seconds": 2.8
+    }
+   },
+   "r_out": 0.167385590649,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0047_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 627.46656222,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 542.02,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 443.183,
+     "T_rim_C": 521.593,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "hx05": {
+     "T_hub_C": 467.803,
+     "T_rim_C": 542.02,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 447.553,
+     "T_rim_C": 540.593,
+     "gate": true,
+     "seconds": 2.6
+    }
+   },
+   "r_out": 0.156613538149,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0020_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 619.328269307,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 538.082,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 444.413,
+     "T_rim_C": 517.488,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "hx05": {
+     "T_hub_C": 470.328,
+     "T_rim_C": 538.082,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 449.212,
+     "T_rim_C": 535.86,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.148254249225,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0005_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 596.232576386,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 531.763,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 454.4,
+     "T_rim_C": 511.284,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "hx05": {
+     "T_hub_C": 483.809,
+     "T_rim_C": 531.763,
+     "gate": true,
+     "seconds": 2.0
+    },
+    "rimhi": {
+     "T_hub_C": 461.088,
+     "T_rim_C": 527.649,
+     "gate": true,
+     "seconds": 2.4
+    }
+   },
+   "r_out": 0.126210072419,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0355_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 576.737901585,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 547.158,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 493.541,
+     "T_rim_C": 531.966,
+     "gate": true,
+     "seconds": 2.0
+    },
+    "hx05": {
+     "T_hub_C": 520.804,
+     "T_rim_C": 547.158,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 501.443,
+     "T_rim_C": 543.214,
+     "gate": true,
+     "seconds": 2.2
+    }
+   },
+   "r_out": 0.131989278935,
+   "stage": 2,
+   "tag": "inserted_uncooled_g1786_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 543.505288605,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 533.909,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 508.786,
+     "T_rim_C": 526.931,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "hx05": {
+     "T_hub_C": 523.167,
+     "T_rim_C": 533.909,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 513.077,
+     "T_rim_C": 531.763,
+     "gate": true,
+     "seconds": 2.2
+    }
+   },
+   "r_out": 0.0890608045994,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0002_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 539.828065655,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 516.062,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 471.803,
+     "T_rim_C": 504.317,
+     "gate": true,
+     "seconds": 1.9
+    },
+    "hx05": {
+     "T_hub_C": 493.383,
+     "T_rim_C": 516.062,
+     "gate": true,
+     "seconds": 1.9
+    },
+    "rimhi": {
+     "T_hub_C": 477.443,
+     "T_rim_C": 512.999,
+     "gate": true,
+     "seconds": 1.9
+    }
+   },
+   "r_out": 0.136087105817,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0001_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 510.058478925,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 497.946,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 472.486,
+     "T_rim_C": 490.381,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "hx05": {
+     "T_hub_C": 486.529,
+     "T_rim_C": 497.946,
+     "gate": true,
+     "seconds": 1.8
+    },
+    "rimhi": {
+     "T_hub_C": 476.723,
+     "T_rim_C": 495.694,
+     "gate": true,
+     "seconds": 2.1
+    }
+   },
+   "r_out": 0.108318919732,
+   "stage": 4,
+   "tag": "inserted_uncooled_g0005_s_s4",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 496.63717438,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 491.213,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 479.488,
+     "T_rim_C": 487.215,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "hx05": {
+     "T_hub_C": 486.665,
+     "T_rim_C": 491.213,
+     "gate": true,
+     "seconds": 2.0
+    },
+    "rimhi": {
+     "T_hub_C": 482.247,
+     "T_rim_C": 490.082,
+     "gate": true,
+     "seconds": 2.1
+    }
+   },
+   "r_out": 0.0637104270525,
+   "stage": 4,
+   "tag": "inserted_uncooled_g0379_s_s4",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 920.9181617,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 648.252,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 424.552,
+     "T_rim_C": 609.657,
+     "gate": true,
+     "seconds": 5.6
+    },
+    "hx05": {
+     "T_hub_C": 433.591,
+     "T_rim_C": 647.107,
+     "gate": true,
+     "seconds": 4.3
+    },
+    "rimhi": {
+     "T_hub_C": 425.057,
+     "T_rim_C": 648.252,
+     "gate": true,
+     "seconds": 5.2
+    }
+   },
+   "r_out": 0.205031136575,
+   "stage": 1,
+   "tag": "inserted_uncooled_g0151_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 917.345330538,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 662.748,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 426.104,
+     "T_rim_C": 620.046,
+     "gate": true,
+     "seconds": 5.2
+    },
+    "hx05": {
+     "T_hub_C": 438.509,
+     "T_rim_C": 660.365,
+     "gate": true,
+     "seconds": 4.3
+    },
+    "rimhi": {
+     "T_hub_C": 427.164,
+     "T_rim_C": 662.748,
+     "gate": true,
+     "seconds": 5.6
+    }
+   },
+   "r_out": 0.194236111293,
+   "stage": 1,
+   "tag": "inserted_uncooled_g0022_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 881.199756445,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 649.773,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 426.89,
+     "T_rim_C": 611.906,
+     "gate": true,
+     "seconds": 5.3
+    },
+    "hx05": {
+     "T_hub_C": 438.947,
+     "T_rim_C": 647.297,
+     "gate": true,
+     "seconds": 4.0
+    },
+    "rimhi": {
+     "T_hub_C": 427.773,
+     "T_rim_C": 649.773,
+     "gate": true,
+     "seconds": 4.8
+    }
+   },
+   "r_out": 0.206848146856,
+   "stage": 1,
+   "tag": "inserted_uncooled_g0019_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 879.660531365,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 647.952,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 427.015,
+     "T_rim_C": 610.284,
+     "gate": true,
+     "seconds": 5.1
+    },
+    "hx05": {
+     "T_hub_C": 439.378,
+     "T_rim_C": 645.231,
+     "gate": true,
+     "seconds": 4.1
+    },
+    "rimhi": {
+     "T_hub_C": 427.941,
+     "T_rim_C": 647.952,
+     "gate": true,
+     "seconds": 5.1
+    }
+   },
+   "r_out": 0.206729895632,
+   "stage": 1,
+   "tag": "inserted_uncooled_g0035_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 785.745471966,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 614.408,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 433.477,
+     "T_rim_C": 581.643,
+     "gate": true,
+     "seconds": 4.1
+    },
+    "hx05": {
+     "T_hub_C": 452.181,
+     "T_rim_C": 612.72,
+     "gate": true,
+     "seconds": 4.1
+    },
+    "rimhi": {
+     "T_hub_C": 435.787,
+     "T_rim_C": 614.408,
+     "gate": true,
+     "seconds": 4.0
+    }
+   },
+   "r_out": 0.193084845575,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0466_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 762.564825753,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 602.133,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 436.199,
+     "T_rim_C": 569.976,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "hx05": {
+     "T_hub_C": 459.321,
+     "T_rim_C": 601.56,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "rimhi": {
+     "T_hub_C": 439.709,
+     "T_rim_C": 602.133,
+     "gate": true,
+     "seconds": 3.8
+    }
+   },
+   "r_out": 0.170941383187,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0007_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 756.956300349,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 603.434,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 436.272,
+     "T_rim_C": 571.986,
+     "gate": true,
+     "seconds": 3.8
+    },
+    "hx05": {
+     "T_hub_C": 459.492,
+     "T_rim_C": 602.74,
+     "gate": true,
+     "seconds": 3.2
+    },
+    "rimhi": {
+     "T_hub_C": 439.643,
+     "T_rim_C": 603.434,
+     "gate": true,
+     "seconds": 4.1
+    }
+   },
+   "r_out": 0.174527471868,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0155_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 702.373481182,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 582.76,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 438.748,
+     "T_rim_C": 555.25,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "hx05": {
+     "T_hub_C": 464.927,
+     "T_rim_C": 582.76,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "rimhi": {
+     "T_hub_C": 442.645,
+     "T_rim_C": 581.66,
+     "gate": true,
+     "seconds": 2.7
+    }
+   },
+   "r_out": 0.159253400433,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0169_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 691.082773506,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 570.169,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 438.083,
+     "T_rim_C": 545.526,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "hx05": {
+     "T_hub_C": 459.969,
+     "T_rim_C": 570.118,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "rimhi": {
+     "T_hub_C": 441.279,
+     "T_rim_C": 570.169,
+     "gate": true,
+     "seconds": 3.2
+    }
+   },
+   "r_out": 0.181034858461,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0017_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 671.531548653,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 563.818,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 443.956,
+     "T_rim_C": 538.72,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "hx05": {
+     "T_hub_C": 471.867,
+     "T_rim_C": 563.818,
+     "gate": true,
+     "seconds": 2.1
+    },
+    "rimhi": {
+     "T_hub_C": 448.85,
+     "T_rim_C": 562.191,
+     "gate": true,
+     "seconds": 2.8
+    }
+   },
+   "r_out": 0.155804447671,
+   "stage": 2,
+   "tag": "inserted_uncooled_g0011_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 642.12214116,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 547.784,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 440.686,
+     "T_rim_C": 526.176,
+     "gate": true,
+     "seconds": 2.7
+    },
+    "hx05": {
+     "T_hub_C": 464.512,
+     "T_rim_C": 547.784,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 444.642,
+     "T_rim_C": 546.578,
+     "gate": true,
+     "seconds": 2.8
+    }
+   },
+   "r_out": 0.161105247219,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0056_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 628.473682112,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 542.666,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 443.081,
+     "T_rim_C": 522.245,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "hx05": {
+     "T_hub_C": 467.608,
+     "T_rim_C": 542.666,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "rimhi": {
+     "T_hub_C": 447.394,
+     "T_rim_C": 541.31,
+     "gate": true,
+     "seconds": 2.7
+    }
+   },
+   "r_out": 0.157857184163,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0022_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 611.930648168,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 535.491,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 446.819,
+     "T_rim_C": 515.35,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "hx05": {
+     "T_hub_C": 473.293,
+     "T_rim_C": 535.491,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 452.048,
+     "T_rim_C": 533.045,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.144033455824,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0007_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 596.383445306,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 532.74,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 453.595,
+     "T_rim_C": 513.324,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "hx05": {
+     "T_hub_C": 481.652,
+     "T_rim_C": 532.74,
+     "gate": true,
+     "seconds": 1.8
+    },
+    "rimhi": {
+     "T_hub_C": 459.825,
+     "T_rim_C": 529.495,
+     "gate": true,
+     "seconds": 2.0
+    }
+   },
+   "r_out": 0.133101884351,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0364_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 540.3247865,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 517.584,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 472.154,
+     "T_rim_C": 506.845,
+     "gate": true,
+     "seconds": 2.1
+    },
+    "hx05": {
+     "T_hub_C": 493.073,
+     "T_rim_C": 517.584,
+     "gate": true,
+     "seconds": 1.8
+    },
+    "rimhi": {
+     "T_hub_C": 477.401,
+     "T_rim_C": 515.154,
+     "gate": true,
+     "seconds": 1.8
+    }
+   },
+   "r_out": 0.146687886203,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0152_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 527.252092326,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 508.427,
+   "cat": "inserted_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": true,
+   "members": {
+    "central": {
+     "T_hub_C": 471.578,
+     "T_rim_C": 498.497,
+     "gate": true,
+     "seconds": 1.9
+    },
+    "hx05": {
+     "T_hub_C": 490.108,
+     "T_rim_C": 508.427,
+     "gate": true,
+     "seconds": 1.9
+    },
+    "rimhi": {
+     "T_hub_C": 476.678,
+     "T_rim_C": 505.8,
+     "gate": true,
+     "seconds": 2.1
+    }
+   },
+   "r_out": 0.131709076465,
+   "stage": 3,
+   "tag": "inserted_uncooled_g0004_s_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 881.826621379,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 753.102,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.01% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 422.448,
+     "T_rim_C": 719.288,
+     "gate": true,
+     "seconds": 4.9
+    },
+    "hx05": {
+     "T_hub_C": 430.109,
+     "T_rim_C": 753.102,
+     "gate": true,
+     "seconds": 4.0
+    },
+    "rimhi": {
+     "T_hub_C": 422.537,
+     "T_rim_C": 737.646,
+     "gate": true,
+     "seconds": 4.9
+    }
+   },
+   "r_out": 0.226125697244,
+   "stage": 1,
+   "tag": "blisk_cooled_g0582_f_s1",
+   "x_rot": 0.0100508939801
+  },
+  {
+   "T_blade_C": 863.295160968,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 732.354,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.26% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 422.758,
+     "T_rim_C": 698.226,
+     "gate": true,
+     "seconds": 5.0
+    },
+    "hx05": {
+     "T_hub_C": 429.744,
+     "T_rim_C": 732.354,
+     "gate": true,
+     "seconds": 4.0
+    },
+    "rimhi": {
+     "T_hub_C": 422.837,
+     "T_rim_C": 717.125,
+     "gate": true,
+     "seconds": 4.8
+    }
+   },
+   "r_out": 0.228413556948,
+   "stage": 1,
+   "tag": "blisk_cooled_g0009_f_s1",
+   "x_rot": 0.0126221734565
+  },
+  {
+   "T_blade_C": 841.546641475,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 712.864,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.77% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 422.771,
+     "T_rim_C": 679.301,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 429.714,
+     "T_rim_C": 712.864,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 422.863,
+     "T_rim_C": 698.368,
+     "gate": true,
+     "seconds": 4.7
+    }
+   },
+   "r_out": 0.223474440896,
+   "stage": 1,
+   "tag": "blisk_cooled_g0057_f_s1",
+   "x_rot": 0.0177450471647
+  },
+  {
+   "T_blade_C": 830.990877682,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 716.672,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 423.193,
+     "T_rim_C": 686.335,
+     "gate": true,
+     "seconds": 4.5
+    },
+    "hx05": {
+     "T_hub_C": 431.212,
+     "T_rim_C": 716.672,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 423.279,
+     "T_rim_C": 701.765,
+     "gate": true,
+     "seconds": 4.6
+    }
+   },
+   "r_out": 0.229305265459,
+   "stage": 1,
+   "tag": "blisk_cooled_g0051_f_s1",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 805.861015065,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 689.105,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.85% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 422.436,
+     "T_rim_C": 658.617,
+     "gate": true,
+     "seconds": 4.5
+    },
+    "hx05": {
+     "T_hub_C": 429.337,
+     "T_rim_C": 689.105,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 422.538,
+     "T_rim_C": 676.128,
+     "gate": true,
+     "seconds": 4.9
+    }
+   },
+   "r_out": 0.21658548405,
+   "stage": 1,
+   "tag": "blisk_cooled_g0114_f_s1",
+   "x_rot": 0.0284561602213
+  },
+  {
+   "T_blade_C": 792.927483255,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 674.395,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 3.46% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 422.104,
+     "T_rim_C": 644.78,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 427.672,
+     "T_rim_C": 674.395,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "rimhi": {
+     "T_hub_C": 422.158,
+     "T_rim_C": 662.446,
+     "gate": true,
+     "seconds": 4.7
+    }
+   },
+   "r_out": 0.22835835199,
+   "stage": 1,
+   "tag": "blisk_cooled_g0108_f_s1",
+   "x_rot": 0.0345645223037
+  },
+  {
+   "T_blade_C": 770.864158791,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 660.757,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 4.47% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 423.097,
+     "T_rim_C": 633.903,
+     "gate": true,
+     "seconds": 4.7
+    },
+    "hx05": {
+     "T_hub_C": 428.508,
+     "T_rim_C": 660.757,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 423.146,
+     "T_rim_C": 650.124,
+     "gate": true,
+     "seconds": 4.9
+    }
+   },
+   "r_out": 0.233087753035,
+   "stage": 1,
+   "tag": "blisk_cooled_g0198_f_s1",
+   "x_rot": 0.0447230635369
+  },
+  {
+   "T_blade_C": 745.448392408,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 666.964,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 428.707,
+     "T_rim_C": 644.406,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "hx05": {
+     "T_hub_C": 443.44,
+     "T_rim_C": 666.964,
+     "gate": true,
+     "seconds": 3.0
+    },
+    "rimhi": {
+     "T_hub_C": 428.995,
+     "T_rim_C": 654.629,
+     "gate": true,
+     "seconds": 3.9
+    }
+   },
+   "r_out": 0.207983639569,
+   "stage": 2,
+   "tag": "blisk_cooled_g0030_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 732.889353468,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 656.544,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 429.151,
+     "T_rim_C": 634.537,
+     "gate": true,
+     "seconds": 4.1
+    },
+    "hx05": {
+     "T_hub_C": 444.617,
+     "T_rim_C": 656.544,
+     "gate": true,
+     "seconds": 3.1
+    },
+    "rimhi": {
+     "T_hub_C": 429.465,
+     "T_rim_C": 644.365,
+     "gate": true,
+     "seconds": 3.6
+    }
+   },
+   "r_out": 0.205191052303,
+   "stage": 2,
+   "tag": "blisk_cooled_g0012_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 702.428641158,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 634.983,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.20% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 428.568,
+     "T_rim_C": 615.294,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "hx05": {
+     "T_hub_C": 443.079,
+     "T_rim_C": 634.983,
+     "gate": true,
+     "seconds": 3.0
+    },
+    "rimhi": {
+     "T_hub_C": 428.865,
+     "T_rim_C": 624.141,
+     "gate": true,
+     "seconds": 3.4
+    }
+   },
+   "r_out": 0.201413909816,
+   "stage": 2,
+   "tag": "blisk_cooled_g0114_f_s2",
+   "x_rot": 0.0219703780181
+  },
+  {
+   "T_blade_C": 686.622712254,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 618.161,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.72% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 426.432,
+     "T_rim_C": 598.731,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "hx05": {
+     "T_hub_C": 437.383,
+     "T_rim_C": 618.161,
+     "gate": true,
+     "seconds": 3.0
+    },
+    "rimhi": {
+     "T_hub_C": 426.625,
+     "T_rim_C": 607.625,
+     "gate": true,
+     "seconds": 3.4
+    }
+   },
+   "r_out": 0.207128953825,
+   "stage": 2,
+   "tag": "blisk_cooled_g0564_f_s2",
+   "x_rot": 0.0271746893574
+  },
+  {
+   "T_blade_C": 677.862294146,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 615.644,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 3.01% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 427.809,
+     "T_rim_C": 597.977,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "hx05": {
+     "T_hub_C": 440.773,
+     "T_rim_C": 615.644,
+     "gate": true,
+     "seconds": 3.0
+    },
+    "rimhi": {
+     "T_hub_C": 428.039,
+     "T_rim_C": 605.949,
+     "gate": true,
+     "seconds": 3.2
+    }
+   },
+   "r_out": 0.209759591746,
+   "stage": 2,
+   "tag": "blisk_cooled_g0360_f_s2",
+   "x_rot": 0.0300510758476
+  },
+  {
+   "T_blade_C": 645.579125885,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 599.708,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 437.294,
+     "T_rim_C": 584.695,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "hx05": {
+     "T_hub_C": 460.2,
+     "T_rim_C": 599.708,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "rimhi": {
+     "T_hub_C": 437.8,
+     "T_rim_C": 590.053,
+     "gate": true,
+     "seconds": 2.9
+    }
+   },
+   "r_out": 0.186303454159,
+   "stage": 2,
+   "tag": "blisk_cooled_g0096_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 634.272886769,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 591.562,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 435.899,
+     "T_rim_C": 578.664,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "hx05": {
+     "T_hub_C": 454.099,
+     "T_rim_C": 591.562,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "rimhi": {
+     "T_hub_C": 436.213,
+     "T_rim_C": 583.37,
+     "gate": true,
+     "seconds": 2.9
+    }
+   },
+   "r_out": 0.21593466334,
+   "stage": 2,
+   "tag": "blisk_cooled_g0561_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 618.446425862,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 579.02,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 3.22% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 434.367,
+     "T_rim_C": 565.932,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "hx05": {
+     "T_hub_C": 454.725,
+     "T_rim_C": 579.02,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 434.795,
+     "T_rim_C": 570.556,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.178808029905,
+   "stage": 2,
+   "tag": "blisk_cooled_g0381_f_s2",
+   "x_rot": 0.0321606291873
+  },
+  {
+   "T_blade_C": 592.010794608,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 552.257,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 10.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 426.213,
+     "T_rim_C": 541.487,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "hx05": {
+     "T_hub_C": 435.612,
+     "T_rim_C": 552.257,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "rimhi": {
+     "T_hub_C": 426.357,
+     "T_rim_C": 546.218,
+     "gate": true,
+     "seconds": 2.7
+    }
+   },
+   "r_out": 0.202691829811,
+   "stage": 2,
+   "tag": "blisk_cooled_g2160_f_s2",
+   "x_rot": 0.1
+  },
+  {
+   "T_blade_C": 572.303329575,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 556.456,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 466.504,
+     "T_rim_C": 549.579,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "hx05": {
+     "T_hub_C": 493.109,
+     "T_rim_C": 556.456,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "rimhi": {
+     "T_hub_C": 467.058,
+     "T_rim_C": 551.209,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.192497096326,
+   "stage": 2,
+   "tag": "blisk_cooled_g0936_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 880.292839166,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 748.406,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 423.276,
+     "T_rim_C": 714.229,
+     "gate": true,
+     "seconds": 5.1
+    },
+    "hx05": {
+     "T_hub_C": 430.379,
+     "T_rim_C": 748.406,
+     "gate": true,
+     "seconds": 4.2
+    },
+    "rimhi": {
+     "T_hub_C": 423.355,
+     "T_rim_C": 732.917,
+     "gate": true,
+     "seconds": 4.8
+    }
+   },
+   "r_out": 0.230616370334,
+   "stage": 1,
+   "tag": "blisk_cooled_g0897_f_s1",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 861.030237151,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 727.962,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.31% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 423.01,
+     "T_rim_C": 693.357,
+     "gate": true,
+     "seconds": 5.2
+    },
+    "hx05": {
+     "T_hub_C": 430.175,
+     "T_rim_C": 727.962,
+     "gate": true,
+     "seconds": 4.0
+    },
+    "rimhi": {
+     "T_hub_C": 423.099,
+     "T_rim_C": 712.609,
+     "gate": true,
+     "seconds": 4.9
+    }
+   },
+   "r_out": 0.22723851943,
+   "stage": 1,
+   "tag": "blisk_cooled_g0012_f_s1",
+   "x_rot": 0.0130679388954
+  },
+  {
+   "T_blade_C": 842.813257432,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 712.74,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.72% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 422.414,
+     "T_rim_C": 678.76,
+     "gate": true,
+     "seconds": 4.7
+    },
+    "hx05": {
+     "T_hub_C": 429.319,
+     "T_rim_C": 712.74,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "rimhi": {
+     "T_hub_C": 422.504,
+     "T_rim_C": 697.972,
+     "gate": true,
+     "seconds": 4.6
+    }
+   },
+   "r_out": 0.222373640027,
+   "stage": 1,
+   "tag": "blisk_cooled_g0060_f_s1",
+   "x_rot": 0.0171813551835
+  },
+  {
+   "T_blade_C": 824.961203575,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 709.338,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.15% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 423.67,
+     "T_rim_C": 678.245,
+     "gate": true,
+     "seconds": 4.4
+    },
+    "hx05": {
+     "T_hub_C": 432.397,
+     "T_rim_C": 709.338,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "rimhi": {
+     "T_hub_C": 423.792,
+     "T_rim_C": 694.377,
+     "gate": true,
+     "seconds": 4.4
+    }
+   },
+   "r_out": 0.222635711707,
+   "stage": 1,
+   "tag": "blisk_cooled_g0096_f_s1",
+   "x_rot": 0.0115459751272
+  },
+  {
+   "T_blade_C": 813.017106266,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 686.123,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.80% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 422.42,
+     "T_rim_C": 654.782,
+     "gate": true,
+     "seconds": 4.8
+    },
+    "hx05": {
+     "T_hub_C": 427.997,
+     "T_rim_C": 686.123,
+     "gate": true,
+     "seconds": 3.8
+    },
+    "rimhi": {
+     "T_hub_C": 422.468,
+     "T_rim_C": 673.622,
+     "gate": true,
+     "seconds": 4.8
+    }
+   },
+   "r_out": 0.234491714182,
+   "stage": 1,
+   "tag": "blisk_cooled_g0312_f_s1",
+   "x_rot": 0.027967269773
+  },
+  {
+   "T_blade_C": 792.234263661,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 658.527,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 3.79% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 422.763,
+     "T_rim_C": 627.842,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 427.502,
+     "T_rim_C": 658.527,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "rimhi": {
+     "T_hub_C": 422.788,
+     "T_rim_C": 646.918,
+     "gate": true,
+     "seconds": 4.7
+    }
+   },
+   "r_out": 0.239742430161,
+   "stage": 1,
+   "tag": "blisk_cooled_g0162_f_s1",
+   "x_rot": 0.0378562180027
+  },
+  {
+   "T_blade_C": 767.929292171,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 669.424,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 3.02% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 422.729,
+     "T_rim_C": 642.235,
+     "gate": true,
+     "seconds": 4.3
+    },
+    "hx05": {
+     "T_hub_C": 431.283,
+     "T_rim_C": 669.424,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 422.871,
+     "T_rim_C": 656.428,
+     "gate": true,
+     "seconds": 4.0
+    }
+   },
+   "r_out": 0.20612730559,
+   "stage": 1,
+   "tag": "blisk_cooled_g0381_f_s1",
+   "x_rot": 0.0301792389649
+  },
+  {
+   "T_blade_C": 746.616958361,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 667.412,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 428.447,
+     "T_rim_C": 644.86,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "hx05": {
+     "T_hub_C": 442.51,
+     "T_rim_C": 667.412,
+     "gate": true,
+     "seconds": 3.1
+    },
+    "rimhi": {
+     "T_hub_C": 428.712,
+     "T_rim_C": 655.157,
+     "gate": true,
+     "seconds": 4.3
+    }
+   },
+   "r_out": 0.211879136004,
+   "stage": 2,
+   "tag": "blisk_cooled_g0033_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 739.803533353,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 663.842,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 428.958,
+     "T_rim_C": 641.978,
+     "gate": true,
+     "seconds": 3.8
+    },
+    "hx05": {
+     "T_hub_C": 443.749,
+     "T_rim_C": 663.842,
+     "gate": true,
+     "seconds": 3.2
+    },
+    "rimhi": {
+     "T_hub_C": 429.237,
+     "T_rim_C": 651.744,
+     "gate": true,
+     "seconds": 3.9
+    }
+   },
+   "r_out": 0.210211957103,
+   "stage": 2,
+   "tag": "blisk_cooled_g0021_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 704.754691279,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 632.38,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 2.54% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 426.109,
+     "T_rim_C": 611.825,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "hx05": {
+     "T_hub_C": 437.661,
+     "T_rim_C": 632.38,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 426.315,
+     "T_rim_C": 621.425,
+     "gate": true,
+     "seconds": 3.3
+    }
+   },
+   "r_out": 0.206688584171,
+   "stage": 2,
+   "tag": "blisk_cooled_g0180_f_s2",
+   "x_rot": 0.0254022786123
+  },
+  {
+   "T_blade_C": 691.916449911,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 628.186,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 3.21% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 427.122,
+     "T_rim_C": 609.901,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "hx05": {
+     "T_hub_C": 440.396,
+     "T_rim_C": 628.186,
+     "gate": true,
+     "seconds": 3.0
+    },
+    "rimhi": {
+     "T_hub_C": 427.364,
+     "T_rim_C": 618.344,
+     "gate": true,
+     "seconds": 3.5
+    }
+   },
+   "r_out": 0.205775242237,
+   "stage": 2,
+   "tag": "blisk_cooled_g0597_f_s2",
+   "x_rot": 0.0321352479379
+  },
+  {
+   "T_blade_C": 679.672411698,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 622.775,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 432.547,
+     "T_rim_C": 606.998,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "hx05": {
+     "T_hub_C": 446.714,
+     "T_rim_C": 622.775,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "rimhi": {
+     "T_hub_C": 432.747,
+     "T_rim_C": 613.578,
+     "gate": true,
+     "seconds": 3.7
+    }
+   },
+   "r_out": 0.238992381381,
+   "stage": 2,
+   "tag": "blisk_cooled_g0366_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 647.622534341,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 598.987,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 435.389,
+     "T_rim_C": 583.328,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "hx05": {
+     "T_hub_C": 456.82,
+     "T_rim_C": 598.987,
+     "gate": true,
+     "seconds": 2.1
+    },
+    "rimhi": {
+     "T_hub_C": 435.859,
+     "T_rim_C": 589.047,
+     "gate": true,
+     "seconds": 2.6
+    }
+   },
+   "r_out": 0.187656343985,
+   "stage": 2,
+   "tag": "blisk_cooled_g0261_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 625.06555908,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 576.898,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 6.74% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 426.933,
+     "T_rim_C": 563.912,
+     "gate": true,
+     "seconds": 3.0
+    },
+    "hx05": {
+     "T_hub_C": 436.065,
+     "T_rim_C": 576.898,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "rimhi": {
+     "T_hub_C": 427.065,
+     "T_rim_C": 569.811,
+     "gate": true,
+     "seconds": 3.0
+    }
+   },
+   "r_out": 0.215816322637,
+   "stage": 2,
+   "tag": "blisk_cooled_g0999_f_s2",
+   "x_rot": 0.0673576599563
+  },
+  {
+   "T_blade_C": 611.891153328,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 565.924,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 7.55% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 425.963,
+     "T_rim_C": 553.364,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "hx05": {
+     "T_hub_C": 435.247,
+     "T_rim_C": 565.924,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "rimhi": {
+     "T_hub_C": 426.097,
+     "T_rim_C": 558.967,
+     "gate": true,
+     "seconds": 2.7
+    }
+   },
+   "r_out": 0.207990707965,
+   "stage": 2,
+   "tag": "blisk_cooled_g0963_f_s2",
+   "x_rot": 0.0755302470935
+  },
+  {
+   "T_blade_C": 598.661319889,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 557.047,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 10.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 425.01,
+     "T_rim_C": 546.098,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "hx05": {
+     "T_hub_C": 433.41,
+     "T_rim_C": 557.047,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "rimhi": {
+     "T_hub_C": 425.112,
+     "T_rim_C": 551.091,
+     "gate": true,
+     "seconds": 2.9
+    }
+   },
+   "r_out": 0.211496424976,
+   "stage": 2,
+   "tag": "blisk_cooled_g3360_f_s2",
+   "x_rot": 0.1
+  },
+  {
+   "T_blade_C": 574.688472773,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 557.946,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 463.424,
+     "T_rim_C": 550.952,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "hx05": {
+     "T_hub_C": 490.22,
+     "T_rim_C": 557.946,
+     "gate": true,
+     "seconds": 1.9
+    },
+    "rimhi": {
+     "T_hub_C": 463.941,
+     "T_rim_C": 552.637,
+     "gate": true,
+     "seconds": 2.0
+    }
+   },
+   "r_out": 0.199094393737,
+   "stage": 2,
+   "tag": "blisk_cooled_g2316_f_s2",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 880.321700458,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 752.464,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 423.245,
+     "T_rim_C": 720.236,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 429.953,
+     "T_rim_C": 752.464,
+     "gate": true,
+     "seconds": 4.0
+    },
+    "rimhi": {
+     "T_hub_C": 423.298,
+     "T_rim_C": 737.903,
+     "gate": true,
+     "seconds": 4.5
+    }
+   },
+   "r_out": 0.243297240291,
+   "stage": 1,
+   "tag": "blisk_cooled_g1101_f_s1",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 873.452903941,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 744.446,
+   "cat": "blisk_cooled",
+   "cooled": true,
+   "flow": "воздух ротора 1.00% G по F1, продувка 0.25% G по F3 (d10)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 423.514,
+     "T_rim_C": 710.476,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 431.201,
+     "T_rim_C": 744.446,
+     "gate": true,
+     "seconds": 3.8
+    },
+    "rimhi": {
+     "T_hub_C": 423.612,
+     "T_rim_C": 728.697,
+     "gate": true,
+     "seconds": 4.5
+    }
+   },
+   "r_out": 0.22597227101,
+   "stage": 1,
+   "tag": "blisk_cooled_g0021_f_s1",
+   "x_rot": 0.01
+  },
+  {
+   "T_blade_C": 927.962572298,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 814.018,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 427.412,
+     "T_rim_C": 789.42,
+     "gate": true,
+     "seconds": 5.5
+    },
+    "hx05": {
+     "T_hub_C": 437.882,
+     "T_rim_C": 814.018,
+     "gate": true,
+     "seconds": 4.1
+    },
+    "rimhi": {
+     "T_hub_C": 427.492,
+     "T_rim_C": 802.187,
+     "gate": true,
+     "seconds": 5.9
+    }
+   },
+   "r_out": 0.240479872332,
+   "stage": 1,
+   "tag": "blisk_uncooled_g0216_f_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 902.765601493,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 788.599,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 427.861,
+     "T_rim_C": 755.994,
+     "gate": true,
+     "seconds": 4.1
+    },
+    "hx05": {
+     "T_hub_C": 447.175,
+     "T_rim_C": 788.599,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "rimhi": {
+     "T_hub_C": 428.296,
+     "T_rim_C": 770.698,
+     "gate": true,
+     "seconds": 4.6
+    }
+   },
+   "r_out": 0.175299805767,
+   "stage": 1,
+   "tag": "blisk_uncooled_g0023_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 881.009102786,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 776.456,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 427.467,
+     "T_rim_C": 752.532,
+     "gate": true,
+     "seconds": 5.3
+    },
+    "hx05": {
+     "T_hub_C": 438.718,
+     "T_rim_C": 776.456,
+     "gate": true,
+     "seconds": 4.2
+    },
+    "rimhi": {
+     "T_hub_C": 427.568,
+     "T_rim_C": 764.234,
+     "gate": true,
+     "seconds": 5.4
+    }
+   },
+   "r_out": 0.238018485611,
+   "stage": 1,
+   "tag": "blisk_uncooled_g0015_f_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 876.451023931,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 777.069,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 427.183,
+     "T_rim_C": 753.999,
+     "gate": true,
+     "seconds": 5.1
+    },
+    "hx05": {
+     "T_hub_C": 439.088,
+     "T_rim_C": 777.069,
+     "gate": true,
+     "seconds": 3.8
+    },
+    "rimhi": {
+     "T_hub_C": 427.29,
+     "T_rim_C": 765.032,
+     "gate": true,
+     "seconds": 5.3
+    }
+   },
+   "r_out": 0.236337115949,
+   "stage": 1,
+   "tag": "blisk_uncooled_g0000_f_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 812.228160165,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 726.034,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 428.955,
+     "T_rim_C": 703.538,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 444.204,
+     "T_rim_C": 726.034,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 429.146,
+     "T_rim_C": 713.088,
+     "gate": true,
+     "seconds": 4.4
+    }
+   },
+   "r_out": 0.225871427084,
+   "stage": 1,
+   "tag": "blisk_uncooled_g1356_f_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 780.06357734,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 702.932,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 430.383,
+     "T_rim_C": 683.314,
+     "gate": true,
+     "seconds": 4.7
+    },
+    "hx05": {
+     "T_hub_C": 445.009,
+     "T_rim_C": 702.932,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 430.566,
+     "T_rim_C": 691.659,
+     "gate": true,
+     "seconds": 4.4
+    }
+   },
+   "r_out": 0.229746192646,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0192_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 766.687166468,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 693.173,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 432.283,
+     "T_rim_C": 672.514,
+     "gate": true,
+     "seconds": 4.2
+    },
+    "hx05": {
+     "T_hub_C": 451.611,
+     "T_rim_C": 693.173,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "rimhi": {
+     "T_hub_C": 432.621,
+     "T_rim_C": 680.805,
+     "gate": true,
+     "seconds": 4.1
+    }
+   },
+   "r_out": 0.205480984659,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0009_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 758.451360278,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 691.744,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 444.459,
+     "T_rim_C": 669.931,
+     "gate": true,
+     "seconds": 3.4
+    },
+    "hx05": {
+     "T_hub_C": 478.497,
+     "T_rim_C": 691.744,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "rimhi": {
+     "T_hub_C": 445.347,
+     "T_rim_C": 677.826,
+     "gate": true,
+     "seconds": 3.6
+    }
+   },
+   "r_out": 0.154668486689,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0044_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 732.74882623,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 668.475,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 439.539,
+     "T_rim_C": 648.227,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "hx05": {
+     "T_hub_C": 467.76,
+     "T_rim_C": 668.475,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "rimhi": {
+     "T_hub_C": 440.228,
+     "T_rim_C": 655.707,
+     "gate": true,
+     "seconds": 3.5
+    }
+   },
+   "r_out": 0.169295209491,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0394_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 700.525016181,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 644.174,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 436.755,
+     "T_rim_C": 628.178,
+     "gate": true,
+     "seconds": 3.8
+    },
+    "hx05": {
+     "T_hub_C": 456.86,
+     "T_rim_C": 644.174,
+     "gate": true,
+     "seconds": 3.3
+    },
+    "rimhi": {
+     "T_hub_C": 437.103,
+     "T_rim_C": 634.129,
+     "gate": true,
+     "seconds": 3.9
+    }
+   },
+   "r_out": 0.21584531408,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0165_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 682.642319262,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 633.253,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 436.781,
+     "T_rim_C": 618.785,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "hx05": {
+     "T_hub_C": 457.638,
+     "T_rim_C": 633.253,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "rimhi": {
+     "T_hub_C": 437.11,
+     "T_rim_C": 623.842,
+     "gate": true,
+     "seconds": 3.6
+    }
+   },
+   "r_out": 0.212872360446,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0000_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 675.256835366,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 625.191,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 435.889,
+     "T_rim_C": 610.148,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "hx05": {
+     "T_hub_C": 456.582,
+     "T_rim_C": 625.191,
+     "gate": true,
+     "seconds": 2.6
+    },
+    "rimhi": {
+     "T_hub_C": 436.233,
+     "T_rim_C": 615.423,
+     "gate": true,
+     "seconds": 3.7
+    }
+   },
+   "r_out": 0.208472289769,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0051_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 643.552641258,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 601.07,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 437.133,
+     "T_rim_C": 588.486,
+     "gate": true,
+     "seconds": 3.1
+    },
+    "hx05": {
+     "T_hub_C": 456.364,
+     "T_rim_C": 601.07,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "rimhi": {
+     "T_hub_C": 437.449,
+     "T_rim_C": 592.754,
+     "gate": true,
+     "seconds": 2.9
+    }
+   },
+   "r_out": 0.212554550239,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0066_f_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 626.848766244,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 588.607,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 440.452,
+     "T_rim_C": 576.088,
+     "gate": true,
+     "seconds": 2.9
+    },
+    "hx05": {
+     "T_hub_C": 463.805,
+     "T_rim_C": 588.607,
+     "gate": true,
+     "seconds": 2.1
+    },
+    "rimhi": {
+     "T_hub_C": 440.932,
+     "T_rim_C": 580.125,
+     "gate": true,
+     "seconds": 2.8
+    }
+   },
+   "r_out": 0.185021560595,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0021_f_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 614.737444272,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 579.586,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 443.028,
+     "T_rim_C": 567.48,
+     "gate": true,
+     "seconds": 2.3
+    },
+    "hx05": {
+     "T_hub_C": 468.488,
+     "T_rim_C": 579.586,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "rimhi": {
+     "T_hub_C": 443.603,
+     "T_rim_C": 571.255,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.172199533302,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0009_f_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 599.964768765,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 568.083,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 442.303,
+     "T_rim_C": 557.312,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "hx05": {
+     "T_hub_C": 465.575,
+     "T_rim_C": 568.083,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "rimhi": {
+     "T_hub_C": 442.8,
+     "T_rim_C": 560.652,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.182329820203,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0960_f_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 579.335079315,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 563.885,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 475.714,
+     "T_rim_C": 556.805,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "hx05": {
+     "T_hub_C": 504.416,
+     "T_rim_C": 563.885,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "rimhi": {
+     "T_hub_C": 476.361,
+     "T_rim_C": 558.417,
+     "gate": true,
+     "seconds": 2.1
+    }
+   },
+   "r_out": 0.181034426281,
+   "stage": 2,
+   "tag": "blisk_uncooled_g1266_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 559.675309621,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 545.158,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 456.511,
+     "T_rim_C": 540.138,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "hx05": {
+     "T_hub_C": 477.587,
+     "T_rim_C": 545.158,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "rimhi": {
+     "T_hub_C": 456.789,
+     "T_rim_C": 541.285,
+     "gate": true,
+     "seconds": 2.2
+    }
+   },
+   "r_out": 0.226470657275,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0366_f_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 527.562275765,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 518.476,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 462.892,
+     "T_rim_C": 514.103,
+     "gate": true,
+     "seconds": 2.1
+    },
+    "hx05": {
+     "T_hub_C": 482.138,
+     "T_rim_C": 518.476,
+     "gate": true,
+     "seconds": 2.2
+    },
+    "rimhi": {
+     "T_hub_C": 463.309,
+     "T_rim_C": 515.046,
+     "gate": true,
+     "seconds": 2.1
+    }
+   },
+   "r_out": 0.174221161767,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0000_f_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 507.176885869,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 501.9,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 469.145,
+     "T_rim_C": 498.491,
+     "gate": true,
+     "seconds": 1.8
+    },
+    "hx05": {
+     "T_hub_C": 483.333,
+     "T_rim_C": 501.9,
+     "gate": true,
+     "seconds": 1.8
+    },
+    "rimhi": {
+     "T_hub_C": 469.624,
+     "T_rim_C": 499.241,
+     "gate": true,
+     "seconds": 1.8
+    }
+   },
+   "r_out": 0.132068139544,
+   "stage": 4,
+   "tag": "blisk_uncooled_g0009_f_s4",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 493.707657596,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 491.855,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 479.034,
+     "T_rim_C": 490.371,
+     "gate": true,
+     "seconds": 1.9
+    },
+    "hx05": {
+     "T_hub_C": 485.415,
+     "T_rim_C": 491.855,
+     "gate": true,
+     "seconds": 1.7
+    },
+    "rimhi": {
+     "T_hub_C": 479.251,
+     "T_rim_C": 490.625,
+     "gate": true,
+     "seconds": 1.8
+    }
+   },
+   "r_out": 0.0855701624121,
+   "stage": 4,
+   "tag": "blisk_uncooled_g1359_f_s4",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 920.999330609,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 800.047,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 426.192,
+     "T_rim_C": 771.112,
+     "gate": true,
+     "seconds": 5.5
+    },
+    "hx05": {
+     "T_hub_C": 437.498,
+     "T_rim_C": 800.047,
+     "gate": true,
+     "seconds": 4.2
+    },
+    "rimhi": {
+     "T_hub_C": 426.329,
+     "T_rim_C": 785.651,
+     "gate": true,
+     "seconds": 5.5
+    }
+   },
+   "r_out": 0.221014296142,
+   "stage": 1,
+   "tag": "blisk_uncooled_g0231_f_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 917.77510447,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 799.378,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 426.369,
+     "T_rim_C": 771.221,
+     "gate": true,
+     "seconds": 5.8
+    },
+    "hx05": {
+     "T_hub_C": 437.661,
+     "T_rim_C": 799.378,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "rimhi": {
+     "T_hub_C": 426.498,
+     "T_rim_C": 785.248,
+     "gate": true,
+     "seconds": 5.4
+    }
+   },
+   "r_out": 0.223557399086,
+   "stage": 1,
+   "tag": "blisk_uncooled_g0024_f_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 881.199756445,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 776.589,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 427.46,
+     "T_rim_C": 752.642,
+     "gate": true,
+     "seconds": 5.4
+    },
+    "hx05": {
+     "T_hub_C": 438.706,
+     "T_rim_C": 776.589,
+     "gate": true,
+     "seconds": 4.2
+    },
+    "rimhi": {
+     "T_hub_C": 427.56,
+     "T_rim_C": 764.358,
+     "gate": true,
+     "seconds": 5.0
+    }
+   },
+   "r_out": 0.238030244695,
+   "stage": 1,
+   "tag": "blisk_uncooled_g0018_f_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 863.705626761,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 766.237,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 430.233,
+     "T_rim_C": 737.42,
+     "gate": true,
+     "seconds": 4.2
+    },
+    "hx05": {
+     "T_hub_C": 453.044,
+     "T_rim_C": 766.237,
+     "gate": true,
+     "seconds": 3.5
+    },
+    "rimhi": {
+     "T_hub_C": 430.719,
+     "T_rim_C": 749.603,
+     "gate": true,
+     "seconds": 4.1
+    }
+   },
+   "r_out": 0.173853133714,
+   "stage": 1,
+   "tag": "blisk_uncooled_g0002_s_s1",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 788.382192644,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 711.693,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 431.751,
+     "T_rim_C": 692.153,
+     "gate": true,
+     "seconds": 4.6
+    },
+    "hx05": {
+     "T_hub_C": 447.523,
+     "T_rim_C": 711.693,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "rimhi": {
+     "T_hub_C": 431.961,
+     "T_rim_C": 700.421,
+     "gate": true,
+     "seconds": 4.5
+    }
+   },
+   "r_out": 0.229172341284,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0216_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 763.970096166,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 698.333,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 444.0,
+     "T_rim_C": 677.135,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "hx05": {
+     "T_hub_C": 477.23,
+     "T_rim_C": 698.333,
+     "gate": true,
+     "seconds": 3.1
+    },
+    "rimhi": {
+     "T_hub_C": 444.818,
+     "T_rim_C": 684.777,
+     "gate": true,
+     "seconds": 3.6
+    }
+   },
+   "r_out": 0.157524701029,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0023_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 755.654957025,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 690.816,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 445.836,
+     "T_rim_C": 669.495,
+     "gate": true,
+     "seconds": 3.6
+    },
+    "hx05": {
+     "T_hub_C": 480.922,
+     "T_rim_C": 690.816,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "rimhi": {
+     "T_hub_C": 446.746,
+     "T_rim_C": 677.165,
+     "gate": true,
+     "seconds": 3.5
+    }
+   },
+   "r_out": 0.155495691522,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0058_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 732.02454448,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 673.799,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 444.374,
+     "T_rim_C": 654.691,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "hx05": {
+     "T_hub_C": 477.497,
+     "T_rim_C": 673.799,
+     "gate": true,
+     "seconds": 3.0
+    },
+    "rimhi": {
+     "T_hub_C": 445.171,
+     "T_rim_C": 661.482,
+     "gate": true,
+     "seconds": 3.1
+    }
+   },
+   "r_out": 0.161056260323,
+   "stage": 2,
+   "tag": "blisk_uncooled_g1157_s_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 703.072296461,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 646.642,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 435.777,
+     "T_rim_C": 630.834,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "hx05": {
+     "T_hub_C": 454.881,
+     "T_rim_C": 646.642,
+     "gate": true,
+     "seconds": 3.2
+    },
+    "rimhi": {
+     "T_hub_C": 436.074,
+     "T_rim_C": 636.634,
+     "gate": true,
+     "seconds": 3.9
+    }
+   },
+   "r_out": 0.220546515361,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0516_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 680.689504047,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 631.433,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 437.322,
+     "T_rim_C": 616.86,
+     "gate": true,
+     "seconds": 3.9
+    },
+    "hx05": {
+     "T_hub_C": 458.191,
+     "T_rim_C": 631.433,
+     "gate": true,
+     "seconds": 3.0
+    },
+    "rimhi": {
+     "T_hub_C": 437.67,
+     "T_rim_C": 621.983,
+     "gate": true,
+     "seconds": 3.6
+    }
+   },
+   "r_out": 0.211064456564,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0003_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 679.042452448,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 630.467,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 437.657,
+     "T_rim_C": 616.109,
+     "gate": true,
+     "seconds": 3.7
+    },
+    "hx05": {
+     "T_hub_C": 458.599,
+     "T_rim_C": 630.467,
+     "gate": true,
+     "seconds": 3.1
+    },
+    "rimhi": {
+     "T_hub_C": 438.006,
+     "T_rim_C": 621.139,
+     "gate": true,
+     "seconds": 3.5
+    }
+   },
+   "r_out": 0.211688670205,
+   "stage": 2,
+   "tag": "blisk_uncooled_g0054_f_s2",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 645.403372418,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 600.492,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 435.595,
+     "T_rim_C": 586.915,
+     "gate": true,
+     "seconds": 2.8
+    },
+    "hx05": {
+     "T_hub_C": 454.667,
+     "T_rim_C": 600.492,
+     "gate": true,
+     "seconds": 2.5
+    },
+    "rimhi": {
+     "T_hub_C": 435.935,
+     "T_rim_C": 591.608,
+     "gate": true,
+     "seconds": 2.8
+    }
+   },
+   "r_out": 0.201228181224,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0147_f_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 629.061910412,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 590.158,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 439.6,
+     "T_rim_C": 577.599,
+     "gate": true,
+     "seconds": 2.7
+    },
+    "hx05": {
+     "T_hub_C": 462.214,
+     "T_rim_C": 590.158,
+     "gate": true,
+     "seconds": 2.1
+    },
+    "rimhi": {
+     "T_hub_C": 440.052,
+     "T_rim_C": 581.692,
+     "gate": true,
+     "seconds": 2.8
+    }
+   },
+   "r_out": 0.188022399101,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0024_f_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 613.182117489,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 577.476,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 442.563,
+     "T_rim_C": 565.35,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "hx05": {
+     "T_hub_C": 467.203,
+     "T_rim_C": 577.476,
+     "gate": true,
+     "seconds": 2.1
+    },
+    "rimhi": {
+     "T_hub_C": 443.134,
+     "T_rim_C": 569.176,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.173189664743,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0012_f_s3",
+   "x_rot": 0.0
+  },
+  {
+   "T_blade_C": 587.805685806,
+   "T_cool_C": 410.37,
+   "T_rim_max_C": 556.592,
+   "cat": "blisk_uncooled",
+   "cooled": false,
+   "flow": "продувка 0.5% G поровну на две грани (d2)",
+   "gate": true,
+   "inserted": false,
+   "members": {
+    "central": {
+     "T_hub_C": 439.404,
+     "T_rim_C": 546.003,
+     "gate": true,
+     "seconds": 2.4
+    },
+    "hx05": {
+     "T_hub_C": 460.898,
+     "T_rim_C": 556.592,
+     "gate": true,
+     "seconds": 2.1
+    },
+    "rimhi": {
+     "T_hub_C": 439.864,
+     "T_rim_C": 549.27,
+     "gate": true,
+     "seconds": 2.5
+    }
+   },
+   "r_out": 0.177088104809,
+   "stage": 3,
+   "tag": "blisk_uncooled_g0963_f_s3",
+   "x_rot": 0.0
+  }
+ ],
+ "rule": {
+  "blisk_cooled": {
+   "T_blade_range_C": [
+    572.303329575,
+    881.826621379
+   ],
+   "T_cool_C": [
+    410.37
+   ],
+   "c0": 42.268976871,
+   "c1": 0.641109667797,
+   "conservatism_K": {
+    "max": 38.9288480901,
+    "median": 7.75282892038,
+    "min": 0.0
+   },
+   "conservatism_dT_min_K": [
+    0.0,
+    117.859934086
+   ],
+   "conservatism_theta_max_K": [
+    0.0,
+    96.336767698
+   ],
+   "dT_max_K": 133.707263661,
+   "dT_min_K": 15.847329575,
+   "holdout": {
+    "max_hotter_K": 0.766955121941,
+    "n": 36,
+    "n_hotter_than_rule": 3
+   },
+   "n": 36,
+   "theta_max": 0.9021367027,
+   "theta_median": 0.758716848596,
+   "theta_min": 0.649856568459
+  },
+  "blisk_uncooled": {
+   "T_blade_range_C": [
+    493.707657596,
+    927.962572298
+   ],
+   "T_cool_C": [
+    410.37
+   ],
+   "c0": 30.4775752948,
+   "c1": 0.728182564137,
+   "conservatism_K": {
+    "max": 13.4611479544,
+    "median": 7.12160399478,
+    "min": 0.0
+   },
+   "conservatism_dT_min_K": [
+    0.0,
+    119.099673013
+   ],
+   "conservatism_theta_max_K": [
+    0.0,
+    109.600663963
+   ],
+   "dT_max_K": 120.952330609,
+   "dT_min_K": 1.852657596,
+   "holdout": {
+    "max_hotter_K": 4.11526468962,
+    "n": 36,
+    "n_hotter_than_rule": 3
+   },
+   "n": 36,
+   "theta_max": 0.977769262427,
+   "theta_median": 0.811603851245,
+   "theta_min": 0.763130859591
+  },
+  "inserted_cooled": {
+   "T_blade_range_C": [
+    617.227864575,
+    889.960216506
+   ],
+   "T_cool_C": [
+    410.37
+   ],
+   "c0": 99.7341742152,
+   "c1": 0.231701611001,
+   "conservatism_K": {
+    "max": 36.8724746855,
+    "median": 13.6257662361,
+    "min": 0.0
+   },
+   "conservatism_dT_min_K": [
+    0.0,
+    172.721529444
+   ],
+   "conservatism_theta_max_K": [
+    0.0,
+    80.2172864774
+   ],
+   "dT_max_K": 268.734216506,
+   "dT_min_K": 96.012687062,
+   "holdout": {
+    "max_hotter_K": 5.41284561613,
+    "n": 35,
+    "n_hotter_than_rule": 3
+   },
+   "n": 35,
+   "theta_max": 0.598741165622,
+   "theta_median": 0.489215654872,
+   "theta_min": 0.419360006943
+  },
+  "inserted_uncooled": {
+   "T_blade_range_C": [
+    496.63717438,
+    920.9181617
+   ],
+   "T_cool_C": [
+    410.37
+   ],
+   "c0": 92.2373108834,
+   "c1": 0.319813890259,
+   "conservatism_K": {
+    "max": 31.5782058972,
+    "median": 13.5748246111,
+    "min": 0.0
+   },
+   "conservatism_dT_min_K": [
+    0.0,
+    267.24198732
+   ],
+   "conservatism_theta_max_K": [
+    0.0,
+    240.564701575
+   ],
+   "dT_max_K": 272.6661617,
+   "dT_min_K": 5.42417438,
+   "holdout": {
+    "max_hotter_K": 8.00578069266,
+    "n": 36,
+    "n_hotter_than_rule": 4
+   },
+   "n": 36,
+   "theta_max": 0.937123541846,
+   "theta_median": 0.588964684758,
+   "theta_min": 0.465934495206
+  }
+ },
+ "rule_rebuilt": {
+  "code_hash_now": "d49ac69d2dd2be34db1791e9875c109f59b4fc7539d8d4670c9cea75112fd055",
+  "command": "turb_v2_ccx.py rim-rule --rows-from turb_v2_rim_rule_run1.json --write",
+  "from_file": "turb_v2_rim_rule_run1.json",
+  "note": "правило пересобрано из строк теплового расчёта прежнего прогона (build_rim_rule)"
+ },
+ "seconds": 544.0,
+ "status": "оценка; правило отбора, не вердикт (вердикт — CalculiX диска каждой элиты)",
+ "th_mesh": [
+  80,
+  12
+ ],
+ "title": "Правило обода диска турбины v2 для отбора (DISK_RIM dt4): тепловой расчёт дисков самой турбины v2",
+ "workers": 4
+}

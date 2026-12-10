@@ -1,0 +1,1 @@
+{"chain": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r10", "calib": "v3", "stages": "tdac", "np": 2, "t0": 1796879967, "deadline": 1796890707, "stage_a": {"case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r10", "deadline": 1796890707, "exit_code": 30, "t_end": 1796880311}, "stage_b": {"case": "", "exit_code": null, "t_end": null, "skipped": null}, "dry_run": false}

@@ -1,0 +1,153 @@
+{
+  "id": "GG1-012659d80533",
+  "sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+  "turbine_model": "ko",
+  "frozen_capacity_K": [
+    0.001176478456198075,
+    0.0025814693638927574
+  ],
+  "calibrated_eta_anchor": [
+    0.8752042623823438,
+    0.896240568683127
+  ],
+  "raw_fixed_annulus_eta_anchor": [
+    0.8755071542194944,
+    0.911471843000119
+  ],
+  "nominal_rpm_GG_PT": [
+    17050.744903800824,
+    14950.000000000002
+  ],
+  "downstream_target_kPa": 103.3515,
+  "fixed_state": {
+    "stages": {
+      "GG1": {
+        "input_raw_kPa": 732.5558807543016,
+        "output_raw_kPa": 310.91400183347736,
+        "output_calibrated_kPa": 310.821798496845,
+        "Dm_mm": 470.4433253261242,
+        "H2_mm": 47.87089545654683,
+        "H3_mm": 62.224077282222524,
+        "constant_radial_tip_clearance_mm": 0.5326491398039567,
+        "nominal_flow_kg_s": 21.420587223318606,
+        "flow_at_frozen_exit_triangle_kg_s": 21.426941506139844,
+        "exit_mass_mismatch_pct": 0.02966437266631594,
+        "work_kJ_kg": 265.150841191806,
+        "design_Cx_m_s": 262.584,
+        "Cx_to_match_mass_m_s": 262.49060904900915,
+        "exit_relative_flow_angle_change_deg": 0.009160800657401975
+      },
+      "PT1": {
+        "input_raw_kPa": 307.80486181514254,
+        "output_raw_kPa": 188.91905861032538,
+        "output_calibrated_kPa": 187.09610182891336,
+        "Dm_mm": 468.45846928533524,
+        "H2_mm": 74.38842097936237,
+        "H3_mm": 93.87502694064372,
+        "constant_radial_tip_clearance_mm": 0.5614635079780814,
+        "nominal_flow_kg_s": 22.682169759609366,
+        "flow_at_frozen_exit_triangle_kg_s": 22.903171772886168,
+        "exit_mass_mismatch_pct": 0.9743424708439807,
+        "work_kJ_kg": 132.26769958333017,
+        "design_Cx_m_s": 272.60477999999995,
+        "Cx_to_match_mass_m_s": 269.306953105622,
+        "exit_relative_flow_angle_change_deg": 0.33330129067786185
+      },
+      "PT2": {
+        "input_raw_kPa": 188.91905861032538,
+        "output_raw_kPa": 108.90683123024363,
+        "output_calibrated_kPa": 106.96880249999982,
+        "Dm_mm": 468.45846928533524,
+        "H2_mm": 112.99836536647501,
+        "H3_mm": 146.78733197171087,
+        "constant_radial_tip_clearance_mm": 0.6140567421607351,
+        "nominal_flow_kg_s": 22.682169759609366,
+        "flow_at_frozen_exit_triangle_kg_s": 23.09311851878975,
+        "exit_mass_mismatch_pct": 1.8117700534636239,
+        "work_kJ_kg": 132.26769958333017,
+        "design_Cx_m_s": 272.60477999999995,
+        "Cx_to_match_mass_m_s": 266.345448069263,
+        "exit_relative_flow_angle_change_deg": 0.6350590576296246
+      }
+    },
+    "turbine_exit_target_kPa": 106.9688025,
+    "turbine_exit_raw_kPa": 108.90683123024363,
+    "turbine_exit_mismatch_pct": 1.8117700534636016
+  },
+  "local_section_match": {
+    "calibrated_design": {
+      "T41_C": 1054.2,
+      "gg_rpm": 17050.744756750744,
+      "pt_rpm": 14950.000000000002,
+      "P_el_MW": 5.6698414988962815,
+      "air_kg_s": 22.93786489690145,
+      "fuel_kg_s": 0.3193488240219302,
+      "eff_el_pct": 35.48747455870893,
+      "PT_exit_kPa": 106.9688025,
+      "downstream_kPa": 103.3515,
+      "capacity_err_gg": 1.0236256287043943e-13,
+      "capacity_err_pt": 6.639133687258436e-14,
+      "compressor_stall": "",
+      "T41_class_headroom_K": 45.799999999999955,
+      "exhaust_C": 352.08987742845954,
+      "exhaust_kg_s": 22.911549003349744,
+      "steam_capacity_t_h": 6.521484474901668,
+      "station_fuel_saving_8_USD_y": 123907.41967217175,
+      "station_fuel_saving_12_USD_y": -250804.33843522996
+    },
+    "raw_fixed_T41": {
+      "T41_C": 1054.2,
+      "gg_rpm": 17058.867298349513,
+      "pt_rpm": 14950.000000000002,
+      "P_el_MW": 5.763817093785934,
+      "air_kg_s": 22.956156862412797,
+      "fuel_kg_s": 0.3208276481832989,
+      "eff_el_pct": 35.90937944331097,
+      "PT_exit_kPa": 106.9688025,
+      "downstream_kPa": 103.3515,
+      "capacity_err_gg": 1.021405182655144e-14,
+      "capacity_err_pt": -1.2434497875801753e-14,
+      "compressor_stall": "",
+      "T41_class_headroom_K": 45.799999999999955,
+      "exhaust_C": 350.70242181947845,
+      "exhaust_kg_s": 22.931038019418985
+    },
+    "raw_fixed_power": {
+      "T41_C": 1049.0225506216138,
+      "gg_rpm": 16993.977305287455,
+      "pt_rpm": 14950.000000000002,
+      "P_el_MW": 5.669841240001672,
+      "air_kg_s": 22.815016408903066,
+      "fuel_kg_s": 0.31646796474341166,
+      "eff_el_pct": 35.8105211677324,
+      "PT_exit_kPa": 106.9688025,
+      "downstream_kPa": 103.3515,
+      "capacity_err_gg": 1.7963408538435033e-13,
+      "capacity_err_pt": 1.780797731498751e-13,
+      "compressor_stall": "",
+      "T41_class_headroom_K": 50.977449378386154,
+      "exhaust_C": 348.5440667967101,
+      "exhaust_kg_s": 22.78767678768921,
+      "steam_capacity_t_h": 6.331568113376701,
+      "station_fuel_saving_8_USD_y": 124796.04362834891,
+      "station_fuel_saving_12_USD_y": -249915.7144790528
+    },
+    "raw_fixed_speeds": {
+      "T41_C": 1053.5506332373325,
+      "gg_rpm": 17050.744903800824,
+      "pt_rpm": 14950.000000000002,
+      "P_el_MW": 5.752008465778675,
+      "air_kg_s": 22.93849114048591,
+      "fuel_kg_s": 0.320279840971826,
+      "eff_el_pct": 35.897103687435944,
+      "PT_exit_kPa": 106.9688025,
+      "downstream_kPa": 103.3515,
+      "capacity_err_gg": 4.758415883543421e-13,
+      "capacity_err_pt": -1.8027801473863292e-12,
+      "compressor_stall": "",
+      "T41_class_headroom_K": 46.44936676266752,
+      "exhaust_C": 350.43155564593997,
+      "exhaust_kg_s": 22.91309221514559
+    }
+  }
+}

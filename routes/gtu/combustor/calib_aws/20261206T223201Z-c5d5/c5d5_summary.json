@@ -1,0 +1,467 @@
+{
+ "run_id": "20261206T223201Z-c5d5",
+ "schema": "c5d5_summary/1",
+ "generated_by": "сводка по логам reactingFoam в runs/<run_id> (агрегаты, без копий логов)",
+ "collapse_rule": "первая итерация после 5 стартовых, где есть bounding k/epsilon, или p initial residual первого корректора > 0.1, или |ΔTmax| > 10 K",
+ "variants": [
+  {
+   "id": "P1",
+   "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05",
+   "turb": "kEpsilon",
+   "chem": "tdac",
+   "np": 12,
+   "iter_first_hot": 5001,
+   "iter_last": 5137,
+   "n_hot": 137,
+   "s_per_iter_mean_last100": 11.158,
+   "collapse_iter": 5136,
+   "fatal_iter": 5137,
+   "fatal_rank": 4,
+   "fatal_signature_lines": [
+    "[4] --> FOAM FATAL ERROR: (openfoam-2512)",
+    "[4] Integration steps greater than maximum 10000",
+    "xStart = 0, xEnd = 9.292574519e-05, x = 8.936852819e-05, dxDid = 3.036983836e-09",
+    "y ="
+   ],
+   "status": {
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05",
+    "phase": "hot",
+    "exit_code": 30,
+    "wall_s": 1747,
+    "phases_s": {
+     "args": 0,
+     "template": 0,
+     "dicts": 0,
+     "v3setup": 0,
+     "mesh": 1,
+     "init": 0,
+     "decompose": 0,
+     "hot": 1746
+    }
+   },
+   "pre_collapse": [
+    {
+     "iter": 5131,
+     "p0": 0.01997784942,
+     "Tmax": 2044.734748,
+     "flow_min": 7.175437638e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5132,
+     "p0": 0.02157720624,
+     "Tmax": 2044.976123,
+     "flow_min": 7.172090164e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5133,
+     "p0": 0.05260248257,
+     "Tmax": 2041.949519,
+     "flow_min": 7.176541026e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5134,
+     "p0": 0.09633738503,
+     "Tmax": 2038.593417,
+     "flow_min": 7.161661665e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5135,
+     "p0": 0.05437152469,
+     "Tmax": 2038.124401,
+     "flow_min": 7.155123132e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5136,
+     "p0": 0.9765144026,
+     "Tmax": 3000.0,
+     "flow_min": 2.052813763e-08,
+     "bounding_k": [
+      -7050.224,
+      28067.33181
+     ],
+     "bounding_eps": [
+      -2762444.602,
+      11755482.1
+     ]
+    },
+    {
+     "iter": 5137,
+     "p0": null,
+     "Tmax": null,
+     "flow_min": null,
+     "bounding_k": null,
+     "bounding_eps": null
+    }
+   ],
+   "tdac_5130_5137": {
+    "rank_fatal": {
+     "size_isat": {
+      "5130": 101,
+      "5131": 101,
+      "5132": 101,
+      "5133": 101,
+      "5134": 101,
+      "5135": 101,
+      "5136": 101
+     },
+     "add_isat": {
+      "5130": 0,
+      "5131": 0,
+      "5132": 0,
+      "5133": 0,
+      "5134": 0,
+      "5135": 0,
+      "5136": 0
+     },
+     "found_isat": {
+      "5130": 2133,
+      "5131": 2133,
+      "5132": 2133,
+      "5133": 2132,
+      "5134": 2132,
+      "5135": 2127,
+      "5136": 2130
+     }
+    },
+    "all_ranks_size_isat_5136": {
+     "0": 848,
+     "1": 251,
+     "10": 110,
+     "11": 75,
+     "2": 171,
+     "3": 96,
+     "4": 101,
+     "5": 85,
+     "6": 90,
+     "7": 90,
+     "8": 63,
+     "9": 114
+    },
+    "all_ranks_add_isat_sum_5130_5136": {
+     "0": 32,
+     "1": 2,
+     "10": 25,
+     "11": 1,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 9,
+     "6": 0,
+     "7": 5,
+     "8": 0,
+     "9": 21
+    },
+    "note": "found_isat — retrieve за шаг; ячеек на ранг ≈ 25600/12 = 2133"
+   },
+   "fatal_y_vector": {
+    "n": 38.0,
+    "T_K": 2268.015952,
+    "p_Pa": 109230.7297
+   },
+   "continuity_5133_5135": {
+    "5133": [
+     "sum local = 8.1876539e-07, global = 3.155000065e-07, cumulative = 0.0003438589735",
+     "sum local = 1.188644981e-07, global = 3.357599776e-08, cumulative = 0.0003438925495",
+     "sum local = 2.101950607e-10, global = 5.822726353e-11, cumulative = 0.0003438926077"
+    ],
+    "5134": [
+     "sum local = 2.001910535e-06, global = 4.383058909e-09, cumulative = 0.0003438969908",
+     "sum local = 1.60978042e-07, global = -3.543257664e-08, cumulative = 0.0003438615582",
+     "sum local = 3.395052432e-10, global = 5.985501504e-11, cumulative = 0.0003438616181"
+    ],
+    "5135": [
+     "sum local = 1.125276042e-06, global = 2.127708837e-07, cumulative = 0.000344074389",
+     "sum local = 1.040736685e-07, global = -2.688949999e-08, cumulative = 0.0003440474995",
+     "sum local = 1.864880125e-10, global = 2.651239039e-11, cumulative = 0.000344047526"
+    ]
+   },
+   "cores_busy_total": 64
+  },
+  {
+   "id": "P2",
+   "case": "SandiaD3_LS_C1_1.52_m3g_tdac_EDC05",
+   "turb": "LaunderSharmaKE",
+   "chem": "tdac",
+   "np": 12,
+   "iter_first_hot": 5001,
+   "iter_last": 5114,
+   "n_hot": 114,
+   "s_per_iter_mean_last100": 11.717,
+   "collapse_iter": 5108,
+   "fatal_iter": 5114,
+   "fatal_rank": 3,
+   "fatal_signature_lines": [
+    "[3] --> FOAM FATAL ERROR: (openfoam-2512)",
+    "[3] Integration steps greater than maximum 10000",
+    "xStart = 0, xEnd = 6.337350607e-05, x = 2.012321907e-06, dxDid = 1.3707428e-10",
+    "y ="
+   ],
+   "status": {
+    "case": "SandiaD3_LS_C1_1.52_m3g_tdac_EDC05",
+    "phase": "hot",
+    "exit_code": 30,
+    "wall_s": 1460,
+    "phases_s": {
+     "args": 0,
+     "template": 0,
+     "dicts": 0,
+     "v3setup": 0,
+     "mesh": 1,
+     "init": 0,
+     "decompose": 0,
+     "hot": 1459
+    }
+   },
+   "pre_collapse": [
+    {
+     "iter": 5103,
+     "p0": 0.04442227507,
+     "Tmax": 2048.613226,
+     "flow_min": 7.158513069e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5104,
+     "p0": 0.04891387796,
+     "Tmax": 2049.102757,
+     "flow_min": 7.156223476e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5105,
+     "p0": 0.05162443012,
+     "Tmax": 2048.745104,
+     "flow_min": 7.1541961e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5106,
+     "p0": 0.04875495311,
+     "Tmax": 2049.219464,
+     "flow_min": 7.152571324e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5107,
+     "p0": 0.04320939282,
+     "Tmax": 2048.910087,
+     "flow_min": 7.15153269e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5108,
+     "p0": 0.1407726378,
+     "Tmax": 2065.18027,
+     "flow_min": 7.153588909e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    },
+    {
+     "iter": 5109,
+     "p0": 0.1547738013,
+     "Tmax": 2064.517674,
+     "flow_min": 7.15412369e-07,
+     "bounding_k": null,
+     "bounding_eps": null
+    }
+   ],
+   "cores_busy_total": 64
+  },
+  {
+   "id": "P3",
+   "case": "SandiaD3_RKE_C1_na_m3g_tdac_EDC05",
+   "turb": "realizableKE",
+   "chem": "tdac",
+   "np": 12,
+   "iter_first_hot": 5001,
+   "iter_last": 5087,
+   "n_hot": 87,
+   "s_per_iter_mean_last100": 13.551,
+   "collapse_iter": 5086,
+   "fatal_iter": 5087,
+   "fatal_rank": 3,
+   "fatal_signature_lines": [
+    "[3] --> FOAM FATAL ERROR: (openfoam-2512)",
+    "[3] Integration steps greater than maximum 10000",
+    "xStart = 0, xEnd = 8.489145023e-05, x = 3.398397157e-06, dxDid = 2.376222684e-10",
+    "y ="
+   ],
+   "status": {
+    "case": "SandiaD3_RKE_C1_na_m3g_tdac_EDC05",
+    "phase": "hot",
+    "exit_code": 30,
+    "wall_s": 1244,
+    "phases_s": {
+     "args": 0,
+     "template": 0,
+     "dicts": 0,
+     "v3setup": 0,
+     "mesh": 1,
+     "init": 0,
+     "decompose": 0,
+     "hot": 1243
+    }
+   },
+   "cores_busy_total": 64
+  },
+  {
+   "id": "P4",
+   "case": "SandiaD3_kEP_C1_1.52_m3g_tdac_EDC05",
+   "turb": "kEpsilonPope",
+   "chem": "tdac",
+   "np": 12,
+   "iter_first_hot": null,
+   "iter_last": null,
+   "n_hot": 0,
+   "s_per_iter_mean_last100": null,
+   "collapse_iter": null,
+   "fatal_iter": null,
+   "fatal_rank": 3,
+   "fatal_signature_lines": [
+    "[3] --> FOAM FATAL IO ERROR: (openfoam-[4]",
+    "[4]",
+    "[4] --> FOAM FATAL IO ERROR: (openfoam-2512)[5]",
+    "[5]",
+    "[5] --> FOAM FATAL IO ERROR: (openfoam-2512)"
+   ],
+   "status": {
+    "case": "SandiaD3_kEP_C1_1.52_m3g_tdac_EDC05",
+    "phase": "hot",
+    "exit_code": 30,
+    "wall_s": 3,
+    "phases_s": {
+     "args": 0,
+     "template": 0,
+     "dicts": 0,
+     "v3setup": 0,
+     "mesh": 1,
+     "init": 0,
+     "decompose": 0,
+     "hot": 2
+    }
+   },
+   "cores_busy_total": 64
+  },
+  {
+   "id": "P5",
+   "case": "SandiaD3_kE_C1_1.52_m3g_tight_EDC05",
+   "turb": "kEpsilon",
+   "chem": "tight",
+   "np": 16,
+   "iter_first_hot": 5001,
+   "iter_last": 5016,
+   "n_hot": 16,
+   "s_per_iter_mean_last100": 187.161,
+   "collapse_iter": null,
+   "fatal_iter": null,
+   "fatal_rank": null,
+   "fatal_signature_lines": [],
+   "status": {
+    "case": "SandiaD3_kE_C1_1.52_m3g_tight_EDC05",
+    "phase": "done",
+    "exit_code": 0,
+    "wall_s": 3099,
+    "phases_s": {
+     "args": 0,
+     "template": 0,
+     "dicts": 0,
+     "v3setup": 0,
+     "mesh": 1,
+     "init": 0,
+     "decompose": 0,
+     "hot": 3097,
+     "reconstruct": 0,
+     "record": 1,
+     "sample": 0,
+     "done": 0
+    }
+   },
+   "cores_busy_total": 64
+  }
+ ],
+ "source": [
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/log.reactingFoam.gz",
+   "sha256": "2833cc430e644a4dd9eacde89e14a3f073fa50c2276d5d476861881bcd1b8ad8"
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor0/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor1/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor10/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor11/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor2/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor3/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor4/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor5/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor6/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor7/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor8/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tdac_EDC05/processor9/TDAC/*.out",
+   "sha256": null
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_LS_C1_1.52_m3g_tdac_EDC05/log.reactingFoam.gz",
+   "sha256": "ebac068d4e8514e66cecb4486c8a25f5c6f15ee8253a8a6ed2fcffcf6ce2cffd"
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_RKE_C1_na_m3g_tdac_EDC05/log.reactingFoam.gz",
+   "sha256": "9a77783041488c6f8a4b34979e717e569750df78562c6a3ab70e930573b538f6"
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kEP_C1_1.52_m3g_tdac_EDC05/log.reactingFoam.gz",
+   "sha256": "842031878667984d724c212023ebb5ea07a7bf1e329297651565230a36e0347d"
+  },
+  {
+   "file": "routes/gtu/platform/aws/runs/20261206T223201Z-c5d5/calib-sandiaD-v3-probe/SandiaD3_kE_C1_1.52_m3g_tight_EDC05/log.reactingFoam.gz",
+   "sha256": "e87e5685a4135db8c5d47caa6ec2d8acb3feb5d1bc30e520a888daaaca529bc3"
+  }
+ ]
+}

@@ -1,0 +1,228 @@
+{
+ "id": "GG1-012659d80533",
+ "genome_sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+ "inputs_sha256": {
+  "market/gg_match_margin.json": "982d88c306f554f2860dab25f4a18ca81351bad419897013c1bf53c4877a0b15",
+  "market/gg_strength.py": "24e97eed3794f2d0f2df2d16bba6bb28a30b134082d42d785ab4d7c2166cc972",
+  "market/gg_match.py": "ace39864fb9d349a8e9fddc45cb94475235248d13c9e9cd7b48dc5ac2aca043d",
+  "fea_mass/geom3d.py": "092671787205b49d61c35f3e0aaf12aa646ab0becee7c8e550d69ac33ee9d5d8",
+  "fea_mass/parts3d.py": "ba63bd9ad9f50fed7c78bef1f7c58218caee4a47dda2f9d4f914649cc8ff047d",
+  "funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
+  "funnel/meanline_l1.py": "41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1",
+  "platform/fea/materials.json": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76"
+ },
+ "form": "calibrated",
+ "geometry_source": "continuity",
+ "station": "PT1",
+ "gmsh": "4.15.2",
+ "brep_sha256": "e91362a5988a51e6badad695d221fdf19a12c17ebfaac0e36060118001b3c057",
+ "assessed": {
+  "rpm": 14950.000000000002,
+  "vanes": 40,
+  "blades": 60,
+  "gas_kg_s": 22.682169759609366,
+  "gas_fraction": 0.2554734900067605,
+  "inlet_K": 1078.2627446164392,
+  "inlet_total_Pa": 307713.5805118745,
+  "shaft_interface": "стяжка до цапфы",
+  "stage": {
+   "stage": 1,
+   "psi": 0.9836304857081082,
+   "phi": 0.7434,
+   "reaction": 0.5081847571459459,
+   "alpha2_deg": 52.919046966282956,
+   "beta2_deg": -1.261437366291202,
+   "beta3_deg": 53.37288742139228,
+   "M1": 0.4301751628917721,
+   "M2": 0.7318074757451952,
+   "Mw3": 0.7604562258437277,
+   "Mw2": 0.44134501597776143,
+   "H2": 0.07438842097936237,
+   "H3": 0.09387502694064372,
+   "Dm": 0.46845846928533524,
+   "Dtip": 0.5614635079780813,
+   "htr": 0.6687049563464174,
+   "AN2": 30878303.224083245,
+   "zeta_N": 0.04832499570672379,
+   "zeta_R": 0.0503168512426638,
+   "Y_N": 0.059966614954454704,
+   "Y_R": 0.06355279239709365,
+   "fMa_N": 1.0,
+   "fMa_R": 1.0,
+   "AR_N": 1.681290223780622,
+   "AR_R": 2.898117523960043,
+   "bx_N": 0.04424484239971927,
+   "bx_R": 0.02887968798507846,
+   "chord_R": 0.034982620088763704,
+   "Re_R": 243625.0906639334,
+   "k_cl": 0.0005614635079780814,
+   "d_eta_tc": 0.010471865623682887,
+   "eta_tt": 0.91798619055253,
+   "M2_hub": 0.8314494051757073,
+   "reaction_hub": 0.26929352040477006,
+   "Mw3_tip": 0.861698810422942,
+   "T_rel_in": 1023.9308420993237,
+   "T01": 1078.2627446164392,
+   "T03": 967.0836911257097
+  },
+  "material": "K418",
+  "rpm_overspeed": 17940.0,
+  "density_kg_m3": 8000.0,
+  "temperature_C": 750.7808420993238,
+  "geometry": {
+   "hub_m": 0.18729172117234577,
+   "tip_m": 0.2811667481129895,
+   "exposed_root_m": 0.19078998318122214,
+   "platform_thickness_m": 0.0034982620088763704,
+   "sections": [
+    {
+     "r": 0.18729172117234577,
+     "beta_in": 30.076765320916873,
+     "beta_out": 47.086245461356,
+     "c_ax": 0.02887968798507846,
+     "t_max_c": 0.2
+    },
+    {
+     "r": 0.23422923464266762,
+     "beta_in": -1.261437366291209,
+     "beta_out": 53.372887421392285,
+     "c_ax": 0.02887968798507846,
+     "t_max_c": 0.14
+    },
+    {
+     "r": 0.2811667481129895,
+     "beta_in": -27.133553790334663,
+     "beta_out": 58.230148573143246,
+     "c_ax": 0.02887968798507846,
+     "t_max_c": 0.08
+    }
+   ],
+   "airfoil_te_c": 0.03
+  },
+  "gas_power_W": 3000118.4156621075,
+  "gas_torque_Nm": 1916.3224443357185,
+  "gas_torque_per_blade_Nm": 31.93870740559531,
+  "pt_stage_count": 2,
+  "euler_delta_Cu_m_s": 360.6972991091632,
+  "euler_torque_Nm": 1916.3224443357187,
+  "centrifugal": {
+   "cad": [
+    {
+     "panels_u": 128,
+     "cap_flux_closure_fraction": 3.5259490178632204e-05,
+     "area_m2": 0.0001457937612035112,
+     "volume_m3": 1.1377482440241044e-05,
+     "first_moment_m4": 2.65769159001443e-06,
+     "outer_mass_kg": 0.09101985952192836,
+     "centrifugal_N": 52111.57392923334,
+     "normal_MPa": 357.4334971473272,
+     "overspeed_120_normal_MPa": 514.7042358921512
+    },
+    {
+     "panels_u": 256,
+     "cap_flux_closure_fraction": -4.1182804232412255e-06,
+     "area_m2": 0.00014579246446907583,
+     "volume_m3": 1.137689455696127e-05,
+     "first_moment_m4": 2.6575526109611783e-06,
+     "outer_mass_kg": 0.09101515645569015,
+     "centrifugal_N": 52108.8488511109,
+     "normal_MPa": 357.4179848106193,
+     "overspeed_120_normal_MPa": 514.6818981272918
+    },
+    {
+     "panels_u": 512,
+     "cap_flux_closure_fraction": -5.293449459773717e-06,
+     "area_m2": 0.00014579315125327395,
+     "volume_m3": 1.1376909780292007e-05,
+     "first_moment_m4": 2.657555690835885e-06,
+     "outer_mass_kg": 0.09101527824233606,
+     "centrifugal_N": 52108.909240781046,
+     "normal_MPa": 357.4167153452682,
+     "overspeed_120_normal_MPa": 514.6800700971861
+    }
+   ],
+   "tetra": [
+    {
+     "target_mesh_m": 0.002,
+     "tets": 8386,
+     "area_m2": 0.00014425011257562827,
+     "volume_m3": 1.1231276361970397e-05,
+     "first_moment_m4": 2.623122112126845e-06,
+     "outer_mass_kg": 0.08985021089576317,
+     "centrifugal_N": 51433.741366041126,
+     "normal_MPa": 356.55945390735934,
+     "overspeed_120_normal_MPa": 513.4456136265975
+    },
+    {
+     "target_mesh_m": 0.001,
+     "tets": 57968,
+     "area_m2": 0.00014538612803431452,
+     "volume_m3": 1.1342050944824291e-05,
+     "first_moment_m4": 2.6493072355662554e-06,
+     "outer_mass_kg": 0.09073640755859433,
+     "centrifugal_N": 51947.17490403548,
+     "normal_MPa": 357.3048928834168,
+     "overspeed_120_normal_MPa": 514.5190457521203
+    },
+    {
+     "target_mesh_m": 0.0007,
+     "tets": 159665,
+     "area_m2": 0.00014555210783043855,
+     "volume_m3": 1.1360017147801055e-05,
+     "first_moment_m4": 2.65357601809607e-06,
+     "outer_mass_kg": 0.09088013718240845,
+     "centrifugal_N": 52030.87648070677,
+     "normal_MPa": 357.4725042204152,
+     "overspeed_120_normal_MPa": 514.7604060773979
+    }
+   ],
+   "rejected_default_occ": {
+    "area_m2": 0.00014421655264536563,
+    "volume_m3": 8.596857042319096e-06,
+    "first_moment_m4": 2.0405465840827113e-06,
+    "outer_mass_kg": 0.06877485633855276,
+    "centrifugal_N": 40010.69746843479,
+    "normal_MPa": 277.43484873628006,
+    "overspeed_120_normal_MPa": 399.5061821802433
+   }
+  }
+ },
+ "limits": {
+  "temperature_C": 750.7808420993238,
+  "UTS_proxy_MPa": 622.1607375862434,
+  "yield_proxy_MPa": 565.5260530302397,
+  "rupture_50000h_MPa": 283.3593132440153,
+  "process": {
+   "turbine": "СТ",
+   "stage": 1,
+   "cooled": false,
+   "T_metal_C": 750.8,
+   "sigma_MPa": 250.0,
+   "AN2": 31802713.0,
+   "life_h": 131487.8,
+   "extrapolated": false,
+   "mat": "K418",
+   "T_gas_C": 805.1,
+   "life_min_x2_h": 65743.9
+  },
+  "continuity": {
+   "turbine": "СТ",
+   "stage": 1,
+   "cooled": false,
+   "T_metal_C": 750.8,
+   "sigma_MPa": 242.7,
+   "AN2": 30878303.0,
+   "life_h": 164520.6,
+   "extrapolated": false,
+   "mat": "K418",
+   "T_gas_C": 805.1,
+   "life_min_x2_h": 82260.3
+  },
+  "estimated_typical_h": 7840.379324864954,
+  "estimated_min_x2_h": 3920.189662432477,
+  "fit_flags_extrapolated_P": false,
+  "for_25000h_max_metal_C": 717.4236424666263,
+  "for_25000h_temperature_margin_K": -33.357199632697416,
+  "LMP_C": 20.0
+ }
+}

@@ -14,6 +14,9 @@
 
 Система координат: ось z - ось вращения, поток входит вдоль +z; колесо вращается в сторону +theta
 (вектор угловой скорости +z); periodic_2 = поворот periodic_1 на +360/Z вокруг z.
+Размеры из внешнего одномерного расчёта можно задать (D1s, nu, b2, Lz, beta1h, beta1s, beta2b, Z, gap), как и
+полные параметры на входе (T01, p01; по умолчанию стандартные). Двустороннее колесо (double_sided): m - расход
+колеса, одна сторона (1D-увязка, канал, сетка) - на m/2, STEP - обе стороны зеркально на общем диске.
 Запуск: python impeller.py --case core130 --level coarse
 """
 import argparse
@@ -63,7 +66,68 @@ DEFAULTS = dict(
     r_bore=0.35,          # радиус центрального отверстия / r1h (твёрдотельная модель)
     n_st=28,              # сечений лофта лопатки
     n_sheet=44,           # сечений лофта периодической поверхности
+    # заданные размеры из внешнего одномерного расчёта (None - как раньше, из формул узла)
+    double_sided=False,   # двусторонний вход: две зеркальные стороны на общем диске; m - расход колеса,
+                          # одна сторона (1D-увязка, канал, сетка) - на m/2; твёрдое тело - обе стороны
+    D1s=None,             # диаметр периферии входа, м; None - по минимуму относительной скорости
+    b2=None,              # ширина канала на выходе (одной стороны), м; None - формула comp_stage
+    Lz=None,              # осевая длина колеса по втулке, м; None - корреляция Аунгира
+    beta1h=None,          # угол лопатки на входе у втулки, град от осевого; None - треугольник + incidence
+    beta1s=None,          # то же на периферии
+    choke_margin=None,    # запас по запиранию входа: None - углы входа по треугольнику + incidence (как раньше); K - горло
+                          # раскрывается углом атаки i <= 0, пока запирание (наименьшее по сечениям) >= K m (Impeller._size_throat)
 )
+
+# допуск проверки «объём канала до вычитания лопаток = 1/Z тела вращения» (ошибка выбора объёма или сектора - десятки процентов)
+VOL_TOL = 1e-3
+
+# запирание входа (оценка; README «Горло входа и запирание», калибровка - choke_calibration.py -> choke_calibration.json):
+# m_geo сечения - расход при M = 1 во всём геометрическом сечении (Impeller.throat), относительное движение без закрутки на
+# входе (ротальпия, изоэнтропически), газ постановки SU2 (идеальный, γ 1,4, R 287,058); сечения: main - горло входа, split -
+# у входной кромки полулопатки (два подканала); запирание = наименьшее по сечениям (1 - CHOKE_B[сечение]) m_geo (гипотеза min,
+# выбрана по SU2 - choke_calibration.json, hypotheses)
+CHOKE_GAMMA, CHOKE_R = 1.4, 287.058
+CHOKE_MODEL = "min"    # гипотеза калибровки: запирание - наименьшее по сечениям (choke_calibration.HYPOTHESES)
+CHOKE_B = dict(main=0.105,   # горло входа: наибольшее загромождение, при котором горло пропускает запирание SU2 всех 3 колёс
+                             # пробы L3 0199 (SU2 v3.2, c06, сетка bl, зазор 0) - их запирает не горло
+               split=0.194)  # сечение у кромки полулопатки: подгонка по тем же 3 колёсам (разброс запирание SU2 / m_geo 0,4 %)
+CHOKE_TOL = 0.038      # наибольшая ошибка предсказания запирания по колесу вне подгонки (скользящий контроль, 5 колёс SU2)
+CHOKE_K = 1.04         # правило: запирание >= CHOKE_K x расход; K >= 1 + CHOKE_TOL - расход внутри линии SU2 и при худшей ошибке
+CHOKE_INC_MIN = -8.0   # раскрытие горла углом атаки (лопатка минус поток) не дальше -8 град: признак срыва уровня 1 на
+                       # периферии входа (offdesign_l1.TIP_INC_STALL 8 град, угол потока минус лопатки)
+CHOKE_SPLIT_DM = 0.3   # сечение у полулопатки: её сторона от входной кромки на 0,3 длины (ближайшая точка - у кромки)
+CHOKE_GRID = (31, 241)  # сечений по высоте, точек по длине лопатки при поиске сечений (сгущение вдвое - m_geo до 0,06 %)
+
+
+class ImpellerFail(Exception):
+    """отказ построения с машиночитаемой причиной: code - короткий ключ (в JSON и в последней строке stderr CLI)"""
+    kind, rc = "build", 1
+
+    def __init__(self, code, msg):
+        super().__init__(msg)
+        self.code = code
+
+
+class InputsRefused(ImpellerFail, ValueError):
+    """честная невозможность: колесо с такими исходными данными не строится (до Gmsh или по самой геометрии); код возврата CLI 3"""
+    kind, rc = "inputs", 3
+
+
+class BuildFailed(ImpellerFail, RuntimeError):
+    """сбой построения геометрии или сетки (Open CASCADE / Gmsh, внутренняя проверка); код возврата CLI 1"""
+    kind, rc = "build", 1
+
+
+def fail_info(e):
+    """причина отказа для JSON и CLI: code, kind (inputs - честная невозможность, build - сбой построения), rc, type, message.
+    Исключение не из ImpellerFail: ValueError - inputs, остальное (в т. ч. Exception Gmsh) - build"""
+    if isinstance(e, ImpellerFail):
+        code, kind, rc = e.code, e.kind, e.rc
+    elif isinstance(e, ValueError):
+        code, kind, rc = "bad_inputs", "inputs", InputsRefused.rc
+    else:
+        code, kind, rc = ("gmsh_error" if type(e) is Exception else type(e).__name__), "build", BuildFailed.rc
+    return dict(code=code, kind=kind, rc=rc, type=type(e).__name__, message=str(e))
 
 
 # ----------------------------------------------------------------------------- одномерные данные
@@ -106,7 +170,7 @@ def case_inputs(name):
                     source=f"gtu_dropin_results.json, пакет Taurus 60, одно колесо (1Ц), охлаждаемый СА (N): "
                            f"расход {t['G']} кг/с, PR {r['PR']}; D2 и частота - gtu_explore.comp_stage "
                            f"(в JSON: D2 {t['D2']} м, {t['rpm']} об/мин)")
-    raise ValueError(f"неизвестный случай {name!r}; есть: core130, taurus60")
+    raise InputsRefused("unknown_case", f"неизвестный случай {name!r}; есть: core130, taurus60")
 
 
 def _bez(P, t):
@@ -161,18 +225,22 @@ def _seg_dist(pts, poly):
 class Impeller:
     """Параметры, одномерная увязка и описание поверхностей колеса (без Gmsh)."""
 
-    def __init__(self, m, PR, rpm=None, D2=None, case="custom", material="ti", source="задано вручную", **over):
+    def __init__(self, m, PR, rpm=None, D2=None, case="custom", material="ti", source="задано вручную",
+                 T01=None, p01=None, **over):
         unknown = set(over) - set(DEFAULTS)
         if unknown:
-            raise ValueError(f"неизвестные параметры: {sorted(unknown)}")
+            raise InputsRefused("unknown_params", f"неизвестные параметры: {sorted(unknown)}")
         self.p = dict(DEFAULTS)
         self.p.update({k: v for k, v in over.items() if v is not None or k in ("beta2b", "gap")})
         self.case, self.material, self.source = case, material, source
+        self.T01_in, self.p01_in = T01, p01  # полные параметры на входе; None - стандартные (gtu_explore.T0, P0)
         self._check_inputs(m, PR, rpm, D2)
         self.warnings = []
         self._size_1d(m, PR, rpm, D2)
         self._contours()
         self._camber()
+        if self.p["choke_margin"] is not None:
+            self._size_throat(float(self.p["choke_margin"]))
 
     def _check_inputs(self, m, PR, rpm, D2):
         """явный отказ на значениях, при которых построение теряет смысл (иначе - math domain error в comp_stage
@@ -196,15 +264,36 @@ class Impeller:
             bad.append(f"beta2b = {p['beta2b']} (нужно 0 <= beta2b < 70 град)")
         if self.material not in ("ti", "al"):
             bad.append(f"материал {self.material!r} (ti или al)")
+        for k, v in (("T01", self.T01_in), ("p01", self.p01_in), ("D1s", p["D1s"]), ("b2", p["b2"]), ("Lz", p["Lz"])):
+            if v is not None and not v > 0:
+                bad.append(f"{k} = {v} (нужно > 0)")
+        if p["D1s"] is not None and D2 is not None and p["D1s"] >= D2:
+            bad.append(f"D1s = {p['D1s']} не меньше D2 = {D2}")
+        if p["b2"] is not None and p["Lz"] is not None and p["Lz"] <= p["b2"]:
+            bad.append(f"Lz = {p['Lz']} не больше b2 = {p['b2']}")
+        if p["choke_margin"] is not None:
+            if not 1.0 <= p["choke_margin"] < 1.5:
+                bad.append(f"choke_margin = {p['choke_margin']} (нужно 1 <= K < 1,5)")
+            if p["beta1h"] is not None or p["beta1s"] is not None:
+                bad.append("choke_margin вместе с заданными beta1h/beta1s (горло раскрывается углом атаки к углу потока)")
+            if p["incidence"] != 0.0:
+                bad.append(f"choke_margin вместе с incidence = {p['incidence']} (угол атаки подбирает правило)")
+        for k in ("beta1h", "beta1s"):
+            if p[k] is not None and not 0.0 < p[k] < 90.0:
+                bad.append(f"{k} = {p[k]} (нужно 0 < {k} < 90 град)")
         if bad:
-            raise ValueError("недопустимые исходные данные: " + "; ".join(bad))
+            raise InputsRefused("bad_inputs", "недопустимые исходные данные: " + "; ".join(bad))
 
     # ------------------------------------------------------------------ 1D
     def _size_1d(self, m, PR, rpm, D2):
         E = load_explore()
         p = self.p
-        T01, p01 = E.T0, E.P0
-        st = E.comp_stage(T01, p01, PR, m, "ti")
+        T01 = E.T0 if self.T01_in is None else float(self.T01_in)
+        p01 = E.P0 if self.p01_in is None else float(self.p01_in)
+        dbl = bool(p["double_sided"])
+        ms = m / 2 if dbl else m  # расход одной стороны: по нему вход, b2, коэффициент расхода и канал
+        given = [k for k in ("D1s", "b2", "Lz", "beta1h", "beta1s") if p[k] is not None]
+        st = E.comp_stage(T01, p01, PR, m, "ti", dbl)
         src = "comp_stage"
         if D2 is None and rpm is None:
             D2, rpm = st["D2"], st["rpm"]
@@ -224,7 +313,7 @@ class Impeller:
         # плотность и Cm2/U2 на выходе - те же допущения, что в comp_stage
         rho2 = rho01 * PR ** 0.62 / ((T01 + 0.6 * (T2 - T01)) / T01)
         phi2 = 0.28
-        b2 = m / (math.pi * D2 * rho2 * phi2 * U2)
+        b2 = ms / (math.pi * D2 * rho2 * phi2 * U2) if p["b2"] is None else float(p["b2"])
         gap = p["gap"] if p["gap"] is not None else max(0.3e-3, 0.0007 * D2)
 
         # вход: D1s - минимум относительной скорости на периферии при заданном nu (без закрутки)
@@ -245,9 +334,9 @@ class Impeller:
                 g = cp(T1) / (cp(T1) - RA)
                 Cs = math.sqrt(g * RA * T1)
             T1, p1 = stat(Cs)
-            if p1 / (RA * T1) * Cs * A < m:
+            if p1 / (RA * T1) * Cs * A < ms:
                 return None
-            f = lambda C: stat(C)[1] / (RA * stat(C)[0]) * C * A - m
+            f = lambda C: stat(C)[1] / (RA * stat(C)[0]) * C * A - ms
             C = brentq(f, 1e-3, Cs)
             T1, p1 = stat(C)
             return C, T1, p1
@@ -256,12 +345,19 @@ class Impeller:
             fl = flow(r1s)
             return 1e9 if fl is None else math.hypot(fl[0], Om * r1s)
 
-        grid = np.linspace(0.15 * r2, 0.95 * r2, 161)
-        vals = [W1s(x) for x in grid]
-        k = int(np.argmin(vals))
-        res = minimize_scalar(W1s, bounds=(grid[max(k - 1, 0)], grid[min(k + 1, len(grid) - 1)]), method="bounded",
-                              options=dict(xatol=1e-6))
-        r1s = float(res.x)
+        if p["D1s"] is None:
+            grid = np.linspace(0.15 * r2, 0.95 * r2, 161)
+            vals = [W1s(x) for x in grid]
+            k = int(np.argmin(vals))
+            res = minimize_scalar(W1s, bounds=(grid[max(k - 1, 0)], grid[min(k + 1, len(grid) - 1)]), method="bounded",
+                                  options=dict(xatol=1e-6))
+            r1s = float(res.x)
+        else:
+            r1s = 0.5 * float(p["D1s"])
+            if r1s >= r2:
+                raise InputsRefused("bad_inputs", f"D1s = {2 * r1s} не меньше D2 = {D2}")
+            if flow(r1s) is None:
+                raise InputsRefused("inlet_choked", f"заданный вход D1s = {2 * r1s} м (nu = {nu}) запирается при расходе {ms} кг/с")
         C1, T1, p1 = flow(r1s)
         r1h = nu * r1s
         g1 = cp(T1) / (cp(T1) - RA)
@@ -272,8 +368,10 @@ class Impeller:
         if W1 / a1 > 1.3:
             self.warnings.append(f"относительное число Маха на периферии входа {W1 / a1:.2f} > 1,3: "
                                  "трансзвуковой вход, потери и запас по помпажу - проверять расчётом SU2")
-        b1h = math.degrees(math.atan(Om * r1h / C1)) + p["incidence"]
-        b1s = math.degrees(math.atan(Om * r1s / C1)) + p["incidence"]
+        # углы потока на входе по своему треугольнику (без загромождения); заданные углы лопатки - как есть
+        b1h_flow, b1s_flow = math.degrees(math.atan(Om * r1h / C1)), math.degrees(math.atan(Om * r1s / C1))
+        b1h = b1h_flow + p["incidence"] if p["beta1h"] is None else float(p["beta1h"])
+        b1s = b1s_flow + p["incidence"] if p["beta1s"] is None else float(p["beta1s"])
 
         # выход: загиб назад по формуле Визнера. У Визнера коэффициент проскальзывания определён через скорость
         # проскальзывания: sigma = 1 - Cслип/U2 = 1 - sqrt(cos b)/Z^0.7, поэтому при входе без закрутки
@@ -301,14 +399,15 @@ class Impeller:
                                  "проскальзывание занижено, загиб назад - проверять расчётом SU2")
 
         # осевая длина: корреляция Аунгира (по вторичным источникам)
-        phi = m / (rho01 * math.pi * r2 ** 2 * U2)
-        Lz = D2 * (0.014 + 0.023 * D2 / (2 * r1h) + 1.58 * phi)
+        phi = ms / (rho01 * math.pi * r2 ** 2 * U2)
+        Lz = D2 * (0.014 + 0.023 * D2 / (2 * r1h) + 1.58 * phi) if p["Lz"] is None else float(p["Lz"])
         Ls = Lz - b2
         if Ls < 0.5 * (r2 - r1s):
             self.warnings.append("осевая длина покрышки мала, увеличена до 0,5 (r2 - r1s)")
             Ls = 0.5 * (r2 - r1s); Lz = Ls + b2
 
         self.d1 = dict(m=m, PR=PR, rpm=rpm, D2=D2, r2=r2, U2=U2, omega=Om, sizing=src,
+                       double_sided=dbl, m_side=ms, given=given, beta1h_flow=b1h_flow, beta1s_flow=b1s_flow,
                        T01=T01, p01=p01, w=w, T2=T2, psi=psi, eta_comp_stage=st["eta"],
                        comp_stage=dict(D2=st["D2"], rpm=st["rpm"], U2=st["U2"], b2=st["b2"]),
                        phi=phi, phi2=phi2, rho01=rho01, rho2=rho2, b2=b2, gap=gap,
@@ -365,7 +464,7 @@ class Impeller:
         fv = [f(x) for x in grid]
         k = next((i for i in range(len(grid) - 1) if fv[i] * fv[i + 1] <= 0), None)
         if k is None:
-            raise RuntimeError("не удаётся согласовать углы охвата втулки и покрышки на выходе (rake)")
+            raise InputsRefused("wrap_mismatch", "не удаётся согласовать углы охвата втулки и покрышки на выходе (rake)")
         bump = brentq(f, grid[k], grid[k + 1])
         bh, thh = self._theta(self.hub, d["beta1h"], d["beta2b"], bump, mg)
         self.th_h, self.th_s = CubicSpline(mg, thh), CubicSpline(mg, ths)
@@ -381,6 +480,170 @@ class Impeller:
                         L_hub=self.hub.L, L_shroud=self.sh.L)
         if bh.min() < -5.0:
             self.warnings.append(f"угол лопатки у втулки уходит до {bh.min():.1f} град")
+
+    # ------------------------------------------------------------------ горло входа и запирание
+    def _set_incidence(self, inc):
+        """углы лопатки на входе = углы потока своего треугольника + inc (как _size_1d при beta1h/beta1s = None), лопатка заново"""
+        d = self.d1
+        self.p["incidence"] = float(inc)
+        d["beta1h"], d["beta1s"] = d["beta1h_flow"] + inc, d["beta1s_flow"] + inc
+        self._camber()
+
+    def blade_side(self, m, s, m0=0.0, side=1, rot=0.0, dm=1e-5):
+        """точки (N,3) стороны лопатки на доле высоты s - как blade_sections: средняя поверхность + side x половина толщины по
+        нормали середины размаха (side +1 - давление, -1 - разрежение); m0 - начало лопатки (полулопатка - m_split)"""
+        m = np.asarray(m, float)
+        n = len(m)
+        H, S = self.hs(np.concatenate([m - dm, m, m + dm]))
+        Cm, Cc, Cp = (0.5 * (H[k * n:(k + 1) * n] + S[k * n:(k + 1) * n]) for k in range(3))
+        Hc, Sc = H[n:2 * n], S[n:2 * n]
+        nv = np.cross(Cp - Cm, Sc - Hc)
+        nv /= np.linalg.norm(nv, axis=1)[:, None]
+        et = np.stack([-Cc[:, 1], Cc[:, 0], np.zeros(n)], axis=1)
+        nv *= np.sign((nv * et).sum(1))[:, None]
+        p, D2 = self.p, self.d1["D2"]
+        t = (p["t_hub"] + (p["t_tip"] - p["t_hub"]) * s) * D2
+        x = (np.minimum(m, 1.0) - m0) / p["le_len"]
+        g = np.where(x >= 1, 1.0, p["le_ratio"] + (1 - p["le_ratio"]) * (1 - (1 - np.maximum(x, 0.0)) ** 2))
+        y = (1 - np.minimum(m, 1.0)) / p["te_len"]
+        g2 = np.where(y <= 0, p["te_ratio"], np.where(y >= 1, 1.0, p["te_ratio"] + (1 - p["te_ratio"]) * (1 - (1 - y) ** 2)))
+        return _rotz(Hc + s * (Sc - Hc) + side * 0.5 * (t * g * g2)[:, None] * nv, rot)
+
+    def gstar(self, r):
+        """расход на единицу площади при M = 1 в относительном движении на радиусе r: вход без закрутки - ротальпия = h01,
+        T0rel = T01 + U²/(2 cp), p0rel изоэнтропически; газ CHOKE_GAMMA, CHOKE_R (постановка SU2)"""
+        d, g, R = self.d1, CHOKE_GAMMA, CHOKE_R
+        U = d["omega"] * np.asarray(r, float)
+        T0r = d["T01"] + U * U * (g - 1) / (2 * g * R)
+        p0r = d["p01"] * (T0r / d["T01"]) ** (g / (g - 1))
+        return p0r * np.sqrt(g / (R * T0r)) * (2 / (g + 1)) ** ((g + 1) / (2 * (g - 1)))
+
+    @staticmethod
+    def _nearest(A, B):
+        """индексы ближайшей пары точек двух сторон"""
+        dd = ((A[:, None, :] - B[None, :, :]) ** 2).sum(-1)
+        i, j = np.unravel_index(int(np.argmin(dd)), dd.shape)
+        return int(i), int(j)
+
+    def _strips(self, segs):
+        """площадь и расход при M = 1 по полосам между соседними по высоте отрезками сечения (gstar на среднем радиусе полосы)"""
+        area = mg = 0.0
+        for (a0, b0), (a1, b1) in zip(segs, segs[1:]):
+            q = 0.5 * float(np.linalg.norm(np.cross(a1 - b0, b1 - a0)))
+            rm = 0.25 * sum(math.hypot(x[0], x[1]) for x in (a0, b0, a1, b1))
+            area += q
+            mg += q * float(self.gstar(rm))
+        return area, mg
+
+    def throat(self, ns=None, nm=None):
+        """геометрические сечения входа одной стороны колеса: на ns долях высоты - отрезок наименьшего расстояния между сторонами
+        соседних лопаток; площадь - полосы между соседними отрезками, x Z; m_geo_side - расход при M = 1 по всему сечению.
+        main (ключи верхнего уровня) - горло входа: сторона давления лопатки от входной кромки до начала полулопатки (без
+        полулопаток - до половины длины) против стороны разрежения соседней (поворот на 360/Z).
+        split - сечение у входной кромки полулопатки (поворот на 180/Z, blade_sections), два подканала: давление основной против
+        разрежения полулопатки и давление полулопатки против разрежения соседней основной; сторона полулопатки - от её кромки
+        на CHOKE_SPLIT_DM длины, основной - от входной кромки до m_split + CHOKE_SPLIT_DM. Без полулопаток split = None"""
+        ns, nm = ns or CHOKE_GRID[0], nm or CHOKE_GRID[1]
+        p = self.p
+        Z = int(p["Z"])
+        pitch = 2 * math.pi / Z
+        sp, ms = bool(p["splitters"]), float(p["m_split"])
+        m_end = ms if sp else 0.5
+        ma = np.linspace(0.0, m_end, nm)
+        mb = np.linspace(0.0, min(1.0, m_end + 0.3), 2 * nm)
+        mS = np.linspace(ms, min(1.0, ms + CHOKE_SPLIT_DM), nm)
+        mF = np.linspace(0.0, min(1.0, ms + CHOKE_SPLIT_DM), 2 * nm)
+        segs, idx, sub = [], [], ([], [])
+        for s in np.linspace(0.0, 1.0, ns):
+            A = self.blade_side(ma, s, 0.0, +1, 0.0)
+            B = self.blade_side(mb, s, 0.0, -1, pitch)
+            i, j = self._nearest(A, B)
+            segs.append((A[i], B[j]))
+            idx.append((float(ma[i]), float(mb[j])))
+            if sp:
+                Fp, Fs = self.blade_side(mF, s, 0.0, +1, 0.0), self.blade_side(mF, s, 0.0, -1, pitch)
+                Sp, Ss = self.blade_side(mS, s, ms, +1, 0.5 * pitch), self.blade_side(mS, s, ms, -1, 0.5 * pitch)
+                i, j = self._nearest(Fp, Ss)
+                sub[0].append((Fp[i], Ss[j], float(mF[i]), float(mS[j])))
+                i, j = self._nearest(Sp, Fs)
+                sub[1].append((Sp[i], Fs[j], float(mS[i]), float(mF[j])))
+        area, mg = self._strips(segs)
+        o = [float(np.linalg.norm(a - b)) for a, b in segs]
+        out = dict(A_side_m2=Z * area, m_geo_side=Z * mg, o_hub_m=o[0], o_mid_m=o[len(o) // 2], o_tip_m=o[-1],
+                   m_ps_hub=idx[0][0], m_ps_tip=idx[-1][0], m_ss_hub=idx[0][1], m_ss_tip=idx[-1][1], grid=[ns, nm], split=None)
+        if sp:
+            fl = [self._strips([(a, b) for a, b, _, _ in x]) for x in sub]
+            k = ns // 2
+            om = [float(np.linalg.norm(x[k][0] - x[k][1])) for x in sub]
+            msp = [x[j][3 - n] for n, x in enumerate(sub) for j in range(ns)]     # где ближайшая точка на полулопатке
+            mfp = [x[j][2 + n] for n, x in enumerate(sub) for j in range(ns)]     # и на основной лопатке
+            out["split"] = dict(A_side_m2=Z * (fl[0][0] + fl[1][0]), m_geo_side=Z * (fl[0][1] + fl[1][1]),
+                                m_geo_side_sub=[Z * fl[0][1], Z * fl[1][1]], o_mid_m=sum(om), o_mid_sub_m=om,
+                                m_split_end=[min(msp), max(msp)], m_main_end=[min(mfp), max(mfp)], m_main_max=float(mF[-1]),
+                                dm=CHOKE_SPLIT_DM)
+        return out
+
+    def choke(self):
+        """запирание входа (оценка): по сечениям throat (main - горло входа, split - у кромки полулопатки) m_geo (обе стороны
+        двустороннего колеса) и (1 - CHOKE_B[сечение]) m_geo; запирание - наименьшее, limit - его сечение; запас к расходу m,
+        угол атаки (лопатка минус поток) и остаток до признака срыва уровня 1"""
+        d = self.d1
+        th = self.throat()
+        sides = 2 if d["double_sided"] else 1
+        sec = dict(main=dict(m_geo=th["m_geo_side"] * sides, A_side_m2=th["A_side_m2"], o_hub_mm=th["o_hub_m"] * 1e3,
+                             o_mid_mm=th["o_mid_m"] * 1e3, o_tip_mm=th["o_tip_m"] * 1e3, m_le=[th["m_ps_hub"], th["m_ps_tip"]]))
+        if th["split"] is not None:
+            t = th["split"]
+            sec["split"] = dict(m_geo=t["m_geo_side"] * sides, A_side_m2=t["A_side_m2"], o_mid_mm=t["o_mid_m"] * 1e3,
+                                o_mid_sub_mm=[x * 1e3 for x in t["o_mid_sub_m"]], m_split_end=t["m_split_end"],
+                                m_main_end=t["m_main_end"])
+        for k, x in sec.items():
+            x["B"] = CHOKE_B[k]
+            x["m_choke"] = (1.0 - CHOKE_B[k]) * x["m_geo"]
+            x["margin"] = x["m_choke"] / d["m"]
+        lim = min(sec, key=lambda k: sec[k]["m_choke"])
+        m_ch = sec[lim]["m_choke"]
+        inc = float(self.p["incidence"]) if self.p["beta1h"] is None and self.p["beta1s"] is None else None
+        return dict(m_choke=m_ch, margin=m_ch / d["m"], limit=lim, sections=sec, K=CHOKE_K, tol=CHOKE_TOL,
+                    meets_K=bool(m_ch >= CHOKE_K * d["m"]), incidence_deg=inc,
+                    inc_to_l1_stall_deg=(None if inc is None else -CHOKE_INC_MIN + min(inc, 0.0)), grid=th["grid"],
+                    gas=dict(gamma=CHOKE_GAMMA, R=CHOKE_R),
+                    rule=(f"запирание = наименьшее по сечениям входа (1 - B) x расход при M = 1 в геометрическом сечении "
+                          f"(относительное движение, без закрутки на входе): горло входа B {CHOKE_B['main']}, у кромки полулопатки "
+                          f"B {CHOKE_B['split']}; правило уровня 3: запирание >= {CHOKE_K} x расход, раскрытие горла углом атаки "
+                          f"не дальше {CHOKE_INC_MIN:g} град; ошибка предсказания до {CHOKE_TOL * 100:.1f} % (оценка)"))
+
+    def _size_throat(self, K):
+        """правило запаса по запиранию: наименьшее раскрытие горла углом атаки i <= 0 (обе кромки входа - на i от угла потока),
+        при котором запирание (наименьшее по сечениям входа, choke) >= K m; i округляется вниз до 0,01 град и, пока запас < K
+        (поиск сечений по точкам сетки даёт ступеньки m_geo ~1e-4), ещё на 0,01 град; нужно раскрыть дальше CHOKE_INC_MIN -
+        отказ throat_choke (вход колеса мал - пересчёт уровня 1)"""
+        warn0 = list(self.warnings)
+
+        def f(inc):
+            self.warnings = list(warn0)
+            self._set_incidence(inc)
+            return self.choke()["margin"] - K
+
+        if f(0.0) >= 0.0:
+            inc = 0.0
+        else:
+            if f(CHOKE_INC_MIN) < 0.0:
+                ch = self.choke()
+                raise InputsRefused("throat_choke", f"запас по запиранию {K} не набрать раскрытием горла до {CHOKE_INC_MIN:g} град: "
+                                                    f"запирание {ch['m_choke']:.3f} кг/с (сечение {ch['limit']}) при расходе "
+                                                    f"{self.d1['m']:.3f} кг/с - вход колеса мал, пересчёт уровня 1")
+            inc = math.floor(brentq(f, CHOKE_INC_MIN, 0.0, xtol=1e-4) * 100.0) / 100.0
+            while f(inc) < 0.0:
+                if inc - 0.01 < CHOKE_INC_MIN - 1e-9:
+                    raise InputsRefused("throat_choke", f"запас по запиранию {K} не набрать раскрытием горла до "
+                                                        f"{CHOKE_INC_MIN:g} град (ступеньки поиска горла)")
+                inc = round(inc - 0.01, 2)
+        self.warnings = list(warn0)
+        self._set_incidence(inc)
+        if inc < 0.0:
+            self.warnings.append(f"горло раскрыто углом атаки {inc:.2f} град (лопатка минус поток) под запас по запиранию {K}; "
+                                 f"до признака срыва уровня 1 на периферии остаётся {-CHOKE_INC_MIN + inc:.2f} град")
 
     def merid(self, which, m):
         """(z, r, theta) средней линии на втулке/покрышке для доли длины m (m<0 - вход, m>1 - за колесом)"""
@@ -451,7 +714,7 @@ class Impeller:
             sr, sf = -e_root / L, 1 + e_far / L
             tr, tf = self.thickness(min(m, 1.0), sr, m0), self.thickness(min(m, 1.0), sf, m0)
             if tf <= 0 or tr <= 0:
-                raise RuntimeError("отрицательная толщина на продолжении лопатки")
+                raise InputsRefused("blade_thickness", "отрицательная толщина на продолжении лопатки")
             Cr, Cf = H + sr * dv, H + sf * dv
             q = np.array([Cr + 0.5 * tr * nv, Cf + 0.5 * tf * nv, Cf - 0.5 * tf * nv, Cr - 0.5 * tr * nv])
             secs.append(_rotz(q, rot))
@@ -496,9 +759,13 @@ class Impeller:
         return zr + g * N
 
     def summary(self):
+        try:
+            ch = self.choke()
+        except (ValueError, ArithmeticError, IndexError) as e:   # оценка запирания не должна ронять построение
+            ch = dict(error=f"{type(e).__name__}: {e}")
         return dict(case=self.case, source=self.source, material=self.material,
                     params={k: (list(v) if isinstance(v, tuple) else v) for k, v in self.p.items()},
-                    d1=self.d1, area=self.area, geometry=self.geo,
+                    d1=self.d1, area=self.area, geometry=self.geo, choke=ch,
                     contours=dict(hub_bezier_zr=self.Ph.tolist(), shroud_bezier_zr=self.Ps.tolist(),
                                   z_in=self.z_in, r_out=self.r_out),
                     warnings=list(self.warnings))
@@ -581,7 +848,7 @@ def _blade_solids(occ, imp, rot=0.0):
     out, _ = occ.intersect([(3, b) for b in blades], [(3, env)])
     vols = [t for dd, t in out if dd == 3]
     if len(vols) != len(blades):
-        raise RuntimeError(f"обрезка лопаток дала {len(vols)} тел вместо {len(blades)}")
+        raise BuildFailed("blade_trim", f"обрезка лопаток дала {len(vols)} тел вместо {len(blades)}")
     return vols
 
 
@@ -609,15 +876,37 @@ def _init(gmsh, threads, verbose):
     gmsh.logger.start()
 
 
+def _hub_seam(imp):
+    """угол шва тела вращения втулки: середина наибольшего промежутка (по модулю шага 360/Z) между кромками лопаток у втулки -
+    входной основной (theta = 0), выходной основной, входной и выходной полулопатки. Шов на theta = 0 (через корень входной
+    кромки лопатки 0) ронял запись STEP сплавленного тела в OCC 7.8.1 (SIGSEGV в gmsh.write; уровень 2 l2_v31: r48_j2860_c4,
+    r10_j757_c2, r19_j3459_c2, r40_j1414_c2); постоянная четверть шага у части колёс входа ложится в торец полулопатки.
+    Тело вращения то же - меняется только разбиение грани втулки"""
+    p = imp.p
+    pitch = 2 * math.pi / p["Z"]
+    th1 = float(imp.th_h(1.0))
+    e = [0.0, th1] + ([0.5 * pitch + float(imp.th_h(p["m_split"])), 0.5 * pitch + th1] if p["splitters"] else [])
+    e = sorted(x % pitch for x in e)
+    g, a = max(((e[(i + 1) % len(e)] - e[i]) % pitch or pitch, e[i]) for i in range(len(e)))
+    return (a + 0.5 * g) % pitch
+
+
 def build_solid(imp, path, threads=4, verbose=False):
-    """твёрдотельная модель колеса: втулка с задним диском + Z основных лопаток + Z полулопаток -> STEP"""
+    """твёрдотельная модель колеса: втулка с задним диском + Z основных лопаток + Z полулопаток -> STEP.
+    Двустороннее колесо (double_sided): та же сторона, отражённая зеркально относительно средней плоскости
+    общего диска; лопатки сторон - напротив друг друга (принято). Общий диск толщиной
+    max(t_back D2; 2 * 1,5 * 0,25 b2) - корни лопаток обеих сторон (0,25 b2) в него входят и не встречаются."""
     gmsh = _gmsh()
     _init(gmsh, threads, verbose)
     try:
         occ = gmsh.model.occ
         gmsh.model.add("impeller")
         d, p = imp.d1, imp.p
-        t_back = max(p["t_back"] * d["D2"], 1.5 * 0.25 * d["b2"])
+        dbl = bool(p["double_sided"])
+        if dbl:  # t_back - от плоскости втулки на выходе до средней плоскости общего диска (половина его толщины)
+            t_back = 0.5 * max(p["t_back"] * d["D2"], 2 * 1.5 * 0.25 * d["b2"])
+        else:
+            t_back = max(p["t_back"] * d["D2"], 1.5 * 0.25 * d["b2"])
         z_n, z_bk, r_b = -0.3 * d["r1h"], d["Lz"] + t_back, p["r_bore"] * d["r1h"]
         P0, P1 = _merid_pt(occ, z_n, r_b), _merid_pt(occ, z_n, d["r1h"])
         hb = _bezier_curve(occ, imp.Ph)
@@ -626,7 +915,8 @@ def build_solid(imp, path, threads=4, verbose=False):
         pa, pb = bb[0][1], bb[1][1]
         P4, P5 = _merid_pt(occ, z_bk, d["r2"]), _merid_pt(occ, z_bk, r_b)
         cs = [occ.addLine(P0, P1), occ.addLine(P1, pa), hb, occ.addLine(pb, P4), occ.addLine(P4, P5), occ.addLine(P5, P0)]
-        hub = _revolve_face(occ, cs, 0.0, 2 * math.pi)
+        th_seam = _hub_seam(imp)
+        hub = _revolve_face(occ, cs, th_seam, 2 * math.pi)
         base = _blade_solids(occ, imp)
         # объём по частям: втулка + Z (лопатки - их часть внутри втулки). getMass сплавленного тела
         # ненадёжен (грань втулки с 2Z вырезами интегрируется с ошибкой ~0,5 %), по частям - сверено
@@ -638,7 +928,7 @@ def build_solid(imp, path, threads=4, verbose=False):
         occ.synchronize()
         V_ov = sum(occ.getMass(3, t) for dd, t in ov if dd == 3)
         occ.remove(ov, recursive=True)
-        V = V_hub + p["Z"] * (V_bl - V_ov)
+        V = (V_hub + p["Z"] * (V_bl - V_ov)) * (2 if dbl else 1)
         tools = [(3, b) for b in base]
         for k in range(1, p["Z"]):
             cp = occ.copy([(3, b) for b in base])
@@ -646,14 +936,22 @@ def build_solid(imp, path, threads=4, verbose=False):
             tools += cp
         out, _ = occ.fuse([(3, hub)], tools)
         vols = [t for dd, t in out if dd == 3]
+        if dbl and len(vols) == 1:
+            # вторая сторона - зеркало готовой стороны относительно z = z_bk (средняя плоскость общего диска);
+            # два тела сплавляются быстрее, чем 2 + 4Z тел сразу
+            mir = occ.copy([(3, vols[0])])
+            occ.mirror(mir, 0, 0, 1, -z_bk)
+            out, _ = occ.fuse([(3, vols[0])], mir)
+            vols = [t for dd, t in out if dd == 3]
         _keep_only(gmsh, vols)
         if len(vols) != 1:
-            raise RuntimeError(f"твёрдое тело колеса: {len(vols)} тел вместо 1")
+            raise BuildFailed("solid_fuse", f"твёрдое тело колеса: {len(vols)} тел вместо 1")
         bbox = gmsh.model.getBoundingBox(3, vols[0])
         gmsh.write(path)
         return dict(step=path, volume_m3=V, mass_kg=dict(ti_6al_4v=V * 4430.0, al_2618=V * 2760.0),
                     volume_parts_m3=dict(hub=V_hub, blade_pair=V_bl, blade_pair_inside_hub=V_ov),
-                    bbox_occ=list(bbox), t_back=t_back, r_bore=r_b, z_nose=z_n,
+                    sides=2 if dbl else 1, z_mid_plane=z_bk if dbl else None,
+                    bbox_occ=list(bbox), t_back=t_back, r_bore=r_b, z_nose=z_n, hub_seam_deg=math.degrees(th_seam),
                     n_faces=len(gmsh.model.getEntities(2)))
     finally:
         gmsh.logger.stop()
@@ -736,7 +1034,7 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
         th = np.unwrap(np.arctan2(P1[:, 1], P1[:, 0]))
         lo, hi = th.min() - 0.3, th.max() + pitch + 0.3
         if hi - lo >= 2 * math.pi - 0.05:
-            raise RuntimeError("канал охватывает больше полного оборота; уменьшите L_in")
+            raise InputsRefused("passage_over_full_turn", "канал охватывает больше полного оборота; уменьшите L_in")
         A = _merid_pt(occ, imp.z_in, d["r1h"])
         hb = _bezier_curve(occ, imp.Ph)
         sb = _bezier_curve(occ, imp.Ps, reverse=True)
@@ -764,21 +1062,36 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
             if bf & m1 and bf & m2:
                 both.append(v)
         if len(vols) != 3 or len(both) != 1:
-            raise RuntimeError(f"периодические поверхности не делят сектор на 3 объёма с одним средним "
+            raise BuildFailed("passage_split", f"периодические поверхности не делят сектор на 3 объёма с одним средним "
                                f"({len(vols)} объёмов, касаются обеих: {len(both)})")
         mid = both[0]
         # объём между поверхностью и её копией, повёрнутой на 360/Z, - ровно 1/Z тела вращения:
-        # V_mid = V_body * pitch / (hi - lo). Ловит неверно выбранный объём или сектор (ошибка - десятки %);
-        # допуск 1e-3 - точность getMass OCC на таких телах (на прогонах 14.11.2026 до 2e-4)
-        V_mid_rel = occ.getMass(3, mid) / (V_body * pitch / (hi - lo)) - 1.0
-        if abs(V_mid_rel) > 1e-3:
-            raise RuntimeError(f"объём канала не равен 1/Z тела вращения (отклонение {V_mid_rel:.2e})")
+        # V_mid = V_body * pitch / (hi - lo). Ловит неверно выбранный объём или сектор (ошибка - десятки %), допуск VOL_TOL.
+        # Первый замер - getMass OCC. По обрезанным B-сплайновым граням среднего объёма он ошибается до 2,4e-3 (99 колёс уровня 2
+        # l2_v31: медиана 3e-5, у 10 больше 2e-4; r39_j3455_c2 -2,36e-3 и r12_j3133_c2 +1,48e-3 - ложный отказ, хотя сумма getMass
+        # трёх объёмов фрагмента расходится с телом на ту же величину). Поэтому за допуском объём меряется независимо - сеткой
+        # второго порядка (у всех 99 колёс отклонение по ней не больше 1,2e-6); отказ - если и она за допуском
+        V_mid_exp = V_body * pitch / (hi - lo)
+        V_mid_rel = occ.getMass(3, mid) / V_mid_exp - 1.0
+        V_mid_rel2, log_chk = None, (0, 0)
+        if abs(V_mid_rel) > VOL_TOL:
+            _keep_only(gmsh, [mid])  # два других объёма фрагмента дальше не нужны (их убирает и _keep_only после вычитания)
+            n_log = len(gmsh.logger.get())
+            try:
+                V_mid_rel2 = _volume_mesh2(gmsh, mid, d["b2"] / 3) / V_mid_exp - 1.0
+            except Exception as e:  # noqa: BLE001 - сетка не построилась: отказ с обоими замерами
+                raise BuildFailed("passage_volume", f"объём канала по getMass OCC отклоняется от 1/Z тела вращения на "
+                                                    f"{V_mid_rel:.2e}, сетка второго порядка для проверки не построилась: {e}")
+            log_chk = (n_log, len(gmsh.logger.get()))  # сообщения сетки проверки - не о сетке канала
+            if abs(V_mid_rel2) > VOL_TOL:
+                raise BuildFailed("passage_volume", f"объём канала не равен 1/Z тела вращения: отклонение {V_mid_rel2:.2e} по "
+                                                    f"сетке второго порядка, {V_mid_rel:.2e} по getMass OCC")
         # 3) вычесть лопатки
         blades = _blade_solids(occ, imp)
         out, _ = occ.cut([(3, mid)], [(3, b) for b in blades])
         pv = [t for dd, t in out if dd == 3]
         if len(pv) != 1:
-            raise RuntimeError(f"после вычитания лопаток {len(pv)} объёмов вместо 1")
+            raise BuildFailed("blade_cut", f"после вычитания лопаток {len(pv)} объёмов вместо 1")
         vol = pv[0]
         V_fluid = occ.getMass(3, vol)
         _keep_only(gmsh, [vol] + [])
@@ -792,9 +1105,9 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
         _keep_only(gmsh, [vol])
         empty = [k for k in MARKERS if not groups[k]]
         if empty:
-            raise RuntimeError(f"нет граней для маркеров {empty}")
+            raise BuildFailed("markers", f"нет граней для маркеров {empty}")
         if len(groups["periodic_1"]) != len(groups["periodic_2"]):
-            raise RuntimeError("число периодических граней не совпадает")
+            raise BuildFailed("periodic_faces", "число периодических граней не совпадает")
         t_geo = time.time() - t0
         if path_step:
             gmsh.write(path_step)
@@ -848,7 +1161,7 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
         q = _quality(gmsh)
         t_mesh = time.time() - t1m
         if q["minSICN"] <= 0:
-            raise RuntimeError(f"вырожденные ячейки: minSICN = {q['minSICN']}")
+            raise BuildFailed("degenerate_cells", f"вырожденные ячейки: minSICN = {q['minSICN']}")
         # 5) физические группы и запись
         gmsh.model.addPhysicalGroup(3, [vol], name="fluid")
         for k in MARKERS:
@@ -860,9 +1173,12 @@ def build_passage(imp, level, path_su2, path_step=None, path_msh=None, threads=4
                      faces={k: groups[k] for k in MARKERS}, tip_faces=special["tip"], le_faces=special["le"],
                      te_faces=special["te"], quality=q, periodic_snap=snap,
                      volume_fluid_occ_m3=V_fluid, passage_volume_vs_body_over_Z=V_mid_rel,
+                     passage_volume_vs_body_over_Z_mesh2=V_mid_rel2,
                      t_geometry_s=round(t_geo, 1), t_mesh_s=round(t_mesh, 1),
                      phi1_rad=phi1, phi2_rad=phi2, sector_lo_hi_rad=[lo, hi],
-                     gmsh_warnings=[w for w in gmsh.logger.get() if "Warning" in w][:50])
+                     gmsh_warnings=[w for i, w in enumerate(gmsh.logger.get())
+                                    if "Warning" in w and not log_chk[0] <= i < log_chk[1]][:50],
+                     volume_check_mesh2_warnings=[w for w in gmsh.logger.get()[log_chk[0]:log_chk[1]] if "Warning" in w][:20])
         return stats
     finally:
         gmsh.logger.stop()
@@ -898,6 +1214,28 @@ def _snap_periodic(gmsh, slaves):
     return dict(n_nodes=len(moved), max_shift_m=dmax)
 
 
+def _volume_mesh2(gmsh, vol, h):
+    """объём тела по тетраэдрической сетке второго порядка (сумма |det J| w по точкам Гаусса 4-го порядка) - без интегрирования
+    OCC по граням. Сетка удаляется, изменённые параметры Gmsh возвращаются"""
+    keys = ("Mesh.MeshSizeMax", "Mesh.MeshSizeMin", "Mesh.MeshSizeFromCurvature", "Mesh.Algorithm3D", "Mesh.ElementOrder")
+    old = {k: gmsh.option.getNumber(k) for k in keys}
+    try:
+        for k, v in zip(keys[:4], (h, 0.2 * h, 12, 10)):
+            gmsh.option.setNumber(k, v)
+        gmsh.model.mesh.generate(3)
+        gmsh.model.mesh.setOrder(2)
+        V = 0.0
+        for et in gmsh.model.mesh.getElements(3, vol)[0]:
+            loc, w = gmsh.model.mesh.getIntegrationPoints(et, "Gauss4")
+            det = np.asarray(gmsh.model.mesh.getJacobians(et, loc, vol)[1]).reshape(-1, len(w))
+            V += float((np.abs(det) * np.asarray(w)).sum())
+        return V
+    finally:
+        gmsh.model.mesh.clear()
+        for k, v in old.items():
+            gmsh.option.setNumber(k, v)
+
+
 def _quality(gmsh):
     typ, tags, _ = gmsh.model.mesh.getElements(3)
     allt = np.concatenate([np.asarray(t) for t in tags]) if tags else np.zeros(0)
@@ -912,49 +1250,66 @@ def _quality(gmsh):
 
 # ----------------------------------------------------------------------------- верхний уровень
 def build(case="core130", level="coarse", out_dir=None, m=None, PR=None, rpm=None, D2=None,
-          step=True, mesh=True, msh=False, threads=4, verbose=False, **over):
-    if case == "custom":
-        if m is None or PR is None:
-            raise ValueError("для --case custom нужны --m и --pr")
-        inp = dict(case="custom", m=m, PR=PR, rpm=rpm, D2=D2, material=over.pop("material", "ti"), source="задано вручную")
-    else:
-        inp = case_inputs(case)
-        for k, v in (("m", m), ("PR", PR), ("rpm", rpm), ("D2", D2)):
-            if v is not None:
-                inp[k] = v; inp["source"] += f"; {k} переопределён: {v}"
-    imp = Impeller(**inp, **over)
+          step=True, mesh=True, msh=False, threads=4, verbose=False, T01=None, p01=None, **over):
     out_dir = out_dir or os.path.join(HERE, "out", f"{case}_{level}")
     os.makedirs(out_dir, exist_ok=True)
-    res = imp.summary()
-    res["software"] = dict(python=sys.version.split()[0], numpy=np.__version__)
-    try:
-        g = _gmsh(); res["software"]["gmsh"] = g.__version__
-    except Exception as e:  # noqa
-        res["software"]["gmsh"] = f"не импортируется: {e}"
-    res["files"] = {}
-    t0 = time.time()
-    if step:
-        f = os.path.join(out_dir, f"impeller_{case}.step")
-        res["solid"] = build_solid(imp, f, threads, verbose)
-        res["files"]["impeller_step"] = f
-    if mesh:
-        su2 = os.path.join(out_dir, f"passage_{case}_{level}.su2")
-        stp = os.path.join(out_dir, f"passage_{case}.step")
-        mshf = os.path.join(out_dir, f"passage_{case}_{level}.msh") if msh else None
-        res["mesh"] = build_passage(imp, level, su2, stp, mshf, threads, verbose)
-        res["files"].update(passage_su2=su2, passage_step=stp)
-        if mshf:
-            res["files"]["passage_msh"] = mshf
-        res["su2"] = dict(markers=list(MARKERS), volume="fluid",
-                          periodic=dict(master="periodic_1", slave="periodic_2", axis=[0, 0, 1], center=[0, 0, 0],
-                                        angle_deg=360.0 / imp.p["Z"],
-                                        note="periodic_2 = поворот periodic_1 на +360/Z вокруг +z"),
-                          rotation_rate_rad_s=[0.0, 0.0, imp.d1["omega"]])
-    res["t_total_s"] = round(time.time() - t0, 1)
     jf = os.path.join(out_dir, f"impeller_{case}_{level}.json")
-    with open(jf, "w", encoding="utf-8") as fh:
-        json.dump(res, fh, ensure_ascii=False, indent=1, default=float)
-    res["files"]["json"] = jf
+    res, t_start = dict(case=case, level=level), time.time()
+    try:
+        if case == "custom":
+            if m is None or PR is None:
+                raise InputsRefused("missing_inputs", "для --case custom нужны --m и --pr")
+            inp = dict(case="custom", m=m, PR=PR, rpm=rpm, D2=D2, material=over.pop("material", "ti"),
+                       source=over.pop("source", "задано вручную"))
+        else:
+            inp = case_inputs(case)
+            for k, v in (("m", m), ("PR", PR), ("rpm", rpm), ("D2", D2)):
+                if v is not None:
+                    inp[k] = v; inp["source"] += f"; {k} переопределён: {v}"
+        for k, v in (("T01", T01), ("p01", p01)):
+            if v is not None:
+                inp[k] = v
+                if case != "custom":
+                    inp["source"] += f"; {k} переопределён: {v}"
+        imp = Impeller(**inp, **over)
+        res = imp.summary()
+        res["software"] = dict(python=sys.version.split()[0], numpy=np.__version__)
+        try:
+            g = _gmsh(); res["software"]["gmsh"] = g.__version__
+        except Exception as e:  # noqa
+            res["software"]["gmsh"] = f"не импортируется: {e}"
+        res["files"] = {}
+        t0 = time.time()
+        if step:
+            f = os.path.join(out_dir, f"impeller_{case}.step")
+            res["solid"] = build_solid(imp, f, threads, verbose)
+            res["files"]["impeller_step"] = f
+        if mesh:
+            su2 = os.path.join(out_dir, f"passage_{case}_{level}.su2")
+            stp = os.path.join(out_dir, f"passage_{case}.step")
+            mshf = os.path.join(out_dir, f"passage_{case}_{level}.msh") if msh else None
+            res["mesh"] = build_passage(imp, level, su2, stp, mshf, threads, verbose)
+            res["files"].update(passage_su2=su2, passage_step=stp)
+            if mshf:
+                res["files"]["passage_msh"] = mshf
+            res["su2"] = dict(markers=list(MARKERS), volume="fluid",
+                              periodic=dict(master="periodic_1", slave="periodic_2", axis=[0, 0, 1], center=[0, 0, 0],
+                                            angle_deg=360.0 / imp.p["Z"],
+                                            note="periodic_2 = поворот periodic_1 на +360/Z вокруг +z"),
+                              rotation_rate_rad_s=[0.0, 0.0, imp.d1["omega"]],
+                              inlet_total=dict(p01_Pa=imp.d1["p01"], T01_K=imp.d1["T01"]),
+                              mass_flow_passage_kg_s=imp.d1["m_side"] / imp.p["Z"])
+        res["t_total_s"] = round(time.time() - t0, 1)
+        with open(jf, "w", encoding="utf-8") as fh:
+            json.dump(res, fh, ensure_ascii=False, indent=1, default=float)
+        res["files"]["json"] = jf
+    except Exception as e:
+        # отказ - тоже в JSON (с тем, что успело построиться): причина с машиночитаемым кодом, а не только код возврата
+        res["error"] = fail_info(e)
+        res["t_total_s"] = round(time.time() - t_start, 1)
+        with open(jf, "w", encoding="utf-8") as fh:
+            json.dump(res, fh, ensure_ascii=False, indent=1, default=float)
+        raise
     return res
 
 
@@ -1001,6 +1356,18 @@ def main(argv=None):
     ap.add_argument("--beta2b", type=float, help="загиб назад, град от радиали")
     ap.add_argument("--gap", type=float, help="радиальный зазор, м")
     ap.add_argument("--incidence", type=float)
+    ap.add_argument("--choke-margin", type=float, help="запас по запиранию входа K: горло раскрывается углом атаки <= 0")
+    ap.add_argument("--t01", type=float, help="полная температура на входе, К (по умолчанию стандартная)")
+    ap.add_argument("--p01", type=float, help="полное давление на входе, Па (по умолчанию стандартное)")
+    ap.add_argument("--double-sided", action="store_true",
+                    help="двусторонний вход: --m - расход колеса, канал и сетка - одной стороны на m/2")
+    ap.add_argument("--d1s", type=float, help="диаметр периферии входа, м")
+    ap.add_argument("--nu", type=float, help="D1h/D1s на входе")
+    ap.add_argument("--b2", type=float, help="ширина канала на выходе (одной стороны), м")
+    ap.add_argument("--lz", type=float, help="осевая длина колеса по втулке, м")
+    ap.add_argument("--beta1h", type=float, help="угол лопатки на входе у втулки, град от осевого")
+    ap.add_argument("--beta1s", type=float, help="угол лопатки на входе на периферии, град от осевого")
+    ap.add_argument("--r-bore", type=float, help="радиус центрального отверстия / r1h (0 - без отверстия)")
     ap.add_argument("--no-step", action="store_true")
     ap.add_argument("--no-mesh", action="store_true")
     ap.add_argument("--msh", action="store_true", help="также записать .msh")
@@ -1008,7 +1375,8 @@ def main(argv=None):
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--record", action="store_true", help="дописать краткий итог в impeller_results.json")
     a = ap.parse_args(argv)
-    over = dict(Z=a.z, m_split=a.m_split, incidence=a.incidence)
+    over = dict(Z=a.z, m_split=a.m_split, incidence=a.incidence, D1s=a.d1s, nu=a.nu, b2=a.b2, Lz=a.lz,
+                beta1h=a.beta1h, beta1s=a.beta1s, r_bore=a.r_bore, choke_margin=a.choke_margin)
     over = {k: v for k, v in over.items() if v is not None}
     if a.beta2b is not None:
         over["beta2b"] = a.beta2b
@@ -1016,9 +1384,13 @@ def main(argv=None):
         over["gap"] = a.gap
     if a.no_splitters:
         over["splitters"] = False
+    if a.double_sided:
+        over["double_sided"] = True
     res = build(a.case, a.level, a.out, a.m, a.pr, a.rpm, a.d2, step=not a.no_step, mesh=not a.no_mesh,
-                msh=a.msh, threads=a.threads, verbose=a.verbose, **over)
+                msh=a.msh, threads=a.threads, verbose=a.verbose, T01=a.t01, p01=a.p01, **over)
     d = res["d1"]
+    if d["double_sided"]:
+        print(f"[{res['case']}] двусторонний вход: сторона на {d['m_side']:.3f} кг/с")
     print(f"[{res['case']}] m={d['m']:.2f} кг/с PR={d['PR']:.2f} n={d['rpm']:.0f} об/мин D2={d['D2']:.4f} м "
           f"U2={d['U2']:.0f} м/с b2={d['b2'] * 1e3:.1f} мм D1s/D2={d['D1s_D2']:.3f} M1s,отн={d['M1s_rel']:.2f} "
           f"beta2b={d['beta2b']:.1f} Lz={d['Lz'] * 1e3:.0f} мм зазор={d['gap'] * 1e3:.2f} мм")
@@ -1041,5 +1413,21 @@ def main(argv=None):
     return res
 
 
+def cli(argv=None):
+    """запуск из командной строки. Отказ - трассировка и последней строкой stderr «ОТКАЗ <code> [<kind>]: <текст>» (тот же
+    error - в JSON результата); код возврата: 3 - честная невозможность по исходным данным (InputsRefused, ValueError),
+    1 - сбой построения (BuildFailed, Gmsh), 2 - ошибка ключей (argparse). Сигнал (SIGSEGV ядра OCC) не перехватить"""
+    try:
+        main(argv)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        f = fail_info(e)
+        msg = " | ".join(x.strip() for x in f["message"].splitlines() if x.strip())
+        print(f"ОТКАЗ {f['code']} [{f['kind']}]: {msg}", file=sys.stderr, flush=True)
+        return f["rc"]
+    return 0
+
+
 if __name__ == "__main__":
-    main()
+    sys.exit(cli())

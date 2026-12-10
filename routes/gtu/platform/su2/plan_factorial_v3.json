@@ -1,0 +1,1672 @@
+{
+ "_comment": "План стратегии SU2 v3 (factorial_su2.py читает его на машине; version 3). Сгенерировано make_jobs_su2_v3.py; правки — в нём и в factorial_su2.FACTORS_V3. c01–c18 — L18, pred — предсказанное, v2c40 — контроль v2, s1_* — шаг 1 (постановка Jones).",
+ "version": 3,
+ "fixed": {
+  "mesh": "bl",
+  "set": {
+   "FLOW_SCHEME": "ROE",
+   "ENTROPY_FIX": "0.001",
+   "LIN_PREC": "LU_SGS",
+   "LIN_ITER": "10",
+   "TU": "0.05",
+   "MUT_RATIO": "100",
+   "INIT_MACH": "0.05",
+   "CFL_ADAPT": "YES",
+   "SPANWISE_KIND": "EQUISPACED"
+  },
+  "extra": [
+   "CFL_REDUCTION_TURB= 0.5",
+   "OUTLIER_MITIGATION_PARAM= (999999, 5, 2, 5)"
+  ],
+  "title": "сетка bl 10 мкм x 1,2 x 15 (coarse, без зазора); Roe ENTROPY_FIX 0,001; FGMRES + LU_SGS 10; CFL_REDUCTION_TURB 0,5; вход турбулентности: у SST Tu 5 % и μt/μ 100, у SA ν̃ = 3ν (FREESTREAM_NU_FACTOR по умолчанию, μt/μ ≈ 0,21) — Tu и μt/μ SA не читает; Giles STATIC_PRESSURE_1D на выходе; старт M 0,05; турбулентность с первой итерации; адаптация CFL без флип-флопа (OUTLIER_MITIGATION_PARAM= (999999, 5, 2, 5), как у многозонного Jones)"
+ },
+ "factors": [
+  {
+   "key": "turb",
+   "title": "турбулентность",
+   "levels": [
+    {
+     "id": "sst",
+     "title": "SST (V2003m); вход: Tu 5 %, μt/μ 100",
+     "turb": "SST"
+    },
+    {
+     "id": "sa",
+     "title": "Спаларт — Аллмарас (SA_OPTIONS NONE); вход: ν̃ = 3ν (FREESTREAM_NU_FACTOR по умолчанию), μt/μ ≈ 0,21 — F1 смешивает модель и уровень входной турбулентности (D24)",
+     "turb": "SA"
+    }
+   ]
+  },
+  {
+   "key": "limiter",
+   "title": "второй порядок и ограничитель",
+   "levels": [
+    {
+     "id": "venkat",
+     "title": "MUSCL + VENKATAKRISHNAN 0,01 (как c09 v2 и эталон Jones по ограничителю)",
+     "set": {
+      "LIMITER": "VENKATAKRISHNAN",
+      "VENKAT": "0.01"
+     },
+     "muscl": true
+    },
+    {
+     "id": "nomuscl",
+     "title": "MUSCL_FLOW= NO — первый порядок, как эталон Jones (Jones_restart.cfg:118)",
+     "set": {
+      "LIMITER": "VENKATAKRISHNAN",
+      "VENKAT": "0.01"
+     },
+     "muscl": false
+    },
+    {
+     "id": "wang",
+     "title": "MUSCL + VENKATAKRISHNAN_WANG 0,05",
+     "set": {
+      "LIMITER": "VENKATAKRISHNAN_WANG",
+      "VENKAT": "0.05"
+     },
+     "muscl": true
+    }
+   ]
+  },
+  {
+   "key": "ramp",
+   "title": "разгон",
+   "levels": [
+    {
+     "id": "ref",
+     "title": "опыт R: частота 0 -> 1 за 250 итераций, давление к 0,75 оценки за 500 (как c09 v2)"
+    },
+    {
+     "id": "ladder",
+     "title": "лестница частоты 0,30–0,55–0,75–0,90–1,00 при лёгком выходе (0,60), затем база"
+    },
+    {
+     "id": "slow_n2",
+     "title": "медленно по линии дросселя: 5 подшагов по 200 итераций, частота 0 -> 1 за 1000, давление каждого подшага p ∝ n² (sweep_ramp.n2_ramp_steps), затем 300 итераций на номинале"
+    }
+   ]
+  },
+  {
+   "key": "relax",
+   "title": "релаксация Giles (среднее)",
+   "levels": [
+    {
+     "id": "r03",
+     "title": "заданная 0,3 с полосой по умолчанию GILES_EXTRA_RELAXFACTOR (0,1; 0,1): на выходе полоса 0,1·z_max (CEulerSolver.cpp:6464) шире половины высоты сечений (core130: 0,0126 м против 0,0117 м), все сечения в полосе — релаксация 0,10–0,26 (10 сечений), до 0,29 (5 и 20), а не 0,3 (D20)",
+     "set": {
+      "RELAX_IN": "0.3",
+      "RELAX_OUT": "0.3",
+      "GILES_EXTRA": "0.1, 0.1"
+     }
+    },
+    {
+     "id": "u03",
+     "title": "равномерная 0,3: GILES_EXTRA_RELAXFACTOR (0,3; 0,1) — в полосе тоже 0,3; Фурье-релаксация в полосе 0 (CEulerSolver.cpp:6472, 6476), у нас она 0 и вне полосы (MARKER_GILES)",
+     "set": {
+      "RELAX_IN": "0.3",
+      "RELAX_OUT": "0.3",
+      "GILES_EXTRA": "0.3, 0.1"
+     }
+    },
+    {
+     "id": "u01",
+     "title": "равномерная 0,1: RELAX_IN = RELAX_OUT = 0,1 при умолчании (0,1; 0,1)",
+     "set": {
+      "RELAX_IN": "0.1",
+      "RELAX_OUT": "0.1",
+      "GILES_EXTRA": "0.1, 0.1"
+     }
+    }
+   ]
+  },
+  {
+   "key": "cfl",
+   "title": "CFL",
+   "levels": [
+    {
+     "id": "ref",
+     "title": "как эталон Jones: CFL 5, адаптация (0,1; 1,2; 5; 30) — CFL от 5 до 30: нижний предел равен стартовому, ниже 5 не опускается (CSolver.cpp:2089); растёт только при невязке линейного решателя < max(0,001; 1e-4) (5-й параметр — умолчание, CSolver.cpp:1956, 1972)",
+     "set": {
+      "CFL": "5.0",
+      "CFL_ADAPT_PARAM": "0.1, 1.2, 5.0, 30.0"
+     }
+    },
+    {
+     "id": "ref5",
+     "title": "как ref, 5-й параметр 0,1: CFL от 5 до 30, растёт при невязке линейного решателя < 0,1",
+     "set": {
+      "CFL": "5.0",
+      "CFL_ADAPT_PARAM": "0.1, 1.2, 5.0, 30.0, 0.1"
+     }
+    },
+    {
+     "id": "cons",
+     "title": "консервативный: CFL 1, адаптация (0,5; 1,05; 0,5; 5; 0,1) — CFL от 0,5 до 5",
+     "set": {
+      "CFL": "1.0",
+      "CFL_ADAPT_PARAM": "0.5, 1.05, 0.5, 5.0, 0.1"
+     }
+    }
+   ]
+  },
+  {
+   "key": "nspan",
+   "title": "сечения по высоте (Giles, TURBO_PERF; SPANWISE_KIND EQUISPACED)",
+   "levels": [
+    {
+     "id": "n10",
+     "title": "10 сечений (шаблон, как c09 v2)",
+     "set": {
+      "NSPAN": "10"
+     }
+    },
+    {
+     "id": "n20",
+     "title": "20 сечений",
+     "set": {
+      "NSPAN": "20"
+     }
+    },
+    {
+     "id": "n05",
+     "title": "5 сечений — запасной уровень стратегии вместо 1: при одном сечении EQUISPACED SU2 v8.6.0 падает (шаг (max - min)/(n - 1), CPhysicalGeometry.cpp:5045; миниатюра 04.12.2026 — Segmentation fault), AUTOMATIC (как Jones) на нашей сетке — отказ «nSpan inflow 43, nSpan outflow 23»",
+     "set": {
+      "NSPAN": "5"
+     }
+    }
+   ]
+  }
+ ],
+ "array": {
+  "name": "L18 (2^1 x 3^7)",
+  "rows": [
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   [
+    1,
+    1,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   [
+    1,
+    2,
+    1,
+    1,
+    2,
+    2,
+    3,
+    3
+   ],
+   [
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+    1,
+    1
+   ],
+   [
+    1,
+    2,
+    3,
+    3,
+    1,
+    1,
+    2,
+    2
+   ],
+   [
+    1,
+    3,
+    1,
+    2,
+    1,
+    3,
+    2,
+    3
+   ],
+   [
+    1,
+    3,
+    2,
+    3,
+    2,
+    1,
+    3,
+    1
+   ],
+   [
+    1,
+    3,
+    3,
+    1,
+    3,
+    2,
+    1,
+    2
+   ],
+   [
+    2,
+    1,
+    1,
+    3,
+    3,
+    2,
+    2,
+    1
+   ],
+   [
+    2,
+    1,
+    2,
+    1,
+    1,
+    3,
+    3,
+    2
+   ],
+   [
+    2,
+    1,
+    3,
+    2,
+    2,
+    1,
+    1,
+    3
+   ],
+   [
+    2,
+    2,
+    1,
+    2,
+    3,
+    1,
+    3,
+    2
+   ],
+   [
+    2,
+    2,
+    2,
+    3,
+    1,
+    2,
+    1,
+    3
+   ],
+   [
+    2,
+    2,
+    3,
+    1,
+    2,
+    3,
+    2,
+    1
+   ],
+   [
+    2,
+    3,
+    1,
+    3,
+    2,
+    3,
+    1,
+    2
+   ],
+   [
+    2,
+    3,
+    2,
+    1,
+    3,
+    1,
+    2,
+    3
+   ],
+   [
+    2,
+    3,
+    3,
+    2,
+    1,
+    2,
+    3,
+    1
+   ]
+  ],
+  "columns_0based": {
+   "turb": 0,
+   "limiter": 1,
+   "ramp": 2,
+   "relax": 3,
+   "cfl": 4,
+   "nspan": 5
+  },
+  "free_columns_0based": [
+   6,
+   7
+  ]
+ },
+ "design_quality": {
+  "array": "L18 (2^1 x 3^7)",
+  "runs": 18,
+  "all_pairs_balanced": true,
+  "row1_all_level1": true,
+  "f1_x_f2_estimable": "столбцы 1 и 2 L18 — пара, взаимодействие которой не смешано с остальными столбцами; считается в factorial_su2.merge (oa_extra: средние ячеек F1 x F2, SS и eta²)",
+  "free_columns_1based": [
+   7,
+   8
+  ]
+ },
+ "combos": {
+  "c01": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "venkat",
+    "ramp": "ref",
+    "relax": "r03",
+    "cfl": "ref",
+    "nspan": "n10"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "c02": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "venkat",
+    "ramp": "ladder",
+    "relax": "u03",
+    "cfl": "ref5",
+    "nspan": "n20"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "c03": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "venkat",
+    "ramp": "slow_n2",
+    "relax": "u01",
+    "cfl": "cons",
+    "nspan": "n05"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    1,
+    1,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  "c04": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "nomuscl",
+    "ramp": "ref",
+    "relax": "r03",
+    "cfl": "ref5",
+    "nspan": "n20"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    1,
+    2,
+    1,
+    1,
+    2,
+    2,
+    3,
+    3
+   ]
+  },
+  "c05": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "nomuscl",
+    "ramp": "ladder",
+    "relax": "u03",
+    "cfl": "cons",
+    "nspan": "n05"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+    1,
+    1
+   ]
+  },
+  "c06": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "nomuscl",
+    "ramp": "slow_n2",
+    "relax": "u01",
+    "cfl": "ref",
+    "nspan": "n10"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    1,
+    2,
+    3,
+    3,
+    1,
+    1,
+    2,
+    2
+   ]
+  },
+  "c07": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "wang",
+    "ramp": "ref",
+    "relax": "u03",
+    "cfl": "ref",
+    "nspan": "n05"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    1,
+    3,
+    1,
+    2,
+    1,
+    3,
+    2,
+    3
+   ]
+  },
+  "c08": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "wang",
+    "ramp": "ladder",
+    "relax": "u01",
+    "cfl": "ref5",
+    "nspan": "n10"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    1,
+    3,
+    2,
+    3,
+    2,
+    1,
+    3,
+    1
+   ]
+  },
+  "c09": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "wang",
+    "ramp": "slow_n2",
+    "relax": "r03",
+    "cfl": "cons",
+    "nspan": "n20"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    1,
+    3,
+    3,
+    1,
+    3,
+    2,
+    1,
+    2
+   ]
+  },
+  "c10": {
+   "levels": {
+    "turb": "sa",
+    "limiter": "venkat",
+    "ramp": "ref",
+    "relax": "u01",
+    "cfl": "cons",
+    "nspan": "n20"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    2,
+    1,
+    1,
+    3,
+    3,
+    2,
+    2,
+    1
+   ]
+  },
+  "c11": {
+   "levels": {
+    "turb": "sa",
+    "limiter": "venkat",
+    "ramp": "ladder",
+    "relax": "r03",
+    "cfl": "ref",
+    "nspan": "n05"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    2,
+    1,
+    2,
+    1,
+    1,
+    3,
+    3,
+    2
+   ]
+  },
+  "c12": {
+   "levels": {
+    "turb": "sa",
+    "limiter": "venkat",
+    "ramp": "slow_n2",
+    "relax": "u03",
+    "cfl": "ref5",
+    "nspan": "n10"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    2,
+    1,
+    3,
+    2,
+    2,
+    1,
+    1,
+    3
+   ]
+  },
+  "c13": {
+   "levels": {
+    "turb": "sa",
+    "limiter": "nomuscl",
+    "ramp": "ref",
+    "relax": "u03",
+    "cfl": "cons",
+    "nspan": "n10"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    2,
+    2,
+    1,
+    2,
+    3,
+    1,
+    3,
+    2
+   ]
+  },
+  "c14": {
+   "levels": {
+    "turb": "sa",
+    "limiter": "nomuscl",
+    "ramp": "ladder",
+    "relax": "u01",
+    "cfl": "ref",
+    "nspan": "n20"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    2,
+    2,
+    2,
+    3,
+    1,
+    2,
+    1,
+    3
+   ]
+  },
+  "c15": {
+   "levels": {
+    "turb": "sa",
+    "limiter": "nomuscl",
+    "ramp": "slow_n2",
+    "relax": "r03",
+    "cfl": "ref5",
+    "nspan": "n05"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    2,
+    2,
+    3,
+    1,
+    2,
+    3,
+    2,
+    1
+   ]
+  },
+  "c16": {
+   "levels": {
+    "turb": "sa",
+    "limiter": "wang",
+    "ramp": "ref",
+    "relax": "u01",
+    "cfl": "ref5",
+    "nspan": "n05"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    2,
+    3,
+    1,
+    3,
+    2,
+    3,
+    1,
+    2
+   ]
+  },
+  "c17": {
+   "levels": {
+    "turb": "sa",
+    "limiter": "wang",
+    "ramp": "ladder",
+    "relax": "r03",
+    "cfl": "cons",
+    "nspan": "n10"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    2,
+    3,
+    2,
+    1,
+    3,
+    1,
+    2,
+    3
+   ]
+  },
+  "c18": {
+   "levels": {
+    "turb": "sa",
+    "limiter": "wang",
+    "ramp": "slow_n2",
+    "relax": "u03",
+    "cfl": "ref",
+    "nspan": "n20"
+   },
+   "builder": "v3",
+   "source": "oa",
+   "row": [
+    2,
+    3,
+    3,
+    2,
+    1,
+    2,
+    3,
+    1
+   ]
+  },
+  "pred": {
+   "levels": {
+    "turb": "sst",
+    "limiter": "wang",
+    "ramp": "slow_n2",
+    "relax": "u03",
+    "cfl": "ref",
+    "nspan": "n10"
+   },
+   "builder": "v3",
+   "source": "extra",
+   "note": "предсказанное по разборам: SST, WANG 0,05, slow_n2, равномерная 0,3, CFL ref, 10 сечений"
+  },
+  "v2c40": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "ref",
+    "turb": "sa",
+    "outlet": "p1d",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "builder": "v2",
+   "source": "control",
+   "final_hold_iter": 400,
+   "final_hold_max": 40,
+   "note": "c40 v2 точно (стратегия factorial_su2.build_strategy v2), потолок 15 000"
+  },
+  "s1_jones": {
+   "levels": {
+    "variant": "jones"
+   },
+   "builder": "jones",
+   "variant": "jones",
+   "source": "step1"
+  },
+  "s1_u03": {
+   "levels": {
+    "variant": "u03"
+   },
+   "builder": "jones",
+   "variant": "u03",
+   "source": "step1"
+  },
+  "s1_rmuscl": {
+   "levels": {
+    "variant": "rmuscl"
+   },
+   "builder": "jones",
+   "variant": "rmuscl",
+   "source": "step1"
+  },
+  "s1_ns05": {
+   "levels": {
+    "variant": "ns05"
+   },
+   "builder": "jones",
+   "variant": "ns05",
+   "source": "step1"
+  },
+  "s1_ns20": {
+   "levels": {
+    "variant": "ns20"
+   },
+   "builder": "jones",
+   "variant": "ns20",
+   "source": "step1"
+  }
+ },
+ "oa_combos": [
+  "c01",
+  "c02",
+  "c03",
+  "c04",
+  "c05",
+  "c06",
+  "c07",
+  "c08",
+  "c09",
+  "c10",
+  "c11",
+  "c12",
+  "c13",
+  "c14",
+  "c15",
+  "c16",
+  "c17",
+  "c18"
+ ],
+ "extra_combos": [
+  "pred",
+  "v2c40"
+ ],
+ "step1_combos": [
+  "s1_jones",
+  "s1_ns05",
+  "s1_ns20",
+  "s1_rmuscl",
+  "s1_u03"
+ ],
+ "step3_combos": [],
+ "run": {
+  "iter_cap": 15000,
+  "iter_cap_step1": 10000,
+  "np": 8,
+  "light_load": 0.6,
+  "base_load": 0.75,
+  "final_hold_iter": 400,
+  "final_hold_max": 40
+ },
+ "wheels": {
+  "kv3_stage1": "KV-3 ступень 1: двусторонний вход, канал одной стороны на половину расхода, π 4,49",
+  "core130": "core130: схема 130 gtu_explore, π 4,25, 22 197 об/мин, D2 0,435 м"
+ },
+ "packs": [
+  {
+   "pack": 0,
+   "job": "su2-v3-kv3-p0",
+   "kind": "v3",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 0,
+   "np": 8,
+   "nodes": 503667,
+   "iter_cap": 15000,
+   "time_limit_s": 21000,
+   "max_min": 390,
+   "runs": [
+    {
+     "combo": "c01",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c02",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c03",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c04",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c17",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c18",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "pred",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "v2c40",
+     "rep": 2,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 1,
+   "job": "su2-v3-kv3-p1",
+   "kind": "v3",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 1,
+   "np": 8,
+   "nodes": 503667,
+   "iter_cap": 15000,
+   "time_limit_s": 21000,
+   "max_min": 390,
+   "runs": [
+    {
+     "combo": "c01",
+     "rep": 2,
+     "np": 8
+    },
+    {
+     "combo": "c02",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c03",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c04",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c05",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c06",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c07",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c08",
+     "rep": 1,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 2,
+   "job": "su2-v3-kv3-p2",
+   "kind": "v3",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 2,
+   "np": 8,
+   "nodes": 503667,
+   "iter_cap": 15000,
+   "time_limit_s": 21000,
+   "max_min": 390,
+   "runs": [
+    {
+     "combo": "c05",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c06",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c07",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c08",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c09",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c10",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c11",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c12",
+     "rep": 1,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 3,
+   "job": "su2-v3-kv3-p3",
+   "kind": "v3",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 3,
+   "np": 8,
+   "nodes": 503667,
+   "iter_cap": 15000,
+   "time_limit_s": 21000,
+   "max_min": 390,
+   "runs": [
+    {
+     "combo": "c09",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c10",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c11",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c12",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c13",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c14",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c15",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c16",
+     "rep": 1,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 4,
+   "job": "su2-v3-kv3-p4",
+   "kind": "v3",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 4,
+   "np": 8,
+   "nodes": 503667,
+   "iter_cap": 15000,
+   "time_limit_s": 21000,
+   "max_min": 390,
+   "runs": [
+    {
+     "combo": "c13",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c14",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c15",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c16",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c17",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c18",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "pred",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "v2c40",
+     "rep": 1,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 5,
+   "job": "su2-v3-c130-p0",
+   "kind": "v3",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 0,
+   "np": 8,
+   "nodes": 214575,
+   "iter_cap": 15000,
+   "time_limit_s": 9540,
+   "max_min": 198,
+   "runs": [
+    {
+     "combo": "c01",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c02",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c03",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c04",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c17",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c18",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "pred",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "v2c40",
+     "rep": 2,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 6,
+   "job": "su2-v3-c130-p1",
+   "kind": "v3",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 1,
+   "np": 8,
+   "nodes": 214575,
+   "iter_cap": 15000,
+   "time_limit_s": 9540,
+   "max_min": 198,
+   "runs": [
+    {
+     "combo": "c01",
+     "rep": 2,
+     "np": 8
+    },
+    {
+     "combo": "c02",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c03",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c04",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c05",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c06",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c07",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c08",
+     "rep": 1,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 7,
+   "job": "su2-v3-c130-p2",
+   "kind": "v3",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 2,
+   "np": 8,
+   "nodes": 214575,
+   "iter_cap": 15000,
+   "time_limit_s": 9540,
+   "max_min": 198,
+   "runs": [
+    {
+     "combo": "c05",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c06",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c07",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c08",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c09",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c10",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c11",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c12",
+     "rep": 1,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 8,
+   "job": "su2-v3-c130-p3",
+   "kind": "v3",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 3,
+   "np": 8,
+   "nodes": 214575,
+   "iter_cap": 15000,
+   "time_limit_s": 9540,
+   "max_min": 198,
+   "runs": [
+    {
+     "combo": "c09",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c10",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c11",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c12",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c13",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c14",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c15",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c16",
+     "rep": 1,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 9,
+   "job": "su2-v3-c130-p4",
+   "kind": "v3",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 4,
+   "np": 8,
+   "nodes": 214575,
+   "iter_cap": 15000,
+   "time_limit_s": 9540,
+   "max_min": 198,
+   "runs": [
+    {
+     "combo": "c13",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c14",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c15",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c16",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "c17",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "c18",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "pred",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "v2c40",
+     "rep": 1,
+     "np": 8
+    }
+   ]
+  },
+  {
+   "pack": 10,
+   "job": "su2-v3-step1-kv3",
+   "kind": "step1",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 0,
+   "np": 8,
+   "nodes": 503667,
+   "iter_cap": 10000,
+   "time_limit_s": 13380,
+   "max_min": 263,
+   "runs": [
+    {
+     "combo": "s1_jones",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_ns05",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_ns20",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_rmuscl",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_u03",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_jones",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "s1_u03",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "s1_rmuscl",
+     "rep": 2,
+     "np": 7
+    }
+   ]
+  },
+  {
+   "pack": 11,
+   "job": "su2-v3-step1-c130",
+   "kind": "step1",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 0,
+   "np": 8,
+   "nodes": 214575,
+   "iter_cap": 10000,
+   "time_limit_s": 5940,
+   "max_min": 138,
+   "runs": [
+    {
+     "combo": "s1_jones",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_ns05",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_ns20",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_rmuscl",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_u03",
+     "rep": 1,
+     "np": 8
+    },
+    {
+     "combo": "s1_jones",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "s1_u03",
+     "rep": 2,
+     "np": 7
+    },
+    {
+     "combo": "s1_rmuscl",
+     "rep": 2,
+     "np": 7
+    }
+   ]
+  }
+ ],
+ "repeat_layout": {
+  "pairs": 40,
+  "pairs_same_part": 0,
+  "ok": true,
+  "bitwise_pairs": 4,
+  "perturbed_pairs": 36,
+  "bitwise": [
+   "c01/core130",
+   "c01/kv3_stage1",
+   "v2c40/core130",
+   "v2c40/kv3_stage1"
+  ]
+ },
+ "gated": {
+  "step1b": {
+   "condition": "на S3 есть итоговые рестарты c09 и c40 прогона v2 20261203T190458Z-379b",
+   "variants": [
+    "контроль",
+    "VENKATAKRISHNAN_WANG 0,05",
+    "LIMITER_ITER= 50 (от начала рестарта: итерации рестарта считаются с нуля, SU2_CFD/src/iteration/CFluidIteration.cpp:436–437; ограничитель пересчитывается, пока InnerIter <= LIMITER_ITER, CEulerSolver.cpp:1702)",
+    "равномерная релаксация 0,3"
+   ],
+   "iter_cap": 15000,
+   "machines": 2,
+   "status": "задач нет: рестарты, вероятно, удалены (D16)"
+  },
+  "step3": {
+   "condition": "сочетание выполнило критерии v3 на обоих колёсах в обоих повторах",
+   "variants": {
+    "shroud_rot": "покрышка — стенка с прилипанием, вращается с колесом (MARKER_HEATFLUX без MARKER_SHROUD: модель закрытого колеса), а не без трения",
+    "mesh_y1": "сетка y+ ~ 1 (bl_y1: 1 мкм x 1,2 x 27)"
+   },
+   "variants_first_order_winner": {
+    "muscl_on": "второй порядок на базе: MUSCL + VENKATAKRISHNAN 0,01 с плавной рампой RAMP_MUSCL 1000 итераций (как s1_rmuscl)"
+   },
+   "unsupported": {
+    "riemann_in": "вход MARKER_RIEMANN на маркере из MARKER_TURBOMACHINERY идёт в BC_TurboRiemann (CIntegration.cpp:130–137), а там для маркера Riemann читается GetKind_Data_Giles (CEulerSolver.cpp:5804), который для имени вне MARKER_GILES возвращает элемент за концом массива (CConfig.cpp:9839–9844) — неопределённое поведение; ни один TestCase v8.6.0 не сочетает Riemann с MARKER_TURBOMACHINERY; миниатюра в 3 итерации корректности не доказывает",
+    "shroud_wall": "неподвижная покрышка (MARKER_SHROUD) — только на сетке с радиальным зазором: SetShroudVelocity обнуляет скорость сетки во всех узлах маркера (CGeometry.cpp:3998–4013), в том числе общих с лопаткой, входом и периодичностью (сетка core130 bl без зазора: 246, 30 и 115 + 115 узлов) — кромка лопатки у покрышки перестаёт вращаться; у Aachen MARKER_SHROUD стоит на сетке с зазором"
+   },
+   "blwf_patched": "blwf на исправленном SU2 (CNSSolver.cpp:867 — вычесть GridVel) — нужна отдельная сборка, здесь не делалась",
+   "how": "python make_jobs_su2_v3.py --step3 <сочетание>"
+  }
+ },
+ "decisions": [
+  "D1. blwf исключён, пока SU2 не исправлен (функция стенки во вращающейся системе получает абсолютную скорость: SU2_CFD/src/solvers/CNSSolver.cpp:867) и исправление не проверено; tet исключён (нефизичные узлы у стенок); сетка — bl. blwf на исправленном SU2 — только шаг 3.",
+  "D2. MASS_FLOW_OUTLET вместе с RANS не применять (в CTurbSolver::BC_Giles, CTurbSolver.cpp:68–90, ветки нет).",
+  "D3. Разгон Эйлером и decouple не применять.",
+  "D4. Релаксация выхода 1,0 в переборе не применяется; Jones с 1,0 — только вариант шага 1 (50 % частоты). Данными v2 исключение не обосновано: на bl все 5 сочетаний p1d_ref содержали и другие провальные уровни (c14 euler_sst, c17 jst + decouple, c26 и c32 decouple + cons, c41 jst + euler_sst); по всем сеткам до базы дошли 0 из 30 первых повторов p1d_ref против 4 из 36 у p1d (точный тест Фишера: одна сторона 0,08, две — 0,12). На полной частоте 1,0 не проверено; пройдёт s1_jones — релаксация 1,0 входит в перечень шага 3.",
+  "D5. Падение rms[Rho] — от опорной строки базы >= 3 порядков: первая строка шага base, а у базы со сменой нагрузки (лестница: 0,60 -> 0,75) — первая строка после рампы давления, base_start + 300 (criteria_v3.base_ref_shift); плюс наклон за 1000 итераций <= +0,005 порядка на 100 (допуск на шум полки, D34) и стабильность за 1000 итераций. От нулевой строки, от максимума и от первой строки base — в запись; уровни сравниваются ещё по абсолютному log10 rms[Rho] на смещениях базы (D28).",
+  "D6. Останов только по NaN или потолку 15 000 итераций (стратегия \"stop\": \"nan_or_cap\"); удержаний на промежуточных шагах не больше 10 по 200 итераций, затем принудительный переход (advance_forced); вердикт — после факта по сохранённой истории (criteria_v3.evaluate_run в fact_record.json).",
+  "D7. Перебор v3 и шаг 1 — только c7a.16xlarge: runner.py принимает fallback_types [] (Job.fallback_types — список, проверка validate_job), запасного типа нет; пары повторов — один тип. install_su2.sh не менялся.",
+  "D8. Стартовое поле — почти покой, M 0,05. D9. Рампа частоты обязательна (без скачка).",
+  "D10. Рестарты (итоговый и перед NaN) — у всех расчётов v3 в выгрузку на S3, ужатые после агрегатов до координат, решения и скоростей сетки (набор WRT_RESTART_COMPACT= YES во вращающейся системе, CFlowCompOutput.cpp:60–65); в журнал и fact_record — только агрегаты (field_aggregates). Папка TURBOMACHINERY шага base (сечения и кинематика по высоте) — в выгрузку (sweep_ramp.keep_step_files).",
+  "D11. База — один запуск SU2 до потолка (to_cap): локальный CFL сбрасывается к CFL_NUMBER при каждом построении решателя (CFVMFlowSolverBase.inl:271–275, CTurbSSTSolver.cpp:190–195) — порции по 400 итераций v2 обнуляли адаптацию CFL каждые 400 итераций. Полный вывод (PRIMITIVE, RESIDUAL, LIMITER; WRT_RESTART_COMPACT= NO, CConfig.cpp:1265) — только в шаге base.",
+  "D12. F6: одно сечение EQUISPACED SU2 v8.6.0 не принимает — Segmentation fault в Turbo-Vertex Preprocessing (миниатюра 04.12.2026; шаг (max - min)/(n - 1), CPhysicalGeometry.cpp:5045); AUTOMATIC (умолчание, CConfig.cpp:1792, так у Jones) на нашей сетке — отказ «nSpan inflow 43, nSpan outflow 23». По стратегии взят запасной уровень 5. Шаг 1: «NSPAN 1 и 20» -> 5 и 20, вариант jones — 10 сечений шаблона.",
+  "D13. Вход MARKER_RIEMANN в шаге 3 не строится: при MARKER_TURBOMACHINERY он идёт в BC_TurboRiemann (CIntegration.cpp:130–137), а там для маркера Riemann читается GetKind_Data_Giles (CEulerSolver.cpp:5804) — для имени вне MARKER_GILES это элемент за концом массива (CConfig.cpp:9839–9844), неопределённое поведение; миниатюра в 3 итерации корректности не доказывает (factorial_su2.STEP3_UNSUPPORTED). Тот же риск — у эталона centrifugal_blade в etalon_step0.py (CB_SET добавляет MARKER_TURBOMACHINERY к входу и выходу MARKER_RIEMANN).",
+  "D14. Контроль v2c40 — точно как c40 v2 (стратегия v2: удержание базы 400 x 40, останов по гейту, откаты лестницы), потолок 15 000, np 8 у обоих повторов: первые 5000 итераций на c7a должны совпасть с v2 побитно. Шаблон получил явные значения v2: GILES_EXTRA_RELAXFACTOR (0.1, 0.1) и WRT_RESTART_COMPACT YES — умолчания SU2 (CConfig.cpp:1750, 1265), VOLUME_OUTPUT — набор v2; SPANWISE_KIND EQUISPACED — значение шаблона v2, а не умолчание SU2 (умолчание — AUTOMATIC, CConfig.cpp:1792). Общая часть v3 (OUTLIER_MITIGATION_PARAM, D26) к v2c40 не относится.",
+  "D15. Шаг 1: две машины — по колесу; на машине 5 вариантов (np 8) + возмущённый повтор jones, u03, rmuscl (np 7, D25): 61 процесс на 64 ядрах.",
+  "D16. Шаги 1б и 3 — в плане, без задач: 1б — рестарты c09/c40 v2, вероятно, удалены (v2 хранил итоговый рестарт только у повтора 1 со всеми критериями, кроме повтора; у c09 и c40 падение < 3 порядков); 3 — после успеха v3.",
+  "D17. Раскладка частей: на колесо 5 частей; повтор 1 сочетания k — часть k // 4 (np 8), повтор 2 — (k // 4 + 1) mod 5 (np 7, у c01 и v2c40 — np 8): в части 4 первых и 4 вторых повтора, 60 процессов (части с повтором c01 или v2c40 — 61) на 64 ядрах; np расчёта — в плане (runs[].np), factorial_su2 pack передаёт его каждому расчёту.",
+  "D18. Оценка времени — C = 11,4–14,3 мкс на узел и процесс (замер v2 на c7a; верх — наблюдённый максимум v2 на bl/c7a при >= 1000 итераций), срок задачи — по C = 18 мкс и самому малому np части (7); сетка — kv3 4 мин, core130 3 мин.",
+  "D19. F2 nomuscl: LIMITER остаётся в cfg, но при MUSCL_FLOW= NO SU2 ставит ограничитель NONE (CConfig.cpp:3998), группа LIMITER вывода тогда пропускается («Ignoring … volume output», COutput.cpp:1687–1710).",
+  "D20. Полоса Giles на выходе центробежного колеса — 0,1·z_max (CEulerSolver.cpp:6464, z — координата сечений выхода, CPhysicalGeometry.cpp:5021–5028) и шире половины высоты сечений (core130: 0,0126 м против 0,0117 м, z = 0,1026–0,1261 м по spanwise_division_outflow миниатюры) при любом числе сечений: все сечения в полосе, у r03 релаксация среднего 0,10–0,26 (10 сечений), до 0,29 (5 и 20), а не 0,3. Уровни F4 неравноотстоящие: r03 по смыслу между u01 и u03; взаимодействия F4 x F6 через полосу почти нет. Фурье-релаксация в полосе — 0 (:6472, 6476), у нас она 0 и вне полосы.",
+  "D21. Генератор v3 — отдельный make_jobs_su2_v3.py (константы машины и сметы — из make_jobs_su2_factorial.py и make_jobs_su2_kv3.py); make_jobs_su2_factorial.py и plan_factorial_v2.json не менялись — план v2 и его sha256 те же.",
+  "D22. Эталон в критериях v3: расход TURBO_PERF — Density x Velocity[0] x Area по нормальной турбо-составляющей (SU2_CFD/src/output/CTurboOutput.cpp:77), у Jones MassFlowIn и MassFlowOut оба положительны; выход берётся со знаком минус (criteria_v3.ETALON_COLS, m_out_sign), критерий «вход > 0 > выход» общий с расчётами колеса.",
+  "D23. Вердикты v2 по правилам v3 — оценка по сводке, а не граница (дисбаланс — окно 50 строк вместо 500 итераций, падение — от нулевой строки): aws/su2_factorial_v2_20261203T190458Z-379b_v3note.json, поле v3_estimate; граница — только по историям S3 (s3_aggregates_v2_to_request, п. 4); итог v2 не переписан.",
+  "D24. Вход турбулентности у SA — умолчание SU2: ν̃ = FREESTREAM_NU_FACTOR · ν∞ = 3ν∞ (CTurbSASolver.cpp:113–114, 867; CConfig.cpp:1554), μt/μ ≈ 0,21; Tu 5 % и μt/μ 100 читает только SST (CTurbSSTSolver.cpp:119–120, 764–765). F1 — «модель со своим стандартным входом», это смешение записано в титулах; уравнивать не стали: χ = 100 у SA вне диапазона [3, 5] из комментария SU2 (CTurbSASolver.cpp:110), а v2c40 (SA) должен остаться побитно как v2.",
+  "D25. Повторы: побитная сверка v2 уже показала детерминизм (80 из 80 пар c7a ↔ c7a совпали), поэтому повтор 2 — возмущённый: тот же c7a, np 7 вместо 8 (другое разбиение и порядок суммирования), сверка как у межтипной пары — тот же вердикт v3, π и η в пределах 0,1 % (factorial_su2.cross_type_match; оба без базы или оба разошлись — по вердикту). Побитно (np 8 у обоих) — c01 и v2c40 на обоих колёсах (4 пары). Шаг 1: повторы jones, u03, rmuscl — np 7. Цена: части идут на 8/7 дольше.",
+  "D26. Адаптация CFL без флип-флопа во всех расчётах v3 и шага 1: OUTLIER_MITIGATION_PARAM= (999999, 5, 2, 5) (значение-умолчание, config_template.cfg:1598) — само смягчение выбросов не включается (CEulerSolver.cpp:2585), но заданный ключ выключает флип-флоп (CSolver.cpp:1977). У многозонного Jones флип-флопа нет и так (INNER_ITER не задан -> nInnerIter = 1, CConfig.cpp:2829; Res_Count = 0, CSolver.cpp:1923), у однозонного канала Res_Count = 100 (CConfig.cpp:4656–4657), и на шумном плато флип-флоп прижимал CFL к нижнему пределу (CSolver.cpp:2029, 2089) — у cons к 0,5 — независимо от 5-го параметра. Для v2c40 ключ не ставится (D14).",
+  "D27. Шаг 3: вход Riemann не строится (D13); неподвижная покрышка MARKER_SHROUD — только на сетке с радиальным зазором: SetShroudVelocity обнуляет скорость сетки во всех узлах маркера (CGeometry.cpp:3998–4013), в том числе общих с лопаткой, входом и периодичностью (сетка core130 bl: 246, 30, 115 + 115 узлов); вместо неё — shroud_rot (покрышка с прилипанием, вращается с колесом: MARKER_HEATFLUX без MARKER_SHROUD).",
+  "D28. Длина базы не уравнивается (база до потолка 15 000 после разгона: при лестнице с MUSCL и всеми удержаниями — от 1 500 итераций, при ref — от 9 900): уравнять — до +70 % срока у худших частей при риске потери спота. Поэтому эффект F3 и сравнение уровней — по абсолютному log10 rms[Rho] на смещениях +1000, +3000, +6000, +9000 итераций от начала base (rho_abs_*, внутри колеса) и по base_iters рядом; падение от начала base не монотонно по качеству (расчёт, вошедший в базу несошедшимся, проходит его легче) — для success оно остаётся вместе со стабильностью (D5), для сравнения уровней не используется одно.",
+  "D29. Отклики со значением только у выживших (падение, дисбаланс, наклон) — ещё и с худшим значением у разошедшихся (падение −2, дисбаланс 100 %, наклон +1 порядок на 100: *_w); рядом со средним уровня — n_none.",
+  "D30. Запуск — регион eu-north-1, --retries 3 (runner.py: по умолчанию 1, повтор начинает часть заново). Журнал раннера 03.12.2026 00:00 – 04.12.2026 03:00 UTC (ledger_stats, все типы и задачи окна): потерь спота на машино-час — eu-north-1 0,03–0,08 (2 потери на 62 машино-часа), us-west-2 0,46–1,04, us-east-2 0,51–1,06, us-east-1 0,50–0,87 (нижняя — закрытые сверкой машины в знаменателе, верхняя — без них); части v3 идут 3–5 ч, вне eu-north-1 большая их доля теряется. Квота спота eu-north-1 — 448 vCPU (7 машин), очередь раннера ждёт квоту; по требованию (--on-demand-fallback) — не по умолчанию, только по решению запускающей сессии.",
+  "D31. Шаг 1: s1_ns05 и s1_ns20 — диагностические, без повтора; success им не дают (повтор не проверен), в merge — success_no_repeat с оговоркой.",
+  "D32. «Лучшее c09» v2 — ничья по вердикту, разрешённая порядком: c40 лучше по 5 откликам из 6 (падение kv3 1,71 против 0,75, core130 1,20 против −0,18; наклон; дисбаланс core130 2,97 % против 7,83 %), c09 — только по дисбалансу kv3 (0,31 % против 0,60 %). Сочетание не добавлено: ближайшее к c40 на процедуре v3 — c11 (sa, venkat, ladder, r03, ref; отличия — 5 сечений вместо 10 и старт из покоя вместо axial1d, D8); сравнение v2c40 с c11 отделяет процедуру (D6, D11, D26) вместе со стартом и сечениями. Ранжирование v3 ничьи порядком не решает (сумма падений и дисбаланса).",
+  "D33. Смета — по журналу раннера (ledger_stats): ожидаемая цена — медиана спота c7a в регионе запуска за окно, верхняя граница — наибольший MaxPrice раннера (max_usd_h) того же окна на одну попытку и на все 4; ожидаемые потери спота — по верхней оценке частоты региона (expected_with_losses), стена — LPT на 7 машинах.",
+  "D34. Наклон rms[Rho] за 1000 итераций — допуск +0,005 порядка на 100 итераций (за окно +0,05): без допуска на шумной полке вердикт решал шум.",
+  "D35. В шаг 3 идёт победитель с MUSCL; победитель первого порядка (nomuscl) — только с вариантом muscl_on (второй порядок на базе, RAMP_MUSCL 1000), т. к. шаг 4 требует второго порядка.",
+  "D36. Расхождение повторов v2 — вероятно, тип машины, механизм не установлен: все 16 межтипных пар — это ровно все пары kv3 blwf (c7i только у kv3-blwf-p0 и p3), пар kv3 blwf на одном типе не было; сборка с native и -ffast-math или сетка через ядро OpenBLAS — не различены (нужны md5 сеток с S3). D7 (только c7a) верно в любом случае.",
+  "D37. SCREEN_OUTPUT шаблона с RMS_TKE у SA SU2 отбрасывает («Info: Ignoring the following screen output fields: RMS_TKE» — миниатюра c11 04.12.2026; у SA невязка турбулентности — RMS_NU_TILDE, CFlowOutput.cpp:1222–1290); на экране SA невязки турбулентности нет, в истории (RMS_RES, LINSOL с LinSolResTurb) — есть. Шаблон не менялся (побитная сверка v2c40)."
+ ],
+ "criteria": {
+  "per_run_v3": [
+   "нет NaN; нефизичных узлов <= 0,1 % (field_check итогового рестарта); π и η физичны (sweep_ramp.physical)",
+   "rms[Rho] упала >= 3 порядков от опорной строки базы (первая строка шага base; у базы со сменой нагрузки — первая строка после рампы давления, criteria_v3.base_ref_shift); наклон за последние 1000 итераций <= +0.005 порядка на 100 итераций (допуск на шум полки, D34); в запись — падение от нулевой строки, от максимума и от первой строки base",
+   "дисбаланс расхода <= 0.5% в среднем за 500 итераций, течение на выходе прямое",
+   "за последние 1000 итераций размах η_tt <= 0,1 п. п., π_tt и расхода на входе <= 0,1 %",
+   ">= 4 порядков — отдельно converged_skill"
+  ],
+  "repeat": "одинаковый np и тип машины — история побитно (без столбцов времени); разный np (возмущённый повтор, D25) или тип — тот же вердикт, π и η в 0,1 % (оба без установившегося течения — по вердикту)",
+  "success": "все критерии у обоих повторов + повтор совпал (factorial_su2.merge, version 3)",
+  "compare_levels": "эффекты уровней — по откликам с худшим значением у разошедшихся (*_w, D29) и по абсолютному log10 rms[Rho] на смещениях базы (rho_abs_*, D28), рядом n_none и base_iters",
+  "v2_annotation": "вердикты v2 — пометкой по правилам v3 (criteria_v3.py revise-v2), без перезаписи итога v2",
+  "thresholds": {
+   "drop_min_orders": 3.0,
+   "drop_skill_orders": 4.0,
+   "slope_window": 1000,
+   "slope_max": 0.005,
+   "imb_window": 500,
+   "imb_tol": 0.005,
+   "stab_window": 1000,
+   "eta_range_max": 0.001,
+   "pr_range_rel_max": 0.001,
+   "m_in_range_rel_max": 0.001,
+   "field_bad_max": 0.001,
+   "repeat_cross_rel": 0.001
+  }
+ }
+}

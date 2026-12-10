@@ -1,0 +1,1 @@
+[reverdict] точек 9; переходы {'established -> established': 2, 'established -> success': 1, 'reached_base -> reached_base': 6}; лучше 1, хуже 0; проверки {'worse_none': True, 'must_not_success_ok': True, 'must_not_success_matched': True, 'recorded_v32_match': True, 'no_errors': True, 'inputs_found': True}

@@ -1,0 +1,707 @@
+{
+ "title": "Пересчёт правил прочности уровня 1 v3.5: что изменилось против прежнего пересчёта (набор v35)",
+ "date": "2026-12-10",
+ "new": {
+  "file": null,
+  "label": "c2ab68a",
+  "sha256": "4667effaa5bbe89fe0f2fd6fd91f0e039ca8ba9d434c6a20bcd421bb3ebf99b1",
+  "calib": {
+   "on": true,
+   "C_te": 164.64,
+   "k_hub": 1.1932,
+   "k_hub_basis": "yr",
+   "k_hub_ys_T": "T1",
+   "k_hub_model": "mech+th",
+   "c_th": 0.796,
+   "hub_rule_on": true,
+   "k_hub_mode": "common",
+   "k_hub_by_class": {
+    "double": 0.85385,
+    "single": 1.1932
+   },
+   "l3_gate_decided": false,
+   "n_wheels": 30,
+   "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+   "fingerprint": "060697dc6a4ca899",
+   "file": "routes/gtu/funnel/l1_calib_3d.json",
+   "sha256": "721ca518516f4b10c97eef67c4f901ad6aa3c63940e31ef96e16feab77d522ff",
+   "all_wheels": {
+    "C_te": 254.88,
+    "k_hub": 1.2653
+   },
+   "l3raw": {
+    "k_hub": 1.2653,
+    "applies_to": "цельные колёса (rotor_join «заодно», «сварка»); на стяжке - общий k_hub"
+   }
+  }
+ },
+ "prev": {
+  "label": "fdbd43c",
+  "sha256": "9cc5c4fa3272616e345121d667bc3485f250ac86de8fc3b06dad9e9435b96672",
+  "calib": {
+   "on": true,
+   "C_te": 163.27,
+   "k_hub": 1.1601,
+   "k_hub_basis": "yr",
+   "hub_rule_on": true,
+   "n_wheels": 16,
+   "status": "предварительно, 16 колёс (8 вариантов), до итогов v3.4 ef60",
+   "file": "routes/gtu/funnel/l1_calib_3d.json",
+   "sha256": "56ba2495cd90e1449ed0c7a00bfd6a42d0a3979498b3bca5f2a200b5c82fba29",
+   "all_wheels": {
+    "C_te": 250.28,
+    "k_hub": 1.4108
+   }
+  }
+ },
+ "how": "u = значение/предел правила колеса (yield_c: yr_L1·k, k - k_hub колеса: k_hub_used детали, в пересчётах до него - общий k_hub; te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не применялось (Al); comp_rules_by_alloy - то же по группе сплава колеса (Ti64 / Ni / Al) с fail_new и диапазоном u_new/u_old (u_ratio_min, u_ratio_max); comp_rules_by_wheel - то же по классу колеса / соединению ротора (solid - цельный, tie - на стяжке) / сплаву; мягкие флаги (soft) - не отказ; остальные правила - только отказы (у прошедших значения в записи нет)",
+ "k_hub": {
+  "old": 1.1601,
+  "new": 1.1932
+ },
+ "C_te": {
+  "old": 163.27,
+  "new": 164.64
+ },
+ "groups": {
+  "top50": {
+   "n": 50,
+   "passed": {
+    "old": 0,
+    "new": 0
+   },
+   "reasons_variants": {
+    "T_cw": {
+     "old": 1,
+     "new": 1,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "U_comp": {
+     "old": 21,
+     "new": 21,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "blade_pt": {
+     "old": 20,
+     "new": 20,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "creep_bl": {
+     "old": 47,
+     "new": 47,
+     "only_old": 3,
+     "only_new": 1
+    },
+    "creep_pt": {
+     "old": 1,
+     "new": 1,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "te_c": {
+     "old": 20,
+     "new": 30,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "yield_c": {
+     "old": 31,
+     "new": 48,
+     "only_old": 0,
+     "only_new": 0
+    }
+   },
+   "comp_rules": {
+    "yield_c": {
+     "stricter": 58,
+     "softer": 27,
+     "same": 0,
+     "first_checked": 14,
+     "no_longer_checked": 0,
+     "fail_old": 34,
+     "fail_new": 79,
+     "pass_to_fail": 45,
+     "fail_to_pass": 0
+    },
+    "te_c": {
+     "stricter": 85,
+     "softer": 0,
+     "same": 0,
+     "first_checked": 14,
+     "no_longer_checked": 0,
+     "fail_old": 28,
+     "fail_new": 40,
+     "pass_to_fail": 12,
+     "fail_to_pass": 0
+    }
+   },
+   "comp_rules_by_alloy": {
+    "yield_c": {
+     "Al": {
+      "fail_new": 14,
+      "first_checked": 14
+     },
+     "Ni": {
+      "fail_new": 29,
+      "stricter": 34,
+      "u_ratio_min": 1.1396,
+      "u_ratio_max": 1.1771
+     },
+     "Ti64": {
+      "fail_new": 36,
+      "softer": 27,
+      "stricter": 24,
+      "u_ratio_min": 0.9703,
+      "u_ratio_max": 1.0463
+     }
+    },
+    "te_c": {
+     "Al": {
+      "fail_new": 10,
+      "first_checked": 14
+     },
+     "Ni": {
+      "fail_new": 20,
+      "stricter": 34,
+      "u_ratio_min": 1.0083,
+      "u_ratio_max": 1.0084
+     },
+     "Ti64": {
+      "fail_new": 10,
+      "stricter": 51,
+      "u_ratio_min": 1.0083,
+      "u_ratio_max": 1.0084
+     }
+    }
+   },
+   "comp_rules_by_wheel": {
+    "yield_c": {
+     "double/solid/Ni": {
+      "fail_new": 9,
+      "fail_old": 0,
+      "stricter": 12,
+      "u_ratio_min": 1.1429,
+      "u_ratio_max": 1.1652
+     },
+     "double/tie/Al": {
+      "fail_new": 9,
+      "fail_old": 0,
+      "first_checked": 9
+     },
+     "double/tie/Ti64": {
+      "fail_new": 2,
+      "fail_old": 2,
+      "stricter": 13,
+      "u_ratio_min": 1.0206,
+      "u_ratio_max": 1.0463
+     },
+     "single/solid/Ni": {
+      "fail_new": 20,
+      "fail_old": 0,
+      "stricter": 22,
+      "u_ratio_min": 1.1396,
+      "u_ratio_max": 1.1771
+     },
+     "single/tie/Al": {
+      "fail_new": 5,
+      "fail_old": 0,
+      "first_checked": 5
+     },
+     "single/tie/Ti64": {
+      "fail_new": 34,
+      "fail_old": 32,
+      "softer": 27,
+      "stricter": 11,
+      "u_ratio_min": 0.9703,
+      "u_ratio_max": 1.0434
+     }
+    },
+    "te_c": {
+     "double/solid/Ni": {
+      "fail_new": 8,
+      "fail_old": 8,
+      "stricter": 12,
+      "u_ratio_min": 1.0083,
+      "u_ratio_max": 1.0084
+     },
+     "double/tie/Al": {
+      "fail_new": 7,
+      "fail_old": 0,
+      "first_checked": 9
+     },
+     "double/tie/Ti64": {
+      "fail_new": 3,
+      "fail_old": 3,
+      "stricter": 13,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "single/solid/Ni": {
+      "fail_new": 12,
+      "fail_old": 11,
+      "stricter": 22,
+      "u_ratio_min": 1.0083,
+      "u_ratio_max": 1.0084
+     },
+     "single/tie/Al": {
+      "fail_new": 3,
+      "fail_old": 0,
+      "first_checked": 5
+     },
+     "single/tie/Ti64": {
+      "fail_new": 7,
+      "fail_old": 6,
+      "stricter": 38,
+      "u_ratio_min": 1.0083,
+      "u_ratio_max": 1.0084
+     }
+    }
+   },
+   "other_rules": {
+    "T_cw": {
+     "fail_old": 1,
+     "fail_new": 1,
+     "gained": 0,
+     "lost": 0
+    },
+    "U_comp": {
+     "fail_old": 32,
+     "fail_new": 32,
+     "gained": 0,
+     "lost": 0
+    },
+    "blade_pt": {
+     "fail_old": 20,
+     "fail_new": 20,
+     "gained": 0,
+     "lost": 0
+    },
+    "creep_bl": {
+     "fail_old": 47,
+     "fail_new": 47,
+     "gained": 0,
+     "lost": 0
+    },
+    "creep_pt": {
+     "fail_old": 1,
+     "fail_new": 1,
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "l3_v33": {
+   "n": 8,
+   "passed": {
+    "old": 0,
+    "new": 0
+   },
+   "reasons_variants": {
+    "U_comp": {
+     "old": 3,
+     "new": 3,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "blade_pt": {
+     "old": 2,
+     "new": 2,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "creep_bl": {
+     "old": 8,
+     "new": 8,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "te_c": {
+     "old": 4,
+     "new": 6,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "yield_c": {
+     "old": 5,
+     "new": 8,
+     "only_old": 0,
+     "only_new": 0
+    }
+   },
+   "comp_rules": {
+    "yield_c": {
+     "stricter": 10,
+     "softer": 4,
+     "same": 0,
+     "first_checked": 2,
+     "no_longer_checked": 0,
+     "fail_old": 6,
+     "fail_new": 14,
+     "pass_to_fail": 8,
+     "fail_to_pass": 0
+    },
+    "te_c": {
+     "stricter": 14,
+     "softer": 0,
+     "same": 0,
+     "first_checked": 2,
+     "no_longer_checked": 0,
+     "fail_old": 6,
+     "fail_new": 9,
+     "pass_to_fail": 3,
+     "fail_to_pass": 0
+    }
+   },
+   "comp_rules_by_alloy": {
+    "yield_c": {
+     "Al": {
+      "fail_new": 2,
+      "first_checked": 2
+     },
+     "Ni": {
+      "fail_new": 6,
+      "stricter": 6,
+      "u_ratio_min": 1.1418,
+      "u_ratio_max": 1.162
+     },
+     "Ti64": {
+      "fail_new": 6,
+      "softer": 4,
+      "stricter": 4,
+      "u_ratio_min": 0.9801,
+      "u_ratio_max": 1.0374
+     }
+    },
+    "te_c": {
+     "Al": {
+      "fail_new": 2,
+      "first_checked": 2
+     },
+     "Ni": {
+      "fail_new": 5,
+      "stricter": 6,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "Ti64": {
+      "fail_new": 2,
+      "stricter": 8,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     }
+    }
+   },
+   "comp_rules_by_wheel": {
+    "yield_c": {
+     "double/solid/Ni": {
+      "fail_new": 2,
+      "fail_old": 0,
+      "stricter": 2,
+      "u_ratio_min": 1.1547,
+      "u_ratio_max": 1.1563
+     },
+     "double/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 0,
+      "first_checked": 1
+     },
+     "double/tie/Ti64": {
+      "fail_new": 0,
+      "fail_old": 0,
+      "stricter": 2,
+      "u_ratio_min": 1.0274,
+      "u_ratio_max": 1.0374
+     },
+     "single/solid/Ni": {
+      "fail_new": 4,
+      "fail_old": 0,
+      "stricter": 4,
+      "u_ratio_min": 1.1418,
+      "u_ratio_max": 1.162
+     },
+     "single/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 0,
+      "first_checked": 1
+     },
+     "single/tie/Ti64": {
+      "fail_new": 6,
+      "fail_old": 6,
+      "softer": 4,
+      "stricter": 2,
+      "u_ratio_min": 0.9801,
+      "u_ratio_max": 1.0135
+     }
+    },
+    "te_c": {
+     "double/solid/Ni": {
+      "fail_new": 2,
+      "fail_old": 2,
+      "stricter": 2,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "double/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 0,
+      "first_checked": 1
+     },
+     "double/tie/Ti64": {
+      "fail_new": 0,
+      "fail_old": 0,
+      "stricter": 2,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "single/solid/Ni": {
+      "fail_new": 3,
+      "fail_old": 3,
+      "stricter": 4,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "single/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 0,
+      "first_checked": 1
+     },
+     "single/tie/Ti64": {
+      "fail_new": 2,
+      "fail_old": 1,
+      "stricter": 6,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     }
+    }
+   },
+   "other_rules": {
+    "U_comp": {
+     "fail_old": 5,
+     "fail_new": 5,
+     "gained": 0,
+     "lost": 0
+    },
+    "blade_pt": {
+     "fail_old": 2,
+     "fail_new": 2,
+     "gained": 0,
+     "lost": 0
+    },
+    "creep_bl": {
+     "fail_old": 8,
+     "fail_new": 8,
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "l3_v34": {
+   "n": 8,
+   "passed": {
+    "old": 0,
+    "new": 0
+   },
+   "reasons_variants": {
+    "U_comp": {
+     "old": 4,
+     "new": 4,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "blade_pt": {
+     "old": 2,
+     "new": 2,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "creep_bl": {
+     "old": 8,
+     "new": 8,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "te_c": {
+     "old": 5,
+     "new": 7,
+     "only_old": 0,
+     "only_new": 0
+    },
+    "yield_c": {
+     "old": 5,
+     "new": 8,
+     "only_old": 0,
+     "only_new": 0
+    }
+   },
+   "comp_rules": {
+    "yield_c": {
+     "stricter": 10,
+     "softer": 4,
+     "same": 0,
+     "first_checked": 2,
+     "no_longer_checked": 0,
+     "fail_old": 6,
+     "fail_new": 14,
+     "pass_to_fail": 8,
+     "fail_to_pass": 0
+    },
+    "te_c": {
+     "stricter": 14,
+     "softer": 0,
+     "same": 0,
+     "first_checked": 2,
+     "no_longer_checked": 0,
+     "fail_old": 8,
+     "fail_new": 11,
+     "pass_to_fail": 3,
+     "fail_to_pass": 0
+    }
+   },
+   "comp_rules_by_alloy": {
+    "yield_c": {
+     "Al": {
+      "fail_new": 2,
+      "first_checked": 2
+     },
+     "Ni": {
+      "fail_new": 6,
+      "stricter": 6,
+      "u_ratio_min": 1.1418,
+      "u_ratio_max": 1.1596
+     },
+     "Ti64": {
+      "fail_new": 6,
+      "softer": 4,
+      "stricter": 4,
+      "u_ratio_min": 0.9801,
+      "u_ratio_max": 1.0463
+     }
+    },
+    "te_c": {
+     "Al": {
+      "fail_new": 2,
+      "first_checked": 2
+     },
+     "Ni": {
+      "fail_new": 5,
+      "stricter": 6,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "Ti64": {
+      "fail_new": 4,
+      "stricter": 8,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     }
+    }
+   },
+   "comp_rules_by_wheel": {
+    "yield_c": {
+     "double/solid/Ni": {
+      "fail_new": 2,
+      "fail_old": 0,
+      "stricter": 2,
+      "u_ratio_min": 1.1518,
+      "u_ratio_max": 1.1547
+     },
+     "double/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 0,
+      "first_checked": 1
+     },
+     "double/tie/Ti64": {
+      "fail_new": 0,
+      "fail_old": 0,
+      "stricter": 2,
+      "u_ratio_min": 1.0272,
+      "u_ratio_max": 1.0463
+     },
+     "single/solid/Ni": {
+      "fail_new": 4,
+      "fail_old": 0,
+      "stricter": 4,
+      "u_ratio_min": 1.1418,
+      "u_ratio_max": 1.1596
+     },
+     "single/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 0,
+      "first_checked": 1
+     },
+     "single/tie/Ti64": {
+      "fail_new": 6,
+      "fail_old": 6,
+      "softer": 4,
+      "stricter": 2,
+      "u_ratio_min": 0.9801,
+      "u_ratio_max": 1.0135
+     }
+    },
+    "te_c": {
+     "double/solid/Ni": {
+      "fail_new": 2,
+      "fail_old": 2,
+      "stricter": 2,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "double/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 0,
+      "first_checked": 1
+     },
+     "double/tie/Ti64": {
+      "fail_new": 1,
+      "fail_old": 1,
+      "stricter": 2,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "single/solid/Ni": {
+      "fail_new": 3,
+      "fail_old": 3,
+      "stricter": 4,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     },
+     "single/tie/Al": {
+      "fail_new": 1,
+      "fail_old": 0,
+      "first_checked": 1
+     },
+     "single/tie/Ti64": {
+      "fail_new": 3,
+      "fail_old": 2,
+      "stricter": 6,
+      "u_ratio_min": 1.0084,
+      "u_ratio_max": 1.0084
+     }
+    }
+   },
+   "other_rules": {
+    "U_comp": {
+     "fail_old": 6,
+     "fail_new": 6,
+     "gained": 0,
+     "lost": 0
+    },
+    "blade_pt": {
+     "fail_old": 2,
+     "fail_new": 2,
+     "gained": 0,
+     "lost": 0
+    },
+    "creep_bl": {
+     "fail_old": 8,
+     "fail_new": 8,
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  }
+ }
+}

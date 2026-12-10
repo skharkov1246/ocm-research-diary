@@ -1,0 +1,3019 @@
+{
+ "title": "Продувка полостей и T обода диска турбины двухвального гибрида: вход задания",
+ "date": "2026-12-10",
+ "j": 1746,
+ "csv": "routes/gtu/funnel/aws/l1_v35/funnel_l1_KV-3_m3644.csv",
+ "csv_sha256": "636975ed0a061f986c683c5df51ecf60bd6f933c5c8ad126e5fd4e7b51b64eee",
+ "select": "routes/gtu/funnel/l0_aws_v3d/funnel_l0_select_KV-3_n200000.json",
+ "select_sha256": "b4e1f3898176c6dad191dbd3d5a6bef21151bf646e53385e064b21a561b44b1d",
+ "t41_csv_C": 861.968,
+ "cases_plan": [
+  [
+   925.0,
+   0.005
+  ],
+  [
+   925.0,
+   0.02
+  ],
+  [
+   940.0,
+   0.01
+  ],
+  [
+   960.0,
+   0.005
+  ],
+  [
+   960.0,
+   0.02
+  ]
+ ],
+ "l1_rules": "v3.6",
+ "note": "точки - итог L1 v3.5 без повторной оптимизации, T41 заменена значением случая (вердикт правил уровня 1 v3.6 при новой T41 - в rules_l1, справочно); диск - профиль уровня 1 по правилам v3.6 (v3.5: IN718 с кривой печатного, сдвиг -225 K; v3.6: поковка IN718_forged, сдвиг -161.4 K), обод «a» Tb - 150 только для профиля: поле температур считает disc_thermal",
+ "code_sha256_prepare": {
+  "routes/gtu/funnel/funnel_l1.py": "c2209ba09e36ca0df483faf8350b5557e429dfb7425864ae6f8a29d5cadb5b2a",
+  "routes/gtu/funnel/funnel_space.py": "c2fbe9ea6f4474d547f73ec556e16f681b4338e6ab60d645f82056703392cfa8",
+  "routes/gtu/funnel/strength_l1.py": "6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251",
+  "routes/gtu/funnel/strength_l1_3d.py": "357ff3bc727cff035eacf8ace86a1440d654627760ffb82f70983fcc9e3c62cf",
+  "routes/gtu/funnel/make_model.py": "be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328",
+  "routes/gtu/funnel/funnel_l2.py": "cba4533f51c7162e44a398453d27b1261d42327244db3cc7e693193258b7921c"
+ },
+ "code_sha256_run": {
+  "routes/gtu/platform/fea/disc_thermal.py": "fd26196cc877823e208fefff3e42996a204dea671eb2495c669ebd94adcde232",
+  "routes/gtu/platform/fea/disk.py": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c",
+  "routes/gtu/platform/fea/materials.json": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76"
+ },
+ "variants": {
+  "t925": {
+   "j": 1746,
+   "idx": 167810,
+   "arch": "гибрид",
+   "niche": "гибрид|2р|ОЦ|О|N|нет|сборный:поковка/литьё|картридж",
+   "div_rank": 0,
+   "concept": {
+    "idx": 167810,
+    "n": 200000,
+    "seed": 20261114,
+    "kv": "KV-3",
+    "arch": "гибрид",
+    "rotors": 2,
+    "comp": "ОЦ",
+    "n_ax": 2,
+    "inlet": "одно",
+    "turb": "О",
+    "nt": 2,
+    "npt": 2,
+    "cool": "N",
+    "recup": "нет",
+    "comb": "кольцевая",
+    "bear": "масло",
+    "cores": 1,
+    "rotor_join": "сборный",
+    "m_cw": "поковка",
+    "m_tw": "литьё",
+    "m_hot": "печать",
+    "m_comb": "печать",
+    "m_case": "литьё",
+    "mat_cw": "Ti64",
+    "mat_tw": "SC",
+    "mat_hot": "Haynes282",
+    "hot_integral": 0,
+    "recup_integral": 0,
+    "conn": "быстроразъём",
+    "cartridge": 1,
+    "split_bl": 1,
+    "repair": "turb: Р -> О; mat_tw: CM247LC -> SC (исходная не замыкает точку - мала удельная работа: лучшая точка T41 925 °C, π 7.90 - w 190 кДж/кг (нужно 230), выхлоп 523 °C (предел 610))",
+    "mu1": 0.279927,
+    "mu2": 0.62854,
+    "lt": 1.097104,
+    "eps_rec": 0.0,
+    "pgain": 0.0,
+    "kcm": 0.242376,
+    "zc": 11,
+    "zt": 41,
+    "zn": 50,
+    "pi_max_U": 9.317045,
+    "split": 0.578275,
+    "w_need": 230.499766,
+    "t41": 925.0,
+    "t41_lo": 1005.0,
+    "t41_hi": 1050.0,
+    "pi_lo": 7.35041,
+    "pi_hi": 9.317045,
+    "pi": 7.522816,
+    "phi1": 0.074161,
+    "n_gg": 18207.785719,
+    "phit": 0.479666,
+    "kUpt": 0.977286,
+    "phipt": 0.707509,
+    "kD_case": 1.932864,
+    "dflags": "",
+    "case_arch": "картридж"
+   },
+   "G": 25.35406,
+   "pi": 7.522816,
+   "t41_C": 925.0,
+   "n_rpm": 16654.0,
+   "geometry": {
+    "inlet": {
+     "type": "односторонний (осевой вход с коллектором)",
+     "x0": 0.0,
+     "L": 0.24509,
+     "D": 0.49018,
+     "flange_area_m2": 0.82786,
+     "flange_D_equiv": 1.02667,
+     "v_duct_m_s": 25.0
+    },
+    "compressor": [
+     {
+      "stage": 1,
+      "type": "осевая",
+      "x0": 0.24509,
+      "L": 0.06402,
+      "D": 0.5335,
+      "hub_tip": 0.77587
+     },
+     {
+      "stage": 2,
+      "type": "осевая",
+      "x0": 0.30911,
+      "L": 0.07037,
+      "D": 0.58642,
+      "hub_tip": 0.8932
+     },
+     {
+      "stage": 3,
+      "type": "центробежная",
+      "x0": 0.37948,
+      "L": 0.31104,
+      "D2": 0.5259,
+      "b2": 0.03624,
+      "D1t": 0.30636,
+      "D1h": 0.12255,
+      "D_diffuser_out": 0.83242,
+      "D_case": 1.01648,
+      "diffuser": "лопаточный, сборная улитка / коллектор",
+      "blades": 11,
+      "splitters": 11
+     }
+    ],
+    "combustor": {
+     "type": "кольцевая",
+     "D": 0.64506,
+     "L": 0.38704,
+     "injectors": 14,
+     "placement": "кольцевая вокруг вала",
+     "x0": 0.69052
+    },
+    "turbine": {
+     "type": "осевая",
+     "stages": 2,
+     "x0": 1.07756,
+     "L": 0.15124,
+     "D": 0.40122,
+     "Dtip": 0.52376,
+     "D_hot_case": 0.64602,
+     "blades": 41,
+     "vanes": 50
+    },
+    "power_turbine": {
+     "stages": 2,
+     "x0": 1.41328,
+     "L": 0.19776,
+     "Dm": 0.47442,
+     "Dtip": 0.6299,
+     "n_rpm": 14950.0
+    },
+    "exhaust": {
+     "type": "радиальный коллектор, выход вверх (направление пакета - нет данных, оценка)",
+     "x0": 1.61104,
+     "L": 0.56691,
+     "D": 1.00783,
+     "flange_area_m2": 1.43079,
+     "flange_D_equiv": 1.34972,
+     "v_m_s": 40.0,
+     "T_C": 498.57539,
+     "from_recuperator": false
+    },
+    "recuperator": null,
+    "output_shaft": {
+     "output_end": "горячий (за силовой турбиной)",
+     "n_rpm": 14950.0,
+     "torque_kNm": 3.78267,
+     "d_shaft": 0.06848,
+     "coupling_flange_D": 0.16434,
+     "coupling_L": 0.35,
+     "axis_height_above_frame": null,
+     "axis_height_note": "высота оси пакета - нет данных (запрос заказчику, навык gtu-dropin); в эскизе - 0,5·H двигателя"
+    },
+    "supports": [
+     {
+      "name": "передняя опора (лапы)",
+      "x": 0.32669
+     },
+     {
+      "name": "задняя опора (лапы)",
+      "x": 1.85125
+     }
+    ],
+    "magnetic_bearings": null,
+    "cores": null,
+    "connections": [
+     {
+      "kind": "топливо",
+      "where": "коллектор камеры",
+      "x": 0.69052,
+      "n": 1
+     },
+     {
+      "kind": "масло: подвод и слив",
+      "where": "передняя опора (лапы)",
+      "x": 0.32669,
+      "n": 2
+     },
+     {
+      "kind": "масло: подвод и слив",
+      "where": "задняя опора (лапы)",
+      "x": 1.85125,
+      "n": 2
+     },
+     {
+      "kind": "электрика: жгут датчиков (один разъём)",
+      "where": "блок датчиков",
+      "x": 0.65338,
+      "n": 1
+     },
+     {
+      "kind": "воздух: пусковой перепуск / отбор",
+      "where": "переводной канал или за компрессором",
+      "x": 0.37948,
+      "n": 1
+     }
+    ],
+    "envelope": {
+     "L": 2.52794,
+     "W": 1.63347,
+     "H": 1.63347,
+     "V": 6.7451
+    },
+    "mass_kg_estimate": 805.14603,
+    "note": "уровень 1: размеры - одномерные модели и формулы derive; положения и обвязка - оценка для эскиза"
+   },
+   "meanline": {
+    "compressor": [
+     {
+      "PRs": 2.34203,
+      "eta_p": 0.89123,
+      "eta_p_model": 0.85603,
+      "shift": 0.0352,
+      "U2": 458.58221,
+      "D2": 0.5259,
+      "b2": 0.03624,
+      "beta2b_deg": 48.65236,
+      "alpha2_deg": 68.64595,
+      "M1t": 0.78696,
+      "M2": 0.68171,
+      "Mu2": 1.11839,
+      "W2_W1t": 0.65161,
+      "Df": 0.4314,
+      "phi": 0.07416,
+      "mu": 0.62854,
+      "kcm": 0.24238,
+      "Zfull": 11.0,
+      "D1t": 0.30636,
+      "D1h": 0.12255,
+      "D1t_D2": 0.58256,
+      "Lax": 0.15328,
+      "r4r2": 1.58286,
+      "D4": 0.83242,
+      "cl": 0.00037,
+      "losses_pct": {
+       "inc": 0.0,
+       "bld": 1.48044,
+       "sf": 1.12204,
+       "cl": 0.32229,
+       "mix": 1.5574,
+       "dif": 5.28682,
+       "dfr": 1.52583,
+       "dinc": 0.0,
+       "dump": 3.42196,
+       "rc": 0.4871,
+       "df": 0.35947,
+       "lk": 0.5227
+      },
+      "flags": [],
+      "dbl": false
+     }
+    ],
+    "turbine": {
+     "type": "осевая",
+     "eta_p": 0.9353,
+     "eta_p_model": 0.9146,
+     "shift": 0.0207,
+     "psi": 1.0971,
+     "phi": 0.4797,
+     "Dm": 0.4012,
+     "Dtip": 0.5238,
+     "length": 0.1512,
+     "stages": [
+      {
+       "stage": 1,
+       "psi": 1.0971,
+       "phi": 0.47967,
+       "reaction": 0.45145,
+       "alpha2_deg": 66.38452,
+       "beta2_deg": 11.44434,
+       "beta3_deg": 64.37455,
+       "M1": 0.24955,
+       "M2": 0.6386,
+       "Mw3": 0.60444,
+       "Mw2": 0.26101,
+       "H2": 0.06952,
+       "H3": 0.08365,
+       "Dm": 0.40122,
+       "Dtip": 0.48487,
+       "htr": 0.65495,
+       "AN2": 29245145.78053,
+       "zeta_N": 0.06379,
+       "zeta_R": 0.06769,
+       "Y_N": 0.07538,
+       "Y_R": 0.07875,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 3.00547,
+       "AR_R": 2.32929,
+       "bx_N": 0.02313,
+       "bx_R": 0.03288,
+       "chord_R": 0.04515,
+       "Re_R": 578949.24113,
+       "k_cl": 0.00048,
+       "d_eta_tc": 0.01395,
+       "eta_tt": 0.91229,
+       "M2_hub": 0.76168,
+       "reaction_hub": 0.16208,
+       "Mw3_tip": 0.70859,
+       "T_rel_in": 1138.24318,
+       "T01": 1198.15,
+       "T03": 1087.66428
+      },
+      {
+       "stage": 2,
+       "psi": 1.0971,
+       "phi": 0.47967,
+       "reaction": 0.45145,
+       "alpha2_deg": 66.38452,
+       "beta2_deg": 11.44434,
+       "beta3_deg": 64.37455,
+       "M1": 0.26141,
+       "M2": 0.671,
+       "Mw3": 0.63685,
+       "Mw2": 0.27425,
+       "H2": 0.10053,
+       "H3": 0.12254,
+       "Dm": 0.40122,
+       "Dtip": 0.52376,
+       "htr": 0.53207,
+       "AN2": 42840539.59077,
+       "zeta_N": 0.05349,
+       "zeta_R": 0.05932,
+       "Y_N": 0.06426,
+       "Y_R": 0.07014,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 4.34574,
+       "AR_R": 3.3921,
+       "bx_N": 0.02313,
+       "bx_R": 0.03288,
+       "chord_R": 0.04515,
+       "Re_R": 422216.45683,
+       "k_cl": 0.00052,
+       "d_eta_tc": 0.01123,
+       "eta_tt": 0.92492,
+       "M2_hub": 0.88341,
+       "reaction_hub": -0.05228,
+       "Mw3_tip": 0.79859,
+       "T_rel_in": 1026.77655,
+       "T01": 1087.66428,
+       "T03": 975.30353
+      }
+     ]
+    },
+    "power_turbine": {
+     "type": "осевая",
+     "eta_p": 0.9011,
+     "eta_p_model": 0.9147,
+     "shift": 0.0207,
+     "psi": 0.8551,
+     "phi": 0.7075,
+     "Dm": 0.4744,
+     "Dtip": 0.6299,
+     "length": 0.1978,
+     "stages": [
+      {
+       "stage": 1,
+       "psi": 0.85514,
+       "phi": 0.70751,
+       "reaction": 0.57243,
+       "alpha2_deg": 50.39697,
+       "beta2_deg": -11.57125,
+       "beta3_deg": 54.72025,
+       "M1": 0.43492,
+       "M2": 0.69729,
+       "Mw3": 0.79393,
+       "Mw2": 0.45372,
+       "H2": 0.07973,
+       "H3": 0.10123,
+       "Dm": 0.47442,
+       "Dtip": 0.57565,
+       "htr": 0.64831,
+       "AN2": 33720224.98477,
+       "zeta_N": 0.04512,
+       "zeta_R": 0.04557,
+       "Y_N": 0.05499,
+       "Y_R": 0.05876,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 2.17836,
+       "AR_R": 2.46924,
+       "bx_N": 0.0366,
+       "bx_R": 0.03664,
+       "chord_R": 0.04713,
+       "Re_R": 366016.93257,
+       "k_cl": 0.00058,
+       "d_eta_tc": 0.01036,
+       "eta_tt": 0.92206,
+       "M2_hub": 0.7919,
+       "reaction_hub": 0.34717,
+       "Mw3_tip": 0.91033,
+       "T_rel_in": 933.86985,
+       "T01": 975.30353,
+       "T03": 874.67646
+      },
+      {
+       "stage": 2,
+       "psi": 0.85514,
+       "phi": 0.70751,
+       "reaction": 0.57243,
+       "alpha2_deg": 50.39697,
+       "beta2_deg": -11.57125,
+       "beta3_deg": 54.72025,
+       "M1": 0.45855,
+       "M2": 0.73754,
+       "Mw3": 0.84407,
+       "Mw2": 0.47991,
+       "H2": 0.11849,
+       "H3": 0.15547,
+       "Dm": 0.47442,
+       "Dtip": 0.6299,
+       "htr": 0.50635,
+       "AN2": 51791149.92528,
+       "zeta_N": 0.04037,
+       "zeta_R": 0.05865,
+       "Y_N": 0.05039,
+       "Y_R": 0.07847,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 3.2372,
+       "AR_R": 3.73831,
+       "bx_N": 0.0366,
+       "bx_R": 0.03664,
+       "chord_R": 0.04713,
+       "Re_R": 258546.08536,
+       "k_cl": 0.00063,
+       "d_eta_tc": 0.00802,
+       "eta_tt": 0.91745,
+       "M2_hub": 0.91004,
+       "reaction_hub": 0.15484,
+       "Mw3_tip": 1.03665,
+       "T_rel_in": 832.34165,
+       "T01": 874.67646,
+       "T03": 771.72726
+      }
+     ]
+    }
+   },
+   "strength": {
+    "comp": [
+     {
+      "example": "comp_T60_1C_ti",
+      "scale_stress": 0.55106,
+      "vm_MPa": 475.7905,
+      "hoop_mean_MPa": 212.53381,
+      "U": 458.58221,
+      "rho": 4430.0,
+      "T_mean_C": 211.73107,
+      "material_data": "ti64",
+      "burst_margin": 1.79001,
+      "burst_margin_120": 1.49168,
+      "uts_MPa": 680.9873,
+      "uts_in_data": true,
+      "yield_ratio": 0.75597,
+      "ys_mean_MPa": 629.10615,
+      "ys_mean_in_data": true,
+      "stage": 3,
+      "mat": "Ti64",
+      "alloy": "Ti64",
+      "T_out_C": 275.98169,
+      "T_in_C": 147.48045,
+      "rho_basis": "materials.json[ti64]",
+      "v35": true,
+      "double_sided": false,
+      "wheel_class": "single",
+      "solid": false,
+      "ys_hub_MPa": 695.42197,
+      "T_hub_C": 147.48045,
+      "ys_T2_MPa": 562.79033,
+      "ys_basis": "таблица materials.json[ti64]",
+      "group": "Ti64",
+      "sigma_mech_MPa": 475.7905,
+      "sigma_th_MPa": 62.71962,
+      "c_th": 0.796,
+      "sigma_L1_MPa": 525.71532,
+      "calib": {
+       "C_te": 164.64,
+       "k_hub": 1.1932,
+       "k_hub_basis": "yr",
+       "k_hub_ys_T": "T1",
+       "k_hub_model": "mech+th",
+       "c_th": 0.796,
+       "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)"
+      },
+      "sigma_te_MPa": 546.93509,
+      "te_ratio": 0.97183,
+      "k_hub_used": 1.1932,
+      "k_hub_used_basis": "общий (колесо не цельное)",
+      "hub_ratio_3d": 0.90202,
+      "blade_mid_est": {
+       "ratio": 1.23811,
+       "factor": 1.274,
+       "over_1": true,
+       "status": "не проверено, оценка: правила пика лопатки в середине пера нет; на колёсах 3D с таким пиком yr лопатки до 1.274 предсказания te_c (l1_calib_3d.json blade_mid_check); te_c, пройденное на L1, от этого вида отказа не защищает - в отказ не идёт, выше 1 - мягкий флаг blade_mid_c3 (ранняя проверка L2/3D)"
+      }
+     }
+    ],
+    "turb": {
+     "T_blade_C": 865.09318,
+     "AN2": 42840539.59077,
+     "sigma_root_MPa": 341.703,
+     "sigma_allow_MPa": 234.07939,
+     "overspeed_ratio": 0.90173,
+     "life_h": 1458.01906,
+     "life_extrapolated": true,
+     "creep_basis": "монокристалл: кривая IN-713C со сдвигом +75 K (оценка; в make_model dT_cap нет)",
+     "n_cool": 0,
+     "stages": [
+      {
+       "stage": 1,
+       "cooled": false,
+       "tau": 0.7,
+       "T_blade_C": 865.09318,
+       "AN2": 29245145.78053,
+       "sigma_root_MPa": 341.703,
+       "sigma_root_KT_MPa": 249.96204,
+       "sigma_allow_MPa": 234.07939,
+       "uts_MPa": 614.85327,
+       "creep_ratio": 1.45977,
+       "overspeed_ratio": 0.80028,
+       "life_h": 1458.01906,
+       "life_extrapolated": false
+      },
+      {
+       "stage": 2,
+       "cooled": false,
+       "tau": 0.4,
+       "T_blade_C": 753.62655,
+       "AN2": 42840539.59077,
+       "sigma_root_MPa": 397.99638,
+       "sigma_root_KT_MPa": 366.16363,
+       "sigma_allow_MPa": 497.33471,
+       "uts_MPa": 635.57295,
+       "creep_ratio": 0.80026,
+       "overspeed_ratio": 0.90173,
+       "life_h": 195248.11517,
+       "life_extrapolated": true,
+       "ys_MPa": 565.04524,
+       "yield_L1": 0.70436,
+       "yield_pred": 2.46808
+      }
+     ],
+     "disc": {
+      "R": 0.13078,
+      "sigma_d_MPa": 120.39365,
+      "sigma_burst_MPa": 436.66281,
+      "sigma_creep_MPa": 120.39365,
+      "creep_extrapolated": false,
+      "governed_by": "длительная прочность",
+      "t_rim": 0.09488,
+      "t_hub": 0.55662,
+      "ratio": 5.86669,
+      "burst_margin_120": 1.90446,
+      "uts_MPa": 628.79444,
+      "uts_in_data": true,
+      "U_rim": 228.07334,
+      "material": "IN718_forged",
+      "T_rim_C": 715.09318,
+      "dT_cap": -161.4
+     },
+     "worst_creep": 1,
+     "worst_overspeed": 2,
+     "alloy": "SC",
+     "rho": 8700.0,
+     "v35": true,
+     "worst_yield2": 2
+    },
+    "pt": {
+     "T_blade_C": 660.71985,
+     "AN2": 33720224.98477,
+     "sigma_root_MPa": 353.69774,
+     "sigma_allow_MPa": 555.2302,
+     "overspeed_ratio": 0.93608,
+     "life_h": 1735056.07494,
+     "life_extrapolated": true,
+     "stages": [
+      {
+       "stage": 1,
+       "cooled": false,
+       "tau": 0.7,
+       "T_blade_C": 660.71985,
+       "AN2": 33720224.98477,
+       "sigma_root_MPa": 353.69774,
+       "sigma_root_KT_MPa": 265.02172,
+       "sigma_allow_MPa": 555.2302,
+       "uts_MPa": 638.90149,
+       "creep_ratio": 0.63703,
+       "overspeed_ratio": 0.79719,
+       "life_h": 1735056.07494,
+       "life_extrapolated": true
+      },
+      {
+       "stage": 2,
+       "cooled": false,
+       "tau": 0.4,
+       "T_blade_C": 559.19165,
+       "AN2": 51791149.92528,
+       "sigma_root_MPa": 427.59127,
+       "sigma_root_KT_MPa": 407.04887,
+       "sigma_allow_MPa": 978.92928,
+       "uts_MPa": 657.77379,
+       "creep_ratio": 0.43679,
+       "overspeed_ratio": 0.93608,
+       "life_h": 395098437.60577,
+       "life_extrapolated": true,
+       "ys_MPa": 597.89728,
+       "yield_L1": 0.71516,
+       "yield_pred": 3.06953
+      }
+     ],
+     "worst_creep": 1,
+     "worst_overspeed": 2,
+     "alloy": "K418",
+     "rho": 8000.0,
+     "creep_basis": "K418 - близкий аналог IN713C (make_model): кривая IN-713C",
+     "disc": {
+      "R": 0.15273,
+      "sigma_d_MPa": 463.04433,
+      "sigma_burst_MPa": 463.04433,
+      "sigma_creep_MPa": 517.81988,
+      "creep_extrapolated": true,
+      "governed_by": "разрушение при 120 %",
+      "t_rim": 0.02311,
+      "t_hub": 0.03831,
+      "ratio": 1.65797,
+      "burst_margin_120": 1.0,
+      "uts_MPa": 666.78384,
+      "uts_in_data": true,
+      "U_rim": 239.10293,
+      "material": "IN718_forged",
+      "T_rim_C": 510.71985,
+      "dT_cap": -161.4
+     },
+     "v35": true,
+     "worst_yield2": 2
+    },
+    "v35": {
+     "on": true,
+     "C_te": 164.64,
+     "k_hub": 1.1932,
+     "k_hub_basis": "yr",
+     "k_hub_ys_T": "T1",
+     "k_hub_model": "mech+th",
+     "c_th": 0.796,
+     "hub_rule_on": true,
+     "k_hub_mode": "l3raw_solid",
+     "k_hub_by_class": {
+      "double": 0.85385,
+      "single": 1.1932
+     },
+     "l3_gate_decided": true,
+     "l3_gate_decision": "c",
+     "n_wheels": 30,
+     "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+     "fingerprint": "52d4f58abd28f953",
+     "file": "routes/gtu/funnel/l1_calib_3d.json"
+    }
+   },
+   "recuperator": null
+  },
+  "t940": {
+   "j": 1746,
+   "idx": 167810,
+   "arch": "гибрид",
+   "niche": "гибрид|2р|ОЦ|О|N|нет|сборный:поковка/литьё|картридж",
+   "div_rank": 0,
+   "concept": {
+    "idx": 167810,
+    "n": 200000,
+    "seed": 20261114,
+    "kv": "KV-3",
+    "arch": "гибрид",
+    "rotors": 2,
+    "comp": "ОЦ",
+    "n_ax": 2,
+    "inlet": "одно",
+    "turb": "О",
+    "nt": 2,
+    "npt": 2,
+    "cool": "N",
+    "recup": "нет",
+    "comb": "кольцевая",
+    "bear": "масло",
+    "cores": 1,
+    "rotor_join": "сборный",
+    "m_cw": "поковка",
+    "m_tw": "литьё",
+    "m_hot": "печать",
+    "m_comb": "печать",
+    "m_case": "литьё",
+    "mat_cw": "Ti64",
+    "mat_tw": "SC",
+    "mat_hot": "Haynes282",
+    "hot_integral": 0,
+    "recup_integral": 0,
+    "conn": "быстроразъём",
+    "cartridge": 1,
+    "split_bl": 1,
+    "repair": "turb: Р -> О; mat_tw: CM247LC -> SC (исходная не замыкает точку - мала удельная работа: лучшая точка T41 925 °C, π 7.90 - w 190 кДж/кг (нужно 230), выхлоп 523 °C (предел 610))",
+    "mu1": 0.279927,
+    "mu2": 0.62854,
+    "lt": 1.097104,
+    "eps_rec": 0.0,
+    "pgain": 0.0,
+    "kcm": 0.242376,
+    "zc": 11,
+    "zt": 41,
+    "zn": 50,
+    "pi_max_U": 9.317045,
+    "split": 0.578275,
+    "w_need": 230.499766,
+    "t41": 940.0,
+    "t41_lo": 1005.0,
+    "t41_hi": 1050.0,
+    "pi_lo": 7.35041,
+    "pi_hi": 9.317045,
+    "pi": 7.522816,
+    "phi1": 0.074161,
+    "n_gg": 18207.785719,
+    "phit": 0.479666,
+    "kUpt": 0.977286,
+    "phipt": 0.707509,
+    "kD_case": 1.932864,
+    "dflags": "",
+    "case_arch": "картридж"
+   },
+   "G": 24.60572,
+   "pi": 7.522816,
+   "t41_C": 940.0,
+   "n_rpm": 16904.0,
+   "geometry": {
+    "inlet": {
+     "type": "односторонний (осевой вход с коллектором)",
+     "x0": 0.0,
+     "L": 0.24146,
+     "D": 0.48292,
+     "flange_area_m2": 0.80342,
+     "flange_D_equiv": 1.01141,
+     "v_duct_m_s": 25.0
+    },
+    "compressor": [
+     {
+      "stage": 1,
+      "type": "осевая",
+      "x0": 0.24146,
+      "L": 0.06307,
+      "D": 0.52557,
+      "hub_tip": 0.77587
+     },
+     {
+      "stage": 2,
+      "type": "осевая",
+      "x0": 0.30453,
+      "L": 0.06932,
+      "D": 0.5777,
+      "hub_tip": 0.8932
+     },
+     {
+      "stage": 3,
+      "type": "центробежная",
+      "x0": 0.37385,
+      "L": 0.30643,
+      "D2": 0.51811,
+      "b2": 0.03571,
+      "D1t": 0.30183,
+      "D1h": 0.12073,
+      "D_diffuser_out": 0.82009,
+      "D_case": 1.00143,
+      "diffuser": "лопаточный, сборная улитка / коллектор",
+      "blades": 11,
+      "splitters": 11
+     }
+    ],
+    "combustor": {
+     "type": "кольцевая",
+     "D": 0.63547,
+     "L": 0.38128,
+     "injectors": 13,
+     "placement": "кольцевая вокруг вала",
+     "x0": 0.68029
+    },
+    "turbine": {
+     "type": "осевая",
+     "stages": 2,
+     "x0": 1.06157,
+     "L": 0.14897,
+     "D": 0.3952,
+     "Dtip": 0.51632,
+     "D_hot_case": 0.6369,
+     "blades": 41,
+     "vanes": 50
+    },
+    "power_turbine": {
+     "stages": 2,
+     "x0": 1.39436,
+     "L": 0.20013,
+     "Dm": 0.47442,
+     "Dtip": 0.62738,
+     "n_rpm": 14950.0
+    },
+    "exhaust": {
+     "type": "радиальный коллектор, выход вверх (направление пакета - нет данных, оценка)",
+     "x0": 1.59449,
+     "L": 0.56464,
+     "D": 1.00381,
+     "flange_area_m2": 1.40794,
+     "flange_D_equiv": 1.3389,
+     "v_m_s": 40.0,
+     "T_C": 509.1027,
+     "from_recuperator": false
+    },
+    "recuperator": null,
+    "output_shaft": {
+     "output_end": "горячий (за силовой турбиной)",
+     "n_rpm": 14950.0,
+     "torque_kNm": 3.78267,
+     "d_shaft": 0.06848,
+     "coupling_flange_D": 0.16434,
+     "coupling_L": 0.35,
+     "axis_height_above_frame": null,
+     "axis_height_note": "высота оси пакета - нет данных (запрос заказчику, навык gtu-dropin); в эскизе - 0,5·H двигателя"
+    },
+    "supports": [
+     {
+      "name": "передняя опора (лапы)",
+      "x": 0.32387
+     },
+     {
+      "name": "задняя опора (лапы)",
+      "x": 1.83526
+     }
+    ],
+    "magnetic_bearings": null,
+    "cores": null,
+    "connections": [
+     {
+      "kind": "топливо",
+      "where": "коллектор камеры",
+      "x": 0.68029,
+      "n": 1
+     },
+     {
+      "kind": "масло: подвод и слив",
+      "where": "передняя опора (лапы)",
+      "x": 0.32387,
+      "n": 2
+     },
+     {
+      "kind": "масло: подвод и слив",
+      "where": "задняя опора (лапы)",
+      "x": 1.83526,
+      "n": 2
+     },
+     {
+      "kind": "электрика: жгут датчиков (один разъём)",
+      "where": "блок датчиков",
+      "x": 0.64774,
+      "n": 1
+     },
+     {
+      "kind": "воздух: пусковой перепуск / отбор",
+      "where": "переводной канал или за компрессором",
+      "x": 0.37385,
+      "n": 1
+     }
+    ],
+    "envelope": {
+     "L": 2.50913,
+     "W": 1.61662,
+     "H": 1.61662,
+     "V": 6.55747
+    },
+    "mass_kg_estimate": 779.49939,
+    "note": "уровень 1: размеры - одномерные модели и формулы derive; положения и обвязка - оценка для эскиза"
+   },
+   "meanline": {
+    "compressor": [
+     {
+      "PRs": 2.34203,
+      "eta_p": 0.89123,
+      "eta_p_model": 0.8561,
+      "shift": 0.03513,
+      "U2": 458.58227,
+      "D2": 0.51811,
+      "b2": 0.03571,
+      "beta2b_deg": 48.65312,
+      "alpha2_deg": 68.64574,
+      "M1t": 0.78696,
+      "M2": 0.6817,
+      "Mu2": 1.11839,
+      "W2_W1t": 0.65162,
+      "Df": 0.43139,
+      "phi": 0.07416,
+      "mu": 0.62854,
+      "kcm": 0.24238,
+      "Zfull": 11.0,
+      "D1t": 0.30183,
+      "D1h": 0.12073,
+      "D1t_D2": 0.58256,
+      "Lax": 0.151,
+      "r4r2": 1.58286,
+      "D4": 0.82009,
+      "cl": 0.00036,
+      "losses_pct": {
+       "inc": 0.0,
+       "bld": 1.48039,
+       "sf": 1.11308,
+       "cl": 0.32231,
+       "mix": 1.5574,
+       "dif": 5.28672,
+       "dfr": 1.52591,
+       "dinc": 0.0,
+       "dump": 3.42189,
+       "rc": 0.48706,
+       "df": 0.36056,
+       "lk": 0.52271
+      },
+      "flags": [],
+      "dbl": false
+     }
+    ],
+    "turbine": {
+     "type": "осевая",
+     "eta_p": 0.9349,
+     "eta_p_model": 0.9142,
+     "shift": 0.0207,
+     "psi": 1.0971,
+     "phi": 0.4797,
+     "Dm": 0.3952,
+     "Dtip": 0.5163,
+     "length": 0.149,
+     "stages": [
+      {
+       "stage": 1,
+       "psi": 1.0971,
+       "phi": 0.47967,
+       "reaction": 0.45145,
+       "alpha2_deg": 66.38452,
+       "beta2_deg": 11.44434,
+       "beta3_deg": 64.37455,
+       "M1": 0.248,
+       "M2": 0.63439,
+       "Mw3": 0.60023,
+       "Mw2": 0.25929,
+       "H2": 0.06925,
+       "H3": 0.08315,
+       "Dm": 0.3952,
+       "Dtip": 0.47835,
+       "htr": 0.65236,
+       "AN2": 29498847.04808,
+       "zeta_N": 0.06507,
+       "zeta_R": 0.06783,
+       "Y_N": 0.07674,
+       "Y_R": 0.07874,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 3.03941,
+       "AR_R": 2.35277,
+       "bx_N": 0.02279,
+       "bx_R": 0.03239,
+       "chord_R": 0.04448,
+       "Re_R": 560827.51281,
+       "k_cl": 0.00048,
+       "d_eta_tc": 0.01386,
+       "eta_tt": 0.9116,
+       "M2_hub": 0.75823,
+       "reaction_hub": 0.15808,
+       "Mw3_tip": 0.70461,
+       "T_rel_in": 1153.45349,
+       "T01": 1213.15,
+       "T03": 1103.05945
+      },
+      {
+       "stage": 2,
+       "psi": 1.0971,
+       "phi": 0.47967,
+       "reaction": 0.45145,
+       "alpha2_deg": 66.38452,
+       "beta2_deg": 11.44434,
+       "beta3_deg": 64.37455,
+       "M1": 0.25959,
+       "M2": 0.66598,
+       "Mw3": 0.63182,
+       "Mw2": 0.2722,
+       "H2": 0.09965,
+       "H3": 0.12112,
+       "Dm": 0.3952,
+       "Dtip": 0.51632,
+       "htr": 0.53085,
+       "AN2": 42970257.27924,
+       "zeta_N": 0.05374,
+       "zeta_R": 0.05951,
+       "Y_N": 0.06438,
+       "Y_R": 0.07017,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 4.37358,
+       "AR_R": 3.40827,
+       "bx_N": 0.02279,
+       "bx_R": 0.03239,
+       "chord_R": 0.04448,
+       "Re_R": 410725.65449,
+       "k_cl": 0.00052,
+       "d_eta_tc": 0.01121,
+       "eta_tt": 0.92471,
+       "M2_hub": 0.87835,
+       "reaction_hub": -0.05615,
+       "Mw3_tip": 0.79284,
+       "T_rel_in": 1042.40307,
+       "T01": 1103.05945,
+       "T03": 991.137
+      }
+     ]
+    },
+    "power_turbine": {
+     "type": "осевая",
+     "eta_p": 0.9027,
+     "eta_p_model": 0.9153,
+     "shift": 0.0207,
+     "psi": 0.8807,
+     "phi": 0.7075,
+     "Dm": 0.4744,
+     "Dtip": 0.6274,
+     "length": 0.2001,
+     "stages": [
+      {
+       "stage": 1,
+       "psi": 0.8807,
+       "phi": 0.70751,
+       "reaction": 0.55965,
+       "alpha2_deg": 51.2233,
+       "beta2_deg": -9.5714,
+       "beta3_deg": 54.72025,
+       "M1": 0.4315,
+       "M2": 0.70478,
+       "Mw3": 0.7881,
+       "Mw2": 0.44763,
+       "H2": 0.07805,
+       "H3": 0.09901,
+       "Dm": 0.47442,
+       "Dtip": 0.57343,
+       "htr": 0.65468,
+       "AN2": 32981990.3518,
+       "zeta_N": 0.04566,
+       "zeta_R": 0.04614,
+       "Y_N": 0.05586,
+       "Y_R": 0.05927,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 2.14523,
+       "AR_R": 2.346,
+       "bx_N": 0.03639,
+       "bx_R": 0.03774,
+       "chord_R": 0.04812,
+       "Re_R": 367367.79912,
+       "k_cl": 0.00057,
+       "d_eta_tc": 0.01051,
+       "eta_tt": 0.92199,
+       "M2_hub": 0.80017,
+       "reaction_hub": 0.33442,
+       "Mw3_tip": 0.90106,
+       "T_rel_in": 946.8758,
+       "T01": 991.137,
+       "T03": 887.9112
+      },
+      {
+       "stage": 2,
+       "psi": 0.8807,
+       "phi": 0.70751,
+       "reaction": 0.55965,
+       "alpha2_deg": 51.2233,
+       "beta2_deg": -9.5714,
+       "beta3_deg": 54.72025,
+       "M1": 0.45518,
+       "M2": 0.74596,
+       "Mw3": 0.8384,
+       "Mw2": 0.47378,
+       "H2": 0.11674,
+       "H3": 0.15296,
+       "Dm": 0.47442,
+       "Dtip": 0.62738,
+       "htr": 0.51239,
+       "AN2": 50952745.08495,
+       "zeta_N": 0.04063,
+       "zeta_R": 0.05811,
+       "Y_N": 0.05094,
+       "Y_R": 0.07743,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 3.20842,
+       "AR_R": 3.57332,
+       "bx_N": 0.03639,
+       "bx_R": 0.03774,
+       "chord_R": 0.04812,
+       "Re_R": 258166.57494,
+       "k_cl": 0.00063,
+       "d_eta_tc": 0.00809,
+       "eta_tt": 0.91874,
+       "M2_hub": 0.92094,
+       "reaction_hub": 0.14048,
+       "Mw3_tip": 1.02648,
+       "T_rel_in": 842.68305,
+       "T01": 887.9112,
+       "T03": 782.27923
+      }
+     ]
+    }
+   },
+   "strength": {
+    "comp": [
+     {
+      "example": "comp_T60_1C_ti",
+      "scale_stress": 0.55106,
+      "vm_MPa": 475.79062,
+      "hoop_mean_MPa": 212.53387,
+      "U": 458.58227,
+      "rho": 4430.0,
+      "T_mean_C": 211.73108,
+      "material_data": "ti64",
+      "burst_margin": 1.79001,
+      "burst_margin_120": 1.49167,
+      "uts_MPa": 680.98729,
+      "uts_in_data": true,
+      "yield_ratio": 0.75597,
+      "ys_mean_MPa": 629.10613,
+      "ys_mean_in_data": true,
+      "stage": 3,
+      "mat": "Ti64",
+      "alloy": "Ti64",
+      "T_out_C": 275.98172,
+      "T_in_C": 147.48045,
+      "rho_basis": "materials.json[ti64]",
+      "v35": true,
+      "double_sided": false,
+      "wheel_class": "single",
+      "solid": false,
+      "ys_hub_MPa": 695.42197,
+      "T_hub_C": 147.48045,
+      "ys_T2_MPa": 562.7903,
+      "ys_basis": "таблица materials.json[ti64]",
+      "group": "Ti64",
+      "sigma_mech_MPa": 475.79062,
+      "sigma_th_MPa": 62.71964,
+      "c_th": 0.796,
+      "sigma_L1_MPa": 525.71546,
+      "calib": {
+       "C_te": 164.64,
+       "k_hub": 1.1932,
+       "k_hub_basis": "yr",
+       "k_hub_ys_T": "T1",
+       "k_hub_model": "mech+th",
+       "c_th": 0.796,
+       "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)"
+      },
+      "sigma_te_MPa": 546.86506,
+      "te_ratio": 0.9717,
+      "k_hub_used": 1.1932,
+      "k_hub_used_basis": "общий (колесо не цельное)",
+      "hub_ratio_3d": 0.90202,
+      "blade_mid_est": {
+       "ratio": 1.23795,
+       "factor": 1.274,
+       "over_1": true,
+       "status": "не проверено, оценка: правила пика лопатки в середине пера нет; на колёсах 3D с таким пиком yr лопатки до 1.274 предсказания te_c (l1_calib_3d.json blade_mid_check); te_c, пройденное на L1, от этого вида отказа не защищает - в отказ не идёт, выше 1 - мягкий флаг blade_mid_c3 (ранняя проверка L2/3D)"
+      }
+     }
+    ],
+    "turb": {
+     "T_blade_C": 880.30349,
+     "AN2": 42970257.27924,
+     "sigma_root_MPa": 344.97189,
+     "sigma_allow_MPa": 209.29072,
+     "overspeed_ratio": 0.90965,
+     "life_h": 638.64829,
+     "life_extrapolated": false,
+     "creep_basis": "монокристалл: кривая IN-713C со сдвигом +75 K (оценка; в make_model dT_cap нет)",
+     "n_cool": 0,
+     "stages": [
+      {
+       "stage": 1,
+       "cooled": false,
+       "tau": 0.7,
+       "T_blade_C": 880.30349,
+       "AN2": 29498847.04808,
+       "sigma_root_MPa": 344.97189,
+       "sigma_root_KT_MPa": 252.13046,
+       "sigma_allow_MPa": 209.29072,
+       "uts_MPa": 612.02594,
+       "creep_ratio": 1.64829,
+       "overspeed_ratio": 0.81166,
+       "life_h": 638.64829,
+       "life_extrapolated": false
+      },
+      {
+       "stage": 2,
+       "cooled": false,
+       "tau": 0.4,
+       "T_blade_C": 769.25307,
+       "AN2": 42970257.27924,
+       "sigma_root_MPa": 399.65777,
+       "sigma_root_KT_MPa": 367.27234,
+       "sigma_allow_MPa": 450.64979,
+       "uts_MPa": 632.66825,
+       "creep_ratio": 0.88685,
+       "overspeed_ratio": 0.90965,
+       "life_h": 73460.16567,
+       "life_extrapolated": false,
+       "ys_MPa": 562.40495,
+       "yield_L1": 0.71062,
+       "yield_pred": 2.49002
+      }
+     ],
+     "disc": {
+      "R": 0.12856,
+      "sigma_d_MPa": 106.31584,
+      "sigma_burst_MPa": 434.69939,
+      "sigma_creep_MPa": 106.31584,
+      "creep_extrapolated": false,
+      "governed_by": "длительная прочность",
+      "t_rim": 0.10597,
+      "t_hub": 0.77908,
+      "ratio": 7.35179,
+      "burst_margin_120": 2.02207,
+      "uts_MPa": 625.96712,
+      "uts_in_data": true,
+      "U_rim": 227.58173,
+      "material": "IN718_forged",
+      "T_rim_C": 730.30349,
+      "dT_cap": -161.4
+     },
+     "worst_creep": 1,
+     "worst_overspeed": 2,
+     "alloy": "SC",
+     "rho": 8700.0,
+     "v35": true,
+     "worst_yield2": 2
+    },
+    "pt": {
+     "T_blade_C": 673.7258,
+     "AN2": 32981990.3518,
+     "sigma_root_MPa": 346.17262,
+     "sigma_allow_MPa": 512.70578,
+     "overspeed_ratio": 0.92483,
+     "life_h": 914196.85179,
+     "life_extrapolated": true,
+     "stages": [
+      {
+       "stage": 1,
+       "cooled": false,
+       "tau": 0.7,
+       "T_blade_C": 673.7258,
+       "AN2": 32981990.3518,
+       "sigma_root_MPa": 346.17262,
+       "sigma_root_KT_MPa": 259.21962,
+       "sigma_allow_MPa": 512.70578,
+       "uts_MPa": 636.48391,
+       "creep_ratio": 0.67519,
+       "overspeed_ratio": 0.78319,
+       "life_h": 914196.85179,
+       "life_extrapolated": true
+      },
+      {
+       "stage": 2,
+       "cooled": false,
+       "tau": 0.4,
+       "T_blade_C": 569.53305,
+       "AN2": 50952745.08495,
+       "sigma_root_MPa": 421.21729,
+       "sigma_root_KT_MPa": 400.45949,
+       "sigma_allow_MPa": 928.11274,
+       "uts_MPa": 655.8515,
+       "creep_ratio": 0.45384,
+       "overspeed_ratio": 0.92483,
+       "life_h": 205576718.69695,
+       "life_extrapolated": true,
+       "ys_MPa": 596.14998,
+       "yield_L1": 0.70656,
+       "yield_pred": 3.03264
+      }
+     ],
+     "worst_creep": 1,
+     "worst_overspeed": 2,
+     "alloy": "K418",
+     "rho": 8000.0,
+     "creep_basis": "K418 - близкий аналог IN713C (make_model): кривая IN-713C",
+     "disc": {
+      "R": 0.15382,
+      "sigma_d_MPa": 461.36546,
+      "sigma_burst_MPa": 461.36546,
+      "sigma_creep_MPa": 477.49132,
+      "creep_extrapolated": false,
+      "governed_by": "разрушение при 120 %",
+      "t_rim": 0.02299,
+      "t_hub": 0.03846,
+      "ratio": 1.67319,
+      "burst_margin_120": 1.0,
+      "uts_MPa": 664.36626,
+      "uts_in_data": true,
+      "U_rim": 240.81692,
+      "material": "IN718_forged",
+      "T_rim_C": 523.7258,
+      "dT_cap": -161.4
+     },
+     "v35": true,
+     "worst_yield2": 2
+    },
+    "v35": {
+     "on": true,
+     "C_te": 164.64,
+     "k_hub": 1.1932,
+     "k_hub_basis": "yr",
+     "k_hub_ys_T": "T1",
+     "k_hub_model": "mech+th",
+     "c_th": 0.796,
+     "hub_rule_on": true,
+     "k_hub_mode": "l3raw_solid",
+     "k_hub_by_class": {
+      "double": 0.85385,
+      "single": 1.1932
+     },
+     "l3_gate_decided": true,
+     "l3_gate_decision": "c",
+     "n_wheels": 30,
+     "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+     "fingerprint": "52d4f58abd28f953",
+     "file": "routes/gtu/funnel/l1_calib_3d.json"
+    }
+   },
+   "recuperator": null
+  },
+  "t960": {
+   "j": 1746,
+   "idx": 167810,
+   "arch": "гибрид",
+   "niche": "гибрид|2р|ОЦ|О|N|нет|сборный:поковка/литьё|картридж",
+   "div_rank": 0,
+   "concept": {
+    "idx": 167810,
+    "n": 200000,
+    "seed": 20261114,
+    "kv": "KV-3",
+    "arch": "гибрид",
+    "rotors": 2,
+    "comp": "ОЦ",
+    "n_ax": 2,
+    "inlet": "одно",
+    "turb": "О",
+    "nt": 2,
+    "npt": 2,
+    "cool": "N",
+    "recup": "нет",
+    "comb": "кольцевая",
+    "bear": "масло",
+    "cores": 1,
+    "rotor_join": "сборный",
+    "m_cw": "поковка",
+    "m_tw": "литьё",
+    "m_hot": "печать",
+    "m_comb": "печать",
+    "m_case": "литьё",
+    "mat_cw": "Ti64",
+    "mat_tw": "SC",
+    "mat_hot": "Haynes282",
+    "hot_integral": 0,
+    "recup_integral": 0,
+    "conn": "быстроразъём",
+    "cartridge": 1,
+    "split_bl": 1,
+    "repair": "turb: Р -> О; mat_tw: CM247LC -> SC (исходная не замыкает точку - мала удельная работа: лучшая точка T41 925 °C, π 7.90 - w 190 кДж/кг (нужно 230), выхлоп 523 °C (предел 610))",
+    "mu1": 0.279927,
+    "mu2": 0.62854,
+    "lt": 1.097104,
+    "eps_rec": 0.0,
+    "pgain": 0.0,
+    "kcm": 0.242376,
+    "zc": 11,
+    "zt": 41,
+    "zn": 50,
+    "pi_max_U": 9.317045,
+    "split": 0.578275,
+    "w_need": 230.499766,
+    "t41": 960.0,
+    "t41_lo": 1005.0,
+    "t41_hi": 1050.0,
+    "pi_lo": 7.35041,
+    "pi_hi": 9.317045,
+    "pi": 7.522816,
+    "phi1": 0.074161,
+    "n_gg": 18207.785719,
+    "phit": 0.479666,
+    "kUpt": 0.977286,
+    "phipt": 0.707509,
+    "kD_case": 1.932864,
+    "dflags": "",
+    "case_arch": "картридж"
+   },
+   "G": 23.67453,
+   "pi": 7.522816,
+   "t41_C": 960.0,
+   "n_rpm": 17234.0,
+   "geometry": {
+    "inlet": {
+     "type": "односторонний (осевой вход с коллектором)",
+     "x0": 0.0,
+     "L": 0.23684,
+     "D": 0.47368,
+     "flange_area_m2": 0.77302,
+     "flange_D_equiv": 0.99209,
+     "v_duct_m_s": 25.0
+    },
+    "compressor": [
+     {
+      "stage": 1,
+      "type": "осевая",
+      "x0": 0.23684,
+      "L": 0.06186,
+      "D": 0.51553,
+      "hub_tip": 0.77587
+     },
+     {
+      "stage": 2,
+      "type": "осевая",
+      "x0": 0.2987,
+      "L": 0.068,
+      "D": 0.56666,
+      "hub_tip": 0.8932
+     },
+     {
+      "stage": 3,
+      "type": "центробежная",
+      "x0": 0.3667,
+      "L": 0.30057,
+      "D2": 0.50819,
+      "b2": 0.03502,
+      "D1t": 0.29605,
+      "D1h": 0.11842,
+      "D_diffuser_out": 0.8044,
+      "D_case": 0.98226,
+      "diffuser": "лопаточный, сборная улитка / коллектор",
+      "blades": 11,
+      "splitters": 11
+     }
+    ],
+    "combustor": {
+     "type": "кольцевая",
+     "D": 0.62333,
+     "L": 0.374,
+     "injectors": 13,
+     "placement": "кольцевая вокруг вала",
+     "x0": 0.66727
+    },
+    "turbine": {
+     "type": "осевая",
+     "stages": 2,
+     "x0": 1.04127,
+     "L": 0.14608,
+     "D": 0.38753,
+     "Dtip": 0.50681,
+     "D_hot_case": 0.62533,
+     "blades": 41,
+     "vanes": 50
+    },
+    "power_turbine": {
+     "stages": 2,
+     "x0": 1.37035,
+     "L": 0.20322,
+     "Dm": 0.47442,
+     "Dtip": 0.62427,
+     "n_rpm": 14950.0
+    },
+    "exhaust": {
+     "type": "радиальный коллектор, выход вверх (направление пакета - нет данных, оценка)",
+     "x0": 1.57357,
+     "L": 0.56184,
+     "D": 0.99883,
+     "flange_area_m2": 1.37962,
+     "flange_D_equiv": 1.32536,
+     "v_m_s": 40.0,
+     "T_C": 523.18733,
+     "from_recuperator": false
+    },
+    "recuperator": null,
+    "output_shaft": {
+     "output_end": "горячий (за силовой турбиной)",
+     "n_rpm": 14950.0,
+     "torque_kNm": 3.78267,
+     "d_shaft": 0.06848,
+     "coupling_flange_D": 0.16434,
+     "coupling_L": 0.35,
+     "axis_height_above_frame": null,
+     "axis_height_note": "высота оси пакета - нет данных (запрос заказчику, навык gtu-dropin); в эскизе - 0,5·H двигателя"
+    },
+    "supports": [
+     {
+      "name": "передняя опора (лапы)",
+      "x": 0.32031
+     },
+     {
+      "name": "задняя опора (лапы)",
+      "x": 1.8151
+     }
+    ],
+    "magnetic_bearings": null,
+    "cores": null,
+    "connections": [
+     {
+      "kind": "топливо",
+      "where": "коллектор камеры",
+      "x": 0.66727,
+      "n": 1
+     },
+     {
+      "kind": "масло: подвод и слив",
+      "where": "передняя опора (лапы)",
+      "x": 0.32031,
+      "n": 2
+     },
+     {
+      "kind": "масло: подвод и слив",
+      "where": "задняя опора (лапы)",
+      "x": 1.8151,
+      "n": 2
+     },
+     {
+      "kind": "электрика: жгут датчиков (один разъём)",
+      "where": "блок датчиков",
+      "x": 0.64062,
+      "n": 1
+     },
+     {
+      "kind": "воздух: пусковой перепуск / отбор",
+      "where": "переводной канал или за компрессором",
+      "x": 0.3667,
+      "n": 1
+     }
+    ],
+    "envelope": {
+     "L": 2.48541,
+     "W": 1.59528,
+     "H": 1.59528,
+     "V": 6.32519
+    },
+    "mass_kg_estimate": 748.09663,
+    "note": "уровень 1: размеры - одномерные модели и формулы derive; положения и обвязка - оценка для эскиза"
+   },
+   "meanline": {
+    "compressor": [
+     {
+      "PRs": 2.34203,
+      "eta_p": 0.89123,
+      "eta_p_model": 0.8562,
+      "shift": 0.03503,
+      "U2": 458.58235,
+      "D2": 0.50819,
+      "b2": 0.03502,
+      "beta2b_deg": 48.6541,
+      "alpha2_deg": 68.64547,
+      "M1t": 0.78696,
+      "M2": 0.68169,
+      "Mu2": 1.11839,
+      "W2_W1t": 0.65163,
+      "Df": 0.43138,
+      "phi": 0.07416,
+      "mu": 0.62854,
+      "kcm": 0.24238,
+      "Zfull": 11.0,
+      "D1t": 0.29605,
+      "D1h": 0.11842,
+      "D1t_D2": 0.58256,
+      "Lax": 0.14811,
+      "r4r2": 1.58286,
+      "D4": 0.8044,
+      "cl": 0.00036,
+      "losses_pct": {
+       "inc": 0.0,
+       "bld": 1.48032,
+       "sf": 1.10149,
+       "cl": 0.32234,
+       "mix": 1.5574,
+       "dif": 5.2866,
+       "dfr": 1.52601,
+       "dinc": 0.0,
+       "dump": 3.42181,
+       "rc": 0.487,
+       "df": 0.36197,
+       "lk": 0.52271
+      },
+      "flags": [],
+      "dbl": false
+     }
+    ],
+    "turbine": {
+     "type": "осевая",
+     "eta_p": 0.9348,
+     "eta_p_model": 0.9141,
+     "shift": 0.0207,
+     "psi": 1.0971,
+     "phi": 0.4797,
+     "Dm": 0.3875,
+     "Dtip": 0.5068,
+     "length": 0.1461,
+     "stages": [
+      {
+       "stage": 1,
+       "psi": 1.0971,
+       "phi": 0.47967,
+       "reaction": 0.45145,
+       "alpha2_deg": 66.38452,
+       "beta2_deg": 11.44434,
+       "beta3_deg": 64.37455,
+       "M1": 0.24598,
+       "M2": 0.62889,
+       "Mw3": 0.59474,
+       "Mw2": 0.25704,
+       "H2": 0.06893,
+       "H3": 0.08248,
+       "Dm": 0.38753,
+       "Dtip": 0.47001,
+       "htr": 0.64904,
+       "AN2": 29825442.94168,
+       "zeta_N": 0.06511,
+       "zeta_R": 0.06803,
+       "Y_N": 0.07654,
+       "Y_R": 0.07875,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 3.08484,
+       "AR_R": 2.38364,
+       "bx_N": 0.02234,
+       "bx_R": 0.03176,
+       "chord_R": 0.04361,
+       "Re_R": 538238.65297,
+       "k_cl": 0.00047,
+       "d_eta_tc": 0.01375,
+       "eta_tt": 0.91159,
+       "M2_hub": 0.75376,
+       "reaction_hub": 0.15278,
+       "Mw3_tip": 0.69939,
+       "T_rel_in": 1173.73109,
+       "T01": 1233.15,
+       "T03": 1123.58082
+      },
+      {
+       "stage": 2,
+       "psi": 1.0971,
+       "phi": 0.47967,
+       "reaction": 0.45145,
+       "alpha2_deg": 66.38452,
+       "beta2_deg": 11.44434,
+       "beta3_deg": 64.37455,
+       "M1": 0.25722,
+       "M2": 0.65947,
+       "Mw3": 0.62528,
+       "Mw2": 0.26954,
+       "H2": 0.09852,
+       "H3": 0.11928,
+       "Dm": 0.38753,
+       "Dtip": 0.50681,
+       "htr": 0.5293,
+       "AN2": 43133072.55882,
+       "zeta_N": 0.05408,
+       "zeta_R": 0.05976,
+       "Y_N": 0.06454,
+       "Y_R": 0.07021,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 4.40931,
+       "AR_R": 3.42892,
+       "bx_N": 0.02234,
+       "bx_R": 0.03176,
+       "chord_R": 0.04361,
+       "Re_R": 396331.03653,
+       "k_cl": 0.00051,
+       "d_eta_tc": 0.01118,
+       "eta_tt": 0.92442,
+       "M2_hub": 0.8717,
+       "reaction_hub": -0.06113,
+       "Mw3_tip": 0.78533,
+       "T_rel_in": 1063.22911,
+       "T01": 1123.58082,
+       "T03": 1012.23268
+      }
+     ]
+    },
+    "power_turbine": {
+     "type": "осевая",
+     "eta_p": 0.9042,
+     "eta_p_model": 0.9156,
+     "shift": 0.0207,
+     "psi": 0.9149,
+     "phi": 0.7075,
+     "Dm": 0.4744,
+     "Dtip": 0.6243,
+     "length": 0.2032,
+     "stages": [
+      {
+       "stage": 1,
+       "psi": 0.91492,
+       "phi": 0.70751,
+       "reaction": 0.54254,
+       "alpha2_deg": 52.28507,
+       "beta2_deg": -6.85731,
+       "beta3_deg": 54.72025,
+       "M1": 0.42706,
+       "M2": 0.71501,
+       "Mw3": 0.78054,
+       "Mw2": 0.44054,
+       "H2": 0.07596,
+       "H3": 0.09623,
+       "Dm": 0.47442,
+       "Dtip": 0.57066,
+       "htr": 0.66273,
+       "AN2": 32057231.2454,
+       "zeta_N": 0.04642,
+       "zeta_R": 0.04742,
+       "Y_N": 0.05709,
+       "Y_R": 0.06063,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 2.10634,
+       "AR_R": 2.19614,
+       "bx_N": 0.03606,
+       "bx_R": 0.0392,
+       "chord_R": 0.0494,
+       "Re_R": 368891.46633,
+       "k_cl": 0.00057,
+       "d_eta_tc": 0.01071,
+       "eta_tt": 0.92142,
+       "M2_hub": 0.8114,
+       "reaction_hub": 0.3172,
+       "Mw3_tip": 0.88919,
+       "T_rel_in": 964.21143,
+       "T01": 1012.23268,
+       "T03": 905.54465
+      },
+      {
+       "stage": 2,
+       "psi": 0.91492,
+       "phi": 0.70751,
+       "reaction": 0.54254,
+       "alpha2_deg": 52.28507,
+       "beta2_deg": -6.85731,
+       "beta3_deg": 54.72025,
+       "M1": 0.45082,
+       "M2": 0.75743,
+       "Mw3": 0.83102,
+       "Mw2": 0.46668,
+       "H2": 0.11459,
+       "H3": 0.14985,
+       "Dm": 0.47442,
+       "Dtip": 0.62427,
+       "htr": 0.51993,
+       "AN2": 49916208.31185,
+       "zeta_N": 0.04099,
+       "zeta_R": 0.05796,
+       "Y_N": 0.0517,
+       "Y_R": 0.07683,
+       "fMa_N": 1.0,
+       "fMa_R": 1.0,
+       "AR_N": 3.17764,
+       "AR_R": 3.37262,
+       "bx_N": 0.03606,
+       "bx_R": 0.0392,
+       "chord_R": 0.0494,
+       "Re_R": 257415.75406,
+       "k_cl": 0.00062,
+       "d_eta_tc": 0.00819,
+       "eta_tt": 0.91989,
+       "M2_hub": 0.93581,
+       "reaction_hub": 0.12074,
+       "Mw3_tip": 1.01352,
+       "T_rel_in": 856.47461,
+       "T01": 905.54465,
+       "T03": 796.34936
+      }
+     ]
+    }
+   },
+   "strength": {
+    "comp": [
+     {
+      "example": "comp_T60_1C_ti",
+      "scale_stress": 0.55106,
+      "vm_MPa": 475.7908,
+      "hoop_mean_MPa": 212.53394,
+      "U": 458.58235,
+      "rho": 4430.0,
+      "T_mean_C": 211.73111,
+      "material_data": "ti64",
+      "burst_margin": 1.79001,
+      "burst_margin_120": 1.49167,
+      "uts_MPa": 680.98726,
+      "uts_in_data": true,
+      "yield_ratio": 0.75597,
+      "ys_mean_MPa": 629.10611,
+      "ys_mean_in_data": true,
+      "stage": 3,
+      "mat": "Ti64",
+      "alloy": "Ti64",
+      "T_out_C": 275.98177,
+      "T_in_C": 147.48045,
+      "rho_basis": "materials.json[ti64]",
+      "v35": true,
+      "double_sided": false,
+      "wheel_class": "single",
+      "solid": false,
+      "ys_hub_MPa": 695.42197,
+      "T_hub_C": 147.48045,
+      "ys_T2_MPa": 562.79025,
+      "ys_basis": "таблица materials.json[ti64]",
+      "group": "Ti64",
+      "sigma_mech_MPa": 475.7908,
+      "sigma_th_MPa": 62.71966,
+      "c_th": 0.796,
+      "sigma_L1_MPa": 525.71565,
+      "calib": {
+       "C_te": 164.64,
+       "k_hub": 1.1932,
+       "k_hub_basis": "yr",
+       "k_hub_ys_T": "T1",
+       "k_hub_model": "mech+th",
+       "c_th": 0.796,
+       "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)"
+      },
+      "sigma_te_MPa": 546.77208,
+      "te_ratio": 0.97154,
+      "k_hub_used": 1.1932,
+      "k_hub_used_basis": "общий (колесо не цельное)",
+      "hub_ratio_3d": 0.90202,
+      "blade_mid_est": {
+       "ratio": 1.23774,
+       "factor": 1.274,
+       "over_1": true,
+       "status": "не проверено, оценка: правила пика лопатки в середине пера нет; на колёсах 3D с таким пиком yr лопатки до 1.274 предсказания te_c (l1_calib_3d.json blade_mid_check); te_c, пройденное на L1, от этого вида отказа не защищает - в отказ не идёт, выше 1 - мягкий флаг blade_mid_c3 (ранняя проверка L2/3D)"
+      }
+     }
+    ],
+    "turb": {
+     "T_blade_C": 900.58109,
+     "AN2": 43133072.55882,
+     "sigma_root_MPa": 349.26215,
+     "sigma_allow_MPa": 179.66561,
+     "overspeed_ratio": 0.92008,
+     "life_h": 220.6802,
+     "life_extrapolated": false,
+     "creep_basis": "монокристалл: кривая IN-713C со сдвигом +75 K (оценка; в make_model dT_cap нет)",
+     "n_cool": 0,
+     "stages": [
+      {
+       "stage": 1,
+       "cooled": false,
+       "tau": 0.7,
+       "T_blade_C": 900.58109,
+       "AN2": 29825442.94168,
+       "sigma_root_MPa": 349.26215,
+       "sigma_root_KT_MPa": 254.92192,
+       "sigma_allow_MPa": 179.66561,
+       "uts_MPa": 608.25669,
+       "creep_ratio": 1.94396,
+       "overspeed_ratio": 0.82685,
+       "life_h": 220.6802,
+       "life_extrapolated": false
+      },
+      {
+       "stage": 2,
+       "cooled": false,
+       "tau": 0.4,
+       "T_blade_C": 790.07911,
+       "AN2": 43133072.55882,
+       "sigma_root_MPa": 401.76468,
+       "sigma_root_KT_MPa": 368.66395,
+       "sigma_allow_MPa": 393.75651,
+       "uts_MPa": 628.79706,
+       "creep_ratio": 1.02034,
+       "overspeed_ratio": 0.92008,
+       "life_h": 20999.75274,
+       "life_extrapolated": false,
+       "ys_MPa": 558.88615,
+       "yield_L1": 0.71887,
+       "yield_pred": 2.51891
+      }
+     ],
+     "disc": {
+      "R": 0.12576,
+      "sigma_d_MPa": 89.76853,
+      "sigma_burst_MPa": 432.08185,
+      "sigma_creep_MPa": 89.76853,
+      "creep_extrapolated": false,
+      "governed_by": "длительная прочность",
+      "t_rim": 0.12332,
+      "t_hub": 1.2932,
+      "ratio": 10.4867,
+      "burst_margin_120": 2.19392,
+      "uts_MPa": 622.19787,
+      "uts_in_data": true,
+      "U_rim": 226.97553,
+      "material": "IN718_forged",
+      "T_rim_C": 750.58109,
+      "dT_cap": -161.4
+     },
+     "worst_creep": 1,
+     "worst_overspeed": 2,
+     "alloy": "SC",
+     "rho": 8700.0,
+     "v35": true,
+     "worst_yield2": 2
+    },
+    "pt": {
+     "T_blade_C": 691.06143,
+     "AN2": 32057231.2454,
+     "sigma_root_MPa": 336.75359,
+     "sigma_allow_MPa": 459.90089,
+     "overspeed_ratio": 0.91112,
+     "life_h": 395578.94283,
+     "life_extrapolated": true,
+     "stages": [
+      {
+       "stage": 1,
+       "cooled": false,
+       "tau": 0.7,
+       "T_blade_C": 691.06143,
+       "AN2": 32057231.2454,
+       "sigma_root_MPa": 336.75359,
+       "sigma_root_KT_MPa": 251.95154,
+       "sigma_allow_MPa": 459.90089,
+       "uts_MPa": 633.26152,
+       "creep_ratio": 0.73223,
+       "overspeed_ratio": 0.76576,
+       "life_h": 395578.94283,
+       "life_extrapolated": false
+      },
+      {
+       "stage": 2,
+       "cooled": false,
+       "tau": 0.4,
+       "T_blade_C": 583.32461,
+       "AN2": 49916208.31185,
+       "sigma_root_MPa": 413.34789,
+       "sigma_root_KT_MPa": 392.3129,
+       "sigma_allow_MPa": 863.06534,
+       "uts_MPa": 653.2879,
+       "creep_ratio": 0.47893,
+       "overspeed_ratio": 0.91112,
+       "life_h": 87051416.80274,
+       "life_extrapolated": true,
+       "ys_MPa": 593.81974,
+       "yield_L1": 0.69608,
+       "yield_pred": 2.98766
+      }
+     ],
+     "worst_creep": 1,
+     "worst_overspeed": 2,
+     "alloy": "K418",
+     "rho": 8000.0,
+     "creep_basis": "K418 - близкий аналог IN713C (make_model): кривая IN-713C",
+     "disc": {
+      "R": 0.15518,
+      "sigma_d_MPa": 427.51425,
+      "sigma_burst_MPa": 459.12769,
+      "sigma_creep_MPa": 427.51425,
+      "creep_extrapolated": false,
+      "governed_by": "длительная прочность",
+      "t_rim": 0.02453,
+      "t_hub": 0.04318,
+      "ratio": 1.76002,
+      "burst_margin_120": 1.03631,
+      "uts_MPa": 661.14387,
+      "uts_in_data": true,
+      "U_rim": 242.93858,
+      "material": "IN718_forged",
+      "T_rim_C": 541.06143,
+      "dT_cap": -161.4
+     },
+     "v35": true,
+     "worst_yield2": 2
+    },
+    "v35": {
+     "on": true,
+     "C_te": 164.64,
+     "k_hub": 1.1932,
+     "k_hub_basis": "yr",
+     "k_hub_ys_T": "T1",
+     "k_hub_model": "mech+th",
+     "c_th": 0.796,
+     "hub_rule_on": true,
+     "k_hub_mode": "l3raw_solid",
+     "k_hub_by_class": {
+      "double": 0.85385,
+      "single": 1.1932
+     },
+     "l3_gate_decided": true,
+     "l3_gate_decision": "c",
+     "n_wheels": 30,
+     "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+     "fingerprint": "52d4f58abd28f953",
+     "file": "routes/gtu/funnel/l1_calib_3d.json"
+    }
+   },
+   "recuperator": null
+  }
+ },
+ "cases": [
+  {
+   "id": "j1746_t925_p5:turb_disc",
+   "t41_C": 925.0,
+   "purge": 0.005,
+   "Tb_C": 865.09318,
+   "disc_l1": {
+    "R": 0.13078,
+    "sigma_d_MPa": 120.39365,
+    "sigma_burst_MPa": 436.66281,
+    "sigma_creep_MPa": 120.39365,
+    "creep_extrapolated": false,
+    "governed_by": "длительная прочность",
+    "t_rim": 0.09488,
+    "t_hub": 0.55662,
+    "ratio": 5.86669,
+    "burst_margin_120": 1.90446,
+    "uts_MPa": 628.79444,
+    "uts_in_data": true,
+    "U_rim": 228.07334,
+    "material": "IN718_forged",
+    "T_rim_C": 715.09318,
+    "dT_cap": -161.4
+   },
+   "rules_l1": {
+    "ok": true,
+    "viol": 0.615198,
+    "failed": [
+     "tRh_2",
+     "creep_bl",
+     "disc_Trim_t"
+    ]
+   },
+   "case": {
+    "name": "dph_j1746_t925_p5",
+    "material": {
+     "key": "in713c_as_IN718_forged",
+     "alloy": "IN718_forged",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
+     "density": 8190.0,
+     "nu": 0.3,
+     "E_GPa": [
+      [
+       20,
+       210.0
+      ],
+      [
+       800,
+       170.0
+      ],
+      [
+       1000,
+       159.7
+      ]
+     ],
+     "alpha_mean_1e6": [
+      [
+       100,
+       12.0
+      ],
+      [
+       800,
+       14.0
+      ],
+      [
+       1000,
+       14.57
+      ]
+     ],
+     "uts_MPa": [
+      [
+       20,
+       758
+      ],
+      [
+       870,
+       600
+      ]
+     ],
+     "ys_MPa": [
+      [
+       20,
+       689
+      ]
+     ],
+     "creep_l1": {
+      "dT_cap": -161.4,
+      "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+     },
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+    },
+    "rpm": 16654.0,
+    "profile": {
+     "r": [
+      0.0,
+      0.013078000000000001,
+      0.026156000000000002,
+      0.039234,
+      0.052312000000000004,
+      0.06539,
+      0.078468,
+      0.091546,
+      0.10462400000000001,
+      0.11770200000000001,
+      0.13078
+     ],
+     "t": [
+      0.5566954554358053,
+      0.5469318892682831,
+      0.5186566564066916,
+      0.4747421649706298,
+      0.4194370555632078,
+      0.35769010485472774,
+      0.2944273811090388,
+      0.23392713722023897,
+      0.17939657858175911,
+      0.13279412021675363,
+      0.09488
+     ],
+     "hb": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "profile_interp": "pchip",
+    "blade_fill": 0.0,
+    "T_C": {
+     "r": [
+      0.0,
+      0.013078000000000001,
+      0.026156000000000002,
+      0.039234,
+      0.052312000000000004,
+      0.06539,
+      0.078468,
+      0.091546,
+      0.10462400000000001,
+      0.11770200000000001,
+      0.13078
+     ],
+     "T": [
+      515.09318,
+      517.09318,
+      523.09318,
+      533.09318,
+      547.09318,
+      565.09318,
+      587.09318,
+      613.09318,
+      643.09318,
+      677.09318,
+      715.09318
+     ]
+    },
+    "burst_k": 1.0,
+    "rim": {
+     "p_MPa": 120.39365
+    },
+    "mesh": {
+     "nr": 80,
+     "nz": 12
+    },
+    "bound": "a",
+    "T_blade_C": 865.093,
+    "design": {
+     "sigma_d_MPa": 120.394,
+     "hoop_mean_eq_MPa": 120.39,
+     "hoop_over_sigma_d": 1.0,
+     "r_bore_over_R": 0.0,
+     "hub_drop_K": 200.0,
+     "T_rim_C": 715.093,
+     "alloy_l1": "IN718_forged",
+     "governed_by_l1": "длительная прочность"
+    },
+    "note": "уровень 2: равнопрочный диск по strength_l1.disc_axial, сплошной, как уровень 1, обод на 150 K холоднее лопатки - как уровень 1, ступица -200 K (оценка frame3)"
+   },
+   "v_key": "t925",
+   "expect_make_model": {
+    "x_rot": 0.0,
+    "cooled_rotor": false
+   }
+  },
+  {
+   "id": "j1746_t925_p20:turb_disc",
+   "t41_C": 925.0,
+   "purge": 0.02,
+   "Tb_C": 865.09318,
+   "disc_l1": {
+    "R": 0.13078,
+    "sigma_d_MPa": 120.39365,
+    "sigma_burst_MPa": 436.66281,
+    "sigma_creep_MPa": 120.39365,
+    "creep_extrapolated": false,
+    "governed_by": "длительная прочность",
+    "t_rim": 0.09488,
+    "t_hub": 0.55662,
+    "ratio": 5.86669,
+    "burst_margin_120": 1.90446,
+    "uts_MPa": 628.79444,
+    "uts_in_data": true,
+    "U_rim": 228.07334,
+    "material": "IN718_forged",
+    "T_rim_C": 715.09318,
+    "dT_cap": -161.4
+   },
+   "rules_l1": {
+    "ok": true,
+    "viol": 0.615198,
+    "failed": [
+     "tRh_2",
+     "creep_bl",
+     "disc_Trim_t"
+    ]
+   },
+   "case": {
+    "name": "dph_j1746_t925_p20",
+    "material": {
+     "key": "in713c_as_IN718_forged",
+     "alloy": "IN718_forged",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
+     "density": 8190.0,
+     "nu": 0.3,
+     "E_GPa": [
+      [
+       20,
+       210.0
+      ],
+      [
+       800,
+       170.0
+      ],
+      [
+       1000,
+       159.7
+      ]
+     ],
+     "alpha_mean_1e6": [
+      [
+       100,
+       12.0
+      ],
+      [
+       800,
+       14.0
+      ],
+      [
+       1000,
+       14.57
+      ]
+     ],
+     "uts_MPa": [
+      [
+       20,
+       758
+      ],
+      [
+       870,
+       600
+      ]
+     ],
+     "ys_MPa": [
+      [
+       20,
+       689
+      ]
+     ],
+     "creep_l1": {
+      "dT_cap": -161.4,
+      "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+     },
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+    },
+    "rpm": 16654.0,
+    "profile": {
+     "r": [
+      0.0,
+      0.013078000000000001,
+      0.026156000000000002,
+      0.039234,
+      0.052312000000000004,
+      0.06539,
+      0.078468,
+      0.091546,
+      0.10462400000000001,
+      0.11770200000000001,
+      0.13078
+     ],
+     "t": [
+      0.5566954554358053,
+      0.5469318892682831,
+      0.5186566564066916,
+      0.4747421649706298,
+      0.4194370555632078,
+      0.35769010485472774,
+      0.2944273811090388,
+      0.23392713722023897,
+      0.17939657858175911,
+      0.13279412021675363,
+      0.09488
+     ],
+     "hb": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "profile_interp": "pchip",
+    "blade_fill": 0.0,
+    "T_C": {
+     "r": [
+      0.0,
+      0.013078000000000001,
+      0.026156000000000002,
+      0.039234,
+      0.052312000000000004,
+      0.06539,
+      0.078468,
+      0.091546,
+      0.10462400000000001,
+      0.11770200000000001,
+      0.13078
+     ],
+     "T": [
+      515.09318,
+      517.09318,
+      523.09318,
+      533.09318,
+      547.09318,
+      565.09318,
+      587.09318,
+      613.09318,
+      643.09318,
+      677.09318,
+      715.09318
+     ]
+    },
+    "burst_k": 1.0,
+    "rim": {
+     "p_MPa": 120.39365
+    },
+    "mesh": {
+     "nr": 80,
+     "nz": 12
+    },
+    "bound": "a",
+    "T_blade_C": 865.093,
+    "design": {
+     "sigma_d_MPa": 120.394,
+     "hoop_mean_eq_MPa": 120.39,
+     "hoop_over_sigma_d": 1.0,
+     "r_bore_over_R": 0.0,
+     "hub_drop_K": 200.0,
+     "T_rim_C": 715.093,
+     "alloy_l1": "IN718_forged",
+     "governed_by_l1": "длительная прочность"
+    },
+    "note": "уровень 2: равнопрочный диск по strength_l1.disc_axial, сплошной, как уровень 1, обод на 150 K холоднее лопатки - как уровень 1, ступица -200 K (оценка frame3)"
+   },
+   "v_key": "t925",
+   "expect_make_model": {
+    "x_rot": 0.0,
+    "cooled_rotor": false
+   }
+  },
+  {
+   "id": "j1746_t940_p10:turb_disc",
+   "t41_C": 940.0,
+   "purge": 0.01,
+   "Tb_C": 880.30349,
+   "disc_l1": {
+    "R": 0.12856,
+    "sigma_d_MPa": 106.31584,
+    "sigma_burst_MPa": 434.69939,
+    "sigma_creep_MPa": 106.31584,
+    "creep_extrapolated": false,
+    "governed_by": "длительная прочность",
+    "t_rim": 0.10597,
+    "t_hub": 0.77908,
+    "ratio": 7.35179,
+    "burst_margin_120": 2.02207,
+    "uts_MPa": 625.96712,
+    "uts_in_data": true,
+    "U_rim": 227.58173,
+    "material": "IN718_forged",
+    "T_rim_C": 730.30349,
+    "dT_cap": -161.4
+   },
+   "rules_l1": {
+    "ok": true,
+    "viol": 1.057283,
+    "failed": [
+     "tRh_2",
+     "creep_bl",
+     "disc_t",
+     "disc_Trim_t"
+    ]
+   },
+   "case": {
+    "name": "dph_j1746_t940_p10",
+    "material": {
+     "key": "in713c_as_IN718_forged",
+     "alloy": "IN718_forged",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
+     "density": 8190.0,
+     "nu": 0.3,
+     "E_GPa": [
+      [
+       20,
+       210.0
+      ],
+      [
+       800,
+       170.0
+      ],
+      [
+       1000,
+       159.7
+      ]
+     ],
+     "alpha_mean_1e6": [
+      [
+       100,
+       12.0
+      ],
+      [
+       800,
+       14.0
+      ],
+      [
+       1000,
+       14.57
+      ]
+     ],
+     "uts_MPa": [
+      [
+       20,
+       758
+      ],
+      [
+       870,
+       600
+      ]
+     ],
+     "ys_MPa": [
+      [
+       20,
+       689
+      ]
+     ],
+     "creep_l1": {
+      "dT_cap": -161.4,
+      "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+     },
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+    },
+    "rpm": 16904.0,
+    "profile": {
+     "r": [
+      0.0,
+      0.012856000000000001,
+      0.025712000000000002,
+      0.038568,
+      0.051424000000000004,
+      0.06428,
+      0.077136,
+      0.089992,
+      0.10284800000000001,
+      0.11570400000000002,
+      0.12856
+     ],
+     "t": [
+      0.7789732601458728,
+      0.763588103751394,
+      0.7192319395781905,
+      0.6509565248211249,
+      0.5661196263996909,
+      0.4730833309543469,
+      0.37987462842641845,
+      0.29310021584585433,
+      0.21730273674659897,
+      0.15480588313617646,
+      0.10597
+     ],
+     "hb": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "profile_interp": "pchip",
+    "blade_fill": 0.0,
+    "T_C": {
+     "r": [
+      0.0,
+      0.012856000000000001,
+      0.025712000000000002,
+      0.038568,
+      0.051424000000000004,
+      0.06428,
+      0.077136,
+      0.089992,
+      0.10284800000000001,
+      0.11570400000000002,
+      0.12856
+     ],
+     "T": [
+      530.30349,
+      532.30349,
+      538.30349,
+      548.30349,
+      562.30349,
+      580.30349,
+      602.30349,
+      628.30349,
+      658.30349,
+      692.30349,
+      730.30349
+     ]
+    },
+    "burst_k": 1.0,
+    "rim": {
+     "p_MPa": 106.31584
+    },
+    "mesh": {
+     "nr": 80,
+     "nz": 12
+    },
+    "bound": "a",
+    "T_blade_C": 880.303,
+    "design": {
+     "sigma_d_MPa": 106.316,
+     "hoop_mean_eq_MPa": 106.32,
+     "hoop_over_sigma_d": 1.0,
+     "r_bore_over_R": 0.0,
+     "hub_drop_K": 200.0,
+     "T_rim_C": 730.303,
+     "alloy_l1": "IN718_forged",
+     "governed_by_l1": "длительная прочность"
+    },
+    "note": "уровень 2: равнопрочный диск по strength_l1.disc_axial, сплошной, как уровень 1, обод на 150 K холоднее лопатки - как уровень 1, ступица -200 K (оценка frame3)"
+   },
+   "v_key": "t940",
+   "expect_make_model": {
+    "x_rot": 0.0,
+    "cooled_rotor": false
+   }
+  },
+  {
+   "id": "j1746_t960_p5:turb_disc",
+   "t41_C": 960.0,
+   "purge": 0.005,
+   "Tb_C": 900.58109,
+   "disc_l1": {
+    "R": 0.12576,
+    "sigma_d_MPa": 89.76853,
+    "sigma_burst_MPa": 432.08185,
+    "sigma_creep_MPa": 89.76853,
+    "creep_extrapolated": false,
+    "governed_by": "длительная прочность",
+    "t_rim": 0.12332,
+    "t_hub": 1.2932,
+    "ratio": 10.4867,
+    "burst_margin_120": 2.19392,
+    "uts_MPa": 622.19787,
+    "uts_in_data": true,
+    "U_rim": 226.97553,
+    "material": "IN718_forged",
+    "T_rim_C": 750.58109,
+    "dT_cap": -161.4
+   },
+   "rules_l1": {
+    "ok": true,
+    "viol": 1.911604,
+    "failed": [
+     "tRh_2",
+     "creep_bl",
+     "disc_t",
+     "disc_Trim_t"
+    ]
+   },
+   "case": {
+    "name": "dph_j1746_t960_p5",
+    "material": {
+     "key": "in713c_as_IN718_forged",
+     "alloy": "IN718_forged",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
+     "density": 8190.0,
+     "nu": 0.3,
+     "E_GPa": [
+      [
+       20,
+       210.0
+      ],
+      [
+       800,
+       170.0
+      ],
+      [
+       1000,
+       159.7
+      ]
+     ],
+     "alpha_mean_1e6": [
+      [
+       100,
+       12.0
+      ],
+      [
+       800,
+       14.0
+      ],
+      [
+       1000,
+       14.57
+      ]
+     ],
+     "uts_MPa": [
+      [
+       20,
+       758
+      ],
+      [
+       870,
+       600
+      ]
+     ],
+     "ys_MPa": [
+      [
+       20,
+       689
+      ]
+     ],
+     "creep_l1": {
+      "dT_cap": -161.4,
+      "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+     },
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+    },
+    "rpm": 17234.0,
+    "profile": {
+     "r": [
+      0.0,
+      0.012576000000000002,
+      0.025152000000000004,
+      0.037728000000000005,
+      0.05030400000000001,
+      0.06288,
+      0.07545600000000001,
+      0.088032,
+      0.10060800000000002,
+      0.113184,
+      0.12576
+     ],
+     "t": [
+      1.2929153516961323,
+      1.262887679604498,
+      1.1769245690703822,
+      1.0464579948759445,
+      0.8877368339575833,
+      0.7185151804579278,
+      0.5548517048143407,
+      0.4087965009763724,
+      0.28736024380517683,
+      0.1927238511708843,
+      0.12332
+     ],
+     "hb": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "profile_interp": "pchip",
+    "blade_fill": 0.0,
+    "T_C": {
+     "r": [
+      0.0,
+      0.012576000000000002,
+      0.025152000000000004,
+      0.037728000000000005,
+      0.05030400000000001,
+      0.06288,
+      0.07545600000000001,
+      0.088032,
+      0.10060800000000002,
+      0.113184,
+      0.12576
+     ],
+     "T": [
+      550.58109,
+      552.58109,
+      558.58109,
+      568.58109,
+      582.58109,
+      600.58109,
+      622.58109,
+      648.58109,
+      678.58109,
+      712.58109,
+      750.58109
+     ]
+    },
+    "burst_k": 1.0,
+    "rim": {
+     "p_MPa": 89.76853
+    },
+    "mesh": {
+     "nr": 80,
+     "nz": 12
+    },
+    "bound": "a",
+    "T_blade_C": 900.581,
+    "design": {
+     "sigma_d_MPa": 89.769,
+     "hoop_mean_eq_MPa": 89.77,
+     "hoop_over_sigma_d": 1.0,
+     "r_bore_over_R": 0.0,
+     "hub_drop_K": 200.0,
+     "T_rim_C": 750.581,
+     "alloy_l1": "IN718_forged",
+     "governed_by_l1": "длительная прочность"
+    },
+    "note": "уровень 2: равнопрочный диск по strength_l1.disc_axial, сплошной, как уровень 1, обод на 150 K холоднее лопатки - как уровень 1, ступица -200 K (оценка frame3)"
+   },
+   "v_key": "t960",
+   "expect_make_model": {
+    "x_rot": 0.0,
+    "cooled_rotor": false
+   }
+  },
+  {
+   "id": "j1746_t960_p20:turb_disc",
+   "t41_C": 960.0,
+   "purge": 0.02,
+   "Tb_C": 900.58109,
+   "disc_l1": {
+    "R": 0.12576,
+    "sigma_d_MPa": 89.76853,
+    "sigma_burst_MPa": 432.08185,
+    "sigma_creep_MPa": 89.76853,
+    "creep_extrapolated": false,
+    "governed_by": "длительная прочность",
+    "t_rim": 0.12332,
+    "t_hub": 1.2932,
+    "ratio": 10.4867,
+    "burst_margin_120": 2.19392,
+    "uts_MPa": 622.19787,
+    "uts_in_data": true,
+    "U_rim": 226.97553,
+    "material": "IN718_forged",
+    "T_rim_C": 750.58109,
+    "dT_cap": -161.4
+   },
+   "rules_l1": {
+    "ok": true,
+    "viol": 1.911604,
+    "failed": [
+     "tRh_2",
+     "creep_bl",
+     "disc_t",
+     "disc_Trim_t"
+    ]
+   },
+   "case": {
+    "name": "dph_j1746_t960_p20",
+    "material": {
+     "key": "in713c_as_IN718_forged",
+     "alloy": "IN718_forged",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
+     "density": 8190.0,
+     "nu": 0.3,
+     "E_GPa": [
+      [
+       20,
+       210.0
+      ],
+      [
+       800,
+       170.0
+      ],
+      [
+       1000,
+       159.7
+      ]
+     ],
+     "alpha_mean_1e6": [
+      [
+       100,
+       12.0
+      ],
+      [
+       800,
+       14.0
+      ],
+      [
+       1000,
+       14.57
+      ]
+     ],
+     "uts_MPa": [
+      [
+       20,
+       758
+      ],
+      [
+       870,
+       600
+      ]
+     ],
+     "ys_MPa": [
+      [
+       20,
+       689
+      ]
+     ],
+     "creep_l1": {
+      "dT_cap": -161.4,
+      "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+     },
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
+    },
+    "rpm": 17234.0,
+    "profile": {
+     "r": [
+      0.0,
+      0.012576000000000002,
+      0.025152000000000004,
+      0.037728000000000005,
+      0.05030400000000001,
+      0.06288,
+      0.07545600000000001,
+      0.088032,
+      0.10060800000000002,
+      0.113184,
+      0.12576
+     ],
+     "t": [
+      1.2929153516961323,
+      1.262887679604498,
+      1.1769245690703822,
+      1.0464579948759445,
+      0.8877368339575833,
+      0.7185151804579278,
+      0.5548517048143407,
+      0.4087965009763724,
+      0.28736024380517683,
+      0.1927238511708843,
+      0.12332
+     ],
+     "hb": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "profile_interp": "pchip",
+    "blade_fill": 0.0,
+    "T_C": {
+     "r": [
+      0.0,
+      0.012576000000000002,
+      0.025152000000000004,
+      0.037728000000000005,
+      0.05030400000000001,
+      0.06288,
+      0.07545600000000001,
+      0.088032,
+      0.10060800000000002,
+      0.113184,
+      0.12576
+     ],
+     "T": [
+      550.58109,
+      552.58109,
+      558.58109,
+      568.58109,
+      582.58109,
+      600.58109,
+      622.58109,
+      648.58109,
+      678.58109,
+      712.58109,
+      750.58109
+     ]
+    },
+    "burst_k": 1.0,
+    "rim": {
+     "p_MPa": 89.76853
+    },
+    "mesh": {
+     "nr": 80,
+     "nz": 12
+    },
+    "bound": "a",
+    "T_blade_C": 900.581,
+    "design": {
+     "sigma_d_MPa": 89.769,
+     "hoop_mean_eq_MPa": 89.77,
+     "hoop_over_sigma_d": 1.0,
+     "r_bore_over_R": 0.0,
+     "hub_drop_K": 200.0,
+     "T_rim_C": 750.581,
+     "alloy_l1": "IN718_forged",
+     "governed_by_l1": "длительная прочность"
+    },
+    "note": "уровень 2: равнопрочный диск по strength_l1.disc_axial, сплошной, как уровень 1, обод на 150 K холоднее лопатки - как уровень 1, ступица -200 K (оценка frame3)"
+   },
+   "v_key": "t960",
+   "expect_make_model": {
+    "x_rot": 0.0,
+    "cooled_rotor": false
+   }
+  }
+ ]
+}

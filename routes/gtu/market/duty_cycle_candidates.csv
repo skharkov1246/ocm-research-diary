@@ -1,0 +1,13 @@
+period,uid,variant_aux_mw,heat_deficit_mwth,site_variant_eta_pct,site_variant_capacity_mw
+winter,KV-3:010:00731158,0.10,1.00,,
+winter,KV-3:001:00937349,0.10,1.00,,
+winter,KV-3:008:00812745,0.10,1.00,,
+shoulder,KV-3:010:00731158,0.10,0.50,,
+shoulder,KV-3:001:00937349,0.10,0.50,,
+shoulder,KV-3:008:00812745,0.10,0.50,,
+summer,KV-3:010:00731158,0.10,0.25,,
+summer,KV-3:001:00937349,0.10,0.25,,
+summer,KV-3:008:00812745,0.10,0.25,,
+hot,KV-3:010:00731158,0.10,0.00,,
+hot,KV-3:001:00937349,0.10,0.00,,
+hot,KV-3:008:00812745,0.10,0.00,,

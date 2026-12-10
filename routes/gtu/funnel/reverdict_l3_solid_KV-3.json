@@ -1,0 +1,446 @@
+{
+ "title": "Вердикт 3D L3 цельных колёс компрессора с поправкой Ламе на ложное отверстие (справочно)",
+ "date": "2026-12-10",
+ "status": "справочно: вердикт L3 по-прежнему - post3d.verdict итога 3D (сырой yr); решение l3_gate 10.12.2026 - вариант c (принято как рекомендованное: у цельных колёс правило L1 в базе сырого yr), этот вердикт - вариант a, в отборе L3 не применяется (APPLIED_TO_L3 = False)",
+ "applied_to_l3": false,
+ "method": "Для каждой детали «колесо компрессора» с bore == core итогов 3D:   * пометки - calib_l1_from_3d.artifact_flags (та же таблица ARTIFACTS); применяется только поправка bore_edge (Ламе по Мизесу в     точке наибольшего yield_ratio_avg ступицы): yield_ratio_avg и yield_ratio_node ступицы шага 100 % делятся на множитель;     поправка на сетку fine не применяется - вердикт, как post3d, по сетке base;   * yield_ratio_avg_max и yield_ratio_node_max шага 100 % - наибольшее по областям после поправки;   * вердикт - post3d.verdict (тот же код) по исправленной копии; рядом - post3d.verdict по сырым числам (должен совпасть с     записанным в итоге, иначе итог посчитан другим кодом - пометка);   * одна и та же деталь двух итогов (тот же отпечаток входа 3D calib_l1_from_3d.input_fp - как дедупликация калибровки) пишется     один раз как деталь, у повтора - поле duplicate_of (первая по порядку файлов); счёт деталей (n_distinct, n_changed) - по разным. Остальные детали (колёса со стяжкой, турбина, диски) не трогаются. Вариант целиком здесь не судится: в нём есть и другие детали.",
+ "correction": {
+  "code": "bore_edge",
+  "formula": "yr_3D / √(1 + 3·(r_отв/r_пика)⁴) - множитель Ламе по Мизесу у отверстия (тонкий диск, r_отв << r_пика << r2; оценка)",
+  "artifact": "цельное колесо (bore = core): у 3D-сетки ложное технологическое отверстие r_отв (geom3d core_bore_r1h; fea_mass исключает 2·r_отв) - пик ступицы у его границы завышен на множитель Ламе по Мизесу; yr_3D делится на него (до 09.12 - исключение пика целиком, хотя отверстие объясняет 6-9 %). Вердикт 3D L3 (post3d) этой поправки не делает - l3_gate"
+ },
+ "criteria": {
+  "burst_120_min": 1.0,
+  "yield_ratio_max": 1.0,
+  "life_h_min": 25000.0,
+  "lcf_starts": 3000,
+  "lcf_factor": 3.0,
+  "k_modes_hard": 3,
+  "k_modes_soft": 6,
+  "margin_min": 0.05,
+  "pf_max": 0.0001
+ },
+ "n_parts": 12,
+ "n_distinct": 11,
+ "n_duplicates": 1,
+ "duplicates": [
+  {
+   "part": "l3_v34_choke:r21_j428/comp2",
+   "duplicate_of": "l3_v33:r21_j428/comp2",
+   "input_fp": "92d39c1a5b737359"
+  }
+ ],
+ "n_corrected": 11,
+ "n_changed": 0,
+ "changed": [],
+ "n_raw_differs_from_recorded": 0,
+ "count_note": "n_parts - перечислено деталей (обоих итогов); n_distinct - разных по отпечатку входа 3D (input_fp, как калибровка); n_corrected и n_changed - по разным; повтор - поле duplicate_of",
+ "parts": [
+  {
+   "run": "l3_v33",
+   "key": "r04_j3",
+   "j": 3,
+   "part": "comp1",
+   "alloy": "CM247LC",
+   "input_fp": "20e34621917c722e",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 0.92006,
+   "yr_max_raw": 1.0301,
+   "hub_at_r_r2": 0.0805,
+   "lame_factor": 1.08529,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.030 > 1.0"
+   ],
+   "reasons_soft_raw": [
+    "резонанс: низкий порядок 4 (EO 4), ND 4, форма 1, 99.9 % n",
+    "резонанс: низкий порядок 4 (EO 4), ND 4, форма 2, 101.9 % n",
+    "отстройка 0.1 % < 5 %: EO 4 (low), ND 4, форма 1 при 100 % n"
+   ],
+   "yr_hub_corrected": 0.84775,
+   "yr_max_corrected": 1.0301,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.030 > 1.0"
+   ],
+   "reasons_soft_corrected": [
+    "резонанс: низкий порядок 4 (EO 4), ND 4, форма 1, 99.9 % n",
+    "резонанс: низкий порядок 4 (EO 4), ND 4, форма 2, 101.9 % n",
+    "отстройка 0.1 % < 5 %: EO 4 (low), ND 4, форма 1 при 100 % n"
+   ],
+   "changed": false
+  },
+  {
+   "run": "l3_v33",
+   "key": "r04_j3",
+   "j": 3,
+   "part": "comp2",
+   "alloy": "CM247LC",
+   "input_fp": "317c4975a4a29cc4",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 1.1701,
+   "yr_max_raw": 1.1701,
+   "hub_at_r_r2": 0.08073,
+   "lame_factor": 1.05784,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.170 > 1.0"
+   ],
+   "reasons_soft_raw": [],
+   "yr_hub_corrected": 1.1061,
+   "yr_max_corrected": 1.1061,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.106 > 1.0"
+   ],
+   "reasons_soft_corrected": [],
+   "changed": false
+  },
+  {
+   "run": "l3_v33",
+   "key": "r26_j53",
+   "j": 53,
+   "part": "comp1",
+   "alloy": "CM247LC",
+   "input_fp": "ae91f3d0d39cb0ad",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 0.4259,
+   "yr_max_raw": 1.3021,
+   "hub_at_r_r2": 1.0,
+   "lame_factor": 1.0,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.302 > 1.0"
+   ],
+   "reasons_soft_raw": [
+    "МЦУ (blade, оценка): 8122 циклов < 9000"
+   ],
+   "yr_hub_corrected": 0.4259,
+   "yr_max_corrected": 1.3021,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.302 > 1.0"
+   ],
+   "reasons_soft_corrected": [
+    "МЦУ (blade, оценка): 8122 циклов < 9000"
+   ],
+   "changed": false
+  },
+  {
+   "run": "l3_v33",
+   "key": "r26_j53",
+   "j": 53,
+   "part": "comp2",
+   "alloy": "CM247LC",
+   "input_fp": "2ef69ea1721dbd97",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 1.1698,
+   "yr_max_raw": 1.4074,
+   "hub_at_r_r2": 0.07137,
+   "lame_factor": 1.08883,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.407 > 1.0"
+   ],
+   "reasons_soft_raw": [
+    "МЦУ (blade, оценка): 6182 циклов < 9000"
+   ],
+   "yr_hub_corrected": 1.0744,
+   "yr_max_corrected": 1.4074,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.407 > 1.0"
+   ],
+   "reasons_soft_corrected": [
+    "МЦУ (blade, оценка): 6182 циклов < 9000"
+   ],
+   "changed": false
+  },
+  {
+   "run": "l3_v33",
+   "key": "r21_j428",
+   "j": 428,
+   "part": "comp1",
+   "alloy": "CM247LC",
+   "input_fp": "13994213c8c34d26",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 0.65202,
+   "yr_max_raw": 1.9873,
+   "hub_at_r_r2": 1.0,
+   "lame_factor": 1.0,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.987 > 1.0"
+   ],
+   "reasons_soft_raw": [
+    "МЦУ (blade, оценка): 2109 циклов < 9000",
+    "резонанс: низкий порядок 4 (EO 4), ND 4, форма 1, 99.9 % n",
+    "отстройка 0.1 % < 5 %: EO 4 (low), ND 4, форма 1 при 100 % n"
+   ],
+   "yr_hub_corrected": 0.65202,
+   "yr_max_corrected": 1.9873,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.987 > 1.0"
+   ],
+   "reasons_soft_corrected": [
+    "МЦУ (blade, оценка): 2109 циклов < 9000",
+    "резонанс: низкий порядок 4 (EO 4), ND 4, форма 1, 99.9 % n",
+    "отстройка 0.1 % < 5 %: EO 4 (low), ND 4, форма 1 при 100 % n"
+   ],
+   "changed": false
+  },
+  {
+   "run": "l3_v33",
+   "key": "r21_j428",
+   "j": 428,
+   "part": "comp2",
+   "alloy": "CM247LC",
+   "input_fp": "92d39c1a5b737359",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 1.1774,
+   "yr_max_raw": 1.1774,
+   "hub_at_r_r2": 0.06339,
+   "lame_factor": 1.07055,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.177 > 1.0"
+   ],
+   "reasons_soft_raw": [],
+   "yr_hub_corrected": 1.0998,
+   "yr_max_corrected": 1.0998,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.100 > 1.0"
+   ],
+   "reasons_soft_corrected": [],
+   "changed": false
+  },
+  {
+   "run": "l3_v34_choke",
+   "key": "r26_j53",
+   "j": 53,
+   "part": "comp1",
+   "alloy": "CM247LC",
+   "input_fp": "7dedb5535788ae77",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 0.43847,
+   "yr_max_raw": 1.3114,
+   "hub_at_r_r2": 1.0,
+   "lame_factor": 1.0,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.311 > 1.0"
+   ],
+   "reasons_soft_raw": [
+    "МЦУ (blade, оценка): 7917 циклов < 9000"
+   ],
+   "yr_hub_corrected": 0.43847,
+   "yr_max_corrected": 1.3114,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.311 > 1.0"
+   ],
+   "reasons_soft_corrected": [
+    "МЦУ (blade, оценка): 7917 циклов < 9000"
+   ],
+   "changed": false
+  },
+  {
+   "run": "l3_v34_choke",
+   "key": "r26_j53",
+   "j": 53,
+   "part": "comp2",
+   "alloy": "CM247LC",
+   "input_fp": "e771baee164d360b",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 1.1732,
+   "yr_max_raw": 1.3985,
+   "hub_at_r_r2": 0.07137,
+   "lame_factor": 1.08883,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.399 > 1.0"
+   ],
+   "reasons_soft_raw": [
+    "МЦУ (blade, оценка): 6317 циклов < 9000"
+   ],
+   "yr_hub_corrected": 1.0775,
+   "yr_max_corrected": 1.3985,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.399 > 1.0"
+   ],
+   "reasons_soft_corrected": [
+    "МЦУ (blade, оценка): 6317 циклов < 9000"
+   ],
+   "changed": false
+  },
+  {
+   "run": "l3_v34_choke",
+   "key": "r45_j93",
+   "j": 93,
+   "part": "comp1",
+   "alloy": "CM247LC",
+   "input_fp": "9355663c5beda713",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 0.47236,
+   "yr_max_raw": 1.3581,
+   "hub_at_r_r2": 1.0,
+   "lame_factor": 1.0,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.358 > 1.0"
+   ],
+   "reasons_soft_raw": [
+    "МЦУ (blade, оценка): 6991 циклов < 9000"
+   ],
+   "yr_hub_corrected": 0.47236,
+   "yr_max_corrected": 1.3581,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.358 > 1.0"
+   ],
+   "reasons_soft_corrected": [
+    "МЦУ (blade, оценка): 6991 циклов < 9000"
+   ],
+   "changed": false
+  },
+  {
+   "run": "l3_v34_choke",
+   "key": "r45_j93",
+   "j": 93,
+   "part": "comp2",
+   "alloy": "CM247LC",
+   "input_fp": "986cbb87d6e65b55",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 1.1692,
+   "yr_max_raw": 1.1692,
+   "hub_at_r_r2": 0.0779,
+   "lame_factor": 1.06426,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.169 > 1.0"
+   ],
+   "reasons_soft_raw": [],
+   "yr_hub_corrected": 1.0986,
+   "yr_max_corrected": 1.0986,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.099 > 1.0"
+   ],
+   "reasons_soft_corrected": [],
+   "changed": false
+  },
+  {
+   "run": "l3_v34_choke",
+   "key": "r21_j428",
+   "j": 428,
+   "part": "comp1",
+   "alloy": "CM247LC",
+   "input_fp": "d84dfec5f92beca6",
+   "duplicate_of": null,
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 0.7658,
+   "yr_max_raw": 1.957,
+   "hub_at_r_r2": 1.0,
+   "lame_factor": 1.0,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.957 > 1.0"
+   ],
+   "reasons_soft_raw": [
+    "МЦУ (blade, оценка): 2204 циклов < 9000",
+    "отстройка 4.9 % < 5 %: EO 4 (low), ND 4, форма 1 при 102 % n"
+   ],
+   "yr_hub_corrected": 0.7658,
+   "yr_max_corrected": 1.957,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.957 > 1.0"
+   ],
+   "reasons_soft_corrected": [
+    "МЦУ (blade, оценка): 2204 циклов < 9000",
+    "отстройка 4.9 % < 5 %: EO 4 (low), ND 4, форма 1 при 102 % n"
+   ],
+   "changed": false
+  },
+  {
+   "run": "l3_v34_choke",
+   "key": "r21_j428",
+   "j": 428,
+   "part": "comp2",
+   "alloy": "CM247LC",
+   "input_fp": "92d39c1a5b737359",
+   "duplicate_of": "l3_v33:r21_j428/comp2",
+   "verdict_recorded": "отказ",
+   "verdict_raw_now": "отказ",
+   "same_as_recorded": true,
+   "yr_hub_raw": 1.1774,
+   "yr_max_raw": 1.1774,
+   "hub_at_r_r2": 0.06339,
+   "lame_factor": 1.07055,
+   "reasons_hard_raw": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.177 > 1.0"
+   ],
+   "reasons_soft_raw": [],
+   "yr_hub_corrected": 1.0998,
+   "yr_max_corrected": 1.0998,
+   "verdict_corrected": "отказ",
+   "reasons_hard_corrected": [
+    "σ/σ0,2 при 100 % (осреднённый пик) 1.100 > 1.0"
+   ],
+   "reasons_soft_corrected": [],
+   "changed": false
+  }
+ ],
+ "sources": [
+  {
+   "file": "routes/gtu/fea_mass/l3_v33/fea3d_results_l3_v33.json.gz",
+   "sha256": "4a6882b321b19f3fac9626709fc413227b4a839d6d8a157a869e0c469aa265cd",
+   "code_sha_fea_mass": "2494e81895b0f329",
+   "run": "l3_v33"
+  },
+  {
+   "file": "routes/gtu/fea_mass/l3_v34_choke/fea3d_results_l3_v34_choke.json.gz",
+   "sha256": "248ed0f3aacca02a4400b70ffc20dbe7761470e16d16c0b62f8e9726b6ca5d5b",
+   "code_sha_fea_mass": "2494e81895b0f329",
+   "run": "l3_v34_choke"
+  }
+ ],
+ "code": [
+  {
+   "file": "routes/gtu/funnel/reverdict_l3_solid.py",
+   "sha256": "7c2d49655fb5711bd5d5b5314929f53d5a6e435e75057b6e7609ec143637bf95"
+  },
+  {
+   "file": "routes/gtu/funnel/calib_l1_from_3d.py",
+   "sha256": "b06981d4d2dd1cc3298c6b777593de34a5bbff4df4569383ac911068e69d9170"
+  },
+  {
+   "file": "routes/gtu/fea_mass/post3d.py",
+   "sha256": "7a1f401b6cc2b0d193123c9134fb43ca416175fa2503c8a996a97f5d51725de8"
+  }
+ ]
+}

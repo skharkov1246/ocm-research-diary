@@ -1,0 +1,109 @@
+{
+ "title": "массовая 3D-прочность: замер сеток base и fine (статика одной доли, частоты одной доли ND 1)",
+ "cases": "fea3d_cases_l3_v33_probe.json",
+ "cases_sha256": "5019f777ef4c3eae4aa48e20959170f9911ec1740d7cb49ed379cc6675fdf6c8",
+ "code_sha": "2494e81895b0f329",
+ "mesh_code_sha": "137e0350bf513012",
+ "mesh_code_basis": "аттестация 07.12.2026 (запись сделана до поля mesh_code_sha): make_jobs_fea_mass.legacy_mesh_code - пины файла задач jobs_fea_mass_l3_v33.json в коммите e750dc4 (code_sha_fea_mass 2494e81895b0f329 = code_sha записи; файлы CODE_FILES по пинам дают тот же code_sha), отпечаток кода сетки по ним 939e599a918c3cd4 = текущему; тот же результат - пины jobs_fea_mass_l3_v34_choke.json в коммите 57a1b36; второй способ - файлы кода в коммите записи 7f53197: code_sha 2494e81895b0f329, отпечаток 939e599a918c3cd4; коммиты основания - ветки claude/lucid-allen-yvps5d (PR #62); после squash-слияния PR в main - в ссылке refs/pull/62/head (git fetch origin pull/62/head); переаттестация 10.12.2026 (lame_series.py attest): код сетки 939e599a918c3cd4 -> 137e0350bf513012 (коммит n_cool parts3d - поле температур осевых ступеней ГГ, масштаб отверстия geom3d core_bore_scale - только при s < 1); routes/gtu/fea_mass/l3_lame/fea3d_identity_l3_lame.json (sha256 ff94534d124fac27): у всех 102 деталей случаев v3.3, v3.4 и пробы geom тот же, входы сетки 33 деталей (колёса и pt2 замера) те же, вызовы Gmsh _mesh_volume те же; отличие - только T_spec 17 осевых ступеней турбины (в calib его нет или у деталей замера оно то же)",
+ "key": "r25_j1018",
+ "ccx": "This is Version 2.21",
+ "host": {
+  "nproc": 4,
+  "cpu": "x86_64 2.10GHz"
+ },
+ "note": "деталь за деталью, один процесс ccx в один поток; maxrss_mb - наибольший RSS дочерних процессов к концу вызова (накопительно по вызовам этого процесса - у частот не меньше статики)",
+ "rows": [
+  {
+   "id": "pt2",
+   "kind": "axial",
+   "level": "base",
+   "nodes": 9367,
+   "Z": 37,
+   "t_mesh_s": 1.4,
+   "static": {
+    "ok": true,
+    "cpu_s": 12.46,
+    "seconds": 13.66,
+    "maxrss_mb": 153.9
+   },
+   "freq_nd1": {
+    "ok": true,
+    "cpu_s": 19.58,
+    "seconds": 21.77,
+    "maxrss_mb": 200.5
+   },
+   "nd_found": [
+    1
+   ]
+  },
+  {
+   "id": "pt2",
+   "kind": "axial",
+   "level": "fine",
+   "nodes": 25307,
+   "Z": 37,
+   "t_mesh_s": 2.4,
+   "static": {
+    "ok": true,
+    "cpu_s": 58.04,
+    "seconds": 61.79,
+    "maxrss_mb": 311.2
+   },
+   "freq_nd1": {
+    "ok": true,
+    "cpu_s": 83.42,
+    "seconds": 87.49,
+    "maxrss_mb": 660.9
+   },
+   "nd_found": [
+    1
+   ]
+  },
+  {
+   "id": "comp2",
+   "kind": "wheel",
+   "level": "base",
+   "nodes": 41234,
+   "Z": 14,
+   "t_mesh_s": 25.7,
+   "static": {
+    "ok": true,
+    "cpu_s": 129.17,
+    "seconds": 133.19,
+    "maxrss_mb": 660.9
+   },
+   "freq_nd1": {
+    "ok": true,
+    "cpu_s": 237.4,
+    "seconds": 247.11,
+    "maxrss_mb": 1602.3
+   },
+   "nd_found": [
+    1
+   ]
+  },
+  {
+   "id": "comp2",
+   "kind": "wheel",
+   "level": "fine",
+   "nodes": 100175,
+   "Z": 14,
+   "t_mesh_s": 34.3,
+   "static": {
+    "ok": true,
+    "cpu_s": 855.28,
+    "seconds": 887.94,
+    "maxrss_mb": 1826.3
+   },
+   "freq_nd1": {
+    "ok": true,
+    "cpu_s": 1400.76,
+    "seconds": 1429.34,
+    "maxrss_mb": 5350.4
+   },
+   "nd_found": [
+    1
+   ]
+  }
+ ]
+}

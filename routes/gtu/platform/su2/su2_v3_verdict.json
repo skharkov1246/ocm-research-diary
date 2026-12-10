@@ -1,0 +1,7395 @@
+{
+ "title": "Вердикт SU2 v3 (прогон 20261204T031346Z-7edd): постановка для уровня 3 воронки",
+ "date": "2026-12-04",
+ "run_id": "20261204T031346Z-7edd",
+ "status": "оценка по сводке прогона и итогу шага 0; шаг 0.5 — числа венцов эталона по истории с S3 из выгрузки сессии с ключами (aws/su2_etalon_v31_*-7edd.json = criteria_v3.V32_ETALON); прочие истории с S3 не перечитывались",
+ "sources": {
+  "aws/su2_factorial_v3_20261204T031346Z-7edd.json": "3ff6370e354f3079a95f080cefcfef2f3939a84512a97c57889fa7ae346461b6",
+  "aws/su2_etalon0_20261204T031346Z-7edd_r1.txt": "0952f34541e66a8a269de03bc97ec647def5f96dcfe470da07f236a41f528634",
+  "aws/su2_etalon0_20261204T031346Z-7edd_r2.txt": "0952f34541e66a8a269de03bc97ec647def5f96dcfe470da07f236a41f528634",
+  "aws/su2_etalon_v31_20261204T031346Z-7edd.json": "d1f8efc7e61a5e42a289e4d3c7423ded988b67f2b52478d44f7ca44c6cddfaa6"
+ },
+ "code_sha256": {
+  "routes/gtu/platform/su2/su2_v3_verdict.py": "45b6cfe5c638d56e0727ef23bafd8e31950e7db2dc977e9833149618e2b44806",
+  "routes/gtu/platform/su2/criteria_v3.py": "a49485244d5355199a493810678a11a4f2dd765d7c412a70ad3f2c6c6f7efa14"
+ },
+ "method": {
+  "A_flags": "verdict_v3 и criteria_v3 строк сводки (как записал factorial_su2.merge)",
+  "B_numbers": "сырые числа строк (drops, values_v3): пересчёт v3 из чисел и сверка с флагами; критерии v3.1 (criteria_v3.v31_from_numbers); эталон — числа шага 0 против регрессии TestCases",
+  "v31_rule": "v3.1: невязка — падение >= 3 порядков от опорной строки базы или останов SU2 по CONV_RESIDUAL_MINVAL (−10 шаблона); стационарность — η, π, расход на входе (и на выходе, если есть история) за 1000 итераций; дисбаланс <= 1,5 % — погрешность расхода точки, а не сходимость (порог подобран выше наблюдённого 1,08 %: проба проверяет, что он держится на новых колёсах, сетка medium — что это погрешность сетки; принять его для полного L3 — решение владельца); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v31 gate",
+  "v32_rule": "v3.2 = v3.1 с порогом дисбаланса от эталона: 0.0166 = round(1.1 x 0.015113, 4) — наибольший дисбаланс венца сошедшегося эталона Jones (шаг 0.5 по истории с S3, 20261204T031346Z-7edd) x 1.1; порог 1,5 % v3.1 эталон не прошёл (ошибка критерия); сходимость — как в v3.1 (невязка и стационарность); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v32 gate; флаги imbalance_le_tol / imbalance_rows_le_tol, порог — в imb_tol",
+  "v33_rule": "v3.3 = v3.2 плюс ветвь невязки «полка»: падение от холодного старта (строка 0) до худшей строки окна полки >= 3 порядков, |наклон| rms[Rho] за 3000 итераций базы <= 0.001 на 100 итераций, размахи η, π, расходов на входе и выходе за то же окно <= 1e-05, база >= 5000 итераций, нефизичных узлов <= 0.0001 (поле не проверено — ветвь закрыта); прежние ветви (падение от опоры, останов SU2) и прочие флаги — как в v3.2: v3.3 не хуже v3.2; пороги — оценка (V33_PROVENANCE)"
+ },
+ "etalon_step0": {
+  "files": [
+   "aws/su2_etalon0_20261204T031346Z-7edd_r1.txt",
+   "aws/su2_etalon0_20261204T031346Z-7edd_r2.txt"
+  ],
+  "repeats_identical": true,
+  "case": "jones",
+  "base_iter": 500,
+  "history_rows": 30000,
+  "screen_rows": 3001,
+  "zones": {
+   "2": {
+    "rho_last": -19.180025,
+    "rho_base_ref": -7.656659,
+    "drop_from_base_ref": 11.523366,
+    "slope_per_100_iter": -0.0006737,
+    "slope_per_100_iter_export": -0.067362
+   },
+   "4": {
+    "rho_last": -19.053805,
+    "rho_base_ref": -6.827294,
+    "drop_from_base_ref": 12.226511,
+    "slope_per_100_iter": 2.737e-05,
+    "slope_per_100_iter_export": 0.002737
+   }
+  },
+  "slope_note": "slope_per_100_iter — наклон выгрузки в порядках на 100 итераций: записанный x (1/screen_step_iter)^2 (criteria_v3 до исправления делил наклон на строк/итерацию, а не умножал); slope_per_100_iter_export — как в выгрузке (txt не переписывается); v2 slope_200 выгрузки — так же завышен в step^2 раз; флаги residual_not_growing и slope_le_0p05 от исправления не меняются",
+  "values": {
+   "eta_ts_last": 0.8228610651,
+   "prts_last": 6.138475165,
+   "m_in_last_kg_s": 0.01742154795,
+   "imbalance_mean": 0.15119405046897677,
+   "eta_range_last1000": 0.0,
+   "pr_range_rel_last1000": 0.0,
+   "m_in_range_rel_last1000": 0.0,
+   "base_iters": 29500
+  },
+  "v3_flags": {
+   "verdict": "reached_base",
+   "failed": [
+    "imbalance_le_0p5pct"
+   ]
+  },
+  "v2_flags": {
+   "verdict": "not_success",
+   "failed": [
+    "imbalance_le_1pct_50rows"
+   ]
+  },
+  "testcases": {
+   "source": "etalon_step0.SCRATCH['jones']['target'] — регрессия TestCases v8.6.0 (Jones_restart.cfg, сошедшийся рестарт)",
+   "eta_ts_pct": {
+    "etalon": 82.28611,
+    "testcases": 82.286,
+    "diff_pp": 0.00011
+   },
+   "m_out_kg_s": {
+    "candidates": {
+     "m_in_x_(1+imb)": 0.02005558,
+     "m_in_x_(1-imb)": 0.01478751
+    },
+    "closest": "m_in_x_(1+imb)",
+    "testcases": 0.020056,
+    "rel_diff": -2.08e-05,
+    "ratio_out_in": 1.15119
+   },
+   "p0_out_Pa": {
+    "testcases": 73286.0,
+    "etalon": null,
+    "note": "давления выхода в выгрузке шага 0 нет (txt — итог criteria_v3 etalon)"
+   }
+  },
+  "pitch": {
+   "source": "SU2 v8.6.0 TestCases/turbomachinery/APU_turbocharger/Jones_restart.cfg, MARKER_PERIODIC: PER1/PER2 (зона 1, статор) 18.947368421°, PER3/PER4 (зона 2, колесо) 22.5°",
+   "deg": {
+    "1": 18.947368421,
+    "2": 22.5
+   },
+   "passages": {
+    "1": 19,
+    "2": 16
+   },
+   "ratio_2_over_1": 1.1875,
+   "observed_out2_over_in1": 1.15119,
+   "unexplained_rel": -0.0306,
+   "note": "при сохранении расхода по окружности расход канала колеса / канала статора = отношение шагов; наблюдённое отношение ниже на остаток unexplained_rel — где он (внутри венца или на смешивающей плоскости), по сводке не решается: покажут пары венцов по истории с S3"
+  },
+  "diagnosis": "эталон сошёлся: rms[Rho] зон −19,2, −19,1 (падение от опорной строки базы 11,5, 12,2 порядка), η, π и расход на входе за последние 1000 итераций не менялись (наибольший размах 0), η_ts совпал с TestCases до 1e-04 п. п.; расход выхода, восстановленный из дисбаланса (m_вх x (1 + дисбаланс)), совпал с расходом TestCases до 2e-05 отн. Значит, дисбаланс 15,1 % — не невязка: criteria_v3 сравнивает MassFlowIn_1[1] (вход венца статора) и MassFlowOut_2[1] (выход венца колеса) — расходы одного канала двух разных венцов. Шаг у венцов разный (19 и 16 каналов, отношение 1,1875): он объясняет основную часть отношения 1,1512; остаток −3,1 % по сводке не объяснён — это гипотеза, а не доказанная причина: внутри ли венцов он, проверяют ворота шага 0.5 по истории. Шаг 0.5 v3 не пройден из-за критерия (так и предусмотрено стратегией: сошедшийся эталон без success — ошибка в критериях).",
+  "v31": {
+   "verdict_without_row_imbalance": "success",
+   "row_imbalance": "по сводке не проверен (по истории с S3 — s3_history и v32.etalon_step05)",
+   "s3_history": {
+    "verdict": "reached_base",
+    "failed": [
+     "imbalance_rows_le_1p5pct"
+    ],
+    "gate": {
+     "ok": false,
+     "rows_with_pairs": 2,
+     "min_rows": 2
+    },
+    "rows_imbalance_mean": {
+     "1": 0.009759,
+     "2": 0.015113
+    },
+    "source": "criteria_v3.py etalon (блок v31) по истории шага 0 эталона с S3 — сессия с ключами AWS, 04.12.2026; выгрузка итога — export (коммит f3d6d16, повторы r1 и r2; дисбаланс венцов и between_rows — 6 знаков); residual_drop_orders — из итога той сессии, в выгрузке его нет",
+    "note": "шаг 0.5 по v3.1 не пройден из-за порога 1,5 %: венец 2 выше порога при сошедшемся эталоне — ошибка критерия -> v3.2"
+   },
+   "gate": "ворота шага 0.5 пройдены только при criteria_v3.etalon_v31 gate.ok: вердикт success, imbalance_rows_le_1p5pct is True, венцов с парой MassFlowIn_k[1]/MassFlowOut_k[1] >= 2; нет пар — not_checked, ворота закрыты",
+   "needs_from_s3": "history_*.csv шага 0 (оба повтора): пары столбцов MassFlowIn_k[1] и MassFlowOut_k[1] каждого венца k — criteria_v3.etalon_row_imbalance; команда: python3 routes/gtu/platform/su2/criteria_v3.py etalon --log <su2.log> --hist <history.csv> (блок v31)",
+   "rule": "v3.1: невязка — падение >= 3 порядков от опорной строки базы или останов SU2 по CONV_RESIDUAL_MINVAL (−10 шаблона); стационарность — η, π, расход на входе (и на выходе, если есть история) за 1000 итераций; дисбаланс <= 1,5 % — погрешность расхода точки, а не сходимость (порог подобран выше наблюдённого 1,08 %: проба проверяет, что он держится на новых колёсах, сетка medium — что это погрешность сетки; принять его для полного L3 — решение владельца); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v31 gate"
+  }
+ },
+ "method_a_flags": {
+  "verdicts_v3": {
+   "diverged": 52,
+   "established": 6,
+   "reached_base": 32,
+   "success": 6
+  },
+  "success_runs": [
+   "s1_jones_kv3_r1",
+   "s1_jones_kv3_r2",
+   "s1_u03_kv3_r1",
+   "s1_u03_kv3_r2"
+  ],
+  "repeat": {
+   "compared": 46,
+   "matched": 46
+  }
+ },
+ "method_b_numbers": {
+  "rows": 96,
+  "verdict_mismatch": 0,
+  "verdict_mismatch_rows": [],
+  "criterion_compared": {
+   "base_reached": 96,
+   "eta_stable": 96,
+   "field_physical": 44,
+   "imbalance_le_0p5pct": 96,
+   "inflow_stable": 96,
+   "no_nan": 96,
+   "pr_eta_physical": 87,
+   "pr_stable": 96,
+   "residual_drop_ge_3": 96,
+   "residual_not_growing": 96
+  },
+  "criterion_mismatch": {},
+  "note": "pr_eta_physical из чисел — без предела 1,3 x π одномерной модели (π 1D в сводке нет): расхождение по нему было бы видно здесь",
+  "su2_floor": {
+   "rows_at_floor": 28,
+   "below_iter_cap": 28,
+   "at_iter_cap": 0,
+   "rule": "последняя строка rms[Rho] <= -10 + 0.005 (CONV_RESIDUAL_MINVAL шаблона) — SU2 остановился сам; у всех таких строк итераций меньше потолка 15 000"
+  }
+ },
+ "v31": {
+  "thresholds": {
+   "imb_tol": 0.015,
+   "m_out_range_rel_max": 0.001,
+   "su2_floor_log10": -10.0,
+   "su2_floor_tol": 0.005
+  },
+  "counts": {
+   "diverged": 52,
+   "established": 8,
+   "reached_base": 4,
+   "success": 32
+  },
+  "transitions_v3_to_v31": {
+   "diverged -> diverged": 52,
+   "established -> established": 6,
+   "reached_base -> established": 2,
+   "reached_base -> reached_base": 4,
+   "reached_base -> success": 26,
+   "success -> success": 6
+  },
+  "what_changed": {
+   "v31": {
+    "diverged": 52,
+    "established": 8,
+    "reached_base": 4,
+    "success": 32
+   },
+   "v31_without_su2_floor_rule": {
+    "diverged": 52,
+    "established": 8,
+    "reached_base": 4,
+    "success": 32
+   },
+   "v31_with_imb_tol_v3": {
+    "diverged": 52,
+    "established": 6,
+    "reached_base": 32,
+    "success": 6
+   },
+   "v3_flags": {
+    "diverged": 52,
+    "established": 6,
+    "reached_base": 32,
+    "success": 6
+   },
+   "rows_changed_by_su2_floor_rule": 0,
+   "floor_rows_min_drop_orders": 3.0396,
+   "only_threshold_changes": true,
+   "note": "на данных 7edd v3.1 отличается от v3 только порогом дисбаланса (0,5 % -> 1,5 %): правило «останов SU2 по −10 = сходимость невязки» не меняет ни одного вердикта (у всех строк у −10 падение от опорной строки >= floor_rows_min_drop_orders порядков), окна внутри базы — как у v3 (сверка способов A и B — 0 расхождений)"
+  },
+  "by_combo": {
+   "c01": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "venkat",
+     "ramp": "ref",
+     "relax": "r03",
+     "cfl": "ref",
+     "nspan": "n10"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "imbalance_le_1p5pct": 2,
+     "eta_stable": 2,
+     "pr_stable": 2,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.044227,
+      0.044227
+     ],
+     "kv3_stage1": [
+      0.000114,
+      0.000114
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3996,
+      3996
+     ],
+     "kv3_stage1": [
+      7329,
+      7329
+     ]
+    }
+   },
+   "c02": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "venkat",
+     "ramp": "ladder",
+     "relax": "u03",
+     "cfl": "ref5",
+     "nspan": "n20"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "imbalance_le_1p5pct": 2,
+     "eta_stable": 2,
+     "pr_stable": 2,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.045264,
+      0.047407
+     ],
+     "kv3_stage1": [
+      0.000189,
+      0.000181
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      6414,
+      5523
+     ],
+     "kv3_stage1": [
+      9271,
+      9196
+     ]
+    }
+   },
+   "c03": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "venkat",
+     "ramp": "slow_n2",
+     "relax": "u01",
+     "cfl": "cons",
+     "nspan": "n05"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "residual_not_growing": 2,
+     "imbalance_le_1p5pct": 2,
+     "eta_stable": 2,
+     "pr_stable": 4,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.04925,
+      0.049214
+     ],
+     "kv3_stage1": [
+      0.000254,
+      0.000246
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      6641,
+      6546
+     ],
+     "kv3_stage1": [
+      8922,
+      8918
+     ]
+    }
+   },
+   "c04": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "nomuscl",
+     "ramp": "ref",
+     "relax": "r03",
+     "cfl": "ref5",
+     "nspan": "n20"
+    },
+    "builder": "v3",
+    "order": "first",
+    "v3": {
+     "reached_base": 4
+    },
+    "v31": {
+     "success": 4
+    },
+    "v31_success_all": true,
+    "runs": 4,
+    "failed_criteria": {},
+    "imbalance_by_wheel": {
+     "core130": [
+      0.010269,
+      0.010269
+     ],
+     "kv3_stage1": [
+      0.005342,
+      0.005342
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3577,
+      3578
+     ],
+     "kv3_stage1": [
+      6061,
+      6063
+     ]
+    }
+   },
+   "c05": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "nomuscl",
+     "ramp": "ladder",
+     "relax": "u03",
+     "cfl": "cons",
+     "nspan": "n05"
+    },
+    "builder": "v3",
+    "order": "first",
+    "v3": {
+     "reached_base": 4
+    },
+    "v31": {
+     "success": 2,
+     "reached_base": 2
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "eta_stable": 2,
+     "pr_stable": 2,
+     "residual_converged": 2
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.010205,
+      0.010205
+     ],
+     "kv3_stage1": [
+      0.006379,
+      0.00638
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      15000,
+      15000
+     ],
+     "kv3_stage1": [
+      15000,
+      15000
+     ]
+    }
+   },
+   "c06": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "nomuscl",
+     "ramp": "slow_n2",
+     "relax": "u01",
+     "cfl": "ref",
+     "nspan": "n10"
+    },
+    "builder": "v3",
+    "order": "first",
+    "v3": {
+     "reached_base": 4
+    },
+    "v31": {
+     "success": 4
+    },
+    "v31_success_all": true,
+    "runs": 4,
+    "failed_criteria": {},
+    "imbalance_by_wheel": {
+     "core130": [
+      0.00957,
+      0.00957
+     ],
+     "kv3_stage1": [
+      0.005159,
+      0.005159
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      4389,
+      4389
+     ],
+     "kv3_stage1": [
+      7302,
+      7303
+     ]
+    }
+   },
+   "c07": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "wang",
+     "ramp": "ref",
+     "relax": "u03",
+     "cfl": "ref",
+     "nspan": "n05"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "base_reached": 3,
+     "residual_not_growing": 4,
+     "imbalance_le_1p5pct": 4,
+     "eta_stable": 4,
+     "pr_stable": 4,
+     "inflow_stable": 4,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      null,
+      null
+     ],
+     "kv3_stage1": [
+      0.013077,
+      null
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      1611,
+      2554
+     ],
+     "kv3_stage1": [
+      1553,
+      1694
+     ]
+    }
+   },
+   "c08": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "wang",
+     "ramp": "ladder",
+     "relax": "u01",
+     "cfl": "ref5",
+     "nspan": "n10"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "residual_not_growing": 4,
+     "imbalance_le_1p5pct": 4,
+     "eta_stable": 4,
+     "pr_stable": 4,
+     "inflow_stable": 4,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.055211,
+      0.045511
+     ],
+     "kv3_stage1": [
+      0.064975,
+      0.066854
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3434,
+      3303
+     ],
+     "kv3_stage1": [
+      3621,
+      3713
+     ]
+    }
+   },
+   "c09": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "wang",
+     "ramp": "slow_n2",
+     "relax": "r03",
+     "cfl": "cons",
+     "nspan": "n20"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "residual_not_growing": 4,
+     "imbalance_le_1p5pct": 4,
+     "eta_stable": 4,
+     "pr_stable": 4,
+     "inflow_stable": 4,
+     "residual_converged": 4,
+     "base_reached": 1
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.015448,
+      0.045163
+     ],
+     "kv3_stage1": [
+      0.006434,
+      null
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      5762,
+      6470
+     ],
+     "kv3_stage1": [
+      4588,
+      4350
+     ]
+    }
+   },
+   "c10": {
+    "levels": {
+     "turb": "sa",
+     "limiter": "venkat",
+     "ramp": "ref",
+     "relax": "u01",
+     "cfl": "cons",
+     "nspan": "n20"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "residual_not_growing": 2,
+     "imbalance_le_1p5pct": 2,
+     "eta_stable": 4,
+     "pr_stable": 4,
+     "inflow_stable": 2,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.021662,
+      0.021561
+     ],
+     "kv3_stage1": [
+      0.001686,
+      0.001946
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      4618,
+      4614
+     ],
+     "kv3_stage1": [
+      3488,
+      3423
+     ]
+    }
+   },
+   "c11": {
+    "levels": {
+     "turb": "sa",
+     "limiter": "venkat",
+     "ramp": "ladder",
+     "relax": "r03",
+     "cfl": "ref",
+     "nspan": "n05"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 2,
+     "established": 2
+    },
+    "v31": {
+     "diverged": 2,
+     "established": 2
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 2,
+     "pr_stable": 2,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.002738,
+      0.003707
+     ],
+     "kv3_stage1": [
+      0.000589,
+      0.000603
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      8478,
+      8813
+     ],
+     "kv3_stage1": [
+      15000,
+      15000
+     ]
+    }
+   },
+   "c12": {
+    "levels": {
+     "turb": "sa",
+     "limiter": "venkat",
+     "ramp": "slow_n2",
+     "relax": "u03",
+     "cfl": "ref5",
+     "nspan": "n10"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 2,
+     "established": 2
+    },
+    "v31": {
+     "diverged": 2,
+     "established": 2
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 2,
+     "imbalance_le_1p5pct": 2,
+     "eta_stable": 2,
+     "pr_stable": 2,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.040159,
+      0.040758
+     ],
+     "kv3_stage1": [
+      0.000374,
+      0.000369
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      8953,
+      6675
+     ],
+     "kv3_stage1": [
+      15000,
+      15000
+     ]
+    }
+   },
+   "c13": {
+    "levels": {
+     "turb": "sa",
+     "limiter": "nomuscl",
+     "ramp": "ref",
+     "relax": "u03",
+     "cfl": "cons",
+     "nspan": "n10"
+    },
+    "builder": "v3",
+    "order": "first",
+    "v3": {
+     "reached_base": 4
+    },
+    "v31": {
+     "success": 2,
+     "established": 2
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "residual_converged": 2
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.010135,
+      0.010135
+     ],
+     "kv3_stage1": [
+      0.005534,
+      0.005534
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      15000,
+      15000
+     ],
+     "kv3_stage1": [
+      15000,
+      15000
+     ]
+    }
+   },
+   "c14": {
+    "levels": {
+     "turb": "sa",
+     "limiter": "nomuscl",
+     "ramp": "ladder",
+     "relax": "u01",
+     "cfl": "ref",
+     "nspan": "n20"
+    },
+    "builder": "v3",
+    "order": "first",
+    "v3": {
+     "reached_base": 4
+    },
+    "v31": {
+     "success": 4
+    },
+    "v31_success_all": true,
+    "runs": 4,
+    "failed_criteria": {},
+    "imbalance_by_wheel": {
+     "core130": [
+      0.009869,
+      0.009869
+     ],
+     "kv3_stage1": [
+      0.00545,
+      0.005449
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      5586,
+      5586
+     ],
+     "kv3_stage1": [
+      5129,
+      5132
+     ]
+    }
+   },
+   "c15": {
+    "levels": {
+     "turb": "sa",
+     "limiter": "nomuscl",
+     "ramp": "slow_n2",
+     "relax": "r03",
+     "cfl": "ref5",
+     "nspan": "n05"
+    },
+    "builder": "v3",
+    "order": "first",
+    "v3": {
+     "reached_base": 4
+    },
+    "v31": {
+     "success": 4
+    },
+    "v31_success_all": true,
+    "runs": 4,
+    "failed_criteria": {},
+    "imbalance_by_wheel": {
+     "core130": [
+      0.010839,
+      0.010839
+     ],
+     "kv3_stage1": [
+      0.005915,
+      0.005915
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3602,
+      3601
+     ],
+     "kv3_stage1": [
+      3760,
+      3761
+     ]
+    }
+   },
+   "c16": {
+    "levels": {
+     "turb": "sa",
+     "limiter": "wang",
+     "ramp": "ref",
+     "relax": "u01",
+     "cfl": "ref5",
+     "nspan": "n05"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "residual_not_growing": 3,
+     "eta_stable": 4,
+     "pr_stable": 4,
+     "inflow_stable": 3,
+     "residual_converged": 4,
+     "imbalance_le_1p5pct": 1
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.005069,
+      0.003921
+     ],
+     "kv3_stage1": [
+      0.007133,
+      0.008787
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      1988,
+      2195
+     ],
+     "kv3_stage1": [
+      1700,
+      1555
+     ]
+    }
+   },
+   "c17": {
+    "levels": {
+     "turb": "sa",
+     "limiter": "wang",
+     "ramp": "ladder",
+     "relax": "r03",
+     "cfl": "cons",
+     "nspan": "n10"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "base_reached": 4,
+     "residual_not_growing": 4,
+     "imbalance_le_1p5pct": 4,
+     "eta_stable": 4,
+     "pr_stable": 4,
+     "inflow_stable": 4,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      null,
+      null
+     ],
+     "kv3_stage1": [
+      null,
+      null
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      8161,
+      7555
+     ],
+     "kv3_stage1": [
+      9233,
+      8936
+     ]
+    }
+   },
+   "c18": {
+    "levels": {
+     "turb": "sa",
+     "limiter": "wang",
+     "ramp": "slow_n2",
+     "relax": "u03",
+     "cfl": "ref",
+     "nspan": "n20"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "residual_not_growing": 4,
+     "imbalance_le_1p5pct": 4,
+     "eta_stable": 4,
+     "pr_stable": 4,
+     "inflow_stable": 4,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.054959,
+      0.051714
+     ],
+     "kv3_stage1": [
+      0.01772,
+      0.020502
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3039,
+      2604
+     ],
+     "kv3_stage1": [
+      2374,
+      2566
+     ]
+    }
+   },
+   "pred": {
+    "levels": {
+     "turb": "sst",
+     "limiter": "wang",
+     "ramp": "slow_n2",
+     "relax": "u03",
+     "cfl": "ref",
+     "nspan": "n10"
+    },
+    "builder": "v3",
+    "order": "second",
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "base_reached": 1,
+     "residual_not_growing": 4,
+     "imbalance_le_1p5pct": 3,
+     "eta_stable": 4,
+     "pr_stable": 4,
+     "inflow_stable": 4,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      null,
+      0.008143
+     ],
+     "kv3_stage1": [
+      0.011058,
+      0.009036
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      2210,
+      2360
+     ],
+     "kv3_stage1": [
+      2792,
+      3229
+     ]
+    }
+   },
+   "s1_jones": {
+    "levels": {
+     "variant": "jones"
+    },
+    "builder": "jones",
+    "order": "first",
+    "v3": {
+     "reached_base": 2,
+     "success": 2
+    },
+    "v31": {
+     "success": 4
+    },
+    "v31_success_all": true,
+    "runs": 4,
+    "failed_criteria": {},
+    "imbalance_by_wheel": {
+     "core130": [
+      0.006106,
+      0.006107
+     ],
+     "kv3_stage1": [
+      0.003542,
+      0.003537
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3931,
+      3934
+     ],
+     "kv3_stage1": [
+      4073,
+      4303
+     ]
+    }
+   },
+   "s1_ns05": {
+    "levels": {
+     "variant": "ns05"
+    },
+    "builder": "jones",
+    "order": "first",
+    "v3": {
+     "reached_base": 1,
+     "success": 1
+    },
+    "v31": {
+     "success": 2
+    },
+    "v31_success_all": true,
+    "runs": 2,
+    "failed_criteria": {},
+    "imbalance_by_wheel": {
+     "core130": [
+      0.006107
+     ],
+     "kv3_stage1": [
+      0.003551
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3924
+     ],
+     "kv3_stage1": [
+      4069
+     ]
+    }
+   },
+   "s1_ns20": {
+    "levels": {
+     "variant": "ns20"
+    },
+    "builder": "jones",
+    "order": "first",
+    "v3": {
+     "reached_base": 1,
+     "success": 1
+    },
+    "v31": {
+     "success": 2
+    },
+    "v31_success_all": true,
+    "runs": 2,
+    "failed_criteria": {},
+    "imbalance_by_wheel": {
+     "core130": [
+      0.006296
+     ],
+     "kv3_stage1": [
+      0.003542
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3921
+     ],
+     "kv3_stage1": [
+      4065
+     ]
+    }
+   },
+   "s1_rmuscl": {
+    "levels": {
+     "variant": "rmuscl"
+    },
+    "builder": "jones",
+    "order": "second",
+    "v3": {
+     "reached_base": 2,
+     "established": 2
+    },
+    "v31": {
+     "reached_base": 2,
+     "established": 2
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "field_physical": 2,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.000567,
+      0.00057
+     ],
+     "kv3_stage1": [
+      0.000369,
+      0.000372
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      10000,
+      10000
+     ],
+     "kv3_stage1": [
+      10000,
+      10000
+     ]
+    }
+   },
+   "s1_u03": {
+    "levels": {
+     "variant": "u03"
+    },
+    "builder": "jones",
+    "order": "first",
+    "v3": {
+     "reached_base": 2,
+     "success": 2
+    },
+    "v31": {
+     "success": 4
+    },
+    "v31_success_all": true,
+    "runs": 4,
+    "failed_criteria": {},
+    "imbalance_by_wheel": {
+     "core130": [
+      0.005246,
+      0.005247
+     ],
+     "kv3_stage1": [
+      0.003058,
+      0.003053
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3909,
+      3905
+     ],
+     "kv3_stage1": [
+      4048,
+      4271
+     ]
+    }
+   },
+   "v2c40": {
+    "levels": {
+     "mesh": "bl",
+     "scheme": "ref",
+     "turb": "sa",
+     "outlet": "p1d",
+     "ramp": "ladder",
+     "init": "axial1d",
+     "cfl": "ref"
+    },
+    "builder": "v2",
+    "order": null,
+    "v3": {
+     "diverged": 4
+    },
+    "v31": {
+     "diverged": 4
+    },
+    "v31_success_all": false,
+    "runs": 4,
+    "failed_criteria": {
+     "no_nan": 4,
+     "residual_not_growing": 2,
+     "imbalance_le_1p5pct": 2,
+     "eta_stable": 4,
+     "pr_stable": 2,
+     "residual_converged": 4
+    },
+    "imbalance_by_wheel": {
+     "core130": [
+      0.042659,
+      0.042659
+     ],
+     "kv3_stage1": [
+      0.00178,
+      0.00178
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      6748,
+      6748
+     ],
+     "kv3_stage1": [
+      9246,
+      9246
+     ]
+    }
+   }
+  }
+ },
+ "v32": {
+  "thresholds": {
+   "imb_tol": 0.0166,
+   "m_out_range_rel_max": 0.001,
+   "su2_floor_log10": -10.0,
+   "su2_floor_tol": 0.005
+  },
+  "provenance": {
+   "version": "v3.2",
+   "imb_tol": 0.0166,
+   "rule": "imb_tol = round(factor x max(дисбаланс венцов сошедшегося эталона), ndigits)",
+   "etalon": {
+    "run_id": "20261204T031346Z-7edd",
+    "case": "jones",
+    "repeats": [
+     "r1",
+     "r2"
+    ],
+    "repeats_identical": true,
+    "rows_imbalance_mean": {
+     "1": 0.009759,
+     "2": 0.015113
+    },
+    "between_rows_in_next_over_out": {
+     "1->2": 1.145231
+    },
+    "residual_drop_orders": 13.6,
+    "v31": {
+     "verdict": "reached_base",
+     "failed": [
+      "imbalance_rows_le_1p5pct"
+     ],
+     "gate": {
+      "ok": false,
+      "rows_with_pairs": 2,
+      "min_rows": 2
+     }
+    },
+    "export": "routes/gtu/platform/su2/aws/su2_etalon_v31_20261204T031346Z-7edd.json",
+    "source": "criteria_v3.py etalon (блок v31) по истории шага 0 эталона с S3 — сессия с ключами AWS, 04.12.2026; выгрузка итога — export (коммит f3d6d16, повторы r1 и r2; дисбаланс венцов и between_rows — 6 знаков); residual_drop_orders — из итога той сессии, в выгрузке его нет",
+    "decision_time_rows_imbalance_mean": {
+     "1": 0.00976,
+     "2": 0.01511
+    }
+   },
+   "max_row_imbalance": 0.015113,
+   "factor": 1.1,
+   "raw": 0.0166243,
+   "ndigits": 4,
+   "rounding_delta": 2.43e-05,
+   "margin_over_etalon_max": 0.001487,
+   "replaces": {
+    "v3.1": 0.015,
+    "v3": 0.005
+   },
+   "applies_to": [
+    "ворота шага 0.5: каждый венец эталона (etalon_v32, gate.ok)",
+    "критерий точки L3 (v32_from_numbers, evaluate_run_v32; l3_line.py point)",
+    "порог полного L3 (make_jobs_l23.py --l3-v3 --decision-threshold)"
+   ],
+   "basis": "правило стратегии: сошедшийся эталон, не прошедший критерий, — ошибка критерия, а не эталона; порог 1,5 % v3.1 подобран выше наблюдённого на колёсах 7edd (1,08 %), эталон его превысил (венец 2)",
+   "decision": "решение 04.12.2026, вечер, по распоряжению владельца «Все решения принимай \"рекомендованные\", если что — завтра переделаем»: в повторном окне рекомендован вариант «По эталону +10 %», он принят; заменяет порог 1,5 % критериев v3.1 в воротах эталона (шаг 0.5) и выбранный во втором окне (день) порог 1,5 % для L3 (проба и полный L3); владелец может вернуть (routes/gtu/README.md, «Решения 04.12.2026, вечер»)",
+   "decision_time": {
+    "rows_imbalance_mean": {
+     "1": 0.00976,
+     "2": 0.01511
+    },
+    "max_row_imbalance": 0.01511,
+    "raw": 0.016621,
+    "imb_tol": 0.0166,
+    "note": "решение принято по числам итога сессии с ключами до выгрузки (5 знаков); по выгрузке (6 знаков) — тот же порог"
+   },
+   "not_proven": "порог — по одному эталону (Jones, турбина) — оценка; что дисбаланс колёс 7edd (0,52–1,08 %) — погрешность сетки, проверяет только сетка medium; ворота v3.2 на истории — повтор criteria_v3.py etalon (блок v32) до пробы"
+  },
+  "rule": "v3.2 = v3.1 с порогом дисбаланса от эталона: 0.0166 = round(1.1 x 0.015113, 4) — наибольший дисбаланс венца сошедшегося эталона Jones (шаг 0.5 по истории с S3, 20261204T031346Z-7edd) x 1.1; порог 1,5 % v3.1 эталон не прошёл (ошибка критерия); сходимость — как в v3.1 (невязка и стационарность); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v32 gate; флаги imbalance_le_tol / imbalance_rows_le_tol, порог — в imb_tol",
+  "counts": {
+   "diverged": 52,
+   "established": 8,
+   "reached_base": 4,
+   "success": 32
+  },
+  "counts_v31": {
+   "diverged": 52,
+   "established": 8,
+   "reached_base": 4,
+   "success": 32
+  },
+  "transitions_v31_to_v32": {
+   "diverged -> diverged": 52,
+   "established -> established": 8,
+   "reached_base -> reached_base": 4,
+   "success -> success": 32
+  },
+  "by_threshold": {
+   "thresholds": {
+    "v3": "0.005",
+    "v3.1": "0.015",
+    "v3.2": "0.0166"
+   },
+   "verdicts": {
+    "0.005": {
+     "diverged": 52,
+     "established": 6,
+     "reached_base": 32,
+     "success": 6
+    },
+    "0.015": {
+     "diverged": 52,
+     "established": 8,
+     "reached_base": 4,
+     "success": 32
+    },
+    "0.0166": {
+     "diverged": 52,
+     "established": 8,
+     "reached_base": 4,
+     "success": 32
+    }
+   },
+   "success": {
+    "0.005": 6,
+    "0.015": 32,
+    "0.0166": 32
+   },
+   "rows": 96,
+   "rule": "критерии v3.2 по числам строк сводки (v32_from_numbers) с порогом дисбаланса 0,5 % (v3), 1,5 % (v3.1) и порогом v3.2; прочие пороги — CRIT_V32"
+  },
+  "rows_changed_verdict": [],
+  "rows_better": 0,
+  "rows_worse": 0,
+  "rows_changed_imbalance_flag": [],
+  "winner": {
+   "v31": "c06",
+   "v32": "c06",
+   "candidates_v31": [
+    "c06",
+    "c14",
+    "c04",
+    "c15"
+   ],
+   "candidates_v32": [
+    "c06",
+    "c14",
+    "c04",
+    "c15"
+   ],
+   "same": true
+  },
+  "etalon_step05": {
+   "rows_imbalance_mean": {
+    "1": 0.009759,
+    "2": 0.015113
+   },
+   "source": "criteria_v3.py etalon (блок v31) по истории шага 0 эталона с S3 — сессия с ключами AWS, 04.12.2026; выгрузка итога — export (коммит f3d6d16, повторы r1 и r2; дисбаланс венцов и between_rows — 6 знаков); residual_drop_orders — из итога той сессии, в выгрузке его нет",
+   "export": {
+    "file": "aws/su2_etalon_v31_20261204T031346Z-7edd.json",
+    "run_id": "20261204T031346Z-7edd",
+    "case": "jones",
+    "base_iter": 500,
+    "repeats": [
+     "r1",
+     "r2"
+    ],
+    "repeats_identical": true,
+    "per_repeat": {
+     "r1": {
+      "rows_imbalance_mean": {
+       "1": 0.009759,
+       "2": 0.015113
+      },
+      "between_rows": {
+       "1->2": 1.145231
+      },
+      "verdict": "reached_base",
+      "failed": [
+       "imbalance_rows_le_1p5pct"
+      ],
+      "gate": {
+       "ok": false,
+       "rows_with_pairs": 2,
+       "min_rows": 2
+      },
+      "matches_v32_etalon": true
+     },
+     "r2": {
+      "rows_imbalance_mean": {
+       "1": 0.009759,
+       "2": 0.015113
+      },
+      "between_rows": {
+       "1->2": 1.145231
+      },
+      "verdict": "reached_base",
+      "failed": [
+       "imbalance_rows_le_1p5pct"
+      ],
+      "gate": {
+       "ok": false,
+       "rows_with_pairs": 2,
+       "min_rows": 2
+      },
+      "matches_v32_etalon": true
+     }
+    },
+    "matches": true,
+    "decision_time_rows_imbalance_mean": {
+     "1": 0.00976,
+     "2": 0.01511
+    },
+    "decision_time_is_rounding": true,
+    "decision_time_imb_tol": 0.0166,
+    "rule": "числа criteria_v3.V32_ETALON = числа выгрузки каждого повтора (дисбаланс венцов, between_rows, вердикт v3.1, не выполненные критерии, ворота); решение 04.12 вечер принято по числам итога сессии (5 знаков) — это округление выгрузки, порог тот же"
+   },
+   "rows_within_tol": {
+    "v3.1": false,
+    "v3.2": true
+   },
+   "v31_reported": {
+    "verdict": "reached_base",
+    "failed": [
+     "imbalance_rows_le_1p5pct"
+    ],
+    "gate": {
+     "ok": false,
+     "rows_with_pairs": 2,
+     "min_rows": 2
+    }
+   },
+   "v32_expected": "по числам венцов дисбаланс <= порога v3.2, прочие критерии v3.1 у эталона выполнены (v31_reported.failed — только дисбаланс): etalon_v32 даст success и gate.ok true; подтвердить повтором criteria_v3.py etalon (блок v32) по истории с S3 — до пробы",
+   "consistency": {
+    "between_rows_1_2": 1.145231,
+    "observed_out2_over_in1": 1.151194,
+    "signs": {
+     "--": {
+      "out2_over_in1": 1.116916,
+      "rel_diff": -0.0298
+     },
+     "-+": {
+      "out2_over_in1": 1.151194,
+      "rel_diff": -3.4e-07
+     },
+     "+-": {
+      "out2_over_in1": 1.138931,
+      "rel_diff": -0.0107
+     },
+     "++": {
+      "out2_over_in1": 1.173884,
+      "rel_diff": 0.0197
+     }
+    },
+    "closest": "-+",
+    "rule": "out2/in1 = (in2/out1) x (1 ± дисбаланс 1) x (1 ± дисбаланс 2) против сводки шага 0 (1 + дисбаланс v3: выход венца 2 / вход венца 1); знак «-» — выход венца меньше входа; числа выгрузки шага 0.5 — 6 знаков после запятой (округление до ~1e-6 отн.)",
+    "note": "числа венцов выгрузки шага 0.5 согласуются со сводкой шага 0 только при знаках -+: сверка двух выгрузок одного эталона (история и сводка; оценка)"
+   }
+  },
+  "rows_imbalance_between_thresholds": [
+   {
+    "label": "c09_c130_r1",
+    "imbalance_mean": 0.015448,
+    "v31": "diverged",
+    "v32": "diverged",
+    "base_iters": 212
+   }
+  ],
+  "note": "на 7edd порог v3.2 не меняет ни одного вердикта v3.1 из 96: дисбаланс сошедшихся колёс первого порядка 0,52–1,08 % ниже обоих порогов; флаг дисбаланса сменился у 0 строк; дисбаланс между 1,5 % и порогом v3.2 — у 1 строк (c09_c130_r1: diverged, база 212 итераций; окно дисбаланса 500 итераций — короче окна флаг не выполнен ни при каком пороге); меняются ворота эталона шага 0.5 (etalon_step05)"
+ },
+ "v33": {
+  "thresholds": {
+   "plateau_drop_zero_min": 3.0,
+   "plateau_window": 3000,
+   "plateau_slope_abs_max": 0.001,
+   "plateau_range_max": 1e-05,
+   "plateau_base_min": 5000,
+   "plateau_field_bad_max": 0.0001
+  },
+  "provenance": {
+   "version": "v3.3",
+   "base": "v3.2 (CRIT_V32) без изменений",
+   "added": {
+    "plateau_drop_zero_min": 3.0,
+    "plateau_window": 3000,
+    "plateau_slope_abs_max": 0.001,
+    "plateau_range_max": 1e-05,
+    "plateau_base_min": 5000,
+    "plateau_field_bad_max": 0.0001
+   },
+   "rule": "residual_converged = [drop_from_base_ref >= drop_min_orders] ИЛИ [su2_floor] ИЛИ [plateau: P1 и P2 и P3 и P4 и P5]; P1 — падение от строки 0 до худшей (максимальной) строки окна полки, а не до последней: вердикт не зависит от фазы цикла или шума невязки; прочие флаги v3.2 — без изменений; полка не даёт converged_skill",
+   "data": {
+    "run_id": "20261206T225116Z-6fe6",
+    "flags": "routes/gtu/funnel/aws/l3_v3/l3_v3_probe2_flags.json",
+    "control": "7edd (96 строк сводки), проба №1 0199, эталон Jones шага 0.5"
+   },
+   "basis": {
+    "plateau_drop_zero_min": "та же опора, что у v2 (rho_first, sweep_ramp) и тот же порог, что drop_min_orders; опора не зависит от длины a_hold: у сочетаний одного колеса rho_zero совпадает до 2e-4 (7edd); на 7edd разделяет зависший второй порядок (0,007–0,90) и сошедшийся или вставший на полку первый (>= 3,09; по последней строке — верхняя граница падения до худшей строки окна); эталон >= 11,5; мера до худшей строки окна 3000, а не до последней: цикл rms[Rho] с нулевым наклоном при застывших интегралах иначе проходил по впадине и не проходил по гребню; у полок пробы №2 невязка за окно 3000 меняется не больше чем на 1,1e-4 порядка (оценка по траектории падения шагом 1300 итераций, l3_v3_probe2_flags.json; точно — перевердикт историй reverdict_v33.py)",
+    "plateau_slope_abs_max": "1/5 slope_max; эталон на машинном нуле: −0,00067 и +0,00003; полки пробы №2 <= 2,3e-5 за 3300–3900 итераций (запас > 40 раз); ещё сходящиеся отсекаются с запасом 20–34 раза (c13 −0,025, c05 −0,020…−0,028, r25 p110 −0,034)",
+    "plateau_range_max": "полка должна быть стационарнее принятой по полу r14 p080 (η 1,13e-4, π 1,38e-4 за 1000) не меньше чем в 10 раз; у полок пробы №2 < 5e-7 (запас 20 раз); ближайшие несошедшиеся: c13_kv3 2,7e-5 (в 2,7 раза выше порога), r25 p110 7,8e-5–9e-5, c11/c12 >= 7,9e-5 по η; 1e-5 по η — 0,001 п. п., в 2600–3200 раз меньше смещения η первого порядка",
+    "plateau_window": "3 окна стационарности; длиннее самой длинной вылазки невязки в данных (r01 p110: база 3400…5600, +0,23 порядка)",
+    "plateau_base_min": "окно 3000 + 2000 итераций на переход после начала базы (самое крутое изменение — первые 1400–2700 итераций базы); защищает от расчётов, обрезанных по времени; у кандидатов пробы №2 база 11 650–13 650",
+    "plateau_field_bad_max": "в 10 раз строже field_bad_max: у сошедшегося первого порядка 7edd <= 4,0e-6, у c11/c12 7,6e-4; полку, которую держит карман нефизичных узлов (r25 p060/p070 > 1e-3), ветвь не засчитывает"
+   },
+   "not_proven": "пороги подобраны на трёх колёсах (оценка); смещение состояния полки против полностью сошедшегося решения не измерено (калибровка по точкам, сошедшимся по падению или полу, — по историям); запас P3 до ещё сходящейся c13_kv3 — 2,7 раза; размах rms[Rho] в окне полки порогом не ограничен (rho_range_plateau — справочно): цикл или шум невязки засчитывается, только если и худшая строка окна на >= 3 порядка ниже холодного старта",
+   "decision": "не применён к пробе и полному L3: решение владельца (окно через родительскую сессию); точка L3 судится v3.2, v3.3 пишется рядом; перевердикт историй — reverdict_v33.py"
+  },
+  "rule": "v3.3 = v3.2 плюс ветвь невязки «полка»: падение от холодного старта (строка 0) до худшей строки окна полки >= 3 порядков, |наклон| rms[Rho] за 3000 итераций базы <= 0.001 на 100 итераций, размахи η, π, расходов на входе и выходе за то же окно <= 1e-05, база >= 5000 итераций, нефизичных узлов <= 0.0001 (поле не проверено — ветвь закрыта); прежние ветви (падение от опоры, останов SU2) и прочие флаги — как в v3.2: v3.3 не хуже v3.2; пороги — оценка (V33_PROVENANCE)",
+  "counts": {
+   "diverged": 52,
+   "established": 8,
+   "reached_base": 4,
+   "success": 32
+  },
+  "transitions_v32_to_v33": {
+   "diverged -> diverged": 52,
+   "established -> established": 8,
+   "reached_base -> reached_base": 4,
+   "success -> success": 32
+  },
+  "rows_changed_verdict": [],
+  "rows_worse": 0,
+  "plateau_checkable_from_summary": false,
+  "established_v32_estimate": [
+   {
+    "label": "c11_kv3_r1",
+    "drop_from_zero": 0.01271,
+    "base_iters": 11900,
+    "field_bad_frac": 0.0007723,
+    "eta_range_1000": 7.893e-05,
+    "pr_range_rel_1000": 0.0001121,
+    "m_in_range_rel_1000": 9.701e-06,
+    "slope_per_100_iter_1000": 0.0004128,
+    "excluded_by": [
+     "P1_drop_from_zero",
+     "P3_integrals_frozen (окно 1000)",
+     "P5_field_clean"
+    ]
+   },
+   {
+    "label": "c11_kv3_r2",
+    "drop_from_zero": 0.008213,
+    "base_iters": 11900,
+    "field_bad_frac": 0.0007644,
+    "eta_range_1000": 0.0001915,
+    "pr_range_rel_1000": 9.93e-05,
+    "m_in_range_rel_1000": 1.187e-05,
+    "slope_per_100_iter_1000": 0.0001064,
+    "excluded_by": [
+     "P1_drop_from_zero",
+     "P3_integrals_frozen (окно 1000)",
+     "P5_field_clean"
+    ]
+   },
+   {
+    "label": "c12_kv3_r1",
+    "drop_from_zero": 0.006915,
+    "base_iters": 13050,
+    "field_bad_frac": 0.0007644,
+    "eta_range_1000": 0.0001646,
+    "pr_range_rel_1000": 0.0001976,
+    "m_in_range_rel_1000": 1.656e-05,
+    "slope_per_100_iter_1000": -0.0004753,
+    "excluded_by": [
+     "P1_drop_from_zero",
+     "P3_integrals_frozen (окно 1000)",
+     "P5_field_clean"
+    ]
+   },
+   {
+    "label": "c12_kv3_r2",
+    "drop_from_zero": 0.007682,
+    "base_iters": 13050,
+    "field_bad_frac": 0.0007565,
+    "eta_range_1000": 0.0001537,
+    "pr_range_rel_1000": 0.0001071,
+    "m_in_range_rel_1000": 1.418e-05,
+    "slope_per_100_iter_1000": -0.0003443,
+    "excluded_by": [
+     "P1_drop_from_zero",
+     "P3_integrals_frozen (окно 1000)",
+     "P5_field_clean"
+    ]
+   },
+   {
+    "label": "c13_kv3_r1",
+    "drop_from_zero": 4.831,
+    "base_iters": 12300,
+    "field_bad_frac": 3.971e-06,
+    "eta_range_1000": 2.729e-05,
+    "pr_range_rel_1000": 3.399e-05,
+    "m_in_range_rel_1000": 3.508e-09,
+    "slope_per_100_iter_1000": -0.02502,
+    "excluded_by": [
+     "P3_integrals_frozen (окно 1000)"
+    ]
+   },
+   {
+    "label": "c13_kv3_r2",
+    "drop_from_zero": 4.831,
+    "base_iters": 12300,
+    "field_bad_frac": 3.971e-06,
+    "eta_range_1000": 2.729e-05,
+    "pr_range_rel_1000": 3.398e-05,
+    "m_in_range_rel_1000": 3.508e-09,
+    "slope_per_100_iter_1000": -0.02502,
+    "excluded_by": [
+     "P3_integrals_frozen (окно 1000)"
+    ]
+   },
+   {
+    "label": "s1_rmuscl_kv3_r1",
+    "drop_from_zero": 0.8963,
+    "base_iters": 9450,
+    "field_bad_frac": 5.162e-05,
+    "eta_range_1000": 2.73e-05,
+    "pr_range_rel_1000": 1.194e-05,
+    "m_in_range_rel_1000": 6.243e-05,
+    "slope_per_100_iter_1000": 3.151e-05,
+    "excluded_by": [
+     "P1_drop_from_zero",
+     "P3_integrals_frozen (окно 1000)"
+    ]
+   },
+   {
+    "label": "s1_rmuscl_kv3_r2",
+    "drop_from_zero": 0.903,
+    "base_iters": 9450,
+    "field_bad_frac": 5.758e-05,
+    "eta_range_1000": 2.951e-05,
+    "pr_range_rel_1000": 1.698e-05,
+    "m_in_range_rel_1000": 6.311e-05,
+    "slope_per_100_iter_1000": -1.981e-05,
+    "excluded_by": [
+     "P1_drop_from_zero",
+     "P3_integrals_frozen (окно 1000)"
+    ]
+   }
+  ],
+  "candidates_from_summary": [],
+  "rule_estimate": "исключает строку условие, которое не зависит от окна (P4, P5), ограничено сверху числом сводки (P1: падение до последней строки >= падения до худшей строки окна полки) или выполнено по окну 1000 хуже порога (P3: размах за 3000 >= размаха за 1000); размах расхода на выходе в сводке не записан; наклон за 1000 — справочно",
+  "note": "по сводке 7edd v3.3 не меняет ни одного вердикта v3.2 из 96 (окна полки нет — ветвь закрыта); established v3.2 — 8 строк, каждую исключает хотя бы одно условие полки, не зависящее от окна (P4, P5), ограниченное сверху числом сводки (P1) или окном 1000 снизу (P3); окна 3000 и подтверждение — перевердикт историй (reverdict_v33.py)",
+  "status": "не применён к пробе и полному L3: решение владельца (окно через родительскую сессию); точка L3 судится v3.2, v3.3 пишется рядом; перевердикт историй — reverdict_v33.py"
+ },
+ "order_groups": {
+  "core130/first": {
+   "runs": 12,
+   "v31": {
+    "success": 12
+   },
+   "converged_or_plateau": {
+    "runs": 12,
+    "combos": [
+     "c04",
+     "c05",
+     "c06",
+     "c13",
+     "c14",
+     "c15"
+    ],
+    "imbalance": [
+     0.00957,
+     0.01084
+    ],
+    "eta": [
+     0.65694,
+     0.67168
+    ],
+    "pr": [
+     2.9148,
+     3.0512
+    ],
+    "rho_last": [
+     -10.00061,
+     -8.54664
+    ]
+   },
+   "diverged_at_stop": {
+    "runs": 0,
+    "eta": null,
+    "pr": null
+   }
+  },
+  "core130/second": {
+   "runs": 26,
+   "v31": {
+    "diverged": 26
+   },
+   "converged_or_plateau": {
+    "runs": 0,
+    "combos": [],
+    "imbalance": null,
+    "eta": null,
+    "pr": null,
+    "rho_last": null
+   },
+   "diverged_at_stop": {
+    "runs": 26,
+    "eta": [
+     0.63834,
+     0.74864
+    ],
+    "pr": [
+     2.4431,
+     3.2357
+    ]
+   }
+  },
+  "kv3_stage1/first": {
+   "runs": 12,
+   "v31": {
+    "success": 8,
+    "reached_base": 2,
+    "established": 2
+   },
+   "converged_or_plateau": {
+    "runs": 10,
+    "combos": [
+     "c04",
+     "c06",
+     "c13",
+     "c14",
+     "c15"
+    ],
+    "imbalance": [
+     0.00516,
+     0.00592
+    ],
+    "eta": [
+     0.72438,
+     0.73015
+    ],
+    "pr": [
+     3.0816,
+     3.1481
+    ],
+    "rho_last": [
+     -10.0013,
+     -9.60287
+    ]
+   },
+   "diverged_at_stop": {
+    "runs": 0,
+    "eta": null,
+    "pr": null
+   }
+  },
+  "kv3_stage1/second": {
+   "runs": 26,
+   "v31": {
+    "diverged": 22,
+    "established": 4
+   },
+   "converged_or_plateau": {
+    "runs": 4,
+    "combos": [
+     "c11",
+     "c12"
+    ],
+    "imbalance": [
+     0.00037,
+     0.0006
+    ],
+    "eta": [
+     0.75594,
+     0.75611
+    ],
+    "pr": [
+     3.1137,
+     3.1169
+    ],
+    "rho_last": [
+     -4.78482,
+     -4.77905
+    ]
+   },
+   "diverged_at_stop": {
+    "runs": 22,
+    "eta": [
+     0.73384,
+     0.79638
+    ],
+    "pr": [
+     2.4062,
+     3.1129
+    ]
+   }
+  }
+ },
+ "imbalance_evidence": {
+  "criteria": "v3.2",
+  "rows": 16,
+  "combos": [
+   "c04",
+   "c06",
+   "c14",
+   "c15"
+  ],
+  "m_in_range_rel_1000": [
+   1.82e-09,
+   6.1e-08
+  ],
+  "eta_range_1000": [
+   1.51e-05,
+   0.0004484
+  ],
+  "pr_range_rel_1000": [
+   4.6e-06,
+   0.0006762
+  ],
+  "imbalance_500": [
+   0.00516,
+   0.01084
+  ],
+  "not_proven": "что дисбаланс — погрешность сетки (падает со сгущением), не проверено: fixes.mesh_medium"
+ },
+ "imbalance_vs_base_length": {
+  "core130": {
+   "pairs": [
+    {
+     "combo": "c04",
+     "base_iters": 2677,
+     "imbalance": 0.010269
+    },
+    {
+     "combo": "c05",
+     "base_iters": 8900,
+     "imbalance": 0.010205
+    },
+    {
+     "combo": "c06",
+     "base_iters": 2839,
+     "imbalance": 0.00957
+    },
+    {
+     "combo": "c13",
+     "base_iters": 12500,
+     "imbalance": 0.010135
+    },
+    {
+     "combo": "c14",
+     "base_iters": 2686,
+     "imbalance": 0.009869
+    },
+    {
+     "combo": "c15",
+     "base_iters": 2252,
+     "imbalance": 0.010839
+    }
+   ],
+   "imbalance_span": [
+    0.00957,
+    0.01084
+   ],
+   "base_iters_span": [
+    2252,
+    12500
+   ],
+   "pearson_r": -0.017
+  },
+  "kv3_stage1": {
+   "pairs": [
+    {
+     "combo": "c04",
+     "base_iters": 4961,
+     "imbalance": 0.005342
+    },
+    {
+     "combo": "c05",
+     "base_iters": 6500,
+     "imbalance": 0.006379
+    },
+    {
+     "combo": "c06",
+     "base_iters": 5352,
+     "imbalance": 0.005159
+    },
+    {
+     "combo": "c13",
+     "base_iters": 12300,
+     "imbalance": 0.005534
+    },
+    {
+     "combo": "c14",
+     "base_iters": 2229,
+     "imbalance": 0.00545
+    },
+    {
+     "combo": "c15",
+     "base_iters": 2210,
+     "imbalance": 0.005915
+    }
+   ],
+   "imbalance_span": [
+    0.00516,
+    0.00638
+   ],
+   "base_iters_span": [
+    2210,
+    12300
+   ],
+   "pearson_r": -0.003
+  },
+  "note": "при 2 200–12 500 итерациях базы дисбаланс первого порядка стоит в узкой полосе колеса и с длиной базы не убывает. Довод слабый: корреляция — между разными сочетаниями (по одному расчёту на сочетание), а не по ходу одного расчёта; ход дисбаланса по итерациям — по историям с S3. Сильный довод — imbalance_evidence: решение остановилось (SU2 сам по −10) и не меняется, а дисбаланс стоит"
+ },
+ "eta_bias_first_order": {
+  "criteria": "v3.2",
+  "core130": {
+   "first_success": 12,
+   "second_established": 0,
+   "note": "нет пары: второй порядок на этом колесе не дошёл до плато (разошёлся)"
+  },
+  "kv3_stage1": {
+   "second_order_combos": [
+    "c11",
+    "c12"
+   ],
+   "second_eta_mean": 0.75601,
+   "second_pr_mean": 3.1153,
+   "first_order": {
+    "c04": {
+     "eta": 0.73015,
+     "d_eta_pp": -2.59,
+     "pr": 3.1263,
+     "d_pr_rel_pct": 0.35
+    },
+    "c06": {
+     "eta": 0.72657,
+     "d_eta_pp": -2.94,
+     "pr": 3.0816,
+     "d_pr_rel_pct": -1.08
+    },
+    "c14": {
+     "eta": 0.72438,
+     "d_eta_pp": -3.16,
+     "pr": 3.0862,
+     "d_pr_rel_pct": -0.93
+    },
+    "c15": {
+     "eta": 0.72747,
+     "d_eta_pp": -2.85,
+     "pr": 3.1238,
+     "d_pr_rel_pct": 0.27
+    }
+   },
+   "d_eta_pp_range": [
+    -3.16,
+    -2.59
+   ]
+  },
+  "step1_50pct": {
+   "core130": {
+    "first_eta_mean": 0.86843,
+    "rmuscl_eta_mean": 0.93956,
+    "d_eta_pp": -7.11,
+    "rmuscl_v32": [
+     "reached_base"
+    ],
+    "rmuscl_failed": [
+     "field_physical",
+     "residual_converged"
+    ]
+   },
+   "kv3_stage1": {
+    "first_eta_mean": 0.90118,
+    "rmuscl_eta_mean": 0.91985,
+    "d_eta_pp": -1.87,
+    "rmuscl_v32": [
+     "established"
+    ],
+    "rmuscl_failed": [
+     "residual_converged"
+    ]
+   }
+  },
+  "note": "первый порядок занижает η_tt против второго на плато: оценка по одному колесу (KV-3) на полной частоте и по шагу 1 на 50 %; у core130 второй порядок разошёлся — смещения на нём нет. В L3 η первого порядка — с этой оговоркой; поправку не вводим (второй порядок не сошёлся до 3 порядков)"
+ },
+ "not_converged": [
+  {
+   "combo": "c01",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.336918,
+    "drop_from_base_ref": -0.0375,
+    "imbalance_mean": 0.044227,
+    "eta_range": 0.0092022,
+    "pr_range_rel": 0.0231285,
+    "base_iters": 2696,
+    "iters_total": 3996,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c01",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "why": [
+    "NaN (расчёт разошёлся)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.813364,
+    "drop_from_base_ref": 0.0436,
+    "imbalance_mean": 0.000114,
+    "eta_range": 6.89e-05,
+    "pr_range_rel": 9.59e-05,
+    "base_iters": 5829,
+    "iters_total": 7329,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c02",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.29518,
+    "drop_from_base_ref": -0.0359,
+    "imbalance_mean": 0.045264,
+    "eta_range": 0.0093511,
+    "pr_range_rel": 0.0239108,
+    "base_iters": 3314,
+    "iters_total": 6414,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c02",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "why": [
+    "NaN (расчёт разошёлся)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.811134,
+    "drop_from_base_ref": 0.0753,
+    "imbalance_mean": 0.000189,
+    "eta_range": 9.18e-05,
+    "pr_range_rel": 7.02e-05,
+    "base_iters": 5971,
+    "iters_total": 9271,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c03",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.603305,
+    "drop_from_base_ref": -0.3166,
+    "imbalance_mean": 0.04925,
+    "eta_range": 0.0174761,
+    "pr_range_rel": 0.0354182,
+    "base_iters": 2691,
+    "iters_total": 6641,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c03",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "why": [
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -5.436007,
+    "drop_from_base_ref": 0.0864,
+    "imbalance_mean": 0.000254,
+    "eta_range": 0.000111,
+    "pr_range_rel": 0.0011489,
+    "base_iters": 5172,
+    "iters_total": 8922,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c05",
+   "wheel": "kv3_stage1",
+   "order": "first",
+   "runs": 2,
+   "v31": [
+    "reached_base"
+   ],
+   "failed": [
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -7.859551,
+    "drop_from_base_ref": 2.7461,
+    "imbalance_mean": 0.006379,
+    "eta_range": 0.0010967,
+    "pr_range_rel": 0.0016609,
+    "base_iters": 6500,
+    "iters_total": 15000,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c07",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "base_reached",
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "до базы не дошёл",
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.101126,
+    "drop_from_base_ref": null,
+    "imbalance_mean": null,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "base_iters": 0,
+    "iters_total": 1611,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c07",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "base_reached",
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "до базы не дошёл",
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.231134,
+    "drop_from_base_ref": 0.002,
+    "imbalance_mean": 0.013077,
+    "eta_range": 0.0010942,
+    "pr_range_rel": 0.0010111,
+    "base_iters": 53,
+    "iters_total": 1553,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c08",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.095981,
+    "drop_from_base_ref": 0.0207,
+    "imbalance_mean": 0.055211,
+    "eta_range": 0.062787,
+    "pr_range_rel": 0.181947,
+    "base_iters": 334,
+    "iters_total": 3434,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c08",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.240515,
+    "drop_from_base_ref": -0.0231,
+    "imbalance_mean": 0.064975,
+    "eta_range": 0.0175245,
+    "pr_range_rel": 0.0802743,
+    "base_iters": 121,
+    "iters_total": 3621,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c09",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.143546,
+    "drop_from_base_ref": -0.4648,
+    "imbalance_mean": 0.015448,
+    "eta_range": 0.0014479,
+    "pr_range_rel": 0.0018068,
+    "base_iters": 212,
+    "iters_total": 5762,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c09",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "base_reached",
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "до базы не дошёл",
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.774486,
+    "drop_from_base_ref": -0.3152,
+    "imbalance_mean": 0.006434,
+    "eta_range": 0.0019717,
+    "pr_range_rel": 0.0012548,
+    "base_iters": 238,
+    "iters_total": 4588,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c10",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.859061,
+    "drop_from_base_ref": -0.1442,
+    "imbalance_mean": 0.021662,
+    "eta_range": 0.0179419,
+    "pr_range_rel": 0.0348163,
+    "base_iters": 918,
+    "iters_total": 4618,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c10",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -5.57315,
+    "drop_from_base_ref": 0.0586,
+    "imbalance_mean": 0.001686,
+    "eta_range": 0.0112483,
+    "pr_range_rel": 0.0029673,
+    "base_iters": 1388,
+    "iters_total": 3488,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c11",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "why": [
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.375446,
+    "drop_from_base_ref": 0.0499,
+    "imbalance_mean": 0.002738,
+    "eta_range": 0.0003727,
+    "pr_range_rel": 0.002319,
+    "base_iters": 5578,
+    "iters_total": 8478,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c11",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "established"
+   ],
+   "failed": [
+    "residual_converged"
+   ],
+   "why": [
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.784816,
+    "drop_from_base_ref": 0.0555,
+    "imbalance_mean": 0.000589,
+    "eta_range": 7.89e-05,
+    "pr_range_rel": 0.0001121,
+    "base_iters": 11900,
+    "iters_total": 15000,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c12",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.401525,
+    "drop_from_base_ref": -0.0057,
+    "imbalance_mean": 0.040159,
+    "eta_range": 0.0041423,
+    "pr_range_rel": 0.0207439,
+    "base_iters": 6603,
+    "iters_total": 8953,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c12",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "established"
+   ],
+   "failed": [
+    "residual_converged"
+   ],
+   "why": [
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.779048,
+    "drop_from_base_ref": 0.035,
+    "imbalance_mean": 0.000374,
+    "eta_range": 0.0001646,
+    "pr_range_rel": 0.0001976,
+    "base_iters": 13050,
+    "iters_total": 15000,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c13",
+   "wheel": "kv3_stage1",
+   "order": "first",
+   "runs": 2,
+   "v31": [
+    "established"
+   ],
+   "failed": [
+    "residual_converged"
+   ],
+   "why": [
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -9.602873,
+    "drop_from_base_ref": 2.8085,
+    "imbalance_mean": 0.005534,
+    "eta_range": 2.73e-05,
+    "pr_range_rel": 3.4e-05,
+    "base_iters": 12300,
+    "iters_total": 15000,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c16",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.110999,
+    "drop_from_base_ref": 0.0307,
+    "imbalance_mean": 0.005069,
+    "eta_range": 0.0305162,
+    "pr_range_rel": 0.0261123,
+    "base_iters": 888,
+    "iters_total": 1988,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c16",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.23502,
+    "drop_from_base_ref": 0.0195,
+    "imbalance_mean": 0.007133,
+    "eta_range": 0.015982,
+    "pr_range_rel": 0.005259,
+    "base_iters": 600,
+    "iters_total": 1700,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c17",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "base_reached",
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "до базы не дошёл",
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.844958,
+    "drop_from_base_ref": null,
+    "imbalance_mean": null,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "base_iters": 0,
+    "iters_total": 8161,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c17",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "base_reached",
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "до базы не дошёл",
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.809834,
+    "drop_from_base_ref": null,
+    "imbalance_mean": null,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "base_iters": 0,
+    "iters_total": 9233,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c18",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.109469,
+    "drop_from_base_ref": -0.0093,
+    "imbalance_mean": 0.054959,
+    "eta_range": 0.027188,
+    "pr_range_rel": 0.035738,
+    "base_iters": 889,
+    "iters_total": 3039,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "c18",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.880673,
+    "drop_from_base_ref": 0.0088,
+    "imbalance_mean": 0.01772,
+    "eta_range": 0.0039525,
+    "pr_range_rel": 0.0017411,
+    "base_iters": 424,
+    "iters_total": 2374,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "pred",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "base_reached",
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "до базы не дошёл",
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.098871,
+    "drop_from_base_ref": null,
+    "imbalance_mean": null,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "base_iters": 0,
+    "iters_total": 2210,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "pred",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "inflow_stable",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "расход на входе не установился (размах > 0,1 %)",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.288641,
+    "drop_from_base_ref": 0.0616,
+    "imbalance_mean": 0.011058,
+    "eta_range": 0.0129769,
+    "pr_range_rel": 0.0037998,
+    "base_iters": 442,
+    "iters_total": 2792,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "s1_rmuscl",
+   "wheel": "core130",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "reached_base"
+   ],
+   "failed": [
+    "field_physical",
+    "residual_converged"
+   ],
+   "why": [
+    "нефизичные узлы в поле > 0,1 %",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -5.060867,
+    "drop_from_base_ref": -1.0896,
+    "imbalance_mean": 0.000567,
+    "eta_range": 0.0003978,
+    "pr_range_rel": 5.76e-05,
+    "base_iters": 9450,
+    "iters_total": 10000,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "s1_rmuscl",
+   "wheel": "kv3_stage1",
+   "order": "second",
+   "runs": 2,
+   "v31": [
+    "established"
+   ],
+   "failed": [
+    "residual_converged"
+   ],
+   "why": [
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -5.661609,
+    "drop_from_base_ref": -0.4848,
+    "imbalance_mean": 0.000369,
+    "eta_range": 2.73e-05,
+    "pr_range_rel": 1.19e-05,
+    "base_iters": 9450,
+    "iters_total": 10000,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "v2c40",
+   "wheel": "core130",
+   "order": null,
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "imbalance_le_1p5pct",
+    "no_nan",
+    "pr_stable",
+    "residual_converged",
+    "residual_not_growing"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "дисбаланс расхода > 1,5 % или обратный ток на выходе",
+    "NaN (расчёт разошёлся)",
+    "π не установился за 1000 итераций (размах > 0,1 %)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)",
+    "невязка растёт за 1000 итераций"
+   ],
+   "numbers_r1": {
+    "rho_last": -4.278883,
+    "drop_from_base_ref": -0.6371,
+    "imbalance_mean": 0.042659,
+    "eta_range": 0.0091278,
+    "pr_range_rel": 0.0261925,
+    "base_iters": 3799,
+    "iters_total": 6748,
+    "iter_cap_hit": false
+   }
+  },
+  {
+   "combo": "v2c40",
+   "wheel": "kv3_stage1",
+   "order": null,
+   "runs": 2,
+   "v31": [
+    "diverged"
+   ],
+   "failed": [
+    "eta_stable",
+    "no_nan",
+    "residual_converged"
+   ],
+   "why": [
+    "η не установился за 1000 итераций (размах > 0,1 п. п.)",
+    "NaN (расчёт разошёлся)",
+    "невязка не упала на 3 порядка от опорной строки и SU2 сам не остановился (−10)"
+   ],
+   "numbers_r1": {
+    "rho_last": -5.478414,
+    "drop_from_base_ref": 0.1705,
+    "imbalance_mean": 0.00178,
+    "eta_range": 0.0014106,
+    "pr_range_rel": 0.0004156,
+    "base_iters": 5274,
+    "iters_total": 9246,
+    "iter_cap_hit": false
+   }
+  }
+ ],
+ "winner": {
+  "rule": "success v3.2 у обоих колёс (core130, KV-3) и обоих повторов, builder v3; наименьший худший дисбаланс (до 1e-4), затем меньше итераций на худшем колесе",
+  "criteria": "v3.2",
+  "candidates": [
+   {
+    "combo": "c06",
+    "levels": {
+     "turb": "sst",
+     "limiter": "nomuscl",
+     "ramp": "slow_n2",
+     "relax": "u01",
+     "cfl": "ref",
+     "nspan": "n10"
+    },
+    "worst_imbalance": 0.00957,
+    "worst_iters": 7303,
+    "v3_failed_flags": [
+     "imbalance_le_0p5pct"
+    ],
+    "imbalance_by_wheel": {
+     "core130": [
+      0.00957,
+      0.00957
+     ],
+     "kv3_stage1": [
+      0.005159,
+      0.005159
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      4389,
+      4389
+     ],
+     "kv3_stage1": [
+      7302,
+      7303
+     ]
+    },
+    "seconds_max_by_wheel": {
+     "core130": 1890.5,
+     "kv3_stage1": 6543.9
+    }
+   },
+   {
+    "combo": "c14",
+    "levels": {
+     "turb": "sa",
+     "limiter": "nomuscl",
+     "ramp": "ladder",
+     "relax": "u01",
+     "cfl": "ref",
+     "nspan": "n20"
+    },
+    "worst_imbalance": 0.009869,
+    "worst_iters": 5586,
+    "v3_failed_flags": [
+     "imbalance_le_0p5pct"
+    ],
+    "imbalance_by_wheel": {
+     "core130": [
+      0.009869,
+      0.009869
+     ],
+     "kv3_stage1": [
+      0.00545,
+      0.005449
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      5586,
+      5586
+     ],
+     "kv3_stage1": [
+      5129,
+      5132
+     ]
+    },
+    "seconds_max_by_wheel": {
+     "core130": 2230.8,
+     "kv3_stage1": 5118.2
+    }
+   },
+   {
+    "combo": "c04",
+    "levels": {
+     "turb": "sst",
+     "limiter": "nomuscl",
+     "ramp": "ref",
+     "relax": "r03",
+     "cfl": "ref5",
+     "nspan": "n20"
+    },
+    "worst_imbalance": 0.010269,
+    "worst_iters": 6063,
+    "v3_failed_flags": [
+     "imbalance_le_0p5pct"
+    ],
+    "imbalance_by_wheel": {
+     "core130": [
+      0.010269,
+      0.010269
+     ],
+     "kv3_stage1": [
+      0.005342,
+      0.005342
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3577,
+      3578
+     ],
+     "kv3_stage1": [
+      6061,
+      6063
+     ]
+    },
+    "seconds_max_by_wheel": {
+     "core130": 1553.6,
+     "kv3_stage1": 5671.3
+    }
+   },
+   {
+    "combo": "c15",
+    "levels": {
+     "turb": "sa",
+     "limiter": "nomuscl",
+     "ramp": "slow_n2",
+     "relax": "r03",
+     "cfl": "ref5",
+     "nspan": "n05"
+    },
+    "worst_imbalance": 0.010839,
+    "worst_iters": 3761,
+    "v3_failed_flags": [
+     "imbalance_le_0p5pct"
+    ],
+    "imbalance_by_wheel": {
+     "core130": [
+      0.010839,
+      0.010839
+     ],
+     "kv3_stage1": [
+      0.005915,
+      0.005915
+     ]
+    },
+    "iters_by_wheel": {
+     "core130": [
+      3602,
+      3601
+     ],
+     "kv3_stage1": [
+      3760,
+      3761
+     ]
+    },
+    "seconds_max_by_wheel": {
+     "core130": 1534.1,
+     "kv3_stage1": 3757.0
+    }
+   }
+  ],
+  "combo": "c06",
+  "levels": {
+   "turb": "sst",
+   "limiter": "nomuscl",
+   "ramp": "slow_n2",
+   "relax": "u01",
+   "cfl": "ref",
+   "nspan": "n10"
+  },
+  "cheapest": {
+   "combo": "c15",
+   "worst_iters": 3761,
+   "seconds_max_by_wheel": {
+    "core130": 1534.1,
+    "kv3_stage1": 3757.0
+   },
+   "note": "дешевле по итерациям, дисбаланс хуже; правило ставит точность расхода выше цены — замена — только если проба покажет, что победитель не укладывается в срок"
+  }
+ },
+ "time_model": {
+  "criteria": "v3.2",
+  "C_us_first_order_success": [
+   6.47777,
+   15.30816
+  ],
+  "C_us_winner": [
+   12.09606,
+   14.81891
+  ],
+  "winner_runs": [
+   {
+    "label": "c06_c130_r1",
+    "np": 8,
+    "iters": 4389,
+    "seconds": 1744.5,
+    "mesh_nodes": 214575
+   },
+   {
+    "label": "c06_c130_r2",
+    "np": 7,
+    "iters": 4389,
+    "seconds": 1890.5,
+    "mesh_nodes": 214575
+   },
+   {
+    "label": "c06_kv3_r1",
+    "np": 8,
+    "iters": 7302,
+    "seconds": 6543.9,
+    "mesh_nodes": 503667
+   },
+   {
+    "label": "c06_kv3_r2",
+    "np": 7,
+    "iters": 7303,
+    "seconds": 6356.1,
+    "mesh_nodes": 503667
+   }
+  ],
+  "mesh_nodes": {
+   "core130": 214575,
+   "kv3_stage1": 503667
+  },
+  "C_sizing_us": 18.0,
+  "rule": "t итерации = C x узлы / np; срок задачи — по C_sizing 18 мкс (make_jobs_su2_v3.C_SIZING, верх замера x ~1,3) и потолку 15 000 итераций; ожидаемое — по C победителя и его итерациям",
+  "itype": [
+   "c7a.16xlarge"
+  ]
+ },
+ "l3_setup": {
+  "combo": "c06",
+  "builder": "v3",
+  "levels": {
+   "turb": "sst",
+   "limiter": "nomuscl",
+   "ramp": "slow_n2",
+   "relax": "u01",
+   "cfl": "ref",
+   "nspan": "n10"
+  },
+  "levels_titles": {
+   "turb": "SST (V2003m); вход: Tu 5 %, μt/μ 100",
+   "limiter": "MUSCL_FLOW= NO — первый порядок, как эталон Jones (Jones_restart.cfg:118)",
+   "ramp": "медленно по линии дросселя: 5 подшагов по 200 итераций, частота 0 -> 1 за 1000, давление каждого подшага p ∝ n² (sweep_ramp.n2_ramp_steps), затем 300 итераций на номинале",
+   "relax": "равномерная 0,1: RELAX_IN = RELAX_OUT = 0,1 при умолчании (0,1; 0,1)",
+   "cfl": "как эталон Jones: CFL 5, адаптация (0,1; 1,2; 5; 30) — CFL от 5 до 30: нижний предел равен стартовому, ниже 5 не опускается (CSolver.cpp:2089); растёт только при невязке линейного решателя < max(0,001; 1e-4) (5-й параметр — умолчание, CSolver.cpp:1956, 1972)",
+   "nspan": "10 сечений (шаблон, как c09 v2)"
+  },
+  "fixed": "сетка bl 10 мкм x 1,2 x 15 (coarse, без зазора); Roe ENTROPY_FIX 0,001; FGMRES + LU_SGS 10; CFL_REDUCTION_TURB 0,5; вход турбулентности: у SST Tu 5 % и μt/μ 100, у SA ν̃ = 3ν (FREESTREAM_NU_FACTOR по умолчанию, μt/μ ≈ 0,21) — Tu и μt/μ SA не читает; Giles STATIC_PRESSURE_1D на выходе; старт M 0,05; турбулентность с первой итерации; адаптация CFL без флип-флопа (OUTLIER_MITIGATION_PARAM= (999999, 5, 2, 5), как у многозонного Jones)",
+  "scheme_order": "первый (MUSCL_FLOW= NO)",
+  "turbulence": "SST",
+  "mesh": {
+   "kind": "bl",
+   "h1_m": 1e-05,
+   "growth": 1.2,
+   "layers": 15,
+   "gap_m": 0.0,
+   "walls": "blade,hub",
+   "base": "impeller.py --case custom --level coarse (тетраэдры)",
+   "builder": "routes/gtu/platform/geom/bl_build.py --base (призматический слой)",
+   "threads": 1,
+   "note": "как сетка bl перебора v3 (FS.LEVELS['mesh']['bl']); зазор 0 — η завышен"
+  },
+  "ramp": "slow_n2: частота 0 -> 1 за 1000 итераций пятью подшагами p ∝ n², 300 итераций на номинале, база",
+  "base_load": "доля оценки давления выхода точки (pfrac) — у каждой точки свой разгон с нуля",
+  "iter_cap": 15000,
+  "stop": "NaN, потолок 15000 или останов SU2 по CONV_RESIDUAL_MINVAL -10 (шаблон impeller_passage.cfg.tpl)",
+  "criteria": "v3.2 (criteria_v3.evaluate_run_v32; порог дисбаланса от эталона — v32.provenance)",
+  "criteria_version": "v3.2",
+  "criteria_thresholds": {
+   "drop_min_orders": 3.0,
+   "slope_window": 1000,
+   "slope_max": 0.005,
+   "imb_window": 500,
+   "imb_tol": 0.0166,
+   "stab_window": 1000,
+   "eta_range_max": 0.001,
+   "pr_range_rel_max": 0.001,
+   "m_in_range_rel_max": 0.001,
+   "m_out_range_rel_max": 0.001,
+   "field_bad_max": 0.001,
+   "su2_floor_log10": -10.0,
+   "su2_floor_tol": 0.005
+  },
+  "np_per_point": 7,
+  "points_per_machine": 8,
+  "iters_expected_winner": [
+   4389,
+   7303
+  ],
+  "code": "routes/gtu/platform/su2/l3_line.py (mesh, point, pack, merge)"
+ },
+ "fitness": {
+  "full_l3": false,
+  "probe": true,
+  "reasons": [
+   "строго по v3 годной постановки нет: success v3 (verdict_v3) — 6 строк из 96: с повтором — 4 (s1_jones_kv3_r1, s1_jones_kv3_r2, s1_u03_kv3_r1, s1_u03_kv3_r2; success_runs сводки), без повтора — s1_ns05_kv3_r1, s1_ns20_kv3_r1; все — шаг 1 на 50 % частоты; на полной частоте success v3 — 0",
+   "эталон шага 0 сошёлся (η_ts как у TestCases до 1e-04 п. п.), но v3 дал ему reached_base: критерий дисбаланса сравнил расходы разных венцов — ошибка критерия (шаг 0.5)",
+   "первый порядок на полной частоте сошёлся до останова SU2 (−10) у c06, c14, c04, c15 на обоих колёсах и обоих повторах; провал v3 у них — только дисбаланс 0,52–1,08 % при неизменном решении (не итерационная невязка; погрешность расхода на сетке — гипотеза, её проверяет сетка medium) — по v3.1 (1,5 %) и v3.2 (1,66 %) это success",
+   "второй порядок на полной частоте: core130 — разошёлся везде; KV-3 (c11, c12) — плато невязки −4,78, дисбаланс 0,04–0,06 % — established, не success",
+   "η первого порядка ниже плато второго на KV-3 на 2,6–3,2 п. п. (оценка) — числа L3 будут смещены",
+   "постановка проверена на двух колёсах из перебора; на новых колёсах L3 (другие π, M1t, b2/D2) и вне расчётной точки (линия частоты до помпажа) — не проверена"
+  ],
+  "fixes": [
+   {
+    "id": "criteria_v31",
+    "status": "сделано (criteria_v3.py)",
+    "what": "сходимость — невязка (>= 3 порядков от опорной строки или останов SU2 по −10) и стационарность; дисбаланс — погрешность расхода с санитарным порогом 1,5 %; у эталона — внутри каждого венца"
+   },
+   {
+    "id": "etalon_v31",
+    "status": "сделано по истории с S3 (04.12): reached_base, gate.ok false — венцы 0,976, 1,511 % при пороге 1,5 %; сошедшийся эталон не прошёл — ошибка критерия -> v3.2",
+    "what": "шаг 0.5 по v3.1: пары MassFlowIn_k/Out_k каждого венца эталона за 500 итераций <= 1,5 %; ворота — criteria_v3.etalon_v31 gate.ok (success, imbalance_rows_le_1p5pct is True, венцов >= 2); пар нет — not_checked, ворота закрыты"
+   },
+   {
+    "id": "criteria_v32",
+    "status": "сделано (criteria_v3.py: CRIT_V32, v32_from_numbers, evaluate_run_v32, etalon_v32)",
+    "what": "v3.2 = v3.1 с порогом дисбаланса от эталона: 0.0166 = round(1.1 x 0.015113, 4) — наибольший дисбаланс венца сошедшегося эталона x 1,1; заменяет 1,5 % в воротах эталона и в критерии точки L3 (решение 04.12 вечер)"
+   },
+   {
+    "id": "etalon_v32",
+    "status": "по числам шага 0.5 оба венца <= порога v3.2 — ворота откроются; подтвердить повтором criteria_v3.py etalon (блок v32) по истории с S3 до пробы",
+    "what": "шаг 0.5 по v3.2: те же пары венцов, порог v3.2; ворота — criteria_v3.etalon_v32 gate.ok (success, imbalance_rows_le_tol is True, венцов >= 2)"
+   },
+   {
+    "id": "probe",
+    "status": "собрано (routes/gtu/funnel/jobs_l3_v3_probe.json)",
+    "what": "проба c06 + v3.2 на 3 колёсах L3 по 8 точкам линии частоты; ворота полного L3 в сборщике — итог пробы passed is True на той же постановке (sha256 вердикта) и тех же колёсах"
+   },
+   {
+    "id": "muscl_on",
+    "status": "открыто (D35)",
+    "what": "второй порядок на базе после первого (STEP3_MUSCL_ON) — до шага 4; без него η L3 — первого порядка с оговоркой о смещении"
+   },
+   {
+    "id": "mesh_medium",
+    "status": "не проверено; решение владельца 04.12 — параллельно с полным L3 (jobs_su2_v3_medium.json, запущено из коммита 4a7ac5c, итога нет)",
+    "what": "сеточная сходимость: coarse против medium на победителе — если дисбаланс погрешность сетки, он должен падать со сгущением; это единственная независимая проверка, что дисбаланс колёс — погрешность сетки (проба судит по v3.2 с тем же порогом). Пакет medium судит точки по v3.1 (код закреплён sha256 коммита запуска). Сборщик --l3-v3 без ссылки на решение владельца отказывает"
+   },
+   {
+    "id": "threshold_v32",
+    "status": "принят решением 04.12 вечер по распоряжению владельца принимать рекомендованные варианты; владелец может вернуть",
+    "what": "порог дисбаланса v3.2 1,66 % (эталон x 1,1) заменяет 1,5 % второго окна (день) для полного L3: проба проверяет только, что он держится на новых колёсах (круговая проверка — тот же порог в success); сборщик --l3-v3 без ссылки на решение (--decision-threshold) отказывает"
+   }
+  ],
+  "gates_full_l3": {
+   "code": "make_jobs_l23.py --l3-v3: итог пробы (l3_line.py merge) passed is True; setup_sha256 итога = sha256 текущего su2_v3_verdict.json; expected итога = колёса пробы по текущему отбору; у каждого пакета sha256 постановки и заданий = текущим",
+   "owner": "решения владельца до полного L3 (ссылки — флагами --decision-threshold и --decision-mesh-medium, без них отказ): (1) порог дисбаланса v3.2 1,66 % (эталон x 1,1; решение 04.12 вечер, заменяет 1,5 %) для полного L3; (2) сетка medium — до или после полного L3 (решено 04.12: параллельно)",
+   "before_probe": "шаг 0.5 по v3.2 (повтор criteria_v3.py etalon по истории с S3: v32.gate.ok) — до запуска пробы"
+  },
+  "v3_recheck_mismatch": 0
+ },
+ "limitations": [
+  "по сводке прогона, без историй с S3: дисбаланс, размахи и падение — уже посчитанные criteria_v3 числа; расход на выходе за окно (outflow_stable) в сводке нет — v3.1 по строкам 7edd считает его непроверенным",
+  "порог дисбаланса v3.2 (1,66 %) — наибольший дисбаланс венца сошедшегося эталона Jones x 1,1, по одному эталону (оценка); числа венцов — выгрузка шага 0.5 по истории с S3 (aws/su2_etalon_v31_*-7edd.json = criteria_v3.V32_ETALON); ворота v3.2 по истории не перепроверены; проба проверяет только, что порог держится на новых колёсах; что дисбаланс колёс — погрешность сетки, не проверено (mesh_medium); порог v3.1 1,5 % был подобран под данные 7edd (выше 1,08 %); пороги не из документации SU2",
+  "«дисбаланс не зависит от длины базы» — корреляция между разными сочетаниями, а не по ходу одного расчёта; ход дисбаланса по итерациям внутри расчёта — по историям с S3",
+  "отношение расходов венцов эталона 1,1512 против отношения шагов 1,1875: остаток −3,1 % по сводке не объяснён (внутри венца или на смешивающей плоскости) — решают ворота шага 0.5 по истории",
+  "смещение η первого порядка — против плато второго порядка (не сошедшегося до 3 порядков) на одном колесе; поправка в числа L3 не вводится",
+  "сетка без радиального зазора (gap 0) — η и π колеса завышены против колеса с зазором",
+  "одна сетка (bl coarse); сеточная сходимость не проверена",
+  "числа — оценка модели (RANS одного канала, стационарно); граница помпажа стационарным расчётом — оценка снизу по последней сошедшейся точке"
+ ],
+ "rows": [
+  {
+   "label": "c01_c130_r1",
+   "combo": "c01",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.336918,
+    "drop_from_base_ref": -0.0375,
+    "slope_per_100_iter": 0.00348,
+    "imbalance_mean": 0.044227,
+    "sign_ok": true,
+    "eta_range": 0.0092022,
+    "pr_range_rel": 0.0231285,
+    "m_in_range_rel": 5.5e-06,
+    "eta_last": 0.73175,
+    "pr_last": 3.1667,
+    "base_iters": 2696,
+    "iters_total": 3996,
+    "seconds_total": 1860.6,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c01_c130_r2",
+   "combo": "c01",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.336918,
+    "drop_from_base_ref": -0.0375,
+    "slope_per_100_iter": 0.00348,
+    "imbalance_mean": 0.044227,
+    "sign_ok": true,
+    "eta_range": 0.0092022,
+    "pr_range_rel": 0.0231285,
+    "m_in_range_rel": 5.5e-06,
+    "eta_last": 0.73175,
+    "pr_last": 3.1667,
+    "base_iters": 2696,
+    "iters_total": 3996,
+    "seconds_total": 1907.6,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c01_kv3_r1",
+   "combo": "c01",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.813364,
+    "drop_from_base_ref": 0.0436,
+    "slope_per_100_iter": 0.00058,
+    "imbalance_mean": 0.000114,
+    "sign_ok": true,
+    "eta_range": 6.89e-05,
+    "pr_range_rel": 9.59e-05,
+    "m_in_range_rel": 5.08e-06,
+    "eta_last": 0.76325,
+    "pr_last": 3.1073,
+    "base_iters": 5829,
+    "iters_total": 7329,
+    "seconds_total": 6862.2,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c01_kv3_r2",
+   "combo": "c01",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.813364,
+    "drop_from_base_ref": 0.0436,
+    "slope_per_100_iter": 0.00058,
+    "imbalance_mean": 0.000114,
+    "sign_ok": true,
+    "eta_range": 6.89e-05,
+    "pr_range_rel": 9.59e-05,
+    "m_in_range_rel": 5.08e-06,
+    "eta_last": 0.76325,
+    "pr_last": 3.1073,
+    "base_iters": 5829,
+    "iters_total": 7329,
+    "seconds_total": 7099.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c02_c130_r1",
+   "combo": "c02",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.29518,
+    "drop_from_base_ref": -0.0359,
+    "slope_per_100_iter": 0.00267,
+    "imbalance_mean": 0.045264,
+    "sign_ok": true,
+    "eta_range": 0.0093511,
+    "pr_range_rel": 0.0239108,
+    "m_in_range_rel": 6.07e-06,
+    "eta_last": 0.73136,
+    "pr_last": 3.1264,
+    "base_iters": 3314,
+    "iters_total": 6414,
+    "seconds_total": 2600.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c02_c130_r2",
+   "combo": "c02",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.32684,
+    "drop_from_base_ref": 0.0025,
+    "slope_per_100_iter": 0.00064,
+    "imbalance_mean": 0.047407,
+    "sign_ok": true,
+    "eta_range": 0.0096483,
+    "pr_range_rel": 0.0247496,
+    "m_in_range_rel": 5.81e-06,
+    "eta_last": 0.73011,
+    "pr_last": 3.145,
+    "base_iters": 2423,
+    "iters_total": 5523,
+    "seconds_total": 2636.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c02_kv3_r1",
+   "combo": "c02",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.811134,
+    "drop_from_base_ref": 0.0753,
+    "slope_per_100_iter": 0.00051,
+    "imbalance_mean": 0.000189,
+    "sign_ok": true,
+    "eta_range": 9.18e-05,
+    "pr_range_rel": 7.02e-05,
+    "m_in_range_rel": 6.04e-06,
+    "eta_last": 0.76375,
+    "pr_last": 3.1116,
+    "base_iters": 5971,
+    "iters_total": 9271,
+    "seconds_total": 8211.5,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c02_kv3_r2",
+   "combo": "c02",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.816336,
+    "drop_from_base_ref": 0.0864,
+    "slope_per_100_iter": 0.00018,
+    "imbalance_mean": 0.000181,
+    "sign_ok": true,
+    "eta_range": 8.68e-05,
+    "pr_range_rel": 9.44e-05,
+    "m_in_range_rel": 5.21e-06,
+    "eta_last": 0.76374,
+    "pr_last": 3.1117,
+    "base_iters": 5896,
+    "iters_total": 9196,
+    "seconds_total": 9346.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c03_c130_r1",
+   "combo": "c03",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.603305,
+    "drop_from_base_ref": -0.3166,
+    "slope_per_100_iter": 0.01535,
+    "imbalance_mean": 0.04925,
+    "sign_ok": true,
+    "eta_range": 0.0174761,
+    "pr_range_rel": 0.0354182,
+    "m_in_range_rel": 4.2e-06,
+    "eta_last": 0.71932,
+    "pr_last": 3.0053,
+    "base_iters": 2691,
+    "iters_total": 6641,
+    "seconds_total": 1916.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c03_c130_r2",
+   "combo": "c03",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.628164,
+    "drop_from_base_ref": -0.2912,
+    "slope_per_100_iter": 0.00987,
+    "imbalance_mean": 0.049214,
+    "sign_ok": true,
+    "eta_range": 0.0174789,
+    "pr_range_rel": 0.0348834,
+    "m_in_range_rel": 6.05e-06,
+    "eta_last": 0.72912,
+    "pr_last": 3.0418,
+    "base_iters": 2596,
+    "iters_total": 6546,
+    "seconds_total": 2113.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c03_kv3_r1",
+   "combo": "c03",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.436007,
+    "drop_from_base_ref": 0.0864,
+    "slope_per_100_iter": 0.00188,
+    "imbalance_mean": 0.000254,
+    "sign_ok": true,
+    "eta_range": 0.000111,
+    "pr_range_rel": 0.0011489,
+    "m_in_range_rel": 8.63e-06,
+    "eta_last": 0.76982,
+    "pr_last": 3.0884,
+    "base_iters": 5172,
+    "iters_total": 8922,
+    "seconds_total": 6099.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c03_kv3_r2",
+   "combo": "c03",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.451535,
+    "drop_from_base_ref": 0.102,
+    "slope_per_100_iter": 0.00319,
+    "imbalance_mean": 0.000246,
+    "sign_ok": true,
+    "eta_range": 0.0001381,
+    "pr_range_rel": 0.0011782,
+    "m_in_range_rel": 8.54e-06,
+    "eta_last": 0.76985,
+    "pr_last": 3.0884,
+    "base_iters": 5168,
+    "iters_total": 8918,
+    "seconds_total": 6577.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c04_c130_r1",
+   "combo": "c04",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000513,
+    "drop_from_base_ref": 3.229,
+    "slope_per_100_iter": -0.11949,
+    "imbalance_mean": 0.010269,
+    "sign_ok": true,
+    "eta_range": 6.96e-05,
+    "pr_range_rel": 0.0001093,
+    "m_in_range_rel": 2.73e-09,
+    "eta_last": 0.66719,
+    "pr_last": 3.0072,
+    "base_iters": 2677,
+    "iters_total": 3577,
+    "seconds_total": 1394.7,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c04_c130_r2",
+   "combo": "c04",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000452,
+    "drop_from_base_ref": 3.2285,
+    "slope_per_100_iter": -0.11936,
+    "imbalance_mean": 0.010269,
+    "sign_ok": true,
+    "eta_range": 6.93e-05,
+    "pr_range_rel": 0.0001086,
+    "m_in_range_rel": 2.73e-09,
+    "eta_last": 0.66719,
+    "pr_last": 3.0072,
+    "base_iters": 2678,
+    "iters_total": 3578,
+    "seconds_total": 1553.6,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c04_kv3_r1",
+   "combo": "c04",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000385,
+    "drop_from_base_ref": 3.0817,
+    "slope_per_100_iter": -0.149,
+    "imbalance_mean": 0.005342,
+    "sign_ok": true,
+    "eta_range": 1.53e-05,
+    "pr_range_rel": 4.7e-06,
+    "m_in_range_rel": 2.81e-09,
+    "eta_last": 0.73015,
+    "pr_last": 3.1263,
+    "base_iters": 4961,
+    "iters_total": 6061,
+    "seconds_total": 5357.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": 1.985438791900204e-06
+   }
+  },
+  {
+   "label": "c04_kv3_r2",
+   "combo": "c04",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000664,
+    "drop_from_base_ref": 3.0818,
+    "slope_per_100_iter": -0.14887,
+    "imbalance_mean": 0.005342,
+    "sign_ok": true,
+    "eta_range": 1.51e-05,
+    "pr_range_rel": 4.6e-06,
+    "m_in_range_rel": 2.1e-09,
+    "eta_last": 0.73015,
+    "pr_last": 3.1263,
+    "base_iters": 4963,
+    "iters_total": 6063,
+    "seconds_total": 5671.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": 1.985438791900204e-06
+   }
+  },
+  {
+   "label": "c05_c130_r1",
+   "combo": "c05",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -8.546782,
+    "drop_from_base_ref": 3.4344,
+    "slope_per_100_iter": -0.0281,
+    "imbalance_mean": 0.010205,
+    "sign_ok": true,
+    "eta_range": 0.0001247,
+    "pr_range_rel": 0.0002782,
+    "m_in_range_rel": 5.82e-08,
+    "eta_last": 0.67168,
+    "pr_last": 3.045,
+    "base_iters": 8900,
+    "iters_total": 15000,
+    "seconds_total": 3164.1,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c05_c130_r2",
+   "combo": "c05",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -8.546635,
+    "drop_from_base_ref": 3.4343,
+    "slope_per_100_iter": -0.02807,
+    "imbalance_mean": 0.010205,
+    "sign_ok": true,
+    "eta_range": 0.0001247,
+    "pr_range_rel": 0.0002782,
+    "m_in_range_rel": 5.73e-08,
+    "eta_last": 0.67168,
+    "pr_last": 3.045,
+    "base_iters": 8900,
+    "iters_total": 15000,
+    "seconds_total": 3528.1,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c05_kv3_r1",
+   "combo": "c05",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "reached_base",
+   "v31_failed": [
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "reached_base",
+   "v32_failed": [
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -7.859551,
+    "drop_from_base_ref": 2.7461,
+    "slope_per_100_iter": -0.02045,
+    "imbalance_mean": 0.006379,
+    "sign_ok": true,
+    "eta_range": 0.0010967,
+    "pr_range_rel": 0.0016609,
+    "m_in_range_rel": 5.5e-07,
+    "eta_last": 0.73303,
+    "pr_last": 3.1326,
+    "base_iters": 6500,
+    "iters_total": 15000,
+    "seconds_total": 8756.5,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c05_kv3_r2",
+   "combo": "c05",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "reached_base",
+   "v31_failed": [
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "reached_base",
+   "v32_failed": [
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -7.859118,
+    "drop_from_base_ref": 2.7457,
+    "slope_per_100_iter": -0.02044,
+    "imbalance_mean": 0.00638,
+    "sign_ok": true,
+    "eta_range": 0.0010976,
+    "pr_range_rel": 0.0016624,
+    "m_in_range_rel": 5.5e-07,
+    "eta_last": 0.73303,
+    "pr_last": 3.1325,
+    "base_iters": 6500,
+    "iters_total": 15000,
+    "seconds_total": 8863.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c06_c130_r1",
+   "combo": "c06",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000409,
+    "drop_from_base_ref": 3.3876,
+    "slope_per_100_iter": -0.12416,
+    "imbalance_mean": 0.00957,
+    "sign_ok": true,
+    "eta_range": 0.0001532,
+    "pr_range_rel": 0.0002346,
+    "m_in_range_rel": 1.82e-09,
+    "eta_last": 0.6572,
+    "pr_last": 2.9148,
+    "base_iters": 2839,
+    "iters_total": 4389,
+    "seconds_total": 1744.5,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c06_c130_r2",
+   "combo": "c06",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000606,
+    "drop_from_base_ref": 3.3897,
+    "slope_per_100_iter": -0.12422,
+    "imbalance_mean": 0.00957,
+    "sign_ok": true,
+    "eta_range": 0.0001531,
+    "pr_range_rel": 0.0002342,
+    "m_in_range_rel": 1.82e-09,
+    "eta_last": 0.6572,
+    "pr_last": 2.9148,
+    "base_iters": 2839,
+    "iters_total": 4389,
+    "seconds_total": 1890.5,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c06_kv3_r1",
+   "combo": "c06",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.001302,
+    "drop_from_base_ref": 3.2081,
+    "slope_per_100_iter": -0.15612,
+    "imbalance_mean": 0.005159,
+    "sign_ok": true,
+    "eta_range": 1.61e-05,
+    "pr_range_rel": 5.7e-06,
+    "m_in_range_rel": 2.81e-09,
+    "eta_last": 0.72657,
+    "pr_last": 3.0816,
+    "base_iters": 5352,
+    "iters_total": 7302,
+    "seconds_total": 6543.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": 1.985438791900204e-06
+   }
+  },
+  {
+   "label": "c06_kv3_r2",
+   "combo": "c06",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.001175,
+    "drop_from_base_ref": 3.2091,
+    "slope_per_100_iter": -0.15619,
+    "imbalance_mean": 0.005159,
+    "sign_ok": true,
+    "eta_range": 1.6e-05,
+    "pr_range_rel": 5.7e-06,
+    "m_in_range_rel": 2.1e-09,
+    "eta_last": 0.72657,
+    "pr_last": 3.0816,
+    "base_iters": 5353,
+    "iters_total": 7303,
+    "seconds_total": 6356.1,
+    "iter_cap_hit": false,
+    "field_bad_frac": 1.985438791900204e-06
+   }
+  },
+  {
+   "label": "c07_c130_r1",
+   "combo": "c07",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.101126,
+    "drop_from_base_ref": null,
+    "slope_per_100_iter": null,
+    "imbalance_mean": null,
+    "sign_ok": false,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "m_in_range_rel": null,
+    "eta_last": 0.72502,
+    "pr_last": 3.0927,
+    "base_iters": 0,
+    "iters_total": 1611,
+    "seconds_total": 872.1,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c07_c130_r2",
+   "combo": "c07",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -3.345909,
+    "drop_from_base_ref": null,
+    "slope_per_100_iter": null,
+    "imbalance_mean": null,
+    "sign_ok": false,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "m_in_range_rel": null,
+    "eta_last": 0.74864,
+    "pr_last": 3.1437,
+    "base_iters": 0,
+    "iters_total": 2554,
+    "seconds_total": 1464.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c07_kv3_r1",
+   "combo": "c07",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.231134,
+    "drop_from_base_ref": 0.002,
+    "slope_per_100_iter": 0.98175,
+    "imbalance_mean": 0.013077,
+    "sign_ok": true,
+    "eta_range": 0.0010942,
+    "pr_range_rel": 0.0010111,
+    "m_in_range_rel": 0.000575,
+    "eta_last": 0.77396,
+    "pr_last": 3.0981,
+    "base_iters": 53,
+    "iters_total": 1553,
+    "seconds_total": 1962.6,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c07_kv3_r2",
+   "combo": "c07",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.584783,
+    "drop_from_base_ref": null,
+    "slope_per_100_iter": null,
+    "imbalance_mean": null,
+    "sign_ok": false,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "m_in_range_rel": null,
+    "eta_last": 0.78275,
+    "pr_last": 3.1005,
+    "base_iters": 0,
+    "iters_total": 1694,
+    "seconds_total": 2332.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c08_c130_r1",
+   "combo": "c08",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.095981,
+    "drop_from_base_ref": 0.0207,
+    "slope_per_100_iter": 0.01347,
+    "imbalance_mean": 0.055211,
+    "sign_ok": true,
+    "eta_range": 0.062787,
+    "pr_range_rel": 0.181947,
+    "m_in_range_rel": 0.00872,
+    "eta_last": 0.70066,
+    "pr_last": 3.0301,
+    "base_iters": 334,
+    "iters_total": 3434,
+    "seconds_total": 1743.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c08_c130_r2",
+   "combo": "c08",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -3.972497,
+    "drop_from_base_ref": -0.1035,
+    "slope_per_100_iter": 0.04128,
+    "imbalance_mean": 0.045511,
+    "sign_ok": true,
+    "eta_range": 0.0262108,
+    "pr_range_rel": 0.1180354,
+    "m_in_range_rel": 0.00892,
+    "eta_last": 0.66444,
+    "pr_last": 2.811,
+    "base_iters": 203,
+    "iters_total": 3303,
+    "seconds_total": 1842.6,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c08_kv3_r1",
+   "combo": "c08",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.240515,
+    "drop_from_base_ref": -0.0231,
+    "slope_per_100_iter": 0.18618,
+    "imbalance_mean": 0.064975,
+    "sign_ok": true,
+    "eta_range": 0.0175245,
+    "pr_range_rel": 0.0802743,
+    "m_in_range_rel": 0.00275,
+    "eta_last": 0.75873,
+    "pr_last": 2.6526,
+    "base_iters": 121,
+    "iters_total": 3621,
+    "seconds_total": 4551.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c08_kv3_r2",
+   "combo": "c08",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.073005,
+    "drop_from_base_ref": -0.191,
+    "slope_per_100_iter": 0.08465,
+    "imbalance_mean": 0.066854,
+    "sign_ok": true,
+    "eta_range": 0.021488,
+    "pr_range_rel": 0.1378467,
+    "m_in_range_rel": 0.00492,
+    "eta_last": 0.76334,
+    "pr_last": 2.8297,
+    "base_iters": 213,
+    "iters_total": 3713,
+    "seconds_total": 4709.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c09_c130_r1",
+   "combo": "c09",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.143546,
+    "drop_from_base_ref": -0.4648,
+    "slope_per_100_iter": 0.18001,
+    "imbalance_mean": 0.015448,
+    "sign_ok": true,
+    "eta_range": 0.0014479,
+    "pr_range_rel": 0.0018068,
+    "m_in_range_rel": 0.000146,
+    "eta_last": 0.73116,
+    "pr_last": 3.0701,
+    "base_iters": 212,
+    "iters_total": 5762,
+    "seconds_total": 1841.1,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c09_c130_r2",
+   "combo": "c09",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.094852,
+    "drop_from_base_ref": -0.2359,
+    "slope_per_100_iter": 0.0166,
+    "imbalance_mean": 0.045163,
+    "sign_ok": true,
+    "eta_range": 0.0145896,
+    "pr_range_rel": 0.032784,
+    "m_in_range_rel": 0.000361,
+    "eta_last": 0.73272,
+    "pr_last": 3.0321,
+    "base_iters": 920,
+    "iters_total": 6470,
+    "seconds_total": 2138.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c09_kv3_r1",
+   "combo": "c09",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.774486,
+    "drop_from_base_ref": -0.3152,
+    "slope_per_100_iter": 0.2079,
+    "imbalance_mean": 0.006434,
+    "sign_ok": true,
+    "eta_range": 0.0019717,
+    "pr_range_rel": 0.0012548,
+    "m_in_range_rel": 0.000383,
+    "eta_last": 0.78428,
+    "pr_last": 3.0747,
+    "base_iters": 238,
+    "iters_total": 4588,
+    "seconds_total": 3449.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c09_kv3_r2",
+   "combo": "c09",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.535806,
+    "drop_from_base_ref": null,
+    "slope_per_100_iter": null,
+    "imbalance_mean": null,
+    "sign_ok": false,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "m_in_range_rel": null,
+    "eta_last": 0.78625,
+    "pr_last": 3.0771,
+    "base_iters": 0,
+    "iters_total": 4350,
+    "seconds_total": 3520.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c10_c130_r1",
+   "combo": "c10",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.859061,
+    "drop_from_base_ref": -0.1442,
+    "slope_per_100_iter": 0.01965,
+    "imbalance_mean": 0.021662,
+    "sign_ok": true,
+    "eta_range": 0.0179419,
+    "pr_range_rel": 0.0348163,
+    "m_in_range_rel": 0.00463,
+    "eta_last": 0.72011,
+    "pr_last": 3.1211,
+    "base_iters": 918,
+    "iters_total": 4618,
+    "seconds_total": 1385.7,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c10_c130_r2",
+   "combo": "c10",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.893301,
+    "drop_from_base_ref": -0.1058,
+    "slope_per_100_iter": 0.01968,
+    "imbalance_mean": 0.021561,
+    "sign_ok": true,
+    "eta_range": 0.0178125,
+    "pr_range_rel": 0.0342743,
+    "m_in_range_rel": 0.00461,
+    "eta_last": 0.71998,
+    "pr_last": 3.1194,
+    "base_iters": 914,
+    "iters_total": 4614,
+    "seconds_total": 1511.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c10_kv3_r1",
+   "combo": "c10",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.57315,
+    "drop_from_base_ref": 0.0586,
+    "slope_per_100_iter": -0.00057,
+    "imbalance_mean": 0.001686,
+    "sign_ok": true,
+    "eta_range": 0.0112483,
+    "pr_range_rel": 0.0029673,
+    "m_in_range_rel": 0.000415,
+    "eta_last": 0.76194,
+    "pr_last": 3.0907,
+    "base_iters": 1388,
+    "iters_total": 3488,
+    "seconds_total": 2455.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c10_kv3_r2",
+   "combo": "c10",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.601788,
+    "drop_from_base_ref": 0.0854,
+    "slope_per_100_iter": -0.00354,
+    "imbalance_mean": 0.001946,
+    "sign_ok": true,
+    "eta_range": 0.0138934,
+    "pr_range_rel": 0.0029713,
+    "m_in_range_rel": 0.000559,
+    "eta_last": 0.762,
+    "pr_last": 3.0913,
+    "base_iters": 1323,
+    "iters_total": 3423,
+    "seconds_total": 2660.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c11_c130_r1",
+   "combo": "c11",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.375446,
+    "drop_from_base_ref": 0.0499,
+    "slope_per_100_iter": 0.00011,
+    "imbalance_mean": 0.002738,
+    "sign_ok": true,
+    "eta_range": 0.0003727,
+    "pr_range_rel": 0.002319,
+    "m_in_range_rel": 1.08e-05,
+    "eta_last": 0.72708,
+    "pr_last": 3.1374,
+    "base_iters": 5578,
+    "iters_total": 8478,
+    "seconds_total": 3212.7,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c11_c130_r2",
+   "combo": "c11",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.392949,
+    "drop_from_base_ref": 0.0702,
+    "slope_per_100_iter": -0.00175,
+    "imbalance_mean": 0.003707,
+    "sign_ok": true,
+    "eta_range": 0.000677,
+    "pr_range_rel": 0.0032956,
+    "m_in_range_rel": 3.97e-05,
+    "eta_last": 0.72699,
+    "pr_last": 3.1367,
+    "base_iters": 5913,
+    "iters_total": 8813,
+    "seconds_total": 3645.4,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c11_kv3_r1",
+   "combo": "c11",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "established",
+   "v31": "established",
+   "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.784816,
+    "drop_from_base_ref": 0.0555,
+    "slope_per_100_iter": 0.00041,
+    "imbalance_mean": 0.000589,
+    "sign_ok": true,
+    "eta_range": 7.89e-05,
+    "pr_range_rel": 0.0001121,
+    "m_in_range_rel": 9.7e-06,
+    "eta_last": 0.75594,
+    "pr_last": 3.1138,
+    "base_iters": 11900,
+    "iters_total": 15000,
+    "seconds_total": 11488.7,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0007723356900491793
+   }
+  },
+  {
+   "label": "c11_kv3_r2",
+   "combo": "c11",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "established",
+   "v31": "established",
+   "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.780316,
+    "drop_from_base_ref": 0.0419,
+    "slope_per_100_iter": 0.00011,
+    "imbalance_mean": 0.000603,
+    "sign_ok": true,
+    "eta_range": 0.0001915,
+    "pr_range_rel": 9.93e-05,
+    "m_in_range_rel": 1.19e-05,
+    "eta_last": 0.75597,
+    "pr_last": 3.1137,
+    "base_iters": 11900,
+    "iters_total": 15000,
+    "seconds_total": 12843.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0007643939348815785
+   }
+  },
+  {
+   "label": "c12_c130_r1",
+   "combo": "c12",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.401525,
+    "drop_from_base_ref": -0.0057,
+    "slope_per_100_iter": -0.00066,
+    "imbalance_mean": 0.040159,
+    "sign_ok": true,
+    "eta_range": 0.0041423,
+    "pr_range_rel": 0.0207439,
+    "m_in_range_rel": 1.19e-05,
+    "eta_last": 0.72668,
+    "pr_last": 3.1528,
+    "base_iters": 6603,
+    "iters_total": 8953,
+    "seconds_total": 3443.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c12_c130_r2",
+   "combo": "c12",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.416602,
+    "drop_from_base_ref": 0.0707,
+    "slope_per_100_iter": -0.0008,
+    "imbalance_mean": 0.040758,
+    "sign_ok": true,
+    "eta_range": 0.0038856,
+    "pr_range_rel": 0.0201783,
+    "m_in_range_rel": 8.49e-06,
+    "eta_last": 0.72822,
+    "pr_last": 3.1676,
+    "base_iters": 2925,
+    "iters_total": 6675,
+    "seconds_total": 3019.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c12_kv3_r1",
+   "combo": "c12",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "established",
+   "v31": "established",
+   "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.779048,
+    "drop_from_base_ref": 0.035,
+    "slope_per_100_iter": -0.00048,
+    "imbalance_mean": 0.000374,
+    "sign_ok": true,
+    "eta_range": 0.0001646,
+    "pr_range_rel": 0.0001976,
+    "m_in_range_rel": 1.66e-05,
+    "eta_last": 0.75602,
+    "pr_last": 3.1168,
+    "base_iters": 13050,
+    "iters_total": 15000,
+    "seconds_total": 11316.4,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0007643939348815785
+   }
+  },
+  {
+   "label": "c12_kv3_r2",
+   "combo": "c12",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "established",
+   "v31": "established",
+   "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.779815,
+    "drop_from_base_ref": 0.0362,
+    "slope_per_100_iter": -0.00034,
+    "imbalance_mean": 0.000369,
+    "sign_ok": true,
+    "eta_range": 0.0001537,
+    "pr_range_rel": 0.0001071,
+    "m_in_range_rel": 1.42e-05,
+    "eta_last": 0.75611,
+    "pr_last": 3.1169,
+    "base_iters": 13050,
+    "iters_total": 15000,
+    "seconds_total": 13169.6,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0007564521797139777
+   }
+  },
+  {
+   "label": "c13_c130_r1",
+   "combo": "c13",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -9.777363,
+    "drop_from_base_ref": 3.0003,
+    "slope_per_100_iter": -0.02151,
+    "imbalance_mean": 0.010135,
+    "sign_ok": true,
+    "eta_range": 9.9e-06,
+    "pr_range_rel": 2.9e-06,
+    "m_in_range_rel": 9.1e-10,
+    "eta_last": 0.67132,
+    "pr_last": 3.0512,
+    "base_iters": 12500,
+    "iters_total": 15000,
+    "seconds_total": 2828.4,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c13_c130_r2",
+   "combo": "c13",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -9.777369,
+    "drop_from_base_ref": 3.0003,
+    "slope_per_100_iter": -0.0215,
+    "imbalance_mean": 0.010135,
+    "sign_ok": true,
+    "eta_range": 9.9e-06,
+    "pr_range_rel": 2.9e-06,
+    "m_in_range_rel": 0.0,
+    "eta_last": 0.67132,
+    "pr_last": 3.0512,
+    "base_iters": 12500,
+    "iters_total": 15000,
+    "seconds_total": 2978.5,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c13_kv3_r1",
+   "combo": "c13",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "established",
+   "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -9.602873,
+    "drop_from_base_ref": 2.8085,
+    "slope_per_100_iter": -0.02502,
+    "imbalance_mean": 0.005534,
+    "sign_ok": true,
+    "eta_range": 2.73e-05,
+    "pr_range_rel": 3.4e-05,
+    "m_in_range_rel": 3.51e-09,
+    "eta_last": 0.72945,
+    "pr_last": 3.1481,
+    "base_iters": 12300,
+    "iters_total": 15000,
+    "seconds_total": 6658.2,
+    "iter_cap_hit": false,
+    "field_bad_frac": 3.970877583800408e-06
+   }
+  },
+  {
+   "label": "c13_kv3_r2",
+   "combo": "c13",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "established",
+   "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -9.602905,
+    "drop_from_base_ref": 2.8086,
+    "slope_per_100_iter": -0.02502,
+    "imbalance_mean": 0.005534,
+    "sign_ok": true,
+    "eta_range": 2.73e-05,
+    "pr_range_rel": 3.4e-05,
+    "m_in_range_rel": 3.51e-09,
+    "eta_last": 0.72945,
+    "pr_last": 3.1481,
+    "base_iters": 12300,
+    "iters_total": 15000,
+    "seconds_total": 7105.2,
+    "iter_cap_hit": false,
+    "field_bad_frac": 3.970877583800408e-06
+   }
+  },
+  {
+   "label": "c14_c130_r1",
+   "combo": "c14",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000046,
+    "drop_from_base_ref": 3.8315,
+    "slope_per_100_iter": -0.09534,
+    "imbalance_mean": 0.009869,
+    "sign_ok": true,
+    "eta_range": 4.75e-05,
+    "pr_range_rel": 2.17e-05,
+    "m_in_range_rel": 3.64e-09,
+    "eta_last": 0.65694,
+    "pr_last": 2.9194,
+    "base_iters": 2686,
+    "iters_total": 5586,
+    "seconds_total": 2141.7,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c14_c130_r2",
+   "combo": "c14",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000142,
+    "drop_from_base_ref": 3.8317,
+    "slope_per_100_iter": -0.09536,
+    "imbalance_mean": 0.009869,
+    "sign_ok": true,
+    "eta_range": 4.75e-05,
+    "pr_range_rel": 2.17e-05,
+    "m_in_range_rel": 3.64e-09,
+    "eta_last": 0.65694,
+    "pr_last": 2.9194,
+    "base_iters": 2686,
+    "iters_total": 5586,
+    "seconds_total": 2230.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c14_kv3_r1",
+   "combo": "c14",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000156,
+    "drop_from_base_ref": 3.859,
+    "slope_per_100_iter": -0.11221,
+    "imbalance_mean": 0.00545,
+    "sign_ok": true,
+    "eta_range": 0.0001101,
+    "pr_range_rel": 0.0006762,
+    "m_in_range_rel": 4.35e-08,
+    "eta_last": 0.72438,
+    "pr_last": 3.0862,
+    "base_iters": 2229,
+    "iters_total": 5129,
+    "seconds_total": 4845.5,
+    "iter_cap_hit": false,
+    "field_bad_frac": 3.970877583800408e-06
+   }
+  },
+  {
+   "label": "c14_kv3_r2",
+   "combo": "c14",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000582,
+    "drop_from_base_ref": 3.859,
+    "slope_per_100_iter": -0.1112,
+    "imbalance_mean": 0.005449,
+    "sign_ok": true,
+    "eta_range": 0.0001148,
+    "pr_range_rel": 0.0006672,
+    "m_in_range_rel": 4.14e-08,
+    "eta_last": 0.72438,
+    "pr_last": 3.0862,
+    "base_iters": 2232,
+    "iters_total": 5132,
+    "seconds_total": 5118.2,
+    "iter_cap_hit": false,
+    "field_bad_frac": 3.970877583800408e-06
+   }
+  },
+  {
+   "label": "c15_c130_r1",
+   "combo": "c15",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000202,
+    "drop_from_base_ref": 3.2806,
+    "slope_per_100_iter": -0.13568,
+    "imbalance_mean": 0.010839,
+    "sign_ok": true,
+    "eta_range": 0.0001564,
+    "pr_range_rel": 1.06e-05,
+    "m_in_range_rel": 1.64e-08,
+    "eta_last": 0.66659,
+    "pr_last": 3.0078,
+    "base_iters": 2252,
+    "iters_total": 3602,
+    "seconds_total": 1399.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c15_c130_r2",
+   "combo": "c15",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000299,
+    "drop_from_base_ref": 3.2807,
+    "slope_per_100_iter": -0.1359,
+    "imbalance_mean": 0.010839,
+    "sign_ok": true,
+    "eta_range": 0.000157,
+    "pr_range_rel": 1.07e-05,
+    "m_in_range_rel": 1.64e-08,
+    "eta_last": 0.66659,
+    "pr_last": 3.0078,
+    "base_iters": 2251,
+    "iters_total": 3601,
+    "seconds_total": 1534.1,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "c15_kv3_r1",
+   "combo": "c15",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000191,
+    "drop_from_base_ref": 3.0396,
+    "slope_per_100_iter": -0.1453,
+    "imbalance_mean": 0.005915,
+    "sign_ok": true,
+    "eta_range": 0.0004484,
+    "pr_range_rel": 0.0001341,
+    "m_in_range_rel": 6.1e-08,
+    "eta_last": 0.72747,
+    "pr_last": 3.1238,
+    "base_iters": 2210,
+    "iters_total": 3760,
+    "seconds_total": 3623.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": 3.970877583800408e-06
+   }
+  },
+  {
+   "label": "c15_kv3_r2",
+   "combo": "c15",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.00115,
+    "drop_from_base_ref": 3.0406,
+    "slope_per_100_iter": -0.14523,
+    "imbalance_mean": 0.005915,
+    "sign_ok": true,
+    "eta_range": 0.0004469,
+    "pr_range_rel": 0.0001336,
+    "m_in_range_rel": 6.1e-08,
+    "eta_last": 0.72747,
+    "pr_last": 3.1238,
+    "base_iters": 2211,
+    "iters_total": 3761,
+    "seconds_total": 3757.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": 3.970877583800408e-06
+   }
+  },
+  {
+   "label": "c16_c130_r1",
+   "combo": "c16",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.110999,
+    "drop_from_base_ref": 0.0307,
+    "slope_per_100_iter": -0.00035,
+    "imbalance_mean": 0.005069,
+    "sign_ok": true,
+    "eta_range": 0.0305162,
+    "pr_range_rel": 0.0261123,
+    "m_in_range_rel": 0.00113,
+    "eta_last": 0.73929,
+    "pr_last": 3.167,
+    "base_iters": 888,
+    "iters_total": 1988,
+    "seconds_total": 988.2,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c16_c130_r2",
+   "combo": "c16",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -3.956173,
+    "drop_from_base_ref": -0.1189,
+    "slope_per_100_iter": -0.00133,
+    "imbalance_mean": 0.003921,
+    "sign_ok": true,
+    "eta_range": 0.0325218,
+    "pr_range_rel": 0.0293208,
+    "m_in_range_rel": 0.000748,
+    "eta_last": 0.74217,
+    "pr_last": 3.1755,
+    "base_iters": 1095,
+    "iters_total": 2195,
+    "seconds_total": 1220.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c16_kv3_r1",
+   "combo": "c16",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.23502,
+    "drop_from_base_ref": 0.0195,
+    "slope_per_100_iter": 0.00712,
+    "imbalance_mean": 0.007133,
+    "sign_ok": true,
+    "eta_range": 0.015982,
+    "pr_range_rel": 0.005259,
+    "m_in_range_rel": 0.00119,
+    "eta_last": 0.7825,
+    "pr_last": 3.1071,
+    "base_iters": 600,
+    "iters_total": 1700,
+    "seconds_total": 2090.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c16_kv3_r2",
+   "combo": "c16",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.213369,
+    "drop_from_base_ref": -0.0065,
+    "slope_per_100_iter": 0.01199,
+    "imbalance_mean": 0.008787,
+    "sign_ok": true,
+    "eta_range": 0.0127604,
+    "pr_range_rel": 0.005047,
+    "m_in_range_rel": 0.000941,
+    "eta_last": 0.77899,
+    "pr_last": 3.1092,
+    "base_iters": 455,
+    "iters_total": 1555,
+    "seconds_total": 2100.1,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c17_c130_r1",
+   "combo": "c17",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.844958,
+    "drop_from_base_ref": null,
+    "slope_per_100_iter": null,
+    "imbalance_mean": null,
+    "sign_ok": false,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "m_in_range_rel": null,
+    "eta_last": 0.63834,
+    "pr_last": 2.4431,
+    "base_iters": 0,
+    "iters_total": 8161,
+    "seconds_total": 2195.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c17_c130_r2",
+   "combo": "c17",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -3.376346,
+    "drop_from_base_ref": null,
+    "slope_per_100_iter": null,
+    "imbalance_mean": null,
+    "sign_ok": false,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "m_in_range_rel": null,
+    "eta_last": 0.65425,
+    "pr_last": 2.5136,
+    "base_iters": 0,
+    "iters_total": 7555,
+    "seconds_total": 2266.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c17_kv3_r1",
+   "combo": "c17",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.809834,
+    "drop_from_base_ref": null,
+    "slope_per_100_iter": null,
+    "imbalance_mean": null,
+    "sign_ok": false,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "m_in_range_rel": null,
+    "eta_last": 0.73384,
+    "pr_last": 2.4309,
+    "base_iters": 0,
+    "iters_total": 9233,
+    "seconds_total": 5724.2,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c17_kv3_r2",
+   "combo": "c17",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.838247,
+    "drop_from_base_ref": null,
+    "slope_per_100_iter": null,
+    "imbalance_mean": null,
+    "sign_ok": false,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "m_in_range_rel": null,
+    "eta_last": 0.73481,
+    "pr_last": 2.4062,
+    "base_iters": 0,
+    "iters_total": 8936,
+    "seconds_total": 6806.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c18_c130_r1",
+   "combo": "c18",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.109469,
+    "drop_from_base_ref": -0.0093,
+    "slope_per_100_iter": 0.00169,
+    "imbalance_mean": 0.054959,
+    "sign_ok": true,
+    "eta_range": 0.027188,
+    "pr_range_rel": 0.035738,
+    "m_in_range_rel": 0.000325,
+    "eta_last": 0.74819,
+    "pr_last": 3.2357,
+    "base_iters": 889,
+    "iters_total": 3039,
+    "seconds_total": 1504.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c18_c130_r2",
+   "combo": "c18",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.126266,
+    "drop_from_base_ref": 0.0124,
+    "slope_per_100_iter": 0.00455,
+    "imbalance_mean": 0.051714,
+    "sign_ok": true,
+    "eta_range": 0.0196583,
+    "pr_range_rel": 0.0328706,
+    "m_in_range_rel": 0.000484,
+    "eta_last": 0.7412,
+    "pr_last": 3.2287,
+    "base_iters": 454,
+    "iters_total": 2604,
+    "seconds_total": 1454.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c18_kv3_r1",
+   "combo": "c18",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.880673,
+    "drop_from_base_ref": 0.0088,
+    "slope_per_100_iter": -0.04238,
+    "imbalance_mean": 0.01772,
+    "sign_ok": true,
+    "eta_range": 0.0039525,
+    "pr_range_rel": 0.0017411,
+    "m_in_range_rel": 0.000859,
+    "eta_last": 0.76474,
+    "pr_last": 3.1118,
+    "base_iters": 424,
+    "iters_total": 2374,
+    "seconds_total": 2736.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "c18_kv3_r2",
+   "combo": "c18",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.726915,
+    "drop_from_base_ref": -0.0708,
+    "slope_per_100_iter": -0.02685,
+    "imbalance_mean": 0.020502,
+    "sign_ok": true,
+    "eta_range": 0.0043119,
+    "pr_range_rel": 0.001693,
+    "m_in_range_rel": 0.00126,
+    "eta_last": 0.76678,
+    "pr_last": 3.112,
+    "base_iters": 616,
+    "iters_total": 2566,
+    "seconds_total": 3381.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "pred_c130_r1",
+   "combo": "pred",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "base_reached",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.098871,
+    "drop_from_base_ref": null,
+    "slope_per_100_iter": null,
+    "imbalance_mean": null,
+    "sign_ok": false,
+    "eta_range": null,
+    "pr_range_rel": null,
+    "m_in_range_rel": null,
+    "eta_last": 0.72612,
+    "pr_last": 3.1225,
+    "base_iters": 0,
+    "iters_total": 2210,
+    "seconds_total": 1154.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "pred_c130_r2",
+   "combo": "pred",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.101747,
+    "drop_from_base_ref": 0.0022,
+    "slope_per_100_iter": 0.00858,
+    "imbalance_mean": 0.008143,
+    "sign_ok": true,
+    "eta_range": 0.0071354,
+    "pr_range_rel": 0.0053752,
+    "m_in_range_rel": 0.000226,
+    "eta_last": 0.73176,
+    "pr_last": 3.12,
+    "base_iters": 210,
+    "iters_total": 2360,
+    "seconds_total": 1358.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "pred_kv3_r1",
+   "combo": "pred",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v3",
+   "order": "second",
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.288641,
+    "drop_from_base_ref": 0.0616,
+    "slope_per_100_iter": -0.06297,
+    "imbalance_mean": 0.011058,
+    "sign_ok": true,
+    "eta_range": 0.0129769,
+    "pr_range_rel": 0.0037998,
+    "m_in_range_rel": 0.000626,
+    "eta_last": 0.78687,
+    "pr_last": 3.112,
+    "base_iters": 442,
+    "iters_total": 2792,
+    "seconds_total": 3260.1,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "pred_kv3_r2",
+   "combo": "pred",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v3",
+   "order": "second",
+   "np": 7,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "eta_stable",
+    "pr_stable",
+    "inflow_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.54029,
+    "drop_from_base_ref": 0.3154,
+    "slope_per_100_iter": -0.0315,
+    "imbalance_mean": 0.009036,
+    "sign_ok": true,
+    "eta_range": 0.0226454,
+    "pr_range_rel": 0.0048139,
+    "m_in_range_rel": 0.00129,
+    "eta_last": 0.79638,
+    "pr_last": 3.1129,
+    "base_iters": 879,
+    "iters_total": 3229,
+    "seconds_total": 4256.2,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "s1_jones_c130_r1",
+   "combo": "s1_jones",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "jones",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000613,
+    "drop_from_base_ref": 3.8501,
+    "slope_per_100_iter": -0.09755,
+    "imbalance_mean": 0.006106,
+    "sign_ok": true,
+    "eta_range": 0.0005177,
+    "pr_range_rel": 4.98e-05,
+    "m_in_range_rel": 0.000362,
+    "eta_last": 0.869,
+    "pr_last": 1.474,
+    "base_iters": 3381,
+    "iters_total": 3931,
+    "seconds_total": 1595.1,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_jones_c130_r2",
+   "combo": "s1_jones",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "jones",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.001005,
+    "drop_from_base_ref": 3.8348,
+    "slope_per_100_iter": -0.09761,
+    "imbalance_mean": 0.006107,
+    "sign_ok": true,
+    "eta_range": 0.0005291,
+    "pr_range_rel": 5e-05,
+    "m_in_range_rel": 0.000362,
+    "eta_last": 0.869,
+    "pr_last": 1.474,
+    "base_iters": 3384,
+    "iters_total": 3934,
+    "seconds_total": 1740.7,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_jones_kv3_r1",
+   "combo": "s1_jones",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "jones",
+   "order": "first",
+   "np": 8,
+   "v3": "success",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000163,
+    "drop_from_base_ref": 3.8538,
+    "slope_per_100_iter": -0.05092,
+    "imbalance_mean": 0.003542,
+    "sign_ok": true,
+    "eta_range": 0.0003238,
+    "pr_range_rel": 0.0001352,
+    "m_in_range_rel": 0.00026,
+    "eta_last": 0.90125,
+    "pr_last": 1.4912,
+    "base_iters": 3523,
+    "iters_total": 4073,
+    "seconds_total": 4189.4,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_jones_kv3_r2",
+   "combo": "s1_jones",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "jones",
+   "order": "first",
+   "np": 7,
+   "v3": "success",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.00011,
+    "drop_from_base_ref": 3.8555,
+    "slope_per_100_iter": -0.04409,
+    "imbalance_mean": 0.003537,
+    "sign_ok": true,
+    "eta_range": 0.0002819,
+    "pr_range_rel": 9.83e-05,
+    "m_in_range_rel": 0.000164,
+    "eta_last": 0.90124,
+    "pr_last": 1.4912,
+    "base_iters": 3753,
+    "iters_total": 4303,
+    "seconds_total": 4539.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_ns05_c130_r1",
+   "combo": "s1_ns05",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "jones",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000924,
+    "drop_from_base_ref": 3.8492,
+    "slope_per_100_iter": -0.09719,
+    "imbalance_mean": 0.006107,
+    "sign_ok": true,
+    "eta_range": 0.0005049,
+    "pr_range_rel": 6.52e-05,
+    "m_in_range_rel": 0.000336,
+    "eta_last": 0.86926,
+    "pr_last": 1.4745,
+    "base_iters": 3374,
+    "iters_total": 3924,
+    "seconds_total": 1587.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_ns05_kv3_r1",
+   "combo": "s1_ns05",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "jones",
+   "order": "first",
+   "np": 8,
+   "v3": "success",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000453,
+    "drop_from_base_ref": 3.8522,
+    "slope_per_100_iter": -0.05099,
+    "imbalance_mean": 0.003551,
+    "sign_ok": true,
+    "eta_range": 0.0003228,
+    "pr_range_rel": 0.0001384,
+    "m_in_range_rel": 0.00026,
+    "eta_last": 0.90135,
+    "pr_last": 1.4915,
+    "base_iters": 3519,
+    "iters_total": 4069,
+    "seconds_total": 3999.7,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_ns20_c130_r1",
+   "combo": "s1_ns20",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "jones",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.001238,
+    "drop_from_base_ref": 3.8492,
+    "slope_per_100_iter": -0.09713,
+    "imbalance_mean": 0.006296,
+    "sign_ok": true,
+    "eta_range": 0.0004818,
+    "pr_range_rel": 9e-05,
+    "m_in_range_rel": 0.000329,
+    "eta_last": 0.86909,
+    "pr_last": 1.4749,
+    "base_iters": 3371,
+    "iters_total": 3921,
+    "seconds_total": 1600.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_ns20_kv3_r1",
+   "combo": "s1_ns20",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "jones",
+   "order": "first",
+   "np": 8,
+   "v3": "success",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000271,
+    "drop_from_base_ref": 3.8542,
+    "slope_per_100_iter": -0.05113,
+    "imbalance_mean": 0.003542,
+    "sign_ok": true,
+    "eta_range": 0.0003189,
+    "pr_range_rel": 0.0001475,
+    "m_in_range_rel": 0.000253,
+    "eta_last": 0.9013,
+    "pr_last": 1.4915,
+    "base_iters": 3515,
+    "iters_total": 4065,
+    "seconds_total": 4099.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_rmuscl_c130_r1",
+   "combo": "s1_rmuscl",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "jones",
+   "order": "second",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "reached_base",
+   "v31_failed": [
+    "field_physical",
+    "residual_converged"
+   ],
+   "v32": "reached_base",
+   "v32_failed": [
+    "field_physical",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.060867,
+    "drop_from_base_ref": -1.0896,
+    "slope_per_100_iter": -5e-05,
+    "imbalance_mean": 0.000567,
+    "sign_ok": true,
+    "eta_range": 0.0003978,
+    "pr_range_rel": 5.76e-05,
+    "m_in_range_rel": 0.000214,
+    "eta_last": 0.93944,
+    "pr_last": 1.4839,
+    "base_iters": 9450,
+    "iters_total": 10000,
+    "seconds_total": 3554.5,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0017289991844343469
+   }
+  },
+  {
+   "label": "s1_rmuscl_c130_r2",
+   "combo": "s1_rmuscl",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "jones",
+   "order": "second",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "reached_base",
+   "v31_failed": [
+    "field_physical",
+    "residual_converged"
+   ],
+   "v32": "reached_base",
+   "v32_failed": [
+    "field_physical",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.066244,
+    "drop_from_base_ref": -1.1,
+    "slope_per_100_iter": -0.0001,
+    "imbalance_mean": 0.00057,
+    "sign_ok": true,
+    "eta_range": 0.0003689,
+    "pr_range_rel": 5.79e-05,
+    "m_in_range_rel": 0.000191,
+    "eta_last": 0.93967,
+    "pr_last": 1.4838,
+    "base_iters": 9450,
+    "iters_total": 10000,
+    "seconds_total": 3853.7,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.001682395432832343
+   }
+  },
+  {
+   "label": "s1_rmuscl_kv3_r1",
+   "combo": "s1_rmuscl",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "jones",
+   "order": "second",
+   "np": 8,
+   "v3": "established",
+   "v31": "established",
+   "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.661609,
+    "drop_from_base_ref": -0.4848,
+    "slope_per_100_iter": 3e-05,
+    "imbalance_mean": 0.000369,
+    "sign_ok": true,
+    "eta_range": 2.73e-05,
+    "pr_range_rel": 1.19e-05,
+    "m_in_range_rel": 6.24e-05,
+    "eta_last": 0.91981,
+    "pr_last": 1.4895,
+    "base_iters": 9450,
+    "iters_total": 10000,
+    "seconds_total": 8222.0,
+    "iter_cap_hit": false,
+    "field_bad_frac": 5.1621408589405303e-05
+   }
+  },
+  {
+   "label": "s1_rmuscl_kv3_r2",
+   "combo": "s1_rmuscl",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "jones",
+   "order": "second",
+   "np": 7,
+   "v3": "established",
+   "v31": "established",
+   "v31_failed": [
+    "residual_converged"
+   ],
+   "v32": "established",
+   "v32_failed": [
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.668298,
+    "drop_from_base_ref": -0.4763,
+    "slope_per_100_iter": -2e-05,
+    "imbalance_mean": 0.000372,
+    "sign_ok": true,
+    "eta_range": 2.95e-05,
+    "pr_range_rel": 1.7e-05,
+    "m_in_range_rel": 6.31e-05,
+    "eta_last": 0.91988,
+    "pr_last": 1.4895,
+    "base_iters": 9450,
+    "iters_total": 10000,
+    "seconds_total": 8958.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": 5.757772496510591e-05
+   }
+  },
+  {
+   "label": "s1_u03_c130_r1",
+   "combo": "s1_u03",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "jones",
+   "order": "first",
+   "np": 8,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.001292,
+    "drop_from_base_ref": 3.8465,
+    "slope_per_100_iter": -0.10024,
+    "imbalance_mean": 0.005246,
+    "sign_ok": true,
+    "eta_range": 0.0005424,
+    "pr_range_rel": 1.22e-05,
+    "m_in_range_rel": 0.000506,
+    "eta_last": 0.8671,
+    "pr_last": 1.4684,
+    "base_iters": 3359,
+    "iters_total": 3909,
+    "seconds_total": 1587.6,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_u03_c130_r2",
+   "combo": "s1_u03",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "jones",
+   "order": "first",
+   "np": 7,
+   "v3": "reached_base",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000203,
+    "drop_from_base_ref": 3.8299,
+    "slope_per_100_iter": -0.10021,
+    "imbalance_mean": 0.005247,
+    "sign_ok": true,
+    "eta_range": 0.000554,
+    "pr_range_rel": 1.24e-05,
+    "m_in_range_rel": 0.000508,
+    "eta_last": 0.86711,
+    "pr_last": 1.4684,
+    "base_iters": 3355,
+    "iters_total": 3905,
+    "seconds_total": 1712.5,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_u03_kv3_r1",
+   "combo": "s1_u03",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "jones",
+   "order": "first",
+   "np": 8,
+   "v3": "success",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000287,
+    "drop_from_base_ref": 3.8548,
+    "slope_per_100_iter": -0.05127,
+    "imbalance_mean": 0.003058,
+    "sign_ok": true,
+    "eta_range": 0.0003236,
+    "pr_range_rel": 0.0001519,
+    "m_in_range_rel": 0.000231,
+    "eta_last": 0.90097,
+    "pr_last": 1.4894,
+    "base_iters": 3498,
+    "iters_total": 4048,
+    "seconds_total": 4043.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "s1_u03_kv3_r2",
+   "combo": "s1_u03",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "jones",
+   "order": "first",
+   "np": 7,
+   "v3": "success",
+   "v31": "success",
+   "v31_failed": [],
+   "v32": "success",
+   "v32_failed": [],
+   "su2_floor": true,
+   "numbers": {
+    "rho_last": -10.000011,
+    "drop_from_base_ref": 3.8565,
+    "slope_per_100_iter": -0.04434,
+    "imbalance_mean": 0.003053,
+    "sign_ok": true,
+    "eta_range": 0.0002817,
+    "pr_range_rel": 0.0001147,
+    "m_in_range_rel": 0.000134,
+    "eta_last": 0.90096,
+    "pr_last": 1.4894,
+    "base_iters": 3721,
+    "iters_total": 4271,
+    "seconds_total": 4518.2,
+    "iter_cap_hit": false,
+    "field_bad_frac": 0.0
+   }
+  },
+  {
+   "label": "v2c40_c130_r1",
+   "combo": "v2c40",
+   "wheel": "core130",
+   "rep": 1,
+   "builder": "v2",
+   "order": null,
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.278883,
+    "drop_from_base_ref": -0.6371,
+    "slope_per_100_iter": 0.02185,
+    "imbalance_mean": 0.042659,
+    "sign_ok": true,
+    "eta_range": 0.0091278,
+    "pr_range_rel": 0.0261925,
+    "m_in_range_rel": 9.93e-05,
+    "eta_last": 0.72757,
+    "pr_last": 3.1474,
+    "base_iters": 3799,
+    "iters_total": 6748,
+    "seconds_total": 2304.8,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "v2c40_c130_r2",
+   "combo": "v2c40",
+   "wheel": "core130",
+   "rep": 2,
+   "builder": "v2",
+   "order": null,
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_1p5pct",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "residual_not_growing",
+    "imbalance_le_tol",
+    "eta_stable",
+    "pr_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -4.278883,
+    "drop_from_base_ref": -0.6371,
+    "slope_per_100_iter": 0.02185,
+    "imbalance_mean": 0.042659,
+    "sign_ok": true,
+    "eta_range": 0.0091278,
+    "pr_range_rel": 0.0261925,
+    "m_in_range_rel": 9.93e-05,
+    "eta_last": 0.72757,
+    "pr_last": 3.1474,
+    "base_iters": 3799,
+    "iters_total": 6748,
+    "seconds_total": 2290.7,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "v2c40_kv3_r1",
+   "combo": "v2c40",
+   "wheel": "kv3_stage1",
+   "rep": 1,
+   "builder": "v2",
+   "order": null,
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "eta_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "eta_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.478414,
+    "drop_from_base_ref": 0.1705,
+    "slope_per_100_iter": -0.00863,
+    "imbalance_mean": 0.00178,
+    "sign_ok": true,
+    "eta_range": 0.0014106,
+    "pr_range_rel": 0.0004156,
+    "m_in_range_rel": 0.000113,
+    "eta_last": 0.75693,
+    "pr_last": 3.1109,
+    "base_iters": 5274,
+    "iters_total": 9246,
+    "seconds_total": 6653.9,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  },
+  {
+   "label": "v2c40_kv3_r2",
+   "combo": "v2c40",
+   "wheel": "kv3_stage1",
+   "rep": 2,
+   "builder": "v2",
+   "order": null,
+   "np": 8,
+   "v3": "diverged",
+   "v31": "diverged",
+   "v31_failed": [
+    "no_nan",
+    "eta_stable",
+    "residual_converged"
+   ],
+   "v32": "diverged",
+   "v32_failed": [
+    "no_nan",
+    "eta_stable",
+    "residual_converged"
+   ],
+   "su2_floor": false,
+   "numbers": {
+    "rho_last": -5.478414,
+    "drop_from_base_ref": 0.1705,
+    "slope_per_100_iter": -0.00863,
+    "imbalance_mean": 0.00178,
+    "sign_ok": true,
+    "eta_range": 0.0014106,
+    "pr_range_rel": 0.0004156,
+    "m_in_range_rel": 0.000113,
+    "eta_last": 0.75693,
+    "pr_last": 3.1109,
+    "base_iters": 5274,
+    "iters_total": 9246,
+    "seconds_total": 7472.3,
+    "iter_cap_hit": false,
+    "field_bad_frac": null
+   }
+  }
+ ]
+}

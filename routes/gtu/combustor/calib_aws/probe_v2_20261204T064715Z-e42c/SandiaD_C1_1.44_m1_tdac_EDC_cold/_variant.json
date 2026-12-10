@@ -1,0 +1,68 @@
+{
+ "schema": "sandiaD_variant/1",
+ "case": "SandiaD_C1_1.44_m1_tdac_EDC_cold",
+ "state": "setup",
+ "mode": "v2",
+ "requested": {
+  "C1": 1.44,
+  "mesh": "m1",
+  "chem": "tdac",
+  "comb": "EDC",
+  "init": "cold",
+  "init_case": null,
+  "cold_iters": 20,
+  "hot_iters": 4,
+  "write_interval": 2,
+  "keep_writes": 3,
+  "np": 8
+ },
+ "times": {
+  "start": 0,
+  "chemistry_from": 20,
+  "end": 24
+ },
+ "readback": {
+  "C1": 1.44,
+  "combustionModel": "EDC",
+  "combustion_coeffs": "v2005",
+  "tabulation_tolerance": 0.003,
+  "initialSet": [
+   "CO",
+   "CH4",
+   "HO2"
+  ],
+  "scaleFactor_N_species": null
+ },
+ "mesh": {
+  "cells_expected": 5170,
+  "cells_blockMeshDict": 5170,
+  "cells_checkMesh": 5170
+ },
+ "init_fields": {
+  "how": "0.orig + setFields (учебник)",
+  "fdab_T_sha256": null,
+  "fdab_case": null,
+  "source_case": null,
+  "source_time": null,
+  "source_T_sha256": null
+ },
+ "template": "template:routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6",
+ "openfoam": "v2512",
+ "host_nproc": 64,
+ "script": "routes/gtu/combustor/cfd/calib_sandiaD.sh",
+ "run": {
+  "kept_times": [
+   22.0,
+   24.0
+  ],
+  "C1_printed_in_log": 1.44,
+  "last_time": 24.0,
+  "end_time_requested": 24.0,
+  "stop_at_requested": 1796368783,
+  "stopped_at": null,
+  "stopped_early": false,
+  "hot_phase_run": true,
+  "sample": "pending",
+  "sample_xy_files": 0
+ }
+}

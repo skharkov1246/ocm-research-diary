@@ -1,0 +1,5 @@
+condition,path,direct_capacity_kg_s,measured_flow_kg_s,measured_loss_kpa,allowed_loss_kpa,reference_density_kg_m3,candidate_density_kg_m3,effective_area_m2,allowed_velocity_m_s
+clean,inlet,,,,,,,,
+clean,exhaust,,,,,,,,
+service_limit,inlet,,,,,,,,
+service_limit,exhaust,,,,,,,,

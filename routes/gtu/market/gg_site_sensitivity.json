@@ -1,0 +1,154 @@
+{
+  "candidate": "GG1-012659d80533",
+  "status": "условный: не проходит L1 v3.5 (gg_l1v35_check.json)",
+  "basis": {
+    "pressure_bar_abs": 11.31325,
+    "pinch_k": 15,
+    "feed_c": 105,
+    "boiler_eff": 0.9,
+    "hours": 6000,
+    "gas_USD_GJ": 6,
+    "power_MW": 5.67
+  },
+  "estimate": "оценка: вся дополнительная теплота топлива уходит в выхлоп при той же мощности; котёл без дожига",
+  "gs_steam_capacity_t_h": 12.9455,
+  "models": {
+    "calibrated_design": {
+      "rows": [
+        {
+          "d_eff_pp": -1,
+          "eff_el_pct": 34.487,
+          "exhaust_C": 370.18,
+          "steam_capacity_t_h": 7.3224,
+          "saving_USD_y": {
+            "0": 202370,
+            "8": 138890,
+            "12": -235822
+          }
+        },
+        {
+          "d_eff_pp": 0,
+          "eff_el_pct": 35.487,
+          "exhaust_C": 352.09,
+          "steam_capacity_t_h": 6.5215,
+          "saving_USD_y": {
+            "0": 262412,
+            "8": 123907,
+            "12": -250804
+          }
+        },
+        {
+          "d_eff_pp": 1,
+          "eff_el_pct": 36.487,
+          "exhaust_C": 334.88,
+          "steam_capacity_t_h": 5.7645,
+          "saving_USD_y": {
+            "0": 319162,
+            "8": 109746,
+            "12": -264966
+          }
+        }
+      ],
+      "per_pp_USD_y": {
+        "0": {
+          "minus_1": -60042,
+          "plus_1": 56750
+        },
+        "8": {
+          "minus_1": 14983,
+          "plus_1": -14161
+        },
+        "12": {
+          "minus_1": 14982,
+          "plus_1": -14162
+        }
+      },
+      "parity_demand_t_h": 9.3227
+    },
+    "raw_fixed_power": {
+      "rows": [
+        {
+          "d_eff_pp": -1,
+          "eff_el_pct": 34.811,
+          "exhaust_C": 366.42,
+          "steam_capacity_t_h": 7.1179,
+          "saving_USD_y": {
+            "0": 222144,
+            "8": 139506,
+            "12": -235206
+          }
+        },
+        {
+          "d_eff_pp": 0,
+          "eff_el_pct": 35.811,
+          "exhaust_C": 348.54,
+          "steam_capacity_t_h": 6.3316,
+          "saving_USD_y": {
+            "0": 281091,
+            "8": 124796,
+            "12": -249916
+          }
+        },
+        {
+          "d_eff_pp": 1,
+          "eff_el_pct": 36.811,
+          "exhaust_C": 331.53,
+          "steam_capacity_t_h": 5.588,
+          "saving_USD_y": {
+            "0": 336836,
+            "8": 110886,
+            "12": -263826
+          }
+        }
+      ],
+      "per_pp_USD_y": {
+        "0": {
+          "minus_1": -58947,
+          "plus_1": 55745
+        },
+        "8": {
+          "minus_1": 14710,
+          "plus_1": -13910
+        },
+        "12": {
+          "minus_1": 14710,
+          "plus_1": -13910
+        }
+      },
+      "parity_demand_t_h": 9.3322
+    }
+  },
+  "archive_a63a": {
+    "counts": {
+      "pinch10_demand8": {
+        "designs": 82,
+        "saving": 69
+      },
+      "pinch10_demand12": {
+        "designs": 82,
+        "saving": 6
+      },
+      "pinch15_demand8": {
+        "designs": 82,
+        "saving": 69
+      },
+      "pinch15_demand12": {
+        "designs": 82,
+        "saving": 0
+      },
+      "pinch25_demand8": {
+        "designs": 82,
+        "saving": 69
+      },
+      "pinch25_demand12": {
+        "designs": 82,
+        "saving": 0
+      }
+    },
+    "parity_demand_t_h_at_pinch15": {
+      "n": 82,
+      "min": 5.788088,
+      "max": 11.862238
+    }
+  }
+}

@@ -1,0 +1,3566 @@
+{
+ "title": "Семейство «сети охлаждения» (evo/flow): мини-прогон (локально)",
+ "date": "2026-12-04",
+ "config_hash": "fc5d89313b2b9d69",
+ "code_hash": "b0dbaa2a22f163ef",
+ "n_islands": 2,
+ "evals_per_island": 280,
+ "workers": 2,
+ "cases": {
+  "ngv_1000": {
+   "case": "ngv",
+   "T41_C": 1000.0,
+   "title": "сторона лопатки СА 1-й ступени (развёртка 48 × 28,2 мм)",
+   "kind": "ngv",
+   "merge_report": {
+    "expected": 2,
+    "present": 2,
+    "missing": [],
+    "duplicates": [],
+    "foreign": [],
+    "config_mismatch": [],
+    "complete": true,
+    "evals": 560,
+    "per_island": {
+     "0": {
+      "filled": 83,
+      "best": -1.09096
+     },
+     "1": {
+      "filled": 83,
+      "best": -1.57713
+     }
+    },
+    "merged_filled": 115,
+    "merged_coverage": 0.127778,
+    "status": "полное"
+   },
+   "cells_total": 900,
+   "cells_filled": 115,
+   "cells_feasible": 6,
+   "by_route": {
+    "cast": {
+     "feasible_cells": 4,
+     "best_x": 1.09096,
+     "best_arch": "parallel"
+    },
+    "print": {
+     "feasible_cells": 2,
+     "best_x": 2.37284,
+     "best_arch": "parallel"
+    },
+    "print_afm": {
+     "feasible_cells": 0,
+     "best_x": null,
+     "best_arch": null
+    }
+   },
+   "by_arch": {
+    "parallel": {
+     "feasible_cells": 6,
+     "best_x": 1.09096
+    },
+    "dichotomous": {
+     "feasible_cells": 0,
+     "best_x": null
+    },
+    "fishbone": {
+     "feasible_cells": 0,
+     "best_x": null
+    },
+    "htree": {
+     "feasible_cells": 0,
+     "best_x": null
+    },
+    "reticulate": {
+     "feasible_cells": 0,
+     "best_x": null
+    }
+   },
+   "violations_in_archive": {
+    "d_min": 42,
+    "wall": 65,
+    "outside": 83,
+    "T": 93,
+    "mach": 40,
+    "cast_depth": 6,
+    "d_max": 25,
+    "curv": 6,
+    "bfm": 8,
+    "cast_loops": 7
+   },
+   "T_lim_cast_C": [
+    897.236,
+    897.236
+   ],
+   "T_lim_print_C": [
+    797.236,
+    797.236
+   ],
+   "p_hi_kPa": 1340.53,
+   "p_te_kPa": 855.977,
+   "Tc0_C": 410.37,
+   "n_walls": 106,
+   "sources": {
+    "hot": "vascular.ngv_case (тот же закон h_g, T_g, p): ступень 1, T01 = 1000.0 °C, c2 = 550.2 м/с, неравномерность 0.20 (оценка)",
+    "sigma": "90 МПа (≈ 89,6 — наименьшее в данных кривой) — неподвижная стенка (оценка сверху)",
+    "N": "N = π·Dm/(0,8·0,040) — vascular (оценка)",
+    "le": "зона кромки x < πD/4: цилиндр Frössling ×1.30 (турбулентность потока — гипотеза)"
+   },
+   "gallery": "routes/gtu/evo/flow/gallery_ngv_1000.png",
+   "elites": [
+    {
+     "uid": "ngv_1000:00000:000000001",
+     "cell": [
+      0,
+      0,
+      5,
+      1
+     ],
+     "fitness": -1.09096,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 1.09096,
+     "T_max_C": 897.154,
+     "T_mean_C": 858.974,
+     "T_spread": 90.9762,
+     "T_lim_min_C": 897.236,
+     "dp_kPa": 47.4769,
+     "bfm": 0.0554652,
+     "Mach_max": 0.210612,
+     "n_outlets": 10,
+     "d_min_mm": 1.19839,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25100.4,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 2,
+      "n_par": 10,
+      "depth": 1,
+      "gamma": 1.0,
+      "asym": 0.5,
+      "k_murray": 3.0,
+      "v_eq": 0.0004,
+      "tilt_deg": 0.0,
+      "wig_amp": 0.0,
+      "wig_lam": 0.15,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.0,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0,
+      "seed": 161899423
+     },
+     "g": [
+      0.1,
+      0.25,
+      0.0,
+      0.5,
+      0.0,
+      1.0,
+      1.0,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.166667,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "uid": "ngv_1000:00000:000000167",
+     "cell": [
+      0,
+      1,
+      7,
+      3
+     ],
+     "fitness": -2.37284,
+     "arch": "parallel",
+     "route": "print",
+     "alloy": "Haynes 282, печать LPBF",
+     "x": 2.37284,
+     "T_max_C": 797.23,
+     "T_mean_C": 726.212,
+     "T_spread": 159.844,
+     "T_lim_min_C": 797.236,
+     "dp_kPa": 177.336,
+     "bfm": 0.207174,
+     "Mach_max": 0.332372,
+     "n_outlets": 11,
+     "d_min_mm": 1.13779,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25007.9,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 2,
+      "n_par": 11,
+      "depth": 1,
+      "gamma": 0.979616,
+      "asym": 0.5,
+      "k_murray": 3.0,
+      "v_eq": 0.000396655,
+      "tilt_deg": 0.719124,
+      "wig_amp": 0.0,
+      "wig_lam": 0.15,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.0,
+      "route": "print",
+      "organic": 0.0,
+      "x_feed": 0.0,
+      "seed": 673672718
+     },
+     "g": [
+      0.0868583,
+      0.290038,
+      0.0,
+      0.485144,
+      0.0,
+      1.0,
+      0.990162,
+      0.508989,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.521628,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "uid": "ngv_1000:00001:000000108",
+     "cell": [
+      0,
+      0,
+      6,
+      3
+     ],
+     "fitness": -1.57713,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 1.57713,
+     "T_max_C": 897.104,
+     "T_mean_C": 814.991,
+     "T_spread": 171.572,
+     "T_lim_min_C": 897.236,
+     "dp_kPa": 86.5741,
+     "bfm": 0.101141,
+     "Mach_max": 0.270889,
+     "n_outlets": 12,
+     "d_min_mm": 1.09284,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25161.3,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 3,
+      "n_par": 12,
+      "depth": 1,
+      "gamma": 1.02222,
+      "asym": 0.5,
+      "k_murray": 3.0,
+      "v_eq": 0.0004,
+      "tilt_deg": -3.69948,
+      "wig_amp": 0.0,
+      "wig_lam": 0.165674,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.0,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0,
+      "seed": 318293344
+     },
+     "g": [
+      0.0,
+      0.342691,
+      0.135881,
+      0.515851,
+      0.0,
+      1.0,
+      1.0,
+      0.453757,
+      0.0,
+      0.0184395,
+      0.0,
+      0.0,
+      0.0,
+      0.0320846,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "uid": "ngv_1000:00001:000000249",
+     "cell": [
+      0,
+      0,
+      7,
+      4
+     ],
+     "fitness": -2.16548,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 2.16548,
+     "T_max_C": 897.138,
+     "T_mean_C": 779.132,
+     "T_spread": 206.849,
+     "T_lim_min_C": 897.236,
+     "dp_kPa": 149.898,
+     "bfm": 0.175119,
+     "Mach_max": 0.345633,
+     "n_outlets": 14,
+     "d_min_mm": 1.04021,
+     "wall_min_mm": 0.838243,
+     "life_min_h": 25119.2,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 3,
+      "n_par": 14,
+      "depth": 1,
+      "gamma": 0.845173,
+      "asym": 0.5,
+      "k_murray": 2.9751,
+      "v_eq": 0.0004,
+      "tilt_deg": -2.39342,
+      "wig_amp": 0.0,
+      "wig_lam": 0.15,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.00169125,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0527772,
+      "seed": 2565833961
+     },
+     "g": [
+      0.0,
+      0.425615,
+      0.0503188,
+      0.378659,
+      0.0,
+      0.975099,
+      1.0,
+      0.470082,
+      0.0,
+      0.0,
+      0.0,
+      0.0771157,
+      0.00169125,
+      0.0337431,
+      0.0,
+      0.117283
+     ]
+    },
+    {
+     "uid": "ngv_1000:00001:000000270",
+     "cell": [
+      0,
+      0,
+      8,
+      4
+     ],
+     "fitness": -3.03036,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 3.03036,
+     "T_max_C": 897.081,
+     "T_mean_C": 749.128,
+     "T_spread": 236.401,
+     "T_lim_min_C": 897.236,
+     "dp_kPa": 268.738,
+     "bfm": 0.313954,
+     "Mach_max": 0.45002,
+     "n_outlets": 13,
+     "d_min_mm": 1.08394,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25189.8,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 3,
+      "n_par": 13,
+      "depth": 1,
+      "gamma": 0.846847,
+      "asym": 0.5,
+      "k_murray": 2.98223,
+      "v_eq": 0.000398198,
+      "tilt_deg": 1.31901,
+      "wig_amp": 0.0241555,
+      "wig_lam": 0.15,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.0,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0643728,
+      "seed": 258111877
+     },
+     "g": [
+      0.0211829,
+      0.374891,
+      0.0816374,
+      0.380087,
+      0.0,
+      0.982232,
+      0.994699,
+      0.516488,
+      0.0690156,
+      0.0,
+      0.0,
+      0.0684882,
+      0.0,
+      0.0273861,
+      0.0,
+      0.143051
+     ]
+    },
+    {
+     "uid": "ngv_1000:00000:000000150",
+     "cell": [
+      0,
+      1,
+      8,
+      4
+     ],
+     "fitness": -3.45465,
+     "arch": "parallel",
+     "route": "print",
+     "alloy": "Haynes 282, печать LPBF",
+     "x": 3.45465,
+     "T_max_C": 797.182,
+     "T_mean_C": 691.582,
+     "T_spread": 207.803,
+     "T_lim_min_C": 797.236,
+     "dp_kPa": 310.546,
+     "bfm": 0.362797,
+     "Mach_max": 0.421197,
+     "n_outlets": 10,
+     "d_min_mm": 1.19305,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25066.1,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 2,
+      "n_par": 10,
+      "depth": 1,
+      "gamma": 1.02811,
+      "asym": 0.5,
+      "k_murray": 3.0,
+      "v_eq": 0.000396735,
+      "tilt_deg": -2.21037,
+      "wig_amp": 0.0,
+      "wig_lam": 0.15,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.0,
+      "route": "print",
+      "organic": 0.0,
+      "x_feed": 0.0,
+      "seed": 367633570
+     },
+     "g": [
+      0.105946,
+      0.25,
+      0.0,
+      0.519999,
+      0.0,
+      1.0,
+      0.990398,
+      0.47237,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.588455,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "elites_are_near_feasible": false,
+   "verify_full_grid": {
+    "grid": [
+     120,
+     70
+    ],
+    "summary": {
+     "n": 6,
+     "feasible_red": 6,
+     "still_feasible_full": 6,
+     "lost_on_full": [],
+     "n_lost_on_full": 0,
+     "gained_on_full": 0,
+     "dT_max_mean": 0.131833,
+     "dx_rel_mean": -0.0121748,
+     "dx_rel_min": -0.0750701,
+     "dx_rel_max": 0.0234515,
+     "n_red_lower_2pct": 1
+    },
+    "rows": [
+     {
+      "uid": "ngv_1000:00000:000000001",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 1.09096,
+      "x_full": 1.11048,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 897.154,
+      "T_max_full_C": 897.124,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.017578
+     },
+     {
+      "uid": "ngv_1000:00000:000000167",
+      "arch": "parallel",
+      "route": "print",
+      "x_red": 2.37284,
+      "x_full": 2.37882,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 797.23,
+      "T_max_full_C": 796.51,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.00251385
+     },
+     {
+      "uid": "ngv_1000:00001:000000108",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 1.57713,
+      "x_full": 1.57114,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 897.104,
+      "T_max_full_C": 897.101,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": 0.00381252
+     },
+     {
+      "uid": "ngv_1000:00001:000000249",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 2.16548,
+      "x_full": 2.11586,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 897.138,
+      "T_max_full_C": 897.113,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": 0.0234515
+     },
+     {
+      "uid": "ngv_1000:00001:000000270",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 3.03036,
+      "x_full": 3.04605,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 897.081,
+      "T_max_full_C": 897.083,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.00515093
+     },
+     {
+      "uid": "ngv_1000:00000:000000150",
+      "arch": "parallel",
+      "route": "print",
+      "x_red": 3.45465,
+      "x_full": 3.73504,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 797.182,
+      "T_max_full_C": 797.167,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.0750701
+     }
+    ],
+    "cpu_s": 6.45269
+   },
+   "timing": {
+    "cpu_s_per_eval": 0.412054,
+    "wall_s": 231.9,
+    "cpu_s_total": 230.75
+   }
+  },
+  "blade1_1000": {
+   "case": "blade1",
+   "T41_C": 1000.0,
+   "title": "сторона рабочей лопатки 1-й ступени (развёртка 52 × 33,9 мм)",
+   "kind": "rotor",
+   "merge_report": {
+    "expected": 2,
+    "present": 2,
+    "missing": [],
+    "duplicates": [],
+    "foreign": [],
+    "config_mismatch": [],
+    "complete": true,
+    "evals": 560,
+    "per_island": {
+     "0": {
+      "filled": 93,
+      "best": -1.32506
+     },
+     "1": {
+      "filled": 98,
+      "best": -1.04851
+     }
+    },
+    "merged_filled": 134,
+    "merged_coverage": 0.148889,
+    "status": "полное"
+   },
+   "cells_total": 900,
+   "cells_filled": 134,
+   "cells_feasible": 6,
+   "by_route": {
+    "cast": {
+     "feasible_cells": 5,
+     "best_x": 1.04851,
+     "best_arch": "parallel"
+    },
+    "print": {
+     "feasible_cells": 1,
+     "best_x": 2.11459,
+     "best_arch": "parallel"
+    },
+    "print_afm": {
+     "feasible_cells": 0,
+     "best_x": null,
+     "best_arch": null
+    }
+   },
+   "by_arch": {
+    "parallel": {
+     "feasible_cells": 6,
+     "best_x": 1.04851
+    },
+    "dichotomous": {
+     "feasible_cells": 0,
+     "best_x": null
+    },
+    "fishbone": {
+     "feasible_cells": 0,
+     "best_x": null
+    },
+    "htree": {
+     "feasible_cells": 0,
+     "best_x": null
+    },
+    "reticulate": {
+     "feasible_cells": 0,
+     "best_x": null
+    }
+   },
+   "violations_in_archive": {
+    "d_min": 52,
+    "outside": 85,
+    "T": 111,
+    "mach": 88,
+    "wall": 67,
+    "d_max": 27,
+    "cast_depth": 13,
+    "curv": 11,
+    "cast_loops": 9
+   },
+   "T_lim_cast_C": [
+    825.905,
+    897.236
+   ],
+   "T_lim_print_C": [
+    725.905,
+    797.236
+   ],
+   "p_hi_kPa": 1291.56,
+   "p_te_kPa": 607.029,
+   "Tc0_C": 492.864,
+   "n_walls": 120,
+   "sources": {
+    "hot": "относительная система: T0rel = 897.7 °C (frame3 T_rel_rotor + ΔT41), w2 = 227.9 м/с, w3 = 467.7 м/с (M_w3 0.730), давление газа у выпусков 856 кПа (у кромки, w2) … 607 кПа (выходная кромка, p3 по ER ступени), h_g — как vascular (пластина + цилиндр кромки Ø 4.3 мм ×1.30 на турбулентность — гипотеза), неравномерность 0.10 (оценка)",
+    "coolant": "подвод через диск без предзакрутки: T_c = T3 + ω²r²/(2cp) (ротальпия), у середины высоты 492.9 °C; давление у корня (1 − 0.10)·p3 (оценка), накачка в лопатке — в расчёте",
+    "sigma": "центробежное (сужение 0.60; формула даёт в корне 139.0 МПа, приведено к 140.9 по blade_eval) + изгиб газом 20.5 МПа в корне ∝ (1 − s)²/(c/c0)³ (оценка); ×1.00; не ниже 90 МПа. Быстрая оценка, CalculiX не проверено; галтель, полка и теплообмен с полкой не учтены, край у корня теплоизолирован"
+   },
+   "gallery": "routes/gtu/evo/flow/gallery_blade1_1000.png",
+   "elites": [
+    {
+     "uid": "blade1_1000:00001:000000191",
+     "cell": [
+      0,
+      0,
+      5,
+      2
+     ],
+     "fitness": -1.04851,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 1.04851,
+     "T_max_C": 891.719,
+     "T_mean_C": 827.363,
+     "T_spread": 135.656,
+     "T_lim_min_C": 825.905,
+     "dp_kPa": 56.0858,
+     "bfm": 0.0567218,
+     "Mach_max": 0.20661,
+     "n_outlets": 8,
+     "d_min_mm": 1.49469,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25100.2,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 2,
+      "n_par": 8,
+      "depth": 1,
+      "gamma": 1.96001,
+      "asym": 0.516659,
+      "k_murray": 2.89721,
+      "v_eq": 0.0004,
+      "tilt_deg": 4.48926,
+      "wig_amp": 0.0,
+      "wig_lam": 0.304005,
+      "lat_ang": 25.6999,
+      "loops": 0.0,
+      "throttle": 0.0959191,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0363323,
+      "seed": 1363155752
+     },
+     "g": [
+      0.00925664,
+      0.153391,
+      0.0,
+      0.98543,
+      0.0555308,
+      0.897209,
+      1.0,
+      0.556116,
+      0.0,
+      0.181182,
+      0.0139976,
+      0.259477,
+      0.0959191,
+      0.216728,
+      0.0,
+      0.0807385
+     ]
+    },
+    {
+     "uid": "blade1_1000:00000:000000151",
+     "cell": [
+      0,
+      1,
+      7,
+      2
+     ],
+     "fitness": -2.11459,
+     "arch": "parallel",
+     "route": "print",
+     "alloy": "Haynes 282, печать LPBF",
+     "x": 2.11459,
+     "T_max_C": 769.351,
+     "T_mean_C": 703.825,
+     "T_spread": 140.688,
+     "T_lim_min_C": 725.905,
+     "dp_kPa": 527.294,
+     "bfm": 0.782432,
+     "Mach_max": 0.446083,
+     "n_outlets": 16,
+     "d_min_mm": 0.711029,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25212.6,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 4,
+      "n_par": 16,
+      "depth": 1,
+      "gamma": 1.0,
+      "asym": 0.5,
+      "k_murray": 2.99096,
+      "v_eq": 0.000187302,
+      "tilt_deg": 0.0,
+      "wig_amp": 0.0323283,
+      "wig_lam": 0.255937,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.0282482,
+      "route": "print",
+      "organic": 0.0,
+      "x_feed": 0.0,
+      "seed": 1605751383
+     },
+     "g": [
+      0.1,
+      0.5,
+      0.0,
+      0.5,
+      0.0,
+      0.990956,
+      0.374417,
+      0.5,
+      0.0923666,
+      0.124632,
+      0.0,
+      0.000185895,
+      0.0282482,
+      0.489566,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "uid": "blade1_1000:00001:000000120",
+     "cell": [
+      0,
+      0,
+      5,
+      1
+     ],
+     "fitness": -1.30111,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 1.30111,
+     "T_max_C": 859.022,
+     "T_mean_C": 814.643,
+     "T_spread": 96.3693,
+     "T_lim_min_C": 825.905,
+     "dp_kPa": 58.8011,
+     "bfm": 0.05025,
+     "Mach_max": 0.246828,
+     "n_outlets": 7,
+     "d_min_mm": 1.50871,
+     "wall_min_mm": 99.0,
+     "life_min_h": 29810.2,
+     "status": "margin",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 1,
+      "n_par": 7,
+      "depth": 1,
+      "gamma": 0.937623,
+      "asym": 0.518409,
+      "k_murray": 2.86695,
+      "v_eq": 0.000368978,
+      "tilt_deg": -1.1278,
+      "wig_amp": 0.0016239,
+      "wig_lam": 0.15,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.0,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0,
+      "seed": 2081678762
+     },
+     "g": [
+      0.0,
+      0.109169,
+      0.0675893,
+      0.45354,
+      0.0613632,
+      0.866953,
+      0.908758,
+      0.485902,
+      0.00463972,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0479049,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "uid": "blade1_1000:00001:000000270",
+     "cell": [
+      0,
+      0,
+      5,
+      3
+     ],
+     "fitness": -1.40105,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 1.40105,
+     "T_max_C": 893.568,
+     "T_mean_C": 809.128,
+     "T_spread": 168.072,
+     "T_lim_min_C": 825.905,
+     "dp_kPa": 89.9948,
+     "bfm": 0.111805,
+     "Mach_max": 0.286083,
+     "n_outlets": 9,
+     "d_min_mm": 1.42745,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25325.6,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 2,
+      "n_par": 9,
+      "depth": 1,
+      "gamma": 2.0,
+      "asym": 0.513412,
+      "k_murray": 2.79656,
+      "v_eq": 0.0004,
+      "tilt_deg": 5.26034,
+      "wig_amp": 0.0,
+      "wig_lam": 0.369929,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.136939,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0618875,
+      "seed": 3825428144
+     },
+     "g": [
+      0.0576269,
+      0.205192,
+      0.0448175,
+      1.0,
+      0.0447064,
+      0.79656,
+      1.0,
+      0.565754,
+      0.0,
+      0.25874,
+      0.0,
+      0.274293,
+      0.136939,
+      0.307265,
+      0.0,
+      0.137528
+     ]
+    },
+    {
+     "uid": "blade1_1000:00000:000000231",
+     "cell": [
+      0,
+      0,
+      6,
+      3
+     ],
+     "fitness": -1.50681,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 1.50681,
+     "T_max_C": 882.264,
+     "T_mean_C": 800.618,
+     "T_spread": 150.816,
+     "T_lim_min_C": 825.905,
+     "dp_kPa": 66.6785,
+     "bfm": 0.0654429,
+     "Mach_max": 0.263054,
+     "n_outlets": 10,
+     "d_min_mm": 1.35177,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25267.8,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 2,
+      "n_par": 10,
+      "depth": 1,
+      "gamma": 0.951074,
+      "asym": 0.559341,
+      "k_murray": 3.0,
+      "v_eq": 0.0004,
+      "tilt_deg": 1.88249,
+      "wig_amp": 0.0,
+      "wig_lam": 0.213595,
+      "lat_ang": 26.0525,
+      "loops": 0.0,
+      "throttle": 0.0169206,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0550414,
+      "seed": 549590145
+     },
+     "g": [
+      0.0503535,
+      0.267426,
+      0.0,
+      0.463815,
+      0.197805,
+      1.0,
+      1.0,
+      0.523531,
+      0.0,
+      0.0748178,
+      0.0210509,
+      0.0453736,
+      0.0169206,
+      0.138503,
+      0.0,
+      0.122314
+     ]
+    },
+    {
+     "uid": "blade1_1000:00001:000000170",
+     "cell": [
+      0,
+      0,
+      7,
+      2
+     ],
+     "fitness": -2.08945,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 2.08945,
+     "T_max_C": 843.535,
+     "T_mean_C": 774.729,
+     "T_spread": 130.7,
+     "T_lim_min_C": 825.905,
+     "dp_kPa": 130.799,
+     "bfm": 0.16172,
+     "Mach_max": 0.369957,
+     "n_outlets": 9,
+     "d_min_mm": 1.29067,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25268.4,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 2,
+      "n_par": 9,
+      "depth": 1,
+      "gamma": 1.03975,
+      "asym": 0.5,
+      "k_murray": 3.0,
+      "v_eq": 0.000336498,
+      "tilt_deg": -2.97657,
+      "wig_amp": 0.0,
+      "wig_lam": 0.15,
+      "lat_ang": 25.0,
+      "loops": 0.0,
+      "throttle": 0.0,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.031905,
+      "seed": 3260109451
+     },
+     "g": [
+      0.0685115,
+      0.220672,
+      0.0662396,
+      0.52812,
+      0.0,
+      1.0,
+      0.813231,
+      0.462793,
+      0.0,
+      0.0,
+      0.0,
+      0.0516704,
+      0.0,
+      0.0230273,
+      0.0,
+      0.0709
+     ]
+    }
+   ],
+   "elites_are_near_feasible": false,
+   "verify_full_grid": {
+    "grid": [
+     160,
+     104
+    ],
+    "summary": {
+     "n": 6,
+     "feasible_red": 6,
+     "still_feasible_full": 6,
+     "lost_on_full": [],
+     "n_lost_on_full": 0,
+     "gained_on_full": 0,
+     "dT_max_mean": 1.86967,
+     "dx_rel_mean": -0.0210449,
+     "dx_rel_min": -0.0433581,
+     "dx_rel_max": -0.00495568,
+     "n_red_lower_2pct": 3
+    },
+    "rows": [
+     {
+      "uid": "blade1_1000:00001:000000191",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 1.04851,
+      "x_full": 1.05679,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 891.719,
+      "T_max_full_C": 891.425,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.00783505
+     },
+     {
+      "uid": "blade1_1000:00000:000000151",
+      "arch": "parallel",
+      "route": "print",
+      "x_red": 2.11459,
+      "x_full": 2.21043,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 769.351,
+      "T_max_full_C": 760.981,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.0433581
+     },
+     {
+      "uid": "blade1_1000:00001:000000120",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 1.30111,
+      "x_full": 1.30759,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 859.022,
+      "T_max_full_C": 857.603,
+      "status_full": "margin",
+      "viol_full": {},
+      "dx_rel": -0.00495568
+     },
+     {
+      "uid": "blade1_1000:00001:000000270",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 1.40105,
+      "x_full": 1.43778,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 893.568,
+      "T_max_full_C": 892.82,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.0255463
+     },
+     {
+      "uid": "blade1_1000:00000:000000231",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 1.50681,
+      "x_full": 1.53129,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 882.264,
+      "T_max_full_C": 882.217,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.0159865
+     },
+     {
+      "uid": "blade1_1000:00001:000000170",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 2.08945,
+      "x_full": 2.15094,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 843.535,
+      "T_max_full_C": 843.195,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.0285875
+     }
+    ],
+    "cpu_s": 11.563
+   },
+   "timing": {
+    "cpu_s_per_eval": 0.457375,
+    "wall_s": 251.6,
+    "cpu_s_total": 256.13
+   }
+  },
+  "liner_1000": {
+   "case": "liner",
+   "T41_C": 1000.0,
+   "title": "участок жаровой трубы у первичной зоны (развёртка 100 × 60 мм)",
+   "kind": "liner",
+   "merge_report": {
+    "expected": 2,
+    "present": 2,
+    "missing": [],
+    "duplicates": [],
+    "foreign": [],
+    "config_mismatch": [],
+    "complete": true,
+    "evals": 560,
+    "per_island": {
+     "0": {
+      "filled": 85,
+      "best": -1.2286
+     },
+     "1": {
+      "filled": 93,
+      "best": -0.983086
+     }
+    },
+    "merged_filled": 122,
+    "merged_coverage": 0.135556,
+    "status": "полное"
+   },
+   "cells_total": 900,
+   "cells_filled": 122,
+   "cells_feasible": 2,
+   "by_route": {
+    "cast": {
+     "feasible_cells": 2,
+     "best_x": 0.983086,
+     "best_arch": "parallel"
+    },
+    "print": {
+     "feasible_cells": 0,
+     "best_x": null,
+     "best_arch": null
+    },
+    "print_afm": {
+     "feasible_cells": 0,
+     "best_x": null,
+     "best_arch": null
+    }
+   },
+   "by_arch": {
+    "parallel": {
+     "feasible_cells": 2,
+     "best_x": 0.983086
+    },
+    "dichotomous": {
+     "feasible_cells": 0,
+     "best_x": null
+    },
+    "fishbone": {
+     "feasible_cells": 0,
+     "best_x": null
+    },
+    "htree": {
+     "feasible_cells": 0,
+     "best_x": null
+    },
+    "reticulate": {
+     "feasible_cells": 0,
+     "best_x": null
+    }
+   },
+   "violations_in_archive": {
+    "d_min": 21,
+    "outside": 94,
+    "T": 115,
+    "d_max": 23,
+    "wall": 67,
+    "curv": 10,
+    "cast_depth": 10,
+    "cast_loops": 4
+   },
+   "T_lim_cast_C": [
+    897.236,
+    897.236
+   ],
+   "T_lim_print_C": [
+    797.236,
+    797.236
+   ],
+   "p_hi_kPa": 1354.21,
+   "p_te_kPa": 1313.17,
+   "Tc0_C": 410.37,
+   "n_walls": null,
+   "sources": {
+    "hot": "vascular.liner_case (оценка: газ 1900 K, T41 + 150 K, 400 Вт/(м²·К), ε 0,20)",
+    "sigma": "90 МПа (≈ 89,6 — наименьшее в данных кривой) — неподвижная стенка (оценка сверху)"
+   },
+   "gallery": "routes/gtu/evo/flow/gallery_liner_1000.png",
+   "elites": [
+    {
+     "uid": "liner_1000:00001:000000111",
+     "cell": [
+      0,
+      0,
+      6,
+      2
+     ],
+     "fitness": -0.983086,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 0.983086,
+     "T_max_C": 896.987,
+     "T_mean_C": 847.783,
+     "T_spread": 119.076,
+     "T_lim_min_C": 897.236,
+     "dp_kPa": 21.0538,
+     "bfm": 0.0160328,
+     "Mach_max": 0.101864,
+     "n_outlets": 14,
+     "d_min_mm": 1.47485,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25305.0,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 3,
+      "n_par": 14,
+      "depth": 1,
+      "gamma": 0.998358,
+      "asym": 0.5,
+      "k_murray": 2.99402,
+      "v_eq": 0.0004,
+      "tilt_deg": 0.559945,
+      "wig_amp": 0.127848,
+      "wig_lam": 0.169008,
+      "lat_ang": 75.0,
+      "loops": 0.0,
+      "throttle": 0.00232778,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0,
+      "seed": 4260165589
+     },
+     "g": [
+      0.0780716,
+      0.407176,
+      0.0,
+      0.498815,
+      0.0,
+      0.994019,
+      1.0,
+      0.506999,
+      0.365279,
+      0.0223627,
+      1.0,
+      0.306508,
+      0.00232778,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "uid": "liner_1000:00000:000000148",
+     "cell": [
+      0,
+      0,
+      7,
+      2
+     ],
+     "fitness": -1.2286,
+     "arch": "parallel",
+     "route": "cast",
+     "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+     "x": 1.2286,
+     "T_max_C": 896.973,
+     "T_mean_C": 819.862,
+     "T_spread": 124.397,
+     "T_lim_min_C": 897.236,
+     "dp_kPa": 28.7526,
+     "bfm": 0.0218955,
+     "Mach_max": 0.122274,
+     "n_outlets": 12,
+     "d_min_mm": 1.61349,
+     "wall_min_mm": 99.0,
+     "life_min_h": 25322.3,
+     "status": "limit",
+     "feasible": true,
+     "viol": {},
+     "genes": {
+      "arch": "parallel",
+      "n_root": 3,
+      "n_par": 12,
+      "depth": 1,
+      "gamma": 1.00323,
+      "asym": 0.534711,
+      "k_murray": 3.0,
+      "v_eq": 0.0004,
+      "tilt_deg": 0.0817521,
+      "wig_amp": 0.00550518,
+      "wig_lam": 0.15,
+      "lat_ang": 26.6954,
+      "loops": 0.0,
+      "throttle": 0.035563,
+      "route": "cast",
+      "organic": 0.0,
+      "x_feed": 0.0218589,
+      "seed": 4270708230
+     },
+     "g": [
+      0.0822061,
+      0.330486,
+      0.0334824,
+      0.502325,
+      0.115702,
+      1.0,
+      1.0,
+      0.501022,
+      0.0157291,
+      0.0,
+      0.033908,
+      0.0064667,
+      0.035563,
+      0.159681,
+      0.0,
+      0.0485754
+     ]
+    }
+   ],
+   "elites_are_near_feasible": false,
+   "verify_full_grid": {
+    "grid": [
+     100,
+     60
+    ],
+    "summary": {
+     "n": 2,
+     "feasible_red": 2,
+     "still_feasible_full": 2,
+     "lost_on_full": [],
+     "n_lost_on_full": 0,
+     "gained_on_full": 0,
+     "dT_max_mean": 0.0335,
+     "dx_rel_mean": -0.00953845,
+     "dx_rel_min": -0.0291563,
+     "dx_rel_max": 0.0100794,
+     "n_red_lower_2pct": 1
+    },
+    "rows": [
+     {
+      "uid": "liner_1000:00001:000000111",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 0.983086,
+      "x_full": 1.01261,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 896.987,
+      "T_max_full_C": 896.936,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": -0.0291563
+     },
+     {
+      "uid": "liner_1000:00000:000000148",
+      "arch": "parallel",
+      "route": "cast",
+      "x_red": 1.2286,
+      "x_full": 1.21634,
+      "feasible_red": true,
+      "feasible_full": true,
+      "T_max_red_C": 896.973,
+      "T_max_full_C": 896.957,
+      "status_full": "limit",
+      "viol_full": {},
+      "dx_rel": 0.0100794
+     }
+    ],
+    "cpu_s": 2.30708
+   },
+   "timing": {
+    "cpu_s_per_eval": 0.448661,
+    "wall_s": 278.2,
+    "cpu_s_total": 251.25
+   }
+  }
+ },
+ "assumptions": {
+  "life_h": 25000.0,
+  "sigma_static_MPa": 90.0,
+  "bfm_min": {
+   "ngv": 0.05,
+   "rotor": 0.05,
+   "liner": 0.005
+  },
+  "mach_max": 0.5,
+  "route_materials": {
+   "cast": {
+    "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+    "dT_cap": 0.0,
+    "src": "длительная прочность — platform/fea/materials.json in713c.lmp (MatWeb, Nickel Institute публ. 337, 5 точек); K418 ≈ IN713C — навык casting-spec, funnel/make_model.MAT['K418']; k_w 22 Вт/(м·К) — vascular.A['ngv'] (оценка)"
+   },
+   "print": {
+    "alloy": "Haynes 282, печать LPBF",
+    "dT_cap": -100.0,
+    "src": "кривая IN-713C со сдвигом −100 K — funnel/make_model.MAT['Haynes282'] (оценка, не проверено); k_w — vascular (оценка)"
+   },
+   "print_afm": {
+    "alloy": "Haynes 282, печать LPBF + абразивная проливка каналов",
+    "dT_cap": -100.0,
+    "src": "как print; шероховатость после проливки — cool_geom.ROUTES (оценка)"
+   }
+  },
+  "route_geometry": {
+   "cast": {
+    "d_min_mm": 1.0,
+    "t_min_mm": 0.8,
+    "eps_um": 5.0,
+    "src": "стержни тоньше 1 мм и разветвлённые стержни хрупки — оценка"
+   },
+   "print": {
+    "d_min_mm": 0.5,
+    "t_min_mm": 0.4,
+    "eps_um": 30.0,
+    "src": "d_min 0,5 мм: поставщик очищал 0,4 мм, надёжно от 1 мм (print_review RULES depowder_ideal_min_mm, по выдержке поиска); t_min 0,4 мм ≈ наименьший элемент IN718 0,381 мм (min_feature_in718_mm); ε 30 мкм — print_review roughness_ngv (оценка)"
+   },
+   "print_afm": {
+    "d_min_mm": 0.5,
+    "t_min_mm": 0.4,
+    "eps_um": 10.0,
+    "src": "ε ≤ 15 мкм после проливки — vascular README п. 4 (оценка)"
+   }
+  }
+ },
+ "seconds": 761.7,
+ "note": "модель 04.12.2026, вечер (после ревью): предел по минимальной кривой (типовая ×2 по сроку), кромка — цилиндр ×1,3 на турбулентность (гипотеза), дозирующее отверстие ≥ 0,5 мм, запас против заброса 5 % у лопаток с плотностью из расчёта, без допуска по T. Числа элит — сокращённая сетка (x) и проверочная (verify_full_grid). Хэш кода: в начале прогона b0dbaa2a22f163ef, в файлах островов 658065d36af77ce3 — во время прогона правились части программы вне оценки; итоговый код отличается ещё калибровкой calib (вне оценки). Расчёт оценки тот же — проверено повтором острова blade1:1000 № 1 (reproducibility): отпечаток архива совпал",
+ "probe_T41_1200": {
+  "note": "1 остров × 48 оценок, модель вечера 04.12.2026: только время оценки и вид архива — не поиск",
+  "cases": {
+   "ngv2_1200": {
+    "case": "ngv2",
+    "T41_C": 1200.0,
+    "title": "сторона лопатки СА 2-й ступени (развёртка 48 × 51,8 мм)",
+    "kind": "ngv",
+    "merge_report": {
+     "expected": 1,
+     "present": 1,
+     "missing": [],
+     "duplicates": [],
+     "foreign": [],
+     "config_mismatch": [],
+     "complete": true,
+     "evals": 48,
+     "per_island": {
+      "0": {
+       "filled": 28,
+       "best": -1000.01
+      }
+     },
+     "merged_filled": 28,
+     "merged_coverage": 0.0311111,
+     "status": "полное"
+    },
+    "cells_total": 900,
+    "cells_filled": 28,
+    "cells_feasible": 0,
+    "by_route": {
+     "cast": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     },
+     "print": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     },
+     "print_afm": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     }
+    },
+    "by_arch": {
+     "parallel": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "dichotomous": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "fishbone": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "htree": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "reticulate": {
+      "feasible_cells": 0,
+      "best_x": null
+     }
+    },
+    "violations_in_archive": {
+     "d_min": 9,
+     "d_max": 7,
+     "outside": 18,
+     "T": 20,
+     "mach": 24,
+     "wall": 16,
+     "curv": 4,
+     "cast_depth": 2,
+     "cast_loops": 1
+    },
+    "T_lim_cast_C": [
+     897.236,
+     897.236
+    ],
+    "T_lim_print_C": [
+     797.236,
+     797.236
+    ],
+    "p_hi_kPa": 1340.53,
+    "p_te_kPa": 427.707,
+    "Tc0_C": 410.37,
+    "n_walls": 106,
+    "sources": {
+     "hot": "vascular.ngv_case (тот же закон h_g, T_g, p): ступень 2, T01 = 1024.9 °C, c2 = 550.2 м/с, неравномерность 0.10 (оценка)",
+     "sigma": "90 МПа (≈ 89,6 — наименьшее в данных кривой) — неподвижная стенка (оценка сверху)",
+     "N": "N = π·Dm/(0,8·0,040) — vascular (оценка)",
+     "le": "зона кромки x < πD/4: цилиндр Frössling ×1.30 (турбулентность потока — гипотеза)"
+    },
+    "gallery": "не сохраняется (проба)",
+    "elites": [
+     {
+      "uid": "ngv2_1200:00000:000000001",
+      "cell": [
+       0,
+       0,
+       6,
+       1
+      ],
+      "fitness": -1000.01,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 1.96368,
+      "T_max_C": 893.224,
+      "T_mean_C": 847.743,
+      "T_spread": 95.9171,
+      "T_lim_min_C": 897.236,
+      "dp_kPa": 46.2359,
+      "bfm": 0.108102,
+      "Mach_max": 0.307663,
+      "n_outlets": 10,
+      "d_min_mm": 1.6238,
+      "wall_min_mm": 99.0,
+      "life_min_h": 30401.6,
+      "status": "limit",
+      "feasible": false,
+      "viol": {
+       "d_max": 0.0148769
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 2,
+       "n_par": 10,
+       "depth": 1,
+       "gamma": 1.0,
+       "asym": 0.5,
+       "k_murray": 3.0,
+       "v_eq": 0.0004,
+       "tilt_deg": 0.0,
+       "wig_amp": 0.0,
+       "wig_lam": 0.15,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.0,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 161899423
+      },
+      "g": [
+       0.1,
+       0.25,
+       0.0,
+       0.5,
+       0.0,
+       1.0,
+       1.0,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.166667,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "uid": "ngv2_1200:00000:000000020",
+      "cell": [
+       0,
+       0,
+       7,
+       2
+      ],
+      "fitness": -1000.02,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 2.04032,
+      "T_max_C": 893.552,
+      "T_mean_C": 844.082,
+      "T_spread": 100.761,
+      "T_lim_min_C": 897.236,
+      "dp_kPa": 49.068,
+      "bfm": 0.114723,
+      "Mach_max": 0.316593,
+      "n_outlets": 10,
+      "d_min_mm": 1.62638,
+      "wall_min_mm": 99.0,
+      "life_min_h": 29918.9,
+      "status": "limit",
+      "feasible": false,
+      "viol": {
+       "d_max": 0.0164877
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 2,
+       "n_par": 10,
+       "depth": 1,
+       "gamma": 0.998174,
+       "asym": 0.50142,
+       "k_murray": 3.0,
+       "v_eq": 0.0004,
+       "tilt_deg": 0.098931,
+       "wig_amp": 0.00369202,
+       "wig_lam": 0.151575,
+       "lat_ang": 25.2169,
+       "loops": 0.0,
+       "throttle": 0.0122985,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.0031857,
+       "seed": 2321728139
+      },
+      "g": [
+       0.0984012,
+       0.23542,
+       0.00205709,
+       0.498682,
+       0.00473302,
+       1.0,
+       1.0,
+       0.501237,
+       0.0105486,
+       0.0018528,
+       0.00433717,
+       0.0057695,
+       0.0122985,
+       0.155854,
+       0.0,
+       0.00707934
+      ]
+     },
+     {
+      "uid": "ngv2_1200:00000:000000042",
+      "cell": [
+       0,
+       0,
+       8,
+       3
+      ],
+      "fitness": -1000.15,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 4.03407,
+      "T_max_C": 897.027,
+      "T_mean_C": 787.089,
+      "T_spread": 185.939,
+      "T_lim_min_C": 897.236,
+      "dp_kPa": 135.221,
+      "bfm": 0.316154,
+      "Mach_max": 0.508428,
+      "n_outlets": 8,
+      "d_min_mm": 1.81375,
+      "wall_min_mm": 99.0,
+      "life_min_h": 25255.5,
+      "status": "limit",
+      "feasible": false,
+      "viol": {
+       "d_max": 0.133594,
+       "mach": 0.0168552
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 2,
+       "n_par": 8,
+       "depth": 1,
+       "gamma": 0.983063,
+       "asym": 0.5,
+       "k_murray": 3.0,
+       "v_eq": 0.0004,
+       "tilt_deg": 3.52355,
+       "wig_amp": 0.0,
+       "wig_lam": 0.15,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.0,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 685047103
+      },
+      "g": [
+       0.0,
+       0.162514,
+       0.0,
+       0.487678,
+       0.0,
+       1.0,
+       1.0,
+       0.544044,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.136897,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "uid": "ngv2_1200:00000:000000000",
+      "cell": [
+       0,
+       1,
+       7,
+       4
+      ],
+      "fitness": -1000.22,
+      "arch": "parallel",
+      "route": "print",
+      "alloy": "Haynes 282, печать LPBF",
+      "x": 2.58089,
+      "T_max_C": 796.889,
+      "T_mean_C": 698.218,
+      "T_spread": 205.806,
+      "T_lim_min_C": 797.236,
+      "dp_kPa": 627.287,
+      "bfm": 1.46663,
+      "Mach_max": 0.609211,
+      "n_outlets": 16,
+      "d_min_mm": 0.811902,
+      "wall_min_mm": 99.0,
+      "life_min_h": 25425.4,
+      "status": "limit",
+      "feasible": false,
+      "viol": {
+       "mach": 0.218423
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 4,
+       "n_par": 16,
+       "depth": 1,
+       "gamma": 1.0,
+       "asym": 0.5,
+       "k_murray": 3.0,
+       "v_eq": 0.00016,
+       "tilt_deg": 0.0,
+       "wig_amp": 0.0,
+       "wig_lam": 0.15,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.0,
+       "route": "print",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 1728924244
+      },
+      "g": [
+       0.1,
+       0.5,
+       0.0,
+       0.5,
+       0.0,
+       1.0,
+       0.294118,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.5,
+       0.0,
+       0.0
+      ]
+     }
+    ],
+    "elites_are_near_feasible": true,
+    "verify_full_grid": {
+     "grid": [
+      120,
+      130
+     ],
+     "summary": {
+      "n": 4,
+      "feasible_red": 0,
+      "still_feasible_full": 0,
+      "lost_on_full": [],
+      "n_lost_on_full": 0,
+      "gained_on_full": 0,
+      "dT_max_mean": 0.06475,
+      "dx_rel_mean": null,
+      "dx_rel_min": null,
+      "dx_rel_max": null,
+      "n_red_lower_2pct": 0
+     },
+     "rows": [
+      {
+       "uid": "ngv2_1200:00000:000000001",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 1.96368,
+       "x_full": 1.95943,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 893.224,
+       "T_max_full_C": 893.166,
+       "status_full": "limit",
+       "viol_full": {
+        "d_max": 0.0148769
+       },
+       "dx_rel": 0.002169
+      },
+      {
+       "uid": "ngv2_1200:00000:000000020",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 2.04032,
+       "x_full": 2.00938,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 893.552,
+       "T_max_full_C": 893.376,
+       "status_full": "limit",
+       "viol_full": {
+        "d_max": 0.0164877
+       },
+       "dx_rel": 0.0153978
+      },
+      {
+       "uid": "ngv2_1200:00000:000000042",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 4.03407,
+       "x_full": 4.02211,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 897.027,
+       "T_max_full_C": 897.029,
+       "status_full": "limit",
+       "viol_full": {
+        "d_max": 0.133594,
+        "mach": 0.0144061
+       },
+       "dx_rel": 0.00297356
+      },
+      {
+       "uid": "ngv2_1200:00000:000000000",
+       "arch": "parallel",
+       "route": "print",
+       "x_red": 2.58089,
+       "x_full": 2.45181,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 796.889,
+       "T_max_full_C": 796.862,
+       "status_full": "limit",
+       "viol_full": {
+        "mach": 0.196721
+       },
+       "dx_rel": 0.0526468
+      }
+     ],
+     "cpu_s": 7.58789
+    },
+    "timing": {
+     "cpu_s_per_eval": 0.460208,
+     "wall_s": 48.3,
+     "cpu_s_total": 22.09
+    }
+   },
+   "blade2_1200": {
+    "case": "blade2",
+    "T41_C": 1200.0,
+    "title": "сторона рабочей лопатки 2-й ступени (развёртка 52 × 64,5 мм)",
+    "kind": "rotor",
+    "merge_report": {
+     "expected": 1,
+     "present": 1,
+     "missing": [],
+     "duplicates": [],
+     "foreign": [],
+     "config_mismatch": [],
+     "complete": true,
+     "evals": 48,
+     "per_island": {
+      "0": {
+       "filled": 24,
+       "best": -1000.64
+      }
+     },
+     "merged_filled": 24,
+     "merged_coverage": 0.0266667,
+     "status": "полное"
+    },
+    "cells_total": 900,
+    "cells_filled": 24,
+    "cells_feasible": 0,
+    "by_route": {
+     "cast": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     },
+     "print": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     },
+     "print_afm": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     }
+    },
+    "by_arch": {
+     "parallel": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "dichotomous": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "fishbone": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "htree": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "reticulate": {
+      "feasible_cells": 0,
+      "best_x": null
+     }
+    },
+    "violations_in_archive": {
+     "d_min": 6,
+     "mach": 24,
+     "T": 21,
+     "d_max": 11,
+     "outside": 17,
+     "wall": 11,
+     "cast_depth": 4,
+     "curv": 1,
+     "cast_loops": 1
+    },
+    "T_lim_cast_C": [
+     741.363,
+     897.236
+    ],
+    "T_lim_print_C": [
+     641.363,
+     797.236
+    ],
+    "p_hi_kPa": 1342.7,
+    "p_te_kPa": 265.905,
+    "Tc0_C": 492.865,
+    "n_walls": 120,
+    "sources": {
+     "hot": "относительная система: T0rel = 920.0 °C (frame3 T_rel_rotor + ΔT41), w2 = 227.9 м/с, w3 = 511.3 м/с (M_w3 0.796), давление газа у выпусков 428 кПа (у кромки, w2) … 266 кПа (выходная кромка, p3 по ER ступени), h_g — как vascular (пластина + цилиндр кромки Ø 4.3 мм ×1.30 на турбулентность — гипотеза), неравномерность 0.05 (оценка)",
+     "coolant": "подвод через диск без предзакрутки: T_c = T3 + ω²r²/(2cp) (ротальпия), у середины высоты 492.9 °C; давление у корня (1 − 0.10)·p3 (оценка), накачка в лопатке — в расчёте",
+     "sigma": "центробежное (сужение 0.60; формула даёт в корне 263.1 МПа, приведено к 266.2 по blade_eval) + изгиб газом 36.7 МПа в корне ∝ (1 − s)²/(c/c0)³ (оценка); ×1.00; не ниже 90 МПа. Быстрая оценка, CalculiX не проверено; галтель, полка и теплообмен с полкой не учтены, край у корня теплоизолирован"
+    },
+    "gallery": "не сохраняется (проба)",
+    "elites": [
+     {
+      "uid": "blade2_1200:00000:000000025",
+      "cell": [
+       0,
+       0,
+       8,
+       3
+      ],
+      "fitness": -1000.64,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 3.49571,
+      "T_max_C": 802.205,
+      "T_mean_C": 721.915,
+      "T_spread": 152.72,
+      "T_lim_min_C": 741.363,
+      "dp_kPa": 580.894,
+      "bfm": 1.91287,
+      "Mach_max": 0.771064,
+      "n_outlets": 16,
+      "d_min_mm": 0.906293,
+      "wall_min_mm": 99.0,
+      "life_min_h": 25239.3,
+      "status": "limit",
+      "feasible": false,
+      "viol": {
+       "d_min": 0.0937071,
+       "mach": 0.542128
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 4,
+       "n_par": 16,
+       "depth": 1,
+       "gamma": 1.0,
+       "asym": 0.5,
+       "k_murray": 3.0,
+       "v_eq": 0.00016,
+       "tilt_deg": 0.0,
+       "wig_amp": 0.0,
+       "wig_lam": 0.218586,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.0,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 1774349909
+      },
+      "g": [
+       0.1,
+       0.5,
+       0.0,
+       0.5,
+       0.0,
+       1.0,
+       0.294118,
+       0.5,
+       0.0,
+       0.0806891,
+       0.0,
+       0.0,
+       0.0,
+       0.200314,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "uid": "blade2_1200:00000:000000041",
+      "cell": [
+       0,
+       0,
+       9,
+       4
+      ],
+      "fitness": -1000.79,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 6.25612,
+      "T_max_C": 863.868,
+      "T_mean_C": 745.724,
+      "T_spread": 233.944,
+      "T_lim_min_C": 741.363,
+      "dp_kPa": 450.913,
+      "bfm": 1.47913,
+      "Mach_max": 0.832147,
+      "n_outlets": 10,
+      "d_min_mm": 1.80495,
+      "wall_min_mm": 99.0,
+      "life_min_h": 25353.9,
+      "status": "limit",
+      "feasible": false,
+      "viol": {
+       "d_max": 0.128094,
+       "mach": 0.664294
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 2,
+       "n_par": 10,
+       "depth": 4,
+       "gamma": 1.07624,
+       "asym": 0.503272,
+       "k_murray": 2.74917,
+       "v_eq": 0.000396675,
+       "tilt_deg": 0.758449,
+       "wig_amp": 0.00232541,
+       "wig_lam": 0.161264,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.147822,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 2096129924
+      },
+      "g": [
+       0.122884,
+       0.252357,
+       0.890167,
+       0.552998,
+       0.0109081,
+       0.749172,
+       0.990222,
+       0.509481,
+       0.00664402,
+       0.0132513,
+       0.0,
+       0.0213001,
+       0.147822,
+       0.170445,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "uid": "blade2_1200:00000:000000044",
+      "cell": [
+       0,
+       1,
+       9,
+       4
+      ],
+      "fitness": -1000.87,
+      "arch": "parallel",
+      "route": "print",
+      "alloy": "Haynes 282, печать LPBF",
+      "x": 8.90275,
+      "T_max_C": 764.115,
+      "T_mean_C": 650.051,
+      "T_spread": 208.631,
+      "T_lim_min_C": 641.363,
+      "dp_kPa": 1076.79,
+      "bfm": 3.62333,
+      "Mach_max": 0.78717,
+      "n_outlets": 16,
+      "d_min_mm": 1.31258,
+      "wall_min_mm": 99.0,
+      "life_min_h": 4896.81,
+      "status": "hot",
+      "feasible": false,
+      "viol": {
+       "T": 0.299405,
+       "mach": 0.574341
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 4,
+       "n_par": 16,
+       "depth": 1,
+       "gamma": 0.976982,
+       "asym": 0.503405,
+       "k_murray": 2.84175,
+       "v_eq": 0.000335616,
+       "tilt_deg": 0.392917,
+       "wig_amp": 0.0,
+       "wig_lam": 0.78074,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.00263419,
+       "route": "print",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 76031708
+      },
+      "g": [
+       0.00730419,
+       0.520366,
+       0.0,
+       0.483202,
+       0.01135,
+       0.84175,
+       0.810635,
+       0.504911,
+       0.0,
+       0.742047,
+       0.0,
+       0.00684099,
+       0.00263419,
+       0.481288,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "uid": "blade2_1200:00000:000000000",
+      "cell": [
+       0,
+       1,
+       9,
+       3
+      ],
+      "fitness": -1000.95,
+      "arch": "parallel",
+      "route": "print",
+      "alloy": "Haynes 282, печать LPBF",
+      "x": 4.86727,
+      "T_max_C": 747.726,
+      "T_mean_C": 667.079,
+      "T_spread": 166.257,
+      "T_lim_min_C": 641.363,
+      "dp_kPa": 1076.79,
+      "bfm": 3.6187,
+      "Mach_max": 0.701409,
+      "n_outlets": 16,
+      "d_min_mm": 0.906293,
+      "wall_min_mm": 99.0,
+      "life_min_h": 1373.66,
+      "status": "hot",
+      "feasible": false,
+      "viol": {
+       "T": 0.545396,
+       "mach": 0.402819
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 4,
+       "n_par": 16,
+       "depth": 1,
+       "gamma": 1.0,
+       "asym": 0.5,
+       "k_murray": 3.0,
+       "v_eq": 0.00016,
+       "tilt_deg": 0.0,
+       "wig_amp": 0.0,
+       "wig_lam": 0.15,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.0,
+       "route": "print",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 1728924244
+      },
+      "g": [
+       0.1,
+       0.5,
+       0.0,
+       0.5,
+       0.0,
+       1.0,
+       0.294118,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.5,
+       0.0,
+       0.0
+      ]
+     }
+    ],
+    "elites_are_near_feasible": true,
+    "verify_full_grid": {
+     "grid": [
+      160,
+      198
+     ],
+     "summary": {
+      "n": 4,
+      "feasible_red": 0,
+      "still_feasible_full": 0,
+      "lost_on_full": [],
+      "n_lost_on_full": 0,
+      "gained_on_full": 0,
+      "dT_max_mean": -1.12225,
+      "dx_rel_mean": null,
+      "dx_rel_min": null,
+      "dx_rel_max": null,
+      "n_red_lower_2pct": 0
+     },
+     "rows": [
+      {
+       "uid": "blade2_1200:00000:000000025",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 3.49571,
+       "x_full": 3.31083,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 802.205,
+       "T_max_full_C": 804.124,
+       "status_full": "limit",
+       "viol_full": {
+        "d_min": 0.0937071,
+        "mach": 0.517971
+       },
+       "dx_rel": 0.055841
+      },
+      {
+       "uid": "blade2_1200:00000:000000041",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 6.25612,
+       "x_full": 6.38382,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 863.868,
+       "T_max_full_C": 864.008,
+       "status_full": "limit",
+       "viol_full": {
+        "d_max": 0.128094,
+        "mach": 0.676933
+       },
+       "dx_rel": -0.0200037
+      },
+      {
+       "uid": "blade2_1200:00000:000000044",
+       "arch": "parallel",
+       "route": "print",
+       "x_red": 8.90275,
+       "x_full": 8.89143,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 764.115,
+       "T_max_full_C": 770.602,
+       "status_full": "hot",
+       "viol_full": {
+        "T": 0.238294,
+        "mach": 0.574434
+       },
+       "dx_rel": 0.00127314
+      },
+      {
+       "uid": "blade2_1200:00000:000000000",
+       "arch": "parallel",
+       "route": "print",
+       "x_red": 4.86727,
+       "x_full": 4.86517,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 747.726,
+       "T_max_full_C": 743.669,
+       "status_full": "hot",
+       "viol_full": {
+        "T": 0.47836,
+        "mach": 0.404766
+       },
+       "dx_rel": 0.00043164
+      }
+     ],
+     "cpu_s": 10.7952
+    },
+    "timing": {
+     "cpu_s_per_eval": 0.501042,
+     "wall_s": 47.0,
+     "cpu_s_total": 24.05
+    }
+   },
+   "ngv_1200": {
+    "case": "ngv",
+    "T41_C": 1200.0,
+    "title": "сторона лопатки СА 1-й ступени (развёртка 48 × 28,2 мм)",
+    "kind": "ngv",
+    "merge_report": {
+     "expected": 1,
+     "present": 1,
+     "missing": [],
+     "duplicates": [],
+     "foreign": [],
+     "config_mismatch": [],
+     "complete": true,
+     "evals": 48,
+     "per_island": {
+      "0": {
+       "filled": 29,
+       "best": -3.5596
+      }
+     },
+     "merged_filled": 29,
+     "merged_coverage": 0.0322222,
+     "status": "полное"
+    },
+    "cells_total": 900,
+    "cells_filled": 29,
+    "cells_feasible": 2,
+    "by_route": {
+     "cast": {
+      "feasible_cells": 2,
+      "best_x": 3.5596,
+      "best_arch": "parallel"
+     },
+     "print": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     },
+     "print_afm": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     }
+    },
+    "by_arch": {
+     "parallel": {
+      "feasible_cells": 2,
+      "best_x": 3.5596
+     },
+     "dichotomous": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "fishbone": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "htree": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "reticulate": {
+      "feasible_cells": 0,
+      "best_x": null
+     }
+    },
+    "violations_in_archive": {
+     "wall": 16,
+     "outside": 15,
+     "T": 24,
+     "mach": 11,
+     "d_min": 13,
+     "curv": 5,
+     "cast_depth": 6,
+     "d_max": 3,
+     "bfm": 2,
+     "cast_loops": 2
+    },
+    "T_lim_cast_C": [
+     897.236,
+     897.236
+    ],
+    "T_lim_print_C": [
+     797.236,
+     797.236
+    ],
+    "p_hi_kPa": 1340.53,
+    "p_te_kPa": 909.669,
+    "Tc0_C": 410.37,
+    "n_walls": 106,
+    "sources": {
+     "hot": "vascular.ngv_case (тот же закон h_g, T_g, p): ступень 1, T01 = 1200.0 °C, c2 = 550.2 м/с, неравномерность 0.20 (оценка)",
+     "sigma": "90 МПа (≈ 89,6 — наименьшее в данных кривой) — неподвижная стенка (оценка сверху)",
+     "N": "N = π·Dm/(0,8·0,040) — vascular (оценка)",
+     "le": "зона кромки x < πD/4: цилиндр Frössling ×1.30 (турбулентность потока — гипотеза)"
+    },
+    "gallery": "не сохраняется (проба)",
+    "elites": [
+     {
+      "uid": "ngv_1200:00000:000000001",
+      "cell": [
+       0,
+       0,
+       8,
+       2
+      ],
+      "fitness": -3.5596,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 3.5596,
+      "T_max_C": 897.171,
+      "T_mean_C": 831.611,
+      "T_spread": 140.732,
+      "T_lim_min_C": 897.236,
+      "dp_kPa": 237.063,
+      "bfm": 0.260604,
+      "Mach_max": 0.434292,
+      "n_outlets": 10,
+      "d_min_mm": 1.19839,
+      "wall_min_mm": 99.0,
+      "life_min_h": 25079.6,
+      "status": "limit",
+      "feasible": true,
+      "viol": {},
+      "genes": {
+       "arch": "parallel",
+       "n_root": 2,
+       "n_par": 10,
+       "depth": 1,
+       "gamma": 1.0,
+       "asym": 0.5,
+       "k_murray": 3.0,
+       "v_eq": 0.0004,
+       "tilt_deg": 0.0,
+       "wig_amp": 0.0,
+       "wig_lam": 0.15,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.0,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 161899423
+      },
+      "g": [
+       0.1,
+       0.25,
+       0.0,
+       0.5,
+       0.0,
+       1.0,
+       1.0,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.166667,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "uid": "ngv_1200:00000:000000033",
+      "cell": [
+       0,
+       0,
+       8,
+       3
+      ],
+      "fitness": -3.92207,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 3.92207,
+      "T_max_C": 897.178,
+      "T_mean_C": 827.529,
+      "T_spread": 154.761,
+      "T_lim_min_C": 897.236,
+      "dp_kPa": 251.907,
+      "bfm": 0.276921,
+      "Mach_max": 0.451215,
+      "n_outlets": 9,
+      "d_min_mm": 1.2632,
+      "wall_min_mm": 99.0,
+      "life_min_h": 25070.6,
+      "status": "limit",
+      "feasible": true,
+      "viol": {},
+      "genes": {
+       "arch": "parallel",
+       "n_root": 2,
+       "n_par": 9,
+       "depth": 1,
+       "gamma": 0.886449,
+       "asym": 0.536692,
+       "k_murray": 2.89159,
+       "v_eq": 0.0004,
+       "tilt_deg": -0.457306,
+       "wig_amp": 0.0,
+       "wig_lam": 0.185744,
+       "lat_ang": 28.9772,
+       "loops": 0.0,
+       "throttle": 0.0134029,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 3137502003
+      },
+      "g": [
+       0.00916889,
+       0.192784,
+       0.114453,
+       0.413055,
+       0.122308,
+       0.891594,
+       1.0,
+       0.494284,
+       0.0,
+       0.0420519,
+       0.079544,
+       0.0673593,
+       0.0134029,
+       0.306032,
+       0.0,
+       0.0
+      ]
+     }
+    ],
+    "elites_are_near_feasible": false,
+    "verify_full_grid": {
+     "grid": [
+      120,
+      70
+     ],
+     "summary": {
+      "n": 2,
+      "feasible_red": 2,
+      "still_feasible_full": 2,
+      "lost_on_full": [],
+      "n_lost_on_full": 0,
+      "gained_on_full": 0,
+      "dT_max_mean": -0.0355,
+      "dx_rel_mean": -0.00592394,
+      "dx_rel_min": -0.0155946,
+      "dx_rel_max": 0.00374671,
+      "n_red_lower_2pct": 0
+     },
+     "rows": [
+      {
+       "uid": "ngv_1200:00000:000000001",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 3.5596,
+       "x_full": 3.61599,
+       "feasible_red": true,
+       "feasible_full": true,
+       "T_max_red_C": 897.171,
+       "T_max_full_C": 897.232,
+       "status_full": "limit",
+       "viol_full": {},
+       "dx_rel": -0.0155946
+      },
+      {
+       "uid": "ngv_1200:00000:000000033",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 3.92207,
+       "x_full": 3.90743,
+       "feasible_red": true,
+       "feasible_full": true,
+       "T_max_red_C": 897.178,
+       "T_max_full_C": 897.188,
+       "status_full": "limit",
+       "viol_full": {},
+       "dx_rel": 0.00374671
+      }
+     ],
+     "cpu_s": 1.8409
+    },
+    "timing": {
+     "cpu_s_per_eval": 0.44375,
+     "wall_s": 28.6,
+     "cpu_s_total": 21.3
+    }
+   },
+   "blade1_1200": {
+    "case": "blade1",
+    "T41_C": 1200.0,
+    "title": "сторона рабочей лопатки 1-й ступени (развёртка 52 × 33,9 мм)",
+    "kind": "rotor",
+    "merge_report": {
+     "expected": 1,
+     "present": 1,
+     "missing": [],
+     "duplicates": [],
+     "foreign": [],
+     "config_mismatch": [],
+     "complete": true,
+     "evals": 48,
+     "per_island": {
+      "0": {
+       "filled": 28,
+       "best": -1000.05
+      }
+     },
+     "merged_filled": 28,
+     "merged_coverage": 0.0311111,
+     "status": "полное"
+    },
+    "cells_total": 900,
+    "cells_filled": 28,
+    "cells_feasible": 0,
+    "by_route": {
+     "cast": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     },
+     "print": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     },
+     "print_afm": {
+      "feasible_cells": 0,
+      "best_x": null,
+      "best_arch": null
+     }
+    },
+    "by_arch": {
+     "parallel": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "dichotomous": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "fishbone": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "htree": {
+      "feasible_cells": 0,
+      "best_x": null
+     },
+     "reticulate": {
+      "feasible_cells": 0,
+      "best_x": null
+     }
+    },
+    "violations_in_archive": {
+     "d_min": 8,
+     "wall": 15,
+     "outside": 15,
+     "T": 24,
+     "mach": 22,
+     "d_max": 2,
+     "cast_depth": 2
+    },
+    "T_lim_cast_C": [
+     825.905,
+     897.236
+    ],
+    "T_lim_print_C": [
+     725.905,
+     797.236
+    ],
+    "p_hi_kPa": 1291.56,
+    "p_te_kPa": 613.582,
+    "Tc0_C": 492.864,
+    "n_walls": 120,
+    "sources": {
+     "hot": "относительная система: T0rel = 1097.7 °C (frame3 T_rel_rotor + ΔT41), w2 = 227.9 м/с, w3 = 506.2 м/с (M_w3 0.730), давление газа у выпусков 910 кПа (у кромки, w2) … 614 кПа (выходная кромка, p3 по ER ступени), h_g — как vascular (пластина + цилиндр кромки Ø 4.3 мм ×1.30 на турбулентность — гипотеза), неравномерность 0.10 (оценка)",
+     "coolant": "подвод через диск без предзакрутки: T_c = T3 + ω²r²/(2cp) (ротальпия), у середины высоты 492.9 °C; давление у корня (1 − 0.10)·p3 (оценка), накачка в лопатке — в расчёте",
+     "sigma": "центробежное (сужение 0.60; формула даёт в корне 139.0 МПа, приведено к 140.9 по blade_eval) + изгиб газом 20.5 МПа в корне ∝ (1 − s)²/(c/c0)³ (оценка); ×1.00; не ниже 90 МПа. Быстрая оценка, CalculiX не проверено; галтель, полка и теплообмен с полкой не учтены, край у корня теплоизолирован"
+    },
+    "gallery": "не сохраняется (проба)",
+    "elites": [
+     {
+      "uid": "blade1_1200:00000:000000041",
+      "cell": [
+       0,
+       0,
+       8,
+       3
+      ],
+      "fitness": -1000.05,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 3.23768,
+      "T_max_C": 896.795,
+      "T_mean_C": 814.841,
+      "T_spread": 166.887,
+      "T_lim_min_C": 825.905,
+      "dp_kPa": 275.313,
+      "bfm": 0.382017,
+      "Mach_max": 0.45182,
+      "n_outlets": 19,
+      "d_min_mm": 0.948278,
+      "wall_min_mm": 0.825944,
+      "life_min_h": 25542.7,
+      "status": "limit",
+      "feasible": false,
+      "viol": {
+       "d_min": 0.0517221
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 6,
+       "n_par": 19,
+       "depth": 1,
+       "gamma": 1.01847,
+       "asym": 0.504211,
+       "k_murray": 3.0,
+       "v_eq": 0.000394576,
+       "tilt_deg": 0.234178,
+       "wig_amp": 0.0,
+       "wig_lam": 0.15,
+       "lat_ang": 25.581,
+       "loops": 0.0,
+       "throttle": 0.0,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.00253793,
+       "seed": 2554310817
+      },
+      "g": [
+       0.127855,
+       0.634365,
+       0.0813794,
+       0.513201,
+       0.0140381,
+       1.0,
+       0.984047,
+       0.502927,
+       0.0,
+       0.0,
+       0.0116199,
+       0.0,
+       0.0,
+       0.26275,
+       0.0,
+       0.00563984
+      ]
+     },
+     {
+      "uid": "blade1_1200:00000:000000001",
+      "cell": [
+       0,
+       0,
+       9,
+       3
+      ],
+      "fitness": -1000.19,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 5.66969,
+      "T_max_C": 895.78,
+      "T_mean_C": 791.871,
+      "T_spread": 184.216,
+      "T_lim_min_C": 825.905,
+      "dp_kPa": 424.365,
+      "bfm": 0.616602,
+      "Mach_max": 0.594953,
+      "n_outlets": 10,
+      "d_min_mm": 1.3144,
+      "wall_min_mm": 99.0,
+      "life_min_h": 25281.8,
+      "status": "limit",
+      "feasible": false,
+      "viol": {
+       "mach": 0.189905
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 2,
+       "n_par": 10,
+       "depth": 1,
+       "gamma": 1.0,
+       "asym": 0.5,
+       "k_murray": 3.0,
+       "v_eq": 0.0004,
+       "tilt_deg": 0.0,
+       "wig_amp": 0.0,
+       "wig_lam": 0.15,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.0,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 161899423
+      },
+      "g": [
+       0.1,
+       0.25,
+       0.0,
+       0.5,
+       0.0,
+       1.0,
+       1.0,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.166667,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "uid": "blade1_1200:00000:000000024",
+      "cell": [
+       0,
+       0,
+       7,
+       2
+      ],
+      "fitness": -1000.29,
+      "arch": "parallel",
+      "route": "cast",
+      "alloy": "K418 (≈ IN713C), литьё по выплавляемым моделям с керамическими стержнями",
+      "x": 2.84958,
+      "T_max_C": 889.884,
+      "T_mean_C": 821.264,
+      "T_spread": 147.593,
+      "T_lim_min_C": 825.905,
+      "dp_kPa": 214.855,
+      "bfm": 0.286775,
+      "Mach_max": 0.408552,
+      "n_outlets": 22,
+      "d_min_mm": 0.877581,
+      "wall_min_mm": 0.664337,
+      "life_min_h": 25064.8,
+      "status": "limit",
+      "feasible": false,
+      "viol": {
+       "d_min": 0.122419,
+       "wall": 0.169578
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 8,
+       "n_par": 22,
+       "depth": 1,
+       "gamma": 1.0,
+       "asym": 0.5,
+       "k_murray": 3.0,
+       "v_eq": 0.000392286,
+       "tilt_deg": 0.0,
+       "wig_amp": 0.0,
+       "wig_lam": 0.15,
+       "lat_ang": 25.0,
+       "loops": 0.0,
+       "throttle": 0.0,
+       "route": "cast",
+       "organic": 0.0,
+       "x_feed": 0.0,
+       "seed": 3602872464
+      },
+      "g": [
+       0.117666,
+       0.741158,
+       0.100641,
+       0.5,
+       0.0,
+       1.0,
+       0.977312,
+       0.5,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0836725,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "uid": "blade1_1200:00000:000000046",
+      "cell": [
+       0,
+       2,
+       9,
+       3
+      ],
+      "fitness": -1000.39,
+      "arch": "parallel",
+      "route": "print_afm",
+      "alloy": "Haynes 282, печать LPBF + абразивная проливка каналов",
+      "x": 4.7076,
+      "T_max_C": 803.506,
+      "T_mean_C": 728.806,
+      "T_spread": 158.907,
+      "T_lim_min_C": 725.905,
+      "dp_kPa": 677.98,
+      "bfm": 1.00761,
+      "Mach_max": 0.575529,
+      "n_outlets": 23,
+      "d_min_mm": 0.768144,
+      "wall_min_mm": 99.0,
+      "life_min_h": 7604.38,
+      "status": "hot",
+      "feasible": false,
+      "viol": {
+       "outside": 0.000413653,
+       "T": 0.234916,
+       "mach": 0.151059
+      },
+      "genes": {
+       "arch": "parallel",
+       "n_root": 9,
+       "n_par": 23,
+       "depth": 3,
+       "gamma": 0.50749,
+       "asym": 0.742771,
+       "k_murray": 2.98483,
+       "v_eq": 0.000313615,
+       "tilt_deg": 0.320629,
+       "wig_amp": 5.35747e-05,
+       "wig_lam": 0.43062,
+       "lat_ang": 25.2579,
+       "loops": 0.0,
+       "throttle": 0.52133,
+       "route": "print_afm",
+       "organic": 0.00026859,
+       "x_feed": 0.00190804,
+       "seed": 1237420897
+      },
+      "g": [
+       0.16735,
+       0.77584,
+       0.644376,
+       0.0107256,
+       0.809236,
+       0.984831,
+       0.745926,
+       0.504008,
+       0.000153071,
+       0.330141,
+       0.00515709,
+       0.97429,
+       0.52133,
+       0.841444,
+       0.0008953,
+       0.00424008
+      ]
+     }
+    ],
+    "elites_are_near_feasible": true,
+    "verify_full_grid": {
+     "grid": [
+      160,
+      104
+     ],
+     "summary": {
+      "n": 4,
+      "feasible_red": 0,
+      "still_feasible_full": 0,
+      "lost_on_full": [],
+      "n_lost_on_full": 0,
+      "gained_on_full": 0,
+      "dT_max_mean": 2.63875,
+      "dx_rel_mean": null,
+      "dx_rel_min": null,
+      "dx_rel_max": null,
+      "n_red_lower_2pct": 0
+     },
+     "rows": [
+      {
+       "uid": "blade1_1200:00000:000000041",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 3.23768,
+       "x_full": 3.25511,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 896.795,
+       "T_max_full_C": 897.235,
+       "status_full": "limit",
+       "viol_full": {
+        "d_min": 0.0517221
+       },
+       "dx_rel": -0.00535466
+      },
+      {
+       "uid": "blade1_1200:00000:000000001",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 5.66969,
+       "x_full": 6.07697,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 895.78,
+       "T_max_full_C": 884.593,
+       "status_full": "limit",
+       "viol_full": {
+        "mach": 0.23481
+       },
+       "dx_rel": -0.0670202
+      },
+      {
+       "uid": "blade1_1200:00000:000000024",
+       "arch": "parallel",
+       "route": "cast",
+       "x_red": 2.84958,
+       "x_full": 2.82674,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 889.884,
+       "T_max_full_C": 887.178,
+       "status_full": "limit",
+       "viol_full": {
+        "d_min": 0.122419,
+        "wall": 0.169578
+       },
+       "dx_rel": 0.00807998
+      },
+      {
+       "uid": "blade1_1200:00000:000000046",
+       "arch": "parallel",
+       "route": "print_afm",
+       "x_red": 4.7076,
+       "x_full": 4.70735,
+       "feasible_red": false,
+       "feasible_full": false,
+       "T_max_red_C": 803.506,
+       "T_max_full_C": 806.404,
+       "status_full": "hot",
+       "viol_full": {
+        "outside": 0.000413653,
+        "T": 0.20181,
+        "mach": 0.148955
+       },
+       "dx_rel": 5.31084e-05
+      }
+     ],
+     "cpu_s": 7.59013
+    },
+    "timing": {
+     "cpu_s_per_eval": 0.43625,
+     "wall_s": 46.1,
+     "cpu_s_total": 20.94
+    }
+   }
+  },
+  "seconds": 169.9,
+  "code_hash": "658065d36af77ce3"
+ },
+ "probe_T41_1200_prev": {
+  "note": "прежняя модель (утро 04.12.2026, код aa1c542de1d0cf20): та же проба; время оценки входит в задания AWS как замер (наибольшее по случаю)",
+  "cases": {
+   "ngv2_1200": {
+    "case": "ngv2",
+    "T41_C": 1200.0,
+    "timing": {
+     "cpu_s_per_eval": 0.434167,
+     "wall_s": 33.5,
+     "cpu_s_total": 20.84
+    },
+    "cells_feasible": 0
+   },
+   "blade2_1200": {
+    "case": "blade2",
+    "T41_C": 1200.0,
+    "timing": {
+     "cpu_s_per_eval": 0.507708,
+     "wall_s": 40.5,
+     "cpu_s_total": 24.37
+    },
+    "cells_feasible": 0
+   },
+   "ngv_1200": {
+    "case": "ngv",
+    "T41_C": 1200.0,
+    "timing": {
+     "cpu_s_per_eval": 0.463542,
+     "wall_s": 23.9,
+     "cpu_s_total": 22.25
+    },
+    "cells_feasible": 1
+   },
+   "blade1_1200": {
+    "case": "blade1",
+    "T41_C": 1200.0,
+    "timing": {
+     "cpu_s_per_eval": 0.498958,
+     "wall_s": 27.2,
+     "cpu_s_total": 23.95
+    },
+    "cells_feasible": 1
+   }
+  }
+ },
+ "search_v1_vs_v2": {
+  "case": "ngv:1000",
+  "islands": 2,
+  "evals_per_island": 380,
+  "v1": {
+   "search": "core.archive.map_elites: родители равномерно из архива; остров 0 — базовые сети, остров 1 — случайный старт",
+   "filled": 193,
+   "feasible_cells": 1,
+   "best_x": 0.900844,
+   "per_island": {
+    "0": {
+     "filled": 146,
+     "best": -0.900844
+    },
+    "1": {
+     "filled": 130,
+     "best": -1000.05
+    }
+   },
+   "cpu_s": 261.28,
+   "source": "мини-прогон 03.12.2026 (прежний заход полосы)"
+  },
+  "v2": {
+   "search": "map_elites_fb: половина потомков — от elite_pool; острова 1…N — возмущённые базовые сети",
+   "filled": 191,
+   "feasible_cells": 7,
+   "best_x": 0.900844,
+   "per_island": {
+    "0": {
+     "feasible_cells": 5,
+     "trace": [
+      [
+       4,
+       4,
+       1,
+       -0.900844
+      ],
+      [
+       36,
+       32,
+       1,
+       -0.900844
+      ],
+      [
+       68,
+       55,
+       1,
+       -0.900844
+      ],
+      [
+       100,
+       71,
+       3,
+       -0.900844
+      ],
+      [
+       132,
+       87,
+       3,
+       -0.900844
+      ],
+      [
+       164,
+       94,
+       3,
+       -0.900844
+      ],
+      [
+       196,
+       105,
+       3,
+       -0.900844
+      ],
+      [
+       228,
+       114,
+       3,
+       -0.900844
+      ],
+      [
+       260,
+       119,
+       4,
+       -0.900844
+      ],
+      [
+       292,
+       124,
+       4,
+       -0.900844
+      ],
+      [
+       324,
+       130,
+       4,
+       -0.900844
+      ],
+      [
+       356,
+       133,
+       4,
+       -0.900844
+      ],
+      [
+       380,
+       136,
+       5,
+       -0.900844
+      ]
+     ]
+    },
+    "1": {
+     "feasible_cells": 4,
+     "trace": [
+      [
+       8,
+       7,
+       0,
+       -1000.02
+      ],
+      [
+       40,
+       35,
+       0,
+       -1000.02
+      ],
+      [
+       72,
+       62,
+       0,
+       -1000.02
+      ],
+      [
+       104,
+       77,
+       0,
+       -1000.02
+      ],
+      [
+       136,
+       91,
+       0,
+       -1000.02
+      ],
+      [
+       168,
+       102,
+       0,
+       -1000.02
+      ],
+      [
+       200,
+       117,
+       1,
+       -0.912255
+      ],
+      [
+       232,
+       126,
+       1,
+       -0.912255
+      ],
+      [
+       264,
+       131,
+       2,
+       -0.912255
+      ],
+      [
+       296,
+       139,
+       2,
+       -0.912255
+      ],
+      [
+       328,
+       141,
+       3,
+       -0.912255
+      ],
+      [
+       360,
+       151,
+       4,
+       -0.912255
+      ],
+      [
+       380,
+       153,
+       4,
+       -0.912255
+      ]
+     ]
+    }
+   },
+   "cpu_s": 405.2
+  },
+  "note": "оба — до правки LE_CAP / TLIM_EDGE; trace — [оценок, заполнено, допустимых, лучшая приспособленность]; прежняя модель (до правок ревью вечера 04.12.2026) — итог итогового мини-прогона см. cases.*.merge_report.per_island",
+  "timing_v2": {
+   "case": "ngv",
+   "timing": {
+    "cpu_s_per_eval": 0.5332
+   },
+   "note": "405,2 с ЦП на 2 × 380 оценок — замер более длинных островов (прежняя модель); входит в задания AWS"
+  }
+ },
+ "reproducibility": {
+  "note": "повтор острова тем же зерном: отпечаток архива (ячейки, uid, приспособленность) против файла острова мини-прогона; первый — кодом 658065d36af77ce3, второй — итоговым кодом",
+  "runs": [
+   {
+    "case": "blade1:1000",
+    "island": 1,
+    "evals": 280,
+    "digest_mini": "a3785f106711568b",
+    "digest_rerun": "a3785f106711568b",
+    "equal": true,
+    "code_hash_mini": "658065d36af77ce3",
+    "code_hash_now": "658065d36af77ce3",
+    "config_hash_mini": "fc5d89313b2b9d69",
+    "config_hash_now": "fc5d89313b2b9d69",
+    "feasible_cells": [
+     5,
+     5
+    ],
+    "filled": [
+     98,
+     98
+    ],
+    "wall_s": 167.4,
+    "cpu_s": 147.39
+   },
+   {
+    "case": "blade1:1000",
+    "island": 1,
+    "evals": 280,
+    "digest_mini": "a3785f106711568b",
+    "digest_rerun": "a3785f106711568b",
+    "equal": true,
+    "code_hash_mini": "658065d36af77ce3",
+    "code_hash_now": "c34f364b746e1b6f",
+    "config_hash_mini": "fc5d89313b2b9d69",
+    "config_hash_now": "fc5d89313b2b9d69",
+    "feasible_cells": [
+     5,
+     5
+    ],
+    "filled": [
+     98,
+     98
+    ],
+    "wall_s": 134.3,
+    "cpu_s": 132.82
+   }
+  ]
+ }
+}

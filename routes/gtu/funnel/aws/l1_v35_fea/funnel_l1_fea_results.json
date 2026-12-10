@@ -1,0 +1,6672 @@
+{
+ "method": "disk.py (CalculiX ccx, осесимметричный диск, условный профиль в масштабе D)",
+ "date": "2026-11-14",
+ "input": "funnel_l1_fea_cases.json",
+ "n": 411,
+ "results": [
+  {
+   "key": "j2278:comp1",
+   "result": {
+    "vm_max_MPa": 567.0866704782668,
+    "hoop_mean_MPa": 253.19384392153106,
+    "burst_margin": 1.852277600268425,
+    "burst_margin_120": 1.5435646668903542,
+    "yield_ratio": 0.685715441932608,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.43,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2278:comp2",
+   "result": {
+    "vm_max_MPa": 486.7850405441301,
+    "hoop_mean_MPa": 215.72692002491408,
+    "burst_margin": 1.7931574601016316,
+    "burst_margin_120": 1.4942978834180263,
+    "yield_ratio": 0.7279997184584388,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.35,
+    "flags": []
+   }
+  },
+  {
+   "key": "j728:comp1",
+   "result": {
+    "vm_max_MPa": 575.1394909037045,
+    "hoop_mean_MPa": 256.18860805745527,
+    "burst_margin": 1.8400532250031076,
+    "burst_margin_120": 1.5333776875025897,
+    "yield_ratio": 0.6954528305969825,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.46,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j728:comp2",
+   "result": {
+    "vm_max_MPa": 476.4811186798826,
+    "hoop_mean_MPa": 209.90661197405862,
+    "burst_margin": 1.806781802802,
+    "burst_margin_120": 1.5056515023350001,
+    "yield_ratio": 0.719867080952688,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.2,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2182:comp4",
+   "result": {
+    "vm_max_MPa": 437.66542594104914,
+    "hoop_mean_MPa": 283.48891870180057,
+    "burst_margin": 1.6021579984346697,
+    "burst_margin_120": 1.3351316653622247,
+    "yield_ratio": null,
+    "life_local_h": 1.0334018386627528e+31,
+    "life_s1_h": 1.7120087128778368e+30,
+    "equilibrium_ok": true,
+    "seconds": 20.83,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j730:comp1",
+   "result": {
+    "vm_max_MPa": 575.0436780768914,
+    "hoop_mean_MPa": 255.96527051437243,
+    "burst_margin": 1.8405840757546192,
+    "burst_margin_120": 1.5338200631288494,
+    "yield_ratio": 0.6953369746999897,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.25,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j730:comp2",
+   "result": {
+    "vm_max_MPa": 485.20692746351796,
+    "hoop_mean_MPa": 213.69571444697263,
+    "burst_margin": 1.788098609895051,
+    "burst_margin_120": 1.4900821749125426,
+    "yield_ratio": 0.7345402039467533,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.16,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2290:comp1",
+   "result": {
+    "vm_max_MPa": 568.8316870963474,
+    "hoop_mean_MPa": 253.06698566858492,
+    "burst_margin": 1.8512462166150625,
+    "burst_margin_120": 1.5427051805125522,
+    "yield_ratio": 0.6878254983027176,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.76,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2290:comp2",
+   "result": {
+    "vm_max_MPa": 491.2186912605231,
+    "hoop_mean_MPa": 217.5669910176067,
+    "burst_margin": 1.774853609295377,
+    "burst_margin_120": 1.4790446744128143,
+    "yield_ratio": 0.7427986043209779,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.29,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2314:comp1",
+   "result": {
+    "vm_max_MPa": 574.6092116584714,
+    "hoop_mean_MPa": 255.81056552035113,
+    "burst_margin": 1.8412248392021726,
+    "burst_margin_120": 1.5343540326684773,
+    "yield_ratio": 0.6948116223197961,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.49,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2314:comp2",
+   "result": {
+    "vm_max_MPa": 486.6588351461652,
+    "hoop_mean_MPa": 215.98598136488846,
+    "burst_margin": 1.7819752821680996,
+    "burst_margin_120": 1.4849794018067497,
+    "yield_ratio": 0.7362734218599278,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.31,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1967:comp1",
+   "result": {
+    "vm_max_MPa": 560.7940816488281,
+    "hoop_mean_MPa": 248.45763987810204,
+    "burst_margin": 1.8671945819353184,
+    "burst_margin_120": 1.5559954849460986,
+    "yield_ratio": 0.6781065074351004,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.18,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1967:comp2",
+   "result": {
+    "vm_max_MPa": 491.0927686747331,
+    "hoop_mean_MPa": 218.00716882982394,
+    "burst_margin": 1.7662443617331367,
+    "burst_margin_120": 1.4718703014442807,
+    "yield_ratio": 0.7489166287659169,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.41,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1286:comp4",
+   "result": {
+    "vm_max_MPa": 460.745425808016,
+    "hoop_mean_MPa": 204.2343758643091,
+    "burst_margin": 1.8545131180191987,
+    "burst_margin_120": 1.5454275983493324,
+    "yield_ratio": 0.6822327587543716,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.43,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1286:turb",
+   "result": {
+    "vm_max_MPa": 399.2581227035463,
+    "hoop_mean_MPa": 232.4491945944002,
+    "burst_margin": 1.6653889723114392,
+    "burst_margin_120": 1.387824143592866,
+    "yield_ratio": null,
+    "life_local_h": 5579.90790741963,
+    "life_s1_h": 350473.42344584694,
+    "equilibrium_ok": true,
+    "seconds": 21.27,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j999:comp1",
+   "result": {
+    "vm_max_MPa": 536.7885076437203,
+    "hoop_mean_MPa": 238.58845605785817,
+    "burst_margin": 1.9081533265868398,
+    "burst_margin_120": 1.5901277721557,
+    "yield_ratio": 0.6490792111774127,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.84,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j999:comp2",
+   "result": {
+    "vm_max_MPa": 500.9658342990876,
+    "hoop_mean_MPa": 222.66765063121687,
+    "burst_margin": 1.7653337949914232,
+    "burst_margin_120": 1.471111495826186,
+    "yield_ratio": 0.7490825868274901,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.32,
+    "flags": []
+   }
+  },
+  {
+   "key": "j577:comp1",
+   "result": {
+    "vm_max_MPa": 576.3440611172006,
+    "hoop_mean_MPa": 256.232984259169,
+    "burst_margin": 1.8390696369530344,
+    "burst_margin_120": 1.5325580307941953,
+    "yield_ratio": 0.6969093846640878,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.51,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j577:comp2",
+   "result": {
+    "vm_max_MPa": 490.20021609345343,
+    "hoop_mean_MPa": 216.6511021975262,
+    "burst_margin": 1.7730396000835806,
+    "burst_margin_120": 1.4775330000696505,
+    "yield_ratio": 0.7451814771003735,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.24,
+    "flags": []
+   }
+  },
+  {
+   "key": "j986:comp1",
+   "result": {
+    "vm_max_MPa": 558.3764804086824,
+    "hoop_mean_MPa": 248.78927339823193,
+    "burst_margin": 1.8682882684116429,
+    "burst_margin_120": 1.5569068903430359,
+    "yield_ratio": 0.6751831685715627,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.54,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j986:comp2",
+   "result": {
+    "vm_max_MPa": 479.9717339328644,
+    "hoop_mean_MPa": 212.51310764562103,
+    "burst_margin": 1.8046484324764294,
+    "burst_margin_120": 1.5038736937303578,
+    "yield_ratio": 0.7194571888752994,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.13,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2765:comp1",
+   "result": {
+    "vm_max_MPa": 589.9216080863288,
+    "hoop_mean_MPa": 262.6120522978412,
+    "burst_margin": 1.8163381535726113,
+    "burst_margin_120": 1.5136151279771761,
+    "yield_ratio": 0.7133272165493697,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.14,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2765:comp2",
+   "result": {
+    "vm_max_MPa": 482.2938944373337,
+    "hoop_mean_MPa": 213.43501374702691,
+    "burst_margin": 1.7855900041593278,
+    "burst_margin_120": 1.4879916701327731,
+    "yield_ratio": 0.7346033827381818,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.1,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1028:comp4",
+   "result": {
+    "vm_max_MPa": 467.2405442429896,
+    "hoop_mean_MPa": 206.9900220140172,
+    "burst_margin": 1.8383862820871122,
+    "burst_margin_120": 1.531988568405927,
+    "yield_ratio": 0.6940299026473636,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.1,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1028:turb",
+   "result": {
+    "vm_max_MPa": 390.90613530374526,
+    "hoop_mean_MPa": 226.03076265504168,
+    "burst_margin": 1.6864793560610405,
+    "burst_margin_120": 1.4053994633842004,
+    "yield_ratio": null,
+    "life_local_h": 3056.1091718615676,
+    "life_s1_h": 236014.63115361668,
+    "equilibrium_ok": true,
+    "seconds": 22.04,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j141:comp1",
+   "result": {
+    "vm_max_MPa": 567.6299024973631,
+    "hoop_mean_MPa": 253.73838516671577,
+    "burst_margin": 1.8507240821614086,
+    "burst_margin_120": 1.5422700684678405,
+    "yield_ratio": 0.6863723125723858,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.31,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j141:comp2",
+   "result": {
+    "vm_max_MPa": 450.98333758243496,
+    "hoop_mean_MPa": 199.8298377109899,
+    "burst_margin": 1.8688463017334382,
+    "burst_margin_120": 1.5573719181111987,
+    "yield_ratio": 0.6723019047950606,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.28,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3452:comp4",
+   "result": {
+    "vm_max_MPa": 445.4224287101403,
+    "hoop_mean_MPa": 286.87176126761494,
+    "burst_margin": 1.5912969070167824,
+    "burst_margin_120": 1.3260807558473187,
+    "yield_ratio": null,
+    "life_local_h": 8.718938374895983e+29,
+    "life_s1_h": 1.3842628470740452e+29,
+    "equilibrium_ok": true,
+    "seconds": 22.07,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3452:turb",
+   "result": {
+    "vm_max_MPa": 418.44719873347225,
+    "hoop_mean_MPa": 247.1925067995571,
+    "burst_margin": 1.619878240250842,
+    "burst_margin_120": 1.3498985335423683,
+    "yield_ratio": null,
+    "life_local_h": 21735.512031747105,
+    "life_s1_h": 833763.7204615239,
+    "equilibrium_ok": true,
+    "seconds": 20.74,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2863:comp1",
+   "result": {
+    "vm_max_MPa": 581.739803366934,
+    "hoop_mean_MPa": 258.21394498371416,
+    "burst_margin": 1.8310483946700018,
+    "burst_margin_120": 1.5258736622250015,
+    "yield_ratio": 0.7034338613868609,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.73,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2863:comp2",
+   "result": {
+    "vm_max_MPa": 465.222500423793,
+    "hoop_mean_MPa": 208.47426093405264,
+    "burst_margin": 1.8078754655548797,
+    "burst_margin_120": 1.5065628879623998,
+    "yield_ratio": 0.7123167931857632,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.39,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2971:comp3",
+   "result": {
+    "vm_max_MPa": 522.0292821339672,
+    "hoop_mean_MPa": 230.52679508312087,
+    "burst_margin": 1.7697489606342351,
+    "burst_margin_120": 1.4747908005285293,
+    "yield_ratio": 0.7481045779124298,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.36,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2188:comp1",
+   "result": {
+    "vm_max_MPa": 561.9260666666123,
+    "hoop_mean_MPa": 250.3320709636233,
+    "burst_margin": 1.8622578989619287,
+    "burst_margin_120": 1.551881582468274,
+    "yield_ratio": 0.6794752922208129,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.19,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2188:comp2",
+   "result": {
+    "vm_max_MPa": 484.97679328453177,
+    "hoop_mean_MPa": 214.55826514956698,
+    "burst_margin": 1.7935590994197959,
+    "burst_margin_120": 1.49463258284983,
+    "yield_ratio": 0.7283704256003329,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.48,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2955:comp1",
+   "result": {
+    "vm_max_MPa": 555.5831377717222,
+    "hoop_mean_MPa": 249.01768256277418,
+    "burst_margin": 1.8698797774306213,
+    "burst_margin_120": 1.5582331478588511,
+    "yield_ratio": 0.6718054870274754,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.32,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2955:comp2",
+   "result": {
+    "vm_max_MPa": 511.5218215960806,
+    "hoop_mean_MPa": 226.1562393223922,
+    "burst_margin": 1.7628118282751082,
+    "burst_margin_120": 1.4690098568959236,
+    "yield_ratio": 0.7532359116165305,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.12,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2955:turb",
+   "result": {
+    "vm_max_MPa": 395.8001272702675,
+    "hoop_mean_MPa": 229.78671039786897,
+    "burst_margin": 1.6738353764188547,
+    "burst_margin_120": 1.394862813682379,
+    "yield_ratio": null,
+    "life_local_h": 4172.247758436967,
+    "life_s1_h": 283805.0184261844,
+    "equilibrium_ok": true,
+    "seconds": 22.11,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j681:comp1",
+   "result": {
+    "vm_max_MPa": 549.644260170451,
+    "hoop_mean_MPa": 245.73804055836953,
+    "burst_margin": 1.8816718528912748,
+    "burst_margin_120": 1.5680598774093957,
+    "yield_ratio": 0.6646242565543543,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.49,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j681:comp2",
+   "result": {
+    "vm_max_MPa": 458.99875634216323,
+    "hoop_mean_MPa": 202.8905131716874,
+    "burst_margin": 1.8605500355861664,
+    "burst_margin_120": 1.550458362988472,
+    "yield_ratio": 0.6790268940013464,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.7,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1774:comp1",
+   "result": {
+    "vm_max_MPa": 577.9949687082441,
+    "hoop_mean_MPa": 256.71671257362067,
+    "burst_margin": 1.8368555777450937,
+    "burst_margin_120": 1.5307129814542448,
+    "yield_ratio": 0.6989056453545878,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.26,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1774:comp2",
+   "result": {
+    "vm_max_MPa": 476.5720697817198,
+    "hoop_mean_MPa": 209.8703822061507,
+    "burst_margin": 1.7977445815908237,
+    "burst_margin_120": 1.49812048465902,
+    "yield_ratio": 0.7270884266377486,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.53,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2347:comp1",
+   "result": {
+    "vm_max_MPa": 574.6274792706955,
+    "hoop_mean_MPa": 256.6892565937211,
+    "burst_margin": 1.839403902515942,
+    "burst_margin_120": 1.5328365854299517,
+    "yield_ratio": 0.69483371133095,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.32,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2347:comp2",
+   "result": {
+    "vm_max_MPa": 501.3264870526632,
+    "hoop_mean_MPa": 222.42423504312265,
+    "burst_margin": 1.7639173536788364,
+    "burst_margin_120": 1.469931128065697,
+    "yield_ratio": 0.7509639754748227,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.52,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2347:turb",
+   "result": {
+    "vm_max_MPa": 414.21030248509027,
+    "hoop_mean_MPa": 243.93646572059353,
+    "burst_margin": 1.6295563002415085,
+    "burst_margin_120": 1.3579635835345905,
+    "yield_ratio": null,
+    "life_local_h": 15990.652463614035,
+    "life_s1_h": 684506.3436767656,
+    "equilibrium_ok": true,
+    "seconds": 20.8,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2248:comp1",
+   "result": {
+    "vm_max_MPa": 580.7635868815029,
+    "hoop_mean_MPa": 259.2778088663604,
+    "burst_margin": 1.8296316717931074,
+    "burst_margin_120": 1.5246930598275896,
+    "yield_ratio": 0.7022534303282985,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.66,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2248:comp2",
+   "result": {
+    "vm_max_MPa": 492.60294939799905,
+    "hoop_mean_MPa": 219.19102353718986,
+    "burst_margin": 1.7747319557768144,
+    "burst_margin_120": 1.4789432964806788,
+    "yield_ratio": 0.7410311809397558,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.48,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3049:comp4",
+   "result": {
+    "vm_max_MPa": 454.0667278646058,
+    "hoop_mean_MPa": 200.76894791460904,
+    "burst_margin": 1.8687785743230425,
+    "burst_margin_120": 1.5573154786025354,
+    "yield_ratio": 0.6731634644985306,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.5,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3049:turb",
+   "result": {
+    "vm_max_MPa": 397.2301267815798,
+    "hoop_mean_MPa": 230.89127037183093,
+    "burst_margin": 1.670444259165765,
+    "burst_margin_120": 1.3920368826381377,
+    "yield_ratio": null,
+    "life_local_h": 4835.280413658416,
+    "life_s1_h": 319609.8986615157,
+    "equilibrium_ok": true,
+    "seconds": 20.51,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j427:comp1",
+   "result": {
+    "vm_max_MPa": 570.7537936446769,
+    "hoop_mean_MPa": 253.69831614709616,
+    "burst_margin": 1.84848392614383,
+    "burst_margin_120": 1.540403271786525,
+    "yield_ratio": 0.6901496900177472,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.39,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j427:comp2",
+   "result": {
+    "vm_max_MPa": 468.1293563073198,
+    "hoop_mean_MPa": 206.8741772815248,
+    "burst_margin": 1.8177794426821543,
+    "burst_margin_120": 1.5148162022351286,
+    "yield_ratio": 0.7102695814478128,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.63,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2197:comp2",
+   "result": {
+    "vm_max_MPa": 529.7901191746689,
+    "hoop_mean_MPa": 235.42309115878422,
+    "burst_margin": 1.798549500913132,
+    "burst_margin_120": 1.4987912507609433,
+    "yield_ratio": 0.7233393087189782,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.52,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3314:comp1",
+   "result": {
+    "vm_max_MPa": 565.5508755020421,
+    "hoop_mean_MPa": 250.24692450515346,
+    "burst_margin": 1.8597176892799148,
+    "burst_margin_120": 1.5497647410665958,
+    "yield_ratio": 0.6838583742467257,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.46,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3314:comp2",
+   "result": {
+    "vm_max_MPa": 454.6853553746639,
+    "hoop_mean_MPa": 200.58135946721745,
+    "burst_margin": 1.8360428744580757,
+    "burst_margin_120": 1.5300357287150632,
+    "yield_ratio": 0.6974848172345084,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.89,
+    "flags": []
+   }
+  },
+  {
+   "key": "j758:comp1",
+   "result": {
+    "vm_max_MPa": 572.5355733408288,
+    "hoop_mean_MPa": 254.95912791276496,
+    "burst_margin": 1.8445255657032535,
+    "burst_margin_120": 1.5371046380860447,
+    "yield_ratio": 0.6923041999284507,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.44,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j758:comp2",
+   "result": {
+    "vm_max_MPa": 483.98866487157227,
+    "hoop_mean_MPa": 214.42711561896087,
+    "burst_margin": 1.789534132947259,
+    "burst_margin_120": 1.4912784441227158,
+    "yield_ratio": 0.7309792207010496,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.88,
+    "flags": []
+   }
+  },
+  {
+   "key": "j753:comp1",
+   "result": {
+    "vm_max_MPa": 575.6475365702804,
+    "hoop_mean_MPa": 256.72617796410094,
+    "burst_margin": 1.8385739937178018,
+    "burst_margin_120": 1.532144994764835,
+    "yield_ratio": 0.6960671542566873,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.46,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j753:comp2",
+   "result": {
+    "vm_max_MPa": 499.1682955932454,
+    "hoop_mean_MPa": 220.75682422392356,
+    "burst_margin": 1.764721953038579,
+    "burst_margin_120": 1.4706016275321492,
+    "yield_ratio": 0.7516217621512439,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 9.01,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2275:comp4",
+   "result": {
+    "vm_max_MPa": 445.31112874230973,
+    "hoop_mean_MPa": 286.8244308873456,
+    "burst_margin": 1.5913040842556083,
+    "burst_margin_120": 1.3260867368796736,
+    "yield_ratio": null,
+    "life_local_h": 7.775489159182575e+29,
+    "life_s1_h": 1.2381116096372242e+29,
+    "equilibrium_ok": true,
+    "seconds": 21.08,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1674:comp1",
+   "result": {
+    "vm_max_MPa": 454.04390467270895,
+    "hoop_mean_MPa": 296.81084083876834,
+    "burst_margin": 1.5939876999296576,
+    "burst_margin_120": 1.3283230832747148,
+    "yield_ratio": 0.6589897019923207,
+    "life_local_h": 3.8594757619600574e+49,
+    "life_s1_h": 3.925226068666682e+48,
+    "equilibrium_ok": true,
+    "seconds": 20.68,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1674:comp2",
+   "result": {
+    "vm_max_MPa": 443.247024752124,
+    "hoop_mean_MPa": 286.1074476298955,
+    "burst_margin": 1.5957549584824096,
+    "burst_margin_120": 1.3297957987353413,
+    "yield_ratio": null,
+    "life_local_h": 1.4696269537282618e+31,
+    "life_s1_h": 2.2969951260730695e+30,
+    "equilibrium_ok": true,
+    "seconds": 23.4,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3413:comp1",
+   "result": {
+    "vm_max_MPa": 558.9487408852518,
+    "hoop_mean_MPa": 249.36317143733984,
+    "burst_margin": 1.8666004406386336,
+    "burst_margin_120": 1.5555003671988614,
+    "yield_ratio": 0.6758751401272695,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.89,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3413:comp2",
+   "result": {
+    "vm_max_MPa": 504.66787055346447,
+    "hoop_mean_MPa": 223.96483171614597,
+    "burst_margin": 1.7601923861792723,
+    "burst_margin_120": 1.466826988482727,
+    "yield_ratio": 0.7539176981585125,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.48,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3413:turb",
+   "result": {
+    "vm_max_MPa": 410.371208548419,
+    "hoop_mean_MPa": 240.98524889336463,
+    "burst_margin": 1.6384650451724716,
+    "burst_margin_120": 1.3653875376437263,
+    "yield_ratio": null,
+    "life_local_h": 12039.315100327489,
+    "life_s1_h": 568281.8613428756,
+    "equilibrium_ok": true,
+    "seconds": 20.94,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2380:comp1",
+   "result": {
+    "vm_max_MPa": 565.3477821069876,
+    "hoop_mean_MPa": 251.8243548102889,
+    "burst_margin": 1.8564862758665877,
+    "burst_margin_120": 1.5470718965554897,
+    "yield_ratio": 0.6836127957762849,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 9.07,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2380:comp2",
+   "result": {
+    "vm_max_MPa": 498.52362161656185,
+    "hoop_mean_MPa": 220.2455344102693,
+    "burst_margin": 1.767126264192373,
+    "burst_margin_120": 1.472605220160311,
+    "yield_ratio": 0.7500681872671567,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.78,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3378:comp1",
+   "result": {
+    "vm_max_MPa": 568.676130364472,
+    "hoop_mean_MPa": 253.6647411201513,
+    "burst_margin": 1.8501015193169403,
+    "burst_margin_120": 1.5417512660974504,
+    "yield_ratio": 0.6876374006825539,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.74,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3378:comp2",
+   "result": {
+    "vm_max_MPa": 461.05119705974533,
+    "hoop_mean_MPa": 206.64980381852274,
+    "burst_margin": 1.8353297583840864,
+    "burst_margin_120": 1.529441465320072,
+    "yield_ratio": 0.6918378754370116,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.72,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3339:comp4",
+   "result": {
+    "vm_max_MPa": 443.54202272880525,
+    "hoop_mean_MPa": 286.52579202347215,
+    "burst_margin": 1.5931593311752286,
+    "burst_margin_120": 1.3276327759793571,
+    "yield_ratio": null,
+    "life_local_h": 3.301443215434519e+30,
+    "life_s1_h": 5.334788188342716e+29,
+    "equilibrium_ok": true,
+    "seconds": 19.89,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j887:comp4",
+   "result": {
+    "vm_max_MPa": 493.7374626343069,
+    "hoop_mean_MPa": 218.3595014599112,
+    "burst_margin": 1.7744482977202702,
+    "burst_margin_120": 1.4787069147668919,
+    "yield_ratio": 0.7437043560712433,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.78,
+    "flags": []
+   }
+  },
+  {
+   "key": "j887:turb",
+   "result": {
+    "vm_max_MPa": 397.16562686712956,
+    "hoop_mean_MPa": 230.8360398736777,
+    "burst_margin": 1.670401914867822,
+    "burst_margin_120": 1.392001595723185,
+    "yield_ratio": null,
+    "life_local_h": 4594.122275754099,
+    "life_s1_h": 301998.351652978,
+    "equilibrium_ok": true,
+    "seconds": 19.71,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3013:comp4",
+   "result": {
+    "vm_max_MPa": 472.97373710814,
+    "hoop_mean_MPa": 209.27560681356672,
+    "burst_margin": 1.8262296856733067,
+    "burst_margin_120": 1.5218580713944223,
+    "yield_ratio": 0.7034237215387477,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.71,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3013:turb",
+   "result": {
+    "vm_max_MPa": 391.41373460954327,
+    "hoop_mean_MPa": 226.42080825142472,
+    "burst_margin": 1.685168810656342,
+    "burst_margin_120": 1.4043073422136185,
+    "yield_ratio": null,
+    "life_local_h": 3167.2596738544567,
+    "life_s1_h": 241549.32624511168,
+    "equilibrium_ok": true,
+    "seconds": 20.52,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j169:comp1",
+   "result": {
+    "vm_max_MPa": 610.2975945049841,
+    "hoop_mean_MPa": 273.30812051356526,
+    "burst_margin": 1.781727359730663,
+    "burst_margin_120": 1.4847727997755527,
+    "yield_ratio": 0.737965652363947,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.8,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j169:comp2",
+   "result": {
+    "vm_max_MPa": 493.17712812196146,
+    "hoop_mean_MPa": 219.02940479161146,
+    "burst_margin": 1.7723133305043524,
+    "burst_margin_120": 1.4769277754202936,
+    "yield_ratio": 0.7437425873904365,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.82,
+    "flags": []
+   }
+  },
+  {
+   "key": "j459:comp1",
+   "result": {
+    "vm_max_MPa": 514.1196456845333,
+    "hoop_mean_MPa": 228.09283310664063,
+    "burst_margin": 1.952285500468681,
+    "burst_margin_120": 1.626904583723901,
+    "yield_ratio": 0.6216682535484078,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.66,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j459:comp2",
+   "result": {
+    "vm_max_MPa": 505.8187681715823,
+    "hoop_mean_MPa": 225.25918094660094,
+    "burst_margin": 1.7602108649484376,
+    "burst_margin_120": 1.4668423874570313,
+    "yield_ratio": 0.7525308017505918,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 7.0,
+    "flags": []
+   }
+  },
+  {
+   "key": "j453:comp4",
+   "result": {
+    "vm_max_MPa": 499.2111280298172,
+    "hoop_mean_MPa": 221.225822481507,
+    "burst_margin": 1.7652103805883144,
+    "burst_margin_120": 1.471008650490262,
+    "yield_ratio": 0.750387096801003,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.74,
+    "flags": []
+   }
+  },
+  {
+   "key": "j751:comp2",
+   "result": {
+    "vm_max_MPa": 547.4546837734772,
+    "hoop_mean_MPa": 240.67727616331825,
+    "burst_margin": 1.7689347290621258,
+    "burst_margin_120": 1.4741122742184383,
+    "yield_ratio": 0.7507688301359555,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.69,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3332:comp1",
+   "result": {
+    "vm_max_MPa": 462.01901474853827,
+    "hoop_mean_MPa": 300.6396991465451,
+    "burst_margin": 1.5835656604742134,
+    "burst_margin_120": 1.319638050395178,
+    "yield_ratio": 0.6705646077627551,
+    "life_local_h": 3.8912107887198024e+48,
+    "life_s1_h": 3.6331538141615157e+47,
+    "equilibrium_ok": true,
+    "seconds": 20.4,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3332:comp2",
+   "result": {
+    "vm_max_MPa": 446.0358257476522,
+    "hoop_mean_MPa": 289.4687367866842,
+    "burst_margin": 1.5852077304525658,
+    "burst_margin_120": 1.3210064420438048,
+    "yield_ratio": null,
+    "life_local_h": 4.991238819961567e+30,
+    "life_s1_h": 8.52653439871433e+29,
+    "equilibrium_ok": true,
+    "seconds": 19.95,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j82:comp2",
+   "result": {
+    "vm_max_MPa": 477.69625956454837,
+    "hoop_mean_MPa": 212.11015918665387,
+    "burst_margin": 1.8894721932439613,
+    "burst_margin_120": 1.5745601610366344,
+    "yield_ratio": 0.6579682338996586,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.85,
+    "flags": []
+   }
+  },
+  {
+   "key": "j893:comp1",
+   "result": {
+    "vm_max_MPa": 565.4397396581747,
+    "hoop_mean_MPa": 252.12712904240408,
+    "burst_margin": 1.8557710695786354,
+    "burst_margin_120": 1.5464758913155294,
+    "yield_ratio": 0.6837239899131496,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.68,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j893:comp2",
+   "result": {
+    "vm_max_MPa": 480.78539388396734,
+    "hoop_mean_MPa": 212.84704516072074,
+    "burst_margin": 1.8023764064982268,
+    "burst_margin_120": 1.5019803387485224,
+    "yield_ratio": 0.7212548568138629,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.6,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2272:comp1",
+   "result": {
+    "vm_max_MPa": 471.5985571480859,
+    "hoop_mean_MPa": 208.9717565583669,
+    "burst_margin": 2.0420396069345355,
+    "burst_margin_120": 1.7016996724454463,
+    "yield_ratio": 0.5702521851851099,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.56,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2272:comp2",
+   "result": {
+    "vm_max_MPa": 504.2058975370395,
+    "hoop_mean_MPa": 223.96100337100538,
+    "burst_margin": 1.7789777592505251,
+    "burst_margin_120": 1.4824814660421044,
+    "yield_ratio": 0.7383489600901055,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.85,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2308:comp1",
+   "result": {
+    "vm_max_MPa": 485.47000657256507,
+    "hoop_mean_MPa": 215.93582245932691,
+    "burst_margin": 2.009288351658501,
+    "burst_margin_120": 1.6744069597154176,
+    "yield_ratio": 0.5870254009341779,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.64,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2308:comp2",
+   "result": {
+    "vm_max_MPa": 499.8299654226125,
+    "hoop_mean_MPa": 221.46565093900546,
+    "burst_margin": 1.7910588603688142,
+    "burst_margin_120": 1.4925490503073453,
+    "yield_ratio": 0.7297526129707309,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.67,
+    "flags": []
+   }
+  },
+  {
+   "key": "j701:comp1",
+   "result": {
+    "vm_max_MPa": 563.7857299791315,
+    "hoop_mean_MPa": 250.65131972504696,
+    "burst_margin": 1.860174079536465,
+    "burst_margin_120": 1.5501450662803875,
+    "yield_ratio": 0.6817239782093488,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 7.12,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j701:comp2",
+   "result": {
+    "vm_max_MPa": 497.9173458968706,
+    "hoop_mean_MPa": 219.6724461246432,
+    "burst_margin": 1.764572654735743,
+    "burst_margin_120": 1.4704772122797858,
+    "yield_ratio": 0.7527693953278541,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 7.16,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1266:comp1",
+   "result": {
+    "vm_max_MPa": 570.734863653473,
+    "hoop_mean_MPa": 254.58216433377532,
+    "burst_margin": 1.8466478697883522,
+    "burst_margin_120": 1.5388732248236268,
+    "yield_ratio": 0.690126800064659,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.7,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1266:comp2",
+   "result": {
+    "vm_max_MPa": 496.56917591330176,
+    "hoop_mean_MPa": 221.6569381696235,
+    "burst_margin": 1.7673311407128347,
+    "burst_margin_120": 1.472775950594029,
+    "yield_ratio": 0.745780637358827,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.97,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1266:turb",
+   "result": {
+    "vm_max_MPa": 401.6631167916218,
+    "hoop_mean_MPa": 234.45992316806635,
+    "burst_margin": 1.6647854809374925,
+    "burst_margin_120": 1.387321234114577,
+    "yield_ratio": null,
+    "life_local_h": 23852.14883246005,
+    "life_s1_h": 1712394.730515828,
+    "equilibrium_ok": true,
+    "seconds": 20.48,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1475:comp4",
+   "result": {
+    "vm_max_MPa": 494.2785107590857,
+    "hoop_mean_MPa": 218.2510604381697,
+    "burst_margin": 1.7744264114812556,
+    "burst_margin_120": 1.4786886762343796,
+    "yield_ratio": 0.744368879033373,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.73,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3374:comp2",
+   "result": {
+    "vm_max_MPa": 476.54998049293584,
+    "hoop_mean_MPa": 211.73218809702504,
+    "burst_margin": 1.8891768382398355,
+    "burst_margin_120": 1.5743140318665296,
+    "yield_ratio": 0.6579242649727097,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.97,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2745:comp1",
+   "result": {
+    "vm_max_MPa": 594.8044259568686,
+    "hoop_mean_MPa": 262.69588210257444,
+    "burst_margin": 1.8125887736877064,
+    "burst_margin_120": 1.5104906447397555,
+    "yield_ratio": 0.7192314703226949,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.55,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2745:comp2",
+   "result": {
+    "vm_max_MPa": 474.5963364692437,
+    "hoop_mean_MPa": 210.75017914631513,
+    "burst_margin": 1.774488865766577,
+    "burst_margin_120": 1.4787407214721475,
+    "yield_ratio": 0.7423739297511471,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.82,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2344:comp1",
+   "result": {
+    "vm_max_MPa": 567.3981712566265,
+    "hoop_mean_MPa": 254.30997958394434,
+    "burst_margin": 1.8496917991513941,
+    "burst_margin_120": 1.5414098326261618,
+    "yield_ratio": 0.6860921055098265,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.78,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2344:comp2",
+   "result": {
+    "vm_max_MPa": 509.5873636553696,
+    "hoop_mean_MPa": 225.9746339564847,
+    "burst_margin": 1.760643399414858,
+    "burst_margin_120": 1.4672028328457152,
+    "yield_ratio": 0.7538429098697743,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.76,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2344:turb",
+   "result": {
+    "vm_max_MPa": 418.63579717319925,
+    "hoop_mean_MPa": 247.33779242109972,
+    "burst_margin": 1.6194618747583298,
+    "burst_margin_120": 1.3495515622986083,
+    "yield_ratio": null,
+    "life_local_h": 22092.477101906894,
+    "life_s1_h": 843541.3021015155,
+    "equilibrium_ok": true,
+    "seconds": 20.35,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2915:comp1",
+   "result": {
+    "vm_max_MPa": 574.2395004475951,
+    "hoop_mean_MPa": 255.0213715062767,
+    "burst_margin": 1.8431305346253486,
+    "burst_margin_120": 1.5359421121877905,
+    "yield_ratio": 0.6943645712788333,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.91,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2915:comp2",
+   "result": {
+    "vm_max_MPa": 477.5094072035525,
+    "hoop_mean_MPa": 212.8892967670039,
+    "burst_margin": 1.7907675650183408,
+    "burst_margin_120": 1.4923063041819506,
+    "yield_ratio": 0.7275389508191438,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.57,
+    "flags": []
+   }
+  },
+  {
+   "key": "j920:comp1",
+   "result": {
+    "vm_max_MPa": 573.3834295759186,
+    "hoop_mean_MPa": 255.86894313786897,
+    "burst_margin": 1.8420126000559234,
+    "burst_margin_120": 1.5350105000466028,
+    "yield_ratio": 0.6933294190760806,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 7.0,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j920:comp2",
+   "result": {
+    "vm_max_MPa": 502.2798134938855,
+    "hoop_mean_MPa": 223.3294565229517,
+    "burst_margin": 1.7588505123600884,
+    "burst_margin_120": 1.4657087603000738,
+    "yield_ratio": 0.7542789139640181,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.63,
+    "flags": []
+   }
+  },
+  {
+   "key": "j920:turb",
+   "result": {
+    "vm_max_MPa": 412.2803061935411,
+    "hoop_mean_MPa": 242.45185805304743,
+    "burst_margin": 1.6339968839860914,
+    "burst_margin_120": 1.3616640699884095,
+    "yield_ratio": null,
+    "life_local_h": 13796.991830047204,
+    "life_s1_h": 620011.9997702193,
+    "equilibrium_ok": true,
+    "seconds": 22.69,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2961:comp1",
+   "result": {
+    "vm_max_MPa": 542.7510753331037,
+    "hoop_mean_MPa": 242.04082792877517,
+    "burst_margin": 1.895404890777293,
+    "burst_margin_120": 1.579504075647744,
+    "yield_ratio": 0.6562890874644542,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.58,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2961:comp2",
+   "result": {
+    "vm_max_MPa": 507.4259605770678,
+    "hoop_mean_MPa": 225.01102101212356,
+    "burst_margin": 1.7606955874713834,
+    "burst_margin_120": 1.4672463228928196,
+    "yield_ratio": 0.7538095163294879,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.83,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2961:turb",
+   "result": {
+    "vm_max_MPa": 412.60420579617215,
+    "hoop_mean_MPa": 242.70158514114166,
+    "burst_margin": 1.6332514054214304,
+    "burst_margin_120": 1.361042837851192,
+    "yield_ratio": null,
+    "life_local_h": 14156.981702322744,
+    "life_s1_h": 631121.0272884878,
+    "equilibrium_ok": true,
+    "seconds": 20.69,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j737:comp1",
+   "result": {
+    "vm_max_MPa": 480.5572571009932,
+    "hoop_mean_MPa": 213.36251941482234,
+    "burst_margin": 2.021030431229135,
+    "burst_margin_120": 1.6841920260242793,
+    "yield_ratio": 0.5810849541729058,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.11,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j737:comp2",
+   "result": {
+    "vm_max_MPa": 509.0978018733798,
+    "hoop_mean_MPa": 225.29367239818743,
+    "burst_margin": 1.7725414042047654,
+    "burst_margin_120": 1.4771178368373046,
+    "yield_ratio": 0.7449540899680883,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.8,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2401:comp4",
+   "result": {
+    "vm_max_MPa": 459.300880297359,
+    "hoop_mean_MPa": 203.4711730223774,
+    "burst_margin": 1.8573694950073671,
+    "burst_margin_120": 1.5478079125061392,
+    "yield_ratio": 0.680435930870249,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 7.18,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2401:turb",
+   "result": {
+    "vm_max_MPa": 395.7768287159318,
+    "hoop_mean_MPa": 229.77443424999709,
+    "burst_margin": 1.6740820213124623,
+    "burst_margin_120": 1.3950683510937187,
+    "yield_ratio": null,
+    "life_local_h": 4348.594347789855,
+    "life_s1_h": 297928.0283092215,
+    "equilibrium_ok": true,
+    "seconds": 23.69,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j84:comp1",
+   "result": {
+    "vm_max_MPa": 531.9942505550815,
+    "hoop_mean_MPa": 235.47072859152027,
+    "burst_margin": 1.9194505085086073,
+    "burst_margin_120": 1.5995420904238395,
+    "yield_ratio": 0.6432820442020333,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 7.34,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j84:comp2",
+   "result": {
+    "vm_max_MPa": 497.9487756043488,
+    "hoop_mean_MPa": 221.41971521032215,
+    "burst_margin": 1.7622460437434966,
+    "burst_margin_120": 1.4685383697862473,
+    "yield_ratio": 0.7514637232683309,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.68,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3412:comp4",
+   "result": {
+    "vm_max_MPa": 477.4883007792233,
+    "hoop_mean_MPa": 211.91235622130293,
+    "burst_margin": 1.8168230205487355,
+    "burst_margin_120": 1.514019183790613,
+    "yield_ratio": 0.70929195340916,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.06,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3412:turb",
+   "result": {
+    "vm_max_MPa": 394.21793080669227,
+    "hoop_mean_MPa": 228.57567689837765,
+    "burst_margin": 1.6780000016579046,
+    "burst_margin_120": 1.3983333347149205,
+    "yield_ratio": null,
+    "life_local_h": 3868.4456911310726,
+    "life_s1_h": 275249.85549166164,
+    "equilibrium_ok": true,
+    "seconds": 22.45,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3395:comp1",
+   "result": {
+    "vm_max_MPa": 562.3894930380756,
+    "hoop_mean_MPa": 250.86910601158553,
+    "burst_margin": 1.8607500581286842,
+    "burst_margin_120": 1.5506250484405701,
+    "yield_ratio": 0.6800356626820745,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 8.89,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3395:comp2",
+   "result": {
+    "vm_max_MPa": 503.9383311567383,
+    "hoop_mean_MPa": 223.9136870067399,
+    "burst_margin": 1.7593287688382804,
+    "burst_margin_120": 1.4661073073652338,
+    "yield_ratio": 0.7541499838651198,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.48,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3395:turb",
+   "result": {
+    "vm_max_MPa": 404.30151618315756,
+    "hoop_mean_MPa": 236.3203890046251,
+    "burst_margin": 1.6529005959264371,
+    "burst_margin_120": 1.377417163272031,
+    "yield_ratio": null,
+    "life_local_h": 7735.633692714934,
+    "life_s1_h": 425741.7727929864,
+    "equilibrium_ok": true,
+    "seconds": 19.97,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j411:comp1",
+   "result": {
+    "vm_max_MPa": 528.476670925143,
+    "hoop_mean_MPa": 233.94769598096315,
+    "burst_margin": 1.925969562071144,
+    "burst_margin_120": 1.6049746350592866,
+    "yield_ratio": 0.6390286226422527,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.51,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j411:comp2",
+   "result": {
+    "vm_max_MPa": 483.640726011892,
+    "hoop_mean_MPa": 214.42197322508414,
+    "burst_margin": 1.792439701250453,
+    "burst_margin_120": 1.4936997510420442,
+    "yield_ratio": 0.7284109609008755,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.59,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1034:comp1",
+   "result": {
+    "vm_max_MPa": 551.3134975134315,
+    "hoop_mean_MPa": 246.15770290880536,
+    "burst_margin": 1.8794638338282759,
+    "burst_margin_120": 1.5662198615235632,
+    "yield_ratio": 0.6666426813947176,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.5,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1034:comp2",
+   "result": {
+    "vm_max_MPa": 507.1717630479855,
+    "hoop_mean_MPa": 224.64730388548003,
+    "burst_margin": 1.7615319811394456,
+    "burst_margin_120": 1.4679433176162047,
+    "yield_ratio": 0.7535647679381557,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.64,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1034:turb",
+   "result": {
+    "vm_max_MPa": 396.8154259211832,
+    "hoop_mean_MPa": 230.56658725273022,
+    "burst_margin": 1.671275854670108,
+    "burst_margin_120": 1.3927298788917568,
+    "yield_ratio": null,
+    "life_local_h": 4476.892940259341,
+    "life_s1_h": 296836.8208860173,
+    "equilibrium_ok": true,
+    "seconds": 19.98,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2997:comp1",
+   "result": {
+    "vm_max_MPa": 556.6408195690647,
+    "hoop_mean_MPa": 248.98310817612213,
+    "burst_margin": 1.8691645080674142,
+    "burst_margin_120": 1.5576370900561785,
+    "yield_ratio": 0.673084425113742,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.38,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2997:comp2",
+   "result": {
+    "vm_max_MPa": 508.2954745981656,
+    "hoop_mean_MPa": 224.57196602448508,
+    "burst_margin": 1.76336068797381,
+    "burst_margin_120": 1.469467239978175,
+    "yield_ratio": 0.7530712854717379,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.95,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2997:turb",
+   "result": {
+    "vm_max_MPa": 407.9212116027922,
+    "hoop_mean_MPa": 239.10202711789623,
+    "burst_margin": 1.6442239393306668,
+    "burst_margin_120": 1.3701866161088891,
+    "yield_ratio": null,
+    "life_local_h": 10026.807061058347,
+    "life_s1_h": 503372.3493247144,
+    "equilibrium_ok": true,
+    "seconds": 19.92,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j771:comp1",
+   "result": {
+    "vm_max_MPa": 498.9869452844669,
+    "hoop_mean_MPa": 222.20441084587011,
+    "burst_margin": 1.980320020303228,
+    "burst_margin_120": 1.6502666835860234,
+    "yield_ratio": 0.6033699459304316,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.09,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j771:comp2",
+   "result": {
+    "vm_max_MPa": 510.78238912289993,
+    "hoop_mean_MPa": 226.05888607171,
+    "burst_margin": 1.7688704114774925,
+    "burst_margin_120": 1.4740586762312438,
+    "yield_ratio": 0.7478924009914747,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.44,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2404:comp1",
+   "result": {
+    "vm_max_MPa": 549.2107407286655,
+    "hoop_mean_MPa": 245.114235009101,
+    "burst_margin": 1.8834154978533244,
+    "burst_margin_120": 1.5695129148777704,
+    "yield_ratio": 0.6641000492486887,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.83,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2404:comp2",
+   "result": {
+    "vm_max_MPa": 505.26633988601253,
+    "hoop_mean_MPa": 224.00712303016138,
+    "burst_margin": 1.7642457971646563,
+    "burst_margin_120": 1.470204830970547,
+    "yield_ratio": 0.7509755089315316,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.57,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2404:turb",
+   "result": {
+    "vm_max_MPa": 412.72200565180674,
+    "hoop_mean_MPa": 242.7918311371918,
+    "burst_margin": 1.6329652588014207,
+    "burst_margin_120": 1.3608043823345173,
+    "yield_ratio": null,
+    "life_local_h": 14236.160928877334,
+    "life_s1_h": 632422.3761531478,
+    "equilibrium_ok": true,
+    "seconds": 20.21,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2329:comp1",
+   "result": {
+    "vm_max_MPa": 494.7480670461583,
+    "hoop_mean_MPa": 220.94250707219302,
+    "burst_margin": 1.9872618285346215,
+    "burst_margin_120": 1.6560515237788513,
+    "yield_ratio": 0.5982443374197803,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.89,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2329:comp2",
+   "result": {
+    "vm_max_MPa": 499.2289000368933,
+    "hoop_mean_MPa": 219.99490648324343,
+    "burst_margin": 1.8003646487869487,
+    "burst_margin_120": 1.500303873989124,
+    "yield_ratio": 0.7246218928123381,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.5,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2329:turb",
+   "result": {
+    "vm_max_MPa": 406.2164137498754,
+    "hoop_mean_MPa": 237.7912902806233,
+    "burst_margin": 1.6482742651919162,
+    "burst_margin_120": 1.3735618876599303,
+    "yield_ratio": null,
+    "life_local_h": 8835.294022438418,
+    "life_s1_h": 462915.0482661396,
+    "equilibrium_ok": true,
+    "seconds": 20.59,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2949:comp1",
+   "result": {
+    "vm_max_MPa": 495.24551386493505,
+    "hoop_mean_MPa": 220.9412590445598,
+    "burst_margin": 1.9868698846294002,
+    "burst_margin_120": 1.6557249038578334,
+    "yield_ratio": 0.598845845060381,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.65,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2949:comp2",
+   "result": {
+    "vm_max_MPa": 498.8514751890486,
+    "hoop_mean_MPa": 220.94126800035974,
+    "burst_margin": 1.7960703441364725,
+    "burst_margin_120": 1.4967252867803937,
+    "yield_ratio": 0.7260111974098362,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.62,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2949:turb",
+   "result": {
+    "vm_max_MPa": 413.14950512859144,
+    "hoop_mean_MPa": 243.120242197088,
+    "burst_margin": 1.6319877581537283,
+    "burst_margin_120": 1.3599897984614404,
+    "yield_ratio": null,
+    "life_local_h": 14728.28308194412,
+    "life_s1_h": 647444.052247693,
+    "equilibrium_ok": true,
+    "seconds": 19.67,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j884:comp1",
+   "result": {
+    "vm_max_MPa": 512.3665585710985,
+    "hoop_mean_MPa": 228.32437230513963,
+    "burst_margin": 1.9530499280222897,
+    "burst_margin_120": 1.6275416066852415,
+    "yield_ratio": 0.6195484384172896,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.92,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j884:comp2",
+   "result": {
+    "vm_max_MPa": 497.47373307679663,
+    "hoop_mean_MPa": 220.55137376276753,
+    "burst_margin": 1.7889354901799144,
+    "burst_margin_120": 1.4907795751499286,
+    "yield_ratio": 0.7311715562160229,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.14,
+    "flags": []
+   }
+  },
+  {
+   "key": "j884:turb",
+   "result": {
+    "vm_max_MPa": 423.53569142138423,
+    "hoop_mean_MPa": 251.1050408230099,
+    "burst_margin": 1.6085503264651624,
+    "burst_margin_120": 1.3404586053876353,
+    "yield_ratio": null,
+    "life_local_h": 31884.01913663257,
+    "life_s1_h": 1072594.317028467,
+    "equilibrium_ok": true,
+    "seconds": 19.67,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3338:comp1",
+   "result": {
+    "vm_max_MPa": 605.507107605625,
+    "hoop_mean_MPa": 269.38808095150824,
+    "burst_margin": 1.7922377519247714,
+    "burst_margin_120": 1.4935314599373095,
+    "yield_ratio": 0.73217304426315,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.9,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3338:comp2",
+   "result": {
+    "vm_max_MPa": 469.25919485928284,
+    "hoop_mean_MPa": 208.30987870517768,
+    "burst_margin": 1.8015510279632054,
+    "burst_margin_120": 1.5012925233026713,
+    "yield_ratio": 0.7209128018080067,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.03,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1235:comp1",
+   "result": {
+    "vm_max_MPa": 585.7503657668105,
+    "hoop_mean_MPa": 262.1676320349655,
+    "burst_margin": 1.8202521132047969,
+    "burst_margin_120": 1.5168767610039975,
+    "yield_ratio": 0.7082833927047286,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.43,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1235:comp2",
+   "result": {
+    "vm_max_MPa": 486.84565553653357,
+    "hoop_mean_MPa": 215.26498816914784,
+    "burst_margin": 1.7938506047525062,
+    "burst_margin_120": 1.494875503960422,
+    "yield_ratio": 0.728354576878704,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.31,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2995:comp4",
+   "result": {
+    "vm_max_MPa": 467.23386991460114,
+    "hoop_mean_MPa": 206.30129077069063,
+    "burst_margin": 1.841059262538432,
+    "burst_margin_120": 1.53421605211536,
+    "yield_ratio": 0.6933587993212637,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.72,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2995:turb",
+   "result": {
+    "vm_max_MPa": 389.3395374576669,
+    "hoop_mean_MPa": 224.8276516312,
+    "burst_margin": 1.6905463274200418,
+    "burst_margin_120": 1.4087886061833683,
+    "yield_ratio": null,
+    "life_local_h": 2739.368270573587,
+    "life_s1_h": 219935.41202583892,
+    "equilibrium_ok": true,
+    "seconds": 19.84,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1010:comp1",
+   "result": {
+    "vm_max_MPa": 514.4762437390415,
+    "hoop_mean_MPa": 229.7055053131728,
+    "burst_margin": 1.9477555773288826,
+    "burst_margin_120": 1.6231296477740689,
+    "yield_ratio": 0.6220994482938832,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.97,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1010:comp2",
+   "result": {
+    "vm_max_MPa": 496.1376601280011,
+    "hoop_mean_MPa": 218.41123925098702,
+    "burst_margin": 1.7987383670366532,
+    "burst_margin_120": 1.498948639197211,
+    "yield_ratio": 0.7262595696344196,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.61,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1010:turb",
+   "result": {
+    "vm_max_MPa": 398.77542333625576,
+    "hoop_mean_MPa": 232.07278434846512,
+    "burst_margin": 1.666389237977665,
+    "burst_margin_120": 1.388657698314721,
+    "yield_ratio": null,
+    "life_local_h": 5151.96478115381,
+    "life_s1_h": 325300.39929796313,
+    "equilibrium_ok": true,
+    "seconds": 21.31,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j993:comp1",
+   "result": {
+    "vm_max_MPa": 590.201787980594,
+    "hoop_mean_MPa": 259.86257830249997,
+    "burst_margin": 1.8214975006837009,
+    "burst_margin_120": 1.517914583903084,
+    "yield_ratio": 0.7136660072316734,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.36,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j993:comp2",
+   "result": {
+    "vm_max_MPa": 463.7159692275969,
+    "hoop_mean_MPa": 204.34346961960196,
+    "burst_margin": 1.7934815906999186,
+    "burst_margin_120": 1.4945679922499322,
+    "yield_ratio": 0.7306904049528875,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.09,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3352:comp2",
+   "result": {
+    "vm_max_MPa": 459.15475621286674,
+    "hoop_mean_MPa": 203.51304891136158,
+    "burst_margin": 1.9358565091075859,
+    "burst_margin_120": 1.613213757589655,
+    "yield_ratio": 0.6285443339345776,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.53,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1011:comp1",
+   "result": {
+    "vm_max_MPa": 563.9162961563395,
+    "hoop_mean_MPa": 250.2518998793334,
+    "burst_margin": 1.8609382481184171,
+    "burst_margin_120": 1.5507818734320142,
+    "yield_ratio": 0.6818818575046427,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.98,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1011:comp2",
+   "result": {
+    "vm_max_MPa": 486.55931606725517,
+    "hoop_mean_MPa": 215.6853666298902,
+    "burst_margin": 1.7785307237027037,
+    "burst_margin_120": 1.4821089364189197,
+    "yield_ratio": 0.7395295420790703,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.6,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3451:comp4",
+   "result": {
+    "vm_max_MPa": 495.5953016344283,
+    "hoop_mean_MPa": 219.76697213556426,
+    "burst_margin": 1.7756528233993785,
+    "burst_margin_120": 1.4797106861661489,
+    "yield_ratio": 0.741639334326424,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.37,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3451:turb",
+   "result": {
+    "vm_max_MPa": 390.07383644592215,
+    "hoop_mean_MPa": 225.3917413548181,
+    "burst_margin": 1.6886248675760038,
+    "burst_margin_120": 1.40718738964667,
+    "yield_ratio": null,
+    "life_local_h": 2877.374797190504,
+    "life_s1_h": 226777.12537047974,
+    "equilibrium_ok": true,
+    "seconds": 18.78,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3073:comp4",
+   "result": {
+    "vm_max_MPa": 461.6767513505093,
+    "hoop_mean_MPa": 203.51720263161351,
+    "burst_margin": 1.8468418313361168,
+    "burst_margin_120": 1.539034859446764,
+    "yield_ratio": 0.6898096799113188,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.59,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3073:turb",
+   "result": {
+    "vm_max_MPa": 389.177737681114,
+    "hoop_mean_MPa": 224.703464614183,
+    "burst_margin": 1.6909765428762522,
+    "burst_margin_120": 1.4091471190635436,
+    "yield_ratio": null,
+    "life_local_h": 2713.295495082745,
+    "life_s1_h": 218776.59538830112,
+    "equilibrium_ok": true,
+    "seconds": 18.4,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j815:comp1",
+   "result": {
+    "vm_max_MPa": 536.4901112222177,
+    "hoop_mean_MPa": 239.24358069944708,
+    "burst_margin": 1.9068097430210431,
+    "burst_margin_120": 1.5890081191842027,
+    "yield_ratio": 0.6487183932554024,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.64,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j815:comp2",
+   "result": {
+    "vm_max_MPa": 498.67893012103235,
+    "hoop_mean_MPa": 219.48716576507235,
+    "burst_margin": 1.7827232885354163,
+    "burst_margin_120": 1.4856027404461802,
+    "yield_ratio": 0.738939035418948,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.71,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1685:comp1",
+   "result": {
+    "vm_max_MPa": 534.6386710156918,
+    "hoop_mean_MPa": 238.43310757987246,
+    "burst_margin": 1.9101791236886683,
+    "burst_margin_120": 1.5918159364072235,
+    "yield_ratio": 0.6464796505631097,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.73,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1685:comp2",
+   "result": {
+    "vm_max_MPa": 496.92818731864577,
+    "hoop_mean_MPa": 219.85705134729818,
+    "burst_margin": 1.7842511503125358,
+    "burst_margin_120": 1.4868759585937799,
+    "yield_ratio": 0.7356595899914414,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.57,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2837:comp1",
+   "result": {
+    "vm_max_MPa": 515.3901707144968,
+    "hoop_mean_MPa": 226.7557695597736,
+    "burst_margin": 1.9548292446337803,
+    "burst_margin_120": 1.6290243705281502,
+    "yield_ratio": 0.6232045595096696,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.5,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2837:comp2",
+   "result": {
+    "vm_max_MPa": 468.87790520030654,
+    "hoop_mean_MPa": 206.7415296614238,
+    "burst_margin": 1.8148811905083595,
+    "burst_margin_120": 1.5124009920902997,
+    "yield_ratio": 0.7133815905050388,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.54,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2911:comp1",
+   "result": {
+    "vm_max_MPa": 525.2092964587923,
+    "hoop_mean_MPa": 231.99262191489603,
+    "burst_margin": 1.9334537073227571,
+    "burst_margin_120": 1.6112114227689642,
+    "yield_ratio": 0.6350777466249,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.8,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2911:comp2",
+   "result": {
+    "vm_max_MPa": 432.8673796039601,
+    "hoop_mean_MPa": 191.25727135754857,
+    "burst_margin": 1.8961735017088448,
+    "burst_margin_120": 1.5801445847573707,
+    "yield_ratio": 0.6547780315750855,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.84,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1331:comp1",
+   "result": {
+    "vm_max_MPa": 619.354748720723,
+    "hoop_mean_MPa": 276.9582382639551,
+    "burst_margin": 1.7688905003324809,
+    "burst_margin_120": 1.474075416943734,
+    "yield_ratio": 0.7489174712463398,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.82,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1331:comp2",
+   "result": {
+    "vm_max_MPa": 486.47426251307104,
+    "hoop_mean_MPa": 214.81392230162893,
+    "burst_margin": 1.7803108235861769,
+    "burst_margin_120": 1.4835923529884807,
+    "yield_ratio": 0.7396961733189504,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.76,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3001:comp4",
+   "result": {
+    "vm_max_MPa": 485.2400426551671,
+    "hoop_mean_MPa": 215.04792098896033,
+    "burst_margin": 1.794808270685884,
+    "burst_margin_120": 1.4956735589049035,
+    "yield_ratio": 0.7267009370577362,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.76,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3001:turb",
+   "result": {
+    "vm_max_MPa": 413.9413041623655,
+    "hoop_mean_MPa": 243.73461852783666,
+    "burst_margin": 1.630345914157875,
+    "burst_margin_120": 1.3586215951315626,
+    "yield_ratio": null,
+    "life_local_h": 16342.496217674174,
+    "life_s1_h": 708644.8116205498,
+    "equilibrium_ok": true,
+    "seconds": 19.58,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2857:comp1",
+   "result": {
+    "vm_max_MPa": 495.52990941368006,
+    "hoop_mean_MPa": 220.14492396143902,
+    "burst_margin": 1.9889150839911973,
+    "burst_margin_120": 1.657429236659331,
+    "yield_ratio": 0.5991897332692625,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.38,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2857:comp2",
+   "result": {
+    "vm_max_MPa": 505.8297018652325,
+    "hoop_mean_MPa": 225.3770627795251,
+    "burst_margin": 1.7706022691334675,
+    "burst_margin_120": 1.4755018909445563,
+    "yield_ratio": 0.7438896268957155,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.63,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1256:comp4",
+   "result": {
+    "vm_max_MPa": 472.03519332846474,
+    "hoop_mean_MPa": 208.5380156872612,
+    "burst_margin": 1.8228035095957704,
+    "burst_margin_120": 1.519002924663142,
+    "yield_ratio": 0.7065757060965258,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.98,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1256:turb",
+   "result": {
+    "vm_max_MPa": 400.57802098124404,
+    "hoop_mean_MPa": 233.46322228620588,
+    "burst_margin": 1.6621200632434028,
+    "burst_margin_120": 1.3851000527028356,
+    "yield_ratio": null,
+    "life_local_h": 6118.553938018264,
+    "life_s1_h": 371679.85543165624,
+    "equilibrium_ok": true,
+    "seconds": 20.4,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2392:comp1",
+   "result": {
+    "vm_max_MPa": 500.5534551510347,
+    "hoop_mean_MPa": 222.97775321395972,
+    "burst_margin": 1.9769110322765753,
+    "burst_margin_120": 1.6474258602304794,
+    "yield_ratio": 0.6052641537497396,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.57,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2392:comp2",
+   "result": {
+    "vm_max_MPa": 503.04125270821487,
+    "hoop_mean_MPa": 222.82896418313805,
+    "burst_margin": 1.7827300108673914,
+    "burst_margin_120": 1.4856083423894928,
+    "yield_ratio": 0.7364164142368622,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.98,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2392:turb",
+   "result": {
+    "vm_max_MPa": 411.3109073865657,
+    "hoop_mean_MPa": 241.70659123019786,
+    "burst_margin": 1.636245134807943,
+    "burst_margin_120": 1.3635376123399525,
+    "yield_ratio": null,
+    "life_local_h": 12825.021122275693,
+    "life_s1_h": 590597.5607857833,
+    "equilibrium_ok": true,
+    "seconds": 20.13,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2509:comp4",
+   "result": {
+    "vm_max_MPa": 455.18883201854806,
+    "hoop_mean_MPa": 201.4593793067468,
+    "burst_margin": 1.8666303420198982,
+    "burst_margin_120": 1.555525285016582,
+    "yield_ratio": 0.6742976979566625,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.36,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2509:turb",
+   "result": {
+    "vm_max_MPa": 399.25082271310345,
+    "hoop_mean_MPa": 232.4436456147823,
+    "burst_margin": 1.6654041075605033,
+    "burst_margin_120": 1.3878367563004195,
+    "yield_ratio": null,
+    "life_local_h": 5573.671795472293,
+    "life_s1_h": 350134.2271722043,
+    "equilibrium_ok": true,
+    "seconds": 21.03,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j443:comp2",
+   "result": {
+    "vm_max_MPa": 528.0444254518595,
+    "hoop_mean_MPa": 232.04963968452307,
+    "burst_margin": 1.7943412042108573,
+    "burst_margin_120": 1.4952843368423812,
+    "yield_ratio": 0.7306332669698694,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 7.28,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3364:comp1",
+   "result": {
+    "vm_max_MPa": 545.4979791576027,
+    "hoop_mean_MPa": 241.94275622630312,
+    "burst_margin": 1.8935361809866575,
+    "burst_margin_120": 1.5779468174888813,
+    "yield_ratio": 0.6596106156682016,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.38,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3364:comp2",
+   "result": {
+    "vm_max_MPa": 481.988265735177,
+    "hoop_mean_MPa": 212.4133527226996,
+    "burst_margin": 1.7964031502064688,
+    "burst_margin_120": 1.4970026251720574,
+    "yield_ratio": 0.7277356207032515,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.89,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3390:comp1",
+   "result": {
+    "vm_max_MPa": 501.55736102894804,
+    "hoop_mean_MPa": 223.9647190549835,
+    "burst_margin": 1.973373510958838,
+    "burst_margin_120": 1.6444779257990316,
+    "yield_ratio": 0.606478066540445,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.74,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3390:comp2",
+   "result": {
+    "vm_max_MPa": 507.76686744365946,
+    "hoop_mean_MPa": 223.90445007058966,
+    "burst_margin": 1.7814706669984366,
+    "burst_margin_120": 1.4845588891653638,
+    "yield_ratio": 0.7391862168785616,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.39,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3390:turb",
+   "result": {
+    "vm_max_MPa": 401.7905208025072,
+    "hoop_mean_MPa": 234.38966500610496,
+    "burst_margin": 1.6589691311162111,
+    "burst_margin_120": 1.382474275930176,
+    "yield_ratio": null,
+    "life_local_h": 6404.9395404068455,
+    "life_s1_h": 375076.8546077502,
+    "equilibrium_ok": true,
+    "seconds": 20.61,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1385:comp1",
+   "result": {
+    "vm_max_MPa": 558.2393850572731,
+    "hoop_mean_MPa": 248.49304772452922,
+    "burst_margin": 1.8690426574984396,
+    "burst_margin_120": 1.5575355479153663,
+    "yield_ratio": 0.6750173942651428,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.97,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1385:comp2",
+   "result": {
+    "vm_max_MPa": 485.2431200701339,
+    "hoop_mean_MPa": 214.39176815730187,
+    "burst_margin": 1.7930916677408737,
+    "burst_margin_120": 1.494243056450728,
+    "yield_ratio": 0.7292689499771491,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.98,
+    "flags": []
+   }
+  },
+  {
+   "key": "j419:comp2",
+   "result": {
+    "vm_max_MPa": 526.2371215352409,
+    "hoop_mean_MPa": 231.87108691872007,
+    "burst_margin": 1.7983447443053249,
+    "burst_margin_120": 1.4986206202544374,
+    "yield_ratio": 0.726556431082991,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.98,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2353:comp4",
+   "result": {
+    "vm_max_MPa": 444.9603264031974,
+    "hoop_mean_MPa": 288.32703784870546,
+    "burst_margin": 1.5884184468084852,
+    "burst_margin_120": 1.3236820390070712,
+    "yield_ratio": null,
+    "life_local_h": 5.092664220149316e+30,
+    "life_s1_h": 8.503157242129336e+29,
+    "equilibrium_ok": true,
+    "seconds": 19.91,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1436:comp1",
+   "result": {
+    "vm_max_MPa": 575.0174756249675,
+    "hoop_mean_MPa": 256.7238458018082,
+    "burst_margin": 1.839044926370817,
+    "burst_margin_120": 1.5325374386423476,
+    "yield_ratio": 0.6953052909612666,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.86,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1436:comp2",
+   "result": {
+    "vm_max_MPa": 462.8002327974691,
+    "hoop_mean_MPa": 205.59294674637928,
+    "burst_margin": 1.8363105976470477,
+    "burst_margin_120": 1.5302588313725398,
+    "yield_ratio": 0.6944656462341201,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.99,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2981:comp2",
+   "result": {
+    "vm_max_MPa": 485.8882477112797,
+    "hoop_mean_MPa": 215.51505065742992,
+    "burst_margin": 1.880859205710908,
+    "burst_margin_120": 1.5673826714257566,
+    "yield_ratio": 0.6642411407707859,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.12,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1247:comp1",
+   "result": {
+    "vm_max_MPa": 547.3957072045623,
+    "hoop_mean_MPa": 243.79204903742706,
+    "burst_margin": 1.8878132432053587,
+    "burst_margin_120": 1.5731777026711322,
+    "yield_ratio": 0.661905329146992,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.07,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1247:comp2",
+   "result": {
+    "vm_max_MPa": 499.99535461835484,
+    "hoop_mean_MPa": 221.16397529330865,
+    "burst_margin": 1.7703621469451856,
+    "burst_margin_120": 1.475301789120988,
+    "yield_ratio": 0.7469086871752627,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.17,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3350:comp1",
+   "result": {
+    "vm_max_MPa": 555.4363040965094,
+    "hoop_mean_MPa": 247.5665236272784,
+    "burst_margin": 1.8732024922798167,
+    "burst_margin_120": 1.5610020768998474,
+    "yield_ratio": 0.6716279372388263,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.3,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3350:comp2",
+   "result": {
+    "vm_max_MPa": 476.7737600812209,
+    "hoop_mean_MPa": 213.53491177446938,
+    "burst_margin": 1.8072436598684172,
+    "burst_margin_120": 1.506036383223681,
+    "yield_ratio": 0.7130738168633199,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.86,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3372:comp1",
+   "result": {
+    "vm_max_MPa": 490.32552852877814,
+    "hoop_mean_MPa": 218.6585430880555,
+    "burst_margin": 1.9973675667719157,
+    "burst_margin_120": 1.6644729723099299,
+    "yield_ratio": 0.5928966487651489,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.27,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3372:comp2",
+   "result": {
+    "vm_max_MPa": 479.7570072968378,
+    "hoop_mean_MPa": 213.36258171504076,
+    "burst_margin": 1.8318136422368456,
+    "burst_margin_120": 1.5265113685307048,
+    "yield_ratio": 0.697493591819246,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.03,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1709:comp1",
+   "result": {
+    "vm_max_MPa": 621.1034975418106,
+    "hoop_mean_MPa": 276.9027497123456,
+    "burst_margin": 1.7677414867301338,
+    "burst_margin_120": 1.473117905608445,
+    "yield_ratio": 0.7510320405584168,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.93,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1709:comp2",
+   "result": {
+    "vm_max_MPa": 490.33226835147457,
+    "hoop_mean_MPa": 217.14858311923695,
+    "burst_margin": 1.7621499921946888,
+    "burst_margin_120": 1.4684583268289073,
+    "yield_ratio": 0.7533454439806949,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.42,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3348:comp1",
+   "result": {
+    "vm_max_MPa": 560.1702727976163,
+    "hoop_mean_MPa": 247.31520278197428,
+    "burst_margin": 1.8701771732611996,
+    "burst_margin_120": 1.5584809777176665,
+    "yield_ratio": 0.6773522041083632,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.45,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3348:comp2",
+   "result": {
+    "vm_max_MPa": 478.1792697036839,
+    "hoop_mean_MPa": 210.99606347500955,
+    "burst_margin": 1.7849822968688962,
+    "burst_margin_120": 1.487485247390747,
+    "yield_ratio": 0.7364218062897958,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.28,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3446:comp4",
+   "result": {
+    "vm_max_MPa": 460.96835618121946,
+    "hoop_mean_MPa": 203.30698336111774,
+    "burst_margin": 1.8475880128210826,
+    "burst_margin_120": 1.5396566773509022,
+    "yield_ratio": 0.6890796049781351,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.75,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3446:turb",
+   "result": {
+    "vm_max_MPa": 398.9066245676549,
+    "hoop_mean_MPa": 232.1794295062006,
+    "burst_margin": 1.6662596858900627,
+    "burst_margin_120": 1.388549738241719,
+    "yield_ratio": null,
+    "life_local_h": 5441.813969847008,
+    "life_s1_h": 344840.44422153954,
+    "equilibrium_ok": true,
+    "seconds": 18.39,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j120:comp2",
+   "result": {
+    "vm_max_MPa": 530.3190563759312,
+    "hoop_mean_MPa": 233.3370057090363,
+    "burst_margin": 1.787565745258934,
+    "burst_margin_120": 1.4896381210491116,
+    "yield_ratio": 0.7354653294464332,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.28,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2559:comp1",
+   "result": {
+    "vm_max_MPa": 525.978643166745,
+    "hoop_mean_MPa": 233.336660913163,
+    "burst_margin": 1.9294503154273968,
+    "burst_margin_120": 1.6078752628561641,
+    "yield_ratio": 0.636008032849752,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.88,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2559:comp2",
+   "result": {
+    "vm_max_MPa": 476.9519101702958,
+    "hoop_mean_MPa": 211.28646315753176,
+    "burst_margin": 1.8122305998189125,
+    "burst_margin_120": 1.5101921665157605,
+    "yield_ratio": 0.7134625142741366,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.88,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1118:comp1",
+   "result": {
+    "vm_max_MPa": 538.6773535930066,
+    "hoop_mean_MPa": 238.4945090518591,
+    "burst_margin": 1.9069238169738771,
+    "burst_margin_120": 1.5891031808115643,
+    "yield_ratio": 0.6513631845139137,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.48,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1118:comp2",
+   "result": {
+    "vm_max_MPa": 480.4440207360602,
+    "hoop_mean_MPa": 212.06782682951615,
+    "burst_margin": 1.7968926475338007,
+    "burst_margin_120": 1.4974105396115007,
+    "yield_ratio": 0.7267234108876394,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.7,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2499:comp4",
+   "result": {
+    "vm_max_MPa": 490.9615283354576,
+    "hoop_mean_MPa": 217.4423733632216,
+    "burst_margin": 1.7809484308511083,
+    "burst_margin_120": 1.4841236923759236,
+    "yield_ratio": 0.7379020287439986,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.97,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2499:turb",
+   "result": {
+    "vm_max_MPa": 415.24830257550724,
+    "hoop_mean_MPa": 244.73956740507643,
+    "burst_margin": 1.6273337171761224,
+    "burst_margin_120": 1.3561114309801021,
+    "yield_ratio": null,
+    "life_local_h": 17963.29966887252,
+    "life_s1_h": 753022.5719580686,
+    "equilibrium_ok": true,
+    "seconds": 18.68,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3381:comp1",
+   "result": {
+    "vm_max_MPa": 512.259105380129,
+    "hoop_mean_MPa": 225.9457378721279,
+    "burst_margin": 1.959484906712602,
+    "burst_margin_120": 1.6329040889271682,
+    "yield_ratio": 0.6194185071101922,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.97,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3381:comp2",
+   "result": {
+    "vm_max_MPa": 469.53891566132194,
+    "hoop_mean_MPa": 207.0987048643733,
+    "burst_margin": 1.820960488846071,
+    "burst_margin_120": 1.5174670740383926,
+    "yield_ratio": 0.7086207827004642,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.92,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1046:comp4",
+   "result": {
+    "vm_max_MPa": 457.5218342214548,
+    "hoop_mean_MPa": 201.4951711910579,
+    "burst_margin": 1.854593281061439,
+    "burst_margin_120": 1.5454944008845326,
+    "yield_ratio": 0.6846363586006231,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.88,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1046:turb",
+   "result": {
+    "vm_max_MPa": 396.0930282938592,
+    "hoop_mean_MPa": 230.01644363779846,
+    "burst_margin": 1.6732717393452021,
+    "burst_margin_120": 1.394393116121002,
+    "yield_ratio": null,
+    "life_local_h": 4431.594544940762,
+    "life_s1_h": 301051.48700102774,
+    "equilibrium_ok": true,
+    "seconds": 18.39,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j830:comp1",
+   "result": {
+    "vm_max_MPa": 518.9541241633642,
+    "hoop_mean_MPa": 229.62275541504576,
+    "burst_margin": 1.9444620396228545,
+    "burst_margin_120": 1.6203850330190455,
+    "yield_ratio": 0.6275140558202711,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 7.16,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j830:comp2",
+   "result": {
+    "vm_max_MPa": 494.52977885861037,
+    "hoop_mean_MPa": 218.35199816385898,
+    "burst_margin": 1.7767331815133156,
+    "burst_margin_120": 1.4806109845944297,
+    "yield_ratio": 0.7425105558626155,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.55,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2407:comp4",
+   "result": {
+    "vm_max_MPa": 445.355326109153,
+    "hoop_mean_MPa": 287.36021255364517,
+    "burst_margin": 1.5904071998981457,
+    "burst_margin_120": 1.3253393332484549,
+    "yield_ratio": null,
+    "life_local_h": 1.6670183102615387e+30,
+    "life_s1_h": 2.6776987502948446e+29,
+    "equilibrium_ok": true,
+    "seconds": 18.35,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1379:comp4",
+   "result": {
+    "vm_max_MPa": 468.83310515509896,
+    "hoop_mean_MPa": 206.4264585346279,
+    "burst_margin": 1.8280182617568315,
+    "burst_margin_120": 1.5233485514640264,
+    "yield_ratio": 0.7040341781037561,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.87,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1379:turb",
+   "result": {
+    "vm_max_MPa": 397.07532557694896,
+    "hoop_mean_MPa": 230.76647989268264,
+    "burst_margin": 1.6706322701890854,
+    "burst_margin_120": 1.3921935584909046,
+    "yield_ratio": null,
+    "life_local_h": 4568.346386548523,
+    "life_s1_h": 301005.00470799755,
+    "equilibrium_ok": true,
+    "seconds": 18.8,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j842:comp1",
+   "result": {
+    "vm_max_MPa": 555.2866173640258,
+    "hoop_mean_MPa": 247.85002807542642,
+    "burst_margin": 1.8726858970314006,
+    "burst_margin_120": 1.5605715808595007,
+    "yield_ratio": 0.6714469375623046,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.16,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j842:comp2",
+   "result": {
+    "vm_max_MPa": 476.1712208884128,
+    "hoop_mean_MPa": 210.20035995855912,
+    "burst_margin": 1.8195752789603619,
+    "burst_margin_120": 1.5163127324669683,
+    "yield_ratio": 0.7092918806294758,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.13,
+    "flags": []
+   }
+  },
+  {
+   "key": "j851:comp4",
+   "result": {
+    "vm_max_MPa": 490.30421728885466,
+    "hoop_mean_MPa": 216.9779759069951,
+    "burst_margin": 1.7827737344184544,
+    "burst_margin_120": 1.4856447786820455,
+    "yield_ratio": 0.7367666694017773,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.54,
+    "flags": []
+   }
+  },
+  {
+   "key": "j851:turb",
+   "result": {
+    "vm_max_MPa": 397.96152581342585,
+    "hoop_mean_MPa": 231.4480343104771,
+    "burst_margin": 1.6684305097573673,
+    "burst_margin_120": 1.3903587581311394,
+    "yield_ratio": null,
+    "life_local_h": 4880.510509756793,
+    "life_s1_h": 314685.93431985815,
+    "equilibrium_ok": true,
+    "seconds": 19.09,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1834:comp4",
+   "result": {
+    "vm_max_MPa": 488.6733896485181,
+    "hoop_mean_MPa": 216.18319785813958,
+    "burst_margin": 1.786260461739493,
+    "burst_margin_120": 1.488550384782911,
+    "yield_ratio": 0.7341338900769401,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.65,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1834:turb",
+   "result": {
+    "vm_max_MPa": 402.706519617885,
+    "hoop_mean_MPa": 235.0936493578238,
+    "burst_margin": 1.6567384197619877,
+    "burst_margin_120": 1.3806153498016565,
+    "yield_ratio": null,
+    "life_local_h": 6847.266823876879,
+    "life_s1_h": 391885.1487923978,
+    "equilibrium_ok": true,
+    "seconds": 17.59,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1343:comp4",
+   "result": {
+    "vm_max_MPa": 477.2655817051865,
+    "hoop_mean_MPa": 210.22768046219315,
+    "burst_margin": 1.808565950371267,
+    "burst_margin_120": 1.5071382919760559,
+    "yield_ratio": 0.7185256539128229,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.51,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1343:turb",
+   "result": {
+    "vm_max_MPa": 393.7628314201837,
+    "hoop_mean_MPa": 228.2213253431264,
+    "burst_margin": 1.6789797217663782,
+    "burst_margin_120": 1.3991497681386487,
+    "yield_ratio": null,
+    "life_local_h": 3599.29526792978,
+    "life_s1_h": 257405.26384948887,
+    "equilibrium_ok": true,
+    "seconds": 17.85,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j374:comp1",
+   "result": {
+    "vm_max_MPa": 571.2017434864175,
+    "hoop_mean_MPa": 255.1174601218591,
+    "burst_margin": 1.8451862107526569,
+    "burst_margin_120": 1.537655175627214,
+    "yield_ratio": 0.6906913464164662,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.28,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j374:comp2",
+   "result": {
+    "vm_max_MPa": 502.3896879758616,
+    "hoop_mean_MPa": 221.317899070792,
+    "burst_margin": 1.7663273008097564,
+    "burst_margin_120": 1.4719394173414637,
+    "yield_ratio": 0.7518626148606267,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.47,
+    "flags": []
+   }
+  },
+  {
+   "key": "j374:turb",
+   "result": {
+    "vm_max_MPa": 420.80299594139063,
+    "hoop_mean_MPa": 249.00511422810868,
+    "burst_margin": 1.6146436909604123,
+    "burst_margin_120": 1.345536409133677,
+    "yield_ratio": null,
+    "life_local_h": 26227.16806489011,
+    "life_s1_h": 948278.4234358548,
+    "equilibrium_ok": true,
+    "seconds": 18.33,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2931:comp1",
+   "result": {
+    "vm_max_MPa": 497.197138827884,
+    "hoop_mean_MPa": 219.5753960659867,
+    "burst_margin": 1.9892046385327502,
+    "burst_margin_120": 1.6576705321106253,
+    "yield_ratio": 0.6012057301425441,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.72,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2931:comp2",
+   "result": {
+    "vm_max_MPa": 501.1882593430037,
+    "hoop_mean_MPa": 221.04441507512982,
+    "burst_margin": 1.769692443670157,
+    "burst_margin_120": 1.4747437030584643,
+    "yield_ratio": 0.748632971650293,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.03,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2458:comp4",
+   "result": {
+    "vm_max_MPa": 483.33892227601984,
+    "hoop_mean_MPa": 213.7949956472231,
+    "burst_margin": 1.7991008895332734,
+    "burst_margin_120": 1.4992507412777278,
+    "yield_ratio": 0.7241213128235668,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.1,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2557:comp1",
+   "result": {
+    "vm_max_MPa": 551.267355917619,
+    "hoop_mean_MPa": 245.3670895255628,
+    "burst_margin": 1.8812841210009636,
+    "burst_margin_120": 1.5677367675008032,
+    "yield_ratio": 0.6665868874457305,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.04,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2557:comp2",
+   "result": {
+    "vm_max_MPa": 500.70169088163664,
+    "hoop_mean_MPa": 220.94049640590646,
+    "burst_margin": 1.7672196499836095,
+    "burst_margin_120": 1.472683041653008,
+    "yield_ratio": 0.7504631694531145,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.95,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1152:comp1",
+   "result": {
+    "vm_max_MPa": 609.7638314501443,
+    "hoop_mean_MPa": 272.28489211090124,
+    "burst_margin": 1.7839357001426517,
+    "burst_margin_120": 1.4866130834522098,
+    "yield_ratio": 0.7373202314995699,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.14,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1152:comp2",
+   "result": {
+    "vm_max_MPa": 495.3014118945113,
+    "hoop_mean_MPa": 219.39623324128743,
+    "burst_margin": 1.761696706178102,
+    "burst_margin_120": 1.4680805884817516,
+    "yield_ratio": 0.7535284302866055,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.93,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1152:turb",
+   "result": {
+    "vm_max_MPa": 420.1369967275555,
+    "hoop_mean_MPa": 248.4924843215358,
+    "burst_margin": 1.6161077077074266,
+    "burst_margin_120": 1.3467564230895221,
+    "yield_ratio": null,
+    "life_local_h": 24808.86961476305,
+    "life_s1_h": 911825.0177102456,
+    "equilibrium_ok": true,
+    "seconds": 18.23,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2170:comp1",
+   "result": {
+    "vm_max_MPa": 461.25011555201803,
+    "hoop_mean_MPa": 299.92858819718884,
+    "burst_margin": 1.5854258369799794,
+    "burst_margin_120": 1.3211881974833162,
+    "yield_ratio": 0.6694486437620001,
+    "life_local_h": 3.556606213081652e+48,
+    "life_s1_h": 3.2773818201713886e+47,
+    "equilibrium_ok": true,
+    "seconds": 18.26,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2170:comp2",
+   "result": {
+    "vm_max_MPa": 445.2549260884263,
+    "hoop_mean_MPa": 288.71115737726524,
+    "burst_margin": 1.5871712873798565,
+    "burst_margin_120": 1.3226427394832139,
+    "yield_ratio": null,
+    "life_local_h": 4.312927668314397e+30,
+    "life_s1_h": 7.285925559384835e+29,
+    "equilibrium_ok": true,
+    "seconds": 18.64,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2921:comp1",
+   "result": {
+    "vm_max_MPa": 543.3181843890904,
+    "hoop_mean_MPa": 240.54623315724427,
+    "burst_margin": 1.8984763175069987,
+    "burst_margin_120": 1.582063597922499,
+    "yield_ratio": 0.6569748299747163,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.02,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2921:comp2",
+   "result": {
+    "vm_max_MPa": 488.5855675307214,
+    "hoop_mean_MPa": 216.75097246066295,
+    "burst_margin": 1.7767543162288955,
+    "burst_margin_120": 1.4806285968574129,
+    "yield_ratio": 0.7406271175467688,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.19,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3473:comp1",
+   "result": {
+    "vm_max_MPa": 571.2968201430417,
+    "hoop_mean_MPa": 254.55458343822406,
+    "burst_margin": 1.8462882364086284,
+    "burst_margin_120": 1.5385735303405237,
+    "yield_ratio": 0.6908063121439441,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.1,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3473:comp2",
+   "result": {
+    "vm_max_MPa": 488.06798497341373,
+    "hoop_mean_MPa": 216.2428626564135,
+    "burst_margin": 1.7837673676629655,
+    "burst_margin_120": 1.4864728063858046,
+    "yield_ratio": 0.7355156183992959,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.97,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3428:comp1",
+   "result": {
+    "vm_max_MPa": 615.0592422463384,
+    "hoop_mean_MPa": 274.3220495932098,
+    "burst_margin": 1.776533411602695,
+    "burst_margin_120": 1.4804445096689125,
+    "yield_ratio": 0.7437233884478094,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.89,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3428:comp2",
+   "result": {
+    "vm_max_MPa": 478.2253988635525,
+    "hoop_mean_MPa": 211.53670903539742,
+    "burst_margin": 1.7893022508642726,
+    "burst_margin_120": 1.4910852090535607,
+    "yield_ratio": 0.731899762943748,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.81,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3439:comp3",
+   "result": {
+    "vm_max_MPa": 495.6224389488228,
+    "hoop_mean_MPa": 219.10299428215646,
+    "burst_margin": 1.8129246442392841,
+    "burst_margin_120": 1.5107705368660702,
+    "yield_ratio": 0.7138442887440734,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.26,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3439:turb",
+   "result": {
+    "vm_max_MPa": 411.521007127522,
+    "hoop_mean_MPa": 241.87535168816848,
+    "burst_margin": 1.6359784978968686,
+    "burst_margin_120": 1.3633154149140572,
+    "yield_ratio": null,
+    "life_local_h": 13756.12545824074,
+    "life_s1_h": 635078.314561447,
+    "equilibrium_ok": true,
+    "seconds": 17.41,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3342:comp1",
+   "result": {
+    "vm_max_MPa": 460.8500095983074,
+    "hoop_mean_MPa": 300.6708972161911,
+    "burst_margin": 1.5835861562204248,
+    "burst_margin_120": 1.3196551301836874,
+    "yield_ratio": 0.6688679384590818,
+    "life_local_h": 9.290259378823142e+48,
+    "life_s1_h": 9.13505444252439e+47,
+    "equilibrium_ok": true,
+    "seconds": 15.85,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3342:comp2",
+   "result": {
+    "vm_max_MPa": 438.62891894651676,
+    "hoop_mean_MPa": 283.8514975572635,
+    "burst_margin": 1.601411820517809,
+    "burst_margin_120": 1.3345098504315076,
+    "yield_ratio": null,
+    "life_local_h": 1.2082351455228638e+31,
+    "life_s1_h": 1.969482820366765e+30,
+    "equilibrium_ok": true,
+    "seconds": 16.47,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1819:comp1",
+   "result": {
+    "vm_max_MPa": 604.3052847428772,
+    "hoop_mean_MPa": 268.3945176428001,
+    "burst_margin": 1.7949288794646898,
+    "burst_margin_120": 1.495774066220575,
+    "yield_ratio": 0.7307198122646641,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.38,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1819:comp2",
+   "result": {
+    "vm_max_MPa": 477.4039813608491,
+    "hoop_mean_MPa": 210.8007833934781,
+    "burst_margin": 1.7839513925792154,
+    "burst_margin_120": 1.4866261604826796,
+    "yield_ratio": 0.7369803414153357,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.84,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1176:comp1",
+   "result": {
+    "vm_max_MPa": 574.227419996226,
+    "hoop_mean_MPa": 256.7294108313409,
+    "burst_margin": 1.8396165866907277,
+    "burst_margin_120": 1.5330138222422731,
+    "yield_ratio": 0.6943499637197412,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.36,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1176:comp2",
+   "result": {
+    "vm_max_MPa": 481.9102054171607,
+    "hoop_mean_MPa": 212.84092283819635,
+    "burst_margin": 1.8052446163504112,
+    "burst_margin_120": 1.5043705136253427,
+    "yield_ratio": 0.719974672812184,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.99,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1176:turb",
+   "result": {
+    "vm_max_MPa": 411.39120728752823,
+    "hoop_mean_MPa": 241.76858470233907,
+    "burst_margin": 1.636057871446336,
+    "burst_margin_120": 1.3633815595386134,
+    "yield_ratio": null,
+    "life_local_h": 12903.539244638778,
+    "life_s1_h": 593010.1702477419,
+    "equilibrium_ok": true,
+    "seconds": 16.49,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1200:comp1",
+   "result": {
+    "vm_max_MPa": 582.7706726765417,
+    "hoop_mean_MPa": 260.28777122273294,
+    "burst_margin": 1.8261418615134124,
+    "burst_margin_120": 1.5217848845945103,
+    "yield_ratio": 0.7046803780852983,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.17,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1200:comp2",
+   "result": {
+    "vm_max_MPa": 497.4945629992999,
+    "hoop_mean_MPa": 219.30955769638638,
+    "burst_margin": 1.770720617466866,
+    "burst_margin_120": 1.4756005145557216,
+    "yield_ratio": 0.7480343163864888,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.37,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1200:turb",
+   "result": {
+    "vm_max_MPa": 417.2288001898838,
+    "hoop_mean_MPa": 246.2566293833155,
+    "burst_margin": 1.6226479309045272,
+    "burst_margin_120": 1.352206609087106,
+    "yield_ratio": null,
+    "life_local_h": 19931.133629261265,
+    "life_s1_h": 789290.5286224956,
+    "equilibrium_ok": true,
+    "seconds": 16.64,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1130:comp1",
+   "result": {
+    "vm_max_MPa": 578.5190072827515,
+    "hoop_mean_MPa": 258.3711441835698,
+    "burst_margin": 1.83310796015273,
+    "burst_margin_120": 1.5275899667939417,
+    "yield_ratio": 0.6995393074761204,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.34,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1130:comp2",
+   "result": {
+    "vm_max_MPa": 494.24215463457074,
+    "hoop_mean_MPa": 220.7974037767973,
+    "burst_margin": 1.7716013972744937,
+    "burst_margin_120": 1.476334497728745,
+    "yield_ratio": 0.7420028105494444,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.88,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2158:comp2",
+   "result": {
+    "vm_max_MPa": 540.7793296655555,
+    "hoop_mean_MPa": 237.79871522123776,
+    "burst_margin": 1.7714095427191328,
+    "burst_margin_120": 1.4761746189326106,
+    "yield_ratio": 0.7485929297897937,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.78,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2821:comp1",
+   "result": {
+    "vm_max_MPa": 461.8387184861832,
+    "hoop_mean_MPa": 299.8027194716523,
+    "burst_margin": 1.5856941926986565,
+    "burst_margin_120": 1.3214118272488804,
+    "yield_ratio": 0.6703029295880744,
+    "life_local_h": 2.081299943918838e+48,
+    "life_s1_h": 1.863838077986146e+47,
+    "equilibrium_ok": true,
+    "seconds": 16.71,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2821:comp2",
+   "result": {
+    "vm_max_MPa": 441.92222598732235,
+    "hoop_mean_MPa": 286.418397756199,
+    "burst_margin": 1.5931529054360194,
+    "burst_margin_120": 1.327627421196683,
+    "yield_ratio": null,
+    "life_local_h": 3.487530241216223e+30,
+    "life_s1_h": 5.936366180825735e+29,
+    "equilibrium_ok": true,
+    "seconds": 16.42,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j929:comp4",
+   "result": {
+    "vm_max_MPa": 497.93623444376175,
+    "hoop_mean_MPa": 220.69150202123922,
+    "burst_margin": 1.7681375276856592,
+    "burst_margin_120": 1.4734479397380493,
+    "yield_ratio": 0.7479381236925309,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.36,
+    "flags": []
+   }
+  },
+  {
+   "key": "j929:turb",
+   "result": {
+    "vm_max_MPa": 402.18362029346747,
+    "hoop_mean_MPa": 234.6921871945575,
+    "burst_margin": 1.6580258236266614,
+    "burst_margin_120": 1.3816881863555512,
+    "yield_ratio": null,
+    "life_local_h": 6614.55011877321,
+    "life_s1_h": 383746.1150985909,
+    "equilibrium_ok": true,
+    "seconds": 15.87,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1182:comp1",
+   "result": {
+    "vm_max_MPa": 554.5486684570548,
+    "hoop_mean_MPa": 246.62197649006006,
+    "burst_margin": 1.8759772543776358,
+    "burst_margin_120": 1.56331437864803,
+    "yield_ratio": 0.6705546172394857,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.48,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1182:comp2",
+   "result": {
+    "vm_max_MPa": 499.6287049207241,
+    "hoop_mean_MPa": 220.08054433914174,
+    "burst_margin": 1.7666599662190496,
+    "burst_margin_120": 1.4722166385158748,
+    "yield_ratio": 0.7516678384803643,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.79,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1182:turb",
+   "result": {
+    "vm_max_MPa": 413.4991047015217,
+    "hoop_mean_MPa": 243.38956025064147,
+    "burst_margin": 1.6311917015088728,
+    "burst_margin_120": 1.3593264179240607,
+    "yield_ratio": null,
+    "life_local_h": 15158.176915215638,
+    "life_s1_h": 660733.4120301135,
+    "equilibrium_ok": true,
+    "seconds": 15.4,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2919:comp1",
+   "result": {
+    "vm_max_MPa": 615.8670934831881,
+    "hoop_mean_MPa": 275.3213159147131,
+    "burst_margin": 1.7742078308107245,
+    "burst_margin_120": 1.4785065256756038,
+    "yield_ratio": 0.7447002339579059,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.52,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2919:comp2",
+   "result": {
+    "vm_max_MPa": 491.52892298306097,
+    "hoop_mean_MPa": 216.38026141492898,
+    "burst_margin": 1.7728161920532026,
+    "burst_margin_120": 1.4773468267110021,
+    "yield_ratio": 0.7470091008940186,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.62,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1451:comp4",
+   "result": {
+    "vm_max_MPa": 494.72188004919127,
+    "hoop_mean_MPa": 218.83709836769876,
+    "burst_margin": 1.7726797582694729,
+    "burst_margin_120": 1.4772331318912275,
+    "yield_ratio": 0.7450539515435664,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.66,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1451:turb",
+   "result": {
+    "vm_max_MPa": 400.36292265956644,
+    "hoop_mean_MPa": 233.292476560421,
+    "burst_margin": 1.6624693903763441,
+    "burst_margin_120": 1.3853911586469534,
+    "yield_ratio": null,
+    "life_local_h": 5776.979420518459,
+    "life_s1_h": 350617.2586934841,
+    "equilibrium_ok": true,
+    "seconds": 16.48,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2923:comp2",
+   "result": {
+    "vm_max_MPa": 520.9997250470748,
+    "hoop_mean_MPa": 231.57487027740038,
+    "burst_margin": 1.8037176209192287,
+    "burst_margin_120": 1.5030980174326907,
+    "yield_ratio": 0.7191777688347912,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.78,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2823:comp1",
+   "result": {
+    "vm_max_MPa": 453.6143225366567,
+    "hoop_mean_MPa": 293.5123578886674,
+    "burst_margin": 1.6025751140909947,
+    "burst_margin_120": 1.3354792617424958,
+    "yield_ratio": 0.6583662155829559,
+    "life_local_h": 2.5954113307576285e+48,
+    "life_s1_h": 2.206771587640556e+47,
+    "equilibrium_ok": true,
+    "seconds": 16.18,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2823:comp2",
+   "result": {
+    "vm_max_MPa": 445.7734248870832,
+    "hoop_mean_MPa": 289.89429931910036,
+    "burst_margin": 1.583525135200172,
+    "burst_margin_120": 1.3196042793334768,
+    "yield_ratio": null,
+    "life_local_h": 3.3506005940282765e+30,
+    "life_s1_h": 6.138373678491023e+29,
+    "equilibrium_ok": true,
+    "seconds": 16.3,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j478:comp1",
+   "result": {
+    "vm_max_MPa": 555.0983378440999,
+    "hoop_mean_MPa": 246.47779942146727,
+    "burst_margin": 1.8758838013584545,
+    "burst_margin_120": 1.5632365011320455,
+    "yield_ratio": 0.6712192718792018,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.34,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j478:comp2",
+   "result": {
+    "vm_max_MPa": 497.84918868103773,
+    "hoop_mean_MPa": 219.65849580334202,
+    "burst_margin": 1.7648406150236207,
+    "burst_margin_120": 1.470700512519684,
+    "yield_ratio": 0.7525172229095305,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.49,
+    "flags": []
+   }
+  },
+  {
+   "key": "j478:turb",
+   "result": {
+    "vm_max_MPa": 421.47699514831174,
+    "hoop_mean_MPa": 249.52220963723738,
+    "burst_margin": 1.6131067679845996,
+    "burst_margin_120": 1.3442556399871664,
+    "yield_ratio": null,
+    "life_local_h": 27333.109463432986,
+    "life_s1_h": 969933.0098507517,
+    "equilibrium_ok": true,
+    "seconds": 16.04,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1361:comp1",
+   "result": {
+    "vm_max_MPa": 603.3319723856262,
+    "hoop_mean_MPa": 269.39006918945535,
+    "burst_margin": 1.7938050075186767,
+    "burst_margin_120": 1.4948375062655639,
+    "yield_ratio": 0.7295428928483992,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.97,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1361:comp2",
+   "result": {
+    "vm_max_MPa": 475.85349818321725,
+    "hoop_mean_MPa": 209.79202349791848,
+    "burst_margin": 1.8033634311029318,
+    "burst_margin_120": 1.5028028592524432,
+    "yield_ratio": 0.7222152415387306,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.78,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1514:comp4",
+   "result": {
+    "vm_max_MPa": 465.2208296166886,
+    "hoop_mean_MPa": 300.4451378757317,
+    "burst_margin": 1.5544547791433463,
+    "burst_margin_120": 1.2953789826194553,
+    "yield_ratio": null,
+    "life_local_h": 1.882089998577114e+29,
+    "life_s1_h": 3.092695663064266e+28,
+    "equilibrium_ok": true,
+    "seconds": 15.99,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1415:comp4",
+   "result": {
+    "vm_max_MPa": 478.26791997334675,
+    "hoop_mean_MPa": 210.93342407295066,
+    "burst_margin": 1.8068442372608604,
+    "burst_margin_120": 1.505703531050717,
+    "yield_ratio": 0.7193338372360003,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.25,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1415:turb",
+   "result": {
+    "vm_max_MPa": 403.65141840152125,
+    "hoop_mean_MPa": 235.820160098573,
+    "burst_margin": 1.6544606388461514,
+    "burst_margin_120": 1.3787171990384595,
+    "yield_ratio": null,
+    "life_local_h": 7357.8308200093215,
+    "life_s1_h": 411472.9478041873,
+    "equilibrium_ok": true,
+    "seconds": 15.59,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3119:comp1",
+   "result": {
+    "vm_max_MPa": 543.501000584566,
+    "hoop_mean_MPa": 240.56302225197692,
+    "burst_margin": 1.8982965176804616,
+    "burst_margin_120": 1.581913764733718,
+    "yield_ratio": 0.6571958894613857,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.31,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3119:comp2",
+   "result": {
+    "vm_max_MPa": 485.6843302546608,
+    "hoop_mean_MPa": 215.10542258683168,
+    "burst_margin": 1.7823302095729585,
+    "burst_margin_120": 1.4852751746441322,
+    "yield_ratio": 0.7368448740072788,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.23,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1622:comp1",
+   "result": {
+    "vm_max_MPa": 548.0654248287937,
+    "hoop_mean_MPa": 244.90403530238606,
+    "burst_margin": 1.8847604429501073,
+    "burst_margin_120": 1.5706337024584227,
+    "yield_ratio": 0.6627151448957601,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.24,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1622:comp2",
+   "result": {
+    "vm_max_MPa": 486.23632713334985,
+    "hoop_mean_MPa": 214.01280098349582,
+    "burst_margin": 1.8070906573417032,
+    "burst_margin_120": 1.505908881118086,
+    "yield_ratio": 0.7199038081916843,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.05,
+    "flags": []
+   }
+  },
+  {
+   "key": "j869:comp1",
+   "result": {
+    "vm_max_MPa": 602.6841010175314,
+    "hoop_mean_MPa": 268.2381237325146,
+    "burst_margin": 1.796393254627325,
+    "burst_margin_120": 1.4969943788561042,
+    "yield_ratio": 0.7287594933706546,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.52,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j869:comp2",
+   "result": {
+    "vm_max_MPa": 468.82029270916973,
+    "hoop_mean_MPa": 207.7103394392748,
+    "burst_margin": 1.8057230083000029,
+    "burst_margin_120": 1.5047691735833357,
+    "yield_ratio": 0.7184715479299706,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.81,
+    "flags": []
+   }
+  },
+  {
+   "key": "j461:comp1",
+   "result": {
+    "vm_max_MPa": 571.8580660219392,
+    "hoop_mean_MPa": 255.89365161653112,
+    "burst_margin": 1.8430894144560814,
+    "burst_margin_120": 1.5359078453800679,
+    "yield_ratio": 0.6914849649600232,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 6.13,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j461:comp2",
+   "result": {
+    "vm_max_MPa": 484.3784275737023,
+    "hoop_mean_MPa": 215.27161657681407,
+    "burst_margin": 1.8005508508791126,
+    "burst_margin_120": 1.5004590423992605,
+    "yield_ratio": 0.7211512328463617,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.88,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1864:comp4",
+   "result": {
+    "vm_max_MPa": 496.9751251037793,
+    "hoop_mean_MPa": 220.6879283946252,
+    "burst_margin": 1.7717436354355018,
+    "burst_margin_120": 1.476453029529585,
+    "yield_ratio": 0.744238715322445,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.58,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1864:turb",
+   "result": {
+    "vm_max_MPa": 402.84591943807743,
+    "hoop_mean_MPa": 235.20116565466589,
+    "burst_margin": 1.656414408365129,
+    "burst_margin_120": 1.3803453403042742,
+    "yield_ratio": null,
+    "life_local_h": 6940.641068995426,
+    "life_s1_h": 396067.75797502813,
+    "equilibrium_ok": true,
+    "seconds": 14.99,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1759:comp1",
+   "result": {
+    "vm_max_MPa": 461.9918034507106,
+    "hoop_mean_MPa": 302.5600172067763,
+    "burst_margin": 1.578752848985543,
+    "burst_margin_120": 1.3156273741546192,
+    "yield_ratio": 0.670525113861699,
+    "life_local_h": 2.2546812812846317e+49,
+    "life_s1_h": 2.3966247266202153e+48,
+    "equilibrium_ok": true,
+    "seconds": 14.84,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1759:comp2",
+   "result": {
+    "vm_max_MPa": 446.2944245464422,
+    "hoop_mean_MPa": 288.1521190377521,
+    "burst_margin": 1.5899514541624378,
+    "burst_margin_120": 1.3249595451353648,
+    "yield_ratio": null,
+    "life_local_h": 1.0625217263485934e+31,
+    "life_s1_h": 1.6688371518713745e+30,
+    "equilibrium_ok": true,
+    "seconds": 14.87,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1894:comp4",
+   "result": {
+    "vm_max_MPa": 481.27422008328057,
+    "hoop_mean_MPa": 212.0913165680196,
+    "burst_margin": 1.7994366467437781,
+    "burst_margin_120": 1.4995305389531486,
+    "yield_ratio": 0.725377870814698,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.83,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1894:turb",
+   "result": {
+    "vm_max_MPa": 396.4902277646197,
+    "hoop_mean_MPa": 230.31699283937013,
+    "burst_margin": 1.6720955857832485,
+    "burst_margin_120": 1.393412988152707,
+    "yield_ratio": null,
+    "life_local_h": 4378.669463466814,
+    "life_s1_h": 292731.93124484085,
+    "equilibrium_ok": true,
+    "seconds": 14.1,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1032:comp2",
+   "result": {
+    "vm_max_MPa": 407.7850753290017,
+    "hoop_mean_MPa": 179.4613684251875,
+    "burst_margin": 2.053967161168759,
+    "burst_margin_120": 1.7116393009739659,
+    "yield_ratio": 0.5629225547808389,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.24,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3393:comp2",
+   "result": {
+    "vm_max_MPa": 531.1132732956851,
+    "hoop_mean_MPa": 234.00662614798958,
+    "burst_margin": 1.7920156497404514,
+    "burst_margin_120": 1.4933463747837095,
+    "yield_ratio": 0.7315238845093783,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.67,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3393:turb",
+   "result": {
+    "vm_max_MPa": 415.5903994728584,
+    "hoop_mean_MPa": 245.1069943108771,
+    "burst_margin": 1.6298004337409053,
+    "burst_margin_120": 1.3581670281174212,
+    "yield_ratio": null,
+    "life_local_h": 41871.249889326544,
+    "life_s1_h": 1956355.396684079,
+    "equilibrium_ok": true,
+    "seconds": 14.59,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1720:comp1",
+   "result": {
+    "vm_max_MPa": 449.4505087336202,
+    "hoop_mean_MPa": 292.880256677439,
+    "burst_margin": 1.6045883261013514,
+    "burst_margin_120": 1.3371569384177928,
+    "yield_ratio": 0.6523229444609873,
+    "life_local_h": 3.0156641150296585e+49,
+    "life_s1_h": 2.8793073662455776e+48,
+    "equilibrium_ok": true,
+    "seconds": 14.2,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1720:comp2",
+   "result": {
+    "vm_max_MPa": 441.79581909818927,
+    "hoop_mean_MPa": 291.3801970699843,
+    "burst_margin": 1.5816511009563008,
+    "burst_margin_120": 1.3180425841302508,
+    "yield_ratio": null,
+    "life_local_h": 1.4561112607467933e+32,
+    "life_s1_h": 3.1494889811995188e+31,
+    "equilibrium_ok": true,
+    "seconds": 13.41,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j785:comp1",
+   "result": {
+    "vm_max_MPa": 567.639811887908,
+    "hoop_mean_MPa": 254.55178818662824,
+    "burst_margin": 1.849004887772282,
+    "burst_margin_120": 1.5408374064769017,
+    "yield_ratio": 0.6863842949067811,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.54,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j785:comp2",
+   "result": {
+    "vm_max_MPa": 489.2433989489735,
+    "hoop_mean_MPa": 216.84995332929248,
+    "burst_margin": 1.7998624036696846,
+    "burst_margin_120": 1.499885336391404,
+    "yield_ratio": 0.7227335358546966,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.11,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1662:comp2",
+   "result": {
+    "vm_max_MPa": 464.63230534001707,
+    "hoop_mean_MPa": 205.74109413032804,
+    "burst_margin": 1.9197945722653589,
+    "burst_margin_120": 1.5998288102211324,
+    "yield_ratio": 0.6390602614954706,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.83,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1289:comp1",
+   "result": {
+    "vm_max_MPa": 461.38961126714804,
+    "hoop_mean_MPa": 300.7829226564674,
+    "burst_margin": 1.5832582868725171,
+    "burst_margin_120": 1.3193819057270977,
+    "yield_ratio": 0.6696511048870073,
+    "life_local_h": 6.968413678582952e+48,
+    "life_s1_h": 6.74118724064507e+47,
+    "equilibrium_ok": true,
+    "seconds": 14.39,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1289:comp2",
+   "result": {
+    "vm_max_MPa": 443.09092651459247,
+    "hoop_mean_MPa": 286.92146113864766,
+    "burst_margin": 1.5925981129907285,
+    "burst_margin_120": 1.3271650941589406,
+    "yield_ratio": null,
+    "life_local_h": 7.452939492328567e+30,
+    "life_s1_h": 1.2282079094245445e+30,
+    "equilibrium_ok": true,
+    "seconds": 14.04,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2343:comp1",
+   "result": {
+    "vm_max_MPa": 602.058555490884,
+    "hoop_mean_MPa": 269.62101615099675,
+    "burst_margin": 1.794297341608294,
+    "burst_margin_120": 1.4952477846735783,
+    "yield_ratio": 0.7280030900736204,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.75,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2343:comp2",
+   "result": {
+    "vm_max_MPa": 482.3972040119325,
+    "hoop_mean_MPa": 214.12933576733028,
+    "burst_margin": 1.7960549360223546,
+    "burst_margin_120": 1.4967124466852955,
+    "yield_ratio": 0.7251076931082493,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.64,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2343:turb",
+   "result": {
+    "vm_max_MPa": 395.88252574816937,
+    "hoop_mean_MPa": 230.01479953362085,
+    "burst_margin": 1.6791818633078006,
+    "burst_margin_120": 1.3993182194231673,
+    "yield_ratio": null,
+    "life_local_h": 15446.644700760082,
+    "life_s1_h": 1282698.8136618421,
+    "equilibrium_ok": true,
+    "seconds": 14.95,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j485:comp1",
+   "result": {
+    "vm_max_MPa": 565.453155738829,
+    "hoop_mean_MPa": 252.52243674463938,
+    "burst_margin": 1.8549192498070266,
+    "burst_margin_120": 1.5457660415058556,
+    "yield_ratio": 0.683740212501607,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.42,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j485:comp2",
+   "result": {
+    "vm_max_MPa": 462.7861107591956,
+    "hoop_mean_MPa": 205.64620713014682,
+    "burst_margin": 1.8406785325974053,
+    "burst_margin_120": 1.5338987771645045,
+    "yield_ratio": 0.6911900763911321,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.74,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3157:comp4",
+   "result": {
+    "vm_max_MPa": 464.25732988568956,
+    "hoop_mean_MPa": 299.8319738015663,
+    "burst_margin": 1.556068829007702,
+    "burst_margin_120": 1.296724024173085,
+    "yield_ratio": null,
+    "life_local_h": 2.0573701237408055e+29,
+    "life_s1_h": 3.38082833168064e+28,
+    "equilibrium_ok": true,
+    "seconds": 13.37,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j261:comp1",
+   "result": {
+    "vm_max_MPa": 462.0566081239397,
+    "hoop_mean_MPa": 301.75595396977786,
+    "burst_margin": 1.5807578491296377,
+    "burst_margin_120": 1.3172982076080315,
+    "yield_ratio": 0.6706191699912043,
+    "life_local_h": 1.0387922725257449e+49,
+    "life_s1_h": 1.0438731426440531e+48,
+    "equilibrium_ok": true,
+    "seconds": 13.32,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j261:comp2",
+   "result": {
+    "vm_max_MPa": 440.5089229260175,
+    "hoop_mean_MPa": 284.45942336226045,
+    "burst_margin": 1.5997334035119535,
+    "burst_margin_120": 1.3331111695932947,
+    "yield_ratio": null,
+    "life_local_h": 9.179455026418658e+30,
+    "life_s1_h": 1.4579418155291259e+30,
+    "equilibrium_ok": true,
+    "seconds": 14.29,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1964:comp1",
+   "result": {
+    "vm_max_MPa": 603.759449384372,
+    "hoop_mean_MPa": 269.3855763132311,
+    "burst_margin": 1.793505721574117,
+    "burst_margin_120": 1.4945881013117643,
+    "yield_ratio": 0.7300597936933156,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.54,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1964:comp2",
+   "result": {
+    "vm_max_MPa": 471.0461267061506,
+    "hoop_mean_MPa": 207.56139817038576,
+    "burst_margin": 1.8109298980667974,
+    "burst_margin_120": 1.509108248388998,
+    "yield_ratio": 0.7166512042868574,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.49,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1313:comp1",
+   "result": {
+    "vm_max_MPa": 461.80130641266055,
+    "hoop_mean_MPa": 301.9187833889047,
+    "burst_margin": 1.5803716249839124,
+    "burst_margin_120": 1.3169763541532604,
+    "yield_ratio": 0.6702486304973303,
+    "life_local_h": 1.447077601071889e+49,
+    "life_s1_h": 1.4903046522705033e+48,
+    "equilibrium_ok": true,
+    "seconds": 14.25,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1313:comp2",
+   "result": {
+    "vm_max_MPa": 438.3117281357071,
+    "hoop_mean_MPa": 282.13076116138694,
+    "burst_margin": 1.6064780192848294,
+    "burst_margin_120": 1.3387316827373579,
+    "yield_ratio": null,
+    "life_local_h": 9.497891098870982e+30,
+    "life_s1_h": 1.4541912109810715e+30,
+    "equilibrium_ok": true,
+    "seconds": 14.73,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j3502:comp1",
+   "result": {
+    "vm_max_MPa": 549.6109243587072,
+    "hoop_mean_MPa": 243.33509626742304,
+    "burst_margin": 1.8871751263237355,
+    "burst_margin_120": 1.572645938603113,
+    "yield_ratio": 0.664583947229392,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.44,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3502:comp2",
+   "result": {
+    "vm_max_MPa": 493.9747596857446,
+    "hoop_mean_MPa": 219.58351126189586,
+    "burst_margin": 1.7630694983660062,
+    "burst_margin_120": 1.4692245819716718,
+    "yield_ratio": 0.7509464771492363,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.19,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1373:comp1",
+   "result": {
+    "vm_max_MPa": 462.13800574845607,
+    "hoop_mean_MPa": 302.2453154112612,
+    "burst_margin": 1.57952640709012,
+    "burst_margin_120": 1.3162720059084334,
+    "yield_ratio": 0.6707373087786009,
+    "life_local_h": 1.5255030653211138e+49,
+    "life_s1_h": 1.5837074908321022e+48,
+    "equilibrium_ok": true,
+    "seconds": 14.6,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1373:comp2",
+   "result": {
+    "vm_max_MPa": 445.10061974456966,
+    "hoop_mean_MPa": 288.17164821327066,
+    "burst_margin": 1.5897199124302392,
+    "burst_margin_120": 1.324766593691866,
+    "yield_ratio": null,
+    "life_local_h": 1.2083820091299427e+31,
+    "life_s1_h": 1.9670227187562883e+30,
+    "equilibrium_ok": true,
+    "seconds": 14.22,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1505:comp1",
+   "result": {
+    "vm_max_MPa": 553.4371133406202,
+    "hoop_mean_MPa": 248.14913743871057,
+    "burst_margin": 1.8734091329466211,
+    "burst_margin_120": 1.5611742774555177,
+    "yield_ratio": 0.6692105360829748,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.62,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1505:comp2",
+   "result": {
+    "vm_max_MPa": 472.68449170797595,
+    "hoop_mean_MPa": 208.1454744775399,
+    "burst_margin": 1.8405890931066429,
+    "burst_margin_120": 1.5338242442555359,
+    "yield_ratio": 0.6947476328850054,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.96,
+    "flags": []
+   }
+  },
+  {
+   "key": "j942:comp2",
+   "result": {
+    "vm_max_MPa": 472.9423891458588,
+    "hoop_mean_MPa": 210.4258121920728,
+    "burst_margin": 1.900726403976185,
+    "burst_margin_120": 1.5839386699801543,
+    "yield_ratio": 0.6497438268244758,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 5.21,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2367:comp1",
+   "result": {
+    "vm_max_MPa": 480.80420390795257,
+    "hoop_mean_MPa": 315.55098783217466,
+    "burst_margin": 1.5458033266583586,
+    "burst_margin_120": 1.2881694388819656,
+    "yield_ratio": 0.697829033248117,
+    "life_local_h": 3.7295334167988386e+48,
+    "life_s1_h": 4.240363219778966e+47,
+    "equilibrium_ok": true,
+    "seconds": 14.17,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2367:comp2",
+   "result": {
+    "vm_max_MPa": 468.4395273981478,
+    "hoop_mean_MPa": 303.60637378691507,
+    "burst_margin": 1.5481964402062,
+    "burst_margin_120": 1.2901637001718333,
+    "yield_ratio": null,
+    "life_local_h": 1.529677246058427e+30,
+    "life_s1_h": 2.5410070256358878e+29,
+    "equilibrium_ok": true,
+    "seconds": 14.08,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2367:turb",
+   "result": {
+    "vm_max_MPa": 393.67702869357265,
+    "hoop_mean_MPa": 228.318522619396,
+    "burst_margin": 1.6847575741308143,
+    "burst_margin_120": 1.403964645109012,
+    "yield_ratio": null,
+    "life_local_h": 13017.635935154922,
+    "life_s1_h": 1141265.8924628168,
+    "equilibrium_ok": true,
+    "seconds": 13.31,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j142:comp2",
+   "result": {
+    "vm_max_MPa": 466.63292297882293,
+    "hoop_mean_MPa": 205.8035014332274,
+    "burst_margin": 1.926474173025553,
+    "burst_margin_120": 1.6053951441879608,
+    "yield_ratio": 0.6362945958166905,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.22,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2355:comp1",
+   "result": {
+    "vm_max_MPa": 462.0866104995902,
+    "hoop_mean_MPa": 301.3791062625852,
+    "burst_margin": 1.5817003635217186,
+    "burst_margin_120": 1.318083636268099,
+    "yield_ratio": 0.6706627148034691,
+    "life_local_h": 7.228539563589484e+48,
+    "life_s1_h": 7.062631888460574e+47,
+    "equilibrium_ok": true,
+    "seconds": 12.94,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2355:comp2",
+   "result": {
+    "vm_max_MPa": 416.41101477453736,
+    "hoop_mean_MPa": 269.1645667976253,
+    "burst_margin": 1.6445967870720728,
+    "burst_margin_120": 1.3704973225600607,
+    "yield_ratio": null,
+    "life_local_h": 5.26408520325458e+31,
+    "life_s1_h": 8.670840776188908e+30,
+    "equilibrium_ok": true,
+    "seconds": 13.5,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2355:turb",
+   "result": {
+    "vm_max_MPa": 425.89808869553525,
+    "hoop_mean_MPa": 252.9199236867068,
+    "burst_margin": 1.6033372112126287,
+    "burst_margin_120": 1.3361143426771906,
+    "yield_ratio": null,
+    "life_local_h": 37699.05305645964,
+    "life_s1_h": 1190791.8358250477,
+    "equilibrium_ok": true,
+    "seconds": 13.08,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j525:comp1",
+   "result": {
+    "vm_max_MPa": 574.9492027231132,
+    "hoop_mean_MPa": 256.72770050526015,
+    "burst_margin": 1.8390868775051035,
+    "burst_margin_120": 1.5325723979209196,
+    "yield_ratio": 0.6952227360618055,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.41,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j525:comp2",
+   "result": {
+    "vm_max_MPa": 487.2045319690021,
+    "hoop_mean_MPa": 214.64285678277736,
+    "burst_margin": 1.792621995098964,
+    "burst_margin_120": 1.49385166258247,
+    "yield_ratio": 0.7307827512860783,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.32,
+    "flags": []
+   }
+  },
+  {
+   "key": "j598:comp1",
+   "result": {
+    "vm_max_MPa": 439.6774985950043,
+    "hoop_mean_MPa": 287.9823343839527,
+    "burst_margin": 1.6184515380501943,
+    "burst_margin_120": 1.3487096150418285,
+    "yield_ratio": 0.6381386046371615,
+    "life_local_h": 4.3246483268028305e+50,
+    "life_s1_h": 4.5662839839972695e+49,
+    "equilibrium_ok": true,
+    "seconds": 12.77,
+    "flags": [
+     "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j598:comp2",
+   "result": {
+    "vm_max_MPa": 445.58762280751245,
+    "hoop_mean_MPa": 287.99172193462374,
+    "burst_margin": 1.59178623284769,
+    "burst_margin_120": 1.326488527373075,
+    "yield_ratio": null,
+    "life_local_h": 5.7056216408583185e+31,
+    "life_s1_h": 8.851834910707158e+30,
+    "equilibrium_ok": true,
+    "seconds": 12.59,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j598:turb",
+   "result": {
+    "vm_max_MPa": 422.7986922780036,
+    "hoop_mean_MPa": 250.5369631058122,
+    "burst_margin": 1.610133366431124,
+    "burst_margin_120": 1.34177780535927,
+    "yield_ratio": null,
+    "life_local_h": 29840.95251027486,
+    "life_s1_h": 1021699.8952785257,
+    "equilibrium_ok": true,
+    "seconds": 12.36,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2977:comp3",
+   "result": {
+    "vm_max_MPa": 441.9643083366688,
+    "hoop_mean_MPa": 198.0311262924595,
+    "burst_margin": 1.9300209647968347,
+    "burst_margin_120": 1.6083508039973624,
+    "yield_ratio": 0.6280687122781559,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.01,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2301:comp1",
+   "result": {
+    "vm_max_MPa": 462.20260398363183,
+    "hoop_mean_MPa": 302.63893094501884,
+    "burst_margin": 1.5785381980282387,
+    "burst_margin_120": 1.3154484983568657,
+    "yield_ratio": 0.6708310652882901,
+    "life_local_h": 2.0805632491885124e+49,
+    "life_s1_h": 2.203869207885475e+48,
+    "equilibrium_ok": true,
+    "seconds": 12.47,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2301:comp2",
+   "result": {
+    "vm_max_MPa": 446.68022250711977,
+    "hoop_mean_MPa": 288.85905021709266,
+    "burst_margin": 1.5880022008915005,
+    "burst_margin_120": 1.3233351674095837,
+    "yield_ratio": null,
+    "life_local_h": 1.1891592162895429e+31,
+    "life_s1_h": 1.9024437840527705e+30,
+    "equilibrium_ok": true,
+    "seconds": 12.53,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2301:turb",
+   "result": {
+    "vm_max_MPa": 410.7573080703982,
+    "hoop_mean_MPa": 241.281564375854,
+    "burst_margin": 1.6375325120097306,
+    "burst_margin_120": 1.3646104266747756,
+    "yield_ratio": null,
+    "life_local_h": 12303.348779016163,
+    "life_s1_h": 574527.55626242,
+    "equilibrium_ok": true,
+    "seconds": 12.04,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1055:comp1",
+   "result": {
+    "vm_max_MPa": 608.9648361126526,
+    "hoop_mean_MPa": 270.9352429703543,
+    "burst_margin": 1.7869331174373089,
+    "burst_margin_120": 1.4891109311977575,
+    "yield_ratio": 0.7363540944530262,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 4.0,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1055:comp2",
+   "result": {
+    "vm_max_MPa": 461.12499677337985,
+    "hoop_mean_MPa": 204.82420528531753,
+    "burst_margin": 1.8163041392150339,
+    "burst_margin_120": 1.5135867826791949,
+    "yield_ratio": 0.7094108053886913,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.81,
+    "flags": []
+   }
+  },
+  {
+   "key": "j454:comp1",
+   "result": {
+    "vm_max_MPa": 462.0839105002359,
+    "hoop_mean_MPa": 301.2940129168501,
+    "burst_margin": 1.581914271924454,
+    "burst_margin_120": 1.3182618932703785,
+    "yield_ratio": 0.6706587960816196,
+    "life_local_h": 6.707665699127276e+48,
+    "life_s1_h": 6.51639149025176e+47,
+    "equilibrium_ok": true,
+    "seconds": 12.02,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j454:comp2",
+   "result": {
+    "vm_max_MPa": 443.2273221720881,
+    "hoop_mean_MPa": 286.54861695888565,
+    "burst_margin": 1.593574949996003,
+    "burst_margin_120": 1.3279791249966693,
+    "yield_ratio": null,
+    "life_local_h": 6.028030993306151e+30,
+    "life_s1_h": 9.751845336141607e+29,
+    "equilibrium_ok": true,
+    "seconds": 11.92,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j454:turb",
+   "result": {
+    "vm_max_MPa": 409.80200925477413,
+    "hoop_mean_MPa": 240.54631901370362,
+    "burst_margin": 1.6397550097913973,
+    "burst_margin_120": 1.3664625081594979,
+    "yield_ratio": null,
+    "life_local_h": 11420.204718256582,
+    "life_s1_h": 546042.9570792378,
+    "equilibrium_ok": true,
+    "seconds": 11.92,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1865:comp1",
+   "result": {
+    "vm_max_MPa": 462.0105135331446,
+    "hoop_mean_MPa": 300.72375242351103,
+    "burst_margin": 1.5833546534575194,
+    "burst_margin_120": 1.3194622112145995,
+    "yield_ratio": 0.6705522692788746,
+    "life_local_h": 4.2243070871113274e+48,
+    "life_s1_h": 3.966115049734038e+47,
+    "equilibrium_ok": true,
+    "seconds": 11.73,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1865:comp2",
+   "result": {
+    "vm_max_MPa": 438.5379274086108,
+    "hoop_mean_MPa": 282.49811965702094,
+    "burst_margin": 1.6045409496895733,
+    "burst_margin_120": 1.3371174580746445,
+    "yield_ratio": null,
+    "life_local_h": 3.866081056171352e+30,
+    "life_s1_h": 6.057993805316981e+29,
+    "equilibrium_ok": true,
+    "seconds": 11.66,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1865:turb",
+   "result": {
+    "vm_max_MPa": 426.7493877206621,
+    "hoop_mean_MPa": 253.57490631230738,
+    "burst_margin": 1.6015055746375275,
+    "burst_margin_120": 1.3345879788646062,
+    "yield_ratio": null,
+    "life_local_h": 40396.20929933677,
+    "life_s1_h": 1248603.711045479,
+    "equilibrium_ok": true,
+    "seconds": 11.04,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2479:comp4",
+   "result": {
+    "vm_max_MPa": 466.66230701636016,
+    "hoop_mean_MPa": 205.94088890482314,
+    "burst_margin": 1.836086222986611,
+    "burst_margin_120": 1.5300718524888426,
+    "yield_ratio": 0.6971824606820679,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.99,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1919:comp4",
+   "result": {
+    "vm_max_MPa": 513.408144013449,
+    "hoop_mean_MPa": 227.0833573979668,
+    "burst_margin": 1.769566188653334,
+    "burst_margin_120": 1.4746384905444452,
+    "yield_ratio": 0.7475749096835007,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.75,
+    "flags": []
+   }
+  },
+  {
+   "key": "j800:comp2",
+   "result": {
+    "vm_max_MPa": 529.1438172021833,
+    "hoop_mean_MPa": 233.33056210962906,
+    "burst_margin": 1.7978614660899226,
+    "burst_margin_120": 1.4982178884082689,
+    "yield_ratio": 0.726691405961299,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.61,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1188:comp1",
+   "result": {
+    "vm_max_MPa": 462.2533005163295,
+    "hoop_mean_MPa": 303.27723165120244,
+    "burst_margin": 1.5769443586875436,
+    "burst_margin_120": 1.3141202989062863,
+    "yield_ratio": 0.6709046451615812,
+    "life_local_h": 3.555661355916377e+49,
+    "life_s1_h": 3.935763320534439e+48,
+    "equilibrium_ok": true,
+    "seconds": 10.62,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1188:comp2",
+   "result": {
+    "vm_max_MPa": 427.65922462816116,
+    "hoop_mean_MPa": 275.3300105162728,
+    "burst_margin": 1.6270345575403613,
+    "burst_margin_120": 1.3558621312836345,
+    "yield_ratio": null,
+    "life_local_h": 4.941158507034143e+31,
+    "life_s1_h": 7.483866513311352e+30,
+    "equilibrium_ok": true,
+    "seconds": 10.51,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1188:turb",
+   "result": {
+    "vm_max_MPa": 407.89181026889963,
+    "hoop_mean_MPa": 239.13216927273078,
+    "burst_margin": 1.6460168681145717,
+    "burst_margin_120": 1.3716807234288098,
+    "yield_ratio": null,
+    "life_local_h": 15180.381091651998,
+    "life_s1_h": 810765.9768691073,
+    "equilibrium_ok": true,
+    "seconds": 10.6,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1320:comp1",
+   "result": {
+    "vm_max_MPa": 457.0166057519136,
+    "hoop_mean_MPa": 298.6900707242819,
+    "burst_margin": 1.5889276674156374,
+    "burst_margin_120": 1.3241063895130312,
+    "yield_ratio": 0.663304217346754,
+    "life_local_h": 2.4630619792147824e+49,
+    "life_s1_h": 2.5081447849271086e+48,
+    "equilibrium_ok": true,
+    "seconds": 10.54,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1320:comp2",
+   "result": {
+    "vm_max_MPa": 429.8432187883857,
+    "hoop_mean_MPa": 277.7524715417927,
+    "burst_margin": 1.6195440500082359,
+    "burst_margin_120": 1.34962004167353,
+    "yield_ratio": null,
+    "life_local_h": 3.86495748575065e+31,
+    "life_s1_h": 6.131048668111229e+30,
+    "equilibrium_ok": true,
+    "seconds": 10.39,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1320:turb",
+   "result": {
+    "vm_max_MPa": 419.5953960361815,
+    "hoop_mean_MPa": 248.0746353453645,
+    "burst_margin": 1.6172816462460862,
+    "burst_margin_120": 1.3477347052050719,
+    "yield_ratio": null,
+    "life_local_h": 23588.06487243364,
+    "life_s1_h": 877972.8802737356,
+    "equilibrium_ok": true,
+    "seconds": 10.46,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1344:comp1",
+   "result": {
+    "vm_max_MPa": 483.7585032733895,
+    "hoop_mean_MPa": 317.7449373007985,
+    "burst_margin": 1.5404572303802888,
+    "burst_margin_120": 1.2837143586502406,
+    "yield_ratio": 0.7021168407451227,
+    "life_local_h": 3.236148981268847e+48,
+    "life_s1_h": 3.754640535671689e+47,
+    "equilibrium_ok": true,
+    "seconds": 10.27,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1344:comp2",
+   "result": {
+    "vm_max_MPa": 444.06662322814805,
+    "hoop_mean_MPa": 286.92127506409435,
+    "burst_margin": 1.5927420067629494,
+    "burst_margin_120": 1.3272850056357912,
+    "yield_ratio": null,
+    "life_local_h": 6.735682202484092e+30,
+    "life_s1_h": 1.0783521007843846e+30,
+    "equilibrium_ok": true,
+    "seconds": 10.1,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1344:turb",
+   "result": {
+    "vm_max_MPa": 393.1162294477805,
+    "hoop_mean_MPa": 227.88721089611715,
+    "burst_margin": 1.686180325477289,
+    "burst_margin_120": 1.4051502712310742,
+    "yield_ratio": null,
+    "life_local_h": 12451.928971263102,
+    "life_s1_h": 1106505.9510053308,
+    "equilibrium_ok": true,
+    "seconds": 9.81,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1523:comp1",
+   "result": {
+    "vm_max_MPa": 569.5374092339878,
+    "hoop_mean_MPa": 253.45617698984168,
+    "burst_margin": 1.8498990110356022,
+    "burst_margin_120": 1.541582509196335,
+    "yield_ratio": 0.6886788503433952,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.37,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1523:comp2",
+   "result": {
+    "vm_max_MPa": 447.6806028567402,
+    "hoop_mean_MPa": 198.43529998755406,
+    "burst_margin": 1.8624875826672036,
+    "burst_margin_120": 1.5520729855560031,
+    "yield_ratio": 0.6765863516516171,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.86,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1338:comp1",
+   "result": {
+    "vm_max_MPa": 462.0562117080129,
+    "hoop_mean_MPa": 301.13718631327293,
+    "burst_margin": 1.5823106112990815,
+    "burst_margin_120": 1.3185921760825678,
+    "yield_ratio": 0.6706185946415282,
+    "life_local_h": 5.938859063322542e+48,
+    "life_s1_h": 5.715954326365955e+47,
+    "equilibrium_ok": true,
+    "seconds": 8.9,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1338:comp2",
+   "result": {
+    "vm_max_MPa": 415.66961887657845,
+    "hoop_mean_MPa": 267.9799805875864,
+    "burst_margin": 1.6479974700234954,
+    "burst_margin_120": 1.3733312250195795,
+    "yield_ratio": null,
+    "life_local_h": 3.55399551721505e+31,
+    "life_s1_h": 5.583173196968286e+30,
+    "equilibrium_ok": true,
+    "seconds": 8.88,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1338:turb",
+   "result": {
+    "vm_max_MPa": 426.66558781645375,
+    "hoop_mean_MPa": 253.5104421091415,
+    "burst_margin": 1.6016845561315094,
+    "burst_margin_120": 1.3347371301095912,
+    "yield_ratio": null,
+    "life_local_h": 40112.683037513045,
+    "life_s1_h": 1242524.6248825954,
+    "equilibrium_ok": true,
+    "seconds": 8.67,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1535:comp1",
+   "result": {
+    "vm_max_MPa": 620.2892005631808,
+    "hoop_mean_MPa": 276.8150780131189,
+    "burst_margin": 1.7684719516389018,
+    "burst_margin_120": 1.4737266263657516,
+    "yield_ratio": 0.7500474009228305,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.38,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1535:comp2",
+   "result": {
+    "vm_max_MPa": 482.0225064433621,
+    "hoop_mean_MPa": 212.6762080831495,
+    "burst_margin": 1.7829890650293114,
+    "burst_margin_120": 1.4858242208577597,
+    "yield_ratio": 0.7379640049390833,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.17,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1979:comp1",
+   "result": {
+    "vm_max_MPa": 554.2522211990353,
+    "hoop_mean_MPa": 246.13253881814555,
+    "burst_margin": 1.8772979668033938,
+    "burst_margin_120": 1.5644149723361616,
+    "yield_ratio": 0.6701961562261611,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.59,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1979:comp2",
+   "result": {
+    "vm_max_MPa": 488.5452395720354,
+    "hoop_mean_MPa": 216.3518543019878,
+    "burst_margin": 1.780999948230748,
+    "burst_margin_120": 1.4841666235256232,
+    "yield_ratio": 0.7379186362800689,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.39,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2427:comp1",
+   "result": {
+    "vm_max_MPa": 563.634474795345,
+    "hoop_mean_MPa": 251.61924571861158,
+    "burst_margin": 1.8582052950309536,
+    "burst_margin_120": 1.5485044125257947,
+    "yield_ratio": 0.6815410819774425,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.16,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2427:comp2",
+   "result": {
+    "vm_max_MPa": 491.26346752969164,
+    "hoop_mean_MPa": 219.0711846065244,
+    "burst_margin": 1.7825476929683992,
+    "burst_margin_120": 1.4854564108069994,
+    "yield_ratio": 0.7339371449573077,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.14,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2364:comp1",
+   "result": {
+    "vm_max_MPa": 450.6119967692383,
+    "hoop_mean_MPa": 295.8384807241797,
+    "burst_margin": 1.5967864926071644,
+    "burst_margin_120": 1.3306554105059705,
+    "yield_ratio": 0.6540087035838001,
+    "life_local_h": 1.911172862503756e+50,
+    "life_s1_h": 2.1456661103528957e+49,
+    "equilibrium_ok": true,
+    "seconds": 7.35,
+    "flags": [
+     "σ0,2: 653 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2364:comp2",
+   "result": {
+    "vm_max_MPa": 425.4152174367532,
+    "hoop_mean_MPa": 275.02860879575775,
+    "burst_margin": 1.628925064959723,
+    "burst_margin_120": 1.3574375541331025,
+    "yield_ratio": null,
+    "life_local_h": 2.515498262581873e+32,
+    "life_s1_h": 3.923028153957274e+31,
+    "equilibrium_ok": true,
+    "seconds": 7.37,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j2364:turb",
+   "result": {
+    "vm_max_MPa": 419.563097407005,
+    "hoop_mean_MPa": 248.04971790411295,
+    "burst_margin": 1.617355117315354,
+    "burst_margin_120": 1.3477959310961283,
+    "yield_ratio": null,
+    "life_local_h": 23535.83653522371,
+    "life_s1_h": 876722.2771345641,
+    "equilibrium_ok": true,
+    "seconds": 7.34,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j630:comp1",
+   "result": {
+    "vm_max_MPa": 458.4470996306444,
+    "hoop_mean_MPa": 300.71392554116886,
+    "burst_margin": 1.5836813082254277,
+    "burst_margin_120": 1.3197344235211899,
+    "yield_ratio": 0.6653804058499918,
+    "life_local_h": 5.456842463438183e+49,
+    "life_s1_h": 6.00093650445272e+48,
+    "equilibrium_ok": true,
+    "seconds": 7.25,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j630:comp2",
+   "result": {
+    "vm_max_MPa": 428.484120460432,
+    "hoop_mean_MPa": 276.5673139858745,
+    "burst_margin": 1.6236479702661695,
+    "burst_margin_120": 1.3530399752218079,
+    "yield_ratio": null,
+    "life_local_h": 7.742720663216948e+31,
+    "life_s1_h": 1.1997855959376978e+31,
+    "equilibrium_ok": true,
+    "seconds": 7.25,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j630:turb",
+   "result": {
+    "vm_max_MPa": 419.5725973957427,
+    "hoop_mean_MPa": 248.05706695535525,
+    "burst_margin": 1.6173364453664998,
+    "burst_margin_120": 1.34778037113875,
+    "yield_ratio": null,
+    "life_local_h": 23566.685916945844,
+    "life_s1_h": 877792.8835016398,
+    "equilibrium_ok": true,
+    "seconds": 7.11,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1754:comp1",
+   "result": {
+    "vm_max_MPa": 618.8383455588302,
+    "hoop_mean_MPa": 275.5585764912038,
+    "burst_margin": 1.7716749999092876,
+    "burst_margin_120": 1.4763958332577396,
+    "yield_ratio": 0.7482930417881863,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.63,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1754:comp2",
+   "result": {
+    "vm_max_MPa": 484.35614565937726,
+    "hoop_mean_MPa": 213.78026562552833,
+    "burst_margin": 1.7724958373828519,
+    "burst_margin_120": 1.47707986448571,
+    "yield_ratio": 0.7463473811345966,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.7,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2619:comp1",
+   "result": {
+    "vm_max_MPa": 478.47320913315207,
+    "hoop_mean_MPa": 211.1162041639473,
+    "burst_margin": 2.029648214557977,
+    "burst_margin_120": 1.6913735121316475,
+    "yield_ratio": 0.5785649445382733,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.88,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2619:comp2",
+   "result": {
+    "vm_max_MPa": 497.00451270058494,
+    "hoop_mean_MPa": 219.3494638376668,
+    "burst_margin": 1.7831434341076715,
+    "burst_margin_120": 1.485952861756393,
+    "yield_ratio": 0.7375159340426971,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.58,
+    "flags": []
+   }
+  },
+  {
+   "key": "j654:comp1",
+   "result": {
+    "vm_max_MPa": 462.25489994567937,
+    "hoop_mean_MPa": 303.29688746079694,
+    "burst_margin": 1.5768953470247855,
+    "burst_margin_120": 1.3140794558539879,
+    "yield_ratio": 0.6709069665394476,
+    "life_local_h": 3.613804825098914e+49,
+    "life_s1_h": 4.006342200092335e+48,
+    "equilibrium_ok": true,
+    "seconds": 5.53,
+    "flags": [
+     "σ0,2: 660 узлов горячее таблицы предела текучести — в отношении не учтены",
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j654:comp2",
+   "result": {
+    "vm_max_MPa": 436.29492740093826,
+    "hoop_mean_MPa": 280.8592775135263,
+    "burst_margin": 1.6108463158766724,
+    "burst_margin_120": 1.342371929897227,
+    "yield_ratio": null,
+    "life_local_h": 2.4342073544828366e+31,
+    "life_s1_h": 3.6842711322840927e+30,
+    "equilibrium_ok": true,
+    "seconds": 5.45,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j654:turb",
+   "result": {
+    "vm_max_MPa": 420.86819453605665,
+    "hoop_mean_MPa": 249.0527909546999,
+    "burst_margin": 1.6144241573294769,
+    "burst_margin_120": 1.3453534644412308,
+    "yield_ratio": null,
+    "life_local_h": 25864.399331117238,
+    "life_s1_h": 931158.5298318818,
+    "equilibrium_ok": true,
+    "seconds": 5.42,
+    "flags": [
+     "σ0,2: 813 узлов горячее таблицы предела текучести — в отношении не учтены"
+    ]
+   }
+  },
+  {
+   "key": "j1418:comp3",
+   "result": {
+    "vm_max_MPa": 513.5685631875693,
+    "hoop_mean_MPa": 230.53175074570578,
+    "burst_margin": 1.805257460169919,
+    "burst_margin_120": 1.5043812168082658,
+    "yield_ratio": 0.7142789829156896,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.37,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2581:comp1",
+   "result": {
+    "vm_max_MPa": 563.7985203152988,
+    "hoop_mean_MPa": 252.20557293013914,
+    "burst_margin": 1.856827724974977,
+    "burst_margin_120": 1.5473564374791475,
+    "yield_ratio": 0.6817394441539284,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.03,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2581:comp2",
+   "result": {
+    "vm_max_MPa": 504.63180344169996,
+    "hoop_mean_MPa": 224.19961215616044,
+    "burst_margin": 1.7649122349069415,
+    "burst_margin_120": 1.4707601957557845,
+    "yield_ratio": 0.7495977241251779,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.75,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1969:comp4",
+   "result": {
+    "vm_max_MPa": 477.74660012092176,
+    "hoop_mean_MPa": 210.54520288697915,
+    "burst_margin": 1.807864102980419,
+    "burst_margin_120": 1.5065534191503491,
+    "yield_ratio": 0.7188566354392776,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.64,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1595:comp4",
+   "result": {
+    "vm_max_MPa": 498.61078835972444,
+    "hoop_mean_MPa": 220.3033065373154,
+    "burst_margin": 1.7652827267636548,
+    "burst_margin_120": 1.4710689389697125,
+    "yield_ratio": 0.7515531926938197,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.81,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3474:comp2",
+   "result": {
+    "vm_max_MPa": 502.6244639497807,
+    "hoop_mean_MPa": 221.81710107466424,
+    "burst_margin": 1.8369722311023615,
+    "burst_margin_120": 1.5308101925853013,
+    "yield_ratio": 0.6969168255136523,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.69,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2098:comp1",
+   "result": {
+    "vm_max_MPa": 622.7964757203994,
+    "hoop_mean_MPa": 276.71466636147926,
+    "burst_margin": 1.7668565101247118,
+    "burst_margin_120": 1.4723804251039265,
+    "yield_ratio": 0.7530791725760573,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.69,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2098:comp2",
+   "result": {
+    "vm_max_MPa": 468.30008473405286,
+    "hoop_mean_MPa": 208.4669841381706,
+    "burst_margin": 1.791133064591003,
+    "burst_margin_120": 1.4926108871591692,
+    "yield_ratio": 0.7279907289380043,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.16,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3213:comp3",
+   "result": {
+    "vm_max_MPa": 434.49399301719643,
+    "hoop_mean_MPa": 193.94641089342238,
+    "burst_margin": 1.9552910117160978,
+    "burst_margin_120": 1.6294091764300815,
+    "yield_ratio": 0.6138109878338418,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.37,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1934:comp4",
+   "result": {
+    "vm_max_MPa": 497.03944675858725,
+    "hoop_mean_MPa": 220.30656935729314,
+    "burst_margin": 1.7708052871979052,
+    "burst_margin_120": 1.4756710726649211,
+    "yield_ratio": 0.7457424536577456,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.49,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2463:comp1",
+   "result": {
+    "vm_max_MPa": 542.8448712544589,
+    "hoop_mean_MPa": 241.6713220650803,
+    "burst_margin": 1.8961971720920692,
+    "burst_margin_120": 1.5801643100767244,
+    "yield_ratio": 0.6564025045398536,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.35,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2463:comp2",
+   "result": {
+    "vm_max_MPa": 499.9274768619801,
+    "hoop_mean_MPa": 223.1822950187123,
+    "burst_margin": 1.7668108649673169,
+    "burst_margin_120": 1.4723423874727641,
+    "yield_ratio": 0.7461687738172547,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.15,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2641:comp3",
+   "result": {
+    "vm_max_MPa": 493.81499320845415,
+    "hoop_mean_MPa": 220.64922972869752,
+    "burst_margin": 1.847327577610139,
+    "burst_margin_120": 1.5394396480084491,
+    "yield_ratio": 0.6848549009387699,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.15,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1939:comp1",
+   "result": {
+    "vm_max_MPa": 514.6565371371859,
+    "hoop_mean_MPa": 230.5955713307213,
+    "burst_margin": 1.9452872023842218,
+    "burst_margin_120": 1.6210726686535182,
+    "yield_ratio": 0.6223174572396444,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 3.18,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1939:comp2",
+   "result": {
+    "vm_max_MPa": 487.0928621201522,
+    "hoop_mean_MPa": 215.45888942191857,
+    "burst_margin": 1.8220965020219595,
+    "burst_margin_120": 1.5184137516849663,
+    "yield_ratio": 0.706692208683206,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 2.82,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1553:comp1",
+   "result": {
+    "vm_max_MPa": 572.8290694222547,
+    "hoop_mean_MPa": 256.1505387191816,
+    "burst_margin": 1.8418408407385314,
+    "burst_margin_120": 1.5348673672821096,
+    "yield_ratio": 0.6926590924090142,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 2.51,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j1553:comp2",
+   "result": {
+    "vm_max_MPa": 465.54315912455326,
+    "hoop_mean_MPa": 207.0070938536081,
+    "burst_margin": 1.8354191708186458,
+    "burst_margin_120": 1.529515975682205,
+    "yield_ratio": 0.694769118481845,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 2.41,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3237:comp1",
+   "result": {
+    "vm_max_MPa": 563.7910077685244,
+    "hoop_mean_MPa": 251.33182955890166,
+    "burst_margin": 1.8587056525741097,
+    "burst_margin_120": 1.5489213771450914,
+    "yield_ratio": 0.6817303600586753,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 2.28,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j3237:comp2",
+   "result": {
+    "vm_max_MPa": 424.12108635136605,
+    "hoop_mean_MPa": 187.48643700200387,
+    "burst_margin": 1.9243176084204872,
+    "burst_margin_120": 1.6035980070170728,
+    "yield_ratio": 0.6362463925928893,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 2.26,
+    "flags": []
+   }
+  },
+  {
+   "key": "j1464:comp2",
+   "result": {
+    "vm_max_MPa": 474.96187985088454,
+    "hoop_mean_MPa": 211.0196645812777,
+    "burst_margin": 1.9007516236772297,
+    "burst_margin_120": 1.5839596863976915,
+    "yield_ratio": 0.6502766761001563,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 2.3,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2388:comp2",
+   "result": {
+    "vm_max_MPa": 457.1454758473194,
+    "hoop_mean_MPa": 200.8389758077159,
+    "burst_margin": 1.9592773812741284,
+    "burst_margin_120": 1.6327311510617737,
+    "yield_ratio": 0.6173700676640443,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 2.21,
+    "flags": []
+   }
+  },
+  {
+   "key": "j2623:comp1",
+   "result": {
+    "vm_max_MPa": 435.26334076474717,
+    "hoop_mean_MPa": 193.82767764153402,
+    "burst_margin": 2.1245532477604994,
+    "burst_margin_120": 1.7704610398004161,
+    "yield_ratio": 0.5263160105982432,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 2.05,
+    "flags": [
+     "σв: температура вне таблицы — взято крайнее значение"
+    ]
+   }
+  },
+  {
+   "key": "j2623:comp2",
+   "result": {
+    "vm_max_MPa": 518.1821091456264,
+    "hoop_mean_MPa": 229.31404760225766,
+    "burst_margin": 1.780254732155754,
+    "burst_margin_120": 1.483545610129795,
+    "yield_ratio": 0.7388885149498213,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 1.82,
+    "flags": []
+   }
+  },
+  {
+   "key": "j3113:comp3",
+   "result": {
+    "vm_max_MPa": 512.6565470014822,
+    "hoop_mean_MPa": 230.45817295826816,
+    "burst_margin": 1.8017422403229069,
+    "burst_margin_120": 1.5014518669357557,
+    "yield_ratio": 0.7164001656371122,
+    "life_local_h": null,
+    "life_s1_h": null,
+    "equilibrium_ok": true,
+    "seconds": 1.84,
+    "flags": []
+   }
+  }
+ ]
+}

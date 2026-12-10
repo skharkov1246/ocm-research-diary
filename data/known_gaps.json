@@ -3,6 +3,15 @@
   "purpose": "Явный реестр мест, где опубликованный текст ссылается на расчёт, которого нет в репозитории. Держим список открытым, а не прячем: принцип проекта — достоверность. Валидатор пропускает только то, что перечислено здесь, всё новое ломает сборку.",
   "gaps": [
     {
+      "id": "gtu-process-v23-measure",
+      "reference": "scratchpad: evalset2.py, anal_onoff.py, same_concept2.py, sc_two_sided.py, mini3.py, common_set.py, mutate2.py; flags_check.py (v2.1)",
+      "cited_in": "routes/gtu/process/README.md (раздел «v2.3 (04.12.2026): кривая ×2, ветка монокристалла, отпечаток»: «Выключено = прежнее», «Типовая → ×2 на элитах», «Двусторонняя проверка монокристалла», «Точки ветки KVS-1…KVS-5», «Тесты» - проверка мутациями)",
+      "what_happened": "Замеры v2.3 сделаны рабочими скриптами сессии в scratchpad: пересчёт 2466 элит baseline_all при наборах переключателей v2.3 и сравнение с HEAD 9930f59 (evalset2.py, anal_onoff.py, same_concept2.py), мини-прогоны MAP-Elites 1 остров × 8000 / 40 000 оценок (mini3.py) и их общий набор (common_set.py), двусторонняя проверка монокристалла на KV-2 (sc_two_sided.py), проверка тестов мутациями кода (mutate2.py). Пометки лучших ниш v2.1 simple KV-3 (35 из 52 с флагом «нужен расчёт ползучести»; лучшая 12,391 КПД/т - с флагом, без флага 11,955) - скриптом flags_check.py. В репозиторий скрипты не вошли: читают эфемерные архивы мини-прогонов и baseline_all.json из scratchpad.",
+      "impact": "Числа раздела нельзя повторить одной командой из репозитория. Повторяемо из репозитория: «выключено = прежнее» и «×2 при 25 000 ч = типовая при 50 000 ч» на эталонах - тесты test_process_v23.py; флаг ползучести - сама сводка (best_no_creep, top_no_creep; process_elites.no_creep). Мини-прогоны - уменьшенная выборка, числа предварительные.",
+      "resolution": "Оставить с пометкой: после прогона AWS v2.3 числа «допустимых», «лучшая» и «лучшая без флага ползучести» брать из сводок process_aws_v23_*_KV*.json; скрипты не переносить.",
+      "noted": "2026-12-04"
+    },
+    {
       "id": "ocm-stage17b-script",
       "reference": "routes/ocm_aws_stage17b.py",
       "cited_in": "entries.js → запись volcano-3d («Этап 17b», 2026-07-09)",
@@ -19,6 +28,69 @@
       "impact": "Косметика. Страница работает, вкладки открываются, текст и цифры на месте.",
       "resolution": "Нарисовать иллюстрации либо убрать поля molecules_png и descriptor_png у этих вкладок.",
       "noted": "2026-09-04"
+    },
+    {
+      "id": "gtu-turb-v2-seed-probes",
+      "reference": "routes/gtu/evo/blades/turb_v2_seeds.json",
+      "cited_in": "routes/gtu/evo/blades/README_turb_v2.md («Затравка», «История до ревью»), turb_v2_seeds.json → starts, turb_v2_mini_results.json → history",
+      "what_happened": "Затравка поиска турбины v2 03–04.12 (20 геномов U/3, U/4, K/4, K2/4) найдена пробными скриптами сессии (CMA-ES от ближайших элит мини-прогона 03.12, сетка 144 точек, локальный случайный поиск 350–700 оценок на класс); скрипты, стартовые элиты 03.12 и скрипты, дописавшие в turb_v2_mini_results.json блоки history и ccx_elites_local прогона 931687572944c786, в репозиторий не вошли.",
+      "impact": "С 04.12 (ревью) затравка строится командой evo_turb_v2.py seeds (локальный поиск в коде, зерно — ключ прогона); её старты — те 20 геномов, они записаны в turb_v2_seeds.json → starts, так что новая затравка воспроизводима из репозитория. Не воспроизводим только путь, которым найдены сами старты, и история прогона 931687572944c786 (в history — её свёртка).",
+      "resolution": "Частично закрыто 04.12: локальный поиск — команда seeds; CalculiX элит мини-прогона — команда ccx-local; digest сохраняет history и сворачивает итог прошлого прогона. Остаток — происхождение стартов — оставить с этой пометкой.",
+      "noted": "2026-12-04"
+    },
+    {
+      "id": "gtu-turb-v2-review-repro",
+      "reference": "routes/gtu/evo/blades/README_turb_v2.md",
+      "cited_in": "routes/gtu/evo/blades/README_turb_v2.md («Ревью 04.12: 30 находок», столбец «воспроизведение»)",
+      "what_happened": "Находки ревью турбины v2 04.12 воспроизведены скриптом сессии на коде до правок (версия turb_v2.py и затравки в git до правок 04.12): ER, найденная средней линией, против ER точки, напряжение и экстраполяция ресурса лопатки 1 у U/4, расход рядов K и K2 на границе X_ROW_MIN, осевая скорость выхода, состав хэша кода. Скрипт в репозиторий не вошёл: он работает только со старым кодом.",
+      "impact": "Числа столбца «воспроизведение» нельзя получить командой текущего кода. Текущий код даёт их аналоги в полях meta: ER_point, P_scale, life_h_raw, life_extrap, x_ngv, x_rot, ca_exit; прежний режим степени расширения — TURB_V2_ER_MODE=power.",
+      "resolution": "Оставить с этой пометкой: исправленный код и тесты на каждую находку — в репозитории.",
+      "noted": "2026-12-04"
+    },
+    {
+      "id": "gtu-process-v2-scratch-scripts",
+      "reference": "routes/gtu/process/README.md",
+      "cited_in": "routes/gtu/process/README.md (раздел «v2 (03.12.2026)»: числа «у скольких стало хуже» шагов 0-6, подразделы «Ревью 04.12.2026», «v2.1 (04.12.2026): каталог материалов в модели, замер «у скольких хуже»», «v2.2 (04.12.2026): стык ротора и продувка полостей дисков» и «Проверка 04.12.2026: каталог и продувка — правки за переключателями»); routes/gtu/materials/README.md (раздел «Замеры — у скольких элит стало хуже»)",
+      "what_happened": "Сравнения элит архивов (2466 элит base_now / baseline_all) выполнены рабочими скриптами сессий в scratchpad: baseline.py, replay.py, fix_worse.py, rule_worse.py, search_share.py, gene_worse.py, front_stats.py, k_eval.py, k_compare.py, ksplit_eval.py (шаги 0-6), fx_eval.py, fx_cmp.py, hr_cmp.py (ревью 04.12.2026), fx_eval.py с переключателями V22ON/V22OFF, exact_cmp.py, one_detail.py (v2.2: стык ротора и продувка), mv_eval.py (метод baseline.py compare; корень кода - рабочая копия или чистая выгрузка git archive HEAD), run_all.sh, measure_v21.py, fill_readme_v21.py, fx_check.py (v2.1: замер каталога материалов и v2.2 против HEAD d67e7a4, файл measure_v21.json), exact.py, fill_readme_rev.py, fill_readme_mat.py (проверка 04.12.2026: правки проверки выключены против прежнего пересчёта всего вместе, по одной и без каждой). В репозиторий они не вошли: читают эфемерные выгрузки архивов AWS и мини-архивов (геномы элит), которых в репозитории нет.",
+      "impact": "Числа «было -> стало» и «хуже у N» нельзя повторить одной командой из репозитория. Каждое исправление стоит за переключателем (process_eval.v2_rule_switches, mass_model.V2_FIXES, process_space.V2_SIMPLE_TRL8, heat_recovery.V2_*, process_eval.v21_switches, process_eval.v22_switches): при всех выключенных код повторяет прежний (0 отличий на 2466 элитах - проверено), а эталонные элиты каждого исправления закреплены тестами test_process.py (test_v2rv_*, test_v21_*, test_v22_*) и funnel/test_models.py, mass/test_mass_model.py (test_v21_*) с числами «было» и «стало».",
+      "resolution": "Оставить с пометкой до следующего прогона AWS v2: сводки process_aws_v2_*_KV-*.json войдут в репозиторий, по ним сравнения можно будет повторить скриптом в routes/gtu/process.",
+      "noted": "2026-12-04"
+    },
+    {
+      "id": "gtu-materials-catalog-builder",
+      "reference": "routes/gtu/materials/materials_catalog.json",
+      "cited_in": "routes/gtu/materials/README.md; routes/gtu/funnel/make_model.py (MAT_V21, NGV_RUPTURE - ссылки на позиции каталога); routes/gtu/process/README.md (раздел v2.1)",
+      "what_happened": "Каталог собран рабочим скриптом сессии в scratchpad (build_repo_catalog_v21b.py; проверка 04.12.2026 - приведение статусов к четырём стандартным, понижение TRL без открытого основания, раздел excluded_referenced, чистка источников) из черновика каталога с записями скептиков. Ни черновик, ни скрипт в репозиторий не вошли: черновик содержит позиции уровня C, рабочие записи скептиков и источники, которые по правилу чистоты источников не цитируются, а скрипт - шаблоны для их вырезания.",
+      "impact": "Каталог нельзя пересобрать командой из репозитория. Правки каталога - вручную, под тестами funnel/test_models.py: test_v21_no_closed_oem_sources, test_v21_stream_files_no_closed_oem_marks, test_v21_catalog_statuses_canonical, test_v21_catalog_open_numbers_have_source. Числа каталога в модели - через таблицы make_model / mass_model с теми же статусами.",
+      "resolution": "Оставить с пометкой: каталог - исходник в репозитории, дальнейшие правки - в самом файле под тестами; черновик в репозиторий не выносить.",
+      "noted": "2026-12-04"
+    },
+    {
+      "id": "gtu-comb-calib-v2-probes-1912",
+      "reference": "routes/gtu/combustor/calib_aws/probes_1912_20261204/SOURCE.md",
+      "cited_in": "routes/gtu/combustor/jobs_calib_v2.json → estimate.timing (tight_basis, same_machine, notab); routes/gtu/combustor/README.md, раздел «Калибровка v2 (план)»",
+      "what_happened": "Пробы цены итерации химии (tight, tdac, без табуляции) на apt-1912 запускались вручную командами, записанными в SOURCE.md: кейс собирался cfd/calib_sandiaD.sh --setup-only, затем foamDictionary и reactingFoam. Отдельного сценария пробы в репозитории нет. Журналы (log.tight.gz, log.tdac0.gz, log.notab.gz) и таблицы TDAC пробы tight лежат в каталоге пробы. Каталоги кейсов tdac0 и notab не сохранились.",
+      "impact": "Числа сметы читаются из журналов (make_jobs_l123.v2_timing), их можно проверить. Повторить сами пробы можно только по командам SOURCE.md. Пробы сняты на общей машине под нагрузкой, не на c7a, поэтому цена tight предварительная, ошибка возможна в обе стороны.",
+      "resolution": "Заменить замером на c7a: пробная задача jobs_calib_v2_probe.json пишет журналы v2512; после неё пересчитать estimate.timing.",
+      "noted": "2026-12-04"
+    },
+    {
+      "id": "gtu-clean-0412-measure",
+      "reference": "routes/gtu/process/README.md",
+      "cited_in": "routes/gtu/process/README.md, раздел «Чистка закрытого документа 04.12.2026» (таблицы K и ошибок по машинам «до → после», 0 отличий у представителей KV-1 … KV-7); routes/gtu/validation/VALIDATION_PLAN.md, разделы 2.1–2.3 (таблицы пересчитаны 04.12.2026); routes/gtu/process/README.md, тот же раздел, абзац «Вопрос владельцу: копии спецификаций пакета» (K 3,0968 по одному Titan 250); routes/gtu/funnel/test_models.py::closed_oem_doc_hits (мутационная проверка стража)",
+      "what_happened": "Сдвиг чистки измерен рабочим скриптом сессии measure.py (scratchpad): mass_model.build()['calibration'] и process_eval.evaluate(..., mass_always=True) на первых 20 геномах process_space.genomes каждой точки KV-1 … KV-7, на process_eval.reference_concepts() и на опорных элитах test_process.REF_G — в двух рабочих копиях (HEAD до чистки и после); итог — 0 отличий из 159 оценок. Таблицы разделов 2.1, 2.2 и групп в VALIDATION_PLAN.md собраны из validation_fleet_results.json скриптом render_plan.py (scratchpad); на прежнем JSON он воспроизвёл все 52 опубликованные строки таблиц без отличий. K промышленной практики на подмножествах машин калибровки (без обеих редакций /309 - по одному Titan 250: 3,0968) посчитан скриптом k_subsets.py (scratchpad) тем же mass_model.fit_K на mass_model.engine_model_parts и cal_mass. Страж проверен мутациями скриптом mutate.py (scratchpad): строки с идентификаторами в разных написаниях дописывались в отслеживаемый файл и в новый неотслеживаемый файл, после каждой - closed_oem_doc_hits и откат.",
+      "impact": "Одной командой из репозитория замер не повторить, но всё, что он читает, есть в репозитории (функции перечислены выше), а калибровка K закреплена тестами mass/test_mass_model.py и process/test_process.py (K 2,8127, чувствительность 2,9141). Таблицы VALIDATION_PLAN.md сверяются с validation_fleet_results.json по ключам, указанным в тексте. K по подмножеству повторяется вызовом mass_model.fit_K на частях трёх машин; мутации стража повторяются дописыванием строки в любой файл копии и запуском теста.",
+      "resolution": "При следующей правке источников паспортов fleet/ внести замер в routes/gtu/process скриптом с тестом.",
+      "noted": "2026-12-04"
+    },
+    {
+      "id": "gtu-lineup-0412-sources",
+      "reference": "routes/gtu/gtu_lineup.py",
+      "cited_in": "routes/gtu/gtu_lineup.py (W_SIMPLE_MAX, W_SIMPLE_NOTE) и routes/gtu/gtu_lineup_w_results.json → w_simple_max_note; routes/gtu/process/README.md, подраздел «Линейка по нужной работе (решение 04.12.2026)» (граница 254 кДж/кг)",
+      "what_happened": "Граница простой линейки W_SIMPLE_MAX = 254 кДж/кг (оценка) взята из разбора KV-6 04.12.2026: лучшие точки уровня 0 v3 для простого литого шаблона (T1 «традиционная» 2Ц - 252,0; T3 ОЦ - 259,6 без запаса окна) посчитаны скриптами разбора l0_closure_scan.py и l0_t41_need.py, ближайшие элиты процесса v2 simple для KV-6 (253,3–253,7: KV-6:001:00048163 и KV-6:001:00058815) - из архива локального мини-прогона процесса v2 на коде HEAD (120 000 оценок, 2 острова, сид 20261115) скриптом разбора proc_reject_scan.py; скрипты и архив мини-прогона лежали в scratchpad сессии и в репозиторий не вошли (в process_aws_v2_simple_KV-6.json этих элит нет: допустимых 0).",
+      "impact": "Граница не выводится одной командой из репозитория. Раскладка от неё зависит слабо: ближайшие исполнения по обе стороны - SGT-300 9,1 МВт привод 253,7 (простая линейка) и Titan 130 ген 260,1 (ветка); любое значение от 253,7 до 260,0 даёт ту же линейку и ту же ветку (проверено: 253,6 и 260,1 - уже другие; тест test_gtu_lineup.py закрепляет состав).",
+      "resolution": "При постановке ветки «с запасом» (отдельный лейн) - вынести поиск верхней w простой литой машины в routes/gtu/funnel скриптом с results-JSON и тестом.",
+      "noted": "2026-12-04"
     }
   ]
 }

@@ -1,0 +1,74 @@
+{
+ "schema": "sandiaD_variant/1",
+ "case": "SandiaD_C1_1.52_m1_tight_EDC",
+ "state": "setup",
+ "mode": "v2",
+ "requested": {
+  "C1": 1.52,
+  "mesh": "m1",
+  "chem": "tight",
+  "comb": "EDC",
+  "init": "case",
+  "init_case": "SandiaD_C1_1.52_m1_tdac_EDC",
+  "cold_iters": 0,
+  "hot_iters": 4,
+  "write_interval": 2,
+  "keep_writes": 3,
+  "np": 8
+ },
+ "times": {
+  "start": 5173,
+  "chemistry_from": 5173,
+  "end": 5177
+ },
+ "readback": {
+  "C1": 1.52,
+  "combustionModel": "EDC",
+  "combustion_coeffs": "v2005",
+  "tabulation_tolerance": 0.0001,
+  "initialSet": [
+   "CO",
+   "CH4",
+   "HO2",
+   "NO",
+   "NO2",
+   "N2O",
+   "HCN"
+  ],
+  "scaleFactor_N_species": 0.1
+ },
+ "mesh": {
+  "cells_expected": 5170,
+  "cells_blockMeshDict": 5170,
+  "cells_checkMesh": 5170
+ },
+ "init_fields": {
+  "how": "копия последней записи 5173 кейса SandiaD_C1_1.52_m1_tdac_EDC (та же сетка m1)",
+  "fdab_T_sha256": null,
+  "fdab_case": null,
+  "source_case": "SandiaD_C1_1.52_m1_tdac_EDC",
+  "source_time": 5173,
+  "source_T_sha256": "2301e1570b2851b4ed6460e585bb52d00c566d2d71060f3cc429eae3b1aeac5f",
+  "ydefault_copied_from": "0.orig/Ydefault"
+ },
+ "template": "template:routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6",
+ "openfoam": "v2512",
+ "host_nproc": 64,
+ "script": "routes/gtu/combustor/cfd/calib_sandiaD.sh",
+ "run": {
+  "kept_times": [
+   5175.0,
+   5177.0
+  ],
+  "C1_printed_in_log": 1.52,
+  "last_time": 5177.0,
+  "end_time_requested": 5177.0,
+  "stop_at_requested": 1796371473,
+  "stopped_at": null,
+  "stopped_early": false,
+  "hot_phase_run": true,
+  "sample": "ok",
+  "sample_xy_files": 14,
+  "sample_how": "dict"
+ }
+}

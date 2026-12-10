@@ -1,0 +1,125 @@
+{
+ "title": "Отбор «простого профиля» владельца (03.12.2026) — вход уровня 1",
+ "method": "воронка, уровень 0 (v3): концепции по индексу из последовательности Соболя (funnel_space, зерно SEED); быстрый цикл на таблицах gtu_explore (Cantera GRI-Mech 3.0, метан, ISO) с КПД ступеней comp_stage, поправками за зазор и удельную быстроходность (подбор по frame3) и КПД турбин по нагрузке и U/C0; геометрия derive, габарит и масса (оценка); правила допустимости funnel_space.check; ось «корпус» - оба значения (картридж и оболочка, если входит в камеру LPBF); баллы parts/service/plugplay/make, s_eta, s_size; итоговая оценка - взвешенная по весам владельца 14.11.2026 × (0,5 + 0,5·TRL/9) (решение 15.11.2026). Всё - оценка (README узла).",
+ "software": "python 3.12.16, numpy 2.5.3, scipy 1.18.1, cantera 3.2.0",
+ "date": "2026-11-14",
+ "kv": "KV-6",
+ "n": 100000,
+ "seed": 20261114,
+ "fingerprint": "7616cd33f9afbfa3",
+ "code_sha": "51950aec6efd197a",
+ "weights": {
+  "parts": 0.35,
+  "plugplay": 0.25,
+  "service": 0.2,
+  "effmake": 0.2
+ },
+ "params": {
+  "k": 3,
+  "top": 1000,
+  "pareto": true,
+  "k_near": 1,
+  "near_max": 0.25,
+  "target": 4000
+ },
+ "how_to_rebuild": "funnel_space.apply_case(funnel_space.concept(idx, n, kv, seed), case_arch) с закреплёнными версиями (fingerprint должен совпасть)",
+ "summary": {
+  "n_selected": 0,
+  "n_feasible": 3987,
+  "n_near": 13,
+  "K_per_niche": 45,
+  "K_max_in_niche": 2162,
+  "target": 4000,
+  "target_exceeded": false,
+  "feasible_niches": 118,
+  "feasible_niches_covered": 118,
+  "lost_feasible_niches": [],
+  "near_candidates": 88,
+  "archetypes": {
+   "RDC": 2106,
+   "безмасляный": 1603,
+   "кластер": 180,
+   "печатный рекуператор": 107,
+   "гибрид": 4
+  },
+  "reasons": {
+   "ниша": 3816,
+   "общий топ": 1000,
+   "фронт Парето": 111,
+   "ниша без допустимых": 13
+  },
+  "simple_profile": true
+ },
+ "simple_profile": {
+  "rules": [
+   "материал колеса турбины K418/IN718",
+   "колесо турбины литое",
+   "горячая часть литая, без CMC",
+   "колесо компрессора литьё/поковка",
+   "корпус литьё/обработка",
+   "подшипники на масле",
+   "камера кольцевая/выносная",
+   "охлаждение U/N/K (литая охлаждаемая лопатка)",
+   "без рекуператора",
+   "TRL ≥ 6"
+  ],
+  "skipped_rules": [],
+  "cascade": [
+   {
+    "rule": "материал колеса турбины K418/IN718",
+    "left": 44904,
+    "feasible": 912
+   },
+   {
+    "rule": "колесо турбины литое",
+    "left": 30338,
+    "feasible": 438
+   },
+   {
+    "rule": "горячая часть литая, без CMC",
+    "left": 8038,
+    "feasible": 106
+   },
+   {
+    "rule": "колесо компрессора литьё/поковка",
+    "left": 7598,
+    "feasible": 46
+   },
+   {
+    "rule": "корпус литьё/обработка",
+    "left": 6494,
+    "feasible": 33
+   },
+   {
+    "rule": "подшипники на масле",
+    "left": 3103,
+    "feasible": 14
+   },
+   {
+    "rule": "камера кольцевая/выносная",
+    "left": 2842,
+    "feasible": 0
+   },
+   {
+    "rule": "охлаждение U/N/K (литая охлаждаемая лопатка)",
+    "left": 2842,
+    "feasible": 0
+   },
+   {
+    "rule": "без рекуператора",
+    "left": 1459,
+    "feasible": 0
+   },
+   {
+    "rule": "TRL ≥ 6",
+    "left": 1252,
+    "feasible": 0
+   }
+  ],
+  "n_ok": 0,
+  "niches": 0,
+  "target": 4000,
+  "source_csv": "funnel_l0_KV-6_n100000.csv.gz"
+ },
+ "selected": []
+}

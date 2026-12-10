@@ -1,0 +1,940 @@
+{
+ "run_id": "20261206T225116Z-6fe6",
+ "criteria_version": "v3.2",
+ "source": "criteria_v3.py (f2b3e74): run_series по историям шагов в папках задач runs/<run_id>; флаги пересчитаны по префиксам истории шагом 100 итераций base",
+ "thresholds": {
+  "drop_min_orders": 3.0,
+  "slope_window": 1000,
+  "slope_max": 0.005,
+  "imb_window": 500,
+  "imb_tol": 0.0166,
+  "stab_window": 1000,
+  "eta_range_max": 0.001,
+  "pr_range_rel_max": 0.001,
+  "m_in_range_rel_max": 0.001,
+  "m_out_range_rel_max": 0.001,
+  "su2_floor_log10": -10.0
+ },
+ "note": "first_iter — первая итерация base (от начала шага base), с которой флаг выполнен и держится до конца; null — не выполнен к концу",
+ "wheels": {
+  "r01_j131_c1": {
+   "p060": {
+    "verdict_v32": "established",
+    "failed_v32": [
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 1550,
+    "base_ref_row": 1550,
+    "base_iters": 13450,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 1.434734,
+     "rho_last": -8.080998,
+     "su2_floor": false,
+     "slope_per_100": 1e-06,
+     "imbalance_mean": 0.008299,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 1000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 2200,
+     "pr_stable": 1200,
+     "inflow_stable": 1000,
+     "outflow_stable": 1600
+    },
+    "drop_trajectory": {
+     "100": 0.102214,
+     "1400": 0.725576,
+     "2700": 1.115942,
+     "4000": 1.304811,
+     "5300": 1.386251,
+     "6600": 1.422176,
+     "7900": 1.431714,
+     "9200": 1.434117,
+     "10500": 1.434627,
+     "11800": 1.434719,
+     "13100": 1.434733
+    }
+   },
+   "p070": {
+    "verdict_v32": "success",
+    "failed_v32": [],
+    "rows_total": 15000,
+    "base_start_row": 1550,
+    "base_ref_row": 1550,
+    "base_iters": 13450,
+    "flags_end": {
+     "residual_converged": true,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 3.128354,
+     "rho_last": -9.60956,
+     "su2_floor": false,
+     "slope_per_100": -0.0,
+     "imbalance_mean": 0.009437,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": 6800,
+     "residual_not_growing": 1000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 2300,
+     "pr_stable": 1700,
+     "inflow_stable": 1000,
+     "outflow_stable": 1800
+    },
+    "drop_trajectory": {
+     "100": 0.101246,
+     "1400": 0.932589,
+     "2700": 1.48126,
+     "4000": 2.003026,
+     "5300": 2.591037,
+     "6600": 2.965794,
+     "7900": 3.110857,
+     "9200": 3.127462,
+     "10500": 3.128321,
+     "11800": 3.128353,
+     "13100": 3.128354
+    }
+   },
+   "p080": {
+    "verdict_v32": "established",
+    "failed_v32": [
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 1950,
+    "base_ref_row": 1950,
+    "base_iters": 13050,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 2.966208,
+     "rho_last": -9.579068,
+     "su2_floor": false,
+     "slope_per_100": 0.0,
+     "imbalance_mean": 0.010601,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 1000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 2100,
+     "pr_stable": 1800,
+     "inflow_stable": 1000,
+     "outflow_stable": 1700
+    },
+    "drop_trajectory": {
+     "100": 0.093568,
+     "1400": 1.210709,
+     "2700": 1.802958,
+     "4000": 2.394454,
+     "5300": 2.884703,
+     "6600": 2.964228,
+     "7900": 2.966181,
+     "9200": 2.966208,
+     "10500": 2.966208,
+     "11800": 2.966208,
+     "13050": 2.966208
+    }
+   },
+   "p090": {
+    "verdict_v32": "established",
+    "failed_v32": [
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 1950,
+    "base_ref_row": 1950,
+    "base_iters": 13050,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 1.29046,
+     "rho_last": -7.852018,
+     "su2_floor": false,
+     "slope_per_100": -0.0,
+     "imbalance_mean": 0.011675,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 1000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 2200,
+     "pr_stable": 2200,
+     "inflow_stable": 1000,
+     "outflow_stable": 1800
+    },
+    "drop_trajectory": {
+     "100": 0.081655,
+     "1400": 1.305833,
+     "2700": 1.309065,
+     "4000": 1.3005,
+     "5300": 1.2901,
+     "6600": 1.290399,
+     "7900": 1.290451,
+     "9200": 1.290459,
+     "10500": 1.29046,
+     "11800": 1.29046,
+     "13050": 1.29046
+    }
+   },
+   "p100": {
+    "verdict_v32": "established",
+    "failed_v32": [
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 1950,
+    "base_ref_row": 1950,
+    "base_iters": 13050,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 1.186808,
+     "rho_last": -7.877924,
+     "su2_floor": false,
+     "slope_per_100": 2e-06,
+     "imbalance_mean": 0.012765,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 3500,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 2000,
+     "pr_stable": 2400,
+     "inflow_stable": 1000,
+     "outflow_stable": 1600
+    },
+    "drop_trajectory": {
+     "100": 0.087006,
+     "1400": 1.442463,
+     "2700": 1.230892,
+     "4000": 1.193188,
+     "5300": 1.18675,
+     "6600": 1.186912,
+     "7900": 1.186931,
+     "9200": 1.186908,
+     "10500": 1.186874,
+     "11800": 1.186839,
+     "13050": 1.186808
+    }
+   },
+   "p110": {
+    "verdict_v32": "established",
+    "failed_v32": [
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 3350,
+    "base_ref_row": 3350,
+    "base_iters": 11650,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 1.819548,
+     "rho_last": -7.939369,
+     "su2_floor": false,
+     "slope_per_100": -1e-06,
+     "imbalance_mean": 0.014079,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 4900,
+     "imbalance_le_tol": 600,
+     "sign_ok": 100,
+     "eta_stable": 3600,
+     "pr_stable": 3000,
+     "inflow_stable": 2700,
+     "outflow_stable": 3300
+    },
+    "drop_trajectory": {
+     "100": -0.122998,
+     "1200": 0.27434,
+     "2300": 1.262305,
+     "3400": 2.066803,
+     "4500": 1.881738,
+     "5600": 1.841655,
+     "6700": 1.831768,
+     "7800": 1.819306,
+     "8900": 1.819482,
+     "10000": 1.819531,
+     "11100": 1.819545
+    }
+   }
+  },
+  "r25_j1018_c1": {
+   "p060": {
+    "verdict_v32": "reached_base",
+    "failed_v32": [
+     "field_physical",
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 1350,
+    "base_ref_row": 1350,
+    "base_iters": 13650,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": -0.083541,
+     "rho_last": -6.582685,
+     "su2_floor": false,
+     "slope_per_100": 0.0,
+     "imbalance_mean": 0.009186,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 3000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 2200,
+     "pr_stable": 1200,
+     "inflow_stable": 1000,
+     "outflow_stable": 1400
+    },
+    "drop_trajectory": {
+     "100": 0.080378,
+     "1400": 0.06312,
+     "2700": -0.063056,
+     "4000": -0.080988,
+     "5300": -0.083243,
+     "6600": -0.083505,
+     "7900": -0.083535,
+     "9200": -0.08354,
+     "10500": -0.08354,
+     "11800": -0.08354,
+     "13100": -0.083541
+    }
+   },
+   "p070": {
+    "verdict_v32": "reached_base",
+    "failed_v32": [
+     "field_physical",
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 1350,
+    "base_ref_row": 1350,
+    "base_iters": 13650,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 0.103047,
+     "rho_last": -6.693153,
+     "su2_floor": false,
+     "slope_per_100": 0.0,
+     "imbalance_mean": 0.009781,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 3000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 1400,
+     "pr_stable": 1000,
+     "inflow_stable": 1000,
+     "outflow_stable": 1500
+    },
+    "drop_trajectory": {
+     "100": 0.093611,
+     "1400": 0.24476,
+     "2700": 0.123598,
+     "4000": 0.105511,
+     "5300": 0.103309,
+     "6600": 0.103074,
+     "7900": 0.10305,
+     "9200": 0.103047,
+     "10500": 0.103047,
+     "11800": 0.103047,
+     "13100": 0.103047
+    }
+   },
+   "p080": {
+    "verdict_v32": "established",
+    "failed_v32": [
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 1550,
+    "base_ref_row": 1550,
+    "base_iters": 13450,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 0.535614,
+     "rho_last": -7.208471,
+     "su2_floor": false,
+     "slope_per_100": 0.0,
+     "imbalance_mean": 0.010661,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 1000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 1500,
+     "pr_stable": 1500,
+     "inflow_stable": 1000,
+     "outflow_stable": 1500
+    },
+    "drop_trajectory": {
+     "100": 0.08784,
+     "1400": 0.578851,
+     "2700": 0.540648,
+     "4000": 0.536447,
+     "5300": 0.535689,
+     "6600": 0.535622,
+     "7900": 0.535615,
+     "9200": 0.535614,
+     "10500": 0.535614,
+     "11800": 0.535614,
+     "13100": 0.535614
+    }
+   },
+   "p090": {
+    "verdict_v32": "established",
+    "failed_v32": [
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 1750,
+    "base_ref_row": 1750,
+    "base_iters": 13250,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 0.544724,
+     "rho_last": -7.284164,
+     "su2_floor": false,
+     "slope_per_100": -0.0,
+     "imbalance_mean": 0.011695,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 1000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 1400,
+     "pr_stable": 1700,
+     "inflow_stable": 1500,
+     "outflow_stable": 1000
+    },
+    "drop_trajectory": {
+     "100": 0.085969,
+     "1400": 0.571942,
+     "2700": 0.553835,
+     "4000": 0.545459,
+     "5300": 0.5448,
+     "6600": 0.54473,
+     "7900": 0.544724,
+     "9200": 0.544724,
+     "10500": 0.544724,
+     "11800": 0.544724,
+     "13100": 0.544724
+    }
+   },
+   "p100": {
+    "verdict_v32": "established",
+    "failed_v32": [
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 3350,
+    "base_ref_row": 3350,
+    "base_iters": 11650,
+    "flags_end": {
+     "residual_converged": false,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 0.982155,
+     "rho_last": -7.346595,
+     "su2_floor": false,
+     "slope_per_100": -0.0,
+     "imbalance_mean": 0.013073,
+     "sign_ok": true,
+     "eta_range": 0.0,
+     "pr_range_rel": 0.0,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 0.0
+    },
+    "first_iter": {
+     "residual_converged": null,
+     "residual_not_growing": 1000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 2800,
+     "pr_stable": 2300,
+     "inflow_stable": 2400,
+     "outflow_stable": 2800
+    },
+    "drop_trajectory": {
+     "100": 0.04619,
+     "1200": 0.826928,
+     "2300": 1.008693,
+     "3400": 0.990147,
+     "4500": 0.984063,
+     "5600": 0.982976,
+     "6700": 0.982194,
+     "7800": 0.982162,
+     "8900": 0.982156,
+     "10000": 0.982156,
+     "11100": 0.982155
+    }
+   },
+   "p110": {
+    "verdict_v32": "reached_base",
+    "failed_v32": [
+     "imbalance_le_tol"
+    ],
+    "rows_total": 9017,
+    "base_start_row": 3350,
+    "base_ref_row": 3350,
+    "base_iters": 5667,
+    "flags_end": {
+     "residual_converged": true,
+     "residual_not_growing": true,
+     "imbalance_le_tol": false,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 3.308913,
+     "rho_last": -10.000013,
+     "su2_floor": true,
+     "slope_per_100": -0.034362,
+     "imbalance_mean": 0.059912,
+     "sign_ok": true,
+     "eta_range": 8e-06,
+     "pr_range_rel": 7.8e-05,
+     "m_in_range_rel": 9e-05,
+     "m_out_range_rel": 7.9e-05
+    },
+    "first_iter": {
+     "residual_converged": 4800,
+     "residual_not_growing": 1000,
+     "imbalance_le_tol": null,
+     "sign_ok": 100,
+     "eta_stable": 3100,
+     "pr_stable": 3700,
+     "inflow_stable": 2800,
+     "outflow_stable": 1500
+    },
+    "drop_trajectory": {
+     "100": 0.042114,
+     "600": 0.283403,
+     "1100": 0.560398,
+     "1600": 0.885177,
+     "2100": 1.268597,
+     "2600": 1.71135,
+     "3100": 2.176313,
+     "3600": 2.531462,
+     "4100": 2.743296,
+     "4600": 2.941534,
+     "5100": 3.147197,
+     "5600": 3.296942
+    },
+    "collapse": {
+     "kind": "не срыв: невязка дошла до пола SU2 (rms[Rho] −10.0 на строке 9016, residual_converged с base-итерации 4800), но дисбаланс расхода не сошёлся",
+     "imbalance_trend": {
+      "a_hold_row_1200": 0.0539,
+      "a_hold_row_1350": 0.2544,
+      "a_hold_row_2350": 0.1451,
+      "base_start_row_3350": 0.087,
+      "end_row_9016": 0.0599
+     },
+     "m_out_gt_m_in": true,
+     "note": "дисбаланс > 5 % держится с шага a_hold (строка 1200) до конца и убывает монотонно ~0.087 → 0.060 за 5666 строк base; m_out > m_in (выход больше входа)",
+     "steps": [
+      {
+       "step": "n2_01",
+       "rows": [
+        0,
+        210
+       ],
+       "decision": "advance"
+      },
+      {
+       "step": "n2_02",
+       "rows": [
+        210,
+        420
+       ],
+       "decision": "advance"
+      },
+      {
+       "step": "n2_03",
+       "rows": [
+        420,
+        630
+       ],
+       "decision": "advance"
+      },
+      {
+       "step": "n2_04",
+       "rows": [
+        630,
+        840
+       ],
+       "decision": "advance"
+      },
+      {
+       "step": "n2_05",
+       "rows": [
+        840,
+        1050
+       ],
+       "decision": "advance"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        1050,
+        1350
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        1350,
+        1550
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        1550,
+        1750
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        1750,
+        1950
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        1950,
+        2150
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        2150,
+        2350
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        2350,
+        2550
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        2550,
+        2750
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        2750,
+        2950
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        2950,
+        3150
+       ],
+       "decision": "hold"
+      },
+      {
+       "step": "a_hold",
+       "rows": [
+        3150,
+        3350
+       ],
+       "decision": "advance_forced"
+      },
+      {
+       "step": "base",
+       "rows": [
+        3350,
+        9017
+       ],
+       "decision": "gate_failed"
+      }
+     ],
+     "base_start_row": 3350,
+     "rows_total": 9017,
+     "decision_last": "gate_failed"
+    }
+   }
+  },
+  "r14_j422_c2": {
+   "p080": {
+    "verdict_v32": "success",
+    "failed_v32": [],
+    "rows_total": 4478,
+    "base_start_row": 1550,
+    "base_ref_row": 1550,
+    "base_iters": 2928,
+    "flags_end": {
+     "residual_converged": true,
+     "residual_not_growing": true,
+     "imbalance_le_tol": true,
+     "sign_ok": true,
+     "eta_stable": true,
+     "pr_stable": true,
+     "inflow_stable": true,
+     "outflow_stable": true
+    },
+    "values_end": {
+     "drop_from_base_ref": 3.233794,
+     "rho_last": -10.000271,
+     "su2_floor": true,
+     "slope_per_100": -0.1102,
+     "imbalance_mean": 0.004887,
+     "sign_ok": true,
+     "eta_range": 0.000113,
+     "pr_range_rel": 0.000138,
+     "m_in_range_rel": 0.0,
+     "m_out_range_rel": 3.5e-05
+    },
+    "first_iter": {
+     "residual_converged": 2700,
+     "residual_not_growing": 1000,
+     "imbalance_le_tol": 500,
+     "sign_ok": 100,
+     "eta_stable": 2300,
+     "pr_stable": 2100,
+     "inflow_stable": 1000,
+     "outflow_stable": 2000
+    },
+    "drop_trajectory": {
+     "100": 0.089879,
+     "400": 0.39247,
+     "700": 0.711592,
+     "1000": 1.043729,
+     "1300": 1.385034,
+     "1600": 1.736932,
+     "1900": 2.105795,
+     "2200": 2.485232,
+     "2500": 2.835318,
+     "2800": 3.123572
+    }
+   },
+   "p120": {
+    "verdict_v32": "reached_base",
+    "failed_v32": [
+     "imbalance_le_tol",
+     "eta_stable",
+     "pr_stable",
+     "inflow_stable",
+     "outflow_stable",
+     "residual_converged"
+    ],
+    "rows_total": 15000,
+    "base_start_row": 3350,
+    "base_ref_row": 3350,
+    "base_iters": 11650,
+    "collapse": {
+     "kind": "не срыв на конкретной итерации: неустойчиво с начала base (помпаж/обратный ток)",
+     "base_start_row": 3350,
+     "rows_total": 15000,
+     "evidence": "с base-итерации 0 расход на входе колеблется с периодом ~3000 строк и уходит в минус (m_in −0.0016…+0.0153 при m_out −0.018…−0.027), дисбаланс 0.18…19.7; η > 1 в начале base (1.09–1.11, нефизично), затем дрейф 1.09 → 0.83; rms[Rho] стоит на −5.6…−5.8 весь base",
+     "samples_base_iter": {
+      "0": {
+       "m_in": 0.00263,
+       "imb": 7.7,
+       "eta": 1.09
+      },
+      "3000": {
+       "m_in": -0.00147,
+       "imb": 15.56
+      },
+      "6000": {
+       "m_in": -0.00163,
+       "imb": 17.25
+      },
+      "9000": {
+       "m_in": -0.00119,
+       "imb": 19.71
+      },
+      "11647": {
+       "m_in": 0.01647,
+       "imb": 0.22,
+       "pr": 2.637,
+       "eta": 0.831
+      }
+     },
+     "decision_last": "gate_failed"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,88 @@
+{
+ "_comment": "Проба калибровки v3 Sandia D (README камеры, «Калибровка v3», волна 0): до jobs_calib_v3a.json. Сгенерировано make_jobs_l123.py --only calib_v3_probe.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [],
+  "image": "al2023",
+  "disk_gb": 30,
+  "max_min": 90,
+  "container": "opencfd/openfoam-default:2512",
+  "container_setup": [
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends python3 python3-numpy curl ca-certificates"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "calib-sandiaD-v3-probe",
+   "max_min": 90,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 2820 ))   # мягкий срок: сторож 90 мин - установка 15 - выгрузка 8 - сборка/выборка 20\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nS=routes/gtu/combustor/cfd/calib_sandiaD.sh\nT=routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6\nmkdir -p \"$GTU_OUT/setup\"\n( RS=0\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m2p --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A1 > \"$GTU_OUT/setup/A1.log\" 2>&1; r=$?; echo \"A1 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.44 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A2 > \"$GTU_OUT/setup/A2.log\" 2>&1; r=$?; echo \"A2 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A3 > \"$GTU_OUT/setup/A3.log\" 2>&1; r=$?; echo \"A3 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.6 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A4 > \"$GTU_OUT/setup/A4.log\" 2>&1; r=$?; echo \"A4 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb LaunderSharmaKE --c1 1.44 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A5 > \"$GTU_OUT/setup/A5.log\" 2>&1; r=$?; echo \"A5 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A6 > \"$GTU_OUT/setup/A6.log\" 2>&1; r=$?; echo \"A6 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb realizableKE --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A7 > \"$GTU_OUT/setup/A7.log\" 2>&1; r=$?; echo \"A7 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.44 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A8 > \"$GTU_OUT/setup/A8.log\" 2>&1; r=$?; echo \"A8 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A9 > \"$GTU_OUT/setup/A9.log\" 2>&1; r=$?; echo \"A9 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --coflow v2 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A10 > \"$GTU_OUT/setup/A10.log\" 2>&1; r=$?; echo \"A10 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --pilot bulk --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A11 > \"$GTU_OUT/setup/A11.log\" 2>&1; r=$?; echo \"A11 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v1981 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A12 > \"$GTU_OUT/setup/A12.log\" 2>&1; r=$?; echo \"A12 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m4g --init map:routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44:5000 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_B5type > \"$GTU_OUT/setup/B5type.log\" 2>&1; r=$?; echo \"B5type $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --chem tight --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_Btight > \"$GTU_OUT/setup/Btight.log\" 2>&1; r=$?; echo \"Btight $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v1981 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_B6LS > \"$GTU_OUT/setup/B6LS.log\" 2>&1; r=$?; echo \"B6LS $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v1981 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_B6kEP > \"$GTU_OUT/setup/B6kEP.log\" 2>&1; r=$?; echo \"B6kEP $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  exit $RS ) & PS=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --np 12 --stages tdac --init fdab --hot-a 400 --write-a 100 --keep 2 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_P1.log\" 2>&1 & P1=$!\nbash $C --turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v2005 --np 12 --stages tdac --init fdab --hot-a 400 --write-a 100 --keep 2 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_P2.log\" 2>&1 & P2=$!\nbash $C --turb realizableKE --mesh m3g --edc v2005 --np 12 --stages tdac --init fdab --hot-a 400 --write-a 100 --keep 2 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_P3.log\" 2>&1 & P3=$!\nbash $C --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v2005 --np 12 --stages tdac --init fdab --hot-a 400 --write-a 100 --keep 2 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_P4.log\" 2>&1 & P4=$!\nbash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --chem tight --init fdab --hot 50 --write 25 --keep 2 --np 16 --stop-at $DL --template $T --out \"$GTU_OUT\" --name SandiaD3_kE_C1_1.52_m3g_tight_EDC05 > \"$GTU_OUT/_P5.log\" 2>&1 & P5=$!\nRC=0; wait $P1; R1=$?; [ $R1 -eq 0 ] || RC=$R1; wait $P2; R2=$?; [ $R2 -eq 0 ] || RC=$R2; wait $P3; R3=$?; [ $R3 -eq 0 ] || RC=$R3; wait $P4; R4=$?; [ $R4 -eq 0 ] || RC=$R4; wait $P5; R5=$?; [ $R5 -eq 0 ] || RC=$R5; wait $PS; RS=$?; [ $RS -eq 0 ] || RC=$RS\nprintf '{\"probe\": \"v3\", \"codes\": [%s], \"setup_code\": %s}\\n' \"$R1,$R2,$R3,$R4,$R5\" \"$RS\" > \"$GTU_OUT/_part.json\"\nexit $RC"
+  }
+ ],
+ "acceptance": [
+  "setup/_codes.txt: все варианты A и типы B - код 0 (чтение обратно _v3_readback.tsv, код 21 - расхождение)",
+  "P1-P4: _status.json - exit_code 0 или 32 (выборка; на v2512 - проверить) и записи с химией; run.RASModel_in_log - kEpsilon, LaunderSharmaKE, realizableKE, kEpsilon; у P4 run.pope_lines_in_log > 0 (coded fvOption собран и работает); не собран - A8 и A9 снимаются (волна A - 5 машин)",
+  "P2 (LaunderSharmaKE): нет FPE в log.reactingFoam (стенки k = ε = 1e-10)",
+  "P5: цена итерации tight на m3g по log.reactingFoam.gz (ExecutionTime) - пересчитать сроки волны B",
+  "maxDeltaT 3e-4: нет расхождения (T в пределах 290-2300 K, без FOAM FATAL) у P1-P4",
+  "sandiaD_check3.py --case <P1..P5> --out ...: variant_check.ok у всех; inlet_profiles - 51,64 и 13,59 м/с"
+ ],
+ "estimate": {
+  "machine_hours": {
+   "expected": 1.5,
+   "planning": 1.5,
+   "watchdog_cap": 1.5
+  },
+  "outputs_gb": 0.3,
+  "usd": {
+   "spot_expected": 1.0596,
+   "spot_planning": 1.125,
+   "disk": 0.009863013698630137,
+   "ipv4": 0.0075,
+   "s3_3months": 0.0207,
+   "transfer_to_session": 0.027,
+   "total_expected": 1.1246630136986302,
+   "total_planning": 1.19006301369863
+  },
+  "usd_planning_hours": 1.19006301369863,
+  "solve_min": {
+   "P1_P4_tdac_400": {
+    "expected": 37.80334769944896,
+    "planning": 56.17012440486333
+   },
+   "P5_tight_50": {
+    "expected": 39.47698259187621,
+    "planning": 62.05510423382764
+   },
+   "window_min": 47.0
+  },
+  "timing": {
+   "tdac": {
+    "expected": 0.002658047885117505,
+    "planning": 0.003949461872216953,
+    "min": 0.0014272082527401677,
+    "n": 6
+   },
+   "tight": {
+    "expected": 0.029607736943907156,
+    "planning": 0.04654132817537073,
+    "min": 0.017272727272727273,
+    "n": 6
+   }
+  },
+  "note": "машино-часы - весь сторож; по ставке планирования P1-P5 не доходят до конца в окне - мягкий срок (stopAt writeNow): проба меряет цену итерации и проверяет постановку, вердикта нет"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_calib_v3_probe.json --regions us-east-1,us-east-2,us-west-2 --assume-zone-prices us-east-1c=0.703,us-east-1b=0.747,us-east-1d=0.879,us-east-2b=0.601,us-east-2a=0.606,us-west-2a=0.866,us-west-2d=0.952 --vcpu-quota-per-region us-east-1=384,us-east-2=5,us-west-2=384 --assume-price 0.8",
+  "exit_code": 0,
+  "forecast_usd": 2.12,
+  "spent_in_ledger": 693.96,
+  "prices_basis": "спот c7a.16xlarge - замер сессии с ключами 15.11.2026 10:45 UTC (README раннера)",
+  "lines": [
+   "[бюджет] calib-sandiaD-v3-probe на c7a.16xlarge: израсходовано 693.96 + в работе 0.00 + пакет 0.00 + новая 2.12 (в т. ч. передача 0.20) = 696.08 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] calib-sandiaD-v3-probe c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[план] волна 1: us-east-1 спот ×1",
+   "[план] прогноз пакета 2.12 долл. (цена спота — допущение 0.8/ч; бюджет и MaxPrice — по максимуму по регионам)"
+  ]
+ }
+}

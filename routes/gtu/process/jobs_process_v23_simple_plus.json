@@ -1,0 +1,381 @@
+{
+ "_comment": "Перебор процесса v2.3 (README процесса «v2.3 (04.12.2026)»: кривая ресурса «минимальная ×2» - решение владельца 04.12.2026, ветка монокристалла - профиль sc, отпечаток пространства со всеми переключателями; переключатели PE.v21_switches, v22_switches, v23_switches и v2-правила - все включены): профиль simple_plus, точки KV-3, KV-1, KV-6, KV-2, KV-5, KV-7; машина j - остров j каждой точки (часть j из 24). Первая строка задачи сверяет отпечаток пространства кода ветки с code.space_hash и выходит с кодом 3 при несовпадении. Код v2.3 должен быть в ветке claude/lucid-allen-yvps5d до run. Раннер берёт defaults и jobs; merge, estimate, plan_check, code - для сессии с ключами. Сгенерировано make_jobs_process.py --v23; правки - в нём.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30,
+  "python": "3.12",
+  "pip": [
+   "cantera==3.2.0",
+   "scipy==1.18.1",
+   "numpy==2.5.3"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "process-v23-simple-plus-m00",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 0 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 0 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m01",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 1 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 1 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m02",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 2 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 2 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m03",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 3 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 3 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m04",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 4 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 4 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m05",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 5 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 5 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m06",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 6 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 6 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m07",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 7 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 7 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m08",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 8 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 8 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m09",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 9 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 9 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m10",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 10 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 10 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m11",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 11 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 11 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m12",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 12 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 12 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m13",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 13 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 13 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m14",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 14 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 14 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m15",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 15 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 15 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m16",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 16 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 16 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m17",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 17 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 17 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m18",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 18 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 18 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m19",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 19 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 19 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m20",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 20 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 20 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m21",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 21 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 21 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m22",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 22 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 22 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  },
+  {
+   "name": "process-v23-simple-plus-m23",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_plus\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается eed9456b846a693b'); sys.exit(0 if h == 'eed9456b846a693b' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 23 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-1 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-6 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-2 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-5 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\npython routes/gtu/process/process_elites.py part --kv KV-7 --n-islands 24 --n-parts 24 --part 23 --evals 400000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 36
+  }
+ ],
+ "merge": {
+  "where": "сессия с ключами после run: routes/gtu/platform/aws/runs/<run_id>/<задача>/; Python с теми же версиями пакетов (pip install cantera==3.2.0 scipy==1.18.1 numpy==2.5.3)",
+  "commands": [
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-3 --n-islands 24 --evals 1000000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v23_simple_plus_KV-3.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v23_simple_plus_KV-3_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-1 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v23_simple_plus_KV-1.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v23_simple_plus_KV-1_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-6 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v23_simple_plus_KV-6.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v23_simple_plus_KV-6_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-2 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v23_simple_plus_KV-2.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v23_simple_plus_KV-2_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-5 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v23_simple_plus_KV-5.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v23_simple_plus_KV-5_archive.json.gz",
+   "GTU_PROCESS_PROFILE=simple_plus python3 routes/gtu/process/process_elites.py merge --kv KV-7 --n-islands 24 --evals 400000 --init-frac 0.3 --batch 1024 --in routes/gtu/platform/aws/runs/<run_id> --out-json routes/gtu/process/process_aws_v23_simple_plus_KV-7.json --archive-out routes/gtu/platform/aws/runs/<run_id>/merged/process_v23_simple_plus_KV-7_archive.json.gz"
+  ],
+  "checks": "слияние откажет (код 2) без острова, при повторе острова, другом отпечатке конфигурации или недосчёте",
+  "into_branch": "в ветку - сводки routes/gtu/process/process_aws_v23_simple_plus_KV-*.json; архивы *.json.gz - в runs/ и S3"
+ },
+ "evals_basis": "как у заданий v2.1 (для прямого сравнения «v2.1 -> v2.3» по точкам и профилям на том же числе оценок); точки простой линейки - V2_KV в действующей раскладке (funnel_space.LINEUP, lineup_kvs: в 0412 номера KV-4 нет - Taurus 70 в ветке «с запасом», точка KVS-2; в 1411 - все семь); профиль sc (ветка монокристалла, решение владельца 04.12.2026) - точки ветки KVS-1…KVS-5 по 9,6 млн, как боковые точки simple_plus: то же пространство генов, суженное до осевой турбины класса K с колесом K418 - насыщение архива не меньше, чем у simple_plus (оценка). Основание v2.1: как у заданий v2 (jobs_process_v2_*.json, прогон simple и simple_plus 20261204T043457Z-0f12) - для прямого сравнения «v2 -> v2.1» по точкам и профилям на том же числе оценок. Сетка ниш v2.1 больше (ось «изготовление» - 6 вариантов вместо 5 из-за семьи «ТК-практика», ген tc; N_CELLS 27 648 вместо 23 040), гены cwlast и nmat добавлены: насыщение архива за то же число оценок не проверено - смотреть history сводок; при недосчёте - эпоха 2 с --parents. Основание v2: как в прошлых прогонах AWS (сводки process_aws*_KV-*.json, поле evals): всё пространство - KV-3 48 млн (jobs_process_x10), KV-1 и KV-6 - по 14,4 млн; simple и simple_plus - KV-3 24 млн, KV-1 и KV-6 - по 9,6 млн (jobs_process_simple*). KV-2, KV-4, KV-5, KV-7 - по аналогии с KV-1 и KV-6: то же пространство генов и та же сетка ниш (размер точки в геном не входит), поэтому насыщение архива ожидается за то же число оценок; KV-3 - вдвое-втрое больше по решению владельца 14-15.11.2026 (главная точка). Точки KV-2, 4, 5, 7 - blocks/_track.KV_EXTRA (генераторное исполнение с наибольшим расходом в линейке); у KV-7 (SGT-500) размеры пакета - предварительные (паспорт без них), итог KV-7 - «предварительно»",
+ "estimate": {
+  "tasks": 24,
+  "concepts_total": 72000000,
+  "concepts_by_kv": {
+   "KV-3": 24000000,
+   "KV-1": 9600000,
+   "KV-6": 9600000,
+   "KV-2": 9600000,
+   "KV-5": 9600000,
+   "KV-7": 9600000
+  },
+  "evals_per_island": {
+   "KV-3": 1000000,
+   "KV-1": 400000,
+   "KV-6": 400000,
+   "KV-2": 400000,
+   "KV-5": 400000,
+   "KV-7": 400000
+  },
+  "cpu_s_per_concept": {
+   "KV-3": 0.00711,
+   "KV-1": 0.00867,
+   "KV-6": 0.00695,
+   "KV-2": 0.00794,
+   "KV-5": 0.00392,
+   "KV-7": 0.00593
+  },
+  "safety": 1.5,
+  "pool_efficiency": 0.8,
+  "core_hours": 204.7,
+  "compute_min_per_machine": 10.0,
+  "setup_min": 6.0,
+  "upload_min": 1.0,
+  "machine_min": 17.0,
+  "machine_hours": 6.8,
+  "watchdog_max_min": 36,
+  "usd": {
+   "low": 5.16,
+   "expected": 5.5,
+   "upper": 9.57
+  },
+  "upper_bound_watchdog_usd": 25.91,
+  "upper_bound_rule": "все машины до сторожа: parts × (1,40 + диск + IPv4) × (max_min + 10) / 60",
+  "price": {
+   "low": 0.75,
+   "expected": 0.8,
+   "upper": 1.4,
+   "basis": "спот c7a.16xlarge: полоса задания 0,75-1,40 долл./ч; ожидаемая 0,80 - замер сессии с ключами 15.11.2026 (README раннера; us-east-1 0,70-0,88, us-west-2 0,87-0,95); верхняя 1,40 - выше MaxPrice раннера (0,952 × 1,2)"
+  },
+  "cap_2000_usd_ok": true,
+  "probe": {
+   "n_per_kv": 120,
+   "results": {
+    "KV-3": {
+     "cpu_s": 0.00711,
+     "cpu_s_all": 0.00536,
+     "n_blocks": 89,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-1": {
+     "cpu_s": 0.00867,
+     "cpu_s_all": 0.00653,
+     "n_blocks": 89,
+     "n": 120,
+     "feasible": 3
+    },
+    "KV-6": {
+     "cpu_s": 0.00695,
+     "cpu_s_all": 0.00524,
+     "n_blocks": 89,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-2": {
+     "cpu_s": 0.00794,
+     "cpu_s_all": 0.00611,
+     "n_blocks": 91,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-5": {
+     "cpu_s": 0.00392,
+     "cpu_s_all": 0.00116,
+     "n_blocks": 30,
+     "n": 120,
+     "feasible": 0
+    },
+    "KV-7": {
+     "cpu_s": 0.00593,
+     "cpu_s_all": 0.00453,
+     "n_blocks": 90,
+     "n": 120,
+     "feasible": 0
+    }
+   },
+   "rule": "время ЦП на оценку (с) - замер на n геномах Соболя точки (process_space.genomes) этим кодом и профилем: среднее по",
+   "code_space_D": 53
+  }
+ },
+ "profile": "simple_plus",
+ "run": {
+  "dryrun": "python3 routes/gtu/platform/aws/runner.py run routes/gtu/process/jobs_process_v23_simple_plus.json --branch claude/lucid-allen-yvps5d --regions us-east-1,us-east-2,us-west-2",
+  "live": "python3 routes/gtu/platform/aws/runner.py run routes/gtu/process/jobs_process_v23_simple_plus.json --branch claude/lucid-allen-yvps5d --regions us-east-1,us-east-2,us-west-2 --live",
+  "note": "живой запуск - по решению владельца (траты); раннер ставит машины в очередь под квоты регионов"
+ },
+ "code": {
+  "space_hash": {
+   "full": "6f20e3acc5968850",
+   "simple": "670d793ceb3807b7",
+   "simple_plus": "eed9456b846a693b",
+   "sc": "3d7e339848807803"
+  },
+  "n_cells": 27648,
+  "desc_bins": [
+   32,
+   6,
+   24,
+   6
+  ],
+  "D": 53,
+  "v21": {
+   "v21_rho": true,
+   "v21_t_cw": true,
+   "v21_u_comp": true,
+   "v21_u_ti_t2": true,
+   "v21_t41_radial": true,
+   "v21_ax_blade": true,
+   "v21_ngv_alloy": true,
+   "v21_d_radial": true,
+   "v21_d_axcast": true,
+   "v21_forge_disc": true,
+   "v21_trl": true,
+   "v21_trl_tier_b": true,
+   "v21_trl_ngv_ring": true,
+   "v21_trl_cast_liner": true,
+   "v21_liner_hastx": true,
+   "v21_ngv_basis": true,
+   "v21_ax_blade_k418": true,
+   "v21_al_split": true,
+   "v21_mm_rho_single": true,
+   "v21_mm_allow": true,
+   "v21_mm_cast_invest_cold": true,
+   "v21_mm_trad_plus": true,
+   "v21_mm_case_limit": true,
+   "v21_mm_comb_cast_wc6": true,
+   "v21_ps_tc_practice": true,
+   "v21_ps_cwlast": true,
+   "v21_ps_nmat": true
+  },
+  "v22": {
+   "v22_rjoint": true,
+   "v22_rjoint_hot": true,
+   "v22_purge": true,
+   "v22_purge_lost": true,
+   "v22_purge_cavity": true,
+   "v22_purge_pt_d12": true,
+   "v22_rj_notes": true
+  },
+  "v23": {
+   "v23_life_x2": true,
+   "v23_sc_st1": true,
+   "v23_ngv_x2": true,
+   "v23_sc_an2_ccx": true,
+   "v23_radial_x2": true,
+   "v23_creep_rec": true
+  },
+  "v2_rules": {
+   "mono_alloy": true,
+   "mono_alloy_rule": true,
+   "ni_wheel": true,
+   "static_viol": true,
+   "m2": true,
+   "m2_auto": true,
+   "pt_utip": true,
+   "life": true,
+   "ncool": true,
+   "comb": true,
+   "pnp_nodata": true,
+   "conn_rule": true,
+   "oh_rule": true,
+   "pnp_ecu": true,
+   "pnp_start": true,
+   "mount_pnp": true,
+   "gg_governor": true,
+   "stages_chain": true,
+   "dilute": true,
+   "ansq_stages": true,
+   "radial_wheels": true,
+   "life_nodata": true,
+   "exh_lower": true,
+   "trl_new": true
+  },
+  "mm_v2_fixes": {
+   "comb_case_process": true,
+   "oil_lines": true,
+   "cartridge": true,
+   "silo_no_length": true,
+   "taurus70_lb": true,
+   "silo_footprint": true,
+   "exh_pkg_lower": true
+  },
+  "switches_off": [],
+  "rule": "отпечаток - process_space.space_hash() с профилем задания: гены, окна, семьи, сетка, таблицы материалов и пределов (make_model.model_hash), списки сплавов, V21_MAT процесса, ключ ротора v2.2 и (v2.3) все переключатели модели - process_space.switch_state: v2-правила, v2.1 (с mass_model.V21_FIXES), v2.2, v2.3, mass_model.V2_FIXES, декодирование, постоянные кривой ×2 и монокристалла; первая строка каждой задачи сверяет его с кодом ветки (при сборке все переключатели включены)",
+  "space_hash_job": "eed9456b846a693b"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/process/jobs_process_v23_simple_plus.json --branch claude/lucid-allen-yvps5d --assume-price 0.8 --regions us-east-1,us-east-2,us-west-2 --assume-zone-prices us-east-1c=0.703,us-east-1b=0.747,us-east-1d=0.879,us-east-2b=0.601,us-east-2a=0.606,us-west-2a=0.866,us-west-2d=0.952 --vcpu-quota-per-region us-east-1=384,us-east-2=5,us-west-2=384 --out <папка>",
+  "exit_code": 0,
+  "lines": [
+   "[квоты] us-east-1 спот: 384 vCPU (флаг (plan: service-quotas не вызывается))",
+   "[квоты] us-east-2 спот: 5 vCPU (флаг (plan: service-quotas не вызывается))",
+   "[квоты] us-west-2 спот: 384 vCPU (флаг (plan: service-quotas не вызывается))",
+   "[очередь] --max-parallel не задан: 12 машин (сумма квот по регионам / 64 vCPU)",
+   "[задача] process-v23-simple-plus-m00: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 36 мин",
+   "[регион] process-v23-simple-plus-m00 c7a.16xlarge спот: us-east-1 0.7030 → us-west-2 0.8660 (с запасом 0.9093); не годятся: us-east-2 — квота 0/5 vCPU",
+   "[бюджет] process-v23-simple-plus-m00 на c7a.16xlarge: израсходовано 481.18 + в работе 76.45 + пакет 0.00 + новая 1.08 (в т. ч. передача 0.20) = 558.71 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] process-v23-simple-plus-m00 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[регион] process-v23-simple-plus-m00: us-east-1, спот (волна 1)",
+   "[план] квоты регионов заняты пакетом — волна 2 (после освобождения машин)",
+   "[очередь] пакет 1536 vCPU > квоты 773: одновременно не больше 773 vCPU и 12 машин, остальные ждут освобождения",
+   "[план] волна 1: us-east-1 спот ×6, us-west-2 спот ×6",
+   "[план] волна 2: us-east-1 спот ×6, us-west-2 спот ×6",
+   "[план] прогноз пакета 25.97 долл. (цена спота — допущение 0.8/ч; бюджет и MaxPrice — по максимуму по регионам)"
+  ],
+  "forecast_usd": 25.97,
+  "forecast_rule": "прогноз раннера: каждая машина до сторожа (max_min) по MaxPrice - верхняя оценка, как у бюджетного предохранителя; ожидаемая - estimate.usd"
+ }
+}

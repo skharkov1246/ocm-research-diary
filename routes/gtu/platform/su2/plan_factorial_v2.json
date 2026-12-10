@@ -1,0 +1,1956 @@
+{
+ "_comment": "План факторного перебора SU2 v2 (factorial_su2.py читает его на машине). Сгенерировано make_jobs_su2_factorial.py; правки — в нём и в factorial_su2.FACTORS. Сочетания c00–c35 — ортогональный массив, c36–c47 — D-оптимальное дополнение.",
+ "factors": [
+  {
+   "key": "mesh",
+   "title": "сетка у стенок",
+   "levels": [
+    {
+     "id": "tet",
+     "title": "тетраэдры без слоя, как во всех прежних прогонах (первый узел 0,3–6 мм), без зазора"
+    },
+    {
+     "id": "bl",
+     "title": "призматический слой на лопатке и втулке: первый шаг 10 мкм, рост 1,2, 15 слоёв (0,72 мм), без зазора; y+ первого слоя ~ 4–8 (bl_build.py, coarse)"
+    },
+    {
+     "id": "blwf",
+     "title": "слой под функции стенки: первый шаг 100 мкм, рост 1,2, 5 слоёв (0,74 мм), без зазора, MARKER_WALL_FUNCTIONS (STANDARD_WALL_FUNCTION) на лопатке и втулке"
+    }
+   ]
+  },
+  {
+   "key": "scheme",
+   "title": "схема и ограничитель",
+   "levels": [
+    {
+     "id": "roe",
+     "title": "Roe (энтропийная поправка 0,05) + Venkatakrishnan–Wang 0,05, ILU — как v2–v6 f8a0; второй порядок MUSCL с плавной рампой"
+    },
+    {
+     "id": "jst",
+     "title": "JST (0,5; 0,02), LU_SGS, без MUSCL (центральная схема второго порядка сразу)"
+    },
+    {
+     "id": "ref",
+     "title": "настройки эталона Jones (APU): Roe 0,001, Venkatakrishnan 0,01, LU_SGS, CFL_REDUCTION_TURB 0,5, Tu 5 %, μt/μ 100; второй порядок MUSCL с плавной рампой"
+    }
+   ]
+  },
+  {
+   "key": "turb",
+   "title": "турбулентность",
+   "levels": [
+    {
+     "id": "sst",
+     "title": "SST (V2003m) с первой итерации"
+    },
+    {
+     "id": "sa",
+     "title": "Спаларт — Аллмарас (SA_OPTIONS NONE) с первой итерации"
+    },
+    {
+     "id": "euler_sst",
+     "title": "разгон невязким (SOLVER EULER, все стенки без трения), затем SST с рестарта: в рестарт Эйлера вписываются k и ω набегающего потока (как их ставит SU2)"
+    }
+   ]
+  },
+  {
+   "key": "outlet",
+   "title": "условие на выходе",
+   "levels": [
+    {
+     "id": "p1d",
+     "title": "Giles STATIC_PRESSURE_1D, релаксация 0,3 (шаблон)"
+    },
+    {
+     "id": "p1d_ref",
+     "title": "Giles STATIC_PRESSURE_1D как у Jones: релаксация 1,0, GILES_EXTRA_RELAXFACTOR (0,05; 0,05), AVERAGE_MACH_LIMIT 0,05, MIXEDOUT_COEFF (1; 1e-5; 15)"
+    },
+    {
+     "id": "massflow",
+     "title": "Giles MASS_FLOW_OUTLET (0,65 расхода канала x доля частоты) на разгоне и при включении второго порядка, затем давление по замеру и рампа к базе"
+    }
+   ]
+  },
+  {
+   "key": "ramp",
+   "title": "разгон",
+   "levels": [
+    {
+     "id": "ladder",
+     "title": "лестница частоты 0,30–0,55–0,75–0,90–1,00 с гейтом и откатом (v3 f8a0)"
+    },
+    {
+     "id": "ref",
+     "title": "рампы опыта R (su2bench/benchmark.md, п. 4): частота 0 -> 1 за 250 итераций, давление сразу к базе за 500; у эталона Jones частота за 500 шагом 39, рампы давления нет (турбина)"
+    },
+    {
+     "id": "decouple",
+     "title": "развязка: частота за 450 при лёгком выходе (0,60 оценки), затем нагружение (v2)"
+    }
+   ]
+  },
+  {
+   "key": "init",
+   "title": "стартовое поле",
+   "levels": [
+    {
+     "id": "axial1d",
+     "title": "по одномерному расчёту: M = C1/a1 входа вдоль оси +z (core130 0,56; KV-3 0,47), p и T — статические входа"
+    },
+    {
+     "id": "rest",
+     "title": "почти покой: M = 0,05 (как во всех эталонах SU2)"
+    }
+   ]
+  },
+  {
+   "key": "cfl",
+   "title": "CFL",
+   "levels": [
+    {
+     "id": "cons",
+     "title": "консервативный: CFL 1, адаптация (0,5; 1,05; 0,5; 5)"
+    },
+    {
+     "id": "ref",
+     "title": "адаптивный по эталону Jones: CFL 5, (0,1; 1,2; 5; 30)"
+    }
+   ]
+  }
+ ],
+ "combos": {
+  "c00": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "roe",
+    "turb": "sa",
+    "outlet": "p1d_ref",
+    "ramp": "ref",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c01": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "jst",
+    "turb": "sa",
+    "outlet": "p1d",
+    "ramp": "decouple",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c02": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "roe",
+    "turb": "sa",
+    "outlet": "massflow",
+    "ramp": "ref",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c03": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "jst",
+    "turb": "euler_sst",
+    "outlet": "massflow",
+    "ramp": "ref",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c04": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "roe",
+    "turb": "sst",
+    "outlet": "massflow",
+    "ramp": "ladder",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c05": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "ref",
+    "turb": "euler_sst",
+    "outlet": "p1d_ref",
+    "ramp": "ref",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c06": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "jst",
+    "turb": "sa",
+    "outlet": "p1d",
+    "ramp": "ref",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c07": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "ref",
+    "turb": "euler_sst",
+    "outlet": "massflow",
+    "ramp": "ref",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c08": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "ref",
+    "turb": "sa",
+    "outlet": "p1d_ref",
+    "ramp": "ladder",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c09": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "ref",
+    "turb": "sst",
+    "outlet": "p1d",
+    "ramp": "ref",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c10": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "ref",
+    "turb": "sa",
+    "outlet": "massflow",
+    "ramp": "decouple",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c11": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "roe",
+    "turb": "sst",
+    "outlet": "massflow",
+    "ramp": "decouple",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c12": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "roe",
+    "turb": "sa",
+    "outlet": "p1d",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c13": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "ref",
+    "turb": "euler_sst",
+    "outlet": "p1d",
+    "ramp": "decouple",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c14": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "ref",
+    "turb": "euler_sst",
+    "outlet": "p1d_ref",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c15": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "roe",
+    "turb": "sst",
+    "outlet": "p1d_ref",
+    "ramp": "ladder",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c16": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "roe",
+    "turb": "euler_sst",
+    "outlet": "p1d",
+    "ramp": "decouple",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c17": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "jst",
+    "turb": "sa",
+    "outlet": "p1d_ref",
+    "ramp": "decouple",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c18": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "jst",
+    "turb": "sst",
+    "outlet": "p1d",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c19": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "roe",
+    "turb": "euler_sst",
+    "outlet": "massflow",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c20": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "ref",
+    "turb": "sst",
+    "outlet": "p1d",
+    "ramp": "ref",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c21": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "ref",
+    "turb": "sa",
+    "outlet": "p1d",
+    "ramp": "ladder",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c22": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "jst",
+    "turb": "euler_sst",
+    "outlet": "p1d_ref",
+    "ramp": "ladder",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c23": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "jst",
+    "turb": "sst",
+    "outlet": "p1d_ref",
+    "ramp": "ref",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c24": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "ref",
+    "turb": "sa",
+    "outlet": "massflow",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c25": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "jst",
+    "turb": "euler_sst",
+    "outlet": "p1d",
+    "ramp": "ladder",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c26": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "ref",
+    "turb": "sst",
+    "outlet": "p1d_ref",
+    "ramp": "decouple",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c27": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "jst",
+    "turb": "euler_sst",
+    "outlet": "massflow",
+    "ramp": "decouple",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c28": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "roe",
+    "turb": "euler_sst",
+    "outlet": "p1d_ref",
+    "ramp": "ref",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c29": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "roe",
+    "turb": "sst",
+    "outlet": "p1d",
+    "ramp": "ref",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c30": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "jst",
+    "turb": "sst",
+    "outlet": "massflow",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c31": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "ref",
+    "turb": "sst",
+    "outlet": "massflow",
+    "ramp": "decouple",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c32": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "roe",
+    "turb": "sa",
+    "outlet": "p1d_ref",
+    "ramp": "decouple",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c33": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "roe",
+    "turb": "euler_sst",
+    "outlet": "p1d",
+    "ramp": "decouple",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c34": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "jst",
+    "turb": "sst",
+    "outlet": "p1d_ref",
+    "ramp": "decouple",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "oa"
+  },
+  "c35": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "jst",
+    "turb": "sa",
+    "outlet": "massflow",
+    "ramp": "ref",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "oa"
+  },
+  "c36": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "jst",
+    "turb": "sa",
+    "outlet": "p1d",
+    "ramp": "decouple",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "aug"
+  },
+  "c37": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "ref",
+    "turb": "sst",
+    "outlet": "p1d_ref",
+    "ramp": "decouple",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "aug"
+  },
+  "c38": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "roe",
+    "turb": "sst",
+    "outlet": "massflow",
+    "ramp": "ladder",
+    "init": "rest",
+    "cfl": "cons"
+   },
+   "source": "aug"
+  },
+  "c39": {
+   "levels": {
+    "mesh": "tet",
+    "scheme": "ref",
+    "turb": "euler_sst",
+    "outlet": "p1d",
+    "ramp": "ref",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "aug"
+  },
+  "c40": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "ref",
+    "turb": "sa",
+    "outlet": "p1d",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "aug"
+  },
+  "c41": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "jst",
+    "turb": "euler_sst",
+    "outlet": "p1d_ref",
+    "ramp": "ref",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "aug"
+  },
+  "c42": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "ref",
+    "turb": "euler_sst",
+    "outlet": "massflow",
+    "ramp": "decouple",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "aug"
+  },
+  "c43": {
+   "levels": {
+    "mesh": "bl",
+    "scheme": "roe",
+    "turb": "euler_sst",
+    "outlet": "p1d",
+    "ramp": "decouple",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "aug"
+  },
+  "c44": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "roe",
+    "turb": "sa",
+    "outlet": "p1d_ref",
+    "ramp": "decouple",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "aug"
+  },
+  "c45": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "roe",
+    "turb": "sst",
+    "outlet": "p1d",
+    "ramp": "ref",
+    "init": "rest",
+    "cfl": "ref"
+   },
+   "source": "aug"
+  },
+  "c46": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "jst",
+    "turb": "euler_sst",
+    "outlet": "p1d",
+    "ramp": "ladder",
+    "init": "axial1d",
+    "cfl": "ref"
+   },
+   "source": "aug"
+  },
+  "c47": {
+   "levels": {
+    "mesh": "blwf",
+    "scheme": "roe",
+    "turb": "euler_sst",
+    "outlet": "massflow",
+    "ramp": "decouple",
+    "init": "axial1d",
+    "cfl": "cons"
+   },
+   "source": "aug"
+  }
+ },
+ "oa_combos": [
+  "c00",
+  "c01",
+  "c02",
+  "c03",
+  "c04",
+  "c05",
+  "c06",
+  "c07",
+  "c08",
+  "c09",
+  "c10",
+  "c11",
+  "c12",
+  "c13",
+  "c14",
+  "c15",
+  "c16",
+  "c17",
+  "c18",
+  "c19",
+  "c20",
+  "c21",
+  "c22",
+  "c23",
+  "c24",
+  "c25",
+  "c26",
+  "c27",
+  "c28",
+  "c29",
+  "c30",
+  "c31",
+  "c32",
+  "c33",
+  "c34",
+  "c35"
+ ],
+ "aug_combos": [
+  "c36",
+  "c37",
+  "c38",
+  "c39",
+  "c40",
+  "c41",
+  "c42",
+  "c43",
+  "c44",
+  "c45",
+  "c46",
+  "c47"
+ ],
+ "design_quality": {
+  "oa": {
+   "rows": 36,
+   "distinct_rows": 36,
+   "balance": {
+    "mesh": {
+     "0": 12,
+     "1": 12,
+     "2": 12
+    },
+    "scheme": {
+     "0": 12,
+     "1": 12,
+     "2": 12
+    },
+    "turb": {
+     "0": 12,
+     "1": 12,
+     "2": 12
+    },
+    "outlet": {
+     "0": 12,
+     "1": 12,
+     "2": 12
+    },
+    "ramp": {
+     "0": 12,
+     "1": 12,
+     "2": 12
+    },
+    "init": {
+     "0": 18,
+     "1": 18
+    },
+    "cfl": {
+     "0": 18,
+     "1": 18
+    }
+   },
+   "all_pairs_balanced": true,
+   "max_pair_count_deviation_rel": 0.0,
+   "max_abs_corr_between_main_effect_columns": 0.0,
+   "main_effects_params": 13,
+   "main_effects_D_efficiency": 0.6554,
+   "interaction_model_params": 29,
+   "interaction_model_rank": 29
+  },
+  "all": {
+   "rows": 48,
+   "distinct_rows": 48,
+   "balance": {
+    "mesh": {
+     "0": 16,
+     "1": 16,
+     "2": 16
+    },
+    "scheme": {
+     "0": 17,
+     "1": 15,
+     "2": 16
+    },
+    "turb": {
+     "0": 15,
+     "1": 15,
+     "2": 18
+    },
+    "outlet": {
+     "0": 18,
+     "1": 15,
+     "2": 15
+    },
+    "ramp": {
+     "0": 15,
+     "1": 15,
+     "2": 18
+    },
+    "init": {
+     "0": 24,
+     "1": 24
+    },
+    "cfl": {
+     "0": 23,
+     "1": 25
+    }
+   },
+   "all_pairs_balanced": false,
+   "max_pair_count_deviation_rel": 0.375,
+   "max_abs_corr_between_main_effect_columns": 0.1734,
+   "main_effects_params": 13,
+   "main_effects_D_efficiency": 0.6439,
+   "interaction_model_params": 29,
+   "interaction_model_rank": 29
+  },
+  "oa_seed": 20261203,
+  "augmentation": {
+   "per_mesh_level": 4,
+   "model": "главные эффекты + сетка x (схема, турбулентность, выход, разгон)",
+   "criterion": "D (det X'X)"
+  }
+ },
+ "run": {
+  "iter_cap": 5000,
+  "final_hold_iter": 400,
+  "final_hold_max": 40,
+  "np": 8,
+  "light_load": 0.6,
+  "base_load": 0.75,
+  "m_frac": 0.65
+ },
+ "wheels": {
+  "kv3_stage1": "KV-3 ступень 1: двусторонний вход, канал одной стороны на половину расхода, π 4,49",
+  "core130": "core130: схема 130 gtu_explore, π 4,25, 22 197 об/мин, D2 0,435 м"
+ },
+ "iterations": {
+  "iter_cap": 5000,
+  "mandatory_min": 1200,
+  "mandatory_max": 2600,
+  "mandatory_max_combo": "c19",
+  "allowance_min": 2400,
+  "allowance_note": "на порции удержания (по 200 итераций на промежуточных шагах, по 400 на базе) и откаты лестницы; расчёт без успеха к потолку — timeout"
+ },
+ "packs": [
+  {
+   "pack": 0,
+   "job": "su2-fact2-kv3-tet-p0",
+   "wheel": "kv3_stage1",
+   "mesh": "tet",
+   "part": 0,
+   "np": 8,
+   "nodes": 135777,
+   "time_limit_s": 3720,
+   "max_min": 93,
+   "runs": [
+    {
+     "combo": "c00",
+     "rep": 1
+    },
+    {
+     "combo": "c03",
+     "rep": 1
+    },
+    {
+     "combo": "c08",
+     "rep": 1
+    },
+    {
+     "combo": "c10",
+     "rep": 1
+    },
+    {
+     "combo": "c11",
+     "rep": 1
+    },
+    {
+     "combo": "c16",
+     "rep": 1
+    },
+    {
+     "combo": "c18",
+     "rep": 1
+    },
+    {
+     "combo": "c20",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 1,
+   "job": "su2-fact2-kv3-tet-p1",
+   "wheel": "kv3_stage1",
+   "mesh": "tet",
+   "part": 1,
+   "np": 8,
+   "nodes": 135777,
+   "time_limit_s": 3720,
+   "max_min": 93,
+   "runs": [
+    {
+     "combo": "c22",
+     "rep": 1
+    },
+    {
+     "combo": "c23",
+     "rep": 1
+    },
+    {
+     "combo": "c24",
+     "rep": 1
+    },
+    {
+     "combo": "c33",
+     "rep": 1
+    },
+    {
+     "combo": "c36",
+     "rep": 1
+    },
+    {
+     "combo": "c37",
+     "rep": 1
+    },
+    {
+     "combo": "c38",
+     "rep": 1
+    },
+    {
+     "combo": "c39",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 2,
+   "job": "su2-fact2-kv3-tet-p2",
+   "wheel": "kv3_stage1",
+   "mesh": "tet",
+   "part": 2,
+   "np": 8,
+   "nodes": 135777,
+   "time_limit_s": 3720,
+   "max_min": 93,
+   "runs": [
+    {
+     "combo": "c00",
+     "rep": 2
+    },
+    {
+     "combo": "c03",
+     "rep": 2
+    },
+    {
+     "combo": "c08",
+     "rep": 2
+    },
+    {
+     "combo": "c10",
+     "rep": 2
+    },
+    {
+     "combo": "c11",
+     "rep": 2
+    },
+    {
+     "combo": "c16",
+     "rep": 2
+    },
+    {
+     "combo": "c18",
+     "rep": 2
+    },
+    {
+     "combo": "c20",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 3,
+   "job": "su2-fact2-kv3-tet-p3",
+   "wheel": "kv3_stage1",
+   "mesh": "tet",
+   "part": 3,
+   "np": 8,
+   "nodes": 135777,
+   "time_limit_s": 3720,
+   "max_min": 93,
+   "runs": [
+    {
+     "combo": "c22",
+     "rep": 2
+    },
+    {
+     "combo": "c23",
+     "rep": 2
+    },
+    {
+     "combo": "c24",
+     "rep": 2
+    },
+    {
+     "combo": "c33",
+     "rep": 2
+    },
+    {
+     "combo": "c36",
+     "rep": 2
+    },
+    {
+     "combo": "c37",
+     "rep": 2
+    },
+    {
+     "combo": "c38",
+     "rep": 2
+    },
+    {
+     "combo": "c39",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 4,
+   "job": "su2-fact2-kv3-bl-p0",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 0,
+   "np": 8,
+   "nodes": 503667,
+   "time_limit_s": 12540,
+   "max_min": 242,
+   "runs": [
+    {
+     "combo": "c01",
+     "rep": 1
+    },
+    {
+     "combo": "c02",
+     "rep": 1
+    },
+    {
+     "combo": "c07",
+     "rep": 1
+    },
+    {
+     "combo": "c09",
+     "rep": 1
+    },
+    {
+     "combo": "c14",
+     "rep": 1
+    },
+    {
+     "combo": "c17",
+     "rep": 1
+    },
+    {
+     "combo": "c19",
+     "rep": 1
+    },
+    {
+     "combo": "c25",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 5,
+   "job": "su2-fact2-kv3-bl-p1",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 1,
+   "np": 8,
+   "nodes": 503667,
+   "time_limit_s": 12540,
+   "max_min": 242,
+   "runs": [
+    {
+     "combo": "c26",
+     "rep": 1
+    },
+    {
+     "combo": "c29",
+     "rep": 1
+    },
+    {
+     "combo": "c30",
+     "rep": 1
+    },
+    {
+     "combo": "c32",
+     "rep": 1
+    },
+    {
+     "combo": "c40",
+     "rep": 1
+    },
+    {
+     "combo": "c41",
+     "rep": 1
+    },
+    {
+     "combo": "c42",
+     "rep": 1
+    },
+    {
+     "combo": "c43",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 6,
+   "job": "su2-fact2-kv3-bl-p2",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 2,
+   "np": 8,
+   "nodes": 503667,
+   "time_limit_s": 12540,
+   "max_min": 242,
+   "runs": [
+    {
+     "combo": "c01",
+     "rep": 2
+    },
+    {
+     "combo": "c02",
+     "rep": 2
+    },
+    {
+     "combo": "c07",
+     "rep": 2
+    },
+    {
+     "combo": "c09",
+     "rep": 2
+    },
+    {
+     "combo": "c14",
+     "rep": 2
+    },
+    {
+     "combo": "c17",
+     "rep": 2
+    },
+    {
+     "combo": "c19",
+     "rep": 2
+    },
+    {
+     "combo": "c25",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 7,
+   "job": "su2-fact2-kv3-bl-p3",
+   "wheel": "kv3_stage1",
+   "mesh": "bl",
+   "part": 3,
+   "np": 8,
+   "nodes": 503667,
+   "time_limit_s": 12540,
+   "max_min": 242,
+   "runs": [
+    {
+     "combo": "c26",
+     "rep": 2
+    },
+    {
+     "combo": "c29",
+     "rep": 2
+    },
+    {
+     "combo": "c30",
+     "rep": 2
+    },
+    {
+     "combo": "c32",
+     "rep": 2
+    },
+    {
+     "combo": "c40",
+     "rep": 2
+    },
+    {
+     "combo": "c41",
+     "rep": 2
+    },
+    {
+     "combo": "c42",
+     "rep": 2
+    },
+    {
+     "combo": "c43",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 8,
+   "job": "su2-fact2-kv3-blwf-p0",
+   "wheel": "kv3_stage1",
+   "mesh": "blwf",
+   "part": 0,
+   "np": 8,
+   "nodes": 258407,
+   "time_limit_s": 6660,
+   "max_min": 144,
+   "runs": [
+    {
+     "combo": "c04",
+     "rep": 1
+    },
+    {
+     "combo": "c05",
+     "rep": 1
+    },
+    {
+     "combo": "c06",
+     "rep": 1
+    },
+    {
+     "combo": "c12",
+     "rep": 1
+    },
+    {
+     "combo": "c13",
+     "rep": 1
+    },
+    {
+     "combo": "c15",
+     "rep": 1
+    },
+    {
+     "combo": "c21",
+     "rep": 1
+    },
+    {
+     "combo": "c27",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 9,
+   "job": "su2-fact2-kv3-blwf-p1",
+   "wheel": "kv3_stage1",
+   "mesh": "blwf",
+   "part": 1,
+   "np": 8,
+   "nodes": 258407,
+   "time_limit_s": 6660,
+   "max_min": 144,
+   "runs": [
+    {
+     "combo": "c28",
+     "rep": 1
+    },
+    {
+     "combo": "c31",
+     "rep": 1
+    },
+    {
+     "combo": "c34",
+     "rep": 1
+    },
+    {
+     "combo": "c35",
+     "rep": 1
+    },
+    {
+     "combo": "c44",
+     "rep": 1
+    },
+    {
+     "combo": "c45",
+     "rep": 1
+    },
+    {
+     "combo": "c46",
+     "rep": 1
+    },
+    {
+     "combo": "c47",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 10,
+   "job": "su2-fact2-kv3-blwf-p2",
+   "wheel": "kv3_stage1",
+   "mesh": "blwf",
+   "part": 2,
+   "np": 8,
+   "nodes": 258407,
+   "time_limit_s": 6660,
+   "max_min": 144,
+   "runs": [
+    {
+     "combo": "c04",
+     "rep": 2
+    },
+    {
+     "combo": "c05",
+     "rep": 2
+    },
+    {
+     "combo": "c06",
+     "rep": 2
+    },
+    {
+     "combo": "c12",
+     "rep": 2
+    },
+    {
+     "combo": "c13",
+     "rep": 2
+    },
+    {
+     "combo": "c15",
+     "rep": 2
+    },
+    {
+     "combo": "c21",
+     "rep": 2
+    },
+    {
+     "combo": "c27",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 11,
+   "job": "su2-fact2-kv3-blwf-p3",
+   "wheel": "kv3_stage1",
+   "mesh": "blwf",
+   "part": 3,
+   "np": 8,
+   "nodes": 258407,
+   "time_limit_s": 6660,
+   "max_min": 144,
+   "runs": [
+    {
+     "combo": "c28",
+     "rep": 2
+    },
+    {
+     "combo": "c31",
+     "rep": 2
+    },
+    {
+     "combo": "c34",
+     "rep": 2
+    },
+    {
+     "combo": "c35",
+     "rep": 2
+    },
+    {
+     "combo": "c44",
+     "rep": 2
+    },
+    {
+     "combo": "c45",
+     "rep": 2
+    },
+    {
+     "combo": "c46",
+     "rep": 2
+    },
+    {
+     "combo": "c47",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 12,
+   "job": "su2-fact2-c130-tet-p0",
+   "wheel": "core130",
+   "mesh": "tet",
+   "part": 0,
+   "np": 8,
+   "nodes": 49965,
+   "time_limit_s": 1620,
+   "max_min": 58,
+   "runs": [
+    {
+     "combo": "c00",
+     "rep": 1
+    },
+    {
+     "combo": "c03",
+     "rep": 1
+    },
+    {
+     "combo": "c08",
+     "rep": 1
+    },
+    {
+     "combo": "c10",
+     "rep": 1
+    },
+    {
+     "combo": "c11",
+     "rep": 1
+    },
+    {
+     "combo": "c16",
+     "rep": 1
+    },
+    {
+     "combo": "c18",
+     "rep": 1
+    },
+    {
+     "combo": "c20",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 13,
+   "job": "su2-fact2-c130-tet-p1",
+   "wheel": "core130",
+   "mesh": "tet",
+   "part": 1,
+   "np": 8,
+   "nodes": 49965,
+   "time_limit_s": 1620,
+   "max_min": 58,
+   "runs": [
+    {
+     "combo": "c22",
+     "rep": 1
+    },
+    {
+     "combo": "c23",
+     "rep": 1
+    },
+    {
+     "combo": "c24",
+     "rep": 1
+    },
+    {
+     "combo": "c33",
+     "rep": 1
+    },
+    {
+     "combo": "c36",
+     "rep": 1
+    },
+    {
+     "combo": "c37",
+     "rep": 1
+    },
+    {
+     "combo": "c38",
+     "rep": 1
+    },
+    {
+     "combo": "c39",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 14,
+   "job": "su2-fact2-c130-tet-p2",
+   "wheel": "core130",
+   "mesh": "tet",
+   "part": 2,
+   "np": 8,
+   "nodes": 49965,
+   "time_limit_s": 1620,
+   "max_min": 58,
+   "runs": [
+    {
+     "combo": "c00",
+     "rep": 2
+    },
+    {
+     "combo": "c03",
+     "rep": 2
+    },
+    {
+     "combo": "c08",
+     "rep": 2
+    },
+    {
+     "combo": "c10",
+     "rep": 2
+    },
+    {
+     "combo": "c11",
+     "rep": 2
+    },
+    {
+     "combo": "c16",
+     "rep": 2
+    },
+    {
+     "combo": "c18",
+     "rep": 2
+    },
+    {
+     "combo": "c20",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 15,
+   "job": "su2-fact2-c130-tet-p3",
+   "wheel": "core130",
+   "mesh": "tet",
+   "part": 3,
+   "np": 8,
+   "nodes": 49965,
+   "time_limit_s": 1620,
+   "max_min": 58,
+   "runs": [
+    {
+     "combo": "c22",
+     "rep": 2
+    },
+    {
+     "combo": "c23",
+     "rep": 2
+    },
+    {
+     "combo": "c24",
+     "rep": 2
+    },
+    {
+     "combo": "c33",
+     "rep": 2
+    },
+    {
+     "combo": "c36",
+     "rep": 2
+    },
+    {
+     "combo": "c37",
+     "rep": 2
+    },
+    {
+     "combo": "c38",
+     "rep": 2
+    },
+    {
+     "combo": "c39",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 16,
+   "job": "su2-fact2-c130-bl-p0",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 0,
+   "np": 8,
+   "nodes": 214575,
+   "time_limit_s": 5580,
+   "max_min": 126,
+   "runs": [
+    {
+     "combo": "c01",
+     "rep": 1
+    },
+    {
+     "combo": "c02",
+     "rep": 1
+    },
+    {
+     "combo": "c07",
+     "rep": 1
+    },
+    {
+     "combo": "c09",
+     "rep": 1
+    },
+    {
+     "combo": "c14",
+     "rep": 1
+    },
+    {
+     "combo": "c17",
+     "rep": 1
+    },
+    {
+     "combo": "c19",
+     "rep": 1
+    },
+    {
+     "combo": "c25",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 17,
+   "job": "su2-fact2-c130-bl-p1",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 1,
+   "np": 8,
+   "nodes": 214575,
+   "time_limit_s": 5580,
+   "max_min": 126,
+   "runs": [
+    {
+     "combo": "c26",
+     "rep": 1
+    },
+    {
+     "combo": "c29",
+     "rep": 1
+    },
+    {
+     "combo": "c30",
+     "rep": 1
+    },
+    {
+     "combo": "c32",
+     "rep": 1
+    },
+    {
+     "combo": "c40",
+     "rep": 1
+    },
+    {
+     "combo": "c41",
+     "rep": 1
+    },
+    {
+     "combo": "c42",
+     "rep": 1
+    },
+    {
+     "combo": "c43",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 18,
+   "job": "su2-fact2-c130-bl-p2",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 2,
+   "np": 8,
+   "nodes": 214575,
+   "time_limit_s": 5580,
+   "max_min": 126,
+   "runs": [
+    {
+     "combo": "c01",
+     "rep": 2
+    },
+    {
+     "combo": "c02",
+     "rep": 2
+    },
+    {
+     "combo": "c07",
+     "rep": 2
+    },
+    {
+     "combo": "c09",
+     "rep": 2
+    },
+    {
+     "combo": "c14",
+     "rep": 2
+    },
+    {
+     "combo": "c17",
+     "rep": 2
+    },
+    {
+     "combo": "c19",
+     "rep": 2
+    },
+    {
+     "combo": "c25",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 19,
+   "job": "su2-fact2-c130-bl-p3",
+   "wheel": "core130",
+   "mesh": "bl",
+   "part": 3,
+   "np": 8,
+   "nodes": 214575,
+   "time_limit_s": 5580,
+   "max_min": 126,
+   "runs": [
+    {
+     "combo": "c26",
+     "rep": 2
+    },
+    {
+     "combo": "c29",
+     "rep": 2
+    },
+    {
+     "combo": "c30",
+     "rep": 2
+    },
+    {
+     "combo": "c32",
+     "rep": 2
+    },
+    {
+     "combo": "c40",
+     "rep": 2
+    },
+    {
+     "combo": "c41",
+     "rep": 2
+    },
+    {
+     "combo": "c42",
+     "rep": 2
+    },
+    {
+     "combo": "c43",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 20,
+   "job": "su2-fact2-c130-blwf-p0",
+   "wheel": "core130",
+   "mesh": "blwf",
+   "part": 0,
+   "np": 8,
+   "nodes": 104835,
+   "time_limit_s": 2940,
+   "max_min": 82,
+   "runs": [
+    {
+     "combo": "c04",
+     "rep": 1
+    },
+    {
+     "combo": "c05",
+     "rep": 1
+    },
+    {
+     "combo": "c06",
+     "rep": 1
+    },
+    {
+     "combo": "c12",
+     "rep": 1
+    },
+    {
+     "combo": "c13",
+     "rep": 1
+    },
+    {
+     "combo": "c15",
+     "rep": 1
+    },
+    {
+     "combo": "c21",
+     "rep": 1
+    },
+    {
+     "combo": "c27",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 21,
+   "job": "su2-fact2-c130-blwf-p1",
+   "wheel": "core130",
+   "mesh": "blwf",
+   "part": 1,
+   "np": 8,
+   "nodes": 104835,
+   "time_limit_s": 2940,
+   "max_min": 82,
+   "runs": [
+    {
+     "combo": "c28",
+     "rep": 1
+    },
+    {
+     "combo": "c31",
+     "rep": 1
+    },
+    {
+     "combo": "c34",
+     "rep": 1
+    },
+    {
+     "combo": "c35",
+     "rep": 1
+    },
+    {
+     "combo": "c44",
+     "rep": 1
+    },
+    {
+     "combo": "c45",
+     "rep": 1
+    },
+    {
+     "combo": "c46",
+     "rep": 1
+    },
+    {
+     "combo": "c47",
+     "rep": 1
+    }
+   ]
+  },
+  {
+   "pack": 22,
+   "job": "su2-fact2-c130-blwf-p2",
+   "wheel": "core130",
+   "mesh": "blwf",
+   "part": 2,
+   "np": 8,
+   "nodes": 104835,
+   "time_limit_s": 2940,
+   "max_min": 82,
+   "runs": [
+    {
+     "combo": "c04",
+     "rep": 2
+    },
+    {
+     "combo": "c05",
+     "rep": 2
+    },
+    {
+     "combo": "c06",
+     "rep": 2
+    },
+    {
+     "combo": "c12",
+     "rep": 2
+    },
+    {
+     "combo": "c13",
+     "rep": 2
+    },
+    {
+     "combo": "c15",
+     "rep": 2
+    },
+    {
+     "combo": "c21",
+     "rep": 2
+    },
+    {
+     "combo": "c27",
+     "rep": 2
+    }
+   ]
+  },
+  {
+   "pack": 23,
+   "job": "su2-fact2-c130-blwf-p3",
+   "wheel": "core130",
+   "mesh": "blwf",
+   "part": 3,
+   "np": 8,
+   "nodes": 104835,
+   "time_limit_s": 2940,
+   "max_min": 82,
+   "runs": [
+    {
+     "combo": "c28",
+     "rep": 2
+    },
+    {
+     "combo": "c31",
+     "rep": 2
+    },
+    {
+     "combo": "c34",
+     "rep": 2
+    },
+    {
+     "combo": "c35",
+     "rep": 2
+    },
+    {
+     "combo": "c44",
+     "rep": 2
+    },
+    {
+     "combo": "c45",
+     "rep": 2
+    },
+    {
+     "combo": "c46",
+     "rep": 2
+    },
+    {
+     "combo": "c47",
+     "rep": 2
+    }
+   ]
+  }
+ ]
+}

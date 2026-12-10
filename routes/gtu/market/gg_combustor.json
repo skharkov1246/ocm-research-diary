@@ -1,0 +1,237 @@
+{
+  "candidate": "GG1-012659d80533",
+  "candidate_sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
+  "load_pct": 100,
+  "mechanism": "gri30.yaml",
+  "cantera_version": "3.2.0",
+  "concept_index": 92034,
+  "code_hash": "fae37b9aadf85961",
+  "control_boundary_hash": "0c9adbbae89f091d",
+  "network_inputs": {
+    "injector": "микросмесители",
+    "n_el": 348,
+    "a_pz": 0.40006,
+    "tau_pz_ms": 2.537015,
+    "tau_bo_ms": 8.293434,
+    "tau_dil_ms": 6.699115,
+    "dp_inj": 0.036784,
+    "passive": "струи"
+  },
+  "units": {
+    "NOx": "ppmvd at 15% O2, NO + NO2",
+    "CO": "ppmvd at 15% O2",
+    "O2_dry": "percent"
+  },
+  "archived_alternatives": [
+    {
+      "idx": 459725,
+      "comparison": "same passive scheme",
+      "passive": "струи",
+      "injector": "струи",
+      "elements": 213,
+      "feed_valves": 1,
+      "archive_NOx_100": 24.7792,
+      "archive_CO_30": 5.91526,
+      "archive_burnt_30": false,
+      "archive_size": {
+        "D_m": 0.7617363130024107,
+        "L_m": 0.37673740147817775,
+        "d_air_mm": 9.656128472756007
+      },
+      "size_at_candidate_100": {
+        "D_m": 0.6270439478482001,
+        "L_m": 0.5105873141256345,
+        "d_air_mm": 11.643157706137663
+      },
+      "current_package_fits": false
+    },
+    {
+      "idx": 452517,
+      "comparison": "hydraulic and jets",
+      "passive": "гидравлика+струи",
+      "injector": "струи",
+      "elements": 264,
+      "feed_valves": 1,
+      "archive_NOx_100": 12.0607,
+      "archive_CO_30": 0.390653,
+      "archive_burnt_30": false,
+      "archive_size": {
+        "D_m": 0.8381930697045259,
+        "L_m": 0.5641046104480764,
+        "d_air_mm": 10.516192739931617
+      },
+      "size_at_candidate_100": {
+        "D_m": 0.7441033578894293,
+        "L_m": 0.783537738290635,
+        "d_air_mm": 12.680205206944288
+      },
+      "current_package_fits": false
+    },
+    {
+      "idx": 264605,
+      "comparison": "best combined load objective among saved ring LPP",
+      "passive": "гидравлика+рециркуляция",
+      "injector": "струи",
+      "elements": 8,
+      "feed_valves": 1,
+      "archive_NOx_100": 47.1063,
+      "archive_CO_30": 14.2851,
+      "archive_burnt_30": true,
+      "archive_size": {
+        "D_m": 0.8512857639341803,
+        "L_m": 1.8183186035896266,
+        "d_air_mm": 54.374766496891425
+      },
+      "size_at_candidate_100": {
+        "D_m": 0.767000787386348,
+        "L_m": 2.3227109329210616,
+        "d_air_mm": 65.56395592125158
+      },
+      "current_package_fits": false
+    }
+  ],
+  "control": {
+    "published": {
+      "NOx_100": 316.795,
+      "CO_100": 11.922,
+      "dp_comb": 0.0484938
+    },
+    "state": {
+      "load": 1.0,
+      "p3_Pa": 1367890.0,
+      "T3_K": 683.521,
+      "T4_K": 1273.15,
+      "T4_adiab_K": 1275.3,
+      "W_air": 25.1668,
+      "W_fuel": 0.365323,
+      "rho3": 6.97194,
+      "phi_ov": 0.250207
+    },
+    "geometry": {
+      "d_air_mm": 7.926282378110626,
+      "d_jet_mm": 0.8002872820366187,
+      "S_unmix": 0.3794227655317335,
+      "A_air_m2": 0.01717149887770256,
+      "a_cool": 0.17755799917693832,
+      "a_dil": 0.4223820008230616,
+      "V_L": 94.4406085181341,
+      "D_env": 0.85488781925317,
+      "L_mod": 0.37979608921846286,
+      "p_fuel_ratio": 1.0344521449961779
+    },
+    "gas": {
+      "NOx": 316.79518582633676,
+      "CO": 11.92203159843214,
+      "eta_c": 0.999873050806304,
+      "O2_dry": 16.111615566783772,
+      "T_exit": 1275.9952550259834,
+      "T_hot": 1987.5171732178676,
+      "phi_main": 0.6254230149666445,
+      "S_eff": 0.3794227655317335,
+      "margin_lbo": 51.39696800771512,
+      "lit_frac": 0.7666666666666667,
+      "T_exit_minus_cycle_K": 2.845255025983306,
+      "mass_error_kg_s": 0.00042770728740038066,
+      "mass_error_pct_charge": 0.0016751732215937573,
+      "enthalpy_error_W": -1998.2953914543614,
+      "enthalpy_error_pct_fuel_LHV": -0.01093432810319508
+    }
+  },
+  "candidate_100": {
+    "cycle": {
+      "T41_K": 1327.35,
+      "fuel_T_K": 288.15,
+      "air_inlet_kg_s": 22.937864296195634,
+      "cycle_dp_fraction": 0.04849380000000003,
+      "D2_m": 0.43210651216104184,
+      "engine_sizing": {
+        "D_comb": 0.562882032664451,
+        "L_comb": 0.3377292195986706,
+        "n_inj": 12
+      }
+    },
+    "state": {
+      "load": 1.0,
+      "p3_Pa": 769890.8118037502,
+      "T3_K": 736.3721617776881,
+      "T4_K": 1375.7275551738476,
+      "T4_adiab_K": 1377.227201666923,
+      "W_air": 19.84125261620922,
+      "W_fuel": 0.3193488148930889,
+      "rho3": 3.6423936294055372,
+      "phi_ov": 0.2774253829276046
+    },
+    "geometry": {
+      "d_air_mm": 9.557345473613168,
+      "d_jet_mm": 0.9973580124219926,
+      "S_unmix": 0.3784892603061097,
+      "A_air_m2": 0.024965696990903462,
+      "a_cool": 0.11790111519481501,
+      "a_dil": 0.4820388848051849,
+      "V_L": 143.10867458789406,
+      "D_env": 0.773165972696103,
+      "L_mod": 0.5359403385756117,
+      "p_fuel_ratio": 1.0344521449961779
+    },
+    "gas": {
+      "NOx": 293.7699853686208,
+      "CO": 11.872138155337302,
+      "eta_c": 0.9998730434993739,
+      "O2_dry": 15.571065737941447,
+      "T_exit": 1378.5173274326448,
+      "T_hot": 2131.9607538938876,
+      "phi_main": 0.693459438403251,
+      "S_eff": 0.3784892603061097,
+      "margin_lbo": 121.88141848422896,
+      "lit_frac": 0.9887425886722793,
+      "T_exit_minus_cycle_K": 2.7897722587972567,
+      "mass_error_kg_s": 0.00036429437103890905,
+      "mass_error_pct_charge": 0.001806961822462807,
+      "enthalpy_error_W": -1702.0232860855758,
+      "enthalpy_error_pct_fuel_LHV": -0.010653924598615949
+    },
+    "resized_dp_fraction": 0.048779367294102004,
+    "resized_screening_flags": [
+      [
+        "ЭЛЕМЕНТ",
+        9.557345473613168,
+        [
+          0.6,
+          8.0
+        ],
+        "канал элемента вне диапазона типа форсунки, мм"
+      ]
+    ],
+    "diagnostic_outside_screen": true,
+    "min_air_elements_at_max_diameter": 497,
+    "original_air_area_dp_required_Pa": 59863.08157032344,
+    "cycle_dp_available_Pa": 37334.93104944873,
+    "original_injector_dp_over_total_budget": 1.6034067798608498,
+    "sensitivity": [
+      {
+        "parameter": "residence_times",
+        "factor": 0.9,
+        "NOx": 278.961412793159,
+        "CO": 14.186913299915105
+      },
+      {
+        "parameter": "residence_times",
+        "factor": 1.1,
+        "NOx": 308.7103338810173,
+        "CO": 9.982485451368932
+      },
+      {
+        "parameter": "S_unmix",
+        "factor": 0.9,
+        "NOx": 339.2905763811102,
+        "CO": 12.194144790247453
+      },
+      {
+        "parameter": "S_unmix",
+        "factor": 1.1,
+        "NOx": 247.71290377706268,
+        "CO": 11.517570989573647
+      }
+    ]
+  }
+}

@@ -1,0 +1,1468 @@
+From 6e71c2344d98f04875eabe917b95999da56e7ea4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 05:07:28 +0000
+Subject: [PATCH] =?UTF-8?q?gtu/funnel:=20L1=20v3.5=20=D0=BA=D1=80=D1=83?=
+ =?UTF-8?q?=D0=B3=205=20-=20=D0=BE=D1=82=D0=BB=D0=BE=D0=B6=D0=B5=D0=BD?=
+ =?UTF-8?q?=D0=BD=D1=8B=D0=B9=20=D0=BF=D0=B0=D1=82=D1=87=20=D0=BA=D0=B0?=
+ =?UTF-8?q?=D0=BB=D0=B8=D0=B1=D1=80=D0=BE=D0=B2=D0=BA=D0=B8=20(=D0=B4?=
+ =?UTF-8?q?=D0=B0=D0=BD=D0=BD=D1=8B=D0=B5=20=D1=83=20=D1=80=D0=B0=D1=81?=
+ =?UTF-8?q?=D1=82=D0=BE=D1=87=D0=BA=D0=B8,=20k=5Fhub=5Ftransfer,=20a/b=20l?=
+ =?UTF-8?q?3=5Fgate)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Отложенный патч .agent/held/2026-12-10/0001: меняет входы прогона L1 v3.5
+(strength_l1_3d.py, calib_l1_from_3d.py, l1_calib_3d.json), применяется после
+прогона и первого слияния. Константы калибровки и calib_fingerprint
+(52d4f58abd28f953) не меняются: числовые поля l1_calib_3d.json и пересчёта
+совпадают, меняются текст, пометки и новые поля.
+
+- rim_check: no_bore_data по колёсам (single/Al), bore_unconverged_only
+  (double/Ni), rim_combos, bore_peak_wheels;
+- rule_vs_3d: in_k_set, out_of_k_set, пометка «по построению» в note;
+- k_hub_transfer при k_hub_l3raw называет базу k (KH_L3RAW_BASIS);
+- l3_gate a: по ссылке файла отбора или задач L3 на вердикт (l3_side_applied);
+  b: номер - задача закоммиченного файла задач fea_mass (fea_mass_job_names);
+- пересобраны l1_calib_3d.json, recheck_l1_rules_KV-3*.json,
+  reverdict_l3_solid_KV-3.json (только sha256 кода); README; 3 новые проверки.
+
+Claude-Session: https://claude.ai/code/session_01R8mwsq1xZzPdr4A8TUXHRu
+---
+ routes/gtu/funnel/README.md                   |  49 ++--
+ routes/gtu/funnel/calib_l1_from_3d.py         | 101 ++++++--
+ routes/gtu/funnel/l1_calib_3d.json            | 223 ++++++++++++------
+ routes/gtu/funnel/make_jobs_l1.py             |   3 +-
+ routes/gtu/funnel/recheck_l1_rules_KV-3.json  |  36 +--
+ .../funnel/recheck_l1_rules_KV-3_delta.json   |   4 +-
+ .../gtu/funnel/reverdict_l3_solid_KV-3.json   |   2 +-
+ routes/gtu/funnel/strength_l1_3d.py           |  24 +-
+ routes/gtu/funnel/test_l1_v35.py              | 111 ++++++++-
+ 9 files changed, 417 insertions(+), 136 deletions(-)
+
+diff --git a/routes/gtu/funnel/README.md b/routes/gtu/funnel/README.md
+index cfdded9..ce06cca 100644
+--- a/routes/gtu/funnel/README.md
++++ b/routes/gtu/funnel/README.md
+@@ -1572,20 +1572,21 @@ v35_all и v35_no_calib дают те же числа, изменился тол
+ 
+ **Проверка 10.12, круг 5** (11 мелких замечаний двух проверяющих по кругу 4; два из них — об одной таблице файлов, строка 4). Константы и правило не изменились. Прогон L1 v3.5
+ (`jobs_l1_v35.json`) запускается с верхушки ветки, поэтому правки, которые меняют его входы (`strength_l1_3d.py`,
+-`calib_l1_from_3d.py`, `l1_calib_3d.json`), отложены патчем `.agent/held/2026-12-10/0001-l1-v35-r5-calib.patch` (ниже — «отложено»;
+-условие и порядок — `.agent/held/2026-12-10/README.md`). Выбор способа — принято как рекомендованное (10.12.2026).
++`calib_l1_from_3d.py`, `l1_calib_3d.json`), отложены патчем `.agent/held/2026-12-10/0001-l1-v35-r5-calib.patch` (ниже — «патч 0001»;
++условие и порядок — `.agent/held/2026-12-10/README.md`). Выбор способа — принято как рекомендованное (10.12.2026). Патч применён
++после прогона L1 v3.5 и первого слияния; константы калибровки и её отпечаток (`calib_fingerprint`) он не меняет.
+ 
+ | № | замечание | что сделано |
+ |---|---|---|
+ | 1 | «Причины v3.5»: у `creep_bl` единственная причина — 1, на самом деле 0; не сказано, что решение c добавило `yield_c` варианту r20_j2163 | Строки таблицы собираются из `summary.*.v35.reasons` (`test_r5_readme_reasons_from_summary`): `creep_bl` 47 (0). Следствие для r20_j2163 записано под таблицей (u 1,0577 и 1,0585 против 0,9974 и 0,9982) |
+ | 2 | Полоса переноса одностороннего Al — только p 0,5–1,25; при p = 0 +22…+25 % не названо; фраза «3D мягче правила круга 2» — обратное направление | Названы причина, по которой p < 0,5 не входит, и значение при p = 0 — 1,217–1,246 (`alternatives.k_hub_transfer` `band_p0_*`, `recheck_l1_rules.transfer_at_exp`). Фраза переписана: правило круга 2 мягче 3D на 5–11 % (оценка круга 3), круг 3 это покрывает, но полоса шире |
+-| 3 | `rim_check.no_bore_data` — просто сочетания колёс `hub_rim`: у одностороннего Ni данные у расточки есть | README исправлен (данных нет только у одностороннего Al; у двустороннего Ni — одно колесо, `hub_unconverged`), проверка по колёсам калибровки — `test_r5_bore_data_by_wheels`. Поле калибровки — отложено |
+-| 4 | Таблица файлов: `v35_l3raw` вместо `v35`/`v35_common`, нет замороженных сравнений; строка 4 круга 4 ссылалась на «Что не закрыто»; текст `k_hub_transfer` у двусторонних цельных Ni говорит «по тепловому члену» | Таблица файлов и указатель исправлены. Текст `k_hub_transfer` (`strength_l1_3d.wheel_rules`) — отложено |
++| 3 | `rim_check.no_bore_data` — просто сочетания колёс `hub_rim`: у одностороннего Ni данные у расточки есть | README исправлен (данных нет только у одностороннего Al; у двустороннего Ni — одно колесо, `hub_unconverged`), проверка по колёсам калибровки — `test_r5_bore_data_by_wheels`. Поле калибровки (патч 0001): `no_bore_data` = single/Al, `bore_unconverged_only` = double/Ni, `bore_peak_wheels` |
++| 4 | Таблица файлов: `v35_l3raw` вместо `v35`/`v35_common`, нет замороженных сравнений; строка 4 круга 4 ссылалась на «Что не закрыто»; текст `k_hub_transfer` у двусторонних цельных Ni говорит «по тепловому члену» | Таблица файлов и указатель исправлены. Текст `k_hub_transfer` при k_hub_l3raw называет базу k (патч 0001, `test_r5h_k_hub_transfer_l3raw`) |
+ | 5 | Проверка не сверяет суммы по колёсам (Al 14, Ti64 51), полосу и диапазон u | `test_r5_readme_wheel_sums_and_band`: строки собираются из `comp_rules_by_wheel` и `alternatives.k_hub_transfer` |
+ | 6 | Путь `soft` записи → `soft_flags` → `early_check` без проверки | `test_r5_merge_entry_soft_flags_to_early_check`: `merge_l1.entry` на записи с `soft` «creep_cw2\|blade_mid_c1» (FIXTURE) |
+-| 7 | Варианты a и b `l3_gate` проверяются по объявленным значениям; номер задачи из пробелов не проверен | Проверка номера из пробелов — `test_r5_l3_gate_b_whitespace_job` (действующий код отказывает). a — по вердикту в файле задач L3, b — номер задачи из закоммиченного файла задач `fea_mass`: отложено |
++| 7 | Варианты a и b `l3_gate` проверяются по объявленным значениям; номер задачи из пробелов не проверен | Проверка номера из пробелов — `test_r5_l3_gate_b_whitespace_job` (действующий код отказывает). Патч 0001: a — по ссылке файла отбора или задач L3 на вердикт (`test_r5h_l3_gate_a_l3_side`), b — номер задачи из закоммиченного файла задач `fea_mass` (`test_r5h_l3_gate_b_fea_mass_job`) |
+ | 8 | k_hub_l3raw у двусторонних цельных Ni — перенос между классами | Записано (решение c, «Что предварительно», «Открыто после круга 4»): вероятно излишне строго, 3 из 5 новых отказов `yield_c` top50 |
+-| 9 | «Правило мягче 3D — ни у одного» выполняется по построению | Записано: у 22 из 23 колёс без пика на ободе — по построению, вне выборки одно колесо (`test_r5_rule_vs_3d_in_sample`). Пометка в `rule_vs_3d.note` — отложено |
++| 9 | «Правило мягче 3D — ни у одного» выполняется по построению | Записано: у 22 из 23 колёс без пика на ободе — по построению, вне выборки одно колесо (`test_r5_rule_vs_3d_in_sample`). Патч 0001: пометка в `rule_vs_3d.note`, поля `in_k_set` и `out_of_k_set` |
+ | 10 | Причина, по которой отбор `l0_v3_probe` не обновлён, неверна | Отдельный отбор текущим кодом — `l0_v3_probe_l1test/funnel_l0_select_KV-3_n300.json` (`funnel_l0.py`, `merge_l0.py` без правок); `test_funnel_l1.py` читает его, 10 ошибок ушли. `l0_v3_probe/` не тронут |
+ 
+ **Калибровка** (`calib_l1_from_3d.py` → `l1_calib_3d.json`, статус «предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных
+@@ -1727,8 +1728,8 @@ t_back/r2, b2/D2, Lz/D2, доля объёма лопаток; разбор пр
+   проверено). Справочно при p = 0 (`band_p0_lo`, `band_p0_hi`) у тех же колёс 1,217–1,246, то есть +22…+25 %. u этих колёс
+   1,313–1,716: отказ и на верхнем краю полосы, и при p = 0.
+ - Двустороннее Ni (в записях все колёса цельные) с решения c судится по k_hub_l3raw — это тоже перенос между классами (ниже,
+-  «Вердикт 3D L3 цельных колёс»). Пометка `k_hub_transfer` у таких колёс пока говорит «перенесён по тепловому члену», хотя k у них —
+-  k_hub_l3raw (`k_hub_used_basis`); текст исправлен в отложенном патче `.agent/held/2026-12-10/0001-l1-v35-r5-calib.patch`.
++  «Вердикт 3D L3 цельных колёс»). Пометка `k_hub_transfer` у таких колёс называет базу k: k = k_hub_l3raw, наибольшее сырое k_yr
++  по цельным колёсам `l3_gate.solid_wheels`, перенос с этих колёс, а не по тепловому члену (оценка, не проверено 3D; патч 0001).
+ - Односторонние Al-колёса записей (top50 — 5, L3 — по одному) правило круга 3 судит строже правила круга 2 в 1,118–1,139 раза
+   (u = yr_L1·k_hub). Оценка проверки круга 3 (строка 1 его таблицы): правило круга 2 мягче 3D на 5–11 %. Правило круга 3 эту
+   оценку покрывает, но полоса переноса шире: на её верхнем краю (p = 0,5) правило мягче предсказания подбора по одному классу
+@@ -1779,9 +1780,9 @@ k_yr взят по сетке fine, и они стоят в списке раз
+ ступицы даёт только верхнюю оценку k_yr расточки — 1,384–1,74 (`bore_k_yr_upper`), выше k_hub: расточка может быть и строже, и
+ мягче калибровки. Эти 7 колёс — двустороннее Ni, одностороннее Al и одностороннее Ni. Данных у расточки нет только у
+ одностороннего Al: у одностороннего Ni пик у расточки есть у пяти цельных колёс (они задают k_yr Ni и k_hub_l3raw), у
+-двустороннего Ni — у одного колеса (l3_v33:r04_j3/comp1), и оно `hub_unconverged`. Поле калибровки `no_bore_data` пока
+-перечисляет все три сочетания колёс `hub_rim`, не проверяя другие колёса; исправление (`no_bore_data` = single/Al,
+-`bore_unconverged_only` = double/Ni) — в отложенном патче `.agent/held/2026-12-10/0001-l1-v35-r5-calib.patch`. Поэтому, когда
++двустороннего Ni — у одного колеса (l3_v33:r04_j3/comp1), и оно `hub_unconverged`. В калибровке (патч 0001): `rim_combos` —
++три сочетания колёс `hub_rim`, `bore_peak_wheels` — колёса сочетания с пиком у расточки, `no_bore_data` = single/Al,
++`bore_unconverged_only` = double/Ni. Поэтому, когда
+ сравнивается, строже ли правило 3D (`rule_vs_3d`), эти 7 колёс — `bore_unknown`, а не «3D прошло». При решении c из 30 колёс
+ правило и 3D отказывают вместе у 18, проходят вместе у 4, правило строже у 1 (l3_v33:r04_j3/comp1, `hub_unconverged`: 1,155
+ против 0,920), мягче — ни у одного; наименьшее отношение правила к сырому 3D по сплаву — Al 1,42, Ni 1,0, Ti64 1,0. При общем
+@@ -1789,7 +1790,8 @@ k_hub у Ni оно было бы 0,943. «Мягче — ни у одного»
+ множество, по которому взяты k_hub (колёса оценки) и k_hub_l3raw (цельные колёса), а константа — наибольшее k по этим же колёсам,
+ поэтому у них u ≥ yr_3D по построению (отношение 1,0 — у колёс, задающих константы). Вне множества одно колесо —
+ l3_v34_choke:r11_j3147/comp1 (`hub_unconverged`, на стяжке): правило и 3D проходят вместе, u/yr_3D 1,41. Опровергнуть вывод
+-могут только такие колёса и новые итоги 3D. Пометка об этом в `rule_vs_3d.note` калибровки — отложенный патч. Перечитать
++могут только такие колёса и новые итоги 3D. В калибровке (патч 0001) у колеса — поле `in_k_set`, колёса вне множества —
++`rule_vs_3d.*.out_of_k_set`, пометка — `rule_vs_3d.*.note`. Перечитать
+ сохранённые .frd с окном у расточки (на стороне воронки) — не сделано.
+ 
+ Исключены из C_te по `blade_mid` (пик лопатки в середине пера):
+@@ -1861,10 +1863,14 @@ yr_L1·k_hub (общий k_hub 1,1932) против 3D:
+ Согласованность решения с кодом (`calib_l1_from_3d.l3_gate_problems`, вызывает `make_jobs_l1.v35_ready`):
+ - код решения — a, b или c (None — не принято, сборка отказывает); другое значение — ошибка (`ValueError`), а не отказ;
+ - c — `strength_l1_3d.HUB_K_MODE = "l3raw_solid"` и `l3_gate.k_hub_l3raw` в калибровке;
+-- a — `HUB_K_MODE` `"common"` или `"by_class"` и вердикт L3 цельных колёс с поправкой применён в отборе L3
+-  (`reverdict_l3_solid.APPLIED_TO_L3`; сейчас False — вердикт справочный);
++- a — `HUB_K_MODE` `"common"` или `"by_class"` и вердикт L3 цельных колёс с поправкой применён в отборе L3 по фактическому
++  состоянию (`l3_side_applied`, патч 0001): `reverdict_l3_solid.APPLIED_TO_L3` и файл отбора или задач L3 (`L3_SIDE_GLOBS`:
++  `aws/l3_v3/l3_select_*.json`, `jobs_l3*.json`) ссылается на `reverdict_l3_solid_KV-3.json` с текущим sha256 (поле
++  `solid_verdict`). Сейчас нет ни флага, ни ссылки — вердикт справочный;
+ - b — `HUB_K_MODE` `"common"` или `"by_class"` и записан номер задачи 3D цельного колеса без ложного отверстия
+-  (`calib_l1_from_3d.L3_GATE_PENDING_3D`);
++  (`calib_l1_from_3d.L3_GATE_PENDING_3D`). С патча 0001 номер (без пробелов по краям) — имя задачи из закоммиченного файла задач
++  `fea_mass` (`FEA_MASS_JOBS_GLOB`, поле `jobs[].name`). Что это задача цельного колеса без ложного отверстия, код не проверяет —
++  это проверяет тот, кто записывает номер;
+ - код решения калибровки (`l3_gate.decision_code`) = коду; иначе — пересобрать калибровку.
+ 
+ Сейчас всё согласовано: `make_jobs_l1.py --v35` отказывает только без входа L0 v3d (порядок перезапуска, ниже).
+@@ -1919,9 +1925,6 @@ yr_L1·k_hub (общий k_hub 1,1932) против 3D:
+ - Пик в середине пера: своего правила нет, только мягкий флаг `blade_mid_cN` и ранняя проверка L2/3D.
+ - Отбор пробы `l0_v3_probe` устарел и заморожен (вход трека процесса); проверки уровня 1 идут на отдельном отборе
+   `l0_v3_probe_l1test` (ниже, «Тесты»).
+-- Отложенный патч `.agent/held/2026-12-10/0001-l1-v35-r5-calib.patch`: `rim_check.no_bore_data`, текст `k_hub_transfer` при
+-  k_hub_l3raw, пометка «по построению» в `rule_vs_3d`, проверки вариантов a и b `l3_gate` по фактическому состоянию — после прогона
+-  L1 v3.5 и первого слияния.
+ 
+ **Пересчёт правил по готовым записям** (`recheck_l1_rules.py` → `recheck_l1_rules_KV-3.json`; с `--prev` — сравнение с прежним
+ пересчётом `recheck_l1_rules_KV-3_delta.json`). Точки не переоптимизированы: это не ответ, найдёт ли оптимизатор допустимую точку.
+@@ -2099,7 +2102,8 @@ python3 routes/gtu/funnel/make_jobs_l0.py --v3d        # -> routes/gtu/funnel/jo
+ python3 routes/gtu/funnel/make_jobs_l1.py --v35        # после слияния L0 v3d -> jobs_l1_v35.json, jobs_l1_v35_fea.json
+ ```
+ 
+-Тесты — `test_l1_v35.py`, 80 проверок (было 28, после круга 1 — 37, после круга 2 — 50, после круга 3 — 63, после круга 4 — 73). К каждому из трёх исправлений круга 1 есть проверка на
++Тесты — `test_l1_v35.py`, 83 проверки (было 28, после круга 1 — 37, после круга 2 — 50, после круга 3 — 63, после круга 4 — 73,
++круг 5 до патча 0001 — 80). К каждому из трёх исправлений круга 1 есть проверка на
+ придуманных числах (FIXTURE) и проверка на итогах 3D:
+ - σ0,2 при T1: k_yr ≈ k_L1 на 3D;
+ - поправка Ламе и исключение несошедшегося пика; поправка на никелевых колёсах 3D;
+@@ -2162,7 +2166,12 @@ python3 routes/gtu/funnel/make_jobs_l1.py --v35        # после слияни
+ - `rule_vs_3d` при решении c: у колёс множества k u ≥ yr_3D по построению, вне множества одно колесо (`test_r5_rule_vs_3d_in_sample`);
+ - `merge_l1.entry` переносит столбец `soft` записи в `soft_flags`, `early_check` их видит (FIXTURE,
+   `test_r5_merge_entry_soft_flags_to_early_check`);
+-- вариант b `l3_gate`: номер задачи из пробелов — отказ (`test_r5_l3_gate_b_whitespace_job`);
++- вариант b `l3_gate`: номер задачи из пробелов — отказ, номер задачи `fea_mass` с пробелами по краям — принят
++  (`test_r5_l3_gate_b_whitespace_job`);
++- патч 0001: поля `rim_check` и `rule_vs_3d` = независимому счёту по колёсам (`test_r4_rim_bore_unknown_and_rule_vs_3d`,
++  `test_r5_bore_data_by_wheels`, `test_r5_rule_vs_3d_in_sample`); текст `k_hub_transfer` при k_hub_l3raw
++  (`test_r5h_k_hub_transfer_l3raw`); вариант a — по ссылке файла L3 (`test_r5h_l3_gate_a_l3_side`), вариант b — по файлам задач
++  `fea_mass` (`test_r5h_l3_gate_b_fea_mass_job`, FIXTURE);
+ - `test_funnel_l1.py`: отбор `l0_v3_probe_l1test` — текущего кода уровня 0, `l0_v3_probe` не тронут
+   (`test_sel_fixture_current_l0_code`).
+ 
+diff --git a/routes/gtu/funnel/calib_l1_from_3d.py b/routes/gtu/funnel/calib_l1_from_3d.py
+index 29ed616..fee7186 100644
+--- a/routes/gtu/funnel/calib_l1_from_3d.py
++++ b/routes/gtu/funnel/calib_l1_from_3d.py
+@@ -144,6 +144,12 @@ L3_GATE_WHY = ("единственный вариант, при котором 
+ # вариант b: номер задачи 3D цельного колеса без ложного отверстия (готовится отдельно - проверка поправки Ламе). Пока не записан -
+ # вариант b сборку L1 v3.5 не открывает (l3_gate_problems)
+ L3_GATE_PENDING_3D = None
++# вариант b: номер задачи - только задача из файла задач fea_mass в ветке (поле jobs[].name); круг 5 (10.12.2026)
++FEA_MASS_JOBS_GLOB = "routes/gtu/fea_mass/**/jobs*.json"
++# вариант a: файлы отбора и задач L3 (сторона L3). Вердикт L3 цельных колёс с поправкой Ламе считается применённым, только если такой
++# файл в ветке ссылается на reverdict_l3_solid_KV-3.json (поле solid_verdict: file и sha256 = текущему файлу) и
++# reverdict_l3_solid.APPLIED_TO_L3; одного объявленного флага мало (круг 5, 10.12.2026)
++L3_SIDE_GLOBS = ("routes/gtu/funnel/aws/l3_v3/l3_select_*.json", "routes/gtu/funnel/jobs_l3*.json")
+ # какой k_mode правила (strength_l1_3d.HUB_K_MODE) требует вариант: a и b - правило с поправкой Ламе (общий k_hub; "by_class" -
+ # отдельное решение), c - у цельных колёс k_hub_l3raw
+ L3_GATE_K_MODES = {"a": ("common", "by_class"), "b": ("common", "by_class"), "c": ("l3raw_solid",)}
+@@ -768,18 +774,26 @@ def rim_check(rows):
+                         blade_yr=b.get("yr_3d"), blade_yield_at_r_r2=at,
+                         covered=b.get("yr_3d") is not None and at is not None and at >= 0.95 and float(b["yr_3d"]) >= fine))
+     ku = [x["bore_k_yr_upper"] for x in out if x.get("bore_k_yr_upper") is not None]
++    combos = sorted({f"{x['wheel_class']}/{x['group']}" for x in out})
++    bore = {k: [r for r in rows if f"{r.get('wheel_class')}/{r.get('group')}" == k and r["hub"].get("yr_3d") is not None
++                and not any(f["code"] == "hub_rim" for f in r["flags"])] for k in combos}
++    unconv = lambda r: any(f["code"] == "hub_unconverged" for f in r["flags"])          # noqa: E731
+     return dict(wheels=out, n=len(out), n_hub_fine_over_1=sum(1 for x in out if x["hub_yr_fine"] > 1.0),
+                 hub_yr_fine_max=max((x["hub_yr_fine"] for x in out), default=None), all_covered=all(x["covered"] for x in out),
+                 bore_yr_known=False, bore_k_yr_upper_range=[min(ku), max(ku)] if ku else None,
+-                no_bore_data=sorted({f"{x['wheel_class']}/{x['group']}" for x in out}),
++                rim_combos=combos, bore_peak_wheels={k: [_name(r) for r in v] for k, v in bore.items()},
++                no_bore_data=[k for k in combos if not bore[k]],
++                bore_unconverged_only=[k for k in combos if bore[k] and all(unconv(r) for r in bore[k])],
+                 note=("пик «ступицы» на ободе (r = r2, у выходной кромки) правило текучести ступицы не описывает - колесо исключено из "
+                       "k_hub (hub_rim); пик обода покрывает te_c: у каждого такого колеса yr лопатки у кромки (r/r2 >= 0,95) не ниже yr "
+                       "обода по сетке fine (covered). Это покрытие ПИКА ОБОДА, а не расточки: post3d осредняет в узле наибольшего "
+                       "σ/σ0,2 области (угол обода), yr у расточки этих колёс не записан - не известен (bore_yr None). Узловой максимум "
+                       "области (hub_yr_node) даёт только верхнюю оценку k_yr расточки (bore_k_yr_upper = hub_yr_node / yr_L1) - она выше "
+                       "k_hub, так что расточка может быть и строже, и мягче калибровки. При оценке, строже ли правило 3D, эти колёса "
+-                      "не считаются «3D прошло» (rule_vs_3d: bore_unknown). Без данных у расточки - сочетания no_bore_data; проверка - "
+-                      "перечитать сохранённые .frd с окном у расточки (на стороне воронки, fea_mass закреплён) - не сделано"))
++                      "не считаются «3D прошло» (rule_vs_3d: bore_unknown). Сочетания класса и сплава этих колёс - rim_combos; у "
++                      "сочетания есть данные у расточки, если у него есть колесо с пиком ступицы не на ободе (bore_peak_wheels). Без "
++                      "данных у расточки - no_bore_data; только с несошедшимся пиком (hub_unconverged) - bore_unconverged_only. "
++                      "Проверка - перечитать сохранённые .frd с окном у расточки (на стороне воронки, fea_mass закреплён) - не сделано"))
+ 
+ 
+ def mesh_basis(rows, C_used, k_used, C_te, k_hub):
+@@ -803,11 +817,15 @@ def mesh_basis(rows, C_used, k_used, C_te, k_hub):
+                       "с сетки fine (hub_underresolved)"))
+ 
+ 
+-def rule_vs_3d(rows, k_hub, k_l3raw, mode):
++def rule_vs_3d(rows, k_hub, k_l3raw, mode, k_used=None, solid_set=None):
+     """правило текучести ступицы на колёсах 3D против вердикта 3D L3 (сырой yr сетки base, как post3d): u = yr_L1·k (k - по режиму
+     mode: "l3raw_solid" - у цельных колёс k_l3raw, "common" - общий k_hub) против yr_3D без поправок. Классы: fail_both, pass_both,
+     rule_stricter (правило отказывает, 3D проходит), rule_softer (правило пропускает, 3D отказывает - опасно); пик на ободе (hub_rim)
+-    - bore_unknown: yr у расточки не известен, «3D прошло» не считается. min_rule_over_3d - наименьшее u/yr_3D по группе сплава"""
++    - bore_unknown: yr у расточки не известен, «3D прошло» не считается. min_rule_over_3d - наименьшее u/yr_3D по группе сплава.
++    in_k_set - колесо входит в множество, по которому взят его k (k_used - колёса оценки k_hub, solid_set - цельные колёса l3_gate для
++    k_hub_l3raw): у таких колёс u >= yr_3D по построению (k - наибольшее по ним же; при общем k_hub у цельных колёс - только против
++    исправленного yr, поэтому в "common" цельные колёса не в множестве); out_of_k_set - колёса вне множества (не bore_unknown)"""
++    used, sset = set(k_used or ()), set(solid_set or ())
+     cats, per, ratio = collections.Counter(), [], collections.defaultdict(list)
+     for r in rows:
+         h = r["hub"]
+@@ -822,11 +840,16 @@ def rule_vs_3d(rows, k_hub, k_l3raw, mode):
+             cat = ("fail_both" if u > 1 and y > 1 else "pass_both" if u <= 1 and y <= 1 else "rule_stricter" if u > 1 else "rule_softer")
+             ratio[r.get("group")].append(u / y)
+         cats[cat] += 1
+-        per.append(dict(wheel=_name(r), group=r.get("group"), solid=sol, k=_r(k), u=_r(u, 4), yr_3d_raw=_r(y, 4), category=cat))
++        ink = (_name(r) in sset) if (sol and mode == "l3raw_solid" and k_l3raw) else (not sol and _name(r) in used)
++        per.append(dict(wheel=_name(r), group=r.get("group"), solid=sol, k=_r(k), u=_r(u, 4), yr_3d_raw=_r(y, 4), category=cat,
++                        in_k_set=ink))
+     return dict(mode=mode, counts=dict(sorted(cats.items())), wheels=per,
+                 min_rule_over_3d={g: _r(min(v), 4) for g, v in sorted(ratio.items()) if g},
++                out_of_k_set=[x["wheel"] for x in per if x["category"] != "bore_unknown" and not x["in_k_set"]],
+                 note=("вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе "
+-                      "(hub_rim) - bore_unknown, не «3D прошло»"))
++                      "(hub_rim) - bore_unknown, не «3D прошло». rule_softer = 0 у колёс in_k_set выполняется по построению (k - "
++                      "наибольшее по этим же колёсам, u >= yr_3D) и проверкой вне выборки не служит; опровергнуть его могут только "
++                      "колёса out_of_k_set и новые итоги 3D"))
+ 
+ 
+ def l3_gate_code(decision=None):
+@@ -837,14 +860,56 @@ def l3_gate_code(decision=None):
+     return d
+ 
+ 
+-def l3_gate_problems(decision, k_mode=None, l3_applied=None, pending_3d=None):
++def fea_mass_job_names(pattern=None):
++    """имена задач (jobs[].name) файлов задач fea_mass в ветке -> {имя: файл}; pattern - glob от корня репозитория (по умолчанию
++    FEA_MASS_JOBS_GLOB)"""
++    out = {}
++    for p in sorted(glob.glob(os.path.join(REPO, pattern or FEA_MASS_JOBS_GLOB), recursive=True)):
++        try:
++            d = json.load(open(p, encoding="utf-8"))
++        except (OSError, ValueError):
++            continue
++        for j in d.get("jobs") or [] if isinstance(d, dict) else []:
++            if isinstance(j, dict) and isinstance(j.get("name"), str):
++                out.setdefault(j["name"], _rel(p))
++    return out
++
++
++def l3_side_applied(globs=None):
++    """вариант a, сторона L3 по фактическому состоянию: файлы отбора и задач L3 (L3_SIDE_GLOBS), которые ссылаются на вердикт L3
++    цельных колёс с поправкой Ламе - поле solid_verdict {file: reverdict_l3_solid.OUT, sha256: sha256 текущего файла}. Возвращает
++    (применён ли: есть ссылка и reverdict_l3_solid.APPLIED_TO_L3, список файлов со ссылкой, почему нет)"""
++    import reverdict_l3_solid as RV      # noqa: E402  (тянет post3d fea_mass - только чтение, только для варианта a)
++    want = os.path.join(REPO, RV.OUT)
++    sha = _sha(want) if os.path.isfile(want) else None
++    refs = []
++    for g in globs or L3_SIDE_GLOBS:
++        for p in sorted(glob.glob(os.path.join(REPO, g))):
++            try:
++                sv = (json.load(open(p, encoding="utf-8")) or {}).get("solid_verdict")
++            except (OSError, ValueError, AttributeError):
++                continue
++            if isinstance(sv, dict) and sv.get("file") == RV.OUT and sha and sv.get("sha256") == sha:
++                refs.append(_rel(p))
++    why = []
++    if not RV.APPLIED_TO_L3:
++        why.append("reverdict_l3_solid.APPLIED_TO_L3 = False")
++    if not refs:
++        why.append(f"ни один файл отбора или задач L3 ({', '.join(globs or L3_SIDE_GLOBS)}) не ссылается на {RV.OUT} с текущим sha256 "
++                   "(поле solid_verdict)")
++    return (not why), refs, why
++
++
++def l3_gate_problems(decision, k_mode=None, l3_applied=None, pending_3d=None, fea_jobs=None):
+     """согласованность решения l3_gate с кодом (причины отказа сборки L1 v3.5, пустой список - согласовано). decision - код решения
+     (None - не принято); k_mode - режим k_hub правила (по умолчанию strength_l1_3d.HUB_K_MODE); l3_applied - вердикт L3 цельных
+-    колёс с поправкой Ламе применяется в отборе L3 (по умолчанию reverdict_l3_solid.APPLIED_TO_L3); pending_3d - номер задачи 3D
+-    цельного колеса без ложного отверстия (по умолчанию L3_GATE_PENDING_3D). Неизвестный код - ValueError:
++    колёс с поправкой Ламе применяется в отборе L3 (по умолчанию - по фактическому состоянию, l3_side_applied: флаг
++    reverdict_l3_solid.APPLIED_TO_L3 и ссылка файла отбора или задач L3); pending_3d - номер задачи 3D цельного колеса без ложного
++    отверстия (по умолчанию L3_GATE_PENDING_3D); fea_jobs - имена задач fea_mass (по умолчанию fea_mass_job_names()). Неизвестный код -
++    ValueError:
+       c - нужен HUB_K_MODE "l3raw_solid" (у цельных колёс k_hub_l3raw);
+       a - правило с поправкой Ламе (HUB_K_MODE не "l3raw_solid") и вердикт L3 цельных колёс с той же поправкой на стороне L3;
+-      b - правило с поправкой Ламе и записанная задача 3D цельного колеса без ложного отверстия"""
++      b - правило с поправкой Ламе и номер задачи 3D цельного колеса без ложного отверстия - задача из файла задач fea_mass в ветке"""
+     if decision is None:
+         return ["l3_gate не решён: вердикт 3D L3 судит цельные колёса по сырому yr (с ложным отверстием); решение записать в "
+                 "calib_l1_from_3d.L3_GATE_DECISION и пересобрать калибровку"]
+@@ -856,16 +921,21 @@ def l3_gate_problems(decision, k_mode=None, l3_applied=None, pending_3d=None):
+         why.append(f"l3_gate = {decision!r}, а strength_l1_3d.HUB_K_MODE = {mode!r}: вариант {decision} требует "
+                    f"{' или '.join(repr(x) for x in L3_GATE_K_MODES[decision])}")
+     if decision == "a":
++        miss = []
+         if l3_applied is None:
+-            import reverdict_l3_solid as RV      # noqa: E402  (тянет post3d fea_mass - только чтение, только для варианта a)
+-            l3_applied = RV.APPLIED_TO_L3
++            l3_applied, _, miss = l3_side_applied()
+         if not l3_applied:
+             why.append("l3_gate = 'a': вердикт L3 цельных колёс с поправкой Ламе (reverdict_l3_solid.py) на стороне L3 не применяется "
+-                       "(reverdict_l3_solid.APPLIED_TO_L3 = False) - L3 по-прежнему судит сырой yr post3d")
++                       f"({'; '.join(miss) or 'APPLIED_TO_L3'}) - L3 по-прежнему судит сырой yr post3d")
+     if decision == "b":
+         job = L3_GATE_PENDING_3D if pending_3d is None else pending_3d
+         if not (isinstance(job, str) and job.strip()):
+             why.append("l3_gate = 'b': задача 3D цельного колеса без ложного отверстия не записана (calib_l1_from_3d.L3_GATE_PENDING_3D)")
++        else:
++            names = fea_mass_job_names() if fea_jobs is None else fea_jobs
++            if job.strip() not in names:
++                why.append(f"l3_gate = 'b': задачи {job.strip()!r} (L3_GATE_PENDING_3D) нет в файлах задач fea_mass ветки "
++                           f"({FEA_MASS_JOBS_GLOB}) - номер должен называть закоммиченную задачу")
+     return why
+ 
+ 
+@@ -1009,7 +1079,8 @@ def calibrate(rows, sources, duplicates=None, c_th=None):
+         l3_gate=gate,
+         blade_mid_check=blade_mid_check(rows, C_te),
+         rim_check=rim_check(rows),
+-        rule_vs_3d={m: rule_vs_3d(rows, k_hub, gate.get("k_hub_l3raw"), m) for m in ("l3raw_solid", "common")},
++        rule_vs_3d={m: rule_vs_3d(rows, k_hub, gate.get("k_hub_l3raw"), m, k_used, [x["wheel"] for x in gate.get("solid_wheels") or []])
++                    for m in ("l3raw_solid", "common")},
+         spread=dict(C=_spread([r["blade"]["C"] for r in rows]), k_yr=_spread([r["hub"].get("k_yr") for r in rows]),
+                     k_L1=_spread([r["hub"].get("k_L1") for r in rows]), k_L2=_spread([r["hub"].get("k_L2") for r in rows]),
+                     k_L1_over_k_yr=_spread([r["hub"]["k_L1_corr"] / r["hub"]["k_yr"] for r in rows if r["hub"].get("k_yr")]),
+diff --git a/routes/gtu/funnel/l1_calib_3d.json b/routes/gtu/funnel/l1_calib_3d.json
+index abe1307..3fa7d47 100644
+--- a/routes/gtu/funnel/l1_calib_3d.json
++++ b/routes/gtu/funnel/l1_calib_3d.json
+@@ -1377,12 +1377,31 @@
+    1.384,
+    1.74
+   ],
+-  "no_bore_data": [
++  "rim_combos": [
+    "double/Ni",
+    "single/Al",
+    "single/Ni"
+   ],
+-  "note": "пик «ступицы» на ободе (r = r2, у выходной кромки) правило текучести ступицы не описывает - колесо исключено из k_hub (hub_rim); пик обода покрывает te_c: у каждого такого колеса yr лопатки у кромки (r/r2 >= 0,95) не ниже yr обода по сетке fine (covered). Это покрытие ПИКА ОБОДА, а не расточки: post3d осредняет в узле наибольшего σ/σ0,2 области (угол обода), yr у расточки этих колёс не записан - не известен (bore_yr None). Узловой максимум области (hub_yr_node) даёт только верхнюю оценку k_yr расточки (bore_k_yr_upper = hub_yr_node / yr_L1) - она выше k_hub, так что расточка может быть и строже, и мягче калибровки. При оценке, строже ли правило 3D, эти колёса не считаются «3D прошло» (rule_vs_3d: bore_unknown). Без данных у расточки - сочетания no_bore_data; проверка - перечитать сохранённые .frd с окном у расточки (на стороне воронки, fea_mass закреплён) - не сделано"
++  "bore_peak_wheels": {
++   "double/Ni": [
++    "l3_v33:r04_j3/comp1"
++   ],
++   "single/Al": [],
++   "single/Ni": [
++    "l3_v33:r04_j3/comp2",
++    "l3_v33:r26_j53/comp2",
++    "l3_v33:r21_j428/comp2",
++    "l3_v34_choke:r26_j53/comp2",
++    "l3_v34_choke:r45_j93/comp2"
++   ]
++  },
++  "no_bore_data": [
++   "single/Al"
++  ],
++  "bore_unconverged_only": [
++   "double/Ni"
++  ],
++  "note": "пик «ступицы» на ободе (r = r2, у выходной кромки) правило текучести ступицы не описывает - колесо исключено из k_hub (hub_rim); пик обода покрывает te_c: у каждого такого колеса yr лопатки у кромки (r/r2 >= 0,95) не ниже yr обода по сетке fine (covered). Это покрытие ПИКА ОБОДА, а не расточки: post3d осредняет в узле наибольшего σ/σ0,2 области (угол обода), yr у расточки этих колёс не записан - не известен (bore_yr None). Узловой максимум области (hub_yr_node) даёт только верхнюю оценку k_yr расточки (bore_k_yr_upper = hub_yr_node / yr_L1) - она выше k_hub, так что расточка может быть и строже, и мягче калибровки. При оценке, строже ли правило 3D, эти колёса не считаются «3D прошло» (rule_vs_3d: bore_unknown). Сочетания класса и сплава этих колёс - rim_combos; у сочетания есть данные у расточки, если у него есть колесо с пиком ступицы не на ободе (bore_peak_wheels). Без данных у расточки - no_bore_data; только с несошедшимся пиком (hub_unconverged) - bore_unconverged_only. Проверка - перечитать сохранённые .frd с окном у расточки (на стороне воронки, fea_mass закреплён) - не сделано"
+  },
+  "rule_vs_3d": {
+   "l3raw_solid": {
+@@ -1401,7 +1420,8 @@
+      "k": 1.1932,
+      "u": 1.704,
+      "yr_3d_raw": 1.2,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r01_j131/comp2",
+@@ -1410,7 +1430,8 @@
+      "k": 1.1932,
+      "u": 1.147,
+      "yr_3d_raw": 1.125,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r08_j2187/comp1",
+@@ -1419,7 +1440,8 @@
+      "k": 1.1932,
+      "u": 0.9878,
+      "yr_3d_raw": 0.6753,
+-     "category": "pass_both"
++     "category": "pass_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r08_j2187/comp2",
+@@ -1428,7 +1450,8 @@
+      "k": 1.1932,
+      "u": 1.237,
+      "yr_3d_raw": 1.228,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r04_j3/comp1",
+@@ -1437,7 +1460,8 @@
+      "k": 1.2653,
+      "u": 1.155,
+      "yr_3d_raw": 0.9201,
+-     "category": "rule_stricter"
++     "category": "rule_stricter",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r04_j3/comp2",
+@@ -1446,7 +1470,8 @@
+      "k": 1.2653,
+      "u": 1.194,
+      "yr_3d_raw": 1.17,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r26_j53/comp1",
+@@ -1455,7 +1480,8 @@
+      "k": 1.2653,
+      "u": 1.104,
+      "yr_3d_raw": 0.4259,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r26_j53/comp2",
+@@ -1464,7 +1490,8 @@
+      "k": 1.2653,
+      "u": 1.173,
+      "yr_3d_raw": 1.17,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r21_j428/comp1",
+@@ -1473,7 +1500,8 @@
+      "k": 1.2653,
+      "u": 1.133,
+      "yr_3d_raw": 0.652,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r21_j428/comp2",
+@@ -1482,7 +1510,8 @@
+      "k": 1.2653,
+      "u": 1.191,
+      "yr_3d_raw": 1.177,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r46_j764/comp1",
+@@ -1491,7 +1520,8 @@
+      "k": 1.1932,
+      "u": 0.9094,
+      "yr_3d_raw": 0.6423,
+-     "category": "pass_both"
++     "category": "pass_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r46_j764/comp2",
+@@ -1500,7 +1530,8 @@
+      "k": 1.1932,
+      "u": 1.186,
+      "yr_3d_raw": 1.184,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r14_j422/comp1",
+@@ -1509,7 +1540,8 @@
+      "k": 1.1932,
+      "u": 1.389,
+      "yr_3d_raw": 0.8753,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r14_j422/comp2",
+@@ -1518,7 +1550,8 @@
+      "k": 1.1932,
+      "u": 1.209,
+      "yr_3d_raw": 1.186,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r25_j1018/comp1",
+@@ -1527,7 +1560,8 @@
+      "k": 1.1932,
+      "u": 1.099,
+      "yr_3d_raw": 1.064,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r25_j1018/comp2",
+@@ -1536,7 +1570,8 @@
+      "k": 1.1932,
+      "u": 1.1,
+      "yr_3d_raw": 1.1,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r01_j131/comp1",
+@@ -1545,7 +1580,8 @@
+      "k": 1.1932,
+      "u": 1.704,
+      "yr_3d_raw": 1.199,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r11_j3147/comp1",
+@@ -1554,7 +1590,8 @@
+      "k": 1.1932,
+      "u": 0.9923,
+      "yr_3d_raw": 0.7035,
+-     "category": "pass_both"
++     "category": "pass_both",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r11_j3147/comp2",
+@@ -1563,7 +1600,8 @@
+      "k": 1.1932,
+      "u": 1.263,
+      "yr_3d_raw": 1.235,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r26_j53/comp1",
+@@ -1572,7 +1610,8 @@
+      "k": 1.2653,
+      "u": 1.104,
+      "yr_3d_raw": 0.4385,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r26_j53/comp2",
+@@ -1581,7 +1620,8 @@
+      "k": 1.2653,
+      "u": 1.173,
+      "yr_3d_raw": 1.173,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r45_j93/comp1",
+@@ -1590,7 +1630,8 @@
+      "k": 1.2653,
+      "u": 1.074,
+      "yr_3d_raw": 0.4724,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r45_j93/comp2",
+@@ -1599,7 +1640,8 @@
+      "k": 1.2653,
+      "u": 1.19,
+      "yr_3d_raw": 1.169,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r21_j428/comp1",
+@@ -1608,7 +1650,8 @@
+      "k": 1.2653,
+      "u": 1.133,
+      "yr_3d_raw": 0.7658,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r50_j484/comp1",
+@@ -1617,7 +1660,8 @@
+      "k": 1.1932,
+      "u": 0.8386,
+      "yr_3d_raw": 0.6001,
+-     "category": "pass_both"
++     "category": "pass_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r50_j484/comp2",
+@@ -1626,7 +1670,8 @@
+      "k": 1.1932,
+      "u": 1.241,
+      "yr_3d_raw": 1.222,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r14_j422/comp1",
+@@ -1635,7 +1680,8 @@
+      "k": 1.1932,
+      "u": 1.389,
+      "yr_3d_raw": 0.852,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r14_j422/comp2",
+@@ -1644,7 +1690,8 @@
+      "k": 1.1932,
+      "u": 1.209,
+      "yr_3d_raw": 1.204,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r25_j1018/comp1",
+@@ -1653,7 +1700,8 @@
+      "k": 1.1932,
+      "u": 1.099,
+      "yr_3d_raw": 1.06,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r25_j1018/comp2",
+@@ -1662,7 +1710,8 @@
+      "k": 1.1932,
+      "u": 1.1,
+      "yr_3d_raw": 1.098,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     }
+    ],
+    "min_rule_over_3d": {
+@@ -1670,7 +1719,10 @@
+     "Ni": 1.0,
+     "Ti64": 1.0
+    },
+-   "note": "вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе (hub_rim) - bore_unknown, не «3D прошло»"
++   "out_of_k_set": [
++    "l3_v34_choke:r11_j3147/comp1"
++   ],
++   "note": "вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе (hub_rim) - bore_unknown, не «3D прошло». rule_softer = 0 у колёс in_k_set выполняется по построению (k - наибольшее по этим же колёсам, u >= yr_3D) и проверкой вне выборки не служит; опровергнуть его могут только колёса out_of_k_set и новые итоги 3D"
+   },
+   "common": {
+    "mode": "common",
+@@ -1688,7 +1740,8 @@
+      "k": 1.1932,
+      "u": 1.704,
+      "yr_3d_raw": 1.2,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r01_j131/comp2",
+@@ -1697,7 +1750,8 @@
+      "k": 1.1932,
+      "u": 1.147,
+      "yr_3d_raw": 1.125,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r08_j2187/comp1",
+@@ -1706,7 +1760,8 @@
+      "k": 1.1932,
+      "u": 0.9878,
+      "yr_3d_raw": 0.6753,
+-     "category": "pass_both"
++     "category": "pass_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r08_j2187/comp2",
+@@ -1715,7 +1770,8 @@
+      "k": 1.1932,
+      "u": 1.237,
+      "yr_3d_raw": 1.228,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r04_j3/comp1",
+@@ -1724,7 +1780,8 @@
+      "k": 1.1932,
+      "u": 1.089,
+      "yr_3d_raw": 0.9201,
+-     "category": "rule_stricter"
++     "category": "rule_stricter",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r04_j3/comp2",
+@@ -1733,7 +1790,8 @@
+      "k": 1.1932,
+      "u": 1.126,
+      "yr_3d_raw": 1.17,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r26_j53/comp1",
+@@ -1742,7 +1800,8 @@
+      "k": 1.1932,
+      "u": 1.041,
+      "yr_3d_raw": 0.4259,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r26_j53/comp2",
+@@ -1751,7 +1810,8 @@
+      "k": 1.1932,
+      "u": 1.106,
+      "yr_3d_raw": 1.17,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r21_j428/comp1",
+@@ -1760,7 +1820,8 @@
+      "k": 1.1932,
+      "u": 1.069,
+      "yr_3d_raw": 0.652,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r21_j428/comp2",
+@@ -1769,7 +1830,8 @@
+      "k": 1.1932,
+      "u": 1.123,
+      "yr_3d_raw": 1.177,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r46_j764/comp1",
+@@ -1778,7 +1840,8 @@
+      "k": 1.1932,
+      "u": 0.9094,
+      "yr_3d_raw": 0.6423,
+-     "category": "pass_both"
++     "category": "pass_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r46_j764/comp2",
+@@ -1787,7 +1850,8 @@
+      "k": 1.1932,
+      "u": 1.186,
+      "yr_3d_raw": 1.184,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r14_j422/comp1",
+@@ -1796,7 +1860,8 @@
+      "k": 1.1932,
+      "u": 1.389,
+      "yr_3d_raw": 0.8753,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v33:r14_j422/comp2",
+@@ -1805,7 +1870,8 @@
+      "k": 1.1932,
+      "u": 1.209,
+      "yr_3d_raw": 1.186,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r25_j1018/comp1",
+@@ -1814,7 +1880,8 @@
+      "k": 1.1932,
+      "u": 1.099,
+      "yr_3d_raw": 1.064,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v33:r25_j1018/comp2",
+@@ -1823,7 +1890,8 @@
+      "k": 1.1932,
+      "u": 1.1,
+      "yr_3d_raw": 1.1,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r01_j131/comp1",
+@@ -1832,7 +1900,8 @@
+      "k": 1.1932,
+      "u": 1.704,
+      "yr_3d_raw": 1.199,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r11_j3147/comp1",
+@@ -1841,7 +1910,8 @@
+      "k": 1.1932,
+      "u": 0.9923,
+      "yr_3d_raw": 0.7035,
+-     "category": "pass_both"
++     "category": "pass_both",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r11_j3147/comp2",
+@@ -1850,7 +1920,8 @@
+      "k": 1.1932,
+      "u": 1.263,
+      "yr_3d_raw": 1.235,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r26_j53/comp1",
+@@ -1859,7 +1930,8 @@
+      "k": 1.1932,
+      "u": 1.041,
+      "yr_3d_raw": 0.4385,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r26_j53/comp2",
+@@ -1868,7 +1940,8 @@
+      "k": 1.1932,
+      "u": 1.106,
+      "yr_3d_raw": 1.173,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r45_j93/comp1",
+@@ -1877,7 +1950,8 @@
+      "k": 1.1932,
+      "u": 1.013,
+      "yr_3d_raw": 0.4724,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r45_j93/comp2",
+@@ -1886,7 +1960,8 @@
+      "k": 1.1932,
+      "u": 1.122,
+      "yr_3d_raw": 1.169,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r21_j428/comp1",
+@@ -1895,7 +1970,8 @@
+      "k": 1.1932,
+      "u": 1.069,
+      "yr_3d_raw": 0.7658,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r50_j484/comp1",
+@@ -1904,7 +1980,8 @@
+      "k": 1.1932,
+      "u": 0.8386,
+      "yr_3d_raw": 0.6001,
+-     "category": "pass_both"
++     "category": "pass_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r50_j484/comp2",
+@@ -1913,7 +1990,8 @@
+      "k": 1.1932,
+      "u": 1.241,
+      "yr_3d_raw": 1.222,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r14_j422/comp1",
+@@ -1922,7 +2000,8 @@
+      "k": 1.1932,
+      "u": 1.389,
+      "yr_3d_raw": 0.852,
+-     "category": "bore_unknown"
++     "category": "bore_unknown",
++     "in_k_set": false
+     },
+     {
+      "wheel": "l3_v34_choke:r14_j422/comp2",
+@@ -1931,7 +2010,8 @@
+      "k": 1.1932,
+      "u": 1.209,
+      "yr_3d_raw": 1.204,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r25_j1018/comp1",
+@@ -1940,7 +2020,8 @@
+      "k": 1.1932,
+      "u": 1.099,
+      "yr_3d_raw": 1.06,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     },
+     {
+      "wheel": "l3_v34_choke:r25_j1018/comp2",
+@@ -1949,7 +2030,8 @@
+      "k": 1.1932,
+      "u": 1.1,
+      "yr_3d_raw": 1.098,
+-     "category": "fail_both"
++     "category": "fail_both",
++     "in_k_set": true
+     }
+    ],
+    "min_rule_over_3d": {
+@@ -1957,7 +2039,16 @@
+     "Ni": 0.943,
+     "Ti64": 1.0
+    },
+-   "note": "вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе (hub_rim) - bore_unknown, не «3D прошло»"
++   "out_of_k_set": [
++    "l3_v33:r04_j3/comp1",
++    "l3_v33:r04_j3/comp2",
++    "l3_v33:r26_j53/comp2",
++    "l3_v33:r21_j428/comp2",
++    "l3_v34_choke:r11_j3147/comp1",
++    "l3_v34_choke:r26_j53/comp2",
++    "l3_v34_choke:r45_j93/comp2"
++   ],
++   "note": "вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе (hub_rim) - bore_unknown, не «3D прошло». rule_softer = 0 у колёс in_k_set выполняется по построению (k - наибольшее по этим же колёсам, u >= yr_3D) и проверкой вне выборки не служит; опровергнуть его могут только колёса out_of_k_set и новые итоги 3D"
+   }
+  },
+  "spread": {
+@@ -4854,11 +4945,11 @@
+  "code": [
+   {
+    "file": "routes/gtu/funnel/calib_l1_from_3d.py",
+-   "sha256": "b06981d4d2dd1cc3298c6b777593de34a5bbff4df4569383ac911068e69d9170"
++   "sha256": "3779656c77608882ce40ac2a96138bbcd7d3a28af1ce6d01abd06d674d333329"
+   },
+   {
+    "file": "routes/gtu/funnel/strength_l1_3d.py",
+-   "sha256": "39a88fb13250f676a5b543e8d5b6dab04ad851caa85c2c9164ecdcc7037590d8"
++   "sha256": "87d69e8d573d96c63140514a76a0c9fdfce8532e1a7eb743ded93fd12929f141"
+   },
+   {
+    "file": "routes/gtu/funnel/strength_l1.py",
+diff --git a/routes/gtu/funnel/make_jobs_l1.py b/routes/gtu/funnel/make_jobs_l1.py
+index 6ffb1cf..579ab9d 100644
+--- a/routes/gtu/funnel/make_jobs_l1.py
++++ b/routes/gtu/funnel/make_jobs_l1.py
+@@ -246,7 +246,8 @@ def v35_ready(P=None):
+     funnel_l1.STRENGTH_V35, и решение по вердикту 3D L3 цельных колёс (l3_gate; calib_l1_from_3d.L3_GATE_DECISION - вариант a, b
+     или c, None - не принято), согласованное с кодом (calib_l1_from_3d.l3_gate_problems): c - у цельных колёс k_hub_l3raw
+     (strength_l1_3d.HUB_K_MODE = "l3raw_solid"); a - вердикт L3 цельных колёс с поправкой Ламе применён на стороне L3
+-    (reverdict_l3_solid.APPLIED_TO_L3); b - записана задача 3D цельного колеса без ложного отверстия (L3_GATE_PENDING_3D); то же
++    (reverdict_l3_solid.APPLIED_TO_L3 и ссылка файла отбора или задач L3 на вердикт - calib_l1_from_3d.l3_side_applied); b -
++    записана задача 3D цельного колеса без ложного отверстия (L3_GATE_PENDING_3D - задача из файла задач fea_mass ветки); то же
+     решение - в калибровке (l1_calib_3d.json l3_gate.decision_code) и есть k_hub_l3raw для варианта c. Неизвестный код решения -
+     ValueError (не отказ, а ошибка кода). Решение 10.12.2026 - вариант c (принято как рекомендованное), так что при текущем коде
+     сборка отказывает только без входа"""
+diff --git a/routes/gtu/funnel/recheck_l1_rules_KV-3.json b/routes/gtu/funnel/recheck_l1_rules_KV-3.json
+index a9c3e4a..b1c1070 100644
+--- a/routes/gtu/funnel/recheck_l1_rules_KV-3.json
++++ b/routes/gtu/funnel/recheck_l1_rules_KV-3.json
+@@ -31,7 +31,7 @@
+   "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+   "fingerprint": "52d4f58abd28f953",
+   "file": "routes/gtu/funnel/l1_calib_3d.json",
+-  "sha256": "46dc5d0287ad5a067794fe9b19cf7e3ab36aec05c6fae51438d5bb60db5d6d9c",
++  "sha256": "710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c",
+   "all_wheels": {
+    "C_te": 254.88,
+    "k_hub": 1.2653
+@@ -3366,7 +3366,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 777.54,
+        "te_ratio": 1.1728,
+@@ -4635,7 +4635,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 807.42,
+        "te_ratio": 1.2119,
+@@ -6660,7 +6660,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 871.55,
+        "te_ratio": 1.3091,
+@@ -8580,7 +8580,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 774.63,
+        "te_ratio": 1.1654,
+@@ -9627,7 +9627,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 540.29,
+        "te_ratio": 0.81294,
+@@ -11174,7 +11174,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 510.08,
+        "te_ratio": 0.76927,
+@@ -12013,7 +12013,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 1013.1,
+        "te_ratio": 1.5245,
+@@ -14502,7 +14502,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 859.08,
+        "te_ratio": 1.2915,
+@@ -14875,7 +14875,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 457.45,
+        "te_ratio": 0.68734,
+@@ -16480,7 +16480,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 564.56,
+        "te_ratio": 0.85061,
+@@ -19514,7 +19514,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 1059.1,
+        "te_ratio": 1.5907,
+@@ -20269,7 +20269,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 701.93,
+        "te_ratio": 1.0568,
+@@ -22504,7 +22504,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 777.51,
+        "te_ratio": 1.1728,
+@@ -22898,7 +22898,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 1013.1,
+        "te_ratio": 1.5245,
+@@ -25755,7 +25755,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 1013.1,
+        "te_ratio": 1.5245,
+@@ -26149,7 +26149,7 @@
+        "solid": true,
+        "k_hub_used": 1.2653,
+        "k_hub_used_basis": "в базе вердикта 3D L3 (цельное колесо, сырой yr)",
+-       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену (c_th 0.796; оценка, не проверено 3D)",
++       "k_hub_transfer": "double/Ni: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw 1.2653 (решение l3_gate c): наибольшее сырое k_yr (сетка base, без поправки Ламе) по 6 цельным колёсам 3D (l3_gate.solid_wheels), задаёт l3_v34_choke:r26_j53/comp2 - перенос с этих колёс на double/Ni, не по тепловому члену (оценка, не проверено 3D)",
+        "k_hub_transfer_band": null,
+        "sigma_te_MPa": 1059.2,
+        "te_ratio": 1.5908,
+@@ -27979,7 +27979,7 @@
+   },
+   {
+    "file": "routes/gtu/funnel/strength_l1_3d.py",
+-   "sha256": "39a88fb13250f676a5b543e8d5b6dab04ad851caa85c2c9164ecdcc7037590d8"
++   "sha256": "87d69e8d573d96c63140514a76a0c9fdfce8532e1a7eb743ded93fd12929f141"
+   },
+   {
+    "file": "routes/gtu/funnel/strength_l1.py",
+diff --git a/routes/gtu/funnel/recheck_l1_rules_KV-3_delta.json b/routes/gtu/funnel/recheck_l1_rules_KV-3_delta.json
+index d3f0f8e..4fe61c8 100644
+--- a/routes/gtu/funnel/recheck_l1_rules_KV-3_delta.json
++++ b/routes/gtu/funnel/recheck_l1_rules_KV-3_delta.json
+@@ -4,7 +4,7 @@
+  "new": {
+   "file": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
+   "label": null,
+-  "sha256": "a1282beaba6483b6e6e06d4e600233a986b19fa048de0754d53f95155d99a9b6",
++  "sha256": "a985d80e72aae4e55fe4da031125d83cbb70cdc960c9cbd10e00a55f840dafdc",
+   "calib": {
+    "on": true,
+    "C_te": 164.64,
+@@ -25,7 +25,7 @@
+    "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+    "fingerprint": "52d4f58abd28f953",
+    "file": "routes/gtu/funnel/l1_calib_3d.json",
+-   "sha256": "46dc5d0287ad5a067794fe9b19cf7e3ab36aec05c6fae51438d5bb60db5d6d9c",
++   "sha256": "710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c",
+    "all_wheels": {
+     "C_te": 254.88,
+     "k_hub": 1.2653
+diff --git a/routes/gtu/funnel/reverdict_l3_solid_KV-3.json b/routes/gtu/funnel/reverdict_l3_solid_KV-3.json
+index 23f7d48..b7213f3 100644
+--- a/routes/gtu/funnel/reverdict_l3_solid_KV-3.json
++++ b/routes/gtu/funnel/reverdict_l3_solid_KV-3.json
+@@ -436,7 +436,7 @@
+   },
+   {
+    "file": "routes/gtu/funnel/calib_l1_from_3d.py",
+-   "sha256": "b06981d4d2dd1cc3298c6b777593de34a5bbff4df4569383ac911068e69d9170"
++   "sha256": "3779656c77608882ce40ac2a96138bbcd7d3a28af1ce6d01abd06d674d333329"
+   },
+   {
+    "file": "routes/gtu/fea_mass/post3d.py",
+diff --git a/routes/gtu/funnel/strength_l1_3d.py b/routes/gtu/funnel/strength_l1_3d.py
+index 5647c8c..f934f8c 100644
+--- a/routes/gtu/funnel/strength_l1_3d.py
++++ b/routes/gtu/funnel/strength_l1_3d.py
+@@ -161,6 +161,10 @@ def wheel_class(double_sided):
+     return "double" if double_sided else "single"
+ 
+ 
++# основание k цельного колеса при "l3raw_solid" (l3_gate.k_hub_l3raw): по нему же пометка k_hub_transfer называет базу k (круг 5)
++KH_L3RAW_BASIS = "в базе вердикта 3D L3 (цельное колесо, сырой yr)"
++
++
+ def hub_k(calib, double_sided=None, k_mode=None, solid=None):
+     """k_hub правила колеса и его основание: k_mode (по умолчанию HUB_K_MODE) "common" - общий k_hub калибровки; "by_class" - k_hub
+     класса колеса (k_hub_by_class[класс].k_hub), если класс задан и в калибровке есть, иначе общий (с пометкой); "l3raw_solid" - у
+@@ -177,7 +181,7 @@ def hub_k(calib, double_sided=None, k_mode=None, solid=None):
+             return kh, "общий (колесо не цельное)" if solid is not None else "общий (цельность колеса не задана)"
+         if kr is None:
+             return kh, "общий (k_hub_l3raw в калибровке нет)"
+-        return float(kr), "в базе вердикта 3D L3 (цельное колесо, сырой yr)"
++        return float(kr), KH_L3RAW_BASIS
+     cls = wheel_class(double_sided)
+     kc = ((calib.get("k_hub_by_class") or {}).get(cls) or {}).get("k_hub") if cls else None
+     if kc is None:
+@@ -428,11 +432,19 @@ def wheel_rules(k, mat, mat_tw, U2, D2, b2, beta2b_deg, T1_C, T2_C, solid, calib
+         cg = f"{wheel_class(double_sided)}/{hy['group']}" if double_sided is not None else None
+         if cov and cg and cg not in cov:
+             band = transfer_band(calib, wheel_class(double_sided), hy["sigma_mech_MPa"], hy["sigma_th_MPa"], kh)
+-            w["k_hub_transfer"] = (f"{cg}: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену "
+-                                   f"(c_th {c_th:.3f}; оценка, не проверено 3D)" + (
+-                                       f"; полоса переноса {band['lo'] - 1:+.0%}…{band['hi'] - 1:+.0%} (предсказание подбора по "
+-                                       f"одному классу / правило при показателе Ламе {band['exp'][0]:g}-{band['exp'][1]:g}, "
+-                                       "l1_calib_3d.json thermal.lame_sensitivity; оценка)" if band else ""))
++            if kh_basis == KH_L3RAW_BASIS:
++                g3 = calib.get("l3_gate") or {}
++                head = (f"{cg}: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw {kh:.4f} (решение l3_gate c): "
++                        f"наибольшее сырое k_yr (сетка base, без поправки Ламе) по {len(g3.get('solid_wheels') or [])} цельным колёсам "
++                        f"3D (l3_gate.solid_wheels), задаёт {g3.get('k_hub_l3raw_from')} - перенос с этих колёс на {cg}, не по "
++                        "тепловому члену (оценка, не проверено 3D)")
++            else:
++                head = (f"{cg}: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену "
++                        f"(c_th {c_th:.3f}; оценка, не проверено 3D)")
++            w["k_hub_transfer"] = head + (
++                f"; полоса переноса {band['lo'] - 1:+.0%}…{band['hi'] - 1:+.0%} (предсказание подбора по одному классу / "
++                f"правило при показателе Ламе {band['exp'][0]:g}-{band['exp'][1]:g}, l1_calib_3d.json thermal.lame_sensitivity; "
++                "оценка)" if band else "")
+             if band:
+                 w["k_hub_transfer_band"] = [band["lo"], band["hi"]]
+         R.append(rule(f"yield_c{k + 1}", w["yield_ratio"] <= 1.0 / kh, w["yield_ratio"], 1.0 / kh,
+diff --git a/routes/gtu/funnel/test_l1_v35.py b/routes/gtu/funnel/test_l1_v35.py
+index f89ff5f..956f839 100644
+--- a/routes/gtu/funnel/test_l1_v35.py
++++ b/routes/gtu/funnel/test_l1_v35.py
+@@ -1363,7 +1363,8 @@ def test_r4_rim_bore_unknown_and_rule_vs_3d():
+     rc = d["rim_check"]
+     assert rc["bore_yr_known"] is False and all(x["bore_yr"] is None for x in rc["wheels"])
+     assert rc["bore_k_yr_upper_range"] == [pytest.approx(1.384, abs=1e-3), pytest.approx(1.74, abs=1e-3)]
+-    assert rc["bore_k_yr_upper_range"][0] > d["k_hub"] and rc["no_bore_data"] == ["double/Ni", "single/Al", "single/Ni"]
++    assert rc["bore_k_yr_upper_range"][0] > d["k_hub"] and rc["rim_combos"] == ["double/Ni", "single/Al", "single/Ni"]
++    assert rc["no_bore_data"] == ["single/Al"] and rc["bore_unconverged_only"] == ["double/Ni"]        # круг 5: по колёсам
+     assert "не известен" in rc["note"] and "не считаются" in rc["note"]
+     rv = d["rule_vs_3d"]
+     for m in ("l3raw_solid", "common"):
+@@ -1586,7 +1587,8 @@ def test_r5_transfer_band_p0():
+ def test_r5_bore_data_by_wheels():
+     """данные у расточки по колёсам калибровки, а не по сочетаниям колёс hub_rim: у сочетания класса и сплава колеса с пиком на ободе
+     данные есть, если у этого сочетания есть колесо с пиком ступицы не на ободе; нет - только у одностороннего Al; у двустороннего Ni
+-    такое колесо одно, и оно hub_unconverged; README говорит то же (поле калибровки no_bore_data - отложенный патч)"""
++    такое колесо одно, и оно hub_unconverged; поля калибровки rim_check (rim_combos, bore_peak_wheels, no_bore_data,
++    bore_unconverged_only) = этому счёту; README говорит то же"""
+     c = _calib_full()
+     codes = lambda r: {f["code"] for f in r["flags"]}                                     # noqa: E731
+     cb = lambda r: f"{r['wheel_class']}/{r['group']}"                                     # noqa: E731
+@@ -1596,6 +1598,10 @@ def test_r5_bore_data_by_wheels():
+     no_data = [k for k in combos if not bore[k]]
+     unconv = [k for k in combos if bore[k] and all("hub_unconverged" in codes(r) for r in bore[k])]
+     assert combos == ["double/Ni", "single/Al", "single/Ni"] and no_data == ["single/Al"] and unconv == ["double/Ni"]
++    rc = c["rim_check"]
++    assert (rc["rim_combos"], rc["no_bore_data"], rc["bore_unconverged_only"]) == (combos, no_data, unconv)
++    assert rc["bore_peak_wheels"] == {k: [f"{r['run']}:{r['key']}/{r['part']}" for r in v] for k, v in bore.items()}
++    assert "no_bore_data" in rc["note"] and "bore_unconverged_only" in rc["note"]
+     dn = bore["double/Ni"][0]
+     word = {5: "пяти"}[len(bore["single/Ni"])]
+     sec = _readme_sec_norm()
+@@ -1632,6 +1638,11 @@ def test_r5_rule_vs_3d_in_sample():
+               f"{_ru(out[0]['u'] / out[0]['yr_3d_raw'], 2)}", "поэтому у них u ≥ yr_3D по построению"):
+         assert w in sec, w
+     assert out[0]["category"] == "pass_both"
++    rv = c["rule_vs_3d"]
++    assert [x["wheel"] for x in ws if x["in_k_set"]] == [x["wheel"] for x in ins] and rv["l3raw_solid"]["out_of_k_set"] == [out[0]["wheel"]]
++    assert "по построению" in rv["l3raw_solid"]["note"] and "out_of_k_set" in rv["l3raw_solid"]["note"]
++    wc = [x for x in rv["common"]["wheels"] if x["category"] != "bore_unknown"]                # при общем k_hub цельные - вне множества
++    assert rv["common"]["out_of_k_set"] == [x["wheel"] for x in wc if x["solid"] or x["wheel"] not in used]
+ 
+ 
+ def test_r5_merge_entry_soft_flags_to_early_check():
+@@ -1655,10 +1666,85 @@ def test_r5_merge_entry_soft_flags_to_early_check():
+ 
+ 
+ def test_r5_l3_gate_b_whitespace_job():
+-    """вариант b решения l3_gate: номер задачи 3D из одних пробелов - не записан (отказ), как и пустой. FIXTURE: номера задачи"""
++    """вариант b решения l3_gate: номер задачи 3D из одних пробелов - не записан (отказ), как и пустой; номер закоммиченной задачи
++    fea_mass с пробелами по краям - принят (сравнивается без них). FIXTURE: номера задачи"""
+     for job in ("", " ", "  ", "\t\n"):
+         why = CB.l3_gate_problems("b", "common", pending_3d=job)
+-        assert len(why) == 1 and "L3_GATE_PENDING_3D" in why[0], repr(job)
++        assert len(why) == 1 and "L3_GATE_PENDING_3D" in why[0] and "fea_mass" not in why[0], repr(job)
++    real = sorted(CB.fea_mass_job_names())[0]
++    assert CB.l3_gate_problems("b", "common", pending_3d=f" {real}\t") == []
++
++
++def test_r5h_k_hub_transfer_l3raw():
++    """пометка k_hub_transfer называет базу k: при k_hub_l3raw (цельное колесо, решение c) - k_hub_l3raw, число цельных колёс и
++    колесо, задающее k, перенос не по тепловому члену; при общем k_hub - перенос по тепловому члену. В пересчёте так у всех колёс
++    с пометкой (двустороннее Ni - k_hub_l3raw, одностороннее Al - тепловой член). FIXTURE: калибровка"""
++    g3 = dict(k_hub_l3raw=1.5, k_hub_l3raw_from="FIXTURE:r00_j0/comp2", solid_wheels=[dict(wheel="FIXTURE:a"), dict(wheel="FIXTURE:b")])
++    cal = dict(CALIB_FIX, c_th=0.8, thermal=dict(covered=["single/Ni"]), l3_gate=g3)                       # FIXTURE
++    args = (0, "Ni", "CM247LC", 450.0, 0.48, 0.03, 45.0, 15.0, 180.0)
++    w, _ = S3.wheel_rules(*args, True, cal, double_sided=True, k_mode="l3raw_solid")
++    t = w["k_hub_transfer"]
++    assert w["k_hub_used_basis"] == S3.KH_L3RAW_BASIS and t.startswith("double/Ni:")
++    for x in ("k = k_hub_l3raw 1.5000", "по 2 цельным колёсам", "FIXTURE:r00_j0/comp2", "не по тепловому члену", "не проверено 3D"):
++        assert x in t, x
++    assert "перенесён по тепловому члену" not in t
++    w, _ = S3.wheel_rules(*args, False, cal, double_sided=True, k_mode="l3raw_solid")                  # на стяжке - общий k_hub
++    assert "перенесён по тепловому члену (c_th 0.800" in w["k_hub_transfer"] and "k_hub_l3raw" not in w["k_hub_transfer"]
++    d = json.load(open(os.path.join(HERE, "recheck_l1_rules_KV-3.json"), encoding="utf-8"))
++    n = collections.Counter()
++    for g in d["groups"].values():
++        for r in g:
++            for x in r["detail"].get("comp_v35") or []:
++                if x.get("k_hub_transfer"):
++                    l3 = x["k_hub_used_basis"] == S3.KH_L3RAW_BASIS
++                    assert ("k_hub_l3raw" in x["k_hub_transfer"]) == l3 and ("перенесён по тепловому члену" in x["k_hub_transfer"]) != l3
++                    n[(f"{x['wheel_class']}/{x['group']}", l3)] += 1
++    assert set(n) == {("double/Ni", True), ("single/Al", False)} and n[("single/Al", False)] == 7
++
++
++def test_r5h_l3_gate_a_l3_side(monkeypatch, tmp_path):
++    """вариант a l3_gate по фактическому состоянию стороны L3: нужен флаг reverdict_l3_solid.APPLIED_TO_L3 и файл отбора или задач
++    L3 со ссылкой solid_verdict на reverdict_l3_solid_KV-3.json с текущим sha256; сейчас в ветке нет ни того, ни другого. FIXTURE:
++    файлы L3"""
++    ok, refs, why = CB.l3_side_applied()
++    assert not ok and refs == [] and len(why) == 2 and not RV.APPLIED_TO_L3
++    assert any(CB.glob.glob(os.path.join(CB.REPO, g)) for g in CB.L3_SIDE_GLOBS)        # шаблоны находят файлы L3 ветки
++    sha = CB._sha(os.path.join(CB.REPO, RV.OUT))
++    good = tmp_path / "l3_select_FIXTURE_good.json"
++    good.write_text(json.dumps(dict(note="FIXTURE", solid_verdict=dict(file=RV.OUT, sha256=sha))))
++    (tmp_path / "l3_select_FIXTURE_old.json").write_text(json.dumps(dict(note="FIXTURE", solid_verdict=dict(file=RV.OUT, sha256="0" * 64))))
++    (tmp_path / "l3_select_FIXTURE_bad.json").write_text("FIXTURE not json")
++    gl = (str(tmp_path / "l3_select_*.json"),)
++    ok, refs, why = CB.l3_side_applied(gl)
++    assert not ok and len(refs) == 1 and refs[0].endswith("l3_select_FIXTURE_good.json") and why == ["reverdict_l3_solid.APPLIED_TO_L3 = False"]
++    monkeypatch.setattr(RV, "APPLIED_TO_L3", True)
++    assert CB.l3_side_applied(gl)[0] and not CB.l3_side_applied()[0]                    # флаг без ссылки - не применён
++    good.unlink()
++    assert not CB.l3_side_applied(gl)[0]                                               # ссылка на прежний sha256 - не применён
++    assert "solid_verdict" in CB.l3_gate_problems("a", "common")[0]
++    monkeypatch.setattr(CB, "L3_SIDE_GLOBS", gl)
++    assert "solid_verdict" in CB.l3_gate_problems("a", "common")[0]
++
++
++def test_r5h_l3_gate_b_fea_mass_job(monkeypatch, tmp_path):
++    """вариант b l3_gate: номер задачи должен называть задачу закоммиченного файла задач fea_mass (jobs[].name); имена читаются из
++    всех файлов задач fea_mass ветки. FIXTURE: номер задачи и файл задач"""
++    names = CB.fea_mass_job_names()
++    want = {}
++    for f in ("jobs_fea_mass_l3_v33.json", "jobs_fea_mass_l3_v34_choke.json"):
++        for j in json.load(open(os.path.join(HERE, "..", "fea_mass", f), encoding="utf-8"))["jobs"]:
++            want.setdefault(j["name"], f"routes/gtu/fea_mass/{f}")
++    assert names == want and len(names) >= 2
++    for job in sorted(names)[:2]:
++        assert CB.l3_gate_problems("b", "common", pending_3d=job) == []
++    why = CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-fea3d-none")
++    assert len(why) == 1 and "FIXTURE-fea3d-none" in why[0] and CB.FEA_MASS_JOBS_GLOB in why[0]
++    (tmp_path / "jobs_FIXTURE.json").write_text(json.dumps(dict(note="FIXTURE", jobs=[dict(name="FIXTURE-fea3d-none"), "bad", {}])))
++    (tmp_path / "jobs_FIXTURE_bad.json").write_text("FIXTURE not json")
++    monkeypatch.setattr(CB, "FEA_MASS_JOBS_GLOB", str(tmp_path / "jobs*.json"))
++    assert list(CB.fea_mass_job_names()) == ["FIXTURE-fea3d-none"]
++    assert CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-fea3d-none") == []
++    assert CB.l3_gate_problems("b", "common", pending_3d=sorted(names)[0])                 # вне этого файла задач - отказ
+ 
+ 
+ # =========================================================================== F. файлы задач L0 v3d -> L1 v3.5
+@@ -1712,7 +1798,7 @@ def test_l1_v35_refuses_without_input_or_calib(tmp_path, monkeypatch):
+     assert not ok and "модель None" in why[0]
+ 
+ 
+-def test_r4_l3_gate_decision_consistency(monkeypatch):
++def test_r4_l3_gate_decision_consistency(monkeypatch, tmp_path):
+     """решение l3_gate - код a / b / c (None - не принято), иное - ошибка; сборка L1 v3.5 проверяет согласованность решения с кодом
+     и калибровкой: c - нужен HUB_K_MODE "l3raw_solid" и k_hub_l3raw в калибровке; a - вердикт L3 цельных колёс с поправкой Ламе
+     применён на стороне L3 (reverdict_l3_solid.APPLIED_TO_L3); b - записанная задача 3D цельного колеса без ложного отверстия; код
+@@ -1733,7 +1819,8 @@ def test_r4_l3_gate_decision_consistency(monkeypatch):
+     assert CB.l3_gate_problems("a", "common", l3_applied=True) == [] and CB.l3_gate_problems("a", "by_class", l3_applied=True) == []
+     assert any("требует" in x for x in CB.l3_gate_problems("a", "l3raw_solid", l3_applied=True))
+     assert "L3_GATE_PENDING_3D" in CB.l3_gate_problems("b", "common", pending_3d="")[0]
+-    assert CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-job-l3gate-b") == []
++    assert "fea_mass" in CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-job-l3gate-b")[0]      # нет в файлах задач fea_mass
++    assert CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-job-l3gate-b", fea_jobs={"FIXTURE-job-l3gate-b": "FIXTURE"}) == []
+     assert CB.l3_gate_problems("a", "common") and not RV.APPLIED_TO_L3                     # по умолчанию: reverdict не применён
+     gate = lambda code, **kw: dict(CALIB_FIX, l3_gate=dict(decided=code is not None, decision_code=code, **kw))   # noqa: E731 FIXTURE
+     monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("c", k_hub_l3raw=1.5))
+@@ -1762,13 +1849,23 @@ def test_r4_l3_gate_decision_consistency(monkeypatch):
+     monkeypatch.setattr(S3, "HUB_K_MODE", "common")
+     ok, why = J1.v35_ready(have)
+     assert not ok and "APPLIED_TO_L3" in why[0] and len(why) == 1
+-    monkeypatch.setattr(RV, "APPLIED_TO_L3", True)
++    monkeypatch.setattr(RV, "APPLIED_TO_L3", True)                          # одного флага мало: нужна ссылка файла L3 (круг 5)
++    ok, why = J1.v35_ready(have)
++    assert not ok and "solid_verdict" in why[0] and "APPLIED_TO_L3 = False" not in why[0]
++    l3f = tmp_path / "l3_select_FIXTURE.json"                                 # FIXTURE: файл отбора L3 со ссылкой на вердикт
++    l3f.write_text(json.dumps(dict(note="FIXTURE", solid_verdict=dict(file=RV.OUT, sha256=CB._sha(os.path.join(CB.REPO, RV.OUT))))))
++    monkeypatch.setattr(CB, "L3_SIDE_GLOBS", (str(tmp_path / "l3_select_*.json"),))
+     assert J1.v35_ready(have) == (True, [])
+     monkeypatch.setattr(CB, "L3_GATE_DECISION", "b")                        # b: общий k_hub и записанная задача 3D
+     monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("b"))
+     ok, why = J1.v35_ready(have)
+     assert not ok and "L3_GATE_PENDING_3D" in why[0]
+     monkeypatch.setattr(CB, "L3_GATE_PENDING_3D", "FIXTURE-job-l3gate-b")
++    ok, why = J1.v35_ready(have)
++    assert not ok and "fea_mass" in why[0]                                    # номер не из файла задач fea_mass - отказ
++    jf = tmp_path / "jobs_FIXTURE.json"                                       # FIXTURE: файл задач с этим номером
++    jf.write_text(json.dumps(dict(note="FIXTURE", jobs=[dict(name="FIXTURE-job-l3gate-b")])))
++    monkeypatch.setattr(CB, "FEA_MASS_JOBS_GLOB", str(tmp_path / "jobs*.json"))
+     assert J1.v35_ready(have) == (True, [])
+     monkeypatch.setattr(S3, "HUB_K_MODE", "l3raw_solid")                    # b при k_hub_l3raw - отказ
+     assert not J1.v35_ready(have)[0]
+-- 
+2.43.0
+

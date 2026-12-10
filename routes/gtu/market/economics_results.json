@@ -1,0 +1,763 @@
+{
+  "scope": "Одинаковая электрическая выработка на клеммах в паспортной точке ISO, работа на полной нагрузке",
+  "reference_electric_mw": 5.67,
+  "source_sha256": {
+    "routes/gtu/fleet/gtu_fleet_taurus60.json": "bac47532c019093108c8ed6ec22dd11c06b874841def0c5966ee03f50df9eaba",
+    "routes/gtu/process/process_aws_v23e_simple_k1_KV-3.json": "b38d5e9c36bdd84ce6ebd84f28404ad3c42f69458a75eaeec5f60fd67285f903",
+    "routes/gtu/process/recup_dropin_KV-3_a63a.json": "4b9cd884bbb3bee8f1564ab14c0edcd01395537744d0dc742809afca9ef41155"
+  },
+  "cases": {
+    "taurus60_gs": {
+      "id": "Taurus 60 GS",
+      "evidence": "Паспорт генераторной установки",
+      "efficiency_pct_at_terminals": 31.5,
+      "fuel_gj_lhv_per_mwh_e": 11.43,
+      "source": "routes/gtu/fleet/gtu_fleet_taurus60.json",
+      "selection": "Паспортная точка GS, ISO, полная нагрузка",
+      "oem_heat_rate_citation": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-49890 ('Heat Rate 11 430 kJ/kWe-hr (10,830 Btu/kWe-hr)'); also https://s7d2.scene7.com/is/content/Caterpillar/CM20190218-53670-53247 ('11,430'), https://s7d2.scene7.com/is/content/Caterpillar/C10550166 ('11 430 kJ/kWe-hr')",
+      "avoided_fuel_pct_vs_taurus": 0.0
+    },
+    "kv3_simple": {
+      "id": "KV-3:003:00880491",
+      "evidence": "Модель профиля simple_k1",
+      "efficiency_pct_at_terminals": 28.76,
+      "model_mass_t": 3.18,
+      "fuel_gj_lhv_per_mwh_e": 12.517385,
+      "source": "routes/gtu/process/process_aws_v23e_simple_k1_KV-3.json",
+      "selection": "Лидер по электрическому КПД в сохранённой сводке simple_k1",
+      "avoided_fuel_pct_vs_taurus": -9.513
+    },
+    "kv3_recup_compact": {
+      "id": "KV-3:007:00924263",
+      "evidence": "Модель профиля recup_k1",
+      "efficiency_pct_at_terminals": 40.407,
+      "model_mass_t": 7.0803,
+      "fuel_gj_lhv_per_mwh_e": 8.909347,
+      "source": "routes/gtu/process/recup_dropin_KV-3_a63a.json",
+      "selection": "Зафиксированная точка фронта КПД–масса из разбора посадки a63a",
+      "side_layout_width_m": 3.512,
+      "oem_package_width_m": 2.6,
+      "exhaust_heat_above_120_c_relative_to_reference": 0.428,
+      "passes_nominal_side_fit_fuel_and_heat90": false,
+      "avoided_fuel_pct_vs_taurus": 22.053
+    },
+    "kv3_recup_side": {
+      "id": "KV-3:007:00952479",
+      "evidence": "Модель профиля recup_k1",
+      "efficiency_pct_at_terminals": 38.667,
+      "model_mass_t": 6.0738,
+      "fuel_gj_lhv_per_mwh_e": 9.310265,
+      "source": "routes/gtu/process/recup_dropin_KV-3_a63a.json",
+      "selection": "Сравнительный вариант с боковым размещением в номинальной ширине рамы",
+      "side_layout_width_m": 2.591,
+      "oem_package_width_m": 2.6,
+      "exhaust_heat_above_120_c_relative_to_reference": 0.495,
+      "passes_nominal_side_fit_fuel_and_heat90": false,
+      "avoided_fuel_pct_vs_taurus": 18.545
+    },
+    "kv3_recup_heat": {
+      "id": "KV-3:010:00731158",
+      "evidence": "Модель профиля recup_k1",
+      "efficiency_pct_at_terminals": 32.478,
+      "model_mass_t": 4.3283,
+      "fuel_gj_lhv_per_mwh_e": 11.084426,
+      "source": "routes/gtu/process/recup_dropin_KV-3_a63a.json",
+      "selection": "Сравнительный вариант с большей долей теплового потенциала выхлопа",
+      "side_layout_width_m": 2.554,
+      "oem_package_width_m": 2.6,
+      "exhaust_heat_above_120_c_relative_to_reference": 0.925,
+      "passes_nominal_side_fit_fuel_and_heat90": true,
+      "avoided_fuel_pct_vs_taurus": 3.023
+    },
+    "kv3_recup_peak": {
+      "id": "KV-3:008:00639917",
+      "evidence": "Модель профиля recup_k1",
+      "efficiency_pct_at_terminals": 41.612,
+      "model_mass_t": 17.9647,
+      "fuel_gj_lhv_per_mwh_e": 8.651351,
+      "source": "routes/gtu/process/recup_dropin_KV-3_a63a.json",
+      "selection": "Максимальный КПД в сохранённых воспроизведённых точках фронта a63a",
+      "side_layout_width_m": 5.217,
+      "oem_package_width_m": 2.6,
+      "exhaust_heat_above_120_c_relative_to_reference": 0.327,
+      "passes_nominal_side_fit_fuel_and_heat90": false,
+      "avoided_fuel_pct_vs_taurus": 24.31
+    },
+    "kv3_recup_heat_001": {
+      "id": "KV-3:001:00937349",
+      "evidence": "Модель профиля recup_k1",
+      "efficiency_pct_at_terminals": 32.352,
+      "model_mass_t": 4.3189,
+      "fuel_gj_lhv_per_mwh_e": 11.127596,
+      "source": "routes/gtu/process/recup_dropin_KV-3_a63a.json",
+      "selection": "Боковой отбор с сохранением ≥90% потенциала выхлопа выше 120 °C",
+      "side_layout_width_m": 2.561,
+      "oem_package_width_m": 2.6,
+      "exhaust_heat_above_120_c_relative_to_reference": 0.934,
+      "passes_nominal_side_fit_fuel_and_heat90": true,
+      "avoided_fuel_pct_vs_taurus": 2.646
+    },
+    "kv3_recup_heat_008": {
+      "id": "KV-3:008:00812745",
+      "evidence": "Модель профиля recup_k1",
+      "efficiency_pct_at_terminals": 32.224,
+      "model_mass_t": 4.3045,
+      "fuel_gj_lhv_per_mwh_e": 11.171797,
+      "source": "routes/gtu/process/recup_dropin_KV-3_a63a.json",
+      "selection": "Боковой отбор с сохранением ≥90% потенциала выхлопа выше 120 °C",
+      "side_layout_width_m": 2.561,
+      "oem_package_width_m": 2.6,
+      "exhaust_heat_above_120_c_relative_to_reference": 0.94,
+      "passes_nominal_side_fit_fuel_and_heat90": true,
+      "avoided_fuel_pct_vs_taurus": 2.259
+    }
+  },
+  "assumptions": [
+    "Цены и годовые часы задаются сценарием. Часы означают работу на полной нагрузке и останов в оставшееся время.",
+    "Модельные варианты условно выдают ту же мощность на клеммах. Достижение этой мощности и КПД на площадке требует подтверждения.",
+    "Экономия положительна при меньшей топливной составляющей. Нулевая стоимость недоотпуска тепла предполагает электрогенерацию без оплачиваемого полезного тепла.",
+    "Показатель тепла выхлопа выше 120 °C выражает отношение теплового потенциала, без привязки к отпуску тепла потребителю.",
+    "Вне границ расчёта находятся частичная нагрузка, пуски, деградация, доступность, собственные нужды площадки, обслуживание и переоснащение."
+  ],
+  "scenarios": [
+    {
+      "full_load_hours": 2000,
+      "gas_price_usd_per_gj_lhv": 3.0,
+      "electricity_mwh_e": 11340.0,
+      "cases": {
+        "taurus60_gs": {
+          "annual_fuel_gj_lhv": 129616.2,
+          "fuel_usd_per_mwh_e": 34.29,
+          "annual_fuel_usd": 388848.6,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 0.0,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.0,
+          "annual_fuel_saving_usd_vs_taurus": 0.0
+        },
+        "kv3_simple": {
+          "annual_fuel_gj_lhv": 141947.15,
+          "fuel_usd_per_mwh_e": 37.552,
+          "annual_fuel_usd": 425841.45,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": -12330.95,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": -3.262,
+          "annual_fuel_saving_usd_vs_taurus": -36992.85
+        },
+        "kv3_recup_compact": {
+          "annual_fuel_gj_lhv": 101032.0,
+          "fuel_usd_per_mwh_e": 26.728,
+          "annual_fuel_usd": 303096.0,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 28584.2,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 7.562,
+          "annual_fuel_saving_usd_vs_taurus": 85752.6
+        },
+        "kv3_recup_side": {
+          "annual_fuel_gj_lhv": 105578.4,
+          "fuel_usd_per_mwh_e": 27.931,
+          "annual_fuel_usd": 316735.2,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 24037.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 6.359,
+          "annual_fuel_saving_usd_vs_taurus": 72113.4
+        },
+        "kv3_recup_heat": {
+          "annual_fuel_gj_lhv": 125697.4,
+          "fuel_usd_per_mwh_e": 33.253,
+          "annual_fuel_usd": 377092.19,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 3918.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 1.037,
+          "annual_fuel_saving_usd_vs_taurus": 11756.41
+        },
+        "kv3_recup_peak": {
+          "annual_fuel_gj_lhv": 98106.32,
+          "fuel_usd_per_mwh_e": 25.954,
+          "annual_fuel_usd": 294318.95,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 31509.88,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 8.336,
+          "annual_fuel_saving_usd_vs_taurus": 94529.65
+        },
+        "kv3_recup_heat_001": {
+          "annual_fuel_gj_lhv": 126186.94,
+          "fuel_usd_per_mwh_e": 33.383,
+          "annual_fuel_usd": 378560.83,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 3429.26,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.907,
+          "annual_fuel_saving_usd_vs_taurus": 10287.77
+        },
+        "kv3_recup_heat_008": {
+          "annual_fuel_gj_lhv": 126688.18,
+          "fuel_usd_per_mwh_e": 33.515,
+          "annual_fuel_usd": 380064.55,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 2928.02,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.775,
+          "annual_fuel_saving_usd_vs_taurus": 8784.05
+        }
+      }
+    },
+    {
+      "full_load_hours": 2000,
+      "gas_price_usd_per_gj_lhv": 6.0,
+      "electricity_mwh_e": 11340.0,
+      "cases": {
+        "taurus60_gs": {
+          "annual_fuel_gj_lhv": 129616.2,
+          "fuel_usd_per_mwh_e": 68.58,
+          "annual_fuel_usd": 777697.2,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 0.0,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.0,
+          "annual_fuel_saving_usd_vs_taurus": 0.0
+        },
+        "kv3_simple": {
+          "annual_fuel_gj_lhv": 141947.15,
+          "fuel_usd_per_mwh_e": 75.104,
+          "annual_fuel_usd": 851682.89,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": -12330.95,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": -6.524,
+          "annual_fuel_saving_usd_vs_taurus": -73985.69
+        },
+        "kv3_recup_compact": {
+          "annual_fuel_gj_lhv": 101032.0,
+          "fuel_usd_per_mwh_e": 53.456,
+          "annual_fuel_usd": 606192.0,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 28584.2,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 15.124,
+          "annual_fuel_saving_usd_vs_taurus": 171505.2
+        },
+        "kv3_recup_side": {
+          "annual_fuel_gj_lhv": 105578.4,
+          "fuel_usd_per_mwh_e": 55.862,
+          "annual_fuel_usd": 633470.4,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 24037.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 12.718,
+          "annual_fuel_saving_usd_vs_taurus": 144226.8
+        },
+        "kv3_recup_heat": {
+          "annual_fuel_gj_lhv": 125697.4,
+          "fuel_usd_per_mwh_e": 66.507,
+          "annual_fuel_usd": 754184.37,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 3918.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 2.073,
+          "annual_fuel_saving_usd_vs_taurus": 23512.83
+        },
+        "kv3_recup_peak": {
+          "annual_fuel_gj_lhv": 98106.32,
+          "fuel_usd_per_mwh_e": 51.908,
+          "annual_fuel_usd": 588637.89,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 31509.88,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 16.672,
+          "annual_fuel_saving_usd_vs_taurus": 189059.31
+        },
+        "kv3_recup_heat_001": {
+          "annual_fuel_gj_lhv": 126186.94,
+          "fuel_usd_per_mwh_e": 66.766,
+          "annual_fuel_usd": 757121.66,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 3429.26,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 1.814,
+          "annual_fuel_saving_usd_vs_taurus": 20575.54
+        },
+        "kv3_recup_heat_008": {
+          "annual_fuel_gj_lhv": 126688.18,
+          "fuel_usd_per_mwh_e": 67.031,
+          "annual_fuel_usd": 760129.1,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 2928.02,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 1.549,
+          "annual_fuel_saving_usd_vs_taurus": 17568.1
+        }
+      }
+    },
+    {
+      "full_load_hours": 2000,
+      "gas_price_usd_per_gj_lhv": 12.0,
+      "electricity_mwh_e": 11340.0,
+      "cases": {
+        "taurus60_gs": {
+          "annual_fuel_gj_lhv": 129616.2,
+          "fuel_usd_per_mwh_e": 137.16,
+          "annual_fuel_usd": 1555394.4,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 0.0,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.0,
+          "annual_fuel_saving_usd_vs_taurus": 0.0
+        },
+        "kv3_simple": {
+          "annual_fuel_gj_lhv": 141947.15,
+          "fuel_usd_per_mwh_e": 150.209,
+          "annual_fuel_usd": 1703365.79,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": -12330.95,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": -13.049,
+          "annual_fuel_saving_usd_vs_taurus": -147971.39
+        },
+        "kv3_recup_compact": {
+          "annual_fuel_gj_lhv": 101032.0,
+          "fuel_usd_per_mwh_e": 106.912,
+          "annual_fuel_usd": 1212383.99,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 28584.2,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 30.248,
+          "annual_fuel_saving_usd_vs_taurus": 343010.41
+        },
+        "kv3_recup_side": {
+          "annual_fuel_gj_lhv": 105578.4,
+          "fuel_usd_per_mwh_e": 111.723,
+          "annual_fuel_usd": 1266940.8,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 24037.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 25.437,
+          "annual_fuel_saving_usd_vs_taurus": 288453.6
+        },
+        "kv3_recup_heat": {
+          "annual_fuel_gj_lhv": 125697.4,
+          "fuel_usd_per_mwh_e": 133.013,
+          "annual_fuel_usd": 1508368.74,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 3918.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 4.147,
+          "annual_fuel_saving_usd_vs_taurus": 47025.66
+        },
+        "kv3_recup_peak": {
+          "annual_fuel_gj_lhv": 98106.32,
+          "fuel_usd_per_mwh_e": 103.816,
+          "annual_fuel_usd": 1177275.79,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 31509.88,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 33.344,
+          "annual_fuel_saving_usd_vs_taurus": 378118.61
+        },
+        "kv3_recup_heat_001": {
+          "annual_fuel_gj_lhv": 126186.94,
+          "fuel_usd_per_mwh_e": 133.531,
+          "annual_fuel_usd": 1514243.32,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 3429.26,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 3.629,
+          "annual_fuel_saving_usd_vs_taurus": 41151.08
+        },
+        "kv3_recup_heat_008": {
+          "annual_fuel_gj_lhv": 126688.18,
+          "fuel_usd_per_mwh_e": 134.062,
+          "annual_fuel_usd": 1520258.19,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 2928.02,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 3.098,
+          "annual_fuel_saving_usd_vs_taurus": 35136.21
+        }
+      }
+    },
+    {
+      "full_load_hours": 6000,
+      "gas_price_usd_per_gj_lhv": 3.0,
+      "electricity_mwh_e": 34020.0,
+      "cases": {
+        "taurus60_gs": {
+          "annual_fuel_gj_lhv": 388848.6,
+          "fuel_usd_per_mwh_e": 34.29,
+          "annual_fuel_usd": 1166545.8,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 0.0,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.0,
+          "annual_fuel_saving_usd_vs_taurus": 0.0
+        },
+        "kv3_simple": {
+          "annual_fuel_gj_lhv": 425841.45,
+          "fuel_usd_per_mwh_e": 37.552,
+          "annual_fuel_usd": 1277524.34,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": -36992.85,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": -3.262,
+          "annual_fuel_saving_usd_vs_taurus": -110978.54
+        },
+        "kv3_recup_compact": {
+          "annual_fuel_gj_lhv": 303096.0,
+          "fuel_usd_per_mwh_e": 26.728,
+          "annual_fuel_usd": 909287.99,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 85752.6,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 7.562,
+          "annual_fuel_saving_usd_vs_taurus": 257257.81
+        },
+        "kv3_recup_side": {
+          "annual_fuel_gj_lhv": 316735.2,
+          "fuel_usd_per_mwh_e": 27.931,
+          "annual_fuel_usd": 950205.6,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 72113.4,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 6.359,
+          "annual_fuel_saving_usd_vs_taurus": 216340.2
+        },
+        "kv3_recup_heat": {
+          "annual_fuel_gj_lhv": 377092.19,
+          "fuel_usd_per_mwh_e": 33.253,
+          "annual_fuel_usd": 1131276.56,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 11756.41,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 1.037,
+          "annual_fuel_saving_usd_vs_taurus": 35269.24
+        },
+        "kv3_recup_peak": {
+          "annual_fuel_gj_lhv": 294318.95,
+          "fuel_usd_per_mwh_e": 25.954,
+          "annual_fuel_usd": 882956.84,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 94529.65,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 8.336,
+          "annual_fuel_saving_usd_vs_taurus": 283588.96
+        },
+        "kv3_recup_heat_001": {
+          "annual_fuel_gj_lhv": 378560.83,
+          "fuel_usd_per_mwh_e": 33.383,
+          "annual_fuel_usd": 1135682.49,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 10287.77,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.907,
+          "annual_fuel_saving_usd_vs_taurus": 30863.31
+        },
+        "kv3_recup_heat_008": {
+          "annual_fuel_gj_lhv": 380064.55,
+          "fuel_usd_per_mwh_e": 33.515,
+          "annual_fuel_usd": 1140193.64,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 8784.05,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.775,
+          "annual_fuel_saving_usd_vs_taurus": 26352.16
+        }
+      }
+    },
+    {
+      "full_load_hours": 6000,
+      "gas_price_usd_per_gj_lhv": 6.0,
+      "electricity_mwh_e": 34020.0,
+      "cases": {
+        "taurus60_gs": {
+          "annual_fuel_gj_lhv": 388848.6,
+          "fuel_usd_per_mwh_e": 68.58,
+          "annual_fuel_usd": 2333091.6,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 0.0,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.0,
+          "annual_fuel_saving_usd_vs_taurus": 0.0
+        },
+        "kv3_simple": {
+          "annual_fuel_gj_lhv": 425841.45,
+          "fuel_usd_per_mwh_e": 75.104,
+          "annual_fuel_usd": 2555048.68,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": -36992.85,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": -6.524,
+          "annual_fuel_saving_usd_vs_taurus": -221957.08
+        },
+        "kv3_recup_compact": {
+          "annual_fuel_gj_lhv": 303096.0,
+          "fuel_usd_per_mwh_e": 53.456,
+          "annual_fuel_usd": 1818575.99,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 85752.6,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 15.124,
+          "annual_fuel_saving_usd_vs_taurus": 514515.61
+        },
+        "kv3_recup_side": {
+          "annual_fuel_gj_lhv": 316735.2,
+          "fuel_usd_per_mwh_e": 55.862,
+          "annual_fuel_usd": 1900411.2,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 72113.4,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 12.718,
+          "annual_fuel_saving_usd_vs_taurus": 432680.4
+        },
+        "kv3_recup_heat": {
+          "annual_fuel_gj_lhv": 377092.19,
+          "fuel_usd_per_mwh_e": 66.507,
+          "annual_fuel_usd": 2262553.11,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 11756.41,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 2.073,
+          "annual_fuel_saving_usd_vs_taurus": 70538.49
+        },
+        "kv3_recup_peak": {
+          "annual_fuel_gj_lhv": 294318.95,
+          "fuel_usd_per_mwh_e": 51.908,
+          "annual_fuel_usd": 1765913.68,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 94529.65,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 16.672,
+          "annual_fuel_saving_usd_vs_taurus": 567177.92
+        },
+        "kv3_recup_heat_001": {
+          "annual_fuel_gj_lhv": 378560.83,
+          "fuel_usd_per_mwh_e": 66.766,
+          "annual_fuel_usd": 2271364.99,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 10287.77,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 1.814,
+          "annual_fuel_saving_usd_vs_taurus": 61726.61
+        },
+        "kv3_recup_heat_008": {
+          "annual_fuel_gj_lhv": 380064.55,
+          "fuel_usd_per_mwh_e": 67.031,
+          "annual_fuel_usd": 2280387.29,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 8784.05,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 1.549,
+          "annual_fuel_saving_usd_vs_taurus": 52704.31
+        }
+      }
+    },
+    {
+      "full_load_hours": 6000,
+      "gas_price_usd_per_gj_lhv": 12.0,
+      "electricity_mwh_e": 34020.0,
+      "cases": {
+        "taurus60_gs": {
+          "annual_fuel_gj_lhv": 388848.6,
+          "fuel_usd_per_mwh_e": 137.16,
+          "annual_fuel_usd": 4666183.2,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 0.0,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.0,
+          "annual_fuel_saving_usd_vs_taurus": 0.0
+        },
+        "kv3_simple": {
+          "annual_fuel_gj_lhv": 425841.45,
+          "fuel_usd_per_mwh_e": 150.209,
+          "annual_fuel_usd": 5110097.36,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": -36992.85,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": -13.049,
+          "annual_fuel_saving_usd_vs_taurus": -443914.16
+        },
+        "kv3_recup_compact": {
+          "annual_fuel_gj_lhv": 303096.0,
+          "fuel_usd_per_mwh_e": 106.912,
+          "annual_fuel_usd": 3637151.98,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 85752.6,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 30.248,
+          "annual_fuel_saving_usd_vs_taurus": 1029031.22
+        },
+        "kv3_recup_side": {
+          "annual_fuel_gj_lhv": 316735.2,
+          "fuel_usd_per_mwh_e": 111.723,
+          "annual_fuel_usd": 3800822.41,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 72113.4,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 25.437,
+          "annual_fuel_saving_usd_vs_taurus": 865360.79
+        },
+        "kv3_recup_heat": {
+          "annual_fuel_gj_lhv": 377092.19,
+          "fuel_usd_per_mwh_e": 133.013,
+          "annual_fuel_usd": 4525106.23,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 11756.41,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 4.147,
+          "annual_fuel_saving_usd_vs_taurus": 141076.97
+        },
+        "kv3_recup_peak": {
+          "annual_fuel_gj_lhv": 294318.95,
+          "fuel_usd_per_mwh_e": 103.816,
+          "annual_fuel_usd": 3531827.36,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 94529.65,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 33.344,
+          "annual_fuel_saving_usd_vs_taurus": 1134355.84
+        },
+        "kv3_recup_heat_001": {
+          "annual_fuel_gj_lhv": 378560.83,
+          "fuel_usd_per_mwh_e": 133.531,
+          "annual_fuel_usd": 4542729.97,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 10287.77,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 3.629,
+          "annual_fuel_saving_usd_vs_taurus": 123453.23
+        },
+        "kv3_recup_heat_008": {
+          "annual_fuel_gj_lhv": 380064.55,
+          "fuel_usd_per_mwh_e": 134.062,
+          "annual_fuel_usd": 4560774.58,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 8784.05,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 3.098,
+          "annual_fuel_saving_usd_vs_taurus": 105408.62
+        }
+      }
+    },
+    {
+      "full_load_hours": 8000,
+      "gas_price_usd_per_gj_lhv": 3.0,
+      "electricity_mwh_e": 45360.0,
+      "cases": {
+        "taurus60_gs": {
+          "annual_fuel_gj_lhv": 518464.8,
+          "fuel_usd_per_mwh_e": 34.29,
+          "annual_fuel_usd": 1555394.4,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 0.0,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.0,
+          "annual_fuel_saving_usd_vs_taurus": 0.0
+        },
+        "kv3_simple": {
+          "annual_fuel_gj_lhv": 567788.6,
+          "fuel_usd_per_mwh_e": 37.552,
+          "annual_fuel_usd": 1703365.79,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": -49323.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": -3.262,
+          "annual_fuel_saving_usd_vs_taurus": -147971.39
+        },
+        "kv3_recup_compact": {
+          "annual_fuel_gj_lhv": 404128.0,
+          "fuel_usd_per_mwh_e": 26.728,
+          "annual_fuel_usd": 1212383.99,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 114336.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 7.562,
+          "annual_fuel_saving_usd_vs_taurus": 343010.41
+        },
+        "kv3_recup_side": {
+          "annual_fuel_gj_lhv": 422313.6,
+          "fuel_usd_per_mwh_e": 27.931,
+          "annual_fuel_usd": 1266940.8,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 96151.2,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 6.359,
+          "annual_fuel_saving_usd_vs_taurus": 288453.6
+        },
+        "kv3_recup_heat": {
+          "annual_fuel_gj_lhv": 502789.58,
+          "fuel_usd_per_mwh_e": 33.253,
+          "annual_fuel_usd": 1508368.74,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 15675.22,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 1.037,
+          "annual_fuel_saving_usd_vs_taurus": 47025.66
+        },
+        "kv3_recup_peak": {
+          "annual_fuel_gj_lhv": 392425.26,
+          "fuel_usd_per_mwh_e": 25.954,
+          "annual_fuel_usd": 1177275.79,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 126039.54,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 8.336,
+          "annual_fuel_saving_usd_vs_taurus": 378118.61
+        },
+        "kv3_recup_heat_001": {
+          "annual_fuel_gj_lhv": 504747.77,
+          "fuel_usd_per_mwh_e": 33.383,
+          "annual_fuel_usd": 1514243.32,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 13717.03,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.907,
+          "annual_fuel_saving_usd_vs_taurus": 41151.08
+        },
+        "kv3_recup_heat_008": {
+          "annual_fuel_gj_lhv": 506752.73,
+          "fuel_usd_per_mwh_e": 33.515,
+          "annual_fuel_usd": 1520258.19,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 11712.07,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.775,
+          "annual_fuel_saving_usd_vs_taurus": 35136.21
+        }
+      }
+    },
+    {
+      "full_load_hours": 8000,
+      "gas_price_usd_per_gj_lhv": 6.0,
+      "electricity_mwh_e": 45360.0,
+      "cases": {
+        "taurus60_gs": {
+          "annual_fuel_gj_lhv": 518464.8,
+          "fuel_usd_per_mwh_e": 68.58,
+          "annual_fuel_usd": 3110788.8,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 0.0,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.0,
+          "annual_fuel_saving_usd_vs_taurus": 0.0
+        },
+        "kv3_simple": {
+          "annual_fuel_gj_lhv": 567788.6,
+          "fuel_usd_per_mwh_e": 75.104,
+          "annual_fuel_usd": 3406731.57,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": -49323.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": -6.524,
+          "annual_fuel_saving_usd_vs_taurus": -295942.77
+        },
+        "kv3_recup_compact": {
+          "annual_fuel_gj_lhv": 404128.0,
+          "fuel_usd_per_mwh_e": 53.456,
+          "annual_fuel_usd": 2424767.99,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 114336.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 15.124,
+          "annual_fuel_saving_usd_vs_taurus": 686020.81
+        },
+        "kv3_recup_side": {
+          "annual_fuel_gj_lhv": 422313.6,
+          "fuel_usd_per_mwh_e": 55.862,
+          "annual_fuel_usd": 2533881.6,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 96151.2,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 12.718,
+          "annual_fuel_saving_usd_vs_taurus": 576907.2
+        },
+        "kv3_recup_heat": {
+          "annual_fuel_gj_lhv": 502789.58,
+          "fuel_usd_per_mwh_e": 66.507,
+          "annual_fuel_usd": 3016737.48,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 15675.22,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 2.073,
+          "annual_fuel_saving_usd_vs_taurus": 94051.32
+        },
+        "kv3_recup_peak": {
+          "annual_fuel_gj_lhv": 392425.26,
+          "fuel_usd_per_mwh_e": 51.908,
+          "annual_fuel_usd": 2354551.57,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 126039.54,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 16.672,
+          "annual_fuel_saving_usd_vs_taurus": 756237.23
+        },
+        "kv3_recup_heat_001": {
+          "annual_fuel_gj_lhv": 504747.77,
+          "fuel_usd_per_mwh_e": 66.766,
+          "annual_fuel_usd": 3028486.65,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 13717.03,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 1.814,
+          "annual_fuel_saving_usd_vs_taurus": 82302.15
+        },
+        "kv3_recup_heat_008": {
+          "annual_fuel_gj_lhv": 506752.73,
+          "fuel_usd_per_mwh_e": 67.031,
+          "annual_fuel_usd": 3040516.39,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 11712.07,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 1.549,
+          "annual_fuel_saving_usd_vs_taurus": 70272.41
+        }
+      }
+    },
+    {
+      "full_load_hours": 8000,
+      "gas_price_usd_per_gj_lhv": 12.0,
+      "electricity_mwh_e": 45360.0,
+      "cases": {
+        "taurus60_gs": {
+          "annual_fuel_gj_lhv": 518464.8,
+          "fuel_usd_per_mwh_e": 137.16,
+          "annual_fuel_usd": 6221577.6,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 0.0,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 0.0,
+          "annual_fuel_saving_usd_vs_taurus": 0.0
+        },
+        "kv3_simple": {
+          "annual_fuel_gj_lhv": 567788.6,
+          "fuel_usd_per_mwh_e": 150.209,
+          "annual_fuel_usd": 6813463.14,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": -49323.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": -13.049,
+          "annual_fuel_saving_usd_vs_taurus": -591885.54
+        },
+        "kv3_recup_compact": {
+          "annual_fuel_gj_lhv": 404128.0,
+          "fuel_usd_per_mwh_e": 106.912,
+          "annual_fuel_usd": 4849535.97,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 114336.8,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 30.248,
+          "annual_fuel_saving_usd_vs_taurus": 1372041.63
+        },
+        "kv3_recup_side": {
+          "annual_fuel_gj_lhv": 422313.6,
+          "fuel_usd_per_mwh_e": 111.723,
+          "annual_fuel_usd": 5067763.21,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 96151.2,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 25.437,
+          "annual_fuel_saving_usd_vs_taurus": 1153814.39
+        },
+        "kv3_recup_heat": {
+          "annual_fuel_gj_lhv": 502789.58,
+          "fuel_usd_per_mwh_e": 133.013,
+          "annual_fuel_usd": 6033474.97,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 15675.22,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 4.147,
+          "annual_fuel_saving_usd_vs_taurus": 188102.63
+        },
+        "kv3_recup_peak": {
+          "annual_fuel_gj_lhv": 392425.26,
+          "fuel_usd_per_mwh_e": 103.816,
+          "annual_fuel_usd": 4709103.14,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 126039.54,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 33.344,
+          "annual_fuel_saving_usd_vs_taurus": 1512474.46
+        },
+        "kv3_recup_heat_001": {
+          "annual_fuel_gj_lhv": 504747.77,
+          "fuel_usd_per_mwh_e": 133.531,
+          "annual_fuel_usd": 6056973.29,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 13717.03,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 3.629,
+          "annual_fuel_saving_usd_vs_taurus": 164604.31
+        },
+        "kv3_recup_heat_008": {
+          "annual_fuel_gj_lhv": 506752.73,
+          "fuel_usd_per_mwh_e": 134.062,
+          "annual_fuel_usd": 6081032.77,
+          "annual_avoided_fuel_gj_lhv_vs_taurus": 11712.07,
+          "fuel_saving_usd_per_mwh_e_vs_taurus": 3.098,
+          "annual_fuel_saving_usd_vs_taurus": 140544.83
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,861 @@
+{
+ "title": "серия l3_lame: тождество кода сетки до правки и после (детали, входы сетки, вызовы Gmsh)",
+ "date": "2026-12-10",
+ "ok": true,
+ "old_commit": "c2ab68a",
+ "old": {
+  "mesh_code_sha": "939e599a918c3cd4",
+  "code_sha": "696040f8ff8f4c96",
+  "mesh_code_parts": {
+   "geom3d.py": "092671787205b49d61c35f3e0aaf12aa646ab0becee7c8e550d69ac33ee9d5d8",
+   "ccx3d.py": "7e923c3e298d9d1c6468cf4b61855f11abbaebbcfb8e6329e0124fddfa456c16",
+   "materials3d.py": "546f15a352bb982db5bf1276cec1e63a6daca67c5185cab0265fb85886f0f8a0",
+   "parts3d.py": "ba63bd9ad9f50fed7c78bef1f7c58218caee4a47dda2f9d4f914649cc8ff047d",
+   "fea_mass.py#mesh": "70801977ff6e15810282033903cb05cb907bf4297dae7436c40db9a6ae29968d"
+  }
+ },
+ "new": {
+  "mesh_code_sha": "137e0350bf513012",
+  "code_sha": "2e1e61cc96d15572",
+  "mesh_code_parts": {
+   "geom3d.py": "f7a373034b080ec0bb1bdc4efe9bb94688621cd707dcad82449fe1831b30784f",
+   "ccx3d.py": "7e923c3e298d9d1c6468cf4b61855f11abbaebbcfb8e6329e0124fddfa456c16",
+   "materials3d.py": "546f15a352bb982db5bf1276cec1e63a6daca67c5185cab0265fb85886f0f8a0",
+   "parts3d.py": "d72588294c983395d82ddee825be52fe1736ef65b11c41c1ec0f22c46f6baa93",
+   "fea_mass.py#mesh": "29ad99c03e5fab0458d8864d533c76d9a3a037039d765a9ee6d31e4481009614"
+  }
+ },
+ "mesh_code_parts_changed": [
+  "fea_mass.py#mesh",
+  "geom3d.py",
+  "parts3d.py"
+ ],
+ "defs_changed": {
+  "geom3d.py": {
+   "changed": [
+    "A",
+    "_mesh_volume",
+    "wheel_sector"
+   ],
+   "added": [
+    "_mesh_options",
+    "core_bore_scale",
+    "surface_check"
+   ],
+   "removed": []
+  },
+  "ccx3d.py": {
+   "changed": [],
+   "added": [],
+   "removed": []
+  },
+  "materials3d.py": {
+   "changed": [],
+   "added": [],
+   "removed": []
+  },
+  "parts3d.py": {
+   "changed": [
+    "axial_parts"
+   ],
+   "added": [
+    "_n_cool"
+   ],
+   "removed": []
+  },
+  "post3d.py": {
+   "changed": [],
+   "added": [],
+   "removed": []
+  },
+  "fea_mass.py": {
+   "changed": [
+    "_part_job",
+    "case_parts",
+    "main",
+    "run_part",
+    "temperature_nodes"
+   ],
+   "added": [],
+   "removed": []
+  }
+ },
+ "chain_changed": [],
+ "data_changed": [],
+ "cases_files": [
+  "routes/gtu/fea_mass/fea3d_cases_l3_v33.json",
+  "routes/gtu/fea_mass/fea3d_cases_l3_v34_choke.json",
+  "routes/gtu/fea_mass/l3_v33_probe/fea3d_cases_l3_v33_probe.json"
+ ],
+ "cases_sha256": {
+  "routes/gtu/fea_mass/fea3d_cases_l3_v33.json": "aa7e323b0e69703b668ef0e99cd51b9c2b7fe127b4c9b9d24446940d52555d15",
+  "routes/gtu/fea_mass/fea3d_cases_l3_v34_choke.json": "b3151aadd5f134266d1ad68bc734ff112b2a1bf8280581d7a375f2e8c1d6c970",
+  "routes/gtu/fea_mass/l3_v33_probe/fea3d_cases_l3_v33_probe.json": "5019f777ef4c3eae4aa48e20959170f9911ec1740d7cb49ed379cc6675fdf6c8"
+ },
+ "parts": {
+  "n": 102,
+  "geom_differs": [],
+  "differ": [
+   {
+    "case": "fea3d_cases_l3_v33.json:r01_j131",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1346676,
+      "r_root": 0.145935,
+      "T_hub": 261.15009999999995,
+      "T_rim": 461.15009999999995,
+      "T_blade": 611.1501
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1346676,
+      "r_root": 0.145935,
+      "T_hub": 436.15009999999995,
+      "T_rim": 636.1501,
+      "T_blade": 786.1501
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v33.json:r08_j2187",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1430017,
+      "r_root": 0.15433,
+      "T_hub": 270.1631000000001,
+      "T_rim": 470.1631000000001,
+      "T_blade": 620.1631000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1430017,
+      "r_root": 0.15433,
+      "T_hub": 445.1631000000001,
+      "T_rim": 645.1631000000001,
+      "T_blade": 795.1631000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v33.json:r04_j3",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.15107279999999998,
+      "r_root": 0.16316999999999998,
+      "T_hub": 287.1259000000001,
+      "T_rim": 487.1259000000001,
+      "T_blade": 637.1259000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.15107279999999998,
+      "r_root": 0.16316999999999998,
+      "T_hub": 462.1259000000001,
+      "T_rim": 662.1259000000001,
+      "T_blade": 812.1259000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v33.json:r26_j53",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.13715,
+      "r_root": 0.148565,
+      "T_hub": 303.35299999999995,
+      "T_rim": 503.35299999999995,
+      "T_blade": 653.353
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.13715,
+      "r_root": 0.148565,
+      "T_hub": 478.35299999999995,
+      "T_rim": 678.353,
+      "T_blade": 828.353
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v33.json:r21_j428",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.16833220000000002,
+      "r_root": 0.18238000000000001,
+      "T_hub": 298.18500000000006,
+      "T_rim": 498.18500000000006,
+      "T_blade": 648.1850000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.16833220000000002,
+      "r_root": 0.18238000000000001,
+      "T_hub": 473.18500000000006,
+      "T_rim": 673.1850000000001,
+      "T_blade": 823.1850000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v33.json:r46_j764",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1539873,
+      "r_root": 0.16593,
+      "T_hub": 308.32460000000003,
+      "T_rim": 508.32460000000003,
+      "T_blade": 658.3246
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1539873,
+      "r_root": 0.16593,
+      "T_hub": 483.32460000000003,
+      "T_rim": 683.3246,
+      "T_blade": 833.3246
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v33.json:r14_j422",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1283705,
+      "r_root": 0.138275,
+      "T_hub": 288.9249000000001,
+      "T_rim": 488.9249000000001,
+      "T_blade": 638.9249000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1283705,
+      "r_root": 0.138275,
+      "T_hub": 463.9249000000001,
+      "T_rim": 663.9249000000001,
+      "T_blade": 813.9249000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v33.json:r25_j1018",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.11943480000000001,
+      "r_root": 0.128535,
+      "T_hub": 301.4594000000001,
+      "T_rim": 501.4594000000001,
+      "T_blade": 651.4594000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.11943480000000001,
+      "r_root": 0.128535,
+      "T_hub": 476.4594000000001,
+      "T_rim": 676.4594000000001,
+      "T_blade": 826.4594000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v34_choke.json:r01_j131",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1346676,
+      "r_root": 0.145935,
+      "T_hub": 261.15009999999995,
+      "T_rim": 461.15009999999995,
+      "T_blade": 611.1501
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1346676,
+      "r_root": 0.145935,
+      "T_hub": 436.15009999999995,
+      "T_rim": 636.1501,
+      "T_blade": 786.1501
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v34_choke.json:r11_j3147",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.12406760000000001,
+      "r_root": 0.134585,
+      "T_hub": 254.8705000000001,
+      "T_rim": 454.8705000000001,
+      "T_blade": 604.8705000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.12406760000000001,
+      "r_root": 0.134585,
+      "T_hub": 429.8705000000001,
+      "T_rim": 629.8705000000001,
+      "T_blade": 779.8705000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v34_choke.json:r26_j53",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.13715,
+      "r_root": 0.148565,
+      "T_hub": 303.35299999999995,
+      "T_rim": 503.35299999999995,
+      "T_blade": 653.353
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.13715,
+      "r_root": 0.148565,
+      "T_hub": 478.35299999999995,
+      "T_rim": 678.353,
+      "T_blade": 828.353
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v34_choke.json:r45_j93",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.14025320000000002,
+      "r_root": 0.15194000000000002,
+      "T_hub": 299.22120000000007,
+      "T_rim": 499.22120000000007,
+      "T_blade": 649.2212000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.14025320000000002,
+      "r_root": 0.15194000000000002,
+      "T_hub": 474.22120000000007,
+      "T_rim": 674.2212000000001,
+      "T_blade": 824.2212000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v34_choke.json:r21_j428",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.16833220000000002,
+      "r_root": 0.18238000000000001,
+      "T_hub": 298.18500000000006,
+      "T_rim": 498.18500000000006,
+      "T_blade": 648.1850000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.16833220000000002,
+      "r_root": 0.18238000000000001,
+      "T_hub": 473.18500000000006,
+      "T_rim": 673.1850000000001,
+      "T_blade": 823.1850000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v34_choke.json:r50_j484",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.14837670000000003,
+      "r_root": 0.16018500000000002,
+      "T_hub": 301.28149999999994,
+      "T_rim": 501.28149999999994,
+      "T_blade": 651.2814999999999
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.14837670000000003,
+      "r_root": 0.16018500000000002,
+      "T_hub": 476.28149999999994,
+      "T_rim": 676.2814999999999,
+      "T_blade": 826.2814999999999
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v34_choke.json:r14_j422",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1283705,
+      "r_root": 0.138275,
+      "T_hub": 288.9249000000001,
+      "T_rim": 488.9249000000001,
+      "T_blade": 638.9249000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.1283705,
+      "r_root": 0.138275,
+      "T_hub": 463.9249000000001,
+      "T_rim": 663.9249000000001,
+      "T_blade": 813.9249000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v34_choke.json:r25_j1018",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.11943480000000001,
+      "r_root": 0.128535,
+      "T_hub": 301.4594000000001,
+      "T_rim": 501.4594000000001,
+      "T_blade": 651.4594000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.11943480000000001,
+      "r_root": 0.128535,
+      "T_hub": 476.4594000000001,
+      "T_rim": 676.4594000000001,
+      "T_blade": 826.4594000000001
+     }
+    }
+   },
+   {
+    "case": "fea3d_cases_l3_v33_probe.json:r25_j1018",
+    "part": "turb2",
+    "kind": "axial",
+    "role": "turb",
+    "keys": [
+     "T_spec"
+    ],
+    "T_spec": {
+     "old": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.11943480000000001,
+      "r_root": 0.128535,
+      "T_hub": 301.4594000000001,
+      "T_rim": 501.4594000000001,
+      "T_blade": 651.4594000000001
+     },
+     "new": {
+      "type": "axial",
+      "r_bore": 0.0,
+      "R": 0.11943480000000001,
+      "r_root": 0.128535,
+      "T_hub": 476.4594000000001,
+      "T_rim": 676.4594000000001,
+      "T_blade": 826.4594000000001
+     }
+    }
+   }
+  ],
+  "rule": "geom (сетка) - тот же у всех деталей; отличия только T_spec осевых ступеней турбины - правка n_cool (parts3d, коммит n_cool): охлаждаются только первые n_cool ступеней ГГ; сетка от T_spec не зависит"
+ },
+ "wheels": {
+  "n": 33,
+  "differ": [],
+  "rows": {
+   "fea3d_cases_l3_v33.json:r01_j131/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0037558825",
+    "size_max": "0.01502353",
+    "n_entities": 335
+   },
+   "fea3d_cases_l3_v33.json:r04_j3/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0036970600000000003",
+    "size_max": "0.014788240000000001",
+    "n_entities": 335
+   },
+   "fea3d_cases_l3_v33.json:r21_j428/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.004864365",
+    "size_max": "0.01945746",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v33.json:r14_j422/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.002940195",
+    "size_max": "0.01176078",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v34_choke.json:r01_j131/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0037558825",
+    "size_max": "0.01502353",
+    "n_entities": 335
+   },
+   "fea3d_cases_l3_v34_choke.json:r26_j53/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0037487525",
+    "size_max": "0.01499501",
+    "n_entities": 335
+   },
+   "fea3d_cases_l3_v34_choke.json:r21_j428/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.004864365",
+    "size_max": "0.01945746",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v34_choke.json:r14_j422/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.002940195",
+    "size_max": "0.01176078",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v33_probe.json:r25_j1018/pt2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.00470484",
+    "size_max": "0.01881936",
+    "n_entities": 227
+   },
+   "fea3d_cases_l3_v33.json:r01_j131/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0036588525",
+    "size_max": "0.01463541",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v33.json:r04_j3/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0036752825",
+    "size_max": "0.01470113",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v33.json:r21_j428/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.004857235",
+    "size_max": "0.01942894",
+    "n_entities": 255
+   },
+   "fea3d_cases_l3_v33.json:r14_j422/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0033204874999999997",
+    "size_max": "0.013281949999999999",
+    "n_entities": 255
+   },
+   "fea3d_cases_l3_v34_choke.json:r01_j131/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0036588525",
+    "size_max": "0.01463541",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v34_choke.json:r26_j53/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.003800135",
+    "size_max": "0.01520054",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v34_choke.json:r21_j428/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.004857235",
+    "size_max": "0.01942894",
+    "n_entities": 255
+   },
+   "fea3d_cases_l3_v34_choke.json:r14_j422/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0033204874999999997",
+    "size_max": "0.013281949999999999",
+    "n_entities": 255
+   },
+   "fea3d_cases_l3_v33.json:r08_j2187/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0039419599999999996",
+    "size_max": "0.015767839999999998",
+    "n_entities": 359
+   },
+   "fea3d_cases_l3_v33.json:r26_j53/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0037487525",
+    "size_max": "0.01499501",
+    "n_entities": 335
+   },
+   "fea3d_cases_l3_v33.json:r46_j764/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0038945299999999998",
+    "size_max": "0.015578119999999999",
+    "n_entities": 359
+   },
+   "fea3d_cases_l3_v33.json:r25_j1018/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0031428575",
+    "size_max": "0.01257143",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v34_choke.json:r11_j3147/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0036214199999999998",
+    "size_max": "0.014485679999999999",
+    "n_entities": 335
+   },
+   "fea3d_cases_l3_v34_choke.json:r45_j93/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0037495275",
+    "size_max": "0.01499811",
+    "n_entities": 335
+   },
+   "fea3d_cases_l3_v34_choke.json:r50_j484/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0038408225",
+    "size_max": "0.01536329",
+    "n_entities": 335
+   },
+   "fea3d_cases_l3_v34_choke.json:r25_j1018/comp1": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0031428575",
+    "size_max": "0.01257143",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v33.json:r08_j2187/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0039090999999999996",
+    "size_max": "0.015636399999999998",
+    "n_entities": 255
+   },
+   "fea3d_cases_l3_v33.json:r26_j53/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.003800135",
+    "size_max": "0.01520054",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v33.json:r46_j764/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0040030299999999994",
+    "size_max": "0.016012119999999998",
+    "n_entities": 255
+   },
+   "fea3d_cases_l3_v33.json:r25_j1018/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.00275311",
+    "size_max": "0.01101244",
+    "n_entities": 255
+   },
+   "fea3d_cases_l3_v34_choke.json:r11_j3147/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0036443599999999997",
+    "size_max": "0.014577439999999999",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v34_choke.json:r45_j93/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.003859035",
+    "size_max": "0.01543614",
+    "n_entities": 243
+   },
+   "fea3d_cases_l3_v34_choke.json:r50_j484/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.0042315775",
+    "size_max": "0.01692631",
+    "n_entities": 255
+   },
+   "fea3d_cases_l3_v34_choke.json:r25_j1018/comp2": {
+    "same": true,
+    "n_size_points": 6877,
+    "size_min": "0.00275311",
+    "size_max": "0.01101244",
+    "n_entities": 255
+   }
+  },
+  "rule": "колёса всех случаев v3.3, v3.4 и пробы (без повторов по part_fp) и осевая pt2 замера: геометрия OCC (рамки и меры всех тел), размер элемента в точках сетки по рамке модели, h_min, h_max, пары периодических граней - перехват geom3d._mesh_volume до генерации; старый код против текущего"
+ },
+ "series_s1": {
+  "rows": {
+   "r04_j3_s100": {
+    "source": "fea3d_cases_l3_v33.json:r04_j3/comp2",
+    "same": true
+   },
+   "r21_j428_s100": {
+    "source": "fea3d_cases_l3_v33.json:r21_j428/comp2",
+    "same": true
+   },
+   "r45_j93_s100": {
+    "source": "fea3d_cases_l3_v34_choke.json:r45_j93/comp2",
+    "same": true
+   },
+   "r26_j53_s100": {
+    "source": "fea3d_cases_l3_v34_choke.json:r26_j53/comp2",
+    "same": true
+   }
+  },
+  "rule": "колесо серии s = 1 - те же входы сетки, что у колеса источника (текущий код)"
+ },
+ "mesh_volume_calls": {
+  "same": true,
+  "n": 15,
+  "rule": "вызовы Gmsh в geom3d._mesh_volume (подставной gmsh-регистратор до generate(3)): после выноса _mesh_options - те же вызовы в том же порядке"
+ },
+ "note": "основание переаттестации записей переписи v3.3 и v3.4 и замера v3.3 (lame_series.py attest): их узлы и время - от сетки и входа ccx, а они у этих деталей те же; поле температур осевых ступеней ГГ после правки n_cool другое - в переписи его нет, у деталей замера (r25_j1018 comp2, pt2) оно то же",
+ "wall_s": 169.9
+}
