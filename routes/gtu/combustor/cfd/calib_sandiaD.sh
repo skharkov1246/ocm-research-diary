@@ -545,7 +545,8 @@ elif [ "$INIT" = cold ]; then
   setFields > log.setFields 2>&1 || fail 26 "setFields"
   INIT_NOTE="0.orig + setFields (учебник)"
   if [ "$CALIB" = v3 ]; then     # коробка учебника - трубка z < 0: на сетках v3 (вход на z = 0) ячеек не выбирает
-    NSEL=$( (grep -oE 'Selected [0-9]+ cells' log.setFields || true) | awk '{s += $2} END {print s + 0}')
+    # v2512 пишет «Selected N/M cells» (fdab, log.setFields l.39: «Selected 100/5170 cells»): число до «/», по всем строкам
+    NSEL=$( (grep -oE 'Selected [0-9]+(/[0-9]+)? cells' log.setFields || true) | awk '{split($2, a, "/"); s += a[1]} END {print s + 0}')
     INIT_NOTE="$INIT_NOTE; setFields выбрал ячеек: $NSEL (коробка setFieldsDict учебника - трубка z < 0)"
   fi
 elif [ "$INIT" = fdab ]; then    # только fdab: при case:DIR запись 5000 fdab не копируется (была лишней в кейсе tight)
@@ -766,7 +767,7 @@ if calib == "v3":     # поправка Pope печатает строку на
     v["run"]["hot_chemistry_dict"] = mc.group(1) if mc else None
     su = os.path.join(d, "_solver_user")      # решатель от непривилегированного пользователя (kEpsilonPope под root)
     v["run"]["solver_user"] = open(su).read().split()[0] if os.path.exists(su) else None
-    v["run"]["pope_nan"] = bool(re.search(r"^popeCorrection: .*max\|S\|\s+-?nan", log, flags=re.M | re.I))
+    v["run"]["pope_nan"] = bool(re.search(r"^popeCorrection: .*max\|Sp?\|\s+[-+]?nan", log, flags=re.M | re.I))   # max|S| и max|Sp|
 json.dump(v, open(p, "w"), ensure_ascii=False, indent=1)
 PY
 }

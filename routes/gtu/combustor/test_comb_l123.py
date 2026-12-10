@@ -186,7 +186,7 @@ def test_jobs_files_load_offline():
 
 
 def test_jobs_calib_v3_probe3_file():
-    """jobs_calib_v3_probe3.json (README камеры, «Проба 3»): раннер его читает, plan_check код 0, две машины по 180 мин,
+    """jobs_calib_v3_probe3.json (README камеры, «Проба 3»): раннер его читает, plan_check код 0, две машины по 210 мин,
     ядер на машине ≤ 64, задачи - те же, что собирает код (make_jobs_l123.pkg_calib_v3_probe3 по тем же сводкам), у
     каждого варианта разбора - свой вызов цепочки и тег; разбор и ворота - sandiaD_probe3_digest.py"""
     p = os.path.join(HERE, "jobs_calib_v3_probe3.json")
@@ -199,7 +199,7 @@ def test_jobs_calib_v3_probe3_file():
     jobs = runner.load_jobs(p)
     d = json.load(open(p, encoding="utf-8"))
     assert [j.name for j in jobs] == ["calib-sandiaD-v3-probe3-a", "calib-sandiaD-v3-probe3-b"]
-    assert all(j.max_min == 180 for j in jobs) and d["defaults"]["instance_type"] == "c7a.16xlarge"
+    assert all(j.max_min == 210 for j in jobs) and d["defaults"]["instance_type"] == "c7a.16xlarge"
     assert d["plan_check"]["exit_code"] == 0 and d["plan_check"]["forecast_usd"] is not None
     assert "--assume-price" in d["plan_check"]["command"] and "--regions" in d["plan_check"]["command"]
     assert max(d["estimate"]["cores"]["per_machine"].values()) <= MJ.VCPU
@@ -211,7 +211,12 @@ def test_jobs_calib_v3_probe3_file():
         cmd = d["jobs"][0 if c["machine"] == "A" else 1]["command"]
         assert sum(f"--tag {c['tag']} " in ln for ln in cmd.splitlines()) == 1, c["id"]
     b = d["jobs"][1]["command"]
-    assert "--init cold --cold 5300 --np 32" in b and "--init cold --cold 1500 --np 24" in b
+    assert "--init cold --cold 5300 --np 56" in b and "--cold 1500" not in b and "--tag r6 " not in b     # R6 - в пробу 4
+    r1 = next(c for c in d["estimate"]["cases"] if c["id"] == "R1")
+    assert r1["iterations_needed"] == D3.FLAME["iters"] + D3.SURVIVE_MIN and r1["fits"]["planning"]
+    assert d["estimate"]["flame"] == D3.FLAME and all(c["fits"]["planning"] for c in d["estimate"]["cases"])
+    r2 = next(c for c in d["estimate"]["cases"] if c["id"] == "R2")
+    assert r2["affordable_estimate"] == {"expected": False, "planning": False} and "Q1/Q0" in r2["s_per_iter_basis"]
     a = d["jobs"][0]["command"]
     assert "--mesh m2p --edc v2005 --tag r2 --max-dt 1e-4 --isat-tau-width 6e-6 --np 20" in a
     assert "--turb kEpsilonPope" in a and "--hot-a 20 --write-a 10" in a

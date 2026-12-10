@@ -189,7 +189,14 @@ s = open("constant/polyMesh/owner").read()
 n = re.search(r"nCells: *(\d+)", s).group(1)
 print(f"Mesh stats\n    cells:            {n}\n\nMesh OK.\n\nEnd\n")
 ''',
-    "setFields": "#!/usr/bin/env python3\nprint('\\nEnd\\n')\n",
+    # строка выбора - формат v2512 (fdab, log.setFields l.39: «    Selected 100/5170 cells»); число - FIXTURE, у холодного
+    # старта на сетке v3 коробка учебника ячеек не выбирает (0 из ячеек сетки); FIXTURE_SETFIELDS_SELECTED - подмена
+    "setFields": r'''#!/usr/bin/env python3
+import os, re
+n = re.search(r"nCells: *(\d+)", open("constant/polyMesh/owner").read()).group(1)
+print("    Selected " + os.environ.get("FIXTURE_SETFIELDS_SELECTED", "0/" + n) + " cells")
+print("\nEnd\n")
+''',
     "mapFields": r'''#!/usr/bin/env python3
 import os, re, shutil, sys
 a = sys.argv[1:]

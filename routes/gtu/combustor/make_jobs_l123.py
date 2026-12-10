@@ -1363,12 +1363,14 @@ def pkg_calib_v3_probe2(summary=None):
 # ---------------------------------------------------------------------------- проба 3 (README камеры, «Проба 3»)
 PROBE2_RESULTS_REL = "routes/gtu/combustor/calib_aws/20261207T032543Z-6ec0/probe2_results.json"
 PROBE2_RESULTS = os.path.join(REPO, PROBE2_RESULTS_REL)
-# сторож 180 мин на машину (проба 2 - 120): R1 (5300 итераций без химии + 600 с химией на np 32) и R2 (m2p + окно ISAT,
-# 22-25 с/итерацию на np 20 - оценка) в 120 мин не помещаются по ставке планирования
-V3_PROBE3 = dict(max_min=180, post_min=8, case_setup_min=3, par_eff=0.7, out_gb=1.0)
+# сторож 210 мин на машину (проба 2 - 120): R1 (5300 итераций без химии + 2074 с химией до установления пламени и 300
+# после него на np 56 - sandiaD_probe3_digest.FLAME) и R2 (m2p + окно ISAT + --max-dt 1e-4, 25-29 с/итерацию на np 20 -
+# оценка) в 180 мин не помещаются по ставке планирования
+V3_PROBE3 = dict(max_min=210, post_min=8, case_setup_min=3, par_eff=0.7, out_gb=1.0)
 V3_PROBE3_MACHINES = dict(A="горячий старт fdab: контроль, Q1+Q2+Q3, шов, вход, Pope; фоном --setup-only",
-                          B="холодный старт m3g (своя машина: 5300 итераций без химии и воспламенение не помещаются рядом "
-                            "с вариантами A) и поток без химии")
+                          B="холодный старт m3g R1 на np 56 (своя машина: 5300 итераций без химии, проход пламени до зоны "
+                            "срывов горячего старта и 300 итераций после не помещаются рядом с вариантами A) и поток без "
+                            "химии")
 V3_PROBE3_SETUP_NEW = (   # новые ключи пробы 3: сетка m3t, холодный старт v3, Q1+Q2+Q3, Pope с защитой оси
     ("N_m3t", "--turb kEpsilon --c1 1.52 --mesh m3t --init fdab"),
     ("N_cold", "--turb kEpsilon --c1 1.52 --mesh m3g --init cold --cold 5300"),
@@ -1389,8 +1391,8 @@ def probe2_rates(path=None):
     return dict(file=os.path.relpath(path, REPO), sha256=sha256_file(path),
                 **{k: dict(np=v[k]["np"], exec=v[k]["s_per_iter_last"], clock=v[k]["s_per_iter_clock_last"],
                            n_hot=v[k]["n_hot"], last_iter=v[k]["last_iter"], exit_code=v[k]["exit_code"])
-                   for k in ("Q0", "Q2", "Q3", "Q4")},
-                fields=["variants[Q0,Q2,Q3,Q4].s_per_iter_last (exec)", "variants[*].s_per_iter_clock_last (clock)"])
+                   for k in ("Q0", "Q1", "Q2", "Q3", "Q4")},
+                fields=["variants[Q0,Q1,Q2,Q3,Q4].s_per_iter_last (exec)", "variants[*].s_per_iter_clock_last (clock)"])
 
 
 def _probe3_rate(c, sp, p2, cells, eff):
@@ -1407,10 +1409,11 @@ def _probe3_rate(c, sp, p2, cells, eff):
                          f"{eff:g} (параллельная доля на np > 12 - допущение)")
     if c["id"] == "R2":
         k = p2["Q2"]["exec"] / p2["Q0"]["exec"]
-        e = p2["Q3"]["exec"] * k * 20 / np_
+        k1 = p2["Q1"]["exec"] / p2["Q0"]["exec"]
+        e = p2["Q3"]["exec"] * k * k1 * 20 / np_
         return (dict(expected=e, planning=e * ratio_p), None,
-                "оценка: Q3 пробы 2 (np 20, m3g, окно ISAT) × Q2/Q0 (m2p против m3g) × 20/np; планирование × "
-                "планирование/ожидание P1")
+                "оценка: Q3 пробы 2 (np 20, m3g, окно ISAT) × Q2/Q0 (m2p против m3g) × Q1/Q0 (--max-dt 1e-4) × 20/np; "
+                "планирование × планирование/ожидание P1")
     if hot == "m3t":
         return ({e: x * cells["m3t"] / cells["m3g"] * 12 / np_ for e, x in sp.items()}, None,
                 "оценка: P1 c5d5 × ячейки m3t / m3g")
@@ -1422,10 +1425,11 @@ def _probe3_rate(c, sp, p2, cells, eff):
 
 
 def pkg_calib_v3_probe3(summary=None, probe2=None):
-    """Проба 3 камеры (README, «Калибровка v3», «Проба 3»): две машины, сторож 180 мин. A - горячий старт fdab: R0 контроль,
+    """Проба 3 камеры (README, «Калибровка v3», «Проба 3»): две машины, сторож 210 мин. A - горячий старт fdab: R0 контроль,
     R2 = Q1 + Q2 + Q3 вместе (правило 4 пробы 2), R3 шов (m3t), R4 пилот bulk, R5 спутный v2, R7 Pope не от root; фоном
-    --setup-only. B - холодный старт m3g (R1 5300 и R6 1500 итераций без химии) и поток без химии R8-R10. Вердикт «срыв»
-    и правило волны A - sandiaD_probe3_digest.py (записаны до прогона). Ставки - сводка c5d5 (P1) и итог пробы 2."""
+    --setup-only. B - холодный старт m3g R1 (5300 итераций без химии, с химией - до установления пламени FLAME и 300
+    после) и поток без химии R8-R10. Вердикт «срыв» и правило волны A - sandiaD_probe3_digest.py (записаны до прогона).
+    Ставки - сводка c5d5 (P1) и итог пробы 2."""
     import sandiaD_probe3_digest as D3
     import sandiaD_probe_digest as D
     sys.path.insert(0, os.path.join(HERE, "cfd"))
@@ -1459,7 +1463,7 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
                          f"--keep {c['keep']} --diag --deadline $DL --share-a 100 --template $T "
                          f"> \"$GTU_OUT/_chain_{c['id']}.log\" 2>&1 & P{i}=$!")
             s_it, cold_it, basis = _probe3_rate(c, sp, p2, cells, P["par_eff"])
-            need = (D3.EXCL["cold"] if c["start"] == "cold" else D3.EXCL["mapped"]) + D3.SURVIVE_MIN
+            need = (D3.FLAME["iters"] if c["start"] == "cold" else D3.EXCL["mapped"]) + D3.SURVIVE_MIN
             if c["start"] == "pope":
                 need = D.Q5_RULE["iters"]
             if c["id"] == "R0":
@@ -1471,12 +1475,17 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
             cases.append(dict(id=c["id"], machine=mach, case=v3_name(turb, 1.52, mesh, "tdac", "v2005", c["tag"]),
                               change=c["change"], np=c["np"], cold_iters=c["cold"], hot_iters=c["hot"], write=c["write"],
                               keep=c["keep"], start=c["start"], mechanism=c["why"], s_per_iter=s_it,
-                              s_per_iter_cold=cold_it, s_per_iter_basis=basis, iterations_window=win,
-                              iterations_needed=need, fits={e: min(c["hot"], w) >= need for e, w in win.items()},
-                              estimate=c["id"] != "R0"))
+                              s_per_iter_cold=cold_it, s_per_iter_basis=basis,
+                              s_per_iter_np12_equiv={e: x * c["np"] / 12.0 for e, x in s_it.items()},
+                              affordable_estimate={e: x * c["np"] / 12.0 <= D.AFFORD["max_s_per_iter_np12"]
+                                                   for e, x in s_it.items()} if c["start"] != "frozen" else None,
+                              iterations_window=win, iterations_needed=need,
+                              fits={e: min(c["hot"], w) >= need for e, w in win.items()}, estimate=c["id"] != "R0"))
         for x in cases:
-            if x["machine"] == mach and x["start"] == "cold" and not x["fits"]["planning"]:
-                raise SystemExit(f"проба 3, {x['id']}: холодный старт не помещается в окно {mm} мин по ставке планирования")
+            if x["machine"] == mach and not x["fits"]["planning"]:
+                raise SystemExit(f"проба 3, {x['id']}: " + ("холодный старт" if x["start"] == "cold" else "вариант")
+                                 + f" не помещается в окно {mm} мин по ставке планирования (нужно {x['iterations_needed']}"
+                                 f" итераций с химией, окно {x['iterations_window']['planning']})")
         n = len(mc)
         tail = "; wait $PS; RS=$?; [ $RS -eq 0 ] || RC=$RS" if mach == "A" else "; RS=null"
         lines.append("RC=0; " + "; ".join(f"wait $P{i}; E{i}=$?; [ $E{i} -eq 0 ] || RC=$E{i}" for i in range(1, n + 1))
@@ -1502,7 +1511,12 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
                deadline_offset_s=dl_s, case_setup_min=P["case_setup_min"], solve_window_s=solve_s,
                parallel_efficiency_np_gt_12=P["par_eff"], fits_all={e: all(c["fits"][e] for c in cases)
                                                                     for e in ("expected", "planning")},
-               cases=cases, rate=rate, probe2_rates=p2,
+               cases=cases, rate=rate, probe2_rates=p2, flame=D3.FLAME,
+               rule5=("R2 (Q1 + Q2 + Q3) по ставке файла (оценка) не по карману: "
+                      + ", ".join(f"{e} {x:.1f}" for e, x in next(c for c in cases if c["id"] == "R2")
+                                  ["s_per_iter_np12_equiv"].items())
+                      + f" с/итерацию в пересчёте на np 12 > {D.AFFORD['max_s_per_iter_np12']:g} - правило 5 волну A "
+                        "на m2p не строит: дожил - проба 4 делит m2p и --max-dt 1e-4 без окна ISAT"),
                note="машино-часы - весь сторож обеих машин; ставки, кроме R0 (замер P1 и Q0), - оценка (s_per_iter_basis); "
                     "доживание до 300-600 итераций не доказывает устойчивость на 8000; доллары - оценка")
     return dict(
@@ -1515,8 +1529,9 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
                       max_min=mm, container=IMG, container_setup=CSETUP),
         jobs=jobs, gates=dict(collapse=D3.COLLAPSE, strict=D.GATES, exclude=D3.EXCL, survive_min=D3.SURVIVE_MIN),
         acceptance=D3.acceptance(),
-        plan=dict(design="проба 3: обязательные варианты правила 4 пробы 2 (холодный старт m3g; Q1 + Q2 + Q3 вместе), "
-                         "контроль R0 (12 ядер), по одному изменению против P1 c5d5 в вариантах разбора",
+        plan=dict(design="проба 3: обязательные варианты правила 4 пробы 2 (холодный старт m3g - R1 до установления "
+                         "пламени FLAME; Q1 + Q2 + Q3 вместе), контроль R0 (12 ядер), по одному изменению против P1 c5d5 "
+                         "в вариантах разбора; R6 (холодный старт 1500) - в пробу 4",
                   common="--stages tdac --c1 1.52 --edc v2005 --diag --deadline $DL --share-a 100 --template $T; "
                          "горячий старт - --init fdab",
                   cases=[dict(id=c["id"], machine=c["machine"], case=c["case"], change=c["change"], np=c["np"],
