@@ -34,6 +34,12 @@ class ConditionalCandidateTest(unittest.TestCase):
         self.assertGreater(c["NOx_ppmvd_15O2"], 30 * c["NOx_target_ppmvd"])
         self.assertGreater(c["dp_required_kPa"], c["dp_available_kPa"])
 
+    def test_pt_blade_alloy_from_concept(self):
+        # The PT blade alloy follows the concept's turbine make and material (FIXTURE concepts below), not a constant.
+        self.assertEqual(chk.pt_alloy(dict(turbine=dict(make="литьё", mat="K418"))), ("K418", 8000.0))
+        self.assertEqual(chk.pt_alloy(dict(turbine=dict(make="печать", mat="CM247LC"))), ("CM247LC", 8500.0))
+        self.assertEqual(chk.pt_alloy(dict(turbine=dict(make="керамика", mat="Si3N4"))), ("K418", 8000.0))
+
 
 if __name__ == "__main__":
     unittest.main()

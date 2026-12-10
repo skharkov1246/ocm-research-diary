@@ -37,6 +37,11 @@ def rule(x):
     return dict(code=x["code"], ok=bool(x["ok"]), val=r(x["val"]), lim=r(x["lim"]))
 
 
+def pt_alloy(C):
+    """PT blade alloy and density from the decoded concept, as funnel_l1 (S3.pt_blade_alloy of turbine make and material)."""
+    return S3.pt_blade_alloy(C["turbine"]["make"], C["turbine"]["mat"])
+
+
 def exit_head(b, stage):
     """Static/total state after the last PT rotor at the mean radius: q/p0 = 1 - p/p0."""
     e = match.alt.model.track.FS()._E()
@@ -60,7 +65,7 @@ def calculate():
     with match.alt.model.recup_lane._state():
         b = match.capture(seed)
         C = b["C"]
-        alloy, rho = S3.pt_blade_alloy("литьё", "K418")
+        alloy, rho = pt_alloy(C)
         gg_alloy = C["turbine"].get("mat") or "K418"
         gg_rho = MK.MAT.get(gg_alloy, {}).get("rho", 8000.0)
         for form in FORMS:
