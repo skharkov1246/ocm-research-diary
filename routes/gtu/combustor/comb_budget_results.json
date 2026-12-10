@@ -16,7 +16,7 @@
   {
    "file": "routes/gtu/platform/aws/ledger.jsonl",
    "field": "израсходовано (строка plan)",
-   "used": 740.95
+   "used": 744.84
   },
   {
    "file": "routes/gtu/platform/batch/aws_rates.toml",
@@ -512,16 +512,16 @@
   }
  ],
  "totals": {
-  "spent_ledger": 740.95,
+  "spent_ledger": 744.84,
   "combustor_expected": 501.94978612191034,
   "combustor_planning": 925.9618226482177,
   "combustor_upper": 1441.3247895878858,
   "other_expected": 49.059000000000005,
   "other_upper": 167.06,
-  "all_upper": 2349.3347895878856,
+  "all_upper": 2353.224789587886,
   "ceiling": 2000.0,
-  "headroom_upper": -349.33478958788555,
-  "share_upper": 1.1746673947939428,
+  "headroom_upper": -353.2247895878859,
+  "share_upper": 1.1766123947939429,
   "engine_funnel_L1plus": "сметы уровней 1+ воронки двигателя в репозитории нет; должна уложиться в headroom_upper"
  },
  "run_order": [
