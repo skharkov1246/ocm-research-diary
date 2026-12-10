@@ -166,7 +166,7 @@ def test_mesh_offset_between_scales_base_decides():
 
 
 def test_bore_dependent_mesh_error_confirms():
-    """проверка круга 4 (FIXTURE, числа r_отв, r_пика, yr и conv - как у lame_src колёс калибровки): base следует Ламе в точке,
+    """проверка правки круга 1 (FIXTURE, числа r_отв, r_пика, yr и conv - как у lame_src колёс калибровки): base следует Ламе в точке,
     conv(1) - как у источника, conv(s < 1) = 0 / 0,005 / 0,01 (ошибка сетки уходит вместе с отверстием) - подтверждена у всех
     колёс; без влияния отверстия и с постоянным conv - отвергнута"""
     src = {"r04": (1.1701, 0.019141, 0.0085425, 0.018166), "r21": (1.1774, 0.019864, 0.0093312, 0.026139),
@@ -234,6 +234,12 @@ def test_peak_moved_undecided():
     assert d["verdict"] == "не решено" and r["verdict"] == "не решено" and r["ref_verdict_base"] == "отвергнута"
     assert r["peak_moved"]["r"] == ["0.5", "0.25"] and r["peak_moved"]["off_back_face"] == ["0.5", "0.25"]
     assert any("пик сместился" in x for x in r["why"]) and d["k_hub_check"] is None
+    cs1 = _cases(dict(a=(Y0 * _L(1.0), RP, 0.02)))                                   # на задней грани, сдвиг 1,2·R_av и 0,8·R_av
+    for k, moved in ((1.2, ["0.25"]), (0.8, [])):
+        rps = {1.0: RP, 0.5: RP, 0.25: RP + k * RAV}
+        [r] = LC.check(_results(cs1, lambda w, s: Y0 * _L(s, rp=rps[s]), a={s: dict(r_peak=x) for s, x in rps.items()}), cs1)["wheels"]
+        assert r["peak_moved"]["r"] == moved and r["peak_moved"]["off_back_face"] == []
+        assert r["verdict"] == ("не решено" if moved else "подтверждена")
     vs[1]["parts"][0]["static"]["steps"][0].pop("R_av_m")                           # R_av у s < 1 не нужен, у s = 1 - нужен
     assert LC.check(dict(variants=vs), cs)["wheels"][0]["peak_moved"]["r"] == ["0.5", "0.25"]
     vs[0]["parts"][0]["static"]["steps"][0].pop("R_av_m")
@@ -276,6 +282,8 @@ def test_k_hub_check_on_confirmed():
         assert w["k_yr_measured"] == pytest.approx(1.2396 / d["wheels"][0]["factor_measured"], rel=1e-4)
         assert w["dev_sets_k_hub"] == pytest.approx(thr, rel=1e-5)
         assert ("пересобрать" in d["action"]) is changed and d["action"].startswith("подтверждена")
+    d = LC.check(_results(cs, lambda w, s: Y0 * _L(s) * (1.03 if s < 1 else 1.0), a={0.25: dict(z=ZB - 0.01)}), cs, calib=cal)
+    assert d["wheels"][0]["verdict"] == "не решено" and d["k_hub_check"]["wheels"] == [] and not d["k_hub_check"]["changed"]
     d = LC.check(_results(cs, lambda w, s: Y0 * _L(s) * (1.019 if s < 1 else 1.0)), cs, calib=_calib(used=False))
     assert d["k_hub_check"]["wheels"] == [] and not d["k_hub_check"]["changed"]           # колесо не в калибровке
     cs = _cases(dict(a=(Y0, RP, 0.02)))

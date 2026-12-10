@@ -450,7 +450,7 @@ def _series_results(fn_yr, fn_conv):
 
 
 def test_rule_on_series_wheels():
-    """проверка круга 4: base следует Ламе в точке, conv(1) источника, conv(s < 1) = 0 - подтверждена (r26 вне сводного); то же
+    """проверка правки круга 1: base следует Ламе в точке, conv(1) источника, conv(s < 1) = 0 - подтверждена (r26 вне сводного); то же
     с осреднением по шару (lame_avg) - подтверждена, dev - как в ожидании; без влияния отверстия - отвергнута (итоги - FIXTURE)"""
     cases_doc = LS._load(LS.CASES)
     cal = json.load(open(LS.L1_CALIB, encoding="utf-8"))
@@ -465,6 +465,7 @@ def test_rule_on_series_wheels():
     ex = {w["wheel"]: w for w in _need(LS.EXPECT)["wheels"]}
     assert d["verdict"] == "подтверждена"
     for r in d["wheels"]:
-        assert r["dev"] == pytest.approx(ex[r["wheel"]]["ball"]["dev_if_lame"], rel=1e-4) and 0.0 < r["dev"] < LS.LC.TOL
+        assert r["dev"] == pytest.approx(ex[r["wheel"]]["ball"]["dev_if_lame"], rel=1e-4) and r["dev"] > 0.0
+        assert r["dev"] < LS.LC.TOL or r["excluded"]                                    # r26 (вне сводного): +2,7 %
     d = LS.LC.check(_series_results(lambda src, s: src["yr"], lambda src, s: src["conv_hub"]), cases_doc, calib=cal)
     assert d["verdict"] == "отвергнута" and d["k_hub_check"]["changed"]

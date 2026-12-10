@@ -588,15 +588,16 @@ NOT_CALIB = ("итоги серии (fea3d_results_l3_lame.json.gz) - не вх�
 
 
 def runner_upper(plan, n_jobs, retries):
-    """верхняя граница сметы по-раннерному: цена новой попытки из строк [бюджет] runner.py plan (самый дорогой допустимый тип по
-    MaxPrice × сторож типа + передача) × (1 + retries) × задач"""
+    """верхняя граница сметы по-раннерному: цена новой попытки из строк [бюджет] runner.py plan × (1 + retries) × задач. Новая
+    попытка у раннера (runner.py budget_check, _worst, allot_min) - по самому дорогому допустимому типу: (MaxPrice типа + диск + IPv4)
+    × (сторож типа + grace_min)/60 + передача"""
     per = [float(x) for ln in (plan or {}).get("lines") or [] if ln.startswith("[бюджет]")
            for x in re.findall(r"новая ([0-9]+(?:\.[0-9]+)?)", ln)]
     if not per:
         return None
     return dict(usd=round(n_jobs * (1 + retries) * max(per), 2), per_attempt_usd=max(per), attempts=n_jobs * (1 + retries),
-                rule="задач × (1 + повторов) × цена новой попытки runner.py plan (по самому дорогому допустимому типу: MaxPrice × сторож "
-                     "типа, с передачей) - как бюджет раннера")
+                rule="задач × (1 + повторов) × цена новой попытки runner.py plan (по самому дорогому допустимому типу: (MaxPrice типа + "
+                     "диск + IPv4) × (сторож типа + grace_min)/60 + передача) - как бюджет раннера")
 
 
 def jobs_doc(cases=CASES):
