@@ -491,6 +491,23 @@ def turb_disk(k, bl, zt, p, rpm, n=161):
                 burst120=uts120)
 
 
+def hub_rules(s, U, nv, E, b):
+    """число Маха за соплом и реактивность у втулки ступени s (ML.ax_turbine) при законе закрутки cθ ∝ r^nv (nv = -1 -
+    свободный вихрь, как ML.ax_turbine; 0 - постоянная cθ: M₂ среднего радиуса). Сечение 2 за соплом - скорость и статическая
+    температура на одном радиусе rh2 = max(0,05·rm, rm - H2/2), втулка ротора - rhr = max(0,05·rm, rm - Hr/2), Hr = (H2 + H3)/2:
+    как turb_v2.stage_design (c19d2c7). До 10.12.2026 здесь M₂ втулки ML (свободный вихрь, радиус rh2) умножалась на отношение
+    скоростей при радиусе ротора без смены статической температуры, реактивность - без нижней границы радиуса.
+    Возврат: (M2_hub, R_hub)"""
+    rm = s["Dm"] / 2
+    rh2 = max(0.05 * rm, rm - s["H2"] / 2)
+    rhr = max(0.05 * rm, rm - 0.5 * (s["H2"] + s["H3"]) / 2)
+    ca = s["phi"] * U
+    c2h = math.hypot(ca, s["psi"] * U * (rh2 / rm) ** nv)
+    T2h = E.T_h(E.h(s["T01"], b) - 0.5 * c2h * c2h, b)
+    M2h = c2h / math.sqrt(ML.gam(T2h, b) * E.Rg(b) * T2h)
+    return M2h, 1 - (s["psi"] / 2) * (rhr / rm) ** (nv - 1)
+
+
 def eval_turb(x, want_geom=False, use_ref=True):
     P = point()["turb"]
     p = BG.decode("turb", x)
@@ -518,13 +535,7 @@ def eval_turb(x, want_geom=False, use_ref=True):
     nv = p["vortex"]
     for s in tm["stages"]:
         k = s["stage"]
-        rm = s["Dm"] / 2
-        Hr = 0.5 * (s["H2"] + s["H3"])
-        rh = rm - Hr / 2
-        R_hub = 1 - (s["psi"] / 2) * (rh / rm) ** (nv - 1)
-        ca = s["phi"] * tm["U"]
-        c2h = math.hypot(ca, s["psi"] * tm["U"] * (rh / rm) ** nv)
-        M2h = s["M2_hub"] * c2h / math.hypot(ca, s["psi"] * tm["U"] * rm / max(rm - s["H2"] / 2, 1e-6))
+        M2h, R_hub = hub_rules(s, tm["U"], nv, E, b)
         for nm_, val, lim, up in (("M2", s["M2"], FL.M2T_MAX, True), ("Mw3", s["Mw3"], FL.MW3_MAX, True), ("R", s["reaction"], FL.R_MIN, False),
                                   ("M2h", M2h, ML.HUB_M2_MAX, True), ("Rh", R_hub, ML.R_HUB_MIN, False),
                                   ("Mw3t", s["Mw3_tip"], FL.MW3_MAX, True)):

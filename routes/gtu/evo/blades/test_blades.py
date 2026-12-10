@@ -189,6 +189,24 @@ def test_turbine_root_stress_analytic(BE):
     assert abs(bl["sig_c_MPa"] * 1e6 / s_simple - 1) < 0.15     # при почти постоянной площади — близко к формуле
 
 
+@pytest.mark.parametrize(("nv", "m_key", "r_key"), [(-1.0, "M2_hub", "reaction_hub"), (0.0, "M2", None)])
+def test_eval_turb_hub_rules_match_meanline(BE, nv, m_key, r_key):
+    """M₂ и реактивность у втулки eval_turb (hub_rules, с 10.12.2026 - как turb_v2.stage_design c19d2c7): свободный вихрь
+    (nv = -1) - числа ML.ax_turbine у втулки, постоянная cθ (nv = 0) - M₂ среднего радиуса. Вход - вход второй ступени 001
+    (числа теста c19d2c7 в test_turb_v2.py), две ступени"""
+    ML = BE.ML
+    E = ML._E()
+    T01, p01, b, m = 1112.6893, 329458.8284, 0.25237232, 25.186571
+    U, n, w, phi, zn, zt = 420.0, 15110.0, 269833.9947, 0.6433, 40, 60
+    for s in ML.ax_turbine(T01, p01, b, m, U, n, w, 2, phi, zn, zt)["stages"]:
+        M2h, Rh = BE.hub_rules(s, U, nv, E, b)
+        assert M2h == pytest.approx(s[m_key], rel=1e-10)
+        if r_key:
+            assert Rh == pytest.approx(s[r_key], rel=1e-10)
+        else:
+            assert Rh > s["reaction"] - s["psi"] / 2 and Rh < s["reaction"]     # cθ = const: у втулки реактивность ниже средней
+
+
 def test_baseline_reproduces_frame3(BE):
     """облик frame3 в генах семейства: ступень 1 допустима, КПД уровня 1 в пределах 1 п. от frame3_point (0,844)"""
     r = BE.evaluate("comp1", BE.baseline_genes("comp1"), use_ref=False)

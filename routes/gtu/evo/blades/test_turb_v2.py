@@ -5,6 +5,7 @@
 Выдуманные наборы (архивы на тестовой функции, части прогонов, хэши) помечены FIXTURE. Проверки ограничений из решения
 владельца (ресурс каждой лопатки и диска, σ при 120 %, разрушение диска, Mw3t) — подменой пределов: снятая проверка видна
 сразу (ревью 04.12: мутанты без таких тестов проходили все 14 тестов)."""
+import hashlib
 import json
 import math
 import os
@@ -707,6 +708,11 @@ def test_island_job_files_match_calibration(T2):
             continue                        # правки кода в рабочей копии: хэши на диске — не закоммиченные (список — в skip ниже)
         assert g.get("dirty") == [], f"{name}: собран по незакоммиченному коду или вне git (dirty {g.get('dirty')!r})"
         assert g.get("model_hash") == T2.model_hash() and g.get("code_hash") == E.code_hash(), f"{name}: собран по другому коду"
+        if name in ELITE_JOB_FILES:         # кандидаты (с 10.12.2026): тот же файл и отобраны текущей моделью (elites --reeval)
+            c = g.get("candidates") or {}
+            cp = os.path.join(HERE, ELITE_JOB_FILES[name][0])
+            assert c.get("sha256") == hashlib.sha256(open(cp, "rb").read()).hexdigest(), f"{name}: файл кандидатов изменён после сборки"
+            assert c.get("same_model") is True and c.get("model_hash") == T2.model_hash(), f"{name}: кандидаты отобраны другой моделью"
     if local or no_git:
         pytest.skip(f"рабочая копия с правками файлов кода — dirty и хэши кода не сверены (сверка — в чистой копии HEAD после коммита; gate эти тесты не запускает): {local}"
                     + (f"; нет коммита сборки в истории git (мелкий клон?): {no_git}" if no_git else ""))
@@ -735,6 +741,10 @@ def test_make_jobs_guard(T2, tmp_path, monkeypatch):
     for n, (cand, prof) in ELITE_JOB_FILES.items():
         assert all(" verdict --elites " in j["command"] and f"/{cand} " in j["command"] and f" --profile {prof} " in j["command"]
                    for j in fb[n]["jobs"]), n
+        cg = fb[n]["_guard"]["candidates"]          # файл кандидатов и модель его отбора (с 10.12.2026)
+        assert cg["file"] == cand and cg["sha256"] == hashlib.sha256(open(os.path.join(HERE, cand), "rb").read()).hexdigest()
+        assert cg["same_model"] in (True, None) and cg["model_hash_now"] == T2.model_hash()
+    assert "candidates" not in fb["jobs_evo_turb_v2.json"]["_guard"]
     assert all(" --ccx " in j["command"] and f"--ccx-mesh {MJ.CCX['mesh']}" in j["command"] and f"--ccx-ref-k {MJ.CCX['ref_k']}" in j["command"]
                for j in fb["jobs_evo_turb_v2.json"]["jobs"])
     assert MJ.CCX["mesh"] == "320 48" and MJ.CCX["ref_mesh"] == "640 96" and MJ.CCX["ref_k"] == 1 and MJ.ccx_minutes() > 0
@@ -1322,6 +1332,7 @@ def test_verdict_disk_min_curve_FIXTURE(T2, monkeypatch, tmp_path):
     monkeypatch.setattr(TC, "disk_case", lambda dk, rpm, tag, mesh: dict(name=tag, mesh=dict(nr=mesh[0], nz=mesh[1])))
     monkeypatch.setattr(TC.DK, "run_case", lambda case, workdir=None, keep=False: dict(
         creep=dict(local_min_h=life[0]), burst=dict(margin=burst[0]), quality=dict(passed=True)))
+    monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(node=0.5, node_at=None, ip=0.4, ip_at=None))   # FIXTURE: ниже предела
     dk = dict(inserted=True, r=np.array([0.0, 0.2]), p_rim_MPa=100.0, T_rim_C=700.0, life=1.0e5)
     st = dict(stage=1, cooled=False, T_metal_C=800.0, x_rot=0.0, p03=5.0e5, Dm=0.6)
     P = dict(n=12000.0, W_air=20.0, T3=700.0)
@@ -1451,6 +1462,78 @@ def test_make_jobs_elites_full_mirrors_turb2():
     assert "turb2full" in b["_comment"] and "--profile full" in b["_comment"] and "--k 16 --tries 48" in b["_comment"]
     with pytest.raises(SystemExit, match="различаться"):
         MJ.main(["--elites-file", "same-FIXTURE.json", "--elites-file-full", "same-FIXTURE.json", "--out-dir", "/nonexistent-FIXTURE"])
+
+
+def test_candidates_model_guard_FIXTURE(tmp_path, monkeypatch):
+    """модель отбора кандидатов (ревью 10.12.2026): verdict — отказ до расчёта, если selection.model_hash не текущая; без записи —
+    как прежде; сборщик задач — код 5 и ни одного файла, запись — в _guard.candidates (FIXTURE)"""
+    import evo_turb_v2 as E
+    import make_jobs_turb_v2 as MJ
+    import turb_v2_ccx as TC
+    assert TC.candidates_model(dict(elites=[])) is None
+    assert TC.candidates_model(dict(selection=dict(model_hash=TC.T2.model_hash()))) == TC.T2.model_hash()
+    with pytest.raises(ValueError, match="другой моделью"):
+        TC.candidates_model(dict(selection=dict(model_hash="0" * 64)))            # FIXTURE: чужая модель
+    p = tmp_path / "cand-FIXTURE.json"
+    _cand_FIXTURE(E, p, "turb2")
+    d = json.load(open(p, encoding="utf-8"))
+    d["selection"] = dict(model_hash="0" * 64, reeval=True)                     # FIXTURE
+    p.write_text(json.dumps(d), encoding="utf-8")
+    with pytest.raises(ValueError, match="другой моделью"):
+        TC.verdict_part(str(p), str(tmp_path / "v"), profile="simple")
+    assert not (tmp_path / "v").exists()
+    g = MJ.candidates_guard(str(p))
+    assert g["same_model"] is False and g["model_hash_now"] == TC.T2.model_hash()
+    with pytest.raises(SystemExit) as e:
+        MJ.main(["--out-dir", str(tmp_path / "o"), "--only-elites", "--elites-file", str(p)])
+    assert e.value.code == 5 and not (tmp_path / "o").exists()
+
+
+def test_reeval_archive_FIXTURE(monkeypatch):
+    """переоценка архива (elites --reeval): каждая ячейка — оценка заново путём островов; ставшая допустимой — в отчёте с прежней
+    причиной; ячейка по новому дескриптору; упавшая оценка — не в архив (FIXTURE: подмена оценщика, геномы и дескрипторы — из
+    архива слияния 6ddd простого профиля, мета придуманная)"""
+    import evo_turb_v2 as E
+    d = json.load(open(os.path.join(HERE, "aws", "merged_turb2_20261204T184604Z-6ddd.json"), encoding="utf-8"))
+    cells = d["archive"]["cells"][:3]
+    arch = E.make_archive("turb2", "aws")
+    for k, e in enumerate(cells):
+        arch.try_add(np.asarray(e["g"], float), float(e["f"]), np.asarray(e["d"], float), dict(cool="K", why=("M2h3" if k == 0 else None)))
+    by = {tuple(np.round(e["g"], 12)): e for e in cells}
+
+    def ev_FIXTURE(comp):
+        def ev(G):
+            out = []
+            for g in G:
+                e = by[tuple(np.round(g, 12))]
+                if e is cells[2]:
+                    out.append(dict(f=-np.inf, d=None, feasible=False, meta=None, ok=False))      # упала
+                else:
+                    out.append(dict(f=float(e["f"]) + 1.0, d=np.asarray(e["d"]), feasible=True, meta=dict(cool="K", why=None), ok=True))
+            return out
+        return ev
+    monkeypatch.setattr(E, "make_evaluator", ev_FIXTURE)
+    new, rep = E.reeval_archive("turb2", arch, "aws")
+    c0, c1 = (int(arch.index(np.asarray(e["d"], float))) for e in cells[:2])
+    assert rep["n"] == 3 and rep["errors"] == 1 and rep["became_feasible"] == [c0] and rep["why_before"] == {str(c0): "M2h3"}
+    assert rep["moved"] == [] and rep["filled_after"] == 2 and new.F[c1] == cells[1]["f"] + 1.0
+
+
+def test_candidates_reeval_6ddd_recorded():
+    """файлы кандидатов после переоценки архивов 6ddd текущей моделью (elites --k 16 --tries 48 --reeval, 10.12.2026): архив —
+    6ddd (sha256), стали допустимыми 545 (простой профиль) и 1008, 1020 (полный) — прежняя причина M2h3; в кандидаты они не входят
+    (ниже 48 первых по порядку класса). Предложение Codex 8 «в списки войдут 545, 1008, 1020» — не подтверждено"""
+    for f, regained in (("turb_v2_elites_merged.json", [545]), ("turb_v2_elites_full_merged.json", [1008, 1020])):
+        d = json.load(open(os.path.join(HERE, f), encoding="utf-8"))
+        sel = d.get("selection")
+        if not sel:
+            pytest.skip(f"{f}: файл кандидатов до переоценки (собирается вторым коммитом в чистой копии)")
+        m = os.path.join(HERE, "aws", sel["merged"])
+        assert sel["merged_sha256"] == hashlib.sha256(open(m, "rb").read()).hexdigest() and sel["reeval"] and sel["k"] == 16
+        rep = sel["reeval_report"]
+        assert rep["became_feasible"] == regained and set(rep["why_before"].values()) == {"M2h3"} and rep["became_infeasible"] == []
+        assert rep["errors"] == 0 and rep["moved"] == [] and rep["filled_after"] == rep["filled_before"]
+        assert not {e["cell"] for e in d["elites"]} & set(regained)
 
 
 def test_candidates_profile_guard(tmp_path):
@@ -1782,6 +1865,7 @@ def test_verdict_disk_members_and_governing_FIXTURE(T2, monkeypatch, tmp_path):
     monkeypatch.setattr(TC, "disk_case", lambda dk, rpm, tag, mesh: dict(name=tag, mesh=dict(nr=mesh[0], nz=mesh[1])))
     monkeypatch.setattr(TC.DK, "run_case", lambda case, workdir=None, keep=False: dict(
         creep=dict(local_min_h=life[tg_of(workdir)]), burst=dict(margin=burst[tg_of(workdir)]), quality=dict(passed=True)))
+    monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(node=0.5, node_at=None, ip=0.4, ip_at=None))   # FIXTURE: ниже предела
     dk = dict(inserted=True, r=np.array([0.0, 0.2]), p_rim_MPa=100.0, T_rim_C=700.0, life=1.0e5)
     st = dict(stage=1, cooled=True, T_metal_C=850.0, x_rot=0.02, p03=5.0e5, Dm=0.6)
     P = dict(n=12000.0, W_air=20.0, T3=700.0)
@@ -1792,6 +1876,115 @@ def test_verdict_disk_members_and_governing_FIXTURE(T2, monkeypatch, tmp_path):
     assert seen["central"]["phi_att"] == 0.35 and seen["rimhi"]["phi_att"] == 0.6 and seen["hx05"].get("h_mult") == 0.5
     assert v["life_governed_by"] == "rimhi" and v["life_curve_h"] == pytest.approx(3.0e5 / T2.life_factor())
     assert v["burst"] == pytest.approx(1.6) and v["T_rim_max_C"] == 640.0 and v["passed"] is True
+
+
+def test_yield_ys_matches_materials3d():
+    """σ0,2(T) вердикта диска (turb_v2_ccx.ys_MPa) — та же оценка, что у 3D L3 (fea_mass/materials3d.Material.ys): у in713c в
+    materials.json σ0,2 только при 20 °C, при нагреве — σ0,2(20)·σв(T)/σв(20); при 452 °C около 616 МПа (оценка, как в
+    meanline_evidence.md); за краем таблицы σв — крайнее значение"""
+    import turb_v2_ccx as TC
+    sys.path.insert(0, os.path.join(GTU, "fea_mass"))
+    import materials3d as M3
+    mat = TC.DK.load_material("in713c")
+    m3 = M3.Material("in713c")
+    for T in (20.0, 300.0, 452.0, 700.0, 870.0, 950.0):
+        assert float(TC.ys_MPa(mat, T)) == pytest.approx(m3.ys(T), rel=1e-12)
+    assert float(TC.ys_MPa(mat, 452.0)) == pytest.approx(616.0, abs=0.5)
+    assert np.allclose(TC.ys_MPa(mat, np.array([20.0, 452.0])), [689.0, TC.ys_MPa(mat, 452.0)])
+    two = dict(mat, ys_MPa=[[20, 800.0], [500, 600.0]])          # FIXTURE: таблица из двух точек — по таблице
+    assert float(TC.ys_MPa(two, 260.0)) == pytest.approx(700.0)
+    with pytest.raises(ValueError):
+        TC.ys_MPa(dict(key="FIXTURE"), 20.0)
+
+
+def _frd_dat_FIXTURE(tmp_path, mesh, S_node, T_node, s_ip):
+    """выдуманные итоги disk.py (FIXTURE): disk.frd в формате, который читает disk.parse_frd (блоки STRESS и NDTEMP, поля по 12
+    знаков), и disk.dat — напряжения в точках интегрирования средней плоскости (номера 10–18, как disk.postprocess)"""
+    L = []
+    for name, vals in (("STRESS", S_node), ("NDTEMP", {n: [t] for n, t in T_node.items()})):
+        L.append(f" -4  {name:<8s}    6    1")
+        for n in sorted(vals):
+            L.append(f" -1{n:10d}" + "".join(f"{v:12.5E}" for v in vals[n]))
+        L.append(" -3")
+    (tmp_path / "disk.frd").write_text("\n".join(L) + "\n", encoding="utf-8")
+    D = ["", " stresses (elem, integ.pnt.,sxx,syy,szz,sxy,sxz,syz) for set EALL and time  0.1000000E+01", ""]
+    for eid, _, _ in mesh["elems"]:
+        for m in range(9):
+            D.append(f"{eid:10d}{10 + m:5d}" + "".join(f" {v:13.6E}" for v in s_ip(eid, m)))
+    D.append("")
+    (tmp_path / "disk.dat").write_text("\n".join(D) + "\n", encoding="utf-8")
+
+
+def test_yield_scan_frd_dat_FIXTURE(T2, tmp_path):
+    """текучесть диска по итогам disk.py (turb_v2_ccx.yield_scan; предложение 7 ревью Codex): наибольшее σ_Мизес/σ0,2(T) по узлам
+    (T — NDTEMP) и, колонкой, по точкам интегрирования (T — по функциям формы). FIXTURE: всё сечение 100 МПа при 20 °C, один узел
+    обода — σr = σθ = 700 МПа при 452 °C (отношение 700 / σ0,2(452) ≈ 1,14 — решает он); точка 14 (центр) элемента 1 — 500 МПа
+    при 20 °C (500 / 689). Расчёта CalculiX нет"""
+    import turb_v2_ccx as TC
+    dk = dict(r=np.linspace(0.0, 0.2, 61), h_eff=np.linspace(0.06, 0.03, 61), T=np.full(61, 20.0), p_rim_MPa=50.0)
+    case = TC.disk_case(dk, 10000.0, "FIXTURE", (4, 2))
+    mesh = TC.DK.build_mesh(TC.DK.Profile(case["profile"], case["profile_interp"]), 4, 2)
+    hot = mesh["nid"](2 * mesh["NR"], mesh["nz"])                   # обод, средняя плоскость: не в элементе 1
+    S = {n: [1e8, 0.0, 1e8, 0.0, 0.0, 0.0] for n in mesh["nodes"]}
+    S[hot] = [7e8, 0.0, 7e8, 0.0, 0.0, 0.0]
+    Tn = {n: (452.0 if n == hot else 20.0) for n in mesh["nodes"]}
+    _frd_dat_FIXTURE(tmp_path, mesh, S, Tn, lambda eid, m: (5e8 if (eid, m) == (1, 4) else 1e8, 0.0, 1e8 if (eid, m) != (1, 4) else 5e8,
+                                                           0.0, 0.0, 0.0))
+    mat = TC.DK.load_material("in713c")
+    y = TC.yield_scan(case, str(tmp_path))
+    assert y["node"] == pytest.approx(700.0 / float(TC.ys_MPa(mat, 452.0)), rel=1e-5) and y["node"] > TC.YIELD_RATIO_MAX
+    assert y["node_at"]["T_C"] == pytest.approx(452.0) and y["node_at"]["r_mm"] == pytest.approx(200.0)
+    assert y["node_at"]["vm_MPa"] == pytest.approx(700.0, rel=1e-5) and y["n_nodes"] == len(mesh["nodes"])
+    assert y["ip"] == pytest.approx(500.0 / 689.0, rel=1e-5) and y["ip_at"]["T_C"] == pytest.approx(20.0)
+    assert "оценка" in y["basis"]
+    (tmp_path / "disk.dat").unlink()                                 # нет .dat — точки интегрирования не считаются, узлы — да
+    y2 = TC.yield_scan(case, str(tmp_path))
+    assert y2["ip"] is None and y2["node"] == pytest.approx(y["node"])
+
+
+def test_verdict_disk_yield_FIXTURE(T2, monkeypatch, tmp_path):
+    """вердикт диска с текучестью (предложение 7 ревью Codex, 10.12): σ_Мизес/σ0,2(T) по узлам ≤ YIELD_RATIO_MAX (1,0 — как 3D L3)
+    по всем трём полям огибающей; решает наибольшее (поле hx05 — 1,2: отказ «текучесть», и по типовой кривой тоже); ресурс и
+    разрушение в порядке. Предел подменён на 1,3 — проходит (мутация «проверки нет» роняет тест); текучесть не оценена (сбой
+    yield_scan) — без вердикта (None). Тепловой расчёт, ccx и разбор .frd подменены (FIXTURE)"""
+    import types
+    import turb_v2_ccx as TC
+    yr = {"central": 0.6, "rimhi": 0.9, "hx05": 1.2}
+
+    def tg_of(path):
+        return [t for t in TC.ENV_TAGS if f"{os.sep}{t}{os.sep}" in path + os.sep][0]
+
+    fake = types.SimpleNamespace(envelope_members=lambda bc: {"rimhi": {}, "hx05": {}},
+                                 solve=lambda case, bc, workdir=None, keep=False: dict(
+                                     quality=dict(passed=True), flags=[], summary=dict(T_rim_mid_C=600.0, T_hub_mid_C=450.0, T_max_C=610.0)),
+                                 apply_field=lambda case, th, label: case)
+    monkeypatch.setattr(TC, "_dt", lambda: fake)
+    monkeypatch.setattr(TC, "WORK", str(tmp_path))
+    monkeypatch.setattr(TC, "disk_case", lambda dk, rpm, tag, mesh: dict(name=tag, mesh=dict(nr=mesh[0], nz=mesh[1])))
+    monkeypatch.setattr(TC.DK, "run_case", lambda case, workdir=None, keep=False: dict(
+        creep=dict(local_min_h=1.0e6), burst=dict(margin=1.6), quality=dict(passed=True)))
+    monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(node=yr[tg_of(wd)], node_at=dict(r_mm=0.0, T_C=452.0), ip=0.8, ip_at=None))
+    dk = dict(inserted=True, r=np.array([0.0, 0.2]), p_rim_MPa=100.0, T_rim_C=700.0, life=1.0e5)
+    st = dict(stage=2, cooled=True, T_metal_C=850.0, x_rot=0.02, p03=5.0e5, Dm=0.6)
+    P = dict(n=12000.0, W_air=20.0, T3=700.0)
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert TC.YIELD_RATIO_MAX == 1.0
+    assert v["passed"] is False and v["passed_typical"] is False and v["why"] == "текучесть"
+    assert v["yield_ratio"] == pytest.approx(1.2) and v["yield_governed_by"] == "hx05" and v["yield_ratio_ip"] == pytest.approx(0.8)
+    assert v["members"]["central"]["yield_ratio"] == pytest.approx(0.6) and v["life_curve_h"] == pytest.approx(1.0e6 / T2.life_factor())
+    rec = TC._verdict_record("FIXTURE", "full", dict(feasible=True, f=90.0, meta=dict(cool="K", nst=3)), [v], (320, 48), (80, 12))
+    assert rec["passed"] is False and rec["ccx_yield_ratio_max"] == pytest.approx(1.2) and rec["why"] == "диск 2: текучесть"
+    monkeypatch.setattr(TC, "YIELD_RATIO_MAX", 1.3)
+    assert TC.verdict_disk("FIXTURE", dk, st, P)["passed"] is True
+    monkeypatch.setattr(TC, "YIELD_RATIO_MAX", 1.0)
+    yr["hx05"] = 1.0
+    assert TC.verdict_disk("FIXTURE", dk, st, P)["passed"] is True        # ровно предел — проходит (≤, как post3d)
+
+    def boom(case, wd):
+        raise RuntimeError("FIXTURE: нет disk.frd")
+    monkeypatch.setattr(TC, "yield_scan", boom)
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert v["passed"] is None and "FIXTURE" in v["members"]["central"]["error"]
 
 
 def test_ccx_select_main_mesh_gate_and_crash(T2):

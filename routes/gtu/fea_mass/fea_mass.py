@@ -19,7 +19,9 @@
 считается в каждом заново); итог - тот же набор частот, настенное время детали ~ в K раз меньше. Для части с малым числом
 деталей на многоядерной машине (режим L3: вариант на машину). K - не параметр счёта (в opts не входит): части с разным K
 сливаются. По умолчанию 1 - вход частот прежний, один на деталь. --conv-nd-max N: у сетки сходимости частоты только ND 0..N
-(сверка первых трёх частот - по общим ND; на fine самые дорогие - комплексные ND), в opts.
+(сверка первых трёх частот - по общим ND; на fine самые дорогие - комплексные ND), в opts. Сверка частот двух сеток - при
+доле частоты вращения 1,0 на обеих (CONV_FREQ_FRAC; с 10.12.2026, прежде - 1,2 основной против 1,0 fine), таблица fine - в conv.
+run --reuse <итоги слияния>: детали с тем же входом, кодом (code_sha) и opts из прежних прогонов не считаются (кэш, reuse_index).
 Слияние частей, посчитанных другим кодом (code_sha частей не равен текущему code_sha()): вердикты деталей и вариантов и сводка -
 заново текущим кодом по сохранённым числам ccx (reverdict), в итоге слияния, вердиктах и сводке - code_sha_results, code_sha_now,
 reverdict и смены вердиктов changed; части текущим кодом - итог как прежде. Части, перепись и замер пишут ещё mesh_code_sha -
@@ -384,21 +386,40 @@ def _conv(base, fine):
         a, b = g(base, path), g(fine, path)
         if isinstance(a, (int, float)) and isinstance(b, (int, float)) and a:
             out[name] = b / a - 1
-    fa = ((base.get("campbell") or {}).get("table") or [{}])
-    fb = ((fine.get("campbell") or {}).get("table") or [{}])
-    if fa and fb and fa[-1].get("nd") and fb[-1].get("nd"):
+    # частоты - при одной и той же частоте вращения CONV_FREQ_FRAC на обеих сетках: у сетки fine таблица только из этой доли
+    # (_part_job, freq_fracs=[1.0]), у основной - строка той же доли. До 10.12.2026 бралась последняя строка основной таблицы
+    # (доля 1,2 при freq_fracs по умолчанию): к отличию сеток примешивалось ужесточение от скорости
+    fa, fb = _campbell_row(base, CONV_FREQ_FRAC), _campbell_row(fine, CONV_FREQ_FRAC)
+    if fa and fb:
         devs = []
-        for nd, v in fa[-1]["nd"].items():
-            w = fb[-1]["nd"].get(nd) or []
-            for x, y in zip(v[:3], w[:3]):
-                devs.append(y / x - 1)
+        for nd, v in fa["nd"].items():
+            w = fb["nd"].get(nd) or []
+            for k, (x, y) in enumerate(zip(v[:3], w[:3])):
+                if x:
+                    devs.append((abs(y / x - 1), y / x - 1, nd, k + 1))
         if devs:
-            out["freq_first3_max_abs"] = max(abs(d) for d in devs)
-    # сетка fine: узлы и время (вход сметы make_jobs_fea_mass.py; ccx_*, t_* при слиянии в сверку повтора не входят)
+            top = max(devs)
+            out["freq_first3_max_abs"] = top[0]
+            out["freq_first3_at"] = dict(nd=top[2], mode=top[3], rel=top[1])
+            out["freq_rpm_frac"] = CONV_FREQ_FRAC
+    # сетка fine: узлы и время (вход сметы make_jobs_fea_mass.py; ccx_*, t_* при слиянии в сверку повтора не входят) и её таблица
+    # частот (строка CONV_FREQ_FRAC) - для сверки и пересчёта метрики без повтора ccx
     m = fine.get("mesh") or {}
     out["fine"] = dict(n_nodes=m.get("n_nodes"), t_geometry_s=m.get("t_geometry_s"), t_mesh_s=m.get("t_mesh_s"),
-                       t_total_s=fine.get("t_total_s"), ccx_static=fine.get("ccx_static"), ccx_freq=fine.get("ccx_freq"))
+                       t_total_s=fine.get("t_total_s"), ccx_static=fine.get("ccx_static"), ccx_freq=fine.get("ccx_freq"),
+                       campbell_table=[fb] if fb else None)
     return out
+
+
+CONV_FREQ_FRAC = 1.0           # доля частоты вращения сверки частот двух сеток (сетка fine считается только при ней)
+
+
+def _campbell_row(r, frac):
+    """строка таблицы Кэмпбелла итога детали при доле частоты вращения frac (нет строки или таблицы - None)"""
+    for t in ((r or {}).get("campbell") or {}).get("table") or []:
+        if t.get("nd") and isinstance(t.get("rpm_frac"), (int, float)) and abs(t["rpm_frac"] - frac) < 1e-9:
+            return t
+    return None
 
 
 # =========================================================================== вариант
@@ -739,7 +760,123 @@ def part_name(kv, n, k, S, tag=""):
     return f"{PART_PREFIX}{tag}_{kv}_n{n}_s{k:03d}of{S:03d}.json.gz"
 
 
-def run_shards(cases_path, shards, shard_list, out, opts, workers, tag="", freq_split=1, conv_freq_split=1):
+# =========================================================================== кэш: детали с теми же входами
+# Деталь, посчитанная прежним прогоном с тем же входом, тем же кодом и теми же параметрами счёта, не считается заново: итог
+# берётся из итога слияния того прогона (fea3d_results*.json.gz). Вход - деталь case_parts целиком (геометрия, частота вращения,
+# материалы, поле температур, источники возбуждения), режим (main, conv), opts без REUSE_OPTS_SKIP и code_sha() (весь код папки:
+# сетка, вход ccx, разбор итогов, сверка сеток _conv). Пример - L3 v3.4 choke (ef60): 20 из 48 деталей - те же входы, что в
+# v3.3 (bfd5), при том же code_sha (test_fea_mass_l3.py). Отбор - в make_jobs_fea_mass.py (--reuse-from: пины архивов,
+# команда run --reuse, смета без этих деталей). run_variants и case_parts не меняются (их текст - в отпечатке mesh_code_sha)
+REUSE_OPTS_SKIP = ("timeout_s", "conv_every")    # срок вызова ccx и шаг сходимости чисел детали не меняют
+
+
+def part_input_fp(part, mode, opts, code):
+    """отпечаток входа детали для кэша: деталь, режим, параметры счёта (без REUSE_OPTS_SKIP), код; sha256[:16]"""
+    o = {k: v for k, v in (opts or {}).items() if k not in REUSE_OPTS_SKIP and v is not None}     # None = параметра нет
+    s = json.dumps(dict(part=part, mode=mode, opts=o, code=code), sort_keys=True, ensure_ascii=False, default=repr)
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()[:16]
+
+
+def _reuse_cases_path(path, d):
+    """файл случаев итога слияния: рядом с этим скриптом или рядом с итогом, sha256 - как в итоге (иначе None)"""
+    for cand in (os.path.join(HERE, d.get("cases") or ""), os.path.join(os.path.dirname(os.path.abspath(path)), d.get("cases") or "")):
+        if d.get("cases") and os.path.isfile(cand) and _sha(cand) == d.get("cases_sha256"):
+            return cand
+    return None
+
+
+def reuse_index(paths):
+    """готовые детали итогов слияния paths: {отпечаток: dict(result, src)}; деталь - только со статусом ok, сходимость (conv) -
+    только если у варианта она есть. Код записи - code_sha итога (код чисел ccx; при слиянии с вердиктами заново - тоже он).
+    Возврат: (индекс, источники: файл, sha256, code_sha, файл случаев, деталей)"""
+    idx, src = {}, []
+    for path in paths:
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            d = json.load(fh)
+        cp = _reuse_cases_path(path, d)
+        rec = dict(file=os.path.relpath(os.path.abspath(path), os.path.dirname(os.path.dirname(GTU))), sha256=_sha(path),
+                   code_sha=d.get("code_sha"), cases=d.get("cases"), cases_sha256=d.get("cases_sha256"), parts=0, conv=0)
+        if cp is None:
+            src.append(dict(rec, skipped="нет файла случаев итога с тем же sha256"))
+            continue
+        _, cases = load_cases(cp)
+        byj = {v["j"]: v for v in d.get("variants") or []}
+        for c in cases:
+            v = byj.get(c["j"])
+            if not v:
+                continue
+            got = {p["id"]: p for p in v.get("parts") or []}
+            for p in case_parts(c)[0]:
+                r = got.get(p["id"])
+                if not r or r.get("status") != "ok":
+                    continue
+                tag = dict(file=rec["file"], sha256=rec["sha256"], j=c["j"], id=p["id"], code_sha=rec["code_sha"])
+                fp = part_input_fp(p, "main", d.get("opts"), rec["code_sha"])
+                if fp not in idx:
+                    idx[fp] = dict(result=r, src=tag)
+                    rec["parts"] += 1
+                cv = (v.get("conv") or {}).get(p["id"])
+                fc = part_input_fp(p, "conv", d.get("opts"), rec["code_sha"])
+                if cv and fc not in idx:
+                    idx[fc] = dict(result=cv, src=tag)
+                    rec["conv"] += 1
+        src.append(rec)
+    return idx, src
+
+
+def reuse_plan(cases, opts, idx, code=None, conv_every=None):
+    """детали cases (порядок - как у run_variants: сходимость у r % conv_every == 0), готовые в индексе: деталь берётся, только
+    если готовы все её режимы этого прогона. code - по умолчанию code_sha(). Возврат: {(j, id): dict(main, conv)}"""
+    code = code_sha() if code is None else code
+    ce = (opts.get("conv_every") or 0) if conv_every is None else conv_every
+    hits = {}
+    for r, c in enumerate(cases):
+        need_conv = bool(ce and r % ce == 0)
+        for p in case_parts(c)[0]:
+            m = idx.get(part_input_fp(p, "main", opts, code))
+            cv = idx.get(part_input_fp(p, "conv", opts, code)) if need_conv else None
+            if m and (cv or not need_conv):
+                hits[(c["j"], p["id"])] = dict(main=m, conv=cv)
+    return hits
+
+
+def _run_with_reuse(cases, root, opts, workers, conv_every, freq_split, conv_freq_split, hits):
+    """run_variants без готовых деталей hits: на время вызова case_parts отдаёт детали без них (run_variants вызывает case_parts в
+    главном процессе до пула; сам run_variants не меняется - его текст в отпечатке mesh_code_sha). Затем готовые детали - на свои
+    места с полем reused (источник), сходимость - из кэша, вариант сводится заново summarize_variant. Возврат как у run_variants"""
+    g = globals()
+    orig, full = g["case_parts"], {}
+
+    def without(c):
+        parts, pending = orig(c)
+        full[c["j"]] = (parts, pending)
+        return [p for p in parts if (c["j"], p["id"]) not in hits], pending
+    g["case_parts"] = without
+    try:
+        res, wall = run_variants(cases, root, opts, workers, conv_every, freq_split, conv_freq_split)
+    finally:
+        g["case_parts"] = orig
+    out = []
+    for c, r in zip(cases, res):
+        parts, pending = full[c["j"]]
+        got = {p["id"]: p for p in r["parts"]}
+        conv0 = r.get("conv") or {}
+        pr, conv = [], {}
+        for p in parts:
+            h = hits.get((c["j"], p["id"]))
+            pr.append(dict(h["main"]["result"], reused=h["main"]["src"]) if h else got[p["id"]])
+            if h and h.get("conv"):
+                conv[p["id"]] = dict(h["conv"]["result"], reused=h["conv"]["src"])
+            elif p["id"] in conv0:
+                conv[p["id"]] = conv0[p["id"]]
+        has_conv = r.get("conv") is not None or any(h.get("conv") for k, h in hits.items() if k[0] == c["j"])
+        out.append(summarize_variant(c, pr, pending, conv if has_conv else None, r.get("t_s")))
+    return out, wall
+
+
+def run_shards(cases_path, shards, shard_list, out, opts, workers, tag="", freq_split=1, conv_freq_split=1, reuse=None):
+    """части shard_list; reuse - итоги слияния прежних прогонов (кэш деталей с теми же входами, reuse_index): готовые детали не
+    считаются, в части - поле reuse (источники и детали)"""
     doc, cases = load_cases(cases_path)
     kv = doc["source"].get("kv") or (cases[0]["kv"] if cases else "KV")
     os.makedirs(out, exist_ok=True)
@@ -748,15 +885,25 @@ def run_shards(cases_path, shards, shard_list, out, opts, workers, tag="", freq_
     try:
         mine = [(k, [c for r, c in enumerate(cases) if r % shards == k]) for k in shard_list]
         flat = [c for _, cs in mine for c in cs]
-        res, wall = run_variants(flat, root, opts, workers, opts.get("conv_every") or 0, freq_split, conv_freq_split)
+        hits, rsrc = {}, None
+        if reuse:
+            idx, rsrc = reuse_index(reuse)
+            hits = reuse_plan(flat, opts, idx)
+        if hits:
+            res, wall = _run_with_reuse(flat, root, opts, workers, opts.get("conv_every") or 0, freq_split, conv_freq_split, hits)
+        else:
+            res, wall = run_variants(flat, root, opts, workers, opts.get("conv_every") or 0, freq_split, conv_freq_split)
         by_j = {r["j"]: r for r in res}
         for k, cs in mine:
             rows = [by_j[c["j"]] for c in cs]
+            mj = {c["j"] for c in cs}
             meta = dict(level=LEVEL_TAG, kv=kv, n=len(cases), shards=shards, shard=k, cases_sha256=_sha(cases_path),
                         cases_file=os.path.basename(cases_path), code_sha=code_sha(), mesh_code_sha=mesh_code_sha(), opts=opts,
                         ccx=C.ccx_version(),
                         j=[c["j"] for c in cs], workers=workers, wall_s=wall, host_nproc=os.cpu_count(),
-                        **({"freq_split": freq_split, "conv_freq_split": conv_freq_split} if freq_split > 1 or conv_freq_split > 1 else {}))
+                        **({"freq_split": freq_split, "conv_freq_split": conv_freq_split} if freq_split > 1 or conv_freq_split > 1 else {}),
+                        **({"reuse": dict(sources=[{x: s[x] for x in ("file", "sha256")} for s in rsrc],
+                                          parts=[f"j{j}:{pid}" for (j, pid) in sorted(hits) if j in mj])} if reuse else {}))
             p = os.path.join(out, part_name(kv, len(cases), k, shards, tag))
             with gzip.open(p, "wt", encoding="utf-8") as fh:
                 json.dump(dict(meta, results=rows), fh, ensure_ascii=False)
@@ -798,6 +945,8 @@ def merge(cases_path, dirs, tag=""):
             checks["unreadable"].append(dict(file=os.path.basename(p), error=type(e).__name__))
             continue
         meta = {k: d.get(k) for k in ("level", "n", "shards", "cases_sha256", "code_sha", "opts", "mesh_code_sha")}
+        if d.get("reuse"):                  # кэш деталей (run --reuse): у всех частей прогона - те же источники
+            meta["reuse_sources"] = d["reuse"].get("sources")
         if ref is None:
             ref = meta
         bad = {k: [meta[k], ref[k]] for k in meta if meta[k] != ref[k]}
@@ -846,17 +995,25 @@ def summary(rows):
     for r in rows:
         a = by_arch.setdefault(r.get("arch") or "?", Counter())
         a[r["verdict"]] += 1
-    parts_t = [p.get("t_total_s") or 0 for r in rows for p in r["parts"]]
-    cpu = [p.get("cpu_ccx_s") or 0 for r in rows for p in r["parts"]]
+    own = [p for r in rows for p in r["parts"] if not p.get("reused")]     # готовые из кэша (reused) этим прогоном не считались
+    parts_t = [p.get("t_total_s") or 0 for p in own]
+    cpu = [p.get("cpu_ccx_s") or 0 for p in own]
+    n_reused = sum(1 for r in rows for p in r["parts"] if p.get("reused"))
     conv = [v for r in rows if r.get("conv") for v in r["conv"].values()]
     conv_s = {}
     for key in ("burst_margin", "hoop_mean", "vm_hub_avg", "vm_blade_avg", "vm_blade_node", "freq_first3_max_abs"):
-        vals = [abs(c[key]) for c in conv if key in c]
+        # частоты - только сверка при одной доле частоты вращения (freq_rpm_frac); прежние записи сравнивали 120 % и 100 %
+        vals = [abs(c[key]) for c in conv if key in c and (key != "freq_first3_max_abs" or "freq_rpm_frac" in c)]
         if vals:
             conv_s[key] = dict(n=len(vals), p50=float(np.median(vals)), max=float(max(vals)))
+    old = [abs(c["freq_first3_max_abs"]) for c in conv if "freq_first3_max_abs" in c and "freq_rpm_frac" not in c]
+    if old:
+        conv_s["freq_first3_max_abs_legacy"] = dict(n=len(old), p50=float(np.median(old)), max=float(max(old)),
+                                                    note="прежнее правило: последняя строка основной сетки (120 %) против 100 % сетки fine")
     return dict(n=len(rows), verdicts=dict(vc), hard_reasons=dict(reasons.most_common(30)), by_arch={a: dict(v) for a, v in by_arch.items()},
                 part_time_s=dict(n=len(parts_t), mean=float(np.mean(parts_t)) if parts_t else None, max=float(max(parts_t)) if parts_t else None),
-                ccx_cpu_s=dict(mean=float(np.mean(cpu)) if cpu else None, total=float(sum(cpu))), mesh_convergence=conv_s)
+                ccx_cpu_s=dict(mean=float(np.mean(cpu)) if cpu else None, total=float(sum(cpu))), mesh_convergence=conv_s,
+                **({"reused_parts": n_reused} if n_reused else {}))
 
 
 def _verdict_blocks(rows):
@@ -909,6 +1066,7 @@ def write_merge(cases_path, dirs, out_dir, sfx="", tag=""):
                                                             python=sys.version.split()[0], numpy=np.__version__),
                 cases=os.path.basename(cases_path), cases_sha256=_sha(cases_path), source=doc.get("source"), code_sha=ref["code_sha"],
                 **({"mesh_code_sha": ref["mesh_code_sha"]} if ref.get("mesh_code_sha") else {}), **rv,
+                **({"reuse_sources": ref["reuse_sources"]} if ref.get("reuse_sources") else {}),
                 opts=ref["opts"], merge_checks=checks, criteria=Q.CRIT, criteria_basis=Q.CRIT_BASIS, geometry_assumptions=G.A,
                 parts_rules=dict(low_eo=P.LOW_EO, op_range=P.OP_RANGE, op_basis=P.OP_BASIS, diffuser_z=P.DIFF_Z_RANGE),
                 summary=s, variants=rows,
@@ -1110,6 +1268,8 @@ def main(argv=None):
     b.add_argument("--conv-freq-split", type=int, default=1, help="то же для сетки сходимости (память ccx на fine больше)")
     b.add_argument("--conv-nd-max", type=int, default=None, help="сетка сходимости: частоты только ND 0..N (по умолчанию все)")
     b.add_argument("--tag", default="")
+    b.add_argument("--reuse", nargs="+", default=None,
+                   help="итоги слияния прежних прогонов (fea3d_results*.json.gz): детали с тем же входом, кодом и opts не считаются")
     b.add_argument("--out", default=os.environ.get("GTU_OUT", "."))
     c = sub.add_parser("merge")
     c.add_argument("--cases", required=True)
@@ -1159,7 +1319,7 @@ def main(argv=None):
         if x.freq_fracs:
             opts["freq_fracs"] = ([] if x.freq_fracs.strip().lower() == "none" else [float(s) for s in x.freq_fracs.split(",")])
         for p in run_shards(x.cases, x.shards, shard_list, x.out, opts, x.workers, x.tag, max(1, x.freq_split),
-                            max(1, x.conv_freq_split)):
+                            max(1, x.conv_freq_split), x.reuse):
             print(p)
     elif x.cmd == "merge":
         try:

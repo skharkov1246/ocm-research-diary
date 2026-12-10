@@ -720,6 +720,30 @@ taper_L у K/4 и K2/4 — 0,25–0,28, у нижней границы 0,25 (г�
 | без продувки обода (горячее поле диска) | допустимы 0 из 13 (ресурс диска 1) |
 | минимальная кривая длительной прочности (÷2,0068) | допустимы 0 из 13 |
 
+## Ревью 10.12.2026: текучесть дисков, переоценка архивов 6ddd, втулка v1 (предложения Codex 7 и 8)
+
+- Вердикт диска (`turb_v2_ccx.verdict_disk`) требует σ_Мизес/σ0,2(T) ≤ 1,0 (`YIELD_RATIO_MAX`, предел как у 3D L3) в каждом
+  из трёх полей огибающей. Решает наибольшее узловое отношение по сечению (`yield_scan` по `disk.frd`: STRESS и NDTEMP), отношение
+  в точках интегрирования (`disk.dat`) пишется колонкой. σ0,2(T) — оценка: σ0,2(20 °C)·σв(T)/σв(20 °C), как
+  `fea_mass/materials3d.Material.ys`. Новые поля диска: `yield_ratio`, `yield_at`, `yield_ratio_ip`, `yield_governed_by`;
+  у записи вердикта — `ccx_yield_ratio_max`, причина отказа «текучесть». Сбой оценки текучести даёт вердикт None, как сбой
+  расчёта. `disk.py` не менялся.
+- Пересмотр трёх возвращённых турбин по сохранённым итогам (без CalculiX) — `../../market/meanline_evidence.md`, последний
+  раздел: на 320×48 проходили 2 из 3, теперь 0 из 3; на 640×96 было 2 из 2, стало 0 из 2. У 1008 на 640×96 у оси диска 2
+  отношение 1,90 (оценка σ0,2). Повтор на 640×96 — задача `../../market/jobs_meanline_ccx_640_yield.json` (не запускалась).
+- `evo_turb_v2.py elites --reeval [--workers N]`: ячейки архива слияния заново оцениваются текущей моделью (`reeval_archive`,
+  путь островов), отбор кандидатов идёт по ним. В файле кандидатов есть блок `selection`: архив и его sha256, k, tries, model_hash
+  отбора и отчёт переоценки. По архивам 6ddd допустимыми стали 545 (simple), 1008 и 1020 (full), прежняя причина у всех `M2h3`.
+  Списки кандидатов (по 104) совпали с прежними ячейка в ячейку, вернувшиеся ячейки стоят в порядке класса ниже 48-го места.
+- Сторож модели отбора. `turb_v2_ccx.py verdict` отказывает до расчёта, если `selection.model_hash` файла кандидатов не равен
+  текущей модели. `make_jobs_turb_v2.py` в этом случае не пишет ни одного файла (код 5), в `_guard.candidates` пишет sha256 файла
+  кандидатов и модель отбора. `test_island_job_files_match_calibration` сверяет оба поля. Прежде `select_hash`, `model_hash` и
+  `code_hash` задач не видели, какой моделью отобраны кандидаты.
+- `blade_eval.eval_turb` (v1): число Маха и реактивность у втулки считаются по местной скорости, статической температуре и
+  составу (`hub_rules`), как `turb_v2.stage_design` после c19d2c7. Прежде M₂ среднего радиуса масштабировалась отношением скоростей.
+  `blade_eval.py` входит в `turb_v2.DEP_FILES`, поэтому `model_hash` сменился (c99c39a7… → b1ba2d46…). Файлы задач вердикта
+  элит пересобраны, острова 6ddd (`jobs_evo_turb_v2.json`, запись запуска) не трогались.
+
 ## Диски, CalculiX
 
 - **Калибровка AWS 04.12** (1200 профилей, `table --write`) заменила локальную — разбор выше. Ниже — локальная
@@ -1075,6 +1099,11 @@ python3 evo_turb_v2.py merge-parts --comp turb2 --n-islands 1536 --in runs/<пр
 python3 evo_turb_v2.py elites --comp turb2 --merged merged_turb2.json --k 16 --tries 48 --out turb_v2_elites_merged.json
 python3 turb_v2_ccx.py verdict-merge --in runs/<вердикт элит> --n-parts 10 --elites turb_v2_elites_merged.json --k 16 --profile simple \
     --out-elites turb_v2_elites_verdict.json                       # без --out-elites — только отчёт, элиты остаются без вердикта
+# переоценка архивов слияния текущей моделью (10.12.2026; файл кандидатов с блоком selection, сторож модели отбора)
+python3 evo_turb_v2.py elites --comp turb2 --merged aws/merged_turb2_20261204T184604Z-6ddd.json --k 16 --tries 48 --reeval --workers 4 \
+    --out turb_v2_elites_merged.json
+python3 evo_turb_v2.py elites --comp turb2full --merged aws/merged_turb2full_20261204T184604Z-6ddd.json --k 16 --tries 48 --reeval \
+    --workers 4 --out turb_v2_elites_full_merged.json
 # полный профиль (решение 04.12 вечера): те же шаги, свой файл кандидатов и задач jobs_turb_v2_ccx_elites_full.json
 python3 evo_turb_v2.py merge-parts --comp turb2full --n-islands 1536 --in runs/<прогон> --out merged_turb2full.json
 python3 evo_turb_v2.py elites --comp turb2full --merged merged_turb2full.json --k 16 --tries 48 --out turb_v2_elites_full_merged.json

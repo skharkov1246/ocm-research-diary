@@ -178,6 +178,23 @@ def guard(seeds_ok):
                 note="хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)")
 
 
+def candidates_guard(path):
+    """файл кандидатов вердикта элит (evo_turb_v2.py elites): sha256 и модель, которой отобраны кандидаты (selection.model_hash —
+    пишет elites --reeval), против текущей model_hash (ревью 10.12.2026, предложение Codex 8: кандидаты 6ddd отобраны моделью до
+    c19d2c7, а хэши задач — select_hash, model_hash, code_hash — этого не видели). same_model None — файл без записи модели"""
+    T2, _ = _mods()
+    if not os.path.exists(path):
+        return dict(file=os.path.basename(path), sha256=None, same_model=None, basis="файла нет")
+    d = json.load(open(path, encoding="utf-8"))
+    sel = d.get("selection") or {}
+    mh, now = sel.get("model_hash"), T2.model_hash()
+    return dict(file=os.path.basename(path), sha256=hashlib.sha256(open(path, "rb").read()).hexdigest(), merged=sel.get("merged"),
+                merged_sha256=sel.get("merged_sha256"), reeval=sel.get("reeval"), model_hash=mh, model_hash_now=now,
+                same_model=(mh == now) if mh else None,
+                basis=("selection.model_hash файла кандидатов против текущей модели" if mh else
+                       "в файле кандидатов нет записи модели (до 10.12.2026): отобраны моделью слияния — пересобрать elites --reeval"))
+
+
 def ccx_minutes():
     """срок вердикта CalculiX элит части, мин — оценка сверху: на компонент кругов не больше ceil(tries / batch) + ref_tries
     (класс, пока не набрал k и не исчерпан, в каждом круге просит основную пачку или эталон; круги классов общие), круг — до
@@ -338,9 +355,19 @@ def main(argv=None):
                                                             f"code_hash {str(r.get('code_hash'))[:12]}…)" for n, r in busy.items())
               + " — --only-elites (только вердикт элит) или --replace-launched (после слияния частей прогона)")
         raise SystemExit(4)
+    cand = {ELITE_JOBS[c][0]: candidates_guard(os.path.join(HERE, f)) for c, f in (("turb2", a.elites_file), ("turb2full", a.elites_file_full))}
+    bad = {n: c for n, c in cand.items() if c["same_model"] is False}
+    if bad:
+        print("ни один файл задач не записан: кандидаты отобраны другой моделью — " + "; ".join(
+            f"{c['file']}: model_hash {str(c['model_hash'])[:12]}…, текущая {str(c['model_hash_now'])[:12]}…" for c in bad.values())
+              + " — evo_turb_v2.py elites --reeval по архиву слияния")
+        raise SystemExit(5)
+    for n, c in cand.items():
+        if c["same_model"] is None:
+            print(f"ВНИМАНИЕ: {n}: {c['basis']}")
     os.makedirs(a.out_dir, exist_ok=True)
     for name, d in out:
-        d["_guard"] = g
+        d["_guard"] = dict(g, candidates=cand[name]) if name in cand else g
         with open(os.path.join(a.out_dir, name), "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=1)
         print(name, "—", len(d["jobs"]), "задач")

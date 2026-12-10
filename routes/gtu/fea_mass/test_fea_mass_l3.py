@@ -1330,3 +1330,142 @@ def test_merge_refuses_mixed_mesh_code(tmp_path):
     assert sorted(errs["meta_mismatch"][0]["diff"]["mesh_code_sha"]) == ["FIXTURE_mesh_a", "FIXTURE_mesh_b"]
     rows, ref, checks, _ = F.merge(str(cp), [shards(tmp_path / "same", ("FIXTURE_mesh_a", "FIXTURE_mesh_a"))])
     assert ref["mesh_code_sha"] == "FIXTURE_mesh_a" and checks["indices_ok"] and [r["j"] for r in rows] == [7, 8]
+
+
+# --------------------------------------------------------------------------- 11. сверка сеток при 100 % и кэш деталей с теми же входами
+def _camp(rows):
+    """FIXTURE: итог детали с таблицей Кэмпбелла {доля: {nd: [частоты]}} (числа придуманные, правило 18)"""
+    return dict(status="ok", campbell=dict(table=[dict(rpm_frac=f, nd=nd) for f, nd in rows]))
+
+
+def test_conv_freq_same_speed_FIXTURE():
+    """частоты двух сеток - при доле 1,0 на обеих (не последняя строка основной: 1,2); таблица fine - в conv; без строки 1,0 у
+    основной - метрики частот нет; сводка: прежние записи (без freq_rpm_frac) - отдельным ключом _legacy"""
+    base = _camp([(0.0, {"0": [90.0, 190.0, 290.0]}), (0.5, {"0": [95.0, 195.0, 295.0]}),
+                  (1.0, {"0": [100.0, 200.0, 300.0], "1": [150.0, 250.0, 350.0]}),
+                  (1.2, {"0": [110.0, 215.0, 320.0], "1": [160.0, 262.0, 371.0]})])
+    fine = _camp([(1.0, {"0": [101.0, 204.0, 297.0], "1": [150.0, 250.0, 350.0]})])
+    c = F._conv(base, fine)
+    assert c["freq_rpm_frac"] == 1.0 and abs(c["freq_first3_max_abs"] - 0.02) < 1e-12
+    assert c["freq_first3_at"] == dict(nd="0", mode=2, rel=c["freq_first3_at"]["rel"]) and c["freq_first3_at"]["rel"] > 0
+    assert c["fine"]["campbell_table"] == [fine["campbell"]["table"][0]]
+    old = max(abs(y / x - 1) for x, y in zip([110.0, 215.0, 320.0], [101.0, 204.0, 297.0]))     # прежнее правило: 1,2 против 1,0
+    assert old > 0.07 > c["freq_first3_max_abs"]
+    no10 = F._conv(_camp([(0.0, {"0": [90.0]}), (1.2, {"0": [110.0]})]), fine)
+    assert "freq_first3_max_abs" not in no10 and no10["fine"]["campbell_table"] == [fine["campbell"]["table"][0]]
+    rows = [dict(verdict="годен", reasons_hard=[], parts=[], conv={"turb1": c, "pt1": dict(freq_first3_max_abs=0.13)})]  # FIXTURE
+    mc = F.summary(rows)["mesh_convergence"]
+    assert mc["freq_first3_max_abs"]["n"] == 1 and abs(mc["freq_first3_max_abs"]["max"] - 0.02) < 1e-12
+    assert mc["freq_first3_max_abs_legacy"]["n"] == 1 and mc["freq_first3_max_abs_legacy"]["max"] == 0.13
+
+
+def test_part_input_fp_FIXTURE():
+    """отпечаток входа детали: срок вызова ccx, шаг сходимости и пустые параметры не входят; деталь, режим, opts, код - входят"""
+    p = dict(id="turb1", kind="axial", geom=dict(r_hub=0.2), rpm=10000.0)                     # FIXTURE
+    o = dict(F.DEFAULTS, conv_nd_max=2)
+    a = F.part_input_fp(p, "main", o, "FIXTURE_code")
+    assert a == F.part_input_fp(dict(p), "main", dict(o, timeout_s=1, conv_every=7), "FIXTURE_code") and len(a) == 16
+    assert F.part_input_fp(p, "main", dict(F.DEFAULTS, conv_nd_max=None), "FIXTURE_code") == \
+        F.part_input_fp(p, "main", dict(F.DEFAULTS), "FIXTURE_code")
+    for x in (F.part_input_fp(dict(p, rpm=10001.0), "main", o, "FIXTURE_code"), F.part_input_fp(p, "conv", o, "FIXTURE_code"),
+              F.part_input_fp(p, "main", dict(o, level="fine"), "FIXTURE_code"), F.part_input_fp(p, "main", o, "FIXTURE_other")):
+        assert x != a
+
+
+V33 = os.path.join(HERE, "l3_v33", "fea3d_results_l3_v33.json.gz")
+V34 = os.path.join(HERE, "l3_v34_choke", "fea3d_results_l3_v34_choke.json.gz")
+
+
+def test_reuse_v34_from_v33():
+    """кэш на записанных прогонах: v3.4 choke (ef60) против итога v3.3 (bfd5) при коде, которым посчитаны оба (code_sha итогов) -
+    20 из 48 деталей (турбины и силовые турбины пяти вариантов) с теми же входами, с обеими сетками; их процессорное время ccx в
+    ef60 - 9,2 % основной сетки и 5,5 % всего (с сеткой сходимости). Текущим кодом (code_sha другой) - ни одной: кэш строгий"""
+    with gzip.open(V34, "rt", encoding="utf-8") as fh:
+        r34 = json.load(fh)
+    idx, src = F.reuse_index([V33])
+    assert src[0]["parts"] == 48 and src[0]["conv"] == 48 and src[0]["code_sha"] == r34["code_sha"]
+    _, cases = F.load_cases(CASES34)
+    hits = F.reuse_plan(cases, r34["opts"], idx, r34["code_sha"])
+    assert len(hits) == 20 and all(h["conv"] for h in hits.values())
+    assert {pid for _, pid in hits} == {"turb1", "turb2", "pt1", "pt2"} and len({j for j, _ in hits}) == 5
+    assert all(h["main"]["src"]["j"] == j and h["main"]["src"]["id"] == pid for (j, pid), h in hits.items())
+    own = {(v["j"], p["id"]): p for v in r34["variants"] for p in v["parts"]}
+    conv = {(v["j"], pid): c for v in r34["variants"] for pid, c in (v.get("conv") or {}).items()}
+    fine = {k: sum(((c.get("fine") or {}).get(x) or {}).get("cpu_s", 0) for x in ("ccx_static", "ccx_freq")) for k, c in conv.items()}
+    main_all, main_hit = sum(p["cpu_ccx_s"] for p in own.values()), sum(own[k]["cpu_ccx_s"] for k in hits)
+    all_all, all_hit = main_all + sum(fine.values()), main_hit + sum(fine[k] for k in hits)
+    assert round(main_hit / main_all, 3) == 0.092 and round(all_hit / all_all, 3) == 0.055
+    if F.code_sha() != r34["code_sha"]:
+        assert F.reuse_plan(cases, r34["opts"], idx) == {}
+
+
+def test_run_shards_reuse_FIXTURE(tmp_path, monkeypatch):
+    """run_shards --reuse: деталь с тем же входом из итога-источника не считается (ни main, ни conv), её итог - из источника с
+    полем reused, вариант сводится со всеми деталями; часть пишет reuse (источники, детали); слияние переносит источники, сводка -
+    reused_parts и время без готовых (ccx и сетки нет: заглушки FIXTURE)"""
+    import ccx3d as C
+    cases = [dict(j=7, idx=107, kv="KV-T", key="FIXTURE_a"), dict(j=8, idx=108, kv="KV-T", key="FIXTURE_b")]
+    cp = tmp_path / "cases.json"
+    cp.write_text(json.dumps(dict(source=dict(kv="KV-T"), cases=cases)), encoding="utf-8")
+
+    def parts(c):                                       # FIXTURE: turb1 у обоих вариантов одна и та же, comp1 - своя
+        return [dict(id="turb1", kind="axial", role="turb", stage=1, rpm=10000.0),
+                dict(id="comp1", kind="wheel", role="comp", stage=1, rpm=10000.0 + c["j"])], []
+    monkeypatch.setattr(F, "case_parts", parts)
+    monkeypatch.setattr(C, "ccx_version", lambda: "FIXTURE")
+    ran = []
+
+    def job(jb):
+        j, p, root, opts, mode, split = jb
+        ran.append((j, p["id"], mode))
+        r = dict(_burst_part(1.3, 1.25, pid=p["id"]), cpu_ccx_s=10.0, t_total_s=11.0)
+        r["campbell"] = dict(r["campbell"], table=[dict(rpm_frac=1.0, nd={"0": [100.0, 200.0, 300.0]})])
+        return j, p["id"], mode, r
+    monkeypatch.setattr(F, "_part_job", job)
+    opts = dict(F.DEFAULTS, conv_every=1)
+    src_turb = dict(_burst_part(1.3, 1.25), cpu_ccx_s=99.0, t_total_s=99.0)
+    src_conv = dict(freq_first3_max_abs=0.01, freq_rpm_frac=1.0, fine=dict(n_nodes=1))
+    arch = tmp_path / "fea3d_results_FIXTURE.json.gz"
+    with gzip.open(arch, "wt", encoding="utf-8") as fh:
+        json.dump(dict(cases="cases.json", cases_sha256=F._sha(str(cp)), code_sha=F.code_sha(), opts=dict(opts, timeout_s=1),
+                       variants=[dict(j=7, parts=[src_turb], conv={"turb1": src_conv})]), fh)
+    out = F.run_shards(str(cp), 1, [0], str(tmp_path / "sh"), opts, 1, reuse=[str(arch)])
+    assert sorted(ran) == [(7, "comp1", "conv"), (7, "comp1", "main"), (8, "comp1", "conv"), (8, "comp1", "main")]
+    with gzip.open(out[0], "rt", encoding="utf-8") as fh:
+        m = json.load(fh)
+    assert m["reuse"]["parts"] == ["j7:turb1", "j8:turb1"] and m["reuse"]["sources"][0]["sha256"] == F._sha(str(arch))
+    for r in m["results"]:
+        assert [p["id"] for p in r["parts"]] == ["turb1", "comp1"] and r["summary"]["parts"] == 2
+        t = r["parts"][0]
+        assert t["reused"]["j"] == 7 and t["cpu_ccx_s"] == 99.0 and r["conv"]["turb1"]["reused"]["id"] == "turb1"
+        assert "reused" not in r["parts"][1] and "comp1" in r["conv"] and r["t_s"] == 11.0
+    F.write_merge(str(cp), [str(tmp_path / "sh")], str(tmp_path / "m"))
+    full, _, summ = _merged(str(tmp_path / "m"))
+    assert full["reuse_sources"] == m["reuse"]["sources"]
+    assert summ["summary"]["reused_parts"] == 2 and summ["summary"]["ccx_cpu_s"]["total"] == 20.0
+    ran.clear()                                          # без --reuse - всё считается, как прежде
+    F.run_shards(str(cp), 1, [0], str(tmp_path / "sh2"), opts, 1)
+    assert len(ran) == 8
+
+
+def test_make_jobs_reuse_block_v34(tmp_path, monkeypatch):
+    """сборщик с --reuse-from: при коде записанных прогонов (code_sha итогов - FIXTURE подмена code_sha()) кэш берёт 20 деталей
+    v3.4 из итога v3.3; в задачах - --reuse и пины архива и его файла случаев; смета без этих деталей меньше полной"""
+    with gzip.open(V34, "rt", encoding="utf-8") as fh:
+        code = json.load(fh)["code_sha"]
+    monkeypatch.setattr(F, "code_sha", lambda: code)                     # FIXTURE: код, которым посчитаны v3.3 и v3.4
+    out = tmp_path / "jobs34.json"
+    cal33 = MJ.names(CASES)["calib"]
+    assert MJ.main(["--cases", CASES34, "--calib-from", cal33, "--no-plan", "--out", str(out), "--reuse-from", V33]) == 0
+    j = json.load(open(out, encoding="utf-8"))
+    rb = j["reuse"]
+    assert rb["n_parts"] == 20 and rb["n_conv"] == 20 and rb["sources"][0]["parts"] == 48
+    assert 0 < rb["cpu_min_predicted"]["saved"] < rb["cpu_min_predicted"]["all"]
+    rel = os.path.relpath(V33, REPO)
+    for jb in j["jobs"]:
+        assert f"--reuse {rel} " in jb["command"]
+        pins = _setup_pins(jb["container_setup"][0])
+        assert pins[rel] == F._sha(V33) and pins[os.path.relpath(CASES, REPO)] == F._sha(CASES)
+    left = {(r["key"], r["id"]) for s in j["time_model"]["shards"] for r in s["rows"]}
+    keys = {c["j"]: c.get("key") for c in json.load(open(CASES34, encoding="utf-8"))["cases"]}
+    assert not left & {(keys[p["j"]], p["id"]) for p in rb["parts"]}

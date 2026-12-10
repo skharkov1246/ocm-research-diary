@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
 import json
 import math
 import os
@@ -765,14 +766,15 @@ def verdict_brief(v):
     return C._canon(dict(passed=v.get("passed"), passed_disks=v.get("passed_disks"), why=v.get("why"), mesh=v.get("mesh"),
                          check=v.get("check"), th_mesh=v.get("th_mesh"), life_curve=v.get("life_curve"), life_factor=v.get("life_factor"),
                          life_curve_min_h=v.get("ccx_life_curve_min_h"), burst_min=v.get("ccx_burst_min"),
-                         life_typical_min_h=min(lt) if lt else None,
+                         yield_ratio_max=v.get("ccx_yield_ratio_max"), life_typical_min_h=min(lt) if lt else None,
                          passed_disks_typical=(None if (not pt or any(p is None for p in pt)) else all(pt)),
                          disk_seconds=v.get("disk_seconds"),
                          disks=[dict(stage=d.get("stage"), cooled=d.get("cooled"), inserted=d.get("inserted"), flow=d.get("flow"),
                                      T_blade_C=d.get("T_blade_C"), T_rim_fast_C=d.get("T_rim_fast_C"), T_rim_max_C=d.get("T_rim_max_C"),
                                      fast_life_h=d.get("fast_life_h"), life_curve_h=d.get("life_curve_h"),
                                      life_typical_h=(d["life_curve_h"] * lf if d.get("life_curve_h") is not None else None),
-                                     burst=d.get("burst"), governed_by=d.get("life_governed_by"), passed=d.get("passed"),
+                                     burst=d.get("burst"), yield_ratio=d.get("yield_ratio"), governed_by=d.get("life_governed_by"),
+                                     passed=d.get("passed"),
                                      passed_typical=d.get("passed_typical"), why=d.get("why"))
                                 for d in ds]))
 
@@ -813,9 +815,10 @@ def elite_records(comp, arch, sel, verdicts=None):
     return out
 
 
-def write_elites(comp, recs, path, part=None):
+def write_elites(comp, recs, path, part=None, selection=None):
     d = dict(comp="comp2" if comp == "comp2k" else comp, comp_v2=comp, part=part, profile=CONFIG["profiles"].get(comp), elites=recs,
-             note="comp2k: загрузка диска × 1,17 (turb_v2.K_COMP2); CalculiX — ccx_elites.py (колесо), turb_v2_ccx.py (диски турбины)")
+             note="comp2k: загрузка диска × 1,17 (turb_v2.K_COMP2); CalculiX — ccx_elites.py (колесо), turb_v2_ccx.py (диски турбины)",
+             **({"selection": selection} if selection else {}))
     with open(path, "w", encoding="utf-8") as f:
         json.dump(C._canon(d), f, ensure_ascii=False)
     return path
@@ -973,20 +976,81 @@ def cmd_merge_parts(a):
     print(json.dumps(C._canon(rep), ensure_ascii=False)[:2000])
 
 
+def reeval_archive(comp, arch, scale, workers=1):
+    """переоценка слитого архива текущей моделью (ревью 10.12.2026, предложение Codex 8: кандидаты 6ddd отобраны моделью до
+    c19d2c7 — M₂ у втулки): геном каждой занятой ячейки — оценка заново тем же путём, что в островах (make_evaluator: slim_meta,
+    упавшая оценка — не в архив), вставка в новый пустой архив того же устройства (try_add: ячейка — по новому дескриптору, в
+    ячейке — лучшая пригодность). Геномы, вытесненные при слиянии островов, не восстанавливаются: их в архиве нет.
+    Возврат: (архив, отчёт: сколько оценено, ошибок, сменили ячейку, допустимых до и после, ставшие допустимыми и недопустимыми)"""
+    new = make_archive(comp, scale)
+    cells = [int(c) for c in arch.elites()]
+    G = np.asarray([arch.G[c] for c in cells], float)
+    ev = make_evaluator(comp)
+    if workers > 1 and len(cells) > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        chunks = [G[i::workers] for i in range(workers)]
+        with ProcessPoolExecutor(workers) as ex:
+            parts = list(ex.map(_eval_chunk, [comp] * workers, chunks))
+        res = [None] * len(cells)
+        for i, part in enumerate(parts):
+            res[i::workers] = part
+    else:
+        res = ev(G)
+    rep = dict(n=len(cells), errors=0, moved=[], became_feasible=[], became_infeasible=[], why_before={})
+    for c, g, r in zip(cells, G, res):
+        if not r.get("feasible", True) or r.get("d") is None:
+            rep["errors"] += 1
+            continue
+        was = is_feasible(arch.meta[c])
+        now = r.get("ok", True) and is_feasible(r.get("meta"))
+        if now and not was:
+            rep["became_feasible"].append(c)
+            rep["why_before"][str(c)] = (arch.meta[c] or {}).get("why")
+        elif was and not now:
+            rep["became_infeasible"].append(c)
+        nc = int(new.index(np.asarray(r["d"], float)))
+        if nc != c:
+            rep["moved"].append([c, nc])
+        new.try_add(g, r["f"], r["d"], r.get("meta"))
+    rep["feasible_after_cells"] = int(sum(1 for c in new.elites() if is_feasible(new.meta[c])))
+    rep["feasible_before_cells"] = int(sum(1 for c in arch.elites() if is_feasible(arch.meta[c])))
+    rep["filled_before"], rep["filled_after"] = len(cells), int(new.filled.sum())
+    return new, rep
+
+
+def _eval_chunk(comp, G):
+    return make_evaluator(comp)(G)
+
+
 def cmd_elites(a):
     """элиты слитого архива. --tries N: по классу N кандидатов в порядке class_order (сверх k — запас для «следующей элиты
     ниши»): их вердикт CalculiX — задачи jobs_turb_v2_ccx_elites.json (turb2) и jobs_turb_v2_ccx_elites_full.json (turb2full;
-    turb_v2_ccx.py verdict --profile), отбор k прошедших — turb_v2_ccx.py verdict-merge --profile (файл — один компонент)"""
+    turb_v2_ccx.py verdict --profile), отбор k прошедших — turb_v2_ccx.py verdict-merge --profile (файл — один компонент).
+    --reeval: ячейки архива — переоценка текущей моделью (reeval_archive), иначе мета ячеек — модели прогона слияния. В файле —
+    блок selection: архив (имя, sha256, code_hash его частей), k, tries, model_hash (только при --reeval: модель, которой отобраны
+    кандидаты; turb_v2_ccx.py verdict и make_jobs_turb_v2.py сверяют его с текущей), отчёт переоценки"""
+    import turb_v2 as T2
     d = json.load(open(a.merged, encoding="utf-8"))
     arch = archive_from_dict(d["archive"], make_archive(a.comp, a.scale).C)
+    rep = None
+    if getattr(a, "reeval", False):
+        arch, rep = reeval_archive(a.comp, arch, a.scale, getattr(a, "workers", 1) or 1)
     sel = select_elites(a.comp, arch, a.k, tries=a.tries)
     recs = elite_records(a.comp, arch, sel)
     rank = {}
     for r in recs:
         if r.get("cls"):
             r["rank_in_class"] = rank[r["cls"]] = rank.get(r["cls"], -1) + 1
-    write_elites(a.comp, recs, a.out)
-    print(f"{len(recs)} элит (k {a.k}, кандидатов на класс до {a.tries or a.k}) → {a.out}")
+    sha = hashlib.sha256(open(a.merged, "rb").read()).hexdigest()
+    selection = dict(merged=os.path.basename(a.merged), merged_sha256=sha, merged_code_hashes=(d.get("report") or {}).get("code_hashes"),
+                     k=a.k, tries=a.tries, reeval=rep is not None, model_hash=T2.model_hash() if rep is not None else None,
+                     code_hash=code_hash() if rep is not None else None, reeval_report=rep,
+                     note=("ячейки переоценены текущей моделью (reeval_archive), отбор и записи — ею" if rep is not None else
+                           "ячейки и мета — архива слияния (модель частей прогона); записи элит — оценка текущей моделью"))
+    write_elites(a.comp, recs, a.out, selection=selection)
+    print(f"{len(recs)} элит (k {a.k}, кандидатов на класс до {a.tries or a.k}) → {a.out}"
+          + (f"; переоценка: {json.dumps({k: (len(v) if isinstance(v, (list, dict)) else v) for k, v in rep.items()}, ensure_ascii=False)}"
+             if rep else ""))
 
 
 def summarize_class(arch, comp):
@@ -1812,6 +1876,8 @@ def main(argv=None):
     s.add_argument("--scale", default="aws", choices=["mini", "aws"])
     s.add_argument("--k", type=int, default=4)
     s.add_argument("--tries", type=int, default=None, help="кандидатов на класс (запас для вердикта CalculiX)")
+    s.add_argument("--reeval", action="store_true", help="ячейки архива — переоценка текущей моделью (reeval_archive)")
+    s.add_argument("--workers", type=int, default=1)
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_elites)
     s = sub.add_parser("mini")

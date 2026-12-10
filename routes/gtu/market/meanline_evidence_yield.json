@@ -1,0 +1,670 @@
+{
+ "archives": [
+  {
+   "counts_after": {
+    "failed": 3,
+    "no_verdict": 0,
+    "passed": 0
+   },
+   "counts_before": {
+    "failed": 1,
+    "no_verdict": 0,
+    "passed": 2
+   },
+   "file": "meanline_evidence_ccx_320.json.gz",
+   "mesh": [
+    320,
+    48
+   ],
+   "sha256": "9345f24fb09aa008634ae1ce9f58f92fc048740d698f262723cd9c66b32f1171",
+   "thermal_mesh": [
+    80,
+    12
+   ],
+   "verdicts": [
+    {
+     "disks": [
+      {
+       "members": {
+        "central": {
+         "T_C": 546.275,
+         "r_mm": 169.630737749,
+         "ratio_at_life_point": 0.457516796961,
+         "ratio_at_life_point_ys20": 0.398471034015,
+         "vm_MPa": 274.546542436,
+         "ys_MPa": 600.079700372,
+         "z_mm": 6.26291670943
+        },
+        "hx05": {
+         "T_C": 582.179,
+         "r_mm": 169.630737749,
+         "ratio_at_life_point": 0.486675205515,
+         "ratio_at_life_point_ys20": 0.419581342878,
+         "vm_MPa": 289.091545243,
+         "ys_MPa": 594.013300795,
+         "z_mm": 6.26291670943
+        },
+        "rimhi": {
+         "T_C": 579.835,
+         "r_mm": 169.630737749,
+         "ratio_at_life_point": 0.498377411882,
+         "ratio_at_life_point_ys20": 0.42995673719,
+         "vm_MPa": 296.240191924,
+         "ys_MPa": 594.409346935,
+         "z_mm": 3.75775002566
+        }
+       },
+       "passed_before": true,
+       "stage": 1,
+       "why_before": null,
+       "yield_lower_bound": 0.498377411882,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 0.42995673719
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 495.245,
+         "r_mm": 145.771279536,
+         "ratio_at_life_point": 0.935254461852,
+         "ratio_at_life_point_ys20": 0.826257021122,
+         "vm_MPa": 569.291087553,
+         "ys_MPa": 608.701814077,
+         "z_mm": -17.2773490326
+        },
+        "hx05": {
+         "T_C": 528.168,
+         "r_mm": 145.771279536,
+         "ratio_at_life_point": 0.946558532416,
+         "ratio_at_life_point_ys20": 0.828601525594,
+         "vm_MPa": 570.906451134,
+         "ys_MPa": 603.139089219,
+         "z_mm": -17.2773490326
+        },
+        "rimhi": {
+         "T_C": 510.276,
+         "r_mm": 145.771279536,
+         "ratio_at_life_point": 0.95126730174,
+         "ratio_at_life_point_ys20": 0.836897291861,
+         "vm_MPa": 576.622234092,
+         "ys_MPa": 606.162151308,
+         "z_mm": -17.2773490326
+        }
+       },
+       "passed_before": true,
+       "stage": 2,
+       "why_before": null,
+       "yield_lower_bound": 0.95126730174,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 0.836897291861
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 478.72,
+         "r_mm": 107.402926916,
+         "ratio_at_life_point": 1.13522360508,
+         "ratio_at_life_point_ys20": 1.00752150358,
+         "vm_MPa": 694.182315969,
+         "ys_MPa": 611.493905572,
+         "z_mm": -29.5952823394
+        },
+        "hx05": {
+         "T_C": 498.489,
+         "r_mm": 107.402926916,
+         "ratio_at_life_point": 1.12919523218,
+         "ratio_at_life_point_ys20": 0.996697040971,
+         "vm_MPa": 686.724261229,
+         "ys_MPa": 608.15370244,
+         "z_mm": -29.5952823394
+        },
+        "rimhi": {
+         "T_C": 485.131,
+         "r_mm": 107.402926916,
+         "ratio_at_life_point": 1.14165373269,
+         "ratio_at_life_point_ys20": 1.01143344759,
+         "vm_MPa": 696.877645387,
+         "ys_MPa": 610.410692345,
+         "z_mm": -29.5952823394
+        }
+       },
+       "passed_before": true,
+       "stage": 3,
+       "why_before": null,
+       "yield_lower_bound": 1.14165373269,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 1.01143344759
+      }
+     ],
+     "passed_after": false,
+     "passed_before": true,
+     "tag": "simple-cell-545-ref",
+     "why_after": "диск 3: текучесть (нижняя граница по точке наименьшего ресурса)",
+     "why_before": null,
+     "yield_lower_bound_max": 1.14165373269,
+     "yield_lower_bound_ys20_max": 1.01143344759
+    },
+    {
+     "disks": [
+      {
+       "members": {
+        "central": {
+         "T_C": 422.619,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.76089925303,
+         "ratio_at_life_point_ys20": 1.58704003151,
+         "vm_MPa": 1093.47058171,
+         "ys_MPa": 620.972823874,
+         "z_mm": 22.6260173497
+        },
+        "hx05": {
+         "T_C": 432.515,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.8088370189,
+         "ratio_at_life_point_ys20": 1.6258551166,
+         "vm_MPa": 1120.21417534,
+         "ys_MPa": 619.300779249,
+         "z_mm": 22.6260173497
+        },
+        "rimhi": {
+         "T_C": 423.522,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.78884577552,
+         "ratio_at_life_point_ys20": 1.61183118177,
+         "vm_MPa": 1110.55168424,
+         "ys_MPa": 620.820251492,
+         "z_mm": 22.6260173497
+        }
+       },
+       "passed_before": true,
+       "stage": 1,
+       "why_before": null,
+       "yield_lower_bound": 1.8088370189,
+       "yield_lower_bound_member": "hx05",
+       "yield_lower_bound_ys20": 1.6258551166
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 432.318,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.6078191531,
+         "ratio_at_life_point_ys20": 1.4452498859,
+         "vm_MPa": 995.777171387,
+         "ys_MPa": 619.334064697,
+         "z_mm": 26.3970202413
+        },
+        "hx05": {
+         "T_C": 451.961,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.63155778549,
+         "ratio_at_life_point_ys20": 1.45872904958,
+         "vm_MPa": 1005.06431516,
+         "ys_MPa": 616.015150734,
+         "z_mm": 26.3970202413
+        },
+        "rimhi": {
+         "T_C": 434.939,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.62931369603,
+         "ratio_at_life_point_ys20": 1.46352385322,
+         "vm_MPa": 1008.36793487,
+         "ys_MPa": 618.891216176,
+         "z_mm": 26.3970202413
+        }
+       },
+       "passed_before": true,
+       "stage": 2,
+       "why_before": null,
+       "yield_lower_bound": 1.63155778549,
+       "yield_lower_bound_member": "hx05",
+       "yield_lower_bound_ys20": 1.46352385322
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 462.318,
+         "r_mm": 1.11810735589,
+         "ratio_at_life_point": 1.17724194961,
+         "ratio_at_life_point_ys20": 1.04954830048,
+         "vm_MPa": 723.13877903,
+         "ys_MPa": 614.265214782,
+         "z_mm": -35.3288849578
+        },
+        "hx05": {
+         "T_C": 484.385,
+         "r_mm": 1.11810735589,
+         "ratio_at_life_point": 1.17291308765,
+         "ratio_at_life_point_ys20": 1.03934184353,
+         "vm_MPa": 716.106530192,
+         "ys_MPa": 610.536737746,
+         "z_mm": -35.3288849578
+        },
+        "rimhi": {
+         "T_C": 467.371,
+         "r_mm": 1.11810735589,
+         "ratio_at_life_point": 1.1837045961,
+         "ratio_at_life_point_ys20": 1.05384318495,
+         "vm_MPa": 726.097954433,
+         "ys_MPa": 613.411451495,
+         "z_mm": -35.3288849578
+        }
+       },
+       "passed_before": true,
+       "stage": 3,
+       "why_before": null,
+       "yield_lower_bound": 1.1837045961,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 1.05384318495
+      }
+     ],
+     "passed_after": false,
+     "passed_before": true,
+     "tag": "full-cell-1008-ref",
+     "why_after": "диск 1: текучесть (нижняя граница по точке наименьшего ресурса); диск 2: текучесть (нижняя граница по точке наименьшего ресурса); диск 3: текучесть (нижняя граница по точке наименьшего ресурса)",
+     "why_before": null,
+     "yield_lower_bound_max": 1.8088370189,
+     "yield_lower_bound_ys20_max": 1.6258551166
+    },
+    {
+     "disks": [
+      {
+       "members": {
+        "central": {
+         "T_C": 686.206,
+         "r_mm": 192.536127211,
+         "ratio_at_life_point": 0.694752676807,
+         "ratio_at_life_point_ys20": 0.581249576566,
+         "vm_MPa": 400.480958254,
+         "ys_MPa": 576.436725792,
+         "z_mm": 3.32516502036
+        },
+        "hx05": {
+         "T_C": 714.704,
+         "r_mm": 192.536127211,
+         "ratio_at_life_point": 0.709655233134,
+         "ratio_at_life_point_ys20": 0.58875805481,
+         "vm_MPa": 405.654299764,
+         "ys_MPa": 571.621656297,
+         "z_mm": 3.32516502036
+        },
+        "rimhi": {
+         "T_C": 700.91,
+         "r_mm": 192.536127211,
+         "ratio_at_life_point": 0.74801458324,
+         "ratio_at_life_point_ys20": 0.623112772965,
+         "vm_MPa": 429.324700573,
+         "ys_MPa": 573.952313488,
+         "z_mm": 3.32516502036
+        }
+       },
+       "passed_before": false,
+       "stage": 1,
+       "why_before": "ресурс",
+       "yield_lower_bound": 0.74801458324,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 0.623112772965
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 619.978,
+         "r_mm": 193.353450549,
+         "ratio_at_life_point": 0.383448685941,
+         "ratio_at_life_point_ys20": 0.32703148501,
+         "vm_MPa": 225.324693172,
+         "ys_MPa": 587.626718864,
+         "z_mm": 1.94765954772
+        },
+        "hx05": {
+         "T_C": 460.937,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.5700403858,
+         "ratio_at_life_point_ys20": 1.40027219424,
+         "vm_MPa": 964.787541833,
+         "ys_MPa": 614.49855084,
+         "z_mm": 34.1378810554
+        },
+        "rimhi": {
+         "T_C": 626.193,
+         "r_mm": 193.353450549,
+         "ratio_at_life_point": 0.402557543373,
+         "ratio_at_life_point_ys20": 0.342715303341,
+         "vm_MPa": 236.130844002,
+         "ys_MPa": 586.576622123,
+         "z_mm": 1.94765954772
+        }
+       },
+       "passed_before": true,
+       "stage": 2,
+       "why_before": null,
+       "yield_lower_bound": 1.5700403858,
+       "yield_lower_bound_member": "hx05",
+       "yield_lower_bound_ys20": 1.40027219424
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 468.599,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.17191187013,
+         "ratio_at_life_point_ys20": 1.04299130223,
+         "vm_MPa": 718.621007238,
+         "ys_MPa": 613.203966571,
+         "z_mm": -43.891561357
+        },
+        "hx05": {
+         "T_C": 489.728,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.15003883479,
+         "ratio_at_life_point_ys20": 1.01756567042,
+         "vm_MPa": 701.102746922,
+         "ys_MPa": 609.633975577,
+         "z_mm": -43.891561357
+        },
+        "rimhi": {
+         "T_C": 469.01,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.17283775404,
+         "ratio_at_life_point_ys20": 1.0436971223,
+         "vm_MPa": 719.107317267,
+         "ys_MPa": 613.134523328,
+         "z_mm": -43.891561357
+        }
+       },
+       "passed_before": true,
+       "stage": 3,
+       "why_before": null,
+       "yield_lower_bound": 1.17283775404,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 1.0436971223
+      }
+     ],
+     "passed_after": false,
+     "passed_before": false,
+     "tag": "full-cell-1020-ref",
+     "why_after": "диск 1: ресурс; диск 2: текучесть (нижняя граница по точке наименьшего ресурса); диск 3: текучесть (нижняя граница по точке наименьшего ресурса)",
+     "why_before": "диск 1: ресурс",
+     "yield_lower_bound_max": 1.5700403858,
+     "yield_lower_bound_ys20_max": 1.40027219424
+    }
+   ]
+  },
+  {
+   "counts_after": {
+    "failed": 2,
+    "no_verdict": 0,
+    "passed": 0
+   },
+   "counts_before": {
+    "failed": 0,
+    "no_verdict": 0,
+    "passed": 2
+   },
+   "file": "meanline_evidence_ccx_640.json.gz",
+   "mesh": [
+    640,
+    96
+   ],
+   "sha256": "70ef59ddc4054de6e54b429f007fd4dc1206b9bf7570b241e8b64cac26a3e7ec",
+   "thermal_mesh": [
+    80,
+    12
+   ],
+   "verdicts": [
+    {
+     "disks": [
+      {
+       "members": {
+        "central": {
+         "T_C": 546.275,
+         "r_mm": 169.630737749,
+         "ratio_at_life_point": 0.457483097588,
+         "ratio_at_life_point_ys20": 0.398441683782,
+         "vm_MPa": 274.526320126,
+         "ys_MPa": 600.079700372,
+         "z_mm": 6.26291670943
+        },
+        "hx05": {
+         "T_C": 582.039,
+         "r_mm": 169.630737749,
+         "ratio_at_life_point": 0.487224486473,
+         "ratio_at_life_point_ys20": 0.420071626348,
+         "vm_MPa": 289.429350554,
+         "ys_MPa": 594.036955428,
+         "z_mm": 6.5760625449
+        },
+        "rimhi": {
+         "T_C": 579.835,
+         "r_mm": 169.630737749,
+         "ratio_at_life_point": 0.498341864141,
+         "ratio_at_life_point_ys20": 0.429926069687,
+         "vm_MPa": 296.219062014,
+         "ys_MPa": 594.409346935,
+         "z_mm": 3.75775002566
+        }
+       },
+       "passed_before": true,
+       "stage": 1,
+       "why_before": null,
+       "yield_lower_bound": 0.498341864141,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 0.429926069687
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 495.904,
+         "r_mm": 146.025236469,
+         "ratio_at_life_point": 0.946272267722,
+         "ratio_at_life_point_ys20": 0.83583785572,
+         "vm_MPa": 575.892282591,
+         "ys_MPa": 608.590468341,
+         "z_mm": -17.2511999105
+        },
+        "hx05": {
+         "T_C": 528.853,
+         "r_mm": 146.025236469,
+         "ratio_at_life_point": 0.957680203386,
+         "ratio_at_life_point_ys20": 0.838176378714,
+         "vm_MPa": 577.503524934,
+         "ys_MPa": 603.02335048,
+         "z_mm": -17.2511999105
+        },
+        "rimhi": {
+         "T_C": 511.078,
+         "r_mm": 146.025236469,
+         "ratio_at_life_point": 0.962426578098,
+         "ratio_at_life_point_ys20": 0.846525615781,
+         "vm_MPa": 583.256149273,
+         "ys_MPa": 606.026644054,
+         "z_mm": -17.2511999105
+        }
+       },
+       "passed_before": true,
+       "stage": 2,
+       "why_before": null,
+       "yield_lower_bound": 0.962426578098,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 0.846525615781
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 478.72,
+         "r_mm": 107.402926916,
+         "ratio_at_life_point": 1.18473449449,
+         "ratio_at_life_point_ys20": 1.05146287823,
+         "vm_MPa": 724.457923101,
+         "ys_MPa": 611.493905572,
+         "z_mm": -29.5952823394
+        },
+        "hx05": {
+         "T_C": 498.489,
+         "r_mm": 107.402926916,
+         "ratio_at_life_point": 1.17844405853,
+         "ratio_at_life_point_ys20": 1.04016707883,
+         "vm_MPa": 716.675117311,
+         "ys_MPa": 608.15370244,
+         "z_mm": -29.5952823394
+        },
+        "rimhi": {
+         "T_C": 485.131,
+         "r_mm": 107.402926916,
+         "ratio_at_life_point": 1.19144315063,
+         "ratio_at_life_point_ys20": 1.05554374233,
+         "vm_MPa": 727.269638464,
+         "ys_MPa": 610.410692345,
+         "z_mm": -29.5952823394
+        }
+       },
+       "passed_before": true,
+       "stage": 3,
+       "why_before": null,
+       "yield_lower_bound": 1.19144315063,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 1.05554374233
+      }
+     ],
+     "passed_after": false,
+     "passed_before": true,
+     "tag": "simple-cell-545-fine",
+     "why_after": "диск 3: текучесть (нижняя граница по точке наименьшего ресурса)",
+     "why_before": null,
+     "yield_lower_bound_max": 1.19144315063,
+     "yield_lower_bound_ys20_max": 1.05554374233
+    },
+    {
+     "disks": [
+      {
+       "members": {
+        "central": {
+         "T_C": 422.619,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 2.08237429429,
+         "ratio_at_life_point_ys20": 1.87677481261,
+         "vm_MPa": 1293.09784589,
+         "ys_MPa": 620.972823874,
+         "z_mm": 22.6260173497
+        },
+        "hx05": {
+         "T_C": 432.515,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 2.13906342399,
+         "ratio_at_life_point_ys20": 1.92267582778,
+         "vm_MPa": 1324.72364534,
+         "ys_MPa": 619.300779249,
+         "z_mm": 22.6260173497
+        },
+        "rimhi": {
+         "T_C": 423.522,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 2.11541664737,
+         "ratio_at_life_point_ys20": 1.90608634983,
+         "vm_MPa": 1313.29349503,
+         "ys_MPa": 620.820251492,
+         "z_mm": 22.6260173497
+        }
+       },
+       "passed_before": true,
+       "stage": 1,
+       "why_before": null,
+       "yield_lower_bound": 2.13906342399,
+       "yield_lower_bound_member": "hx05",
+       "yield_lower_bound_ys20": 1.92267582778
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 432.318,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.87210580853,
+         "ratio_at_life_point_ys20": 1.68281407829,
+         "vm_MPa": 1159.45889994,
+         "ys_MPa": 619.334064697,
+         "z_mm": 26.3970202413
+        },
+        "hx05": {
+         "T_C": 451.961,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.89974615137,
+         "ratio_at_life_point_ys20": 1.69850858025,
+         "vm_MPa": 1170.27241179,
+         "ys_MPa": 616.015150734,
+         "z_mm": 26.3970202413
+        },
+        "rimhi": {
+         "T_C": 434.939,
+         "r_mm": 0.0,
+         "ratio_at_life_point": 1.89713458303,
+         "ratio_at_life_point_ys20": 1.70409278569,
+         "vm_MPa": 1174.11992934,
+         "ys_MPa": 618.891216176,
+         "z_mm": 26.3970202413
+        }
+       },
+       "passed_before": true,
+       "stage": 2,
+       "why_before": null,
+       "yield_lower_bound": 1.89974615137,
+       "yield_lower_bound_member": "hx05",
+       "yield_lower_bound_ys20": 1.70409278569
+      },
+      {
+       "members": {
+        "central": {
+         "T_C": 462.348,
+         "r_mm": 0.559053677944,
+         "ratio_at_life_point": 1.32080663877,
+         "ratio_at_life_point_ys20": 1.17753102856,
+         "vm_MPa": 811.318878681,
+         "ys_MPa": 614.260145932,
+         "z_mm": -34.6369516276
+        },
+        "hx05": {
+         "T_C": 484.408,
+         "r_mm": 0.559053677944,
+         "ratio_at_life_point": 1.31599399008,
+         "ratio_at_life_point_ys20": 1.16612128228,
+         "vm_MPa": 803.457563489,
+         "ys_MPa": 610.532851628,
+         "z_mm": -34.6369516276
+        },
+        "rimhi": {
+         "T_C": 467.404,
+         "r_mm": 0.559053677944,
+         "ratio_at_life_point": 1.32803853732,
+         "ratio_at_life_point_ys20": 1.18233184619,
+         "vm_MPa": 814.626642028,
+         "ys_MPa": 613.40587576,
+         "z_mm": -34.6369516276
+        }
+       },
+       "passed_before": true,
+       "stage": 3,
+       "why_before": null,
+       "yield_lower_bound": 1.32803853732,
+       "yield_lower_bound_member": "rimhi",
+       "yield_lower_bound_ys20": 1.18233184619
+      }
+     ],
+     "passed_after": false,
+     "passed_before": true,
+     "tag": "full-cell-1008-fine",
+     "why_after": "диск 1: текучесть (нижняя граница по точке наименьшего ресурса); диск 2: текучесть (нижняя граница по точке наименьшего ресурса); диск 3: текучесть (нижняя граница по точке наименьшего ресурса)",
+     "why_before": null,
+     "yield_lower_bound_max": 2.13906342399,
+     "yield_lower_bound_ys20_max": 1.92267582778
+    }
+   ]
+  }
+ ],
+ "materials_sha256": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76",
+ "method": "Предложение 7 ревью Codex (10.12.2026): вердикт диска turb_v2_ccx.verdict_disk теперь требует σ_Мизес/σ0,2(T) ≤ 1 (узлы, как предел 3D\nL3). Архивы meanline_evidence_ccx_320.json.gz и _640.json.gz посчитаны прежним вердиктом: максимум отношения по сечению в них не\nсохранён, есть только точка наименьшего ресурса каждого поля (life_at: r, z, T, σ_Мизес). Отношение в этой точке — нижняя граница\nмаксимума по сечению. Поэтому:\n  * граница больше 1 хотя бы у одного поля одного диска — отказ по текучести (вывод не зависит от остального сечения);\n  * прежний отказ (ресурс, разрушение) остаётся отказом;\n  * иначе — без вердикта (None): «проходит» без максимума по сечению не утверждается, нужен пересчёт CalculiX новым вердиктом\n    (задачи — jobs_meanline_ccx_640_yield.json).\nσ0,2(T) — turb_v2_ccx.ys_MPa (in713c, materials.json): σ0,2(20 °C)·σв(T)/σв(20 °C) — оценка, данных σ0,2 при нагреве нет.",
+ "status": "оценка: σ0,2 при нагреве — пересчёт по σв (данных нет); отношение — нижняя граница максимума по сечению",
+ "title": "Пересмотр вердикта дисков трёх возвращённых турбин v2 с проверкой текучести (по сохранённым итогам, без CalculiX)",
+ "yield_ratio_max": 1.0,
+ "ys20_MPa": 689.0,
+ "ys20_note": "колонки *_ys20 — отношение к σ0,2 при 20 °C (без снижения с температурой): чувствительность, не критерий",
+ "ys_basis": "σ0,2(T) = σ0,2(20 °C)·σв(T)/σв(20 °C) по таблицам materials.json (оценка: при нагреве данных σ0,2 нет; та же формула, что fea_mass/materials3d.Material.ys и strength_l1_3d); таблица σ0,2 из двух и более точек — по таблице"
+}

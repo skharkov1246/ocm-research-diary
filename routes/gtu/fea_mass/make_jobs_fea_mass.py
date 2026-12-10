@@ -5,6 +5,7 @@
   python3 make_jobs_fea_mass.py                                # L3 v3.3: fea3d_cases_l3_v33.json -> jobs_fea_mass_l3_v33.json
   python3 make_jobs_fea_mass.py --cases F [--shards S] [--no-plan]       # другой отбор (колёса с раскрытым входом и т. п.)
   python3 make_jobs_fea_mass.py --cases F --calib-from l3_v33_probe/fea3d_calib_l3_v33.json   # замер сеток другого отбора (без локального ccx)
+  python3 make_jobs_fea_mass.py --cases F --reuse-from l3_v33/fea3d_results_l3_v33.json.gz   # кэш: детали с тем же входом не считаются
   python3 make_jobs_fea_mass.py calibrate --cases P --key K --parts comp2,pt2 --out C   # замер сеток base и fine (ccx, локально)
   python3 make_jobs_fea_mass.py threads --cases P --key K --part comp2 --out H          # потоки ccx 2 и 1 (локально)
   python3 ../platform/bench/speed_ccx.py run --case core130 --targets 50000,150000,450000 --threads 1 --pack 0 \
@@ -553,7 +554,8 @@ def part_pred(tm, kind, nodes, nd, n_static, n_freq, split, fine=False, threads=
                 mem_gib=mem, units=units, conc=conc, nodes=round(n))
 
 
-def shard_times(census, cases, shards, tm, opts, conv_every, split, conv_split, threads=1, thr=None):
+def shard_times(census, cases, shards, tm, opts, conv_every, split, conv_split, threads=1, thr=None, skip=()):
+    """прогноз частей; skip - детали (j, id) из кэша (fea_mass.reuse_plan): не считаются, в смету не входят"""
     by = {}
     for p in census["parts"]:
         by.setdefault(p["j"], []).append(p)
@@ -563,6 +565,8 @@ def shard_times(census, cases, shards, tm, opts, conv_every, split, conv_split, 
         rows = []
         for r, c in enumerate(mine):
             for p in by.get(c["j"], []):
+                if (c["j"], p["id"]) in skip:
+                    continue
                 x = part_pred(tm, p["kind"], p["nodes"], p["nd"], len(opts["static_fracs"]), len(opts["freq_fracs"]), split,
                               threads=threads, thr=thr)
                 rows.append(dict(key=c.get("key"), id=p["id"], mode="main", nodes=p["nodes"], nd=p["nd"], min=round(x["wall_min"], 1),
@@ -580,7 +584,7 @@ def shard_times(census, cases, shards, tm, opts, conv_every, split, conv_split, 
     return out
 
 
-def choose_splits(census, cases, shards, tm, opts, conv_every, thr=None):
+def choose_splits(census, cases, shards, tm, opts, conv_every, thr=None, skip=()):
     """K, Kc, T (потоки ccx): пик памяти каждой части <= MEM_FRAC·MEM_GIB и вызовов ccx в начале части × T <= NPROC; из допустимых -
     наименьший срок самой долгой части, при равенстве - меньше вызовов ccx (меньше повторов преднагружения), затем меньше потоков.
     Возврат: (K, Kc, T, части, перебор)"""
@@ -589,7 +593,7 @@ def choose_splits(census, cases, shards, tm, opts, conv_every, thr=None):
     for K in ((1,) if stat else SPLITS_MAIN):
         for Kc in ((1,) if stat else SPLITS_CONV):
             for T in sorted(thr or {1: None}, reverse=True):
-                st = shard_times(census, cases, shards, tm, opts, conv_every, K, Kc, T, thr)
+                st = shard_times(census, cases, shards, tm, opts, conv_every, K, Kc, T, thr, skip)
                 mem = max(s["mem_peak_gib"] for s in st)
                 wall = max(s["wall_min"] for s in st)
                 start = max(s["ccx_start"] for s in st)
@@ -679,9 +683,29 @@ def missing_block(cases, src):
 
 
 # --------------------------------------------------------------------------- сборка
-def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_only=False, retries=RETRIES):
+def reuse_block(cases, shards, opts, conv_every, archives):
+    """кэш деталей с теми же входами (fea_mass.reuse_index / reuse_plan по частям, как run_shards): детали и источники.
+    Возврат: (hits, источники)"""
+    idx, src = F.reuse_index(archives)
+    hits = {}
+    for k in range(shards):
+        mine = [c for r, c in enumerate(cases) if r % shards == k]
+        hits.update(F.reuse_plan(mine, opts, idx, F.code_sha(), conv_every))
+    return hits, src
+
+
+def reuse_cpu_archived(hits):
+    """процессорное время ccx готовых деталей по их архиву (основная сетка cpu_ccx_s и сетка сходимости fine), с"""
+    main = sum(h["main"]["result"].get("cpu_ccx_s") or 0 for h in hits.values())
+    conv = sum(((((h.get("conv") or {}).get("result") or {}).get("fine") or {}).get(x) or {}).get("cpu_s", 0)
+               for h in hits.values() for x in ("ccx_static", "ccx_freq"))
+    return round(main, 1), round(conv, 1)
+
+
+def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_only=False, retries=RETRIES, reuse=None):
     """файл задач по файлу случаев, переписи и замеру. static_only - только статика (fea_mass run --freq-fracs none, и у сетки
-    сходимости; серия l3_lame): частот в задачах и в смете нет. retries - повторы раннера (--retries) в команде, плане и смете"""
+    сходимости; серия l3_lame): частот в задачах и в смете нет. retries - повторы раннера (--retries) в команде, плане и смете;
+    reuse - итоги прежних прогонов (кэш деталей, --reuse-from)"""
     nm = paths or names(cases_path)
     doc, cases = F.load_cases(cases_path)
     cen = json.load(open(nm["census"], encoding="utf-8"))
@@ -711,7 +735,8 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_o
     if static_only:
         opts["freq_fracs"] = []
     thr = thread_model(nm.get("threads"))
-    K, Kc, T, st, tried = choose_splits(cen, cases, shards, tm, opts, conv_every, thr)
+    hits, rsrc = reuse_block(cases, shards, opts, conv_every, reuse) if reuse else ({}, None)
+    K, Kc, T, st, tried = choose_splits(cen, cases, shards, tm, opts, conv_every, thr, set(hits))
     wall = max(s["wall_min"] for s in st)
     compute = wall * TIME_K
     max_min = int(min(MAX_MIN_CAP, math.ceil(SETUP_MIN + compute + UPLOAD_MIN + 10)))
@@ -727,6 +752,12 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_o
     budget = max_min - SETUP_MIN - UPLOAD_MIN - 10
     at_risk = [dict(shard=s["shard"], **r) for s in st for r in s["rows"] if r["min"] * TIME_K > budget]
     files = pins(cases_path)
+    if reuse:                                  # архивы кэша и их файлы случаев - в пинах (сверка до счёта)
+        for a in reuse:
+            files.setdefault(_rel(a), _sha(a))
+            cp = F._reuse_cases_path(a, json.load(gzip.open(a, "rt", encoding="utf-8")))
+            if cp:
+                files.setdefault(_rel(cp), _sha(cp))
     rel_cases = _rel(cases_path)
     kv = doc["source"].get("kv") or "KV-3"
     tag, sfx = nm["tag"], nm["sfx"]
@@ -743,6 +774,7 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_o
                + (f"--conv-nd-max {CONV_ND_MAX} " if conv_every and not static_only else "")
                + ("--freq-fracs none " if static_only else "") +
                f"--freq-split {K} --conv-freq-split {Kc} --timeout {timeout_s} --tag {tag} "
+               + (f"--reuse {' '.join(_rel(a) for a in reuse)} " if reuse else "") +
                "--out \"$GTU_OUT\" > \"$GTU_OUT/run.out\" 2>&1\n"
                "rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc")
         jobs.append(dict(name=name, container="ubuntu:24.04", container_setup=container_setup(files), max_min=max_min, command=cmd))
@@ -757,6 +789,20 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_o
                f"fea3d_verdicts{sfx}.json, fea3d_summary{sfx}.json; деталь со статусом «ошибка» - вердикт варианта «ошибка», "
                "причина в errors"))
     est = estimate(st, max_min, ledger(), retries)
+    rblock = None
+    if reuse:
+        st_all = shard_times(cen, cases, shards, tm, opts, conv_every, K, Kc, T, thr)
+        cpu_all, cpu_left = sum(s_["cpu_min"] for s_ in st_all), sum(s_["cpu_min"] for s_ in st)
+        a_main, a_conv = reuse_cpu_archived(hits)
+        rblock = dict(sources=rsrc, n_parts=len(hits), n_conv=sum(1 for h in hits.values() if h.get("conv")),
+                      parts=[dict(j=j, id=pid, modes=["main"] + (["conv"] if h.get("conv") else []), src=h["main"]["src"])
+                             for (j, pid), h in sorted(hits.items())],
+                      cpu_min_predicted=dict(all=round(cpu_all, 1), left=round(cpu_left, 1), saved=round(cpu_all - cpu_left, 1),
+                                             saved_share=round((cpu_all - cpu_left) / cpu_all, 4) if cpu_all else None),
+                      cpu_s_archived=dict(main=a_main, conv=a_conv),
+                      rule=("деталь не считается, если её вход (деталь case_parts целиком), режимы этого прогона (main и conv), opts "
+                            "без timeout_s и conv_every и code_sha совпали с деталью итога-источника; итог детали - из источника с полем "
+                            "reused; смета - без этих деталей (прогноз - оценка)"))
     srcs = doc["source"]
     probe_ok = (bool(psum.get("summary", {}).get("verdicts")) and not any(p.get("status") != "ok" for v in pfull["variants"] for p in v["parts"])
                 if has_probe else None)
@@ -781,6 +827,7 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_o
                    **({"threads": _rel(nm["threads"]), "threads_sha256": _sha(nm["threads"])} if os.path.isfile(nm.get("threads") or "")
                       else {})),
         missing=missing_block(cases, srcs),
+        **({"reuse": rblock} if rblock else {}),
         time_model=dict(
             basis=((f"локальная проба {_rel(nm['probe_full'])} ({psum.get('cases')}: fea_mass.py run, сетка base) и " if has_probe else
                     "пробы нет (тяжёлый счёт - только на AWS; вариант пробы - в пакете): ") +
@@ -898,6 +945,9 @@ def main(argv=None):
     ap.add_argument("--calib-from", default=None,
                     help="замер сеток другого отбора (тот же код сетки и входа ccx - mesh_code_sha, те же виды деталей: колесо и осевая "
                          "ступень) вместо своего; время деталей - по узлам переписи этого отбора")
+    ap.add_argument("--reuse-from", nargs="+", default=None,
+                    help="итоги слияния прежних прогонов (fea3d_results*.json.gz): детали с тем же входом, кодом и opts не считаются "
+                         "(кэш: run --reuse, пины архивов, смета без них)")
     a = ap.parse_args(argv)
     nm = names(a.cases)
     if a.calib_from:
@@ -905,9 +955,14 @@ def main(argv=None):
     out = a.out or nm["out"]
     _, cases = F.load_cases(a.cases)
     shards = a.shards or len(cases)
-    doc = build(a.cases, shards, out, a.conv_every, a.level, nm, static_only=a.static_only)
+    doc = build(a.cases, shards, out, a.conv_every, a.level, nm, static_only=a.static_only,
+                reuse=[os.path.abspath(x) for x in a.reuse_from or []] or None)
     write(doc, out, plan=not a.no_plan)
     e, t = doc["estimate"], doc["time_model"]
+    if doc.get("reuse"):
+        rb = doc["reuse"]
+        print(f"кэш: деталей {rb['n_parts']} (сходимость {rb['n_conv']}), процессорное время прогноз {rb['cpu_min_predicted']['saved']} "
+              f"из {rb['cpu_min_predicted']['all']} мин, по архиву {rb['cpu_s_archived']} с")
     print(f"{_rel(out)}: задач {len(doc['jobs'])}, K {t['freq_split']}, Kc {t['conv_freq_split']}, потоков ccx {t['ccx_threads']}, сторож {t['max_min']} мин (прогноз самой "
           f"долгой детали {t['wall_min_predicted']} мин × {TIME_K:g}), тайм-аут ccx {t['ccx_timeout_s']} с, деталей не в срок "
           f"{len(t['at_risk'])}, пик памяти части {max(s['mem_peak_gib'] for s in t['shards'])} ГиБ; смета: ожидаемо {e['usd_expected']} "

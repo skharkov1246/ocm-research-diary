@@ -706,11 +706,77 @@ def rim_rule(workers=2, n_per_cat=36, path=None, rows_from=None):
     return out
 
 
+# Текучесть в вердикте диска (предложение 7 ревью Codex, 10.12.2026): σ_Мизес/σ0,2(T) ≤ 1 при 100 % оборотов — предел тот же, что у
+# 3D L3 (fea_mass/post3d.CRIT["yield_ratio_max"] = 1,0). Решает наибольшее узловое отношение по всему сечению (.frd: STRESS и NDTEMP);
+# в L3 узел — «условно», а решает осреднённый пик, потому что у 3D-сетки острые углы без галтелей; у осесимметричного диска профиль
+# гладкий (PCHIP по 61 точке), поэтому узел — строже L3, с запасом. Отношение в точках интегрирования (.dat) — колонкой, не решает.
+# До 10.12 вердикт смотрел только ресурс и разрушение; disk.py считает yield_ratio_max только по узлам не горячее таблицы σ0,2, а у
+# in713c в materials.json σ0,2 есть лишь при 20 °C — у горячего диска отношение не считалось вовсе.
+YIELD_RATIO_MAX = 1.0
+YIELD_BASIS = ("σ0,2(T) = σ0,2(20 °C)·σв(T)/σв(20 °C) по таблицам materials.json (оценка: при нагреве данных σ0,2 нет; та же формула, "
+               "что fea_mass/materials3d.Material.ys и strength_l1_3d); таблица σ0,2 из двух и более точек — по таблице")
+
+
+def ys_MPa(mat, T_C):
+    """σ0,2(T), МПа (скаляр или массив T): таблица ys_MPa материала, если в ней две точки и больше; иначе σ0,2(20 °C)·σв(T)/σв(20 °C)
+    — оценка, как fea_mass/materials3d.Material.ys. За краем таблиц — крайнее значение (как disk.tab_interp)"""
+    ys = np.asarray(mat.get("ys_MPa") or [], float)
+    if ys.ndim == 2 and len(ys) > 1:
+        return np.interp(T_C, ys[:, 0], ys[:, 1])
+    uts = np.asarray(mat.get("uts_MPa") or [], float)
+    if ys.ndim != 2 or not len(ys) or uts.ndim != 2 or not len(uts):
+        raise ValueError(f"нет σ0,2 и σв материала {mat.get('key') or mat.get('name')!r}: текучесть не оценить")
+    return ys[0, 1] * np.interp(T_C, uts[:, 0], uts[:, 1]) / uts[0, 1]
+
+
+def yield_scan(case, res_dir):
+    """наибольшее σ_Мизес/σ0,2(T) диска по итогам disk.py в res_dir (disk.frd, disk.dat; сетка — та же build_mesh, что у run_case):
+    по узлам (STRESS, NDTEMP; узла без температуры — поле входа, как disk.postprocess) — решает; по точкам интегрирования средней
+    плоскости развёрнутого C3D20 (как disk.postprocess: T — по функциям формы) — колонкой. σ0,2 — ys_MPa (оценка). Возврат: node, ip —
+    отношения; node_at, ip_at — r, z (мм), T (°C), σ_Мизес и σ0,2 (МПа); basis"""
+    mat = DK.load_material(case["material"])
+    prof = DK.Profile(case["profile"], case.get("profile_interp", "linear"))
+    mesh = DK.build_mesh(prof, int(case["mesh"]["nr"]), int(case["mesh"]["nz"]))
+    frd = DK.parse_frd(os.path.join(res_dir, "disk.frd"))
+    S, TN = frd["STRESS"], frd.get("NDTEMP", {})
+    ids = [n for n in sorted(mesh["nodes"]) if n in S]
+    if not ids:
+        raise RuntimeError("в disk.frd нет напряжений узлов сетки: текучесть не оценить")
+    rz = np.array([mesh["nodes"][n][:2] for n in ids], float)
+    s = np.array([(S[n] + [0.0] * 6)[:6] for n in ids], float)
+    vm = DK.von_mises(*s.T) / 1e6
+    T = np.array([TN[n][0] if n in TN else DK.temperature_field(case, mesh["nodes"][n][0]) for n in ids], float)
+    q = vm / ys_MPa(mat, T)
+    k = int(np.argmax(q))
+    out = dict(node=float(q[k]), node_at=dict(r_mm=float(rz[k, 0] * 1e3), z_mm=float(rz[k, 1] * 1e3), T_C=float(T[k]),
+                                              vm_MPa=float(vm[k]), ys_MPa=float(ys_MPa(mat, T[k]))),
+               ip=None, ip_at=None, basis=YIELD_BASIS, n_nodes=len(ids))
+    dat = os.path.join(res_dir, "disk.dat")
+    ips = DK.parse_dat_stress(dat) if os.path.exists(dat) else {}
+    if ips:
+        Tn = dict(zip(ids, T))
+        Nq = np.array([DK.shape8(DK.G3[iq], DK.G3[jq])[0] for jq in range(3) for iq in range(3)])        # 9 × 8, порядок как в .dat
+        E = [(eid, conn) for eid, conn, _ in mesh["elems"] if all((eid, 10 + m) in ips for m in range(9)) and all(c in Tn for c in conn)]
+        if E:
+            xy = np.array([[mesh["nodes"][c][:2] for c in conn] for _, conn in E], float)             # e × 8 × 2
+            te = np.array([[Tn[c] for c in conn] for _, conn in E], float)                             # e × 8
+            si = np.array([[ips[(eid, 10 + m)] for m in range(9)] for eid, _ in E], float)            # e × 9 × 6
+            Ti = te @ Nq.T
+            ri, zi = xy[:, :, 0] @ Nq.T, xy[:, :, 1] @ Nq.T
+            vmi = DK.von_mises(*np.moveaxis(si, -1, 0)) / 1e6
+            qi = vmi / ys_MPa(mat, Ti)
+            e, m = np.unravel_index(int(np.argmax(qi)), qi.shape)
+            out.update(ip=float(qi[e, m]), ip_at=dict(r_mm=float(ri[e, m] * 1e3), z_mm=float(zi[e, m] * 1e3), T_C=float(Ti[e, m]),
+                                                     vm_MPa=float(vmi[e, m]), ys_MPa=float(ys_MPa(mat, Ti[e, m]))))
+    return out
+
+
 def verdict_disk(tag, dk, st, P, mesh=MESH_REF, th_mesh=TH_MESH, keep=False):
     """вердикт CalculiX диска (решения владельца 04.12 (1)–(4)): поле — disc_thermal с продувкой, огибающая d9 (центральная, «обод
     горячее», h × 0,5); прочность — disk.py (CAX8, CENTRIF, поле T на узлах, обод — давлением лопаток); ресурс — наименьший местный
-    по огибающей, по кривой ресурса (минимальная ×2: срок / turb_v2.life_factor()); проходит при ресурсе ≥ 25 000 ч и запасе по
-    разрушению ≥ turb_v2.BURST_MIN по всем трём полям; ворота теплового расчёта или равновесия не пройдены — без вердикта (None)"""
+    по огибающей, по кривой ресурса (минимальная ×2: срок / turb_v2.life_factor()); проходит при ресурсе ≥ 25 000 ч, запасе по
+    разрушению ≥ turb_v2.BURST_MIN и σ_Мизес/σ0,2(T) ≤ YIELD_RATIO_MAX (узлы, yield_scan; с 10.12) по всем трём полям; ворота теплового
+    расчёта или равновесия не пройдены, текучесть не оценена — без вердикта (None)"""
     DT = _dt()
     rpm = float(P["n"])
     case = disk_case(dk, rpm, tag, mesh)
@@ -734,11 +800,13 @@ def verdict_disk(tag, dk, st, P, mesh=MESH_REF, th_mesh=TH_MESH, keep=False):
             life = creep.get("local_min_h")
             life = float("inf") if life is None else float(life)
             bu = res["burst"]["margin"] if isinstance(res.get("burst"), dict) else None
+            ys = yield_scan(c2, wd)
             gate = bool(th["quality"]["passed"] and res["quality"]["passed"])
             out["members"][tg] = dict(T_rim_C=th["summary"]["T_rim_mid_C"], T_hub_C=th["summary"]["T_hub_mid_C"],
                                       T_max_C=th["summary"]["T_max_C"], life_h=life, life_curve_h=life / LF, burst=bu,
                                       life_ip_h=creep.get("local_ip_min_h"), life_section_h=creep.get("section_mean_h"),
-                                      life_at=creep.get("local_at"), gate_thermal=bool(th["quality"]["passed"]),
+                                      life_at=creep.get("local_at"), yield_ratio=ys["node"], yield_at=ys["node_at"],
+                                      yield_ratio_ip=ys["ip"], yield_ip_at=ys["ip_at"], gate_thermal=bool(th["quality"]["passed"]),
                                       gate_mech=bool(res["quality"]["passed"]), gate=gate, flags=th.get("flags", [])[:4],
                                       seconds=round(time.time() - t0, 1))
             if not keep:
@@ -752,12 +820,19 @@ def verdict_disk(tag, dk, st, P, mesh=MESH_REF, th_mesh=TH_MESH, keep=False):
         return out
     lc = min(m["life_curve_h"] for m in ms)
     bu = min(m["burst"] for m in ms if m["burst"] is not None)
+    yr = max(m["yield_ratio"] for m in ms)
+    yr_ip = max((m["yield_ratio_ip"] for m in ms if m.get("yield_ratio_ip") is not None), default=None)
+    y_ok = yr <= YIELD_RATIO_MAX
     # passed — по кривой ресурса (минимальная ×2 — решение владельца 04.12 (2)); passed_typical — тот же критерий по типовой кривой
-    # (прежняя, колонкой: не решает, для «у скольких стало хуже»)
+    # (прежняя, колонкой: не решает, для «у скольких стало хуже»); текучесть (с 10.12) — в обоих
+    y_by = max(ENV_TAGS, key=lambda t: out["members"][t]["yield_ratio"])
     out.update(life_curve_h=lc, life_h=lc * LF, life_governed_by=min(ENV_TAGS, key=lambda t: out["members"][t]["life_curve_h"]),
-               burst=bu, T_rim_max_C=max(m["T_rim_C"] for m in ms), passed=bool(lc >= T2.LIFE_H and bu >= T2.BURST_MIN),
-               passed_typical=bool(lc * LF >= T2.LIFE_H and bu >= T2.BURST_MIN), life_factor=LF)
-    out["why"] = None if out["passed"] else "; ".join(w for w, bad in (("ресурс", lc < T2.LIFE_H), ("разрушение", bu < T2.BURST_MIN)) if bad)
+               burst=bu, T_rim_max_C=max(m["T_rim_C"] for m in ms), yield_ratio=yr, yield_ratio_ip=yr_ip, yield_governed_by=y_by,
+               yield_at=out["members"][y_by]["yield_at"], yield_ratio_max=YIELD_RATIO_MAX,
+               passed=bool(lc >= T2.LIFE_H and bu >= T2.BURST_MIN and y_ok),
+               passed_typical=bool(lc * LF >= T2.LIFE_H and bu >= T2.BURST_MIN and y_ok), life_factor=LF)
+    out["why"] = None if out["passed"] else "; ".join(w for w, bad in (("ресурс", lc < T2.LIFE_H), ("разрушение", bu < T2.BURST_MIN),
+                                                                         ("текучесть", not y_ok)) if bad)
     return out
 
 
@@ -774,6 +849,7 @@ def _verdict_record(tag, profile, r, disks, mesh, th_mesh):
                 ccx_life_typical_min_h=min((d.get("life_h") for d in disks if d.get("life_h") is not None), default=None),
                 passed_disks_typical=(None if any(d.get("passed_typical") is None for d in disks) else all(d["passed_typical"] for d in disks)),
                 ccx_burst_min=min((d.get("burst") for d in disks if d.get("burst") is not None), default=None),
+                ccx_yield_ratio_max=max((d.get("yield_ratio") for d in disks if d.get("yield_ratio") is not None), default=None),
                 why="; ".join(why) or None)
 
 
@@ -926,7 +1002,8 @@ def _check_job(job):
     v = verdict_disk(tag, dk, st, T2.point(), mesh, TH_MESH)
     errs = [str(m["error"]) for m in (v.get("members") or {}).values() if m.get("error")]
     return dict(kind=kind, tag=tag, stage=int(st["stage"]), T_rim_max_C=v.get("T_rim_max_C"), life_curve_h=v.get("life_curve_h"),
-                burst=v.get("burst"), governed_by=v.get("life_governed_by"), passed=v.get("passed"), why=v.get("why"),
+                burst=v.get("burst"), yield_ratio=v.get("yield_ratio"), governed_by=v.get("life_governed_by"), passed=v.get("passed"),
+                why=v.get("why"),
                 crashed=bool(v.get("passed") is None and any(_killed(x) for x in errs)), errors=errs[:3] or None)
 
 
@@ -1046,6 +1123,17 @@ def candidates_profile(d, expected=None):
     return comp, prof
 
 
+def candidates_model(d):
+    """модель отбора кандидатов (selection.model_hash, evo_turb_v2.py elites --reeval) — текущая, иначе ValueError до расчёта
+    (ревью 10.12.2026: кандидаты 6ddd отобраны моделью до c19d2c7). Файл без записи модели (до 10.12.2026) — принимается, как
+    прежде; сборщик задач (make_jobs_turb_v2.candidates_guard) пишет это в _guard.candidates"""
+    mh = (d.get("selection") or {}).get("model_hash")
+    if mh and mh != T2.model_hash():
+        raise ValueError(f"кандидаты отобраны другой моделью (selection.model_hash {mh[:12]}…, текущая {T2.model_hash()[:12]}…) — "
+                         "evo_turb_v2.py elites --reeval по архиву слияния")
+    return mh
+
+
 def verdict_part(path, out_dir, workers=2, mesh=MESH_REF, th_mesh=TH_MESH, part=0, n_parts=1, profile=None):
     """вердикт CalculiX кандидатов файла элит (evo_turb_v2.py elites --tries N: по классу кандидаты в порядке class_order);
     part::n_parts — срез для задачи AWS → verdict_<файл>_p<part>.json. В части — хэш кода прогона (evo_turb_v2.code_hash: модель,
@@ -1054,6 +1142,7 @@ def verdict_part(path, out_dir, workers=2, mesh=MESH_REF, th_mesh=TH_MESH, part=
     import evo_turb_v2 as E
     d = json.load(open(path, encoding="utf-8"))
     comp, prof = candidates_profile(d, profile)
+    candidates_model(d)
     os.makedirs(out_dir, exist_ok=True)
     els = [e for e in d["elites"] if not e.get("near_feasible")][part::n_parts]
     rows = verdict_elites([(e["g"], e["id"], e.get("profile") or d.get("profile") or "simple") for e in els], workers, mesh, th_mesh)
