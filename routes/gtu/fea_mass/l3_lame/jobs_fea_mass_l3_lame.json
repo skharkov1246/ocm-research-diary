@@ -1052,8 +1052,8 @@
   }
  },
  "lame_check": {
-  "rule": "Физика (опорная сетка fine): Ламе yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴), r_пика - точка yield_at; yr_0 по s < 1 (наименьшие квадраты через начало) против yr(1)/L(1); yr fine = yr base·(1 + conv), dev_fine ≈ dev_base + mesh_term (mesh_term = средний conv(s < 1) − conv(1)). Допуск колеса = 0.02 + |mesh_term| + |ball_fine| (ball_fine - dev точного Ламе при осреднении по шару fine R = 0.65·R_av, lame_avg, оценка): |dev_fine| <= допуска - подтверждена, больше - отвергнута. Не решено: |conv| > 0.05 хоть у одного s, нет conv, conv(1) не воспроизвёл источник (0.005 абс.), допуск колеса не меньше отклонения при «отверстие не влияет» D_no = L(1)·ΣL/ΣL² − 1, доля Ламе (factor_measured − 1)/(L(1) − 1) >= 0.5 по одной сетке и <= 0.25 по другой, и любая причина калибровки. Ламе верна, а |dev_base| > 0.02 - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку factor_measured base», не «отвергнута». Сводный: колёса excluded (|conv| > 0.15 и не в калибровке) не входят; хоть одно отвергает - отвергнута; все подтверждают - подтверждена; иначе не решено. Область - односторонние цельные колёса с пиком на задней грани. Калибровка (сетка base, всегда): factor_measured = yr(1)/yr_0 сетки base; k_hub_check: k_yr = k_yr_raw / factor_measured base у колёс калибровки с применимым множителем при любом вердикте физики; колесо выше общего k_hub - калибровку пересобрать с factor_measured base (и при «отвергнута» - тоже); k_hub_l3raw (вариант c) - сырое k_yr, не меняется. Множитель неприменим: нет итога s = 1 или s < 1, r_отв не тот, пик на ободе (r/r2 >= 0.95), пик сместился (|Δr_пика| > R_av или не на задней грани), нет R_av, s = 1 не воспроизвёл источник (yr 0.002 отн.), |conv| > 0.15 хоть у одного s",
-  "rule_physics": "Физика (опорная сетка fine): Ламе yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴), r_пика - точка yield_at; yr_0 по s < 1 (наименьшие квадраты через начало) против yr(1)/L(1); yr fine = yr base·(1 + conv), dev_fine ≈ dev_base + mesh_term (mesh_term = средний conv(s < 1) − conv(1)). Допуск колеса = 0.02 + |mesh_term| + |ball_fine| (ball_fine - dev точного Ламе при осреднении по шару fine R = 0.65·R_av, lame_avg, оценка): |dev_fine| <= допуска - подтверждена, больше - отвергнута. Не решено: |conv| > 0.05 хоть у одного s, нет conv, conv(1) не воспроизвёл источник (0.005 абс.), допуск колеса не меньше отклонения при «отверстие не влияет» D_no = L(1)·ΣL/ΣL² − 1, доля Ламе (factor_measured − 1)/(L(1) − 1) >= 0.5 по одной сетке и <= 0.25 по другой, и любая причина калибровки. Ламе верна, а |dev_base| > 0.02 - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку factor_measured base», не «отвергнута». Сводный: колёса excluded (|conv| > 0.15 и не в калибровке) не входят; хоть одно отвергает - отвергнута; все подтверждают - подтверждена; иначе не решено. Область - односторонние цельные колёса с пиком на задней грани",
+  "rule": "Физика (опорная сетка fine): Ламе yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴), r_пика - точка yield_at; yr_0 по s < 1 (наименьшие квадраты через начало) против yr(1)/L(1); yr fine = yr base·(1 + conv), dev_fine ≈ dev_base + mesh_term (mesh_term = средний conv(s < 1) − conv(1)). Допуск колеса = 0.02 + |mesh_term| + |ball_fine| (ball_fine - dev точного Ламе при осреднении по шару fine R = 0.65·R_av, lame_avg, оценка); |mesh_term| <= |conv(1) источника| + 0.005 (предел записан до счёта у каждого колеса, lame_expect wheels[].tol_wheel.mesh_term_cap); больше - физика не решена, допуск колеса не расширяется. Подтверждена: |dev_fine| <= допуска и доля Ламе сетки fine (factor_fine − 1)/(L(1) − 1) в 1 ± 0.5; |dev_fine| > допуска - отвергнута. Не решено: в допуске, но доля fine вне 1 ± 0.5; |conv| > 0.05 хоть у одного s; нет conv; conv(1) не воспроизвёл источник (0.005 абс.); |mesh_term| больше предела; yield_at - не точка пика Мизеса хоть у одного s (same_point false); допуск колеса не меньше отклонения при «отверстие не влияет» D_no = L(1)·ΣL/ΣL² − 1; и любая причина калибровки. Доли base и fine вместе не сравниваются (их разность ≈ −mesh_term·L(1)/(L(1) − 1) - уже в пределе mesh_term). Ламе верна, а |dev_base| > 0.02 - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку factor_measured base», не «отвергнута». Сводный: колёса excluded (|conv| > 0.15 и не в калибровке) не входят; хоть одно отвергает - отвергнута; все подтверждают - подтверждена; иначе не решено. Область - односторонние цельные колёса с пиком на задней грани. Калибровка (сетка base, всегда): factor_measured = yr(1)/yr_0 сетки base; k_hub_check: k_yr = k_yr_raw / factor_measured base у колёс калибровки с применимым множителем при любом вердикте физики; колесо выше общего k_hub - калибровку пересобрать с factor_measured base (и при «отвергнута» - тоже); k_hub_l3raw (вариант c) - сырое k_yr, не меняется. Множитель неприменим: нет итога s = 1 или s < 1, r_отв не тот, пик на ободе (r/r2 >= 0.95), пик сместился (|Δr_пика| > R_av или не на задней грани), нет R_av, s = 1 не воспроизвёл источник (yr 0.002 отн.), |conv| > 0.15 хоть у одного s",
+  "rule_physics": "Физика (опорная сетка fine): Ламе yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴), r_пика - точка yield_at; yr_0 по s < 1 (наименьшие квадраты через начало) против yr(1)/L(1); yr fine = yr base·(1 + conv), dev_fine ≈ dev_base + mesh_term (mesh_term = средний conv(s < 1) − conv(1)). Допуск колеса = 0.02 + |mesh_term| + |ball_fine| (ball_fine - dev точного Ламе при осреднении по шару fine R = 0.65·R_av, lame_avg, оценка); |mesh_term| <= |conv(1) источника| + 0.005 (предел записан до счёта у каждого колеса, lame_expect wheels[].tol_wheel.mesh_term_cap); больше - физика не решена, допуск колеса не расширяется. Подтверждена: |dev_fine| <= допуска и доля Ламе сетки fine (factor_fine − 1)/(L(1) − 1) в 1 ± 0.5; |dev_fine| > допуска - отвергнута. Не решено: в допуске, но доля fine вне 1 ± 0.5; |conv| > 0.05 хоть у одного s; нет conv; conv(1) не воспроизвёл источник (0.005 абс.); |mesh_term| больше предела; yield_at - не точка пика Мизеса хоть у одного s (same_point false); допуск колеса не меньше отклонения при «отверстие не влияет» D_no = L(1)·ΣL/ΣL² − 1; и любая причина калибровки. Доли base и fine вместе не сравниваются (их разность ≈ −mesh_term·L(1)/(L(1) − 1) - уже в пределе mesh_term). Ламе верна, а |dev_base| > 0.02 - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку factor_measured base», не «отвергнута». Сводный: колёса excluded (|conv| > 0.15 и не в калибровке) не входят; хоть одно отвергает - отвергнута; все подтверждают - подтверждена; иначе не решено. Область - односторонние цельные колёса с пиком на задней грани",
   "rule_calibration": "Калибровка (сетка base, всегда): factor_measured = yr(1)/yr_0 сетки base; k_hub_check: k_yr = k_yr_raw / factor_measured base у колёс калибровки с применимым множителем при любом вердикте физики; колесо выше общего k_hub - калибровку пересобрать с factor_measured base (и при «отвергнута» - тоже); k_hub_l3raw (вариант c) - сырое k_yr, не меняется. Множитель неприменим: нет итога s = 1 или s < 1, r_отв не тот, пик на ободе (r/r2 >= 0.95), пик сместился (|Δr_пика| > R_av или не на задней грани), нет R_av, s = 1 не воспроизвёл источник (yr 0.002 отн.), |conv| > 0.15 хоть у одного s",
   "scope": "исход серии относится к односторонним цельным колёсам компрессора с пиком ступицы на задней (свободной) грани (плоское напряжённое состояние у грани); двусторонние цельные колёса (пик внутри металла у плоскости симметрии, l3_v33:r04_j3/comp1) серией не проверены - для них поправка Ламе остаётся непроверенной оценкой",
   "questions": {
@@ -1061,14 +1061,35 @@
    "calibration": "калибровка: что менять в калибровке L1 v3.5 (множитель отверстия сетки base, k_hub_check)"
   },
   "tol": 0.02,
-  "tol_wheel": "TOL + |mesh_term| + |ball_fine| (ball_fine колёс - lame_expect wheels[].tol_wheel)",
+  "tol_wheel": "TOL + |mesh_term| + |ball_fine|, |mesh_term| <= |conv(1) источника| + CONV_REPRO_TOL (больше - не решено); ball_fine, mesh_term_cap, range, confirm_share колёс - lame_expect wheels[].tol_wheel",
+  "mesh_term_cap_rule": "|mesh_term| <= |conv(1) источника| + 0.005 (предел записан до счёта у каждого колеса, lame_expect wheels[].tol_wheel.mesh_term_cap); больше - физика не решена, допуск колеса не расширяется",
+  "share_band": 0.5,
   "conv_phys": 0.05,
   "fine_rav_k": 0.65,
-  "bore_mid": 0.5,
-  "bore_lo": 0.25,
   "conv_lim": 0.15,
   "repro_tol": 0.002,
   "conv_repro_tol": 0.005,
+  "scenarios": [
+   "base_lame_point",
+   "base_lame_point_conv_const",
+   "base_lame_ball",
+   "fine_lame_point",
+   "fine_lame_ball",
+   "own_ball",
+   "rich_point_k05",
+   "rich_point_k10",
+   "rich_point_k15",
+   "rich_ball_k05",
+   "rich_ball_k10",
+   "rich_ball_k15",
+   "no_effect",
+   "no_effect_base_under"
+  ],
+  "rich_k": [
+   0.5,
+   1.0,
+   1.5
+  ],
   "aggregate_wheels": [
    "l3_v33:r04_j3/comp2",
    "l3_v33:r21_j428/comp2",
@@ -1082,7 +1103,13 @@
    "fine_lame_point": "подтверждена",
    "no_effect": "отвергнута",
    "no_effect_base_under": "отвергнута",
-   "own_ball": "подтверждена"
+   "own_ball": "подтверждена",
+   "rich_ball_k05": "подтверждена",
+   "rich_ball_k10": "не решено",
+   "rich_ball_k15": "не решено",
+   "rich_point_k05": "подтверждена",
+   "rich_point_k10": "подтверждена",
+   "rich_point_k15": "не решено"
   },
   "calibration_expected": {
    "base_lame_ball": {
@@ -1132,15 +1159,64 @@
     "k_hub_measured": 1.2114,
     "k_hub_measured_from": "l3_v33:r21_j428/comp2",
     "k_hub_l3raw_changed": false
+   },
+   "rich_ball_k05": {
+    "k_hub_changed": true,
+    "k_hub_measured": 1.2278,
+    "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+    "k_hub_l3raw_changed": false
+   },
+   "rich_ball_k10": {
+    "k_hub_changed": true,
+    "k_hub_measured": 1.2442,
+    "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+    "k_hub_l3raw_changed": false
+   },
+   "rich_ball_k15": {
+    "k_hub_changed": true,
+    "k_hub_measured": 1.2612,
+    "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+    "k_hub_l3raw_changed": false
+   },
+   "rich_point_k05": {
+    "k_hub_changed": true,
+    "k_hub_measured": 1.2149,
+    "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+    "k_hub_l3raw_changed": false
+   },
+   "rich_point_k10": {
+    "k_hub_changed": true,
+    "k_hub_measured": 1.2312,
+    "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+    "k_hub_l3raw_changed": false
+   },
+   "rich_point_k15": {
+    "k_hub_changed": true,
+    "k_hub_measured": 1.2479,
+    "k_hub_measured_from": "l3_v33:r21_j428/comp2",
+    "k_hub_l3raw_changed": false
    }
   },
-  "a_priori_undecided": [],
+  "a_priori_undecided": [
+   "l3_v33:r04_j3/comp2",
+   "l3_v33:r21_j428/comp2"
+  ],
+  "a_priori_undecided_scenarios": {
+   "l3_v33:r04_j3/comp2": [
+    "rich_ball_k15"
+   ],
+   "l3_v33:r21_j428/comp2": [
+    "rich_point_k15",
+    "rich_ball_k10",
+    "rich_ball_k15"
+   ]
+  },
   "expect": "routes/gtu/fea_mass/l3_lame/lame_expect_l3_lame.json",
-  "expect_sha256": "6e56f21334673170dab74a81a8049dc68e521c4c29a0df02b21a0ebab0e928ed",
+  "expect_sha256": "7c900a0ead617e1f15955d6d9baa9bd4547962f14e2e9eb528fec718f986fede",
   "command": "python3 routes/gtu/fea_mass/lame_check.py check --results routes/gtu/fea_mass/l3_lame/fea3d_results_l3_lame.json.gz --cases routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json --calib routes/gtu/funnel/l1_calib_3d.json --out routes/gtu/fea_mass/l3_lame/lame_check_l3_lame.json",
   "decided": "принято как рекомендованное (10.12.2026)",
   "after": {
-   "physics": "вердикт физики (сетка fine, допуск колеса): подтверждена - зависимость Ламе у односторонних цельных колёс с пиком на задней грани верна (l3_gate (b) для них закрыт серией), вариант a l3_gate (общий k_hub у цельных колёс) обоснован физикой - смягчение c -> a возможно, поправка base - factor_measured base, не формула; отвергнута - формулу Ламе заменить замеренным множителем base, вариант c остаётся; не решено - разбор (why колеса; excluded - справочно), вариант c остаётся. Двусторонние цельные колёса (l3_v33:r04_j3/comp1) серией не проверены - их поправка остаётся оценкой",
+   "physics": "вердикт физики (сетка fine, допуск колеса): подтверждена - зависимость Ламе у односторонних цельных колёс с пиком на задней грани верна (l3_gate (b) для них закрыт серией), вариант a l3_gate (общий k_hub у цельных колёс) обоснован физикой - смягчение c -> a возможно, поправка base - factor_measured base, не формула; отвергнута - формулу Ламе заменить замеренным множителем base, вариант c остаётся; не решено - разбор (why колеса; excluded - справочно), вариант c остаётся; у колёс a_priori_undecided «не решено» ожидаемо при сценариях a_priori_undecided_scenarios (Ламе верна, но остаточная ошибка fine при s = 1 велика - сила проверки, не ложное подтверждение). Двусторонние цельные колёса (l3_v33:r04_j3/comp1) серией не проверены - их поправка остаётся оценкой",
    "calibration": "калибровка (всегда сетка base, при любом вердикте физики): k_hub_check с factor_measured base - k_yr = k_yr_raw / factor_measured; колесо серии выше общего k_hub - калибровку пересобрать с factor_measured base, при «отвергнута» - пересобрать и при неизменном k_hub (c_th, классы); k_hub_l3raw (вариант c) - сырое k_yr, серия его не меняет. «Ламе верна, а |dev_base| > TOL» - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку factor_measured base»",
    "note": "поле action итога проверки - то же по сводному вердикту физики и k_hub_check (physics.action, calibration.action)"
   },
