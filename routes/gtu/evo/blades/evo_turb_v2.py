@@ -756,25 +756,32 @@ def verdict_summary(rows, classes=None, k=None, ref_k=None, rounds=None, seconds
 
 def verdict_brief(v):
     """сжатый вердикт CalculiX для записи элиты или затравки: срок по кривой ресурса (минимальная ×2 — ограничение) и по типовой
-    кривой (life_typical_*, passed_disks_typical — прежняя, колонкой; не решает)"""
+    кривой (life_typical_*, passed_disks_typical — прежняя, колонкой; не решает). Текучесть (turb_v2_ccx.verdict_disk, с 10.12):
+    решающее (yield_ratio_max), колонки узла (yield_ratio_node_max) и осреднённого пика при R/2 и 2R (yield_sens_max) и пометка
+    «условно» — у диска yield_note, у записи yield_note — пометки дисков с номером ступени (замечание проверки 10.12: без них проход,
+    который держится на узле или радиусе шара, в элитах слияния выглядел обычным проходом); пометка не решает — passed тот же"""
     if v is None:
         return None
     lf = float(v.get("life_factor") or 1.0)
     ds = v.get("disks") or []
     lt = [d["life_curve_h"] * lf for d in ds if d.get("life_curve_h") is not None]
     pt = [d.get("passed_typical") for d in ds]
+    notes = [f"диск {d.get('stage')}: {d['yield_note']}" for d in ds if d.get("yield_note")]
     return C._canon(dict(passed=v.get("passed"), passed_disks=v.get("passed_disks"), why=v.get("why"), mesh=v.get("mesh"),
                          check=v.get("check"), th_mesh=v.get("th_mesh"), life_curve=v.get("life_curve"), life_factor=v.get("life_factor"),
                          life_curve_min_h=v.get("ccx_life_curve_min_h"), burst_min=v.get("ccx_burst_min"),
-                         yield_ratio_max=v.get("ccx_yield_ratio_max"), life_typical_min_h=min(lt) if lt else None,
+                         yield_ratio_max=v.get("ccx_yield_ratio_max"),
+                         yield_ratio_node_max=v.get("ccx_yield_ratio_node_max"), yield_sens_max=v.get("ccx_yield_sens_max"),
+                         yield_note="; ".join(notes) or None, life_typical_min_h=min(lt) if lt else None,
                          passed_disks_typical=(None if (not pt or any(p is None for p in pt)) else all(pt)),
                          disk_seconds=v.get("disk_seconds"),
                          disks=[dict(stage=d.get("stage"), cooled=d.get("cooled"), inserted=d.get("inserted"), flow=d.get("flow"),
                                      T_blade_C=d.get("T_blade_C"), T_rim_fast_C=d.get("T_rim_fast_C"), T_rim_max_C=d.get("T_rim_max_C"),
                                      fast_life_h=d.get("fast_life_h"), life_curve_h=d.get("life_curve_h"),
                                      life_typical_h=(d["life_curve_h"] * lf if d.get("life_curve_h") is not None else None),
-                                     burst=d.get("burst"), yield_ratio=d.get("yield_ratio"), governed_by=d.get("life_governed_by"),
-                                     passed=d.get("passed"),
+                                     burst=d.get("burst"), yield_ratio=d.get("yield_ratio"), yield_ratio_node=d.get("yield_ratio_node"),
+                                     yield_sens=d.get("yield_sens"), yield_note=d.get("yield_note"),
+                                     governed_by=d.get("life_governed_by"), passed=d.get("passed"),
                                      passed_typical=d.get("passed_typical"), why=d.get("why"))
                                 for d in ds]))
 

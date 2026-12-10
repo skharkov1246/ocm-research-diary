@@ -2107,6 +2107,62 @@ def test_verdict_disk_yield_FIXTURE(T2, monkeypatch, tmp_path):
     assert v["passed"] is None and "FIXTURE" in v["members"]["central"]["error"]
 
 
+def test_verdict_brief_keeps_yield_note_FIXTURE(T2, monkeypatch, tmp_path):
+    """замечание проверки 10.12: пометка «условно» (yield_note диска; колонки yield_ratio_node, yield_sens и наибольшие по записи)
+    доходит до записи элиты — verdict_brief, элиты части (elite_records: ccx_verdict и ccx_ref) и файл элит verdict-merge
+    --out-elites; у записи yield_note — пометки дисков с номером ступени. Пометка не решает: passed и feasible те же. Мутация
+    «пометку не переносить» (как до 10.12) — тест падает: условный проход (как 1008, R/2 выше 1) выглядел бы обычным. Диски и строки
+    вердикта — FIXTURE"""
+    import evo_turb_v2 as E
+    import turb_v2_ccx as TC
+    note = ("осреднённый пик при R/2 1.073 > 1 при решающем 0.950: проход по текучести держится на радиусе шара (оценка; у L3 на "
+            "сетке 640×96 шар был бы R/2) — условно, не решает (FIXTURE)")
+    sens = [dict(k=0.5, ratio=1.073), dict(k=2.0, ratio=0.74)]
+    disks = [dict(stage=1, cooled=True, inserted=True, life_curve_h=1.0e6, life_h=2.0e6, burst=1.6, yield_ratio=0.7,
+                  yield_ratio_node=0.8, yield_sens=[dict(k=0.5, ratio=0.75), dict(k=2.0, ratio=0.6)], yield_note=None,
+                  passed=True, passed_typical=True, why=None),
+             dict(stage=2, cooled=True, inserted=True, life_curve_h=5.0e5, life_h=1.0e6, burst=1.5, yield_ratio=0.95,
+                  yield_ratio_node=0.99, yield_sens=sens, yield_note=note, passed=True, passed_typical=True, why=None)]
+    r = dict(feasible=True, f=90.0, meta=dict(cool="K", nst=2, why=None))
+    v = TC._verdict_record("turb2-0000", "simple", r, disks, TC.MESH_REF, TC.TH_MESH)
+    plain = TC._verdict_record("turb2-0003", "simple", r, [dict(d, yield_note=None) for d in disks], TC.MESH_REF, TC.TH_MESH)
+    b = E.verdict_brief(dict(v, check="main"))
+    assert v["passed"] is True and b["passed"] is True and b["passed_disks"] is True
+    assert b["yield_note"] == "диск 2: " + note and b["disks"][0]["yield_note"] is None and b["disks"][1]["yield_note"] == note
+    assert b["yield_ratio_max"] == pytest.approx(0.95) and b["yield_ratio_node_max"] == pytest.approx(0.99)
+    assert b["yield_sens_max"] == {"0.5": pytest.approx(1.073), "2.0": pytest.approx(0.74)}
+    assert b["disks"][1]["yield_ratio_node"] == pytest.approx(0.99) and b["disks"][1]["yield_sens"] == sens
+    bp = E.verdict_brief(dict(plain, check="main"))
+    assert bp["passed"] is True and bp["yield_note"] is None and all(d["yield_note"] is None for d in bp["disks"])
+    # элиты части (part --ccx → elite_records): ccx_verdict и ccx_ref
+    A, feasK = _ccx_archive_FIXTURE(n_k=2, n_u=0)
+    monkeypatch.setattr(E, "evaluate", lambda comp, g, want_geom=False: dict(f=90.0, d=[3.0, 60.0, 400.0, 2.0, 10.0], feasible=True,
+                                                                            meta=dict(cool="K", nst=2, why=None)))
+    c0, c1 = feasK
+    rows = [dict(v, cell=c0, check="main"), dict(v, cell=c0, check="ref", mesh=[640, 96]), dict(plain, cell=c1, check="main")]
+    recs = E.elite_records("turb2", A, [(c, False) for c in feasK], rows)
+    assert [x["feasible"] for x in recs] == [True, True]
+    for key in ("ccx_verdict", "ccx_ref"):
+        assert recs[0][key]["yield_note"] == "диск 2: " + note and recs[0][key]["disks"][1]["yield_note"] == note
+    assert recs[1]["ccx_verdict"]["yield_note"] is None
+    # файл элит verdict-merge --out-elites (вердикт после слияния частей) — через JSON части
+    el = tmp_path / "cand-FIXTURE.json"
+    el.write_text(json.dumps(dict(elites=[dict(id=f"turb2-{i:04d}", cls="K", rank_in_class=i, meta=dict(cool="K")) for i in range(2)])),
+                  encoding="utf-8")
+    vrows = [dict(v, tag="turb2-0000", cls="K", rank_in_class=0), dict(plain, tag="turb2-0001", cls="K", rank_in_class=1)]
+    os.makedirs(tmp_path / "parts")
+    (tmp_path / "parts" / "verdict_cand-FIXTURE_p000.json").write_text(json.dumps(dict(
+        source=el.name, part=0, n_parts=1, rows=vrows, source_sha256=hashlib.sha256(el.read_bytes()).hexdigest(),
+        mesh=list(TC.MESH_REF), th_mesh=list(TC.TH_MESH), code_hash=E.code_hash()), ensure_ascii=False), encoding="utf-8")
+    res = TC.verdict_merge([str(tmp_path / "parts")], 1, str(el), k=2, out_elites=str(tmp_path / "out-FIXTURE.json"))
+    out = {e["id"]: e for e in json.load(open(tmp_path / "out-FIXTURE.json", encoding="utf-8"))["elites"]}
+    assert res["chosen"] == ["turb2-0000", "turb2-0001"] and out["turb2-0000"]["feasible"] is True
+    assert out["turb2-0000"]["ccx_verdict"]["yield_note"] == "диск 2: " + note
+    assert out["turb2-0000"]["ccx_verdict"]["disks"][1]["yield_note"] == note
+    assert out["turb2-0000"]["ccx_verdict"]["yield_sens_max"] == {"0.5": pytest.approx(1.073), "2.0": pytest.approx(0.74)}
+    assert out["turb2-0001"]["ccx_verdict"]["yield_note"] is None and out["turb2-0001"]["ccx_verdict"]["passed"] is True
+
+
 def test_ccx_select_main_mesh_gate_and_crash(T2):
     """основная сетка 320×48: ворота расчёта (без кода снятия) — без вердикта, не повторяются, следующая элита ниши; процесс ccx
     снят (код < 0) — повтор один раз, повтор прошёл — элита выбрана (FIXTURE-архив и подменённый вердикт)"""
