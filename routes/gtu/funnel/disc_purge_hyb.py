@@ -3,8 +3,9 @@
 
 Вопрос (L1 v3.6, отложенный патч .agent/held/2026-12-10/0002): уровень 1 проектирует диск осевой ступени при T обода = Tb - 150
 (strength_l1.disc_axial), правило v3.6 ограничивает обод сборного диска IN718 650 °C (предел γ''). Даёт ли продувка полостей
-0,5-2 % G ядра обод на 230-250 K холоднее лопатки при T41 925-960 °C - то есть проходит ли такой гибрид по ободу без охлаждения
-ротора. Тот же перепад 150 K заложен в потолок T41 уровня 0 (funnel_space.T41_DISC_DROP): если расчёт даст другой перепад,
+0,5-2 % G ядра обод на 230-250 K холоднее лопатки при T41 925-960 °C - то есть проходит ли по ободу без охлаждения ротора этот
+вариант (j, по умолчанию 1746): один вариант, граничные условия - корреляции disc_thermal (оценки); отказ не закрывает
+двухвальные гибриды вообще, а переносится на них только через перепад «лопатка - обод» (disc_cap_gap.py). Тот же перепад 150 K заложен в потолок T41 уровня 0 (funnel_space.T41_DISC_DROP): если расчёт даст другой перепад,
 потолок и отбор уровня 0 на нём пересчитываются - поэтому это задание идёт до отбора уровня 0 v3e.
 
 Подкоманды:
@@ -14,12 +15,13 @@
   run        - на машине (numpy, scipy, ccx): для каждого случая disc_thermal.PURGE_DEFAULT = доля продувки,
                bc_from_variant(..., purge=True) и solve() - тепловой расчёт диска; итог - T обода и ступицы, Tb - T обода,
                сравнение с допущением уровня 1 (Tb - 150) и пределом 650 °C
-  make-jobs  - файл задач runner.py (одна машина, контейнер ubuntu:24.04 + calculix-ccx, проверка sha256 входа и кода)
+  make-jobs  - файл задач runner.py (одна машина, контейнер ubuntu:24.04 + calculix-ccx, проверка sha256 входа и кода);
+               --plan-check - записать в файл задач итог холостого runner.py plan (без обращения к AWS)
 
 disc_thermal.py не меняется: доля продувки задаётся в этом скрипте через модульную константу PURGE_DEFAULT (bc_from_variant
 читает её при вызове). Вставные лопатки: phi_att = PHI_FIRTREE (сплав диска IN718 не равен сплаву лопаток SC - не блиск).
 Все числа итога - расчёт ccx по граничным условиям disc_thermal.py (оценки корреляций свободного диска, см. его SOURCES)."""
-import argparse, csv, hashlib, json, os, sys, time
+import argparse, csv, hashlib, json, os, subprocess, sys, tempfile, time
 from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -39,10 +41,14 @@ J_DEFAULT = 1746                 # лучший по оценке двухвал
 CASES = ((925.0, 0.005), (925.0, 0.02), (940.0, 0.01), (960.0, 0.005), (960.0, 0.02))
 T_RIM_CAP_C = 650.0              # предел обода сборного диска IN718 (γ''), правило v3.6 funnel_l1.DISC_T_RIM_MAX
 DROP_L1 = 150.0                  # допущение уровня 1: обод = Tb - 150 (strength_l1.disc_axial, funnel_l2.T_DISC_RIM_DROP)
-DROP_ASK = (230.0, 250.0)        # вопрос: обод на 230-250 K холоднее лопатки
+DROP_ASK = (230.0, 250.0)        # вопрос: обод на 230-250 K холоднее лопатки; в итоге - обе границы: drop_ge_lo (перепад
+#                                  Tb - T обода >= 230 K), drop_ge_hi (>= 250 K). Решает rim_ok_650 (обод <= 650 °C в своём случае)
 # код, который читает run на машине (проверка sha256 в задании). make_model.py (disc_thermal: COOL_AIR, rotor_cooled) сюда не
 # входит: отложенный патч 0002 меняет в нём только таблицу MAT; run сверяет то, что из него берёт (доля воздуха на ротор и
 # признак охлаждения ротора), со значениями prepare - расхождение = отказ случая
+PLAN_BRANCH = "claude/lucid-allen-yvps5d"
+PLAN_PRICE = "0.748"                                             # допущение цены спота, долл./ч (как jobs_disc_thermal_l2v31.json)
+PLAN_ZONES = "us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706"
 CODE = ("routes/gtu/platform/fea/disc_thermal.py", "routes/gtu/platform/fea/disk.py", "routes/gtu/platform/fea/materials.json",
         "routes/gtu/funnel/disc_purge_hyb.py")
 # код точки и профиля диска (prepare) - отпечатки в входе задания, справочно
@@ -153,10 +159,12 @@ def _one(args):
         return dict(id=x["id"], error=f"{type(e).__name__}: {e}", seconds=round(time.time() - t0, 1))
     s, Tb = res["summary"], float(x["Tb_C"])
     T_rim = float(s["T_rim_mid_C"])
+    drop = Tb - T_rim
     return dict(id=x["id"], t41_C=x["t41_C"], purge=x["purge"], Tb_C=round(Tb, 2), T_rim_mid_C=round(T_rim, 2),
                 T_hub_mid_C=round(float(s["T_hub_mid_C"]), 2), T_max_C=round(float(s.get("T_max_C", T_rim)), 2),
-                drop_K=round(Tb - T_rim, 2), drop_l1_K=DROP_L1, rim_cap_C=T_RIM_CAP_C, rim_ok_650=bool(T_rim <= T_RIM_CAP_C),
-                drop_in_ask=bool(DROP_ASK[0] <= Tb - T_rim), T_air_in_C=round(float(s["T_air_in_C"]), 2),
+                drop_K=round(drop, 2), drop_l1_K=DROP_L1, rim_cap_C=T_RIM_CAP_C, rim_ok_650=bool(T_rim <= T_RIM_CAP_C),
+                drop_ask_K=list(DROP_ASK), drop_ge_lo=bool(drop >= DROP_ASK[0]), drop_ge_hi=bool(drop >= DROP_ASK[1]),
+                T_air_in_C=round(float(s["T_air_in_C"]), 2),
                 m_face_kg_s=[s["m_face_F1_kg_s"], s["m_face_F3_kg_s"]], G_core=bc["G_core"], bleed_ok=bc["bleed_ok"],
                 quality=dict(passed=res["quality"]["passed"], converged=res["quality"]["converged"],
                              fe_balance=res["quality"]["fe_balance"], air_balance=res["quality"]["air_balance"]),
@@ -174,9 +182,9 @@ def run(a):
     out = dict(title="Продувка полостей и T обода диска турбины двухвального гибрида (disc_thermal.solve, ccx)",
                date=time.strftime("%Y-%m-%d"), input=a.input, input_sha256=_sha(a.input), j=doc["j"],
                question=f"обод на {DROP_ASK[0]:.0f}-{DROP_ASK[1]:.0f} K холоднее лопатки при продувке 0,5-2 % G ядра?",
-               rim_cap_C=T_RIM_CAP_C, drop_l1_K=DROP_L1, results=res,
+               rim_cap_C=T_RIM_CAP_C, drop_l1_K=DROP_L1, drop_ask_K=list(DROP_ASK), results=res,
                summary=dict(n=len(res), n_ok=len(ok), n_rim_ok_650=sum(r["rim_ok_650"] for r in ok),
-                            n_drop_ge_230=sum(r["drop_in_ask"] for r in ok),
+                            n_drop_ge_lo=sum(r["drop_ge_lo"] for r in ok), n_drop_ge_hi=sum(r["drop_ge_hi"] for r in ok),
                             drop_K_range=[min((r["drop_K"] for r in ok), default=None), max((r["drop_K"] for r in ok), default=None)],
                             gates_passed=sum(r["quality"]["passed"] for r in ok)),
                seconds=round(time.time() - t0, 1))
@@ -211,11 +219,28 @@ def make_jobs(a):
                                      "(итерации ccx) в пробе 4 дисков L2 v3.1 занял 6,9-10,9 с (platform/fea/disc_thermal_results.json, "
                                      "discs[0].thermal.*.seconds); сторож %d мин - запас на установку контейнера (apt, pip; оценка)")
                                     % (len(doc["cases"]), a.max_min),
-                           command="cd routes/gtu/funnel && python3 disc_purge_hyb.py make-jobs --max-min %d" % a.max_min),
+                           command="cd routes/gtu/funnel && python3 disc_purge_hyb.py make-jobs --max-min %d%s"
+                                   % (a.max_min, " --plan-check" if a.plan_check else "")),
                 jobs=[dict(name="disc-purge-hyb-m0", container="ubuntu:24.04", container_setup=setup, max_min=int(a.max_min),
                            command=cmd)])
     json.dump(jobs, open(os.path.join(REPO, JOBS_REL), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if a.plan_check:                    # холостой plan по только что записанному файлу: без AWS, журнал plan - во временную папку
+        opts = ["--branch", PLAN_BRANCH, "--assume-price", PLAN_PRICE, "--assume-zone-prices", PLAN_ZONES]
+        with tempfile.TemporaryDirectory() as tmp:
+            pr = subprocess.run([sys.executable, os.path.join(GTU, "platform", "aws", "runner.py"), "plan",
+                                 os.path.join(REPO, JOBS_REL)] + opts + ["--out", tmp],
+                                capture_output=True, text=True, cwd=REPO, timeout=300)
+        jobs["plan_check"] = dict(command=" ".join(["python3 routes/gtu/platform/aws/runner.py plan", JOBS_REL] + opts
+                                                   + ["--out <папка>"]),
+                                  exit_code=pr.returncode,
+                                  lines=[x for x in (pr.stdout + pr.stderr).splitlines() if x.startswith("[")][-30:],
+                                  note="без обращения к AWS (plan); строки с меткой [..] (параметры run_instances не записаны); "
+                                       "цены зон - допущение, как у jobs_disc_thermal_l2v31.json")
+        json.dump(jobs, open(os.path.join(REPO, JOBS_REL), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print("\n".join(jobs["plan_check"]["lines"][-3:]))
+        print("plan: код", jobs["plan_check"]["exit_code"])
     print("->", JOBS_REL)
+    return 1 if a.plan_check and jobs["plan_check"]["exit_code"] != 0 else 0
 
 
 def main(argv=None):
@@ -229,6 +254,7 @@ def main(argv=None):
     s.add_argument("--out", required=True)
     s = sub.add_parser("make-jobs")
     s.add_argument("--max-min", type=int, default=30)
+    s.add_argument("--plan-check", action="store_true", help="записать итог холостого runner.py plan (без AWS)")
     a = ap.parse_args(argv)
     return dict(prepare=prepare, run=run, **{"make-jobs": make_jobs})[a.cmd](a) or 0
 

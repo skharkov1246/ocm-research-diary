@@ -22,18 +22,18 @@
    "routes/gtu/platform/fea/disc_thermal.py": "fd26196cc877823e208fefff3e42996a204dea671eb2495c669ebd94adcde232",
    "routes/gtu/platform/fea/disk.py": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c",
    "routes/gtu/platform/fea/materials.json": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76",
-   "routes/gtu/funnel/disc_purge_hyb.py": "80faa0ca82ea9f9307ec45678fe5f258623324f10a86e9b98d8fca174832a7bc",
+   "routes/gtu/funnel/disc_purge_hyb.py": "cf4651c43caa8e374444d7913fb3f93976bd8eede2170c7796c145fab551f0b3",
    "routes/gtu/funnel/aws/disc_purge_hyb/disc_purge_hyb_input.json": "7e16cce43b1570fed183dfc853599d7ed57d5c4675883713dcbb2022621135a0"
   },
   "estimate": "одна машина, 5 случаев параллельно (по процессу на случай): один тепловой расчёт диска (итерации ccx) в пробе 4 дисков L2 v3.1 занял 6,9-10,9 с (platform/fea/disc_thermal_results.json, discs[0].thermal.*.seconds); сторож 30 мин - запас на установку контейнера (apt, pip; оценка)",
-  "command": "cd routes/gtu/funnel && python3 disc_purge_hyb.py make-jobs --max-min 30"
+  "command": "cd routes/gtu/funnel && python3 disc_purge_hyb.py make-jobs --max-min 30 --plan-check"
  },
  "jobs": [
   {
    "name": "disc-purge-hyb-m0",
    "container": "ubuntu:24.04",
    "container_setup": [
-    "printf '%s  %s\\n' fd26196cc877823e208fefff3e42996a204dea671eb2495c669ebd94adcde232 routes/gtu/platform/fea/disc_thermal.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json 80faa0ca82ea9f9307ec45678fe5f258623324f10a86e9b98d8fca174832a7bc routes/gtu/funnel/disc_purge_hyb.py 7e16cce43b1570fed183dfc853599d7ed57d5c4675883713dcbb2022621135a0 routes/gtu/funnel/aws/disc_purge_hyb/disc_purge_hyb_input.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или вход в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать disc_purge_hyb.py make-jobs'; exit 1; }",
+    "printf '%s  %s\\n' fd26196cc877823e208fefff3e42996a204dea671eb2495c669ebd94adcde232 routes/gtu/platform/fea/disc_thermal.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json cf4651c43caa8e374444d7913fb3f93976bd8eede2170c7796c145fab551f0b3 routes/gtu/funnel/disc_purge_hyb.py 7e16cce43b1570fed183dfc853599d7ed57d5c4675883713dcbb2022621135a0 routes/gtu/funnel/aws/disc_purge_hyb/disc_purge_hyb_input.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или вход в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать disc_purge_hyb.py make-jobs'; exit 1; }",
     "apt-get update -q",
     "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgomp1 ca-certificates",
     "python3 -m venv /opt/venv",
@@ -44,5 +44,16 @@
    "max_min": 30,
    "command": "/opt/venv/bin/python routes/gtu/funnel/disc_purge_hyb.py run --input routes/gtu/funnel/aws/disc_purge_hyb/disc_purge_hyb_input.json --workers \"$NPROC\" --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
   }
- ]
+ ],
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/jobs_disc_purge_hyb.json --branch claude/lucid-allen-yvps5d --assume-price 0.748 --assume-zone-prices us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706 --out <папка>",
+  "exit_code": 0,
+  "lines": [
+   "[задача] disc-purge-hyb-m0: образ al2023, контейнер ubuntu:24.04, команд container_setup: 7, 64 vCPU, сторож 30 мин",
+   "[бюджет] disc-purge-hyb-m0 на c7a.16xlarge: израсходовано 775.20 + в работе 0.00 + пакет 0.00 + новая 0.77 = 775.97 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] disc-purge-hyb-m0 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 0.77 долл. (цена спота — допущение 0.748/ч)"
+  ],
+  "note": "без обращения к AWS (plan); строки с меткой [..] (параметры run_instances не записаны); цены зон - допущение, как у jobs_disc_thermal_l2v31.json"
+ }
 }

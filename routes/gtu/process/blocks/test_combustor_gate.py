@@ -59,9 +59,10 @@ def test_block_rules_keep_hard_false():
     assert combustor.emissions_gate(R)["failed"] == ["nox_gas", "nox_low"]
 
 
-def test_l1_gate_gg1_fails_all_three():
-    """GG1 (кандидат 100 %): NOx 293,77 > 9; перепад исходной площади 59 863 Па = 0,0778 p3 > 0,0485 (и после пересчёта площади
-    0,04878 > 0,04849); габарит 0,773 × 0,536 м > места 0,563 × 0,338 м"""
+def test_l1_gate_gg1_fails_three_targets_nox_low_no_data():
+    """GG1 (кандидат 100 %) не проходит три цели по числам: NOx 293,77 > 9; перепад исходной площади 59 863 Па = 0,0778 p3 > 0,0485
+    (и после пересчёта площади 0,04878 > 0,04849); габарит 0,773 × 0,536 м > места 0,563 × 0,338 м. Четвёртый отказ, comb_nox_low
+    (30-50 %), - только из-за отсутствия данных: у GG1 NOx лишь при 100 % (gg_combustor.json load_pct 100), без данных - не допуск"""
     c = _gg()["candidate_100"]
     es = c["cycle"]["engine_sizing"]
     dp0 = c["original_air_area_dp_required_Pa"] / c["state"]["p3_Pa"]
@@ -69,6 +70,10 @@ def test_l1_gate_gg1_fails_all_three():
                           D_comb=es["D_comb"], L_comb=es["L_comb"])
     assert not g["ok"]
     assert set(g["failed"]) == {"comb_dp", "comb_nox_gas", "comb_nox_low", "comb_envelope"}     # nox_low: нет данных 30-50 %
+    low = next(r for r in g["rules"] if r["code"] == "comb_nox_low")
+    assert low["val"] is None and low["loads"] == [] and _gg()["load_pct"] == 100              # отказ без данных, не превышение
+    tl = json.load(open(combustor._targets_l1_path(), encoding="utf-8"))["gg1_check"]
+    assert set(tl["failed_rules"]) == set(g["failed"]) and "отсутствия данных" in tl["nox_low"]
     assert combustor.l1_gate(dp_frac=c["resized_dp_fraction"])["rules"][0]["ok"] is False
     assert round(dp0, 4) == 0.0778 and round(c["gas"]["NOx"], 2) == 293.77
 
