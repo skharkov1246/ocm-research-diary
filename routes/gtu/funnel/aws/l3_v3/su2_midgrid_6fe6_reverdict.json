@@ -1,0 +1,1287 @@
+{
+ "about": "Перевердикт сохранённых расчётов SU2 по критериям v3.2 и v3.3 рядом (reverdict_v33.py): числа — по историям шагов один раз, вердикты обеих версий — по одним числам; только агрегаты (вердикты, флаги, условия полки, числа), строк историй нет; AWS не вызывался",
+ "criteria": {
+  "versions": [
+   "v3.2",
+   "v3.3"
+  ],
+  "v32_rule": "v3.2 = v3.1 с порогом дисбаланса от эталона: 0.0166 = round(1.1 x 0.015113, 4) — наибольший дисбаланс венца сошедшегося эталона Jones (шаг 0.5 по истории с S3, 20261204T031346Z-7edd) x 1.1; порог 1,5 % v3.1 эталон не прошёл (ошибка критерия); сходимость — как в v3.1 (невязка и стационарность); у эталона — дисбаланс внутри каждого венца, ворота шага 0.5 — etalon_v32 gate; флаги imbalance_le_tol / imbalance_rows_le_tol, порог — в imb_tol",
+  "v33_rule": "v3.3 = v3.2 плюс ветвь невязки «полка»: падение от холодного старта (строка 0) до худшей строки окна полки >= 3 порядков, |наклон| rms[Rho] за 3000 итераций базы <= 0.001 на 100 итераций, размахи η, π, расходов на входе и выходе за то же окно <= 1e-05, база >= 5000 итераций, нефизичных узлов <= 0.0001 (поле не проверено — ветвь закрыта); прежние ветви (падение от опоры, останов SU2) и прочие флаги — как в v3.2: v3.3 не хуже v3.2; пороги — оценка (V33_PROVENANCE)",
+  "thresholds_v32": {
+   "drop_min_orders": 3.0,
+   "drop_skill_orders": 4.0,
+   "slope_window": 1000,
+   "slope_max": 0.005,
+   "imb_window": 500,
+   "imb_tol": 0.0166,
+   "stab_window": 1000,
+   "eta_range_max": 0.001,
+   "pr_range_rel_max": 0.001,
+   "m_in_range_rel_max": 0.001,
+   "field_bad_max": 0.001,
+   "repeat_cross_rel": 0.001,
+   "m_out_range_rel_max": 0.001,
+   "su2_floor_log10": -10.0,
+   "su2_floor_tol": 0.005
+  },
+  "thresholds_v33_plateau": {
+   "plateau_drop_zero_min": 3.0,
+   "plateau_window": 3000,
+   "plateau_slope_abs_max": 0.001,
+   "plateau_range_max": 1e-05,
+   "plateau_base_min": 5000,
+   "plateau_field_bad_max": 0.0001
+  },
+  "v33_decision": "не применён к пробе и полному L3: решение владельца (окно через родительскую сессию); точка L3 судится v3.2, v3.3 пишется рядом; перевердикт историй — reverdict_v33.py"
+ },
+ "code_sha256": {
+  "routes/gtu/platform/su2/criteria_v3.py": "a49485244d5355199a493810678a11a4f2dd765d7c412a70ad3f2c6c6f7efa14",
+  "routes/gtu/platform/su2/l3_line.py": "8fe3164652e8aef0ac8c87fda8488e7340db6ddf4aa9b79cd511b9c3641eec5f",
+  "routes/gtu/platform/su2/reverdict_v33.py": "ec8ffaff2b92dfef877aecd8f7ac7e63dedf118650923df006fc21811397e6cf"
+ },
+ "inputs": {
+  "mid": "routes/gtu/platform/aws/runs/20261209T224204Z-2942"
+ },
+ "include_lost": false,
+ "must_not_success": [],
+ "cases": {
+  "mid": {
+   "file": "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json",
+   "sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44"
+  }
+ },
+ "points": 9,
+ "transitions": {
+  "established -> established": 2,
+  "established -> success": 1,
+  "reached_base -> reached_base": 6
+ },
+ "changed": [
+  {
+   "run": "mid",
+   "wheel": "r01_j131_c1",
+   "point": "p112",
+   "v32": "established",
+   "v33": "success",
+   "branch_v33": "plateau",
+   "change": "better"
+  }
+ ],
+ "rows_better": 1,
+ "rows_worse": 0,
+ "checks": {
+  "worse_none": true,
+  "must_not_success_ok": true,
+  "must_not_success_matched": true,
+  "recorded_v32_match": true,
+  "no_errors": true,
+  "inputs_found": true
+ },
+ "passed": true,
+ "worse": [],
+ "must_not_success_violated": [],
+ "must_not_success_matched": {},
+ "must_not_success_unmatched": [],
+ "recorded_mismatch": [],
+ "errors": [],
+ "problems": [],
+ "runs": {
+  "mid": {
+   "root": "routes/gtu/platform/aws/runs/20261209T224204Z-2942",
+   "points": 9,
+   "wheels": {
+    "r01_j131_c1": {
+     "p112": {
+      "dir": "su2-l3-midgrid-6fe6/r01_j131_c1_p112/p112",
+      "kind": "l3",
+      "recorded": {
+       "verdict_v32": "established",
+       "criteria_version": "v3.2"
+      },
+      "verdict_v32": "established",
+      "residual_branch_v32": "none",
+      "failed_v32": [
+       "residual_converged"
+      ],
+      "criteria_v32": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": true,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v32": [],
+      "verdict_v33": "success",
+      "residual_branch_v33": "plateau",
+      "failed_v33": [],
+      "criteria_v33": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": true,
+       "residual_not_growing": true,
+       "imbalance_le_tol": true,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v33": [],
+      "plateau_v33": {
+       "ok": true,
+       "conditions": {
+        "P1_drop_from_zero": true,
+        "P2_slope_flat": true,
+        "P3_integrals_frozen": true,
+        "P4_base_long": true,
+        "P5_field_clean": true
+       },
+       "ranges_ok": {
+        "eta_range_plateau": true,
+        "pr_range_rel_plateau": true,
+        "m_in_range_rel_plateau": true,
+        "m_out_range_rel_plateau": true
+       },
+       "failed": [],
+       "unchecked": []
+      },
+      "change": "better",
+      "v3_verdict": "reached_base",
+      "values": {
+       "rho_zero": -4.554924688,
+       "rho_zero_row": 0,
+       "rho_last": -7.962081494,
+       "drop_from_zero": 3.4071568060000006,
+       "drop_from_zero_plateau": 3.407151873,
+       "rho_max_plateau": -7.962076561,
+       "rho_max_plateau_row": 14749,
+       "rho_range_plateau": 0.016371268000000327,
+       "base_start_row": 3350,
+       "base_ref_row": 3350,
+       "rho_base_ref": -6.443997223,
+       "base_ref_shift_iter": 0,
+       "drop_from_base_ref": 1.5180842710000002,
+       "base_iters": 11650,
+       "slope_per_100_iter": 0.000683362209664801,
+       "eta_range": 1.0079442835930763e-09,
+       "pr_range_rel": 2.2711123468677713e-10,
+       "m_in_range_rel": 1.4794081816145984e-09,
+       "m_out_range_rel": 7.291794732383754e-10,
+       "imbalance_mean": 0.014433394915235934,
+       "sign_ok": true,
+       "plateau_window_iter": 3000,
+       "plateau_window_rows": [
+        12000,
+        14999
+       ],
+       "slope_per_100_iter_plateau": 0.0002180581422364155,
+       "eta_range_plateau": 2.3152635586498604e-08,
+       "pr_range_rel_plateau": 2.044001112180994e-09,
+       "m_in_range_rel_plateau": 2.219112354545551e-09,
+       "m_out_range_rel_plateau": 5.10425696031019e-09,
+       "field_bad_frac": 0.0,
+       "pr_last": 4.3529109646047806,
+       "eta_last": 0.8706066333464322,
+       "pr_1d": 4.12012,
+       "m_in_last": 1.351891904,
+       "m_out_last": -1.371404294,
+       "no_nan": true
+      },
+      "field_source": "fact_record.json field",
+      "recorded_matches": true
+     },
+     "p114": {
+      "dir": "su2-l3-midgrid-6fe6/r01_j131_c1_p114/p114",
+      "kind": "l3",
+      "recorded": {
+       "verdict_v32": "established",
+       "criteria_version": "v3.2"
+      },
+      "verdict_v32": "established",
+      "residual_branch_v32": "none",
+      "failed_v32": [
+       "residual_converged"
+      ],
+      "criteria_v32": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": true,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v32": [],
+      "verdict_v33": "established",
+      "residual_branch_v33": "none",
+      "failed_v33": [
+       "residual_converged"
+      ],
+      "criteria_v33": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": true,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v33": [],
+      "plateau_v33": {
+       "ok": false,
+       "conditions": {
+        "P1_drop_from_zero": true,
+        "P2_slope_flat": false,
+        "P3_integrals_frozen": true,
+        "P4_base_long": true,
+        "P5_field_clean": true
+       },
+       "ranges_ok": {
+        "eta_range_plateau": true,
+        "pr_range_rel_plateau": true,
+        "m_in_range_rel_plateau": true,
+        "m_out_range_rel_plateau": true
+       },
+       "failed": [
+        "P2_slope_flat"
+       ],
+       "unchecked": []
+      },
+      "change": "same",
+      "v3_verdict": "reached_base",
+      "values": {
+       "rho_zero": -4.554924688,
+       "rho_zero_row": 0,
+       "rho_last": -8.012552217,
+       "drop_from_zero": 3.457627529,
+       "drop_from_zero_plateau": 3.45679423,
+       "rho_max_plateau": -8.011718918,
+       "rho_max_plateau_row": 14912,
+       "rho_range_plateau": 0.04023129099999956,
+       "base_start_row": 3350,
+       "base_ref_row": 3350,
+       "rho_base_ref": -6.373531303,
+       "base_ref_shift_iter": 0,
+       "drop_from_base_ref": 1.6390209139999996,
+       "base_iters": 11650,
+       "slope_per_100_iter": 0.00115030909569769,
+       "eta_range": 9.093904407286857e-09,
+       "pr_range_rel": 2.8902184855787884e-09,
+       "m_in_range_rel": 1.7286972085635543e-08,
+       "m_out_range_rel": 1.7033534152575002e-08,
+       "imbalance_mean": 0.014878763991433711,
+       "sign_ok": true,
+       "plateau_window_iter": 3000,
+       "plateau_window_rows": [
+        12000,
+        14999
+       ],
+       "slope_per_100_iter_plateau": 0.0015375421441104805,
+       "eta_range_plateau": 4.3966208507217885e-07,
+       "pr_range_rel_plateau": 7.126692947984776e-08,
+       "m_in_range_rel_plateau": 3.7881017245830764e-07,
+       "m_out_range_rel_plateau": 3.902901101421341e-07,
+       "field_bad_frac": 0.0,
+       "pr_last": 4.44634202012621,
+       "eta_last": 0.8755226717470598,
+       "pr_1d": 4.12012,
+       "m_in_last": 1.330481694,
+       "m_out_last": -1.350277617,
+       "no_nan": true
+      },
+      "field_source": "fact_record.json field",
+      "recorded_matches": true
+     },
+     "p115": {
+      "dir": "su2-l3-midgrid-6fe6/r01_j131_c1_p115/p115",
+      "kind": "l3",
+      "recorded": {
+       "verdict_v32": "reached_base",
+       "criteria_version": "v3.2"
+      },
+      "verdict_v32": "reached_base",
+      "residual_branch_v32": "none",
+      "failed_v32": [
+       "pr_eta_physical",
+       "imbalance_le_tol",
+       "eta_stable",
+       "pr_stable",
+       "inflow_stable",
+       "outflow_stable",
+       "residual_converged"
+      ],
+      "criteria_v32": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": false,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": false,
+       "pr_stable": false,
+       "inflow_stable": false,
+       "outflow_stable": false
+      },
+      "unchecked_v32": [],
+      "verdict_v33": "reached_base",
+      "residual_branch_v33": "none",
+      "failed_v33": [
+       "pr_eta_physical",
+       "imbalance_le_tol",
+       "eta_stable",
+       "pr_stable",
+       "inflow_stable",
+       "outflow_stable",
+       "residual_converged"
+      ],
+      "criteria_v33": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": false,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": false,
+       "pr_stable": false,
+       "inflow_stable": false,
+       "outflow_stable": false
+      },
+      "unchecked_v33": [],
+      "plateau_v33": {
+       "ok": false,
+       "conditions": {
+        "P1_drop_from_zero": false,
+        "P2_slope_flat": true,
+        "P3_integrals_frozen": false,
+        "P4_base_long": true,
+        "P5_field_clean": true
+       },
+       "ranges_ok": {
+        "eta_range_plateau": false,
+        "pr_range_rel_plateau": false,
+        "m_in_range_rel_plateau": false,
+        "m_out_range_rel_plateau": false
+       },
+       "failed": [
+        "P1_drop_from_zero",
+        "P3_integrals_frozen"
+       ],
+       "unchecked": []
+      },
+      "change": "same",
+      "v3_verdict": "reached_base",
+      "values": {
+       "rho_zero": -4.554924688,
+       "rho_zero_row": 0,
+       "rho_last": -5.916459404,
+       "drop_from_zero": 1.3615347160000004,
+       "drop_from_zero_plateau": 1.03078233,
+       "rho_max_plateau": -5.585707018,
+       "rho_max_plateau_row": 12433,
+       "rho_range_plateau": 0.5288057520000002,
+       "base_start_row": 3350,
+       "base_ref_row": 3350,
+       "rho_base_ref": -6.119238231,
+       "base_ref_shift_iter": 0,
+       "drop_from_base_ref": -0.2027788269999995,
+       "base_iters": 11650,
+       "slope_per_100_iter": -8.140719388120019e-06,
+       "eta_range": 0.02336683672159101,
+       "pr_range_rel": 0.04191746398044942,
+       "m_in_range_rel": 0.32361892665112557,
+       "m_out_range_rel": 0.2713617064828562,
+       "imbalance_mean": 0.8358678674759118,
+       "sign_ok": true,
+       "plateau_window_iter": 3000,
+       "plateau_window_rows": [
+        12000,
+        14999
+       ],
+       "slope_per_100_iter_plateau": 2.6911623970046784e-05,
+       "eta_range_plateau": 0.07892412469715976,
+       "pr_range_rel_plateau": 0.05637279961252127,
+       "m_in_range_rel_plateau": 0.34275221771859454,
+       "m_out_range_rel_plateau": 0.34386474984078835,
+       "field_bad_frac": 0.0,
+       "pr_last": 2.488069874181344,
+       "eta_last": 0.3725352602995667,
+       "pr_1d": 4.12012,
+       "m_in_last": 0.0209395142,
+       "m_out_last": -0.03896142933,
+       "no_nan": true
+      },
+      "field_source": "fact_record.json field",
+      "recorded_matches": true
+     },
+     "p116": {
+      "dir": "su2-l3-midgrid-6fe6/r01_j131_c1_p116/p116",
+      "kind": "l3",
+      "recorded": {
+       "verdict_v32": "reached_base",
+       "criteria_version": "v3.2"
+      },
+      "verdict_v32": "reached_base",
+      "residual_branch_v32": "none",
+      "failed_v32": [
+       "pr_eta_physical",
+       "imbalance_le_tol",
+       "eta_stable",
+       "pr_stable",
+       "inflow_stable",
+       "outflow_stable",
+       "residual_converged"
+      ],
+      "criteria_v32": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": false,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": false,
+       "pr_stable": false,
+       "inflow_stable": false,
+       "outflow_stable": false
+      },
+      "unchecked_v32": [],
+      "verdict_v33": "reached_base",
+      "residual_branch_v33": "none",
+      "failed_v33": [
+       "pr_eta_physical",
+       "imbalance_le_tol",
+       "eta_stable",
+       "pr_stable",
+       "inflow_stable",
+       "outflow_stable",
+       "residual_converged"
+      ],
+      "criteria_v33": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": false,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": false,
+       "pr_stable": false,
+       "inflow_stable": false,
+       "outflow_stable": false
+      },
+      "unchecked_v33": [],
+      "plateau_v33": {
+       "ok": false,
+       "conditions": {
+        "P1_drop_from_zero": false,
+        "P2_slope_flat": false,
+        "P3_integrals_frozen": false,
+        "P4_base_long": true,
+        "P5_field_clean": true
+       },
+       "ranges_ok": {
+        "eta_range_plateau": false,
+        "pr_range_rel_plateau": false,
+        "m_in_range_rel_plateau": false,
+        "m_out_range_rel_plateau": false
+       },
+       "failed": [
+        "P1_drop_from_zero",
+        "P2_slope_flat",
+        "P3_integrals_frozen"
+       ],
+       "unchecked": []
+      },
+      "change": "same",
+      "v3_verdict": "reached_base",
+      "values": {
+       "rho_zero": -4.554924688,
+       "rho_zero_row": 0,
+       "rho_last": -5.728389682,
+       "drop_from_zero": 1.1734649940000006,
+       "drop_from_zero_plateau": 0.9292138980000004,
+       "rho_max_plateau": -5.484138586,
+       "rho_max_plateau_row": 14212,
+       "rho_range_plateau": 0.6633628680000001,
+       "base_start_row": 3350,
+       "base_ref_row": 3350,
+       "rho_base_ref": -5.970919455,
+       "base_ref_shift_iter": 0,
+       "drop_from_base_ref": -0.24252977299999934,
+       "base_iters": 11650,
+       "slope_per_100_iter": 0.003671788847893847,
+       "eta_range": 0.027562784128641993,
+       "pr_range_rel": 0.05211043726421361,
+       "m_in_range_rel": 0.4870567023439391,
+       "m_out_range_rel": 0.2582894255059656,
+       "imbalance_mean": 0.8276210884530616,
+       "sign_ok": true,
+       "plateau_window_iter": 3000,
+       "plateau_window_rows": [
+        12000,
+        14999
+       ],
+       "slope_per_100_iter_plateau": 0.0022568835201339467,
+       "eta_range_plateau": 0.08340190615872839,
+       "pr_range_rel_plateau": 0.05277428355581438,
+       "m_in_range_rel_plateau": 0.4870567023439391,
+       "m_out_range_rel_plateau": 0.3082373606599733,
+       "field_bad_frac": 0.0,
+       "pr_last": 2.5312652371123234,
+       "eta_last": 0.37323861724219365,
+       "pr_1d": 4.12012,
+       "m_in_last": 0.02520663734,
+       "m_out_last": -0.04093335838,
+       "no_nan": true
+      },
+      "field_source": "fact_record.json field",
+      "recorded_matches": true
+     },
+     "p118": {
+      "dir": "su2-l3-midgrid-6fe6/r01_j131_c1_p118/p118",
+      "kind": "l3",
+      "recorded": {
+       "verdict_v32": "reached_base",
+       "criteria_version": "v3.2"
+      },
+      "verdict_v32": "reached_base",
+      "residual_branch_v32": "none",
+      "failed_v32": [
+       "pr_eta_physical",
+       "imbalance_le_tol",
+       "eta_stable",
+       "pr_stable",
+       "inflow_stable",
+       "outflow_stable",
+       "residual_converged"
+      ],
+      "criteria_v32": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": false,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": false,
+       "pr_stable": false,
+       "inflow_stable": false,
+       "outflow_stable": false
+      },
+      "unchecked_v32": [],
+      "verdict_v33": "reached_base",
+      "residual_branch_v33": "none",
+      "failed_v33": [
+       "pr_eta_physical",
+       "imbalance_le_tol",
+       "eta_stable",
+       "pr_stable",
+       "inflow_stable",
+       "outflow_stable",
+       "residual_converged"
+      ],
+      "criteria_v33": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": false,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": false,
+       "pr_stable": false,
+       "inflow_stable": false,
+       "outflow_stable": false
+      },
+      "unchecked_v33": [],
+      "plateau_v33": {
+       "ok": false,
+       "conditions": {
+        "P1_drop_from_zero": false,
+        "P2_slope_flat": true,
+        "P3_integrals_frozen": false,
+        "P4_base_long": true,
+        "P5_field_clean": true
+       },
+       "ranges_ok": {
+        "eta_range_plateau": false,
+        "pr_range_rel_plateau": false,
+        "m_in_range_rel_plateau": false,
+        "m_out_range_rel_plateau": false
+       },
+       "failed": [
+        "P1_drop_from_zero",
+        "P3_integrals_frozen"
+       ],
+       "unchecked": []
+      },
+      "change": "same",
+      "v3_verdict": "reached_base",
+      "values": {
+       "rho_zero": -4.554924688,
+       "rho_zero_row": 0,
+       "rho_last": -5.793648225,
+       "drop_from_zero": 1.2387235370000003,
+       "drop_from_zero_plateau": 0.9144507280000003,
+       "rho_max_plateau": -5.469375416,
+       "rho_max_plateau_row": 12499,
+       "rho_range_plateau": 0.5098665029999996,
+       "base_start_row": 3350,
+       "base_ref_row": 3350,
+       "rho_base_ref": -5.695480676,
+       "base_ref_shift_iter": 0,
+       "drop_from_base_ref": 0.09816754900000024,
+       "base_iters": 11650,
+       "slope_per_100_iter": 0.00028326484633564634,
+       "eta_range": 0.02368443360345357,
+       "pr_range_rel": 0.058482089386378534,
+       "m_in_range_rel": 0.6486715163630907,
+       "m_out_range_rel": 0.2668966304762305,
+       "imbalance_mean": 0.8224546661023292,
+       "sign_ok": true,
+       "plateau_window_iter": 3000,
+       "plateau_window_rows": [
+        12000,
+        14999
+       ],
+       "slope_per_100_iter_plateau": 0.00010274493157339162,
+       "eta_range_plateau": 0.08139716002950337,
+       "pr_range_rel_plateau": 0.06839737555649482,
+       "m_in_range_rel_plateau": 0.6590617559643085,
+       "m_out_range_rel_plateau": 0.3319395501824724,
+       "field_bad_frac": 0.0,
+       "pr_last": 2.4943771595528643,
+       "eta_last": 0.37841582070330876,
+       "pr_1d": 4.12012,
+       "m_in_last": 0.02176749995,
+       "m_out_last": -0.03989787792,
+       "no_nan": true
+      },
+      "field_source": "fact_record.json field",
+      "recorded_matches": true
+     }
+    },
+    "r25_j1018_c1": {
+     "p102": {
+      "dir": "su2-l3-midgrid-6fe6/r25_j1018_c1_p102/p102",
+      "kind": "l3",
+      "recorded": {
+       "verdict_v32": "established",
+       "criteria_version": "v3.2"
+      },
+      "verdict_v32": "established",
+      "residual_branch_v32": "none",
+      "failed_v32": [
+       "residual_converged"
+      ],
+      "criteria_v32": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": true,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v32": [],
+      "verdict_v33": "established",
+      "residual_branch_v33": "none",
+      "failed_v33": [
+       "residual_converged"
+      ],
+      "criteria_v33": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": false,
+       "residual_not_growing": true,
+       "imbalance_le_tol": true,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v33": [],
+      "plateau_v33": {
+       "ok": false,
+       "conditions": {
+        "P1_drop_from_zero": false,
+        "P2_slope_flat": true,
+        "P3_integrals_frozen": true,
+        "P4_base_long": true,
+        "P5_field_clean": true
+       },
+       "ranges_ok": {
+        "eta_range_plateau": true,
+        "pr_range_rel_plateau": true,
+        "m_in_range_rel_plateau": true,
+        "m_out_range_rel_plateau": true
+       },
+       "failed": [
+        "P1_drop_from_zero"
+       ],
+       "unchecked": []
+      },
+      "change": "same",
+      "v3_verdict": "reached_base",
+      "values": {
+       "rho_zero": -4.697982247,
+       "rho_zero_row": 0,
+       "rho_last": -7.370836369,
+       "drop_from_zero": 2.6728541220000004,
+       "drop_from_zero_plateau": 2.6728541220000004,
+       "rho_max_plateau": -7.370836369,
+       "rho_max_plateau_row": 14999,
+       "rho_range_plateau": 0.00039045100000034694,
+       "base_start_row": 3350,
+       "base_ref_row": 3350,
+       "rho_base_ref": -6.511250081,
+       "base_ref_shift_iter": 0,
+       "drop_from_base_ref": 0.859586288,
+       "base_iters": 11650,
+       "slope_per_100_iter": 1.8225919725952853e-07,
+       "eta_range": 6.170062238908258e-10,
+       "pr_range_rel": 2.2515965127407752e-10,
+       "m_in_range_rel": 4.992519547524051e-10,
+       "m_out_range_rel": 9.851723184577571e-10,
+       "imbalance_mean": 0.013532242563759487,
+       "sign_ok": true,
+       "plateau_window_iter": 3000,
+       "plateau_window_rows": [
+        12000,
+        14999
+       ],
+       "slope_per_100_iter_plateau": 4.508158943347113e-07,
+       "eta_range_plateau": 2.983998703687263e-08,
+       "pr_range_rel_plateau": 2.4767555571891275e-09,
+       "m_in_range_rel_plateau": 2.1717458230316473e-08,
+       "m_out_range_rel_plateau": 2.3151547569675713e-08,
+       "field_bad_frac": 0.0,
+       "pr_last": 4.390939849207001,
+       "eta_last": 0.8357038134847742,
+       "pr_1d": 4.74129,
+       "m_in_last": 0.801198732,
+       "m_out_last": -0.8120407478,
+       "no_nan": true
+      },
+      "field_source": "fact_record.json field",
+      "recorded_matches": true
+     },
+     "p104": {
+      "dir": "su2-l3-midgrid-6fe6/r25_j1018_c1_p104/p104",
+      "kind": "l3",
+      "recorded": {
+       "verdict_v32": "reached_base",
+       "criteria_version": "v3.2"
+      },
+      "verdict_v32": "reached_base",
+      "residual_branch_v32": "drop",
+      "failed_v32": [
+       "imbalance_le_tol"
+      ],
+      "criteria_v32": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": true,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v32": [],
+      "verdict_v33": "reached_base",
+      "residual_branch_v33": "drop",
+      "failed_v33": [
+       "imbalance_le_tol"
+      ],
+      "criteria_v33": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": true,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v33": [],
+      "plateau_v33": {
+       "ok": false,
+       "conditions": {
+        "P1_drop_from_zero": true,
+        "P2_slope_flat": false,
+        "P3_integrals_frozen": false,
+        "P4_base_long": true,
+        "P5_field_clean": true
+       },
+       "ranges_ok": {
+        "eta_range_plateau": false,
+        "pr_range_rel_plateau": false,
+        "m_in_range_rel_plateau": false,
+        "m_out_range_rel_plateau": false
+       },
+       "failed": [
+        "P2_slope_flat",
+        "P3_integrals_frozen"
+       ],
+       "unchecked": []
+      },
+      "change": "same",
+      "v3_verdict": "reached_base",
+      "values": {
+       "rho_zero": -4.697982247,
+       "rho_zero_row": 0,
+       "rho_last": -10.00034241,
+       "drop_from_zero": 5.302360163,
+       "drop_from_zero_plateau": 3.708339822,
+       "rho_max_plateau": -8.406322069,
+       "rho_max_plateau_row": 6530,
+       "rho_range_plateau": 1.5940203410000002,
+       "base_start_row": 3350,
+       "base_ref_row": 3350,
+       "rho_base_ref": -6.72800293,
+       "base_ref_shift_iter": 0,
+       "drop_from_base_ref": 3.2723394800000003,
+       "base_iters": 6180,
+       "slope_per_100_iter": -0.034711783788503994,
+       "eta_range": 8.653423073090583e-05,
+       "pr_range_rel": 0.00010252844742407705,
+       "m_in_range_rel": 7.308491967301477e-05,
+       "m_out_range_rel": 6.634233770021307e-05,
+       "imbalance_mean": 0.049493757072164815,
+       "sign_ok": true,
+       "plateau_window_iter": 3000,
+       "plateau_window_rows": [
+        6530,
+        9529
+       ],
+       "slope_per_100_iter_plateau": -0.04659235185043099,
+       "eta_range_plateau": 0.001022188096929444,
+       "pr_range_rel_plateau": 0.0009289331202090809,
+       "m_in_range_rel_plateau": 0.0011877077591642372,
+       "m_out_range_rel_plateau": 0.0010706950362266653,
+       "field_bad_frac": 0.0,
+       "pr_last": 5.036080112749916,
+       "eta_last": 0.6346910107866195,
+       "pr_1d": 4.74129,
+       "m_in_last": 0.2175045149,
+       "m_out_last": -0.2282690138,
+       "no_nan": true
+      },
+      "field_source": "fact_record.json field",
+      "recorded_matches": true
+     },
+     "p105": {
+      "dir": "su2-l3-midgrid-6fe6/r25_j1018_c1_p105/p105",
+      "kind": "l3",
+      "recorded": {
+       "verdict_v32": "reached_base",
+       "criteria_version": "v3.2"
+      },
+      "verdict_v32": "reached_base",
+      "residual_branch_v32": "drop",
+      "failed_v32": [
+       "imbalance_le_tol"
+      ],
+      "criteria_v32": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": true,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v32": [],
+      "verdict_v33": "reached_base",
+      "residual_branch_v33": "drop",
+      "failed_v33": [
+       "imbalance_le_tol"
+      ],
+      "criteria_v33": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": true,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v33": [],
+      "plateau_v33": {
+       "ok": false,
+       "conditions": {
+        "P1_drop_from_zero": true,
+        "P2_slope_flat": false,
+        "P3_integrals_frozen": false,
+        "P4_base_long": true,
+        "P5_field_clean": true
+       },
+       "ranges_ok": {
+        "eta_range_plateau": false,
+        "pr_range_rel_plateau": false,
+        "m_in_range_rel_plateau": false,
+        "m_out_range_rel_plateau": false
+       },
+       "failed": [
+        "P2_slope_flat",
+        "P3_integrals_frozen"
+       ],
+       "unchecked": []
+      },
+      "change": "same",
+      "v3_verdict": "reached_base",
+      "values": {
+       "rho_zero": -4.697982247,
+       "rho_zero_row": 0,
+       "rho_last": -10.00010237,
+       "drop_from_zero": 5.302120123000001,
+       "drop_from_zero_plateau": 3.2991865790000006,
+       "rho_max_plateau": -7.997168826,
+       "rho_max_plateau_row": 5477,
+       "rho_range_plateau": 2.0029335440000002,
+       "base_start_row": 3350,
+       "base_ref_row": 3350,
+       "rho_base_ref": -6.725254954,
+       "base_ref_shift_iter": 0,
+       "drop_from_base_ref": 3.274847416,
+       "base_iters": 5127,
+       "slope_per_100_iter": -0.0345687835934774,
+       "eta_range": 3.265516573558447e-05,
+       "pr_range_rel": 5.9551044784486516e-05,
+       "m_in_range_rel": 1.6637980407432925e-05,
+       "m_out_range_rel": 5.519768379521361e-06,
+       "imbalance_mean": 0.05236197905688054,
+       "sign_ok": true,
+       "plateau_window_iter": 3000,
+       "plateau_window_rows": [
+        5477,
+        8476
+       ],
+       "slope_per_100_iter_plateau": -0.06896833618333287,
+       "eta_range_plateau": 0.0010905618559419183,
+       "pr_range_rel_plateau": 0.0015205693170514747,
+       "m_in_range_rel_plateau": 0.0006073769026527651,
+       "m_out_range_rel_plateau": 0.0013090171233553635,
+       "field_bad_frac": 0.0,
+       "pr_last": 4.964663099461977,
+       "eta_last": 0.6514272623117745,
+       "pr_1d": 4.74129,
+       "m_in_last": 0.2157413287,
+       "m_out_last": -0.2270385121,
+       "no_nan": true
+      },
+      "field_source": "fact_record.json field",
+      "recorded_matches": true
+     },
+     "p108": {
+      "dir": "su2-l3-midgrid-6fe6/r25_j1018_c1_p108/p108",
+      "kind": "l3",
+      "recorded": {
+       "verdict_v32": "reached_base",
+       "criteria_version": "v3.2"
+      },
+      "verdict_v32": "reached_base",
+      "residual_branch_v32": "drop",
+      "failed_v32": [
+       "imbalance_le_tol"
+      ],
+      "criteria_v32": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": true,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v32": [],
+      "verdict_v33": "reached_base",
+      "residual_branch_v33": "drop",
+      "failed_v33": [
+       "imbalance_le_tol"
+      ],
+      "criteria_v33": {
+       "no_nan": true,
+       "base_reached": true,
+       "field_physical": true,
+       "pr_eta_physical": true,
+       "residual_converged": true,
+       "residual_not_growing": true,
+       "imbalance_le_tol": false,
+       "eta_stable": true,
+       "pr_stable": true,
+       "inflow_stable": true,
+       "outflow_stable": true
+      },
+      "unchecked_v33": [],
+      "plateau_v33": {
+       "ok": false,
+       "conditions": {
+        "P1_drop_from_zero": true,
+        "P2_slope_flat": false,
+        "P3_integrals_frozen": false,
+        "P4_base_long": true,
+        "P5_field_clean": true
+       },
+       "ranges_ok": {
+        "eta_range_plateau": false,
+        "pr_range_rel_plateau": false,
+        "m_in_range_rel_plateau": false,
+        "m_out_range_rel_plateau": false
+       },
+       "failed": [
+        "P2_slope_flat",
+        "P3_integrals_frozen"
+       ],
+       "unchecked": []
+      },
+      "change": "same",
+      "v3_verdict": "reached_base",
+      "values": {
+       "rho_zero": -4.697982247,
+       "rho_zero_row": 0,
+       "rho_last": -10.00014269,
+       "drop_from_zero": 5.302160443000001,
+       "drop_from_zero_plateau": 3.5474065890000004,
+       "rho_max_plateau": -8.245388836,
+       "rho_max_plateau_row": 5776,
+       "rho_range_plateau": 1.7547538540000005,
+       "base_start_row": 3350,
+       "base_ref_row": 3350,
+       "rho_base_ref": -6.709805823,
+       "base_ref_shift_iter": 0,
+       "drop_from_base_ref": 3.2903368670000006,
+       "base_iters": 5426,
+       "slope_per_100_iter": -0.034337038675991874,
+       "eta_range": 2.82887982561153e-06,
+       "pr_range_rel": 7.330387679212244e-05,
+       "m_in_range_rel": 6.742459764126621e-05,
+       "m_out_range_rel": 5.600740419294502e-05,
+       "imbalance_mean": 0.05707731223430168,
+       "sign_ok": true,
+       "plateau_window_iter": 3000,
+       "plateau_window_rows": [
+        5776,
+        8775
+       ],
+       "slope_per_100_iter_plateau": -0.056639593457001716,
+       "eta_range_plateau": 0.0006579753983555481,
+       "pr_range_rel_plateau": 0.0011766950450207933,
+       "m_in_range_rel_plateau": 0.0006173833367304554,
+       "m_out_range_rel_plateau": 0.0009801069831871338,
+       "field_bad_frac": 0.0,
+       "pr_last": 4.825014077958585,
+       "eta_last": 0.6695923428499266,
+       "pr_1d": 4.74129,
+       "m_in_last": 0.2093835261,
+       "m_out_last": -0.2213350213,
+       "no_nan": true
+      },
+      "field_source": "fact_record.json field",
+      "recorded_matches": true
+     }
+    }
+   },
+   "lines_l3": {
+    "r01_j131_c1": {
+     "v3.2": {
+      "line": {
+       "points": 5,
+       "success": 0,
+       "longest_success_run": 0,
+       "verdicts": {
+        "p112": "established",
+        "p114": "established",
+        "p115": "reached_base",
+        "p116": "reached_base",
+        "p118": "reached_base"
+       },
+       "last_stable": null,
+       "first_failed_above": null,
+       "monotonic_m_vs_p_violations": null,
+       "m_range_wheel": null,
+       "m_1d": null,
+       "design": null,
+       "surge_margin_lower_bound": null
+      },
+      "probe": {
+       "pass": false,
+       "checks": {
+        "mesh_built": true,
+        "criteria_current": true,
+        "success_ge_min": false,
+        "run_ge_min": false,
+        "design_inside_line": false
+       },
+       "rule": "сетка; все точки оценены v3.2; v3.2 success >= 4 точек, подряд по давлению >= 3; расход одномерной модели внутри расходов сошедшихся точек"
+      }
+     },
+     "v3.3": {
+      "line": {
+       "points": 5,
+       "success": 1,
+       "longest_success_run": 1,
+       "verdicts": {
+        "p112": "success",
+        "p114": "established",
+        "p115": "reached_base",
+        "p116": "reached_base",
+        "p118": "reached_base"
+       },
+       "last_stable": {
+        "pfrac": 1.12,
+        "m_wheel": 24.334054272,
+        "pr_tt": 4.3529109646047806,
+        "eta_tt": 0.8706066333464322
+       },
+       "first_failed_above": {
+        "pfrac": 1.14,
+        "verdict": "established"
+       },
+       "monotonic_m_vs_p_violations": 0,
+       "m_range_wheel": [
+        24.334054272,
+        24.334054272
+       ],
+       "m_1d": 23.916,
+       "design": {
+        "m": 23.916,
+        "pr_tt": null,
+        "eta_tt": null,
+        "inside_line": false
+       },
+       "surge_margin_lower_bound": null
+      },
+      "probe": {
+       "pass": false,
+       "checks": {
+        "mesh_built": true,
+        "criteria_current": true,
+        "success_ge_min": false,
+        "run_ge_min": false,
+        "design_inside_line": false
+       },
+       "rule": "сетка; все точки оценены v3.3; v3.3 success >= 4 точек, подряд по давлению >= 3; расход одномерной модели внутри расходов сошедшихся точек"
+      }
+     }
+    },
+    "r25_j1018_c1": {
+     "v3.2": {
+      "line": {
+       "points": 4,
+       "success": 0,
+       "longest_success_run": 0,
+       "verdicts": {
+        "p102": "established",
+        "p104": "reached_base",
+        "p105": "reached_base",
+        "p108": "reached_base"
+       },
+       "last_stable": null,
+       "first_failed_above": null,
+       "monotonic_m_vs_p_violations": null,
+       "m_range_wheel": null,
+       "m_1d": null,
+       "design": null,
+       "surge_margin_lower_bound": null
+      },
+      "probe": {
+       "pass": false,
+       "checks": {
+        "mesh_built": true,
+        "criteria_current": true,
+        "success_ge_min": false,
+        "run_ge_min": false,
+        "design_inside_line": false
+       },
+       "rule": "сетка; все точки оценены v3.2; v3.2 success >= 4 точек, подряд по давлению >= 3; расход одномерной модели внутри расходов сошедшихся точек"
+      }
+     },
+     "v3.3": {
+      "line": {
+       "points": 4,
+       "success": 0,
+       "longest_success_run": 0,
+       "verdicts": {
+        "p102": "established",
+        "p104": "reached_base",
+        "p105": "reached_base",
+        "p108": "reached_base"
+       },
+       "last_stable": null,
+       "first_failed_above": null,
+       "monotonic_m_vs_p_violations": null,
+       "m_range_wheel": null,
+       "m_1d": null,
+       "design": null,
+       "surge_margin_lower_bound": null
+      },
+      "probe": {
+       "pass": false,
+       "checks": {
+        "mesh_built": true,
+        "criteria_current": true,
+        "success_ge_min": false,
+        "run_ge_min": false,
+        "design_inside_line": false
+       },
+       "rule": "сетка; все точки оценены v3.3; v3.3 success >= 4 точек, подряд по давлению >= 3; расход одномерной модели внутри расходов сошедшихся точек"
+      }
+     }
+    }
+   },
+   "counts_v32": {
+    "established": 3,
+    "reached_base": 6
+   },
+   "counts_v33": {
+    "established": 2,
+    "reached_base": 6,
+    "success": 1
+   }
+  }
+ },
+ "note": "v3.3 = v3.2 плюс ветвь невязки «полка» (ИЛИ): хуже не может стать ни одна точка — worse обязан быть пуст; must_not_success — заведомо плохие точки, которые не должны получить success ни в одной версии (каждый шаблон обязан совпасть хотя бы с одной точкой: must_not_success_matched, без совпадений — must_not_success_unmatched, проверка не пройдена); recorded_matches — пересчёт v3.2 (у перебора — v3) против записанного на машине"
+}
