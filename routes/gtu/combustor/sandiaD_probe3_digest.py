@@ -51,10 +51,21 @@ make_jobs_l123.py --only calib_v3_probe3): вердикт «срыв» кажд�
   экстремумам неинформативен по построению (DAMP_NOTE); R11 - повторная химия в шаге (R11_DOUBLE); разбор одной машины -
   частичный (PARTIAL: контроль R0 на другой машине - сводный разбор по обеим); первым пунктом горячего старта пробы 4 -
   одно демпфирование (PROBE4_H5_DAMP_ONLY).
+- круг 7 (проверка круга 6, записано до прогона; ROUND7, acceptance_round7()): место начала срыва - по трассе
+  fieldMinMax (ключ, ушедший первым; ONSET); FATAL до первой законченной итерации - по кейсу, причина по виду (IO ERROR -
+  постановка, иначе - постановка или мгновенный срыв), R7 - SETUP_FAIL; TERMINATED после ≥ 300 итераций - уровня
+  SURVIVED по счёту; R1 SURVIVED при DOUBT - разбор флагов первым; R1 без итога - PROBE4_R1_REPEAT; R11 без
+  подтверждённого заявленного - повтор и в толковании; разбор машины - _part.json в корне каталога, в сводном разборе
+  машина без кейсов - правила предварительно и повтор половины (PROBE4_REPEAT_HALF).
+
+Зависимость постановки R1 (круг 7): calib_sandiaD.sh при --init cold зовёт --probe-locations без || true (отказ - код
+27), так что этот файл и sandiaD_probe_digest.py, пока идёт проба 3, должны импортироваться python3 контейнера, а вывод
+--probe-locations - не меняться (sha256 - ROUND7['probe_locations_sha256'], тест).
 
   python3 sandiaD_probe3_digest.py --run-dir <каталог пробы> [--out <probe3_results.json>]
   python3 sandiaD_probe3_digest.py --run-dir <каталог прогона с calib-sandiaD-v3-probe3-a и -b> --out <...>/probe3_results.json
-      # сводный разбор по обеим машинам - итоговый (на машине - probe3_results_A.json и _B.json, частичные)
+      # сводный разбор по обеим машинам - итоговый (на машине - probe3_results_A.json и _B.json, частичные: там
+      # _part.json в корне каталога разбора)
   python3 sandiaD_probe3_digest.py --probe-locations    # точки flameProbes для controlDict (calib_sandiaD.sh)
 Коды: 0 - записано; 2 - ключи; 3 - нет кейсов пробы (SandiaD3_*_r<число>).
 """
@@ -382,12 +393,30 @@ def dt_growth(ts: dict, t0: int, coeff: float | None) -> dict:
     return out
 
 
+RE_POPE_FATAL = re.compile(r"popeCorrection|checkSecurity|codedFvSource|CodedFvSource|dynamicCode")
+RE_RANK = re.compile(r"^\s*(?:\[\d+\]\s*)?")
+
+
+def _short_paths(s: str) -> str:
+    """пути в строке сообщения - последние 3 части («…/system/fvSolution/PIMPLE»): каталоги машины в разбор не идут"""
+    out = []
+    for tok in s.split():
+        q = tok.strip("\"'")
+        if q.startswith("/") and q.count("/") > 3:
+            tok = tok.replace(q, "…/" + "/".join(q.rstrip("/").split("/")[-3:]))
+        out.append(tok)
+    return " ".join(out)
+
+
 def fatal_scan(lines) -> dict | None:
     """первая строка FOAM FATAL (IO) ERROR или printStack журнала (как sandiaD_probe_digest.parse_log) и сколько итераций
     этого журнала кончилось до неё (строк ExecutionTime после «Time = N»): config - ни одной (FATAL до первой строки Time
-    или на первой итерации до её конца) - FATAL постановки (CONFIG_FATAL, круг 6), не числовой K1"""
+    или на первой итерации до её конца) - кандидат в FATAL постановки (CONFIG_FATAL, круг 6; решение - по кейсу, evaluate:
+    у холодного старта считаются и итерации фазы без химии, круг 7). message - первая непустая строка после строки FATAL
+    (без «[ранг]», пути укорочены, ≤ 200 знаков; у printStack - сама строка), names_pope - в строке FATAL и 20 следующих
+    есть popeCorrection, checkSecurity, codedFvSource или dynamicCode (R7: FATAL самой поправки)"""
     cur, done = None, 0
-    for ln in lines:
+    for i, ln in enumerate(lines):
         m = D.RE_TIME.match(ln)
         if m:
             cur = int(float(m.group(1)))
@@ -398,7 +427,11 @@ def fatal_scan(lines) -> dict | None:
         if D.RE_FATAL.match(ln) or D.RE_CRASH.match(ln):
             kind = ("FOAM FATAL IO ERROR" if "FATAL IO ERROR" in ln else "FOAM FATAL ERROR" if "FATAL" in ln
                     else "printStack")
-            return dict(iter=cur, kind=kind, completed_before=done, config=done == 0)
+            block = lines[i:i + 21]
+            nxt = [RE_RANK.sub("", x).strip() for x in lines[i + 1:i + 21]] if kind != "printStack" else []
+            msg = next((x for x in nxt if x), RE_RANK.sub("", ln).strip())
+            return dict(iter=cur, kind=kind, completed_before=done, config=done == 0,
+                        message=_short_paths(msg)[:200], names_pope=any(RE_POPE_FATAL.search(x) for x in block))
     return None
 
 
@@ -643,6 +676,7 @@ def cold_summary(case: Path) -> dict | None:
     tail = lines[-200:]
     sig = next((m for m in (RE_SIGNAL.search(ln) for ln in tail) if m), None)
     return dict(log=name, last_iter=C["last_iter"], fatal=C["fatal"], fatal_scan=fatal_scan(lines),
+                done_iters=sum(1 for ln in lines if D.RE_EXEC.match(ln)),     # круг 7: законченные итерации фазы
                 bounding_iters=sum(1 for r in its.values() if r["bounding"]), p0_max=max(p0) if p0 else None,
                 s_per_iter_last=spi, s_per_iter_clock_last=spc,
                 rate_profile=rate_profile(its, 0),     # круг 5: ставка фазы без химии по блокам - читается и при SHORT
@@ -925,6 +959,13 @@ def flag_persistence(iters: dict, t0: int, flags: list) -> dict:
                 persistent=best >= ICHECK_PERSIST["run_min"] or frac > ICHECK_PERSIST["fraction_gt"])
 
 
+def diag_trace(iters: dict, at: int, before: int = 10) -> list[dict]:
+    """fieldMinMax итераций at - before ... at (как diag_trace_before пробы 2; круг 7, ONSET): [{iter, max(T), max(mag(U)),
+    min(p)}] - только итерации со строками fieldMinMax"""
+    return [dict(iter=n, **{k: iters[n]["diag"].get(k) for k in D.DIAG_KEYS})
+            for n in range(at - before, at + 1) if n in iters and iters[n].get("diag")]
+
+
 def digest_case(case: Path, vid: str) -> dict:
     st = json.loads((case / "_status.json").read_text(encoding="utf-8")) if (case / "_status.json").exists() else None
     var = json.loads((case / "_variant.json").read_text(encoding="utf-8")) if (case / "_variant.json").exists() else None
@@ -954,12 +995,20 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
     else:
         strict = "INCONCLUSIVE"
     marks, ign, flags = collapse_marks(P, t0, c["start"], bounding_detail(lines) if c["start"] == "cold" else None)
-    # круг 6 (CONFIG_FATAL): FATAL до конца первой итерации журнала фазы (или до первой строки Time) - постановка, не K1
+    # круг 6 (CONFIG_FATAL): FATAL до конца первой итерации журнала фазы (или до первой строки Time) - постановка, не K1;
+    # круг 7: решение - по кейсу: FATAL журнала с химией после законченных итераций фазы без химии (холодный старт) - K1,
+    # кроме FOAM FATAL IO ERROR (словарь фазы с химией); причина - cause (IO ERROR - постановка, иначе - постановка или
+    # мгновенный срыв, не различено)
     fs_hot = fatal_scan(lines) if P.get("fatal") else None
     fs_cold = (cold or {}).get("fatal_scan") if (cold or {}).get("fatal") else None
-    cfg = (dict(fs_cold, log_phase="cold") if fs_cold and fs_cold.get("config") else
-           dict(fs_hot, log_phase="hot") if fs_hot and fs_hot.get("config") else None)
+    cold_done = int((cold or {}).get("done_iters") or 0) if cold else 0
+    cfg = None
+    if fs_cold and fs_cold.get("config"):
+        cfg = dict(fs_cold, log_phase="cold", completed_before_case=0)
+    elif fs_hot and fs_hot.get("config") and (cold_done == 0 or fs_hot["kind"] == "FOAM FATAL IO ERROR"):
+        cfg = dict(fs_hot, log_phase="hot", completed_before_case=cold_done)
     if cfg is not None:
+        cfg["cause"] = "setup" if cfg["kind"] == "FOAM FATAL IO ERROR" else "setup_or_instant"
         marks = [m for m in marks if m["mark"] != "K1"]
     elif cold and cold.get("fatal"):
         marks.insert(0, dict(mark="K1", iter=cold["fatal"]["iter"], detail="фаза без химии: " + cold["fatal"]["kind"]))
@@ -1007,8 +1056,8 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
     pope = [RE_POPE3.match(ln) for ln in lines]
     pope = [m for m in pope if m]
     if cfg is not None:
-        summary = (f"SETUP (FATAL постановки: {cfg['kind']}, журнал {cfg['log_phase']}, итерация {cfg['iter']}, законченных "
-                   "итераций 0)")
+        summary = (f"SETUP (FATAL до первой законченной итерации: {cfg['kind']}, журнал {cfg['log_phase']}, итерация "
+                   f"{cfg['iter']} - {CAUSE_TEXT[cfg['cause']]}; не срыв в смысле K-признаков)")
     elif verdict == "TERMINATED":
         summary = f"TERMINATED@{fm['iter']} ({term['kind']}, код {code})"
     elif fm and verdict == "COLLAPSE":
@@ -1046,6 +1095,7 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
                affordable=(eq <= D.AFFORD["max_s_per_iter_np12"]) if eq is not None else None,
                termination=term, cold_phase=cold,
                diag_at_first_collapse=D._diag_at(P["iters"], fm["iter"] if fm else None),
+               diag_trace_before_collapse=diag_trace(P["iters"], fm["iter"]) if verdict == "COLLAPSE" and fm else None,
                diag_at_first_violation=D._diag_at(P["iters"], first["iter"] if first else None),
                hot_chemistry=("off" if frozen else "on"), declared_ok=ok_decl, declared_mismatches=mism,
                pope_lines_in_log=P["pope_lines"], pope_nan=P["pope_nan"] or any(RE_POPE_NAN.match(ln) for ln in lines),
@@ -1075,11 +1125,21 @@ def pope_verdict(r: dict) -> dict:
                     wave_a="A8 и A9 ждут повтора R7 после исправления C++ (из волны A не выводятся)")
     fc = r.get("first_collapse") or {}
     cf = r.get("config_fatal")
+    if cf and not cf.get("names_pope") and cf.get("cause") == "setup":
+        # круг 7 (POPE_SETUP): FOAM FATAL IO ERROR до первой законченной итерации, не называющий поправку (popeCorrection,
+        # checkSecurity, codedFvSource, dynamicCode), - постановка R7, а не вердикт поправки: как NOT_RUN и BUILD_FAIL;
+        # FOAM FATAL ERROR или printStack (постановка или мгновенный срыв) - FAIL по правилу Q5 (20 итераций без FATAL)
+        return dict(verdict="SETUP_FAIL", reasons=[
+            f"FATAL до первой законченной итерации ({cf.get('kind')}, журнал {cf.get('log_phase')}, итерация "
+            f"{cf.get('iter')}: «{cf.get('message')}») не называет поправку - постановка R7 ({CAUSE_TEXT[cf['cause']]}), "
+            "поправка Pope не считала ни одной итерации; не вердикт поправки"],
+            wave_a="A8 и A9 ждут повтора R7 после исправления постановки (из волны A не выводятся)")
     q5 = D.q5_verdict(dict(r, fatal_iter=fc.get("iter") if fc.get("mark") == "K1" else (cf or {}).get("iter")))
     why = list(q5["reasons"])
-    if cf:          # круг 6: FATAL до первой законченной итерации - вердикт SETUP, но поправка Pope не считала ни разу
-        why.append(f"FATAL до первой законченной итерации ({cf['kind']}, журнал {cf['log_phase']}): поправка Pope не "
-                   "считала ни одной итерации")
+    if cf:          # круг 6: FATAL до первой законченной итерации; круг 7 - кроме IO ERROR не о поправке (SETUP_FAIL)
+        why.append(f"FATAL до первой законченной итерации ({cf['kind']}, журнал {cf['log_phase']}: «{cf.get('message')}»; "
+                   + ("называет поправку" if cf.get("names_pope") else CAUSE_TEXT[cf["cause"]]) + "): поправка Pope не "
+                   "считала ни одной итерации - по правилу Q5 (20 итераций без FATAL) FAIL")
     if not r.get("solver_user"):
         why.append("run не записан или run.solver_user не задан - решатель от root не исключён")
     if r.get("pope_guard_lines", 0) < D.Q5_RULE["pope_lines_min"]:
@@ -1095,12 +1155,20 @@ def _surv(res: dict, vid: str) -> bool:
 
 
 def r0_control(r0: dict | None) -> dict:
-    """контроль R0 - правило Q0 пробы 2 по строгим воротам (первое нарушение 5136 ± 3, заявленное подтверждено)"""
+    """контроль R0 - правило Q0 пробы 2 по строгим воротам (первое нарушение 5136 ± 3, заявленное подтверждено); круг 7:
+    R0 SETUP или NO_HOT - так и называется (FATAL до первой законченной итерации - с видом), а не «FAIL на None»"""
     if r0 is None:
         return dict(D.q0_control(None), failure="нет R0")        # круг 6: имя варианта пробы 3, а не Q0
     s = r0["strict"]
-    return D.q0_control(dict(verdict=s["verdict"], first_violation=s["first_violation"], last_iter=r0["last_iter"],
-                             declared_ok=r0["declared_ok"], declared_mismatches=r0["declared_mismatches"]))
+    out = D.q0_control(dict(verdict=s["verdict"], first_violation=s["first_violation"], last_iter=r0["last_iter"],
+                            declared_ok=r0["declared_ok"], declared_mismatches=r0["declared_mismatches"]))
+    cf = r0.get("config_fatal")
+    if r0.get("verdict") in ("SETUP", "NO_HOT") and (cf or out["failure"] is not None):     # действительный - не трогать
+        why = (f"FATAL до первой законченной итерации: {cf.get('kind')}, журнал {cf.get('log_phase')} - "
+               f"{CAUSE_TEXT[cf['cause']]}" if cf else f"код {r0.get('exit_code')}, фаза "
+               f"{(r0.get('termination') or {}).get('phase')}")
+        out = dict(out, valid=False, reproduces=False, failure=f"R0 {r0['verdict']} ({why})")
+    return out
 
 
 # H4 в пробе 4 (круг 5, записано до прогона): r0 0,02 мм снимает только вырожденную грань - объём первого ряда
@@ -1119,12 +1187,14 @@ PROBE4 = [PROBE4_H4, PROBE4_H4_VOLUME,
 PROBE4_H4_N = 2          # пункты H5 пробы 4 - после пары H4 (грань, объём)
 PROBE4_H5_REPEAT = ("повтор R11 (H5: --rdt-damping 0.5 --n-outer 2, np 12, горячий старт) с окном ≥ 310 итераций с химией: "
                     "в пробе 3 итога нет (SHORT, TERMINATED, SETUP, кейса нет или контроль R0 недействителен)")
-# круг 5: R11 сорвался - потолок ×2 на колебаниях моды меньше ×2, вероятно, не срабатывал (DAMP, dt_growth): то
-# демпфирование, которое срабатывает, R11 не проверил
+# круг 5: R11 сорвался - потолок ×2 на колебаниях моды меньше ×2, вероятно, не срабатывал: то демпфирование, которое
+# срабатывает, R11 не проверил. Круг 7 (поправка): «вероятно» - по оценке, не по dt_growth: глобальные строки Overall ячеек
+# моды не видят (DAMP_NOTE) - сработал ли потолок там, не наблюдаемо
 PROBE4_H5_TIGHT = ("H5 (тесное демпфирование): m3g + --rdt-damping 0.1-0.2 (потолок роста шага ×1,11-1,25 за итерацию) при "
                    "nOuterCorrectors 1 (цена как P1) и/или maxCo ниже 0,15 (действует на осевые ячейки - их шаг ограничен "
-                   "числом Куранта; ключа --max-co в calib_sandiaD.sh нет - новый код): R11 сорвался, а потолок ×2 на "
-                   "колебаниях моды меньше ×2 не срабатывает (dt_growth R11)")
+                   "числом Куранта; ключа --max-co в calib_sandiaD.sh нет - новый код): R11 сорвался; потолок ×2 колебаний "
+                   "моды, по оценке, не касается (колебание min(p) около 20 Па за итерацию шаг потока вдвое не меняет), "
+                   "а сработал ли он в ячейках моды - не наблюдаемо: dt_growth глобален (DAMP_NOTE)")
 PROBE4_H5_SPLIT = ["m3g + --rdt-damping 0.5 без второго корректора (nOuterCorrectors 1: цена как P1) - снимает ли одно "
                    "демпфирование моду оси и срыв", "m3g + --n-outer 2 без демпфирования - держит ли один второй "
                    "корректор (R11 по замеру не по карману: два корректора - химия дважды за итерацию)"]
@@ -1154,57 +1224,84 @@ CONFIRM_NP = 12          # np P1/R0: дожившие на другом np (R1 -
 # AXIS_MODE, DAMP, DELAY, IGNITION_CHECK и тексты CASES не меняются: их копия - в jobs_calib_v3_probe3.json, с которым
 # запускаются машины пробы 3 (test_comb_l123 сверяет файл с ними; файл заданий не пересобирается). Уточнения ниже
 # действуют там, где расходятся с ними (ROUND6['supersedes'], acceptance_round6()); прежние имена исходов сохранены.
+CAUSE_TEXT = dict(setup="постановка (словарь, поле)", setup_or_instant="постановка или мгновенный срыв - не различено")
 CONFIG_FATAL = dict(
-    text="FATAL постановки (круг 6): первая строка FOAM FATAL ERROR, FOAM FATAL IO ERROR или printStack журнала фазы "
-         "(log.reactingFoam - с химией, log.reactingFoam.cold - без химии) раньше конца первой итерации этого журнала "
-         "(ни одной строки ExecutionTime после «Time = N», в том числе до первой строки Time) - SETUP (config_fatal: "
-         "вид, журнал, итерация), а не K1 и не COLLAPSE: эволюции счёта, о которой судят признаки срыва, ещё нет - "
-         "ошибка словаря, поля или кода кейса (прецеденты: c5d5 P4 - n_hot 0, Q5 пробы 2 - n_hot 1, оба - FATAL на "
-         "старте). R11 с ним - SETUP: в пробу 4 - повтор R11 (PROBE4_H5_REPEAT), а не PROBE4_H5_TIGHT, чтения «H5 при "
-         "этих настройках срыв не сняла» нет; R1 - SETUP: чтения «холодный старт сорвался ... шаблон v3 на m3g "
-         "неустойчив» нет, ignition_check SETUP; R7 - вердикт поправки FAIL (ни одной итерации с поправкой). FATAL после "
-         "хотя бы одной законченной итерации журнала - K1, числовой признак срыва, как раньше")
+    text="FATAL до первой законченной итерации (круг 6, поправка круга 7): первая строка FOAM FATAL ERROR, FOAM FATAL IO "
+         "ERROR или printStack раньше первой законченной итерации кейса (ни одной строки ExecutionTime после «Time = N», "
+         "в том числе до первой строки Time; у холодного старта считаются и итерации фазы без химии, "
+         "log.reactingFoam.cold) - SETUP (config_fatal: вид, журнал, итерация, первая строка сообщения message - пути "
+         "укорочены, причина cause), а не K1 и не COLLAPSE: эволюции счёта, о которой судят признаки срыва, ещё нет - не "
+         "срыв в смысле K-признаков, вывода нет. Причина - по виду, не утверждается сверх него: FOAM FATAL IO ERROR - "
+         "постановка (словарь, поле); FOAM FATAL ERROR или printStack - постановка или мгновенный срыв, не различено (так "
+         "же, «Integration steps greater than maximum», кончился и срыв P1 c5d5; прецеденты постановки - c5d5 P4, n_hot "
+         "0, и Q5 пробы 2, n_hot 1). Холодный старт: FOAM FATAL IO ERROR журнала с химией до первой его законченной "
+         "итерации после законченных итераций фазы без химии - тоже SETUP (словарь фазы с химией); FOAM FATAL ERROR или "
+         "printStack там - K1, срыв (первая итерация с химией после законченной фазы без химии - уже счёт кейса). R11 "
+         "с SETUP - в пробу 4 повтор R11 (PROBE4_H5_REPEAT), а не PROBE4_H5_TIGHT, чтения «H5 при этих настройках срыв "
+         "не сняла» нет; R1 - чтения «холодный старт сорвался ... шаблон v3 на m3g неустойчив» нет, ignition_check "
+         "SETUP, повтор проверки воспламенения (PROBE4_R1_REPEAT); R7 с FOAM FATAL IO ERROR не о поправке - вердикт "
+         "поправки SETUP_FAIL (постановка R7: A8 и A9 ждут повтора, из волны A не выводятся), с FATAL о поправке "
+         "(popeCorrection, checkSecurity, codedFvSource, dynamicCode в строке FATAL и 20 следующих) или FOAM FATAL ERROR "
+         "и printStack - FAIL по правилу Q5 (POPE_SETUP); R0 - контроль недействителен, «R0 "
+         "SETUP (FATAL до первой законченной итерации: ...)». FATAL после хотя бы одной законченной итерации кейса - K1, "
+         "числовой признак срыва, как раньше")
 PAST_R0 = dict(
     iters=50, ids=("R3", "R4", "R5", "R11"),
-    text="пережил точку срыва контроля (круг 6): R3, R4, R5, R11 SHORT или TERMINATED (числового признака срыва нет) "
-         "при действительном контроле R0 той же пробы: N = последняя законченная итерация варианта (last_done_iter; нет "
-         "- last_iter) - первый признак срыва R0 (5136 ± 3; R0 не COLLAPSE - его первое строгое нарушение). N ≥ 50 - "
-         "«пережил точку срыва контроля на N итераций»: свидетельство в пользу гипотезы варианта, слабее SURVIVED (300 "
-         "итераций после участка не набрано), но не слабее «частичного эффекта» COLLAPSE с Δ > +50 (DELAY): срыв на "
-         "следующей итерации дал бы Δ = N + 1 > 50, то есть N - нижняя граница сдвига срыва; N < 50 - о гипотезе "
-         "вывода нет, как раньше. R11: ключи H5 не отделены от повторной химии в шаге (R11_DOUBLE); повтор R11 в пробе "
-         "4 (PROBE4_H5_REPEAT) остаётся - итога SURVIVED или COLLAPSE у R11 нет. Контроль R0 недействителен или на "
-         "другой машине - не ранжируется")
+    text="пережил точку срыва контроля (круг 6, поправка круга 7): R3, R4, R5, R11 SHORT или TERMINATED (числового "
+         "признака срыва нет) при действительном контроле R0 той же пробы: N = последняя законченная итерация варианта "
+         "(last_done_iter; нет - last_iter) - первый признак срыва R0 (5136 ± 3; R0 не COLLAPSE - его первое строгое "
+         "нарушение). N ≥ 50 - «пережил точку срыва контроля на N итераций»: свидетельство в пользу гипотезы варианта, "
+         "слабее SURVIVED (300 итераций после участка не набрано), но не слабее «частичного эффекта» COLLAPSE с Δ > +50 "
+         "(DELAY): срыв на следующей итерации дал бы Δ = N + 1 > 50, то есть N - нижняя граница сдвига срыва. TERMINATED "
+         "с survive_iters ≥ 300 (счёт пройден, окончание K2 - например код 31 reconstructPar после счёта): «насчитал "
+         "N ≥ 300 итераций без признака срыва, кончился K2 (фаза, код)» - по счёту свидетельство уровня SURVIVED, но "
+         "правило волны A к нему не применяется (вердикт TERMINATED, не SURVIVED) - подтверждение повтором. N < 50 - о "
+         "гипотезе вывода нет, как раньше (N < 0 - «кончился за |N| итераций до точки срыва R0»). R11: ключи H5 не "
+         "отделены от повторной химии в шаге (R11_DOUBLE); повтор R11 в пробе 4 (PROBE4_H5_REPEAT) остаётся - итога "
+         "SURVIVED или COLLAPSE у R11 нет. Контроль R0 недействителен или на другой машине - не ранжируется")
 ICHECK_PERSIST = dict(
     run_min=10, fraction_gt=0.10,
-    text="устойчивость флагов K3/K4 холодного старта (круг 6): итерации с флагом K3 (bounding k|ε) или K4 (невязка p "
-         "первого корректора > 0,5) после 300 итераций воспламенения - серия ≥ 10 итераций подряд или доля > 10 % "
-         "итераций после воспламенения - флаги устойчивые: ignition_check DOUBT вместо PASS (verdict_round5 - прежний), "
-         "фраза «не числовой отказ шаблона v3» не пишется, полный холодный старт (PROBE4_COLD_LONGER) - не первым в "
-         "пробе 4, а после пункта H5 (сначала разбор флагов, cold_flag_list). Почему 10 и 10 % - суждение, калибровки "
-         "нет (журнала холодного старта с химией в репозитории нет): переходный bounding при проходе фронта через ячейку "
-         "- событие на несколько итераций, фронт идёт по ряду около 20-80 итераций (m1 fdab, FLAME - оценка), поэтому у "
-         "переходных флагов серии короче 10, а доля - не больше одной итерации из 10; 10 подряд - та же длина серии, что "
-         "у моды оси (AXIS_MODE['min_iters']); 10 итераций подряд или каждая десятая - уже не проход фронта, а "
-         "неограниченное поле, которое держится")
+    text="устойчивость флагов K3/K4 холодного старта (круг 6, поправка круга 7): итерации с флагом K3 (bounding k|ε) или "
+         "K4 (невязка p первого корректора > 0,5) после 300 итераций воспламенения - серия ≥ 10 итераций подряд или "
+         "доля > 10 % итераций после воспламенения - флаги устойчивые: ignition_check DOUBT вместо PASS (verdict_round5 "
+         "- прежний), фраза «не числовой отказ шаблона v3» не пишется, cold_flags называет настоящий вердикт "
+         "ignition_check (DOUBT, SHORT, ...), полный холодный старт (PROBE4_COLD_LONGER) - не первым в пробе 4, а после "
+         "пункта H5 (сначала разбор флагов, cold_flag_list). R1 SURVIVED при DOUBT: правило 1 остаётся, но первым "
+         "пунктом - разбор флагов до подтверждения на np 12 (flag_review_first), H1/H2 - «под сомнением: числовой отказ "
+         "шаблона v3 не исключён». Почему 10 и 10 % - суждение, калибровки нет (журнала холодного старта с химией в "
+         "репозитории нет): переходный bounding при проходе фронта через ячейку - событие на несколько итераций, фронт "
+         "идёт по ряду около 20-80 итераций (m1 fdab, FLAME - оценка), поэтому у переходных флагов серии короче 10, а "
+         "доля - не больше одной итерации из 10; 10 подряд - та же длина серии, что у моды оси (AXIS_MODE['min_iters']); "
+         "10 итераций подряд или каждая десятая - уже не проход фронта, а неограниченное поле, которое держится")
 ONSET = dict(
     keys=("max(T)", "min(p)"), axis_r_max_m=6.2e-4, mode_dz_m=0.010, inlet_z_max_m=0.10,
+    trace_before=10, base=(10, 7), scan=(6, 0), jump_factor=10.0, jump_floor={"max(T)": 0.5, "min(p)": 50.0},
     rows=dict(inlet="ряды 0-148 m3g (149 из 320: центры z < 0,1 м)",
               mode="10 мм - 3 ряда m3g у пары max(T) (dz 3,1 мм) и 2 ряда у пары min(p) (dz 4,9 мм) с каждой стороны"),
-    text="место начала срыва (круг 6; diag_at_first_collapse - fieldMinMax последней итерации не позже первого признака "
-         "срыва): места max(T) и min(p). В ячейках моды - ключ в осевом ряду (r < 6,2e-4 м) и не дальше 10 мм по z от "
-         "середины своей пары (пара max(T) - для max(T), пара min(p) - для min(p); пара - своя серия оси варианта, иначе "
-         "R0, иначе Q0 пробы 2: z 0,2895 и 0,4737 м); 10 мм - 3 ряда m3g у пары max(T) (dz 3,1 мм) и 2 ряда у пары min(p) "
-         "(dz 4,9 мм) с каждой стороны. site: mode_cells - хоть один ключ в ячейках моды; inlet - ни одного в ячейках "
-         "моды и хоть один в ближнем поле входа, z < 0,1 м (13,9 D, ряды 0-148 m3g; проба 2: на срыве Q0 max T 3000 K "
-         "при z 0,068 м и min T 200 K в углу ось/вход, у Q3 - min p при z 0,054 м); other - иначе; unknown - нет "
-         "fieldMinMax. max|U| пишется рядом, в site не входит (в норме его место - срез струи). Чтение: COLLAPSE R3, R4 "
-         "или R5 с site inlet при моде оси (или неопределённой моде) - «ослаблена» (один прогон, не опровержение) "
-         "вместо «не опровергнута»: срыв начался у входа, вдали от ячеек моды, - мода как спусковой механизм этого "
-         "срыва не подтверждена, а изменение варианта (пилот - H1, спутный поток - H6 - действуют у входа; R3 - без шва и "
-         "дальнего выхода - H2) срыв у входа не сняло; Δ > +50 против R0 - по-прежнему частичный эффект; site "
-         "mode_cells или other - прежнее чтение. У R0 и R11 место пишется (mechanism.onset): у контроля R0 site inlet - "
-         "мода как спусковой механизм срыва контроля по месту начала не подтверждена")
+    text="место начала срыва (круг 6, поправка круга 7 - по трассе, а не по одному снимку): diag_trace_before_collapse - "
+         "fieldMinMax итерации первого признака срыва и 10 до неё (как diag_trace_before пробы 2). База - итерации "
+         "-10...-7 от первого признака (4 итерации - два периода моды; нужно ≥ 2 со строками fieldMinMax), окно - "
+         "-6...0. Ключ (max(T), min(p)) ушёл на итерации окна, если его ячейка не из ячеек базы этого ключа или значение "
+         "за итерацию (только подряд идущие) изменилось больше чем в 10 раз против наибольшего |Δ| базы и не меньше "
+         "0,5 K (max(T)) или 50 Па (min(p)). Начало - первая итерация окна, где ушёл хоть один ключ; место - по ушедшим "
+         "ключам: ячейки моды - осевой ряд (r < 6,2e-4 м) и не дальше 10 мм по z от середины своей пары (своя серия оси "
+         "варианта, иначе R0, иначе Q0 пробы 2: z 0,2895 и 0,4737 м; 3 ряда m3g у пары max(T), 2 - у пары min(p)); вход "
+         "- z < 0,1 м (ряды 0-148 m3g); иначе - other. Ключ на своём месте без скачка (max(T) горящего факела всегда в "
+         "паре моды) в место не идёт. site: mode_cells - ушли в ячейки моды (и, может быть, other), не у входа; inlet - "
+         "ушли у входа (и, может быть, other), не в ячейки моды; mixed - на одной итерации и туда, и туда - не "
+         "различено; other - только other; in_place - до первого признака включительно ни один ключ не ушёл (по "
+         "fieldMinMax место не видно); early - ушёл уже на первой итерации окна (-6): начало, может быть, раньше трассы "
+         "- не определено; unknown - нет трассы или базы. Пороги - суждение по трассам пробы 2 (6ec0; данных пробы 3 "
+         "нет): в моде |Δ| max(T) до 0,24 K, дрейф Q4 без химии - 1,3 K за итерацию, |Δ| min(p) около 20-25 Па; мода "
+         "рвётся у Q0 на 5133 (max(T) на ряд ниже, z 0,2849, min(p) к z 0,383 - mode_cells на 5133, за 3 итерации до "
+         "5136) и у Q3 на 5133 (скачок -2,3 K и +237 Па в парах - mode_cells), а у входа ключи оказываются лишь на "
+         "5135-5136 - следствие срыва, не начало. max|U| пишется рядом, в место не входит. Чтение: COLLAPSE R3, R4 или "
+         "R5 с site inlet при моде оси (или неопределённой моде) - «ослаблена» (один прогон, не опровержение) вместо «не "
+         "опровергнута»: срыв начался у входа, вдали от ячеек моды, а изменение варианта (пилот - H1, спутный поток - "
+         "H6 - действуют у входа; R3 - H2) срыв у входа не сняло - для H1 и H6 информативно и при моде; Δ > +50 против "
+         "R0 - по-прежнему частичный эффект; mode_cells, mixed, other, in_place, early, unknown - прежнее чтение. У R0 и "
+         "R11 место пишется (mechanism.onset): у контроля R0 site inlet - мода как спусковой механизм срыва контроля по "
+         "месту начала не подтверждена")
 DAMP_NOTE = dict(
     short="глобальные экстремумы строк Overall ячеек моды не видят: max шага прижат к maxDeltaT, min - первый ряд входа "
           "(0,15 × 0,3 мм / 62,8 м/с ≈ 7,2e-7 с); damping_engaged о ячейках моды неинформативен по построению",
@@ -1232,12 +1329,21 @@ PARTIAL = dict(
     r0="контроль R0 на другой машине - сводный разбор по обеим",
     command="python3 routes/gtu/combustor/sandiaD_probe3_digest.py --run-dir <каталог прогона с "
             "calib-sandiaD-v3-probe3-a и calib-sandiaD-v3-probe3-b> --out <каталог прогона>/probe3_results.json",
-    text="разбор одной машины (круг 6): на машине разбор идёт по своей половине (probe3_results_A.json - R0, R3, R4, R7, "
-         "R11; probe3_results_B.json - R1, R5, R8, R9, R10). Нет кейсов машины A - R0 нет не потому, что контроль "
-         "недействителен: control - «контроль R0 на другой машине - сводный разбор по обеим», чтения горячего старта "
-         "(R3-R5, R8-R11) - «не ранжируется здесь», mode_state - other_machine; нет кейсов машины B (R1, R5, R8-R10) - "
-         "разбор тоже частичный. Правило волны A в частичном разборе не применяется (rule None, partial - каких машин "
-         "нет). Итог пробы 3 - только сводный разбор по каталогу прогона с обеими машинами")
+    lost="машина {m} не дала кейсов",
+    text="разбор одной машины (круг 6, поправка круга 7 - как отличить его от сводного): разбор машины (scope machine) - "
+         "в корне каталога разбора есть _part.json (задание пишет $GTU_OUT/_part.json перед разбором: probe3_results_A.json "
+         "- R0, R3, R4, R7, R11; probe3_results_B.json - R1, R5, R8, R9, R10); сводный (scope combined) - в корне "
+         "_part.json нет (каталог прогона с calib-sandiaD-v3-probe3-a и -b, их _part.json - в подкаталогах). В разборе "
+         "машины нет кейсов машины A - R0 нет не потому, что контроль недействителен: control - «контроль R0 на другой "
+         "машине - сводный разбор по обеим», чтения горячего старта (R3-R5, R8-R11) - «не ранжируется здесь», mode_state "
+         "- other_machine; нет кейсов машины B (R1, R5, R8-R10) - разбор тоже частичный; правило волны A не применяется "
+         "(rule None, partial - каких машин нет); итог пробы 3 - только сводный разбор. В сводном разборе машина без "
+         "кейсов (спот потерян, квота, сбой задания; _part.json её есть или нет) - не «на другой машине», а «машина X не "
+         "дала кейсов» (lost): правила волны A применяются к имеющимся кейсам предварительно (provisional, build_wave_a "
+         "false; правило 1 по R1 при машине B - окончательно), первым пунктом пробы 4 - повтор потерянной половины "
+         "(PROBE4_REPEAT_HALF); R0 нет из-за потери машины A - контроль недействителен («нет R0: машина A не дала "
+         "кейсов»), горячий старт не ранжируется; кейса R1 нет при машине B - повтор проверки воспламенения "
+         "(PROBE4_R1_REPEAT)")
 R3_BOTH = dict(
     text="R3 - оба чтения и для наблюдаемого (круг 6): выход m3t стоит на месте прежнего шва (498,694 мм - грань рядов "
          "293/294 m3g, z 0,49869 м; ряды 294-319 m3g после mapFields - значения 0.orig), так что на m3t шов и выход не "
@@ -1290,6 +1396,102 @@ ROUND6 = dict(
              why="R11 не делит демпфирование и второй корректор с повторной химией"),
     ])
 
+# ---------------------------------------------------------------------------------------------------------------- круг 7
+# Проверка круга 6 (10.12.2026), записано до прогона пробы 3 - время записи: коммит. Тексты круга 6 выше поправлены на
+# месте (CONFIG_FATAL, PAST_R0, ICHECK_PERSIST, ONSET, PARTIAL; пометка «поправка круга 7»); было, стало и почему -
+# ROUND7['supersedes']. acceptance() и тексты CASES (копия в jobs_calib_v3_probe3.json) по-прежнему не меняются.
+PROBE4_R1_REPEAT = ("повтор R1 (проверка воспламенения: --init cold --cold 5300, np 44, flameProbes, счёт с химией до "
+                    "мягкого срока): в пробе 3 итога нет (SETUP, NO_HOT, SHORT, TERMINATED или кейса нет) - без него вопрос "
+                    "холодного старта (H1/H2 частью, длина и цена полного холодного старта) выпадает из пробы 4")
+PROBE4_R1_FLAGS = ("разбор флагов K3/K4 R1 (cold_flag_list, ignition_check.persistence: поле, min, серия, доля) до "
+                   "подтверждения на np 12: флаги устойчивые (ignition_check DOUBT) - числовой отказ шаблона v3 не "
+                   "исключён; подтверждение на np 12 - с --diag, флаги считаются так же (ICHECK_PERSIST)")
+PROBE4_REPEAT_HALF = ("повтор половины пробы 3 машины {m} ({ids}) тем же заданием calib-sandiaD-v3-probe3-{ml} "
+                      "(jobs_calib_v3_probe3.json): в сводном разборе кейсов этой машины нет ({part}) - правила волны A по "
+                      "половине пробы предварительны")
+POPE_SETUP = dict(
+    text="R7 с FATAL до первой законченной итерации (круг 7): FOAM FATAL IO ERROR (постановка: словарь, поле), не "
+         "называющий поправку (popeCorrection, checkSecurity, codedFvSource, dynamicCode в строке FATAL и 20 следующих), - "
+         "вердикт поправки SETUP_FAIL: постановка R7, «FATAL (вид, журнал, первая строка сообщения) - повторить R7 после "
+         "исправления; A8 и A9 ждут, из волны A не выводятся», как NOT_RUN и BUILD_FAIL; FATAL, называющий поправку, и "
+         "FOAM FATAL ERROR или printStack (постановка или мгновенный срыв - не различено) - FAIL по правилу Q5 (20 "
+         "итераций без FATAL), как раньше (Q5 пробы 2 - FATAL checkSecurity)")
+ROUND7 = dict(
+    date="10.12.2026", basis="проверка круга 6 пробы 3 (до прогона): два крупных и мелкие замечания двух проверяющих",
+    preregistration="коммит с этим текстом - время записи чтений круга 7; jobs_calib_v3_probe3.json несёт acceptance "
+                    "круга 5, круг 6 и 7 - в probe3_results.json (round6, round7)",
+    pope_setup=POPE_SETUP, probe4_r1_repeat=PROBE4_R1_REPEAT, probe4_repeat_half=PROBE4_REPEAT_HALF,
+    probe_locations_sha256="c0b8f9061de7badc800f2e49ab50bf9e0a881652916c85d2c420d32f405a4afc",
+    setup_dependency="sandiaD_probe3_digest.py и sandiaD_probe_digest.py (импорт) - зависимость постановки R1: "
+                     "calib_sandiaD.sh при --init cold зовёт --probe-locations без || true (отказ - код 27); пока идёт "
+                     "проба 3, оба импортируются python3 контейнера (Ubuntu образа 2512), вывод --probe-locations - байт в "
+                     "байт как у 5091d5e (sha256 вывода с переводом строки, 923 байта - probe_locations_sha256; тест)",
+    supersedes=[
+        dict(where="ONSET, onset_site, чтения R3-R5 при моде", was="место - по одному снимку diag_at_first_collapse; "
+             "mode_cells - хоть один ключ в ячейках моды, проверка раньше входа",
+             now="место - по трассе: ключ, ушедший первым на итерациях -6...0 (ячейка не из базы -10...-7 или скачок "
+                 "значения); ключ на месте в место не идёт; mixed, in_place, early - прежнее чтение",
+             why="max(T) горящего факела всегда в паре моды: любой срыв до переноса T назывался «в ячейках моды», и "
+                 "смешанный случай (min(p) у входа, max(T) на месте) тоже; один снимок бывает следствием срыва (Q0: "
+                 "min(p) z 0,383 - 0,496 - 0,070 на 5133-5135)"),
+        dict(where="CONFIG_FATAL, evaluate, summary, mechanism H5/cold/config_fatal",
+             was="по журналу фазы; «ошибка словаря, поля или кода кейса», «срыва счёта не было»",
+             now="по кейсу (холодный старт - вместе с фазой без химии; там FOAM FATAL IO ERROR журнала с химией - SETUP, "
+                 "FOAM FATAL ERROR и printStack - K1); причина по виду: IO ERROR - постановка, FATAL ERROR и printStack - "
+                 "постановка или мгновенный срыв, не различено; message - первая строка сообщения",
+             why="FATAL решателя химии на первой итерации с химией после законченной фазы без химии (как срыв P1 c5d5) "
+                 "назывался ошибкой постановки; причина утверждалась без сообщения"),
+        dict(where="pope_verdict при config_fatal, CONFIG_FATAL (R7)", was="FAIL: «A8 и A9 остаются вне волны A»",
+             now="FOAM FATAL IO ERROR не о поправке - SETUP_FAIL: постановка R7, A8 и A9 ждут повтора (из волны A не "
+                 "выводятся); FATAL о поправке и FOAM FATAL ERROR или printStack - FAIL по правилу Q5, как раньше "
+                 "(POPE_SETUP)",
+             why="ошибка постановки приписывалась поправке; NOT_RUN и BUILD_FAIL того же рода уже ждут повтора"),
+        dict(where="_past_text (PAST_R0): TERMINATED", was="«слабее SURVIVED (до 300 итераций после участка не дошёл)» и "
+             "при survive_iters ≥ 300",
+             now="TERMINATED с survive_iters ≥ 300 - «насчитал N ≥ 300 итераций без признака срыва, кончился K2 (фаза, "
+                 "код)»: по счёту - уровня SURVIVED, правило волны A не применяется (вердикт TERMINATED)",
+             why="код 31 (reconstructPar после всего счёта, calib_sandiaD.sh) давал ложное «не дошёл»"),
+        dict(where="_past_text (PAST_R0): N < 50", was="«кончился через -36 итераций от точки срыва»",
+             now="N < 0 - «кончился за |N| итераций до точки срыва R0», 0 ≤ N < 50 - «через N итераций после»",
+             why="отрицательное «через» читалось неверно"),
+        dict(where="правило 1, mechanism H1/H2 и cold_flags (ICHECK_PERSIST)",
+             was="DOUBT меняла только путь IGNITION_ONLY: R1 SURVIVED с DOUBT - правило 1 с подтверждением на np 12 сразу и "
+                 "«шаблон v3 на m3g держится»; cold_flags писал «(ignition_check DOUBT)» и при SHORT",
+             now="R1 SURVIVED с DOUBT - правило 1, первым пунктом разбор флагов до подтверждения на np 12 "
+                 "(flag_review_first), H1/H2 «под сомнением»; cold_flags называет настоящий вердикт ignition_check",
+             why="чтения противоречили друг другу"),
+        dict(where="PROBE4_H5_TIGHT, wave_a_rule3.reason и mechanism H5 при R11 COLLAPSE",
+             was="«потолок ×2 на колебаниях моды меньше ×2 не срабатывает (dt_growth R11)»",
+             now="по оценке потолок ×2 колебаний моды не касается; сработал ли он в ячейках моды - не наблюдаемо "
+                 "(dt_growth глобален, DAMP_NOTE)",
+             why="DAMP_NOTE: глобальные экстремумы Overall ячеек моды не видят - вывода о них из dt_growth нет"),
+        dict(where="правило 6 (пункт H5) и mechanism H5: R11 с неподтверждённым заявленным",
+             was="до круга 6 - PROBE4_H5_TIGHT при любом заявленном; в круге 6 (без записи) правило 6 - повтор при "
+                 "declared_ok не True, толкование - только при False",
+             now="declared_ok не True (False - ключи не те, None - нет _variant.json) - итога нет: повтор R11 "
+                 "(PROBE4_H5_REPEAT) и в правиле 6, и в толковании",
+             why="срыв R11 с не теми или неизвестными ключами - не срыв при H5, тесное демпфирование по нему не "
+                 "обосновано; разные условия давали противоречие при None"),
+        dict(where="правило 6 (next_probe): R1 без итога", was="R1 SETUP, NO_HOT, SHORT, TERMINATED - пункта нет",
+             now="PROBE4_R1_REPEAT сразу после пункта H5 (там же, где полный холодный старт при DOUBT)",
+             why="вопрос холодного старта молча выпадал из пробы 4, а у R11 без итога повтор есть"),
+        dict(where="r0_control, mechanism.control", was="R0 с FATAL постановки - «FAIL на None - вне 5136 ± 3»",
+             now="«R0 SETUP (FATAL до первой законченной итерации: вид, журнал - причина)»",
+             why="контроль без единой итерации назывался числовым FAIL"),
+        dict(where="_missing_machines, _ctl, wave_a_rule3, mechanism.partial (PARTIAL)",
+             was="частичность - только по кейсам: сводный разбор с потерянной машиной - как разбор одной машины (rule "
+                 "None, next_probe None, «итог - сводный разбор»)",
+             now="scope - по _part.json в корне каталога разбора; сводный с потерянной машиной - правила по имеющимся "
+                 "кейсам предварительно, первым - повтор половины (PROBE4_REPEAT_HALF), «машина X не дала кейсов»",
+             why="при потере спота у пробы 3 не было бы ни вердикта, ни плана пробы 4"),
+        dict(where="README («Новое в коде», «Ограничения и пробелы»), сообщение коммита круга 6",
+             was="«машины зовут разбор с || true - его правка счёт не меняет»",
+             now="разбор - зависимость постановки R1 (setup_dependency): до конца пробы 3 импортируется, вывод "
+                 "--probe-locations байт в байт как у 5091d5e (тест по sha256)",
+             why="calib_sandiaD.sh зовёт --probe-locations при --init cold без || true; повтор спота клонирует вершину "
+                 "ветки"),
+    ])
+
 
 def _am(res: dict, vid: str):
     """флаг моды оси варианта: True | False | None (нет варианта или строк fieldMinMax)"""
@@ -1308,12 +1510,44 @@ def _missing_machines(res: dict) -> list[str]:
     return [m for m in MACHINES if m not in have]
 
 
+class Results(dict):
+    """итоги вариантов {id: разбор} и meta разбора (круг 7): scope - machine (в корне каталога разбора _part.json -
+    разбор одной машины) или combined (сводный); part - _part.json машин {машина: ids, codes, setup_code}. Обычный dict
+    (тесты, прямые вызовы) - scope combined"""
+    meta: dict = {}
+
+
+def _meta(res: dict) -> dict:
+    return getattr(res, "meta", None) or {}
+
+
+def _scope(res: dict) -> str:
+    return _meta(res).get("scope") or "combined"
+
+
+def _lost(res: dict) -> list[str]:
+    """машины без кейсов в сводном разборе (круг 7, PARTIAL lost): спот потерян, квота, сбой задания"""
+    return _missing_machines(res) if _scope(res) == "combined" else []
+
+
+def _part_text(res: dict, m: str) -> str:
+    pj = (_meta(res).get("part") or {}).get(m)
+    if not pj:
+        return f"_part.json машины {m} нет"
+    return f"_part.json машины {m}: ids {pj.get('ids')}, коды {pj.get('codes')}, setup_code {pj.get('setup_code')}"
+
+
 def _ctl(res: dict) -> dict:
-    """контроль R0 разбора: r0_control; R0 нет, потому что нет кейсов машины A (разбор машины B) - other_machine: не
-    «недействителен», а «на другой машине - сводный разбор по обеим» (круг 6)"""
-    if res.get("R0") is None and CASE["R0"]["machine"] in _missing_machines(res):
+    """контроль R0 разбора: r0_control; R0 нет, потому что нет кейсов машины A в разборе машины B (scope machine) -
+    other_machine: не «недействителен», а «на другой машине - сводный разбор по обеим» (круг 6); в сводном разборе
+    машина A потеряна - «нет R0: машина A не дала кейсов», контроль недействителен (круг 7)"""
+    a_gone = res.get("R0") is None and CASE["R0"]["machine"] in _missing_machines(res)
+    if a_gone and _scope(res) == "machine":
         return dict(valid=False, reproduces=False, failure=PARTIAL["r0"], first_violation_iter=None, other_machine=True)
-    return dict(r0_control(res.get("R0")), other_machine=False)
+    c = r0_control(res.get("R0"))
+    if a_gone:
+        c = dict(c, failure="нет R0: " + PARTIAL["lost"].format(m=CASE["R0"]["machine"]) + " (сводный разбор)")
+    return dict(c, other_machine=False)
 
 
 def _r0_axis(res: dict, key: str | None = None) -> dict:
@@ -1411,60 +1645,116 @@ def _past_text(res: dict, vid: str, hyp: str) -> str | None:
     if p is None:
         return None
     n, a0 = p
-    v = res[vid]["verdict"]
+    r = res[vid]
+    v = r["verdict"]
+    si = r.get("survive_iters")
+    if n >= PAST_R0["iters"] and v == "TERMINATED" and si is not None and si >= SURVIVE_MIN:
+        # круг 7: счёт пройден (≥ 300 после участка), окончание K2 - например код 31 reconstructPar после счёта
+        t = r.get("termination") or {}
+        return (f"{vid} TERMINATED: насчитал {si} ≥ {SURVIVE_MIN} итераций после переходного участка без признака срыва "
+                f"и пережил точку срыва контроля R0 ({a0}) на {n} итераций; кончился K2 (фаза {t.get('phase')}, код "
+                f"{r.get('exit_code')}, {t.get('kind')}) - по счёту свидетельство уровня SURVIVED в пользу {hyp}, но "
+                "правило волны A к нему не применяется (вердикт TERMINATED, не SURVIVED) - подтверждение повтором")
     if n >= PAST_R0["iters"]:
+        sv = (f"после участка {si} < {SURVIVE_MIN} итераций" if si is not None
+              else f"{SURVIVE_MIN} итераций после участка не набрано")
         return (f"{vid} {v}: пережил точку срыва контроля R0 ({a0}) на {n} итераций без признака срыва - свидетельство в "
-                f"пользу {hyp}, слабее SURVIVED (до {SURVIVE_MIN} итераций после участка не дошёл): срыв снят или отложен "
-                f"не меньше чем на {n} итераций (нижняя граница сдвига), не слабее частичного эффекта (срыв на следующей "
-                f"итерации - Δ {n + 1:+d} > +{DELAY['iters']})")
-    return (f"{vid} {v}: кончился через {n:+d} итераций от точки срыва контроля R0 ({a0}) - меньше {PAST_R0['iters']}: о "
+                f"пользу {hyp}, слабее SURVIVED ({sv}): срыв снят или отложен не меньше чем на {n} итераций (нижняя "
+                f"граница сдвига), не слабее частичного эффекта (срыв на следующей итерации - Δ {n + 1:+d} > "
+                f"+{DELAY['iters']})")
+    if n < 0:
+        return (f"{vid} {v}: кончился за {-n} итераций до точки срыва контроля R0 ({a0}) - о {hyp} вывода нет")
+    return (f"{vid} {v}: кончился через {n} итераций после точки срыва контроля R0 ({a0}) - меньше {PAST_R0['iters']}: о "
             f"{hyp} вывода нет")
 
 
+def _pair_ref(res: dict, vid: str, k: str) -> tuple[float, str]:
+    """середина пары моды для ключа k: своя серия оси варианта, иначе R0, иначе Q0 пробы 2 (ONSET)"""
+    own = ((res.get(vid) or {}).get("axis_mode") or {}).get("hot") or {}
+    r0h = (((res.get("R0") or {}).get("axis_mode") or {}).get("hot") or {})
+    for h, s in ((own.get(k) or {}, vid), (r0h.get(k) or {}, "R0")):
+        if h.get("axis_present") and h.get("axis_z_mean") is not None:
+            return h["axis_z_mean"], s
+    p2 = AXIS_MODE["p2_ref"]
+    return sum(p2["max_T_z" if k == "max(T)" else "min_p_z"]) / 2, "Q0 пробы 2"
+
+
+def _xz(d: dict | None) -> tuple | None:
+    loc = (d or {}).get("location")
+    return (abs(float(loc[0])), float(loc[2])) if loc and len(loc) >= 3 else None
+
+
 def onset_site(res: dict, vid: str) -> dict | None:
-    """место начала срыва COLLAPSE варианта (круг 6, ONSET) по diag_at_first_collapse: mode_cells | inlet | other |
-    unknown; по ключу - место, середина пары (своя серия оси, иначе R0, иначе Q0 пробы 2), dz от неё, в ячейках моды ли,
-    у входа ли; None - вариант не COLLAPSE"""
+    """место начала срыва COLLAPSE варианта (круг 6, поправка круга 7 - ONSET): по трассе diag_trace_before_collapse -
+    база (итерации -10...-7 от первого признака) и окно (-6...0); ключ ушёл - ячейка не из ячеек базы или скачок значения
+    за итерацию (> jump_factor наибольших |Δ| базы и ≥ jump_floor); начало - первая итерация окна, где ушёл хоть один
+    ключ; site по ушедшим ключам: mode_cells | inlet | mixed | other | in_place | early | unknown; None - не COLLAPSE"""
     r = res.get(vid) or {}
     if r.get("verdict") != "COLLAPSE":
         return None
+    fc = (r.get("first_collapse") or {}).get("iter")
+    tr = sorted((e for e in (r.get("diag_trace_before_collapse") or []) if e.get("iter") is not None),
+                key=lambda e: e["iter"])
     d = r.get("diag_at_first_collapse") or {}
-    own = (r.get("axis_mode") or {}).get("hot") or {}
-    r0h = (((res.get("R0") or {}).get("axis_mode") or {}).get("hot") or {})
-    p2 = AXIS_MODE["p2_ref"]
-    keys = {}
-    for k in ONSET["keys"]:
-        loc = (d.get(k) or {}).get("location")
-        if not loc or len(loc) < 3:
-            continue
-        x, z = abs(float(loc[0])), float(loc[2])
-        ref = src = None
-        for h, s in ((own.get(k) or {}, vid), (r0h.get(k) or {}, "R0")):
-            if h.get("axis_present") and h.get("axis_z_mean") is not None:
-                ref, src = h["axis_z_mean"], s
-                break
-        if ref is None:
-            ref, src = sum(p2["max_T_z" if k == "max(T)" else "min_p_z"]) / 2, "Q0 пробы 2"
-        dz = z - ref
-        keys[k] = dict(x=x, z=z, pair_z=round(ref, 9), pair_src=src, dz_mm=round(dz * 1000, 1),
-                       in_mode=x < ONSET["axis_r_max_m"] and abs(dz) <= ONSET["mode_dz_m"],
-                       near_inlet=z < ONSET["inlet_z_max_m"])
-    if not keys:
-        site = "unknown"
-    elif any(x["in_mode"] for x in keys.values()):
-        site = "mode_cells"
-    elif any(x["near_inlet"] for x in keys.values()):
-        site = "inlet"
-    else:
-        site = "other"
     u = d.get("max(mag(U))") or {}
-    txt = ("нет fieldMinMax на первом признаке срыва" if not keys else ", ".join(
-        f"{k} r {x['x'] * 1000:.2f} мм, z {x['z']:.4f} м (от пары {x['dz_mm']:+.1f} мм)" for k, x in keys.items()))
-    return dict(site=site, iter=d.get("iter"), keys=keys, umax=u.get("value"), umax_location=u.get("location"), text=txt)
+    out = dict(site="unknown", iter=None, first_collapse_iter=fc, departed={}, umax=u.get("value"),
+               umax_location=u.get("location"))
+    if fc is None or not tr:
+        return dict(out, text="нет трассы fieldMinMax до первого признака срыва")
+    b_hi, b_lo = ONSET["base"]
+    s_hi, s_lo = ONSET["scan"]
+    base = [e for e in tr if fc - b_hi <= e["iter"] <= fc - b_lo]
+    scan = [e for e in tr if fc - s_hi <= e["iter"] <= fc - s_lo]
+    if len(base) < 2 or not scan:
+        return dict(out, text=f"нет базы трассы (итераций fieldMinMax {fc - b_hi}...{fc - b_lo}: {len(base)} < 2) или окна")
+    cells, jmax = {}, {}
+    for k in ONSET["keys"]:
+        cells[k] = {_loc(e.get(k)) for e in base if _loc(e.get(k)) is not None}
+        dv = [abs(vb - va) for a, b in zip(base, base[1:]) if b["iter"] == a["iter"] + 1
+              for va, vb in [((a.get(k) or {}).get("value"), (b.get(k) or {}).get("value"))]
+              if va is not None and vb is not None and abs(vb - va) < float("inf")]
+        jmax[k] = max(ONSET["jump_floor"][k], ONSET["jump_factor"] * max(dv, default=0.0))
+    prev = base[-1]
+    for e in scan:
+        dep = {}
+        for k in ONSET["keys"]:
+            x = e.get(k) or {}
+            c, xz = _loc(x), _xz(x)
+            if c is None or xz is None:
+                continue
+            v, pv = x.get("value"), (prev.get(k) or {}).get("value")
+            dvk = (v - pv) if (e["iter"] == prev["iter"] + 1 and v is not None and pv is not None) else None
+            moved, jump = bool(cells[k]) and c not in cells[k], dvk is not None and (dvk != dvk or abs(dvk) > jmax[k])
+            if not (moved or jump):
+                continue
+            ref, src = _pair_ref(res, vid, k)
+            dz = xz[1] - ref
+            where = ("mode" if xz[0] < ONSET["axis_r_max_m"] and abs(dz) <= ONSET["mode_dz_m"] else
+                     "inlet" if xz[1] < ONSET["inlet_z_max_m"] else "other")
+            dep[k] = dict(x=xz[0], z=xz[1], moved=moved, jump=jump, dv=None if dvk is None else float(f"{dvk:.6g}"),
+                          jump_thr=float(f"{jmax[k]:.6g}"), pair_z=round(ref, 9), pair_src=src,
+                          dz_mm=round(dz * 1000, 1), where=where)
+        if dep:
+            ws = {x["where"] for x in dep.values()}
+            site = ("mixed" if {"mode", "inlet"} <= ws else "mode_cells" if "mode" in ws else "inlet" if "inlet" in ws
+                    else "other")
+            early = e is scan[0]          # ушёл уже на первой итерации окна - начало, может быть, раньше
+            txt = f"итерация {e['iter']} ({e['iter'] - fc:+d} от первого признака {fc}): " + ", ".join(
+                f"{k} r {x['x'] * 1000:.2f} мм, z {x['z']:.4f} м ({'ячейка сменилась' if x['moved'] else 'на месте'}"
+                f"{'' if x['dv'] is None else ', Δ %+.4g' % x['dv']}{', скачок' if x['jump'] else ''}; от пары "
+                f"{x['dz_mm']:+.1f} мм)" for k, x in dep.items())
+            return dict(out, site="early" if early else site, site_departed=site, iter=e["iter"], departed=dep, text=txt)
+        prev = e
+    return dict(out, site="in_place", text=f"ключи на местах базы и без скачка до первого признака {fc} включительно")
 
 
-SITE_TEXT = dict(mode_cells="в ячейках моды", inlet="в ближнем поле входа (z < 0,1 м), вдали от ячеек моды",
-                 other="вне ячеек моды и вне ближнего поля входа", unknown="не определено (нет fieldMinMax)")
+SITE_TEXT = dict(mode_cells="в ячейках моды (первым ушёл ключ у пары моды)",
+                 inlet="в ближнем поле входа (z < 0,1 м), вдали от ячеек моды",
+                 mixed="на одной итерации ушли ключ у входа и ключ у пары моды - место не различено",
+                 other="вне ячеек моды и вне ближнего поля входа",
+                 in_place="по fieldMinMax не видно (места max(T) и min(p) не сдвинулись, скачка нет)",
+                 early="раньше окна трассы (ключ ушёл уже на его первой итерации) - не определено",
+                 unknown="не определено (нет трассы fieldMinMax)")
 
 
 def _onset_note(res: dict, vid: str) -> str:
@@ -1537,7 +1827,11 @@ def wave_a_rule3(res: dict) -> dict:
     Круг 6: разбор одной машины (нет кейсов A или B) - правило не применяется (rule None, partial; PARTIAL); в правиле 6
     первым пунктом горячего старта - одно демпфирование (PROBE4_H5_DAMP_ONLY); полный холодный старт R1 первым - только
     при ignition_check PASS, при DOUBT (устойчивые флаги K3/K4) - после пункта H5; R11 SURVIVED без подтверждённого
-    заявленного - итога нет (повтор R11)."""
+    заявленного - итога нет (повтор R11).
+    Круг 7: rule None - только в разборе одной машины (scope machine, _part.json в корне); в сводном разборе машина без
+    кейсов - правила по имеющимся кейсам предварительно (provisional), первым пунктом - повтор половины
+    (PROBE4_REPEAT_HALF); R1 SURVIVED при ignition_check DOUBT - правило 1, первым - разбор флагов (PROBE4_R1_FLAGS); R1
+    без итога (SETUP, NO_HOT, SHORT, TERMINATED, нет кейса при машине B) - PROBE4_R1_REPEAT после пункта H5."""
     ctl = _ctl(res)
     r1 = res.get("R1") or {}
     base = dict(r0_control_valid=ctl["valid"], r0_control_failure=ctl["failure"],
@@ -1554,24 +1848,50 @@ def wave_a_rule3(res: dict) -> dict:
                                           key=lambda k: int(k[1:])),
                 pope=(res.get("R7") or {}).get("pope", {}).get("wave_a"))
     miss = _missing_machines(res)
-    if miss:
+    if miss and _scope(res) == "machine":
         ids = ", ".join(c["id"] for c in CASES if c["machine"] in miss)
         return dict(base, rule=None, partial=miss, build_wave_a=False, fix_args=None, next_probe=None,
                     reason=f"частичный разбор: нет кейсов машины {', '.join(miss)} ({ids}) - правило волны A только по "
                            f"сводному разбору обеих машин: {PARTIAL['command']}")
+    out = _wave_a_rules(res, ctl, r1, base)
+    lost = _lost(res)
+    if not lost:
+        return out
+    # круг 7 (PARTIAL lost): сводный разбор, машина без кейсов - правила по имеющимся кейсам предварительно; правило 1
+    # (R1) при машине B - окончательно (у него первый приоритет); первым пунктом - повтор потерянной половины
+    rep = [PROBE4_REPEAT_HALF.format(m=x, ml=x.lower(), ids=", ".join(c["id"] for c in CASES if c["machine"] == x),
+                                     part=_part_text(res, x)) for x in lost]
+    final = out.get("rule") == 1 and CASE["R1"]["machine"] not in lost
+    nxt = list(out.get("next_probe") or [])
+    nxt = nxt + rep if final else rep + nxt
+    return dict(out, partial=lost, lost=lost, provisional=not final,
+                build_wave_a=bool(out.get("build_wave_a")) and final, next_probe=nxt,
+                reason=("; ".join(PARTIAL["lost"].format(m=x) for x in lost) + " (сводный разбор) - "
+                        + ("правило 1 окончательно (первый приоритет), повтор половины - после подтверждения R1"
+                           if final else "правило по половине пробы предварительно, волна A не строится до повтора "
+                                         "половины (PROBE4_REPEAT_HALF)") + "; " + out.get("reason", "")))
+
+
+def _wave_a_rules(res: dict, ctl: dict, r1: dict, base: dict) -> dict:
+    """правила 1-6 волны A пробы 3 по имеющимся кейсам (wave_a_rule3)"""
     if _surv(res, "R1"):
         c = CASE["R1"]
         est = (r1.get("flame") or {}).get("established_iter")
+        doubt = (r1.get("ignition_check") or {}).get("verdict") == "DOUBT"      # круг 7: устойчивые флаги K3/K4
         return dict(base, rule=1, build_wave_a=False, variant="R1", fix_args=f"--init cold --cold {c['cold']}",
                     confirm=dict(variant="R1", np=CONFIRM_NP, args=f"--init case:<кейс R1> --hot {SURVIVE_MIN}",
                                  how="последняя запись R1 (пламя установилось) на np 12, ≥ 300 итераций без признаков "
                                      "срыва"),
-                    next_probe=[f"R1 на np {CONFIRM_NP}: последняя запись R1 (--init case:), ≥ {SURVIVE_MIN} итераций - "
-                                f"np {(r1.get('np') or c['np'])} меняет таблицы ISAT по рангам; дожил - волна A с "
-                                "холодного старта"],
+                    flag_review_first=doubt,
+                    next_probe=([PROBE4_R1_FLAGS] if doubt else [])
+                    + [f"R1 на np {CONFIRM_NP}: последняя запись R1 (--init case:), ≥ {SURVIVE_MIN} итераций - "
+                       f"np {(r1.get('np') or c['np'])} меняет таблицы ISAT по рангам; дожил - волна A с "
+                       "холодного старта"],
                     reason=f"R1 (холодный старт, m3g) дожил с наблюдаемо установившимся пламенем (flameProbes: {est}): "
                            "волна A - с холодного старта, без отображения fdab, после подтверждения на np 12; цена кейса - "
-                           "с/итерацию фаз без химии и с химией R1 (rate_profile) и итерации до установления пламени R1",
+                           "с/итерацию фаз без химии и с химией R1 (rate_profile) и итерации до установления пламени R1"
+                           + ("; флаги K3/K4 устойчивые (ignition_check DOUBT; ICHECK_PERSIST) - до подтверждения на "
+                              "np 12 разбор флагов: числовой отказ шаблона v3 не исключён" if doubt else ""),
                     readme_deviation="волна A - --init cold вместо --init fdab",
                     next_step="длина без химии 1500 (бывший R6) - по желанию до волны A: дешевле кейс")
     if ctl["valid"]:
@@ -1625,11 +1945,16 @@ def wave_a_rule3(res: dict) -> dict:
     # повторной химией в шаге, R11_DOUBLE)
     nxt.insert(0, PROBE4_H5_DAMP_ONLY)
     ic = (r1.get("ignition_check") or {}).get("verdict")
+    after_h5 = nxt.index(h5) + 1 if h5 else 1 + PROBE4_H4_N
+    r1_none = r1.get("verdict") in ("SETUP", "NO_HOT", "SHORT", "TERMINATED") or (
+        not r1 and CASE["R1"]["machine"] not in _missing_machines(res))
     if r1.get("verdict") == "IGNITION_ONLY":
         if ic == "DOUBT":      # круг 6 (ICHECK_PERSIST): устойчивые флаги K3/K4 - не первым, после пункта H5
-            nxt.insert(nxt.index(h5) + 1 if h5 else 1 + PROBE4_H4_N, PROBE4_COLD_LONGER)
+            nxt.insert(after_h5, PROBE4_COLD_LONGER)
         else:
             nxt.insert(0, PROBE4_COLD_LONGER)
+    elif r1_none:          # круг 7: R1 без итога (или кейса нет при машине B) - повтор проверки воспламенения
+        nxt.insert(after_h5, PROBE4_R1_REPEAT)
     return dict(base, rule=6, build_wave_a=False, fix_args=None, next_probe=nxt,
                 reason="ни один вариант не дожил" + ("" if ctl["valid"] else
                                                      " (контроль R0 недействителен - горячий старт не ранжируется)")
@@ -1637,9 +1962,12 @@ def wave_a_rule3(res: dict) -> dict:
                    + ("; флаги K3/K4 устойчивые (ignition_check DOUBT) - полный холодный старт не первым, после "
                       "разбора флагов" if ic == "DOUBT" else "") + ")"
                    if r1.get("verdict") == "IGNITION_ONLY" else "")
-                + (" (R11 сорвался: nOuterCorrectors 2 при потолке роста шага ×2 срыв не сняли; демпфирование, "
-                   "срабатывающее на колебаниях меньше ×2, не проверено - в пробе 4 после H4 (грань, объём))"
+                + (" (R11 сорвался: nOuterCorrectors 2 при потолке роста шага ×2 срыв не сняли; потолок ×2 колебаний "
+                   "моды, по оценке, не касается, а сработал ли он в ячейках моды - не наблюдаемо (DAMP_NOTE): "
+                   "демпфирование, касающееся колебаний меньше ×2, не проверено - в пробе 4 после H4 (грань, объём))"
                    if v11 == "COLLAPSE" and ctl["valid"] and r11_ok else "")
+                + (f" (R1 {r1.get('verdict') or 'нет кейса'}: проверка воспламенения без итога - повтор, PROBE4_R1_REPEAT)"
+                   if r1_none else "")
                 + "; первым пунктом горячего старта пробы 4 - одно демпфирование при nOuterCorrectors 1 "
                   "(PROBE4_H5_DAMP_ONLY: R11 не делит ключи H5 и повторную химию в шаге)")
 
@@ -1746,21 +2074,33 @@ def mechanism(res: dict) -> dict:
             + (f"; не определено (нет fieldMinMax) - {', '.join(nd)}" if nd else ""))
     cfg = {k: (res[k] or {}).get("config_fatal") for k in res if (res[k] or {}).get("config_fatal")}
     if cfg:
-        m["config_fatal"] = ("FATAL постановки (SETUP, не срыв; CONFIG_FATAL): " + "; ".join(
-            f"{k} - {c.get('kind')}, журнал {c.get('log_phase')}, итерация {c.get('iter')}"
+        m["config_fatal"] = ("FATAL до первой законченной итерации (SETUP, не срыв в смысле K-признаков; CONFIG_FATAL): "
+                             + "; ".join(
+            f"{k} - {c.get('kind')}, журнал {c.get('log_phase')}, итерация {c.get('iter')} "
+            f"({CAUSE_TEXT.get(c.get('cause'), c.get('cause'))}; «{c.get('message')}»)"
             for k, c in sorted(cfg.items(), key=lambda kv: int(kv[0][1:]))))
-    if v["R1"] == "SURVIVED" and v["R0"] == "COLLAPSE":
-        m["H1/H2"] = ("без отображения fdab шаблон v3 на m3g держится с пламенем в зоне срывов горячего старта: спусковой "
-                      "механизм - горячий старт (вход или шов)")
     ic1 = ((res.get("R1") or {}).get("ignition_check") or {})
     pers = ic1.get("persistence") or {}
+    if v["R1"] == "SURVIVED" and v["R0"] == "COLLAPSE":
+        m["H1/H2"] = ("без отображения fdab шаблон v3 на m3g держится с пламенем в зоне срывов горячего старта: спусковой "
+                      "механизм - горячий старт (вход или шов)"
+                      + ("; при устойчивых флагах K3/K4 (ignition_check DOUBT; ICHECK_PERSIST) - под сомнением: числовой "
+                         "отказ шаблона v3 не исключён, до разбора флагов (cold_flag_list) спусковым механизмом не читается"
+                         if ic1.get("verdict") == "DOUBT" else ""))
     if v["R1"] == "COLLAPSE":
         at = ((res["R1"].get("first_collapse") or {}).get("iter"))
         est = (res["R1"].get("flame") or {}).get("established_iter")
         m["template"] = (f"холодный старт сорвался (итерация {at}, "
                          + ("после" if at is not None and est is not None and at >= est else "до")
                          + " установления пламени): шаблон v3 на m3g неустойчив и без отображения fdab; это не "
-                           "отделяет ось клина (H4: все Tmax и точка срыва Q0 - в осевом ряду) от шаблона - H4 в пробе 4")
+                           "отделяет ось клина (H4: все Tmax и точка срыва Q0 - в осевом ряду) от шаблона - H4 в пробе 4"
+                         + ("; первый признак - FATAL журнала с химией без единой законченной итерации с химией после "
+                            "законченной фазы без химии: немедленный отказ решателя на первой итерации с химией (круг 7: "
+                            "счёт кейса уже шёл - K1, не SETUP)"
+                            if (res["R1"].get("first_collapse") or {}).get("mark") == "K1"
+                            and res["R1"].get("last_done_iter") is None and not str(
+                                (res["R1"].get("first_collapse") or {}).get("detail", "")).startswith("фаза без химии")
+                            else ""))
     elif v["R1"] == "IGNITION_ONLY":
         ic = ic1.get("verdict")
         m["cold"] = ("пламя холодного старта не установилось (flameProbes; ожидалось - окно меньше оценки FLAME) - о "
@@ -1772,9 +2112,13 @@ def mechanism(res: dict) -> dict:
                         "под сомнением, полный холодный старт в пробе 4 - не первым, после разбора флагов"
                         if ic == "DOUBT" else ""))
     elif v["R1"] == "SETUP" and (res["R1"].get("config_fatal")):
-        m["cold"] = ("R1 SETUP (FATAL постановки: " + str(res["R1"]["config_fatal"].get("kind")) + ", журнал "
-                     + str(res["R1"]["config_fatal"].get("log_phase")) + "): о шаблоне v3 на m3g вывода нет - ошибка "
-                     "постановки, а не срыв счёта (CONFIG_FATAL)")
+        c1 = res["R1"]["config_fatal"]
+        m["cold"] = (f"R1 SETUP (FATAL до первой законченной итерации: {c1.get('kind')}, журнал {c1.get('log_phase')} - "
+                     f"{CAUSE_TEXT.get(c1.get('cause'), c1.get('cause'))}): не срыв в смысле K-признаков - о шаблоне v3 "
+                     "на m3g вывода нет; проверка воспламенения - повтор в пробе 4 (PROBE4_R1_REPEAT; CONFIG_FATAL)")
+    elif v["R1"] in ("SETUP", "NO_HOT", "SHORT", "TERMINATED"):
+        m["cold"] = (f"R1 {v['R1']} (ignition_check {ic1.get('verdict')}): проверка воспламенения без итога - о шаблоне v3 "
+                     "на m3g вывода нет; повтор в пробе 4 (PROBE4_R1_REPEAT)")
     if v["R1"] in ("SURVIVED", "IGNITION_ONLY") and (res["R1"].get("cold_flags") or {}):
         cf = ", ".join(f"{k}×{n}" for k, n in sorted(res["R1"]["cold_flags"].items()))
         if pers.get("persistent"):
@@ -1782,7 +2126,10 @@ def mechanism(res: dict) -> dict:
                                f"{pers.get('longest_run')} с {pers.get('longest_run_from')}, доля {pers.get('fraction')} из "
                                f"{pers.get('post_ignition_iters')} итераций; порог - серия ≥ {ICHECK_PERSIST['run_min']} или "
                                f"доля > {ICHECK_PERSIST['fraction_gt']:g}): не переходные - числовой отказ шаблона v3 не "
-                               "исключён (ignition_check DOUBT)")
+                               "исключён (" + ("ignition_check DOUBT" if ic1.get("verdict") == "DOUBT" else
+                                              f"проверка воспламенения SHORT - меньше {IGNITION_CHECK['min_iters']} "
+                                              "итераций с химией" if ic1.get("verdict") == "SHORT" else
+                                              f"ignition_check {ic1.get('verdict')}") + ")")
         else:
             m["cold_flags"] = "флаги холодного старта (K3/K4 после воспламенения, не срыв): " + cf + \
                 " - не числовой отказ шаблона v3"
@@ -1832,8 +2179,9 @@ def mechanism(res: dict) -> dict:
     elif v["R11"] == "COLLAPSE":
         if st11 == "present":
             h5 = ("R11 сорвался с модой оси: nOuterCorrectors 2 при потолке роста шага ×2 не сняли ни моду, ни срыв; "
-                  "демпфирование, срабатывающее на колебаниях меньше ×2, не проверено (" + damp + ") - H5 при 0,5 и 2 "
-                  "не подтверждена, но не опровергнута; в пробе 4 - тесное демпфирование (PROBE4_H5_TIGHT) после H4, "
+                  "потолок ×2 колебаний моды, по оценке, не касается, сработал ли он в ячейках моды - не наблюдаемо (" + damp
+                  + "), так что демпфирование, касающееся колебаний меньше ×2, не проверено - H5 при 0,5 и 2 не "
+                  "подтверждена, но не опровергнута; в пробе 4 - тесное демпфирование (PROBE4_H5_TIGHT) после H4, "
                   "первым пунктом горячего старта - одно демпфирование X 0,2 (PROBE4_H5_DAMP_ONLY)")
         elif st11 == "absent":
             h5 = ("R11 сорвался без моды оси (" + why11 + "): мода снята, срыв остался - мода не единственный спусковой "
@@ -1856,15 +2204,18 @@ def mechanism(res: dict) -> dict:
         else:
             m["H5"] = f"R11 {v['R11']} - о H5 вывода нет (повтор в пробе 4)" + (f"; {t}" if t else "")
     elif v["R11"] == "SETUP" and res["R11"].get("config_fatal"):
-        m["H5"] = ("R11 SETUP (FATAL постановки: " + str(res["R11"]["config_fatal"].get("kind")) + ") - о H5 вывода "
-                   "нет, срыва счёта не было (повтор в пробе 4, PROBE4_H5_REPEAT; CONFIG_FATAL)")
-    if res.get("R11") and res["R11"].get("declared_ok") is False and "H5" in m:
+        c11 = res["R11"]["config_fatal"]
+        m["H5"] = (f"R11 SETUP (FATAL до первой законченной итерации: {c11.get('kind')} - "
+                   f"{CAUSE_TEXT.get(c11.get('cause'), c11.get('cause'))}): не срыв в смысле K-признаков - о H5 вывода "
+                   "нет (повтор в пробе 4, PROBE4_H5_REPEAT; CONFIG_FATAL)")
+    # круг 7: заявленное не подтверждено (False - ключи не те, None - нет _variant.json) - итога нет, как в правиле 6
+    if res.get("R11") and res["R11"].get("declared_ok") is not True and "H5" in m:
         m["H5"] = ("R11: заявленное не подтверждено (" + "; ".join(res["R11"].get("declared_mismatches") or []) + ") - "
                    "о H5 вывода нет (повтор в пробе 4); прежнее чтение: " + m["H5"])
     ons = {k: onset_site(res, k) for k in res if (res[k] or {}).get("verdict") == "COLLAPSE"}
     ons = {k: o for k, o in ons.items() if o and o["site"] != "unknown"}
     if ons:
-        m["onset"] = ("место начала срыва (ONSET; diag_at_first_collapse): " + "; ".join(
+        m["onset"] = ("место начала срыва (ONSET; трасса diag_trace_before_collapse): " + "; ".join(
             f"{k} - {SITE_TEXT[o['site']]} ({o['text']})" for k, o in sorted(ons.items(), key=lambda kv: int(kv[0][1:])))
             + ("; у контроля R0 срыв начался у входа - мода как спусковой механизм срыва контроля по месту начала не "
                "подтверждена" if (ons.get("R0") or {}).get("site") == "inlet" else ""))
@@ -1906,7 +2257,13 @@ def mechanism(res: dict) -> dict:
         m["control"] = (f"контроль R0 недействителен ({ctl['failure']}): варианты горячего старта R3-R5, R8-R11 не "
                         "ранжируются; холодный (R1) и Pope (R7) читаются")
     miss = _missing_machines(res)
-    if miss:
+    lost = _lost(res)
+    if lost:              # круг 7: сводный разбор, машина без кейсов - не «на другой машине»
+        m["partial"] = ("; ".join(PARTIAL["lost"].format(m=x) + " (" + ", ".join(c["id"] for c in CASES if c["machine"] == x)
+                                  + "; " + _part_text(res, x) + ")" for x in lost)
+                        + " - разбор сводный: правила волны A по половине пробы предварительны, волна A не строится; "
+                          "первым пунктом пробы 4 - повтор потерянной половины (PROBE4_REPEAT_HALF)")
+    elif miss:
         m["partial"] = (f"частичный разбор: нет кейсов машины {', '.join(miss)} ("
                         + ", ".join(c["id"] for c in CASES if c["machine"] in miss) + ") - итог пробы 3 только по "
                         f"сводному разбору обеих машин: {PARTIAL['command']}")
@@ -1924,7 +2281,11 @@ def find_cases(run_dir: Path) -> dict:
 
 def digest(run_dir: Path) -> dict:
     cases = find_cases(run_dir)
-    res = {vid: digest_case(p, vid) for vid, p in sorted(cases.items(), key=lambda kv: int(kv[0][1:]))}
+    res = Results((vid, digest_case(p, vid)) for vid, p in sorted(cases.items(), key=lambda kv: int(kv[0][1:])))
+    # круг 7 (PARTIAL): разбор машины - _part.json в корне каталога разбора (задание пишет его перед разбором), иначе
+    # сводный
+    res.meta = dict(scope="machine" if (Path(run_dir) / "_part.json").is_file() else "combined",
+                    part=_part_info(run_dir))
     return dict(schema=SCHEMA, run_dir=str(run_dir), collapse=COLLAPSE, strict_gates=D.GATES, exclude=EXCL,
                 ignition_defer=list(IGNITION_DEFER), flame=FLAME, probes=PROBES, ignition_check=IGNITION_CHECK,
                 survive_min=SURVIVE_MIN, verdicts=VERDICTS, affordable=D.AFFORD, pope_rule=POPE_RULE,
@@ -1939,30 +2300,41 @@ def digest(run_dir: Path) -> dict:
                 r0_expect=R0_EXPECT, variants=res, missing=[k for k in CASE if k not in res],
                 machines=dict(present=[m for m in MACHINES if m not in _missing_machines(res)],
                               missing=_missing_machines(res), part_json=_part_machines(run_dir),
-                              cases={k: CASE[k]["machine"] for k in res}),
+                              cases={k: CASE[k]["machine"] for k in res}, scope=_scope(res), lost=_lost(res),
+                              part=_part_info(run_dir)),
                 partial=_missing_machines(res) or None, partial_rule=PARTIAL,
                 config_fatal_by_variant={k: v["config_fatal"] for k, v in res.items() if v.get("config_fatal")},
                 past_r0={k: (_past_r0(res, k) or (None,))[0] for k in PAST_R0["ids"] if k in res},
                 onset_site_by_variant={k: onset_site(res, k) for k, v in res.items() if v["verdict"] == "COLLAPSE"},
                 ignition_persistence=((res.get("R1") or {}).get("ignition_check") or {}).get("persistence"),
-                round6=ROUND6, acceptance_round6=acceptance_round6(),
+                round6=ROUND6, acceptance_round6=acceptance_round6(), round7=ROUND7,
+                acceptance_round7=acceptance_round7(),
                 pope=(res.get("R7") or {}).get("pope"), wave_a_rule3=wave_a_rule3(res), mechanism=mechanism(res),
                 code={f: dict(file=f"routes/gtu/combustor/{f}", sha256=hashlib.sha256((HERE / f).read_bytes()).hexdigest())
                       for f in ("sandiaD_probe3_digest.py", "sandiaD_probe_digest.py")},
-                note="только агрегаты: числа, итерации, коды; строк журнала нет")
+                note="только агрегаты: числа, итерации, коды; строк журнала нет, кроме первой строки сообщения FATAL до "
+                     "первой законченной итерации (config_fatal.message, пути укорочены)")
+
+
+def _part_info(run_dir: Path) -> dict:
+    """_part.json прогона (задание пишет machine, ids, codes, setup_code после счёта): {машина: dict(ids, codes,
+    setup_code, path)} - для сверки с кейсами (частичный разбор, потерянная машина; круг 7)"""
+    out = {}
+    for f in sorted(Path(run_dir).rglob("_part.json")):
+        try:
+            j = json.loads(f.read_text(encoding="utf-8"))
+            mm = j.get("machine")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if mm in MACHINES and mm not in out:
+            out[mm] = dict(ids=j.get("ids"), codes=j.get("codes"), setup_code=j.get("setup_code"),
+                           path=str(f.relative_to(run_dir)))
+    return out
 
 
 def _part_machines(run_dir: Path) -> list:
     """машины из _part.json прогона (задание пишет machine после счёта) - для сверки с кейсами (частичный разбор)"""
-    out = set()
-    for f in sorted(Path(run_dir).rglob("_part.json")):
-        try:
-            mm = json.loads(f.read_text(encoding="utf-8")).get("machine")
-        except (OSError, ValueError, AttributeError):
-            continue
-        if mm in MACHINES:
-            out.add(mm)
-    return sorted(out)
+    return sorted(_part_info(run_dir))
 
 
 def acceptance_round6() -> list[str]:
@@ -1974,6 +2346,17 @@ def acceptance_round6() -> list[str]:
              "(PROBE4_COLD_LONGER) - первым, как раньше, только при ignition_check PASS, при DOUBT - после пункта H5; "
              "R11 с неподтверждённым заявленным - итога нет, повтор R11 (PROBE4_H5_REPEAT)"]
             + [f"заменяет: {x['where']} - было «{x['was']}», стало «{x['now']}» ({x['why']})" for x in ROUND6["supersedes"]])
+
+
+def acceptance_round7() -> list[str]:
+    """уточнения круга 7 (записано до прогона, время записи - коммит): тексты круга 6 поправлены на месте (в
+    acceptance_round6()), здесь - новое и замены (ROUND7['supersedes'])"""
+    return ([ROUND7["preregistration"], ROUND7["setup_dependency"], POPE_SETUP["text"],
+             "проба 4, правило 6 (круг 7): R1 без итога (SETUP, NO_HOT, SHORT, TERMINATED; кейса нет при машине B) - "
+             + PROBE4_R1_REPEAT + " - сразу после пункта H5; R1 SURVIVED при ignition_check DOUBT - правило 1, первым - "
+             + PROBE4_R1_FLAGS + "; R11 с declared_ok не True - повтор R11 (PROBE4_H5_REPEAT); сводный разбор с машиной "
+             "без кейсов - первым " + PROBE4_REPEAT_HALF.format(m="X", ml="x", ids="её варианты", part="_part.json")]
+            + [f"заменяет: {x['where']} - было «{x['was']}», стало «{x['now']}» ({x['why']})" for x in ROUND7["supersedes"]])
 
 
 def acceptance() -> list[str]:

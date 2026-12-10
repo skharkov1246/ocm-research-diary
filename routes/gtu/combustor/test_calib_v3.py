@@ -1438,7 +1438,10 @@ def test_probe3_digest_FIXTURE(tmp_path):
     assert "слабее SURVIVED" in m["H5"] and "дважды за итерацию" in m["H5"] and "PROBE4_H5_REPEAT" in m["H5"]
     assert res["past_r0"] == dict(R3=None, R11=64) and res["partial"] is None and res["machines"]["missing"] == []
     assert res["round6"] == json.loads(json.dumps(D3.ROUND6)) and res["acceptance_round6"] == D3.acceptance_round6()
-    assert res["config_fatal_by_variant"] == {} and res["onset_site_by_variant"]["R0"]["site"] in ("inlet", "other", "unknown", "mode_cells")
+    # круг 7 (ONSET по трассе): у R0 первым ушёл max(T) - скачок до 3000 K на 5136 вне оси (x 0,012 м) - other
+    assert res["config_fatal_by_variant"] == {} and res["onset_site_by_variant"]["R0"]["site"] == "other"
+    assert res["onset_site_by_variant"]["R0"]["iter"] == 5136 and res["round7"] == json.loads(json.dumps(D3.ROUND7))
+    assert res["machines"]["scope"] == "combined" and res["machines"]["lost"] == [] and res["machines"]["part"] == {}
     assert "не классифицировано" in m["H3"] and "расходится" not in m["H3"]
     assert "строк журнала нет" in res["note"] and "skipped" not in json.dumps(res["wave_a_rule3"])
 
@@ -2483,11 +2486,16 @@ def test_probe3_value_mode_and_dt_growth_FIXTURE(tmp_path):
     assert res["dt_growth_by_variant"] == dict(R0=None, R11="unlikely") and res["damp_rule"] == D3.DAMP
     assert res["wave_a_rule3"]["r11_damping_engaged"] == "unlikely" and res["wave_a_rule3"]["r11_mode_state"] == "present"
     assert "×0.40" in res["mechanism"]["H5"]
-    # круг 6: только машина A (R0, R11) - разбор частичный: правило волны A не применяется, указан сводный разбор
+    # круг 6: только машина A (R0, R11) - разбор частичный: правило волны A не применяется, указан сводный разбор;
+    # круг 7: разбор машины - по _part.json в корне каталога разбора (без него разбор сводный, машина B - потеряна)
+    (run / "_part.json").write_text('{"machine": "A", "note": "FIXTURE"}', encoding="utf-8")
+    assert D3.main(["--run-dir", str(run), "--out", str(out)]) == 0
+    res = json.loads(out.read_text(encoding="utf-8"))
     w = res["wave_a_rule3"]
     assert res["partial"] == ["B"] and w["rule"] is None and w["partial"] == ["B"] and w["next_probe"] is None
     assert D3.PARTIAL["command"] in w["reason"] and res["machines"]["present"] == ["A"]
     # с машиной B (R8) - сводный разбор: правило 6, первым - одно демпфирование, R11 COLLAPSE при моде - тесное
+    (run / "_part.json").unlink()
     _case3_FIXTURE(run, "R8", _log_FIXTURE(5300), 0)
     assert D3.main(["--run-dir", str(run), "--out", str(out)]) == 0
     res = json.loads(out.read_text(encoding="utf-8"))
@@ -2551,14 +2559,21 @@ def test_probe3_round6_config_fatal_FIXTURE(tmp_path):
         for vid in ("R11", "R3"):
             r = D3.evaluate(log.splitlines(), "FIXTURE", st30, None, vid, t0=5000)
             assert r["verdict"] == "SETUP" and r["first_collapse"] is None and r["collapse_marks"] == {}, (vid, it)
-            assert r["config_fatal"] == dict(iter=it, kind=kind, completed_before=0, config=True, log_phase="hot")
-            assert r["summary"].startswith(f"SETUP (FATAL постановки: {kind}, журнал hot, итерация {it}")
+            cf = r["config_fatal"]                       # круг 7: + причина, первая строка сообщения, поправка ли
+            assert {k: cf[k] for k in ("iter", "kind", "completed_before", "config", "log_phase", "completed_before_case")} \
+                == dict(iter=it, kind=kind, completed_before=0, config=True, log_phase="hot", completed_before_case=0)
+            assert cf["cause"] == ("setup" if it is None else "setup_or_instant") and cf["names_pope"] is False
+            assert cf["message"] == ("Entry 'rDeltaTDampingCoeff' not found in dictionary FIXTURE/system/fvSolution/PIMPLE"
+                                     if it is None else "Integration steps greater than maximum 10000")
+            assert r["summary"].startswith(f"SETUP (FATAL до первой законченной итерации: {kind}, журнал hot, итерация {it}")
+            assert "не срыв в смысле K-признаков" in r["summary"] and "постановки:" not in r["summary"]
     r = D3.evaluate(_log_FIXTURE(5002, fatal=5002).splitlines(), "FIXTURE", st30, None, "R11", t0=5000)
     assert r["verdict"] == "COLLAPSE" and r["first_collapse"]["mark"] == "K1" and r["config_fatal"] is None
     assert D3.fatal_scan(_log_FIXTURE(5002, fatal=5002).splitlines())["completed_before"] == 1
-    # R7 с FATAL постановки: вердикт SETUP, поправка Pope - FAIL (ни одной итерации)
+    # R7 с FATAL постановки: вердикт SETUP; круг 7 (POPE_SETUP) - IO ERROR не о поправке: SETUP_FAIL, A8 и A9 ждут
     r = D3.evaluate(IO_FATAL_FIXTURE.splitlines(), "FIXTURE", st30, dict(run=dict(solver_user="nobody")), "R7", t0=5000)
-    assert r["verdict"] == "SETUP" and r["pope"]["verdict"] == "FAIL" and "не считала" in " ".join(r["pope"]["reasons"])
+    assert r["verdict"] == "SETUP" and r["pope"]["verdict"] == "SETUP_FAIL" and "не считала" in " ".join(r["pope"]["reasons"])
+    assert "ждут повтора R7" in r["pope"]["wave_a"] and "вне волны A" not in r["pope"]["wave_a"]
     # сводный разбор: R11 и R1 с FATAL постановки при действительном R0 и машине B
     run = tmp_path / "FIXTURE_run"
     _case3_FIXTURE(run, "R0", _log_FIXTURE(5137, bound=(5136,), fatal=5137, flow={5136: 2.05e-8}), 30)
@@ -2577,13 +2592,19 @@ def test_probe3_round6_config_fatal_FIXTURE(tmp_path):
     assert "срыв не сняла" not in m["H5"] and "о H5 вывода нет" in m["H5"] and "CONFIG_FATAL" in m["H5"]
     assert "template" not in m and "неустойчив" not in json.dumps(m, ensure_ascii=False)
     assert "о шаблоне v3 на m3g вывода нет" in m["cold"] and "R1 - FOAM FATAL IO ERROR, журнал cold" in m["config_fatal"]
-    # R1: FATAL на первой итерации с химией после холодной фазы - SETUP (журнал hot); FATAL после законченной итерации
-    # холодной фазы - K1, COLLAPSE, «шаблон v3 неустойчив» (как раньше)
+    # R1: круг 7 (поправка круга 6) - итерации считаются по кейсу: FATAL решателя химии на первой итерации с химией после
+    # законченной фазы без химии (30 итераций) - K1, COLLAPSE (как срыв P1 c5d5), а не SETUP; FATAL после законченной
+    # итерации холодной фазы - K1, COLLAPSE, «шаблон v3 неустойчив» (как раньше)
     cold_ok = _log3_FIXTURE(0, 30, s_iter=0.3, T0=1880.0, dT=0.0)
     d = _case3_FIXTURE(tmp_path / "FIXTURE_r1a", "R1", _log3_FIXTURE(5300, 5301, fatal=5301), 30, t0=5300,
                        cold_log=cold_ok)
     r = D3.digest_case(d, "R1")
-    assert r["verdict"] == "SETUP" and r["config_fatal"]["log_phase"] == "hot" and r["config_fatal"]["iter"] == 5301
+    assert r["verdict"] == "COLLAPSE" and r["config_fatal"] is None and r["first_collapse"] == dict(
+        mark="K1", iter=5301, detail="FOAM FATAL на ранге 4") and r["cold_phase"]["done_iters"] == 30
+    res = _res3_FIXTURE()
+    res["R1"] = r
+    t = D3.mechanism(res)["template"]
+    assert "неустойчив" in t and "немедленный отказ решателя на первой итерации с химией" in t
     d = _case3_FIXTURE(tmp_path / "FIXTURE_r1b", "R1", "", 30, t0=5300, phase="cold",
                        cold_log=_log3_FIXTURE(0, 20, fatal=20, s_iter=0.3))
     r = D3.digest_case(d, "R1")
@@ -2602,7 +2623,8 @@ def test_probe3_round6_past_r0_FIXTURE():
             assert m[key].startswith(f"{vid} {v}: пережил точку срыва контроля R0 (5136) на 50 итераций"), (vid, v)
             assert "слабее SURVIVED" in m[key] and "Δ +51 > +50" in m[key] and "вывода нет" not in m[key], (vid, v)
             m = D3.mechanism(_res3_FIXTURE(**{vid: v, vid + "_last": 5185}))
-            assert "вывода нет" in m[key] and "пережил" not in m[key] and "+49" in m[key], (vid, v)
+            # круг 7: «через N итераций после точки срыва» (без знака), отрицательное N - «за |N| итераций до»
+            assert "вывода нет" in m[key] and "пережил" not in m[key] and "через 49 итераций после" in m[key], (vid, v)
         assert D3._past_r0(_res3_FIXTURE(**{vid: "SHORT", vid + "_last": 5186}), vid) == (50, 5136)
         assert D3._past_r0(_res3_FIXTURE(**{vid: "SURVIVED"}), vid) is None
         assert D3._past_r0(_res3_FIXTURE(**{vid: "SHORT", "R0_at": 5100}), vid) is None      # R0 недействителен
@@ -2657,48 +2679,140 @@ def test_probe3_round6_ignition_persistence_FIXTURE():
     assert "ignition_check PASS" in m["cold"] and m["cold_flags"].endswith("не числовой отказ шаблона v3")
 
 
-def _diag_FIXTURE(T_loc, p_loc, it=5136):
-    return {"iter": it, "max(T)": dict(value=3000.0, location=list(T_loc)), "min(p)": dict(value=99000.0,
-            location=list(p_loc)), "max(mag(U))": dict(value=55.0, location=[2.07e-4, 0.0, 0.0])}
+def _trace_FIXTURE(fc, dep=None):
+    """FIXTURE трасса fieldMinMax fc-10 ... fc (круг 7, ONSET): мода оси как у Q0 пробы 2 - max(T) поочерёдно z 0,2910 и
+    0,2879 м (Δ 0,01 K), min(p) - z 0,4762 и 0,4713 м (Δ 20 Па), r 0,207 мм; dep {итерация: {ключ: (r, z, значение)}} -
+    ключ уходит с этой итерации и стоит там до конца трассы"""
+    tr, cur = [], {}
+    for n in range(fc - 10, fc + 1):
+        odd = (n - fc) % 2
+        e = {"iter": n, "max(T)": dict(value=2044.6 + 0.01 * (n - fc),
+                                       location=[2.073946897e-4, 0.0, 0.2910356205 if odd else 0.2879389799]),
+             "min(p)": dict(value=99685.0 if odd else 99665.0,
+                            location=[2.073946897e-4, 0.0, 0.4761592804 if odd else 0.4712819004]),
+             "max(mag(U))": dict(value=55.0, location=[2.07e-4, 0.0, 0.0])}
+        cur.update((dep or {}).get(n, {}))
+        for k, (x, z, v) in cur.items():
+            e[k] = dict(value=v, location=[x, 0.0, z])
+        tr.append(e)
+    return tr
+
+
+def _p2_trace(q):
+    """трасса пробы 2 (probe2_results.json 6ec0, diag_trace_before) в виде diag_trace_before_collapse"""
+    v = json.loads((HERE / "calib_aws" / "20261207T032543Z-6ec0" / "probe2_results.json").read_text(encoding="utf-8"))
+    return [dict(iter=t["iter"], **{k: dict(value=t.get(k + "_value"), location=t[k]) for k in ("max(T)", "min(p)")
+                                    if t.get(k)}) for t in v["variants"][q]["diag_trace_before"]]
 
 
 def test_probe3_round6_onset_FIXTURE():
-    """круг 6 (ONSET): место начала срыва по diag_at_first_collapse - в ячейках моды (осевой ряд, |dz| ≤ 10 мм от середины
-    пары), у входа (z < 0,1 м) или иначе; COLLAPSE R3/R4/R5 у входа при моде оси - ослаблена, не «не опровергнута»"""
-    inlet = _diag_FIXTURE((2.07e-4, 0.0, 0.068), (0.0036, 0.0, 0.002))           # max T и min p у входа (как Q0, Q3)
+    """круг 6 (ONSET), поправка круга 7: место начала срыва - по трассе (база -10...-7, окно -6...0 от первого признака),
+    по ключу, который ушёл (сменил ячейку базы или скакнул), а не по снимку: max(T) горящего факела всегда в паре моды и
+    без ухода в место не идёт. COLLAPSE R3/R4/R5 у входа при моде оси - ослаблена, не «не опровергнута»"""
+    fc = 5136
+    inlet = {fc - 3: {"min(p)": (0.0036, 0.002, 98000.0)}}           # min(p) ушёл ко входу, max(T) на месте (смешанный)
     for vid, key in (("R3", "H2"), ("R4", "H1_pilot"), ("R5", "H6")):
         res = _res3_FIXTURE(R0_am=True, **{vid + "_am": True})
-        res[vid]["diag_at_first_collapse"] = inlet
+        res[vid]["diag_trace_before_collapse"] = _trace_FIXTURE(fc, inlet)
         o = D3.onset_site(res, vid)
-        assert o["site"] == "inlet" and o["keys"]["max(T)"]["near_inlet"] and not o["keys"]["min(p)"]["in_mode"]
+        assert o["site"] == "inlet" and o["iter"] == fc - 3 and list(o["departed"]) == ["min(p)"], vid
+        assert o["departed"]["min(p)"]["where"] == "inlet" and o["departed"]["min(p)"]["moved"]
         s = D3.mechanism(res)[key]
         assert "ослаблена" in s and "вдали от ячеек моды" in s and "не опровергнута" not in s, vid
-        res[vid]["diag_at_first_collapse"] = _diag_FIXTURE((0.012, 0.0, 0.25), (2.07e-4, 0.0, 0.4737 + 0.0099))
+        # max(T) ушёл на ряд ниже (z 0,2849, как Q0 на 5133) - в ячейках моды; min(p) на месте
+        res[vid]["diag_trace_before_collapse"] = _trace_FIXTURE(fc, {fc - 3: {"max(T)": (2.07e-4, 0.2849, 2041.9)}})
         o = D3.onset_site(res, vid)
-        assert o["site"] == "mode_cells" and o["keys"]["min(p)"]["pair_src"] == vid
+        assert o["site"] == "mode_cells" and o["departed"]["max(T)"]["pair_src"] == "Q0 пробы 2", vid
         s = D3.mechanism(res)[key]
         assert "не опровергнута" in s and "ослаблена" not in s and "в ячейках моды" in s, vid
-        res[vid]["diag_at_first_collapse"] = _diag_FIXTURE((0.012, 0.0, 0.25), (2.07e-4, 0.0, 0.4737 + 0.0101))
+        # min(p) на 9,9 мм выше середины своей пары (серия варианта, z 0,4737) - в ячейках; 10,1 мм - other
+        res[vid]["diag_trace_before_collapse"] = _trace_FIXTURE(fc, {fc - 3: {"min(p)": (2.07e-4, 0.4737 + 0.0099, 99000.0)}})
+        o = D3.onset_site(res, vid)
+        assert o["site"] == "mode_cells" and o["departed"]["min(p)"]["pair_src"] == vid
+        res[vid]["diag_trace_before_collapse"] = _trace_FIXTURE(fc, {fc - 3: {"min(p)": (2.07e-4, 0.4737 + 0.0101, 99000.0)}})
         assert D3.onset_site(res, vid)["site"] == "other" and "не опровергнута" in D3.mechanism(res)[key]
-        res[vid]["diag_at_first_collapse"] = _diag_FIXTURE((0.012, 0.0, 0.25), (7e-4, 0.0, 0.4737))   # вне осевого ряда
-        assert D3.onset_site(res, vid)["site"] == "other"
+        res[vid]["diag_trace_before_collapse"] = _trace_FIXTURE(fc, {fc - 3: {"min(p)": (7e-4, 0.4737, 99000.0)}})
+        assert D3.onset_site(res, vid)["site"] == "other"                                   # вне осевого ряда
+        # оба ключа на одной итерации: max(T) на ряд ниже, min(p) у входа - mixed, без «в ячейках моды» и «ослаблена»
+        res[vid]["diag_trace_before_collapse"] = _trace_FIXTURE(fc, {fc - 3: {"max(T)": (2.07e-4, 0.2849, 2041.9),
+                                                                              "min(p)": (2.07e-4, 0.0700, 98997.7)}})
+        o = D3.onset_site(res, vid)
+        s = D3.mechanism(res)[key]
+        assert o["site"] == "mixed" and "не различено" in s and "в ячейках моды (" not in s and "ослаблена" not in s, vid
         # мода не определена (нет fieldMinMax варианта) и срыв у входа - тоже ослаблена
         res = _res3_FIXTURE()
-        res[vid]["diag_at_first_collapse"] = inlet
-        assert "ослаблена" in D3.mechanism(res)[key] and D3.onset_site(res, vid)["keys"]["max(T)"]["pair_src"] == "Q0 пробы 2"
+        res[vid]["diag_trace_before_collapse"] = _trace_FIXTURE(fc, inlet)
+        assert "ослаблена" in D3.mechanism(res)[key] and D3.onset_site(res, vid)["site"] == "inlet"
         # сдвиг > +50 - по-прежнему частичный эффект, не «ослаблена»
         res = _res3_FIXTURE(R0_am=True, **{vid + "_am": True, vid + "_at": 5200})
-        res[vid]["diag_at_first_collapse"] = inlet
+        res[vid]["diag_trace_before_collapse"] = _trace_FIXTURE(5200, {5197: {"min(p)": (0.0036, 0.002, 98000.0)}})
         s = D3.mechanism(res)[key]
         assert "частичный эффект" in s and "ослаблена" not in s and "ближнем поле входа" in s, vid
     res = _res3_FIXTURE(R0_am=True, R11_am=True)
-    res["R0"]["diag_at_first_collapse"] = inlet
-    res["R11"]["diag_at_first_collapse"] = inlet
+    res["R0"]["diag_trace_before_collapse"] = _trace_FIXTURE(fc, inlet)
+    res["R11"]["diag_trace_before_collapse"] = _trace_FIXTURE(fc, inlet)
     m = D3.mechanism(res)
     assert "у контроля R0 срыв начался у входа" in m["onset"] and "начало срыва - в ближнем поле входа" in m["H5"]
+    assert "diag_trace_before_collapse" in m["onset"]
     assert D3.onset_site(res, "R3") is not None and D3.onset_site(res, "R3")["site"] == "unknown"
     assert D3.onset_site(_res3_FIXTURE(R3="SHORT"), "R3") is None
     assert D3.ONSET["mode_dz_m"] == D3.AXIS_MODE["upstream_dz_m"] and D3.ONSET["axis_r_max_m"] == D3.AXIS_MODE["axis_r_max_m"]
+
+
+def test_probe3_round7_onset_trace_FIXTURE():
+    """круг 7 (ONSET по трассе): снимок первого признака (как круг 6) срыв в ячейках моды называл по умолчанию; теперь -
+    по ушедшему ключу. Трассы пробы 2 (6ec0): Q0 и Q3 - mode_cells на 5133 (за 3 и 2 итерации до первого нарушения),
+    хотя на 5135-5136 ключи уже у входа; снимок Q0 5135 (max(T) на ряд ниже, min(p) z 0,070) - mixed, а с max(T) на
+    месте - inlet (порядок проверок закреплён); in_place, early, unknown; скачок значения на месте - тоже уход"""
+    res = _res3_FIXTURE(R0_am=True)
+    for q, fc, it, keys in (("Q0", 5136, 5133, {"max(T)", "min(p)"}), ("Q3", 5135, 5133, {"max(T)", "min(p)"})):
+        res["R3"] = dict(res["R3"], first_collapse=dict(mark="K3", iter=fc), diag_trace_before_collapse=_p2_trace(q),
+                         axis_mode=None)
+        o = D3.onset_site(res, "R3")
+        assert o["site"] == "mode_cells" and o["iter"] == it and set(o["departed"]) == keys, q
+        if q == "Q0":       # max(T) сменил ячейку (z 0,2849 - на ряд ниже, у пары), min(p) - к z 0,383 (other)
+            assert o["departed"]["max(T)"]["moved"] and o["departed"]["max(T)"]["where"] == "mode"
+            assert o["departed"]["min(p)"]["where"] == "other" and o["departed"]["min(p)"]["dz_mm"] == pytest.approx(-90.7, abs=0.1)
+        else:               # Q3: ячейки те же, скачки -2,3 K и +237 Па против баз 0,09 K и 9 Па
+            assert all(x["jump"] and not x["moved"] and x["where"] == "mode" for x in o["departed"].values())
+    # снимок Q0 на 5135: max(T) r 0,21 мм z 0,2849 (dz -4,6 мм), min(p) на оси z 0,0700 - оба ушли на одной итерации
+    q0_5135 = {5133: {"max(T)": (2.073946897e-4, 0.2848721263, 2038.124401), "min(p)": (2.073946897e-4, 0.0700419208, 98997.72481)}}
+    res["R5"] = dict(res["R5"], diag_trace_before_collapse=_trace_FIXTURE(5136, q0_5135))
+    assert D3.onset_site(res, "R5")["site"] == "mixed"
+    # тот же min(p) у входа, max(T) на своём месте пары без скачка - inlet, не mode_cells (порядок проверок)
+    res["R5"]["diag_trace_before_collapse"] = _trace_FIXTURE(5136, {5133: {"min(p)": (2.073946897e-4, 0.0700419208, 98997.7)}})
+    o = D3.onset_site(res, "R5")
+    assert o["site"] == "inlet" and list(o["departed"]) == ["min(p)"]
+    assert "ослаблена" in D3.mechanism(res)["H6"]
+    # in_place: ни один ключ не ушёл до первого признака включительно
+    res["R5"]["diag_trace_before_collapse"] = _trace_FIXTURE(5136)
+    o = D3.onset_site(res, "R5")
+    assert o["site"] == "in_place" and o["iter"] is None and "не видно" in D3.SITE_TEXT["in_place"]
+    # early: ушёл уже на первой итерации окна (-6) - не определено; site_departed хранит место
+    res["R5"]["diag_trace_before_collapse"] = _trace_FIXTURE(5136, {5130: {"min(p)": (0.0036, 0.002, 98000.0)}})
+    o = D3.onset_site(res, "R5")
+    assert o["site"] == "early" and o["site_departed"] == "inlet" and "ослаблена" not in D3.mechanism(res)["H6"]
+    # скачок на месте: max(T) в своей ячейке, Δ -2,3 K против порога max(0,5, 10 × 0,01) - уход (в ячейках моды);
+    # Δ 0,4 K - ниже порога 0,5 K - не уход
+    tr = _trace_FIXTURE(5136)
+    tr[8]["max(T)"]["value"] -= 2.3
+    res["R5"]["diag_trace_before_collapse"] = tr
+    o = D3.onset_site(res, "R5")
+    assert o["site"] == "mode_cells" and o["departed"]["max(T)"]["jump"] and o["departed"]["max(T)"]["jump_thr"] == 0.5
+    tr = _trace_FIXTURE(5136)
+    tr[8]["max(T)"]["value"] -= 0.4
+    res["R5"]["diag_trace_before_collapse"] = tr
+    assert D3.onset_site(res, "R5")["site"] == "in_place"
+    # unknown: нет трассы, или в базе меньше двух итераций со строками fieldMinMax
+    res["R5"]["diag_trace_before_collapse"] = _trace_FIXTURE(5136)[3:]
+    assert D3.onset_site(res, "R5")["site"] == "unknown"
+    res["R5"]["diag_trace_before_collapse"] = None
+    assert D3.onset_site(res, "R5")["site"] == "unknown" and "нет трассы" in D3.onset_site(res, "R5")["text"]
+    assert D3.ONSET["base"] == (10, 7) and D3.ONSET["scan"] == (6, 0) and D3.ONSET["trace_before"] == 10
+    # diag_trace берёт fieldMinMax итераций at-10 ... at, пропуская итерации без строк
+    its = {n: dict(diag={"max(T)": dict(value=1.0, location=[0, 0, 0.1])}) for n in range(5120, 5137) if n != 5130}
+    tr = D3.diag_trace(its, 5136)
+    assert [e["iter"] for e in tr] == [n for n in range(5126, 5137) if n != 5130] and tr[0]["min(p)"] is None
 
 
 def test_probe3_round6_dt_growth_gap_FIXTURE():
@@ -2725,17 +2839,19 @@ def test_probe3_round6_dt_growth_gap_FIXTURE():
 
 def test_probe3_round6_partial_FIXTURE(tmp_path):
     """круг 6 (PARTIAL): разбор только машины B (нет R0) - «контроль R0 на другой машине - сводный разбор по обеим», не
-    «недействителен» и не «нет Q0»; правило волны A не применяется; _part.json - машина"""
+    «недействителен» и не «нет Q0»; правило волны A не применяется. Круг 7: разбор машины - по _part.json в корне
+    каталога разбора (так задание зовёт разбор на машине: $GTU_OUT/_part.json пишется перед ним)"""
     run = tmp_path / "FIXTURE_run"
     _case3_FIXTURE(run, "R5", _log_FIXTURE(5137, bound=(5136,), fatal=5137), 30)
     _case3_FIXTURE(run, "R8", _log_FIXTURE(5300), 0)
-    (run / "calib-sandiaD-v3-probe3-b" / "_part.json").write_text('{"machine": "B", "note": "FIXTURE"}', encoding="utf-8")
+    (run / "_part.json").write_text('{"machine": "B", "note": "FIXTURE"}', encoding="utf-8")
     out = tmp_path / "FIXTURE_probe3_results_B.json"
     assert D3.main(["--run-dir", str(run), "--out", str(out)]) == 0
     res = json.loads(out.read_text(encoding="utf-8"))
     w, m = res["wave_a_rule3"], res["mechanism"]
-    assert res["partial"] == ["A"] and res["machines"] == dict(present=["B"], missing=["A"], part_json=["B"],
-                                                               cases=dict(R5="B", R8="B"))
+    assert res["partial"] == ["A"] and res["machines"] == dict(
+        present=["B"], missing=["A"], part_json=["B"], cases=dict(R5="B", R8="B"), scope="machine", lost=[],
+        part=dict(B=dict(ids=None, codes=None, setup_code=None, path="_part.json")))
     assert w["rule"] is None and w["r0_control_failure"] == D3.PARTIAL["r0"] and "сводному разбору" in w["reason"]
     assert m["control"].startswith("контроль R0 на другой машине - сводный разбор по обеим") and "partial" in m
     assert m["H6"] == "R5 COLLAPSE: не ранжируется здесь (контроль R0 на другой машине - сводный разбор по обеим)"
@@ -2744,6 +2860,211 @@ def test_probe3_round6_partial_FIXTURE(tmp_path):
     assert "недействителен" not in txt.replace("не «контроль недействителен»", "") and "нет Q0" not in txt
     assert D3.r0_control(None)["failure"] == "нет R0" and D3._missing_machines({}) == []
     assert "--run-dir" in D3.PARTIAL["command"] and "probe3_results.json" in D3.PARTIAL["command"]
+
+
+def test_probe3_round7_partial_lost_FIXTURE(tmp_path):
+    """круг 7 (PARTIAL lost): сводный разбор (в корне _part.json нет), машина B не дала кейсов (_part.json B с кодами 27
+    в её подкаталоге) - не «сводный разбор» отсылкой на себя, а «машина B не дала кейсов»: правило по половине
+    предварительно, первым - повтор половины; машина A потеряна - «нет R0: машина A не дала кейсов», контроль
+    недействителен; A есть, а кейса R0 нет - «нет R0», не other_machine"""
+    run = tmp_path / "FIXTURE_run"
+    _case3_FIXTURE(run, "R0", _log_FIXTURE(5137, bound=(5136,), fatal=5137, tmax={5136: 3000.0}), 30)
+    _case3_FIXTURE(run, "R4", _log_FIXTURE(5400), 0)                                    # R4 дожил - правило 2
+    (run / "calib-sandiaD-v3-probe3-b").mkdir(parents=True)
+    (run / "calib-sandiaD-v3-probe3-b" / "_part.json").write_text(
+        '{"probe": "v3-probe3", "machine": "B", "ids": ["R1","R5","R8","R9","R10"], "codes": [27,27,27,27,27], '
+        '"setup_code": null, "note": "FIXTURE"}', encoding="utf-8")
+    out = tmp_path / "FIXTURE_probe3_results.json"
+    assert D3.main(["--run-dir", str(run), "--out", str(out)]) == 0
+    res = json.loads(out.read_text(encoding="utf-8"))
+    w, m, mc = res["wave_a_rule3"], res["mechanism"], res["machines"]
+    assert mc["scope"] == "combined" and mc["lost"] == ["B"] and mc["part"]["B"]["codes"] == [27] * 5
+    assert mc["part"]["B"]["path"] == "calib-sandiaD-v3-probe3-b/_part.json"
+    assert w["rule"] == 2 and w["provisional"] is True and w["build_wave_a"] is False and w["lost"] == ["B"]
+    assert w["next_probe"][0].startswith("повтор половины пробы 3 машины B (R1, R5, R8, R9, R10)")
+    assert "коды [27, 27, 27, 27, 27]" in w["next_probe"][0] and w["reason"].startswith("машина B не дала кейсов")
+    assert m["partial"].startswith("машина B не дала кейсов (R1, R5, R8, R9, R10; _part.json машины B: ids")
+    assert D3.PARTIAL["command"] not in m["partial"] and "PROBE4_REPEAT_HALF" in m["partial"]
+    assert "control" not in m and w["r0_control_valid"] is True       # R0 на машине A - контроль действителен
+    assert m["H1_pilot"].startswith("однородный пилот снимает срыв")   # R4 и R0 - одна машина, сравнение в силе
+    # машина A потеряна (сводный разбор): контроль недействителен, «нет R0: машина A не дала кейсов»
+    run2 = tmp_path / "FIXTURE_run2"
+    _case3_FIXTURE(run2, "R5", _log_FIXTURE(5137, bound=(5136,), fatal=5137), 30)
+    _case3_FIXTURE(run2, "R8", _log_FIXTURE(5300), 0)
+    out2 = tmp_path / "FIXTURE_probe3_results2.json"
+    assert D3.main(["--run-dir", str(run2), "--out", str(out2)]) == 0
+    res2 = json.loads(out2.read_text(encoding="utf-8"))
+    w2, m2 = res2["wave_a_rule3"], res2["mechanism"]
+    assert res2["machines"]["lost"] == ["A"] and res2["machines"]["part"] == {} and w2["provisional"] is True
+    assert w2["r0_control_failure"] == "нет R0: машина A не дала кейсов (сводный разбор)" and w2["r0_control_valid"] is False
+    assert res2["mode_state"]["R5"] == "invalid" and "_part.json машины A нет" in w2["next_probe"][0]
+    assert "на другой машине" not in m2["control"] and m2["partial"].startswith("машина A не дала кейсов")
+    # A есть (R11, R3), кейса R0 нет: «нет R0», не other_machine и не «машина A не дала кейсов»
+    run3 = tmp_path / "FIXTURE_run3"
+    _case3_FIXTURE(run3, "R11", _log_FIXTURE(5200), 0)
+    _case3_FIXTURE(run3, "R8", _log_FIXTURE(5300), 0)
+    res3 = D3.Results({k: D3.digest_case(c, k) for k, c in (
+        ("R11", next((run3 / "calib-sandiaD-v3-probe3-a").iterdir())),
+        ("R8", next((run3 / "calib-sandiaD-v3-probe3-b").iterdir())))})
+    res3.meta = dict(scope="combined", part={})
+    assert D3._ctl(res3)["failure"] == "нет R0" and D3._mode_state(res3, "R11")[0] == "invalid"
+    assert D3._lost(res3) == [] and "partial" not in D3.mechanism(res3)
+    res3.meta = dict(scope="machine", part={})
+    assert D3._ctl(res3)["failure"] == "нет R0"                 # A есть - не «на другой машине» и в разборе машины
+    # обычный dict (прямой вызов, без meta) - сводный: машина без кейсов - потеряна, правило предварительно
+    plain = {k: v for k, v in _res3_FIXTURE().items() if D3.CASE[k]["machine"] == "A"}
+    assert D3._scope(plain) == "combined" and D3._lost(plain) == ["B"]
+    w = D3.wave_a_rule3(plain)
+    assert w["rule"] == 6 and w["provisional"] is True and w["next_probe"][0].startswith("повтор половины пробы 3 машины B")
+
+
+def test_probe3_round7_probe_locations_pinned():
+    """круг 7 (крупное замечание): разбор - зависимость постановки R1 (calib_sandiaD.sh зовёт --probe-locations без
+    «|| true», сбой - код 27), а не разбор «с || true»: вывод --probe-locations закреплён sha256 на 5091d5e (923 байта),
+    CLI даёт тот же; повтор спота клонирует голову ветки - изменение точек сменило бы flameProbes R1 посреди пробы"""
+    import hashlib
+    pinned = "c0b8f9061de7badc800f2e49ab50bf9e0a881652916c85d2c420d32f405a4afc"
+    txt = (D3.probe_locations_foam() + "\n").encode("utf-8")
+    assert len(txt) == 923 and hashlib.sha256(txt).hexdigest() == pinned == D3.ROUND7["probe_locations_sha256"]
+    out = subprocess.run([sys.executable, str(HERE / "sandiaD_probe3_digest.py"), "--probe-locations"], check=True,
+                         capture_output=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"), timeout=60).stdout
+    assert hashlib.sha256(out).hexdigest() == pinned
+    sh = (HERE / "cfd" / "calib_sandiaD.sh").read_text(encoding="utf-8")
+    assert re.search(r'sandiaD_probe3_digest\.py" --probe-locations\) \|\| fail 27', sh)
+    assert "sandiaD_probe_digest.py" in D3.ROUND7["setup_dependency"] and "923" in D3.ROUND7["setup_dependency"]
+
+
+def test_probe3_round7_config_fatal_per_case_FIXTURE(tmp_path):
+    """круг 7 (CONFIG_FATAL по кейсу и причине): у R1 итерации считаются по кейсу - FOAM FATAL IO ERROR в журнале с химией
+    после законченной фазы без химии - SETUP (постановка), повтор R1 (PROBE4_R1_REPEAT), не «неустойчив»; printStack
+    (сигнал) на первой итерации - SETUP с причиной «постановка или мгновенный срыв - не различено»; после законченной
+    итерации - K1, COLLAPSE; первая строка сообщения хранится (пути укорочены); R7: FATAL о поправке - FAIL"""
+    cold_ok = _log3_FIXTURE(0, 30, s_iter=0.3, T0=1880.0, dT=0.0)
+    d = _case3_FIXTURE(tmp_path / "FIXTURE_r1io", "R1", IO_FATAL_FIXTURE, 30, t0=5300, cold_log=cold_ok)
+    r = D3.digest_case(d, "R1")
+    cf = r["config_fatal"]
+    assert r["verdict"] == "SETUP" and cf["log_phase"] == "hot" and cf["cause"] == "setup" and cf["iter"] is None
+    assert cf["completed_before_case"] == 30 and r["collapse_marks"] == {} and r["ignition_check"]["verdict"] == "SETUP"
+    res = _res3_FIXTURE()
+    res["R1"] = r
+    m, w = D3.mechanism(res), D3.wave_a_rule3(res)
+    assert "template" not in m and m["cold"].startswith("R1 SETUP (FATAL до первой законченной итерации: FOAM FATAL IO")
+    assert "PROBE4_R1_REPEAT" in m["cold"] and "неустойчив" not in json.dumps(m, ensure_ascii=False)
+    assert w["rule"] == 6 and D3.PROBE4_R1_REPEAT in w["next_probe"] and "PROBE4_R1_REPEAT" in w["reason"]
+    # printStack (сигнал без FATAL) на первой итерации R4
+    ps = ("Starting time loop\n\nTime scales min/max:\n    Flow        = 7.2e-07, 0.0003\nTime = 5001\n\n"
+          "[3] #0  Foam::error::printStack(Foam::Ostream&) at /opt/openfoam2512/src/OpenFOAM/lnInclude/error.C:123\n"
+          "[3] #1  Foam::sigFpe::sigHandler(int) at ??:?\n")
+    st30 = {"exit_code": 30, "phase": "hot"}
+    r = D3.evaluate(ps.splitlines(), "FIXTURE", st30, None, "R4", t0=5000)
+    cf = r["config_fatal"]
+    assert r["verdict"] == "SETUP" and cf["kind"] == "printStack" and cf["cause"] == "setup_or_instant" and cf["iter"] == 5001
+    assert cf["message"] == "#0 Foam::error::printStack(Foam::Ostream&) at …/OpenFOAM/lnInclude/error.C:123"
+    assert "постановка или мгновенный срыв - не различено" in r["summary"] and r["collapse_marks"] == {}
+    res = _res3_FIXTURE(R0_am=True)
+    res["R4"] = dict(r, axis_mode=None)
+    m = D3.mechanism(res)               # R4 SETUP - чтения H1 нет (не ранжируется), строка config_fatal - с причиной
+    assert "H1_pilot" not in m and "не срыв в смысле K-признаков" in m["config_fatal"]
+    assert "R4 - printStack, журнал hot, итерация 5001 (постановка или мгновенный срыв - не различено" in m["config_fatal"]
+    # тот же сигнал после одной законченной итерации - K1, COLLAPSE
+    one = _log_FIXTURE(5001).replace("Starting time loop", "Starting time loop") + ps.split("\n\n", 1)[1].replace(
+        "Time = 5001", "Time = 5002")
+    r = D3.evaluate(one.splitlines(), "FIXTURE", st30, None, "R4", t0=5000)
+    assert r["verdict"] == "COLLAPSE" and r["config_fatal"] is None and r["first_collapse"]["mark"] == "K1"
+    # R7: FOAM FATAL IO ERROR, называющий поправку, - FAIL (Q5), не SETUP_FAIL
+    pf = IO_FATAL_FIXTURE.replace("Entry 'rDeltaTDampingCoeff' not found in dictionary FIXTURE/system/fvSolution/PIMPLE",
+                                  "Unknown fvOption type codedFvSource popeCorrection (FIXTURE)")
+    r = D3.evaluate(pf.splitlines(), "FIXTURE", st30, dict(run=dict(solver_user="nobody")), "R7", t0=5000)
+    assert r["verdict"] == "SETUP" and r["config_fatal"]["names_pope"] is True and r["pope"]["verdict"] == "FAIL"
+    assert "называет поправку" in " ".join(r["pope"]["reasons"]) and "ждут повтора R7 после исправления постановки" \
+        not in r["pope"]["wave_a"]
+    # R0 SETUP - так и называется в контроле, а не «FAIL на None»
+    r0 = D3.evaluate(IO_FATAL_FIXTURE.splitlines(), "FIXTURE", st30, None, "R0", t0=5000)
+    c = D3.r0_control(r0)
+    assert c["valid"] is False and c["failure"].startswith("R0 SETUP (FATAL до первой законченной итерации: FOAM FATAL IO")
+    assert "None" not in c["failure"]
+    res = _res3_FIXTURE()
+    res["R0"] = r0
+    assert D3.mechanism(res)["control"].startswith("контроль R0 недействителен (R0 SETUP")
+    assert D3.r0_control(_res3_FIXTURE()["R0"])["valid"] is True                       # действительный - не трогать
+
+
+def test_probe3_round7_readings_FIXTURE(tmp_path):
+    """круг 7: PAST_R0 - TERMINATED после полного счёта (код 31 reconstructPar) с ≥ 300 итераций - «уровня SURVIVED», не
+    «не дошёл»; отрицательное N - «за N итераций до»; R1 SURVIVED при DOUBT - правило 1, первым разбор флагов, H1/H2 «под
+    сомнением»; cold_flags называет настоящий вердикт (SHORT); PROBE4_H5_TIGHT без вывода из dt_growth; R1 без итога -
+    PROBE4_R1_REPEAT после пункта H5; R11 COLLAPSE с неподтверждённым заявленным (False или None) - повтор, а не тесное"""
+    run = tmp_path / "FIXTURE_run"
+    _case3_FIXTURE(run, "R0", _log_FIXTURE(5137, bound=(5136,), fatal=5137, tmax={5136: 3000.0}), 30)
+    _case3_FIXTURE(run, "R4", _log_FIXTURE(5600), 31, phase="reconstruct")
+    _case3_FIXTURE(run, "R8", _log_FIXTURE(5300), 0)
+    out = tmp_path / "FIXTURE_probe3_results.json"
+    assert D3.main(["--run-dir", str(run), "--out", str(out)]) == 0
+    res = json.loads(out.read_text(encoding="utf-8"))
+    r4, h = res["variants"]["R4"], res["mechanism"]["H1_pilot"]
+    assert r4["verdict"] == "TERMINATED" and r4["survive_iters"] == 590 and r4["first_collapse"]["mark"] == "K2"
+    assert h.startswith("R4 TERMINATED: насчитал 590 ≥ 300 итераций после переходного участка без признака срыва")
+    assert "на 464 итераций" in h and "кончился K2 (фаза reconstruct, код 31" in h and "уровня SURVIVED" in h
+    assert "не дошёл" not in h and "правило волны A к нему не применяется" in h and res["wave_a_rule3"]["rule"] == 6
+    # survive_iters < 300 - «слабее SURVIVED (после участка N < 300 итераций)»; отрицательное N
+    m = D3.mechanism(dict(_res3_FIXTURE(R4="TERMINATED", R4_last=5250), R4=dict(_res3_FIXTURE(
+        R4="TERMINATED", R4_last=5250)["R4"], survive_iters=240)))
+    assert "слабее SURVIVED (после участка 240 < 300 итераций)" in m["H1_pilot"] and "уровня SURVIVED" not in m["H1_pilot"]
+    m = D3.mechanism(_res3_FIXTURE(R3="TERMINATED", R3_last=5100))
+    assert m["H2"].startswith("R3 TERMINATED: кончился за 36 итераций до точки срыва контроля R0 (5136)")
+    assert "-36" not in m["H2"] and "вывода нет" in m["H2"]
+    # R1 SURVIVED при DOUBT: правило 1, первым - разбор флагов, H1/H2 под сомнением; cold_flags - DOUBT
+    res = _res3_FIXTURE(R1="SURVIVED", R1_ic="DOUBT")
+    res["R1"].update(cold_flags={"K3": 200}, ignition_check=dict(verdict="DOUBT", persistence=dict(
+        persistent=True, longest_run=200, longest_run_from=5601, fraction=0.2, post_ignition_iters=1000)))
+    w, m = D3.wave_a_rule3(res), D3.mechanism(res)
+    assert w["rule"] == 1 and w["flag_review_first"] is True and w["next_probe"][0] == D3.PROBE4_R1_FLAGS
+    assert "под сомнением" in m["H1/H2"] and m["cold_flags"].endswith("(ignition_check DOUBT)")
+    w = D3.wave_a_rule3(_res3_FIXTURE(R1="SURVIVED"))
+    assert w["flag_review_first"] is False and D3.PROBE4_R1_FLAGS not in w["next_probe"]
+    assert "под сомнением" not in D3.mechanism(_res3_FIXTURE(R1="SURVIVED"))["H1/H2"]
+    # cold_flags при ignition_check SHORT - так и называется
+    res = _res3_FIXTURE(R1="IGNITION_ONLY", R1_ic="SHORT")
+    res["R1"].update(cold_flags={"K3": 50}, ignition_check=dict(verdict="SHORT", persistence=dict(
+        persistent=True, longest_run=50, longest_run_from=5601, fraction=0.25, post_ignition_iters=200)))
+    cf = D3.mechanism(res)["cold_flags"]
+    assert "проверка воспламенения SHORT - меньше 600 итераций с химией" in cf and "DOUBT" not in cf
+    # PROBE4_H5_TIGHT: имя прежнее, вывода «не срабатывает» из dt_growth нет
+    assert "не срабатывает (dt_growth" not in D3.PROBE4_H5_TIGHT and "не наблюдаемо" in D3.PROBE4_H5_TIGHT
+    assert "по оценке" in D3.PROBE4_H5_TIGHT
+    # R1 без итога - повтор проверки воспламенения сразу после пункта H5 (R11 SHORT - REPEAT, R11 COLLAPSE - TIGHT)
+    for v1 in ("SETUP", "NO_HOT", "SHORT", "TERMINATED"):
+        for v11, h5 in (("SHORT", D3.PROBE4_H5_REPEAT), ("COLLAPSE", D3.PROBE4_H5_TIGHT)):
+            res = _res3_FIXTURE(R1=v1, R11=v11, R11_am=True, R0_am=True)
+            n = D3.wave_a_rule3(res)["next_probe"]
+            assert n.index(D3.PROBE4_R1_REPEAT) == n.index(h5) + 1, (v1, v11)
+        assert "PROBE4_R1_REPEAT" in D3.mechanism(_res3_FIXTURE(R1=v1))["cold"], v1
+    for v1 in ("IGNITION_ONLY", "COLLAPSE"):
+        assert D3.PROBE4_R1_REPEAT not in D3.wave_a_rule3(_res3_FIXTURE(R1=v1))["next_probe"], v1
+    # R11 COLLAPSE с модой, заявленное не подтверждено (False - ключи не те; None - нет _variant.json): повтор, не тесное,
+    # и толкование H5 то же (раньше mechanism - только при False)
+    for decl in (False, None):
+        res = _res3_FIXTURE(R11_decl=decl, R11_am=True, R0_am=True)
+        w, m = D3.wave_a_rule3(res), D3.mechanism(res)
+        assert D3.PROBE4_H5_REPEAT in w["next_probe"] and D3.PROBE4_H5_TIGHT not in w["next_probe"], decl
+        assert m["H5"].startswith("R11: заявленное не подтверждено") and "повтор в пробе 4" in m["H5"], decl
+        assert "R11 сорвался" not in w["reason"], decl
+    w = D3.wave_a_rule3(_res3_FIXTURE(R11_am=True, R0_am=True))
+    assert D3.PROBE4_H5_TIGHT in w["next_probe"] and "R11 сорвался" in w["reason"]
+
+
+def test_probe3_round7_preregistration_FIXTURE():
+    """круг 7: ROUND7 - 12 замен (где, было, стало, почему), acceptance_round7() - поверх acceptance() и круга 6; прежние
+    acceptance() и CASES не тронуты (копия в jobs_calib_v3_probe3.json); оценки помечены"""
+    a7 = D3.acceptance_round7()
+    assert len(D3.ROUND7["supersedes"]) == 12 and all(set(x) == {"where", "was", "now", "why"} for x in D3.ROUND7["supersedes"])
+    assert len(a7) == 4 + 12 and a7[0] == D3.ROUND7["preregistration"] and D3.POPE_SETUP["text"] in a7
+    assert D3.ROUND7["setup_dependency"] in a7 and all(x["why"] for x in D3.ROUND7["supersedes"])
+    names = " ".join(x["where"] for x in D3.ROUND7["supersedes"])
+    for k in ("ONSET", "CONFIG_FATAL", "PAST_R0", "PROBE4_H5_TIGHT", "PARTIAL", "README"):
+        assert k in names, k
+    jobs = json.loads((HERE / "jobs_calib_v3_probe3.json").read_text(encoding="utf-8"))
+    assert "круг 7" not in json.dumps(jobs, ensure_ascii=False)
 
 
 def test_probe3_round6_boundaries_FIXTURE():
