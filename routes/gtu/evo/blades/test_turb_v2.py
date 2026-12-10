@@ -1332,7 +1332,7 @@ def test_verdict_disk_min_curve_FIXTURE(T2, monkeypatch, tmp_path):
     monkeypatch.setattr(TC, "disk_case", lambda dk, rpm, tag, mesh: dict(name=tag, mesh=dict(nr=mesh[0], nz=mesh[1])))
     monkeypatch.setattr(TC.DK, "run_case", lambda case, workdir=None, keep=False: dict(
         creep=dict(local_min_h=life[0]), burst=dict(margin=burst[0]), quality=dict(passed=True)))
-    monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(node=0.5, node_at=None, ip=0.4, ip_at=None))   # FIXTURE: ниже предела
+    monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(ratio=0.5, ratio_at=None, node=0.5, node_at=None, ip=0.4, ip_at=None))  # FIXTURE
     dk = dict(inserted=True, r=np.array([0.0, 0.2]), p_rim_MPa=100.0, T_rim_C=700.0, life=1.0e5)
     st = dict(stage=1, cooled=False, T_metal_C=800.0, x_rot=0.0, p03=5.0e5, Dm=0.6)
     P = dict(n=12000.0, W_air=20.0, T3=700.0)
@@ -1865,7 +1865,7 @@ def test_verdict_disk_members_and_governing_FIXTURE(T2, monkeypatch, tmp_path):
     monkeypatch.setattr(TC, "disk_case", lambda dk, rpm, tag, mesh: dict(name=tag, mesh=dict(nr=mesh[0], nz=mesh[1])))
     monkeypatch.setattr(TC.DK, "run_case", lambda case, workdir=None, keep=False: dict(
         creep=dict(local_min_h=life[tg_of(workdir)]), burst=dict(margin=burst[tg_of(workdir)]), quality=dict(passed=True)))
-    monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(node=0.5, node_at=None, ip=0.4, ip_at=None))   # FIXTURE: ниже предела
+    monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(ratio=0.5, ratio_at=None, node=0.5, node_at=None, ip=0.4, ip_at=None))  # FIXTURE
     dk = dict(inserted=True, r=np.array([0.0, 0.2]), p_rim_MPa=100.0, T_rim_C=700.0, life=1.0e5)
     st = dict(stage=1, cooled=True, T_metal_C=850.0, x_rot=0.02, p03=5.0e5, Dm=0.6)
     P = dict(n=12000.0, W_air=20.0, T3=700.0)
@@ -1937,9 +1937,77 @@ def test_yield_scan_frd_dat_FIXTURE(T2, tmp_path):
     assert y["node_at"]["vm_MPa"] == pytest.approx(700.0, rel=1e-5) and y["n_nodes"] == len(mesh["nodes"])
     assert y["ip"] == pytest.approx(500.0 / 689.0, rel=1e-5) and y["ip_at"]["T_C"] == pytest.approx(20.0)
     assert "оценка" in y["basis"]
+    assert y["axis"] is None and y["ratio"] == y["node"] == y["node_smooth"] and y["ratio_at"]["by"] == "узел"   # толще у оси: особой точки нет
     (tmp_path / "disk.dat").unlink()                                 # нет .dat — точки интегрирования не считаются, узлы — да
     y2 = TC.yield_scan(case, str(tmp_path))
     assert y2["ip"] is None and y2["node"] == pytest.approx(y["node"])
+
+
+def _frd_field_FIXTURE(path, mesh, vm_of, T_C):
+    """выдуманный disk.frd (FIXTURE): σr = σ_Мизес(r, z) из vm_of (Па), остальные компоненты 0; температура узлов T_C"""
+    L = []
+    for name, vals in (("STRESS", {n: [vm_of(*mesh["nodes"][n][:2]), 0.0, 0.0, 0.0, 0.0, 0.0] for n in mesh["nodes"]}),
+                       ("NDTEMP", {n: [T_C] for n in mesh["nodes"]})):
+        L.append(f" -4  {name:<8s}    6    1")
+        for n in sorted(vals):
+            L.append(f" -1{n:10d}" + "".join(f"{v:12.5E}" for v in vals[n]))
+        L.append(" -3")
+    os.makedirs(path, exist_ok=True)
+    open(os.path.join(path, "disk.frd"), "w", encoding="utf-8").write("\n".join(L) + "\n")
+
+
+def test_yield_scan_axis_notch_FIXTURE(T2, tmp_path):
+    """особая точка у оси (проверка 10.12.2026): у дисков полного профиля 1008 и 1020 толщина растёт от оси, грань у оси — коническая
+    лунка, решающий узел (r = 0…1,1 мм) — у её вершины, и узловое напряжение растёт с сеткой. FIXTURE: профиль 45 → 90 мм к r = 60 мм
+    (dt/dr у оси > 0), поле σ_Мизес = 400 МПа·(ρ/10 мм)^−0,2 от ближней вершины (ρ ≥ четверти шага узлов у оси — как конечный узел
+    сетки), 450 °C. На сетках 80×12 → 160×24 → 320×48 узловое отношение растёт на 10 % и больше за удвоение, осреднённое по шару
+    0,1·t(0) меняется меньше чем на 2 % и решает (ниже 1). Мутация «решает узел» роняет тест. Тот же диск с гладким горячим местом
+    вне оси (1,1) — решает узел вне зоны. Диск толще у оси (простой профиль, 545) — особой точки нет"""
+    import turb_v2_ccx as TC
+    r = np.linspace(0.0, 0.17, 61)
+    t = np.where(r < 0.06, 0.045 + 0.045 * np.sin(0.5 * np.pi * r / 0.06), 0.09 - 0.06 * (r - 0.06) / 0.11)
+    dk = dict(r=r, h_eff=t, T=np.full(61, 450.0), p_rim_MPa=50.0)
+    mat = TC.DK.load_material("in713c")
+    ys = float(TC.ys_MPa(mat, 450.0))
+    res = []
+    for nr, nz in ((80, 12), (160, 24), (320, 48)):
+        case = TC.disk_case(dk, 10000.0, "FIXTURE", (nr, nz))
+        prof = TC.DK.Profile(case["profile"], case["profile_interp"])
+        mesh = TC.DK.build_mesh(prof, nr, nz)
+        t0 = prof.at(0.0)[0]
+        h4 = 0.25 * t0 / (2 * nz)
+
+        def vm_of(rr, zz, t0=t0, h4=h4):
+            rho = min(math.hypot(rr, zz - 0.5 * t0), math.hypot(rr, zz + 0.5 * t0))
+            return 4e8 * (max(rho, h4) / 0.01) ** -0.2
+        d = str(tmp_path / f"m{nr}")
+        _frd_field_FIXTURE(d, mesh, vm_of, 450.0)
+        res.append(TC.yield_scan(case, d))
+    for y in res:
+        ax = y["axis"]
+        assert ax is not None and ax["slope_dt_dr"] > 0 and ax["t0_mm"] == pytest.approx(45.0) and ax["R_mm"] == pytest.approx(4.5)
+        assert {f["face"] for f in ax["faces"]} == {"+z", "-z"} and y["ratio_at"]["by"] == "шар у оси"
+        assert y["ratio"] == pytest.approx(max(f["avg"] for f in ax["faces"])) and y["ratio"] < TC.YIELD_RATIO_MAX < y["node"]
+        assert y["node_smooth"] < y["ratio"] and y["node_smooth_at"]["by"] == "узел"
+    for a, b in zip(res, res[1:]):
+        assert b["node"] / a["node"] > 1.10                            # узел у вершины не сходится
+        assert abs(b["ratio"] / a["ratio"] - 1) < 0.02                 # осреднённое сходится
+    case = TC.disk_case(dk, 10000.0, "FIXTURE", (160, 24))
+    prof = TC.DK.Profile(case["profile"], case["profile_interp"])
+    mesh = TC.DK.build_mesh(prof, 160, 24)
+    t0 = prof.at(0.0)[0]
+
+    def hot_of(rr, zz):                                                # гладкое место вне оси: r = 107 мм, 1,1·σ0,2
+        base = 4e8 * (max(min(math.hypot(rr, zz - 0.5 * t0), math.hypot(rr, zz + 0.5 * t0)), 1e-4) / 0.01) ** -0.2
+        return max(base, 1.1 * ys * 1e6 * math.exp(-((rr - 0.107) / 0.004) ** 2))
+    _frd_field_FIXTURE(str(tmp_path / "hot"), mesh, hot_of, 450.0)
+    y = TC.yield_scan(case, str(tmp_path / "hot"))
+    assert y["ratio_at"]["by"] == "узел" and y["ratio"] == pytest.approx(1.1, rel=1e-2) and y["ratio_at"]["r_mm"] == pytest.approx(107.0, abs=1.0)
+    dk2 = dict(dk, h_eff=0.09 - 0.06 * r / 0.17)                        # толще у оси (как простой профиль 545) — точки нет
+    assert TC.axis_notch(TC.DK.Profile(TC.disk_case(dk2, 1e4, "FIXTURE", (80, 12))["profile"], "pchip")) is None
+    lin = TC.DK.Profile(dict(r=[0.0, 0.05, 0.1], t=[0.04, 0.06, 0.03]), "linear")
+    assert TC.axis_notch(lin)["slope_dt_dr"] == pytest.approx(0.4)    # linear — наклон первого отрезка
+    assert TC.axis_notch(TC.DK.Profile(dict(r=[0.01, 0.05, 0.1], t=[0.04, 0.06, 0.03]), "linear")) is None   # с отверстием — не ось
 
 
 def test_verdict_disk_yield_FIXTURE(T2, monkeypatch, tmp_path):
@@ -1963,7 +2031,9 @@ def test_verdict_disk_yield_FIXTURE(T2, monkeypatch, tmp_path):
     monkeypatch.setattr(TC, "disk_case", lambda dk, rpm, tag, mesh: dict(name=tag, mesh=dict(nr=mesh[0], nz=mesh[1])))
     monkeypatch.setattr(TC.DK, "run_case", lambda case, workdir=None, keep=False: dict(
         creep=dict(local_min_h=1.0e6), burst=dict(margin=1.6), quality=dict(passed=True)))
-    monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(node=yr[tg_of(wd)], node_at=dict(r_mm=0.0, T_C=452.0), ip=0.8, ip_at=None))
+    nd = {"central": 0.6, "rimhi": 0.9, "hx05": 1.2}                 # узел по всему сечению (колонка)
+    monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(ratio=yr[tg_of(wd)], ratio_at=dict(r_mm=0.0, T_C=452.0, by="узел"),
+                                                                node=nd[tg_of(wd)], node_at=None, ip=0.8, ip_at=None, axis=None))
     dk = dict(inserted=True, r=np.array([0.0, 0.2]), p_rim_MPa=100.0, T_rim_C=700.0, life=1.0e5)
     st = dict(stage=2, cooled=True, T_metal_C=850.0, x_rot=0.02, p03=5.0e5, Dm=0.6)
     P = dict(n=12000.0, W_air=20.0, T3=700.0)
@@ -1974,6 +2044,12 @@ def test_verdict_disk_yield_FIXTURE(T2, monkeypatch, tmp_path):
     assert v["members"]["central"]["yield_ratio"] == pytest.approx(0.6) and v["life_curve_h"] == pytest.approx(1.0e6 / T2.life_factor())
     rec = TC._verdict_record("FIXTURE", "full", dict(feasible=True, f=90.0, meta=dict(cool="K", nst=3)), [v], (320, 48), (80, 12))
     assert rec["passed"] is False and rec["ccx_yield_ratio_max"] == pytest.approx(1.2) and rec["why"] == "диск 2: текучесть"
+    assert rec["ccx_yield_ratio_node_max"] == pytest.approx(1.2) and v["yield_ratio_node"] == pytest.approx(1.2) and v["yield_note"] is None
+    yr["hx05"], nd["hx05"] = 0.95, 1.8                              # узел у особой точки 1,8, решающее 0,95: проходит, пометка «условно»
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert v["passed"] is True and v["yield_ratio"] == pytest.approx(0.95) and v["yield_ratio_node"] == pytest.approx(1.8)
+    assert "условно" in v["yield_note"] and "1.800" in v["yield_note"] and v["yield_rule"] == TC.YIELD_RULE
+    yr["hx05"], nd["hx05"] = 1.2, 1.2
     monkeypatch.setattr(TC, "YIELD_RATIO_MAX", 1.3)
     assert TC.verdict_disk("FIXTURE", dk, st, P)["passed"] is True
     monkeypatch.setattr(TC, "YIELD_RATIO_MAX", 1.0)
