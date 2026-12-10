@@ -1,0 +1,45 @@
+{
+ "title": "Цели камеры сгорания уровня 1 (v3.6): перепад давления, NOx, габарит по корпусу",
+ "date": "2026-12-10",
+ "status": "цели отбора L1 / L3 (предложение 5 ревью 10.12.2026); гейт - process/blocks/combustor.py l1_gate, emissions_gate",
+ "why": "в targets.json цели nox_gas и co_gas жёсткие (kind hard), а правила блока камеры nox_gas / nox_low шли с hard=False: машина GG1 с NOx 293,77 ppmvd (кандидат) и 316,795 ppmvd (контроль) проходила все жёсткие правила. Здесь - те же цели как явный гейт отбора, без смены флага hard (смена флага - решение владельца)",
+ "targets": [
+  {
+   "id": "dp_frac",
+   "kind": "hard",
+   "max": 0.0484938,
+   "unit": "доля p3 (потери полного давления камеры)",
+   "at_GG1": {"dp_Pa": 37334.93, "p3_Pa": 769890.8},
+   "source": "routes/gtu/market/gg_combustor.json: candidate_100.cycle.cycle_dp_fraction 0,0484938 = control.published.dp_comb; candidate_100.cycle_dp_available_Pa 37 334,93 при candidate_100.state.p3_Pa 769 890,8 (GG1, концепция 92034); исходная площадь воздуха кандидата требует 59 863,08 Па (original_air_area_dp_required_Pa)",
+   "note": "предел - доля p3, а не паскали: у другой машины p3 другой; 37,3 кПа - только для точки GG1"
+  },
+  {
+   "id": "nox_gas",
+   "kind": "hard",
+   "max": 9.0,
+   "load_pct": [50, 100],
+   "unit": "ppmvd при 15 % O2, NO + NO2",
+   "source": "routes/gtu/combustor/targets.json nox_gas.target"
+  },
+  {
+   "id": "nox_low",
+   "kind": "hard",
+   "max": 15.0,
+   "load_pct": [30, 50],
+   "unit": "ppmvd при 15 % O2, NO + NO2",
+   "source": "routes/gtu/combustor/targets.json nox_gas.also"
+  },
+  {
+   "id": "envelope",
+   "kind": "hard",
+   "rule": "D_env <= D_comb и L_env <= L_comb",
+   "unit": "м",
+   "source": "место под камеру - компоновка машины (у GG1 - gg_combustor.json candidate_100.cycle.engine_sizing D_comb 0,5629, L_comb 0,3377); габарит камеры - candidate_100.geometry D_env 0,7732, L_mod 0,5359",
+   "note": "по корпусу машины, а не по пакету: пакет (ширина укрытия) - отдельная проверка посадки"
+  }
+ ],
+ "gg1_check": {
+  "what": "гейт на числах GG1 (кандидат 100 %), routes/gtu/process/blocks/test_combustor_gate.py",
+  "result": "не проходит по всем трём: NOx 293,77 > 9; перепад исходной площади 59 863 Па против 37 335 Па цикла (после пересчёта площади 0,04878 p3 > 0,04849); габарит 0,773 × 0,536 м против 0,563 × 0,338 м"
+ }
+}

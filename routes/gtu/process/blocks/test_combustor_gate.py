@@ -1,0 +1,80 @@
+"""v3.6 (предложение 5 ревью 10.12.2026): явный гейт выбросов и цели камеры уровня 1 (pytest).
+
+python3 -m pytest -q routes/gtu/process/blocks/test_combustor_gate.py
+Числа GG1 - из routes/gtu/market/gg_combustor.json (кандидат 100 %), не придуманы; придуманные правила в тестах гейта помечены
+FIXTURE.
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from blocks import _track as T  # noqa: E402
+from blocks import combustor  # noqa: E402
+
+GG = os.path.join(T.GTU, "market", "gg_combustor.json")
+
+
+def _gg():
+    return json.load(open(GG, encoding="utf-8"))
+
+
+def test_targets_l1_match_sources():
+    """цели L1 - из targets.json (NOx 9 на 50-100 %, 15 на 30-50 %) и gg_combustor.json (перепад цикла 0,0484938 p3)"""
+    tg = combustor.l1_targets()
+    src = {t["id"]: t for t in T.load_json(T.F_COMB_TARGETS)["targets"]}
+    assert tg["nox_gas"]["max"] == src["nox_gas"]["target"]["max"] == 9.0
+    assert tg["nox_gas"]["load_pct"] == src["nox_gas"]["target"]["load_pct"]
+    assert tg["nox_low"]["max"] == src["nox_gas"]["also"]["max"] and tg["nox_low"]["load_pct"] == src["nox_gas"]["also"]["load_pct"]
+    c = _gg()["candidate_100"]
+    assert abs(tg["dp_frac"]["max"] - c["cycle"]["cycle_dp_fraction"]) < 1e-9
+    assert abs(tg["dp_frac"]["max"] * c["state"]["p3_Pa"] - c["cycle_dp_available_Pa"]) < 1.0     # 37,3 кПа при p3 GG1
+    assert all(t["kind"] == "hard" for t in tg.values())
+
+
+def test_target_kinds_hard():
+    k = combustor.target_kinds()
+    assert k["nox_gas"] == "hard" and k["co_gas"] == "hard" and k["pressure_loss"] == "objective"
+
+
+def test_emissions_gate_rejects_soft_flagged_nox():
+    """правило nox_gas с hard=False (как в блоке) гейт выбросов всё равно отказывает: цель в targets.json жёсткая"""
+    R = [dict(code="nox_gas", hard=False, ok=False, val=24.78, lim=9.0, group="выбросы"),            # FIXTURE
+         dict(code="co_low", hard=False, ok=True, val=5.9, lim=50.0, group="выбросы"),               # FIXTURE
+         dict(code="comb_T3_premix", hard=False, ok=False, val=700.0, lim=650.0, group="камера")]    # FIXTURE: не выбросы
+    g = combustor.emissions_gate(R)
+    assert not g["ok"] and g["failed"] == ["nox_gas"] and g["detail"][0]["target_kind"] == "hard"
+    assert combustor.emissions_gate([dict(R[0], ok=True, val=8.0)])["ok"]
+    assert combustor.emissions_gate([dict(code="nox_low", hard=False, ok=False, val=20.0, lim=15.0, group="выбросы")])["failed"] == ["nox_low"]
+
+
+def test_block_rules_keep_hard_false():
+    """флаг hard у правил выбросов не меняется (решение владельца): гейт - отдельно"""
+    key, b = "FIXTURE|кольцевая", {"NOx_100": 20.0, "NOx_50": 10.0, "NOx_30": 16.0, "CO_100": 1.0, "CO_50": 2.0, "CO_30": 3.0,
+                                   "burnt": [True, True, True]}
+    R = combustor._rules_loads(key, b)
+    nox = [r for r in R if r["code"] in ("nox_gas", "nox_low")]
+    assert nox and all(r["hard"] is False for r in nox)
+    assert combustor.emissions_gate(R)["failed"] == ["nox_gas", "nox_low"]
+
+
+def test_l1_gate_gg1_fails_all_three():
+    """GG1 (кандидат 100 %): NOx 293,77 > 9; перепад исходной площади 59 863 Па = 0,0778 p3 > 0,0485 (и после пересчёта площади
+    0,04878 > 0,04849); габарит 0,773 × 0,536 м > места 0,563 × 0,338 м"""
+    c = _gg()["candidate_100"]
+    es = c["cycle"]["engine_sizing"]
+    dp0 = c["original_air_area_dp_required_Pa"] / c["state"]["p3_Pa"]
+    g = combustor.l1_gate(dp_frac=dp0, nox_ppm={100: c["gas"]["NOx"]}, D_env=c["geometry"]["D_env"], L_env=c["geometry"]["L_mod"],
+                          D_comb=es["D_comb"], L_comb=es["L_comb"])
+    assert not g["ok"]
+    assert set(g["failed"]) == {"comb_dp", "comb_nox_gas", "comb_nox_low", "comb_envelope"}     # nox_low: нет данных 30-50 %
+    assert combustor.l1_gate(dp_frac=c["resized_dp_fraction"])["rules"][0]["ok"] is False
+    assert round(dp0, 4) == 0.0778 and round(c["gas"]["NOx"], 2) == 293.77
+
+
+def test_l1_gate_passes_inside():
+    g = combustor.l1_gate(dp_frac=0.04, nox_ppm={100: 8.0, 50: 9.0, 30: 14.0}, D_env=0.5, L_env=0.3, D_comb=0.56, L_comb=0.34)  # FIXTURE
+    assert g["ok"], g["failed"]
+    assert not combustor.l1_gate(dp_frac=0.04, nox_ppm={100: 8.0, 30: 16.0}, D_env=0.5, L_env=0.3, D_comb=0.56, L_comb=0.34)["ok"]
+    assert combustor.l1_gate(dp_frac=None)["failed"][0] == "comb_dp"        # нет данных - не допуск

@@ -233,3 +233,63 @@ def report(C, ch, PRb_obj):
 
 def eta_t_penalty(C):
     return pgc_params(C)["deta_t"] if SCHEME[C["combustor"]["scheme"]]["pgc"] else 0.0
+
+
+# =========================================================================== v3.6: явный гейт выбросов и цели камеры уровня 1
+# Предложение 5 ревью 10.12.2026: в targets.json у nox_gas и co_gas kind «hard», а правила nox_gas / nox_low / co_gas / co_low выше
+# идут с hard=False в группе «выбросы» (evaluator.RULE_GROUP_SECONDARY: вторичная группа не отсеивает; market/gg_warnings считает
+# жёсткими только hard=True). Флаг hard не меняется: это меняет отсев перебора процесса и счёт жёстких правил GG1 - решение
+# владельца (окно). Вместо этого - явный гейт для отбора L1 / L3: emissions_gate(rules) отказывает, если не выполнено правило
+# выбросов, цель которого в targets.json жёсткая; l1_gate(...) - цели камеры уровня 1 (targets_l1.json): перепад давления,
+# NOx, габарит по корпусу машины.
+EMISSION_TARGET = {"nox_gas": "nox_gas", "nox_low": "nox_gas", "co_gas": "co_gas", "co_low": "co_gas"}
+
+
+def _targets_l1_path():
+    import os
+    return os.path.join(T.COMB, "targets_l1.json")
+
+
+def target_kinds():
+    """вид цели targets.json по id: hard / objective"""
+    return {t["id"]: t.get("kind") for t in T.load_json(T.F_COMB_TARGETS)["targets"]}
+
+
+def emissions_gate(rules):
+    """явный гейт выбросов: непройденные правила группы «выбросы», цель которых в targets.json жёсткая (nox_gas, nox_low, co_gas,
+    co_low -> nox_gas / co_gas). Флаг hard правил не учитывается - гейт для отбора L1 / L3, а не для счёта перебора процесса"""
+    kinds = target_kinds()
+    failed = [r for r in rules if r.get("group") == "выбросы" and not r.get("ok")
+              and (kinds.get(EMISSION_TARGET.get(r.get("code"))) == "hard" or r.get("hard"))]
+    return dict(ok=not failed, failed=[r["code"] for r in failed],
+                detail=[dict(code=r["code"], val=r.get("val"), lim=r.get("lim"), hard_flag=bool(r.get("hard")),
+                             target_kind=kinds.get(EMISSION_TARGET.get(r.get("code")), "hard" if r.get("hard") else None))
+                        for r in failed],
+                basis="targets.json kind 'hard' у nox_gas, co_gas (v3.6, предложение 5 ревью)")
+
+
+def l1_targets():
+    """цели камеры уровня 1 (targets_l1.json): {id: запись}"""
+    return {t["id"]: t for t in T.load_json(_targets_l1_path())["targets"]}
+
+
+def l1_gate(dp_frac=None, nox_ppm=None, D_env=None, L_env=None, D_comb=None, L_comb=None):
+    """гейт камеры уровня 1 по targets_l1.json: dp_frac - потери полного давления камеры, доля p3; nox_ppm - {нагрузка %: ppmvd
+    при 15 % O2}; D_env, L_env - габарит камеры, м; D_comb, L_comb - место под камеру в компоновке машины (корпус), м.
+    Величина, которой нет, правило не выполняет (нет данных - не допуск). Возврат: dict(ok, rules)"""
+    tg = l1_targets()
+    R = []
+    t = tg["dp_frac"]
+    R.append(dict(code="comb_dp", ok=dp_frac is not None and dp_frac <= t["max"], val=dp_frac, lim=t["max"],
+                  text=f"потери давления камеры, доля p3 (≤ {100 * t['max']:.3g} % - перепад цикла)"))
+    for key in ("nox_gas", "nox_low"):
+        t = tg[key]
+        lo, hi = min(t["load_pct"]), max(t["load_pct"])
+        vals = {int(L): float(v) for L, v in (nox_ppm or {}).items() if v is not None and lo <= int(L) <= hi}
+        worst = max(vals.values()) if vals else None
+        R.append(dict(code=f"comb_{key}", ok=worst is not None and worst <= t["max"], val=worst, lim=t["max"],
+                      loads=sorted(vals), text=f"NOx на {t['load_pct'][0]}-{t['load_pct'][-1]} %, ppmvd при 15 % O2"))
+    ok_env = None not in (D_env, L_env, D_comb, L_comb) and D_env <= D_comb and L_env <= L_comb
+    R.append(dict(code="comb_envelope", ok=bool(ok_env), val=[D_env, L_env], lim=[D_comb, L_comb],
+                  text="габарит камеры (диаметр, длина) не больше места под камеру в компоновке машины"))
+    return dict(ok=all(r["ok"] for r in R), rules=R, failed=[r["code"] for r in R if not r["ok"]])
