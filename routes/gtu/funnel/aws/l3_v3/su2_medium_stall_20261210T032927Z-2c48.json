@@ -1,0 +1,1037 @@
+{
+ "about": "Линии частоты L3 на сетке medium (l3_line_medium.py merge): пакеты колеса с разных машин сведены, линия — l3_line.line_summary по v3.2 и рядом по v3.3; дальше — su2_reline.py --medium",
+ "level": "medium",
+ "setup": "routes/gtu/platform/su2/su2_v3_verdict.json",
+ "setup_sha256": "4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34",
+ "cases": "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json",
+ "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+ "pinned": {
+  "jobs": "routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json",
+  "source_commit": "69787ebd64b17311f2e6d688c811803f34cf131a",
+  "setup_from": "ветка",
+  "cases_from": "ветка"
+ },
+ "expected": [
+  "r01_j131_c1",
+  "r14_j422_c2"
+ ],
+ "missing": [],
+ "problems": [],
+ "skipped_lost": [],
+ "wheels": {
+  "r01_j131_c1": {
+   "packs": [
+    {
+     "dir": "routes/gtu/platform/aws/runs/20261210T032927Z-2c48/su2-medstall-r01-m1/r01_j131_c1_m1",
+     "job": "su2-medstall-r01-m1",
+     "pfracs": [
+      1.0,
+      1.12
+     ],
+     "np": 30,
+     "mesh_md5": "1d46aa506f76767f883b22c573aab5c8",
+     "mesh_nodes": 641343,
+     "mesh_level": "medium",
+     "mesh_seconds": 55.9,
+     "setup_sha256": "4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34",
+     "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+     "exits": {
+      "p100": 0,
+      "p112": 0
+     },
+     "error": null,
+     "t_total_s": 6904.6,
+     "points_written": 2,
+     "done": {
+      "attempt": 1,
+      "phase": "done",
+      "exit_code": 0
+     },
+     "require_done": true,
+     "run_attempts": null,
+     "run_status": null
+    },
+    {
+     "dir": "routes/gtu/platform/aws/runs/20261210T032927Z-2c48/su2-medstall-r01-m2/r01_j131_c1_m2",
+     "job": "su2-medstall-r01-m2",
+     "pfracs": [
+      1.05,
+      1.13
+     ],
+     "np": 30,
+     "mesh_md5": "1d46aa506f76767f883b22c573aab5c8",
+     "mesh_nodes": 641343,
+     "mesh_level": "medium",
+     "mesh_seconds": 54.4,
+     "setup_sha256": "4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34",
+     "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+     "exits": {
+      "p105": 0,
+      "p113": 0
+     },
+     "error": null,
+     "t_total_s": 6407.2,
+     "points_written": 2,
+     "done": {
+      "attempt": 1,
+      "phase": "done",
+      "exit_code": 0
+     },
+     "require_done": true,
+     "run_attempts": null,
+     "run_status": null
+    },
+    {
+     "dir": "routes/gtu/platform/aws/runs/20261210T032927Z-2c48/su2-medstall-r01-m3/r01_j131_c1_m3",
+     "job": "su2-medstall-r01-m3",
+     "pfracs": [
+      1.08,
+      1.14
+     ],
+     "np": 30,
+     "mesh_md5": "1d46aa506f76767f883b22c573aab5c8",
+     "mesh_nodes": 641343,
+     "mesh_level": "medium",
+     "mesh_seconds": 54.4,
+     "setup_sha256": "4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34",
+     "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+     "exits": {
+      "p108": 0,
+      "p114": 0
+     },
+     "error": null,
+     "t_total_s": 6524.5,
+     "points_written": 2,
+     "done": {
+      "attempt": 1,
+      "phase": "done",
+      "exit_code": 0
+     },
+     "require_done": true,
+     "run_attempts": null,
+     "run_status": null
+    },
+    {
+     "dir": "routes/gtu/platform/aws/runs/20261210T032927Z-2c48/su2-medstall-r01-m4/r01_j131_c1_m4",
+     "job": "su2-medstall-r01-m4",
+     "pfracs": [
+      1.1,
+      1.15
+     ],
+     "np": 30,
+     "mesh_md5": "1d46aa506f76767f883b22c573aab5c8",
+     "mesh_nodes": 641343,
+     "mesh_level": "medium",
+     "mesh_seconds": 54.6,
+     "setup_sha256": "4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34",
+     "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+     "exits": {
+      "p110": 0,
+      "p115": 0
+     },
+     "error": null,
+     "t_total_s": 6557.6,
+     "points_written": 2,
+     "done": {
+      "attempt": 1,
+      "phase": "done",
+      "exit_code": 0
+     },
+     "require_done": true,
+     "run_attempts": null,
+     "run_status": null
+    }
+   ],
+   "mesh_md5": "1d46aa506f76767f883b22c573aab5c8",
+   "mesh_nodes": 641343,
+   "line": {
+    "points": 8,
+    "success": 2,
+    "longest_success_run": 2,
+    "criteria_versions": [
+     "v3.2"
+    ],
+    "verdicts": {
+     "p100": "success",
+     "p105": "success",
+     "p108": "established",
+     "p110": "established",
+     "p112": "reached_base",
+     "p113": "reached_base",
+     "p114": "reached_base",
+     "p115": "reached_base"
+    },
+    "line": [
+     {
+      "pfrac": 1.0,
+      "p_out_Pa": 311583.1863003435,
+      "m_wheel": 24.987720348,
+      "m_frac_1d": 1.044811855995986,
+      "pr_tt": 3.899067470216611,
+      "eta_tt": 0.8379453641419498,
+      "imbalance_mean": 0.007839973089571427,
+      "iters_total": 11312,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.05,
+      "p_out_Pa": 327162.34561536065,
+      "m_wheel": 24.937610274,
+      "m_frac_1d": 1.0427166028600101,
+      "pr_tt": 4.116131137357763,
+      "eta_tt": 0.8612313126420508,
+      "imbalance_mean": 0.008212517516682144,
+      "iters_total": 12237,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.08,
+      "p_out_Pa": 336509.841204371,
+      "m_wheel": 24.859096416,
+      "m_frac_1d": 1.039433701956849,
+      "pr_tt": 4.247970837626083,
+      "eta_tt": 0.8744948816958629,
+      "imbalance_mean": 0.008388188449168396,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.1,
+      "p_out_Pa": 342741.5049303779,
+      "m_wheel": 24.750512298,
+      "m_frac_1d": 1.0348934729051682,
+      "pr_tt": 4.336750962092637,
+      "eta_tt": 0.8825110968434461,
+      "imbalance_mean": 0.008406958320967182,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.12,
+      "p_out_Pa": 348973.16865638475,
+      "m_wheel": 24.587347553999997,
+      "m_frac_1d": 1.0280710634721526,
+      "pr_tt": 4.4309028648396325,
+      "eta_tt": 0.8880256548061769,
+      "imbalance_mean": 0.007266933292604937,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.13,
+      "p_out_Pa": 352089.0005193881,
+      "m_wheel": 24.442893864,
+      "m_frac_1d": 1.0220310195684896,
+      "pr_tt": 4.500737398301003,
+      "eta_tt": 0.8826329506994671,
+      "imbalance_mean": 0.002289991977333125,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.14,
+      "p_out_Pa": 355204.83238239156,
+      "m_wheel": 6.8978937078,
+      "m_frac_1d": 0.28842171382338183,
+      "pr_tt": 5.000565791322912,
+      "eta_tt": 0.7147707942777566,
+      "imbalance_mean": 0.026195678282468098,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.15,
+      "p_out_Pa": 358320.664245395,
+      "m_wheel": 6.3359055216,
+      "m_frac_1d": 0.2649232949322629,
+      "pr_tt": 4.947152091186886,
+      "eta_tt": 0.7390274291191573,
+      "imbalance_mean": 0.03561994420646142,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     }
+    ],
+    "last_stable": {
+     "pfrac": 1.05,
+     "m_wheel": 24.937610274,
+     "pr_tt": 4.116131137357763,
+     "eta_tt": 0.8612313126420508
+    },
+    "first_failed_above": {
+     "pfrac": 1.08,
+     "verdict": "established"
+    },
+    "monotonic_m_vs_p_violations": 0,
+    "m_range_wheel": [
+     24.937610274,
+     24.987720348
+    ],
+    "m_1d": 23.916,
+    "design": {
+     "m": 23.916,
+     "pr_tt": null,
+     "eta_tt": null,
+     "inside_line": false
+    }
+   },
+   "line_v33": {
+    "points": 8,
+    "success": 2,
+    "longest_success_run": 2,
+    "criteria_versions": [
+     "v3.3"
+    ],
+    "verdicts": {
+     "p100": "success",
+     "p105": "success",
+     "p108": "established",
+     "p110": "established",
+     "p112": "reached_base",
+     "p113": "reached_base",
+     "p114": "reached_base",
+     "p115": "reached_base"
+    },
+    "line": [
+     {
+      "pfrac": 1.0,
+      "p_out_Pa": 311583.1863003435,
+      "m_wheel": 24.987720348,
+      "m_frac_1d": 1.044811855995986,
+      "pr_tt": 3.899067470216611,
+      "eta_tt": 0.8379453641419498,
+      "imbalance_mean": 0.007839973089571427,
+      "iters_total": 11312,
+      "verdict": "success",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.05,
+      "p_out_Pa": 327162.34561536065,
+      "m_wheel": 24.937610274,
+      "m_frac_1d": 1.0427166028600101,
+      "pr_tt": 4.116131137357763,
+      "eta_tt": 0.8612313126420508,
+      "imbalance_mean": 0.008212517516682144,
+      "iters_total": 12237,
+      "verdict": "success",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.08,
+      "p_out_Pa": 336509.841204371,
+      "m_wheel": 24.859096416,
+      "m_frac_1d": 1.039433701956849,
+      "pr_tt": 4.247970837626083,
+      "eta_tt": 0.8744948816958629,
+      "imbalance_mean": 0.008388188449168396,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.1,
+      "p_out_Pa": 342741.5049303779,
+      "m_wheel": 24.750512298,
+      "m_frac_1d": 1.0348934729051682,
+      "pr_tt": 4.336750962092637,
+      "eta_tt": 0.8825110968434461,
+      "imbalance_mean": 0.008406958320967182,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.12,
+      "p_out_Pa": 348973.16865638475,
+      "m_wheel": 24.587347553999997,
+      "m_frac_1d": 1.0280710634721526,
+      "pr_tt": 4.4309028648396325,
+      "eta_tt": 0.8880256548061769,
+      "imbalance_mean": 0.007266933292604937,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.13,
+      "p_out_Pa": 352089.0005193881,
+      "m_wheel": 24.442893864,
+      "m_frac_1d": 1.0220310195684896,
+      "pr_tt": 4.500737398301003,
+      "eta_tt": 0.8826329506994671,
+      "imbalance_mean": 0.002289991977333125,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.14,
+      "p_out_Pa": 355204.83238239156,
+      "m_wheel": 6.8978937078,
+      "m_frac_1d": 0.28842171382338183,
+      "pr_tt": 5.000565791322912,
+      "eta_tt": 0.7147707942777566,
+      "imbalance_mean": 0.026195678282468098,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.15,
+      "p_out_Pa": 358320.664245395,
+      "m_wheel": 6.3359055216,
+      "m_frac_1d": 0.2649232949322629,
+      "pr_tt": 4.947152091186886,
+      "eta_tt": 0.7390274291191573,
+      "imbalance_mean": 0.03561994420646142,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.3"
+     }
+    ],
+    "last_stable": {
+     "pfrac": 1.05,
+     "m_wheel": 24.937610274,
+     "pr_tt": 4.116131137357763,
+     "eta_tt": 0.8612313126420508
+    },
+    "first_failed_above": {
+     "pfrac": 1.08,
+     "verdict": "established"
+    },
+    "monotonic_m_vs_p_violations": 0,
+    "m_range_wheel": [
+     24.937610274,
+     24.987720348
+    ],
+    "m_1d": 23.916,
+    "design": {
+     "m": 23.916,
+     "pr_tt": null,
+     "eta_tt": null,
+     "inside_line": false
+    }
+   },
+   "unfinished": {},
+   "points": [
+    {
+     "label": "p100",
+     "pfrac": 1.0,
+     "p_out_Pa": 311583.1863003435,
+     "m_in_passage": 1.388206686,
+     "m_wheel": 24.987720348,
+     "m_frac_1d": 1.044811855995986,
+     "pr_tt": 3.899067470216611,
+     "eta_tt": 0.8379453641419498,
+     "imbalance_mean": 0.007839973089571427,
+     "iters_total": 11312,
+     "seconds_total": 4905.4,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "success",
+     "verdict_v33": "success",
+     "residual_branch_v33": "floor",
+     "mesh_level": "medium",
+     "mesh_nodes": 641343
+    },
+    {
+     "label": "p105",
+     "pfrac": 1.05,
+     "p_out_Pa": 327162.34561536065,
+     "m_in_passage": 1.385422793,
+     "m_wheel": 24.937610274,
+     "m_frac_1d": 1.0427166028600101,
+     "pr_tt": 4.116131137357763,
+     "eta_tt": 0.8612313126420508,
+     "imbalance_mean": 0.008212517516682144,
+     "iters_total": 12237,
+     "seconds_total": 4672.3,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "success",
+     "verdict_v33": "success",
+     "residual_branch_v33": "floor",
+     "mesh_level": "medium",
+     "mesh_nodes": 641343
+    },
+    {
+     "label": "p108",
+     "pfrac": 1.08,
+     "p_out_Pa": 336509.841204371,
+     "m_in_passage": 1.381060912,
+     "m_wheel": 24.859096416,
+     "m_frac_1d": 1.039433701956849,
+     "pr_tt": 4.247970837626083,
+     "eta_tt": 0.8744948816958629,
+     "imbalance_mean": 0.008388188449168396,
+     "iters_total": 15000,
+     "seconds_total": 5944.5,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "established",
+     "verdict_v33": "established",
+     "residual_branch_v33": "none",
+     "mesh_level": "medium",
+     "mesh_nodes": 641343
+    },
+    {
+     "label": "p110",
+     "pfrac": 1.1,
+     "p_out_Pa": 342741.5049303779,
+     "m_in_passage": 1.375028461,
+     "m_wheel": 24.750512298,
+     "m_frac_1d": 1.0348934729051682,
+     "pr_tt": 4.336750962092637,
+     "eta_tt": 0.8825110968434461,
+     "imbalance_mean": 0.008406958320967182,
+     "iters_total": 15000,
+     "seconds_total": 6181.6,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "established",
+     "verdict_v33": "established",
+     "residual_branch_v33": "none",
+     "mesh_level": "medium",
+     "mesh_nodes": 641343
+    },
+    {
+     "label": "p112",
+     "pfrac": 1.12,
+     "p_out_Pa": 348973.16865638475,
+     "m_in_passage": 1.365963753,
+     "m_wheel": 24.587347553999997,
+     "m_frac_1d": 1.0280710634721526,
+     "pr_tt": 4.4309028648396325,
+     "eta_tt": 0.8880256548061769,
+     "imbalance_mean": 0.007266933292604937,
+     "iters_total": 15000,
+     "seconds_total": 6829.0,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "reached_base",
+     "verdict_v33": "reached_base",
+     "residual_branch_v33": "none",
+     "mesh_level": "medium",
+     "mesh_nodes": 641343
+    },
+    {
+     "label": "p113",
+     "pfrac": 1.13,
+     "p_out_Pa": 352089.0005193881,
+     "m_in_passage": 1.357938548,
+     "m_wheel": 24.442893864,
+     "m_frac_1d": 1.0220310195684896,
+     "pr_tt": 4.500737398301003,
+     "eta_tt": 0.8826329506994671,
+     "imbalance_mean": 0.002289991977333125,
+     "iters_total": 15000,
+     "seconds_total": 6333.1,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "reached_base",
+     "verdict_v33": "reached_base",
+     "residual_branch_v33": "none",
+     "mesh_level": "medium",
+     "mesh_nodes": 641343
+    },
+    {
+     "label": "p114",
+     "pfrac": 1.14,
+     "p_out_Pa": 355204.83238239156,
+     "m_in_passage": 0.3832163171,
+     "m_wheel": 6.8978937078,
+     "m_frac_1d": 0.28842171382338183,
+     "pr_tt": 5.000565791322912,
+     "eta_tt": 0.7147707942777566,
+     "imbalance_mean": 0.026195678282468098,
+     "iters_total": 15000,
+     "seconds_total": 6450.6,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "reached_base",
+     "verdict_v33": "reached_base",
+     "residual_branch_v33": "none",
+     "mesh_level": "medium",
+     "mesh_nodes": 641343
+    },
+    {
+     "label": "p115",
+     "pfrac": 1.15,
+     "p_out_Pa": 358320.664245395,
+     "m_in_passage": 0.3519947512,
+     "m_wheel": 6.3359055216,
+     "m_frac_1d": 0.2649232949322629,
+     "pr_tt": 4.947152091186886,
+     "eta_tt": 0.7390274291191573,
+     "imbalance_mean": 0.03561994420646142,
+     "iters_total": 15000,
+     "seconds_total": 6483.6,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "reached_base",
+     "verdict_v33": "reached_base",
+     "residual_branch_v33": "none",
+     "mesh_level": "medium",
+     "mesh_nodes": 641343
+    }
+   ]
+  },
+  "r14_j422_c2": {
+   "packs": [
+    {
+     "dir": "routes/gtu/platform/aws/runs/20261210T032927Z-2c48/su2-medstall-r14-m1/r14_j422_c2_m1",
+     "job": "su2-medstall-r14-m1",
+     "pfracs": [
+      0.8,
+      1.0,
+      1.15
+     ],
+     "np": 20,
+     "mesh_md5": "8efd052830c61ae5616987d4b0af58e6",
+     "mesh_nodes": 1282205,
+     "mesh_level": "medium",
+     "mesh_seconds": 103.0,
+     "setup_sha256": "4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34",
+     "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+     "exits": {
+      "p080": 0,
+      "p100": 0,
+      "p115": 0
+     },
+     "error": null,
+     "t_total_s": 16138.7,
+     "points_written": 3,
+     "done": {
+      "attempt": 1,
+      "phase": "done",
+      "exit_code": 0
+     },
+     "require_done": true,
+     "run_attempts": null,
+     "run_status": null
+    },
+    {
+     "dir": "routes/gtu/platform/aws/runs/20261210T032927Z-2c48/su2-medstall-r14-m2/r14_j422_c2_m2",
+     "job": "su2-medstall-r14-m2",
+     "pfracs": [
+      0.9,
+      1.1,
+      1.2
+     ],
+     "np": 20,
+     "mesh_md5": "8efd052830c61ae5616987d4b0af58e6",
+     "mesh_nodes": 1282205,
+     "mesh_level": "medium",
+     "mesh_seconds": 103.7,
+     "setup_sha256": "4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34",
+     "cases_sha256": "b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44",
+     "exits": {
+      "p090": 0,
+      "p110": 0,
+      "p120": 0
+     },
+     "error": null,
+     "t_total_s": 17431.3,
+     "points_written": 3,
+     "done": {
+      "attempt": 2,
+      "phase": "done",
+      "exit_code": 0
+     },
+     "require_done": true,
+     "run_attempts": null,
+     "run_status": null
+    }
+   ],
+   "mesh_md5": "8efd052830c61ae5616987d4b0af58e6",
+   "mesh_nodes": 1282205,
+   "line": {
+    "points": 6,
+    "success": 4,
+    "longest_success_run": 4,
+    "criteria_versions": [
+     "v3.2"
+    ],
+    "verdicts": {
+     "p080": "success",
+     "p090": "success",
+     "p100": "success",
+     "p110": "success",
+     "p115": "established",
+     "p120": "reached_base"
+    },
+    "line": [
+     {
+      "pfrac": 0.8,
+      "p_out_Pa": 633641.7898852453,
+      "m_wheel": 12.7599318795,
+      "m_frac_1d": 1.0398021333577803,
+      "pr_tt": 2.414732906423437,
+      "eta_tt": 0.726917571977378,
+      "imbalance_mean": 0.002912158810918051,
+      "iters_total": 8648,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 0.9,
+      "p_out_Pa": 712847.0136209008,
+      "m_wheel": 12.7599318795,
+      "m_frac_1d": 1.0398021333577803,
+      "pr_tt": 2.7506406078995913,
+      "eta_tt": 0.794313703532801,
+      "imbalance_mean": 0.003249316622137381,
+      "iters_total": 9554,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.0,
+      "p_out_Pa": 792052.2373565565,
+      "m_wheel": 12.747072975,
+      "m_frac_1d": 1.0387542659821538,
+      "pr_tt": 3.083865329774453,
+      "eta_tt": 0.8601923947120981,
+      "imbalance_mean": 0.003552208152291018,
+      "iters_total": 10547,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.1,
+      "p_out_Pa": 871257.4610922122,
+      "m_wheel": 11.8994203744,
+      "m_frac_1d": 0.9696793688139185,
+      "pr_tt": 3.429562385453469,
+      "eta_tt": 0.908617682886443,
+      "imbalance_mean": 0.004064785545191735,
+      "iters_total": 11724,
+      "verdict": "success",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.15,
+      "p_out_Pa": 910860.0729600398,
+      "m_wheel": 10.7901687582,
+      "m_frac_1d": 0.8792868645397873,
+      "pr_tt": 3.6201851550239956,
+      "eta_tt": 0.9203099301076695,
+      "imbalance_mean": 0.004516739888419261,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.2"
+     },
+     {
+      "pfrac": 1.2,
+      "p_out_Pa": 950462.6848278677,
+      "m_wheel": 0.0107351691291,
+      "m_frac_1d": 0.0008748049650898424,
+      "pr_tt": 2.2480528376112097,
+      "eta_tt": 1.1354425899940743,
+      "imbalance_mean": 3.949848879138306,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.2"
+     }
+    ],
+    "last_stable": {
+     "pfrac": 1.1,
+     "m_wheel": 11.8994203744,
+     "pr_tt": 3.429562385453469,
+     "eta_tt": 0.908617682886443
+    },
+    "first_failed_above": {
+     "pfrac": 1.15,
+     "verdict": "established"
+    },
+    "monotonic_m_vs_p_violations": 1,
+    "m_range_wheel": [
+     11.8994203744,
+     12.7599318795
+    ],
+    "m_1d": 12.2715,
+    "design": {
+     "m": 12.2715,
+     "pr_tt": 3.277817636535075,
+     "eta_tt": 0.887361258874143,
+     "inside_line": true
+    },
+    "surge_margin_lower_bound": 0.07901073162988048,
+    "vs_1d": {
+     "pr_1d": 3.18012,
+     "pr_cfd_over_1d": 0.030721367915385267,
+     "eta_p_1d": 0.8567,
+     "eta_tt_cfd": 0.887361258874143,
+     "note": "η_p одномерной модели — политропный, η_tt CFD — изоэнтропический по полным параметрам: прямого равенства нет; η CFD первого порядка занижен на 2.6–3.2 п. п. (вердикт v3, KV-3), зазор 0 — завышен"
+    }
+   },
+   "line_v33": {
+    "points": 6,
+    "success": 4,
+    "longest_success_run": 4,
+    "criteria_versions": [
+     "v3.3"
+    ],
+    "verdicts": {
+     "p080": "success",
+     "p090": "success",
+     "p100": "success",
+     "p110": "success",
+     "p115": "established",
+     "p120": "reached_base"
+    },
+    "line": [
+     {
+      "pfrac": 0.8,
+      "p_out_Pa": 633641.7898852453,
+      "m_wheel": 12.7599318795,
+      "m_frac_1d": 1.0398021333577803,
+      "pr_tt": 2.414732906423437,
+      "eta_tt": 0.726917571977378,
+      "imbalance_mean": 0.002912158810918051,
+      "iters_total": 8648,
+      "verdict": "success",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 0.9,
+      "p_out_Pa": 712847.0136209008,
+      "m_wheel": 12.7599318795,
+      "m_frac_1d": 1.0398021333577803,
+      "pr_tt": 2.7506406078995913,
+      "eta_tt": 0.794313703532801,
+      "imbalance_mean": 0.003249316622137381,
+      "iters_total": 9554,
+      "verdict": "success",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.0,
+      "p_out_Pa": 792052.2373565565,
+      "m_wheel": 12.747072975,
+      "m_frac_1d": 1.0387542659821538,
+      "pr_tt": 3.083865329774453,
+      "eta_tt": 0.8601923947120981,
+      "imbalance_mean": 0.003552208152291018,
+      "iters_total": 10547,
+      "verdict": "success",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.1,
+      "p_out_Pa": 871257.4610922122,
+      "m_wheel": 11.8994203744,
+      "m_frac_1d": 0.9696793688139185,
+      "pr_tt": 3.429562385453469,
+      "eta_tt": 0.908617682886443,
+      "imbalance_mean": 0.004064785545191735,
+      "iters_total": 11724,
+      "verdict": "success",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.15,
+      "p_out_Pa": 910860.0729600398,
+      "m_wheel": 10.7901687582,
+      "m_frac_1d": 0.8792868645397873,
+      "pr_tt": 3.6201851550239956,
+      "eta_tt": 0.9203099301076695,
+      "imbalance_mean": 0.004516739888419261,
+      "iters_total": 15000,
+      "verdict": "established",
+      "criteria_version": "v3.3"
+     },
+     {
+      "pfrac": 1.2,
+      "p_out_Pa": 950462.6848278677,
+      "m_wheel": 0.0107351691291,
+      "m_frac_1d": 0.0008748049650898424,
+      "pr_tt": 2.2480528376112097,
+      "eta_tt": 1.1354425899940743,
+      "imbalance_mean": 3.949848879138306,
+      "iters_total": 15000,
+      "verdict": "reached_base",
+      "criteria_version": "v3.3"
+     }
+    ],
+    "last_stable": {
+     "pfrac": 1.1,
+     "m_wheel": 11.8994203744,
+     "pr_tt": 3.429562385453469,
+     "eta_tt": 0.908617682886443
+    },
+    "first_failed_above": {
+     "pfrac": 1.15,
+     "verdict": "established"
+    },
+    "monotonic_m_vs_p_violations": 1,
+    "m_range_wheel": [
+     11.8994203744,
+     12.7599318795
+    ],
+    "m_1d": 12.2715,
+    "design": {
+     "m": 12.2715,
+     "pr_tt": 3.277817636535075,
+     "eta_tt": 0.887361258874143,
+     "inside_line": true
+    },
+    "surge_margin_lower_bound": 0.07901073162988048,
+    "vs_1d": {
+     "pr_1d": 3.18012,
+     "pr_cfd_over_1d": 0.030721367915385267,
+     "eta_p_1d": 0.8567,
+     "eta_tt_cfd": 0.887361258874143,
+     "note": "η_p одномерной модели — политропный, η_tt CFD — изоэнтропический по полным параметрам: прямого равенства нет; η CFD первого порядка занижен на 2.6–3.2 п. п. (вердикт v3, KV-3), зазор 0 — завышен"
+    }
+   },
+   "unfinished": {},
+   "points": [
+    {
+     "label": "p080",
+     "pfrac": 0.8,
+     "p_out_Pa": 633641.7898852453,
+     "m_in_passage": 0.9815332215,
+     "m_wheel": 12.7599318795,
+     "m_frac_1d": 1.0398021333577803,
+     "pr_tt": 2.414732906423437,
+     "eta_tt": 0.726917571977378,
+     "imbalance_mean": 0.002912158810918051,
+     "iters_total": 8648,
+     "seconds_total": 10330.7,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "success",
+     "verdict_v33": "success",
+     "residual_branch_v33": "floor",
+     "mesh_level": "medium",
+     "mesh_nodes": 1282205
+    },
+    {
+     "label": "p090",
+     "pfrac": 0.9,
+     "p_out_Pa": 712847.0136209008,
+     "m_in_passage": 0.9815332215,
+     "m_wheel": 12.7599318795,
+     "m_frac_1d": 1.0398021333577803,
+     "pr_tt": 2.7506406078995913,
+     "eta_tt": 0.794313703532801,
+     "imbalance_mean": 0.003249316622137381,
+     "iters_total": 9554,
+     "seconds_total": 11781.7,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "success",
+     "verdict_v33": "success",
+     "residual_branch_v33": "floor",
+     "mesh_level": "medium",
+     "mesh_nodes": 1282205
+    },
+    {
+     "label": "p100",
+     "pfrac": 1.0,
+     "p_out_Pa": 792052.2373565565,
+     "m_in_passage": 0.980544075,
+     "m_wheel": 12.747072975,
+     "m_frac_1d": 1.0387542659821538,
+     "pr_tt": 3.083865329774453,
+     "eta_tt": 0.8601923947120981,
+     "imbalance_mean": 0.003552208152291018,
+     "iters_total": 10547,
+     "seconds_total": 12042.9,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "success",
+     "verdict_v33": "success",
+     "residual_branch_v33": "floor",
+     "mesh_level": "medium",
+     "mesh_nodes": 1282205
+    },
+    {
+     "label": "p110",
+     "pfrac": 1.1,
+     "p_out_Pa": 871257.4610922122,
+     "m_in_passage": 0.9153400288,
+     "m_wheel": 11.8994203744,
+     "m_frac_1d": 0.9696793688139185,
+     "pr_tt": 3.429562385453469,
+     "eta_tt": 0.908617682886443,
+     "imbalance_mean": 0.004064785545191735,
+     "iters_total": 11724,
+     "seconds_total": 14016.6,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "success",
+     "verdict_v33": "success",
+     "residual_branch_v33": "floor",
+     "mesh_level": "medium",
+     "mesh_nodes": 1282205
+    },
+    {
+     "label": "p115",
+     "pfrac": 1.15,
+     "p_out_Pa": 910860.0729600398,
+     "m_in_passage": 0.8300129814,
+     "m_wheel": 10.7901687582,
+     "m_frac_1d": 0.8792868645397873,
+     "pr_tt": 3.6201851550239956,
+     "eta_tt": 0.9203099301076695,
+     "imbalance_mean": 0.004516739888419261,
+     "iters_total": 15000,
+     "seconds_total": 15997.6,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "established",
+     "verdict_v33": "established",
+     "residual_branch_v33": "none",
+     "mesh_level": "medium",
+     "mesh_nodes": 1282205
+    },
+    {
+     "label": "p120",
+     "pfrac": 1.2,
+     "p_out_Pa": 950462.6848278677,
+     "m_in_passage": 0.0008257822407,
+     "m_wheel": 0.0107351691291,
+     "m_frac_1d": 0.0008748049650898424,
+     "pr_tt": 2.2480528376112097,
+     "eta_tt": 1.1354425899940743,
+     "imbalance_mean": 3.949848879138306,
+     "iters_total": 15000,
+     "seconds_total": 17289.7,
+     "stopped_by_time": false,
+     "iter_cap_hit": false,
+     "criteria_version": "v3.2",
+     "verdict_v32": "reached_base",
+     "verdict_v33": "reached_base",
+     "residual_branch_v33": "none",
+     "mesh_level": "medium",
+     "mesh_nodes": 1282205
+    }
+   ]
+  }
+ },
+ "passed": true,
+ "note": "числа — оценка модели (RANS одного канала, первый порядок, без зазора, сетка medium)"
+}
