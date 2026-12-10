@@ -1,0 +1,1088 @@
+{
+ "_comment": "Серия l3_lame: 3D-проверка поправки Ламе ложного отверстия цельных колёс компрессора (вариант (b) l3_gate калибровки L1 v3.5): 4 колеса × s 1, 0.5, 0.25 (отверстие × s), только статика, сетка сходимости fine у каждого случая; часть r % 4 - одно колесо. Раннер берёт только defaults и jobs. AWS не вызывался; runner.py plan - без AWS. Числа сметы - оценка. Сгенерировано lame_series.py jobs (make_jobs_fea_mass.build); правки - в них. НЕ ЗАПУСКАЛОСЬ.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30
+ },
+ "jobs": [
+  {
+   "name": "fea3d-l3lame-s000",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "printf '%s  %s\\n' f7a373034b080ec0bb1bdc4efe9bb94688621cd707dcad82449fe1831b30784f routes/gtu/fea_mass/geom3d.py 7e923c3e298d9d1c6468cf4b61855f11abbaebbcfb8e6329e0124fddfa456c16 routes/gtu/fea_mass/ccx3d.py 546f15a352bb982db5bf1276cec1e63a6daca67c5185cab0265fb85886f0f8a0 routes/gtu/fea_mass/materials3d.py d72588294c983395d82ddee825be52fe1736ef65b11c41c1ec0f22c46f6baa93 routes/gtu/fea_mass/parts3d.py 7a1f401b6cc2b0d193123c9134fb43ca416175fa2503c8a996a97f5d51725de8 routes/gtu/fea_mass/post3d.py cfd70a2d6a9daf289601d9ea4af10f4e58d3fa340383649719a24d03c2fee856 routes/gtu/fea_mass/fea_mass.py 51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986 routes/gtu/platform/geom/impeller.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py ba4d284e0cca469b940277f9a677a6bb13350ba867ef03e6ea0610fb5d85de96 routes/gtu/funnel/make_model.py e27db49d1c5e71bd465f23746bdf69b156b9798895fc8e2d7c5a3a9333eb9ea5 routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c routes/gtu/platform/docker/requirements.txt 5b3c1359bb2060f5f7761c06545fd1592db0c573e6be452b89558a4f72adfc91 routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или случаи в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_fea_mass.py'; exit 1; }",
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1 ca-certificates",
+    "python3 -m venv /opt/venv",
+    "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt matplotlib==3.11.2",
+    "/opt/venv/bin/python -c 'import sys, numpy, scipy, gmsh, cantera, matplotlib; assert sys.version_info[:2] == (3, 12), sys.version; print(\"py ok\", sys.version.split()[0], numpy.__version__, gmsh.__version__, matplotlib.__version__)'",
+    "ccx -v 2>&1 | grep -q 'Version 2.21' || { echo 'отказ: нет ccx 2.21 (calculix-ccx из apt)'; exit 1; }"
+   ],
+   "max_min": 88,
+   "command": "set -e\nexport FEA3D_TMP=/tmp/fea3d_work MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1\nmkdir -p \"$FEA3D_TMP\"\n{ python3 -V; ccx -v 2>&1 | head -n 2; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; } > \"$GTU_OUT/env.txt\" 2>&1 || true\nset +e\n/opt/venv/bin/python routes/gtu/fea_mass/fea_mass.py run --cases routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json --shards 4 --shard 0 --workers \"$NPROC\" --level base --conv-every 1 --freq-fracs none --freq-split 1 --conv-freq-split 1 --timeout 3610 --tag _l3lame --out \"$GTU_OUT\" > \"$GTU_OUT/run.out\" 2>&1\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+  },
+  {
+   "name": "fea3d-l3lame-s001",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "printf '%s  %s\\n' f7a373034b080ec0bb1bdc4efe9bb94688621cd707dcad82449fe1831b30784f routes/gtu/fea_mass/geom3d.py 7e923c3e298d9d1c6468cf4b61855f11abbaebbcfb8e6329e0124fddfa456c16 routes/gtu/fea_mass/ccx3d.py 546f15a352bb982db5bf1276cec1e63a6daca67c5185cab0265fb85886f0f8a0 routes/gtu/fea_mass/materials3d.py d72588294c983395d82ddee825be52fe1736ef65b11c41c1ec0f22c46f6baa93 routes/gtu/fea_mass/parts3d.py 7a1f401b6cc2b0d193123c9134fb43ca416175fa2503c8a996a97f5d51725de8 routes/gtu/fea_mass/post3d.py cfd70a2d6a9daf289601d9ea4af10f4e58d3fa340383649719a24d03c2fee856 routes/gtu/fea_mass/fea_mass.py 51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986 routes/gtu/platform/geom/impeller.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py ba4d284e0cca469b940277f9a677a6bb13350ba867ef03e6ea0610fb5d85de96 routes/gtu/funnel/make_model.py e27db49d1c5e71bd465f23746bdf69b156b9798895fc8e2d7c5a3a9333eb9ea5 routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c routes/gtu/platform/docker/requirements.txt 5b3c1359bb2060f5f7761c06545fd1592db0c573e6be452b89558a4f72adfc91 routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или случаи в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_fea_mass.py'; exit 1; }",
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1 ca-certificates",
+    "python3 -m venv /opt/venv",
+    "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt matplotlib==3.11.2",
+    "/opt/venv/bin/python -c 'import sys, numpy, scipy, gmsh, cantera, matplotlib; assert sys.version_info[:2] == (3, 12), sys.version; print(\"py ok\", sys.version.split()[0], numpy.__version__, gmsh.__version__, matplotlib.__version__)'",
+    "ccx -v 2>&1 | grep -q 'Version 2.21' || { echo 'отказ: нет ccx 2.21 (calculix-ccx из apt)'; exit 1; }"
+   ],
+   "max_min": 88,
+   "command": "set -e\nexport FEA3D_TMP=/tmp/fea3d_work MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1\nmkdir -p \"$FEA3D_TMP\"\n{ python3 -V; ccx -v 2>&1 | head -n 2; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; } > \"$GTU_OUT/env.txt\" 2>&1 || true\nset +e\n/opt/venv/bin/python routes/gtu/fea_mass/fea_mass.py run --cases routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json --shards 4 --shard 1 --workers \"$NPROC\" --level base --conv-every 1 --freq-fracs none --freq-split 1 --conv-freq-split 1 --timeout 3610 --tag _l3lame --out \"$GTU_OUT\" > \"$GTU_OUT/run.out\" 2>&1\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+  },
+  {
+   "name": "fea3d-l3lame-s002",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "printf '%s  %s\\n' f7a373034b080ec0bb1bdc4efe9bb94688621cd707dcad82449fe1831b30784f routes/gtu/fea_mass/geom3d.py 7e923c3e298d9d1c6468cf4b61855f11abbaebbcfb8e6329e0124fddfa456c16 routes/gtu/fea_mass/ccx3d.py 546f15a352bb982db5bf1276cec1e63a6daca67c5185cab0265fb85886f0f8a0 routes/gtu/fea_mass/materials3d.py d72588294c983395d82ddee825be52fe1736ef65b11c41c1ec0f22c46f6baa93 routes/gtu/fea_mass/parts3d.py 7a1f401b6cc2b0d193123c9134fb43ca416175fa2503c8a996a97f5d51725de8 routes/gtu/fea_mass/post3d.py cfd70a2d6a9daf289601d9ea4af10f4e58d3fa340383649719a24d03c2fee856 routes/gtu/fea_mass/fea_mass.py 51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986 routes/gtu/platform/geom/impeller.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py ba4d284e0cca469b940277f9a677a6bb13350ba867ef03e6ea0610fb5d85de96 routes/gtu/funnel/make_model.py e27db49d1c5e71bd465f23746bdf69b156b9798895fc8e2d7c5a3a9333eb9ea5 routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c routes/gtu/platform/docker/requirements.txt 5b3c1359bb2060f5f7761c06545fd1592db0c573e6be452b89558a4f72adfc91 routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или случаи в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_fea_mass.py'; exit 1; }",
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1 ca-certificates",
+    "python3 -m venv /opt/venv",
+    "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt matplotlib==3.11.2",
+    "/opt/venv/bin/python -c 'import sys, numpy, scipy, gmsh, cantera, matplotlib; assert sys.version_info[:2] == (3, 12), sys.version; print(\"py ok\", sys.version.split()[0], numpy.__version__, gmsh.__version__, matplotlib.__version__)'",
+    "ccx -v 2>&1 | grep -q 'Version 2.21' || { echo 'отказ: нет ccx 2.21 (calculix-ccx из apt)'; exit 1; }"
+   ],
+   "max_min": 88,
+   "command": "set -e\nexport FEA3D_TMP=/tmp/fea3d_work MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1\nmkdir -p \"$FEA3D_TMP\"\n{ python3 -V; ccx -v 2>&1 | head -n 2; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; } > \"$GTU_OUT/env.txt\" 2>&1 || true\nset +e\n/opt/venv/bin/python routes/gtu/fea_mass/fea_mass.py run --cases routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json --shards 4 --shard 2 --workers \"$NPROC\" --level base --conv-every 1 --freq-fracs none --freq-split 1 --conv-freq-split 1 --timeout 3610 --tag _l3lame --out \"$GTU_OUT\" > \"$GTU_OUT/run.out\" 2>&1\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+  },
+  {
+   "name": "fea3d-l3lame-s003",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "printf '%s  %s\\n' f7a373034b080ec0bb1bdc4efe9bb94688621cd707dcad82449fe1831b30784f routes/gtu/fea_mass/geom3d.py 7e923c3e298d9d1c6468cf4b61855f11abbaebbcfb8e6329e0124fddfa456c16 routes/gtu/fea_mass/ccx3d.py 546f15a352bb982db5bf1276cec1e63a6daca67c5185cab0265fb85886f0f8a0 routes/gtu/fea_mass/materials3d.py d72588294c983395d82ddee825be52fe1736ef65b11c41c1ec0f22c46f6baa93 routes/gtu/fea_mass/parts3d.py 7a1f401b6cc2b0d193123c9134fb43ca416175fa2503c8a996a97f5d51725de8 routes/gtu/fea_mass/post3d.py cfd70a2d6a9daf289601d9ea4af10f4e58d3fa340383649719a24d03c2fee856 routes/gtu/fea_mass/fea_mass.py 51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986 routes/gtu/platform/geom/impeller.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py ba4d284e0cca469b940277f9a677a6bb13350ba867ef03e6ea0610fb5d85de96 routes/gtu/funnel/make_model.py e27db49d1c5e71bd465f23746bdf69b156b9798895fc8e2d7c5a3a9333eb9ea5 routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c routes/gtu/platform/docker/requirements.txt 5b3c1359bb2060f5f7761c06545fd1592db0c573e6be452b89558a4f72adfc91 routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или случаи в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_fea_mass.py'; exit 1; }",
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends python3 python3-venv calculix-ccx libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1 ca-certificates",
+    "python3 -m venv /opt/venv",
+    "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt matplotlib==3.11.2",
+    "/opt/venv/bin/python -c 'import sys, numpy, scipy, gmsh, cantera, matplotlib; assert sys.version_info[:2] == (3, 12), sys.version; print(\"py ok\", sys.version.split()[0], numpy.__version__, gmsh.__version__, matplotlib.__version__)'",
+    "ccx -v 2>&1 | grep -q 'Version 2.21' || { echo 'отказ: нет ccx 2.21 (calculix-ccx из apt)'; exit 1; }"
+   ],
+   "max_min": 88,
+   "command": "set -e\nexport FEA3D_TMP=/tmp/fea3d_work MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1\nmkdir -p \"$FEA3D_TMP\"\n{ python3 -V; ccx -v 2>&1 | head -n 2; echo \"nproc $(nproc) NPROC $NPROC\"; free -g; } > \"$GTU_OUT/env.txt\" 2>&1 || true\nset +e\n/opt/venv/bin/python routes/gtu/fea_mass/fea_mass.py run --cases routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json --shards 4 --shard 3 --workers \"$NPROC\" --level base --conv-every 1 --freq-fracs none --freq-split 1 --conv-freq-split 1 --timeout 3610 --tag _l3lame --out \"$GTU_OUT\" > \"$GTU_OUT/run.out\" 2>&1\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+  }
+ ],
+ "input": {
+  "cases": "routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json",
+  "cases_sha256": "5b3c1359bb2060f5f7761c06545fd1592db0c573e6be452b89558a4f72adfc91",
+  "source": {
+   "kind": "l3_lame",
+   "select": "l3_lame",
+   "what": "3D-проверка поправки Ламе ложного отверстия цельных колёс компрессора (l3_gate (b))",
+   "kv": "KV-3",
+   "n_variants": 12,
+   "n_wheels": 12,
+   "part": "comp2",
+   "scales": [
+    1.0,
+    0.5,
+    0.25
+   ],
+   "wheels": [
+    "l3_v33:r04_j3/comp2",
+    "l3_v33:r21_j428/comp2",
+    "l3_v34_choke:r45_j93/comp2",
+    "l3_v34_choke:r26_j53/comp2"
+   ],
+   "sources": [
+    {
+     "cases": "routes/gtu/fea_mass/fea3d_cases_l3_v33.json",
+     "results": "routes/gtu/fea_mass/l3_v33/fea3d_results_l3_v33.json.gz",
+     "results_sha256": "4a6882b321b19f3fac9626709fc413227b4a839d6d8a157a869e0c469aa265cd",
+     "sha256": "aa7e323b0e69703b668ef0e99cd51b9c2b7fe127b4c9b9d24446940d52555d15"
+    },
+    {
+     "cases": "routes/gtu/fea_mass/fea3d_cases_l3_v34_choke.json",
+     "results": "routes/gtu/fea_mass/l3_v34_choke/fea3d_results_l3_v34_choke.json.gz",
+     "results_sha256": "248ed0f3aacca02a4400b70ffc20dbe7761470e16d16c0b62f8e9726b6ca5d5b",
+     "sha256": "b3151aadd5f134266d1ad68bc734ff112b2a1bf8280581d7a375f2e8c1d6c970"
+    }
+   ],
+   "identity": {
+    "rule": "деталь s = 1 - тот же вход, что у источника (part_fp: geom, сплавы, поле температур, частота); s < 1 - отличается только geom.core_bore_scale",
+    "variants": [
+     {
+      "key": "r04_j3_s100",
+      "j": 3100,
+      "scale": 1.0,
+      "wheel": "l3_v33:r04_j3/comp2",
+      "part_fp": "d8aafdf8848b981d",
+      "same_as_source": true,
+      "geom_diff": []
+     },
+     {
+      "key": "r21_j428_s100",
+      "j": 428100,
+      "scale": 1.0,
+      "wheel": "l3_v33:r21_j428/comp2",
+      "part_fp": "aca744fa566ec9b6",
+      "same_as_source": true,
+      "geom_diff": []
+     },
+     {
+      "key": "r45_j93_s100",
+      "j": 93100,
+      "scale": 1.0,
+      "wheel": "l3_v34_choke:r45_j93/comp2",
+      "part_fp": "70ae2be22d3d1872",
+      "same_as_source": true,
+      "geom_diff": []
+     },
+     {
+      "key": "r26_j53_s100",
+      "j": 53100,
+      "scale": 1.0,
+      "wheel": "l3_v34_choke:r26_j53/comp2",
+      "part_fp": "9cd71e22e4826a48",
+      "same_as_source": true,
+      "geom_diff": []
+     },
+     {
+      "key": "r04_j3_s050",
+      "j": 3050,
+      "scale": 0.5,
+      "wheel": "l3_v33:r04_j3/comp2",
+      "part_fp": "5db9cb98c783fb09",
+      "same_as_source": false,
+      "geom_diff": [
+       "core_bore_scale"
+      ]
+     },
+     {
+      "key": "r21_j428_s050",
+      "j": 428050,
+      "scale": 0.5,
+      "wheel": "l3_v33:r21_j428/comp2",
+      "part_fp": "34f664aa8c8aa03b",
+      "same_as_source": false,
+      "geom_diff": [
+       "core_bore_scale"
+      ]
+     },
+     {
+      "key": "r45_j93_s050",
+      "j": 93050,
+      "scale": 0.5,
+      "wheel": "l3_v34_choke:r45_j93/comp2",
+      "part_fp": "31c7b4835475934e",
+      "same_as_source": false,
+      "geom_diff": [
+       "core_bore_scale"
+      ]
+     },
+     {
+      "key": "r26_j53_s050",
+      "j": 53050,
+      "scale": 0.5,
+      "wheel": "l3_v34_choke:r26_j53/comp2",
+      "part_fp": "a5d8780a68e28cb3",
+      "same_as_source": false,
+      "geom_diff": [
+       "core_bore_scale"
+      ]
+     },
+     {
+      "key": "r04_j3_s025",
+      "j": 3025,
+      "scale": 0.25,
+      "wheel": "l3_v33:r04_j3/comp2",
+      "part_fp": "496927053533ccda",
+      "same_as_source": false,
+      "geom_diff": [
+       "core_bore_scale"
+      ]
+     },
+     {
+      "key": "r21_j428_s025",
+      "j": 428025,
+      "scale": 0.25,
+      "wheel": "l3_v33:r21_j428/comp2",
+      "part_fp": "ea2764aeeda51884",
+      "same_as_source": false,
+      "geom_diff": [
+       "core_bore_scale"
+      ]
+     },
+     {
+      "key": "r45_j93_s025",
+      "j": 93025,
+      "scale": 0.25,
+      "wheel": "l3_v34_choke:r45_j93/comp2",
+      "part_fp": "146648bab81865c0",
+      "same_as_source": false,
+      "geom_diff": [
+       "core_bore_scale"
+      ]
+     },
+     {
+      "key": "r26_j53_s025",
+      "j": 53025,
+      "scale": 0.25,
+      "wheel": "l3_v34_choke:r26_j53/comp2",
+      "part_fp": "79562adfe0d16705",
+      "same_as_source": false,
+      "geom_diff": [
+       "core_bore_scale"
+      ]
+     }
+    ]
+   },
+   "rule": "Ламе: yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴); yr_0 по s < 1 (наименьшие квадраты через начало) против yr(1)/L(1): |отклонение| <= 0.02 у каждого колеса - поправка подтверждена; больше хоть у одного решаемого колеса - отвергнута; иначе не решено. База - сетка base; |conv| > 0.15 у колеса - сетка fine (yr·(1 + conv)). Контроль: yr(1) серии = yr исходного итога с допуском 0.002",
+   "decided": "принято как рекомендованное (10.12.2026)"
+  },
+  "code_sha_fea_mass": "2e1e61cc96d15572",
+  "code_sha256": {
+   "routes/gtu/fea_mass/geom3d.py": "f7a373034b080ec0bb1bdc4efe9bb94688621cd707dcad82449fe1831b30784f",
+   "routes/gtu/fea_mass/ccx3d.py": "7e923c3e298d9d1c6468cf4b61855f11abbaebbcfb8e6329e0124fddfa456c16",
+   "routes/gtu/fea_mass/materials3d.py": "546f15a352bb982db5bf1276cec1e63a6daca67c5185cab0265fb85886f0f8a0",
+   "routes/gtu/fea_mass/parts3d.py": "d72588294c983395d82ddee825be52fe1736ef65b11c41c1ec0f22c46f6baa93",
+   "routes/gtu/fea_mass/post3d.py": "7a1f401b6cc2b0d193123c9134fb43ca416175fa2503c8a996a97f5d51725de8",
+   "routes/gtu/fea_mass/fea_mass.py": "cfd70a2d6a9daf289601d9ea4af10f4e58d3fa340383649719a24d03c2fee856",
+   "routes/gtu/platform/geom/impeller.py": "51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986",
+   "routes/gtu/gtu_explore.py": "98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b",
+   "routes/gtu/funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
+   "routes/gtu/funnel/make_model.py": "ba4d284e0cca469b940277f9a677a6bb13350ba867ef03e6ea0610fb5d85de96",
+   "routes/gtu/funnel/funnel_space.py": "e27db49d1c5e71bd465f23746bdf69b156b9798895fc8e2d7c5a3a9333eb9ea5",
+   "routes/gtu/funnel/parts_model.py": "1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e",
+   "routes/gtu/funnel/plugplay_model.py": "3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867",
+   "routes/gtu/funnel/service_model.py": "fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc",
+   "routes/gtu/platform/fea/materials.json": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76",
+   "routes/gtu/platform/docker/requirements.txt": "ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c",
+   "routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json": "5b3c1359bb2060f5f7761c06545fd1592db0c573e6be452b89558a4f72adfc91"
+  },
+  "mesh_code_sha": "137e0350bf513012",
+  "mesh_code_check": {
+   "census": {
+    "basis": "mesh_code_sha записи",
+    "mesh_code_sha": "137e0350bf513012",
+    "record_basis": "строки s = 1 - переписи v3.3 и v3.4 (код сетки 939e599a918c3cd4, переаттестованы 137e0350bf513012 по routes/gtu/fea_mass/l3_lame/fea3d_identity_l3_lame.json: входы сетки колёс при s = 1 те же); s < 1 - текущий код 137e0350bf513012, узлы - оценка по 2D"
+   },
+   "calib": {
+    "basis": "mesh_code_sha записи",
+    "mesh_code_sha": "137e0350bf513012",
+    "record_basis": "аттестация 07.12.2026 (запись сделана до поля mesh_code_sha): make_jobs_fea_mass.legacy_mesh_code - пины файла задач jobs_fea_mass_l3_v33.json в коммите e750dc4 (code_sha_fea_mass 2494e81895b0f329 = code_sha записи; файлы CODE_FILES по пинам дают тот же code_sha), отпечаток кода сетки по ним 939e599a918c3cd4 = текущему; тот же результат - пины jobs_fea_mass_l3_v34_choke.json в коммите 57a1b36; второй способ - файлы кода в коммите записи 7f53197: code_sha 2494e81895b0f329, отпечаток 939e599a918c3cd4; коммиты основания - ветки claude/lucid-allen-yvps5d (PR #62); после squash-слияния PR в main - в ссылке refs/pull/62/head (git fetch origin pull/62/head); переаттестация 10.12.2026 (lame_series.py attest): код сетки 939e599a918c3cd4 -> 137e0350bf513012 (коммит n_cool parts3d - поле температур осевых ступеней ГГ, масштаб отверстия geom3d core_bore_scale - только при s < 1); routes/gtu/fea_mass/l3_lame/fea3d_identity_l3_lame.json (sha256 ff94534d124fac27): у всех 102 деталей случаев v3.3, v3.4 и пробы geom тот же, входы сетки 33 деталей (колёса и pt2 замера) те же, вызовы Gmsh _mesh_volume те же; отличие - только T_spec 17 осевых ступеней турбины (в calib его нет или у деталей замера оно то же)"
+   }
+  },
+  "level": "base",
+  "opts": {
+   "static_fracs": [
+    1.0,
+    1.15,
+    1.2
+   ],
+   "freq_fracs": [],
+   "nmodes": 12,
+   "conv_every": 1,
+   "conv_level": "fine",
+   "conv_nd_max": null,
+   "timeout_s": 3610,
+   "freq_split": 1,
+   "conv_freq_split": 1,
+   "ccx_threads": 1
+  },
+  "shard_rule": "вариант r (порядок файла случаев) -> часть r % S; все детали варианта - в той же части",
+  "census": "routes/gtu/fea_mass/l3_lame/fea3d_census_l3_lame_base.json",
+  "census_sha256": "c27cf9f1d9a2976593505525b534d7dc8ad81714929ae17c07e7f56da2c9a148",
+  "probe": null,
+  "calib": "routes/gtu/fea_mass/l3_v33_probe/fea3d_calib_l3_v33.json",
+  "calib_sha256": "bf1526991a940bd24b313ee9d5a7d4a1db9dda7e59c703fad1b97300923b7890"
+ },
+ "missing": {
+  "rule": "L2 v3.1 (прогон 20261204T010630Z-67e2): колёса - impeller.py по тем же аргументам (файл заданий l2_cases_KV-3_m3900_v31.json, sha256 НЕ совпадает с файлом заданий случаев) - только сетка канала CFD (what geom); прочность (what fea) - осесимметричный disk.py: колесо компрессора - равнопрочный диск по D2 без лопаток (часть колёс не считалась - нет свойств материала: l2_v31_axisym_unchecked), один диск на турбину (turb_disc, pt_disc); v3.3 - тепловое поле этих же дисков (disc_thermal.py, осесимметрично). Трёхмерного счёта (сектор с лопатками и замком, частоты с преднагружением и диаграмма Кэмпбелла, МЦУ и ползучесть по узлам, корень пера) нет ни у одной детали отбора: строится всё - 12 деталей",
+  "l2_cases_identity": {
+   "l2_v31_input_sha256": "3dda3a2ee00555b7d885405af9f3d318b28c81cb455f3886e58fb9e2531db4a4",
+   "cases_l2_sha256": null,
+   "same": false
+  },
+  "fea3d_results_in_repo": [
+   "routes/gtu/fea_mass/l3_v33/fea3d_results_l3_v33.json.gz",
+   "routes/gtu/fea_mass/l3_v34_choke/fea3d_results_l3_v34_choke.json.gz"
+  ],
+  "l2_results": "routes/gtu/funnel/aws/l2_v31/funnel_l2_results.json",
+  "by_variant": [
+   {
+    "key": "r04_j3_s100",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r21_j428_s100",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r45_j93_s100",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r26_j53_s100",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r04_j3_s050",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r21_j428_s050",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r45_j93_s050",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r26_j53_s050",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r04_j3_s025",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r21_j428_s025",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r45_j93_s025",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   },
+   {
+    "key": "r26_j53_s025",
+    "l2_v31_axisym": [],
+    "l2_v31_axisym_unchecked": [],
+    "l2_v31_wheels_mesh_cfd": [],
+    "parts_3d_done": 0,
+    "parts_3d_needed": 1
+   }
+  ]
+ },
+ "time_model": {
+  "basis": "пробы нет (тяжёлый счёт - только на AWS; вариант пробы - в пакете): замер сеток base и fine routes/gtu/fea_mass/l3_v33_probe/fea3d_calib_l3_v33.json (x86_64 2.10GHz, 4 ядра): процессорное время ccx и сетки, память ccx (замер другого отбора: тот же код сетки и входа ccx - mesh_code_sha 137e0350bf513012, основание - input.mesh_code_check.calib; код fea_mass замера - 2494e81895b0f329; время деталей - по узлам переписи routes/gtu/fea_mass/l3_lame/fea3d_census_l3_lame_base.json - оценка); статика 3 долей = 3 × одна доля, частоты - ND 1 замера × число ND и долей - оценка до счёта на AWS; только статика (--freq-fracs none): частот нет ни у основной сетки, ни у сетки сходимости",
+  "node_exp": 2.13,
+  "mem_exp": 1.358,
+  "calib": {
+   "pt2": {
+    "kind": "axial",
+    "nodes_base": 9367,
+    "nodes_fine": 25307,
+    "fine_k": 2.7017188000427033,
+    "p_static": 1.5480704689039553,
+    "p_eig": 1.2788699816325295,
+    "p_mem": 1.2001232533386053,
+    "s1_base_s": 12.46,
+    "s1_fine_s": 58.04,
+    "e_nd1_base_s": 7.119999999999997,
+    "e_nd1_fine_s": 25.380000000000003,
+    "rss_base_mb": 200.5,
+    "rss_fine_mb": 660.9,
+    "t_mesh_base_s": 1.4,
+    "t_mesh_fine_s": 2.4
+   },
+   "comp2": {
+    "kind": "wheel",
+    "nodes_base": 41234,
+    "nodes_fine": 100175,
+    "fine_k": 2.4294271717514673,
+    "p_static": 2.1295418540211135,
+    "p_eig": 1.8221117908230222,
+    "p_mem": 1.3583324053761507,
+    "s1_base_s": 129.17,
+    "s1_fine_s": 855.28,
+    "e_nd1_base_s": 108.23000000000002,
+    "e_nd1_fine_s": 545.48,
+    "rss_base_mb": 1602.3,
+    "rss_fine_mb": 5350.4,
+    "t_mesh_base_s": 25.7,
+    "t_mesh_fine_s": 34.3
+   }
+  },
+  "cpu_k": 1.0,
+  "cpu_basis": "замера нет: время машины задачи = локальному",
+  "coef_by_kind": {
+   "axial": {
+    "static3_s_per_nodep": 1.303016039678343e-07,
+    "eig_s_per_nodep_nd_frac": 2.4819353136730337e-08,
+    "pre_s_per_nodep": 4.3433867989278106e-08,
+    "mesh_s_per_node": 0.000149460873278531,
+    "rss_mb_per_nodepm": 0.0008079057314539898,
+    "fine_nodes_k": 2.702,
+    "from_probe": [
+     "пробы нет: статика 3 доли = 3 × одна доля замера (оценка сверху), ND - замер ND 1"
+    ],
+    "from_calib": [
+     "pt2"
+    ]
+   },
+   "wheel": {
+    "static3_s_per_nodep": 5.753117330076355e-08,
+    "eig_s_per_nodep_nd_frac": 1.60682276233946e-08,
+    "pre_s_per_nodep": 1.9177057766921185e-08,
+    "mesh_s_per_node": 0.0006232720570403065,
+    "rss_mb_per_nodepm": 0.0008623682792037675,
+    "fine_nodes_k": 2.429,
+    "from_probe": [
+     "пробы нет: статика 3 доли = 3 × одна доля замера (оценка сверху), ND - замер ND 1"
+    ],
+    "from_calib": [
+     "comp2"
+    ]
+   }
+  },
+  "freq_split": 1,
+  "conv_freq_split": 1,
+  "ccx_threads": 1,
+  "thread_k": {
+   "1": {
+    "wall": 1.0,
+    "cpu": 1.0,
+    "mem": 1.0
+   }
+  },
+  "threads_basis": null,
+  "splits_tried": [
+   {
+    "K": 1,
+    "Kc": 1,
+    "T": 1,
+    "mem_peak_gib": 27.2,
+    "ccx_start": 6,
+    "wall_min": 28.6,
+    "ok": true
+   }
+  ],
+  "mem_budget_gib": 89.6,
+  "waves": [],
+  "time_k": 2.0,
+  "setup_min": 12,
+  "upload_min": 8,
+  "shards": [
+   {
+    "shard": 0,
+    "variants": [
+     "r04_j3_s100",
+     "r04_j3_s050",
+     "r04_j3_s025"
+    ],
+    "parts": 6,
+    "slowest": {
+     "key": "r04_j3_s025",
+     "id": "comp2",
+     "mode": "conv",
+     "nodes": 130208,
+     "nd": 8,
+     "min": 26.3,
+     "cpu_min": 26.3,
+     "mem_gib": 7.46,
+     "units": 1,
+     "conc": 1
+    },
+    "wall_min": 26.3,
+    "cpu_min": 89.7,
+    "mem_peak_gib": 24.7,
+    "ccx_start": 6,
+    "rows": [
+     {
+      "key": "r04_j3_s100",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 42153,
+      "nd": 8,
+      "min": 7.2,
+      "cpu_min": 7.2,
+      "mem_gib": 1.61,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r04_j3_s100",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 102408,
+      "nd": 8,
+      "min": 16.0,
+      "cpu_min": 16.0,
+      "mem_gib": 5.38,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r04_j3_s050",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 46555,
+      "nd": 8,
+      "min": 8.8,
+      "cpu_min": 8.8,
+      "mem_gib": 1.85,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r04_j3_s050",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 113102,
+      "nd": 8,
+      "min": 19.6,
+      "cpu_min": 19.6,
+      "mem_gib": 6.16,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r04_j3_s025",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 53596,
+      "nd": 8,
+      "min": 11.8,
+      "cpu_min": 11.8,
+      "mem_gib": 2.23,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r04_j3_s025",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 130208,
+      "nd": 8,
+      "min": 26.3,
+      "cpu_min": 26.3,
+      "mem_gib": 7.46,
+      "units": 1,
+      "conc": 1
+     }
+    ]
+   },
+   {
+    "shard": 1,
+    "variants": [
+     "r21_j428_s100",
+     "r21_j428_s050",
+     "r21_j428_s025"
+    ],
+    "parts": 6,
+    "slowest": {
+     "key": "r21_j428_s025",
+     "id": "comp2",
+     "mode": "conv",
+     "nodes": 126503,
+     "nd": 5,
+     "min": 24.7,
+     "cpu_min": 24.7,
+     "mem_gib": 7.17,
+     "units": 1,
+     "conc": 1
+    },
+    "wall_min": 24.7,
+    "cpu_min": 91.6,
+    "mem_peak_gib": 25.1,
+    "ccx_start": 6,
+    "rows": [
+     {
+      "key": "r21_j428_s100",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 44420,
+      "nd": 5,
+      "min": 8.0,
+      "cpu_min": 8.0,
+      "mem_gib": 1.73,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r21_j428_s100",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 107915,
+      "nd": 5,
+      "min": 17.8,
+      "cpu_min": 17.8,
+      "mem_gib": 5.78,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r21_j428_s050",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 47675,
+      "nd": 5,
+      "min": 9.3,
+      "cpu_min": 9.3,
+      "mem_gib": 1.91,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r21_j428_s050",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 115823,
+      "nd": 5,
+      "min": 20.6,
+      "cpu_min": 20.6,
+      "mem_gib": 6.36,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r21_j428_s025",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 52071,
+      "nd": 5,
+      "min": 11.2,
+      "cpu_min": 11.2,
+      "mem_gib": 2.15,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r21_j428_s025",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 126503,
+      "nd": 5,
+      "min": 24.7,
+      "cpu_min": 24.7,
+      "mem_gib": 7.17,
+      "units": 1,
+      "conc": 1
+     }
+    ]
+   },
+   {
+    "shard": 2,
+    "variants": [
+     "r45_j93_s100",
+     "r45_j93_s050",
+     "r45_j93_s025"
+    ],
+    "parts": 6,
+    "slowest": {
+     "key": "r45_j93_s025",
+     "id": "comp2",
+     "mode": "conv",
+     "nodes": 135732,
+     "nd": 6,
+     "min": 28.6,
+     "cpu_min": 28.6,
+     "mem_gib": 7.89,
+     "units": 1,
+     "conc": 1
+    },
+    "wall_min": 28.6,
+    "cpu_min": 103.7,
+    "mem_peak_gib": 27.2,
+    "ccx_start": 6,
+    "rows": [
+     {
+      "key": "r45_j93_s100",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 46806,
+      "nd": 6,
+      "min": 8.9,
+      "cpu_min": 8.9,
+      "mem_gib": 1.86,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r45_j93_s100",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 113712,
+      "nd": 6,
+      "min": 19.9,
+      "cpu_min": 19.9,
+      "mem_gib": 6.21,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r45_j93_s050",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 50285,
+      "nd": 6,
+      "min": 10.4,
+      "cpu_min": 10.4,
+      "mem_gib": 2.05,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r45_j93_s050",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 122164,
+      "nd": 6,
+      "min": 23.0,
+      "cpu_min": 23.0,
+      "mem_gib": 6.84,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r45_j93_s025",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 55870,
+      "nd": 6,
+      "min": 12.9,
+      "cpu_min": 12.9,
+      "mem_gib": 2.36,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r45_j93_s025",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 135732,
+      "nd": 6,
+      "min": 28.6,
+      "cpu_min": 28.6,
+      "mem_gib": 7.89,
+      "units": 1,
+      "conc": 1
+     }
+    ]
+   },
+   {
+    "shard": 3,
+    "variants": [
+     "r26_j53_s100",
+     "r26_j53_s050",
+     "r26_j53_s025"
+    ],
+    "parts": 6,
+    "slowest": {
+     "key": "r26_j53_s025",
+     "id": "comp2",
+     "mode": "conv",
+     "nodes": 134658,
+     "nd": 7,
+     "min": 28.2,
+     "cpu_min": 28.2,
+     "mem_gib": 7.81,
+     "units": 1,
+     "conc": 1
+    },
+    "wall_min": 28.2,
+    "cpu_min": 101.6,
+    "mem_peak_gib": 26.8,
+    "ccx_start": 6,
+    "rows": [
+     {
+      "key": "r26_j53_s100",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 46232,
+      "nd": 7,
+      "min": 8.7,
+      "cpu_min": 8.7,
+      "mem_gib": 1.83,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r26_j53_s100",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 112317,
+      "nd": 7,
+      "min": 19.4,
+      "cpu_min": 19.4,
+      "mem_gib": 6.1,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r26_j53_s050",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 49713,
+      "nd": 7,
+      "min": 10.1,
+      "cpu_min": 10.1,
+      "mem_gib": 2.02,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r26_j53_s050",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 120774,
+      "nd": 7,
+      "min": 22.5,
+      "cpu_min": 22.5,
+      "mem_gib": 6.74,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r26_j53_s025",
+      "id": "comp2",
+      "mode": "main",
+      "nodes": 55428,
+      "nd": 7,
+      "min": 12.7,
+      "cpu_min": 12.7,
+      "mem_gib": 2.34,
+      "units": 1,
+      "conc": 1
+     },
+     {
+      "key": "r26_j53_s025",
+      "id": "comp2",
+      "mode": "conv",
+      "nodes": 134658,
+      "nd": 7,
+      "min": 28.2,
+      "cpu_min": 28.2,
+      "mem_gib": 7.81,
+      "units": 1,
+      "conc": 1
+     }
+    ]
+   }
+  ],
+  "wall_min_predicted": 28.6,
+  "compute_min_with_k": 57.2,
+  "max_min": 88,
+  "ccx_timeout_s": 3610,
+  "max_min_capped": false,
+  "at_risk": [],
+  "probe_parts": [],
+  "note": "сторож = установка + самая долгая деталь × TIME_K + выгрузка + 10 мин; деталь идёт на своих ядрах (вызовов ccx в начале части - ccx_start, долгие - колёса), настенное время ≈ процессорному самого долгого отрезка; перенос по узлам и ND - оценка; пик памяти - все отрезки всех деталей части разом (оценка сверху)"
+ },
+ "merge": {
+  "commands": [
+   "python3 routes/gtu/fea_mass/fea_mass.py merge --cases routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json --in routes/gtu/platform/aws/runs/<run_id>/fea3d-l3lame-s000 routes/gtu/platform/aws/runs/<run_id>/fea3d-l3lame-s001 routes/gtu/platform/aws/runs/<run_id>/fea3d-l3lame-s002 routes/gtu/platform/aws/runs/<run_id>/fea3d-l3lame-s003 --out-dir routes/gtu/fea_mass/l3_lame --suffix _l3_lame --tag _l3lame",
+   "python3 routes/gtu/fea_mass/lame_check.py check --results routes/gtu/fea_mass/l3_lame/fea3d_results_l3_lame.json.gz --cases routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json --out routes/gtu/fea_mass/l3_lame/lame_check_l3_lame.json"
+  ],
+  "expect": {
+   "parts": 4,
+   "variants": 12,
+   "files": [
+    "fea3d_l3lame_KV-3_n12_s000of004.json.gz",
+    "fea3d_l3lame_KV-3_n12_s001of004.json.gz",
+    "fea3d_l3lame_KV-3_n12_s002of004.json.gz",
+    "fea3d_l3lame_KV-3_n12_s003of004.json.gz"
+   ]
+  },
+  "where": "сессия с ключами после runner.py collect всех задач; --in - папки задач (runs/<run_id>/<задача>; попытка после потери спота - своя папка, повтор части с тем же содержанием принимается как duplicate_same)",
+  "check": "слияние: полнота частей, тот же файл случаев (sha256), код (code_sha; части не текущего кода - вердикты заново текущим, reverdict и смены вердиктов - в итоге), параметры; итог - fea3d_results_l3_lame.json.gz, fea3d_verdicts_l3_lame.json, fea3d_summary_l3_lame.json; деталь со статусом «ошибка» - вердикт варианта «ошибка», причина в errors"
+ },
+ "launch": {
+  "command": "python3 routes/gtu/platform/aws/runner.py run routes/gtu/fea_mass/l3_lame/jobs_fea_mass_l3_lame.json --branch claude/lucid-allen-yvps5d --live --regions eu-north-1,us-east-1 --extra-fallback m7a.16xlarge --retries 3",
+  "note": "eu-north-1 - D30 (наименьшие потери спота), us-east-1 - соседние мощности (квота eu-north-1 - 7 машин); c6a.16xlarge не запасной: в команде свой срок (--timeout) при wd_k 2"
+ },
+ "estimate": {
+  "machines": 4,
+  "instance_type": "c7a.16xlarge",
+  "regions": [
+   "eu-north-1",
+   "us-east-1"
+  ],
+  "retries": 3,
+  "spot_price_usd_h": {
+   "expected": 0.7522,
+   "expected_region": "eu-north-1",
+   "max_window": 1.0392,
+   "median_by_region": {
+    "eu-north-1": 0.7522,
+    "us-east-1": 0.7606
+   },
+   "max_by_region": {
+    "eu-north-1": 1.0392,
+    "us-east-1": 0.9174
+   },
+   "source": "routes/gtu/platform/aws/ledger.jsonl, запуски c7a.16xlarge (спот) 2026-12-04 - 2026-12-06T14:12:00 UTC (make_jobs_su2_v3.ledger_stats)"
+  },
+  "lost_per_machine_h": {
+   "expected": 0.107,
+   "max": 0.272,
+   "by_region": {
+    "eu-north-1": 0.107,
+    "us-east-1": 0.272
+   },
+   "note": "верхняя оценка журнала (hi)"
+  },
+  "per_job": [
+   {
+    "shard": 0,
+    "h_job": 1.21,
+    "machine_h_expected": 1.29,
+    "p_lost_expected": 0.121,
+    "p_fail_all": 0.0,
+    "usd_expected": 0.97
+   },
+   {
+    "shard": 1,
+    "h_job": 1.16,
+    "machine_h_expected": 1.23,
+    "p_lost_expected": 0.116,
+    "p_fail_all": 0.0,
+    "usd_expected": 0.93
+   },
+   {
+    "shard": 2,
+    "h_job": 1.29,
+    "machine_h_expected": 1.38,
+    "p_lost_expected": 0.129,
+    "p_fail_all": 0.0,
+    "usd_expected": 1.04
+   },
+   {
+    "shard": 3,
+    "h_job": 1.27,
+    "machine_h_expected": 1.36,
+    "p_lost_expected": 0.127,
+    "p_fail_all": 0.0,
+    "usd_expected": 1.03
+   }
+  ],
+  "usd_expected": 3.96,
+  "usd_upper_bound": 27.16,
+  "p_fail_all_max": 0.0,
+  "upper_rule": "все задачи до сторожа (88 + 10 мин) по наибольшей цене окна, каждая с 3 повторами",
+  "note": "оценка: время - перенос замера пробы по узлам × запас TIME_K; цены и потери - спот из журнала (допущение плана)"
+ },
+ "gates": {
+  "rule": "все пункты - до runner.py run --live",
+  "code": {
+   "check": "первая строка container_setup: sha256sum --check по input.code_sha256",
+   "need": "закоммитить и запушить в ветку claude/lucid-allen-yvps5d файлы input.code_sha256 в этом виде"
+  },
+  "probe": {
+   "ok": null,
+   "check": "пробы нет: время - замер сеток × TIME_K; деталь сверх тайм-аута пишется «ошибкой» с причиной, пакет не теряется; итог пакета - замер для следующих отборов"
+  },
+  "census": {
+   "ok": null,
+   "n_parts": 12,
+   "check": "перепись производная (объёмная сетка локально не строилась): s = 1 - строки переписи источника, s < 1 - узлы оценкой по поверхностной сетке (routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json); сетки s < 1 не проверены до счёта на AWS"
+  },
+  "memory": {
+   "ok": true,
+   "check": "пик памяти части <= 0.7 × 128 ГиБ (оценка сверху)"
+  },
+  "plan": {
+   "ok": true,
+   "check": "runner.py plan - код 0 (plan_check)"
+  },
+  "identity": {
+   "ok": true,
+   "file": "routes/gtu/fea_mass/l3_lame/fea3d_identity_l3_lame.json",
+   "sha256": "ff94534d124fac279f045b82f59ddd2239ee5655f5ec0e21611e1340c583e45c",
+   "check": "код сетки до правки и после: детали, входы сетки, вызовы Gmsh те же (lame_series.py identity)"
+  },
+  "feasibility": {
+   "ok": true,
+   "file": "routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json",
+   "sha256": "21cbaecd5d08e5da36c62379b7df81d303e5a2907dd318b1949fa806023c8a6b",
+   "check": "годно: геометрия и поверхностная сетка без ошибки, у граней отверстия треугольники есть, их minSICN >= 0.3 (оценка); s = 0,25 - ещё и на сетке fine (сетка сходимости). Объёмная сетка локально не строилась (минуты на колесо): что она строится при s < 1 - не проверено до счёта на AWS"
+  }
+ },
+ "lame_check": {
+  "rule": "Ламе: yr(s) = yr_0·√(1 + 3·(s·r_отв/r_пика(s))⁴); yr_0 по s < 1 (наименьшие квадраты через начало) против yr(1)/L(1): |отклонение| <= 0.02 у каждого колеса - поправка подтверждена; больше хоть у одного решаемого колеса - отвергнута; иначе не решено. База - сетка base; |conv| > 0.15 у колеса - сетка fine (yr·(1 + conv)). Контроль: yr(1) серии = yr исходного итога с допуском 0.002",
+  "tol": 0.02,
+  "expect": "routes/gtu/fea_mass/l3_lame/lame_expect_l3_lame.json",
+  "expect_sha256": "70e322890be64bee24bc527e333cf3792fe5f22cfd17bcb2834ae8089961e496",
+  "command": "python3 routes/gtu/fea_mass/lame_check.py check --results routes/gtu/fea_mass/l3_lame/fea3d_results_l3_lame.json.gz --cases routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json --out routes/gtu/fea_mass/l3_lame/lame_check_l3_lame.json",
+  "decided": "принято как рекомендованное (10.12.2026)",
+  "after": "подтверждена - поправка Ламе калибровки L1 v3.5 стоит (l3_gate (b) закрыт этой серией); отвергнута - множитель отверстия - замеренный (factor_measured) вместо формулы, калибровку пересобрать; не решено - разбор (причины - why колеса)"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/fea_mass/l3_lame/jobs_fea_mass_l3_lame.json --assume-price 0.7522 --regions eu-north-1,us-east-1 --extra-fallback m7a.16xlarge --retries 3 --branch claude/lucid-allen-yvps5d --vcpu-quota-per-region eu-north-1=448,us-east-1=448 --assume-zone-prices eu-north-1a=0.8024,eu-north-1b=1.0296,eu-north-1c=0.7776,us-east-1a=0.9174,us-east-1b=0.8615,us-east-1c=0.7983",
+  "exit_code": 0,
+  "lines": [
+   "[запасные типы] --extra-fallback: m7a.16xlarge (64 vCPU, физических ядер 64, 256 ГиБ, сторож ×1.0)",
+   "[запасные типы] квота: все типы пакета — стандартные семейства (A, C, D, H, I, M, R, T, Z): одна квота спота vCPU L-34B43A08 на все, раннер считает их одним пулом",
+   "[запасные типы] дописаны в 4 из 4 заданий; бюджет и прогноз — по самому дорогому из допустимых типов задачи (цена × сторож типа), MaxPrice каждого типа — по его цене",
+   "[запасные типы] допущение plan: цена спота типа = --assume-price × max(1, цена по требованию типа / c7a.16xlarge) (TYPE_SPECS, предварительно) или --assume-type-prices: c7a.16xlarge 0.7522 (как c7a); c7i.16xlarge 0.7522 (как c7a); m7a.16xlarge 0.8494 (× 1.1292 по требованию к c7a)",
+   "[очередь] --max-parallel не задан: 14 машин (сумма квот по регионам / 64 vCPU)",
+   "[задача] fea3d-l3lame-s000: образ al2023, контейнер ubuntu:24.04, команд container_setup: 7, 64 vCPU, сторож 88 мин, типы c7a.16xlarge → c7i.16xlarge → m7a.16xlarge [доп.]",
+   "[регион] fea3d-l3lame-s000 c7a.16xlarge спот: us-east-1 0.7983 → eu-north-1 0.7776 (с запасом 0.8165)",
+   "[бюджет] fea3d-l3lame-s000 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 0.00 + новая 2.49 (в т. ч. передача 0.20) (по самому дорогому типу m7a.16xlarge: сторож 88 мин) = 751.84 из 2000.00 долл. (MaxPrice 1.2356/ч) — можно",
+   "[зоны] fea3d-l3lame-s000 c7a.16xlarge @us-east-1: us-east-1c 0.7983 → us-east-1b 0.8615 → us-east-1a 0.9174 (допущение plan); ожидается us-east-1c по 0.7983 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.2356 и бюджет — по максимуму цены по всем регионам",
+   "[регион] fea3d-l3lame-s000: us-east-1, спот (волна 1)",
+   "[задача] fea3d-l3lame-s001: образ al2023, контейнер ubuntu:24.04, команд container_setup: 7, 64 vCPU, сторож 88 мин, типы c7a.16xlarge → c7i.16xlarge → m7a.16xlarge [доп.]",
+   "[регион] fea3d-l3lame-s001 c7a.16xlarge спот: us-east-1 0.7983 → eu-north-1 0.7776 (с запасом 0.8165)",
+   "[бюджет] fea3d-l3lame-s001 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 2.49 + новая 2.49 (в т. ч. передача 0.20) (по самому дорогому типу m7a.16xlarge: сторож 88 мин) = 754.33 из 2000.00 долл. (MaxPrice 1.2356/ч) — можно",
+   "[зоны] fea3d-l3lame-s001 c7a.16xlarge @us-east-1: us-east-1c 0.7983 → us-east-1b 0.8615 → us-east-1a 0.9174 (допущение plan); ожидается us-east-1c по 0.7983 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.2356 и бюджет — по максимуму цены по всем регионам",
+   "[регион] fea3d-l3lame-s001: us-east-1, спот (волна 1)",
+   "[задача] fea3d-l3lame-s002: образ al2023, контейнер ubuntu:24.04, команд container_setup: 7, 64 vCPU, сторож 88 мин, типы c7a.16xlarge → c7i.16xlarge → m7a.16xlarge [доп.]",
+   "[регион] fea3d-l3lame-s002 c7a.16xlarge спот: us-east-1 0.7983 → eu-north-1 0.7776 (с запасом 0.8165)",
+   "[бюджет] fea3d-l3lame-s002 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 4.99 + новая 2.49 (в т. ч. передача 0.20) (по самому дорогому типу m7a.16xlarge: сторож 88 мин) = 756.82 из 2000.00 долл. (MaxPrice 1.2356/ч) — можно",
+   "[зоны] fea3d-l3lame-s002 c7a.16xlarge @us-east-1: us-east-1c 0.7983 → us-east-1b 0.8615 → us-east-1a 0.9174 (допущение plan); ожидается us-east-1c по 0.7983 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.2356 и бюджет — по максимуму цены по всем регионам",
+   "[регион] fea3d-l3lame-s002: us-east-1, спот (волна 1)",
+   "[задача] fea3d-l3lame-s003: образ al2023, контейнер ubuntu:24.04, команд container_setup: 7, 64 vCPU, сторож 88 мин, типы c7a.16xlarge → c7i.16xlarge → m7a.16xlarge [доп.]",
+   "[регион] fea3d-l3lame-s003 c7a.16xlarge спот: us-east-1 0.7983 → eu-north-1 0.7776 (с запасом 0.8165)",
+   "[бюджет] fea3d-l3lame-s003 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 7.48 + новая 2.49 (в т. ч. передача 0.20) (по самому дорогому типу m7a.16xlarge: сторож 88 мин) = 759.31 из 2000.00 долл. (MaxPrice 1.2356/ч) — можно",
+   "[зоны] fea3d-l3lame-s003 c7a.16xlarge @us-east-1: us-east-1c 0.7983 → us-east-1b 0.8615 → us-east-1a 0.9174 (допущение plan); ожидается us-east-1c по 0.7983 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.2356 и бюджет — по максимуму цены по всем регионам",
+   "[регион] fea3d-l3lame-s003: us-east-1, спот (волна 1)",
+   "[план] волна 1: us-east-1 спот ×4",
+   "[план] прогноз пакета 9.97 долл. (цена спота — допущение 0.7522/ч; бюджет и MaxPrice — по максимуму по регионам); --extra-fallback: по самому дорогому из допустимых типов задачи (цена × сторож типа)"
+  ],
+  "forecast_usd": 9.97,
+  "stderr": ""
+ }
+}
