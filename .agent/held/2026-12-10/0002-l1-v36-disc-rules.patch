@@ -1,0 +1,909 @@
+diff --git a/routes/gtu/funnel/funnel_l1.py b/routes/gtu/funnel/funnel_l1.py
+index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0ca521599 100644
+--- a/routes/gtu/funnel/funnel_l1.py
++++ b/routes/gtu/funnel/funnel_l1.py
+@@ -78,6 +78,16 @@ STRENGTH_V35 = True     # v3.5 (07.12.2026, разбор отказов 3D L3 v3
+ #                         (нет файла - эти два правила выключены); корень пера осевых ступеней - формула frame3 с сужением по
+ #                         положению ступени и (H2+H3)/2 вместо K_T; сплав лопаток СТ - как parts3d (печать -> mat_tw); СТ: разгон -
+ #                         по худшей по разгону ступени, ползучесть - по худшей по ползучести. False - правила v2 (CREEP_PER_STAGE)
++DISC_V36 = True         # v3.6 (10.12.2026, разбор гибридов L1 v3.5): диск сборного ротора (не цельное колесо) - поковка IN718
++#                         (make_model.MAT['IN718_forged'], сдвиг -135 K по допускаемым каталога вместо печатного -225 K) и обод не
++#                         горячее 650 °C (граница γ''; правила disc_Trim_t, disc_Trim_pt - у дисков IN718, кроме цельных колёс СТ). False - как v3.5
++BLADE2_V36 = True       # v3.6 (предложение 11 ревью): текучесть корня пера ступеней 2+ турбины и СТ по калибровке 3D v3.3 / v3.4
++#                         (strength_l1_3d.BLADE2_K, правила yield_bl2 / yield_pt2). False - как v3.5
++BLADE2_HARD = False     # v3.6: yield_bl2 / yield_pt2 - мягкий флаг (столбец soft, не отказ), пока калибровка односторонняя: в 3D
++#                         v3.3 / v3.4 нет ни одного проходящего колеса ступени 2 (32 из 32 - отказ), а жёстким правилом пересчёт
++#                         итоговых точек L1 v3.5 (10.12.2026) отклонил все 3644 строки, в том числе все 207 допустимых (yield_pt2 у
++#                         207, yield_bl2 у 126): у допустимых K·σ/σ0,2 ступени 2 СТ 2,94-3,30. True - отказ (решение владельца)
++DISC_T_RIM_MAX = 650.0  # °C, обод диска IN718 (MAT['IN718_forged'].T_rim_max)
+ 
+ # рекуператор (оценка): печатные каналы, ламинарное течение
+ REC = dict(DH=1.5e-3, NU=6.0, FRE=20.0, POROSITY=0.8, T_WALL=1.5e-4, K_WALL=15.0,
+@@ -91,6 +101,9 @@ def var_spec(c):
+     """оси оптимизации (имя, нижняя, верхняя, вид) в схеме концепции c"""
+     st = FS.stage_types(c)
+     tl = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"])[0]
++    cap = FS.t41_disc_cap(c)            # v3.6: окно T41 не выше потолка по ободу сборного диска (как класс T41 в check)
++    if cap is not None:
++        tl = min(tl, cap)
+     lo_t = min(FS.T41_MIN, tl - 50.0)
+     V = [("t41", lo_t, tl, "lin"), ("pi",) + tuple(FS.pi_range(c)) + ("log",)]
+     if c["comp"] in FS.SPLIT_RANGE:
+@@ -153,6 +166,27 @@ def _rule(code, ok, val=None, lim=None, text=""):
+     return FS._rule(code, ok, val, lim, text)
+ 
+ 
++def disc_material(blisk, mat, dT, rho_t):
++    """материал диска осевой ступени: (плотность, ключ make_model.MAT, сдвиг Ларсона - Миллера). Цельное колесо - сплав лопаток;
++    диск сборного ротора - поковка IN718 (v3.6, DISC_V36) или печатный IN718 (v3.5)"""
++    if blisk:
++        return rho_t, mat, dT
++    key = "IN718_forged" if DISC_V36 else "IN718"
++    return float(MK.MAT[key]["rho"]), key, float(MK.MAT[key]["dT_cap"])
++
++
++def disc_rules(dk, sfx, who, cap=True):
++    """правила диска: отношение толщин (как v3.5) и, при DISC_V36 и cap, обод диска IN718 не горячее DISC_T_RIM_MAX"""
++    R = [_rule(f"disc_{sfx}", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
++               f"равнопрочный диск {who}: толщина ступицы / обода (оценка)")]
++    if DISC_V36 and cap and str(dk.get("material") or "").startswith("IN718"):
++        T = float(dk["T_rim_C"])
++        R.append(_rule(f"disc_Trim_{sfx}", T <= DISC_T_RIM_MAX, T, DISC_T_RIM_MAX,
++                       f"обод диска {who} из {dk['material']} не горячее {DISC_T_RIM_MAX:.0f} °C (граница γ''-упрочнения IN718; "
++                       f"обод = металл лопатки 1-й ступени − 150 K, оценка)"))
++    return R
++
++
+ def stage_pen(typ, mat, k, inlet):
+     """поправки КПД ступени как уровень 0 (funnel_space.eta_comp, оценка): диагональная −0,01, колесо Ni −0,02, двусторонний вход
+     1-й ступени −0,01 (до 15.11.2026 на уровне 1 двусторонний вход не учитывался, а Ni и «Д» вычитались только для цикла)"""
+@@ -343,16 +377,19 @@ def strength(c, tgt, perf, g, sol):
+         Ra, wc, wb = S3.axial_rules(per, mi, "turb", n_cool, rule=_rule)
+         Tb = per[0]["T_blade_C"]
+         m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
+-        dk = ST.disc_axial(rho_t if g["blisk"][0] else 8190.0, n, tg["D"], tg["h"], m_bl, Tb - 150.0,
+-                           "IN718" if not g["blisk"][0] else mat, dT if g["blisk"][0] else MK.MAT["IN718"]["dT_cap"])
++        rho_d, mat_d, dT_d = disc_material(g["blisk"][0], mat, dT, rho_t)
++        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - 150.0, mat_d, dT_d)
+         out["turb"] = dict(T_blade_C=Tb, AN2=max(q["AN2"] for q in per), sigma_root_MPa=wc["sigma_root_MPa"],
+                            sigma_allow_MPa=wc["sigma_allow_MPa"], overspeed_ratio=wb["overspeed_ratio"],
+                            life_h=min(q["life_h"] for q in per), life_extrapolated=any(q["life_extrapolated"] for q in per),
+                            creep_basis=basis, n_cool=n_cool, stages=per, disc=dk, worst_creep=wc["stage"], worst_overspeed=wb["stage"],
+                            alloy=mat, rho=rho_t, v35=True)
+         R += Ra
+-        R.append(_rule("disc_t", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
+-                       "равнопрочный диск турбины: толщина ступицы / обода (оценка)"))
++        if BLADE2_V36:
++            R2, w2 = S3.blade2_rules(per, "turb", rule=_rule)
++            R += R2 if BLADE2_HARD else [dict(r, soft=True) for r in R2]
++            out["turb"]["worst_yield2"] = w2["stage"] if w2 else None
++        R += disc_rules(dk, "t", "турбины")
+     elif CREEP_PER_STAGE:
+         n_cool = min(int(c.get("n_cool") or (1 if cooled else 0)) if cooled else 0, len(tm["stages"]))
+         per = []
+@@ -368,8 +405,8 @@ def strength(c, tgt, perf, g, sol):
+         wb = max(per, key=lambda q: q["sigma_root_MPa"] * ST.OVERSPEED ** 2 / q["uts_MPa"])  # худшая по разгону
+         Tb = per[0]["T_blade_C"]
+         m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
+-        dk = ST.disc_axial(rho_t if g["blisk"][0] else 8190.0, n, tg["D"], tg["h"], m_bl, Tb - 150.0,
+-                           "IN718" if not g["blisk"][0] else mat, dT if g["blisk"][0] else MK.MAT["IN718"]["dT_cap"])
++        rho_d, mat_d, dT_d = disc_material(g["blisk"][0], mat, dT, rho_t)
++        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - 150.0, mat_d, dT_d)
+         out["turb"] = dict(T_blade_C=Tb, AN2=max(q["AN2"] for q in per), sigma_root_MPa=wc["sigma_root_MPa"],
+                            sigma_allow_MPa=wc["sigma_allow_MPa"], overspeed_ratio=wb["sigma_root_MPa"] * ST.OVERSPEED ** 2 / wb["uts_MPa"],
+                            life_h=min(q["life_h"] for q in per), life_extrapolated=any(q["life_extrapolated"] for q in per),
+@@ -380,8 +417,7 @@ def strength(c, tgt, perf, g, sol):
+         R.append(_rule("creep_bl", wc["sigma_root_MPa"] <= wc["sigma_allow_MPa"], wc["sigma_root_MPa"], wc["sigma_allow_MPa"],
+                        f"корень лопатки турбины против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа, худшая ступень {wc['stage']} "
+                        f"из {len(per)} (охлаждаемых {n_cool}; {basis})"))
+-        R.append(_rule("disc_t", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
+-                       "равнопрочный диск турбины: толщина ступицы / обода (оценка)"))
++        R += disc_rules(dk, "t", "турбины")
+     else:
+         s1 = tm["stages"][0]
+         Tb = s1["T_rel_in"] - 273.15 - (ST.DT_COOL if cooled else 0.0)
+@@ -391,30 +427,34 @@ def strength(c, tgt, perf, g, sol):
+         life, extr = ST.rupture_hours(sig, Tb, dT)
+         s_al, _ = ST.sigma_allow(Tb, dT_cap=dT)
+         m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
+-        dk = ST.disc_axial(rho_t if g["blisk"][0] else 8190.0, n, tg["D"], tg["h"], m_bl, Tb - 150.0,
+-                           "IN718" if not g["blisk"][0] else mat, dT if g["blisk"][0] else MK.MAT["IN718"]["dT_cap"])
++        rho_d, mat_d, dT_d = disc_material(g["blisk"][0], mat, dT, rho_t)
++        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - 150.0, mat_d, dT_d)
+         out["turb"] = dict(T_blade_C=Tb, AN2=AN2, sigma_root_MPa=sig, sigma_allow_MPa=s_al, overspeed_ratio=sig * ST.OVERSPEED ** 2 / uts,
+                            life_h=life, life_extrapolated=extr, creep_basis=basis, disc=dk)
+         R.append(_rule("blade_t", sig * ST.OVERSPEED ** 2 <= uts, sig * ST.OVERSPEED ** 2, uts,
+                        "корень лопатки турбины при 120 % против σв (кривая IN-713C со сдвигом сплава)"))
+         R.append(_rule("creep_bl", sig <= s_al, sig, s_al,
+                        f"корень лопатки турбины против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа ({basis})"))
+-        R.append(_rule("disc_t", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
+-                       "равнопрочный диск турбины: толщина ступицы / обода (оценка)"))
++        R += disc_rules(dk, "t", "турбины")
+     pm = sol["pm"]
+     if pm and STRENGTH_V35:          # v3.5: сплав лопаток СТ как parts3d; разгон - худшая по разгону, ползучесть - худшая по ползучести
+         alloy_pt, rho_pt = S3.pt_blade_alloy(c["m_tw"], c["mat_tw"])
+         per, mi = S3.axial_stages(pm["stages"], rho_pt, alloy_pt, 0)
+         Ra, wc, wb = S3.axial_rules(per, mi, "pt", rule=_rule)
+         Tb = wc["T_blade_C"]
+-        dk = ST.disc_axial(8190.0, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, "IN718",
+-                           MK.MAT["IN718"]["dT_cap"])
++        ptb = any(g.get("pt_blisk") or [])       # цельные колёса СТ - как v3.5 (диск по кривой печатного IN718, без предела обода)
++        rho_d, mat_d, dT_d = (8190.0, "IN718", MK.MAT["IN718"]["dT_cap"]) if ptb else disc_material(False, None, None, None)
++        dk = ST.disc_axial(rho_d, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, mat_d, dT_d)
+         out["pt"] = dict(T_blade_C=Tb, AN2=wc["AN2"], sigma_root_MPa=wc["sigma_root_MPa"], sigma_allow_MPa=wc["sigma_allow_MPa"],
+                          overspeed_ratio=wb["overspeed_ratio"], life_h=min(q["life_h"] for q in per),
+                          life_extrapolated=any(q["life_extrapolated"] for q in per), stages=per, worst_creep=wc["stage"],
+                          worst_overspeed=wb["stage"], alloy=alloy_pt, rho=rho_pt, creep_basis=mi["creep_basis"], disc=dk, v35=True)
+         R += Ra
+-        R.append(_rule("disc_pt", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX, "равнопрочный диск СТ (оценка)"))
++        if BLADE2_V36:
++            R2, w2 = S3.blade2_rules(per, "pt", rule=_rule)
++            R += R2 if BLADE2_HARD else [dict(r, soft=True) for r in R2]
++            out["pt"]["worst_yield2"] = w2["stage"] if w2 else None
++        R += disc_rules(dk, "pt", "СТ", cap=not ptb)
+     elif pm:
+         s1 = pm["stages"][0]
+         Tb = s1["T_rel_in"] - 273.15
+@@ -433,13 +473,14 @@ def strength(c, tgt, perf, g, sol):
+             uts, _ = ST._uts("in713c", Tb)
+             life, extr = ST.rupture_hours(sig, Tb, 0.0)
+             s_al, _ = ST.sigma_allow(Tb)
+-        dk = ST.disc_axial(8190.0, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, "IN718",
+-                           MK.MAT["IN718"]["dT_cap"])
++        ptb = any(g.get("pt_blisk") or [])       # цельные колёса СТ - как v3.5 (диск по кривой печатного IN718, без предела обода)
++        rho_d, mat_d, dT_d = (8190.0, "IN718", MK.MAT["IN718"]["dT_cap"]) if ptb else disc_material(False, None, None, None)
++        dk = ST.disc_axial(rho_d, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, mat_d, dT_d)
+         out["pt"] = dict(T_blade_C=Tb, AN2=AN2, sigma_root_MPa=sig, overspeed_ratio=sig * ST.OVERSPEED ** 2 / uts, life_h=life,
+                          life_extrapolated=extr, disc=dk)
+         R.append(_rule("blade_pt", sig * ST.OVERSPEED ** 2 <= uts, sig * ST.OVERSPEED ** 2, uts, "корень лопатки СТ при 120 % (K418)"))
+         R.append(_rule("creep_pt", sig <= s_al, sig, s_al, f"корень лопатки СТ против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа"))
+-        R.append(_rule("disc_pt", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX, "равнопрочный диск СТ (оценка)"))
++        R += disc_rules(dk, "pt", "СТ", cap=not ptb)
+     return out, R
+ 
+ 
+@@ -1062,12 +1103,25 @@ def load_select(path, strict=True):
+     return d, problems
+ 
+ 
+-def order_entries(sel, top=None):
++SKIP_SINGLE_HYBRIDS_BASIS = ("v3.6 (10.12.2026): одновальные гибриды (архетип «гибрид», ниша «1р») не идут в уровень 1, пока не решены "
++                             "правила втулки при свободном вихре: в L1 v3.5 все 178 их строк не проходят tM2h_2 / tMw3t_2 / blade_t и "
++                             "без правил диска и soft_G (разбор гибридов 10.12.2026)")
++
++
++def single_hybrid(e):
++    """запись отбора - одновальный гибрид (ниша «архетип|1р|...»)"""
++    parts = str(e.get("niche") or "").split("|")
++    return e.get("arch") == "гибрид" and len(parts) > 1 and parts[1] == "1р"
++
++
++def order_entries(sel, top=None, skip_single_hybrids=False):
+     """порядок уровня 1 - двойной круг: по архетипам по кругу, внутри архетипа - по нишам (сначала место 1 каждой ниши по убыванию
+     оценки, затем места 2, ...); затем почти допустимые. Так первые M вариантов любого M - тоже отбор с разнообразием (основа
+-    сходимости M/4, M/2, M и коротких проб). j - номер в этом порядке (единственное деление на части: j % shards)"""
+-    feas = [e for e in sel["selected"] if e.get("feasible")]
+-    near = sorted([e for e in sel["selected"] if not e.get("feasible")], key=lambda e: (e["violation"], e["idx"]))
++    сходимости M/4, M/2, M и коротких проб). j - номер в этом порядке (единственное деление на части: j % shards).
++    skip_single_hybrids (v3.6) - одновальные гибриды убираются до упорядочения (SKIP_SINGLE_HYBRIDS_BASIS)"""
++    pool = [e for e in sel["selected"] if not (skip_single_hybrids and single_hybrid(e))]
++    feas = [e for e in pool if e.get("feasible")]
++    near = sorted([e for e in pool if not e.get("feasible")], key=lambda e: (e["violation"], e["idx"]))
+     by = {}
+     for e in feas:
+         by.setdefault(e["niche"], []).append(e)
+@@ -1152,11 +1206,13 @@ def part_path(out, kv, M, shard, shards, tag="", gz=False):
+     return os.path.join(out, f"{PART_PREFIX}{tag}_{kv}_m{M}_s{shard:03d}of{shards:03d}.json" + (".gz" if gz else ""))
+ 
+ 
+-def run_parts(input_path, top, shard_list, shards, out, starts, maxfev, workers=1, gz=False, tag="", strict=True, detail=True, de_gens=None):
++def run_parts(input_path, top, shard_list, shards, out, starts, maxfev, workers=1, gz=False, tag="", strict=True, detail=True, de_gens=None,
++              skip_single_hybrids=False):
+     t0 = time.time()
+     sel, problems = load_select(input_path, strict)
+     kv, n, seed = sel["kv"], int(sel["n"]), int(sel["seed"])
+-    entries = order_entries(sel, top)
++    entries = order_entries(sel, top, skip_single_hybrids)
++    n_skip = sum(single_hybrid(e) for e in sel["selected"]) if skip_single_hybrids else 0
+     M = len(entries)
+     idx_by = {k: FS.shard_indices(M, k, shards) for k in shard_list}
+     alljs = sorted(j for v in idx_by.values() for j in v)
+@@ -1170,7 +1226,7 @@ def run_parts(input_path, top, shard_list, shards, out, starts, maxfev, workers=
+     meta = dict(method=method_text(), software=FS.software(), date=DATE, level=LEVEL, kv=kv, target=FS.target(kv), n0=n, seed=seed,
+                 fingerprint=sel.get("fingerprint"), l0_code_sha=sel.get("code_sha"), input=os.path.basename(input_path), input_sha256=sha_in,
+                 order_sha=ord_sha, M=M, top=top, shards=shards, starts=starts, maxfev=maxfev, de_gens=de_gens, de_pop=DE_POP, tag=tag,
+-                code_sha=code_sha(),
++                code_sha=code_sha(), skip_single_hybrids=bool(skip_single_hybrids), n_skipped_single_hybrids=n_skip,
+                 input_problems=problems, weights=L0.WEIGHTS, workers=workers,
+                 trl=dict(k0=L0.TRL_K0, k1=L0.TRL_K1, trl_max=L0.TRL_MAX, basis=L0.TRL_BASIS),
+                 call=dict(shards=shard_list, variants=len(alljs), elapsed_s=round(el, 2),
+@@ -1208,13 +1264,15 @@ def main(argv=None):
+     ap.add_argument("--tag", default="", help="добавка к имени файлов части (например _starts2x)")
+     ap.add_argument("--local", action="store_true", help="локальная проба: не больше 12 вариантов и 2 стартов (решение владельца)")
+     ap.add_argument("--no-strict", action="store_true", help="не отклонять вход с другим отпечатком (только отладка)")
++    ap.add_argument("--skip-single-hybrids", action="store_true",
++                    help="v3.6: без одновальных гибридов (make_jobs_l1 профиль v36 ставит по умолчанию; SKIP_SINGLE_HYBRIDS_BASIS)")
+     a = ap.parse_args(argv)
+     if a.local and ((a.top or 10 ** 9) > LOCAL_MAX_VARIANTS or a.starts > LOCAL_MAX_STARTS):
+         ap.error(f"локально - не больше {LOCAL_MAX_VARIANTS} вариантов и {LOCAL_MAX_STARTS} стартов")
+     sl = L0.parse_shards(a.shard, a.shards)
+     w = a.workers or default_workers()
+     paths, meta = run_parts(a.input, a.top or None, sl, a.shards, a.out, a.starts, a.maxfev, w, a.gzip, a.tag, not a.no_strict,
+-                            de_gens=a.de_gens)
++                            de_gens=a.de_gens, skip_single_hybrids=a.skip_single_hybrids)
+     c = meta["call"]
+     print(f"{meta['kv']} уровень 1: M={meta['M']}, части {sl[0]}..{sl[-1]} ({len(sl)} из {a.shards}), {c['variants']} вариантов, "
+           f"{c['elapsed_s']} с, {w} процессов, {c['s_per_variant_core']} с на вариант на ядро; файлов {len(paths)} -> {a.out}")
+diff --git a/routes/gtu/funnel/funnel_space.py b/routes/gtu/funnel/funnel_space.py
+index 136b349a1bbc8b5b285cd0b7327f18922c840c75..4823e3a6244c3c35c708693fe3398f8a4d050a0d 100644
+--- a/routes/gtu/funnel/funnel_space.py
++++ b/routes/gtu/funnel/funnel_space.py
+@@ -267,6 +267,41 @@ MAT_HOT = {"литьё": ["K438"], "печать": ["HastX", "IN625", "Haynes282
+ PI_RANGE = {"1Ц": (3.0, 8.0), "Д": (2.5, 6.0), "2Ц": (6.0, 20.0), ("ОЦ", 1): (4.0, 14.0), ("ОЦ", 2): (5.0, 18.0), ("ОЦ", 3): (6.0, 22.0)}
+ MU_RANGE = {"Ц": (0.60, 0.80), "Д": (0.50, 0.70), "О": (0.20, 0.35)}
+ T41_MIN = 850.0
++# v3.6 (10.12.2026, согласование L0 и L1 по диску): неохлаждаемая осевая турбина на монокристаллических лопатках - всегда сборный
++# ротор (FS._blisk: SC - не цельное колесо), лопатки в замках диска из поковки IN718. Уровень 1 v3.6 требует обод диска <= 650 °C
++# (funnel_l1.disc_rules, обод = металл лопатки 1-й ступени − 150 K); уровень 0 металла лопатки не считает, поэтому окно T41 таких
++# концепций (design, closure, ключ _sig; на уровне 1 - var_spec) ограничено сверху: T41 <= 650 + 150 + T41_DISC_GAP[nt]
++# (правило T41_class в check - как v3.5, см. там), где T41_DISC_GAP - наибольший перепад «T41 − металл лопатки
++# 1-й ступени» у таких строк L1 v3.5 в итоговых точках (пересчёт 10.12.2026, оценка). С наибольшим перепадом уровень 0 не отказывает
++# тем, кого уровень 1 пропустил бы по ободу. Охлаждаемые, цельные и не-SC колёса - без изменений (у не-SC сборность зависит от
++# размера - её проверяет только уровень 1). False - как v3.5.
++DISC_CAP_V36 = True
++T41_DISC_RIM_C = 650.0          # °C, обод диска IN718 (make_model.MAT['IN718_forged'].T_rim_max)
++T41_DISC_DROP = 150.0           # K, металл лопатки 1-й ступени − обод (funnel_l1.strength: Tb − 150)
++# K, по числу ступеней турбины газогенератора: замер 10.12.2026 по 1005 таким строкам L1 v3.5 (пересчёт итоговых точек CSV
++# funnel_l1_KV-3_m3644.csv): nt = 2 - 1004 строки, перепад 38,9-121,4 K; nt = 3 - одна строка, 68,2 K; nt = 1 - строк нет. Всем nt -
++# наибольший 121,4 с округлением вверх до 122 (меньший перепад у nt = 3 и неизмеренный nt = 1 дали бы ложные отказы); потолок
++# T41 = 650 + 150 + 122 = 922 °C (оценка)
++T41_DISC_GAP = {1: 122.0, 2: 122.0, 3: 122.0}
++
++
++def t41_disc_cap(c):
++    """v3.6: потолок T41, °C, неохлаждаемого осевого ротора на сборном диске IN718 (лопатки SC) или None"""
++    if not DISC_CAP_V36 or c.get("turb") != "О" or c.get("mat_tw") != "SC" or MK.rotor_cooled(c["cool"], c["m_tw"]):
++        return None
++    nt = int(c.get("nt") or 1)
++    return T41_DISC_RIM_C + T41_DISC_DROP + T41_DISC_GAP.get(nt, max(T41_DISC_GAP.values()))
++
++
++def t41_lim(c):
++    """класс T41 концепции: (предел °C, основание) - make_model.t41_limit и, при DISC_CAP_V36, потолок по ободу диска"""
++    tl, tb = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))
++    cap = t41_disc_cap(c)
++    if cap is not None and cap < tl:
++        return cap, (f"{tb}; v3.6: не выше {cap:.0f} °C - обод сборного диска IN718 <= {T41_DISC_RIM_C:.0f} °C (лопатка 1-й ступени − "
++                     f"{T41_DISC_DROP:.0f} K, T41 − лопатка <= {cap - T41_DISC_RIM_C - T41_DISC_DROP:.0f} K при {int(c.get('nt') or 1)} "
++                     f"ступенях; оценка)")
++    return tl, tb
+ 
+ 
+ def _pick(u, vals):
+@@ -391,7 +426,7 @@ def _sig(c):
+     ul = tuple(MK.u_limit_comp(m, c["m_cw"])[0] for m in mats)
+     dt = d_cap_turb(c)
+     return (c["kv"], c["rotors"], c["cores"], c["comp"], c["n_ax"], c["turb"], c["cool"], c["recup"], c["comb"],
+-            round(MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))[0], 3), MK.rotor_cooled(c["cool"], c["m_tw"]), ni,
++            round(t41_lim(c)[0], 3), MK.rotor_cooled(c["cool"], c["m_tw"]), ni,
+             c["mat_cw"] == "Al", ul, round(d_cap_comp(c), 4), _nt_max(c), None if dt is None else round(dt, 4), c["mat_tw"] == "Si3N4",
+             c["mat_tw"],   # предел окружной скорости турбины (dT_cap сплава) - в номинале _attain и в turbine_exists
+             MK.v21_key())  # v2.1: окно μ по T2 (u_ti_t2), пределы литья и сплавов - итог при другом наборе правок не из кэша
+@@ -672,7 +707,7 @@ def closure(c, mg=None):
+     if key in _CLOSURE:
+         return _CLOSURE[key]
+     tgt = target(c["kv"])
+-    tl = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))[0]
++    tl = t41_lim(c)[0]
+     Ts = [tl] if tl <= T41_MIN else [tl - (tl - T41_MIN) * k / (N_T41_GRID - 1) for k in range(N_T41_GRID)]
+     best, ok, mu_ok = None, False, None
+     for mode in ("mid", "hi"):                  # μ середина диапазона, затем верх (выше π при том же пределе окружной скорости)
+@@ -893,7 +928,7 @@ def design(c, u, tgt):
+     c["pi_max_U"], c["split"] = pi_max_by_speed(c, best_split=True)
+     c["w_need"] = w_need(tgt) / 1e3
+     # ---------------------------------------------------------------- T41 и π
+-    tl = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))[0]
++    tl = t41_lim(c)[0]
+     mgu = MG                          # запасы, при которых найдено окно (MG; MG0 - окна с запасами нет)
+     tw, best = _t41_pi_window(c, tgt, tl)
+     cl = closure(c)
+@@ -2305,6 +2340,9 @@ def check(c, tgt, perf, g, soft=False):
+                             "коэффициент расхода ступени на частоте газогенератора") + " (диапазон - оценка)"))
+     R.append(_rule("rpm_pkg", True if c["rotors"] == 2 else abs(g["n"] - tgt["n_pkg"]) < 1e-6, g["n"] if c["rotors"] == 1 else tgt["n_pkg"],
+                    tgt["n_pkg"], "одновальный: вал двигателя = вход редуктора пакета; двухвальный: силовая турбина на частоте пакета"))
++    # v3.6: потолок по ободу диска (t41_lim) - только в окне T41 (design, closure) и в окне оптимизации уровня 1 (funnel_l1.var_spec):
++    # check вызывает и перебор процесса (process/blocks/evaluator.py), где профиль «sc» - монокристаллическая 1-я ступень со своими
++    # пределами; правило класса здесь - как v3.5 (окно и так не выше потолка)
+     tl, tb = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))
+     R.append(_rule("T41_class", c["t41"] <= tl + 1e-6, c["t41"], tl, f"T41 по классу охлаждения {c['cool']} и сплаву {c['mat_tw']}: {tb}"))
+     tg = g["tg"]
+diff --git a/routes/gtu/funnel/make_jobs_l1.py b/routes/gtu/funnel/make_jobs_l1.py
+index 6ffb1cf962a0cda584ab00041f264f168a7e0847..ef9ad784caac61be940138a4b3eee123a78451e8 100644
+--- a/routes/gtu/funnel/make_jobs_l1.py
++++ b/routes/gtu/funnel/make_jobs_l1.py
+@@ -7,6 +7,9 @@
+   python make_jobs_l1.py --v35  # v3.5 (07.12.2026, правила прочности по итогам 3D L3 v3.3, решения D1/D2): jobs_l1_v35.json и
+                                 # jobs_l1_v35_fea.json по отбору уровня 0 v3d (l0_aws_v3d/funnel_l0_select_KV-3_n200000.json,
+                                 # make_jobs_l0.py --v3d); без входа или калибровки 3D - отказ с объяснением; файлы v3 не трогает
++  python make_jobs_l1.py --v36  # v3.6 (10.12.2026, held 0002): jobs_l1_v36.json и jobs_l1_v36_fea.json по отбору уровня 0 v3e (код
++                                # уровня 0 с потолком T41 по ободу диска); одновальные гибриды исключены по умолчанию
++                                # (--no-skip-single-hybrids - включить); без входа - отказ с объяснением
+ 
+ Вход уровня 1 - отбор слитого уровня 0 (merge_l0): отладка - l0_aws_debug/funnel_l0_select_KV-3_n2000.json (выборка v2, уже в
+ ветке, 307 вариантов), полный - l0_aws_full/funnel_l0_select_KV-3_n200000.json (выборка v2, прогон 20261115T010625Z-8893, в
+@@ -58,6 +61,14 @@ PROFILES["v35"] = dict(file="jobs_l1_v35.json", input=f"{REL}/l0_aws_v3d/funnel_
+                            "с переоптимизацией по правилам прочности v3.5 (funnel_l1.STRENGTH_V35: strength_l1_3d, калибровка "
+                            "l1_calib_3d.json - решения D2, D3; n_cool = 1 - решение D1, класс K2 - только если допустимых KV-3 не будет); "
+                            "4 старта (DE 25 поколений + доводка COBYLA 200); сходимость - первые 640 вариантов с 8 стартами (l1-starts2x)")
++PROFILES["v36"] = dict(file="jobs_l1_v36.json", input=f"{REL}/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json", M=4000, shards=40,
++                       machines=5, starts=4, maxfev=200, conv=dict(M=640, starts=8, shards=10), fea_dir="l1_v36_fea", v3=True,
++                       fea_file="jobs_l1_v36_fea.json", skip_single_hybrids=True,
++                       why="уровень 1 v3.6 (10.12.2026, held 0002): правила v3.5 + диск сборного ротора из поковки IN718 и обод <= 650 °C, "
++                           "текучесть корня пера ступеней 2+ (калибровка 3D v3.3/v3.4; мягкий флаг, BLADE2_HARD); вход - отбор "
++                           "уровня 0 v3e (код уровня 0 с потолком T41 по ободу диска: отпечаток кода уровня 0 изменился, отбор v3d "
++                           "не принимается); одновальные "
++                           "гибриды исключены, пока не решены правила втулки при свободном вихре")
+ L0_V3D_MAKE = "python3 routes/gtu/funnel/make_jobs_l0.py --v3d"
+ RESCORE_V2 = (f"python3 {REL}/merge_l1.py --rescore --kv KV-3 --m 3983 --shards 40 --in routes/gtu/platform/aws/runs/<run_id_l1_full_v2> "
+               f"--out-dir {REL}/aws/l1_full_rescore_v3 --suffix _KV-3_m3983_rescore_v3 --fea-results {REL}/aws/l1_fea/funnel_l1_fea_results.json")
+@@ -90,15 +101,17 @@ def measured(results=os.path.join(HERE, "funnel_l1_results.json")):
+                 de_gens=d.get("de_gens"), basis=basis, code_sha=d.get("code_sha"))
+ 
+ 
+-def entries_available(input_rel):
++def entries_available(input_rel, skip_single_hybrids=False):
+     """число вариантов во входе (если файл отбора уже в ветке): M частей = min(--top, число записей) - иначе имена частей
+-    (m<M>) и команда слияния разойдутся (до 15.11.2026: --m 4000 при 3983 записях - слияние не нашло бы частей)"""
++    (m<M>) и команда слияния разойдутся (до 15.11.2026: --m 4000 при 3983 записях - слияние не нашло бы частей). v3.6: без
++    одновальных гибридов, если skip_single_hybrids (их число - n_skipped)"""
+     path = os.path.join(REPO, input_rel)
+     if not os.path.exists(path):
+         return None
+     import funnel_l1 as L1
+     sel, problems = L1.load_select(path, strict=False)
+-    return dict(n=len(L1.order_entries(sel)), problems=problems)
++    return dict(n=len(L1.order_entries(sel, None, skip_single_hybrids)), problems=problems,
++                n_skipped=sum(L1.single_hybrid(e) for e in sel["selected"]) if skip_single_hybrids else 0)
+ 
+ 
+ def t_variant(m, starts, maxfev):
+@@ -113,12 +126,15 @@ def t_variant(m, starts, maxfev):
+ 
+ def build(profile, branch="claude/lucid-allen-yvps5d"):
+     P = dict(PROFILES[profile])
+-    av = entries_available(P["input"])
++    skip = bool(P.get("skip_single_hybrids"))
++    flag = " --skip-single-hybrids" if skip else ""
++    av = entries_available(P["input"], True) if skip else entries_available(P["input"])     # без флага - вызов v3.5 (заглушки тестов)
+     if av is not None:
+         if av["problems"]:
+             raise ValueError(f"{profile}: вход {P['input']} не принят уровнем 1: {av['problems']}")
+         P["M_requested"], P["M"] = P["M"], min(P["M"], av["n"])
+         P["input_entries"] = av["n"]
++        P["n_skipped_single_hybrids"] = av.get("n_skipped", 0)
+     S, Mm = P["shards"], P["machines"]
+     lo, hi = (10, 50) if profile == "debug" else (20, 50)
+     if not lo <= S <= hi:
+@@ -134,7 +150,7 @@ def build(profile, branch="claude/lucid-allen-yvps5d"):
+     for j in range(Mm):
+         mine = [k for k in range(S) if k % Mm == j]
+         cmd = (f"python {REL}/funnel_l1.py --input {P['input']} --top {P['M']} --shards {S} --shard {','.join(map(str, mine))} "
+-               f"--starts {P['starts']} --maxfev {P['maxfev']} --workers \"$NPROC\" --gzip --out \"$GTU_OUT\"" + tail)
++               f"--starts {P['starts']} --maxfev {P['maxfev']}{flag} --workers \"$NPROC\" --gzip --out \"$GTU_OUT\"" + tail)
+         jobs.append(dict(name=f"l1-{profile}-m{j}", command=cmd, max_min=P["max_min"]))
+     conv = P.get("conv")
+     if conv:
+@@ -142,7 +158,8 @@ def build(profile, branch="claude/lucid-allen-yvps5d"):
+         mm = max(30, int(math.ceil(SETUP_MIN + 2 * conv["M"] * tvc / VCPU / 60 + 10)))
+         jobs.append(dict(name="l1-starts2x", max_min=mm,
+                          command=(f"python {REL}/funnel_l1.py --input {P['input']} --top {conv['M']} --shards {conv['shards']} --shard all "
+-                                  f"--starts {conv['starts']} --maxfev {P['maxfev']} --workers \"$NPROC\" --gzip --tag _starts2x --out \"$GTU_OUT\""
++                                  f"--starts {conv['starts']} --maxfev {P['maxfev']}{flag} --workers \"$NPROC\" --gzip --tag _starts2x "
++                                  f"--out \"$GTU_OUT\""
+                                   + tail)))
+         P["conv_max_min"] = mm
+     base = (f"python3 {REL}/merge_l1.py --kv KV-3 --m {P['M']} --shards {S} --in routes/gtu/platform/aws/runs/<run_id> "
+@@ -330,12 +347,68 @@ def write_v35(plan_out):
+     return doc, fj
+ 
+ 
++def write_v36(plan_out, skip_single_hybrids=True):
++    """jobs_l1_v36.json и jobs_l1_v36_fea.json (правила v3.6, held 0002); одновальные гибриды исключены по умолчанию - флаг
++    записан в input.skip_single_hybrids и в команды (--skip-single-hybrids). Без входа (отбор уровня 0 v3e) - отказ"""
++    import funnel_l1 as L1
++    PROFILES["v36"]["skip_single_hybrids"] = bool(skip_single_hybrids)
++    P0 = PROFILES["v36"]
++    ok, why = v35_ready(P0)
++    if not (L1.DISC_V36 and L1.BLADE2_V36):
++        ok, why = False, why + ["funnel_l1.DISC_V36 / BLADE2_V36 выключены - уровень 1 считал бы по правилам v3.5"]
++    if not ok:
++        why = [(f"нет входа {P0['input']}: уровень 0 v3e не посчитан. После 0002 отпечаток кода уровня 0 другой (потолок T41 по ободу "
++                "диска, funnel_space.t41_lim), отбор v3d не принимается: задания уровня 0 KV-3 200 000 на текущем коде (как "
++                f"{L0_V3D_MAKE}, выход l0_aws_v3e/ - профиль v3e в make_jobs_l0.py ещё не заведён), runner.py run в сессии с ключами, "
++                "merge_l0 -> отбор в ветку -> python3 routes/gtu/funnel/make_jobs_l1.py --v36")
++               if w.startswith("нет входа") else w for w in why]
++        raise SystemExit("make_jobs_l1.py --v36: файл задач L1 v3.6 не собран:\n  - " + "\n  - ".join(why))
++    import strength_l1_3d as S3
++    P, jobs, merge, tv, m = build("v36")
++    est = estimate(P, jobs, tv, m)
++    doc = dict(_comment=("Уровень 1 воронки, v3.6 (.agent/held/2026-12-10/README.md, патч 0002). Раннер берёт только defaults и jobs; "
++                         "блоки input, calib, merge, estimate, plan_check - для сессии с ключами. Сгенерировано make_jobs_l1.py --v36."),
++               defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=J0.EBS_GB,
++                             python="3.12", pip=PIP),
++               jobs=jobs,
++               input=dict(file=P["input"], entries=P.get("input_entries"), M=P["M"], M_requested=P.get("M_requested"), pending=False,
++                          skip_single_hybrids=bool(P.get("skip_single_hybrids")),
++                          n_skipped_single_hybrids=P.get("n_skipped_single_hybrids"), skip_basis=L1.SKIP_SINGLE_HYBRIDS_BASIS),
++               rules_v36=dict(DISC_V36=L1.DISC_V36, DISC_T_RIM_MAX=L1.DISC_T_RIM_MAX, BLADE2_V36=L1.BLADE2_V36, BLADE2_K=S3.BLADE2_K,
++                              BLADE2_HARD=L1.BLADE2_HARD),
++               calib=S3.calib_brief(S3.load_calib()),
++               merge=dict(command=merge["first"], final=merge["final"],
++                          where="сессия с ключами после run (раннер скачивает части в routes/gtu/platform/aws/runs/<run_id>/)",
++                          profile_why=P["why"]),
++               estimate=est)
++    path = os.path.join(HERE, P["file"])
++    with open(path, "w", encoding="utf-8") as fh:
++        json.dump(doc, fh, ensure_ascii=False, indent=1)
++    doc["plan_check"] = J0.plan_check(path, plan_out)
++    with open(path, "w", encoding="utf-8") as fh:
++        json.dump(doc, fh, ensure_ascii=False, indent=1)
++    fj = fea_jobs("l1_v36", "l1-v36-fea300")
++    pf = os.path.join(HERE, P["fea_file"])
++    with open(pf, "w", encoding="utf-8") as fh:
++        json.dump(fj, fh, ensure_ascii=False, indent=1)
++    fj["plan_check"] = J0.plan_check(pf, plan_out)
++    with open(pf, "w", encoding="utf-8") as fh:
++        json.dump(fj, fh, ensure_ascii=False, indent=1)
++    return doc, fj
++
++
+ def main(argv=None):
+     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+     ap.add_argument("--plan-out", default=os.environ.get("TMPDIR", "/tmp"))
+     ap.add_argument("--v3", action="store_true", help="только jobs_l1_v3.json и jobs_l1_v3_fea.json")
+     ap.add_argument("--v35", action="store_true", help="только jobs_l1_v35.json и jobs_l1_v35_fea.json (вход - отбор уровня 0 v3d)")
++    ap.add_argument("--v36", action="store_true", help="только jobs_l1_v36.json и jobs_l1_v36_fea.json (вход - отбор уровня 0 v3e)")
++    ap.add_argument("--no-skip-single-hybrids", action="store_true",
++                    help="v3.6: не исключать одновальные гибриды (по умолчанию исключены - funnel_l1.SKIP_SINGLE_HYBRIDS_BASIS)")
+     a = ap.parse_args(argv)
++    if a.v36:
++        doc, fj = write_v36(a.plan_out, skip_single_hybrids=not a.no_skip_single_hybrids)
++        return 0 if doc["plan_check"]["exit_code"] == 0 and fj["plan_check"]["exit_code"] == 0 else 1
+     if a.v35:
+         doc, fj = write_v35(a.plan_out)
+         return 0 if doc["plan_check"]["exit_code"] == 0 and fj["plan_check"]["exit_code"] == 0 else 1
+diff --git a/routes/gtu/funnel/make_model.py b/routes/gtu/funnel/make_model.py
+index a7073fd3fa3dcc8a599dbb5d7b681e5d7369af5e..fb5f922d7bef5aea34377002bd8b6562f8928470 100644
+--- a/routes/gtu/funnel/make_model.py
++++ b/routes/gtu/funnel/make_model.py
+@@ -100,6 +100,15 @@ MAT = {
+     "IN718": dict(name="IN718, печать + ГИП", rho=8190.0, dT_cap=-225.0, print=1.0, cast=None,
+                   basis="оценка, не проверено: хорошо печатается; рабочая температура металла около 650 C, для неохлаждаемой "
+                         "турбины - газ до 725 C"),
++    # v3.6 (10.12.2026): диск сборного ротора - поковка IN718, а не печатный IN718 (сдвиг -225 K был для печати + ГИП)
++    "IN718_forged": dict(name="IN718, поковка (диск сборного ротора)", rho=8190.0, dT_cap=-135.0, T_rim_max=650.0, print=None,
++                         cast=None, forge=1.0,
++                         basis="materials_catalog.json, позиция disc-in718-forged: допускаемые 350 / 300 / 200 МПа при 600 / 620 / 650 "
++                               "°C (оценка каталога). Сдвиг кривой IN-713C по Ларсону - Миллеру под допускаемые: 600 °C -132,8 K, "
++                               "620 °C -135,3 K (принято -135 K, в расчёте каталог берёт 600-620 °C), 650 °C -161,4 K, МНК по трём "
++                               "точкам -143,9 K (fit_in718_forged.json, оценка). Обод не горячее 650 °C - граница γ''-упрочнения "
++                               "(каталог: osti 1337871, Haynes - по выдержке поиска); прочность при 120 % - таблица IN-713C (σв IN718 "
++                               "в данных нет, оценка)"),
+     "SC": dict(name="монокристаллические лопатки (литьё)", rho=8700.0, dT_cap=None, print=None, cast=0.6,
+                basis="T41 1050 C - LIM T_ax_max; поставщики, сплавы и контроль в КНР не изучены (навык casting-spec)"),
+     "Si3N4": dict(name="нитрид кремния, спекание + обработка", rho=3200.0, dT_cap=None, print=None, cast=None, ceramic=0.5,
+diff --git a/routes/gtu/funnel/merge_l1.py b/routes/gtu/funnel/merge_l1.py
+index 8032df97413f0228b37f682f3bb9eedeb9e51633..a4a0d25c96c52d81da58089509da5feecae518e0 100644
+--- a/routes/gtu/funnel/merge_l1.py
++++ b/routes/gtu/funnel/merge_l1.py
+@@ -505,7 +505,47 @@ def write_csv(path, cols, rows, extra_cols=(), extra=None):
+             w.writerow(["" if v is None else v for v in r] + (["" if v is None else v for v in extra[i]] if extra else []))
+ 
+ 
+-def summary(recs):
++DISC_AT_LIMIT = 5.94          # v3.6: отношение толщин диска >= 0,99 · DISC_RATIO_MAX (6,0) - итог оптимизатора упёрся в правило диска
++_DETAIL_RE = re.compile(r"^(?P<code>.+?): (?P<val>-?[0-9][0-9.eE+-]*) при пределе (?P<lim>-?[0-9][0-9.eE+-]*(?:–-?[0-9][0-9.eE+-]*)?) \(")
++
++
++def failed_rules(r, d=None):
++    """непройденные правила записи с величиной и пределом: из разбора части (rules_failed - все правила) или, без разбора, из
++    reject_detail (только первые 4 правила - L0._detail_rules(bad, 4)). Возврат: (список, источник)"""
++    if d and d.get("rules_failed") is not None:
++        return [x for x in d["rules_failed"] if x.get("code")], "rules_failed"
++    out = []
++    for piece in (r.get("reject_detail") or "").split("; "):
++        m = _DETAIL_RE.match(piece)
++        if m:
++            lim = m["lim"]
++            lim = [float(x) for x in lim.split("–")] if "–" in lim else float(lim)
++            out.append(dict(code=m["code"], val=float(m["val"]), lim=lim))
++    return out, "reject_detail"
++
++
++def rel_excess(rule):
++    """относительное превышение одного непройденного правила - как в funnel_l1.viol_raw (без добавки 1e-3); без числа - None"""
++    val, lim = rule.get("val"), rule.get("lim")
++    if not isinstance(val, (int, float)) or not (isinstance(lim, (int, float)) or isinstance(lim, list)):
++        return None
++    return L1.viol_raw([rule]) - 1e-3
++
++
++def dominant_reject(r, d=None):
++    """правило с наибольшим относительным превышением (v3.6, разбор гибридов: первое по порядку правило - soft_G - прятало
++    главное); (код, превышение, источник) или (первый код reject, None, источник) без чисел"""
++    rules, src = failed_rules(r, d)
++    num = [(rel_excess(x), x["code"]) for x in rules]
++    num = [z for z in num if z[0] is not None]
++    if num:
++        e, code = max(num, key=lambda z: (z[0], z[1]))
++        return code, e, src
++    first = (r.get("reject") or "").split("|")[0]
++    return (first or None), None, src
++
++
++def summary(recs, det=None):
+     rej = Counter()
+     for r in recs:
+         for code in (r["reject"] or "").split("|"):
+@@ -523,10 +563,19 @@ def summary(recs):
+             d.update(best_j=b["j"], best_idx=b["idx"], best_score=b["score"], eta_th=et[len(et) // 2] if et else None)
+         elif rs:
+             d["first_reject"] = dict(Counter((r["reject"] or "").split("|")[0] for r in rs).most_common(3))
++        bad = [r for r in rs if not r["feasible"]]
++        if bad:                      # v3.6: главное правило отказа, упор в диск, число концепций (вариант оси «корпус» - не концепция)
++            dom = [dominant_reject(r, (det or {}).get(r["j"])) for r in bad]
++            d["dominant_reject"] = dict(Counter(x[0] for x in dom if x[0]).most_common(3))
++            d["dominant_reject_source"] = dict(Counter(x[2] for x in dom).most_common())
++        d["disc_at_limit"] = sum(1 for r in rs if (r.get("disc_ratio_max") or 0) >= DISC_AT_LIMIT)
++        d["n_concepts"] = len({r["idx"] for r in rs})
+         by[a] = d
+     feas = [r for r in recs if r["feasible"]]
+     gains = [r["opt_gain"] for r in recs if r.get("opt_gain") is not None and r.get("start_feasible")]
+-    return dict(n=len(recs), feasible=len(feas), eligible=len(eligible(recs)), score_min=SCORE_MIN, score_min_on=SCORE_MIN_ON,
++    return dict(n=len(recs), n_concepts=len({r["idx"] for r in recs}), feasible=len(feas), eligible=len(eligible(recs)),
++                disc_at_limit=dict(threshold=DISC_AT_LIMIT, n=sum(1 for r in recs if (r.get("disc_ratio_max") or 0) >= DISC_AT_LIMIT)),
++                score_min=SCORE_MIN, score_min_on=SCORE_MIN_ON,
+                 eligible_other_basis=len(eligible(recs, on="score" if SCORE_MIN_ON == "score_w" else "score_w")),
+                 reject_reasons=dict(rej.most_common()), by_arch=by,
+                 l0_feasible_l1_infeasible=sum(1 for r in recs if r["l0_feasible"] and not r["feasible"]),
+@@ -729,7 +778,7 @@ def run_merge(found, kv, M, shards, out_dir, sfx="", scale_kv=("KV-1", "KV-6"),
+                                   evals_per_start=(round(float(np.mean(ev)), 1) if (ev := [r["evals"] / r["starts"] for r in recs if r.get("evals")])
+                                                    else None),
+                                   note="t_opt - оптимизация (starts × maxfev); остальное - проверка кандидатов с нерасчётными режимами и запись"),
+-               summary=summary(recs),
++               summary=summary(recs, det),
+                selection=dict(file=os.path.basename(p_top), n=n_sel, note=sel_note, archetypes=dict(Counter(r["arch"] for r in sel).most_common()),
+                               niches=len({r["niche"] for r in sel}), price_of_diversity=pod, lambda_sensitivity=sensitivity_lambda(recs)),
+                convergence=dict(rule="отбор 50 на первых M/4, M/2 и M вариантах в порядке «архетипы по кругу, внутри - ниши по кругу»; "
+diff --git a/routes/gtu/funnel/strength_l1.py b/routes/gtu/funnel/strength_l1.py
+index 6976acdd9e5301cf5807b33f5fe1c7620ae6c2de..acbc171fad011b1354755ab90ca4675e39df3101 100644
+--- a/routes/gtu/funnel/strength_l1.py
++++ b/routes/gtu/funnel/strength_l1.py
+@@ -183,7 +183,8 @@ def disc_axial(rho, n, Dm, H, m_blades, T_rim_C, mat="IN718", dT_cap=0.0):
+     ratio = math.exp(rho * om ** 2 * R ** 2 / (2 * s_d * 1e6))
+     return dict(R=R, sigma_d_MPa=s_d, sigma_burst_MPa=s_b, sigma_creep_MPa=s_c, creep_extrapolated=ext, governed_by=(
+         "разрушение при 120 %" if s_b <= s_c else "длительная прочность"), t_rim=t_rim, t_hub=t_rim * ratio, ratio=ratio,
+-        burst_margin_120=math.sqrt(K_BURST * uts / s_d) / OVERSPEED, uts_MPa=uts, uts_in_data=inr, U_rim=om * R, material=mat)
++        burst_margin_120=math.sqrt(K_BURST * uts / s_d) / OVERSPEED, uts_MPa=uts, uts_in_data=inr, U_rim=om * R, material=mat,
++        T_rim_C=T_rim_C, dT_cap=dT_cap)
+ 
+ 
+ def k_taper():
+diff --git a/routes/gtu/funnel/strength_l1_3d.py b/routes/gtu/funnel/strength_l1_3d.py
+index 5647c8c8683ef908f56457f5d6b8a8313ff1fc98..6c018ee3af24d37c12776bd1e19f191fdf6ef7a6 100644
+--- a/routes/gtu/funnel/strength_l1_3d.py
++++ b/routes/gtu/funnel/strength_l1_3d.py
+@@ -288,6 +288,35 @@ def axial_rules(per, mat, role, n_cool=0, rule=None):
+     return R, wc, wb
+ 
+ 
++# v3.6 (10.12.2026, предложение 11 ревью): у ступени 2 турбины и СТ 3D L3 v3.3 / v3.4 показал σ/σ0,2 > 1 при 100 % у всех 16 + 16
++# колёс (turb2 1,21-2,00, pt2 2,06-3,13), а v3.5 их пропускал (правила были только по разгону и ползучести). Предсказание yr_3D -
++# K_роль · σ_L1/σ0,2(T): σ_L1 - blade_root_sigma (τ ступени), σ0,2 - ys_wheel("in713c", T металла ступени), K - наибольшее
++# yr_3D/(σ_L1/σ0,2) по 16 колёсам роли (calib_l1_v36_blade2.py -> l1_v36_blade2_calib.json; оценка сверху: калибровочная
++# выборка - только отказы). Ступень 1 - без этого правила: тот же K у ступени 1 ложно отказал бы 9 из 16 turb1 и 12 из 16 pt1.
++# При 3+ ступенях K ступени 2 переносится на ступени 3+ (у 3D-вариантов ступеней по 2; оценка).
++# Отказ или мягкий флаг - funnel_l1.BLADE2_HARD.
++BLADE2_K = dict(turb=3.504, pt=4.2921)
++BLADE2_CALIB = "l1_v36_blade2_calib.json"
++
++
++def blade2_rules(per, role, rule=None):
++    """v3.6: текучесть корня пера ступеней 2+ (role turb -> yield_bl2, pt -> yield_pt2); per - axial_stages. Возврат (правила,
++    худшая ступень или None). Пишет в записи ступеней ys_MPa, yield_L1 = σ/σ0,2 и yield_pred = K·σ/σ0,2"""
++    rule = rule or _rule
++    rest = per[1:]
++    if not rest:
++        return [], None
++    K = BLADE2_K[role]
++    for q in rest:
++        ys, _ = ys_wheel("in713c", q["T_blade_C"])
++        q.update(ys_MPa=ys, yield_L1=q["sigma_root_MPa"] / ys, yield_pred=K * q["sigma_root_MPa"] / ys)
++    w = max(rest, key=lambda q: q["yield_pred"])
++    who = "турбины" if role == "turb" else "СТ"
++    return [rule("yield_bl2" if role == "turb" else "yield_pt2", w["yield_pred"] <= 1.0, w["yield_pred"], 1.0,
++                 f"текучесть корня пера {who} ступени {w['stage']} из {len(per)} при 100 %: {K:g}·σ/σ0,2 (σ - frame3 с сужением τ "
++                 f"{w['tau']:.2f}, σ0,2 - IN-713C при {w['T_blade_C']:.0f} °C; K - калибровка 3D v3.3/v3.4, оценка сверху; v3.6)")], w
++
++
+ # =========================================================================== колёса компрессора
+ def wheel_alloy(mat, mat_tw):
+     """сплав, плотность и ключ данных колеса компрессора - как 3D: parts3d.comp_parts (alloy = mat_tw у «Ni») и
+diff --git a/routes/gtu/funnel/test_l1_v35.py b/routes/gtu/funnel/test_l1_v35.py
+index 3bcd9cb16a560a8422297c3292fc760b5d5e122e..0091e6fd893505d44ae3a6c05980b46e701e61df 100644
+--- a/routes/gtu/funnel/test_l1_v35.py
++++ b/routes/gtu/funnel/test_l1_v35.py
+@@ -1108,6 +1108,8 @@ def test_recheck_equals_funnel_l1_strength(monkeypatch):
+     v = _r21()
+     cal = dict(CALIB_FIX, blade_mid_check=dict(ratio_max=1.274))                   # FIXTURE
+     monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(cal))
++    if hasattr(L1, "BLADE2_V36"):
++        monkeypatch.setattr(L1, "BLADE2_V36", False)        # held 0002: правила ступеней 2+ (v3.6) пересчёт v3.5 не знает
+     res, _ = RC.variant(v, dict(cal))
+     wl, _ = RC.wheels(v)
+     ccs = [dict(T01=T1 + 273.15, T02=T2 + 273.15, U2=U2, D2=D2, b2=b2, beta2b_deg=beta, dbl=dbl)
+diff --git a/routes/gtu/funnel/test_l1_v36.py b/routes/gtu/funnel/test_l1_v36.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e255a47ae0
+--- /dev/null
++++ b/routes/gtu/funnel/test_l1_v36.py
+@@ -0,0 +1,259 @@
++"""Правила уровня 1 v3.6 (отложенный патч .agent/held/2026-12-10/0002, разбор гибридов L1 v3.5 и предложения 5, 11 ревью).
++
++Проверки:
++  a. диск сборного ротора - поковка IN718 (make_model.MAT['IN718_forged'], сдвиг -135 K = fit_in718_forged.json, сдвиг по точке
++     620 °C каталога), обод не горячее 650 °C (disc_Trim_t / disc_Trim_pt у дисков IN718, у цельных колёс - нет); печатный IN718
++     остаётся -225 K; флаг DISC_V36 = False - материал и правила v3.5; strength_l1.disc_axial пишет T_rim_C;
++  b. merge_l1: dominant_reject (наибольшее относительное превышение, не первое по порядку), disc_at_limit (>= 5,94), число
++     концепций; на CSV L1 v3.5: 3644 строки, 2530 концепций, гибриды 336 строк и 236 концепций, 333 упёрлись в диск;
++  c. потолок класса T41 на уровне 0 (funnel_space.t41_disc_cap / t41_lim): только неохлаждаемая осевая SC, 650 + 150 + 122 =
++     922 °C; окно T41 уровня 1 (var_spec) - тот же потолок; DISC_CAP_V36 = False - как v3.5;
++  d. одновальные гибриды: single_hybrid по нише, order_entries(skip_single_hybrids) на отборе v3d убирает 178 записей (столько же
++     их строк в CSV L1 v3.5), make_jobs_l1 профиль v36 - флаг в командах и в метаданных, без входа v3e - отказ с объяснением;
++  e. текучесть корня пера ступеней 2+ (strength_l1_3d.blade2_rules): K = калибровка l1_v36_blade2_calib.json (наибольший k по
++     16 колёсам роли; 16 из 16 отказов 3D отклонены, ложных 0), ступень 1 правилом не проверяется; по умолчанию - мягкий флаг
++     (funnel_l1.BLADE2_HARD = False), с BLADE2_HARD - отказ;
++  f. камера: цели L1 (targets_l1.json) - Δp <= 4,85 % p3, NOx <= 9 ppmvd; ворота выбросов - тест test_combustor_gate.py;
++  пересчёт: точка CSV с флагами v3.5 повторяет вердикт CSV, с флагами v3.6 - новые правила по данным пересчёта 10.12.2026.
++Придуманные числа - FIXTURE (правило 18). ccx и оптимизатор не нужны. Запуск: python3 -m pytest -q test_l1_v36.py"""
++import csv
++import json
++import os
++import sys
++
++import pytest
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++GTU = os.path.dirname(HERE)
++sys.path.insert(0, HERE)
++import funnel_space as FS        # noqa: E402
++import funnel_l1 as L1           # noqa: E402
++import make_model as MK          # noqa: E402
++import merge_l1 as MG            # noqa: E402
++import strength_l1 as ST         # noqa: E402
++import strength_l1_3d as S3      # noqa: E402
++
++CSV35 = os.path.join(HERE, "aws", "l1_v35", "funnel_l1_KV-3_m3644.csv")
++SEL_V3D = os.path.join(HERE, "l0_aws_v3d", "funnel_l0_select_KV-3_n200000.json")
++FIT = os.path.join(HERE, "fit_in718_forged.json")
++CAL = os.path.join(HERE, S3.BLADE2_CALIB)
++
++
++@pytest.fixture
++def flags():
++    """флаги v3.6 после теста - как были"""
++    old = (L1.DISC_V36, L1.BLADE2_V36, L1.BLADE2_HARD, FS.DISC_CAP_V36)
++    yield
++    L1.DISC_V36, L1.BLADE2_V36, L1.BLADE2_HARD, FS.DISC_CAP_V36 = old
++
++
++def _conv(v):
++    if v == "":
++        return None
++    try:
++        f = float(v)
++    except ValueError:
++        return v
++    return int(f) if f.is_integer() and "." not in v and "e" not in v.lower() else f
++
++
++def _csv_recs():
++    recs = [{k: _conv(v) for k, v in r.items()} for r in csv.DictReader(open(CSV35, encoding="utf-8"))]
++    for r in recs:
++        for k in ("reject", "reject_detail", "niche", "arch"):
++            r[k] = r.get(k) or ""
++    return recs
++
++
++# =========================================================================== a. диск сборного ротора
++def test_forged_in718_entry_matches_fit():
++    m = MK.MAT["IN718_forged"]
++    fit = json.load(open(FIT, encoding="utf-8"))
++    assert m["dT_cap"] == fit["used_dT"] == -135.0
++    assert m["T_rim_max"] == 650.0 and m["rho"] == MK.MAT["IN718"]["rho"] == 8190.0
++    assert MK.MAT["IN718"]["dT_cap"] == -225.0                       # печатный - как был
++    assert fit["per_point_allow_dT"]["620"] == pytest.approx(-135.3, abs=0.05)
++    assert fit["per_point_allow_dT"]["600"] == pytest.approx(-132.8, abs=0.05)
++    assert fit["lsq_dT"] == pytest.approx(-143.9, abs=0.05)
++    # допускаемые при принятом сдвиге против каталога: 620 °C - в пределах 0,2 %, 600 °C - на 1,5 % ниже (в запас)
++    assert ST.sigma_allow(620.0, dT_cap=-135.0)[0] == pytest.approx(300.0, rel=0.002)
++    assert ST.sigma_allow(600.0, dT_cap=-135.0)[0] == pytest.approx(350.0, rel=0.02)
++
++
++def test_disc_material_assembled_vs_blisk(flags):
++    L1.DISC_V36 = True
++    assert L1.disc_material(False, "SC", None, 8700.0) == (8190.0, "IN718_forged", -135.0)
++    assert L1.disc_material(True, "CM247LC", -50.0, 8500.0) == (8500.0, "CM247LC", -50.0)    # FIXTURE: сдвиг блиска
++    L1.DISC_V36 = False
++    assert L1.disc_material(False, "SC", None, 8700.0) == (8190.0, "IN718", -225.0)
++
++
++def test_disc_axial_forged_thinner_and_reports_rim():
++    args = (8190.0, 15000.0, 0.40, 0.06, 4.0, 700.0)               # FIXTURE: ρ, об/мин, Dm, H, масса лопаток, T обода
++    dp = ST.disc_axial(*args, "IN718", -225.0)
++    df = ST.disc_axial(*args, "IN718_forged", -135.0)
++    assert df["ratio"] < dp["ratio"] and df["T_rim_C"] == dp["T_rim_C"] == 700.0 and df["dT_cap"] == -135.0
++
++
++def test_disc_rules_rim_cap(flags):
++    L1.DISC_V36 = True
++    dk = dict(ratio=5.0, material="IN718_forged", T_rim_C=651.0)    # FIXTURE
++    R = L1.disc_rules(dk, "t", "турбины")
++    assert [(r["code"], r["ok"]) for r in R] == [("disc_t", True), ("disc_Trim_t", False)]
++    assert all(r["ok"] for r in L1.disc_rules(dict(dk, T_rim_C=650.0), "t", "турбины"))
++    assert [r["code"] for r in L1.disc_rules(dk, "pt", "СТ", cap=False)] == ["disc_pt"]           # цельное колесо СТ
++    assert [r["code"] for r in L1.disc_rules(dict(dk, material="CM247LC"), "t", "турбины")] == ["disc_t"]   # блиск
++    L1.DISC_V36 = False
++    assert [r["code"] for r in L1.disc_rules(dk, "t", "турбины")] == ["disc_t"]
++
++
++# =========================================================================== b. итог слияния
++def test_dominant_reject_largest_excess():
++    r = dict(reject="soft_G|disc_t", reject_detail="")
++    d = dict(rules_failed=[dict(code="soft_G", val=1.05, lim=1.0), dict(code="disc_t", val=9.0, lim=6.0),   # FIXTURE
++                           dict(code="tRh_2", ok=False)])
++    code, e, src = MG.dominant_reject(r, d)
++    assert code == "disc_t" and e == pytest.approx(0.5) and src == "rules_failed"
++    r2 = dict(reject="soft_G|tRh_2", reject_detail="soft_G: 1.2 при пределе 1 (FIXTURE); tRh_2: 0.25 при пределе 0.3 (FIXTURE)")
++    code, e, src = MG.dominant_reject(r2)
++    assert code == "soft_G" and src == "reject_detail"
++
++
++def test_summary_on_l1_v35_csv():
++    s = MG.summary(_csv_recs())
++    assert (s["n"], s["n_concepts"], s["feasible"]) == (3644, 2530, 207)
++    assert s["disc_at_limit"] == dict(threshold=5.94, n=1119)
++    h = s["by_arch"]["гибрид"]
++    assert (h["n"], h["n_concepts"], h["feasible"], h["disc_at_limit"]) == (336, 236, 0, 333)
++    assert h["first_reject"]["soft_G"] == 320 and h["dominant_reject"] == {"soft_G": 336}
++
++
++# =========================================================================== c. потолок T41
++def _c(**kw):
++    c = dict(turb="О", cool="N", mat_tw="SC", m_tw="литьё", nt=2, mat_hot=None)
++    c.update(kw)
++    return c
++
++
++def test_t41_disc_cap(flags):
++    FS.DISC_CAP_V36 = True
++    assert FS.t41_disc_cap(_c()) == 650.0 + 150.0 + 122.0 == 922.0
++    assert FS.t41_lim(_c())[0] == 922.0 and "v3.6" in FS.t41_lim(_c())[1]
++    assert FS.t41_disc_cap(_c(mat_tw="CM247LC")) is None             # цельное литое колесо
++    assert FS.t41_disc_cap(_c(turb="Р")) is None
++    assert FS.t41_disc_cap(_c(cool="K")) is None                     # охлаждаемый ротор
++    FS.DISC_CAP_V36 = False
++    assert FS.t41_disc_cap(_c()) is None
++    assert FS.t41_lim(_c())[0] == MK.t41_limit("О", "N", "SC", "литьё")[0]
++
++
++def test_var_spec_window_capped(flags):
++    sel = json.load(open(SEL_V3D, encoding="utf-8"))
++    e = next(x for x in sel["selected"] if x["arch"] == "гибрид" and "|2р|" in x["niche"])
++    FS.DISC_CAP_V36 = False
++    c = FS.apply_case(FS.concept(e["idx"], sel["n"], sel["kv"], sel["seed"]), e["case_arch"])
++    assert c["mat_tw"] == "SC" and not MK.rotor_cooled(c["cool"], c["m_tw"])
++    hi0 = dict((v[0], v[2]) for v in L1.var_spec(c))["t41"]
++    FS.DISC_CAP_V36 = True
++    hi1 = dict((v[0], v[2]) for v in L1.var_spec(c))["t41"]
++    assert hi1 == 922.0 < hi0
++
++
++# =========================================================================== d. одновальные гибриды
++def test_single_hybrid_skip_on_v3d_select():
++    sel = json.load(open(SEL_V3D, encoding="utf-8"))
++    n_single = sum(L1.single_hybrid(e) for e in sel["selected"])
++    rows = list(csv.DictReader(open(CSV35, encoding="utf-8")))
++    assert n_single == sum(1 for r in rows if r["arch"] == "гибрид" and r["rotors"] == "1") == 178
++    a = L1.order_entries(sel)
++    b = L1.order_entries(sel, skip_single_hybrids=True)
++    assert len(a) - len(b) == 178 and not any(L1.single_hybrid(e) for e in b)
++    assert L1.single_hybrid(dict(arch="гибрид", niche="гибрид|1р|ОЦ|О|N")) and not L1.single_hybrid(dict(arch="гибрид", niche="гибрид|2р|ОЦ"))
++    assert "178" in L1.SKIP_SINGLE_HYBRIDS_BASIS
++
++
++def test_single_hybrids_fail_hub_rules_in_l1_v35():
++    """основание флага: все 178 одновальных гибридов L1 v3.5 не проходят tM2h_2, tMw3t_2 и blade_t (не только soft_G и диск)"""
++    rows = [r for r in csv.DictReader(open(CSV35, encoding="utf-8")) if r["arch"] == "гибрид" and r["rotors"] == "1"]
++    assert len(rows) == 178
++    assert all({"tM2h_2", "tMw3t_2", "blade_t"} <= set(r["reject"].split("|")) for r in rows)
++
++
++def test_make_jobs_v36_flag(monkeypatch):
++    import make_jobs_l1 as MJ
++    monkeypatch.setattr(MJ, "entries_available", lambda inp, skip=False: dict(n=3466, problems=[], n_skipped=178 if skip else 0))
++    P, jobs, merge, tv, m = MJ.build("v36")
++    assert P["skip_single_hybrids"] is True and P["n_skipped_single_hybrids"] == 178
++    assert all("--skip-single-hybrids" in j["command"] for j in jobs)
++    if not os.path.exists(os.path.join(MJ.REPO, MJ.PROFILES["v36"]["input"])):
++        with pytest.raises(SystemExit, match="v3e"):
++            MJ.write_v36("/nonexistent-FIXTURE")
++
++
++# =========================================================================== e. текучесть ступеней 2+
++def test_blade2_k_from_calibration():
++    if not os.path.exists(CAL):
++        pytest.skip("нет l1_v36_blade2_calib.json")
++    cal = json.load(open(CAL, encoding="utf-8"))
++    for role in ("turb", "pt"):
++        x = cal["roles"][role]
++        assert S3.BLADE2_K[role] == x["K"] == x["k_range"][1]
++        assert x["stage2_rule_K"] == dict(n=16, fail_3d=16, rejected=16, rejected_failing=16, false_rejects=0, missed=0)
++    assert cal["roles"]["turb"]["stage1_if_rule_K_applied"]["false_rejects"] == 9
++    assert cal["roles"]["pt"]["stage1_if_rule_K_applied"]["false_rejects"] == 12
++    assert cal["comp2"]["false_rejects"] == 0 and cal["comp2"]["rejected_L1"] == cal["comp2"]["failing_3d"] == 14
++
++
++def test_blade2_rules_stage1_exempt():
++    per = [dict(stage=1, T_blade_C=800.0, sigma_root_MPa=400.0, tau=0.7),          # FIXTURE
++           dict(stage=2, T_blade_C=700.0, sigma_root_MPa=150.0, tau=0.6)]
++    ys = S3.ys_wheel("in713c", 700.0)[0]
++    R, w = S3.blade2_rules(per, "turb")
++    assert [r["code"] for r in R] == ["yield_bl2"] and w["stage"] == 2
++    assert w["yield_pred"] == pytest.approx(S3.BLADE2_K["turb"] * 150.0 / ys)
++    assert R[0]["ok"] == (S3.BLADE2_K["turb"] * 150.0 / ys <= 1.0)
++    assert "yield_pred" not in per[0]
++    assert S3.blade2_rules(per[:1], "pt") == ([], None)
++    lo = [per[0], dict(per[1], sigma_root_MPa=0.5 * ys / S3.BLADE2_K["pt"])]
++    assert S3.blade2_rules(lo, "pt")[0][0]["ok"]
++
++
++# =========================================================================== f. цели камеры L1
++def test_combustor_l1_targets():
++    t = json.load(open(os.path.join(GTU, "combustor", "targets_l1.json"), encoding="utf-8"))
++    dp = next(x for x in t["targets"] if x["id"] == "dp_frac")
++    assert dp["max"] * dp["at_GG1"]["p3_Pa"] == pytest.approx(dp["at_GG1"]["dp_Pa"], abs=0.5) and round(dp["max"] * 100, 2) == 4.85
++    assert dp["at_GG1"]["dp_Pa"] == pytest.approx(37334.93) and next(x for x in t["targets"] if x["id"] == "nox_gas")["max"] == 9
++    assert all(x["kind"] == "hard" for x in t["targets"])
++
++
++# =========================================================================== пересчёт точки CSV
++def _point(j):
++    r = next(x for x in csv.DictReader(open(CSV35, encoding="utf-8")) if int(x["j"]) == j)
++    sel = json.load(open(SEL_V3D, encoding="utf-8"))
++    FS.DISC_CAP_V36 = False
++    c0 = FS.apply_case(FS.concept(int(r["idx"]), sel["n"], sel["kv"], sel["seed"]), r["case_arch"])
++    c = dict(c0)
++    for name, lo, hi, kind in L1.var_spec(c0):
++        c[name] = int(round(float(r[name]))) if kind == "int" else float(r[name])
++    return r, c, FS.target(sel["kv"])
++
++
++@pytest.mark.parametrize("j", [1746])
++def test_two_shaft_hybrid_point_v35_vs_v36(flags, j):
++    r, c, tgt = _point(j)
++    L1.DISC_V36, L1.BLADE2_V36 = False, False
++    ev = L1.evaluate_point(c, tgt)
++    assert {b["code"] for b in ev["bad"]} == set(r["reject"].split("|"))
++    assert ev["strength"]["turb"]["disc"]["material"] == "IN718"
++    L1.DISC_V36, L1.BLADE2_V36, L1.BLADE2_HARD, FS.DISC_CAP_V36 = True, True, False, True
++    ev = L1.evaluate_point(c, tgt)
++    dk = ev["strength"]["turb"]["disc"]
++    assert dk["material"] == "IN718_forged" and dk["T_rim_C"] == pytest.approx(ev["strength"]["turb"]["T_blade_C"] - 150.0)
++    codes = {b["code"] for b in ev["bad"]}
++    # пересчёт 10.12.2026: металл лопатки 801,16 °C, обод 651,16 °C > 650; disc_t (5,9997 у печатного) снят поковкой
++    assert dk["T_rim_C"] == pytest.approx(651.156, abs=0.01) and "disc_Trim_t" in codes and "disc_t" not in codes
++    assert codes == {"soft_G", "tRh_2", "blade_pt", "disc_Trim_t"} and "T41_class" not in codes
++    assert "yield_pt2" in ev["soft"] and "yield_pt2" not in codes    # мягкий флаг по умолчанию (BLADE2_HARD = False)
++    L1.BLADE2_HARD = True
++    assert "yield_pt2" in {b["code"] for b in L1.evaluate_point(c, tgt)["bad"]}
