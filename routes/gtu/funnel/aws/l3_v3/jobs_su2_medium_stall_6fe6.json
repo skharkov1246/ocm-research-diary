@@ -8,8 +8,8 @@
   "container_setup": [
    "apt-get update -q",
    "apt-get install -y -q --no-install-recommends build-essential python3 python3-venv git pkg-config ca-certificates openmpi-bin libopenmpi-dev libgl1 libglu1-mesa libxrender1 libxcursor1 libxfixes3 libxft2 libfontconfig1 libxinerama1 libgomp1",
-   "git -c safe.directory=\"$PWD\" fetch --quiet --no-tags --depth=1 origin bad7fe954a213a6ced4fd07364a252ae4b8ae2f6 && git -c safe.directory=\"$PWD\" -c advice.detachedHead=false checkout --quiet --detach bad7fe954a213a6ced4fd07364a252ae4b8ae2f6 && test \"$(git -c safe.directory=\"$PWD\" rev-parse HEAD)\" = bad7fe954a213a6ced4fd07364a252ae4b8ae2f6",
-   "printf '%s  %s\\n' 5ec87683ea2074803172ebae93d896532c119122b11b609a05d4804725047f98 routes/gtu/platform/su2/l3_line_medium.py 8fe3164652e8aef0ac8c87fda8488e7340db6ddf4aa9b79cd511b9c3641eec5f routes/gtu/platform/su2/l3_line.py cd39fe1c6516ba69dcf80bb213a9c6050f5b020f392801c4e5b22a5cdf7f6369 routes/gtu/platform/su2/grid_medium.py 488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be routes/gtu/platform/su2/factorial_su2.py a49485244d5355199a493810678a11a4f2dd765d7c412a70ad3f2c6c6f7efa14 routes/gtu/platform/su2/criteria_v3.py 8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee routes/gtu/platform/su2/sweep_ramp.py eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba routes/gtu/platform/su2/run_case.py d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077 routes/gtu/platform/su2/char_points.py 92ae0f4567ad64ed185053af4a1ca6de1a46b2bb1da1980e377ec85b8ea44a0b routes/gtu/platform/su2/impeller_passage.cfg.tpl 77bbaf096d3363afff778ead05d546e9d16443084604a0b7d3b74eacbbb4b8af routes/gtu/platform/su2/install_su2.sh 51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986 routes/gtu/platform/geom/impeller.py 52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79 routes/gtu/platform/geom/bl_build.py 94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc routes/gtu/platform/geom/bl_inflate.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py 1c1c0b067502e838f141c8258375502d6b0b11b387ba4b453b8f54bcc089decf routes/gtu/frame3/frame3_geom.py 4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34 routes/gtu/platform/su2/su2_v3_verdict.json b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c routes/gtu/platform/docker/requirements.txt | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные снимка не те, что при сборке файла задач (input.code_sha256) - пересобрать make_jobs_su2_medium_stall.py'; exit 1; }",
+   "git -c safe.directory=\"$PWD\" fetch --quiet --no-tags --depth=1 origin 69787ebd64b17311f2e6d688c811803f34cf131a && git -c safe.directory=\"$PWD\" -c advice.detachedHead=false checkout --quiet --detach 69787ebd64b17311f2e6d688c811803f34cf131a && test \"$(git -c safe.directory=\"$PWD\" rev-parse HEAD)\" = 69787ebd64b17311f2e6d688c811803f34cf131a",
+   "printf '%s  %s\\n' 80642f0922dcf49a4c05fa926b8f16d874a5dd04a912c1b24fbacab444b721c5 routes/gtu/platform/su2/l3_line_medium.py 8fe3164652e8aef0ac8c87fda8488e7340db6ddf4aa9b79cd511b9c3641eec5f routes/gtu/platform/su2/l3_line.py cd39fe1c6516ba69dcf80bb213a9c6050f5b020f392801c4e5b22a5cdf7f6369 routes/gtu/platform/su2/grid_medium.py 488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be routes/gtu/platform/su2/factorial_su2.py a49485244d5355199a493810678a11a4f2dd765d7c412a70ad3f2c6c6f7efa14 routes/gtu/platform/su2/criteria_v3.py 8ced7e4c658de2a601c1d0ce1c9613fa6e92ba6a134cffc990e05928c2a2e7ee routes/gtu/platform/su2/sweep_ramp.py eb247cf5c9f29927b7b3bbbb23820930479d71515ef001382dcfc19b0489f8ba routes/gtu/platform/su2/run_case.py d03222af790f56fc664757ec6016b3ec04378c57c8080a9dfbe439c825b6c077 routes/gtu/platform/su2/char_points.py 92ae0f4567ad64ed185053af4a1ca6de1a46b2bb1da1980e377ec85b8ea44a0b routes/gtu/platform/su2/impeller_passage.cfg.tpl 77bbaf096d3363afff778ead05d546e9d16443084604a0b7d3b74eacbbb4b8af routes/gtu/platform/su2/install_su2.sh 51bbb88de9e5669491777b38d7221b3f9a90cf6907a8c1742ed53732e73ac986 routes/gtu/platform/geom/impeller.py 52dc358be474b794bae36ef5ca11e793d5ba6893d3d764b01f0f5437e389ae79 routes/gtu/platform/geom/bl_build.py 94f07f88eace80d9c5a815bb1cbd3a15d6c19406813e2b040274b230ffa46ddc routes/gtu/platform/geom/bl_inflate.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py 1c1c0b067502e838f141c8258375502d6b0b11b387ba4b453b8f54bcc089decf routes/gtu/frame3/frame3_geom.py 4195d9aad790bbad8073dd4b039984959ac4dedb30fb8d7cb128ac8e05bc3f34 routes/gtu/platform/su2/su2_v3_verdict.json b336ff7103a1618fdaa713407d26c7707c205e434838ff83dd218f71b3ca8a44 routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c routes/gtu/platform/docker/requirements.txt | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные снимка не те, что при сборке файла задач (input.code_sha256) - пересобрать make_jobs_su2_medium_stall.py'; exit 1; }",
    "python3 -m venv /opt/venv",
    "/opt/venv/bin/pip install -q --no-cache-dir -r routes/gtu/platform/docker/requirements.txt",
    "/opt/venv/bin/python -c 'import cantera, numpy, scipy, gmsh; print(\"py ok\", cantera.__version__, gmsh.__version__)'",
@@ -52,7 +52,7 @@
   }
  ],
  "input": {
-  "source_commit": "bad7fe954a213a6ced4fd07364a252ae4b8ae2f6",
+  "source_commit": "69787ebd64b17311f2e6d688c811803f34cf131a",
   "source_commit_rule": "git log -1 по PIN_FILES (последнее изменение закреплённых файлов)",
   "base_jobs": "routes/gtu/market/su2_midpoints_jobs.json",
   "midgrid_jobs": "routes/gtu/funnel/aws/l3_v3/jobs_su2_midgrid_6fe6.json",
@@ -62,7 +62,7 @@
   "cases": "routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json",
   "setup": "routes/gtu/platform/su2/su2_v3_verdict.json",
   "code_sha256": {
-   "routes/gtu/platform/su2/l3_line_medium.py": "5ec87683ea2074803172ebae93d896532c119122b11b609a05d4804725047f98",
+   "routes/gtu/platform/su2/l3_line_medium.py": "80642f0922dcf49a4c05fa926b8f16d874a5dd04a912c1b24fbacab444b721c5",
    "routes/gtu/platform/su2/l3_line.py": "8fe3164652e8aef0ac8c87fda8488e7340db6ddf4aa9b79cd511b9c3641eec5f",
    "routes/gtu/platform/su2/grid_medium.py": "cd39fe1c6516ba69dcf80bb213a9c6050f5b020f392801c4e5b22a5cdf7f6369",
    "routes/gtu/platform/su2/factorial_su2.py": "488e0535987d0a5fd7cc9d2b51d848a7fcdfc3d1950b46b7e418b5c03e63f0be",
@@ -82,7 +82,7 @@
    "routes/gtu/platform/docker/requirements.txt": "ba2c922b4c49643f4eceb093b25b747a76156a90d68385d7cf294db55770b77c"
   },
   "reline": "routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3.json",
-  "need": "коммит bad7fe954a21 должен быть в origin (ветка claude/lucid-allen-yvps5d): задача делает git fetch этого коммита; вливать в ветку merge-коммитом (снимок остаётся достижимым, пересборка не нужна; смета воспроизводима — окно журнала LEDGER_WINDOW закрыто); после rebase — пересобрать генератором в чистой копии нового HEAD",
+  "need": "коммит 69787ebd64b1 должен быть в origin (ветка claude/lucid-allen-yvps5d): задача делает git fetch этого коммита; вливать в ветку merge-коммитом (снимок остаётся достижимым, пересборка не нужна; смета воспроизводима — окно журнала LEDGER_WINDOW закрыто); после rebase — пересобрать генератором в чистой копии нового HEAD",
   "points": [
    {
     "stage": "r01_j131_c1",
@@ -404,7 +404,9 @@
   "cost_metric": "usd_with_spot_losses",
   "upper_bound_one_attempt_usd": 23.62,
   "upper_bound_one_attempt_lt_max": false,
-  "rule": "цена r14 — ожидаемая с потерями спота (верхняя оценка частоты потерь, 3 повтора, все точки до потолка) < 15 долл.: «стоит» в задаче — ожидаемый расход денег; по верхней границе одной попытки (23.62 долл.) r14 не прошёл бы; машин всего <= 6; верхняя граница пакета — на одну попытку каждой задачи (MaxPrice при запуске в eu-north-1) < 60 долл.; все повторы — upper_bound_usd_all_retries"
+  "runner_plan_forecast_note": "runner_plan_forecast_usd — сумма «новая» строк [бюджет] runner.py plan по задачам r14 (одна попытка при MaxPrice раннера по допущению цен зон); дописывается после plan, в --check не сравнивается (как plan_check)",
+  "rule": "цена r14 — ожидаемая с потерями спота (верхняя оценка частоты потерь, 3 повтора, все точки до потолка) < 15 долл.: «стоит» в задаче — ожидаемый расход денег; по верхней границе одной попытки (23.62 долл.) r14 не прошёл бы; машин всего <= 6; верхняя граница пакета — на одну попытку каждой задачи (MaxPrice при запуске в eu-north-1) < 60 долл.; все повторы — upper_bound_usd_all_retries",
+  "runner_plan_forecast_usd": 20.64
  },
  "packs": [
   {
@@ -701,20 +703,19 @@
  },
  "plan_command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --regions eu-north-1 --retries 3 --max-parallel 6 --vcpu-quota-per-region eu-north-1=384 --max-job-min 720 --branch claude/lucid-allen-yvps5d --assume-price 0.7577 --assume-zone-prices eu-north-1a=0.8116,eu-north-1b=0.8887,eu-north-1c=0.7887",
  "rights_check_command": "python3 routes/gtu/platform/aws/runner.py run routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --dryrun --regions eu-north-1 --retries 3 --max-parallel 6 --max-job-min 720 --branch claude/lucid-allen-yvps5d",
- "run_command": "python3 routes/gtu/platform/aws/runner.py run routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --live --regions eu-north-1 --retries 3 --max-parallel 6 --max-job-min 720 --branch claude/lucid-allen-yvps5d  # только по решению владельца",
+ "ceiling": {
+  "envelope_usd": 60.0,
+  "command": "CEIL=$(python3 routes/gtu/platform/aws/runner.py status | python3 -c 'import re, sys; print(round(float(re.search(r\"^итого ([0-9.]+) из\", sys.stdin.read(), re.M).group(1)) + 60, 2))')",
+  "rule": "потолок раннера --ceiling = «итого» runner.py status (израсходовано + в работе по журналу, без AWS) + 60 долл.: раннер не запустит ни первую попытку, ни повтор после потери спота, если израсходованное, в работе и новая машина (по MaxPrice x сторож) выйдут за 60 долл. сверх журнала на момент запуска; машины других прогонов, запущенные за это время, тоже входят в «в работе» — потолок от этого только строже (повтор откажет, а не перерасходует)"
+ },
+ "run_command": "CEIL=$(python3 routes/gtu/platform/aws/runner.py status | python3 -c 'import re, sys; print(round(float(re.search(r\"^итого ([0-9.]+) из\", sys.stdin.read(), re.M).group(1)) + 60, 2))') && python3 routes/gtu/platform/aws/runner.py run routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --live --regions eu-north-1 --retries 3 --max-parallel 6 --max-job-min 720 --branch claude/lucid-allen-yvps5d --ceiling \"$CEIL\"  # только по решению владельца",
  "merge": {
   "commands": [
-   "python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r14-m1",
-   "python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r14-m2",
-   "python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r01-m1",
-   "python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r01-m2",
-   "python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r01-m3",
-   "python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r01-m4",
-   "python3 routes/gtu/platform/su2/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --setup routes/gtu/platform/su2/su2_v3_verdict.json --expect r01_j131_c1,r14_j422_c2 --out routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json",
+   "python3 routes/gtu/platform/su2/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --jobs routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --expect r01_j131_c1,r14_j422_c2 --out routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json",
    "python3 routes/gtu/funnel/su2_reline.py --medium routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json --out routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3_medium_<run_id>.json"
   ],
-  "chain": "python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r14-m1 && python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r14-m2 && python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r01-m1 && python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r01-m2 && python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r01-m3 && python3 routes/gtu/platform/aws/runner.py collect --run-id <run_id> --job su2-medstall-r01-m4 && python3 routes/gtu/platform/su2/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --cases routes/gtu/funnel/aws/l3_v3/l3_cases_KV-3_m3900_choke.json --setup routes/gtu/platform/su2/su2_v3_verdict.json --expect r01_j131_c1,r14_j422_c2 --out routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json && python3 routes/gtu/funnel/su2_reline.py --medium routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json --out routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3_medium_<run_id>.json",
-  "note": "команды — по порядку, до первого ненулевого кода (chain — та же цепочка через &&): collect кладёт задачу в runs/<run_id>/<задача> (повтор после прерывания — --attempt N); merge сводит пакеты колеса с разных машин (одна сетка по md5, уровень medium у пакетов и точек, sha256 постановки и заданий; _lost/ пропускается; недосчитанные точки — unfinished) и возвращает 1 при проблемах; su2_reline.py --medium — решение medium_decision по MEDIUM_RULE, при merge с проблемами — merge_invalid и код 1"
+  "chain": "python3 routes/gtu/platform/su2/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --jobs routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --expect r01_j131_c1,r14_j422_c2 --out routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json && python3 routes/gtu/funnel/su2_reline.py --medium routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json --out routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3_medium_<run_id>.json",
+  "note": "команды — по порядку, до первого ненулевого кода (chain — та же цепочка через &&). collect не нужен: run --live кладёт последнюю попытку каждой задачи в runs/<run_id>/<задача>, прерванные — в _lost/a<N>/; collect без --attempt положил бы первую попытку поверх последней. Если папка задачи пропала — collect --run-id <run_id> --job <задача> --attempt N (N — results[<задача>].attempts в runs/<run_id>/summary.json) --out <новая папка>/<задача>, summary.json — туда же, и merge --in <новая папка>. merge --jobs: sha256 постановки и заданий — закреплённые в задании (input.code_sha256; содержимое — из снимка, если файл с тех пор менялся), ожидаемые пакеты и точки — из задания; проблема — пакет или точка не записаны, сетки разные, уровень не medium, ненулевой код точки, точка без записи v3.2 или расхода, _DONE.json задачи не код 0 / не последняя попытка прогона / статус не ok; _lost/ пропускается; недосчитанные точки — unfinished (не проблема); код 1 при проблемах. su2_reline.py --medium — решение medium_decision по MEDIUM_RULE, при merge с проблемами — merge_invalid и код 1"
  },
  "plan_check": {
   "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json --regions eu-north-1 --retries 3 --max-parallel 6 --vcpu-quota-per-region eu-north-1=384 --max-job-min 720 --branch claude/lucid-allen-yvps5d --assume-price 0.7577 --assume-zone-prices eu-north-1a=0.8116,eu-north-1b=0.8887,eu-north-1c=0.7887",
@@ -725,30 +726,42 @@
   ],
   "forecast_usd": 40.81,
   "max_price_usd_h": 1.0665,
+  "new_usd_by_job": {
+   "su2-medstall-r14-m1": 10.32,
+   "su2-medstall-r14-m2": 10.32,
+   "su2-medstall-r01-m1": 5.04,
+   "su2-medstall-r01-m2": 5.04,
+   "su2-medstall-r01-m3": 5.04,
+   "su2-medstall-r01-m4": 5.04
+  },
+  "new_usd_by_wheel": {
+   "r01": 20.16,
+   "r14": 20.64
+  },
   "lines": [
    "[задача] su2-medstall-r14-m1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 552 мин",
    "[регион] su2-medstall-r14-m1 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
-   "[бюджет] su2-medstall-r14-m1 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 0.00 + новая 10.32 (в т. ч. передача 0.20) = 759.66 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[бюджет] su2-medstall-r14-m1 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 0.00 + новая 10.32 (в т. ч. передача 0.20) = 760.56 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
    "[регион] su2-medstall-r14-m1: eu-north-1, спот (волна 1)",
    "[задача] su2-medstall-r14-m2: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 552 мин",
    "[регион] su2-medstall-r14-m2 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
-   "[бюджет] su2-medstall-r14-m2 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 10.32 + новая 10.32 (в т. ч. передача 0.20) = 769.98 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[бюджет] su2-medstall-r14-m2 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 10.32 + новая 10.32 (в т. ч. передача 0.20) = 770.88 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
    "[регион] su2-medstall-r14-m2: eu-north-1, спот (волна 1)",
    "[задача] su2-medstall-r01-m1: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 259 мин",
    "[регион] su2-medstall-r01-m1 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
-   "[бюджет] su2-medstall-r01-m1 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 20.64 + новая 5.04 (в т. ч. передача 0.20) = 775.02 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[бюджет] su2-medstall-r01-m1 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 20.64 + новая 5.04 (в т. ч. передача 0.20) = 775.92 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
    "[регион] su2-medstall-r01-m1: eu-north-1, спот (волна 1)",
    "[задача] su2-medstall-r01-m2: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 259 мин",
    "[регион] su2-medstall-r01-m2 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
-   "[бюджет] su2-medstall-r01-m2 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 25.68 + новая 5.04 (в т. ч. передача 0.20) = 780.07 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[бюджет] su2-medstall-r01-m2 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 25.68 + новая 5.04 (в т. ч. передача 0.20) = 780.96 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
    "[регион] su2-medstall-r01-m2: eu-north-1, спот (волна 1)",
    "[задача] su2-medstall-r01-m3: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 259 мин",
    "[регион] su2-medstall-r01-m3 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
-   "[бюджет] su2-medstall-r01-m3 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 30.72 + новая 5.04 (в т. ч. передача 0.20) = 785.11 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[бюджет] su2-medstall-r01-m3 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 30.72 + новая 5.04 (в т. ч. передача 0.20) = 786.01 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
    "[регион] su2-medstall-r01-m3: eu-north-1, спот (волна 1)",
    "[задача] su2-medstall-r01-m4: образ al2023, контейнер ubuntu:24.04, команд container_setup: 10, 64 vCPU, сторож 259 мин",
    "[регион] su2-medstall-r01-m4 c7a.16xlarge спот: eu-north-1 0.7887 (с запасом 0.8281)",
-   "[бюджет] su2-medstall-r01-m4 на c7a.16xlarge: израсходовано 741.78 + в работе 7.56 + пакет 35.77 + новая 5.04 (в т. ч. передача 0.20) = 790.15 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
+   "[бюджет] su2-medstall-r01-m4 на c7a.16xlarge: израсходовано 741.78 + в работе 8.46 + пакет 35.77 + новая 5.04 (в т. ч. передача 0.20) = 791.05 из 2000.00 долл. (MaxPrice 1.0665/ч) — можно",
    "[регион] su2-medstall-r01-m4: eu-north-1, спот (волна 1)",
    "[план] волна 1: eu-north-1 спот ×6",
    "[план] прогноз пакета 40.81 долл. (цена спота — допущение 0.7577/ч; бюджет и MaxPrice — по максимуму по регионам)"
