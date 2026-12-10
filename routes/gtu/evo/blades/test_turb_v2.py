@@ -1522,7 +1522,7 @@ def test_reeval_archive_FIXTURE(monkeypatch):
 def test_candidates_reeval_6ddd_recorded():
     """файлы кандидатов после переоценки архивов 6ddd текущей моделью (elites --k 16 --tries 48 --reeval, 10.12.2026): архив —
     6ddd (sha256), стали допустимыми 545 (простой профиль) и 1008, 1020 (полный) — прежняя причина M2h3; в кандидаты они не входят
-    (ниже 48 первых по порядку класса). Предложение Codex 8 «в списки войдут 545, 1008, 1020» — не подтверждено"""
+    (ниже 48 первых по порядку класса). Предложение 8 внешнего ревью «в списки войдут 545, 1008, 1020» — не подтверждено"""
     for f, regained in (("turb_v2_elites_merged.json", [545]), ("turb_v2_elites_full_merged.json", [1008, 1020])):
         d = json.load(open(os.path.join(HERE, f), encoding="utf-8"))
         sel = d.get("selection")
@@ -1916,10 +1916,12 @@ def _frd_dat_FIXTURE(tmp_path, mesh, S_node, T_node, s_ip):
 
 
 def test_yield_scan_frd_dat_FIXTURE(T2, tmp_path):
-    """текучесть диска по итогам disk.py (turb_v2_ccx.yield_scan; предложение 7 ревью Codex): наибольшее σ_Мизес/σ0,2(T) по узлам
-    (T — NDTEMP) и, колонкой, по точкам интегрирования (T — по функциям формы). FIXTURE: всё сечение 100 МПа при 20 °C, один узел
-    обода — σr = σθ = 700 МПа при 452 °C (отношение 700 / σ0,2(452) ≈ 1,14 — решает он); точка 14 (центр) элемента 1 — 500 МПа
-    при 20 °C (500 / 689). Расчёта CalculiX нет"""
+    """текучесть диска по итогам disk.py (turb_v2_ccx.yield_scan; предложение 7 внешнего ревью): узловое σ_Мизес/σ0,2(T) (T —
+    NDTEMP) и, колонкой, по точкам интегрирования (T — по функциям формы); решает осреднённый пик (правило YIELD_RULE, как post3d).
+    FIXTURE: всё сечение 100 МПа при 20 °C, один узел обода — σr = σθ = 700 МПа при 452 °C (узловое отношение 700 / σ0,2(452) ≈ 1,14 —
+    колонка); шар у обода (1,5·t/48 ≈ 0,9 мм) меньше элемента сетки 4×2 — берётся ближайший элемент, его среднее узловых значений
+    (700 + 7·100) / 8 = 175 МПа при 452 °C и решает (одиночный узел осреднением гасится). Точка 14 (центр) элемента 1 — 500 МПа при
+    20 °C (500 / 689). Расчёта CalculiX нет"""
     import turb_v2_ccx as TC
     dk = dict(r=np.linspace(0.0, 0.2, 61), h_eff=np.linspace(0.06, 0.03, 61), T=np.full(61, 20.0), p_rim_MPa=50.0)
     case = TC.disk_case(dk, 10000.0, "FIXTURE", (4, 2))
@@ -1931,16 +1933,21 @@ def test_yield_scan_frd_dat_FIXTURE(T2, tmp_path):
     _frd_dat_FIXTURE(tmp_path, mesh, S, Tn, lambda eid, m: (5e8 if (eid, m) == (1, 4) else 1e8, 0.0, 1e8 if (eid, m) != (1, 4) else 5e8,
                                                            0.0, 0.0, 0.0))
     mat = TC.DK.load_material("in713c")
+    ys452 = float(TC.ys_MPa(mat, 452.0))
     y = TC.yield_scan(case, str(tmp_path))
-    assert y["node"] == pytest.approx(700.0 / float(TC.ys_MPa(mat, 452.0)), rel=1e-5) and y["node"] > TC.YIELD_RATIO_MAX
+    assert y["node"] == pytest.approx(700.0 / ys452, rel=1e-5) and y["node"] > TC.YIELD_RATIO_MAX
     assert y["node_at"]["T_C"] == pytest.approx(452.0) and y["node_at"]["r_mm"] == pytest.approx(200.0)
     assert y["node_at"]["vm_MPa"] == pytest.approx(700.0, rel=1e-5) and y["n_nodes"] == len(mesh["nodes"])
+    assert y["ratio"] == pytest.approx(175.0 / ys452, rel=1e-5) and y["ratio_at"]["by"] == "осреднённый пик"
+    assert y["ratio_at"]["r_mm"] == pytest.approx(200.0) and y["ratio_at"]["n_elems"] == 1 and y["ratio_at"]["vm_MPa"] == pytest.approx(175.0)
+    assert y["ratio_at"]["R_mm"] == pytest.approx(TC.YIELD_AVG_H * 30.0 / TC.MESH_REF[1], rel=1e-6)      # t(0,2 м) = 30 мм
+    assert y["peak_avg"] == pytest.approx(y["ratio"]) and [x["k"] for x in y["sens"]] == list(TC.YIELD_AVG_SENS)
     assert y["ip"] == pytest.approx(500.0 / 689.0, rel=1e-5) and y["ip_at"]["T_C"] == pytest.approx(20.0)
-    assert "оценка" in y["basis"]
-    assert y["axis"] is None and y["ratio"] == y["node"] == y["node_smooth"] and y["ratio_at"]["by"] == "узел"   # толще у оси: особой точки нет
+    assert "оценка" in y["basis"] and y["rule"] == TC.YIELD_RULE
+    assert y["axis"] is None                                         # толще у оси: особой точки нет
     (tmp_path / "disk.dat").unlink()                                 # нет .dat — точки интегрирования не считаются, узлы — да
     y2 = TC.yield_scan(case, str(tmp_path))
-    assert y2["ip"] is None and y2["node"] == pytest.approx(y["node"])
+    assert y2["ip"] is None and y2["node"] == pytest.approx(y["node"]) and y2["ratio"] == pytest.approx(y["ratio"])
 
 
 def _frd_field_FIXTURE(path, mesh, vm_of, T_C):
@@ -1957,52 +1964,71 @@ def _frd_field_FIXTURE(path, mesh, vm_of, T_C):
 
 
 def test_yield_scan_axis_notch_FIXTURE(T2, tmp_path):
-    """особая точка у оси (проверка 10.12.2026): у дисков полного профиля 1008 и 1020 толщина растёт от оси, грань у оси — коническая
-    лунка, решающий узел (r = 0…1,1 мм) — у её вершины, и узловое напряжение растёт с сеткой. FIXTURE: профиль 45 → 90 мм к r = 60 мм
-    (dt/dr у оси > 0), поле σ_Мизес = 400 МПа·(ρ/10 мм)^−0,2 от ближней вершины (ρ ≥ четверти шага узлов у оси — как конечный узел
-    сетки), 450 °C. На сетках 80×12 → 160×24 → 320×48 узловое отношение растёт на 10 % и больше за удвоение, осреднённое по шару
-    0,1·t(0) меняется меньше чем на 2 % и решает (ниже 1). Мутация «решает узел» роняет тест. Тот же диск с гладким горячим местом
-    вне оси (1,1) — решает узел вне зоны. Диск толще у оси (простой профиль, 545) — особой точки нет"""
+    """особая точка у оси (вторая поправка 10.12.2026): у дисков полного профиля 1008 и 1020 толщина растёт от оси, грань у оси —
+    коническая лунка; поле там сосредоточено вдоль грани: на грани σ/σ0,2 спадает на миллиметрах от вершины, под гранью — на долях
+    миллиметра (так в CalculiX у 1008, диск 1). FIXTURE: профиль 45 → 90 мм к r = 60 мм, σ/σ0,2 = 0,4 + 1,2·(ρ/1 мм)^−0,35·
+    exp(−s/0,4 мм) (ρ — до ближней вершины, не меньше четверти шага узлов у оси; s — глубина под гранью), 450 °C, сетка 160×48.
+    Узел у вершины и узел на границе зоны 0,1·t(0) (прежнее правило) — выше 1, прежнее правило меняет вердикт с радиусом зоны
+    (zone_sweep), на грани выше 1 дальше зоны; решает осреднённый пик (ниже 1) — наибольшее по узлам среднее по шару, сверено
+    перебором; мутации «решает узел» и «решает узел вне зоны» роняют тест. Тот же диск с широким горячим местом вне оси (1,1·σ0,2
+    по всей толщине у r = 107 мм) — решает оно, осреднение его не гасит. Диск толще у оси (простой профиль, 545) — особой точки нет"""
     import turb_v2_ccx as TC
     r = np.linspace(0.0, 0.17, 61)
     t = np.where(r < 0.06, 0.045 + 0.045 * np.sin(0.5 * np.pi * r / 0.06), 0.09 - 0.06 * (r - 0.06) / 0.11)
     dk = dict(r=r, h_eff=t, T=np.full(61, 450.0), p_rim_MPa=50.0)
     mat = TC.DK.load_material("in713c")
     ys = float(TC.ys_MPa(mat, 450.0))
-    res = []
-    for nr, nz in ((80, 12), (160, 24), (320, 48)):
-        case = TC.disk_case(dk, 10000.0, "FIXTURE", (nr, nz))
-        prof = TC.DK.Profile(case["profile"], case["profile_interp"])
-        mesh = TC.DK.build_mesh(prof, nr, nz)
-        t0 = prof.at(0.0)[0]
-        h4 = 0.25 * t0 / (2 * nz)
-
-        def vm_of(rr, zz, t0=t0, h4=h4):
-            rho = min(math.hypot(rr, zz - 0.5 * t0), math.hypot(rr, zz + 0.5 * t0))
-            return 4e8 * (max(rho, h4) / 0.01) ** -0.2
-        d = str(tmp_path / f"m{nr}")
-        _frd_field_FIXTURE(d, mesh, vm_of, 450.0)
-        res.append(TC.yield_scan(case, d))
-    for y in res:
-        ax = y["axis"]
-        assert ax is not None and ax["slope_dt_dr"] > 0 and ax["t0_mm"] == pytest.approx(45.0) and ax["R_mm"] == pytest.approx(4.5)
-        assert {f["face"] for f in ax["faces"]} == {"+z", "-z"} and y["ratio_at"]["by"] == "шар у оси"
-        assert y["ratio"] == pytest.approx(max(f["avg"] for f in ax["faces"])) and y["ratio"] < TC.YIELD_RATIO_MAX < y["node"]
-        assert y["node_smooth"] < y["ratio"] and y["node_smooth_at"]["by"] == "узел"
-    for a, b in zip(res, res[1:]):
-        assert b["node"] / a["node"] > 1.10                            # узел у вершины не сходится
-        assert abs(b["ratio"] / a["ratio"] - 1) < 0.02                 # осреднённое сходится
-    case = TC.disk_case(dk, 10000.0, "FIXTURE", (160, 24))
+    nr, nz = 160, 48
+    case = TC.disk_case(dk, 10000.0, "FIXTURE", (nr, nz))
     prof = TC.DK.Profile(case["profile"], case["profile_interp"])
-    mesh = TC.DK.build_mesh(prof, 160, 24)
+    mesh = TC.DK.build_mesh(prof, nr, nz)
     t0 = prof.at(0.0)[0]
+    h4 = 0.25 * t0 / (2 * nz)
 
-    def hot_of(rr, zz):                                                # гладкое место вне оси: r = 107 мм, 1,1·σ0,2
-        base = 4e8 * (max(min(math.hypot(rr, zz - 0.5 * t0), math.hypot(rr, zz + 0.5 * t0)), 1e-4) / 0.01) ** -0.2
-        return max(base, 1.1 * ys * 1e6 * math.exp(-((rr - 0.107) / 0.004) ** 2))
+    def face_of(rr, zz):                                               # поле у лунки: вдоль грани — миллиметры, под гранью — доли
+        tt, zc, _ = prof.at(rr)
+        rho = max(min(math.hypot(rr, zz - 0.5 * t0), math.hypot(rr, zz + 0.5 * t0)), h4)
+        return ys * 1e6 * (0.4 + 1.2 * (rho / 1e-3) ** -0.35 * math.exp(-(0.5 * tt - abs(zz - zc)) / 4e-4))
+    _frd_field_FIXTURE(str(tmp_path / "face"), mesh, face_of, 450.0)
+    y = TC.yield_scan(case, str(tmp_path / "face"))
+    ax = y["axis"]
+    assert ax is not None and ax["slope_dt_dr"] > 0 and ax["t0_mm"] == pytest.approx(45.0) and ax["R_mm"] == pytest.approx(4.5)
+    assert {f["face"] for f in ax["faces"]} == {"+z", "-z"}
+    assert y["ratio_at"]["by"] == "осреднённый пик" and y["ratio"] < TC.YIELD_RATIO_MAX < ax["node_outside"] < y["node"]
+    assert y["ratio"] != pytest.approx(ax["node_outside"], rel=0.05) and y["ratio"] != pytest.approx(y["node"], rel=0.05)   # мутации
+    assert all(f["face_over_1_mm"] > TC.AXIS_ZONE_T * 45.0 for f in ax["faces"])      # на грани выше 1 и за границей прежней зоны
+    sw = [z["node_outside"] for z in ax["zone_sweep"]]
+    assert [z["zone_t"] for z in ax["zone_sweep"]] == list(TC.AXIS_ZONE_SWEEP) and sw == sorted(sw, reverse=True)
+    assert sw[TC.AXIS_ZONE_SWEEP.index(TC.AXIS_ZONE_T)] == ax["node_outside"] > 1 > sw[-1]   # прежнее правило: вердикт от радиуса зоны
+    assert y["peak_avg"] <= y["ratio"] and y["sens"][0]["ratio"] >= y["ratio"] >= y["sens"][1]["ratio"]
+    # перебор: среднее по шару R(r) = 1,5·t(r)/48 у каждого узла до 20 мм от вершин — тот же максимум и то же место
+    pos = {n: i for i, n in enumerate(sorted(mesh["nodes"]))}
+    el = [(e, c, k) for e, c, k in mesh["elems"]]
+    cen, vol = TC._elem_rings(mesh, el)
+    vm = {n: face_of(*mesh["nodes"][n][:2]) / 1e6 for n in mesh["nodes"]}
+    vme = np.array([np.mean([vm[c] for c in conn]) for _, conn, _ in el])
+    best = (-1.0, None)
+    for n in sorted(mesh["nodes"]):
+        rr, zz = mesh["nodes"][n][:2]
+        if min(math.hypot(rr, zz - 0.5 * t0), math.hypot(rr, zz + 0.5 * t0)) > 0.02:
+            continue
+        d = np.hypot(cen[:, 0] - rr, cen[:, 1] - zz)
+        sel = d <= TC.YIELD_AVG_H * prof.at(rr)[0] / TC.MESH_REF[1]
+        if not sel.any():
+            sel = d <= d.min() + 1e-12
+        a = float(np.sum(vme[sel] * vol[sel]) / np.sum(vol[sel])) / ys
+        best = max(best, (a, (rr * 1e3, zz * 1e3)))
+    assert y["ratio"] == pytest.approx(best[0], rel=1e-5)                                # disk.frd — 6 значащих цифр
+    assert math.hypot(y["ratio_at"]["r_mm"] - best[1][0], abs(y["ratio_at"]["z_mm"]) - abs(best[1][1])) <= y["ratio_at"]["R_mm"]  # в том же
+    # шаре: соседние узлы с тем же набором элементов дают то же среднее (грани симметричны)
+    assert len(pos) == y["n_nodes"]
+
+    def hot_of(rr, zz):                                                # широкое горячее место вне оси: r = 107 мм, 1,1·σ0,2
+        return max(face_of(rr, zz), 1.1 * ys * 1e6 * math.exp(-((rr - 0.107) / 0.006) ** 2))
     _frd_field_FIXTURE(str(tmp_path / "hot"), mesh, hot_of, 450.0)
     y = TC.yield_scan(case, str(tmp_path / "hot"))
-    assert y["ratio_at"]["by"] == "узел" and y["ratio"] == pytest.approx(1.1, rel=1e-2) and y["ratio_at"]["r_mm"] == pytest.approx(107.0, abs=1.0)
+    assert y["ratio_at"]["by"] == "осреднённый пик" and y["ratio"] == pytest.approx(1.1, rel=0.05) and y["ratio"] > TC.YIELD_RATIO_MAX   # шар ≈ 2 мм: −3 %
+    assert y["ratio_at"]["r_mm"] == pytest.approx(107.0, abs=2.0)
     dk2 = dict(dk, h_eff=0.09 - 0.06 * r / 0.17)                        # толще у оси (как простой профиль 545) — точки нет
     assert TC.axis_notch(TC.DK.Profile(TC.disk_case(dk2, 1e4, "FIXTURE", (80, 12))["profile"], "pchip")) is None
     lin = TC.DK.Profile(dict(r=[0.0, 0.05, 0.1], t=[0.04, 0.06, 0.03]), "linear")
@@ -2011,7 +2037,7 @@ def test_yield_scan_axis_notch_FIXTURE(T2, tmp_path):
 
 
 def test_verdict_disk_yield_FIXTURE(T2, monkeypatch, tmp_path):
-    """вердикт диска с текучестью (предложение 7 ревью Codex, 10.12): σ_Мизес/σ0,2(T) по узлам ≤ YIELD_RATIO_MAX (1,0 — как 3D L3)
+    """вердикт диска с текучестью (предложение 7 внешнего ревью, 10.12): σ_Мизес/σ0,2(T) по узлам ≤ YIELD_RATIO_MAX (1,0 — как 3D L3)
     по всем трём полям огибающей; решает наибольшее (поле hx05 — 1,2: отказ «текучесть», и по типовой кривой тоже); ресурс и
     разрушение в порядке. Предел подменён на 1,3 — проходит (мутация «проверки нет» роняет тест); текучесть не оценена (сбой
     yield_scan) — без вердикта (None). Тепловой расчёт, ccx и разбор .frd подменены (FIXTURE)"""

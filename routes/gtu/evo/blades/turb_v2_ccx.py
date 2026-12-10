@@ -706,28 +706,38 @@ def rim_rule(workers=2, n_per_cat=36, path=None, rows_from=None):
     return out
 
 
-# Текучесть в вердикте диска (предложение 7 ревью Codex, 10.12.2026): σ_Мизес/σ0,2(T) ≤ 1 при 100 % оборотов — предел тот же, что у
-# 3D L3 (fea_mass/post3d.CRIT["yield_ratio_max"] = 1,0). До 10.12 вердикт смотрел только ресурс и разрушение; disk.py считает
+# Текучесть в вердикте диска (предложение 7 внешнего ревью, 10.12.2026): σ_Мизес/σ0,2(T) ≤ 1 при 100 % оборотов — предел тот же, что
+# у 3D L3 (fea_mass/post3d.CRIT["yield_ratio_max"] = 1,0). До 10.12 вердикт смотрел только ресурс и разрушение; disk.py считает
 # yield_ratio_max только по узлам не горячее таблицы σ0,2, а у in713c в materials.json σ0,2 есть лишь при 20 °C — у горячего диска
 # отношение не считалось вовсе.
-# Что решает (поправка 10.12.2026 после проверки): профиль диска — PCHIP по 61 точке, гладкий везде, кроме оси сплошного диска,
-# толщина которого растёт от оси (dt/dr > 0 при r = 0; так у всех дисков полного профиля 1008 и 1020). Там грань образует коническую
-# лунку, её вершина на оси — входящая особая точка: упругое напряжение в узле у вершины не имеет предела и растёт с сеткой (1008:
-# узел у оси на 640×96 выше, чем на 320×48, на 12–18 %, точки 545 вне оси — от −0,01 до +4,4 %; market/meanline_evidence_yield.json,
-# mesh_sensitivity). Поэтому вне зоны особой точки решает наибольшее узловое отношение (профиль гладкий), а в зоне — σ_Мизес,
-# осреднённое по объёму шара радиусом AXIS_ZONE_T·t(0) вокруг вершины (среднее узловых значений элемента, вес — объём кольца
-# 2π∫r dA), к σ0,2 при температуре вершины — как осреднённый пик 3D L3 (fea_mass/post3d: узел там — «условно», решает осреднённый).
-# Радиус зоны не зависит от сетки, чтобы 320×48 и 640×96 сравнивались. Узловое отношение по всему сечению, отношение в точках
-# интегрирования (.dat) и среднее по шару вдвое меньшего радиуса — колонками, не решают.
+# Что решает (вторая поправка 10.12.2026, по прогону CalculiX трёх возвращённых турбин локально): осреднённый пик, как у 3D L3 —
+# σ_Мизес, осреднённое по объёму шара вокруг узла (среднее узловых значений элемента, вес — объём кольца 2π∫r dA; элементы с центром
+# в шаре, пусто — ближайший, как post3d._avg_at), к σ0,2 при температуре узла; решает наибольшее по всем узлам сечения. Радиус шара
+# R(r) = YIELD_AVG_H·t(r)/MESH_REF[1] — полтора размера элемента эталонной сетки 320×48 по толщине t(r) на радиусе узла (post3d:
+# R_AV_H = 1,5 размера элемента лопатки); от сетки счёта он не зависит, поэтому 320×48 и 640×96 осредняют по тому же шару.
+# Почему не узел: у сплошного диска, толщина которого растёт от оси (axis_notch: так у всех дисков полного профиля 1008 и 1020), грань
+# у оси — коническая лунка, её вершина — входящая особая точка: узел там растёт с сеткой, а вдоль грани отношение спадает на
+# миллиметрах (колонка axis.faces[].face_ratio — узлы грани по расстоянию от вершины). Прежнее правило «вне зоны радиуса 0,1·t(0)
+# решает узел» решалось узлом на границе зоны, и его вердикт задавал радиус зоны (оценка), а не расчёт (колонка axis.zone_sweep —
+# тот узел при радиусах зоны 0,05–0,3·t(0)). Почему по всем узлам, а не только у узла наибольшего отношения (как post3d): у вершины лунки осреднённое
+# у самого узла вершины меньше наибольшего рядом и от сетки зависит сильнее; поиск по всем узлам не меньше значения post3d (оно —
+# колонкой) и видит второй пик. Колонки: узел (наибольшее узловое), точки интегрирования (.dat), осреднённый пик у узла наибольшего
+# отношения (post3d), осреднённый пик при R/2 и 2R (чувствительность к радиусу — оценке), узел вне зоны особой точки у оси радиусом
+# AXIS_ZONE_T·t(0) (прежнее правило). Числа — market/meanline_evidence_yield.json (повтор CalculiX локально, блок replay).
 YIELD_RATIO_MAX = 1.0
-AXIS_ZONE_T = 0.10          # радиус зоны особой точки у оси и шара осреднения — доля толщины диска на оси t(0) (оценка)
+YIELD_AVG_H = 1.5           # радиус шара осреднения — в размерах элемента эталонной сетки по толщине, t(r)/MESH_REF[1] (оценка, как post3d)
+YIELD_AVG_SENS = (0.5, 2.0)  # чувствительность к радиусу: осреднённый пик при R/2 и 2R — колонки, не решают
+AXIS_ZONE_T = 0.10          # зона особой точки у оси (доля толщины на оси t(0)) — только колонка «узел вне зоны» (прежнее правило), оценка
+AXIS_ZONE_SWEEP = (0.05, 0.10, 0.15, 0.20, 0.30)  # «узел вне зоны» при радиусах зоны 0,05–0,3·t(0) — колонка (прежнее правило)
+AXIS_FACE_T = 0.30          # узлы грани у вершины лунки до 0,3·t(0) — колонка (отношение по расстоянию от вершины)
 AXIS_SLOPE_MIN = 1e-6       # dt/dr у оси (за вычетом наклона средней линии) больше этого — грань у оси вогнутая, вершина особая
 YIELD_BASIS = ("σ0,2(T) = σ0,2(20 °C)·σв(T)/σв(20 °C) по таблицам materials.json (оценка: при нагреве данных σ0,2 нет; та же формула, "
                "что fea_mass/materials3d.Material.ys); таблица σ0,2 из двух и более точек — по таблице")
-YIELD_RULE = ("решает наибольшее σ_Мизес/σ0,2(T) по узлам сечения вне зоны особой точки у оси; у сплошного диска, толщина которого "
-              "растёт от оси, вершина конической лунки грани на оси — входящая особая точка (узел там от сетки зависит): в шаре радиусом "
-              "AXIS_ZONE_T·t(0) вокруг неё решает σ_Мизес, осреднённое по объёму (как осреднённый пик 3D L3), к σ0,2 при температуре "
-              "вершины; узел по всему сечению, точки интегрирования и шар радиусом вдвое меньше — колонки (оценка)")
+YIELD_RULE = ("решает осреднённый пик: наибольшее по узлам сечения σ̄/σ0,2(T узла), σ̄ — σ_Мизес, осреднённое по объёму шара радиусом "
+              "R = YIELD_AVG_H·t(r)/48 вокруг узла (1,5 размера элемента эталонной сетки 320×48 по толщине t(r); среднее узловых "
+              "значений элемента, вес — объём кольца), как осреднённый пик 3D L3, но по всем узлам; радиус от сетки счёта не "
+              "зависит; колонки — узел, точки интегрирования, осреднённый пик у узла наибольшего отношения, при R/2 и 2R, узел вне "
+              "зоны особой точки у оси (оценка)")
 
 
 def ys_MPa(mat, T_C):
@@ -746,8 +756,8 @@ def axis_notch(prof, zone_t=None):
     """особая точка на оси диска (DK.Profile): диск сплошной (r[0] = 0), и грань у оси поднимается от неё — верхняя z = zc + t/2
     растёт с r или нижняя z = zc − t/2 убывает (у профиля без средней линии — dt/dr > 0 при r = 0). Грань тогда — коническая лунка,
     вершина на оси — входящая точка, материал занимает больше полупространства, упругое напряжение там не ограничено. Наклон —
-    производная PCHIP (как Profile.at) или первого отрезка (linear). Возврат: None (точки нет) или dict(slope_dt_dr, t0_mm, R_mm,
-    apex — [(r, z, грань), …] в м)"""
+    производная PCHIP (как Profile.at) или первого отрезка (linear). Возврат: None (точки нет) или dict(slope_dt_dr, t0_mm, R_mm —
+    радиус зоны AXIS_ZONE_T·t(0), apex — [(r, z, грань), …] в м)"""
     zone_t = AXIS_ZONE_T if zone_t is None else float(zone_t)
     if len(prof.r) < 2 or prof.r[0] > 1e-12:
         return None
@@ -778,24 +788,41 @@ def _elem_rings(mesh, elems):
     return np.stack([(dA * r_q).sum(axis=1) / A, (dA * z_q).sum(axis=1) / A], axis=1), 2.0 * np.pi * (dA * r_q).sum(axis=1)
 
 
-def _ball_avg(cen, vol, val, point, R):
-    """среднее val по элементам с центром не дальше R от point (вес — объём кольца); пусто — ближайший элемент (как post3d._avg_at)"""
-    d = np.hypot(cen[:, 0] - point[0], cen[:, 1] - point[1])
-    sel = d <= R
-    if not sel.any():
-        sel = d <= d.min() + 1e-12
-    return float(np.sum(val[sel] * vol[sel]) / np.sum(vol[sel])), int(sel.sum())
+def _ball_field(cen, vol, val, pts, R, chunk=20000):
+    """осреднённое по объёму val в шарах (центр pts[i], радиус R[i]) по элементам с центром в шаре (вес — объём кольца); пустой шар —
+    ближайший элемент (как post3d._avg_at). Возврат: среднее и число элементов по каждой точке"""
+    from itertools import chain
+    from scipy.spatial import cKDTree
+    tree = cKDTree(cen)
+    vv = val * vol
+    avg, cnt = np.empty(len(pts)), np.empty(len(pts), int)
+    for i0 in range(0, len(pts), chunk):
+        P, Rc = pts[i0:i0 + chunk], R[i0:i0 + chunk]
+        L = tree.query_ball_point(P, Rc)
+        n = np.fromiter((len(x) for x in L), int, len(L))
+        if (n == 0).any():
+            near = tree.query(P[n == 0])[1]
+            for j, e in zip(np.flatnonzero(n == 0), np.atleast_1d(near)):
+                L[j] = [int(e)]
+            n[n == 0] = 1
+        idx = np.fromiter(chain.from_iterable(L), int, int(n.sum()))
+        off = np.concatenate([[0], np.cumsum(n)[:-1]])
+        avg[i0:i0 + len(P)] = np.add.reduceat(vv[idx], off) / np.add.reduceat(vol[idx], off)
+        cnt[i0:i0 + len(P)] = n
+    return avg, cnt
 
 
-def yield_scan(case, res_dir, zone_t=None):
+def yield_scan(case, res_dir, avg_h=None):
     """σ_Мизес/σ0,2(T) диска по итогам disk.py в res_dir (disk.frd, disk.dat; сетка — та же build_mesh, что у run_case); правило —
-    YIELD_RULE. По узлам (STRESS, NDTEMP; узла без температуры — поле входа, как disk.postprocess); зона особой точки у оси —
-    axis_notch: в шаре радиусом R вокруг вершины — осреднённое по объёму (среднее узловых значений элемента, вес — объём кольца), к
-    σ0,2 при температуре вершины; там же колонкой — шар R/2. Колонками — узел по всему сечению (node) и точки интегрирования средней
-    плоскости развёрнутого C3D20 (ip; T — по функциям формы, как disk.postprocess). σ0,2 — ys_MPa (оценка). Возврат: ratio (решает)
-    и ratio_at (r, z — мм, T — °C, σ_Мизес и σ0,2 — МПа, by — «узел» или «шар у оси»); node, node_at; node_smooth, node_smooth_at —
-    узлы вне зоны; axis — None или axis_notch с faces (по вершине: avg, avg_half, vm_avg_MPa, T_C, ys_MPa, n_elems, node_max,
-    node_max_at); ip, ip_at; basis, rule"""
+    YIELD_RULE. По узлам (STRESS, NDTEMP; узла без температуры — поле входа, как disk.postprocess). Решает осреднённый пик: у каждого
+    узла σ_Мизес, осреднённое по шару радиусом R(r) = avg_h·t(r)/MESH_REF[1] (по умолчанию YIELD_AVG_H), к σ0,2 при температуре узла;
+    наибольшее по узлам. Колонками: узел (node), осреднённый пик у узла наибольшего узлового отношения (peak_avg — как post3d),
+    осреднённый пик при R·YIELD_AVG_SENS (sens), узел вне зоны особой точки у оси (axis.node_outside — прежнее правило), точки
+    интегрирования средней плоскости развёрнутого C3D20 (ip; T — по функциям формы, как disk.postprocess). σ0,2 — ys_MPa (оценка).
+    Возврат: ratio (решает) и ratio_at (r, z — мм, T — °C, σ_Мизес осреднённое и σ0,2 — МПа, R_mm, n_elems, by «осреднённый пик»);
+    node, node_at; peak_avg, peak_avg_at; sens — [{k, ratio, at}]; axis — None или axis_notch с node_outside, node_outside_at и
+    faces (вершина: node_max в зоне и осреднённое у вершины); ip, ip_at; avg_h, basis, rule"""
+    avg_h = YIELD_AVG_H if avg_h is None else float(avg_h)
     mat = DK.load_material(case["material"])
     prof = DK.Profile(case["profile"], case.get("profile_interp", "linear"))
     mesh = DK.build_mesh(prof, int(case["mesh"]["nr"]), int(case["mesh"]["nz"]))
@@ -810,42 +837,63 @@ def yield_scan(case, res_dir, zone_t=None):
     T = np.array([TN[n][0] if n in TN else DK.temperature_field(case, mesh["nodes"][n][0]) for n in ids], float)
     ysn = ys_MPa(mat, T)
     q = vm / ysn
+    pos = {n: i for i, n in enumerate(ids)}
+    el = [(eid, conn, col) for eid, conn, col in mesh["elems"] if all(c in pos for c in conn)]
+    if not el:
+        raise RuntimeError("в disk.frd нет напряжений узлов ни одного элемента: осреднённый пик не оценить")
+    cen, vol = _elem_rings(mesh, el)
+    vme = np.array([vm[[pos[c] for c in conn]].mean() for _, conn, _ in el])
+    tz = np.array([prof.at(float(r))[:2] for r in rz[:, 0]])            # t(r), zc(r) на радиусе узла
+    R = avg_h * tz[:, 0] / float(MESH_REF[1])
 
     def at(k, by="узел"):
         return dict(r_mm=float(rz[k, 0] * 1e3), z_mm=float(rz[k, 1] * 1e3), T_C=float(T[k]), vm_MPa=float(vm[k]), ys_MPa=float(ysn[k]),
                     by=by)
 
-    k = int(np.argmax(q))
-    out = dict(node=float(q[k]), node_at=at(k), node_smooth=None, node_smooth_at=None, axis=None, ip=None, ip_at=None,
-               basis=YIELD_BASIS, rule=YIELD_RULE, n_nodes=len(ids))
-    notch = axis_notch(prof, zone_t)
-    zone = np.zeros(len(ids), bool)
-    cand = []                                                        # (отношение, место) — кандидаты решающего значения
+    def avg_at(k, a, n, kr=1.0, by="осреднённый пик"):
+        return dict(r_mm=float(rz[k, 0] * 1e3), z_mm=float(rz[k, 1] * 1e3), T_C=float(T[k]), vm_MPa=float(a[k]), ys_MPa=float(ysn[k]),
+                    R_mm=float(kr * R[k] * 1e3), n_elems=int(n[k]), node_ratio=float(q[k]), by=by)
+
+    avg, n_av = _ball_field(cen, vol, vme, rz, R)
+    qa = avg / ysn
+    k, ka = int(np.argmax(q)), int(np.argmax(qa))
+    out = dict(ratio=float(qa[ka]), ratio_at=avg_at(ka, avg, n_av), node=float(q[k]), node_at=at(k),
+               peak_avg=float(qa[k]), peak_avg_at=avg_at(k, avg, n_av, by="осреднённый у узла наибольшего отношения (post3d)"),
+               sens=[], axis=None, ip=None, ip_at=None, avg_h=avg_h, n_nodes=len(ids), basis=YIELD_BASIS, rule=YIELD_RULE)
+    for kr in YIELD_AVG_SENS:
+        a2, n2 = _ball_field(cen, vol, vme, rz, kr * R)
+        q2 = a2 / ysn
+        k2 = int(np.argmax(q2))
+        out["sens"].append(dict(k=kr, ratio=float(q2[k2]), at=avg_at(k2, a2, n2, kr=kr, by=f"осреднённый пик при {kr:g}R")))
+    notch = axis_notch(prof)
     if notch:
-        R = notch["R_mm"] * 1e-3
-        pos = {n: i for i, n in enumerate(ids)}
-        el = [(eid, conn, col) for eid, conn, col in mesh["elems"] if all(c in pos for c in conn)]
-        cen, vol = _elem_rings(mesh, el)
-        vme = np.array([vm[[pos[c] for c in conn]].mean() for _, conn, _ in el])
+        t0 = notch["t0_mm"] * 1e-3
+        dist = np.array([np.hypot(rz[:, 0] - r0, rz[:, 1] - z0) for r0, z0, _ in notch["apex"]])     # вершины × узлы
+        dmin = dist.min(axis=0)
         faces = []
-        for r0, z0, face in notch["apex"]:
-            d = np.hypot(rz[:, 0] - r0, rz[:, 1] - z0)
-            zf = d <= R
-            zone |= zf
-            ka = int(np.argmin(d))                                   # узел вершины: его температура — для σ0,2
-            avg, n_av = _ball_avg(cen, vol, vme, (r0, z0), R)
-            avg2, _ = _ball_avg(cen, vol, vme, (r0, z0), 0.5 * R)
-            kz = int(np.flatnonzero(zf)[np.argmax(q[zf])]) if zf.any() else ka
-            f = dict(face=face, apex_mm=[r0 * 1e3, z0 * 1e3], avg=avg / float(ysn[ka]), avg_half=avg2 / float(ysn[ka]), vm_avg_MPa=avg,
-                     T_C=float(T[ka]), ys_MPa=float(ysn[ka]), n_elems=n_av, node_max=float(q[kz]), node_max_at=at(kz))
-            faces.append(f)
-            cand.append((f["avg"], dict(r_mm=r0 * 1e3, z_mm=z0 * 1e3, T_C=f["T_C"], vm_MPa=avg, ys_MPa=f["ys_MPa"], by="шар у оси")))
-        out["axis"] = dict({kk: v for kk, v in notch.items() if kk != "apex"}, faces=faces)
-    if (~zone).any():
-        ks = int(np.flatnonzero(~zone)[np.argmax(q[~zone])])
-        out.update(node_smooth=float(q[ks]), node_smooth_at=at(ks))
-        cand.append((out["node_smooth"], out["node_smooth_at"]))
-    out["ratio"], out["ratio_at"] = max(cand, key=lambda c: c[0])
+        for j, (r0, z0, face) in enumerate(notch["apex"]):
+            d = dist[j]
+            zf = d <= AXIS_ZONE_T * t0
+            kv = int(np.argmin(d))                                   # узел вершины
+            kz = int(np.flatnonzero(zf)[np.argmax(q[zf])]) if zf.any() else kv
+            sg = 1.0 if face == "+z" else -1.0
+            on = (np.abs(rz[:, 1] - (tz[:, 1] + 0.5 * sg * tz[:, 0])) < 1e-7) & (d <= AXIS_FACE_T * t0)   # узлы грани у вершины
+            fi = np.flatnonzero(on)[np.argsort(d[on])]
+            step = max(1, int(math.ceil(len(fi) / 24)))
+            faces.append(dict(face=face, apex_mm=[r0 * 1e3, z0 * 1e3], node_max=float(q[kz]), node_max_at=at(kz), avg_apex=float(qa[kv]),
+                              avg_apex_at=avg_at(kv, avg, n_av, by="осреднённый у вершины"),
+                              face_ratio=[[float(d[i] * 1e3), float(q[i])] for i in fi[::step]],
+                              face_over_1_mm=float(d[fi][q[fi] > YIELD_RATIO_MAX].max() * 1e3) if (q[fi] > YIELD_RATIO_MAX).any() else None))
+        ax = dict({kk: v for kk, v in notch.items() if kk != "apex"}, faces=faces, node_outside=None, node_outside_at=None, zone_sweep=[])
+        for zt in AXIS_ZONE_SWEEP:
+            out_z = dmin > zt * t0
+            ks = int(np.flatnonzero(out_z)[np.argmax(q[out_z])]) if out_z.any() else None
+            row = dict(zone_t=zt, R_mm=zt * t0 * 1e3, node_outside=None if ks is None else float(q[ks]),
+                       at=None if ks is None else at(ks, by="узел вне зоны (прежнее правило, не решает)"))
+            ax["zone_sweep"].append(row)
+            if zt == AXIS_ZONE_T:
+                ax.update(node_outside=row["node_outside"], node_outside_at=row["at"])
+        out["axis"] = ax
     dat = os.path.join(res_dir, "disk.dat")
     ips = DK.parse_dat_stress(dat) if os.path.exists(dat) else {}
     if ips:
@@ -870,9 +918,10 @@ def verdict_disk(tag, dk, st, P, mesh=MESH_REF, th_mesh=TH_MESH, keep=False):
     """вердикт CalculiX диска (решения владельца 04.12 (1)–(4)): поле — disc_thermal с продувкой, огибающая d9 (центральная, «обод
     горячее», h × 0,5); прочность — disk.py (CAX8, CENTRIF, поле T на узлах, обод — давлением лопаток); ресурс — наименьший местный
     по огибающей, по кривой ресурса (минимальная ×2: срок / turb_v2.life_factor()); проходит при ресурсе ≥ 25 000 ч, запасе по
-    разрушению ≥ turb_v2.BURST_MIN и σ_Мизес/σ0,2(T) ≤ YIELD_RATIO_MAX (yield_scan, правило YIELD_RULE: узлы вне зоны особой точки у
-    оси, в зоне — осреднённое по шару; с 10.12) по всем трём полям; узел выше предела при решающем в норме — пометка yield_note
-    («условно», как post3d), не отказ; ворота теплового расчёта или равновесия не пройдены, текучесть не оценена — без вердикта (None)"""
+    разрушению ≥ turb_v2.BURST_MIN и σ_Мизес/σ0,2(T) ≤ YIELD_RATIO_MAX (yield_scan, правило YIELD_RULE: осреднённый пик по всем
+    узлам, шар 1,5 размера элемента эталонной сетки по толщине; с 10.12) по всем трём полям; узел выше предела при решающем в норме —
+    пометка yield_note («условно», как post3d), не отказ; ворота теплового расчёта или равновесия не пройдены, текучесть не оценена —
+    без вердикта (None)"""
     DT = _dt()
     rpm = float(P["n"])
     case = disk_case(dk, rpm, tag, mesh)
@@ -903,6 +952,7 @@ def verdict_disk(tag, dk, st, P, mesh=MESH_REF, th_mesh=TH_MESH, keep=False):
                                       life_ip_h=creep.get("local_ip_min_h"), life_section_h=creep.get("section_mean_h"),
                                       life_at=creep.get("local_at"), yield_ratio=ys["ratio"], yield_at=ys["ratio_at"],
                                       yield_ratio_node=ys.get("node"), yield_node_at=ys.get("node_at"), yield_axis=ys.get("axis"),
+                                      yield_ratio_peak_avg=ys.get("peak_avg"), yield_sens=ys.get("sens"),
                                       yield_ratio_ip=ys.get("ip"), yield_ip_at=ys.get("ip_at"), gate_thermal=bool(th["quality"]["passed"]),
                                       gate_mech=bool(res["quality"]["passed"]), gate=gate, flags=th.get("flags", [])[:4],
                                       seconds=round(time.time() - t0, 1))
@@ -920,14 +970,19 @@ def verdict_disk(tag, dk, st, P, mesh=MESH_REF, th_mesh=TH_MESH, keep=False):
     yr = max(m["yield_ratio"] for m in ms)
     yr_node = max((m["yield_ratio_node"] for m in ms if m.get("yield_ratio_node") is not None), default=None)
     yr_ip = max((m["yield_ratio_ip"] for m in ms if m.get("yield_ratio_ip") is not None), default=None)
+    sens = {}                                   # осреднённый пик при R/2 и 2R — наибольший по полям (чувствительность к радиусу, колонка)
+    for m in ms:
+        for x in m.get("yield_sens") or []:
+            sens[x["k"]] = max(sens.get(x["k"], x["ratio"]), x["ratio"])
     y_ok = yr <= YIELD_RATIO_MAX
-    y_note = (f"σ/σ0,2 в узле {yr_node:.3f} > {YIELD_RATIO_MAX:g} при решающем {yr:.3f}: местная пластичность у особой точки (условно, "
+    y_note = (f"σ/σ0,2 в узле {yr_node:.3f} > {YIELD_RATIO_MAX:g} при решающем {yr:.3f}: местная пластичность у концентратора (условно, "
               "не решает)" if y_ok and yr_node is not None and yr_node > YIELD_RATIO_MAX else None)
     # passed — по кривой ресурса (минимальная ×2 — решение владельца 04.12 (2)); passed_typical — тот же критерий по типовой кривой
     # (прежняя, колонкой: не решает, для «у скольких стало хуже»); текучесть (с 10.12) — в обоих
     y_by = max(ENV_TAGS, key=lambda t: out["members"][t]["yield_ratio"])
     out.update(life_curve_h=lc, life_h=lc * LF, life_governed_by=min(ENV_TAGS, key=lambda t: out["members"][t]["life_curve_h"]),
                burst=bu, T_rim_max_C=max(m["T_rim_C"] for m in ms), yield_ratio=yr, yield_ratio_node=yr_node, yield_ratio_ip=yr_ip,
+               yield_sens=[dict(k=k, ratio=v) for k, v in sorted(sens.items())] or None,
                yield_governed_by=y_by, yield_at=out["members"][y_by]["yield_at"], yield_ratio_max=YIELD_RATIO_MAX, yield_rule=YIELD_RULE,
                yield_note=y_note,
                passed=bool(lc >= T2.LIFE_H and bu >= T2.BURST_MIN and y_ok),
@@ -953,6 +1008,8 @@ def _verdict_record(tag, profile, r, disks, mesh, th_mesh):
                 ccx_yield_ratio_max=max((d.get("yield_ratio") for d in disks if d.get("yield_ratio") is not None), default=None),
                 ccx_yield_ratio_node_max=max((d.get("yield_ratio_node") for d in disks if d.get("yield_ratio_node") is not None),
                                              default=None),
+                ccx_yield_sens_max={str(k): max(x["ratio"] for d in disks for x in (d.get("yield_sens") or []) if x["k"] == k)
+                                    for k in sorted({x["k"] for d in disks for x in (d.get("yield_sens") or [])})} or None,
                 why="; ".join(why) or None)
 
 
