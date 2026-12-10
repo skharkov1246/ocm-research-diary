@@ -4322,7 +4322,7 @@
  },
  "note": "предсказание - оценка тонкого диска; пик ступицы при s < 1 - в той же области, что при s = 1 (исключение 2·r_отв(s = 1)); r_пика при s < 1 может сместиться - check берёт свой r_пика, а смещение больше R_av - «не решено»; aggregate_expected - вердикт физики по сценарию без шума; noise.aggregate - доли сводного вердикта с шумом; calibration_expected - k_hub_check по множителю base в сценарии; soften_expected - условие смягчения c -> a",
  "cases": "routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json",
- "cases_sha256": "c3a90c3369b41f93cca317c80e459c68f510708263036af2d21305d9d5c802d0",
+ "cases_sha256": "89d70557a5d9e60361dceb139dd70c4d27daf9cd6f1634fe9e3d5b9e4b90c096",
  "calib": "routes/gtu/funnel/l1_calib_3d.json",
  "calib_sha256": "46dc5d0287ad5a067794fe9b19cf7e3ab36aec05c6fae51438d5bb60db5d6d9c",
  "date": "2026-12-10"

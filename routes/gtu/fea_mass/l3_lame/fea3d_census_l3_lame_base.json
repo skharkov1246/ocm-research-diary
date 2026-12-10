@@ -2,8 +2,8 @@
  "title": "массовая 3D-прочность: перепись сеток серии l3_lame (производная, без объёмной сетки)",
  "date": "2026-12-10",
  "cases": "fea3d_cases_l3_lame.json",
- "cases_sha256": "c3a90c3369b41f93cca317c80e459c68f510708263036af2d21305d9d5c802d0",
- "code_sha": "2e1e61cc96d15572",
+ "cases_sha256": "89d70557a5d9e60361dceb139dd70c4d27daf9cd6f1634fe9e3d5b9e4b90c096",
+ "code_sha": "91c0ea5702cd84f1",
  "mesh_code_sha": "137e0350bf513012",
  "mesh_code_basis": "строки s = 1 - переписи v3.3 и v3.4 (код сетки 939e599a918c3cd4, переаттестованы 137e0350bf513012 по routes/gtu/fea_mass/l3_lame/fea3d_identity_l3_lame.json: входы сетки колёс при s = 1 те же); s < 1 - текущий код 137e0350bf513012, узлы - оценка по 2D",
  "level": "base",
@@ -218,7 +218,7 @@
  "derived": {
   "note": "перепись производная (объёмная сетка локально не строилась): s = 1 - строки переписи источника, s < 1 - узлы оценкой по поверхностной сетке (routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json); сетки s < 1 не проверены до счёта на AWS; узлы сетки fine (nodes_fine, сетка сходимости) - замер итога 3D источника при s = 1 (на 4,5-5,7 % больше, чем узлы base × fine_k замера), при s < 1 - тем же отношением 2D",
   "feasibility": "routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json",
-  "feasibility_sha256": "91a1d99fbc2d9e17f2222bddae2817a779d0ecfa580a36cbf1f05a95e8882358",
+  "feasibility_sha256": "4443335144994adc8d2decb85bfee39187cf80b5629980d3a574f757f3a44226",
   "nodes_exp_2d": 1.5,
   "sources": [
    {

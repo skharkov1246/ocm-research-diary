@@ -2,13 +2,13 @@
  "title": "серия l3_lame: строится ли сетка у малого отверстия (геометрия и поверхностная сетка 2D, без объёмной)",
  "date": "2026-12-10",
  "cases": "routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json",
- "cases_sha256": "c3a90c3369b41f93cca317c80e459c68f510708263036af2d21305d9d5c802d0",
- "code_sha": "2e1e61cc96d15572",
+ "cases_sha256": "89d70557a5d9e60361dceb139dd70c4d27daf9cd6f1634fe9e3d5b9e4b90c096",
+ "code_sha": "91c0ea5702cd84f1",
  "mesh_code_sha": "137e0350bf513012",
  "rule": "годно: геометрия и поверхностная сетка без ошибки, у граней отверстия треугольники есть, их minSICN >= 0.3 (оценка); s = 0,25 - ещё и на сетке fine (сетка сходимости). Объёмная сетка локально не строилась (минуты на колесо): что она строится при s < 1 - не проверено до счёта на AWS. У граней нового отверстия (r < r_отв(1)) размер - min(h_лопатки уровня, core_bore_arc_k·r·шаг): где дуга меньше h_лопатки fine (r < h_fine/(core_bore_arc_k·шаг)), он от уровня не зависит, поэтому строки fine повторяют base на гранях отверстия и проверяют сетку fine только на остальной поверхности",
  "all_meshable": true,
- "wall_s": 141.6,
- "workers": 4,
+ "wall_s": 129.9,
+ "workers": 3,
  "rows": [
   {
    "key": "r04_j3_s100",
@@ -16,7 +16,7 @@
    "wheel": "l3_v33:r04_j3/comp2",
    "scale": 1.0,
    "level": "base",
-   "t_s": 46.2,
+   "t_s": 21.8,
    "kind": "wheel",
    "Z": 14,
    "pitch_rad": 0.4487989505128276,
@@ -42,8 +42,8 @@
     "edge_bore_min_m": 0.0015902929610793037,
     "edge_bore_max_m": 0.014376580228999607
    },
-   "t_geometry_s": 9.1,
-   "t_surface_s": 34.6,
+   "t_geometry_s": 5.4,
+   "t_surface_s": 15.6,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.0
@@ -54,7 +54,7 @@
    "wheel": "l3_v33:r21_j428/comp2",
    "scale": 1.0,
    "level": "base",
-   "t_s": 50.7,
+   "t_s": 21.4,
    "kind": "wheel",
    "Z": 9,
    "pitch_rad": 0.6981317007977318,
@@ -80,8 +80,8 @@
     "edge_bore_min_m": 0.0028236866840076922,
     "edge_bore_max_m": 0.019624987405059916
    },
-   "t_geometry_s": 11.4,
-   "t_surface_s": 37.6,
+   "t_geometry_s": 4.7,
+   "t_surface_s": 15.9,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.0
@@ -92,7 +92,7 @@
    "wheel": "l3_v34_choke:r45_j93/comp2",
    "scale": 1.0,
    "level": "base",
-   "t_s": 52.9,
+   "t_s": 23.4,
    "kind": "wheel",
    "Z": 11,
    "pitch_rad": 0.5711986642890533,
@@ -118,8 +118,8 @@
     "edge_bore_min_m": 0.002252074043560555,
     "edge_bore_max_m": 0.015248933541589472
    },
-   "t_geometry_s": 10.7,
-   "t_surface_s": 39.8,
+   "t_geometry_s": 4.4,
+   "t_surface_s": 17.9,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.0
@@ -130,7 +130,7 @@
    "wheel": "l3_v34_choke:r26_j53/comp2",
    "scale": 1.0,
    "level": "base",
-   "t_s": 50.7,
+   "t_s": 20.3,
    "kind": "wheel",
    "Z": 12,
    "pitch_rad": 0.5235987755982988,
@@ -156,8 +156,8 @@
     "edge_bore_min_m": 0.0021873479181647036,
     "edge_bore_max_m": 0.014845170935592232
    },
-   "t_geometry_s": 7.4,
-   "t_surface_s": 40.9,
+   "t_geometry_s": 5.2,
+   "t_surface_s": 15.1,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.0
@@ -168,7 +168,7 @@
    "wheel": "l3_v33:r04_j3/comp2",
    "scale": 0.5,
    "level": "base",
-   "t_s": 32.3,
+   "t_s": 21.5,
    "kind": "wheel",
    "Z": 14,
    "pitch_rad": 0.4487989505128276,
@@ -194,8 +194,8 @@
     "edge_bore_min_m": 0.001900885065330806,
     "edge_bore_max_m": 0.0026782317087841396
    },
-   "t_geometry_s": 9.7,
-   "t_surface_s": 22.6,
+   "t_geometry_s": 4.3,
+   "t_surface_s": 17.2,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.0685
@@ -206,7 +206,7 @@
    "wheel": "l3_v33:r21_j428/comp2",
    "scale": 0.5,
    "level": "base",
-   "t_s": 34.0,
+   "t_s": 21.2,
    "kind": "wheel",
    "Z": 9,
    "pitch_rad": 0.6981317007977318,
@@ -232,8 +232,8 @@
     "edge_bore_min_m": 0.002256080362183511,
     "edge_bore_max_m": 0.004511865799695487
    },
-   "t_geometry_s": 8.8,
-   "t_surface_s": 25.1,
+   "t_geometry_s": 3.8,
+   "t_surface_s": 17.4,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.0483
@@ -244,7 +244,7 @@
    "wheel": "l3_v34_choke:r45_j93/comp2",
    "scale": 0.5,
    "level": "base",
-   "t_s": 33.9,
+   "t_s": 19.0,
    "kind": "wheel",
    "Z": 11,
    "pitch_rad": 0.5711986642890533,
@@ -270,8 +270,8 @@
     "edge_bore_min_m": 0.0025056729365609707,
     "edge_bore_max_m": 0.003531602279899315
    },
-   "t_geometry_s": 8.7,
-   "t_surface_s": 25.2,
+   "t_geometry_s": 3.4,
+   "t_surface_s": 15.5,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.049
@@ -282,7 +282,7 @@
    "wheel": "l3_v34_choke:r26_j53/comp2",
    "scale": 0.5,
    "level": "base",
-   "t_s": 33.1,
+   "t_s": 19.7,
    "kind": "wheel",
    "Z": 12,
    "pitch_rad": 0.5235987755982988,
@@ -308,8 +308,8 @@
     "edge_bore_min_m": 0.0022584031484048184,
     "edge_bore_max_m": 0.003177743869521736
    },
-   "t_geometry_s": 8.6,
-   "t_surface_s": 24.5,
+   "t_geometry_s": 4.5,
+   "t_surface_s": 15.2,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.0496
@@ -320,7 +320,7 @@
    "wheel": "l3_v33:r04_j3/comp2",
    "scale": 0.25,
    "level": "base",
-   "t_s": 30.7,
+   "t_s": 20.4,
    "kind": "wheel",
    "Z": 14,
    "pitch_rad": 0.4487989505128276,
@@ -346,8 +346,8 @@
     "edge_bore_min_m": 0.0006721595913214518,
     "edge_bore_max_m": 0.0013440439924969991
    },
-   "t_geometry_s": 6.4,
-   "t_surface_s": 24.3,
+   "t_geometry_s": 4.7,
+   "t_surface_s": 15.8,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.1736
@@ -358,7 +358,7 @@
    "wheel": "l3_v33:r21_j428/comp2",
    "scale": 0.25,
    "level": "base",
-   "t_s": 30.4,
+   "t_s": 23.5,
    "kind": "wheel",
    "Z": 9,
    "pitch_rad": 0.6981317007977318,
@@ -384,8 +384,8 @@
     "edge_bore_min_m": 0.0011278474011455159,
     "edge_bore_max_m": 0.002256183767553705
    },
-   "t_geometry_s": 5.9,
-   "t_surface_s": 24.5,
+   "t_geometry_s": 3.9,
+   "t_surface_s": 19.6,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.1118
@@ -396,7 +396,7 @@
    "wheel": "l3_v34_choke:r45_j93/comp2",
    "scale": 0.25,
    "level": "base",
-   "t_s": 28.5,
+   "t_s": 22.1,
    "kind": "wheel",
    "Z": 11,
    "pitch_rad": 0.5711986642890533,
@@ -422,8 +422,8 @@
     "edge_bore_min_m": 0.0008860613137324535,
     "edge_bore_max_m": 0.0017716138331354341
    },
-   "t_geometry_s": 6.8,
-   "t_surface_s": 21.7,
+   "t_geometry_s": 4.6,
+   "t_surface_s": 17.4,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.1253
@@ -434,7 +434,7 @@
    "wheel": "l3_v34_choke:r26_j53/comp2",
    "scale": 0.25,
    "level": "base",
-   "t_s": 28.9,
+   "t_s": 22.2,
    "kind": "wheel",
    "Z": 12,
    "pitch_rad": 0.5235987755982988,
@@ -460,8 +460,8 @@
     "edge_bore_min_m": 0.000798529690694377,
     "edge_bore_max_m": 0.001596845021697838
    },
-   "t_geometry_s": 7.4,
-   "t_surface_s": 21.5,
+   "t_geometry_s": 4.7,
+   "t_surface_s": 17.5,
    "ok": true,
    "meshable": true,
    "nodes_2d_ratio": 1.1286
@@ -472,7 +472,7 @@
    "wheel": "l3_v33:r04_j3/comp2",
    "scale": 0.25,
    "level": "fine",
-   "t_s": 27.2,
+   "t_s": 22.6,
    "kind": "wheel",
    "Z": 14,
    "pitch_rad": 0.4487989505128276,
@@ -499,7 +499,7 @@
     "edge_bore_max_m": 0.0013440439924969991
    },
    "t_geometry_s": 4.4,
-   "t_surface_s": 22.7,
+   "t_surface_s": 18.2,
    "ok": true,
    "meshable": true
   },
@@ -509,7 +509,7 @@
    "wheel": "l3_v33:r21_j428/comp2",
    "scale": 0.25,
    "level": "fine",
-   "t_s": 28.3,
+   "t_s": 27.1,
    "kind": "wheel",
    "Z": 9,
    "pitch_rad": 0.6981317007977318,
@@ -535,8 +535,8 @@
     "edge_bore_min_m": 0.0011278474011455159,
     "edge_bore_max_m": 0.002256183767553705
    },
-   "t_geometry_s": 4.8,
-   "t_surface_s": 23.5,
+   "t_geometry_s": 5.4,
+   "t_surface_s": 21.8,
    "ok": true,
    "meshable": true
   },
@@ -546,7 +546,7 @@
    "wheel": "l3_v34_choke:r45_j93/comp2",
    "scale": 0.25,
    "level": "fine",
-   "t_s": 25.7,
+   "t_s": 22.9,
    "kind": "wheel",
    "Z": 11,
    "pitch_rad": 0.5711986642890533,
@@ -572,8 +572,8 @@
     "edge_bore_min_m": 0.0008860613137324535,
     "edge_bore_max_m": 0.0017716138331354341
    },
-   "t_geometry_s": 4.6,
-   "t_surface_s": 21.1,
+   "t_geometry_s": 4.7,
+   "t_surface_s": 18.1,
    "ok": true,
    "meshable": true
   },
@@ -583,7 +583,7 @@
    "wheel": "l3_v34_choke:r26_j53/comp2",
    "scale": 0.25,
    "level": "fine",
-   "t_s": 26.6,
+   "t_s": 23.0,
    "kind": "wheel",
    "Z": 12,
    "pitch_rad": 0.5235987755982988,
@@ -609,8 +609,8 @@
     "edge_bore_min_m": 0.000798529690694377,
     "edge_bore_max_m": 0.001596845021697838
    },
-   "t_geometry_s": 5.0,
-   "t_surface_s": 21.6,
+   "t_geometry_s": 4.7,
+   "t_surface_s": 18.3,
    "ok": true,
    "meshable": true
   }
