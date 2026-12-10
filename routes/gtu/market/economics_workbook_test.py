@@ -10,7 +10,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 from economics import HEAT_ID, HEAT_001_ID, HEAT_008_ID, report
-from economics_workbook import KEYS, OUTPUT, build
+from economics_workbook import KEYS, L1V35_WORDS, OUTPUT, build, l1v35_reasons
 
 
 class SiteWorkbookTest(unittest.TestCase):
@@ -50,6 +50,15 @@ class SiteWorkbookTest(unittest.TestCase):
         models = fixed["local_section_match"]
         self.assertIn(fixed["id"], steam[f"A{end+2}"].value)
         self.assertIn("условный", steam[f"A{end+2}"].value)
+        # The note names every L1 v3.5 rule that fails in gg_l1v35_check.json, in words; an unknown rule stops the build.
+        check = json.loads(Path(__file__).with_name("gg_l1v35_check.json").read_text())
+        for code in {c.split(":", 1)[1] for c in check["l1v35_fails"]}:
+            self.assertIn(L1V35_WORDS[code], steam[f"A{end+3}"].value)
+        self.assertIn("диск турбины ГГ", steam[f"A{end+3}"].value)
+        with self.assertRaises(ValueError):
+            l1v35_reasons(check["l1v35_fails"] + ["calibrated:new_rule"])
+        with self.assertRaises(ValueError):
+            l1v35_reasons([])
         for i, model in enumerate(("raw_fixed_power", "calibrated_design"), end+5):
             self.assertAlmostEqual(steam[f"I{i}"].value, models[model]["station_fuel_saving_8_USD_y"], delta=1)
             self.assertAlmostEqual(steam[f"E{i}"].value, models[model]["steam_capacity_t_h"], places=5)

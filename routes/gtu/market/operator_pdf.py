@@ -6,6 +6,7 @@ python routes/gtu/market/operator_pdf.py --ref <SHA>   # links pinned to one com
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 from reportlab.lib.colors import HexColor
@@ -38,6 +39,19 @@ def format_saving(value):
     return ("+" if value >= 0 else "−") + num(abs(value)/1000)
 
 
+def glued(s, size, width):
+    """Lines broken only at ordinary spaces: a no-break space keeps a number with its unit (simpleSplit breaks at both)."""
+    lines, line = [], ""
+    for word in s.split(" "):
+        trial = f"{line} {word}" if line else word
+        if line and pdfmetrics.stringWidth(trial, "Sans", size) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = trial
+    return lines + [line] if line else lines
+
+
 class Brief:
     def __init__(self):
         self.c = canvas.Canvas(str(HERE / "KV-3-operator.pdf"), pagesize=(W, H), invariant=1)
@@ -58,8 +72,8 @@ class Brief:
         self.c.setFont(font,size)
         self.c.drawString(x,H-y,s)
 
-    def para(self, x, y, s, width, size=12, lead=18, color=INK):
-        for line in simpleSplit(s, "Sans", size, width):
+    def para(self, x, y, s, width, size=12, lead=18, color=INK, glue=False):
+        for line in (glued(s, size, width) if glue else simpleSplit(s, "Sans", size, width)):
             self.text(x,y,line,size,color=color)
             y += lead
         return y
@@ -196,42 +210,64 @@ def draw(ref=REF):
         ("Условия допуска","Требуемые располагаемая мощность, параметры пара, доступность, предельное окно простоя, нормы выбросов и шума.","Протокол приёмки с согласованными порогами, источниками сигналов и условиями остановки пилота."),
     ]
     for j,(head,left,right) in enumerate(items):
-        y=186+80*j
+        y=180+70*j
         doc.text(44,y,head,12,"Bold")
         doc.para(44,y+19,left,359,10.5,15)
         doc.para(437,y+19,right,350,10.5,15)
-        doc.line(43,y+67,798,y+67)
+        doc.line(43,y+57,798,y+57)
     check = json.loads((HERE/"gg_l1v35_check.json").read_text())
     if check["id"] != fixed["id"] or not check["status"].startswith("условный"):
         raise ValueError("gg_l1v35_check.json does not describe the conditional candidate")
-    cal = check["forms"]["calibrated"]
-    pt1 = cal["pt_blades"][0]
-    fails = sorted(code.split(":", 1)[1] for code in check["l1v35_fails"] if code.startswith("calibrated:"))
-    if fails != ["creep_pt"]:
-        raise ValueError(f"The operator text names only creep_pt; calibrated L1 v3.5 failures are {fails}")
-    wheel, = cal["wheels"]
-    if not all(x["ok"] for x in wheel["rules"]):
-        raise ValueError("The operator text says the compressor wheel passes its rules")
-    comb = check["combustor"]
-    low = check["exhaust_head"]["fixed_geometry"]["calibrated"]["power_held"]
-    doc.rect(42,424,758,106,"#E6EFEB")
-    doc.text(55,443,f"Вариант {fixed['id']} условный: не проходит L1 v3.5 на зафиксированной геометрии",12,"Bold",INK)
-    doc.para(55,462,f"Лопатка PT1: напряжение у корня на {num((pt1['creep_ratio']-1)*100)} % выше допустимого, "
-             f"средний ресурс {num(pt1['life_mean_h'],0)} ч при цели 25 000 ч; колесо компрессора (ступень {wheel['stage']}, "
-             f"{wheel['material']}) правила L1 v3.5 проходит. Отдельно от L1 v3.5 — цели камеры: "
-             f"NOₓ {num(comb['NOx_ppmvd_15O2'])} ppmvd при 15% O₂ и цели {num(comb['NOx_target_ppmvd'],0)} ppmvd, смесителям нужно "
-             f"{num(comb['dp_required_kPa'])} кПа при доступных {num(comb['dp_available_kPa'])} кПа. "
-             f"КПД {num(fixed['local_section_match']['calibrated_design']['eff_el_pct'],2)} % "
-             f"опирается на потери турбин модели L1 и на полное восстановление скоростного напора за PT2 "
-             f"(q/p0 {num(cal['pt2_exit']['q_over_p0'],3)}); без него по тому же правилу на этой геометрии "
-             f"{num(low['eff_el_pct'],2)} % при {num(low['P_el_MW'],2)} МВт. Всё — оценка. "
-             "До пилота нужны предел площадки, доработка камеры и измерения.",
-             718,10.5,15)
+    doc.rect(42,386,758,146,"#E6EFEB")
+    doc.text(55,405,f"Вариант {fixed['id']} условный: не проходит L1 v3.5 на зафиксированной геометрии",12,"Bold",INK)
+    doc.para(55,424,l1v35_text(check, fixed),718,10.5,14.5,glue=True)
     doc.link(44,546,"Исходные данные для проверки режима",BRANCH+"validation/plant_data_request.toml")
     doc.link(385,546,"Проверка доработанного варианта",BRANCH+"market/gg_fixed_geometry.md")
     doc.link(612,546,"Проверка по правилам L1 v3.5",BRANCH+"market/gg_l1v35_check.json")
     doc.end()
     doc.c.save()
+
+
+def l1v35_text(check, fixed):
+    """Page 4 text from gg_l1v35_check.json: every rule in l1v35_fails (any fixed form) is named with the calibrated numbers;
+    a failing rule without wording here stops the build."""
+    cal = check["forms"]["calibrated"]
+    pt1 = cal["pt_blades"][0]
+    if pt1["creep_ratio"] != max(q["creep_ratio"] for q in cal["pt_blades"]):
+        raise ValueError("The operator text names PT1 as the PT stage that fails creep")
+    disc = cal["discs"]["gg"]
+    says = dict(
+        creep_pt=f"лопатка PT1 — напряжение у корня на {num((pt1['creep_ratio']-1)*100)} % выше допустимого, средний ресурс "
+                 f"{num(pt1['life_mean_h'],0)} ч при цели 25 000 ч",
+        disc_t=f"диск турбины ГГ — отношение толщин ступицы и обода {num(disc['ratio'],2)} при пределе {num(disc['ratio_max'])}")
+    fails = sorted({code.split(":", 1)[1] for code in check["l1v35_fails"]})
+    calibrated = sorted(code.split(":", 1)[1] for code in check["l1v35_fails"] if code.startswith("calibrated:"))
+    if not fails or calibrated != fails or set(fails) - set(says):
+        raise ValueError(f"The operator text names {sorted(says)}; L1 v3.5 failures are {fails}, calibrated {calibrated}")
+    words = {1: "одно правило", 2: "два правила", 3: "три правила", 4: "четыре правила"}
+    text = f"Не проходят {words[len(fails)]} L1 v3.5: " + "; ".join(says[c] for c in fails) + "."
+    if "disc_t" in fails:
+        lim = disc["to_limit"]
+        text += (f" Диску нужен сплав с длительной прочностью в {num(lim['sigma_d_factor'],2)} раза выше, обод холоднее на "
+                 f"{num(lim['rim_cooling_K'],0)} K или частота ГГ ниже на {num((1-lim['speed_factor'])*100)} % (каждое отдельно, "
+                 "оценка; частота меняет весь ГГ).")
+    wheel, = cal["wheels"]
+    if not all(x["ok"] or x["soft"] for x in wheel["rules"]):
+        raise ValueError("The operator text says the compressor wheel passes its rules")
+    comb = check["combustor"]
+    low = check["exhaust_head"]["fixed_geometry"]["calibrated"]["power_held"]
+    head = check["exhaust_head"]["process_model"]["loss_f"]
+    text += (f" Колесо компрессора (ступень {wheel['stage']}, {wheel['material']}) правила L1 v3.5 проходит, предварительно. "
+            f"Отдельно от L1 v3.5 — цели камеры: NOₓ {num(comb['NOx_ppmvd_15O2'])} ppmvd при 15% O₂ и цели "
+            f"{num(comb['NOx_target_ppmvd'],0)} ppmvd, смесителям нужно {num(comb['dp_required_kPa'])} кПа при доступных "
+            f"{num(comb['dp_available_kPa'])} кПа. КПД {num(fixed['local_section_match']['calibrated_design']['eff_el_pct'],2)} % "
+            f"опирается на потери турбин модели L1 и на полное восстановление скоростного напора за PT2 "
+            f"(q/p0 {num(cal['pt2_exit']['q_over_p0'],3)}); если {num(head*100,0)} % этого напора теряется (f = {num(head)}, "
+            f"правило exh_alt_eff), на этой геометрии {num(low['eff_el_pct'],2)} % при {num(low['P_el_MW'],2)} МВт. "
+            "Всё — оценка. До пилота нужны доработка диска ГГ и камеры, предел площадки и измерения.")
+    # No-break spaces (glued): thousands, number and unit, "L1 v3.5", a dash after its word.
+    text = re.sub(r"(?<=\d) (?=\d{3}\b|%|ч\b|K\b|кПа|МВт|ppmvd)", "\u00a0", text)
+    return text.replace("L1 v3.5", "L1\u00a0v3.5").replace(" — ", "\u00a0— ")
 
 
 if __name__=="__main__":

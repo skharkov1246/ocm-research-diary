@@ -27,3 +27,20 @@ def test_draw_goes_through_the_guard(monkeypatch):
     with pytest.raises(ValueError, match="steam basis"):
         op.draw()
     assert pdf.read_bytes() == before
+
+
+def test_page4_names_every_l1v35_failure():
+    check = json.loads((op.HERE / "gg_l1v35_check.json").read_bytes())
+    fixed = op.fixed_geometry()
+    text = op.l1v35_text(check, fixed).replace("\u00a0", " ")
+    fails = {code.split(":", 1)[1] for code in check["l1v35_fails"]}
+    assert fails == {"creep_pt", "disc_t"}
+    disc = check["forms"]["calibrated"]["discs"]["gg"]
+    assert "лопатка PT1" in text and "диск турбины ГГ" in text and op.num(disc["ratio"], 2) in text
+    assert "если 80 % этого напора теряется" in text and "по тому же правилу" not in text
+    assert "предварительно" in text
+    # A failing rule the page has no words for, or a fixed form failing a rule the calibrated form passes, stops the build.
+    for extra in ("calibrated:blade_t", "raw_fixed_power:disc_pt"):
+        with pytest.raises(ValueError, match="names"):
+            op.l1v35_text(dict(check, l1v35_fails=check["l1v35_fails"] + [extra]), fixed)
+

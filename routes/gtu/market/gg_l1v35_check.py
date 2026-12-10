@@ -2,11 +2,16 @@
 
 python routes/gtu/market/gg_l1v35_check.py > /tmp/gg_l1v35_check.json
 
-Read-only use of the funnel rules (strength_l1_3d: rule D for PT blades, rule C for compressor wheels; funnel_l1 rule
-switches; the wheel alloy per stage as funnel_space._stage_mat) and of the project process model (exh_alt_eff, loss
-fraction f = 0.8). Everything is an estimate of the
-one-dimensional models; no CalculiX, SU2 or Cantera network is run here. Combustor numbers are read from gg_combustor.json
-and the NOx target from routes/gtu/combustor/targets.json; they are separate targets, not L1 v3.5 rules.
+The L1 v3.5 strength rules are those of funnel_l1.strength itself (STRENGTH_V35 axial branch), called on the stage rows and the
+wheel state of each form: rule C of the compressor wheel (burst_c, T_ti, yield_c, te_c; blade_mid_c is a soft flag), rule D of
+the GG and PT blades (blade_t, creep_bl, blade_pt, creep_pt) and the equal-strength discs disc_t and disc_pt; plus the
+catalogue v2.1 wheel limits U_comp and T_cw (recheck_l1_rules.comp_check_v21), as the v35 set of recheck_l1_rules. Every hard
+failure of that set goes to l1v35_fails. The turbine discs take the process geometry of the genome (match.capture) with the
+disc annulus of the fixed rows read as funnel_space.derive defines it: mean diameter and exit blade height H3 of the last row
+of the section (derive: h is the exit annulus height, the same h as in AN2 = pi*D*h*n^2; the rows' AN2 is pi*Dm*H3*n^2).
+The project process model is used read-only for the exhaust head (exh_alt_eff, loss fraction f = 0.8). Everything is an
+estimate of the one-dimensional models; no CalculiX, SU2 or Cantera network is run here. Combustor numbers are read from
+gg_combustor.json and the NOx target from routes/gtu/combustor/targets.json; they are separate targets, not L1 v3.5 rules.
 
 Forms (loss model x geometry):
 - calibrated: calibrated losses; its matched geometry is the fixed annulus of gg_fixed_geometry.json (calibrated_design);
@@ -16,8 +21,10 @@ Forms (loss model x geometry):
 - raw_resized (reference only): raw losses with the geometry resized to them (gg_match.solve resize=True), not the
   fixed annulus.
 """
+import copy
 import json
 import math
+import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -29,6 +36,8 @@ import strength_l1_3d as S3
 import make_model as MK
 import funnel_l1 as L1
 import funnel_space as FS
+import recheck_l1_rules as RC
+import strength_l1 as ST
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "gg_match_margin.json"
@@ -56,7 +65,7 @@ def blade(q):
 
 
 def rule(x):
-    return dict(code=x["code"], ok=bool(x["ok"]), val=r(x["val"]), lim=r(x["lim"]))
+    return dict(code=x["code"], ok=bool(x["ok"]), val=r(x["val"]), lim=r(x["lim"]), soft=bool(x.get("soft")), text=x["text"])
 
 
 def pt_alloy(C):
@@ -129,26 +138,75 @@ def operating_point(model, mode):
     return row, chains[-1], impeller[-1]
 
 
-def strength(C, calib, rows, k_cc, wheel, wheel_alloy):
-    """Rule D (PT blades), the cooled GG blade and rule C (compressor wheel of stage k_cc, alloy wheel_alloy of that stage) on
-    given stage rows and wheel state."""
-    alloy, rho = pt_alloy(C)
-    gg_alloy = C["turbine"].get("mat") or "K418"
-    gg_rho = MK.MAT.get(gg_alloy, {}).get("rho", 8000.0)
-    per, mi = S3.axial_stages(rows[1:], rho, alloy, 0)
-    pt_rules, _, _ = S3.axial_rules(per, mi, "pt")
-    gg, _ = S3.axial_stages(rows[:1], gg_rho, gg_alloy, 1)
-    wheels = []
-    if wheel:
-        solid = C["build"]["rotor_join"] in ("заодно", "сварка")
-        dbl = bool(wheel["dbl"]) if wheel.get("dbl") is not None else None
-        _, rules = S3.wheel_rules(k_cc, wheel_alloy, C["turbine"]["mat"], wheel["U2"], wheel["D2"], wheel["b2"],
-                                  wheel["beta2b_deg"], wheel["T01"] - 273.15, wheel["T02"] - 273.15, solid, calib,
-                                  rule=L1._rule, t_ti_max=L1.T_TI_MAX, double_sided=dbl)
-        wheels.append(dict(stage=k_cc + 1, material=wheel_alloy, U2_m_s=r(wheel["U2"], 1), D2_m=r(wheel["D2"]),
-                           rules=[dict(rule(x), soft=bool(x.get("soft"))) for x in rules]))
-    return dict(pt_blades=[blade(q) for q in per], pt_rules=[rule(x) for x in pt_rules],
-                gg_blade=dict(blade(gg[0]), alloy=gg_alloy), wheels=wheels)
+def funnel_call(b, rows, k_cc, wheel, n_gg, n_pt, height=None):
+    """funnel_l1.strength itself on the given stage rows (GG row first, then the PT rows), the wheel state of stage k_cc and the
+    shaft speeds. Turbine discs: process geometry of the genome with the disc annulus of the rows as funnel_space.derive takes
+    it (mean diameter and exit height H3 of the last row of the section); height(row) replaces H3 for a sensitivity check."""
+    height = height or (lambda q: q["H3"])
+    g = copy.deepcopy(b["geom"])
+    g["tg"] = dict(g["tg"], D=rows[0]["Dm"], h=height(rows[0]))
+    g["pt"] = dict(g["pt"], D=rows[-1]["Dm"], h=height(rows[-1]))
+    ccs = [None] * len(g["stages"])
+    ccs[k_cc] = wheel
+    sol = dict(n=n_gg, ccs=ccs, tm=dict(stages=rows[:1]), pm=dict(stages=rows[1:]))
+    return L1.strength(b["fc"], dict(n_pkg=n_pt), None, g, sol)
+
+
+def v21_limits(b, k_cc, wheel):
+    """Wheel limits of catalogue v2.1 for the non-axial stage (U_comp, hard T_cw), as recheck_l1_rules adds them to set v35."""
+    mat = b["geom"]["stages"][k_cc]["mat"]
+    wl = [(k_cc, mat, wheel["U2"], wheel["D2"], wheel["b2"], wheel["beta2b_deg"], wheel["T01"] - 273.15, wheel["T02"] - 273.15,
+           "фиксированное колесо", wheel.get("dbl"))]
+    return RC.comp_check_v21(dict(concept=b["fc"]), wl)
+
+
+def disc(d, n, D, h, T_rim):
+    return dict(material=d["material"], n_rpm=r(n, 1), Dm_m=r(D), h_m=r(h), R_rim_m=r(d["R"]), T_rim_C=r(T_rim, 2),
+                sigma_d_MPa=r(d["sigma_d_MPa"], 2), governed_by=d["governed_by"], ratio=r(d["ratio"]), ratio_max=ST.DISC_RATIO_MAX)
+
+
+def disc_to_limit(b, rows, k_cc, wheel, n_gg, n_pt, d):
+    """One quantity changed, everything else held (estimate): the exponent rho*omega^2*R^2/(2*sigma_d) of the equal-strength
+    disc must shrink by k = ln(DISC_RATIO_MAX)/ln(ratio): sigma_d up by 1/k, or the GG speed down to sqrt(k), or the live-rim
+    radius down to sqrt(k); or the rim cooled by dT (funnel_l1.strength with the GG metal temperature lowered by dT)."""
+    k = math.log(ST.DISC_RATIO_MAX) / math.log(d["ratio"])
+
+    def excess(dT):
+        cooled = [dict(rows[0], T_rel_in=rows[0]["T_rel_in"] - dT)] + rows[1:]
+        out, _ = funnel_call(b, cooled, k_cc, wheel, n_gg, n_pt)
+        return out["turb"]["disc"]["ratio"] - ST.DISC_RATIO_MAX
+    dT = brentq(excess, 0., 300., xtol=1e-6)
+    return dict(exponent_factor=r(k), sigma_d_needed_MPa=r(d["sigma_d_MPa"] / k, 1), sigma_d_factor=r(1 / k),
+                gg_rpm_at_limit=r(n_gg * math.sqrt(k), 0), speed_factor=r(math.sqrt(k)), rim_radius_factor=r(math.sqrt(k)),
+                rim_cooling_K=r(dT, 1),
+                note="оценка: меняется одна величина, остальное как в правиле disc_t (сплав диска IN718 модели strength_l1)")
+
+
+def strength(b, rows, k_cc, wheel, n_gg, n_pt):
+    """The whole L1 v3.5 strength set (funnel_l1.strength and the v2.1 wheel limits) on given stage rows, wheel and speeds."""
+    out, R = funnel_call(b, rows, k_cc, wheel, n_gg, n_pt)
+    rules = [rule(x) for x in R + v21_limits(b, k_cc, wheel)]
+    stage = k_cc + 1
+    t, p = out["turb"], out["pt"]
+    gg_disc = disc(t["disc"], n_gg, rows[0]["Dm"], rows[0]["H3"], t["T_blade_C"] - 150.0)
+    if not gg_disc["ratio"] <= gg_disc["ratio_max"]:
+        gg_disc["to_limit"] = disc_to_limit(b, rows, k_cc, wheel, n_gg, n_pt, t["disc"])
+    mean, _ = funnel_call(b, rows, k_cc, wheel, n_gg, n_pt, height=lambda q: 0.5 * (q["H2"] + q["H3"]))
+    first, _ = funnel_call(b, rows[:2], k_cc, wheel, n_gg, n_pt)
+    discs = dict(
+        gg=gg_disc,
+        pt=disc(p["disc"], n_pt, rows[-1]["Dm"], rows[-1]["H3"], p["T_blade_C"] - 150.0),
+        reference=dict(
+            gg_ratio_mean_height=r(mean["turb"]["disc"]["ratio"]), pt_ratio_mean_height=r(mean["pt"]["disc"]["ratio"]),
+            pt_ratio_first_row=r(first["pt"]["disc"]["ratio"]),
+            note="справочно, не правила: высота лопатки (H2+H3)/2 вместо H3; диск СТ на венце PT1 (правило funnel_l1 — один "
+                 "диск СТ по последнему венцу)"))
+    return dict(pt_blades=[blade(q) for q in p["stages"]],
+                gg_blade=dict(blade(t["stages"][0]), alloy=t["alloy"], n_cool=t["n_cool"]),
+                discs=discs,
+                wheels=[dict(stage=stage, material=b["geom"]["stages"][k_cc]["mat"], U2_m_s=r(wheel["U2"], 1), D2_m=r(wheel["D2"]),
+                             rules=[x for x in rules if re.fullmatch(rf"\D+{stage}", x["code"])])],
+                l1v35_rules=rules)
 
 
 def lower_bound(b, model, pt_work, loss_f):
@@ -183,6 +241,10 @@ def calculate():
         mats = [s["mat"] for s in b["geom"]["stages"]]
         if mats != [wheel_mat(C, k, len(mats)) for k in range(len(mats))]:
             raise ValueError("Captured wheel alloys differ from funnel_space._stage_mat")
+        # funnel_l1.strength takes the blade alloys from the funnel concept (mat_tw, m_tw); the decoded concept must agree.
+        fc = b["fc"]
+        if fc["mat_tw"] != C["turbine"]["mat"] or S3.pt_blade_alloy(fc["m_tw"], fc["mat_tw"]) != pt_alloy(C):
+            raise ValueError("Funnel concept and decoded concept differ in the turbine blade alloys")
         for form in FORMS:
             point = match.solve(b, form, resize=True)
             res = match.result(b, point, form, resize=True, detail=True)
@@ -190,9 +252,13 @@ def calculate():
             (k_cc, cc), = ((k, cc) for k, cc in enumerate(point["ccs"]) if cc)
             name = "raw_resized" if form == "raw" else form
             out[name] = dict(geometry=GEOMETRY[name], eff_el_pct=r(res["eff_el"]), stage_reading="continuity_stages",
-                             **strength(C, calib, stages, k_cc, cc, mats[k_cc]), pt2_exit=exit_head(b, stages[-1]))
+                             **strength(b, stages, k_cc, cc, *point["n"]), pt2_exit=exit_head(b, stages[-1]))
             if form == "calibrated":
                 rows, cal_cc, cal_k, cal_n = stages, cc, k_cc, point["n"]
+        # The disc annulus is read as funnel_space.derive defines it: the rows' AN2 is pi*Dm*H3*n^2, H3 the exit blade height.
+        if not all(math.isclose(q["AN2"], math.pi * q["Dm"] * q["H3"] * cal_n[min(i, 1)] ** 2, rel_tol=1e-9)
+                   for i, q in enumerate(rows)):
+            raise ValueError("Stage rows do not carry AN2 = pi*Dm*H3*n^2")
         # The calibrated matched geometry is the fixed annulus: same speeds, the same stage states from the design chain,
         # and continuity at the PT2 exit returns the design axial velocity.
         same = stage_states(b, d, d["design_chain"], d["air"], d["n"])
@@ -226,7 +292,7 @@ def calculate():
                              operating_point=dict(P_el_MW=r(row["P_el_MW"]), T41_C=r(row["T41_C"], 2), gg_rpm=r(n_gg, 1),
                                                   pt_rpm=r(row["pt_rpm"], 1), air_kg_s=r(air)),
                              stage_reading="fixed annulus rows (calibrated continuity_stages) + ml.ax_turbine states",
-                             **strength(C, calib, fixed_rows, cal_k, wheel, mats[cal_k]),
+                             **strength(b, fixed_rows, cal_k, wheel, n_gg, row["pt_rpm"]),
                              pt2_exit=exit_head(b, dict(states[-1], Cx=cx), gas=pt["b"]))
             if name == "raw_fixed_power":
                 raw_chain = ch
@@ -252,9 +318,8 @@ def calculate():
                      basis="оценка: сеть реакторов Cantera на границах GG1 и несжимаемое отверстие с фиксированным CD (gg_combustor.json)",
                      note="не правило L1 v3.5: NOx — цель nox_gas из routes/gtu/combustor/targets.json; перепад смесителя — "
                           "потребный против доступного в цикле (gg_combustor.json)")
-    l1_fails = sorted({f"{form}:{x['code']}" for form, v in out.items() if form != "raw_resized" for x in v["pt_rules"] if not x["ok"]}
-                      | {f"{form}:{x['code']}" for form, v in out.items() if form != "raw_resized" for wh in v["wheels"]
-                         for x in wh["rules"] if not x["ok"] and not x["soft"]})
+    l1_fails = sorted(f"{form}:{x['code']}" for form, v in out.items() if form != "raw_resized"
+                      for x in v["l1v35_rules"] if not x["ok"] and not x["soft"])
     combustor_fails = []
     if combustor["NOx_ppmvd_15O2"] > nox_target:
         combustor_fails.append("nox_gas")
@@ -265,9 +330,14 @@ def calculate():
     status = ("условный: не проходит правила L1 v3.5" if l1_fails else "проходит проверенные правила L1 v3.5") + \
         ("; камера сгорания не достигает своих целей" if combustor_fails else "")
     return dict(id=w["id"], sha256=w["sha256"],
-                about="Проверка условного кандидата по правилам L1 v3.5 (strength_l1_3d, funnel_l1) на фиксированной геометрии, "
-                      "отдельно — цели камеры сгорания и нижняя граница КПД без восстановления динамического напора за PT2. "
-                      "Всё — оценка одномерных моделей.",
+                about="Проверка условного кандидата по правилам L1 v3.5 на фиксированной геометрии: весь набор прочности "
+                      "funnel_l1.strength (колесо компрессора, лопатки ГГ и СТ, диски disc_t и disc_pt) и пределы колеса "
+                      "каталога v2.1, как набор v35 recheck_l1_rules; отдельно — цели камеры сгорания и нижняя граница КПД без "
+                      "восстановления динамического напора за PT2. Всё — оценка одномерных моделей.",
+                rule_set=dict(source="funnel_l1.strength (STRENGTH_V35) + recheck_l1_rules.comp_check_v21",
+                              codes=[x["code"] for x in out["calibrated"]["l1v35_rules"]],
+                              disc_annulus="средний диаметр и высота лопатки на выходе H3 последнего венца секции, как h в "
+                                           "funnel_space.derive (тот же h в AN2 = pi*D*h*n^2); прочее — геометрия процесса генома"),
                 status=status, l1v35_fails=l1_fails, combustor_fails=combustor_fails,
                 forms={k: out[k] for k in ("calibrated", "raw_fixed_power", "raw_fixed_T41", "raw_resized")}, exhaust_head=head,
                 fixed_geometry_eff_el_pct=efficiency, combustor=combustor,

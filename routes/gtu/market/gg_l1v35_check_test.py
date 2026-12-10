@@ -1,14 +1,43 @@
 """The conditional status of GG1-012659d80533 is reproducible from the funnel L1 v3.5 rules."""
+import copy
 import json
 import unittest
+from unittest.mock import patch
 
 import gg_l1v35_check as chk
+
+FIXED_FORMS = ("calibrated", "raw_fixed_power", "raw_fixed_T41")
+
+
+def funnel_calibrated():
+    """funnel_l1.strength called here, not through the check: the calibrated matched point with the disc annulus of the rows
+    (mean diameter, exit height H3 of the section's last row, as funnel_space.derive)."""
+    w = json.loads(chk.SOURCE.read_bytes())["winner"]
+    seed = dict(id=w["id"], sha256=w["sha256"], parent=w["parent"], g=w["g"])
+    with chk.match.alt.model.recup_lane._state():
+        b = chk.match.capture(seed)
+        point = chk.match.solve(b, "calibrated", resize=True)
+        rows = chk.match.result(b, point, "calibrated", resize=True, detail=True)["continuity_stages"]
+    g = copy.deepcopy(b["geom"])
+    g["tg"] = dict(g["tg"], D=rows[0]["Dm"], h=rows[0]["H3"])
+    g["pt"] = dict(g["pt"], D=rows[-1]["Dm"], h=rows[-1]["H3"])
+    sol = dict(n=point["n"][0], ccs=point["ccs"], tm=dict(stages=rows[:1]), pm=dict(stages=rows[1:]))
+    _, rules = chk.L1.strength(b["fc"], dict(n_pkg=point["n"][1]), None, g, sol)
+    return rules
 
 
 class ConditionalCandidateTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.data = chk.calculate()
+        cls.seen = []
+        real = chk.L1.strength
+
+        def spy(*args):
+            out, rules = real(*args)
+            cls.seen.append({x["code"] for x in rules})
+            return out, rules
+        with patch.object(chk.L1, "strength", spy):
+            cls.data = chk.calculate()
 
     def test_artifact_reproduces(self):
         self.assertEqual(self.data, json.loads((chk.HERE / "gg_l1v35_check.json").read_bytes()))
@@ -16,8 +45,18 @@ class ConditionalCandidateTest(unittest.TestCase):
     def test_reasons_for_conditional_status(self):
         d = self.data
         self.assertTrue(d["status"].startswith("условный"))
-        # On the fixed geometry the only L1 v3.5 failure is PT1 creep (rule D), in all three forms.
-        self.assertEqual(d["l1v35_fails"], ["calibrated:creep_pt", "raw_fixed_T41:creep_pt", "raw_fixed_power:creep_pt"])
+        # On the fixed geometry two L1 v3.5 rules fail in all three forms: PT1 creep (rule D) and the GG turbine disc
+        # (equal-strength disc, hub/rim thickness ratio over DISC_RATIO_MAX).
+        self.assertEqual(d["l1v35_fails"], sorted(f"{form}:{code}" for form in FIXED_FORMS for code in ("creep_pt", "disc_t")))
+        for form in FIXED_FORMS:
+            gg = d["forms"][form]["discs"]["gg"]
+            self.assertGreater(gg["ratio"], gg["ratio_max"])
+            self.assertEqual(gg["ratio_max"], 6.0)
+            self.assertLess(gg["to_limit"]["speed_factor"], 1.0)
+            self.assertGreater(gg["to_limit"]["sigma_d_factor"], 1.0)
+            # One change alone brings the ratio to the limit: exp(ln(ratio)*k) = 6.
+            self.assertAlmostEqual(gg["ratio"] ** gg["to_limit"]["exponent_factor"], 6.0, delta=0.01)
+            self.assertLess(d["forms"][form]["discs"]["pt"]["ratio"], 6.0)
         # The resized raw geometry is a reference only; the combustor targets are not L1 v3.5 rules.
         self.assertFalse([c for c in d["l1v35_fails"] if c.startswith(("raw_resized:", "combustor"))])
         self.assertEqual(d["combustor_fails"], ["nox_gas", "dp"])
@@ -37,6 +76,45 @@ class ConditionalCandidateTest(unittest.TestCase):
         c = d["combustor"]
         self.assertGreater(c["NOx_ppmvd_15O2"], 30 * c["NOx_target_ppmvd"])
         self.assertGreater(c["dp_required_kPa"], c["dp_available_kPa"])
+
+    def test_every_funnel_rule_is_in_the_check(self):
+        # Every rule code funnel_l1.strength (v3.5) produces for this GG form is in the check output with its value; the
+        # check is not a subset of the funnel rules. The call below is made here, independently of the check.
+        own = funnel_calibrated()
+        cal = {x["code"]: x for x in self.data["forms"]["calibrated"]["l1v35_rules"]}
+        self.assertFalse({x["code"] for x in own} - set(cal))
+        for x in own:
+            self.assertEqual((cal[x["code"]]["ok"], cal[x["code"]]["soft"]), (x["ok"], bool(x.get("soft"))), x["code"])
+            self.assertAlmostEqual(cal[x["code"]]["val"], x["val"], delta=1e-3 * max(1.0, abs(x["val"])))
+            self.assertAlmostEqual(cal[x["code"]]["lim"], x["lim"], delta=1e-3 * max(1.0, abs(x["lim"])))
+        self.assertIn("disc_t", cal)
+        self.assertIn("disc_pt", cal)
+        # Every funnel_l1.strength call inside calculate() (all forms) yields codes the output of every form carries.
+        self.assertGreaterEqual(len(self.seen), 4)
+        seen = set().union(*self.seen)
+        for name, form in self.data["forms"].items():
+            codes = {x["code"] for x in form["l1v35_rules"]}
+            self.assertFalse(seen - codes, name)
+            # Catalogue v2.1 wheel limits as in the v35 set of recheck_l1_rules.
+            self.assertTrue({"U_comp4", "T_cw4"} <= codes, name)
+        self.assertEqual(self.data["rule_set"]["codes"], [x["code"] for x in self.data["forms"]["calibrated"]["l1v35_rules"]])
+        # l1v35_fails is exactly the hard failures of the fixed forms.
+        hard = sorted(f"{name}:{x['code']}" for name in FIXED_FORMS for x in self.data["forms"][name]["l1v35_rules"]
+                      if not x["ok"] and not x["soft"])
+        self.assertEqual(self.data["l1v35_fails"], hard)
+
+    def test_gg_blade_alloy_from_the_funnel_concept(self):
+        # The GG blade alloy and cooled-row count come from funnel_l1.strength (mat_tw, MK.rotor_cooled), not constants.
+        w = json.loads(chk.SOURCE.read_bytes())["winner"]
+        seed = dict(id=w["id"], sha256=w["sha256"], parent=w["parent"], g=w["g"])
+        with chk.match.alt.model.recup_lane._state():
+            fc = chk.match.capture(seed)["fc"]
+        cooled = chk.MK.rotor_cooled(fc["cool"], fc["m_tw"])
+        for form in self.data["forms"].values():
+            self.assertEqual(form["gg_blade"]["alloy"], fc["mat_tw"])
+            self.assertEqual(form["gg_blade"]["n_cool"], min(int(fc.get("n_cool") or 1), 1) if cooled else 0)
+            creep_bl, = (x for x in form["l1v35_rules"] if x["code"] == "creep_bl")
+            self.assertAlmostEqual(creep_bl["val"], form["gg_blade"]["sigma_root_MPa"], delta=0.01)
 
     def test_raw_losses_on_the_fixed_annulus(self):
         f = self.data["forms"]
