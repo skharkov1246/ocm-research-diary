@@ -27,7 +27,9 @@ def _f(x):
 
 
 def _fake_dt(T_rim):
-    """FIXTURE: disc_thermal с заданной температурой обода, без ccx; типы - numpy, как у disc_thermal.solve и bc_from_variant"""
+    """FIXTURE: disc_thermal с заданной температурой обода, без ccx; типы - numpy, как у disc_thermal.solve и bc_from_variant.
+    h_list - FIXTURE-список (и кортеж) со скалярами numpy: _plain должен обойти их поэлементно (массив T_r_C идёт через .tolist()
+    и списковую ветвь _plain не проверяет)"""
     m = types.ModuleType("disc_thermal")
     m.PURGE_DEFAULT = None
     m.bc_from_variant = lambda case, v, cid, purge=True: dict(x_rot=np.float64(0.0), cooled_rotor=np.bool_(False),
@@ -35,7 +37,8 @@ def _fake_dt(T_rim):
     m.solve = lambda case, bc: dict(summary=dict(T_rim_mid_C=_f(T_rim), T_hub_mid_C=_f(None if T_rim is None else T_rim - 50.0),
                                                  T_air_in_C=np.float64(276.0), m_face_F1_kg_s=np.float64(0.1),
                                                  m_face_F3_kg_s=np.float64(0.1), n_nodes=np.int64(1234),
-                                                 T_r_C=np.array([600.0, 650.0])),
+                                                 T_r_C=np.array([600.0, 650.0]),
+                                                 h_list=[np.float64(1.0), (np.int64(2), np.bool_(False))]),
                                     quality=dict(passed=np.bool_(True), converged=np.bool_(True), fe_balance=np.float64(0.001),
                                                  air_balance=np.float64(0.001)), flags=[])
     return m
@@ -72,6 +75,7 @@ def test_drop_both_bounds(monkeypatch):
         assert "drop_in_ask" not in r
         _only_python(r)                                                    # numpy из disc_thermal - в типы Python
         assert r["quality"]["converged"] is True and r["bleed_ok"] is True and r["summary"]["T_r_C"] == [600.0, 650.0]
+        assert r["summary"]["h_list"] == [1.0, [2, False]]                # список и кортеж со скалярами numpy - поэлементно
 
 
 def _fake_dt_by_case():

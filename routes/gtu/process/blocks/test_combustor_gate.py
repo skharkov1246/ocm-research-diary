@@ -83,8 +83,10 @@ def test_l1_gate_gg1_control_nox_low_exceeds():
     """контрольная камера GG1 (запись 92034 уровня 0 камеры, LPP|кольцевая; market/gg_warnings.json chamber.NOx_ppmvd - тот же
     источник, что control.published.NOx_100 в gg_combustor.json): NOx при 50 % 48,97 и при 30 % 19,22 > 15 - гейт отказывает
     comb_nox_low по превышению, а не из-за отсутствия данных; числа в targets_l1.json gg1_check.nox_low_control - те же.
-    NOx контроля - на граничных условиях уровня 0 KV-3 (p3 1,368 МПа, T3 683,5 K; gg_combustor.json control.state), а не в точке
-    GG1 (p3 0,770 МПа, T3 736,4 K; candidate_100.state); у записи 92034 hard_ok = False"""
+    NOx контроля - на линии нагрузки уровня 0 KV-3, каждая нагрузка при своих граничных условиях (combustor/comb_bc_results.json
+    loads; ключ = bc_key архива уровня 0): 100 % - p3 1,368 МПа, T3 683,5 K (NOx 316,8; это же gg_combustor.json control.state),
+    50 % - p3 1,244 МПа, T3 663,1 K (48,97), 30 % - p3 1,186 МПа, T3 653,1 K (19,22); ни одна - не точка GG1 (p3 0,770 МПа,
+    T3 736,4 K; candidate_100.state); у записи 92034 hard_ok = False"""
     w = json.load(open(os.path.join(T.GTU, "market", "gg_warnings.json"), encoding="utf-8"))
     gg = _gg()
     assert w["chamber"]["source_index"] == gg["concept_index"] == 92034 and w["chamber"]["key"] == "LPP|кольцевая"
@@ -101,11 +103,31 @@ def test_l1_gate_gg1_control_nox_low_exceeds():
     tl = json.load(open(combustor._targets_l1_path(), encoding="utf-8"))["gg1_check"]
     assert {int(k): v for k, v in tl["nox_low_control"]["NOx_ppmvd"].items()} == nox
     assert "48,97" in tl["nox_low"] and "19,22" in tl["nox_low"]
-    st, st1, bc = gg["control"]["state"], gg["candidate_100"]["state"], tl["nox_low_control"]   # граничные условия контроля
-    assert (st["p3_Pa"], round(st["T3_K"], 1)) == (bc["boundary"]["p3_Pa"], 683.5) and round(bc["boundary"]["T3_K"], 1) == 683.5
+    # граничные условия контроля - по нагрузкам: архив уровня 0 KV-3 считан с comb_bc_results.json (ключ = bc_key архива),
+    # comb_crn.gas_network берёт нагрузку li при bc["loads"][li], NOx_100 / 50 / 30 = gas[0] / gas[1] / gas[2]
+    comb = os.path.join(T.GTU, "combustor")
+    bcf = json.load(open(os.path.join(comb, "comb_bc_results.json"), encoding="utf-8"))
+    arc = json.load(open(os.path.join(comb, "l0_aws", "comb_l0_KV-3_n262144_results.json"), encoding="utf-8"))
+    assert bcf["key"] == arc["completeness"]["ref"]["bc_key"] == "0c9adbbae89f091d"
+    rec = arc["feed_to_engine_funnel"]["best"]["LPP|кольцевая"]
+    assert rec["idx"] == 92034 and rec["hard_ok"] is False
+    assert {100: rec["NOx_100"], 50: rec["NOx_50"], 30: rec["NOx_30"]} == nox
+    loads = bcf["loads"]
+    assert [L["load"] for L in loads] == [1.0, 0.5, 0.3]
+    st, st1, bc = gg["control"]["state"], gg["candidate_100"]["state"], tl["nox_low_control"]
+    for L in loads:                                                       # по каждой нагрузке - свои p3 и T3
+        pct = round(100 * L["load"])
+        b = bc["boundary"][str(pct)]
+        assert (b["load"], b["p3_Pa"], b["T3_K"]) == (L["load"], L["p3_Pa"], L["T3_K"]), pct
+        p_mpa, t_k = f"{L['p3_Pa'] / 1e6 + 1e-9:.3f}".replace(".", ","), f"{L['T3_K']:.1f}".replace(".", ",")
+        assert f"{pct} % - p3 {p_mpa} МПа, T3 {t_k} K" in tl["nox_low"], (pct, p_mpa, t_k)
+    assert "100 % - p3 1,368 МПа, T3 683,5 K" in tl["nox_low"] and "50 % - p3 1,244 МПа, T3 663,1 K" in tl["nox_low"]
+    assert "30 % - p3 1,186 МПа, T3 653,1 K" in tl["nox_low"]
+    assert (st["load"], st["p3_Pa"], st["T3_K"]) == (loads[0]["load"], loads[0]["p3_Pa"], loads[0]["T3_K"])   # control.state - 100 %
+    assert all(L["p3_Pa"] != st1["p3_Pa"] and L["T3_K"] != st1["T3_K"] for L in loads)          # ни одна нагрузка - не точка GG1
     assert round(st1["p3_Pa"], 1) == bc["gg1_point"]["p3_Pa"] and round(st1["T3_K"], 2) == bc["gg1_point"]["T3_K"]
     assert w["chamber"]["source_hard_ok"] is False and bc["source_hard_ok"] is False
-    assert "p3 1,368 МПа, T3 683,5 K" in tl["nox_low"] and "p3 0,770 МПа, T3 736,4 K" in tl["nox_low"]
+    assert "p3 0,770 МПа, T3 736,4 K" in tl["nox_low"]
 
 
 def test_l1_gate_passes_inside():
