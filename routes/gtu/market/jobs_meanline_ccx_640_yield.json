@@ -1,0 +1,79 @@
+{
+ "_comment": "Повтор вердикта CalculiX дисков ячеек 545, 1008, 1020 архивов 6ddd на сетке 640×96 с проверкой текучести (turb_v2_ccx.verdict_disk, σ/σ0,2(T) ≤ 1; σ0,2(T) - масштабирование по σв(T), оценка). Раннер берёт только defaults и jobs. Итог - $GTU_OUT/meanline_evidence_ccx_640_yield.json.gz (формат meanline_evidence_ccx.py); забрать runner.py collect и положить рядом с meanline_evidence_ccx_640.json.gz. Сгенерировано make_jobs_meanline_ccx.py; правки - в нём. НЕ ЗАПУСКАЛОСЬ.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30
+ },
+ "jobs": [
+  {
+   "name": "meanline-ccx640-yield",
+   "container": "ubuntu:24.04",
+   "container_setup": [
+    "printf '%s  %s\\n' cc89cf1ba207b0c38e9fb66e86b9a9f6ac1db587be6db6115e49aea239671a50 routes/gtu/evo/blades/core_local.py e41852bd516078543c54a34490211d6ec050a9a1edb683cfb33daf18fe83ddcc routes/gtu/evo/blades/blade_geom.py c30e8f946ccd8d65b8721540d60ca1de3fb16089ef826069e826d46f6795ee0b routes/gtu/evo/blades/blade_eval.py 8d2d4441b40df5e32ead1d9aa6fc91b9e36c0efcb6355751f26339f4c7d4775c routes/gtu/evo/blades/disk1d.py fbfaca7502114849b4a8652772768bee83b33e9dcf40e8a7003f72df876b0a0d routes/gtu/evo/blades/turb_v2.py 41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1 routes/gtu/funnel/meanline_l1.py d3e2c8fed52c65c7a5bef655430bb79cc4eeebc359ea87e69cf06f872dbc07c3 routes/gtu/funnel/funnel_l1.py e27db49d1c5e71bd465f23746bdf69b156b9798895fc8e2d7c5a3a9333eb9ea5 routes/gtu/funnel/funnel_space.py 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py ba4d284e0cca469b940277f9a677a6bb13350ba867ef03e6ea0610fb5d85de96 routes/gtu/funnel/make_model.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba routes/gtu/funnel/strength_l1.py b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5 routes/gtu/funnel/offdesign_l1.py 8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c routes/gtu/platform/fea/disk.py db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json 0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f routes/gtu/frame3/frame3_point_results.json 14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d routes/gtu/frame3/frame3_fea_results.json 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py f854ac4d1f34c5b5e6142807b9c77e42076ece8d7db15c907ff08514b513e40c routes/gtu/evo/blades/evo_turb_v2.py b915cda72eb93a3f4a600ba6d23916d1694975871418a31ffb75e41de689dace routes/gtu/evo/blades/turb_v2_ccx.py d06b60df10886ac18a1c93713e88455a8e455530561803674ce8016f26007803 routes/gtu/evo/blades/ccx_elites.py fd26196cc877823e208fefff3e42996a204dea671eb2495c669ebd94adcde232 routes/gtu/platform/fea/disc_thermal.py 8b21c45f548c312204df302f8e76fb9c67427158f2381d7ad833033400d388e5 routes/gtu/market/meanline_evidence_ccx.py 3ee264811119fcab5b2017fb00ccbdb794d11e5c5a391f34a37cd80a45aa572c routes/gtu/evo/blades/aws/merged_turb2_20261204T184604Z-6ddd.json 2a4b6ccb73aed05b60459a2999f74af20491bd221032e427f1466b4653258815 routes/gtu/evo/blades/aws/merged_turb2full_20261204T184604Z-6ddd.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или архивы в клоне ветки не те, что при сборке файла задач (input.code_sha256) - закоммитить, запушить, пересобрать make_jobs_meanline_ccx.py'; exit 1; }",
+    "apt-get update -q",
+    "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-venv python3-pip",
+    "python3 -m venv /opt/evo",
+    "/opt/evo/bin/pip install -q numpy==2.5.3 scipy==1.18.1 cantera==3.2.0"
+   ],
+   "command": "set -e\nexport EVO_OUT=/tmp/evo_turb_v2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1\n/opt/evo/bin/python -u routes/gtu/market/meanline_evidence_ccx.py --mesh fine --cells 545 1008 1020 --workers \"$NPROC\" --output \"$GTU_OUT/meanline_evidence_ccx_640_yield.json.gz\" > \"$GTU_OUT/run.out\" 2>&1\n/opt/evo/bin/python - \"$GTU_OUT/meanline_evidence_ccx_640_yield.json.gz\" <<'PY'\nimport gzip, json, sys\nd = json.loads(gzip.decompress(open(sys.argv[1], 'rb').read()))\nassert d['mesh'] == [640, 96], d['mesh']\nassert sorted(i['cell'] for i in d['inputs']) == [545, 1008, 1020], [i['cell'] for i in d['inputs']]\nassert len(d['verdicts']) == 3\nfor v in d['verdicts']:\n    assert 'ccx_yield_ratio_max' in v, v['tag']\n    print(v['tag'], v['passed'], v.get('why'), v.get('ccx_yield_ratio_max'), [k.get('yield_ratio') for k in v['disks']])\nPY",
+   "max_min": 54
+  }
+ ],
+ "input": {
+  "cells": [
+   545,
+   1008,
+   1020
+  ],
+  "mesh": [
+   640,
+   96
+  ],
+  "code_sha256": {
+   "routes/gtu/evo/blades/core_local.py": "cc89cf1ba207b0c38e9fb66e86b9a9f6ac1db587be6db6115e49aea239671a50",
+   "routes/gtu/evo/blades/blade_geom.py": "e41852bd516078543c54a34490211d6ec050a9a1edb683cfb33daf18fe83ddcc",
+   "routes/gtu/evo/blades/blade_eval.py": "c30e8f946ccd8d65b8721540d60ca1de3fb16089ef826069e826d46f6795ee0b",
+   "routes/gtu/evo/blades/disk1d.py": "8d2d4441b40df5e32ead1d9aa6fc91b9e36c0efcb6355751f26339f4c7d4775c",
+   "routes/gtu/evo/blades/turb_v2.py": "fbfaca7502114849b4a8652772768bee83b33e9dcf40e8a7003f72df876b0a0d",
+   "routes/gtu/funnel/meanline_l1.py": "41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1",
+   "routes/gtu/funnel/funnel_l1.py": "d3e2c8fed52c65c7a5bef655430bb79cc4eeebc359ea87e69cf06f872dbc07c3",
+   "routes/gtu/funnel/funnel_space.py": "e27db49d1c5e71bd465f23746bdf69b156b9798895fc8e2d7c5a3a9333eb9ea5",
+   "routes/gtu/funnel/funnel_l0.py": "7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277",
+   "routes/gtu/funnel/make_model.py": "ba4d284e0cca469b940277f9a677a6bb13350ba867ef03e6ea0610fb5d85de96",
+   "routes/gtu/funnel/parts_model.py": "1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e",
+   "routes/gtu/funnel/plugplay_model.py": "3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867",
+   "routes/gtu/funnel/service_model.py": "fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc",
+   "routes/gtu/funnel/strength_l1.py": "fedfd8b89da041ab2858d4c96829b1aafaeb119a4e55c47eb8e8301b8bf193ba",
+   "routes/gtu/funnel/offdesign_l1.py": "b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5",
+   "routes/gtu/platform/fea/disk.py": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c",
+   "routes/gtu/platform/fea/materials.json": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76",
+   "routes/gtu/frame3/frame3_point_results.json": "0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f",
+   "routes/gtu/frame3/frame3_fea_results.json": "14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d",
+   "routes/gtu/gtu_explore.py": "98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b",
+   "routes/gtu/evo/blades/evo_turb_v2.py": "f854ac4d1f34c5b5e6142807b9c77e42076ece8d7db15c907ff08514b513e40c",
+   "routes/gtu/evo/blades/turb_v2_ccx.py": "b915cda72eb93a3f4a600ba6d23916d1694975871418a31ffb75e41de689dace",
+   "routes/gtu/evo/blades/ccx_elites.py": "d06b60df10886ac18a1c93713e88455a8e455530561803674ce8016f26007803",
+   "routes/gtu/platform/fea/disc_thermal.py": "fd26196cc877823e208fefff3e42996a204dea671eb2495c669ebd94adcde232",
+   "routes/gtu/market/meanline_evidence_ccx.py": "8b21c45f548c312204df302f8e76fb9c67427158f2381d7ad833033400d388e5",
+   "routes/gtu/evo/blades/aws/merged_turb2_20261204T184604Z-6ddd.json": "3ee264811119fcab5b2017fb00ccbdb794d11e5c5a391f34a37cd80a45aa572c",
+   "routes/gtu/evo/blades/aws/merged_turb2full_20261204T184604Z-6ddd.json": "2a4b6ccb73aed05b60459a2999f74af20491bd221032e427f1466b4653258815"
+  },
+  "model_hash": "b1ba2d46d8d93ad0801b3e52deb0fde755ce84965fc800123e84bc37f8ad2c19",
+  "code_hash": "1a0851df2a47b86a20f5882cc63a4dbbd94e04d4293c25c808870a95383af1e8",
+  "yield_ratio_max": 1.0,
+  "result": "meanline_evidence_ccx_640_yield.json.gz"
+ },
+ "time_model": {
+  "disks": 9,
+  "t_disk_s": 455.0,
+  "time_k": 2.0,
+  "compute_min": 15.2,
+  "max_min": 54,
+  "basis": "make_jobs_turb_v2.T_DISK_S['640 96'] - наибольший замер диска 640×96 (тепловой + три поля), с ЦП одного потока; диски идут пулом (дисков меньше ядер c7a.16xlarge), память ≈ 3 ГБ на процесс - оценка"
+ },
+ "verify": "после счёта в той же задаче: сетка [640, 96], три вердикта с полем ccx_yield_ratio_max (иначе код возврата не 0)"
+}
