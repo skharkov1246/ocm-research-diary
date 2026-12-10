@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1187,
-    "total_bytes": 238682269,
+    "datasets": 1189,
+    "total_bytes": 238827235,
     "results_files": 244,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 865,
+      "не определён": 867,
       "прочее": 25
     }
   },
@@ -17709,6 +17709,33 @@
       "last_commit": "a6fd358"
     },
     {
+      "path": "routes/gtu/funnel/aws/l3_v3/su2_medium_stall_20261210T032927Z-2c48.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 29295,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "about",
+        "level",
+        "setup",
+        "setup_sha256",
+        "cases",
+        "cases_sha256",
+        "pinned",
+        "expected",
+        "missing",
+        "problems",
+        "skipped_lost",
+        "wheels",
+        "passed",
+        "note"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "4cf75ae"
+    },
+    {
       "path": "routes/gtu/funnel/aws/l3_v3/su2_midgrid_6fe6_reverdict.json",
       "track": "не определён",
       "kind": "данные",
@@ -17743,6 +17770,33 @@
       "last_change": "2026-12-10",
       "last_author": "Claude",
       "last_commit": "643e262"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3_medium_20261210T032927Z-2c48.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 115671,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "about",
+        "date",
+        "inputs",
+        "rules",
+        "wheels",
+        "checks",
+        "checks_passed",
+        "summary",
+        "note",
+        "medium_merge",
+        "medium_decisions"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "4cf75ae"
     },
     {
       "path": "routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3.json",
