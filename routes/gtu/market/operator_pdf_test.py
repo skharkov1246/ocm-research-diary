@@ -44,3 +44,16 @@ def test_page4_names_every_l1v35_failure():
         with pytest.raises(ValueError, match="names"):
             op.l1v35_text(dict(check, l1v35_fails=check["l1v35_fails"] + [extra]), fixed)
 
+
+def test_ref_accepts_branch_names_with_slash(monkeypatch):
+    # Refs are checked before anything is drawn; a valid one reaches the first data read (refused here on purpose).
+    def stop(path=None):
+        raise RuntimeError("reached drawing")
+    monkeypatch.setattr(op, "fixed_geometry", stop)
+    monkeypatch.setattr(op, "Brief", lambda: (_ for _ in ()).throw(RuntimeError("reached drawing")))
+    for ref in ("main", "claude/lucid-allen-yvps5d", "d53bcc472a494e12f6a34dc4a9e457b3b83cd575", "v1.2"):
+        with pytest.raises(RuntimeError, match="reached drawing"):
+            op.draw(ref)
+    for ref in ("", "a b", "a?b", "a#b", "/main", "main/", "a//b", "a/../b", ".hidden", "a/.b", "x.lock", "ref."):
+        with pytest.raises(ValueError, match="ref must be"):
+            op.draw(ref)

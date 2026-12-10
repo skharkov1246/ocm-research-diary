@@ -1,7 +1,7 @@
 """Generate the Russian site-operator brief from the KV-3 screening results.
 
 python routes/gtu/market/operator_pdf.py               # links point to the main branch
-python routes/gtu/market/operator_pdf.py --ref <SHA>   # links pinned to one commit
+python routes/gtu/market/operator_pdf.py --ref <SHA>   # links pinned to one commit (a branch name with '/' also works)
 """
 import argparse
 import csv
@@ -105,9 +105,14 @@ def fixed_geometry(path=None):
     return fixed
 
 
+# A commit SHA or a branch or tag name as git allows it in a URL path: segments of letters, digits, '.', '_', '-' joined by
+# single '/', no '..' and no segment that starts with '.'. GitHub resolves blob/<branch with slashes>/<path>.
+REF_RE = re.compile(r"(?!.*\.\.)[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*")
+
+
 def draw(ref=REF):
-    if not ref or any(ch in ref for ch in " /?#"):
-        raise ValueError("ref must be a commit SHA or a branch name without '/'")
+    if not REF_RE.fullmatch(ref or "") or ref.endswith((".", ".lock")):
+        raise ValueError("ref must be a commit SHA or a branch or tag name (letters, digits, '.', '_', '-', single '/')")
     BRANCH = REPO + ref + "/routes/gtu/"
     doc = Brief()
     with (HERE/"fit_screen.csv").open() as f:
@@ -272,5 +277,6 @@ def l1v35_text(check, fixed):
 
 if __name__=="__main__":
     cli = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    cli.add_argument("--ref", default=REF, help="commit SHA or branch name without '/' for the links (default: main)")
+    cli.add_argument("--ref", default=REF, help="commit SHA, branch or tag for the links, e.g. claude/lucid-allen-yvps5d "
+                                                "(default: main)")
     draw(cli.parse_args().ref)
