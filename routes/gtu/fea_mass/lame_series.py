@@ -28,6 +28,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -66,6 +67,9 @@ NODES_EXP_2D = 1.5         # узлы объёмной сетки s < 1 = узл
 FINE_SCALES = (0.25,)      # поверхностная сетка fine (сетка сходимости) - у наименьшего s
 MACHINES_MAX = 6           # задание серии: одна волна, не больше 6 машин
 BUDGET_MAX_USD = 40.0      # и верхняя граница сметы меньше 40 долл.
+RETRIES = 2                # повторы раннера после потери спота (--retries); верхняя граница по-раннерному - задач × (1 + RETRIES) × цена
+                           # новой попытки plan (runner_upper): при 3 повторах была бы не меньше BUDGET_MAX_USD (запись - файл задач,
+                           # estimate.usd_upper_bound_runner; решение 10.12.2026)
 OLD_CODE = "c2ab68a"       # код до правки (L1 v3.5, отпечаток сетки записей 939e599a918c3cd4); правка - n_cool parts3d и масштаб отверстия
 RECORDS = (("census", os.path.join(HERE, "fea3d_census_l3_v33_base.json")),
            ("census", os.path.join(HERE, "fea3d_census_l3_v34_choke_base.json")),
@@ -145,7 +149,9 @@ def prepare(out=CASES):
         cw = cal.get(w) or {}
         srcs[(run, key)] = (c0, p0, dict(run=run, key=key, part=PART, j=c0["j"], **meta, part_fp=part_fp(p0),
                                          yr=pt["yr"], r_peak=pt["r_peak"], r_vm=pt["r_vm"], same_point=pt["same_point"],
-                                         r_bore=pt["r_bore"], r2=pt["r2"], n_nodes=pt["n_nodes"], conv_hub=pt["conv_hub"],
+                                         z_peak=pt["z_peak"], z_back=pt["z_back"], back_face=pt["back_face"],
+                                         double_sided=pt["double_sided"], r_bore=pt["r_bore"], r2=pt["r2"], n_nodes=pt["n_nodes"],
+                                         n_nodes_fine=pt["n_nodes_fine"], conv_hub=pt["conv_hub"],
                                          lame=LC._r(LC.lame(1.0, pt["r_bore"], pt["r_peak"])), lame_calib=cw.get("factor"),
                                          calib_used=cw.get("used"), calib_flags=cw.get("flags")))
     for s in SCALES:
@@ -177,7 +183,8 @@ def prepare(out=CASES):
                                                                                          sort_keys=True) for v in srcs.values()}),
                identity=dict(rule="деталь s = 1 - тот же вход, что у источника (part_fp: geom, сплавы, поле температур, частота); s < 1 - "
                                   "отличается только geom.core_bore_scale", variants=ident),
-               rule=LC.RULE, decided=DECIDED)
+               rule=("правило проверки - lame_check.RULE (текст - в l3_lame/lame_expect_l3_lame.json и в поле lame_check файла задач; "
+                     "в файле случаев не повторяется, чтобы правка правила не меняла случаи)"), decided=DECIDED)
     src["sources"] = [json.loads(x) for x in src["sources"]]
     doc = dict(title="массовая 3D-прочность: случаи серии l3_lame (поправка Ламе, цельные колёса компрессора)", date=DATE, source=src,
                n=len(sel), code_sha=F.code_sha(),
@@ -259,8 +266,13 @@ def census(cases=CASES, feas=FEAS):
         if s != 1.0:
             row.update(nodes=int(round(r0["nodes"] * k)), elems=int(round(r0["elems"] * k)), n_bore=None, minSICN2=None,
                        t_mesh_s=round(r0["t_mesh_s"] * k, 1))
-        row["derived"] = (f"строка переписи {_rel(p)} (j {src['j']}, {PART})" if s == 1.0 else
-                          f"оценка: узлы s = 1 ({r0['nodes']}) × (узлы 2D {n2d[(w, s)]} / {n2d[(w, 1.0)]})^{NODES_EXP_2D:g}")
+        nf = src.get("n_nodes_fine")
+        if not nf:
+            raise SystemExit(f"{w}: в lame_src нет узлов сетки fine источника (conv.fine.n_nodes)")
+        row["nodes_fine"] = int(round(nf * k))
+        row["derived"] = (f"строка переписи {_rel(p)} (j {src['j']}, {PART}); узлы fine - замер итога 3D источника (conv.fine.n_nodes)"
+                          if s == 1.0 else
+                          f"оценка: узлы s = 1 ({r0['nodes']}; fine {nf}) × (узлы 2D {n2d[(w, s)]} / {n2d[(w, 1.0)]})^{NODES_EXP_2D:g}")
         rows.append(row)
     now = F.mesh_code_sha()
     idn = json.load(open(IDENT, encoding="utf-8"))
@@ -268,7 +280,9 @@ def census(cases=CASES, feas=FEAS):
         raise SystemExit(f"{_rel(IDENT)}: тождество кода сетки не подтверждено - строки s = 1 из переписи источника не перенести")
     old = idn["old"]["mesh_code_sha"]
     note = (f"перепись производная (объёмная сетка локально не строилась): s = 1 - строки переписи источника, s < 1 - узлы оценкой по "
-            f"поверхностной сетке ({_rel(feas)}); сетки s < 1 не проверены до счёта на AWS")
+            f"поверхностной сетке ({_rel(feas)}); сетки s < 1 не проверены до счёта на AWS; узлы сетки fine (nodes_fine, сетка "
+            f"сходимости) - замер итога 3D источника при s = 1 (на 4,5-5,7 % больше, чем узлы base × fine_k замера), при s < 1 - тем же "
+            f"отношением 2D")
     doc = dict(title="массовая 3D-прочность: перепись сеток серии l3_lame (производная, без объёмной сетки)", date=DATE,
                cases=os.path.basename(cases), cases_sha256=_sha(cases), code_sha=F.code_sha(), mesh_code_sha=now,
                mesh_code_basis=(f"строки s = 1 - переписи v3.3 и v3.4 (код сетки {old}, переаттестованы {now} по {_rel(IDENT)}: входы "
@@ -561,17 +575,38 @@ def expect(cases=CASES, out=EXPECT):
     return doc
 
 
-def jobs(cases=CASES, plan=True):
+AFTER = ("подтверждена - поправка Ламе калибровки L1 v3.5 у односторонних цельных колёс с пиком на задней грани стоит (l3_gate (b) "
+         "для них закрыт этой серией); двусторонние цельные колёса (l3_v33:r04_j3/comp1, пик внутри металла у плоскости симметрии) "
+         "серией не проверены - их поправка остаётся оценкой; отвергнута - множитель отверстия односторонних колёс - замеренный "
+         "(factor_measured, сетка base) вместо формулы, калибровку пересобрать; не решено - разбор (причины - why колеса; колесо "
+         "excluded - справочно)")
+
+
+def runner_upper(plan, n_jobs, retries):
+    """верхняя граница сметы по-раннерному: цена новой попытки из строк [бюджет] runner.py plan (самый дорогой допустимый тип по
+    MaxPrice × сторож типа + передача) × (1 + retries) × задач"""
+    per = [float(x) for ln in (plan or {}).get("lines") or [] if ln.startswith("[бюджет]")
+           for x in re.findall(r"новая ([0-9]+(?:\.[0-9]+)?)", ln)]
+    if not per:
+        return None
+    return dict(usd=round(n_jobs * (1 + retries) * max(per), 2), per_attempt_usd=max(per), attempts=n_jobs * (1 + retries),
+                rule="задач × (1 + повторов) × цена новой попытки runner.py plan (по самому дорогому допустимому типу: MaxPrice × сторож "
+                     "типа, с передачей) - как бюджет раннера")
+
+
+def jobs_doc(cases=CASES):
+    """файл задач серии без записи и без runner.py plan (сверка с записанным - test_lame_series)"""
     nm = MJ.names(cases)
     nm["calib"] = CALIB_FROM
     out = nm["out"]
-    doc = MJ.build(cases, SHARDS, out, CONV_EVERY, MJ.LEVEL, nm, static_only=True)
+    doc = MJ.build(cases, SHARDS, out, CONV_EVERY, MJ.LEVEL, nm, static_only=True, retries=RETRIES)
     e = doc["estimate"]
     if e["machines"] > MACHINES_MAX or e["usd_upper_bound"] >= BUDGET_MAX_USD:
         raise SystemExit(f"смета вне рамки серии: машин {e['machines']} (<= {MACHINES_MAX}), верхняя граница {e['usd_upper_bound']} долл. "
                          f"(< {BUDGET_MAX_USD:g})")
     idn = json.load(open(IDENT, encoding="utf-8"))
     fz = json.load(open(FEAS, encoding="utf-8"))
+    ex = json.load(open(EXPECT, encoding="utf-8"))
     res = f"{nm['results']}/fea3d_results{nm['sfx']}.json.gz"
     chk = f"{nm['results']}/lame_check{nm['sfx']}.json"
     doc["_comment"] = ("Серия l3_lame: 3D-проверка поправки Ламе ложного отверстия цельных колёс компрессора (вариант (b) l3_gate калибровки "
@@ -580,15 +615,30 @@ def jobs(cases=CASES, plan=True):
                        "runner.py plan - без AWS. Числа сметы - оценка. Сгенерировано lame_series.py jobs (make_jobs_fea_mass.build); "
                        "правки - в них. НЕ ЗАПУСКАЛОСЬ.")
     doc["merge"]["commands"].append(f"python3 {MJ.REL}/lame_check.py check --results {res} --cases {_rel(cases)} --out {chk}")
-    doc["lame_check"] = dict(rule=LC.RULE, tol=LC.TOL, expect=_rel(EXPECT), expect_sha256=_sha(EXPECT),
-                             command=doc["merge"]["commands"][-1], decided=DECIDED,
-                             after=("подтверждена - поправка Ламе калибровки L1 v3.5 стоит (l3_gate (b) закрыт этой серией); отвергнута - "
-                                    "множитель отверстия - замеренный (factor_measured) вместо формулы, калибровку пересобрать; не решено - "
-                                    "разбор (причины - why колеса)"))
+    doc["lame_check"] = dict(rule=LC.RULE, scope=LC.SCOPE, tol=LC.TOL, consist_tol=LC.CONSIST_TOL, conv_lim=LC.CONV_LIM,
+                             repro_tol=LC.REPRO_TOL, conv_repro_tol=LC.CONV_REPRO_TOL, aggregate_wheels=ex["aggregate_wheels"],
+                             expect=_rel(EXPECT), expect_sha256=_sha(EXPECT), command=doc["merge"]["commands"][-1], decided=DECIDED,
+                             after=AFTER)
     doc["gates"]["identity"] = dict(ok=bool(idn["ok"]), file=_rel(IDENT), sha256=_sha(IDENT),
                                     check="код сетки до правки и после: детали, входы сетки, вызовы Gmsh те же (lame_series.py identity)")
     doc["gates"]["feasibility"] = dict(ok=bool(fz["all_meshable"]), file=_rel(FEAS), sha256=_sha(FEAS), check=fz["rule"])
+    return doc
+
+
+def jobs(cases=CASES, plan=True):
+    doc = jobs_doc(cases)
+    out = MJ.names(cases)["out"]
     MJ.write(doc, out, plan=plan)
+    if plan:
+        up = runner_upper(doc.get("plan_check"), len(doc["jobs"]), RETRIES)
+        if up is None or up["usd"] >= BUDGET_MAX_USD:
+            raise SystemExit(f"верхняя граница по-раннерному {up} - не меньше {BUDGET_MAX_USD:g} долл. или не найдена в выводе plan")
+        doc["estimate"]["usd_upper_bound_runner"] = up
+        doc["gates"]["budget"] = dict(ok=True, check=f"верхняя граница по-раннерному {up['usd']} долл. < {BUDGET_MAX_USD:g} (задание серии); "
+                                                     f"usd_upper_bound make_jobs ({doc['estimate']['usd_upper_bound']}) - по цене окна "
+                                                     "c7a без запасного m7a, MaxPrice и передачи - ниже раннерной")
+        with open(out, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, ensure_ascii=False, indent=1)
     return doc
 
 
@@ -622,8 +672,8 @@ def main(argv=None):
         else:
             d = jobs(plan=not a.no_plan)
             e, pc = d["estimate"], d.get("plan_check") or {}
-            r = (f"задач {len(d['jobs'])}, сторож {d['time_model']['max_min']} мин, смета {e['usd_expected']} / {e['usd_upper_bound']} долл., "
-                 f"plan код {pc.get('exit_code')}")
+            r = (f"задач {len(d['jobs'])}, сторож {d['time_model']['max_min']} мин, смета {e['usd_expected']} / {e['usd_upper_bound']} долл. "
+                 f"(по-раннерному {(e.get('usd_upper_bound_runner') or {}).get('usd')}), повторов {e['retries']}, plan код {pc.get('exit_code')}")
         print(f"[{st}] {r} ({time.time() - t0:.0f} с)", flush=True)
     return 0
 

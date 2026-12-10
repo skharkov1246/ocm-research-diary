@@ -6,12 +6,14 @@
    поле температур и исключение пика у сетки без r_bore_ref - как прежде;
 2. s < 1 уменьшает только отверстие цельного колеса компрессора (bore = core): колёса под стяжку, радиальная турбина, сплошные
    диски осевых ступеней (тоже bore = core) не меняются; s вне [core_bore_scale_min, 1) и колесо под стяжку - отказ; only_parts;
-3. геометрия (до объёмной сетки - перехват geom3d._mesh_volume): s = 1 - те же входы сетки, что без поля; s = 0,5 - отверстие
-   s·r_отв, правило размеров вне r < r_отв(s = 1) то же, внутри - не больше дуги сектора;
+3. геометрия (до объёмной сетки - перехват geom3d._mesh_volume): s = 1 - те же входы сетки, что без поля; s = 0,5 и 0,25 -
+   край отверстия тела сектора на s·r_отв, правило размеров вне r < r_отв(s = 1) то же, внутри - не больше дуги сектора;
 4. поле температур и исключение пика при s < 1 - от отверстия s = 1 (r_bore_ref);
 5. fea_mass run --freq-fracs none - без частот у основной сетки и у сетки сходимости; смета make_jobs без частот (K = Kc = 1);
+   узлы сетки fine из переписи (nodes_fine), повторы раннера в смете, верхняя граница по-раннерному из строк plan;
 6. серия: файл случаев воспроизводится lame_series.prepare (s = 1 - тот же вход, что у источника, часть r % 4 - одно колесо);
-   перепись, файл задач и проверка тождества кода (если собраны) - согласованы, одна волна, смета в рамке.
+   перепись, файл задач и проверка тождества кода (если собраны) - согласованы, одна волна, смета в рамке; файл задач
+   пересобирается тем же кодом (lame_series.jobs_doc) - команды, тайм-аут ccx, opts, смета - как записано.
 Числа FIXTURE - придуманные (правило 18). ccx не вызывается; объёмная сетка не строится. Запуск: python3 -m pytest -q test_lame_series.py
 """
 import copy
@@ -121,7 +123,9 @@ def _mesh_inputs(spec, monkeypatch, pts):
     def cap(gmsh, vol, pairs, pitch, size_cb, h_min, h_max, threads=1, opt_netgen=True, curv=0):
         got.update(pairs=list(pairs), pitch=pitch, h_min=h_min, h_max=h_max, threads=threads, curv=curv,
                    size=[size_cb(*p) for p in pts], n_ent=len(gmsh.model.getEntities()),
-                   bb=gmsh.model.getBoundingBox(-1, -1))
+                   bb=gmsh.model.getBoundingBox(-1, -1),          # радиус ближайшей к оси вершины тела сектора - край отверстия
+                   r_min=min(float(np.hypot(*gmsh.model.getValue(0, t, [])[:2]))   # (секущие листы заходят в отверстие на 0,5·r_отв)
+                             for d, t in gmsh.model.getBoundary([(3, vol)], combined=False, oriented=False, recursive=True) if d == 0))
         raise _Stop
     monkeypatch.setattr(G, "_mesh_volume", cap)
     with pytest.raises(_Stop):
@@ -141,6 +145,9 @@ def test_wheel_mesh_inputs_default_and_scaled(monkeypatch):
     assert a == b                                                                    # s = 1 - те же входы, что без поля
     s = _mesh_inputs(dict(p["geom"], core_bore_scale=0.5), monkeypatch, pts)
     assert s["h_min"] == a["h_min"] and s["h_max"] == a["h_max"] and s["pitch"] == a["pitch"]
+    assert a["r_min"] == pytest.approx(rb0, rel=1e-4) and s["r_min"] == pytest.approx(0.5 * rb0, rel=1e-4)   # отверстие × s в геометрии
+    q = _mesh_inputs(dict(p["geom"], core_bore_scale=0.25), monkeypatch, pts[:1])
+    assert q["r_min"] == pytest.approx(0.25 * rb0, rel=1e-4)
     rr = np.hypot([q[0] for q in pts], [q[1] for q in pts])
     out = rr > rb0 * 1.001
     assert np.allclose(np.asarray(s["size"])[out], np.asarray(a["size"])[out], rtol=0, atol=0)   # вне отверстия s = 1 - то же правило
@@ -245,6 +252,38 @@ def test_part_pred_static_only():
     assert b["wall_min"] > a["wall_min"]
     f = MJ.part_pred(tm, "wheel", 40000, 8, 1, 0, 1, fine=True)
     assert f["wall_min"] == pytest.approx((c["mesh"] * 96000 + c["pre"] * 96000 ** 1.6) / 60.0)
+    g = MJ.part_pred(tm, "wheel", 40000, 8, 1, 0, 1, fine=True, nodes_fine=101000)            # узлы fine переписи (FIXTURE)
+    assert g["nodes"] == 101000 and g["wall_min"] == pytest.approx((c["mesh"] * 101000 + c["pre"] * 101000 ** 1.6) / 60.0)
+    assert MJ.part_pred(tm, "wheel", 40000, 8, 3, 0, 1, nodes_fine=101000) == a                # base - поле не трогает
+
+
+def test_shard_times_nodes_fine():
+    """строка переписи с nodes_fine (FIXTURE): сетка сходимости считается по ним, основная - по nodes"""
+    opts = dict(F.DEFAULTS, freq_fracs=[], conv_nd_max=None)
+    cen = dict(parts=[dict(j=1, id="comp2", kind="wheel", nodes=40000, nd=8, nodes_fine=101000)])
+    [st] = MJ.shard_times(cen, [dict(j=1, key="FIXTURE")], 1, _tm(), opts, 1, 1, 1)
+    assert [(r["mode"], r["nodes"]) for r in st["rows"]] == [("main", 40000), ("conv", 101000)]
+    cen["parts"][0].pop("nodes_fine")
+    [st] = MJ.shard_times(cen, [dict(j=1, key="FIXTURE")], 1, _tm(), opts, 1, 1, 1)
+    assert [(r["mode"], r["nodes"]) for r in st["rows"]] == [("main", 40000), ("conv", 96000)]
+
+
+def test_estimate_retries():
+    """повторы раннера - параметр сметы (FIXTURE-журнал): верхняя граница × (1 + повторов)"""
+    lg = {r: dict(spot_usd_h=dict(median=0.75, max=1.0), lost_per_machine_h=[0.0, 0.1]) for r in MJ.REGIONS}
+    rows = [dict(shard=0, wall_min=20.0), dict(shard=1, wall_min=25.0)]
+    e3, e2 = MJ.estimate(rows, 90, lg), MJ.estimate(rows, 90, lg, retries=2)
+    assert e3["retries"] == MJ.RETRIES == 3 and e2["retries"] == 2
+    assert e2["usd_upper_bound"] == pytest.approx(2 * (100 / 60.0) * 1.0 * 3, abs=0.01)
+    assert e3["usd_upper_bound"] == pytest.approx(2 * (100 / 60.0) * 1.0 * 4, abs=0.01)
+
+
+def test_runner_upper():
+    plan = dict(lines=["[задача] x", "[бюджет] x на c7a: израсходовано 1.00 + в работе 0.00 + пакет 0.00 + новая 2.49 (в т. ч. передача "
+                       "0.20) = 3.49 из 2000.00 долл.", "[бюджет] y: ... + новая 2.61 (в т. ч. передача 0.20) = 9 из 2000"])   # FIXTURE
+    up = LS.runner_upper(plan, 4, 2)
+    assert up["usd"] == pytest.approx(4 * 3 * 2.61) and up["per_attempt_usd"] == 2.61 and up["attempts"] == 12
+    assert LS.runner_upper(dict(lines=[]), 4, 2) is None
 
 
 def test_choose_splits_static_only():
@@ -293,9 +332,18 @@ def test_series_census_and_feasibility():
     for c, p in zip(cs, cen["parts"]):
         if c["core_bore_scale"] == 1.0:
             assert p["nodes"] == c["lame_src"]["n_nodes"]                               # строка переписи источника = итог 3D
+            assert p["nodes_fine"] == c["lame_src"]["n_nodes_fine"] > p["nodes"]        # узлы fine - замер источника (conv.fine)
         else:
             assert p["nodes"] > c["lame_src"]["n_nodes"] and "оценка" in p["derived"]
+            assert p["nodes_fine"] > c["lame_src"]["n_nodes_fine"]
     assert {(r["level"], r["scale"]) for r in fz["rows"]} >= {("base", s) for s in LS.SCALES} | {("fine", s) for s in LS.FINE_SCALES}
+    for r in fz["rows"]:                                                            # отверстие строки = s·r_отв(s = 1)
+        assert r["r_bore"] == pytest.approx(r["scale"] * r["r_bore_ref"], rel=1e-12) and r["core_bore_scale"] == r["scale"]
+    src = {c["lame_src"]["key"]: c["lame_src"] for c in cs}
+    for k, x in src.items():                                                        # узлы fine источника - из его итога 3D
+        res = LS._load(os.path.join(HERE, LS.SOURCES[x["run"]]["results"]))
+        v = next(v for v in res["variants"] if v["key"] == k)
+        assert x["n_nodes_fine"] == v["conv"][LS.PART]["fine"]["n_nodes"]
 
 
 def test_series_jobs():
@@ -313,7 +361,22 @@ def test_series_jobs():
     for jb in j["jobs"]:
         assert "--freq-fracs none" in jb["command"] and "--conv-nd-max" not in jb["command"] and "--conv-every 1" in jb["command"]
     assert MJ._rel(nm["out"]) in j["launch"]["command"] and "lame_check.py check" in j["merge"]["commands"][-1]
-    assert j["lame_check"]["expect_sha256"] == MJ._sha(LS.EXPECT)
+    assert j["lame_check"]["expect_sha256"] == MJ._sha(LS.EXPECT) and j["lame_check"]["rule"] == LS.LC.RULE
+    assert f"--retries {LS.RETRIES}" in j["launch"]["command"] and f"--retries {LS.RETRIES}" in j["plan_check"]["command"]
+    up = j["estimate"]["usd_upper_bound_runner"]                                    # бюджет по-раннерному (цена попытки из plan)
+    assert up == LS.runner_upper(j["plan_check"], len(j["jobs"]), LS.RETRIES) and up["usd"] < LS.BUDGET_MAX_USD
+    assert j["estimate"]["retries"] == LS.RETRIES and j["gates"]["budget"]["ok"]
+
+
+def test_series_jobs_rebuild():
+    """файл задач пересобирается тем же кодом (без записи и plan): команды (только статика, без --conv-nd-max), тайм-аут ccx, opts,
+    сторож, смета, правило проверки - как записано"""
+    j = _need(MJ.names(LS.CASES)["out"])
+    d = json.loads(json.dumps(LS.jobs_doc(), ensure_ascii=False))
+    for k in ("jobs", "input", "time_model", "merge", "launch", "lame_check", "defaults", "_comment"):
+        assert d[k] == j[k], k
+    assert {k: v for k, v in j["estimate"].items() if k != "usd_upper_bound_runner"} == d["estimate"]
+    assert {k: v for k, v in j["gates"].items() if k not in ("plan", "budget")} == {k: v for k, v in d["gates"].items() if k != "plan"}
 
 
 def test_series_identity_record():

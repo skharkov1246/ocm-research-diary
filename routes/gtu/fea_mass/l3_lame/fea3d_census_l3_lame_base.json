@@ -2,7 +2,7 @@
  "title": "массовая 3D-прочность: перепись сеток серии l3_lame (производная, без объёмной сетки)",
  "date": "2026-12-10",
  "cases": "fea3d_cases_l3_lame.json",
- "cases_sha256": "5b3c1359bb2060f5f7761c06545fd1592db0c573e6be452b89558a4f72adfc91",
+ "cases_sha256": "5458f23d869d24b22b86155c0295b1792395ca47fe556328253a60414498fcf0",
  "code_sha": "2e1e61cc96d15572",
  "mesh_code_sha": "137e0350bf513012",
  "mesh_code_basis": "строки s = 1 - переписи v3.3 и v3.4 (код сетки 939e599a918c3cd4, переаттестованы 137e0350bf513012 по routes/gtu/fea_mass/l3_lame/fea3d_identity_l3_lame.json: входы сетки колёс при s = 1 те же); s < 1 - текущий код 137e0350bf513012, узлы - оценка по 2D",
@@ -24,7 +24,8 @@
    "minSICN2": 0.070512,
    "t_mesh_s": 27.1,
    "l2_stage": "r04_j3_c2",
-   "derived": "строка переписи routes/gtu/fea_mass/fea3d_census_l3_v33_base.json (j 3, comp2)"
+   "nodes_fine": 107587,
+   "derived": "строка переписи routes/gtu/fea_mass/fea3d_census_l3_v33_base.json (j 3, comp2); узлы fine - замер итога 3D источника (conv.fine.n_nodes)"
   },
   {
    "j": 428100,
@@ -40,7 +41,8 @@
    "minSICN2": 0.067425,
    "t_mesh_s": 44.5,
    "l2_stage": "r21_j428_c2",
-   "derived": "строка переписи routes/gtu/fea_mass/fea3d_census_l3_v33_base.json (j 428, comp2)"
+   "nodes_fine": 113017,
+   "derived": "строка переписи routes/gtu/fea_mass/fea3d_census_l3_v33_base.json (j 428, comp2); узлы fine - замер итога 3D источника (conv.fine.n_nodes)"
   },
   {
    "j": 93100,
@@ -56,7 +58,8 @@
    "minSICN2": 0.079129,
    "t_mesh_s": 22.8,
    "l2_stage": "r45_j93_c2",
-   "derived": "строка переписи routes/gtu/fea_mass/fea3d_census_l3_v34_choke_base.json (j 93, comp2)"
+   "nodes_fine": 120544,
+   "derived": "строка переписи routes/gtu/fea_mass/fea3d_census_l3_v34_choke_base.json (j 93, comp2); узлы fine - замер итога 3D источника (conv.fine.n_nodes)"
   },
   {
    "j": 53100,
@@ -72,7 +75,8 @@
    "minSICN2": 0.071324,
    "t_mesh_s": 23.6,
    "l2_stage": "r26_j53_c2",
-   "derived": "строка переписи routes/gtu/fea_mass/fea3d_census_l3_v34_choke_base.json (j 53, comp2)"
+   "nodes_fine": 119181,
+   "derived": "строка переписи routes/gtu/fea_mass/fea3d_census_l3_v34_choke_base.json (j 53, comp2); узлы fine - замер итога 3D источника (conv.fine.n_nodes)"
   },
   {
    "j": 3050,
@@ -88,7 +92,8 @@
    "minSICN2": null,
    "t_mesh_s": 29.9,
    "l2_stage": "r04_j3_c2",
-   "derived": "оценка: узлы s = 1 (42153) × (узлы 2D 7913 / 7406)^1.5"
+   "nodes_fine": 118822,
+   "derived": "оценка: узлы s = 1 (42153; fine 107587) × (узлы 2D 7913 / 7406)^1.5"
   },
   {
    "j": 428050,
@@ -104,7 +109,8 @@
    "minSICN2": null,
    "t_mesh_s": 47.8,
    "l2_stage": "r21_j428_c2",
-   "derived": "оценка: узлы s = 1 (44420) × (узлы 2D 7644 / 7292)^1.5"
+   "nodes_fine": 121298,
+   "derived": "оценка: узлы s = 1 (44420; fine 113017) × (узлы 2D 7644 / 7292)^1.5"
   },
   {
    "j": 93050,
@@ -120,7 +126,8 @@
    "minSICN2": null,
    "t_mesh_s": 24.5,
    "l2_stage": "r45_j93_c2",
-   "derived": "оценка: узлы s = 1 (46806) × (узлы 2D 8207 / 7824)^1.5"
+   "nodes_fine": 129503,
+   "derived": "оценка: узлы s = 1 (46806; fine 120544) × (узлы 2D 8207 / 7824)^1.5"
   },
   {
    "j": 53050,
@@ -136,7 +143,8 @@
    "minSICN2": null,
    "t_mesh_s": 25.4,
    "l2_stage": "r26_j53_c2",
-   "derived": "оценка: узлы s = 1 (46232) × (узлы 2D 8319 / 7926)^1.5"
+   "nodes_fine": 128154,
+   "derived": "оценка: узлы s = 1 (46232; fine 119181) × (узлы 2D 8319 / 7926)^1.5"
   },
   {
    "j": 3025,
@@ -152,7 +160,8 @@
    "minSICN2": null,
    "t_mesh_s": 34.5,
    "l2_stage": "r04_j3_c2",
-   "derived": "оценка: узлы s = 1 (42153) × (узлы 2D 8692 / 7406)^1.5"
+   "nodes_fine": 136793,
+   "derived": "оценка: узлы s = 1 (42153; fine 107587) × (узлы 2D 8692 / 7406)^1.5"
   },
   {
    "j": 428025,
@@ -168,7 +177,8 @@
    "minSICN2": null,
    "t_mesh_s": 52.2,
    "l2_stage": "r21_j428_c2",
-   "derived": "оценка: узлы s = 1 (44420) × (узлы 2D 8107 / 7292)^1.5"
+   "nodes_fine": 132484,
+   "derived": "оценка: узлы s = 1 (44420; fine 113017) × (узлы 2D 8107 / 7292)^1.5"
   },
   {
    "j": 93025,
@@ -184,7 +194,8 @@
    "minSICN2": null,
    "t_mesh_s": 27.2,
    "l2_stage": "r45_j93_c2",
-   "derived": "оценка: узлы s = 1 (46806) × (узлы 2D 8804 / 7824)^1.5"
+   "nodes_fine": 143887,
+   "derived": "оценка: узлы s = 1 (46806; fine 120544) × (узлы 2D 8804 / 7824)^1.5"
   },
   {
    "j": 53025,
@@ -200,13 +211,14 @@
    "minSICN2": null,
    "t_mesh_s": 28.3,
    "l2_stage": "r26_j53_c2",
-   "derived": "оценка: узлы s = 1 (46232) × (узлы 2D 8945 / 7926)^1.5"
+   "nodes_fine": 142888,
+   "derived": "оценка: узлы s = 1 (46232; fine 119181) × (узлы 2D 8945 / 7926)^1.5"
   }
  ],
  "derived": {
-  "note": "перепись производная (объёмная сетка локально не строилась): s = 1 - строки переписи источника, s < 1 - узлы оценкой по поверхностной сетке (routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json); сетки s < 1 не проверены до счёта на AWS",
+  "note": "перепись производная (объёмная сетка локально не строилась): s = 1 - строки переписи источника, s < 1 - узлы оценкой по поверхностной сетке (routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json); сетки s < 1 не проверены до счёта на AWS; узлы сетки fine (nodes_fine, сетка сходимости) - замер итога 3D источника при s = 1 (на 4,5-5,7 % больше, чем узлы base × fine_k замера), при s < 1 - тем же отношением 2D",
   "feasibility": "routes/gtu/fea_mass/l3_lame/fea3d_feasibility_l3_lame.json",
-  "feasibility_sha256": "21cbaecd5d08e5da36c62379b7df81d303e5a2907dd318b1949fa806023c8a6b",
+  "feasibility_sha256": "7758ef16416766cbf4b7dbf5632e290f69f0660513f4031782035b6370927428",
   "nodes_exp_2d": 1.5,
   "sources": [
    {

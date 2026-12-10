@@ -526,11 +526,12 @@ def thread_model(path):
     return out
 
 
-def part_pred(tm, kind, nodes, nd, n_static, n_freq, split, fine=False, threads=1, thr=None):
+def part_pred(tm, kind, nodes, nd, n_static, n_freq, split, fine=False, threads=1, thr=None, nodes_fine=None):
     """прогноз детали без запаса: настенное время, мин (сетка + статика + самый долгий отрезок частот волнами по split; ccx в
-    threads потоков - множители thr, thread_model), процессорное, мин, и пик памяти отрезков, ГиБ"""
+    threads потоков - множители thr, thread_model), процессорное, мин, и пик памяти отрезков, ГиБ. nodes_fine - узлы сетки fine
+    детали (строка переписи, поле nodes_fine; серия l3_lame), без него - узлы base × fine_k замера"""
     c, p = tm["kinds"][kind], tm["p"]
-    n = nodes * (c["fine_k"] if fine else 1.0)
+    n = (float(nodes_fine) if nodes_fine else nodes * c["fine_k"]) if fine else float(nodes)
     np_ = n ** p
     mesh = c["mesh"] * n
     static = c["static"] * np_ * n_static / 3.0 if not fine else c["pre"] * np_     # fine: статика одной доли
@@ -569,7 +570,7 @@ def shard_times(census, cases, shards, tm, opts, conv_every, split, conv_split, 
                 if conv_every and r % conv_every == 0:
                     ndc = p["nd"] if opts.get("conv_nd_max") is None else min(p["nd"], int(opts["conv_nd_max"]) + 1)
                     y = part_pred(tm, p["kind"], p["nodes"], ndc, 1, 1 if opts["freq_fracs"] else 0, conv_split, fine=True,
-                                  threads=threads, thr=thr)
+                                  threads=threads, thr=thr, nodes_fine=p.get("nodes_fine"))
                     rows.append(dict(key=c.get("key"), id=p["id"], mode="conv", nodes=y["nodes"], nd=ndc, min=round(y["wall_min"], 1),
                                      cpu_min=round(y["cpu_min"], 1), mem_gib=round(y["mem_gib"], 2), units=y["units"], conc=y["conc"]))
         slow = max(rows, key=lambda x: x["min"]) if rows else None
@@ -614,7 +615,7 @@ def ledger():
     return _mj3().ledger_stats(since=LEDGER_WIN[0], until=LEDGER_WIN[1], itype=DEFAULTS["instance_type"])
 
 
-def estimate(shard_rows, max_min, lg):
+def estimate(shard_rows, max_min, lg, retries=RETRIES):
     regs = {r: lg.get(r) or {} for r in REGIONS}
     med = {r: (v.get("spot_usd_h") or {}).get("median") for r, v in regs.items()}
     mx = {r: (v.get("spot_usd_h") or {}).get("max") for r, v in regs.items()}
@@ -627,21 +628,21 @@ def estimate(shard_rows, max_min, lg):
     ewl = _mj3().expected_with_losses        # пуассоновские потери, повтор с начала, попытка - до потери (как смета SU2 v3)
     for s in shard_rows:
         h = min(h_up, (SETUP_MIN + s["wall_min"] * TIME_K + UPLOAD_MIN) / 60.0)
-        x = ewl(h, lam_exp, RETRIES)
+        x = ewl(h, lam_exp, retries)
         e = x["hours"] * p_exp
         exp_usd += e
         jobs.append(dict(shard=s["shard"], h_job=round(h, 2), machine_h_expected=round(x["hours"], 2), p_lost_expected=round(x["p_loss"], 3),
                          p_fail_all=round(x["p_fail_all"], 3), usd_expected=round(e, 2)))
-    up = len(shard_rows) * h_up * p_max * (1 + RETRIES)
+    up = len(shard_rows) * h_up * p_max * (1 + retries)
     return dict(
-        machines=len(shard_rows), instance_type=DEFAULTS["instance_type"], regions=list(REGIONS), retries=RETRIES,
+        machines=len(shard_rows), instance_type=DEFAULTS["instance_type"], regions=list(REGIONS), retries=retries,
         spot_price_usd_h=dict(expected=p_exp, expected_region=cheap, max_window=p_max, median_by_region=med, max_by_region=mx,
                               source=f"routes/gtu/platform/aws/ledger.jsonl, запуски {DEFAULTS['instance_type']} (спот) "
                                      f"{LEDGER_WIN[0]} - {LEDGER_WIN[1]} UTC (make_jobs_su2_v3.ledger_stats)"),
         lost_per_machine_h=dict(expected=lam_exp, max=lam_max, by_region=loss, note="верхняя оценка журнала (hi)"),
         per_job=jobs, usd_expected=round(exp_usd, 2), usd_upper_bound=round(up, 2),
         p_fail_all_max=max([j["p_fail_all"] for j in jobs], default=None),
-        upper_rule=f"все задачи до сторожа ({max_min} + 10 мин) по наибольшей цене окна, каждая с {RETRIES} повторами",
+        upper_rule=f"все задачи до сторожа ({max_min} + 10 мин) по наибольшей цене окна, каждая с {retries} повторами",
         note="оценка: время - перенос замера пробы по узлам × запас TIME_K; цены и потери - спот из журнала (допущение плана)")
 
 
@@ -678,9 +679,9 @@ def missing_block(cases, src):
 
 
 # --------------------------------------------------------------------------- сборка
-def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_only=False):
+def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_only=False, retries=RETRIES):
     """файл задач по файлу случаев, переписи и замеру. static_only - только статика (fea_mass run --freq-fracs none, и у сетки
-    сходимости; серия l3_lame): частот в задачах и в смете нет"""
+    сходимости; серия l3_lame): частот в задачах и в смете нет. retries - повторы раннера (--retries) в команде, плане и смете"""
     nm = paths or names(cases_path)
     doc, cases = F.load_cases(cases_path)
     cen = json.load(open(nm["census"], encoding="utf-8"))
@@ -717,8 +718,9 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_o
     # тайм-аут вызова ccx: сетка (наибольшая по прогнозу, × запас) + статика + отрезок частот (2 тайм-аута) <= срок команды без
     # установки и запаса; отрезки частот детали идут волнами только при split < отрезков - у выбранных K, Kc волна одна (проверка ниже);
     # повтор ccx после «too many cutbacks» (ccx3d.run_ccx_retry) - в тот же тайм-аут
-    mesh_max = (max(tm["kinds"][p["kind"]]["mesh"] * p["nodes"] * tm["kinds"][p["kind"]]["fine_k"] for p in cen["parts"]) * TIME_K / 60.0
-                / tm["cpu_k"])
+    mesh_max = (max((tm["kinds"][p["kind"]]["mesh"] * p["nodes_fine"] if p.get("nodes_fine") else     # узлы fine переписи (l3_lame)
+                     tm["kinds"][p["kind"]]["mesh"] * p["nodes"] * tm["kinds"][p["kind"]]["fine_k"]) for p in cen["parts"])
+                * TIME_K / 60.0 / tm["cpu_k"])
     # только статика (static_only): вызов ccx у детали один - тайм-аут на весь остаток срока
     timeout_s = int(60 * max(10.0, (max_min - UPLOAD_MIN - SETUP_MIN - 5 - mesh_max) / (1.0 if static_only else 2.0)))
     waves = [dict(shard=s["shard"], **r) for s in st for r in s["rows"] if r["units"] > r["conc"]]
@@ -754,7 +756,7 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_o
                f"reverdict и смены вердиктов - в итоге), параметры; итог - fea3d_results{sfx}.json.gz, "
                f"fea3d_verdicts{sfx}.json, fea3d_summary{sfx}.json; деталь со статусом «ошибка» - вердикт варианта «ошибка», "
                "причина в errors"))
-    est = estimate(st, max_min, ledger())
+    est = estimate(st, max_min, ledger(), retries)
     srcs = doc["source"]
     probe_ok = (bool(psum.get("summary", {}).get("verdicts")) and not any(p.get("status") != "ok" for v in pfull["variants"] for p in v["parts"])
                 if has_probe else None)
@@ -808,7 +810,7 @@ def build(cases_path, shards, out, conv_every, level=LEVEL, paths=None, static_o
                   "узлам и ND - оценка; пик памяти - все отрезки всех деталей части разом (оценка сверху)")),
         merge=merge,
         launch=dict(command=(f"python3 routes/gtu/platform/aws/runner.py run {_rel(out)} --branch {BRANCH} --live "     # файл задач в подпапке (l3_lame) - его путь
-                             f"--regions {','.join(REGIONS)} --extra-fallback {','.join(EXTRA_FALLBACK)} --retries {RETRIES}"),
+                             f"--regions {','.join(REGIONS)} --extra-fallback {','.join(EXTRA_FALLBACK)} --retries {retries}"),
                     note=("eu-north-1 - D30 (наименьшие потери спота), us-east-1 - соседние мощности (квота eu-north-1 - 7 машин); "
                           "c6a.16xlarge не запасной: в команде свой срок (--timeout) при wd_k 2")),
         estimate=est,
@@ -832,7 +834,7 @@ def plan_check(path, est):
     zones = ",".join(f"{z}={v}" for r in REGIONS for z, v in sorted(((lg.get(r) or {}).get("last_by_zone") or {}).items()) if z)
     quotas = ",".join(f"{r}={(lg.get(r) or {}).get('quota_spot_vcpu') or 448}" for r in REGIONS)
     args = ["plan", _rel(path), "--assume-price", str(est["spot_price_usd_h"]["expected"]), "--regions", ",".join(REGIONS),
-            "--extra-fallback", ",".join(EXTRA_FALLBACK), "--retries", str(RETRIES), "--branch", BRANCH,
+            "--extra-fallback", ",".join(EXTRA_FALLBACK), "--retries", str(est.get("retries", RETRIES)), "--branch", BRANCH,
             "--vcpu-quota-per-region", quotas]
     if zones:
         args += ["--assume-zone-prices", zones]
