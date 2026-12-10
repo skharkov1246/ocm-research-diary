@@ -2040,7 +2040,8 @@ def test_verdict_disk_yield_FIXTURE(T2, monkeypatch, tmp_path):
     """вердикт диска с текучестью (предложение 7 внешнего ревью, 10.12): σ_Мизес/σ0,2(T) по узлам ≤ YIELD_RATIO_MAX (1,0 — как 3D L3)
     по всем трём полям огибающей; решает наибольшее (поле hx05 — 1,2: отказ «текучесть», и по типовой кривой тоже); ресурс и
     разрушение в порядке. Предел подменён на 1,3 — проходит (мутация «проверки нет» роняет тест); текучесть не оценена (сбой
-    yield_scan) — без вердикта (None). Тепловой расчёт, ccx и разбор .frd подменены (FIXTURE)"""
+    yield_scan) — без вердикта (None). Пометка yield_note «условно» при проходе: узел выше 1 и (замечание проверки 10.12) осреднённый
+    пик при R/2 или 2R выше 1 — наибольший по полям, при отказе пометки нет. Тепловой расчёт, ccx и разбор .frd подменены (FIXTURE)"""
     import types
     import turb_v2_ccx as TC
     yr = {"central": 0.6, "rimhi": 0.9, "hx05": 1.2}
@@ -2058,8 +2059,11 @@ def test_verdict_disk_yield_FIXTURE(T2, monkeypatch, tmp_path):
     monkeypatch.setattr(TC.DK, "run_case", lambda case, workdir=None, keep=False: dict(
         creep=dict(local_min_h=1.0e6), burst=dict(margin=1.6), quality=dict(passed=True)))
     nd = {"central": 0.6, "rimhi": 0.9, "hx05": 1.2}                 # узел по всему сечению (колонка)
+    sn = {"central": (0.7, 0.5), "rimhi": (0.95, 0.7), "hx05": (0.98, 0.7)}   # осреднённый пик при R/2 и 2R (колонка)
     monkeypatch.setattr(TC, "yield_scan", lambda case, wd: dict(ratio=yr[tg_of(wd)], ratio_at=dict(r_mm=0.0, T_C=452.0, by="узел"),
-                                                                node=nd[tg_of(wd)], node_at=None, ip=0.8, ip_at=None, axis=None))
+                                                                node=nd[tg_of(wd)], node_at=None, ip=0.8, ip_at=None, axis=None,
+                                                                sens=[dict(k=k, ratio=q) for k, q in zip(TC.YIELD_AVG_SENS,
+                                                                                                         sn[tg_of(wd)])]))
     dk = dict(inserted=True, r=np.array([0.0, 0.2]), p_rim_MPa=100.0, T_rim_C=700.0, life=1.0e5)
     st = dict(stage=2, cooled=True, T_metal_C=850.0, x_rot=0.02, p03=5.0e5, Dm=0.6)
     P = dict(n=12000.0, W_air=20.0, T3=700.0)
@@ -2075,6 +2079,20 @@ def test_verdict_disk_yield_FIXTURE(T2, monkeypatch, tmp_path):
     v = TC.verdict_disk("FIXTURE", dk, st, P)
     assert v["passed"] is True and v["yield_ratio"] == pytest.approx(0.95) and v["yield_ratio_node"] == pytest.approx(1.8)
     assert "условно" in v["yield_note"] and "1.800" in v["yield_note"] and v["yield_rule"] == TC.YIELD_RULE
+    assert "R/2" not in v["yield_note"] and "2R" not in v["yield_note"]           # при R/2 и 2R не выше 1 — только узел
+    nd["hx05"], sn["hx05"], sn["central"] = 0.99, (1.073, 0.74), (1.02, 0.5)       # узел в норме, при R/2 выше 1 (как 1008, 640×96)
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert v["passed"] is True and v["yield_sens"] == [dict(k=0.5, ratio=pytest.approx(1.073)), dict(k=2.0, ratio=pytest.approx(0.74))]
+    assert "R/2 1.073" in v["yield_note"] and "условно" in v["yield_note"] and "в узле" not in v["yield_note"]
+    rec = TC._verdict_record("FIXTURE", "full", dict(feasible=True, f=90.0, meta=dict(cool="K", nst=3)), [v], (320, 48), (80, 12))
+    assert rec["passed"] is True and rec["ccx_yield_sens_max"] == {"0.5": pytest.approx(1.073), "2.0": pytest.approx(0.74)}
+    nd["hx05"], sn["hx05"] = 1.8, (0.99, 1.01)                     # узел и 2R выше 1 — обе пометки
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert v["passed"] is True and "1.800" in v["yield_note"] and "2R 1.010" in v["yield_note"] and "R/2 1.020" in v["yield_note"]
+    yr["hx05"] = 1.2                                                # отказ по текучести — пометки «условно» нет
+    v = TC.verdict_disk("FIXTURE", dk, st, P)
+    assert v["passed"] is False and v["why"] == "текучесть" and v["yield_note"] is None
+    sn.update(central=(0.7, 0.5), hx05=(0.98, 0.7))
     yr["hx05"], nd["hx05"] = 1.2, 1.2
     monkeypatch.setattr(TC, "YIELD_RATIO_MAX", 1.3)
     assert TC.verdict_disk("FIXTURE", dk, st, P)["passed"] is True

@@ -64,9 +64,12 @@ def _replay():
 
 def test_yield_replay_verdicts():
     """повтор CalculiX новым вердиктом (локально, 10.12.2026) - текущим кодом; на обеих сетках 545 и 1008 проходят, 1020 - прежний
-    отказ по ресурсу диска 1; решающее (осреднённый пик) < 1 у всех дисков, узел выше 1 - пометка «условно», не отказ"""
+    отказ по ресурсу диска 1; решающее (осреднённый пик) < 1 у всех дисков, узел выше 1 - пометка «условно», не отказ; осреднённый
+    пик при R/2 или 2R выше 1 - тоже пометка (замечание проверки 10.12: так только диск 1 ячейки 1008 - 1,029 и 1,073 при R/2);
+    узел и оба значения не выше 1 - пометки нет"""
     d, rp, by = _replay()
     assert set(by) == {640, 320}
+    sens_notes = []
     for mesh, r in by.items():
         assert r["code_is_current"] and r["counts"] == dict(passed=2, failed=1, no_verdict=0)
         assert r["sha256"] == hashlib.sha256(open(os.path.join(HERE, r["file"]), "rb").read()).hexdigest()
@@ -80,7 +83,17 @@ def test_yield_replay_verdicts():
                 assert x["peak_avg_governing"] <= x["yield_ratio"] + 1e-12            # post3d (у узла наибольшего) - не больше
                 if x["yield_ratio_node"] > 1:
                     assert "условно" in x["yield_note"]
+                over = [q for q in x["yield_sens"] if q["ratio"] > 1]
+                if over:
+                    assert "условно" in x["yield_note"] and all(f"{q['ratio']:.3f}" in x["yield_note"] for q in over)
+                    sens_notes.append((mesh, v["tag"].split("-")[2], x["stage"]))
+                if x["yield_ratio_node"] <= 1 and not over:
+                    assert x["yield_note"] is None
+    assert sorted(sens_notes) == [(320, "1008", 1), (640, "1008", 1)]
     v = {m: next(v for v in by[m]["verdicts"] if "1008" in v["tag"]) for m in by}
+    for m, q in ((320, "1.029"), (640, "1.073")):
+        x1 = next(x for x in v[m]["disks"] if x["stage"] == 1)
+        assert f"R/2 {q}" in x1["yield_note"] and "в узле" in x1["yield_note"]
     assert [round(v[m]["yield_ratio_max"], 3) for m in (320, 640)] == [0.898, 0.903]
     assert [round(v[m]["yield_ratio_node_max"], 3) for m in (320, 640)] == [1.81, 2.14]
     assert [round(v[m]["yield_sens_max"]["0.5"], 3) for m in (320, 640)] == [1.029, 1.073]      # при R/2 - выше 1 (колонка)
