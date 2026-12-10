@@ -1363,14 +1363,18 @@ def pkg_calib_v3_probe2(summary=None):
 # ---------------------------------------------------------------------------- проба 3 (README камеры, «Проба 3»)
 PROBE2_RESULTS_REL = "routes/gtu/combustor/calib_aws/20261207T032543Z-6ec0/probe2_results.json"
 PROBE2_RESULTS = os.path.join(REPO, PROBE2_RESULTS_REL)
-# сторож 210 мин на машину (проба 2 - 120): R1 (5300 итераций без химии + 2074 с химией до установления пламени и 300
-# после него на np 56 - sandiaD_probe3_digest.FLAME) и R2 (m2p + окно ISAT + --max-dt 1e-4, 25-29 с/итерацию на np 20 -
-# оценка) в 180 мин не помещаются по ставке планирования
+# сторож 210 мин на машину (проба 2 - 120): R2 (m2p + окно ISAT + --max-dt 1e-4, 25-29 с/итерацию на np 20 - оценка) в
+# 180 мин не помещается по ставке планирования; R1 (холодный старт, проверка воспламенения) считает до мягкого срока -
+# установление пламени на m3g (5 790-12 400 итераций с химией, sandiaD_probe3_digest.FLAME - оценка) в 210 мин не
+# помещается ни по одной ставке: ожидается IGNITION_ONLY (записано до прогона), полный холодный старт - проба 4
 V3_PROBE3 = dict(max_min=210, post_min=8, case_setup_min=3, par_eff=0.7, out_gb=1.0)
-V3_PROBE3_MACHINES = dict(A="горячий старт fdab: контроль, Q1+Q2+Q3, шов, вход, Pope; фоном --setup-only",
-                          B="холодный старт m3g R1 на np 56 (своя машина: 5300 итераций без химии, проход пламени до зоны "
-                            "срывов горячего старта и 300 итераций после не помещаются рядом с вариантами A) и поток без "
-                            "химии")
+# образ пробы 3 - по дайджесту: тег 2512 на Docker Hub (API 10.12.2026) последний раз выложен 23.01.2026 14:01:51 UTC -
+# тот же, что у проб 1-2 (тег с тех пор не перевыкладывался); индекс (amd64 + arm64). Сборка dynamicCode R7 и
+# вердикты пробы 3 привязаны к образу, а не к подвижному тегу (runner.py IMAGE_REF_RE принимает имя:тег@sha256:)
+IMG_PROBE3 = IMG + "@sha256:33fb575aa9980d2bc42fd58c75ae698c489293ba30c991380fe3f899c622f319"
+V3_PROBE3_MACHINES = dict(A="горячий старт fdab: контроль, Q1+Q2+Q3, шов, пилот, Pope; фоном --setup-only",
+                          B="холодный старт m3g R1 на np 44 (проверка воспламенения до мягкого срока, flameProbes), "
+                            "спутный поток R5 на np 12 и поток без химии R8-R10")
 V3_PROBE3_SETUP_NEW = (   # новые ключи пробы 3: сетка m3t, холодный старт v3, Q1+Q2+Q3, Pope с защитой оси
     ("N_m3t", "--turb kEpsilon --c1 1.52 --mesh m3t --init fdab"),
     ("N_cold", "--turb kEpsilon --c1 1.52 --mesh m3g --init cold --cold 5300"),
@@ -1424,12 +1428,32 @@ def _probe3_rate(c, sp, p2, cells, eff):
                                                      if c["start"] == "pope" else "")
 
 
+def _probe3_cold_outlook(c, win, s_it, cold_it, D3):
+    """холодный старт пробы 3: установится ли пламя в окне (оценка FLAME['iters_est']) и сколько стоит полный холодный
+    старт продолжением последней записи R1 (проба 4) - всё оценка"""
+    lo, hi = (D3.FLAME["iters_est"][k] + D3.SURVIVE_MIN for k in ("low", "high"))
+    exp = "SURVIVED возможен" if win["expected"] >= lo else "IGNITION_ONLY"
+    if exp != c.get("expect"):
+        raise SystemExit(f"проба 3, {c['id']}: записано до прогона «ожидается {c.get('expect')}», а по окну "
+                         f"{win['expected']} и оценке установления {lo}-{hi} - {exp}: пересмотрите CASES")
+    rest = {k: {e: max(0, n - win[e]) for e in win} for k, n in (("low", lo), ("high", hi))}
+    hours = {k: {e: round(v[e] * s_it[e] / 3600.0, 2) for e in v} for k, v in rest.items()}
+    return dict(flame_estimate=dict(established_iters=D3.FLAME["iters_est"], need_with_survive=dict(low=lo, high=hi),
+                                    basis="FLAME (fdab m1 2500 × 2,31 по ячейке оси или × 4,96 по рядам до z/D 45) - "
+                                          "оценка"),
+                expected_verdict=exp,
+                full_cold_start=dict(how="проба 4: продолжение последней записи R1 (--init case:) на m3g тем же np до "
+                                         "наблюдаемого установления пламени и ещё 300 итераций",
+                                     iterations_after_probe3=rest, hours_at_probe3_rate=hours,
+                                     note="длину пробы 4 задаёт замер R1 (station_arrival, rate_profile), а не эта оценка"))
+
+
 def pkg_calib_v3_probe3(summary=None, probe2=None):
     """Проба 3 камеры (README, «Калибровка v3», «Проба 3»): две машины, сторож 210 мин. A - горячий старт fdab: R0 контроль,
-    R2 = Q1 + Q2 + Q3 вместе (правило 4 пробы 2), R3 шов (m3t), R4 пилот bulk, R5 спутный v2, R7 Pope не от root; фоном
-    --setup-only. B - холодный старт m3g R1 (5300 итераций без химии, с химией - до установления пламени FLAME и 300
-    после) и поток без химии R8-R10. Вердикт «срыв» и правило волны A - sandiaD_probe3_digest.py (записаны до прогона).
-    Ставки - сводка c5d5 (P1) и итог пробы 2."""
+    R2 = Q1 + Q2 + Q3 вместе (правило 4 пробы 2), R3 шов (m3t), R4 пилот bulk (np 12), R7 Pope не от root; фоном
+    --setup-only. B - холодный старт m3g R1 (5300 итераций без химии, с химией - до мягкого срока: проверка воспламенения,
+    ожидается IGNITION_ONLY), R5 спутный v2 (np 12) и поток без химии R8-R10. Вердикт «срыв» и правило волны A -
+    sandiaD_probe3_digest.py (записаны до прогона). Ставки - сводка c5d5 (P1) и итог пробы 2."""
     import sandiaD_probe3_digest as D3
     import sandiaD_probe_digest as D
     sys.path.insert(0, os.path.join(HERE, "cfd"))
@@ -1463,7 +1487,7 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
                          f"--keep {c['keep']} --diag --deadline $DL --share-a 100 --template $T "
                          f"> \"$GTU_OUT/_chain_{c['id']}.log\" 2>&1 & P{i}=$!")
             s_it, cold_it, basis = _probe3_rate(c, sp, p2, cells, P["par_eff"])
-            need = (D3.FLAME["iters"] if c["start"] == "cold" else D3.EXCL["mapped"]) + D3.SURVIVE_MIN
+            need = D3.IGNITION_CHECK["min_iters"] if c["start"] == "cold" else D3.EXCL["mapped"] + D3.SURVIVE_MIN
             if c["start"] == "pope":
                 need = D.Q5_RULE["iters"]
             if c["id"] == "R0":
@@ -1480,7 +1504,8 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
                               affordable_estimate={e: x * c["np"] / 12.0 <= D.AFFORD["max_s_per_iter_np12"]
                                                    for e, x in s_it.items()} if c["start"] != "frozen" else None,
                               iterations_window=win, iterations_needed=need,
-                              fits={e: min(c["hot"], w) >= need for e, w in win.items()}, estimate=c["id"] != "R0"))
+                              fits={e: min(c["hot"], w) >= need for e, w in win.items()}, estimate=c["id"] != "R0",
+                              **(_probe3_cold_outlook(c, win, s_it, cold_it, D3) if c["start"] == "cold" else {})))
         for x in cases:
             if x["machine"] == mach and not x["fits"]["planning"]:
                 raise SystemExit(f"проба 3, {x['id']}: " + ("холодный старт" if x["start"] == "cold" else "вариант")
@@ -1511,7 +1536,7 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
                deadline_offset_s=dl_s, case_setup_min=P["case_setup_min"], solve_window_s=solve_s,
                parallel_efficiency_np_gt_12=P["par_eff"], fits_all={e: all(c["fits"][e] for c in cases)
                                                                     for e in ("expected", "planning")},
-               cases=cases, rate=rate, probe2_rates=p2, flame=D3.FLAME,
+               cases=cases, rate=rate, probe2_rates=p2, flame=D3.FLAME, ignition_check=D3.IGNITION_CHECK,
                rule5=("R2 (Q1 + Q2 + Q3) по ставке файла (оценка) не по карману: "
                       + ", ".join(f"{e} {x:.1f}" for e, x in next(c for c in cases if c["id"] == "R2")
                                   ["s_per_iter_np12_equiv"].items())
@@ -1526,12 +1551,13 @@ def pkg_calib_v3_probe3(summary=None, probe2=None):
                   "ворота, правило волны A wave_a_rule3). Сгенерировано make_jobs_l123.py --only calib_v3_probe3."),
         stage="v3-probe3",
         defaults=dict(instance_type="c7a.16xlarge", fallback_types=list(V2_FALLBACK), image="al2023", disk_gb=30,
-                      max_min=mm, container=IMG, container_setup=CSETUP),
+                      max_min=mm, container=IMG_PROBE3, container_setup=CSETUP),
         jobs=jobs, gates=dict(collapse=D3.COLLAPSE, strict=D.GATES, exclude=D3.EXCL, survive_min=D3.SURVIVE_MIN),
         acceptance=D3.acceptance(),
-        plan=dict(design="проба 3: обязательные варианты правила 4 пробы 2 (холодный старт m3g - R1 до установления "
-                         "пламени FLAME; Q1 + Q2 + Q3 вместе), контроль R0 (12 ядер), по одному изменению против P1 c5d5 "
-                         "в вариантах разбора; R6 (холодный старт 1500) - в пробу 4",
+        plan=dict(design="проба 3: обязательные варианты правила 4 пробы 2 (холодный старт m3g - R1, проверка "
+                         "воспламенения до мягкого срока, ожидается IGNITION_ONLY, полный холодный старт - проба 4; Q1 + Q2 "
+                         "+ Q3 вместе), контроль R0 (12 ядер), по одному изменению против P1 c5d5 на np 12 в вариантах "
+                         "разбора; R6 (холодный старт 1500) - в пробу 4",
                   common="--stages tdac --c1 1.52 --edc v2005 --diag --deadline $DL --share-a 100 --template $T; "
                          "горячий старт - --init fdab",
                   cases=[dict(id=c["id"], machine=c["machine"], case=c["case"], change=c["change"], np=c["np"],

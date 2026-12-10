@@ -4,7 +4,8 @@ make_jobs_l123.py --only calib_v3_probe3): вердикт «срыв» кажд�
 пробы 2; R6 - в пробу 4), строгие ворота G1-G7 пробы 2 рядом, причина окончания счёта, счёт по воротам и правило
 волны A пробы 3 (wave_a_rule3).
 
-Разбор журнала - функции sandiaD_probe_digest.py (проба 2; её вывод не меняется - test_probe2_digest_output_unchanged).
+Разбор журнала - функции sandiaD_probe_digest.py (проба 2; её вывод не меняется - test_probe2_digest_output_unchanged
+против замороженной копии calib_aws/20261207T032543Z-6ec0/sandiaD_probe_digest_8fd6da0.py).
 Отличия пробы 3:
 - начало счёта с химией - times.chemistry_from из _variant.json варианта (холодный старт: --cold, не 5000);
 - переходный участок - от него: отображённый старт - 10 итераций (как 5001-5010 пробы 2); холодный старт - 300 итераций
@@ -14,18 +15,21 @@ make_jobs_l123.py --only calib_v3_probe3): вердикт «срыв» кажд�
   K5 Flow min < 1e-7 с - после первых 10, у холодного старта - после 300 итераций воспламенения (раньше - ignition_marks,
   не срыв). K2 - код выхода 30 или 31 в фазе счёта (cold, hot, reconstruct) при n_hot > 0 - признак окончания, а не
   расхождения: один K2 даёт TERMINATED (с причиной окончания), а не COLLAPSE;
-- вердикт: SETUP - нет _status.json, код постановки (2, 10, 21-28) или код 30/31 вне фазы счёта (decomposePar, проверка
-  химии до счёта); COLLAPSE - есть числовой признак (K1, K3-K6); NO_HOT - код 33 или нет итераций с химией; TERMINATED -
-  только K2; холодный старт: SURVIVED - пламя установилось (FLAME: итераций с химией ≥ FLAME['iters'] - проход до ряда
-  зоны срывов горячего старта при maxCo 0,15 - и T оси ≥ 1500 K при z/D 30-45 в последней записи с выборкой) и после
-  FLAME['iters'] ≥ 300 итераций, иначе IGNITION_ONLY; остальные: SURVIVED - ≥ 300 итераций после переходного участка,
-  иначе SHORT. Строгие ворота G1-G7 (PASS/FAIL/INCONCLUSIVE) - рядом (strict), правилу не нужны;
+- вердикт: SETUP - нет _status.json, код постановки (2, 10, 21-28) или код 30/31 вне фазы счёта (decompose, chemcheck -
+  проверка словаря химии до счёта); COLLAPSE - есть числовой признак (K1, K3-K6); NO_HOT - код 33 или нет итераций с
+  химией; TERMINATED - только K2; холодный старт: SURVIVED - пламя установилось наблюдаемо (flameProbes: первая итерация
+  established_iter, где T ≥ 1500 K на оси при z/D 30-45 и вне двух осевых рядов, r ≥ 6,2e-4 м, при z/D 30 и при z/D 45),
+  держится до последней выборки и после established_iter ≥ 300 итераций, иначе IGNITION_ONLY; проверка воспламенения
+  (ignition_check) - отдельно; остальные: SURVIVED - ≥ 300 итераций после переходного участка, иначе SHORT. Строгие
+  ворота G1-G7 (PASS/FAIL/INCONCLUSIVE) - рядом (strict), правилу не нужны;
 - причина окончания (termination): End в журнале, мягкий срок, FOAM FATAL, сигнал (printStack, «exited on signal»),
   MPI_ABORT, код постановки, неизвестно; фаза и wall_s из _status.json; FATAL фазы без химии - kind fatal, log_phase cold;
 - поправка Pope (R7): правило Q5 пробы 2 и решатель не от root (run.solver_user), строки с skipped/clipped защиты оси,
-  nan и в max|S|, и в max|Sp|; код 28 - NOT_RUN (инструменты среды), а не вердикт поправки.
+  nan и в max|S|, и в max|Sp|; код 28 - NOT_RUN (инструменты среды); сборка кода кейса не прошла (Failed wmake, ошибки
+  компилятора в dynamicCode) - BUILD_FAIL: исправить C++ и повторить R7, A8/A9 ждут, а не выходят из волны A.
 
   python3 sandiaD_probe3_digest.py --run-dir <каталог пробы> [--out <probe3_results.json>]
+  python3 sandiaD_probe3_digest.py --probe-locations    # точки flameProbes для controlDict (calib_sandiaD.sh)
 Коды: 0 - записано; 2 - ключи; 3 - нет кейсов пробы (SandiaD3_*_r<число>).
 """
 from __future__ import annotations
@@ -61,34 +65,68 @@ COLLAPSE = [
 ]
 NUMERIC = tuple(x["id"] for x in COLLAPSE if x["numeric"])
 IGNITION_DEFER = ("K3", "K4", "K5")    # холодный старт: эти - после EXCL['cold'], раньше - ignition_marks (не срыв)
-SOLVE_PHASES = ("cold", "hot", "reconstruct")      # код 30/31 вне них - постановка (decomposePar, проверка химии)
+SOLVE_PHASES = ("cold", "hot", "reconstruct")      # код 30/31 вне них - постановка (decompose, chemcheck)
 SETUP_CODES = [2, 10, 21, 22, 23, 24, 25, 26, 27, 28]
-# Пламя холодного старта установилось (записано до прогона; ревизия плана пробы 3): итераций с химией хватает, чтобы
-# горячий газ прошёл от входа до ряда m3g, где у горячего старта пробы 2 стоял самый дальний Tmax первого нарушения
-# (Q1: z 0,37118 м - probe2_results.json, diag_at_first_violation), - при LTS maxCo 0,15 (fvSolution учебника) газ проходит
-# не больше 0,15 ячейки за итерацию; ряды до z 0,37118 м на m3g (sandiaD_mesh.py: первая ячейка 0,3 мм, рост 1,0097) -
-# 266 - оценка снизу 1774 итерации; и ось горит: T Centerline последней записи с выборкой ≥ 1500 K при z/D 30-45
-# (TNF DCL.Yave: 1357 K при x/d 30, 1957 K при x/d 45). Проверка констант - test_probe3_flame_constants.
-FLAME = dict(z_reach_m=0.37118, z_reach_source="probe2_results.json (6ec0): Q1 diag_at_first_violation max(T) z",
-             rows=266, co_max=0.15, iters=1774, D_m=0.0072, axis_zD=[30, 45], axis_T_min=1500.0,
-             text="холодный старт: пламя установилось - итераций с химией ≥ 1774 (266 рядов m3g до z 0,37118 м, дальний "
-                  "Tmax горячего старта пробы 2, при ≤ 0,15 ячейки за итерацию, maxCo 0,15 - оценка) и T оси (sample "
-                  "Centerline последней записи после этих итераций) ≥ 1500 K при z/D 30-45; SURVIVED - ещё ≥ 300 итераций "
-                  "после 1774 без признаков срыва; иначе IGNITION_ONLY - правило 1 не срабатывает")
+FDAB_REL = "calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44"
+# Пламя холодного старта (пересмотр 10.12.2026, круг 2; прежняя оценка снизу 1774 = 266 рядов / maxCo 0,15 занижала в
+# разы). Замер - записи fdab (m1 учебника, тот же шаблон и химия, химия с 1500, запись каждые 100; m1_flame_writes, второй
+# способ - test_probe3_flame_constants): T оси при z/D 30-45 ≥ 1500 K - между 2200 и 2300 итерациями с химией (1341 и
+# 1978 K), вне осевого ряда при z/D 30 - между 2200 и 2300, при z/D 45 - между 2400 и 2500; всё вместе - запись 2500;
+# горячий газ (T > 1500 K) до z 0,371 м - запись 2600 (0,3744 м). Между 2000 и 2600 фронт шёл около 20 итераций на ряд
+# m1, до 2000 - около 80 (не 6,7 = 1/maxCo). Пересчёт на m3g (оценка): по рядам до z/D 45 (локальный шаг LTS ~ Δz по
+# числу Куранта; m3g 253, m1 51) - ×4,96, 12 400 итераций; по радиальной ячейке оси (0,72 и 0,311 мм) - ×2,31, 5 790;
+# maxDeltaT у шаблона v3 3e-4 против 1e-4 у m1 (в спутном потоке m3g шагает быстрее) - ещё одна причина считать это
+# оценкой. Установилось - наблюдаемо: первая итерация flameProbes (каждые 10), где T ≥ 1500 K на оси (x = 1e-5 м) при
+# z/D 30-45 И вне двух осевых рядов (r ≥ 6,2e-4 м - и выборка оси под подозрением: все Tmax Q0/Q4 пробы 2 в осевом ряду)
+# при z/D 30 И при z/D 45; SURVIVED - ещё ≥ 300 итераций после неё и критерий держится в последней выборке.
+FLAME = dict(D_m=0.0072, axis_zD=[30, 45], axis_T_min=1500.0, off_r_min_m=6.2e-4, off_zD=[30, 45],
+             m1=dict(case=FDAB_REL, chem_from=1500, write=100, axis_1500=[2200, 2300], off30_1500=[2200, 2300],
+                     off45_1500=[2400, 2500], established=2500, tip_z_m=0.3744, tip_1500_at=2600, rows_to_zD45=51,
+                     axis_dr_mm=0.72, maxDeltaT=1e-4),
+             m3g=dict(rows_to_zD45=253, axis_dr_mm=0.311092, maxDeltaT=3e-4),
+             z_reach_m=0.37118, z_reach_source="probe2_results.json (6ec0): Q1 diag_at_first_violation max(T) z - "
+                                               "дальний Tmax горячего старта (станция flameProbes reach)",
+             scale=dict(rows=round(253 / 51, 4), axis_cell=round(0.72 / 0.311092, 4)),
+             iters_est=dict(low=round(2500 * 0.72 / 0.311092), high=round(2500 * 253 / 51)),
+             text="холодный старт: пламя установилось - первая итерация flameProbes (established_iter), где T ≥ 1500 K на "
+                  "оси при z/D 30-45 и вне двух осевых рядов (r ≥ 6,2e-4 м) при z/D 30 и при z/D 45; SURVIVED - после "
+                  "неё ≥ 300 итераций без признаков срыва и критерий держится в последней выборке; иначе IGNITION_ONLY - "
+                  "правило 1 не срабатывает. Сколько итераций до неё на m3g - оценка 5 790-12 400 (fdab m1: 2500, ×2,31 "
+                  "по ячейке оси, ×4,96 по рядам до z/D 45)")
+# станции flameProbes (только холодный старт v3, calib_sandiaD.sh): z/D 7,5-45 и z 0,37118 м (дальний Tmax горячего
+# старта); на каждой - ось и r/D 0,1-2,5 (r ≥ 0,72 мм > 6,2e-4); T каждые 10 итераций - время прихода пламени по станциям
+# (скорость фронта для полного холодного старта пробы 4)
+PROBES = dict(name="flameProbes", field="T", write=10, x_axis_m=1e-5,
+              stations=[("zD7.5", 7.5 * 0.0072), ("zD15", 15 * 0.0072), ("zD30", 30 * 0.0072),
+                        ("zD37.5", 37.5 * 0.0072), ("zD45", 45 * 0.0072), ("reach", 0.37118)],
+              rD_off=[0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5], axis_stations=["zD30", "zD37.5", "zD45"],
+              off_stations=dict(zD30="zD30", zD45="zD45"))
+PROBE_MISSING = 1e30          # |T| больше - точка не найдена (значение-заглушка probes) - не учитывается
+# проверка воспламенения холодного старта (R1, проба 3): 300 итераций воспламенения и ещё 300 без числового признака
+IGNITION_CHECK = dict(min_iters=EXCL["cold"] + SURVIVE_MIN,
+                      text="R1 - проверка воспламенения (ожидается IGNITION_ONLY: окно пробы 3 меньше оценки установления "
+                           "пламени): PASS - без числового признака срыва ≥ 600 итераций с химией (300 воспламенения + "
+                           "300); COLLAPSE - числовой признак; SHORT - меньше 600; скорость фронта - станции flameProbes, "
+                           "с/итерацию - rate_profile (по 500 итераций) - для полного холодного старта пробы 4")
 VERDICTS = dict(COLLAPSE="числовой признак срыва K1, K3-K6 (итерация, признак)",
                 SURVIVED=f"признаков срыва нет, итераций после переходного участка ≥ {SURVIVE_MIN} (холодный старт - после "
-                         f"установления пламени FLAME)",
+                         f"наблюдаемого установления пламени established_iter, критерий держится в последней выборке)",
                 SHORT=f"признаков срыва нет, итераций после переходного участка < {SURVIVE_MIN}",
-                IGNITION_ONLY="холодный старт без признаков срыва, но пламя не установилось (FLAME) или после него < "
-                              f"{SURVIVE_MIN} итераций - о зоне срыва горячего старта не говорит",
+                IGNITION_ONLY="холодный старт без признаков срыва, но пламя не установилось (flameProbes) или после "
+                              f"установления < {SURVIVE_MIN} итераций - о зоне срыва горячего старта не говорит",
                 TERMINATED="только K2: код 30/31 без числового признака - окончание (termination.kind), не расхождение",
                 NO_HOT="код 33 или нет итераций с химией (без срыва)",
-                SETUP="нет _status.json, код постановки 2, 10, 21-28 или код 30/31 вне фазы счёта")
+                SETUP="нет _status.json, код постановки 2, 10, 21-28 или код 30/31 вне фазы счёта (decompose, chemcheck)")
 POPE_RULE = dict(D.Q5_RULE, solver_user="не root (run.solver_user задан)", guard_lines="строки с skipped и clipped",
                  text="R7 (поправка Pope, решатель не от root, защита оси): 20 итераций без FATAL, строк popeCorrection "
                       "≥ 20, без nan (max|S| и max|Sp|), RASModel kEpsilon, run.solver_user задан, в строках есть "
                       "skipped/clipped; прошёл - A8 и A9 возвращаются в волну A, нет - остаются вне её; код 28 (wmake, "
-                      "g++, setpriv или пользователь не готовы до счёта) - NOT_RUN: сигнал среды, не вердикт поправки")
+                      "g++, setpriv, заголовки lnInclude или пользователь не готовы до счёта) - NOT_RUN: сигнал среды, не "
+                      "вердикт поправки; сборка dynamicCode не прошла (Failed wmake, ошибки компилятора в dynamicCode, "
+                      "make ***) - BUILD_FAIL: исправить C++ и повторить R7, A8 и A9 ждут (не выходят из волны A)",
+                 hot_iters=30, build_fail="Failed wmake | <путь dynamicCode>:<строка>: error: | make: ***")
+RE_BUILD_FAIL = re.compile(r"Failed wmake|dynamicCode/\S*:\d+(?::\d+)?:\s*(?:fatal )?error:|^\s*make(?:\[\d+\])?: \*\*\*")
+Q4_LAST_ITER = 5278       # probe2_results.json (6ec0): Q4 last_iter - код 30 без FATAL; R8 короче - о H3 вывода нет
 R0_EXPECT = dict(D.Q0_EXPECT, source="probe2_results.json (6ec0): Q0 FAIL@5136; c5d5_summary.json: P1 collapse_iter 5136",
                  text="контроль R0 (повтор P1 и Q0) действителен, если первое строгое нарушение - 5136 ± 3 при "
                       "подтверждённом _variant.json; иначе варианты горячего старта (R2-R5, R8-R10) не ранжируются, "
@@ -102,11 +140,15 @@ CASES = (
     dict(id="R0", tag="r0", machine="A", change="нет (повтор P1 и Q0); запись каждые 10, хранятся 6 - поля 5080-5130 "
          "до срыва остаются в processor*", args="", np=12, hot=160, write=10, keep=6, cold=None, start="mapped",
          why="детерминизм (контроль); поля перед срывом для разбора Δ(5130 - 5000) по ближнему полю, входу и шву", exp={}),
-    dict(id="R1", tag="r1", machine="B", change="--init cold --cold 5300 (холодный старт учебника, без отображения)",
-         args="--init cold --cold 5300", np=56, hot=4000, write=100, keep=3, cold=5300, start="cold",
-         why="H1/H2 вместе: устойчив ли шаблон v3 на m3g без отображения fdab с пламенем, дошедшим до зоны срывов горячего "
-             "старта (FLAME); 5300 итераций без химии - 2,5 прохода по 320 ячейкам оси при 0,15 ячейки за итерацию (как "
-             "1500 на m1 учебника - оценка); с химией - ≥ 1774 до установления пламени и ≥ 300 после",
+    dict(id="R1", tag="r1", machine="B", change="--init cold --cold 5300 (холодный старт учебника, без отображения); "
+         "flameProbes; счёт с химией - до мягкого срока", args="--init cold --cold 5300", np=44, hot=12500, write=100,
+         keep=3, cold=5300, start="cold", expect="IGNITION_ONLY",
+         why="проверка воспламенения (IGNITION_CHECK): шаблон v3 на m3g без отображения fdab проходит воспламенение без "
+             "срыва (ближнее поле, угол ось/вход, где сорвался Q0, горит уже в окне); установление пламени - 5 790-12 400 "
+             "итераций с химией (оценка, FLAME) против окна около 1 600-3 100 - ожидается IGNITION_ONLY (записано до "
+             "прогона); скорость фронта по станциям flameProbes и с/итерацию - для полного холодного старта в пробе 4 "
+             "(продолжение последней записи R1, --init case:); 5300 без химии - 2,5 прохода по 320 ячейкам оси при 0,15 "
+             "ячейки за итерацию (как 1500 на m1 учебника - оценка)",
          exp=dict(init="cold", cold_iters=5300)),
     dict(id="R2", tag="r2", machine="A", change="Q1 + Q2 + Q3 вместе: --max-dt 1e-4 --mesh m2p --isat-tau-width 6e-6 "
          "(правило 4 пробы 2; три изменения - итог не делится между ними)", args="--max-dt 1e-4 --isat-tau-width 6e-6",
@@ -121,29 +163,31 @@ CASES = (
              "выхода (inletOutlet на 498,694 мм, в горячем факеле), и снимает крупные ячейки дальнего поля - итог: «шов "
              "или выход/дальнее поле»", exp=dict(mesh="m3t")),
     dict(id="R4", tag="r4", machine="A", change="--pilot bulk (пилот 11,4 м/с, I 6,28 % - как v2; A11)",
-         args="", pilot="bulk", np=8, hot=600, write=50, keep=3, cold=None, start="mapped",
-         why="H1 (часть): профиль пилота TUD против отображённого канала пилота fdab (k в 4-20 раз меньше); np 8 против 12 "
-             "у P1 - дожил: подтверждение на np 12 до волны A",
-         exp=dict(pilot="bulk")),
-    dict(id="R5", tag="r5", machine="A", change="--coflow v2 (I 4,71 %, L 19,7 мм; отказ от T2; A10)",
-         args="", coflow="v2", np=8, hot=600, write=50, keep=3, cold=None, start="mapped",
-         why="H6: турбулентность спутного потока T2 (νt спутного в ~19 раз меньше - оценка); np 8 - как у R4",
+         args="", pilot="bulk", np=12, hot=600, write=50, keep=3, cold=None, start="mapped",
+         why="H1 (часть): профиль пилота TUD против отображённого канала пилота fdab (k в 4-20 раз меньше); np 12, как у "
+             "P1 и R0 - одно изменение", exp=dict(pilot="bulk")),
+    dict(id="R5", tag="r5", machine="B", change="--coflow v2 (I 4,71 %, L 19,7 мм; отказ от T2; A10)",
+         args="", coflow="v2", np=12, hot=600, write=50, keep=3, cold=None, start="mapped",
+         why="H6: турбулентность спутного потока T2 (νt спутного в ~19 раз меньше - оценка); np 12, как у P1; на машине B "
+             "(на A рядом с R0, R2-R4 ещё 12 ядер нет); Q0 повторил P1 c5d5 другой машины до итерации - машины сравнимы",
          exp=dict(coflow="v2")),
     dict(id="R7", tag="r7", machine="A", change="--turb kEpsilonPope: решатель не от root (setpriv), защита оси в теле "
-         "C++ (r < 3 r оси пропуск, |chi| ≤ 1, chi < 0 - неявный сток)", args="", turb="kEpsilonPope", np=2, hot=20,
+         "C++ (r < 3 r оси пропуск, |chi| ≤ 1, chi < 0 - неявный сток)", args="", turb="kEpsilonPope", np=2, hot=30,
          write=10, keep=3, cold=None, start="pope",
-         why="поправка Pope собирается (dynamicCode не от root) и считает 20 итераций; Q5 пробы 2 - FATAL checkSecurity",
-         exp=dict(turb="kEpsilonPope")),
+         why="поправка Pope собирается (dynamicCode не от root) и считает 30 итераций (ворота - 20 строк, запас 10); Q5 "
+             "пробы 2 - FATAL checkSecurity", exp=dict(turb="kEpsilonPope")),
     dict(id="R8", tag="r8", machine="B", change="--frozen (повтор Q4; причина окончания счёта пишется)", args="--frozen",
          np=2, hot=1200, write=50, keep=3, cold=None, start="frozen",
-         why="H3: расходится ли поток без химии от отображённого старта (Q4: G6 0,100097 на 5064, код 30 на 5278 без FATAL)",
-         exp=dict(hot_chemistry="off")),
+         why="H3: расходится ли поток без химии от отображённого старта (Q4: G6 0,100097 на 5064, код 30 на 5278 без "
+             "FATAL - причина не разобрана, R8 её пишет)", exp=dict(hot_chemistry="off")),
     dict(id="R9", tag="r9", machine="B", change="--frozen на --mesh m3t (без химии, без шва)", args="--frozen", mesh="m3t",
          np=2, hot=1200, write=50, keep=3, cold=None, start="frozen",
-         why="H2 без химии: против R8 - вклад шва в переходный процесс потока", exp=dict(hot_chemistry="off", mesh="m3t")),
+         why="H2 без химии: против R8 - вклад шва в переходный процесс потока; условный - читается, только если R8 "
+             "COLLAPSE (записано до прогона)", exp=dict(hot_chemistry="off", mesh="m3t")),
     dict(id="R10", tag="r10", machine="B", change="--frozen с --pilot bulk (без химии)", args="--frozen", pilot="bulk",
          np=2, hot=1200, write=50, keep=3, cold=None, start="frozen",
-         why="H1 без химии: против R8 - вклад несогласия входа пилота", exp=dict(hot_chemistry="off", pilot="bulk")),
+         why="H1 без химии: против R8 - вклад несогласия входа пилота; условный, как R9",
+         exp=dict(hot_chemistry="off", pilot="bulk")),
 )
 CASE = {c["id"]: c for c in CASES}
 EXPECT = {c["id"]: dict(BASE_EXPECT, **c["exp"]) for c in CASES}
@@ -279,26 +323,172 @@ def cold_summary(case: Path) -> dict | None:
                 mpi_abort=any(RE_MPI_ABORT.search(ln) for ln in tail))
 
 
-def axis_sample(case: Path) -> dict | None:
-    """T оси (sample Centerline, setFormat raw, distance = z) последней записи с выборкой: max T при z/D FLAME['axis_zD']
-    -> dict(time, file, points, T_max) или None (выборки нет)"""
-    pp = case / "postProcessing"
-    if not pp.is_dir():
+def _foam_binary(path: Path, kind: str, start: int | None = None) -> tuple[list, int]:
+    """список из файла OpenFOAM format binary (label 32 бит, scalar 64): kind label | scalar | vector; start - откуда
+    искать «N (» (по умолчанию - после шапки); -> (значения, конец)"""
+    import array
+    b = path.read_bytes()
+    i = b.index(b"\n// * *") if start is None else start
+    m = re.compile(rb"(\d+)\s*\n?\(").search(b, i)
+    n, s0 = int(m.group(1)), m.end()
+    w = dict(label=4, scalar=8, vector=24)[kind]
+    a = array.array("i" if kind == "label" else "d")
+    a.frombytes(b[s0:s0 + w * n])
+    if sys.byteorder != "little":
+        a.byteswap()
+    return list(a), s0 + w * n
+
+
+def m1_flame_writes(case: Path | None = None) -> dict:
+    """развитие пламени по записям fdab (m1 учебника, химия с 1500, запись каждые 100) - второй способ к FLAME['m1']:
+    центры ячеек - средние центров граней (polyMesh binary), T каждой записи. -> по записям: T оси (первый радиальный ряд)
+    при z/D 30-45, max T вне осевого ряда (r ≥ off_r_min) в ряду ближе всего к z/D 30 и 45, дальний z с T > 1500 K"""
+    case = Path(case) if case else HERE / FDAB_REL
+    pm = case / "constant" / "polyMesh"
+    pts, _ = _foam_binary(pm / "points", "vector")
+    offs, e = _foam_binary(pm / "faces", "label")
+    flat, _ = _foam_binary(pm / "faces", "label", start=e + 1)
+    own, _ = _foam_binary(pm / "owner", "label")
+    nei, _ = _foam_binary(pm / "neighbour", "label")
+    nc = max(max(own), max(nei)) + 1
+    acc = [[0.0, 0.0, 0.0, 0] for _ in range(nc)]
+    for f in range(len(offs) - 1):
+        ids = flat[offs[f]:offs[f + 1]]
+        c = [sum(pts[3 * k + j] for k in ids) / len(ids) for j in range(3)]
+        for cell in (own[f], nei[f]) if f < len(nei) else (own[f],):
+            a = acc[cell]
+            a[0] += c[0]; a[1] += c[1]; a[2] += c[2]; a[3] += 1      # noqa: E702
+    r = [a[0] / a[3] for a in acc]
+    z = [a[2] / a[3] for a in acc]
+    dr = FLAME["m1"]["axis_dr_mm"] / 1000.0
+    D_ = FLAME["D_m"]
+    rows_z = sorted({round(zz, 7) for zz, rr in zip(z, r) if zz > 0 and rr < dr})
+    def row_near(zt):
+        return min(rows_z, key=lambda zz: abs(zz - zt))
+    z30, z45 = row_near(30 * D_), row_near(45 * D_)
+    lo, hi = FLAME["axis_zD"][0] * D_, FLAME["axis_zD"][1] * D_
+    ax = [i for i in range(nc) if r[i] < dr and lo <= z[i] <= hi]
+    o30 = [i for i in range(nc) if abs(z[i] - z30) < 1e-6 and r[i] >= FLAME["off_r_min_m"]]
+    o45 = [i for i in range(nc) if abs(z[i] - z45) < 1e-6 and r[i] >= FLAME["off_r_min_m"]]
+    t0 = FLAME["m1"]["chem_from"]
+    out = []
+    for t in sorted(int(p.name) for p in case.iterdir() if p.name.isdigit() and int(p.name) >= t0):
+        T, _ = _foam_binary(case / str(t) / "T", "scalar", start=(case / str(t) / "T").read_bytes().index(b"internalField"))
+        hot = [z[i] for i in range(nc) if T[i] > FLAME["axis_T_min"] and z[i] > 0 and r[i] < 0.06]
+        out.append(dict(time=t, chem=t - t0, axis=max(T[i] for i in ax), off30=max(T[i] for i in o30),
+                        off45=max(T[i] for i in o45), tip_z=max(hot) if hot else None))
+    Tm = FLAME["axis_T_min"]
+    def first(key):
+        return next((x["chem"] for x in out if x[key] >= Tm), None)
+    est = next((x["chem"] for x in out if min(x["axis"], x["off30"], x["off45"]) >= Tm), None)
+    tip = next((x["chem"] for x in out if (x["tip_z"] or 0) >= FLAME["z_reach_m"]), None)
+    return dict(cells=nc, rows_to_zD45=sum(1 for zz in rows_z if zz <= 45 * D_), z_rows=(z30, z45), writes=out,
+                axis_1500=first("axis"), off30_1500=first("off30"), off45_1500=first("off45"), established=est,
+                tip_1500_at=tip)
+
+
+def probe_points() -> list[dict]:
+    """точки flameProbes: по станции - ось (x = 1e-5 м), затем r/D PROBES['rD_off']"""
+    pts = []
+    for st, z in PROBES["stations"]:
+        pts.append(dict(station=st, kind="axis", x=PROBES["x_axis_m"], z=z))
+        pts += [dict(station=st, kind="off", x=rd * FLAME["D_m"], z=z) for rd in PROBES["rD_off"]]
+    return [dict(p, i=i) for i, p in enumerate(pts)]
+
+
+def probe_locations_foam() -> str:
+    """probeLocations для controlDict (calib_sandiaD.sh: functions.flameProbes)"""
+    return "(" + " ".join(f"({p['x']:.6g} 0 {p['z']:.6g})" for p in probe_points()) + ")"
+
+
+def read_probes(case: Path) -> dict | None:
+    """postProcessing/flameProbes/<время>/T (probes, шапка «# Probe N (x y z)», строки «время T0 T1 ...») -> строки по
+    времени с классом точки; несовпадение числа столбцов - строка пропускается; значение-заглушка - нет точки"""
+    base = Path(case) / "postProcessing" / PROBES["name"]
+    if not base.is_dir():
         return None
-    best = None
-    for f in pp.glob("*/*/Centerline_*.xy"):
+    files = []
+    for f in base.glob(f"*/{PROBES['field']}"):
         try:
-            t = float(f.parent.name)
+            files.append((float(f.parent.name), f))
         except ValueError:
             continue
-        fields = f.name[len("Centerline_"):-len(".xy")].split("_")
-        if "T" in fields and (best is None or t > best[0]):
-            best = (t, f, fields)
-    if best is None:
+    want = probe_points()
+    rows, cols, bad = {}, None, 0
+    for _, f in sorted(files, key=lambda x: x[0]):
+        locs = []
+        for ln in f.read_text(errors="replace").splitlines():
+            s = ln.strip()
+            if not s:
+                continue
+            if s.startswith("#"):
+                m = re.match(r"#\s*Probe\s+\d+\s*\(([^)]*)\)", s)
+                if m:
+                    locs.append(tuple(float(x) for x in m.group(1).split()))
+                continue
+            try:
+                v = [float(x) for x in s.split()]
+            except ValueError:
+                bad += 1
+                continue
+            n = len(locs) if locs else len(want)
+            if len(v) != n + 1:
+                bad += 1
+                continue
+            if locs:          # класс точки - по координатам шапки (не найденные решателем точки могут выпасть)
+                cl = [next((w for w in want if abs(w["x"] - x) < 1e-7 and abs(w["z"] - zz) < 1e-6), None)
+                      for x, _, zz in locs]
+            else:
+                cl = want
+            cols = cl
+            rows[int(round(v[0]))] = [(c, t) for c, t in zip(cl, v[1:])
+                                      if c is not None and t == t and abs(t) < PROBE_MISSING]
+    if not rows:
         return None
-    t, f, fields = best
+    return dict(dir=f"postProcessing/{PROBES['name']}", files=len(files), rows=rows, skipped_lines=bad,
+                points=sum(1 for c in (cols or []) if c is not None))
+
+
+def flame_arrival(pr: dict | None, t0: int) -> dict:
+    """по выборке flameProbes после t0: established_iter - первая итерация, где T оси (z/D 30-45) ≥ 1500 K и вне осевых
+    рядов ≥ 1500 K при z/D 30 и при z/D 45; приход на станции (max T станции ≥ 1500 K); след каждые 100 итераций"""
+    Tm = FLAME["axis_T_min"]
+    if not pr:
+        return dict(probes=None, established_iter=None, held_to_end=None, final=None, station_arrival=None, trace=[])
+    def metrics(vals):
+        ax = [t for c, t in vals if c["kind"] == "axis" and c["station"] in PROBES["axis_stations"]]
+        o = {k: [t for c, t in vals if c["kind"] == "off" and c["station"] == st] for k, st in
+             PROBES["off_stations"].items()}
+        m = dict(axis=max(ax) if ax else None, **{k: (max(v) if v else None) for k, v in o.items()})
+        m["ok"] = all(x is not None and x >= Tm for x in m.values())
+        return m
+    est, arr, trace, last = None, {st: None for st, _ in PROBES["stations"]}, [], None
+    for t in sorted(pr["rows"]):
+        if t <= t0:
+            continue
+        vals = pr["rows"][t]
+        m = metrics(vals)
+        last = dict(time=t, **m)
+        if est is None and m["ok"]:
+            est = t
+        for st in arr:
+            if arr[st] is None and any(t_ >= Tm for c, t_ in vals if c["station"] == st):
+                arr[st] = t
+        if (t - t0) % 100 == 0:
+            trace.append([t] + [None if m[k] is None else round(m[k], 1) for k in ("axis", "zD30", "zD45")])
+    return dict(probes=dict(dir=pr["dir"], files=pr["files"], points=pr["points"], skipped_lines=pr["skipped_lines"],
+                            first=min((t for t in pr["rows"] if t > t0), default=None),
+                            last=max((t for t in pr["rows"] if t > t0), default=None)),
+                established_iter=est, held_to_end=bool(last and last["ok"]), final=last, station_arrival=arr,
+                trace=trace, trace_cols=["time", "axis_zD30_45", "off_zD30", "off_zD45"])
+
+
+def _xy_max(f: Path, set_name: str, lo: float, hi: float) -> tuple[float | None, int]:
+    """max T в файле sets «<набор>_<поле1>_<поле2>....xy» (setFormat raw: distance, затем поля; шапка «#» с именами -
+    если есть; как sandiaD_check.read_raw_set) при lo ≤ distance ≤ hi"""
+    stem = f.name[:-len(".xy")]
+    fields = stem[len(set_name) + 1:].split("_") if stem.startswith(set_name + "_") else []
     names = ["distance"] + fields
-    lo, hi = (x * FLAME["D_m"] for x in FLAME["axis_zD"])
     vals = []
     for ln in f.read_text(errors="replace").splitlines():
         s = ln.strip()
@@ -308,35 +498,84 @@ def axis_sample(case: Path) -> dict | None:
                 names = hdr
             continue
         xs = s.split()
-        if len(xs) != len(names):
+        if len(xs) != len(names) or "T" not in names:
             continue
         try:
-            z, T = float(xs[0]), float(xs[names.index("T")])
+            d, T = float(xs[0]), float(xs[names.index("T")])
         except ValueError:
             continue
-        if lo - 1e-9 <= z <= hi + 1e-9:
+        if lo - 1e-9 <= d <= hi + 1e-9 and T == T:
             vals.append(T)
-    return dict(time=t, file=f"postProcessing/{f.parent.parent.name}/{f.parent.name}/{f.name}", points=len(vals),
-                T_max=max(vals) if vals else None)
+    return (max(vals) if vals else None), len(vals)
 
 
-def flame_state(n_hot: int, t0: int, axis: dict | None) -> dict:
-    """холодный старт: установилось ли пламя (FLAME) - итераций с химией и T оси после них"""
-    reach_ok = n_hot >= FLAME["iters"]
-    ax_t = (axis or {}).get("T_max")
-    axis_ok = bool(axis) and ax_t is not None and ax_t == ax_t and ax_t >= FLAME["axis_T_min"] \
-        and axis["time"] >= t0 + FLAME["iters"]
+def final_sample(case: Path) -> dict | None:
+    """перекрёстная проверка flameProbes последней записью с выборкой (sample sets): T оси Centerline при z/D 30-45 и max T
+    Radial_30, Radial_45 при r ≥ off_r_min -> dict(time, axis, zD30, zD45, ok) или None (выборки нет)"""
+    pp = Path(case) / "postProcessing"
+    if not pp.is_dir():
+        return None
+    best = None
+    for f in pp.glob("*/*/Centerline_*.xy"):
+        try:
+            t = float(f.parent.name)
+        except ValueError:
+            continue
+        if "T" in f.name[len("Centerline_"):-len(".xy")].split("_") and (best is None or t > best[0]):
+            best = (t, f)
+    if best is None:
+        return None
+    t, f = best
+    D_ = FLAME["D_m"]
+    ax, n = _xy_max(f, "Centerline", FLAME["axis_zD"][0] * D_, FLAME["axis_zD"][1] * D_)
+    out = dict(time=t, file=f"postProcessing/{f.parent.parent.name}/{f.parent.name}/{f.name}", axis=ax, axis_points=n)
+    for zd, key in ((30, "zD30"), (45, "zD45")):
+        g = next(iter(sorted(f.parent.glob(f"Radial_{zd}_*.xy"))), None)
+        out[key] = _xy_max(g, f"Radial_{zd}", FLAME["off_r_min_m"], 1.0)[0] if g else None
+    out["ok"] = all(out[k] is not None and out[k] >= FLAME["axis_T_min"] for k in ("axis", "zD30", "zD45"))
+    return out
+
+
+def flame_state(n_hot: int, t0: int, last_iter: int | None, arrival: dict, final: dict | None) -> dict:
+    """холодный старт: установилось ли пламя - наблюдаемо (flameProbes), держится ли к последней выборке, сколько
+    итераций после установления; выборка последней записи - перекрёстная проверка (расхождение - флаг, не вердикт)"""
+    est = arrival.get("established_iter")
+    held = bool(arrival.get("held_to_end"))
+    after = max(0, (last_iter or t0) - est) if est is not None else 0
     why = []
-    if not reach_ok:
-        why.append(f"итераций с химией {n_hot} < {FLAME['iters']} (проход до z {FLAME['z_reach_m']:g} м)")
-    if not axis:
-        why.append("нет выборки оси (postProcessing/*/<время>/Centerline_*.xy)")
-    elif axis["time"] < t0 + FLAME["iters"]:
-        why.append(f"последняя выборка оси на {axis['time']:g} < {t0 + FLAME['iters']}")
-    elif not axis_ok:
-        why.append(f"T оси при z/D {FLAME['axis_zD'][0]}-{FLAME['axis_zD'][1]} - max {ax_t} < {FLAME['axis_T_min']:g} K")
-    return dict(reach_iters=FLAME["iters"], reach_ok=reach_ok, axis=axis, axis_ok=axis_ok,
-                established=reach_ok and axis_ok, established_from=t0 + FLAME["iters"], not_established=why)
+    fin = arrival.get("final") or {}
+    if not arrival.get("probes"):
+        why.append(f"нет выборки {PROBES['name']} (postProcessing/{PROBES['name']}/<время>/T)")
+    elif est is None:
+        why.append("T ≥ 1500 K на оси при z/D 30-45 и вне осевых рядов при z/D 30 и 45 не достигнута (последняя "
+                   f"выборка {fin.get('time')}: ось {fin.get('axis')}, z/D 30 {fin.get('zD30')}, z/D 45 {fin.get('zD45')})")
+    elif not held:
+        why.append(f"пламя установилось на {est}, но в последней выборке {fin.get('time')} критерий не держится")
+    if est is not None and held and after < SURVIVE_MIN:
+        why.append(f"после установления пламени ({est}) {after} < {SURVIVE_MIN} итераций")
+    disagree = None
+    if final is not None and arrival.get("final") is not None:
+        disagree = bool(final["ok"]) != bool(arrival["final"]["ok"])
+    return dict(established=est is not None and held, established_iter=est, established_from=est, held_to_end=held,
+                after_established=after, survived=est is not None and held and after >= SURVIVE_MIN,
+                arrival=arrival, final_sample=final, final_sample_disagrees=disagree, not_established=why,
+                iters_est=FLAME["iters_est"], n_hot=n_hot)
+
+
+def rate_profile(iters: dict, t0: int, block: int = 500) -> list[list]:
+    """с/итерацию по блокам итераций с химией (ExecutionTime и ClockTime): [от, до, exec, clock] - ставка для полного
+    холодного старта пробы 4 (воспламенение растит таблицы ISAT: ставка по ходу счёта, а не по последним 100)"""
+    pts = sorted((n, r.get("exec"), r.get("clock")) for n, r in iters.items() if n > t0 and r.get("exec") is not None)
+    out = []
+    for k in range(0, len(pts), block):
+        seg = pts[k:k + block + 1]
+        if len(seg) < 2:
+            break
+        dn = seg[-1][0] - seg[0][0]
+        ce = (seg[-1][2] - seg[0][2]) / dn if dn and seg[-1][2] is not None and seg[0][2] is not None else None
+        out.append([seg[0][0], seg[-1][0], round((seg[-1][1] - seg[0][1]) / dn, 4) if dn else None,
+                    None if ce is None else round(ce, 4)])
+    return out
 
 
 def digest_case(case: Path, vid: str) -> dict:
@@ -345,11 +584,12 @@ def digest_case(case: Path, vid: str) -> dict:
     t0 = int(float(((var or {}).get("times") or {}).get("chemistry_from") or 0)) or None
     lines, logname = read_log(case, "log.reactingFoam")
     cold = cold_summary(case)
-    axis = axis_sample(case) if CASE[vid]["start"] == "cold" else None
-    return evaluate(lines, logname, st, var, vid, case.name, t0, cold, axis)
+    cs = CASE[vid]["start"] == "cold"
+    return evaluate(lines, logname, st, var, vid, case.name, t0, cold, read_probes(case) if cs else None,
+                    final_sample(case) if cs else None)
 
 
-def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, axis=None) -> dict:
+def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=None, final=None) -> dict:
     c = CASE[vid]
     if t0 is None:                                     # нет _variant.json: начало - по плану варианта
         t0 = c["cold"] if c["start"] == "cold" else 5000
@@ -376,9 +616,9 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, axis=Non
             and not any(m["mark"] == "K1" for m in marks):
         marks.append(dict(mark="K2", iter=P["last_iter"], detail=f"_status.json: exit_code {code}, фаза {phase}"))
     numeric = [m for m in marks if m["mark"] in NUMERIC]   # K2 (numeric=False) - не срыв
-    flame = flame_state(n_hot, t0, axis) if c["start"] == "cold" else None
-    surv_from = flame["established_from"] if flame else ex_hi
-    surv_n = max(0, (P["last_iter"] or t0) - surv_from)
+    flame = flame_state(n_hot, t0, P["last_iter"], flame_arrival(probes, t0), final) if c["start"] == "cold" else None
+    surv_from = flame["established_iter"] if flame else ex_hi
+    surv_n = flame["after_established"] if flame else max(0, (P["last_iter"] or t0) - surv_from)
     if st is None or code in SETUP_CODES or setup_phase:
         verdict = "SETUP"
     elif numeric:
@@ -388,7 +628,7 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, axis=Non
     elif marks:                                        # только K2: окончание без признака расхождения
         verdict = "TERMINATED"
     elif flame is not None:
-        verdict = "SURVIVED" if flame["established"] and surv_n >= SURVIVE_MIN else "IGNITION_ONLY"
+        verdict = "SURVIVED" if flame["survived"] else "IGNITION_ONLY"
     elif surv_n >= SURVIVE_MIN:
         verdict = "SURVIVED"
     else:
@@ -401,6 +641,12 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, axis=Non
     spc, _ = D.s_per_iter(P["iters"], field="clock", t_hot0=t0)
     eq = spi * np_ / 12.0 if spi is not None else None
     run = (var or {}).get("run") or {}
+    icheck = None
+    if flame is not None:
+        icheck = dict(verdict=("COLLAPSE" if verdict == "COLLAPSE" else verdict if verdict in ("SETUP", "NO_HOT", "TERMINATED")
+                            else "PASS" if n_hot >= IGNITION_CHECK["min_iters"] else "SHORT"),
+                   n_hot=n_hot, min_iters=IGNITION_CHECK["min_iters"],
+                   first_numeric=numeric[0] if numeric else None, expected_verdict=c.get("expect"))
     pope = [RE_POPE3.match(ln) for ln in lines]
     pope = [m for m in pope if m]
     if verdict == "TERMINATED":
@@ -408,8 +654,8 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, axis=Non
     elif fm and verdict == "COLLAPSE":
         summary = f"COLLAPSE@{fm['iter']} ({fm['mark']})"
     elif verdict == "IGNITION_ONLY":
-        summary = (f"IGNITION_ONLY (n_hot {n_hot}, нужно {FLAME['iters'] + SURVIVE_MIN}; "
-                   + "; ".join(flame["not_established"] or [f"после установления пламени {surv_n} < {SURVIVE_MIN}"]) + ")")
+        summary = (f"IGNITION_ONLY (n_hot {n_hot}; установление - оценка {FLAME['iters_est']['low']}-"
+                   f"{FLAME['iters_est']['high']}; " + "; ".join(flame["not_established"]) + ")")
     else:
         summary = verdict + f" (n_hot {n_hot}, после участка {surv_n})"
     out = dict(case=case, log=logname, verdict=verdict, summary=summary,
@@ -422,6 +668,8 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, axis=Non
                chemistry_from=t0, exclude_to=ex_hi, collapse_from=t0 + EXCL["collapse"],
                collapse_from_K3_K5=t0 + (EXCL["cold"] if c["start"] == "cold" else EXCL["collapse"]),
                survive_from=surv_from, survive_iters=surv_n, flame=flame, n_hot=n_hot,
+               ignition_check=icheck,
+               rate_profile=rate_profile(P["iters"], t0) if flame is not None else None,
                gated_iters=gated, last_iter=P["last_iter"], exit_code=code, np=np_,
                s_per_iter_last=spi, s_per_iter_span_iters=span, s_per_iter_clock_last=spc, s_per_iter_np12_equiv=eq,
                affordable=(eq <= D.AFFORD["max_s_per_iter_np12"]) if eq is not None else None,
@@ -433,6 +681,8 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, axis=Non
                RASModel_in_log=P["RASModel"],
                pope_guard_lines=len(pope), pope_skipped_max=max((int(m.group(1)) for m in pope), default=None),
                pope_clipped_max=max((int(m.group(2)) for m in pope), default=None),
+               pope_build_failed=any(RE_BUILD_FAIL.search(ln) for ln in lines) if c["start"] == "pope" else None,
+               pope_build_error_lines=sum(1 for ln in lines if RE_BUILD_FAIL.search(ln)) if c["start"] == "pope" else None,
                solver_user=run.get("solver_user"))
     if c["start"] == "pope":
         out["pope"] = pope_verdict(out)
@@ -440,11 +690,18 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, axis=Non
 
 
 def pope_verdict(r: dict) -> dict:
-    """правило R7: Q5 пробы 2 + решатель не от root + строки защиты оси; код 28 - NOT_RUN (среда, не поправка)"""
+    """правило R7: Q5 пробы 2 + решатель не от root + строки защиты оси; код 28 - NOT_RUN (среда, не поправка); сборка
+    кода кейса не прошла - BUILD_FAIL (исправить C++ и повторить R7)"""
     if r.get("exit_code") == 28:
-        return dict(verdict="NOT_RUN", reasons=["код 28: wmake, g++/c++, setpriv или пользователь решателя не готовы до "
-                                                "счёта - сигнал среды (container_setup), а не вердикт поправки"],
+        return dict(verdict="NOT_RUN", reasons=["код 28: wmake, g++/c++, setpriv, заголовки $FOAM_SRC или пользователь "
+                                                "решателя не готовы до счёта - сигнал среды (container_setup), а не "
+                                                "вердикт поправки"],
                     wave_a="A8 и A9 остаются вне волны A до повтора R7")
+    if r.get("pope_build_failed"):
+        return dict(verdict="BUILD_FAIL", reasons=[f"сборка dynamicCode popeCorrection не прошла (строк Failed wmake / "
+                                                   f"error: / make *** - {r.get('pope_build_error_lines')}): ошибка в "
+                                                   "C++ кейса или среде сборки, а не вердикт поправки на счёте"],
+                    wave_a="A8 и A9 ждут повтора R7 после исправления C++ (из волны A не выводятся)")
     fc = r.get("first_collapse") or {}
     q5 = D.q5_verdict(dict(r, fatal_iter=fc.get("iter") if fc.get("mark") == "K1" else None))
     why = list(q5["reasons"])
@@ -475,19 +732,23 @@ PROBE4 = ["m3g с осью конечного радиуса r0 0,02 мм (вн�
           "демпфирование LTS: PIMPLE.rDeltaTDampingCoeff 0,5 и nOuterCorrectors 2 (новые ключи с чтением обратно; H5)",
           "возврат T4 (радиация) и проба outlet lInf 0,1 м (H6)",
           "--inlet pipe: трубки топлива и пилота 100 мм учебника перед z = 0 на сетке v3 (T1)"]
-PROBE4_COLD_LONGER = ("R1 длиннее: пламя холодного старта не установилось (IGNITION_ONLY) - больше итераций с химией "
-                      "(сторож или ядра), прежние FLAME")
+PROBE4_COLD_LONGER = ("полный холодный старт: продолжение последней записи R1 (--init case:<кейс R1>, m3g, chemistry "
+                      "on) до наблюдаемого установления пламени (flameProbes, FLAME) и ещё 300 итераций - длина по приходу "
+                      "пламени на станции R1 (station_arrival) и ставке R1 (rate_profile), не по оценке FLAME; R1 "
+                      "IGNITION_ONLY без срыва (ignition_check PASS) - первым в пробе 4")
 PROBE4_R2_SPLIT = ["m2p + --max-dt 1e-4 без окна ISAT (np 12; по карману - ставка Q2 9,28 с/итерацию × Q1/Q0 1,127 - "
                    "оценка)", "m2p + --isat-tau-width 6e-6 и m3g + --max-dt 1e-4 + --isat-tau-width 6e-6 - какая пара "
                    "держит (окно ISAT не по карману для волны A: R2 - около 42 с/итерацию в пересчёте на np 12, оценка)"]
-CONFIRM_NP = 12          # np P1/R0: дожившие на другом np (R4, R5 - 8) подтверждаются на 12 до пересборки волны A
+CONFIRM_NP = 12          # np P1/R0: дожившие на другом np (R1 - 44) подтверждаются на 12 до пересборки волны A
 
 
 def wave_a_rule3(res: dict) -> dict:
     """правило волны A пробы 3 (первое совпадение; README, «Проба 3»). Волна A строится, только если вариант дожил
     (SURVIVED) при подтверждённом заявленном:
-    1 - R1 (холодный старт, пламя установилось - FLAME) - волна A с холодного старта;
-    2 - R4 (--pilot bulk) - на np 8: сначала повтор на np 12, дожил - волна A + --pilot bulk (вопрос владельцу 5);
+    1 - R1 (холодный старт, пламя установилось - наблюдаемо, flameProbes) - волна A не сразу: сначала повтор последней
+        записи R1 на np 12 (≥ 300 итераций; np 44 меняет таблицы ISAT по рангам), дожил - волна A с холодного старта;
+    2 - R4 (--pilot bulk) - np 12, как P1: волна A + --pilot bulk (вопрос владельцу 5); дожил на другом np (переназначение
+        ядер) - сначала повтор на np 12;
     3 - R5 (--coflow v2) - так же;
     4 - R3 (m3t) - шов или место выхода/дальнее поле: волна A не строится, проба 4 - Q0 + заполнение шва на m3g (решает);
     5 - R2 (Q1 + Q2 + Q3) - волна A не строится (окно ISAT не по карману), проба 4 делит m2p и --max-dt 1e-4 без окна ISAT;
@@ -502,12 +763,18 @@ def wave_a_rule3(res: dict) -> dict:
                 pope=(res.get("R7") or {}).get("pope", {}).get("wave_a"))
     if _surv(res, "R1"):
         c = CASE["R1"]
-        return dict(base, rule=1, build_wave_a=True, variant="R1", fix_args=f"--init cold --cold {c['cold']}",
-                    reason="R1 (холодный старт, m3g) дожил с пламенем до зоны срывов горячего старта (FLAME): волна A - с "
-                           "холодного старта, без отображения fdab; цена кейса - с/итерацию фаз без химии и с химией R1 "
-                           f"и ≥ {FLAME['iters']} итераций с химией до установления пламени",
-                    readme_deviation="волна A - --init cold вместо --init fdab; np R1 (56) - не 12: волна A с холодного "
-                                     "старта сама подтверждает на своём np",
+        est = (r1.get("flame") or {}).get("established_iter")
+        return dict(base, rule=1, build_wave_a=False, variant="R1", fix_args=f"--init cold --cold {c['cold']}",
+                    confirm=dict(variant="R1", np=CONFIRM_NP, args=f"--init case:<кейс R1> --hot {SURVIVE_MIN}",
+                                 how="последняя запись R1 (пламя установилось) на np 12, ≥ 300 итераций без признаков "
+                                     "срыва"),
+                    next_probe=[f"R1 на np {CONFIRM_NP}: последняя запись R1 (--init case:), ≥ {SURVIVE_MIN} итераций - "
+                                f"np {(r1.get('np') or c['np'])} меняет таблицы ISAT по рангам; дожил - волна A с "
+                                "холодного старта"],
+                    reason=f"R1 (холодный старт, m3g) дожил с наблюдаемо установившимся пламенем (flameProbes: {est}): "
+                           "волна A - с холодного старта, без отображения fdab, после подтверждения на np 12; цена кейса - "
+                           "с/итерацию фаз без химии и с химией R1 (rate_profile) и итерации до установления пламени R1",
+                    readme_deviation="волна A - --init cold вместо --init fdab",
                     next_step="длина без химии 1500 (бывший R6) - по желанию до волны A: дешевле кейс")
     if ctl["valid"]:
         for rule, vid, args, dev in ((2, "R4", "--pilot bulk", "A11: пилот однородный 11,4 м/с вместо профиля TUD"),
@@ -558,30 +825,37 @@ def mechanism(res: dict) -> dict:
                       "механизм - горячий старт (вход или шов)")
     if v["R1"] == "COLLAPSE":
         at = ((res["R1"].get("first_collapse") or {}).get("iter"))
-        est = (res["R1"].get("flame") or {}).get("established_from")
+        est = (res["R1"].get("flame") or {}).get("established_iter")
         m["template"] = (f"холодный старт сорвался (итерация {at}, "
-                         + ("до" if at is not None and est is not None and at < est else "после")
-                         + " прохода пламени до зоны срывов): шаблон v3 на m3g неустойчив и без отображения fdab; это не "
+                         + ("после" if at is not None and est is not None and at >= est else "до")
+                         + " установления пламени): шаблон v3 на m3g неустойчив и без отображения fdab; это не "
                            "отделяет ось клина (H4: все Tmax и точка срыва Q0 - в осевом ряду) от шаблона - H4 в пробе 4")
     elif v["R1"] == "IGNITION_ONLY":
-        m["cold"] = ("пламя холодного старта не дошло до зоны срывов горячего старта (FLAME) - о спусковом механизме "
-                     "вывода нет")
+        ic = (res["R1"].get("ignition_check") or {}).get("verdict")
+        m["cold"] = ("пламя холодного старта не установилось (flameProbes; ожидалось - окно меньше оценки FLAME) - о "
+                     "спусковом механизме вывода нет" + ("; воспламенение без срыва (ignition_check PASS): ближнее поле "
+                                                         "m3g без отображения fdab держится - полный холодный старт в "
+                                                         "пробе 4" if ic == "PASS" else ""))
     if v["R3"] == "SURVIVED":
         m["H2"] = "без хвоста m3g горячий старт держится: шов или место выхода/дальнее поле причинны (решает проба 4)"
     elif v["R3"] == "COLLAPSE":
         m["H2"] = "без шва и хвоста срыв остаётся: шов не единственная причина"
     if v["R4"] == "SURVIVED":
-        m["H1_pilot"] = "однородный пилот снимает срыв (np 8 - подтвердить на 12): несогласие входа пилота причинно"
+        m["H1_pilot"] = "однородный пилот снимает срыв: несогласие входа пилота причинно"
     if v["R5"] == "SURVIVED":
-        m["H6"] = "спутный поток v2 снимает срыв (np 8 - подтвердить на 12): T2 причинно"
-    if v["R8"] in ("SURVIVED", "SHORT"):
+        m["H6"] = "спутный поток v2 снимает срыв: T2 причинно"
+    r8_last = (res.get("R8") or {}).get("last_iter") or 0
+    if v["R8"] == "SURVIVED" or (v["R8"] == "SHORT" and r8_last > Q4_LAST_ITER):
         m["H3"] = "без химии поток от отображённого старта не расходится (G6 пробы 2 у Q4 - строгая формальность)"
+    elif v["R8"] == "SHORT":
+        m["H3"] = (f"R8 короткий (последняя итерация {r8_last} ≤ {Q4_LAST_ITER} - конца Q4) - о H3 вывода нет")
     elif v["R8"] == "COLLAPSE":
         fc = res["R8"].get("first_collapse") or {}
         m["H3"] = f"без химии поток расходится ({fc.get('mark')} на {fc.get('iter')}): причина в потоке или постановке"
     elif v["R8"] == "TERMINATED":
         m["H3"] = ("R8 окончен без числового признака срыва (" + str((res["R8"].get("termination") or {}).get("kind"))
                    + ") - окончание не классифицировано, о расхождении потока вывода нет")
+    # R9 и R10 - условные (записано до прогона): читаются, только если R8 сорвался числовым признаком
     if v["R8"] == "COLLAPSE" and _holds_past(res, "R9", "R8"):
         m["H2_frozen"] = "без химии шов причинен (R9 без шва держится дольше срыва R8)"
     if v["R8"] == "COLLAPSE" and _holds_past(res, "R10", "R8"):
@@ -602,8 +876,8 @@ def digest(run_dir: Path) -> dict:
     cases = find_cases(run_dir)
     res = {vid: digest_case(p, vid) for vid, p in sorted(cases.items(), key=lambda kv: int(kv[0][1:]))}
     return dict(schema=SCHEMA, run_dir=str(run_dir), collapse=COLLAPSE, strict_gates=D.GATES, exclude=EXCL,
-                ignition_defer=list(IGNITION_DEFER), flame=FLAME, survive_min=SURVIVE_MIN, verdicts=VERDICTS,
-                affordable=D.AFFORD, pope_rule=POPE_RULE,
+                ignition_defer=list(IGNITION_DEFER), flame=FLAME, probes=PROBES, ignition_check=IGNITION_CHECK,
+                survive_min=SURVIVE_MIN, verdicts=VERDICTS, affordable=D.AFFORD, pope_rule=POPE_RULE,
                 r0_expect=R0_EXPECT, variants=res, missing=[k for k in CASE if k not in res],
                 pope=(res.get("R7") or {}).get("pope"), wave_a_rule3=wave_a_rule3(res), mechanism=mechanism(res),
                 code={f: dict(file=f"routes/gtu/combustor/{f}", sha256=hashlib.sha256((HERE / f).read_bytes()).hexdigest())
@@ -618,27 +892,37 @@ def acceptance() -> list[str]:
                f"{', '.join(IGNITION_DEFER)} - {EXCL['cold']}, раньше - ignition_marks, не срыв); строгие ворота - "
                f"{EXCL['mapped']} (отображённый старт), {EXCL['cold']} (холодный старт, воспламенение)",
                "срыв (COLLAPSE) - только числовой признак " + ", ".join(NUMERIC) + "; один K2 - TERMINATED; код 30/31 вне "
-               "фазы счёта (" + ", ".join(SOLVE_PHASES) + ") - SETUP",
-               FLAME["text"],
+               "фазы счёта (" + ", ".join(SOLVE_PHASES) + "; decompose, chemcheck - постановка) - SETUP",
+               FLAME["text"], IGNITION_CHECK["text"],
                "вердикт: " + "; ".join(f"{k} - {v}" for k, v in VERDICTS.items()),
                "строгие ворота G1-G7 пробы 2 - рядом (strict: PASS/FAIL/INCONCLUSIVE, счёт по воротам); правилу не нужны",
                D.AFFORD["text"], POPE_RULE["text"], R0_EXPECT["text"],
                "правило волны A пробы 3 (первое совпадение) - wave_a_rule3 в probe3_results.json: 1 - R1 дожил с "
-               "установившимся пламенем (холодный старт); 2 - R4 (--pilot bulk), 3 - R5 (--coflow v2) - на np 8, волна A "
-               f"после подтверждения на np {CONFIRM_NP}; 4 - R3 (m3t): шов или выход/дальнее поле, проба 4 (заполнение шва "
-               "на m3g решает); 5 - R2: волна A не строится (окно ISAT не по карману - оценка), проба 4 делит m2p и "
-               "--max-dt 1e-4 без окна ISAT; 6 - ничего: проба 4; при недействительном R0 правила 2-5 не применяются",
-               "толкование (mechanism): расхождение - только по числовым признакам; R9/R10 «держатся» - если дошли дальше "
-               "первого признака срыва R8; срыв R1 не отделяет ось клина (H4) от шаблона - H4 в пробе 4",
+               f"наблюдаемо установившимся пламенем (ожидается IGNITION_ONLY): сначала последняя запись R1 на np {CONFIRM_NP}, "
+               "затем волна A с холодного старта; 2 - R4 (--pilot bulk), 3 - R5 (--coflow v2) - на np 12, как P1: волна "
+               "A + изменение (дожившему на другом np - сначала подтверждение на 12); 4 - R3 (m3t): шов или выход/дальнее "
+               "поле, проба 4 (заполнение шва на m3g решает); 5 - R2: волна A не строится (окно ISAT не по карману - "
+               "оценка), проба 4 делит m2p и --max-dt 1e-4 без окна ISAT; 6 - ничего: проба 4 (R1 IGNITION_ONLY - первым "
+               "полный холодный старт продолжением R1); при недействительном R0 правила 2-5 не применяются",
+               "толкование (mechanism): расхождение - только по числовым признакам; H3 - только при R8 SURVIVED или SHORT "
+               f"дальше {Q4_LAST_ITER} (конец Q4); R9/R10 условные - читаются, только если R8 COLLAPSE, и «держатся», если "
+               "дошли дальше первого признака срыва R8; срыв R1 не отделяет ось клина (H4) от шаблона - H4 в пробе 4",
                "дожить 300-600 итераций не значит устойчиво на 8000",
                "разбор: python3 routes/gtu/combustor/sandiaD_probe3_digest.py --run-dir <каталог пробы>"])
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--run-dir", required=True, type=Path)
+    ap.add_argument("--run-dir", type=Path)
+    ap.add_argument("--probe-locations", action="store_true", help="напечатать probeLocations flameProbes и выйти")
     ap.add_argument("--out", type=Path, default=None, help=f"по умолчанию <run-dir>/{OUT_NAME}")
     a = ap.parse_args(argv)
+    if a.probe_locations:
+        print(probe_locations_foam())
+        return 0
+    if a.run_dir is None:
+        print("[probe3_digest] нужен --run-dir (или --probe-locations)", file=sys.stderr)
+        return 2
     if not a.run_dir.is_dir():
         print(f"[probe3_digest] нет каталога {a.run_dir}", file=sys.stderr)
         return 2

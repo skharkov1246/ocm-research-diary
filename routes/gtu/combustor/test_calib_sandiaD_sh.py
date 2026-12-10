@@ -157,7 +157,9 @@ while t < int(c["endTime"]):
     m = os.path.getmtime("system/controlDict")
     if m > m0 + skew:      # fileMonitor: правка видна, только если она позже прошлой больше чем на skew
         c, m0 = ctrl(), m
-    print(f"Time = {t}\nExecutionTime = {t * step:.2f} s  ClockTime = 1 s", flush=True)
+    extra = os.environ.get("FIXTURE_SOLVER_LINE")      # строка решателя на каждой итерации (тесты Pope: max|Sp| nan)
+    print(f"Time = {t}\n" + (extra + "\n" if extra else "") + f"ExecutionTime = {t * step:.2f} s  ClockTime = 1 s",
+          flush=True)
     now = c["stopAt"] == "writeNow"
     if t % int(c["writeInterval"]) == 0 or now or t == int(c["endTime"]):
         for d in dirs:

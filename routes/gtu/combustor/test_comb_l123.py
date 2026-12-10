@@ -211,15 +211,21 @@ def test_jobs_calib_v3_probe3_file():
         cmd = d["jobs"][0 if c["machine"] == "A" else 1]["command"]
         assert sum(f"--tag {c['tag']} " in ln for ln in cmd.splitlines()) == 1, c["id"]
     b = d["jobs"][1]["command"]
-    assert "--init cold --cold 5300 --np 56" in b and "--cold 1500" not in b and "--tag r6 " not in b     # R6 - в пробу 4
+    assert "--init cold --cold 5300 --np 44" in b and "--cold 1500" not in b and "--tag r6 " not in b     # R6 - в пробу 4
+    assert "--coflow v2 --tag r5 --np 12" in b                            # R5 - на B, np 12, как P1
     r1 = next(c for c in d["estimate"]["cases"] if c["id"] == "R1")
-    assert r1["iterations_needed"] == D3.FLAME["iters"] + D3.SURVIVE_MIN and r1["fits"]["planning"]
+    assert r1["iterations_needed"] == D3.IGNITION_CHECK["min_iters"] == 600 and r1["fits"]["planning"]
+    assert r1["expected_verdict"] == "IGNITION_ONLY" == D3.CASE["R1"]["expect"]           # записано до прогона
+    assert r1["iterations_window"]["expected"] < D3.FLAME["iters_est"]["low"] + D3.SURVIVE_MIN
     assert d["estimate"]["flame"] == D3.FLAME and all(c["fits"]["planning"] for c in d["estimate"]["cases"])
+    assert d["estimate"]["ignition_check"] == D3.IGNITION_CHECK
     r2 = next(c for c in d["estimate"]["cases"] if c["id"] == "R2")
     assert r2["affordable_estimate"] == {"expected": False, "planning": False} and "Q1/Q0" in r2["s_per_iter_basis"]
     a = d["jobs"][0]["command"]
     assert "--mesh m2p --edc v2005 --tag r2 --max-dt 1e-4 --isat-tau-width 6e-6 --np 20" in a
-    assert "--turb kEpsilonPope" in a and "--hot-a 20 --write-a 10" in a
+    assert "--turb kEpsilonPope" in a and "--hot-a 30 --write-a 10" in a and "--pilot bulk --tag r4 --np 12" in a
+    assert d["defaults"]["container"] == MJ.IMG_PROBE3 and "@sha256:" in d["defaults"]["container"]
+    assert all(j.container == MJ.IMG_PROBE3 for j in jobs)
 
 
 # --------------------------------------------------------------------------- исправления проверки 04.12.2026 (FIXTURE)

@@ -70,7 +70,9 @@
 #                     (dynamicCode::checkSecurity, isAdministrator() до allowSystemOperations) - решатель идёт от
 #                     непривилегированного пользователя CALIB_SOLVER_USER (foamrun; нет - useradd): chown каталога кейса
 #                     после decomposePar, setpriv --reuid/--regid --clear-groups; до счёта - wmake, g++|c++, setpriv,
-#                     проба записи от этого пользователя (нет - код 28). CALIB_EUID - подмена id -u (тесты)
+#                     заголовки $FOAM_SRC (finiteVolume/lnInclude fvCFD.H и fvc.H, OpenFOAM и meshTools lnInclude),
+#                     проба записи, запуска wmake и чтения заголовков от этого пользователя (нет - код 28). CALIB_EUID -
+#                     подмена id -u (тесты)
 #   --isat-tau-width W  окно ISAT по времени интегрирования (с; у EDC - tau*): полуширина EOA вдоль deltaT =
 #                     tolerance × scaleFactor.deltaT (chemPointISAT.C l.286-310, v2512) - пишется
 #                     tabulation.scaleFactor.deltaT = W / tolerance (tdac 6e-6 -> 2e-3, tight -> 0,06), читается обратно
@@ -79,14 +81,19 @@
 #                     словарь проверяется до счёта (код 30), run.hot_chemistry_dict; имя по умолчанию - хвост _frz
 #   --diag            fieldMinMax v3minmax в controlDict (T U p k epsilon Qdot, location yes, каждая итерация): в журнале
 #                     решателя - значение и место min/max (разбор - sandiaD_probe_digest.py); числа счёта не меняет
+# v3 и --init cold:   functions.flameProbes (probes, T каждые 10 итераций в точках sandiaD_probe3_digest.py
+#                     --probe-locations: ось и r/D 0,1-2,5 при z/D 7,5-45 и z 0,37118 м) - приход пламени наблюдаемо
+#                     (проба 3, R1); число точек читается обратно (код 27); числа счёта не меняет
 # Пишет в каталог кейса: _variant.json (запрошено, прочитано обратно из словарей, сетка, начальные поля, времена фаз),
 # _status.json (фаза, код), журналы log.* (log.reactingFoam сжат в log.reactingFoam.gz после хвостов), _tails.txt,
 # хранимые записи полей, postProcessing/sample/<время>/*.xy (sets, cellPoint) для каждой хранимой записи с химией.
 # Коды выхода: 0 - готово (в том числе остановка по сроку с записями с химией: run.stopped_early); 2 - ключи;
 # 10 - учебник не получен; 21 - C1; 22 - модель горения; 23 - химия; 24 - blockMesh/checkMesh; 25 - число ячеек;
-# 26 - начальные поля; 27 - controlDict/sampleDict (v3: и fvSolution); 30 - решатель; 31 - reconstructPar; 32 - выборка sample (блок run
+# 26 - начальные поля; 27 - controlDict/sampleDict (v3: и fvSolution); 30 - решатель (фаза chemcheck - проверка словаря
+# химии до счёта, hot - счёт); 31 - reconstructPar; 32 - выборка sample (блок run
 # в _variant.json к этому моменту уже записан); 33 - срок наступил до первой записи с химией; 28 - решатель с кодом кейса
-# (kEpsilonPope) под root, а непривилегированный не готов (нет wmake, g++, setpriv, пользователя или записи). Любой другой код - сбой
+# (kEpsilonPope) под root, а непривилегированный не готов (нет wmake, g++, setpriv, заголовков $FOAM_SRC, пользователя,
+# записи или запуска wmake от него). Любой другой код - сбой
 # команды вне этих проверок (set -e). Код решателя не теряется: каждый шаг проверяется, код пишется в _status.json.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -494,6 +501,21 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
     rb system/controlDict functions.v3minmax.location yes
     rb system/controlDict functions.v3minmax.writeInterval 1
   fi
+  if [ "$INIT" = cold ]; then   # проба 3, R1: приход пламени наблюдаемо - T в точках оси и вне осевых рядов каждые 10 итераций
+    # (sandiaD_probe3_digest.PROBES; числа счёта не меняет); второй способ - число точек, прочитанных обратно
+    PL=$(python3 "$COMB_DIR/sandiaD_probe3_digest.py" --probe-locations) || fail 27 "точки flameProbes (sandiaD_probe3_digest.py)"
+    NPL=$(printf '%s' "$PL" | tr -cd '(' | wc -c)
+    foamDictionary "$D/system/controlDict" -entry functions -keywords > /dev/null 2>&1 \
+      || foamDictionary "$D/system/controlDict" -entry functions -add '{}' > /dev/null 2>&1 || fail 27 "controlDict functions"
+    foamDictionary "$D/system/controlDict" -entry functions.flameProbes -add "{ type probes; libs (sampling); fields (T); probeLocations $PL; writeControl timeStep; writeInterval 10; }" \
+      > /dev/null || fail 27 "controlDict functions.flameProbes"
+    rb system/controlDict functions.flameProbes.type probes
+    rb system/controlDict functions.flameProbes.writeInterval 10
+    GOT_NPL=$(fd_get "$D/system/controlDict" functions.flameProbes.probeLocations | tr -cd '(' | wc -c)
+    [ "$GOT_NPL" -ge 2 ] && [ "$GOT_NPL" = "$NPL" ] || fail 27 "flameProbes: скобок прочитано $GOT_NPL, записано $NPL"
+    printf '%s\t%s\t%s\n' system/controlDict functions.flameProbes.points "$((GOT_NPL - 1))" >> "$D/_v3_readback.tsv"
+    if [ "$DIAG" = 1 ]; then rb system/controlDict functions.v3minmax.type fieldMinMax; fi   # не затёрт
+  fi
 fi
 if [ "$NP" -gt 1 ]; then
   cat > "$D/system/decomposeParDict" <<EOF
@@ -674,6 +696,16 @@ if [ "$TT" = kEP ] && [ "$EUID_NOW" = 0 ]; then
   command -v wmake > /dev/null 2>&1 || fail 28 "kEpsilonPope под root: нет wmake - dynamicCode не соберёт popeCorrection"
   command -v g++ > /dev/null 2>&1 || command -v c++ > /dev/null 2>&1 || fail 28 "kEpsilonPope под root: нет g++ и c++"
   command -v setpriv > /dev/null 2>&1 || fail 28 "kEpsilonPope под root: нет setpriv (util-linux)"
+  # заголовки для сборки dynamicCode (codeInclude fvc.H; Make/options кода кейса - finiteVolume, meshTools, OpenFOAM):
+  # без них сборка падала бы FATAL на первом решении ε - вердикт по счёту вместо сигнала среды (код 28)
+  [ -n "${FOAM_SRC:-}" ] || fail 28 "kEpsilonPope под root: FOAM_SRC не задан - заголовков для dynamicCode нет"
+  for h in finiteVolume/lnInclude/fvCFD.H finiteVolume/lnInclude/fvc.H; do
+    [ -f "$FOAM_SRC/$h" ] || fail 28 "kEpsilonPope под root: нет \$FOAM_SRC/$h (образ без заголовков разработки)"
+  done
+  for h in OpenFOAM/lnInclude meshTools/lnInclude; do
+    [ -d "$FOAM_SRC/$h" ] || fail 28 "kEpsilonPope под root: нет \$FOAM_SRC/$h"
+  done
+  WMAKE_BIN=$(command -v wmake)
   SOLVER_USER="${CALIB_SOLVER_USER:-foamrun}"
   if ! id -u "$SOLVER_USER" > /dev/null 2>&1; then
     useradd -M -r -s /bin/bash "$SOLVER_USER" > /dev/null 2>&1 || fail 28 "нет пользователя $SOLVER_USER, useradd не удался"
@@ -683,6 +715,8 @@ if [ "$TT" = kEP ] && [ "$EUID_NOW" = 0 ]; then
   chown -R "$SU_UID:$SU_GID" "$D" || fail 28 "chown каталога кейса к $SOLVER_USER"
   RUN_AS=(setpriv --reuid="$SU_UID" --regid="$SU_GID" --clear-groups env HOME="$D" USER="$SOLVER_USER")
   "${RUN_AS[@]}" test -w "$D" || fail 28 "$SOLVER_USER не пишет в каталог кейса $D"
+  "${RUN_AS[@]}" test -x "$WMAKE_BIN" || fail 28 "$SOLVER_USER не запускает wmake ($WMAKE_BIN)"
+  "${RUN_AS[@]}" test -r "$FOAM_SRC/finiteVolume/lnInclude/fvCFD.H" || fail 28 "$SOLVER_USER не читает заголовки \$FOAM_SRC"
   echo "$SOLVER_USER $SU_UID:$SU_GID" > _solver_user
 fi
 if [ "$STOP_AT" -gt 0 ]; then    # мягкий срок: штатная запись и выход решателя до сторожа машины
@@ -715,10 +749,11 @@ if [ "$INIT" = cold ]; then
   after_solve
 fi
 if [ "$STOPPED" = 0 ]; then
-  phase hot
+  phase chemcheck     # проверка словаря до счёта: код 30 здесь - постановка (разбор пробы 3 - SETUP), не счёт
   fd_set "$CD_F" endTime "$T_END"; fd_set constant/chemistryProperties chemistry "$HOTCHEM"
   [ "$(fd_get constant/chemistryProperties chemistry)" = "$HOTCHEM" ] \
     || fail 30 "$([ "$HOTCHEM" = on ] && echo "химия не включилась" || echo "химия не выключилась (--frozen)")"
+  phase hot
   solve log.reactingFoam || fail 30 "reactingFoam с химией"
   grep -q "^End" log.reactingFoam || fail 30 "журнал решателя без End"
   after_solve
