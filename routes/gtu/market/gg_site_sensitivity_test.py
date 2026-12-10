@@ -1,6 +1,8 @@
 """Steam-demand parity and the sign of the efficiency sensitivity by site type."""
 import csv
 import json
+import subprocess
+import sys
 import unittest
 
 import gg_site_sensitivity as sens
@@ -41,6 +43,18 @@ class SiteSensitivityTest(unittest.TestCase):
             sel = [r for r in rows if r["pinch_K"] == pinch and r["demand_t_h"] == demand]
             self.assertEqual(v, dict(designs=len(sel), saving=sum(float(r["station_fuel_saved_GJ_h"]) > 0 for r in sel)))
         self.assertEqual(self.data["archive_a63a"]["counts"]["pinch15_demand12"]["saving"], 0)
+
+    def test_typed_default_flags_write_the_same_bytes(self):
+        typed = dict(pressure_bar_abs=11.31325, pinch_k=15., feed_c=105., boiler_eff=.9)
+        self.assertEqual(json.dumps(sens.calculate(**typed)), json.dumps(self.data))
+        script = str(sens.HERE / "gg_site_sensitivity.py")
+        flags = ["--pressure-bar-abs", "11.31325", "--pinch-k", "15", "--feed-c", "105", "--boiler-eff", "0.9"]
+        published = (sens.HERE / "gg_site_sensitivity.json").read_bytes()
+        for args in ([], flags):
+            out = subprocess.run([sys.executable, script, *args], capture_output=True, check=True).stdout
+            self.assertEqual(out, published)
+        self.assertEqual((sens.plain(105.), sens.plain(15), sens.plain(.9)), (105, 15, .9))
+        self.assertIsInstance(sens.plain(105.), int)
 
 
 if __name__ == "__main__":

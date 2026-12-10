@@ -41,7 +41,14 @@ def fractions(flow, fuel_gj_h):
     return hr.exhaust_Y(fuel / (flow - fuel))
 
 
+def plain(x):
+    """A whole number as int, so that a basis typed as flags (--feed-c 105) writes the same JSON as the defaults."""
+    x = float(x)
+    return int(x) if x.is_integer() else x
+
+
 def calculate(pressure_bar_abs=arc.PRESSURE_BAR, pinch_k=15, feed_c=arc.FEED_C, boiler_eff=arc.BOILER_EFF):
+    pressure_bar_abs, pinch_k, feed_c, boiler_eff = map(plain, (pressure_bar_abs, pinch_k, feed_c, boiler_eff))
     fixed = json.loads(FIXED.read_bytes())
     if "steam_basis" in fixed:
         raise ValueError("gg_fixed_geometry.json must hold the published steam basis")
@@ -104,5 +111,4 @@ if __name__ == "__main__":
     cli.add_argument("--feed-c", type=float, default=arc.FEED_C)
     cli.add_argument("--boiler-eff", type=float, default=arc.BOILER_EFF)
     a = cli.parse_args()
-    pinch = int(a.pinch_k) if float(a.pinch_k).is_integer() else a.pinch_k
-    print(json.dumps(calculate(a.pressure_bar_abs, pinch, a.feed_c, a.boiler_eff), indent=2, ensure_ascii=False, allow_nan=False))
+    print(json.dumps(calculate(a.pressure_bar_abs, a.pinch_k, a.feed_c, a.boiler_eff), indent=2, ensure_ascii=False, allow_nan=False))
