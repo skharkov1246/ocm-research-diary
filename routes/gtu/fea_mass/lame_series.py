@@ -575,27 +575,44 @@ def attest(ident=IDENT):
 
 
 # --------------------------------------------------------------------------- expect, jobs
-def expect(cases=CASES, out=EXPECT):
-    doc = LC.expect(_load(cases), calib=json.load(open(L1_CALIB, encoding="utf-8")))
+def remesh_evidence():
+    """оценка шума перестроения сетки по итогам v3.3 и v3.4 (пары детали PART с той же точкой пика и другой сеткой;
+    lame_check.remesh_evidence) с файлами и sha256 итогов"""
+    paths = [os.path.join(HERE, SOURCES[r]["results"]) for r in ("l3_v33", "l3_v34_choke")]
+    ev = LC.remesh_evidence(*(_load(p) for p in paths), part=PART, names=("l3_v33", "l3_v34_choke"))
+    ev.update(results=[_rel(p) for p in paths], results_sha256=[_sha(p) for p in paths])
+    return ev
+
+
+def expect(cases=CASES, out=EXPECT, noise_n=LC.NOISE_N):
+    doc = LC.expect(_load(cases), calib=json.load(open(L1_CALIB, encoding="utf-8")), noise_n=noise_n, evidence=remesh_evidence())
     doc.update(cases=_rel(cases), cases_sha256=_sha(cases), calib=_rel(L1_CALIB), calib_sha256=_sha(L1_CALIB), date=DATE)
     _dump(doc, out)
     return doc
 
 
 AFTER = dict(
-    physics=("вердикт физики (сетка fine, допуск колеса): подтверждена - зависимость Ламе у односторонних цельных колёс с пиком на задней "
-             "грани верна (l3_gate (b) для них закрыт серией), вариант a l3_gate (общий k_hub у цельных колёс) обоснован физикой - "
-             "смягчение c -> a возможно, поправка base - factor_measured base, не формула; отвергнута - формулу Ламе заменить замеренным "
-             "множителем base, вариант c остаётся; не решено - разбор (why колеса; excluded - справочно), вариант c остаётся; у колёс "
-             "a_priori_undecided «не решено» ожидаемо при сценариях a_priori_undecided_scenarios (Ламе верна, но остаточная ошибка "
-             "fine при s = 1 велика - сила проверки, не ложное подтверждение). "
-             "Двусторонние цельные колёса (l3_v33:r04_j3/comp1) серией не проверены - их поправка остаётся оценкой"),
+    physics=("вердикт физики (сетка fine, допуск колеса): подтверждена - в полосе: доля Ламе сетки fine у каждого колеса в 1 ± 0,5 и "
+             "|dev_fine| в допуске, а не «Ламе точно»; у односторонних цельных колёс с пиком на задней грани l3_gate (b) закрыт серией; "
+             "для колёс вне серии формула Ламе ошибается до 0,5·(L − 1) = 2,9-4,4 % (L 1,058-1,089) - больше TOL; поправка base - "
+             "factor_measured base, не формула; смягчение c -> a (общий k_hub у цельных колёс) - только если доля fine каждого колеса "
+             "в 1 ± TOL/(L_max − 1) (physics.soften_c_to_a ok; ошибка формулы <= TOL), иначе вариант c остаётся; отвергнута - формулу "
+             "Ламе заменить замеренным множителем base, вариант c остаётся; отвергнута слабое (physics.rejection weak: все "
+             "отвергнувшие колёса не дальше MT_NOISE за полосой Ричардсона на стороне conv(1)) - так бывает и при верной Ламе с k у "
+             "K_MAX и шумом перестроения сетки (noise_expected rich_own_nodes_p1 «отвергнута у края»), и при «не влияет» - вывод о "
+             "физике после третьей сетки при s = 1, калибровка - по factor_measured base; не решено - разбор (why колеса; excluded - справочно), "
+             "вариант c остаётся; у колёс a_priori_undecided «не решено» ожидаемо при сценариях a_priori_undecided_scenarios (Ламе верна, "
+             "но остаточная ошибка fine при s = 1 велика, или «не влияет» в полосе Ричардсона - сила проверки, не ложное подтверждение); "
+             "с шумом перестроения сетки - доли noise_expected. Двусторонние цельные колёса (l3_v33:r04_j3/comp1) серией не проверены - "
+             "их поправка остаётся оценкой"),
     calibration=("калибровка (всегда сетка base, при любом вердикте физики): k_hub_check с factor_measured base - k_yr = k_yr_raw / "
                  "factor_measured; колесо серии выше общего k_hub - калибровку пересобрать с factor_measured base, при «отвергнута» - "
-                 "пересобрать и при неизменном k_hub (c_th, классы); k_hub_l3raw (вариант c) - сырое k_yr, серия его не меняет. "
+                 "пересобрать и при неизменном k_hub (c_th, классы); вариант c (в силе): множитель base < 1 или k_yr выше k_hub_l3raw "
+                 "у цельного колеса - «вариант c не консервативен — пересобрать l3raw_solid» (calibration.k_hub_check.l3raw_check). "
                  "«Ламе верна, а |dev_base| > TOL» - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку "
                  "factor_measured base»"),
-    note="поле action итога проверки - то же по сводному вердикту физики и k_hub_check (physics.action, calibration.action)")
+    note="поле action итога проверки - то же по сводному вердикту физики и k_hub_check (physics.action, calibration.action); check "
+         "--expect --strict отказывает, если правило не то, что записано до счёта (sha256 lame_check.py, константы, пределы колёс)")
 NOT_CALIB = ("итоги серии (fea3d_results_l3_lame.json.gz) - не вход калибровки L1: calib_l1_from_3d запускать без glob "
              "routes/gtu/fea_mass/**/fea3d_results_*.json.gz (по умолчанию или явными файлами l3_v3*/) - иначе случаи s < 1 с меньшим "
              "отверстием попадут в калибровку, а копии s = 1 не отсеются как повторы (input_fp включает code_sha)")
@@ -635,22 +652,31 @@ def jobs_doc(cases=CASES):
                        "runner.py plan - без AWS. Числа сметы - оценка. Сгенерировано lame_series.py jobs (make_jobs_fea_mass.build); "
                        "правки - в них. НЕ ЗАПУСКАЛОСЬ.")
     doc["merge"]["commands"].append(f"python3 {MJ.REL}/lame_check.py check --results {res} --cases {_rel(cases)} "
-                                    f"--calib {_rel(L1_CALIB)} --out {chk}")
+                                    f"--calib {_rel(L1_CALIB)} --expect {_rel(EXPECT)} --strict --out {chk}")
+    nz = ex["noise"]
     doc["lame_check"] = dict(rule=LC.RULE, rule_physics=LC.RULE_PHYSICS, rule_calibration=LC.RULE_CALIB, scope=LC.SCOPE,
                              questions=dict(physics=LC.Q_PHYS, calibration=LC.Q_CAL), tol=LC.TOL,
-                             tol_wheel=("TOL + |mesh_term| + |ball_fine|, |mesh_term| <= |conv(1) источника| + CONV_REPRO_TOL (больше - не "
-                                        "решено); ball_fine, mesh_term_cap, range, confirm_share колёс - lame_expect wheels[].tol_wheel"),
-                             mesh_term_cap_rule=LC.MT_CAP_RULE, share_band=LC.SHARE_BAND,
+                             tol_wheel=("TOL + |mesh_term| + |ball_fine|, |mesh_term| <= |conv(1) источника| + MT_NOISE (больше - не "
+                                        "решено); за допуском на стороне conv(1) - полоса Ричардсона (K_MAX − 1)·|conv(1)| (не решено); "
+                                        "ball_fine, mesh_term_cap, rich_guard, range, reject_beyond, confirm_share колёс - lame_expect "
+                                        "wheels[].tol_wheel; отвергнута не дальше MT_NOISE за полосой на стороне conv(1) - слабое "
+                                        "(physics.rejection, вердикт тот же)"),
+                             mesh_term_cap_rule=LC.MT_CAP_RULE, rich_guard_rule=LC.RICH_GUARD_RULE, share_band=LC.SHARE_BAND,
                              conv_phys=LC.CONV_PHYS, fine_rav_k=LC.FINE_RAV_K,
                              conv_lim=LC.CONV_LIM, repro_tol=LC.REPRO_TOL, conv_repro_tol=LC.CONV_REPRO_TOL,
-                             scenarios=list(ex["scenarios"]), rich_k=ex["rich_k"],
+                             noise_sigma=LC.NOISE_SIGMA, mt_noise=LC._r(LC.MT_NOISE), k_max=LC._r(LC.K_MAX),
+                             richardson_k=ex["richardson_k"], scenarios=list(ex["scenarios"]),
                              aggregate_wheels=ex["aggregate_wheels"], aggregate_expected=ex["aggregate_expected"],
-                             calibration_expected=ex["calibration_expected"],
+                             noise_expected=dict(sigma=nz["sigma"], sigmas=nz["sigmas"], n=nz["n"], seed=nz["seed"], aggregate=nz["aggregate"],
+                                                 evidence=dict(sigma_base=nz["evidence"]["sigma_base"], sigma_fine=nz["evidence"]["sigma_fine"],
+                                                               sigma_all=nz["evidence"]["sigma_all"]) if nz.get("evidence") else None),
+                             soften_expected=ex["soften_expected"], calibration_expected=ex["calibration_expected"],
                              a_priori_undecided=ex["a_priori_undecided"],
-                             a_priori_undecided_scenarios={w["wheel"]: w["undecided_lame_true"] for w in ex["wheels"]
-                                                           if w["a_priori"] and not w["excluded_expected"]},
-                             expect=_rel(EXPECT), expect_sha256=_sha(EXPECT), command=doc["merge"]["commands"][-1], decided=DECIDED,
-                             after=AFTER, not_calib_input=NOT_CALIB)
+                             a_priori_undecided_scenarios={w["wheel"]: w["undecided_lame_true"] + w["no_effect_not_rejected"]
+                                                           for w in ex["wheels"] if w["a_priori"] and not w["excluded_expected"]},
+                             lame_check_sha256=LC.code_sha(), expect=_rel(EXPECT), expect_sha256=_sha(EXPECT),
+                             pinned=ex["pinned"], command=doc["merge"]["commands"][-1], decided=DECIDED, after=AFTER,
+                             not_calib_input=NOT_CALIB)
     doc["gates"]["identity"] = dict(ok=bool(idn["ok"]), file=_rel(IDENT), sha256=_sha(IDENT),
                                     check="код сетки до правки и после: детали, входы сетки, вызовы Gmsh те же (lame_series.py identity)")
     doc["gates"]["feasibility"] = dict(ok=bool(fz["all_meshable"]), file=_rel(FEAS), sha256=_sha(FEAS), check=fz["rule"])
