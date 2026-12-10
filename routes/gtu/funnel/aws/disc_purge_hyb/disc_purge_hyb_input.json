@@ -32,7 +32,7 @@
  "l1_rules": "v3.6",
  "note": "точки - итог L1 v3.5 без повторной оптимизации, T41 заменена значением случая (вердикт правил уровня 1 v3.6 при новой T41 - в rules_l1, справочно); диск - профиль уровня 1 по правилам v3.6 (v3.5: IN718 с кривой печатного, сдвиг -225 K; v3.6: поковка IN718_forged, сдвиг -135 K), обод «a» Tb - 150 только для профиля: поле температур считает disc_thermal",
  "code_sha256_prepare": {
-  "routes/gtu/funnel/funnel_l1.py": "dded8fd746deb42c887e68900f73249f18244194567923d5f5827b52f1c0fd25",
+  "routes/gtu/funnel/funnel_l1.py": "75ceeb8a3ccdff144d8e5f8754a690dab50f6f3bf077a4b725aeac26d6dbd373",
   "routes/gtu/funnel/funnel_space.py": "d39f1fc9b52700d6bad57819a45de09cf2dd1b5da5af53a3ba7c88cf35accc0d",
   "routes/gtu/funnel/strength_l1.py": "6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251",
   "routes/gtu/funnel/strength_l1_3d.py": "a44516cef309c49f3f869ea893e16e9aa6545726e6ac05bfb39b1b0707ef01a8",

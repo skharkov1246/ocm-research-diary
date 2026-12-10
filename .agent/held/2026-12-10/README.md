@@ -72,12 +72,23 @@ python3 -m pytest -q routes/gtu/funnel/test_l1_v35.py      # ожидается 
 
 ## 0002-l1-v36-disc-rules.patch — L1 v3.6: диск сборного ротора, гибриды, ступени 2+
 
-Основа — `17977eed5d452604b8088a4abe7ae4cc8384f2dd` (верхушка `claude/lucid-allen-yvps5d` 10.12.2026). Патч 0001 соседнего
-лейна на `17977ee` не накладывается (`git apply --check`: `routes/gtu/funnel/README.md:1572`,
-`recheck_l1_rules_KV-3_delta.json`, `test_l1_v35.py`): он собран на трёх коммитах своей рабочей копии поверх `17977ee`
-(`2bdfa44`, `4b20213`, `f55b24d`). Поэтому 0002 строится на `17977ee` без 0001. Проверено: на дереве `f55b24d` с наложенным
-0001 `git apply --check` для 0002 тоже проходит (общие файлы: `make_jobs_l1.py`, `strength_l1_3d.py`, `test_l1_v35.py`);
-тесты на таком дереве не гонялись. Порядок, если сливаются оба: сначала 0001, затем 0002, и тесты ниже заново.
+Основа — `17977eed5d452604b8088a4abe7ae4cc8384f2dd` (верхушка `claude/lucid-allen-yvps5d` на момент задания). Патч 0001
+соседнего лейна в ветке — коммит `b9b85bf` (верхушка `453f064`); в рабочей копии соседнего лейна, где его велено было искать,
+его уже нет. На `17977ee` 0001 не накладывается (`git apply --check`: `routes/gtu/funnel/README.md:1572`,
+`recheck_l1_rules_KV-3_delta.json`, `test_l1_v35.py`): он собран поверх коммитов круга 5 после `17977ee` (`bc40f2c` и др.).
+Поэтому 0002 построен на `17977ee` без 0001. Файлы 0002 между `17977ee` и `453f064` не менялись.
+
+Проверено 10.12.2026 (временный индекс, `git apply --cached --check`): 0002 накладывается на `17977ee`, на `453f064` и на
+`453f064` с наложенным 0001; общие с 0001 файлы — `make_jobs_l1.py`, `strength_l1_3d.py`, `test_l1_v35.py`. Порядок, если
+сливаются оба: сначала 0001, затем 0002. Тесты на `453f064` + коммит `e861c50` этого лейна (переносится без конфликтов) +
+0001 + 0002: `test_l1_v36.py` 15 passed, `test_funnel_l0.py` 45 passed, `test_l1_v35.py` 82 passed, 1 failed. Упавший
+`test_r5h_l3_gate_b_fea_mass_job` падает так же на `453f064` + 0001 без 0002: тест 0001 ждёт задачи только из
+`jobs_fea_mass_l3_v33.json` и `_v34_choke.json`, а в `453f064` есть ещё `fea_mass/l3_lame/jobs_fea_mass_l3_lame.json`
+(4 задачи) — правка теста в лейне 0001, к 0002 не относится.
+
+Этот файл на `17977ee` новый, а в `453f064` есть свой `README.md` (раздел 0001). При переносе коммита с патчем 0002 на
+верхушку ветки — конфликт add/add в этом файле: оставить файл `453f064` целиком и дописать в конец раздел 0002 отсюда
+(заголовок первого уровня и вводный абзац не нужны — они есть в файле 0001).
 
 ### Что
 
@@ -100,6 +111,10 @@ python3 -m pytest -q routes/gtu/funnel/test_l1_v35.py      # ожидается 
   `routes/gtu/combustor/targets_l1.json`, тест `routes/gtu/process/blocks/test_combustor_gate.py`. `combustor.py` замороженные
   модули не импортируют (его читают `process_eval.py`, `recup_lane.py`, `blocks/catalog.py`, `market/gg_warnings.py`); хэшей
   в файлах задач нет. Флаг `hard=False` у `nox_gas` / `nox_low` не тронут: гейт — явная проверка отбора поверх правил.
+  Гейт пока ни одним отбором не вызывается: у уровней 1–3 воронки ГТУ нет модели NOx, перепада и габарита камеры по концепции
+  (вызов без данных отказал бы всем), а воронка камеры (`combustor/merge_l1.py`) и так считает `nox_gas` жёстким
+  (`targets.json`, `funnel_interface.hard`). Подключить — в отбор L3 / пилота, когда у машины будут NOx и перепад камеры
+  уровня 1 (после пробы 3 Sandia D); смена флага `hard` — решение владельца.
 - калибровки: `fit_in718_forged.py` → `fit_in718_forged.json` (сдвиг для a), `calib_l1_v36_blade2.py` →
   `l1_v36_blade2_calib.json` (K для e); обе с `--check`.
 - g — задание продувки диска гибрида: `disc_purge_hyb.py`, `jobs_disc_purge_hyb.json`,
@@ -222,12 +237,26 @@ cd routes/gtu/funnel && python3 -m pytest -q test_l1_v36.py test_l1_v35.py test_
 2. `python3 routes/gtu/funnel/make_jobs_l1.py --v36` — задания L1 v3.6 (без входа v3e — отказ с объяснением).
 3. Пересобрать задания процесса (`make_jobs_process.py`), если они ещё нужны.
 4. `soft_G` у гибридов патч не меняет (разбор: не ослаблять; любое изменение — решение владельца).
+5. На верхушке ветки (есть `l0_v3_probe_l1test/`, коммит `988e308`) отбор для `test_funnel_l1.py` собран кодом уровня 0
+   a86d2e5c8aa269ff; после 0002 код da9c3e9472737441, и `test_funnel_l1.py` снова падает на загрузке отбора (проверено на
+   `453f064` + 0001 + 0002: 8 passed, 1 error до первой ошибки). Пересобрать тем же способом, что в `988e308`
+   (README воронки, «Тесты»; локально 52 с на 4 процессах):
+   ```bash
+   cd routes/gtu/funnel
+   python3 funnel_l0.py --kv KV-3 --n 300 --shards 10 --shard all --workers 4 --out <папка частей>
+   python3 merge_l0.py --kv KV-3 --n 300 --shards 10 --in <папка частей> --out-dir <папка> --suffix _KV-3_n300 --target 150
+   cp <папка>/funnel_l0_select_KV-3_n300.json l0_v3_probe_l1test/
+   ```
+   Проверено так же: отбор 150 (допустимых 150, почти 0; было 147 и 3), гибридов в отборе 18 → 0 (потолок T41, часть c);
+   `test_funnel_l1.py` — 28 passed, 1 skipped, 1 failed (`test_jobs_files`, падал и до 0002 — коммит `988e308`).
 
 ### Как проверить
 
 Проверено 10.12.2026 в рабочей копии на `17977ee` (разреженная: без `routes/gtu/evo/shell/` и `routes/gtu/combustor/calib_aws/`):
 - `git apply --check` патча на `17977ee` — проходит; после наложения (временный индекс) все 9 файлов совпадают с проверенными
-  байт в байт; на дереве `f55b24d` соседнего лейна с наложенным 0001 — `git apply --check` тоже проходит.
+  байт в байт; на `453f064` и на `453f064` с наложенным 0001 — тоже проходит (тесты на верхушке — в начале раздела 0002).
+- Повторная проверка 10.12.2026 (отдельная рабочая копия на коммите патча, патч наложен `git apply`): `test_l1_v36.py`
+  15 passed, `test_l1_v35.py` 73 passed, `test_funnel_l0.py` 45 passed, `process/blocks/test_combustor_gate.py` 6 passed.
 - С патчем: `test_l1_v36.py` 15 passed; `test_l1_v35.py` 73 passed; `test_funnel_l0.py` 45 passed; `test_models.py` 54;
   `test_funnel_l2.py` 73; `fea_mass/test_fea_mass_l3.py` 53; `process/blocks/test_blocks.py` 34; `process/test_process.py` 78;
   `process/mass/test_mass_model.py` 24; `market/gg_warnings_test.py` 2; `process/blocks/test_combustor_gate.py` 6;
@@ -236,13 +265,19 @@ cd routes/gtu/funnel && python3 -m pytest -q test_l1_v36.py test_l1_v35.py test_
 - С патчем падают и на `17977ee` проходят: `process/test_process_v23.py` (1) и `process/test_process_recup.py` (2) — проверка
   отпечатка заданий процесса (`make_model.model_hash` 31d2f09b82ef24f8 → 091e206f10502331): после применения пересобрать
   задания процесса.
-- Падают одинаково с патчем и без него (к патчу не относятся): `test_funnel_l1.py` 1 failed, 10 errors (отбор
-  `l0_v3_probe` с кодом уровня 0 51950aec6efd197a); `uq/test_uq.py` 3; `combustor/test_comb_l123.py` 1,
+- Падают одинаково с патчем и без него (к патчу не относятся): `test_funnel_l1.py` 1 failed, 10 errors (на `17977ee`: отбор
+  `l0_v3_probe` с кодом уровня 0 51950aec6efd197a; на верхушке — см. «После применения», п. 5); `uq/test_uq.py` 3;
+  `combustor/test_comb_l123.py` 1,
   `test_calib_v3.py` 5, `test_sandiaD_check.py` 1 (нет `combustor/calib_aws/` в разреженной копии).
 - Без патча (то, что закоммичено): `fit_in718_forged.py --check` и `calib_l1_v36_blade2.py --check` — «совпадает»;
   `funnel_l0.code_sha` = a86d2e5c8aa269ff (как у отбора v3d); `node tools/validate.mjs` — проходит (6 предупреждений, прежние).
 - Два способа для пересчёта CSV: полный пересчёт и вычитание кодов против прямого пересчёта с мягким флагом на
-  365 строках — совпали.
+  365 строках — совпали. Счёт гибридов в CSV v3.5 повторён отдельно, прямым чтением CSV: 336 строк, 236 концепций (`idx`),
+  допустимых 0, одновальных 178, `disc_ratio_max` ≥ 5,94 у 333; всего концепций 2530, допустимых строк 207.
+- Вход задания продувки (часть g) пересобран `disc_purge_hyb.py prepare` на итоговом коде с 0002: числа случаев те же, сменился
+  только справочный отпечаток `funnel_l1.py` в `code_sha256_prepare` (прежний был снят до последней правки патча); на дереве
+  `453f064` с 0001 и 0002 вход тот же, кроме отпечатка `strength_l1_3d.py`. Граничные условия всех пяти случаев строятся локально
+  (`bc_from_variant`, без ccx), сверка `make_model` с `prepare` проходит, проверка sha256 из `container_setup` проходит.
 
 После применения: `git apply --check -R .agent/held/2026-12-10/0002-l1-v36-disc-rules.patch` проходит (патч наложен), тесты из блока «Когда применять»,
 `python3 routes/gtu/funnel/make_jobs_l1.py --v36` (без отбора v3e — отказ с объяснением про v3e).
