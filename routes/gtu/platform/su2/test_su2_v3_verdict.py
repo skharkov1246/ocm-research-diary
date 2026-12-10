@@ -1213,9 +1213,11 @@ def test_reverdict_must_not_success_v33_only_and_unmatched(tmp_path):
     rc, d = run("fx:w1/p110", "fx:w1/p12*")                            # заведомо плохие: не success, шаблоны совпали
     assert rc == 0 and d["passed"] and d["checks"]["must_not_success_matched"] is True, d["checks"]
     assert d["must_not_success_unmatched"] == [] and d["must_not_success_violated"] == []
-    assert d["must_not_success_matched"] == {
-        "fx:w1/p110": [{"point": "fx:w1/p110", "v32": "established", "v33": "established", "error": False}],
-        "fx:w1/p12*": [{"point": "fx:w1/p120", "v32": "reached_base", "v33": "reached_base", "error": False}]}
+    assert d["must_not_success_matched"] == {                          # уровня сетки в записях и пути нет — mesh None
+        "fx:w1/p110": [{"point": "fx:w1/p110", "mesh": None, "v32": "established", "v33": "established",
+                        "error": False}],
+        "fx:w1/p12*": [{"point": "fx:w1/p120", "mesh": None, "v32": "reached_base", "v33": "reached_base",
+                        "error": False}]}
     p110 = d["runs"]["fx"]["wheels"]["w1"]["p110"]
     assert p110["plateau_v33"]["failed"] == ["P1_drop_from_zero"]       # числа P1 — в выводе перевердикта
     assert p110["values"]["drop_from_zero_plateau"] < 3.0 <= p110["values"]["drop_from_zero"]

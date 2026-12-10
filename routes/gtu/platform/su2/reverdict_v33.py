@@ -20,6 +20,16 @@ success ни в одной версии, каждый шаблон --must-not-su
 --cases — задания уровня 3, по которым считала проба (расход и π одномерной модели колеса для линии частоты): МЕТКА=ФАЙЛ —
 для одного прогона, ФАЙЛ без метки — для остальных; без заданий линия считается без расчётной точки.
 
+Сетка точки. Одна и та же точка колеса может быть посчитана на нескольких сетках одного прогона (grid_medium.py: coarse и
+medium под одной меткой factorial_su2, как в 8bd7). Уровень сетки — сначала из записей точки (mesh_of: l3_point.json
+mesh_level, grid_point.json level, fact_record.json mesh.build.level, l3_pack_summary.json mesh_info.level папки выше),
+и только если там его нет — из пути (слово coarse, medium или fine в имени папки под корнем прогона). У прогона с
+несколькими сетками (разные уровни, или точки с уровнем и без) ключ точки — ТОЧКА@СЕТКА (у точки без уровня — ТОЧКА), линия
+частоты L3 строится по каждой сетке отдельно (ключ КОЛЕСО@СЕТКА); у прогона одной сетки ключи прежние (ТОЧКА, КОЛЕСО) —
+выводы прежних версий сравнимы. Точка одной сетки дважды — проблема (inputs_found false), второй расчёт пропущен.
+Шаблон --must-not-success сверяется с 'КОЛЕСО/ТОЧКА' и, если уровень сетки точки известен, с 'КОЛЕСО/ТОЧКА@СЕТКА':
+шаблон без '@' (как прежние 'МЕТКА:КОЛЕСО/ТОЧКА') совпадает с точкой на любой сетке, '...@medium' — только на medium.
+
 Коды: 0 — записан, проверки пройдены; 3 — записан, проверка не пройдена (checks: в том числе шаблон --must-not-success без
 совпадений); 1 — расчётов не найдено.
 """
@@ -32,6 +42,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 from collections import Counter
 
@@ -52,6 +63,16 @@ VALUE_KEYS = ("rho_zero", "rho_zero_row", "rho_last", "drop_from_zero", "drop_fr
               "m_in_range_rel_plateau", "m_out_range_rel_plateau", "field_bad_frac", "pr_last", "eta_last", "pr_1d",
               "m_in_last", "m_out_last", "no_nan")
 LINE_KEYS = ("pfrac", "label", "p_out_Pa", "m_wheel", "m_frac_1d", "pr_tt", "eta_tt", "imbalance_mean", "iters_total", "d1")
+# уровни сетки — ключи impeller.LEVELS (тест сверяет); по пути уровень узнаётся только по этим словам
+MESH_LEVELS = ("coarse", "medium", "fine")
+MESH_NONE = "unknown"                 # ключ счётчиков по сеткам у точек, уровень сетки которых не определён
+_WORD = re.compile(r"[^0-9A-Za-z]+")
+MESH_RULE = ("уровень сетки точки — сначала из записей (l3_point.json mesh_level, grid_point.json level и mesh.level, "
+             "fact_record.json mesh.build.level, l3_pack_summary.json mesh_info.level папки выше; записи расходятся — "
+             "проблема), иначе из пути (слово coarse | medium | fine в имени папки под корнем прогона, самая глубокая); "
+             "у прогона с несколькими сетками ключ точки ТОЧКА@СЕТКА и линия L3 по каждой сетке (КОЛЕСО@СЕТКА), у прогона "
+             "одной сетки ключи прежние; --must-not-success сверяется с КОЛЕСО/ТОЧКА (любая сетка) и с "
+             "КОЛЕСО/ТОЧКА@СЕТКА (если уровень известен)")
 
 
 def _sha(path: str) -> str:
@@ -130,11 +151,73 @@ def identify(d: str) -> dict:
             "pr_1d": None, "recorded": {}, "line": None}
 
 
-def point_entry(d: str, root: str, versions: tuple) -> tuple:
-    """Перевердикт одного расчёта: (колесо, точка, запись, строка линии L3 или None)."""
-    who = identify(d)
+def _dig(x, *keys):
+    """x[k1][k2]...; None, если по дороге не словарь или ключа нет."""
+    for k in keys:
+        if not isinstance(x, dict):
+            return None
+        x = x.get(k)
+    return x
+
+
+def mesh_from_content(d: str) -> dict:
+    """Уровень сетки по записям точки (первый способ): {источник: уровень} в порядке доверия — l3_point.json mesh_level
+    (l3_line_medium.py point), grid_point.json level и mesh.level (grid_medium.py one), fact_record.json mesh.build.level
+    (построение сетки из mesh_info.json: grid_medium и l3_line_medium пишут уровень, factorial_su2 и l3_line — нет),
+    l3_pack_summary.json папки выше mesh_info.level (пакет l3_line_medium)."""
+    lp, fr = _load(os.path.join(d, "l3_point.json")), _load(os.path.join(d, "fact_record.json"))
+    gp, pk = _load(os.path.join(d, "grid_point.json")), _load(os.path.join(os.path.dirname(d), "l3_pack_summary.json"))
+    cand = (("l3_point.json mesh_level", _dig(lp, "mesh_level")), ("grid_point.json level", _dig(gp, "level")),
+            ("grid_point.json mesh.level", _dig(gp, "mesh", "level")),
+            ("fact_record.json mesh.build.level", _dig(fr, "mesh", "build", "level")),
+            ("l3_pack_summary.json mesh_info.level", _dig(pk, "mesh_info", "level")))
+    return {src: v.strip().lower() for src, v in cand if isinstance(v, str) and v.strip()}
+
+
+def mesh_from_path(rel: str) -> tuple:
+    """Уровень сетки по пути папки расчёта от корня прогона (второй способ — когда в записях уровня нет): слово из
+    MESH_LEVELS в имени папки (слова — между не буквами и не цифрами: kv3_medium, mesh-coarse; su2-med-kv3, medstall,
+    midgrid — не уровень); берётся самая глубокая папка с одним уровнем, папка с двумя разными уровнями пропускается.
+    -> (уровень | None, папка | None)."""
+    for part in reversed([p for p in rel.replace("\\", "/").split("/") if p not in ("", ".", "..")]):
+        found = {w.lower() for w in _WORD.split(part) if w.lower() in MESH_LEVELS}
+        if len(found) == 1:
+            return found.pop(), part
+    return None, None
+
+
+def mesh_of(d: str, root: str) -> dict:
+    """Уровень сетки точки: из записей (mesh_from_content, первый по порядку доверия), иначе из пути (mesh_from_path);
+    content — все уровни из записей (расходятся — conflict), path — уровень по пути (не совпал с записями —
+    path_conflict, предупреждение)."""
+    content = mesh_from_content(d)
+    ptag, pdir = mesh_from_path(os.path.relpath(d, root))
+    vals = set(content.values())
+    if content:
+        src = next(iter(content))
+        tag = content[src]
+    elif ptag:
+        tag, src = ptag, f"путь: папка {pdir}"
+    else:
+        tag, src = None, None
+    return {"mesh": tag, "source": src, "content": content, "path": ptag, "conflict": len(vals) > 1,
+            "path_conflict": bool(content) and ptag is not None and ptag not in vals}
+
+
+def point_key(point, mesh, mesh_keys: bool) -> str:
+    """Ключ точки (и линии колеса) в прогоне: ТОЧКА@СЕТКА у прогона с несколькими сетками и известным уровнем, иначе ТОЧКА."""
+    return f"{point}@{mesh}" if mesh_keys and mesh else str(point)
+
+
+def point_entry(d: str, root: str, versions: tuple, who: dict | None = None, mesh: dict | None = None) -> tuple:
+    """Перевердикт одного расчёта: (колесо, точка, запись, строка линии L3 или None). who — identify(d), mesh — mesh_of
+    (если уже посчитаны)."""
+    who = who or identify(d)
     pr_1d, field = C3.run_inputs(d, who["pr_1d"], None)
-    e = {"dir": os.path.relpath(d, root), "kind": who["kind"], "recorded": who["recorded"]}
+    e = {"dir": os.path.relpath(d, root), "kind": who["kind"]}
+    if mesh is not None:
+        e.update(mesh=mesh["mesh"], mesh_source=mesh["source"])
+    e["recorded"] = who["recorded"]
     try:
         recs = C3.evaluate_run_versions(d, pr_1d, field, versions=versions)
     except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError) as ex:
@@ -189,54 +272,79 @@ def wheel_lines(pts: list, stage: dict | None, mesh_ok: bool) -> dict:
     return out
 
 
-def matches(spec: str, label: str, wheel, point) -> bool:
-    """--must-not-success: 'МЕТКА:КОЛЕСО/ТОЧКА' (шаблоны fnmatch; без метки — любой прогон)."""
+def matches(spec: str, label: str, wheel, point, mesh: str | None = None) -> bool:
+    """--must-not-success: 'МЕТКА:КОЛЕСО/ТОЧКА[@СЕТКА]' (шаблоны fnmatch; без метки — любой прогон). Шаблон сверяется с
+    'КОЛЕСО/ТОЧКА' (точка — без сетки) и, если уровень сетки точки известен, с 'КОЛЕСО/ТОЧКА@СЕТКА': шаблон без '@'
+    совпадает с точкой на любой сетке (прежние шаблоны ловят и coarse, и medium), '...@medium' — только с точкой сетки
+    medium, '...@*' — с точкой любой известной сетки. Сверка не зависит от вида ключа в выводе (у прогона одной сетки ключ
+    без '@', а '@СЕТКА' в шаблоне всё равно сверяется)."""
     lab, _, rest = spec.rpartition(":")
-    return fnmatch.fnmatchcase(label, lab or "*") and fnmatch.fnmatchcase(f"{wheel}/{point}", rest)
+    if not fnmatch.fnmatchcase(label, lab or "*"):
+        return False
+    names = [f"{wheel}/{point}"] + ([f"{wheel}/{point}@{mesh}"] if mesh else [])
+    return any(fnmatch.fnmatchcase(n, rest) for n in names)
 
 
 def build(inputs: list, versions: tuple, must_not: list, cases: dict | None, include_lost: bool) -> dict:
     import l3_line as L3
     runs, problems, changed, worse, mns_bad, mismatch, errors = {}, [], [], [], [], [], []
     mns_hit = {spec: [] for spec in must_not}          # шаблон -> совпавшие точки: без совпадений проверка не пройдена
-    total = Counter()
+    total, mesh_warn, by_mesh = Counter(), [], {}
     for label, root in inputs:
         if not os.path.isdir(root):
             problems.append(f"{label}: нет папки {root}")
             continue
+        # сначала — кто и на какой сетке (дёшево, по записям и пути), потом вид ключей прогона, потом перевердикт
+        found = [(d, identify(d), mesh_of(d, root)) for d in find_runs(root, include_lost)]
+        mesh_keys = len({ms["mesh"] for _, _, ms in found}) > 1     # несколько сеток (точка без уровня — своя группа)
         wheels, lines_in = {}, {}
-        for d in find_runs(root, include_lost):
-            wheel, point, e, line = point_entry(d, root, versions)
+        for d, who, ms in found:
+            wheel, point, mesh = who["wheel"], who["point"], ms["mesh"]
+            key = point_key(point, mesh, mesh_keys)
+            ref = f"{label}:{wheel}/{key}"
+            if ms["conflict"]:
+                problems.append(f"{ref}: уровень сетки в записях расходится {ms['content']} — взят {mesh} ({ms['source']})")
+            if ms["path_conflict"]:
+                mesh_warn.append(f"{ref}: уровень сетки по записям {mesh} ({ms['source']}), по пути {ms['path']} "
+                                 f"({os.path.relpath(d, root)}) — взят по записям")
             w = wheels.setdefault(str(wheel), {})
-            if point in w:
-                problems.append(f"{label}: {wheel}/{point} дважды ({w[point]['dir']} и {e['dir']}) — второй пропущен")
+            if key in w:
+                problems.append(f"{label}: {wheel}/{key} дважды ({w[key]['dir']} и {os.path.relpath(d, root)}) — "
+                                "второй пропущен")
                 continue
-            w[point] = e
+            _, _, e, line = point_entry(d, root, versions, who=who, mesh=ms)
+            w[key] = e
             if line is not None:
-                lines_in.setdefault(str(wheel), []).append((d, line))
+                lines_in.setdefault((str(wheel), mesh), []).append((d, line))
             for spec in must_not:
-                if matches(spec, label, wheel, point):
-                    mns_hit[spec].append({"point": f"{label}:{wheel}/{point}", "v32": e.get("verdict_v32"),
+                if matches(spec, label, wheel, point, mesh):
+                    mns_hit[spec].append({"point": ref, "mesh": mesh, "v32": e.get("verdict_v32"),
                                           "v33": e.get("verdict_v33"), "error": "error" in e})
+            bm = by_mesh.setdefault(mesh or MESH_NONE, {"points": 0, "errors": 0, "transitions": Counter(),
+                                                        "better": 0, "worse": 0})
+            bm["points"] += 1
             if "error" in e:
-                errors.append(f"{label}:{wheel}/{point}: {e['error']}")
+                bm["errors"] += 1
+                errors.append(f"{ref}: {e['error']}")
                 continue
-            total[f"{e.get('verdict_v32')} -> {e.get('verdict_v33')}"] += 1
+            tr = f"{e.get('verdict_v32')} -> {e.get('verdict_v33')}"
+            total[tr] += 1
+            bm["transitions"][tr] += 1
             if e.get("change") in ("better", "worse"):
-                changed.append({"run": label, "wheel": wheel, "point": point, "v32": e["verdict_v32"],
+                bm[e["change"]] += 1
+                changed.append({"run": label, "wheel": wheel, "point": key, "mesh": mesh, "v32": e["verdict_v32"],
                                 "v33": e["verdict_v33"], "branch_v33": e.get("residual_branch_v33"),
                                 "change": e["change"]})
             if e.get("change") == "worse":
-                worse.append(f"{label}:{wheel}/{point}")
+                worse.append(ref)
             for spec in must_not:
-                if matches(spec, label, wheel, point) and "success" in (e.get("verdict_v32"), e.get("verdict_v33")):
-                    mns_bad.append(f"{label}:{wheel}/{point} ({spec}): v3.2 {e.get('verdict_v32')}, "
-                                   f"v3.3 {e.get('verdict_v33')}")
+                if matches(spec, label, wheel, point, mesh) and "success" in (e.get("verdict_v32"), e.get("verdict_v33")):
+                    mns_bad.append(f"{ref} ({spec}): v3.2 {e.get('verdict_v32')}, v3.3 {e.get('verdict_v33')}")
             if e.get("recorded_matches") is False:
-                mismatch.append(f"{label}:{wheel}/{point}: записано {e['recorded']}, пересчёт v3.2 "
+                mismatch.append(f"{ref}: записано {e['recorded']}, пересчёт v3.2 "
                                 f"{e.get('verdict_v32')} (v3 {e.get('v3_verdict')})")
         lines = {}
-        for wheel, items in lines_in.items():
+        for (wheel, mesh), items in lines_in.items():          # линия частоты — по каждой сетке отдельно
             pts = [ln for _, ln in items if ln.get("pfrac") is not None]
             pk = _load(os.path.join(os.path.dirname(items[0][0]), "l3_pack_summary.json"))
             st, cf = None, (cases or {}).get(label, (cases or {}).get("*"))
@@ -245,13 +353,23 @@ def build(inputs: list, versions: tuple, must_not: list, cases: dict | None, inc
                     st = L3.load_stage(cf, wheel)
                 except SystemExit as ex:
                     problems.append(f"{label}: {ex}")
-            lines[wheel] = wheel_lines(pts, st, mesh_ok=not (pk or {}).get("error"))
-        runs[label] = {"root": root, "points": sum(len(w) for w in wheels.values()), "wheels": wheels,
-                       "lines_l3": lines,
-                       "counts_v32": dict(sorted(Counter(e.get("verdict_v32") for w in wheels.values()
-                                                         for e in w.values() if "error" not in e).items())),
-                       "counts_v33": dict(sorted(Counter(e.get("verdict_v33") for w in wheels.values()
-                                                         for e in w.values() if "error" not in e).items()))}
+            lines[point_key(wheel, mesh, mesh_keys)] = dict(wheel_lines(pts, st, mesh_ok=not (pk or {}).get("error")),
+                                                            mesh=mesh)
+        ents = [e for w in wheels.values() for e in w.values()]
+        cbm = {}
+        for e in ents:
+            c = cbm.setdefault(e.get("mesh") or MESH_NONE, {"points": 0, "v32": Counter(), "v33": Counter()})
+            c["points"] += 1
+            if "error" not in e:
+                c["v32"][e.get("verdict_v32")] += 1
+                c["v33"][e.get("verdict_v33")] += 1
+        runs[label] = {"root": root, "points": len(ents), "mesh_keys": mesh_keys,
+                       "meshes": dict(sorted(Counter(e.get("mesh") or MESH_NONE for e in ents).items())),
+                       "wheels": wheels, "lines_l3": lines,
+                       "counts_v32": dict(sorted(Counter(e.get("verdict_v32") for e in ents if "error" not in e).items())),
+                       "counts_v33": dict(sorted(Counter(e.get("verdict_v33") for e in ents if "error" not in e).items())),
+                       "counts_by_mesh": {m: {"points": c["points"], "v32": dict(sorted(c["v32"].items())),
+                                              "v33": dict(sorted(c["v33"].items()))} for m, c in sorted(cbm.items())}}
     n_pts = sum(r["points"] for r in runs.values())
     mns_unmatched = [spec for spec, hit in mns_hit.items() if not hit]
     checks = {"worse_none": not worse, "must_not_success_ok": not mns_bad, "must_not_success_matched": not mns_unmatched,
@@ -270,10 +388,13 @@ def build(inputs: list, versions: tuple, must_not: list, cases: dict | None, inc
         "cases": {lab: {"file": f, "sha256": _sha(f) if os.path.isfile(f) else None} for lab, f in (cases or {}).items()},
         "points": n_pts, "transitions": dict(sorted(total.items())), "changed": changed,
         "rows_better": sum(1 for c in changed if c["change"] == "better"), "rows_worse": len(worse),
+        "counts_by_mesh": {m: dict(c, transitions=dict(sorted(c["transitions"].items())))
+                           for m, c in sorted(by_mesh.items())},
+        "mesh_rule": MESH_RULE,
         "checks": checks, "passed": all(checks.values()),
         "worse": worse, "must_not_success_violated": mns_bad, "must_not_success_matched": mns_hit,
         "must_not_success_unmatched": mns_unmatched, "recorded_mismatch": mismatch, "errors": errors,
-        "problems": problems, "runs": runs,
+        "problems": problems, "mesh_warnings": mesh_warn, "runs": runs,
         "note": ("v3.3 = v3.2 плюс ветвь невязки «полка» (ИЛИ): хуже не может стать ни одна точка — worse обязан быть "
                  "пуст; must_not_success — заведомо плохие точки, которые не должны получить success ни в одной версии "
                  "(каждый шаблон обязан совпасть хотя бы с одной точкой: must_not_success_matched, без совпадений — "
@@ -289,8 +410,8 @@ def main(argv=None) -> int:
     ap.add_argument("--criteria", default=",".join(C3.CRITERIA_VERSIONS),
                     help="версии через запятую (v3.2,v3.3 — по умолчанию; v3.3 — без v3.2)")
     ap.add_argument("--must-not-success", nargs="*", default=[],
-                    help="'МЕТКА:КОЛЕСО/ТОЧКА', шаблоны fnmatch; каждый обязан совпасть хотя бы с одной точкой "
-                         "(иначе код 3)")
+                    help="'МЕТКА:КОЛЕСО/ТОЧКА[@СЕТКА]', шаблоны fnmatch; каждый обязан совпасть хотя бы с одной точкой "
+                         "(иначе код 3); без '@' — точка на любой сетке, '@medium' — только на сетке medium")
     ap.add_argument("--cases", nargs="*", default=[],
                     help="задания уровня 3: [МЕТКА=]ФАЙЛ (расход и π одномерной модели колеса для линии частоты)")
     ap.add_argument("--include-lost", action="store_true", help="считать и попытки _lost (прерванные споты)")
@@ -306,6 +427,14 @@ def main(argv=None) -> int:
         f.write("\n")
     print(f"[reverdict] точек {doc['points']}; переходы {doc['transitions']}; лучше {doc['rows_better']}, хуже "
           f"{doc['rows_worse']}; проверки {doc['checks']}")
+    print("[reverdict] по сеткам: " + "; ".join(f"{m}: точек {c['points']}, лучше {c['better']}, хуже {c['worse']}"
+                                               for m, c in doc["counts_by_mesh"].items())
+          + "; прогоны с ключами ТОЧКА@СЕТКА: "
+          + (", ".join(lab for lab, r in doc["runs"].items() if r["mesh_keys"]) or "нет"))
+    for p in doc["problems"]:
+        print(f"[reverdict] проблема: {p}")
+    for p in doc["mesh_warnings"]:
+        print(f"[reverdict] сетка: {p}")
     for spec, hit in doc["must_not_success_matched"].items():
         print(f"[reverdict] --must-not-success {spec!r}: совпало точек {len(hit)}"
               + (" — ШАБЛОН БЕЗ СОВПАДЕНИЙ, проверка не пройдена" if not hit else
