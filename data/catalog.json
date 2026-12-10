@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1157,
-    "total_bytes": 235002388,
+    "datasets": 1159,
+    "total_bytes": 235106137,
     "results_files": 244,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 835,
+      "не определён": 837,
       "прочее": 25
     }
   },
@@ -16917,6 +16917,35 @@
       "last_commit": "f010274"
     },
     {
+      "path": "routes/gtu/funnel/aws/l3_v3/jobs_su2_medium_stall_6fe6.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 49236,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "input",
+        "physics",
+        "coverage_r01",
+        "r14_decision",
+        "packs",
+        "time_model",
+        "estimate",
+        "plan_command",
+        "rights_check_command",
+        "ceiling",
+        "run_command",
+        "merge",
+        "plan_check"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "87d5eb3"
+    },
+    {
       "path": "routes/gtu/funnel/aws/l3_v3/jobs_su2_midgrid_6fe6.json",
       "track": "не определён",
       "kind": "данные",
@@ -17157,6 +17186,31 @@
       "last_change": "2026-12-10",
       "last_author": "Claude",
       "last_commit": "643e262"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 54513,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "about",
+        "date",
+        "inputs",
+        "rules",
+        "wheels",
+        "checks",
+        "checks_passed",
+        "summary",
+        "note"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "69787eb"
     },
     {
       "path": "routes/gtu/funnel/aws/RUNS.json",
