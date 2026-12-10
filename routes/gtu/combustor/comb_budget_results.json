@@ -344,9 +344,9 @@
   {
    "item": "камера CALIB_V3_PROBE3",
    "file": "routes/gtu/combustor/jobs_calib_v3_probe3.json",
-   "expected_usd": 4.44712602739726,
-   "planning_usd": 4.70872602739726,
-   "upper_runner_usd": 7.69,
+   "expected_usd": 5.161813698630136,
+   "planning_usd": 5.4670136986301365,
+   "upper_runner_usd": 8.84,
    "plan_exit_code": 0
   },
   {
@@ -513,15 +513,15 @@
  ],
  "totals": {
   "spent_ledger": 740.95,
-  "combustor_expected": 501.2350984506774,
-  "combustor_planning": 925.2035349769848,
-  "combustor_upper": 1440.1747895878857,
+  "combustor_expected": 501.94978612191034,
+  "combustor_planning": 925.9618226482177,
+  "combustor_upper": 1441.3247895878858,
   "other_expected": 49.059000000000005,
   "other_upper": 167.06,
-  "all_upper": 2348.184789587886,
+  "all_upper": 2349.3347895878856,
   "ceiling": 2000.0,
-  "headroom_upper": -348.1847895878859,
-  "share_upper": 1.174092394793943,
+  "headroom_upper": -349.33478958788555,
+  "share_upper": 1.1746673947939428,
   "engine_funnel_L1plus": "сметы уровней 1+ воронки двигателя в репозитории нет; должна уложиться в headroom_upper"
  },
  "run_order": [

@@ -6,7 +6,7 @@
   "fallback_types": [],
   "image": "al2023",
   "disk_gb": 30,
-  "max_min": 180,
+  "max_min": 210,
   "container": "opencfd/openfoam-default:2512",
   "container_setup": [
    "apt-get update -q",
@@ -16,13 +16,13 @@
  "jobs": [
   {
    "name": "calib-sandiaD-v3-probe3-a",
-   "max_min": 180,
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 8940 ))   # мягкий срок: сторож 180 мин - установка 15 - выгрузка 8 - сборка/выборка 8\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nS=routes/gtu/combustor/cfd/calib_sandiaD.sh\nT=routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6\nmkdir -p \"$GTU_OUT/setup\"\n( RS=0\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m2p --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A1 > \"$GTU_OUT/setup/A1.log\" 2>&1; r=$?; echo \"A1 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.44 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A2 > \"$GTU_OUT/setup/A2.log\" 2>&1; r=$?; echo \"A2 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A3 > \"$GTU_OUT/setup/A3.log\" 2>&1; r=$?; echo \"A3 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.6 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A4 > \"$GTU_OUT/setup/A4.log\" 2>&1; r=$?; echo \"A4 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb LaunderSharmaKE --c1 1.44 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A5 > \"$GTU_OUT/setup/A5.log\" 2>&1; r=$?; echo \"A5 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A6 > \"$GTU_OUT/setup/A6.log\" 2>&1; r=$?; echo \"A6 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb realizableKE --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A7 > \"$GTU_OUT/setup/A7.log\" 2>&1; r=$?; echo \"A7 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.44 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A8 > \"$GTU_OUT/setup/A8.log\" 2>&1; r=$?; echo \"A8 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A9 > \"$GTU_OUT/setup/A9.log\" 2>&1; r=$?; echo \"A9 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --coflow v2 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A10 > \"$GTU_OUT/setup/A10.log\" 2>&1; r=$?; echo \"A10 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --pilot bulk --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A11 > \"$GTU_OUT/setup/A11.log\" 2>&1; r=$?; echo \"A11 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v1981 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A12 > \"$GTU_OUT/setup/A12.log\" 2>&1; r=$?; echo \"A12 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m4g --init map:routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44:5000 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_B5type > \"$GTU_OUT/setup/B5type.log\" 2>&1; r=$?; echo \"B5type $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --chem tight --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_Btight > \"$GTU_OUT/setup/Btight.log\" 2>&1; r=$?; echo \"Btight $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v1981 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_B6LS > \"$GTU_OUT/setup/B6LS.log\" 2>&1; r=$?; echo \"B6LS $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v1981 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_B6kEP > \"$GTU_OUT/setup/B6kEP.log\" 2>&1; r=$?; echo \"B6kEP $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init fdab --isat-tau-width 6e-6 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_tw > \"$GTU_OUT/setup/N_tw.log\" 2>&1; r=$?; echo \"N_tw $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --chem tight --init fdab --isat-tau-width 6e-6 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_tw_tight > \"$GTU_OUT/setup/N_tw_tight.log\" 2>&1; r=$?; echo \"N_tw_tight $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init fdab --frozen --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_frz > \"$GTU_OUT/setup/N_frz.log\" 2>&1; r=$?; echo \"N_frz $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init fdab --diag --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_diag > \"$GTU_OUT/setup/N_diag.log\" 2>&1; r=$?; echo \"N_diag $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3t --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_m3t > \"$GTU_OUT/setup/N_m3t.log\" 2>&1; r=$?; echo \"N_m3t $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init cold --cold 5300 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_cold > \"$GTU_OUT/setup/N_cold.log\" 2>&1; r=$?; echo \"N_cold $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m2p --init fdab --max-dt 1e-4 --isat-tau-width 6e-6 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_combo > \"$GTU_OUT/setup/N_combo.log\" 2>&1; r=$?; echo \"N_combo $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.52 --mesh m3g --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_pope > \"$GTU_OUT/setup/N_pope.log\" 2>&1; r=$?; echo \"N_pope $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3t --init fdab --frozen --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_frz_m3t > \"$GTU_OUT/setup/N_frz_m3t.log\" 2>&1; r=$?; echo \"N_frz_m3t $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  exit $RS ) & PS=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag r0 --np 12 --stages tdac --init fdab --hot-a 160 --write-a 10 --keep 6 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R0.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m2p --edc v2005 --tag r2 --max-dt 1e-4 --isat-tau-width 6e-6 --np 20 --stages tdac --init fdab --hot-a 420 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R2.log\" 2>&1 & P2=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3t --edc v2005 --tag r3 --np 12 --stages tdac --init fdab --hot-a 800 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R3.log\" 2>&1 & P3=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --pilot bulk --tag r4 --np 8 --stages tdac --init fdab --hot-a 500 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R4.log\" 2>&1 & P4=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --coflow v2 --tag r5 --np 8 --stages tdac --init fdab --hot-a 500 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R5.log\" 2>&1 & P5=$!\nbash $C --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v2005 --tag r7 --np 2 --stages tdac --init fdab --hot-a 20 --write-a 10 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R7.log\" 2>&1 & P6=$!\nRC=0; wait $P1; E1=$?; [ $E1 -eq 0 ] || RC=$E1; wait $P2; E2=$?; [ $E2 -eq 0 ] || RC=$E2; wait $P3; E3=$?; [ $E3 -eq 0 ] || RC=$E3; wait $P4; E4=$?; [ $E4 -eq 0 ] || RC=$E4; wait $P5; E5=$?; [ $E5 -eq 0 ] || RC=$E5; wait $P6; E6=$?; [ $E6 -eq 0 ] || RC=$E6; wait $PS; RS=$?; [ $RS -eq 0 ] || RC=$RS\nprintf '{\"probe\": \"v3-probe3\", \"machine\": \"A\", \"ids\": [%s], \"codes\": [%s], \"setup_code\": %s}\\n' \"\\\"R0\\\",\\\"R2\\\",\\\"R3\\\",\\\"R4\\\",\\\"R5\\\",\\\"R7\\\"\" \"$E1,$E2,$E3,$E4,$E5,$E6\" \"$RS\" > \"$GTU_OUT/_part.json\"\npython3 routes/gtu/combustor/sandiaD_probe3_digest.py --run-dir \"$GTU_OUT\" --out \"$GTU_OUT/probe3_results_A.json\" > \"$GTU_OUT/_digest.log\" 2>&1 || true   # агрегаты\nexit $RC"
+   "max_min": 210,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 10740 ))   # мягкий срок: сторож 210 мин - установка 15 - выгрузка 8 - сборка/выборка 8\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nS=routes/gtu/combustor/cfd/calib_sandiaD.sh\nT=routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6\nmkdir -p \"$GTU_OUT/setup\"\n( RS=0\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m2p --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A1 > \"$GTU_OUT/setup/A1.log\" 2>&1; r=$?; echo \"A1 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.44 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A2 > \"$GTU_OUT/setup/A2.log\" 2>&1; r=$?; echo \"A2 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A3 > \"$GTU_OUT/setup/A3.log\" 2>&1; r=$?; echo \"A3 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.6 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A4 > \"$GTU_OUT/setup/A4.log\" 2>&1; r=$?; echo \"A4 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb LaunderSharmaKE --c1 1.44 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A5 > \"$GTU_OUT/setup/A5.log\" 2>&1; r=$?; echo \"A5 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A6 > \"$GTU_OUT/setup/A6.log\" 2>&1; r=$?; echo \"A6 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb realizableKE --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A7 > \"$GTU_OUT/setup/A7.log\" 2>&1; r=$?; echo \"A7 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.44 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A8 > \"$GTU_OUT/setup/A8.log\" 2>&1; r=$?; echo \"A8 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v2005 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A9 > \"$GTU_OUT/setup/A9.log\" 2>&1; r=$?; echo \"A9 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --coflow v2 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A10 > \"$GTU_OUT/setup/A10.log\" 2>&1; r=$?; echo \"A10 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --pilot bulk --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A11 > \"$GTU_OUT/setup/A11.log\" 2>&1; r=$?; echo \"A11 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --edc v1981 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_A12 > \"$GTU_OUT/setup/A12.log\" 2>&1; r=$?; echo \"A12 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m4g --init map:routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44:5000 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_B5type > \"$GTU_OUT/setup/B5type.log\" 2>&1; r=$?; echo \"B5type $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --chem tight --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_Btight > \"$GTU_OUT/setup/Btight.log\" 2>&1; r=$?; echo \"Btight $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb LaunderSharmaKE --c1 1.52 --mesh m3g --edc v1981 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_B6LS > \"$GTU_OUT/setup/B6LS.log\" 2>&1; r=$?; echo \"B6LS $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v1981 --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_B6kEP > \"$GTU_OUT/setup/B6kEP.log\" 2>&1; r=$?; echo \"B6kEP $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init fdab --isat-tau-width 6e-6 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_tw > \"$GTU_OUT/setup/N_tw.log\" 2>&1; r=$?; echo \"N_tw $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --chem tight --init fdab --isat-tau-width 6e-6 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_tw_tight > \"$GTU_OUT/setup/N_tw_tight.log\" 2>&1; r=$?; echo \"N_tw_tight $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init fdab --frozen --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_frz > \"$GTU_OUT/setup/N_frz.log\" 2>&1; r=$?; echo \"N_frz $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init fdab --diag --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_diag > \"$GTU_OUT/setup/N_diag.log\" 2>&1; r=$?; echo \"N_diag $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3t --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_m3t > \"$GTU_OUT/setup/N_m3t.log\" 2>&1; r=$?; echo \"N_m3t $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init cold --cold 5300 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_cold > \"$GTU_OUT/setup/N_cold.log\" 2>&1; r=$?; echo \"N_cold $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m2p --init fdab --max-dt 1e-4 --isat-tau-width 6e-6 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_combo > \"$GTU_OUT/setup/N_combo.log\" 2>&1; r=$?; echo \"N_combo $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.52 --mesh m3g --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_pope > \"$GTU_OUT/setup/N_pope.log\" 2>&1; r=$?; echo \"N_pope $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3t --init fdab --frozen --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_frz_m3t > \"$GTU_OUT/setup/N_frz_m3t.log\" 2>&1; r=$?; echo \"N_frz_m3t $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  exit $RS ) & PS=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag r0 --np 12 --stages tdac --init fdab --hot-a 160 --write-a 10 --keep 6 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R0.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m2p --edc v2005 --tag r2 --max-dt 1e-4 --isat-tau-width 6e-6 --np 20 --stages tdac --init fdab --hot-a 450 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R2.log\" 2>&1 & P2=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3t --edc v2005 --tag r3 --np 12 --stages tdac --init fdab --hot-a 900 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R3.log\" 2>&1 & P3=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --pilot bulk --tag r4 --np 8 --stages tdac --init fdab --hot-a 600 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R4.log\" 2>&1 & P4=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --coflow v2 --tag r5 --np 8 --stages tdac --init fdab --hot-a 600 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R5.log\" 2>&1 & P5=$!\nbash $C --turb kEpsilonPope --c1 1.52 --mesh m3g --edc v2005 --tag r7 --np 2 --stages tdac --init fdab --hot-a 20 --write-a 10 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R7.log\" 2>&1 & P6=$!\nRC=0; wait $P1; E1=$?; [ $E1 -eq 0 ] || RC=$E1; wait $P2; E2=$?; [ $E2 -eq 0 ] || RC=$E2; wait $P3; E3=$?; [ $E3 -eq 0 ] || RC=$E3; wait $P4; E4=$?; [ $E4 -eq 0 ] || RC=$E4; wait $P5; E5=$?; [ $E5 -eq 0 ] || RC=$E5; wait $P6; E6=$?; [ $E6 -eq 0 ] || RC=$E6; wait $PS; RS=$?; [ $RS -eq 0 ] || RC=$RS\nprintf '{\"probe\": \"v3-probe3\", \"machine\": \"A\", \"ids\": [%s], \"codes\": [%s], \"setup_code\": %s}\\n' \"\\\"R0\\\",\\\"R2\\\",\\\"R3\\\",\\\"R4\\\",\\\"R5\\\",\\\"R7\\\"\" \"$E1,$E2,$E3,$E4,$E5,$E6\" \"$RS\" > \"$GTU_OUT/_part.json\"\npython3 routes/gtu/combustor/sandiaD_probe3_digest.py --run-dir \"$GTU_OUT\" --out \"$GTU_OUT/probe3_results_A.json\" > \"$GTU_OUT/_digest.log\" 2>&1 || true   # агрегаты\nexit $RC"
   },
   {
    "name": "calib-sandiaD-v3-probe3-b",
-   "max_min": 180,
-   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 8940 ))   # мягкий срок: сторож 180 мин - установка 15 - выгрузка 8 - сборка/выборка 8\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nS=routes/gtu/combustor/cfd/calib_sandiaD.sh\nT=routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag r1 --init cold --cold 5300 --np 32 --stages tdac --hot-a 1500 --write-a 100 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R1.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag r6 --init cold --cold 1500 --np 24 --stages tdac --hot-a 1500 --write-a 100 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R6.log\" 2>&1 & P2=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag r8 --frozen --np 2 --stages tdac --init fdab --hot-a 1000 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R8.log\" 2>&1 & P3=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3t --edc v2005 --tag r9 --frozen --np 2 --stages tdac --init fdab --hot-a 1000 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R9.log\" 2>&1 & P4=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --pilot bulk --tag r10 --frozen --np 2 --stages tdac --init fdab --hot-a 1000 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R10.log\" 2>&1 & P5=$!\nRC=0; wait $P1; E1=$?; [ $E1 -eq 0 ] || RC=$E1; wait $P2; E2=$?; [ $E2 -eq 0 ] || RC=$E2; wait $P3; E3=$?; [ $E3 -eq 0 ] || RC=$E3; wait $P4; E4=$?; [ $E4 -eq 0 ] || RC=$E4; wait $P5; E5=$?; [ $E5 -eq 0 ] || RC=$E5; RS=null\nprintf '{\"probe\": \"v3-probe3\", \"machine\": \"B\", \"ids\": [%s], \"codes\": [%s], \"setup_code\": %s}\\n' \"\\\"R1\\\",\\\"R6\\\",\\\"R8\\\",\\\"R9\\\",\\\"R10\\\"\" \"$E1,$E2,$E3,$E4,$E5\" \"$RS\" > \"$GTU_OUT/_part.json\"\npython3 routes/gtu/combustor/sandiaD_probe3_digest.py --run-dir \"$GTU_OUT\" --out \"$GTU_OUT/probe3_results_B.json\" > \"$GTU_OUT/_digest.log\" 2>&1 || true   # агрегаты\nexit $RC"
+   "max_min": 210,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 10740 ))   # мягкий срок: сторож 210 мин - установка 15 - выгрузка 8 - сборка/выборка 8\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nS=routes/gtu/combustor/cfd/calib_sandiaD.sh\nT=routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag r1 --init cold --cold 5300 --np 56 --stages tdac --hot-a 4000 --write-a 100 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R1.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag r8 --frozen --np 2 --stages tdac --init fdab --hot-a 1200 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R8.log\" 2>&1 & P2=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3t --edc v2005 --tag r9 --frozen --np 2 --stages tdac --init fdab --hot-a 1200 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R9.log\" 2>&1 & P3=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --pilot bulk --tag r10 --frozen --np 2 --stages tdac --init fdab --hot-a 1200 --write-a 50 --keep 3 --diag --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_R10.log\" 2>&1 & P4=$!\nRC=0; wait $P1; E1=$?; [ $E1 -eq 0 ] || RC=$E1; wait $P2; E2=$?; [ $E2 -eq 0 ] || RC=$E2; wait $P3; E3=$?; [ $E3 -eq 0 ] || RC=$E3; wait $P4; E4=$?; [ $E4 -eq 0 ] || RC=$E4; RS=null\nprintf '{\"probe\": \"v3-probe3\", \"machine\": \"B\", \"ids\": [%s], \"codes\": [%s], \"setup_code\": %s}\\n' \"\\\"R1\\\",\\\"R8\\\",\\\"R9\\\",\\\"R10\\\"\" \"$E1,$E2,$E3,$E4\" \"$RS\" > \"$GTU_OUT/_part.json\"\npython3 routes/gtu/combustor/sandiaD_probe3_digest.py --run-dir \"$GTU_OUT\" --out \"$GTU_OUT/probe3_results_B.json\" > \"$GTU_OUT/_digest.log\" 2>&1 || true   # агрегаты\nexit $RC"
   }
  ],
  "gates": {
@@ -30,37 +30,43 @@
    {
     "id": "K1",
     "key": "fatal",
+    "numeric": true,
     "text": "FOAM FATAL или printStack (и в фазе без химии, log.reactingFoam.cold)"
    },
    {
     "id": "K2",
     "key": "exit",
+    "numeric": false,
     "codes": [
      30,
      31
     ],
-    "text": "код выхода 30 (решатель) или 31 (reconstructPar)"
+    "text": "код выхода 30 (решатель) или 31 (reconstructPar) в фазе счёта при n_hot > 0 - признак окончания: один K2 - TERMINATED, не COLLAPSE"
    },
    {
     "id": "K3",
     "key": "bounding",
+    "numeric": true,
     "text": "bounding k|epsilon"
    },
    {
     "id": "K4",
     "key": "p0",
+    "numeric": true,
     "max": 0.5,
     "text": "невязка p первого корректора > 0,5 (срыв c5d5 - 0,98; G6 строгая - 0,1)"
    },
    {
     "id": "K5",
     "key": "flow_dt",
+    "numeric": true,
     "min": 1e-07,
     "text": "setRDeltaT Flow min < 1e-7 с (норма m3g около 7e-7, срыв 2,05e-8)"
    },
    {
     "id": "K6",
     "key": "Tmax",
+    "numeric": true,
     "max": 2999.0,
     "text": "Tmax ≥ 2999 K (предел термодинамики 3000 K) или nan"
    }
@@ -122,23 +128,26 @@
  },
  "acceptance": [
   "K1: FOAM FATAL или printStack (и в фазе без химии, log.reactingFoam.cold)",
-  "K2: код выхода 30 (решатель) или 31 (reconstructPar)",
+  "K2: код выхода 30 (решатель) или 31 (reconstructPar) в фазе счёта при n_hot > 0 - признак окончания: один K2 - TERMINATED, не COLLAPSE",
   "K3: bounding k|epsilon",
   "K4: невязка p первого корректора > 0,5 (срыв c5d5 - 0,98; G6 строгая - 0,1)",
   "K5: setRDeltaT Flow min < 1e-7 с (норма m3g около 7e-7, срыв 2,05e-8)",
   "K6: Tmax ≥ 2999 K (предел термодинамики 3000 K) или nan",
-  "переходный участок после chemistry_from: признаки срыва - 10 итераций; строгие ворота - 10 (отображённый старт), 300 (холодный старт, воспламенение)",
-  "вердикт: COLLAPSE - признак срыва K1-K6 (итерация, признак); SURVIVED - признаков срыва нет, итераций после переходного участка ≥ 300; SHORT - признаков срыва нет, итераций после переходного участка < 300; NO_HOT - код 33 или нет итераций с химией (без срыва); SETUP - код постановки 2, 10, 21-28 или нет _status.json",
+  "переходный участок после chemistry_from: признаки срыва - 10 итераций (холодный старт: K3, K4, K5 - 300, раньше - ignition_marks, не срыв); строгие ворота - 10 (отображённый старт), 300 (холодный старт, воспламенение)",
+  "срыв (COLLAPSE) - только числовой признак K1, K3, K4, K5, K6; один K2 - TERMINATED; код 30/31 вне фазы счёта (cold, hot, reconstruct) - SETUP",
+  "холодный старт: пламя установилось - итераций с химией ≥ 1774 (266 рядов m3g до z 0,37118 м, дальний Tmax горячего старта пробы 2, при ≤ 0,15 ячейки за итерацию, maxCo 0,15 - оценка) и T оси (sample Centerline последней записи после этих итераций) ≥ 1500 K при z/D 30-45; SURVIVED - ещё ≥ 300 итераций после 1774 без признаков срыва; иначе IGNITION_ONLY - правило 1 не срабатывает",
+  "вердикт: COLLAPSE - числовой признак срыва K1, K3-K6 (итерация, признак); SURVIVED - признаков срыва нет, итераций после переходного участка ≥ 300 (холодный старт - после установления пламени FLAME); SHORT - признаков срыва нет, итераций после переходного участка < 300; IGNITION_ONLY - холодный старт без признаков срыва, но пламя не установилось (FLAME) или после него < 300 итераций - о зоне срыва горячего старта не говорит; TERMINATED - только K2: код 30/31 без числового признака - окончание (termination.kind), не расхождение; NO_HOT - код 33 или нет итераций с химией (без срыва); SETUP - нет _status.json, код постановки 2, 10, 21-28 или код 30/31 вне фазы счёта",
   "строгие ворота G1-G7 пробы 2 - рядом (strict: PASS/FAIL/INCONCLUSIVE, счёт по воротам); правилу не нужны",
   "по карману: с/итерацию × np/12 ≤ 20 по последним 100 итерациям (≤ 240 ядро-с/итерацию - потолок 12 кейсов × 8000 итераций)",
-  "R7 (поправка Pope, решатель не от root, защита оси): 20 итераций без FATAL, строк popeCorrection ≥ 20, без nan, RASModel kEpsilon, run.solver_user задан, в строках есть skipped/clipped; прошёл - A8 и A9 возвращаются в волну A, нет - остаются вне её",
-  "контроль R0 (повтор P1 и Q0) действителен, если первое строгое нарушение - 5136 ± 3 при подтверждённом _variant.json; иначе варианты горячего старта (R2-R5, R8-R10) не ранжируются, холодные (R1, R6) и Pope (R7) читаются",
-  "правило волны A пробы 3 (первое совпадение) - wave_a_rule3 в probe3_results.json: 1 - R1 или R6 дожил (холодный старт); 2 - R4 (--pilot bulk); 3 - R5 (--coflow v2); 4 - R3 (m3t): шов, проба 4; 5 - R2 и по карману (m2p, 11 кейсов); 6 - ничего: проба 4; при недействительном R0 правила 2-5 не применяются",
-  "дожить 300-400 итераций не значит устойчиво на 8000",
+  "R7 (поправка Pope, решатель не от root, защита оси): 20 итераций без FATAL, строк popeCorrection ≥ 20, без nan (max|S| и max|Sp|), RASModel kEpsilon, run.solver_user задан, в строках есть skipped/clipped; прошёл - A8 и A9 возвращаются в волну A, нет - остаются вне её; код 28 (wmake, g++, setpriv или пользователь не готовы до счёта) - NOT_RUN: сигнал среды, не вердикт поправки",
+  "контроль R0 (повтор P1 и Q0) действителен, если первое строгое нарушение - 5136 ± 3 при подтверждённом _variant.json; иначе варианты горячего старта (R2-R5, R8-R10) не ранжируются, холодный (R1) и Pope (R7) читаются",
+  "правило волны A пробы 3 (первое совпадение) - wave_a_rule3 в probe3_results.json: 1 - R1 дожил с установившимся пламенем (холодный старт); 2 - R4 (--pilot bulk), 3 - R5 (--coflow v2) - на np 8, волна A после подтверждения на np 12; 4 - R3 (m3t): шов или выход/дальнее поле, проба 4 (заполнение шва на m3g решает); 5 - R2: волна A не строится (окно ISAT не по карману - оценка), проба 4 делит m2p и --max-dt 1e-4 без окна ISAT; 6 - ничего: проба 4; при недействительном R0 правила 2-5 не применяются",
+  "толкование (mechanism): расхождение - только по числовым признакам; R9/R10 «держатся» - если дошли дальше первого признака срыва R8; срыв R1 не отделяет ось клина (H4) от шаблона - H4 в пробе 4",
+  "дожить 300-600 итераций не значит устойчиво на 8000",
   "разбор: python3 routes/gtu/combustor/sandiaD_probe3_digest.py --run-dir <каталог пробы>"
  ],
  "plan": {
-  "design": "проба 3: обязательные варианты правила 4 пробы 2 (холодный старт m3g; Q1 + Q2 + Q3 вместе), контроль R0 (12 ядер), по одному изменению против P1 c5d5 в вариантах разбора",
+  "design": "проба 3: обязательные варианты правила 4 пробы 2 (холодный старт m3g - R1 до установления пламени FLAME; Q1 + Q2 + Q3 вместе), контроль R0 (12 ядер), по одному изменению против P1 c5d5 в вариантах разбора; R6 (холодный старт 1500) - в пробу 4",
   "common": "--stages tdac --c1 1.52 --edc v2005 --diag --deadline $DL --share-a 100 --template $T; горячий старт - --init fdab",
   "cases": [
    {
@@ -160,22 +169,22 @@
     "change": "Q1 + Q2 + Q3 вместе: --max-dt 1e-4 --mesh m2p --isat-tau-width 6e-6 (правило 4 пробы 2; три изменения - итог не делится между ними)",
     "np": 20,
     "cold_iters": null,
-    "hot_iters": 420,
+    "hot_iters": 450,
     "write": 50,
     "keep": 3,
-    "mechanism": "записано правилом 4 пробы 2 до прогона (оба разбора считают вариант неинформативным - отступление)"
+    "mechanism": "записано правилом 4 пробы 2 до прогона; дожил - проба 4 делит m2p и --max-dt 1e-4 без окна ISAT (правило 5): волна A с окном ISAT не по карману (оценка)"
    },
    {
     "id": "R3",
     "machine": "A",
     "case": "SandiaD3_kE_C1_1.52_m3t_tdac_EDC05_r3",
-    "change": "--mesh m3t (m3g без хвоста z > 0,4987 м: рядов 294, всё внутри fdab)",
+    "change": "--mesh m3t (m3g без хвоста z > 0,4987 м: рядов 294, всё внутри fdab; выход на 498,694 мм вместо 650)",
     "np": 12,
     "cold_iters": null,
-    "hot_iters": 800,
+    "hot_iters": 900,
     "write": 50,
     "keep": 3,
-    "mechanism": "H2: шов дальнего поля - ряды 294-319 m3g после mapFields остаются со значениями 0.orig"
+    "mechanism": "H2: шов дальнего поля - ряды 294-319 m3g после mapFields остаются со значениями 0.orig; m3t меняет и место выхода (inletOutlet на 498,694 мм, в горячем факеле), и снимает крупные ячейки дальнего поля - итог: «шов или выход/дальнее поле»"
    },
    {
     "id": "R4",
@@ -184,10 +193,10 @@
     "change": "--pilot bulk (пилот 11,4 м/с, I 6,28 % - как v2; A11)",
     "np": 8,
     "cold_iters": null,
-    "hot_iters": 500,
+    "hot_iters": 600,
     "write": 50,
     "keep": 3,
-    "mechanism": "H1 (часть): профиль пилота TUD против отображённого канала пилота fdab (k в 4-20 раз меньше)"
+    "mechanism": "H1 (часть): профиль пилота TUD против отображённого канала пилота fdab (k в 4-20 раз меньше); np 8 против 12 у P1 - дожил: подтверждение на np 12 до волны A"
    },
    {
     "id": "R5",
@@ -196,10 +205,10 @@
     "change": "--coflow v2 (I 4,71 %, L 19,7 мм; отказ от T2; A10)",
     "np": 8,
     "cold_iters": null,
-    "hot_iters": 500,
+    "hot_iters": 600,
     "write": 50,
     "keep": 3,
-    "mechanism": "H6: турбулентность спутного потока T2 (νt спутного в ~19 раз меньше - оценка)"
+    "mechanism": "H6: турбулентность спутного потока T2 (νt спутного в ~19 раз меньше - оценка); np 8 - как у R4"
    },
    {
     "id": "R7",
@@ -218,24 +227,12 @@
     "machine": "B",
     "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r1",
     "change": "--init cold --cold 5300 (холодный старт учебника, без отображения)",
-    "np": 32,
+    "np": 56,
     "cold_iters": 5300,
-    "hot_iters": 1500,
+    "hot_iters": 4000,
     "write": 100,
     "keep": 3,
-    "mechanism": "H1/H2 вместе: устойчив ли шаблон v3 на m3g без отображения fdab; 5300 итераций без химии - 2,5 прохода по 320 ячейкам оси при 0,15 ячейки за итерацию (как 1500 на m1 учебника - оценка)"
-   },
-   {
-    "id": "R6",
-    "machine": "B",
-    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r6",
-    "change": "--init cold --cold 1500 (холодный старт, длина без химии - как учебник)",
-    "np": 24,
-    "cold_iters": 1500,
-    "hot_iters": 1500,
-    "write": 100,
-    "keep": 3,
-    "mechanism": "то же, что R1, при 1500 итерациях без химии (0,7 прохода по оси m3g): хватает ли длины учебника"
+    "mechanism": "H1/H2 вместе: устойчив ли шаблон v3 на m3g без отображения fdab с пламенем, дошедшим до зоны срывов горячего старта (FLAME); 5300 итераций без химии - 2,5 прохода по 320 ячейкам оси при 0,15 ячейки за итерацию (как 1500 на m1 учебника - оценка); с химией - ≥ 1774 до установления пламени и ≥ 300 после"
    },
    {
     "id": "R8",
@@ -244,7 +241,7 @@
     "change": "--frozen (повтор Q4; причина окончания счёта пишется)",
     "np": 2,
     "cold_iters": null,
-    "hot_iters": 1000,
+    "hot_iters": 1200,
     "write": 50,
     "keep": 3,
     "mechanism": "H3: расходится ли поток без химии от отображённого старта (Q4: G6 0,100097 на 5064, код 30 на 5278 без FATAL)"
@@ -256,7 +253,7 @@
     "change": "--frozen на --mesh m3t (без химии, без шва)",
     "np": 2,
     "cold_iters": null,
-    "hot_iters": 1000,
+    "hot_iters": 1200,
     "write": 50,
     "keep": 3,
     "mechanism": "H2 без химии: против R8 - вклад шва в переходный процесс потока"
@@ -268,7 +265,7 @@
     "change": "--frozen с --pilot bulk (без химии)",
     "np": 2,
     "cold_iters": null,
-    "hot_iters": 1000,
+    "hot_iters": 1200,
     "write": 50,
     "keep": 3,
     "mechanism": "H1 без химии: против R8 - вклад несогласия входа пилота"
@@ -305,22 +302,22 @@
  },
  "estimate": {
   "machine_hours": {
-   "expected": 6.0,
-   "planning": 6.0,
-   "watchdog_cap": 6.0
+   "expected": 7.0,
+   "planning": 7.0,
+   "watchdog_cap": 7.0
   },
   "outputs_gb": 1.0,
   "usd": {
-   "spot_expected": 4.2384,
-   "spot_planning": 4.5,
-   "disk": 0.019726027397260273,
-   "ipv4": 0.03,
+   "spot_expected": 4.9448,
+   "spot_planning": 5.25,
+   "disk": 0.023013698630136987,
+   "ipv4": 0.035,
    "s3_3months": 0.069,
    "transfer_to_session": 0.09,
-   "total_expected": 4.44712602739726,
-   "total_planning": 4.70872602739726
+   "total_expected": 5.161813698630136,
+   "total_planning": 5.4670136986301365
   },
-  "usd_planning_hours": 4.70872602739726,
+  "usd_planning_hours": 5.4670136986301365,
   "cores": {
    "per_machine": {
     "A": 63,
@@ -333,8 +330,7 @@
     "R4": 8,
     "R5": 8,
     "R7": 2,
-    "R1": 32,
-    "R6": 24,
+    "R1": 56,
     "R8": 2,
     "R9": 2,
     "R10": 2
@@ -357,19 +353,18 @@
    },
    "B": {
     "job": "calib-sandiaD-v3-probe3-b",
-    "role": "холодный старт m3g (своя машина: 5300 итераций без химии и воспламенение не помещаются рядом с вариантами A) и поток без химии",
+    "role": "холодный старт m3g R1 на np 56 (своя машина: 5300 итераций без химии, проход пламени до зоны срывов горячего старта и 300 итераций после не помещаются рядом с вариантами A) и поток без химии",
     "cases": [
      "R1",
-     "R6",
      "R8",
      "R9",
      "R10"
     ]
    }
   },
-  "deadline_offset_s": 8940,
+  "deadline_offset_s": 10740,
   "case_setup_min": 3,
-  "solve_window_s": 8760,
+  "solve_window_s": 10560,
   "parallel_efficiency_np_gt_12": 0.7,
   "fits_all": {
    "expected": true,
@@ -394,9 +389,17 @@
     },
     "s_per_iter_cold": null,
     "s_per_iter_basis": "замер P1 c5d5 и Q0 пробы 2 (np 12, m3g)",
+    "s_per_iter_np12_equiv": {
+     "expected": 11.158,
+     "planning": 12.744525547445255
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
     "iterations_window": {
-     "expected": 785,
-     "planning": 687
+     "expected": 946,
+     "planning": 828
     },
     "iterations_needed": 139,
     "fits": {
@@ -412,20 +415,28 @@
     "change": "Q1 + Q2 + Q3 вместе: --max-dt 1e-4 --mesh m2p --isat-tau-width 6e-6 (правило 4 пробы 2; три изменения - итог не делится между ними)",
     "np": 20,
     "cold_iters": null,
-    "hot_iters": 420,
+    "hot_iters": 450,
     "write": 50,
     "keep": 3,
     "start": "mapped",
-    "mechanism": "записано правилом 4 пробы 2 до прогона (оба разбора считают вариант неинформативным - отступление)",
+    "mechanism": "записано правилом 4 пробы 2 до прогона; дожил - проба 4 делит m2p и --max-dt 1e-4 без окна ISAT (правило 5): волна A с окном ISAT не по карману (оценка)",
     "s_per_iter": {
-     "expected": 22.175732463071412,
-     "planning": 25.3288392999574
+     "expected": 24.993567399140755,
+     "planning": 28.547334490064905
     },
     "s_per_iter_cold": null,
-    "s_per_iter_basis": "оценка: Q3 пробы 2 (np 20, m3g, окно ISAT) × Q2/Q0 (m2p против m3g) × 20/np; планирование × планирование/ожидание P1",
+    "s_per_iter_basis": "оценка: Q3 пробы 2 (np 20, m3g, окно ISAT) × Q2/Q0 (m2p против m3g) × Q1/Q0 (--max-dt 1e-4) × 20/np; планирование × планирование/ожидание P1",
+    "s_per_iter_np12_equiv": {
+     "expected": 41.65594566523459,
+     "planning": 47.578890816774845
+    },
+    "affordable_estimate": {
+     "expected": false,
+     "planning": false
+    },
     "iterations_window": {
-     "expected": 395,
-     "planning": 345
+     "expected": 422,
+     "planning": 369
     },
     "iterations_needed": 310,
     "fits": {
@@ -438,23 +449,31 @@
     "id": "R3",
     "machine": "A",
     "case": "SandiaD3_kE_C1_1.52_m3t_tdac_EDC05_r3",
-    "change": "--mesh m3t (m3g без хвоста z > 0,4987 м: рядов 294, всё внутри fdab)",
+    "change": "--mesh m3t (m3g без хвоста z > 0,4987 м: рядов 294, всё внутри fdab; выход на 498,694 мм вместо 650)",
     "np": 12,
     "cold_iters": null,
-    "hot_iters": 800,
+    "hot_iters": 900,
     "write": 50,
     "keep": 3,
     "start": "mapped",
-    "mechanism": "H2: шов дальнего поля - ряды 294-319 m3g после mapFields остаются со значениями 0.orig",
+    "mechanism": "H2: шов дальнего поля - ряды 294-319 m3g после mapFields остаются со значениями 0.orig; m3t меняет и место выхода (inletOutlet на 498,694 мм, в горячем факеле), и снимает крупные ячейки дальнего поля - итог: «шов или выход/дальнее поле»",
     "s_per_iter": {
      "expected": 10.251412499999999,
      "planning": 11.709032846715326
     },
     "s_per_iter_cold": null,
     "s_per_iter_basis": "оценка: P1 c5d5 × ячейки m3t / m3g",
+    "s_per_iter_np12_equiv": {
+     "expected": 10.251412499999999,
+     "planning": 11.709032846715326
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
     "iterations_window": {
-     "expected": 854,
-     "planning": 748
+     "expected": 1030,
+     "planning": 901
     },
     "iterations_needed": 310,
     "fits": {
@@ -470,20 +489,28 @@
     "change": "--pilot bulk (пилот 11,4 м/с, I 6,28 % - как v2; A11)",
     "np": 8,
     "cold_iters": null,
-    "hot_iters": 500,
+    "hot_iters": 600,
     "write": 50,
     "keep": 3,
     "start": "mapped",
-    "mechanism": "H1 (часть): профиль пилота TUD против отображённого канала пилота fdab (k в 4-20 раз меньше)",
+    "mechanism": "H1 (часть): профиль пилота TUD против отображённого канала пилота fdab (k в 4-20 раз меньше); np 8 против 12 у P1 - дожил: подтверждение на np 12 до волны A",
     "s_per_iter": {
      "expected": 16.737,
      "planning": 19.11678832116788
     },
     "s_per_iter_cold": null,
     "s_per_iter_basis": "оценка: P1 c5d5 × 12/8",
+    "s_per_iter_np12_equiv": {
+     "expected": 11.158,
+     "planning": 12.744525547445255
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
     "iterations_window": {
-     "expected": 523,
-     "planning": 458
+     "expected": 630,
+     "planning": 552
     },
     "iterations_needed": 310,
     "fits": {
@@ -499,20 +526,28 @@
     "change": "--coflow v2 (I 4,71 %, L 19,7 мм; отказ от T2; A10)",
     "np": 8,
     "cold_iters": null,
-    "hot_iters": 500,
+    "hot_iters": 600,
     "write": 50,
     "keep": 3,
     "start": "mapped",
-    "mechanism": "H6: турбулентность спутного потока T2 (νt спутного в ~19 раз меньше - оценка)",
+    "mechanism": "H6: турбулентность спутного потока T2 (νt спутного в ~19 раз меньше - оценка); np 8 - как у R4",
     "s_per_iter": {
      "expected": 16.737,
      "planning": 19.11678832116788
     },
     "s_per_iter_cold": null,
     "s_per_iter_basis": "оценка: P1 c5d5 × 12/8",
+    "s_per_iter_np12_equiv": {
+     "expected": 11.158,
+     "planning": 12.744525547445255
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
     "iterations_window": {
-     "expected": 523,
-     "planning": 458
+     "expected": 630,
+     "planning": 552
     },
     "iterations_needed": 310,
     "fits": {
@@ -539,9 +574,17 @@
     },
     "s_per_iter_cold": null,
     "s_per_iter_basis": "оценка: P1 c5d5 × 12/2 (химия та же, плюс поправка Pope и сборка кода)",
+    "s_per_iter_np12_equiv": {
+     "expected": 11.158,
+     "planning": 12.744525547445255
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
     "iterations_window": {
-     "expected": 130,
-     "planning": 114
+     "expected": 157,
+     "planning": 138
     },
     "iterations_needed": 20,
     "fits": {
@@ -555,59 +598,35 @@
     "machine": "B",
     "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r1",
     "change": "--init cold --cold 5300 (холодный старт учебника, без отображения)",
-    "np": 32,
+    "np": 56,
     "cold_iters": 5300,
-    "hot_iters": 1500,
+    "hot_iters": 4000,
     "write": 100,
     "keep": 3,
     "start": "cold",
-    "mechanism": "H1/H2 вместе: устойчив ли шаблон v3 на m3g без отображения fdab; 5300 итераций без химии - 2,5 прохода по 320 ячейкам оси при 0,15 ячейки за итерацию (как 1500 на m1 учебника - оценка)",
+    "mechanism": "H1/H2 вместе: устойчив ли шаблон v3 на m3g без отображения fdab с пламенем, дошедшим до зоны срывов горячего старта (FLAME); 5300 итераций без химии - 2,5 прохода по 320 ячейкам оси при 0,15 ячейки за итерацию (как 1500 на m1 учебника - оценка); с химией - ≥ 1774 до установления пламени и ≥ 300 после",
     "s_per_iter": {
-     "expected": 4.18425,
-     "planning": 6.827424400417101
+     "expected": 2.3909999999999996,
+     "planning": 3.901385371666915
     },
     "s_per_iter_cold": {
-     "expected": 0.2997125,
-     "planning": 0.6758928571428572
+     "expected": 0.1712642857142857,
+     "planning": 0.3862244897959184
     },
-    "s_per_iter_basis": "оценка: без химии - Q4 пробы 2 × 2/32, с химией - P1 c5d5 × 12/32; планирование / 0.7 (параллельная доля на np > 12 - допущение)",
-    "iterations_window": {
-     "expected": 1713,
-     "planning": 758
+    "s_per_iter_basis": "оценка: без химии - Q4 пробы 2 × 2/56, с химией - P1 c5d5 × 12/56; планирование / 0.7 (параллельная доля на np > 12 - допущение)",
+    "s_per_iter_np12_equiv": {
+     "expected": 11.158,
+     "planning": 18.206465067778936
     },
-    "iterations_needed": 600,
-    "fits": {
+    "affordable_estimate": {
      "expected": true,
      "planning": true
     },
-    "estimate": true
-   },
-   {
-    "id": "R6",
-    "machine": "B",
-    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r6",
-    "change": "--init cold --cold 1500 (холодный старт, длина без химии - как учебник)",
-    "np": 24,
-    "cold_iters": 1500,
-    "hot_iters": 1500,
-    "write": 100,
-    "keep": 3,
-    "start": "cold",
-    "mechanism": "то же, что R1, при 1500 итерациях без химии (0,7 прохода по оси m3g): хватает ли длины учебника",
-    "s_per_iter": {
-     "expected": 5.579,
-     "planning": 9.103232533889468
-    },
-    "s_per_iter_cold": {
-     "expected": 0.3996166666666667,
-     "planning": 0.9011904761904763
-    },
-    "s_per_iter_basis": "оценка: без химии - Q4 пробы 2 × 2/24, с химией - P1 c5d5 × 12/24; планирование / 0.7 (параллельная доля на np > 12 - допущение)",
     "iterations_window": {
-     "expected": 1462,
-     "planning": 813
+     "expected": 4036,
+     "planning": 2182
     },
-    "iterations_needed": 600,
+    "iterations_needed": 2074,
     "fits": {
      "expected": true,
      "planning": true
@@ -621,7 +640,7 @@
     "change": "--frozen (повтор Q4; причина окончания счёта пишется)",
     "np": 2,
     "cold_iters": null,
-    "hot_iters": 1000,
+    "hot_iters": 1200,
     "write": 50,
     "keep": 3,
     "start": "frozen",
@@ -632,9 +651,14 @@
     },
     "s_per_iter_cold": null,
     "s_per_iter_basis": "замер Q4 пробы 2 (np 2, m3g, без химии): exec - ожидание, clock - планирование",
+    "s_per_iter_np12_equiv": {
+     "expected": 0.7992333333333334,
+     "planning": 1.2616666666666667
+    },
+    "affordable_estimate": null,
     "iterations_window": {
-     "expected": 1826,
-     "planning": 1157
+     "expected": 2202,
+     "planning": 1394
     },
     "iterations_needed": 310,
     "fits": {
@@ -650,7 +674,7 @@
     "change": "--frozen на --mesh m3t (без химии, без шва)",
     "np": 2,
     "cold_iters": null,
-    "hot_iters": 1000,
+    "hot_iters": 1200,
     "write": 50,
     "keep": 3,
     "start": "frozen",
@@ -661,9 +685,14 @@
     },
     "s_per_iter_cold": null,
     "s_per_iter_basis": "замер Q4 пробы 2 (np 2, m3g, без химии): exec - ожидание, clock - планирование",
+    "s_per_iter_np12_equiv": {
+     "expected": 0.7992333333333334,
+     "planning": 1.2616666666666667
+    },
+    "affordable_estimate": null,
     "iterations_window": {
-     "expected": 1826,
-     "planning": 1157
+     "expected": 2202,
+     "planning": 1394
     },
     "iterations_needed": 310,
     "fits": {
@@ -679,7 +708,7 @@
     "change": "--frozen с --pilot bulk (без химии)",
     "np": 2,
     "cold_iters": null,
-    "hot_iters": 1000,
+    "hot_iters": 1200,
     "write": 50,
     "keep": 3,
     "start": "frozen",
@@ -690,9 +719,14 @@
     },
     "s_per_iter_cold": null,
     "s_per_iter_basis": "замер Q4 пробы 2 (np 2, m3g, без химии): exec - ожидание, clock - планирование",
+    "s_per_iter_np12_equiv": {
+     "expected": 0.7992333333333334,
+     "planning": 1.2616666666666667
+    },
+    "affordable_estimate": null,
     "iterations_window": {
-     "expected": 1826,
-     "planning": 1157
+     "expected": 2202,
+     "planning": 1394
     },
     "iterations_needed": 310,
     "fits": {
@@ -773,6 +807,14 @@
     "last_iter": 5137,
     "exit_code": 30
    },
+   "Q1": {
+    "np": 12,
+    "exec": 12.5667,
+    "clock": 12.57,
+    "n_hot": 130,
+    "last_iter": 5130,
+    "exit_code": 30
+   },
    "Q2": {
     "np": 12,
     "exec": 9.2777,
@@ -798,25 +840,40 @@
     "exit_code": 30
    },
    "fields": [
-    "variants[Q0,Q2,Q3,Q4].s_per_iter_last (exec)",
+    "variants[Q0,Q1,Q2,Q3,Q4].s_per_iter_last (exec)",
     "variants[*].s_per_iter_clock_last (clock)"
    ]
   },
+  "flame": {
+   "z_reach_m": 0.37118,
+   "z_reach_source": "probe2_results.json (6ec0): Q1 diag_at_first_violation max(T) z",
+   "rows": 266,
+   "co_max": 0.15,
+   "iters": 1774,
+   "D_m": 0.0072,
+   "axis_zD": [
+    30,
+    45
+   ],
+   "axis_T_min": 1500.0,
+   "text": "холодный старт: пламя установилось - итераций с химией ≥ 1774 (266 рядов m3g до z 0,37118 м, дальний Tmax горячего старта пробы 2, при ≤ 0,15 ячейки за итерацию, maxCo 0,15 - оценка) и T оси (sample Centerline последней записи после этих итераций) ≥ 1500 K при z/D 30-45; SURVIVED - ещё ≥ 300 итераций после 1774 без признаков срыва; иначе IGNITION_ONLY - правило 1 не срабатывает"
+  },
+  "rule5": "R2 (Q1 + Q2 + Q3) по ставке файла (оценка) не по карману: expected 41.7, planning 47.6 с/итерацию в пересчёте на np 12 > 20 - правило 5 волну A на m2p не строит: дожил - проба 4 делит m2p и --max-dt 1e-4 без окна ISAT",
   "note": "машино-часы - весь сторож обеих машин; ставки, кроме R0 (замер P1 и Q0), - оценка (s_per_iter_basis); доживание до 300-600 итераций не доказывает устойчивость на 8000; доллары - оценка"
  },
  "plan_check": {
   "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_calib_v3_probe3.json --regions us-east-1,us-east-2,us-west-2 --assume-zone-prices us-east-1c=0.703,us-east-1b=0.747,us-east-1d=0.879,us-east-2b=0.601,us-east-2a=0.606,us-west-2a=0.866,us-west-2d=0.952 --vcpu-quota-per-region us-east-1=384,us-east-2=5,us-west-2=384 --assume-price 0.8",
   "exit_code": 0,
-  "forecast_usd": 7.69,
+  "forecast_usd": 8.84,
   "spent_in_ledger": 740.95,
   "prices_basis": "спот c7a.16xlarge - замер сессии с ключами 15.11.2026 10:45 UTC (README раннера)",
   "lines": [
-   "[бюджет] calib-sandiaD-v3-probe3-a на c7a.16xlarge: израсходовано 740.95 + в работе 7.36 + пакет 0.00 + новая 3.84 (в т. ч. передача 0.20) = 752.16 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[бюджет] calib-sandiaD-v3-probe3-a на c7a.16xlarge: израсходовано 740.95 + в работе 7.36 + пакет 0.00 + новая 4.42 (в т. ч. передача 0.20) = 752.73 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
    "[зоны] calib-sandiaD-v3-probe3-a c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
-   "[бюджет] calib-sandiaD-v3-probe3-b на c7a.16xlarge: израсходовано 740.95 + в работе 7.36 + пакет 3.84 + новая 3.84 (в т. ч. передача 0.20) = 756.00 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[бюджет] calib-sandiaD-v3-probe3-b на c7a.16xlarge: израсходовано 740.95 + в работе 7.36 + пакет 4.42 + новая 4.42 (в т. ч. передача 0.20) = 757.15 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
    "[зоны] calib-sandiaD-v3-probe3-b c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
    "[план] волна 1: us-east-1 спот ×2",
-   "[план] прогноз пакета 7.69 долл. (цена спота — допущение 0.8/ч; бюджет и MaxPrice — по максимуму по регионам)"
+   "[план] прогноз пакета 8.84 долл. (цена спота — допущение 0.8/ч; бюджет и MaxPrice — по максимуму по регионам)"
   ]
  }
 }
