@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1175,
-    "total_bytes": 238678490,
+    "datasets": 1187,
+    "total_bytes": 238682269,
     "results_files": 244,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 853,
+      "не определён": 865,
       "прочее": 25
     }
   },
@@ -6795,6 +6795,262 @@
       "last_change": "2026-12-09",
       "last_author": "Claude",
       "last_commit": "8fd6da0"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-a/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r0.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-a/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r11.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 356,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-a/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r4.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-a/_chain_SandiaD3_kE_C1_1.52_m3t_tdac_EDC05_r3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-a/_chain_SandiaD3_kEP_C1_1.52_m3g_tdac_EDC05_r7.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-a/_part.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 118,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "probe",
+        "machine",
+        "ids",
+        "codes",
+        "setup_code"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-b/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r1.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 353,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-b/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r10.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 355,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-b/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r5.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-b/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r8.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 353,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-b/_chain_SandiaD3_kE_C1_1.52_m3t_tdac_EDC05_r9.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 353,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/calib-sandiaD-v3-probe3-b/_part.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 121,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "probe",
+        "machine",
+        "ids",
+        "codes",
+        "setup_code"
+      ],
+      "last_change": "2026-12-10",
+      "last_author": "Claude",
+      "last_commit": "28d6ba5"
     },
     {
       "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/_chain_SandiaD_C1_1.44_m1_tdac_EDC_cold.json",
