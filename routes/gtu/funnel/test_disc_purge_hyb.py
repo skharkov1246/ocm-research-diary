@@ -1,8 +1,10 @@
-"""Задание продувки диска гибрида (disc_purge_hyb.py): поля итога по обеим границам вопроса 230-250 K и файл задач (pytest).
+"""Задание продувки диска гибрида (disc_purge_hyb.py): поля итога и сводка run() по обеим границам вопроса 230-250 K, файл задач
+(pytest).
 
 python3 -m pytest -q routes/gtu/funnel/test_disc_purge_hyb.py
 CalculiX здесь не запускается: disc_thermal подменён (FIXTURE - придуманные температуры, только для проверки полей итога).
 """
+import argparse
 import hashlib
 import json
 import os
@@ -34,13 +36,60 @@ def _case(Tb):
 def test_drop_both_bounds(monkeypatch):
     """перепад Tb - обод сравнивается с обеими границами вопроса (230 и 250 K), а не только с нижней"""
     assert D.DROP_ASK == (230.0, 250.0)
-    for T_rim, lo, hi, ok650 in ((660.0, True, False, False), (640.0, True, True, True), (680.0, False, False, False)):
+    # FIXTURE: обод при Tb 900 °C; 670 и 650 - ровно на границах (перепад 230 и 250 K, обод 650 °C): >= и <= включают границу
+    for T_rim, lo, hi, ok650 in ((660.0, True, False, False), (640.0, True, True, True), (680.0, False, False, False),
+                                 (670.0, True, False, False), (650.0, True, True, True)):
         monkeypatch.setitem(sys.modules, "disc_thermal", _fake_dt(T_rim))
         r = D._one((_case(900.0), {}))                                     # FIXTURE: Tb 900 °C
         assert "error" not in r, r
         assert r["drop_K"] == round(900.0 - T_rim, 2) and r["drop_ask_K"] == [230.0, 250.0]
         assert (r["drop_ge_lo"], r["drop_ge_hi"], r["rim_ok_650"]) == (lo, hi, ok650)
         assert "drop_in_ask" not in r
+
+
+def _fake_dt_by_case():
+    """FIXTURE: disc_thermal, у которого температура обода берётся из case["T_rim_FIXTURE"], без ccx"""
+    m = _fake_dt(None)
+    m.solve = lambda case, bc: _fake_dt(case["T_rim_FIXTURE"]).solve(case, bc)
+    return m
+
+
+class _SerialPool:
+    """FIXTURE: вместо ProcessPoolExecutor - в этом процессе (подменённый disc_thermal виден в _one)"""
+    def __init__(self, max_workers=None):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def map(self, f, it):
+        return list(map(f, it))
+
+
+def test_run_summary_counts(monkeypatch, tmp_path):
+    """run(): сводка считает обе границы раздельно (n_drop_ge_lo, n_drop_ge_hi), проход 650 °C, диапазон перепада; случай с
+    отказом make_model - в results с error, в сводку не входит, код возврата 1"""
+    monkeypatch.setitem(sys.modules, "disc_thermal", _fake_dt_by_case())
+    monkeypatch.setattr(D, "ProcessPoolExecutor", _SerialPool)
+    cases = []
+    for i, T_rim in enumerate((640.0, 650.0, 660.0, 670.0, 680.0)):             # FIXTURE: Tb 900, перепад 260 ... 220 K
+        cases.append(dict(_case(900.0), id=f"FIXTURE_{i}:turb_disc", v_key="v", case={"T_rim_FIXTURE": T_rim}))
+    cases.append(dict(_case(880.0), id="FIXTURE_tb880:turb_disc", v_key="v", case={"T_rim_FIXTURE": 640.0}))  # перепад 240, обод 640
+    cases.append(dict(_case(900.0), id="FIXTURE_bad:turb_disc", v_key="v", case={"T_rim_FIXTURE": 640.0},
+                      expect_make_model=dict(x_rot=0.02, cooled_rotor=True)))
+    inp = tmp_path / "in.json"
+    inp.write_text(json.dumps(dict(j=1746, cases=cases, variants={"v": {}})), encoding="utf-8")
+    out = tmp_path / "out"
+    rc = D.run(argparse.Namespace(input=str(inp), out=str(out), workers="2"))
+    doc = json.load(open(out / "disc_purge_hyb_result.json", encoding="utf-8"))
+    sm = doc["summary"]
+    assert rc == 1 and sm["n"] == 7 and sm["n_ok"] == 6 and sm["gates_passed"] == 6
+    assert (sm["n_rim_ok_650"], sm["n_drop_ge_lo"], sm["n_drop_ge_hi"]) == (3, 5, 2)
+    assert sm["drop_K_range"] == [220.0, 260.0] and doc["drop_ask_K"] == [230.0, 250.0]
+    assert "make_model" in doc["results"][-1]["error"] and "n_drop_ge_230" not in sm
 
 
 def test_make_model_mismatch_is_case_error(monkeypatch):

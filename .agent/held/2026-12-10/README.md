@@ -88,7 +88,8 @@ python3 -m pytest -q routes/gtu/funnel/test_l1_v35.py      # ожидается 
 
 Тесты на `cb9ebcd` + коммиты этого лейна + 0001 + 0002 (отдельная рабочая копия, патчи наложены, 10.12.2026):
 - `test_l1_v36.py` 27 passed; `test_funnel_l0.py` 45 passed; `process/blocks/test_blocks.py` 34 passed;
-  `process/blocks/test_combustor_gate.py` 8 passed.
+  `process/blocks/test_combustor_gate.py` 8 passed (с тестом контрольной камеры GG1 — 9 passed, повтор 10.12.2026 на коммите
+  проверки + 0001 + 0002; там же `test_l1_v36.py` + `test_disc_purge_hyb.py` 31 passed).
 - `test_l1_v35.py` 82 passed, 1 failed — `test_r5h_l3_gate_b_fea_mass_job` (тест 0001): ждёт задачи только из
   `jobs_fea_mass_l3_v33.json` и `_v34_choke.json`, а в ветке есть ещё `fea_mass/l3_lame/jobs_fea_mass_l3_lame.json` (4 задачи).
   Так же падает на `cb9ebcd` + 0001 без 0002 (82 passed, 1 failed); без патчей — 80 passed. Правка теста — в лейне 0001.
@@ -164,7 +165,8 @@ python3 -m pytest -q routes/gtu/funnel/test_l1_v35.py      # ожидается 
   `aws/disc_purge_hyb/disc_purge_hyb_input.json`, раздел в `routes/gtu/platform/fea/README.md`, тест
   `test_disc_purge_hyb.py`. Задание отвечает по одному варианту (j = 1746, граничные условия — корреляции `disc_thermal.py`,
   предел обода IN718 650 °C): отказ по ободу не закрывает двухвальные гибриды вообще, перенос — через перепад
-  «лопатка − обод» (`disc_cap_gap.py`).
+  «лопатка − обод» (`T41_DISC_DROP` 150 K; в `disc_cap_gap.py` — та же постоянная `DROP_K`), потолок T41 пересчитать
+  `disc_cap_gap.py` (он меряет перепад «T41 − металл лопатки», `T41_DISC_GAP`).
 
 ### Почему
 
@@ -335,8 +337,9 @@ cd routes/gtu/funnel && python3 -m pytest -q test_l1_v36.py test_l1_v35.py test_
 1. Сначала задание продувки `jobs_disc_purge_hyb.json` (одна машина, прогноз 0,77 долл., раздел в
    `routes/gtu/platform/fea/README.md`): оно проверяет перепад «лопатка − обод» 150 K (`T41_DISC_DROP`), на котором стоят и
    правило обода уровня 1, и потолок уровня 0. Случаи задания (T41 925 / 940 / 960 °C) — ниже потолка 977 °C. Если продувка
-   даст обод холоднее (вопрос задания — 230–250 K), перепад и потолок пересчитать (`disc_cap_gap.py`) до отбора v3e; если
-   теплее — тоже. По оценке ревью 10.12.2026 (тепловые расчёты L2: ёлочные диски СТ без охлаждения, продувка 0,5 %; в этой
+   даст обод холоднее (вопрос задания — 230–250 K), до отбора v3e заменить перепад «лопатка − обод» (`T41_DISC_DROP`;
+   `Tb − 150` в вызовах `strength_l1.disc_axial` из `funnel_l1.py`, `funnel_l2.T_DISC_RIM_DROP`, `DROP_K` в `disc_cap_gap.py`) и
+   пересчитать потолок `disc_cap_gap.py`; если теплее — тоже. По оценке ревью 10.12.2026 (тепловые расчёты L2: ёлочные диски СТ без охлаждения, продувка 0,5 %; в этой
    сессии не перепроверено) обод — около Tb − 172 K в центральной оценке и Tb − 141…145 K на горячей огибающей: 150 K, видимо,
    близко, но это другие диски.
 2. Затем уровень 0 v3e — новый отбор KV-3 n = 200 000 на коде с потолком T41 (профиля `v3e` в `make_jobs_l0.py` ещё нет: как
@@ -388,15 +391,21 @@ cd routes/gtu/funnel && python3 -m pytest -q test_l1_v36.py test_l1_v35.py test_
   прочности СТ (по ступеням) переживали тесты и закрыты параметризацией по `STRENGTH_V35` в этой редакции.
 - Без патча (то, что закоммичено): `fit_in718_forged.py --check` и `calib_l1_v36_blade2.py --check` — «совпадает»;
   `disc_cap_gap.py merge` по `disc_cap_gap_raw/` повторяет `disc_cap_gap.json` (все поля, кроме даты); `funnel_l0.code_sha`
-  a86d2e5c8aa269ff (как у отбора v3d); `process/blocks/test_combustor_gate.py` 8 passed; `node tools/validate.mjs` — проходит
+  a86d2e5c8aa269ff (как у отбора v3d); `process/blocks/test_combustor_gate.py` 8 passed (9 с тестом контрольной камеры GG1); `node tools/validate.mjs` — проходит
   (6 предупреждений, прежние).
-- Задание продувки: вход пересобран `disc_purge_hyb.py prepare` на коде с этой редакцией 0002, файл задач — `make-jobs`;
+- Задание продувки: вход пересобран `disc_purge_hyb.py prepare` на коде с этой редакцией 0002 без 0001 (все шесть отпечатков
+  `code_sha256_prepare` — как у дерева с одним 0002; с 0001 + 0002 отличается `strength_l1_3d.py`), файл задач — `make-jobs`;
   sha256 пяти закреплённых файлов совпадают; `runner.py plan` (холостой) — одна машина, прогноз 0,77 долл., как раньше.
   При переносе на верхушку (10.12.2026) `disc_purge_hyb.py` поправлен (итог сравнивает перепад с обеими границами вопроса
   230 и 250 K — `drop_ge_lo`, `drop_ge_hi`; `make-jobs --plan-check` пишет итог холостого plan в файл задач), вход не менялся
   (`disc_purge_hyb.py` в его отпечатки не входит), файл задач пересобран `make-jobs --plan-check`: пин `disc_purge_hyb.py`
   новый, блок `plan_check` — код 0, одна машина c7a.16xlarge, прогноз 0,77 долл. Проверка без ccx —
   `routes/gtu/funnel/test_disc_purge_hyb.py` (3 passed; мутации «верхняя граница = нижней» и «без сверки make_model» роняют его).
+  По проверке 10.12.2026: в описании `disc_purge_hyb.py` перепад «лопатка − обод» отнесён к `T41_DISC_DROP`, а не к
+  `disc_cap_gap.py` (тот меряет «T41 − металл лопатки»), файл задач пересобран тем же `make-jobs --plan-check` (меняется только
+  пин `disc_purge_hyb.py`; `plan_check` — те же строки, код 0, прогноз 0,77 долл.); тест — 4 passed: границы 230 и 250 K и
+  обод 650 °C включительно, сводка `run()` (пул подменён, ccx нет); мутации `>=` → `>` у обеих границ, `<=` → `<` у 650 °C и
+  подмена любого из трёх счётчиков сводки роняют логические тесты, а не только сверку пина.
 - Пересчёт CSV (раздел «Числа», e и b) — 12 частей `evaluate_point` на коде второй редакции, разбор двумя скриптами.
 
 После применения: `git apply --check -R .agent/held/2026-12-10/0002-l1-v36-disc-rules.patch` проходит (патч наложен), тесты из блока «Когда применять»,
