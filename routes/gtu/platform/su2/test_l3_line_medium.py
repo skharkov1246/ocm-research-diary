@@ -142,6 +142,23 @@ def test_merge_clean_and_problems(st):
     for what, (packs, points) in cases.items():
         probs, _ = LM.merge_stage("r01_j131_c1", packs, points, st, None, "S", "C")
         assert any(what in p for p in probs), (what, probs)
+    # пакеты medium, но одна точка записана на coarse — тоже «уровень сетки не medium»
+    probs, _ = LM.merge_stage("r01_j131_c1", pk, [_point("p100", 1.0), _point("p110", 1.1, level="coarse")], st, None,
+                              "S", "C")
+    assert any("уровень сетки не medium" in p for p in probs), probs
+
+
+def test_merge_marks_unfinished_points(st):
+    """Остановлена сроком или established раньше потолка без останова по потолку — пометка unfinished (не проблема);
+    success раньше потолка — останов по успеху (FIXTURE)."""
+    pts = [dict(_point("p100", 1.0, "established"), iters_total=15000),
+           dict(_point("p105", 1.05, "established"), iters_total=9000, iter_cap_hit=False),
+           dict(_point("p108", 1.08, "success"), iters_total=4000),
+           dict(_point("p110", 1.1, "reached_base"), stopped_by_time=True)]
+    probs, w = LM.merge_stage("r01_j131_c1", [_pack("m1")], pts, st, None, "S", "C", iter_cap=15000)
+    assert probs == [] and set(w["unfinished"]) == {"p105", "p110"} and w["unfinished"]["p110"] == "stopped_by_time"
+    assert all("iter_cap_hit" in p and "stopped_by_time" in p for p in w["points"])
+    assert LM.unfinished_points(pts, None) == {"p110": "stopped_by_time"}
 
 
 def test_cmd_merge_two_machines_and_lost_attempt(tmp_path, monkeypatch):

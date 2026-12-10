@@ -1,8 +1,10 @@
 """Тесты перепривязки рабочей точки колёс L3 к линии SU2 (su2_reline.py) без AWS и без решателя: расход колеса — как
-l3_line.point_record (каналы x стороны), классы точек (здоровая, не установилась, сорвана), интерполяция при π 1D без
-экстраполяции, оценка снизу запаса по срыву по формуле l3_line.line_summary, флаг design_pr_reached, вердикты колёс, решение
-по итогу сетки medium (MEDIUM_RULE) и путь --medium; на настоящих файлах ветки — числа пробы 6fe6 и плотной сетки 2942,
-которые перепривязка должна воспроизвести, и совпадение записанного su2_reline_KV-3.json с пересчётом.
+l3_line.point_record (каналы x стороны), классы точек (здоровая, не установилась, сорвана, недосчитана), интерполяция при
+π 1D без экстраполяции и не через сорванную точку, ветвь — до первой сорванной, точка 1D на линии SU2 (как l3_line) и на
+дроссельной линии 1D, оценка снизу запаса по срыву по формуле l3_line.line_summary, флаг design_pr_reached, вердикты колёс,
+решение по итогу сетки medium (MEDIUM_RULE: merge_invalid, reline_cancelled, not_bracketed, сравнение сеток в общих точках)
+через analyze_wheel и путь --medium; на настоящих файлах ветки — числа пробы 6fe6 и плотной сетки 2942, которые
+перепривязка должна воспроизвести, и совпадение записанного su2_reline_KV-3.json с пересчётом.
 Числа точек в тестах FIXTURE придуманы; пробы, перевердикт, задания колёс и итог перепривязки — настоящие файлы ветки."""
 import copy
 import json
@@ -27,9 +29,9 @@ def _st(m=20.0, pr=4.0, z=10, double=False):
             "meanline": {"PRs": pr, "eta_p": 0.85}}
 
 
-def _pt(label, pf, m, pr, eta, v32="established", v33=None, run="FIXTURE"):
-    return {"label": label, "pfrac": pf, "p_out_Pa": pf * 300000.0, "run": run, "m_wheel": m, "pr_tt": pr,
-            "eta_tt": eta, "verdicts": {R.GATE_VERSION: v32, R.ALONG_VERSION: v33}}
+def _pt(label, pf, m, pr, eta, v32="established", v33=None, run="FIXTURE", **kw):
+    return dict({"label": label, "pfrac": pf, "p_out_Pa": pf * 300000.0, "run": run, "m_wheel": m, "pr_tt": pr,
+                 "eta_tt": eta, "verdicts": {R.GATE_VERSION: v32, R.ALONG_VERSION: v33}}, **kw)
 
 
 def _line_fixture():
@@ -60,6 +62,19 @@ def test_classify_collapsed_healthy_not_healthy():
     assert R.classify(_pt("p1", 1.0, None, 3.0, 0.8), m1d) == "collapsed"
 
 
+def test_classify_unfinished():
+    """Недосчитана: остановлена сроком или established раньше потолка без останова по потолку; success раньше потолка —
+    останов по успеху, здорова (FIXTURE)."""
+    m1d, cap = 20.0, 15000
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, stopped_by_time=True), m1d, iter_cap=cap) == "unfinished"
+    assert R.classify(_pt("p1", 1.0, 0.1, 3.0, 0.8, stopped_by_time=True), m1d, iter_cap=cap) == "unfinished"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, iters_total=9000), m1d, iter_cap=cap) == "unfinished"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, iters_total=9000, iter_cap_hit=True), m1d, iter_cap=cap) == "healthy"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, iters_total=15000), m1d, iter_cap=cap) == "healthy"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, v32="success", iters_total=4000), m1d, iter_cap=cap) == "healthy"
+    assert R.classify(_pt("p1", 1.0, 19.0, 3.0, 0.8, iters_total=9000), m1d) == "healthy"        # потолок не задан
+
+
 def test_interp_at_pr_linear_and_no_extrapolation():
     h = [p for p in _line_fixture() if p["label"] != "p115"]
     r = R.interp_at_pr(4.0, h)                    # между p100 (3,9) и p105 (4,2): t = 1/3
@@ -69,6 +84,22 @@ def test_interp_at_pr_linear_and_no_extrapolation():
     assert r["pfrac"] == pytest.approx(1.0 + 0.05 / 3)
     assert "оценка" in r["basis"] and "интерполяция" in r["basis"]
     assert R.interp_at_pr(4.5, h) is None and R.interp_at_pr(3.5, h) is None     # вне ветви — нет
+    assert R.interp_at_pr(4.0, h, barriers=[1.02]) is None                       # через сорванную точку — нет
+
+
+def test_interp_on_throttle_and_spread():
+    """Пересечение ветви с π/ṁ = 0,2 (FIXTURE): отрезок p100–p105, t = (0,2 x 20,8 − 3,9) / (0,3 + 0,2 x 0,4); разброс
+    интерполяции — парабола через соседнюю точку; наибольший наклон соседних отрезков — 2,5 (p105–p110)."""
+    h = [p for p in _line_fixture() if p["label"] != "p115"]
+    th = R.interp_on_throttle(0.2, h)
+    t = (0.2 * 20.8 - 3.9) / (0.3 + 0.2 * 0.4)
+    assert th["between"] == ["p100", "p105"] and th["t"] == pytest.approx(t)
+    assert th["pr_tt"] / th["m_wheel"] == pytest.approx(0.2) and th["pfrac"] == pytest.approx(1.0 + 0.05 * t)
+    assert R.interp_on_throttle(0.3, h) is None
+    sp = R.interp_spread(R.interp_at_pr(4.0, h), h)
+    assert set(sp["quadratic"]) == {"p090/p100/p105", "p100/p105/p110"}
+    assert sp["quadratic"]["p100/p105/p110"] == pytest.approx(R._quad(4.0, [(3.9, 20.8), (4.2, 20.4), (4.4, 19.9)]))
+    assert sp["dm_dpr_abs_max"] == pytest.approx(2.5) and sp["m_min"] <= sp["linear"] <= sp["m_max"]
 
 
 def test_surge_lb_formula_of_l3_line():
@@ -82,15 +113,21 @@ def test_surge_lb_formula_of_l3_line():
 
 def test_analyze_wheel_reached():
     r = R.analyze_wheel(_st(), copy.deepcopy(_line_fixture()))
-    assert r["counts"] == {"healthy": 4, "not_healthy": 0, "collapsed": 1}
+    assert r["counts"] == {"healthy": 4, "not_healthy": 0, "collapsed": 1, "unfinished": 0}
     assert r["last_healthy"]["label"] == "p110" and r["first_collapsed"]["label"] == "p115"
     assert r["stall_edge"]["pfrac"] == [1.1, 1.15] and r["healthy_below_collapse"]
     assert r["design_pr_reached"] and r["healthy_pr_max"] == 4.4
     assert r["relined"]["m_wheel"] == pytest.approx(20.8 - 0.4 / 3)
     assert r["relined"]["dev_from_1d_pct"] == pytest.approx(((20.8 - 0.4 / 3) / 20.0 - 1) * 100)
     sm = r["surge_margin_lower_bound"]
-    assert sm["at_1d_design"] == pytest.approx((4.4 / 19.9) / (4.0 / 20.0) - 1.0)
+    assert sm["at_1d_throttle_line"] == pytest.approx((4.4 / 19.9) / (4.0 / 20.0) - 1.0)
     assert sm["at_relined"] == pytest.approx((4.4 / 19.9) / (4.0 / (20.8 - 0.4 / 3)) - 1.0)
+    # определение l3_line: π SU2 при ṁ 1D 20,0 — по расходу между p110 (19,9; 4,4) и p105 (20,4; 4,2)
+    pr_d = 4.4 + (4.2 - 4.4) * (20.0 - 19.9) / (20.4 - 19.9)
+    assert r["design_1d_on_su2_line"]["pr_tt"] == pytest.approx(pr_d) and r["design_1d_on_su2_line"]["inside_line"]
+    assert sm["at_1d_flow_l3_line"] == pytest.approx((4.4 / 19.9) / (pr_d / 20.0) - 1.0)
+    assert r["throttle_1d"]["point"]["between"] == ["p100", "p105"]
+    assert r["choke"]["m_max_branch"] == 21.0 and r["choke"]["margin_at_1d_pct"] == pytest.approx(5.0)
     assert r["last_success"] == {R.GATE_VERSION: "p090", R.ALONG_VERSION: "p105"}
     v = R.verdict_text("FIXTURE_w", r)
     assert v["verdict"] == "reline" and "medium" in v["proposal"] and v["applied"]
@@ -101,7 +138,7 @@ def test_analyze_wheel_not_reached():
     r = R.analyze_wheel(_st(pr=4.5), copy.deepcopy(_line_fixture()))
     assert not r["design_pr_reached"] and r["relined"] is None
     assert r["surge_margin_lower_bound"]["at_relined"] is None
-    assert r["surge_margin_lower_bound"]["at_1d_design"] < 0
+    assert r["surge_margin_lower_bound"]["at_1d_throttle_line"] < 0
     v = R.verdict_text("FIXTURE_w", r)
     assert v["verdict"] == "design_pr_not_reached" and "исключить" in v["proposal"]
 
@@ -119,24 +156,91 @@ def test_collapse_threshold_choice_does_not_matter_on_fixture():
         assert [p["state"] for p in r["points"]] == [p["state"] for p in base["points"]]
 
 
-def _medium(coarse, dm=0.0, pr_max=4.4, ls_pf=1.1):
-    m = {"design_pr_reached": pr_max >= coarse["design_1d"]["pr_tt"], "healthy_pr_max": pr_max,
-         "last_healthy": {"pfrac": ls_pf}, "surge_margin_lower_bound": {"at_relined": 0.1},
-         "relined": dict(coarse["relined"], m_wheel=coarse["relined"]["m_wheel"] * (1 + dm))
-         if pr_max >= coarse["design_1d"]["pr_tt"] else None}
-    return m
+def _coarse():
+    return R.analyze_wheel(_st(), copy.deepcopy(_line_fixture()))
 
 
-def test_medium_compare_decisions():
-    c = R.analyze_wheel(_st(), copy.deepcopy(_line_fixture()))
-    assert R.medium_compare(c, _medium(c, dm=0.005))["decision"] == "confirmed"
-    assert R.medium_compare(c, _medium(c, dm=-0.0099))["decision"] == "confirmed"        # в пределах допуска 1 %
-    assert R.medium_compare(c, _medium(c, dm=-0.0101))["decision"] == "reline_to_medium"
-    assert R.medium_compare(c, _medium(c, dm=0.02))["decision"] == "reline_to_medium"
-    assert R.medium_compare(c, _medium(c, pr_max=3.95))["decision"] == "reline_cancelled"
-    assert R.medium_compare(c, _medium(c, ls_pf=1.0))["decision"] == "reline_cancelled"  # точка за границей срыва
-    assert R.medium_compare({"relined": None}, _medium(c))["decision"] == "not_comparable"
-    assert R.medium_compare(c, _medium(c, dm=0.02), {"flow_tol": 0.05})["decision"] == "confirmed"
+def _med(points):
+    """Линия medium FIXTURE через тот же analyze_wheel (как в build --medium)."""
+    return R.analyze_wheel(_st(), copy.deepcopy(points), iter_cap=15000)
+
+
+def _scaled(m=1.0, pr=1.0, drop=(), add=()):
+    pts = [dict(p, m_wheel=p["m_wheel"] * m, pr_tt=p["pr_tt"] * pr) for p in _line_fixture() if p["label"] not in drop]
+    return pts + list(add)
+
+
+def test_medium_compare_shared_points():
+    """Сетки сравниваются в общих здоровых точках без интерполяции: ṁ +0,5 % — confirmed; ṁ +2 % — reline_to_medium;
+    π +1 % — в допуске pr_tol = 0,01 x ṁ перепривязки / (π 1D x 2,5) ≈ 2,07 %, π +3 % — нет (FIXTURE)."""
+    c = _coarse()
+    pr_tol = 0.01 * c["relined"]["m_wheel"] / (4.0 * 2.5)
+    d = R.medium_compare(c, _med(_scaled(m=1.005)))
+    assert d["decision"] == "confirmed" and [x["label"] for x in d["shared_points"]] == ["p090", "p100", "p105", "p110"]
+    assert d["pr_tol"] == pytest.approx(pr_tol) and d["flow_change_relined"] == pytest.approx(0.005, abs=1e-9)
+    assert d["operating_point_medium"]["m_wheel"] == pytest.approx(c["relined"]["m_wheel"] * 1.005)
+    assert R.medium_compare(c, _med(_scaled(m=0.9905)))["decision"] == "confirmed"
+    assert R.medium_compare(c, _med(_scaled(m=0.9895)))["decision"] == "reline_to_medium"
+    assert R.medium_compare(c, _med(_scaled(m=1.02)))["decision"] == "reline_to_medium"
+    assert R.medium_compare(c, _med(_scaled(pr=1.01)))["decision"] == "confirmed"
+    assert R.medium_compare(c, _med(_scaled(pr=1.03)))["decision"] == "reline_to_medium"
+    assert R.medium_compare(c, _med(_scaled(m=1.02)), {"flow_tol": 0.05})["decision"] == "confirmed"
+    # одна общая здоровая точка — сравнивать сетки не по чему: рабочая точка по medium
+    one = [_pt("p101", 1.01, 20.7, 3.95, 0.83), _pt("p103", 1.03, 20.5, 4.1, 0.84), _pt("p105", 1.05, 20.4, 4.2, 0.85),
+           _pt("p115", 1.15, 0.2, 2.5, 0.37, v32="reached_base")]
+    d = R.medium_compare(c, _med(one))
+    assert d["decision"] == "reline_to_medium" and len(d["shared_points"]) == 1 and not d["shared_ok"]["enough"]
+    assert R.medium_compare({"relined": None}, _med(_scaled()))["decision"] == "not_comparable"
+
+
+def test_medium_collapse_left_of_relined_point_cancels():
+    """Сорванная точка левее перепривязанной (p102 FIXTURE, ṁ 2 % от 1D): ветвь — p090, p100 (π 3,6 и 3,9 < π 1D 4,0);
+    π 1D достигается только правее срыва — reline_cancelled, интерполяции через срыв нет."""
+    m = _med(_scaled(add=[_pt("p102", 1.02, 0.4, 2.5, 0.37, v32="reached_base", iters_total=15000)]))
+    assert m["first_collapsed"]["label"] == "p102" and m["last_healthy"]["label"] == "p100"
+    assert m["design_pr_reached"] and not m["design_pr_reached_below_collapse"] and m["relined"] is None
+    assert m["healthy_above_first_collapse"] == ["p105", "p110"] and not m["healthy_below_collapse"]
+    assert m["stall_edge"]["pfrac"] == [1.0, 1.02]
+    d = R.medium_compare(_coarse(), m)
+    assert d["decision"] == "reline_cancelled" and "p102" in d["why"]
+    # π 1D не достигнута вовсе
+    d = R.medium_compare(_coarse(), _med(_scaled(pr=0.85)))
+    assert d["decision"] == "reline_cancelled" and "не достигнута" in d["why"]
+
+
+def test_medium_collapse_right_of_relined_point_keeps_branch():
+    """Сорванная p107 правее перепривязанной (pfrac ≈ 1,017) и здоровая p110 правее неё: граница — по первой сорванной,
+    запас — по p105, решение по сравнению сеток, пометка note_edge (FIXTURE)."""
+    m = _med(_scaled(add=[_pt("p107", 1.07, 0.4, 2.5, 0.37, v32="reached_base")]))
+    assert m["last_healthy"]["label"] == "p105" and m["stall_edge"]["pfrac"] == [1.05, 1.07]
+    assert m["relined"]["between"] == ["p100", "p105"]
+    d = R.medium_compare(_coarse(), m)
+    assert d["decision"] == "confirmed" and "p110" in d["note_edge"]
+    assert d["sm_at_relined_medium"] == pytest.approx((4.2 / 20.4) / (4.0 / m["relined"]["m_wheel"]) - 1.0)
+
+
+def test_medium_not_bracketed():
+    """p090 и p100 на medium не установились: ветвь p105, p110 (π 4,2–4,4) выше π 1D 4,0 — снизу не охвачена."""
+    pts = [dict(p, verdicts={R.GATE_VERSION: "reached_base", R.ALONG_VERSION: None}) if p["label"] in ("p090", "p100") else p
+           for p in _line_fixture()]
+    m = _med(pts)
+    assert m["design_pr_reached_below_collapse"] and m["relined"] is None
+    assert R.medium_compare(_coarse(), m)["decision"] == "not_bracketed"
+
+
+def test_medium_edge_beyond_line_and_unfinished():
+    """Сорванных точек на medium нет — граница не левее последней точки линии, решение не меняется; точка, остановленная
+    сроком, недосчитана: не здорова и не граница (FIXTURE)."""
+    m = _med(_scaled(drop=("p115",)))
+    assert m["stall_edge"] is None and m["stall_edge_beyond_line"]["last_point_pfrac"] == 1.1
+    d = R.medium_compare(_coarse(), m)
+    assert d["decision"] == "confirmed" and d["stall_edge_beyond_line"]["last_point_pfrac"] == 1.1
+    pts = _scaled(drop=("p115",), add=[_pt("p115", 1.15, 0.2, 2.5, 0.37, v32="reached_base", stopped_by_time=True)])
+    m = _med(pts)
+    assert m["counts"]["unfinished"] == 1 and m["unfinished"] == {"p115": "stopped_by_time"} and m["stall_edge"] is None
+    pts = [dict(p, iters_total=8000) if p["label"] == "p110" else p for p in _line_fixture()]   # established < потолка
+    m = _med(pts)
+    assert m["last_healthy"]["label"] == "p105" and "p110" in R.medium_compare(_coarse(), m)["unfinished_medium"]
 
 
 # ----------------------------------------------------------------------------------------------- настоящие файлы
@@ -212,8 +316,29 @@ def test_r01_relined(doc):
     assert rl["eta_tt"] == pytest.approx(0.8219 + t * (0.8642 - 0.8219), abs=0.001)
     assert rl["dev_from_1d_pct"] == pytest.approx((rl["m_wheel"] / 23.916 - 1) * 100, rel=1e-12)
     sm = r["surge_margin_lower_bound"]
-    assert sm["at_1d_design"] == pytest.approx((4.446 / (1.33048 * 18)) / (4.12012 / 23.916) - 1, abs=5e-4)
-    assert sm["at_relined"] > sm["at_1d_design"] > 0
+    assert sm["at_1d_throttle_line"] == pytest.approx((4.446 / (1.33048 * 18)) / (4.12012 / 23.916) - 1, abs=5e-4)
+    assert sm["at_relined"] > sm["at_1d_throttle_line"] > 0
+    # определение l3_line: ṁ 1D 23,916 меньше последней здоровой 23,949 (p114) — точки 1D на линии SU2 нет
+    d1s = r["design_1d_on_su2_line"]
+    assert not d1s["inside_line"] and d1s["pr_tt"] is None and sm["at_1d_flow_l3_line"] is None
+    assert d1s["m1d_vs_last_healthy_pct"] == pytest.approx((23.916 / (1.33048 * 18) - 1) * 100, abs=2e-3)
+    assert round(d1s["m1d_vs_last_healthy_pct"], 2) == -0.14
+    # дроссельная линия 1D (турбина по 1D): пересечение с отрезком p100–p110 по числам задачи
+    k = 4.12012 / 23.916
+    t = (k * 24.975 - 3.829) / ((4.263 - 3.829) - k * (24.576 - 24.975))
+    th = r["throttle_1d"]["point"]
+    assert th["between"] == ["p100", "p110"] and "оценка" in th["basis"]
+    assert th["m_wheel"] == pytest.approx(24.975 + t * (24.576 - 24.975), abs=0.005)
+    assert th["pr_tt"] == pytest.approx(3.829 + t * (4.263 - 3.829), abs=0.005)
+    assert (round(th["m_wheel"], 2), round(th["pr_tt"], 2), round(th["pfrac"], 3)) == (24.6, 4.24, 1.094)
+    # запирание: полка p050–p090 25,009; запас 1,2 % у перепривязанной точки, 4,6 % при ṁ 1D
+    ch = r["choke"]
+    assert round(ch["m_max_branch"], 3) == 25.009
+    assert (round(ch["margin_at_relined_pct"], 1), round(ch["margin_at_1d_pct"], 1)) == (1.2, 4.6)
+    # разброс интерполяции: парабола p100/p110/p112 — 24,847 (+0,56 %), p090/p100/p110 — 24,748
+    sp = rl["interp_spread"]
+    assert round(sp["quadratic"]["p100/p110/p112"], 2) == 24.85 and round(sp["quadratic"]["p090/p100/p110"], 2) == 24.75
+    assert round(sp["dm_dpr_abs_max"], 2) == 2.68
 
 
 def test_r25_not_reached(doc):
@@ -221,13 +346,27 @@ def test_r25_not_reached(doc):
     assert not r["design_pr_reached"] and r["relined"] is None and r["verdict"] == "design_pr_not_reached"
     assert r["last_healthy"]["label"] == "p102" and r["first_collapsed"]["label"] == "p104"
     assert r["healthy_pr_max"] < 4.74129
-    assert r["surge_margin_lower_bound"]["at_1d_design"] == pytest.approx(
-        (4.391 / (0.8012 * 14)) / (4.74129 / 11.4415) - 1, abs=5e-4)
+    sm = r["surge_margin_lower_bound"]
+    assert sm["at_1d_throttle_line"] == pytest.approx((4.391 / (0.8012 * 14)) / (4.74129 / 11.4415) - 1, abs=5e-4)
+    # определение l3_line: π SU2 при ṁ 1D — по расходу между p100 (6fe6) и p102 (2942); дефицит π 1D −9,5 %, запас +4,4 %
+    p100, p102 = _pt_of(doc, "r25_j1018_c1", "p100"), _pt_of(doc, "r25_j1018_c1", "p102")
+    pr_d = p100["pr_tt"] + (p102["pr_tt"] - p100["pr_tt"]) * (11.4415 - p100["m_wheel"]) / (p102["m_wheel"] - p100["m_wheel"])
+    d1s = r["design_1d_on_su2_line"]
+    assert d1s["inside_line"] and d1s["pr_tt"] == pytest.approx(pr_d, rel=1e-12) and round(pr_d, 2) == 4.29
+    assert round(d1s["pr_vs_1d_pct"], 1) == -9.5
+    assert sm["at_1d_flow_l3_line"] == pytest.approx((4.391 / (0.8012 * 14)) / (pr_d / 11.4415) - 1, abs=5e-4)
+    assert round(sm["at_1d_flow_l3_line"] * 100, 1) == 4.4 and round(sm["at_1d_throttle_line"] * 100, 1) == -5.5
+    assert r["throttle_1d"]["point"] is None and "-9.5 %" in r["text"]
 
 
 def test_r14_reference(doc):
     r = doc["wheels"]["r14_j422_c2"]
     assert r["verdict"] == "control_ok" and r["design_pr_reached"] and abs(r["relined"]["dev_from_1d_pct"]) < 0.1
+    # второй способ: точка 1D и запас по определению l3_line — ровно как line_summary пробы (по success v3.2)
+    ln = R.load(R.PROBE2)["wheels"]["r14_j422_c2"]["line"]
+    assert r["design_1d_on_su2_line"]["pr_tt"] == pytest.approx(ln["design"]["pr_tt"], rel=1e-12)
+    assert r["surge_margin_lower_bound"]["at_1d_flow_l3_line"] == pytest.approx(ln["surge_margin_lower_bound"], rel=1e-12)
+    assert doc["checks"]["r14_j422_c2"]["sm_1d_flow_matches_probe2_l3_line"]
 
 
 def test_collapse_threshold_does_not_matter_on_real_points(doc):
@@ -238,20 +377,55 @@ def test_collapse_threshold_does_not_matter_on_real_points(doc):
             assert [p["state"] for p in again["points"]] == [p["state"] for p in r["points"]], (w, f)
 
 
-def test_medium_path_end_to_end(tmp_path):
-    """Итог merge FIXTURE (точки r01 на medium = coarse с ṁ x 1,005): решение confirmed и запись в отдельный файл."""
-    d = R.build()
+def _merge_fixture(d, passed=True, problems=(), missing=(), expected=("r01_j131_c1",), mesh_nodes=700000):
+    """Итог merge FIXTURE: точки r01 на medium = coarse с ṁ x 1,005; у p112 вердикт v3.2 — reached_base, v3.3 — success,
+    у p114 v3.2 — established, v3.3 — reached_base (по версиям здоровые наборы разные)."""
     pts = []
     for p in d["wheels"]["r01_j131_c1"]["points"]:
+        v32, v33 = p["verdicts"]["v3.2"], p["verdicts"]["v3.3"] or p["verdicts"]["v3.2"]
+        if p["label"] == "p112":
+            v32, v33 = "reached_base", "success"
+        if p["label"] == "p114":
+            v32, v33 = "established", "reached_base"
         pts.append({"label": p["label"], "pfrac": p["pfrac"], "p_out_Pa": p["p_out_Pa"], "m_wheel": p["m_wheel"] * 1.005,
-                    "pr_tt": p["pr_tt"], "eta_tt": p["eta_tt"], "verdict_v32": p["verdicts"]["v3.2"],
-                    "verdict_v33": p["verdicts"]["v3.3"] or p["verdicts"]["v3.2"]})
-    merge = {"about": "FIXTURE", "wheels": {"r01_j131_c1": {"points": pts}}}
+                    "pr_tt": p["pr_tt"], "eta_tt": p["eta_tt"], "verdict_v32": v32, "verdict_v33": v33,
+                    "iters_total": 15000, "stopped_by_time": False, "iter_cap_hit": True, "mesh_level": "medium"})
+    return {"about": "FIXTURE", "passed": passed, "problems": list(problems), "missing": list(missing),
+            "expected": list(expected), "wheels": {"r01_j131_c1": {"points": pts, "mesh_nodes": mesh_nodes}}}
+
+
+def test_medium_path_end_to_end(tmp_path):
+    """--medium по итогу merge FIXTURE: здоровость — по v3.2 (p112 не здорова, p114 здорова), решение confirmed, запись в
+    отдельный файл; без --out — отказ."""
+    d = R.build()
     src, out = tmp_path / "merge_FIXTURE.json", tmp_path / "reline_medium_FIXTURE.json"
-    src.write_text(json.dumps(merge), encoding="utf-8")
+    src.write_text(json.dumps(_merge_fixture(d)), encoding="utf-8")
     assert R.main(["--medium", str(src), "--out", str(out)]) == 0
     got = json.load(open(out, encoding="utf-8"))["wheels"]["r01_j131_c1"]
+    states = {p["label"]: p["state"] for p in got["medium"]["points"]}
+    assert states["p112"] == "not_healthy" and states["p114"] == "healthy"
+    assert got["medium"]["last_healthy"]["label"] == "p114"
     assert got["medium_decision"]["decision"] == "confirmed"
-    assert got["medium_decision"]["flow_change"] == pytest.approx(0.005, abs=1e-9)
+    assert got["medium_decision"]["flow_change_relined"] == pytest.approx(0.005, abs=1e-9)
+    assert [x["label"] for x in got["medium_decision"]["shared_points"]][-2:] == ["p110", "p114"]
+    assert got["medium"]["mesh_nodes"]["NPOIN"] == 700000
     with pytest.raises(SystemExit):
         R.main(["--medium", str(src)])            # без --out не перезаписывает итог coarse
+
+
+def test_medium_merge_invalid(tmp_path):
+    """Итог merge не пройден, проблема колеса или колеса нет — merge_invalid и код 1 (FIXTURE)."""
+    d = R.build()
+    cases = {"passed": _merge_fixture(d, passed=False),
+             "problem": _merge_fixture(d, passed=True, problems=["r01_j131_c1: сетки пакетов разные (FIXTURE)"])}
+    for what, m in cases.items():
+        got = R.build(m)
+        assert got["wheels"]["r01_j131_c1"]["medium_decision"]["decision"] == "merge_invalid", what
+        assert "medium" not in got["wheels"]["r01_j131_c1"]
+    m = _merge_fixture(d, passed=False, missing=["r14_j422_c2"], expected=["r01_j131_c1", "r14_j422_c2"])
+    got = R.build(m)
+    assert got["medium_decisions"] == {"r01_j131_c1": "merge_invalid", "r14_j422_c2": "merge_invalid"}
+    assert "r25_j1018_c1" not in got["medium_decisions"]
+    src, out = tmp_path / "merge_bad_FIXTURE.json", tmp_path / "reline_bad_FIXTURE.json"
+    src.write_text(json.dumps(m), encoding="utf-8")
+    assert R.main(["--medium", str(src), "--out", str(out)]) == 1 and out.exists()

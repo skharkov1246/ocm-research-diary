@@ -9,8 +9,13 @@ pfrac ≈ 1,067, граница срыва — между p114 и p115. Её п�
 8bd7). Точки r01 — pfrac 1,00 / 1,05 / 1,08 / 1,10 / 1,12 / 1,13 / 1,14 / 1,15, по 2 на c7a.16xlarge (np 30, 60 процессов
 из 61 допустимых); r14 — 0,8 / 0,9 / 1,0 / 1,1 / 1,15 / 1,2, по 3 на машину (np 20), только если его ожидаемая цена
 (с потерями спота, до потолка итераций) < R14_MAX_USD и весь пакет — одна волна в квоте 384 vCPU с верхней границей
-< TOTAL_MAX_USD. Точки по машинам — через одну (k, k + n, …): потеря машины не вырезает подряд кусок линии. Сетка
+одной попытки < TOTAL_MAX_USD. Почему не как make_jobs_su2_medium (одна точка medium на np 53 + повтор coarse на np 8
+на машину): по точке на машину — 14 машин, а в одну волну квоты 384 vCPU входит 384 / 64 = 6; поэтому точки колеса
+упакованы по 2–3 на машину (np 30 / 20), а время считается по C, замеренным при np 53 (medium 8bd7) и np 7 (coarse
+6fe6). Точки по машинам — через одну (k, k + n, …): потеря машины не вырезает подряд кусок линии. Сетка
 строится на каждой машине заново в один поток — у всех машин колеса md5 должен совпасть (проверка merge).
+Правая граница линии r01 — p115 (первая сорванная на coarse): если на medium сорванных точек нет, граница срыва — не
+левее p115, запас — оценка снизу, решение по перепривязке не меняется (su2_reline.MEDIUM_RULE).
 
 Снимок кода: первая строка с git — fetch и checkout коммита, в котором последний раз менялись закреплённые файлы
 (PIN_FILES), затем sha256sum --check по ним (как у основы su2_midpoints_jobs.json). Время — по замерам: C (мкс на
@@ -84,8 +89,9 @@ LINES = {
                     "short": "r01"},
     "r14_j422_c2": {"pfracs": (0.80, 0.90, 1.00, 1.10, 1.15, 1.20), "per_machine": 3, "required": False, "short": "r14"},
 }
-R14_MAX_USD = 15.0          # r14 — только если его ожидаемая цена (с потерями спота, до потолка) меньше (задача 10.12)
-TOTAL_MAX_USD = 60.0        # верхняя граница пакета (одна попытка каждой задачи) — меньше
+R14_MAX_USD = 15.0          # r14 — только если его ожидаемая цена (с потерями спота, до потолка) меньше (задача 10.12;
+#                             «стоит» — ожидаемый расход денег; верхняя граница одной попытки r14 выше и записана рядом)
+TOTAL_MAX_USD = 60.0        # верхняя граница пакета на одну попытку каждой задачи — меньше (все повторы — записаны рядом)
 QUOTA_VCPU = 384            # одна волна: машин <= 384 / 64 = 6
 VCPU = 64
 PROCS_MAX = MJ3.MAX_PROCS   # 61 процесс SU2 на c7a.16xlarge (3 ядра — система и агрегаты)
@@ -329,7 +335,7 @@ def command(p: dict, files: dict) -> str:
         "        raise ValueError(f\"mesh not medium: {mi.get('level')} {mi.get('NPOIN')}\")",
         f"    if pack['pfracs'] != {[x for x in p['pfracs']]!r} or pack['stage'] != '{p['stage']}':",
         "        raise ValueError('unexpected stage or pressures')",
-        "    print('mesh', mi.get('NPOIN'), mi.get('md5'), mi.get('seconds'))",
+        f"    print('mesh', mi.get('NPOIN'), 'estimate', {p['nodes_medium_estimate']!r}, mi.get('md5'), mi.get('seconds'))",
         "except Exception as e:",
         "    bad.append(f'pack: {e}')",
         f"for label, load in [{spec}]:",
@@ -344,7 +350,8 @@ def command(p: dict, files: dict) -> str:
         "        if not math.isclose(point['imb_tol'], 0.0166, rel_tol=0, abs_tol=1e-12):",
         "            raise ValueError('unexpected imbalance threshold')",
         "        print(label, point['p_out_Pa'], point['m_wheel'], point['pr_tt'], point['verdict_v32'], point['verdict_v33'],",
-        "              point['iters_total'], point['seconds_total'])",
+        "              point['iters_total'], point['seconds_total'], 'stopped_by_time', point.get('stopped_by_time'),",
+        "              'iter_cap_hit', point.get('iter_cap_hit'))",
         "    except Exception as e:",
         "        bad.append(f'{label}: {e}')",
         "if bad:",
@@ -370,9 +377,14 @@ def r14_decision(r01: list, r14: list, pr: dict) -> dict:
            "one_wave": len(r01 + r14) <= QUOTA_VCPU // VCPU,
            "total_upper_lt_max": both["upper_bound_usd"] < TOTAL_MAX_USD}
     return {"include": all(chk.values()), "checks": chk, "extra": c14, "max_usd": R14_MAX_USD,
+            "cost_metric": "usd_with_spot_losses",
+            "upper_bound_one_attempt_usd": c14["upper_bound_usd"],
+            "upper_bound_one_attempt_lt_max": c14["upper_bound_usd"] < R14_MAX_USD,
             "rule": (f"цена r14 — ожидаемая с потерями спота (верхняя оценка частоты потерь, {RETRIES} повтора, все точки до "
-                     f"потолка) < {R14_MAX_USD:g} долл.; машин всего <= {QUOTA_VCPU // VCPU}; верхняя граница пакета (одна "
-                     f"попытка, MaxPrice при запуске в {REGION}) < {TOTAL_MAX_USD:g} долл.")}
+                     f"потолка) < {R14_MAX_USD:g} долл.: «стоит» в задаче — ожидаемый расход денег; по верхней границе "
+                     f"одной попытки ({c14['upper_bound_usd']:g} долл.) r14 не прошёл бы; машин всего <= "
+                     f"{QUOTA_VCPU // VCPU}; верхняя граница пакета — на одну попытку каждой задачи (MaxPrice при запуске "
+                     f"в {REGION}) < {TOTAL_MAX_USD:g} долл.; все повторы — upper_bound_usd_all_retries")}
 
 
 def build() -> dict:
@@ -393,18 +405,32 @@ def build() -> dict:
     # перепривязанная точка r01 и граница срыва — внутри линии (иначе пакет не отвечает на вопрос su2_reline)
     w01 = rel["wheels"]["r01_j131_c1"]
     pf01 = sorted(x for p in r01 for x in p["pfracs"])
+    th01 = (w01.get("throttle_1d") or {}).get("point") or {}
     cover = {"relined_pfrac": round(w01["relined"]["pfrac"], 4), "stall_edge_pfrac": w01["stall_edge"]["pfrac"],
+             "throttle_1d_pfrac": round(th01["pfrac"], 4) if th01 else None,
              "line_pfrac": [pf01[0], pf01[-1]],
              "relined_inside": pf01[0] < w01["relined"]["pfrac"] < pf01[-1],
-             "stall_edge_inside": pf01[0] <= w01["stall_edge"]["pfrac"][0] and w01["stall_edge"]["pfrac"][1] <= pf01[-1]}
-    if not (cover["relined_inside"] and cover["stall_edge_inside"]) or w01["verdict"] != "reline":
+             "throttle_1d_inside": bool(th01) and pf01[0] < th01["pfrac"] < pf01[-1],
+             "stall_edge_inside": pf01[0] <= w01["stall_edge"]["pfrac"][0] and w01["stall_edge"]["pfrac"][1] <= pf01[-1],
+             "edge_right_of_line": ("сорванных точек на medium нет — граница срыва не левее p115, запас — оценка снизу "
+                                    "по последней здоровой; решение по перепривязке не меняется (MEDIUM_RULE)")}
+    if not (cover["relined_inside"] and cover["stall_edge_inside"] and cover["throttle_1d_inside"]) \
+            or w01["verdict"] != "reline":
         raise SystemExit(f"линия r01 не охватывает перепривязанную точку и границу срыва: {cover}")
     jobs = [{"name": p["job"], "max_min": p["max_min"], "command": command(p, files)}
             for p in sorted(packs, key=lambda x: -x["max_min"])]
+    merge_cmds = [
+        *(f"python3 {RUNNER} collect --run-id <run_id> --job {j['name']}" for j in jobs),
+        f"python3 {SU2R}/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --cases {CASES} --setup "
+        f"{SETUP} --expect {','.join(sorted({p['stage'] for p in packs}))} "
+        "--out routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json",
+        "python3 routes/gtu/funnel/su2_reline.py --medium routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json "
+        "--out routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3_medium_<run_id>.json"]
     doc = {
         "_comment": ("Линия SU2 на сетке medium у границы срыва r01_j131_c1" + (" и справочно r14_j422_c2" if dec["include"] else "")
                      + " (решение su2_reline_KV-3.json: перепривязка r01 подтверждается сеткой medium). Постановка — как "
                      "у плотной сетки 2942 (jobs_su2_midgrid_6fe6.json), отличие — уровень сетки (l3_line_medium.py). "
+                     "Точки упакованы по 2–3 на машину: по одной — 14 машин, в волну квоты 384 vCPU входит 6. "
                      "Раннер берёт только defaults и jobs. Автозапуска нет; AWS не вызывался; runner.py plan — без AWS. "
                      "Числа времени и сметы — оценка. Сгенерировано make_jobs_su2_medium_stall.py; правки — в нём."),
         "defaults": defaults(base, commit, files), "jobs": jobs,
@@ -413,7 +439,9 @@ def build() -> dict:
                   "criteria_version": setup["criteria_version"], "criteria_alongside": L3.CRITERIA_ALONGSIDE,
                   "cases": CASES, "setup": SETUP, "code_sha256": files, "reline": RELINE,
                   "need": (f"коммит {commit[:12]} должен быть в origin (ветка {BRANCH}): задача делает git fetch этого "
-                           "коммита; после rebase — пересобрать генератором"),
+                           "коммита; вливать в ветку merge-коммитом (снимок остаётся достижимым, пересборка не нужна; "
+                           "смета воспроизводима — окно журнала LEDGER_WINDOW закрыто); после rebase — пересобрать "
+                           "генератором в чистой копии нового HEAD"),
                   "points": [{"stage": p["stage"], "pfrac": x, "label": lb, "job": p["job"], "out_dir": p["out_dir"],
                               "np": p["np"], "iter_cap": int(setup["iter_cap"]), "time_limit_s": p["time_limit_s"],
                               "mesh_level": "medium", "mesh_nodes_coarse": p["nodes_coarse"],
@@ -440,17 +468,13 @@ def build() -> dict:
                                  f"--max-parallel {QUOTA_VCPU // VCPU} --max-job-min 720 --branch {BRANCH}"),
         "run_command": (f"python3 {RUNNER} run {REL_OUT} --live --regions {REGION} --retries {RETRIES} --max-parallel "
                         f"{QUOTA_VCPU // VCPU} --max-job-min 720 --branch {BRANCH}  # только по решению владельца"),
-        "merge": {"commands": [
-            *(f"python3 {RUNNER} collect --run-id <run_id> --job {j['name']}" for j in jobs),
-            f"python3 {SU2R}/l3_line_medium.py merge --in routes/gtu/platform/aws/runs/<run_id> --cases {CASES} --setup "
-            f"{SETUP} --expect {','.join(sorted({p['stage'] for p in packs}))} "
-            "--out routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json",
-            "python3 routes/gtu/funnel/su2_reline.py --medium routes/gtu/funnel/aws/l3_v3/su2_medium_stall_<run_id>.json "
-            "--out routes/gtu/funnel/aws/l3_v3/su2_reline_KV-3_medium_<run_id>.json"],
-            "note": ("collect кладёт задачу в runs/<run_id>/<задача> (повтор после прерывания — --attempt N); merge сводит "
-                     "пакеты колеса с разных машин (одна сетка по md5, уровень medium, sha256 постановки и заданий; _lost/ "
-                     "пропускается), линия — v3.2 и рядом v3.3; su2_reline.py --medium — решение medium_decision по "
-                     "MEDIUM_RULE")},
+        "merge": {"commands": merge_cmds, "chain": " && ".join(merge_cmds),
+                  "note": ("команды — по порядку, до первого ненулевого кода (chain — та же цепочка через &&): collect "
+                           "кладёт задачу в runs/<run_id>/<задача> (повтор после прерывания — --attempt N); merge сводит "
+                           "пакеты колеса с разных машин (одна сетка по md5, уровень medium у пакетов и точек, sha256 "
+                           "постановки и заданий; _lost/ пропускается; недосчитанные точки — unfinished) и возвращает 1 "
+                           "при проблемах; su2_reline.py --medium — решение medium_decision по MEDIUM_RULE, при merge с "
+                           "проблемами — merge_invalid и код 1")},
     }
     return doc
 

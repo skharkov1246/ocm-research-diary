@@ -17,8 +17,9 @@ grid_medium.mesh_params). l3_line.py не меняется (его sha256 зак
 части точек, 0 — все точки записаны. merge сводит пакеты одного колеса с разных машин: одна сетка (md5 и NPOIN — сетка
 строится в один поток и должна совпасть побитно), уровень medium, sha256 постановки и заданий, точки не повторяются;
 папки _lost (неполные попытки, которые раннер отложил после прерывания спота) пропускаются;
-линия — l3_line.line_summary по v3.2 и рядом по v3.3. Числа — оценка модели (RANS одного канала, первый порядок, без
-зазора).
+линия — l3_line.line_summary по v3.2 и рядом по v3.3; недосчитанные точки (остановлены сроком или established раньше
+потолка) помечаются в unfinished. Дальше — su2_reline.py --medium (решение только при passed). Числа — оценка модели
+(RANS одного канала, первый порядок, без зазора).
 """
 from __future__ import annotations
 
@@ -167,10 +168,26 @@ def cmd_pack(a) -> int:
 
 
 # ----------------------------------------------------------------------------------------------- сводка
+def unfinished_points(points: list, iter_cap: int | None) -> dict:
+    """{метка: почему} недосчитанных точек: остановлена сроком (stopped_by_time) или established при итерациях меньше
+    потолка без останова по потолку (раньше потолка останавливает только успех). Это не проблема merge — точка честно
+    записана, но su2_reline.py --medium её не оценивает (состояние unfinished)."""
+    out = {}
+    for x in points:
+        it = x.get("iters_total")
+        if x.get("stopped_by_time") is True:
+            out[x.get("label")] = "stopped_by_time"
+        elif (iter_cap and isinstance(it, (int, float)) and it < iter_cap and x.get("verdict_v32") == "established"
+              and not x.get("iter_cap_hit")):
+            out[x.get("label")] = f"established при {int(it)} итерациях < потолка {iter_cap}"
+    return out
+
+
 def merge_stage(stage: str, packs: list, points: list, st: dict | None, bias, setup_sha: str | None,
-                cases_sha: str | None, level: str = LEVEL) -> tuple:
-    """Колесо по всем его пакетам: проблемы (сетки разные, не тот уровень, sha256 не те, точка дважды, ошибка пакета) и
-    линия v3.2 / v3.3 (l3_line.line_summary по всем точкам)."""
+                cases_sha: str | None, level: str = LEVEL, iter_cap: int | None = None) -> tuple:
+    """Колесо по всем его пакетам: проблемы (сетки разные, не тот уровень у пакета или у точки, sha256 не те, точка
+    дважды, ошибка пакета), недосчитанные точки (unfinished_points — пометка, не проблема) и линия v3.2 / v3.3
+    (l3_line.line_summary по всем точкам)."""
     problems = []
     md5 = sorted({str(p.get("mesh_md5")) for p in packs})
     nodes = sorted({p.get("mesh_nodes") for p in packs}, key=str)
@@ -191,10 +208,11 @@ def merge_stage(stage: str, packs: list, points: list, st: dict | None, bias, se
     line = L3.line_summary(points, st, bias)
     line33 = L3.line_summary(points, st, bias, version=L3.CRITERIA_ALONGSIDE)
     keys = ("label", "pfrac", "p_out_Pa", "m_in_passage", "m_wheel", "m_frac_1d", "pr_tt", "eta_tt", "imbalance_mean",
-            "iters_total", "seconds_total", "stopped_by_time", "criteria_version", "verdict_v32", "verdict_v33",
-            "residual_branch_v33", "mesh_level", "mesh_nodes")
+            "iters_total", "seconds_total", "stopped_by_time", "iter_cap_hit", "criteria_version", "verdict_v32",
+            "verdict_v33", "residual_branch_v33", "mesh_level", "mesh_nodes")
     return problems, {"packs": packs, "mesh_md5": md5[0] if len(md5) == 1 else None,
                       "mesh_nodes": nodes[0] if len(nodes) == 1 else None, "line": line, "line_v33": line33,
+                      "unfinished": unfinished_points(points, iter_cap),
                       "points": [{k: x.get(k) for k in keys} for x in sorted(points, key=lambda r: r["pfrac"])]}
 
 
@@ -203,6 +221,7 @@ def cmd_merge(a) -> int:
     setup_sha = L3.sha256(a.setup) if a.setup else None
     cases_sha = L3.sha256(a.cases) if a.cases else None
     bias = L3._bias_pp(a.setup) if a.setup else None
+    cap = int(L3.load_setup(a.setup)["iter_cap"]) if a.setup else None
     for d in a.inputs:
         for ps in sorted(glob.glob(os.path.join(d, "**", "l3_pack_summary.json"), recursive=True)):
             if "_lost" in os.path.normpath(ps).split(os.sep):      # runner.py: runs/<run_id>/_lost/a<N>/<задача>
@@ -223,7 +242,7 @@ def cmd_merge(a) -> int:
     wheels = {}
     for stage, s in sorted(stages.items(), key=lambda kv: str(kv[0])):
         st = L3.load_stage(a.cases, stage) if a.cases and stage else None
-        pr, wheels[stage] = merge_stage(stage, s["packs"], s["points"], st, bias, setup_sha, cases_sha)
+        pr, wheels[stage] = merge_stage(stage, s["packs"], s["points"], st, bias, setup_sha, cases_sha, iter_cap=cap)
         problems += pr
     expected = [x for x in (a.expect or "").split(",") if x]
     missing = [x for x in expected if x not in wheels]
@@ -237,6 +256,8 @@ def cmd_merge(a) -> int:
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, indent=1)
     print(f"[merge] колёс {len(wheels)}, нет {missing}, проблем {len(problems)}: {problems[:5]}")
+    for stage, w in wheels.items():
+        print(f"[merge] {stage}: узлов сетки {w['mesh_nodes']}, недосчитаны {w['unfinished'] or 'нет'}")
     return 0 if doc["passed"] else 1
 
 

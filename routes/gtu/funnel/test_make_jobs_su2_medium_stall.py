@@ -60,10 +60,20 @@ def test_machines_one_wave_and_budget(doc):
     assert "--branch claude/lucid-allen-yvps5d" in doc["plan_command"]
 
 
+def test_packing_reason_recorded(doc):
+    """Упаковка точек по машинам объяснена: по точке на машину — 14 машин, в волну входит 6."""
+    assert "14 машин" in doc["_comment"] and "14 машин" in G.__doc__
+    assert len(doc["input"]["points"]) == 14 and G.QUOTA_VCPU // G.VCPU == 6
+
+
 def test_r14_decision_rule(doc, monkeypatch):
     d = doc["r14_decision"]
     assert d["include"] == all(d["checks"].values())
     assert d["checks"]["extra_expected_lt_max"] == (d["extra"]["usd_with_spot_losses"] < G.R14_MAX_USD)
+    # условие цены — ожидаемая с потерями; верхняя граница одной попытки r14 записана рядом и названа в правиле
+    assert d["cost_metric"] == "usd_with_spot_losses" and d["upper_bound_one_attempt_usd"] == d["extra"]["upper_bound_usd"]
+    assert d["upper_bound_one_attempt_lt_max"] == (d["extra"]["upper_bound_usd"] < G.R14_MAX_USD)
+    assert f"{d['extra']['upper_bound_usd']:g}" in d["rule"] and "одну попытку" in d["rule"]
     r14 = [p for p in doc["input"]["points"] if p["stage"] == "r14_j422_c2"]
     if d["include"]:
         assert sorted(p["pfrac"] for p in r14) == [0.8, 0.9, 1.0, 1.1, 1.15, 1.2]
@@ -185,6 +195,16 @@ def test_verify_block_on_fixture_outputs(doc, tmp_path):
     assert run() != 0
     write(drop=pk["labels"][-1])
     assert run() != 0
+    write()                                       # точка записана с другим pfrac — отказ
+    lab = pk["labels"][0]
+    rec = json.loads((root / lab / "l3_point.json").read_text())
+    (root / lab / "l3_point.json").write_text(json.dumps(dict(rec, pfrac=rec["pfrac"] + 0.01)))
+    assert run() != 0
+    write()                                       # остановка сроком не отказ: точка печатается, решает su2_reline
+    rec = json.loads((root / lab / "l3_point.json").read_text())
+    (root / lab / "l3_point.json").write_text(json.dumps(dict(rec, stopped_by_time=True)))
+    r = subprocess.run([sys.executable, "-", str(tmp_path)], input=body, capture_output=True, text=True)
+    assert r.returncode == 0 and "stopped_by_time True" in r.stdout and "estimate" in r.stdout
 
 
 def test_time_limits_not_below_estimate(doc):
@@ -200,7 +220,8 @@ def test_time_limits_not_below_estimate(doc):
 def test_coverage_of_relined_point_and_stall_edge(doc):
     c = doc["coverage_r01"]
     rel = G.load(G.RELINE)["wheels"]["r01_j131_c1"]
-    assert c["relined_inside"] and c["stall_edge_inside"]
+    assert c["relined_inside"] and c["stall_edge_inside"] and c["throttle_1d_inside"]
+    assert c["throttle_1d_pfrac"] == round(rel["throttle_1d"]["point"]["pfrac"], 4)
     assert c["relined_pfrac"] == round(rel["relined"]["pfrac"], 4) and c["stall_edge_pfrac"] == rel["stall_edge"]["pfrac"]
 
 
@@ -212,6 +233,7 @@ def test_merge_commands_chain(doc):
     cmds = cmds[len(collects) - 1:]
     assert "l3_line_medium.py merge" in cmds[1] and "--expect" in cmds[1]
     assert "su2_reline.py --medium" in cmds[2] and "--out" in cmds[2]
+    assert doc["merge"]["chain"] == " && ".join(doc["merge"]["commands"])
 
 
 def test_committed_jobs_file():
