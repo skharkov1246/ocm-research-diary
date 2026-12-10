@@ -82,8 +82,8 @@ IGNITION_CHECK, CASES и тексты чтений не менялись): жу�
 строк для termination и cold_summary, строки поправки Pope и сборки) - память не растёт с числом строк. Вывод - прежний байт
 в байт (кроме code.sha256 этого файла), плюс ключ верхнего уровня log_stats - диагностика журналов, не чтение:
 log_stats.by_variant[вариант].hot|cold - bytes (без сжатия), lines, time_lines, lines_before_first_time,
-lines_per_time_step (median, max), top_shapes (8 частых «форм» строки: первые 48 знаков без префикса ранга «[N] »,
-путь - <path>, цифры подряд - #), shapes_distinct, shapes_exact. Путей каталогов в log_stats нет.
+lines_per_time_step (median, max), top_shapes (8 частых «форм» строки: без префикса ранга «[N] », путь - <path>,
+цифры подряд - #, затем первые 48 знаков), shapes_distinct, shapes_exact, shapes_pruned_lines. Путей каталогов в log_stats нет.
 """
 from __future__ import annotations
 
@@ -326,8 +326,9 @@ LOG_STATS = dict(shape_chars=48, top=8, shapes_cap=20000, cache_cap=16384,
                  text="диагностика журналов (после прогона 2810), не чтение и не вердикт: bytes - байт без сжатия, lines - "
                       "строк, time_lines - строк «Time = N», lines_before_first_time - строк до первой из них, "
                       "lines_per_time_step - строк от строки Time до следующей (включая её; последний шаг - до конца "
-                      "файла): median, max; top_shapes - 8 частых форм строки [форма, строк]: первые 48 знаков строки без "
-                      "префикса ранга MPI «[N] », слово-путь (начинается с / или с двумя /) - <path>, цифры подряд - #; "
+                      "файла): median, max; top_shapes - 8 частых форм строки [форма, строк]: строка без префикса ранга "
+                      "MPI «[N] », слово-путь (начинается с / или с двумя /) - <path>, цифры подряд - #, затем первые 48 "
+                      "знаков; строки считаются как в Python (одиночный CR тоже конец строки, wc -l может дать меньше); "
                       "shapes_distinct - форм; shapes_exact false - форм было больше 20000, редкие отброшены "
                       "(shapes_pruned_lines строк), счёт частых - оценка снизу; путей каталогов нет")
 RE_SHAPE_RANK = re.compile(r"^\[\d+\]\s*")
@@ -336,9 +337,11 @@ RE_SHAPE_DIGITS = re.compile(r"\d+")
 
 
 def line_shape(ln: str) -> str:
-    """форма строки для log_stats: без префикса ранга «[N] », первые 48 знаков, слово-путь - <path>, цифры подряд - #"""
-    s = RE_SHAPE_RANK.sub("", ln, count=1)[:LOG_STATS["shape_chars"]]
-    return RE_SHAPE_DIGITS.sub("#", RE_SHAPE_PATH.sub("<path>", s))
+    """форма строки для log_stats: без префикса ранга «[N] », слово-путь - <path>, цифры подряд - #, затем первые 48
+    знаков (замена цифр до обрезки: строки одного шаблона с числами разной длины - одна форма); на входе достаточно
+    первых 2×48 знаков строки"""
+    s = RE_SHAPE_RANK.sub("", ln, count=1)[:2 * LOG_STATS["shape_chars"]]
+    return RE_SHAPE_DIGITS.sub("#", RE_SHAPE_PATH.sub("<path>", s))[:LOG_STATS["shape_chars"]]
 
 
 def _median_counts(cnt: dict):
@@ -388,7 +391,7 @@ class LogLines:
             for ln in fh:
                 ln = ln.rstrip("\n")
                 n += 1
-                key = ln[:width] if ln[:1] != "[" else rank_sub("", ln, count=1)[:width]
+                key = ln[:2 * width] if ln[:1] != "[" else rank_sub("", ln, count=1)[:2 * width]
                 sh = cache.get(key)
                 if sh is None:
                     sh = line_shape(key)
