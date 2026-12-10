@@ -219,10 +219,15 @@ def test_jobs_calib_v3_probe3_file():
     assert r1["iterations_window"]["expected"] < D3.FLAME["iters_est"]["low"] + D3.SURVIVE_MIN
     assert d["estimate"]["flame"] == D3.FLAME and all(c["fits"]["planning"] for c in d["estimate"]["cases"])
     assert d["estimate"]["ignition_check"] == D3.IGNITION_CHECK
-    r2 = next(c for c in d["estimate"]["cases"] if c["id"] == "R2")
-    assert r2["affordable_estimate"] == {"expected": False, "planning": False} and "Q1/Q0" in r2["s_per_iter_basis"]
+    r11 = next(c for c in d["estimate"]["cases"] if c["id"] == "R11")                     # круг 4: H5 вместо R2
+    assert r11["affordable_estimate"] == {"expected": False, "planning": False}
+    assert "nOuterCorrectors 2" in r11["s_per_iter_basis"] and r11["contention"]["machine_cores"] == 51
+    assert d["estimate"]["cores"]["per_machine"] == {"A": 51, "B": 62} and "R2" not in D3.CASE
+    dq = d["estimate"]["dropped"][0]
+    assert dq["id"] == "Q1+Q2+Q3" and dq["fits"] == {"expected": False, "planning": False}
     a = d["jobs"][0]["command"]
-    assert "--mesh m2p --edc v2005 --tag r2 --max-dt 1e-4 --isat-tau-width 6e-6 --np 20" in a
+    assert "--mesh m3g --edc v2005 --tag r11 --rdt-damping 0.5 --n-outer 2 --np 12" in a and "--tag r2 " not in a
+    assert "setup_N_h5" in a and "setup_N_combo" not in a
     assert "--turb kEpsilonPope" in a and "--hot-a 30 --write-a 10" in a and "--pilot bulk --tag r4 --np 12" in a
     assert d["defaults"]["container"] == MJ.IMG_PROBE3 and "@sha256:" in d["defaults"]["container"]
     assert all(j.container == MJ.IMG_PROBE3 for j in jobs)

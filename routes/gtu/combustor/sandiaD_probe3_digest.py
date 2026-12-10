@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Разбор пробы 3 калибровки v3 Sandia D (README камеры, «Калибровка v3», «Проба 3»; пакет jobs_calib_v3_probe3.json,
-make_jobs_l123.py --only calib_v3_probe3): вердикт «срыв» каждого варианта R0-R10 без R6 (записан до прогона, разбор A
-пробы 2; R6 - в пробу 4), строгие ворота G1-G7 пробы 2 рядом, причина окончания счёта, счёт по воротам и правило
-волны A пробы 3 (wave_a_rule3).
+make_jobs_l123.py --only calib_v3_probe3): вердикт «срыв» каждого варианта R0, R1, R3-R5, R7-R11 (записан до прогона,
+разбор A пробы 2; R6 - в пробу 4; R2 = Q1 + Q2 + Q3 снят в круге 4 - диагноз моды оси заменил правило 4 пробы 2, R11 -
+демпфирование LTS, H5), строгие ворота G1-G7 пробы 2 рядом, причина окончания счёта, мода периода 2 в осевом ряду
+(axis_mode - флаг механизма у каждого варианта), счёт по воротам и правило волны A пробы 3 (wave_a_rule3).
 
 Разбор журнала - функции sandiaD_probe_digest.py (проба 2; её вывод не меняется - test_probe2_digest_output_unchanged
 против замороженной копии calib_aws/20261207T032543Z-6ec0/sandiaD_probe_digest_8fd6da0.py).
@@ -11,12 +12,18 @@ make_jobs_l123.py --only calib_v3_probe3): вердикт «срыв» кажд�
 - переходный участок - от него: отображённый старт - 10 итераций (как 5001-5010 пробы 2); холодный старт - 300 итераций
   воспламенения (alphaTemp 0,05 позволяет около 90 K за итерацию - оценка) для строгих ворот;
 - признаки срыва (числовые): K1 FOAM FATAL или printStack (в том числе в фазе без химии, log.reactingFoam.cold) - на любой
-  итерации; K6 Tmax ≥ 2999 K или nan - после первых 10; K3 bounding k|epsilon, K4 невязка p первого корректора > 0,5,
-  K5 Flow min < 1e-7 с - после первых 10, у холодного старта - после 300 итераций воспламенения (раньше - ignition_marks,
-  не срыв). K2 - код выхода 30 или 31 в фазе счёта (cold, hot, reconstruct) при n_hot > 0 - признак окончания, а не
+  итерации; K6 Tmax ≥ 2999 K или nan, K7 max|U| ≥ 1000 м/с (fieldMinMax, --diag) - после первых 10; K3 bounding
+  k|epsilon, K4 невязка p первого корректора > 0,5, K5 Flow min < 1e-7 с - после первых 10, у холодного старта - после
+  300 итераций воспламенения (раньше - ignition_marks, не срыв). Холодный старт (R1, круг 4): K3 и K4 и после 300
+  итераций - флаги (cold_flags: итерация, поле, min), не срыв; срыв R1 - только K1, K5, K6, K7 (FATAL, Tmax, |U| - разнос
+  счёта). K2 - код выхода 30 или 31 в фазе счёта (cold, hot, reconstruct) при n_hot > 0 - признак окончания, а не
   расхождения: один K2 даёт TERMINATED (с причиной окончания), а не COLLAPSE;
+- мода оси (axis_mode, круг 4; проба 2: место max(T) и min(p) у Q0, Q1, Q3 и Q4 - и без химии - через итерацию между
+  соседними ячейками осевого ряда): место max(T) или min(p) по fieldMinMax чередуется между двумя ячейками (A, B, A, B:
+  каждая итерация не как предыдущая и как позапрошлая) ≥ 10 итераций подряд - флаг механизма у каждого варианта (и в фазе
+  без химии); не вердикт;
 - вердикт: SETUP - нет _status.json, код постановки (2, 10, 21-28) или код 30/31 вне фазы счёта (decompose, chemcheck -
-  проверка словаря химии до счёта); COLLAPSE - есть числовой признак (K1, K3-K6); NO_HOT - код 33 или нет итераций с
+  проверка словаря химии до счёта); COLLAPSE - есть числовой признак (K1, K3-K7; холодный старт - K1, K5-K7); NO_HOT - код 33 или нет итераций с
   химией; TERMINATED - только K2; холодный старт: SURVIVED - пламя установилось наблюдаемо (flameProbes: первая итерация
   established_iter, где T ≥ 1500 K на оси при z/D 30-45 и вне двух осевых рядов, r ≥ 6,2e-4 м, при z/D 30 и при z/D 45),
   держится до последней выборки и после established_iter ≥ 300 итераций, иначе IGNITION_ONLY; проверка воспламенения
@@ -62,9 +69,32 @@ COLLAPSE = [
     dict(id="K5", key="flow_dt", numeric=True, min=1e-7,
          text="setRDeltaT Flow min < 1e-7 с (норма m3g около 7e-7, срыв 2,05e-8)"),
     dict(id="K6", key="Tmax", numeric=True, max=2999.0, text="Tmax ≥ 2999 K (предел термодинамики 3000 K) или nan"),
+    dict(id="K7", key="Umax", numeric=True, max=1000.0,
+         text="max|U| ≥ 1000 м/с или nan (fieldMinMax max(mag(U)), --diag; струя 49,6 м/с - разнос счёта)"),
 ]
 NUMERIC = tuple(x["id"] for x in COLLAPSE if x["numeric"])
 IGNITION_DEFER = ("K3", "K4", "K5")    # холодный старт: эти - после EXCL['cold'], раньше - ignition_marks (не срыв)
+# холодный старт (R1, круг 4): срыв - только разнос счёта; K3 и K4 после воспламенения - флаги (cold_flags), не срыв:
+# переходные bounding и скачки невязки p при проходе фронта по растянутой оси m3g (тысячи итераций; журнала холодного
+# старта fdab с химией в репозитории нет - как часто они бывают, не проверить) иначе отняли бы правило 1 и пробу 4
+COLD_COLLAPSE = ("K1", "K5", "K6", "K7")
+COLD_FLAGS = ("K3", "K4")
+# мода периода 2 в осевом ряду (круг 4; probe2_results.json 6ec0, diag_trace_before): место max(T) чередуется через
+# итерацию между соседними ячейками осевого ряда (x 2,07e-4 м; z 0,2910 и 0,2879 у Q0, Q1, Q3; 0,2879 и 0,2849 у Q4 -
+# без химии), min(p) - так же (z 0,4762 и 0,4713; у Q3 и Q4 - 0,4665 и 0,4713), размах около 20 Па; у Q2 (m2p) - нет.
+# Флаг - не вердикт: COLLAPSE R3/R4/R5 при флаге не опровергает H2/H1/H6 (мода оси не устранена)
+# Порог сдвига min(p) у R3 - 10 мм (две ячейки): пара min(p) Q3 сдвинута против Q0 на одну ячейку (4,8 мм) без переноса
+# выхода. Детектор на трассах пробы 2 (diag_trace_before - 11 итераций до первого нарушения): Q1 max(T) 10, Q3 min(p) 10,
+# Q4 11 и 11 - флаг; Q0 - 7 (мода с начала трассы 5126 рвётся на 5133, за 3 итерации до срыва), Q2 - нет
+AXIS_MODE = dict(keys=("max(T)", "min(p)"), min_iters=10, round_m=1e-9, axis_r_max_m=6.2e-4, upstream_dz_m=0.010,
+                 p2_ref=dict(source="probe2_results.json (6ec0): Q0 diag_trace_before 5126-5132",
+                             x_m=2.073946897e-4, max_T_z=[0.2879389799, 0.2910356205],
+                             min_p_z=[0.4712819004, 0.4761592804]),
+                 text="мода оси (флаг механизма, не вердикт): место max(T) или min(p) по fieldMinMax чередуется между "
+                      "двумя ячейками (A, B, A, B: каждая итерация не как предыдущая и как позапрошлая) ≥ 10 итераций "
+                      "подряд; осевой ряд - обе ячейки при r < 6,2e-4 м; COLLAPSE R3, R4, R5 при флаге не опровергает "
+                      "H2, H1, H6 (мода не устранена); у R3 мода min(p) исчезла или сместилась вверх по потоку больше "
+                      "чем на 10 мм (две ячейки) против R0 (или пробы 2) - приписывается выходу, а не шву")
 SOLVE_PHASES = ("cold", "hot", "reconstruct")      # код 30/31 вне них - постановка (decompose, chemcheck)
 SETUP_CODES = [2, 10, 21, 22, 23, 24, 25, 26, 27, 28]
 FDAB_REL = "calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.44"
@@ -105,10 +135,13 @@ PROBE_MISSING = 1e30          # |T| больше - точка не найден�
 # проверка воспламенения холодного старта (R1, проба 3): 300 итераций воспламенения и ещё 300 без числового признака
 IGNITION_CHECK = dict(min_iters=EXCL["cold"] + SURVIVE_MIN,
                       text="R1 - проверка воспламенения (ожидается IGNITION_ONLY: окно пробы 3 меньше оценки установления "
-                           "пламени): PASS - без числового признака срыва ≥ 600 итераций с химией (300 воспламенения + "
-                           "300); COLLAPSE - числовой признак; SHORT - меньше 600; скорость фронта - станции flameProbes, "
-                           "с/итерацию - rate_profile (по 500 итераций) - для полного холодного старта пробы 4")
-VERDICTS = dict(COLLAPSE="числовой признак срыва K1, K3-K6 (итерация, признак)",
+                           "пламени): PASS - без признака срыва холодного старта (K1, K5, K6, K7) ≥ 600 итераций с химией "
+                           "(300 воспламенения + 300); K3 и K4 после воспламенения - флаги (flags: итерация, поле, min), "
+                           "не срыв; COLLAPSE - K1, K5, K6 или K7 (FATAL, Flow min, Tmax ≥ 2999 K, |U| ≥ 1000 м/с); "
+                           "SHORT - меньше 600; скорость фронта - станции flameProbes, с/итерацию - rate_profile (по 500 "
+                           "итераций) - для полного холодного старта пробы 4")
+VERDICTS = dict(COLLAPSE="числовой признак срыва K1, K3-K7 (итерация, признак); холодный старт - K1, K5-K7 (K3, K4 после "
+                         "воспламенения - флаги)",
                 SURVIVED=f"признаков срыва нет, итераций после переходного участка ≥ {SURVIVE_MIN} (холодный старт - после "
                          f"наблюдаемого установления пламени established_iter, критерий держится в последней выборке)",
                 SHORT=f"признаков срыва нет, итераций после переходного участка < {SURVIVE_MIN}",
@@ -129,13 +162,14 @@ RE_BUILD_FAIL = re.compile(r"Failed wmake|dynamicCode/\S*:\d+(?::\d+)?:\s*(?:fat
 Q4_LAST_ITER = 5278       # probe2_results.json (6ec0): Q4 last_iter - код 30 без FATAL; R8 короче - о H3 вывода нет
 R0_EXPECT = dict(D.Q0_EXPECT, source="probe2_results.json (6ec0): Q0 FAIL@5136; c5d5_summary.json: P1 collapse_iter 5136",
                  text="контроль R0 (повтор P1 и Q0) действителен, если первое строгое нарушение - 5136 ± 3 при "
-                      "подтверждённом _variant.json; иначе варианты горячего старта (R2-R5, R8-R10) не ранжируются, "
+                      "подтверждённом _variant.json; иначе варианты горячего старта (R3-R5, R8-R11) не ранжируются, "
                       "холодный (R1) и Pope (R7) читаются")
 
 # Варианты: id, хвост --tag, машина, изменение против P1 c5d5 (одно), ключи цепочки сверх общих, np, итераций с химией,
 # запись, хранить, итераций без химии (холодный старт), вид старта, что проверяет, заявленное (requested) сверх базы.
 BASE_EXPECT = dict(turb="kEpsilon", C1=1.52, mesh="m3g", chem="tdac", edc="v2005", init="fdab", max_dt=3e-4,
-                   isat_tau_width_s=None, hot_chemistry="on", diag=True, coflow="tnf", pilot="tud")
+                   isat_tau_width_s=None, hot_chemistry="on", diag=True, coflow="tnf", pilot="tud", rdt_damping=None,
+                   n_outer=None)
 CASES = (
     dict(id="R0", tag="r0", machine="A", change="нет (повтор P1 и Q0); запись каждые 10, хранятся 6 - поля 5080-5130 "
          "до срыва остаются в processor*", args="", np=12, hot=160, write=10, keep=6, cold=None, start="mapped",
@@ -150,18 +184,14 @@ CASES = (
              "(продолжение последней записи R1, --init case:); 5300 без химии - 2,5 прохода по 320 ячейкам оси при 0,15 "
              "ячейки за итерацию (как 1500 на m1 учебника - оценка)",
          exp=dict(init="cold", cold_iters=5300)),
-    dict(id="R2", tag="r2", machine="A", change="Q1 + Q2 + Q3 вместе: --max-dt 1e-4 --mesh m2p --isat-tau-width 6e-6 "
-         "(правило 4 пробы 2; три изменения - итог не делится между ними)", args="--max-dt 1e-4 --isat-tau-width 6e-6",
-         mesh="m2p", np=20, hot=450, write=50, keep=3, cold=None, start="mapped",
-         why="записано правилом 4 пробы 2 до прогона; дожил - проба 4 делит m2p и --max-dt 1e-4 без окна ISAT (правило 5): "
-             "волна A с окном ISAT не по карману (оценка)",
-         exp=dict(mesh="m2p", max_dt=1e-4, isat_tau_width_s=6e-6)),
     dict(id="R3", tag="r3", machine="A", change="--mesh m3t (m3g без хвоста z > 0,4987 м: рядов 294, всё внутри fdab; "
          "выход на 498,694 мм вместо 650)", args="", mesh="m3t", np=12, hot=900, write=50, keep=3, cold=None,
          start="mapped",
          why="H2: шов дальнего поля - ряды 294-319 m3g после mapFields остаются со значениями 0.orig; m3t меняет и место "
-             "выхода (inletOutlet на 498,694 мм, в горячем факеле), и снимает крупные ячейки дальнего поля - итог: «шов "
-             "или выход/дальнее поле»", exp=dict(mesh="m3t")),
+             "выхода (inletOutlet на 498,694 мм, в горячем факеле, в 7-9 рядах ниже колебания min(p) оси пробы 2 при z "
+             "0,466-0,476 м), и снимает крупные ячейки дальнего поля - оба исхода читаются двояко: «шов или положение "
+             "выхода (не разделены)»; наблюдаемое (записано до прогона) - мода min(p): исчезла или сместилась вверх по "
+             "потоку против R0 - приписывается выходу", exp=dict(mesh="m3t")),
     dict(id="R4", tag="r4", machine="A", change="--pilot bulk (пилот 11,4 м/с, I 6,28 % - как v2; A11)",
          args="", pilot="bulk", np=12, hot=600, write=50, keep=3, cold=None, start="mapped",
          why="H1 (часть): профиль пилота TUD против отображённого канала пилота fdab (k в 4-20 раз меньше); np 12, как у "
@@ -169,7 +199,7 @@ CASES = (
     dict(id="R5", tag="r5", machine="B", change="--coflow v2 (I 4,71 %, L 19,7 мм; отказ от T2; A10)",
          args="", coflow="v2", np=12, hot=600, write=50, keep=3, cold=None, start="mapped",
          why="H6: турбулентность спутного потока T2 (νt спутного в ~19 раз меньше - оценка); np 12, как у P1; на машине B "
-             "(на A рядом с R0, R2-R4 ещё 12 ядер нет); Q0 повторил P1 c5d5 другой машины до итерации - машины сравнимы",
+             "(A занята R0, R3, R4, R11, R7); Q0 повторил P1 c5d5 другой машины до итерации - машины сравнимы",
          exp=dict(coflow="v2")),
     dict(id="R7", tag="r7", machine="A", change="--turb kEpsilonPope: решатель не от root (setpriv), защита оси в теле "
          "C++ (r < 3 r оси пропуск, |chi| ≤ 1, chi < 0 - неявный сток)", args="", turb="kEpsilonPope", np=2, hot=30,
@@ -188,6 +218,16 @@ CASES = (
          np=2, hot=1200, write=50, keep=3, cold=None, start="frozen",
          why="H1 без химии: против R8 - вклад несогласия входа пилота; условный, как R9",
          exp=dict(hot_chemistry="off", pilot="bulk")),
+    dict(id="R11", tag="r11", machine="A", change="H5 (мода оси): PIMPLE.rDeltaTDampingCoeff 0,5 и nOuterCorrectors 2 "
+         "(--rdt-damping 0.5 --n-outer 2; шаблон - 1 и 1); остальное - как Q0", args="--rdt-damping 0.5 --n-outer 2",
+         np=12, hot=600, write=50, keep=3, cold=None, start="mapped", expect="COLLAPSE",
+         why="H5: мода периода 2 в осевом ряду (проба 2 - у Q0, Q1, Q3 и у Q4 без химии) - связь LTS и давления в "
+             "схлопнутых призмах оси (объём 1,27e-12 м3, отношение 7,2e5); демпфирование роста локального шага (рост не "
+             "больше ×2 за итерацию) и второй внешний корректор (p-U-h-Y связаны в шаге) - против неё; np 12 и горячий "
+             "старт, как Q0 - одно изменение (два ключа одного механизма). Ожидание (записано до прогона, оценка): "
+             "COLLAPSE с модой - H5 низкой уверенности (Q1 с maxDeltaT 1e-4 сорвался с той же модой - шаг не главный "
+             "рычаг; демпфирование ограничивает только рост шага)",
+         exp=dict(rdt_damping=0.5, n_outer=2)),
 )
 CASE = {c["id"]: c for c in CASES}
 EXPECT = {c["id"]: dict(BASE_EXPECT, **c["exp"]) for c in CASES}
@@ -213,25 +253,48 @@ def read_log(case: Path, base: str):
     return [], None
 
 
-def collapse_marks(P: dict, t0: int, start: str = "mapped") -> tuple[list[dict], list[dict]]:
-    """признаки срыва K1, K3-K6 -> (marks, ignition_marks). K1 - на любой итерации; K3-K6 - после t0 + EXCL['collapse'];
-    холодный старт: K3-K5 - после t0 + EXCL['cold'] (воспламенение), до того - в ignition_marks (не срыв); K6 - как
-    у всех"""
+RE_BOUND_MIN = re.compile(r"^(?:\[\d+\]\s*)?bounding (k|epsilon), min: (" + D._NUM + ")")
+
+
+def bounding_detail(lines) -> dict:
+    """строки «bounding k|epsilon, min: X ...» по итерациям -> {итерация: [(поле, min)]} (флаги K3 холодного старта:
+    итерация, поле, min)"""
+    out, cur = {}, None
+    for ln in lines:
+        m = D.RE_TIME.match(ln)
+        if m:
+            cur = int(float(m.group(1)))
+            continue
+        m = RE_BOUND_MIN.match(ln)
+        if m and cur is not None:
+            out.setdefault(cur, []).append((m.group(1), float(m.group(2))))
+    return out
+
+
+def collapse_marks(P: dict, t0: int, start: str = "mapped", bdet: dict | None = None):
+    """признаки срыва K1, K3-K7 -> (marks, ignition_marks, flags). K1 - на любой итерации; K3-K7 - после
+    t0 + EXCL['collapse']; холодный старт: K3-K5 - после t0 + EXCL['cold'] (воспламенение), до того - в ignition_marks
+    (не срыв); после воспламенения K3 и K4 - флаги (COLD_FLAGS: итерация, поле, min), не срыв - срыв холодного старта
+    только COLD_COLLAPSE (K1, K5, K6, K7); K6, K7 - как у всех"""
     k = {x["id"]: x for x in COLLAPSE}
-    out, ign = [], []
+    out, ign, flags = [], [], []
+    bdet = bdet or {}
     fat = P.get("fatal")
     if fat:
         out.append(dict(mark="K1", iter=fat["iter"], detail=f"{fat['kind']}"
                         f"{'' if fat['rank'] is None else ' на ранге %d' % fat['rank']}"))
     lo = t0 + EXCL["collapse"]
-    lo_ign = t0 + EXCL["cold"] if start == "cold" else lo
+    cold = start == "cold"
+    lo_ign = t0 + EXCL["cold"] if cold else lo
     for n in sorted(P["iters"]):
         if n <= lo:
             continue
         r = P["iters"][n]
         cand = []
         if r["bounding"]:
-            cand.append(dict(mark="K3", iter=n, detail="bounding " + ", ".join(r["bounding"])))
+            det = bdet.get(n) or []
+            cand.append(dict(mark="K3", iter=n, detail="bounding " + ", ".join(r["bounding"]),
+                             **({"fields": [dict(field=f, min=v) for f, v in det]} if cold and det else {})))
         p0 = r["p0"]
         if p0 is not None and (p0 != p0 or p0 > k["K4"]["max"]):
             cand.append(dict(mark="K4", iter=n, detail=f"p первого корректора {p0:g}"))
@@ -241,13 +304,79 @@ def collapse_marks(P: dict, t0: int, start: str = "mapped") -> tuple[list[dict],
         t = r["Tmax"]
         if t is not None and (t != t or t >= k["K6"]["max"]):
             cand.append(dict(mark="K6", iter=n, detail=f"Tmax {t:g} K"))
+        u = ((r.get("diag") or {}).get("max(mag(U))") or {}).get("value")
+        if u is not None and (u != u or u >= k["K7"]["max"]):
+            cand.append(dict(mark="K7", iter=n, detail=f"max|U| {u:g} м/с"))
         for m in cand:
-            (ign if m["mark"] in IGNITION_DEFER and n <= lo_ign else out).append(m)
+            if m["mark"] in IGNITION_DEFER and n <= lo_ign:
+                ign.append(m)
+            elif cold and m["mark"] in COLD_FLAGS:
+                flags.append(m)
+            else:
+                out.append(m)
     order = {x["id"]: i for i, x in enumerate(COLLAPSE)}
 
     def key(v):
         return v["iter"] if v["iter"] is not None else -1, order[v["mark"]]
-    return sorted(out, key=key), sorted(ign, key=key)
+    return sorted(out, key=key), sorted(ign, key=key), sorted(flags, key=key)
+
+
+def _loc(d: dict | None) -> tuple | None:
+    """место fieldMinMax -> ключ ячейки (x, z), округлено до AXIS_MODE['round_m'] (y клина - около 1e-22, не в ключе)"""
+    if not d or not d.get("location") or len(d["location"]) < 3:
+        return None
+    q = AXIS_MODE["round_m"]
+    x, _, z = d["location"][:3]
+    return round(round(x / q) * q, 12) + 0.0, round(round(z / q) * q, 12) + 0.0
+
+
+def alternation(iters: dict, key: str, t_from: int | None = None) -> dict:
+    """мода периода 2: самая длинная серия подряд идущих итераций, где место key (max(T) | min(p)) чередуется между двумя
+    ячейками (A, B, A, B: не как предыдущая и как позапрошлая) -> dict(present - серия ≥ AXIS_MODE['min_iters'] итераций
+    (None - строк fieldMinMax нет), longest, from, to, cells [(x, z) A, (x, z) B], axis_row - обе при r < axis_r_max_m,
+    z_mean, runs - серий ≥ порога, iters_in_runs); пропуск итерации рвёт серию"""
+    seq = [(n, _loc((iters[n].get("diag") or {}).get(key))) for n in sorted(iters)
+           if t_from is None or n > t_from]
+    seq = [(n, c) for n, c in seq if c is not None]
+    if not seq:
+        return dict(key=key, present=None, longest=0, diag_iters=0)
+    runs, i = [], 0
+    while i < len(seq) - 1:
+        n0, a = seq[i]
+        n1, b = seq[i + 1]
+        if n1 != n0 + 1 or a == b:
+            i += 1
+            continue
+        j = i + 1
+        while j + 1 < len(seq) and seq[j + 1][0] == seq[j][0] + 1 and seq[j + 1][1] == seq[j - 1][1] \
+                and seq[j + 1][1] != seq[j][1]:
+            j += 1
+        runs.append((j - i + 1, seq[i][0], seq[j][0], a, b))
+        i = j
+    mi = AXIS_MODE["min_iters"]
+    long = [r for r in runs if r[0] >= mi]
+    if not runs:
+        return dict(key=key, present=False, longest=0, diag_iters=len(seq), runs=0, iters_in_runs=0)
+    best = max(runs, key=lambda r: (r[0], -r[1]))
+    ln, f, t, a, b = best
+    return dict(key=key, present=ln >= mi, longest=ln, **{"from": f, "to": t}, cells=[list(a), list(b)],
+                axis_row=all(c[0] < AXIS_MODE["axis_r_max_m"] for c in (a, b)), z_mean=round((a[1] + b[1]) / 2, 9),
+                runs=len(long), iters_in_runs=sum(r[0] for r in long), diag_iters=len(seq))
+
+
+def axis_mode(P: dict, t0: int | None, cold: dict | None = None) -> dict:
+    """флаг моды оси варианта (механизм, не вердикт): max(T) и min(p) в фазе с химией (после t0) и в фазе без химии
+    (холодный старт); flag - есть серия ≥ AXIS_MODE['min_iters'] хоть где-то, axis_row - она в осевом ряду"""
+    out = {k: alternation(P["iters"], k, t0) for k in AXIS_MODE["keys"]}
+    cm = (cold or {}).get("axis_mode") or {}
+    parts = list(out.values()) + [v for v in cm.values() if isinstance(v, dict)]
+    known = [x for x in parts if x.get("present") is not None]
+    flag = any(x["present"] for x in known) if known else None
+    return dict(flag=flag, axis_row=any(x.get("present") and x.get("axis_row") for x in known) if known else None,
+                hot=out, cold=cm or None,
+                summary=("нет строк fieldMinMax (--diag) - не определено" if flag is None else
+                         "; ".join(f"{x['key']} {x['cells'][0][1]:.4f}<->{x['cells'][1][1]:.4f} м, {x['longest']} итераций "
+                                   f"с {x['from']}" for x in known if x["present"]) or "нет"))
 
 
 def termination(lines: list[str], st: dict | None, var: dict | None, P: dict, cold: dict | None = None) -> dict:
@@ -320,7 +449,8 @@ def cold_summary(case: Path) -> dict | None:
                 s_per_iter_last=spi, s_per_iter_clock_last=spc,
                 end=any(RE_END.match(ln) for ln in lines[-50:]),
                 signal=int(next(g for g in sig.groups() if g)) if sig else None,
-                mpi_abort=any(RE_MPI_ABORT.search(ln) for ln in tail))
+                mpi_abort=any(RE_MPI_ABORT.search(ln) for ln in tail),
+                axis_mode={k: alternation(its, k) for k in AXIS_MODE["keys"]})
 
 
 def _foam_binary(path: Path, kind: str, start: int | None = None) -> tuple[list, int]:
@@ -606,7 +736,7 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
         strict = "PASS"
     else:
         strict = "INCONCLUSIVE"
-    marks, ign = collapse_marks(P, t0, c["start"])
+    marks, ign, flags = collapse_marks(P, t0, c["start"], bounding_detail(lines) if c["start"] == "cold" else None)
     if cold and cold.get("fatal"):
         marks.insert(0, dict(mark="K1", iter=cold["fatal"]["iter"], detail="фаза без химии: " + cold["fatal"]["kind"]))
     code = (st or {}).get("exit_code")
@@ -646,7 +776,8 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
         icheck = dict(verdict=("COLLAPSE" if verdict == "COLLAPSE" else verdict if verdict in ("SETUP", "NO_HOT", "TERMINATED")
                             else "PASS" if n_hot >= IGNITION_CHECK["min_iters"] else "SHORT"),
                    n_hot=n_hot, min_iters=IGNITION_CHECK["min_iters"],
-                   first_numeric=numeric[0] if numeric else None, expected_verdict=c.get("expect"))
+                   first_numeric=numeric[0] if numeric else None, expected_verdict=c.get("expect"),
+                   flags=dict(Counter(m["mark"] for m in flags)))
     pope = [RE_POPE3.match(ln) for ln in lines]
     pope = [m for m in pope if m]
     if verdict == "TERMINATED":
@@ -658,10 +789,15 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
                    f"{FLAME['iters_est']['high']}; " + "; ".join(flame["not_established"]) + ")")
     else:
         summary = verdict + f" (n_hot {n_hot}, после участка {surv_n})"
+    if flags and verdict != "COLLAPSE":
+        summary += " с флагами " + ", ".join(f"{k}×{n}" for k, n in sorted(Counter(m["mark"] for m in flags).items()))
+    am = axis_mode(P, t0, cold)
     out = dict(case=case, log=logname, verdict=verdict, summary=summary,
                first_collapse=fm, collapse_marks=dict(Counter(m["mark"] for m in marks)),
                ignition_marks=dict(Counter(m["mark"] for m in ign)),
                first_ignition_mark=ign[0] if ign else None,
+               cold_flags=dict(Counter(m["mark"] for m in flags)), first_cold_flag=flags[0] if flags else None,
+               cold_flag_list=flags[:50], axis_mode=am,
                strict=dict(verdict=strict, first_violation=first, n_violations=len(vio),
                            per_gate=dict(Counter(v["gate"] for v in vio)),
                            violations_at_first_iter=[v["gate"] for v in vio if first and v["iter"] == first["iter"]]),
@@ -729,17 +865,38 @@ def r0_control(r0: dict | None) -> dict:
 
 
 PROBE4 = ["m3g с осью конечного радиуса r0 0,02 мм (внутренний патч symmetryPlane, без вырожденных призм; H4)",
-          "демпфирование LTS: PIMPLE.rDeltaTDampingCoeff 0,5 и nOuterCorrectors 2 (новые ключи с чтением обратно; H5)",
           "возврат T4 (радиация) и проба outlet lInf 0,1 м (H6)",
           "--inlet pipe: трубки топлива и пилота 100 мм учебника перед z = 0 на сетке v3 (T1)"]
-PROBE4_COLD_LONGER = ("полный холодный старт: продолжение последней записи R1 (--init case:<кейс R1>, m3g, chemistry "
-                      "on) до наблюдаемого установления пламени (flameProbes, FLAME) и ещё 300 итераций - длина по приходу "
+PROBE4_H5_REPEAT = ("повтор R11 (H5: --rdt-damping 0.5 --n-outer 2, np 12, горячий старт) с окном ≥ 310 итераций с химией: "
+                    "в пробе 3 итога нет (SHORT, TERMINATED, SETUP или кейса нет)")
+PROBE4_H5_SPLIT = ["m3g + --rdt-damping 0.5 без второго корректора (nOuterCorrectors 1: цена как P1) - снимает ли одно "
+                   "демпфирование моду оси и срыв", "m3g + --n-outer 2 без демпфирования - держит ли один второй "
+                   "корректор (R11 по замеру не по карману: два корректора - химия дважды за итерацию)"]
+PROBE4_SEAM_OUTLET = ("Q0 + заполнение рядов 294-319 m3g продолжением ряда 293 после mapFields (новый код; выход остаётся "
+                      "на 650 мм) - делит шов и положение выхода; второй способ - m3g с гладким уклоном без шва, выход 650 мм")
+# полный холодный старт - проба 4; чего не хватает в коде (круг 4, записано до прогона пробы 3)
+PROBE4_COLD_MISSING = [
+    "calib_sandiaD.sh: functions.flameProbes ставится только при --init cold - продолжению --init case:<кейс R1> нужен "
+    "ключ (например --flame-probes) или наследование от кейса холодного старта, иначе выборки пламени нет",
+    "sandiaD_probe3_digest.py: логика пламени (established_iter, held_to_end, SURVIVED/IGNITION_ONLY по flameProbes, "
+    "флаги K3/K4 холодного старта) - только при start == 'cold'; продолжению нужен свой вид старта с родословной "
+    "холодного старта (иначе общее правило SURVIVED/SHORT)",
+    "сдвиг итераций: chemistry_from продолжения - запись R1, а не 5300; начало химии, 300 итераций воспламенения и "
+    "станции flameProbes должны переноситься из R1 (_variant.json продолжения - поле родословной)"]
+PROBE4_COLD_LONGER = ("полный холодный старт: продолжение последней записи R1 (--init case:<кейс R1>, m3g, chemistry on) до "
+                      "наблюдаемого установления пламени (flameProbes, FLAME) и ещё 300 итераций - длина по приходу "
                       "пламени на станции R1 (station_arrival) и ставке R1 (rate_profile), не по оценке FLAME; R1 "
-                      "IGNITION_ONLY без срыва (ignition_check PASS) - первым в пробе 4")
-PROBE4_R2_SPLIT = ["m2p + --max-dt 1e-4 без окна ISAT (np 12; по карману - ставка Q2 9,28 с/итерацию × Q1/Q0 1,127 - "
-                   "оценка)", "m2p + --isat-tau-width 6e-6 и m3g + --max-dt 1e-4 + --isat-tau-width 6e-6 - какая пара "
-                   "держит (окно ISAT не по карману для волны A: R2 - около 42 с/итерацию в пересчёте на np 12, оценка)"]
+                      "IGNITION_ONLY без срыва (ignition_check PASS) - первым в пробе 4. Точка продолжения - последняя "
+                      "восстановленная запись времени в корне кейса SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_r1 (после "
+                      "reconstructPar processor*/<время> удаляются; кейс - в S3 прогона; --init case: копирует корневые "
+                      "записи); R1 кончился до reconstructPar (FATAL, сторож) - запись только в processor*/<время>: "
+                      "сначала reconstructPar -latestTime. До запуска не хватает кода: " + "; ".join(PROBE4_COLD_MISSING))
 CONFIRM_NP = 12          # np P1/R0: дожившие на другом np (R1 - 44) подтверждаются на 12 до пересборки волны A
+
+
+def _am(res: dict, vid: str):
+    """флаг моды оси варианта: True | False | None (нет варианта или строк fieldMinMax)"""
+    return ((res.get(vid) or {}).get("axis_mode") or {}).get("flag")
 
 
 def wave_a_rule3(res: dict) -> dict:
@@ -750,9 +907,12 @@ def wave_a_rule3(res: dict) -> dict:
     2 - R4 (--pilot bulk) - np 12, как P1: волна A + --pilot bulk (вопрос владельцу 5); дожил на другом np (переназначение
         ядер) - сначала повтор на np 12;
     3 - R5 (--coflow v2) - так же;
-    4 - R3 (m3t) - шов или место выхода/дальнее поле: волна A не строится, проба 4 - Q0 + заполнение шва на m3g (решает);
-    5 - R2 (Q1 + Q2 + Q3) - волна A не строится (окно ISAT не по карману), проба 4 делит m2p и --max-dt 1e-4 без окна ISAT;
-    6 - ничего: проба 4 (PROBE4; R1 IGNITION_ONLY - и R1 длиннее).
+    4 - R3 (m3t) - шов или положение выхода (не разделены): волна A не строится, проба 4 делит их (PROBE4_SEAM_OUTLET);
+    5 - R11 (H5: --rdt-damping 0.5 --n-outer 2, np 12) - по карману по замеру R11 (с/итерацию × np/12 ≤ 20): волна A +
+        эти ключи; не по карману (по оценке ×2 - не по карману) - волна A не строится, проба 4 делит демпфирование и
+        второй корректор (PROBE4_H5_SPLIT);
+    6 - ничего: проба 4 (PROBE4; R11 без итога - повтор R11; R1 IGNITION_ONLY - первым продолжение R1).
+    R2 (Q1 + Q2 + Q3) снят в круге 4 (правило 4 пробы 2 заменено диагнозом моды оси; в окно не помещается).
     Контроль R0 недействителен - правила 2-5 (горячий старт) не применяются; правила 1 и 6 - да."""
     ctl = r0_control(res.get("R0"))
     r1 = res.get("R1") or {}
@@ -760,6 +920,8 @@ def wave_a_rule3(res: dict) -> dict:
                 r0_first_violation_iter=ctl["first_violation_iter"],
                 survived=sorted(k for k in res if _surv(res, k)),
                 r1_verdict=r1.get("verdict"), r1_flame_established=(r1.get("flame") or {}).get("established"),
+                r11_verdict=(res.get("R11") or {}).get("verdict"), r11_axis_mode=_am(res, "R11"),
+                axis_mode_flagged=sorted((k for k in res if _am(res, k)), key=lambda k: int(k[1:])),
                 pope=(res.get("R7") or {}).get("pope", {}).get("wave_a"))
     if _surv(res, "R1"):
         c = CASE["R1"]
@@ -790,23 +952,38 @@ def wave_a_rule3(res: dict) -> dict:
                                    + (f" после подтверждения на np {CONFIRM_NP}" if conf else ""))
         if _surv(res, "R3"):
             return dict(base, rule=4, build_wave_a=False, variant="R3", fix_args=None,
-                        reason="R3 (m3t) дожил: причинен шов дальнего поля или место выхода/крупные ячейки дальнего поля "
-                               "(m3t меняет все три); m3t теряет станции z/D 75 - волна A не строится",
-                        next_probe=["Q0 + заполнение рядов 294-319 m3g продолжением ряда 293 после mapFields (новый код) - "
-                                    "решает: шов или выход/дальнее поле"])
-        if _surv(res, "R2"):
-            return dict(base, rule=5, build_wave_a=False, variant="R2", fix_args=None, next_probe=list(PROBE4_R2_SPLIT),
-                        affordable=(res["R2"] or {}).get("affordable"),
-                        reason="R2 (m2p + --max-dt 1e-4 + окно ISAT) дожил: волна A не строится - с окном ISAT не по "
-                               "карману (оценка), три изменения не делятся; проба 4 делит их без окна ISAT")
+                        reason="R3 (m3t) дожил: причинен шов дальнего поля или положение выхода (не разделены: m3t "
+                               "убирает ряды со значениями 0.orig и переносит выход inletOutlet ближе к колебанию min(p) "
+                               "оси); m3t теряет станции z/D 75 - волна A не строится",
+                        next_probe=[PROBE4_SEAM_OUTLET])
+        if _surv(res, "R11"):
+            r = res["R11"]
+            aff = r.get("affordable")
+            args = CASE["R11"]["args"]
+            if aff is True:
+                return dict(base, rule=5, build_wave_a=True, variant="R11", fix_args=args, confirm=None,
+                            readme_deviation="PIMPLE: rDeltaTDampingCoeff 0,5 и nOuterCorrectors 2 (H5) вместо 1 и 1 "
+                                             "учебника",
+                            reason=f"R11 (H5) дожил на np 12 и по замеру по карману ({r.get('s_per_iter_np12_equiv')} "
+                                   f"с/итерацию на np 12): волна A + {args}")
+            return dict(base, rule=5, build_wave_a=False, variant="R11", fix_args=None, affordable=aff,
+                        next_probe=list(PROBE4_H5_SPLIT),
+                        reason="R11 (H5) дожил, но по замеру не по карману или ставки нет "
+                               f"({r.get('s_per_iter_np12_equiv')} с/итерацию на np 12 против "
+                               f"{D.AFFORD['max_s_per_iter_np12']:g}): волна A не строится, проба 4 делит демпфирование "
+                               "и второй корректор")
     nxt = list(PROBE4)
+    v11 = (res.get("R11") or {}).get("verdict")
+    if v11 not in ("SURVIVED", "COLLAPSE"):
+        nxt.insert(1, PROBE4_H5_REPEAT)
     if r1.get("verdict") == "IGNITION_ONLY":
         nxt.insert(0, PROBE4_COLD_LONGER)
     return dict(base, rule=6, build_wave_a=False, fix_args=None, next_probe=nxt,
                 reason="ни один вариант не дожил" + ("" if ctl["valid"] else
                                                      " (контроль R0 недействителен - горячий старт не ранжируется)")
                 + (" (R1 - IGNITION_ONLY: холодный старт не дошёл до зоны срывов, вывода о нём нет)"
-                   if r1.get("verdict") == "IGNITION_ONLY" else ""))
+                   if r1.get("verdict") == "IGNITION_ONLY" else "")
+                + (" (R11 сорвался: H5 при 0,5 и 2 срыв не сняла - первым в пробе 4 H4)" if v11 == "COLLAPSE" else ""))
 
 
 def _holds_past(res: dict, vid: str, ref: str) -> bool:
@@ -816,10 +993,48 @@ def _holds_past(res: dict, vid: str, ref: str) -> bool:
     return r.get("verdict") in ("SURVIVED", "SHORT") and at is not None and (r.get("last_iter") or 0) > at
 
 
+def _collapse_reading(res: dict, vid: str, hyp: str, what: str) -> str:
+    """COLLAPSE R3/R4/R5 при моде оси (или без строк fieldMinMax) не опровергает свою гипотезу (записано до прогона)"""
+    a = _am(res, vid)
+    if a is False:
+        return (f"{vid} сорвался без моды оси: {what} срыв не снимает - {hyp} ослаблена (один прогон, не опровержение)")
+    return (f"{vid} сорвался " + ("при моде оси (axis_mode)" if a else "без строк fieldMinMax - мода оси не определена")
+            + f": {hyp} не опровергнута - мода оси не устранена, {what} проверяется только без неё")
+
+
+def _r3_outlet(res: dict) -> str | None:
+    """наблюдаемое R3 (записано до прогона): мода min(p) против R0 (нет её у R0 - против пробы 2): исчезла или сместилась
+    вверх по потоку больше чем на AXIS_MODE['upstream_dz_m'] - приписывается выходу"""
+    r3 = ((res.get("R3") or {}).get("axis_mode") or {}).get("hot") or {}
+    p3 = r3.get("min(p)") or {}
+    if not res.get("R3") or p3.get("present") is None:
+        return None
+    r0 = (((res.get("R0") or {}).get("axis_mode") or {}).get("hot") or {}).get("min(p)") or {}
+    if r0.get("present"):
+        ref, src = r0["z_mean"], "R0"
+    else:
+        ref, src = sum(AXIS_MODE["p2_ref"]["min_p_z"]) / 2, "проба 2 (Q0)"
+    if not p3["present"]:
+        return (f"мода min(p) у R3 нет (у {src} - z {ref:.4f} м): приписывается выходу (положение inletOutlet), а не шву")
+    dz = p3["z_mean"] - ref
+    if dz < -AXIS_MODE["upstream_dz_m"]:
+        return (f"мода min(p) у R3 сместилась вверх по потоку (z {p3['z_mean']:.4f} против {ref:.4f} м у {src}): "
+                "приписывается выходу, а не шву")
+    return (f"мода min(p) у R3 на месте (z {p3['z_mean']:.4f} против {ref:.4f} м у {src}): выход её не сдвинул")
+
+
 def mechanism(res: dict) -> dict:
-    """толкование (только чтение; правило - wave_a_rule3); расхождение - только по числовым признакам (COLLAPSE)"""
+    """толкование (только чтение; правило - wave_a_rule3); расхождение - только по числовым признакам (COLLAPSE); мода оси
+    (axis_mode) - флаг: COLLAPSE R3/R4/R5 при ней не опровергает H2/H1/H6 (записано до прогона)"""
     v = {k: (res.get(k) or {}).get("verdict") for k in CASE}
     m = {}
+    fl = sorted((k for k in res if _am(res, k)), key=lambda k: int(k[1:]))
+    no = sorted((k for k in res if _am(res, k) is False), key=lambda k: int(k[1:]))
+    nd = sorted((k for k in res if _am(res, k) is None), key=lambda k: int(k[1:]))
+    if res:
+        m["axis_mode"] = ("мода периода 2 оси (флаг, не вердикт): " + (", ".join(
+            f"{k} ({res[k]['axis_mode']['summary']})" for k in fl) or "ни у кого") + (f"; нет - {', '.join(no)}" if no else "")
+            + (f"; не определено (нет fieldMinMax) - {', '.join(nd)}" if nd else ""))
     if v["R1"] == "SURVIVED" and v["R0"] == "COLLAPSE":
         m["H1/H2"] = ("без отображения fdab шаблон v3 на m3g держится с пламенем в зоне срывов горячего старта: спусковой "
                       "механизм - горячий старт (вход или шов)")
@@ -836,14 +1051,52 @@ def mechanism(res: dict) -> dict:
                      "спусковом механизме вывода нет" + ("; воспламенение без срыва (ignition_check PASS): ближнее поле "
                                                          "m3g без отображения fdab держится - полный холодный старт в "
                                                          "пробе 4" if ic == "PASS" else ""))
+    if v["R1"] in ("SURVIVED", "IGNITION_ONLY") and (res["R1"].get("cold_flags") or {}):
+        m["cold_flags"] = ("флаги холодного старта (K3/K4 после воспламенения, не срыв): "
+                           + ", ".join(f"{k}×{n}" for k, n in sorted(res["R1"]["cold_flags"].items()))
+                           + " - не числовой отказ шаблона v3")
+    both = ("чтение 1 - шов (ряды 294-319 со значениями 0.orig убраны); чтение 2 - положение выхода (inletOutlet на "
+            "498,694 мм, в 7-9 рядах ниже колебания min(p) оси при z 0,466-0,476 м)")
     if v["R3"] == "SURVIVED":
-        m["H2"] = "без хвоста m3g горячий старт держится: шов или место выхода/дальнее поле причинны (решает проба 4)"
+        m["H2"] = ("без хвоста m3g горячий старт держится: шов или положение выхода (не разделены) причинны - " + both
+                   + " (решает проба 4)")
     elif v["R3"] == "COLLAPSE":
-        m["H2"] = "без шва и хвоста срыв остаётся: шов не единственная причина"
+        m["H2"] = _collapse_reading(res, "R3", "H2", "ни шов, ни положение выхода (не разделены)") + " - " + both
+    out3 = _r3_outlet(res)
+    if out3:
+        m["R3_outlet"] = out3
     if v["R4"] == "SURVIVED":
         m["H1_pilot"] = "однородный пилот снимает срыв: несогласие входа пилота причинно"
+    elif v["R4"] == "COLLAPSE":
+        m["H1_pilot"] = _collapse_reading(res, "R4", "H1 (пилот)", "однородный пилот")
     if v["R5"] == "SURVIVED":
         m["H6"] = "спутный поток v2 снимает срыв: T2 причинно"
+    elif v["R5"] == "COLLAPSE":
+        m["H6"] = _collapse_reading(res, "R5", "H6", "спутный поток v2")
+    a11 = _am(res, "R11")
+    if v["R11"] == "SURVIVED":
+        m["H5"] = "R11 дожил" + (
+            " без моды оси: демпфирование LTS и второй внешний корректор снимают моду периода 2 и срыв - H5 подтверждена "
+            "(спусковой механизм - связь LTS и давления в схлопнутых призмах оси); H4 для доживания не нужна, но не "
+            "опровергнута (ось схлопнута и здесь)" if a11 is False else
+            " с модой оси: демпфирование держит счёт, но моду не снимает - мода сама не срывает (или демпфирование гасит "
+            "её рост); H5 - частично, H4 (призмы оси) - в пробе 4" if a11 else
+            ": моду не определить (нет fieldMinMax) - H5 частично")
+        if a11 is False:
+            m["R3_R4_R5"] = ("мода оси - спусковой механизм (R11): COLLAPSE R3/R4/R5 с модой объясняется ею - H2/H1/H6 "
+                             "не проверены; повтор с демпфированием - в пробе 4")
+    elif v["R11"] == "COLLAPSE":
+        m["H5"] = "R11 сорвался" + (
+            " с модой оси: rDeltaTDampingCoeff 0,5 и nOuterCorrectors 2 не сняли ни моду, ни срыв - H5 при этих "
+            "настройках опровергнута; первым в пробе 4 - H4 (ось конечного радиуса)" if a11 else
+            " без моды оси: мода снята, срыв остался - мода не единственный спусковой механизм, H5 как средство не "
+            "работает; H4 - в пробе 4" if a11 is False else
+            " (мода не определена - нет fieldMinMax): H5 при этих настройках срыв не сняла; H4 - в пробе 4")
+        if a11 is False:
+            m["R3_R4_R5"] = ("мода оси не обязательна для срыва (R11 сорвался без неё): COLLAPSE R3/R4/R5 с модой - "
+                             "слабое свидетельство против H2/H1/H6, не опровержение")
+    elif v["R11"] in ("SHORT", "TERMINATED"):
+        m["H5"] = f"R11 {v['R11']} - о H5 вывода нет (повтор в пробе 4)"
     r8_last = (res.get("R8") or {}).get("last_iter") or 0
     if v["R8"] == "SURVIVED" or (v["R8"] == "SHORT" and r8_last > Q4_LAST_ITER):
         m["H3"] = "без химии поток от отображённого старта не расходится (G6 пробы 2 у Q4 - строгая формальность)"
@@ -856,10 +1109,13 @@ def mechanism(res: dict) -> dict:
         m["H3"] = ("R8 окончен без числового признака срыва (" + str((res["R8"].get("termination") or {}).get("kind"))
                    + ") - окончание не классифицировано, о расхождении потока вывода нет")
     # R9 и R10 - условные (записано до прогона): читаются, только если R8 сорвался числовым признаком
-    if v["R8"] == "COLLAPSE" and _holds_past(res, "R9", "R8"):
-        m["H2_frozen"] = "без химии шов причинен (R9 без шва держится дольше срыва R8)"
-    if v["R8"] == "COLLAPSE" and _holds_past(res, "R10", "R8"):
-        m["H1_frozen"] = "без химии вход пилота причинен (R10 держится дольше срыва R8)"
+    if v["R8"] == "COLLAPSE":
+        if _holds_past(res, "R9", "R8"):
+            m["H2_frozen"] = "без химии шов причинен (R9 без шва держится дольше срыва R8)"
+        if _holds_past(res, "R10", "R8"):
+            m["H1_frozen"] = "без химии вход пилота причинен (R10 держится дольше срыва R8)"
+    elif res.get("R9") or res.get("R10"):
+        m["R9/R10"] = f"не читаются: R8 {v['R8']} (не COLLAPSE) - условные, записано до прогона"
     return m
 
 
@@ -878,6 +1134,8 @@ def digest(run_dir: Path) -> dict:
     return dict(schema=SCHEMA, run_dir=str(run_dir), collapse=COLLAPSE, strict_gates=D.GATES, exclude=EXCL,
                 ignition_defer=list(IGNITION_DEFER), flame=FLAME, probes=PROBES, ignition_check=IGNITION_CHECK,
                 survive_min=SURVIVE_MIN, verdicts=VERDICTS, affordable=D.AFFORD, pope_rule=POPE_RULE,
+                cold_collapse=list(COLD_COLLAPSE), cold_flags=list(COLD_FLAGS), axis_mode=AXIS_MODE,
+                axis_mode_by_variant={k: v["axis_mode"]["flag"] for k, v in res.items()},
                 r0_expect=R0_EXPECT, variants=res, missing=[k for k in CASE if k not in res],
                 pope=(res.get("R7") or {}).get("pope"), wave_a_rule3=wave_a_rule3(res), mechanism=mechanism(res),
                 code={f: dict(file=f"routes/gtu/combustor/{f}", sha256=hashlib.sha256((HERE / f).read_bytes()).hexdigest())
@@ -900,13 +1158,22 @@ def acceptance() -> list[str]:
                "правило волны A пробы 3 (первое совпадение) - wave_a_rule3 в probe3_results.json: 1 - R1 дожил с "
                f"наблюдаемо установившимся пламенем (ожидается IGNITION_ONLY): сначала последняя запись R1 на np {CONFIRM_NP}, "
                "затем волна A с холодного старта; 2 - R4 (--pilot bulk), 3 - R5 (--coflow v2) - на np 12, как P1: волна "
-               "A + изменение (дожившему на другом np - сначала подтверждение на 12); 4 - R3 (m3t): шов или выход/дальнее "
-               "поле, проба 4 (заполнение шва на m3g решает); 5 - R2: волна A не строится (окно ISAT не по карману - "
-               "оценка), проба 4 делит m2p и --max-dt 1e-4 без окна ISAT; 6 - ничего: проба 4 (R1 IGNITION_ONLY - первым "
-               "полный холодный старт продолжением R1); при недействительном R0 правила 2-5 не применяются",
-               "толкование (mechanism): расхождение - только по числовым признакам; H3 - только при R8 SURVIVED или SHORT "
-               f"дальше {Q4_LAST_ITER} (конец Q4); R9/R10 условные - читаются, только если R8 COLLAPSE, и «держатся», если "
-               "дошли дальше первого признака срыва R8; срыв R1 не отделяет ось клина (H4) от шаблона - H4 в пробе 4",
+               "A + изменение (дожившему на другом np - сначала подтверждение на 12); 4 - R3 (m3t): шов или положение "
+               "выхода (не разделены), проба 4 делит их; 5 - R11 (H5: --rdt-damping 0.5 --n-outer 2, np 12): по замеру "
+               f"по карману (≤ {D.AFFORD['max_s_per_iter_np12']:g} с/итерацию на np 12) - волна A + эти ключи, иначе "
+               "проба 4 делит демпфирование и второй корректор; 6 - ничего: проба 4 (R11 без итога - повтор R11; R1 "
+               "IGNITION_ONLY - первым полный холодный старт продолжением R1); при недействительном R0 правила 2-5 не "
+               "применяются; R2 (Q1 + Q2 + Q3) снят в круге 4 - диагноз моды оси заменил правило 4 пробы 2",
+               AXIS_MODE["text"],
+               "холодный старт (R1): срыв - только " + ", ".join(COLD_COLLAPSE) + " (FATAL, Flow min, Tmax ≥ 2999 K, "
+               "|U| ≥ 1000 м/с); " + ", ".join(COLD_FLAGS) + " после воспламенения - флаги (cold_flags), не срыв",
+               "толкование (mechanism): расхождение - только по числовым признакам; COLLAPSE R3/R4/R5 при моде оси (или "
+               "без строк fieldMinMax) не опровергает H2/H1/H6; R3 - два чтения (шов; положение выхода против колебания "
+               "min(p) оси), наблюдаемое - мода min(p) против R0; R11: SURVIVED без моды - H5 подтверждена, с модой - "
+               "частично (H4 в пробе 4), COLLAPSE с модой - H5 при 0,5 и 2 опровергнута (H4 первой), без моды - мода не "
+               f"единственный спусковой механизм; H3 - только при R8 SURVIVED или SHORT дальше {Q4_LAST_ITER} (конец Q4); "
+               "R9/R10 условные - читаются, только если R8 COLLAPSE, и «держатся», если дошли дальше первого признака "
+               "срыва R8; срыв R1 не отделяет ось клина (H4) от шаблона - H4 в пробе 4",
                "дожить 300-600 итераций не значит устойчиво на 8000",
                "разбор: python3 routes/gtu/combustor/sandiaD_probe3_digest.py --run-dir <каталог пробы>"])
 

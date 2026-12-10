@@ -14,6 +14,8 @@
 #   --init fdab|map:DIR:TIME|case:DIR|cold - начальные поля ступени tdac (как calib_sandiaD.sh); cold - холодный старт
 #   учебника: --cold N итераций без химии (по умолчанию - 1500 calib_sandiaD.sh), затем --hot-a с химией (проба 3, R1);
 #   --cold без --init cold - код 2
+#   --rdt-damping X, --n-outer N - PIMPLE.rDeltaTDampingCoeff и nOuterCorrectors, как calib_sandiaD.sh (обеим ступеням;
+#   проба 3, R11 - H5); формат проверяется здесь (код 2)
 #   --isat-tau-width W, --frozen, --diag - как calib_sandiaD.sh (обеим ступеням; вместе --isat-tau-width и --frozen -
 #   код 2); имя кейса - по --tag (проба 2: q0..q5), хвостов _tw/_frz в нём нет
 #   --dry-run: только напечатать вызовы calib_sandiaD.sh
@@ -24,6 +26,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 TURB=kEpsilon; C1=""; MESH=m3g; EDC=v2005; COFLOW=tnf; PILOT=tud; MAXDT=3e-4; TAG=""
 NP=1; STAGES=tdac; INIT=fdab; HA=8000; HB=1500; WA=500; WB=100; KEEP=5
 DEADLINE=0; SHARE_A=50; OUT="${GTU_OUT:-/tmp/sandia}"; DRY=0; EXTRA=(); TAUW=""; FROZEN=0; DIAG=0; COLD=""
+RDTD=""; NOUT=""
 die() { echo "[calib_v3_chain] $1" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -34,6 +37,8 @@ while [ $# -gt 0 ]; do
     --coflow) COFLOW="$2"; shift 2;;
     --pilot) PILOT="$2"; shift 2;;
     --max-dt) MAXDT="$2"; shift 2;;
+    --rdt-damping) RDTD="$2"; shift 2;;
+    --n-outer) NOUT="$2"; shift 2;;
     --tag) TAG="$2"; shift 2;;
     --np) NP="$2"; shift 2;;
     --stages) STAGES="$2"; shift 2;;
@@ -79,6 +84,11 @@ if [ -n "$TAUW" ]; then
   if [[ "$TAUW" =~ ^0+([.]0+)?([eE].*)?$ ]]; then die "--isat-tau-width > 0"; fi
   [ "$FROZEN" = 0 ] || die "--frozen и --isat-tau-width вместе: без химии окна ISAT нет"
 fi
+if [ -n "$RDTD" ]; then
+  [[ "$RDTD" =~ ^[0-9]+([.][0-9]+)?$ ]] || die "--rdt-damping - число 0 < X ≤ 1 без порядка (0.5)"
+  python3 -c 'import sys; x = float(sys.argv[1]); sys.exit(0 if 0 < x <= 1 else 1)' "$RDTD" || die "--rdt-damping: 0 < X ≤ 1"
+fi
+if [ -n "$NOUT" ]; then [[ "$NOUT" =~ ^[0-9]+$ ]] && [ "$NOUT" -ge 1 ] || die "--n-outer - целое ≥ 1"; fi
 SUF=""; [ -n "$TAG" ] && SUF="_$TAG"
 NAME_A="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_tdac_EDC${EDC: -2}${SUF}"
 NAME_B="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_tight_EDC${EDC: -2}${SUF}"
@@ -88,6 +98,8 @@ COMMON=(--calib v3 --turb "$TURB" --mesh "$MESH" --edc "$EDC" --coflow "$COFLOW"
 [ -n "$TAUW" ] && COMMON+=(--isat-tau-width "$TAUW")
 [ "$FROZEN" = 1 ] && COMMON+=(--frozen)
 [ "$DIAG" = 1 ] && COMMON+=(--diag)
+[ -n "$RDTD" ] && COMMON+=(--rdt-damping "$RDTD")
+[ -n "$NOUT" ] && COMMON+=(--n-outer "$NOUT")
 T0=$(date +%s)
 [ "$DEADLINE" -gt 0 ] || DEADLINE=$((T0 + 720 * 60))
 run_stage() {   # $1 - срок (эпоха), остальное - ключи calib_sandiaD.sh

@@ -61,6 +61,13 @@
 #   --coflow tnf|v2   спутный поток: tnf - I 1 %, L 5 мм; v2 - как учебник (I 4,71 %, L 19,7 мм)
 #   --pilot tud|bulk  пилот: tud - профиль LDV; bulk - однородный 11,4 м/с, I 6,28 % (v2)
 #   --max-dt X        PIMPLE.maxDeltaT (3e-4 по умолчанию)
+#   --rdt-damping X   PIMPLE.rDeltaTDampingCoeff (0 < X ≤ 1; шаблон - 1, без демпфирования): рост локального шага LTS не
+#                     больше 1/X за итерацию (проба 3, R11, H5 - мода оси); читается обратно числом (код 21); имя по
+#                     умолчанию - хвост _rd<X>
+#   --n-outer N       PIMPLE.nOuterCorrectors (целое ≥ 1; шаблон - 1): внешних корректоров p-U-h-Y на итерацию (химия -
+#                     в каждом, цена около ×N - оценка; проба 3, R11); читается обратно (код 21); хвост _no<N>
+#                     Оба ключа читаются обратно всегда (v3): в _v3_readback.tsv и readback.rDeltaTDampingCoeff,
+#                     readback.nOuterCorrectors _variant.json
 #   --init fdab|map:DIR:TIME|case:DIR|cold
 #                     fdab - mapFields записи 5000 прогона fdab на сетку v3; map:DIR:TIME - mapFields записи TIME кейса DIR
 #                     (несовпадающие сетки: B5 m4g от поля m3g); case:DIR - копия последней записи кейса той же сетки;
@@ -111,7 +118,7 @@ need() { [ "$2" -ge 2 ] || fail 2 "ключу $1 нужно значение"; }
 C1=""; MESH=m1; CHEM=tdac; COMB=EDC; INIT=cold; COLD=1500; HOT=3500; WRITE=100; KEEP=0; NP=1
 TEMPLATE=""; SETUP_ONLY=0; OUTROOT="${GTU_OUT:-/tmp/sandia}"; NAME=""; V1=0; STOP_AT=0; INIT_CASE=
 CALIB=v2; TURB=""; EDCV=""; COFLOW=""; PILOT=""; MAXDT=""; MESH_SET=0; V3_KEYS=""; MAP_TIME=""; GOT_MAXDT=""; TT=""
-TAUW=""; HOTCHEM=on; DIAG=0; GOT_TAU=""; GOT_TAUSF=""
+TAUW=""; HOTCHEM=on; DIAG=0; GOT_TAU=""; GOT_TAUSF=""; RDTD=""; NOUT=""; GOT_RDTD=""; GOT_NOUT=""
 if [ $# -ge 1 ] && [[ "$1" =~ ^[0-9]+([.][0-9]+)?$ ]]; then C1="$1"; V1=1; shift; fi
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -136,6 +143,8 @@ while [ $# -gt 0 ]; do
     --coflow) need "$1" $#; COFLOW="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --pilot) need "$1" $#; PILOT="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --max-dt) need "$1" $#; MAXDT="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --rdt-damping) need "$1" $#; RDTD="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --n-outer) need "$1" $#; NOUT="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --isat-tau-width) need "$1" $#; TAUW="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --frozen) HOTCHEM=off; V3_KEYS="$V3_KEYS $1"; shift;;
     --diag) DIAG=1; V3_KEYS="$V3_KEYS $1"; shift;;
@@ -159,6 +168,15 @@ if [ "$CALIB" = v3 ]; then
   case "$COFLOW" in tnf|v2) ;; *) fail 2 "--coflow tnf|v2";; esac
   case "$PILOT" in tud|bulk) ;; *) fail 2 "--pilot tud|bulk";; esac
   [[ "$MAXDT" =~ ^[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$ ]] || fail 2 "--max-dt - число"
+  if [ -n "$RDTD" ]; then
+    # без «+» и «-» в порядке: значение идёт в имя кейса (_rd<X>)
+    [[ "$RDTD" =~ ^[0-9]+([.][0-9]+)?$ ]] || fail 2 "--rdt-damping - число 0 < X ≤ 1 без порядка (0.5)"
+    python3 -c 'import sys; x = float(sys.argv[1]); sys.exit(0 if 0 < x <= 1 else 1)' "$RDTD" \
+      || fail 2 "--rdt-damping: 0 < X ≤ 1 (1 - без демпфирования)"
+  fi
+  if [ -n "$NOUT" ]; then
+    [[ "$NOUT" =~ ^[0-9]+$ ]] && [ "$NOUT" -ge 1 ] || fail 2 "--n-outer - целое ≥ 1"
+  fi
   if [ -n "$TAUW" ]; then
     # без «+» в порядке: значение идёт в имя кейса (_tw<W>, [A-Za-z0-9._-])
     [[ "$TAUW" =~ ^[0-9]+([.][0-9]+)?([eE]-?[0-9]+)?$ ]] || fail 2 "--isat-tau-width - число без «+» (с; 6e-6)"
@@ -192,6 +210,8 @@ if [ -z "$NAME" ] && [ "$CALIB" = v3 ]; then
   NAME="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_${CHEM}_EDC${EDCV: -2}"
   if [ -n "$TAUW" ]; then NAME="${NAME}_tw$TAUW"; fi
   if [ "$HOTCHEM" = off ]; then NAME="${NAME}_frz"; fi
+  if [ -n "$RDTD" ]; then NAME="${NAME}_rd$RDTD"; fi
+  if [ -n "$NOUT" ]; then NAME="${NAME}_no$NOUT"; fi
 fi
 if [ -z "$NAME" ]; then
   if [ "$V1" = 1 ] && [ "$MESH$CHEM$COMB$INIT" = "m1tdacEDCcold" ]; then NAME="SandiaD_C1_$C1"
@@ -493,6 +513,23 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
   GOT_MAXDT=$(fd_get "$D/system/fvSolution" PIMPLE.maxDeltaT || true)
   num_eq "$GOT_MAXDT" "$MAXDT" || fail 21 "PIMPLE.maxDeltaT прочитан обратно как '$GOT_MAXDT', ожидалось $MAXDT"
   printf '%s\t%s\t%s\n' system/fvSolution PIMPLE.maxDeltaT "$GOT_MAXDT" >> "$D/_v3_readback.tsv"
+  # проба 3, R11 (H5): демпфирование LTS и внешние корректоры; заданы - пишутся; читаются обратно всегда (шаблон - 1 и 1)
+  if [ -n "$RDTD" ]; then
+    fd_set "$D/system/fvSolution" PIMPLE.rDeltaTDampingCoeff "$RDTD" || fail 27 "PIMPLE.rDeltaTDampingCoeff"
+  fi
+  if [ -n "$NOUT" ]; then
+    fd_set "$D/system/fvSolution" PIMPLE.nOuterCorrectors "$NOUT" || fail 27 "PIMPLE.nOuterCorrectors"
+  fi
+  GOT_RDTD=$(fd_get "$D/system/fvSolution" PIMPLE.rDeltaTDampingCoeff || true)
+  GOT_NOUT=$(fd_get "$D/system/fvSolution" PIMPLE.nOuterCorrectors || true)
+  if [ -n "$RDTD" ]; then
+    num_eq "$GOT_RDTD" "$RDTD" || fail 21 "PIMPLE.rDeltaTDampingCoeff прочитан обратно как '$GOT_RDTD', ожидалось $RDTD"
+  fi
+  if [ -n "$NOUT" ]; then
+    [ "$GOT_NOUT" = "$NOUT" ] || fail 21 "PIMPLE.nOuterCorrectors прочитан обратно как '$GOT_NOUT', ожидалось $NOUT"
+  fi
+  printf '%s\t%s\t%s\n' system/fvSolution PIMPLE.rDeltaTDampingCoeff "$GOT_RDTD" >> "$D/_v3_readback.tsv"
+  printf '%s\t%s\t%s\n' system/fvSolution PIMPLE.nOuterCorrectors "$GOT_NOUT" >> "$D/_v3_readback.tsv"
   if [ "$DIAG" = 1 ]; then      # --diag: min/max и место полей каждую итерацию в журнале решателя (числа счёта те же)
     foamDictionary "$D/system/controlDict" -entry functions -add '{}' > /dev/null 2>&1 || fail 27 "controlDict functions"
     foamDictionary "$D/system/controlDict" -entry functions.v3minmax -add '{ type fieldMinMax; libs (fieldFunctionObjects); fields (T U p k epsilon Qdot); location yes; mode magnitude; writeControl timeStep; writeInterval 1; }' \
@@ -645,13 +682,16 @@ if "$CALIB" == "v3":            # схема 2: факторы v3 и их чте
                            "coflow": "$COFLOW", "pilot": "$PILOT", "max_dt": float("$MAXDT"),
                            "map_time": int("$MAP_TIME") if "$MAP_TIME" else None,
                            "isat_tau_width_s": float("$TAUW") if "$TAUW" else None, "hot_chemistry": "$HOTCHEM",
-                           "diag": bool($DIAG)})
+                           "diag": bool($DIAG), "rdt_damping": float("$RDTD") if "$RDTD" else None,
+                           "n_outer": int("$NOUT") if "$NOUT" else None})
     v["init_fields"]["source_time"] = int("$T_START") if "$INIT" in ("case", "map") else None
     s3 = json.load(open(os.path.join(d, "_v3_setup.json")))
     rb = [ln.rstrip("\n").split("\t") for ln in open(os.path.join(d, "_v3_readback.tsv")) if ln.strip()]
     v["readback"].update({"RASModel": "$RASM", "EDC_version": "$COMB_COEF", "maxDeltaT": float("$GOT_MAXDT"),
                           "isat_scaleFactor_deltaT": float("$GOT_TAU") if "$GOT_TAU" else None,
                           "tabulation_tolerance": float("$GOT_TOL"),
+                          "rDeltaTDampingCoeff": float("$GOT_RDTD") if "$GOT_RDTD" else None,
+                          "nOuterCorrectors": int("$GOT_NOUT") if "$GOT_NOUT".isdigit() else None,
                           "foamDictionary": [{"file": a, "entry": b, "value": c} for a, b, c in rb],
                           "setup": s3.get("readback_0orig")})
     v["inlet"] = {k: s3.get(k) for k in ("source", "pilot", "coflow", "coflow_values", "pilot_NO", "means_m_s",
