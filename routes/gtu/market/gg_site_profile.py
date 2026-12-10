@@ -61,6 +61,8 @@ def calculate(stream, boiler_efficiency=.90, pressure_bar_abs=PUBLISHED_STEAM["p
     design = json.loads((HERE / "gg_fixed_geometry.json").read_bytes())
     if design["id"] != UID:
         raise ValueError("Идентификатор расчётного двигателя изменился")
+    if "steam_basis" in design:
+        raise ValueError("gg_fixed_geometry.json посчитан для пара площадки (steam_basis), нужен опубликованный базис")
     basis = dict(pressure_bar_abs=pressure_bar_abs, pinch_k=pinch_k, feed_c=feed_c)
     if basis == PUBLISHED_STEAM:
         ref = reference()

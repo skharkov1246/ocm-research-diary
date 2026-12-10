@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+import gg_site_profile
 from gg_site_profile import FIELDS, HERE, PUBLISHED_STEAM, calculate, reference, site_steam
 
 
@@ -68,3 +69,13 @@ def test_site_steam_recomputes_published_basis_and_marks_other_conditions():
         assert t["fuel_saved_USD_comparable_hours"] > published["models"][name]["fuel_saved_USD_comparable_hours"]
     with pytest.raises(ValueError):
         calculate(series(*rows), pressure_bar_abs=0)
+
+
+def test_fixed_geometry_with_site_steam_basis_is_refused(tmp_path, monkeypatch):
+    # A gg_fixed_geometry.json written for a site steam basis must not feed the published-basis balance.
+    design = json.loads((HERE / "gg_fixed_geometry.json").read_bytes())
+    assert "steam_basis" not in design
+    (tmp_path / "gg_fixed_geometry.json").write_text(json.dumps(dict(design, steam_basis=dict(pinch_k=10))))
+    monkeypatch.setattr(gg_site_profile, "HERE", tmp_path)
+    with pytest.raises(ValueError, match="steam_basis"):
+        calculate(series("2026-01-01T00:00Z,nominal,8,6,9"))

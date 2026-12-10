@@ -83,6 +83,14 @@ class Brief:
         self.c.showPage()
 
 
+def fixed_geometry(path=None):
+    """Operating points of gg_fixed_geometry.json; a file written for a site steam basis (steam_basis) is refused."""
+    fixed = json.loads(Path(path or HERE/"gg_fixed_geometry.json").read_text())
+    if "steam_basis" in fixed:
+        raise ValueError("gg_fixed_geometry.json must hold the published steam basis")
+    return fixed
+
+
 def draw(ref=REF):
     if not ref or any(ch in ref for ch in " /?#"):
         raise ValueError("ref must be a branch name or a commit SHA")
@@ -152,7 +160,7 @@ def draw(ref=REF):
                            ["","т/ч","тыс. USD/год","тыс. USD/год","т/ч пара"]):
         doc.text(x,223,head,10.5,"Bold","#FFFFFF")
         doc.text(x,239,unit,9,"Sans","#FFFFFF")
-    fixed = json.loads((HERE/"gg_fixed_geometry.json").read_text())
+    fixed = fixed_geometry()
     comparison = []
     for key, label in (("calibrated_design","С калибровкой"),("raw_fixed_power","Исходные потери")):
         case = fixed["local_section_match"][key]
