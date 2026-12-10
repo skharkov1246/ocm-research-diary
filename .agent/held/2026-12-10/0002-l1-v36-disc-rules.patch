@@ -1,35 +1,37 @@
 diff --git a/routes/gtu/funnel/funnel_l1.py b/routes/gtu/funnel/funnel_l1.py
-index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0ca521599 100644
+index c543ba3..241ba42 100644
 --- a/routes/gtu/funnel/funnel_l1.py
 +++ b/routes/gtu/funnel/funnel_l1.py
-@@ -78,6 +78,16 @@ STRENGTH_V35 = True     # v3.5 (07.12.2026, разбор отказов 3D L3 v3
+@@ -78,6 +78,19 @@ STRENGTH_V35 = True     # v3.5 (07.12.2026, разбор отказов 3D L3 v3
  #                         (нет файла - эти два правила выключены); корень пера осевых ступеней - формула frame3 с сужением по
  #                         положению ступени и (H2+H3)/2 вместо K_T; сплав лопаток СТ - как parts3d (печать -> mat_tw); СТ: разгон -
  #                         по худшей по разгону ступени, ползучесть - по худшей по ползучести. False - правила v2 (CREEP_PER_STAGE)
 +DISC_V36 = True         # v3.6 (10.12.2026, разбор гибридов L1 v3.5): диск сборного ротора (не цельное колесо) - поковка IN718
-+#                         (make_model.MAT['IN718_forged'], сдвиг -135 K по допускаемым каталога вместо печатного -225 K) и обод не
-+#                         горячее 650 °C (граница γ''; правила disc_Trim_t, disc_Trim_pt - у дисков IN718, кроме цельных колёс СТ). False - как v3.5
++#                         (make_model.MAT['IN718_forged'], сдвиг -161,4 K по допускаемому каталога при 650 °C вместо печатного
++#                         -225 K; fit_in718_forged.json) и обод не горячее 650 °C (граница γ''; правила disc_Trim_t, disc_Trim_pt - у
++#                         дисков IN718, кроме цельных колёс СТ). False - как v3.5
 +BLADE2_V36 = True       # v3.6 (предложение 11 ревью): текучесть корня пера ступеней 2+ турбины и СТ по калибровке 3D v3.3 / v3.4
 +#                         (strength_l1_3d.BLADE2_K, правила yield_bl2 / yield_pt2). False - как v3.5
 +BLADE2_HARD = False     # v3.6: yield_bl2 / yield_pt2 - мягкий флаг (столбец soft, не отказ), пока калибровка односторонняя: в 3D
-+#                         v3.3 / v3.4 нет ни одного проходящего колеса ступени 2 (32 из 32 - отказ), а жёстким правилом пересчёт
-+#                         итоговых точек L1 v3.5 (10.12.2026) отклонил все 3644 строки, в том числе все 207 допустимых (yield_pt2 у
-+#                         207, yield_bl2 у 126): у допустимых K·σ/σ0,2 ступени 2 СТ 2,94-3,30. True - отказ (решение владельца)
++#                         v3.3 / v3.4 нет ни одного проходящего колеса ступени 2 (22 различных колеса из 22 - отказ: 11 turb2, 11 pt2),
++#                         а жёстким правилом пересчёт итоговых точек L1 v3.5 (10.12.2026) отклонил все 3644 строки, в том числе все
++#                         207 допустимых (yield_pt2 у 207, yield_bl2 у 126): у допустимых K·σ/σ0,2 ступени 2 СТ 2,94-3,30. K - по
++#                         колёсам из CM247LC и K418, σ0,2 - IN-713C: ступени 2 из SC, Haynes 282, IN718 вне калибровки. True - отказ
++#                         (решение владельца; до него - калибровка по этим сплавам)
 +DISC_T_RIM_MAX = 650.0  # °C, обод диска IN718 (MAT['IN718_forged'].T_rim_max)
  
  # рекуператор (оценка): печатные каналы, ламинарное течение
  REC = dict(DH=1.5e-3, NU=6.0, FRE=20.0, POROSITY=0.8, T_WALL=1.5e-4, K_WALL=15.0,
-@@ -91,6 +101,9 @@ def var_spec(c):
+@@ -91,6 +104,8 @@ def var_spec(c):
      """оси оптимизации (имя, нижняя, верхняя, вид) в схеме концепции c"""
      st = FS.stage_types(c)
      tl = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"])[0]
-+    cap = FS.t41_disc_cap(c)            # v3.6: окно T41 не выше потолка по ободу сборного диска (как класс T41 в check)
-+    if cap is not None:
-+        tl = min(tl, cap)
++    # v3.6: потолок T41 по ободу диска (funnel_space.t41_disc_cap) - только окно уровня 0; уровень 1 обод проверяет сам
++    # (disc_rules), его окно T41 - класс, как v3.5 (потолок уровня 0 - оценка по сетке осей, не должен отрезать решения уровня 1)
      lo_t = min(FS.T41_MIN, tl - 50.0)
      V = [("t41", lo_t, tl, "lin"), ("pi",) + tuple(FS.pi_range(c)) + ("log",)]
      if c["comp"] in FS.SPLIT_RANGE:
-@@ -153,6 +166,27 @@ def _rule(code, ok, val=None, lim=None, text=""):
+@@ -153,6 +168,27 @@ def _rule(code, ok, val=None, lim=None, text=""):
      return FS._rule(code, ok, val, lim, text)
  
  
@@ -57,7 +59,7 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
  def stage_pen(typ, mat, k, inlet):
      """поправки КПД ступени как уровень 0 (funnel_space.eta_comp, оценка): диагональная −0,01, колесо Ni −0,02, двусторонний вход
      1-й ступени −0,01 (до 15.11.2026 на уровне 1 двусторонний вход не учитывался, а Ni и «Д» вычитались только для цикла)"""
-@@ -343,16 +377,19 @@ def strength(c, tgt, perf, g, sol):
+@@ -343,16 +379,19 @@ def strength(c, tgt, perf, g, sol):
          Ra, wc, wb = S3.axial_rules(per, mi, "turb", n_cool, rule=_rule)
          Tb = per[0]["T_blade_C"]
          m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
@@ -81,7 +83,7 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
      elif CREEP_PER_STAGE:
          n_cool = min(int(c.get("n_cool") or (1 if cooled else 0)) if cooled else 0, len(tm["stages"]))
          per = []
-@@ -368,8 +405,8 @@ def strength(c, tgt, perf, g, sol):
+@@ -368,8 +407,8 @@ def strength(c, tgt, perf, g, sol):
          wb = max(per, key=lambda q: q["sigma_root_MPa"] * ST.OVERSPEED ** 2 / q["uts_MPa"])  # худшая по разгону
          Tb = per[0]["T_blade_C"]
          m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
@@ -92,7 +94,7 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
          out["turb"] = dict(T_blade_C=Tb, AN2=max(q["AN2"] for q in per), sigma_root_MPa=wc["sigma_root_MPa"],
                             sigma_allow_MPa=wc["sigma_allow_MPa"], overspeed_ratio=wb["sigma_root_MPa"] * ST.OVERSPEED ** 2 / wb["uts_MPa"],
                             life_h=min(q["life_h"] for q in per), life_extrapolated=any(q["life_extrapolated"] for q in per),
-@@ -380,8 +417,7 @@ def strength(c, tgt, perf, g, sol):
+@@ -380,8 +419,7 @@ def strength(c, tgt, perf, g, sol):
          R.append(_rule("creep_bl", wc["sigma_root_MPa"] <= wc["sigma_allow_MPa"], wc["sigma_root_MPa"], wc["sigma_allow_MPa"],
                         f"корень лопатки турбины против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа, худшая ступень {wc['stage']} "
                         f"из {len(per)} (охлаждаемых {n_cool}; {basis})"))
@@ -102,7 +104,7 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
      else:
          s1 = tm["stages"][0]
          Tb = s1["T_rel_in"] - 273.15 - (ST.DT_COOL if cooled else 0.0)
-@@ -391,30 +427,34 @@ def strength(c, tgt, perf, g, sol):
+@@ -391,30 +429,34 @@ def strength(c, tgt, perf, g, sol):
          life, extr = ST.rupture_hours(sig, Tb, dT)
          s_al, _ = ST.sigma_allow(Tb, dT_cap=dT)
          m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
@@ -144,7 +146,7 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
      elif pm:
          s1 = pm["stages"][0]
          Tb = s1["T_rel_in"] - 273.15
-@@ -433,13 +473,14 @@ def strength(c, tgt, perf, g, sol):
+@@ -433,13 +475,14 @@ def strength(c, tgt, perf, g, sol):
              uts, _ = ST._uts("in713c", Tb)
              life, extr = ST.rupture_hours(sig, Tb, 0.0)
              s_al, _ = ST.sigma_allow(Tb)
@@ -162,7 +164,7 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
      return out, R
  
  
-@@ -1062,12 +1103,25 @@ def load_select(path, strict=True):
+@@ -1062,12 +1105,25 @@ def load_select(path, strict=True):
      return d, problems
  
  
@@ -192,7 +194,7 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
      by = {}
      for e in feas:
          by.setdefault(e["niche"], []).append(e)
-@@ -1152,11 +1206,13 @@ def part_path(out, kv, M, shard, shards, tag="", gz=False):
+@@ -1152,11 +1208,13 @@ def part_path(out, kv, M, shard, shards, tag="", gz=False):
      return os.path.join(out, f"{PART_PREFIX}{tag}_{kv}_m{M}_s{shard:03d}of{shards:03d}.json" + (".gz" if gz else ""))
  
  
@@ -208,7 +210,7 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
      M = len(entries)
      idx_by = {k: FS.shard_indices(M, k, shards) for k in shard_list}
      alljs = sorted(j for v in idx_by.values() for j in v)
-@@ -1170,7 +1226,7 @@ def run_parts(input_path, top, shard_list, shards, out, starts, maxfev, workers=
+@@ -1170,7 +1228,7 @@ def run_parts(input_path, top, shard_list, shards, out, starts, maxfev, workers=
      meta = dict(method=method_text(), software=FS.software(), date=DATE, level=LEVEL, kv=kv, target=FS.target(kv), n0=n, seed=seed,
                  fingerprint=sel.get("fingerprint"), l0_code_sha=sel.get("code_sha"), input=os.path.basename(input_path), input_sha256=sha_in,
                  order_sha=ord_sha, M=M, top=top, shards=shards, starts=starts, maxfev=maxfev, de_gens=de_gens, de_pop=DE_POP, tag=tag,
@@ -217,7 +219,7 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
                  input_problems=problems, weights=L0.WEIGHTS, workers=workers,
                  trl=dict(k0=L0.TRL_K0, k1=L0.TRL_K1, trl_max=L0.TRL_MAX, basis=L0.TRL_BASIS),
                  call=dict(shards=shard_list, variants=len(alljs), elapsed_s=round(el, 2),
-@@ -1208,13 +1264,15 @@ def main(argv=None):
+@@ -1208,13 +1266,15 @@ def main(argv=None):
      ap.add_argument("--tag", default="", help="добавка к имени файлов части (например _starts2x)")
      ap.add_argument("--local", action="store_true", help="локальная проба: не больше 12 вариантов и 2 стартов (решение владельца)")
      ap.add_argument("--no-strict", action="store_true", help="не отклонять вход с другим отпечатком (только отладка)")
@@ -235,37 +237,49 @@ index c543ba389eb9de6fe7e57ab9dc9bc95f30400cb5..9419e9f65020a22eef073c7cc7f4bef0
      print(f"{meta['kv']} уровень 1: M={meta['M']}, части {sl[0]}..{sl[-1]} ({len(sl)} из {a.shards}), {c['variants']} вариантов, "
            f"{c['elapsed_s']} с, {w} процессов, {c['s_per_variant_core']} с на вариант на ядро; файлов {len(paths)} -> {a.out}")
 diff --git a/routes/gtu/funnel/funnel_space.py b/routes/gtu/funnel/funnel_space.py
-index 136b349a1bbc8b5b285cd0b7327f18922c840c75..4823e3a6244c3c35c708693fe3398f8a4d050a0d 100644
+index 136b349..36d4990 100644
 --- a/routes/gtu/funnel/funnel_space.py
 +++ b/routes/gtu/funnel/funnel_space.py
-@@ -267,6 +267,41 @@ MAT_HOT = {"литьё": ["K438"], "печать": ["HastX", "IN625", "Haynes282
+@@ -267,6 +267,53 @@ MAT_HOT = {"литьё": ["K438"], "печать": ["HastX", "IN625", "Haynes282
  PI_RANGE = {"1Ц": (3.0, 8.0), "Д": (2.5, 6.0), "2Ц": (6.0, 20.0), ("ОЦ", 1): (4.0, 14.0), ("ОЦ", 2): (5.0, 18.0), ("ОЦ", 3): (6.0, 22.0)}
  MU_RANGE = {"Ц": (0.60, 0.80), "Д": (0.50, 0.70), "О": (0.20, 0.35)}
  T41_MIN = 850.0
 +# v3.6 (10.12.2026, согласование L0 и L1 по диску): неохлаждаемая осевая турбина на монокристаллических лопатках - всегда сборный
 +# ротор (FS._blisk: SC - не цельное колесо), лопатки в замках диска из поковки IN718. Уровень 1 v3.6 требует обод диска <= 650 °C
 +# (funnel_l1.disc_rules, обод = металл лопатки 1-й ступени − 150 K); уровень 0 металла лопатки не считает, поэтому окно T41 таких
-+# концепций (design, closure, ключ _sig; на уровне 1 - var_spec) ограничено сверху: T41 <= 650 + 150 + T41_DISC_GAP[nt]
-+# (правило T41_class в check - как v3.5, см. там), где T41_DISC_GAP - наибольший перепад «T41 − металл лопатки
-+# 1-й ступени» у таких строк L1 v3.5 в итоговых точках (пересчёт 10.12.2026, оценка). С наибольшим перепадом уровень 0 не отказывает
-+# тем, кого уровень 1 пропустил бы по ободу. Охлаждаемые, цельные и не-SC колёса - без изменений (у не-SC сборность зависит от
-+# размера - её проверяет только уровень 1). False - как v3.5.
++# концепций на уровне 0 (design, closure, ключ _sig) ограничено сверху: T41 <= 650 + 150 + T41_DISC_GAP (правило T41_class в
++# check - как v3.5, см. там). Окно T41 уровня 1 (funnel_l1.var_spec) потолком не режется: уровень 1 проверяет обод сам.
++# T41_DISC_GAP - наибольший перепад «T41 − металл лопатки 1-й ступени», какой уровень 1 может получить около потолка (замер
++# disc_cap_gap.py -> disc_cap_gap.json, 10.12.2026, оценка): концепции L1 v3.5 этого класса (двухвальные все, одновальные - каждая
++# 3-я), наименьшее nt архетипа, все оси var_spec, кроме T41 и nt (сетка по π, нагрузке lt и φт, затем случайный поиск по всем осям -
++# перепад растёт и от осей компрессора φ1, μ1 и деления π: хуже КПД компрессора - больше работа турбины), только в точках, где
++# проходят жёсткие правила ступеней турбины уровня 1 (tM2, tMw3, tR, tM2h, tRh, tMw3t - без них точка уровня 1 недопустима);
++# расход, выхлоп и прочность не проверяются, поэтому перепад оценён сверху. Потолок - наибольшая T41, при которой у какой-либо
++# концепции замера обод <= 650 °C (неподвижная точка T41 = 800 + перепад(T41)), плюс запас на недосчёт поиска. Это необходимое
++# условие на выборке и поиске замера, а не доказательство для всех концепций: у новых концепций отбора v3e перепад может быть
++# больше - тогда уровень 0 отрежет то, что прошло бы уровень 1 (уровень 1 сам этим не ограничен). Перепад растёт с работой
++# ступени (меньше nt), поэтому берётся по наименьшему nt, разрешённому архетипом (на уровне 1 nt - ось); nt, которого нет в
++# таблице, - наибольший перепад таблицы.
++# Охлаждаемые, цельные и не-SC колёса - без изменений (у не-SC сборность зависит от размера - её проверяет только уровень 1).
++# False - как v3.5.
 +DISC_CAP_V36 = True
 +T41_DISC_RIM_C = 650.0          # °C, обод диска IN718 (make_model.MAT['IN718_forged'].T_rim_max)
-+T41_DISC_DROP = 150.0           # K, металл лопатки 1-й ступени − обод (funnel_l1.strength: Tb − 150)
-+# K, по числу ступеней турбины газогенератора: замер 10.12.2026 по 1005 таким строкам L1 v3.5 (пересчёт итоговых точек CSV
-+# funnel_l1_KV-3_m3644.csv): nt = 2 - 1004 строки, перепад 38,9-121,4 K; nt = 3 - одна строка, 68,2 K; nt = 1 - строк нет. Всем nt -
-+# наибольший 121,4 с округлением вверх до 122 (меньший перепад у nt = 3 и неизмеренный nt = 1 дали бы ложные отказы); потолок
-+# T41 = 650 + 150 + 122 = 922 °C (оценка)
-+T41_DISC_GAP = {1: 122.0, 2: 122.0, 3: 122.0}
++T41_DISC_DROP = 150.0           # K, металл лопатки 1-й ступени − обод (funnel_l1.strength: Tb − 150; проверка - задание продувки
++#                                 jobs_disc_purge_hyb.json: другой перепад - пересчитать потолок и отбор уровня 0 на нём)
++# K, по наименьшему числу ступеней турбины газогенератора, разрешённому архетипом (disc_cap_gap.json: gap_cap_K): nt = 1 - наибольшая
++# неподвижная точка T* 974,64 °C + запас 2 K -> 177 K, потолок 977 °C. nt = 3 (традиционная) - одна концепция в замере (перепад
++# 81,1 K при 945 °C по сетке, поиском не уточнялся): берётся наибольший перепад таблицы; nt = 2 наименьшим ни у одного архетипа нет
++T41_DISC_GAP = {1: 177.0}
 +
 +
 +def t41_disc_cap(c):
-+    """v3.6: потолок T41, °C, неохлаждаемого осевого ротора на сборном диске IN718 (лопатки SC) или None"""
++    """v3.6: потолок T41, °C, неохлаждаемого осевого ротора на сборном диске IN718 (лопатки SC) или None. Перепад - по наименьшему
++    nt, разрешённому архетипом (без архетипа - nt концепции)"""
 +    if not DISC_CAP_V36 or c.get("turb") != "О" or c.get("mat_tw") != "SC" or MK.rotor_cooled(c["cool"], c["m_tw"]):
 +        return None
-+    nt = int(c.get("nt") or 1)
-+    return T41_DISC_RIM_C + T41_DISC_DROP + T41_DISC_GAP.get(nt, max(T41_DISC_GAP.values()))
++    nts = ARCH[c["arch"]]["allowed"].get("nt", _DEF["nt"]) if c.get("arch") in ARCH else [int(c.get("nt") or 1)]
++    gap = max(T41_DISC_GAP.get(int(k), max(T41_DISC_GAP.values())) for k in nts)
++    return T41_DISC_RIM_C + T41_DISC_DROP + gap
 +
 +
 +def t41_lim(c):
@@ -274,13 +288,13 @@ index 136b349a1bbc8b5b285cd0b7327f18922c840c75..4823e3a6244c3c35c708693fe3398f8a
 +    cap = t41_disc_cap(c)
 +    if cap is not None and cap < tl:
 +        return cap, (f"{tb}; v3.6: не выше {cap:.0f} °C - обод сборного диска IN718 <= {T41_DISC_RIM_C:.0f} °C (лопатка 1-й ступени − "
-+                     f"{T41_DISC_DROP:.0f} K, T41 − лопатка <= {cap - T41_DISC_RIM_C - T41_DISC_DROP:.0f} K при {int(c.get('nt') or 1)} "
-+                     f"ступенях; оценка)")
++                     f"{T41_DISC_DROP:.0f} K, T41 − лопатка <= {cap - T41_DISC_RIM_C - T41_DISC_DROP:.0f} K - наибольший перепад по осям "
++                     f"уровня 1, disc_cap_gap.json; оценка)")
 +    return tl, tb
  
  
  def _pick(u, vals):
-@@ -391,7 +426,7 @@ def _sig(c):
+@@ -391,7 +438,7 @@ def _sig(c):
      ul = tuple(MK.u_limit_comp(m, c["m_cw"])[0] for m in mats)
      dt = d_cap_turb(c)
      return (c["kv"], c["rotors"], c["cores"], c["comp"], c["n_ax"], c["turb"], c["cool"], c["recup"], c["comb"],
@@ -289,7 +303,7 @@ index 136b349a1bbc8b5b285cd0b7327f18922c840c75..4823e3a6244c3c35c708693fe3398f8a
              c["mat_cw"] == "Al", ul, round(d_cap_comp(c), 4), _nt_max(c), None if dt is None else round(dt, 4), c["mat_tw"] == "Si3N4",
              c["mat_tw"],   # предел окружной скорости турбины (dT_cap сплава) - в номинале _attain и в turbine_exists
              MK.v21_key())  # v2.1: окно μ по T2 (u_ti_t2), пределы литья и сплавов - итог при другом наборе правок не из кэша
-@@ -672,7 +707,7 @@ def closure(c, mg=None):
+@@ -672,7 +719,7 @@ def closure(c, mg=None):
      if key in _CLOSURE:
          return _CLOSURE[key]
      tgt = target(c["kv"])
@@ -298,7 +312,17 @@ index 136b349a1bbc8b5b285cd0b7327f18922c840c75..4823e3a6244c3c35c708693fe3398f8a
      Ts = [tl] if tl <= T41_MIN else [tl - (tl - T41_MIN) * k / (N_T41_GRID - 1) for k in range(N_T41_GRID)]
      best, ok, mu_ok = None, False, None
      for mode in ("mid", "hi"):                  # μ середина диапазона, затем верх (выше π при том же пределе окружной скорости)
-@@ -893,7 +928,7 @@ def design(c, u, tgt):
+@@ -756,7 +803,8 @@ def _repair(u, arch, c0):
+         return c0, ""
+     T = ARCH[arch]["allowed"]
+     nkey = (arch, tuple(c0[a] for a in NOCLOSE_KEYS), _pick(u["m_cw"], T.get("m_cw", _DEF["m_cw"])),
+-            _pick(u["n_ax"], T.get("n_ax", _DEF["n_ax"])), MK.v21_key())
++            _pick(u["n_ax"], T.get("n_ax", _DEF["n_ax"])), MK.v21_key(),
++            DISC_CAP_V36 and tuple(sorted(T41_DISC_GAP.items())))   # v3.6: исход зависит от потолка T41 (иначе - от порядка счёта)
+     if nkey not in _NOCLOSE:      # чистый кэш: исход «нет замыкающей» - функция этих величин (материалы перебираются все)
+         c2 = _repair_search(u, arch, c0)
+         if c2 is not None:
+@@ -893,7 +941,7 @@ def design(c, u, tgt):
      c["pi_max_U"], c["split"] = pi_max_by_speed(c, best_split=True)
      c["w_need"] = w_need(tgt) / 1e3
      # ---------------------------------------------------------------- T41 и π
@@ -307,18 +331,18 @@ index 136b349a1bbc8b5b285cd0b7327f18922c840c75..4823e3a6244c3c35c708693fe3398f8a
      mgu = MG                          # запасы, при которых найдено окно (MG; MG0 - окна с запасами нет)
      tw, best = _t41_pi_window(c, tgt, tl)
      cl = closure(c)
-@@ -2305,6 +2340,9 @@ def check(c, tgt, perf, g, soft=False):
+@@ -2305,6 +2353,9 @@ def check(c, tgt, perf, g, soft=False):
                              "коэффициент расхода ступени на частоте газогенератора") + " (диапазон - оценка)"))
      R.append(_rule("rpm_pkg", True if c["rotors"] == 2 else abs(g["n"] - tgt["n_pkg"]) < 1e-6, g["n"] if c["rotors"] == 1 else tgt["n_pkg"],
                     tgt["n_pkg"], "одновальный: вал двигателя = вход редуктора пакета; двухвальный: силовая турбина на частоте пакета"))
-+    # v3.6: потолок по ободу диска (t41_lim) - только в окне T41 (design, closure) и в окне оптимизации уровня 1 (funnel_l1.var_spec):
-+    # check вызывает и перебор процесса (process/blocks/evaluator.py), где профиль «sc» - монокристаллическая 1-я ступень со своими
-+    # пределами; правило класса здесь - как v3.5 (окно и так не выше потолка)
++    # v3.6: потолок по ободу диска (t41_lim) - только в окне T41 уровня 0 (design, closure): check вызывает и уровень 1, у которого
++    # обод - своё правило, и перебор процесса (process/blocks/evaluator.py), где профиль «sc» - монокристаллическая 1-я ступень
++    # со своими пределами; правило класса здесь - как v3.5 (окно уровня 0 и так не выше потолка)
      tl, tb = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"], c.get("mat_hot"))
      R.append(_rule("T41_class", c["t41"] <= tl + 1e-6, c["t41"], tl, f"T41 по классу охлаждения {c['cool']} и сплаву {c['mat_tw']}: {tb}"))
      tg = g["tg"]
 diff --git a/routes/gtu/funnel/make_jobs_l1.py b/routes/gtu/funnel/make_jobs_l1.py
-index 6ffb1cf962a0cda584ab00041f264f168a7e0847..ef9ad784caac61be940138a4b3eee123a78451e8 100644
+index 6ffb1cf..ef9ad78 100644
 --- a/routes/gtu/funnel/make_jobs_l1.py
 +++ b/routes/gtu/funnel/make_jobs_l1.py
 @@ -7,6 +7,9 @@
@@ -473,30 +497,32 @@ index 6ffb1cf962a0cda584ab00041f264f168a7e0847..ef9ad784caac61be940138a4b3eee123
          doc, fj = write_v35(a.plan_out)
          return 0 if doc["plan_check"]["exit_code"] == 0 and fj["plan_check"]["exit_code"] == 0 else 1
 diff --git a/routes/gtu/funnel/make_model.py b/routes/gtu/funnel/make_model.py
-index a7073fd3fa3dcc8a599dbb5d7b681e5d7369af5e..fb5f922d7bef5aea34377002bd8b6562f8928470 100644
+index a7073fd..e9f1623 100644
 --- a/routes/gtu/funnel/make_model.py
 +++ b/routes/gtu/funnel/make_model.py
-@@ -100,6 +100,15 @@ MAT = {
+@@ -100,6 +100,17 @@ MAT = {
      "IN718": dict(name="IN718, печать + ГИП", rho=8190.0, dT_cap=-225.0, print=1.0, cast=None,
                    basis="оценка, не проверено: хорошо печатается; рабочая температура металла около 650 C, для неохлаждаемой "
                          "турбины - газ до 725 C"),
 +    # v3.6 (10.12.2026): диск сборного ротора - поковка IN718, а не печатный IN718 (сдвиг -225 K был для печати + ГИП)
-+    "IN718_forged": dict(name="IN718, поковка (диск сборного ротора)", rho=8190.0, dT_cap=-135.0, T_rim_max=650.0, print=None,
++    "IN718_forged": dict(name="IN718, поковка (диск сборного ротора)", rho=8190.0, dT_cap=-161.4, T_rim_max=650.0, print=None,
 +                         cast=None, forge=1.0,
 +                         basis="materials_catalog.json, позиция disc-in718-forged: допускаемые 350 / 300 / 200 МПа при 600 / 620 / 650 "
 +                               "°C (оценка каталога). Сдвиг кривой IN-713C по Ларсону - Миллеру под допускаемые: 600 °C -132,8 K, "
-+                               "620 °C -135,3 K (принято -135 K, в расчёте каталог берёт 600-620 °C), 650 °C -161,4 K, МНК по трём "
-+                               "точкам -143,9 K (fit_in718_forged.json, оценка). Обод не горячее 650 °C - граница γ''-упрочнения "
++                               "620 °C -135,3 K, 650 °C -161,4 K, МНК по трём точкам -143,9 K (fit_in718_forged.json, оценка). Принято "
++                               "-161,4 K - по точке 650 °C: предел обода 650 °C допускает обод 620-650 °C, а сдвиг по 620 °C (-135 K) "
++                               "давал там допускаемое выше каталога (+21,5 % при 650 °C); при 600 и 620 °C -161,4 K ниже каталога "
++                               "(в запас). Обод не горячее 650 °C - граница γ''-упрочнения "
 +                               "(каталог: osti 1337871, Haynes - по выдержке поиска); прочность при 120 % - таблица IN-713C (σв IN718 "
 +                               "в данных нет, оценка)"),
      "SC": dict(name="монокристаллические лопатки (литьё)", rho=8700.0, dT_cap=None, print=None, cast=0.6,
                 basis="T41 1050 C - LIM T_ax_max; поставщики, сплавы и контроль в КНР не изучены (навык casting-spec)"),
      "Si3N4": dict(name="нитрид кремния, спекание + обработка", rho=3200.0, dT_cap=None, print=None, cast=None, ceramic=0.5,
 diff --git a/routes/gtu/funnel/merge_l1.py b/routes/gtu/funnel/merge_l1.py
-index 8032df97413f0228b37f682f3bb9eedeb9e51633..a4a0d25c96c52d81da58089509da5feecae518e0 100644
+index 8032df9..cf087a2 100644
 --- a/routes/gtu/funnel/merge_l1.py
 +++ b/routes/gtu/funnel/merge_l1.py
-@@ -505,7 +505,47 @@ def write_csv(path, cols, rows, extra_cols=(), extra=None):
+@@ -505,7 +505,57 @@ def write_csv(path, cols, rows, extra_cols=(), extra=None):
              w.writerow(["" if v is None else v for v in r] + (["" if v is None else v for v in extra[i]] if extra else []))
  
  
@@ -520,17 +546,27 @@ index 8032df97413f0228b37f682f3bb9eedeb9e51633..a4a0d25c96c52d81da58089509da5fee
 +    return out, "reject_detail"
 +
 +
++# правила с пределом-температурой в °C: относительное превышение к пределу в °C зависит от шкалы (40 K над 650 °C - 6 %), поэтому
++# в dominant_reject их превышение - в долях 100 K, как запасы температур уровня 0 (funnel_space._margins: EGT, T5, T_al - /100)
++REL_SCALE_K = {"T41_class": 100.0, "recup_T": 100.0, "soft_EGT": 100.0, "disc_Trim_t": 100.0, "disc_Trim_pt": 100.0}
++
++
 +def rel_excess(rule):
-+    """относительное превышение одного непройденного правила - как в funnel_l1.viol_raw (без добавки 1e-3); без числа - None"""
++    """относительное превышение одного непройденного правила - как в funnel_l1.viol_raw (без добавки 1e-3); у правил REL_SCALE_K
++    (предел - температура, °C) - превышение в K, делённое на шкалу; без числа - None"""
 +    val, lim = rule.get("val"), rule.get("lim")
 +    if not isinstance(val, (int, float)) or not (isinstance(lim, (int, float)) or isinstance(lim, list)):
 +        return None
++    sc = REL_SCALE_K.get(rule.get("code"))
++    if sc and isinstance(lim, (int, float)):
++        return abs(val - lim) / sc
 +    return L1.viol_raw([rule]) - 1e-3
 +
 +
 +def dominant_reject(r, d=None):
 +    """правило с наибольшим относительным превышением (v3.6, разбор гибридов: первое по порядку правило - soft_G - прятало
-+    главное); (код, превышение, источник) или (первый код reject, None, источник) без чисел"""
++    главное; температурные правила - в долях 100 K, REL_SCALE_K); (код, превышение, источник) или (первый код reject, None,
++    источник) без чисел"""
 +    rules, src = failed_rules(r, d)
 +    num = [(rel_excess(x), x["code"]) for x in rules]
 +    num = [z for z in num if z[0] is not None]
@@ -545,7 +581,7 @@ index 8032df97413f0228b37f682f3bb9eedeb9e51633..a4a0d25c96c52d81da58089509da5fee
      rej = Counter()
      for r in recs:
          for code in (r["reject"] or "").split("|"):
-@@ -523,10 +563,19 @@ def summary(recs):
+@@ -523,10 +573,19 @@ def summary(recs):
              d.update(best_j=b["j"], best_idx=b["idx"], best_score=b["score"], eta_th=et[len(et) // 2] if et else None)
          elif rs:
              d["first_reject"] = dict(Counter((r["reject"] or "").split("|")[0] for r in rs).most_common(3))
@@ -566,7 +602,7 @@ index 8032df97413f0228b37f682f3bb9eedeb9e51633..a4a0d25c96c52d81da58089509da5fee
                  eligible_other_basis=len(eligible(recs, on="score" if SCORE_MIN_ON == "score_w" else "score_w")),
                  reject_reasons=dict(rej.most_common()), by_arch=by,
                  l0_feasible_l1_infeasible=sum(1 for r in recs if r["l0_feasible"] and not r["feasible"]),
-@@ -729,7 +778,7 @@ def run_merge(found, kv, M, shards, out_dir, sfx="", scale_kv=("KV-1", "KV-6"),
+@@ -729,7 +788,7 @@ def run_merge(found, kv, M, shards, out_dir, sfx="", scale_kv=("KV-1", "KV-6"),
                                    evals_per_start=(round(float(np.mean(ev)), 1) if (ev := [r["evals"] / r["starts"] for r in recs if r.get("evals")])
                                                     else None),
                                    note="t_opt - оптимизация (starts × maxfev); остальное - проверка кандидатов с нерасчётными режимами и запись"),
@@ -576,7 +612,7 @@ index 8032df97413f0228b37f682f3bb9eedeb9e51633..a4a0d25c96c52d81da58089509da5fee
                                niches=len({r["niche"] for r in sel}), price_of_diversity=pod, lambda_sensitivity=sensitivity_lambda(recs)),
                 convergence=dict(rule="отбор 50 на первых M/4, M/2 и M вариантах в порядке «архетипы по кругу, внутри - ниши по кругу»; "
 diff --git a/routes/gtu/funnel/strength_l1.py b/routes/gtu/funnel/strength_l1.py
-index 6976acdd9e5301cf5807b33f5fe1c7620ae6c2de..acbc171fad011b1354755ab90ca4675e39df3101 100644
+index 6976acd..acbc171 100644
 --- a/routes/gtu/funnel/strength_l1.py
 +++ b/routes/gtu/funnel/strength_l1.py
 @@ -183,7 +183,8 @@ def disc_axial(rho, n, Dm, H, m_blades, T_rim_C, mat="IN718", dT_cap=0.0):
@@ -590,19 +626,21 @@ index 6976acdd9e5301cf5807b33f5fe1c7620ae6c2de..acbc171fad011b1354755ab90ca4675e
  
  def k_taper():
 diff --git a/routes/gtu/funnel/strength_l1_3d.py b/routes/gtu/funnel/strength_l1_3d.py
-index 5647c8c8683ef908f56457f5d6b8a8313ff1fc98..6c018ee3af24d37c12776bd1e19f191fdf6ef7a6 100644
+index 5647c8c..cd34122 100644
 --- a/routes/gtu/funnel/strength_l1_3d.py
 +++ b/routes/gtu/funnel/strength_l1_3d.py
-@@ -288,6 +288,35 @@ def axial_rules(per, mat, role, n_cool=0, rule=None):
+@@ -288,6 +288,37 @@ def axial_rules(per, mat, role, n_cool=0, rule=None):
      return R, wc, wb
  
  
-+# v3.6 (10.12.2026, предложение 11 ревью): у ступени 2 турбины и СТ 3D L3 v3.3 / v3.4 показал σ/σ0,2 > 1 при 100 % у всех 16 + 16
-+# колёс (turb2 1,21-2,00, pt2 2,06-3,13), а v3.5 их пропускал (правила были только по разгону и ползучести). Предсказание yr_3D -
-+# K_роль · σ_L1/σ0,2(T): σ_L1 - blade_root_sigma (τ ступени), σ0,2 - ys_wheel("in713c", T металла ступени), K - наибольшее
-+# yr_3D/(σ_L1/σ0,2) по 16 колёсам роли (calib_l1_v36_blade2.py -> l1_v36_blade2_calib.json; оценка сверху: калибровочная
-+# выборка - только отказы). Ступень 1 - без этого правила: тот же K у ступени 1 ложно отказал бы 9 из 16 turb1 и 12 из 16 pt1.
-+# При 3+ ступенях K ступени 2 переносится на ступени 3+ (у 3D-вариантов ступеней по 2; оценка).
++# v3.6 (10.12.2026, предложение 11 ревью): у ступени 2 турбины и СТ 3D L3 v3.3 / v3.4 показал σ/σ0,2 > 1 при 100 % у всех 11 + 11
++# различных колёс (turb2 1,21-2,00, pt2 2,06-3,13; пять концепций посчитаны в обоих прогонах той же деталью - взяты один раз),
++# а v3.5 их пропускал (правила были только по разгону и ползучести). Предсказание yr_3D - K_роль · σ_L1/σ0,2(T): σ_L1 -
++# blade_root_sigma (τ ступени), σ0,2 - ys_wheel("in713c", T металла ступени), K - наибольшее yr_3D/(σ_L1/σ0,2) по 11 колёсам роли
++# (calib_l1_v36_blade2.py -> l1_v36_blade2_calib.json; оценка сверху: калибровочная выборка - только отказы). Ступень 1 - без
++# этого правила: тот же K у ступени 1 ложно отказал бы 7 из 11 turb1 и 8 из 11 pt1. При 3+ ступенях K ступени 2 переносится на
++# ступени 3+ (у 3D-вариантов ступеней по 2; оценка). Сплав: σ0,2 - IN-713C для всех никелевых, K - по колёсам из CM247LC и K418;
++# у ступеней 2 из SC, Haynes 282, IN718 правило вне калибровки (допустимо, пока это мягкий флаг; до отказа - калибровать).
 +# Отказ или мягкий флаг - funnel_l1.BLADE2_HARD.
 +BLADE2_K = dict(turb=3.504, pt=4.2921)
 +BLADE2_CALIB = "l1_v36_blade2_calib.json"
@@ -630,7 +668,7 @@ index 5647c8c8683ef908f56457f5d6b8a8313ff1fc98..6c018ee3af24d37c12776bd1e19f191f
  def wheel_alloy(mat, mat_tw):
      """сплав, плотность и ключ данных колеса компрессора - как 3D: parts3d.comp_parts (alloy = mat_tw у «Ni») и
 diff --git a/routes/gtu/funnel/test_l1_v35.py b/routes/gtu/funnel/test_l1_v35.py
-index 3bcd9cb16a560a8422297c3292fc760b5d5e122e..0091e6fd893505d44ae3a6c05980b46e701e61df 100644
+index 3bcd9cb..0091e6f 100644
 --- a/routes/gtu/funnel/test_l1_v35.py
 +++ b/routes/gtu/funnel/test_l1_v35.py
 @@ -1108,6 +1108,8 @@ def test_recheck_equals_funnel_l1_strength(monkeypatch):
@@ -644,25 +682,32 @@ index 3bcd9cb16a560a8422297c3292fc760b5d5e122e..0091e6fd893505d44ae3a6c05980b46e
      ccs = [dict(T01=T1 + 273.15, T02=T2 + 273.15, U2=U2, D2=D2, b2=b2, beta2b_deg=beta, dbl=dbl)
 diff --git a/routes/gtu/funnel/test_l1_v36.py b/routes/gtu/funnel/test_l1_v36.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e255a47ae0
+index 0000000..3641302
 --- /dev/null
 +++ b/routes/gtu/funnel/test_l1_v36.py
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,435 @@
 +"""Правила уровня 1 v3.6 (отложенный патч .agent/held/2026-12-10/0002, разбор гибридов L1 v3.5 и предложения 5, 11 ревью).
 +
 +Проверки:
-+  a. диск сборного ротора - поковка IN718 (make_model.MAT['IN718_forged'], сдвиг -135 K = fit_in718_forged.json, сдвиг по точке
-+     620 °C каталога), обод не горячее 650 °C (disc_Trim_t / disc_Trim_pt у дисков IN718, у цельных колёс - нет); печатный IN718
-+     остаётся -225 K; флаг DISC_V36 = False - материал и правила v3.5; strength_l1.disc_axial пишет T_rim_C;
-+  b. merge_l1: dominant_reject (наибольшее относительное превышение, не первое по порядку), disc_at_limit (>= 5,94), число
-+     концепций; на CSV L1 v3.5: 3644 строки, 2530 концепций, гибриды 336 строк и 236 концепций, 333 упёрлись в диск;
-+  c. потолок класса T41 на уровне 0 (funnel_space.t41_disc_cap / t41_lim): только неохлаждаемая осевая SC, 650 + 150 + 122 =
-+     922 °C; окно T41 уровня 1 (var_spec) - тот же потолок; DISC_CAP_V36 = False - как v3.5;
++  a. диск сборного ротора - поковка IN718 (make_model.MAT['IN718_forged'], сдвиг -161,4 K = fit_in718_forged.json, сдвиг по точке
++     650 °C каталога: на 600-650 °C допускаемое не выше каталога; прежний сдвиг -135 K по 620 °C давал при 650 °C +21,5 %), обод
++     не горячее 650 °C (disc_Trim_t / disc_Trim_pt у дисков IN718, у цельных колёс - нет); печатный IN718 остаётся -225 K; флаг
++     DISC_V36 = False - материал и правила v3.5; strength_l1.disc_axial пишет T_rim_C; диск СТ: при цельных колёсах СТ (pt_blisk)
++     - печатный IN718 без предела обода, иначе поковка и предел обода;
++  b. merge_l1: dominant_reject (наибольшее относительное превышение, не первое по порядку; температурные правила - в долях
++     100 K), разбор предела-диапазона из reject_detail, summary с разбором частей (det), disc_at_limit (>= 5,94), число концепций;
++     на CSV L1 v3.5: 3644 строки, 2530 концепций, гибриды 336 строк и 236 концепций, 333 упёрлись в диск;
++  c. потолок класса T41 на уровне 0 (funnel_space.t41_disc_cap / t41_lim): только неохлаждаемая осевая SC, 650 + 150 +
++     перепад по наименьшему nt архетипа (T41_DISC_GAP = disc_cap_gap.json, замер по свободным осям уровня 1); потолок доходит до
++     design, closure и ключа _sig уровня 0; окно T41 уровня 1 (var_spec) потолком не режется; кэш «нет замыкающей» зависит от
++     потолка; DISC_CAP_V36 = False - как v3.5;
 +  d. одновальные гибриды: single_hybrid по нише, order_entries(skip_single_hybrids) на отборе v3d убирает 178 записей (столько же
-+     их строк в CSV L1 v3.5), make_jobs_l1 профиль v36 - флаг в командах и в метаданных, без входа v3e - отказ с объяснением;
++     их строк в CSV L1 v3.5), run_parts и main передают флаг дальше (метаданные частей), make_jobs_l1 профиль v36 - флаг в
++     командах и в метаданных, без входа v3e - отказ с объяснением;
 +  e. текучесть корня пера ступеней 2+ (strength_l1_3d.blade2_rules): K = калибровка l1_v36_blade2_calib.json (наибольший k по
-+     16 колёсам роли; 16 из 16 отказов 3D отклонены, ложных 0), ступень 1 правилом не проверяется; по умолчанию - мягкий флаг
-+     (funnel_l1.BLADE2_HARD = False), с BLADE2_HARD - отказ;
++     11 различным колёсам роли, повторы двух прогонов 3D - один раз; 11 из 11 отказов 3D отклонены, ложных 0), ступень 1
++     правилом не проверяется; худшая ступень - наибольшее K·σ/σ0,2, граница 1,0 проходит; по умолчанию - мягкий флаг
++     (funnel_l1.BLADE2_HARD = False), с BLADE2_HARD - отказ; у турбины и у СТ;
 +  f. камера: цели L1 (targets_l1.json) - Δp <= 4,85 % p3, NOx <= 9 ppmvd; ворота выбросов - тест test_combustor_gate.py;
 +  пересчёт: точка CSV с флагами v3.5 повторяет вердикт CSV, с флагами v3.6 - новые правила по данным пересчёта 10.12.2026.
 +Придуманные числа - FIXTURE (правило 18). ccx и оптимизатор не нужны. Запуск: python3 -m pytest -q test_l1_v36.py"""
@@ -719,20 +764,25 @@ index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e2
 +def test_forged_in718_entry_matches_fit():
 +    m = MK.MAT["IN718_forged"]
 +    fit = json.load(open(FIT, encoding="utf-8"))
-+    assert m["dT_cap"] == fit["used_dT"] == -135.0
++    assert m["dT_cap"] == fit["used_dT"] == fit["per_point_allow_dT"]["650"] == -161.4
 +    assert m["T_rim_max"] == 650.0 and m["rho"] == MK.MAT["IN718"]["rho"] == 8190.0
 +    assert MK.MAT["IN718"]["dT_cap"] == -225.0                       # печатный - как был
 +    assert fit["per_point_allow_dT"]["620"] == pytest.approx(-135.3, abs=0.05)
 +    assert fit["per_point_allow_dT"]["600"] == pytest.approx(-132.8, abs=0.05)
 +    assert fit["lsq_dT"] == pytest.approx(-143.9, abs=0.05)
-+    # допускаемые при принятом сдвиге против каталога: 620 °C - в пределах 0,2 %, 600 °C - на 1,5 % ниже (в запас)
-+    assert ST.sigma_allow(620.0, dT_cap=-135.0)[0] == pytest.approx(300.0, rel=0.002)
-+    assert ST.sigma_allow(600.0, dT_cap=-135.0)[0] == pytest.approx(350.0, rel=0.02)
++    # допускаемые при принятом сдвиге против каталога: 650 °C - в пределах 0,1 %, 600 и 620 °C - ниже (в запас)
++    assert ST.sigma_allow(650.0, dT_cap=-161.4)[0] == pytest.approx(200.0, rel=0.001)
++    for T, cat in fit["allow_MPa"].items():
++        rel = ST.sigma_allow(float(T), dT_cap=-161.4)[0] / cat - 1.0
++        assert rel <= 0.001 and rel == pytest.approx(fit["used_vs_catalog"][T], abs=2e-4)
++    # прежний сдвиг -135 K (по точке 620 °C): выше каталога на 620-650 °C, при 650 °C - на 21,5 % (ревью 10.12.2026)
++    assert [round(ST.sigma_allow(T, dT_cap=-135.0)[0] / cat - 1.0, 3) for T, cat in ((620.0, 300.0), (650.0, 200.0))] == [0.002, 0.215]
++    assert fit["prev_dT"] == -135.0 and fit["prev_vs_catalog"]["650"] == pytest.approx(0.2145, abs=1e-4)
 +
 +
 +def test_disc_material_assembled_vs_blisk(flags):
 +    L1.DISC_V36 = True
-+    assert L1.disc_material(False, "SC", None, 8700.0) == (8190.0, "IN718_forged", -135.0)
++    assert L1.disc_material(False, "SC", None, 8700.0) == (8190.0, "IN718_forged", -161.4)
 +    assert L1.disc_material(True, "CM247LC", -50.0, 8500.0) == (8500.0, "CM247LC", -50.0)    # FIXTURE: сдвиг блиска
 +    L1.DISC_V36 = False
 +    assert L1.disc_material(False, "SC", None, 8700.0) == (8190.0, "IN718", -225.0)
@@ -741,8 +791,8 @@ index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e2
 +def test_disc_axial_forged_thinner_and_reports_rim():
 +    args = (8190.0, 15000.0, 0.40, 0.06, 4.0, 700.0)               # FIXTURE: ρ, об/мин, Dm, H, масса лопаток, T обода
 +    dp = ST.disc_axial(*args, "IN718", -225.0)
-+    df = ST.disc_axial(*args, "IN718_forged", -135.0)
-+    assert df["ratio"] < dp["ratio"] and df["T_rim_C"] == dp["T_rim_C"] == 700.0 and df["dT_cap"] == -135.0
++    df = ST.disc_axial(*args, "IN718_forged", -161.4)
++    assert df["ratio"] < dp["ratio"] and df["T_rim_C"] == dp["T_rim_C"] == 700.0 and df["dT_cap"] == -161.4
 +
 +
 +def test_disc_rules_rim_cap(flags):
@@ -769,6 +819,36 @@ index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e2
 +    assert code == "soft_G" and src == "reject_detail"
 +
 +
++def test_dominant_reject_temperature_in_100K():
++    """предел-температура (°C): превышение в долях 100 K, а не к пределу в °C (40 K над 650 °C - 0,4, а не 6 %)"""
++    d = dict(rules_failed=[dict(code="soft_G", val=1.2, lim=1.0), dict(code="disc_Trim_t", val=690.0, lim=650.0)])   # FIXTURE
++    code, e, _ = MG.dominant_reject(dict(reject="soft_G|disc_Trim_t", reject_detail=""), d)
++    assert code == "disc_Trim_t" and e == pytest.approx(0.4)
++    assert MG.rel_excess(dict(code="disc_Trim_pt", val=661.7, lim=650.0)) == pytest.approx(0.117)              # FIXTURE
++    assert MG.rel_excess(dict(code="soft_G", val=1.2, lim=1.0)) == pytest.approx(0.2)
++    assert set(MG.REL_SCALE_K) >= {"disc_Trim_t", "disc_Trim_pt", "T41_class"}
++
++
++def test_failed_rules_range_limit_from_detail():
++    r = dict(reject_detail="tM2h_1: 1.25 при пределе 0.5–1.2 (FIXTURE); soft_G: 26.3 при пределе 25.7 (FIXTURE); x: без чисел")
++    rules, src = MG.failed_rules(r)
++    assert src == "reject_detail" and rules == [dict(code="tM2h_1", val=1.25, lim=[0.5, 1.2]),
++                                                dict(code="soft_G", val=26.3, lim=25.7)]
++    assert MG.rel_excess(rules[0]) == pytest.approx(L1.viol_raw([rules[0]]) - 1e-3) and MG.rel_excess(rules[0]) > 0
++
++
++def test_summary_uses_part_details():
++    """summary(recs, det): главное правило - по разбору части (все правила), а не по reject_detail (первые 4)"""
++    base = dict(arch="гибрид", feasible=0, reject_detail="", disc_ratio_max=6.0, l0_feasible=1, score=None)   # FIXTURE
++    recs = [dict(base, j=1, idx=11, reject="soft_G|disc_Trim_t"), dict(base, j=2, idx=11, reject="soft_G")]
++    det = {1: dict(rules_failed=[dict(code="soft_G", val=1.05, lim=1.0), dict(code="disc_Trim_t", val=690.0, lim=650.0)])}
++    h = MG.summary(recs, det)["by_arch"]["гибрид"]
++    assert h["dominant_reject"] == {"disc_Trim_t": 1, "soft_G": 1}
++    assert h["dominant_reject_source"] == {"rules_failed": 1, "reject_detail": 1}
++    assert (h["n"], h["n_concepts"], h["disc_at_limit"]) == (2, 1, 2)
++    assert MG.summary(recs)["by_arch"]["гибрид"]["dominant_reject"] == {"soft_G": 2}
++
++
 +def test_summary_on_l1_v35_csv():
 +    s = MG.summary(_csv_recs())
 +    assert (s["n"], s["n_concepts"], s["feasible"]) == (3644, 2530, 207)
@@ -785,10 +865,21 @@ index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e2
 +    return c
 +
 +
++GAP = os.path.join(HERE, "disc_cap_gap.json")
++
++
 +def test_t41_disc_cap(flags):
 +    FS.DISC_CAP_V36 = True
-+    assert FS.t41_disc_cap(_c()) == 650.0 + 150.0 + 122.0 == 922.0
-+    assert FS.t41_lim(_c())[0] == 922.0 and "v3.6" in FS.t41_lim(_c())[1]
++    gap = json.load(open(GAP, encoding="utf-8"))
++    assert {int(k): v for k, v in gap["gap_cap_K"].items()} == FS.T41_DISC_GAP
++    g1 = FS.T41_DISC_GAP[1]
++    for arch in ("гибрид", "кластер", "RDC", "безмасляный"):                  # nt 1-2: перепад по nt = 1
++        assert FS.ARCH[arch]["allowed"].get("nt", FS._DEF["nt"])[0] == 1
++        assert FS.t41_disc_cap(_c(arch=arch, nt=2)) == 650.0 + 150.0 + g1 == gap["cap_C"]["1"]
++    assert FS.t41_lim(_c(arch="гибрид"))[0] == 800.0 + g1 and "v3.6" in FS.t41_lim(_c(arch="гибрид"))[1]
++    assert FS.t41_disc_cap(_c(nt=3)) == 800.0 + FS.T41_DISC_GAP.get(3, max(FS.T41_DISC_GAP.values()))     # без архетипа - nt концепции
++    # потолок выше всех T41, при которых у концепций замера обод ещё проходит (неподвижная точка T* = 800 + перепад(T*))
++    assert 800.0 + g1 >= gap["T_star_max"] + gap["grid_margin_K"] - 1.0
 +    assert FS.t41_disc_cap(_c(mat_tw="CM247LC")) is None             # цельное литое колесо
 +    assert FS.t41_disc_cap(_c(turb="Р")) is None
 +    assert FS.t41_disc_cap(_c(cool="K")) is None                     # охлаждаемый ротор
@@ -797,16 +888,51 @@ index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e2
 +    assert FS.t41_lim(_c())[0] == MK.t41_limit("О", "N", "SC", "литьё")[0]
 +
 +
-+def test_var_spec_window_capped(flags):
++def _v3d_two_shaft_hybrid():
++    """двухвальный гибрид отбора v3d, собранный без потолка (как в L0 v3d): SC, ротор не охлаждается, окно T41 выше потолка"""
 +    sel = json.load(open(SEL_V3D, encoding="utf-8"))
 +    e = next(x for x in sel["selected"] if x["arch"] == "гибрид" and "|2р|" in x["niche"])
 +    FS.DISC_CAP_V36 = False
 +    c = FS.apply_case(FS.concept(e["idx"], sel["n"], sel["kv"], sel["seed"]), e["case_arch"])
-+    assert c["mat_tw"] == "SC" and not MK.rotor_cooled(c["cool"], c["m_tw"])
++    assert c["mat_tw"] == "SC" and c["turb"] == "О" and not MK.rotor_cooled(c["cool"], c["m_tw"])
++    return sel, e, c
++
++
++def test_var_spec_window_not_capped(flags):
++    """уровень 1 проверяет обод сам (disc_rules) - окно T41 var_spec потолком уровня 0 не режется"""
++    _, _, c = _v3d_two_shaft_hybrid()
 +    hi0 = dict((v[0], v[2]) for v in L1.var_spec(c))["t41"]
 +    FS.DISC_CAP_V36 = True
 +    hi1 = dict((v[0], v[2]) for v in L1.var_spec(c))["t41"]
-+    assert hi1 == 922.0 < hi0
++    assert hi1 == hi0 == MK.t41_limit("О", c["cool"], "SC", c["m_tw"])[0] > FS.t41_disc_cap(c)
++
++
++def test_l0_cap_reaches_sig_closure_design(flags):
++    """потолок - в ключе _sig, в пределе замыкания (closure) и в окне T41 design (иначе уровень 0 считает окно без потолка)"""
++    import copy
++    sel, e, c = _v3d_two_shaft_hybrid()
++    assert c["t41"] > 1000.0                                          # без потолка: T41 выше 1000 °C
++    s0 = FS._sig(c)
++    FS.DISC_CAP_V36 = True
++    cap = FS.t41_disc_cap(c)
++    s1 = FS._sig(c)
++    assert s1 != s0 and round(cap, 3) in s1 and round(cap, 3) not in s0
++    assert FS.closure(c)["t41_lim"] == round(cap, 1)
++    u = dict(zip(FS.AXES, FS.design_matrix(sel["n"], sel["seed"])[e["idx"]]))
++    cd = copy.deepcopy(c)
++    FS.design(cd, u, FS.target(sel["kv"]))
++    assert cd["t41"] <= cap + 1e-6 and cd["t41_hi"] <= cap + 1e-6
++
++
++def test_noclose_cache_keyed_by_cap(flags, monkeypatch):
++    """исход «нет замыкающей» (кэш _NOCLOSE) при потолке не переносится на счёт без потолка в том же процессе"""
++    sel, e, c_off = _v3d_two_shaft_hybrid()
++    monkeypatch.setattr(FS, "T41_DISC_GAP", {1: 100.0, 2: 100.0, 3: 100.0})        # FIXTURE: потолок 900 °C
++    FS.DISC_CAP_V36 = True
++    FS.concept(e["idx"], sel["n"], sel["kv"], sel["seed"])
++    FS.DISC_CAP_V36 = False
++    c2 = FS.apply_case(FS.concept(e["idx"], sel["n"], sel["kv"], sel["seed"]), e["case_arch"])
++    assert (c2["mat_tw"], c2["turb"], c2["t41"]) == (c_off["mat_tw"], c_off["turb"], c_off["t41"])
 +
 +
 +# =========================================================================== d. одновальные гибриды
@@ -829,6 +955,32 @@ index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e2
 +    assert all({"tM2h_2", "tMw3t_2", "blade_t"} <= set(r["reject"].split("|")) for r in rows)
 +
 +
++def test_run_parts_skips_single_hybrids(monkeypatch, tmp_path):
++    """run_parts: флаг убирает одновальные гибриды до счёта и пишет в метаданные частей, сколько убрано"""
++    sel = json.load(open(SEL_V3D, encoding="utf-8"))
++    seen = []
++
++    def fake_eval(items, *a, **k):                                 # FIXTURE: без оптимизатора
++        seen.extend(e for _, e in items)
++        return [(dict({c: None for c in L1.COLUMNS}, j=j, t_s=0.0), {}) for j, _ in items]
++    monkeypatch.setattr(L1, "evaluate_many", fake_eval)
++    M_all = len(L1.order_entries(sel))
++    for skip, n_skip in ((False, 0), (True, 178)):
++        seen.clear()
++        _, meta = L1.run_parts(SEL_V3D, None, [0], 200, str(tmp_path / str(skip)), 1, 1, strict=False, skip_single_hybrids=skip)
++        assert (meta["M"], meta["skip_single_hybrids"], meta["n_skipped_single_hybrids"]) == (M_all - n_skip, skip, n_skip)
++        assert seen and (not skip or not any(L1.single_hybrid(e) for e in seen))
++
++
++def test_main_passes_skip_flag(monkeypatch):
++    got = []
++    monkeypatch.setattr(L1, "run_parts", lambda *a, **k: (got.append(k.get("skip_single_hybrids")) or
++                                                          ([], dict(kv="KV-3", M=0, call=dict(variants=0, elapsed_s=0, s_per_variant_core=0)))))
++    args = ["--input", SEL_V3D, "--shards", "200", "--shard", "0", "--workers", "1", "--out", "/nonexistent-FIXTURE"]
++    assert L1.main(args + ["--skip-single-hybrids"]) == 0 and L1.main(args) == 0
++    assert got == [True, False]
++
++
 +def test_make_jobs_v36_flag(monkeypatch):
 +    import make_jobs_l1 as MJ
 +    monkeypatch.setattr(MJ, "entries_available", lambda inp, skip=False: dict(n=3466, problems=[], n_skipped=178 if skip else 0))
@@ -848,9 +1000,17 @@ index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e2
 +    for role in ("turb", "pt"):
 +        x = cal["roles"][role]
 +        assert S3.BLADE2_K[role] == x["K"] == x["k_range"][1]
-+        assert x["stage2_rule_K"] == dict(n=16, fail_3d=16, rejected=16, rejected_failing=16, false_rejects=0, missed=0)
-+    assert cal["roles"]["turb"]["stage1_if_rule_K_applied"]["false_rejects"] == 9
-+    assert cal["roles"]["pt"]["stage1_if_rule_K_applied"]["false_rejects"] == 12
++        assert x["stage2_rule_K"] == dict(n=11, fail_3d=11, rejected=11, rejected_failing=11, false_rejects=0, missed=0)
++        assert x["n_wheels"] == dict(stage2=11, stage1=11)
++    assert cal["roles"]["turb"]["stage1_if_rule_K_applied"] == dict(n=11, fail_3d=4, rejected=11, rejected_failing=4, false_rejects=7,
++                                                                     missed=0)
++    assert cal["roles"]["pt"]["stage1_if_rule_K_applied"] == dict(n=11, fail_3d=3, rejected=11, rejected_failing=3, false_rejects=8,
++                                                                   missed=0)
++    # одна деталь - один раз: повторы (тот же отпечаток входа 3D) - пять концепций в обоих прогонах, по 4 колеса
++    keys = [(w["j"], w["idx"], w["part"]) for w in cal["wheels"]]
++    assert len(keys) == len(set(keys)) == 44
++    assert len(cal["duplicates"]) == 20 and all(d["same_static_100"] for d in cal["duplicates"])
++    assert sorted({d["dropped"]["j"] for d in cal["duplicates"]}) == [53, 131, 422, 428, 1018]
 +    assert cal["comp2"]["false_rejects"] == 0 and cal["comp2"]["rejected_L1"] == cal["comp2"]["failing_3d"] == 14
 +
 +
@@ -866,6 +1026,22 @@ index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e2
 +    assert S3.blade2_rules(per[:1], "pt") == ([], None)
 +    lo = [per[0], dict(per[1], sigma_root_MPa=0.5 * ys / S3.BLADE2_K["pt"])]
 +    assert S3.blade2_rules(lo, "pt")[0][0]["ok"]
++
++
++def test_blade2_worst_stage_and_boundary(monkeypatch):
++    """худшая ступень - наибольшее K·σ/σ0,2 из ступеней 2+; ровно 1,0 - проходит"""
++    monkeypatch.setitem(S3.BLADE2_K, "pt", 1.0)                                       # FIXTURE
++    monkeypatch.setattr(S3, "ys_wheel", lambda alloy, T: (200.0, "FIXTURE"))
++    per = [dict(stage=1, T_blade_C=800.0, sigma_root_MPa=900.0, tau=0.7),             # FIXTURE: ступень 1 - вне правила
++           dict(stage=2, T_blade_C=700.0, sigma_root_MPa=100.0, tau=0.6),
++           dict(stage=3, T_blade_C=650.0, sigma_root_MPa=200.0, tau=0.5)]
++    R, w = S3.blade2_rules(per, "pt")
++    assert w["stage"] == 3 and R[0]["code"] == "yield_pt2" and R[0]["val"] == 1.0 and R[0]["ok"]
++    per[2]["sigma_root_MPa"] = 201.0
++    R, w = S3.blade2_rules(per, "pt")
++    assert w["stage"] == 3 and not R[0]["ok"]
++    per[1]["sigma_root_MPa"], per[2]["sigma_root_MPa"] = 260.0, 50.0
++    assert S3.blade2_rules(per, "pt")[1]["stage"] == 2
 +
 +
 +# =========================================================================== f. цели камеры L1
@@ -904,6 +1080,44 @@ index 0000000000000000000000000000000000000000..2360db71312ae1f7dee9301aa7ac33e2
 +    # пересчёт 10.12.2026: металл лопатки 801,16 °C, обод 651,16 °C > 650; disc_t (5,9997 у печатного) снят поковкой
 +    assert dk["T_rim_C"] == pytest.approx(651.156, abs=0.01) and "disc_Trim_t" in codes and "disc_t" not in codes
 +    assert codes == {"soft_G", "tRh_2", "blade_pt", "disc_Trim_t"} and "T41_class" not in codes
-+    assert "yield_pt2" in ev["soft"] and "yield_pt2" not in codes    # мягкий флаг по умолчанию (BLADE2_HARD = False)
++    # мягкие флаги по умолчанию (BLADE2_HARD = False): ступени 2+ турбины и СТ
++    assert {"yield_bl2", "yield_pt2"} <= set(ev["soft"]) and not {"yield_bl2", "yield_pt2"} & codes
++    # диск СТ сборный (колёса СТ не цельные): поковка и предел обода
++    assert not any(ev["g"]["pt_blisk"]) and ev["strength"]["pt"]["disc"]["material"] == "IN718_forged"
++    assert "disc_Trim_pt" in {r["code"] for r in ev["rules"]}
 +    L1.BLADE2_HARD = True
-+    assert "yield_pt2" in {b["code"] for b in L1.evaluate_point(c, tgt)["bad"]}
++    assert {"yield_bl2", "yield_pt2"} <= {b["code"] for b in L1.evaluate_point(c, tgt)["bad"]}
++
++
++@pytest.mark.parametrize("v35", [True, False])
++def test_pt_blisk_disc_printed_without_rim_rule(flags, monkeypatch, v35):
++    """цельные колёса СТ (pt_blisk): диск СТ - по кривой печатного IN718 (как v3.5), без предела обода; обе ветви прочности СТ
++    (STRENGTH_V35 и прежняя по ступеням)"""
++    r, c, tgt = _point(1746)
++    L1.DISC_V36, L1.BLADE2_V36, FS.DISC_CAP_V36 = True, True, True
++    monkeypatch.setattr(L1, "STRENGTH_V35", v35)
++    real = FS._parts_for_make
++
++    def blisk_pt(cc, g):
++        out = list(real(cc, g))
++        out[2] = [True] * len(out[2] or [True])
++        return tuple(out)
++    monkeypatch.setattr(FS, "_parts_for_make", blisk_pt)
++    ev = L1.evaluate_point(c, tgt)
++    dk = ev["strength"]["pt"]["disc"]
++    assert all(ev["g"]["pt_blisk"]) and dk["material"] == "IN718" and dk["dT_cap"] == MK.MAT["IN718"]["dT_cap"] == -225.0
++    codes = {r_["code"] for r_ in ev["rules"]}
++    assert "disc_pt" in codes and "disc_Trim_pt" not in codes
++    assert ev["strength"]["turb"]["disc"]["material"] == "IN718_forged" and "disc_Trim_t" in codes       # диск турбины - как был
++
++
++@pytest.mark.parametrize("v35", [True, False])
++def test_pt_disc_forged_both_strength_paths(flags, monkeypatch, v35):
++    """сборный ротор СТ: диск СТ - поковка IN718 с пределом обода в обеих ветвях прочности СТ"""
++    r, c, tgt = _point(1746)
++    L1.DISC_V36, L1.BLADE2_V36, FS.DISC_CAP_V36 = True, True, True
++    monkeypatch.setattr(L1, "STRENGTH_V35", v35)
++    ev = L1.evaluate_point(c, tgt)
++    dk = ev["strength"]["pt"]["disc"]
++    assert not any(ev["g"]["pt_blisk"]) and dk["material"] == "IN718_forged" and dk["dT_cap"] == -161.4
++    assert {"disc_pt", "disc_Trim_pt"} <= {r_["code"] for r_ in ev["rules"]}

@@ -78,3 +78,26 @@ def test_l1_gate_passes_inside():
     assert g["ok"], g["failed"]
     assert not combustor.l1_gate(dp_frac=0.04, nox_ppm={100: 8.0, 30: 16.0}, D_env=0.5, L_env=0.3, D_comb=0.56, L_comb=0.34)["ok"]
     assert combustor.l1_gate(dp_frac=None)["failed"][0] == "comb_dp"        # нет данных - не допуск
+
+
+def test_emissions_gate_group_and_hard_flag():
+    """гейт берёт только группу «выбросы»; правило выбросов без цели в targets.json отказывает по своему флагу hard"""
+    other = dict(code="comb_T3_premix", hard=True, ok=False, val=700.0, lim=650.0, group="камера")      # FIXTURE: не выбросы
+    assert combustor.emissions_gate([other])["ok"]
+    nox_elsewhere = dict(code="nox_gas", hard=False, ok=False, val=24.0, lim=9.0, group="камера")         # FIXTURE: не та группа
+    assert combustor.emissions_gate([nox_elsewhere])["ok"]
+    own = dict(code="FIXTURE_smoke", ok=False, val=2.0, lim=1.0, group="выбросы")                       # FIXTURE: цели нет
+    g = combustor.emissions_gate([dict(own, hard=True)])
+    assert not g["ok"] and g["failed"] == ["FIXTURE_smoke"] and g["detail"][0]["target_kind"] == "hard"
+    assert combustor.emissions_gate([dict(own, hard=False)])["ok"]
+
+
+def test_l1_gate_envelope_each_dimension():
+    """габарит: и диаметр, и длина не больше места (по отдельности)"""
+    base = dict(dp_frac=0.04, nox_ppm={100: 8.0, 50: 9.0, 30: 14.0})                                    # FIXTURE
+    env = {r["code"]: r["ok"] for r in combustor.l1_gate(**base, D_env=0.5, L_env=0.35, D_comb=0.56, L_comb=0.34)["rules"]}
+    assert env["comb_envelope"] is False                                                                 # длина больше места
+    env = {r["code"]: r["ok"] for r in combustor.l1_gate(**base, D_env=0.57, L_env=0.3, D_comb=0.56, L_comb=0.34)["rules"]}
+    assert env["comb_envelope"] is False                                                                 # диаметр больше места
+    env = {r["code"]: r["ok"] for r in combustor.l1_gate(**base, D_env=0.56, L_env=0.34, D_comb=0.56, L_comb=0.34)["rules"]}
+    assert env["comb_envelope"] is True                                                                  # на границе - проходит

@@ -1,7 +1,7 @@
 {
  "title": "L1 v3.6: калибровка текучести корня пера ступеней 2+ (turb2, pt2) и проверка comp2 по 3D L3 v3.3 / v3.4",
  "date": "2026-12-10",
- "status": "оценка: калибровка по выборке, где все колёса ступени 2 не проходят - K - оценка сверху",
+ "status": "оценка: калибровка по выборке, где все колёса ступени 2 не проходят - K - оценка сверху; различных колёс 11 turb2 и 11 pt2 (повторы двух прогонов - в duplicates)",
  "runs": [
   "l3_v33",
   "l3_v34_choke"
@@ -25,57 +25,65 @@
     0.46786,
     0.65469
    ],
+   "n_wheels": {
+    "stage2": 11,
+    "stage1": 11
+   },
+   "alloys_stage2": [
+    "CM247LC",
+    "K418"
+   ],
    "stage2_rule_K": {
-    "n": 16,
-    "fail_3d": 16,
-    "rejected": 16,
-    "rejected_failing": 16,
+    "n": 11,
+    "fail_3d": 11,
+    "rejected": 11,
+    "rejected_failing": 11,
     "false_rejects": 0,
     "missed": 0
    },
    "stage1_if_rule_K_applied": {
-    "n": 16,
-    "fail_3d": 7,
-    "rejected": 16,
-    "rejected_failing": 7,
-    "false_rejects": 9,
+    "n": 11,
+    "fail_3d": 4,
+    "rejected": 11,
+    "rejected_failing": 4,
+    "false_rejects": 7,
     "missed": 0
    },
    "alt_AN2": {
     "limit": 17202671.0,
     "stage2": {
-     "n": 16,
-     "fail_3d": 16,
-     "rejected": 16,
-     "rejected_failing": 16,
+     "n": 11,
+     "fail_3d": 11,
+     "rejected": 11,
+     "rejected_failing": 11,
      "false_rejects": 0,
      "missed": 0
     },
     "stage1_if_applied": {
-     "n": 16,
-     "fail_3d": 7,
-     "rejected": 16,
-     "rejected_failing": 7,
-     "false_rejects": 9,
+     "n": 11,
+     "fail_3d": 4,
+     "rejected": 11,
+     "rejected_failing": 4,
+     "false_rejects": 7,
      "missed": 0
     }
    },
    "alt_U_tip": {
     "limit_m_s": 318.23,
     "stage2": {
-     "n": 16,
-     "fail_3d": 16,
-     "rejected": 16,
-     "rejected_failing": 16,
+     "n": 11,
+     "fail_3d": 11,
+     "rejected": 11,
+     "rejected_failing": 11,
      "false_rejects": 0,
      "missed": 0
     },
     "stage1_if_applied": {
-     "n": 16,
-     "fail_3d": 7,
-     "rejected": 16,
-     "rejected_failing": 7,
-     "false_rejects": 9,
+     "n": 11,
+     "fail_3d": 4,
+     "rejected": 11,
+     "rejected_failing": 4,
+     "false_rejects": 7,
      "missed": 0
     }
    }
@@ -96,57 +104,65 @@
     0.68689,
     0.78693
    ],
+   "n_wheels": {
+    "stage2": 11,
+    "stage1": 11
+   },
+   "alloys_stage2": [
+    "CM247LC",
+    "K418"
+   ],
    "stage2_rule_K": {
-    "n": 16,
-    "fail_3d": 16,
-    "rejected": 16,
-    "rejected_failing": 16,
+    "n": 11,
+    "fail_3d": 11,
+    "rejected": 11,
+    "rejected_failing": 11,
     "false_rejects": 0,
     "missed": 0
    },
    "stage1_if_rule_K_applied": {
-    "n": 16,
-    "fail_3d": 4,
-    "rejected": 16,
-    "rejected_failing": 4,
-    "false_rejects": 12,
+    "n": 11,
+    "fail_3d": 3,
+    "rejected": 11,
+    "rejected_failing": 3,
+    "false_rejects": 8,
     "missed": 0
    },
    "alt_AN2": {
     "limit": 16904886.0,
     "stage2": {
-     "n": 16,
-     "fail_3d": 16,
-     "rejected": 16,
-     "rejected_failing": 16,
+     "n": 11,
+     "fail_3d": 11,
+     "rejected": 11,
+     "rejected_failing": 11,
      "false_rejects": 0,
      "missed": 0
     },
     "stage1_if_applied": {
-     "n": 16,
-     "fail_3d": 4,
-     "rejected": 16,
-     "rejected_failing": 4,
-     "false_rejects": 12,
+     "n": 11,
+     "fail_3d": 3,
+     "rejected": 11,
+     "rejected_failing": 3,
+     "false_rejects": 8,
      "missed": 0
     }
    },
    "alt_U_tip": {
     "limit_m_s": 277.81,
     "stage2": {
-     "n": 16,
-     "fail_3d": 16,
-     "rejected": 16,
-     "rejected_failing": 16,
+     "n": 11,
+     "fail_3d": 11,
+     "rejected": 11,
+     "rejected_failing": 11,
      "false_rejects": 0,
      "missed": 0
     },
     "stage1_if_applied": {
-     "n": 16,
-     "fail_3d": 4,
-     "rejected": 16,
-     "rejected_failing": 4,
-     "false_rejects": 12,
+     "n": 11,
+     "fail_3d": 3,
+     "rejected": 11,
+     "rejected_failing": 3,
+     "false_rejects": 8,
      "missed": 0
     }
    }
@@ -176,6 +192,7 @@
    "Ti64"
   ]
  },
+ "alloys_out_of_calibration": "σ0,2 - IN-713C для всех никелевых сплавов, K - по колёсам ступени 2 из сплавов alloys_stage2; в L1 v3.6 правило применяется и к SC, Haynes282, IN718 - вне калибровки (до BLADE2_HARD нужна калибровка по ним)",
  "wheels": [
   {
    "run": "l3_v33",
@@ -197,7 +214,8 @@
    "yr_L1": 0.47795,
    "yr_3d": 1.0373,
    "region_3d": "blade",
-   "k": 2.17032
+   "k": 2.17032,
+   "input_fp": "e0407cf47e0b7cc9"
   },
   {
    "run": "l3_v33",
@@ -219,7 +237,8 @@
    "yr_L1": 0.64657,
    "yr_3d": 2.0003,
    "region_3d": "blade",
-   "k": 3.0937
+   "k": 3.0937,
+   "input_fp": "453be442fb4dbc35"
   },
   {
    "run": "l3_v33",
@@ -241,7 +260,8 @@
    "yr_L1": 0.56985,
    "yr_3d": 0.88907,
    "region_3d": "blade",
-   "k": 1.56018
+   "k": 1.56018,
+   "input_fp": "d93d2415f2c3c020"
   },
   {
    "run": "l3_v33",
@@ -263,7 +283,8 @@
    "yr_L1": 0.68689,
    "yr_3d": 2.5308,
    "region_3d": "blade",
-   "k": 3.68441
+   "k": 3.68441,
+   "input_fp": "897249fdb963a97a"
   },
   {
    "run": "l3_v33",
@@ -285,7 +306,8 @@
    "yr_L1": 0.33668,
    "yr_3d": 0.72261,
    "region_3d": "blade",
-   "k": 2.14631
+   "k": 2.14631,
+   "input_fp": "f1b66bf04a6454aa"
   },
   {
    "run": "l3_v33",
@@ -307,7 +329,8 @@
    "yr_L1": 0.47703,
    "yr_3d": 1.3541,
    "region_3d": "blade",
-   "k": 2.83862
+   "k": 2.83862,
+   "input_fp": "ec7011bb90c19cf5"
   },
   {
    "run": "l3_v33",
@@ -329,7 +352,8 @@
    "yr_L1": 0.60575,
    "yr_3d": 0.81485,
    "region_3d": "blade",
-   "k": 1.34519
+   "k": 1.34519,
+   "input_fp": "a43a52d29359a401"
   },
   {
    "run": "l3_v33",
@@ -351,7 +375,8 @@
    "yr_L1": 0.72893,
    "yr_3d": 3.1286,
    "region_3d": "blade",
-   "k": 4.29206
+   "k": 4.29206,
+   "input_fp": "7db37d185bfb9528"
   },
   {
    "run": "l3_v33",
@@ -373,7 +398,8 @@
    "yr_L1": 0.44098,
    "yr_3d": 0.88071,
    "region_3d": "blade",
-   "k": 1.99715
+   "k": 1.99715,
+   "input_fp": "13e6ea1127af6d3b"
   },
   {
    "run": "l3_v33",
@@ -395,7 +421,8 @@
    "yr_L1": 0.57967,
    "yr_3d": 1.4835,
    "region_3d": "blade",
-   "k": 2.5592
+   "k": 2.5592,
+   "input_fp": "24a6cd413be753ed"
   },
   {
    "run": "l3_v33",
@@ -417,7 +444,8 @@
    "yr_L1": 0.63239,
    "yr_3d": 0.86762,
    "region_3d": "blade",
-   "k": 1.37198
+   "k": 1.37198,
+   "input_fp": "3807e51eb711da19"
   },
   {
    "run": "l3_v33",
@@ -439,7 +467,8 @@
    "yr_L1": 0.7381,
    "yr_3d": 2.99,
    "region_3d": "blade",
-   "k": 4.05092
+   "k": 4.05092,
+   "input_fp": "78633dd7ba9396d5"
   },
   {
    "run": "l3_v33",
@@ -461,7 +490,8 @@
    "yr_L1": 0.44651,
    "yr_3d": 0.92406,
    "region_3d": "blade",
-   "k": 2.06952
+   "k": 2.06952,
+   "input_fp": "6877054b4a11182d"
   },
   {
    "run": "l3_v33",
@@ -483,7 +513,8 @@
    "yr_L1": 0.5641,
    "yr_3d": 1.5746,
    "region_3d": "blade",
-   "k": 2.79135
+   "k": 2.79135,
+   "input_fp": "6d4039e558a231b5"
   },
   {
    "run": "l3_v33",
@@ -505,7 +536,8 @@
    "yr_L1": 0.62984,
    "yr_3d": 0.77846,
    "region_3d": "blade",
-   "k": 1.23596
+   "k": 1.23596,
+   "input_fp": "011b59626102ccab"
   },
   {
    "run": "l3_v33",
@@ -527,7 +559,8 @@
    "yr_L1": 0.7319,
    "yr_3d": 2.1102,
    "region_3d": "blade",
-   "k": 2.88317
+   "k": 2.88317,
+   "input_fp": "bdb1079ae8faefe1"
   },
   {
    "run": "l3_v33",
@@ -549,7 +582,8 @@
    "yr_L1": 0.42857,
    "yr_3d": 1.0297,
    "region_3d": "blade",
-   "k": 2.40265
+   "k": 2.40265,
+   "input_fp": "3fefb9ec11cd0bf0"
   },
   {
    "run": "l3_v33",
@@ -571,7 +605,8 @@
    "yr_L1": 0.53568,
    "yr_3d": 1.877,
    "region_3d": "blade",
-   "k": 3.50399
+   "k": 3.50399,
+   "input_fp": "aa81cfa9ee334da0"
   },
   {
    "run": "l3_v33",
@@ -593,7 +628,8 @@
    "yr_L1": 0.66956,
    "yr_3d": 1.406,
    "region_3d": "blade",
-   "k": 2.0999
+   "k": 2.0999,
+   "input_fp": "3a61e21a0e9fe5ad"
   },
   {
    "run": "l3_v33",
@@ -615,7 +651,8 @@
    "yr_L1": 0.77678,
    "yr_3d": 2.3962,
    "region_3d": "blade",
-   "k": 3.0848
+   "k": 3.0848,
+   "input_fp": "b9e3c09a07124d8b"
   },
   {
    "run": "l3_v33",
@@ -637,7 +674,8 @@
    "yr_L1": 0.3742,
    "yr_3d": 0.78971,
    "region_3d": "hub",
-   "k": 2.11042
+   "k": 2.11042,
+   "input_fp": "d2706fd183f45d6f"
   },
   {
    "run": "l3_v33",
@@ -659,7 +697,8 @@
    "yr_L1": 0.49403,
    "yr_3d": 1.2371,
    "region_3d": "blade",
-   "k": 2.5041
+   "k": 2.5041,
+   "input_fp": "101c35b98223b76d"
   },
   {
    "run": "l3_v33",
@@ -681,7 +720,8 @@
    "yr_L1": 0.65212,
    "yr_3d": 1.4509,
    "region_3d": "blade",
-   "k": 2.22489
+   "k": 2.22489,
+   "input_fp": "3fb931189a70a014"
   },
   {
    "run": "l3_v33",
@@ -703,7 +743,8 @@
    "yr_L1": 0.78693,
    "yr_3d": 2.7847,
    "region_3d": "blade",
-   "k": 3.53869
+   "k": 3.53869,
+   "input_fp": "b2cac5655df342db"
   },
   {
    "run": "l3_v33",
@@ -725,7 +766,8 @@
    "yr_L1": 0.34778,
    "yr_3d": 0.7232,
    "region_3d": "blade",
-   "k": 2.07947
+   "k": 2.07947,
+   "input_fp": "6b595718e9bc046a"
   },
   {
    "run": "l3_v33",
@@ -747,7 +789,8 @@
    "yr_L1": 0.46786,
    "yr_3d": 1.2348,
    "region_3d": "blade",
-   "k": 2.63923
+   "k": 2.63923,
+   "input_fp": "9ce4b1c9e6e43d7a"
   },
   {
    "run": "l3_v33",
@@ -769,7 +812,8 @@
    "yr_L1": 0.62936,
    "yr_3d": 0.78327,
    "region_3d": "blade",
-   "k": 1.24455
+   "k": 1.24455,
+   "input_fp": "4a39fa79728810a0"
   },
   {
    "run": "l3_v33",
@@ -791,7 +835,8 @@
    "yr_L1": 0.74257,
    "yr_3d": 2.4039,
    "region_3d": "blade",
-   "k": 3.23729
+   "k": 3.23729,
+   "input_fp": "e9614bcd99e1bd88"
   },
   {
    "run": "l3_v33",
@@ -813,7 +858,8 @@
    "yr_L1": 0.34661,
    "yr_3d": 1.0271,
    "region_3d": "hub",
-   "k": 2.96323
+   "k": 2.96323,
+   "input_fp": "2215b7832ad13c6a"
   },
   {
    "run": "l3_v33",
@@ -835,7 +881,8 @@
    "yr_L1": 0.47932,
    "yr_3d": 1.2081,
    "region_3d": "blade",
-   "k": 2.52047
+   "k": 2.52047,
+   "input_fp": "798aca258354ff42"
   },
   {
    "run": "l3_v33",
@@ -857,7 +904,8 @@
    "yr_L1": 0.63414,
    "yr_3d": 0.88043,
    "region_3d": "blade",
-   "k": 1.38838
+   "k": 1.38838,
+   "input_fp": "af6649195bce6bfd"
   },
   {
    "run": "l3_v33",
@@ -879,95 +927,8 @@
    "yr_L1": 0.76297,
    "yr_3d": 3.0384,
    "region_3d": "blade",
-   "k": 3.98231
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 131,
-   "idx": 173288,
-   "part": "turb1",
-   "role": "turb",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.7,
-   "T_L1_C": 762.91,
-   "cooled": true,
-   "AN2": 24067444.0,
-   "U_tip": 450.86,
-   "sigma_L1_MPa": 269.31,
-   "ys_MPa": 563.48,
-   "yr_L1": 0.47795,
-   "yr_3d": 1.0373,
-   "region_3d": "blade",
-   "k": 2.17032
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 131,
-   "idx": 173288,
-   "part": "turb2",
-   "role": "turb",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.4,
-   "T_L1_C": 786.15,
-   "cooled": false,
-   "AN2": 40477131.0,
-   "U_tip": 486.82,
-   "sigma_L1_MPa": 361.79,
-   "ys_MPa": 559.55,
-   "yr_L1": 0.64657,
-   "yr_3d": 2.0003,
-   "region_3d": "blade",
-   "k": 3.0937
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 131,
-   "idx": 173288,
-   "part": "pt1",
-   "role": "pt",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.7,
-   "T_L1_C": 649.75,
-   "cooled": false,
-   "AN2": 31594999.0,
-   "U_tip": 435.7,
-   "sigma_L1_MPa": 331.99,
-   "ys_MPa": 582.6,
-   "yr_L1": 0.56985,
-   "yr_3d": 0.88907,
-   "region_3d": "blade",
-   "k": 1.56018
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 131,
-   "idx": 173288,
-   "part": "pt2",
-   "role": "pt",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.4,
-   "T_L1_C": 541.78,
-   "cooled": false,
-   "AN2": 49954029.0,
-   "U_tip": 480.35,
-   "sigma_L1_MPa": 412.71,
-   "ys_MPa": 600.84,
-   "yr_L1": 0.68689,
-   "yr_3d": 2.5308,
-   "region_3d": "blade",
-   "k": 3.68441
+   "k": 3.98231,
+   "input_fp": "b03c11cb9f012590"
   },
   {
    "run": "l3_v34_choke",
@@ -989,7 +950,8 @@
    "yr_L1": 0.47503,
    "yr_3d": 1.0112,
    "region_3d": "hub",
-   "k": 2.12872
+   "k": 2.12872,
+   "input_fp": "469583f200bb5bc4"
   },
   {
    "run": "l3_v34_choke",
@@ -1011,7 +973,8 @@
    "yr_L1": 0.65469,
    "yr_3d": 1.9721,
    "region_3d": "blade",
-   "k": 3.01226
+   "k": 3.01226,
+   "input_fp": "2ffc1e7481b86f8a"
   },
   {
    "run": "l3_v34_choke",
@@ -1033,7 +996,8 @@
    "yr_L1": 0.6085,
    "yr_3d": 0.92359,
    "region_3d": "blade",
-   "k": 1.51783
+   "k": 1.51783,
+   "input_fp": "715313f5fdd2aa2c"
   },
   {
    "run": "l3_v34_choke",
@@ -1055,95 +1019,8 @@
    "yr_L1": 0.73736,
    "yr_3d": 2.6637,
    "region_3d": "blade",
-   "k": 3.61249
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 53,
-   "idx": 21633,
-   "part": "turb1",
-   "role": "turb",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.7,
-   "T_L1_C": 785.0,
-   "cooled": true,
-   "AN2": 21967911.0,
-   "U_tip": 421.17,
-   "sigma_L1_MPa": 249.93,
-   "ys_MPa": 559.74,
-   "yr_L1": 0.44651,
-   "yr_3d": 0.92406,
-   "region_3d": "blade",
-   "k": 2.06952
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 53,
-   "idx": 21633,
-   "part": "turb2",
-   "role": "turb",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.4,
-   "T_L1_C": 828.35,
-   "cooled": false,
-   "AN2": 34234204.0,
-   "U_tip": 450.16,
-   "sigma_L1_MPa": 311.62,
-   "ys_MPa": 552.42,
-   "yr_L1": 0.5641,
-   "yr_3d": 1.5746,
-   "region_3d": "blade",
-   "k": 2.79135
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 53,
-   "idx": 21633,
-   "part": "pt1",
-   "role": "pt",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.7,
-   "T_L1_C": 706.11,
-   "cooled": false,
-   "AN2": 34316392.0,
-   "U_tip": 453.94,
-   "sigma_L1_MPa": 360.95,
-   "ys_MPa": 573.07,
-   "yr_L1": 0.62984,
-   "yr_3d": 0.77846,
-   "region_3d": "blade",
-   "k": 1.23596
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 53,
-   "idx": 21633,
-   "part": "pt2",
-   "role": "pt",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.4,
-   "T_L1_C": 603.44,
-   "cooled": false,
-   "AN2": 52140589.0,
-   "U_tip": 495.55,
-   "sigma_L1_MPa": 432.13,
-   "ys_MPa": 590.42,
-   "yr_L1": 0.7319,
-   "yr_3d": 2.1102,
-   "region_3d": "blade",
-   "k": 2.88317
+   "k": 3.61249,
+   "input_fp": "772525b106bf920b"
   },
   {
    "run": "l3_v34_choke",
@@ -1165,7 +1042,8 @@
    "yr_L1": 0.45337,
    "yr_3d": 0.96144,
    "region_3d": "blade",
-   "k": 2.12063
+   "k": 2.12063,
+   "input_fp": "69854ddef6196491"
   },
   {
    "run": "l3_v34_choke",
@@ -1187,7 +1065,8 @@
    "yr_L1": 0.57725,
    "yr_3d": 1.604,
    "region_3d": "blade",
-   "k": 2.7787
+   "k": 2.7787,
+   "input_fp": "eda1cfdc95aa961f"
   },
   {
    "run": "l3_v34_choke",
@@ -1209,7 +1088,8 @@
    "yr_L1": 0.61604,
    "yr_3d": 0.78488,
    "region_3d": "blade",
-   "k": 1.27407
+   "k": 1.27407,
+   "input_fp": "fc7f345668aff359"
   },
   {
    "run": "l3_v34_choke",
@@ -1231,95 +1111,8 @@
    "yr_L1": 0.71712,
    "yr_3d": 2.0603,
    "region_3d": "blade",
-   "k": 2.87304
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 428,
-   "idx": 74810,
-   "part": "turb1",
-   "role": "turb",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.7,
-   "T_L1_C": 779.79,
-   "cooled": true,
-   "AN2": 20987951.0,
-   "U_tip": 408.35,
-   "sigma_L1_MPa": 240.27,
-   "ys_MPa": 560.62,
-   "yr_L1": 0.42857,
-   "yr_3d": 1.0297,
-   "region_3d": "blade",
-   "k": 2.40265
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 428,
-   "idx": 74810,
-   "part": "turb2",
-   "role": "turb",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.4,
-   "T_L1_C": 823.19,
-   "cooled": false,
-   "AN2": 32289413.0,
-   "U_tip": 435.98,
-   "sigma_L1_MPa": 296.39,
-   "ys_MPa": 553.29,
-   "yr_L1": 0.53568,
-   "yr_3d": 1.877,
-   "region_3d": "blade",
-   "k": 3.50399
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 428,
-   "idx": 74810,
-   "part": "pt1",
-   "role": "pt",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.7,
-   "T_L1_C": 709.56,
-   "cooled": false,
-   "AN2": 34154731.0,
-   "U_tip": 445.15,
-   "sigma_L1_MPa": 383.31,
-   "ys_MPa": 572.49,
-   "yr_L1": 0.66956,
-   "yr_3d": 1.406,
-   "region_3d": "blade",
-   "k": 2.0999
-  },
-  {
-   "run": "l3_v34_choke",
-   "j": 428,
-   "idx": 74810,
-   "part": "pt2",
-   "role": "pt",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.4,
-   "T_L1_C": 604.69,
-   "cooled": false,
-   "AN2": 51943679.0,
-   "U_tip": 487.91,
-   "sigma_L1_MPa": 458.46,
-   "ys_MPa": 590.21,
-   "yr_L1": 0.77678,
-   "yr_3d": 2.3962,
-   "region_3d": "blade",
-   "k": 3.0848
+   "k": 2.87304,
+   "input_fp": "e66ec86da9e6f535"
   },
   {
    "run": "l3_v34_choke",
@@ -1341,7 +1134,8 @@
    "yr_L1": 0.38352,
    "yr_3d": 0.79974,
    "region_3d": "blade",
-   "k": 2.08524
+   "k": 2.08524,
+   "input_fp": "9261ee1eed18cc33"
   },
   {
    "run": "l3_v34_choke",
@@ -1363,7 +1157,8 @@
    "yr_L1": 0.51127,
    "yr_3d": 1.4483,
    "region_3d": "blade",
-   "k": 2.83278
+   "k": 2.83278,
+   "input_fp": "bd733e5333be605f"
   },
   {
    "run": "l3_v34_choke",
@@ -1385,7 +1180,8 @@
    "yr_L1": 0.6517,
    "yr_3d": 1.5218,
    "region_3d": "blade",
-   "k": 2.33514
+   "k": 2.33514,
+   "input_fp": "964b5418d86da1af"
   },
   {
    "run": "l3_v34_choke",
@@ -1407,183 +1203,350 @@
    "yr_L1": 0.78543,
    "yr_3d": 3.0523,
    "region_3d": "blade",
-   "k": 3.88615
+   "k": 3.88615,
+   "input_fp": "50635472491ee9c1"
+  }
+ ],
+ "duplicates": [
+  {
+   "input_fp": "e0407cf47e0b7cc9",
+   "kept": {
+    "run": "l3_v33",
+    "j": 131,
+    "idx": 173288,
+    "part": "turb1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 131,
+    "idx": 173288,
+    "part": "turb1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   },
   {
-   "run": "l3_v34_choke",
-   "j": 422,
-   "idx": 41644,
-   "part": "turb1",
-   "role": "turb",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.7,
-   "T_L1_C": 785.52,
-   "cooled": true,
-   "AN2": 18629772.0,
-   "U_tip": 446.78,
-   "sigma_L1_MPa": 194.64,
-   "ys_MPa": 559.66,
-   "yr_L1": 0.34778,
-   "yr_3d": 0.7232,
-   "region_3d": "blade",
-   "k": 2.07947
+   "input_fp": "453be442fb4dbc35",
+   "kept": {
+    "run": "l3_v33",
+    "j": 131,
+    "idx": 173288,
+    "part": "turb2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 131,
+    "idx": 173288,
+    "part": "turb2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   },
   {
-   "run": "l3_v34_choke",
-   "j": 422,
-   "idx": 41644,
-   "part": "turb2",
-   "role": "turb",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.4,
-   "T_L1_C": 813.92,
-   "cooled": false,
-   "AN2": 30787512.0,
-   "U_tip": 472.87,
-   "sigma_L1_MPa": 259.6,
-   "ys_MPa": 554.86,
-   "yr_L1": 0.46786,
-   "yr_3d": 1.2348,
-   "region_3d": "blade",
-   "k": 2.63923
+   "input_fp": "d93d2415f2c3c020",
+   "kept": {
+    "run": "l3_v33",
+    "j": 131,
+    "idx": 173288,
+    "part": "pt1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 131,
+    "idx": 173288,
+    "part": "pt1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   },
   {
-   "run": "l3_v34_choke",
-   "j": 422,
-   "idx": 41644,
-   "part": "pt1",
-   "role": "pt",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.7,
-   "T_L1_C": 679.6,
-   "cooled": false,
-   "AN2": 34653227.0,
-   "U_tip": 454.58,
-   "sigma_L1_MPa": 363.49,
-   "ys_MPa": 577.55,
-   "yr_L1": 0.62936,
-   "yr_3d": 0.78327,
-   "region_3d": "blade",
-   "k": 1.24455
+   "input_fp": "897249fdb963a97a",
+   "kept": {
+    "run": "l3_v33",
+    "j": 131,
+    "idx": 173288,
+    "part": "pt2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 131,
+    "idx": 173288,
+    "part": "pt2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   },
   {
-   "run": "l3_v34_choke",
-   "j": 422,
-   "idx": 41644,
-   "part": "pt2",
-   "role": "pt",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.4,
-   "T_L1_C": 574.28,
-   "cooled": false,
-   "AN2": 53563851.0,
-   "U_tip": 498.74,
-   "sigma_L1_MPa": 442.09,
-   "ys_MPa": 595.35,
-   "yr_L1": 0.74257,
-   "yr_3d": 2.4039,
-   "region_3d": "blade",
-   "k": 3.23729
+   "input_fp": "6877054b4a11182d",
+   "kept": {
+    "run": "l3_v33",
+    "j": 53,
+    "idx": 21633,
+    "part": "turb1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 53,
+    "idx": 21633,
+    "part": "turb1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   },
   {
-   "run": "l3_v34_choke",
-   "j": 1018,
-   "idx": 101340,
-   "part": "turb1",
-   "role": "turb",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.7,
-   "T_L1_C": 807.5,
-   "cooled": true,
-   "AN2": 17382271.0,
-   "U_tip": 448.5,
-   "sigma_L1_MPa": 192.7,
-   "ys_MPa": 555.94,
-   "yr_L1": 0.34661,
-   "yr_3d": 1.0271,
-   "region_3d": "hub",
-   "k": 2.96323
+   "input_fp": "6d4039e558a231b5",
+   "kept": {
+    "run": "l3_v33",
+    "j": 53,
+    "idx": 21633,
+    "part": "turb2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 53,
+    "idx": 21633,
+    "part": "turb2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   },
   {
-   "run": "l3_v34_choke",
-   "j": 1018,
-   "idx": 101340,
-   "part": "turb2",
-   "role": "turb",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "CM247LC",
-   "rho": 8500.0,
-   "tau": 0.4,
-   "T_L1_C": 826.46,
-   "cooled": false,
-   "AN2": 29616789.0,
-   "U_tip": 474.44,
-   "sigma_L1_MPa": 264.94,
-   "ys_MPa": 552.74,
-   "yr_L1": 0.47932,
-   "yr_3d": 1.2081,
-   "region_3d": "blade",
-   "k": 2.52047
+   "input_fp": "011b59626102ccab",
+   "kept": {
+    "run": "l3_v33",
+    "j": 53,
+    "idx": 21633,
+    "part": "pt1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 53,
+    "idx": 21633,
+    "part": "pt1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   },
   {
-   "run": "l3_v34_choke",
-   "j": 1018,
-   "idx": 101340,
-   "part": "pt1",
-   "role": "pt",
-   "stage": 1,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.7,
-   "T_L1_C": 685.56,
-   "cooled": false,
-   "AN2": 34939898.0,
-   "U_tip": 459.6,
-   "sigma_L1_MPa": 365.61,
-   "ys_MPa": 576.55,
-   "yr_L1": 0.63414,
-   "yr_3d": 0.88043,
-   "region_3d": "blade",
-   "k": 1.38838
+   "input_fp": "bdb1079ae8faefe1",
+   "kept": {
+    "run": "l3_v33",
+    "j": 53,
+    "idx": 21633,
+    "part": "pt2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 53,
+    "idx": 21633,
+    "part": "pt2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   },
   {
-   "run": "l3_v34_choke",
-   "j": 1018,
-   "idx": 101340,
-   "part": "pt2",
-   "role": "pt",
-   "stage": 2,
-   "nst": 2,
-   "alloy": "K418",
-   "rho": 8000.0,
-   "tau": 0.4,
-   "T_L1_C": 572.78,
-   "cooled": false,
-   "AN2": 55115158.0,
-   "U_tip": 506.03,
-   "sigma_L1_MPa": 454.43,
-   "ys_MPa": 595.6,
-   "yr_L1": 0.76297,
-   "yr_3d": 3.0384,
-   "region_3d": "blade",
-   "k": 3.98231
+   "input_fp": "3fefb9ec11cd0bf0",
+   "kept": {
+    "run": "l3_v33",
+    "j": 428,
+    "idx": 74810,
+    "part": "turb1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 428,
+    "idx": 74810,
+    "part": "turb1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "aa81cfa9ee334da0",
+   "kept": {
+    "run": "l3_v33",
+    "j": 428,
+    "idx": 74810,
+    "part": "turb2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 428,
+    "idx": 74810,
+    "part": "turb2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "3a61e21a0e9fe5ad",
+   "kept": {
+    "run": "l3_v33",
+    "j": 428,
+    "idx": 74810,
+    "part": "pt1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 428,
+    "idx": 74810,
+    "part": "pt1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "b9e3c09a07124d8b",
+   "kept": {
+    "run": "l3_v33",
+    "j": 428,
+    "idx": 74810,
+    "part": "pt2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 428,
+    "idx": 74810,
+    "part": "pt2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "6b595718e9bc046a",
+   "kept": {
+    "run": "l3_v33",
+    "j": 422,
+    "idx": 41644,
+    "part": "turb1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 422,
+    "idx": 41644,
+    "part": "turb1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "9ce4b1c9e6e43d7a",
+   "kept": {
+    "run": "l3_v33",
+    "j": 422,
+    "idx": 41644,
+    "part": "turb2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 422,
+    "idx": 41644,
+    "part": "turb2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "4a39fa79728810a0",
+   "kept": {
+    "run": "l3_v33",
+    "j": 422,
+    "idx": 41644,
+    "part": "pt1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 422,
+    "idx": 41644,
+    "part": "pt1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "e9614bcd99e1bd88",
+   "kept": {
+    "run": "l3_v33",
+    "j": 422,
+    "idx": 41644,
+    "part": "pt2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 422,
+    "idx": 41644,
+    "part": "pt2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "2215b7832ad13c6a",
+   "kept": {
+    "run": "l3_v33",
+    "j": 1018,
+    "idx": 101340,
+    "part": "turb1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 1018,
+    "idx": 101340,
+    "part": "turb1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "798aca258354ff42",
+   "kept": {
+    "run": "l3_v33",
+    "j": 1018,
+    "idx": 101340,
+    "part": "turb2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 1018,
+    "idx": 101340,
+    "part": "turb2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "af6649195bce6bfd",
+   "kept": {
+    "run": "l3_v33",
+    "j": 1018,
+    "idx": 101340,
+    "part": "pt1"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 1018,
+    "idx": 101340,
+    "part": "pt1"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
+  },
+  {
+   "input_fp": "b03c11cb9f012590",
+   "kept": {
+    "run": "l3_v33",
+    "j": 1018,
+    "idx": 101340,
+    "part": "pt2"
+   },
+   "dropped": {
+    "run": "l3_v34_choke",
+    "j": 1018,
+    "idx": 101340,
+    "part": "pt2"
+   },
+   "same_static_100": true,
+   "note": "та же деталь (тот же отпечаток входа 3D): числа статики 100 % совпадают"
   }
  ],
  "code": "routes/gtu/funnel/calib_l1_v36_blade2.py"

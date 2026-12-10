@@ -30,13 +30,13 @@
   ]
  ],
  "l1_rules": "v3.6",
- "note": "точки - итог L1 v3.5 без повторной оптимизации, T41 заменена значением случая (вердикт правил уровня 1 v3.6 при новой T41 - в rules_l1, справочно); диск - профиль уровня 1 по правилам v3.6 (v3.5: IN718 с кривой печатного, сдвиг -225 K; v3.6: поковка IN718_forged, сдвиг -135 K), обод «a» Tb - 150 только для профиля: поле температур считает disc_thermal",
+ "note": "точки - итог L1 v3.5 без повторной оптимизации, T41 заменена значением случая (вердикт правил уровня 1 v3.6 при новой T41 - в rules_l1, справочно); диск - профиль уровня 1 по правилам v3.6 (v3.5: IN718 с кривой печатного, сдвиг -225 K; v3.6: поковка IN718_forged, сдвиг -161.4 K), обод «a» Tb - 150 только для профиля: поле температур считает disc_thermal",
  "code_sha256_prepare": {
-  "routes/gtu/funnel/funnel_l1.py": "75ceeb8a3ccdff144d8e5f8754a690dab50f6f3bf077a4b725aeac26d6dbd373",
-  "routes/gtu/funnel/funnel_space.py": "d39f1fc9b52700d6bad57819a45de09cf2dd1b5da5af53a3ba7c88cf35accc0d",
+  "routes/gtu/funnel/funnel_l1.py": "c2209ba09e36ca0df483faf8350b5557e429dfb7425864ae6f8a29d5cadb5b2a",
+  "routes/gtu/funnel/funnel_space.py": "c2fbe9ea6f4474d547f73ec556e16f681b4338e6ab60d645f82056703392cfa8",
   "routes/gtu/funnel/strength_l1.py": "6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251",
-  "routes/gtu/funnel/strength_l1_3d.py": "a44516cef309c49f3f869ea893e16e9aa6545726e6ac05bfb39b1b0707ef01a8",
-  "routes/gtu/funnel/make_model.py": "358a5818afc90d696b953fe44da0d88d4c0f42d2f9366b50b0ab99fb085f75e3",
+  "routes/gtu/funnel/strength_l1_3d.py": "357ff3bc727cff035eacf8ace86a1440d654627760ffb82f70983fcc9e3c62cf",
+  "routes/gtu/funnel/make_model.py": "be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328",
   "routes/gtu/funnel/funnel_l2.py": "cba4533f51c7162e44a398453d27b1261d42327244db3cc7e693193258b7921c"
  },
  "code_sha256_run": {
@@ -599,21 +599,21 @@
      ],
      "disc": {
       "R": 0.13078,
-      "sigma_d_MPa": 148.62281,
+      "sigma_d_MPa": 120.39365,
       "sigma_burst_MPa": 436.66281,
-      "sigma_creep_MPa": 148.62281,
+      "sigma_creep_MPa": 120.39365,
       "creep_extrapolated": false,
       "governed_by": "длительная прочность",
-      "t_rim": 0.07686,
-      "t_hub": 0.3222,
-      "ratio": 4.19224,
-      "burst_margin_120": 1.71408,
+      "t_rim": 0.09488,
+      "t_hub": 0.55662,
+      "ratio": 5.86669,
+      "burst_margin_120": 1.90446,
       "uts_MPa": 628.79444,
       "uts_in_data": true,
       "U_rim": 228.07334,
       "material": "IN718_forged",
       "T_rim_C": 715.09318,
-      "dT_cap": -135.0
+      "dT_cap": -161.4
      },
      "worst_creep": 1,
      "worst_overspeed": 2,
@@ -674,7 +674,7 @@
       "R": 0.15273,
       "sigma_d_MPa": 463.04433,
       "sigma_burst_MPa": 463.04433,
-      "sigma_creep_MPa": 607.46551,
+      "sigma_creep_MPa": 517.81988,
       "creep_extrapolated": true,
       "governed_by": "разрушение при 120 %",
       "t_rim": 0.02311,
@@ -686,7 +686,7 @@
       "U_rim": 239.10293,
       "material": "IN718_forged",
       "T_rim_C": 510.71985,
-      "dT_cap": -135.0
+      "dT_cap": -161.4
      },
      "v35": true,
      "worst_yield2": 2
@@ -1269,21 +1269,21 @@
      ],
      "disc": {
       "R": 0.12856,
-      "sigma_d_MPa": 131.743,
+      "sigma_d_MPa": 106.31584,
       "sigma_burst_MPa": 434.69939,
-      "sigma_creep_MPa": 131.743,
+      "sigma_creep_MPa": 106.31584,
       "creep_extrapolated": false,
       "governed_by": "длительная прочность",
-      "t_rim": 0.08552,
-      "t_hub": 0.42779,
-      "ratio": 5.00235,
-      "burst_margin_120": 1.81648,
+      "t_rim": 0.10597,
+      "t_hub": 0.77908,
+      "ratio": 7.35179,
+      "burst_margin_120": 2.02207,
       "uts_MPa": 625.96712,
       "uts_in_data": true,
       "U_rim": 227.58173,
       "material": "IN718_forged",
       "T_rim_C": 730.30349,
-      "dT_cap": -135.0
+      "dT_cap": -161.4
      },
      "worst_creep": 1,
      "worst_overspeed": 2,
@@ -1344,8 +1344,8 @@
       "R": 0.15382,
       "sigma_d_MPa": 461.36546,
       "sigma_burst_MPa": 461.36546,
-      "sigma_creep_MPa": 561.97535,
-      "creep_extrapolated": true,
+      "sigma_creep_MPa": 477.49132,
+      "creep_extrapolated": false,
       "governed_by": "разрушение при 120 %",
       "t_rim": 0.02299,
       "t_hub": 0.03846,
@@ -1356,7 +1356,7 @@
       "U_rim": 240.81692,
       "material": "IN718_forged",
       "T_rim_C": 523.7258,
-      "dT_cap": -135.0
+      "dT_cap": -161.4
      },
      "v35": true,
      "worst_yield2": 2
@@ -1939,21 +1939,21 @@
      ],
      "disc": {
       "R": 0.12576,
-      "sigma_d_MPa": 111.80218,
+      "sigma_d_MPa": 89.76853,
       "sigma_burst_MPa": 432.08185,
-      "sigma_creep_MPa": 111.80218,
+      "sigma_creep_MPa": 89.76853,
       "creep_extrapolated": false,
       "governed_by": "длительная прочность",
-      "t_rim": 0.09901,
-      "t_hub": 0.65342,
-      "ratio": 6.59925,
-      "burst_margin_120": 1.96588,
+      "t_rim": 0.12332,
+      "t_hub": 1.2932,
+      "ratio": 10.4867,
+      "burst_margin_120": 2.19392,
       "uts_MPa": 622.19787,
       "uts_in_data": true,
       "U_rim": 226.97553,
       "material": "IN718_forged",
       "T_rim_C": 750.58109,
-      "dT_cap": -135.0
+      "dT_cap": -161.4
      },
      "worst_creep": 1,
      "worst_overspeed": 2,
@@ -2012,21 +2012,21 @@
      "creep_basis": "K418 - близкий аналог IN713C (make_model): кривая IN-713C",
      "disc": {
       "R": 0.15518,
-      "sigma_d_MPa": 459.12769,
+      "sigma_d_MPa": 427.51425,
       "sigma_burst_MPa": 459.12769,
-      "sigma_creep_MPa": 505.33606,
-      "creep_extrapolated": true,
-      "governed_by": "разрушение при 120 %",
-      "t_rim": 0.02284,
-      "t_hub": 0.03867,
-      "ratio": 1.69282,
-      "burst_margin_120": 1.0,
+      "sigma_creep_MPa": 427.51425,
+      "creep_extrapolated": false,
+      "governed_by": "длительная прочность",
+      "t_rim": 0.02453,
+      "t_hub": 0.04318,
+      "ratio": 1.76002,
+      "burst_margin_120": 1.03631,
       "uts_MPa": 661.14387,
       "uts_in_data": true,
       "U_rim": 242.93858,
       "material": "IN718_forged",
       "T_rim_C": 541.06143,
-      "dT_cap": -135.0
+      "dT_cap": -161.4
      },
      "v35": true,
      "worst_yield2": 2
@@ -2064,21 +2064,21 @@
    "Tb_C": 865.09318,
    "disc_l1": {
     "R": 0.13078,
-    "sigma_d_MPa": 148.62281,
+    "sigma_d_MPa": 120.39365,
     "sigma_burst_MPa": 436.66281,
-    "sigma_creep_MPa": 148.62281,
+    "sigma_creep_MPa": 120.39365,
     "creep_extrapolated": false,
     "governed_by": "длительная прочность",
-    "t_rim": 0.07686,
-    "t_hub": 0.3222,
-    "ratio": 4.19224,
-    "burst_margin_120": 1.71408,
+    "t_rim": 0.09488,
+    "t_hub": 0.55662,
+    "ratio": 5.86669,
+    "burst_margin_120": 1.90446,
     "uts_MPa": 628.79444,
     "uts_in_data": true,
     "U_rim": 228.07334,
     "material": "IN718_forged",
     "T_rim_C": 715.09318,
-    "dT_cap": -135.0
+    "dT_cap": -161.4
    },
    "rules_l1": {
     "ok": true,
@@ -2094,7 +2094,7 @@
     "material": {
      "key": "in713c_as_IN718_forged",
      "alloy": "IN718_forged",
-     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -135 K (оценка)",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
      "density": 8190.0,
      "nu": 0.3,
      "E_GPa": [
@@ -2142,11 +2142,11 @@
       ]
      ],
      "creep_l1": {
-      "dT_cap": -135.0,
+      "dT_cap": -161.4,
       "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
-      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
      },
-     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
     },
     "rpm": 16654.0,
     "profile": {
@@ -2164,17 +2164,17 @@
       0.13078
      ],
      "t": [
-      0.322245338012864,
-      0.31765945058303363,
-      0.30428965830877686,
-      0.28324540905173096,
-      0.25620573149610953,
-      0.22519828422193208,
-      0.19234973326371965,
-      0.15964979830891518,
-      0.1287642891904147,
-      0.1009189608710429,
-      0.07686
+      0.5566954554358053,
+      0.5469318892682831,
+      0.5186566564066916,
+      0.4747421649706298,
+      0.4194370555632078,
+      0.35769010485472774,
+      0.2944273811090388,
+      0.23392713722023897,
+      0.17939657858175911,
+      0.13279412021675363,
+      0.09488
      ],
      "hb": [
       0.0,
@@ -2222,7 +2222,7 @@
     },
     "burst_k": 1.0,
     "rim": {
-     "p_MPa": 148.62281
+     "p_MPa": 120.39365
     },
     "mesh": {
      "nr": 80,
@@ -2231,8 +2231,8 @@
     "bound": "a",
     "T_blade_C": 865.093,
     "design": {
-     "sigma_d_MPa": 148.623,
-     "hoop_mean_eq_MPa": 148.62,
+     "sigma_d_MPa": 120.394,
+     "hoop_mean_eq_MPa": 120.39,
      "hoop_over_sigma_d": 1.0,
      "r_bore_over_R": 0.0,
      "hub_drop_K": 200.0,
@@ -2255,21 +2255,21 @@
    "Tb_C": 865.09318,
    "disc_l1": {
     "R": 0.13078,
-    "sigma_d_MPa": 148.62281,
+    "sigma_d_MPa": 120.39365,
     "sigma_burst_MPa": 436.66281,
-    "sigma_creep_MPa": 148.62281,
+    "sigma_creep_MPa": 120.39365,
     "creep_extrapolated": false,
     "governed_by": "длительная прочность",
-    "t_rim": 0.07686,
-    "t_hub": 0.3222,
-    "ratio": 4.19224,
-    "burst_margin_120": 1.71408,
+    "t_rim": 0.09488,
+    "t_hub": 0.55662,
+    "ratio": 5.86669,
+    "burst_margin_120": 1.90446,
     "uts_MPa": 628.79444,
     "uts_in_data": true,
     "U_rim": 228.07334,
     "material": "IN718_forged",
     "T_rim_C": 715.09318,
-    "dT_cap": -135.0
+    "dT_cap": -161.4
    },
    "rules_l1": {
     "ok": true,
@@ -2285,7 +2285,7 @@
     "material": {
      "key": "in713c_as_IN718_forged",
      "alloy": "IN718_forged",
-     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -135 K (оценка)",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
      "density": 8190.0,
      "nu": 0.3,
      "E_GPa": [
@@ -2333,11 +2333,11 @@
       ]
      ],
      "creep_l1": {
-      "dT_cap": -135.0,
+      "dT_cap": -161.4,
       "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
-      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
      },
-     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
     },
     "rpm": 16654.0,
     "profile": {
@@ -2355,17 +2355,17 @@
       0.13078
      ],
      "t": [
-      0.322245338012864,
-      0.31765945058303363,
-      0.30428965830877686,
-      0.28324540905173096,
-      0.25620573149610953,
-      0.22519828422193208,
-      0.19234973326371965,
-      0.15964979830891518,
-      0.1287642891904147,
-      0.1009189608710429,
-      0.07686
+      0.5566954554358053,
+      0.5469318892682831,
+      0.5186566564066916,
+      0.4747421649706298,
+      0.4194370555632078,
+      0.35769010485472774,
+      0.2944273811090388,
+      0.23392713722023897,
+      0.17939657858175911,
+      0.13279412021675363,
+      0.09488
      ],
      "hb": [
       0.0,
@@ -2413,7 +2413,7 @@
     },
     "burst_k": 1.0,
     "rim": {
-     "p_MPa": 148.62281
+     "p_MPa": 120.39365
     },
     "mesh": {
      "nr": 80,
@@ -2422,8 +2422,8 @@
     "bound": "a",
     "T_blade_C": 865.093,
     "design": {
-     "sigma_d_MPa": 148.623,
-     "hoop_mean_eq_MPa": 148.62,
+     "sigma_d_MPa": 120.394,
+     "hoop_mean_eq_MPa": 120.39,
      "hoop_over_sigma_d": 1.0,
      "r_bore_over_R": 0.0,
      "hub_drop_K": 200.0,
@@ -2446,28 +2446,29 @@
    "Tb_C": 880.30349,
    "disc_l1": {
     "R": 0.12856,
-    "sigma_d_MPa": 131.743,
+    "sigma_d_MPa": 106.31584,
     "sigma_burst_MPa": 434.69939,
-    "sigma_creep_MPa": 131.743,
+    "sigma_creep_MPa": 106.31584,
     "creep_extrapolated": false,
     "governed_by": "длительная прочность",
-    "t_rim": 0.08552,
-    "t_hub": 0.42779,
-    "ratio": 5.00235,
-    "burst_margin_120": 1.81648,
+    "t_rim": 0.10597,
+    "t_hub": 0.77908,
+    "ratio": 7.35179,
+    "burst_margin_120": 2.02207,
     "uts_MPa": 625.96712,
     "uts_in_data": true,
     "U_rim": 227.58173,
     "material": "IN718_forged",
     "T_rim_C": 730.30349,
-    "dT_cap": -135.0
+    "dT_cap": -161.4
    },
    "rules_l1": {
     "ok": true,
-    "viol": 0.830985,
+    "viol": 1.057283,
     "failed": [
      "tRh_2",
      "creep_bl",
+     "disc_t",
      "disc_Trim_t"
     ]
    },
@@ -2476,7 +2477,7 @@
     "material": {
      "key": "in713c_as_IN718_forged",
      "alloy": "IN718_forged",
-     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -135 K (оценка)",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
      "density": 8190.0,
      "nu": 0.3,
      "E_GPa": [
@@ -2524,11 +2525,11 @@
       ]
      ],
      "creep_l1": {
-      "dT_cap": -135.0,
+      "dT_cap": -161.4,
       "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
-      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
      },
-     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
     },
     "rpm": 16904.0,
     "profile": {
@@ -2546,17 +2547,17 @@
       0.12856
      ],
      "t": [
-      0.42775860780008623,
-      0.42092764247857095,
-      0.40108231687711726,
-      0.3700641047715685,
-      0.33062659702433406,
-      0.28603290129152065,
-      0.23961366066132078,
-      0.1943678969133274,
-      0.15267041135342305,
-      0.11611881485344462,
-      0.08552
+      0.7789732601458728,
+      0.763588103751394,
+      0.7192319395781905,
+      0.6509565248211249,
+      0.5661196263996909,
+      0.4730833309543469,
+      0.37987462842641845,
+      0.29310021584585433,
+      0.21730273674659897,
+      0.15480588313617646,
+      0.10597
      ],
      "hb": [
       0.0,
@@ -2604,7 +2605,7 @@
     },
     "burst_k": 1.0,
     "rim": {
-     "p_MPa": 131.743
+     "p_MPa": 106.31584
     },
     "mesh": {
      "nr": 80,
@@ -2613,8 +2614,8 @@
     "bound": "a",
     "T_blade_C": 880.303,
     "design": {
-     "sigma_d_MPa": 131.743,
-     "hoop_mean_eq_MPa": 131.74,
+     "sigma_d_MPa": 106.316,
+     "hoop_mean_eq_MPa": 106.32,
      "hoop_over_sigma_d": 1.0,
      "r_bore_over_R": 0.0,
      "hub_drop_K": 200.0,
@@ -2637,25 +2638,25 @@
    "Tb_C": 900.58109,
    "disc_l1": {
     "R": 0.12576,
-    "sigma_d_MPa": 111.80218,
+    "sigma_d_MPa": 89.76853,
     "sigma_burst_MPa": 432.08185,
-    "sigma_creep_MPa": 111.80218,
+    "sigma_creep_MPa": 89.76853,
     "creep_extrapolated": false,
     "governed_by": "длительная прочность",
-    "t_rim": 0.09901,
-    "t_hub": 0.65342,
-    "ratio": 6.59925,
-    "burst_margin_120": 1.96588,
+    "t_rim": 0.12332,
+    "t_hub": 1.2932,
+    "ratio": 10.4867,
+    "burst_margin_120": 2.19392,
     "uts_MPa": 622.19787,
     "uts_in_data": true,
     "U_rim": 226.97553,
     "material": "IN718_forged",
     "T_rim_C": 750.58109,
-    "dT_cap": -135.0
+    "dT_cap": -161.4
    },
    "rules_l1": {
     "ok": true,
-    "viol": 1.263696,
+    "viol": 1.911604,
     "failed": [
      "tRh_2",
      "creep_bl",
@@ -2668,7 +2669,7 @@
     "material": {
      "key": "in713c_as_IN718_forged",
      "alloy": "IN718_forged",
-     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -135 K (оценка)",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
      "density": 8190.0,
      "nu": 0.3,
      "E_GPa": [
@@ -2716,11 +2717,11 @@
       ]
      ],
      "creep_l1": {
-      "dT_cap": -135.0,
+      "dT_cap": -161.4,
       "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
-      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
      },
-     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
     },
     "rpm": 17234.0,
     "profile": {
@@ -2738,17 +2739,17 @@
       0.12576
      ],
      "t": [
-      0.6532677854134152,
-      0.6410576992658807,
-      0.6057797547952769,
-      0.5512443434150256,
-      0.48304244424917886,
-      0.40760377438972906,
-      0.3312095547891328,
-      0.2591667444085181,
-      0.19528435245463038,
-      0.14169919240814402,
-      0.09901
+      1.2929153516961323,
+      1.262887679604498,
+      1.1769245690703822,
+      1.0464579948759445,
+      0.8877368339575833,
+      0.7185151804579278,
+      0.5548517048143407,
+      0.4087965009763724,
+      0.28736024380517683,
+      0.1927238511708843,
+      0.12332
      ],
      "hb": [
       0.0,
@@ -2796,7 +2797,7 @@
     },
     "burst_k": 1.0,
     "rim": {
-     "p_MPa": 111.80218
+     "p_MPa": 89.76853
     },
     "mesh": {
      "nr": 80,
@@ -2805,8 +2806,8 @@
     "bound": "a",
     "T_blade_C": 900.581,
     "design": {
-     "sigma_d_MPa": 111.802,
-     "hoop_mean_eq_MPa": 111.8,
+     "sigma_d_MPa": 89.769,
+     "hoop_mean_eq_MPa": 89.77,
      "hoop_over_sigma_d": 1.0,
      "r_bore_over_R": 0.0,
      "hub_drop_K": 200.0,
@@ -2829,25 +2830,25 @@
    "Tb_C": 900.58109,
    "disc_l1": {
     "R": 0.12576,
-    "sigma_d_MPa": 111.80218,
+    "sigma_d_MPa": 89.76853,
     "sigma_burst_MPa": 432.08185,
-    "sigma_creep_MPa": 111.80218,
+    "sigma_creep_MPa": 89.76853,
     "creep_extrapolated": false,
     "governed_by": "длительная прочность",
-    "t_rim": 0.09901,
-    "t_hub": 0.65342,
-    "ratio": 6.59925,
-    "burst_margin_120": 1.96588,
+    "t_rim": 0.12332,
+    "t_hub": 1.2932,
+    "ratio": 10.4867,
+    "burst_margin_120": 2.19392,
     "uts_MPa": 622.19787,
     "uts_in_data": true,
     "U_rim": 226.97553,
     "material": "IN718_forged",
     "T_rim_C": 750.58109,
-    "dT_cap": -135.0
+    "dT_cap": -161.4
    },
    "rules_l1": {
     "ok": true,
-    "viol": 1.263696,
+    "viol": 1.911604,
     "failed": [
      "tRh_2",
      "creep_bl",
@@ -2860,7 +2861,7 @@
     "material": {
      "key": "in713c_as_IN718_forged",
      "alloy": "IN718_forged",
-     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -135 K (оценка)",
+     "name": "IN718_forged как на уровне 1: свойства IN-713C, плотность 8190, ползучесть - кривая уровня 1 со сдвигом -161.4 K (оценка)",
      "density": 8190.0,
      "nu": 0.3,
      "E_GPa": [
@@ -2908,11 +2909,11 @@
       ]
      ],
      "creep_l1": {
-      "dT_cap": -135.0,
+      "dT_cap": -161.4,
       "curve": "strength_l1.rupture_hours: кривая IN-713C (materials.json, МНК по P) при T - dT_cap",
-      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+      "basis": "IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
      },
-     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -135 K (make_model, оценка)"
+     "basis": "funnel_l2.alloy_material: materials.json in713c; плотность - make_model.MAT; IN718_forged: кривая IN-713C со сдвигом dT_cap -161 K (make_model, оценка)"
     },
     "rpm": 17234.0,
     "profile": {
@@ -2930,17 +2931,17 @@
       0.12576
      ],
      "t": [
-      0.6532677854134152,
-      0.6410576992658807,
-      0.6057797547952769,
-      0.5512443434150256,
-      0.48304244424917886,
-      0.40760377438972906,
-      0.3312095547891328,
-      0.2591667444085181,
-      0.19528435245463038,
-      0.14169919240814402,
-      0.09901
+      1.2929153516961323,
+      1.262887679604498,
+      1.1769245690703822,
+      1.0464579948759445,
+      0.8877368339575833,
+      0.7185151804579278,
+      0.5548517048143407,
+      0.4087965009763724,
+      0.28736024380517683,
+      0.1927238511708843,
+      0.12332
      ],
      "hb": [
       0.0,
@@ -2988,7 +2989,7 @@
     },
     "burst_k": 1.0,
     "rim": {
-     "p_MPa": 111.80218
+     "p_MPa": 89.76853
     },
     "mesh": {
      "nr": 80,
@@ -2997,8 +2998,8 @@
     "bound": "a",
     "T_blade_C": 900.581,
     "design": {
-     "sigma_d_MPa": 111.802,
-     "hoop_mean_eq_MPa": 111.8,
+     "sigma_d_MPa": 89.769,
+     "hoop_mean_eq_MPa": 89.77,
      "hoop_over_sigma_d": 1.0,
      "r_bore_over_R": 0.0,
      "hub_drop_K": 200.0,

@@ -18,7 +18,7 @@ CATALOG = os.path.join(os.path.dirname(HERE), "materials", "materials_catalog.js
 OUT = os.path.join(HERE, "fit_in718_forged.json")
 POS = "disc-in718-forged"
 T_TABLE = (500, 550, 600, 620, 650, 700)
-USED_DT = -135.0          # принятый сдвиг (make_model.MAT['IN718_forged'].dT_cap после патча 2026-12-10/0002; тест test_l1_v36 сверяет)
+USED_DT = -161.4          # принятый сдвиг (make_model.MAT['IN718_forged'].dT_cap после патча 2026-12-10/0002; тест test_l1_v36 сверяет)
 
 
 def _num_T(src):
@@ -61,8 +61,15 @@ def fit():
         lsq_dT=d, lsq_rms_log10=round(math.sqrt(r.fun / len(allow)), 4),
         lsq_sigma={str(T): round(ST.sigma_allow(T, dT_cap=d)[0], 1) for T in sorted(allow)},
         used_dT=used,
-        used_basis=("принято -135 K: точка 620 °C (металл обода каталога, «в расчёте брать 600») даёт -135,3 K, 600 °C - -132,8 K; "
-                    "точка 650 °C (-161,4 K) - на границе γ'', её закрывает предел обода 650 °C; МНК по трём точкам - справочно"),
+        used_basis=("принято -161,4 K - сдвиг по точке 650 °C (поправка 10.12.2026 по ревью; было -135 K по точке 620 °C). Предел "
+                    "обода 650 °C (disc_Trim_t / disc_Trim_pt) допускает обод 620-650 °C; там правит ползучесть (предел по разрыву при "
+                    "разгоне - около 445 МПа), и сдвиг по 620 °C давал допускаемое выше каталога: +7 % при 630 °C, +14 % при 640 °C, "
+                    "+21,5 % при 650 °C. Со сдвигом по 650 °C модель ниже каталога при 600 и 620 °C (в запас, used_vs_catalog), "
+                    "равна при 650 °C. Каталог берёт металл обода 620 °C («в расчёте брать 600») - строже предела правила 650 °C; "
+                    "МНК по трём точкам - справочно"),
+        used_vs_catalog={str(T): round(ST.sigma_allow(T, dT_cap=used)[0] / s - 1.0, 4) for T, s in sorted(allow.items())},
+        prev_dT=-135.0,
+        prev_vs_catalog={str(T): round(ST.sigma_allow(T, dT_cap=-135.0)[0] / s - 1.0, 4) for T, s in sorted(allow.items())},
         used_sigma={str(T): round(ST.sigma_allow(T, dT_cap=used)[0], 1) for T in T_TABLE},
         printed_dT=float(MK.MAT["IN718"]["dT_cap"]),
         printed_sigma={str(T): round(ST.sigma_allow(T, dT_cap=MK.MAT["IN718"]["dT_cap"])[0], 1) for T in T_TABLE},
