@@ -73,6 +73,17 @@ make_jobs_l123.py --only calib_v3_probe3): вердикт «срыв» кажд�
       # _part.json в корне каталога разбора)
   python3 sandiaD_probe3_digest.py --probe-locations    # точки flameProbes для controlDict (calib_sandiaD.sh)
 Коды: 0 - записано; 2 - ключи; 3 - нет кейсов пробы (SandiaD3_*_r<число>).
+
+Память (после прогона 2810; не чтение - ROUND6-ROUND8, acceptance*, COLLAPSE, VERDICTS, AXIS_MODE, DAMP, DELAY,
+IGNITION_CHECK, CASES и тексты чтений не менялись): журналы - потоком. Прежний read_log собирал список всех строк журнала, а
+журнал m3t машины B - 128,7 млн строк (6,45 ГБ без сжатия, замер сессии AWS): список больше 15 ГБ, разбор падал по памяти
+(код 137). Теперь read_log даёт LogLines (каждый проход заново открывает и распаковывает файл; строки - те же, что у
+прежнего списка), а журнал проходится один раз (scan_log: parse_log, bounding_detail, timescales, fatal_scan, последние 200
+строк для termination и cold_summary, строки поправки Pope и сборки) - память не растёт с числом строк. Вывод - прежний байт
+в байт (кроме code.sha256 этого файла), плюс ключ верхнего уровня log_stats - диагностика журналов, не чтение:
+log_stats.by_variant[вариант].hot|cold - bytes (без сжатия), lines, time_lines, lines_before_first_time,
+lines_per_time_step (median, max), top_shapes (8 частых «форм» строки: первые 48 знаков без префикса ранга «[N] »,
+путь - <path>, цифры подряд - #), shapes_distinct, shapes_exact. Путей каталогов в log_stats нет.
 """
 from __future__ import annotations
 
@@ -82,7 +93,7 @@ import hashlib
 import json
 import re
 import sys
-from collections import Counter
+from collections import Counter, deque
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -305,13 +316,121 @@ def excl(case_id: str) -> int:
     return EXCL["cold"] if CASE[case_id]["start"] == "cold" else EXCL["mapped"]
 
 
+# Память (после прогона 2810, не чтение): журнал - потоком (докстрока модуля, «Память»). Состояние прохода ограничено:
+# последние TAIL_LINES строк (termination - 200, cold_summary.end - последние 50 из них), FATAL_AFTER строк после первого
+# FATAL (fatal_scan), строки setRDeltaT до строки Time; растут только записи по итерациям (как у parse_log) и строки
+# bounding холодного старта (bounding_detail - по событиям, не по строкам)
+TAIL_LINES = 200
+FATAL_AFTER = 20
+LOG_STATS = dict(shape_chars=48, top=8, shapes_cap=20000, cache_cap=16384,
+                 text="диагностика журналов (после прогона 2810), не чтение и не вердикт: bytes - байт без сжатия, lines - "
+                      "строк, time_lines - строк «Time = N», lines_before_first_time - строк до первой из них, "
+                      "lines_per_time_step - строк от строки Time до следующей (включая её; последний шаг - до конца "
+                      "файла): median, max; top_shapes - 8 частых форм строки [форма, строк]: первые 48 знаков строки без "
+                      "префикса ранга MPI «[N] », слово-путь (начинается с / или с двумя /) - <path>, цифры подряд - #; "
+                      "shapes_distinct - форм; shapes_exact false - форм было больше 20000, редкие отброшены "
+                      "(shapes_pruned_lines строк), счёт частых - оценка снизу; путей каталогов нет")
+RE_SHAPE_RANK = re.compile(r"^\[\d+\]\s*")
+RE_SHAPE_PATH = re.compile(r"(?<!\S)(?:/\S*|\S*/\S*/\S*)")
+RE_SHAPE_DIGITS = re.compile(r"\d+")
+
+
+def line_shape(ln: str) -> str:
+    """форма строки для log_stats: без префикса ранга «[N] », первые 48 знаков, слово-путь - <path>, цифры подряд - #"""
+    s = RE_SHAPE_RANK.sub("", ln, count=1)[:LOG_STATS["shape_chars"]]
+    return RE_SHAPE_DIGITS.sub("#", RE_SHAPE_PATH.sub("<path>", s))
+
+
+def _median_counts(cnt: dict):
+    """медиана по счётчику {значение: сколько раз} (середина двух средних при чётном числе)"""
+    tot = sum(cnt.values())
+    if not tot:
+        return None
+    lo, hi, acc, a = (tot - 1) // 2, tot // 2, 0, None
+    for v in sorted(cnt):
+        acc += cnt[v]
+        if a is None and acc > lo:
+            a = v
+        if acc > hi:
+            m = (a + v) / 2
+            return int(m) if m == int(m) else m
+    return None
+
+
+class LogLines:
+    """строки журнала потоком вместо списка (память): каждый проход заново открывает (и распаковывает) файл и отдаёт те
+    же строки, что прежний список [ln.rstrip("\\n") for ln in fh] при open / gzip.open (p, "rt", errors="replace") -
+    та же расшифровка, универсальные концы строк (CRLF и CR - как LF), последняя строка без перевода - как есть. После
+    полного прохода - stats (log_stats; прерванный проход его не пишет). Длины, индекса, среза и истинности нет - TypeError
+    (потребитель проходит журнал вперёд, scan_log); пустой файл - пустой проход; нет файла - read_log даёт ([], None)"""
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+        self.stats = None
+        self.passes = 0
+
+    def __bool__(self):
+        raise TypeError("LogLines: истинность не определена - пустой журнал и нет журнала различаются по имени из read_log")
+
+    def __repr__(self):
+        return f"LogLines({self.path.name!r})"
+
+    def __iter__(self):
+        self.passes += 1
+        self.stats = None
+        name = self.path.name
+        op = gzip.open if name.endswith(".gz") else open
+        width, cap, ccap = LOG_STATS["shape_chars"], LOG_STATS["shapes_cap"], LOG_STATS["cache_cap"]
+        shapes, cache, steps = {}, {}, Counter()
+        n = nt = pre = run = pruned = 0
+        t_match, rank_sub = D.RE_TIME.match, RE_SHAPE_RANK.sub
+        with op(self.path, "rt", errors="replace") as fh:
+            for ln in fh:
+                ln = ln.rstrip("\n")
+                n += 1
+                key = ln[:width] if ln[:1] != "[" else rank_sub("", ln, count=1)[:width]
+                sh = cache.get(key)
+                if sh is None:
+                    sh = line_shape(key)
+                    if len(cache) >= ccap:
+                        cache.clear()
+                    cache[key] = sh
+                c = shapes.get(sh)
+                if c is None:
+                    if len(shapes) >= cap:          # редкие формы - прочь (оценка снизу), память ограничена
+                        keep = sorted(shapes.items(), key=lambda kv: -kv[1])[:cap // 2]
+                        pruned += sum(shapes.values()) - sum(v for _, v in keep)
+                        shapes = dict(keep)
+                    shapes[sh] = 1
+                else:
+                    shapes[sh] = c + 1
+                if ln.startswith("Time = ") and t_match(ln):
+                    if nt:
+                        steps[run] += 1
+                    else:
+                        pre = n - 1
+                    nt += 1
+                    run = 0
+                run += 1
+                yield ln
+            nbytes = fh.buffer.tell()               # конец файла: байт без сжатия
+        if nt:
+            steps[run] += 1
+        else:
+            pre = n
+        top = sorted(shapes.items(), key=lambda kv: -kv[1])[:LOG_STATS["top"]]
+        self.stats = dict(log=name, bytes=nbytes, lines=n, time_lines=nt, lines_before_first_time=pre,
+                          lines_per_time_step=dict(median=_median_counts(steps), max=max(steps) if steps else None),
+                          top_shapes=[[s, c] for s, c in top], shapes_distinct=len(shapes), shapes_exact=pruned == 0,
+                          shapes_pruned_lines=pruned)
+
+
 def read_log(case: Path, base: str):
+    """(LogLines журнала, имя файла) - base.gz или base; нет файла - ([], None), как прежде (память: не список строк)"""
     for name in (base + ".gz", base):
         p = case / name
         if p.exists():
-            op = gzip.open if name.endswith(".gz") else open
-            with op(p, "rt", errors="replace") as fh:
-                return [ln.rstrip("\n") for ln in fh], name
+            return LogLines(p), name
     return [], None
 
 
@@ -320,17 +439,8 @@ RE_BOUND_MIN = re.compile(r"^(?:\[\d+\]\s*)?bounding (k|epsilon), min: (" + D._N
 
 def bounding_detail(lines) -> dict:
     """строки «bounding k|epsilon, min: X ...» по итерациям -> {итерация: [(поле, min)]} (флаги K3 холодного старта:
-    итерация, поле, min)"""
-    out, cur = {}, None
-    for ln in lines:
-        m = D.RE_TIME.match(ln)
-        if m:
-            cur = int(float(m.group(1)))
-            continue
-        m = RE_BOUND_MIN.match(ln)
-        if m and cur is not None:
-            out.setdefault(cur, []).append((m.group(1), float(m.group(2))))
-    return out
+    итерация, поле, min); lines - список или LogLines (память: тот же проход, что у разбора, - scan_log)"""
+    return scan_log(lines, parse=False, bounding=True)["bounding"]
 
 
 RE_TSCALE = re.compile(r"^\s*(Flow|Temperature|Composition|Overall)\s*=\s*(" + D._NUM + r"),\s*(" + D._NUM + ")")
@@ -339,18 +449,8 @@ RE_TSCALE = re.compile(r"^\s*(Flow|Temperature|Composition|Overall)\s*=\s*(" + D
 def timescales(lines) -> dict:
     """строки setRDeltaT («Time scales min/max:» - Flow, Temperature, Composition, Overall; печатаются до «Time = N» -
     относятся к итерации N, как Flow у sandiaD_probe_digest.parse_log) -> {итерация: {flow|temperature|composition|
-    overall: (min, max) с}}"""
-    out, pend = {}, {}
-    for ln in lines:
-        m = D.RE_TIME.match(ln)
-        if m:
-            if pend:
-                out[int(float(m.group(1)))], pend = pend, {}
-            continue
-        m = RE_TSCALE.match(ln)
-        if m:
-            pend[m.group(1).lower()] = (float(m.group(2)), float(m.group(3)))
-    return out
+    overall: (min, max) с}}; lines - список или LogLines (память: scan_log)"""
+    return scan_log(lines, parse=False)["timescales"]
 
 
 def dt_growth(ts: dict, t0: int, coeff: float | None) -> dict:
@@ -420,25 +520,97 @@ def fatal_scan(lines) -> dict | None:
     фазы без химии или журнал с химией без законченной итерации - SETUP, круг 8; iter None - до первой строки Time).
     message - первая непустая строка после строки FATAL
     (без «[ранг]», пути укорочены, ≤ 200 знаков; у printStack - сама строка), names_pope - в строке FATAL и 20 следующих
-    есть popeCorrection, checkSecurity, codedFvSource или dynamicCode (R7: FATAL самой поправки)"""
-    cur, done = None, 0
-    for i, ln in enumerate(lines):
-        m = D.RE_TIME.match(ln)
-        if m:
-            cur = int(float(m.group(1)))
-            continue
-        if cur is not None and D.RE_EXEC.match(ln):
-            done += 1
-            continue
-        if D.RE_FATAL.match(ln) or D.RE_CRASH.match(ln):
-            kind = ("FOAM FATAL IO ERROR" if "FATAL IO ERROR" in ln else "FOAM FATAL ERROR" if "FATAL" in ln
-                    else "printStack")
-            block = lines[i:i + 21]
-            nxt = [RE_RANK.sub("", x).strip() for x in lines[i + 1:i + 21]] if kind != "printStack" else []
-            msg = next((x for x in nxt if x), RE_RANK.sub("", ln).strip())
-            return dict(iter=cur, kind=kind, completed_before=done, config=done == 0,
-                        message=_short_paths(msg)[:200], names_pope=any(RE_POPE_FATAL.search(x) for x in block))
-    return None
+    есть popeCorrection, checkSecurity, codedFvSource или dynamicCode (R7: FATAL самой поправки); lines - список
+    или LogLines (память: один проход вперёд, 20 строк после FATAL - scan_log)"""
+    return scan_log(lines, parse=False)["fatal_scan"]
+
+
+def _fatal_result(ln: str, cur, done: int, kind: str, after: list) -> dict:
+    """итог fatal_scan по строке FATAL ln и строкам после неё (after, ≤ FATAL_AFTER): прежний срез lines[i:i + 21]"""
+    block = [ln] + after
+    nxt = [RE_RANK.sub("", x).strip() for x in after] if kind != "printStack" else []
+    msg = next((x for x in nxt if x), RE_RANK.sub("", ln).strip())
+    return dict(iter=cur, kind=kind, completed_before=done, config=done == 0,
+                message=_short_paths(msg)[:200], names_pope=any(RE_POPE_FATAL.search(x) for x in block))
+
+
+def scan_log(lines, t0: int = 0, *, parse: bool = True, bounding: bool = False, pope: bool = False) -> dict:
+    """один проход вперёд по строкам журнала (список или LogLines; память - после прогона 2810, не чтение) вместо
+    прежних проходов по списку, значения - те же: parsed - D.parse_log(lines, t0) (parse=False - без него); bounding -
+    bounding_detail (при bounding=True, иначе None); timescales; fatal_scan; tail - последние TAIL_LINES строк (termination,
+    cold_summary); exec_lines - строк ExecutionTime (cold_phase.done_iters); pope_guard_lines, pope_skipped_max,
+    pope_clipped_max - строки RE_POPE3; pope_nan_line - есть строка RE_POPE_NAN; build_fail_lines - строк RE_BUILD_FAIL
+    (при pope=True, иначе None). Строки проходят через parse_log генератором (tap): parse_log читает его до конца, и
+    побочные счёты идут в том же проходе. Предфильтры - подстроки, без которых шаблон не совпадёт («Time = »,
+    «ExecutionTime = », «FOAM FATAL» | «printStack», «bounding », «popeCorrection: », «|» у RE_POPE_NAN с re.I, «Failed
+    wmake» | «dynamicCode/» | «: ***»)"""
+    tail = deque(maxlen=TAIL_LINES)
+    ts, bdet = {}, ({} if bounding else None)
+    acc = dict(finished=False)
+    t_match, e_match = D.RE_TIME.match, D.RE_EXEC.match
+    f_match, c_match = D.RE_FATAL.match, D.RE_CRASH.match
+    s_match, b_match, p3_match, pn_match = RE_TSCALE.match, RE_BOUND_MIN.match, RE_POPE3.match, RE_POPE_NAN.match
+    bf_search = RE_BUILD_FAIL.search
+
+    def tap():
+        tail_append = tail.append
+        cur, pend, done = None, {}, 0
+        fat, after = None, None
+        n_exec = n_pope = n_build = 0
+        smax = cmax = None
+        pnan = False
+        for ln in lines:
+            tail_append(ln)
+            if after is not None and len(after) < FATAL_AFTER:
+                after.append(ln)
+            if ln.startswith("Time = "):
+                m = t_match(ln)
+                if m:
+                    cur = int(float(m.group(1)))
+                    if pend:
+                        ts[cur], pend = pend, {}
+                    yield ln                  # строка Time не совпадает ни с одним шаблоном ниже
+                    continue
+            if ln.startswith("ExecutionTime = ") and e_match(ln):
+                n_exec += 1
+                if cur is not None and fat is None:
+                    done += 1
+            elif fat is None and ("FOAM FATAL" in ln or "printStack" in ln) and (f_match(ln) or c_match(ln)):
+                kind = ("FOAM FATAL IO ERROR" if "FATAL IO ERROR" in ln else "FOAM FATAL ERROR" if "FATAL" in ln
+                        else "printStack")
+                fat, after = (ln, cur, done, kind), []
+            m = s_match(ln)
+            if m:
+                pend[m.group(1).lower()] = (float(m.group(2)), float(m.group(3)))
+            if bounding and "bounding " in ln:
+                m = b_match(ln)
+                if m and cur is not None:
+                    bdet.setdefault(cur, []).append((m.group(1), float(m.group(2))))
+            if "popeCorrection: " in ln:
+                m = p3_match(ln)
+                if m:
+                    n_pope += 1
+                    a, b = int(m.group(1)), int(m.group(2))
+                    smax = a if smax is None or a > smax else smax
+                    cmax = b if cmax is None or b > cmax else cmax
+            if not pnan and "|" in ln and pn_match(ln):
+                pnan = True
+            if pope and ("Failed wmake" in ln or "dynamicCode/" in ln or ": ***" in ln) and bf_search(ln):
+                n_build += 1
+            yield ln
+        acc.update(finished=True, exec_lines=n_exec, pope_guard_lines=n_pope, pope_skipped_max=smax,
+                   pope_clipped_max=cmax, pope_nan_line=pnan, build_fail_lines=n_build if pope else None,
+                   fatal_scan=_fatal_result(fat[0], fat[1], fat[2], fat[3], after) if fat else None)
+
+    if parse:
+        parsed = D.parse_log(tap(), t0)
+    else:
+        parsed = None
+        for _ in tap():
+            pass
+    if not acc["finished"]:          # parse_log читает строки до конца; иначе побочные счёты неполны - громко
+        raise RuntimeError("scan_log: проход журнала не дошёл до конца")
+    return dict(acc, parsed=parsed, bounding=bdet, timescales=ts, tail=list(tail))
 
 
 def collapse_marks(P: dict, t0: int, start: str = "mapped", bdet: dict | None = None):
@@ -605,12 +777,18 @@ def axis_mode(P: dict, t0: int | None, cold: dict | None = None) -> dict:
                                    for x in known if x["present"]) or "нет"))
 
 
-def termination(lines: list[str], st: dict | None, var: dict | None, P: dict, cold: dict | None = None) -> dict:
+def _last(lines, n: int) -> list:
+    """последние n строк: у списка - срез, иначе (LogLines) - один проход с окном deque (память)"""
+    return lines[-n:] if isinstance(lines, (list, tuple)) else list(deque(lines, maxlen=n))
+
+
+def termination(lines, st: dict | None, var: dict | None, P: dict, cold: dict | None = None) -> dict:
     """почему кончился счёт: end | deadline | fatal | signal | mpi_abort | setup | no_status | unknown; log_phase - журнал
-    причины (hot - log.reactingFoam, cold - log.reactingFoam.cold)"""
+    причины (hot - log.reactingFoam, cold - log.reactingFoam.cold); lines - строки журнала или только последние
+    TAIL_LINES (scan_log.tail: смотрятся лишь они)"""
     code = (st or {}).get("exit_code")
     run = (var or {}).get("run") or {}
-    tail = lines[-200:]
+    tail = _last(lines, TAIL_LINES)
     sig = next((m for m in (RE_SIGNAL.search(ln) for ln in tail) if m), None)
     sig_n = int(next(g for g in sig.groups() if g)) if sig else None
     cold = cold or {}
@@ -671,22 +849,27 @@ def _declared(var: dict | None, vid: str):
 
 
 def cold_summary(case: Path) -> dict | None:
-    lines, name = read_log(case, "log.reactingFoam.cold")
+    return _cold_summary(*read_log(case, "log.reactingFoam.cold"))
+
+
+def _cold_summary(lines, name) -> dict | None:
+    """сводка фазы без химии по строкам log.reactingFoam.cold (список или LogLines; один проход - scan_log)"""
     if not name:
         return None
-    C = D.parse_log(lines, 0)
+    S = scan_log(lines, 0)
+    C = S["parsed"]
     its = C["iters"]
     p0 = [r["p0"] for r in its.values() if r["p0"] is not None]
     spi, _ = D.s_per_iter(its, t_hot0=0)
     spc, _ = D.s_per_iter(its, field="clock", t_hot0=0)
-    tail = lines[-200:]
+    tail = S["tail"]
     sig = next((m for m in (RE_SIGNAL.search(ln) for ln in tail) if m), None)
-    return dict(log=name, last_iter=C["last_iter"], fatal=C["fatal"], fatal_scan=fatal_scan(lines),
-                done_iters=sum(1 for ln in lines if D.RE_EXEC.match(ln)),     # круг 7: законченные итерации фазы
+    return dict(log=name, last_iter=C["last_iter"], fatal=C["fatal"], fatal_scan=S["fatal_scan"],
+                done_iters=S["exec_lines"],     # круг 7: законченные итерации фазы
                 bounding_iters=sum(1 for r in its.values() if r["bounding"]), p0_max=max(p0) if p0 else None,
                 s_per_iter_last=spi, s_per_iter_clock_last=spc,
                 rate_profile=rate_profile(its, 0),     # круг 5: ставка фазы без химии по блокам - читается и при SHORT
-                end=any(RE_END.match(ln) for ln in lines[-50:]),
+                end=any(RE_END.match(ln) for ln in tail[-50:]),
                 signal=int(next(g for g in sig.groups() if g)) if sig else None,
                 mpi_abort=any(RE_MPI_ABORT.search(ln) for ln in tail),
                 axis_mode={k: alternation(its, k) for k in AXIS_MODE["keys"]})
@@ -973,14 +1156,21 @@ def diag_trace(iters: dict, at: int, before: int = 10) -> list[dict]:
 
 
 def digest_case(case: Path, vid: str) -> dict:
+    return _digest_case(case, vid)[0]
+
+
+def _digest_case(case: Path, vid: str) -> tuple[dict, dict]:
+    """(разбор варианта, log_stats журналов: hot, cold) - журналы потоком, каждый - один проход"""
     st = json.loads((case / "_status.json").read_text(encoding="utf-8")) if (case / "_status.json").exists() else None
     var = json.loads((case / "_variant.json").read_text(encoding="utf-8")) if (case / "_variant.json").exists() else None
     t0 = int(float(((var or {}).get("times") or {}).get("chemistry_from") or 0)) or None
     lines, logname = read_log(case, "log.reactingFoam")
-    cold = cold_summary(case)
+    clines, cname = read_log(case, "log.reactingFoam.cold")
+    cold = _cold_summary(clines, cname)
     cs = CASE[vid]["start"] == "cold"
-    return evaluate(lines, logname, st, var, vid, case.name, t0, cold, read_probes(case) if cs else None,
-                    final_sample(case) if cs else None)
+    r = evaluate(lines, logname, st, var, vid, case.name, t0, cold, read_probes(case) if cs else None,
+                 final_sample(case) if cs else None)
+    return r, {k: ll.stats for k, ll in (("hot", lines), ("cold", clines)) if isinstance(ll, LogLines)}
 
 
 def _cause(cf: dict) -> str:
@@ -1000,7 +1190,8 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
     c = CASE[vid]
     if t0 is None:                                     # нет _variant.json: начало - по плану варианта
         t0 = c["cold"] if c["start"] == "cold" else 5000
-    P = D.parse_log(lines, t0)
+    S = scan_log(lines, t0, bounding=c["start"] == "cold", pope=c["start"] == "pope")    # один проход (память)
+    P = S["parsed"]
     frozen = D.hot_chemistry(var, "Q4" if c["start"] == "frozen" else "Q0") == "off"
     ex_hi = t0 + excl(vid)
     vio = D.violations(P, st, frozen=frozen, exclude_hi=ex_hi)
@@ -1013,7 +1204,7 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
         strict = "PASS"
     else:
         strict = "INCONCLUSIVE"
-    marks, ign, flags = collapse_marks(P, t0, c["start"], bounding_detail(lines) if c["start"] == "cold" else None)
+    marks, ign, flags = collapse_marks(P, t0, c["start"], S["bounding"] if c["start"] == "cold" else None)
     # круг 6 (CONFIG_FATAL): FATAL до конца первой итерации журнала фазы (или до первой строки Time) - постановка, не K1;
     # круг 7: решение - по кейсу (у холодного старта считаются итерации фазы без химии); причина - cause (снято кругом 8
     # для журнала с химией: см. ниже)
@@ -1021,7 +1212,7 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
     # законченной фазы без химии (она постановку химии - TDAC, ODE, механизм - не проверяет); FATAL до первой строки Time
     # журнала с химией у R1 давал K1 с итерацией None и падение разбора (TypeError в diag_trace) - без вывода машины B и
     # сводного; причина - по виду и месту (_cause)
-    fs_hot = fatal_scan(lines) if P.get("fatal") else None
+    fs_hot = S["fatal_scan"] if P.get("fatal") else None
     fs_cold = (cold or {}).get("fatal_scan") if (cold or {}).get("fatal") else None
     cold_done = int((cold or {}).get("done_iters") or 0) if cold else 0
     cfg = None
@@ -1059,7 +1250,7 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
     else:
         verdict = "SHORT"
     fm = numeric[0] if numeric else (marks[0] if marks else None)
-    term = termination(lines, st, var, P, cold)
+    term = termination(S["tail"], st, var, P, cold)
     ok_decl, mism = _declared(var, vid)
     np_ = ((var or {}).get("requested") or {}).get("np") or c["np"]
     spi, span = D.s_per_iter(P["iters"], t_hot0=t0)
@@ -1075,8 +1266,6 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
                       n_hot=n_hot, min_iters=IGNITION_CHECK["min_iters"],
                       first_numeric=numeric[0] if numeric else None, expected_verdict=c.get("expect"),
                       flags=dict(Counter(m["mark"] for m in flags)), persistence=pers)
-    pope = [RE_POPE3.match(ln) for ln in lines]
-    pope = [m for m in pope if m]
     if cfg is not None:
         summary = (f"SETUP (FATAL до первой законченной итерации: {cfg['kind']}, журнал {cfg['log_phase']}, итерация "
                    f"{cfg['iter']} - {CAUSE_TEXT[cfg['cause']]}; не срыв в смысле K-признаков)")
@@ -1095,7 +1284,7 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
     rdtd = ((var or {}).get("requested") or {}).get("rdt_damping")
     if rdtd is None and "rdt_damping" not in ((var or {}).get("requested") or {}):
         rdtd = EXPECT[vid].get("rdt_damping")
-    dtg = dt_growth(timescales(lines), t0, rdtd)
+    dtg = dt_growth(S["timescales"], t0, rdtd)
     out = dict(case=case, log=logname, verdict=verdict, summary=summary,
                first_collapse=fm, collapse_marks=dict(Counter(m["mark"] for m in marks)),
                ignition_marks=dict(Counter(m["mark"] for m in ign)),
@@ -1121,12 +1310,12 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
                                            if verdict == "COLLAPSE" and fm and fm.get("iter") is not None else None),
                diag_at_first_violation=D._diag_at(P["iters"], first["iter"] if first else None),
                hot_chemistry=("off" if frozen else "on"), declared_ok=ok_decl, declared_mismatches=mism,
-               pope_lines_in_log=P["pope_lines"], pope_nan=P["pope_nan"] or any(RE_POPE_NAN.match(ln) for ln in lines),
+               pope_lines_in_log=P["pope_lines"], pope_nan=P["pope_nan"] or S["pope_nan_line"],
                RASModel_in_log=P["RASModel"],
-               pope_guard_lines=len(pope), pope_skipped_max=max((int(m.group(1)) for m in pope), default=None),
-               pope_clipped_max=max((int(m.group(2)) for m in pope), default=None),
-               pope_build_failed=any(RE_BUILD_FAIL.search(ln) for ln in lines) if c["start"] == "pope" else None,
-               pope_build_error_lines=sum(1 for ln in lines if RE_BUILD_FAIL.search(ln)) if c["start"] == "pope" else None,
+               pope_guard_lines=S["pope_guard_lines"], pope_skipped_max=S["pope_skipped_max"],
+               pope_clipped_max=S["pope_clipped_max"],
+               pope_build_failed=S["build_fail_lines"] > 0 if c["start"] == "pope" else None,
+               pope_build_error_lines=S["build_fail_lines"] if c["start"] == "pope" else None,
                solver_user=run.get("solver_user"))
     if c["start"] == "pope":
         out["pope"] = pope_verdict(out)
@@ -2478,7 +2667,8 @@ def find_cases(run_dir: Path) -> dict:
 
 def digest(run_dir: Path) -> dict:
     cases = find_cases(run_dir)
-    res = Results((vid, digest_case(p, vid)) for vid, p in sorted(cases.items(), key=lambda kv: int(kv[0][1:])))
+    done = [(vid, _digest_case(p, vid)) for vid, p in sorted(cases.items(), key=lambda kv: int(kv[0][1:]))]
+    res = Results((vid, r) for vid, (r, _) in done)
     # круг 7 (PARTIAL): разбор машины - _part.json в корне каталога разбора (задание пишет его перед разбором), иначе
     # сводный
     res.meta = dict(scope="machine" if (Path(run_dir) / "_part.json").is_file() else "combined",
@@ -2511,7 +2701,9 @@ def digest(run_dir: Path) -> dict:
                 code={f: dict(file=f"routes/gtu/combustor/{f}", sha256=hashlib.sha256((HERE / f).read_bytes()).hexdigest())
                       for f in ("sandiaD_probe3_digest.py", "sandiaD_probe_digest.py")},
                 note="только агрегаты: числа, итерации, коды; строк журнала нет, кроме первой строки сообщения FATAL до "
-                     "первой законченной итерации (config_fatal.message, пути укорочены)")
+                     "первой законченной итерации (config_fatal.message, пути укорочены)",
+                # память (после прогона 2810): диагностика журналов, не чтение - единственный ключ сверх прежнего вывода
+                log_stats=dict(note=LOG_STATS["text"], by_variant={vid: st for vid, (_, st) in done}))
 
 
 def _part_info(run_dir: Path) -> dict:
