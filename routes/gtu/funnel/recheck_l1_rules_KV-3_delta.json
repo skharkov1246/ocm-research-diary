@@ -1,32 +1,36 @@
 {
  "title": "Пересчёт правил прочности уровня 1 v3.5: что изменилось против прежнего пересчёта (набор v35)",
- "date": "2026-12-09",
+ "date": "2026-12-10",
  "new": {
   "file": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
-  "sha256": "903740b2a1c1e18b4c87ecd2c8a1e0205f9abd1d5d76933a0aab0331d7c16f00",
+  "sha256": "4667effaa5bbe89fe0f2fd6fd91f0e039ca8ba9d434c6a20bcd421bb3ebf99b1",
   "calib": {
    "on": true,
    "C_te": 164.64,
-   "k_hub": 1.3516,
+   "k_hub": 1.1932,
    "k_hub_basis": "yr",
    "k_hub_ys_T": "T1",
+   "k_hub_model": "mech+th",
+   "c_th": 0.796,
    "hub_rule_on": true,
    "k_hub_mode": "common",
    "k_hub_by_class": {
-    "double": 1.081,
-    "single": 1.3516
+    "double": 0.85385,
+    "single": 1.1932
    },
+   "l3_gate_decided": false,
    "n_wheels": 30,
    "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
-   "fingerprint": "90168911041506f8",
+   "fingerprint": "060697dc6a4ca899",
    "file": "routes/gtu/funnel/l1_calib_3d.json",
-   "sha256": "616291cbef304dc6f81c5d3a6e7b3c4474b196f5ec9e59a9f4a4b7897b58d55f",
+   "sha256": "721ca518516f4b10c97eef67c4f901ad6aa3c63940e31ef96e16feab77d522ff",
    "all_wheels": {
     "C_te": 254.88,
-    "k_hub": 1.4418
+    "k_hub": 1.2653
    },
    "l3raw": {
-    "k_hub": 1.4379
+    "k_hub": 1.2653,
+    "applies_to": "цельные колёса (rotor_join «заодно», «сварка»); на стяжке - общий k_hub"
    }
   }
  },
@@ -52,7 +56,7 @@
  "how": "u = значение/предел правила колеса (yield_c: yr_L1·k_hub, te_c: σ_te/σ0,2(T2)) по детали comp_v35 записей, вариант × ступень; строже - u выросло, мягче - упало (допуск 1e-6); first_checked - прежде правило к колесу не применялось (Al); comp_rules_by_alloy - то же по группе сплава колеса (Ti64 / Ni / Al) с fail_new и диапазоном u_new/u_old (u_ratio_min, u_ratio_max); остальные правила - только отказы (у прошедших значения в записи нет)",
  "k_hub": {
   "old": 1.1601,
-  "new": 1.3516
+  "new": 1.1932
  },
  "C_te": {
   "old": 163.27,
@@ -111,14 +115,14 @@
    },
    "comp_rules": {
     "yield_c": {
-     "stricter": 70,
-     "softer": 15,
+     "stricter": 58,
+     "softer": 27,
      "same": 0,
      "first_checked": 14,
      "no_longer_checked": 0,
      "fail_old": 34,
-     "fail_new": 82,
-     "pass_to_fail": 48,
+     "fail_new": 79,
+     "pass_to_fail": 45,
      "fail_to_pass": 0
     },
     "te_c": {
@@ -142,15 +146,15 @@
      "Ni": {
       "fail_new": 29,
       "stricter": 34,
-      "u_ratio_min": 1.1401,
-      "u_ratio_max": 1.1468
+      "u_ratio_min": 1.1396,
+      "u_ratio_max": 1.1771
      },
      "Ti64": {
-      "fail_new": 39,
-      "softer": 15,
-      "stricter": 36,
-      "u_ratio_min": 0.9917,
-      "u_ratio_max": 1.0673
+      "fail_new": 36,
+      "softer": 27,
+      "stricter": 24,
+      "u_ratio_min": 0.9703,
+      "u_ratio_max": 1.0463
      }
     },
     "te_c": {
@@ -245,14 +249,14 @@
    },
    "comp_rules": {
     "yield_c": {
-     "stricter": 12,
-     "softer": 2,
+     "stricter": 10,
+     "softer": 4,
      "same": 0,
      "first_checked": 2,
      "no_longer_checked": 0,
      "fail_old": 6,
-     "fail_new": 15,
-     "pass_to_fail": 9,
+     "fail_new": 14,
+     "pass_to_fail": 8,
      "fail_to_pass": 0
     },
     "te_c": {
@@ -276,15 +280,15 @@
      "Ni": {
       "fail_new": 6,
       "stricter": 6,
-      "u_ratio_min": 1.1411,
-      "u_ratio_max": 1.1465
+      "u_ratio_min": 1.1418,
+      "u_ratio_max": 1.162
      },
      "Ti64": {
-      "fail_new": 7,
-      "softer": 2,
-      "stricter": 6,
-      "u_ratio_min": 0.9942,
-      "u_ratio_max": 1.0631
+      "fail_new": 6,
+      "softer": 4,
+      "stricter": 4,
+      "u_ratio_min": 0.9801,
+      "u_ratio_max": 1.0374
      }
     },
     "te_c": {
@@ -367,14 +371,14 @@
    },
    "comp_rules": {
     "yield_c": {
-     "stricter": 12,
-     "softer": 2,
+     "stricter": 10,
+     "softer": 4,
      "same": 0,
      "first_checked": 2,
      "no_longer_checked": 0,
      "fail_old": 6,
-     "fail_new": 15,
-     "pass_to_fail": 9,
+     "fail_new": 14,
+     "pass_to_fail": 8,
      "fail_to_pass": 0
     },
     "te_c": {
@@ -398,15 +402,15 @@
      "Ni": {
       "fail_new": 6,
       "stricter": 6,
-      "u_ratio_min": 1.1415,
-      "u_ratio_max": 1.1465
+      "u_ratio_min": 1.1418,
+      "u_ratio_max": 1.1596
      },
      "Ti64": {
-      "fail_new": 7,
-      "softer": 2,
-      "stricter": 6,
-      "u_ratio_min": 0.993,
-      "u_ratio_max": 1.0671
+      "fail_new": 6,
+      "softer": 4,
+      "stricter": 4,
+      "u_ratio_min": 0.9801,
+      "u_ratio_max": 1.0463
      }
     },
     "te_c": {

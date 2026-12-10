@@ -10,14 +10,16 @@
   * v2 - действующий код до v3.5 (CREEP_PER_STAGE: K_T, по ступеням, охлаждение n_cool; колесо «Ni» 8000; СТ - K418 8000,
     разгон по худшей по ползучести ступени);
   * v35 - правила v3.5 (strength_l1_3d: правки B, C, D; калибровка C - l1_calib_3d.json: наибольшее по колёсам 3D без исключающих
-    пометок артефакта 3D на сетке base, как вердикт 3D, k_hub общий, в базе запасов при σ0,2(T1) - решения D2, D3; Al - σ0,2
-    materials3d.AL; без файла - правила C выключены);
+    пометок артефакта 3D на сетке base, как вердикт 3D, k_hub общий, в базе запасов при σ0,2(T1) - решения D2, D3; σ_L1 ступицы -
+    механическое плюс тепловое по сплаву c_th·σ_th (модель "mech+th"); Al - σ0,2, E, α materials3d.AL; без файла - правила C
+    выключены);
     v35_no_calib - то же без правил калибровки (вклад B + D + плотности колёс);
     v35_all - справочно: v3.5 с калибровкой по всем колёсам, с пометками, без поправки Ламе (l1_calib_3d.json reference.all_wheels) -
     чувствительность к исключению артефактов;
     v35_class - справочно (решение владельца не принято): k_hub по классу колеса (k_hub_by_class: двустороннее 1-й ступени /
     одностороннее; класс - wheel_args double_sided или dbl одномерной ступени записи);
-    v35_l3raw - справочно (решение владельца не принято): k_hub в базе вердикта 3D L3 - без поправки Ламе (l3_gate.k_hub_l3raw), строже;
+    v35_l3raw - справочно (решение владельца не принято): у цельных колёс (rotor_join «заодно», «сварка») k_hub в базе вердикта 3D L3 -
+    без поправки Ламе (l3_gate.k_hub_l3raw), строже; у колёс на стяжке - общий (strength_l1_3d.hub_k, k_mode "l3raw_solid");
 и пределы колёс компрессора каталога v2.1 (funnel_space.check: U_comp, T_cw - действующие make_model), добавленные к v2 и v35.
 Диски (disc_t, disc_pt) и радиальная турбина (burst_t, creep_t) v3.5 не меняет - берутся из записи.
 
@@ -125,8 +127,10 @@ def comp_v35(v, wl, calib, k_mode=None):
                         U2=U2, b2_D2=b2 / D2, beta2b=beta,
                         geometry=basis, vm_MPa=w["vm_MPa"], burst_margin_120=w.get("burst_margin_120"), T_hub_C=w.get("T_hub_C"),
                         ys_hub_MPa=w.get("ys_hub_MPa"), ys_T2_MPa=w.get("ys_T2_MPa"), yield_ratio=w.get("yield_ratio"),
-                        sigma_te_MPa=w.get("sigma_te_MPa"),
-                        te_ratio=w.get("te_ratio"), note=w.get("rules_note") or (w["calib"] if isinstance(w["calib"], str) else None)))
+                        sigma_mech_MPa=w.get("sigma_mech_MPa"), sigma_th_MPa=w.get("sigma_th_MPa"), c_th=w.get("c_th"),
+                        sigma_L1_MPa=w.get("sigma_L1_MPa"), solid=solid, k_hub_used=w.get("k_hub_used"),
+                        k_hub_transfer=w.get("k_hub_transfer"), sigma_te_MPa=w.get("sigma_te_MPa"),
+                        te_ratio=w.get("te_ratio"), blade_mid_est=w.get("blade_mid_est"), note=w.get("rules_note") or (w["calib"] if isinstance(w["calib"], str) else None)))
         out += Rw
     return out, rec
 
@@ -248,15 +252,13 @@ def all_wheels_calib(calib):
     return dict(calib, C_te=al["C_te"], k_hub=al["k_hub"], status=f"{calib.get('status')}; справочно - по всем колёсам, с пометками")
 
 
-def l3raw_calib(calib):
-    """калибровка набора v35_l3raw: k_hub в базе вердикта 3D L3 - без поправки Ламе (l1_calib_3d.json l3_gate.k_hub_l3raw)"""
-    k = (((calib or {}).get("l3_gate") or {}).get("k_hub_l3raw"))
-    if not calib or k is None:
-        return None
-    return dict(calib, k_hub=k, status=f"{calib.get('status')}; справочно - k_hub без поправки Ламе (база вердикта 3D L3)")
+def l3raw_k(calib):
+    """k_hub набора v35_l3raw у цельных колёс: в базе вердикта 3D L3 - без поправки Ламе (l1_calib_3d.json l3_gate.k_hub_l3raw);
+    колёса на стяжке набор судит общим k_hub (strength_l1_3d.hub_k, k_mode "l3raw_solid")"""
+    return ((calib or {}).get("l3_gate") or {}).get("k_hub_l3raw")
 
 
-def variant(v, calib, calib_all=None, calib_l3raw=None):
+def variant(v, calib, calib_all=None):
     wl, axial = wheels(v)
     v21 = comp_check_v21(v, wl)
     radial = v["concept"].get("turb") == "Р"
@@ -277,7 +279,7 @@ def variant(v, calib, calib_all=None, calib_l3raw=None):
     sets["v35_all"] = c3a + gg3 + pt3 + rad + discs_from_record(v) + v21
     c3c, _ = comp_v35(v, wl, calib, k_mode="by_class")
     sets["v35_class"] = c3c + gg3 + pt3 + rad + discs_from_record(v) + v21
-    c3r, _ = comp_v35(v, wl, calib_l3raw) if calib_l3raw else (c3n, None)
+    c3r, _ = comp_v35(v, wl, calib, k_mode="l3raw_solid") if l3raw_k(calib) is not None else (c3n, None)
     sets["v35_l3raw"] = c3r + gg3 + pt3 + rad + discs_from_record(v) + v21
     detail = dict(comp_v2=dc2, comp_v35=dc3, gg_v2=dg2, gg_v35=dg3, pt_v2=dp2, pt_v35=dp3,
                   axial_comp_stages_unchecked=[i + 1 for i in axial] or None)
@@ -348,20 +350,24 @@ def alternatives(rows):
     разбивка по детали comp_v35 записи (класс и сплав колеса от набора не зависят)"""
     out = {}
     for s in ALT_SETS:
-        by_cls, by_grp = collections.Counter(), collections.Counter()
-        checked_cls = collections.Counter()
+        by_cls, by_grp, by_solid = collections.Counter(), collections.Counter(), collections.Counter()
+        checked_cls, checked_solid = collections.Counter(), collections.Counter()
         for r in rows:
             failed = {f["code"] for f in r["rules"][s]["failed"]}
             for w in (r.get("detail") or {}).get("comp_v35") or []:
                 cls, grp = w.get("wheel_class") or "?", w.get("group") or "?"
+                sol = "solid" if w.get("solid") else "tie"
                 if w.get("yield_ratio") is not None and w.get("note") is None:
                     checked_cls[cls] += 1
+                    checked_solid[sol] += 1
                 if f"yield_c{w['stage']}" in failed:
                     by_cls[cls] += 1
                     by_grp[grp] += 1
+                    by_solid[sol] += 1
         out[s] = dict(passed=sum(1 for r in rows if r["rules"][s]["passed"]),
                       yield_c_fail_by_class=dict(sorted(by_cls.items())), yield_c_checked_by_class=dict(sorted(checked_cls.items())),
                       yield_c_fail_by_alloy=dict(sorted(by_grp.items())),
+                      yield_c_fail_by_join=dict(sorted(by_solid.items())), yield_c_checked_by_join=dict(sorted(checked_solid.items())),
                       yield_c_variants=sum(1 for r in rows if any(_family(f["code"]) == "yield_c" for f in r["rules"][s]["failed"])),
                       only_yield_c=sum(1 for r in rows if r["rules"][s]["failed"] and
                                        all(_family(f["code"]) == "yield_c" for f in r["rules"][s]["failed"])))
@@ -470,7 +476,6 @@ def main(argv=None):
     a = ap.parse_args(argv)
     calib = None if a.no_calib else S3.load_calib()
     calib_all = all_wheels_calib(calib)
-    calib_l3raw = l3raw_calib(calib)
     groups, sources = {}, []
     p50 = os.path.join(REPO, TOP50)
     d50 = json.load(open(p50, encoding="utf-8"))
@@ -485,7 +490,7 @@ def main(argv=None):
     for g, vs in groups.items():
         rows = []
         for v in vs:
-            res, det = variant(v, calib, calib_all, calib_l3raw)
+            res, det = variant(v, calib, calib_all)
             rows.append(dict(key=v["key"], j=v["j"], concept={k: v["concept"].get(k) for k in (
                 "turb", "comp", "cool", "n_cool", "m_tw", "mat_tw", "m_cw", "mat_cw", "rotor_join", "nt", "npt")},
                 rules=res, detail=_num(det)))
@@ -505,29 +510,44 @@ def main(argv=None):
                                   "(l1_calib_3d.json reference.all_wheels) - чувствительность к исключению артефактов"),
                          v35_class=("справочно, решение владельца не принято: v3.5 с k_hub по классу колеса (l1_calib_3d.json "
                                     "k_hub_by_class: двустороннее 1-й ступени / одностороннее)"),
-                         v35_l3raw=("справочно, решение владельца не принято: v3.5 с k_hub в базе вердикта 3D L3 - без поправки Ламе "
-                                    "(l1_calib_3d.json l3_gate.k_hub_l3raw), строже")),
+                         v35_l3raw=("справочно, решение владельца не принято: v3.5, у цельных колёс k_hub в базе вердикта 3D L3 - "
+                                    "без поправки Ламе (l1_calib_3d.json l3_gate.k_hub_l3raw), строже; колёса на стяжке - общий k_hub")),
                calib=dict(S3.calib_brief(calib), sha256=_sha(cf) if os.path.isfile(cf) and calib else None,
                           all_wheels=dict(C_te=calib_all["C_te"], k_hub=calib_all["k_hub"]) if calib_all else None,
-                          l3raw=dict(k_hub=calib_l3raw["k_hub"]) if calib_l3raw else None),
+                          l3raw=dict(k_hub=l3raw_k(calib), applies_to="цельные колёса (rotor_join «заодно», «сварка»); на стяжке - общий k_hub")
+                          if l3raw_k(calib) is not None else None),
                summary=summary,
                alternatives=dict(how=("справочно, решения владельца не приняты: v35_class - k_hub по классу колеса "
-                                      "(k_hub_by_class), v35_l3raw - k_hub без поправки Ламе (база вердикта 3D L3); отказы yield_cN - "
-                                      "вариант × ступень, по классу колеса (double - двустороннее 1-й ступени) и по сплаву"),
+                                      "(k_hub_by_class), v35_l3raw - у цельных колёс k_hub без поправки Ламе (база вердикта 3D L3); отказы "
+                                      "yield_cN - вариант × ступень, по классу колеса (double - двустороннее 1-й ступени), по сплаву и по "
+                                      "соединению (solid - цельный ротор, tie - на стяжке)"),
+                                 blade_mid_est={g: dict(checked=sum(1 for r in rows for w in (r.get("detail") or {}).get("comp_v35") or []
+                                                                    if w.get("blade_mid_est")),
+                                                        over_1=sum(1 for r in rows for w in (r.get("detail") or {}).get("comp_v35") or []
+                                                                   if (w.get("blade_mid_est") or {}).get("over_1")),
+                                                        over_1_te_ok=sum(1 for r in rows for w in (r.get("detail") or {}).get("comp_v35") or []
+                                                                         if (w.get("blade_mid_est") or {}).get("over_1")
+                                                                         and (w.get("te_ratio") or 0) <= 1.0))
+                                                for g, rows in out_rows.items()},
                                  **{g: alternatives(rows) for g, rows in out_rows.items()}),
                groups=out_rows, sources=sources,
                code=[dict(file=f, sha256=_sha(os.path.join(REPO, f))) for f in code],
                caveats=["точка варианта не переоптимизирована: допустимую точку по правилам v3.5 оптимизатор мог бы найти (или нет)",
                         "диски и радиальная турбина - из записи (v3.5 их не меняет; диск СТ считан при прежней худшей ступени)",
                         "ступени осевого компрессора (ОЦ) - U_comp не проверяется: в записи нет одномерной модели осевой ступени",
-                        "калибровка C - предварительная (статус - calib.status); k_hub и C_te - наибольшее по колёсам 3D без "
-                        "исключающих пометок артефакта на сетке base, как вердикт 3D (k_hub - в базе запасов yr_3D/yr_L1 при σ0,2(T1), у "
-                        "цельных колёс - с поправкой Ламе на ложное отверстие); против сетки fine k_hub и C_te ниже на 4,7 и 11,5 % "
-                        "(l1_calib_3d.json mesh_basis); v35_all - по всем колёсам без поправок, справочно",
-                        "k_hub общий: к двусторонним колёсам 1-й ступени строже 3D в 1,25-1,49 раза (l1_calib_3d.json k_hub_by_class); "
+                        "калибровка C - предварительная (статус - calib.status); k_hub, c_th и C_te - по колёсам 3D без исключающих "
+                        "пометок артефакта на сетке base, как вердикт 3D (k_hub - в базе запасов yr_3D/yr_L1 при σ0,2(T1), σ_L1 = "
+                        "σ_мех + c_th·σ_th, у цельных колёс - с поправкой Ламе на ложное отверстие); против сетки fine k_hub и C_te "
+                        "ниже (l1_calib_3d.json mesh_basis); v35_all - по всем колёсам без поправок, справочно",
+                        "тепловой член c_th·σ_th переносит k_hub между сплавами: колёс Al одностороннего и Ni двустороннего класса в "
+                        "оценке нет (l1_calib_3d.json thermal.not_covered, пометка k_hub_transfer в детали колеса) - оценка",
+                        "k_hub общий: к двусторонним колёсам 1-й ступени строже 3D (l1_calib_3d.json k_hub_by_class.double.over_common); "
                         "по классу - набор v35_class, справочно (решение владельца не принято)",
                         "вердикт 3D L3 судит цельные колёса по сырому yr (с ложным отверстием): цельное колесо на пределе правила v3.5 "
-                        "в 3D даст yr 1,058-1,089 (l1_calib_3d.json l3_gate); в базе вердикта L3 - набор v35_l3raw, справочно",
+                        "в 3D даст yr = множитель Ламе (l1_calib_3d.json l3_gate.factor_range) > 1; в базе вердикта L3 у цельных колёс - "
+                        "набор v35_l3raw, справочно; задания L1 v3.5 до решения владельца не собираются (make_jobs_l1.v35_ready)",
+                        "пик лопатки в середине пера te_c не описывает: blade_mid_est = te_ratio·blade_mid_check.ratio_max - оценка, "
+                        "не проверено, правилом не применяется (alternatives.blade_mid_est)",
                         "σ0,2 никелевых колёс - оценка σ0,2(20)·σв(T)/σв(20) по IN-713C; Ti64 - деформируемый (литого в данных нет); Al - "
                         "таблица materials3d.AL (2618-T61 по памяти справочника, не проверено, оценка)"])
     path = os.path.join(REPO, a.out) if not os.path.isabs(a.out) else a.out

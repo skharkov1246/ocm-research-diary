@@ -242,7 +242,10 @@ def write_v3(plan_out):
 
 def v35_ready(P=None):
     """готовность сборки L1 v3.5: (ok, причины). Нужны вход - отбор уровня 0 v3d на текущем коде уровня 0 - и калибровка 3D правил
-    v3.5 (l1_calib_3d.json, k_hub в базе запасов при σ0,2(T1) - решения D2, D3) при funnel_l1.STRENGTH_V35"""
+    v3.5 (l1_calib_3d.json, k_hub в базе запасов при σ0,2(T1), модель σ_L1 с тепловым членом - решения D2, D3) при
+    funnel_l1.STRENGTH_V35, и решение владельца по вердикту 3D L3 цельных колёс (l1_calib_3d.json l3_gate.decided; задаётся
+    calib_l1_from_3d.L3_GATE_DECISION): до него цельное колесо на пределе правила v3.5 3D L3 заведомо отвергнет (yr = множитель
+    Ламе > 1), и сборка отказывает"""
     import funnel_l1 as L1
     import strength_l1_3d as S3
     P = P or PROFILES["v35"]
@@ -258,8 +261,15 @@ def v35_ready(P=None):
         why.append(f"нет калибровки 3D ({os.path.relpath(S3.CALIB_FILE, REPO)}): правила текучести ступицы и корня кромки были бы "
                    "выключены - python3 routes/gtu/funnel/calib_l1_from_3d.py")
     elif not S3.hub_basis_ok(cal):
-        why.append(f"калибровка k_hub в базе {cal.get('k_hub_basis')!r} при σ0,2({cal.get('k_hub_ys_T')}), правило - в базе "
-                   f"{S3.HUB_BASIS!r} при σ0,2({S3.HUB_YS_T}) (решения D2, D3): пересобрать calib_l1_from_3d.py")
+        why.append(f"калибровка k_hub в базе {cal.get('k_hub_basis')!r} при σ0,2({cal.get('k_hub_ys_T')}), модель "
+                   f"{cal.get('k_hub_model')!r}; правило - в базе {S3.HUB_BASIS!r} при σ0,2({S3.HUB_YS_T}), модель {S3.HUB_MODEL!r} "
+                   "(решения D2, D3): пересобрать calib_l1_from_3d.py")
+    if cal and not (cal.get("l3_gate") or {}).get("decided"):
+        g = cal.get("l3_gate") or {}
+        why.append("l3_gate не решён: вердикт 3D L3 судит цельные колёса по сырому yr (с ложным отверстием), цельное колесо на пределе "
+                   f"правила v3.5 в 3D даст yr {g.get('factor_range')} > 1; нужно решение владельца (окно, CLAUDE.md правило 8) - "
+                   "варианты в l1_calib_3d.json l3_gate.options; решение записать в calib_l1_from_3d.L3_GATE_DECISION и пересобрать "
+                   "калибровку")
     return not why, why
 
 
