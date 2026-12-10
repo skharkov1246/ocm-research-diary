@@ -191,7 +191,9 @@ def test_same_mesh_twice_is_problem(tmp_path):
     assert rc == 3 and d["checks"]["inputs_found"] is False and d["points"] == 2
     assert d["problems"] == [f"8x: w1/c06_w1_r1@medium дважды ({os.path.join('su2-med-w1', 'w1_medium')} и "
                              f"{os.path.join('su2-med-w1', 'w1_medium_rep')}) — второй пропущен"]
-    assert d["runs"]["8x"]["wheels"]["w1"]["c06_w1_r1@medium"]["verdict_v33"] == "success"   # первый (полка), не повтор
+    first = d["runs"]["8x"]["wheels"]["w1"]["c06_w1_r1@medium"]
+    assert first["verdict_v33"] == "success"   # первый (полка), не повтор
+    assert first["dir"] == os.path.join("su2-med-w1", "w1_medium")   # второй расчёт пропущен, а не записан поверх
     one = tmp_path / "runs" / "1x"
     grid_dir(one / "job", "w1", "medium", TV.ser_cold())
     grid_dir(one / "job", "w1", "medium", TV.ser_cold(), dirname="w1_medium_rep")
