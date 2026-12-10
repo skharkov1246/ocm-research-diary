@@ -93,7 +93,7 @@ def fixed_geometry(path=None):
 
 def draw(ref=REF):
     if not ref or any(ch in ref for ch in " /?#"):
-        raise ValueError("ref must be a branch name or a commit SHA")
+        raise ValueError("ref must be a commit SHA or a branch name without '/'")
     BRANCH = REPO + ref + "/routes/gtu/"
     doc = Brief()
     with (HERE/"fit_screen.csv").open() as f:
@@ -236,5 +236,5 @@ def draw(ref=REF):
 
 if __name__=="__main__":
     cli = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    cli.add_argument("--ref", default=REF, help="branch or commit SHA for the links (default: main)")
+    cli.add_argument("--ref", default=REF, help="commit SHA or branch name without '/' for the links (default: main)")
     draw(cli.parse_args().ref)
