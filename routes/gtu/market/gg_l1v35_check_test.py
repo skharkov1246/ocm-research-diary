@@ -16,8 +16,11 @@ class ConditionalCandidateTest(unittest.TestCase):
     def test_reasons_for_conditional_status(self):
         d = self.data
         self.assertTrue(d["status"].startswith("условный"))
-        for code in ("calibrated:creep_pt", "raw:creep_pt", "calibrated:yield_c4", "combustor:nox_gas", "combustor:dp"):
-            self.assertIn(code, d["fails"])
+        for code in ("calibrated:creep_pt", "calibrated:yield_c4", "raw_fixed_power:creep_pt", "raw_fixed_power:yield_c4"):
+            self.assertIn(code, d["l1v35_fails"])
+        # The resized raw geometry is a reference only; the combustor targets are not L1 v3.5 rules.
+        self.assertFalse([c for c in d["l1v35_fails"] if c.startswith(("raw_resized:", "combustor"))])
+        self.assertEqual(d["combustor_fails"], ["nox_gas", "dp"])
         pt1 = d["forms"]["calibrated"]["pt_blades"][0]
         self.assertEqual(pt1["stage"], 1)
         self.assertAlmostEqual(pt1["sigma_root_MPa"] / pt1["sigma_allow_25000h_MPa"], pt1["creep_ratio"], places=3)
@@ -26,13 +29,52 @@ class ConditionalCandidateTest(unittest.TestCase):
         wheel, = d["forms"]["calibrated"]["wheels"]
         yield_rule, = (x for x in wheel["rules"] if x["code"] == "yield_c4")
         self.assertGreater(yield_rule["val"], yield_rule["lim"])
-        head = d["exhaust_head"]
-        self.assertEqual(head["loss_f"], 0.8)
-        self.assertLess(head["lower_bound_eff_el_pct"], head["process_eff_el_pct"] - 3)
         self.assertGreater(d["forms"]["calibrated"]["pt2_exit"]["q_over_p0"], 0.10)
         c = d["combustor"]
         self.assertGreater(c["NOx_ppmvd_15O2"], 30 * c["NOx_target_ppmvd"])
         self.assertGreater(c["dp_required_kPa"], c["dp_available_kPa"])
+
+    def test_raw_losses_on_the_fixed_annulus(self):
+        f = self.data["forms"]
+        cal, power, t41, resized = (f[k] for k in ("calibrated", "raw_fixed_power", "raw_fixed_T41", "raw_resized"))
+        for raw in (power, t41):
+            # Same blades and PT speed: the same root stress; the same impeller diameter.
+            self.assertEqual([q["sigma_root_MPa"] for q in raw["pt_blades"]], [q["sigma_root_MPa"] for q in cal["pt_blades"]])
+            self.assertEqual(raw["wheels"][0]["D2_m"], cal["wheels"][0]["D2_m"])
+            self.assertEqual(raw["operating_point"]["pt_rpm"], 14950.0)
+            pt1 = raw["pt_blades"][0]
+            self.assertAlmostEqual(pt1["sigma_root_MPa"] / pt1["sigma_allow_25000h_MPa"], pt1["creep_ratio"], places=3)
+        # The resized raw point has its own annulus and impeller (the reason it is a reference only).
+        self.assertNotEqual(resized["pt_blades"][0]["sigma_root_MPa"], cal["pt_blades"][0]["sigma_root_MPa"])
+        self.assertNotEqual(resized["wheels"][0]["D2_m"], cal["wheels"][0]["D2_m"])
+        # Power held: lower T41 and a cooler PT1; T41 held: more power, hotter than at held power.
+        self.assertAlmostEqual(power["operating_point"]["P_el_MW"], 5.6698, places=4)
+        self.assertAlmostEqual(t41["operating_point"]["T41_C"], 1054.2, places=6)
+        self.assertLess(power["pt_blades"][0]["T_blade_C"], t41["pt_blades"][0]["T_blade_C"])
+        self.assertLess(t41["pt_blades"][0]["T_blade_C"], cal["pt_blades"][0]["T_blade_C"])
+        self.assertLess(power["pt_blades"][0]["creep_ratio"], t41["pt_blades"][0]["creep_ratio"])
+        self.assertGreater(power["pt_blades"][0]["creep_ratio"], 1.0)
+        effs = self.data["fixed_geometry_eff_el_pct"]
+        self.assertLessEqual(abs(power["eff_el_pct"] - effs["raw"]), 0.0006)
+        self.assertLessEqual(abs(cal["eff_el_pct"] - effs["calibrated"]), 0.0006)
+
+    def test_lower_bound_names_its_model(self):
+        head = self.data["exhaust_head"]
+        process = head["process_model"]
+        self.assertEqual(process["loss_f"], 0.8)
+        self.assertLess(process["lower_bound_eff_el_pct"], process["eff_el_pct"] - 3)
+        for name, base in (("calibrated", 35.487), ("raw_fixed_power", 35.811)):
+            g = head["fixed_geometry"][name]
+            self.assertEqual(g["eff_el_pct"], base)
+            self.assertGreater(g["d_eta_pt"], 0.09)
+            held, hot = g["power_held"], g["T41_held"]
+            self.assertAlmostEqual(held["P_el_MW"], 5.6698, places=4)
+            self.assertLess(held["eff_el_pct"], base - 2)
+            self.assertGreater(held["T41_C"], 1054.2 + 25)
+            self.assertGreater(held["T41_class_headroom_K"], 0)
+            self.assertAlmostEqual(hot["T41_C"], 1054.2, places=6)
+            self.assertLess(hot["P_el_MW"], 5.6698)
+            self.assertLess(hot["eff_el_pct"], held["eff_el_pct"])
 
     def test_pt_blade_alloy_from_concept(self):
         # The PT blade alloy follows the concept's turbine make and material (FIXTURE concepts below), not a constant.

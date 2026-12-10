@@ -1,19 +1,24 @@
 {
   "id": "GG1-012659d80533",
   "sha256": "012659d80533fe10d9227bd143feaed38dc202f396a984eea661ec5a15555f4d",
-  "about": "Проверка условного кандидата по правилам L1 v3.5 (strength_l1_3d, funnel_l1) и нижняя граница КПД без восстановления динамического напора за PT2. Всё — оценка одномерных моделей.",
-  "status": "условный: не проходит L1 v3.5",
-  "fails": [
+  "about": "Проверка условного кандидата по правилам L1 v3.5 (strength_l1_3d, funnel_l1) на фиксированной геометрии, отдельно — цели камеры сгорания и нижняя граница КПД без восстановления динамического напора за PT2. Всё — оценка одномерных моделей.",
+  "status": "условный: не проходит правила L1 v3.5; камера сгорания не достигает своих целей",
+  "l1v35_fails": [
     "calibrated:creep_pt",
     "calibrated:yield_c4",
-    "raw:creep_pt",
-    "raw:yield_c4",
-    "combustor:nox_gas",
-    "combustor:dp"
+    "raw_fixed_T41:creep_pt",
+    "raw_fixed_T41:yield_c4",
+    "raw_fixed_power:creep_pt",
+    "raw_fixed_power:yield_c4"
+  ],
+  "combustor_fails": [
+    "nox_gas",
+    "dp"
   ],
   "forms": {
     "calibrated": {
-      "eff_el_pct_resized": 35.4875,
+      "geometry": "фиксированная: калиброванный номинал (gg_fixed_geometry.json, calibrated_design)",
+      "eff_el_pct": 35.4875,
       "stage_reading": "continuity_stages",
       "pt_blades": [
         {
@@ -99,8 +104,199 @@
         "q_over_p0": 0.1418
       }
     },
-    "raw": {
-      "eff_el_pct_resized": 35.8969,
+    "raw_fixed_power": {
+      "geometry": "фиксированная: та же; исходные потери, удержание мощности 5,67 МВт (raw_fixed_power)",
+      "eff_el_pct": 35.8105,
+      "operating_point": {
+        "P_el_MW": 5.6698,
+        "T41_C": 1049.02,
+        "gg_rpm": 16994.0,
+        "pt_rpm": 14950.0,
+        "air_kg_s": 22.815
+      },
+      "stage_reading": "fixed annulus rows (calibrated continuity_stages) + ml.ax_turbine states",
+      "pt_blades": [
+        {
+          "stage": 1,
+          "tau": 0.7,
+          "T_blade_C": 745.92,
+          "sigma_root_MPa": 324.97,
+          "sigma_allow_25000h_MPa": 320.02,
+          "creep_ratio": 1.0155,
+          "life_mean_h": 22100,
+          "overspeed_ratio": 0.751
+        },
+        {
+          "stage": 2,
+          "tau": 0.4,
+          "T_blade_C": 632.96,
+          "sigma_root_MPa": 401.05,
+          "sigma_allow_25000h_MPa": 654.66,
+          "creep_ratio": 0.6126,
+          "life_mean_h": 3418666,
+          "overspeed_ratio": 0.8967
+        }
+      ],
+      "pt_rules": [
+        {
+          "code": "blade_pt",
+          "ok": true,
+          "val": 577.516,
+          "lim": 644.062
+        },
+        {
+          "code": "creep_pt",
+          "ok": false,
+          "val": 324.965,
+          "lim": 320.017
+        }
+      ],
+      "gg_blade": {
+        "stage": 1,
+        "tau": 0.7,
+        "T_blade_C": 730.97,
+        "sigma_root_MPa": 276.93,
+        "sigma_allow_25000h_MPa": 354.24,
+        "creep_ratio": 0.7818,
+        "life_mean_h": 184199,
+        "overspeed_ratio": 0.6372,
+        "alloy": "K418"
+      },
+      "wheels": [
+        {
+          "stage": 4,
+          "material": "Al",
+          "U2_m_s": 384.5,
+          "D2_m": 0.4321,
+          "rules": [
+            {
+              "code": "yield_c4",
+              "ok": false,
+              "val": 0.8599,
+              "lim": 0.8381,
+              "soft": false
+            },
+            {
+              "code": "te_c4",
+              "ok": true,
+              "val": 95.1275,
+              "lim": 266.828,
+              "soft": false
+            },
+            {
+              "code": "blade_mid_c4",
+              "ok": true,
+              "val": 0.4542,
+              "lim": 1.0,
+              "soft": true
+            }
+          ]
+        }
+      ],
+      "pt2_exit": {
+        "Cx_m_s": 268.6,
+        "M": 0.476,
+        "q_over_p0": 0.1387
+      }
+    },
+    "raw_fixed_T41": {
+      "geometry": "фиксированная: та же; исходные потери, T41 номинала (raw_fixed_T41)",
+      "eff_el_pct": 35.9094,
+      "operating_point": {
+        "P_el_MW": 5.7638,
+        "T41_C": 1054.2,
+        "gg_rpm": 17058.9,
+        "pt_rpm": 14950.0,
+        "air_kg_s": 22.9562
+      },
+      "stage_reading": "fixed annulus rows (calibrated continuity_stages) + ml.ax_turbine states",
+      "pt_blades": [
+        {
+          "stage": 1,
+          "tau": 0.7,
+          "T_blade_C": 748.99,
+          "sigma_root_MPa": 324.97,
+          "sigma_allow_25000h_MPa": 313.31,
+          "creep_ratio": 1.0372,
+          "life_mean_h": 18669,
+          "overspeed_ratio": 0.7517
+        },
+        {
+          "stage": 2,
+          "tau": 0.4,
+          "T_blade_C": 634.97,
+          "sigma_root_MPa": 401.05,
+          "sigma_allow_25000h_MPa": 647.06,
+          "creep_ratio": 0.6198,
+          "life_mean_h": 2986128,
+          "overspeed_ratio": 0.8972
+        }
+      ],
+      "pt_rules": [
+        {
+          "code": "blade_pt",
+          "ok": true,
+          "val": 577.516,
+          "lim": 643.688
+        },
+        {
+          "code": "creep_pt",
+          "ok": false,
+          "val": 324.965,
+          "lim": 313.311
+        }
+      ],
+      "gg_blade": {
+        "stage": 1,
+        "tau": 0.7,
+        "T_blade_C": 735.76,
+        "sigma_root_MPa": 279.05,
+        "sigma_allow_25000h_MPa": 342.97,
+        "creep_ratio": 0.8136,
+        "life_mean_h": 131604,
+        "overspeed_ratio": 0.643,
+        "alloy": "K418"
+      },
+      "wheels": [
+        {
+          "stage": 4,
+          "material": "Al",
+          "U2_m_s": 386.0,
+          "D2_m": 0.4321,
+          "rules": [
+            {
+              "code": "yield_c4",
+              "ok": false,
+              "val": 0.8668,
+              "lim": 0.8381,
+              "soft": false
+            },
+            {
+              "code": "te_c4",
+              "ok": true,
+              "val": 95.8553,
+              "lim": 265.387,
+              "soft": false
+            },
+            {
+              "code": "blade_mid_c4",
+              "ok": true,
+              "val": 0.4602,
+              "lim": 1.0,
+              "soft": true
+            }
+          ]
+        }
+      ],
+      "pt2_exit": {
+        "Cx_m_s": 271.6,
+        "M": 0.481,
+        "q_over_p0": 0.1413
+      }
+    },
+    "raw_resized": {
+      "geometry": "справочно: размеры пересчитаны под исходные потери (gg_match.solve resize=True), не фиксированная геометрия",
+      "eff_el_pct": 35.8969,
       "stage_reading": "continuity_stages",
       "pt_blades": [
         {
@@ -188,12 +384,54 @@
     }
   },
   "exhaust_head": {
-    "process_eff_el_pct": 33.79,
-    "lower_bound_eff_el_pct": 30.444,
-    "loss_f": 0.8,
-    "d_eta_last": 0.11361,
-    "turbine": "pt",
-    "basis": "пакетный - нижняя граница: выходной напор последней турбины не восстанавливается (доля потерь 0.8, оценка; levers_plan structure-2)"
+    "process_model": {
+      "eff_el_pct": 33.79,
+      "lower_bound_eff_el_pct": 30.444,
+      "loss_f": 0.8,
+      "d_eta_last": 0.11361,
+      "turbine": "pt",
+      "basis": "пакетный - нижняя граница: выходной напор последней турбины не восстанавливается (доля потерь 0.8, оценка; levers_plan structure-2)",
+      "note": "модель процесса проекта (свой цикл и свой КПД генома), не фиксированная геометрия"
+    },
+    "fixed_geometry": {
+      "calibrated": {
+        "eff_el_pct": 35.487,
+        "d_eta_pt": 0.10071,
+        "power_held": {
+          "eff_el_pct": 33.206,
+          "P_el_MW": 5.6698,
+          "T41_C": 1090.2,
+          "T41_class_headroom_K": 9.8,
+          "gg_rpm": 17485.4
+        },
+        "T41_held": {
+          "eff_el_pct": 32.625,
+          "P_el_MW": 5.0813,
+          "T41_C": 1054.2,
+          "T41_class_headroom_K": 45.8,
+          "gg_rpm": 17040.8
+        }
+      },
+      "raw_fixed_power": {
+        "eff_el_pct": 35.811,
+        "d_eta_pt": 0.10187,
+        "power_held": {
+          "eff_el_pct": 33.541,
+          "P_el_MW": 5.6698,
+          "T41_C": 1084.37,
+          "T41_class_headroom_K": 15.63,
+          "gg_rpm": 17422.2
+        },
+        "T41_held": {
+          "eff_el_pct": 33.043,
+          "P_el_MW": 5.1697,
+          "T41_C": 1054.2,
+          "T41_class_headroom_K": 45.8,
+          "gg_rpm": 17048.9
+        }
+      },
+      "note": "то же правило f = 0,8 на фиксированной геометрии: КПД сечения PT снижен на d_eta_pt, режим подобран gg_offdesign_backpressure (power_held — 5,67 МВт, T41 растёт; T41_held — T41 номинала, мощность падает); оценка"
+    }
   },
   "fixed_geometry_eff_el_pct": {
     "calibrated": 35.487,
@@ -204,7 +442,8 @@
     "NOx_target_ppmvd": 9.0,
     "dp_required_kPa": 59.86,
     "dp_available_kPa": 37.33,
-    "basis": "оценка: сеть реакторов Cantera на границах GG1 и несжимаемое отверстие с фиксированным CD (gg_combustor.json)"
+    "basis": "оценка: сеть реакторов Cantera на границах GG1 и несжимаемое отверстие с фиксированным CD (gg_combustor.json)",
+    "note": "не правило L1 v3.5: NOx — цель nox_gas из routes/gtu/combustor/targets.json; перепад смесителя — потребный против доступного в цикле (gg_combustor.json)"
   },
   "calibration": {
     "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",

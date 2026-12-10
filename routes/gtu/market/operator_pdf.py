@@ -207,17 +207,20 @@ def draw(ref=REF):
     cal = check["forms"]["calibrated"]
     pt1 = cal["pt_blades"][0]
     hub = next(r for w in cal["wheels"] for r in w["rules"] if r["code"].startswith("yield_c"))
-    comb, head = check["combustor"], check["exhaust_head"]
+    comb = check["combustor"]
+    low = check["exhaust_head"]["fixed_geometry"]["calibrated"]["power_held"]
     doc.rect(42,424,758,106,"#E6EFEB")
-    doc.text(55,443,f"Вариант {fixed['id']} условный: не проходит L1 v3.5",12,"Bold",INK)
+    doc.text(55,443,f"Вариант {fixed['id']} условный: не проходит L1 v3.5 на зафиксированной геометрии",12,"Bold",INK)
     doc.para(55,462,f"Лопатка PT1: напряжение у корня на {num((pt1['creep_ratio']-1)*100)} % выше допустимого, "
-             f"средний ресурс {num(pt1['life_mean_h'],0)} ч при цели 25 000 ч. Ступица алюминиевого колеса компрессора: "
-             f"{num(hub['val'],3)} при пределе {num(hub['lim'],3)} (предварительно). Камера: NOₓ {num(comb['NOx_ppmvd_15O2'])} ppmvd "
-             f"при 15% O₂ и цели {num(comb['NOx_target_ppmvd'],0)} ppmvd, смесителям нужно {num(comb['dp_required_kPa'])} кПа "
-             f"при доступных {num(comb['dp_available_kPa'])} кПа. КПД {num(fixed['local_section_match']['calibrated_design']['eff_el_pct'],2)} % "
+             f"средний ресурс {num(pt1['life_mean_h'],0)} ч при цели 25 000 ч; ступица алюминиевого колеса компрессора "
+             f"{num(hub['val'],3)} при пределе {num(hub['lim'],3)} (предварительно). Отдельно от L1 v3.5 — цели камеры: "
+             f"NOₓ {num(comb['NOx_ppmvd_15O2'])} ppmvd при 15% O₂ и цели {num(comb['NOx_target_ppmvd'],0)} ppmvd, смесителям нужно "
+             f"{num(comb['dp_required_kPa'])} кПа при доступных {num(comb['dp_available_kPa'])} кПа. "
+             f"КПД {num(fixed['local_section_match']['calibrated_design']['eff_el_pct'],2)} % "
              f"опирается на потери турбин модели L1 и на полное восстановление скоростного напора за PT2 "
-             f"(q/p0 {num(cal['pt2_exit']['q_over_p0'],3)}); без него модель процесса даёт {num(head['lower_bound_eff_el_pct'],2)} % "
-             f"вместо {num(head['process_eff_el_pct'],2)} %. Всё — оценка. До пилота нужны предел площадки, доработка камеры и измерения.",
+             f"(q/p0 {num(cal['pt2_exit']['q_over_p0'],3)}); без него по тому же правилу на этой геометрии "
+             f"{num(low['eff_el_pct'],2)} % при {num(low['P_el_MW'],2)} МВт. Всё — оценка. "
+             "До пилота нужны предел площадки, доработка камеры и измерения.",
              718,10.5,15)
     doc.link(44,546,"Исходные данные для проверки режима",BRANCH+"validation/plant_data_request.toml")
     doc.link(385,546,"Проверка доработанного варианта",BRANCH+"market/gg_fixed_geometry.md")
