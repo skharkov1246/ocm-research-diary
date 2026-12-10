@@ -96,9 +96,12 @@ python3 -m pytest -q routes/gtu/funnel/test_l1_v35.py      # ожидается 
   `process/test_process_v23.py::test_v23_jobs_files_valid_for_runner` (отпечаток кода 424422e2a26e696f против 6f20e3acc5968850
   задания), `process/test_process_recup.py::test_recup_hashes_keep_simple_k1` (`eff_space_hash` 4a83b83890f8987e против
   93c75c3f88ccba8a задания simple_k1) и `::test_recup_jobs_file_valid_for_runner` (bdcce33893e9df16 против cda9fe7990d5087e) —
-  18 и 8 passed, 1 и 2 failed (с одним 0001 и без патчей — 19 и 10 passed); `evo/blades/test_turb_v2.py::test_job_files_valid`
-  (`_guard.model_hash` файла `jobs_turb_v2_ccx_elites.json` c99c39a7… против текущего 90c1d13b…; виден только в копии, где
-  патчи закоммичены, — в рабочей копии с правками тест пропускается; без патчей 3 passed из трёх проверок заданий).
+  18 и 8 passed, 1 и 2 failed (с одним 0001 и без патчей — 19 и 10 passed);
+  `evo/blades/test_turb_v2.py::test_island_job_files_match_calibration` (`_guard.model_hash` файла
+  `jobs_turb_v2_ccx_elites.json` c99c39a7… против текущего 90c1d13b…; виден только в копии, где патчи закоммичены, — в рабочей
+  копии с правками тест пропускается; `test_job_files_valid` проходит и с патчами; `test_turb_v2.py -k job`: с закоммиченными
+  0001 + 0002 — 4 passed, 1 failed, с незакоммиченным 0002 — 4 passed, 1 skipped, без патчей — 5 passed). Редакция `59daaa2`
+  ошибочно называла здесь и в п. 7 «После применения» `test_job_files_valid` (исправлено 10.12.2026 по проверке).
 - `test_funnel_l1.py` 18 passed, 2 failed, 10 errors: `test_sel_fixture_current_l0_code` и 10 ошибок подготовки — отбор
   `l0_v3_probe_l1test` собран кодом уровня 0 a86d2e5c8aa269ff, с 0002 код ba8d48d3fcfee489, `load_select` отказывает (первая
   ошибка, остальные девять — каскад фикстуры); пересобрать отбор — «После применения», п. 6. `test_jobs_files` (`plan_check`
@@ -147,9 +150,13 @@ python3 -m pytest -q routes/gtu/funnel/test_l1_v35.py      # ожидается 
   Гейт пока ни одним отбором не вызывается: у уровней 1–3 воронки ГТУ нет модели NOx, перепада и габарита камеры по концепции
   (вызов без данных отказал бы всем), а воронка камеры (`combustor/merge_l1.py`) и так считает `nox_gas` жёстким
   (`targets.json`, `funnel_interface.hard`). Подключить — в отбор L3 / пилота, когда у машины будут NOx и перепад камеры
-  уровня 1 (после пробы 3 Sandia D); смена флага `hard` — решение владельца. У GG1 четвёртый отказ гейта, `comb_nox_low`
-  (30–50 %), — только из-за отсутствия данных: NOx в `gg_combustor.json` есть лишь при 100 %, а без данных гейт не допускает
-  (`targets_l1.json` → `gg1_check.nox_low`, тест `test_l1_gate_gg1_fails_three_targets_nox_low_no_data`).
+  уровня 1 (после пробы 3 Sandia D); смена флага `hard` — решение владельца. У кандидата GG1 четвёртый отказ гейта,
+  `comb_nox_low` (30–50 %), — из-за отсутствия данных: NOx кандидата (`gg_combustor.json`, `candidate_100`) есть лишь при
+  100 %, а без данных гейт не допускает. У контрольной камеры GG1 (запись 92034 уровня 0 камеры, LPP|кольцевая;
+  `market/gg_warnings.json` → `chamber.NOx_ppmvd`) NOx 48,97 ppmvd при 50 % и 19,22 при 30 % — выше 15 (оценка модели уровня 0
+  камеры), и гейт на этих числах отказывает `comb_nox_low` по превышению: для контроля превышение на 30–50 % посчитано, для
+  кандидата — нет (`targets_l1.json` → `gg1_check.nox_low` и `nox_low_control`, тесты
+  `test_l1_gate_gg1_fails_three_targets_nox_low_no_data` и `test_l1_gate_gg1_control_nox_low_exceeds`).
 - калибровки: `fit_in718_forged.py` → `fit_in718_forged.json` (сдвиг для a), `calib_l1_v36_blade2.py` →
   `l1_v36_blade2_calib.json` (K для e), `disc_cap_gap.py` → `disc_cap_gap.json` и `disc_cap_gap_raw/` (перепад для c);
   первые две — с `--check`.
@@ -300,7 +307,9 @@ d. Одновальных гибридов — 178 и в CSV, и в отборе
 f. В уровне 1 модели NOx нет — пересчёт CSV по f не меняет ни одной строки. Цели L1 (`targets_l1.json`, все `kind: hard`):
 перепад камеры ≤ 0,0484938 p3 (у GG1 37 334,93 Па при p3 769 890,8 Па — 4,85 %), NOx ≤ 9 ppmvd (50–100 %), ≤ 15 ppmvd
 (30–50 %), габарит камеры ≤ места по корпусу. GG1 не проходит все три по числам (NOx 293,77; перепад исходной площади
-59 863 Па; габарит 0,773 × 0,536 м против 0,563 × 0,338 м); отказ `comb_nox_low` (30–50 %) — без данных, не по превышению.
+59 863 Па; габарит 0,773 × 0,536 м против 0,563 × 0,338 м); отказ `comb_nox_low` (30–50 %) у кандидата — без данных
+(NOx кандидата лишь при 100 %); у контрольной камеры GG1 (запись 92034 уровня 0 камеры, `market/gg_warnings.json`) — по
+превышению: NOx 48,97 ppmvd при 50 % и 19,22 при 30 % > 15 (оценка модели уровня 0 камеры).
 
 ### Когда применять
 
@@ -355,7 +364,7 @@ cd routes/gtu/funnel && python3 -m pytest -q test_l1_v36.py test_l1_v35.py test_
    (`cd routes/gtu/market && python3 make_jobs_meanline_ccx.py`), `routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json` и
    `jobs_turb_v2_ccx_elites_full.json` (`cd routes/gtu/evo/blades && python3 make_jobs_turb_v2.py --only-elites`). Их пины
    sha256 и `model_hash` (через `turb_v2.DEP_FILES`: `funnel_l1.py`, `funnel_space.py`, `make_model.py`, `strength_l1.py` и
-   др.) иначе не совпадут с кодом, и задачи откажут на сверке (`test_turb_v2.py::test_job_files_valid` — выше). Эти файлы
+   др.) иначе не совпадут с кодом, и задачи откажут на сверке (`test_turb_v2.py::test_island_job_files_match_calibration` — выше). Эти файлы
    приходят из параллельного лейна дисков: на верхушке `cb9ebcd` оба файла элит есть в редакции до этого лейна, а
    `jobs_meanline_ccx_640_yield.json` и `make_jobs_meanline_ccx.py` нет — пересобирать то, что будет в ветке к моменту
    применения.

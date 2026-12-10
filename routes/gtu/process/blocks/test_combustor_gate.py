@@ -62,7 +62,8 @@ def test_block_rules_keep_hard_false():
 def test_l1_gate_gg1_fails_three_targets_nox_low_no_data():
     """GG1 (кандидат 100 %) не проходит три цели по числам: NOx 293,77 > 9; перепад исходной площади 59 863 Па = 0,0778 p3 > 0,0485
     (и после пересчёта площади 0,04878 > 0,04849); габарит 0,773 × 0,536 м > места 0,563 × 0,338 м. Четвёртый отказ, comb_nox_low
-    (30-50 %), - только из-за отсутствия данных: у GG1 NOx лишь при 100 % (gg_combustor.json load_pct 100), без данных - не допуск"""
+    (30-50 %), на числах кандидата - из-за отсутствия данных: у кандидата GG1 NOx лишь при 100 % (gg_combustor.json load_pct 100),
+    без данных - не допуск. У контрольной камеры GG1 превышение на 30-50 % посчитано - test_l1_gate_gg1_control_nox_low_exceeds"""
     c = _gg()["candidate_100"]
     es = c["cycle"]["engine_sizing"]
     dp0 = c["original_air_area_dp_required_Pa"] / c["state"]["p3_Pa"]
@@ -76,6 +77,28 @@ def test_l1_gate_gg1_fails_three_targets_nox_low_no_data():
     assert set(tl["failed_rules"]) == set(g["failed"]) and "отсутствия данных" in tl["nox_low"]
     assert combustor.l1_gate(dp_frac=c["resized_dp_fraction"])["rules"][0]["ok"] is False
     assert round(dp0, 4) == 0.0778 and round(c["gas"]["NOx"], 2) == 293.77
+
+
+def test_l1_gate_gg1_control_nox_low_exceeds():
+    """контрольная камера GG1 (запись 92034 уровня 0 камеры, LPP|кольцевая; market/gg_warnings.json chamber.NOx_ppmvd - тот же
+    источник, что control.published.NOx_100 в gg_combustor.json): NOx при 50 % 48,97 и при 30 % 19,22 > 15 - гейт отказывает
+    comb_nox_low по превышению, а не из-за отсутствия данных; числа в targets_l1.json gg1_check.nox_low_control - те же"""
+    w = json.load(open(os.path.join(T.GTU, "market", "gg_warnings.json"), encoding="utf-8"))
+    gg = _gg()
+    assert w["chamber"]["source_index"] == gg["concept_index"] == 92034 and w["chamber"]["key"] == "LPP|кольцевая"
+    nox = {int(k): float(v) for k, v in w["chamber"]["NOx_ppmvd"].items()}
+    assert nox[100] == gg["control"]["published"]["NOx_100"]
+    g = combustor.l1_gate(nox_ppm=nox)
+    low = next(r for r in g["rules"] if r["code"] == "comb_nox_low")
+    assert not low["ok"] and low["val"] == nox[50] and low["loads"] == [30, 50] and low["val"] > low["lim"] == 15.0
+    assert nox[30] > 15.0 and round(nox[50], 2) == 48.97 and round(nox[30], 2) == 19.22
+    gas = next(r for r in g["rules"] if r["code"] == "comb_nox_gas")
+    assert not gas["ok"] and gas["val"] == nox[100]
+    for m in w["models"].values():                                      # расчёт gg_warnings.py: то же правило блока (hard=False)
+        assert m["failed_warning_rules"]["nox_low"]["val"] == round(nox[50], 2)
+    tl = json.load(open(combustor._targets_l1_path(), encoding="utf-8"))["gg1_check"]
+    assert {int(k): v for k, v in tl["nox_low_control"]["NOx_ppmvd"].items()} == nox
+    assert "48,97" in tl["nox_low"] and "19,22" in tl["nox_low"]
 
 
 def test_l1_gate_passes_inside():
