@@ -1,0 +1,377 @@
+{
+ "title": "массовая 3D-прочность: вердикты вариантов уровня 1",
+ "date": "2026-11-15",
+ "cases": "fea3d_cases_l3_lame.json",
+ "cases_sha256": "89d70557a5d9e60361dceb139dd70c4d27daf9cd6f1634fe9e3d5b9e4b90c096",
+ "code_sha": "91c0ea5702cd84f1",
+ "criteria": {
+  "burst_120_min": 1.0,
+  "yield_ratio_max": 1.0,
+  "life_h_min": 25000.0,
+  "lcf_starts": 3000,
+  "lcf_factor": 3.0,
+  "k_modes_hard": 3,
+  "k_modes_soft": 6,
+  "margin_min": 0.05,
+  "pf_max": 0.0001
+ },
+ "criteria_basis": "запас при 120 % >= 1 - правило уровня 1; σ/σ0,2 <= 1, 25 000 ч, 3000 пусков × 3, отстройка 5 %, формы 1-3; резонанс в рабочем диапазоне с лопатками СА × 1-2, ВНА × 1-2, горелками и порядками 1-2 - отказ, порядки 3-4 и формы 4-6 - условно - оценка (нормы заказчика, API 616, 14 CFR 33 в сессии не прочитаны)",
+ "variants": [
+  {
+   "j": 3100,
+   "idx": 169854,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.170 > 1.0"
+   ],
+   "reasons_soft": [],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.2185,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.1701,
+    "life_min_h": 4.4457e+18,
+    "lcf_min_cycles": 12132.0,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 428100,
+   "idx": 74810,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.177 > 1.0"
+   ],
+   "reasons_soft": [],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.2359,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.1774,
+    "life_min_h": 1.3461e+26,
+    "lcf_min_cycles": 11841.0,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 93100,
+   "idx": 103166,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.169 > 1.0"
+   ],
+   "reasons_soft": [],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.236,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.1692,
+    "life_min_h": 9.1308e+18,
+    "lcf_min_cycles": 12166.0,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 53100,
+   "idx": 21633,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.399 > 1.0"
+   ],
+   "reasons_soft": [
+    "comp2: МЦУ (blade, оценка): 6317 циклов < 9000"
+   ],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.228,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.3985,
+    "life_min_h": 8.7466e+16,
+    "lcf_min_cycles": 6316.9,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 3050,
+   "idx": 169854,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.099 > 1.0"
+   ],
+   "reasons_soft": [],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.2435,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.0986,
+    "life_min_h": 4.0346e+18,
+    "lcf_min_cycles": 15614.0,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 428050,
+   "idx": 74810,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.156 > 1.0"
+   ],
+   "reasons_soft": [],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.2574,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.1565,
+    "life_min_h": 1.7023e+26,
+    "lcf_min_cycles": 12701.0,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 93050,
+   "idx": 103166,
+   "verdict": "ошибка",
+   "reasons_hard": [],
+   "reasons_soft": [],
+   "errors": [
+    "comp2: RuntimeError: ccx статика: ['*ERROR: too many cutbacks']"
+   ],
+   "summary": {
+    "burst_min_120": null,
+    "burst_min_120_basis": null,
+    "yield_ratio_max": null,
+    "life_min_h": null,
+    "lcf_min_cycles": null,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 0
+   }
+  },
+  {
+   "j": 53050,
+   "idx": 21633,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.412 > 1.0"
+   ],
+   "reasons_soft": [
+    "comp2: МЦУ (blade, оценка): 6105 циклов < 9000"
+   ],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.2529,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.4125,
+    "life_min_h": 8.3346e+16,
+    "lcf_min_cycles": 6105.1,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 3025,
+   "idx": 169854,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.098 > 1.0"
+   ],
+   "reasons_soft": [],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.2561,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.0983,
+    "life_min_h": 4.1362e+18,
+    "lcf_min_cycles": 15629.0,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 428025,
+   "idx": 74810,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.120 > 1.0"
+   ],
+   "reasons_soft": [],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.2682,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.1197,
+    "life_min_h": 1.3845e+26,
+    "lcf_min_cycles": 14449.0,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 93025,
+   "idx": 103166,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.106 > 1.0"
+   ],
+   "reasons_soft": [],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.2739,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.106,
+    "life_min_h": 1.1001e+19,
+    "lcf_min_cycles": 15191.0,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  },
+  {
+   "j": 53025,
+   "idx": 21633,
+   "verdict": "отказ",
+   "reasons_hard": [
+    "comp2: σ/σ0,2 при 100 % (осреднённый пик) 1.391 > 1.0"
+   ],
+   "reasons_soft": [
+    "comp2: МЦУ (blade, оценка): 6434 циклов < 9000"
+   ],
+   "errors": [],
+   "summary": {
+    "burst_min_120": 1.2654,
+    "burst_min_120_basis": "расчёт шага 120 % статики",
+    "yield_ratio_max": 1.3911,
+    "life_min_h": 1.101e+17,
+    "lcf_min_cycles": 6433.8,
+    "resonances_in_range": 0,
+    "parts": 1,
+    "parts_ok": 1
+   }
+  }
+ ],
+ "results": [
+  {
+   "key": "j3100:comp2",
+   "result": {
+    "burst_margin_120": 1.2185,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j428100:comp2",
+   "result": {
+    "burst_margin_120": 1.2359,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j93100:comp2",
+   "result": {
+    "burst_margin_120": 1.236,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j53100:comp2",
+   "result": {
+    "burst_margin_120": 1.228,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j3050:comp2",
+   "result": {
+    "burst_margin_120": 1.2435,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j428050:comp2",
+   "result": {
+    "burst_margin_120": 1.2574,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j93050:comp2",
+   "result": {
+    "burst_margin_120": null,
+    "burst_margin_120_basis": null,
+    "verdict": null,
+    "status": "ошибка"
+   }
+  },
+  {
+   "key": "j53050:comp2",
+   "result": {
+    "burst_margin_120": 1.2529,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j3025:comp2",
+   "result": {
+    "burst_margin_120": 1.2561,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j428025:comp2",
+   "result": {
+    "burst_margin_120": 1.2682,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j93025:comp2",
+   "result": {
+    "burst_margin_120": 1.2739,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  },
+  {
+   "key": "j53025:comp2",
+   "result": {
+    "burst_margin_120": 1.2654,
+    "burst_margin_120_basis": "расчёт шага 120 % статики",
+    "verdict": "отказ",
+    "status": "ok"
+   }
+  }
+ ]
+}
