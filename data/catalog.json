@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1231,
-    "total_bytes": 243300726,
+    "datasets": 1235,
+    "total_bytes": 246097828,
     "results_files": 247,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 909,
+      "не определён": 913,
       "прочее": 25
     }
   },
@@ -17737,6 +17737,107 @@
       "last_commit": "df41972"
     },
     {
+      "path": "routes/gtu/funnel/aws/l1_v36/funnel_l1_fea_cases.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 446614,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "kv",
+        "M",
+        "code_sha",
+        "top",
+        "cases"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "f6066bf"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l1_v36/funnel_l1_results_KV-3_m3805.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 25263,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "status",
+        "kv",
+        "target",
+        "M",
+        "input",
+        "inputs",
+        "code_sha",
+        "starts",
+        "maxfev",
+        "de_gens",
+        "de_pop",
+        "merge_checks",
+        "calibration",
+        "strength_facts",
+        "rules_l1",
+        "timing",
+        "timing_detail",
+        "summary",
+        "selection",
+        "convergence",
+        "starts_check"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "f6066bf"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l1_v36/funnel_l1_top50_KV-3_m3805.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1813929,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "kv",
+        "M",
+        "input",
+        "input_sha256",
+        "code_sha",
+        "starts",
+        "maxfev",
+        "rule",
+        "selection_note",
+        "price_of_diversity",
+        "selected",
+        "early_check",
+        "note"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "f6066bf"
+    },
+    {
       "path": "routes/gtu/funnel/aws/l2_v3/funnel_l2_results.json",
       "track": "не определён",
       "kind": "результат расчёта",
@@ -28134,6 +28235,48 @@
       "last_change": "2026-12-10",
       "last_author": "skharkov1246",
       "last_commit": "df41972"
+    },
+    {
+      "path": "routes/gtu/validation/l1_height_correction.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 511296,
+      "referenced_in_site": false,
+      "produced_by": "routes/l1_height_correction.py",
+      "shape": "объект",
+      "top_keys": [
+        "task",
+        "date",
+        "software",
+        "inputs",
+        "method",
+        "params",
+        "inputs_l04",
+        "table",
+        "fits",
+        "variant_counts",
+        "boot_seed_check",
+        "decision",
+        "kv3",
+        "sign_check",
+        "anchor_check",
+        "boot_distinct",
+        "apply_claim",
+        "whatif_sd",
+        "physical",
+        "physical_vs_fit",
+        "candidates",
+        "ranking",
+        "conclusion"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "08a81b9"
     },
     {
       "path": "routes/gtu/validation/l1_on_oem_passports.json",
