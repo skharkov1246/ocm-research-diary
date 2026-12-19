@@ -614,7 +614,8 @@ def build(replay_paths=()):
     gs = pp["GS"]
     for c in cands:
         c["vs_passport"] = dict(eff_pp=round(c["eff_el"] - gs["eff_pct"], 3), fuel_same_power_pct=round(100 * (gs["eff_pct"] / c["eff_el"] - 1), 2),
-                                n_rpm_vs_gearbox_input=None if not c.get("n_rpm") else round(c["n_rpm"] / pt["n_pkg"], 4))
+                                n_rpm_vs_gearbox_input=None if not (c.get("n_rpm") or (c.get("detail") or {}).get("n_rpm")) else
+                                round((c.get("n_rpm") or c["detail"]["n_rpm"]) / pt["n_pkg"], 4))
     return dict(
         title="KV-1 (Saturn 20 GS): итоги процесса v2.3 и путь к расчётной точке",
         date="2026-12-19", script="routes/gtu/process/kv1_v23_summary.py",

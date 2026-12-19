@@ -5359,7 +5359,7 @@
    "vs_passport": {
     "eff_pp": 3.526,
     "fuel_same_power_pct": -12.67,
-    "n_rpm_vs_gearbox_input": null
+    "n_rpm_vs_gearbox_input": 1.4596
    }
   }
  ],
