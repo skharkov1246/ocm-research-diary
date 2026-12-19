@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1202,
-    "total_bytes": 239875670,
+    "datasets": 1206,
+    "total_bytes": 240002100,
     "results_files": 246,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 880,
+      "не определён": 884,
       "прочее": 25
     }
   },
@@ -8920,9 +8920,9 @@
         "jobs",
         "_guard"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "3677d2f"
     },
     {
       "path": "routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json",
@@ -8937,9 +8937,9 @@
         "jobs",
         "_guard"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "3677d2f"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_cad_turb2-0700.json",
@@ -9096,9 +9096,9 @@
         "profile",
         "selection"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "fe4de3e"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_elites_full_verdict.json",
@@ -9136,9 +9136,9 @@
         "profile",
         "selection"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "fe4de3e"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_elites_verdict.json",
@@ -15988,9 +15988,9 @@
         "lame_check",
         "plan_check"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "fe4de3e"
     },
     {
       "path": "routes/gtu/fea_mass/l3_lame/lame_expect_l3_lame.json",
@@ -16029,9 +16029,9 @@
       "provenance_fields": [
         "date"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "949d377"
     },
     {
       "path": "routes/gtu/fea_mass/l3_v33_aws_partial/s004/_DONE.json",
@@ -17984,6 +17984,42 @@
       "last_commit": "df41972"
     },
     {
+      "path": "routes/gtu/funnel/disc_cap_gap_drop132.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 30192,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "csv",
+        "population",
+        "rules",
+        "axes",
+        "scan_t41",
+        "scan",
+        "refine",
+        "search",
+        "convergence",
+        "T_star_max",
+        "grid_margin_K",
+        "gap_cap_K",
+        "cap_C",
+        "note",
+        "inputs",
+        "code",
+        "drop_K"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "d5e5096"
+    },
+    {
       "path": "routes/gtu/funnel/disc_cap_gap.json",
       "track": "не определён",
       "kind": "данные",
@@ -18018,6 +18054,40 @@
       "last_change": "2026-12-10",
       "last_author": "skharkov1246",
       "last_commit": "df41972"
+    },
+    {
+      "path": "routes/gtu/funnel/disc_purge_hyb_results_local.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 15967,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "decision",
+        "code_sha256",
+        "environment",
+        "check",
+        "date",
+        "input",
+        "input_sha256",
+        "j",
+        "question",
+        "rim_cap_C",
+        "drop_l1_K",
+        "drop_ask_K",
+        "results",
+        "summary",
+        "seconds"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "c0644ae"
     },
     {
       "path": "routes/gtu/funnel/fit_in718_forged.json",
@@ -18539,7 +18609,7 @@
       "path": "routes/gtu/funnel/jobs_disc_purge_hyb.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 5138,
+      "bytes": 5635,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -18549,9 +18619,9 @@
         "jobs",
         "plan_check"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "c0644ae"
     },
     {
       "path": "routes/gtu/funnel/jobs_l0_debug.json",
@@ -18631,6 +18701,27 @@
       "last_change": "2026-12-10",
       "last_author": "skharkov1246",
       "last_commit": "df41972"
+    },
+    {
+      "path": "routes/gtu/funnel/jobs_l0_v3e_kv3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 18051,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "input",
+        "jobs",
+        "merge",
+        "converge",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "18918d4"
     },
     {
       "path": "routes/gtu/funnel/jobs_l0.json",
@@ -20835,7 +20926,7 @@
       "path": "routes/gtu/funnel/l0_v3_probe_l1test/funnel_l0_select_KV-3_n300.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 65804,
+      "bytes": 65137,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -20859,9 +20950,9 @@
         "software",
         "date"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "fe4de3e"
     },
     {
       "path": "routes/gtu/funnel/l0_v3_probe/funnel_l0_results_KV-1_n300.json",
@@ -21116,7 +21207,7 @@
       "path": "routes/gtu/funnel/l1_calib_3d.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 144717,
+      "bytes": 147788,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -21149,9 +21240,39 @@
       "provenance_fields": [
         "date"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "ca14b4e"
+    },
+    {
+      "path": "routes/gtu/funnel/l1_v35_fea_life_remerge.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 54825,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "method",
+        "inputs",
+        "rule",
+        "check",
+        "counts",
+        "rejected",
+        "dropped",
+        "added",
+        "selected_after",
+        "price_of_diversity",
+        "note"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "d5e5096"
     },
     {
       "path": "routes/gtu/funnel/l1_v36_blade2_calib.json",
@@ -21402,15 +21523,15 @@
       "provenance_fields": [
         "date"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "ca14b4e"
     },
     {
       "path": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 1210852,
+      "bytes": 1215140,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -21430,9 +21551,9 @@
         "method",
         "date"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "ca14b4e"
     },
     {
       "path": "routes/gtu/funnel/reverdict_l3_solid_KV-3.json",
@@ -21466,9 +21587,9 @@
         "method",
         "date"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "ca14b4e"
     },
     {
       "path": "routes/gtu/funnel/simple/simple_profile_results.json",
@@ -21875,7 +21996,7 @@
       "path": "routes/gtu/market/gg_l1v35_check.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 49055,
+      "bytes": 49231,
       "referenced_in_site": false,
       "produced_by": "routes/gg_l1v35_check.py",
       "shape": "объект",
@@ -21893,9 +22014,9 @@
         "combustor",
         "calibration"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "3a9bb4f"
     },
     {
       "path": "routes/gtu/market/gg_match_margin.json",
@@ -22029,9 +22150,9 @@
         "time_model",
         "verify"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "3677d2f"
     },
     {
       "path": "routes/gtu/market/k1_trade_evidence.json",
@@ -24690,7 +24811,7 @@
       "path": "routes/gtu/process/jobs_process_v23_full.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 57217,
+      "bytes": 57249,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -24705,15 +24826,15 @@
         "code",
         "plan_check"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "5d151b5"
     },
     {
       "path": "routes/gtu/process/jobs_process_v23_sc.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 82903,
+      "bytes": 82905,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -24728,15 +24849,15 @@
         "code",
         "plan_check"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "5d151b5"
     },
     {
       "path": "routes/gtu/process/jobs_process_v23_simple_plus.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 57873,
+      "bytes": 57869,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -24751,9 +24872,9 @@
         "code",
         "plan_check"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "5d151b5"
     },
     {
       "path": "routes/gtu/process/jobs_process_v23_simple.json",
@@ -24774,9 +24895,9 @@
         "code",
         "plan_check"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "5d151b5"
     },
     {
       "path": "routes/gtu/process/jobs_process_v23e_recup_k1.json",
@@ -24798,9 +24919,9 @@
         "code",
         "plan_check"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "5d151b5"
     },
     {
       "path": "routes/gtu/process/jobs_process_v23e_simple_k1.json",
@@ -24822,9 +24943,9 @@
         "code",
         "plan_check"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "5d151b5"
     },
     {
       "path": "routes/gtu/process/jobs_process_x10.json",
