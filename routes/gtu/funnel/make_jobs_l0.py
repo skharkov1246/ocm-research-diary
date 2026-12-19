@@ -76,8 +76,9 @@ V3E_DIR = "l0_aws_v3e"
 V3E_BRANCH = "main"
 V3E_PIN = ("funnel_l0.py", "funnel_space.py", "parts_model.py", "service_model.py", "plugplay_model.py", "make_model.py")
 V3E_ANALOG = dict(run_id="20261210T013311Z-9da4", what="уровень 0 v3d, KV-3 200 000, 30 частей, 6 машин", usd=1.093,
-                  machine_h=[0.0515, 0.0511, 0.0613, 0.0508, 0.0561, 0.0455],
-                  basis="ledger.jsonl, runner.Ledger.machines по шести машинам прогона (19.12.2026, без AWS): стоимость и часы машин")
+                  machine_h=[0.0515, 0.0511, 0.0613, 0.0508, 0.0561, 0.0455], xfer_usd=0.8,
+                  basis="ledger.jsonl, runner.Ledger.machines по шести машинам прогона (19.12.2026, без AWS): стоимость и часы машин; "
+                        "из 1,093 долл. передача 0,80 - 4 машины в eu-north-1 по 0,20 (xfer_usd записи launch), машины - 0,29")
 PROFILES["v3e"] = dict(file="jobs_l0_v3e_kv3.json", runs=[("KV-3", 200000)], shards=30, machines=6, max_min=None,
                        merge=dict(top=1000, target=4000, k_near=1, near_max=0.25), v3=True, out_dir=V3E_DIR, pins=V3E_PIN,
                        why="уровень 0 v3e (19.12.2026): KV-3 200 000 на коде уровня 0 v3.6 (потолок T41 по ободу диска, перепад 132 K) - "

@@ -310,8 +310,10 @@ def test_make_jobs_v36_flag(monkeypatch):
     assert P["skip_single_hybrids"] is True and P["n_skipped_single_hybrids"] == 178
     assert all("--skip-single-hybrids" in j["command"] for j in jobs)
     if not os.path.exists(os.path.join(MJ.REPO, MJ.PROFILES["v36"]["input"])):
-        with pytest.raises(SystemExit, match="v3e"):
+        with pytest.raises(SystemExit, match="v3e") as e:
             MJ.write_v36("/nonexistent-FIXTURE")
+        msg = str(e.value)                                                   # отказ называет файл задач и команду профиля v3e
+        assert "make_jobs_l0.py --v3e" in msg and "jobs_l0_v3e_kv3.json" in msg and "ещё не заведён" not in msg
 
 
 # =========================================================================== e. текучесть ступеней 2+
@@ -480,7 +482,7 @@ def _dcg_merge(tmp_path, doc, *extra):
     return json.load(open(out, encoding="utf-8"))
 
 
-def test_disc_cap_gap_merge_reproduces(tmp_path):
+def test_disc_cap_gap_merge_reproduces(tmp_path, flags):              # disc_cap_gap._models выключает DISC_CAP_V36
     """итог потолка при 132 K повторяется из сырых строк (кроме даты); тем же кодом с --drop 150 - замер 10.12.2026 (кроме drop_K)"""
     new = json.load(open(GAP, encoding="utf-8"))
     got = _dcg_merge(tmp_path, new)
@@ -635,3 +637,23 @@ def test_l0_v3e_pin_check_line_runs():
     bad[k] = "0" * 64                                                        # FIXTURE: чужой код
     r = subprocess.run(["bash", "-c", J0.pin_check_line(bad)], cwd=J0.REPO, capture_output=True, text=True)
     assert r.returncode == 1 and "отказ: код уровня 0" in r.stdout
+
+
+def test_l0_v3e_jobs_file_pins_match_head(flags):
+    """собранный jobs_l0_v3e_kv3.json - на коде HEAD: sha256 файлов кода уровня 0 и funnel_l0.code_sha совпадают с текущими, команды и
+    слияние - как сборка сейчас, правила потолка - текущие funnel_space, plan без AWS - код 0"""
+    import funnel_l0 as L0
+    import make_jobs_l0 as J0
+    p = os.path.join(HERE, J0.PROFILES["v3e"]["file"])
+    d = json.load(open(p, encoding="utf-8"))
+    pins, sha = J0.pins_v3e()
+    assert d["input"]["code_sha256"] == pins and d["input"]["l0_code_sha"] == sha == L0.code_sha()
+    assert set(pins) == {f"routes/gtu/funnel/{f}" for f in J0.V3E_PIN}
+    P, S, M, jobs, merge = J0.build("v3e")
+    assert [j["command"] for j in d["jobs"]] == [j["command"] for j in jobs] and d["merge"]["commands"] == merge
+    r = d["input"]["rules"]
+    assert r["DISC_CAP_V36"] is True and r["T41_DISC_DROP"] == FS.T41_DISC_DROP
+    assert r["T41_DISC_GAP"] == {str(k): v for k, v in FS.T41_DISC_GAP.items()} and r["T41_DISC_RIM_C"] == FS.T41_DISC_RIM_C
+    assert d["plan_check"]["exit_code"] == 0 and "--branch " + d["input"]["branch"] in d["plan_check"]["command"]
+    assert d["estimate"]["shards"] == S >= 10 and d["estimate"]["cap_300_usd_ok"] and "make_jobs_l1.py --v36" in d["merge"]["after"]
+    assert "НЕ ЗАПУСКАЛОСЬ" in d["_comment"]
