@@ -1373,12 +1373,46 @@ def _repo_job_files():
     return sorted({p for pat in pats for p in (REPO / "routes" / "gtu").rglob(pat) if "/runs/" not in str(p)})
 
 
-def test_all_repo_job_files_plan(tmp_path):
+# Снятые с запуска файлы задач: jobs пуст (plan и run отказывают кодом 2 до обращения к AWS), прежние задачи - в
+# superseded_jobs. Список явный: пустой jobs в любом другом файле - ошибка, как и раньше (plan должен дать 0).
+RETIRED_JOB_FILES = {"routes/gtu/funnel/jobs_disc_purge_hyb.json":
+                     "заменено локальным расчётом disc_purge_hyb_results_local.json (решение владельца (a) 10.12.2026)"}
+EMPTY_JOBS_REFUSAL = "ОТКАЗ: в файле задач нет непустого списка jobs"
+
+
+def _plan_rc(f, tmp_path, capsys):
+    capsys.readouterr()
+    rc = R.main(["plan", str(f), "--assume-price", "1.5", "--run-id", "repo-plan",
+                 "--ledger", str(tmp_path / "l.jsonl"), "--out", str(tmp_path / "runs")])
+    return rc, capsys.readouterr()
+
+
+def test_all_repo_job_files_plan(tmp_path, capsys):
+    """plan каждого файла задач routes/gtu - код 0; снятый с запуска (RETIRED_JOB_FILES: jobs == [] и непустой superseded_jobs) -
+    ожидаемый отказ кодом 2 с текстом о пустом jobs, совпадающий с записанным в файле plan_check, а его прежние задачи
+    (superseded_jobs с теми же defaults) по-прежнему проходят plan с кодом 0"""
     files = _repo_job_files()
     assert HERE / "jobs.example.json" in files and HERE / "jobs.smoke2.json" in files
+    retired = set()
     for f in files:
-        assert R.main(["plan", str(f), "--assume-price", "1.5", "--run-id", "repo-plan",
-                       "--ledger", str(tmp_path / "l.jsonl"), "--out", str(tmp_path / "runs")]) == 0, f
+        rel = f.relative_to(REPO).as_posix()
+        data = json.loads(f.read_text(encoding="utf-8"))
+        rc, cap = _plan_rc(f, tmp_path, capsys)
+        if isinstance(data, dict) and data.get("jobs") == [] and data.get("superseded_jobs"):
+            assert rel in RETIRED_JOB_FILES, (rel, "пустой jobs без записи в RETIRED_JOB_FILES")
+            retired.add(rel)
+            assert rc == 2, rel
+            assert EMPTY_JOBS_REFUSAL in cap.err, (rel, cap.err)
+            pc = data["plan_check"]
+            assert pc["exit_code"] == 2 and EMPTY_JOBS_REFUSAL in pc["lines"], rel
+            old = tmp_path / ("superseded_" + f.name)
+            old.write_text(json.dumps(dict(defaults=data.get("defaults", {}), jobs=data["superseded_jobs"]), ensure_ascii=False),
+                           encoding="utf-8")
+            rc_old, _ = _plan_rc(old, tmp_path, capsys)
+            assert rc_old == 0, (rel, "superseded_jobs")
+        else:
+            assert rc == 0, (rel, cap.err)
+    assert retired == set(RETIRED_JOB_FILES)
     assert not (tmp_path / "l.jsonl").exists()
 
 
