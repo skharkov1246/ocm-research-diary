@@ -1108,6 +1108,8 @@ def test_recheck_equals_funnel_l1_strength(monkeypatch):
     v = _r21()
     cal = dict(CALIB_FIX, blade_mid_check=dict(ratio_max=1.274))                   # FIXTURE
     monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(cal))
+    if hasattr(L1, "BLADE2_V36"):
+        monkeypatch.setattr(L1, "BLADE2_V36", False)        # held 0002: правила ступеней 2+ (v3.6) пересчёт v3.5 не знает
     res, _ = RC.variant(v, dict(cal))
     wl, _ = RC.wheels(v)
     ccs = [dict(T01=T1 + 273.15, T02=T2 + 273.15, U2=U2, D2=D2, b2=b2, beta2b_deg=beta, dbl=dbl)

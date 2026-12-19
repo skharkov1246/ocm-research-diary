@@ -505,7 +505,57 @@ def write_csv(path, cols, rows, extra_cols=(), extra=None):
             w.writerow(["" if v is None else v for v in r] + (["" if v is None else v for v in extra[i]] if extra else []))
 
 
-def summary(recs):
+DISC_AT_LIMIT = 5.94          # v3.6: отношение толщин диска >= 0,99 · DISC_RATIO_MAX (6,0) - итог оптимизатора упёрся в правило диска
+_DETAIL_RE = re.compile(r"^(?P<code>.+?): (?P<val>-?[0-9][0-9.eE+-]*) при пределе (?P<lim>-?[0-9][0-9.eE+-]*(?:–-?[0-9][0-9.eE+-]*)?) \(")
+
+
+def failed_rules(r, d=None):
+    """непройденные правила записи с величиной и пределом: из разбора части (rules_failed - все правила) или, без разбора, из
+    reject_detail (только первые 4 правила - L0._detail_rules(bad, 4)). Возврат: (список, источник)"""
+    if d and d.get("rules_failed") is not None:
+        return [x for x in d["rules_failed"] if x.get("code")], "rules_failed"
+    out = []
+    for piece in (r.get("reject_detail") or "").split("; "):
+        m = _DETAIL_RE.match(piece)
+        if m:
+            lim = m["lim"]
+            lim = [float(x) for x in lim.split("–")] if "–" in lim else float(lim)
+            out.append(dict(code=m["code"], val=float(m["val"]), lim=lim))
+    return out, "reject_detail"
+
+
+# правила с пределом-температурой в °C: относительное превышение к пределу в °C зависит от шкалы (40 K над 650 °C - 6 %), поэтому
+# в dominant_reject их превышение - в долях 100 K, как запасы температур уровня 0 (funnel_space._margins: EGT, T5, T_al - /100)
+REL_SCALE_K = {"T41_class": 100.0, "recup_T": 100.0, "soft_EGT": 100.0, "disc_Trim_t": 100.0, "disc_Trim_pt": 100.0}
+
+
+def rel_excess(rule):
+    """относительное превышение одного непройденного правила - как в funnel_l1.viol_raw (без добавки 1e-3); у правил REL_SCALE_K
+    (предел - температура, °C) - превышение в K, делённое на шкалу; без числа - None"""
+    val, lim = rule.get("val"), rule.get("lim")
+    if not isinstance(val, (int, float)) or not (isinstance(lim, (int, float)) or isinstance(lim, list)):
+        return None
+    sc = REL_SCALE_K.get(rule.get("code"))
+    if sc and isinstance(lim, (int, float)):
+        return abs(val - lim) / sc
+    return L1.viol_raw([rule]) - 1e-3
+
+
+def dominant_reject(r, d=None):
+    """правило с наибольшим относительным превышением (v3.6, разбор гибридов: первое по порядку правило - soft_G - прятало
+    главное; температурные правила - в долях 100 K, REL_SCALE_K); (код, превышение, источник) или (первый код reject, None,
+    источник) без чисел"""
+    rules, src = failed_rules(r, d)
+    num = [(rel_excess(x), x["code"]) for x in rules]
+    num = [z for z in num if z[0] is not None]
+    if num:
+        e, code = max(num, key=lambda z: (z[0], z[1]))
+        return code, e, src
+    first = (r.get("reject") or "").split("|")[0]
+    return (first or None), None, src
+
+
+def summary(recs, det=None):
     rej = Counter()
     for r in recs:
         for code in (r["reject"] or "").split("|"):
@@ -523,10 +573,19 @@ def summary(recs):
             d.update(best_j=b["j"], best_idx=b["idx"], best_score=b["score"], eta_th=et[len(et) // 2] if et else None)
         elif rs:
             d["first_reject"] = dict(Counter((r["reject"] or "").split("|")[0] for r in rs).most_common(3))
+        bad = [r for r in rs if not r["feasible"]]
+        if bad:                      # v3.6: главное правило отказа, упор в диск, число концепций (вариант оси «корпус» - не концепция)
+            dom = [dominant_reject(r, (det or {}).get(r["j"])) for r in bad]
+            d["dominant_reject"] = dict(Counter(x[0] for x in dom if x[0]).most_common(3))
+            d["dominant_reject_source"] = dict(Counter(x[2] for x in dom).most_common())
+        d["disc_at_limit"] = sum(1 for r in rs if (r.get("disc_ratio_max") or 0) >= DISC_AT_LIMIT)
+        d["n_concepts"] = len({r["idx"] for r in rs})
         by[a] = d
     feas = [r for r in recs if r["feasible"]]
     gains = [r["opt_gain"] for r in recs if r.get("opt_gain") is not None and r.get("start_feasible")]
-    return dict(n=len(recs), feasible=len(feas), eligible=len(eligible(recs)), score_min=SCORE_MIN, score_min_on=SCORE_MIN_ON,
+    return dict(n=len(recs), n_concepts=len({r["idx"] for r in recs}), feasible=len(feas), eligible=len(eligible(recs)),
+                disc_at_limit=dict(threshold=DISC_AT_LIMIT, n=sum(1 for r in recs if (r.get("disc_ratio_max") or 0) >= DISC_AT_LIMIT)),
+                score_min=SCORE_MIN, score_min_on=SCORE_MIN_ON,
                 eligible_other_basis=len(eligible(recs, on="score" if SCORE_MIN_ON == "score_w" else "score_w")),
                 reject_reasons=dict(rej.most_common()), by_arch=by,
                 l0_feasible_l1_infeasible=sum(1 for r in recs if r["l0_feasible"] and not r["feasible"]),
@@ -729,7 +788,7 @@ def run_merge(found, kv, M, shards, out_dir, sfx="", scale_kv=("KV-1", "KV-6"), 
                                   evals_per_start=(round(float(np.mean(ev)), 1) if (ev := [r["evals"] / r["starts"] for r in recs if r.get("evals")])
                                                    else None),
                                   note="t_opt - оптимизация (starts × maxfev); остальное - проверка кандидатов с нерасчётными режимами и запись"),
-               summary=summary(recs),
+               summary=summary(recs, det),
                selection=dict(file=os.path.basename(p_top), n=n_sel, note=sel_note, archetypes=dict(Counter(r["arch"] for r in sel).most_common()),
                               niches=len({r["niche"] for r in sel}), price_of_diversity=pod, lambda_sensitivity=sensitivity_lambda(recs)),
                convergence=dict(rule="отбор 50 на первых M/4, M/2 и M вариантах в порядке «архетипы по кругу, внутри - ниши по кругу»; "
