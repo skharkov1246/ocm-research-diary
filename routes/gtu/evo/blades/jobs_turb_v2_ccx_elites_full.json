@@ -136,14 +136,14 @@
    "20261204T031932Z-f0e5"
   ],
   "disk_life_margin": 1.0,
-  "model_hash": "b1ba2d46d8d93ad0801b3e52deb0fde755ce84965fc800123e84bc37f8ad2c19",
+  "model_hash": "c2cd509d5c1592b017fbf338fd538ed3d07fc259241bda17d3889c579c45ed20",
   "select_hash": "deb74be25abf24e3d2e4ce0214f8b4de51985d1b6092bcf39fc9ce870549d32d",
   "disk_mode": "select",
   "life_curve": "min2",
   "life_factor": 2.0,
   "disk_rim": "dt4",
   "config_hash": "bbc1e7dcba86e9baa9b44b3d969dbf27348caa132406c76e62655547c72a62dc",
-  "code_hash": "a47cd93eaa1053cc48527db22bc67ac16918da5e437bb7479944e44148e335b5",
+  "code_hash": "0cc6813c787f9b9b14517872e680159a0070184c892634e2adda7e5f9f41c1c3",
   "seeds_feasible": [
    20,
    20
@@ -152,12 +152,12 @@
   "note": "хэши — по файлам на диске при сборке; AWS берёт код из git: dirty должен быть пуст (или сборка в копии HEAD)",
   "candidates": {
    "file": "turb_v2_elites_full_merged.json",
-   "sha256": "3c7f21c6536b465d8ddbe7d95f47971deb646860e2a1137efd260ec44c07eca5",
+   "sha256": "f9a1df546dc1f5ffcb16fbd1c80f32412cc69fafc8d903ba030b40f2af2e6a8d",
    "merged": "merged_turb2full_20261204T184604Z-6ddd.json",
    "merged_sha256": "2a4b6ccb73aed05b60459a2999f74af20491bd221032e427f1466b4653258815",
    "reeval": true,
-   "model_hash": "b1ba2d46d8d93ad0801b3e52deb0fde755ce84965fc800123e84bc37f8ad2c19",
-   "model_hash_now": "b1ba2d46d8d93ad0801b3e52deb0fde755ce84965fc800123e84bc37f8ad2c19",
+   "model_hash": "c2cd509d5c1592b017fbf338fd538ed3d07fc259241bda17d3889c579c45ed20",
+   "model_hash_now": "c2cd509d5c1592b017fbf338fd538ed3d07fc259241bda17d3889c579c45ed20",
    "same_model": true,
    "basis": "selection.model_hash файла кандидатов против текущей модели"
   }
