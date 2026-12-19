@@ -1,9 +1,11 @@
-"""Проверки kv1_v23_summary.json: файл сводки против исходных файлов, пересчёт чисел другим способом (не кодом скрипта).
+"""Проверки kv1_v23_summary.json и раздела README: файл сводки против исходных файлов, пересчёт чисел другим способом (не кодом
+скрипта), ключевые числа раздела README - из пересчёта теста, а не из итога.
 
   python3 -m pytest -q routes/gtu/process/test_kv1_v23_summary.py
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -12,7 +14,11 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 GTU = os.path.dirname(HERE)
 SUMMARY = os.path.join(HERE, "kv1_v23_summary.json")
+README = os.path.join(HERE, "README.md")
+HEAD = "### KV-1 (Saturn 20 GS): итоги процесса v2.3 и путь к расчётной точке"
 PROFILES = ("simple", "simple_plus", "sc", "full")
+LEDGER = os.path.join(GTU, "platform", "aws", "ledger.jsonl")
+FUN = os.path.join(GTU, "funnel")
 
 
 def _load(path):
@@ -23,6 +29,24 @@ def _load(path):
 @pytest.fixture(scope="module")
 def S():
     return _load(SUMMARY)
+
+
+@pytest.fixture(scope="module")
+def SEC():
+    """раздел KV-1 README - от заголовка до следующего заголовка ## / ### (простым разбором, не кодом скрипта)"""
+    text = open(README, encoding="utf-8").read()
+    rest = text.split(HEAD, 1)[1]
+    m = re.search(r"\n#{2,3} ", rest)
+    return rest[:m.start()] if m else rest
+
+
+def fmt(x, n):
+    """число как в README: запятая, минус «−»"""
+    return f"{x:.{n}f}".replace(".", ",").replace("-", "−")
+
+
+def sg(x, n):
+    return ("+" if x > 0 else "") + fmt(x, n)
 
 
 def _walk_rows(o, out):
@@ -40,21 +64,62 @@ def _walk_rows(o, out):
     return out
 
 
+def _merged(o, out):
+    """uid -> слияние всех словарей с этим uid (первое не пустое значение поля), обход дерева целиком"""
+    if isinstance(o, dict):
+        if isinstance(o.get("uid"), str) and o.get("label"):
+            e = out.setdefault(o["uid"], {})
+            for k, v in o.items():
+                if e.get(k) is None and v is not None:
+                    e[k] = v
+        for v in o.values():
+            _merged(v, out)
+    elif isinstance(o, list):
+        for v in o:
+            _merged(v, out)
+    return out
+
+
 def _raw(profile):
     return _load(os.path.join(HERE, f"process_aws_v23_{profile}_KV-1.json"))
 
 
+def _fleet():
+    return {r["variant"]: r for r in _load(os.path.join(GTU, "fleet", "gtu_fleet_saturn20.json"))["records"]}
+
+
+def _scen():
+    code = "import json, sys; sys.path.insert(0, sys.argv[1]); import gtu_family as F; print(json.dumps(F.SCEN))"
+    r = subprocess.run([sys.executable, "-c", code, GTU], capture_output=True, text=True, timeout=120)
+    sc = json.loads(r.stdout.strip().splitlines()[-1])
+    return {k: {kk: float(vv) for kk, vv in v.items()} for k, v in sc.items()}
+
+
+def _drive(label):
+    """привод - пятая часть подписи («..., LPP кольцевая, свободная СТ, ...»)"""
+    return [s.strip() for s in label.split(",")][4]
+
+
+def _cool(label):
+    return re.search(r"(?:осевая|радиальная)×\S+ (\S+) ", label).group(1)
+
+
+# =========================================================================== строки сводок и лучшие
 @pytest.mark.parametrize("profile", PROFILES)
 def test_best_eff_and_fit_recomputed(S, profile):
-    rows = _walk_rows(_raw(profile), {})
+    raw = _raw(profile)
+    rows = _walk_rows(raw, {})
+    mg = _merged(raw, {})
     uid_e = max(rows, key=lambda u: rows[u][0])
     uid_f = max(rows, key=lambda u: rows[u][0] / rows[u][1])
+    assert uid_f == max(mg, key=lambda u: mg[u]["fit"])               # fit файла и КПД / масса выбирают одну строку
     P = S["profiles"][profile]
     assert P["best_eff"]["uid"] == uid_e and P["best_eff"]["eff_el"] == rows[uid_e][0]
     assert P["best_fit"]["uid"] == uid_f
-    assert P["best_fit"]["kpd_per_t"] == pytest.approx(rows[uid_f][0] / rows[uid_f][1], abs=1e-3)
-    # КПД на тонну файла (fit) = КПД / масса
-    assert P["best_fit"]["kpd_per_t_file"] == pytest.approx(rows[uid_f][0] / rows[uid_f][1], rel=2e-4)
+    assert P["best_fit"]["kpd_per_t"] == mg[uid_f]["fit"]             # КПД/т - fit сводки (из неокруглённых КПД и массы)
+    assert P["best_fit"]["kpd_per_t"] == pytest.approx(rows[uid_f][0] / rows[uid_f][1], rel=2e-4)
+    # все строки сводки, включая pareto_parts.by_exh (recup_lane.summary_rows их не собирает)
+    assert P["rows_stored"] == len(rows)
 
 
 @pytest.mark.parametrize("profile", PROFILES)
@@ -67,33 +132,87 @@ def test_pareto_front_nondominated(S, profile):
         assert (u in ids) == (not dominated), u
 
 
-def test_candidates_match_files(S):
+def test_profile_table_in_readme(S, SEC):
+    """строки таблицы профилей README - из сырых сводок: оценок, строк, лучшая КПД/т (fit файла)"""
+    for p in PROFILES:
+        raw = _raw(p)
+        rows = _walk_rows(raw, {})
+        mg = _merged(raw, {})
+        uf = max(mg, key=lambda u: mg[u]["fit"])
+        row = next(ln for ln in SEC.splitlines() if ln.startswith(f"| {p} |"))
+        cells = [c.strip() for c in row.strip("|").split("|")]
+        assert cells[1] == f"{raw['evals']:,}".replace(",", " ") and cells[4] == str(len(rows))
+        assert cells[5] == f"{fmt(mg[uf]['eff'], 3)}, {fmt(mg[uf]['mass'], 4)}, {fmt(mg[uf]['fit'], 3)}, {mg[uf]['trl']}"
+
+
+# =========================================================================== кандидаты
+def _allrows():
+    out = {}
+    for p in PROFILES:
+        for u, v in _merged(_raw(p), {}).items():
+            if v.get("eff") is not None or v.get("eff_el") is not None:
+                out[(p, u)] = v
+    return out
+
+
+def _cool_order():
+    """порядок классов охлаждения - опции гена cool в process_space.py (разбор исходника); K2 - сразу после K"""
+    src = open(os.path.join(HERE, "process_space.py"), encoding="utf-8").read()
+    opts = json.loads(re.search(r'id="cool", kind="cat", opts=(\[[^\]]*\])', src).group(1))
+    return lambda c: (opts.index(c[0]), len(c))
+
+
+def test_candidates_match_files(S, SEC):
     roles = [c["role"] for c in S["candidates"]]
     assert roles == ["лучший КПД на клеммах", "лучший КПД на тонну", "самый консервативный по TRL"]
-    allrows = {}
-    for p in PROFILES:
-        for u, v in _walk_rows(_raw(p), {}).items():
-            allrows[(p, u)] = v
-    e_best = max(allrows, key=lambda k: allrows[k][0])
-    f_best = max(allrows, key=lambda k: allrows[k][0] / allrows[k][1])
+    allr = _allrows()
+    eff = {k: v.get("eff", v.get("eff_el")) for k, v in allr.items()}
+    e_best = max(allr, key=lambda k: eff[k])
+    f_best = max(allr, key=lambda k: allr[k]["fit"])
     c1, c2, c3 = S["candidates"]
     assert (c1["profile"], c1["uid"]) == e_best and (c2["profile"], c2["uid"]) == f_best
-    trl_max = max(v[2].get("trl") or 0 for v in allrows.values())
-    assert c3["trl"] == trl_max
+    # консервативный: TRL max -> самый узкий профиль -> класс охлаждения (порядок гена) -> без флага ползучести -> fit
+    trl_max = max(v.get("trl") or 0 for v in allr.values())
+    co = _cool_order()
+    crk = {False: 0, None: 1, True: 2}
+    c3_exp = min((k for k, v in allr.items() if v.get("trl") == trl_max),
+                 key=lambda k: (PROFILES.index(k[0]), co(_cool(allr[k]["label"])), crk[allr[k].get("creep")], -allr[k]["fit"]))
+    assert (c3["profile"], c3["uid"]) == c3_exp and c3["trl"] == trl_max
+    assert f"4. Расчётная точка первого образца — `{c3_exp[1]}`" in SEC
+    gs = _fleet()["GS"]
     for c in S["candidates"]:
-        e, m, _ = allrows[(c["profile"], c["uid"])]
-        assert (c["eff_el"], c["mass_t"]) == (e, m)
-        assert c["vs_passport"]["eff_pp"] == pytest.approx(e - 24.3, abs=1e-3)
+        v = allr[(c["profile"], c["uid"])]
+        assert (c["eff_el"], c["mass_t"], c["kpd_per_t"]) == (v.get("eff", v.get("eff_el")), v.get("mass", v.get("mass_t")), v["fit"])
+        assert c["vs_passport"]["eff_pp"] == pytest.approx(c["eff_el"] - gs["eff_pct"], abs=1e-3)
+        fuel = 100 * (gs["eff_pct"] / c["eff_el"] - 1)                 # топливо при той же мощности: КПД паспорта / КПД строки
+        assert c["vs_passport"]["fuel_same_power_pct"] == pytest.approx(fuel, abs=0.006)
+        assert f"- {c['role']} — " in SEC and f"Топливо {sg(fuel, 1)} %." in SEC.split(f"- {c['role']} — ", 1)[1].split("\n")[0]
+        n = c.get("n_rpm") or c["detail"]["n_rpm"]
+        assert c["vs_passport"]["n_rpm_vs_turbine_max_rpm"] == pytest.approx(n / gs["extra"]["turbine_max_rpm"], abs=1e-4)
+        row = next(ln for ln in SEC.splitlines() if ln.startswith(f"| {c['role']} |"))
+        assert f"| {fmt(v['fit'], 3)} | {c['trl']} |" in row
+    assert f"топливо {sg(100 * (gs['eff_pct'] / c1['eff_el'] - 1), 1)} %" in SEC
 
 
-def test_passport_point_and_package(S):
-    fl = _load(os.path.join(GTU, "fleet", "gtu_fleet_saturn20.json"))
-    gs = next(r for r in fl["records"] if r["variant"] == "GS")
+def test_trl_limiting_from_items(S, SEC):
+    """что ограничивает TRL кандидата - пункты trl_items, равные его TRL (у лучшего КПД/т: камера RDC, а не печать - у неё TRL 4)"""
+    c2 = S["candidates"][1]
+    items = next(x for x in _raw(c2["profile"])["detail_top"] if x["uid"] == c2["uid"])["trl_items"]
+    low = {x["tech"] for x in items if x["trl"] == c2["trl"]}
+    assert low and all("печать" not in t for t in low)
+    assert all(any(t.split(": ")[-1].upper() in s.upper() for s in c2["trl_limiting"]) for t in low)
+    assert f"`{c2['uid']}` (TRL {c2['trl']}: {', '.join(c2['trl_limiting'])})" in SEC and "печать" not in ", ".join(c2["trl_limiting"])
+
+
+# =========================================================================== паспорт и пакет
+def test_passport_point_and_package(S, SEC):
+    fl = _fleet()
+    gs = fl["GS"]
     assert (gs["power_kW"], gs["eff_pct"], gs["exh_flow_kg_s"], gs["exh_temp_C"]) == (1210, 24.3, 6.54, 505)
     mp = S["model_point"]
     assert mp["G0_air"] == round(gs["exh_flow_kg_s"] / 1.017, 2)          # воздух = выхлоп / (1 + FAR), FAR 0,017
     assert mp["W_exh0"] == gs["exh_flow_kg_s"] and mp["EGT0"] == gs["exh_temp_C"]
-    # приросты строк detail_top: воздух строки (G сводки) против точки и множители потерь тракта (навык gtu-dropin, разд. 5)
+    # приросты строк detail_top: воздух строки (G сводки) против точки
     n = 0
     for p in PROFILES:
         rows = _walk_rows(_raw(p), {})
@@ -105,29 +224,42 @@ def test_passport_point_and_package(S):
                 assert 100 * (G / mp["G0_air"] - 1) == pytest.approx(r["interface"]["dG_pct"], abs=0.06)
                 n += 1
     assert n >= 20
+    # потери тракта (навык gtu-dropin, разд. 5): вход - квадрат расхода, выхлоп - квадрат расхода выхлопа × отношение температур
+    g_pub = gs["extra"]["inlet_airflow_kg_s"]
+    assert g_pub == 5.8
     for r in S["package_detail_top"]["rows"]:
+        G1 = mp["G0_air"] * (1 + r["dG_pct"] / 100)
         W1 = mp["W_exh0"] * (1 + r["dWexh_pct"] / 100)
         t1 = mp["EGT0"] + r["dEGT"]
+        assert r["dp_inlet_x"] == pytest.approx((G1 / mp["G0_air"]) ** 2, abs=1e-3)
         assert r["dp_exhaust_x"] == pytest.approx((W1 / mp["W_exh0"]) ** 2 * (t1 + 273.15) / (mp["EGT0"] + 273.15), abs=1e-3)
+        assert r["dG_pct_inlet_pub"] == pytest.approx(100 * (G1 / g_pub - 1), abs=0.01)    # к опубликованному входу 5,8, а не к G0
         ok_soft = max(r["dG_pct"], r["dWexh_pct"]) <= 20 and r["dEGT"] <= 100
         assert ok_soft == (r["tightest"] in ("строгий", "базовый", "мягкий"))
 
 
-def test_pareto_and_exhaust_groups(S):
-    """группы фронта делят его целиком; группы выхлопа: π и T41 - из подписи строки detail_top, независимо от скрипта"""
-    import re
-    front = S["pareto_all"]
-    assert sum(g["n"] for g in S["pareto_groups"]) == len(front)
-    for g in S["pareto_groups"]:
-        rr = [r for r in front if ("рекуператор" if re.search(r"Р \d\.\d+", r["label"]) else
-                                   "паровой риформинг" if "паровой риформинг" in r["label"] else "нет") == g["heat_use"]]
-        assert len(rr) == g["n"] and [min(r["mass_t"] for r in rr), max(r["mass_t"] for r in rr)] == g["mass_t"]
+def test_pass_counts_per_scenario(S, SEC):
+    """сколько строк detail_top проходит каждый сценарий - прямой подсчёт по порогам gtu_family.SCEN (к G0 и к входу 5,8 кг/с)"""
+    sc = _scen()
+    pk = S["package_detail_top"]
+    rows = pk["rows"]
+    assert len(rows) == pk["n"] == sum(len(_raw(p)["detail_top"]) for p in PROFILES)
+    cnt = {k: sum(1 for r in rows if max(r["dG_pct"], r["dWexh_pct"]) <= 100 * v["alpha"] + 1e-9 and r["dEGT"] <= v["dT"] + 1e-9)
+           for k, v in sc.items()}
+    cnt_pub = {k: sum(1 for r in rows if max(r["dG_pct_inlet_pub"], r["dWexh_pct"]) <= 100 * v["alpha"] + 1e-9 and r["dEGT"] <= v["dT"] + 1e-9)
+               for k, v in sc.items()}
+    assert pk["pass_counts"] == cnt and pk["pass_counts_inlet_pub"] == cnt_pub
+    for k, v in sc.items():
+        assert f"{k} ({sg(100 * v['alpha'], 0) if v['alpha'] else '0'} %, {sg(v['dT'], 0)} °C) — {cnt[k]}" in SEC
+    assert (f"строгий сценарий проходят {cnt_pub['строгий']} из {len(rows)} вместо {cnt['строгий']} (базовый — {cnt_pub['базовый']}, "
+            f"мягкий — {cnt_pub['мягкий']})") in SEC
+    assert f"к 5,8 кг/с строгий сценарий проходят {cnt_pub['строгий']} из {len(rows)}, а не {cnt['строгий']}" in SEC
+    # группы выхлопа: π и T41 - из подписи строки detail_top
     lab = {(p, r["uid"]): r["label"] for p in PROFILES for r in _raw(p)["detail_top"]}
-    rows = S["package_detail_top"]["rows"]
-    assert sum(g["n"] for g in S["package_detail_top"]["egt_groups"]) == len(rows) == len(lab)
-    for g in S["package_detail_top"]["egt_groups"]:
+    assert sum(g["n"] for g in pk["egt_groups"]) == len(rows) == len(lab)
+    for g in pk["egt_groups"]:
         for c, v in g["cool"].items():
-            rr = [r for r in rows if r["tightest"] == g["tightest"] and re.search(rf"осевая×\w+ {c} ", lab[(r["profile"], r["uid"])])]
+            rr = [r for r in rows if r["tightest"] == g["tightest"] and _cool(lab[(r["profile"], r["uid"])]) == c]
             assert len(rr) == v["n"]
             pr = [float(re.search(r"π([\d.]+)", lab[(r["profile"], r["uid"])]).group(1)) for r in rr]
             t41 = [int(re.search(r"T41 (\d+)", lab[(r["profile"], r["uid"])]).group(1)) for r in rr]
@@ -135,61 +267,260 @@ def test_pareto_and_exhaust_groups(S):
 
 
 def test_scenarios_equal_gtu_family(S):
-    code = "import json, sys; sys.path.insert(0, sys.argv[1]); import gtu_family as F; print(json.dumps(F.SCEN))"
-    r = subprocess.run([sys.executable, "-c", code, GTU], capture_output=True, text=True, timeout=120)
-    sc = json.loads(r.stdout.strip().splitlines()[-1])
-    assert {k: {kk: float(vv) for kk, vv in v.items()} for k, v in sc.items()} == S["scenarios"]
+    assert _scen() == S["scenarios"]
 
 
-def test_9da4_cost_from_ledger(S):
-    """стоимость прогона 9da4 - простым разбором журнала (сумма по машинам)"""
-    tot = 0.0
+def test_replay_package_from_replay_detail(S, SEC):
+    """у кандидатов с повтором острова пакет посчитан по записи повтора (воздух, выхлоп, его температура), а не по строке сводки"""
+    sc = _scen()
+    mp = S["model_point"]
+    g_pub = _fleet()["GS"]["extra"]["inlet_airflow_kg_s"]
+    reps = {}
+    for f in os.listdir(os.path.join(HERE, "kv1_replay")):
+        r = _load(os.path.join(HERE, "kv1_replay", f))
+        reps[r["uid"]] = r
+    done = 0
+    for c in S["candidates"]:
+        if c["uid"] not in reps:
+            assert not c.get("replay")
+            continue
+        it = reps[c["uid"]]["detail"]["interface"]
+        pk = c["package"]
+        dG = 100 * (it["G_air"] / mp["G0_air"] - 1)
+        dW = 100 * (it["W_exh"] / mp["W_exh0"] - 1)
+        dT = it["EGT_C"] - mp["EGT0"]
+        assert (pk["G_air"], pk["W_exh"], pk["EGT_C"]) == (it["G_air"], it["W_exh"], it["EGT_C"])
+        assert pk["dG_pct"] == pytest.approx(dG, abs=0.006) and pk["dWexh_pct"] == pytest.approx(dW, abs=0.006)
+        assert pk["dEGT"] == pytest.approx(dT, abs=0.06) and pk["dp_inlet_x"] == pytest.approx((it["G_air"] / mp["G0_air"]) ** 2, abs=1e-3)
+        ok = [k for k in ("строгий", "базовый", "мягкий") if max(dG, dW) <= 100 * sc[k]["alpha"] + 1e-9 and dT <= sc[k]["dT"] + 1e-9]
+        assert pk["tightest"] == (ok[0] if ok else "не проходит")
+        dGa = 100 * (it["G_air"] / g_pub - 1)
+        ok_a = [k for k in ("строгий", "базовый", "мягкий") if max(dGa, dW) <= 100 * sc[k]["alpha"] + 1e-9 and dT <= sc[k]["dT"] + 1e-9]
+        assert pk["inlet_pub"]["tightest"] == (ok_a[0] if ok_a else "не проходит")
+        # текст README - округлённые (2 знака) числа итога, проверенные выше против пересчёта
+        para = SEC.split(f"Повтор острова `{c['uid']}`", 1)[1].split("\n")[0]
+        assert (f"воздух {fmt(it['G_air'], 3)} кг/с ({sg(pk['dG_pct'], 1)} %), выхлоп {fmt(it['W_exh'], 3)} кг/с ({sg(pk['dWexh_pct'], 1)} %) при "
+                f"{fmt(it['EGT_C'], 1)} °C ({sg(pk['dEGT'], 1)} °C), сценарий — {pk['tightest']}, к входу 5,8 кг/с — {pk['inlet_pub']['tightest']}") in para
+        row = next(ln for ln in SEC.splitlines() if ln.startswith(f"| {c['role']} |"))
+        assert row.endswith(f"| {sg(pk['dG_pct'], 1)} % / {sg(pk['dWexh_pct'], 1)} % / {sg(pk['dEGT'], 1)} °C | {pk['tightest']} |")
+        done += 1
+    assert done == 2
+    ce, cc = S["candidates"][0], S["candidates"][2]
+    assert (f"повтор острова — воздух {sg(ce['package']['dG_pct'], 1)} %, выхлоп {fmt(ce['package']['EGT_C'], 0)} °C "
+            f"({sg(ce['package']['dEGT'], 0)} °C), сценарий {ce['package']['tightest']}") in SEC
+    assert (f"Повтор острова: воздух {sg(cc['package']['dG_pct'], 1)} % к G0 (к опубликованным 5,8 кг/с — "
+            f"{sg(100 * (cc['package']['G_air'] / g_pub - 1), 1)} %)") in SEC
+
+
+# =========================================================================== фронт: использование тепла выхлопа
+def test_pareto_heat_use_groups(S, SEC):
+    """группы фронта по использованию тепла выхлопа: подготовка топлива - варианты blocks/fuel.OPTIONS, которые берут тепло или газ
+    выхлопа (их название), а не правило скрипта; рекуператор - «Р 0.xx», IBC; группа - старший способ"""
+    code = ("import json, sys; sys.path.insert(0, sys.argv[1]); from blocks import fuel as F; "
+            "print(json.dumps({k: v['name'] for k, v in F.OPTIONS.items()}, ensure_ascii=False))")
+    r = subprocess.run([sys.executable, "-c", code, HERE], capture_output=True, text=True, timeout=120)
+    opts = json.loads(r.stdout.strip().splitlines()[-1])
+    fuel_exh = [k for k, v in opts.items() if k != "нет" and "выхлоп" in v]
+    assert set(fuel_exh) == set(opts) - {"нет"}
+
+    def uses(label):
+        tok = [s.strip() for s in label.split(",")]
+        u = set()
+        for t in tok:
+            if re.match(r"Р 0\.\d+", t):
+                u.add("рекуператор")
+            if t == "IBC":
+                u.add("IBC")
+            for k in fuel_exh:
+                if t == k or t.startswith(k + " "):
+                    u.add(k)
+        return u
+    order = ["рекуператор", "IBC", "паровой риформинг", "сухой риформинг", "подогрев"]
+    front = S["pareto_all"]
+    want = {}
+    for p in front:
+        u = uses(p["label"])
+        g = next((k for k in order if k in u), "нет")
+        assert p["heat_use"] == g and set(p["heat_uses"]) == u, p["uid"]
+        want.setdefault(g, []).append(p)
+    G = {g["heat_use"]: g for g in S["pareto_groups"]}
+    assert set(G) == set(want)
+    for g, pts in want.items():
+        assert G[g]["n"] == len(pts) and G[g]["mass_t"] == [min(x["mass_t"] for x in pts), max(x["mass_t"] for x in pts)]
+        also = {}
+        for x in pts:
+            for k in uses(x["label"]) - {g}:
+                also[k] = also.get(k, 0) + 1
+        assert dict(G[g]["also"]) == also
+        assert f"{G[g]['name']} — {len(pts)} " in SEC
+    # точки с подогревом топлива выхлопом не в группе «без утилизации»
+    assert all(not uses(x["label"]) for x in want.get("нет", []))
+    assert any("подогрев" in uses(x["label"]) for x in front)
+
+
+# =========================================================================== исполнение MD
+def test_md_rule_and_best(S, SEC):
+    """MD (приводной пакет): жёсткие правила blocks/shaft - быстроходный и прямой запрещены; лучшие - только со свободной СТ"""
+    code = ("import json, sys; sys.path.insert(0, sys.argv[1]); from blocks import shaft as B; "
+            "print(json.dumps({d: [x['code'] for x in B.static_rules(dict(shaft=dict(drive=d), build=dict(cores=1)), dict(variant='привод')) "
+            "if x['hard'] and not x['ok']] for d in ('прямой', 'свободная СТ', 'быстроходный')}, ensure_ascii=False))")
+    r = subprocess.run([sys.executable, "-c", code, HERE], capture_output=True, text=True, timeout=120)
+    rej = json.loads(r.stdout.strip().splitlines()[-1])
+    assert rej == {"прямой": ["single_shaft_md"], "свободная СТ": [], "быстроходный": ["hs_generator_only"]}
+    drops = {}
+    for p in PROFILES:
+        mg = _merged(_raw(p), {})
+        ok = {u: v for u, v in mg.items() if v.get("eff") is not None and _drive(v["label"]) == "свободная СТ"}
+        uf = max(ok, key=lambda u: ok[u]["fit"])
+        ue = max(ok, key=lambda u: ok[u]["eff"])
+        P = S["profiles"][p]
+        assert P["md_rule"]["drives"] == ["свободная СТ"]
+        assert P["best_fit_md"]["uid"] == uf and P["best_eff_md"]["uid"] == ue
+        assert P["best_eff_md"]["scheme"]["drive"] == "свободная СТ"
+        uall = max(mg, key=lambda u: mg[u]["fit"])
+        drops[p] = 100 * (ok[uf]["fit"] / mg[uall]["fit"] - 1)
+        assert f"{p} `{uf}` {fmt(ok[uf]['eff'], 3)} % при {fmt(ok[uf]['mass'], 4)} т ({fmt(ok[uf]['fit'], 3)} %/т" in SEC
+    assert ", ".join(f"{fmt(-v, 1)} % ({p})" for p, v in drops.items()) in SEC
+    assert "у прямого привода" not in SEC and "оценка: строки посчитаны к точке генератора GS" in SEC
+
+
+# =========================================================================== прежние прогоны
+def test_earlier_runs_from_files(S, SEC):
+    names = {"v1 full": "process_aws_KV-1.json", "v1 simple": "process_aws_simple_KV-1.json",
+             "v1 simple_plus": "process_aws_simple_plus_KV-1.json", "v2 full": "process_aws_v2_full_KV-1.json",
+             "v2 simple": "process_aws_v2_simple_KV-1.json", "v2 simple_plus": "process_aws_v2_simple_plus_KV-1.json"}
+    assert list(S["earlier_runs"]) == list(names)
+    for k, f in names.items():
+        d = _load(os.path.join(HERE, f))
+        b = d["best"]
+        rows = _walk_rows(d, {})
+        ue = max(rows, key=lambda u: rows[u][0])
+        mg = _merged(d, {})
+        E = S["earlier_runs"][k]
+        assert (E["best_fit"]["uid"], E["best_fit"]["kpd_per_t"], E["best_fit"]["eff_el"], E["best_fit"]["mass_t"]) == \
+            (b["uid"], b["fit"], b["eff"], b["mass"])
+        assert (E["best_eff_stored"]["uid"], E["best_eff_stored"]["eff_el"], E["best_eff_stored"]["mass_t"]) == (ue, rows[ue][0], rows[ue][1])
+        assert (f"| {k} (`{f}`) | {d['evals']:,} | ".replace(",", " ") + f"{fmt(b['eff'], 3)}, {fmt(b['mass'], 4)}, {fmt(b['fit'], 3)}, {b['trl']} | "
+                f"{fmt(rows[ue][0], 3)}, {fmt(rows[ue][1], 4)}, {mg[ue].get('trl')} |") in SEC
+
+
+# =========================================================================== стоимость L0
+def _ledger_run(suffix):
     starts, ends = {}, {}
-    with open(os.path.join(GTU, "platform", "aws", "ledger.jsonl"), encoding="utf-8") as f:
+    with open(LEDGER, encoding="utf-8") as f:
         for line in f:
-            if "-9da4" in line:
+            if suffix in line:
                 d = json.loads(line)
                 if d["ev"] == "launch":
                     starts[d["iid"]] = d
                 if d["ev"] == "end":
                     ends[d["iid"]] = d["t_end"]
-    for iid, d in starts.items():
-        tot += (ends[iid] - d["t_launch"]) / 3600 * (d["spot_usd_h"] + d["ebs_usd_h"] + d["ip_usd_h"]) + d["xfer_usd"]
+    return starts, ends
+
+
+def _l0_elapsed(rel):
+    return sum(c["elapsed_s"] for c in _load(os.path.join(FUN, rel))["timing"]["calls"])
+
+
+def test_9da4_cost_from_ledger(S):
+    """стоимость прогона 9da4 - простым разбором журнала: по машинам (диск в цене машины - до 4-го знака) и в сумме"""
+    starts, ends = _ledger_run("-9da4")
     assert len(starts) == 6
-    assert S["funnel"]["cost_9da4"]["total_usd"] == pytest.approx(tot, abs=1e-3)
-    assert round(tot, 2) == 1.09
+    M = {m["job"]: m for m in S["funnel"]["cost_9da4"]["machines"]}
+    comp = xfer = 0.0
+    for iid, d in starts.items():
+        h = (ends[iid] - d["t_launch"]) / 3600
+        c = h * (d["spot_usd_h"] + d["ebs_usd_h"] + d["ip_usd_h"])
+        assert M[d["job"]]["usd"] == round(c, 4) and round(h * (d["spot_usd_h"] + d["ip_usd_h"]), 4) != round(c, 4)
+        comp += c
+        xfer += d["xfer_usd"]
+    C = S["funnel"]["cost_9da4"]
+    assert C["compute_disk_ip_usd"] == round(comp, 3) and C["transfer_usd"] == round(xfer, 3)
+    assert C["total_usd"] == pytest.approx(comp + xfer, abs=1e-3) and round(comp + xfer, 2) == 1.09
+
+
+def test_kv1_l0_cost_estimates(S, SEC):
+    """три способа сметы L0 KV-1 N 200 000 - пересчёт по журналу и итогам L0, а не кодом скрипта"""
+    def run(suffix):
+        st, en = _ledger_run(suffix)
+        mins = sum((en[i] - d["t_launch"]) / 60 for i, d in st.items())
+        usd = sum((en[i] - d["t_launch"]) / 3600 * (d["spot_usd_h"] + d["ebs_usd_h"] + d["ip_usd_h"]) for i, d in st.items())
+        return mins, usd, sum(d["xfer_usd"] for d in st.values()), st
+    F = S["funnel"]
+    # (2) 9da4 в масштабе: счёт KV-1 / KV-3 прогона v3c (настенное время частей)
+    m9, u9, x9, _ = run("-9da4")
+    ratio = _l0_elapsed("l0_aws_v3c/funnel_l0_results_KV-1_n200000.json") / _l0_elapsed("l0_aws_v3c/funnel_l0_results_KV-3_n200000.json")
+    comp9 = _l0_elapsed("l0_aws_v3d/funnel_l0_results_KV-3_n200000.json") / 60
+    kv1_min = (m9 - comp9) + comp9 * ratio
+    kv1_usd = kv1_min * u9 / m9
+    E = F["cost_kv1_l0_estimate"]
+    assert ratio < 1 and E["ratio_kv1_kv3_v3c"] == pytest.approx(ratio, abs=1e-4)
+    assert E["kv1_machine_min"] == pytest.approx(kv1_min, abs=0.02) and E["kv1_compute_disk_ip_usd"] == pytest.approx(kv1_usd, abs=6e-4)
+    assert f"машинное время KV-1 {fmt(kv1_min, 1)} мин" in SEC and f"{fmt(round(kv1_usd, 3), 3)} долл. (3) Оценщик" in SEC
+    # (1) прямой прогон KV-1 09d9 (N 400 000): счёт вдвое меньше при N 200 000
+    m0, u0, x0, st0 = run("-09d9")
+    assert len(st0) == 6 and all(d["job"].startswith("l0-v3-kv1-n400000") for d in st0.values())
+    comp0 = _l0_elapsed("l0_aws_v3/funnel_l0_results_KV-1_n400000.json") / 60
+    k0_min = (m0 - comp0) + comp0 / 2
+    k0_usd = k0_min * u0 / m0
+    E0 = F["cost_kv1_l0_from_09d9"]
+    assert E0["kv1_machine_min"] == pytest.approx(k0_min, abs=0.02) and E0["kv1_compute_disk_ip_usd"] == pytest.approx(k0_usd, abs=6e-4)
+    assert E0["transfer_usd_09d9"] == pytest.approx(x0, abs=1e-9) == 1.2
+    assert f"{fmt(k0_min, 1)} машино-мин, {fmt(round(k0_usd, 3), 3)} долл." in SEC
+    # передача: 0,2 на машину вне us-east-1 -> до 1,2 на 6 машин; диапазон итога
+    T = F["cost_transfer"]
+    assert T["max_usd"] == pytest.approx(6 * 0.2) and x9 == pytest.approx(0.8)
+    est = F["cost_kv1_l0_estimator"]["kv1_v3d_200000"]["total_expected_usd"]
+    lo, hi = min(kv1_usd, k0_usd, est), max(kv1_usd, k0_usd, est)
+    R = F["cost_kv1_l0_range"]
+    assert R["no_transfer_usd"] == [pytest.approx(lo, abs=6e-4), pytest.approx(hi, abs=6e-4)]
+    assert R["with_transfer_usd"][1] == pytest.approx(hi + 1.2, abs=1e-3)
+    assert f"с передачей — до {fmt(hi + 1.2, 2)} долл." in SEC
 
 
 def test_l0_convergence_numbers(S):
-    d = _load(os.path.join(GTU, "funnel", "l0_aws_v3", "funnel_l0_results_KV-1_n200000.json"))
+    d = _load(os.path.join(FUN, "l0_aws_v3", "funnel_l0_results_KV-1_n200000.json"))
     rows = [r for r in d["convergence"]["rows"] if r["N"] <= d["n"]]
     g = S["funnel"]["have"]["l0_runs"][0]["convergence_growth"][-1]
     assert (g["new_niches"], g["niches_half"]) == (rows[-1]["new_feasible_niches_vs_half"], rows[-2]["feasible_niches"])
 
 
-def test_l0_estimator_and_calib_wheels(S):
+def test_l0_estimator_and_calib_wheels(S, SEC):
     """смета оценщика: способ проверен на v3d KV-3 (совпадение с файлом), KV-1 - та же формула с другой точкой; колёса калибровки L1 -
     прямо из файла калибровки, колёса KV-1 - из detail_top сводок"""
     es = S["funnel"]["cost_kv1_l0_estimator"]
-    jl0 = _load(os.path.join(GTU, "funnel", "jobs_l0_v3d_kv3.json"))
+    jl0 = _load(os.path.join(FUN, "jobs_l0_v3d_kv3.json"))
     assert es["kv3_v3d_check"]["match"] and es["kv3_v3d_check"]["file"] == jl0["estimate"]["usd"]["total_expected"]
     k1 = es["kv1_v3d_200000"]
     assert (k1["concepts"], k1["machines"], k1["shards"]) == (200000, 6, 30)
     assert "--kv KV-1 --n 200000" in k1["merge"][0] and "l0_aws_v3d" in k1["merge"][0]
-    # время на концепцию KV-1 меньше, чем KV-3 (проба v3): смета KV-1 ниже сметы KV-3 при том же N
     assert k1["total_expected_usd"] < es["kv3_v3d_check"]["file"]
-    cal = _load(os.path.join(GTU, "funnel", "l1_calib_3d.json"))["wheels"]
+    cal = _load(os.path.join(FUN, "l1_calib_3d.json"))["wheels"]
     w = S["funnel"]["have"]["l1_calib_wheels"]
     assert w["calib_3d"]["U2_ms"] == [min(x["U2"] for x in cal), max(x["U2"] for x in cal)]
     d2 = [c["D2_m"] for p in PROFILES for r in _raw(p)["detail_top"] for c in r["compressor"] if c["type"] == "Ц"]
+    u2 = [c["U2_ms"] for p in PROFILES for r in _raw(p)["detail_top"] for c in r["compressor"] if c["type"] == "Ц"]
     assert w["kv1_detail_top"]["D2_m"] == [min(d2), max(d2)] and max(d2) < w["calib_3d"]["D2_m"][0]
+    # окружная скорость: верх KV-1 не выше калибровки, низ ниже её нижнего края - так и в тексте
+    cu = [min(x["U2"] for x in cal), max(x["U2"] for x in cal)]
+    assert max(u2) <= cu[1] and min(u2) < cu[0]
+    assert f"низ ниже её нижнего края ({min(u2):.0f} < {cu[0]:.0f})" in SEC
 
 
+def test_l0_code_sha_current(S):
+    """отпечаток кода L0 в сводке = текущему коду (после слияния патча 0002 он меняется - сводку и README пересобрать)"""
+    code = "import sys; sys.path.insert(0, sys.argv[1]); import funnel_l0 as L; print(L.code_sha())"
+    r = subprocess.run([sys.executable, "-c", code, FUN], capture_output=True, text=True, timeout=120)
+    assert S["funnel"]["have"]["l0_code_sha_now"] == r.stdout.strip().splitlines()[-1], \
+        "код L0 изменился: python3 kv1_v23_summary.py summary && python3 kv1_v23_summary.py readme"
+
+
+# =========================================================================== README и воспроизводимость
 def test_readme_section_matches_summary(S):
     """раздел README собран из kv1_v23_summary.json (readme --check): README не отстаёт от итога; ключевые числа раздела - из файла"""
     sys.path.insert(0, HERE)
     import kv1_v23_summary as K
-    text = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    text = open(README, encoding="utf-8").read()
     sec = K.readme_section(S)
     assert K.readme_apply(text, sec) == text
     assert text.count(K.README_H) == 1 and text.count("| `kv1_v23_summary.py` → ") == 1
@@ -198,8 +529,71 @@ def test_readme_section_matches_summary(S):
     assert f"{S['model_point']['w0']:.1f}".replace(".", ",") + " кДж/кг" in sec
 
 
+def test_readme_apply_keeps_later_sections(S):
+    """README процесса - журнал: раздел KV-1 заменяется на месте, разделы после него (в том числе с блоком кода и «#» внутри) остаются"""
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    text = open(README, encoding="utf-8").read()
+    sec = K.readme_section(S)
+    tail = "\n### Следующий лейн (проба)\n\nтекст лейна\n\n```bash\n# комментарий\n```\n\n## Ещё раздел\n\nконец\n"
+    t2 = text + tail
+    assert K.readme_apply(t2, sec) == t2
+    stale = t2.replace(sec, sec.replace("**Выводы**", "**Выводы (старые)**"))
+    assert stale != t2 and K.readme_apply(stale, sec) == t2
+    # строка test_process.py с другим текстом ячейки - якорь находится
+    t3 = t2.replace("| `test_process.py` | 11 проверок pytest |", "| `test_process.py` | 12 проверок pytest |")
+    assert K.readme_apply(t3, sec).count("| `kv1_v23_summary.py` → ") == 1
+
+
+def test_readme_labels_from_data(S, SEC):
+    """подписи раздела - из данных: сценарии, температура выхлопа и пакет паспорта, опубликованный вход; формулировка частоты GS"""
+    gs = _fleet()["GS"]
+    assert f"°C к {gs['exh_temp_C']} °C" in SEC and f"ширина пакета {fmt(gs['pkg_W_m'], 1)} м" in SEC
+    assert "опубликована только максимальная частота 22 300 об/мин («Max. Speed: 22,300 rpm»)" in SEC
+    assert "номинальная частота входа эпициклического редуктора пакета не опубликована" in SEC
+    assert "выхлоп — ×(W1/W0)²·T1/T0 по расходу выхлопа W" in SEC and "(G1/G0)²·T1/T0" in SEC
+    assert "UNRESOLVED" in SEC
+
+
 def _replayed(S):
     return [c for c in S["candidates"] if c.get("replay")]
+
+
+def test_replay_files_and_reproduced_flag(S):
+    """файлы повторов kv1_replay/ - вход summary по умолчанию: геном и деталь = сводке; флаг «воспроизведён» - КПД/т, КПД и масса"""
+    reps = _replayed(S)
+    assert len(reps) == 2
+    for c in reps:
+        f = os.path.join(HERE, "kv1_replay", f"replay_{c['profile']}_{c['uid'].replace(':', '_')}.json")
+        r = _load(f)
+        assert r["uid"] == c["uid"] and r["genome"] == c["replay"]["genome"] and r["detail"] == c["detail"]
+        raw = _merged(_raw(c["profile"]), {})[c["uid"]]
+        ok = (abs(r["detail"]["fitness"] - raw["fit"]) <= 1e-3 and abs(r["detail"]["eff_el"] - raw["eff"]) <= 1e-3
+              and abs(r["detail"]["mass_t"] - raw["mass"]) <= 1e-4)
+        assert c["replay"]["reproduced"] == ok is True
+        assert set(c["replay"]["checks"]) == {"fitness", "eff_el", "mass_t"}
+
+
+def test_replay_checks_all_three():
+    """флаг «воспроизведён» требует совпадения КПД на тонну, КПД на клеммах и массы - не только цели"""
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    row = dict(fit=61.303, eff=27.826, mass=0.4539)
+    assert K.replay_checks(dict(fitness=61.303, eff_el=27.826, mass_t=0.4539), row)[1] is True
+    assert K.replay_checks(dict(fitness=61.303, eff_el=27.84, mass_t=0.4539), row)[1] is False
+    assert K.replay_checks(dict(fitness=61.303, eff_el=27.826, mass_t=0.4545), row)[1] is False
+    assert K.replay_checks(dict(fitness=61.31, eff_el=27.826, mass_t=0.4539), row)[1] is False
+    assert K.replay_checks(dict(fitness=None, eff_el=27.826, mass_t=0.4539), row)[1] is False
+
+
+def test_summary_reproducible(S, tmp_path):
+    """summary без аргументов (повторы - kv1_replay/) воспроизводит kv1_v23_summary.json байт в байт: итог не устарел от входов"""
+    out = tmp_path / "s.json"
+    r = subprocess.run([sys.executable, os.path.join(HERE, "kv1_v23_summary.py"), "summary", "--out", str(out)],
+                       capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert out.read_bytes() == open(SUMMARY, "rb").read(), \
+        "итог устарел: python3 kv1_v23_summary.py summary && python3 kv1_v23_summary.py readme"
 
 
 def test_replayed_genomes_reproduce_summary(S):
@@ -210,11 +604,11 @@ def test_replayed_genomes_reproduce_summary(S):
     for c in reps:
         prof = "" if c["profile"] == "full" else c["profile"]
         code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import process_eval as PE; "
-                "r = PE.evaluate(json.loads(sys.argv[2]), 'KV-1'); print(json.dumps([r['feasible'], r.get('fitness'), r.get('eff_el')]))")
+                "r = PE.evaluate(json.loads(sys.argv[2]), 'KV-1'); print(json.dumps([r['feasible'], r.get('fitness'), r.get('eff_el'), r.get('mass_t')]))")
         env = dict(os.environ, GTU_PROCESS_PROFILE=prof)
         r = subprocess.run([sys.executable, "-c", code, HERE, json.dumps(c["replay"]["genome"])], capture_output=True, text=True,
                            timeout=600, env=env)
-        feas, fit, eff = json.loads(r.stdout.strip().splitlines()[-1])
+        feas, fit, eff, mass = json.loads(r.stdout.strip().splitlines()[-1])
         assert feas and c["replay"]["reproduced"]
-        assert fit == pytest.approx(c["kpd_per_t_file"], abs=1e-3)
-        assert eff == pytest.approx(c["eff_el"], abs=1e-3)
+        assert fit == pytest.approx(c["kpd_per_t"], abs=1e-3)
+        assert eff == pytest.approx(c["eff_el"], abs=1e-3) and mass == pytest.approx(c["mass_t"], abs=1e-4)
