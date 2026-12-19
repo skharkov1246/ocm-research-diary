@@ -425,6 +425,33 @@ def test_physical_recomputed_and_reproduces_l04():
     close(H.clean(H.physical_vs_fit(RES["physical"], RES["fits"])), RES["physical_vs_fit"])
 
 
+def test_physical_vs_fit_independent():
+    """собственный наклон модели S - секущая от k = 1 до k = H3 ГГ KV-3 (gg_fixed_geometry) / H Taurus 60 GS по достигнутым
+    признакам точек, посчитанная здесь; сравнение с подобранным b по интервалу t и интервал настоящей чувствительности S − b"""
+    h_gg = H.load(H.KV3_GEOM)["fixed_state"]["stages"]["GG1"]["H3_mm"]
+    fv = {"H_mm": lambda p: p["H_last_mm"], "lnH": lambda p: math.log(p["H_last_mm"]), "H_Dm": lambda p: p["H_Dm"]}
+    for c in H.CHAINS:
+        P = RES["physical"]["chains"][c]
+        k = h_gg / (BY["taurus60:GS"][c]["turbines"][0]["H_m"] * 1e3)
+        assert P["k_kv3"]["kv3_gg_H"] == pytest.approx(k, rel=1e-9)
+        pts = [p for p in P["modes"]["zweifel"]["points"] if p["status"] == "ok"]
+        p1 = next(p for p in pts if p["k"] == 1.0)
+        pg = min(pts, key=lambda p: abs(p["k"] - k))
+        assert abs(pg["k"] - k) < 1e-6
+        assert h_gg < pg["H_last_mm"] < 1.1 * h_gg          # T41 под мощность пересчитан: высота ≈ k·H, не точно
+        for f in H.FEATS:
+            S = (pg["d_eta_pp"] - p1["d_eta_pp"]) / (fv[f](pg) - fv[f](p1))
+            R = RES["physical_vs_fit"][c][f]
+            assert R["S_model"] == pytest.approx(S, rel=1e-9)
+            assert S > 0                                              # модель: короче лопатка - ниже КПД и ниже ошибка
+            for s in H.DECISION_SAMPLES:
+                F = RES["fits"][c]["d_eta"]["work"][f][s]
+                lo, hi = F["ci_t"]
+                assert R[s]["b"] == F["b"] and R[s]["S_inside_ci_t"] == (lo <= S <= hi)
+                assert R[s]["zero_inside_ci_t"] == (lo <= 0 <= hi)
+                assert R[s]["true_sensitivity_ci"] == pytest.approx([S - hi, S - lo], rel=1e-12)
+
+
 def test_physical_monotonic_in_height():
     """выше лопатка - меньше потеря на зазор, выше КПД турбины и ошибка (оптимизм) модели; k = 1 - основное решение"""
     for c in H.CHAINS:
@@ -459,15 +486,22 @@ def test_candidate_population_matches_csv_and_remerge():
 
 
 def test_candidates_resolved_sample():
-    """три варианта (лучший по КПД, осевой и радиальный ГГ) пересчитываются solve_l1 заново и совпадают с итогом"""
+    """четыре варианта (лучший по КПД, осевой и радиальный ГГ, снятый правилом ресурса) пересчитываются solve_l1 заново и
+    совпадают с итогом; признак ресурса читается из файла слияния заново"""
     C = {c["j"]: c for c in RES["candidates"]["list"]}
+    rej = {r["j"] for r in H.load(H.L1_REMERGE)["rejected"]}
     best = max(C.values(), key=lambda c: c["eta_el"])["j"]
     rad = next(c["j"] for c in C.values() if c["turb"] != "О")
     ax = next(c["j"] for c in C.values() if c["turb"] == "О" and c["j"] != best)
-    got = H.candidates(js=[best, rad, ax])
-    assert sorted(g["j"] for g in got) == sorted([best, rad, ax])
+    dead = max((c for c in C.values() if c["j"] in rej), key=lambda c: c["eta_el"])["j"]
+    js = [best, rad, ax, dead]
+    assert len(set(js)) == 4 and dead not in (best, rad, ax)
+    got = H.candidates(js=js)
+    assert sorted(g["j"] for g in got) == sorted(js)
     for g in got:
+        assert g["eligible_life"] == (g["j"] not in rej)
         close(H.clean(g), C[g["j"]], rel=1e-9, abs_=1e-12)
+    assert not next(g for g in got if g["j"] == dead)["eligible_life"]
 
 
 def _rank(cands, delta, top, shift):
