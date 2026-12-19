@@ -5170,6 +5170,11 @@
      "W_exh": 5.0942,
      "EGT_C": 218.06
     },
+    "flow_exact": {
+     "G_air": 5.115364661982585,
+     "W_exh": 5.094223331017421,
+     "EGT_C": 218.06028273514028
+    },
     "package": {
      "dG_pct": -20.45,
      "dWexh_pct": -22.11,
@@ -5246,7 +5251,7 @@
      "W_fits": true,
      "H_fits": true
     },
-    "basis": "повтор острова: запись с деталями по геному (flow_record и interface)"
+    "basis": "повтор острова: точные величины оценщика по геному (flow_exact - в интервалах округления flow_record и interface)"
    },
    "vs_passport": {
     "eff_pp": 18.996,
@@ -5764,6 +5769,11 @@
      "W_exh": 6.6499,
      "EGT_C": 438.51
     },
+    "flow_exact": {
+     "G_air": 6.66334890935685,
+     "W_exh": 6.649892809497061,
+     "EGT_C": 438.5050970298929
+    },
     "package": {
      "dG_pct": 3.63,
      "dWexh_pct": 1.68,
@@ -5779,7 +5789,7 @@
      "tightest": "базовый",
      "inlet_pub": {
       "G0": 5.8,
-      "dG_pct": 14.88,
+      "dG_pct": 14.89,
       "dp_inlet_x": 1.32,
       "verdict": {
        "строгий": false,
@@ -5816,7 +5826,7 @@
     "tightest": "базовый",
     "inlet_pub": {
      "G0": 5.8,
-     "dG_pct": 14.88,
+     "dG_pct": 14.89,
      "dp_inlet_x": 1.32,
      "verdict": {
       "строгий": false,
@@ -5840,7 +5850,7 @@
      "W_fits": true,
      "H_fits": true
     },
-    "basis": "повтор острова: запись с деталями по геному (flow_record и interface)"
+    "basis": "повтор острова: точные величины оценщика по геному (flow_exact - в интервалах округления flow_record и interface)"
    },
    "vs_passport": {
     "eff_pp": 3.526,
@@ -6048,12 +6058,59 @@
     "s_per_concept_core": 1.46282,
     "run": {
      "run_id": "20261219T145919Z-c112",
-     "status": "запущен",
+     "status": "посчитан",
      "date": "19.12.2026",
-     "ledger_events": {},
-     "results_in_branch": false,
-     "source": "запись сессии запуска (сессия с ключами); журнала раннера этого прогона в ветке нет"
+     "ledger_events": {
+      "quotas": 1,
+      "run_start": 1,
+      "region_check": 4,
+      "budget": 6,
+      "launch": 6,
+      "end": 6,
+      "run_end": 1
+     },
+     "machines": 6,
+     "results": {
+      "file": "routes/gtu/funnel/l0_aws_v3e/funnel_l0_results_KV-3_n200000.json",
+      "kv": "KV-3",
+      "n": 200000,
+      "code_sha": "a669a9fe45edc6cb",
+      "feasible": 48663,
+      "feasible_share": 0.24332,
+      "selected": 3841,
+      "target": 4000,
+      "feasible_niches": 422,
+      "k_per_niche": 6,
+      "target_exceeded": false,
+      "convergence_growth": [
+       {
+        "N": 199402,
+        "new_niches": 4,
+        "niches_half": 418,
+        "share": 0.0096
+       }
+      ],
+      "machine_calls": 6,
+      "elapsed_s_sum": 759.0,
+      "core_s_per_concept": 0.24287
+     },
+     "select": {
+      "file": "routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json",
+      "kv": "KV-3",
+      "n": 3841,
+      "code_sha": "a669a9fe45edc6cb"
+     },
+     "source": "журнал раннера ledger.jsonl и файлы l0_aws_v3e/ ветки"
     }
+   },
+   "l1_v36_kv3": {
+    "jobs_file": "jobs_l1_v36.json",
+    "built": false,
+    "input": "routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json",
+    "ready": true,
+    "why": [],
+    "load_select_problems": [],
+    "command": "python3 routes/gtu/funnel/make_jobs_l1.py --v36"
    },
    "make_jobs_l1": {
     "v35_input": "routes/gtu/funnel/l0_aws_v3d/funnel_l0_select_KV-3_n200000.json",
@@ -6114,13 +6171,13 @@
   },
   "missing": [
    "make_jobs_l0.py: профиля «v3e для KV-1» нет - v3e считает только KV-3, write_v3e собирает только его (jobs_l0_v3e_kv3.json); шаг --v3-kv1 пишет в l0_aws_v3/ (записи прогонов v3, без сверки кода). Нужен профиль runs=[(\"KV-1\", 200000)], 30 частей, 6 машин, out_dir l0_aws_v3e, сверка sha256 6 файлов кода уровня 0 (V3E_PIN), merge top 1000 / target 4000 (как v3e) и запись файла задач с runner.py plan (как write_v3e) -> jobs_l0_v3e_kv1.json и команда слияния merge_l0.py --kv KV-1 --n 200000 --out-dir routes/gtu/funnel/l0_aws_v3e",
-   "отборы KV-1 v3 и v3c - 1871dd5c7aecd7a3, 51950aec6efd197a: уровень 1 их не примет (funnel_l1.load_select) - код уровня 0 на дату сводки a669a9fe45edc6cb (тест сводки сверяет его с текущим кодом), на нём собран jobs_l0_v3e_kv3.json (input.l0_code_sha); KV-1 считать уровнем 0 заново на этом коде",
+   "отборы KV-1 на прежнем коде уровня 0 - v3 N 200 000: 51950aec6efd197a, v3 N 400 000: 1871dd5c7aecd7a3, v3c N 200 000: 1871dd5c7aecd7a3: уровень 1 их не примет (funnel_l1.load_select) - код уровня 0 на дату сводки a669a9fe45edc6cb (тест сводки сверяет его с текущим кодом), на нём собран jobs_l0_v3e_kv3.json (input.l0_code_sha) и посчитан v3e KV-3; KV-1 считать уровнем 0 заново на этом коде",
    "make_jobs_l1.py: вход v3.6 - только отбор KV-3 (l0_aws_v3e/funnel_l0_select_KV-3_n200000.json), слияние --kv KV-3; профиля KV-1 нет (funnel_l1.py берёт kv из файла отбора - технически KV-1 считается). KV-1 входит в воронку только масштабированием 50 отобранных KV-3 (merge_l1.scale, на машине сессии)",
    "калибровка прочности L1 (l1_calib_3d.json, 30 колёс 3D KV-3) - вне диапазона KV-1 по размеру и частоте: D2 центробежных колёс KV-1 (detail_top, колёс — 43) 0,212–0,279 м против 0,355–0,628, 32 550–40 683 об/мин против 14 563–25 918; по окружной скорости U2 411–510 м/с против 464–550 - верх не выше калибровки, низ ниже её нижнего края (411 < 464). Перенос калибровки - экстраполяция по масштабу, нужна проверка 3D хотя бы на одном колесе KV-1",
    "отбор KV-1 v3 при N 200 000 - 5 556 записей при цели 4 000 (ниш 4 156, по одной на нишу): M уровня 1 v3.6 = 4 000 обрежет отбор - решить, по какому правилу"
   ],
   "plan": [
-   "1. Сделано: патчи 0001/0002 применены (статус 19.12.2026, .agent/held/2026-12-10); код уровня 0 - a669a9fe45edc6cb, на нём собран jobs_l0_v3e_kv3.json; уровень 0 v3e KV-3 200 000 запущен 19.12.2026 (прогон 20261219T145919Z-c112), итогов нет - его отбор идёт в L1 v3.6 KV-3, KV-1 он не считает.",
+   "1. Сделано: патчи 0001/0002 применены (статус 19.12.2026, .agent/held/2026-12-10); код уровня 0 - a669a9fe45edc6cb; на нём уровень 0 v3e KV-3 200 000 посчитан: прогон 20261219T145919Z-c112 (19.12.2026, 6 машин, конец каждой и конец прогона - в ledger.jsonl), итоги и отбор - l0_aws_v3e/: допустимых 48 663 (24,3 %), отбор 3 841 при цели 4 000 (ниш 422), code_sha a669a9fe45edc6cb. Уровень 1 v3.6 KV-3 разблокирован: вход принят (make_jobs_l1.v35_ready, funnel_l1.load_select - без замечаний), M = 4 000 отбор не обрежет; следующий шаг - make_jobs_l1.py --v36 -> jobs_l1_v36.json (не собран), runner.py plan, запуск - в сессии с ключами. KV-1 этот прогон не считает.",
    "2. Профиль L0 «v3e-kv1» в make_jobs_l0.py (выше) -> jobs_l0_v3e_kv1.json на коде a669a9fe45edc6cb, runner.py plan (без AWS), смета; запуск - в сессии с ключами.",
    "3. N = 200 000: по правилу сходимости v3 (прирост допустимых ниш при удвоении < 3 %) KV-1 v3 сошёлся уже при 200 000 (102 новых из 4 054 = 2,5 %); 400 000 дал 14 новых ниш (0,34 %). Код уровня 0 с v3 менялся - правило проверить на итогах v3e KV-1.",
    "4. Слияние merge_l0 -> отбор KV-1 в ветку -> профиль L1 v3.6 KV-1 в make_jobs_l1.py (вход l0_aws_v3e/funnel_l0_select_KV-1_n200000.json, --kv KV-1, --no-scale) -> jobs_l1_v36_kv1.json, plan.",
@@ -6242,6 +6299,64 @@
    "total_usd": 1.422,
    "rule": "журнал раннера ledger.jsonl: (t_end - t_launch) × (spot_usd_h + ebs_usd_h + ip_usd_h) по машинам + xfer_usd"
   },
+  "cost_c112": {
+   "run_id": "20261219T145919Z-c112",
+   "machines": [
+    {
+     "job": "l0-v3e-m0",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 4.25,
+     "usd": 0.0502,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m1",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.15,
+     "usd": 0.0372,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m2",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 4.21,
+     "usd": 0.0498,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m3",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.12,
+     "usd": 0.0369,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m4",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 4.19,
+     "usd": 0.0495,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m5",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.09,
+     "usd": 0.0365,
+     "xfer_usd": 0.2
+    }
+   ],
+   "machine_min": 22.0,
+   "compute_disk_ip_usd": 0.26,
+   "transfer_usd": 1.2,
+   "total_usd": 1.46,
+   "rule": "журнал раннера ledger.jsonl: (t_end - t_launch) × (spot_usd_h + ebs_usd_h + ip_usd_h) по машинам + xfer_usd"
+  },
   "cost_kv1_l0_estimate": {
    "rule": "оценка: прогон 9da4 (L0 v3d KV-3 200 000, 6 машин) - машинное время = подготовка + счёт; счёт KV-1 = счёт KV-3 9da4 × отношение настенного счёта KV-1 / KV-3 прогона v3c (один код, N 200 000, те же 6 машин); подготовка и передача - как у 9da4",
    "ratio_kv1_kv3_v3c": 0.2858,
@@ -6271,6 +6386,18 @@
    "kv1_machine_min": 12.58,
    "kv1_compute_disk_ip_usd": 0.185
   },
+  "cost_kv1_l0_from_c112": {
+   "rule": "оценка: прогон c112 (L0 v3e KV-3 200 000, 6 машин, код уровня 0 плана - тот же профиль v3e, что нужен KV-1) - машинное время = подготовка + счёт; счёт KV-1 = счёт KV-3 c112 (сумма настенного времени частей итога v3e) × отношение настенного счёта KV-1 / KV-3 прогона v3c; подготовка, цена машино-минуты и передача - как у c112",
+   "run_id": "20261219T145919Z-c112",
+   "machine_min_run": 22.0,
+   "compute_min_run": 12.65,
+   "overhead_min_run": 9.35,
+   "usd_per_machine_min": 0.01183,
+   "kv1_machine_min": 12.96,
+   "kv1_compute_disk_ip_usd": 0.153,
+   "kv1_transfer_usd": 1.2,
+   "kv1_total_usd": 1.353
+  },
   "cost_kv1_l0_estimator": {
    "rule": "оценщик make_jobs_l0 (build + estimate, в памяти; файл задач не собирался): время пробы v3 на концепцию × запас SAFETY_V3, спот по ценам PRICE, диск, IPv4, S3, выгрузка; без передачи раннера",
    "kv3_v3e_check": {
@@ -6289,6 +6416,11 @@
     "merge": [
      "python3 routes/gtu/funnel/merge_l0.py --kv KV-1 --n 200000 --shards 30 --in routes/gtu/platform/aws/runs/<run_id> --out-dir routes/gtu/funnel/l0_aws_v3e --suffix _KV-1_n200000 --top 1000 --target 4000 --k-near 1 --near-max 0.25 --csv-gz --csv-dir routes/gtu/platform/aws/runs/<run_id>/merged"
     ]
+   },
+   "kv3_v3e_fact": {
+    "run_id": "20261219T145919Z-c112",
+    "compute_disk_ip_usd": 0.26,
+    "ratio_estimate_to_fact": 7.36
    }
   },
   "cost_transfer": {
@@ -6299,17 +6431,18 @@
    "max_usd": 1.2,
    "seen": {
     "20261210T013311Z-9da4": 0.8,
-    "20261203T152043Z-09d9": 1.2
+    "20261203T152043Z-09d9": 1.2,
+    "20261219T145919Z-c112": 1.2
    }
   },
   "cost_kv1_l0_range": {
-   "rule": "оценка: три способа без передачи (9da4 в масштабе, 09d9 в масштабе, оценщик ожидаемо) и с передачей 0 … max_usd",
+   "rule": "оценка: четыре способа без передачи (9da4 в масштабе, 09d9 в масштабе, c112 в масштабе, оценщик ожидаемо) и с передачей 0 … max_usd",
    "no_transfer_usd": [
-    0.165,
+    0.153,
     0.62
    ],
    "with_transfer_usd": [
-    0.165,
+    0.153,
     1.82
    ],
    "estimator_upper_with_transfer_usd": 6.92

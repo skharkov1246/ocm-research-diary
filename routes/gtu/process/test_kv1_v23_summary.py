@@ -271,19 +271,69 @@ def test_scenarios_equal_gtu_family(S):
 
 
 def _mid_replay(rp, mp):
-    """воздух, выхлоп и его температура повтора: пересечение интервалов округления записи оценщика (flow_record: 4, 4 и 2 знака),
-    interface (3, 3 и 1 знак) и приростов interface к точке пакета (2, 2 и 1 знак) - середина; свой расчёт теста"""
-    rec, it = rp["detail"]["flow_record"], rp["detail"]["interface"]
+    """воздух, выхлоп и его температура повтора - точные величины оценщика (detail.flow_exact); каждая обязана лежать в пересечении
+    интервалов округления записи оценщика (flow_record: 4, 4 и 2 знака), interface (3, 3 и 1 знак) и приростов interface к точке
+    пакета (2, 2 и 1 знак) и округляться в каждое из этих полей; свой расчёт теста"""
+    rec, it, ex = rp["detail"]["flow_record"], rp["detail"]["interface"], rp["detail"]["flow_exact"]
 
-    def mid(*iv):
+    def inside(x, *iv):
         lo, hi = max(a for a, _ in iv), min(b for _, b in iv)
-        assert lo <= hi, iv
-        return 0.5 * (lo + hi)
+        assert lo <= x <= hi, (x, iv)
+        return x
     pm = lambda v, h: (v - h, v + h)          # noqa: E731
-    G = mid(pm(rec["G_air"], 5e-5), pm(it["G_air"], 5e-4), tuple(mp["G0_air"] * (1 + x / 100) for x in pm(it["dG_pct"], 5e-3)))
-    W = mid(pm(rec["W_exh"], 5e-5), pm(it["W_exh"], 5e-4), tuple(mp["W_exh0"] * (1 + x / 100) for x in pm(it["dWexh_pct"], 5e-3)))
-    T = mid(pm(rec["EGT_C"], 5e-3), pm(it["EGT_C"], 5e-2), tuple(mp["EGT0"] + x for x in pm(it["dEGT"], 5e-2)))
+    G = inside(ex["G_air"], pm(rec["G_air"], 5e-5), pm(it["G_air"], 5e-4), tuple(mp["G0_air"] * (1 + x / 100) for x in pm(it["dG_pct"], 5e-3)))
+    W = inside(ex["W_exh"], pm(rec["W_exh"], 5e-5), pm(it["W_exh"], 5e-4), tuple(mp["W_exh0"] * (1 + x / 100) for x in pm(it["dWexh_pct"], 5e-3)))
+    T = inside(ex["EGT_C"], pm(rec["EGT_C"], 5e-3), pm(it["EGT_C"], 5e-2), tuple(mp["EGT0"] + x for x in pm(it["dEGT"], 5e-2)))
+    assert (round(G, 4), round(W, 4), round(T, 2)) == (rec["G_air"], rec["W_exh"], rec["EGT_C"])
+    assert (round(G, 3), round(W, 3), round(T, 1)) == (it["G_air"], it["W_exh"], it["EGT_C"])
+    assert (round(100 * (G / mp["G0_air"] - 1), 2), round(100 * (W / mp["W_exh0"] - 1), 2), round(T - mp["EGT0"], 1)) == \
+        (it["dG_pct"], it["dWexh_pct"], it["dEGT"])
     return G, W, T
+
+
+def test_exact_flow_machinery():
+    """точные величины повтора: _RoundLog пишет аргументы round модуля и возвращает модулю прежнее имя; flow_exact берёт число, округлённое
+    и в запись (4, 4, 2 знака), и в interface (3, 3, 1) - одно; нет или не одно - SystemExit; exact_bounds - только внутри интервала"""
+    import types
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    mod = types.ModuleType("m")
+    exec("def f(G, W, T):\n    return round(G, 4), round(W, 4), round(T, 2), round(G, 3), round(W, 3), round(T, 1), round(G * 2.0, 4)", mod.__dict__)
+    with K._RoundLog(mod) as lg:
+        r = mod.f(5.1153646, 5.0942233, 218.0602827)
+    assert "round" not in mod.__dict__ and r == (5.1154, 5.0942, 218.06, 5.115, 5.094, 218.1, 10.2307) and len(lg.calls) == 7
+    rec, it = dict(G_air=r[0], W_exh=r[1], EGT_C=r[2]), dict(G_air=r[3], W_exh=r[4], EGT_C=r[5])
+    assert K.flow_exact(lg.calls, rec, it) == dict(G_air=5.1153646, W_exh=5.0942233, EGT_C=218.0602827)
+    with pytest.raises(SystemExit, match="однозначно"):                   # interface без того же числа
+        K.flow_exact(lg.calls, rec, dict(it, G_air=5.116))
+    with pytest.raises(SystemExit, match="однозначно"):                   # два разных числа с теми же округлениями
+        K.flow_exact(lg.calls + [(5.1153647, 4, 5.1154), (5.1153647, 3, 5.115)], rec, it)
+    fb = dict(G=[5.11535, 5.115386], W=[5.09415, 5.09425], T=[218.055, 218.065])
+    assert K.exact_bounds(fb, dict(G_air=5.1153646, W_exh=5.0942233, EGT_C=218.0602827))["G"] == [5.1153646, 5.1153646]
+    for k, x in (("G_air", 5.1154), ("W_exh", 5.0944), ("EGT_C", 218.07)):
+        with pytest.raises(SystemExit, match="вне интервала"):
+            K.exact_bounds(fb, dict(dict(G_air=5.1153646, W_exh=5.0942233, EGT_C=218.0602827), **{k: x}))
+
+
+def test_replay_exact_checked_against_record(tmp_path, S):
+    """точная величина повтора сверяется с интервалом записи оценщика (flow_record, 4 знака), а не только с interface: число внутри
+    interface (3 знака) и приростов (2 знака), но вне записи - summary отказывает"""
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    mp, uid = S["model_point"], S["candidates"][0]["uid"]
+    f = next(os.path.join(HERE, "kv1_replay", n) for n in sorted(os.listdir(os.path.join(HERE, "kv1_replay"))) if uid.replace(":", "_") in n)
+    r = _load(f)
+    rec, it = r["detail"]["flow_record"], r["detail"]["interface"]
+    x = rec["G_air"] - 5e-5 - 1e-5                                          # чуть ниже интервала записи
+    lo = max(it["G_air"] - 5e-4, mp["G0_air"] * (1 + (it["dG_pct"] - 5e-3) / 100))
+    hi = min(it["G_air"] + 5e-4, mp["G0_air"] * (1 + (it["dG_pct"] + 5e-3) / 100))
+    assert lo < x < hi                                                      # внутри interface и приростов
+    r["detail"]["flow_exact"]["G_air"] = x
+    bad = tmp_path / os.path.basename(f)
+    bad.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+    other = [os.path.join(HERE, "kv1_replay", n) for n in sorted(os.listdir(os.path.join(HERE, "kv1_replay"))) if uid.replace(":", "_") not in n]
+    with pytest.raises(SystemExit, match="вне интервала"):
+        K.build([str(bad)] + other)
 
 
 def test_replay_package_from_replay_detail(S, SEC):
@@ -312,6 +362,8 @@ def test_replay_package_from_replay_detail(S, SEC):
         dGa = 100 * (G / g_pub - 1)
         ok_a = [k for k in ("строгий", "базовый", "мягкий") if max(dGa, dW) <= 100 * sc[k]["alpha"] + 1e-9 and dT <= sc[k]["dT"] + 1e-9]
         assert pk["inlet_pub"]["tightest"] == (ok_a[0] if ok_a else "не проходит")
+        assert pk["inlet_pub"]["dG_pct"] == round(dGa, 2) and pk["inlet_pub"]["dp_inlet_x"] == round((G / g_pub) ** 2, 3)
+        assert c["detail"]["package"]["inlet_pub"]["dG_pct"] == round(dGa, 2)
         # текст README - одно округление середины (не округление округлённых до 0,01 чисел итога)
         para = SEC.split(f"Повтор острова `{c['uid']}`", 1)[1].split("\n")[0]
         assert (f"воздух {fmt(G, 3)} кг/с ({sg(dG, 1)} %), выхлоп {fmt(W, 3)} кг/с ({sg(dW, 1)} %) при "
@@ -328,6 +380,8 @@ def test_replay_package_from_replay_detail(S, SEC):
             f"({sg(Te - mp['EGT0'], 0)} °C), сценарий {ce['package']['tightest']}") in SEC
     assert (f"Повтор острова: воздух {sg(100 * (Gc / mp['G0_air'] - 1), 1)} % к G0 (к опубликованным 5,8 кг/с — "
             f"{sg(100 * (Gc / g_pub - 1), 1)} %)") in SEC
+    # консервативная точка к 5,8 кг/с: точное 14,885…% - 14,89 (середина интервала записи дала бы 14,88: интервал 14,8836…14,8853)
+    assert cc["package"]["inlet_pub"]["dG_pct"] == 14.89 and 14.885 < 100 * (Gc / g_pub - 1) < 14.8855
     assert "−20,5" not in SEC
 
 
@@ -441,11 +495,13 @@ def _l0_elapsed(rel):
     return sum(c["elapsed_s"] for c in _load(os.path.join(FUN, rel))["timing"]["calls"])
 
 
-def test_9da4_cost_from_ledger(S):
-    """стоимость прогона 9da4 - простым разбором журнала: по машинам (диск в цене машины - до 4-го знака) и в сумме"""
-    starts, ends = _ledger_run("-9da4")
-    assert len(starts) == 6
-    M = {m["job"]: m for m in S["funnel"]["cost_9da4"]["machines"]}
+@pytest.mark.parametrize("suffix,key,total", [("9da4", "cost_9da4", 1.09), ("c112", "cost_c112", 1.46)])
+def test_run_cost_from_ledger(S, suffix, key, total):
+    """стоимость прогонов 9da4 (L0 v3d KV-3) и c112 (L0 v3e KV-3) - простым разбором журнала: по машинам (диск в цене машины - до
+    4-го знака) и в сумме"""
+    starts, ends = _ledger_run("-" + suffix)
+    assert len(starts) == 6 and set(ends) == set(starts)
+    M = {m["job"]: m for m in S["funnel"][key]["machines"]}
     comp = xfer = 0.0
     for iid, d in starts.items():
         h = (ends[iid] - d["t_launch"]) / 3600
@@ -453,13 +509,13 @@ def test_9da4_cost_from_ledger(S):
         assert M[d["job"]]["usd"] == round(c, 4) and round(h * (d["spot_usd_h"] + d["ip_usd_h"]), 4) != round(c, 4)
         comp += c
         xfer += d["xfer_usd"]
-    C = S["funnel"]["cost_9da4"]
+    C = S["funnel"][key]
     assert C["compute_disk_ip_usd"] == round(comp, 3) and C["transfer_usd"] == round(xfer, 3)
-    assert C["total_usd"] == pytest.approx(comp + xfer, abs=1e-3) and round(comp + xfer, 2) == 1.09
+    assert C["total_usd"] == pytest.approx(comp + xfer, abs=1e-3) and round(comp + xfer, 2) == total
 
 
 def test_kv1_l0_cost_estimates(S, SEC):
-    """три способа сметы L0 KV-1 N 200 000 - пересчёт по журналу и итогам L0, а не кодом скрипта"""
+    """четыре способа сметы L0 KV-1 N 200 000 - пересчёт по журналу и итогам L0, а не кодом скрипта"""
     def run(suffix):
         st, en = _ledger_run(suffix)
         mins = sum((en[i] - d["t_launch"]) / 60 for i, d in st.items())
@@ -475,7 +531,22 @@ def test_kv1_l0_cost_estimates(S, SEC):
     E = F["cost_kv1_l0_estimate"]
     assert ratio < 1 and E["ratio_kv1_kv3_v3c"] == pytest.approx(ratio, abs=1e-4)
     assert E["kv1_machine_min"] == pytest.approx(kv1_min, abs=0.02) and E["kv1_compute_disk_ip_usd"] == pytest.approx(kv1_usd, abs=6e-4)
-    assert f"машинное время KV-1 {fmt(kv1_min, 1)} мин" in SEC and f"{fmt(round(kv1_usd, 3), 3)} долл. (3) Оценщик" in SEC
+    assert f"машинное время KV-1 {fmt(kv1_min, 1)} мин" in SEC and f"{fmt(round(kv1_usd, 3), 3)} долл. (3) Аналог" in SEC
+    # (3) c112 в масштабе: прогон v3e KV-3 (код плана), счёт - настенное время частей его итога, то же отношение v3c
+    mE, uE, xE, stE = run("-c112")
+    assert len(stE) == 6 and all(d["job"].startswith("l0-v3e-m") for d in stE.values())
+    compE = _l0_elapsed("l0_aws_v3e/funnel_l0_results_KV-3_n200000.json") / 60
+    kE_min = (mE - compE) + compE * ratio
+    kE_usd = kE_min * uE / mE
+    EE = F["cost_kv1_l0_from_c112"]
+    assert EE["kv1_machine_min"] == pytest.approx(kE_min, abs=0.02) and EE["kv1_compute_disk_ip_usd"] == pytest.approx(kE_usd, abs=6e-4)
+    assert EE["kv1_transfer_usd"] == pytest.approx(xE, abs=1e-9) == 1.2
+    assert (f"с тем же отношением KV-1 / KV-3 — {fmt(kE_min, 1)} мин (подготовка {fmt(mE - compE, 1)} мин — как у c112), "
+            f"{fmt(round(kE_usd, 3), 3)} долл. (4) Оценщик") in SEC
+    # оценщик против факта того же файла задач (v3e KV-3): смета файла / машины + диск + IPv4 c112
+    f3 = _load(os.path.join(FUN, "jobs_l0_v3e_kv3.json"))["estimate"]["usd"]["total_expected"]
+    assert F["cost_kv1_l0_estimator"]["kv3_v3e_fact"]["compute_disk_ip_usd"] == round(uE, 3)
+    assert f"дал {fmt(f3, 3)} долл. против {fmt(round(uE, 3), 3)} фактических у c112 (тот же файл задач) — в {fmt(f3 / round(uE, 3), 1)} раза" in SEC
     # (1) прямой прогон KV-1 09d9 (N 400 000): счёт вдвое меньше при N 200 000
     m0, u0, x0, st0 = run("-09d9")
     assert len(st0) == 6 and all(d["job"].startswith("l0-v3-kv1-n400000") for d in st0.values())
@@ -490,11 +561,11 @@ def test_kv1_l0_cost_estimates(S, SEC):
     T = F["cost_transfer"]
     assert T["max_usd"] == pytest.approx(6 * 0.2) and x9 == pytest.approx(0.8)
     est = F["cost_kv1_l0_estimator"]["kv1_v3e_200000"]["total_expected_usd"]
-    lo, hi = min(kv1_usd, k0_usd, est), max(kv1_usd, k0_usd, est)
+    lo, hi = min(kv1_usd, k0_usd, kE_usd, est), max(kv1_usd, k0_usd, kE_usd, est)
     R = F["cost_kv1_l0_range"]
     assert R["no_transfer_usd"] == [pytest.approx(lo, abs=6e-4), pytest.approx(hi, abs=6e-4)]
     assert R["with_transfer_usd"][1] == pytest.approx(hi + 1.2, abs=1e-3)
-    assert f"с передачей — до {fmt(hi + 1.2, 2)} долл." in SEC
+    assert f"с передачей — до {fmt(hi + 1.2, 2)} долл." in SEC and f"без передачи {fmt(round(lo, 3), 3)}–" in SEC
 
 
 def test_l0_convergence_numbers(S):
@@ -538,21 +609,67 @@ def test_l0_code_sha_current(S):
 
 
 def test_funnel_plan_guards(tmp_path, monkeypatch):
-    """план воронки не переживает смену состояния: другой код L0, итоги v3e KV-3 в ветке или конец прогона в журнале, нет статуса
-    «применено» отложенных патчей - summary отказывает (обновить план), а не пишет устаревший текст"""
+    """план воронки не переживает смену состояния: другой код L0; v3e KV-3 не посчитан (нет итогов или отбора, нет конца машины или
+    прогона в журнале, исход машины не done, итоги не на коде плана); файл задач L1 v3.6 уже собран или вход L1 v3.6 отклонён; нет
+    статуса «применено» отложенных патчей - summary отказывает (обновить план), а не пишет устаревший текст"""
     sys.path.insert(0, HERE)
     import kv1_v23_summary as K
     monkeypatch.setattr(K, "PLAN_CODE_SHA", "0" * 16)
     with pytest.raises(SystemExit, match="код L0 изменился"):
         K.funnel_plan({})
     monkeypatch.undo()
-    assert K.v3e_run_status()["status"] == "запущен"
-    monkeypatch.setattr(K, "V3E_KV3_RESULTS", "l0_aws_v3d/funnel_l0_results_KV-3_n200000.json")     # итог есть - как у v3e после слияния
-    with pytest.raises(SystemExit, match="итоги"):
+    st = K.v3e_run_status()
+    assert st["status"] == "посчитан" and st["machines"] == 6 and st["select"]["n"] == st["results"]["selected"] == 3841
+    for attr in ("V3E_KV3_RESULTS", "V3E_KV3_SELECT"):                                   # итогов или отбора нет - как до слияния
+        monkeypatch.setattr(K, attr, "l0_aws_v3e/нет_файла.json")
+        with pytest.raises(SystemExit, match="не посчитан"):
+            K.v3e_run_status()
+        monkeypatch.undo()
+    monkeypatch.setattr(K, "V3E_KV3_RESULTS", "l0_aws_v3d/funnel_l0_results_KV-3_n200000.json")     # итог другого кода (v3d)
+    with pytest.raises(SystemExit, match="не на коде плана"):
         K.v3e_run_status()
     monkeypatch.undo()
-    with pytest.raises(SystemExit, match="конец прогона"):
-        K.v3e_run_status("20261210T013311Z-9da4")                                                    # в журнале есть «end»
+    # по одному признаку на копиях файлов v3e: код итога, код отбора, число отбора итога - каждый отдельно
+    res0, sel0 = (_load(os.path.join(FUN, f)) for f in (K.V3E_KV3_RESULTS, K.V3E_KV3_SELECT))
+    for attr, doc, edit in (("V3E_KV3_RESULTS", res0, lambda d: d["merge_checks"].update(code_sha="0" * 16)),
+                            ("V3E_KV3_SELECT", sel0, lambda d: d.update(code_sha="0" * 16)),
+                            ("V3E_KV3_RESULTS", res0, lambda d: d["selection"].update(n_selected=d["selection"]["n_selected"] - 1))):
+        d = json.loads(json.dumps(doc))
+        edit(d)
+        f = tmp_path / f"v3e_{attr}.json"
+        f.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        monkeypatch.setattr(K, attr, str(f))                       # абсолютный путь: os.path.join(FUN, путь) берёт его
+        with pytest.raises(SystemExit, match="не на коде плана .* или не согласованы"):
+            K.v3e_run_status()
+        monkeypatch.undo()
+    with pytest.raises(SystemExit, match="не посчитан"):
+        K.v3e_run_status("20991231T000000Z-none")                                            # прогона нет в журнале
+    lines = [ln for ln in open(K.LEDGER, encoding="utf-8") if K.V3E_KV3_RUN in ln]
+    one_end = next(ln for ln in lines if '"ev": "end"' in ln)
+    for drop, why in ((one_end, "не посчитан"), ('"ev": "run_end"', "не посчитан")):    # одна машина или прогон без конца
+        led = tmp_path / f"ledger_{len(drop)}.jsonl"
+        led.write_text("".join(ln for ln in lines if drop not in ln), encoding="utf-8")
+        monkeypatch.setattr(K, "LEDGER", str(led))
+        with pytest.raises(SystemExit, match=why):
+            K.v3e_run_status()
+        monkeypatch.undo()
+    led = tmp_path / "ledger_fail.jsonl"                                                      # исход одной машины - не done
+    led.write_text("".join(ln.replace('"outcome": "done"', '"outcome": "failed"', 1) if '"ev": "end"' in ln else ln for ln in lines),
+                   encoding="utf-8")
+    monkeypatch.setattr(K, "LEDGER", str(led))
+    with pytest.raises(SystemExit, match="исходы машин"):
+        K.v3e_run_status()
+    monkeypatch.undo()
+    assert K.l1_v36_status()["built"] is False and K.l1_v36_status()["load_select_problems"] == []
+    monkeypatch.setattr(K, "L1_V36_JOBS", "jobs_l1_v35.json")                               # файл задач L1 уже собран
+    with pytest.raises(SystemExit, match="собран"):
+        K.l1_v36_status()
+    monkeypatch.undo()
+    M1 = sys.modules["make_jobs_l1"]
+    monkeypatch.setitem(M1.PROFILES["v36"], "input", "routes/gtu/funnel/l0_aws_v3d/funnel_l0_select_KV-3_n200000.json")
+    with pytest.raises(SystemExit, match="не готов"):                                        # вход на другом коде - load_select отклонит
+        K.l1_v36_status()
+    monkeypatch.undo()
     for f in K.HELD_PATCHES:
         (tmp_path / f).write_text("")
     (tmp_path / "README.md").write_text("**Статус (19.12.2026): не применено.**\n", encoding="utf-8")
@@ -654,7 +771,11 @@ def test_redetail_reproduces_replay_file(name, tmp_path):
     p = subprocess.run([sys.executable, os.path.join(HERE, "kv1_v23_summary.py"), "redetail", "--in", f, "--out", str(out)],
                        capture_output=True, text=True, timeout=600, env=env)
     assert p.returncode == 0, p.stderr[-2000:]
-    assert _load(str(out))["detail"] == r["detail"]
+    new, old = _load(str(out))["detail"], r["detail"]
+    fe_new, fe_old = new.pop("flow_exact"), old.pop("flow_exact")       # точные величины - до последнего бита платформы
+    assert new == old and fe_new.keys() == fe_old.keys()
+    assert all(fe_new[k] == pytest.approx(fe_old[k], rel=1e-12) for k in fe_old)
+    assert open(f, encoding="utf-8").read().endswith("}\n") and open(out, encoding="utf-8").read().endswith("}\n")
 
 
 def test_readme_labels_from_data(S, SEC):
