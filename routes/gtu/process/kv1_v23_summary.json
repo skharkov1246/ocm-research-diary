@@ -6298,7 +6298,9 @@
      "status": "собран, не запущен",
      "runs": [],
      "launched": null,
-     "results_dir": "routes/gtu/funnel/aws/l1_v36_fea",
+     "run_status": null,
+     "results": [],
+     "remerge": null,
      "ledger_events": 0
     }
    },

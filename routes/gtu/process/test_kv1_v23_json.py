@@ -551,9 +551,9 @@ def test_funnel_have():
     res = C.load(os.path.join(C.ROOT, L["res_rel"]))
     fc = C.load(os.path.join(C.ROOT, L["cases_rel"]))
     out36 = re.search(r"--out-dir (\S+)", j36["merge"]["command"]).group(1)
-    fres = re.search(r"--fea-results (\S+)", j36["merge"]["final"]).group(1)
     cost36 = ledger(L["run_id"].rsplit("-", 1)[1])[0]
-    fs = C.fea_state([j["name"] for j in C.load(os.path.join(FUN, fea36))["jobs"]], os.path.dirname(fres))
+    fs = C.fea_state([j["name"] for j in C.load(os.path.join(FUN, fea36))["jobs"]], L["cases_rel"], [c["key"] for c in fc["cases"]],
+                     dict(csv=os.path.join(C.ROOT, out36, res["files"]["csv"]), M=res["M"], feasible=res["summary"]["feasible"]))
     assert L["res_rel"] == f"{out36}/funnel_l1_results{re.search(r'--suffix (\S+)', j36['merge']['command']).group(1)}.json"
     exp["l1_v36_kv3"] = dict(jobs_file=v36_file, built=True, input=f"routes/gtu/funnel/{v36_in}", select_n=len(sel["selected"]),
                              entries=len(sel["selected"]) - hyb, skipped_single_hybrids=hyb, M=len(sel["selected"]) - hyb,

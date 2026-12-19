@@ -23,6 +23,8 @@
 """
 import argparse
 import ast
+import glob
+import hashlib
 import json
 import os
 import re
@@ -836,9 +838,11 @@ V3E_KV3_SELECT = "l0_aws_v3e/funnel_l0_select_KV-3_n200000.json"
 # уровень 1 v3.6 KV-3: файл задач L1_V36_JOBS (make_jobs_l1.py --v36) собран на отборе V3E_KV3_SELECT и посчитан. Прогон - в журнале
 # раннера: run_start, в списке jobs которого есть задачи файла с префиксом L1_V36_JOB, и все события этого прогона (общее имя l1-starts2x
 # шестой задачи считается только внутри него - прежние прогоны L1 тоже его запускали); дата и стоимость - из журнала, итоги слияния -
-# каталог --out-dir команды merge файла задач. Прочность CalculiX (fea_file профиля v36) - состояние из журнала и ветки: «собран, не
-# запущен» / «запущен <дата>» / «посчитан» меняется перегенерацией summary и readme, без правки кода. Файла задач нет, он не на этом
-# отборе, прогон не посчитан или не сходится с файлом задач - план (пункт 1) устарел: summary откажет - обновить план, затем summary и readme
+# каталог --out-dir команды merge файла задач. Прочность CalculiX (fea_file профиля v36) - состояние из журнала и ветки (fea_status:
+# последний run_start задачи, его run_end, итоги FEA_RESULTS под L1_V36_FEA_GLOB, повторное слияние): «собран, не запущен» / «запущен» /
+# «не удался» / «посчитан, итогов в ветке нет» / «посчитан» меняется перегенерацией summary и readme, без правки кода. Файла задач нет,
+# он не на этом отборе, прогон не посчитан или не сходится с файлом задач - план (пункт 1) устарел: summary откажет - обновить план, затем
+# summary и readme
 L1_V36_JOBS = "jobs_l1_v36.json"
 L1_V36_JOB = "l1-v36-"
 L1_MERGE_CHECKS = ("missing", "duplicate_same", "duplicate_conflict", "meta_mismatch", "index_errors", "unreadable")   # merge_checks итога L1: пусто
@@ -914,28 +918,117 @@ def ledger_runs(names):
     return runs
 
 
-def fea_status(names, res_dir):
-    """состояние прочности CalculiX уровня 1 v3.6 по журналу раннера и ветке: каталог итогов res_dir есть - «посчитан»; иначе run_start
-    задачи names в журнале - «запущен» (дата последнего run_start); событий задачи нет - «собран, не запущен». Итоги без run_start или
-    события задачи без run_start - SystemExit (журнал и ветка не сходятся)"""
+# итоги CalculiX уровня 1 v3.6 в ветке: FEA_RESULTS на любой глубине каталогов FUN/L1_V36_FEA_GLOB (раннер кладёт их в
+# <каталог>/fea_<run_id>/ с меткой FEA_DONE, merge.final файла задач ждёт aws/l1_v36_fea/); повторные слияния merge_l1 --remerge-csv -
+# FUN/L1_V36_REMERGE_GLOB, к итогу CalculiX - по inputs.fea_results
+L1_V36_FEA_GLOB = os.path.join("aws", "l1_v36*")
+L1_V36_REMERGE_GLOB = "*remerge*.json"
+FEA_RESULTS = "funnel_l1_fea_results.json"
+FEA_DONE = "_DONE.json"
+
+
+def _sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def fea_results_in_branch(cases_file, case_keys):
+    """итоги CalculiX уровня 1 v3.6 в ветке: FEA_RESULTS под FUN/L1_V36_FEA_GLOB (пустой каталог итогом не считается). У каждого - прогон
+    и задача из метки FEA_DONE рядом (метки нет - None). Итог не того входа (input - не файл случаев cases_file, n - не число итогов, ключи
+    итогов - не ключи случаев case_keys) - SystemExit"""
+    out = []
+    for p in sorted(glob.glob(os.path.join(FUN, L1_V36_FEA_GLOB, "**", FEA_RESULTS), recursive=True)):
+        d = json.load(open(p, encoding="utf-8"))
+        keys = [x.get("key") for x in d.get("results") or []]
+        if d.get("input") != os.path.basename(cases_file) or d.get("n") != len(keys) or sorted(keys) != sorted(case_keys):
+            raise SystemExit(f"итог CalculiX {rel(p)} - не случаев {cases_file} (вход {d.get('input')}, n {d.get('n')}, итогов {len(keys)}, "
+                             f"случаев {len(case_keys)}) - обновить план воронки (пункт 1)")
+        done = os.path.join(os.path.dirname(p), FEA_DONE)
+        tag = json.load(open(done, encoding="utf-8")) if os.path.exists(done) else {}
+        out.append(dict(file=rel(p), path=p, run_id=tag.get("run_id"), job=tag.get("job"), sha256=_sha(p)))
+    return out
+
+
+def remerge_of(found, l1):
+    """повторное слияние merge_l1 --remerge-csv (FUN/L1_V36_REMERGE_GLOB), сделанное из итога CalculiX found (inputs.fea_results), - не
+    больше одного; его CSV - CSV слияния уровня 1 v3.6 l1 (путь и sha256), итог CalculiX - тот же по sha256, записей - M, допустимых до
+    правила - прошедших правила v3.6. Иначе SystemExit. Нет такого файла - None"""
+    paths = {os.path.normpath(x["path"]): x["sha256"] for x in found}
+    out = []
+    for p in sorted(glob.glob(os.path.join(FUN, L1_V36_REMERGE_GLOB))):
+        d = json.load(open(p, encoding="utf-8"))
+        i, c = d.get("inputs") or {}, d.get("counts") or {}
+        src = os.path.normpath(os.path.join(FUN, i.get("fea_results") or ""))
+        if src not in paths:
+            continue
+        pairs = [("CSV", os.path.normpath(os.path.join(FUN, i.get("csv") or "")), os.path.normpath(l1["csv"])),
+                 ("sha256 CSV", i.get("csv_sha256"), _sha(l1["csv"])), ("sha256 итога CalculiX", i.get("fea_results_sha256"), paths[src]),
+                 ("записей", c.get("records"), l1["M"]), ("допустимых до правила", c.get("feasible_before"), l1["feasible"])]
+        diff = [f"{k}: {a!r} != {b!r}" for k, a, b in pairs if a != b]
+        if diff:
+            raise SystemExit(f"повторное слияние {rel(p)} не сходится с итогом уровня 1 v3.6: {'; '.join(diff)} - обновить план воронки (пункт 1)")
+        out.append(dict(file=rel(p), feasible_before=c["feasible_before"], feasible_after=c["feasible_after"], rejected_life=c["rejected_life"],
+                        rejected_burst=c["rejected_burst"], life_min_h=(d.get("rule") or {}).get("life_min_h")))
+    if len(out) > 1:
+        raise SystemExit(f"повторных слияний итога CalculiX уровня 1 v3.6 несколько ({', '.join(x['file'] for x in out)}) - обновить план воронки")
+    return out[0] if out else None
+
+
+FEA_STATES = ("собран, не запущен", "запущен", "не удался", "посчитан, итогов в ветке нет", "посчитан")
+
+
+def fea_status(names, cases_file, case_keys, l1):
+    """состояние прочности CalculiX уровня 1 v3.6 (задачи names) по журналу раннера и ветке. Решает последний по времени run_start задач:
+    событий нет - «собран, не запущен»; run_start без run_end - «запущен»; run_end со статусом ok у каждой задачи - «посчитан», если
+    итог в ветке (fea_results_in_branch: метка FEA_DONE с run_id этого прогона или итог без метки), иначе «посчитан, итогов в ветке нет»;
+    run_end с другим статусом задачи - «не удался». Посчитан и есть повторное слияние с этим итогом (remerge_of) - его счёт допустимых.
+    Журнал и ветка не сходятся - события задачи без run_start, итог с меткой другого прогона или задачи, итог без запуска или при
+    прогоне не со статусом ok, разные итоги - SystemExit. l1 - CSV, M и прошедшие правила слияния уровня 1 v3.6 (для remerge_of)"""
     runs = ledger_runs(names)
     started = sorted((r["ts"], rid) for rid, r in runs.items() if r["ts"] is not None)
-    have = os.path.isdir(os.path.join(ROOT, res_dir))
-    if len(started) != len(runs) or (have and not started):
-        raise SystemExit(f"прочность CalculiX уровня 1 v3.6 ({', '.join(names)}): журнал и ветка не сходятся (прогонов с run_start "
-                         f"{len(started)} из {len(runs)}; итоги {res_dir}: {'есть' if have else 'нет'}) - обновить план воронки (пункт 1)")
-    return dict(status="посчитан" if have else ("запущен" if started else "собран, не запущен"), runs=[rid for _, rid in started],
-                launched=_day(started[-1][0]) if started else None, results_dir=res_dir,
-                ledger_events=sum(sum(r["ev"].values()) for r in runs.values()))
+    last = started[-1][1] if started else None
+    r = runs.get(last)
+    run_status = None if r is None or r["results"] is None else {n: (r["results"].get(n) or {}).get("status") for n in names}
+    ok = run_status is not None and all(v == "ok" for v in run_status.values())
+    found = fea_results_in_branch(cases_file, case_keys)
+    why = []
+    if len(started) != len(runs):
+        why.append(f"прогонов с событиями задачи без run_start {len(runs) - len(started)}")
+    why += [f"итог {x['file']} - прогона {x['run_id']} (задача {x['job']}), последний запуск в журнале - {last}" for x in found
+            if x["run_id"] is not None and (x["run_id"] != last or x["job"] not in names)]
+    if found and not ok:
+        why.append(f"итоги {', '.join(x['file'] for x in found)} в ветке, а " + (f"прогон {last} не закончен со статусом ok ({run_status})" if last
+                                                                                    else "запуска задачи в журнале нет"))
+    if len({x["sha256"] for x in found}) > 1:
+        why.append(f"итоги {', '.join(x['file'] for x in found)} различаются")
+    if why:
+        raise SystemExit(f"прочность CalculiX уровня 1 v3.6 ({', '.join(names)}): журнал и ветка не сходятся ({'; '.join(why)}) - обновить план "
+                         "воронки (пункт 1)")
+    status = (FEA_STATES[0] if last is None else FEA_STATES[1] if run_status is None else FEA_STATES[2] if not ok
+              else FEA_STATES[4] if found else FEA_STATES[3])
+    return dict(status=status, runs=[rid for _, rid in started], launched=_day(started[-1][0]) if started else None, run_status=run_status,
+                results=[x["file"] for x in found], remerge=remerge_of(found, l1) if found else None,
+                ledger_events=sum(sum(x["ev"].values()) for x in runs.values()))
 
 
 def fea_clause(fea):
     """состояние прочности CalculiX словами плана (пункт 1)"""
-    d = fea["results_dir"].replace("routes/gtu/funnel/", "")
-    if fea["status"] == "посчитан":
-        return f"посчитан (прогон {fea['runs'][-1]}, {fea['launched']}), итоги - {d}/"
-    if fea["status"] == "запущен":
-        return f"запущен {fea['launched']} (прогон {fea['runs'][-1]}), итогов {d}/ в ветке ещё нет"
+    st, run = fea["status"], (fea["runs"] or [None])[-1]
+    if st == "посчитан":
+        dirs = sorted({os.path.dirname(f).replace("routes/gtu/funnel/", "") + "/" for f in fea["results"]})
+        out = f"посчитан (прогон {run}, {fea['launched']}), итоги - {', '.join(dirs)}"
+        rm = fea["remerge"]
+        if rm:
+            out += (f"; повторное слияние {rm['file'].replace('routes/gtu/funnel/', '')} (ресурс диска не меньше {_fmt(round(rm['life_min_h']))} ч): "
+                    f"прошли {_fmt(rm['feasible_after'])} из {_fmt(rm['feasible_before'])}, отсеяно по ресурсу {_fmt(rm['rejected_life'])}, "
+                    f"по запасу при 120 % - {_fmt(rm['rejected_burst'])}")
+        return out
+    if st == "посчитан, итогов в ветке нет":
+        return f"посчитан (прогон {run}, {fea['launched']}; run_end со статусом ok), итогов в ветке ещё нет"
+    if st == "не удался":
+        bad = ", ".join(f"{k} - {v}" for k, v in fea["run_status"].items() if v != "ok")
+        return f"запуск {fea['launched']} не удался (прогон {run}: {bad}), итогов нет"
+    if st == "запущен":
+        return f"запущен {fea['launched']} (прогон {run}), конца прогона в журнале ещё нет"
     return "собран, не запущен"
 
 
@@ -948,7 +1041,7 @@ def l1_v36_status():
     (--shards) без пропусков и повторов, отбор входа (sha256 = пину файла задач и файлу ветки, отпечаток и код уровня 0 - как у отбора),
     код уровня 1, sha256 общих с пином файлов; случаи CalculiX (--fea-cases-out) - того же итога. Иначе план (пункт 1) устарел: SystemExit.
     Числа - из итога слияния и журнала (оценка: модели уровня 1)"""
-    import hashlib
+    import csv
     import importlib
     path = os.path.join(FUN, L1_V36_JOBS)
     if not os.path.exists(path):
@@ -975,7 +1068,6 @@ def l1_v36_status():
                          f"{est.get('machines')} на {len(jobs)} задач) - обновить план воронки (пункт 1), затем summary и readme")
     mc = j["merge"]["command"]
     arg = {k: re.search(rf"--{k} (\S+)", mc).group(1) for k in ("kv", "m", "shards", "out-dir", "suffix", "fea-cases-out")}
-    fea_res = re.search(r"--fea-results (\S+)", j["merge"]["final"]).group(1)
     fj = json.load(open(os.path.join(FUN, P["fea_file"]), encoding="utf-8"))
     fea_names = [x["name"] for x in fj["jobs"]]
     own = [n for n in jobs if n.startswith(L1_V36_JOB)]
@@ -1019,6 +1111,20 @@ def l1_v36_status():
              ("код уровня 1", res["code_sha"], inp.get("l1_code_sha"))]
     pairs += [(k, mk[k], []) for k in L1_MERGE_CHECKS]
     pairs += [(f"sha256 {x['file']}", x.get("sha256"), pin[x["file"]]) for x in res.get("inputs") or [] if x["file"] in pin]
+    # CSV слияния (те же записи построчно): строк = решено, допустимых и прошедших = summary; части и варианты вызовов timing - все части и M
+    csv_name = (res.get("files") or {}).get("csv")
+    csv_path = os.path.join(ROOT, arg["out-dir"], csv_name or "")
+    rows = None
+    if csv_name and os.path.isfile(csv_path):
+        with open(csv_path, encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+    calls = (res.get("timing") or {}).get("calls") or []
+    pairs += [("CSV слияния", csv_name, f"funnel_l1{arg['suffix']}.csv"), ("CSV в ветке", rows is not None, True)]
+    if rows is not None:
+        pairs += [("строк CSV", len(rows), sm["n"]), ("допустимых в CSV", sum(x["feasible"] == "1" for x in rows), sm["feasible"]),
+                  ("прошедших в CSV", sum(x["eligible"] == "1" for x in rows), sm["eligible"])]
+    pairs += [("части вызовов timing", sorted(k for c in calls for k in c["shards"]), list(range(int(arg["shards"])))),
+              ("вариантов вызовов timing", sum(c["variants"] for c in calls), res["M"])]
     diff = [f"{k}: {a!r} != {b!r}" for k, a, b in pairs if a != b]
     fc = json.load(open(os.path.join(ROOT, arg["fea-cases-out"]), encoding="utf-8"))
     diff += [f"случаи CalculiX {k}: {fc.get(k)!r} != {res.get(k)!r}" for k in ("kv", "M", "code_sha") if fc.get(k) != res.get(k)]
@@ -1027,6 +1133,11 @@ def l1_v36_status():
     if diff:
         raise SystemExit(f"итоги уровня 1 v3.6 KV-3 ({res_file}) не сходятся с {L1_V36_JOBS}: {'; '.join(diff)} - обновить план воронки "
                          "(пункт 1), затем summary и readme")
+    case_keys = [c["key"] for c in fc["cases"]]
+    fea = fea_status(fea_names, arg["fea-cases-out"], case_keys, dict(csv=csv_path, M=res["M"], feasible=sm["feasible"]))
+    if (res.get("calculix") or {}).get("results") is not None and fea["status"] != "посчитан":
+        raise SystemExit(f"в итоге {res_file} заполнен calculix.results, а прочность CalculiX ({P['fea_file']}) - «{fea['status']}» по журналу и "
+                         "ветке - обновить план воронки (пункт 1)")
     return dict(jobs_file=L1_V36_JOBS, built=True, input=P["input"], select_n=sel_n, entries=inp["entries"],
                 skipped_single_hybrids=inp["n_skipped_single_hybrids"], M=inp["M"], M_requested=inp["M_requested"], variants=est["variants"],
                 machines=est["machines"], jobs=jobs, estimate_usd=est["usd"]["total_expected"], upper_usd=est["upper_bound_usd"],
@@ -1036,8 +1147,7 @@ def l1_v36_status():
                              shards=mk["files"], shards_expected=mk["shards_expected"], missing=len(mk["missing"]), duplicates=mk["duplicates"],
                              code_sha=res["code_sha"], input_sha256=ri["sha256"], input_fingerprint=ri["fingerprint"]),
                 fea=dict(jobs_file=P["fea_file"], jobs=fea_names, cases_file=arg["fea-cases-out"], cases=len(fc["cases"]),
-                         variants=len({c["key"].split(":")[0] for c in fc["cases"]}), top=fc["top"],
-                         **fea_status(fea_names, os.path.dirname(fea_res))))
+                         variants=len({k.split(":")[0] for k in case_keys}), top=fc["top"], **fea))
 
 
 def funnel_point(FS):
@@ -1797,8 +1907,9 @@ def readme_section(d):
       f"{_fmt(rg['no_transfer_usd'][0])}–{_fmt(rg['no_transfer_usd'][1], 2)} долл., с передачей — до {_fmt(rg['with_transfer_usd'][1], 2)} долл. (верх оценщика "
       f"с передачей — {_fmt(rg['estimator_upper_with_transfer_usd'], 2)}). Уровень 1 KV-3 v3.6 для сравнения — прогон `{l36['run']['run_id']}` "
       f"(`{l36['jobs_file']}`, {_fmt(l36['variants'])} {_pl(l36['variants'], 'вариант', 'варианта', 'вариантов')} расчёта): по журналу "
-      f"{_fmt(l36['run']['cost']['total_usd'])} долл. с передачей при смете {_fmt(l36['estimate_usd'], 2)} долл. ожидаемо, верх "
-      f"{_fmt(l36['upper_usd'], 2)}; времени L1 для KV-1 нет — смета по `runner.py plan` после сборки.")
+      f"{_fmt(l36['run']['cost']['compute_disk_ip_usd'])} долл. без передачи раннера (с ней {_fmt(l36['run']['cost']['total_usd'])}) при смете "
+      f"{_fmt(l36['estimate_usd'], 2)} долл. ожидаемо, верх {_fmt(l36['upper_usd'], 2)} — смета и верх передачу раннера не включают; времени L1 "
+      "для KV-1 нет — смета по `runner.py plan` после сборки.")
     A("")
     A("```bash")
     A("python3 kv1_v23_summary.py summary                    # -> kv1_v23_summary.json (секунды); повторы — kv1_replay/, --replay <файл> заменяет их")
@@ -1809,7 +1920,8 @@ def readme_section(d):
     A("python3 -m pytest -q test_kv1_v23_summary.py test_kv1_v23_check.py test_kv1_v23_json.py")
     A("# код L0 изменился (funnel_l0.code_sha != PLAN_CODE_SHA), итогов v3e KV-3 нет, файла jobs_l1_v36.json нет, прогон L1 v3.6 KV-3 не посчитан "
       "или не сходится с файлом задач (ledger.jsonl, aws/l1_v36/): summary откажет - обновить план воронки, затем summary и readme")
-    A(f"# запуск и итоги CalculiX уровня 1 v3.6 ({l36['fea']['jobs_file']}): только summary и readme - состояние берётся из ledger.jsonl и ветки")
+    A(f"# запуск и итоги CalculiX уровня 1 v3.6 ({l36['fea']['jobs_file']}): только summary и readme - состояние из ledger.jsonl (последний "
+      f"run_start задачи и его run_end) и ветки ({L1_V36_FEA_GLOB}/**/{FEA_RESULTS}, метка {FEA_DONE}, {L1_V36_REMERGE_GLOB})")
     A("```")
     return "\n".join(out) + "\n"
 

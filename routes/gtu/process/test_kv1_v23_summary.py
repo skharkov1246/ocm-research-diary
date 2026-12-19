@@ -6,6 +6,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -667,7 +668,8 @@ def test_funnel_plan_guards(tmp_path, monkeypatch):
         K.v3e_run_status()
     monkeypatch.undo()
     s36 = K.l1_v36_status()
-    assert (s36["built"], s36["status"], s36["load_select_problems"], s36["fea"]["status"]) == (True, "посчитан", [], "собран, не запущен")
+    fea_now = _l1()[1].l1_v36()["fea"]["status"]                  # состояние CalculiX - своим разбором журнала и ветки (test_fea_states)
+    assert (s36["built"], s36["status"], s36["load_select_problems"], s36["fea"]["status"]) == (True, "посчитан", [], fea_now)
     assert (s36["select_n"], s36["skipped_single_hybrids"], s36["entries"], s36["machines"]) == (3841, 36, 3805, 6)
     assert (s36["results"]["solved"], s36["results"]["feasible"], s36["fea"]["cases"], s36["run"]["machines"]) == (3805, 205, 376, 6)
     assert not hasattr(K, "L1_V36_LAUNCH")                                                    # дата запуска - из журнала, не константа
@@ -814,12 +816,18 @@ def test_l1_v36_results_guards(tmp_path, monkeypatch):
         f.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
         return str(f)
 
-    def put(dname, doc):
+    csv_src = os.path.join(GTU, "..", "..", out, res0["files"]["csv"])
+
+    def put(dname, doc, csv_rows=True):
+        """копия итога (и CSV слияния - построчно тот же; csv_rows=False - без CSV) в каталоге tmp"""
         dd = tmp_path / dname
         dd.mkdir()
         (dd / os.path.basename(res_rel)).write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        if csv_rows:
+            (dd / res0["files"]["csv"]).write_bytes(open(csv_src, "rb").read())
         return str(dd)
 
+    _fea_isolate(tmp_path, monkeypatch, K)               # повторное слияние ветки - CSV каталога ветки, не копии: без следов CalculiX
     monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(put("same", res0)))                       # копия без правки - проходит
     assert K.l1_v36_status()["results"] == dict(s36["results"], dir=str(tmp_path / "same"), file=str(tmp_path / "same" / os.path.basename(res_rel)))
     monkeypatch.undo()
@@ -834,11 +842,17 @@ def test_l1_v36_results_guards(tmp_path, monkeypatch):
              ("fp", lambda d: d["input"].update(fingerprint="0" * 16)), ("l0", lambda d: d["input"].update(l0_code_sha="0" * 16)),
              ("probl", lambda d: d["input"].update(problems=["SYNTHETIC"])), ("selfile", lambda d: d["input"].update(file="SYNTHETIC.json")),
              ("l1code", lambda d: d.update(code_sha="0" * 16)),
-             ("pin", lambda d: [x.update(sha256="0" * 64) for x in d["inputs"] if x["file"] == pin])]
+             ("pin", lambda d: [x.update(sha256="0" * 64) for x in d["inputs"] if x["file"] == pin]),
+             ("feasible", lambda d: d["summary"].update(feasible=d["summary"]["feasible"] - 6)),
+             ("eligible", lambda d: d["summary"].update(eligible=d["summary"]["eligible"] + 1)),
+             ("csvname", lambda d: d["files"].update(csv="SYNTHETIC.csv")),
+             ("calls", lambda d: d["timing"].update(calls=d["timing"]["calls"][1:])),
+             ("callvar", lambda d: d["timing"]["calls"][0].update(variants=d["timing"]["calls"][0]["variants"] + 1))]
     why = dict(kv="kv: ", M="M: ", n="решено: ", rows="строк слияния: ", files="частей: ", expected="частей ожидалось: ", missing="missing: ",
                dup="повторов: ", conflict="duplicate_conflict: ", unread="unreadable: ", idx="индексы: ", sha="sha256 отбора: ",
                fp="отпечаток выборки: ", l0="код уровня 0: ", probl="замечания входа: ", selfile="файл отбора: ", l1code="код уровня 1: ",
-               pin=f"sha256 {pin}: ")
+               pin=f"sha256 {pin}: ", feasible="допустимых в CSV: ", eligible="прошедших в CSV: ", csvname="CSV слияния: ",
+               calls="части вызовов timing: ", callvar="вариантов вызовов timing: ")
     assert set(why) == {n for n, _ in edits}
     for name, edit in edits:
         d = json.loads(json.dumps(res0))
@@ -847,6 +861,24 @@ def test_l1_v36_results_guards(tmp_path, monkeypatch):
         monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(put(name, d)))
         with pytest.raises(SystemExit, match="не сходятся с .*" + re.escape(why[name])):
             K.l1_v36_status()
+        monkeypatch.undo()
+    monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(put("nocsv", res0, csv_rows=False)))      # CSV слияния нет в каталоге итога
+    with pytest.raises(SystemExit, match="не сходятся с .*CSV в ветке: False != True"):
+        K.l1_v36_status()
+    monkeypatch.undo()
+    # итог слияния с заполненным calculix.results (FIXTURE), а прогона CalculiX в журнале нет (журнал без прогонов CalculiX) - отказ; тот
+    # же журнал и итог без правки - проходит
+    _, C = _l1()
+    for name, filled in (("cx_none", None), ("cx_FIXTURE", dict(file="SYNTHETIC.json", n=1))):
+        d = json.loads(json.dumps(res0))
+        d["calculix"]["results"] = filled
+        _fea_isolate(tmp_path, monkeypatch, K)
+        monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(put(name, d)))
+        if filled is None:
+            assert K.l1_v36_status()["fea"]["status"] == "собран, не запущен"
+        else:
+            with pytest.raises(SystemExit, match="заполнен calculix.results, а прочность CalculiX .* «собран, не запущен»"):
+                K.l1_v36_status()
         monkeypatch.undo()
     (tmp_path / "empty").mkdir()
     monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(str(tmp_path / "empty")))                 # итога слияния нет
@@ -866,6 +898,7 @@ def test_l1_v36_results_guards(tmp_path, monkeypatch):
         fc.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
         fj = tmp_path / f"fea_jobs_{name}.json"
         fj.write_text(json.dumps(dict(fj0, input=dict(fj0["input"], file=str(fc))), ensure_ascii=False), encoding="utf-8")
+        _fea_isolate(tmp_path, monkeypatch, K)                          # итоги CalculiX ветки - другого файла случаев: без них
         monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(out, cases=str(fc)))
         monkeypatch.setitem(M1.PROFILES["v36"], "fea_file", str(fj))
         if edit is None:
@@ -874,6 +907,21 @@ def test_l1_v36_results_guards(tmp_path, monkeypatch):
             with pytest.raises(SystemExit, match="не сходятся с .*случа"):
                 K.l1_v36_status()
         monkeypatch.undo()
+    # варианты CalculiX - по ключам случаев, а не по прошедшим правила: копия случаев без случаев одного варианта (FIXTURE) - вариантов
+    # на один меньше, чем прошли правила v3.6; итогов CalculiX и прогона нет (изоляция) - состояние «собран, не запущен»
+    v0 = fc0["cases"][0]["key"].split(":")[0]
+    d = dict(fc0, cases=[c for c in fc0["cases"] if c["key"].split(":")[0] != v0])
+    fc = tmp_path / "cases_dropvar.json"
+    fc.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    fj = tmp_path / "fea_jobs_dropvar.json"
+    fj.write_text(json.dumps(dict(fj0, input=dict(fj0["input"], file=str(fc))), ensure_ascii=False), encoding="utf-8")
+    _fea_isolate(tmp_path, monkeypatch, K)
+    monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(out, cases=str(fc)))
+    monkeypatch.setitem(M1.PROFILES["v36"], "fea_file", str(fj))
+    f = K.l1_v36_status()["fea"]
+    want = len({c["key"].split(":")[0] for c in d["cases"]})
+    assert (f["variants"], f["cases"]) == (want, len(d["cases"])) and want == s36["results"]["feasible"] - 1 < len(d["cases"])
+    monkeypatch.undo()
     # вход файла задач CalculiX - не файл случаев слияния (--fea-cases-out копии) - отказ
     fc = tmp_path / "cases_same.json"
     monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(out, cases=str(fc)))
@@ -898,73 +946,181 @@ def test_l1_v36_results_guards(tmp_path, monkeypatch):
     monkeypatch.undo()
 
 
+def _fea_isolate(tmp_path, monkeypatch, K, extra=()):
+    """прочность CalculiX уровня 1 v3.6 без следов настоящего запуска (на любом дереве - до и после прогона CalculiX): журнал - копия без
+    прогонов задач CalculiX и с событиями extra (SYNTHETIC), каталоги итогов и повторных слияний - пустые каталоги tmp (FIXTURE), в aws -
+    пустой l1_v36_fea/. Возврат - путь журнала и каталоги (для C.fea_state)"""
+    names = [x["name"] for x in _load(os.path.join(FUN, sys.modules["make_jobs_l1"].PROFILES["v36"]["fea_file"]))["jobs"]]
+    rids = {d.get("run_id") for d in map(json.loads, open(LEDGER, encoding="utf-8"))
+            if d.get("job") in names or set(d.get("jobs") or []) & set(names)}
+    led = _ledger_with(tmp_path, f"led_fea_{len(list(tmp_path.iterdir()))}.jsonl", keep=lambda d: d.get("run_id") not in rids, extra=extra)
+    aws, rm = tmp_path / "aws_FIXTURE", tmp_path / "remerge_FIXTURE"
+    (aws / "l1_v36_fea").mkdir(parents=True, exist_ok=True)
+    rm.mkdir(exist_ok=True)
+    monkeypatch.setattr(K, "LEDGER", led)
+    monkeypatch.setattr(K, "L1_V36_FEA_GLOB", str(aws / "l1_v36*"))
+    monkeypatch.setattr(K, "L1_V36_REMERGE_GLOB", str(rm / "*remerge*.json"))
+    return dict(path=led, aws=str(aws), remerge_dir=str(rm), names=names)
+
+
+def _fea_run(rid, ts, names, status="ok", outcome="done"):
+    """события прогона CalculiX (SYNTHETIC): run_start, launch и end машины, run_end со статусом status; status=None - без конца"""
+    ev = [dict(ev="run_start", run_id=rid, jobs=list(names), ts=ts)]
+    if status is None:
+        return ev
+    for i, n in enumerate(names):
+        iid = f"i-SYNTHETIC{rid[-4:]}{i}"
+        ev += [dict(ev="launch", run_id=rid, job=n, iid=iid, t_launch=ts + 5, spot_usd_h=0.7, ebs_usd_h=0.003, ip_usd_h=0.005, region="SYNTHETIC",
+                    itype="SYNTHETIC", xfer_usd=0.0),
+               dict(ev="end", run_id=rid, job=n, iid=iid, outcome=outcome, t_end=ts + 300, ts=ts + 300)]
+    return ev + [dict(ev="run_end", run_id=rid, ts=ts + 310, results={n: dict(status=status) for n in names})]
+
+
+def _fea_results(where, keys, run_id=None, job=None, inp="funnel_l1_fea_cases.json"):
+    """итог CalculiX (FIXTURE) в каталоге where: funnel_l1_fea_results.json с ключами keys и метка _DONE.json прогона run_id (None - без
+    метки)"""
+    os.makedirs(where, exist_ok=True)
+    f = os.path.join(where, "funnel_l1_fea_results.json")
+    with open(f, "w", encoding="utf-8") as fh:
+        json.dump(dict(method="FIXTURE", input=inp, n=len(keys), results=[dict(key=k, result={}) for k in keys]), fh)
+    if run_id:
+        with open(os.path.join(where, "_DONE.json"), "w", encoding="utf-8") as fh:
+            json.dump(dict(run_id=run_id, job=job, phase="done", exit_code=0), fh)
+    return f
+
+
 def test_fea_states(tmp_path, monkeypatch, S):
-    """прочность CalculiX уровня 1 v3.6 - три состояния без правки кода, двумя способами (kv1_v23_summary и свой разбор test_kv1_v23_check):
-    событий задачи в журнале нет - «собран, не запущен»; run_start задачи (SYNTHETIC) - «запущен <дата>»; ещё и каталог итогов (FIXTURE) -
-    «посчитан»; перезапуск (два run_start) - дата и прогон последнего по времени; итоги без run_start или события без run_start - отказ.
-    Дата итога (summary_date) - самая поздняя дата источников, запуск CalculiX позже прогона L1 - дата итога - его дата. План (пункт 1)
-    печатает состояние словами"""
+    """прочность CalculiX уровня 1 v3.6 - состояние из журнала (последний run_start задачи и его run_end) и ветки (итоги под aws/l1_v36*,
+    метка _DONE.json, повторное слияние), без правки кода, двумя способами (kv1_v23_summary и свой разбор test_kv1_v23_check).
+    Текущее состояние - не литерал: сверка двух способов на дереве как есть (до и после настоящего прогона). Затем на изолированном
+    журнале и пустых каталогах (FIXTURE; событий задачи нет, пустой l1_v36_fea/ - не итог): «собран, не запущен»; run_start - «запущен»;
+    run_end failed - «не удался»; run_end ok - «посчитан, итогов в ветке нет»; итог с меткой прогона - «посчитан», с повторным слиянием -
+    его счёт; итог без метки - «посчитан»; перезапуск - решает последний. Итог другого прогона, итог без запуска или при неудаче, итог
+    других случаев, повторное слияние другого итога слияния, событие без run_start - отказ. Дата итога - самая поздняя дата источников.
+    План (пункт 1) печатает состояние словами"""
     K, C = _l1()
     tx = lambda t: t.replace(" - ", " — ")                                                     # noqa: E731 - README: тире
     s36 = K.l1_v36_status()
-    fea = s36["fea"]
-    j36 = _load(os.path.join(FUN, K.L1_V36_JOBS))
-    res_dir = os.path.dirname(re.search(r"--fea-results (\S+)", j36["merge"]["final"]).group(1))
-    assert fea["results_dir"] == res_dir and not os.path.exists(os.path.join(GTU, "..", "..", res_dir))
-    own = C.fea_state(fea["jobs"], res_dir)
-    assert (fea["status"], K.fea_clause(fea), own["status"], own["text"]) == ("собран, не запущен",) * 4
-    assert {k: fea[k] for k in ("runs", "launched", "ledger_events")} == dict(runs=[], launched=None, ledger_events=0)
+    fea, L = s36["fea"], C.l1_v36()
+    # дерево как есть: состояние и слова плана - те, что даёт свой разбор, какими бы они ни были
+    assert fea["status"] == L["fea"]["status"] in K.FEA_STATES and {k: fea[k] for k in L["fea"] if k != "text"} == {k: v for k, v in L["fea"].items() if k != "text"}
+    assert tx(K.fea_clause(fea)) == L["fea"]["text"] and S["funnel"]["have"]["l1_v36_kv3"]["fea"] == fea
+    keys = [c["key"] for c in _load(os.path.join(GTU, "..", "..", fea["cases_file"]))["cases"]]
+    l1 = dict(csv=L["csv"], M=s36["results"]["M"], feasible=s36["results"]["feasible"])
+
+    def both(iso, want=None):
+        """состояние двумя способами; want - ожидаемый статус"""
+        f = K.l1_v36_status()["fea"]
+        o = C.fea_state(fea["jobs"], fea["cases_file"], keys, l1, path=iso["path"], aws=iso["aws"], remerge_dir=iso["remerge_dir"])
+        assert {k: f[k] for k in o if k != "text"} == {k: v for k, v in o.items() if k != "text"} and tx(K.fea_clause(f)) == o["text"]
+        if want:
+            assert f["status"] == want, (f["status"], want)
+        return f, o
+
+    def refuse(iso, why):
+        with pytest.raises(SystemExit, match="журнал и ветка не сходятся|не случаев|повторное слияние .* не сходится"):
+            K.l1_v36_status()
+        with pytest.raises(AssertionError, match=why):
+            C.fea_state(fea["jobs"], fea["cases_file"], keys, l1, path=iso["path"], aws=iso["aws"], remerge_dir=iso["remerge_dir"])
+
+    # событий задачи нет, пустой aws/l1_v36_fea/ - «собран, не запущен» (пустой каталог - не итог)
+    iso = _fea_isolate(tmp_path, monkeypatch, K)
+    f0, o0 = both(iso, "собран, не запущен")
+    assert (o0["text"], f0["runs"], f0["launched"], f0["results"], f0["ledger_events"]) == ("собран, не запущен", [], None, [], 0)
+    monkeypatch.undo()
     ts = 1797762900.0                                                                          # 20.12.2026 10:35 UTC (SYNTHETIC)
-    start = dict(ev="run_start", run_id="20261220T103500Z-SYNTHETIC", jobs=list(fea["jobs"]), ts=ts)
-    led = _ledger_with(tmp_path, "led_fea.jsonl", extra=[start])
-    monkeypatch.setattr(K, "LEDGER", led)
-    f2 = K.l1_v36_status()["fea"]
-    o2 = C.fea_state(fea["jobs"], res_dir, path=led)
-    assert (f2["status"], f2["launched"], f2["runs"], o2["status"], o2["launched"]) == ("запущен", "20.12.2026", [start["run_id"]], "запущен", "20.12.2026")
-    assert f2["ledger_events"] == o2["ledger_events"] == 1                                    # событие run_start CalculiX
-    assert tx(K.fea_clause(f2)) == o2["text"] == f"запущен 20.12.2026 (прогон {start['run_id']}), итогов aws/l1_v36_fea/ в ветке ещё нет"
+    rid = "20261220T103500Z-SYNTHETIC"
+    # run_start без run_end (и пустой l1_v36_fea/) - «запущен»; план и дата итога - по нему
+    iso = _fea_isolate(tmp_path, monkeypatch, K, extra=_fea_run(rid, ts, fea["jobs"], status=None))
+    f1, o1 = both(iso, "запущен")
+    assert o1["text"] == f"запущен 20.12.2026 (прогон {rid}), конца прогона в журнале ещё нет" and f1["ledger_events"] == 1
     fu = K.funnel_plan(S["profiles"])
-    assert fu["have"]["l1_v36_kv3"]["fea"] == f2 and tx(fu["plan"][0]).endswith(f"): {o2['text']}. KV-1 этот прогон не считает.")
+    assert fu["have"]["l1_v36_kv3"]["fea"] == f1 and tx(fu["plan"][0]).endswith(f"): {o1['text']}. KV-1 этот прогон не считает.")
     assert K.summary_date(fu) == "2026-12-20"
     monkeypatch.undo()
-    # перезапуск CalculiX (SYNTHETIC): два run_start, поздний записан в журнал первым - дата и прогон плана - последнего по времени
-    late = dict(start, run_id="20261221T080000Z-SYNTHETIC", ts=ts + 86400 - 9300)                  # 21.12.2026 08:00 UTC
-    led_r = _ledger_with(tmp_path, "led_fea_relaunch.jsonl", extra=[late, start])
-    monkeypatch.setattr(K, "LEDGER", led_r)
-    fr = K.l1_v36_status()["fea"]
-    orr = C.fea_state(fea["jobs"], res_dir, path=led_r)
-    assert (fr["runs"], fr["launched"], orr["runs"], orr["launched"]) == ([start["run_id"], late["run_id"]], "21.12.2026") * 2
-    assert fr["ledger_events"] == orr["ledger_events"] == 2
-    assert tx(K.fea_clause(fr)) == orr["text"] == f"запущен 21.12.2026 (прогон {late['run_id']}), итогов aws/l1_v36_fea/ в ветке ещё нет"
+    # машина с исходом failed, run_end со статусом failed - «не удался»
+    iso = _fea_isolate(tmp_path, monkeypatch, K, extra=_fea_run(rid, ts, fea["jobs"], status="failed", outcome="failed"))
+    f2, o2 = both(iso, "не удался")
+    assert o2["text"] == f"запуск 20.12.2026 не удался (прогон {rid}: {fea['jobs'][0]} — failed), итогов нет"
+    monkeypatch.undo()
+    # run_end ok, итогов в ветке нет - «посчитан, итогов в ветке нет»
+    ok_run = _fea_run(rid, ts, fea["jobs"])
+    iso = _fea_isolate(tmp_path, monkeypatch, K, extra=ok_run)
+    f3, o3 = both(iso, "посчитан, итогов в ветке нет")
+    assert o3["text"] == f"посчитан (прогон {rid}, 20.12.2026; run_end со статусом ok), итогов в ветке ещё нет" and f3["run_status"] == {fea["jobs"][0]: "ok"}
+    # итог с меткой этого прогона (каталог раннера fea_<run_id>/) - «посчитан»
+    fdir = os.path.join(iso["aws"], "l1_v36", f"fea_{rid}")
+    fres = _fea_results(fdir, keys, rid, fea["jobs"][0])
+    f4, o4 = both(iso, "посчитан")
+    assert f4["results"] == [os.path.relpath(fres, os.path.join(GTU, "..", ".."))] and f4["remerge"] is None
+    assert o4["text"] == f"посчитан (прогон {rid}, 20.12.2026), итоги — {os.path.relpath(fdir, os.path.join(GTU, '..', '..'))}/"
+    # повторное слияние с этим итогом (FIXTURE, свои числа) - его счёт в плане
+    csv_sha = C._sha_file(L["csv"])
+    rmd = dict(inputs=dict(csv=L["csv"], csv_sha256=csv_sha, fea_results=fres, fea_results_sha256=C._sha_file(fres)),
+               rule=dict(life_min_h=25000.0), counts=dict(records=l1["M"], feasible_before=l1["feasible"], feasible_after=l1["feasible"] - 6,
+                                                          rejected_life=5, rejected_burst=1))
+    rmf = os.path.join(iso["remerge_dir"], "l1_v36_fea_life_remerge.json")
+    with open(rmf, "w", encoding="utf-8") as fh:
+        json.dump(rmd, fh)
+    f5, o5 = both(iso, "посчитан")
+    assert f5["remerge"] == dict(file=os.path.relpath(rmf, os.path.join(GTU, "..", "..")), feasible_before=l1["feasible"],
+                                 feasible_after=l1["feasible"] - 6, rejected_life=5, rejected_burst=1, life_min_h=25000.0)
+    assert o5["text"].endswith(f"; повторное слияние {os.path.relpath(rmf, os.path.join(GTU, '..', '..'))} (ресурс диска не меньше 25 000 ч): прошли "
+                               f"{l1['feasible'] - 6} из {l1['feasible']}, отсеяно по ресурсу 5, по запасу при 120 % — 1")
+    fu = K.funnel_plan(S["profiles"])
+    assert tx(fu["plan"][0]).endswith(f"): {o5['text']}. KV-1 этот прогон не считает.")
+    # повторное слияние не того итога слияния уровня 1 (допустимых до правила - другое число) - отказ
+    with open(rmf, "w", encoding="utf-8") as fh:
+        json.dump(dict(rmd, counts=dict(rmd["counts"], feasible_before=l1["feasible"] + 1)), fh)
+    refuse(iso, "повторное слияние .* не того итога слияния")
+    os.remove(rmf)
+    # итог не тех случаев (на один ключ меньше) - отказ
+    _fea_results(fdir, keys[1:], rid, fea["jobs"][0])
+    refuse(iso, "не тех случаев")
+    # итог с меткой другого прогона - отказ
+    _fea_results(fdir, keys, "20261219T000000Z-SYNTHETIC", fea["jobs"][0])
+    refuse(iso, "другого прогона")
+    monkeypatch.undo()
+    # итог без метки (как ждёт merge.final: aws/l1_v36_fea/) при прогоне ok - «посчитан»; тот же итог без запуска в журнале - отказ
+    iso = _fea_isolate(tmp_path, monkeypatch, K, extra=ok_run)
+    flat = os.path.join(iso["aws"], "l1_v36_fea")
+    for x in os.listdir(os.path.join(iso["aws"], "l1_v36", f"fea_{rid}")):
+        os.remove(os.path.join(iso["aws"], "l1_v36", f"fea_{rid}", x))
+    _fea_results(flat, keys)
+    f6, o6 = both(iso, "посчитан")
+    assert o6["text"] == f"посчитан (прогон {rid}, 20.12.2026), итоги — {os.path.relpath(flat, os.path.join(GTU, '..', '..'))}/"
+    # тот же итог ещё и в каталоге раннера с меткой - «посчитан», оба каталога; другой итог там же - отказ (итоги различаются)
+    tagged = os.path.join(iso["aws"], "l1_v36", f"fea_{rid}")
+    shutil.copy(os.path.join(flat, "funnel_l1_fea_results.json"), tagged)
+    with open(os.path.join(tagged, "_DONE.json"), "w", encoding="utf-8") as fh:
+        json.dump(dict(run_id=rid, job=fea["jobs"][0]), fh)
+    f8, o8 = both(iso, "посчитан")
+    assert len(f8["results"]) == 2 and o8["text"].endswith("итоги — " + ", ".join(sorted(
+        os.path.relpath(x, os.path.join(GTU, "..", "..")) + "/" for x in (flat, tagged))))
+    d8 = _load(os.path.join(tagged, "funnel_l1_fea_results.json"))
+    with open(os.path.join(tagged, "funnel_l1_fea_results.json"), "w", encoding="utf-8") as fh:
+        json.dump(dict(d8, method="FIXTURE-другой"), fh)
+    refuse(iso, "различаются")
+    shutil.rmtree(tagged)
+    monkeypatch.undo()
+    iso = _fea_isolate(tmp_path, monkeypatch, K)
+    refuse(iso, "без запуска")
+    monkeypatch.undo()
+    iso = _fea_isolate(tmp_path, monkeypatch, K, extra=_fea_run(rid, ts, fea["jobs"], status="failed"))        # итог при неудаче - отказ
+    refuse(iso, "не со статусом ok")
+    monkeypatch.undo()
+    os.remove(os.path.join(flat, "funnel_l1_fea_results.json"))
+    # перезапуск: первый прогон ok, поздний (записан в журнал первым) - только run_start - решает поздний: «запущен 21.12.2026»
+    late = "20261221T080000Z-SYNTHETIC"
+    iso = _fea_isolate(tmp_path, monkeypatch, K, extra=_fea_run(late, ts + 86400 - 9300, fea["jobs"], status=None) + ok_run)
+    f7, o7 = both(iso, "запущен")
+    assert (f7["runs"], f7["launched"], f7["ledger_events"]) == ([rid, late], "21.12.2026", 1 + len(ok_run))
     assert K.summary_date(K.funnel_plan(S["profiles"])) == "2026-12-21"
     monkeypatch.undo()
-    # каталог итогов CalculiX (FIXTURE) и run_start в журнале - «посчитан»; итоги без run_start - отказ
-    fx = tmp_path / "fea_FIXTURE"
-    fx.mkdir()
-    d = json.loads(json.dumps(j36))
-    d["merge"]["final"] = d["merge"]["final"].replace(f"--fea-results {res_dir}/", f"--fea-results {fx}/")
-    jf = tmp_path / "jobs_fea_done.json"
-    jf.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-    monkeypatch.setattr(K, "L1_V36_JOBS", str(jf))
-    monkeypatch.setattr(K, "LEDGER", led)
-    f3 = K.l1_v36_status()["fea"]
-    o3 = C.fea_state(fea["jobs"], str(fx), path=led)
-    assert (f3["status"], o3["status"], f3["results_dir"]) == ("посчитан", "посчитан", str(fx))
-    assert tx(K.fea_clause(f3)) == o3["text"] == f"посчитан (прогон {start['run_id']}, 20.12.2026), итоги — {fx}/"
-    monkeypatch.undo()
-    monkeypatch.setattr(K, "L1_V36_JOBS", str(jf))                                             # итоги есть, запуска в журнале нет
-    with pytest.raises(SystemExit, match="журнал и ветка не сходятся"):
-        K.l1_v36_status()
-    with pytest.raises(AssertionError, match="итоги CalculiX без запуска"):
-        C.fea_state(fea["jobs"], str(fx))
-    monkeypatch.undo()
-    stray = dict(ev="launch", run_id="SYNTHETIC-fea", job=fea["jobs"][0], iid="i-SYNTHETIC3", t_launch=ts)    # событие без run_start
-    led2 = _ledger_with(tmp_path, "led_fea_stray.jsonl", extra=[stray])
-    monkeypatch.setattr(K, "LEDGER", led2)
-    with pytest.raises(SystemExit, match="журнал и ветка не сходятся"):
-        K.l1_v36_status()
-    with pytest.raises(AssertionError, match="без run_start"):
-        C.fea_state(fea["jobs"], res_dir, path=led2)
+    # событие задачи без run_start - отказ
+    stray = dict(ev="launch", run_id="SYNTHETIC-fea", job=fea["jobs"][0], iid="i-SYNTHETIC3", t_launch=ts)
+    iso = _fea_isolate(tmp_path, monkeypatch, K, extra=[stray])
+    refuse(iso, "без run_start")
     monkeypatch.undo()
 
 

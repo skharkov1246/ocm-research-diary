@@ -8,6 +8,7 @@
   python3 -m pytest -q routes/gtu/process/test_kv1_v23_check.py
 """
 import ast
+import csv
 import datetime
 import functools
 import glob
@@ -911,22 +912,85 @@ def runs_of(names, path=LEDGER):
 REL = "routes/gtu/funnel/"
 
 
-def fea_state(names, res_dir, path=LEDGER):
-    """прочность CalculiX уровня 1 v3.6 по журналу и ветке: итоги в ветке - «посчитан», run_start задачи - «запущен» (последний),
-    иначе «собран, не запущен»; text - слова плана README"""
+def _sha_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 16), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def fea_found(cases_rel, keys, aws):
+    """итоги CalculiX уровня 1 v3.6 - свой обход: каталоги aws с именем «l1_v36…», в них на любой глубине funnel_l1_fea_results.json;
+    вход - файл случаев (имя, n, ключи), прогон - метка _DONE.json рядом (нет - None)"""
+    out = []
+    for top in sorted(os.listdir(aws)):
+        if not (top.startswith("l1_v36") and os.path.isdir(os.path.join(aws, top))):
+            continue
+        for dirpath, _, files in os.walk(os.path.join(aws, top)):
+            if "funnel_l1_fea_results.json" not in files:
+                continue
+            f = os.path.join(dirpath, "funnel_l1_fea_results.json")
+            d = load(f)
+            got = sorted(x["key"] for x in d["results"])
+            assert d["input"] == cases_rel.rsplit("/", 1)[-1] and d["n"] == len(got) and got == sorted(keys), f"итог {f} - не тех случаев"
+            tag = os.path.join(dirpath, "_DONE.json")
+            run = load(tag) if os.path.isfile(tag) else {}
+            out.append(dict(path=f, file=os.path.relpath(f, ROOT), run_id=run.get("run_id"), job=run.get("job"), sha=_sha_file(f)))
+    return sorted(out, key=lambda x: x["file"])
+
+
+def fea_state(names, cases_rel, keys, l1, path=LEDGER, aws=os.path.join(FUN, "aws"), remerge_dir=FUN):
+    """прочность CalculiX уровня 1 v3.6 - свой разбор журнала и ветки. Последний по ts run_start задач names решает: нет - «собран, не
+    запущен»; без run_end - «запущен»; run_end - статус ok у всех задач: итог в ветке - «посчитан» (и повторное слияние с этим итогом -
+    его счёт), нет - «посчитан, итогов в ветке нет»; иначе «не удался». Несогласие журнала и ветки - AssertionError. l1 - csv, M,
+    feasible слияния уровня 1 v3.6. text - слова плана README"""
     runs = runs_of(names, path)
     st = sorted((d["ts"], rid) for rid, ev in runs.items() for d in ev if d["ev"] == "run_start")
     assert len(st) == len(runs), "события CalculiX без run_start"
-    have = os.path.isdir(os.path.join(ROOT, res_dir))
-    assert st or not have, "итоги CalculiX без запуска в журнале"
-    d = res_dir[len(REL):] if res_dir.startswith(REL) else res_dir
-    out = dict(runs=[r for _, r in st], launched=day(st[-1][0]) if st else None, results_dir=res_dir,
-               ledger_events=sum(len(ev) for ev in runs.values()))
-    if have:
-        return dict(out, status="посчитан", text=f"посчитан (прогон {st[-1][1]}, {day(st[-1][0])}), итоги — {d}/")
-    if st:
-        return dict(out, status="запущен", text=f"запущен {day(st[-1][0])} (прогон {st[-1][1]}), итогов {d}/ в ветке ещё нет")
-    return dict(out, status="собран, не запущен", text="собран, не запущен")
+    last = st[-1][1] if st else None
+    ends = [d for d in runs.get(last, []) if d["ev"] == "run_end"]
+    assert len(ends) <= 1
+    rstat = {n: ends[0]["results"].get(n, {}).get("status") for n in names} if ends else None
+    ok = bool(ends) and set(rstat.values()) == {"ok"}
+    found = fea_found(cases_rel, keys, aws)
+    assert found == [] or ok, "итоги CalculiX без запуска в журнале или при прогоне не со статусом ok"
+    assert all(x["run_id"] in (None, last) and (x["run_id"] is None or x["job"] in names) for x in found), "итог с меткой другого прогона"
+    assert len({x["sha"] for x in found}) <= 1, "итоги CalculiX различаются"
+    rm = None
+    for fn in sorted(os.listdir(remerge_dir)):
+        if not ("remerge" in fn and fn.endswith(".json")):
+            continue
+        d = load(os.path.join(remerge_dir, fn))
+        src = os.path.abspath(os.path.join(FUN, d["inputs"]["fea_results"]))
+        if not any(os.path.abspath(x["path"]) == src for x in found):
+            continue
+        assert rm is None, "повторных слияний итога CalculiX несколько"
+        c = d["counts"]
+        assert os.path.abspath(os.path.join(FUN, d["inputs"]["csv"])) == os.path.abspath(l1["csv"]) and d["inputs"]["csv_sha256"] == _sha_file(l1["csv"]), \
+            f"повторное слияние {fn} не того CSV"
+        assert d["inputs"]["fea_results_sha256"] == _sha_file(src) and c["records"] == l1["M"] and c["feasible_before"] == l1["feasible"], \
+            f"повторное слияние {fn} не того итога слияния уровня 1"
+        rm = dict(file=os.path.relpath(os.path.join(remerge_dir, fn), ROOT), feasible_before=c["feasible_before"], feasible_after=c["feasible_after"],
+                  rejected_life=c["rejected_life"], rejected_burst=c["rejected_burst"], life_min_h=d["rule"]["life_min_h"])
+    out = dict(runs=[r for _, r in st], launched=day(st[-1][0]) if st else None, run_status=rstat, results=[x["file"] for x in found],
+               remerge=rm, ledger_events=sum(len(ev) for ev in runs.values()))
+    cut = lambda f: f[len(REL):] if f.startswith(REL) else f                       # noqa: E731
+    if last is None:
+        return dict(out, status="собран, не запущен", text="собран, не запущен")
+    if not ends:
+        return dict(out, status="запущен", text=f"запущен {out['launched']} (прогон {last}), конца прогона в журнале ещё нет")
+    if not ok:
+        bad = ", ".join(f"{n} — {v}" for n, v in rstat.items() if v != "ok")
+        return dict(out, status="не удался", text=f"запуск {out['launched']} не удался (прогон {last}: {bad}), итогов нет")
+    if not found:
+        return dict(out, status="посчитан, итогов в ветке нет",
+                    text=f"посчитан (прогон {last}, {out['launched']}; run_end со статусом ok), итогов в ветке ещё нет")
+    text = f"посчитан (прогон {last}, {out['launched']}), итоги — " + ", ".join(sorted({cut(os.path.dirname(f)) + "/" for f in out["results"]}))
+    if rm:
+        text += (f"; повторное слияние {cut(rm['file'])} (ресурс диска не меньше {th(round(rm['life_min_h']))} ч): прошли {th(rm['feasible_after'])} из "
+                 f"{th(rm['feasible_before'])}, отсеяно по ресурсу {th(rm['rejected_life'])}, по запасу при 120 % — {th(rm['rejected_burst'])}")
+    return dict(out, status="посчитан", text=text)
 
 
 @functools.lru_cache(None)
@@ -976,14 +1040,26 @@ def l1_v36():
     assert all(x["sha256"] == i36["code_sha256"][x["file"]] for x in res["inputs"] if x["file"] in i36["code_sha256"])
     fc = load(os.path.join(ROOT, opt["fea-cases-out"]))
     assert (fc["kv"], fc["M"], fc["code_sha"]) == (res["kv"], res["M"], res["code_sha"]) and fc["cases"] and fj["input"]["file"] == opt["fea-cases-out"]
-    fres = re.search(r"--fea-results (\S+)", j36["merge"]["final"]).group(1)
+    # CSV слияния - свой разбор (csv.reader): строк = решено, флаги feasible и eligible = summary; части вызовов timing - все, вариантов - M
+    csv_path = os.path.join(ROOT, opt["out-dir"], f"funnel_l1{opt['suffix']}.csv")
+    assert res["files"]["csv"] == os.path.basename(csv_path)
+    with open(csv_path, encoding="utf-8", newline="") as f:
+        rd = csv.reader(f)
+        head = next(rd)
+        body = list(rd)
+    csv_n = dict(rows=len(body), feasible=sum(r[head.index("feasible")] == "1" for r in body), eligible=sum(r[head.index("eligible")] == "1" for r in body))
+    assert csv_n == dict(rows=res["summary"]["n"], feasible=res["summary"]["feasible"], eligible=res["summary"]["eligible"])
+    assert sorted(k for c in res["timing"]["calls"] for k in c["shards"]) == list(range(int(opt["shards"])))
+    assert sum(c["variants"] for c in res["timing"]["calls"]) == res["M"]
+    fea = fea_state(fea_names, opt["fea-cases-out"], [c["key"] for c in fc["cases"]], dict(csv=csv_path, M=res["M"], feasible=csv_n["feasible"]))
+    assert res["calculix"]["results"] is None or fea["status"] == "посчитан"      # итог CalculiX в итоге слияния - только после прогона
     cnt = {}
     for d in ev:
         cnt[d["ev"]] = cnt.get(d["ev"], 0) + 1
     return dict(f36=f36, fea36=fea36, j36=j36, names=names, fea_names=fea_names, run_id=rid, date=day(rs[0]["ts"]), launches=len(la), ev=cnt,
                 res_rel=res_rel, res=res, out_dir=opt["out-dir"], cases_rel=opt["fea-cases-out"], cases=len(fc["cases"]),
                 cases_variants=len({c["key"].split(":")[0] for c in fc["cases"]}), top=fc["top"],
-                fea=fea_state(fea_names, os.path.dirname(fres)), cost=_ledger("-" + rid.rsplit("-", 1)[1]))
+                fea=fea, csv=csv_path, csv_n=csv_n, cost=_ledger("-" + rid.rsplit("-", 1)[1]))
 
 
 def frags_funnel():
@@ -1192,6 +1268,12 @@ def frags_cost():
     jl0 = load(os.path.join(FUN, "jobs_l0_v3e_kv3.json"))["estimate"]
     L = l1_v36()                       # уровень 1 v3.6 KV-3 для сравнения: прогон по журналу и смета его файла задач
     assert L["res"]["M"] == L["j36"]["estimate"]["variants"] and L["cost"]["n"] == L["launches"]
+    # «смета и верх передачу раннера не включают»: ожидаемое - спот (alt) + диск/IPv4 + S3 + выгрузка оценщика, и выгрузка меньше
+    # передачи раннера одной машины (xfer_usd журнала); верх - правило раннера без передачи
+    eu = L["j36"]["estimate"]["usd"]
+    assert eu["total_expected"] == pytest.approx(eu["spot_alt"] + eu["disk_ipv4"] + eu["s3_month"] + eu["transfer"], abs=6e-4)
+    assert 0 <= eu["transfer"] < L["cost"]["xmax"] / 10 and L["cost"]["xfer"] > 0
+    assert re.fullmatch(r"раннер: \(MaxPrice \+ диск \+ IPv4\) × \(max_min \+ 10\) / 60 на машину", L["j36"]["estimate"]["upper_bound_rule"])
     assert (e3["exp"], e3["up"]) == (jl0["usd"]["total_expected"], jl0["upper_bound_usd"])          # оценщик проверен на KV-3
     E = F["cost_kv1_l0_estimator"]["kv1_v3e_200000"]
     assert (E["machines"], E["machine_min"], E["total_expected_usd"], E["upper_bound_usd"]) == (e1["machines"], e1["machine_min"], e1["exp"], e1["up"])
@@ -1228,9 +1310,9 @@ def frags_cost():
         f"{fmt(lo, 3)}–{fmt(hi, 2)} долл., с передачей — "
         f"до {fmt(hi + a9['n'] * xmax, 2)} долл. (верх оценщика с передачей — {fmt(e1['up'] + a9['n'] * xmax, 2)}).",
         f"Уровень 1 KV-3 v3.6 для сравнения — прогон `{L['run_id']}` (`{L['f36']}`, {th(L['res']['M'])} "
-        f"{pl(L['res']['M'], 'вариант', 'варианта', 'вариантов')} расчёта): по журналу {fmt(L['cost']['usd'] + L['cost']['xfer'], 3)} долл. с передачей "
-        f"при смете {fmt(L['j36']['estimate']['usd']['total_expected'], 2)} долл. ожидаемо, верх {fmt(L['j36']['estimate']['upper_bound_usd'], 2)}; "
-        "времени L1 для KV-1 нет",
+        f"{pl(L['res']['M'], 'вариант', 'варианта', 'вариантов')} расчёта): по журналу {fmt(L['cost']['usd'], 3)} долл. без передачи раннера (с ней "
+        f"{fmt(L['cost']['usd'] + L['cost']['xfer'], 3)}) при смете {fmt(L['j36']['estimate']['usd']['total_expected'], 2)} долл. ожидаемо, верх "
+        f"{fmt(L['j36']['estimate']['upper_bound_usd'], 2)} — смета и верх передачу раннера не включают; времени L1 для KV-1 нет",
         f"Стоимость L0 KV-1 N 200 000 — оценка {nw[1]} способами",
     ]
 
