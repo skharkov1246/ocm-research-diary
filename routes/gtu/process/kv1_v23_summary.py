@@ -112,6 +112,40 @@ def parse(lab):
     return RL.parse_label(lab)
 
 
+def label_nums(lab):
+    """π и T41 из подписи строки сводки («π7.78», «T41 1074»)"""
+    m1, m2 = re.search(r"π([\d.]+)", lab), re.search(r"T41 (\d+)", lab)
+    return (float(m1.group(1)) if m1 else None), (int(m2.group(1)) if m2 else None)
+
+
+def heat_use(lab):
+    """утилизация тепла выхлопа по подписи: рекуператор («Р 0.92»), паровой риформинг или нет"""
+    f = parse(lab)
+    if f["recup"]:
+        return "рекуператор"
+    return "паровой риформинг" if "паровой риформинг" in lab else "нет"
+
+
+def _rng(v):
+    v = [x for x in v if x is not None]
+    return [min(v), max(v)] if v else None
+
+
+def pareto_groups(front):
+    """фронт «КПД - масса» по способу утилизации тепла выхлопа: число точек, диапазоны массы, КПД, TRL, камеры, материалы, семейства"""
+    out = []
+    for g in ("нет", "паровой риформинг", "рекуператор"):
+        rr = [r for r in front if heat_use(r["label"]) == g]
+        if not rr:
+            continue
+        ff = [parse(r["label"]) for r in rr]
+        out.append(dict(heat_use=g, n=len(rr), mass_t=_rng([r["mass"] for r in rr]), eff_el=_rng([r["eff"] for r in rr]),
+                        trl=_rng([r.get("trl") for r in rr]), combustor=sorted({f["scheme"] for f in ff}),
+                        tmat=sorted({f["tmat"] for f in ff}), family=sorted({f["family"] for f in ff}),
+                        recup=_rng([f["recup"] for f in ff if f["recup"]])))
+    return out
+
+
 def brief(r, prof=None, G0=None):
     f = parse(r["label"])
     out = dict(uid=r["uid"], profile=prof, eff_el=r["eff"], eff_shaft=r.get("eff_shaft"), mass_t=r["mass"],
@@ -154,6 +188,7 @@ def profile_block(prof, path, G0):
     best_fit, best_eff = max(rows, key=fit_of), max(rows, key=lambda r: r["eff"])
     cons = min((r for r in rows if r.get("trl") is not None), key=conservative_key)
     front = pareto_eff_mass(rows)
+    nohs = [r for r in rows if parse(r["label"])["drive"] != "быстроходный"]
     det = [dict(uid=r["uid"], eff_el=r["eff_el"], mass_t=r["mass_t"], kpd_per_t=r["kpd_per_t"], trl=r["trl"], n_rpm=r["n_rpm"],
                 interface=r["interface"], label=r["label"]) for r in d.get("detail_top") or []]
     return dict(
@@ -162,6 +197,10 @@ def profile_block(prof, path, G0):
         niches_feasible=d["niches"]["feasible"], rejects_top5=dict(list(d["rejects_top"].items())[:5]), rows_stored=len(rows),
         best_fit=brief(best_fit, prof, G0), best_eff=brief(best_eff, prof, G0), most_conservative=brief(cons, prof, G0),
         best_fit_by_trl={str(t): brief(max(v, key=fit_of), prof, G0) for t, v in sorted(by_trl.items())},
+        best_fit_not_highspeed=brief(max(nohs, key=fit_of), prof, G0) if nohs else None,
+        best_eff_not_highspeed=brief(max(nohs, key=lambda r: r["eff"]), prof, G0) if nohs else None,
+        not_highspeed_rule=("исполнение MD (привод) Saturn 20: быстроходный вал через редуктор пакета запрещён правилом blocks/compat "
+                            "hs_generator_only - лучшие без него (прямой или свободная СТ)"),
         best_eff_by_trl={str(t): dict(uid=max(v, key=lambda r: r["eff"])["uid"], eff_el=max(v, key=lambda r: r["eff"])["eff"],
                                       mass_t=max(v, key=lambda r: r["eff"])["mass"]) for t, v in sorted(by_trl.items())},
         pareto_eff_mass=[dict(uid=r["uid"], eff_el=r["eff"], mass_t=r["mass"], kpd_per_t=round(fit_of(r), 3), trl=r.get("trl"),
@@ -304,6 +343,11 @@ def detail(profile, uid, genome):
                hx={k: dict(V_core_m3=v.get("V_core_m3"), mass_kg=v.get("mass_kg"), A_m2=v.get("A_m2")) for k, v in hx.items()
                    if isinstance(v, dict)} or None,
                plugplay=(bl.get("plugplay") or {}).get("states"),
+               compressor=[{k: x.get(k) for k in ("type", "pi", "eta_p", "D2_m", "U2_ms", "mat")}
+                           for x in (bl.get("blocks", {}).get("compressor", {}).get("stages") or [])],
+               turbine=bl.get("blocks", {}).get("turbine", {}).get("geometry"), trl_items=tr.get("items", []),
+               mass_top_rows=[[x["name"], round(x["mass_kg"])] for x in ((rec.get("mass") or {}).get("rows") or [])[:8]],
+               life_hot_h=rec.get("life_hot_h"), creep=rec.get("creep"),
                package_point=dict(model=pt["model"], variant=pt["variant"], P_kW=pt["P_kW"], P_shaft_kW=pt["P_shaft_kW"], G0=pt["G0"],
                                   W_exh0=pt["W_exh0"], EGT0=pt["EGT0"], n_pkg=pt["n_pkg"], pkg_LWH=[pt["pkg_L"], pt["pkg_W"], pt["pkg_H"]]))
     if it:
@@ -339,14 +383,22 @@ def candidates(prof, rep, pt, sc):
         b.update(role=role, why=why)
         if r.get("interface"):
             b["package"] = pkg_from_interface(r["interface"], pt, sc)
+            dt = next((x for x in load(V23[p]).get("detail_top") or [] if x["uid"] == r["uid"]), None)
+            if dt:
+                b["detail_top"] = {k: dt.get(k) for k in ("compressor", "turbine", "trl_items", "warnings", "L_engine", "D_case_max", "engine_t",
+                                                          "mass_top_rows", "life_hot_h", "service", "reproduced")}
         rp = rep.get(r["uid"])
         if rp:
             b["replay"] = {k: rp[k] for k in ("evals_replayed", "wall_s", "config_hash", "workers", "command") if k in rp}
             b["replay"]["reproduced"] = rp["detail"].get("fitness") is not None and abs(rp["detail"]["fitness"] - r["fit"]) < 1e-3
             b["replay"]["genome"] = rp["genome"]
             b["detail"] = rp["detail"]
-            if rp["detail"].get("package"):
-                b["package"] = dict(rp["detail"]["package"], basis="повтор острова: запись с деталями по геному")
+            it = rp["detail"].get("interface")
+            if it:
+                b["package"] = dict(fit_package(it["G_air"], it["W_exh"], it["EGT_C"], pt, sc), G_air=it["G_air"], W_exh=it["W_exh"],
+                                    EGT_C=it["EGT_C"], P_margin_at_G_cap_pct=it.get("P_margin_at_G_cap_pct"),
+                                    envelope_vs_pkg=(rp["detail"].get("package") or {}).get("envelope_vs_pkg"),
+                                    basis="повтор острова: запись с деталями по геному")
         out.append(b)
     return out
 
@@ -357,14 +409,25 @@ def detail_top_fit(pt, sc):
     for p in PROFILES:
         for r in load(V23[p]).get("detail_top") or []:
             f = pkg_from_interface(r["interface"], pt, sc)
+            pr, t41 = label_nums(r["label"])
             rows.append(dict(profile=p, uid=r["uid"], eff_el=r["eff_el"], mass_t=r["mass_t"], trl=r["trl"], n_rpm=r["n_rpm"],
+                             PR=pr, T41=t41, cool=parse(r["label"])["cls"],
                              dG_pct=f["dG_pct"], dWexh_pct=f["dWexh_pct"], dEGT=f["dEGT"], EGT_C=f["EGT_C"], tightest=f["tightest"],
                              dG_pct_inlet_pub=f["inlet_pub"]["dG_pct"], tightest_inlet_pub=f["inlet_pub"]["tightest"],
                              dp_inlet_x=f["dp_inlet_x"], dp_exhaust_x=f["dp_exhaust_x"], P_margin_at_G_cap_pct=f["P_margin_at_G_cap_pct"]))
     order = ("строгий", "базовый", "мягкий")
     cnt = {k: sum(1 for r in rows if r["tightest"] in order[:i + 1]) for i, k in enumerate(order)}
+    groups = []     # что делает выхлоп горячим: π, T41 и класс охлаждения по самому узкому проходимому сценарию
+    for k in order + (None,):
+        rr = [r for r in rows if r["tightest"] == k]
+        if rr:
+            groups.append(dict(tightest=k, n=len(rr), dEGT=_rng([r["dEGT"] for r in rr]), PR=_rng([r["PR"] for r in rr]),
+                               T41=_rng([r["T41"] for r in rr]),
+                               cool={c: dict(n=sum(1 for r in rr if r["cool"] == c), PR=_rng([r["PR"] for r in rr if r["cool"] == c]),
+                                             T41=_rng([r["T41"] for r in rr if r["cool"] == c]), dG_pct=_rng([r["dG_pct"] for r in rr if r["cool"] == c]))
+                                     for c in sorted({r["cool"] for r in rr})}))
     cnt_pub = {k: sum(1 for r in rows if r["tightest_inlet_pub"] in order[:i + 1]) for i, k in enumerate(order)}
-    return dict(rows=rows, n=len(rows), pass_counts=cnt, pass_counts_inlet_pub=cnt_pub,
+    return dict(rows=rows, n=len(rows), pass_counts=cnt, pass_counts_inlet_pub=cnt_pub, egt_groups=groups,
                 inlet_pub_rule=("воздух к опубликованному входу 5,8 кг/с (паспорт: «Inlet Airflow: 5.8 kg/sec», расходится с выхлопом "
                                 "6,54 кг/с - сверить с изготовителем), выхлоп - к 6,54"),
                 dG_pct_inlet_pub=[min(r["dG_pct_inlet_pub"] for r in rows), max(r["dG_pct_inlet_pub"] for r in rows)],
@@ -533,6 +596,7 @@ def build(replay_paths=()):
         profiles=prof,
         pareto_all=[dict(profile=r["_prof"], uid=r["uid"], eff_el=r["eff"], mass_t=r["mass"], kpd_per_t=round(fit_of(r), 3), trl=r.get("trl"),
                          label=r["label"]) for r in front],
+        pareto_groups=pareto_groups(front),
         earlier_runs=earlier_block(),
         package_detail_top=detail_top_fit(pt, sc),
         candidates=cands,
@@ -548,15 +612,31 @@ def main(argv=None):
     sp.add_argument("--uid", required=True)
     sp.add_argument("--workers", default="1")
     sp.add_argument("--out", required=True)
+    sp = sub.add_parser("redetail", help="запись с деталями по геному файла replay текущим кодом (профиль - из окружения)")
+    sp.add_argument("--in", dest="inp", required=True)
+    sp.add_argument("--out", required=True)
     sp = sub.add_parser("summary")
     sp.add_argument("--replay", action="append", default=[], help="файл итога replay (можно несколько)")
     sp.add_argument("--out", default=OUT)
     a = ap.parse_args(argv)
     if a.cmd == "replay":
-        r = replay(a.profile, a.uid, int(a.workers), log=lambda s: print(s, flush=True) if "000/" in s[-40:] or True else None)
-        r["detail"] = detail(a.profile, a.uid, r["genome"])
+        r = replay(a.profile, a.uid, int(a.workers), log=lambda s: print(s, flush=True))
         env = f"GTU_PROCESS_PROFILE={a.profile if a.profile != 'full' else ''} "
         r["command"] = f"{env}python3 routes/gtu/process/kv1_v23_summary.py replay --profile {a.profile} --uid {a.uid} --workers N --out <файл>"
+        with open(a.out, "w", encoding="utf-8") as f:          # геном - до записи с деталями (повтор долгий)
+            json.dump(r, f, ensure_ascii=False, indent=1)
+        r["detail"] = detail(a.profile, a.uid, r["genome"])
+        with open(a.out, "w", encoding="utf-8") as f:
+            json.dump(r, f, ensure_ascii=False, indent=1)
+        print(a.out, "fitness", r["detail"].get("fitness"))
+        return 0
+    if a.cmd == "redetail":
+        import process_space as PS
+        r = json.load(open(a.inp, encoding="utf-8"))
+        want = r["profile"] if r["profile"] != "full" else ""
+        if PS.PROFILE != want:
+            raise SystemExit(f"GTU_PROCESS_PROFILE={PS.PROFILE!r}, нужен {want!r}")
+        r["detail"] = detail(r["profile"], r["uid"], r["genome"])
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(r, f, ensure_ascii=False, indent=1)
         print(a.out, "fitness", r["detail"].get("fitness"))

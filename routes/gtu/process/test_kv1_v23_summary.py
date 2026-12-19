@@ -113,6 +113,27 @@ def test_passport_point_and_package(S):
         assert ok_soft == (r["tightest"] in ("строгий", "базовый", "мягкий"))
 
 
+def test_pareto_and_exhaust_groups(S):
+    """группы фронта делят его целиком; группы выхлопа: π и T41 - из подписи строки detail_top, независимо от скрипта"""
+    import re
+    front = S["pareto_all"]
+    assert sum(g["n"] for g in S["pareto_groups"]) == len(front)
+    for g in S["pareto_groups"]:
+        rr = [r for r in front if ("рекуператор" if re.search(r"Р \d\.\d+", r["label"]) else
+                                   "паровой риформинг" if "паровой риформинг" in r["label"] else "нет") == g["heat_use"]]
+        assert len(rr) == g["n"] and [min(r["mass_t"] for r in rr), max(r["mass_t"] for r in rr)] == g["mass_t"]
+    lab = {(p, r["uid"]): r["label"] for p in PROFILES for r in _raw(p)["detail_top"]}
+    rows = S["package_detail_top"]["rows"]
+    assert sum(g["n"] for g in S["package_detail_top"]["egt_groups"]) == len(rows) == len(lab)
+    for g in S["package_detail_top"]["egt_groups"]:
+        for c, v in g["cool"].items():
+            rr = [r for r in rows if r["tightest"] == g["tightest"] and re.search(rf"осевая×\w+ {c} ", lab[(r["profile"], r["uid"])])]
+            assert len(rr) == v["n"]
+            pr = [float(re.search(r"π([\d.]+)", lab[(r["profile"], r["uid"])]).group(1)) for r in rr]
+            t41 = [int(re.search(r"T41 (\d+)", lab[(r["profile"], r["uid"])]).group(1)) for r in rr]
+            assert [min(pr), max(pr)] == v["PR"] and [min(t41), max(t41)] == v["T41"]
+
+
 def test_scenarios_equal_gtu_family(S):
     code = "import json, sys; sys.path.insert(0, sys.argv[1]); import gtu_family as F; print(json.dumps(F.SCEN))"
     r = subprocess.run([sys.executable, "-c", code, GTU], capture_output=True, text=True, timeout=120)
