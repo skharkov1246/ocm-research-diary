@@ -25,12 +25,15 @@
   3. Поправка поддержана, только если на основном признаке (среднее по работе) и у обеих выборок «все точки» и «без точки с
      наибольшей ошибкой»: ско LOO модели меньше нулевой, оба интервала наклона не содержат нуля, знак наклона один. Иначе -
      «поправка не поддержана», числа L04 не меняются; что сделал бы наклон по точечной оценке и по краям интервала - справочно.
-     Знак наклона - точечная оценка: подбор без машин класса охлаждения K и без каждой одной точки (sign_check); край интервала
-     бутстрепа у нуля - при десяти зёрнах (boot_seed_check). Наклон и LOO мерят только разброс ошибки между машинами; средний
-     оптимизм проверяется значением прямой у высоты лопаток опорной ступени привязки уровня 1 (anchor_check).
+     Знак наклона - точечная оценка: подбор без машин класса охлаждения K, без каждой одной точки и без каждой пары точек
+     (sign_check); край интервала бутстрепа у нуля - при десяти зёрнах (boot_seed_check). Наклон и LOO мерят только разброс ошибки
+     между машинами; средний оптимизм проверяется значением прямой у высоты нулевой надбавки модели (anchor_check): высоты
+     последней ступени, при которой цепочка на Taurus 60 GS даёт КПД турбины, равный КПД опорной ступени привязки (оценка).
   4. Физическая проверка: цепочка L1 / L1raw L04 на Taurus 60 GS с расходом через модель турбины ×k (высота лопаток ≈ ×k при тех же
-     Dm, U, n, ψ, φ; T41 и плотность пересчитываются; класс охлаждения - как в основном решении), числа лопаток по Цвейфелю при H/b 1,3 (как цепочка) или
-     прежние (удлинение падает). Собственный наклон модели по высоте сравнивается с подобранным.
+     Dm, U, n, ψ, φ; T41 и плотность пересчитываются; класс охлаждения - как в основном решении), числа лопаток по Цвейфелю при
+     H/b 1,3 (как цепочка) или прежние (удлинение падает); высоты-цели (ГГ KV-3, средняя по работе KV-3, опорная ступень) - k
+     подбирается под высоту; высота нулевой надбавки - скан k и интерполяция. Собственный наклон модели по высоте сравнивается
+     с подобранным.
   5. Применение: разность KV-3 минус Taurus 60 GS той же моделью (verdict.claim L04) и ранжирование допустимых вариантов
      уровня 1 KV-3 по КПД на клеммах (50 лучших: сколько сдвинулись больше чем на 5 мест, сколько выбыли, у скольких место хуже).
 
@@ -74,10 +77,12 @@ CI = 0.95
 BOOT_B = 4000
 BOOT_SEED = 20261219
 BOOT_SEEDS_CHECK = tuple(BOOT_SEED + k for k in range(10))   # основное зерно и девять соседних: край интервала бутстрепа у нуля
-ANCHOR_FEATS = ("H_mm", "lnH")             # признаки, у которых есть значение опорной ступени привязки (H/Dm опорной - вне L04)
+ANCHOR_FEATS = ("H_mm", "lnH")             # признаки проверки среднего у высоты нулевой надбавки (H/Dm там - от Dm Taurus 60 GS)
 TOP_N = 50
 RANK_SHIFT = 5
-SCALES = (0.3, 0.5, 0.7, 1.0, 1.3)          # высота лопаток Taurus 60 GS ×k (физическая проверка); KV-3-подобные k - из данных
+SCALES = (0.3, 0.5, 0.7, 1.0, 1.3)          # высота лопаток Taurus 60 GS ×k (физическая проверка); k высот-целей - подбором
+ZC_SCALES = tuple(round(0.40 + 0.025 * i, 3) for i in range(9))   # скан высоты нулевой надбавки: k 0,40…0,60 через 0,025
+H_TOL_MM = 0.005                            # точность подбора k под высоту-цель последней ступени, мм
 KV3_SEED, KV3_N = 20261114, 200000          # выборка уровня 0 KV-3 (concept: idx, n, seed - как в top50 L1 v3.5)
 
 
@@ -389,10 +394,36 @@ def sign_check(rows, fits):
             for i in A["ids"]:
                 rest = [j for j in A["ids"] if j != i]
                 jk[i] = ols([by[j][c]["feat"][PRIMARY_DEF][f] for j in rest], [by[j][c]["d_eta_pp"] for j in rest])["b"]
+            # перебор всех пар точек: какие пары по тому же правилу «задают знак» (выбрано после взгляда на данные - справочно)
+            def without(drop):
+                rest = [q for q in A["ids"] if q not in drop]
+                return tfit([by[q][c]["feat"][PRIMARY_DEF][f] for q in rest], [by[q][c]["d_eta_pp"] for q in rest])
+            prs, n_pairs = [], 0
+            for i1, i in enumerate(A["ids"]):
+                for j in A["ids"][i1 + 1:]:
+                    n_pairs += 1
+                    F2 = without((i, j))
+                    if sign_rule(F2, A["b"]):
+                        prs.append(dict(ids=[i, j], names=[by[i]["name"], by[j]["name"]], n=F2["n"], b=F2["b"], ci_t=F2["ci_t"],
+                                        class_K_pair=bool(i in kid and j in kid)))
+            singles = [i for i in A["ids"] if sign_rule(without((i,)), A["b"])]
             out[c]["by_feat"][f] = dict(
                 no_class_K=nk, jackknife_b=jk, jackknife_range=[min(jk.values()), max(jk.values())],
-                b_all=A["b"], sign_set_by_class_K=bool(nk["ci_t"][0] <= 0 <= nk["ci_t"][1] and abs(nk["b"]) < abs(A["b"]) / 2))
+                b_all=A["b"], sign_set_by_class_K=sign_rule(nk, A["b"]), pairs_tested=n_pairs, pairs_setting_sign=prs,
+                singles_setting_sign=singles)
     return out
+
+
+def tfit(x, y):
+    """наклон МНК и его интервал по t (без LOO и бутстрепа)"""
+    o = ols(x, y)
+    tq = t975(o["n"] - 2)
+    return dict(n=o["n"], b=o["b"], ci_t=[o["b"] - tq * o["se_b"], o["b"] + tq * o["se_b"]])
+
+
+def sign_rule(F, b_all):
+    """«знак задают выброшенные точки»: без них интервал t содержит нуль и наклон по модулю меньше половины наклона на всех точках"""
+    return bool(F["ci_t"][0] <= 0 <= F["ci_t"][1] and abs(F["b"]) < abs(b_all) / 2)
 
 
 def line_at(x, y, x0):
@@ -406,16 +437,23 @@ def line_at(x, y, x0):
                 x_min=min(x), x_max=max(x))
 
 
-def anchor_check(pj, rows, fits, sc):
-    """средний оптимизм против высоты: ошибка по прямой подбора у машины с лопатками опорной ступени привязки уровня 1
-    (l1_anchor.H3_m; у неё надбавка модели за высоту нулевая по построению) - выборки all, no_max_abs и без машин класса K"""
+def anchor_check(pj, rows, fits, sc, phys):
+    """средний оптимизм против высоты: ошибка по прямой подбора у высоты нулевой надбавки модели (physical.chains.<цепочка>.
+    zero_credit: высота последней ступени, при которой цепочка на Taurus 60 GS даёт η_p турбины с привязкой, равный КПД опорной
+    ступени l1_anchor.target; оценка) - выборки all, no_max_abs и без машин класса K. Опорная ступень (l1_anchor.H3_m) - для
+    сравнения: её высота нулевой надбавкой не является (physical...secant.anchor_H)"""
     by = {r["id"]: r for r in rows}
-    H0 = pj["l1_anchor"]["H3_m"]
-    out = dict(H_anchor_mm=H0 * 1e3, chains={})
+    out = dict(H_anchor_mm=pj["l1_anchor"]["H3_m"] * 1e3, target_eta_p=pj["l1_anchor"]["target"],
+               anchor_d_eta_tc=pj["l1_anchor"]["d_eta_tc"], anchor_src=pj["l1_anchor"]["src"], zero_credit={}, chains={})
     for c in CHAINS:
+        z = phys["chains"][c]["zero_credit"]
+        a = phys["chains"][c]["modes"]["zweifel"]["secant"]["anchor_H"]
+        out["zero_credit"][c] = dict(H_mm=z["H_mm"], lnH=z["lnH"], d_eta_t60_pp=z["d_eta_pp"], check_eta_p=z["check"]["eta_p"],
+                                     eta_p_at_anchor_H=a["eta_p"], delta_at_anchor_H_pp=a["delta_pp"],
+                                     H3_stages_mm_at_anchor_H=a["H3_stages_mm"], d_eta_tc_mean_at_anchor_H=a["d_eta_tc_mean"])
         out["chains"][c] = {}
         for f in ANCHOR_FEATS:
-            x0 = fval(f, H0, 1.0)            # H и ln H от Dm не зависят
+            x0 = z[f]
             r = {}
             for s in ("all", "no_max_abs", "no_class_K"):
                 ids = sc[c]["by_feat"][f]["no_class_K"]["ids"] if s == "no_class_K" else fits[c]["d_eta"][PRIMARY_DEF][f][s]["ids"]
@@ -500,10 +538,13 @@ def whatif_sd(pj, rows, fits):
 
 
 # =========================================================================== физическая проверка (Taurus 60 GS)
-def physical(pj, t60, kv3, scales=SCALES):
+def physical(pj, t60, kv3, scales=SCALES, zc_scales=ZC_SCALES):
     """цепочки L1 / L1raw L04 на Taurus 60 GS, расход через модель турбины ×k (высота лопаток ≈ ×k; Dm, U, n, ψ, φ - те же, T41 и плотность пересчитываются;
     класс охлаждения - основного решения): числа лопаток по Цвейфелю при H/b 1,3 ('zweifel', путь цепочки) или основного решения
-    ('fixed_z'). Возврат: точки и собственный наклон модели (секущая от k = 1 до KV-3-подобных k)"""
+    ('fixed_z'). Высоты-цели (ГГ KV-3, средняя по работе KV-3, опорная ступень привязки) - точно: k подбирается секущей по
+    достигнутой высоте (H_TOL_MM). Возврат: точки, собственный наклон модели (секущая от k = 1 до точки высоты-цели) и высота
+    нулевой надбавки (zero_credit: скан zc_scales, где КПД турбины с привязкой η_p равен l1_anchor.target, линейная интерполяция
+    и расчёт в интерполированной точке)"""
     import glob
     sys.path.insert(0, HERE)
     cwd = os.getcwd()
@@ -514,58 +555,99 @@ def physical(pj, t60, kv3, scales=SCALES):
     pp = P.passport(next(m for m in P.MACHINES if m["id"] == "taurus60:GS"), pairs)
     stored = next(r for r in pj["records"] if r["passport"]["id"] == "taurus60:GS")["chains"]
     kvf = features(kv3["calibrated"]["turbines"])
-    out = dict(machine="taurus60:GS", chains={})
+    anc = pj["l1_anchor"]
+    tgt = dict(kv3_gg_H=kvf["gg"]["H_mm"], kv3_work_H=kvf["work"]["H_mm"], anchor_H=anc["H3_m"] * 1e3)
+    out = dict(machine="taurus60:GS", target_eta_p=anc["target"], shift=anc["shift"], H_targets_mm=tgt, h_tol_mm=H_TOL_MM, chains={})
     orig_l1, orig_zw = P.l1_turbine, P.zweifel
-    for c in CHAINS:
-        H0 = t60[c]["turbines"][0]["H_m"]
-        tgt = dict(kv3_gg_H=kvf["gg"]["H_mm"], kv3_work_H=kvf["work"]["H_mm"])
-        kk = {lab: h / 1e3 / H0 for lab, h in tgt.items()}
-        ks = sorted(set(list(scales) + [round(v, 6) for v in kk.values()]))
-        base = P.Chain(c).solve(pp)
-        z0 = (base["aux"]["l1_gg"]["zn"], base["aux"]["l1_gg"]["zt"])
-        res = dict(base_d_eta_pp=base["d_eta_pp"], stored_d_eta_pp=stored[c]["d_eta_pp"],
-                   reproduces_stored=abs(base["d_eta_pp"] - stored[c]["d_eta_pp"]) < 1e-6, cool=base["cool"], z0=list(z0),
-                   k_kv3=kk, modes={})
-        for mode in ("zweifel", "fixed_z"):
-            pts = []
-            for k in ks:
-                cap = {}
 
-                def hook(t, G, U, n, nst, k=k, cap=cap):
-                    r = orig_l1(t, G * k, U, n, nst)
-                    m = ML.ax_turbine(t["T_in"], t["p_in"], t["b"], t["m"] * G * k, U, n, t["w"], nst, P.PHI_T, r["zn"], r["zt"])
-                    cap.update(d_eta_tc_mean=sum(s["d_eta_tc"] for s in m["stages"]) / len(m["stages"]),
-                               k_cl_mm=m["stages"][-1]["k_cl"] * 1e3, AR_R_last=m["stages"][-1]["AR_R"])
-                    return r
-                P.l1_turbine = hook
-                if mode == "fixed_z":
-                    P.zweifel = lambda *a, z0=z0: z0
-                try:
-                    o = P.Chain(c, cool=base["cool"]).solve(pp)
-                finally:
-                    P.l1_turbine, P.zweifel = orig_l1, orig_zw
-                if o.get("status") != "ok":
-                    pts.append(dict(k=k, status=o.get("status"), reason=o.get("reason")))
-                    continue
-                g = o["aux"]["l1_gg"]
-                pts.append(dict(k=k, status="ok", H_last_mm=g["H_last"] * 1e3, H_Dm=g["H_last"] / g["Dm"], zn=g["zn"], zt=g["zt"],
-                                AR_R_min=g["AR_R_min"], eta_turb=o["aux"]["eta_gg"], eta_p=g["eta_p"], eta_p_model=g["eta_p_model"],
-                                d_eta_pp=o["d_eta_pp"], T41_C=o["T41_C"], above_class=o["above_class"], **cap))
+    def run(c, k, cool, z0=None):
+        """точка цепочки c при расходе через модель турбины ×k; z0 - прежние числа лопаток (fixed_z), None - по Цвейфелю"""
+        cap = {}
+
+        def hook(t, G, U, n, nst):
+            r = orig_l1(t, G * k, U, n, nst)
+            m = ML.ax_turbine(t["T_in"], t["p_in"], t["b"], t["m"] * G * k, U, n, t["w"], nst, P.PHI_T, r["zn"], r["zt"])
+            cap.update(d_eta_tc_mean=sum(s["d_eta_tc"] for s in m["stages"]) / len(m["stages"]),
+                       k_cl_mm=m["stages"][-1]["k_cl"] * 1e3, AR_R_last=m["stages"][-1]["AR_R"],
+                       H3_stages_mm=[s["H3"] * 1e3 for s in m["stages"]])
+            return r
+        P.l1_turbine = hook
+        if z0 is not None:
+            P.zweifel = lambda *a: z0
+        try:
+            o = P.Chain(c, cool=cool).solve(pp)
+        finally:
+            P.l1_turbine, P.zweifel = orig_l1, orig_zw
+        if o.get("status") != "ok":
+            return dict(k=k, status=o.get("status"), reason=o.get("reason"))
+        g = o["aux"]["l1_gg"]
+        return dict(k=k, status="ok", H_last_mm=g["H_last"] * 1e3, H_Dm=g["H_last"] / g["Dm"], zn=g["zn"], zt=g["zt"],
+                    AR_R_min=g["AR_R_min"], eta_turb=o["aux"]["eta_gg"], eta_p=g["eta_p"], eta_p_model=g["eta_p_model"],
+                    d_eta_pp=o["d_eta_pp"], T41_C=o["T41_C"], above_class=o["above_class"], **cap)
+
+    def at_height(c, cool, Ht, p1):
+        """k, при котором достигнутая высота последней ступени (путь цепочки) равна Ht с точностью H_TOL_MM: секущая по H(k)
+        от точки k = 1 и k = Ht / H(k = 1); возврат - точка и число расчётов цепочки"""
+        a, b = p1, run(c, Ht / p1["H_last_mm"], cool)
+        for it in range(1, 31):
+            if b.get("status") != "ok":
+                raise RuntimeError(f"{c}: нет решения при k {b['k']}")
+            if abs(b["H_last_mm"] - Ht) < H_TOL_MM:
+                return b, it
+            k = b["k"] + (Ht - b["H_last_mm"]) * (b["k"] - a["k"]) / (b["H_last_mm"] - a["H_last_mm"])
+            a, b = b, run(c, k, cool)
+        raise RuntimeError(f"{c}: высота {Ht} мм не достигнута")
+
+    for c in CHAINS:
+        base = P.Chain(c).solve(pp)
+        cool = base["cool"]
+        z0 = (base["aux"]["l1_gg"]["zn"], base["aux"]["l1_gg"]["zt"])
+        p1 = run(c, 1.0, cool)
+        hit = {lab: at_height(c, cool, h, p1) for lab, h in tgt.items()}
+        kt = {lab: v[0]["k"] for lab, v in hit.items()}
+        ks = sorted(set(scales) | set(kt.values()))
+        res = dict(base_d_eta_pp=base["d_eta_pp"], stored_d_eta_pp=stored[c]["d_eta_pp"],
+                   reproduces_stored=abs(base["d_eta_pp"] - stored[c]["d_eta_pp"]) < 1e-6, cool=cool, z0=list(z0),
+                   k_target=kt, iterations={lab: v[1] for lab, v in hit.items()}, modes={})
+        for mode in ("zweifel", "fixed_z"):
+            pts = [run(c, k, cool, None if mode == "zweifel" else z0) for k in ks]
             b1 = next(p for p in pts if p["k"] == 1.0)
             for p in pts:
                 if p.get("status") == "ok":
                     p["delta_vs_k1_pp"] = p["d_eta_pp"] - b1["d_eta_pp"]
             sec = {}
-            for lab, kv in kk.items():
-                p = next(q for q in pts if q["k"] == round(kv, 6))
-                fk = dict(H_mm=p["H_last_mm"], lnH=math.log(p["H_last_mm"]), H_Dm=p["H_Dm"])
+            if mode == "zweifel":
                 f1 = dict(H_mm=b1["H_last_mm"], lnH=math.log(b1["H_last_mm"]), H_Dm=b1["H_Dm"])
-                sl = {f: (p["d_eta_pp"] - b1["d_eta_pp"]) / (fk[f] - f1[f]) for f in FEATS}
-                # T41 под мощность сдвигает достигнутую высоту от k·H: изменение на самой высоте KV-3 - по секущей в ln H (оценка)
-                sec[lab] = dict(k=p["k"], delta_pp=p["delta_vs_k1_pp"], H_reached_mm=p["H_last_mm"], H_target_mm=tgt[lab],
-                                delta_at_target_pp=sl["lnH"] * (math.log(tgt[lab]) - f1["lnH"]), slope=sl)
+                for lab, kv in kt.items():
+                    p = next(q for q in pts if q["k"] == kv)
+                    fk = dict(H_mm=p["H_last_mm"], lnH=math.log(p["H_last_mm"]), H_Dm=p["H_Dm"])
+                    sec[lab] = dict(k=p["k"], iterations=res["iterations"][lab], H_target_mm=tgt[lab], H_reached_mm=p["H_last_mm"],
+                                    delta_pp=p["delta_vs_k1_pp"], eta_p=p["eta_p"], eta_p_minus_target=p["eta_p"] - anc["target"],
+                                    d_eta_tc_mean=p["d_eta_tc_mean"], H3_stages_mm=p["H3_stages_mm"],
+                                    slope={f: (p["d_eta_pp"] - b1["d_eta_pp"]) / (fk[f] - f1[f]) for f in FEATS})
             dev = [p["H_last_mm"] / (p["k"] * b1["H_last_mm"]) - 1 for p in pts if p.get("status") == "ok" and p["k"] != 1.0]
             res["modes"][mode] = dict(points=pts, secant=sec, H_dev_vs_kH=[min(dev), max(dev)])
+        # высота нулевой надбавки: η_p турбины с привязкой (путь цепочки) = КПД опорной ступени привязки
+        zs = [run(c, k, cool) for k in zc_scales]
+        if any(p.get("status") != "ok" for p in zs):
+            raise RuntimeError(f"{c}: скан нулевой надбавки без решения")
+        j = next((i for i in range(len(zs) - 1) if zs[i]["eta_p"] <= anc["target"] <= zs[i + 1]["eta_p"]), None)
+        if j is None:
+            raise RuntimeError(f"{c}: η_p {anc['target']} вне скана k {zc_scales[0]}…{zc_scales[-1]}")
+        lo, hi = zs[j], zs[j + 1]
+        w = (anc["target"] - lo["eta_p"]) / (hi["eta_p"] - lo["eta_p"])
+
+        def lin(key, lo=lo, hi=hi, w=w):
+            return lo[key] + w * (hi[key] - lo[key])
+        Hs, ks_ = lin("H_last_mm"), lin("k")
+        chk = run(c, ks_, cool)
+        res["zero_credit"] = dict(
+            points=[{q: p[q] for q in ("k", "H_last_mm", "H_Dm", "eta_p", "eta_p_model", "d_eta_pp")} for p in zs],
+            bracket_k=[lo["k"], hi["k"]], weight=w, H_mm=Hs, lnH=math.log(Hs), H_Dm=lin("H_Dm"), k=ks_,
+            d_eta_pp=lin("d_eta_pp"), delta_vs_k1_pp=lin("d_eta_pp") - p1["d_eta_pp"],
+            check=dict(k=ks_, H_last_mm=chk["H_last_mm"], eta_p=chk["eta_p"], eta_p_minus_target=chk["eta_p"] - anc["target"],
+                       d_eta_pp=chk["d_eta_pp"]),
+            eta_p_minus_model_minus_shift_max=max(abs(p["eta_p"] - p["eta_p_model"] - anc["shift"]) for p in zs))
         out["chains"][c] = res
     return out
 
@@ -656,12 +738,16 @@ def rank_changes(cands, delta, top=TOP_N, shift=RANK_SHIFT):
                 max_abs_shift=max(abs(v) for v in d), corr_range_pp=[min(delta.values()), max(delta.values())])
 
 
-def ranking(cands, fits, dec):
+def ranking(cands, fits, dec, zc):
     """ранжирование допустимых вариантов (после правила ресурса и до него) по КПД на клеммах: поправка выбранная (или нет) и
-    справочно - точечный наклон и края 95 % интервала t (цепочка L1 - варианты считаны eta_p с привязкой; основной признак)"""
+    справочно - точечный наклон и края 95 % интервала t (цепочка L1 - варианты считаны eta_p с привязкой; основной признак).
+    x_ref поправки - средний признак подбора (основное: в среднем по паспортам поправка нулевая) и справочно - признак высоты
+    нулевой надбавки модели zc (physical.chains.L1.zero_credit); от x_ref зависят только места вариантов с радиальной турбиной ГГ
+    (доля осевой работы s_ax < 1)"""
     pops = dict(eligible_after_life=[c for c in cands if c["eligible_life"]], feasible_before_life=cands)
     sel = dec["L1"]["selected"]
-    out = dict(selected=sel, populations={})
+    out = dict(selected=sel, x_ref=dict(passport_mean={f: fits["L1"]["d_eta"][PRIMARY_DEF][f]["all"]["x_mean"] for f in FEATS},
+                                        zero_credit={f: zc[f] for f in FEATS}), populations={})
     for pn, pop in pops.items():
         rr = dict(n=len(pop), n_radial_gg=sum(1 for c in pop if not c["turbines"][0]["axial"]))
         if sel is None:
@@ -669,12 +755,28 @@ def ranking(cands, fits, dec):
         else:
             F = fits["L1"]["d_eta"][PRIMARY_DEF][sel]["all"]
             rr["applied"] = rank_changes(pop, {c["j"]: cand_correction(c, sel, F["b"], F["x_mean"]) for c in pop})
-        rr["whatif"] = {}
-        for f in FEATS:
-            F = fits["L1"]["d_eta"][PRIMARY_DEF][f]["all"]
-            rr["whatif"][f] = {lab: dict(b=b, **rank_changes(pop, {c["j"]: cand_correction(c, f, b, F["x_mean"]) for c in pop}))
-                               for lab, b in (("point", F["b"]), ("ci_t_lo", F["ci_t"][0]), ("ci_t_hi", F["ci_t"][1]))}
+        for key, xr in (("whatif", out["x_ref"]["passport_mean"]), ("whatif_zero_credit", out["x_ref"]["zero_credit"])):
+            rr[key] = {}
+            for f in FEATS:
+                F = fits["L1"]["d_eta"][PRIMARY_DEF][f]["all"]
+                rr[key][f] = {lab: dict(b=b, **rank_changes(pop, {c["j"]: cand_correction(c, f, b, xr[f]) for c in pop}))
+                              for lab, b in (("point", F["b"]), ("ci_t_lo", F["ci_t"][0]), ("ci_t_hi", F["ci_t"][1]))}
         out["populations"][pn] = rr
+    return out
+
+
+def boot_distinct(ns, B=BOOT_B, seed=BOOT_SEED):
+    """число разных точек в выборках бутстрепа пар при n точках (та же последовательность random.Random(seed), что у boot): доля
+    выборок, где разных точек не больше трёх, и среднее число разных точек"""
+    out = {}
+    for n in sorted(set(ns), reverse=True):
+        rng = random.Random(seed)
+        hist = {}
+        for _ in range(B):
+            d = len({rng.randrange(n) for _ in range(n)})
+            hist[d] = hist.get(d, 0) + 1
+        out[str(n)] = dict(n=n, B=B, hist={str(k): hist[k] for k in sorted(hist)},
+                           share_le3=sum(v for k, v in hist.items() if k <= 3) / B, mean_distinct=sum(k * v for k, v in hist.items()) / B)
     return out
 
 
@@ -690,11 +792,8 @@ def _iv(v, d=2):
 
 
 FD = {"H_mm": 3, "lnH": 2, "H_Dm": 1}       # знаков после запятой у наклона в тексте
+HLAB = {"kv3_gg_H": "ГГ KV-3", "kv3_work_H": "средняя по работе KV-3", "anchor_H": "опорная ступень привязки"}
 KLAB = {"point": "точечный", "ci_t_lo": "нижний край", "ci_t_hi": "верхний край"}
-
-
-def _pct(x):
-    return _n(x * 100, 1) + " %"
 
 
 def _vs0(ci):
@@ -710,92 +809,50 @@ RULES_OUT = {(True, True): "содержит и 0, и S — не исключе�
 
 
 def conclusion(res):
-    """вывод для владельца (4 пункта по одному предложению) - только из чисел итога; формулировки выбираются по знакам и проверкам"""
-    F = res["fits"]
-    dec = res["decision"]
-    ap = res["apply_claim"]
-    ph = res["physical_vs_fit"]
-    T = res["table"]
-    rk = res["ranking"]["populations"]["eligible_after_life"]
+    """вывод для владельца: 4 коротких предложения (до 300 знаков, без цепочек через точку с запятой) - только из чисел итога;
+    формулировки выбираются по знакам и проверкам; подробности - в разделах ниже"""
+    F, dec, T = res["fits"], res["decision"], res["table"]
     f = "lnH"
-    pc = int(CI * 100)
+    pc = int(res["params"]["ci"] * 100)
     dn = T["dropped_name"]
     a1, a0 = F["L1"]["d_eta"][PRIMARY_DEF][f]["all"], F["L1"]["d_eta"][PRIMARY_DEF][f]["no_max_abs"]
     none = all(dec[c]["selected"] is None for c in CHAINS)
     z1, z0 = (a1["ci_t"][0] <= 0 <= a1["ci_t"][1]), (a0["ci_t"][0] <= 0 <= a0["ci_t"][1])
-    sk = res["sign_check"]["L1"]
-    k7 = sk["by_feat"][f]["no_class_K"]
     head = ("Наклон ошибки уровня 1 по высоте лопаток от нуля не отличим" if z1 and z0 else
             "Наклон ошибки уровня 1 по высоте лопаток отличим от нуля не на всех выборках" if z1 or z0 else
             "Наклон ошибки уровня 1 по высоте лопаток отличим от нуля")
-    drv = (f"его задают две машины класса охлаждения K ({' и '.join(sk['class_K_names'])}): без них"
-           if sk["by_feat"][f]["sign_set_by_class_K"] else f"без машин класса охлаждения K ({' и '.join(sk['class_K_names'])})")
-    s1 = (f"{head}: L1, ln H — {_n(a1['b'])} п. п. на единицу ln H, {pc} % интервал {_iv(a1['ci_t'])} (бутстреп "
-          f"{_iv(a1['ci_boot'])}) на {a1['n']} точках и {_n(a0['b'])}, интервал {_iv(a0['ci_t'])} (бутстреп {_iv(a0['ci_boot'])}) "
-          f"без {dn}; "
-          f"{'правило поправки не прошёл ни один признак' if none else 'правило поправки прошли не все записи'} (L1 — "
-          f"{dec['L1']['text']}, L1raw — {dec['L1raw']['text']}); знак {'минус' if a1['b'] < 0 else 'плюс'} — только точечная "
-          f"оценка, {drv} {_n(k7['b'])} ({_iv(k7['ci_t'])}) на {k7['n']} точках; перекрёстная проверка мерит лишь разброс ошибки "
-          f"между машинами, и высота его {'не уменьшает' if not (a1['loo_better'] or a0['loo_better']) else 'уменьшает не везде'}: "
-          f"ско LOO {_n(a1['loo_rmse'], 2, False)} против {_n(a1['loo_rmse_null'], 2, False)} у константы на {a1['n']} точках и "
-          f"{_n(a0['loo_rmse'], 2, False)} против {_n(a0['loo_rmse_null'], 2, False)} без {dn}.")
-    p1 = ph["L1"][f]
-    S = p1["S_model"]
+    prs = res["sign_check"]["L1"]["by_feat"][f]["pairs_setting_sign"]
+    sgn = "минус" if a1["b"] < 0 else "плюс"
+    s1 = (f"{head} (L1, ln H: {_n(a1['b'])} п. п. на единицу ln H, {pc} % интервал {_iv(a1['ci_t'])}, {a1['n']} точек), "
+          + (f"знак {sgn} задают отдельные пары точек (таких пар {len(prs)}), " if prs else
+             f"знак {sgn} не задаёт ни одна пара точек, ")
+          + ("и поправка на высоту не поддержана ни для L1, ни для L1raw." if none else
+             f"поправка: L1 — {dec['L1']['text']}, L1raw — {dec['L1raw']['text']}."))
     an = res["anchor_check"]
+    zc = an["zero_credit"]["L1"]
     A1, A0 = an["chains"]["L1"][f]["all"], an["chains"]["L1"][f]["no_max_abs"]
-    tail = ("оптимизм есть и у коротких лопаток, и высотой он не объясняется" if A0["excludes_0"] and A0["pred"] > 0 and
-            A1["excludes_0"] and A1["pred"] > 0 else
-            f"без {dn} оптимизм есть и у коротких лопаток, на всех точках — не различить" if A0["excludes_0"] and A0["pred"] > 0 else
-            "связь среднего оптимизма с высотой не различить")
-    s2 = (f"Что паспорта исключают, а что нет (L1, ln H): если вся надбавка модели за длинные лопатки ложна, ожидается b = S, "
-          f"собственному наклону модели (S = {_n(S)} п. п. на единицу ln H, Taurus 60 GS); интервал на {a1['n']} точках "
-          f"({_iv(p1['all']['ci_t'])}) {RULES_OUT[(p1['all']['zero_inside_ci_t'], p1['all']['S_inside_ci_t'])]}; без {dn} "
-          f"({_iv(p1['no_max_abs']['ci_t'])}) {RULES_OUT[(p1['no_max_abs']['zero_inside_ci_t'], p1['no_max_abs']['S_inside_ci_t'])]} "
-          f"(точка выброшена после подбора); совместимая с паспортами настоящая чувствительность S − b — "
-          f"{_iv(p1['all']['true_sensitivity_ci'])} на {a1['n']} точках и {_iv(p1['no_max_abs']['true_sensitivity_ci'])} без {dn} "
-          f"(оценка: наклон между машинами принят равным наклону на одной машине); средний оптимизм ({_n(A1['y_mean'])} п. п. на "
-          f"{A1['n']} точках, {_n(A0['y_mean'])} без {dn}) сидит в свободном члене, и наклон его не проверяет; ошибка по прямой у "
-          f"машины с лопатками опорной ступени привязки ({_n(an['H_anchor_mm'], 1, False)} мм, надбавка модели за высоту там "
-          f"нулевая) — {_n(A1['pred'])} ({_iv(A1['ci_t'])}) на {A1['n']} точках, {_vs0(A1['ci_t'])}, и {_n(A0['pred'])} "
-          f"({_iv(A0['ci_t'])}) без {dn}, {_vs0(A0['ci_t'])}: {tail} (оценка: привязка уровня 1 принята верной).")
-    c, r_, g = ap["calibrated"], ap["raw"], ap["gg_match_raw"]
-    cw, rw = c["by_def"][PRIMARY_DEF][f], r_["by_def"][PRIMARY_DEF][f]
-    verb = "остаётся" if none else "становится"
-    sec = res["physical"]["chains"]["L1"]["modes"]["zweifel"]["secant"]["kv3_gg_H"]
-    dr = next(r for r in T["rows"] if r["id"] == T["dropped"])
-    fam = dr["model"]
-    fx = [e for e in T["excluded"] if e["model"] == fam]
-    why_fx = "; ".join(sorted({e["reason"]["L1"] for e in fx}))
-    nm_fx = " и ".join(e["name"] for e in fx) if len(fx) < 3 else ", ".join(e["name"] for e in fx)
-    rd = F["L1"]["d_eta"][PRIMARY_DEF][f]["all"]
-    s3 = (f"KV-3 против Taurus 60 GS: разность той же моделью {verb} {_n(c['corrected_pp'])} (L1) / {_n(r_['corrected_pp'])} (L1raw) "
-          f"/ {_n(g['corrected_pp'])} (gg_match) п. п.; поправка по точечному наклону сдвинула бы её на {_n(cw['change_point_pp'])} / "
-          f"{_n(rw['change_point_pp'])}, по {pc} % интервалу — на {_iv(cw['change_ci_t_pp'])} / {_iv(rw['change_ci_t_pp'])} п. п., "
-          f"а если бы вся надбавка модели за длинные лопатки была ложной — на {_n(cw['change_if_height_credit_spurious_pp'])} / "
-          f"{_n(rw['change_if_height_credit_spurious_pp'])} (оценка): у KV-3 средняя по работе лопатка "
-          f"{_n(c['kv3_feat'][PRIMARY_DEF]['H_mm'], 0, False)} мм (ГГ {_n(c['kv3_feat']['gg']['H_mm'], 0, False)} мм, последняя СТ "
-          f"{_n(c['kv3_feat']['exit']['H_mm'], 0, False)} мм) "
-          f"{'короче' if c['kv3_feat'][PRIMARY_DEF]['H_mm'] < c['t60_feat'][PRIMARY_DEF]['H_mm'] else 'длиннее'}, чем у Taurus 60 GS "
-          f"({_n(c['t60_feat'][PRIMARY_DEF]['H_mm'], 0, False)} мм); у самого Taurus 60 GS с лопаткой высоты ГГ KV-3 "
-          f"({_n(sec['H_target_mm'], 1, False)} мм) ошибка L1 по собственной секущей модели меняется на "
-          f"{_n(sec['delta_at_target_pp'])} п. п. (в расчёте достигнуто {_n(sec['H_reached_mm'], 1, False)} мм: "
-          f"{_n(sec['delta_pp'])}); с {fam} разности той же моделью нет: {nm_fx} уровнем 1 не решены "
-          f"({why_fx}), а {dn} — {'генераторная установка' if dr['generator'] else 'механический привод (мощность на валу, не на клеммах)'}; "
-          f"как точка ошибки (ψ ГГ {_n(dr['L1']['psi_gg'], 2, False)}, M2 {_n(dr['L1']['M2_max'], 2, False)}) она задаёт разброс "
-          f"модели L04 (ско {_n(res['inputs_l04']['sd']['calibrated'], 2, False)} / {_n(res['inputs_l04']['sd']['raw'], 2, False)}, "
-          f"без неё {_n(res['inputs_l04']['sd_wo']['calibrated'], 2, False)} / {_n(res['inputs_l04']['sd_wo']['raw'], 2, False)}), "
-          f"и высота его не снимает: остаток перекрёстной проверки {_n(rd['loo_resid'][T['dropped']])} п. п. с поправкой на высоту и "
-          f"{_n(rd['loo_resid_null'][T['dropped']])} без неё.")
+    pos1, pos0 = A1["excludes_0"] and A1["pred"] > 0, A0["excludes_0"] and A0["pred"] > 0
+    lead = ("Средний оптимизм высотой лопаток не объясняется" if pos1 and pos0 else
+            f"Без {dn} средний оптимизм высотой лопаток не объясняется, на всех точках — не различить" if pos0 else
+            "Связь среднего оптимизма с высотой лопаток не различить")
+    s2 = (f"{lead}: у высоты, где модель на Taurus 60 GS даёт КПД привязки {_n(an['target_eta_p'], 3, False)} (оценка "
+          f"{_n(zc['H_mm'], 1, False)} мм), ошибка L1 по прямой {_n(A0['pred'])} п. п. ({_iv(A0['ci_t'])}) без {dn} и "
+          f"{_n(A1['pred'])} ({_iv(A1['ci_t'])}) на {A1['n']} точках.")
+    ap = res["apply_claim"]
+    w = res["inputs_l04"]["within_error"]
+    inside = not any(w["above_2sqrt2sd"] + w["above_2sqrt2sd_without_max_abs"]) and all(w["gg_match_same_tests"])
+    s3 = (f"Для KV-3 против Taurus 60 GS {'поправки нет' if none else 'поправка есть'}: разность той же моделью "
+          f"{'остаётся' if none else 'становится'} {_n(ap['calibrated']['corrected_pp'])} (L1) / {_n(ap['raw']['corrected_pp'])} "
+          f"(L1raw) / {_n(ap['gg_match_raw']['corrected_pp'])} (gg_match) п. п., "
+          + ("в пределах ошибки модели на паспортах (меньше 2·√2 ско во всех проверках L04)." if inside else
+             "но хотя бы в одной проверке L04 больше 2·√2 ско ошибки модели на паспортах."))
+    rk = res["ranking"]["populations"]["eligible_after_life"]
     pw = rk["whatif"][f]
     mv = max(pw["ci_t_lo"]["moved_gt"], pw["ci_t_hi"]["moved_gt"])
-    lf = max(pw["ci_t_lo"]["left_top"], pw["ci_t_hi"]["left_top"])
-    wr = max(pw["ci_t_lo"]["worse"], pw["ci_t_hi"]["worse"])
     ch = rk["applied"]["moved_gt"] or rk["applied"]["left_top"]
     s4 = (f"Ранжирование допустимых вариантов уровня 1 KV-3 ({rk['n']}) {'меняется' if ch else 'не меняется'}"
-          f"{'' if ch or not none else ' — поправка не поддержана'}; справочно, при точечном наклоне из {pw['point']['top']} лучших "
-          f"больше чем на {RANK_SHIFT} мест сдвинулись бы {pw['point']['moved_gt']} (место хуже у {pw['point']['worse']}) и выбыли бы "
-          f"{pw['point']['left_top']}, на краях интервала — до {mv} (место хуже — до {wr}) и до {lf}" + (": порядок кандидатов от высоты зависит, а наклон по паспортам не различить — нужна геометрия проточной части "
-                       "серийной турбины (нужен эксперимент)." if mv > 0 else "."))
+          + (f", но на краях интервала наклона из {pw['point']['top']} лучших больше чем на {RANK_SHIFT} мест сдвинулись бы до {mv}, "
+             "и для порядка кандидатов нужна геометрия проточной части серийной турбины (нужен эксперимент)." if mv > 0 else "."))
     return [s1, s2, s3, s4]
 
 
@@ -829,7 +886,8 @@ def build(fast_cands=None):
             fit="МНК d_eta_pp ~ a + b·f; нулевая модель - константа; перекрёстная проверка с выбрасыванием одной точки (LOO): "
                 "ско остатков модели и нулевой (среднее остальных точек), число точек, у которых модель хуже нулевой; интервал "
                 f"наклона {int(CI * 100)} % по t (n − 2 степеней) и бутстреп пар (B {BOOT_B}, random.Random({BOOT_SEED}), "
-                "перцентили, выборки с Sxx = 0 пропускаются)",
+                "перцентили, выборки с Sxx = 0 пропускаются); boot_distinct - число разных точек в выборках бутстрепа (та же "
+                "последовательность) при числе точек основных строк",
             samples="all - все точки таблицы; no_max_abs - без точки с наибольшей |ошибкой| (по цепочке и записи); independent - "
                     "список summary.<цепочка>.independent.ids L04 (без Taurus 60 GS и MD); independent_no_max_abs - она без своей "
                     "точки с наибольшей |ошибкой|",
@@ -841,19 +899,25 @@ def build(fast_cands=None):
             boot_seeds=f"флаг «интервал бутстрепа не содержит нуля» всех вариантов пересчитан при {len(BOOT_SEEDS_CHECK)} зёрнах "
                        f"({BOOT_SEEDS_CHECK[0]}…{BOOT_SEEDS_CHECK[-1]}): видно, у каких вариантов край интервала у нуля держится на "
                        "ошибке Монте-Карло; решение от зерна не зависит, пока интервал t содержит нуль",
-            sign_check="знак наклона - точечная оценка: подбор без машин класса охлаждения K (по цепочке) и наклон без каждой одной "
-                       "точки (основной признак, запись d_eta); «знак задают машины класса K» - если без них интервал t содержит нуль "
-                       "и наклон по модулю меньше половины наклона на всех точках",
+            sign_check="знак наклона - точечная оценка: подбор без машин класса охлаждения K (по цепочке), наклон без каждой одной "
+                       "точки и перебор всех пар точек (основной признак, запись d_eta); «знак задают» выброшенные точки - если без них "
+                       "интервал t содержит нуль и наклон по модулю меньше половины наклона на всех точках; группировка по классу K и "
+                       "перебор пар выбраны после взгляда на данные - справочно",
             anchor_check="средний оптимизм сидит в свободном члене, а наклон и перекрёстная проверка мерят только разброс между "
-                         "машинами; проверка среднего: значение прямой подбора и его 95 % интервал по t у машины с высотой лопаток "
-                         "опорной ступени привязки уровня 1 (l1_anchor.H3_m; надбавка модели за высоту там нулевая по построению; "
-                         "оценка: привязка принята верной); признаки H и ln H (H/Dm опорной ступени в итоге L04 нет)",
-            physical="цепочки L1 / L1raw L04 (Chain.solve) на Taurus 60 GS: в l1_turbine расход через модель турбины ×k - высота лопаток ≈ ×k "
-                     "(T41 и плотность пересчитываются, достигнутая высота - H_last_mm точки) при тех же Dm, U, n, ψ, φ, T41-поиске под мощность и классе охлаждения основного решения; числа лопаток - по "
-                     "Цвейфелю при H/b 1,3 (zweifel, путь цепочки) или основного решения (fixed_z, удлинение ×k); KV-3-подобные k - "
-                     "высота ГГ KV-3 и средняя по работе высота KV-3 к высоте Taurus 60 GS; собственный наклон модели - секущая от k = 1 "
-                     "до высоты ГГ KV-3; изменение ошибки на самой высоте KV-3 (достигнутая высота отличается от k·H) - по этой секущей "
-                     "в ln H (оценка)",
+                         "машинами; проверка среднего: значение прямой подбора и его 95 % интервал по t у высоты нулевой надбавки "
+                         "модели - высоты последней ступени, при которой цепочка на Taurus 60 GS даёт политропный КПД турбины с "
+                         "привязкой, равный КПД опорной ступени l1_anchor.target (physical.chains.<цепочка>.zero_credit; оценка модели "
+                         "для геометрии Taurus 60 GS; привязка принята верной); признаки H и ln H; опорная ступень l1_anchor.H3_m "
+                         "нулевой надбавкой не является (physical.chains.<цепочка>.modes.zweifel.secant.anchor_H)",
+            physical="цепочки L1 / L1raw L04 (Chain.solve) на Taurus 60 GS: в l1_turbine расход через модель турбины ×k - высота "
+                     "лопаток ≈ ×k (T41 и плотность пересчитываются, достигнутая высота - H_last_mm точки) при тех же Dm, U, n, ψ, φ, "
+                     "T41-поиске под мощность и классе охлаждения основного решения; числа лопаток - по Цвейфелю при H/b 1,3 (zweifel, "
+                     "путь цепочки) или основного решения (fixed_z, удлинение ×k); высоты-цели - ГГ KV-3, средняя по работе KV-3 и "
+                     f"опорная ступень привязки: k подбирается секущей по достигнутой высоте (точность {_n(H_TOL_MM, 3, False)} мм, путь цепочки); "
+                     "собственный наклон модели S - секущая от k = 1 до точки высоты ГГ KV-3; высота нулевой надбавки (zero_credit) - "
+                     f"скан k {_n(ZC_SCALES[0], 2, False)}…{_n(ZC_SCALES[-1], 2, False)} через {_n(ZC_SCALES[1] - ZC_SCALES[0], 3, False)}, линейная интерполяция высоты, k и "
+                     "ошибки по η_p турбины с привязкой между соседними точками, где η_p переходит через l1_anchor.target, и расчёт "
+                     "цепочки в интерполированном k (check); у L1raw тот же критерий (η_p − η_p модели = AX_SHIFT при φ 0,5)",
             apply="разность KV-3 минус Taurus 60 GS той же моделью (verdict.claim L04: calibrated - L1, raw и gg_match - L1raw) "
                   "меняется на −b·(f_KV3 − f_T60); если бы вся надбавка модели за высоту была ложной - на −S·(f_KV3 − f_T60), S - собственный "
                   "наклон модели (physical); KV-3 - замороженная проточная часть gg_fixed_geometry.json (ГГ - GG1, СТ - PT2, "
@@ -861,31 +925,40 @@ def build(fast_cands=None):
                   "по точечному наклону",
             ranking=f"допустимые варианты слияния L1 v3.5 KV-3 ({_rel(L1_CSV)}): точка пересчитана funnel_l1.solve_l1 (КПД на клеммах "
                     f"совпадает с CSV); места по убыванию КПД на клеммах CSV (при равенстве - по j); счёт по {TOP_N} лучшим: сдвиг больше "
-                    f"{RANK_SHIFT} мест, выбыли из {TOP_N}, место хуже / лучше; поправка −b·s_ax·(f̄_ax − f̄ подбора), у радиальной "
-                    "турбины ГГ (вне выборки паспортов) её доля работы без поправки; популяции - после правила ресурса диска "
+                    f"{RANK_SHIFT} мест, выбыли из {TOP_N}, место хуже / лучше; поправка −b·s_ax·(f̄_ax − x_ref), у радиальной "
+                    "турбины ГГ (вне выборки паспортов) её доля работы без поправки; x_ref - средний признак подбора (основное: "
+                    "поправка в среднем по паспортам нулевая) и справочно - признак высоты нулевой надбавки L1 (whatif_zero_credit); "
+                    "от x_ref зависят только места вариантов с радиальной турбиной ГГ; популяции - после правила ресурса диска "
                     "(l1_v35_fea_life_remerge.json) и до него"),
         params=dict(ci=CI, boot_B=BOOT_B, boot_seed=BOOT_SEED, boot_seeds_check=list(BOOT_SEEDS_CHECK), top_n=TOP_N,
                     rank_shift=RANK_SHIFT, scales=list(SCALES), primary_def=PRIMARY_DEF, decision_samples=list(DECISION_SAMPLES),
-                    anchor_feats=list(ANCHOR_FEATS)),
+                    anchor_feats=list(ANCHOR_FEATS), zc_scales=list(ZC_SCALES), h_tol_mm=H_TOL_MM),
         inputs_l04=dict(like_for_like_pp=dict(calibrated=vc["calibrated"]["like_for_like_adv_pp"], raw=vc["raw"]["like_for_like_adv_pp"],
                                               gg_match_raw=vc["raw"]["like_for_like_gg_match_pp"]),
                         sd=dict(calibrated=vc["calibrated"]["tool_err_sd_pp"], raw=vc["raw"]["tool_err_sd_pp"]),
                         sd_wo=dict(calibrated=vc["calibrated"]["without_max_abs"]["sd_pp"], raw=vc["raw"]["without_max_abs"]["sd_pp"]),
                         l1_anchor_H3_mm=pj["l1_anchor"]["H3_m"] * 1e3, l1_anchor_target=pj["l1_anchor"]["target"],
+                        within_error=dict(above_2sqrt2sd=list(pj["verdict"]["publish"]["like_for_like_above_2sqrt2sd"]),
+                                          above_2sqrt2sd_without_max_abs=list(
+                                              pj["verdict"]["publish"]["like_for_like_above_2sqrt2sd_without_max_abs"]),
+                                          gg_match_same_tests=[vc[k]["gg_match_same_tests"] for k in ("calibrated", "raw")]),
                         src="l1_on_oem_passports.json → verdict.claim.<calibrated|raw>.like_for_like_adv_pp, like_for_like_gg_match_pp, "
-                            "tool_err_sd_pp, without_max_abs.sd_pp; l1_anchor.H3_m, target"),
+                            "tool_err_sd_pp, without_max_abs.sd_pp, gg_match_same_tests; verdict.publish.like_for_like_above_2sqrt2sd"
+                            "[_without_max_abs] (calibrated, raw); l1_anchor.H3_m, target"),
         table=dict(rows=rows, n=len(rows), excluded=excluded, dropped=sm["no_max_abs"][1],
                    dropped_name=next(r["name"] for r in rows if r["id"] == sm["no_max_abs"][1])),
         fits=fits, variant_counts=variant_counts(fits), boot_seed_check=boot_seed_check(rows, fits), decision=dec, kv3=kv3)
     res["sign_check"] = sign_check(rows, fits)
-    res["anchor_check"] = anchor_check(pj, rows, fits, res["sign_check"])
+    res["anchor_check"] = anchor_check(pj, rows, fits, res["sign_check"], phys)
+    res["boot_distinct"] = boot_distinct([fits[c]["d_eta"][PRIMARY_DEF][f][s]["n"] for c in CHAINS for f in FEATS
+                                          for s in DECISION_SAMPLES])
     res["apply_claim"] = apply_claim(pj, fits, dec, kv3, t60, phys)
     res["whatif_sd"] = whatif_sd(pj, rows, fits)
     res["physical"] = phys
     res["physical_vs_fit"] = physical_vs_fit(phys, fits)
     res["candidates"] = dict(n=len(cands), max_abs_eta_el_mismatch=max(abs(c["eta_el"] - c["eta_el_solved"]) for c in cands),
                              list=cands)
-    res["ranking"] = ranking(cands, fits, dec)
+    res["ranking"] = ranking(cands, fits, dec, phys["chains"]["L1"]["zero_credit"])
     res["conclusion"] = conclusion(res)
     return res
 
@@ -947,12 +1020,17 @@ def md(res):
     def vlab(k):
         c, _, _, f, s = k.split("|")
         return f"{c} {f} {'все' if s == 'all' else 'без ' + T['dropped_name']}"
+    bd = res["boot_distinct"]
+    bn = sorted((bd[k] for k in bd), key=lambda v: -v["n"])
     L += ["", f"Наклон и R² — разброс ошибки между машинами; средний оптимизм сидит в свободном члене a и здесь не проверяется "
           f"(проверка — ниже, `anchor_check`). При {min(x['n'] for x in pr)}–{max(x['n'] for x in pr)} точках бутстреп пар "
-          f"неустойчив (часть выборок держится на двух-трёх разных точках): интервал бутстрепа уже интервала t у {nar['all']} из "
-          f"{nrow} строк «все» и у {nar['no_max_abs']} из {nrow} строк «без {T['dropped_name']}» (у остальных шире), а край у нуля "
-          "зависит от зерна; "
-          "поэтому правило требует обоих интервалов и перекрёстной проверки.", "",
+          f"неустойчив: выборок бутстрепа, где не больше трёх разных точек, — "
+          + " и ".join(f"{_n(v['share_le3'] * 100, 1, False)} % при {v['n']} точках" for v in bn)
+          + f" (`boot_distinct`; доля каждого хвоста интервала — {_n((1 - res['params']['ci']) / 2 * 100, 1, False)} %, в среднем "
+          "разных точек " + " и ".join(f"{_n(v['mean_distinct'], 1, False)} из {v['n']}" for v in bn)
+          + f"), интервал бутстрепа уже интервала t у {nar['all']} из {nrow} строк «все» и у {nar['no_max_abs']} из {nrow} строк "
+          f"«без {T['dropped_name']}» (у остальных шире), а край у нуля зависит от зерна; поэтому правило требует обоих интервалов и "
+          "перекрёстной проверки.", "",
           f"Решение (`decision`): L1 — {dec['L1']['text']}, L1raw — {dec['L1raw']['text']}. Все варианты "
           f"(`variant_counts`: цепочка × запись ошибки × объединение турбин × признак × выборка, {vc['n']}): интервал t не содержит "
           f"нуля у {vc['ci_t_excludes_0']}, бутстрепа — у {vc['ci_boot_excludes_0']}, ско LOO меньше нулевой у {vc['loo_better']}, "
@@ -977,11 +1055,40 @@ def md(res):
             d = FD[f]
             L.append(f"| {c} | {f} ({FEAT_UNIT[f]}) | {_n(x['b_all'], d)} | {k['n']} | {_n(k['b'], d)} | {_iv(k['ci_t'], d)} | "
                      f"{_iv(k['ci_boot'], d)} | {_iv(x['jackknife_range'], d)} | {'да' if x['sign_set_by_class_K'] else 'нет'} |")
-    L += ["", f"Средний оптимизм против высоты: значение прямой подбора у машины с лопатками опорной ступени привязки уровня 1 "
-          f"({_n(an['H_anchor_mm'], 1, False)} мм; надбавка модели за высоту там нулевая по построению) и его {pc} % интервал по t "
-          "(интервал среднего; оценка: привязка уровня 1 принята верной). Если бы весь средний оптимизм был надбавкой за длинные "
-          "лопатки, у опорной высоты ошибка была бы около нуля.", "",
-          "| цепочка | признак | выборка | n | средняя ошибка, п. п. | признак точек: от…до / опорной ступени | ошибка у опорной высоты, п. п. (95 %) | против нуля |",
+    npt = {sc[c]["by_feat"][f]["pairs_tested"] for c in CHAINS for f in FEATS}
+    sgl = [(c, f, i) for c in CHAINS for f in FEATS for i in sc[c]["by_feat"][f]["singles_setting_sign"]]
+    oth = any(not q["class_K_pair"] for c in CHAINS for f in FEATS for q in sc[c]["by_feat"][f]["pairs_setting_sign"])
+    L += ["", f"Перебор всех пар точек ({', '.join(str(v) for v in sorted(npt))} на признак; "
+          "`sign_check.<цепочка>.by_feat.<признак>.pairs_setting_sign`): тому же правилу отвечают пары ниже — "
+          + ("не только пара класса K; " if oth else "только пара класса K; ")
+          + ("ни одна точка поодиночке правилу не отвечает. " if not sgl else
+             f"поодиночке правилу отвечают: {', '.join(f'{c} {f} {i}' for c, f, i in sgl)}. ")
+          + "Группировка по классу K и перебор пар выбраны после взгляда на данные — справочно.", "",
+          "| цепочка | признак (наклон в) | без пары | n | b | интервал t | пара класса K |", "|---|---|---|---:|---:|---|---|"]
+    for c in CHAINS:
+        for f in FEATS:
+            for q in sc[c]["by_feat"][f]["pairs_setting_sign"]:
+                L.append(f"| {c} | {f} ({FEAT_UNIT[f]}) | {' и '.join(q['names'])} | {q['n']} | {_n(q['b'], FD[f])} | "
+                         f"{_iv(q['ci_t'], FD[f])} | {'да' if q['class_K_pair'] else 'нет'} |")
+    zc = an["zero_credit"]
+    tg = _n(an["target_eta_p"], 3, False)
+    L += ["", f"Средний оптимизм против высоты. Высота нулевой надбавки — высота последней ступени, при которой цепочка на Taurus 60 GS "
+          f"даёт политропный КПД турбины с привязкой, равный КПД опорной ступени привязки {tg} (`physical.chains.<цепочка>.zero_credit`: "
+          "скан по k, интерполяция, проверочный расчёт): "
+          + " и ".join(f"{_n(zc[c]['H_mm'], 1, False)} мм ({c}; в проверочном расчёте η_p {_n(zc[c]['check_eta_p'], 4, False)})"
+                       for c in CHAINS)
+          + " — оценка модели для геометрии Taurus 60 GS (у других машин ψ, Dm и число ступеней другие). Опорная ступень привязки "
+          f"({_n(an['H_anchor_mm'], 1, False)} мм) нулевой надбавкой не является: с последней ступенью этой высоты модель на "
+          "Taurus 60 GS даёт η_p " + " / ".join(_n(zc[c]["eta_p_at_anchor_H"], 3, False) for c in CHAINS)
+          + " (L1 / L1raw), и ошибка меняется на " + " / ".join(_n(zc[c]["delta_at_anchor_H_pp"]) for c in CHAINS)
+          + f" п. п. к k = 1: у турбины Taurus 60 GS число ступеней {len(zc['L1']['H3_stages_mm_at_anchor_H'])}, выходная высота по ступеням "
+          + " / ".join(_n(h, 1, False) for h in zc["L1"]["H3_stages_mm_at_anchor_H"]) + " мм (L1), средняя потеря на радиальный "
+          f"зазор {_n(zc['L1']['d_eta_tc_mean_at_anchor_H'], 4, False)} против {_n(an['anchor_d_eta_tc'], 4, False)} у опорной "
+          f"ступени ({an['anchor_src']}; зазор k = max(0,4 мм, 0,001·(Dm + H)) зависит и от Dm). Ниже — значение прямой "
+          f"подбора у высоты нулевой надбавки и его {pc} % интервал по t (интервал среднего). При гипотезе «весь средний оптимизм — "
+          "ложная надбавка модели за высоту» (и верной привязке) ожидаемая ошибка там — нуль; у самого Taurus 60 GS ошибка цепочки "
+          "в этой точке — " + " / ".join(_n(zc[c]["d_eta_t60_pp"]) for c in CHAINS) + " п. п. (L1 / L1raw, интерполяция скана).", "",
+          "| цепочка | признак | выборка | n | средняя ошибка, п. п. | признак точек: от…до / нулевой надбавки | ошибка у высоты нулевой надбавки, п. п. (95 %) | против нуля |",
           "|---|---|---|---:|---:|---|---|---|"]
     for c in CHAINS:
         for f in ANCHOR_FEATS:
@@ -992,6 +1099,7 @@ def md(res):
                          f"{_n(x['x0'], d, False)} | {_n(x['pred'])} ({_iv(x['ci_t'])}) | {_vs0(x['ci_t'])} |")
     L.append("")
     dv = [res["physical"]["chains"][c]["modes"]["zweifel"]["H_dev_vs_kH"] for c in CHAINS]
+    tg = _n(res["physical"]["target_eta_p"], 3, False)
     L += ["## Своя чувствительность модели к высоте: Taurus 60 GS (`physical`)", "",
           "Цепочка L04 с расходом через модель турбины ×k: высота лопаток ≈ ×k при тех же Dm, U, n, ψ, φ; класс охлаждения — основного "
           "решения; T41 — под паспортную мощность, поэтому достигнутая высота (столбец H) отличается от k·H(k = 1) на "
@@ -1011,14 +1119,36 @@ def md(res):
             L.append(f"| {_n(p['k'], 3, False)} | {_n(p['H_last_mm'], 1, False)} | {_n(p['H_Dm'], 3, False)} | "
                      f"{_n(p['eta_turb'], 4, False)} | {_n(p['d_eta_tc_mean'], 4, False)} | {_n(p['d_eta_pp'])} | "
                      f"{_n(p['delta_vs_k1_pp'])} | {_n(q['delta_vs_k1_pp']) if q.get('status') == 'ok' else 'нет решения'} |")
-        L.append("")
+        sc_ = P["modes"]["zweifel"]["secant"]
+        z = P["zero_credit"]
+        L += ["", "Высоты-цели (k подобран под высоту, `modes.zweifel.secant`):", "",
+              "| высота-цель | H цели, мм | k | расчётов цепочки | H достигнута, мм | H по ступеням, мм | η_p с привязкой | средняя потеря на зазор | ошибка к k = 1, п. п. |",
+              "|---|---:|---:|---:|---:|---|---:|---:|---:|"]
+        L += [f"| {HLAB[lab]} | {_n(x['H_target_mm'], 2, False)} | {_n(x['k'], 4, False)} | {x['iterations']} | "
+              f"{_n(x['H_reached_mm'], 2, False)} | {' / '.join(_n(h, 1, False) for h in x['H3_stages_mm'])} | {_n(x['eta_p'], 4, False)} | "
+              f"{_n(x['d_eta_tc_mean'], 4, False)} | {_n(x['delta_pp'])} |" for lab, x in sc_.items()]
+        L += ["",
+              f"Высота нулевой надбавки (`zero_credit`): η_p турбины с привязкой против КПД привязки {tg} по скану k.", "",
+              "| k | H, мм | η_p с привязкой | η_p модели | ошибка, п. п. |", "|---:|---:|---:|---:|---:|"]
+        L += [f"| {_n(q['k'], 3, False)} | {_n(q['H_last_mm'], 2, False)} | {_n(q['eta_p'], 5, False)} | {_n(q['eta_p_model'], 5, False)} | "
+              f"{_n(q['d_eta_pp'])} |" for q in z["points"]]
+        L += ["", f"Интерполяция между k {_n(z['bracket_k'][0], 3, False)} и {_n(z['bracket_k'][1], 3, False)}: H "
+              f"{_n(z['H_mm'], 2, False)} мм (ln H {_n(z['lnH'], 3, False)}, H/Dm {_n(z['H_Dm'], 3, False)}), k {_n(z['k'], 4, False)}, ошибка "
+              f"Taurus 60 GS {_n(z['d_eta_pp'])} п. п. (к k = 1 {_n(z['delta_vs_k1_pp'])}); расчёт цепочки в этом k: H "
+              f"{_n(z['check']['H_last_mm'], 2, False)} мм, η_p {_n(z['check']['eta_p'], 5, False)} (отклонение от {tg} — "
+              f"{_n(z['check']['eta_p_minus_target'] * 1e4, 2)}·10⁻⁴), ошибка {_n(z['check']['d_eta_pp'])} п. п.; |η_p − η_p модели − "
+              f"AX_SHIFT| в скане {'меньше 10⁻⁹' if z['eta_p_minus_model_minus_shift_max'] < 1e-9 else _n(z['eta_p_minus_model_minus_shift_max'], 6, False)}.", ""]
     sg = {c: res["physical"]["chains"][c]["modes"]["zweifel"]["secant"]["kv3_gg_H"] for c in CHAINS}
-    L += ["Собственный наклон модели S (секущая от k = 1 до k = высота ГГ KV-3 / высота Taurus 60 GS, по достигнутым признакам, путь цепочки) против подобранного b "
-          "(`physical_vs_fit`). При гипотезе «надбавка модели за высоту ложна» ожидается b = S; настоящая чувствительность, "
-          f"совместимая с паспортами, — S − b по интервалу t (оценка: наклон между машинами принят равным наклону на одной машине). "
-          f"Достигнутая высота этой точки — {' / '.join(_n(sg[c]['H_reached_mm'], 1, False) for c in CHAINS)} мм (L1 / L1raw) против "
-          f"{_n(sg['L1']['H_target_mm'], 1, False)} мм у ГГ KV-3; изменение ошибки на самой высоте KV-3 по секущей в ln H — "
-          f"{' / '.join(_n(sg[c]['delta_at_target_pp']) for c in CHAINS)} п. п. (в точке — {' / '.join(_n(sg[c]['delta_pp']) for c in CHAINS)}).", "",
+    pv = res["physical_vs_fit"]["L1"]["lnH"]
+    L += ["Собственный наклон модели S (секущая от k = 1 до точки высоты ГГ KV-3, по достигнутым признакам, путь цепочки) против "
+          "подобранного b (`physical_vs_fit`). При гипотезе «надбавка модели за высоту ложна» ожидается b = S; настоящая "
+          "чувствительность, совместимая с паспортами, — S − b по интервалу t (оценка: наклон между машинами принят равным наклону на "
+          f"одной машине). Точка высоты ГГ KV-3 ({_n(sg['L1']['H_target_mm'], 1, False)} мм) посчитана при k, подобранном под эту "
+          f"высоту: k {' / '.join(_n(sg[c]['k'], 4, False) for c in CHAINS)}, ошибка меняется на "
+          f"{' / '.join(_n(sg[c]['delta_pp']) for c in CHAINS)} п. п. (L1 / L1raw). L1, ln H: интервал на "
+          f"{F['L1']['d_eta'][PRIMARY_DEF]['lnH']['all']['n']} точках {RULES_OUT[(pv['all']['zero_inside_ci_t'], pv['all']['S_inside_ci_t'])]}; "
+          f"без {T['dropped_name']} — {RULES_OUT[(pv['no_max_abs']['zero_inside_ci_t'], pv['no_max_abs']['S_inside_ci_t'])]} (точка "
+          "выброшена после подбора).", "",
           f"| цепочка | признак | S модели | b, все точки ({pc} %) | S внутри | b, без {T['dropped_name']} | S внутри | настоящая чувствительность (все / без) |",
           "|---|---|---:|---|---|---|---|---|"]
     for c in CHAINS:
@@ -1051,6 +1181,19 @@ def md(res):
           f"высота ГГ KV-3 {_n(c['kv3_feat']['gg']['H_mm'], 1, False)} мм, последней ступени СТ "
           f"{_n(c['kv3_feat']['exit']['H_mm'], 1, False)} мм, у Taurus 60 GS — {_n(c['t60_feat']['gg']['H_mm'], 1, False)} мм "
           f"(привязка уровня 1 — опорная ступень с выходной высотой {_n(res['inputs_l04']['l1_anchor_H3_mm'], 1, False)} мм).", ""]
+    dr = next(r for r in T["rows"] if r["id"] == T["dropped"])
+    fam = dr["model"]
+    fx = [e for e in T["excluded"] if e["model"] == fam]
+    rd = F["L1"]["d_eta"][PRIMARY_DEF]["lnH"]["all"]
+    if fx:
+        L += [f"С {fam} разности той же моделью нет: {' и '.join(e['name'] for e in fx)} уровнем 1 не решены "
+              f"({'; '.join(sorted({e['reason']['L1'] for e in fx}))}), а {T['dropped_name']} — "
+              f"{'генераторная установка' if dr['generator'] else 'механический привод (мощность на валу, не на клеммах)'}; как точка "
+              f"ошибки (ψ ГГ {_n(dr['L1']['psi_gg'], 2, False)}, M2 {_n(dr['L1']['M2_max'], 2, False)}) она задаёт разброс модели L04 "
+              f"(ско {_n(res['inputs_l04']['sd']['calibrated'], 2, False)} / {_n(res['inputs_l04']['sd']['raw'], 2, False)}, без неё "
+              f"{_n(res['inputs_l04']['sd_wo']['calibrated'], 2, False)} / {_n(res['inputs_l04']['sd_wo']['raw'], 2, False)}), и высота "
+              f"его не снимает: остаток перекрёстной проверки {_n(rd['loo_resid'][T['dropped']])} п. п. с поправкой на высоту и "
+              f"{_n(rd['loo_resid_null'][T['dropped']])} без неё (L1, ln H, все точки).", ""]
     W = res["whatif_sd"]
     L += [f"Ско ошибки модели после поправки по точечному b (справочно, `whatif_sd`; выборка independent / без {T['dropped_name']}). "
           "Поправка подобрана на тех же точках, поэтому это нижняя оценка; честная мера — ско перекрёстной проверки выше.", "",
@@ -1065,19 +1208,27 @@ def md(res):
     L += ["", "## Ранжирование кандидатов уровня 1 KV-3 (`ranking`)", "",
           f"Допустимые варианты слияния L1 v3.5: {C['n']}, точка каждого пересчитана `funnel_l1.solve_l1`, наибольшее расхождение КПД на "
           f"клеммах с CSV — {_n(C['max_abs_eta_el_mismatch'], 4, False)} п. п. Поправка {'не применяется' if R['selected'] is None else R['selected']}: "
-          f"места не меняются. Справочно — что сделал бы наклон L1 (все точки) по точечной оценке и по краям {pc} % интервала t.", "",
-          f"| популяция | признак | наклон | диапазон поправки, п. п. | из {TOP_N} лучших: сдвиг больше {RANK_SHIFT} мест | выбыли | место хуже / лучше | наибольший сдвиг |",
-          "|---|---|---|---|---:|---:|---|---:|"]
+          f"места не меняются. Справочно — что сделал бы наклон L1 (все точки) по точечной оценке и по краям {pc} % интервала t. "
+          "Поправка варианта −b·s_ax·(f̄_ax − x_ref); x_ref — средний признак подбора (основное: в среднем по паспортам поправка "
+          "нулевая; H " + _n(R["x_ref"]["passport_mean"]["H_mm"], 1, False) + " мм, ln H " + _n(R["x_ref"]["passport_mean"]["lnH"], 3, False)
+          + ", H/Dm " + _n(R["x_ref"]["passport_mean"]["H_Dm"], 3, False) + ") и справочно — признак высоты нулевой надбавки L1 (H "
+          + _n(R["x_ref"]["zero_credit"]["H_mm"], 1, False) + " мм, ln H " + _n(R["x_ref"]["zero_credit"]["lnH"], 3, False) + ", H/Dm "
+          + _n(R["x_ref"]["zero_credit"]["H_Dm"], 3, False) + "). У чисто осевых вариантов x_ref даёт всем один сдвиг и мест не "
+          "меняет; от него зависят места вариантов с радиальной турбиной ГГ (доля осевой работы s_ax < 1) — их больше до правила "
+          "ресурса.", "",
+          f"| популяция | признак | наклон | x_ref | диапазон поправки, п. п. | из {TOP_N} лучших: сдвиг больше {RANK_SHIFT} мест | выбыли | место хуже / лучше | наибольший сдвиг |",
+          "|---|---|---|---|---|---:|---:|---|---:|"]
     for pn, P in R["populations"].items():
         lab = f"{'после правила ресурса' if pn == 'eligible_after_life' else 'до правила ресурса'} ({P['n']}, радиальная ГГ — {P['n_radial_gg']})"
         a = P["applied"]
-        L.append(f"| {lab} | — | поправка не поддержана | {_iv(a['corr_range_pp'])} | {a['moved_gt']} | {a['left_top']} | "
+        L.append(f"| {lab} | — | поправка не поддержана | — | {_iv(a['corr_range_pp'])} | {a['moved_gt']} | {a['left_top']} | "
                  f"{a['worse']} / {a['better']} | {a['max_abs_shift']} |")
         for f in FEATS:
             for k in ("point", "ci_t_lo", "ci_t_hi"):
-                x = P["whatif"][f][k]
-                L.append(f"| {lab} | {f} | {_n(x['b'], FD[f])} ({KLAB[k]}) | "
-                         f"{_iv(x['corr_range_pp'])} | {x['moved_gt']} | {x['left_top']} | {x['worse']} / {x['better']} | {x['max_abs_shift']} |")
+                for key, xl in (("whatif", "средний паспортов"), ("whatif_zero_credit", "нулевая надбавка")):
+                    x = P[key][f][k]
+                    L.append(f"| {lab} | {f} | {_n(x['b'], FD[f])} ({KLAB[k]}) | {xl} | "
+                             f"{_iv(x['corr_range_pp'])} | {x['moved_gt']} | {x['left_top']} | {x['worse']} / {x['better']} | {x['max_abs_shift']} |")
     L += ["", "## Чего здесь нет", "",
           "- Настоящей геометрии серийных турбин: высоты, хорды и зазоры по модели уровня 1 — оценка; признак — по последней ступени "
           "каждой турбины (в итоге L04 нет высот прочих ступеней). Нужна геометрия проточной части одной серийной турбины — нужен эксперимент "
@@ -1086,11 +1237,12 @@ def md(res):
           "- Наклон между машинами принят равным наклону на одной машине (физическая проверка) — оценка; у машин с длинными и короткими "
           "лопатками различаются и другие свойства (класс охлаждения, ψ, число Маха, устройство ядра).",
           "- Признаков и выборок много; правило поправки задано до подбора и смотрит только на основной признак — число вариантов, где "
-          "интервал не содержит нуля, показано выше. Выборки без точки с наибольшей ошибкой и без машин класса K выбраны после "
-          "взгляда на данные — справочно.",
-          f"- Проверка среднего оптимизма у опорной высоты опирается на привязку уровня 1 (КПД опорной ступени "
-          f"{_n(res['inputs_l04']['l1_anchor_target'], 3, False)} при ψ 1,2): неверная привязка сдвигает всю прямую — оценка, "
-          "нужен эксперимент (КПД серийной ступени с известной геометрией).", ""]
+          "интервал не содержит нуля, показано выше. Выборки без точки с наибольшей ошибкой и без машин класса K, перебор пар точек "
+          "и второй x_ref ранжирования выбраны после взгляда на данные — справочно.",
+          f"- Проверка среднего оптимизма у высоты нулевой надбавки опирается на привязку уровня 1 (КПД опорной ступени "
+          f"{_n(res['inputs_l04']['l1_anchor_target'], 3, False)} при ψ 1,2) и на геометрию Taurus 60 GS: неверная привязка сдвигает "
+          "всю прямую, у других машин высота нулевой надбавки другая — оценка, нужен эксперимент (КПД серийной ступени с известной "
+          "геометрией).", ""]
     return "\n".join(L)
 
 
