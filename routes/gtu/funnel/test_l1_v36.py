@@ -956,6 +956,93 @@ def test_remerge_refuses_if_prior_not_reproduced(tmp_path):
         MG.remerge_csv(str(p), FEA35, str(tmp_path / "r.json"))
 
 
+# =========================================================================== i2. CalculiX L1 v3.6 (AWS d0ff) и повторное слияние
+REMERGE36 = os.path.join(HERE, "l1_v36_fea_life_remerge.json")
+CSV36 = os.path.join(HERE, "aws", "l1_v36", "funnel_l1_KV-3_m3805.csv")
+FEA36 = os.path.join(HERE, "aws", "l1_v36", "fea_20261219T211455Z-d0ff", "funnel_l1_fea_results.json")
+CASES36 = os.path.join(HERE, "aws", "l1_v36", "funnel_l1_fea_cases.json")
+
+
+def test_remerge_l1_v36_fea_life(tmp_path):
+    """повторное слияние L1 v3.6 с итогом CalculiX d0ff повторяет закоммиченный итог (кроме даты и отпечатка кода)"""
+    MG.remerge_csv(CSV36, FEA36, str(tmp_path / "r.json"), ver="L1 v3.6")
+    doc = json.load(open(REMERGE36, encoding="utf-8"))
+    got = json.load(open(tmp_path / "r.json", encoding="utf-8"))
+    for d in (doc, got):
+        d["inputs"]["code"].pop("sha256")
+    assert {k for k in set(doc) | set(got) if doc.get(k) != got.get(k)} <= {"date"}
+    assert doc["title"].startswith("Уровень 1 L1 v3.6:") and "L1 v3.5" not in doc["title"] + doc["method"]
+    assert doc["counts"]["envelope_v36"]["note"] == MG.REMERGE_VERS["L1 v3.6"]
+
+
+def test_remerge_l1_v36_second_read():
+    """второе чтение без merge_l1: из CSV (feasible, turb, div_rank) и итога CalculiX (life_local_h по ключу j:часть) - отсеяны ровно
+    допустимые варианты, у которых хоть одна часть ниже 25 000 ч; это все 22 допустимых с радиальным колесом турбины («Р»); выбывшие
+    из отбора 50 - прежние места с такими j; лидеры по КПД (idx 47994) и по оценке (idx 148280) остаются; все 50 - в габарите v3.6"""
+    rows = list(csv.DictReader(open(CSV36, encoding="utf-8")))
+    feas = {int(r["j"]): r for r in rows if r["feasible"] == "1"}
+    fea = json.load(open(FEA36, encoding="utf-8"))
+    assert fea["n"] == len(fea["results"]) == len(json.load(open(CASES36, encoding="utf-8"))["cases"]) == 376
+    assert all(it["result"]["equilibrium_ok"] for it in fea["results"])
+    low = {int(it["key"].split(":")[0][1:]) for it in fea["results"]
+           if it["result"].get("life_local_h") is not None and it["result"]["life_local_h"] < 25000.0}
+    burst = {int(it["key"].split(":")[0][1:]) for it in fea["results"] if it["result"]["burst_margin_120"] < MG.FEA_BURST_MIN}
+    checked = {int(it["key"].split(":")[0][1:]) for it in fea["results"]}
+    radial = {j for j, r in feas.items() if r["turb"] == "Р"}
+    assert len(feas) == 205 and checked == set(feas) and not burst
+    assert low == radial and len(low) == 22                          # все радиальные колёса турбины - ниже 25 000 ч
+    assert {it["key"].split(":")[1] for it in fea["results"] if int(it["key"].split(":")[0][1:]) in low
+            and (it["result"].get("life_local_h") or 1e99) < 25000.0} == {"turb"}
+    doc = json.load(open(REMERGE36, encoding="utf-8"))
+    c = doc["counts"]
+    assert (c["feasible_before"], c["feasible_after"], c["rejected_now"], c["rejected_life"]) == (205, 183, 22, 22)
+    assert {x["j"] for x in doc["rejected"]} == low
+    prior = {int(r["j"]) for r in rows if r["div_rank"]}
+    assert len(prior) == 50 and {x["j"] for x in doc["dropped"]} == prior & low and len(prior & low) == 5
+    assert c["overlap"] == 45 and len(doc["added"]) == 5 and c["selected_after"] == 50
+    sel = {x["idx"] for x in doc["selected_after"]}
+    after = [r for j, r in feas.items() if j not in low]
+    assert max(after, key=lambda r: float(r["eta_el"]))["idx"] == "47994" and 47994 in sel
+    assert max(after, key=lambda r: float(r["score"]))["idx"] == "148280" and 148280 in sel
+    W, H, L = L1.env_limits(FS.target("KV-3"))
+    assert all(float(feas[x["j"]]["W_env"]) <= W and float(feas[x["j"]]["H_env"]) <= H and float(feas[x["j"]]["L_env"]) <= L
+               for x in doc["selected_after"]) and c["envelope_v36"]["after"]["all_fit"] == 50
+
+
+def test_readme_calculix_v36_numbers():
+    """README «CalculiX L1 v3.6 и повторное слияние»: числа - из l1_v36_fea_life_remerge.json и итога CalculiX (флаги)"""
+    text = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    i = text.index("### CalculiX L1 v3.6 и повторное слияние")
+    sec = text[i:text.index("\n### ", i + 5)]
+    doc = json.load(open(REMERGE36, encoding="utf-8"))
+    c = doc["counts"]
+    fea = json.load(open(FEA36, encoding="utf-8"))["results"]
+
+    def th(x):
+        return f"{x:,.0f}".replace(",", " ")
+    lv = sorted(min(x["fea_life_h"].values()) for x in doc["rejected"])
+    flags = [(it["key"].split(":")[1], f) for it in fea for f in (it["result"].get("flags") or [])]
+    hot_t = sum(1 for p_, f in flags if p_ == "turb" and f.startswith("σ0,2:"))
+    sb_c1 = sum(1 for p_, f in flags if p_ == "comp1" and f.startswith("σв:"))
+    want = [f"{len(fea)} случаев", f"все\n{c['feasible_before']} допустимых",
+            f"отсеяно {c['rejected_life']}, по запасу при 120 % — {c['rejected_burst']}; допустимых {c['feasible_after']} вместо {c['feasible_before']}",
+            f"ресурс диска {th(lv[0])}–{th(lv[-1])} ч", f"выбыло {c['prior_top50_rejected']}, совпадение {c['overlap']}",
+            f"хуже {c['positions_worse']}, лучше {c['positions_better']}", f"Ниш {c['niches_before']} → {c['niches_after']}",
+            f"у всех {hot_t} дисков турбины", f"у {sb_c1} первых колёс компрессора"]
+    want += [f"| {x['j']} | {x['idx']} | {x['arch']} | {x['prior_div_rank']} | {th(x['fea_life_h']['turb'])} |" for x in doc["dropped"]]
+    want += [f"{x['j']} ({x['arch']})" for x in doc["added"]]
+    assert hot_t == c["rejected_life"] == 22 and sb_c1 == 149
+    miss = [w for w in want if w not in sec]
+    assert not miss, miss
+
+
+def test_remerge_unknown_version_refused(tmp_path):
+    """метка версии - только из REMERGE_VERS: иначе отказ до записи итога"""
+    with pytest.raises(MG.MergeError):
+        MG.remerge_csv(CSV36, FEA36, str(tmp_path / "r.json"), ver="L1 v3.7")    # FIXTURE: версии нет
+    assert not (tmp_path / "r.json").exists()
+
+
 # =========================================================================== j. уровень 0 v3e (вход L1 v3.6)
 def test_l0_v3e_profile_like_v3d():
     """v3e - выборка, части, машины и отбор v3d (KV-3 200 000, 30 частей), своя папка итогов l0_aws_v3e и свой файл задач; первая

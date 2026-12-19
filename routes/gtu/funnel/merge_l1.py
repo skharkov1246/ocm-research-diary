@@ -911,12 +911,21 @@ def load_csv_recs(path):
     return recs
 
 
-def remerge_csv(csv_path, fea_results, out, life_min=FEA_LIFE_MIN_H, burst_min=FEA_BURST_MIN):
+REMERGE_VERS = {                 # remerge_csv: версия уровня 1 -> справка о правиле габарита v3.6 (counts.envelope_v36.note)
+    "L1 v3.5": "справочно: правило габарита v3.6 (funnel_l1.env_rules) к итоговым точкам L1 v3.5 не применялось",
+    "L1 v3.6": "справочно: правило габарита v3.6 (funnel_l1.env_rules, ENV_V36) применено при счёте L1 v3.6 - допустимые в пределах",
+}
+
+
+def remerge_csv(csv_path, fea_results, out, life_min=FEA_LIFE_MIN_H, burst_min=FEA_BURST_MIN, ver="L1 v3.5"):
     """повторное слияние уровня 1 без частей (в ветке их нет: части - в S3): записи - из CSV слияния, отбор 50 - тем же greedy.
     Сначала проверка способа: отбор по CSV без изменений повторяет прежний (div_rank CSV) - иначе отказ (MergeError). Затем итог
     CalculiX (fea_results) применяется заново с правилом ресурса (apply_fea_results, life_min) и отбор 50 повторяется. Пишет out
     (новый файл: прежние итоги не трогает) - правило, отсеянные, отбор до и после, выбывшие и вошедшие. Подробностей вариантов
-    (det: концепция, одномерные модели, прочность) в CSV нет - у вошедших только поля CSV"""
+    (det: концепция, одномерные модели, прочность) в CSV нет - у вошедших только поля CSV. ver - метка версии уровня 1 в title, method
+    и справке о габарите (REMERGE_VERS): L1 v3.5 - правило габарита v3.6 к точкам не применялось; L1 v3.6 - применено при счёте"""
+    if ver not in REMERGE_VERS:
+        raise MergeError(f"remerge_csv: версия {ver!r} не из {sorted(REMERGE_VERS)}")
     import copy
     recs = load_csv_recs(csv_path)
     prior = sorted((r for r in recs if r.get("div_rank")), key=lambda r: r["div_rank"])
@@ -949,13 +958,13 @@ def remerge_csv(csv_path, fea_results, out, life_min=FEA_LIFE_MIN_H, burst_min=F
                     L_over=sum(1 for r in rs if r["L_env"] > L),
                     all_fit=sum(1 for r in rs if r["W_env"] <= W and r["H_env"] <= H and r["L_env"] <= L))
     doc = dict(
-        title="Уровень 1 L1 v3.5: повторное слияние с правилом ресурса диска по CalculiX (без нового счёта)",
+        title=f"Уровень 1 {ver}: повторное слияние с правилом ресурса диска по CalculiX (без нового счёта)",
         date=time.strftime("%Y-%m-%d"),
-        method=("merge_l1.remerge_csv: записи - CSV слияния L1 v3.5 (частей в ветке нет); проверка способа - отбор по CSV без изменений "
-                "повторяет прежний отбор 50 место в место; затем итог CalculiX L1 v3.5 применён заново (apply_fea_results) с правилом "
+        method=(f"merge_l1.remerge_csv: записи - CSV слияния {ver} (частей в ветке нет); проверка способа - отбор по CSV без изменений "
+                f"повторяет прежний отбор 50 место в место; затем итог CalculiX {ver} применён заново (apply_fea_results) с правилом "
                 f"местного ресурса life_local_h >= {life_min:.0f} ч (fea_life) и прежним запасом при 120 % >= {burst_min} (fea_burst); "
                 "отбор 50 - тем же greedy (порог, штраф близости, лимит ниши - константы merge_l1). Масштабирование на KV-1/KV-6 и "
-                "подробности вариантов не пересчитывались. Прежние итоги L1 v3.5 не изменены"),
+                f"подробности вариантов не пересчитывались. Прежние итоги {ver} не изменены"),
         inputs=dict(csv=os.path.relpath(csv_path, HERE), csv_sha256=hashlib.sha256(open(csv_path, "rb").read()).hexdigest(),
                     fea_results=os.path.relpath(fea_results, HERE),
                     fea_results_sha256=hashlib.sha256(open(fea_results, "rb").read()).hexdigest(),
@@ -977,7 +986,7 @@ def remerge_csv(csv_path, fea_results, out, life_min=FEA_LIFE_MIN_H, burst_min=F
                     positions_worse=sum(1 for x, y in zip(sb, sa) if y < x - 1e-12), positions_better=sum(1 for x, y in zip(sb, sa) if y > x + 1e-12),
                     positions_note="места по убыванию оценки: сколько мест отбора стали хуже и лучше прежнего (сумма прячет потерю)",
                     envelope_v36=dict(limits_m=[round(x, 4) for x in lim] if lim else None, before=env_out(prior), after=env_out(sel),
-                                      note="справочно: правило габарита v3.6 (funnel_l1.env_rules) к итоговым точкам L1 v3.5 не применялось")),
+                                      note=REMERGE_VERS[ver])),
         rejected=sorted((dict(row(r), reject_detail=r["reject_detail"].split("; ")[-1]) for r in rej), key=lambda x: (x["prior_div_rank"] or 999, x["j"])),
         dropped=[row(r) for r in prior if r["j"] not in new],
         added=[row(r, k + 1) for k, r in enumerate(sel) if r["j"] not in pr],
@@ -1015,13 +1024,14 @@ def main(argv=None):
     ap.add_argument("--remerge-csv", default=None, help="повторное слияние без частей: CSV слияния уровня 1 + --fea-results (правило "
                                                        "ресурса) -> --remerge-out")
     ap.add_argument("--remerge-out", default=None, help="итог --remerge-csv (новый файл)")
+    ap.add_argument("--remerge-ver", default="L1 v3.5", choices=sorted(REMERGE_VERS), help="версия уровня 1 для --remerge-csv")
     a = ap.parse_args(argv)
     SCORE_MIN_ON = a.score_min_on
     if a.remerge_csv:
         if not (a.fea_results and a.remerge_out):
             ap.error("--remerge-csv: нужны --fea-results и --remerge-out")
         try:
-            d = remerge_csv(a.remerge_csv, a.fea_results, a.remerge_out)
+            d = remerge_csv(a.remerge_csv, a.fea_results, a.remerge_out, ver=a.remerge_ver)
         except MergeError as e:
             print(f"слияние отклонено: {e}", file=sys.stderr)
             return 2
