@@ -1,0 +1,198 @@
+{
+ "_comment": "Уровень 1 воронки, v3.6 (.agent/held/2026-12-10/README.md, патч 0002). Раннер берёт только defaults и jobs; блоки input, calib, merge, estimate, plan_check - для сессии с ключами. Код - ветка claude/gtu-kv3-resume-17976814841932; первая строка команды каждой машины сверяет sha256 файлов репозитория, которые читает машина (код уровней 1 и 0, калибровка 3D, gtu_explore.py и данные - список в input.code_sha256), и входного отбора уровня 0 v3e с input.code_sha256 (иначе отказ до счёта); пакеты pip не сверяются. Сгенерировано make_jobs_l1.py --v36; правки - в нём.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30,
+  "python": "3.12",
+  "pip": [
+   "cantera==3.2.0",
+   "scipy==1.18.1",
+   "numpy==2.5.3"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "l1-v36-m0",
+   "command": "printf '%s  %s\\n' f6210027ffe2fee111642a609801c8a5ea12561b9aa2a238ad723dad43d9f221 routes/gtu/funnel/funnel_l1.py 41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1 routes/gtu/funnel/meanline_l1.py 6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251 routes/gtu/funnel/strength_l1.py b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5 routes/gtu/funnel/offdesign_l1.py 7f4ce7c775482f6f33f09911241d693c74fef984e47bfeba42a18804a2d22a54 routes/gtu/funnel/strength_l1_3d.py 710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c routes/gtu/funnel/l1_calib_3d.json 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py d8a12888a1e5d62e4ea876238a333fb532fe04b968a69750c037e1ca39244472 routes/gtu/gtu_family_results.json bac47532c019093108c8ed6ec22dd11c06b874841def0c5966ee03f50df9eaba routes/gtu/fleet/gtu_fleet_taurus60.json 0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f routes/gtu/frame3/frame3_point_results.json 14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d routes/gtu/frame3/frame3_fea_results.json 5687c5b66684b76592ee8a6c69f6e6c34792a99e36ec0ed810eb4c171765de6e routes/gtu/platform/fea/disk_results.json db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json b986275b6688bab38c8c27154c0a0bd6840edfae0e28f4c889c247b4e6d0803d routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные уровня 1 или вход (отбор уровня 0 v3e) в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l1.py --v36'; exit 1; }\npython routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json --top 3805 --shards 40 --shard 0,5,10,15,20,25,30,35 --starts 4 --maxfev 200 --skip-single-hybrids --workers \"$NPROC\" --gzip --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 137
+  },
+  {
+   "name": "l1-v36-m1",
+   "command": "printf '%s  %s\\n' f6210027ffe2fee111642a609801c8a5ea12561b9aa2a238ad723dad43d9f221 routes/gtu/funnel/funnel_l1.py 41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1 routes/gtu/funnel/meanline_l1.py 6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251 routes/gtu/funnel/strength_l1.py b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5 routes/gtu/funnel/offdesign_l1.py 7f4ce7c775482f6f33f09911241d693c74fef984e47bfeba42a18804a2d22a54 routes/gtu/funnel/strength_l1_3d.py 710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c routes/gtu/funnel/l1_calib_3d.json 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py d8a12888a1e5d62e4ea876238a333fb532fe04b968a69750c037e1ca39244472 routes/gtu/gtu_family_results.json bac47532c019093108c8ed6ec22dd11c06b874841def0c5966ee03f50df9eaba routes/gtu/fleet/gtu_fleet_taurus60.json 0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f routes/gtu/frame3/frame3_point_results.json 14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d routes/gtu/frame3/frame3_fea_results.json 5687c5b66684b76592ee8a6c69f6e6c34792a99e36ec0ed810eb4c171765de6e routes/gtu/platform/fea/disk_results.json db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json b986275b6688bab38c8c27154c0a0bd6840edfae0e28f4c889c247b4e6d0803d routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные уровня 1 или вход (отбор уровня 0 v3e) в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l1.py --v36'; exit 1; }\npython routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json --top 3805 --shards 40 --shard 1,6,11,16,21,26,31,36 --starts 4 --maxfev 200 --skip-single-hybrids --workers \"$NPROC\" --gzip --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 137
+  },
+  {
+   "name": "l1-v36-m2",
+   "command": "printf '%s  %s\\n' f6210027ffe2fee111642a609801c8a5ea12561b9aa2a238ad723dad43d9f221 routes/gtu/funnel/funnel_l1.py 41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1 routes/gtu/funnel/meanline_l1.py 6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251 routes/gtu/funnel/strength_l1.py b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5 routes/gtu/funnel/offdesign_l1.py 7f4ce7c775482f6f33f09911241d693c74fef984e47bfeba42a18804a2d22a54 routes/gtu/funnel/strength_l1_3d.py 710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c routes/gtu/funnel/l1_calib_3d.json 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py d8a12888a1e5d62e4ea876238a333fb532fe04b968a69750c037e1ca39244472 routes/gtu/gtu_family_results.json bac47532c019093108c8ed6ec22dd11c06b874841def0c5966ee03f50df9eaba routes/gtu/fleet/gtu_fleet_taurus60.json 0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f routes/gtu/frame3/frame3_point_results.json 14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d routes/gtu/frame3/frame3_fea_results.json 5687c5b66684b76592ee8a6c69f6e6c34792a99e36ec0ed810eb4c171765de6e routes/gtu/platform/fea/disk_results.json db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json b986275b6688bab38c8c27154c0a0bd6840edfae0e28f4c889c247b4e6d0803d routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные уровня 1 или вход (отбор уровня 0 v3e) в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l1.py --v36'; exit 1; }\npython routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json --top 3805 --shards 40 --shard 2,7,12,17,22,27,32,37 --starts 4 --maxfev 200 --skip-single-hybrids --workers \"$NPROC\" --gzip --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 137
+  },
+  {
+   "name": "l1-v36-m3",
+   "command": "printf '%s  %s\\n' f6210027ffe2fee111642a609801c8a5ea12561b9aa2a238ad723dad43d9f221 routes/gtu/funnel/funnel_l1.py 41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1 routes/gtu/funnel/meanline_l1.py 6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251 routes/gtu/funnel/strength_l1.py b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5 routes/gtu/funnel/offdesign_l1.py 7f4ce7c775482f6f33f09911241d693c74fef984e47bfeba42a18804a2d22a54 routes/gtu/funnel/strength_l1_3d.py 710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c routes/gtu/funnel/l1_calib_3d.json 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py d8a12888a1e5d62e4ea876238a333fb532fe04b968a69750c037e1ca39244472 routes/gtu/gtu_family_results.json bac47532c019093108c8ed6ec22dd11c06b874841def0c5966ee03f50df9eaba routes/gtu/fleet/gtu_fleet_taurus60.json 0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f routes/gtu/frame3/frame3_point_results.json 14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d routes/gtu/frame3/frame3_fea_results.json 5687c5b66684b76592ee8a6c69f6e6c34792a99e36ec0ed810eb4c171765de6e routes/gtu/platform/fea/disk_results.json db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json b986275b6688bab38c8c27154c0a0bd6840edfae0e28f4c889c247b4e6d0803d routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные уровня 1 или вход (отбор уровня 0 v3e) в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l1.py --v36'; exit 1; }\npython routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json --top 3805 --shards 40 --shard 3,8,13,18,23,28,33,38 --starts 4 --maxfev 200 --skip-single-hybrids --workers \"$NPROC\" --gzip --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 137
+  },
+  {
+   "name": "l1-v36-m4",
+   "command": "printf '%s  %s\\n' f6210027ffe2fee111642a609801c8a5ea12561b9aa2a238ad723dad43d9f221 routes/gtu/funnel/funnel_l1.py 41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1 routes/gtu/funnel/meanline_l1.py 6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251 routes/gtu/funnel/strength_l1.py b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5 routes/gtu/funnel/offdesign_l1.py 7f4ce7c775482f6f33f09911241d693c74fef984e47bfeba42a18804a2d22a54 routes/gtu/funnel/strength_l1_3d.py 710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c routes/gtu/funnel/l1_calib_3d.json 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py d8a12888a1e5d62e4ea876238a333fb532fe04b968a69750c037e1ca39244472 routes/gtu/gtu_family_results.json bac47532c019093108c8ed6ec22dd11c06b874841def0c5966ee03f50df9eaba routes/gtu/fleet/gtu_fleet_taurus60.json 0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f routes/gtu/frame3/frame3_point_results.json 14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d routes/gtu/frame3/frame3_fea_results.json 5687c5b66684b76592ee8a6c69f6e6c34792a99e36ec0ed810eb4c171765de6e routes/gtu/platform/fea/disk_results.json db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json b986275b6688bab38c8c27154c0a0bd6840edfae0e28f4c889c247b4e6d0803d routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные уровня 1 или вход (отбор уровня 0 v3e) в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l1.py --v36'; exit 1; }\npython routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json --top 3805 --shards 40 --shard 4,9,14,19,24,29,34,39 --starts 4 --maxfev 200 --skip-single-hybrids --workers \"$NPROC\" --gzip --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 137
+  },
+  {
+   "name": "l1-starts2x",
+   "max_min": 205,
+   "command": "printf '%s  %s\\n' f6210027ffe2fee111642a609801c8a5ea12561b9aa2a238ad723dad43d9f221 routes/gtu/funnel/funnel_l1.py 41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1 routes/gtu/funnel/meanline_l1.py 6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251 routes/gtu/funnel/strength_l1.py b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5 routes/gtu/funnel/offdesign_l1.py 7f4ce7c775482f6f33f09911241d693c74fef984e47bfeba42a18804a2d22a54 routes/gtu/funnel/strength_l1_3d.py 710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c routes/gtu/funnel/l1_calib_3d.json 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py 98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b routes/gtu/gtu_explore.py d8a12888a1e5d62e4ea876238a333fb532fe04b968a69750c037e1ca39244472 routes/gtu/gtu_family_results.json bac47532c019093108c8ed6ec22dd11c06b874841def0c5966ee03f50df9eaba routes/gtu/fleet/gtu_fleet_taurus60.json 0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f routes/gtu/frame3/frame3_point_results.json 14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d routes/gtu/frame3/frame3_fea_results.json 5687c5b66684b76592ee8a6c69f6e6c34792a99e36ec0ed810eb4c171765de6e routes/gtu/platform/fea/disk_results.json db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76 routes/gtu/platform/fea/materials.json b986275b6688bab38c8c27154c0a0bd6840edfae0e28f4c889c247b4e6d0803d routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json | sha256sum --check --strict --quiet - || { echo 'отказ: код или данные уровня 1 или вход (отбор уровня 0 v3e) в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l1.py --v36'; exit 1; }\npython routes/gtu/funnel/funnel_l1.py --input routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json --top 640 --shards 10 --shard all --starts 8 --maxfev 200 --skip-single-hybrids --workers \"$NPROC\" --gzip --tag _starts2x --out \"$GTU_OUT\"\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+  }
+ ],
+ "input": {
+  "file": "routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json",
+  "entries": 3805,
+  "M": 3805,
+  "M_requested": 4000,
+  "pending": false,
+  "skip_single_hybrids": true,
+  "n_skipped_single_hybrids": 36,
+  "skip_basis": "v3.6 (10.12.2026): одновальные гибриды (архетип «гибрид», ниша «1р») не идут в уровень 1, пока не решены правила втулки при свободном вихре: в L1 v3.5 все 178 их строк не проходят tM2h_2 / tMw3t_2 / blade_t и без правил диска и soft_G (разбор гибридов 10.12.2026)",
+  "branch": "claude/gtu-kv3-resume-17976814841932",
+  "code_sha256": {
+   "routes/gtu/funnel/funnel_l1.py": "f6210027ffe2fee111642a609801c8a5ea12561b9aa2a238ad723dad43d9f221",
+   "routes/gtu/funnel/meanline_l1.py": "41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1",
+   "routes/gtu/funnel/strength_l1.py": "6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251",
+   "routes/gtu/funnel/offdesign_l1.py": "b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5",
+   "routes/gtu/funnel/strength_l1_3d.py": "7f4ce7c775482f6f33f09911241d693c74fef984e47bfeba42a18804a2d22a54",
+   "routes/gtu/funnel/l1_calib_3d.json": "710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c",
+   "routes/gtu/funnel/funnel_l0.py": "7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277",
+   "routes/gtu/funnel/funnel_space.py": "13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f",
+   "routes/gtu/funnel/parts_model.py": "1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e",
+   "routes/gtu/funnel/service_model.py": "fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc",
+   "routes/gtu/funnel/plugplay_model.py": "3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867",
+   "routes/gtu/funnel/make_model.py": "be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328",
+   "routes/gtu/gtu_explore.py": "98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b",
+   "routes/gtu/gtu_family_results.json": "d8a12888a1e5d62e4ea876238a333fb532fe04b968a69750c037e1ca39244472",
+   "routes/gtu/fleet/gtu_fleet_taurus60.json": "bac47532c019093108c8ed6ec22dd11c06b874841def0c5966ee03f50df9eaba",
+   "routes/gtu/frame3/frame3_point_results.json": "0440ba7e4a7a290b7ebbba371c7f3d7140007f5bf928119c6bfeddbfd905069f",
+   "routes/gtu/frame3/frame3_fea_results.json": "14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d",
+   "routes/gtu/platform/fea/disk_results.json": "5687c5b66684b76592ee8a6c69f6e6c34792a99e36ec0ed810eb4c171765de6e",
+   "routes/gtu/platform/fea/materials.json": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76",
+   "routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json": "b986275b6688bab38c8c27154c0a0bd6840edfae0e28f4c889c247b4e6d0803d"
+  },
+  "l1_code_sha": "326c4184151fff78",
+  "command": "python3 routes/gtu/funnel/make_jobs_l1.py --v36 --branch claude/gtu-kv3-resume-17976814841932"
+ },
+ "rules_v36": {
+  "DISC_V36": true,
+  "DISC_T_RIM_MAX": 650.0,
+  "BLADE2_V36": true,
+  "BLADE2_K": {
+   "turb": 3.504,
+   "pt": 4.2921
+  },
+  "BLADE2_HARD": false,
+  "T41_DISC_DROP": 132.0,
+  "ENV_V36": true,
+  "env_limits_m": {
+   "KV-3": [
+    2.6,
+    3.2,
+    3.2666666666666666
+   ]
+  }
+ },
+ "calib": {
+  "on": true,
+  "C_te": 164.64,
+  "k_hub": 1.1932,
+  "k_hub_basis": "yr",
+  "k_hub_ys_T": "T1",
+  "k_hub_model": "mech+th",
+  "c_th": 0.796,
+  "hub_rule_on": true,
+  "k_hub_mode": "l3raw_solid",
+  "k_hub_by_class": {
+   "double": 0.85385,
+   "single": 1.1932
+  },
+  "l3_gate_decided": true,
+  "l3_gate_decision": "c",
+  "n_wheels": 30,
+  "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+  "fingerprint": "52d4f58abd28f953",
+  "file": "routes/gtu/funnel/l1_calib_3d.json"
+ },
+ "merge": {
+  "command": "python3 routes/gtu/funnel/merge_l1.py --kv KV-3 --m 3805 --shards 40 --in routes/gtu/platform/aws/runs/<run_id> --out-dir routes/gtu/funnel/aws/l1_v36 --suffix _KV-3_m3805 --fea-top 0 --compare-in routes/gtu/platform/aws/runs/<run_id> --no-scale --fea-cases-out routes/gtu/funnel/aws/l1_v36/funnel_l1_fea_cases.json",
+  "final": "python3 routes/gtu/funnel/merge_l1.py --kv KV-3 --m 3805 --shards 40 --in routes/gtu/platform/aws/runs/<run_id> --out-dir routes/gtu/funnel/aws/l1_v36 --suffix _KV-3_m3805 --fea-top 0 --compare-in routes/gtu/platform/aws/runs/<run_id> --fea-results routes/gtu/funnel/aws/l1_v36_fea/funnel_l1_fea_results.json",
+  "where": "сессия с ключами после run (раннер скачивает части в routes/gtu/platform/aws/runs/<run_id>/)",
+  "profile_why": "уровень 1 v3.6 (10.12.2026, held 0002): правила v3.5 + диск сборного ротора из поковки IN718 и обод <= 650 °C, текучесть корня пера ступеней 2+ (калибровка 3D v3.3/v3.4; мягкий флаг, BLADE2_HARD); вход - отбор уровня 0 v3e (код уровня 0 с потолком T41 по ободу диска: отпечаток кода уровня 0 изменился, отбор v3d не принимается); одновальные гибриды исключены, пока не решены правила втулки при свободном вихре"
+ },
+ "estimate": {
+  "variants": 3805,
+  "starts": 4,
+  "maxfev": 200,
+  "s_per_variant_core_with_safety": 307.3,
+  "measured": {
+   "t_mean": 116.019,
+   "t_max": 297.73,
+   "starts": 2,
+   "maxfev": 150,
+   "opt_share": 0.742,
+   "t_opt_mean": 86.0325385614992,
+   "t_od_mean": 29.9864614385008,
+   "evals_per_start": 3057.0,
+   "de_gens": 25,
+   "basis": "процессорное время пробы (настенное × 0.99)",
+   "code_sha": "a9adfb18e64ff36c"
+  },
+  "safety": 1.5,
+  "time_basis": "процессорное время пробы (настенное × 0.99)",
+  "core_hours": 426.06,
+  "machines": 6,
+  "shards": 40,
+  "compute_min_per_machine": 66.6,
+  "machine_hours": 7.257,
+  "usd": {
+   "spot_expected": 5.124,
+   "spot_alt": 5.428,
+   "disk_ipv4": 0.0601,
+   "s3_month": 0.0022,
+   "transfer": 0.0086,
+   "total_expected": 5.499
+  },
+  "upper_bound_usd": 22.62,
+  "upper_bound_rule": "раннер: (MaxPrice + диск + IPv4) × (max_min + 10) / 60 на машину",
+  "price": {
+   "expected": 0.706,
+   "alt": 0.748,
+   "upper": 1.4206,
+   "basis": "ожидаемая: спот c7a.16xlarge us-east-1c 0,706 долл./ч, us-east-1b 0,748 (замер сессии с ключами 22:08 14.11.2026, задача владельца); верхняя граница: MaxPrice раннера 1,4206 долл./ч (максимум по зонам × 1,2, ledger.jsonl живого прогона smoke 22:14 14.11.2026)"
+  }
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/jobs_l1_v36.json --branch claude/gtu-kv3-resume-17976814841932 --assume-price 0.748 --assume-zone-prices us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706",
+  "exit_code": 0,
+  "lines": [
+   "[задача] l1-v36-m0: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 137 мин",
+   "[бюджет] l1-v36-m0 на c7a.16xlarge: израсходовано 830.42 + в работе 0.00 + пакет 0.00 + новая 2.83 = 833.25 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l1-v36-m0 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l1-v36-m1: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 137 мин",
+   "[бюджет] l1-v36-m1 на c7a.16xlarge: израсходовано 830.42 + в работе 0.00 + пакет 2.83 + новая 2.83 = 836.08 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l1-v36-m1 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l1-v36-m2: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 137 мин",
+   "[бюджет] l1-v36-m2 на c7a.16xlarge: израсходовано 830.42 + в работе 0.00 + пакет 5.66 + новая 2.83 = 838.90 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l1-v36-m2 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l1-v36-m3: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 137 мин",
+   "[бюджет] l1-v36-m3 на c7a.16xlarge: израсходовано 830.42 + в работе 0.00 + пакет 8.48 + новая 2.83 = 841.73 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l1-v36-m3 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l1-v36-m4: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 137 мин",
+   "[бюджет] l1-v36-m4 на c7a.16xlarge: израсходовано 830.42 + в работе 0.00 + пакет 11.31 + новая 2.83 = 844.56 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l1-v36-m4 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l1-starts2x: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 205 мин",
+   "[бюджет] l1-starts2x на c7a.16xlarge: израсходовано 830.42 + в работе 0.00 + пакет 14.14 + новая 4.14 = 848.70 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l1-starts2x c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 18.28 долл. (цена спота — допущение 0.748/ч)"
+  ],
+  "runner_note": "раннер v2 в ветке claude/gtu-kv3-resume-17976814841932 (поля python, pip, NPROC, самая дешёвая зона); run - с --branch claude/gtu-kv3-resume-17976814841932 (без него раннер клонирует main); при правке раннера повторить plan"
+ }
+}
