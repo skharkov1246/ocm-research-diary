@@ -1,0 +1,6551 @@
+{
+ "title": "KV-1 (Saturn 20 GS): итоги процесса v2.3 и путь к расчётной точке",
+ "date": "2026-12-19",
+ "script": "routes/gtu/process/kv1_v23_summary.py",
+ "status": "оценка уровня облика: цепочка блоков, модель массы, правила воронки - модели трека; стык пакета - только ISO, допуск заказчика не получен (вердикта routes/gtu/dropin/gtu_dropin_saturn20.json нет; сценарии gtu_family.SCEN - для перебора, не допуск пакета); сводки хранят списки лучших и фронты ниш, а не архив - лучшее по КПД среди сохранённых строк - нижняя оценка",
+ "passport": {
+  "file": "routes/gtu/fleet/gtu_fleet_saturn20.json",
+  "GS": {
+   "power_kW": 1210,
+   "heat_rate_kJ_kWh": 14795,
+   "eff_pct": 24.3,
+   "exh_flow_kg_s": 6.54,
+   "exh_temp_C": 505,
+   "PR": 6.7,
+   "comp_stages": "8 (axial)",
+   "turb_stages": "3 (reaction)",
+   "shafts": "single",
+   "out_rpm": "22300 (turbine max speed = input to epicyclic main reduction drive; output 1500 or 1800 rpm)",
+   "pkg_L_m": 6.7,
+   "pkg_W_m": 2.4,
+   "pkg_H_m": 2.7,
+   "pkg_kg": 10205,
+   "engine_kg": null,
+   "inlet_airflow_kg_s": 5.8,
+   "rating_basis": "ISO 15 C, sea level, RH 60%, no inlet/exhaust losses, natural gas LHV 35 MJ/Nm3, no accessory losses, efficiency at generator terminals",
+   "turbine_max_rpm": 22300,
+   "gp_max_rpm": null,
+   "pt_max_rpm": null,
+   "speed_conflict": null,
+   "gen_rpm": "1500 or 1800",
+   "sources": {
+    "power_kW": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-27465 (DS20PG/1118: 'Output Power 1210 kWe'); also https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-28113 (BIL/0622) and https://s7d2.scene7.com/is/content/Caterpillar/C10550179",
+    "eff_pct": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-27465 ('Engine efficiency: 24.3% (measured at generator terminals)'); also https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-28113",
+    "exh_flow_kg_s": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-27465 ('Exhaust Flow 23 540 kg/hr'); https://s7d2.scene7.com/is/content/Caterpillar/C10518078 ('Exhaust gas flow: kg/s 6.54')",
+    "exh_temp_C": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-27465 ('Exhaust Temp. 505°C'); also https://s7d2.scene7.com/is/content/Caterpillar/C10550166",
+    "PR": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-27465 ('Pressure Ratio: 6.7:1')",
+    "out_rpm": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-27465 ('Max. Speed: 22,300 rpm'; 'Main Reduction Drive • Epicyclic Type • 1500 or 1800 rpm')",
+    "pkg_kg": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-27465 ('Package Weight: 10 205 kg (22,500 lb)', 'Dry weight, enclosed height'); https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-28113; https://s7d2.scene7.com/is/content/Caterpillar/C10550166",
+    "inlet_airflow_kg_s": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-27465 ('Inlet Airflow: 5.8 kg/sec (12.8 lb/sec)')"
+   }
+  },
+  "MD": {
+   "power_kW": 1185,
+   "heat_rate_kJ_kWh": 14670,
+   "eff_pct": 24.5,
+   "exh_flow_kg_s": 6.5,
+   "exh_temp_C": 520,
+   "PR": 6.7,
+   "comp_stages": "8 (axial)",
+   "turb_stages": "GP 2 (reaction) + PT 1 (reaction)",
+   "shafts": "two",
+   "out_rpm": "22300 (PT 'Max. Speed: 22,300 rpm' as published in DS20MD/1109 and DS20CS/1109; nominal and operating range not published; GP/PT speed assignment UNRESOLVED - see extra.speed_conflict)",
+   "pkg_L_m": 4.7,
+   "pkg_W_m": 1.9,
+   "pkg_H_m": 2.0,
+   "pkg_kg": 6805,
+   "engine_kg": null,
+   "inlet_airflow_kg_s": 6.4,
+   "rating_basis": "ISO 15 C, sea level, RH 60%, no inlet/exhaust losses, natural gas LHV 35 MJ/Nm3, optimum power turbine speed, AC-driven accessories (DS20MD/1109) / without driven accessories (DS20CS/0624)",
+   "turbine_max_rpm": null,
+   "gp_max_rpm": 15000,
+   "pt_max_rpm": 22300,
+   "speed_conflict": "UNRESOLVED",
+   "gen_rpm": null,
+   "sources": {
+    "power_kW": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-21098 (DS20CS/0624: 'Output Power 1185 kW (1590 hp)'); https://s7d2.scene7.com/is/content/Caterpillar/C10550212; https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-28113",
+    "eff_pct": "https://s7d2.scene7.com/is/content/Caterpillar/C10550212 ('Engine efficiency: 24.5%'); https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-21098 ('Engine efficiency: 24.5%')",
+    "exh_flow_kg_s": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-21098 ('Exhaust Flow 23 410 kg/hr'); https://s7d2.scene7.com/is/content/Caterpillar/C10550212",
+    "exh_temp_C": "https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-21098 ('Exhaust Temp. 520°C'); https://s7d2.scene7.com/is/content/Caterpillar/C10550212",
+    "PR": "https://s7d2.scene7.com/is/content/Caterpillar/C10550212 ('Pressure Ratio: 6.7:1')",
+    "out_rpm": "https://s7d2.scene7.com/is/content/Caterpillar/C10550212 ('Power Turbine ... Max. Speed: 22,300 rpm'); https://s7d2.scene7.com/is/content/Caterpillar/C10550141 (DS20CS/1109, same text)",
+    "pkg_kg": "https://s7d2.scene7.com/is/content/Caterpillar/C10550212 ('Typical Weight: 6805 kg (15,000 lb)'); https://s7d2.scene7.com/is/content/Caterpillar/CM20150703-52095-28113",
+    "inlet_airflow_kg_s": "https://s7d2.scene7.com/is/content/Caterpillar/C10550212 ('Inlet Airflow: 6.4 kg/sec (14.2 lb/sec)')"
+   }
+  }
+ },
+ "model_point": {
+  "file": "routes/gtu/gtu_family_results.json (слот Saturn 20 генератор)",
+  "G0_air": 6.43,
+  "W_exh0": 6.54,
+  "EGT0": 505.0,
+  "P_kW": 1210.0,
+  "P_shaft_kW": 1264,
+  "n_pkg": 22300.0,
+  "eta0": 24.3,
+  "eta_gen": 0.95742,
+  "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
+  "w0": 196.5,
+  "far": 0.017
+ },
+ "family_ref": {
+  "note": "выбор семейства gtu_family.py (уровень цикла, итог gtu_family_results.json от 19.12.2026) для того же слота - справка",
+  "date": "2026-12-19",
+  "строгий": {
+   "arch": "1В-2Ц",
+   "cool": "U",
+   "PR": 11.5,
+   "T41": 925,
+   "eta": 29.1,
+   "G": 6.37,
+   "dG": -0.9,
+   "EGT": 443,
+   "dEGT": -62,
+   "n_out": 22300,
+   "rpm_fit": "прямо"
+  },
+  "базовый": {
+   "arch": "1В-2Ц",
+   "cool": "U",
+   "PR": 13.0,
+   "T41": 900,
+   "eta": 29.0,
+   "G": 7.07,
+   "dG": 9.9,
+   "EGT": 406,
+   "dEGT": -99,
+   "n_out": 22300,
+   "rpm_fit": "прямо"
+  },
+  "мягкий": {
+   "arch": "1В-2Ц",
+   "cool": "U",
+   "PR": 14.5,
+   "T41": 900,
+   "eta": 28.8,
+   "G": 7.36,
+   "dG": 14.5,
+   "EGT": 389,
+   "dEGT": -116,
+   "n_out": 22300,
+   "rpm_fit": "прямо"
+  }
+ },
+ "scenarios": {
+  "строгий": {
+   "alpha": 0.0,
+   "dT": 25.0
+  },
+  "базовый": {
+   "alpha": 0.1,
+   "dT": 50.0
+  },
+  "мягкий": {
+   "alpha": 0.2,
+   "dT": 100.0
+  }
+ },
+ "profiles": {
+  "simple": {
+   "file": "routes/gtu/process/process_aws_v23_simple_KV-1.json",
+   "profile": "simple",
+   "version": "process_elites v2 (03.12.2026)",
+   "space": "670d793ceb3807b7",
+   "merge": "полное",
+   "evals": 9600000,
+   "feasible": 2448460,
+   "feasible_share": 0.25505,
+   "niches_feasible": 165,
+   "rejects_top5": {
+    "soft_G": 4706154,
+    "pkg_Wexh": 4229090,
+    "soft_EGT": 2104291,
+    "U_comp1": 1962558,
+    "life_hot": 1701737
+   },
+   "rows_stored": 132,
+   "best_fit": {
+    "uid": "KV-1:006:00370684",
+    "profile": "simple",
+    "eff_el": 27.017,
+    "eff_shaft": 28.219,
+    "mass_t": 0.3902,
+    "mass_band_t": [
+     0.3356,
+     0.4538
+    ],
+    "kpd_per_t": 69.234,
+    "kpd_per_t_ratio": 69.239,
+    "trl": 6,
+    "parts": 227.7,
+    "pnp": 6.14,
+    "svc": 8.47,
+    "creep": true,
+    "life_x2_h": 189447.5,
+    "G_air": 5.8062,
+    "n_rpm": 35680,
+    "label": "ОЦ3 π11.7 s0.60, осевая×auto K K418, T41 1042, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы",
+    "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "K",
+     "tmat": "K418",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "быстроходный",
+     "family": "ковка + литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "best",
+     "detail_top",
+     "pareto_global",
+     "pareto_parts",
+     "top",
+     "top_trl",
+     "по дескриптору: архитектура",
+     "по дескриптору: изготовление",
+     "по дескриптору: камера",
+     "по дескриптору: топология",
+     "фронт ниши"
+    ],
+    "interface": {
+     "dG_pct": -9.7,
+     "dWexh_pct": -11.19,
+     "dEGT": 10.0,
+     "P_margin_at_G_cap_pct": 32.89
+    }
+   },
+   "best_eff": {
+    "uid": "KV-1:012:00396315",
+    "profile": "simple",
+    "eff_el": 28.977,
+    "eff_shaft": 30.266,
+    "mass_t": 0.5694,
+    "mass_band_t": [
+     0.4896,
+     0.6622
+    ],
+    "kpd_per_t": 50.894,
+    "kpd_per_t_ratio": 50.89,
+    "trl": 5,
+    "parts": 109.5,
+    "pnp": 6.018,
+    "svc": 7.953,
+    "creep": true,
+    "life_x2_h": 357589.1,
+    "G_air": 6.6643,
+    "n_rpm": 29690,
+    "label": "ОЦ3 π12.2 s0.60, осевая×auto N K418, T41 907, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы, моноблок",
+    "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "N",
+     "tmat": "K418",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "быстроходный",
+     "family": "ковка + литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "pareto_global",
+     "фронт ниши"
+    ]
+   },
+   "most_conservative": {
+    "uid": "KV-1:009:00384574",
+    "profile": "simple",
+    "eff_el": 27.826,
+    "eff_shaft": null,
+    "mass_t": 0.4539,
+    "mass_band_t": null,
+    "kpd_per_t": 61.303,
+    "kpd_per_t_ratio": 61.304,
+    "trl": 6,
+    "parts": 129.2,
+    "pnp": 6.018,
+    "svc": null,
+    "creep": null,
+    "life_x2_h": null,
+    "G_air": null,
+    "n_rpm": null,
+    "label": "ОЦ3 π10.8 s0.59, осевая×3 N K418, T41 904, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок, ротор: Hirth + болты",
+    "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "3",
+     "cool": "N",
+     "tmat": "K418",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "быстроходный",
+     "family": "ковка + литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "фронт ниши"
+    ]
+   },
+   "best_fit_by_trl": {
+    "4": {
+     "uid": "KV-1:021:00285779",
+     "profile": "simple",
+     "eff_el": 26.985,
+     "eff_shaft": 28.185,
+     "mass_t": 0.3923,
+     "mass_band_t": [
+      0.3374,
+      0.4563
+     ],
+     "kpd_per_t": 68.785,
+     "kpd_per_t_ratio": 68.787,
+     "trl": 4,
+     "parts": 224.5,
+     "pnp": 6.061,
+     "svc": 8.468,
+     "creep": true,
+     "life_x2_h": 81176.4,
+     "G_air": 5.6593,
+     "n_rpm": 35680,
+     "label": "ОЦ3 π10.5 s0.60, осевая×auto K K418, T41 1039, LPP кольцевая, быстроходный, литьё КНР, хомуты, литые каналы, лапы, моноблок",
+     "niche": "простой | LPP | ОЦ/О/быстроходный | литьё КНР",
+     "scheme": {
+      "comp": "ОЦ3",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "K",
+      "tmat": "K418",
+      "sc_st1": false,
+      "combustor": "LPP",
+      "drive": "быстроходный",
+      "family": "литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "detail_top",
+      "pareto_parts",
+      "top",
+      "top_trl",
+      "по дескриптору: изготовление",
+      "фронт ниши"
+     ],
+     "interface": {
+      "dG_pct": -11.99,
+      "dWexh_pct": -13.4,
+      "dEGT": 23.2,
+      "P_margin_at_G_cap_pct": 36.34
+     }
+    },
+    "5": {
+     "uid": "KV-1:021:00361776",
+     "profile": "simple",
+     "eff_el": 26.426,
+     "eff_shaft": 27.601,
+     "mass_t": 0.3953,
+     "mass_band_t": [
+      0.3401,
+      0.4596
+     ],
+     "kpd_per_t": 66.851,
+     "kpd_per_t_ratio": 66.85,
+     "trl": 5,
+     "parts": 226.7,
+     "pnp": 5.716,
+     "svc": 8.446,
+     "creep": true,
+     "life_x2_h": 138155.4,
+     "G_air": 5.9389,
+     "n_rpm": 35680,
+     "label": "ОЦ3 π11.7 s0.60, осевая×auto K K418, T41 1042, FLOX кольцевая, быстроходный, ковка + литьё КНР, хомуты, лапы, моноблок",
+     "niche": "простой | FLOX | ОЦ/О/быстроходный | ковка + литьё КНР",
+     "scheme": {
+      "comp": "ОЦ3",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "K",
+      "tmat": "K418",
+      "sc_st1": false,
+      "combustor": "FLOX",
+      "drive": "быстроходный",
+      "family": "ковка + литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "detail_top",
+      "top",
+      "top_trl",
+      "по дескриптору: камера",
+      "фронт ниши"
+     ],
+     "interface": {
+      "dG_pct": -7.64,
+      "dWexh_pct": -9.16,
+      "dEGT": 14.0,
+      "P_margin_at_G_cap_pct": 29.92
+     }
+    },
+    "6": {
+     "uid": "KV-1:006:00370684",
+     "profile": "simple",
+     "eff_el": 27.017,
+     "eff_shaft": 28.219,
+     "mass_t": 0.3902,
+     "mass_band_t": [
+      0.3356,
+      0.4538
+     ],
+     "kpd_per_t": 69.234,
+     "kpd_per_t_ratio": 69.239,
+     "trl": 6,
+     "parts": 227.7,
+     "pnp": 6.14,
+     "svc": 8.47,
+     "creep": true,
+     "life_x2_h": 189447.5,
+     "G_air": 5.8062,
+     "n_rpm": 35680,
+     "label": "ОЦ3 π11.7 s0.60, осевая×auto K K418, T41 1042, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы",
+     "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+     "scheme": {
+      "comp": "ОЦ3",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "K",
+      "tmat": "K418",
+      "sc_st1": false,
+      "combustor": "LPP",
+      "drive": "быстроходный",
+      "family": "ковка + литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "best",
+      "detail_top",
+      "pareto_global",
+      "pareto_parts",
+      "top",
+      "top_trl",
+      "по дескриптору: архитектура",
+      "по дескриптору: изготовление",
+      "по дескриптору: камера",
+      "по дескриптору: топология",
+      "фронт ниши"
+     ],
+     "interface": {
+      "dG_pct": -9.7,
+      "dWexh_pct": -11.19,
+      "dEGT": 10.0,
+      "P_margin_at_G_cap_pct": 32.89
+     }
+    }
+   },
+   "best_fit_md": {
+    "uid": "KV-1:022:00337347",
+    "profile": "simple",
+    "eff_el": 26.302,
+    "eff_shaft": 27.472,
+    "mass_t": 0.483,
+    "mass_band_t": [
+     0.4202,
+     0.556
+    ],
+    "kpd_per_t": 54.46,
+    "kpd_per_t_ratio": 54.455,
+    "trl": 4,
+    "parts": 177.6,
+    "pnp": 5.496,
+    "svc": 8.456,
+    "creep": false,
+    "life_x2_h": 28635.8,
+    "G_air": 5.1991,
+    "n_rpm": 43299,
+    "label": "ОЦ3 π8.3 s0.60, осевая×1 K K418, T41 1073, LPP кольцевая, свободная СТ, литьё КНР, хомуты, лапы, моноблок",
+    "niche": "простой | LPP | ОЦ/О/свободная СТ | литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "1",
+     "cool": "K",
+     "tmat": "K418",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "свободная СТ",
+     "family": "литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "top",
+     "top_no_creep",
+     "top_trl",
+     "по дескриптору: архитектура"
+    ]
+   },
+   "best_eff_md": {
+    "uid": "KV-1:000:00333693",
+    "profile": "simple",
+    "eff_el": 26.687,
+    "eff_shaft": 27.874,
+    "mass_t": 0.5007,
+    "mass_band_t": [
+     0.4354,
+     0.5766
+    ],
+    "kpd_per_t": 53.305,
+    "kpd_per_t_ratio": 53.299,
+    "trl": 5,
+    "parts": 223.0,
+    "pnp": 6.315,
+    "svc": 8.502,
+    "creep": true,
+    "life_x2_h": 26602.7,
+    "G_air": 6.5399,
+    "n_rpm": 45788,
+    "label": "ОЦ3 π13.4 s0.59, осевая×auto K K418, T41 1004, LPP кольцевая, свободная СТ, ковка + литьё КНР, хомуты, лапы, моноблок",
+    "niche": "простой | LPP | ОЦ/О/свободная СТ | ковка + литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "K",
+     "tmat": "K418",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "свободная СТ",
+     "family": "ковка + литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "top",
+     "top_trl"
+    ]
+   },
+   "md_rule": {
+    "drives": [
+     "свободная СТ"
+    ],
+    "rejects": {
+     "быстроходный": [
+      "hs_generator_only"
+     ],
+     "прямой": [
+      "single_shaft_md"
+     ]
+    },
+    "text": "исполнение MD (привод) Saturn 20: жёсткие правила blocks/shaft.static_rules для приводного пакета - быстроходный вал через редуктор пакета (hs_generator_only) и одновальный прямой привод (single_shaft_md) запрещены, допустима только свободная силовая турбина. Оценка: строки посчитаны к точке генератора GS (model_point: мощность на валу генераторного пакета, один выход), а не к MD (своя мощность на валу, два вала)"
+   },
+   "best_eff_by_trl": {
+    "4": {
+     "uid": "KV-1:009:00372657",
+     "eff_el": 28.462,
+     "mass_t": 0.532
+    },
+    "5": {
+     "uid": "KV-1:012:00396315",
+     "eff_el": 28.977,
+     "mass_t": 0.5694
+    },
+    "6": {
+     "uid": "KV-1:009:00384574",
+     "eff_el": 27.826,
+     "mass_t": 0.4539
+    }
+   },
+   "pareto_eff_mass": [
+    {
+     "uid": "KV-1:013:00283392",
+     "eff_el": 26.504,
+     "mass_t": 0.3895,
+     "kpd_per_t": 68.049,
+     "trl": 4,
+     "label": "ОЦ3 π10.4 s0.60, осевая×auto K K418, T41 1037, LPP кольцевая, быстроходный, литьё КНР, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:006:00370684",
+     "eff_el": 27.017,
+     "mass_t": 0.3902,
+     "kpd_per_t": 69.234,
+     "trl": 6,
+     "label": "ОЦ3 π11.7 s0.60, осевая×auto K K418, T41 1042, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы"
+    },
+    {
+     "uid": "KV-1:001:00380879",
+     "eff_el": 27.202,
+     "mass_t": 0.4093,
+     "kpd_per_t": 66.456,
+     "trl": 5,
+     "label": "ОЦ3 π12 s0.60, осевая×auto K K418, T41 1046, FLOX кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы"
+    },
+    {
+     "uid": "KV-1:001:00365382",
+     "eff_el": 27.727,
+     "mass_t": 0.4121,
+     "kpd_per_t": 67.285,
+     "trl": 6,
+     "label": "ОЦ3 π11.3 s0.59, осевая×auto K K418, T41 1044, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы"
+    },
+    {
+     "uid": "KV-1:013:00386967",
+     "eff_el": 27.955,
+     "mass_t": 0.4538,
+     "kpd_per_t": 61.606,
+     "trl": 4,
+     "label": "ОЦ3 π10.9 s0.60, осевая×auto N K418, T41 907, LPP кольцевая, быстроходный, литьё КНР, хомуты, литые каналы, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:006:00313609",
+     "eff_el": 28.335,
+     "mass_t": 0.4731,
+     "kpd_per_t": 59.896,
+     "trl": 5,
+     "label": "ОЦ3 π12.8 s0.60, осевая×auto K K418, T41 1041, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы"
+    },
+    {
+     "uid": "KV-1:000:00375188",
+     "eff_el": 28.356,
+     "mass_t": 0.5289,
+     "kpd_per_t": 53.615,
+     "trl": 5,
+     "label": "ОЦ3 π10.2 s0.60, осевая×auto N K418, T41 907, LPP кольцевая, быстроходный, ковка + литьё КНР, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:009:00372657",
+     "eff_el": 28.462,
+     "mass_t": 0.532,
+     "kpd_per_t": 53.498,
+     "trl": 4,
+     "label": "ОЦ3 π10.8 s0.60, осевая×3 N K418, T41 904, LPP кольцевая, быстроходный, литьё КНР, литые каналы, лапы, моноблок, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:012:00396315",
+     "eff_el": 28.977,
+     "mass_t": 0.5694,
+     "kpd_per_t": 50.894,
+     "trl": 5,
+     "label": "ОЦ3 π12.2 s0.60, осевая×auto N K418, T41 907, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы, моноблок"
+    }
+   ],
+   "pareto_trl_counts": {
+    "4": 3,
+    "5": 4,
+    "6": 2
+   },
+   "detail_top": [
+    {
+     "uid": "KV-1:006:00370684",
+     "eff_el": 27.017,
+     "mass_t": 0.3902,
+     "kpd_per_t": 69.234,
+     "trl": 6,
+     "n_rpm": 35680,
+     "interface": {
+      "dG_pct": -9.7,
+      "dWexh_pct": -11.19,
+      "dEGT": 10.0,
+      "P_margin_at_G_cap_pct": 32.89
+     },
+     "label": "ОЦ3 π11.7 s0.60, осевая×auto K K418, T41 1042, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы"
+    },
+    {
+     "uid": "KV-1:021:00285779",
+     "eff_el": 26.985,
+     "mass_t": 0.3923,
+     "kpd_per_t": 68.785,
+     "trl": 4,
+     "n_rpm": 35680,
+     "interface": {
+      "dG_pct": -11.99,
+      "dWexh_pct": -13.4,
+      "dEGT": 23.2,
+      "P_margin_at_G_cap_pct": 36.34
+     },
+     "label": "ОЦ3 π10.5 s0.60, осевая×auto K K418, T41 1039, LPP кольцевая, быстроходный, литьё КНР, хомуты, литые каналы, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:021:00361776",
+     "eff_el": 26.426,
+     "mass_t": 0.3953,
+     "kpd_per_t": 66.851,
+     "trl": 5,
+     "n_rpm": 35680,
+     "interface": {
+      "dG_pct": -7.64,
+      "dWexh_pct": -9.16,
+      "dEGT": 14.0,
+      "P_margin_at_G_cap_pct": 29.92
+     },
+     "label": "ОЦ3 π11.7 s0.60, осевая×auto K K418, T41 1042, FLOX кольцевая, быстроходный, ковка + литьё КНР, хомуты, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:021:00375903",
+     "eff_el": 26.435,
+     "mass_t": 0.3984,
+     "kpd_per_t": 66.355,
+     "trl": 5,
+     "n_rpm": 35680,
+     "interface": {
+      "dG_pct": -7.15,
+      "dWexh_pct": -8.69,
+      "dEGT": 11.5,
+      "P_margin_at_G_cap_pct": 29.25
+     },
+     "label": "ОЦ3 π11.5 s0.60, осевая×auto K K418, T41 1034, TVC кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы, моноблок, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:019:00389502",
+     "eff_el": 26.321,
+     "mass_t": 0.399,
+     "kpd_per_t": 65.967,
+     "trl": 4,
+     "n_rpm": 35680,
+     "interface": {
+      "dG_pct": -7.12,
+      "dWexh_pct": -8.65,
+      "dEGT": 14.2,
+      "P_margin_at_G_cap_pct": 29.2
+     },
+     "label": "ОЦ3 π11.2 s0.60, осевая×auto K K418, T41 1033, FLOX кольцевая, быстроходный, литьё КНР, лапы, моноблок, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:013:00384385",
+     "eff_el": 25.966,
+     "mass_t": 0.4183,
+     "kpd_per_t": 62.07,
+     "trl": 5,
+     "n_rpm": 35680,
+     "interface": {
+      "dG_pct": -7.42,
+      "dWexh_pct": -8.92,
+      "dEGT": 24.8,
+      "P_margin_at_G_cap_pct": 29.61
+     },
+     "label": "2Ц π10.7 s0.55, осевая×auto K K418, T41 1038, TVC кольцевая, быстроходный, ковка + литьё КНР, хомуты, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:008:00399349",
+     "eff_el": 25.214,
+     "mass_t": 0.4106,
+     "kpd_per_t": 61.4,
+     "trl": 5,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -16.51,
+      "dWexh_pct": -17.68,
+      "dEGT": 98.0,
+      "P_margin_at_G_cap_pct": 43.72
+     },
+     "label": "2Ц π7.78 s0.54, осевая×auto K K418, T41 1074, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, лапы"
+    },
+    {
+     "uid": "KV-1:010:00230048",
+     "eff_el": 25.876,
+     "mass_t": 0.4216,
+     "kpd_per_t": 61.376,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -8.05,
+      "dWexh_pct": -9.53,
+      "dEGT": 30.6,
+      "P_margin_at_G_cap_pct": 30.5
+     },
+     "label": "ОЦ3 π10.3 s0.60, осевая×auto K K418, T41 1035, TVC кольцевая, быстроходный, литьё КНР, литые каналы, лапы, моноблок"
+    }
+   ]
+  },
+  "simple_plus": {
+   "file": "routes/gtu/process/process_aws_v23_simple_plus_KV-1.json",
+   "profile": "simple_plus",
+   "version": "process_elites v2 (03.12.2026)",
+   "space": "eed9456b846a693b",
+   "merge": "полное",
+   "evals": 9600000,
+   "feasible": 2513601,
+   "feasible_share": 0.26183,
+   "niches_feasible": 169,
+   "rejects_top5": {
+    "soft_G": 4180963,
+    "pkg_Wexh": 3788661,
+    "soft_EGT": 1916671,
+    "U_comp1": 1834790,
+    "life_hot": 1583534
+   },
+   "rows_stored": 139,
+   "best_fit": {
+    "uid": "KV-1:008:00387564",
+    "profile": "simple_plus",
+    "eff_el": 27.012,
+    "eff_shaft": 28.214,
+    "mass_t": 0.3833,
+    "mass_band_t": [
+     0.3297,
+     0.4458
+    ],
+    "kpd_per_t": 70.466,
+    "kpd_per_t_ratio": 70.472,
+    "trl": 4,
+    "parts": 112.2,
+    "pnp": 6.198,
+    "svc": 4.852,
+    "creep": true,
+    "life_x2_h": 103741.9,
+    "G_air": 5.9539,
+    "n_rpm": 32550,
+    "label": "ОЦ3 π8.66 s0.60, осевая×auto N CM247LC, T41 942, LPP кольцевая, быстроходный, литьё КНР, консоль, лапы, моноблок",
+    "niche": "простой | LPP | ОЦ/О/быстроходный | литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "N",
+     "tmat": "CM247LC",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "быстроходный",
+     "family": "литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "best",
+     "detail_top",
+     "pareto_global",
+     "pareto_parts",
+     "top",
+     "top_trl",
+     "по дескриптору: архитектура",
+     "по дескриптору: изготовление",
+     "по дескриптору: камера",
+     "по дескриптору: топология",
+     "фронт ниши"
+    ],
+    "interface": {
+     "dG_pct": -7.4,
+     "dWexh_pct": -8.97,
+     "dEGT": 0.1,
+     "P_margin_at_G_cap_pct": 29.6
+    }
+   },
+   "best_eff": {
+    "uid": "KV-1:015:00358106",
+    "profile": "simple_plus",
+    "eff_el": 29.48,
+    "eff_shaft": 30.791,
+    "mass_t": 1.1577,
+    "mass_band_t": [
+     0.9953,
+     1.3468
+    ],
+    "kpd_per_t": 25.464,
+    "kpd_per_t_ratio": 25.464,
+    "trl": 5,
+    "parts": 135.9,
+    "pnp": 6.2,
+    "svc": 5.767,
+    "creep": true,
+    "life_x2_h": 227556.9,
+    "G_air": 6.2468,
+    "n_rpm": 29690,
+    "label": "ОЦ3 π13 s0.60, осевая×auto N CM247LC, T41 945, LPP кольцевая, быстроходный, традиционная, лапы, литой коллектор, ротор: блиск",
+    "niche": "простой | LPP | ОЦ/О/быстроходный | традиционная",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "N",
+     "tmat": "CM247LC",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "быстроходный",
+     "family": "традиционная",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "pareto_global"
+    ]
+   },
+   "most_conservative": {
+    "uid": "KV-1:004:00378573",
+    "profile": "simple_plus",
+    "eff_el": 27.747,
+    "eff_shaft": 28.981,
+    "mass_t": 0.4223,
+    "mass_band_t": [
+     0.3632,
+     0.4911
+    ],
+    "kpd_per_t": 65.704,
+    "kpd_per_t_ratio": 65.704,
+    "trl": 6,
+    "parts": 119.7,
+    "pnp": 6.2,
+    "svc": 4.772,
+    "creep": true,
+    "life_x2_h": 108714.4,
+    "G_air": 6.1352,
+    "n_rpm": 32550,
+    "label": "ОЦ3 π10 s0.59, осевая×auto N CM247LC, T41 937, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок",
+    "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "N",
+     "tmat": "CM247LC",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "быстроходный",
+     "family": "ковка + литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "pareto_global",
+     "фронт ниши"
+    ]
+   },
+   "best_fit_by_trl": {
+    "4": {
+     "uid": "KV-1:008:00387564",
+     "profile": "simple_plus",
+     "eff_el": 27.012,
+     "eff_shaft": 28.214,
+     "mass_t": 0.3833,
+     "mass_band_t": [
+      0.3297,
+      0.4458
+     ],
+     "kpd_per_t": 70.466,
+     "kpd_per_t_ratio": 70.472,
+     "trl": 4,
+     "parts": 112.2,
+     "pnp": 6.198,
+     "svc": 4.852,
+     "creep": true,
+     "life_x2_h": 103741.9,
+     "G_air": 5.9539,
+     "n_rpm": 32550,
+     "label": "ОЦ3 π8.66 s0.60, осевая×auto N CM247LC, T41 942, LPP кольцевая, быстроходный, литьё КНР, консоль, лапы, моноблок",
+     "niche": "простой | LPP | ОЦ/О/быстроходный | литьё КНР",
+     "scheme": {
+      "comp": "ОЦ3",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "N",
+      "tmat": "CM247LC",
+      "sc_st1": false,
+      "combustor": "LPP",
+      "drive": "быстроходный",
+      "family": "литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "best",
+      "detail_top",
+      "pareto_global",
+      "pareto_parts",
+      "top",
+      "top_trl",
+      "по дескриптору: архитектура",
+      "по дескриптору: изготовление",
+      "по дескриптору: камера",
+      "по дескриптору: топология",
+      "фронт ниши"
+     ],
+     "interface": {
+      "dG_pct": -7.4,
+      "dWexh_pct": -8.97,
+      "dEGT": 0.1,
+      "P_margin_at_G_cap_pct": 29.6
+     }
+    },
+    "5": {
+     "uid": "KV-1:021:00324289",
+     "profile": "simple_plus",
+     "eff_el": 27.127,
+     "eff_shaft": 28.333,
+     "mass_t": 0.3874,
+     "mass_band_t": [
+      0.333,
+      0.4506
+     ],
+     "kpd_per_t": 70.029,
+     "kpd_per_t_ratio": 70.023,
+     "trl": 5,
+     "parts": 108.6,
+     "pnp": 6.188,
+     "svc": 5.355,
+     "creep": true,
+     "life_x2_h": 69241.3,
+     "G_air": 5.893,
+     "n_rpm": 32550,
+     "label": "ОЦ3 π8.57 s0.60, осевая×auto N CM247LC, T41 944, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор, ротор: блиск",
+     "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+     "scheme": {
+      "comp": "ОЦ3",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "N",
+      "tmat": "CM247LC",
+      "sc_st1": false,
+      "combustor": "LPP",
+      "drive": "быстроходный",
+      "family": "ковка + литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "detail_top",
+      "pareto_global",
+      "pareto_parts",
+      "top",
+      "top_trl",
+      "по дескриптору: изготовление",
+      "фронт ниши"
+     ],
+     "interface": {
+      "dG_pct": -8.35,
+      "dWexh_pct": -9.89,
+      "dEGT": 2.1,
+      "P_margin_at_G_cap_pct": 30.94
+     }
+    },
+    "6": {
+     "uid": "KV-1:004:00378573",
+     "profile": "simple_plus",
+     "eff_el": 27.747,
+     "eff_shaft": 28.981,
+     "mass_t": 0.4223,
+     "mass_band_t": [
+      0.3632,
+      0.4911
+     ],
+     "kpd_per_t": 65.704,
+     "kpd_per_t_ratio": 65.704,
+     "trl": 6,
+     "parts": 119.7,
+     "pnp": 6.2,
+     "svc": 4.772,
+     "creep": true,
+     "life_x2_h": 108714.4,
+     "G_air": 6.1352,
+     "n_rpm": 32550,
+     "label": "ОЦ3 π10 s0.59, осевая×auto N CM247LC, T41 937, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок",
+     "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+     "scheme": {
+      "comp": "ОЦ3",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "N",
+      "tmat": "CM247LC",
+      "sc_st1": false,
+      "combustor": "LPP",
+      "drive": "быстроходный",
+      "family": "ковка + литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "pareto_global",
+      "фронт ниши"
+     ]
+    }
+   },
+   "best_fit_md": {
+    "uid": "KV-1:007:00385517",
+    "profile": "simple_plus",
+    "eff_el": 26.981,
+    "eff_shaft": 28.181,
+    "mass_t": 0.4346,
+    "mass_band_t": [
+     0.3752,
+     0.5037
+    ],
+    "kpd_per_t": 62.089,
+    "kpd_per_t_ratio": 62.082,
+    "trl": 4,
+    "parts": 153.7,
+    "pnp": 5.922,
+    "svc": 6.04,
+    "creep": false,
+    "life_x2_h": 34789.2,
+    "G_air": 5.0548,
+    "n_rpm": 43308,
+    "label": "ОЦ3 π8.47 s0.60, осевая×1 K2 CM247LC, T41 1078, LPP кольцевая, свободная СТ, ковка + литьё КНР, лепестковые, консоль, лапы, моноблок, литой коллектор",
+    "niche": "простой | LPP | ОЦ/О/свободная СТ | ковка + литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "1",
+     "cool": "K2",
+     "tmat": "CM247LC",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "свободная СТ",
+     "family": "ковка + литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "лепестковые"
+    },
+    "sources": [
+     "top",
+     "top_no_creep",
+     "top_trl",
+     "по дескриптору: архитектура"
+    ]
+   },
+   "best_eff_md": {
+    "uid": "KV-1:009:00320514",
+    "profile": "simple_plus",
+    "eff_el": 27.416,
+    "eff_shaft": 28.636,
+    "mass_t": 0.447,
+    "mass_band_t": [
+     0.3858,
+     0.5181
+    ],
+    "kpd_per_t": 61.337,
+    "kpd_per_t_ratio": 61.333,
+    "trl": 4,
+    "parts": 165.8,
+    "pnp": 6.316,
+    "svc": 5.194,
+    "creep": true,
+    "life_x2_h": 29925.0,
+    "G_air": 4.9293,
+    "n_rpm": 43273,
+    "label": "ОЦ3 π8.68 s0.60, осевая×1 K CM247LC, T41 1088, LPP кольцевая, свободная СТ, литьё КНР, лепестковые, консоль, лапы, моноблок, литой коллектор, ротор: Hirth + болты",
+    "niche": "простой | LPP | ОЦ/О/свободная СТ | литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "1",
+     "cool": "K",
+     "tmat": "CM247LC",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "свободная СТ",
+     "family": "литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "лепестковые"
+    },
+    "sources": [
+     "top",
+     "top_trl"
+    ]
+   },
+   "md_rule": {
+    "drives": [
+     "свободная СТ"
+    ],
+    "rejects": {
+     "быстроходный": [
+      "hs_generator_only"
+     ],
+     "прямой": [
+      "single_shaft_md"
+     ]
+    },
+    "text": "исполнение MD (привод) Saturn 20: жёсткие правила blocks/shaft.static_rules для приводного пакета - быстроходный вал через редуктор пакета (hs_generator_only) и одновальный прямой привод (single_shaft_md) запрещены, допустима только свободная силовая турбина. Оценка: строки посчитаны к точке генератора GS (model_point: мощность на валу генераторного пакета, один выход), а не к MD (своя мощность на валу, два вала)"
+   },
+   "best_eff_by_trl": {
+    "4": {
+     "uid": "KV-1:013:00360159",
+     "eff_el": 29.411,
+     "mass_t": 0.55
+    },
+    "5": {
+     "uid": "KV-1:015:00358106",
+     "eff_el": 29.48,
+     "mass_t": 1.1577
+    },
+    "6": {
+     "uid": "KV-1:004:00378573",
+     "eff_el": 27.747,
+     "mass_t": 0.4223
+    }
+   },
+   "pareto_eff_mass": [
+    {
+     "uid": "KV-1:017:00378260",
+     "eff_el": 24.859,
+     "mass_t": 0.3583,
+     "kpd_per_t": 69.386,
+     "trl": 4,
+     "label": "ОЦ3 π7.59 s0.59, осевая×auto K K418, T41 1055, LPP кольцевая, быстроходный, литьё КНР, консоль, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:016:00392060",
+     "eff_el": 25.069,
+     "mass_t": 0.3645,
+     "kpd_per_t": 68.774,
+     "trl": 4,
+     "label": "2Ц π7.75 s0.52, осевая×auto K CM247LC, T41 1070, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:016:00376578",
+     "eff_el": 25.21,
+     "mass_t": 0.3652,
+     "kpd_per_t": 69.027,
+     "trl": 4,
+     "label": "2Ц π7.78 s0.53, осевая×auto K CM247LC, T41 1072, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:016:00309956",
+     "eff_el": 25.372,
+     "mass_t": 0.3702,
+     "kpd_per_t": 68.529,
+     "trl": 4,
+     "label": "ОЦ3 π7.62 s0.58, осевая×auto K K418, T41 1065, LPP кольцевая, быстроходный, ковка + литьё КНР, лепестковые, консоль, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:007:00368329",
+     "eff_el": 26.153,
+     "mass_t": 0.3787,
+     "kpd_per_t": 69.06,
+     "trl": 4,
+     "label": "ОЦ3 π7.97 s0.60, осевая×auto N CM247LC, T41 943, LPP кольцевая, быстроходный, ковка + литьё КНР, лепестковые, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:017:00384895",
+     "eff_el": 26.156,
+     "mass_t": 0.3831,
+     "kpd_per_t": 68.266,
+     "trl": 4,
+     "label": "2Ц π8.21 s0.53, осевая×2 N CM247LC, T41 945, LPP кольцевая, быстроходный, ковка + литьё КНР, лепестковые, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:008:00387564",
+     "eff_el": 27.012,
+     "mass_t": 0.3833,
+     "kpd_per_t": 70.466,
+     "trl": 4,
+     "label": "ОЦ3 π8.66 s0.60, осевая×auto N CM247LC, T41 942, LPP кольцевая, быстроходный, литьё КНР, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:021:00324289",
+     "eff_el": 27.127,
+     "mass_t": 0.3874,
+     "kpd_per_t": 70.029,
+     "trl": 5,
+     "label": "ОЦ3 π8.57 s0.60, осевая×auto N CM247LC, T41 944, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:008:00365968",
+     "eff_el": 27.301,
+     "mass_t": 0.3936,
+     "kpd_per_t": 69.356,
+     "trl": 4,
+     "label": "ОЦ3 π8.79 s0.59, осевая×auto N CM247LC, T41 942, LPP кольцевая, быстроходный, литьё КНР, лепестковые, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:014:00339571",
+     "eff_el": 27.417,
+     "mass_t": 0.4179,
+     "kpd_per_t": 65.607,
+     "trl": 4,
+     "label": "ОЦ3 π8.87 s0.60, осевая×auto N CM247LC, T41 939, LPP кольцевая, быстроходный, литьё КНР, лепестковые, хомуты, консоль, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:004:00378573",
+     "eff_el": 27.747,
+     "mass_t": 0.4223,
+     "kpd_per_t": 65.704,
+     "trl": 6,
+     "label": "ОЦ3 π10 s0.59, осевая×auto N CM247LC, T41 937, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:023:00370992",
+     "eff_el": 28.257,
+     "mass_t": 0.4364,
+     "kpd_per_t": 64.754,
+     "trl": 4,
+     "label": "ОЦ3 π10 s0.60, осевая×3 N CM247LC, T41 945, LPP кольцевая, быстроходный, ковка + литьё КНР, лепестковые, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:023:00353732",
+     "eff_el": 28.62,
+     "mass_t": 0.4418,
+     "kpd_per_t": 64.78,
+     "trl": 4,
+     "label": "ОЦ3 π10.4 s0.60, осевая×3 N CM247LC, T41 944, LPP кольцевая, быстроходный, литьё КНР, лепестковые, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:019:00320446",
+     "eff_el": 29.132,
+     "mass_t": 0.4585,
+     "kpd_per_t": 63.54,
+     "trl": 5,
+     "label": "ОЦ3 π12.2 s0.59, осевая×auto N CM247LC, T41 944, LPP кольцевая, быстроходный, ковка + литьё КНР, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:013:00360159",
+     "eff_el": 29.411,
+     "mass_t": 0.55,
+     "kpd_per_t": 53.477,
+     "trl": 4,
+     "label": "ОЦ3 π12.2 s0.60, осевая×auto N CM247LC, T41 945, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:015:00358106",
+     "eff_el": 29.48,
+     "mass_t": 1.1577,
+     "kpd_per_t": 25.464,
+     "trl": 5,
+     "label": "ОЦ3 π13 s0.60, осевая×auto N CM247LC, T41 945, LPP кольцевая, быстроходный, традиционная, лапы, литой коллектор, ротор: блиск"
+    }
+   ],
+   "pareto_trl_counts": {
+    "4": 12,
+    "5": 3,
+    "6": 1
+   },
+   "detail_top": [
+    {
+     "uid": "KV-1:008:00387564",
+     "eff_el": 27.012,
+     "mass_t": 0.3833,
+     "kpd_per_t": 70.466,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -7.4,
+      "dWexh_pct": -8.97,
+      "dEGT": 0.1,
+      "P_margin_at_G_cap_pct": 29.6
+     },
+     "label": "ОЦ3 π8.66 s0.60, осевая×auto N CM247LC, T41 942, LPP кольцевая, быстроходный, литьё КНР, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:021:00324289",
+     "eff_el": 27.127,
+     "mass_t": 0.3874,
+     "kpd_per_t": 70.029,
+     "trl": 5,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -8.35,
+      "dWexh_pct": -9.89,
+      "dEGT": 2.1,
+      "P_margin_at_G_cap_pct": 30.94
+     },
+     "label": "ОЦ3 π8.57 s0.60, осевая×auto N CM247LC, T41 944, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:016:00376578",
+     "eff_el": 25.21,
+     "mass_t": 0.3652,
+     "kpd_per_t": 69.027,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -16.39,
+      "dWexh_pct": -17.57,
+      "dEGT": 97.4,
+      "P_margin_at_G_cap_pct": 43.52
+     },
+     "label": "2Ц π7.78 s0.53, осевая×auto K CM247LC, T41 1072, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:011:00389675",
+     "eff_el": 26.576,
+     "mass_t": 0.3872,
+     "kpd_per_t": 68.63,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -5.7,
+      "dWexh_pct": -7.29,
+      "dEGT": 2.2,
+      "P_margin_at_G_cap_pct": 27.25
+     },
+     "label": "ОЦ3 π8.73 s0.60, осевая×2 N CM247LC, T41 942, FLOX кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:009:00396577",
+     "eff_el": 24.788,
+     "mass_t": 0.3616,
+     "kpd_per_t": 68.548,
+     "trl": 5,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -14.39,
+      "dWexh_pct": -15.61,
+      "dEGT": 97.2,
+      "P_margin_at_G_cap_pct": 40.17
+     },
+     "label": "ОЦ3 π8.11 s0.57, осевая×2 K K418, T41 1071, FLOX кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:017:00363924",
+     "eff_el": 26.263,
+     "mass_t": 0.3835,
+     "kpd_per_t": 68.491,
+     "trl": 5,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -5.17,
+      "dWexh_pct": -6.77,
+      "dEGT": 7.4,
+      "P_margin_at_G_cap_pct": 26.55
+     },
+     "label": "2Ц π8.41 s0.52, осевая×auto N CM247LC, T41 944, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:011:00333338",
+     "eff_el": 26.446,
+     "mass_t": 0.3872,
+     "kpd_per_t": 68.307,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -5.88,
+      "dWexh_pct": -7.46,
+      "dEGT": 6.4,
+      "P_margin_at_G_cap_pct": 27.5
+     },
+     "label": "ОЦ3 π8.49 s0.60, осевая×auto N CM247LC, T41 942, TVC кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:011:00387412",
+     "eff_el": 26.515,
+     "mass_t": 0.3893,
+     "kpd_per_t": 68.102,
+     "trl": 5,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -4.95,
+      "dWexh_pct": -6.56,
+      "dEGT": 0.1,
+      "P_margin_at_G_cap_pct": 26.24
+     },
+     "label": "ОЦ3 π8.71 s0.59, осевая×auto N CM247LC, T41 939, TVC кольцевая, быстроходный, ковка + литьё КНР, консоль, лапы, моноблок, литой коллектор"
+    }
+   ]
+  },
+  "sc": {
+   "file": "routes/gtu/process/process_aws_v23_sc_KV-1.json",
+   "profile": "sc",
+   "version": "process_elites v2 (03.12.2026)",
+   "space": "3d7e339848807803",
+   "merge": "полное",
+   "evals": 9600000,
+   "feasible": 1951018,
+   "feasible_share": 0.20323,
+   "niches_feasible": 99,
+   "rejects_top5": {
+    "soft_EGT": 3518506,
+    "life_hot": 3367869,
+    "soft_G": 3089606,
+    "turb_ansq": 2849552,
+    "pkg_Wexh": 2685919
+   },
+   "rows_stored": 131,
+   "best_fit": {
+    "uid": "KV-1:023:00392348",
+    "profile": "sc",
+    "eff_el": 26.671,
+    "eff_shaft": 27.857,
+    "mass_t": 0.3736,
+    "mass_band_t": [
+     0.3212,
+     0.4345
+    ],
+    "kpd_per_t": 71.397,
+    "kpd_per_t_ratio": 71.389,
+    "trl": 4,
+    "parts": 180.4,
+    "pnp": 5.65,
+    "svc": 6.11,
+    "creep": true,
+    "life_x2_h": 32623.5,
+    "G_air": 5.0196,
+    "n_rpm": 32550,
+    "label": "ОЦ3 π8.68 s0.60, осевая×2 K K418 (1-я ступень SC), T41 1094, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор",
+    "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "2",
+     "cool": "K",
+     "tmat": "K418",
+     "sc_st1": true,
+     "combustor": "LPP",
+     "drive": "быстроходный",
+     "family": "ковка + литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "best",
+     "detail_top",
+     "pareto_global",
+     "pareto_parts",
+     "top",
+     "top_trl",
+     "по дескриптору: архитектура",
+     "по дескриптору: изготовление",
+     "по дескриптору: камера",
+     "по дескриптору: топология",
+     "фронт ниши"
+    ],
+    "interface": {
+     "dG_pct": -21.93,
+     "dWexh_pct": -23.02,
+     "dEGT": 91.7,
+     "P_margin_at_G_cap_pct": 53.72
+    }
+   },
+   "best_eff": {
+    "uid": "KV-1:021:00360309",
+    "profile": "sc",
+    "eff_el": 28.748,
+    "eff_shaft": 30.027,
+    "mass_t": 1.1038,
+    "mass_band_t": [
+     0.9501,
+     1.2826
+    ],
+    "kpd_per_t": 26.045,
+    "kpd_per_t_ratio": 26.045,
+    "trl": 4,
+    "parts": 207.5,
+    "pnp": 6.4,
+    "svc": 5.214,
+    "creep": true,
+    "life_x2_h": 29989.2,
+    "G_air": 5.6561,
+    "n_rpm": 34090,
+    "label": "2Ц π12.4 s0.60, осевая×auto K K418 (1-я ступень SC), T41 1040, LPP кольцевая, свободная СТ, традиционная, лепестковые, консоль, лапы, моноблок, литой коллектор, ротор: блиск",
+    "niche": "простой | LPP | 2Ц/О/свободная СТ | традиционная",
+    "scheme": {
+     "comp": "2Ц",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "K",
+     "tmat": "K418",
+     "sc_st1": true,
+     "combustor": "LPP",
+     "drive": "свободная СТ",
+     "family": "традиционная",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "лепестковые"
+    },
+    "sources": [
+     "pareto_global"
+    ]
+   },
+   "most_conservative": {
+    "uid": "KV-1:008:00391099",
+    "profile": "sc",
+    "eff_el": 28.118,
+    "eff_shaft": 29.369,
+    "mass_t": 0.4058,
+    "mass_band_t": [
+     0.3492,
+     0.4718
+    ],
+    "kpd_per_t": 69.285,
+    "kpd_per_t_ratio": 69.29,
+    "trl": 6,
+    "parts": 236.7,
+    "pnp": 6.2,
+    "svc": 4.885,
+    "creep": true,
+    "life_x2_h": 135771.5,
+    "G_air": 5.6349,
+    "n_rpm": 35680,
+    "label": "ОЦ3 π12.4 s0.60, осевая×3 K K418 (1-я ступень SC), T41 1045, LPP кольцевая, быстроходный, ковка + литьё КНР, лапы, моноблок, литой коллектор",
+    "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "3",
+     "cool": "K",
+     "tmat": "K418",
+     "sc_st1": true,
+     "combustor": "LPP",
+     "drive": "быстроходный",
+     "family": "ковка + литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "масло"
+    },
+    "sources": [
+     "pareto_global",
+     "фронт ниши"
+    ]
+   },
+   "best_fit_by_trl": {
+    "4": {
+     "uid": "KV-1:023:00392348",
+     "profile": "sc",
+     "eff_el": 26.671,
+     "eff_shaft": 27.857,
+     "mass_t": 0.3736,
+     "mass_band_t": [
+      0.3212,
+      0.4345
+     ],
+     "kpd_per_t": 71.397,
+     "kpd_per_t_ratio": 71.389,
+     "trl": 4,
+     "parts": 180.4,
+     "pnp": 5.65,
+     "svc": 6.11,
+     "creep": true,
+     "life_x2_h": 32623.5,
+     "G_air": 5.0196,
+     "n_rpm": 32550,
+     "label": "ОЦ3 π8.68 s0.60, осевая×2 K K418 (1-я ступень SC), T41 1094, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор",
+     "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+     "scheme": {
+      "comp": "ОЦ3",
+      "turb": "осевая",
+      "stages": "2",
+      "cool": "K",
+      "tmat": "K418",
+      "sc_st1": true,
+      "combustor": "LPP",
+      "drive": "быстроходный",
+      "family": "ковка + литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "best",
+      "detail_top",
+      "pareto_global",
+      "pareto_parts",
+      "top",
+      "top_trl",
+      "по дескриптору: архитектура",
+      "по дескриптору: изготовление",
+      "по дескриптору: камера",
+      "по дескриптору: топология",
+      "фронт ниши"
+     ],
+     "interface": {
+      "dG_pct": -21.93,
+      "dWexh_pct": -23.02,
+      "dEGT": 91.7,
+      "P_margin_at_G_cap_pct": 53.72
+     }
+    },
+    "5": {
+     "uid": "KV-1:018:00391049",
+     "profile": "sc",
+     "eff_el": 25.248,
+     "eff_shaft": 26.37,
+     "mass_t": 0.3599,
+     "mass_band_t": [
+      0.3094,
+      0.4186
+     ],
+     "kpd_per_t": 70.16,
+     "kpd_per_t_ratio": 70.153,
+     "trl": 5,
+     "parts": 177.3,
+     "pnp": 6.02,
+     "svc": 5.222,
+     "creep": false,
+     "life_x2_h": 28409.5,
+     "G_air": 5.3713,
+     "n_rpm": 32550,
+     "label": "2Ц π7.8 s0.51, осевая×auto K K418 (1-я ступень SC), T41 1073, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, ротор: блиск",
+     "niche": "простой | LPP | 2Ц/О/быстроходный | ковка + литьё КНР",
+     "scheme": {
+      "comp": "2Ц",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "K",
+      "tmat": "K418",
+      "sc_st1": true,
+      "combustor": "LPP",
+      "drive": "быстроходный",
+      "family": "ковка + литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "detail_top",
+      "pareto_global",
+      "top",
+      "top_no_creep",
+      "top_trl",
+      "фронт ниши"
+     ],
+     "interface": {
+      "dG_pct": -16.46,
+      "dWexh_pct": -17.64,
+      "dEGT": 96.8,
+      "P_margin_at_G_cap_pct": 43.65
+     }
+    },
+    "6": {
+     "uid": "KV-1:008:00391099",
+     "profile": "sc",
+     "eff_el": 28.118,
+     "eff_shaft": 29.369,
+     "mass_t": 0.4058,
+     "mass_band_t": [
+      0.3492,
+      0.4718
+     ],
+     "kpd_per_t": 69.285,
+     "kpd_per_t_ratio": 69.29,
+     "trl": 6,
+     "parts": 236.7,
+     "pnp": 6.2,
+     "svc": 4.885,
+     "creep": true,
+     "life_x2_h": 135771.5,
+     "G_air": 5.6349,
+     "n_rpm": 35680,
+     "label": "ОЦ3 π12.4 s0.60, осевая×3 K K418 (1-я ступень SC), T41 1045, LPP кольцевая, быстроходный, ковка + литьё КНР, лапы, моноблок, литой коллектор",
+     "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+     "scheme": {
+      "comp": "ОЦ3",
+      "turb": "осевая",
+      "stages": "3",
+      "cool": "K",
+      "tmat": "K418",
+      "sc_st1": true,
+      "combustor": "LPP",
+      "drive": "быстроходный",
+      "family": "ковка + литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "pareto_global",
+      "фронт ниши"
+     ]
+    }
+   },
+   "best_fit_md": {
+    "uid": "KV-1:020:00378514",
+    "profile": "sc",
+    "eff_el": 27.109,
+    "eff_shaft": 28.315,
+    "mass_t": 0.424,
+    "mass_band_t": [
+     0.3661,
+     0.4914
+    ],
+    "kpd_per_t": 63.938,
+    "kpd_per_t_ratio": 63.936,
+    "trl": 4,
+    "parts": 156.0,
+    "pnp": 5.875,
+    "svc": 5.877,
+    "creep": true,
+    "life_x2_h": 32136.5,
+    "G_air": 4.9442,
+    "n_rpm": 43883,
+    "label": "ОЦ3 π8.61 s0.60, осевая×1 K K418 (1-я ступень SC), T41 1093, LPP кольцевая, свободная СТ, ковка + литьё КНР, лепестковые, консоль, лапы, моноблок",
+    "niche": "простой | LPP | ОЦ/О/свободная СТ | ковка + литьё КНР",
+    "scheme": {
+     "comp": "ОЦ3",
+     "turb": "осевая",
+     "stages": "1",
+     "cool": "K",
+     "tmat": "K418",
+     "sc_st1": true,
+     "combustor": "LPP",
+     "drive": "свободная СТ",
+     "family": "ковка + литьё КНР",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "лепестковые"
+    },
+    "sources": [
+     "top",
+     "top_trl",
+     "по дескриптору: архитектура"
+    ]
+   },
+   "best_eff_md": {
+    "uid": "KV-1:021:00360309",
+    "profile": "sc",
+    "eff_el": 28.748,
+    "eff_shaft": 30.027,
+    "mass_t": 1.1038,
+    "mass_band_t": [
+     0.9501,
+     1.2826
+    ],
+    "kpd_per_t": 26.045,
+    "kpd_per_t_ratio": 26.045,
+    "trl": 4,
+    "parts": 207.5,
+    "pnp": 6.4,
+    "svc": 5.214,
+    "creep": true,
+    "life_x2_h": 29989.2,
+    "G_air": 5.6561,
+    "n_rpm": 34090,
+    "label": "2Ц π12.4 s0.60, осевая×auto K K418 (1-я ступень SC), T41 1040, LPP кольцевая, свободная СТ, традиционная, лепестковые, консоль, лапы, моноблок, литой коллектор, ротор: блиск",
+    "niche": "простой | LPP | 2Ц/О/свободная СТ | традиционная",
+    "scheme": {
+     "comp": "2Ц",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "K",
+     "tmat": "K418",
+     "sc_st1": true,
+     "combustor": "LPP",
+     "drive": "свободная СТ",
+     "family": "традиционная",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "лепестковые"
+    },
+    "sources": [
+     "pareto_global"
+    ]
+   },
+   "md_rule": {
+    "drives": [
+     "свободная СТ"
+    ],
+    "rejects": {
+     "быстроходный": [
+      "hs_generator_only"
+     ],
+     "прямой": [
+      "single_shaft_md"
+     ]
+    },
+    "text": "исполнение MD (привод) Saturn 20: жёсткие правила blocks/shaft.static_rules для приводного пакета - быстроходный вал через редуктор пакета (hs_generator_only) и одновальный прямой привод (single_shaft_md) запрещены, допустима только свободная силовая турбина. Оценка: строки посчитаны к точке генератора GS (model_point: мощность на валу генераторного пакета, один выход), а не к MD (своя мощность на валу, два вала)"
+   },
+   "best_eff_by_trl": {
+    "4": {
+     "uid": "KV-1:021:00360309",
+     "eff_el": 28.748,
+     "mass_t": 1.1038
+    },
+    "5": {
+     "uid": "KV-1:015:00350977",
+     "eff_el": 28.713,
+     "mass_t": 0.6534
+    },
+    "6": {
+     "uid": "KV-1:008:00391099",
+     "eff_el": 28.118,
+     "mass_t": 0.4058
+    }
+   },
+   "pareto_eff_mass": [
+    {
+     "uid": "KV-1:009:00317623",
+     "eff_el": 24.278,
+     "mass_t": 0.3542,
+     "kpd_per_t": 68.543,
+     "trl": 5,
+     "label": "ОЦ3 π7.35 s0.59, осевая×auto K K418 (1-я ступень SC), T41 1045, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:013:00397510",
+     "eff_el": 24.845,
+     "mass_t": 0.3566,
+     "kpd_per_t": 69.669,
+     "trl": 4,
+     "label": "2Ц π7.83 s0.55, осевая×2 K K418 (1-я ступень SC), T41 1068, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:004:00338762",
+     "eff_el": 24.986,
+     "mass_t": 0.3569,
+     "kpd_per_t": 70.004,
+     "trl": 5,
+     "label": "2Ц π7.73 s0.55, осевая×auto K K418 (1-я ступень SC), T41 1065, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:018:00391049",
+     "eff_el": 25.248,
+     "mass_t": 0.3599,
+     "kpd_per_t": 70.16,
+     "trl": 5,
+     "label": "2Ц π7.8 s0.51, осевая×auto K K418 (1-я ступень SC), T41 1073, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:021:00391839",
+     "eff_el": 25.256,
+     "mass_t": 0.3604,
+     "kpd_per_t": 70.069,
+     "trl": 4,
+     "label": "2Ц π7.88 s0.54, осевая×auto K K418 (1-я ступень SC), T41 1074, LPP кольцевая, быстроходный, ковка + литьё КНР, лепестковые, консоль, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:013:00381022",
+     "eff_el": 25.279,
+     "mass_t": 0.3624,
+     "kpd_per_t": 69.747,
+     "trl": 4,
+     "label": "2Ц π7.92 s0.54, осевая×auto K K418 (1-я ступень SC), T41 1067, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:023:00391787",
+     "eff_el": 25.711,
+     "mass_t": 0.3628,
+     "kpd_per_t": 70.863,
+     "trl": 4,
+     "label": "2Ц π8.6 s0.52, осевая×2 K K418 (1-я ступень SC), T41 1070, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:010:00345132",
+     "eff_el": 26.143,
+     "mass_t": 0.3674,
+     "kpd_per_t": 71.15,
+     "trl": 4,
+     "label": "ОЦ3 π8.32 s0.54, осевая×2 K K418 (1-я ступень SC), T41 1090, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:013:00298629",
+     "eff_el": 26.538,
+     "mass_t": 0.3732,
+     "kpd_per_t": 71.107,
+     "trl": 4,
+     "label": "ОЦ3 π8.96 s0.60, осевая×2 K K418 (1-я ступень SC), T41 1070, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:023:00392348",
+     "eff_el": 26.671,
+     "mass_t": 0.3736,
+     "kpd_per_t": 71.397,
+     "trl": 4,
+     "label": "ОЦ3 π8.68 s0.60, осевая×2 K K418 (1-я ступень SC), T41 1094, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:023:00367983",
+     "eff_el": 26.705,
+     "mass_t": 0.3756,
+     "kpd_per_t": 71.109,
+     "trl": 4,
+     "label": "ОЦ3 π8.88 s0.60, осевая×2 K K418 (1-я ступень SC), T41 1084, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:020:00370235",
+     "eff_el": 26.95,
+     "mass_t": 0.3793,
+     "kpd_per_t": 71.045,
+     "trl": 4,
+     "label": "ОЦ3 π11 s0.60, осевая×auto K K418 (1-я ступень SC), T41 1041, LPP кольцевая, быстроходный, литьё КНР, литые каналы, лапы, моноблок, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:014:00349098",
+     "eff_el": 27.054,
+     "mass_t": 0.3877,
+     "kpd_per_t": 69.772,
+     "trl": 5,
+     "label": "ОЦ3 π12.1 s0.60, осевая×3 K K418 (1-я ступень SC), T41 1046, TVC кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:014:00398877",
+     "eff_el": 27.266,
+     "mass_t": 0.3935,
+     "kpd_per_t": 69.288,
+     "trl": 5,
+     "label": "ОЦ3 π13 s0.60, осевая×3 K K418 (1-я ступень SC), T41 1049, TVC кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:008:00391099",
+     "eff_el": 28.118,
+     "mass_t": 0.4058,
+     "kpd_per_t": 69.285,
+     "trl": 6,
+     "label": "ОЦ3 π12.4 s0.60, осевая×3 K K418 (1-я ступень SC), T41 1045, LPP кольцевая, быстроходный, ковка + литьё КНР, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:018:00357512",
+     "eff_el": 28.224,
+     "mass_t": 0.4367,
+     "kpd_per_t": 64.63,
+     "trl": 5,
+     "label": "ОЦ3 π11.6 s0.60, осевая×auto K K418 (1-я ступень SC), T41 1044, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:020:00205641",
+     "eff_el": 28.469,
+     "mass_t": 0.4574,
+     "kpd_per_t": 62.238,
+     "trl": 5,
+     "label": "ОЦ3 π12.5 s0.60, осевая×auto K K418 (1-я ступень SC), T41 1049, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:008:00366288",
+     "eff_el": 28.547,
+     "mass_t": 0.4867,
+     "kpd_per_t": 58.653,
+     "trl": 5,
+     "label": "ОЦ3 π12.4 s0.60, осевая×3 K K418 (1-я ступень SC), T41 1048, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:015:00350977",
+     "eff_el": 28.713,
+     "mass_t": 0.6534,
+     "kpd_per_t": 43.944,
+     "trl": 5,
+     "label": "2Ц π11.3 s0.61, осевая×auto K K418 (1-я ступень SC), T41 1030, LPP кольцевая, свободная СТ, ковка + литьё КНР, литые каналы, лапы, моноблок, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:021:00360309",
+     "eff_el": 28.748,
+     "mass_t": 1.1038,
+     "kpd_per_t": 26.045,
+     "trl": 4,
+     "label": "2Ц π12.4 s0.60, осевая×auto K K418 (1-я ступень SC), T41 1040, LPP кольцевая, свободная СТ, традиционная, лепестковые, консоль, лапы, моноблок, литой коллектор, ротор: блиск"
+    }
+   ],
+   "pareto_trl_counts": {
+    "4": 10,
+    "5": 9,
+    "6": 1
+   },
+   "detail_top": [
+    {
+     "uid": "KV-1:023:00392348",
+     "eff_el": 26.671,
+     "mass_t": 0.3736,
+     "kpd_per_t": 71.397,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -21.93,
+      "dWexh_pct": -23.02,
+      "dEGT": 91.7,
+      "P_margin_at_G_cap_pct": 53.72
+     },
+     "label": "ОЦ3 π8.68 s0.60, осевая×2 K K418 (1-я ступень SC), T41 1094, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    },
+    {
+     "uid": "KV-1:010:00345132",
+     "eff_el": 26.143,
+     "mass_t": 0.3674,
+     "kpd_per_t": 71.15,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -20.55,
+      "dWexh_pct": -21.65,
+      "dEGT": 97.3,
+      "P_margin_at_G_cap_pct": 51.04
+     },
+     "label": "ОЦ3 π8.32 s0.54, осевая×2 K K418 (1-я ступень SC), T41 1090, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:023:00391787",
+     "eff_el": 25.711,
+     "mass_t": 0.3628,
+     "kpd_per_t": 70.863,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -15.74,
+      "dWexh_pct": -16.97,
+      "dEGT": 78.7,
+      "P_margin_at_G_cap_pct": 42.42
+     },
+     "label": "2Ц π8.6 s0.52, осевая×2 K K418 (1-я ступень SC), T41 1070, LPP кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:018:00391049",
+     "eff_el": 25.248,
+     "mass_t": 0.3599,
+     "kpd_per_t": 70.16,
+     "trl": 5,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -16.46,
+      "dWexh_pct": -17.64,
+      "dEGT": 96.8,
+      "P_margin_at_G_cap_pct": 43.65
+     },
+     "label": "2Ц π7.8 s0.51, осевая×auto K K418 (1-я ступень SC), T41 1073, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, консоль, лапы, моноблок, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:017:00321537",
+     "eff_el": 26.149,
+     "mass_t": 0.3742,
+     "kpd_per_t": 69.888,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -19.13,
+      "dWexh_pct": -20.28,
+      "dEGT": 87.7,
+      "P_margin_at_G_cap_pct": 48.39
+     },
+     "label": "ОЦ3 π8.98 s0.59, осевая×2 K K418 (1-я ступень SC), T41 1088, FLOX кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:014:00349098",
+     "eff_el": 27.054,
+     "mass_t": 0.3877,
+     "kpd_per_t": 69.772,
+     "trl": 5,
+     "n_rpm": 35680,
+     "interface": {
+      "dG_pct": -9.4,
+      "dWexh_pct": -10.9,
+      "dEGT": 7.4,
+      "P_margin_at_G_cap_pct": 32.45
+     },
+     "label": "ОЦ3 π12.1 s0.60, осевая×3 K K418 (1-я ступень SC), T41 1046, TVC кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок, литой коллектор, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:014:00395363",
+     "eff_el": 26.418,
+     "mass_t": 0.3798,
+     "kpd_per_t": 69.552,
+     "trl": 5,
+     "n_rpm": 35680,
+     "interface": {
+      "dG_pct": -7.23,
+      "dWexh_pct": -8.77,
+      "dEGT": 12.1,
+      "P_margin_at_G_cap_pct": 29.35
+     },
+     "label": "ОЦ3 π12 s0.60, осевая×3 K K418 (1-я ступень SC), T41 1044, FLOX кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:013:00387215",
+     "eff_el": 26.082,
+     "mass_t": 0.3763,
+     "kpd_per_t": 69.308,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -16.66,
+      "dWexh_pct": -17.88,
+      "dEGT": 74.1,
+      "P_margin_at_G_cap_pct": 43.98
+     },
+     "label": "ОЦ3 π8.96 s0.60, осевая×2 K K418 (1-я ступень SC), T41 1070, TVC кольцевая, быстроходный, литьё КНР, литые каналы, консоль, лапы, моноблок, литой коллектор"
+    }
+   ]
+  },
+  "full": {
+   "file": "routes/gtu/process/process_aws_v23_full_KV-1.json",
+   "profile": "full (все блоки)",
+   "version": "process_elites v2 (03.12.2026)",
+   "space": "6f20e3acc5968850",
+   "merge": "полное",
+   "evals": 14400000,
+   "feasible": 4401467,
+   "feasible_share": 0.30566,
+   "niches_feasible": 10210,
+   "rejects_top5": {
+    "soft_G": 3634261,
+    "pkg_Wexh": 3547443,
+    "life_hot": 3057081,
+    "U_comp1": 2181348,
+    "turb_ns": 1257589
+   },
+   "rows_stored": 192,
+   "best_fit": {
+    "uid": "KV-1:015:00250348",
+    "profile": "full",
+    "eff_el": 26.686,
+    "eff_shaft": 27.873,
+    "mass_t": 0.2639,
+    "mass_band_t": [
+     0.2276,
+     0.3061
+    ],
+    "kpd_per_t": 101.127,
+    "kpd_per_t_ratio": 101.122,
+    "trl": 3,
+    "parts": 69.6,
+    "pnp": 4.959,
+    "svc": 8.544,
+    "creep": false,
+    "life_x2_h": 1107659.1,
+    "G_air": 5.2021,
+    "n_rpm": 32550,
+    "label": "2Ц π7.37 s0.59, осевая×2 P CM247LC, T41 1031, RDC кольцевая, быстроходный, печать, лепестковые, хомуты, консоль, лапы",
+    "niche": "простой | RDC | 2Ц/О/быстроходный | печать",
+    "scheme": {
+     "comp": "2Ц",
+     "turb": "осевая",
+     "stages": "2",
+     "cool": "P",
+     "tmat": "CM247LC",
+     "sc_st1": false,
+     "combustor": "RDC",
+     "drive": "быстроходный",
+     "family": "печать",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "лепестковые"
+    },
+    "sources": [
+     "best",
+     "detail_top",
+     "pareto_global",
+     "pareto_parts",
+     "top",
+     "top_no_creep",
+     "top_trl",
+     "по дескриптору: архитектура",
+     "по дескриптору: изготовление",
+     "по дескриптору: камера",
+     "по дескриптору: топология",
+     "фронт ниши"
+    ],
+    "interface": {
+     "dG_pct": -19.1,
+     "dWexh_pct": -20.27,
+     "dEGT": 73.4,
+     "P_margin_at_G_cap_pct": 48.32
+    }
+   },
+   "best_eff": {
+    "uid": "KV-1:008:00222816",
+    "profile": "full",
+    "eff_el": 43.296,
+    "eff_shaft": 45.222,
+    "mass_t": 2.9299,
+    "mass_band_t": [
+     2.4556,
+     3.4366
+    ],
+    "kpd_per_t": 14.777,
+    "kpd_per_t_ratio": 14.777,
+    "trl": 6,
+    "parts": 405.9,
+    "pnp": 7.2,
+    "svc": 4.184,
+    "creep": false,
+    "life_x2_h": 27728.0,
+    "G_air": 5.1154,
+    "n_rpm": 22300,
+    "label": "2Ц π6 s0.51, осевая×auto N SC, T41 1039, LPP кольцевая, прямой, традиционная, ПО, Р 0.92 фольга",
+    "niche": "Р+ПО | LPP | 2Ц/О/прямой | традиционная",
+    "scheme": {
+     "comp": "2Ц",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "N",
+     "tmat": "SC",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "прямой",
+     "family": "традиционная",
+     "recup": 0.92,
+     "ic": true,
+     "bearings": "масло"
+    },
+    "sources": [
+     "pareto_global"
+    ]
+   },
+   "most_conservative": {
+    "uid": "KV-1:021:00556843",
+    "profile": "full",
+    "eff_el": 36.6,
+    "eff_shaft": 38.227,
+    "mass_t": 1.7732,
+    "mass_band_t": [
+     1.53,
+     2.0413
+    ],
+    "kpd_per_t": 20.64,
+    "kpd_per_t_ratio": 20.641,
+    "trl": 6,
+    "parts": 387.3,
+    "pnp": 7.2,
+    "svc": 3.664,
+    "creep": false,
+    "life_x2_h": 39216.8,
+    "G_air": 5.6658,
+    "n_rpm": 22300,
+    "label": "2Ц π6.51 s0.54, осевая×auto N SC, T41 1043, LPP кольцевая, прямой, традиционная, Р 0.84 фольга, магнит, консоль, лапы, моноблок, литой коллектор",
+    "niche": "Р | LPP | 2Ц/О/прямой | традиционная",
+    "scheme": {
+     "comp": "2Ц",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "N",
+     "tmat": "SC",
+     "sc_st1": false,
+     "combustor": "LPP",
+     "drive": "прямой",
+     "family": "традиционная",
+     "recup": 0.84,
+     "ic": false,
+     "bearings": "магнит"
+    },
+    "sources": [
+     "top_constrained"
+    ]
+   },
+   "best_fit_by_trl": {
+    "3": {
+     "uid": "KV-1:015:00250348",
+     "profile": "full",
+     "eff_el": 26.686,
+     "eff_shaft": 27.873,
+     "mass_t": 0.2639,
+     "mass_band_t": [
+      0.2276,
+      0.3061
+     ],
+     "kpd_per_t": 101.127,
+     "kpd_per_t_ratio": 101.122,
+     "trl": 3,
+     "parts": 69.6,
+     "pnp": 4.959,
+     "svc": 8.544,
+     "creep": false,
+     "life_x2_h": 1107659.1,
+     "G_air": 5.2021,
+     "n_rpm": 32550,
+     "label": "2Ц π7.37 s0.59, осевая×2 P CM247LC, T41 1031, RDC кольцевая, быстроходный, печать, лепестковые, хомуты, консоль, лапы",
+     "niche": "простой | RDC | 2Ц/О/быстроходный | печать",
+     "scheme": {
+      "comp": "2Ц",
+      "turb": "осевая",
+      "stages": "2",
+      "cool": "P",
+      "tmat": "CM247LC",
+      "sc_st1": false,
+      "combustor": "RDC",
+      "drive": "быстроходный",
+      "family": "печать",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "лепестковые"
+     },
+     "sources": [
+      "best",
+      "detail_top",
+      "pareto_global",
+      "pareto_parts",
+      "top",
+      "top_no_creep",
+      "top_trl",
+      "по дескриптору: архитектура",
+      "по дескриптору: изготовление",
+      "по дескриптору: камера",
+      "по дескриптору: топология",
+      "фронт ниши"
+     ],
+     "interface": {
+      "dG_pct": -19.1,
+      "dWexh_pct": -20.27,
+      "dEGT": 73.4,
+      "P_margin_at_G_cap_pct": 48.32
+     }
+    },
+    "4": {
+     "uid": "KV-1:000:00554008",
+     "profile": "full",
+     "eff_el": 26.607,
+     "eff_shaft": 27.79,
+     "mass_t": 0.2963,
+     "mass_band_t": [
+      0.2538,
+      0.3452
+     ],
+     "kpd_per_t": 89.804,
+     "kpd_per_t_ratio": 89.798,
+     "trl": 4,
+     "parts": 100.4,
+     "pnp": 6.108,
+     "svc": 5.267,
+     "creep": false,
+     "life_x2_h": 58329.6,
+     "G_air": 5.1347,
+     "n_rpm": 32550,
+     "label": "2Ц π7.65 s0.55, осевая×auto P CM247LC, T41 1061, LPP кольцевая, быстроходный, печать, подогрев, литые каналы, консоль, лапы, ротор: Hirth + болты",
+     "niche": "простой | LPP | 2Ц/О/быстроходный | печать",
+     "scheme": {
+      "comp": "2Ц",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "P",
+      "tmat": "CM247LC",
+      "sc_st1": false,
+      "combustor": "LPP",
+      "drive": "быстроходный",
+      "family": "печать",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "detail_top",
+      "top",
+      "top_no_creep",
+      "top_trl",
+      "по дескриптору: камера",
+      "фронт ниши"
+     ],
+     "interface": {
+      "dG_pct": -20.15,
+      "dWexh_pct": -21.28,
+      "dEGT": 82.0,
+      "P_margin_at_G_cap_pct": 50.27
+     }
+    },
+    "5": {
+     "uid": "KV-1:004:00526882",
+     "profile": "full",
+     "eff_el": 24.448,
+     "eff_shaft": 25.535,
+     "mass_t": 0.6322,
+     "mass_band_t": [
+      0.5422,
+      0.7363
+     ],
+     "kpd_per_t": 38.671,
+     "kpd_per_t_ratio": 38.671,
+     "trl": 5,
+     "parts": 97.5,
+     "pnp": 7.032,
+     "svc": 7.524,
+     "creep": false,
+     "life_x2_h": 2724442.5,
+     "G_air": 6.494,
+     "n_rpm": 22300,
+     "label": "2Ц π6.85 s0.53, осевая×auto N CM247LC, T41 935, LPP кольцевая, прямой, ковка + литьё КНР, подогрев, хомуты, литые каналы, консоль, лапы, моноблок",
+     "niche": "простой | LPP | 2Ц/О/прямой | ковка + литьё КНР",
+     "scheme": {
+      "comp": "2Ц",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "N",
+      "tmat": "CM247LC",
+      "sc_st1": false,
+      "combustor": "LPP",
+      "drive": "прямой",
+      "family": "ковка + литьё КНР",
+      "recup": 0.0,
+      "ic": false,
+      "bearings": "масло"
+     },
+     "sources": [
+      "top_constrained"
+     ]
+    },
+    "6": {
+     "uid": "KV-1:021:00556843",
+     "profile": "full",
+     "eff_el": 36.6,
+     "eff_shaft": 38.227,
+     "mass_t": 1.7732,
+     "mass_band_t": [
+      1.53,
+      2.0413
+     ],
+     "kpd_per_t": 20.64,
+     "kpd_per_t_ratio": 20.641,
+     "trl": 6,
+     "parts": 387.3,
+     "pnp": 7.2,
+     "svc": 3.664,
+     "creep": false,
+     "life_x2_h": 39216.8,
+     "G_air": 5.6658,
+     "n_rpm": 22300,
+     "label": "2Ц π6.51 s0.54, осевая×auto N SC, T41 1043, LPP кольцевая, прямой, традиционная, Р 0.84 фольга, магнит, консоль, лапы, моноблок, литой коллектор",
+     "niche": "Р | LPP | 2Ц/О/прямой | традиционная",
+     "scheme": {
+      "comp": "2Ц",
+      "turb": "осевая",
+      "stages": "auto",
+      "cool": "N",
+      "tmat": "SC",
+      "sc_st1": false,
+      "combustor": "LPP",
+      "drive": "прямой",
+      "family": "традиционная",
+      "recup": 0.84,
+      "ic": false,
+      "bearings": "магнит"
+     },
+     "sources": [
+      "top_constrained"
+     ]
+    }
+   },
+   "best_fit_md": {
+    "uid": "KV-1:006:00572894",
+    "profile": "full",
+    "eff_el": 29.467,
+    "eff_shaft": 30.777,
+    "mass_t": 0.3416,
+    "mass_band_t": [
+     0.2953,
+     0.3954
+    ],
+    "kpd_per_t": 86.27,
+    "kpd_per_t_ratio": 86.262,
+    "trl": 3,
+    "parts": 112.6,
+    "pnp": 5.868,
+    "svc": 5.051,
+    "creep": false,
+    "life_x2_h": 48848.8,
+    "G_air": 4.371,
+    "n_rpm": 40683,
+    "label": "ОЦ2 π7.83 s0.52, осевая×1 P CM247LC, T41 1092, RDC кольцевая, свободная СТ, печать, лепестковые, лапы",
+    "niche": "простой | RDC | ОЦ/О/свободная СТ | печать",
+    "scheme": {
+     "comp": "ОЦ2",
+     "turb": "осевая",
+     "stages": "1",
+     "cool": "P",
+     "tmat": "CM247LC",
+     "sc_st1": false,
+     "combustor": "RDC",
+     "drive": "свободная СТ",
+     "family": "печать",
+     "recup": 0.0,
+     "ic": false,
+     "bearings": "лепестковые"
+    },
+    "sources": [
+     "detail_top",
+     "pareto_global",
+     "top",
+     "top_no_creep",
+     "top_trl",
+     "по дескриптору: архитектура",
+     "фронт ниши"
+    ],
+    "interface": {
+     "dG_pct": -32.02,
+     "dWexh_pct": -32.92,
+     "dEGT": 88.9,
+     "P_margin_at_G_cap_pct": 76.53
+    }
+   },
+   "best_eff_md": {
+    "uid": "KV-1:020:00344726",
+    "profile": "full",
+    "eff_el": 42.85,
+    "eff_shaft": 44.756,
+    "mass_t": 2.2091,
+    "mass_band_t": [
+     1.8694,
+     2.5624
+    ],
+    "kpd_per_t": 19.397,
+    "kpd_per_t_ratio": 19.397,
+    "trl": 3,
+    "parts": 276.6,
+    "pnp": 5.0,
+    "svc": 6.619,
+    "creep": false,
+    "life_x2_h": 47371.7,
+    "G_air": 4.8286,
+    "n_rpm": 26964,
+    "label": "2Ц π7.15 s0.56, осевая×auto N SC, T41 1050, RDC кольцевая, свободная СТ, литьё КНР, ПО, Р 0.92 фольга, IBC, хомуты, литые каналы, лапы, ротор: блиск",
+    "niche": "Р+ПО+IBC | RDC | 2Ц/О/свободная СТ | литьё КНР",
+    "scheme": {
+     "comp": "2Ц",
+     "turb": "осевая",
+     "stages": "auto",
+     "cool": "N",
+     "tmat": "SC",
+     "sc_st1": false,
+     "combustor": "RDC",
+     "drive": "свободная СТ",
+     "family": "литьё КНР",
+     "recup": 0.92,
+     "ic": true,
+     "bearings": "масло"
+    },
+    "sources": [
+     "pareto_global"
+    ]
+   },
+   "md_rule": {
+    "drives": [
+     "свободная СТ"
+    ],
+    "rejects": {
+     "быстроходный": [
+      "hs_generator_only"
+     ],
+     "прямой": [
+      "single_shaft_md"
+     ]
+    },
+    "text": "исполнение MD (привод) Saturn 20: жёсткие правила blocks/shaft.static_rules для приводного пакета - быстроходный вал через редуктор пакета (hs_generator_only) и одновальный прямой привод (single_shaft_md) запрещены, допустима только свободная силовая турбина. Оценка: строки посчитаны к точке генератора GS (model_point: мощность на валу генераторного пакета, один выход), а не к MD (своя мощность на валу, два вала)"
+   },
+   "best_eff_by_trl": {
+    "3": {
+     "uid": "KV-1:020:00344726",
+     "eff_el": 42.85,
+     "mass_t": 2.2091
+    },
+    "4": {
+     "uid": "KV-1:005:00550473",
+     "eff_el": 42.857,
+     "mass_t": 2.3113
+    },
+    "5": {
+     "uid": "KV-1:004:00526882",
+     "eff_el": 24.448,
+     "mass_t": 0.6322
+    },
+    "6": {
+     "uid": "KV-1:008:00222816",
+     "eff_el": 43.296,
+     "mass_t": 2.9299
+    }
+   },
+   "pareto_eff_mass": [
+    {
+     "uid": "KV-1:015:00250348",
+     "eff_el": 26.686,
+     "mass_t": 0.2639,
+     "kpd_per_t": 101.127,
+     "trl": 3,
+     "label": "2Ц π7.37 s0.59, осевая×2 P CM247LC, T41 1031, RDC кольцевая, быстроходный, печать, лепестковые, хомуты, консоль, лапы"
+    },
+    {
+     "uid": "KV-1:013:00558326",
+     "eff_el": 27.107,
+     "mass_t": 0.2726,
+     "kpd_per_t": 99.451,
+     "trl": 3,
+     "label": "ОЦ3 π6.81 s0.58, осевая×auto P CM247LC, T41 1015, RDC кольцевая, быстроходный, печать, хомуты, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:012:00479408",
+     "eff_el": 27.204,
+     "mass_t": 0.2888,
+     "kpd_per_t": 94.191,
+     "trl": 3,
+     "label": "2Ц π6.99 s0.63, осевая×auto K CM247LC, T41 1065, RDC кольцевая, быстроходный, печать, подогрев, лепестковые, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:012:00261486",
+     "eff_el": 27.653,
+     "mass_t": 0.3103,
+     "kpd_per_t": 89.124,
+     "trl": 3,
+     "label": "2Ц π6.99 s0.63, осевая×auto N CM247LC, T41 928, RDC кольцевая, быстроходный, печать, подогрев, лепестковые, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:010:00284430",
+     "eff_el": 27.804,
+     "mass_t": 0.3336,
+     "kpd_per_t": 83.335,
+     "trl": 3,
+     "label": "2Ц π7.76 s0.57, осевая×auto N CM247LC, T41 940, RDC кольцевая, быстроходный, печать, оболочка, хомуты, консоль, лапы, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:010:00387633",
+     "eff_el": 27.966,
+     "mass_t": 0.3402,
+     "kpd_per_t": 82.197,
+     "trl": 3,
+     "label": "2Ц π8.17 s0.55, осевая×auto N CM247LC, T41 939, RDC кольцевая, быстроходный, печать, оболочка, хомуты, консоль, лапы, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:006:00572894",
+     "eff_el": 29.467,
+     "mass_t": 0.3416,
+     "kpd_per_t": 86.27,
+     "trl": 3,
+     "label": "ОЦ2 π7.83 s0.52, осевая×1 P CM247LC, T41 1092, RDC кольцевая, свободная СТ, печать, лепестковые, лапы"
+    },
+    {
+     "uid": "KV-1:006:00593603",
+     "eff_el": 29.673,
+     "mass_t": 0.3441,
+     "kpd_per_t": 86.224,
+     "trl": 3,
+     "label": "ОЦ2 π8.22 s0.54, осевая×1 P CM247LC, T41 1098, RDC кольцевая, свободная СТ, печать, лепестковые, лапы"
+    },
+    {
+     "uid": "KV-1:015:00525202",
+     "eff_el": 29.845,
+     "mass_t": 0.7107,
+     "kpd_per_t": 41.996,
+     "trl": 3,
+     "label": "2Ц π7.92 s0.61, осевая×auto N CM247LC, T41 941, ВР кольцевая, быстроходный, печать, паровой риформинг S/C 1.50, оболочка, лепестковые, хомуты, консоль, лапы"
+    },
+    {
+     "uid": "KV-1:003:00298285",
+     "eff_el": 30.044,
+     "mass_t": 0.711,
+     "kpd_per_t": 42.254,
+     "trl": 3,
+     "label": "2Ц π7.48 s0.55, осевая×auto P CM247LC, T41 1006, RDC кольцевая, быстроходный, печать, паровой риформинг S/C 1.60, оболочка, хомуты, литые каналы, консоль, лапы"
+    },
+    {
+     "uid": "KV-1:003:00591502",
+     "eff_el": 30.729,
+     "mass_t": 0.7289,
+     "kpd_per_t": 42.156,
+     "trl": 3,
+     "label": "2Ц π6.93 s0.62, осевая×auto P CM247LC, T41 1057, RDC кольцевая, быстроходный, печать, паровой риформинг S/C 1.66, оболочка, хомуты, литые каналы, консоль, лапы"
+    },
+    {
+     "uid": "KV-1:004:00476016",
+     "eff_el": 32.641,
+     "mass_t": 0.7639,
+     "kpd_per_t": 42.727,
+     "trl": 3,
+     "label": "ОЦ3 π7.66 s0.55, осевая×auto P CM247LC, T41 1078, ВР кольцевая, свободная СТ, печать, паровой риформинг S/C 1.50, оболочка, хомуты, литые каналы, консоль, лапы"
+    },
+    {
+     "uid": "KV-1:017:00595015",
+     "eff_el": 33.321,
+     "mass_t": 0.8009,
+     "kpd_per_t": 41.607,
+     "trl": 4,
+     "label": "2Ц π7.46 s0.56, осевая×auto P CM247LC, T41 1037, LPP кольцевая, быстроходный, печать, Р 0.75 фольга, хомуты, консоль, лапы"
+    },
+    {
+     "uid": "KV-1:012:00590496",
+     "eff_el": 33.769,
+     "mass_t": 0.8039,
+     "kpd_per_t": 42.008,
+     "trl": 4,
+     "label": "2Ц π7.28 s0.50, осевая×1 P CM247LC, T41 1131, LPP кольцевая, свободная СТ, печать, Р 0.70 фольга, лепестковые, хомуты, лапы"
+    },
+    {
+     "uid": "KV-1:009:00508254",
+     "eff_el": 34.015,
+     "mass_t": 0.8199,
+     "kpd_per_t": 41.488,
+     "trl": 3,
+     "label": "ОЦ3 π6.67 s0.60, осевая×auto P CM247LC, T41 998, RDC кольцевая, свободная СТ, печать, Р 0.70 фольга, подогрев, лепестковые, консоль, лапы, моноблок, СТ×1"
+    },
+    {
+     "uid": "KV-1:009:00560849",
+     "eff_el": 34.384,
+     "mass_t": 0.831,
+     "kpd_per_t": 41.377,
+     "trl": 3,
+     "label": "ОЦ3 π6.09 s0.58, осевая×auto P CM247LC, T41 1026, RDC кольцевая, быстроходный, печать, Р 0.72 фольга, подогрев, лепестковые, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:018:00394779",
+     "eff_el": 35.97,
+     "mass_t": 0.8582,
+     "kpd_per_t": 41.914,
+     "trl": 3,
+     "label": "2Ц π7.2 s0.53, осевая×1 P CM247LC, T41 1094, ВР кольцевая, свободная СТ, печать, Р 0.73 фольга, подогрев, хомуты, литые каналы, консоль, моноблок"
+    },
+    {
+     "uid": "KV-1:018:00248443",
+     "eff_el": 36.212,
+     "mass_t": 0.8799,
+     "kpd_per_t": 41.153,
+     "trl": 3,
+     "label": "2Ц π6.91 s0.51, осевая×auto P CM247LC, T41 1099, ВР кольцевая, свободная СТ, печать, Р 0.74 фольга, подогрев, хомуты, литые каналы, консоль, моноблок"
+    },
+    {
+     "uid": "KV-1:018:00584169",
+     "eff_el": 36.513,
+     "mass_t": 0.9262,
+     "kpd_per_t": 39.421,
+     "trl": 3,
+     "label": "2Ц π6.99 s0.52, осевая×auto P CM247LC, T41 1098, ВР кольцевая, свободная СТ, печать, Р 0.77 фольга, подогрев, хомуты, литые каналы, консоль, моноблок, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:012:00557513",
+     "eff_el": 36.775,
+     "mass_t": 1.0148,
+     "kpd_per_t": 36.24,
+     "trl": 3,
+     "label": "2Ц π6.79 s0.63, осевая×auto P CM247LC, T41 1050, ВР кольцевая, быстроходный, печать, Р 0.86 фольга, подогрев, хомуты, лапы"
+    },
+    {
+     "uid": "KV-1:012:00515567",
+     "eff_el": 36.814,
+     "mass_t": 1.0326,
+     "kpd_per_t": 35.652,
+     "trl": 4,
+     "label": "2Ц π6.52 s0.63, осевая×auto P CM247LC, T41 1050, LPP кольцевая, быстроходный, печать, Р 0.86 фольга, подогрев, хомуты, лапы, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:012:00494065",
+     "eff_el": 37.068,
+     "mass_t": 1.0473,
+     "kpd_per_t": 35.395,
+     "trl": 3,
+     "label": "2Ц π6.82 s0.62, осевая×auto P CM247LC, T41 1049, ВР кольцевая, быстроходный, печать, Р 0.87 фольга, подогрев, хомуты, лапы, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:012:00563227",
+     "eff_el": 37.239,
+     "mass_t": 1.0486,
+     "kpd_per_t": 35.512,
+     "trl": 3,
+     "label": "ОЦ3 π7.75 s0.54, осевая×auto P CM247LC, T41 1060, ВР кольцевая, свободная СТ, печать, Р 0.84 фольга, подогрев, оболочка, хомуты, моноблок, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:006:00464396",
+     "eff_el": 38.224,
+     "mass_t": 1.0828,
+     "kpd_per_t": 35.303,
+     "trl": 4,
+     "label": "ОЦ3 π6 s0.60, осевая×auto P CM247LC, T41 1099, LPP кольцевая, свободная СТ, печать, Р 0.86 фольга, подогрев, хомуты, лапы, моноблок, СТ×1, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:009:00525192",
+     "eff_el": 39.426,
+     "mass_t": 1.2053,
+     "kpd_per_t": 32.709,
+     "trl": 4,
+     "label": "ОЦ2 π6.4 s0.60, осевая×auto P CM247LC, T41 1100, LPP кольцевая, свободная СТ, печать, Р 0.91 фольга, подогрев, литые каналы, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:009:00355093",
+     "eff_el": 39.434,
+     "mass_t": 1.2974,
+     "kpd_per_t": 30.395,
+     "trl": 4,
+     "label": "ОЦ2 π6.09 s0.60, осевая×auto P CM247LC, T41 1090, LPP кольцевая, свободная СТ, печать, Р 0.92 фольга, подогрев, литые каналы, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:013:00458089",
+     "eff_el": 39.51,
+     "mass_t": 1.4288,
+     "kpd_per_t": 27.653,
+     "trl": 4,
+     "label": "2Ц π8.09 s0.51, осевая×auto N SC, T41 997, LPP кольцевая, быстроходный, гибрид, ПО, Р 0.84 фольга, литые каналы, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:014:00280479",
+     "eff_el": 40.257,
+     "mass_t": 1.4564,
+     "kpd_per_t": 27.642,
+     "trl": 3,
+     "label": "2Ц π7.38 s0.49, осевая×2 P CM247LC, T41 1071, RDC кольцевая, быстроходный, печать, ПО, Р 0.87 фольга, литые каналы, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:014:00525942",
+     "eff_el": 40.408,
+     "mass_t": 1.5654,
+     "kpd_per_t": 25.814,
+     "trl": 3,
+     "label": "2Ц π8.06 s0.57, осевая×1 P CM247LC, T41 1059, RDC кольцевая, свободная СТ, печать, ПО, Р 0.89 фольга, оболочка, хомуты, литые каналы, моноблок"
+    },
+    {
+     "uid": "KV-1:010:00540518",
+     "eff_el": 40.508,
+     "mass_t": 1.6072,
+     "kpd_per_t": 25.203,
+     "trl": 3,
+     "label": "ОЦ2 π6.34 s0.53, осевая×auto P CM247LC, T41 1024, RDC кольцевая, свободная СТ, печать, ПО, Р 0.87 фольга, подогрев, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:018:00564781",
+     "eff_el": 41.959,
+     "mass_t": 1.6304,
+     "kpd_per_t": 25.736,
+     "trl": 4,
+     "label": "2Ц π7.66 s0.53, осевая×auto P SC, T41 1022, LPP кольцевая, быстроходный, гибрид, ПО, Р 0.90 фольга, подогрев, лепестковые, хомуты, консоль, лапы, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:015:00578560",
+     "eff_el": 42.017,
+     "mass_t": 1.8484,
+     "kpd_per_t": 22.731,
+     "trl": 3,
+     "label": "2Ц π6.53 s0.49, осевая×2 P SC, T41 1021, ВР кольцевая, быстроходный, гибрид, ПО, Р 0.89 фольга, магнит, хомуты, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:003:00573618",
+     "eff_el": 42.164,
+     "mass_t": 2.1223,
+     "kpd_per_t": 19.867,
+     "trl": 4,
+     "label": "2Ц π6.55 s0.56, осевая×auto N SC, T41 1016, LPP кольцевая, прямой, ковка + литьё КНР, ПО, Р 0.92 фольга, подогрев, лепестковые, хомуты, консоль, лапы, литой коллектор, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:017:00505489",
+     "eff_el": 42.194,
+     "mass_t": 2.1659,
+     "kpd_per_t": 19.481,
+     "trl": 3,
+     "label": "2Ц π6.85 s0.59, осевая×2 P SC, T41 1017, ВР кольцевая, прямой, гибрид, ПО, Р 0.92 фольга, подогрев, хомуты, литые каналы, моноблок"
+    },
+    {
+     "uid": "KV-1:020:00344726",
+     "eff_el": 42.85,
+     "mass_t": 2.2091,
+     "kpd_per_t": 19.397,
+     "trl": 3,
+     "label": "2Ц π7.15 s0.56, осевая×auto N SC, T41 1050, RDC кольцевая, свободная СТ, литьё КНР, ПО, Р 0.92 фольга, IBC, хомуты, литые каналы, лапы, ротор: блиск"
+    },
+    {
+     "uid": "KV-1:005:00550473",
+     "eff_el": 42.857,
+     "mass_t": 2.3113,
+     "kpd_per_t": 18.543,
+     "trl": 4,
+     "label": "2Ц π6 s0.58, осевая×auto N SC, T41 1037, TVC кольцевая, прямой, гибрид, ПО, Р 0.92 фольга, IBC, подогрев, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:008:00222816",
+     "eff_el": 43.296,
+     "mass_t": 2.9299,
+     "kpd_per_t": 14.777,
+     "trl": 6,
+     "label": "2Ц π6 s0.51, осевая×auto N SC, T41 1039, LPP кольцевая, прямой, традиционная, ПО, Р 0.92 фольга"
+    }
+   ],
+   "pareto_trl_counts": {
+    "3": 26,
+    "4": 10,
+    "6": 1
+   },
+   "detail_top": [
+    {
+     "uid": "KV-1:015:00250348",
+     "eff_el": 26.686,
+     "mass_t": 0.2639,
+     "kpd_per_t": 101.127,
+     "trl": 3,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -19.1,
+      "dWexh_pct": -20.27,
+      "dEGT": 73.4,
+      "P_margin_at_G_cap_pct": 48.32
+     },
+     "label": "2Ц π7.37 s0.59, осевая×2 P CM247LC, T41 1031, RDC кольцевая, быстроходный, печать, лепестковые, хомуты, консоль, лапы"
+    },
+    {
+     "uid": "KV-1:013:00558326",
+     "eff_el": 27.107,
+     "mass_t": 0.2726,
+     "kpd_per_t": 99.451,
+     "trl": 3,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -20.36,
+      "dWexh_pct": -21.52,
+      "dEGT": 70.6,
+      "P_margin_at_G_cap_pct": 50.69
+     },
+     "label": "ОЦ3 π6.81 s0.58, осевая×auto P CM247LC, T41 1015, RDC кольцевая, быстроходный, печать, хомуты, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:014:00463931",
+     "eff_el": 26.739,
+     "mass_t": 0.2805,
+     "kpd_per_t": 95.317,
+     "trl": 3,
+     "n_rpm": 34040,
+     "interface": {
+      "dG_pct": -22.35,
+      "dWexh_pct": -23.42,
+      "dEGT": 93.3,
+      "P_margin_at_G_cap_pct": 54.54
+     },
+     "label": "2Ц π6.9 s0.57, осевая×2 P CM247LC, T41 1048, ВР кольцевая, быстроходный, печать, хомуты, литые каналы, консоль, лапы, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:000:00554008",
+     "eff_el": 26.607,
+     "mass_t": 0.2963,
+     "kpd_per_t": 89.804,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -20.15,
+      "dWexh_pct": -21.28,
+      "dEGT": 82.0,
+      "P_margin_at_G_cap_pct": 50.27
+     },
+     "label": "2Ц π7.65 s0.55, осевая×auto P CM247LC, T41 1061, LPP кольцевая, быстроходный, печать, подогрев, литые каналы, консоль, лапы, ротор: Hirth + болты"
+    },
+    {
+     "uid": "KV-1:015:00581564",
+     "eff_el": 25.153,
+     "mass_t": 0.2859,
+     "kpd_per_t": 87.97,
+     "trl": 4,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -15.09,
+      "dWexh_pct": -16.31,
+      "dEGT": 91.0,
+      "P_margin_at_G_cap_pct": 41.33
+     },
+     "label": "2Ц π7.52 s0.53, осевая×auto P CM247LC, T41 1055, FLOX кольцевая, быстроходный, печать, подогрев, оболочка, лепестковые, хомуты, консоль, лапы"
+    },
+    {
+     "uid": "KV-1:021:00389568",
+     "eff_el": 26.537,
+     "mass_t": 0.3036,
+     "kpd_per_t": 87.406,
+     "trl": 3,
+     "n_rpm": 34540,
+     "interface": {
+      "dG_pct": -18.78,
+      "dWexh_pct": -19.96,
+      "dEGT": 75.8,
+      "P_margin_at_G_cap_pct": 47.74
+     },
+     "label": "2Ц π6.74 s0.53, осевая×2 K K418, T41 1051, RDC кольцевая, быстроходный, гибрид, подогрев, консоль, лапы, моноблок"
+    },
+    {
+     "uid": "KV-1:006:00572894",
+     "eff_el": 29.467,
+     "mass_t": 0.3416,
+     "kpd_per_t": 86.27,
+     "trl": 3,
+     "n_rpm": 40683,
+     "interface": {
+      "dG_pct": -32.02,
+      "dWexh_pct": -32.92,
+      "dEGT": 88.9,
+      "P_margin_at_G_cap_pct": 76.53
+     },
+     "label": "ОЦ2 π7.83 s0.52, осевая×1 P CM247LC, T41 1092, RDC кольцевая, свободная СТ, печать, лепестковые, лапы"
+    },
+    {
+     "uid": "KV-1:021:00578761",
+     "eff_el": 27.05,
+     "mass_t": 0.3138,
+     "kpd_per_t": 86.197,
+     "trl": 3,
+     "n_rpm": 32550,
+     "interface": {
+      "dG_pct": -1.17,
+      "dWexh_pct": -2.93,
+      "dEGT": -28.7,
+      "P_margin_at_G_cap_pct": 21.43
+     },
+     "label": "ОЦ3 π7.61 s0.60, осевая×auto N CM247LC, T41 885, ВР кольцевая, быстроходный, печать, оболочка, хомуты, консоль, лапы, моноблок"
+    }
+   ]
+  }
+ },
+ "hs_shaft_trl": {
+  "tech": "сменная зубчатая пара в корпусе редуктора пакета",
+  "trl": 7,
+  "basis": "оценка: практика изготовителей редукторов, не проверено",
+  "source": "detail_top[].trl_items сводок v2.3"
+ },
+ "creep_flag": {
+  "text": "колесо компрессора Ti64 при T2 300-400 °C",
+  "source": "top_no_creep.rule сводок v2.3 (creep_cw)"
+ },
+ "pareto_all": [
+  {
+   "profile": "full",
+   "uid": "KV-1:015:00250348",
+   "eff_el": 26.686,
+   "mass_t": 0.2639,
+   "kpd_per_t": 101.127,
+   "trl": 3,
+   "heat_use": "нет",
+   "heat_uses": [],
+   "label": "2Ц π7.37 s0.59, осевая×2 P CM247LC, T41 1031, RDC кольцевая, быстроходный, печать, лепестковые, хомуты, консоль, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:013:00558326",
+   "eff_el": 27.107,
+   "mass_t": 0.2726,
+   "kpd_per_t": 99.451,
+   "trl": 3,
+   "heat_use": "нет",
+   "heat_uses": [],
+   "label": "ОЦ3 π6.81 s0.58, осевая×auto P CM247LC, T41 1015, RDC кольцевая, быстроходный, печать, хомуты, консоль, лапы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:012:00479408",
+   "eff_el": 27.204,
+   "mass_t": 0.2888,
+   "kpd_per_t": 94.191,
+   "trl": 3,
+   "heat_use": "подогрев",
+   "heat_uses": [
+    "подогрев"
+   ],
+   "label": "2Ц π6.99 s0.63, осевая×auto K CM247LC, T41 1065, RDC кольцевая, быстроходный, печать, подогрев, лепестковые, консоль, лапы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:012:00261486",
+   "eff_el": 27.653,
+   "mass_t": 0.3103,
+   "kpd_per_t": 89.124,
+   "trl": 3,
+   "heat_use": "подогрев",
+   "heat_uses": [
+    "подогрев"
+   ],
+   "label": "2Ц π6.99 s0.63, осевая×auto N CM247LC, T41 928, RDC кольцевая, быстроходный, печать, подогрев, лепестковые, консоль, лапы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:010:00284430",
+   "eff_el": 27.804,
+   "mass_t": 0.3336,
+   "kpd_per_t": 83.335,
+   "trl": 3,
+   "heat_use": "нет",
+   "heat_uses": [],
+   "label": "2Ц π7.76 s0.57, осевая×auto N CM247LC, T41 940, RDC кольцевая, быстроходный, печать, оболочка, хомуты, консоль, лапы, ротор: блиск"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:010:00387633",
+   "eff_el": 27.966,
+   "mass_t": 0.3402,
+   "kpd_per_t": 82.197,
+   "trl": 3,
+   "heat_use": "нет",
+   "heat_uses": [],
+   "label": "2Ц π8.17 s0.55, осевая×auto N CM247LC, T41 939, RDC кольцевая, быстроходный, печать, оболочка, хомуты, консоль, лапы, ротор: блиск"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:006:00572894",
+   "eff_el": 29.467,
+   "mass_t": 0.3416,
+   "kpd_per_t": 86.27,
+   "trl": 3,
+   "heat_use": "нет",
+   "heat_uses": [],
+   "label": "ОЦ2 π7.83 s0.52, осевая×1 P CM247LC, T41 1092, RDC кольцевая, свободная СТ, печать, лепестковые, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:006:00593603",
+   "eff_el": 29.673,
+   "mass_t": 0.3441,
+   "kpd_per_t": 86.224,
+   "trl": 3,
+   "heat_use": "нет",
+   "heat_uses": [],
+   "label": "ОЦ2 π8.22 s0.54, осевая×1 P CM247LC, T41 1098, RDC кольцевая, свободная СТ, печать, лепестковые, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:015:00525202",
+   "eff_el": 29.845,
+   "mass_t": 0.7107,
+   "kpd_per_t": 41.996,
+   "trl": 3,
+   "heat_use": "паровой риформинг",
+   "heat_uses": [
+    "паровой риформинг"
+   ],
+   "label": "2Ц π7.92 s0.61, осевая×auto N CM247LC, T41 941, ВР кольцевая, быстроходный, печать, паровой риформинг S/C 1.50, оболочка, лепестковые, хомуты, консоль, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:003:00298285",
+   "eff_el": 30.044,
+   "mass_t": 0.711,
+   "kpd_per_t": 42.254,
+   "trl": 3,
+   "heat_use": "паровой риформинг",
+   "heat_uses": [
+    "паровой риформинг"
+   ],
+   "label": "2Ц π7.48 s0.55, осевая×auto P CM247LC, T41 1006, RDC кольцевая, быстроходный, печать, паровой риформинг S/C 1.60, оболочка, хомуты, литые каналы, консоль, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:003:00591502",
+   "eff_el": 30.729,
+   "mass_t": 0.7289,
+   "kpd_per_t": 42.156,
+   "trl": 3,
+   "heat_use": "паровой риформинг",
+   "heat_uses": [
+    "паровой риформинг"
+   ],
+   "label": "2Ц π6.93 s0.62, осевая×auto P CM247LC, T41 1057, RDC кольцевая, быстроходный, печать, паровой риформинг S/C 1.66, оболочка, хомуты, литые каналы, консоль, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:004:00476016",
+   "eff_el": 32.641,
+   "mass_t": 0.7639,
+   "kpd_per_t": 42.727,
+   "trl": 3,
+   "heat_use": "паровой риформинг",
+   "heat_uses": [
+    "паровой риформинг"
+   ],
+   "label": "ОЦ3 π7.66 s0.55, осевая×auto P CM247LC, T41 1078, ВР кольцевая, свободная СТ, печать, паровой риформинг S/C 1.50, оболочка, хомуты, литые каналы, консоль, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:017:00595015",
+   "eff_el": 33.321,
+   "mass_t": 0.8009,
+   "kpd_per_t": 41.607,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор"
+   ],
+   "label": "2Ц π7.46 s0.56, осевая×auto P CM247LC, T41 1037, LPP кольцевая, быстроходный, печать, Р 0.75 фольга, хомуты, консоль, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:012:00590496",
+   "eff_el": 33.769,
+   "mass_t": 0.8039,
+   "kpd_per_t": 42.008,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор"
+   ],
+   "label": "2Ц π7.28 s0.50, осевая×1 P CM247LC, T41 1131, LPP кольцевая, свободная СТ, печать, Р 0.70 фольга, лепестковые, хомуты, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:009:00508254",
+   "eff_el": 34.015,
+   "mass_t": 0.8199,
+   "kpd_per_t": 41.488,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "ОЦ3 π6.67 s0.60, осевая×auto P CM247LC, T41 998, RDC кольцевая, свободная СТ, печать, Р 0.70 фольга, подогрев, лепестковые, консоль, лапы, моноблок, СТ×1"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:009:00560849",
+   "eff_el": 34.384,
+   "mass_t": 0.831,
+   "kpd_per_t": 41.377,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "ОЦ3 π6.09 s0.58, осевая×auto P CM247LC, T41 1026, RDC кольцевая, быстроходный, печать, Р 0.72 фольга, подогрев, лепестковые, консоль, лапы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:018:00394779",
+   "eff_el": 35.97,
+   "mass_t": 0.8582,
+   "kpd_per_t": 41.914,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "2Ц π7.2 s0.53, осевая×1 P CM247LC, T41 1094, ВР кольцевая, свободная СТ, печать, Р 0.73 фольга, подогрев, хомуты, литые каналы, консоль, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:018:00248443",
+   "eff_el": 36.212,
+   "mass_t": 0.8799,
+   "kpd_per_t": 41.153,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "2Ц π6.91 s0.51, осевая×auto P CM247LC, T41 1099, ВР кольцевая, свободная СТ, печать, Р 0.74 фольга, подогрев, хомуты, литые каналы, консоль, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:018:00584169",
+   "eff_el": 36.513,
+   "mass_t": 0.9262,
+   "kpd_per_t": 39.421,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "2Ц π6.99 s0.52, осевая×auto P CM247LC, T41 1098, ВР кольцевая, свободная СТ, печать, Р 0.77 фольга, подогрев, хомуты, литые каналы, консоль, моноблок, ротор: Hirth + болты"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:012:00557513",
+   "eff_el": 36.775,
+   "mass_t": 1.0148,
+   "kpd_per_t": 36.24,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "2Ц π6.79 s0.63, осевая×auto P CM247LC, T41 1050, ВР кольцевая, быстроходный, печать, Р 0.86 фольга, подогрев, хомуты, лапы"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:012:00515567",
+   "eff_el": 36.814,
+   "mass_t": 1.0326,
+   "kpd_per_t": 35.652,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "2Ц π6.52 s0.63, осевая×auto P CM247LC, T41 1050, LPP кольцевая, быстроходный, печать, Р 0.86 фольга, подогрев, хомуты, лапы, ротор: Hirth + болты"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:012:00494065",
+   "eff_el": 37.068,
+   "mass_t": 1.0473,
+   "kpd_per_t": 35.395,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "2Ц π6.82 s0.62, осевая×auto P CM247LC, T41 1049, ВР кольцевая, быстроходный, печать, Р 0.87 фольга, подогрев, хомуты, лапы, ротор: Hirth + болты"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:012:00563227",
+   "eff_el": 37.239,
+   "mass_t": 1.0486,
+   "kpd_per_t": 35.512,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "ОЦ3 π7.75 s0.54, осевая×auto P CM247LC, T41 1060, ВР кольцевая, свободная СТ, печать, Р 0.84 фольга, подогрев, оболочка, хомуты, моноблок, ротор: блиск"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:006:00464396",
+   "eff_el": 38.224,
+   "mass_t": 1.0828,
+   "kpd_per_t": 35.303,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "ОЦ3 π6 s0.60, осевая×auto P CM247LC, T41 1099, LPP кольцевая, свободная СТ, печать, Р 0.86 фольга, подогрев, хомуты, лапы, моноблок, СТ×1, ротор: Hirth + болты"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:009:00525192",
+   "eff_el": 39.426,
+   "mass_t": 1.2053,
+   "kpd_per_t": 32.709,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "ОЦ2 π6.4 s0.60, осевая×auto P CM247LC, T41 1100, LPP кольцевая, свободная СТ, печать, Р 0.91 фольга, подогрев, литые каналы, консоль, лапы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:009:00355093",
+   "eff_el": 39.434,
+   "mass_t": 1.2974,
+   "kpd_per_t": 30.395,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "ОЦ2 π6.09 s0.60, осевая×auto P CM247LC, T41 1090, LPP кольцевая, свободная СТ, печать, Р 0.92 фольга, подогрев, литые каналы, консоль, лапы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:013:00458089",
+   "eff_el": 39.51,
+   "mass_t": 1.4288,
+   "kpd_per_t": 27.653,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор"
+   ],
+   "label": "2Ц π8.09 s0.51, осевая×auto N SC, T41 997, LPP кольцевая, быстроходный, гибрид, ПО, Р 0.84 фольга, литые каналы, консоль, лапы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:014:00280479",
+   "eff_el": 40.257,
+   "mass_t": 1.4564,
+   "kpd_per_t": 27.642,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор"
+   ],
+   "label": "2Ц π7.38 s0.49, осевая×2 P CM247LC, T41 1071, RDC кольцевая, быстроходный, печать, ПО, Р 0.87 фольга, литые каналы, ротор: блиск"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:014:00525942",
+   "eff_el": 40.408,
+   "mass_t": 1.5654,
+   "kpd_per_t": 25.814,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор"
+   ],
+   "label": "2Ц π8.06 s0.57, осевая×1 P CM247LC, T41 1059, RDC кольцевая, свободная СТ, печать, ПО, Р 0.89 фольга, оболочка, хомуты, литые каналы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:010:00540518",
+   "eff_el": 40.508,
+   "mass_t": 1.6072,
+   "kpd_per_t": 25.203,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "ОЦ2 π6.34 s0.53, осевая×auto P CM247LC, T41 1024, RDC кольцевая, свободная СТ, печать, ПО, Р 0.87 фольга, подогрев, лапы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:018:00564781",
+   "eff_el": 41.959,
+   "mass_t": 1.6304,
+   "kpd_per_t": 25.736,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "2Ц π7.66 s0.53, осевая×auto P SC, T41 1022, LPP кольцевая, быстроходный, гибрид, ПО, Р 0.90 фольга, подогрев, лепестковые, хомуты, консоль, лапы, ротор: Hirth + болты"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:015:00578560",
+   "eff_el": 42.017,
+   "mass_t": 1.8484,
+   "kpd_per_t": 22.731,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор"
+   ],
+   "label": "2Ц π6.53 s0.49, осевая×2 P SC, T41 1021, ВР кольцевая, быстроходный, гибрид, ПО, Р 0.89 фольга, магнит, хомуты, ротор: Hirth + болты"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:003:00573618",
+   "eff_el": 42.164,
+   "mass_t": 2.1223,
+   "kpd_per_t": 19.867,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "2Ц π6.55 s0.56, осевая×auto N SC, T41 1016, LPP кольцевая, прямой, ковка + литьё КНР, ПО, Р 0.92 фольга, подогрев, лепестковые, хомуты, консоль, лапы, литой коллектор, ротор: Hirth + болты"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:017:00505489",
+   "eff_el": 42.194,
+   "mass_t": 2.1659,
+   "kpd_per_t": 19.481,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев"
+   ],
+   "label": "2Ц π6.85 s0.59, осевая×2 P SC, T41 1017, ВР кольцевая, прямой, гибрид, ПО, Р 0.92 фольга, подогрев, хомуты, литые каналы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:020:00344726",
+   "eff_el": 42.85,
+   "mass_t": 2.2091,
+   "kpd_per_t": 19.397,
+   "trl": 3,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "IBC"
+   ],
+   "label": "2Ц π7.15 s0.56, осевая×auto N SC, T41 1050, RDC кольцевая, свободная СТ, литьё КНР, ПО, Р 0.92 фольга, IBC, хомуты, литые каналы, лапы, ротор: блиск"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:005:00550473",
+   "eff_el": 42.857,
+   "mass_t": 2.3113,
+   "kpd_per_t": 18.543,
+   "trl": 4,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор",
+    "подогрев",
+    "IBC"
+   ],
+   "label": "2Ц π6 s0.58, осевая×auto N SC, T41 1037, TVC кольцевая, прямой, гибрид, ПО, Р 0.92 фольга, IBC, подогрев, консоль, лапы, моноблок"
+  },
+  {
+   "profile": "full",
+   "uid": "KV-1:008:00222816",
+   "eff_el": 43.296,
+   "mass_t": 2.9299,
+   "kpd_per_t": 14.777,
+   "trl": 6,
+   "heat_use": "рекуператор",
+   "heat_uses": [
+    "рекуператор"
+   ],
+   "label": "2Ц π6 s0.51, осевая×auto N SC, T41 1039, LPP кольцевая, прямой, традиционная, ПО, Р 0.92 фольга"
+  }
+ ],
+ "pareto_groups": [
+  {
+   "heat_use": "нет",
+   "name": "без утилизации",
+   "n": 6,
+   "mass_t": [
+    0.2639,
+    0.3441
+   ],
+   "eff_el": [
+    26.686,
+    29.673
+   ],
+   "trl": [
+    3,
+    3
+   ],
+   "combustor": [
+    "RDC"
+   ],
+   "tmat": [
+    "CM247LC"
+   ],
+   "family": [
+    "печать"
+   ],
+   "recup": null,
+   "also": []
+  },
+  {
+   "heat_use": "подогрев",
+   "name": "подогрев топлива выхлопом",
+   "n": 2,
+   "mass_t": [
+    0.2888,
+    0.3103
+   ],
+   "eff_el": [
+    27.204,
+    27.653
+   ],
+   "trl": [
+    3,
+    3
+   ],
+   "combustor": [
+    "RDC"
+   ],
+   "tmat": [
+    "CM247LC"
+   ],
+   "family": [
+    "печать"
+   ],
+   "recup": null,
+   "also": []
+  },
+  {
+   "heat_use": "паровой риформинг",
+   "name": "паровой риформинг топлива",
+   "n": 4,
+   "mass_t": [
+    0.7107,
+    0.7639
+   ],
+   "eff_el": [
+    29.845,
+    32.641
+   ],
+   "trl": [
+    3,
+    3
+   ],
+   "combustor": [
+    "RDC",
+    "ВР"
+   ],
+   "tmat": [
+    "CM247LC"
+   ],
+   "family": [
+    "печать"
+   ],
+   "recup": null,
+   "also": []
+  },
+  {
+   "heat_use": "рекуператор",
+   "name": "рекуператор",
+   "n": 25,
+   "mass_t": [
+    0.8009,
+    2.9299
+   ],
+   "eff_el": [
+    33.321,
+    43.296
+   ],
+   "trl": [
+    3,
+    6
+   ],
+   "combustor": [
+    "LPP",
+    "RDC",
+    "TVC",
+    "ВР"
+   ],
+   "tmat": [
+    "CM247LC",
+    "SC"
+   ],
+   "family": [
+    "гибрид",
+    "ковка + литьё КНР",
+    "литьё КНР",
+    "печать",
+    "традиционная"
+   ],
+   "recup": [
+    0.7,
+    0.92
+   ],
+   "also": [
+    [
+     "подогрев",
+     17
+    ],
+    [
+     "IBC",
+     2
+    ]
+   ]
+  }
+ ],
+ "earlier_runs": {
+  "v1 full": {
+   "file": "routes/gtu/process/process_aws_KV-1.json",
+   "version": "process_elites v1 (15.11.2026)",
+   "evals": 14400000,
+   "feasible": 5208760,
+   "best_fit": {
+    "uid": "KV-1:000:00516322",
+    "kpd_per_t": 66.506,
+    "eff_el": 32.611,
+    "mass_t": 0.4903,
+    "trl": 3,
+    "label": "ОЦ3 π11.2 s0.60, осевая×auto P CM247LC, T41 1150, RDC кольцевая, свободная СТ, печать, подогрев, магнит"
+   },
+   "best_eff_stored": {
+    "uid": "KV-1:013:00495125",
+    "eff_el": 48.523,
+    "mass_t": 4.2903,
+    "trl": 3,
+    "label": "2Ц π14.2 s0.59, радиальная×2 C Si3N4, T41 1350, ВР кольцевая, свободная СТ, традиционная, ПО, Р 0.92 печать, IBC, подогрев"
+   }
+  },
+  "v1 simple": {
+   "file": "routes/gtu/process/process_aws_simple_KV-1.json",
+   "version": "process_elites v1 (15.11.2026)",
+   "evals": 9600000,
+   "feasible": 2743476,
+   "best_fit": {
+    "uid": "KV-1:000:00319663",
+    "kpd_per_t": 44.683,
+    "eff_el": 29.696,
+    "mass_t": 0.6646,
+    "trl": 7,
+    "label": "ОЦ3 π13.5 s0.60, осевая×auto K K418, T41 1100, LPP кольцевая, быстроходный, литьё КНР"
+   },
+   "best_eff_stored": {
+    "uid": "KV-1:016:00301102",
+    "eff_el": 31.78,
+    "mass_t": 1.203,
+    "trl": 9,
+    "label": "ОЦ3 π14.9 s0.60, осевая×auto K K418, T41 1100, LPP кольцевая, свободная СТ, традиционная"
+   }
+  },
+  "v1 simple_plus": {
+   "file": "routes/gtu/process/process_aws_simple_plus_KV-1.json",
+   "version": "process_elites v1 (15.11.2026)",
+   "evals": 9600000,
+   "feasible": 2659356,
+   "best_fit": {
+    "uid": "KV-1:015:00329470",
+    "kpd_per_t": 54.471,
+    "eff_el": 31.744,
+    "mass_t": 0.5828,
+    "trl": 6,
+    "label": "ОЦ3 π14.1 s0.60, осевая×auto K K418, T41 1100, LPP кольцевая, свободная СТ, литьё КНР, магнит"
+   },
+   "best_eff_stored": {
+    "uid": "KV-1:003:00289298",
+    "eff_el": 31.774,
+    "mass_t": 0.9594,
+    "trl": 6,
+    "label": "ОЦ3 π14.6 s0.60, осевая×auto K K418, T41 1100, LPP кольцевая, свободная СТ, традиционная, магнит"
+   }
+  },
+  "v2 full": {
+   "file": "routes/gtu/process/process_aws_v2_full_KV-1.json",
+   "version": "process_elites v2 (03.12.2026)",
+   "evals": 14400000,
+   "feasible": 4651430,
+   "best_fit": {
+    "uid": "KV-1:020:00472771",
+    "kpd_per_t": 111.55,
+    "eff_el": 30.064,
+    "mass_t": 0.2695,
+    "trl": 3,
+    "label": "ОЦ3 π9.91 s0.51, осевая×auto P CM247LC, T41 1124, ВР кольцевая, быстроходный, печать, подогрев, оболочка, лепестковые, хомуты, лапы"
+   },
+   "best_eff_stored": {
+    "uid": "KV-1:010:00504174",
+    "eff_el": 44.434,
+    "mass_t": 3.1929,
+    "trl": 6,
+    "label": "2Ц π6 s0.49, осевая×auto U SC, T41 1000, LPP кольцевая, прямой, традиционная, ПО, Р 0.92 фольга"
+   }
+  },
+  "v2 simple": {
+   "file": "routes/gtu/process/process_aws_v2_simple_KV-1.json",
+   "version": "process_elites v2 (03.12.2026)",
+   "evals": 9600000,
+   "feasible": 2628583,
+   "best_fit": {
+    "uid": "KV-1:010:00368519",
+    "kpd_per_t": 77.494,
+    "eff_el": 27.915,
+    "mass_t": 0.3602,
+    "trl": 7,
+    "label": "ОЦ3 π12.2 s0.60, осевая×3 K K418, T41 1100, LPP кольцевая, быстроходный, ковка + литьё КНР, хомуты, литые каналы, лапы, моноблок"
+   },
+   "best_eff_stored": {
+    "uid": "KV-1:023:00394668",
+    "eff_el": 30.569,
+    "mass_t": 1.2207,
+    "trl": 7,
+    "label": "ОЦ3 π13.9 s0.60, осевая×auto U K418, T41 950, LPP кольцевая, быстроходный, традиционная, хомуты, лапы"
+   }
+  },
+  "v2 simple_plus": {
+   "file": "routes/gtu/process/process_aws_v2_simple_plus_KV-1.json",
+   "version": "process_elites v2 (03.12.2026)",
+   "evals": 9600000,
+   "feasible": 2558549,
+   "best_fit": {
+    "uid": "KV-1:004:00391365",
+    "kpd_per_t": 79.691,
+    "eff_el": 29.018,
+    "mass_t": 0.3641,
+    "trl": 7,
+    "label": "ОЦ3 π12.4 s0.60, осевая×auto N CM247LC, T41 975, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок"
+   },
+   "best_eff_stored": {
+    "uid": "KV-1:006:00354054",
+    "eff_el": 31.184,
+    "mass_t": 0.5089,
+    "trl": 4,
+    "label": "ОЦ3 π14.4 s0.60, осевая×auto U CM247LC, T41 975, LPP кольцевая, быстроходный, ковка + литьё КНР, лепестковые, хомуты, лапы, моноблок, литой коллектор"
+   }
+  }
+ },
+ "package_detail_top": {
+  "rows": [
+   {
+    "profile": "simple",
+    "uid": "KV-1:006:00370684",
+    "eff_el": 27.017,
+    "mass_t": 0.3902,
+    "trl": 6,
+    "n_rpm": 35680,
+    "PR": 11.7,
+    "T41": 1042,
+    "cool": "K",
+    "G_air": 5.8062,
+    "interface": {
+     "dG_pct": -9.7,
+     "dWexh_pct": -11.19,
+     "dEGT": 10.0,
+     "P_margin_at_G_cap_pct": 32.89
+    },
+    "dG_pct": -9.7,
+    "dWexh_pct": -11.19,
+    "dEGT": 10.0,
+    "EGT_C": 515.0,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 0.11,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.815,
+    "dp_exhaust_x": 0.799,
+    "P_margin_at_G_cap_pct": 32.89
+   },
+   {
+    "profile": "simple",
+    "uid": "KV-1:021:00285779",
+    "eff_el": 26.985,
+    "mass_t": 0.3923,
+    "trl": 4,
+    "n_rpm": 35680,
+    "PR": 10.5,
+    "T41": 1039,
+    "cool": "K",
+    "G_air": 5.6593,
+    "interface": {
+     "dG_pct": -11.99,
+     "dWexh_pct": -13.4,
+     "dEGT": 23.2,
+     "P_margin_at_G_cap_pct": 36.34
+    },
+    "dG_pct": -11.99,
+    "dWexh_pct": -13.4,
+    "dEGT": 23.2,
+    "EGT_C": 528.2,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": -2.43,
+    "tightest_inlet_pub": "строгий",
+    "dp_inlet_x": 0.775,
+    "dp_exhaust_x": 0.772,
+    "P_margin_at_G_cap_pct": 36.34
+   },
+   {
+    "profile": "simple",
+    "uid": "KV-1:021:00361776",
+    "eff_el": 26.426,
+    "mass_t": 0.3953,
+    "trl": 5,
+    "n_rpm": 35680,
+    "PR": 11.7,
+    "T41": 1042,
+    "cool": "K",
+    "G_air": 5.9389,
+    "interface": {
+     "dG_pct": -7.64,
+     "dWexh_pct": -9.16,
+     "dEGT": 14.0,
+     "P_margin_at_G_cap_pct": 29.92
+    },
+    "dG_pct": -7.64,
+    "dWexh_pct": -9.16,
+    "dEGT": 14.0,
+    "EGT_C": 519.0,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 2.39,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.853,
+    "dp_exhaust_x": 0.84,
+    "P_margin_at_G_cap_pct": 29.92
+   },
+   {
+    "profile": "simple",
+    "uid": "KV-1:021:00375903",
+    "eff_el": 26.435,
+    "mass_t": 0.3984,
+    "trl": 5,
+    "n_rpm": 35680,
+    "PR": 11.5,
+    "T41": 1034,
+    "cool": "K",
+    "G_air": 5.9699,
+    "interface": {
+     "dG_pct": -7.15,
+     "dWexh_pct": -8.69,
+     "dEGT": 11.5,
+     "P_margin_at_G_cap_pct": 29.25
+    },
+    "dG_pct": -7.15,
+    "dWexh_pct": -8.69,
+    "dEGT": 11.5,
+    "EGT_C": 516.5,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 2.93,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.862,
+    "dp_exhaust_x": 0.846,
+    "P_margin_at_G_cap_pct": 29.25
+   },
+   {
+    "profile": "simple",
+    "uid": "KV-1:019:00389502",
+    "eff_el": 26.321,
+    "mass_t": 0.399,
+    "trl": 4,
+    "n_rpm": 35680,
+    "PR": 11.2,
+    "T41": 1033,
+    "cool": "K",
+    "G_air": 5.9723,
+    "interface": {
+     "dG_pct": -7.12,
+     "dWexh_pct": -8.65,
+     "dEGT": 14.2,
+     "P_margin_at_G_cap_pct": 29.2
+    },
+    "dG_pct": -7.12,
+    "dWexh_pct": -8.65,
+    "dEGT": 14.2,
+    "EGT_C": 519.2,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 2.97,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.863,
+    "dp_exhaust_x": 0.85,
+    "P_margin_at_G_cap_pct": 29.2
+   },
+   {
+    "profile": "simple",
+    "uid": "KV-1:013:00384385",
+    "eff_el": 25.966,
+    "mass_t": 0.4183,
+    "trl": 5,
+    "n_rpm": 35680,
+    "PR": 10.7,
+    "T41": 1038,
+    "cool": "K",
+    "G_air": 5.953,
+    "interface": {
+     "dG_pct": -7.42,
+     "dWexh_pct": -8.92,
+     "dEGT": 24.8,
+     "P_margin_at_G_cap_pct": 29.61
+    },
+    "dG_pct": -7.42,
+    "dWexh_pct": -8.92,
+    "dEGT": 24.8,
+    "EGT_C": 529.8,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 2.64,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.857,
+    "dp_exhaust_x": 0.856,
+    "P_margin_at_G_cap_pct": 29.61
+   },
+   {
+    "profile": "simple",
+    "uid": "KV-1:008:00399349",
+    "eff_el": 25.214,
+    "mass_t": 0.4106,
+    "trl": 5,
+    "n_rpm": 32550,
+    "PR": 7.78,
+    "T41": 1074,
+    "cool": "K",
+    "G_air": 5.3686,
+    "interface": {
+     "dG_pct": -16.51,
+     "dWexh_pct": -17.68,
+     "dEGT": 98.0,
+     "P_margin_at_G_cap_pct": 43.72
+    },
+    "dG_pct": -16.51,
+    "dWexh_pct": -17.68,
+    "dEGT": 98.0,
+    "EGT_C": 603.0,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -7.44,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.697,
+    "dp_exhaust_x": 0.763,
+    "P_margin_at_G_cap_pct": 43.72
+   },
+   {
+    "profile": "simple",
+    "uid": "KV-1:010:00230048",
+    "eff_el": 25.876,
+    "mass_t": 0.4216,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 10.3,
+    "T41": 1035,
+    "cool": "K",
+    "G_air": 5.9127,
+    "interface": {
+     "dG_pct": -8.05,
+     "dWexh_pct": -9.53,
+     "dEGT": 30.6,
+     "P_margin_at_G_cap_pct": 30.5
+    },
+    "dG_pct": -8.05,
+    "dWexh_pct": -9.53,
+    "dEGT": 30.6,
+    "EGT_C": 535.6,
+    "tightest": "базовый",
+    "dG_pct_inlet_pub": 1.94,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.846,
+    "dp_exhaust_x": 0.851,
+    "P_margin_at_G_cap_pct": 30.5
+   },
+   {
+    "profile": "simple_plus",
+    "uid": "KV-1:008:00387564",
+    "eff_el": 27.012,
+    "mass_t": 0.3833,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 8.66,
+    "T41": 942,
+    "cool": "N",
+    "G_air": 5.9539,
+    "interface": {
+     "dG_pct": -7.4,
+     "dWexh_pct": -8.97,
+     "dEGT": 0.1,
+     "P_margin_at_G_cap_pct": 29.6
+    },
+    "dG_pct": -7.4,
+    "dWexh_pct": -8.97,
+    "dEGT": 0.1,
+    "EGT_C": 505.1,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 2.65,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.857,
+    "dp_exhaust_x": 0.829,
+    "P_margin_at_G_cap_pct": 29.6
+   },
+   {
+    "profile": "simple_plus",
+    "uid": "KV-1:021:00324289",
+    "eff_el": 27.127,
+    "mass_t": 0.3874,
+    "trl": 5,
+    "n_rpm": 32550,
+    "PR": 8.57,
+    "T41": 944,
+    "cool": "N",
+    "G_air": 5.893,
+    "interface": {
+     "dG_pct": -8.35,
+     "dWexh_pct": -9.89,
+     "dEGT": 2.1,
+     "P_margin_at_G_cap_pct": 30.94
+    },
+    "dG_pct": -8.35,
+    "dWexh_pct": -9.89,
+    "dEGT": 2.1,
+    "EGT_C": 507.1,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 1.6,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.84,
+    "dp_exhaust_x": 0.814,
+    "P_margin_at_G_cap_pct": 30.94
+   },
+   {
+    "profile": "simple_plus",
+    "uid": "KV-1:016:00376578",
+    "eff_el": 25.21,
+    "mass_t": 0.3652,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 7.78,
+    "T41": 1072,
+    "cool": "K",
+    "G_air": 5.3764,
+    "interface": {
+     "dG_pct": -16.39,
+     "dWexh_pct": -17.57,
+     "dEGT": 97.4,
+     "P_margin_at_G_cap_pct": 43.52
+    },
+    "dG_pct": -16.39,
+    "dWexh_pct": -17.57,
+    "dEGT": 97.4,
+    "EGT_C": 602.4,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -7.3,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.699,
+    "dp_exhaust_x": 0.765,
+    "P_margin_at_G_cap_pct": 43.52
+   },
+   {
+    "profile": "simple_plus",
+    "uid": "KV-1:011:00389675",
+    "eff_el": 26.576,
+    "mass_t": 0.3872,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 8.73,
+    "T41": 942,
+    "cool": "N",
+    "G_air": 6.0637,
+    "interface": {
+     "dG_pct": -5.7,
+     "dWexh_pct": -7.29,
+     "dEGT": 2.2,
+     "P_margin_at_G_cap_pct": 27.25
+    },
+    "dG_pct": -5.7,
+    "dWexh_pct": -7.29,
+    "dEGT": 2.2,
+    "EGT_C": 507.2,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 4.55,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.889,
+    "dp_exhaust_x": 0.862,
+    "P_margin_at_G_cap_pct": 27.25
+   },
+   {
+    "profile": "simple_plus",
+    "uid": "KV-1:009:00396577",
+    "eff_el": 24.788,
+    "mass_t": 0.3616,
+    "trl": 5,
+    "n_rpm": 32550,
+    "PR": 8.11,
+    "T41": 1071,
+    "cool": "K",
+    "G_air": 5.5047,
+    "interface": {
+     "dG_pct": -14.39,
+     "dWexh_pct": -15.61,
+     "dEGT": 97.2,
+     "P_margin_at_G_cap_pct": 40.17
+    },
+    "dG_pct": -14.39,
+    "dWexh_pct": -15.61,
+    "dEGT": 97.2,
+    "EGT_C": 602.2,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -5.09,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.733,
+    "dp_exhaust_x": 0.801,
+    "P_margin_at_G_cap_pct": 40.17
+   },
+   {
+    "profile": "simple_plus",
+    "uid": "KV-1:017:00363924",
+    "eff_el": 26.263,
+    "mass_t": 0.3835,
+    "trl": 5,
+    "n_rpm": 32550,
+    "PR": 8.41,
+    "T41": 944,
+    "cool": "N",
+    "G_air": 6.0974,
+    "interface": {
+     "dG_pct": -5.17,
+     "dWexh_pct": -6.77,
+     "dEGT": 7.4,
+     "P_margin_at_G_cap_pct": 26.55
+    },
+    "dG_pct": -5.17,
+    "dWexh_pct": -6.77,
+    "dEGT": 7.4,
+    "EGT_C": 512.4,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 5.13,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.899,
+    "dp_exhaust_x": 0.877,
+    "P_margin_at_G_cap_pct": 26.55
+   },
+   {
+    "profile": "simple_plus",
+    "uid": "KV-1:011:00333338",
+    "eff_el": 26.446,
+    "mass_t": 0.3872,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 8.49,
+    "T41": 942,
+    "cool": "N",
+    "G_air": 6.0519,
+    "interface": {
+     "dG_pct": -5.88,
+     "dWexh_pct": -7.46,
+     "dEGT": 6.4,
+     "P_margin_at_G_cap_pct": 27.5
+    },
+    "dG_pct": -5.88,
+    "dWexh_pct": -7.46,
+    "dEGT": 6.4,
+    "EGT_C": 511.4,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 4.34,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.886,
+    "dp_exhaust_x": 0.863,
+    "P_margin_at_G_cap_pct": 27.5
+   },
+   {
+    "profile": "simple_plus",
+    "uid": "KV-1:011:00387412",
+    "eff_el": 26.515,
+    "mass_t": 0.3893,
+    "trl": 5,
+    "n_rpm": 32550,
+    "PR": 8.71,
+    "T41": 939,
+    "cool": "N",
+    "G_air": 6.112,
+    "interface": {
+     "dG_pct": -4.95,
+     "dWexh_pct": -6.56,
+     "dEGT": 0.1,
+     "P_margin_at_G_cap_pct": 26.24
+    },
+    "dG_pct": -4.95,
+    "dWexh_pct": -6.56,
+    "dEGT": 0.1,
+    "EGT_C": 505.1,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 5.38,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.904,
+    "dp_exhaust_x": 0.873,
+    "P_margin_at_G_cap_pct": 26.24
+   },
+   {
+    "profile": "sc",
+    "uid": "KV-1:023:00392348",
+    "eff_el": 26.671,
+    "mass_t": 0.3736,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 8.68,
+    "T41": 1094,
+    "cool": "K",
+    "G_air": 5.0196,
+    "interface": {
+     "dG_pct": -21.93,
+     "dWexh_pct": -23.02,
+     "dEGT": 91.7,
+     "P_margin_at_G_cap_pct": 53.72
+    },
+    "dG_pct": -21.93,
+    "dWexh_pct": -23.02,
+    "dEGT": 91.7,
+    "EGT_C": 596.7,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -13.45,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.609,
+    "dp_exhaust_x": 0.662,
+    "P_margin_at_G_cap_pct": 53.72
+   },
+   {
+    "profile": "sc",
+    "uid": "KV-1:010:00345132",
+    "eff_el": 26.143,
+    "mass_t": 0.3674,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 8.32,
+    "T41": 1090,
+    "cool": "K",
+    "G_air": 5.1087,
+    "interface": {
+     "dG_pct": -20.55,
+     "dWexh_pct": -21.65,
+     "dEGT": 97.3,
+     "P_margin_at_G_cap_pct": 51.04
+    },
+    "dG_pct": -20.55,
+    "dWexh_pct": -21.65,
+    "dEGT": 97.3,
+    "EGT_C": 602.3,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -11.92,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.631,
+    "dp_exhaust_x": 0.691,
+    "P_margin_at_G_cap_pct": 51.04
+   },
+   {
+    "profile": "sc",
+    "uid": "KV-1:023:00391787",
+    "eff_el": 25.711,
+    "mass_t": 0.3628,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 8.6,
+    "T41": 1070,
+    "cool": "K",
+    "G_air": 5.4179,
+    "interface": {
+     "dG_pct": -15.74,
+     "dWexh_pct": -16.97,
+     "dEGT": 78.7,
+     "P_margin_at_G_cap_pct": 42.42
+    },
+    "dG_pct": -15.74,
+    "dWexh_pct": -16.97,
+    "dEGT": 78.7,
+    "EGT_C": 583.7,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -6.59,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.71,
+    "dp_exhaust_x": 0.759,
+    "P_margin_at_G_cap_pct": 42.42
+   },
+   {
+    "profile": "sc",
+    "uid": "KV-1:018:00391049",
+    "eff_el": 25.248,
+    "mass_t": 0.3599,
+    "trl": 5,
+    "n_rpm": 32550,
+    "PR": 7.8,
+    "T41": 1073,
+    "cool": "K",
+    "G_air": 5.3713,
+    "interface": {
+     "dG_pct": -16.46,
+     "dWexh_pct": -17.64,
+     "dEGT": 96.8,
+     "P_margin_at_G_cap_pct": 43.65
+    },
+    "dG_pct": -16.46,
+    "dWexh_pct": -17.64,
+    "dEGT": 96.8,
+    "EGT_C": 601.8,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -7.39,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.698,
+    "dp_exhaust_x": 0.763,
+    "P_margin_at_G_cap_pct": 43.65
+   },
+   {
+    "profile": "sc",
+    "uid": "KV-1:017:00321537",
+    "eff_el": 26.149,
+    "mass_t": 0.3742,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 8.98,
+    "T41": 1088,
+    "cool": "K",
+    "G_air": 5.1998,
+    "interface": {
+     "dG_pct": -19.13,
+     "dWexh_pct": -20.28,
+     "dEGT": 87.7,
+     "P_margin_at_G_cap_pct": 48.39
+    },
+    "dG_pct": -19.13,
+    "dWexh_pct": -20.28,
+    "dEGT": 87.7,
+    "EGT_C": 592.7,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -10.35,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.654,
+    "dp_exhaust_x": 0.707,
+    "P_margin_at_G_cap_pct": 48.39
+   },
+   {
+    "profile": "sc",
+    "uid": "KV-1:014:00349098",
+    "eff_el": 27.054,
+    "mass_t": 0.3877,
+    "trl": 5,
+    "n_rpm": 35680,
+    "PR": 12.1,
+    "T41": 1046,
+    "cool": "K",
+    "G_air": 5.8255,
+    "interface": {
+     "dG_pct": -9.4,
+     "dWexh_pct": -10.9,
+     "dEGT": 7.4,
+     "P_margin_at_G_cap_pct": 32.45
+    },
+    "dG_pct": -9.4,
+    "dWexh_pct": -10.9,
+    "dEGT": 7.4,
+    "EGT_C": 512.4,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 0.44,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.821,
+    "dp_exhaust_x": 0.801,
+    "P_margin_at_G_cap_pct": 32.45
+   },
+   {
+    "profile": "sc",
+    "uid": "KV-1:014:00395363",
+    "eff_el": 26.418,
+    "mass_t": 0.3798,
+    "trl": 5,
+    "n_rpm": 35680,
+    "PR": 12.0,
+    "T41": 1044,
+    "cool": "K",
+    "G_air": 5.965,
+    "interface": {
+     "dG_pct": -7.23,
+     "dWexh_pct": -8.77,
+     "dEGT": 12.1,
+     "P_margin_at_G_cap_pct": 29.35
+    },
+    "dG_pct": -7.23,
+    "dWexh_pct": -8.77,
+    "dEGT": 12.1,
+    "EGT_C": 517.1,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 2.84,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.861,
+    "dp_exhaust_x": 0.845,
+    "P_margin_at_G_cap_pct": 29.35
+   },
+   {
+    "profile": "sc",
+    "uid": "KV-1:013:00387215",
+    "eff_el": 26.082,
+    "mass_t": 0.3763,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 8.96,
+    "T41": 1070,
+    "cool": "K",
+    "G_air": 5.3589,
+    "interface": {
+     "dG_pct": -16.66,
+     "dWexh_pct": -17.88,
+     "dEGT": 74.1,
+     "P_margin_at_G_cap_pct": 43.98
+    },
+    "dG_pct": -16.66,
+    "dWexh_pct": -17.88,
+    "dEGT": 74.1,
+    "EGT_C": 579.1,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -7.61,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.695,
+    "dp_exhaust_x": 0.739,
+    "P_margin_at_G_cap_pct": 43.98
+   },
+   {
+    "profile": "full",
+    "uid": "KV-1:015:00250348",
+    "eff_el": 26.686,
+    "mass_t": 0.2639,
+    "trl": 3,
+    "n_rpm": 32550,
+    "PR": 7.37,
+    "T41": 1031,
+    "cool": "P",
+    "G_air": 5.2021,
+    "interface": {
+     "dG_pct": -19.1,
+     "dWexh_pct": -20.27,
+     "dEGT": 73.4,
+     "P_margin_at_G_cap_pct": 48.32
+    },
+    "dG_pct": -19.1,
+    "dWexh_pct": -20.27,
+    "dEGT": 73.4,
+    "EGT_C": 578.4,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -10.31,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.655,
+    "dp_exhaust_x": 0.696,
+    "P_margin_at_G_cap_pct": 48.32
+   },
+   {
+    "profile": "full",
+    "uid": "KV-1:013:00558326",
+    "eff_el": 27.107,
+    "mass_t": 0.2726,
+    "trl": 3,
+    "n_rpm": 32550,
+    "PR": 6.81,
+    "T41": 1015,
+    "cool": "P",
+    "G_air": 5.1205,
+    "interface": {
+     "dG_pct": -20.36,
+     "dWexh_pct": -21.52,
+     "dEGT": 70.6,
+     "P_margin_at_G_cap_pct": 50.69
+    },
+    "dG_pct": -20.36,
+    "dWexh_pct": -21.52,
+    "dEGT": 70.6,
+    "EGT_C": 575.6,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -11.71,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.634,
+    "dp_exhaust_x": 0.672,
+    "P_margin_at_G_cap_pct": 50.69
+   },
+   {
+    "profile": "full",
+    "uid": "KV-1:014:00463931",
+    "eff_el": 26.739,
+    "mass_t": 0.2805,
+    "trl": 3,
+    "n_rpm": 34040,
+    "PR": 6.9,
+    "T41": 1048,
+    "cool": "P",
+    "G_air": 4.993,
+    "interface": {
+     "dG_pct": -22.35,
+     "dWexh_pct": -23.42,
+     "dEGT": 93.3,
+     "P_margin_at_G_cap_pct": 54.54
+    },
+    "dG_pct": -22.35,
+    "dWexh_pct": -23.42,
+    "dEGT": 93.3,
+    "EGT_C": 598.3,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -13.91,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.603,
+    "dp_exhaust_x": 0.657,
+    "P_margin_at_G_cap_pct": 54.54
+   },
+   {
+    "profile": "full",
+    "uid": "KV-1:000:00554008",
+    "eff_el": 26.607,
+    "mass_t": 0.2963,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 7.65,
+    "T41": 1061,
+    "cool": "P",
+    "G_air": 5.1347,
+    "interface": {
+     "dG_pct": -20.15,
+     "dWexh_pct": -21.28,
+     "dEGT": 82.0,
+     "P_margin_at_G_cap_pct": 50.27
+    },
+    "dG_pct": -20.15,
+    "dWexh_pct": -21.28,
+    "dEGT": 82.0,
+    "EGT_C": 587.0,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -11.47,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.638,
+    "dp_exhaust_x": 0.685,
+    "P_margin_at_G_cap_pct": 50.27
+   },
+   {
+    "profile": "full",
+    "uid": "KV-1:015:00581564",
+    "eff_el": 25.153,
+    "mass_t": 0.2859,
+    "trl": 4,
+    "n_rpm": 32550,
+    "PR": 7.52,
+    "T41": 1055,
+    "cool": "P",
+    "G_air": 5.4597,
+    "interface": {
+     "dG_pct": -15.09,
+     "dWexh_pct": -16.31,
+     "dEGT": 91.0,
+     "P_margin_at_G_cap_pct": 41.33
+    },
+    "dG_pct": -15.09,
+    "dWexh_pct": -16.31,
+    "dEGT": 91.0,
+    "EGT_C": 596.0,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -5.87,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.721,
+    "dp_exhaust_x": 0.782,
+    "P_margin_at_G_cap_pct": 41.33
+   },
+   {
+    "profile": "full",
+    "uid": "KV-1:021:00389568",
+    "eff_el": 26.537,
+    "mass_t": 0.3036,
+    "trl": 3,
+    "n_rpm": 34540,
+    "PR": 6.74,
+    "T41": 1051,
+    "cool": "K",
+    "G_air": 5.2225,
+    "interface": {
+     "dG_pct": -18.78,
+     "dWexh_pct": -19.96,
+     "dEGT": 75.8,
+     "P_margin_at_G_cap_pct": 47.74
+    },
+    "dG_pct": -18.78,
+    "dWexh_pct": -19.96,
+    "dEGT": 75.8,
+    "EGT_C": 580.8,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -9.96,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.66,
+    "dp_exhaust_x": 0.703,
+    "P_margin_at_G_cap_pct": 47.74
+   },
+   {
+    "profile": "full",
+    "uid": "KV-1:006:00572894",
+    "eff_el": 29.467,
+    "mass_t": 0.3416,
+    "trl": 3,
+    "n_rpm": 40683,
+    "PR": 7.83,
+    "T41": 1092,
+    "cool": "P",
+    "G_air": 4.371,
+    "interface": {
+     "dG_pct": -32.02,
+     "dWexh_pct": -32.92,
+     "dEGT": 88.9,
+     "P_margin_at_G_cap_pct": 76.53
+    },
+    "dG_pct": -32.02,
+    "dWexh_pct": -32.92,
+    "dEGT": 88.9,
+    "EGT_C": 593.9,
+    "tightest": "мягкий",
+    "dG_pct_inlet_pub": -24.64,
+    "tightest_inlet_pub": "мягкий",
+    "dp_inlet_x": 0.462,
+    "dp_exhaust_x": 0.501,
+    "P_margin_at_G_cap_pct": 76.53
+   },
+   {
+    "profile": "full",
+    "uid": "KV-1:021:00578761",
+    "eff_el": 27.05,
+    "mass_t": 0.3138,
+    "trl": 3,
+    "n_rpm": 32550,
+    "PR": 7.61,
+    "T41": 885,
+    "cool": "N",
+    "G_air": 6.3545,
+    "interface": {
+     "dG_pct": -1.17,
+     "dWexh_pct": -2.93,
+     "dEGT": -28.7,
+     "P_margin_at_G_cap_pct": 21.43
+    },
+    "dG_pct": -1.17,
+    "dWexh_pct": -2.93,
+    "dEGT": -28.7,
+    "EGT_C": 476.3,
+    "tightest": "строгий",
+    "dG_pct_inlet_pub": 9.56,
+    "tightest_inlet_pub": "базовый",
+    "dp_inlet_x": 0.977,
+    "dp_exhaust_x": 0.908,
+    "P_margin_at_G_cap_pct": 21.43
+   }
+  ],
+  "n": 32,
+  "flow_rule": "воздух G, выхлоп W и его температура T строки пакета - пересечение интервалов округления всех источников (запись оценщика blocks: G_air и W_exh - 4 знака, EGT_C - 2; поле G строки сводки - 4; interface: G_air и W_exh - 3, EGT_C - 1, dG_pct и dWexh_pct - 2, dEGT - 1); число - середина интервала, округление одно - при записи и печати",
+  "pass_counts": {
+   "строгий": 15,
+   "базовый": 16,
+   "мягкий": 32
+  },
+  "pass_counts_inlet_pub": {
+   "строгий": 1,
+   "базовый": 16,
+   "мягкий": 32
+  },
+  "egt_groups": [
+   {
+    "tightest": "строгий",
+    "n": 15,
+    "dEGT": [
+     -28.7,
+     24.8
+    ],
+    "PR": [
+     7.61,
+     12.1
+    ],
+    "T41": [
+     885,
+     1046
+    ],
+    "cool": {
+     "K": {
+      "n": 8,
+      "PR": [
+       10.5,
+       12.1
+      ],
+      "T41": [
+       1033,
+       1046
+      ],
+      "dG_pct": [
+       -11.99,
+       -7.12
+      ]
+     },
+     "N": {
+      "n": 7,
+      "PR": [
+       7.61,
+       8.73
+      ],
+      "T41": [
+       885,
+       944
+      ],
+      "dG_pct": [
+       -8.35,
+       -1.17
+      ]
+     }
+    }
+   },
+   {
+    "tightest": "базовый",
+    "n": 1,
+    "dEGT": [
+     30.6,
+     30.6
+    ],
+    "PR": [
+     10.3,
+     10.3
+    ],
+    "T41": [
+     1035,
+     1035
+    ],
+    "cool": {
+     "K": {
+      "n": 1,
+      "PR": [
+       10.3,
+       10.3
+      ],
+      "T41": [
+       1035,
+       1035
+      ],
+      "dG_pct": [
+       -8.05,
+       -8.05
+      ]
+     }
+    }
+   },
+   {
+    "tightest": "мягкий",
+    "n": 16,
+    "dEGT": [
+     70.6,
+     98.0
+    ],
+    "PR": [
+     6.74,
+     8.98
+    ],
+    "T41": [
+     1015,
+     1094
+    ],
+    "cool": {
+     "K": {
+      "n": 10,
+      "PR": [
+       6.74,
+       8.98
+      ],
+      "T41": [
+       1051,
+       1094
+      ],
+      "dG_pct": [
+       -21.93,
+       -14.39
+      ]
+     },
+     "P": {
+      "n": 6,
+      "PR": [
+       6.81,
+       7.83
+      ],
+      "T41": [
+       1015,
+       1092
+      ],
+      "dG_pct": [
+       -32.02,
+       -15.09
+      ]
+     }
+    }
+   }
+  ],
+  "inlet_pub_rule": "воздух к опубликованному входу 5,8 кг/с (паспорт: «Inlet Airflow: 5.8 kg/sec (12.8 lb/sec)», расходится с выхлопом 6,54 кг/с - сверить с изготовителем), выхлоп - к 6,54",
+  "dG_pct_inlet_pub": [
+   -24.64,
+   9.56
+  ],
+  "ranges": {
+   "dG_pct": [
+    -32.02,
+    -1.17
+   ],
+   "dWexh_pct": [
+    -32.92,
+    -2.93
+   ],
+   "dEGT": [
+    -28.7,
+    98.0
+   ]
+  }
+ },
+ "candidates": [
+  {
+   "uid": "KV-1:008:00222816",
+   "profile": "full",
+   "eff_el": 43.296,
+   "eff_shaft": 45.222,
+   "mass_t": 2.9299,
+   "mass_band_t": [
+    2.4556,
+    3.4366
+   ],
+   "kpd_per_t": 14.777,
+   "kpd_per_t_ratio": 14.777,
+   "trl": 6,
+   "parts": 405.9,
+   "pnp": 7.2,
+   "svc": 4.184,
+   "creep": false,
+   "life_x2_h": 27728.0,
+   "G_air": 5.1154,
+   "n_rpm": 22300,
+   "label": "2Ц π6 s0.51, осевая×auto N SC, T41 1039, LPP кольцевая, прямой, традиционная, ПО, Р 0.92 фольга",
+   "niche": "Р+ПО | LPP | 2Ц/О/прямой | традиционная",
+   "scheme": {
+    "comp": "2Ц",
+    "turb": "осевая",
+    "stages": "auto",
+    "cool": "N",
+    "tmat": "SC",
+    "sc_st1": false,
+    "combustor": "LPP",
+    "drive": "прямой",
+    "family": "традиционная",
+    "recup": 0.92,
+    "ic": true,
+    "bearings": "масло"
+   },
+   "sources": [
+    "pareto_global"
+   ],
+   "role": "лучший КПД на клеммах",
+   "why": "наибольший КПД на клеммах среди сохранённых строк всех четырёх сводок v2.3",
+   "replay": {
+    "evals_replayed": 223070,
+    "wall_s": 2587.3,
+    "config_hash": "3019484c161579b8",
+    "workers": 3,
+    "command": "GTU_PROCESS_PROFILE= python3 routes/gtu/process/kv1_v23_summary.py replay --profile full --uid KV-1:008:00222816 --workers N --out <файл>",
+    "checks": {
+     "fitness": [
+      14.777,
+      14.777,
+      0.001
+     ],
+     "eff_el": [
+      43.296,
+      43.296,
+      0.001
+     ],
+     "mass_t": [
+      2.9299,
+      2.9299,
+      0.0001
+     ]
+    },
+    "reproduced": true,
+    "genome": [
+     0.720269463072,
+     0.900008016561,
+     0.186314448988,
+     0.495047046839,
+     0.385484921037,
+     0.0,
+     0.343970180899,
+     0.345914397677,
+     0.172364542848,
+     0.348921448616,
+     0.41921610605,
+     0.472818816176,
+     0.31436345949,
+     0.26943076356,
+     0.074526391717,
+     0.94151991217,
+     0.494453193955,
+     0.293282444034,
+     0.185851440598,
+     0.346585631347,
+     0.307688671645,
+     0.39020122576,
+     0.42903276333,
+     0.0,
+     0.523553351159,
+     0.942780382311,
+     0.999999999999,
+     0.480245707856,
+     0.572929647483,
+     0.41513257963,
+     0.341050384616,
+     0.598431894499,
+     0.535835053401,
+     0.127193066911,
+     0.120616503126,
+     0.948780916838,
+     0.118235065908,
+     0.343738457711,
+     0.174209135411,
+     0.440788067206,
+     0.176391542583,
+     0.310805500521,
+     0.139321471454,
+     0.439464033223,
+     0.491687167,
+     0.126129237508,
+     0.312674067668,
+     0.244337814367,
+     0.200374362558,
+     0.312304206736,
+     0.260709449393,
+     0.000699749715,
+     0.07702998369
+    ]
+   },
+   "trl_limiting": [
+    "промохлаждение воздух-воздух"
+   ],
+   "detail": {
+    "feasible": true,
+    "eff_el": 43.296,
+    "eff_shaft": 45.222,
+    "mass_t": 2.9299,
+    "kpd_per_t": 14.777,
+    "fitness": 14.777,
+    "trl": 6,
+    "parts": 405.9,
+    "pnp": 7.2,
+    "label": "2Ц π6 s0.51, осевая×auto N SC, T41 1039, LPP кольцевая, прямой, традиционная, ПО, Р 0.92 фольга",
+    "life_x2_h": 27728.0,
+    "n_rpm": 22300,
+    "trl_limiting": [
+     "промохлаждение воздух-воздух"
+    ],
+    "warnings": [
+     "nox_gas",
+     "nox_low",
+     "rjoint_bolt_holes"
+    ],
+    "reject": [],
+    "engine_full_t": 1.3015,
+    "mass_noframe_t": 2.6415,
+    "hx_t": 1.34,
+    "frame_t": 0.2884,
+    "L_engine_m": 1.284,
+    "D_case_max_m": 0.535,
+    "envelope_m": {
+     "L": 0.759,
+     "W": 2.311,
+     "H": 1.178
+    },
+    "hx": {
+     "рекуператор": {
+      "V_core_m3": 0.28912,
+      "mass_kg": 574.16716,
+      "A_m2": 340.14642
+     },
+     "промохладитель": {
+      "V_core_m3": 0.18737,
+      "mass_kg": 372.09547,
+      "A_m2": 220.43571
+     }
+    },
+    "plugplay": {
+     "вал и муфта": "сохраняется",
+     "опоры и рама": "переделка",
+     "вход": "сохраняется",
+     "выхлоп": "сохраняется",
+     "масло": "сохраняется",
+     "топливо": "сохраняется",
+     "пуск": "нет данных",
+     "САУ": "переходник",
+     "укрытие": "переделка",
+     "подъём и выкатка": "нет данных"
+    },
+    "compressor": [
+     {
+      "type": "Ц",
+      "pi": 2.4808,
+      "eta_p": 0.8792,
+      "D2_m": 0.3304,
+      "U2_ms": 385.7,
+      "mat": "Ti64"
+     },
+     {
+      "type": "Ц",
+      "pi": 2.4185,
+      "eta_p": 0.8515,
+      "D2_m": 0.3692,
+      "U2_ms": 431.1,
+      "mat": "Ti64"
+     }
+    ],
+    "turbine": {
+     "D_m": 0.3589,
+     "Dtip_m": 0.4133,
+     "U_ms": 419.1,
+     "h_last_m": 0.0544,
+     "psi": 1.34,
+     "nu": null,
+     "AN2": 30483640.0
+    },
+    "trl_items": [
+     {
+      "tech": "промохлаждение воздух-воздух",
+      "trl": 6,
+      "basis": "промохладитель воздух-воздух на стационарной ГТУ: близкие образцы — WR-21 (промохлаждение водой, отказы охладителя — по выдержке поиска); воздух-воздух малой ГТУ — оценка 6"
+     },
+     {
+      "tech": "сопловой_аппарат_кольцо",
+      "trl": 8,
+      "basis": "цельное литое кольцо СА малых ГТУ; литые сегменты - 9"
+     },
+     {
+      "tech": "ротор: Hirth + болты по окружности (1 стык.)",
+      "trl": 8,
+      "basis": "торцевые зубья Hirth с кольцом болтов на фланцах дисков: в каталоге - только Hirth / Curvic со стяжкой (TRL 9); болтовые фланцы дисков - практика авиадвигателей, в классе ГТУ до 20 МВт не подтверждено - соглашение модели для позиций B: TRL класса - 1 (статус: оценка)"
+     },
+     {
+      "tech": "лопатки_SC",
+      "trl": 9,
+      "basis": "серийные лопатки; для поставки в КНР - не изучено (casting-spec)"
+     },
+     {
+      "tech": "традиция",
+      "trl": 9,
+      "basis": "серийные ГТУ линейки (паспорта fleet/), литьё и поковка колёс, лопатки в замках"
+     },
+     {
+      "tech": "рекуператор: фольга, первичная поверхность",
+      "trl": 9,
+      "basis": "Mercury 50 в эксплуатации (рекуператор с первичной поверхностью — fleet/gtu_fleet_mercury50.json)"
+     },
+     {
+      "tech": "ротор: стяжка до цапфы диска турбины",
+      "trl": 9,
+      "basis": "сборный ротор на стяжке с торцевыми зубьями Hirth / Curvic, стяжка кончается в цапфе диска турбины (каталог rotor-tiebolt-hirth-curvic: TRL 9 - по выдержке поиска; AD 2006-13-06 по Model 250 - 11 разрушений стяжки: обязательный контроль затяжки) (статус: по выдержке поиска)"
+     },
+     {
+      "tech": "камера: LPP",
+      "trl": 9,
+      "basis": "comb_space.TRL_SCHEME[LPP] (STATE_OF_ART.md, оценка)"
+     }
+    ],
+    "mass_top_rows": [
+     [
+      "рекуператор",
+      623
+     ],
+     [
+      "промохладитель",
+      404
+     ],
+     [
+      "рама модуля",
+      288
+     ],
+     [
+      "опоры подшипников (корпуса, стойки)",
+      237
+     ],
+     [
+      "выхлопной диффузор",
+      194
+     ],
+     [
+      "газоходы: рекуператор, газ",
+      185
+     ],
+     [
+      "камера: наружный корпус",
+      135
+     ],
+     [
+      "камера: форсунки и коллектор",
+      101
+     ]
+    ],
+    "life_hot_h": 55455.9,
+    "creep": false,
+    "package_point": {
+     "model": "Saturn 20",
+     "variant": "генератор",
+     "P_kW": 1210.0,
+     "P_shaft_kW": 1264.0,
+     "G0": 6.43,
+     "W_exh0": 6.54,
+     "EGT0": 505.0,
+     "n_pkg": 22300.0,
+     "pkg_LWH": [
+      6.7,
+      2.4,
+      2.7
+     ]
+    },
+    "interface": {
+     "G_air": 5.115,
+     "dG_pct": -20.45,
+     "W_exh": 5.094,
+     "dWexh_pct": -22.11,
+     "W_exh_cap": 7.848,
+     "EGT_C": 218.1,
+     "dEGT": -286.9,
+     "P_margin_at_G_cap_pct": 50.84
+    },
+    "flow_record": {
+     "G_air": 5.1154,
+     "W_exh": 5.0942,
+     "EGT_C": 218.06
+    },
+    "flow_exact": {
+     "G_air": 5.115364661982585,
+     "W_exh": 5.094223331017421,
+     "EGT_C": 218.06028273514028
+    },
+    "package": {
+     "dG_pct": -20.45,
+     "dWexh_pct": -22.11,
+     "dEGT": -286.9,
+     "dp_inlet_x": 0.633,
+     "dp_exhaust_x": 0.383,
+     "exh_volume_x": 0.492,
+     "verdict": {
+      "строгий": true,
+      "базовый": true,
+      "мягкий": true
+     },
+     "tightest": "строгий",
+     "inlet_pub": {
+      "G0": 5.8,
+      "dG_pct": -11.8,
+      "dp_inlet_x": 0.778,
+      "verdict": {
+       "строгий": true,
+       "базовый": true,
+       "мягкий": true
+      },
+      "tightest": "строгий"
+     },
+     "envelope_vs_pkg": {
+      "pkg_LWH_m": [
+       6.7,
+       2.4,
+       2.7
+      ],
+      "W_m": 2.311,
+      "H_m": 1.178,
+      "W_fits": true,
+      "H_fits": true
+     }
+    }
+   },
+   "package": {
+    "dG_pct": -20.45,
+    "dWexh_pct": -22.11,
+    "dEGT": -286.9,
+    "dp_inlet_x": 0.633,
+    "dp_exhaust_x": 0.383,
+    "exh_volume_x": 0.492,
+    "verdict": {
+     "строгий": true,
+     "базовый": true,
+     "мягкий": true
+    },
+    "tightest": "строгий",
+    "inlet_pub": {
+     "G0": 5.8,
+     "dG_pct": -11.8,
+     "dp_inlet_x": 0.778,
+     "verdict": {
+      "строгий": true,
+      "базовый": true,
+      "мягкий": true
+     },
+     "tightest": "строгий"
+    },
+    "G_air": 5.1154,
+    "W_exh": 5.0942,
+    "EGT_C": 218.06,
+    "P_margin_at_G_cap_pct": 50.84,
+    "envelope_vs_pkg": {
+     "pkg_LWH_m": [
+      6.7,
+      2.4,
+      2.7
+     ],
+     "W_m": 2.311,
+     "H_m": 1.178,
+     "W_fits": true,
+     "H_fits": true
+    },
+    "basis": "повтор острова: точные величины оценщика по геному (flow_exact - в интервалах округления flow_record и interface)"
+   },
+   "vs_passport": {
+    "eff_pp": 18.996,
+    "fuel_same_power_pct": -43.87,
+    "n_rpm_vs_turbine_max_rpm": 1.0,
+    "n_rpm_rule": "частота вала / максимальная опубликованная частота турбины GS («Max. Speed: 22,300 rpm»); номинальная частота входа редуктора пакета не опубликована - отношение к номиналу неизвестно (оценка)"
+   }
+  },
+  {
+   "uid": "KV-1:015:00250348",
+   "profile": "full",
+   "eff_el": 26.686,
+   "eff_shaft": 27.873,
+   "mass_t": 0.2639,
+   "mass_band_t": [
+    0.2276,
+    0.3061
+   ],
+   "kpd_per_t": 101.127,
+   "kpd_per_t_ratio": 101.122,
+   "trl": 3,
+   "parts": 69.6,
+   "pnp": 4.959,
+   "svc": 8.544,
+   "creep": false,
+   "life_x2_h": 1107659.1,
+   "G_air": 5.2021,
+   "n_rpm": 32550,
+   "label": "2Ц π7.37 s0.59, осевая×2 P CM247LC, T41 1031, RDC кольцевая, быстроходный, печать, лепестковые, хомуты, консоль, лапы",
+   "niche": "простой | RDC | 2Ц/О/быстроходный | печать",
+   "scheme": {
+    "comp": "2Ц",
+    "turb": "осевая",
+    "stages": "2",
+    "cool": "P",
+    "tmat": "CM247LC",
+    "sc_st1": false,
+    "combustor": "RDC",
+    "drive": "быстроходный",
+    "family": "печать",
+    "recup": 0.0,
+    "ic": false,
+    "bearings": "лепестковые"
+   },
+   "sources": [
+    "best",
+    "detail_top",
+    "pareto_global",
+    "pareto_parts",
+    "top",
+    "top_no_creep",
+    "top_trl",
+    "по дескриптору: архитектура",
+    "по дескриптору: изготовление",
+    "по дескриптору: камера",
+    "по дескриптору: топология",
+    "фронт ниши"
+   ],
+   "interface": {
+    "dG_pct": -19.1,
+    "dWexh_pct": -20.27,
+    "dEGT": 73.4,
+    "P_margin_at_G_cap_pct": 48.32
+   },
+   "role": "лучший КПД на тонну",
+   "why": "наибольший КПД на тонну (цель MAP-Elites) среди сохранённых строк всех четырёх сводок v2.3",
+   "package": {
+    "dG_pct": -19.1,
+    "dWexh_pct": -20.27,
+    "dEGT": 73.4,
+    "dp_inlet_x": 0.655,
+    "dp_exhaust_x": 0.696,
+    "exh_volume_x": 0.873,
+    "verdict": {
+     "строгий": false,
+     "базовый": false,
+     "мягкий": true
+    },
+    "tightest": "мягкий",
+    "inlet_pub": {
+     "G0": 5.8,
+     "dG_pct": -10.31,
+     "dp_inlet_x": 0.804,
+     "verdict": {
+      "строгий": false,
+      "базовый": false,
+      "мягкий": true
+     },
+     "tightest": "мягкий"
+    },
+    "G_air": 5.2021,
+    "W_exh": 5.2143,
+    "EGT_C": 578.4,
+    "P_margin_at_G_cap_pct": 48.32,
+    "basis": "detail_top сводки (запись с деталями при слиянии AWS) и поле G строки"
+   },
+   "detail_top": {
+    "compressor": [
+     {
+      "type": "Ц",
+      "pi": 3.2544,
+      "eta_p": 0.8628,
+      "D2_m": 0.2519,
+      "U2_ms": 429.4,
+      "mat": "Ti64"
+     },
+     {
+      "type": "Ц",
+      "pi": 2.2636,
+      "eta_p": 0.8635,
+      "D2_m": 0.2413,
+      "U2_ms": 411.3,
+      "mat": "Ti64"
+     }
+    ],
+    "turbine": {
+     "D_m": 0.2464,
+     "Dtip_m": 0.3046,
+     "U_ms": 420.0,
+     "h_last_m": 0.0582,
+     "psi": 1.549,
+     "nu": null,
+     "AN2": 47729282.0
+    },
+    "trl_items": [
+     {
+      "tech": "rdc",
+      "trl": 3,
+      "basis": "вращающаяся детонация: «still experimental»; ракетные RDE - TRL 4 из 9; NETL 2025 - проекты интеграции в ГТУ (netl.doe.gov, FY25 Advanced Turbines Peer Review)"
+     },
+     {
+      "tech": "камера: RDC",
+      "trl": 3,
+      "basis": "make_model.TRL[rdc]: вращающаяся детонация: «still experimental»; ракетные RDE - TRL 4 из 9; NETL 2025 - проекты интеграции в ГТУ (netl.doe.gov, FY25 Advanced Turbines Peer Review)"
+     },
+     {
+      "tech": "печать_колесо_турбины",
+      "trl": 4,
+      "basis": "печатное колесо турбины из никелевого сплава"
+     },
+     {
+      "tech": "сварка Ti64 - Ni (колесо компрессора с турбиной)",
+      "trl": 4,
+      "basis": "сварка колеса компрессора Ti64 с никелевой турбиной: разнородная пара Ti-Ni (хрупкие интерметаллиды на стыке), прецедентов в треке нет - TRL 4-5 по исследованию рычагов, взято 4 (оценка)"
+     }
+    ],
+    "warnings": [
+     "nox_gas",
+     "rotor_dynamics"
+    ],
+    "L_engine": 1.105,
+    "D_case_max": 0.365,
+    "engine_t": 0.2383,
+    "mass_top_rows": [
+     [
+      "камера: форсунки и коллектор",
+      68
+     ],
+     [
+      "камера: наружный корпус",
+      30
+     ],
+     [
+      "выхлопной диффузор",
+      25
+     ],
+     [
+      "камера: жаровая труба",
+      21
+     ],
+     [
+      "турбина газогенератора: диски и лопатки",
+      21
+     ],
+     [
+      "лапы опор двигателя (без рамы модуля)",
+      20
+     ],
+     [
+      "турбина газогенератора: сопловые аппараты",
+      11
+     ],
+     [
+      "турбина газогенератора: корпус",
+      8
+     ]
+    ],
+    "life_hot_h": 2215318.2,
+    "service": 8.544,
+    "reproduced": "True"
+   },
+   "trl_limiting": [
+    "камера RDC"
+   ],
+   "vs_passport": {
+    "eff_pp": 2.386,
+    "fuel_same_power_pct": -8.94,
+    "n_rpm_vs_turbine_max_rpm": 1.4596,
+    "n_rpm_rule": "частота вала / максимальная опубликованная частота турбины GS («Max. Speed: 22,300 rpm»); номинальная частота входа редуктора пакета не опубликована - отношение к номиналу неизвестно (оценка)"
+   }
+  },
+  {
+   "uid": "KV-1:009:00384574",
+   "profile": "simple",
+   "eff_el": 27.826,
+   "eff_shaft": null,
+   "mass_t": 0.4539,
+   "mass_band_t": null,
+   "kpd_per_t": 61.303,
+   "kpd_per_t_ratio": 61.304,
+   "trl": 6,
+   "parts": 129.2,
+   "pnp": 6.018,
+   "svc": null,
+   "creep": null,
+   "life_x2_h": null,
+   "G_air": null,
+   "n_rpm": null,
+   "label": "ОЦ3 π10.8 s0.59, осевая×3 N K418, T41 904, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок, ротор: Hirth + болты",
+   "niche": "простой | LPP | ОЦ/О/быстроходный | ковка + литьё КНР",
+   "scheme": {
+    "comp": "ОЦ3",
+    "turb": "осевая",
+    "stages": "3",
+    "cool": "N",
+    "tmat": "K418",
+    "sc_st1": false,
+    "combustor": "LPP",
+    "drive": "быстроходный",
+    "family": "ковка + литьё КНР",
+    "recup": 0.0,
+    "ic": false,
+    "bearings": "масло"
+   },
+   "sources": [
+    "фронт ниши"
+   ],
+   "role": "самый консервативный по TRL",
+   "why": "наибольший TRL; при равенстве - профиль по порядку simple, simple_plus, sc, full (simple - самый узкий по материалам турбины: литьё K418, без CM247LC, монокристалла и печати), ниже класс охлаждения турбины (U < N < K), без флага ползучести, затем КПД на тонну",
+   "replay": {
+    "evals_replayed": 385273,
+    "wall_s": 3241.7,
+    "config_hash": "06938e8eb668b74a",
+    "workers": 2,
+    "command": "GTU_PROCESS_PROFILE=simple python3 routes/gtu/process/kv1_v23_summary.py replay --profile simple --uid KV-1:009:00384574 --workers N --out <файл>",
+    "checks": {
+     "fitness": [
+      61.303,
+      61.303,
+      0.001
+     ],
+     "eff_el": [
+      27.826,
+      27.826,
+      0.001
+     ],
+     "mass_t": [
+      0.4539,
+      0.4539,
+      0.0001
+     ]
+    },
+    "reproduced": true,
+    "genome": [
+     0.763599641642,
+     0.006630205735,
+     0.999999999999,
+     0.638326,
+     0.39875,
+     0.079185773717,
+     0.389875775899,
+     0.999999999999,
+     0.815530227314,
+     0.104697440099,
+     0.0,
+     0.982008,
+     0.424579,
+     0.999999999999,
+     0.0,
+     0.494203,
+     0.878952200498,
+     0.050354750424,
+     0.464925495285,
+     0.0,
+     0.999999999999,
+     0.171019,
+     0.500192,
+     0.452873939652,
+     0.986037195539,
+     0.95590614184,
+     0.999999999999,
+     0.827313,
+     0.0,
+     0.554409192672,
+     0.982772,
+     0.999999999999,
+     0.0,
+     0.0,
+     0.667926141259,
+     0.0,
+     0.329405,
+     0.904800809242,
+     0.020815513383,
+     0.436568,
+     0.222248398147,
+     0.999999999999,
+     0.009125,
+     0.628201174594,
+     0.697765,
+     0.776804429298,
+     0.999999999999,
+     0.906387,
+     0.767564574016,
+     0.999999999999,
+     0.410323873273,
+     0.003650519778,
+     0.540090478712
+    ]
+   },
+   "trl_limiting": [
+    "литая жаровая труба",
+    "литой блиск осевой"
+   ],
+   "detail": {
+    "feasible": true,
+    "eff_el": 27.826,
+    "eff_shaft": 29.064,
+    "mass_t": 0.4539,
+    "kpd_per_t": 61.303,
+    "fitness": 61.303,
+    "trl": 6,
+    "parts": 129.2,
+    "pnp": 6.018,
+    "label": "ОЦ3 π10.8 s0.59, осевая×3 N K418, T41 904, LPP кольцевая, быстроходный, ковка + литьё КНР, литые каналы, лапы, моноблок, ротор: Hirth + болты",
+    "life_x2_h": 222496.8,
+    "n_rpm": 32550,
+    "trl_limiting": [
+     "литая_жаровая_труба",
+     "литой_блиск_осевой"
+    ],
+    "warnings": [
+     "nox_gas",
+     "nox_low",
+     "creep_cw4",
+     "rjoint_bolt_holes"
+    ],
+    "reject": [],
+    "engine_full_t": 0.4203,
+    "mass_noframe_t": 0.4203,
+    "hx_t": 0.0,
+    "frame_t": 0.0336,
+    "L_engine_m": 1.232,
+    "D_case_max_m": 0.397,
+    "envelope_m": {
+     "L": 0.584,
+     "W": 1.065,
+     "H": 1.065
+    },
+    "hx": null,
+    "plugplay": {
+     "вал и муфта": "переходник",
+     "опоры и рама": "нет данных",
+     "вход": "переходник",
+     "выхлоп": "переходник",
+     "масло": "сохраняется",
+     "топливо": "переделка",
+     "пуск": "нет данных",
+     "САУ": "переходник",
+     "укрытие": "сохраняется",
+     "подъём и выкатка": "нет данных"
+    },
+    "compressor": [
+     {
+      "type": "О",
+      "pi": 1.6011,
+      "eta_p": 0.885,
+      "D2_m": 0.217,
+      "U2_ms": 369.8,
+      "mat": "Ti64"
+     },
+     {
+      "type": "О",
+      "pi": 1.6011,
+      "eta_p": 0.885,
+      "D2_m": 0.2341,
+      "U2_ms": 398.9,
+      "mat": "Ti64"
+     },
+     {
+      "type": "О",
+      "pi": 1.6011,
+      "eta_p": 0.885,
+      "D2_m": 0.2524,
+      "U2_ms": 430.1,
+      "mat": "Ti64"
+     },
+     {
+      "type": "Ц",
+      "pi": 2.6327,
+      "eta_p": 0.8499,
+      "D2_m": 0.2739,
+      "U2_ms": 466.8,
+      "mat": "Ti64"
+     }
+    ],
+    "turbine": {
+     "D_m": 0.2282,
+     "Dtip_m": 0.2973,
+     "U_ms": 388.9,
+     "h_last_m": 0.069,
+     "psi": 1.2,
+     "nu": null,
+     "AN2": 52448016.0
+    },
+    "trl_items": [
+     {
+      "tech": "литая_жаровая_труба",
+      "trl": 6,
+      "basis": "серийной литой жаровой трубы ГТУ в открытых источниках не найдено; тонкая стенка большой площади плохо проливается; IN738LC практически не ремонтируется сваркой - TRL <= 6 (каталог: исключено, оценка исследователя без скептика)"
+     },
+     {
+      "tech": "литой_блиск_осевой",
+      "trl": 6,
+      "basis": "цельнолитое осевое колесо D <= 0,30 м (Model 250: ресурс 1775 ч)"
+     },
+     {
+      "tech": "сменная зубчатая пара в корпусе редуктора пакета",
+      "trl": 7,
+      "basis": "оценка: практика изготовителей редукторов, не проверено"
+     },
+     {
+      "tech": "сопловой_аппарат_кольцо",
+      "trl": 8,
+      "basis": "цельное литое кольцо СА малых ГТУ; литые сегменты - 9"
+     },
+     {
+      "tech": "ротор: Hirth + болты по окружности (7 стык.)",
+      "trl": 8,
+      "basis": "торцевые зубья Hirth с кольцом болтов на фланцах дисков: в каталоге - только Hirth / Curvic со стяжкой (TRL 9); болтовые фланцы дисков - практика авиадвигателей, в классе ГТУ до 20 МВт не подтверждено - соглашение модели для позиций B: TRL класса - 1 (статус: оценка)"
+     },
+     {
+      "tech": "традиция",
+      "trl": 9,
+      "basis": "серийные ГТУ линейки (паспорта fleet/), литьё и поковка колёс, лопатки в замках"
+     },
+     {
+      "tech": "камера: LPP",
+      "trl": 9,
+      "basis": "comb_space.TRL_SCHEME[LPP] (STATE_OF_ART.md, оценка)"
+     }
+    ],
+    "mass_top_rows": [
+     [
+      "камера: форсунки и коллектор",
+      68
+     ],
+     [
+      "опоры подшипников (корпуса, стойки)",
+      64
+     ],
+     [
+      "камера: наружный корпус",
+      47
+     ],
+     [
+      "выхлопной диффузор",
+      42
+     ],
+     [
+      "лапы опор двигателя (без рамы модуля)",
+      34
+     ],
+     [
+      "камера: жаровая труба",
+      26
+     ],
+     [
+      "турбина газогенератора: корпус",
+      24
+     ],
+     [
+      "турбина газогенератора: диски и лопатки",
+      22
+     ]
+    ],
+    "life_hot_h": 444993.6,
+    "creep": true,
+    "package_point": {
+     "model": "Saturn 20",
+     "variant": "генератор",
+     "P_kW": 1210.0,
+     "P_shaft_kW": 1264.0,
+     "G0": 6.43,
+     "W_exh0": 6.54,
+     "EGT0": 505.0,
+     "n_pkg": 22300.0,
+     "pkg_LWH": [
+      6.7,
+      2.4,
+      2.7
+     ]
+    },
+    "interface": {
+     "G_air": 6.663,
+     "dG_pct": 3.63,
+     "W_exh": 6.65,
+     "dWexh_pct": 1.68,
+     "W_exh_cap": 7.848,
+     "EGT_C": 438.5,
+     "dEGT": -66.5,
+     "P_margin_at_G_cap_pct": 15.8
+    },
+    "flow_record": {
+     "G_air": 6.6633,
+     "W_exh": 6.6499,
+     "EGT_C": 438.51
+    },
+    "flow_exact": {
+     "G_air": 6.66334890935685,
+     "W_exh": 6.649892809497061,
+     "EGT_C": 438.5050970298929
+    },
+    "package": {
+     "dG_pct": 3.63,
+     "dWexh_pct": 1.68,
+     "dEGT": -66.5,
+     "dp_inlet_x": 1.074,
+     "dp_exhaust_x": 0.946,
+     "exh_volume_x": 0.93,
+     "verdict": {
+      "строгий": false,
+      "базовый": true,
+      "мягкий": true
+     },
+     "tightest": "базовый",
+     "inlet_pub": {
+      "G0": 5.8,
+      "dG_pct": 14.89,
+      "dp_inlet_x": 1.32,
+      "verdict": {
+       "строгий": false,
+       "базовый": false,
+       "мягкий": true
+      },
+      "tightest": "мягкий"
+     },
+     "envelope_vs_pkg": {
+      "pkg_LWH_m": [
+       6.7,
+       2.4,
+       2.7
+      ],
+      "W_m": 1.065,
+      "H_m": 1.065,
+      "W_fits": true,
+      "H_fits": true
+     }
+    }
+   },
+   "package": {
+    "dG_pct": 3.63,
+    "dWexh_pct": 1.68,
+    "dEGT": -66.5,
+    "dp_inlet_x": 1.074,
+    "dp_exhaust_x": 0.946,
+    "exh_volume_x": 0.93,
+    "verdict": {
+     "строгий": false,
+     "базовый": true,
+     "мягкий": true
+    },
+    "tightest": "базовый",
+    "inlet_pub": {
+     "G0": 5.8,
+     "dG_pct": 14.89,
+     "dp_inlet_x": 1.32,
+     "verdict": {
+      "строгий": false,
+      "базовый": false,
+      "мягкий": true
+     },
+     "tightest": "мягкий"
+    },
+    "G_air": 6.6633,
+    "W_exh": 6.6499,
+    "EGT_C": 438.51,
+    "P_margin_at_G_cap_pct": 15.8,
+    "envelope_vs_pkg": {
+     "pkg_LWH_m": [
+      6.7,
+      2.4,
+      2.7
+     ],
+     "W_m": 1.065,
+     "H_m": 1.065,
+     "W_fits": true,
+     "H_fits": true
+    },
+    "basis": "повтор острова: точные величины оценщика по геному (flow_exact - в интервалах округления flow_record и interface)"
+   },
+   "vs_passport": {
+    "eff_pp": 3.526,
+    "fuel_same_power_pct": -12.67,
+    "n_rpm_vs_turbine_max_rpm": 1.4596,
+    "n_rpm_rule": "частота вала / максимальная опубликованная частота турбины GS («Max. Speed: 22,300 rpm»); номинальная частота входа редуктора пакета не опубликована - отношение к номиналу неизвестно (оценка)"
+   }
+  }
+ ],
+ "funnel": {
+  "have": {
+   "funnel_point": {
+    "lineup": "0412",
+    "KV1": [
+     "Saturn 20",
+     "генератор"
+    ],
+    "lineups": [
+     "0412",
+     "1411"
+    ],
+    "note": "funnel_space.KV: точка KV-1 = Saturn 20 генератор в обеих раскладках"
+   },
+   "l0_code_sha_now": "a669a9fe45edc6cb",
+   "l0_code_files": [
+    "funnel_l0.py",
+    "funnel_space.py",
+    "parts_model.py",
+    "service_model.py",
+    "plugplay_model.py",
+    "make_model.py"
+   ],
+   "held": {
+    "dir": ".agent/held/2026-12-10",
+    "patches": [
+     "0001-l1-v35-r5-calib.patch",
+     "0002-l1-v36-disc-rules.patch"
+    ],
+    "status_date": "19.12.2026",
+    "l1_v36_flags": {
+     "DISC_V36": true,
+     "BLADE2_V36": true
+    }
+   },
+   "l0_runs": [
+    {
+     "file": "routes/gtu/funnel/l0_aws_v3/funnel_l0_results_KV-1_n200000.json",
+     "kv": "KV-1",
+     "n": 200000,
+     "code_sha": "51950aec6efd197a",
+     "feasible": 163420,
+     "feasible_share": 0.8171,
+     "selected": 5556,
+     "target": 4000,
+     "feasible_niches": 4156,
+     "k_per_niche": 1,
+     "target_exceeded": true,
+     "reasons": {
+      "ниша": 4156,
+      "общий топ": 1000,
+      "фронт Парето": 595
+     },
+     "convergence_growth": [
+      {
+       "N": 199995,
+       "new_niches": 102,
+       "niches_half": 4054,
+       "share": 0.0252
+      }
+     ],
+     "machine_calls": 6,
+     "elapsed_s_sum": 183.8,
+     "core_s_per_concept": 0.05883
+    },
+    {
+     "file": "routes/gtu/funnel/l0_aws_v3/funnel_l0_results_KV-1_n400000.json",
+     "kv": "KV-1",
+     "n": 400000,
+     "code_sha": "1871dd5c7aecd7a3",
+     "feasible": 326756,
+     "feasible_share": 0.81689,
+     "selected": 5904,
+     "target": 4000,
+     "feasible_niches": 4170,
+     "k_per_niche": 1,
+     "target_exceeded": true,
+     "reasons": {
+      "ниша": 4170,
+      "общий топ": 1000,
+      "фронт Парето": 856
+     },
+     "convergence_growth": [
+      {
+       "N": 399987,
+       "new_niches": 14,
+       "niches_half": 4156,
+       "share": 0.0034
+      }
+     ],
+     "machine_calls": 6,
+     "elapsed_s_sum": 296.1,
+     "core_s_per_concept": 0.04738
+    },
+    {
+     "file": "routes/gtu/funnel/l0_aws_v3c/funnel_l0_results_KV-1_n200000.json",
+     "kv": "KV-1",
+     "n": 200000,
+     "code_sha": "1871dd5c7aecd7a3",
+     "feasible": 163420,
+     "feasible_share": 0.8171,
+     "selected": 5570,
+     "target": 4000,
+     "feasible_niches": 4156,
+     "k_per_niche": 1,
+     "target_exceeded": true,
+     "reasons": {
+      "ниша": 4156,
+      "общий топ": 1000,
+      "фронт Парето": 595
+     },
+     "convergence_growth": [
+      {
+       "N": 199995,
+       "new_niches": 102,
+       "niches_half": 4054,
+       "share": 0.0252
+      }
+     ],
+     "machine_calls": 6,
+     "elapsed_s_sum": 204.6,
+     "core_s_per_concept": 0.06548
+    },
+    {
+     "file": "routes/gtu/funnel/l0_aws_v3c/funnel_l0_results_KV-3_n200000.json",
+     "kv": "KV-3",
+     "n": 200000,
+     "code_sha": "1871dd5c7aecd7a3",
+     "feasible": 110219,
+     "feasible_share": 0.5511,
+     "selected": 3900,
+     "target": 4000,
+     "feasible_niches": 892,
+     "k_per_niche": 3,
+     "target_exceeded": false,
+     "reasons": {
+      "ниша": 2664,
+      "общий топ": 1000,
+      "фронт Парето": 423,
+      "ниша без допустимых": 14
+     },
+     "convergence_growth": [
+      {
+       "N": 199804,
+       "new_niches": 6,
+       "niches_half": 886,
+       "share": 0.0068
+      }
+     ],
+     "machine_calls": 6,
+     "elapsed_s_sum": 715.8,
+     "core_s_per_concept": 0.22905
+    },
+    {
+     "file": "routes/gtu/funnel/l0_aws_v3d/funnel_l0_results_KV-3_n200000.json",
+     "kv": "KV-3",
+     "n": 200000,
+     "code_sha": "a86d2e5c8aa269ff",
+     "feasible": 57098,
+     "feasible_share": 0.28549,
+     "selected": 3644,
+     "target": 4000,
+     "feasible_niches": 634,
+     "k_per_niche": 4,
+     "target_exceeded": false,
+     "reasons": {
+      "ниша": 2474,
+      "общий топ": 1000,
+      "фронт Парето": 217,
+      "ниша без допустимых": 83
+     },
+     "convergence_growth": [
+      {
+       "N": 199534,
+       "new_niches": 10,
+       "niches_half": 624,
+       "share": 0.016
+      }
+     ],
+     "machine_calls": 6,
+     "elapsed_s_sum": 696.0,
+     "core_s_per_concept": 0.22271
+    }
+   ],
+   "make_jobs_l0": {
+    "profiles_runs": {
+     "jobs_l0_v3.json": "[(\"KV-3\", 200000), (\"KV-1\", 200000), (\"KV-6\", 100000)]",
+     "jobs_l0_v3d_kv3.json": "[(\"KV-3\", 200000)]",
+     "jobs_l0_v3e_kv3.json": "[(\"KV-3\", 200000)]"
+    },
+    "v3_kv1_step": true,
+    "v3_kv1_out_dir": "l0_aws_v3",
+    "v3e_out_dir": "l0_aws_v3e",
+    "v3e_pins": [
+     "funnel_l0.py",
+     "funnel_space.py",
+     "parts_model.py",
+     "service_model.py",
+     "plugplay_model.py",
+     "make_model.py"
+    ],
+    "v3e_merge": {
+     "top": 1000,
+     "target": 4000
+    },
+    "write_v3e_builds": [
+     "v3e"
+    ],
+    "v3_conv": 0.03
+   },
+   "jobs_l0_v3_kv1_n400000": {
+    "merge": "python3 routes/gtu/funnel/merge_l0.py --kv KV-1 --n 400000 --shards 30 --in routes/gtu/platform/aws/runs/<run_id> --out-dir routes/gtu/funnel/l0_aws_v3 --suffix _KV-1_n400000 --top 1000 --target 4000 --k-near 1 --near-max 0.25 --csv-gz --csv-dir routes/gtu/platform/aws/runs/<run_id>/merged",
+    "estimate_usd": 0.785,
+    "s_per_concept_core": 0.15007
+   },
+   "jobs_l0_v3e_kv3": {
+    "runs": [
+     [
+      "KV-3",
+      200000
+     ]
+    ],
+    "l0_code_sha": "a669a9fe45edc6cb",
+    "branch": "main",
+    "estimate_usd": 1.913,
+    "upper_usd": 9.14,
+    "s_per_concept_core": 1.46282,
+    "run": {
+     "run_id": "20261219T145919Z-c112",
+     "status": "посчитан",
+     "date": "19.12.2026",
+     "ledger_events": {
+      "quotas": 1,
+      "run_start": 1,
+      "region_check": 4,
+      "budget": 6,
+      "launch": 6,
+      "end": 6,
+      "run_end": 1
+     },
+     "machines": 6,
+     "results": {
+      "file": "routes/gtu/funnel/l0_aws_v3e/funnel_l0_results_KV-3_n200000.json",
+      "kv": "KV-3",
+      "n": 200000,
+      "code_sha": "a669a9fe45edc6cb",
+      "feasible": 48663,
+      "feasible_share": 0.24332,
+      "selected": 3841,
+      "target": 4000,
+      "feasible_niches": 422,
+      "k_per_niche": 6,
+      "target_exceeded": false,
+      "reasons": {
+       "ниша": 2454,
+       "общий топ": 1000,
+       "фронт Парето": 503,
+       "ниша без допустимых": 177
+      },
+      "convergence_growth": [
+       {
+        "N": 199402,
+        "new_niches": 4,
+        "niches_half": 418,
+        "share": 0.0096
+       }
+      ],
+      "machine_calls": 6,
+      "elapsed_s_sum": 759.0,
+      "core_s_per_concept": 0.24287
+     },
+     "select": {
+      "file": "routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json",
+      "kv": "KV-3",
+      "n": 3841,
+      "code_sha": "a669a9fe45edc6cb"
+     },
+     "source": "журнал раннера ledger.jsonl и файлы l0_aws_v3e/ ветки"
+    }
+   },
+   "l1_v36_kv3": {
+    "jobs_file": "jobs_l1_v36.json",
+    "built": true,
+    "input": "routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json",
+    "select_n": 3841,
+    "entries": 3805,
+    "skipped_single_hybrids": 36,
+    "M": 3805,
+    "M_requested": 4000,
+    "variants": 3805,
+    "machines": 6,
+    "jobs": [
+     "l1-v36-m0",
+     "l1-v36-m1",
+     "l1-v36-m2",
+     "l1-v36-m3",
+     "l1-v36-m4",
+     "l1-starts2x"
+    ],
+    "estimate_usd": 5.499,
+    "upper_usd": 22.62,
+    "fea_jobs": "jobs_l1_v36_fea.json",
+    "fea_built": true,
+    "results_dir": "routes/gtu/funnel/aws/l1_v36",
+    "ledger_events": 0,
+    "status": "запущен",
+    "launched": "19.12.2026",
+    "ready": true,
+    "why": [],
+    "load_select_problems": [],
+    "command": "python3 routes/gtu/funnel/make_jobs_l1.py --v36"
+   },
+   "make_jobs_l1": {
+    "v35_input": "routes/gtu/funnel/l0_aws_v3d/funnel_l0_select_KV-3_n200000.json",
+    "v36_input": "l0_aws_v3e/funnel_l0_select_KV-3_n200000.json",
+    "merge_kv": [
+     "KV-3",
+     "KV-3"
+    ],
+    "kv1_input": false,
+    "estimate_usd": 5.337,
+    "upper_usd": 22.03,
+    "variants": 3644,
+    "v36_M": 4000,
+    "merge_l1_top_n": 50,
+    "merge_l1_scale_kv": [
+     "KV-1",
+     "KV-6"
+    ],
+    "merge_l1_no_scale": true
+   },
+   "l1_calib_wheels": {
+    "kv1_detail_top": {
+     "n": 43,
+     "D2_m": [
+      0.2123,
+      0.2791
+     ],
+     "n_rpm": [
+      32550,
+      40683
+     ],
+     "U2_ms": [
+      411.3,
+      510.0
+     ]
+    },
+    "calib_3d": {
+     "file": "routes/gtu/funnel/l1_calib_3d.json",
+     "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+     "n": 30,
+     "kv": [
+      "KV-3"
+     ],
+     "D2_m": [
+      0.35524,
+      0.62766
+     ],
+     "n_rpm": [
+      14563.0,
+      25918.0
+     ],
+     "U2_ms": [
+      463.81,
+      550.33
+     ]
+    }
+   }
+  },
+  "missing": [
+   "make_jobs_l0.py: профиля «v3e для KV-1» нет - v3e считает только KV-3, write_v3e собирает только его (jobs_l0_v3e_kv3.json); шаг --v3-kv1 пишет в l0_aws_v3/ (записи прогонов v3, без сверки кода). Нужен профиль runs=[(\"KV-1\", 200000)], 30 частей, 6 машин, out_dir l0_aws_v3e, сверка sha256 6 файлов кода уровня 0 (V3E_PIN), merge top 1000 / target 4000 (как v3e) и запись файла задач с runner.py plan (как write_v3e) -> jobs_l0_v3e_kv1.json и команда слияния merge_l0.py --kv KV-1 --n 200000 --out-dir routes/gtu/funnel/l0_aws_v3e",
+   "отборы KV-1 на прежнем коде уровня 0 - v3 N 200 000: 51950aec6efd197a, v3 N 400 000: 1871dd5c7aecd7a3, v3c N 200 000: 1871dd5c7aecd7a3: уровень 1 их не примет (funnel_l1.load_select) - код уровня 0 на дату сводки a669a9fe45edc6cb (тест сводки сверяет его с текущим кодом), на нём собран jobs_l0_v3e_kv3.json (input.l0_code_sha) и посчитан v3e KV-3; KV-1 считать уровнем 0 заново на этом коде",
+   "make_jobs_l1.py: вход v3.6 - только отбор KV-3 (l0_aws_v3e/funnel_l0_select_KV-3_n200000.json), слияние --kv KV-3; профиля KV-1 нет (funnel_l1.py берёт kv из файла отбора - технически KV-1 считается). KV-1 входит в воронку только масштабированием 50 отобранных KV-3 (merge_l1.scale, на машине сессии)",
+   "калибровка прочности L1 (l1_calib_3d.json, 30 колёс 3D KV-3) - вне диапазона KV-1 по размеру и частоте: D2 центробежных колёс KV-1 (detail_top, колёс — 43) 0,212–0,279 м против 0,355–0,628, 32 550–40 683 об/мин против 14 563–25 918; по окружной скорости U2 411–510 м/с против 464–550 - верх не выше калибровки, низ ниже её нижнего края (411 < 464). Перенос калибровки - экстраполяция по масштабу, нужна проверка 3D хотя бы на одном колесе KV-1",
+   "отбора KV-1 на коде уровня 0 v3e ещё нет (отборы v3 уровень 1 не примет - выше), а правила усечения для него нет: прогноз (оценка) - отбор KV-1 v3 при N 200 000 дал 5 556 записей при цели 4 000 (ниш 4 156, по одной на нишу; причины отбора: ниша 4 156, общий топ 1 000, фронт Парето 595 - с пересечениями); если отбор v3e KV-1 (merge target 4000) так же превысит цель, M уровня 1 v3.6 = 4 000 его обрежет - правило решить до профиля L1 v3.6 KV-1 (план, пункт 4)"
+  ],
+  "plan": [
+   "1. Сделано: патчи 0001/0002 применены (статус 19.12.2026, .agent/held/2026-12-10); код уровня 0 - a669a9fe45edc6cb; на нём уровень 0 v3e KV-3 200 000 посчитан: прогон 20261219T145919Z-c112 (19.12.2026, 6 машин, конец каждой и конец прогона - в ledger.jsonl), итоги и отбор - l0_aws_v3e/: допустимых 48 663 (24,3 %), отбор 3 841 при цели 4 000 (ниш 422), code_sha a669a9fe45edc6cb. Уровень 1 v3.6 KV-3: вход принят (make_jobs_l1.v35_ready, funnel_l1.load_select - без замечаний), файл задач jobs_l1_v36.json собран (make_jobs_l1.py --v36): 3 805 вариантов - отбор 3 841 без 36 одновальных гибридов, M = 4 000 не обрезает; 6 машин, смета 5,50 долл. ожидаемо, верх 22,62; запущен 19.12.2026 в сессии с ключами - записей прогона в ledger.jsonl и итогов aws/l1_v36/ в ветке ещё нет; прочность CalculiX - jobs_l1_v36_fea.json после слияния уровня 1. KV-1 этот прогон не считает.",
+   "2. Профиль L0 «v3e-kv1» в make_jobs_l0.py (выше) -> jobs_l0_v3e_kv1.json на коде a669a9fe45edc6cb, runner.py plan (без AWS), смета; запуск - в сессии с ключами.",
+   "3. N = 200 000: по правилу сходимости v3 (прирост допустимых ниш при удвоении < 3 %) KV-1 v3 сошёлся уже при 200 000 (102 новых из 4 054 = 2,5 %); 400 000 дал 14 новых ниш (0,34 %). Код уровня 0 с v3 менялся - правило проверить на итогах v3e KV-1.",
+   "4. Слияние merge_l0 -> отбор KV-1 в ветку -> профиль L1 v3.6 KV-1 в make_jobs_l1.py (вход l0_aws_v3e/funnel_l0_select_KV-1_n200000.json, --kv KV-1, --no-scale) -> jobs_l1_v36_kv1.json, plan.",
+   "5. Сверка воронки с процессом: попадают ли ниши лидеров КПД на тонну процесса v2.3 KV-1 (компрессор 2Ц, ОЦ3; турбина осевая; камеры LPP, RDC; вал быстроходный) в допустимые ниши отбора L0; лидеры процесса - затравки (process_seeds.json - отбор L0 v3) следующего поиска."
+  ],
+  "cost_9da4": {
+   "run_id": "20261210T013311Z-9da4",
+   "machines": [
+    {
+     "job": "l0-v3d-m0",
+     "region": "us-east-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.09,
+     "usd": 0.0493,
+     "xfer_usd": 0.0
+    },
+    {
+     "job": "l0-v3d-m1",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.07,
+     "usd": 0.0458,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3d-m2",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.68,
+     "usd": 0.055,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3d-m3",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.05,
+     "usd": 0.0455,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3d-m4",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.37,
+     "usd": 0.0536,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3d-m5",
+     "region": "us-east-1",
+     "itype": "c7a.16xlarge",
+     "min": 2.73,
+     "usd": 0.0435,
+     "xfer_usd": 0.0
+    }
+   ],
+   "machine_min": 18.98,
+   "compute_disk_ip_usd": 0.293,
+   "transfer_usd": 0.8,
+   "total_usd": 1.093,
+   "rule": "журнал раннера ledger.jsonl: (t_end - t_launch) × (spot_usd_h + ebs_usd_h + ip_usd_h) по машинам + xfer_usd"
+  },
+  "cost_09d9": {
+   "run_id": "20261203T152043Z-09d9",
+   "machines": [
+    {
+     "job": "l0-v3-kv1-n400000-m0",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 2.07,
+     "usd": 0.023,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3-kv1-n400000-m1",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 2.86,
+     "usd": 0.0376,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3-kv1-n400000-m2",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 2.87,
+     "usd": 0.0378,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3-kv1-n400000-m3",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 2.59,
+     "usd": 0.0423,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3-kv1-n400000-m4",
+     "region": "us-east-2",
+     "itype": "c7a.16xlarge",
+     "min": 2.31,
+     "usd": 0.0428,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3-kv1-n400000-m5",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 2.34,
+     "usd": 0.0382,
+     "xfer_usd": 0.2
+    }
+   ],
+   "machine_min": 15.04,
+   "compute_disk_ip_usd": 0.222,
+   "transfer_usd": 1.2,
+   "total_usd": 1.422,
+   "rule": "журнал раннера ledger.jsonl: (t_end - t_launch) × (spot_usd_h + ebs_usd_h + ip_usd_h) по машинам + xfer_usd"
+  },
+  "cost_c112": {
+   "run_id": "20261219T145919Z-c112",
+   "machines": [
+    {
+     "job": "l0-v3e-m0",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 4.25,
+     "usd": 0.0502,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m1",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.15,
+     "usd": 0.0372,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m2",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 4.21,
+     "usd": 0.0498,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m3",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.12,
+     "usd": 0.0369,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m4",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 4.19,
+     "usd": 0.0495,
+     "xfer_usd": 0.2
+    },
+    {
+     "job": "l0-v3e-m5",
+     "region": "eu-north-1",
+     "itype": "c7a.16xlarge",
+     "min": 3.09,
+     "usd": 0.0365,
+     "xfer_usd": 0.2
+    }
+   ],
+   "machine_min": 22.0,
+   "compute_disk_ip_usd": 0.26,
+   "transfer_usd": 1.2,
+   "total_usd": 1.46,
+   "rule": "журнал раннера ledger.jsonl: (t_end - t_launch) × (spot_usd_h + ebs_usd_h + ip_usd_h) по машинам + xfer_usd"
+  },
+  "cost_kv1_l0_estimate": {
+   "rule": "оценка: прогон 9da4 (L0 v3d KV-3 200 000, 6 машин) - машинное время = подготовка + счёт; счёт KV-1 = счёт KV-3 9da4 × отношение настенного счёта KV-1 / KV-3 прогона v3c (один код, N 200 000, те же 6 машин); подготовка и передача - как у 9da4",
+   "ratio_kv1_kv3_v3c": 0.2858,
+   "machine_min_9da4": 18.98,
+   "compute_min_9da4": 11.6,
+   "overhead_min_9da4": 7.38,
+   "usd_per_machine_min": 0.01543,
+   "kv1_machine_min": 10.69,
+   "kv1_compute_disk_ip_usd": 0.165,
+   "kv1_transfer_usd": 0.8,
+   "kv1_total_usd": 0.965
+  },
+  "cost_kv1_l0_from_09d9": {
+   "rule": "оценка: прогон 09d9 (L0 v3 KV-1 N 400 000, 6 машин, код v3 - не v3e) - машинное время = подготовка + счёт; счёт N 200 000 = счёт 09d9 × 200 000 / 400 000 (сумма настенного времени частей итога n400000); подготовка и цена машино-минуты - как у 09d9",
+   "run_id": "20261203T152043Z-09d9",
+   "machines": 6,
+   "regions": [
+    "eu-north-1",
+    "us-east-2"
+   ],
+   "machine_min_09d9": 15.04,
+   "compute_min_09d9": 4.94,
+   "overhead_min_09d9": 10.11,
+   "usd_per_machine_min": 0.01474,
+   "compute_disk_ip_usd_09d9": 0.222,
+   "transfer_usd_09d9": 1.2,
+   "kv1_machine_min": 12.58,
+   "kv1_compute_disk_ip_usd": 0.185
+  },
+  "cost_kv1_l0_from_c112": {
+   "rule": "оценка: прогон c112 (L0 v3e KV-3 200 000, 6 машин, код уровня 0 плана - тот же профиль v3e, что нужен KV-1) - машинное время = подготовка + счёт; счёт KV-1 = счёт KV-3 c112 (сумма настенного времени частей итога v3e) × отношение настенного счёта KV-1 / KV-3 прогона v3c; подготовка, цена машино-минуты и передача - как у c112",
+   "run_id": "20261219T145919Z-c112",
+   "machine_min_run": 22.0,
+   "compute_min_run": 12.65,
+   "overhead_min_run": 9.35,
+   "usd_per_machine_min": 0.01183,
+   "kv1_machine_min": 12.96,
+   "kv1_compute_disk_ip_usd": 0.153,
+   "kv1_transfer_usd": 1.2,
+   "kv1_total_usd": 1.353
+  },
+  "cost_kv1_l0_estimator": {
+   "rule": "оценщик make_jobs_l0 (build + estimate, в памяти; файл задач не собирался): время пробы v3 на концепцию × запас SAFETY_V3, спот по ценам PRICE, диск, IPv4, S3, выгрузка; без передачи раннера",
+   "kv3_v3e_check": {
+    "in_memory": 1.913,
+    "file": 1.913,
+    "match": true
+   },
+   "kv1_v3e_200000": {
+    "concepts": 200000,
+    "machines": 6,
+    "shards": 30,
+    "machine_min": 7.95,
+    "total_expected_usd": 0.62,
+    "upper_bound_usd": 5.72,
+    "max_min": 30,
+    "merge": [
+     "python3 routes/gtu/funnel/merge_l0.py --kv KV-1 --n 200000 --shards 30 --in routes/gtu/platform/aws/runs/<run_id> --out-dir routes/gtu/funnel/l0_aws_v3e --suffix _KV-1_n200000 --top 1000 --target 4000 --k-near 1 --near-max 0.25 --csv-gz --csv-dir routes/gtu/platform/aws/runs/<run_id>/merged"
+    ]
+   },
+   "kv3_v3e_fact": {
+    "run_id": "20261219T145919Z-c112",
+    "compute_disk_ip_usd": 0.26,
+    "ratio_estimate_to_fact": 7.36
+   }
+  },
+  "cost_transfer": {
+   "rule": "журнал раннера: xfer_usd на машину вне us-east-1, в us-east-1 - 0 (допущение раннера); 6 машин",
+   "per_machine_usd": 0.2,
+   "zero_region": "us-east-1",
+   "machines": 6,
+   "min_usd": 0.0,
+   "max_usd": 1.2,
+   "seen": {
+    "20261210T013311Z-9da4": 0.8,
+    "20261203T152043Z-09d9": 1.2,
+    "20261219T145919Z-c112": 1.2
+   }
+  },
+  "cost_kv1_l0_range": {
+   "rule": "оценка: четыре способа без передачи (9da4 в масштабе, 09d9 в масштабе, c112 в масштабе, оценщик ожидаемо) и с передачей 0 … max_usd",
+   "methods": [
+    "9da4 в масштабе",
+    "09d9 в масштабе",
+    "c112 в масштабе",
+    "оценщик ожидаемо"
+   ],
+   "no_transfer_usd": [
+    0.153,
+    0.62
+   ],
+   "with_transfer_usd": [
+    0.153,
+    1.82
+   ],
+   "estimator_upper_with_transfer_usd": 6.92
+  }
+ }
+}
