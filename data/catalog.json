@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1224,
-    "total_bytes": 242794058,
+    "datasets": 1226,
+    "total_bytes": 242829492,
     "results_files": 247,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 902,
+      "не определён": 904,
       "прочее": 25
     }
   },
@@ -9213,7 +9213,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "3677d2f"
+      "last_commit": "3665329"
     },
     {
       "path": "routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json",
@@ -9230,7 +9230,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "3677d2f"
+      "last_commit": "3665329"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_cad_turb2-0700.json",
@@ -9389,7 +9389,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "fe4de3e"
+      "last_commit": "9e7cd7e"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_elites_full_verdict.json",
@@ -9429,7 +9429,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "fe4de3e"
+      "last_commit": "9e7cd7e"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_elites_verdict.json",
@@ -18430,7 +18430,7 @@
       "path": "routes/gtu/funnel/disc_purge_hyb_results_local.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 15967,
+      "bytes": 16111,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -18458,7 +18458,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "c0644ae"
+      "last_commit": "c85433c"
     },
     {
       "path": "routes/gtu/funnel/fit_in718_forged.json",
@@ -18980,7 +18980,7 @@
       "path": "routes/gtu/funnel/jobs_disc_purge_hyb.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 5635,
+      "bytes": 6863,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -18988,11 +18988,13 @@
         "defaults",
         "input",
         "jobs",
-        "plan_check"
+        "superseded_jobs",
+        "plan_check",
+        "plan_check_superseded"
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "c0644ae"
+      "last_commit": "c85433c"
     },
     {
       "path": "routes/gtu/funnel/jobs_l0_debug.json",
@@ -19417,6 +19419,47 @@
       "last_change": "2026-12-10",
       "last_author": "skharkov1246",
       "last_commit": "df41972"
+    },
+    {
+      "path": "routes/gtu/funnel/jobs_l1_v36_fea.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 4702,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "estimate",
+        "input",
+        "plan_check"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "343c439"
+    },
+    {
+      "path": "routes/gtu/funnel/jobs_l1_v36.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 29360,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "input",
+        "rules_v36",
+        "calib",
+        "merge",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "343c439"
     },
     {
       "path": "routes/gtu/funnel/jobs_l1.json",
@@ -21718,7 +21761,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "d5e5096"
+      "last_commit": "7c2b914"
     },
     {
       "path": "routes/gtu/funnel/l1_v36_blade2_calib.json",
@@ -22598,7 +22641,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "3677d2f"
+      "last_commit": "3665329"
     },
     {
       "path": "routes/gtu/market/k1_trade_evidence.json",
