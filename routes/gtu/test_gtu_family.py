@@ -79,3 +79,59 @@ def test_results_fuel_consistent_with_eta_and_eta_gen():
             assert abs(c["fuel_pct"] - (s["eta0"] / (c["eta"] * eg) - 1) * 100) <= 1.0, (s["model"], s["variant"], k)
             n += 1
     assert n > 50
+
+
+def test_fuel_after_rpm_penalty_double_inlet():
+    """(а) ветка «двусторонний вход колеса» (k около 1,41): штраф 0,5 + 1,5·|ln(k/1,414)|/ln 1,14 входит в расход топлива -
+    по этой ветке идут базовое и мягкое решения Taurus 60 GS (rpm_k 1,24 и 1,20)"""
+    n = _rpm()
+    k = 1.414 * 1.10
+    r = F.best_for(_slot("генератор", n * k, 0.957), _pts("1В-1Ц"), "1В-1Ц", "U", 0.0)
+    assert r["rpm_fit"] == "двусторонний вход колеса" and r["wheel"] == "двусторонний вход"
+    eta_sh = 28.0 - 0.5 - 1.5 * abs(math.log(k / 1.414)) / math.log(1.14)
+    assert r["eta"] == round(eta_sh, 1)
+    assert r["fuel_pct"] == round((27.0 / (eta_sh * 0.957) - 1) * 100) == 7      # до штрафа было бы round((27/(28·0,957) - 1)·100) = 1
+    assert r["eta_pkg"] == round(eta_sh * 0.957, 1)
+
+
+def test_slot_eta_gen_from_slot_not_assumption():
+    """(б) КПД генератора с редуктором берётся из слота (паспортная пара), а не допущение ETA_GEN: значение слота 0,90 (FIXTURE)
+    далеко от 0,957 - подмена видна в целых процентах топлива"""
+    s = _slot("генератор", 9500.0, 0.90)
+    assert F.slot_eta_gen(s) == 0.90
+    r = F.best_for(s, _pts("2В-1Ц"), "2В-1Ц", "U", 0.0)
+    assert r["fuel_pct"] == round((27.0 / (28.0 * 0.90) - 1) * 100) == 7 and r["eta_pkg"] == 25.2
+
+
+def test_drive_without_eta_gen_is_shaft_basis():
+    """привод без поля eta_gen (переключатель выключен): паспорт на валу - КПД генератора 1,0, а не ETA_GEN"""
+    s = _slot("привод", 9500.0, 1.0)
+    s.pop("eta_gen")
+    assert F.slot_eta_gen(s) == 1.0
+    r = F.best_for(s, _pts("2В-1Ц"), "2В-1Ц", "U", 0.0)
+    assert r["fuel_pct"] == round((27.0 / 28.0 - 1) * 100) == -4 and r["eta_pkg"] == 28.0
+
+
+def test_results_taurus60_reproduced_by_code():
+    """файл итога против кода, а не только против своей арифметики: решения Taurus 60 (генератор и привод) пересчитываются
+    best_for из той же точки сетки (gtu_family._run) - fuel_pct, eta, eta_pkg, rpm_k, EGT совпадают с файлом. Базовое и мягкое
+    решения генератора идут по ветке «двусторонний вход колеса» - штраф в топливе проверяется на заголовочных числах"""
+    fam = json.load(open(os.path.join(HERE, "gtu_family_results.json"), encoding="utf-8"))
+    sl = {(s["model"], s["variant"]): s for s in F.slots([os.path.join(HERE, "fleet", "gtu_fleet_taurus60.json")])}
+    scen = dict(F.SCEN, без_ограничения_выхлопа=dict(alpha=0.10, dT=None))
+    n = 0
+    for s in fam["slots"]:
+        if s["model"] != "Taurus 60":
+            continue
+        slot = sl[(s["model"], s["variant"])]
+        assert slot["eta_gen"] == s["eta_gen"] and slot["P_shaft_kW"] == s["P_shaft_kW"]
+        for k, sc in scen.items():
+            c = s[k]
+            p = F._run((c["arch"], c["cool"], c["PR"], c["T41"]))
+            r = F.best_for(slot, [p], c["arch"], c["cool"], sc["alpha"], sc["dT"])
+            for f in ("fuel_pct", "eta", "eta_pkg", "rpm_k", "rpm_fit", "EGT", "dEGT", "G", "wheel"):
+                assert r.get(f) == c.get(f), (s["variant"], k, f, r.get(f), c.get(f))
+            n += 1
+    assert n == 8
+    gen = next(s for s in fam["slots"] if s["model"] == "Taurus 60" and s["variant"] == "генератор")
+    assert gen["базовый"]["rpm_fit"] == "двусторонний вход колеса" and gen["базовый"]["fuel_pct"] == 13
