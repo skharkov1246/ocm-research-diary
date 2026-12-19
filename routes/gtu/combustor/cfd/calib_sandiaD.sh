@@ -97,19 +97,22 @@
 #                     tabulation.scaleFactor.deltaT = W / tolerance (tdac 6e-6 -> 2e-3, tight -> 0,06), читается обратно
 #                     числом (код 23); имя по умолчанию - хвост _tw<W>; вместе с --frozen - код 2 (проба 2, Q3)
 #   --frozen          фаза с химией идёт с chemistry off (поток от отображённого горячего поля без химии; проба 2, Q4);
-#                     словарь проверяется до счёта (код 30), run.hot_chemistry_dict; имя по умолчанию - хвост _frz
+#                     словарь проверяется до счёта (код 30; чтение - readback.chemistry_chemcheck), после счёта -
+#                     run.hot_chemistry_dict; имя по умолчанию - хвост _frz
 #   --diag            fieldMinMax v3minmax в controlDict (T U p k epsilon Qdot, location yes, каждая итерация): в журнале
 #                     решателя - значение и место min/max (разбор - sandiaD_probe_digest.py); числа счёта не меняет
 # v3 и --init cold:   functions.flameProbes (probes, T каждые 10 итераций в точках sandiaD_probe3_digest.py
 #                     --probe-locations: ось и r/D 0,1-2,5 при z/D 7,5-45 и z 0,37118 м) - приход пламени наблюдаемо
 #                     (проба 3, R1); число точек читается обратно (код 27); числа счёта не меняет
-# Пишет в каталог кейса: _variant.json (запрошено, прочитано обратно из словарей, сетка, начальные поля, времена фаз),
+# Пишет в каталог кейса: _variant.json (запрошено, прочитано обратно из словарей, сетка, начальные поля, времена фаз;
+# v3 - и readback.chemistry_chemcheck: словарь химии, прочитанный после проверки chemcheck до счёта, foamDictionary и
+# файлом - есть на всех путях после chemcheck, в том числе при сбое решателя, когда блока run нет),
 # _status.json (фаза, код), журналы log.* (log.reactingFoam сжат в log.reactingFoam.gz после хвостов), _tails.txt,
 # хранимые записи полей, postProcessing/sample/<время>/*.xy (sets, cellPoint) для каждой хранимой записи с химией.
 # Коды выхода: 0 - готово (в том числе остановка по сроку с записями с химией: run.stopped_early); 2 - ключи;
 # 10 - учебник не получен; 21 - C1; 22 - модель горения; 23 - химия; 24 - blockMesh/checkMesh; 25 - число ячеек;
 # 26 - начальные поля; 27 - controlDict/sampleDict (v3: и fvSolution); 30 - решатель (фаза chemcheck - проверка словаря
-# химии до счёта, hot - счёт); 31 - reconstructPar; 32 - выборка sample (блок run
+# химии до счёта и, v3, запись её чтения в _variant.json; hot - счёт); 31 - reconstructPar; 32 - выборка sample (блок run
 # в _variant.json к этому моменту уже записан); 33 - срок наступил до первой записи с химией; 28 - решатель с кодом кейса
 # (kEpsilonPope) под root, а непривилегированный не готов (нет wmake, g++, setpriv, заголовков $FOAM_SRC, пользователя,
 # записи или запуска wmake от него). Любой другой код - сбой
@@ -844,6 +847,23 @@ if [ "$STOP_AT" -gt 0 ]; then    # мягкий срок: штатная зап�
     done ) &
   WATCH_PID=$!
 fi
+chem_readback() {   # $1 - chemistry по foamDictionary после проверки chemcheck; второй способ - файл словаря (как run_record)
+  # проба 4 (внешнее ревью): run.hot_chemistry_dict пишет только run_record после счёта, а решатель после срыва (ожидаемый
+  # исход контроля U0 и большинства вариантов) выходит с ненулевым кодом - fail 30 в фазе hot, run_record не идёт; это
+  # чтение - в _variant.json до счёта, есть на всех путях после chemcheck. Запись - через временный файл (os.replace)
+  python3 - "$D" "$1" <<'PY'
+import json, os, re, sys
+d, fd = sys.argv[1], sys.argv[2]
+p = os.path.join(d, "_variant.json")
+v = json.load(open(p))
+cp = os.path.join(d, "constant", "chemistryProperties")
+mc = re.search(r"(?m)^\s*chemistry\s+(on|off)\s*;", re.sub(r"//[^\n]*", "", open(cp).read()))
+v["readback"]["chemistry_chemcheck"] = {"foamDictionary": fd, "file": mc.group(1) if mc else None}
+with open(p + ".tmp", "w") as f:
+    json.dump(v, f, ensure_ascii=False, indent=1)
+os.replace(p + ".tmp", p)
+PY
+}
 after_solve() {   # срок наступил во время фазы: stopAt обратно endTime, оставшиеся фазы решателя не запускаются
   if [ -f _stopped_at ]; then
     STOPPED=1
@@ -861,8 +881,12 @@ fi
 if [ "$STOPPED" = 0 ]; then
   phase chemcheck     # проверка словаря до счёта: код 30 здесь - постановка (разбор пробы 3 - SETUP), не счёт
   fd_set "$CD_F" endTime "$T_END"; fd_set constant/chemistryProperties chemistry "$HOTCHEM"
-  [ "$(fd_get constant/chemistryProperties chemistry)" = "$HOTCHEM" ] \
+  GOT_CHEM=$(fd_get constant/chemistryProperties chemistry || true)     # сбой чтения - пусто, отказ ниже (код 30)
+  [ "$GOT_CHEM" = "$HOTCHEM" ] \
     || fail 30 "$([ "$HOTCHEM" = on ] && echo "химия не включилась" || echo "химия не выключилась (--frozen)")"
+  if [ "$CALIB" = v3 ]; then     # чтение прошедшей проверки - до счёта (readback.chemistry_chemcheck, chem_readback)
+    chem_readback "$GOT_CHEM" || fail 30 "чтение словаря химии не записано в _variant.json"
+  fi
   phase hot
   solve log.reactingFoam || fail 30 "reactingFoam с химией"
   grep -q "^End" log.reactingFoam || fail 30 "журнал решателя без End"
@@ -913,7 +937,9 @@ if calib == "v3":     # поправка Pope печатает строку на
     su = os.path.join(d, "_solver_user")      # решатель от непривилегированного пользователя (kEpsilonPope под root)
     v["run"]["solver_user"] = open(su).read().split()[0] if os.path.exists(su) else None
     v["run"]["pope_nan"] = bool(re.search(r"^popeCorrection: .*max\|Sp?\|\s+[-+]?nan", log, flags=re.M | re.I))   # max|S| и max|Sp|
-json.dump(v, open(p, "w"), ensure_ascii=False, indent=1)
+with open(p + ".tmp", "w") as f:      # через временный файл: обрыв на записи не оставит усечённый _variant.json
+    json.dump(v, f, ensure_ascii=False, indent=1)
+os.replace(p + ".tmp", p)
 PY
 }
 run_record pending

@@ -2,7 +2,8 @@
 журнала cfd/log_bound.py, сетки H4 m3a и m3v (cfd/sandiaD_mesh3.py), ключи --mesh m3a|m3v, --max-co, --log-bound
 шаблона v3 (cfd/calib_sandiaD.sh на заглушках test_calib_sandiaD_sh.py), разбор sandiaD_probe4_digest.py (три замечания
 круга 8: применено ли изменение, FATAL IO после первой итерации, граница 10 мм места начала срыва; правило волны A
-пробы 4; разбор одной машины и сводный) и файл задач jobs_calib_v3_probe4.json.
+пробы 4; разбор одной машины и сводный; чтение химии на пути сбоя решателя - readback.chemistry_chemcheck, внешнее
+ревью) и файл задач jobs_calib_v3_probe4.json.
 Журналы и каталоги - придуманные (FIXTURE); формы строк предупреждений - из log_stats.top_shapes итога пробы 3
 (calib_aws/20261210T051624Z-2810/probe3_results.json: R8, R9, R10).
 """
@@ -13,6 +14,7 @@ import io
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -612,6 +614,226 @@ def test_probe4_digest_not_applied_FIXTURE(tmp_path):
     assert w["rule"] == "control" and not w["control"]["valid"] and "readback.maxCo" in w["control"]["failure"]
     assert all(x["kind"] == "not_read" for k, x in w["readings"].items() if k in D4.HOT_IDS)
     assert w["readings"]["U7"]["kind"] == "survived"                     # контроль без химии U6 действителен
+
+
+# ------------------------------------------------------------------------------------------- сбой решателя (внешнее ревью)
+# P1: calib_sandiaD.sh - «solve log.reactingFoam || fail 30»; fail выходит сразу, run_record (единственный писатель
+# run.hot_chemistry_dict и всего блока run) не идёт, а срыв - ожидаемый исход контроля U0 (5136 ± 3) и большинства
+# вариантов; до правки сорвавшийся U0 - applied False только по run.hot_chemistry_dict, контроль недействителен, правило
+# control. Чтение словаря химии после проверки chemcheck - в _variant.json до счёта (readback.chemistry_chemcheck).
+COLLAPSE_STUB_FIXTURE = r'''#!/usr/bin/env python3
+"""FIXTURE reactingFoam: журнал срыва из файла FIXTURE_COLLAPSE_LOG и выход с кодом FIXTURE_COLLAPSE_RC (как после FATAL)"""
+import os, sys
+sys.stdout.write(open(os.environ["FIXTURE_COLLAPSE_LOG"]).read())
+sys.stdout.flush()
+sys.exit(int(os.environ.get("FIXTURE_COLLAPSE_RC", "1")))
+'''
+FD_WRAP_FIXTURE = r'''#!/usr/bin/env python3
+"""FIXTURE обёртка foamDictionary (запись chemistry): FIXTURE_CHEM_SET_NOOP - -set файл не меняет; FIXTURE_CHEM_VALUE -
+-value печатает это значение (foamDictionary расходится с файлом); FIXTURE_CHEM_VALUE_FAIL - -value падает (код 1);
+FIXTURE_BREAK_VARIANT - перед -value портит _variant.json (сбой записи чтения); остальное - заглушка FIXTURE_REAL_FD"""
+import os, sys
+a = sys.argv[1:]
+chem = "-entry" in a and a[a.index("-entry") + 1] == "chemistry"
+if chem and "-set" in a and os.environ.get("FIXTURE_CHEM_SET_NOOP"):
+    sys.exit(0)
+if chem and "-value" in a:
+    if os.environ.get("FIXTURE_CHEM_VALUE_FAIL"):
+        sys.exit("FOAM FATAL IO ERROR: FIXTURE")
+    if os.environ.get("FIXTURE_BREAK_VARIANT"):
+        open("_variant.json", "w").write("{FIXTURE")
+    if os.environ.get("FIXTURE_CHEM_VALUE"):
+        print(os.environ["FIXTURE_CHEM_VALUE"])
+        sys.exit(0)
+os.execv(os.environ["FIXTURE_REAL_FD"], [os.environ["FIXTURE_REAL_FD"]] + a)
+'''
+
+
+def _fail_env(env, tmp, log=None, rc=1, **fd):
+    """заглушки впереди PATH stub: решатель срыва (log - журнал; None - обычная заглушка счёта) и обёртка foamDictionary"""
+    b = tmp / "FIXTURE_fail_bin"
+    b.mkdir(parents=True)
+    real_fd = shutil.which("foamDictionary", path=env["PATH"])
+    stubs = [("foamDictionary", FD_WRAP_FIXTURE)] + ([("reactingFoam", COLLAPSE_STUB_FIXTURE)] if log is not None else [])
+    for name, src in stubs:
+        p = b / name
+        p.write_text(src.replace("#!/usr/bin/env python3", "#!" + sys.executable, 1))
+        p.chmod(0o755)
+    out = dict(env, PATH=f"{b}{os.pathsep}{env['PATH']}", FIXTURE_REAL_FD=real_fd, FIXTURE_COLLAPSE_RC=str(rc), **fd)
+    if log is not None:
+        (tmp / "FIXTURE_collapse.log").write_text(log)
+        out["FIXTURE_COLLAPSE_LOG"] = str(tmp / "FIXTURE_collapse.log")
+    return out
+
+
+def _run_case4_FIXTURE(env, out, vid, *extra):
+    """вариант пробы 4 через calib_sandiaD.sh на заглушках: ключи - как у вызова цепочки в задании (--diag, --log-bound 1,
+    горячий старт fdab, np, итерации, записи; изменение варианта - CASE.args), имя - как у цепочки"""
+    c = D4.plan_case(vid)
+    name = f"SandiaD3_kE_C1_1.52_{c['mesh']}_tdac_EDC05_{c['tag']}"
+    r = T3._sh(env, out, "--calib", "v3", "--turb", "kEpsilon", "--c1", "1.52", "--mesh", c["mesh"], "--edc", "v2005",
+               "--init", "fdab", "--diag", "--log-bound", "1", "--np", c["np"], "--hot", c["hot"], "--write", c["write"],
+               "--keep", c["keep"], "--name", name, *c["args"].split(), *extra)
+    d = out / name
+    st = json.loads((d / "_status.json").read_text(encoding="utf-8"))
+    return r, d, st
+
+
+def _u0_raw_log_FIXTURE():
+    """журнал контроля U0 до ограничителя (сырые блоки предупреждений после срыва; ограничитель - настоящий, в сценарии)"""
+    return _inject(T3._log_FIXTURE(5140, bound=(5136,), fatal=5140, tmax={5136: 3000.0}, p0={5136: 0.98},
+                                   flow={5136: 2.05e-8}), at=lambda n: n >= 5137)
+
+
+def test_probe4_hot_collapse_reads_chemistry_from_chemcheck_FIXTURE(stub, tmp_path):
+    """срыв в фазе hot (решатель - журнал срыва и код 1): calib_sandiaD.sh - код 30, фаза hot, блока run нет; чтение
+    словаря химии после chemcheck есть - U0 и двойник без химии U6 применены (источник readback.chemistry_chemcheck),
+    оба контроля действительны, чтение сорвавшегося U4 посчитано (same, Δ 4), правило - не control; FATAL IO после
+    первой законченной итерации (K1io, U9) - тот же путь (код 30 в фазе hot): применён, TERMINATED, past против U6; без
+    чтения chemcheck тот же U0 - не применён только по химии (как до правки); успешный счёт - источник
+    run.hot_chemistry_dict"""
+    env, out = stub
+    logs = dict(U0=_u0_raw_log_FIXTURE(), U6=_frz_log_FIXTURE(), U4=T3._log_FIXTURE(5140, fatal=5140),
+                U9=T3._log_FIXTURE(5240, s_iter=4.8, dT=-0.3) + IO_AFTER_FIXTURE)
+    verdict = dict(U0="COLLAPSE", U6="COLLAPSE", U4="COLLAPSE", U9="TERMINATED")
+    res, var = {}, {}
+    for vid, log in logs.items():
+        r, d, st = _run_case4_FIXTURE(_fail_env(env, tmp_path / vid, log), out, vid)
+        assert r.returncode == 30 and "reactingFoam с химией" in r.stderr, (vid, r.stderr[-500:])
+        assert (st["phase"], st["exit_code"]) == ("hot", 30), st
+        var[vid] = v = json.loads((d / "_variant.json").read_text(encoding="utf-8"))
+        want = D4.EXPECT[vid]["hot_chemistry"]
+        assert v.get("run") is None, vid                                         # run_record не шёл
+        assert v["readback"]["chemistry_chemcheck"] == {"foamDictionary": want, "file": want}, vid
+        assert (d / "_bound_log.reactingFoam.json").exists() and (d / "log.reactingFoam.gz").exists(), vid
+        res[vid], _ = D4.digest_case(d, vid)
+        x = res[vid]
+        assert x["verdict"] == verdict[vid] and x["hot_chemistry"] == want, (vid, x["summary"])
+        assert (x["requested_ok"], x["applied_ok"], x["declared_ok"]) == (True, True, True), x["declared_mismatches"]
+        hc = [c for c in x["applied_checks"] if c["check"] in D4.CHEM_SOURCES]
+        assert hc == [dict(check="readback.chemistry_chemcheck", want=want, got={"foamDictionary": want, "file": want},
+                           ok=True, source="readback.chemistry_chemcheck")], hc
+    assert res["U0"]["first_collapse"]["iter"] == 5136 and res["U0"]["strict"]["first_violation"]["iter"] == 5136
+    assert res["U6"]["first_collapse"]["iter"] == 5177 and res["U6"]["strict"]["first_violation"]["iter"] == 5064
+    assert res["U0"]["warnings"]["after_collapse"] is True and res["U0"]["warnings"]["log_bound_stats"] is not None
+    ctl, fctl = D4.control(res), D4.control(res, True)
+    assert ctl["valid"] and fctl["valid"] and ctl["collapse_iter"] == 5136 and fctl["collapse_iter"] == 5177, (ctl, fctl)
+    assert D4.reading(res, "U4") == dict(kind="same", control="U0", delta=4, n_past=None)
+    assert res["U9"]["collapse_marks"] == {"K1io": 1}
+    assert D4.reading(res, "U9") == dict(kind="past", control="U6", delta=None, n_past=5240 - 5177)
+    w = D4.wave_a_rule4(res)
+    assert w["rule"] == "none" and w["control"]["valid"] and w["readings"]["U4"]["kind"] == "same"
+    # как до правки (чтения chemcheck нет): не применено только по химии, контроль недействителен, правило control
+    old = json.loads(json.dumps(var["U0"]))
+    del old["readback"]["chemistry_chemcheck"]
+    ok, checks = D4.applied(old, "U0")
+    assert not ok and [(c["check"], c["source"]) for c in checks if not c["ok"]] == [("run.hot_chemistry_dict", None)]
+    # успешный счёт (обычная заглушка решателя): блок run есть - источник он; временного файла записи не остаётся
+    r, d, st = _run_case4_FIXTURE(_fail_env(env, tmp_path / "ok"), out / "ok", "U0", "--hot", "4", "--write", "2",
+                                  "--keep", "1")
+    assert r.returncode == 0 and st["exit_code"] == 0, r.stderr[-1000:]
+    v = json.loads((d / "_variant.json").read_text(encoding="utf-8"))
+    assert v["run"]["hot_chemistry_dict"] == "on" and v["readback"]["chemistry_chemcheck"] == {"foamDictionary": "on",
+                                                                                                "file": "on"}
+    assert not list(d.glob("*.tmp"))
+    ok, checks = D4.applied(v, "U0")
+    assert ok and [c["source"] for c in checks if c["check"] in D4.CHEM_SOURCES] == ["run.hot_chemistry_dict"]
+
+
+def test_probe4_chemcheck_failure_stays_setup_FIXTURE(stub, tmp_path):
+    """проверка словаря химии не прошла - код 30 в фазе chemcheck, SETUP, как было: решатель не запускался, чтения
+    chemcheck нет (пишется только после прохождения проверки), контроль недействителен по SETUP; сбой самого чтения
+    (foamDictionary -value, код 1) - тоже код 30 проверки, а не выход по set -e с кодом утилиты; сбой записи чтения в
+    _variant.json - тоже код 30 в фазе chemcheck (до счёта), а не счёт без чтения"""
+    env, out = stub
+    for i, (vid, fd, msg) in enumerate((("U0", dict(FIXTURE_CHEM_VALUE="off"), "химия не включилась"),
+                                        ("U6", dict(FIXTURE_CHEM_VALUE="on"), "химия не выключилась (--frozen)"),
+                                        ("U0", dict(FIXTURE_CHEM_VALUE_FAIL="1"), "химия не включилась"),
+                                        ("U0", dict(FIXTURE_BREAK_VARIANT="1"),
+                                         "чтение словаря химии не записано в _variant.json"))):
+        r, d, st = _run_case4_FIXTURE(_fail_env(env, tmp_path / str(i), _u0_raw_log_FIXTURE(), **fd), out / str(i),
+                                      vid)
+        assert r.returncode == 30 and msg in r.stderr, (i, r.stderr[-500:])
+        assert (st["phase"], st["exit_code"]) == ("chemcheck", 30), (i, st)
+        assert not (d / "log.reactingFoam.gz").exists() and not (d / "log.reactingFoam").exists(), i   # счёта не было
+        x, _ = D4.digest_case(d, vid)
+        assert x["verdict"] == "SETUP" and D4.reading({vid: x}, vid)["kind"] == "not_read", i       # сам себе контроль
+        ctl = D4.control({vid: x}, vid == "U6")
+        assert not ctl["valid"] and ctl["failure"] == f"{vid} SETUP", (i, ctl)
+        if "FIXTURE_BREAK_VARIANT" in fd:
+            assert x["applied_ok"] is None and x["declared_ok"] is None, i         # _variant.json испорчен - не читается
+            continue
+        v = json.loads((d / "_variant.json").read_text(encoding="utf-8"))
+        assert "chemistry_chemcheck" not in v["readback"] and v.get("run") is None, i
+        assert x["applied_ok"] is False and [c["check"] for c in x["applied_checks"] if not c["ok"]] == \
+            ["run.hot_chemistry_dict"], i
+
+
+def test_probe4_wrong_chemistry_at_chemcheck_fails_applied_FIXTURE(stub, tmp_path):
+    """чтение chemcheck не ослабляет проверку до заявленного: значение не по плану, расхождение foamDictionary и файла,
+    нет чтения ни после счёта, ни до него - не применено; блок run (после счёта) важнее чтения chemcheck, а
+    run.hot_chemistry_dict None - не прочитано (не применено), а не повод взять chemcheck. Сквозной случай: -set chemistry
+    не дошёл до файла (в нём off шаблона), foamDictionary читает on - проверка chemcheck прошла, второй способ (файл)
+    ловит, решатель сорвался (код 30) - U0 не применён, контроль недействителен"""
+    on, off = {"foamDictionary": "on", "file": "on"}, {"foamDictionary": "off", "file": "off"}
+    cases = (("U0", None, on, True, "readback.chemistry_chemcheck"),
+             ("U0", None, off, False, "readback.chemistry_chemcheck"),
+             ("U0", None, {"foamDictionary": "on", "file": "off"}, False, "readback.chemistry_chemcheck"),
+             ("U0", None, {"foamDictionary": "on", "file": None}, False, "readback.chemistry_chemcheck"),
+             ("U0", None, {"foamDictionary": "off", "file": "on"}, False, "readback.chemistry_chemcheck"),
+             ("U6", None, off, True, "readback.chemistry_chemcheck"),
+             ("U6", None, on, False, "readback.chemistry_chemcheck"),
+             ("U9", None, on, False, "readback.chemistry_chemcheck"),
+             ("U0", None, None, False, None),                       # нет ни run, ни chemcheck; заявлено on - не важно
+             ("U0", dict(hot_chemistry_dict="on"), None, True, "run.hot_chemistry_dict"),
+             ("U0", dict(hot_chemistry_dict="off"), on, False, "run.hot_chemistry_dict"),
+             ("U0", dict(hot_chemistry_dict=None), on, False, "run.hot_chemistry_dict"),
+             ("U6", dict(hot_chemistry_dict="off"), on, True, "run.hot_chemistry_dict"),
+             ("U0", dict(kept_times=[5004.0]), on, True, "readback.chemistry_chemcheck"))   # run без ключа - chemcheck
+    for vid, run, cc, ok_want, src in cases:
+        v = _var4_FIXTURE(vid)
+        v["run"] = run
+        if cc is not None:
+            v["readback"]["chemistry_chemcheck"] = cc
+        assert v["requested"]["hot_chemistry"] == D4.EXPECT[vid]["hot_chemistry"]
+        ok, checks = D4.applied(v, vid)
+        hc = [c for c in checks if c["check"] in D4.CHEM_SOURCES]
+        assert ok is ok_want and len(hc) == 1 and hc[0]["source"] == src and hc[0]["ok"] is ok_want, (vid, run, cc, hc)
+        assert hc[0]["check"] == (src or "run.hot_chemistry_dict") and hc[0]["want"] == D4.EXPECT[vid]["hot_chemistry"]
+        assert [c["check"] for c in checks if not c["ok"]] == ([] if ok_want else [hc[0]["check"]]), (vid, run, cc)
+    # признак «без химии» разбора (ворота G5) - D.hot_chemistry (sandiaD_probe_digest.py, общий с пробой 3, закреплён
+    # test_probe3_stream) не менялся: после счёта, иначе заявленное; на пути сбоя после chemcheck заявленное равно
+    # прочитанному foamDictionary (проверка кода 30), сквозной тест сорвавшихся U0/U6/U4/U9 это сверяет (hot_chemistry)
+    assert D.hot_chemistry(dict(requested=dict(hot_chemistry="off"), readback=dict(chemistry_chemcheck=off)), "Q0") == "off"
+    # сквозной: файл off (шаблон, -set не дошёл), foamDictionary - on
+    env, out = stub
+    r, d, st = _run_case4_FIXTURE(_fail_env(env, tmp_path / "e2e", _u0_raw_log_FIXTURE(), FIXTURE_CHEM_SET_NOOP="1",
+                                            FIXTURE_CHEM_VALUE="on"), out, "U0")
+    assert r.returncode == 30 and (st["phase"], st["exit_code"]) == ("hot", 30), (r.stderr[-500:], st)
+    assert re.search(r"(?m)^\s*chemistry\s+off\s*;", T3._txt(d / "constant" / "chemistryProperties"))
+    v = json.loads((d / "_variant.json").read_text(encoding="utf-8"))
+    assert v["readback"]["chemistry_chemcheck"] == {"foamDictionary": "on", "file": "off"} and v.get("run") is None
+    x, _ = D4.digest_case(d, "U0")
+    assert x["verdict"] == "COLLAPSE" and x["applied_ok"] is False and x["declared_ok"] is False
+    assert x["declared_mismatches"] == ["не применено: readback.chemistry_chemcheck - план 'on', прочитано "
+                                        "{'foamDictionary': 'on', 'file': 'off'}"]
+    assert not D4.control({"U0": x})["valid"]
+
+
+def test_chemistry_readback_regex_on_fdab_dict():
+    """второй способ чтения химии (файл словаря без комментариев //) - одно выражение в run_record и chem_readback
+    calib_sandiaD.sh; на словаре кейса fdab из репозитория (запись OpenFOAM v2512: ключ с выравниванием пробелами,
+    шапка в комментарии /* */) - off, после замены значения - on; в подсловаре chemistryType ключа chemistry нет"""
+    sh = T3.SH.read_text(encoding="utf-8")
+    lit = r're.search(r"(?m)^\s*chemistry\s+(on|off)\s*;", re.sub(r"//[^\n]*", "", open(cp).read()))'
+    assert sh.count(lit) == 2
+    real = (T3.TUTORIAL / "constant" / "chemistryProperties").read_text(encoding="utf-8")
+    rx = re.compile(r"(?m)^\s*chemistry\s+(on|off)\s*;")
+    assert "chemistry       off;" in real and len(rx.findall(re.sub(r"//[^\n]*", "", real))) == 1
+    assert rx.search(re.sub(r"//[^\n]*", "", real)).group(1) == "off"
+    on = real.replace("chemistry       off;", "chemistry       on;")
+    assert rx.search(re.sub(r"//[^\n]*", "", on)).group(1) == "on"
+    assert rx.search(re.sub(r"//[^\n]*", "", "// chemistry on;\n" + real)).group(1) == "off"     # комментарий не читается
 
 
 IO_AFTER_FIXTURE = ("[3] --> FOAM FATAL IO ERROR: (openfoam-2512)\n[3] Cannot find patchField entry for FIXTURE\n"

@@ -8,8 +8,9 @@ m3v), пункт H5 (R11 сорвался при declared_ok True - тесное
 Разбор каждого варианта - sandiaD_probe3_digest.evaluate (те же признаки срыва K1, K3-K7, строгие ворота, мода оси,
 место начала срыва) с тремя замечаниями круга 8, внесёнными до разбора пробы 4:
   (a) «изменение действительно применено» - у каждого варианта, а не только у R11 (applied: сетка и число ячеек по
-      checkMesh, патч axis в полях, PIMPLE по чтению обратно, химия по словарю после счёта); declared_ok = заявленное
-      (requested) и применённое (applied) вместе;
+      checkMesh, патч axis в полях, PIMPLE по чтению обратно, химия по чтению словаря - после счёта, а без блока run
+      (решатель вышел с ненулевым кодом, run_record не шёл) - после проверки chemcheck до счёта); declared_ok =
+      заявленное (requested) и применённое (applied) вместе;
   (b) FOAM FATAL IO ERROR после первой законченной итерации - не K1 (числовой признак), а K1io: окончание (TERMINATED),
       если числовых признаков нет (evaluate(io_rule=True));
   (c) граница 10 мм места начала срыва - включительно с допуском AXIS_MODE['round_m'] (onset_site(dz_tol=...)); тест на
@@ -123,8 +124,13 @@ APPLIED = dict(
          "= план), число ячеек checkMesh = ожидаемому генератора; m3a - запись boundaryField.axis.type symmetryPlane во "
          "всех полях 0.orig (чтение обратно, _v3_readback.tsv) и ось выборки x 3e-5 м; PIMPLE по чтению обратно - "
          "rDeltaTDampingCoeff (нет записи - 1), nOuterCorrectors (нет - 1), maxCo (нет записи чтения - не применено; "
-         "план без ключа - 0,15 шаблона), maxDeltaT 3e-4; химия - run.hot_chemistry_dict (on, у --frozen off). "
+         "план без ключа - 0,15 шаблона), maxDeltaT 3e-4; химия - по чтению словаря chemistryProperties (on, у --frozen "
+         "off): run.hot_chemistry_dict (после счёта, run_record), если блок run его содержит, иначе "
+         "readback.chemistry_chemcheck (после проверки chemcheck до счёта, foamDictionary и файл - оба равны плану; есть "
+         "и при выходе решателя с ненулевым кодом, когда run_record не идёт), нет ни того, ни другого - не применено "
+         "(заявленное не подставляется); источник - source строки проверки. "
          "declared_ok = заявленное (requested против плана) и применённое; None - нет _variant.json")
+CHEM_SOURCES = ("run.hot_chemistry_dict", "readback.chemistry_chemcheck")
 IO_RULE = dict(
     mark="K1io",
     text="замечание (b) круга 8: FOAM FATAL IO ERROR после первой законченной итерации - K1io, не числовой признак: "
@@ -193,15 +199,33 @@ def _num(x):
     return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
 
 
+def chemistry_applied(var: dict, want: str) -> dict:
+    """строка проверки химии фазы с химией (APPLIED): run.hot_chemistry_dict - чтение словаря после счёта (run_record),
+    если блок run его содержит (None - не прочитано, не применено); иначе readback.chemistry_chemcheck - чтение после
+    проверки chemcheck до счёта (calib_sandiaD.sh, chem_readback): foamDictionary и файл, оба равны плану. Блок run
+    пишет только run_record после счёта, а решатель после срыва выходит с ненулевым кодом (fail 30 в фазе hot) - до правки
+    по внешнему ревью сорвавшийся контроль U0 читался «не применено». Нет ни того, ни другого - не применено: заявленное
+    (requested.hot_chemistry) не подставляется. source - откуда прочитано (None - ниоткуда)"""
+    run = var.get("run") or {}
+    if "hot_chemistry_dict" in run:
+        got = run["hot_chemistry_dict"]
+        return dict(check=CHEM_SOURCES[0], want=want, got=got, ok=got == want, source=CHEM_SOURCES[0])
+    cc = (var.get("readback") or {}).get("chemistry_chemcheck")
+    if isinstance(cc, dict):
+        ok = cc.get("foamDictionary") == want and cc.get("file") == want
+        return dict(check=CHEM_SOURCES[1], want=want, got=cc, ok=ok, source=CHEM_SOURCES[1])
+    return dict(check=CHEM_SOURCES[0], want=want, got=None, ok=False, source=None)
+
+
 def applied(var: dict | None, vid: str) -> tuple[bool | None, list]:
-    """(применено ли, проверки [dict(check, want, got, ok)]) - по _variant.json варианта (APPLIED)"""
+    """(применено ли, проверки [dict(check, want, got, ok)]) - по _variant.json варианта (APPLIED); у строки химии -
+    ещё source (chemistry_applied)"""
     if not var:
         return None, []
     exp = EXPECT[vid]
     rb = var.get("readback") or {}
     mesh = var.get("mesh") or {}
     sp = mesh.get("spec") or {}
-    run = var.get("run") or {}
     out = []
 
     def chk(name, want, got, ok=None):
@@ -229,7 +253,7 @@ def applied(var: dict | None, vid: str) -> tuple[bool | None, list]:
         g = (TEMPLATE["rDeltaTDampingCoeff"] if rk == "rDeltaTDampingCoeff" else
              TEMPLATE["nOuterCorrectors"] if rk == "nOuterCorrectors" else None) if got is None else _num(got)
         chk(f"readback.{rk}", want, got, g is not None and abs(g - float(want)) <= APPLIED["tol"] * max(1.0, abs(want)))
-    chk("run.hot_chemistry_dict", exp["hot_chemistry"], run.get("hot_chemistry_dict"))
+    out.append(chemistry_applied(var, exp["hot_chemistry"]))
     return all(x["ok"] for x in out), out
 
 
