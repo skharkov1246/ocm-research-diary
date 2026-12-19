@@ -122,7 +122,7 @@ KV-6 — Mars 90 и Mars 100, ген и привод; KV-5 — SGT-300 ген, 8
 | `process_results.py` → `process_results.json` | самопроверка, обратимость генома, детерминизм, мини-прогон KV-3 и пробы KV-1, KV-6, наблюдения по нишам, что не сделано |
 | `make_jobs_process.py` → `jobs_process.json` | задачи AWS (острова по машинам), слияние, смета, `runner.py plan` (код 0) |
 | `test_process.py` | 11 проверок pytest |
-| `kv1_v23_summary.py` → `kv1_v23_summary.json` | KV-1 (Saturn 20 GS) по сводкам v2.3: лучшие по профилям, фронт «КПД — масса», паспорт, посадка в пакет, три кандидата в расчётную точку, план воронки L0/L1; `replay` — геном элиты повтором острова; тест `test_kv1_v23_summary.py` |
+| `kv1_v23_summary.py` → `kv1_v23_summary.json` | KV-1 (Saturn 20 GS) по сводкам v2.3: лучшие по профилям, фронт «КПД — масса», паспорт, посадка в пакет, три кандидата в расчётную точку, план воронки L0/L1; `replay` — геном элиты повтором острова; `readme` — раздел README; тест `test_kv1_v23_summary.py` |
 
 ```bash
 python3 process_space.py --sample 5                    # концепции генератора по индексу
@@ -1774,6 +1774,8 @@ python3 make_jobs_process.py --eff --eff-profile recup_k1 --parts 24 --plan
 
 ```bash
 python3 kv1_v23_summary.py summary --replay <повтор 1> --replay <повтор 2>       # -> kv1_v23_summary.json (секунды)
+python3 kv1_v23_summary.py readme                     # этот раздел README из kv1_v23_summary.json; --check - только сверка
+GTU_PROCESS_PROFILE=simple python3 kv1_v23_summary.py redetail --in <повтор> --out <файл>   # деталь по геному текущим кодом
 GTU_PROCESS_PROFILE=simple python3 kv1_v23_summary.py replay --profile simple --uid KV-1:009:00384574 --workers 4 --out <файл>
 GTU_PROCESS_PROFILE= python3 kv1_v23_summary.py replay --profile full --uid KV-1:008:00222816 --workers 4 --out <файл>
 python3 -m pytest -q test_kv1_v23_summary.py

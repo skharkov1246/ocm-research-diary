@@ -185,6 +185,19 @@ def test_l0_estimator_and_calib_wheels(S):
     assert w["kv1_detail_top"]["D2_m"] == [min(d2), max(d2)] and max(d2) < w["calib_3d"]["D2_m"][0]
 
 
+def test_readme_section_matches_summary(S):
+    """раздел README собран из kv1_v23_summary.json (readme --check): README не отстаёт от итога; ключевые числа раздела - из файла"""
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    text = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    sec = K.readme_section(S)
+    assert K.readme_apply(text, sec) == text
+    assert text.count(K.README_H) == 1 and text.count("| `kv1_v23_summary.py` → ") == 1
+    c = {x["role"]: x for x in S["candidates"]}["лучший КПД на клеммах"]
+    assert f"{c['eff_el']:.3f}".replace(".", ",") in sec and f"`{c['uid']}`" in sec
+    assert f"{S['model_point']['w0']:.1f}".replace(".", ",") + " кДж/кг" in sec
+
+
 def _replayed(S):
     return [c for c in S["candidates"] if c.get("replay")]
 
