@@ -876,6 +876,37 @@ def test_make_jobs_fea_only(tmp_path):
         MJ.level2_fea_only(src, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))          # колёса разные
 
 
+def test_make_jobs_l23_disc_drop_texts_follow_constant(cases, tmp_path, monkeypatch):
+    """тексты новых файлов задач уровня 2 - пояснение решения «a», need ворот owner_axial_disc_T, _comment --l2-fea-only и note ворот
+    decision - берут перепад «лопатка − обод» из funnel_space.T41_DISC_DROP (сейчас 132 K), числом он не записан: подмена константы
+    (FIXTURE 77 K) меняет все тексты; замер пробы в пояснении помечен 150 K (проба собрана до решения (b))"""
+    import funnel_space as FS
+    import make_jobs_l23 as MJ
+    doc, cp = cases
+    top = str(tmp_path / "top50_SYNTHETIC.json")
+    old, new = str(tmp_path / "cases_old.json"), str(tmp_path / "cases_new.json")
+    L2.prepare(top, 50, old, date="2026-12-01")
+    L2.prepare(top, 50, new, date="2026-12-03")
+    gj = tmp_path / "jobs_geom_FIXTURE.json"
+    gj.write_text(json.dumps(dict(jobs=[dict(name="l2-fx-geomfea-m0")], input=dict(shards=dict(geomfea=10), cases_sha256=L2._sha(old))),
+                             ensure_ascii=False))
+
+    def texts():
+        ow = MJ.level2_from_cases(top, cp, "syn", 10, 3, 10)["gates"]["geomfea"]["owner_axial_disc_T"]
+        f = MJ.level2_fea_only(top, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))
+        return ow["decision_note"], ow["need"], f["_comment"], f["gates"]["decision"]["note"]
+
+    assert MJ.disc_drop_K() == FS.T41_DISC_DROP == L2.T_DISC_RIM_DROP == 132.0
+    for drop in (132, 77):
+        if drop != 132:
+            monkeypatch.setattr(FS, "T41_DISC_DROP", float(drop))                       # FIXTURE: другой перепад
+        note, need, comment, note2 = texts()
+        assert note == note2 == MJ.axial_disc_decision_note()
+        assert f"на {drop} K холоднее лопатки, как уровень 1" in note and "Замер при перепаде 150 K - проба" in note
+        assert f"при ободе на {drop} K холоднее" in need and f"обод Tb - {drop} K, без отверстия" in comment
+        assert not any("Tb - 150)" in t or "на 150 K холоднее" in t or "обод Tb - 150," in t for t in (note, need, comment))
+
+
 # --------------------------------------------------------------------------- проверка 04.12.2026: кривая ползучести, поле, стяжка, слияние
 @pytest.mark.skipif(shutil.which("ccx") is None, reason="нет ccx")
 def test_creep_l1_nodes_matches_disk_py(tmp_path):
