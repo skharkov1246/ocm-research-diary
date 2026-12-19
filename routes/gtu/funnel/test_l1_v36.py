@@ -713,6 +713,28 @@ def test_remerge_l1_v35_fea_life(tmp_path):
                for x in doc["selected_after"])
 
 
+def test_radial_wheel_life_signal_counts():
+    """README «Сигнал о радиальных колёсах турбины»: из 65 радиальных колёс («Р»), допустимых в CSV L1 v3.5 и посчитанных в CalculiX,
+    быстрая модель даёт всем не меньше 25 000 ч, CalculiX - только 9; после повторного слияния у 48 из 50 отобранных (все осевые)
+    диска турбины в CalculiX нет; бюджет CalculiX уровня 1 - FEA_AWS_TOP = 300"""
+    rows = {int(r["j"]): r for r in csv.DictReader(open(CSV35, encoding="utf-8"))}
+    fea = json.load(open(FEA35, encoding="utf-8"))["results"]
+    turb = {int(it["key"].split(":")[0][1:]): it["result"] for it in fea if it["key"].endswith(":turb")}
+    feas = [j for j, r in rows.items() if r["feasible"] == "1"]
+    assert len(feas) == 207 and sum(rows[j]["turb"] == "Р" for j in feas) == len(turb) == 65
+    assert {rows[j]["turb"] for j in turb} == {"Р"} and all(rows[j]["feasible"] == "1" for j in turb)
+    assert all(float(rows[j]["life_min_h"]) >= MG.FEA_LIFE_MIN_H for j in turb)                     # быстрая модель - все
+    assert sum(t["life_local_h"] >= MG.FEA_LIFE_MIN_H for t in turb.values()) == 9                 # CalculiX - девять
+    sel = json.load(open(REMERGE, encoding="utf-8"))["selected_after"]
+    unchecked = [x["j"] for x in sel if x["j"] not in turb]
+    assert len(sel) == 50 and len(unchecked) == 48 and {rows[j]["turb"] for j in unchecked} == {"О"}
+    assert sorted(x["j"] for x in sel if x["j"] in turb) == [478, 884]
+    assert MG.FEA_AWS_TOP == 300
+    readme = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    assert "Таких 65 из 207 допустимых" in readme and "CalculiX\n  (`life_local_h`) — только 9" in readme
+    assert "у 48 из 50 отобранных" in readme and "`merge_l1.FEA_AWS_TOP` = 300" in readme
+
+
 def test_remerge_refuses_if_prior_not_reproduced(tmp_path):
     """способ годен, только если отбор по CSV без изменений повторяет прежний: подмена div_rank - отказ"""
     rows = list(csv.DictReader(open(CSV35, encoding="utf-8")))
