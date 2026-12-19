@@ -7,7 +7,7 @@
  "n": 300,
  "seed": 20261114,
  "fingerprint": "887882d541c806b1",
- "code_sha": "ba8d48d3fcfee489",
+ "code_sha": "a669a9fe45edc6cb",
  "weights": {
   "parts": 0.35,
   "plugplay": 0.25,
@@ -34,7 +34,7 @@
   "feasible_niches": 86,
   "feasible_niches_covered": 86,
   "lost_feasible_niches": [],
-  "near_candidates": 68,
+  "near_candidates": 66,
   "archetypes": {
    "печатный рекуператор": 28,
    "печатный монолит": 24,
@@ -1881,10 +1881,10 @@
    "niche_rank": 1,
    "niche_size": 3,
    "rank": 111,
-   "score": 4.2446,
+   "score": 4.2456,
    "feasible": true,
    "violation": 0.0,
-   "eta_el": 26.04,
+   "eta_el": 26.094,
    "reasons": [
     "ниша: место 1 из 3"
    ]
@@ -2002,35 +2002,35 @@
    ]
   },
   {
-   "idx": 223,
-   "case_arch": "картридж",
-   "niche": "волновой ротор|1р|1Ц|О|N|нет|сборный:поковка/литьё|картридж",
-   "arch": "волновой ротор",
-   "niche_rank": 2,
-   "niche_size": 3,
-   "rank": 119,
-   "score": 4.1778,
-   "feasible": true,
-   "violation": 0.0,
-   "eta_el": 25.405,
-   "reasons": [
-    "ниша: место 2 из 3"
-   ]
-  },
-  {
    "idx": 260,
    "case_arch": "оболочка",
    "niche": "кластер|2р|2Ц|О|K|нет|сварка:литьё|оболочка",
    "arch": "кластер",
    "niche_rank": 3,
    "niche_size": 3,
-   "rank": 120,
+   "rank": 119,
    "score": 4.1755,
    "feasible": true,
    "violation": 0.0,
    "eta_el": 25.316,
    "reasons": [
     "ниша: место 3 из 3"
+   ]
+  },
+  {
+   "idx": 223,
+   "case_arch": "картридж",
+   "niche": "волновой ротор|1р|1Ц|О|N|нет|сборный:поковка/литьё|картридж",
+   "arch": "волновой ротор",
+   "niche_rank": 2,
+   "niche_size": 3,
+   "rank": 120,
+   "score": 4.1686,
+   "feasible": true,
+   "violation": 0.0,
+   "eta_el": 25.134,
+   "reasons": [
+    "ниша: место 2 из 3"
    ]
   },
   {
@@ -2041,10 +2041,10 @@
    "niche_rank": 1,
    "niche_size": 3,
    "rank": 121,
-   "score": 4.163,
+   "score": 4.164,
    "feasible": true,
    "violation": 0.0,
-   "eta_el": 26.04,
+   "eta_el": 26.094,
    "reasons": [
     "ниша: место 1 из 3"
    ]
@@ -2137,10 +2137,10 @@
    "niche_rank": 2,
    "niche_size": 3,
    "rank": 127,
-   "score": 4.0915,
+   "score": 4.0823,
    "feasible": true,
    "violation": 0.0,
-   "eta_el": 25.405,
+   "eta_el": 25.134,
    "reasons": [
     "ниша: место 2 из 3"
    ]
@@ -2490,10 +2490,10 @@
    "niche_rank": 1,
    "niche_size": 1,
    "rank": 149,
-   "score": 3.5749,
+   "score": 3.559,
    "feasible": true,
    "violation": 0.0,
-   "eta_el": 25.364,
+   "eta_el": 25.292,
    "reasons": [
     "ниша: место 1 из 1"
    ]
@@ -2506,10 +2506,10 @@
    "niche_rank": 1,
    "niche_size": 1,
    "rank": 150,
-   "score": 3.5645,
+   "score": 3.5482,
    "feasible": true,
    "violation": 0.0,
-   "eta_el": 25.364,
+   "eta_el": 25.292,
    "reasons": [
     "ниша: место 1 из 1"
    ]
