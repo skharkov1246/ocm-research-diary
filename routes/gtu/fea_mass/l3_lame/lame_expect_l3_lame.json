@@ -4324,6 +4324,6 @@
  "cases": "routes/gtu/fea_mass/l3_lame/fea3d_cases_l3_lame.json",
  "cases_sha256": "89d70557a5d9e60361dceb139dd70c4d27daf9cd6f1634fe9e3d5b9e4b90c096",
  "calib": "routes/gtu/funnel/l1_calib_3d.json",
- "calib_sha256": "46dc5d0287ad5a067794fe9b19cf7e3ab36aec05c6fae51438d5bb60db5d6d9c",
+ "calib_sha256": "710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c",
  "date": "2026-12-10"
 }
