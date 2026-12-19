@@ -916,6 +916,7 @@ def test_aggregate_rule_table():
              ([row("D", P, True), row("N", R, None, True)], U0, "down"),             # неизвестна - как нерешаемое
              ([row("D", P, True), row("D2", P, True), row("U", R, False, True), row("V", R, False, True)], U0, "down"),
              ([row("D", P, True), row("D2", U0, True), row("U", R, False, True)], R, "weak"),
+             ([row("D", P, True), row("U", R, False, True), row("V", U0, False)], U0, "down"),     # другой нерешаемый - не решено
              ([row("D", P, True), row("X", R, True, True, ex=True), row("U", P, False)], P, None),   # excluded не входит
              ([row("D", P, True), row("U", P, False)], P, None),
              ([row("D", P, True), row("U", U0, False)], U0, None),
