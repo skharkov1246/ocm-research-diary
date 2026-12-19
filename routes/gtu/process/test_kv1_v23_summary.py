@@ -382,7 +382,8 @@ def test_replay_package_from_replay_detail(S, SEC):
             f"{sg(100 * (Gc / g_pub - 1), 1)} %)") in SEC
     # консервативная точка к 5,8 кг/с: точное 14,885…% - 14,89 (середина интервала записи дала бы 14,88: интервал 14,8836…14,8853)
     assert cc["package"]["inlet_pub"]["dG_pct"] == 14.89 and 14.885 < 100 * (Gc / g_pub - 1) < 14.8855
-    assert "−20,5" not in SEC
+    # «−20,5» - только в оговорке о границе округления G0 (к неокруглённому G0), не как воздух к G0 слота
+    assert SEC.count("−20,5") == SEC.count("(−20,4 → −20,5 %") == 1
 
 
 # =========================================================================== фронт: использование тепла выхлопа
@@ -610,8 +611,9 @@ def test_l0_code_sha_current(S):
 
 def test_funnel_plan_guards(tmp_path, monkeypatch):
     """план воронки не переживает смену состояния: другой код L0; v3e KV-3 не посчитан (нет итогов или отбора, нет конца машины или
-    прогона в журнале, исход машины не done, итоги не на коде плана); файл задач L1 v3.6 уже собран или вход L1 v3.6 отклонён; нет
-    статуса «применено» отложенных патчей - summary отказывает (обновить план), а не пишет устаревший текст"""
+    прогона в журнале, исход машины не done, итоги не на коде плана); файла задач L1 v3.6 нет, он собран не на отборе v3e KV-3 (вход,
+    записи, M, машины), вход L1 v3.6 отклонён, или прогон L1 v3.6 уже в ветке (записи его задач в журнале, итоги слияния); нет статуса
+    «применено» отложенных патчей - summary отказывает (обновить план), а не пишет устаревший текст"""
     sys.path.insert(0, HERE)
     import kv1_v23_summary as K
     monkeypatch.setattr(K, "PLAN_CODE_SHA", "0" * 16)
@@ -664,21 +666,60 @@ def test_funnel_plan_guards(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="исходы машин"):
         K.v3e_run_status()
     monkeypatch.undo()
-    assert K.l1_v36_status()["built"] is False and K.l1_v36_status()["load_select_problems"] == []
-    monkeypatch.setattr(K, "L1_V36_JOBS", "jobs_l1_v35.json")                               # файл задач L1 уже собран
-    with pytest.raises(SystemExit, match="собран"):
+    s36 = K.l1_v36_status()
+    assert (s36["built"], s36["status"], s36["ledger_events"], s36["load_select_problems"]) == (True, "запущен", 0, [])
+    assert (s36["select_n"], s36["skipped_single_hybrids"], s36["entries"], s36["machines"]) == (3841, 36, 3805, 6)
+    monkeypatch.setattr(K, "L1_V36_JOBS", "нет_файла.json")                                    # файла задач L1 v3.6 нет
+    with pytest.raises(SystemExit, match="нет - план"):
+        K.l1_v36_status()
+    monkeypatch.undo()
+    monkeypatch.setattr(K, "L1_V36_JOBS", "jobs_l1_v35.json")                               # файл задач другого входа (v3.5)
+    with pytest.raises(SystemExit, match="собран не на отборе"):
+        K.l1_v36_status()
+    monkeypatch.undo()
+    j36 = _load(os.path.join(FUN, K.L1_V36_JOBS))           # по одному признаку на копиях файла задач: записи, M, машины, ожидание входа
+    for i, edit in enumerate((lambda d: d["input"].update(entries=d["input"]["entries"] - 1),
+                              lambda d: d["input"].update(n_skipped_single_hybrids=0),
+                              lambda d: d["input"].update(M_requested=d["input"]["M_requested"] + 1),
+                              lambda d: d["input"].update(M=d["input"]["M"] - 1),
+                              lambda d: d["input"].update(pending=True),
+                              lambda d: d["estimate"].update(machines=d["estimate"]["machines"] + 1),
+                              lambda d: d["estimate"].update(variants=d["estimate"]["variants"] - 1))):
+        d = json.loads(json.dumps(j36))
+        edit(d)
+        f = tmp_path / f"jobs36_{i}.json"
+        f.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        monkeypatch.setattr(K, "L1_V36_JOBS", str(f))
+        with pytest.raises(SystemExit, match="собран не на отборе"):
+            K.l1_v36_status()
+        monkeypatch.undo()
+    # прогон уже в ветке: итоги слияния есть (--out-dir - существующий каталог) или в журнале запись задачи l1-v36-* (SYNTHETIC)
+    d = json.loads(json.dumps(j36))
+    d["merge"]["command"] = d["merge"]["command"].replace("--out-dir routes/gtu/funnel/aws/l1_v36 ", "--out-dir routes/gtu/funnel/l0_aws_v3e ")
+    assert "l0_aws_v3e " in d["merge"]["command"]
+    f = tmp_path / "jobs36_out.json"
+    f.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(K, "L1_V36_JOBS", str(f))
+    with pytest.raises(SystemExit, match="уже в ветке .*итоги routes/gtu/funnel/l0_aws_v3e: есть"):
+        K.l1_v36_status()
+    monkeypatch.undo()
+    led = tmp_path / "ledger_l1v36.jsonl"
+    led.write_text(open(K.LEDGER, encoding="utf-8").read() + json.dumps(
+        dict(ev="launch", run_id="SYNTHETIC-l1v36", job=K.L1_V36_JOB + "m0", iid="i-SYNTHETIC")) + "\n", encoding="utf-8")
+    monkeypatch.setattr(K, "LEDGER", str(led))
+    with pytest.raises(SystemExit, match="уже в ветке .*ledger.jsonl: 1"):
         K.l1_v36_status()
     monkeypatch.undo()
     M1 = sys.modules["make_jobs_l1"]
     monkeypatch.setitem(M1.PROFILES["v36"], "input", "routes/gtu/funnel/l0_aws_v3d/funnel_l0_select_KV-3_n200000.json")
-    with pytest.raises(SystemExit, match="не готов"):                                        # вход на другом коде - load_select отклонит
+    with pytest.raises(SystemExit, match="не принят"):                                       # вход на другом коде - load_select отклонит
         K.l1_v36_status()
     monkeypatch.undo()
     L1 = sys.modules["funnel_l1"]
     for flag in ("DISC_V36", "BLADE2_V36"):                                                    # правило v3.6 уровня 1 выключено
         monkeypatch.setattr(L1, flag, False)
         assert sys.modules["make_jobs_l1"].v35_ready(M1.PROFILES["v36"]) == (True, [])      # готовность сборки флаг не видит
-        with pytest.raises(SystemExit, match="не готов .*флаги v3.6 выключены"):
+        with pytest.raises(SystemExit, match="не принят .*флаги v3.6 выключены"):
             K.l1_v36_status()
         monkeypatch.undo()
     for f in K.HELD_PATCHES:
