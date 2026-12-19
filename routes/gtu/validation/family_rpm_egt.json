@@ -21,7 +21,7 @@
   },
   {
    "file": "validation/family_rpm_egt.py",
-   "sha256": "407f982cd52b732a3ab95bce0428da4716fa336472b221e65d47624ec4fcc3da"
+   "sha256": "89e1ff3814ae5274b34ba8399f2c97e28d1c93eef6a2d08e0f8d18deee8e7011"
   },
   {
    "file": "fleet/gtu_fleet_centaur40.json",

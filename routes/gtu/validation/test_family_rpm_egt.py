@@ -61,6 +61,95 @@ def test_balance_zero_without_penalty_and_matches_cp():
     assert T1 - 500.0 == pytest.approx(dq1 * 1e3 / (20.0 * cp), rel=0.01)
 
 
+_JOBS = {}
+
+
+def _jobs():
+    """задания и строки итога: настоящие слоты пакетов (gtu_family.slots по fleet/*.json) и решения gtu_family_results.json"""
+    if not _JOBS:
+        import glob
+        fam = json.load(open(R.FAM, encoding="utf-8"))
+        slots = F.slots(sorted(glob.glob(os.path.join(R.GTU, "fleet", "*.json"))))
+        _JOBS["jobs"] = R.jobs(fam, slots)
+        _JOBS["rows"] = json.load(open(RES, encoding="utf-8"))["rows"]
+    return _JOBS["jobs"], _JOBS["rows"]
+
+
+def _job(model, scen):
+    js, rows = _jobs()
+    hit = [(j, r) for j, r in zip(js, rows) if j[1]["model"] == model and j[2] == scen]
+    assert len(hit) == 1
+    return hit[0]
+
+
+def _same(fresh, stored, path=""):
+    """свежий счёт против строки файла: числа - до 1e-9 (относительно), остальное - равенство"""
+    if isinstance(stored, dict):
+        assert set(fresh) == set(stored), path
+        for k in stored:
+            _same(fresh[k], stored[k], f"{path}/{k}")
+    elif isinstance(stored, float):
+        assert fresh == pytest.approx(stored, rel=1e-9, abs=1e-9), path
+    else:
+        assert fresh == stored, path
+
+
+@pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
+def test_jobs_match_rows():
+    """задания jobs() из gtu_family_results.json - те же 55 одновальных решений и в том же порядке, что строки итога"""
+    js, rows = _jobs()
+    assert len(js) == len(rows) >= 50
+    assert [(j[1]["model"], j[1]["variant"], j[2]) for j in js] == [(r["model"], r["variant"], r["scenario"]) for r in rows]
+    assert all(j[3]["arch"].startswith("1В") for j in js)
+
+
+@pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
+@pytest.mark.parametrize("model, scen", [("Mars 100", "базовый"),            # прямой вход, паспортный КПД генератора 0,957
+                                         ("SGT-100 (5.4 MW)", "строгий")])   # двусторонний вход колеса
+def test_one_fresh_matches_row_on_shaft_basis(model, scen):
+    """one() на настоящем слоте пересчитывается заново и совпадает со строкой итога; баланс энергии - на мощности НА ВАЛУ:
+    ΔQ = (P_клеммы / КПД генератора)·(1/η_после - 1/η_до) - вторая запись через паспортную мощность на клеммах и КПД
+    генератора слота (подстановка мощности на клеммах вместо мощности на валу даёт ΔQ на 4 % ниже)"""
+    job, row = _job(model, scen)
+    slot = job[0]
+    out = json.loads(json.dumps(R.one(job), default=float))
+    _same(out, row)
+    assert slot["eta_gen"] < 0.97 and slot["P_shaft_kW"] == pytest.approx(slot["P_kW"] / slot["eta_gen"], rel=1e-4)
+    dq = slot["P_kW"] / slot["eta_gen"] * (100.0 / out["eta_after_pct"] - 100.0 / out["eta_grid_pct"])
+    assert out["dQ_kW"] == pytest.approx(dq, rel=2e-4)
+    r0 = R.cyc(job[3])
+    T, _ = R.egt_balance(slot["P_kW"] / slot["eta_gen"], out["eta_grid_pct"], out["eta_after_pct"], out["EGT_grid_C"],
+                         out["G_air_kg_s"], r0["W_exh"], r0["Wf"])
+    assert out["EGT_after_C"] == pytest.approx(T, abs=0.02)
+    assert out["G_air_kg_s"] == pytest.approx(job[3]["G"], abs=0.05)          # расход воздуха - как у gtu_family (поле G)
+
+
+@pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
+def test_egt_cycle_fresh_taurus60():
+    """второй способ (штраф как потеря КПД компрессора в цикле) на решении Taurus 60 (строгий сценарий) пересчитывается заново
+    и совпадает со строкой итога; найденная точка цикла даёт ту же удельную работу и КПД после штрафа"""
+    job, row = _job("Taurus 60", "строгий")
+    c = job[3]
+    w = R.cyc(c)["sp_work_kJkg"]
+    cc = R.egt_cycle(c, w, row["eta_after_pct"])
+    for k in ("eta_pc", "d_eta_pc", "T41_C", "EGT_C", "eff_pct", "sp_work_kJkg"):
+        assert cc[k] == pytest.approx(row["cycle"][k], rel=1e-9, abs=1e-9), k
+    r = R.cyc(c, cc["eta_pc"], cc["T41_C"])
+    assert r["sp_work_kJkg"] == pytest.approx(w, abs=0.05) and r["eff"] * 100 == pytest.approx(row["eta_after_pct"], abs=1e-3)
+    assert cc["d_eta_pc"] < 0 and cc["T41_C"] > c["T41"]
+
+
+@pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
+def test_results_file_dq_on_shaft_power():
+    """все строки файла: добавочная теплота посчитана от мощности на валу слота, а не на клеммах (вторая запись - P_клеммы /
+    КПД генератора слота)"""
+    js, rows = _jobs()
+    for j, r in zip(js, rows):
+        s = j[0]
+        dq = s["P_kW"] / s["eta_gen"] * (100.0 / r["eta_after_pct"] - 100.0 / r["eta_grid_pct"])
+        assert r["dQ_kW"] == pytest.approx(dq, rel=2e-4, abs=1e-6), (r["model"], r["scenario"])
+
+
 @pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
 def test_results_file():
     d = json.load(open(RES, encoding="utf-8"))
