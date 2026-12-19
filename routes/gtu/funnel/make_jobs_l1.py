@@ -10,7 +10,8 @@
   python make_jobs_l1.py --v36  # v3.6 (10.12.2026, held 0002): jobs_l1_v36.json и jobs_l1_v36_fea.json по отбору уровня 0 v3e (код
                                 # уровня 0 с потолком T41 по ободу диска); одновальные гибриды исключены по умолчанию
                                 # (--no-skip-single-hybrids - включить); без входа - отказ с объяснением. Код - ветка --branch
-                                # (по умолчанию main); первая строка команды каждой машины сверяет sha256 кода уровня 1 (V36_PIN)
+                                # (по умолчанию main); первая строка команды каждой машины сверяет sha256 кода уровня 1 и
+                                # входного отбора (pins_v36), машины CalculiX - кода strength_l1 и disk.py (pins_v36_fea)
 
 Вход уровня 1 - отбор слитого уровня 0 (merge_l0): отладка - l0_aws_debug/funnel_l0_select_KV-3_n2000.json (выборка v2, уже в
 ветке, 307 вариантов), полный - l0_aws_full/funnel_l0_select_KV-3_n200000.json (выборка v2, прогон 20261115T010625Z-8893, в
@@ -72,10 +73,17 @@ PROFILES["v36"] = dict(file="jobs_l1_v36.json", input=f"{REL}/l0_aws_v3e/funnel_
                            "гибриды исключены, пока не решены правила втулки при свободном вихре")
 # v3.6: код - ветка main (туда вливается PR с DISC_V36, ENV_V36 и --skip-single-hybrids; в ветке claude/lucid-allen-yvps5d прежних
 # файлов задач этого кода нет - запуск оттуда упал бы на каждой машине). Как make_jobs_l0 v3e: первая строка команды машины сверяет
-# sha256 файлов кода уровня 1 (funnel_l1.CODE_FILES), калибровки 3D (её поля - в отпечатке funnel_l1.code_sha) и кода уровня 0
-# (make_jobs_l0.V3E_PIN) с файлами сборки - чужой код = отказ задачи до счёта
+# sha256 файлов кода уровня 1 (funnel_l1.CODE_FILES), калибровки 3D (её поля - в отпечатке funnel_l1.code_sha), кода уровня 0
+# (make_jobs_l0.V3E_PIN) и входного отбора уровня 0 v3e с файлами сборки - чужой код или другой отбор = отказ задачи до счёта.
+# Вход сверяется по sha256 файла, а не только по отпечаткам выборки и кода уровня 0 (funnel_l1.load_select): другой отбор того же
+# кода уровня 0 прошёл бы load_select, но с --top и делением на части сборки. Машина CalculiX (jobs_l1_v36_fea.json) запускается
+# из той же ветки после слияния уровня 1 - её первая строка сверяет код, который она выполняет (V36_FEA_PIN), с тем же sha256, что
+# у уровня 1; её вход (funnel_l1_fea_cases.json) пишет merge_l1 после прогона, при сборке его ещё нет - он не сверяется
 V36_BRANCH = "main"
 V36_CALIB = "l1_calib_3d.json"                  # = funnel_l1.CALIB_3D = strength_l1_3d.CALIB_FILE
+CODE_REPO = REPO                                # корень репозитория кода (тесты подменяют REPO - корень входа, - но не его)
+V36_FEA_PIN = (f"{REL}/strength_l1.py", f"{REL}/make_model.py",          # strength_l1.py --run-cases: импорт make_model,
+               "routes/gtu/platform/fea/disk.py", "routes/gtu/platform/fea/materials.json")   # disk.py и его материалы
 L0_V3D_MAKE = "python3 routes/gtu/funnel/make_jobs_l0.py --v3d"
 L0_V3E_MAKE = "python3 routes/gtu/funnel/make_jobs_l0.py --v3e"
 RESCORE_V2 = (f"python3 {REL}/merge_l1.py --rescore --kv KV-3 --m 3983 --shards 40 --in routes/gtu/platform/aws/runs/<run_id_l1_full_v2> "
@@ -133,17 +141,35 @@ def v36_pin_files():
     return tuple(out)
 
 
-def pins_v36():
-    """sha256 файлов v36_pin_files() (пути от корня репозитория) и отпечаток funnel_l1.code_sha этого кода"""
+def _sha256(path):
     import hashlib
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def pins_v36(input_rel=None):
+    """sha256 файлов v36_pin_files() и входного отбора уровня 0 v3e (input_rel, по умолчанию - вход профиля v36; файл - от REPO,
+    код - от папки funnel), пути от корня репозитория; и отпечаток funnel_l1.code_sha этого кода"""
     import funnel_l1 as L1
-    pins = {f"{REL}/{f}": hashlib.sha256(open(os.path.join(HERE, f), "rb").read()).hexdigest() for f in v36_pin_files()}
+    pins = {f"{REL}/{f}": _sha256(os.path.join(HERE, f)) for f in v36_pin_files()}
+    input_rel = input_rel or PROFILES["v36"]["input"]
+    path = os.path.join(REPO, input_rel)
+    if not os.path.exists(path):
+        raise SystemExit(f"make_jobs_l1.py --v36: нет входа {input_rel} - sha256 входного отбора для первой строки команды машины не "
+                         "посчитать; задачи L1 v3.6 без сверки входа не собираются (сначала уровень 0 v3e и merge_l0 - отказ write_v36)")
+    pins[input_rel] = _sha256(path)
     return pins, L1.code_sha()
 
 
-def pin_check_line(pins):
+def pins_v36_fea():
+    """sha256 кода машины CalculiX L1 v3.6 (V36_FEA_PIN: strength_l1.py --run-cases, make_model.py, disk.py, materials.json), пути от
+    корня репозитория"""
+    return {p: _sha256(os.path.join(CODE_REPO, *p.split("/"))) for p in V36_FEA_PIN}
+
+
+def pin_check_line(pins, who="код уровня 1 или вход (отбор уровня 0 v3e)"):
     """первая строка команды машины L1 v3.6 - тот же способ, что у уровня 0 v3e (make_jobs_l0.pin_check_line)"""
-    return J0.pin_check_line(pins, who="код уровня 1", remake="make_jobs_l1.py --v36")
+    return J0.pin_check_line(pins, who=who, remake="make_jobs_l1.py --v36")
 
 
 def t_variant(m, starts, maxfev):
@@ -226,20 +252,36 @@ def estimate(P, jobs, tv, m):
                 upper_bound_rule="раннер: (MaxPrice + диск + IPv4) × (max_min + 10) / 60 на машину", price=PRICE)
 
 
-def fea_jobs(l1_dir="l1_full", name="l1-fea300"):
-    return dict(_comment=("CalculiX (disk.py) для лучших 300 вариантов уровня 1: вход - funnel_l1_fea_cases.json, который пишет merge_l1.py "
-                          "--fea-cases-out (положить в ветку до запуска). Контейнер ubuntu:24.04 с calculix-ccx и numpy; ccx - в один поток, "
-                          "случаи параллельно ($NPROC)."),
-                defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=30),
-                jobs=[dict(name=name, container="ubuntu:24.04",
-                           container_setup=["apt-get update -q",
-                                            "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"],
-                           command=f"python3 {REL}/strength_l1.py --run-cases {REL}/aws/{l1_dir}/funnel_l1_fea_cases.json --workers \"$NPROC\" --out \"$GTU_OUT\"",
-                           max_min=40)],
-                estimate=dict(cases="до 300 вариантов × 1-3 колеса", s_per_case="5-20 с (disk.py, сетка 40×6, один поток - оценка по примерам)",
-                              usd_expected=round(0.5 * PRICE["alt"], 2),
-                              usd_expected_basis="оценка: машина около 30 мин (как make_jobs_l23.py, строка jobs_l1_fea.json сметы)",
-                              usd_upper_bound=round((PRICE["upper"] + J0.IPV4_USD_H) * 50 / 60, 2)))
+FEA_PIN_WHO = "код CalculiX уровня 1 (strength_l1.py, disk.py)"
+
+
+def fea_jobs(l1_dir="l1_full", name="l1-fea300", branch=None, pins=None):
+    """задание CalculiX лучших 300 вариантов уровня 1; branch и pins (v3.6) - ветка кода в _comment и input, первая строка команды
+    сверяет sha256 кода машины (pin_check_line, V36_FEA_PIN) - чужой strength_l1.py или disk.py в клоне ветки = отказ до счёта"""
+    cmd = (f"python3 {REL}/strength_l1.py --run-cases {REL}/aws/{l1_dir}/funnel_l1_fea_cases.json --workers \"$NPROC\" "
+           f"--out \"$GTU_OUT\"")
+    if pins:
+        cmd = pin_check_line(pins, who=FEA_PIN_WHO) + "\n" + cmd
+    doc = dict(_comment=("CalculiX (disk.py) для лучших 300 вариантов уровня 1: вход - funnel_l1_fea_cases.json, который пишет merge_l1.py "
+                         "--fea-cases-out (положить в ветку до запуска). Контейнер ubuntu:24.04 с calculix-ccx и numpy; ccx - в один поток, "
+                         "случаи параллельно ($NPROC)."
+                         + (f" Код - ветка {branch}." if branch else "")
+                         + (" Первая строка команды сверяет sha256 кода машины (strength_l1.py, make_model.py, disk.py, materials.json) "
+                            "с input.code_sha256 - тем же, что у файла задач уровня 1 (иначе отказ до счёта); вход - после слияния "
+                            "уровня 1, не сверяется." if pins else "")),
+               defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=30),
+               jobs=[dict(name=name, container="ubuntu:24.04",
+                          container_setup=["apt-get update -q",
+                                           "apt-get install -y -q --no-install-recommends calculix-ccx python3 python3-numpy python3-scipy"],
+                          command=cmd, max_min=40)],
+               estimate=dict(cases="до 300 вариантов × 1-3 колеса", s_per_case="5-20 с (disk.py, сетка 40×6, один поток - оценка по примерам)",
+                             usd_expected=round(0.5 * PRICE["alt"], 2),
+                             usd_expected_basis="оценка: машина около 30 мин (как make_jobs_l23.py, строка jobs_l1_fea.json сметы)",
+                             usd_upper_bound=round((PRICE["upper"] + J0.IPV4_USD_H) * 50 / 60, 2)))
+    if branch or pins:
+        doc["input"] = dict(branch=branch, code_sha256=pins, file=f"{REL}/aws/{l1_dir}/funnel_l1_fea_cases.json",
+                            command=f"python3 routes/gtu/funnel/make_jobs_l1.py --v36 --branch {branch}" if branch else None)
+    return doc
 
 
 def write_v3(plan_out):
@@ -385,8 +427,9 @@ def write_v35(plan_out):
 def write_v36(plan_out, skip_single_hybrids=True, branch=V36_BRANCH, out_dir=None):
     """jobs_l1_v36.json и jobs_l1_v36_fea.json (правила v3.6, held 0002) в out_dir (по умолчанию - папка funnel); одновальные
     гибриды исключены по умолчанию - флаг записан в input.skip_single_hybrids и в команды (--skip-single-hybrids). Код - ветка
-    branch (по умолчанию main): plan и run - с --branch branch; первая строка команды каждой машины сверяет sha256 кода уровня 1
-    (input.code_sha256, pins_v36) - чужой код в клоне ветки = отказ до счёта. Без входа (отбор уровня 0 v3e) - отказ"""
+    branch (по умолчанию main): plan и run - с --branch branch; первая строка команды каждой машины сверяет sha256 кода уровня 1 и
+    входного отбора (input.code_sha256, pins_v36) - чужой код или другой отбор в клоне ветки = отказ до счёта; машина CalculiX - sha256
+    своего кода (pins_v36_fea, те же значения). Без входа (отбор уровня 0 v3e) - отказ"""
     import funnel_l1 as L1
     PROFILES["v36"]["skip_single_hybrids"] = bool(skip_single_hybrids)
     P0 = PROFILES["v36"]
@@ -406,8 +449,8 @@ def write_v36(plan_out, skip_single_hybrids=True, branch=V36_BRANCH, out_dir=Non
     pins, l1_sha = pins_v36()
     doc = dict(_comment=("Уровень 1 воронки, v3.6 (.agent/held/2026-12-10/README.md, патч 0002). Раннер берёт только defaults и jobs; "
                          "блоки input, calib, merge, estimate, plan_check - для сессии с ключами. Код - ветка " + branch + "; первая строка "
-                         "команды каждой машины сверяет sha256 кода уровня 1 с input.code_sha256 (иначе отказ до счёта). Сгенерировано "
-                         "make_jobs_l1.py --v36; правки - в нём."),
+                         "команды каждой машины сверяет sha256 кода уровня 1 и входного отбора уровня 0 v3e с input.code_sha256 (иначе "
+                         "отказ до счёта). Сгенерировано make_jobs_l1.py --v36; правки - в нём."),
                defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=J0.EBS_GB,
                              python="3.12", pip=PIP),
                jobs=jobs,
@@ -431,7 +474,7 @@ def write_v36(plan_out, skip_single_hybrids=True, branch=V36_BRANCH, out_dir=Non
     doc["plan_check"] = J0.plan_check(path, plan_out, branch)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, ensure_ascii=False, indent=1)
-    fj = fea_jobs("l1_v36", "l1-v36-fea300")
+    fj = fea_jobs("l1_v36", "l1-v36-fea300", branch=branch, pins=pins_v36_fea())
     pf = os.path.join(out_dir, P["fea_file"])
     with open(pf, "w", encoding="utf-8") as fh:
         json.dump(fj, fh, ensure_ascii=False, indent=1)
