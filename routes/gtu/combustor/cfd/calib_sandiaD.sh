@@ -56,8 +56,12 @@
 #                     Cε3 0,79); LaunderSharmaKE - стенки k = ε = 1e-10, nutLowReWallFunction; realizableKE - без C1
 #                     (--c1 - код 21)
 #   --edc v2005|v1981 EDCCoeffs.version (v2005 по умолчанию)
-#   --mesh m2p|m3g|m4g|m3t  сетка v3 (m3g по умолчанию; числа ячеек - sandiaD_mesh.py, пишутся в _variant.json);
-#                     m3t - m3g без хвоста z > 0,4987 м (ряды 0-293, cfd/sandiaD_mesh3.py; проба 3, R3): вход - как у m3g
+#   --mesh m2p|m3g|m4g|m3t|m3a|m3v  сетка v3 (m3g по умолчанию; числа ячеек - sandiaD_mesh.py, пишутся в _variant.json);
+#                     m3t - m3g без хвоста z > 0,4987 м (ряды 0-293, cfd/sandiaD_mesh3.py; проба 3, R3): вход - как у m3g;
+#                     m3a - ось конечного радиуса 0,02 мм, патч axis symmetryPlane (проба 4, H4 грань): запись axis во
+#                     все поля 0.orig (sandiaD_mesh3.py --axis-bc, читается обратно, код 26), ось выборки Centerline -
+#                     x 3e-5 м (внутри первой ячейки), --init cold не принимается (точки flameProbes оси вне сетки);
+#                     m3v - две первые ячейки струи m3g слиты (проба 4, H4 объём); вход обеих - как у m3g
 #   --coflow tnf|v2   спутный поток: tnf - I 1 %, L 5 мм; v2 - как учебник (I 4,71 %, L 19,7 мм)
 #   --pilot tud|bulk  пилот: tud - профиль LDV; bulk - однородный 11,4 м/с, I 6,28 % (v2)
 #   --max-dt X        PIMPLE.maxDeltaT (3e-4 по умолчанию)
@@ -67,6 +71,13 @@
 #                     (код 21); имя по умолчанию - хвост _rd<X>
 #   --n-outer N       PIMPLE.nOuterCorrectors (целое ≥ 1; шаблон - 1): внешних корректоров p-U-h-Y на итерацию (химия -
 #                     в каждом, цена около ×N - оценка; проба 3, R11); читается обратно (код 21); хвост _no<N>
+#   --max-co X        PIMPLE.maxCo (0 < X ≤ 1 без порядка; шаблон - 0,15): потолок числа Куранта локального шага LTS
+#                     (проба 4, H5 тесное: шаг осевых ячеек ограничен Курантом); читается обратно всегда (код 21,
+#                     readback.maxCo); хвост _mc<X>
+#   --log-bound N     журнал решателя через cfd/log_bound.py: на шаг времени - первые N блоков предупреждений каждого
+#                     вида (absorptionCoeffs, janafThermo) как есть, остальные - счётом в строке [log_bound] (числа
+#                     счёта не меняет; проба 4 - журналы R8, R9 пробы 3 по 5-6 ГБ); итог - _bound_log.reactingFoam*.json;
+#                     код решателя - его собственный (PIPESTATUS), сбой фильтра - _log_bound_rc, а не код 30
 #                     Оба ключа читаются обратно всегда (v3): в _v3_readback.tsv и readback.rDeltaTDampingCoeff,
 #                     readback.nOuterCorrectors _variant.json
 #   --init fdab|map:DIR:TIME|case:DIR|cold
@@ -120,6 +131,7 @@ C1=""; MESH=m1; CHEM=tdac; COMB=EDC; INIT=cold; COLD=1500; HOT=3500; WRITE=100; 
 TEMPLATE=""; SETUP_ONLY=0; OUTROOT="${GTU_OUT:-/tmp/sandia}"; NAME=""; V1=0; STOP_AT=0; INIT_CASE=
 CALIB=v2; TURB=""; EDCV=""; COFLOW=""; PILOT=""; MAXDT=""; MESH_SET=0; V3_KEYS=""; MAP_TIME=""; GOT_MAXDT=""; TT=""
 TAUW=""; HOTCHEM=on; DIAG=0; GOT_TAU=""; GOT_TAUSF=""; RDTD=""; NOUT=""; GOT_RDTD=""; GOT_NOUT=""
+MAXCO=""; GOT_MAXCO=""; LOGB=""; SAMPLE_X=0.00001
 if [ $# -ge 1 ] && [[ "$1" =~ ^[0-9]+([.][0-9]+)?$ ]]; then C1="$1"; V1=1; shift; fi
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -146,6 +158,8 @@ while [ $# -gt 0 ]; do
     --max-dt) need "$1" $#; MAXDT="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --rdt-damping) need "$1" $#; RDTD="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --n-outer) need "$1" $#; NOUT="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --max-co) need "$1" $#; MAXCO="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
+    --log-bound) need "$1" $#; LOGB="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --isat-tau-width) need "$1" $#; TAUW="$2"; V3_KEYS="$V3_KEYS $1"; shift 2;;
     --frozen) HOTCHEM=off; V3_KEYS="$V3_KEYS $1"; shift;;
     --diag) DIAG=1; V3_KEYS="$V3_KEYS $1"; shift;;
@@ -164,7 +178,10 @@ if [ "$CALIB" = v3 ]; then
   esac
   if [ "$TT" = RKE ]; then [ -z "$C1" ] || fail 21 "realizableKE: C1 не задаётся (у модели нет C1), --c1 $C1"
   else [[ "$C1" =~ ^[0-9]+([.][0-9]+)?$ ]] || fail 2 "C1 - число (--c1 1.52)"; fi
-  case "$MESH" in m2p|m3g|m4g|m3t) ;; *) fail 2 "--calib v3: --mesh m2p|m3g|m4g|m3t";; esac
+  case "$MESH" in m2p|m3g|m4g|m3t|m3a|m3v) ;; *) fail 2 "--calib v3: --mesh m2p|m3g|m4g|m3t|m3a|m3v";; esac
+  if [ "$MESH" = m3a ] && [ "$INIT" = cold ]; then
+    fail 2 "--mesh m3a и --init cold: точки flameProbes оси (x 1e-5 м) - вне сетки с осью r0 0,02 мм"
+  fi
   case "$EDCV" in v2005|v1981) ;; *) fail 2 "--edc v2005|v1981";; esac
   case "$COFLOW" in tnf|v2) ;; *) fail 2 "--coflow tnf|v2";; esac
   case "$PILOT" in tud|bulk) ;; *) fail 2 "--pilot tud|bulk";; esac
@@ -177,6 +194,15 @@ if [ "$CALIB" = v3 ]; then
   fi
   if [ -n "$NOUT" ]; then
     [[ "$NOUT" =~ ^[0-9]+$ ]] && [ "$NOUT" -ge 1 ] || fail 2 "--n-outer - целое ≥ 1"
+  fi
+  if [ -n "$MAXCO" ]; then
+    # без порядка: значение идёт в имя кейса (_mc<X>)
+    [[ "$MAXCO" =~ ^[0-9]+([.][0-9]+)?$ ]] || fail 2 "--max-co - число 0 < X ≤ 1 без порядка (0.075)"
+    python3 -c 'import sys; x = float(sys.argv[1]); sys.exit(0 if 0 < x <= 1 else 1)' "$MAXCO" \
+      || fail 2 "--max-co: 0 < X ≤ 1"
+  fi
+  if [ -n "$LOGB" ]; then
+    [[ "$LOGB" =~ ^[0-9]+$ ]] && [ "$LOGB" -ge 1 ] || fail 2 "--log-bound - целое ≥ 1"
   fi
   if [ -n "$TAUW" ]; then
     # без «+» в порядке: значение идёт в имя кейса (_tw<W>, [A-Za-z0-9._-])
@@ -213,6 +239,7 @@ if [ -z "$NAME" ] && [ "$CALIB" = v3 ]; then
   if [ "$HOTCHEM" = off ]; then NAME="${NAME}_frz"; fi
   if [ -n "$RDTD" ]; then NAME="${NAME}_rd$RDTD"; fi
   if [ -n "$NOUT" ]; then NAME="${NAME}_no$NOUT"; fi
+  if [ -n "$MAXCO" ]; then NAME="${NAME}_mc$MAXCO"; fi
 fi
 if [ -z "$NAME" ]; then
   if [ "$V1" = 1 ] && [ "$MESH$CHEM$COMB$INIT" = "m1tdacEDCcold" ]; then NAME="SandiaD_C1_$C1"
@@ -362,7 +389,7 @@ fi
 BM_F="$D/system/blockMeshDict"
 if [ "$CALIB" = v3 ]; then      # сетка v3 - генератор (числа ячеек и уклоны - там же, в _v3_mesh.json)
   MESH_PY=sandiaD_mesh.py; INLET_MESH=$MESH     # m3t - sandiaD_mesh3.py (sandiaD_mesh.py закреплён в L1); вход - как у m3g
-  if [ "$MESH" = m3t ]; then MESH_PY=sandiaD_mesh3.py; INLET_MESH=m3g; fi
+  case "$MESH" in m3t|m3a|m3v) MESH_PY=sandiaD_mesh3.py; INLET_MESH=m3g;; esac   # m3a, m3v - проба 4 (H4)
   python3 "$HERE/$MESH_PY" --mesh "$MESH" --out "$BM_F" --json > "$D/_v3_mesh.json" || fail 24 "$MESH_PY"
   CELLS_EXP=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["cells"])' "$D/_v3_mesh.json") \
     || fail 25 "число ячеек сетки v3 не прочитано"
@@ -450,6 +477,14 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
     sed -i 's|end (0.00001 0 0.500); nPoints 500;|end (0.00001 0 0.648); nPoints 650;|' "$f"
     grep -qF 'end (0.00001 0 0.648); nPoints 650;' "$f" || fail 27 "$(basename "$f"): ось не удлинена до 0,648 м"
   done
+  if [ "$MESH" = m3a ]; then    # проба 4, H4 грань: ось r0 0,02 мм - линия x 1e-5 м вне сетки; x 3e-5 м - в первой ячейке
+    SAMPLE_X=0.00003
+    for f in "$D/system/sampleDict" "$D/system/sampleSandia"; do
+      sed -i 's|start (0.00001 0 0); end (0.00001 0 0.648);|start (0.00003 0 0); end (0.00003 0 0.648);|' "$f"
+      grep -qF 'start (0.00003 0 0); end (0.00003 0 0.648); nPoints 650;' "$f" \
+        || fail 27 "$(basename "$f"): ось выборки не сдвинута в сетку m3a (x 3e-5 м)"
+    done
+  fi
   # ----------------------------------------------------------------------- постановка v3 в 0.orig и constant (код 21)
   phase v3setup
   V3ARGS=(--case "$D" --mesh "$INLET_MESH" --pilot "$PILOT" --coflow "$COFLOW" --tnf-dir "$COMB_DIR/calib_aws/tnf_data"
@@ -531,6 +566,22 @@ if [ "$CALIB" = v3 ]; then      # T5: ось до x/d 90 (0,648 м) в обои�
   fi
   printf '%s\t%s\t%s\n' system/fvSolution PIMPLE.rDeltaTDampingCoeff "$GOT_RDTD" >> "$D/_v3_readback.tsv"
   printf '%s\t%s\t%s\n' system/fvSolution PIMPLE.nOuterCorrectors "$GOT_NOUT" >> "$D/_v3_readback.tsv"
+  # проба 4 (H5 тесное): потолок Куранта LTS; задан - пишется; читается обратно всегда (шаблон - 0,15)
+  if [ -n "$MAXCO" ]; then
+    fd_set "$D/system/fvSolution" PIMPLE.maxCo "$MAXCO" || fail 27 "PIMPLE.maxCo"
+  fi
+  GOT_MAXCO=$(fd_get "$D/system/fvSolution" PIMPLE.maxCo || true)
+  if [ -n "$MAXCO" ]; then
+    num_eq "$GOT_MAXCO" "$MAXCO" || fail 21 "PIMPLE.maxCo прочитан обратно как '$GOT_MAXCO', ожидалось $MAXCO"
+  fi
+  printf '%s\t%s\t%s\n' system/fvSolution PIMPLE.maxCo "$GOT_MAXCO" >> "$D/_v3_readback.tsv"
+  if [ "$MESH" = m3a ]; then    # проба 4, H4 грань: патч axis - symmetryPlane, запись во всех полях 0.orig (код 26)
+    python3 "$HERE/sandiaD_mesh3.py" --axis-bc "$D/0.orig" > "$D/_v3_axis_bc.json" || fail 26 "0.orig: запись axis (m3a)"
+    for f in "$D"/0.orig/*; do
+      [ -f "$f" ] && grep -q '^boundaryField' "$f" || continue
+      rb "0.orig/$(basename "$f")" boundaryField.axis.type symmetryPlane
+    done
+  fi
   if [ "$DIAG" = 1 ]; then      # --diag: min/max и место полей каждую итерацию в журнале решателя (числа счёта те же)
     foamDictionary "$D/system/controlDict" -entry functions -add '{}' > /dev/null 2>&1 || fail 27 "controlDict functions"
     foamDictionary "$D/system/controlDict" -entry functions.v3minmax -add '{ type fieldMinMax; libs (fieldFunctionObjects); fields (T U p k epsilon Qdot); location yes; mode magnitude; writeControl timeStep; writeInterval 1; }' \
@@ -684,7 +735,9 @@ if "$CALIB" == "v3":            # схема 2: факторы v3 и их чте
                            "map_time": int("$MAP_TIME") if "$MAP_TIME" else None,
                            "isat_tau_width_s": float("$TAUW") if "$TAUW" else None, "hot_chemistry": "$HOTCHEM",
                            "diag": bool($DIAG), "rdt_damping": float("$RDTD") if "$RDTD" else None,
-                           "n_outer": int("$NOUT") if "$NOUT" else None})
+                           "n_outer": int("$NOUT") if "$NOUT" else None,
+                           "max_co": float("$MAXCO") if "$MAXCO" else None,
+                           "log_bound": int("$LOGB") if "$LOGB" else None})
     v["init_fields"]["source_time"] = int("$T_START") if "$INIT" in ("case", "map") else None
     s3 = json.load(open(os.path.join(d, "_v3_setup.json")))
     rb = [ln.rstrip("\n").split("\t") for ln in open(os.path.join(d, "_v3_readback.tsv")) if ln.strip()]
@@ -693,12 +746,17 @@ if "$CALIB" == "v3":            # схема 2: факторы v3 и их чте
                           "tabulation_tolerance": float("$GOT_TOL"),
                           "rDeltaTDampingCoeff": float("$GOT_RDTD") if "$GOT_RDTD" else None,
                           "nOuterCorrectors": int("$GOT_NOUT") if "$GOT_NOUT".isdigit() else None,
+                          "maxCo": float("$GOT_MAXCO") if "$GOT_MAXCO" else None,
                           "foamDictionary": [{"file": a, "entry": b, "value": c} for a, b, c in rb],
                           "setup": s3.get("readback_0orig")})
     v["inlet"] = {k: s3.get(k) for k in ("source", "pilot", "coflow", "coflow_values", "pilot_NO", "means_m_s",
                                          "k_assumption", "radiation", "low_re_walls", "pope")}
     v["mesh"]["spec"] = json.load(open(os.path.join(d, "_v3_mesh.json")))
     v["sample"] = {"centerline_end_m": 0.648, "centerline_points": 650}
+    if "$MESH" == "m3a":        # проба 4: ось выборки сдвинута внутрь сетки с осью r0 0,02 мм
+        v["sample"]["centerline_x_m"] = float("$SAMPLE_X")
+        ab = os.path.join(d, "_v3_axis_bc.json")
+        v["mesh"]["axis_bc"] = json.load(open(ab)) if os.path.exists(ab) else None
 p = os.path.join(d, "_variant.json")
 if os.path.exists(p):
     old = json.load(open(p))
@@ -717,12 +775,23 @@ fi
 # --------------------------------------------------------------------------- счёт (коды 28, 30, 31)
 export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
 RUN_AS=()       # пусто - решатель от текущего пользователя; иначе - setpriv к непривилегированному (код кейса, Pope)
-solve() {   # $1 - журнал (пишет оболочка: журнал - от текущего пользователя, каталог кейса - от RUN_AS)
+solve_raw() {
   if [ "$NP" -gt 1 ]; then
-    "${RUN_AS[@]}" mpirun --bind-to none --oversubscribe -np "$NP" reactingFoam -parallel > "$1" 2>&1
+    "${RUN_AS[@]}" mpirun --bind-to none --oversubscribe -np "$NP" reactingFoam -parallel
   else
-    "${RUN_AS[@]}" reactingFoam > "$1" 2>&1
+    "${RUN_AS[@]}" reactingFoam
   fi
+}
+solve() {   # $1 - журнал (пишет оболочка: журнал - от текущего пользователя, каталог кейса - от RUN_AS)
+  if [ -z "$LOGB" ]; then
+    solve_raw > "$1" 2>&1
+    return
+  fi
+  # проба 4: журнал через ограничитель предупреждений; код - решателя (PIPESTATUS[0]), сбой фильтра - отдельно
+  solve_raw 2>&1 | python3 -u "$HERE/log_bound.py" --keep "$LOGB" --stats "_bound_$1.json" > "$1"
+  local -a ps=("${PIPESTATUS[@]}")
+  [ "${ps[1]:-0}" = 0 ] || echo "$1 ${ps[1]}" >> _log_bound_rc
+  return "${ps[0]}"
 }
 if [ "$NP" -gt 1 ]; then
   phase decompose
