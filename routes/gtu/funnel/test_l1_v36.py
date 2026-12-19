@@ -17,7 +17,9 @@
   d. одновальные гибриды: single_hybrid по нише, order_entries(skip_single_hybrids) на отборе v3d убирает 178 записей (столько же
      их строк в CSV L1 v3.5), run_parts и main передают флаг дальше (метаданные частей), make_jobs_l1 профиль v36 - флаг в
      командах и в метаданных, без входа v3e - отказ с объяснением; по холостому отбору v3e во временной копии - ветка main и
-     первая строка команды машины - сверка sha256 кода уровня 1 (код HEAD - проходит, чужой код - отказ, код 1);
+     первая строка команды машины - сверка sha256 кода уровня 1 и файлов, которые читает машина (код HEAD - проходит, чужой код
+     или данные - отказ, код 1); замер аудитом open: funnel_l1.py (4 варианта, короткая оптимизация) и strength_l1.py --run-cases
+     (2 случая, если есть ccx) читают из репозитория только файлы из своей сверки;
   e. текучесть корня пера ступеней 2+ (strength_l1_3d.blade2_rules): K = калибровка l1_v36_blade2_calib.json (наибольший k по
      11 различным колёсам роли, повторы двух прогонов 3D - один раз; 11 из 11 отказов 3D отклонены, ложных 0), ступень 1
      правилом не проверяется; худшая ступень - наибольшее K·σ/σ0,2, граница 1,0 проходит; по умолчанию - мягкий флаг
@@ -32,7 +34,8 @@
   j. уровень 0 v3e (вход L1 v3.6): профиль make_jobs_l0 как v3d (KV-3 200 000, 30 частей, 6 машин), папка l0_aws_v3e, первая
      строка команды машины сверяет sha256 кода уровня 0 (чужой код - отказ), файл задач jobs_l0_v3e_kv3.json - на коде HEAD;
   пересчёт: точка CSV с флагами v3.5 повторяет вердикт CSV, с флагами v3.6 - новые правила по данным пересчёта 10.12.2026.
-Придуманные числа - FIXTURE (правило 18). ccx и оптимизатор не нужны. Запуск: python3 -m pytest -q test_l1_v36.py"""
+Придуманные числа - FIXTURE (правило 18). ccx нужен только замеру машины CalculiX (без ccx - пропуск); оптимизатор - только замеру
+машины уровня 1 (4 варианта, 1 старт). Запуск: python3 -m pytest -q test_l1_v36.py"""
 import csv
 import json
 import os
@@ -341,9 +344,10 @@ def _v36_dry_select(root):
 def test_make_jobs_v36_branch_main_and_code_pins(tmp_path, monkeypatch, flags):
     """make_jobs_l1 --v36 по холостому отбору v3e во временной копии: ветка main (input, plan, _comment; не claude/lucid-allen-yvps5d,
     где кода v3.6 нет); первая строка команды каждой машины и l1-starts2x - сверка sha256 кода уровня 1 (funnel_l1.CODE_FILES,
-    калибровка 3D, код уровня 0) = код HEAD и входного отбора = файл сборки; в копии с кодом HEAD - код 0, с изменённым файлом
-    кода или с другим отбором того же кода уровня 0 (load_select его принимает) - отказ (код 1) до счёта. Машина CalculiX
-    (jobs_l1_v36_fea.json) - та же ветка и сверка своего кода (V36_FEA_PIN, те же sha256, что у уровня 1). --branch передаётся сборке"""
+    калибровка 3D, код уровня 0), прочих файлов, которые читает машина (V36_DATA_PIN: gtu_explore.py и данные), = HEAD и входного
+    отбора = файл сборки; в копии с файлами HEAD - код 0, с изменённым файлом кода или данных или с другим отбором того же кода
+    уровня 0 (load_select его принимает) - отказ (код 1) до счёта. Машина CalculiX (jobs_l1_v36_fea.json) - та же ветка и сверка
+    своих четырёх файлов (V36_FEA_PIN, те же sha256, что у уровня 1). --branch передаётся сборке"""
     import hashlib
     import shutil
     import subprocess
@@ -367,7 +371,13 @@ def test_make_jobs_v36_branch_main_and_code_pins(tmp_path, monkeypatch, flags):
     pins = dict(doc["input"]["code_sha256"])
     inp = MJ.PROFILES["v36"]["input"]
     assert set(MJ.v36_pin_files()) == set(L1.CODE_FILES) | {"l1_calib_3d.json"} | set(J0.V3E_PIN)
-    assert list(pins) == [f"routes/gtu/funnel/{f}" for f in MJ.v36_pin_files()] + [inp] and doc["input"]["l1_code_sha"] == L1.code_sha()
+    assert set(MJ.V36_DATA_PIN) == {"routes/gtu/gtu_explore.py", "routes/gtu/gtu_family_results.json",
+                                    "routes/gtu/fleet/gtu_fleet_taurus60.json", "routes/gtu/frame3/frame3_point_results.json",
+                                    "routes/gtu/frame3/frame3_fea_results.json", "routes/gtu/platform/fea/disk_results.json",
+                                    "routes/gtu/platform/fea/materials.json"}
+    assert f"routes/gtu/fleet/{L1.FS.FLEET[L1.FS.KV['KV-3'][0]]}" in MJ.V36_DATA_PIN             # паспорт точки KV-3
+    assert list(pins) == ([f"routes/gtu/funnel/{f}" for f in MJ.v36_pin_files()] + list(MJ.V36_DATA_PIN) + [inp]
+                          ) and doc["input"]["l1_code_sha"] == L1.code_sha()
     assert doc["input"]["file"] == inp and inp == "routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json"
     assert doc["input"]["l1_code_sha"] != L0.code_sha()
     assert pins.pop(inp) == hashlib.sha256((root / inp).read_bytes()).hexdigest()       # вход - холостой отбор копии, не ветки
@@ -385,11 +395,13 @@ def test_make_jobs_v36_branch_main_and_code_pins(tmp_path, monkeypatch, flags):
     # машина CalculiX: ветка main, первая строка - сверка кода strength_l1.py --run-cases (те же sha256, что у уровня 1)
     fpins = fj["input"]["code_sha256"]
     assert list(fpins) == list(MJ.V36_FEA_PIN) and fj["input"]["branch"] == "main" and "Код - ветка main." in fj["_comment"]
+    assert set(fpins) == {"routes/gtu/funnel/strength_l1.py", "routes/gtu/funnel/make_model.py", "routes/gtu/platform/fea/disk.py",
+                          "routes/gtu/platform/fea/materials.json"}
     assert fj["input"]["file"] == "routes/gtu/funnel/aws/l1_v36/funnel_l1_fea_cases.json"
     for p, h in fpins.items():
         assert h == hashlib.sha256(open(os.path.join(repo0, p), "rb").read()).hexdigest(), p
         assert pins.get(p, h) == h, p                                    # общие с уровнем 1 файлы - те же sha256
-    assert {"routes/gtu/funnel/strength_l1.py", "routes/gtu/funnel/make_model.py"} <= set(pins) & set(fpins)
+    assert set(fpins) - set(pins) == {"routes/gtu/platform/fea/disk.py"}  # прочие три сверяет и уровень 1; disk.py он не читает
     fline = MJ.pin_check_line(fpins, who=MJ.FEA_PIN_WHO)
     assert len(fj["jobs"]) == 1
     ffirst, fsecond = fj["jobs"][0]["command"].split("\n")
@@ -411,26 +423,37 @@ def test_make_jobs_v36_branch_main_and_code_pins(tmp_path, monkeypatch, flags):
     orig = victim.read_bytes()
     victim.write_text(victim.read_text(encoding="utf-8") + "\n# FIXTURE: чужой код\n", encoding="utf-8")
     bad = probe(line)
-    assert bad.returncode == 1 and "отказ: код уровня 1" in bad.stdout and "FIXTURE-счёт-начат" not in bad.stdout
-    assert "make_jobs_l1.py --v36" in bad.stdout
+    assert bad.returncode == 1 and "отказ: код или данные уровня 1 или вход (отбор уровня 0 v3e)" in bad.stdout
+    assert "make_jobs_l1.py --v36" in bad.stdout and "FIXTURE-счёт-начат" not in bad.stdout
     victim.write_bytes(orig)
     assert probe(line).returncode == 0
+    # изменённые данные или gtu_explore.py - отказ уровня 1; машине CalculiX из них нужен только materials.json
+    for rel in MJ.V36_DATA_PIN:
+        v = root / rel
+        keep = v.read_bytes()
+        v.write_bytes(keep + b"\n")                                    # FIXTURE: другой файл
+        bad = probe(line)
+        assert bad.returncode == 1 and "отказ: код или данные уровня 1" in bad.stdout, rel
+        assert (probe(fline).returncode == 1) == (rel in MJ.V36_FEA_PIN), rel
+        v.write_bytes(keep)
+    assert probe(line).returncode == 0 and probe(fline).returncode == 0
     # другой отбор того же кода уровня 0: load_select принимает (отпечатки выборки и кода те же), сверка sha256 - отказ
     sel = json.loads((root / inp).read_text(encoding="utf-8"))
     sel["selected"] = sel["selected"][:-1]
     (root / inp).write_text(json.dumps(sel, ensure_ascii=False), encoding="utf-8")
     assert L1.load_select(str(root / inp), strict=False)[1] == []
     bad = probe(line)
-    assert bad.returncode == 1 and "отказ: код уровня 1 или вход (отбор уровня 0 v3e)" in bad.stdout
+    assert bad.returncode == 1 and "отказ: код или данные уровня 1 или вход (отбор уровня 0 v3e)" in bad.stdout
     assert "FIXTURE-счёт-начат" not in bad.stdout
     assert probe(fline).returncode == 0                                 # вход машины CalculiX - после слияния, не сверяется
-    # чужой disk.py или strength_l1.py - отказ машины CalculiX
-    for rel in ("routes/gtu/platform/fea/disk.py", "routes/gtu/funnel/strength_l1.py"):
+    # другой любой из четырёх файлов машины CalculiX - её отказ
+    for rel in fpins:
         v = root / rel
         keep = v.read_bytes()
         v.write_bytes(keep + "\n# FIXTURE: чужой код\n".encode("utf-8"))
         bad = probe(fline)
-        assert bad.returncode == 1 and "отказ: код CalculiX уровня 1 (strength_l1.py, disk.py)" in bad.stdout, rel
+        assert bad.returncode == 1, rel
+        assert "отказ: код CalculiX уровня 1 (strength_l1.py, make_model.py, disk.py, materials.json)" in bad.stdout, rel
         assert "FIXTURE-счёт-начат" not in bad.stdout and "make_jobs_l1.py --v36" in bad.stdout
         v.write_bytes(keep)
     assert probe(fline).returncode == 0
@@ -442,6 +465,75 @@ def test_make_jobs_v36_branch_main_and_code_pins(tmp_path, monkeypatch, flags):
         return dict(plan_check=dict(exit_code=0)), dict(plan_check=dict(exit_code=0))
     monkeypatch.setattr(MJ, "write_v36", fake)
     assert MJ.main(["--v36", "--branch", "FIXTURE-ветка"]) == 0 and got == dict(branch="FIXTURE-ветка", out_dir=None)
+
+
+AUDIT = r"""
+import json, os, runpy, sys
+repo, out, script = os.path.realpath(sys.argv[1]), sys.argv[2], sys.argv[3]
+seen = set()
+def hook(ev, args):
+    if ev == "open" and args and isinstance(args[0], (str, bytes, os.PathLike)):
+        p = os.path.realpath(os.fsdecode(args[0]))
+        if p.startswith(repo + os.sep) and os.sep + "__pycache__" + os.sep not in p:
+            seen.add(os.path.relpath(p, repo).replace(os.sep, "/"))
+sys.addaudithook(hook)
+sys.argv = [script] + sys.argv[4:]
+sys.path.insert(0, os.path.dirname(script))
+try:
+    runpy.run_path(script, run_name="__main__")
+finally:
+    json.dump(sorted(seen), open(out, "w"))
+"""
+
+
+def _audit(tmp_path, tag, script, *args):
+    """FIXTURE-замер: файлы репозитория, которые открывает script (событие аудита open, в одном процессе; без __pycache__)"""
+    import subprocess
+    import make_jobs_l1 as MJ
+    a = tmp_path / "audit.py"
+    a.write_text(AUDIT, encoding="utf-8")
+    out = tmp_path / f"opened_{tag}.json"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    r = subprocess.run([sys.executable, "-B", str(a), MJ.CODE_REPO, str(out), os.path.join(MJ.CODE_REPO, *script.split("/"))] +
+                       [str(x) for x in args], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=900)
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    return set(json.loads(out.read_text()))
+
+
+def test_v36_pins_cover_files_read_by_machines(tmp_path, monkeypatch):
+    """сверка sha256 машин L1 v3.6 покрывает всё, что они читают из репозитория (замер аудитом open, FIXTURE-прогоны): funnel_l1.py на
+    4 вариантах холостого отбора v3e (отбор v3d с code_sha текущего кода уровня 0, 1 старт, DE 1 поколение, COBYLA 5) открывает
+    ровно файлы input.code_sha256 без входа (pins_v36: код уровней 1 и 0, калибровка 3D, V36_DATA_PIN; 19 - как в README, замер на
+    12 вариантах дал те же); strength_l1.py --run-cases на 2 случаях CalculiX (диск компрессора ti64 и турбины in713c из
+    закоммиченных случаев L1 v3.5) открывает ровно V36_FEA_PIN"""
+    import shutil
+    import make_jobs_l1 as MJ
+    sp = _v36_dry_select(tmp_path / "repo")
+    monkeypatch.setattr(MJ, "REPO", str(tmp_path / "repo"))
+    pins = MJ.pins_v36()[0]
+    assert pins.pop(MJ.PROFILES["v36"]["input"])                        # вход - холостой отбор копии; остальное - файлы машины
+    pins = set(pins)
+    (tmp_path / "out").mkdir()
+    got = _audit(tmp_path, "l1", "routes/gtu/funnel/funnel_l1.py", "--input", sp, "--top", 4, "--shards", 1, "--shard", "all",
+                 "--starts", 1, "--maxfev", 5, "--de-gens", 1, "--workers", 1, "--skip-single-hybrids", "--out", tmp_path / "out")
+    assert len(list((tmp_path / "out").iterdir())) == 1                  # часть записана - счёт прошёл
+    assert got == pins, (sorted(got - pins), sorted(pins - got))        # не читает ничего сверх сверки, лишнего в сверке нет
+    readme = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    assert f"открыл из репозитория {len(pins)} файлов — ровно эти, без входа" in readme and len(pins) == 19
+    if shutil.which("ccx") is None:
+        pytest.skip("нет ccx - замер машины CalculiX пропущен")
+    d = json.load(open(os.path.join(HERE, "aws", "l1_v35", "funnel_l1_fea_cases.json"), encoding="utf-8"))
+    d["cases"] = ([c for c in d["cases"] if c["key"].endswith(":comp1")][:1] + [c for c in d["cases"] if c["key"].endswith(":turb")][:1])
+    d["title"] = "FIXTURE: 2 случая CalculiX из закоммиченных случаев L1 v3.5"
+    assert len(d["cases"]) == 2 and {c["case"]["material"] for c in d["cases"]} == {"ti64", "in713c"}
+    cp = tmp_path / "fea_cases_FIXTURE.json"
+    cp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "fea").mkdir()
+    got = _audit(tmp_path, "fea", "routes/gtu/funnel/strength_l1.py", "--run-cases", cp, "--workers", 2, "--out", tmp_path / "fea")
+    res = json.load(open(tmp_path / "fea" / "funnel_l1_fea_results.json", encoding="utf-8"))["results"]
+    assert len(res) == 2 and all("result" in r for r in res), res
+    assert got == set(MJ.V36_FEA_PIN), sorted(got ^ set(MJ.V36_FEA_PIN))
 
 
 # =========================================================================== e. текучесть ступеней 2+
@@ -804,7 +896,6 @@ def test_envelope_readme_and_comment_numbers():
     """числа габарита v3.6 в README (таблица, наибольшая высота, запас, порог) и в комментарии ENV_V36 funnel_l1.py - пересчёт из
     CSV L1 v3.5 (прежний отбор 50 по div_rank), selected_after итога повторного слияния и паспорта Taurus 60 (fleet): при высоте
     пакета 3,2 м и при прежнем квадрате 2,6 м"""
-    import math
     doc = json.load(open(REMERGE, encoding="utf-8"))
     fl = json.load(open(os.path.join(GTU, "fleet", "gtu_fleet_taurus60.json"), encoding="utf-8"))
     gs = next(r for r in fl["records"] if r["variant"] == "GS")
@@ -833,8 +924,9 @@ def test_envelope_readme_and_comment_numbers():
     assert m and _num(m.group(1)) == round(hmax, 3) and int(m.group(2)) == jmax == 459
     assert _num(m.group(3)) == H and _num(m.group(4)) == round(H - hmax, 2)
     enc = float(re.search(r"Height, Enclosed (\d\.\d\d) m", md["extra"]["pkg_basis"]).group(1))
-    m = re.search(r"механического\s+привода \((\d,\d{2}) м\)\. Если отсек внутри окажется ниже (\d,\d{2}) м", readme)
-    assert m and _num(m.group(1)) == round(enc - md["pkg_H_m"], 2) and _num(m.group(2)) == math.ceil(hmax * 100) / 100
+    m = re.search(r"механического\s+привода \((\d,\d{2}) м\)\. Если отсек внутри окажется ниже (\d,\d+) м", readme)
+    assert m and _num(m.group(1)) == round(enc - md["pkg_H_m"], 2) and _num(m.group(2)) == hmax == round(hmax, 3)   # порог - сама
+    # наибольшая высота (H_env записана с 3 знаками): отсек ниже неё отсеивает j = 459, не ниже - нет; округление вверх (3,06) - нет
     assert H - hmax < enc - md["pkg_H_m"]                                # «запас меньше разницы высот»
     # комментарий ENV_V36 в funnel_l1.py - те же числа прежнего отбора 50
     src = open(os.path.join(HERE, "funnel_l1.py"), encoding="utf-8").read()

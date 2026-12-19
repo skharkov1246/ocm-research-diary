@@ -907,6 +907,42 @@ def test_make_jobs_l23_disc_drop_texts_follow_constant(cases, tmp_path, monkeypa
         assert not any("Tb - 150)" in t or "на 150 K холоднее" in t or "обод Tb - 150," in t for t in (note, need, comment))
 
 
+def test_readme_150k_make_jobs_l23_matches_code_and_files():
+    """README узла, перепад 132 K: строка таблицы «было/стало» о make_jobs_l23 и пункт «Где 150 K остаётся и почему» о нём совпадают с
+    кодом и файлами. Тексты новых файлов задач берут T41_DISC_DROP - пункт не говорит, что они описывают закоммиченные задания;
+    названные в пункте файлы задач - ровно файлы make_jobs_l23 со «150 K» в тексте перепада, у каждого блок launched (их не
+    перезаписывают); каждая строка make_jobs_l23.py со «150 K» - история (решение 03.12, замер пробы, задания v3.1)"""
+    import glob
+    import re
+    readme = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    head, rest = readme.split("\nГде 150 K остаётся и почему:\n")
+    sec = rest.split("\nОстальные «150» в узле")[0]
+    items = [x for x in re.split(r"\n- ", "\n" + sec.strip())[1:] if x.startswith("`make_jobs_l23.py`")]
+    assert len(items) == 1, items
+    item = items[0]
+    assert "Описывают закоммиченные задания" not in item and "T41_DISC_DROP" in item
+    for marker in ("при решении 03.12.2026", "Замер при", "funnel_l2_probe_v31_fea_results.json", "launched"):
+        assert marker in item, marker
+    rows = [ln for ln in head.split("\n|")[-12:] if ln.startswith(" `make_jobs_l23.py`")]
+    assert len(rows) == 1 and "disc_drop_K()" in rows[0] and "T41_DISC_DROP" in rows[0], rows
+    t = re.search(r"test_funnel_l2\.py::(\w+)", rows[0]).group(1)
+    assert t == "test_make_jobs_l23_disc_drop_texts_follow_constant" and callable(globals().get(t))
+    named = set(re.findall(r"`(jobs_l2[\w.]*\.json)`", item))
+    with150 = set()
+    for f in sorted(glob.glob(os.path.join(HERE, "jobs_*.json"))):
+        d = json.load(open(f, encoding="utf-8"))
+        txt = json.dumps(d, ensure_ascii=False)
+        if "make_jobs_l23" in d.get("_comment", "") and re.search(r"Tb - 150\b|на 150 K холоднее", txt):
+            with150.add(os.path.basename(f))
+    assert named == with150 == {"jobs_l2_v3.json", "jobs_l2_v31_fea.json"}, (named, with150)
+    for f in named:
+        assert json.load(open(os.path.join(HERE, f), encoding="utf-8"))["launched"]["commit"], f
+    history = ("при решении 03.12.2026 - 150 K", "Замер при перепаде 150 K", "собраны при 150 K", "150 K - до решения (b)",
+               "замер пробы - при 150 K")
+    src = [ln for ln in open(os.path.join(HERE, "make_jobs_l23.py"), encoding="utf-8") if "150 K" in ln or re.search(r"Tb - 150\b", ln)]
+    assert src and all(any(h in ln for h in history) for ln in src), [ln for ln in src if not any(h in ln for h in history)]
+
+
 # --------------------------------------------------------------------------- проверка 04.12.2026: кривая ползучести, поле, стяжка, слияние
 @pytest.mark.skipif(shutil.which("ccx") is None, reason="нет ccx")
 def test_creep_l1_nodes_matches_disk_py(tmp_path):
