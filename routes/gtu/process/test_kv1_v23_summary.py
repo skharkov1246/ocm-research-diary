@@ -297,18 +297,19 @@ def test_replay_package_from_replay_detail(S, SEC):
         dGa = 100 * (it["G_air"] / g_pub - 1)
         ok_a = [k for k in ("строгий", "базовый", "мягкий") if max(dGa, dW) <= 100 * sc[k]["alpha"] + 1e-9 and dT <= sc[k]["dT"] + 1e-9]
         assert pk["inlet_pub"]["tightest"] == (ok_a[0] if ok_a else "не проходит")
-        # текст README - округлённые (2 знака) числа итога, проверенные выше против пересчёта
+        # текст README - одно округление пересчёта из записи повтора (не округление округлённых до 0,01 чисел итога)
         para = SEC.split(f"Повтор острова `{c['uid']}`", 1)[1].split("\n")[0]
-        assert (f"воздух {fmt(it['G_air'], 3)} кг/с ({sg(pk['dG_pct'], 1)} %), выхлоп {fmt(it['W_exh'], 3)} кг/с ({sg(pk['dWexh_pct'], 1)} %) при "
-                f"{fmt(it['EGT_C'], 1)} °C ({sg(pk['dEGT'], 1)} °C), сценарий — {pk['tightest']}, к входу 5,8 кг/с — {pk['inlet_pub']['tightest']}") in para
+        assert (f"воздух {fmt(it['G_air'], 3)} кг/с ({sg(dG, 1)} %), выхлоп {fmt(it['W_exh'], 3)} кг/с ({sg(dW, 1)} %) при "
+                f"{fmt(it['EGT_C'], 1)} °C ({sg(dT, 1)} °C), сценарий — {pk['tightest']}, к входу 5,8 кг/с — {pk['inlet_pub']['tightest']}") in para
         row = next(ln for ln in SEC.splitlines() if ln.startswith(f"| {c['role']} |"))
-        assert row.endswith(f"| {sg(pk['dG_pct'], 1)} % / {sg(pk['dWexh_pct'], 1)} % / {sg(pk['dEGT'], 1)} °C | {pk['tightest']} |")
+        assert row.endswith(f"| {sg(dG, 1)} % / {sg(dW, 1)} % / {sg(dT, 1)} °C | {pk['tightest']} |")
         done += 1
     assert done == 2
     ce, cc = S["candidates"][0], S["candidates"][2]
-    assert (f"повтор острова — воздух {sg(ce['package']['dG_pct'], 1)} %, выхлоп {fmt(ce['package']['EGT_C'], 0)} °C "
-            f"({sg(ce['package']['dEGT'], 0)} °C), сценарий {ce['package']['tightest']}") in SEC
-    assert (f"Повтор острова: воздух {sg(cc['package']['dG_pct'], 1)} % к G0 (к опубликованным 5,8 кг/с — "
+    d = lambda c: 100 * (c["package"]["G_air"] / mp["G0_air"] - 1)
+    assert (f"повтор острова — воздух {sg(d(ce), 1)} %, выхлоп {fmt(ce['package']['EGT_C'], 0)} °C "
+            f"({sg(ce['package']['EGT_C'] - mp['EGT0'], 0)} °C), сценарий {ce['package']['tightest']}") in SEC
+    assert (f"Повтор острова: воздух {sg(d(cc), 1)} % к G0 (к опубликованным 5,8 кг/с — "
             f"{sg(100 * (cc['package']['G_air'] / g_pub - 1), 1)} %)") in SEC
 
 
@@ -543,6 +544,42 @@ def test_readme_apply_keeps_later_sections(S):
     # строка test_process.py с другим текстом ячейки - якорь находится
     t3 = t2.replace("| `test_process.py` | 11 проверок pytest |", "| `test_process.py` | 12 проверок pytest |")
     assert K.readme_apply(t3, sec).count("| `kv1_v23_summary.py` → ") == 1
+
+
+def test_readme_section_span_fence_and_level1(S):
+    """section_span: блок кода со строками «#», «##», «###» внутри заменяемого раздела раздел не обрывает, заголовок уровня 4 внутри - тоже;
+    заголовок уровня 1 после раздела - конец раздела, текст после него остаётся"""
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    text = open(README, encoding="utf-8").read()
+    sec = K.readme_section(S)
+    # в настоящем разделе блок кода тоже содержит строку «# …»: сверка README (test_readme_section_matches_summary) идёт через неё
+    fence = sec.split("```bash\n", 1)[1].split("```", 1)[0]
+    assert any(ln.startswith("# ") for ln in fence.splitlines())
+    base = text[:text.index(K.README_H)]
+    old = (K.README_H + " (старая версия)\n\nдо блока\n\n```bash\n# комментарий\n## не заголовок\n### и это не заголовок\n```\n\n"
+           "после блока — старый текст\n\n#### подзаголовок уровня 4 — внутри раздела\n\nещё старый текст\n")
+    later = "\n# Раздел уровня 1\n\nтекст уровня 1\n\n## Раздел уровня 2\n\nтекст уровня 2\n"
+    t = base + old + later
+    i, j = K.section_span(t, K.README_H)
+    assert (i, t[i:j]) == (len(base), old + "\n")          # до строки «# Раздел уровня 1», пустая строка перед ней - в разделе
+    out = K.readme_apply(t, sec)
+    assert all(x not in out for x in ("старый текст", "не заголовок", "уровня 4", "до блока"))
+    assert out == base + sec + later and K.readme_apply(out, sec) == out
+
+
+@pytest.mark.parametrize("name", sorted(os.listdir(os.path.join(HERE, "kv1_replay"))))
+def test_redetail_reproduces_replay_file(name, tmp_path):
+    """деталь файла повтора (стык пакета, сценарии к G0 и к 5,8 кг/с, габарит против пакета, теплообменники, TRL) - текущим кодом
+    detail() по геному файла (redetail в отдельном процессе с профилем файла) = записи файла"""
+    f = os.path.join(HERE, "kv1_replay", name)
+    r = _load(f)
+    out = tmp_path / "rd.json"
+    env = dict(os.environ, GTU_PROCESS_PROFILE="" if r["profile"] == "full" else r["profile"])
+    p = subprocess.run([sys.executable, os.path.join(HERE, "kv1_v23_summary.py"), "redetail", "--in", f, "--out", str(out)],
+                       capture_output=True, text=True, timeout=600, env=env)
+    assert p.returncode == 0, p.stderr[-2000:]
+    assert _load(str(out))["detail"] == r["detail"]
 
 
 def test_readme_labels_from_data(S, SEC):

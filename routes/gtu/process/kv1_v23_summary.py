@@ -71,6 +71,15 @@ def scen():
     raise RuntimeError("SCEN не найден в gtu_family.py")
 
 
+def family_far():
+    """доля топлива в расходе выхлопа gtu_family.FAR (воздух G0 = выхлоп / (1 + FAR)) - разбором исходника"""
+    src = open(os.path.join(GTU, "gtu_family.py"), encoding="utf-8").read()
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "FAR" for t in node.targets):
+            return float(ast.literal_eval(node.value))
+    raise RuntimeError("FAR не найден в gtu_family.py")
+
+
 def passport():
     """Saturn 20 GS и MD - паспорт fleet (числа и их цитаты-источники как в файле)"""
     recs = json.load(open(FLEET, encoding="utf-8"))["records"]
@@ -288,6 +297,25 @@ def earlier_block():
                                                                 mass_t=b.get("mass"), trl=b.get("trl"), label=b.get("label")),
                       best_eff_stored=dict(uid=be["uid"], eff_el=be["eff"], mass_t=be["mass"], trl=be.get("trl"), label=be["label"]))
     return out
+
+
+def raw_facts():
+    """из сводок v2.3: пункт TRL быстроходного вала (trl_items строк detail_top) и что значит флаг ползучести (правило top_no_creep,
+    creep_cw) - для текста README, а не словами скрипта"""
+    hs, creep = set(), set()
+    for p in PROFILES:
+        d = load(V23[p])
+        for r in d.get("detail_top") or []:
+            for x in r.get("trl_items") or []:
+                if x["tech"].startswith("сменная зубчатая пара"):
+                    hs.add((x["tech"], x["trl"], x["basis"]))
+        m = re.search(r"creep_cw: ([^,]+),", (d.get("top_no_creep") or {}).get("rule") or "")
+        if m:
+            creep.add(m.group(1))
+    assert len(hs) == 1 and len(creep) == 1, (hs, creep)
+    (tech, trl, basis), = hs
+    return dict(hs_shaft_trl=dict(tech=tech, trl=trl, basis=basis, source="detail_top[].trl_items сводок v2.3"),
+                creep_flag=dict(text=creep.pop(), source="top_no_creep.rule сводок v2.3 (creep_cw)"))
 
 
 # =========================================================================== стык пакета (gtu-dropin разд. 5 и порядок отбора разд. 6)
@@ -584,30 +612,52 @@ def l0_file(rel_path):
     return dict(file=f"routes/gtu/funnel/{rel_path}", kv=d["kv"], n=d["n"], code_sha=d["merge_checks"].get("code_sha"),
                 feasible=d["summary"]["feasible"], feasible_share=d["summary"]["feasible_share"],
                 selected=d["selection"]["n_selected"], target=d["selection"]["target"], feasible_niches=d["selection"]["feasible_niches"],
+                k_per_niche=d["selection"].get("K_per_niche"), target_exceeded=d["selection"].get("target_exceeded"),
                 convergence_growth=growth, machine_calls=len(calls), elapsed_s_sum=round(sum(c["elapsed_s"] for c in calls), 1),
                 core_s_per_concept=round(core_s / d["n"], 5) if calls else None)
 
 
-def funnel_plan():
+ROOT = os.path.dirname(os.path.dirname(GTU))
+HELD = os.path.join(ROOT, ".agent", "held", "2026-12-10")
+HELD_PATCHES = ["0001-l1-v35-r5-calib.patch", "0002-l1-v36-disc-rules.patch"]
+# отпечаток кода L0 (funnel_l0.code_sha), при котором написан план воронки: патчи HELD_PATCHES не слиты (пункт 1 плана и «Нет» про
+# code_sha). Код L0 изменился - summary откажет: обновить пункт 1, «Нет» и это значение, затем summary и readme
+PLAN_CODE_SHA = "a86d2e5c8aa269ff"
+
+
+def funnel_plan(prof):
+    import gzip
     import importlib
     sys.path.insert(0, FUN)
     L0 = importlib.import_module("funnel_l0")
     FS = importlib.import_module("funnel_space")
+    J = importlib.import_module("make_jobs_l0")
+    sha_now = L0.code_sha()
+    if sha_now != PLAN_CODE_SHA:
+        raise SystemExit(f"код L0 изменился с плана воронки ({PLAN_CODE_SHA} -> {sha_now}): патчи {', '.join(HELD_PATCHES)} слиты или код "
+                         "правлен - обновить пункт 1 плана, «Нет» про code_sha и PLAN_CODE_SHA, затем summary и readme")
+    held = sorted(f for f in os.listdir(HELD) if f.endswith(".patch"))
+    assert held == HELD_PATCHES, held                                   # план ждёт именно эти отложенные патчи
     jl0 = json.load(open(os.path.join(FUN, "jobs_l0_v3d_kv3.json"), encoding="utf-8"))
     jl1 = json.load(open(os.path.join(FUN, "jobs_l1_v35.json"), encoding="utf-8"))
     jk1 = json.load(open(os.path.join(FUN, "jobs_l0_v3_kv1_n400000.json"), encoding="utf-8"))
     src_l0 = open(os.path.join(FUN, "make_jobs_l0.py"), encoding="utf-8").read()
     src_l1 = open(os.path.join(FUN, "make_jobs_l1.py"), encoding="utf-8").read()
+    src_m1 = open(os.path.join(FUN, "merge_l1.py"), encoding="utf-8").read()
+    src_f0 = open(os.path.join(FUN, "funnel_l0.py"), encoding="utf-8").read()
+    code_files = list(ast.literal_eval(re.search(r"def code_sha\(\):.*?for f in (\([^)]*\)):", src_f0, re.S).group(1)))
+    p2_files = re.findall(r"^diff --git a/routes/gtu/funnel/(\S+) ", open(os.path.join(HELD, HELD_PATCHES[1]), encoding="utf-8").read(), re.M)
+    assert J.v3_kv1_profile(400000).get("out_dir") is None             # шаг --v3-kv1 пишет в V3_DIR (v3)
     have = dict(
         funnel_point=dict(lineup=FS.LINEUP, KV1=list(FS.KV.get(KV, ())), note="funnel_space.KV: точка KV-1 = Saturn 20 генератор в обеих раскладках"),
-        l0_code_sha_now=L0.code_sha(),
+        l0_code_sha_now=sha_now, l0_code_files=code_files, held_patches=held, held_0002_code_files=[f for f in code_files if f in p2_files],
         l0_runs=[l0_file("l0_aws_v3/funnel_l0_results_KV-1_n200000.json"), l0_file("l0_aws_v3/funnel_l0_results_KV-1_n400000.json"),
                  l0_file("l0_aws_v3c/funnel_l0_results_KV-1_n200000.json"), l0_file("l0_aws_v3c/funnel_l0_results_KV-3_n200000.json"),
                  l0_file("l0_aws_v3d/funnel_l0_results_KV-3_n200000.json")],
         make_jobs_l0=dict(profiles_runs={f: re.search(r'file="' + f + r'", runs=(\[[^\]]*\])', src_l0).group(1)
                                          for f in ("jobs_l0_v3.json", "jobs_l0_v3d_kv3.json")},
-                          v3_kv1_step="def v3_kv1_profile" in src_l0,
-                          v3_kv1_out_dir="l0_aws_v3 (записи прогонов v3: --v3 и --v3-kv1 их перезаписывают)"),
+                          v3_kv1_step="def v3_kv1_profile" in src_l0, v3_kv1_out_dir=J.V3_DIR, v3d_out_dir=J.PROFILES["v3d"]["out_dir"],
+                          v3_conv=J.V3_CONV),
         jobs_l0_v3_kv1_n400000=dict(merge=jk1["merge"]["commands"][0], estimate_usd=jk1["estimate"]["usd"]["total_expected"],
                                     s_per_concept_core=jk1["estimate"]["s_per_concept_core_measured"]),
         jobs_l0_v3d_kv3=dict(runs="KV-3 200 000", estimate_usd=jl0["estimate"]["usd"]["total_expected"],
@@ -615,20 +665,26 @@ def funnel_plan():
         make_jobs_l1=dict(v35_input=re.search(r"--input (\S+)", jl1["jobs"][0]["command"]).group(1),
                           merge_kv=re.findall(r"--kv (KV-\d)", src_l1), kv1_input=("select_KV-1" in src_l1),
                           estimate_usd=jl1["estimate"]["usd"]["total_expected"], upper_usd=jl1["estimate"]["upper_bound_usd"],
-                          variants=jl1["estimate"]["variants"]),
+                          variants=jl1["estimate"]["variants"],
+                          v35_M=int(re.search(r'PROFILES\["v35"\] = dict\([^)]*?\bM=(\d+)', src_l1, re.S).group(1)),
+                          merge_l1_top_n=int(re.search(r"^TOP_N = (\d+)", src_m1, re.M).group(1)),
+                          merge_l1_scale_kv=list(ast.literal_eval(re.search(r"def run_merge\(.*?scale_kv=(\([^)]*\))", src_m1, re.S).group(1)))),
     )
     # колёса: центробежные ступени строк detail_top KV-1 против колёс калибровки прочности L1 (3D KV-3)
     kw = [(c["D2_m"], r["n_rpm"], c["U2_ms"]) for p in PROFILES for r in load(V23[p]).get("detail_top") or []
           for c in r.get("compressor") or [] if c.get("type") == "Ц"]
     cal = json.load(open(os.path.join(FUN, "l1_calib_3d.json"), encoding="utf-8"))
+    cal_kv = set()        # чьи колёса в калибровке: source.kv итогов 3D, из которых взяты колёса
+    for src in sorted({w["source"] for w in cal["wheels"]}):
+        with gzip.open(os.path.join(ROOT, src), "rt", encoding="utf-8") as f:
+            cal_kv.add(json.load(f)["source"]["kv"])
     have["l1_calib_wheels"] = dict(
         kv1_detail_top=dict(n=len(kw), D2_m=_rng([x[0] for x in kw]), n_rpm=_rng([x[1] for x in kw]), U2_ms=_rng([x[2] for x in kw])),
-        calib_3d=dict(file="routes/gtu/funnel/l1_calib_3d.json", status=cal.get("status"), n=len(cal["wheels"]),
+        calib_3d=dict(file="routes/gtu/funnel/l1_calib_3d.json", status=cal.get("status"), n=len(cal["wheels"]), kv=sorted(cal_kv),
                       D2_m=_rng([w["D2"] for w in cal["wheels"]]), n_rpm=_rng([w["rpm"] for w in cal["wheels"]]),
                       U2_ms=_rng([w["U2"] for w in cal["wheels"]])))
     # смета L0 KV-1 200 000 вторым способом: оценщик make_jobs_l0 (build + estimate в памяти, файл задач не пишется; проверка способа -
     # тот же расчёт для профиля v3d KV-3 должен дать смету файла jobs_l0_v3d_kv3.json)
-    J = importlib.import_module("make_jobs_l0")
     def _est(prof):
         P, S_, M_, jobs, merge = J.build(prof)
         t, b, _ = J.measured_v3(P["runs"])
@@ -676,39 +732,55 @@ def funnel_plan():
                     per_machine_usd=xm, machines=nmach, min_usd=0.0, max_usd=round(xm * nmach, 3),
                     seen={c9["run_id"]: c9["transfer_usd"], c09["run_id"]: c09["transfer_usd"]})
     conv1 = have["l0_runs"][0]["convergence_growth"]
+    r0, r1, mj0, mj1 = have["l0_runs"][0], have["l0_runs"][1], have["make_jobs_l0"], have["make_jobs_l1"]
+    w, c = have["l1_calib_wheels"]["kv1_detail_top"], have["l1_calib_wheels"]["calib_3d"]
+    sel_sha = sorted({r["code_sha"] for r in have["l0_runs"][:3]})
+    mk = re.search(r"--top (\d+) --target (\d+)", e1["merge"][0])
+    # утверждения текста ниже - проверка данных до записи
+    assert mj0["v3_kv1_step"] and "KV-3" in mj0["profiles_runs"]["jobs_l0_v3d_kv3.json"] and KV not in mj0["profiles_runs"]["jobs_l0_v3d_kv3.json"]
+    assert sha_now not in sel_sha and have["held_0002_code_files"]                      # «уровень 1 их не примет», «правит патч 0002»
+    assert "select_KV-3" in mj1["v35_input"] and set(mj1["merge_kv"]) == {"KV-3"} and not mj1["kv1_input"] and KV in mj1["merge_l1_scale_kv"]
+    assert w["D2_m"][1] < c["D2_m"][0] and w["n_rpm"][0] > c["n_rpm"][1]                # «вне диапазона по размеру и частоте»
+    assert r0["selected"] > mj1["v35_M"] and r0["target_exceeded"] and r0["k_per_niche"] == 1   # «M обрежет отбор», «по одной на нишу»
+    assert conv1[-1]["share"] < mj0["v3_conv"]                                             # «сошёлся уже при 200 000»
+
+    def r(v, n):          # диапазон: без знаков - с разделителем тысяч
+        return "–".join(_fmt(int(round(x))) if n == 0 else _fmt(x, n) for x in v)
     missing = [
-        "make_jobs_l0.py: профиля «v3d для KV-1» нет - v3d считает только KV-3; шаг --v3-kv1 пишет в l0_aws_v3/ (записи прогонов v3). "
-        "Нужен профиль runs=[(\"KV-1\", 200000)], 30 частей, 6 машин, out_dir l0_aws_v3d, merge top 1000 / target 4000 (как v3d) "
-        "-> jobs_l0_v3d_kv1.json и команда слияния merge_l0.py --kv KV-1 --n 200000 --out-dir routes/gtu/funnel/l0_aws_v3d",
-        f"отпечаток кода L0 на дату сводки {have['l0_code_sha_now']} (тест сводки сверяет его с текущим кодом); отборы KV-1 v3 и v3c - "
-        f"{', '.join(sorted({r['code_sha'] for r in have['l0_runs'][:3]}))}: уровень 1 их не примет "
-        "(funnel_l1.load_select); code_sha читает funnel_space.py и make_model.py, которые правит патч 0002 (.agent/held/2026-12-10) - "
-        "задания KV-1 собирать после его слияния, иначе отбор устареет сразу",
-        "make_jobs_l1.py: вход v3.5 - только отбор KV-3, слияние --kv KV-3; профиля KV-1 нет (funnel_l1.py берёт kv из файла отбора - "
-        "технически KV-1 считается). KV-1 входит в воронку только масштабированием 50 отобранных KV-3 (merge_l1.scale, на машине сессии)",
-        (lambda w, c, r: f"калибровка прочности L1 (l1_calib_3d.json, {c['n']} колёс 3D KV-3) - вне диапазона KV-1 по размеру и частоте: "
-                         f"D2 центробежных колёс KV-1 (detail_top, колёс — {w['n']}) {r(w['D2_m'], 3)} м против {r(c['D2_m'], 3)}, "
-                         f"{r(w['n_rpm'], 0)} об/мин против {r(c['n_rpm'], 0)}; по окружной скорости "
-                         f"U2 {r(w['U2_ms'], 0)} м/с против {r(c['U2_ms'], 0)} - верх "
-                         + ("не выше калибровки" if w['U2_ms'][1] <= c['U2_ms'][1] else "выше калибровки")
-                         + (f", низ ниже её нижнего края ({r(w['U2_ms'][:1], 0)} < {r(c['U2_ms'][:1], 0)})" if w['U2_ms'][0] < c['U2_ms'][0] else "")
-                         + ". Перенос калибровки - экстраполяция по масштабу, нужна проверка 3D хотя бы на одном колесе KV-1")(
-            have["l1_calib_wheels"]["kv1_detail_top"], have["l1_calib_wheels"]["calib_3d"],
-            lambda v, n: "–".join(f"{x:.{n}f}".replace(".", ",") for x in v)),
-        f"отбор KV-1 v3 при N 200 000 - {have['l0_runs'][0]['selected']} записей при цели {have['l0_runs'][0]['target']} (ниш "
-        f"{have['l0_runs'][0]['feasible_niches']}, по одной на нишу): M уровня 1 = 4000 обрежет отбор - решить, по какому правилу",
+        f"make_jobs_l0.py: профиля «v3d для KV-1» нет - v3d считает только KV-3; шаг --v3-kv1 пишет в {mj0['v3_kv1_out_dir']}/ (записи прогонов v3). "
+        f"Нужен профиль runs=[(\"{KV}\", 200000)], {e1['shards']} частей, {e1['machines']} машин, out_dir {mj0['v3d_out_dir']}, merge top "
+        f"{mk.group(1)} / target {mk.group(2)} (как v3d) -> jobs_l0_v3d_kv1.json и команда слияния merge_l0.py --kv {KV} --n 200000 --out-dir "
+        f"routes/gtu/funnel/{mj0['v3d_out_dir']}",
+        f"отпечаток кода L0 на дату сводки {sha_now} (тест сводки сверяет его с текущим кодом); отборы KV-1 v3 и v3c - "
+        f"{', '.join(sel_sha)}: уровень 1 их не примет (funnel_l1.load_select); code_sha читает {' и '.join(have['held_0002_code_files'])}, "
+        f"которые правит патч {held[1][:4]} (.agent/held/2026-12-10) - задания KV-1 собирать после его слияния, иначе отбор устареет сразу",
+        f"make_jobs_l1.py: вход v3.5 - только отбор KV-3, слияние --kv {mj1['merge_kv'][0]}; профиля KV-1 нет (funnel_l1.py берёт kv из файла "
+        f"отбора - технически KV-1 считается). KV-1 входит в воронку только масштабированием {mj1['merge_l1_top_n']} отобранных KV-3 "
+        "(merge_l1.scale, на машине сессии)",
+        f"калибровка прочности L1 (l1_calib_3d.json, {c['n']} колёс 3D {', '.join(c['kv'])}) - вне диапазона KV-1 по размеру и частоте: "
+        f"D2 центробежных колёс KV-1 (detail_top, колёс — {w['n']}) {r(w['D2_m'], 3)} м против {r(c['D2_m'], 3)}, "
+        f"{r(w['n_rpm'], 0)} об/мин против {r(c['n_rpm'], 0)}; по окружной скорости U2 {r(w['U2_ms'], 0)} м/с против {r(c['U2_ms'], 0)} - верх "
+        + ("не выше калибровки" if w["U2_ms"][1] <= c["U2_ms"][1] else "выше калибровки")
+        + (f", низ ниже её нижнего края ({r(w['U2_ms'][:1], 0)} < {r(c['U2_ms'][:1], 0)})" if w["U2_ms"][0] < c["U2_ms"][0] else "")
+        + ". Перенос калибровки - экстраполяция по масштабу, нужна проверка 3D хотя бы на одном колесе KV-1",
+        f"отбор KV-1 v3 при N {_fmt(r0['n'])} - {_fmt(r0['selected'])} записей при цели {_fmt(r0['target'])} (ниш "
+        f"{_fmt(r0['feasible_niches'])}, по одной на нишу): M уровня 1 = {_fmt(mj1['v35_M'])} обрежет отбор - решить, по какому правилу",
     ]
+    lead = [prof[p]["best_fit"]["scheme"] for p in PROFILES]
     plan = [
-        "1. Дождаться слияния патчей 0001/0002 (L1 v3.5 r5, v3.6) - новый отпечаток кода L0.",
+        f"1. Дождаться слияния патчей {'/'.join(h[:4] for h in held)} (L1 v3.5 r5, v3.6; .agent/held/2026-12-10) - новый отпечаток кода L0 "
+        "(summary до правки плана откажет).",
         "2. Профиль L0 «v3d-kv1» в make_jobs_l0.py (выше) -> jobs_l0_v3d_kv1.json, runner.py plan (без AWS), смета.",
-        (f"3. N = 200 000: по правилу сходимости v3 (прирост допустимых ниш при удвоении < 3 %) KV-1 v3 сошёлся уже при 200 000 "
-         f"({conv1[-1]['new_niches']} новых из {conv1[-1]['niches_half']} = {pct(conv1[-1]['share'], 1)} %); 400 000 дал "
-         f"{have['l0_runs'][1]['convergence_growth'][-1]['new_niches']} новых ниш "
-         f"({pct(have['l0_runs'][1]['convergence_growth'][-1]['share'], 2)} %). Правило проверяется заново после слияния."),
+        (f"3. N = {_fmt(r0['n'])}: по правилу сходимости v3 (прирост допустимых ниш при удвоении < {pct(mj0['v3_conv'], 0)} %) KV-1 v3 сошёлся "
+         f"уже при {_fmt(r0['n'])} ({_fmt(conv1[-1]['new_niches'])} новых из {_fmt(conv1[-1]['niches_half'])} = {pct(conv1[-1]['share'], 1)} %); "
+         f"{_fmt(r1['n'])} дал {_fmt(r1['convergence_growth'][-1]['new_niches'])} новых ниш "
+         f"({pct(r1['convergence_growth'][-1]['share'], 2)} %). Правило проверяется заново после слияния."),
         "4. Слияние merge_l0 -> отбор KV-1 в ветку -> профиль L1 KV-1 в make_jobs_l1.py (вход l0_aws_v3d/funnel_l0_select_KV-1_n200000.json, "
         "--kv KV-1, --no-scale) -> jobs_l1_v35_kv1.json, plan.",
-        "5. Сверка воронки с процессом: попадают ли ниши лидеров процесса v2.3 KV-1 (ОЦ3 и 2Ц, осевая турбина, LPP, быстроходный вал) в "
-        "допустимые ниши отбора L0; лидеры процесса - затравки (process_seeds.json - отбор L0 v3) следующего поиска.",
+        "5. Сверка воронки с процессом: попадают ли ниши лидеров КПД на тонну процесса v2.3 KV-1 (компрессор "
+        + ", ".join(sorted({x["comp"] for x in lead})) + "; турбина " + ", ".join(sorted({x["turb"] for x in lead})) + "; камеры "
+        + ", ".join(sorted({x["combustor"] for x in lead})) + "; вал " + ", ".join(sorted({x["drive"] for x in lead})) + ") в допустимые "
+        "ниши отбора L0; лидеры процесса - затравки (process_seeds.json - отбор L0 v3) следующего поиска.",
     ]
     lo = min(est["kv1_compute_disk_ip_usd"], est09["kv1_compute_disk_ip_usd"], estimator["kv1_v3d_200000"]["total_expected_usd"])
     hi = max(est["kv1_compute_disk_ip_usd"], est09["kv1_compute_disk_ip_usd"], estimator["kv1_v3d_200000"]["total_expected_usd"])
@@ -726,6 +798,8 @@ def build(replay_paths=()):
     pt = dict(G0=slot["G_air"], W_exh0=pp["GS"]["exh_flow_kg_s"], EGT0=slot["EGT0"], P_kW=slot["P_kW"], P_shaft_kW=slot["P_shaft_kW"],
               n_pkg=slot["rpm0"], eta0=slot["eta0"], G0_inlet_pub=pp["GS"]["inlet_airflow_kg_s"])
     assert pt["n_pkg"] == pp["GS"]["turbine_max_rpm"], "частота пакета модели != максимальной частоте турбины GS паспорта"
+    far = family_far()
+    assert pt["G0"] == round(pt["W_exh0"] / (1 + far), 2), "G0 точки модели != выхлоп паспорта / (1 + FAR)"
     rep = {}
     for p in replay_paths:
         r = json.load(open(p, encoding="utf-8"))
@@ -750,17 +824,18 @@ def build(replay_paths=()):
         passport=dict(file="routes/gtu/fleet/gtu_fleet_saturn20.json", GS=gs, MD=pp["MD"]),
         model_point=dict(file="routes/gtu/gtu_family_results.json (слот Saturn 20 генератор)", G0_air=pt["G0"], W_exh0=pt["W_exh0"],
                          EGT0=pt["EGT0"], P_kW=pt["P_kW"], P_shaft_kW=pt["P_shaft_kW"], n_pkg=pt["n_pkg"], eta0=pt["eta0"],
-                         eta_gen=slot.get("eta_gen"), eta_gen_src=slot.get("eta_gen_src"), w0=slot.get("w0")),
+                         eta_gen=slot.get("eta_gen"), eta_gen_src=slot.get("eta_gen_src"), w0=slot.get("w0"), far=far),
         family_ref=dict(note="выбор семейства gtu_family.py (уровень цикла, 14.11.2026) для того же слота - справка", **family_ref(slot)),
         scenarios=sc,
         profiles=prof,
+        **raw_facts(),
         pareto_all=[dict(profile=r["_prof"], uid=r["uid"], eff_el=r["eff"], mass_t=r["mass"], kpd_per_t=round(fit_of(r), 3), trl=r.get("trl"),
                          heat_use=heat_use(r["label"]), heat_uses=heat_uses(r["label"]), label=r["label"]) for r in front],
         pareto_groups=pareto_groups(front),
         earlier_runs=earlier_block(),
         package_detail_top=detail_top_fit(pt, sc),
         candidates=cands,
-        funnel=funnel_plan(),
+        funnel=funnel_plan(prof),
     )
 
 
@@ -769,7 +844,8 @@ README = os.path.join(HERE, "README.md")
 README_H = "### KV-1 (Saturn 20 GS): итоги процесса v2.3 и путь к расчётной точке"
 README_ROW = ("| `kv1_v23_summary.py` → `kv1_v23_summary.json` | KV-1 (Saturn 20 GS) по сводкам v2.3: лучшие по профилям, фронт «КПД — масса», "
               "паспорт, посадка в пакет, три кандидата в расчётную точку, план воронки L0/L1; `replay` — геном элиты повтором острова "
-              "(повторы — `kv1_replay/`); `readme` — раздел README; тест `test_kv1_v23_summary.py` |\n")
+              "(повторы — `kv1_replay/`); `readme` — раздел README; тесты `test_kv1_v23_summary.py` и `test_kv1_v23_check.py` (сверка раздела README "
+              "и итога пересчётом из исходных файлов, без импорта скрипта) |\n")
 README_ANCHOR = re.compile(r"^\| `test_process\.py` \|[^\n]*\n", re.M)     # строка test_process.py таблицы «Файлы» (текст ячейки любой)
 
 
@@ -840,12 +916,35 @@ def _scl(v):
     return f"{_sg(100 * v['alpha'], 0)} %, {_sg(v['dT'], 0)} °C"
 
 
+def _pct(a, b):
+    return 100.0 * (a / b - 1.0)
+
+
+def pk_view(c, mp, g_pub, eff_pp):
+    """числа кандидата для текста - одно округление от первичных чисел (в JSON приросты округлены до 0,01, второе округление до 0,1
+    сдвигает последний знак): повтор - абсолютные воздух, выхлоп и его температура записи повтора; строка detail_top - её interface
+    (приросты в процентах к точке пакета - первичные); КПД к паспорту и топливо - из КПД строки"""
+    pkc = c.get("package") or {}
+    out = dict(eff_pp=c["eff_el"] - eff_pp, fuel=_pct(eff_pp, c["eff_el"]))
+    if not pkc:
+        return out
+    if str(pkc.get("basis", "")).startswith("повтор"):
+        G1 = pkc["G_air"]
+        out.update(dG=_pct(G1, mp["G0_air"]), dW=_pct(pkc["W_exh"], mp["W_exh0"]), dT=pkc["EGT_C"] - mp["EGT0"])
+    else:
+        G1 = mp["G0_air"] * (1 + pkc["dG_pct"] / 100.0)
+        out.update(dG=pkc["dG_pct"], dW=pkc["dWexh_pct"], dT=pkc["dEGT"])
+    out["dGa"] = _pct(G1, g_pub)
+    return out
+
+
 def readme_section(d):
     """текст раздела README по итогу summary; утверждения раздела, выведенные из данных, проверяются assert"""
     gs = d["passport"]["GS"]
     md = d["passport"]["MD"]
     mp = d["model_point"]
     sc = d["scenarios"]
+    V = {c["uid"]: pk_view(c, mp, gs["inlet_airflow_kg_s"], gs["eff_pct"]) for c in d["candidates"]}
     HN = dict(HEAT_USE)
     g_in = _fmt(gs["inlet_airflow_kg_s"], 1)
     pkW, pkH = _fmt(gs["pkg_W_m"], 1), _fmt(gs["pkg_H_m"], 1)
@@ -855,17 +954,21 @@ def readme_section(d):
     A("")
     A("Разбор четырёх сводок AWS v2.3 KV-1 (`process_aws_v23_{simple,simple_plus,sc,full}_KV-1.json`) и прежних прогонов KV-1, сравнение с "
       "паспортом Saturn 20 GS, посадка в пакет, три кандидата в расчётную точку и что нужно для воронки L0/L1. Итог — `kv1_v23_summary.json` "
-      "(`kv1_v23_summary.py summary`, повторы острова — `kv1_replay/`), тест `test_kv1_v23_summary.py`. Все числа — оценка уровня облика (цепочка "
+      "(`kv1_v23_summary.py summary`, повторы острова — `kv1_replay/`), тесты `test_kv1_v23_summary.py` и `test_kv1_v23_check.py` (второй "
+      "пересчитывает числа и выводы раздела из исходных файлов, не импортируя скрипт). Все числа — оценка уровня облика (цепочка "
       "блоков, модель массы, правила воронки); стык пакета — только ISO, допуска заказчика нет. Сводки хранят списки лучших и фронты ниш, а не "
       "архив: «лучшая по КПД» — лучшая среди сохранённых строк (нижняя оценка).")
     A("")
-    assert gs["turbine_max_rpm"] == mp["n_pkg"]
+    assert gs["turbine_max_rpm"] == mp["n_pkg"] and gs["engine_kg"] is None                # «масса двигателя не опубликована»
+    assert mp["G0_air"] == round(gs["exh_flow_kg_s"] / (1 + mp["far"]), 2)
+    shafts = {"single": "одновальный", "two": "двухвальный"}[gs["shafts"]]
+    gen_rpm = re.sub(r"\d{4,}", lambda m: _fmt(int(m.group())), gs["gen_rpm"]).replace(" or ", " или ")
     A(f"**Паспорт** (`fleet/gtu_fleet_saturn20.json`, GS): {_fmt(gs['power_kW'])} кВт на клеммах, КПД {_fmt(gs['eff_pct'], 1)} % («{_q(gs['sources']['eff_pct'], 'Engine efficiency')}»), "
-      f"выхлоп {_fmt(gs['exh_flow_kg_s'], 2)} кг/с («{_q(gs['sources']['exh_flow_kg_s'], 'Exhaust Flow')}») при {_fmt(gs['exh_temp_C'])} °C, π {_fmt(gs['PR'], 1)}, одновальный; "
+      f"выхлоп {_fmt(gs['exh_flow_kg_s'], 2)} кг/с («{_q(gs['sources']['exh_flow_kg_s'], 'Exhaust Flow')}») при {_fmt(gs['exh_temp_C'])} °C, π {_fmt(gs['PR'], 1)}, {shafts}; "
       f"у турбины опубликована только максимальная частота {_fmt(gs['turbine_max_rpm'])} об/мин («{_q(gs['sources']['out_rpm'], 'Max. Speed')}»), номинальная частота "
-      f"входа эпициклического редуктора пакета не опубликована (выход {gs['gen_rpm'].replace(' or ', ' или ')} об/мин); пакет "
+      f"входа эпициклического редуктора пакета не опубликована (выход {gen_rpm} об/мин); пакет "
       f"{_fmt(gs['pkg_L_m'], 1)} × {pkW} × {pkH} м, {_fmt(gs['pkg_kg'])} кг; масса двигателя не опубликована. Точка модели "
-      f"(`gtu_family_results.json`): воздух G0 = {_fmt(gs['exh_flow_kg_s'], 2)} / 1,017 = {_fmt(mp['G0_air'], 2)} кг/с, на валу {_fmt(mp['P_shaft_kW'])} кВт "
+      f"(`gtu_family_results.json`): воздух G0 = {_fmt(gs['exh_flow_kg_s'], 2)} / {_fmt(1 + mp['far'], 3)} = {_fmt(mp['G0_air'], 2)} кг/с, на валу {_fmt(mp['P_shaft_kW'])} кВт "
       f"(КПД генератора и редуктора {_fmt(mp['eta_gen'], 3)} — {mp['eta_gen_src'].replace(' (', ': ').rstrip(')')}); удельная работа на валу при G0 — {_fmt(mp['w0'], 1)} кДж/кг; "
       f"частота пакета в модели — {_fmt(int(round(mp['n_pkg'])))} об/мин, то есть максимальная опубликованная (оценка).")
     A("")
@@ -881,14 +984,15 @@ def readme_section(d):
     A("Строки сводки — все сохранённые (`recup_lane.summary_rows`) и строки `pareto_parts.by_exh`, которых он не собирает. КПД/т — поле `fit` "
       "сводки (цель MAP-Elites, из неокруглённых КПД и массы): отношение округлённых КПД и массы может отличаться в третьем знаке.")
     A("")
-    A("Схемы лидеров (подпись строки сводки; вал: «быстроходный» — свой вал через редуктор пакета со сменной зубчатой парой, пункт TRL 7 модели "
-      f"«оценка: практика изготовителей редукторов, не проверено»; «прямой» — вал на частоте пакета, в модели {_fmt(int(round(mp['n_pkg'])))} об/мин):")
+    hs = d["hs_shaft_trl"]
+    A("Схемы лидеров (подпись строки сводки; вал: «быстроходный» — свой вал через редуктор пакета со сменной зубчатой парой, пункт TRL "
+      f"{hs['trl']} модели «{hs['basis']}»; «прямой» — вал на частоте пакета, в модели {_fmt(int(round(mp['n_pkg'])))} об/мин):")
     A("")
     for p, v in d["profiles"].items():
         for t, name in (("best_fit", "КПД/т"), ("best_eff", "КПД")):
             b = v[t]
             A(f"- {p}, лучшая по {name} `{b['uid']}`: {_scheme(b)}; {_fmt(b['n_rpm']) if b['n_rpm'] else '—'} об/мин"
-              + (f", воздух {_sg(b['dG_pct'])} % к G0" if b.get("dG_pct") is not None else "") + (f", флаг ползучести" if b.get("creep") else "") + ".")
+              + (f", воздух {_sg(_pct(b['G_air'], mp['G0_air']))} % к G0" if b.get("G_air") is not None else "") + (f", флаг ползучести" if b.get("creep") else "") + ".")
     A("")
     assert md["shafts"] == "two"
     drives = {tuple(v["md_rule"]["drives"]) for v in d["profiles"].values()}
@@ -915,11 +1019,15 @@ def readme_section(d):
     assert {r["trl"] for r in light} == {3} and all(len(v) == 1 for v in lf.values())
     top_other = max(g["eff_el"][1] for g in d["pareto_groups"] if g["heat_use"] != "рекуператор")
     assert G["рекуператор"]["eff_el"][0] > top_other
+    assert all("рекуператор" in r["heat_uses"] for r in pa if r["eff_el"] > top_other)        # «КПД выше … — только с рекуператором»
+    fr_prof = sorted({r["profile"] for r in pa}, key=PROFILES.index)
     light_end = (f"Лёгкий конец фронта — {' и '.join({'нет': 'без утилизации', 'подогрев': 'с подогревом топлива выхлопом'}[k] for k in light_keys)} "
                  f"({len(light)} {_pl(len(light), 'точка', 'точки', 'точек')}, до "
                  f"{_fmt(max(r['mass_t'] for r in light), 4)} т) — только изготовление «{lf['family'][0]}», лопатки {lf['tmat'][0]} и камеры "
                  f"{lf['combustor'][0]} (TRL 3); КПД выше {_fmt(top_other)} % на фронте — только с рекуператором.")
-    A(f"Общий фронт «КПД — масса» всех четырёх сводок — {len(pa)} точек, все из профиля full: от {_fmt(pa[0]['eff_el'])} % при {_fmt(pa[0]['mass_t'], 4)} т "
+    A(f"Общий фронт «КПД — масса» всех четырёх сводок — {len(pa)} {_pl(len(pa), 'точка', 'точки', 'точек')}, "
+      + (f"все из профиля {fr_prof[0]}" if len(fr_prof) == 1 else "из профилей " + ", ".join(
+          f"{p} — {sum(1 for r in pa if r['profile'] == p)}" for p in fr_prof)) + f": от {_fmt(pa[0]['eff_el'])} % при {_fmt(pa[0]['mass_t'], 4)} т "
       f"(TRL {pa[0]['trl']}) до {_fmt(pa[-1]['eff_el'])} % при {_fmt(pa[-1]['mass_t'], 4)} т (TRL {pa[-1]['trl']}); TRL на фронте: "
       + ", ".join(f"{t} — {sum(1 for r in pa if r['trl'] == t)}" for t in sorted({r['trl'] for r in pa})) + ". По использованию тепла выхлопа "
       "(группа — старший способ: рекуператор, IBC, риформинг топлива, подогрев топлива выхлопом; подогрев, паровой и сухой риформинг "
@@ -932,19 +1040,25 @@ def readme_section(d):
         for g in d["pareto_groups"]) + ". " + light_end)
     A("")
     pk = d["package_detail_top"]
+    dga = [_pct(mp["G0_air"] * (1 + r["dG_pct"] / 100.0), gs["inlet_airflow_kg_s"]) for r in pk["rows"]]      # к 5,8 - от interface строки
     assert pk["ranges"]["dG_pct"][1] < 0 and pk["ranges"]["dWexh_pct"][1] < 0          # все строки: воздуха и выхлопа меньше точки пакета
     hot = next(g for g in pk["egt_groups"] if g["tightest"] == "мягкий")
     hot_txt = (f"{' и '.join(hot['cool'])} при π {_rg(hot['PR'][0], hot['PR'][1], 2)} и T41 {hot['T41'][0]}–{hot['T41'][1]} °C греют выхлоп на "
                f"{_fmt(hot['dEGT'][0], 0)}–{_fmt(hot['dEGT'][1], 0)} °C.")
     st = next(g for g in pk["egt_groups"] if g["tightest"] == "строгий")
     assert set(st["cool"]) == {"K", "N"}
-    A(f"**Посадка в пакет Saturn 20 GS** (строки `detail_top` всех сводок, {pk['n']} записи с деталями; навык gtu-dropin, разд. 5: вход ×(G1/G0)²; "
+    # «Холодный выхлоп дают высокое π при классе K или умеренная T41 при классе N»: у строгих K π выше, чем у всех нестрогих K; у
+    # строгих N T41 ниже, чем у всех нестрогих строк
+    not_st = [r for r in pk["rows"] if r["tightest"] != "строгий"]
+    assert st["cool"]["K"]["PR"][0] > max(r["PR"] for r in not_st if r["cool"] == "K")
+    assert st["cool"]["N"]["T41"][1] < min(r["T41"] for r in not_st)
+    A(f"**Посадка в пакет Saturn 20 GS** (строки `detail_top` всех сводок, {pk['n']} {_pl(pk['n'], 'запись', 'записи', 'записей')} с деталями; навык gtu-dropin, разд. 5: вход ×(G1/G0)²; "
       "выхлоп — ×(W1/W0)²·T1/T0 по расходу выхлопа W с топливом, в навыке — по воздуху (G1/G0)²·T1/T0 без доли топлива; сценарии "
       "`gtu_family.SCEN` — для перебора, не допуск пакета): воздух "
       f"{_sg(pk['ranges']['dG_pct'][0])}…{_sg(pk['ranges']['dG_pct'][1])} %, выхлоп {_sg(pk['ranges']['dWexh_pct'][0])}…{_sg(pk['ranges']['dWexh_pct'][1])} %, "
       f"температура выхлопа {_sg(pk['ranges']['dEGT'][0])}…{_sg(pk['ranges']['dEGT'][1])} °C к {_fmt(int(round(mp['EGT0'])))} °C. Проходят: "
       + ", ".join(f"{k} ({_scl(sc[k])}) — {pk['pass_counts'][k]}" for k in ("строгий", "базовый", "мягкий")) +
-      f" из {pk['n']}. Все {pk['n']} строки берут меньше воздуха и дают меньше выхлопа, чем Saturn 20 по выхлопу паспорта (удельная работа выше нужной "
+      f" из {pk['n']}. Все {pk['n']} {_pl(pk['n'], 'строка', 'строки', 'строк')} берут меньше воздуха и дают меньше выхлопа, чем Saturn 20 по выхлопу паспорта (удельная работа выше нужной "
       f"{_fmt(mp['w0'], 1)} кДж/кг на валу): по расходу пакет не ограничивает, ограничивает температура выхлопа. " + " ".join(
         f"{({'строгий': 'Строгий', 'базовый': 'Базовый (и не строгий)', 'мягкий': 'Только мягкий'}).get(g['tightest'], 'Ни один')} — {g['n']} "
         f"(выхлоп {_rg(g['dEGT'][0], g['dEGT'][1], 1, '…', True)} °C): "
@@ -952,7 +1066,7 @@ def readme_section(d):
         + "." for g in pk["egt_groups"]) + " Холодный выхлоп дают высокое π при классе K или умеренная T41 при классе N; " + hot_txt
       + f" **Сумма прячет потерю:** в паспорте воздух на входе опубликован {g_in} кг/с («{_q(gs['sources']['inlet_airflow_kg_s'], 'Inlet Airflow')}») при выхлопе "
       f"{_fmt(gs['exh_flow_kg_s'], 2)} (расхождение отмечено в паспорте; у исполнения MD — {_fmt(md['inlet_airflow_kg_s'], 1)} кг/с, «{_q(md['sources']['inlet_airflow_kg_s'], 'Inlet Airflow')}» — "
-      f"сверить с изготовителем); к {g_in} кг/с воздух строк {_sg(pk['dG_pct_inlet_pub'][0])}…{_sg(pk['dG_pct_inlet_pub'][1])} %, и строгий сценарий "
+      f"сверить с изготовителем); к {g_in} кг/с воздух строк {_sg(min(dga))}…{_sg(max(dga))} %, и строгий сценарий "
       f"проходят {pk['pass_counts_inlet_pub']['строгий']} из {pk['n']} вместо {pk['pass_counts']['строгий']} (базовый — "
       f"{pk['pass_counts_inlet_pub']['базовый']}, мягкий — {pk['pass_counts_inlet_pub']['мягкий']}). `gtu_dropin.py` "
       "не запускался: строки Saturn 20 в его `SLOT` нет, скрипт перезаписывает свой итог (навык gtu-dropin, разд. 9).")
@@ -969,9 +1083,10 @@ def readme_section(d):
     A("|---|---|---|---|---|---|---|---|---|---|")
     for c in d["candidates"]:
         pkc = c.get("package") or {}
-        A(f"| {c['role']} | {c['profile']} `{c['uid']}` | {_fmt(c['eff_el'])} ({_sg(c['vs_passport']['eff_pp'], 2)}) | {_fmt(c['mass_t'], 4)} | "
+        v = V[c["uid"]]
+        A(f"| {c['role']} | {c['profile']} `{c['uid']}` | {_fmt(c['eff_el'])} ({_sg(v['eff_pp'], 2)}) | {_fmt(c['mass_t'], 4)} | "
           f"{_fmt(c['kpd_per_t'])} | {c['trl']} | {_scheme(c)} | {_fmt(c['n_rpm']) if c.get('n_rpm') else (_fmt(c['detail']['n_rpm']) if c.get('detail') else '—')} | "
-          f"{_u(_sg(pkc.get('dG_pct', c.get('dG_pct'))), '%')} / {_u(_sg(pkc.get('dWexh_pct')), '%')} / {_u(_sg(pkc.get('dEGT')), '°C')} | {pkc.get('tightest') or '—'} |")
+          f"{_u(_sg(v.get('dG')), '%')} / {_u(_sg(v.get('dW')), '%')} / {_u(_sg(v.get('dT')), '°C')} | {pkc.get('tightest') or '—'} |")
     A("")
     for c in d["candidates"]:
         pkc = c.get("package") or {}
@@ -979,10 +1094,10 @@ def readme_section(d):
         if pkc.get("P_margin_at_G_cap_pct") is not None:
             extra += f" Запас мощности при расходе на допуске пакета — {_sg(pkc['P_margin_at_G_cap_pct'], 1)} %."
         if pkc.get("inlet_pub"):
-            extra += f" К опубликованному входу {g_in} кг/с воздух {_sg(pkc['inlet_pub']['dG_pct'])} %, сценарий — {pkc['inlet_pub']['tightest']}."
+            extra += f" К опубликованному входу {g_in} кг/с воздух {_sg(V[c['uid']]['dGa'])} %, сценарий — {pkc['inlet_pub']['tightest']}."
         if c.get("trl_limiting"):
             extra += f" TRL {c['trl']} ограничивают: {', '.join(c['trl_limiting'])}."
-        A(f"- {c['role']} — {c['why'].replace(' - ', ' — ')}. Топливо {_sg(c['vs_passport']['fuel_same_power_pct'], 1)} %.{extra}")
+        A(f"- {c['role']} — {c['why'].replace(' - ', ' — ')}. Топливо {_sg(V[c['uid']]['fuel'], 1)} %.{extra}")
     A("")
     # детали повторов
     for c in d["candidates"]:
@@ -997,8 +1112,8 @@ def readme_section(d):
         LWH = ev.get("pkg_LWH_m") or [None, None, None]
         A(f"Повтор острова `{c['uid']}` ({_fmt(rp['evals_replayed'])} {_pl(rp['evals_replayed'], 'оценка', 'оценки', 'оценок')}, КПД/т, КПД и масса совпали со сводкой: "
           f"{'да' if rp['reproduced'] else 'НЕТ'}): "
-          f"воздух {_fmt(pkc.get('G_air'), 3)} кг/с ({_sg(pkc.get('dG_pct'))} %), выхлоп {_fmt(pkc.get('W_exh'), 3)} кг/с ({_sg(pkc.get('dWexh_pct'))} %) при "
-          f"{_fmt(pkc.get('EGT_C'), 1)} °C ({_sg(pkc.get('dEGT'))} °C), сценарий — {pkc.get('tightest')}, к входу {g_in} кг/с — "
+          f"воздух {_fmt(pkc.get('G_air'), 3)} кг/с ({_sg(V[c['uid']]['dG'])} %), выхлоп {_fmt(pkc.get('W_exh'), 3)} кг/с ({_sg(V[c['uid']]['dW'])} %) при "
+          f"{_fmt(pkc.get('EGT_C'), 1)} °C ({_sg(V[c['uid']]['dT'])} °C), сценарий — {pkc.get('tightest')}, к входу {g_in} кг/с — "
           f"{(pkc.get('inlet_pub') or {}).get('tightest')}; потери тракта: вход ×{_fmt(pkc.get('dp_inlet_x'))}, выхлоп ×{_fmt(pkc.get('dp_exhaust_x'))}; "
           f"двигатель по модели массы {_fmt(dt.get('L_engine_m'), 2)} м × ⌀{_fmt(dt.get('D_case_max_m'), 2)} м, габарит по формуле воронки L0 (`funnel_l0.envelope`, оценка{'; рекуператор — сбоку' if 'рекуператор' in hx else ''}) "
           f"{_fmt((dt.get('envelope_m') or {}).get('L'), 2)} × {_fmt((dt.get('envelope_m') or {}).get('W'), 2)} × {_fmt((dt.get('envelope_m') or {}).get('H'), 2)} м "
@@ -1020,33 +1135,35 @@ def readme_section(d):
     C = {c["role"]: c for c in d["candidates"]}
     ce, cf, cc = C["лучший КПД на клеммах"], C["лучший КПД на тонну"], C["самый консервативный по TRL"]
     sc_strict = sc["строгий"]
+    vc = V[cc["uid"]]
     md_drop = {p: round(100 * (v["best_fit_md"]["kpd_per_t"] / v["best_fit"]["kpd_per_t"] - 1), 1) for p, v in P.items()}
     A("**Выводы** (предварительно — уровень облика, стык пакета только ISO):")
     A("")
     bs = P['simple']['best_eff']
     assert not bs['scheme']['recup'] and ce['scheme']['recup'] and ce['scheme']['tmat'] == 'SC'
     assert all(v['best_fit']['scheme']['drive'] == 'быстроходный' for v in P.values())
+    assert all(v['best_eff']['eff_el'] > gs['eff_pct'] for v in P.values())                 # «обходит … в каждом профиле»
     A(f"1. По КПД KV-1 обходит Saturn 20 GS ({_fmt(gs['eff_pct'], 1)} %) в каждом профиле: без рекуператора, лопатки {bs['scheme']['tmat']} (simple) — до "
       f"{_fmt(bs['eff_el'])} % ({_sg(bs['eff_el'] - gs['eff_pct'], 1)} п. п.), с рекуператором {_fmt(ce['scheme']['recup'], 2)} и "
-      f"монокристаллом (full) — {_fmt(ce['eff_el'])} % ({_sg(ce['vs_passport']['eff_pp'], 1)} п. п., топливо {_sg(ce['vs_passport']['fuel_same_power_pct'], 1)} %) "
+      f"монокристаллом (full) — {_fmt(ce['eff_el'])} % ({_sg(V[ce['uid']]['eff_pp'], 1)} п. п., топливо {_sg(V[ce['uid']]['fuel'], 1)} %) "
       f"ценой массы {_fmt(ce['mass_t'], 2)} т против {_fmt(cc['mass_t'], 2)} т у литой схемы.")
     A(f"2. У строк `detail_top` (лучшие по КПД на тонну) пакет ограничивает температура выхлопа, а не расход: строгий сценарий проходят "
       f"только класс K при π "
       f"{_rg(st['cool']['K']['PR'][0], st['cool']['K']['PR'][1], 1)} или класс N при T41 до {st['cool']['N']['T41'][1]} °C. Лидеры КПД на тонну "
       f"с низким π и классами {'/'.join(hot['cool'])} греют выхлоп на {_fmt(hot['dEGT'][0], 0)}–{_fmt(hot['dEGT'][1], 0)} °C — им нужен допуск котла и тракта от заказчика.")
-    A(f"3. Лидеры КПД на тонну во всех четырёх профилях — с быстроходным валом через сменную пару редуктора пакета (TRL 7 — оценка). Для "
+    A(f"3. Лидеры КПД на тонну во всех четырёх профилях — с быстроходным валом через сменную пару редуктора пакета (TRL {hs['trl']} — оценка). Для "
       f"исполнения MD такой вал закрыт, как и одновальный прямой привод; со свободной СТ КПД на тонну ниже на "
       + ", ".join(f"{-v:.1f}".replace(".", ",") + f" % ({p})" for p, v in md_drop.items()) + " (оценка: строки посчитаны к точке генератора GS).")
     A(f"4. Расчётная точка первого образца — `{cc['uid']}` ({cc['scheme']['family']}, лопатки {cc['scheme']['tmat']}; TRL {cc['trl']}, {_fmt(cc['eff_el'])} %, {_fmt(cc['mass_t'], 2)} т): узкий профиль "
       f"{cc['profile']}, класс {cc['scheme']['cool']}, π {cc['label'].split('π')[1].split(' ')[0].replace('.', ',')}, T41 {cc['label'].split('T41 ')[1].split(',')[0]} °C. "
-      + (f"Повтор острова: воздух {_sg(cc['package']['dG_pct'])} % к G0 (к опубликованным {g_in} кг/с — {_sg(cc['package']['inlet_pub']['dG_pct'])} %), "
-         f"выхлоп {_sg(cc['package']['dWexh_pct'])} %, его температура {_sg(cc['package']['dEGT'])} °C — сценарий {cc['package']['tightest']}"
+      + (f"Повтор острова: воздух {_sg(vc['dG'])} % к G0 (к опубликованным {g_in} кг/с — {_sg(vc['dGa'])} %), "
+         f"выхлоп {_sg(vc['dW'])} %, его температура {_sg(vc['dT'])} °C — сценарий {cc['package']['tightest']}"
          + (": строгий не проходит только по расходу — у этой точки, в отличие от строк `detail_top`, ограничивает расход, а не выхлоп"
-            if cc['package']['tightest'] != "строгий" and cc['package']['dEGT'] <= sc_strict['dT']
-            and max(cc['package']['dG_pct'], cc['package']['dWexh_pct']) > sc_strict['alpha'] * 100 else "")
+            if cc['package']['tightest'] != "строгий" and vc['dT'] <= sc_strict['dT']
+            and max(vc['dG'], vc['dW']) > sc_strict['alpha'] * 100 else "")
          + f"; потери входа ×{_fmt(cc['package']['dp_inlet_x'])}, запас мощности при расходе на допуске пакета "
          f"{_sg(cc['package']['P_margin_at_G_cap_pct'], 1)} %"
-         + ("; флаг ползучести — колесо компрессора Ti64 при T2 300–400 °C, нужен расчёт ползучести"
+         + (f"; флаг ползучести — {re.sub(r'(\d)-(\d)', r'\1–\2', d['creep_flag']['text'])}, нужен расчёт ползучести"
             if cc.get('creep') or (cc.get('detail') or {}).get('creep') else "")
          + f"; TRL ограничивают: {', '.join(cc.get('trl_limiting') or [])}. "
          if (cc.get('replay') or {}).get('reproduced') and cc.get('package') else
@@ -1054,7 +1171,7 @@ def readme_section(d):
          f"у них воздух {_rg(st['cool']['N']['dG_pct'][0], st['cool']['N']['dG_pct'][1], 1, '…', True)} % к G0, а у этой точки T41 ниже; "
          "проверка — повтором острова (команда ниже). ")
       + f"`{ce['uid']}` — цель по КПД следующей ступени (рекуператор, SC)"
-      + (f": повтор острова — воздух {_sg(ce['package']['dG_pct'])} %, выхлоп {_fmt(ce['package']['EGT_C'], 0)} °C ({_sg(ce['package']['dEGT'], 0)} °C), "
+      + (f": повтор острова — воздух {_sg(V[ce['uid']]['dG'])} %, выхлоп {_fmt(ce['package']['EGT_C'], 0)} °C ({_sg(V[ce['uid']]['dT'], 0)} °C), "
          f"сценарий {ce['package']['tightest']}; котлу-утилизатору пакета, если он есть, тепла почти не остаётся — спросить заказчика"
          if (ce.get('replay') or {}).get('reproduced') and ce.get('package') else "") + "; "
       + f"`{cf['uid']}` (TRL {cf['trl']}: {', '.join(cf.get('trl_limiting') or []) or '—'}) — направление, не точка "
@@ -1065,9 +1182,12 @@ def readme_section(d):
     A("")
     A("**Воронка L0/L1 для KV-1 — план, задания не собирались** (файлы воронки правит параллельный лейн):")
     A("")
+    r2 = h["l0_runs"][2]
+    v3dir = h["make_jobs_l0"]["v3_kv1_out_dir"]
+    assert r0["file"].split("/")[-2] == r1["file"].split("/")[-2] == v3dir and r0["kv"] == r1["kv"] == r2["kv"] == KV
     A(f"- Есть: точка `funnel_space.KV` KV-1 = {' '.join(h['funnel_point']['KV1'])} (раскладка {h['funnel_point']['lineup']}); прогоны L0 v3 KV-1 — "
-      f"N 200 000 и 400 000 (`l0_aws_v3/`, допустимых {_fmt(100 * r0['feasible_share'], 1)} %, отбор {_fmt(r0['selected'])} и {_fmt(r1['selected'])} при цели "
-      f"{_fmt(r0['target'])}), v3c — N 200 000; шаг сходимости `make_jobs_l0.py --v3-kv1 N` (пишет в `l0_aws_v3/` — записи прогонов v3).")
+      f"N {_fmt(r0['n'])} и {_fmt(r1['n'])} (`{v3dir}/`, допустимых {_fmt(100 * r0['feasible_share'], 1)} %, отбор {_fmt(r0['selected'])} и {_fmt(r1['selected'])} при цели "
+      f"{_fmt(r0['target'])}), v3c — N {_fmt(r2['n'])}; шаг сходимости `make_jobs_l0.py --v3-kv1 N` (пишет в `{v3dir}/` — записи прогонов v3).")
     for m in fu["missing"]:
         A(f"- Нет: {m.replace(' - ', ' — ').replace(' -> ', ' → ')}.")
     A("")
@@ -1097,7 +1217,7 @@ def readme_section(d):
       f"{tr['machines']} машин (9da4 — {_fmt(c9['transfer_usd'], 1)}, 09d9 — {_fmt(c09['transfer_usd'], 1)}). Итого KV-1 L0 (оценка): без передачи "
       f"{_fmt(rg['no_transfer_usd'][0])}–{_fmt(rg['no_transfer_usd'][1], 2)} долл., с передачей — до {_fmt(rg['with_transfer_usd'][1], 2)} долл. (верх оценщика "
       f"с передачей — {_fmt(rg['estimator_upper_with_transfer_usd'], 2)}). Уровень 1 KV-3 v3.5 для сравнения — смета {_fmt(h['make_jobs_l1']['estimate_usd'], 2)} "
-      f"долл. ожидаемо, верх {_fmt(h['make_jobs_l1']['upper_usd'], 2)} (`jobs_l1_v35.json`, {_fmt(h['make_jobs_l1']['variants'])} вариантов расчёта); времени "
+      f"долл. ожидаемо, верх {_fmt(h['make_jobs_l1']['upper_usd'], 2)} (`jobs_l1_v35.json`, {_fmt(h['make_jobs_l1']['variants'])} {_pl(h['make_jobs_l1']['variants'], 'вариант', 'варианта', 'вариантов')} расчёта); времени "
       "L1 для KV-1 нет — смета по `runner.py plan` после сборки.")
     A("")
     A("```bash")
@@ -1106,7 +1226,8 @@ def readme_section(d):
     A("GTU_PROCESS_PROFILE=simple python3 kv1_v23_summary.py redetail --in <повтор> --out <файл>   # деталь по геному текущим кодом")
     A("GTU_PROCESS_PROFILE=simple python3 kv1_v23_summary.py replay --profile simple --uid KV-1:009:00384574 --workers 4 --out <файл>")
     A("GTU_PROCESS_PROFILE= python3 kv1_v23_summary.py replay --profile full --uid KV-1:008:00222816 --workers 4 --out <файл>")
-    A("python3 -m pytest -q test_kv1_v23_summary.py")
+    A("python3 -m pytest -q test_kv1_v23_summary.py test_kv1_v23_check.py")
+    A(f"# код L0 изменился (слияние {', '.join(h['held_patches'])}): summary откажет - обновить план воронки и PLAN_CODE_SHA, затем summary и readme")
     A("```")
     return "\n".join(out) + "\n"
 
