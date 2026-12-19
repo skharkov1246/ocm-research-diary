@@ -265,6 +265,16 @@ def test_module_fits_recomputed():
     assert H.variant_counts(RES["fits"]) == RES["variant_counts"]
 
 
+def test_module_checks_recomputed():
+    """функции модуля на таблице и подборах итога дают сохранённые sign_check, anchor_check и boot_seed_check (правка кода без
+    пересчёта итога видна и без проверки хешей)"""
+    rows = RES["table"]["rows"]
+    sc = H.clean(H.sign_check(rows, RES["fits"]))
+    close(sc, RES["sign_check"], rel=1e-9, abs_=1e-12)
+    close(H.clean(H.anchor_check(PJ, rows, RES["fits"], RES["sign_check"])), RES["anchor_check"], rel=1e-9, abs_=1e-12)
+    close(H.clean(H.boot_seed_check(rows, RES["fits"])), RES["boot_seed_check"])
+
+
 def test_decision_rule_independent():
     """правило поправки - кодом теста: обе выборки, LOO лучше, интервалы t и бутстрепа без нуля, один знак"""
     for c in H.CHAINS:
@@ -321,6 +331,17 @@ def test_loo_fixture_hand_computed():
     o = oracle(FIXTURE_X, FIXTURE_Y)
     assert lo["resid"] == pytest.approx(list(o["e_loo"]))
     assert lo["rmse"] == pytest.approx(o["loo_rmse"]) and lo["n_worse"] == o["loo_n_worse"]
+
+
+def test_loo_fixture_exact_tie_not_worse():
+    """FIXTURE x = 0, 1, 2, 1; y = 0, 3, 0, 5: без точки 2 и без точки 4 наклон остальных ровно 0 (Sxy = 0), прогноз модели равен
+    среднему остальных - остатки модели и нулевой совпадают точно (4/3 и 4) и «хуже» не считаются; без точек 1 и 3 наклон −4 и +4,
+    остаток −8 против −8/3 - хуже. Итого хуже 2 из 4"""
+    FIXTURE_X, FIXTURE_Y = [0.0, 1.0, 2.0, 1.0], [0.0, 3.0, 0.0, 5.0]
+    lo = H.loo(FIXTURE_X, FIXTURE_Y)
+    assert lo["resid"] == pytest.approx([-8.0, 4.0 / 3.0, -8.0, 4.0]) and lo["resid"][3] == lo["resid_null"][3] == 4.0
+    assert lo["resid"][1] == lo["resid_null"][1]
+    assert lo["n_worse"] == 2
 
 
 def test_ols_fixture_exact_line():
@@ -912,6 +933,20 @@ def test_variant_counts_and_md_summaries_independent():
     assert f"отличается от k·H(k = 1) на {fmt(min(dv) * 100, 1)}…{fmt(max(dv) * 100, 1)} %" in md
 
 
+def test_md_seed_sentence_fixture():
+    """FIXTURE: подменённые счёты по зёрнам (все разные) - md берёт счёт основного зерна, а не первого или последнего"""
+    r = copy.deepcopy(RES)
+    B = r["boot_seed_check"]
+    FIXTURE_COUNTS = [101 + 7 * i for i in range(len(B["seeds"]))]
+    B["counts"], B["count_min"], B["count_max"] = FIXTURE_COUNTS, min(FIXTURE_COUNTS), max(FIXTURE_COUNTS)
+    B["seeds"] = B["seeds"][3:] + B["seeds"][:3]          # FIXTURE: основное зерно - не первое и не последнее
+    i0 = B["seeds"].index(r["params"]["boot_seed"])
+    assert 0 < i0 < len(B["seeds"]) - 1
+    m = H.md(r)
+    assert (f"интервал бутстрепа не содержит нуля у {min(FIXTURE_COUNTS)}–{max(FIXTURE_COUNTS)} вариантов (у основного зерна — "
+            f"{FIXTURE_COUNTS[i0]})") in m
+
+
 def test_sign_check_independent():
     """подбор без машин класса K, наклон без каждой одной точки и признак «знак задают машины класса K» - кодом теста"""
     p = RES["params"]
@@ -1000,3 +1035,20 @@ def test_sign_check_fixture():
             assert x["b_all"] < 0 and x["sign_set_by_class_K"] and not x["no_class_K"]["ci_t_excludes_0"]
             xs, ys = [r[c]["feat"]["work"][f] for r in rows[1:]], [r[c]["d_eta_pp"] for r in rows[1:]]
             assert x["jackknife_b"]["fx0"] == pytest.approx(float(np.polyfit(xs, ys, 1)[0]), rel=1e-9)
+    # FIXTURE 2: без K наклон того же знака, от половины до двух наклонов всех точек, ноль внутри интервала - знак K не задают
+    rows = []
+    for i, (h, y, cool) in enumerate([(40, 3.6, "U"), (60, 2.4, "N"), (90, 3.4, "U"), (120, 2.2, "N"), (150, 2.9, "N"),
+                                      (100, 2.0, "K"), (140, 1.6, "K")]):
+        f = {"H_mm": float(h), "lnH": math.log(h), "H_Dm": h / 500.0}
+        rows.append({"id": f"fy{i}", "name": f"FIXTURE {i}", **{c: dict(cool=cool, d_eta_pp=y, feat={"work": f}) for c in H.CHAINS}})
+    ids = [r["id"] for r in rows]
+    fits = {c: {"d_eta": {"work": {f: {"all": dict(ids=ids, b=H.ols([r[c]["feat"]["work"][f] for r in rows],
+                                                                     [r[c]["d_eta_pp"] for r in rows])["b"])} for f in H.FEATS}}}
+            for c in H.CHAINS}
+    sc = H.sign_check(rows, fits)
+    for c in H.CHAINS:
+        for f in H.FEATS:
+            x = sc[c]["by_feat"][f]
+            k = x["no_class_K"]
+            assert k["ci_t"][0] < 0 < k["ci_t"][1] and abs(x["b_all"]) / 2 < abs(k["b"]) < 2 * abs(x["b_all"])
+            assert not x["sign_set_by_class_K"]
