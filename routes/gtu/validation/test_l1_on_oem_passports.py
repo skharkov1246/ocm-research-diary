@@ -83,6 +83,16 @@ def test_cooling_class_follows_t41():
     assert k["cool"] == "K" and k["eta_iface_pct"] < o["eta_iface_pct"]      # больше охлаждения - ниже КПД
 
 
+def test_classes_are_gtu_family_cool():
+    """верх класса охлаждения цепочек - последняя T41 сетки gtu_family.COOL (копия CLASSES сверяется), доли воздуха
+    make_model.COOL_AIR - те же, что в gtu_family.COOL; в итоге записаны те же классы (assumptions.classes)"""
+    assert L.CLASSES == tuple((k, float(max(F.COOL[k]["T"]))) for k in ("U", "N", "K"))
+    assert all(L.MK.COOL_AIR[k] == (F.COOL[k]["xn"], F.COOL[k]["xr"]) for k, _ in L.CLASSES)
+    if os.path.exists(RES):
+        d = json.load(open(RES, encoding="utf-8"))
+        assert [tuple(x) for x in d["assumptions"]["classes"]] == list(L.CLASSES)
+
+
 def test_err_against_heat_rate_not_printed_eff():
     """ошибка КПД - против 360 000 / удельный расход тепла (eff_pct), а не против напечатанного КПД (eff_printed_pct);
     числа придуманные (FIXTURE), разнесены, чтобы подмена поля была видна"""
