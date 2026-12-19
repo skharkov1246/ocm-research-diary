@@ -145,6 +145,9 @@ def shafts_of(rec):
     return "single" if s.startswith("single") else "two"
 
 
+IC_RE = re.compile(r"intercool|inter-cool|промохлад|промежуточн\w* охлажд", re.I)
+
+
 def passport(m, pairs):
     d = json.load(open(os.path.join(FLEET, m["file"]), encoding="utf-8"))
     recs = [r for r in d["records"] if r["variant"] == m["variant"] and (m["model"] is None or r.get("model") == m["model"])]
@@ -166,7 +169,9 @@ def passport(m, pairs):
                 rpm_alt=m.get("rpm_alt"),
                 eta_gen=eg, eta_gen_src=eg_src, P_shaft_kW=float(r["power_kW"]) / eg,
                 air_printed_kg_s=air, air_kg_s=float(r["exh_flow_kg_s"]) / (1 + F.FAR),
-                recup="Mercury" in str(model))
+                recup="Mercury" in str(model),
+                # промохладитель компрессора (у KV-3 он есть): упоминание в записи паспорта; у машин задания L04 его нет
+                intercooler=bool(IC_RE.search(json.dumps(r, ensure_ascii=False))))
 
 
 # ------------------------------------------------------------------------------------------------ ядро воронки
@@ -346,7 +351,9 @@ def recup_eps(chain_key, pp, target, what, eps_lo=0.5, eps_hi=0.98):
     o_lo, d_lo = g(eps_lo)
     o_hi, d_hi = g(eps_hi)
     if d_lo is None or d_hi is None or d_lo * d_hi > 0:
-        return dict(status="нет решения", reason=f"{what}: при ε {eps_lo} и {eps_hi} отклонение от паспорта {d_lo} и {d_hi}")
+        dd = ["нет решения цепочки" if x is None else f"{x:+.1f}" for x in (d_lo, d_hi)]
+        return dict(status="нет решения", d_at_eps_lo=d_lo, d_at_eps_hi=d_hi,      # отклонения - числами (сверка теста)
+                    reason=f"{what}: при ε {eps_lo} и {eps_hi} отклонение от паспорта {dd[0]} и {dd[1]}, корня нет")
     e = brentq(lambda x: g(x)[1], eps_lo, eps_hi, xtol=1e-4)
     o = g(e)[0]
     o.update(eps=e)
@@ -376,6 +383,32 @@ def stats(v):
     return dict(n=n, bias=m, mean_abs=sum(abs(x) for x in v) / n, max_abs=max(abs(x) for x in v), min=min(v), max=max(v), sd=sd)
 
 
+IC_FILES = dict(decoded="market/k1_trade_evidence.json", point="market/gg_offdesign_backpressure.csv",
+                catalog="process/blocks/blocks_results.json")
+
+
+def kv3_intercooler(win, wc):
+    """промохладитель компрессора KV-3: где стоит (геном родителя победителя, decoded.compressor), эффективность и мощность
+    вентилятора в номинальной точке (gg_offdesign_backpressure: +0 кПа, режим 'fixed'), потеря полного давления (каталог блоков
+    process/blocks - её берёт blocks.chain.run). У машин задания L04 промохладителя нет - этот блок KV-3 паспортами не проверяется"""
+    import csv
+    ev = json.load(open(os.path.join(GTU, IC_FILES["decoded"]), encoding="utf-8"))["source"]
+    cmp_ = ev[win["parent"]]["decoded"]["compressor"]
+    if cmp_["n_ax"] != wc["axial_compressor_stages_fixed_in_matching"]:
+        raise ValueError(f"осевых ступеней KV-3: {cmp_['n_ax']} в геноме и {wc['axial_compressor_stages_fixed_in_matching']} в "
+                         "gg_warnings.json")
+    rows = [r for r in csv.DictReader(open(os.path.join(GTU, IC_FILES["point"]), encoding="utf-8"))
+            if r["id"] == win["id"] and float(r["added_kPa"]) == 0.0 and r["control"] == "fixed"]
+    if len(rows) != 1:
+        raise ValueError(f"номинальная точка {win['id']} в {IC_FILES['point']}: {len(rows)} строк")
+    cat = json.load(open(os.path.join(GTU, IC_FILES["catalog"]), encoding="utf-8"))["catalog"]["blocks"]["compressor"]["intercooler"]
+    return dict(kind=cmp_["intercool"], after_axial_stage=cmp_["ic_after"] + 1, n_axial=cmp_["n_ax"],
+                eps=float(rows[0]["ic_eps"]), fan_kW=float(rows[0]["fan_kW"]), dp=cat["dp"],
+                src=f"{IC_FILES['decoded']} → source[{win['parent']}].decoded.compressor (intercool, ic_after - номер ступени "
+                    f"с нуля); {IC_FILES['point']} → ic_eps, fan_kW (номинал: +0 кПа, fixed); {IC_FILES['catalog']} → "
+                    "catalog.blocks.compressor.intercooler.dp")
+
+
 def claim():
     """заявленное преимущество KV-3 (файлы рынка) против паспорта Taurus 60 GS"""
     gg = json.load(open(os.path.join(GTU, "market", "gg_fixed_geometry.json"), encoding="utf-8"))
@@ -390,6 +423,7 @@ def claim():
     if not (win["id"] == wrn["id"] == gg["id"]):
         raise ValueError(f"разные проекты KV-3: {gg['id']}, {win['id']}, {wrn['id']}")
     wc = wrn["models"]["calibrated"]
+    ic = kv3_intercooler(win, wc)
     return dict(
         gg1=dict(id=gg["id"], eff_el_calibrated_pct=ls["calibrated_design"]["eff_el_pct"],
                  eff_el_raw_pct=ls["raw_fixed_power"]["eff_el_pct"], T41_C=ls["calibrated_design"]["T41_C"],
@@ -398,6 +432,7 @@ def claim():
                  eff_el_gg_match_raw_pct=win["models"]["raw"]["eff_el"],
                  comp_axial_stages=wc["axial_compressor_stages_fixed_in_matching"],
                  comp_centrifugal_eta=wc["centrifugal_eta_used"], comp_centrifugal_eta_internal=wc["centrifugal_eta_internal"],
+                 intercooler=ic,
                  src="market/gg_fixed_geometry.json (пишет market/gg_fixed_geometry.py) → local_section_match.calibrated_design / "
                      "raw_fixed_power .eff_el_pct; calibrated_eta_anchor, raw_fixed_annulus_eta_anchor (политропные КПД турбин ГГ и "
                      "СТ); сверка - market/gg_match_margin.json → winner.models.calibrated / raw .eff_el (запись gg_match: eta_p / "
@@ -514,8 +549,10 @@ BAND_SAMPLE = "independent"      # полосы ошибки всех цепоч
 # Taurus 60 GS): ско разности √2·σ
 K2SD, K2SQ2SD = 2.0, 2.0 * math.sqrt(2.0)
 CMP = {True: "больше", False: "меньше"}
+IC_KIND = {"воздух": "воздух-воздух"}                   # промохладитель KV-3 по охлаждающей среде (decoded.compressor.intercool)
+ORD_GEN = {1: "первой", 2: "второй", 3: "третьей", 4: "четвёртой"}
 MD = os.path.join(HERE, "l1_on_oem_passports.md")
-MD_BEGIN = "<!-- l04-conclusion:begin - раздел пишет l1_on_oem_passports.py (md_conclusion) из итога; правка вручную перезапишется -->"
+MD_BEGIN = "<!-- l04-conclusion:begin — раздел пишет l1_on_oem_passports.py (md_conclusion) из итога; правка вручную перезапишется -->"
 MD_END = "<!-- l04-conclusion:end -->"
 
 
@@ -608,52 +645,66 @@ def verdict(recs, summ, cl):
     above22 = [v["like_for_like_above_2sqrt2sd"] for v in claim_rows.values()]
     above22_1 = [v["without_max_abs"]["like_for_like_above_2sqrt2sd"] for v in claim_rows.values()]
     yn = {True: "да", False: "нет"}
-    checks = ", ".join(f"{f} - {yn[a]} / {yn[b]}" for f, a, b in zip(claim_rows, above, above1))
-    checks22 = ", ".join(f"{f} - {yn[a]} / {yn[b]}" for f, a, b in zip(claim_rows, above22, above22_1))
+    checks = ", ".join(f"{f} — {yn[a]} / {yn[b]}" for f, a, b in zip(claim_rows, above, above1))
+    checks22 = ", ".join(f"{f} — {yn[a]} / {yn[b]}" for f, a, b in zip(claim_rows, above22, above22_1))
     if all(above22) and all(above22_1):
-        concl = "это больше 2·√2 ско ошибки модели на паспортах серийных машин во всех проверках - преимущество от нуля отличается"
+        concl = "это больше 2·√2 ско ошибки модели на паспортах серийных машин во всех проверках — преимущество от нуля отличается"
         short = "это больше ошибки модели на паспортах серийных машин"
     elif any(above) or any(above1):
         concl = (f"больше двух ско ошибки модели на паспортах (выборка {BAND_SAMPLE} / без точки с наибольшей ошибкой): {checks}; "
-                 f"больше 2·√2 ско (разность двух ошибок модели): {checks22} - надёжно от нуля не отличается")
+                 f"больше 2·√2 ско (разность двух ошибок модели): {checks22} — надёжно от нуля не отличается")
         short = "надёжно от ошибки модели на паспортах серийных машин это не отличается"
     else:
-        concl = ("это меньше двух ско ошибки модели на паспортах серийных машин - преимущество расчётом не подтверждено и не "
+        concl = ("это меньше двух ско ошибки модели на паспортах серийных машин — преимущество расчётом не подтверждено и не "
                  "опровергнуто")
         short = "это в пределах ошибки модели на паспортах серийных машин"
     g = cl["gg1"]
     eta_c_t60 = t60["chains"]["L1"]["aux"]["eta_c"]
-    comp = (f"компрессор в моделях разный: у KV-3 - осевые ступени ({g['comp_axial_stages']}) и центробежная ступень уровня 1 с "
-            f"политропным КПД {_n(g['comp_centrifugal_eta'], 3, False)} (по внутренней модели "
-            f"{_n(g['comp_centrifugal_eta_internal'], 3, False)}), у Taurus 60 GS - осевые ступени ({t60['passport']['n_comp']}) "
+    # промохладитель KV-3 (claim.gg1.intercooler) и паспортные машины с промохладителем (passport.intercooler)
+    ic = g.get("intercooler")
+    ic_pass = [_name(r["passport"]) for r in recs if r["passport"].get("intercooler")]
+    ic_txt = (f"промохладитель {IC_KIND.get(ic['kind'], ic['kind'])} после {ORD_GEN[ic['after_axial_stage']]} из них " if ic else "")
+    ic_unchecked = bool(ic) and not ic_pass
+    ic_where = (f"промохладителя нет ни у одной из {len(recs)} паспортных машин" if not ic_pass else
+                "промохладитель есть у " + ", ".join(ic_pass))
+    comp = (f"компрессор в моделях разный: у KV-3 — осевые ступени ({g['comp_axial_stages']}), {ic_txt}и центробежная ступень "
+            f"уровня 1 с политропным КПД {_n(g['comp_centrifugal_eta'], 3, False)} (по внутренней модели "
+            f"{_n(g['comp_centrifugal_eta_internal'], 3, False)}), у Taurus 60 GS — осевые ступени ({t60['passport']['n_comp']}) "
             f"по формуле уровня 0 с КПД {_n(eta_c_t60, 3, False)}")
+    unchecked = ("рекуперативная часть и промохладитель на серийной машине не проверены: " + ic_where if ic_unchecked else
+                 "рекуперативная часть на серийной машине не проверена")
     lo, hi = min(likes), max(likes)
     if lo > 0:
         head = (f"По нашей модели уровня 1 КПД KV-3 на клеммах на {_n(lo, 1, False)}…{_n(hi, 1, False)} п. п. выше, чем у "
                 "Taurus 60 GS, посчитанного той же моделью турбин и тем же ядром цикла (оценка)")
     else:
         head = (f"По нашей модели уровня 1 разность КПД KV-3 на клеммах и Taurus 60 GS, посчитанного той же моделью турбин и тем же "
-                f"ядром цикла, - {_n(lo, 1)}…{_n(hi, 1)} п. п. (оценка)")
+                f"ядром цикла, — {_n(lo, 1)}…{_n(hi, 1)} п. п. (оценка)")
     out = dict(
         claim=claim_rows, bands=bands, cross_model=cross,
-        cross_model_note="KV-3 посчитан моделью уровня 1, Taurus 60 GS здесь - цепочкой cal или L0: разность смешивает две модели, "
+        cross_model_note="KV-3 посчитан моделью уровня 1, Taurus 60 GS здесь — цепочкой cal или L0: разность смешивает две модели, "
                          "ошибка модели на Taurus 60 GS не вычитается; это не сравнение той же моделью. Чтобы сравнить по cal и L0, "
                          "нужно пересчитать сам KV-3 этими цепочками (не сделано). Числа KV-3 записаны market/gg_fixed_geometry.py "
                          "(claim.gg1.src)",
         same_model_scope=f"одна модель турбин (meanline_l1.ax_turbine, Kacker & Okapuu) и одно ядро цикла; {comp} (осевой модели "
-                         "уровня 1 нет); у KV-3 рекуператор, у Taurus 60 GS - нет",
+                         "уровня 1 нет); у KV-3 рекуператор, у Taurus 60 GS — нет"
+                         + (f"; промохладитель KV-3: эффективность {_n(ic['eps'], 2, False)}, потеря полного давления "
+                            f"{_n(ic['dp'] * 100, 0, False)} %, вентилятор {_n(ic['fan_kW'], 1, False)} кВт (claim.gg1.intercooler), "
+                            f"{ic_where}" + (" — этот блок паспортами не проверен" if ic_unchecked else "") if ic else ""),
         publish=dict(
             like_for_like_range_pp=[lo, hi], like_for_like_above_2sd_any=any(above),
             like_for_like_above_2sd_without_max_abs=above1,
             like_for_like_above_2sqrt2sd=above22, like_for_like_above_2sqrt2sd_without_max_abs=above22_1,
-            rule="разность «KV-3 минус Taurus 60 GS» той же моделью уровня 1: calibrated - L1 (eta_p), raw - L1raw (eta_p_model); "
+            rule="разность «KV-3 минус Taurus 60 GS» той же моделью уровня 1: calibrated — L1 (eta_p), raw — L1raw (eta_p_model); "
                  "сравнивается с двумя ско ошибки этой модели на паспортах (выборка independent и без точки с наибольшей ошибкой) "
-                 "и с 2·√2 ско (разность двух независимых ошибок модели с одним ско); отличие от нуля - только если разность больше "
+                 "и с 2·√2 ско (разность двух независимых ошибок модели с одним ско); отличие от нуля — только если разность больше "
                  "2·√2 ско во всех проверках; оценка",
             checks=concl,
-            text=f"{head}; {comp}; {short}; рекуперативная часть на серийной машине не проверена",
-            note="рекуперативная часть (у KV-3 рекуператор) на паспорте не проверена: Mercury 50 - единственная рекуперативная "
-                 "машина, её степень регенерации не опубликована (records[mercury50:GS])"))
+            text=f"{head}; {comp}; {short}; {unchecked}",
+            intercooler_unchecked=ic_unchecked, passports_with_intercooler=ic_pass, n_passports=len(recs),
+            note="рекуперативная часть (у KV-3 рекуператор) на паспорте не проверена: Mercury 50 — единственная рекуперативная "
+                 "машина, её степень регенерации не опубликована (records[mercury50:GS])"
+                 + (f"; промохладитель KV-3 не проверен: {ic_where} (records[*].passport.intercooler)" if ic_unchecked else "")))
     out["conclusion"] = conclusion(out, t60, summ, cl)
     return out
 
@@ -781,7 +832,7 @@ def main(argv=None):
     files = [os.path.join(GTU, p) for p in ("gtu_cycle.py", "gtu_family.py", "gtu_study_results.json", "funnel/funnel_space.py",
                                             "funnel/make_model.py", "funnel/meanline_l1.py", "market/gg_fixed_geometry.json",
                                             "market/fit_screen.csv", "market/gg_redesign_cycles.json",
-                                            "market/gg_match_margin.json", "market/gg_warnings.json")]
+                                            "market/gg_match_margin.json", "market/gg_warnings.json", *IC_FILES.values())]
     files += sorted({os.path.join(FLEET, m["file"]) for m in MACHINES}) + [os.path.abspath(__file__)]
     res = dict(
         task="L04: цепочка оценки концепций KV на серийных машинах с паспортами (оценка)",
@@ -802,7 +853,7 @@ def main(argv=None):
                           "паспорт / КПД генератора с редуктором (gtu_family.eta_gen_of); T41 - под мощность; КПД сравнивается на "
                           "стыке пакета (клеммы у генератора, вал у привода); КПД паспорта = 360 000 / удельный расход тепла",
                     strength_l1="не прогонялась: нужны размеры дисков и лопаток, их нет в открытых паспортах"),
-        assumptions=dict(U_gg_m_s=U_GG, U_pt_m_s=U_PT, phi_t=PHI_T, classes=CLASSES, sens=SENS,
+        assumptions=dict(U_gg_m_s=U_GG, U_pt_m_s=U_PT, phi_t=PHI_T, l1_zweifel_ar=ML.AX_REF_AR, classes=CLASSES, sens=SENS,
                          t41_above_class_note=f"T41 выше 1200 °C - класс K за пределом (above_class), счёт до {T41_MAX_K_EXTRAP:g} °C"),
         claim=cl, l1_anchor=l1_anchor(), records=recs, summary=summ, verdict=ver)
     json.dump(res, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
