@@ -16,7 +16,8 @@
      потолка; DISC_CAP_V36 = False - как v3.5;
   d. одновальные гибриды: single_hybrid по нише, order_entries(skip_single_hybrids) на отборе v3d убирает 178 записей (столько же
      их строк в CSV L1 v3.5), run_parts и main передают флаг дальше (метаданные частей), make_jobs_l1 профиль v36 - флаг в
-     командах и в метаданных, без входа v3e - отказ с объяснением;
+     командах и в метаданных, без входа v3e - отказ с объяснением; по холостому отбору v3e во временной копии - ветка main и
+     первая строка команды машины - сверка sha256 кода уровня 1 (код HEAD - проходит, чужой код - отказ, код 1);
   e. текучесть корня пера ступеней 2+ (strength_l1_3d.blade2_rules): K = калибровка l1_v36_blade2_calib.json (наибольший k по
      11 различным колёсам роли, повторы двух прогонов 3D - один раз; 11 из 11 отказов 3D отклонены, ложных 0), ступень 1
      правилом не проверяется; худшая ступень - наибольшее K·σ/σ0,2, граница 1,0 проходит; по умолчанию - мягкий флаг
@@ -315,6 +316,82 @@ def test_make_jobs_v36_flag(monkeypatch):
             MJ.write_v36("/nonexistent-FIXTURE")
         msg = str(e.value)                                                   # отказ называет файл задач и команду профиля v3e
         assert "make_jobs_l0.py --v3e" in msg and "jobs_l0_v3e_kv3.json" in msg and "ещё не заведён" not in msg
+
+
+def _v36_dry_select(root):
+    """FIXTURE: холостой отбор уровня 0 v3e - отбор v3d с отпечатком кода уровня 0 текущего кода (code_sha подменён) по пути входа
+    профиля v36 во временной копии root (в ветку не кладётся)"""
+    import funnel_l0 as L0
+    import make_jobs_l1 as MJ
+    sel = json.load(open(SEL_V3D, encoding="utf-8"))
+    sel["code_sha"] = L0.code_sha()
+    sel["title"] = "FIXTURE: холостой отбор v3e (отбор v3d, code_sha текущего кода уровня 0)"
+    p = root / MJ.PROFILES["v36"]["input"]
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps(sel, ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+def test_make_jobs_v36_branch_main_and_code_pins(tmp_path, monkeypatch, flags):
+    """make_jobs_l1 --v36 по холостому отбору v3e во временной копии: ветка main (input, plan, _comment; не claude/lucid-allen-yvps5d,
+    где кода v3.6 нет); первая строка команды каждой машины и l1-starts2x - сверка sha256 кода уровня 1 (funnel_l1.CODE_FILES,
+    калибровка 3D, код уровня 0) = код HEAD; в копии с кодом HEAD - код 0, с изменённым файлом - отказ (код 1) до счёта; --branch
+    передаётся сборке"""
+    import hashlib
+    import shutil
+    import subprocess
+    import funnel_l0 as L0
+    import make_jobs_l0 as J0
+    import make_jobs_l1 as MJ
+    repo0 = MJ.REPO
+    root = tmp_path / "repo"
+    _v36_dry_select(root)
+    monkeypatch.setattr(MJ, "REPO", str(root))
+    for d in ("plan", "out"):
+        (tmp_path / d).mkdir()
+    assert MJ.main(["--v36", "--plan-out", str(tmp_path / "plan"), "--out-dir", str(tmp_path / "out")]) == 0
+    doc = json.load(open(tmp_path / "out" / MJ.PROFILES["v36"]["file"], encoding="utf-8"))
+    fj = json.load(open(tmp_path / "out" / MJ.PROFILES["v36"]["fea_file"], encoding="utf-8"))
+    assert doc["input"]["branch"] == MJ.V36_BRANCH == "main" and doc["plan_check"]["exit_code"] == fj["plan_check"]["exit_code"] == 0
+    assert "--branch main " in doc["plan_check"]["command"] and "--branch main " in fj["plan_check"]["command"]
+    assert "ветка main" in doc["_comment"] and "lucid-allen" not in json.dumps([doc, fj], ensure_ascii=False)
+    assert doc["input"]["entries"] == doc["input"]["M"] == 3644 - 178 and doc["input"]["skip_single_hybrids"] is True
+    # пины - файлы кода уровня 1, калибровка 3D и код уровня 0; sha256 = рабочая копия = HEAD (если файл не менялся после коммита)
+    pins = doc["input"]["code_sha256"]
+    assert set(MJ.v36_pin_files()) == set(L1.CODE_FILES) | {"l1_calib_3d.json"} | set(J0.V3E_PIN)
+    assert list(pins) == [f"routes/gtu/funnel/{f}" for f in MJ.v36_pin_files()] and doc["input"]["l1_code_sha"] == L1.code_sha()
+    assert doc["input"]["l1_code_sha"] != L0.code_sha()
+    for p, h in pins.items():
+        assert h == hashlib.sha256(open(os.path.join(repo0, p), "rb").read()).hexdigest(), p
+        if subprocess.run(["git", "-C", repo0, "diff", "--quiet", "HEAD", "--", p]).returncode == 0:
+            head = subprocess.run(["git", "-C", repo0, "show", f"HEAD:{p}"], capture_output=True, check=True, timeout=30).stdout
+            assert h == hashlib.sha256(head).hexdigest(), p
+    line = MJ.pin_check_line(pins)
+    assert len(doc["jobs"]) == 6 and doc["jobs"][-1]["name"] == "l1-starts2x"
+    for j in doc["jobs"]:
+        first, second = j["command"].split("\n")[:2]
+        assert first == line and second.startswith("python routes/gtu/funnel/funnel_l1.py ") and " --skip-single-hybrids " in second
+    # временная копия с кодом HEAD: сверка проходит; изменённый файл кода уровня 1 - отказ до счёта
+    for p in pins:
+        dst = root / p
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(os.path.join(repo0, p), dst)
+    probe = line + "\necho FIXTURE-счёт-начат"
+    ok = subprocess.run(["bash", "-c", probe], cwd=root, capture_output=True, text=True)
+    assert ok.returncode == 0 and "FIXTURE-счёт-начат" in ok.stdout, ok.stdout + ok.stderr
+    victim = root / "routes" / "gtu" / "funnel" / "strength_l1_3d.py"
+    victim.write_text(victim.read_text(encoding="utf-8") + "\n# FIXTURE: чужой код\n", encoding="utf-8")
+    bad = subprocess.run(["bash", "-c", probe], cwd=root, capture_output=True, text=True)
+    assert bad.returncode == 1 and "отказ: код уровня 1" in bad.stdout and "FIXTURE-счёт-начат" not in bad.stdout
+    assert "make_jobs_l1.py --v36" in bad.stdout
+    # --branch - в сборку
+    got = {}
+
+    def fake(plan_out, skip_single_hybrids=True, branch=None, out_dir=None):
+        got.update(branch=branch, out_dir=out_dir)
+        return dict(plan_check=dict(exit_code=0)), dict(plan_check=dict(exit_code=0))
+    monkeypatch.setattr(MJ, "write_v36", fake)
+    assert MJ.main(["--v36", "--branch", "FIXTURE-ветка"]) == 0 and got == dict(branch="FIXTURE-ветка", out_dir=None)
 
 
 # =========================================================================== e. текучесть ступеней 2+

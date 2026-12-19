@@ -9,7 +9,8 @@
                                 # make_jobs_l0.py --v3d); без входа или калибровки 3D - отказ с объяснением; файлы v3 не трогает
   python make_jobs_l1.py --v36  # v3.6 (10.12.2026, held 0002): jobs_l1_v36.json и jobs_l1_v36_fea.json по отбору уровня 0 v3e (код
                                 # уровня 0 с потолком T41 по ободу диска); одновальные гибриды исключены по умолчанию
-                                # (--no-skip-single-hybrids - включить); без входа - отказ с объяснением
+                                # (--no-skip-single-hybrids - включить); без входа - отказ с объяснением. Код - ветка --branch
+                                # (по умолчанию main); первая строка команды каждой машины сверяет sha256 кода уровня 1 (V36_PIN)
 
 Вход уровня 1 - отбор слитого уровня 0 (merge_l0): отладка - l0_aws_debug/funnel_l0_select_KV-3_n2000.json (выборка v2, уже в
 ветке, 307 вариантов), полный - l0_aws_full/funnel_l0_select_KV-3_n200000.json (выборка v2, прогон 20261115T010625Z-8893, в
@@ -63,12 +64,18 @@ PROFILES["v35"] = dict(file="jobs_l1_v35.json", input=f"{REL}/l0_aws_v3d/funnel_
                            "4 старта (DE 25 поколений + доводка COBYLA 200); сходимость - первые 640 вариантов с 8 стартами (l1-starts2x)")
 PROFILES["v36"] = dict(file="jobs_l1_v36.json", input=f"{REL}/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json", M=4000, shards=40,
                        machines=5, starts=4, maxfev=200, conv=dict(M=640, starts=8, shards=10), fea_dir="l1_v36_fea", v3=True,
-                       fea_file="jobs_l1_v36_fea.json", skip_single_hybrids=True,
+                       fea_file="jobs_l1_v36_fea.json", skip_single_hybrids=True, pins=True,
                        why="уровень 1 v3.6 (10.12.2026, held 0002): правила v3.5 + диск сборного ротора из поковки IN718 и обод <= 650 °C, "
                            "текучесть корня пера ступеней 2+ (калибровка 3D v3.3/v3.4; мягкий флаг, BLADE2_HARD); вход - отбор "
                            "уровня 0 v3e (код уровня 0 с потолком T41 по ободу диска: отпечаток кода уровня 0 изменился, отбор v3d "
                            "не принимается); одновальные "
                            "гибриды исключены, пока не решены правила втулки при свободном вихре")
+# v3.6: код - ветка main (туда вливается PR с DISC_V36, ENV_V36 и --skip-single-hybrids; в ветке claude/lucid-allen-yvps5d прежних
+# файлов задач этого кода нет - запуск оттуда упал бы на каждой машине). Как make_jobs_l0 v3e: первая строка команды машины сверяет
+# sha256 файлов кода уровня 1 (funnel_l1.CODE_FILES), калибровки 3D (её поля - в отпечатке funnel_l1.code_sha) и кода уровня 0
+# (make_jobs_l0.V3E_PIN) с файлами сборки - чужой код = отказ задачи до счёта
+V36_BRANCH = "main"
+V36_CALIB = "l1_calib_3d.json"                  # = funnel_l1.CALIB_3D = strength_l1_3d.CALIB_FILE
 L0_V3D_MAKE = "python3 routes/gtu/funnel/make_jobs_l0.py --v3d"
 L0_V3E_MAKE = "python3 routes/gtu/funnel/make_jobs_l0.py --v3e"
 RESCORE_V2 = (f"python3 {REL}/merge_l1.py --rescore --kv KV-3 --m 3983 --shards 40 --in routes/gtu/platform/aws/runs/<run_id_l1_full_v2> "
@@ -115,6 +122,30 @@ def entries_available(input_rel, skip_single_hybrids=False):
                 n_skipped=sum(L1.single_hybrid(e) for e in sel["selected"]) if skip_single_hybrids else 0)
 
 
+def v36_pin_files():
+    """файлы, sha256 которых сверяет первая строка команды машины L1 v3.6: код уровня 1 (funnel_l1.CODE_FILES), калибровка 3D и код
+    уровня 0 (make_jobs_l0.V3E_PIN) - имена в папке funnel"""
+    import funnel_l1 as L1
+    out = []
+    for f in tuple(L1.CODE_FILES) + (V36_CALIB,) + tuple(J0.V3E_PIN):
+        if f not in out:
+            out.append(f)
+    return tuple(out)
+
+
+def pins_v36():
+    """sha256 файлов v36_pin_files() (пути от корня репозитория) и отпечаток funnel_l1.code_sha этого кода"""
+    import hashlib
+    import funnel_l1 as L1
+    pins = {f"{REL}/{f}": hashlib.sha256(open(os.path.join(HERE, f), "rb").read()).hexdigest() for f in v36_pin_files()}
+    return pins, L1.code_sha()
+
+
+def pin_check_line(pins):
+    """первая строка команды машины L1 v3.6 - тот же способ, что у уровня 0 v3e (make_jobs_l0.pin_check_line)"""
+    return J0.pin_check_line(pins, who="код уровня 1", remake="make_jobs_l1.py --v36")
+
+
 def t_variant(m, starts, maxfev):
     """пересчёт на другие старты: оптимизация ∝ starts (DE с теми же поколениями; доводка COBYLA - малая доля), нерасчётные режимы -
     постоянны; доводка пересчитывается по доле maxfev в вычислениях старта (оценка)"""
@@ -125,7 +156,9 @@ def t_variant(m, starts, maxfev):
     return t_opt * starts / m["starts"] * k_fev + t_od
 
 
-def build(profile, branch="claude/lucid-allen-yvps5d"):
+def build(profile):
+    """задачи профиля (ветка кода - в plan_check и input.branch файла задач, не в командах); профиль с pins (v36) - первая строка
+    команды каждой машины сверяет sha256 кода уровня 1 (pin_check_line)"""
     P = dict(PROFILES[profile])
     skip = bool(P.get("skip_single_hybrids"))
     flag = " --skip-single-hybrids" if skip else ""
@@ -148,20 +181,20 @@ def build(profile, branch="claude/lucid-allen-yvps5d"):
     # Раннер выполняет команду как `bash cmd.sh` без -e: код выхода задачи - код последней строки. Код funnel_l1.py сохраняется
     # и возвращается после списка частей - иначе упавший расчёт дал бы exit_code 0 и status ok в summary.json (проверка 15.11.2026).
     tail = "\nrc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc"
+    head = (pin_check_line(pins_v36()[0]) + "\n") if P.get("pins") else ""
     for j in range(Mm):
         mine = [k for k in range(S) if k % Mm == j]
-        cmd = (f"python {REL}/funnel_l1.py --input {P['input']} --top {P['M']} --shards {S} --shard {','.join(map(str, mine))} "
-               f"--starts {P['starts']} --maxfev {P['maxfev']}{flag} --workers \"$NPROC\" --gzip --out \"$GTU_OUT\"" + tail)
+        cmd = head + (f"python {REL}/funnel_l1.py --input {P['input']} --top {P['M']} --shards {S} --shard {','.join(map(str, mine))} "
+                      f"--starts {P['starts']} --maxfev {P['maxfev']}{flag} --workers \"$NPROC\" --gzip --out \"$GTU_OUT\"" + tail)
         jobs.append(dict(name=f"l1-{profile}-m{j}", command=cmd, max_min=P["max_min"]))
     conv = P.get("conv")
     if conv:
         tvc = t_variant(m, conv["starts"], P["maxfev"]) * SAFETY
         mm = max(30, int(math.ceil(SETUP_MIN + 2 * conv["M"] * tvc / VCPU / 60 + 10)))
         jobs.append(dict(name="l1-starts2x", max_min=mm,
-                         command=(f"python {REL}/funnel_l1.py --input {P['input']} --top {conv['M']} --shards {conv['shards']} --shard all "
-                                  f"--starts {conv['starts']} --maxfev {P['maxfev']}{flag} --workers \"$NPROC\" --gzip --tag _starts2x "
-                                  f"--out \"$GTU_OUT\""
-                                  + tail)))
+                         command=head + (f"python {REL}/funnel_l1.py --input {P['input']} --top {conv['M']} --shards {conv['shards']} "
+                                         f"--shard all --starts {conv['starts']} --maxfev {P['maxfev']}{flag} --workers \"$NPROC\" --gzip "
+                                         f"--tag _starts2x --out \"$GTU_OUT\"" + tail)))
         P["conv_max_min"] = mm
     base = (f"python3 {REL}/merge_l1.py --kv KV-3 --m {P['M']} --shards {S} --in routes/gtu/platform/aws/runs/<run_id> "
             f"--out-dir {REL}/aws/l1_{profile} --suffix _KV-3_m{P['M']} --fea-top 0" + (" --compare-in routes/gtu/platform/aws/runs/<run_id>" if conv else ""))
@@ -349,9 +382,11 @@ def write_v35(plan_out):
     return doc, fj
 
 
-def write_v36(plan_out, skip_single_hybrids=True):
-    """jobs_l1_v36.json и jobs_l1_v36_fea.json (правила v3.6, held 0002); одновальные гибриды исключены по умолчанию - флаг
-    записан в input.skip_single_hybrids и в команды (--skip-single-hybrids). Без входа (отбор уровня 0 v3e) - отказ"""
+def write_v36(plan_out, skip_single_hybrids=True, branch=V36_BRANCH, out_dir=None):
+    """jobs_l1_v36.json и jobs_l1_v36_fea.json (правила v3.6, held 0002) в out_dir (по умолчанию - папка funnel); одновальные
+    гибриды исключены по умолчанию - флаг записан в input.skip_single_hybrids и в команды (--skip-single-hybrids). Код - ветка
+    branch (по умолчанию main): plan и run - с --branch branch; первая строка команды каждой машины сверяет sha256 кода уровня 1
+    (input.code_sha256, pins_v36) - чужой код в клоне ветки = отказ до счёта. Без входа (отбор уровня 0 v3e) - отказ"""
     import funnel_l1 as L1
     PROFILES["v36"]["skip_single_hybrids"] = bool(skip_single_hybrids)
     P0 = PROFILES["v36"]
@@ -368,14 +403,19 @@ def write_v36(plan_out, skip_single_hybrids=True):
     import strength_l1_3d as S3
     P, jobs, merge, tv, m = build("v36")
     est = estimate(P, jobs, tv, m)
+    pins, l1_sha = pins_v36()
     doc = dict(_comment=("Уровень 1 воронки, v3.6 (.agent/held/2026-12-10/README.md, патч 0002). Раннер берёт только defaults и jobs; "
-                         "блоки input, calib, merge, estimate, plan_check - для сессии с ключами. Сгенерировано make_jobs_l1.py --v36."),
+                         "блоки input, calib, merge, estimate, plan_check - для сессии с ключами. Код - ветка " + branch + "; первая строка "
+                         "команды каждой машины сверяет sha256 кода уровня 1 с input.code_sha256 (иначе отказ до счёта). Сгенерировано "
+                         "make_jobs_l1.py --v36; правки - в нём."),
                defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=J0.EBS_GB,
                              python="3.12", pip=PIP),
                jobs=jobs,
                input=dict(file=P["input"], entries=P.get("input_entries"), M=P["M"], M_requested=P.get("M_requested"), pending=False,
                           skip_single_hybrids=bool(P.get("skip_single_hybrids")),
-                          n_skipped_single_hybrids=P.get("n_skipped_single_hybrids"), skip_basis=L1.SKIP_SINGLE_HYBRIDS_BASIS),
+                          n_skipped_single_hybrids=P.get("n_skipped_single_hybrids"), skip_basis=L1.SKIP_SINGLE_HYBRIDS_BASIS,
+                          branch=branch, code_sha256=pins, l1_code_sha=l1_sha,
+                          command=f"python3 routes/gtu/funnel/make_jobs_l1.py --v36 --branch {branch}"),
                rules_v36=dict(DISC_V36=L1.DISC_V36, DISC_T_RIM_MAX=L1.DISC_T_RIM_MAX, BLADE2_V36=L1.BLADE2_V36, BLADE2_K=S3.BLADE2_K,
                               BLADE2_HARD=L1.BLADE2_HARD, T41_DISC_DROP=L1.disc_drop(), ENV_V36=L1.ENV_V36,
                               env_limits_m={kv: L1.env_limits(L1.FS.target(kv)) for kv in ("KV-3",)}),
@@ -384,17 +424,18 @@ def write_v36(plan_out, skip_single_hybrids=True):
                           where="сессия с ключами после run (раннер скачивает части в routes/gtu/platform/aws/runs/<run_id>/)",
                           profile_why=P["why"]),
                estimate=est)
-    path = os.path.join(HERE, P["file"])
+    out_dir = out_dir or HERE
+    path = os.path.join(out_dir, P["file"])
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, ensure_ascii=False, indent=1)
-    doc["plan_check"] = J0.plan_check(path, plan_out)
+    doc["plan_check"] = J0.plan_check(path, plan_out, branch)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, ensure_ascii=False, indent=1)
     fj = fea_jobs("l1_v36", "l1-v36-fea300")
-    pf = os.path.join(HERE, P["fea_file"])
+    pf = os.path.join(out_dir, P["fea_file"])
     with open(pf, "w", encoding="utf-8") as fh:
         json.dump(fj, fh, ensure_ascii=False, indent=1)
-    fj["plan_check"] = J0.plan_check(pf, plan_out)
+    fj["plan_check"] = J0.plan_check(pf, plan_out, branch)
     with open(pf, "w", encoding="utf-8") as fh:
         json.dump(fj, fh, ensure_ascii=False, indent=1)
     return doc, fj
@@ -408,9 +449,11 @@ def main(argv=None):
     ap.add_argument("--v36", action="store_true", help="только jobs_l1_v36.json и jobs_l1_v36_fea.json (вход - отбор уровня 0 v3e)")
     ap.add_argument("--no-skip-single-hybrids", action="store_true",
                     help="v3.6: не исключать одновальные гибриды (по умолчанию исключены - funnel_l1.SKIP_SINGLE_HYBRIDS_BASIS)")
+    ap.add_argument("--branch", default=V36_BRANCH, help="v3.6: ветка кода для runner.py plan/run (по умолчанию main)")
+    ap.add_argument("--out-dir", default=None, help="v3.6: папка файлов задач (по умолчанию - папка funnel)")
     a = ap.parse_args(argv)
     if a.v36:
-        doc, fj = write_v36(a.plan_out, skip_single_hybrids=not a.no_skip_single_hybrids)
+        doc, fj = write_v36(a.plan_out, skip_single_hybrids=not a.no_skip_single_hybrids, branch=a.branch, out_dir=a.out_dir)
         return 0 if doc["plan_check"]["exit_code"] == 0 and fj["plan_check"]["exit_code"] == 0 else 1
     if a.v35:
         doc, fj = write_v35(a.plan_out)
