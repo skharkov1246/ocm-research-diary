@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1238,
-    "total_bytes": 246299519,
+    "datasets": 1240,
+    "total_bytes": 246352667,
     "results_files": 248,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 916,
+      "не определён": 918,
       "прочее": 25
     }
   },
@@ -19775,6 +19775,26 @@
       "last_commit": "df41972"
     },
     {
+      "path": "routes/gtu/funnel/jobs_slot_kb7he.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 11538,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "input",
+        "merge",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "54c2ede"
+    },
+    {
       "path": "routes/gtu/funnel/l0_aws_debug/funnel_l0_results_KV-1_n2000.json",
       "track": "не определён",
       "kind": "данные",
@@ -22359,6 +22379,43 @@
       "last_change": "2026-12-10",
       "last_author": "skharkov1246",
       "last_commit": "df41972"
+    },
+    {
+      "path": "routes/gtu/funnel/slot_kb7he_local.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 41610,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "status",
+        "kind",
+        "method",
+        "scope",
+        "rule_within",
+        "fuel_rule",
+        "point",
+        "reference",
+        "set_rule",
+        "design_set",
+        "rows_meta",
+        "inputs",
+        "summary",
+        "designs",
+        "kv3_note",
+        "caveats",
+        "starts_control",
+        "next"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "54c2ede"
     },
     {
       "path": "routes/gtu/funnel/uq/jobs_pareto.json",
