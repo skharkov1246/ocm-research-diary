@@ -23,7 +23,8 @@
      (funnel_l1.BLADE2_HARD = False), с BLADE2_HARD - отказ; у турбины и у СТ;
   f. камера: цели L1 (targets_l1.json) - Δp <= 4,85 % p3, NOx <= 9 ppmvd; ворота выбросов - тест test_combustor_gate.py;
   g. перепад «лопатка − обод» (19.12.2026, решение (b)): один источник funnel_space.T41_DISC_DROP = 132 K - худшая точка
-     локального расчёта продувки (disc_purge_hyb_results_local.json); funnel_l1.disc_drop() (v3.5 - 150 K), funnel_l2;
+     локального расчёта продувки (disc_purge_hyb_results_local.json); funnel_l1.disc_drop() (v3.5 - 150 K), funnel_l2; обод
+     диска турбины и СТ = металл лопатки − disc_drop() в каждой ветви прочности уровня 1 (STRENGTH_V35, CREEP_PER_STAGE, v1);
   h. габарит с обвязкой в отсеке пакета (ENV_V36, замечание L03): KV-3 - 2,6 × 2,6 × 3,27 м, правила env_W, env_H, env_L;
   i. ресурс диска по CalculiX (merge_l1.apply_fea_results, fea_life, замечание L12) и повторное слияние L1 v3.5 из CSV;
   j. уровень 0 v3e (вход L1 v3.6): профиль make_jobs_l0 как v3d (KV-3 200 000, 30 частей, 6 машин), папка l0_aws_v3e, первая
@@ -449,6 +450,26 @@ def test_pt_disc_forged_both_strength_paths(flags, monkeypatch, v35):
     dk = ev["strength"]["pt"]["disc"]
     assert not any(ev["g"]["pt_blisk"]) and dk["material"] == "IN718_forged" and dk["dT_cap"] == -161.4
     assert {"disc_pt", "disc_Trim_pt"} <= {r_["code"] for r_ in ev["rules"]}
+
+
+@pytest.mark.parametrize("branch", ["v35", "per_stage", "v1"])
+@pytest.mark.parametrize("v36", [True, False])
+def test_disc_rim_drop_every_strength_branch(flags, monkeypatch, branch, v36):
+    """обод диска = металл лопатки 1-й ступени − disc_drop() во всех ветвях прочности уровня 1: турбина (STRENGTH_V35 - действующая;
+    CREEP_PER_STAGE и прежняя v1 - выключены флагами) и СТ (STRENGTH_V35 - действующая; прежняя по ступеням); при DISC_V36 - 132 K
+    (funnel_space.T41_DISC_DROP), без него - 150 K (v3.5). Возврат любого вызова к «Tb - 150.0» рвёт проверку при DISC_V36"""
+    r, c, tgt = _point(1746)
+    L1.DISC_V36, L1.BLADE2_V36, FS.DISC_CAP_V36 = v36, v36, v36
+    monkeypatch.setattr(L1, "STRENGTH_V35", branch == "v35")
+    monkeypatch.setattr(L1, "CREEP_PER_STAGE", branch != "v1")
+    drop = 132.0 if v36 else 150.0
+    assert L1.disc_drop() == drop
+    ev = L1.evaluate_point(c, tgt)
+    for part in ("turb", "pt"):                                  # j = 1746 - двухвальный гибрид: осевая турбина ГГ и осевая СТ
+        st = ev["strength"][part]
+        assert st["disc"]["T_rim_C"] == pytest.approx(st["T_blade_C"] - drop, abs=1e-9), part
+    assert ev["strength"]["turb"].get("v35", False) == (branch == "v35") == ev["strength"]["pt"].get("v35", False)
+    assert ("stages" in ev["strength"]["turb"]) == (branch != "v1")             # ветвь турбины - та, что задана флагами
 
 
 # =========================================================================== g. перепад «лопатка − обод» (решение (b))

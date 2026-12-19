@@ -1676,6 +1676,25 @@ def test_purge_cycle_verdict_by_location():
     assert not n["in_funnel_cycle"] and not n["in_process"] and n["verdict"] == L2T.PURGE_NOT_IN_CYCLE
 
 
+def test_runs_rim_drop_150_in_v31_v33_texts(tmp_path):
+    """задания L2 v3.1 и прогоны a5a5, 080b собраны при ободе Tb - 150 K: тексты своды v3.2 / v3.3 (modeled_v31, причина отказа
+    «к допущению Tb - ...») пишут 150 K, а не действующий перепад funnel_l2.T_DISC_RIM_DROP = 132 K (решение (b), 19.12.2026);
+    записанные итоги v3.2 и v3.3 - тоже 150 K (FIXTURE-вход для свода)"""
+    import funnel_space as FS
+    assert L2T.RUNS_RIM_DROP == 150.0 and L2.T_DISC_RIM_DROP == FS.T41_DISC_DROP == 132.0
+    hub = f"ступица -{L2.T_HUB_DROP:.0f} K"
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    for doc in (_v32(tmp_path / "a"), _v33(tmp_path / "b")[0]):
+        txt = [t for r in doc["rows"] for t in r["modeled_v31"]["verdict"].values()]
+        assert txt and all(f"обод Tb - 150 K, {hub}" in t for t in txt), txt
+        why = " ".join(x for r in doc["rows"] for x in (r.get("reason") or []))
+        assert "к допущению Tb - 150" in why and "Tb - 132" not in why
+    for name in ("funnel_l2_v32_thermal_results.json", "funnel_l2_v33_thermal_results.json"):
+        raw = open(os.path.join(HERE, "aws", "l2_v31", name), encoding="utf-8").read()
+        assert "обод Tb - 150 K" in raw and "к допущению Tb - 150" in raw and "Tb - 132" not in raw, name
+
+
 def test_v33_role_columns_pt_forced_solid():
     """v3.3: диск СТ с отверстием в заданиях L2 - вердикт по сплошному (d14), допущение 200 K - по заданиям (вердикт v3.1); v3.2 - по
     заданиям; итога СТ нет - ошибка (FIXTURE)"""
