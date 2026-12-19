@@ -629,11 +629,14 @@ def test_funnel_plan_guards(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="не на коде плана"):
         K.v3e_run_status()
     monkeypatch.undo()
-    # по одному признаку на копиях файлов v3e: код итога, код отбора, число отбора итога - каждый отдельно
+    # по одному признаку на копиях файлов v3e: код итога, код отбора, число отбора итога (меньше и больше), точка отбора - каждый отдельно
     res0, sel0 = (_load(os.path.join(FUN, f)) for f in (K.V3E_KV3_RESULTS, K.V3E_KV3_SELECT))
+    assert res0["kv"] == sel0["kv"] == "KV-3"
     for attr, doc, edit in (("V3E_KV3_RESULTS", res0, lambda d: d["merge_checks"].update(code_sha="0" * 16)),
                             ("V3E_KV3_SELECT", sel0, lambda d: d.update(code_sha="0" * 16)),
-                            ("V3E_KV3_RESULTS", res0, lambda d: d["selection"].update(n_selected=d["selection"]["n_selected"] - 1))):
+                            ("V3E_KV3_RESULTS", res0, lambda d: d["selection"].update(n_selected=d["selection"]["n_selected"] - 1)),
+                            ("V3E_KV3_RESULTS", res0, lambda d: d["selection"].update(n_selected=d["selection"]["n_selected"] + 1)),
+                            ("V3E_KV3_SELECT", sel0, lambda d: d.update(kv="KV-1"))):
         d = json.loads(json.dumps(doc))
         edit(d)
         f = tmp_path / f"v3e_{attr}.json"
@@ -653,9 +656,10 @@ def test_funnel_plan_guards(tmp_path, monkeypatch):
         with pytest.raises(SystemExit, match=why):
             K.v3e_run_status()
         monkeypatch.undo()
-    led = tmp_path / "ledger_fail.jsonl"                                                      # исход одной машины - не done
-    led.write_text("".join(ln.replace('"outcome": "done"', '"outcome": "failed"', 1) if '"ev": "end"' in ln else ln for ln in lines),
-                   encoding="utf-8")
+    led = tmp_path / "ledger_fail.jsonl"                                                      # исход одной машины - не done, у прочих done
+    fail = [ln.replace('"outcome": "done"', '"outcome": "failed"') if ln == one_end else ln for ln in lines]
+    assert sum('"outcome": "failed"' in ln for ln in fail) == 1 and sum('"outcome": "done"' in ln for ln in fail) == st["machines"] - 1
+    led.write_text("".join(fail), encoding="utf-8")
     monkeypatch.setattr(K, "LEDGER", str(led))
     with pytest.raises(SystemExit, match="исходы машин"):
         K.v3e_run_status()
@@ -670,6 +674,13 @@ def test_funnel_plan_guards(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="не готов"):                                        # вход на другом коде - load_select отклонит
         K.l1_v36_status()
     monkeypatch.undo()
+    L1 = sys.modules["funnel_l1"]
+    for flag in ("DISC_V36", "BLADE2_V36"):                                                    # правило v3.6 уровня 1 выключено
+        monkeypatch.setattr(L1, flag, False)
+        assert sys.modules["make_jobs_l1"].v35_ready(M1.PROFILES["v36"]) == (True, [])      # готовность сборки флаг не видит
+        with pytest.raises(SystemExit, match="не готов .*флаги v3.6 выключены"):
+            K.l1_v36_status()
+        monkeypatch.undo()
     for f in K.HELD_PATCHES:
         (tmp_path / f).write_text("")
     (tmp_path / "README.md").write_text("**Статус (19.12.2026): не применено.**\n", encoding="utf-8")

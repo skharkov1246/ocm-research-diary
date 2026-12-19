@@ -44,6 +44,9 @@ EARLIER = {   # прежние прогоны AWS KV-1 (другой код мо
     "v2 simple_plus": "process_aws_v2_simple_plus_KV-1.json",
 }
 FLEET = os.path.join(GTU, "fleet", "gtu_fleet_saturn20.json")
+# вердикт пакета навыка gtu-dropin (разд. 5: «в вердикт идёт только допуск заказчика»; файл routes/gtu/dropin/gtu_dropin_<модель>.json,
+# модель - как в имени паспорта): файла нет - допуск заказчика не получен (status итога); появился - status устарел, summary откажет
+VERDICT = os.path.join(GTU, "dropin", "gtu_dropin_" + os.path.basename(FLEET).replace("gtu_fleet_", ""))
 FAMILY = os.path.join(GTU, "gtu_family_results.json")
 REPLAY_DIR = os.path.join(HERE, "kv1_replay")
 REPLAYS = [os.path.join(REPLAY_DIR, f) for f in ("replay_full_KV-1_008_00222816.json", "replay_simple_KV-1_009_00384574.json")]
@@ -588,6 +591,9 @@ def replay_checks(dd, r):
     return chk, all(a is not None and abs(a - s_) <= tol for a, s_, tol in chk.values())
 
 
+_NUMW = {2: "двух", 3: "трёх", 4: "четырёх"}
+
+
 def candidates(prof, rep, pt, sc):
     """три кандидата: лучший КПД на клеммах, лучший КПД на тонну, самый консервативный по TRL (по всем профилям v2.3)"""
     allr = [(p, r) for p in PROFILES for r in rows_of(V23[p])]
@@ -595,13 +601,18 @@ def candidates(prof, rep, pt, sc):
     p2, r2 = max(allr, key=lambda x: fit_of(x[1]))
     p3, r3 = min(((p, r) for p, r in allr if r.get("trl") is not None),
                  key=lambda x: (conservative_key(x[1])[0], PROFILES.index(x[0])) + conservative_key(x[1])[1:])
+    # пояснения выбора - из самого правила: число сводок, порядок профилей, классы охлаждения от первого до старшего среди строк
+    # наибольшего TRL (порядок COOL_RANK)
+    src = f"среди сохранённых строк всех {_NUMW[len(PROFILES)]} сводок v2.3"
+    top = max((parse(r["label"])["cls"] for _, r in allr if r.get("trl") == r3.get("trl")), key=lambda c: COOL_RANK.get(c, 9))
+    cl = " < ".join(c for c in sorted(COOL_RANK, key=COOL_RANK.get) if COOL_RANK[c] <= COOL_RANK[top])
     out = []
     for role, p, r, why in (
-            ("лучший КПД на клеммах", p1, r1, "наибольший КПД на клеммах среди сохранённых строк всех четырёх сводок v2.3"),
-            ("лучший КПД на тонну", p2, r2, "наибольший КПД на тонну (цель MAP-Elites) среди сохранённых строк всех сводок v2.3"),
+            ("лучший КПД на клеммах", p1, r1, f"наибольший КПД на клеммах {src}"),
+            ("лучший КПД на тонну", p2, r2, f"наибольший КПД на тонну (цель MAP-Elites) {src}"),
             ("самый консервативный по TRL", p3, r3,
-             "наибольший TRL; при равенстве - самый узкий профиль (simple ⊂ simple_plus ⊂ sc ⊂ full: литьё K418, без CM247LC, "
-             "монокристалла и печати), ниже класс охлаждения турбины (U < N < K), без флага ползучести, затем КПД на тонну")):
+             f"наибольший TRL; при равенстве - самый узкий профиль ({' ⊂ '.join(PROFILES)}: литьё K418, без CM247LC, "
+             f"монокристалла и печати), ниже класс охлаждения турбины ({cl}), без флага ползучести, затем КПД на тонну")):
         b = brief(r, p)
         b.update(role=role, why=why)
         if r.get("interface"):
@@ -722,6 +733,7 @@ def l0_file(rel_path):
                 feasible=d["summary"]["feasible"], feasible_share=d["summary"]["feasible_share"],
                 selected=d["selection"]["n_selected"], target=d["selection"]["target"], feasible_niches=d["selection"]["feasible_niches"],
                 k_per_niche=d["selection"].get("K_per_niche"), target_exceeded=d["selection"].get("target_exceeded"),
+                reasons=d["selection"].get("reasons"),
                 convergence_growth=growth, machine_calls=len(calls), elapsed_s_sum=round(sum(c["elapsed_s"] for c in calls), 1),
                 core_s_per_concept=round(core_s / d["n"], 5) if calls else None)
 
@@ -890,8 +902,11 @@ def funnel_plan(prof):
     rate = x9["usd"] / x9["machine_min"]                                # долл. за машино-минуту прогона 9da4 (смесь зон)
     over_min = x9["machine_min"] - v3d3["elapsed_s_sum"] / 60.0             # подготовка, выгрузка, гашение - не счёт
     kv1_min = over_min + v3d3["elapsed_s_sum"] / 60.0 * ratio
-    est = dict(rule=("оценка: прогон 9da4 (L0 v3d KV-3 200 000, 6 машин) - машинное время = подготовка + счёт; счёт KV-1 = счёт KV-3 9da4 × "
-                     "отношение настенного счёта KV-1 / KV-3 прогона v3c (один код, N 200 000, те же 6 машин); подготовка и передача - как у 9da4"),
+    nv3c = v3c1["machine_calls"]                                        # машин v3c: вызовы итогов KV-1 и KV-3 (по одному на машину)
+    assert nv3c == v3c3["machine_calls"], "v3c KV-1 и KV-3 - не на одном числе машин"
+    est = dict(rule=(f"оценка: прогон 9da4 (L0 v3d KV-3 200 000, {len(c9['machines'])} машин) - машинное время = подготовка + счёт; счёт KV-1 = "
+                     f"счёт KV-3 9da4 × отношение настенного счёта KV-1 / KV-3 прогона v3c (один код, N 200 000, те же {nv3c} машин); подготовка и "
+                     "передача - как у 9da4"),
                ratio_kv1_kv3_v3c=round(ratio, 4), machine_min_9da4=c9["machine_min"], compute_min_9da4=round(v3d3["elapsed_s_sum"] / 60.0, 2),
                overhead_min_9da4=round(over_min, 2), usd_per_machine_min=round(rate, 5), kv1_machine_min=round(kv1_min, 2),
                kv1_compute_disk_ip_usd=round(kv1_min * rate, 3), kv1_transfer_usd=c9["transfer_usd"],
@@ -902,8 +917,8 @@ def funnel_plan(prof):
     rateE = xE["usd"] / xE["machine_min"]
     overE = xE["machine_min"] - v3e_res["elapsed_s_sum"] / 60.0
     kv1E = overE + v3e_res["elapsed_s_sum"] / 60.0 * ratio
-    estE = dict(rule=("оценка: прогон c112 (L0 v3e KV-3 200 000, 6 машин, код уровня 0 плана - тот же профиль v3e, что нужен KV-1) - "
-                      "машинное время = подготовка + счёт; счёт KV-1 = счёт KV-3 c112 (сумма настенного времени частей итога v3e) × "
+    estE = dict(rule=(f"оценка: прогон c112 (L0 v3e KV-3 200 000, {len(cE['machines'])} машин, код уровня 0 плана - тот же профиль v3e, "
+                      "что нужен KV-1) - машинное время = подготовка + счёт; счёт KV-1 = счёт KV-3 c112 (сумма настенного времени частей итога v3e) × "
                       "отношение настенного счёта KV-1 / KV-3 прогона v3c; подготовка, цена машино-минуты и передача - как у c112"),
                 run_id=cE["run_id"], machine_min_run=cE["machine_min"], compute_min_run=round(v3e_res["elapsed_s_sum"] / 60.0, 2),
                 overhead_min_run=round(overE, 2), usd_per_machine_min=round(rateE, 5), kv1_machine_min=round(kv1E, 2),
@@ -918,17 +933,17 @@ def funnel_plan(prof):
     over09 = x09["machine_min"] - comp400
     rate09 = x09["usd"] / x09["machine_min"]
     min09 = over09 + comp400 * 200000 / r400["n"]
-    est09 = dict(rule=("оценка: прогон 09d9 (L0 v3 KV-1 N 400 000, 6 машин, код v3 - не v3e) - машинное время = подготовка + счёт; счёт "
-                       "N 200 000 = счёт 09d9 × 200 000 / 400 000 (сумма настенного времени частей итога n400000); подготовка и цена "
+    est09 = dict(rule=(f"оценка: прогон 09d9 (L0 v3 KV-1 N 400 000, {len(c09['machines'])} машин, код v3 - не v3e) - машинное время = "
+                       "подготовка + счёт; счёт N 200 000 = счёт 09d9 × 200 000 / 400 000 (сумма настенного времени частей итога n400000); подготовка и цена "
                        "машино-минуты - как у 09d9"),
                  run_id=c09["run_id"], machines=len(c09["machines"]), regions=sorted({m["region"] for m in c09["machines"]}),
                  machine_min_09d9=c09["machine_min"], compute_min_09d9=round(comp400, 2), overhead_min_09d9=round(over09, 2),
                  usd_per_machine_min=round(rate09, 5), compute_disk_ip_usd_09d9=c09["compute_disk_ip_usd"], transfer_usd_09d9=c09["transfer_usd"],
                  kv1_machine_min=round(min09, 2), kv1_compute_disk_ip_usd=round(min09 * rate09, 3))
-    # передача раннера: xfer_usd на машину вне us-east-1 (в us-east-1 - 0); 6 машин - от 0 до 6 × xfer
+    # передача раннера: xfer_usd на машину вне us-east-1 (в us-east-1 - 0); машин как у 9da4 - от 0 до машин × xfer
     xm = max(m["xfer_usd"] or 0.0 for m in c9["machines"] + c09["machines"] + cE["machines"])
     nmach = len(c9["machines"])
-    transfer = dict(rule="журнал раннера: xfer_usd на машину вне us-east-1, в us-east-1 - 0 (допущение раннера); 6 машин",
+    transfer = dict(rule=f"журнал раннера: xfer_usd на машину вне us-east-1, в us-east-1 - 0 (допущение раннера); {nmach} машин",
                     per_machine_usd=xm, machines=nmach, min_usd=0.0, max_usd=round(xm * nmach, 3),
                     seen={c9["run_id"]: c9["transfer_usd"], c09["run_id"]: c09["transfer_usd"], cE["run_id"]: cE["transfer_usd"]})
     conv1 = have["l0_runs"][0]["convergence_growth"]
@@ -975,8 +990,11 @@ def funnel_plan(prof):
         + ("не выше калибровки" if w["U2_ms"][1] <= c["U2_ms"][1] else "выше калибровки")
         + (f", низ ниже её нижнего края ({r(w['U2_ms'][:1], 0)} < {r(c['U2_ms'][:1], 0)})" if w["U2_ms"][0] < c["U2_ms"][0] else "")
         + ". Перенос калибровки - экстраполяция по масштабу, нужна проверка 3D хотя бы на одном колесе KV-1",
-        f"отбор KV-1 v3 при N {_fmt(r0['n'])} - {_fmt(r0['selected'])} записей при цели {_fmt(r0['target'])} (ниш "
-        f"{_fmt(r0['feasible_niches'])}, по одной на нишу): M уровня 1 v3.6 = {_fmt(mj1['v36_M'])} обрежет отбор - решить, по какому правилу",
+        f"отбора KV-1 на коде уровня 0 v3e ещё нет (отборы v3 уровень 1 не примет - выше), а правила усечения для него нет: прогноз (оценка) - "
+        f"отбор KV-1 v3 при N {_fmt(r0['n'])} дал {_fmt(r0['selected'])} записей при цели {_fmt(r0['target'])} (ниш "
+        f"{_fmt(r0['feasible_niches'])}, по одной на нишу; причины отбора: {', '.join(f'{k} {_fmt(v)}' for k, v in r0['reasons'].items())} - "
+        f"с пересечениями); если отбор v3e KV-1 (merge target {mk.group(2)}) так же превысит цель, "
+        f"M уровня 1 v3.6 = {_fmt(mj1['v36_M'])} его обрежет - правило решить до профиля L1 v3.6 KV-1 (план, пункт 4)",
     ]
     lead = [prof[p]["best_fit"]["scheme"] for p in PROFILES]
     plan = [
@@ -1022,6 +1040,9 @@ def build(replay_paths=()):
     assert pt["n_pkg"] == pp["GS"]["turbine_max_rpm"], "частота пакета модели != максимальной частоте турбины GS паспорта"
     far = family_far()
     assert pt["G0"] == round(pt["W_exh0"] / (1 + far), 2), "G0 точки модели != выхлоп паспорта / (1 + FAR)"
+    if os.path.exists(VERDICT):
+        raise SystemExit(f"{rel(VERDICT)} есть - допуск заказчика получен: обновить status и посадку в пакет (сценарии gtu_family.SCEN - не "
+                         "допуск), затем summary и readme")
     rep = {}
     for p in replay_paths:
         r = json.load(open(p, encoding="utf-8"))
@@ -1041,8 +1062,8 @@ def build(replay_paths=()):
         title="KV-1 (Saturn 20 GS): итоги процесса v2.3 и путь к расчётной точке",
         date="2026-12-19", script="routes/gtu/process/kv1_v23_summary.py",
         status=("оценка уровня облика: цепочка блоков, модель массы, правила воронки - модели трека; стык пакета - только ISO, допуск заказчика "
-                "не получен (сценарии gtu_family.SCEN - для перебора, не допуск пакета); сводки хранят списки лучших и фронты ниш, а не архив - "
-                "лучшее по КПД среди сохранённых строк - нижняя оценка"),
+                f"не получен (вердикта {rel(VERDICT)} нет; сценарии gtu_family.SCEN - для перебора, не допуск пакета); сводки хранят "
+                "списки лучших и фронты ниш, а не архив - лучшее по КПД среди сохранённых строк - нижняя оценка"),
         passport=dict(file="routes/gtu/fleet/gtu_fleet_saturn20.json", GS=gs, MD=pp["MD"]),
         model_point=dict(file="routes/gtu/gtu_family_results.json (слот Saturn 20 генератор)", G0_air=pt["G0"], W_exh0=pt["W_exh0"],
                          EGT0=pt["EGT0"], P_kW=pt["P_kW"], P_shaft_kW=pt["P_shaft_kW"], n_pkg=pt["n_pkg"], eta0=pt["eta0"],
@@ -1188,7 +1209,8 @@ def readme_section(d):
       "паспортом Saturn 20 GS, посадка в пакет, три кандидата в расчётную точку и что нужно для воронки L0/L1. Итог — `kv1_v23_summary.json` "
       "(`kv1_v23_summary.py summary`, повторы острова — `kv1_replay/`), тесты `test_kv1_v23_summary.py`, `test_kv1_v23_check.py` и "
       "`test_kv1_v23_json.py` (два последних пересчитывают из исходных файлов, не импортируя скрипт, числа и выводы раздела и итог "
-      "целиком). Числа стыка пакета — середина пересечения интервалов округления всех источников строки, у повторов острова — точные "
+      "целиком; повтор острова — заново по геному файла повтора: `process_eval` в отдельном процессе). Числа стыка пакета — середина "
+      "пересечения интервалов округления всех источников строки, у повторов острова — точные "
       "величины оценщика по геному (внутри тех же интервалов); округление одно — при печати. Все числа — оценка уровня облика (цепочка "
       "блоков, модель массы, правила воронки); стык пакета — только ISO, допуска заказчика нет. Сводки хранят списки лучших и фронты ниш, а не "
       "архив: «лучшая по КПД» — лучшая среди сохранённых строк (нижняя оценка).")

@@ -1,8 +1,8 @@
 """Независимая проверка раздела README «KV-1 (Saturn 20 GS): итоги процесса v2.3 …» и kv1_v23_summary.json.
 
-Каждое число и каждый вывод раздела пересчитываются из исходных файлов - сводки AWS v2.3 и прежние, повторы kv1_replay/, паспорт fleet,
-gtu_family_results.json, файлы воронки, журнал раннера, исходники модели (разбором или в отдельном процессе) - без импорта
-kv1_v23_summary.py, и сверяются с итогом (JSON) и с текстом README (фрагменты). Последняя проверка - покрытие: каждое число раздела
+Каждое число и каждый вывод раздела пересчитываются из исходных файлов - сводки AWS v2.3 и прежние, повторы kv1_replay/ (геном
+повтора оценивается заново: process_eval в отдельном процессе - evaluated), паспорт fleet, gtu_family_results.json, файлы воронки, журнал
+раннера, исходники модели (разбором или в отдельном процессе) - без импорта kv1_v23_summary.py, и сверяются с итогом (JSON) и с текстом README (фрагменты). Последняя проверка - покрытие: каждое число раздела
 вне блока кода стоит внутри проверенного фрагмента (непроверенное число в разделе - отказ).
 
   python3 -m pytest -q routes/gtu/process/test_kv1_v23_check.py
@@ -310,16 +310,60 @@ def span(src):
     return [lo, hi]
 
 
+EVAL = r'''
+import builtins, json, sys
+sys.path.insert(0, sys.argv[1])
+import process_eval as PE
+from blocks import evaluator as BE
+calls = []
+def logged(x, *nd):
+    y = builtins.round(x, *nd)
+    if nd and isinstance(x, float):
+        calls.append([x, nd[0], y])
+    return y
+BE.round = logged
+rec = PE.evaluate(json.loads(sys.argv[2]), sys.argv[3], detail=True, uid=sys.argv[4])
+del BE.round
+print(json.dumps(dict(rec=rec, calls=calls), ensure_ascii=False, default=str))
+'''
+
+
+@functools.lru_cache(None)
+def evaluated(p, uid):
+    """повтор острова пересчитан здесь: геном файла kv1_replay/ -> process_eval.evaluate(detail=True) в отдельном процессе с профилем
+    сводки (GTU_PROCESS_PROFILE, как в задаче AWS), без kv1_v23_summary. rec - запись оценщика целиком (числа раздела о повторе и поле
+    detail итога сверяются с ней, а не с записью файла повтора); exact - точные воздух, выхлоп и температура выхлопа той же оценки: аргумент
+    round модуля blocks.evaluator, округлённый и в запись blocks, и в interface (знаки - ndp()), - одно число на величину"""
+    rp = replays()[(p, uid)]
+    env = dict(os.environ, GTU_PROCESS_PROFILE="" if p == "full" else p)
+    r = subprocess.run([sys.executable, "-B", "-c", EVAL, HERE, json.dumps(rp["genome"]), KV, uid], capture_output=True, text=True,
+                       timeout=600, env=env, cwd=HERE)
+    assert r.returncode == 0, r.stderr[-2000:]
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    rec, nd = out["rec"], ndp()
+    bl = rec["blocks"]
+    exact = {}
+    for k in ("G_air", "W_exh", "EGT_C"):
+        xs = ({x for x, n, y in out["calls"] if n == nd["rec"][k] and y == bl[k]}
+              & {x for x, n, y in out["calls"] if n == nd["it"][k] and y == bl["interface"][k]})
+        assert len(xs) == 1, (uid, k, sorted(xs))
+        exact[k] = xs.pop()
+    assert rec["uid"] == uid and rec["feasible"]
+    return dict(rec=rec, exact=exact)
+
+
 @functools.lru_cache(None)
 def flow(p, uid):
     """[низ, верх] воздуха G (кг/с), выхлопа W (кг/с) и его температуры T (°C) строки (профиль, uid) - пересечение интервалов округления
-    всех её источников. Есть повтор острова - запись оценщика повтора (detail.flow_record) и его interface, а величина - точная
-    оценщика по геному (detail.flow_exact, обязана лежать в интервале); нет - поле G строки сводки и interface строки detail_top
-    (приросты к точке пакета: точка - паспорт и слот модели, у повтора - его package_point)"""
+    всех её источников. Есть повтор острова - запись blocks и interface пересчёта генома (evaluated), а величина - точная той же
+    оценки (обязана лежать в интервале); нет - поле G строки сводки и interface строки detail_top (приросты к точке пакета: точка -
+    паспорт и слот модели, у файла повтора - его package_point)"""
     nd, pt = ndp(), point()
     rp = replays().get((p, uid))
     if rp:
-        rec, it, g_row = rp["detail"]["flow_record"], rp["detail"]["interface"], None
+        e = evaluated(p, uid)
+        bl = e["rec"]["blocks"]
+        rec, it, g_row = {k: bl[k] for k in ("G_air", "W_exh", "EGT_C")}, bl["interface"], None
         pp = rp["detail"]["package_point"]
         assert (pp["G0"], pp["W_exh0"], pp["EGT0"]) == (pt["G0"], pt["W0"], pt["T0"])
     else:
@@ -332,8 +376,8 @@ def flow(p, uid):
                        (it.get("dWexh_pct"), N["dWexh_pct"], pt["W0"] / 100, pt["W0"])]) if rec or it else None,
                T=span([(rec.get("EGT_C"), R["EGT_C"], 1, 0), (it.get("EGT_C"), N["EGT_C"], 1, 0), (it.get("dEGT"), N["dEGT"], 1, pt["T0"])])
                if rec or it else None)
-    if rp:            # повтор: точные величины оценщика по геному (flow_exact) - внутри интервалов всех источников, интервал - точка
-        ex = rp["detail"]["flow_exact"]
+    if rp:            # повтор: точные величины оценщика по геному (пересчёт) - внутри интервалов всех источников, интервал - точка
+        ex = e["exact"]
         for q, k in (("G", "G_air"), ("W", "W_exh"), ("T", "EGT_C")):
             assert out[q][0] <= ex[k] <= out[q][1], (uid, k, ex[k], out[q])
             out[q] = [ex[k], ex[k]]
@@ -618,23 +662,39 @@ def replays():
     return out
 
 
+NUMW = {2: "двух", 3: "трёх", 4: "четырёх"}
+# правило выбора кандидата -> его пояснение в итоге и README (why): величина, по которой выбран, названа тем же ключом, что и выбор ниже
+TOP_KEY = {"eff": "КПД на клеммах", "fit": "КПД на тонну (цель MAP-Elites)"}
+
+
 @functools.lru_cache(None)
 def cands():
     allr = {(p, u): r for p in PROFILES for u, r in rows(p).items()}
+    src = f"среди сохранённых строк всех {NUMW[len(PROFILES)]} сводок v2.3"
     c1 = max(allr, key=lambda k: allr[k]["eff"])
     c2 = max(allr, key=lambda k: allr[k]["fit"])
     tmax = max(r.get("trl") or 0 for r in allr.values())
     co, crk = cool_order(), {False: 0, None: 1, True: 2}
-    c3 = min((k for k, r in allr.items() if r.get("trl") == tmax),
-             key=lambda k: (PROFILES.index(k[0]), co(scheme(allr[k]["label"])["cls"]), crk[allr[k].get("creep")], -allr[k]["fit"]))
+    tied = [k for k, r in allr.items() if r.get("trl") == tmax]
+    c3 = min(tied, key=lambda k: (PROFILES.index(k[0]), co(scheme(allr[k]["label"])["cls"]), crk[allr[k].get("creep")], -allr[k]["fit"]))
+    # классы охлаждения в пояснении - порядок гена cool от первого до старшего класса среди строк наибольшего TRL
+    top = max((scheme(allr[k]["label"])["cls"] for k in tied), key=co)
+    opts = json.loads(re.search(r'id="cool", kind="cat", opts=(\[[^\]]*\])',
+                                open(os.path.join(HERE, "process_space.py"), encoding="utf-8").read()).group(1))
+    cl = [c for c in opts if co(c) <= co(top)]
+    why = {"лучший КПД на клеммах": f"наибольший {TOP_KEY['eff']} {src}", "лучший КПД на тонну": f"наибольший {TOP_KEY['fit']} {src}",
+           "самый консервативный по TRL": (f"наибольший TRL; при равенстве — самый узкий профиль ({' ⊂ '.join(PROFILES)}: литьё K418, без CM247LC, "
+                                          f"монокристалла и печати), ниже класс охлаждения турбины ({' < '.join(cl)}), без флага ползучести, "
+                                          f"затем {TOP_KEY['fit'].split(' (')[0]}")}
     out = []
     for role, (p, u) in (("лучший КПД на клеммах", c1), ("лучший КПД на тонну", c2), ("самый консервативный по TRL", c3)):
         r = allr[(p, u)]
         rp = replays().get((p, u))
-        x = at(p, u)            # стык пакета - середины интервалов всех источников (повтор острова - запись повтора и его interface)
+        x = at(p, u)            # стык пакета - середины интервалов всех источников (повтор острова - пересчёт генома и его interface)
         G1, W1, t1 = x["G"], x["W"], x["T"]
-        if rp:
-            it, items, trl, n_rpm = rp["detail"]["interface"], rp["detail"]["trl_items"], rp["detail"]["trl"], rp["detail"]["n_rpm"]
+        if rp:                  # повтор острова - пересчёт генома здесь (evaluated), не запись файла повтора
+            e = evaluated(p, u)["rec"]
+            it, items, trl, n_rpm = e["blocks"]["interface"], e["blocks"]["trl"]["items"], e["trl"], e["n_rpm"]
         else:       # без повтора - строка detail_top
             dt = next(y for y in v23(p)["detail_top"] if y["uid"] == u)
             it, items, trl, n_rpm = dt["interface"], dt["trl_items"], dt["trl"], r["n_rpm"]
@@ -646,7 +706,8 @@ def cands():
         names = ["камера " + t.split(": ", 1)[1] if t.startswith("камера: ") else t.replace("_", " ") for t in
                  (next((x["tech"] for x in items if x["trl"] == trl and x["tech"].startswith("камера: ") and
                         x["tech"].split(": ")[-1].lower().replace(" ", "_") == k), v) for k, v in low.items())]
-        out.append(dict(role=role, p=p, uid=u, r=r, rp=rp, it=it, n_rpm=n_rpm, pkg=pkg(G1, W1, t1), G1=G1, W1=W1, t1=t1, limiting=names))
+        out.append(dict(role=role, p=p, uid=u, r=r, rp=rp, it=it, n_rpm=n_rpm, pkg=pkg(G1, W1, t1), G1=G1, W1=W1, t1=t1, limiting=names,
+                        why=why[role]))
     return out
 
 
@@ -668,39 +729,41 @@ def frags_candidates():
         out.append(f"| {c['role']} | {c['p']} `{c['uid']}` | {fmt(r['eff'], 3)} ({sg(r['eff'] - gs['eff_pct'], 2)}) | {fmt(r['mass'], 4)} | "
                    f"{fmt(r['fit'], 3)} | {r['trl']} | {scheme_txt(r['label'])} | {th(c['n_rpm'])} | {sg(k['dG'], 1)} % / {sg(k['dW'], 1)} % / "
                    f"{sg(k['dT'], 1)} °C | {k['tight']} |")
-        out.append(f"Топливо {sg(fuel, 1)} %. Запас мощности при расходе на допуске пакета — {sg(c['it']['P_margin_at_G_cap_pct'], 1)} %. "
+        out.append(f"- {c['role']} — {c['why']}. Топливо {sg(fuel, 1)} %. Запас мощности при расходе на допуске пакета — {sg(c['it']['P_margin_at_G_cap_pct'], 1)} %. "
                    f"К опубликованному входу {fmt(point()['G_pub'], 1)} кг/с воздух {sg(k['dGa'], 1)} %, сценарий — {k['tight_a']}. "
                    f"TRL {r['trl']} ограничивают: {', '.join(c['limiting'])}.")
     out.append(f"точка модели {th(slot()['P_kW'])} кВт на клеммах")
-    # повторы острова
+    # повторы острова: числа - пересчёт генома файла повтора здесь (evaluated: process_eval в отдельном процессе), не запись файла
     for c in cands():
         rp = c["rp"]
         if not rp:
             continue
-        d, k, r = rp["detail"], c["pkg"], c["r"]
+        d, k, r = evaluated(c["p"], c["uid"])["rec"], c["pkg"], c["r"]
         ok = abs(d["fitness"] - r["fit"]) <= 1e-3 and abs(d["eff_el"] - r["eff"]) <= 1e-3 and abs(d["mass_t"] - r["mass"]) <= 1e-4
-        env, pt = d["envelope_m"], fleet()["GS"]
+        sz = d["blocks"]["sizing"]
+        env, pt = sz["engine"]["envelope"], fleet()["GS"]
+        hxd = {n: v for n, v in (sz.get("hx") or {}).items() if isinstance(v, dict)}       # теплообменники модели размеров
         Wf, Hf = env["W"] <= pt["pkg_W_m"], env["H"] <= pt["pkg_H_m"]
         x = next(y for y in S()["candidates"] if y["uid"] == c["uid"])
         assert x["replay"]["reproduced"] == ok and x["replay"]["evals_replayed"] == rp["evals_replayed"]
         # «рекуператор — сбоку»: схема с рекуператором (подпись «Р 0.xx») - у записи повтора теплообменник «рекуператор», а формула
         # габарита funnel_l0.envelope ставит вынесенный рекуператор сбоку - ширина больше высоты
         side = bool(scheme(r["label"])["recup"])
-        assert side == ("рекуператор" in (d.get("hx") or {}))
+        assert side == ("рекуператор" in hxd)
         assert "вынесенный рекуператор - сбоку" in open(os.path.join(FUN, "funnel_l0.py"), encoding="utf-8").read()
         assert not side or env["W"] > env["H"]
         assert x["package"]["envelope_vs_pkg"]["W_fits"] == Wf and x["package"]["envelope_vs_pkg"]["H_fits"] == Hf
-        hx = "; ".join(f"{n}: сердцевина {fmt(v['V_core_m3'], 2)} м³, {fmt(v['mass_kg'] / 1000, 2)} т" for n, v in (d.get("hx") or {}).items())
+        hx = "; ".join(f"{n}: сердцевина {fmt(v['V_core_m3'], 2)} м³, {fmt(v['mass_kg'] / 1000, 2)} т" for n, v in hxd.items())
         out.append(f"Повтор острова `{c['uid']}` ({th(rp['evals_replayed'])} {pl(rp['evals_replayed'], 'оценка', 'оценки', 'оценок')}, КПД/т, КПД и "
                    f"масса совпали со сводкой: {'да' if ok else 'НЕТ'}): воздух {fmt(c['G1'], 3)} кг/с ({sg(k['dG'], 1)} %), выхлоп {fmt(c['W1'], 3)} кг/с "
                    f"({sg(k['dW'], 1)} %) при {fmt(c['t1'], 1)} °C ({sg(k['dT'], 1)} °C), сценарий — {k['tight']}, к входу {fmt(point()['G_pub'], 1)} кг/с — "
                    f"{k['tight_a']}; потери тракта: вход ×{fmt(k['dp_in'], 3)}, выхлоп ×{fmt(k['dp_ex'], 3)}; двигатель по модели массы "
-                   f"{fmt(d['L_engine_m'], 2)} м × ⌀{fmt(d['D_case_max_m'], 2)} м, габарит по формуле воронки L0 (`funnel_l0.envelope`, оценка"
+                   f"{fmt(d['L_engine'], 2)} м × ⌀{fmt(d['D_case_max'], 2)} м, габарит по формуле воронки L0 (`funnel_l0.envelope`, оценка"
                    + ("; рекуператор — сбоку" if side else "") + ") "
                    f"{fmt(env['L'], 2)} × {fmt(env['W'], 2)} × {fmt(env['H'], 2)} м (ширина пакета {fmt(pt['pkg_W_m'], 1)} м — "
                    f"{'входит' if Wf else 'не входит'}, высота {fmt(pt['pkg_H_m'], 1)} м — {'входит' if Hf else 'не входит'})"
                    + (f"; теплообменники — {hx}" if hx else "") + f"; TRL ограничивают: {', '.join(c['limiting'])}; ресурс по кривой ×2 "
-                   f"{th(round(d['life_x2_h']))} ч.")
+                   f"{th(round(d['life_hot_min_x2_h']))} ч.")
     # выводы 1 и 4
     ce, cf, cc = cands()
     P = {p: rows(p) for p in PROFILES}
@@ -715,7 +778,7 @@ def frags_candidates():
     k = cc["pkg"]
     sc = model()["scen"]["строгий"]
     only_flow = k["tight"] != "строгий" and k["dT"] <= sc["dT"] and max(k["dG"], k["dW"]) > 100 * sc["alpha"]
-    creep = (cc["rp"] or {}).get("detail", {}).get("creep") or cc["r"].get("creep")
+    creep = evaluated(cc["p"], cc["uid"])["rec"]["creep"] if cc["rp"] else cc["r"].get("creep")
     cw = re.search(r"creep_cw: ([^,]+),", v23("simple")["top_no_creep"]["rule"]).group(1)
     assert S()["creep_flag"]["text"] == cw
     out.append(f"4. Расчётная точка первого образца — `{cc['uid']}` ({fc['family']}, лопатки {fc['tmat']}; TRL {cc['r']['trl']}, "
@@ -881,10 +944,15 @@ def frags_funnel():
     out.append(f"калибровка прочности L1 (l1_calib_3d.json, {len(cal)} колёс 3D {', '.join(sorted(kv))}) — вне диапазона KV-1 по размеру и частоте: "
                f"D2 центробежных колёс KV-1 (detail_top, колёс — {len(wh)}) {rg(*kD, 3)} м против {rg(*cD, 3)}, {r0(kN)} об/мин против {r0(cN)}; "
                f"по окружной скорости U2 {r0(kU)} м/с против {r0(cU)} — верх {up}{lo}.")
-    # «Нет» 5: отбор KV-1 больше M уровня 1
-    assert s0["n_selected"] > M1 and s0["K_per_niche"] == 1
-    out.append(f"отбор KV-1 v3 при N {th(r200['n'])} — {th(s0['n_selected'])} записей при цели {th(s0['target'])} (ниш {th(s0['feasible_niches'])}, "
-               f"по одной на нишу): M уровня 1 v3.6 = {th(M1)} обрежет отбор")
+    # «Нет» 5: отбора v3e KV-1 нет - прогноз по отбору v3 (больше M уровня 1), правило усечения - до профиля L1 v3.6 KV-1
+    assert s0["n_selected"] > M1 and s0["K_per_niche"] == 1 and s0["n_selected"] > s0["target"]
+    assert s0["reasons"]["ниша"] == s0["feasible_niches"] and sum(s0["reasons"].values()) >= s0["n_selected"]     # «с пересечениями»
+    assert not os.path.exists(os.path.join(FUN, v3e["out_dir"], "funnel_l0_select_KV-1_n200000.json"))
+    out.append(f"отбора KV-1 на коде уровня 0 v3e ещё нет (отборы v3 уровень 1 не примет — выше), а правила усечения для него нет: прогноз "
+               f"(оценка) — отбор KV-1 v3 при N {th(r200['n'])} дал {th(s0['n_selected'])} записей при цели {th(s0['target'])} (ниш "
+               f"{th(s0['feasible_niches'])}, по одной на нишу; причины отбора: {', '.join(f'{k} {th(v)}' for k, v in s0['reasons'].items())} — "
+               f"с пересечениями); если отбор v3e KV-1 (merge target {v3e['merge']['target']}) так же превысит цель, "
+               f"M уровня 1 v3.6 = {th(M1)} его обрежет — правило решить до профиля L1 v3.6 KV-1 (план, пункт 4).")
     # план, п. 3: сходимость
     n2, h2, sh2 = growth(r200)
     n4, h4, sh4 = growth(r400)

@@ -280,6 +280,56 @@ def test_package_detail_top():
 
 
 # =========================================================================== кандидаты
+def replay_detail(p, uid):
+    """поле detail кандидата с повтором острова - свой пересчёт генома файла повтора (C.evaluated: process_eval в отдельном процессе):
+    величины записи оценщика под именами итога; поля, общие с detail_top сводки (8 самых тяжёлых строк модели массы, ступени
+    компрессора), - по определению detail_top в process_elites.py (разбор); пункты TRL, ограничивающие концепцию, - пункты с наименьшим
+    TRL; точка пакета - слот gtu_family и паспорт fleet; стык - середины интервалов (у повтора - точные величины), габарит - против
+    пакета паспорта. flow_exact - отдельно (точные float)"""
+    e = C.evaluated(p, uid)
+    rec = e["rec"]
+    bl = rec["blocks"]
+    it, sz, tr = bl["interface"], bl["sizing"], bl["trl"]
+    env, hx = sz["engine"]["envelope"], {k: v for k, v in (sz.get("hx") or {}).items() if isinstance(v, dict)}
+    src = open(os.path.join(C.HERE, "process_elites.py"), encoding="utf-8").read()
+    n_rows = int(re.search(r'mass_top_rows=\[\[x\["name"\], round\(x\["mass_kg"\]\)\] for x in \(m\.get\("rows"\) or \[\]\)\[:(\d+)\]\]', src).group(1))
+    ckeys = ast.literal_eval(re.search(r'compressor=\[\{k: s\.get\(k\) for k in (\([^)]*\))\}', src).group(1))
+    heavy = sorted(rec["mass"]["rows"], key=lambda x: -x["mass_kg"])[:n_rows]
+    low = min(x["trl"] for x in tr["items"])
+    gs, s = C.fleet()["GS"], C.slot()
+    pk = {k: v for k, v in package(p, uid).items() if k not in ("G_air", "W_exh", "EGT_C")}
+    pk["envelope_vs_pkg"] = dict(pkg_LWH_m=[gs["pkg_L_m"], gs["pkg_W_m"], gs["pkg_H_m"]], W_m=env["W"], H_m=env["H"],
+                                 W_fits=env["W"] <= gs["pkg_W_m"], H_fits=env["H"] <= gs["pkg_H_m"])
+    return dict(feasible=rec["feasible"], eff_el=rec["eff_el"], eff_shaft=rec["eff_shaft"], mass_t=rec["mass_t"], kpd_per_t=rec["kpd_per_t"],
+                fitness=rec["fitness"], trl=rec["trl"], parts=rec["parts"], pnp=rec["pnp"], label=rec["label"], life_x2_h=rec["life_hot_min_x2_h"],
+                n_rpm=rec["n_rpm"], trl_limiting=[x["tech"] for x in tr["items"] if x["trl"] == low], warnings=rec["warnings"], reject=rec["reject"],
+                engine_full_t=rec["engine_full_t"], mass_noframe_t=rec["mass_noframe_t"], hx_t=rec["hx_t"], frame_t=rec["frame_t"],
+                L_engine_m=rec["L_engine"], D_case_max_m=rec["D_case_max"], envelope_m=dict(L=env["L"], W=env["W"], H=env["H"]),
+                hx={k: dict(V_core_m3=v["V_core_m3"], mass_kg=v["mass_kg"], A_m2=v["A_m2"]) for k, v in hx.items()} or None,
+                plugplay=bl["plugplay"]["states"], compressor=[{k: x.get(k) for k in ckeys} for x in bl["blocks"]["compressor"]["stages"]],
+                turbine=bl["blocks"]["turbine"]["geometry"], trl_items=tr["items"], mass_top_rows=[[x["name"], round(x["mass_kg"])] for x in heavy],
+                life_hot_h=rec["life_hot_h"], creep=rec["creep"],
+                package_point=dict(model=s["model"], variant=s["variant"], P_kW=float(s["P_kW"]), P_shaft_kW=float(s["P_shaft_kW"]),
+                                   G0=float(s["G_air"]), W_exh0=float(gs["exh_flow_kg_s"]), EGT0=float(s["EGT0"]), n_pkg=float(s["rpm0"]),
+                                   pkg_LWH=[gs["pkg_L_m"], gs["pkg_W_m"], gs["pkg_H_m"]]),
+                interface={k: it[k] for k in ("G_air", "dG_pct", "W_exh", "dWexh_pct", "W_exh_cap", "EGT_C", "dEGT", "P_margin_at_G_cap_pct")},
+                flow_record={k: bl[k] for k in ("G_air", "W_exh", "EGT_C")}, package=pk), e["exact"]
+
+
+def test_replay_detail_independent():
+    """запись с деталями файла повтора и поле detail кандидата - против своего пересчёта генома (replay_detail): длина и диаметр двигателя,
+    габарит воронки L0, теплообменники, ресурс ×2, пункты TRL, interface, строки массы - не только КПД/т, КПД и масса"""
+    J = {c["uid"]: c for c in C.S()["candidates"]}
+    assert len(C.replays()) == 2 and all(u in J for _, u in C.replays())
+    for (p, u), rp in C.replays().items():
+        exp, ex = replay_detail(p, u)
+        for got in (rp["detail"], J[u]["detail"]):
+            same(got, exp, nested=("flow_exact",), where=u)
+            assert got["flow_exact"].keys() == ex.keys() and all(got["flow_exact"][k] == pytest.approx(ex[k], rel=1e-12) for k in ex), u
+        # числа README о повторе (длина и диаметр, габарит, теплообменники, ресурс) - из этих же полей (сверка фрагментами - C)
+        assert exp["L_engine_m"] > exp["D_case_max_m"] and exp["life_x2_h"] > 0
+
+
 def test_candidates():
     J, gs = C.S()["candidates"], C.fleet()["GS"]
     roles = {"лучший КПД на клеммах", "лучший КПД на тонну", "самый консервативный по TRL"}
@@ -287,32 +337,34 @@ def test_candidates():
     for x, c in zip(J, C.cands()):
         p, u = c["p"], c["uid"]
         r = next(y for y in v23rows(p) if y["uid"] == u)
-        exp = dict(brief(r, p), role=c["role"])
+        exp = dict(brief(r, p), role=c["role"], why=c["why"].replace(" — ", " - "))      # пояснение - из правила выбора (C.cands)
         rp = C.replays().get((p, u))
         dt = next((y for y in C.v23(p)["detail_top"] if y["uid"] == u), None)
         assert ("package" in x) == bool(r.get("interface") or rp)
         if r.get("interface") or rp:
             exp["package"] = dict(package(p, u), P_margin_at_G_cap_pct=c["it"].get("P_margin_at_G_cap_pct"))
             if rp:
-                exp["package"]["envelope_vs_pkg"] = rp["detail"]["package"]["envelope_vs_pkg"]
+                dexp = replay_detail(p, u)[0]
+                exp["package"]["envelope_vs_pkg"] = dexp["package"]["envelope_vs_pkg"]
                 pk = {k: v for k, v in exp["package"].items() if k not in ("G_air", "W_exh", "EGT_C", "P_margin_at_G_cap_pct")}
-                assert rp["detail"]["package"] == pk          # стык в записи повтора - тот же расчёт
+                assert rp["detail"]["package"] == pk == dexp["package"]          # стык в записи повтора - тот же расчёт
             same(x["package"], exp.pop("package"), text=("basis",), where=u)
         if dt:
             exp["detail_top"] = {k: dt.get(k) for k in ("compressor", "turbine", "trl_items", "warnings", "L_engine", "D_case_max", "engine_t",
                                                          "mass_top_rows", "life_hot_h", "service", "reproduced")}
         if dt or rp:
             exp["trl_limiting"] = c["limiting"]
-        if rp:
-            dd, row = rp["detail"], C.rows(p)[u]
+        if rp:            # КПД/т, КПД и масса повтора - пересчёт генома (C.evaluated), не запись файла
+            dd, row = C.evaluated(p, u)["rec"], C.rows(p)[u]
             checks = dict(fitness=[dd["fitness"], row["fit"], 1e-3], eff_el=[dd["eff_el"], row["eff"], 1e-3], mass_t=[dd["mass_t"], row["mass"], 1e-4])
             exp["replay"] = dict({k: rp[k] for k in ("evals_replayed", "wall_s", "config_hash", "workers", "command")}, checks=checks,
                                  reproduced=all(abs(a - b) <= t for a, b, t in checks.values()), genome=rp["genome"])
-            exp["detail"] = dd
-        n = r.get("n_rpm") or (rp or {}).get("detail", {}).get("n_rpm")
+        n = r.get("n_rpm") or (C.evaluated(p, u)["rec"]["n_rpm"] if rp else None)
         same(x["vs_passport"], dict(eff_pp=round(r["eff"] - gs["eff_pct"], 3), fuel_same_power_pct=round(100 * (gs["eff_pct"] / r["eff"] - 1), 2),
                                     n_rpm_vs_turbine_max_rpm=round(n / gs["extra"]["turbine_max_rpm"], 4)), text=("n_rpm_rule",), where=u)
-        same({k: v for k, v in x.items() if k not in ("package", "vs_passport")}, exp, text=("why",), where=u)
+        # detail (запись с деталями повтора) - test_replay_detail_independent: свой пересчёт генома
+        same({k: v for k, v in x.items() if k not in ("package", "vs_passport", "detail")}, exp, where=u)
+        assert ("detail" in x) == bool(rp)
 
 
 # =========================================================================== воронка
@@ -323,7 +375,7 @@ def l0_file(rel):
     return dict(file=f"routes/gtu/funnel/{rel}", kv=d["kv"], n=d["n"], code_sha=d["merge_checks"].get("code_sha"), feasible=d["summary"]["feasible"],
                 feasible_share=d["summary"]["feasible_share"], selected=d["selection"]["n_selected"], target=d["selection"]["target"],
                 feasible_niches=d["selection"]["feasible_niches"], k_per_niche=d["selection"].get("K_per_niche"),
-                target_exceeded=d["selection"].get("target_exceeded"),
+                target_exceeded=d["selection"].get("target_exceeded"), reasons=d["selection"].get("reasons"),
                 convergence_growth=[dict(N=b["N"], new_niches=b["new_feasible_niches_vs_half"], niches_half=a["feasible_niches"],
                                          share=round(b["new_feasible_niches_vs_half"] / a["feasible_niches"], 4))
                                     for a, b in zip(conv, conv[1:]) if b.get("new_feasible_niches_vs_half") is not None and a.get("feasible_niches")],
@@ -488,6 +540,27 @@ def test_funnel_costs():
     four = (round(k9 * rate, 3), round(k0 * rate0, 3), round(kE * rateE, 3), e1["exp"])
     same(F["cost_kv1_l0_range"], dict(no_transfer_usd=[min(four), max(four)], with_transfer_usd=[min(four), round(max(four) + tr["max_usd"], 3)],
                                       estimator_upper_with_transfer_usd=round(e1["up"] + tr["max_usd"], 3)), text=("rule",))
+
+
+def test_text_claims():
+    """утверждения в текстовых полях (rule, status), которые same не сверяет: число машин прогона в правилах смет - журнал раннера
+    (у v3c - вызовы частей итогов KV-1 и KV-3); «допуск заказчика не получен» - файла вердикта навыка gtu-dropin нет (модель в имени -
+    как в имени паспорта; в вердикт идёт только допуск заказчика)"""
+    F = C.S()["funnel"]
+    for key in ("cost_kv1_l0_estimate", "cost_kv1_l0_from_c112", "cost_kv1_l0_from_09d9"):
+        m = re.match(r"оценка: прогон ([0-9a-f]{4}) \([^,()]+, (\d+) машин", F[key]["rule"])
+        assert m and int(m.group(2)) == len(ledger(m.group(1))[0]["machines"]), (key, F[key]["rule"])
+    v3c = [l0_file(f"l0_aws_v3c/funnel_l0_results_{k}_n200000.json")["machine_calls"] for k in ("KV-1", "KV-3")]
+    assert f"(один код, N 200 000, те же {v3c[0]} машин)" in F["cost_kv1_l0_estimate"]["rule"] and v3c[0] == v3c[1]
+    assert F["cost_transfer"]["rule"].endswith(f"; {len(ledger('9da4')[0]['machines'])} машин")
+    skill = open(os.path.join(C.ROOT, ".claude", "skills", "gtu-dropin", "SKILL.md"), encoding="utf-8").read()
+    assert "в вердикт идёт только допуск заказчика" in skill and "модель — как в имени паспорта" in skill
+    vf = "routes/gtu/dropin/gtu_dropin_" + "saturn20.json"
+    assert os.path.exists(os.path.join(C.GTU, "fleet", "gtu_fleet_saturn20.json"))
+    got = os.path.exists(os.path.join(C.ROOT, vf))
+    st = C.S()["status"]
+    assert (f"допуск заказчика не получен (вердикта {vf} нет;" in st) == (not got) and "допуск заказчика получен" not in st
+    assert "стык пакета - только ISO" in st and "Считается только ISO" in skill
 
 
 def test_funnel_texts_one_to_one():
