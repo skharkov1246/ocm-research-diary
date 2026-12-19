@@ -157,3 +157,28 @@ def test_jobs_file_pins_and_plan_check():
     pc = jobs["plan_check"]
     assert pc["exit_code"] == 0 and " plan " in pc["command"] and D.JOBS_REL in pc["command"]
     assert any(x.startswith("[план] прогноз пакета") for x in pc["lines"])
+
+
+LOCAL_REL = "routes/gtu/funnel/disc_purge_hyb_results_local.json"
+
+
+def test_local_result_replaces_job():
+    """решение (a) 10.12.2026: задание заменено локальным расчётом тем же кодом и входом - итог локального run в ветке, его
+    отпечатки кода и входа совпадают с пинами файла задач, файл задач помечен «заменено», сводка итога пересчитывается из строк"""
+    loc = json.load(open(os.path.join(D.REPO, LOCAL_REL), encoding="utf-8"))
+    jobs = json.load(open(os.path.join(D.REPO, D.JOBS_REL), encoding="utf-8"))
+    pins = jobs["input"]["code_sha256"]
+    assert loc["code_sha256"] == pins                                      # тот же код и вход, что у задания
+    assert loc["input"] == D.IN_REL and loc["input_sha256"] == pins[D.IN_REL]
+    assert "на AWS не запускалось" in loc["method"] and "jobs_disc_purge_hyb.json" in loc["method"]
+    assert jobs["_comment"].startswith("ЗАМЕНЕНО") and "disc_purge_hyb_results_local.json" in jobs["_comment"]
+    res = loc["results"]
+    assert [r["id"] for r in res] == jobs["input"]["cases"]               # все пять случаев задания, в его порядке
+    assert all("error" not in r and r["quality"]["passed"] for r in res)
+    s = loc["summary"]
+    assert s["n"] == s["n_ok"] == len(res) == 5
+    assert s["n_rim_ok_650"] == sum(r["T_rim_mid_C"] <= D.T_RIM_CAP_C for r in res)
+    assert s["n_drop_ge_lo"] == sum(r["drop_K"] >= D.DROP_ASK[0] for r in res)
+    assert s["drop_K_range"] == [min(r["drop_K"] for r in res), max(r["drop_K"] for r in res)]
+    for r in res:                                                          # перепад = Tb − обод (округление run - 0,01 K)
+        assert abs(r["Tb_C"] - r["T_rim_mid_C"] - r["drop_K"]) <= 0.011
