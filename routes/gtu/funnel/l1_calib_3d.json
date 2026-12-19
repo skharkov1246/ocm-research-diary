@@ -1377,12 +1377,31 @@
    1.384,
    1.74
   ],
-  "no_bore_data": [
+  "rim_combos": [
    "double/Ni",
    "single/Al",
    "single/Ni"
   ],
-  "note": "пик «ступицы» на ободе (r = r2, у выходной кромки) правило текучести ступицы не описывает - колесо исключено из k_hub (hub_rim); пик обода покрывает te_c: у каждого такого колеса yr лопатки у кромки (r/r2 >= 0,95) не ниже yr обода по сетке fine (covered). Это покрытие ПИКА ОБОДА, а не расточки: post3d осредняет в узле наибольшего σ/σ0,2 области (угол обода), yr у расточки этих колёс не записан - не известен (bore_yr None). Узловой максимум области (hub_yr_node) даёт только верхнюю оценку k_yr расточки (bore_k_yr_upper = hub_yr_node / yr_L1) - она выше k_hub, так что расточка может быть и строже, и мягче калибровки. При оценке, строже ли правило 3D, эти колёса не считаются «3D прошло» (rule_vs_3d: bore_unknown). Без данных у расточки - сочетания no_bore_data; проверка - перечитать сохранённые .frd с окном у расточки (на стороне воронки, fea_mass закреплён) - не сделано"
+  "bore_peak_wheels": {
+   "double/Ni": [
+    "l3_v33:r04_j3/comp1"
+   ],
+   "single/Al": [],
+   "single/Ni": [
+    "l3_v33:r04_j3/comp2",
+    "l3_v33:r26_j53/comp2",
+    "l3_v33:r21_j428/comp2",
+    "l3_v34_choke:r26_j53/comp2",
+    "l3_v34_choke:r45_j93/comp2"
+   ]
+  },
+  "no_bore_data": [
+   "single/Al"
+  ],
+  "bore_unconverged_only": [
+   "double/Ni"
+  ],
+  "note": "пик «ступицы» на ободе (r = r2, у выходной кромки) правило текучести ступицы не описывает - колесо исключено из k_hub (hub_rim); пик обода покрывает te_c: у каждого такого колеса yr лопатки у кромки (r/r2 >= 0,95) не ниже yr обода по сетке fine (covered). Это покрытие ПИКА ОБОДА, а не расточки: post3d осредняет в узле наибольшего σ/σ0,2 области (угол обода), yr у расточки этих колёс не записан - не известен (bore_yr None). Узловой максимум области (hub_yr_node) даёт только верхнюю оценку k_yr расточки (bore_k_yr_upper = hub_yr_node / yr_L1) - она выше k_hub, так что расточка может быть и строже, и мягче калибровки. При оценке, строже ли правило 3D, эти колёса не считаются «3D прошло» (rule_vs_3d: bore_unknown). Сочетания класса и сплава этих колёс - rim_combos; у сочетания есть данные у расточки, если у него есть колесо с пиком ступицы не на ободе (bore_peak_wheels). Без данных у расточки - no_bore_data; только с несошедшимся пиком (hub_unconverged) - bore_unconverged_only. Проверка - перечитать сохранённые .frd с окном у расточки (на стороне воронки, fea_mass закреплён) - не сделано"
  },
  "rule_vs_3d": {
   "l3raw_solid": {
@@ -1401,7 +1420,8 @@
      "k": 1.1932,
      "u": 1.704,
      "yr_3d_raw": 1.2,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r01_j131/comp2",
@@ -1410,7 +1430,8 @@
      "k": 1.1932,
      "u": 1.147,
      "yr_3d_raw": 1.125,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r08_j2187/comp1",
@@ -1419,7 +1440,8 @@
      "k": 1.1932,
      "u": 0.9878,
      "yr_3d_raw": 0.6753,
-     "category": "pass_both"
+     "category": "pass_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r08_j2187/comp2",
@@ -1428,7 +1450,8 @@
      "k": 1.1932,
      "u": 1.237,
      "yr_3d_raw": 1.228,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r04_j3/comp1",
@@ -1437,7 +1460,8 @@
      "k": 1.2653,
      "u": 1.155,
      "yr_3d_raw": 0.9201,
-     "category": "rule_stricter"
+     "category": "rule_stricter",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r04_j3/comp2",
@@ -1446,7 +1470,8 @@
      "k": 1.2653,
      "u": 1.194,
      "yr_3d_raw": 1.17,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r26_j53/comp1",
@@ -1455,7 +1480,8 @@
      "k": 1.2653,
      "u": 1.104,
      "yr_3d_raw": 0.4259,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r26_j53/comp2",
@@ -1464,7 +1490,8 @@
      "k": 1.2653,
      "u": 1.173,
      "yr_3d_raw": 1.17,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r21_j428/comp1",
@@ -1473,7 +1500,8 @@
      "k": 1.2653,
      "u": 1.133,
      "yr_3d_raw": 0.652,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r21_j428/comp2",
@@ -1482,7 +1510,8 @@
      "k": 1.2653,
      "u": 1.191,
      "yr_3d_raw": 1.177,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r46_j764/comp1",
@@ -1491,7 +1520,8 @@
      "k": 1.1932,
      "u": 0.9094,
      "yr_3d_raw": 0.6423,
-     "category": "pass_both"
+     "category": "pass_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r46_j764/comp2",
@@ -1500,7 +1530,8 @@
      "k": 1.1932,
      "u": 1.186,
      "yr_3d_raw": 1.184,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r14_j422/comp1",
@@ -1509,7 +1540,8 @@
      "k": 1.1932,
      "u": 1.389,
      "yr_3d_raw": 0.8753,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r14_j422/comp2",
@@ -1518,7 +1550,8 @@
      "k": 1.1932,
      "u": 1.209,
      "yr_3d_raw": 1.186,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r25_j1018/comp1",
@@ -1527,7 +1560,8 @@
      "k": 1.1932,
      "u": 1.099,
      "yr_3d_raw": 1.064,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r25_j1018/comp2",
@@ -1536,7 +1570,8 @@
      "k": 1.1932,
      "u": 1.1,
      "yr_3d_raw": 1.1,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r01_j131/comp1",
@@ -1545,7 +1580,8 @@
      "k": 1.1932,
      "u": 1.704,
      "yr_3d_raw": 1.199,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r11_j3147/comp1",
@@ -1554,7 +1590,8 @@
      "k": 1.1932,
      "u": 0.9923,
      "yr_3d_raw": 0.7035,
-     "category": "pass_both"
+     "category": "pass_both",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r11_j3147/comp2",
@@ -1563,7 +1600,8 @@
      "k": 1.1932,
      "u": 1.263,
      "yr_3d_raw": 1.235,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r26_j53/comp1",
@@ -1572,7 +1610,8 @@
      "k": 1.2653,
      "u": 1.104,
      "yr_3d_raw": 0.4385,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r26_j53/comp2",
@@ -1581,7 +1620,8 @@
      "k": 1.2653,
      "u": 1.173,
      "yr_3d_raw": 1.173,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r45_j93/comp1",
@@ -1590,7 +1630,8 @@
      "k": 1.2653,
      "u": 1.074,
      "yr_3d_raw": 0.4724,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r45_j93/comp2",
@@ -1599,7 +1640,8 @@
      "k": 1.2653,
      "u": 1.19,
      "yr_3d_raw": 1.169,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r21_j428/comp1",
@@ -1608,7 +1650,8 @@
      "k": 1.2653,
      "u": 1.133,
      "yr_3d_raw": 0.7658,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r50_j484/comp1",
@@ -1617,7 +1660,8 @@
      "k": 1.1932,
      "u": 0.8386,
      "yr_3d_raw": 0.6001,
-     "category": "pass_both"
+     "category": "pass_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r50_j484/comp2",
@@ -1626,7 +1670,8 @@
      "k": 1.1932,
      "u": 1.241,
      "yr_3d_raw": 1.222,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r14_j422/comp1",
@@ -1635,7 +1680,8 @@
      "k": 1.1932,
      "u": 1.389,
      "yr_3d_raw": 0.852,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r14_j422/comp2",
@@ -1644,7 +1690,8 @@
      "k": 1.1932,
      "u": 1.209,
      "yr_3d_raw": 1.204,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r25_j1018/comp1",
@@ -1653,7 +1700,8 @@
      "k": 1.1932,
      "u": 1.099,
      "yr_3d_raw": 1.06,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r25_j1018/comp2",
@@ -1662,7 +1710,8 @@
      "k": 1.1932,
      "u": 1.1,
      "yr_3d_raw": 1.098,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     }
    ],
    "min_rule_over_3d": {
@@ -1670,7 +1719,10 @@
     "Ni": 1.0,
     "Ti64": 1.0
    },
-   "note": "вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе (hub_rim) - bore_unknown, не «3D прошло»"
+   "out_of_k_set": [
+    "l3_v34_choke:r11_j3147/comp1"
+   ],
+   "note": "вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе (hub_rim) - bore_unknown, не «3D прошло». rule_softer = 0 у колёс in_k_set выполняется по построению (k - наибольшее по этим же колёсам, u >= yr_3D) и проверкой вне выборки не служит; опровергнуть его могут только колёса out_of_k_set и новые итоги 3D"
   },
   "common": {
    "mode": "common",
@@ -1688,7 +1740,8 @@
      "k": 1.1932,
      "u": 1.704,
      "yr_3d_raw": 1.2,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r01_j131/comp2",
@@ -1697,7 +1750,8 @@
      "k": 1.1932,
      "u": 1.147,
      "yr_3d_raw": 1.125,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r08_j2187/comp1",
@@ -1706,7 +1760,8 @@
      "k": 1.1932,
      "u": 0.9878,
      "yr_3d_raw": 0.6753,
-     "category": "pass_both"
+     "category": "pass_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r08_j2187/comp2",
@@ -1715,7 +1770,8 @@
      "k": 1.1932,
      "u": 1.237,
      "yr_3d_raw": 1.228,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r04_j3/comp1",
@@ -1724,7 +1780,8 @@
      "k": 1.1932,
      "u": 1.089,
      "yr_3d_raw": 0.9201,
-     "category": "rule_stricter"
+     "category": "rule_stricter",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r04_j3/comp2",
@@ -1733,7 +1790,8 @@
      "k": 1.1932,
      "u": 1.126,
      "yr_3d_raw": 1.17,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r26_j53/comp1",
@@ -1742,7 +1800,8 @@
      "k": 1.1932,
      "u": 1.041,
      "yr_3d_raw": 0.4259,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r26_j53/comp2",
@@ -1751,7 +1810,8 @@
      "k": 1.1932,
      "u": 1.106,
      "yr_3d_raw": 1.17,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r21_j428/comp1",
@@ -1760,7 +1820,8 @@
      "k": 1.1932,
      "u": 1.069,
      "yr_3d_raw": 0.652,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r21_j428/comp2",
@@ -1769,7 +1830,8 @@
      "k": 1.1932,
      "u": 1.123,
      "yr_3d_raw": 1.177,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r46_j764/comp1",
@@ -1778,7 +1840,8 @@
      "k": 1.1932,
      "u": 0.9094,
      "yr_3d_raw": 0.6423,
-     "category": "pass_both"
+     "category": "pass_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r46_j764/comp2",
@@ -1787,7 +1850,8 @@
      "k": 1.1932,
      "u": 1.186,
      "yr_3d_raw": 1.184,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r14_j422/comp1",
@@ -1796,7 +1860,8 @@
      "k": 1.1932,
      "u": 1.389,
      "yr_3d_raw": 0.8753,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v33:r14_j422/comp2",
@@ -1805,7 +1870,8 @@
      "k": 1.1932,
      "u": 1.209,
      "yr_3d_raw": 1.186,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r25_j1018/comp1",
@@ -1814,7 +1880,8 @@
      "k": 1.1932,
      "u": 1.099,
      "yr_3d_raw": 1.064,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v33:r25_j1018/comp2",
@@ -1823,7 +1890,8 @@
      "k": 1.1932,
      "u": 1.1,
      "yr_3d_raw": 1.1,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r01_j131/comp1",
@@ -1832,7 +1900,8 @@
      "k": 1.1932,
      "u": 1.704,
      "yr_3d_raw": 1.199,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r11_j3147/comp1",
@@ -1841,7 +1910,8 @@
      "k": 1.1932,
      "u": 0.9923,
      "yr_3d_raw": 0.7035,
-     "category": "pass_both"
+     "category": "pass_both",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r11_j3147/comp2",
@@ -1850,7 +1920,8 @@
      "k": 1.1932,
      "u": 1.263,
      "yr_3d_raw": 1.235,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r26_j53/comp1",
@@ -1859,7 +1930,8 @@
      "k": 1.1932,
      "u": 1.041,
      "yr_3d_raw": 0.4385,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r26_j53/comp2",
@@ -1868,7 +1940,8 @@
      "k": 1.1932,
      "u": 1.106,
      "yr_3d_raw": 1.173,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r45_j93/comp1",
@@ -1877,7 +1950,8 @@
      "k": 1.1932,
      "u": 1.013,
      "yr_3d_raw": 0.4724,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r45_j93/comp2",
@@ -1886,7 +1960,8 @@
      "k": 1.1932,
      "u": 1.122,
      "yr_3d_raw": 1.169,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r21_j428/comp1",
@@ -1895,7 +1970,8 @@
      "k": 1.1932,
      "u": 1.069,
      "yr_3d_raw": 0.7658,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r50_j484/comp1",
@@ -1904,7 +1980,8 @@
      "k": 1.1932,
      "u": 0.8386,
      "yr_3d_raw": 0.6001,
-     "category": "pass_both"
+     "category": "pass_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r50_j484/comp2",
@@ -1913,7 +1990,8 @@
      "k": 1.1932,
      "u": 1.241,
      "yr_3d_raw": 1.222,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r14_j422/comp1",
@@ -1922,7 +2000,8 @@
      "k": 1.1932,
      "u": 1.389,
      "yr_3d_raw": 0.852,
-     "category": "bore_unknown"
+     "category": "bore_unknown",
+     "in_k_set": false
     },
     {
      "wheel": "l3_v34_choke:r14_j422/comp2",
@@ -1931,7 +2010,8 @@
      "k": 1.1932,
      "u": 1.209,
      "yr_3d_raw": 1.204,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r25_j1018/comp1",
@@ -1940,7 +2020,8 @@
      "k": 1.1932,
      "u": 1.099,
      "yr_3d_raw": 1.06,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     },
     {
      "wheel": "l3_v34_choke:r25_j1018/comp2",
@@ -1949,7 +2030,8 @@
      "k": 1.1932,
      "u": 1.1,
      "yr_3d_raw": 1.098,
-     "category": "fail_both"
+     "category": "fail_both",
+     "in_k_set": true
     }
    ],
    "min_rule_over_3d": {
@@ -1957,7 +2039,16 @@
     "Ni": 0.943,
     "Ti64": 1.0
    },
-   "note": "вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе (hub_rim) - bore_unknown, не «3D прошло»"
+   "out_of_k_set": [
+    "l3_v33:r04_j3/comp1",
+    "l3_v33:r04_j3/comp2",
+    "l3_v33:r26_j53/comp2",
+    "l3_v33:r21_j428/comp2",
+    "l3_v34_choke:r11_j3147/comp1",
+    "l3_v34_choke:r26_j53/comp2",
+    "l3_v34_choke:r45_j93/comp2"
+   ],
+   "note": "вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе (hub_rim) - bore_unknown, не «3D прошло». rule_softer = 0 у колёс in_k_set выполняется по построению (k - наибольшее по этим же колёсам, u >= yr_3D) и проверкой вне выборки не служит; опровергнуть его могут только колёса out_of_k_set и новые итоги 3D"
   }
  },
  "spread": {
@@ -4854,11 +4945,11 @@
  "code": [
   {
    "file": "routes/gtu/funnel/calib_l1_from_3d.py",
-   "sha256": "b06981d4d2dd1cc3298c6b777593de34a5bbff4df4569383ac911068e69d9170"
+   "sha256": "3779656c77608882ce40ac2a96138bbcd7d3a28af1ce6d01abd06d674d333329"
   },
   {
    "file": "routes/gtu/funnel/strength_l1_3d.py",
-   "sha256": "39a88fb13250f676a5b543e8d5b6dab04ad851caa85c2c9164ecdcc7037590d8"
+   "sha256": "87d69e8d573d96c63140514a76a0c9fdfce8532e1a7eb743ded93fd12929f141"
   },
   {
    "file": "routes/gtu/funnel/strength_l1.py",

@@ -144,6 +144,12 @@ L3_GATE_WHY = ("единственный вариант, при котором �
 # вариант b: номер задачи 3D цельного колеса без ложного отверстия (готовится отдельно - проверка поправки Ламе). Пока не записан -
 # вариант b сборку L1 v3.5 не открывает (l3_gate_problems)
 L3_GATE_PENDING_3D = None
+# вариант b: номер задачи - только задача из файла задач fea_mass в ветке (поле jobs[].name); круг 5 (10.12.2026)
+FEA_MASS_JOBS_GLOB = "routes/gtu/fea_mass/**/jobs*.json"
+# вариант a: файлы отбора и задач L3 (сторона L3). Вердикт L3 цельных колёс с поправкой Ламе считается применённым, только если такой
+# файл в ветке ссылается на reverdict_l3_solid_KV-3.json (поле solid_verdict: file и sha256 = текущему файлу) и
+# reverdict_l3_solid.APPLIED_TO_L3; одного объявленного флага мало (круг 5, 10.12.2026)
+L3_SIDE_GLOBS = ("routes/gtu/funnel/aws/l3_v3/l3_select_*.json", "routes/gtu/funnel/jobs_l3*.json")
 # какой k_mode правила (strength_l1_3d.HUB_K_MODE) требует вариант: a и b - правило с поправкой Ламе (общий k_hub; "by_class" -
 # отдельное решение), c - у цельных колёс k_hub_l3raw
 L3_GATE_K_MODES = {"a": ("common", "by_class"), "b": ("common", "by_class"), "c": ("l3raw_solid",)}
@@ -768,18 +774,26 @@ def rim_check(rows):
                         blade_yr=b.get("yr_3d"), blade_yield_at_r_r2=at,
                         covered=b.get("yr_3d") is not None and at is not None and at >= 0.95 and float(b["yr_3d"]) >= fine))
     ku = [x["bore_k_yr_upper"] for x in out if x.get("bore_k_yr_upper") is not None]
+    combos = sorted({f"{x['wheel_class']}/{x['group']}" for x in out})
+    bore = {k: [r for r in rows if f"{r.get('wheel_class')}/{r.get('group')}" == k and r["hub"].get("yr_3d") is not None
+                and not any(f["code"] == "hub_rim" for f in r["flags"])] for k in combos}
+    unconv = lambda r: any(f["code"] == "hub_unconverged" for f in r["flags"])          # noqa: E731
     return dict(wheels=out, n=len(out), n_hub_fine_over_1=sum(1 for x in out if x["hub_yr_fine"] > 1.0),
                 hub_yr_fine_max=max((x["hub_yr_fine"] for x in out), default=None), all_covered=all(x["covered"] for x in out),
                 bore_yr_known=False, bore_k_yr_upper_range=[min(ku), max(ku)] if ku else None,
-                no_bore_data=sorted({f"{x['wheel_class']}/{x['group']}" for x in out}),
+                rim_combos=combos, bore_peak_wheels={k: [_name(r) for r in v] for k, v in bore.items()},
+                no_bore_data=[k for k in combos if not bore[k]],
+                bore_unconverged_only=[k for k in combos if bore[k] and all(unconv(r) for r in bore[k])],
                 note=("пик «ступицы» на ободе (r = r2, у выходной кромки) правило текучести ступицы не описывает - колесо исключено из "
                       "k_hub (hub_rim); пик обода покрывает te_c: у каждого такого колеса yr лопатки у кромки (r/r2 >= 0,95) не ниже yr "
                       "обода по сетке fine (covered). Это покрытие ПИКА ОБОДА, а не расточки: post3d осредняет в узле наибольшего "
                       "σ/σ0,2 области (угол обода), yr у расточки этих колёс не записан - не известен (bore_yr None). Узловой максимум "
                       "области (hub_yr_node) даёт только верхнюю оценку k_yr расточки (bore_k_yr_upper = hub_yr_node / yr_L1) - она выше "
                       "k_hub, так что расточка может быть и строже, и мягче калибровки. При оценке, строже ли правило 3D, эти колёса "
-                      "не считаются «3D прошло» (rule_vs_3d: bore_unknown). Без данных у расточки - сочетания no_bore_data; проверка - "
-                      "перечитать сохранённые .frd с окном у расточки (на стороне воронки, fea_mass закреплён) - не сделано"))
+                      "не считаются «3D прошло» (rule_vs_3d: bore_unknown). Сочетания класса и сплава этих колёс - rim_combos; у "
+                      "сочетания есть данные у расточки, если у него есть колесо с пиком ступицы не на ободе (bore_peak_wheels). Без "
+                      "данных у расточки - no_bore_data; только с несошедшимся пиком (hub_unconverged) - bore_unconverged_only. "
+                      "Проверка - перечитать сохранённые .frd с окном у расточки (на стороне воронки, fea_mass закреплён) - не сделано"))
 
 
 def mesh_basis(rows, C_used, k_used, C_te, k_hub):
@@ -803,11 +817,15 @@ def mesh_basis(rows, C_used, k_used, C_te, k_hub):
                       "с сетки fine (hub_underresolved)"))
 
 
-def rule_vs_3d(rows, k_hub, k_l3raw, mode):
+def rule_vs_3d(rows, k_hub, k_l3raw, mode, k_used=None, solid_set=None):
     """правило текучести ступицы на колёсах 3D против вердикта 3D L3 (сырой yr сетки base, как post3d): u = yr_L1·k (k - по режиму
     mode: "l3raw_solid" - у цельных колёс k_l3raw, "common" - общий k_hub) против yr_3D без поправок. Классы: fail_both, pass_both,
     rule_stricter (правило отказывает, 3D проходит), rule_softer (правило пропускает, 3D отказывает - опасно); пик на ободе (hub_rim)
-    - bore_unknown: yr у расточки не известен, «3D прошло» не считается. min_rule_over_3d - наименьшее u/yr_3D по группе сплава"""
+    - bore_unknown: yr у расточки не известен, «3D прошло» не считается. min_rule_over_3d - наименьшее u/yr_3D по группе сплава.
+    in_k_set - колесо входит в множество, по которому взят его k (k_used - колёса оценки k_hub, solid_set - цельные колёса l3_gate для
+    k_hub_l3raw): у таких колёс u >= yr_3D по построению (k - наибольшее по ним же; при общем k_hub у цельных колёс - только против
+    исправленного yr, поэтому в "common" цельные колёса не в множестве); out_of_k_set - колёса вне множества (не bore_unknown)"""
+    used, sset = set(k_used or ()), set(solid_set or ())
     cats, per, ratio = collections.Counter(), [], collections.defaultdict(list)
     for r in rows:
         h = r["hub"]
@@ -822,11 +840,16 @@ def rule_vs_3d(rows, k_hub, k_l3raw, mode):
             cat = ("fail_both" if u > 1 and y > 1 else "pass_both" if u <= 1 and y <= 1 else "rule_stricter" if u > 1 else "rule_softer")
             ratio[r.get("group")].append(u / y)
         cats[cat] += 1
-        per.append(dict(wheel=_name(r), group=r.get("group"), solid=sol, k=_r(k), u=_r(u, 4), yr_3d_raw=_r(y, 4), category=cat))
+        ink = (_name(r) in sset) if (sol and mode == "l3raw_solid" and k_l3raw) else (not sol and _name(r) in used)
+        per.append(dict(wheel=_name(r), group=r.get("group"), solid=sol, k=_r(k), u=_r(u, 4), yr_3d_raw=_r(y, 4), category=cat,
+                        in_k_set=ink))
     return dict(mode=mode, counts=dict(sorted(cats.items())), wheels=per,
                 min_rule_over_3d={g: _r(min(v), 4) for g, v in sorted(ratio.items()) if g},
+                out_of_k_set=[x["wheel"] for x in per if x["category"] != "bore_unknown" and not x["in_k_set"]],
                 note=("вердикт 3D L3 - сырой yr сетки base (post3d, без поправок); u = yr_L1·k правила; колёса с пиком на ободе "
-                      "(hub_rim) - bore_unknown, не «3D прошло»"))
+                      "(hub_rim) - bore_unknown, не «3D прошло». rule_softer = 0 у колёс in_k_set выполняется по построению (k - "
+                      "наибольшее по этим же колёсам, u >= yr_3D) и проверкой вне выборки не служит; опровергнуть его могут только "
+                      "колёса out_of_k_set и новые итоги 3D"))
 
 
 def l3_gate_code(decision=None):
@@ -837,14 +860,56 @@ def l3_gate_code(decision=None):
     return d
 
 
-def l3_gate_problems(decision, k_mode=None, l3_applied=None, pending_3d=None):
+def fea_mass_job_names(pattern=None):
+    """имена задач (jobs[].name) файлов задач fea_mass в ветке -> {имя: файл}; pattern - glob от корня репозитория (по умолчанию
+    FEA_MASS_JOBS_GLOB)"""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(REPO, pattern or FEA_MASS_JOBS_GLOB), recursive=True)):
+        try:
+            d = json.load(open(p, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for j in d.get("jobs") or [] if isinstance(d, dict) else []:
+            if isinstance(j, dict) and isinstance(j.get("name"), str):
+                out.setdefault(j["name"], _rel(p))
+    return out
+
+
+def l3_side_applied(globs=None):
+    """вариант a, сторона L3 по фактическому состоянию: файлы отбора и задач L3 (L3_SIDE_GLOBS), которые ссылаются на вердикт L3
+    цельных колёс с поправкой Ламе - поле solid_verdict {file: reverdict_l3_solid.OUT, sha256: sha256 текущего файла}. Возвращает
+    (применён ли: есть ссылка и reverdict_l3_solid.APPLIED_TO_L3, список файлов со ссылкой, почему нет)"""
+    import reverdict_l3_solid as RV      # noqa: E402  (тянет post3d fea_mass - только чтение, только для варианта a)
+    want = os.path.join(REPO, RV.OUT)
+    sha = _sha(want) if os.path.isfile(want) else None
+    refs = []
+    for g in globs or L3_SIDE_GLOBS:
+        for p in sorted(glob.glob(os.path.join(REPO, g))):
+            try:
+                sv = (json.load(open(p, encoding="utf-8")) or {}).get("solid_verdict")
+            except (OSError, ValueError, AttributeError):
+                continue
+            if isinstance(sv, dict) and sv.get("file") == RV.OUT and sha and sv.get("sha256") == sha:
+                refs.append(_rel(p))
+    why = []
+    if not RV.APPLIED_TO_L3:
+        why.append("reverdict_l3_solid.APPLIED_TO_L3 = False")
+    if not refs:
+        why.append(f"ни один файл отбора или задач L3 ({', '.join(globs or L3_SIDE_GLOBS)}) не ссылается на {RV.OUT} с текущим sha256 "
+                   "(поле solid_verdict)")
+    return (not why), refs, why
+
+
+def l3_gate_problems(decision, k_mode=None, l3_applied=None, pending_3d=None, fea_jobs=None):
     """согласованность решения l3_gate с кодом (причины отказа сборки L1 v3.5, пустой список - согласовано). decision - код решения
     (None - не принято); k_mode - режим k_hub правила (по умолчанию strength_l1_3d.HUB_K_MODE); l3_applied - вердикт L3 цельных
-    колёс с поправкой Ламе применяется в отборе L3 (по умолчанию reverdict_l3_solid.APPLIED_TO_L3); pending_3d - номер задачи 3D
-    цельного колеса без ложного отверстия (по умолчанию L3_GATE_PENDING_3D). Неизвестный код - ValueError:
+    колёс с поправкой Ламе применяется в отборе L3 (по умолчанию - по фактическому состоянию, l3_side_applied: флаг
+    reverdict_l3_solid.APPLIED_TO_L3 и ссылка файла отбора или задач L3); pending_3d - номер задачи 3D цельного колеса без ложного
+    отверстия (по умолчанию L3_GATE_PENDING_3D); fea_jobs - имена задач fea_mass (по умолчанию fea_mass_job_names()). Неизвестный код -
+    ValueError:
       c - нужен HUB_K_MODE "l3raw_solid" (у цельных колёс k_hub_l3raw);
       a - правило с поправкой Ламе (HUB_K_MODE не "l3raw_solid") и вердикт L3 цельных колёс с той же поправкой на стороне L3;
-      b - правило с поправкой Ламе и записанная задача 3D цельного колеса без ложного отверстия"""
+      b - правило с поправкой Ламе и номер задачи 3D цельного колеса без ложного отверстия - задача из файла задач fea_mass в ветке"""
     if decision is None:
         return ["l3_gate не решён: вердикт 3D L3 судит цельные колёса по сырому yr (с ложным отверстием); решение записать в "
                 "calib_l1_from_3d.L3_GATE_DECISION и пересобрать калибровку"]
@@ -856,16 +921,21 @@ def l3_gate_problems(decision, k_mode=None, l3_applied=None, pending_3d=None):
         why.append(f"l3_gate = {decision!r}, а strength_l1_3d.HUB_K_MODE = {mode!r}: вариант {decision} требует "
                    f"{' или '.join(repr(x) for x in L3_GATE_K_MODES[decision])}")
     if decision == "a":
+        miss = []
         if l3_applied is None:
-            import reverdict_l3_solid as RV      # noqa: E402  (тянет post3d fea_mass - только чтение, только для варианта a)
-            l3_applied = RV.APPLIED_TO_L3
+            l3_applied, _, miss = l3_side_applied()
         if not l3_applied:
             why.append("l3_gate = 'a': вердикт L3 цельных колёс с поправкой Ламе (reverdict_l3_solid.py) на стороне L3 не применяется "
-                       "(reverdict_l3_solid.APPLIED_TO_L3 = False) - L3 по-прежнему судит сырой yr post3d")
+                       f"({'; '.join(miss) or 'APPLIED_TO_L3'}) - L3 по-прежнему судит сырой yr post3d")
     if decision == "b":
         job = L3_GATE_PENDING_3D if pending_3d is None else pending_3d
         if not (isinstance(job, str) and job.strip()):
             why.append("l3_gate = 'b': задача 3D цельного колеса без ложного отверстия не записана (calib_l1_from_3d.L3_GATE_PENDING_3D)")
+        else:
+            names = fea_mass_job_names() if fea_jobs is None else fea_jobs
+            if job.strip() not in names:
+                why.append(f"l3_gate = 'b': задачи {job.strip()!r} (L3_GATE_PENDING_3D) нет в файлах задач fea_mass ветки "
+                           f"({FEA_MASS_JOBS_GLOB}) - номер должен называть закоммиченную задачу")
     return why
 
 
@@ -1009,7 +1079,8 @@ def calibrate(rows, sources, duplicates=None, c_th=None):
         l3_gate=gate,
         blade_mid_check=blade_mid_check(rows, C_te),
         rim_check=rim_check(rows),
-        rule_vs_3d={m: rule_vs_3d(rows, k_hub, gate.get("k_hub_l3raw"), m) for m in ("l3raw_solid", "common")},
+        rule_vs_3d={m: rule_vs_3d(rows, k_hub, gate.get("k_hub_l3raw"), m, k_used, [x["wheel"] for x in gate.get("solid_wheels") or []])
+                    for m in ("l3raw_solid", "common")},
         spread=dict(C=_spread([r["blade"]["C"] for r in rows]), k_yr=_spread([r["hub"].get("k_yr") for r in rows]),
                     k_L1=_spread([r["hub"].get("k_L1") for r in rows]), k_L2=_spread([r["hub"].get("k_L2") for r in rows]),
                     k_L1_over_k_yr=_spread([r["hub"]["k_L1_corr"] / r["hub"]["k_yr"] for r in rows if r["hub"].get("k_yr")]),

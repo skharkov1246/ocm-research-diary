@@ -161,6 +161,10 @@ def wheel_class(double_sided):
     return "double" if double_sided else "single"
 
 
+# основание k цельного колеса при "l3raw_solid" (l3_gate.k_hub_l3raw): по нему же пометка k_hub_transfer называет базу k (круг 5)
+KH_L3RAW_BASIS = "в базе вердикта 3D L3 (цельное колесо, сырой yr)"
+
+
 def hub_k(calib, double_sided=None, k_mode=None, solid=None):
     """k_hub правила колеса и его основание: k_mode (по умолчанию HUB_K_MODE) "common" - общий k_hub калибровки; "by_class" - k_hub
     класса колеса (k_hub_by_class[класс].k_hub), если класс задан и в калибровке есть, иначе общий (с пометкой); "l3raw_solid" - у
@@ -177,7 +181,7 @@ def hub_k(calib, double_sided=None, k_mode=None, solid=None):
             return kh, "общий (колесо не цельное)" if solid is not None else "общий (цельность колеса не задана)"
         if kr is None:
             return kh, "общий (k_hub_l3raw в калибровке нет)"
-        return float(kr), "в базе вердикта 3D L3 (цельное колесо, сырой yr)"
+        return float(kr), KH_L3RAW_BASIS
     cls = wheel_class(double_sided)
     kc = ((calib.get("k_hub_by_class") or {}).get(cls) or {}).get("k_hub") if cls else None
     if kc is None:
@@ -428,11 +432,19 @@ def wheel_rules(k, mat, mat_tw, U2, D2, b2, beta2b_deg, T1_C, T2_C, solid, calib
         cg = f"{wheel_class(double_sided)}/{hy['group']}" if double_sided is not None else None
         if cov and cg and cg not in cov:
             band = transfer_band(calib, wheel_class(double_sided), hy["sigma_mech_MPa"], hy["sigma_th_MPa"], kh)
-            w["k_hub_transfer"] = (f"{cg}: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену "
-                                   f"(c_th {c_th:.3f}; оценка, не проверено 3D)" + (
-                                       f"; полоса переноса {band['lo'] - 1:+.0%}…{band['hi'] - 1:+.0%} (предсказание подбора по "
-                                       f"одному классу / правило при показателе Ламе {band['exp'][0]:g}-{band['exp'][1]:g}, "
-                                       "l1_calib_3d.json thermal.lame_sensitivity; оценка)" if band else ""))
+            if kh_basis == KH_L3RAW_BASIS:
+                g3 = calib.get("l3_gate") or {}
+                head = (f"{cg}: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw {kh:.4f} (решение l3_gate c): "
+                        f"наибольшее сырое k_yr (сетка base, без поправки Ламе) по {len(g3.get('solid_wheels') or [])} цельным колёсам "
+                        f"3D (l3_gate.solid_wheels), задаёт {g3.get('k_hub_l3raw_from')} - перенос с этих колёс на {cg}, не по "
+                        "тепловому члену (оценка, не проверено 3D)")
+            else:
+                head = (f"{cg}: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену "
+                        f"(c_th {c_th:.3f}; оценка, не проверено 3D)")
+            w["k_hub_transfer"] = head + (
+                f"; полоса переноса {band['lo'] - 1:+.0%}…{band['hi'] - 1:+.0%} (предсказание подбора по одному классу / "
+                f"правило при показателе Ламе {band['exp'][0]:g}-{band['exp'][1]:g}, l1_calib_3d.json thermal.lame_sensitivity; "
+                "оценка)" if band else "")
             if band:
                 w["k_hub_transfer_band"] = [band["lo"], band["hi"]]
         R.append(rule(f"yield_c{k + 1}", w["yield_ratio"] <= 1.0 / kh, w["yield_ratio"], 1.0 / kh,

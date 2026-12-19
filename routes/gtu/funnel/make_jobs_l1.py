@@ -246,7 +246,8 @@ def v35_ready(P=None):
     funnel_l1.STRENGTH_V35, и решение по вердикту 3D L3 цельных колёс (l3_gate; calib_l1_from_3d.L3_GATE_DECISION - вариант a, b
     или c, None - не принято), согласованное с кодом (calib_l1_from_3d.l3_gate_problems): c - у цельных колёс k_hub_l3raw
     (strength_l1_3d.HUB_K_MODE = "l3raw_solid"); a - вердикт L3 цельных колёс с поправкой Ламе применён на стороне L3
-    (reverdict_l3_solid.APPLIED_TO_L3); b - записана задача 3D цельного колеса без ложного отверстия (L3_GATE_PENDING_3D); то же
+    (reverdict_l3_solid.APPLIED_TO_L3 и ссылка файла отбора или задач L3 на вердикт - calib_l1_from_3d.l3_side_applied); b -
+    записана задача 3D цельного колеса без ложного отверстия (L3_GATE_PENDING_3D - задача из файла задач fea_mass ветки); то же
     решение - в калибровке (l1_calib_3d.json l3_gate.decision_code) и есть k_hub_l3raw для варианта c. Неизвестный код решения -
     ValueError (не отказ, а ошибка кода). Решение 10.12.2026 - вариант c (принято как рекомендованное), так что при текущем коде
     сборка отказывает только без входа"""

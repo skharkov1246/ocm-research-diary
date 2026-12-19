@@ -4,7 +4,7 @@
  "new": {
   "file": "routes/gtu/funnel/recheck_l1_rules_KV-3.json",
   "label": null,
-  "sha256": "a1282beaba6483b6e6e06d4e600233a986b19fa048de0754d53f95155d99a9b6",
+  "sha256": "a985d80e72aae4e55fe4da031125d83cbb70cdc960c9cbd10e00a55f840dafdc",
   "calib": {
    "on": true,
    "C_te": 164.64,
@@ -25,7 +25,7 @@
    "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
    "fingerprint": "52d4f58abd28f953",
    "file": "routes/gtu/funnel/l1_calib_3d.json",
-   "sha256": "46dc5d0287ad5a067794fe9b19cf7e3ab36aec05c6fae51438d5bb60db5d6d9c",
+   "sha256": "710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c",
    "all_wheels": {
     "C_te": 254.88,
     "k_hub": 1.2653
