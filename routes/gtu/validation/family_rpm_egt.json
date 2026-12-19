@@ -17,11 +17,11 @@
   },
   {
    "file": "funnel/funnel_space.py",
-   "sha256": "e27db49d1c5e71bd465f23746bdf69b156b9798895fc8e2d7c5a3a9333eb9ea5"
+   "sha256": "13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f"
   },
   {
    "file": "validation/family_rpm_egt.py",
-   "sha256": "89e1ff3814ae5274b34ba8399f2c97e28d1c93eef6a2d08e0f8d18deee8e7011"
+   "sha256": "9907536118f2a53b6eef760058005be2e7793e4609dacafad5586c733ea82bb7"
   },
   {
    "file": "fleet/gtu_fleet_centaur40.json",

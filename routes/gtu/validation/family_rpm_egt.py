@@ -18,6 +18,8 @@ gtu_family.best_for снижает КПД одновального решени�
 
 Запуск из корня репозитория (около минуты при 4 процессах --workers, AWS не вызывается):
   python3 routes/gtu/validation/family_rpm_egt.py      # -> routes/gtu/validation/family_rpm_egt.json
+Раздел итога в family_rpm_egt.md (между метками MD_BEGIN и MD_END) пишется этим же запуском из записанного JSON (md_result);
+тест сверяет его с JSON.
 """
 import argparse
 import datetime
@@ -45,7 +47,7 @@ from scipy.optimize import brentq     # noqa: E402
 OUT = os.path.join(HERE, "family_rpm_egt.json")
 FAM = os.path.join(GTU, "gtu_family_results.json")
 SCEN = dict(F.SCEN, без_ограничения_выхлопа=dict(alpha=0.10, dT=None))     # как в __main__ gtu_family
-CLASS_T41 = {"U": 1000.0, "N": 1050.0, "K": 1200.0}                        # верх класса охлаждения (gtu_family.COOL)
+CLASS_T41 = {"U": 1000.0, "N": 1050.0, "K": 1200.0}    # верх класса охлаждения - последняя T41 сетки gtu_family.COOL (тест сверяет)
 CYCLE_MODELS = ("Taurus 60",)
 
 
@@ -161,6 +163,104 @@ def summarize(rows, n_single_by_scen):
     return out
 
 
+MD = os.path.join(HERE, "family_rpm_egt.md")
+MD_BEGIN = "<!-- l07-egt:begin — раздел пишет family_rpm_egt.py (md_result) из итога; правка вручную перезапишется -->"
+MD_END = "<!-- l07-egt:end -->"
+SCEN_LABEL = {"без_ограничения_выхлопа": "без ограничения"}
+
+
+def _n(x, d=1, sign=False):
+    """число для текста: десятичная запятая, минус U+2212"""
+    s = f"{x:+.{d}f}" if sign else f"{x:.{d}f}"
+    return s.replace("-", "−").replace(".", ",")
+
+
+def _model(m):
+    """имя машины для текста: «SGT-100 (5,4 МВт)»"""
+    return m.replace(" MW version", " МВт").replace(" MW", " МВт").replace(".", ",")
+
+
+def _scen(scen, lim):
+    return SCEN_LABEL.get(scen, f"{scen} ({lim} K)" if lim is not None else scen)
+
+
+def _rng(v, d=1, sign=False):
+    return f"{_n(v[0], d, sign)} … {_n(v[1], d, sign)}"
+
+
+def md_result(res):
+    """раздел md с итогом из res (словарь family_rpm_egt.json): сверка входа, сравнение двух способов, таблица по сценариям,
+    решения Taurus 60 по способу cycle, вывод. Каждое число и каждое «выше/ниже» - из полей итога"""
+    rows, s = res["rows"], res["summary"]
+    yes = {True: "совпали", False: "не совпали"}
+    cyc_rows = [r for r in rows if "cycle" in r]
+    L = [MD_BEGIN,
+         f"Вход сверен: каждое из {len(rows)} одновальных решений (`rows`) пересчитано `best_for` из той же точки сетки — поля "
+         f"{yes[s['file_check_all']]} с `gtu_family_results.json` (`summary.file_check_all`); штраф, записанный заново, и поле `eta` "
+         f"{yes[s['penalty_check_all']]} (`summary.penalty_check_all`)."]
+    if cyc_rows:
+        lo, hi = s["cycle_vs_balance_K"]
+        side = ("по способу `cycle` выхлоп холоднее, чем по балансу, во всех строках" if hi < 0 else
+                "по способу `cycle` выхлоп горячее, чем по балансу, во всех строках" if lo > 0 else
+                "по способу `cycle` выхлоп то холоднее, то горячее, чем по балансу")
+        L += ["", f"Два способа (выхлоп `cycle` минус выхлоп баланса по {len(cyc_rows)} строкам, `summary.cycle_vs_balance_K`): "
+                  f"{_n(lo, 1, True)}…{_n(hi, 1, True)} K — {side}. Способ `cycle` не видит, на какой мощности считан баланс (он "
+                  "работает с удельной работой и КПД), поэтому основа баланса проверяется отдельно: тест пересчитывает `one()` на всех "
+                  "строках итога и сверяет их с файлом, а во всех строках добавочная теплота равна (P_клеммы / КПД генератора "
+                  "слота)·(1/η_после − 1/η_до) — то есть посчитана от мощности на валу."]
+    L += ["", "## Результат (`summary.<сценарий>`)", "",
+          "| сценарий | одновальных решений | прирост выхлопа после штрафа, K | прирост топлива от штрафа, % | выходят за допуск "
+          "сценария |", "|---|---:|---|---|---|"]
+    for scen in SCEN:
+        x = s[scen]
+        lim = SCEN[scen]["dT"]
+        exc = [r for r in rows if r["scenario"] == scen and r["ok_before"] and r["ok_after"] is False]
+        cell = "—" if lim is None else (f"{len(exc)}" + (": " + "; ".join(
+            f"{_model(r['model'])} {_n(r['dEGT_grid_K'], 0, True)} → {_n(r['dEGT_after_K'], 0, True)} K" for r in exc) if exc else ""))
+        L.append(f"| {_scen(scen, lim)} | {x['n_single_shaft']} | {_rng(x['dT_after_K']) if x['dT_after_K'] else '—'} | "
+                 f"{_rng(x['fuel_extra_pct']) if x['fuel_extra_pct'] else '—'} | {cell} |")
+    a = s["all_scenarios_with_limit"]
+    L += ["", f"Всего за допуск по выхлопу после штрафа выходят {a['n_exceed_after']} из {a['n']} решений с допуском "
+              "(`summary.all_scenarios_with_limit`)."]
+    above = []
+    if cyc_rows:
+        hot = all(r["cycle"]["T41_C"] > r["T41_C"] for r in cyc_rows)
+        L += ["", "Генераторы " + ", ".join(CYCLE_MODELS) + " по способу `cycle` (`rows[*].cycle`): штраф как потеря КПД компрессора "
+              "при той же мощности " + ("требует более высокой T41 во всех строках." if hot else "меняет T41 (в части строк — вниз)."),
+              ""]
+        for r in cyc_rows:
+            c = r["cycle"]
+            lim = r["dT_limit_K"]
+            ok = "" if lim is None else (f"; dEGT {_n(c['dEGT_K'], 0, True)} K — " +
+                                         ("в допуске" if c["ok_after"] else "сверх допуска") + f" {lim} K")
+            cls = ("выше" if c["T41_above_class"] else "не выше") + f" верха класса {r['cool']} {_n(c['T41_class_top_C'], 0)} °C"
+            comp = ("ниже" if c["d_eta_pc"] < 0 else "выше") + f" на {_n(abs(c['d_eta_pc']), 3)}"
+            L.append(f"- {r['model']}, {_scen(r['scenario'], lim)}: решение {r['arch']} класса {r['cool']} (π {_n(r['PR'], 2)}, T41 "
+                     f"{_n(r['T41_C'], 0)} °C) — после штрафа T41 около {_n(c['T41_C'], 0)} °C, {cls}; политропный КПД компрессора "
+                     f"{comp}; выхлоп {_n(c['EGT_C'], 1)} °C против {_n(r['EGT_after_C'], 1)} °C по балансу{ok}.")
+            if c["T41_above_class"]:
+                above.append((r["model"], r["arch"], r["cool"], r["PR"], r["T41_C"]))
+        k = len(set(above))
+        L += ["", f"Разных решений {', '.join(CYCLE_MODELS)}, которые после штрафа выходят за верх своего класса охлаждения: {k} "
+                  f"из {len(set((r['model'], r['arch'], r['cool'], r['PR'], r['T41_C']) for r in cyc_rows))} (одно решение "
+                  "может стоять в нескольких сценариях)."]
+    L += ["", "## Что дальше", "",
+          "Отбор `gtu_family` по допуску выхлопа и по классу охлаждения нужно вести по точке после штрафа (или считать штраф в цикле "
+          f"как потерю КПД компрессора). Это меняет выбор у решений, выходящих за допуск по выхлопу ({a['n_exceed_after']}), и, по "
+          f"крайней мере, у решений {', '.join(CYCLE_MODELS)}, выходящих за свой класс охлаждения ({len(set(above))}), — отдельная "
+          "правка с пересчётом `gtu_family_results.json` и зависимых итогов.", MD_END]
+    return "\n".join(L)
+
+
+def write_md(res, path=MD):
+    """заменить в md раздел между MD_BEGIN и MD_END на md_result(res)"""
+    t = open(path, encoding="utf-8").read()
+    i, j = t.find(MD_BEGIN), t.find(MD_END)
+    if i < 0 or j < i:
+        raise ValueError(f"{path}: нет меток раздела итога")
+    open(path, "w", encoding="utf-8").write(t[:i] + md_result(res) + t[j + len(MD_END):])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=OUT)
@@ -191,6 +291,8 @@ def main(argv=None):
             scope="решения 1В-1Ц и 1В-2Ц файла gtu_family_results.json по всем сценариям; отбор gtu_family не меняется"),
         rows=rows, summary=summarize(rows, n_single))
     json.dump(res, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
+    if os.path.abspath(a.out) == OUT:               # раздел итога в md - из записанного JSON (те же числа)
+        write_md(json.load(open(OUT, encoding="utf-8")))
     print(json.dumps(res["summary"], ensure_ascii=False, indent=1, default=float))
     return res
 

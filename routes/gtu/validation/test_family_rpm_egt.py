@@ -5,6 +5,7 @@
 import json
 import math
 import os
+import re
 import sys
 
 import pytest
@@ -75,23 +76,52 @@ def _jobs():
     return _JOBS["jobs"], _JOBS["rows"]
 
 
-def _job(model, scen):
-    js, rows = _jobs()
-    hit = [(j, r) for j, r in zip(js, rows) if j[1]["model"] == model and j[2] == scen]
-    assert len(hit) == 1
-    return hit[0]
+# допуски свежего счёта при другой версии ПО (python, cantera не те, что в поле software итога): T41 и КПД компрессора способа
+# cycle подбираются brentq (xtol 0,02 K и 2e-5) - при другом пути итераций точка сдвигается в пределах этих допусков;
+# остальные числа - до 1e-4 относительно. При том же ПО счёт повторяется до 1e-9
+LOOSE_ABS = {"T41_C": 0.1, "EGT_C": 0.1, "dEGT_K": 0.1, "d_vs_balance_K": 0.1, "eta_pc": 2e-4, "d_eta_pc": 2e-4, "eff_pct": 2e-3,
+             "sp_work_kJkg": 0.1}
 
 
-def _same(fresh, stored, path=""):
-    """свежий счёт против строки файла: числа - до 1e-9 (относительно), остальное - равенство"""
+def _loose(d):
+    import cantera
+    return d["software"] != "python " + sys.version.split()[0] + ", cantera " + cantera.__version__
+
+
+def _same(fresh, stored, path="", loose=False):
+    """свежий счёт против строки файла: числа - до 1e-9 (относительно) или, при loose, с допусками LOOSE_ABS; остальное -
+    равенство"""
     if isinstance(stored, dict):
-        assert set(fresh) == set(stored), path
+        assert isinstance(fresh, dict) and set(fresh) == set(stored), path
         for k in stored:
-            _same(fresh[k], stored[k], f"{path}/{k}")
+            _same(fresh[k], stored[k], f"{path}/{k}", loose)
     elif isinstance(stored, float):
-        assert fresh == pytest.approx(stored, rel=1e-9, abs=1e-9), path
+        k = path.rsplit("/", 1)[-1]
+        if loose:
+            assert fresh == (pytest.approx(stored, abs=LOOSE_ABS[k]) if k in LOOSE_ABS else
+                             pytest.approx(stored, rel=1e-4, abs=1e-6)), path
+        else:
+            assert fresh == pytest.approx(stored, rel=1e-9, abs=1e-9), path
     else:
         assert fresh == stored, path
+
+
+_FRESH = []
+
+
+def _fresh_rows():
+    """все строки итога, посчитанные заново: one() по каждому заданию jobs(), до 4 процессов (время - как у скрипта); строки
+    Taurus 60 проходят ветку способа cycle (egt_cycle)"""
+    if not _FRESH:
+        from concurrent.futures import ProcessPoolExecutor
+        js, _ = _jobs()
+        with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as ex:
+            _FRESH.extend(json.loads(json.dumps(r, default=float)) for r in ex.map(R.one, js))
+    return _FRESH
+
+
+ROW_IDS = ([f"{i}:{r['model']}:{r['scenario']}" for i, r in enumerate(json.load(open(RES, encoding="utf-8"))["rows"])]
+           if os.path.exists(RES) else [])
 
 
 @pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
@@ -104,16 +134,30 @@ def test_jobs_match_rows():
 
 
 @pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
+@pytest.mark.parametrize("rid", ROW_IDS)
+def test_fresh_row_matches_results_file(rid):
+    """каждая строка итога (оба способа; у Taurus 60 - и cycle: КПД компрессора, T41, выхлоп, dEGT_K, d_vs_balance_K, класс)
+    пересчитана one() заново и совпадает с файлом поле в поле"""
+    i = int(rid.split(":")[0])
+    d = json.load(open(RES, encoding="utf-8"))
+    row = d["rows"][i]
+    out = _fresh_rows()[i]
+    _same(out, row, rid, _loose(d))
+    assert ("cycle" in out) is (row["model"] in R.CYCLE_MODELS)
+
+
+@pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
 @pytest.mark.parametrize("model, scen", [("Mars 100", "базовый"),            # прямой вход, паспортный КПД генератора 0,957
                                          ("SGT-100 (5.4 MW)", "строгий")])   # двусторонний вход колеса
-def test_one_fresh_matches_row_on_shaft_basis(model, scen):
-    """one() на настоящем слоте пересчитывается заново и совпадает со строкой итога; баланс энергии - на мощности НА ВАЛУ:
-    ΔQ = (P_клеммы / КПД генератора)·(1/η_после - 1/η_до) - вторая запись через паспортную мощность на клеммах и КПД
-    генератора слота (подстановка мощности на клеммах вместо мощности на валу даёт ΔQ на 4 % ниже)"""
-    job, row = _job(model, scen)
+def test_one_fresh_on_shaft_basis(model, scen):
+    """баланс энергии свежего one() - на мощности НА ВАЛУ: ΔQ = (P_клеммы / КПД генератора)·(1/η_после - 1/η_до) - вторая
+    запись через паспортную мощность на клеммах и КПД генератора слота (подстановка мощности на клеммах вместо мощности на валу
+    даёт ΔQ на 4 % ниже)"""
+    js, rows = _jobs()
+    i = [k for k, j in enumerate(js) if j[1]["model"] == model and j[2] == scen]
+    assert len(i) == 1
+    job, out = js[i[0]], _fresh_rows()[i[0]]
     slot = job[0]
-    out = json.loads(json.dumps(R.one(job), default=float))
-    _same(out, row)
     assert slot["eta_gen"] < 0.97 and slot["P_shaft_kW"] == pytest.approx(slot["P_kW"] / slot["eta_gen"], rel=1e-4)
     dq = slot["P_kW"] / slot["eta_gen"] * (100.0 / out["eta_after_pct"] - 100.0 / out["eta_grid_pct"])
     assert out["dQ_kW"] == pytest.approx(dq, rel=2e-4)
@@ -124,19 +168,41 @@ def test_one_fresh_matches_row_on_shaft_basis(model, scen):
     assert out["G_air_kg_s"] == pytest.approx(job[3]["G"], abs=0.05)          # расход воздуха - как у gtu_family (поле G)
 
 
+def test_class_t41_is_gtu_family_cool_top():
+    """верх класса охлаждения у способа cycle - последняя T41 сетки gtu_family.COOL (копия в CLASS_T41 сверяется)"""
+    assert R.CLASS_T41 == {k: float(max(v["T"])) for k, v in F.COOL.items()}
+
+
 @pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
-def test_egt_cycle_fresh_taurus60():
-    """второй способ (штраф как потеря КПД компрессора в цикле) на решении Taurus 60 (строгий сценарий) пересчитывается заново
-    и совпадает со строкой итога; найденная точка цикла даёт ту же удельную работу и КПД после штрафа"""
-    job, row = _job("Taurus 60", "строгий")
-    c = job[3]
-    w = R.cyc(c)["sp_work_kJkg"]
-    cc = R.egt_cycle(c, w, row["eta_after_pct"])
-    for k in ("eta_pc", "d_eta_pc", "T41_C", "EGT_C", "eff_pct", "sp_work_kJkg"):
-        assert cc[k] == pytest.approx(row["cycle"][k], rel=1e-9, abs=1e-9), k
-    r = R.cyc(c, cc["eta_pc"], cc["T41_C"])
-    assert r["sp_work_kJkg"] == pytest.approx(w, abs=0.05) and r["eff"] * 100 == pytest.approx(row["eta_after_pct"], abs=1e-3)
-    assert cc["d_eta_pc"] < 0 and cc["T41_C"] > c["T41"]
+def test_cycle_rows_second_record():
+    """строки способа cycle - вторая запись из полей файла и gtu_family, без вызова функций скрипта: точка цикла (gtu_cycle.cycle
+    при найденных КПД компрессора и T41) даёт ту же удельную работу и КПД после штрафа; разность с балансом - выхлоп cycle минус
+    выхлоп баланса; dEGT_K - от выхлопа пакета (EGT0 = выхлоп сетки минус dEGT сетки), а не от выхлопа сетки; верх класса -
+    gtu_family.COOL; в допуске - по dEGT_K; сводка - диапазон разностей"""
+    d = json.load(open(RES, encoding="utf-8"))
+    js, rows = _jobs()
+    cyc = [(j, r) for j, r in zip(js, rows) if "cycle" in r]
+    assert [r["model"] for _, r in cyc] == [r["model"] for r in rows if r["model"] in R.CYCLE_MODELS] and len(cyc) >= 3
+    dv = []
+    for j, r in cyc:
+        c, a, cl = r["cycle"], F.ARCH[r["arch"]], F.COOL[r["cool"]]
+        p = R.GC.cycle(r["PR"], c["T41_C"], eta_pc=c["eta_pc"], eta_pt_gg=0.865, eta_pt_pt=0.885, x_ngv=cl["xn"], x_rot=cl["xr"],
+                       x_leak=0.015, W1=1.0)
+        p0 = R.GC.cycle(r["PR"], r["T41_C"], eta_pc=a["eta_pc"], eta_pt_gg=0.865, eta_pt_pt=0.885, x_ngv=cl["xn"], x_rot=cl["xr"],
+                        x_leak=0.015, W1=1.0)
+        assert p["sp_work_kJkg"] == pytest.approx(p0["sp_work_kJkg"], abs=0.05) and p["eff"] * 100 == pytest.approx(r["eta_after_pct"], abs=1e-3)
+        assert c["EGT_C"] == pytest.approx(p["EGT_C"], abs=1e-6) and c["d_eta_pc"] == pytest.approx(c["eta_pc"] - a["eta_pc"], abs=1e-12)
+        egt0 = r["EGT_grid_C"] - r["dEGT_grid_K"]
+        assert egt0 == pytest.approx(j[0]["EGT0"], abs=1e-9)
+        assert c["d_vs_balance_K"] == pytest.approx(c["EGT_C"] - r["EGT_after_C"], abs=1e-9)
+        assert c["dEGT_K"] == pytest.approx(c["EGT_C"] - egt0, abs=1e-9)
+        top = float(max(cl["T"]))
+        assert c["T41_class_top_C"] == top and c["T41_above_class"] is (c["T41_C"] > top)
+        lim = r["dT_limit_K"]
+        assert c["ok_after"] is (None if lim is None else c["dEGT_K"] <= lim)
+        assert c["d_eta_pc"] < 0 and c["T41_C"] > r["T41_C"]
+        dv.append(c["EGT_C"] - r["EGT_after_C"])
+    assert d["summary"]["cycle_vs_balance_K"] == [pytest.approx(min(dv), abs=1e-9), pytest.approx(max(dv), abs=1e-9)]
 
 
 @pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
@@ -171,3 +237,131 @@ def test_results_file():
     again = json.loads(json.dumps(R.summarize(rows, n1), default=float))
     assert again == s
     assert s["all_scenarios_with_limit"]["n_exceed_after"] == sum(len(s[k]["exceed"]) for k in R.SCEN)
+
+
+MD = os.path.join(HERE, "family_rpm_egt.md")
+
+
+@pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
+def test_md_section_is_generated_from_results():
+    """раздел итога в md - ровно md_result(итог) между метками; тире - «—», а не дефис"""
+    d = json.load(open(RES, encoding="utf-8"))
+    s = open(MD, encoding="utf-8").read()
+    assert s.count(R.MD_BEGIN) == 1 and s.count(R.MD_END) == 1
+    sec = s[s.index(R.MD_BEGIN):s.index(R.MD_END) + len(R.MD_END)]
+    assert sec == R.md_result(d) and " - " not in sec
+
+
+NUM = r"[+−]?\d+(?:,\d+)?"
+# слова сравнения и согласия, которые раздел может сказать о числах: после разбора их в тексте не остаётся
+WORDS = re.compile(r"\b(?:выше|ниже|холоднее|горячее|совпали|не совпали|в допуске|сверх допуска|более высокой|вниз)\b")
+
+
+def _near(s, x, what=""):
+    """число текста s - округление x до стольких знаков, сколько напечатано"""
+    dd = len(s.split(",")[1]) if "," in s else 0
+    assert abs(float(s.replace("−", "-").replace(",", ".")) - x) <= 0.5 * 10 ** -dd + 1e-9, (what, s, x)
+
+
+class _Text:
+    def __init__(self, s):
+        self.s = s
+
+    def take(self, rx, what=""):
+        m = re.search(rx, self.s)
+        assert m, (what, rx, self.s[:400])
+        self.s = self.s[:m.start()] + "§" + self.s[m.end():]
+        return m
+
+
+@pytest.mark.skipif(not os.path.exists(RES), reason="итог не посчитан")
+def test_md_section_words_and_numbers_hold():
+    """независимая сверка раздела итога md: числа и слова («совпали», «холоднее/горячее», «выше/не выше верха класса», «ниже на»,
+    «в допуске/сверх допуска», счёт выходящих за допуск) - из строк итога и gtu_family.COOL/ARCH своим кодом, без md_result и
+    summarize; после разбора в разделе не остаётся ни чисел, ни слов сравнения"""
+    d = json.load(open(RES, encoding="utf-8"))
+    rows = d["rows"]
+    s = open(MD, encoding="utf-8").read()
+    t = _Text(re.sub(r"[ \t]+", " ", s[s.index(R.MD_BEGIN) + len(R.MD_BEGIN):s.index(R.MD_END)]))
+    yes = {True: "совпали", False: "не совпали"}
+    m = t.take(r"Вход сверен: каждое из (\d+) одновальных решений \(`rows`\) пересчитано `best_for` из той же точки сетки — поля "
+               r"(совпали|не совпали) с `gtu_family_results\.json` \(`summary\.file_check_all`\); штраф, записанный заново, и поле "
+               r"`eta` (совпали|не совпали) \(`summary\.penalty_check_all`\)\.")
+    assert int(m.group(1)) == len(rows)
+    assert m.group(2) == yes[all(all(r["file_check"].values()) for r in rows)]
+    assert m.group(3) == yes[all(r["penalty_check"] for r in rows)]
+    cyc = [r for r in rows if "cycle" in r]
+    dv = [r["cycle"]["EGT_C"] - r["EGT_after_C"] for r in cyc]
+    m = t.take(rf"Два способа \(выхлоп `cycle` минус выхлоп баланса по (\d+) строкам, `summary\.cycle_vs_balance_K`\): ({NUM})…({NUM}) K "
+               r"— по способу `cycle` выхлоп (холоднее|горячее|то холоднее, то горячее), чем по балансу(, во всех строках)?\.")
+    assert int(m.group(1)) == len(cyc)
+    _near(m.group(2), min(dv)), _near(m.group(3), max(dv))
+    side = "холоднее" if max(dv) < 0 else ("горячее" if min(dv) > 0 else "то холоднее, то горячее")
+    assert m.group(4) == side and bool(m.group(5)) is (side != "то холоднее, то горячее")
+    # таблица по сценариям: счёт своим кодом
+    lims = {k: v["dT"] for k, v in R.SCEN.items()}
+    exc_all, n_lim = 0, 0
+    for scen, lim in lims.items():
+        rs = [r for r in rows if r["scenario"] == scen]
+        pen = [r for r in rs if r["eta_after_pct"] < r["eta_grid_pct"]]
+        dT = [r["EGT_after_C"] - r["EGT_grid_C"] for r in pen]
+        fu = [(r["eta_grid_pct"] / r["eta_after_pct"] - 1) * 100 for r in pen]
+        egt0 = [r["EGT_grid_C"] - r["dEGT_grid_K"] for r in rs]
+        exc = [] if lim is None else [r for r, e in zip(rs, egt0) if r["EGT_grid_C"] - e <= lim < r["EGT_after_C"] - e]
+        lab = "без ограничения" if lim is None else f"{scen} \\({lim} K\\)"
+        m = t.take(rf"\| {lab} \| (\d+) \| ({NUM}) … ({NUM}) \| ({NUM}) … ({NUM}) \| (—|\d+)(?:: ([^|]+))? \|")
+        assert int(m.group(1)) == len(rs) and pen
+        for g, x in zip(m.groups()[1:5], (min(dT), max(dT), min(fu), max(fu))):
+            _near(g, x, scen)
+        if lim is None:
+            assert m.group(6) == "—" and m.group(7) is None
+            continue
+        n_lim += len(rs)
+        exc_all += len(exc)
+        assert int(m.group(6)) == len(exc) and (m.group(7) is None) is (not exc)
+        if exc:
+            items = m.group(7).split("; ")
+            assert len(items) == len(exc)
+            for it, r in zip(items, exc):
+                e = r["EGT_grid_C"] - r["dEGT_grid_K"]
+                mm = re.fullmatch(rf"(.+) ({NUM}) → ({NUM}) K", it.strip())
+                assert mm and mm.group(1) == r["model"].replace(" MW", " МВт").replace(".", ","), it
+                _near(mm.group(2), r["EGT_grid_C"] - e, it), _near(mm.group(3), r["EGT_after_C"] - e, it)
+    m = t.take(r"Всего за допуск по выхлопу после штрафа выходят (\d+) из (\d+) решений с допуском")
+    assert (int(m.group(1)), int(m.group(2))) == (exc_all, n_lim)
+    # способ cycle: каждая строка Taurus 60
+    up = all(r["cycle"]["T41_C"] > r["T41_C"] for r in cyc)
+    t.take(r"штраф как потеря КПД компрессора при той же мощности " +
+           ("требует более высокой T41 во всех строках\\." if up else "меняет T41 \\(в части строк — вниз\\)\\."))
+    above = set()
+    for r in cyc:
+        c, lim = r["cycle"], r["dT_limit_K"]
+        top = max(F.COOL[r["cool"]]["T"])
+        lab = "без ограничения" if lim is None else f"{r['scenario']} \\({lim} K\\)"
+        m = t.take(rf"- {r['model']}, {lab}: решение {r['arch']} класса {r['cool']} \(π ({NUM}), T41 ({NUM}) °C\) — после штрафа T41 около "
+                   rf"({NUM}) °C, (выше|не выше) верха класса {r['cool']} ({NUM}) °C; политропный КПД компрессора (ниже|выше) на ({NUM}); "
+                   rf"выхлоп ({NUM}) °C против ({NUM}) °C по балансу(?:; dEGT ({NUM}) K — (в допуске|сверх допуска) (\d+) K)?\.")
+        g = m.groups()
+        d_pc = c["eta_pc"] - F.ARCH[r["arch"]]["eta_pc"]
+        dEGT = c["EGT_C"] - (r["EGT_grid_C"] - r["dEGT_grid_K"])
+        for x, y in zip((g[0], g[1], g[2], g[4], g[6], g[7], g[8]),
+                        (r["PR"], r["T41_C"], c["T41_C"], top, abs(d_pc), c["EGT_C"], r["EGT_after_C"])):
+            _near(x, y, r["scenario"])
+        assert g[3] == ("выше" if c["T41_C"] > top else "не выше") and g[5] == ("ниже" if d_pc < 0 else "выше")
+        if lim is None:
+            assert g[9] is None
+        else:
+            _near(g[9], dEGT)
+            assert g[10] == ("в допуске" if dEGT <= lim else "сверх допуска") and int(g[11]) == lim
+        if c["T41_C"] > top:
+            above.add((r["model"], r["arch"], r["cool"], r["PR"], r["T41_C"]))
+    n_dist = len({(r["model"], r["arch"], r["cool"], r["PR"], r["T41_C"]) for r in cyc})
+    m = t.take(r"выходят за верх своего класса охлаждения: (\d+) из (\d+)")
+    assert (int(m.group(1)), int(m.group(2))) == (len(above), n_dist)
+    m = t.take(r"выходящих за допуск по выхлопу \((\d+)\), и, по крайней мере, у решений Taurus 60, выходящих за свой класс "
+               r"охлаждения \((\d+)\)")
+    assert (int(m.group(1)), int(m.group(2))) == (exc_all, len(above))
+    rest = re.sub(r"`[^`]*`|Taurus 60|\bT41\b|1В-[12]Ц|## Результат|1/η_после − 1/η_до", "¤", t.s)   # формула - не число
+    assert not re.findall(r"\d", rest), rest
+    assert not WORDS.findall(rest), (WORDS.findall(rest), rest)
+
