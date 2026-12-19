@@ -23,7 +23,8 @@ def funnel_calibrated():
     g["tg"] = dict(g["tg"], D=rows[0]["Dm"], h=rows[0]["H3"])
     g["pt"] = dict(g["pt"], D=rows[-1]["Dm"], h=rows[-1]["H3"])
     sol = dict(n=point["n"][0], ccs=point["ccs"], tm=dict(stages=rows[:1]), pm=dict(stages=rows[1:]))
-    _, rules = chk.L1.strength(b["fc"], dict(n_pkg=point["n"][1]), None, g, sol)
+    with chk.v35_rules():                                      # L1 v3.5: v3.6 switches of patch 0002 off
+        _, rules = chk.L1.strength(b["fc"], dict(n_pkg=point["n"][1]), None, g, sol)
     return rules
 
 

@@ -2,7 +2,8 @@
 
 python routes/gtu/market/gg_l1v35_check.py > /tmp/gg_l1v35_check.json
 
-The L1 v3.5 strength rules are those of funnel_l1.strength itself (STRENGTH_V35 axial branch), called on the stage rows and the
+The L1 v3.5 strength rules are those of funnel_l1.strength itself (STRENGTH_V35 axial branch, v3.6 flags DISC_V36 and
+BLADE2_V36 of patch 0002 held off for the call - v35_rules), called on the stage rows and the
 wheel state of each form: rule C of the compressor wheel (burst_c, T_ti, yield_c, te_c; blade_mid_c is a soft flag), rule D of
 the GG and PT blades (blade_t, creep_bl, blade_pt, creep_pt) and the equal-strength discs disc_t and disc_pt; plus the
 catalogue v2.1 wheel limits U_comp and T_cw (recheck_l1_rules.comp_check_v21), as the v35 set of recheck_l1_rules. Every hard
@@ -25,6 +26,7 @@ import copy
 import json
 import math
 import re
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -138,6 +140,18 @@ def operating_point(model, mode):
     return row, chains[-1], impeller[-1]
 
 
+# L1 v3.5 = funnel_l1 with the v3.6 switches of patch 0002 off (19.12.2026): the GG disc stays printed IN718 without the rim
+# limit (no disc_Trim_t), no yield_bl2 / yield_pt2. The check and the numbers published from it are v3.5; v3.6 is the default.
+V35_FLAGS = dict(DISC_V36=False, BLADE2_V36=False)
+
+
+@contextmanager
+def v35_rules():
+    """funnel_l1.strength with the L1 v3.5 rule set: V35_FLAGS set for the duration of the block, the previous values restored"""
+    with patch.multiple(L1, **V35_FLAGS):
+        yield
+
+
 def funnel_call(b, rows, k_cc, wheel, n_gg, n_pt, height=None):
     """funnel_l1.strength itself on the given stage rows (GG row first, then the PT rows), the wheel state of stage k_cc and the
     shaft speeds. Turbine discs: process geometry of the genome with the disc annulus of the rows as funnel_space.derive takes
@@ -149,7 +163,8 @@ def funnel_call(b, rows, k_cc, wheel, n_gg, n_pt, height=None):
     ccs = [None] * len(g["stages"])
     ccs[k_cc] = wheel
     sol = dict(n=n_gg, ccs=ccs, tm=dict(stages=rows[:1]), pm=dict(stages=rows[1:]))
-    return L1.strength(b["fc"], dict(n_pkg=n_pt), None, g, sol)
+    with v35_rules():
+        return L1.strength(b["fc"], dict(n_pkg=n_pt), None, g, sol)
 
 
 def v21_limits(b, k_cc, wheel):
