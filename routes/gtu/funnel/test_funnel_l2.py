@@ -903,6 +903,7 @@ def test_make_jobs_l23_disc_drop_texts_follow_constant(cases, tmp_path, monkeypa
         note, need, comment, note2 = texts()
         assert note == note2 == MJ.axial_disc_decision_note()
         assert f"на {drop} K холоднее лопатки, как уровень 1" in note and "Замер при перепаде 150 K - проба" in note
+        assert "при решении 03.12.2026 - 150 K" in note                                  # история решения - прежние 150 K
         assert f"при ободе на {drop} K холоднее" in need and f"обод Tb - {drop} K, без отверстия" in comment
         assert not any("Tb - 150)" in t or "на 150 K холоднее" in t or "обод Tb - 150," in t for t in (note, need, comment))
 

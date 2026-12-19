@@ -487,7 +487,8 @@ finally:
 
 
 def _audit(tmp_path, tag, script, *args):
-    """FIXTURE-замер: файлы репозитория, которые открывает script (событие аудита open, в одном процессе; без __pycache__)"""
+    """FIXTURE-замер: файлы репозитория, которые открывает script (событие аудита open, в одном процессе; без __pycache__;
+    кэш байткода - в пустом каталоге tmp_path: модуль, взятый из готового .pyc, иначе выпал бы из замера)"""
     import subprocess
     import make_jobs_l1 as MJ
     a = tmp_path / "audit.py"
@@ -495,6 +496,7 @@ def _audit(tmp_path, tag, script, *args):
     out = tmp_path / f"opened_{tag}.json"
     env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONPYCACHEPREFIX"] = str(tmp_path / "pycache_FIXTURE")    # -B только не пишет .pyc; без префикса читались бы готовые
     r = subprocess.run([sys.executable, "-B", str(a), MJ.CODE_REPO, str(out), os.path.join(MJ.CODE_REPO, *script.split("/"))] +
                        [str(x) for x in args], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=900)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
