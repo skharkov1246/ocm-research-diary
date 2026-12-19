@@ -4,12 +4,12 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1235,
-    "total_bytes": 246097828,
-    "results_files": 247,
+    "datasets": 1238,
+    "total_bytes": 246295999,
+    "results_files": 248,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
-    "results_with_provenance_fields": 90,
+    "results_with_provenance_fields": 91,
     "by_track": {
       "ammonia": 91,
       "battery-cathode": 1,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 913,
+      "не определён": 916,
       "прочее": 25
     }
   },
@@ -17737,6 +17737,53 @@
       "last_commit": "df41972"
     },
     {
+      "path": "routes/gtu/funnel/aws/l1_v36/fea_20261219T211455Z-d0ff/_DONE.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 237,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "run_id",
+        "job",
+        "attempt",
+        "phase",
+        "exit_code",
+        "t_start",
+        "t_cmd",
+        "t_end",
+        "nproc",
+        "az",
+        "az_planned",
+        "itype"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "6ff0395"
+    },
+    {
+      "path": "routes/gtu/funnel/aws/l1_v36/fea_20261219T211455Z-d0ff/funnel_l1_fea_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 162286,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "method",
+        "date",
+        "input",
+        "n",
+        "results"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "6ff0395"
+    },
+    {
       "path": "routes/gtu/funnel/aws/l1_v36/funnel_l1_fea_cases.json",
       "track": "не определён",
       "kind": "данные",
@@ -21891,6 +21938,36 @@
       "last_change": "2026-12-10",
       "last_author": "skharkov1246",
       "last_commit": "df41972"
+    },
+    {
+      "path": "routes/gtu/funnel/l1_v36_fea_life_remerge.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 35648,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "method",
+        "inputs",
+        "rule",
+        "check",
+        "counts",
+        "rejected",
+        "dropped",
+        "added",
+        "selected_after",
+        "price_of_diversity",
+        "note"
+      ],
+      "provenance_fields": [
+        "method",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "4e160ee"
     },
     {
       "path": "routes/gtu/funnel/l2_cases_probe_KV-3.json",
