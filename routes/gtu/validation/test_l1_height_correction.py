@@ -56,6 +56,8 @@ def test_md_is_generated_from_json_byte_equal():
 def test_conclusion_recomputed_from_json_numbers():
     assert H.conclusion(RES) == RES["conclusion"]
     assert 2 <= len(RES["conclusion"]) <= 4
+    for s in RES["conclusion"]:          # каждый пункт - одно предложение: точка только в конце (кроме «п. п.»; десятичные - запятая)
+        assert s.endswith(".") and ". " not in s[:-1].replace("п. п.", "пп"), s[:80]
 
 
 def test_conclusion_wording_follows_data():
@@ -751,14 +753,14 @@ def test_conclusion_independent_numbers():
     assert s1.startswith("Наклон ошибки уровня 1 по высоте лопаток от нуля не отличим: ")
     assert (f"{fmt(o9['b'])} п. п. на единицу ln H, 95 % интервал {fiv(*o9['ci_t'])} (бутстреп {fiv(*q9)}) на {len(ids)} точках "
             f"и {fmt(o8['b'])}, интервал {fiv(*o8['ci_t'])} (бутстреп {fiv(*q8)}) без {dn};") in s1
-    assert ("Знак минус" if o9["b"] < 0 else "Знак плюс") in s1
+    assert ("; знак минус — только точечная оценка" if o9["b"] < 0 else "; знак плюс — только точечная оценка") in s1
     kids = [i for i in ids if OWN[i][c]["cool"] == "K"]
     nk = [i for i in ids if i not in kids]
     ok_ = oracle(*own_xy(c, "lnH", nk))
     drives = ok_["ci_t"][0] <= 0 <= ok_["ci_t"][1] and abs(ok_["b"]) < abs(o9["b"]) / 2
     assert drives and len(kids) == 2
     assert (f"его задают две машины класса охлаждения K ({' и '.join(OWN[i]['name'] for i in kids)}): без них {fmt(ok_['b'])} "
-            f"({fiv(*ok_['ci_t'])}) на {len(nk)} точках.") in s1
+            f"({fiv(*ok_['ci_t'])}) на {len(nk)} точках;") in s1
     assert (f"ско LOO {fmt(o9['loo_rmse'], 2, False)} против {fmt(o9['loo_rmse_null'], 2, False)} у константы на {len(ids)} точках и "
             f"{fmt(o8['loo_rmse'], 2, False)} против {fmt(o8['loo_rmse_null'], 2, False)} без {dn}.") in s1
     assert "не уменьшает" in s1 and o9["loo_rmse"] >= o9["loo_rmse_null"] and o8["loo_rmse"] >= o8["loo_rmse_null"]
@@ -806,7 +808,7 @@ def test_conclusion_independent_numbers():
     fam = pp["model"].split(" (")[0]
     uns = [r for r in PJ["records"] if r["passport"]["model"].split(" (")[0] == fam and r["chains"]["L1"].get("status") != "ok"]
     assert len(uns) == 2
-    assert (f"С {fam} разности той же моделью нет: {' и '.join(own_name(r['passport']) for r in uns)} уровнем 1 не решены "
+    assert (f"с {fam} разности той же моделью нет: {' и '.join(own_name(r['passport']) for r in uns)} уровнем 1 не решены "
             f"({uns[0]['chains']['L1']['reason']})") in s3
     assert ("механический привод (мощность на валу, не на клеммах)" in s3) == (not pp["generator"]) and not pp["generator"]
     assert (f"(ско {fmt(vc['calibrated']['tool_err_sd_pp'], 2, False)} / {fmt(vc['raw']['tool_err_sd_pp'], 2, False)}, без неё "
