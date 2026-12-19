@@ -9,7 +9,7 @@ AWS не вызывается, счёт около двух минут. **Всё
 Заявка рынка: финалист KV-3 GG1-012659d80533 даёт 35,49 % и 35,81 % на клеммах (две записи модели потерь турбин;
 `claim.gg1.eff_el_calibrated_pct`, `eff_el_raw_pct` — из `market/gg_fixed_geometry.json`) против паспортных 31,50 % Taurus 60 GS
 (360 000 / 11 430). Это +3,99…+4,31 п. п. (`verdict.claim.*.adv_vs_passport_pp`). Архив 82 рекуперативных вариантов — 32,1…41,6 %,
-медиана 39,7 (`claim.archive82`).
+медиана 39,6 (`claim.archive82`).
 
 Чем посчитаны числа KV-3 (`claim.gg1.src`). Оба числа записал `market/gg_fixed_geometry.py` в `gg_fixed_geometry.json`
 (`turbine_model` «ko»). «calibrated» — точка `gg_offdesign_backpressure` (режим «fixed») на проекте победителя

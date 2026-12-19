@@ -407,6 +407,24 @@ def test_claim_fresh_matches_results_file():
     assert (g["eff_el_gg_match_calibrated_pct"], g["eff_el_gg_match_raw_pct"]) == (win["calibrated"]["eff_el"], win["raw"]["eff_el"])
     assert g["comp_centrifugal_eta"] == w["centrifugal_eta_used"] > g["comp_centrifugal_eta_internal"] == w["centrifugal_eta_internal"]
     assert g["comp_axial_stages"] == w["axial_compressor_stages_fixed_in_matching"]
+    # промохладитель KV-3 - второе чтение из своих файлов (не через L.kv3_intercooler): номинал победителя (+0 кПа, fixed),
+    # каталог блоков, геном родителя победителя
+    import csv
+    ic, wid = g["intercooler"], json.load(open(os.path.join(m, "gg_match_margin.json"), encoding="utf-8"))["winner"]
+    rows = [r for r in csv.DictReader(open(os.path.join(m, "gg_offdesign_backpressure.csv"), encoding="utf-8"))
+            if r["id"] == wid["id"] and r["added_kPa"].strip() in ("0", "0.0", "0.00") and r["control"] == "fixed"]
+    assert len(rows) == 1 and (ic["eps"], ic["fan_kW"]) == (float(rows[0]["ic_eps"]), float(rows[0]["fan_kW"]))
+    bl = json.load(open(os.path.join(L.GTU, "process", "blocks", "blocks_results.json"), encoding="utf-8"))
+    assert ic["dp"] == bl["catalog"]["blocks"]["compressor"]["intercooler"]["dp"]
+    dec = json.load(open(os.path.join(m, "k1_trade_evidence.json"), encoding="utf-8"))["source"][wid["parent"]]["decoded"]["compressor"]
+    assert (ic["kind"], ic["after_axial_stage"], ic["n_axial"]) == (dec["intercool"], dec["ic_after"] + 1, dec["n_ax"])
+    # архив 82 вариантов - медиана по определению (среднее двух средних при чётном n), прямое чтение fit_screen.csv
+    a82 = d["claim"]["archive82"]
+    v = sorted(float(r["eta_el_model_pct"]) for r in csv.DictReader(open(os.path.join(m, "fit_screen.csv"), encoding="utf-8"))
+               if r.get("eta_el_model_pct", "").strip())
+    k = len(v) // 2
+    assert a82["n"] == len(v) and (a82["min"], a82["max"]) == (v[0], v[-1])
+    assert a82["median"] == pytest.approx(v[k] if len(v) % 2 else (v[k - 1] + v[k]) / 2, abs=1e-12)
 
 
 MD = os.path.join(HERE, "l1_on_oem_passports.md")

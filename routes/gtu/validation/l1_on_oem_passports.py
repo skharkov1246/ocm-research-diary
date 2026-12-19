@@ -58,6 +58,7 @@ import json
 import math
 import os
 import re
+import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -438,7 +439,7 @@ def claim():
                      "СТ); сверка - market/gg_match_margin.json → winner.models.calibrated / raw .eff_el (запись gg_match: eta_p / "
                      "eta_p_model, обороты подбираются); компрессор - market/gg_warnings.json → models.calibrated "
                      ".axial_compressor_stages_fixed_in_matching, .centrifugal_eta_used, .centrifugal_eta_internal"),
-        archive82=dict(n=len(arc), min=arc[0], median=arc[len(arc) // 2], max=arc[-1],
+        archive82=dict(n=len(arc), min=arc[0], median=statistics.median(arc), max=arc[-1],
                        src="market/fit_screen.csv → eta_el_model_pct (82 рекуперативных варианта)"),
         kv3_eps=dict(min=eps[0], max=eps[-1], src="market/gg_redesign_cycles.json → selected.*.spec.eps"))
 

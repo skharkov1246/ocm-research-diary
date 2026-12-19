@@ -85,7 +85,7 @@
   },
   {
    "file": "validation/l1_on_oem_passports.py",
-   "sha256": "46650cc7a83f1327d1e811b4464119becc82aef922ad20e3e42643d5c75429a8"
+   "sha256": "06a899d0d48a6be715e5032442324263cc3ce8398d0cb361f0431169f53aecbe"
   }
  ],
  "method": {
@@ -156,7 +156,7 @@
   "archive82": {
    "n": 82,
    "min": 32.085,
-   "median": 39.736,
+   "median": 39.563,
    "max": 41.612,
    "src": "market/fit_screen.csv → eta_el_model_pct (82 рекуперативных варианта)"
   },
