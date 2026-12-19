@@ -833,13 +833,15 @@ PLAN_CODE_SHA = "a669a9fe45edc6cb"
 V3E_KV3_RUN = "20261219T145919Z-c112"
 V3E_KV3_RESULTS = "l0_aws_v3e/funnel_l0_results_KV-3_n200000.json"
 V3E_KV3_SELECT = "l0_aws_v3e/funnel_l0_select_KV-3_n200000.json"
-# уровень 1 v3.6 KV-3: файл задач L1_V36_JOBS (make_jobs_l1.py --v36) собран на отборе V3E_KV3_SELECT, прогон запущен L1_V36_LAUNCH в
-# сессии с ключами (с вершины PR b3eed87; запуск - вне ветки: записей прогона в ledger.jsonl - задач с префиксом L1_V36_JOB - и итогов
-# слияния уровня 1 в ветке нет). Файла задач нет, он не на этом отборе, либо записи прогона или итоги появились - план (пункт 1) устарел:
-# summary откажет - обновить план, затем summary и readme
+# уровень 1 v3.6 KV-3: файл задач L1_V36_JOBS (make_jobs_l1.py --v36) собран на отборе V3E_KV3_SELECT и посчитан. Прогон - в журнале
+# раннера: run_start, в списке jobs которого есть задачи файла с префиксом L1_V36_JOB, и все события этого прогона (общее имя l1-starts2x
+# шестой задачи считается только внутри него - прежние прогоны L1 тоже его запускали); дата и стоимость - из журнала, итоги слияния -
+# каталог --out-dir команды merge файла задач. Прочность CalculiX (fea_file профиля v36) - состояние из журнала и ветки: «собран, не
+# запущен» / «запущен <дата>» / «посчитан» меняется перегенерацией summary и readme, без правки кода. Файла задач нет, он не на этом
+# отборе, прогон не посчитан или не сходится с файлом задач - план (пункт 1) устарел: summary откажет - обновить план, затем summary и readme
 L1_V36_JOBS = "jobs_l1_v36.json"
 L1_V36_JOB = "l1-v36-"
-L1_V36_LAUNCH = "19.12.2026"
+L1_MERGE_CHECKS = ("missing", "duplicate_same", "duplicate_conflict", "meta_mismatch", "index_errors", "unreadable")   # merge_checks итога L1: пусто
 
 
 def v3e_run_status(run_id=V3E_KV3_RUN):
@@ -878,15 +880,79 @@ def v3e_run_status(run_id=V3E_KV3_RUN):
                 source=f"журнал раннера {os.path.basename(LEDGER)} и файлы {os.path.dirname(V3E_KV3_RESULTS)}/ ветки")
 
 
+def _day(ts):
+    """дата события журнала раннера (ts - секунды UTC) - ДД.ММ.ГГГГ"""
+    return time.strftime("%d.%m.%Y", time.gmtime(ts))
+
+
+def ledger_runs(names):
+    """прогоны журнала раннера с задачами names: run_start, в списке jobs которого есть задача из names, или событие задачи из names
+    (launch, budget, end - поле job). Возврат {run_id: dict(ts, jobs, ev, launch, end, results)}: ts и jobs - из run_start (нет - None),
+    ev - число событий по видам, launch {iid: задача}, end {iid: исход}, results - итоги run_end. Собираются все события прогона - так общее
+    имя задачи (l1-starts2x) считается только внутри прогона с задачами names, а не по всему журналу"""
+    names = set(names)
+    recs = []
+    with open(LEDGER, encoding="utf-8") as f:
+        for line in f:
+            recs.append(json.loads(line))
+    ids = {d.get("run_id") for d in recs
+           if d.get("job") in names or (d.get("ev") == "run_start" and names & set(d.get("jobs") or []))}
+    runs = {}
+    for d in recs:
+        if d.get("run_id") not in ids:
+            continue
+        r = runs.setdefault(d.get("run_id"), dict(ts=None, jobs=None, ev={}, launch={}, end={}, results=None))
+        r["ev"][d["ev"]] = r["ev"].get(d["ev"], 0) + 1
+        if d["ev"] == "run_start":
+            r["ts"], r["jobs"] = d["ts"], list(d.get("jobs") or [])
+        elif d["ev"] == "launch":
+            r["launch"][d["iid"]] = d["job"]
+        elif d["ev"] == "end":
+            r["end"][d["iid"]] = d.get("outcome")
+        elif d["ev"] == "run_end":
+            r["results"] = d.get("results") or {}
+    return runs
+
+
+def fea_status(names, res_dir):
+    """состояние прочности CalculiX уровня 1 v3.6 по журналу раннера и ветке: каталог итогов res_dir есть - «посчитан»; иначе run_start
+    задачи names в журнале - «запущен» (дата последнего run_start); событий задачи нет - «собран, не запущен». Итоги без run_start или
+    события задачи без run_start - SystemExit (журнал и ветка не сходятся)"""
+    runs = ledger_runs(names)
+    started = sorted((r["ts"], rid) for rid, r in runs.items() if r["ts"] is not None)
+    have = os.path.isdir(os.path.join(ROOT, res_dir))
+    if len(started) != len(runs) or (have and not started):
+        raise SystemExit(f"прочность CalculiX уровня 1 v3.6 ({', '.join(names)}): журнал и ветка не сходятся (прогонов с run_start "
+                         f"{len(started)} из {len(runs)}; итоги {res_dir}: {'есть' if have else 'нет'}) - обновить план воронки (пункт 1)")
+    return dict(status="посчитан" if have else ("запущен" if started else "собран, не запущен"), runs=[rid for _, rid in started],
+                launched=_day(started[-1][0]) if started else None, results_dir=res_dir,
+                ledger_events=sum(sum(r["ev"].values()) for r in runs.values()))
+
+
+def fea_clause(fea):
+    """состояние прочности CalculiX словами плана (пункт 1)"""
+    d = fea["results_dir"].replace("routes/gtu/funnel/", "")
+    if fea["status"] == "посчитан":
+        return f"посчитан (прогон {fea['runs'][-1]}, {fea['launched']}), итоги - {d}/"
+    if fea["status"] == "запущен":
+        return f"запущен {fea['launched']} (прогон {fea['runs'][-1]}), итогов {d}/ в ветке ещё нет"
+    return "собран, не запущен"
+
+
 def l1_v36_status():
     """уровень 1 v3.6 KV-3: файл задач L1_V36_JOBS собран на отборе v3e KV-3 (вход - файл профиля v36, записей = отбор без
     одновальных гибридов, M не обрезает, смета - на эти варианты и все задачи файла), вход по-прежнему принят (make_jobs_l1.v35_ready
-    профиля v36, флаги v3.6 уровня 1, funnel_l1.load_select без замечаний); прогон запущен L1_V36_LAUNCH, в ветке нет ни записей его
-    задач (L1_V36_JOB) в журнале раннера, ни итогов слияния (--out-dir команды merge файла задач). Иначе план (пункт 1) устарел: SystemExit"""
+    профиля v36, флаги v3.6 уровня 1, funnel_l1.load_select без замечаний) и посчитан: в журнале раннера ровно один прогон с задачами
+    L1_V36_JOB (ledger_runs), его run_start - все задачи файла, у каждой запуск, конец каждой машины с исходом done, run_end со статусом ok
+    у каждой задачи; итог слияния (--out-dir, --suffix команды merge) сходится с файлом задач: kv, M = вариантам = решённым, части
+    (--shards) без пропусков и повторов, отбор входа (sha256 = пину файла задач и файлу ветки, отпечаток и код уровня 0 - как у отбора),
+    код уровня 1, sha256 общих с пином файлов; случаи CalculiX (--fea-cases-out) - того же итога. Иначе план (пункт 1) устарел: SystemExit.
+    Числа - из итога слияния и журнала (оценка: модели уровня 1)"""
+    import hashlib
     import importlib
     path = os.path.join(FUN, L1_V36_JOBS)
     if not os.path.exists(path):
-        raise SystemExit(f"{L1_V36_JOBS} нет - план (пункт 1) считает файл задач уровня 1 v3.6 KV-3 собранным и запущенным: обновить план "
+        raise SystemExit(f"{L1_V36_JOBS} нет - план (пункт 1) считает файл задач уровня 1 v3.6 KV-3 собранным и посчитанным: обновить план "
                          "воронки, затем summary и readme")
     sys.path.insert(0, FUN)
     M1 = importlib.import_module("make_jobs_l1")
@@ -898,7 +964,8 @@ def l1_v36_status():
         raise SystemExit(f"вход уровня 1 v3.6 KV-3 не принят ({'; '.join(why + problems) or 'флаги v3.6 выключены'}) - обновить план воронки")
     j = json.load(open(path, encoding="utf-8"))
     inp, est = j.get("input") or {}, j.get("estimate") or {}
-    sel_n = len(json.load(open(os.path.join(ROOT, P["input"]), encoding="utf-8"))["selected"])
+    sel = json.load(open(os.path.join(ROOT, P["input"]), encoding="utf-8"))
+    sel_n = len(sel["selected"])
     jobs = [x["name"] for x in j["jobs"]]
     got = {k: inp.get(k) for k in ("file", "pending", "entries", "n_skipped_single_hybrids", "M", "M_requested")}
     if (got["file"] != P["input"] or got["pending"] is not False or None in got.values()
@@ -906,21 +973,71 @@ def l1_v36_status():
             or est.get("variants") != got["entries"] or est.get("machines") != len(jobs)):
         raise SystemExit(f"{L1_V36_JOBS} собран не на отборе {P['input']} (вход {got}, отбор {sel_n}, вариантов {est.get('variants')}, машин "
                          f"{est.get('machines')} на {len(jobs)} задач) - обновить план воронки (пункт 1), затем summary и readme")
-    ev = 0
-    with open(LEDGER, encoding="utf-8") as f:
-        for line in f:
-            if L1_V36_JOB in line and str(json.loads(line).get("job", "")).startswith(L1_V36_JOB):
-                ev += 1
-    out_dir = re.search(r"--out-dir (\S+)", j["merge"]["command"]).group(1)
-    if ev or os.path.exists(os.path.join(ROOT, out_dir)):
-        raise SystemExit(f"прогон уровня 1 v3.6 KV-3 уже в ветке (записей задач {L1_V36_JOB}* в ledger.jsonl: {ev}; итоги {out_dir}: "
-                         f"{'есть' if os.path.exists(os.path.join(ROOT, out_dir)) else 'нет'}) - обновить план воронки (пункт 1), затем summary и readme")
+    mc = j["merge"]["command"]
+    arg = {k: re.search(rf"--{k} (\S+)", mc).group(1) for k in ("kv", "m", "shards", "out-dir", "suffix", "fea-cases-out")}
+    fea_res = re.search(r"--fea-results (\S+)", j["merge"]["final"]).group(1)
+    fj = json.load(open(os.path.join(FUN, P["fea_file"]), encoding="utf-8"))
+    fea_names = [x["name"] for x in fj["jobs"]]
+    own = [n for n in jobs if n.startswith(L1_V36_JOB)]
+    if not own or set(fea_names) & set(jobs):
+        raise SystemExit(f"задачи {L1_V36_JOBS} {jobs}: нет задач {L1_V36_JOB}* или есть задачи CalculiX {fea_names} - обновить план воронки")
+    # прогон по журналу раннера
+    runs = ledger_runs(own)
+    bad = []
+    if len(runs) != 1:
+        bad.append(f"прогонов с задачами {L1_V36_JOB}* в ledger.jsonl: {len(runs)} ({', '.join(map(str, runs))})")
+    else:
+        (rid, r), = runs.items()
+        if r["jobs"] is None or sorted(r["jobs"]) != sorted(jobs):
+            bad.append(f"задачи run_start прогона {rid} {r['jobs']} - не задачи файла {jobs}")
+        if set(r["launch"].values()) != set(jobs) or set(r["end"]) != set(r["launch"]):
+            bad.append(f"не у каждой задачи запуск и конец машины (запущены {sorted(set(r['launch'].values()))}, машин {len(r['launch'])}, "
+                       f"концов {len(r['end'])})")
+        if any(o != "done" for o in r["end"].values()):
+            bad.append(f"исходы машин {sorted(set(map(str, r['end'].values())))}, не только done")
+        if r["results"] is None or sorted(r["results"]) != sorted(jobs) or any((v or {}).get("status") != "ok" for v in r["results"].values()):
+            bad.append("нет run_end со статусом ok у каждой задачи")
+        if r["ev"].get("end_fix"):
+            bad.append("поправки концов (end_fix) - стоимость по run_cost их не учитывает")
+    res_file = f"{arg['out-dir']}/funnel_l1_results{arg['suffix']}.json"
+    if not os.path.exists(os.path.join(ROOT, res_file)):
+        bad.append(f"итога слияния {res_file} в ветке нет")
+    if bad:
+        raise SystemExit(f"уровень 1 v3.6 KV-3 не посчитан: {'; '.join(bad)} - обновить план воронки (пункт 1), затем summary и readme")
+    # итог слияния против файла задач
+    res = json.load(open(os.path.join(ROOT, res_file), encoding="utf-8"))
+    mk, ri, sm = res["merge_checks"], res["input"], res["summary"]
+    pin = inp.get("code_sha256") or {}
+    sha_sel = hashlib.sha256(open(os.path.join(ROOT, P["input"]), "rb").read()).hexdigest()
+    pairs = [("kv", res["kv"], arg["kv"]), ("M", res["M"], int(arg["m"])), ("M файла задач", res["M"], got["M"]),
+             ("вариантов сметы", res["M"], est["variants"]), ("решено", sm["n"], res["M"]), ("строк слияния", mk["n_rows"], res["M"]),
+             ("частей", mk["files"], int(arg["shards"])), ("частей ожидалось", mk["shards_expected"], int(arg["shards"])),
+             ("частей сметы", est.get("shards"), int(arg["shards"])), ("повторов", mk["duplicates"], 0), ("индексы", mk["indices_ok"], True),
+             ("файл отбора", ri["file"], os.path.basename(P["input"])), ("sha256 отбора", ri["sha256"], pin.get(P["input"])),
+             ("sha256 отбора в ветке", sha_sel, ri["sha256"]), ("отпечаток выборки", ri["fingerprint"], sel["fingerprint"]),
+             ("код уровня 0", ri["l0_code_sha"], sel["code_sha"]), ("замечания входа", ri["problems"], []),
+             ("код уровня 1", res["code_sha"], inp.get("l1_code_sha"))]
+    pairs += [(k, mk[k], []) for k in L1_MERGE_CHECKS]
+    pairs += [(f"sha256 {x['file']}", x.get("sha256"), pin[x["file"]]) for x in res.get("inputs") or [] if x["file"] in pin]
+    diff = [f"{k}: {a!r} != {b!r}" for k, a, b in pairs if a != b]
+    fc = json.load(open(os.path.join(ROOT, arg["fea-cases-out"]), encoding="utf-8"))
+    diff += [f"случаи CalculiX {k}: {fc.get(k)!r} != {res.get(k)!r}" for k in ("kv", "M", "code_sha") if fc.get(k) != res.get(k)]
+    if not fc.get("cases") or fj["input"]["file"] != arg["fea-cases-out"]:
+        diff.append(f"случаев CalculiX {len(fc.get('cases') or [])}, вход {P['fea_file']} {fj['input']['file']} - не {arg['fea-cases-out']}")
+    if diff:
+        raise SystemExit(f"итоги уровня 1 v3.6 KV-3 ({res_file}) не сходятся с {L1_V36_JOBS}: {'; '.join(diff)} - обновить план воронки "
+                         "(пункт 1), затем summary и readme")
     return dict(jobs_file=L1_V36_JOBS, built=True, input=P["input"], select_n=sel_n, entries=inp["entries"],
                 skipped_single_hybrids=inp["n_skipped_single_hybrids"], M=inp["M"], M_requested=inp["M_requested"], variants=est["variants"],
                 machines=est["machines"], jobs=jobs, estimate_usd=est["usd"]["total_expected"], upper_usd=est["upper_bound_usd"],
-                fea_jobs=P["fea_file"], fea_built=os.path.exists(os.path.join(FUN, P["fea_file"])), results_dir=out_dir, ledger_events=ev,
-                status="запущен", launched=L1_V36_LAUNCH, ready=ok, why=why, load_select_problems=problems,
-                command="python3 routes/gtu/funnel/make_jobs_l1.py --v36")
+                ready=ok, why=why, load_select_problems=problems, command="python3 routes/gtu/funnel/make_jobs_l1.py --v36", status="посчитан",
+                run=dict(run_id=rid, date=_day(r["ts"]), machines=len(r["launch"]), ledger_events=r["ev"], cost=run_cost(rid)),
+                results=dict(dir=arg["out-dir"], file=res_file, kv=res["kv"], M=res["M"], solved=sm["n"], feasible=sm["feasible"],
+                             shards=mk["files"], shards_expected=mk["shards_expected"], missing=len(mk["missing"]), duplicates=mk["duplicates"],
+                             code_sha=res["code_sha"], input_sha256=ri["sha256"], input_fingerprint=ri["fingerprint"]),
+                fea=dict(jobs_file=P["fea_file"], jobs=fea_names, cases_file=arg["fea-cases-out"], cases=len(fc["cases"]),
+                         variants=len({c["key"].split(":")[0] for c in fc["cases"]}), top=fc["top"],
+                         **fea_status(fea_names, os.path.dirname(fea_res))))
 
 
 def funnel_point(FS):
@@ -959,7 +1076,6 @@ def funnel_plan(prof):
     st = HELD_STATUS.search(open(os.path.join(HELD, "README.md"), encoding="utf-8").read())
     assert st, "статус «применено» в .agent/held/2026-12-10/README.md не найден - план считает патчи применёнными"
     jl0 = json.load(open(os.path.join(FUN, "jobs_l0_v3e_kv3.json"), encoding="utf-8"))
-    jl1 = json.load(open(os.path.join(FUN, "jobs_l1_v35.json"), encoding="utf-8"))
     jk1 = json.load(open(os.path.join(FUN, "jobs_l0_v3_kv1_n400000.json"), encoding="utf-8"))
     src_l0 = open(os.path.join(FUN, "make_jobs_l0.py"), encoding="utf-8").read()
     src_l1 = open(os.path.join(FUN, "make_jobs_l1.py"), encoding="utf-8").read()
@@ -989,11 +1105,8 @@ def funnel_plan(prof):
                              estimate_usd=jl0["estimate"]["usd"]["total_expected"], upper_usd=jl0["estimate"]["upper_bound_usd"],
                              s_per_concept_core=jl0["estimate"]["s_per_concept_core_measured"], run=v3e_run_status()),
         l1_v36_kv3=l1_v36_status(),
-        make_jobs_l1=dict(v35_input=re.search(r"--input (\S+)", jl1["jobs"][0]["command"]).group(1),
-                          v36_input=re.search(r'PROFILES\["v36"\] = dict\([^)]*?\binput=f"\{REL\}/(\S+?)"', src_l1, re.S).group(1),
+        make_jobs_l1=dict(v36_input=re.search(r'PROFILES\["v36"\] = dict\([^)]*?\binput=f"\{REL\}/(\S+?)"', src_l1, re.S).group(1),
                           merge_kv=re.findall(r"--kv (KV-\d)", src_l1), kv1_input=("select_KV-1" in src_l1),
-                          estimate_usd=jl1["estimate"]["usd"]["total_expected"], upper_usd=jl1["estimate"]["upper_bound_usd"],
-                          variants=jl1["estimate"]["variants"],
                           v36_M=int(re.search(r'PROFILES\["v36"\] = dict\([^)]*?\bM=(\d+)', src_l1, re.S).group(1)),
                           merge_l1_top_n=int(re.search(r"^TOP_N = (\d+)", src_m1, re.M).group(1)),
                           merge_l1_scale_kv=list(ast.literal_eval(re.search(r"def run_merge\(.*?scale_kv=(\([^)]*\))", src_m1, re.S).group(1))),
@@ -1101,7 +1214,9 @@ def funnel_plan(prof):
     assert v3e_run["status"] == "посчитан" and v3e_run["results"]["code_sha"] == v3e_run["select"]["code_sha"] == sha_now
     assert mj1["v36_input"] == V3E_KV3_SELECT and l1n["input"].endswith("/" + V3E_KV3_SELECT) and l1n["built"]   # «вход L1 v3.6 - этот отбор»
     assert l1n["select_n"] == v3e_run["select"]["n"] and l1n["M_requested"] == mj1["v36_M"] and l1n["select_n"] <= mj1["v36_M"]  # «M не обрежет»
-    assert l1n["fea_built"] and l1n["status"] == "запущен" and not l1n["ledger_events"]
+    lr, lres, fea = l1n["run"], l1n["results"], l1n["fea"]
+    assert l1n["status"] == "посчитан" and lres["solved"] == lres["M"] == l1n["variants"] and lr["machines"] >= len(l1n["jobs"])
+    assert lres["missing"] == lres["duplicates"] == 0 and lres["shards"] == lres["shards_expected"]          # «пропусков и повторов нет»
     assert sha_now not in sel_sha                                                          # «уровень 1 их не примет»
     assert ("select_KV-3" in mj1["v36_input"] and mj1["v36_input"].startswith(mj0["v3e_out_dir"] + "/") and set(mj1["merge_kv"]) == {"KV-3"}
             and not mj1["kv1_input"] and KV in mj1["merge_l1_scale_kv"] and mj1["merge_l1_no_scale"])
@@ -1143,13 +1258,20 @@ def funnel_plan(prof):
         f"({v3e_run['date']}, {v3e_run['machines']} машин, конец каждой и конец прогона - в ledger.jsonl), итоги и отбор - {v3e_dir}/: "
         f"допустимых {_fmt(v3e_run['results']['feasible'])} ({_fmt(100 * v3e_run['results']['feasible_share'], 1)} %), отбор "
         f"{_fmt(v3e_run['select']['n'])} при цели {_fmt(v3e_run['results']['target'])} (ниш {_fmt(v3e_run['results']['feasible_niches'])}), "
-        f"code_sha {v3e_run['select']['code_sha']}. Уровень 1 v3.6 KV-3: вход принят (make_jobs_l1.v35_ready, funnel_l1.load_select - без "
-        f"замечаний), файл задач {l1n['jobs_file']} собран ({l1n['command'].split('/')[-1]}): {_fmt(l1n['variants'])} "
+        f"code_sha {v3e_run['select']['code_sha']}. Уровень 1 v3.6 KV-3 посчитан (оценка - модели уровня 1): вход принят (make_jobs_l1.v35_ready, "
+        f"funnel_l1.load_select - без замечаний), файл задач {l1n['jobs_file']} ({l1n['command'].split('/')[-1]}): {_fmt(l1n['variants'])} "
         f"{_pl(l1n['variants'], 'вариант', 'варианта', 'вариантов')} - отбор {_fmt(l1n['select_n'])} без {_fmt(l1n['skipped_single_hybrids'])} "
         f"одновальных гибридов, M = {_fmt(l1n['M_requested'])} не обрезает; {l1n['machines']} {_pl(l1n['machines'], 'машина', 'машины', 'машин')}, "
-        f"смета {_fmt(l1n['estimate_usd'], 2)} долл. ожидаемо, верх {_fmt(l1n['upper_usd'], 2)}; запущен {l1n['launched']} в сессии с ключами - "
-        f"записей прогона в ledger.jsonl и итогов {l1n['results_dir'].replace('routes/gtu/funnel/', '')}/ в ветке ещё нет; прочность CalculiX - "
-        f"{l1n['fea_jobs']} после слияния уровня 1. KV-1 этот прогон не считает.",
+        f"смета {_fmt(l1n['estimate_usd'], 2)} долл. ожидаемо, верх {_fmt(l1n['upper_usd'], 2)}. Прогон {lr['run_id']} ({lr['date']}, "
+        f"{lr['machines']} {_pl(lr['machines'], 'машина', 'машины', 'машин')}; run_start со всеми задачами файла, конец каждой машины с исходом done "
+        f"и конец прогона - в ledger.jsonl): по журналу {_fmt(lr['cost']['total_usd'])} долл. (машины + диск + IPv4 "
+        f"{_fmt(lr['cost']['compute_disk_ip_usd'])}, передача {_fmt(lr['cost']['transfer_usd'], 1)}); итоги - "
+        f"{lres['dir'].replace('routes/gtu/funnel/', '')}/: решено {_fmt(lres['solved'])} из {_fmt(lres['M'])} (частей {lres['shards']} из "
+        f"{lres['shards_expected']}, пропусков и повторов нет), прошли правила v3.6 {_fmt(lres['feasible'])} "
+        f"({_fmt(100 * lres['feasible'] / lres['solved'], 1)} %). Прочность CalculiX - {fea['jobs_file']} (задача {', '.join(fea['jobs'])}, вход "
+        f"{fea['cases_file'].replace('routes/gtu/funnel/', '')} - {_fmt(fea['cases'])} {_pl(fea['cases'], 'случай', 'случая', 'случаев')}: колёса "
+        f"{_fmt(fea['variants'])} {_pl(fea['variants'], 'варианта', 'вариантов', 'вариантов')}, отбор лучших - до {_fmt(fea['top'])}): "
+        f"{fea_clause(fea)}. KV-1 этот прогон не считает.",
         f"2. Профиль L0 «v3e-kv1» в make_jobs_l0.py (выше) -> jobs_l0_v3e_kv1.json на коде {sha_now}, runner.py plan (без AWS), смета; "
         "запуск - в сессии с ключами.",
         (f"3. N = {_fmt(r0['n'])}: по правилу сходимости v3 (прирост допустимых ниш при удвоении < {pct(mj0['v3_conv'], 0)} %) KV-1 v3 сошёлся "
@@ -1174,7 +1296,17 @@ def funnel_plan(prof):
                 cost_kv1_l0_range=rng)
 
 
-DATE = "2026-12-19"     # дата итога: прогон v3e KV-3 (V3E_KV3_RUN) и запуск L1 v3.6 (L1_V36_LAUNCH) - не позже неё
+def summary_date(fu):
+    """дата итога (ISO) - самая поздняя из датированных источников, которые читает summary: итог gtu_family_results.json и калибровка
+    l1_calib_3d.json (поле date), статус отложенных патчей (.agent/held/2026-12-10), прогоны v3e KV-3 и L1 v3.6 KV-3 и запуск CalculiX
+    уровня 1 v3.6, если он есть (журнал раннера). Поле date итогов и отборов воронки - FS.DATE (дата модели, не прогона) - не берётся"""
+    h = fu["have"]
+    fea = h["l1_v36_kv3"]["fea"]
+    days = [h["held"]["status_date"], h["jobs_l0_v3e_kv3"]["run"]["date"], h["l1_v36_kv3"]["run"]["date"]] + ([fea["launched"]] if fea["launched"] else [])
+    cal = json.load(open(os.path.join(FUN, "l1_calib_3d.json"), encoding="utf-8"))["date"]
+    return max([family_date(), cal] + ["-".join(reversed(x.split("."))) for x in days])
+
+
 # статус итога; оговорки проверяет test_kv1_v23_json (вердикта нет, сценарии - для перебора и только ISO по навыку gtu-dropin, строк в
 # сводке меньше оценок - лучшее по КПД - нижняя оценка)
 STATUS = ("оценка уровня облика: цепочка блоков, модель массы, правила воронки - модели трека; стык пакета - только ISO, допуск заказчика "
@@ -1209,8 +1341,8 @@ def build(replay_paths=()):
         c["vs_passport"] = dict(eff_pp=round(c["eff_el"] - gs["eff_pct"], 3), fuel_same_power_pct=round(100 * (gs["eff_pct"] / c["eff_el"] - 1), 2),
                                 n_rpm_vs_turbine_max_rpm=None if not n else round(n / gs["turbine_max_rpm"], 4),
                                 n_rpm_rule=n_rpm_rule(gs))
-    return dict(
-        title=README_H[4:], date=DATE, script=rel(os.path.abspath(__file__)),
+    out = dict(
+        title=README_H[4:], date=None, script=rel(os.path.abspath(__file__)),
         status=STATUS.format(verdict=rel(VERDICT)),
         passport=dict(file="routes/gtu/fleet/gtu_fleet_saturn20.json", GS=gs, MD=pp["MD"]),
         model_point=dict(file=f"{rel(FAMILY)} (слот {slot['model']} {slot['variant']})", G0_air=pt["G0"], W_exh0=pt["W_exh0"],
@@ -1227,8 +1359,10 @@ def build(replay_paths=()):
         earlier_runs=earlier_block(),
         package_detail_top=detail_top_fit(pt, sc),
         candidates=cands,
-        funnel=funnel_plan(prof),
+        funnel=funnel_plan(prof),       # последним, как и прежде: план воронки добавляет каталог воронки в sys.path
     )
+    out["date"] = summary_date(out["funnel"])
+    return out
 
 
 # =========================================================================== раздел README процесса (числа - только из kv1_v23_summary.json)
@@ -1633,6 +1767,7 @@ def readme_section(d):
     cE, eE = fu["cost_c112"], fu["cost_kv1_l0_from_c112"]
     es, tr, rg = fu["cost_kv1_l0_estimator"], fu["cost_transfer"], fu["cost_kv1_l0_range"]
     k1, fk = es["kv1_v3e_200000"], es["kv3_v3e_fact"]
+    l36 = h["l1_v36_kv3"]
     kv3_file = es["kv3_v3e_check"]["file"]
     assert fk["run_id"] == cE["run_id"] and fk["compute_disk_ip_usd"] == cE["compute_disk_ip_usd"]
     assert (max(est["kv1_compute_disk_ip_usd"], e09["kv1_compute_disk_ip_usd"], eE["kv1_compute_disk_ip_usd"])
@@ -1660,9 +1795,10 @@ def readme_section(d):
       f"{tr['machines']} машин (9da4 — {_fmt(c9['transfer_usd'], 1)}, 09d9 — {_fmt(c09['transfer_usd'], 1)}, c112 — {_fmt(cE['transfer_usd'], 1)}). "
       "Итого KV-1 L0 (оценка): без передачи "
       f"{_fmt(rg['no_transfer_usd'][0])}–{_fmt(rg['no_transfer_usd'][1], 2)} долл., с передачей — до {_fmt(rg['with_transfer_usd'][1], 2)} долл. (верх оценщика "
-      f"с передачей — {_fmt(rg['estimator_upper_with_transfer_usd'], 2)}). Уровень 1 KV-3 v3.5 для сравнения — смета {_fmt(h['make_jobs_l1']['estimate_usd'], 2)} "
-      f"долл. ожидаемо, верх {_fmt(h['make_jobs_l1']['upper_usd'], 2)} (`jobs_l1_v35.json`, {_fmt(h['make_jobs_l1']['variants'])} {_pl(h['make_jobs_l1']['variants'], 'вариант', 'варианта', 'вариантов')} расчёта); времени "
-      "L1 для KV-1 нет — смета по `runner.py plan` после сборки.")
+      f"с передачей — {_fmt(rg['estimator_upper_with_transfer_usd'], 2)}). Уровень 1 KV-3 v3.6 для сравнения — прогон `{l36['run']['run_id']}` "
+      f"(`{l36['jobs_file']}`, {_fmt(l36['variants'])} {_pl(l36['variants'], 'вариант', 'варианта', 'вариантов')} расчёта): по журналу "
+      f"{_fmt(l36['run']['cost']['total_usd'])} долл. с передачей при смете {_fmt(l36['estimate_usd'], 2)} долл. ожидаемо, верх "
+      f"{_fmt(l36['upper_usd'], 2)}; времени L1 для KV-1 нет — смета по `runner.py plan` после сборки.")
     A("")
     A("```bash")
     A("python3 kv1_v23_summary.py summary                    # -> kv1_v23_summary.json (секунды); повторы — kv1_replay/, --replay <файл> заменяет их")
@@ -1671,8 +1807,9 @@ def readme_section(d):
     A("GTU_PROCESS_PROFILE=simple python3 kv1_v23_summary.py replay --profile simple --uid KV-1:009:00384574 --workers 4 --out <файл>")
     A("GTU_PROCESS_PROFILE= python3 kv1_v23_summary.py replay --profile full --uid KV-1:008:00222816 --workers 4 --out <файл>")
     A("python3 -m pytest -q test_kv1_v23_summary.py test_kv1_v23_check.py test_kv1_v23_json.py")
-    A("# код L0 изменился (funnel_l0.code_sha != PLAN_CODE_SHA), итогов v3e KV-3 нет, файла jobs_l1_v36.json нет или прогон L1 v3.6 KV-3 уже в "
-      "ветке (ledger.jsonl, aws/l1_v36/): summary откажет - обновить план воронки, затем summary и readme")
+    A("# код L0 изменился (funnel_l0.code_sha != PLAN_CODE_SHA), итогов v3e KV-3 нет, файла jobs_l1_v36.json нет, прогон L1 v3.6 KV-3 не посчитан "
+      "или не сходится с файлом задач (ledger.jsonl, aws/l1_v36/): summary откажет - обновить план воронки, затем summary и readme")
+    A(f"# запуск и итоги CalculiX уровня 1 v3.6 ({l36['fea']['jobs_file']}): только summary и readme - состояние берётся из ledger.jsonl и ветки")
     A("```")
     return "\n".join(out) + "\n"
 

@@ -484,7 +484,7 @@ def test_funnel_have():
     hdir = os.path.join(C.ROOT, ".agent", "held", "2026-12-10")
     st = re.search(r"^\*\*Статус \((\d\d\.\d\d\.\d{4})\): применено\.\*\*", open(os.path.join(hdir, "README.md"), encoding="utf-8").read(), re.M)
     v3e = M["v3e"]
-    jl0, jl1, jk1 = (C.load(os.path.join(FUN, f)) for f in ("jobs_l0_v3e_kv3.json", "jobs_l1_v35.json", "jobs_l0_v3_kv1_n400000.json"))
+    jl0, jk1 = (C.load(os.path.join(FUN, f)) for f in ("jobs_l0_v3e_kv3.json", "jobs_l0_v3_kv1_n400000.json"))
     v36 = re.search(r'PROFILES\["v36"\] = dict\((.*?)\n\S', src["make_jobs_l1.py"], re.S).group(1)
     run = h["jobs_l0_v3e_kv3"]["run"]
     rid = re.fullmatch(r"(\d{4})(\d\d)(\d\d)T\d{6}Z-[0-9a-f]{4}", run["run_id"])
@@ -531,10 +531,8 @@ def test_funnel_have():
         jobs_l0_v3e_kv3=dict(runs=v3e["runs"], l0_code_sha=jl0["input"]["l0_code_sha"], branch=jl0["input"]["branch"],
                              estimate_usd=jl0["estimate"]["usd"]["total_expected"], upper_usd=jl0["estimate"]["upper_bound_usd"],
                              s_per_concept_core=jl0["estimate"]["s_per_concept_core_measured"]),
-        make_jobs_l1=dict(v35_input=re.search(r"--input (\S+)", jl1["jobs"][0]["command"]).group(1),
-                          v36_input=re.search(r'\binput=f"\{REL\}/(\S+?)"', v36).group(1), merge_kv=re.findall(r"--kv (KV-\d)", src["make_jobs_l1.py"]),
-                          kv1_input="select_KV-1" in src["make_jobs_l1.py"], estimate_usd=jl1["estimate"]["usd"]["total_expected"],
-                          upper_usd=jl1["estimate"]["upper_bound_usd"], variants=jl1["estimate"]["variants"], v36_M=int(re.search(r"\bM=(\d+)", v36).group(1)),
+        make_jobs_l1=dict(v36_input=re.search(r'\binput=f"\{REL\}/(\S+?)"', v36).group(1), merge_kv=re.findall(r"--kv (KV-\d)", src["make_jobs_l1.py"]),
+                          kv1_input="select_KV-1" in src["make_jobs_l1.py"], v36_M=int(re.search(r"\bM=(\d+)", v36).group(1)),
                           merge_l1_top_n=int(re.search(r"^TOP_N = (\d+)", src["merge_l1.py"], re.M).group(1)),
                           merge_l1_scale_kv=list(ast.literal_eval(re.search(r"def run_merge\(.*?scale_kv=(\([^)]*\))", src["merge_l1.py"], re.S).group(1))),
                           merge_l1_no_scale='add_argument("--no-scale"' in src["merge_l1.py"]),
@@ -543,28 +541,46 @@ def test_funnel_have():
                                            D2_m=rng([w["D2"] for w in cal["wheels"]]), n_rpm=rng([w["rpm"] for w in cal["wheels"]]),
                                            U2_ms=rng([w["U2"] for w in cal["wheels"]]))))
     # уровень 1 v3.6 KV-3: файл задач собран на этом отборе (записи - отбор без одновальных гибридов, M не обрезает, смета - на все
-    # задачи файла); записей задач l1-v36-* в журнале раннера и итогов слияния (--out-dir команды merge) в ветке нет - прогон «запущен»
-    # вне ветки: его дата (сессия с ключами) проверяется только порядком - не раньше прогона v3e KV-3 и не позже даты итога
+    # задачи файла) и посчитан: прогон - журнал раннера (C.l1_v36: свои задачи файла, l1-starts2x - только внутри прогона), стоимость -
+    # свой разбор журнала (ledger), итог слияния и случаи CalculiX - из файлов ветки; состояние CalculiX - журнал и ветка (C.fea_state)
     j36 = C.load(os.path.join(FUN, v36_file))
     i36, e36 = j36["input"], j36["estimate"]
     hyb = sum(1 for x in sel["selected"] if x["arch"] == "гибрид" and x["niche"].split("|")[1] == "1р")
-    l1ev = sum(1 for ln in open(C.LEDGER, encoding="utf-8") if "l1-v36-" in ln and str(json.loads(ln).get("job", "")).startswith("l1-v36-"))
-    out36 = re.search(r"--out-dir (\S+)", j36["merge"]["command"]).group(1)
     fea36 = re.search(r'\bfea_file="(\S+?)"', v36).group(1)
-    launched = h["l1_v36_kv3"]["launched"]
-    assert re.fullmatch(r"\d\d\.\d\d\.\d{4}", launched) and iso(f"{rid.group(3)}.{rid.group(2)}.{rid.group(1)}") <= iso(launched) <= C.S()["date"]
+    L = C.l1_v36()
+    res = C.load(os.path.join(C.ROOT, L["res_rel"]))
+    fc = C.load(os.path.join(C.ROOT, L["cases_rel"]))
+    out36 = re.search(r"--out-dir (\S+)", j36["merge"]["command"]).group(1)
+    fres = re.search(r"--fea-results (\S+)", j36["merge"]["final"]).group(1)
+    cost36 = ledger(L["run_id"].rsplit("-", 1)[1])[0]
+    fs = C.fea_state([j["name"] for j in C.load(os.path.join(FUN, fea36))["jobs"]], os.path.dirname(fres))
+    assert L["res_rel"] == f"{out36}/funnel_l1_results{re.search(r'--suffix (\S+)', j36['merge']['command']).group(1)}.json"
     exp["l1_v36_kv3"] = dict(jobs_file=v36_file, built=True, input=f"routes/gtu/funnel/{v36_in}", select_n=len(sel["selected"]),
                              entries=len(sel["selected"]) - hyb, skipped_single_hybrids=hyb, M=len(sel["selected"]) - hyb,
                              M_requested=int(re.search(r"\bM=(\d+)", v36).group(1)), variants=len(sel["selected"]) - hyb,
                              machines=len(j36["jobs"]), jobs=[j["name"] for j in j36["jobs"]], estimate_usd=e36["usd"]["total_expected"],
-                             upper_usd=e36["upper_bound_usd"], fea_jobs=fea36, fea_built=os.path.exists(os.path.join(FUN, fea36)),
-                             results_dir=out36, ledger_events=l1ev, status="запущен", launched=launched,
-                             ready=M["v36_ready"][0], why=M["v36_ready"][1], load_select_problems=probs,
-                             command="python3 routes/gtu/funnel/make_jobs_l1.py --v36")
+                             upper_usd=e36["upper_bound_usd"], ready=M["v36_ready"][0], why=M["v36_ready"][1], load_select_problems=probs,
+                             command="python3 routes/gtu/funnel/make_jobs_l1.py --v36", status="посчитан",
+                             run=dict(run_id=L["run_id"], date=L["date"], machines=L["launches"], ledger_events=L["ev"], cost=cost36),
+                             results=dict(dir=out36, file=L["res_rel"], kv=res["kv"], M=res["M"], solved=res["summary"]["n"],
+                                          feasible=res["summary"]["feasible"], shards=res["merge_checks"]["files"],
+                                          shards_expected=res["merge_checks"]["shards_expected"], missing=len(res["merge_checks"]["missing"]),
+                                          duplicates=res["merge_checks"]["duplicates"], code_sha=res["code_sha"], input_sha256=res["input"]["sha256"],
+                                          input_fingerprint=res["input"]["fingerprint"]),
+                             fea=dict(jobs_file=fea36, jobs=L["fea_names"], cases_file=L["cases_rel"], cases=len(fc["cases"]),
+                                      variants=len({c["key"].split(":")[0] for c in fc["cases"]}), top=fc["top"],
+                                      **{k: v for k, v in fs.items() if k != "text"}))
     assert (i36["file"], i36["entries"], i36["n_skipped_single_hybrids"], i36["M"], i36["M_requested"], i36["pending"], e36["variants"],
             e36["machines"]) == (f"routes/gtu/funnel/{v36_in}", len(sel["selected"]) - hyb, hyb, len(sel["selected"]) - hyb,
                                  exp["l1_v36_kv3"]["M_requested"], False, len(sel["selected"]) - hyb, len(j36["jobs"]))
-    assert v36_in == sel_rel and not probs and l1ev == 0 and not os.path.exists(os.path.join(C.ROOT, out36))
+    assert v36_in == sel_rel and not probs and res["summary"]["n"] == res["M"] == e36["variants"] and cost36["run_id"] == L["run_id"]
+    assert sum(cost36[k] for k in ("compute_disk_ip_usd", "transfer_usd")) == pytest.approx(cost36["total_usd"], abs=1.5e-3)
+    # README печатает то же: прогон, его дата, стоимость по журналу, решено, прошли, случаи CalculiX, состояние CalculiX
+    sec = C.SEC()
+    assert (f"Прогон {L['run_id']} ({L['date']}, " in sec and f"по журналу {C.fmt(cost36['total_usd'], 3)} долл. (машины + диск + IPv4 "
+            f"{C.fmt(cost36['compute_disk_ip_usd'], 3)}, передача {C.fmt(cost36['transfer_usd'], 1)})" in sec
+            and f"решено {C.th(res['summary']['n'])} из {C.th(res['M'])}" in sec and f"прошли правила v3.6 {C.th(res['summary']['feasible'])}" in sec
+            and f"— {C.th(len(fc['cases']))} {C.pl(len(fc['cases']), 'случай', 'случая', 'случаев')}:" in sec and f"): {fs['text']}. KV-1 этот прогон не считает." in sec)
     jexp = exp.pop("jobs_l0_v3e_kv3")
     same(h, exp, nested=("funnel_point", "jobs_l0_v3e_kv3"), where="funnel.have")
     pts = {tuple(v) for v in M["kv1_lineups"].values()}
@@ -668,8 +684,9 @@ def test_funnel_costs():
 def test_status():
     """статус итога - строкой целиком; его оговорки - из источников: «только ISO» и «сценарии - для перебора, не допуск пакета» - навык
     gtu-dropin; «допуск заказчика не получен» - файла вердикта навыка нет (модель в имени - как в имени паспорта; в вердикт идёт только
-    допуск заказчика); «нижняя оценка» - в каждой сводке строк меньше, чем оценок (сохранены списки лучших, не архив); дата итога - не
-    раньше датированных источников плана (прогон v3e KV-3, статус отложенных патчей); README говорит то же"""
+    допуск заказчика); «нижняя оценка» - в каждой сводке строк меньше, чем оценок (сохранены списки лучших, не архив); дата итога - самая
+    поздняя из датированных источников (итог семейства, калибровка L1, статус отложенных патчей, прогоны v3e KV-3 и L1 v3.6, запуск
+    CalculiX); README говорит то же, дата - в заголовке раздела"""
     J = C.S()
     skill = re.sub(r"\s+", " ", open(os.path.join(C.ROOT, ".claude", "skills", "gtu-dropin", "SKILL.md"), encoding="utf-8").read())
     assert "в вердикт идёт только допуск заказчика" in skill and "модель — как в имени паспорта" in skill and "Считается только ISO" in skill
@@ -682,9 +699,17 @@ def test_status():
     sec = C.SEC()
     assert "стык пакета — только ISO, допуска заказчика нет" in sec and "«лучшая по КПД» — лучшая среди сохранённых строк (нижняя оценка)" in sec
     assert "сценарии `gtu_family.SCEN` — для перебора, не допуск пакета" in sec
-    h = J["funnel"]["have"]
-    dates = [iso(h["jobs_l0_v3e_kv3"]["run"]["date"]), iso(h["held"]["status_date"])]
-    assert re.fullmatch(r"\d{4}-\d\d-\d\d", J["date"]) and J["date"] >= max(dates)
+    # дата итога - самая поздняя дата датированных источников: поле date итога семейства и калибровки L1, статус отложенных патчей,
+    # прогоны v3e KV-3 и L1 v3.6 KV-3 и запуск CalculiX, если он есть (журнал раннера - свой разбор C.l1_v36, C.fea_state)
+    L = C.l1_v36()
+    hdir = os.path.join(C.ROOT, ".agent", "held", "2026-12-10")
+    st = re.search(r"^\*\*Статус \((\d\d\.\d\d\.\d{4})\): применено\.\*\*", open(os.path.join(hdir, "README.md"), encoding="utf-8").read(), re.M)
+    rid = re.fullmatch(r"(\d{4})(\d\d)(\d\d)T\d{6}Z-[0-9a-f]{4}", J["funnel"]["have"]["jobs_l0_v3e_kv3"]["run"]["run_id"])   # сверен в test_funnel_have
+    v3e_day = f"{rid.group(3)}.{rid.group(2)}.{rid.group(1)}"
+    dates = [C.load(os.path.join(C.GTU, "gtu_family_results.json"))["date"], C.load(os.path.join(C.FUN, "l1_calib_3d.json"))["date"],
+             iso(st.group(1)), iso(v3e_day), iso(L["date"])] + ([iso(L["fea"]["launched"])] if L["fea"]["launched"] else [])
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d", J["date"]) and J["date"] == max(dates)
+    assert sec.splitlines()[0] == f"{C.HEAD} ({dmy(J['date'])})"                         # заголовок раздела - дата итога
 
 
 def test_funnel_texts_one_to_one():

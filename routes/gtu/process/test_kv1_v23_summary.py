@@ -612,8 +612,8 @@ def test_l0_code_sha_current(S):
 def test_funnel_plan_guards(tmp_path, monkeypatch):
     """план воронки не переживает смену состояния: другой код L0; v3e KV-3 не посчитан (нет итогов или отбора, нет конца машины или
     прогона в журнале, исход машины не done, итоги не на коде плана); файла задач L1 v3.6 нет, он собран не на отборе v3e KV-3 (вход,
-    записи, M, машины), вход L1 v3.6 отклонён, или прогон L1 v3.6 уже в ветке (записи его задач в журнале, итоги слияния); нет статуса
-    «применено» отложенных патчей - summary отказывает (обновить план), а не пишет устаревший текст"""
+    записи, M, машины) или вход L1 v3.6 отклонён (прогон и итоги L1 v3.6 - test_l1_v36_ledger_guards и test_l1_v36_results_guards); нет
+    статуса «применено» отложенных патчей - summary отказывает (обновить план), а не пишет устаревший текст"""
     sys.path.insert(0, HERE)
     import kv1_v23_summary as K
     monkeypatch.setattr(K, "PLAN_CODE_SHA", "0" * 16)
@@ -667,8 +667,10 @@ def test_funnel_plan_guards(tmp_path, monkeypatch):
         K.v3e_run_status()
     monkeypatch.undo()
     s36 = K.l1_v36_status()
-    assert (s36["built"], s36["status"], s36["ledger_events"], s36["load_select_problems"]) == (True, "запущен", 0, [])
+    assert (s36["built"], s36["status"], s36["load_select_problems"], s36["fea"]["status"]) == (True, "посчитан", [], "собран, не запущен")
     assert (s36["select_n"], s36["skipped_single_hybrids"], s36["entries"], s36["machines"]) == (3841, 36, 3805, 6)
+    assert (s36["results"]["solved"], s36["results"]["feasible"], s36["fea"]["cases"], s36["run"]["machines"]) == (3805, 205, 376, 6)
+    assert not hasattr(K, "L1_V36_LAUNCH")                                                    # дата запуска - из журнала, не константа
     monkeypatch.setattr(K, "L1_V36_JOBS", "нет_файла.json")                                    # файла задач L1 v3.6 нет
     with pytest.raises(SystemExit, match="нет - план"):
         K.l1_v36_status()
@@ -693,23 +695,6 @@ def test_funnel_plan_guards(tmp_path, monkeypatch):
         with pytest.raises(SystemExit, match="собран не на отборе"):
             K.l1_v36_status()
         monkeypatch.undo()
-    # прогон уже в ветке: итоги слияния есть (--out-dir - существующий каталог) или в журнале запись задачи l1-v36-* (SYNTHETIC)
-    d = json.loads(json.dumps(j36))
-    d["merge"]["command"] = d["merge"]["command"].replace("--out-dir routes/gtu/funnel/aws/l1_v36 ", "--out-dir routes/gtu/funnel/l0_aws_v3e ")
-    assert "l0_aws_v3e " in d["merge"]["command"]
-    f = tmp_path / "jobs36_out.json"
-    f.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-    monkeypatch.setattr(K, "L1_V36_JOBS", str(f))
-    with pytest.raises(SystemExit, match="уже в ветке .*итоги routes/gtu/funnel/l0_aws_v3e: есть"):
-        K.l1_v36_status()
-    monkeypatch.undo()
-    led = tmp_path / "ledger_l1v36.jsonl"
-    led.write_text(open(K.LEDGER, encoding="utf-8").read() + json.dumps(
-        dict(ev="launch", run_id="SYNTHETIC-l1v36", job=K.L1_V36_JOB + "m0", iid="i-SYNTHETIC")) + "\n", encoding="utf-8")
-    monkeypatch.setattr(K, "LEDGER", str(led))
-    with pytest.raises(SystemExit, match="уже в ветке .*ledger.jsonl: 1"):
-        K.l1_v36_status()
-    monkeypatch.undo()
     M1 = sys.modules["make_jobs_l1"]
     monkeypatch.setitem(M1.PROFILES["v36"], "input", "routes/gtu/funnel/l0_aws_v3d/funnel_l0_select_KV-3_n200000.json")
     with pytest.raises(SystemExit, match="не принят"):                                       # вход на другом коде - load_select отклонит
@@ -728,6 +713,279 @@ def test_funnel_plan_guards(tmp_path, monkeypatch):
     monkeypatch.setattr(K, "HELD", str(tmp_path))
     with pytest.raises(AssertionError, match="применено"):
         K.funnel_plan({})
+
+
+def _l1(monkeypatch=None):
+    """kv1_v23_summary (K) и независимый разбор test_kv1_v23_check (C) - для сверки состояний уровня 1 v3.6 двумя способами"""
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    import test_kv1_v23_check as C
+    return K, C
+
+
+def _ledger_with(tmp_path, name, keep=lambda d: True, edit=lambda d: d, extra=()):
+    """копия журнала раннера (FIXTURE): строки, которые оставляет keep, правка edit каждой строки, дописанные события extra (SYNTHETIC)"""
+    out = []
+    for ln in open(LEDGER, encoding="utf-8"):
+        d = json.loads(ln)
+        if keep(d):
+            out.append(json.dumps(edit(d), ensure_ascii=False))
+    out += [json.dumps(d, ensure_ascii=False) for d in extra]
+    f = tmp_path / name
+    f.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return str(f)
+
+
+def test_l1_v36_ledger_guards(tmp_path, monkeypatch):
+    """прогон уровня 1 v3.6 по журналу раннера: run_start со списком jobs и все события этого прогона; общее имя l1-starts2x - только
+    внутри него (прежние прогоны L1 его тоже запускали); прогона нет, их два, нет конца машины, исход не done, нет run_end или статус не ok,
+    состав задач не тот, поправка концов (end_fix) - summary отказывает (FIXTURE-копии журнала, SYNTHETIC-события); вторая машина задачи с
+    исходом done - не отказ, машин в итоге - по запускам журнала"""
+    K, C = _l1()
+    s36 = K.l1_v36_status()
+    rid = s36["run"]["run_id"]
+    assert rid == C.l1_v36()["run_id"] and s36["run"]["date"] == C.l1_v36()["date"] == C.day(
+        next(d["ts"] for d in map(json.loads, open(LEDGER, encoding="utf-8")) if d.get("run_id") == rid and d["ev"] == "run_start"))
+    s2 = [json.loads(ln) for ln in open(LEDGER, encoding="utf-8") if '"l1-starts2x"' in ln]
+    own2 = [d for d in s2 if d.get("run_id") == rid and d.get("job") == "l1-starts2x"]
+    assert len({d["run_id"] for d in s2}) > 1 and {d["ev"] for d in own2} == {"budget", "launch", "end"}
+    assert s36["run"]["ledger_events"]["launch"] == len(s36["jobs"]) == 6 and s36["run"]["cost"]["machines"][0]["job"] == "l1-starts2x"
+    # прежний l1-starts2x (SYNTHETIC: другой прогон без задач v3.6) не считается - итог тот же
+    extra = [dict(ev="run_start", run_id="SYNTHETIC-starts2x", jobs=["l1-starts2x"], ts=1797800000.0),
+             dict(ev="launch", run_id="SYNTHETIC-starts2x", job="l1-starts2x", iid="i-SYNTHETIC0", t_launch=1797800001.0)]
+    monkeypatch.setattr(K, "LEDGER", _ledger_with(tmp_path, "led_s2.jsonl", extra=extra))
+    r2 = K.l1_v36_status()["run"]
+    assert r2["cost"].pop("rule").startswith("журнал раннера led_s2.jsonl:") and r2 == dict(s36["run"], cost={k: v for k, v in s36["run"]["cost"].items() if k != "rule"})
+    monkeypatch.undo()
+    own = lambda d: d.get("run_id") == rid                                                    # noqa: E731
+    one_end = lambda d: own(d) and d["ev"] == "end" and d["job"] == "l1-v36-m2"               # noqa: E731
+    cases = [
+        ("no_run", dict(keep=lambda d: not own(d)), r"прогонов с задачами l1-v36-\* в ledger.jsonl: 0"),
+        ("no_run_end", dict(keep=lambda d: not (own(d) and d["ev"] == "run_end")), "нет run_end со статусом ok"),
+        ("one_end", dict(keep=lambda d: not one_end(d)), "не у каждой задачи запуск и конец машины"),
+        ("failed", dict(edit=lambda d: dict(d, outcome="failed") if one_end(d) else d), "исходы машин"),
+        ("no_s2", dict(keep=lambda d: not (own(d) and d.get("job") == "l1-starts2x")), "не у каждой задачи запуск"),
+        ("jobs5", dict(edit=lambda d: dict(d, jobs=[j for j in d["jobs"] if j != "l1-starts2x"]) if own(d) and d["ev"] == "run_start" else d),
+         "задачи run_start прогона"),
+        ("jobs7", dict(edit=lambda d: dict(d, jobs=d["jobs"] + ["l1-v36-m5"]) if own(d) and d["ev"] == "run_start" else d), "задачи run_start"),
+        ("status", dict(edit=lambda d: dict(d, results=dict(d["results"], **{"l1-starts2x": dict(d["results"]["l1-starts2x"], status="failed")}))
+                        if own(d) and d["ev"] == "run_end" else d), "нет run_end со статусом ok"),
+        ("second", dict(extra=[dict(ev="run_start", run_id="SYNTHETIC-l1v36", jobs=["l1-v36-m0"], ts=1797800000.0)]),
+         r"прогонов с задачами l1-v36-\* в ledger.jsonl: 2"),
+        ("stray", dict(extra=[dict(ev="launch", run_id="SYNTHETIC-stray", job="l1-v36-m1", iid="i-SYNTHETIC1", t_launch=1797800000.0)]),
+         r"ledger.jsonl: 2"),
+        ("end_fix", dict(extra=[dict(ev="end_fix", run_id=rid, job="l1-v36-m0", iid="i-SYNTHETIC2", t_end=1797800000.0)]), "end_fix"),
+    ]
+    for name, kw, why in cases:
+        monkeypatch.setattr(K, "LEDGER", _ledger_with(tmp_path, f"led_{name}.jsonl", **kw))
+        with pytest.raises(SystemExit, match="не посчитан: .*" + why):
+            K.l1_v36_status()
+        monkeypatch.undo()
+    # вторая машина задачи (SYNTHETIC: копии budget, launch, end l1-v36-m0 с другим iid, исход done) - прогон посчитан, машин 7 по журналу
+    m0 = [dict(d, iid="i-SYNTHETIC4") for d in map(json.loads, open(LEDGER, encoding="utf-8"))
+          if own(d) and d.get("job") == "l1-v36-m0" and d["ev"] in ("budget", "launch", "end")]
+    assert sorted(d["ev"] for d in m0) == ["budget", "end", "launch"]
+    led = _ledger_with(tmp_path, "led_relaunch.jsonl", extra=m0)
+    monkeypatch.setattr(K, "LEDGER", led)
+    r7 = K.l1_v36_status()["run"]
+    n_launch = sum(1 for d in map(json.loads, open(led, encoding="utf-8")) if own(d) and d["ev"] == "launch")
+    assert r7["machines"] == n_launch == len(r7["cost"]["machines"]) == len(s36["jobs"]) + 1 and r7["ledger_events"]["launch"] == n_launch
+    monkeypatch.undo()
+
+
+def test_l1_v36_results_guards(tmp_path, monkeypatch):
+    """итог слияния уровня 1 v3.6 против файла задач (FIXTURE-копии итога в каталоге --out-dir копии файла задач): kv, M, решено, части,
+    пропуски и повторы, отбор входа (sha256, отпечаток, код уровня 0, замечания), код уровня 1, sha256 общих с пином файлов; итога нет;
+    случаи CalculiX другого итога, вход задачи CalculiX - не файл случаев слияния, отбор в ветке изменён после сборки - summary отказывает.
+    Копии без правки проходят (правка - единственная причина отказа)"""
+    K, C = _l1()
+    j36 = _load(os.path.join(FUN, K.L1_V36_JOBS))
+    s36 = K.l1_v36_status()
+    res_rel = s36["results"]["file"]
+    res0 = _load(os.path.join(GTU, "..", "..", res_rel))
+    out = s36["results"]["dir"]
+
+    def jobs_to(d_out, cases=None):
+        d = json.loads(json.dumps(j36))
+        d["merge"]["command"] = d["merge"]["command"].replace(f"--out-dir {out} ", f"--out-dir {d_out} ")
+        if cases:
+            d["merge"]["command"] = d["merge"]["command"].replace(f"--fea-cases-out {s36['fea']['cases_file']}", f"--fea-cases-out {cases}")
+        f = tmp_path / f"jobs_{len(list(tmp_path.iterdir()))}.json"
+        f.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        return str(f)
+
+    def put(dname, doc):
+        dd = tmp_path / dname
+        dd.mkdir()
+        (dd / os.path.basename(res_rel)).write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        return str(dd)
+
+    monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(put("same", res0)))                       # копия без правки - проходит
+    assert K.l1_v36_status()["results"] == dict(s36["results"], dir=str(tmp_path / "same"), file=str(tmp_path / "same" / os.path.basename(res_rel)))
+    monkeypatch.undo()
+    pin = "routes/gtu/funnel/funnel_l1.py"
+    edits = [("kv", lambda d: d.update(kv="KV-1")), ("M", lambda d: d.update(M=d["M"] - 1)), ("n", lambda d: d["summary"].update(n=d["summary"]["n"] - 1)),
+             ("rows", lambda d: d["merge_checks"].update(n_rows=d["merge_checks"]["n_rows"] + 1)),
+             ("files", lambda d: d["merge_checks"].update(files=d["merge_checks"]["files"] - 1)),
+             ("expected", lambda d: d["merge_checks"].update(shards_expected=d["merge_checks"]["shards_expected"] + 1)),
+             ("missing", lambda d: d["merge_checks"].update(missing=[7])), ("dup", lambda d: d["merge_checks"].update(duplicates=1)),
+             ("conflict", lambda d: d["merge_checks"].update(duplicate_conflict=[3])), ("unread", lambda d: d["merge_checks"].update(unreadable=["x"])),
+             ("idx", lambda d: d["merge_checks"].update(indices_ok=False)), ("sha", lambda d: d["input"].update(sha256="0" * 64)),
+             ("fp", lambda d: d["input"].update(fingerprint="0" * 16)), ("l0", lambda d: d["input"].update(l0_code_sha="0" * 16)),
+             ("probl", lambda d: d["input"].update(problems=["SYNTHETIC"])), ("selfile", lambda d: d["input"].update(file="SYNTHETIC.json")),
+             ("l1code", lambda d: d.update(code_sha="0" * 16)),
+             ("pin", lambda d: [x.update(sha256="0" * 64) for x in d["inputs"] if x["file"] == pin])]
+    why = dict(kv="kv: ", M="M: ", n="решено: ", rows="строк слияния: ", files="частей: ", expected="частей ожидалось: ", missing="missing: ",
+               dup="повторов: ", conflict="duplicate_conflict: ", unread="unreadable: ", idx="индексы: ", sha="sha256 отбора: ",
+               fp="отпечаток выборки: ", l0="код уровня 0: ", probl="замечания входа: ", selfile="файл отбора: ", l1code="код уровня 1: ",
+               pin=f"sha256 {pin}: ")
+    assert set(why) == {n for n, _ in edits}
+    for name, edit in edits:
+        d = json.loads(json.dumps(res0))
+        edit(d)
+        assert d != res0, name
+        monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(put(name, d)))
+        with pytest.raises(SystemExit, match="не сходятся с .*" + re.escape(why[name])):
+            K.l1_v36_status()
+        monkeypatch.undo()
+    (tmp_path / "empty").mkdir()
+    monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(str(tmp_path / "empty")))                 # итога слияния нет
+    with pytest.raises(SystemExit, match="не посчитан: .*итога слияния .* в ветке нет"):
+        K.l1_v36_status()
+    monkeypatch.undo()
+    # случаи CalculiX: копия файла случаев и файла задач CalculiX (вход - копия); без правки - проходит, другой итог (M, kv, код) - отказ
+    M1 = sys.modules["make_jobs_l1"]
+    fc0 = _load(os.path.join(GTU, "..", "..", s36["fea"]["cases_file"]))
+    fj0 = _load(os.path.join(FUN, s36["fea"]["jobs_file"]))
+    for name, edit in (("same", None), ("M", lambda d: d.update(M=d["M"] + 1)), ("kv", lambda d: d.update(kv="KV-1")),
+                       ("code", lambda d: d.update(code_sha="0" * 16)), ("empty", lambda d: d.update(cases=[]))):
+        d = json.loads(json.dumps(fc0))
+        if edit:
+            edit(d)
+        fc = tmp_path / f"cases_{name}.json"
+        fc.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        fj = tmp_path / f"fea_jobs_{name}.json"
+        fj.write_text(json.dumps(dict(fj0, input=dict(fj0["input"], file=str(fc))), ensure_ascii=False), encoding="utf-8")
+        monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(out, cases=str(fc)))
+        monkeypatch.setitem(M1.PROFILES["v36"], "fea_file", str(fj))
+        if edit is None:
+            assert K.l1_v36_status()["fea"]["cases"] == s36["fea"]["cases"]
+        else:
+            with pytest.raises(SystemExit, match="не сходятся с .*случа"):
+                K.l1_v36_status()
+        monkeypatch.undo()
+    # вход файла задач CalculiX - не файл случаев слияния (--fea-cases-out копии) - отказ
+    fc = tmp_path / "cases_same.json"
+    monkeypatch.setattr(K, "L1_V36_JOBS", jobs_to(out, cases=str(fc)))
+    with pytest.raises(SystemExit, match=re.escape(f"вход {s36['fea']['jobs_file']} {fj0['input']['file']} - не {fc}")):
+        K.l1_v36_status()
+    monkeypatch.undo()
+    # отбор входа в ветке после сборки изменён (FIXTURE: те же записи и пробел в конце - sha256 не тот, что в итоге и пине) - отказ
+    sel_rel = M1.PROFILES["v36"]["input"]
+    (tmp_path / "sel").mkdir()
+    sf = tmp_path / "sel" / os.path.basename(sel_rel)
+    sf.write_bytes(open(os.path.join(GTU, "..", "..", sel_rel), "rb").read() + b" ")
+    d = json.loads(json.dumps(j36))
+    d["input"]["file"] = str(sf)
+    d["input"]["code_sha256"][str(sf)] = d["input"]["code_sha256"][sel_rel]
+    jf = tmp_path / "jobs_sel_FIXTURE.json"
+    jf.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setitem(M1.PROFILES["v36"], "input", str(sf))
+    monkeypatch.setattr(K, "L1_V36_JOBS", str(jf))
+    with pytest.raises(SystemExit, match="не сходятся с .*sha256 отбора в ветке: ") as e:
+        K.l1_v36_status()
+    assert "sha256 отбора: " not in str(e.value)                                                # пин и итог - одного отбора; другой - файл ветки
+    monkeypatch.undo()
+
+
+def test_fea_states(tmp_path, monkeypatch, S):
+    """прочность CalculiX уровня 1 v3.6 - три состояния без правки кода, двумя способами (kv1_v23_summary и свой разбор test_kv1_v23_check):
+    событий задачи в журнале нет - «собран, не запущен»; run_start задачи (SYNTHETIC) - «запущен <дата>»; ещё и каталог итогов (FIXTURE) -
+    «посчитан»; перезапуск (два run_start) - дата и прогон последнего по времени; итоги без run_start или события без run_start - отказ.
+    Дата итога (summary_date) - самая поздняя дата источников, запуск CalculiX позже прогона L1 - дата итога - его дата. План (пункт 1)
+    печатает состояние словами"""
+    K, C = _l1()
+    tx = lambda t: t.replace(" - ", " — ")                                                     # noqa: E731 - README: тире
+    s36 = K.l1_v36_status()
+    fea = s36["fea"]
+    j36 = _load(os.path.join(FUN, K.L1_V36_JOBS))
+    res_dir = os.path.dirname(re.search(r"--fea-results (\S+)", j36["merge"]["final"]).group(1))
+    assert fea["results_dir"] == res_dir and not os.path.exists(os.path.join(GTU, "..", "..", res_dir))
+    own = C.fea_state(fea["jobs"], res_dir)
+    assert (fea["status"], K.fea_clause(fea), own["status"], own["text"]) == ("собран, не запущен",) * 4
+    assert {k: fea[k] for k in ("runs", "launched", "ledger_events")} == dict(runs=[], launched=None, ledger_events=0)
+    ts = 1797762900.0                                                                          # 20.12.2026 10:35 UTC (SYNTHETIC)
+    start = dict(ev="run_start", run_id="20261220T103500Z-SYNTHETIC", jobs=list(fea["jobs"]), ts=ts)
+    led = _ledger_with(tmp_path, "led_fea.jsonl", extra=[start])
+    monkeypatch.setattr(K, "LEDGER", led)
+    f2 = K.l1_v36_status()["fea"]
+    o2 = C.fea_state(fea["jobs"], res_dir, path=led)
+    assert (f2["status"], f2["launched"], f2["runs"], o2["status"], o2["launched"]) == ("запущен", "20.12.2026", [start["run_id"]], "запущен", "20.12.2026")
+    assert f2["ledger_events"] == o2["ledger_events"] == 1                                    # событие run_start CalculiX
+    assert tx(K.fea_clause(f2)) == o2["text"] == f"запущен 20.12.2026 (прогон {start['run_id']}), итогов aws/l1_v36_fea/ в ветке ещё нет"
+    fu = K.funnel_plan(S["profiles"])
+    assert fu["have"]["l1_v36_kv3"]["fea"] == f2 and tx(fu["plan"][0]).endswith(f"): {o2['text']}. KV-1 этот прогон не считает.")
+    assert K.summary_date(fu) == "2026-12-20"
+    monkeypatch.undo()
+    # перезапуск CalculiX (SYNTHETIC): два run_start, поздний записан в журнал первым - дата и прогон плана - последнего по времени
+    late = dict(start, run_id="20261221T080000Z-SYNTHETIC", ts=ts + 86400 - 9300)                  # 21.12.2026 08:00 UTC
+    led_r = _ledger_with(tmp_path, "led_fea_relaunch.jsonl", extra=[late, start])
+    monkeypatch.setattr(K, "LEDGER", led_r)
+    fr = K.l1_v36_status()["fea"]
+    orr = C.fea_state(fea["jobs"], res_dir, path=led_r)
+    assert (fr["runs"], fr["launched"], orr["runs"], orr["launched"]) == ([start["run_id"], late["run_id"]], "21.12.2026") * 2
+    assert fr["ledger_events"] == orr["ledger_events"] == 2
+    assert tx(K.fea_clause(fr)) == orr["text"] == f"запущен 21.12.2026 (прогон {late['run_id']}), итогов aws/l1_v36_fea/ в ветке ещё нет"
+    assert K.summary_date(K.funnel_plan(S["profiles"])) == "2026-12-21"
+    monkeypatch.undo()
+    # каталог итогов CalculiX (FIXTURE) и run_start в журнале - «посчитан»; итоги без run_start - отказ
+    fx = tmp_path / "fea_FIXTURE"
+    fx.mkdir()
+    d = json.loads(json.dumps(j36))
+    d["merge"]["final"] = d["merge"]["final"].replace(f"--fea-results {res_dir}/", f"--fea-results {fx}/")
+    jf = tmp_path / "jobs_fea_done.json"
+    jf.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(K, "L1_V36_JOBS", str(jf))
+    monkeypatch.setattr(K, "LEDGER", led)
+    f3 = K.l1_v36_status()["fea"]
+    o3 = C.fea_state(fea["jobs"], str(fx), path=led)
+    assert (f3["status"], o3["status"], f3["results_dir"]) == ("посчитан", "посчитан", str(fx))
+    assert tx(K.fea_clause(f3)) == o3["text"] == f"посчитан (прогон {start['run_id']}, 20.12.2026), итоги — {fx}/"
+    monkeypatch.undo()
+    monkeypatch.setattr(K, "L1_V36_JOBS", str(jf))                                             # итоги есть, запуска в журнале нет
+    with pytest.raises(SystemExit, match="журнал и ветка не сходятся"):
+        K.l1_v36_status()
+    with pytest.raises(AssertionError, match="итоги CalculiX без запуска"):
+        C.fea_state(fea["jobs"], str(fx))
+    monkeypatch.undo()
+    stray = dict(ev="launch", run_id="SYNTHETIC-fea", job=fea["jobs"][0], iid="i-SYNTHETIC3", t_launch=ts)    # событие без run_start
+    led2 = _ledger_with(tmp_path, "led_fea_stray.jsonl", extra=[stray])
+    monkeypatch.setattr(K, "LEDGER", led2)
+    with pytest.raises(SystemExit, match="журнал и ветка не сходятся"):
+        K.l1_v36_status()
+    with pytest.raises(AssertionError, match="без run_start"):
+        C.fea_state(fea["jobs"], res_dir, path=led2)
+    monkeypatch.undo()
+
+
+def test_summary_date(S):
+    """дата итога - самая поздняя из датированных источников (W03): итог семейства и калибровка L1 (поле date), статус отложенных патчей,
+    прогоны v3e KV-3 и L1 v3.6, запуск CalculiX; в итоге - она же; позже любой источник - дата итога вслед за ним"""
+    K, C = _l1()
+    fu = S["funnel"]
+    h = fu["have"]
+    assert S["date"] == K.summary_date(fu) == max(_load(os.path.join(GTU, "gtu_family_results.json"))["date"],
+                                                   _load(os.path.join(FUN, "l1_calib_3d.json"))["date"],
+                                                   *("-".join(x.split(".")[::-1]) for x in (h["held"]["status_date"], h["jobs_l0_v3e_kv3"]["run"]["date"],
+                                                                                             h["l1_v36_kv3"]["run"]["date"])))
+    for path, day in ((("held", "status_date"), "21.12.2026"), (("jobs_l0_v3e_kv3", "run", "date"), "22.12.2026"),
+                      (("l1_v36_kv3", "run", "date"), "23.12.2026"), (("l1_v36_kv3", "fea", "launched"), "24.12.2026")):
+        f2 = json.loads(json.dumps(fu))
+        node = f2["have"]
+        for k in path[:-1]:
+            node = node[k]
+        node[path[-1]] = day
+        assert K.summary_date(f2) == "-".join(day.split(".")[::-1]), path
 
 
 # =========================================================================== README и воспроизводимость
