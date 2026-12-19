@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1226,
-    "total_bytes": 242829492,
+    "datasets": 1231,
+    "total_bytes": 243300726,
     "results_files": 247,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 904,
+      "не определён": 909,
       "прочее": 25
     }
   },
@@ -3507,7 +3507,7 @@
       "path": "routes/gtu/gtu_family_results.json",
       "track": "gas-turbine",
       "kind": "результат расчёта",
-      "bytes": 84181,
+      "bytes": 86361,
       "referenced_in_site": false,
       "produced_by": "routes/gtu_family.py",
       "shape": "объект",
@@ -3530,9 +3530,9 @@
         "software",
         "date"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a6643d6"
     },
     {
       "path": "routes/gtu/gtu_fleet_closed_crosscheck.json",
@@ -25479,6 +25479,88 @@
       "last_commit": "df41972"
     },
     {
+      "path": "routes/gtu/process/kv1_replay/replay_full_KV-1_008_00222816.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 8088,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "profile",
+        "note",
+        "genome",
+        "evals_replayed",
+        "wall_s",
+        "config_hash",
+        "space",
+        "workers",
+        "command",
+        "detail"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "f60e633"
+    },
+    {
+      "path": "routes/gtu/process/kv1_replay/replay_simple_KV-1_009_00384574.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 7689,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "uid",
+        "profile",
+        "note",
+        "genome",
+        "evals_replayed",
+        "wall_s",
+        "config_hash",
+        "space",
+        "workers",
+        "command",
+        "detail"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "f60e633"
+    },
+    {
+      "path": "routes/gtu/process/kv1_v23_summary.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 202941,
+      "referenced_in_site": false,
+      "produced_by": "routes/kv1_v23_summary.py",
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "script",
+        "status",
+        "passport",
+        "model_point",
+        "family_ref",
+        "scenarios",
+        "profiles",
+        "hs_shaft_trl",
+        "creep_flag",
+        "pareto_all",
+        "pareto_groups",
+        "earlier_runs",
+        "package_detail_top",
+        "candidates",
+        "funnel"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "1258a07"
+    },
+    {
       "path": "routes/gtu/process/mass/mass_calibration.json",
       "track": "не определён",
       "kind": "данные",
@@ -27955,9 +28037,9 @@
         "software",
         "date"
       ],
-      "last_change": "2026-12-10",
-      "last_author": "skharkov1246",
-      "last_commit": "df41972"
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a6643d6"
     },
     {
       "path": "routes/gtu/validation/aws_repro_results.json",
@@ -28008,6 +28090,32 @@
       "last_commit": "df41972"
     },
     {
+      "path": "routes/gtu/validation/family_rpm_egt.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 59325,
+      "referenced_in_site": false,
+      "produced_by": "routes/family_rpm_egt.py",
+      "shape": "объект",
+      "top_keys": [
+        "task",
+        "date",
+        "software",
+        "inputs",
+        "method",
+        "rows",
+        "summary"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "77e279b"
+    },
+    {
       "path": "routes/gtu/validation/jobs_aws_validation.json",
       "track": "не определён",
       "kind": "данные",
@@ -28026,6 +28134,36 @@
       "last_change": "2026-12-10",
       "last_author": "skharkov1246",
       "last_commit": "df41972"
+    },
+    {
+      "path": "routes/gtu/validation/l1_on_oem_passports.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 191011,
+      "referenced_in_site": false,
+      "produced_by": "routes/l1_on_oem_passports.py",
+      "shape": "объект",
+      "top_keys": [
+        "task",
+        "date",
+        "software",
+        "inputs",
+        "method",
+        "assumptions",
+        "claim",
+        "l1_anchor",
+        "records",
+        "summary",
+        "verdict"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "109ce59"
     },
     {
       "path": "routes/gtu/validation/validation_fleet_results.json",
