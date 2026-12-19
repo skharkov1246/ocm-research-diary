@@ -26,11 +26,16 @@
             по Цвейфелю при удлинении опорной ступени 1,3. Компрессор - как L0: осевой одномерной модели на уровне 1 нет
             (meanline_l1 считает только центробежные и диагональные ступени).
   L1raw   - как L1, но сырой КПД модели потерь (eta_p_model, без привязки AX_SHIFT) - тот же выбор, что у числа KV-3 'raw'.
-Числа KV-3 (market/gg_fixed_geometry.json, turbine_model 'ko') получены market/gg_match.py: ядро воронки (process/blocks/chain
-повторяет funnel_space._core) и meanline_l1.ax_turbine; для 'calibrated' КПД турбин - eta_p (с AX_SHIFT), для 'raw' -
-eta_p_model. Поэтому «KV-3 минус Taurus 60 GS той же моделью» есть только у L1 (calibrated) и L1raw (raw); у cal и L0 разность
-с KV-3 смешивает две модели (cross_model в вердикте) и сравнением той же моделью не является. Компрессор и у L1 разный:
-у KV-3 - центробежная ступень уровня 1, у серийных машин - осевые ступени по формуле уровня 0.
+Числа KV-3 (market/gg_fixed_geometry.json, turbine_model 'ko') записаны market/gg_fixed_geometry.py. 'calibrated'
+(local_section_match.calibrated_design) - точка market/gg_offdesign_backpressure (режим 'fixed') на проекте победителя
+market/gg_match_margin.json, который market/gg_match.py сопряг с КПД турбин eta_p уровня 1 (meanline_l1.ax_turbine с привязкой
+AX_SHIFT; ядро воронки - process/blocks/chain повторяет funnel_space._core). 'raw' (raw_fixed_power) - КПД турбин пересчитан
+моделью потерь рядов meanline_l1 без привязки на замороженных проточных частях этого проекта, затем точка вне расчётного
+режима gg_offdesign_backpressure (режим 'governed', та же мощность). Ближайшие записи здесь - L1 (eta_p) и L1raw (eta_p_model):
+запись gg_match 'raw' (eta_p_model, обороты подбираются) берётся из gg_match_margin.json для сверки (claim.gg1.eff_el_gg_match_*).
+Поэтому «KV-3 минус Taurus 60 GS той же моделью» есть только у L1 (calibrated) и L1raw (raw); у cal и L0 разность с KV-3
+смешивает две модели (cross_model в вердикте) и сравнением той же моделью не является. Компрессор и у L1 разный: у KV-3 -
+осевые ступени и центробежная ступень уровня 1 (market/gg_warnings.json), у серийных машин - осевые ступени по формуле уровня 0.
 Устройство ядра (допущение, не чувствительность): у одновального ядра funnel_space._core воздух охлаждения ротора
 подмешивается за турбиной и работы не даёт; у gtu_cycle.cycle (и у двухвального ядра) он работает в силовой турбине. Разность
 двух записей при той же T41 и тех же КПД узлов считается для каждой точки (structure_vs_gtu_cycle).
@@ -41,8 +46,10 @@ eta_p_model. Поэтому «KV-3 минус Taurus 60 GS той же моде�
 воронки), окружная скорость турбин (×0,9), расход воздуха (выхлоп / 1,017 - правило семейства - против напечатанного расхода
 на входе), степень регенерации (Mercury 50 - не опубликована).
 
-Запуск из корня репозитория (около минуты, AWS не вызывается):
+Запуск из корня репозитория (около двух минут на одном ядре, AWS не вызывается):
   python3 routes/gtu/validation/l1_on_oem_passports.py            # -> routes/gtu/validation/l1_on_oem_passports.json
+Раздел «Вывод для заявки KV-3» в l1_on_oem_passports.md (между метками MD_BEGIN и MD_END) пишется этим же запуском из итога
+(md_conclusion); тест сверяет его с JSON.
 """
 import argparse
 import datetime
@@ -75,7 +82,7 @@ FLEET = os.path.join(GTU, "fleet")
 # частота нужна только уровню 1 (средний диаметр при заданной окружной скорости).
 MACHINES = [
     dict(id="taurus60:GS", file="gtu_fleet_taurus60.json", variant="GS", model=None,
-         rpm=(14950, None), rpm_src="паспорт: out_rpm 14950 (вал двигателя = вход редуктора)"),
+         rpm=(14950, None), rpm_src="паспорт: out_rpm 14950 max (наибольшая; вал двигателя = вход редуктора, номинал не напечатан)"),
     dict(id="taurus60:MD", file="gtu_fleet_taurus60.json", variant="MD", model=None,
          rpm=(15000, 14300), rpm_src="паспорт: extra.gp_max_rpm 15000, extra.pt_max_rpm 14300 (наибольшие; номинальные не опубликованы)"),
     dict(id="taurus65:GS", file="gtu_fleet_taurus65.json", variant="GS", model=None,
@@ -95,8 +102,10 @@ MACHINES = [
     dict(id="saturn20:GS", file="gtu_fleet_saturn20.json", variant="GS", model=None,
          rpm=(22300, None), rpm_src="паспорт: out_rpm 22300 (наибольшая)"),
     dict(id="saturn20:MD", file="gtu_fleet_saturn20.json", variant="MD", model=None,
-         rpm=(22300, 15000), rpm_src="паспорт: 22300 и 15000, принадлежность ГГ/СТ не установлена (extra.speed_conflict) - "
-                                     "взято как у GS: ГГ 22300, СТ 15000"),
+         rpm=(22300, 15000), rpm_alt=(15000, 22300),
+         rpm_src="конфликт (extra.speed_conflict): паспорт DS20MD/1109 печатает ГГ 15000 и СТ 22300 (наибольшие); взято обратно "
+                 "подписям, как у одновального GS с тем же компрессором: ГГ 22300, СТ 15000 (допущение); по подписям паспорта - "
+                 "sens.L1_rpm_alt, sens.L1raw_rpm_alt"),
     dict(id="mercury50:GS", file="gtu_fleet_mercury50.json", variant="GS", model=None,
          rpm=(14179, None), rpm_src="предварительно: extra.out_rpm_unverified 14179 (выдержка поиска, документ не открыт)"),
 ]
@@ -107,6 +116,9 @@ PHI_T = FS.CX_T                                         # 0,5 - ca/U на вых
 CLASSES = (("U", 1000.0), ("N", 1050.0), ("K", 1200.0))  # классы охлаждения gtu_family.COOL / make_model.COOL_AIR
 T41_MAX_K_EXTRAP = 1500.0                                # выше 1200 °C - класс K за пределом (пометка)
 SENS = dict(comp=FS.ETA_NOM["comp"], U=0.9)
+# чувствительность -> основная запись той же цепочки (для «было → стало» на тех же точках)
+SENS_BASE = {"L0_comp_minus_0.012": "L0", "L0_U_x0.9": "L0", "L1_U_x0.9": "L1", "L0_cool_K": "L0", "L1_cool_K": "L1",
+             "L0_air_printed": "L0", "cal_kv3_turb": "cal"}
 L1_FIELD = {"L1": "eta_p", "L1raw": "eta_p_model"}      # КПД турбины уровня 1: как market/gg_match.section ('calibrated' / 'raw')
 CHAINS = ("cal", "family", "L0", "L1", "L1raw")
 
@@ -151,6 +163,7 @@ def passport(m, pairs):
                 eff_pct=360000.0 / float(r["heat_rate_kJ_kWh"]), PR=float(r["PR"]), W_exh=float(r["exh_flow_kg_s"]),
                 EGT_C=float(r["exh_temp_C"]), shafts=sh, n_comp=F.stages_sum(r["comp_stages"]), n_gg=ngg, n_pt=npt,
                 comp_stages_src=r["comp_stages"], turb_stages_src=r["turb_stages"], rpm=m["rpm"], rpm_src=m["rpm_src"],
+                rpm_alt=m.get("rpm_alt"),
                 eta_gen=eg, eta_gen_src=eg_src, P_shaft_kW=float(r["power_kW"]) / eg,
                 air_printed_kg_s=air, air_kg_s=float(r["exh_flow_kg_s"]) / (1 + F.FAR),
                 recup="Mercury" in str(model))
@@ -372,15 +385,43 @@ def claim():
     arc = sorted(float(x["eta_el_model_pct"]) for x in rows)
     cyc = json.load(open(os.path.join(GTU, "market", "gg_redesign_cycles.json"), encoding="utf-8"))["selected"]
     eps = sorted(v["spec"]["eps"] for v in cyc.values())
+    win = json.load(open(os.path.join(GTU, "market", "gg_match_margin.json"), encoding="utf-8"))["winner"]
+    wrn = json.load(open(os.path.join(GTU, "market", "gg_warnings.json"), encoding="utf-8"))
+    if not (win["id"] == wrn["id"] == gg["id"]):
+        raise ValueError(f"разные проекты KV-3: {gg['id']}, {win['id']}, {wrn['id']}")
+    wc = wrn["models"]["calibrated"]
     return dict(
         gg1=dict(id=gg["id"], eff_el_calibrated_pct=ls["calibrated_design"]["eff_el_pct"],
                  eff_el_raw_pct=ls["raw_fixed_power"]["eff_el_pct"], T41_C=ls["calibrated_design"]["T41_C"],
                  eta_turb_calibrated=gg["calibrated_eta_anchor"], eta_turb_raw=gg["raw_fixed_annulus_eta_anchor"],
-                 src="market/gg_fixed_geometry.json → local_section_match.calibrated_design / raw_fixed_power .eff_el_pct; "
-                     "calibrated_eta_anchor, raw_fixed_annulus_eta_anchor (политропные КПД турбин ГГ и СТ)"),
+                 eff_el_gg_match_calibrated_pct=win["models"]["calibrated"]["eff_el"],
+                 eff_el_gg_match_raw_pct=win["models"]["raw"]["eff_el"],
+                 comp_axial_stages=wc["axial_compressor_stages_fixed_in_matching"],
+                 comp_centrifugal_eta=wc["centrifugal_eta_used"], comp_centrifugal_eta_internal=wc["centrifugal_eta_internal"],
+                 src="market/gg_fixed_geometry.json (пишет market/gg_fixed_geometry.py) → local_section_match.calibrated_design / "
+                     "raw_fixed_power .eff_el_pct; calibrated_eta_anchor, raw_fixed_annulus_eta_anchor (политропные КПД турбин ГГ и "
+                     "СТ); сверка - market/gg_match_margin.json → winner.models.calibrated / raw .eff_el (запись gg_match: eta_p / "
+                     "eta_p_model, обороты подбираются); компрессор - market/gg_warnings.json → models.calibrated "
+                     ".axial_compressor_stages_fixed_in_matching, .centrifugal_eta_used, .centrifugal_eta_internal"),
         archive82=dict(n=len(arc), min=arc[0], median=arc[len(arc) // 2], max=arc[-1],
                        src="market/fit_screen.csv → eta_el_model_pct (82 рекуперативных варианта)"),
         kv3_eps=dict(min=eps[0], max=eps[-1], src="market/gg_redesign_cycles.json → selected.*.spec.eps"))
+
+
+def sens_runs(pp):
+    """чувствительности точки простого цикла: ключ -> (цепочка, точка паспорта); порядок ключей - порядок записи в итог"""
+    out = {"L0_comp_minus_0.012": (Chain("L0", d_comp=SENS["comp"]), pp),
+           "L0_U_x0.9": (Chain("L0", kU=SENS["U"]), pp),
+           "L1_U_x0.9": (Chain("L1", kU=SENS["U"]), pp),
+           "L0_cool_K": (Chain("L0", cool="K"), pp),
+           "cal_kv3_turb": (Chain("cal", turb=tuple(claim()["gg1"]["eta_turb_calibrated"])), pp),
+           "L1_cool_K": (Chain("L1", cool="K"), pp)}
+    if pp["rpm_alt"]:                  # частоты валов спорны (Saturn 20 MD): уровень 1 при другой их принадлежности
+        for key in ("L1", "L1raw"):
+            out[f"{key}_rpm_alt"] = (Chain(key), dict(pp, rpm=pp["rpm_alt"]))
+    if pp["air_printed_kg_s"]:
+        out["L0_air_printed"] = (Chain("L0", air="printed"), pp)
+    return out
 
 
 def run(ids=None):
@@ -398,14 +439,8 @@ def run(ids=None):
         else:
             for key in CHAINS:
                 row["chains"][key] = Chain(key).solve(pp)
-            row["sens"]["L0_comp_minus_0.012"] = Chain("L0", d_comp=SENS["comp"]).solve(pp)
-            row["sens"]["L0_U_x0.9"] = Chain("L0", kU=SENS["U"]).solve(pp)
-            row["sens"]["L1_U_x0.9"] = Chain("L1", kU=SENS["U"]).solve(pp)
-            row["sens"]["L0_cool_K"] = Chain("L0", cool="K").solve(pp)
-            row["sens"]["cal_kv3_turb"] = Chain("cal", turb=tuple(claim()["gg1"]["eta_turb_calibrated"])).solve(pp)
-            row["sens"]["L1_cool_K"] = Chain("L1", cool="K").solve(pp)
-            if pp["air_printed_kg_s"]:
-                row["sens"]["L0_air_printed"] = Chain("L0", air="printed").solve(pp)
+            for key, (ch, p) in sens_runs(pp).items():
+                row["sens"][key] = ch.solve(p)
             row["structure_vs_gtu_cycle"] = {k: structure_vs_gtu_cycle(pp, row["chains"][k]) for k in ("L0", "L1", "L1raw")}
             row["structure_vs_gtu_cycle"]["L0_cool_K"] = structure_vs_gtu_cycle(pp, row["sens"]["L0_cool_K"])
         recs.append(row)
@@ -422,11 +457,17 @@ def summarize(recs):
                             d_EGT_K=stats([r["chains"][key]["d_EGT_K"] for r in v]),
                             d_W_exh_pct=stats([r["chains"][key]["d_W_exh_pct"] for r in v]),
                             ids=[r["passport"]["id"] for r in v]) for k, v in sel.items()}
-    sens = {}
-    for k in ("L0_comp_minus_0.012", "L0_U_x0.9", "L1_U_x0.9", "L0_cool_K", "L1_cool_K", "L0_air_printed", "cal_kv3_turb"):
+    sens, paired = {}, {}
+    for k, base in SENS_BASE.items():
         v = [r["sens"][k]["d_eta_pp"] for r in simple if r["sens"].get(k, {}).get("status") == "ok"]
         sens[k] = stats(v)
+        # «было → стало» на одних и тех же точках: основная запись цепочки и чувствительность решены обе
+        pr = [(r["passport"]["id"], r["chains"][base]["d_eta_pp"], r["sens"][k]["d_eta_pp"]) for r in simple
+              if r["sens"].get(k, {}).get("status") == "ok" and r["chains"][base].get("status") == "ok"]
+        paired[k] = dict(base_chain=base, ids=[i for i, _, _ in pr], base=stats([a for _, a, _ in pr]),
+                         sens=stats([b for _, _, b in pr]), shift=stats([b - a for _, a, b in pr]))
     out["sensitivity_L0_L1_d_eta_pp"] = sens
+    out["sensitivity_paired_d_eta_pp"] = paired
     # устройство ядра: gtu_cycle минус ядро при той же T41 (structure_vs_gtu_cycle) - по схеме валов и классу охлаждения
     grp = dict(single_K=lambda v: v["shafts"] == "single" and v["xr"] > 0,
                single_no_rotor_air=lambda v: v["shafts"] == "single" and not v["xr"] > 0, two=lambda v: v["shafts"] == "two")
@@ -464,16 +505,43 @@ def l1_anchor():
                 src="meanline_l1.ax_reference / ax_turbine: ψ 1,2, φ 0,5, U 400 м/с, Dm 0,6 м, T0 1273 K, p0 1,2 МПа, 30 кг/с")
 
 
-# число KV-3 -> цепочка, которой оно посчитано (market/gg_match.section: 'calibrated' - eta_p, 'raw' - eta_p_model)
+# число KV-3 -> ближайшая цепочка здесь (запись market/gg_match.section: 'calibrated' - eta_p, 'raw' - eta_p_model; число 'raw'
+# файла gg_fixed_geometry.json - пересчёт потерь рядов на замороженной проточной части, сверка с gg_match - CLAIM_GG_MATCH)
 CLAIM_CHAIN = (("calibrated", "eff_el_calibrated_pct", "L1"), ("raw", "eff_el_raw_pct", "L1raw"))
+CLAIM_GG_MATCH = {"calibrated": "eff_el_gg_match_calibrated_pct", "raw": "eff_el_gg_match_raw_pct"}
 BAND_SAMPLE = "independent"      # полосы ошибки всех цепочек - по одной выборке: без Taurus 60 GS и MD (сравниваемая машина)
+# пороги отличия от нуля: две ско ошибки модели; 2·√2 ско - разность двух независимых ошибок модели с одним ско (на KV-3 и на
+# Taurus 60 GS): ско разности √2·σ
+K2SD, K2SQ2SD = 2.0, 2.0 * math.sqrt(2.0)
+CMP = {True: "больше", False: "меньше"}
+MD = os.path.join(HERE, "l1_on_oem_passports.md")
+MD_BEGIN = "<!-- l04-conclusion:begin - раздел пишет l1_on_oem_passports.py (md_conclusion) из итога; правка вручную перезапишется -->"
+MD_END = "<!-- l04-conclusion:end -->"
+
+
+def _n(x, d=2, sign=True):
+    """число для текста: десятичная запятая, минус U+2212"""
+    s = f"{x:+.{d}f}" if sign else f"{x:.{d}f}"
+    return s.replace("-", "−").replace(".", ",")
+
+
+def _name(pp):
+    """короткое имя машины для текста: модель и исполнение («SGT-100 MD 5,7»)"""
+    v = str(pp["variant"]).replace(" MW", "").replace(".", ",")
+    m = re.sub(r"\s*\(.*?\)", "", str(pp["model"]))
+    return f"{m} {v}"
+
+
+def _pair(fl):
+    return f"обе {CMP[fl[0]]}" if fl[0] == fl[1] else f"{CMP[fl[0]]} / {CMP[fl[1]]}"
 
 
 def verdict(recs, summ, cl):
-    """заявленное преимущество KV-3 против паспорта Taurus 60 GS (оценка). Числа KV-3 посчитаны цепочкой уровня 1
-    (market/gg_match.py: ядро воронки + meanline_l1.ax_turbine, 'calibrated' - eta_p, 'raw' - eta_p_model), поэтому «KV-3 минус
-    Taurus 60 GS той же моделью» - только calibrated/L1 и raw/L1raw (claim). Разности KV-3 с Taurus 60 GS по cal и L0 смешивают
-    две модели (cross_model) и в вывод не входят; полосы ошибки cal, family, L0 - для сведения (bands)."""
+    """заявленное преимущество KV-3 против паспорта Taurus 60 GS (оценка). Числа KV-3 посчитаны моделью уровня 1 (ядро воронки
+    + meanline_l1.ax_turbine; запись - см. CLAIM_CHAIN и докстроку модуля), поэтому «KV-3 минус Taurus 60 GS той же моделью» -
+    только calibrated/L1 и raw/L1raw (claim). Разности KV-3 с Taurus 60 GS по cal и L0 смешивают две модели (cross_model) и в
+    вывод не входят; полосы ошибки cal, family, L0 - для сведения (bands). conclusion - предложения вывода, собранные из полей
+    этого же словаря (их же пишет md_conclusion в md)."""
     t60 = next(r for r in recs if r["passport"]["id"] == "taurus60:GS")
     gs_pass = t60["passport"]["eff_pct"]
     byid = {r["passport"]["id"]: r for r in recs}
@@ -488,29 +556,46 @@ def verdict(recs, summ, cl):
         bands[key] = dict(sample=BAND_SAMPLE, n=s["n"], band_pp=[s["min"], s["max"]], bias_pp=s["bias"], sd_pp=s["sd"],
                           max_abs_pp=s["max_abs"], ids=ids,
                           all_simple=dict(n=a["n"], band_pp=[a["min"], a["max"]], bias_pp=a["bias"], sd_pp=a["sd"]),
-                          without_max_abs=dict(dropped=worst, n=s1["n"], band_pp=[s1["min"], s1["max"]], bias_pp=s1["bias"],
-                                               sd_pp=s1["sd"]),
+                          without_max_abs=dict(dropped=worst, dropped_name=_name(byid[worst]["passport"]), n=s1["n"],
+                                               band_pp=[s1["min"], s1["max"]], bias_pp=s1["bias"], sd_pp=s1["sd"]),
                           taurus60_gs_model_pct=c.get("eta_iface_pct"), taurus60_gs_err_pp=c.get("d_eta_pp"))
     claim_rows = {}
     for form, fld, key in CLAIM_CHAIN:
         kv = cl["gg1"][fld]
         c = t60["chains"][key]
         b = bands[key]
+        b1 = b["without_max_abs"]
+        sd, sd1 = b["sd_pp"], b1["sd_pp"]
         adv = kv - gs_pass
         like = kv - c["eta_iface_pct"]
         hi_all = b["all_simple"]["band_pp"][1]
+        res7, res_all = adv - b["band_pp"][1], adv - hi_all
+
+        def tests(x, sd=sd, sd1=sd1):
+            """[> 2 ско, > 2 ско без точки, > 2·√2 ско, > 2·√2 ско без точки]"""
+            return [bool(x - K2SD * sd > 0), bool(x - K2SD * sd1 > 0), bool(x > K2SQ2SD * sd), bool(x > K2SQ2SD * sd1)]
+        kvm = cl["gg1"].get(CLAIM_GG_MATCH[form])
+        likem = None if kvm is None else kvm - c["eta_iface_pct"]
         claim_rows[form] = dict(
             kv3_pct=kv, kv3_src=f"claim.gg1.{fld}", chain=key, taurus60_gs_passport_pct=gs_pass,
             taurus60_gs_model_pct=c["eta_iface_pct"], taurus60_gs_err_pp=c["d_eta_pp"],
             adv_vs_passport_pp=adv, like_for_like_adv_pp=like,
-            tool_err_band_pp=b["band_pp"], tool_err_bias_pp=b["bias_pp"], tool_err_sd_pp=b["sd_pp"],
-            adv_minus_worst_optimism_pp=adv - b["band_pp"][1], adv_minus_worst_optimism_all_simple_pp=adv - hi_all,
-            claimed_above_worst_optimism=bool(adv - b["band_pp"][1] > 0),
+            tool_err_band_pp=b["band_pp"], tool_err_bias_pp=b["bias_pp"], tool_err_sd_pp=sd, tool_err_n=b["n"],
+            tool_err_n_all_simple=b["all_simple"]["n"],
+            adv_minus_worst_optimism_pp=res7, adv_minus_worst_optimism_all_simple_pp=res_all,
+            claimed_above_worst_optimism=bool(res7 > 0),
+            # остаток «заявка минус наибольший оптимизм» (n точек / все точки) против ско: по n точкам и без точки с наибольшей ошибкой
+            worst_optimism_residual_above_sd=[bool(res7 > sd), bool(res_all > sd)],
+            worst_optimism_residual_above_sd_without_max_abs=[bool(res7 > sd1), bool(res_all > sd1)],
             adv_minus_bias_pp=adv - b["bias_pp"],
-            like_for_like_above_2sd=bool(like - 2 * b["sd_pp"] > 0),
-            without_max_abs=dict(dropped=b["without_max_abs"]["dropped"], sd_pp=b["without_max_abs"]["sd_pp"],
-                                 adv_minus_bias_pp=adv - b["without_max_abs"]["bias_pp"],
-                                 like_for_like_above_2sd=bool(like - 2 * b["without_max_abs"]["sd_pp"] > 0)))
+            two_sd_pp=K2SD * sd, two_sqrt2_sd_pp=K2SQ2SD * sd,
+            like_for_like_above_2sd=tests(like)[0], like_for_like_above_2sqrt2sd=tests(like)[2],
+            without_max_abs=dict(dropped=b1["dropped"], dropped_name=b1["dropped_name"], n=b1["n"], sd_pp=sd1,
+                                 adv_minus_bias_pp=adv - b1["bias_pp"], two_sd_pp=K2SD * sd1, two_sqrt2_sd_pp=K2SQ2SD * sd1,
+                                 like_for_like_above_2sd=tests(like)[1], like_for_like_above_2sqrt2sd=tests(like)[3]),
+            # сверка записи числа KV-3: то же, но число KV-3 - запись market/gg_match (gg_match_margin.json)
+            kv3_gg_match_pct=kvm, like_for_like_gg_match_pp=likem,
+            gg_match_same_tests=None if likem is None else tests(likem) == tests(like))
     cross = {}
     for key in ("cal", "L0"):
         c = t60["chains"][key]
@@ -520,34 +605,168 @@ def verdict(recs, summ, cl):
     likes = [v["like_for_like_adv_pp"] for v in claim_rows.values()]
     above = [v["like_for_like_above_2sd"] for v in claim_rows.values()]
     above1 = [v["without_max_abs"]["like_for_like_above_2sd"] for v in claim_rows.values()]
-    rng = "…".join(f"{x:+.1f}".replace(".", ",") for x in (min(likes), max(likes)))
+    above22 = [v["like_for_like_above_2sqrt2sd"] for v in claim_rows.values()]
+    above22_1 = [v["without_max_abs"]["like_for_like_above_2sqrt2sd"] for v in claim_rows.values()]
     yn = {True: "да", False: "нет"}
     checks = ", ".join(f"{f} - {yn[a]} / {yn[b]}" for f, a, b in zip(claim_rows, above, above1))
-    if all(above) and all(above1):
-        concl = "это больше двух ско ошибки модели на паспортах серийных машин - преимущество от нуля отличается"
+    checks22 = ", ".join(f"{f} - {yn[a]} / {yn[b]}" for f, a, b in zip(claim_rows, above22, above22_1))
+    if all(above22) and all(above22_1):
+        concl = "это больше 2·√2 ско ошибки модели на паспортах серийных машин во всех проверках - преимущество от нуля отличается"
+        short = "это больше ошибки модели на паспортах серийных машин"
     elif any(above) or any(above1):
-        concl = (f"больше двух ско ошибки модели на паспортах (по выборке {BAND_SAMPLE} / без точки с наибольшей ошибкой): {checks} - "
-                 "надёжно от нуля не отличается")
+        concl = (f"больше двух ско ошибки модели на паспортах (выборка {BAND_SAMPLE} / без точки с наибольшей ошибкой): {checks}; "
+                 f"больше 2·√2 ско (разность двух ошибок модели): {checks22} - надёжно от нуля не отличается")
+        short = "надёжно от ошибки модели на паспортах серийных машин это не отличается"
     else:
         concl = ("это меньше двух ско ошибки модели на паспортах серийных машин - преимущество расчётом не подтверждено и не "
                  "опровергнуто")
-    return dict(
+        short = "это в пределах ошибки модели на паспортах серийных машин"
+    g = cl["gg1"]
+    eta_c_t60 = t60["chains"]["L1"]["aux"]["eta_c"]
+    comp = (f"компрессор в моделях разный: у KV-3 - осевые ступени ({g['comp_axial_stages']}) и центробежная ступень уровня 1 с "
+            f"политропным КПД {_n(g['comp_centrifugal_eta'], 3, False)} (по внутренней модели "
+            f"{_n(g['comp_centrifugal_eta_internal'], 3, False)}), у Taurus 60 GS - осевые ступени ({t60['passport']['n_comp']}) "
+            f"по формуле уровня 0 с КПД {_n(eta_c_t60, 3, False)}")
+    lo, hi = min(likes), max(likes)
+    if lo > 0:
+        head = (f"По нашей модели уровня 1 КПД KV-3 на клеммах на {_n(lo, 1, False)}…{_n(hi, 1, False)} п. п. выше, чем у "
+                "Taurus 60 GS, посчитанного той же моделью турбин и тем же ядром цикла (оценка)")
+    else:
+        head = (f"По нашей модели уровня 1 разность КПД KV-3 на клеммах и Taurus 60 GS, посчитанного той же моделью турбин и тем же "
+                f"ядром цикла, - {_n(lo, 1)}…{_n(hi, 1)} п. п. (оценка)")
+    out = dict(
         claim=claim_rows, bands=bands, cross_model=cross,
-        cross_model_note="KV-3 посчитан цепочкой уровня 1, Taurus 60 GS здесь - цепочкой cal или L0: разность смешивает две модели, "
+        cross_model_note="KV-3 посчитан моделью уровня 1, Taurus 60 GS здесь - цепочкой cal или L0: разность смешивает две модели, "
                          "ошибка модели на Taurus 60 GS не вычитается; это не сравнение той же моделью. Чтобы сравнить по cal и L0, "
-                         "нужно пересчитать сам KV-3 этими цепочками (не сделано)",
-        same_model_scope="одна модель турбин (meanline_l1.ax_turbine, Kacker & Okapuu) и одно ядро цикла; компрессор разный: у KV-3 - "
-                         "центробежная ступень уровня 1, у Taurus 60 GS - 12 осевых ступеней по формуле уровня 0 eta_comp('О') "
-                         "(осевой модели уровня 1 нет); у KV-3 рекуператор, у Taurus 60 GS - нет",
+                         "нужно пересчитать сам KV-3 этими цепочками (не сделано). Числа KV-3 записаны market/gg_fixed_geometry.py "
+                         "(claim.gg1.src)",
+        same_model_scope=f"одна модель турбин (meanline_l1.ax_turbine, Kacker & Okapuu) и одно ядро цикла; {comp} (осевой модели "
+                         "уровня 1 нет); у KV-3 рекуператор, у Taurus 60 GS - нет",
         publish=dict(
-            like_for_like_range_pp=[min(likes), max(likes)], like_for_like_above_2sd_any=any(above),
+            like_for_like_range_pp=[lo, hi], like_for_like_above_2sd_any=any(above),
             like_for_like_above_2sd_without_max_abs=above1,
+            like_for_like_above_2sqrt2sd=above22, like_for_like_above_2sqrt2sd_without_max_abs=above22_1,
             rule="разность «KV-3 минус Taurus 60 GS» той же моделью уровня 1: calibrated - L1 (eta_p), raw - L1raw (eta_p_model); "
-                 "отличие от нуля - если разность больше двух ско ошибки этой модели на паспортах (выборка independent); оценка",
-            text=f"по модели уровня 1 КПД KV-3 на клеммах против КПД Taurus 60 GS, посчитанного той же моделью: {rng} п. п. "
-                 f"(оценка); {concl}; рекуперативная часть на серийной машине не проверена",
+                 "сравнивается с двумя ско ошибки этой модели на паспортах (выборка independent и без точки с наибольшей ошибкой) "
+                 "и с 2·√2 ско (разность двух независимых ошибок модели с одним ско); отличие от нуля - только если разность больше "
+                 "2·√2 ско во всех проверках; оценка",
+            checks=concl,
+            text=f"{head}; {comp}; {short}; рекуперативная часть на серийной машине не проверена",
             note="рекуперативная часть (у KV-3 рекуператор) на паспорте не проверена: Mercury 50 - единственная рекуперативная "
                  "машина, её степень регенерации не опубликована (records[mercury50:GS])"))
+    out["conclusion"] = conclusion(out, t60, summ, cl)
+    return out
+
+
+def conclusion(v, t60, summ, cl):
+    """предложения раздела «Вывод для заявки KV-3»: каждое число и каждое «больше/меньше» - из полей вердикта и сводки"""
+    rows = v["claim"]
+    it = list(rows.items())
+    out = []
+    out.append("Разность КПД KV-3 и Taurus 60 GS той же моделью (like_for_like_adv_pp, оценка): "
+               + ", ".join(f"{f} ({r['chain']}) {_n(r['like_for_like_adv_pp'])}" for f, r in it) + " п. п.")
+    out.append(f"Порог «две ско ошибки модели» на паспортах выборки {BAND_SAMPLE}: "
+               + "; ".join(f"{f} {_n(r['like_for_like_adv_pp'])} — {CMP[r['like_for_like_above_2sd']]} "
+                           f"{_n(r['two_sd_pp'], 2, False)} (ско {_n(r['tool_err_sd_pp'], 2, False)}, {r['tool_err_n']} точек)"
+                           for f, r in it) + ".")
+    out.append("Без точки с наибольшей ошибкой: "
+               + "; ".join(f"{f} {_n(r['like_for_like_adv_pp'])} — {CMP[r['without_max_abs']['like_for_like_above_2sd']]} "
+                           f"{_n(r['without_max_abs']['two_sd_pp'], 2, False)} (без {r['without_max_abs']['dropped_name']}: ско "
+                           f"{_n(r['without_max_abs']['sd_pp'], 2, False)}, {r['without_max_abs']['n']} точек)" for f, r in it) + ".")
+    out.append("В разности «KV-3 минус Taurus 60 GS» две ошибки модели (на KV-3 и на Taurus 60 GS); если они независимы и с одним "
+               "ско, ско разности в √2 раз больше и порог — 2·√2 ско: "
+               + "; ".join(f"{f} {_n(r['like_for_like_adv_pp'])} — {CMP[r['like_for_like_above_2sqrt2sd']]} "
+                           f"{_n(r['two_sqrt2_sd_pp'], 2, False)} ({r['tool_err_n']} точек) и "
+                           f"{CMP[r['without_max_abs']['like_for_like_above_2sqrt2sd']]} "
+                           f"{_n(r['without_max_abs']['two_sqrt2_sd_pp'], 2, False)} (без "
+                           f"{r['without_max_abs']['dropped_name']})" for f, r in it) + ".")
+    p = v["publish"]
+    tests = [p["like_for_like_above_2sd_without_max_abs"], [r["like_for_like_above_2sd"] for _, r in it]]
+    dep = []
+    if any(a != b for a, b in zip(*tests)):
+        dep.append("от одной точки (" + ", ".join(sorted({r["without_max_abs"]["dropped_name"] for _, r in it})) + ")")
+    if any(len(set(t)) > 1 for t in tests):
+        dep.append("от записи модели потерь (calibrated или raw)")
+    out.append("Итог: " + p["checks"] + (("; ответ по двум ско зависит " + " и ".join(dep)) if dep else "") + ".")
+    out.append("Заявка против паспорта (adv_vs_passport_pp): "
+               + ", ".join(f"{f} {_n(r['adv_vs_passport_pp'])}" for f, r in it)
+               + " п. п.; в ней оптимизм модели уровня 1 на самом Taurus 60 GS: "
+               + ", ".join(f"{_n(r['taurus60_gs_err_pp'])} ({r['chain']})" for f, r in it) + " п. п.")
+    out.append("За вычетом наибольшего оптимизма модели на других машинах (adv_minus_worst_optimism_pp, по выборке "
+               f"{BAND_SAMPLE} / по всем точкам простого цикла) остаётся: "
+               + "; ".join(f"{f} {_n(r['adv_minus_worst_optimism_pp'])} / {_n(r['adv_minus_worst_optimism_all_simple_pp'])} "
+                           f"({r['tool_err_n']} / {r['tool_err_n_all_simple']} точек) — {_pair(r['worst_optimism_residual_above_sd'])} "
+                           f"ско по выборке ({_n(r['tool_err_sd_pp'], 2, False)}) и "
+                           f"{_pair(r['worst_optimism_residual_above_sd_without_max_abs'])} ско без "
+                           f"{r['without_max_abs']['dropped_name']} ({_n(r['without_max_abs']['sd_pp'], 2, False)})"
+                           for f, r in it) + ".")
+    gm = [(f, r) for f, r in it if r["kv3_gg_match_pct"] is not None]
+    if gm:
+        same = all(r["gg_match_same_tests"] for _, r in gm)
+        out.append("Сверка записи чисел KV-3 (claim.gg1.src): "
+                   + "; ".join(f"{f} {_n(r['kv3_pct'], 2, False)} (gg_fixed_geometry.json) и {_n(r['kv3_gg_match_pct'], 2, False)} "
+                               f"(gg_match_margin.json), разность той же моделью {_n(r['like_for_like_adv_pp'])} и "
+                               f"{_n(r['like_for_like_gg_match_pp'])}" for f, r in gm)
+                   + (" — проверки двух и 2·√2 ско дают тот же ответ." if same else " — проверки двух и 2·√2 ско дают другой ответ."))
+    cm, bd = v["cross_model"], v["bands"]
+    out.append("Разности KV-3 с Taurus 60 GS по "
+               + " и ".join(f"{k} ({_n(min(c['kv3_minus_taurus60_model_pp']))}…{_n(max(c['kv3_minus_taurus60_model_pp']))})"
+                            for k, c in cm.items())
+               + " (cross_model) смешивают две модели: KV-3 этими цепочками не считался, поэтому и их полосы ошибки ("
+               + ", ".join(f"{k} {_n(bd[k]['band_pp'][0])}…{_n(bd[k]['band_pp'][1])}" for k in cm)
+               + ") к числам KV-3 не применимы; чтобы сравнить по ним, нужно пересчитать сам KV-3 этими цепочками — не сделано.")
+    sh = summ["sensitivity_paired_d_eta_pp"]["cal_kv3_turb"]["shift"]
+    ca = t60["chains"]["cal"]["aux"]
+    tk = cl["gg1"]["eta_turb_calibrated"]
+    if sh:
+        out.append(f"Часть преимущества — допущения KV-3: политропный КПД турбин GG1 {_n(tk[0], 3, False)} / {_n(tk[1], 3, False)} "
+                   f"против калибровки T60 {_n(ca['eta_gg'], 3, False)} / {_n(ca['eta_pt'], 3, False)} (ГГ / СТ); у цепочки cal "
+                   f"на серийных точках это {_n(sh['min'])}…{_n(sh['max'])} п. п. к каждой точке "
+                   "(summary.sensitivity_paired_d_eta_pp.cal_kv3_turb.shift).")
+    out.append(v["same_model_scope"][0].upper() + v["same_model_scope"][1:]
+               + "; рекуперативная часть паспортом не подтверждена (Mercury 50 — степень регенерации не опубликована).")
+    return out
+
+
+def md_conclusion(res):
+    """раздел md «Вывод для заявки KV-3» из итога (res - словарь l1_on_oem_passports.json): таблица, пункты verdict.conclusion,
+    фраза для публикации verdict.publish.text"""
+    v = res["verdict"]
+    it = list(v["claim"].items())
+    L = [MD_BEGIN, "## Вывод для заявки KV-3", "",
+         "Той же моделью, что и KV-3 (`verdict.claim`; полосы ошибки — выборка `independent`). Таблица и пункты записаны скриптом "
+         "из итога (`verdict.conclusion`, `verdict.publish.text`); тест сверяет раздел с JSON.", "",
+         "| число KV-3, % | цепочка | Taurus 60 GS: модель / паспорт, % | ошибка модели на Taurus 60 GS, п. п. | KV-3 минус "
+         "Taurus 60 GS той же моделью, п. п. | ско ошибки модели, п. п. (точек; без точки с наибольшей ошибкой) | 2 ско / 2·√2 ско, "
+         "п. п. (без точки) | заявка минус наибольший оптимизм модели, п. п. (выборка / все точки) |",
+         "|---|---|---|---:|---:|---|---|---|"]
+    for f, r in it:
+        w = r["without_max_abs"]
+        L.append(f"| {f} {_n(r['kv3_pct'], 2, False)} | {r['chain']} | {_n(r['taurus60_gs_model_pct'], 2, False)} / "
+                 f"{_n(r['taurus60_gs_passport_pct'], 2, False)} | {_n(r['taurus60_gs_err_pp'])} | {_n(r['like_for_like_adv_pp'])} | "
+                 f"{_n(r['tool_err_sd_pp'], 2, False)} ({r['tool_err_n']}; без {w['dropped_name']} — {_n(w['sd_pp'], 2, False)}, "
+                 f"{w['n']}) | {_n(r['two_sd_pp'], 2, False)} / {_n(r['two_sqrt2_sd_pp'], 2, False)} "
+                 f"({_n(w['two_sd_pp'], 2, False)} / {_n(w['two_sqrt2_sd_pp'], 2, False)}) | "
+                 f"{_n(r['adv_minus_worst_optimism_pp'])} / {_n(r['adv_minus_worst_optimism_all_simple_pp'])} |")
+    L.append("")
+    L += [f"- {s}" for s in v["conclusion"]]
+    adv = [r["adv_vs_passport_pp"] for _, r in it]
+    cal_hi = max(v["cross_model"]["cal"]["kv3_minus_taurus60_model_pp"])
+    L += ["", f"**Публиковать:** «{v['publish']['text']}».", "",
+          f"Не публиковать «+{_n(sum(adv) / len(adv), 0, False)} п. п.» (заявка против паспорта, {_n(min(adv))}…{_n(max(adv))}) и "
+          f"«1…5 п. п.»: верхняя граница прежней формулировки ({_n(cal_hi)}) получена вычитанием числа другой модели (cal) и "
+          "сравнением той же моделью не является.", MD_END]
+    return "\n".join(L)
+
+
+def write_md(res, path=MD):
+    """заменить в md раздел между MD_BEGIN и MD_END на md_conclusion(res)"""
+    s = open(path, encoding="utf-8").read()
+    i, j = s.find(MD_BEGIN), s.find(MD_END)
+    if i < 0 or j < i:
+        raise ValueError(f"{path}: нет меток раздела вывода")
+    s = s[:i] + md_conclusion(res) + s[j + len(MD_END):]
+    open(path, "w", encoding="utf-8").write(s)
 
 
 def main(argv=None):
@@ -561,7 +780,8 @@ def main(argv=None):
     ver = verdict(recs, summ, cl) if summ else None
     files = [os.path.join(GTU, p) for p in ("gtu_cycle.py", "gtu_family.py", "gtu_study_results.json", "funnel/funnel_space.py",
                                             "funnel/make_model.py", "funnel/meanline_l1.py", "market/gg_fixed_geometry.json",
-                                            "market/fit_screen.csv", "market/gg_redesign_cycles.json")]
+                                            "market/fit_screen.csv", "market/gg_redesign_cycles.json",
+                                            "market/gg_match_margin.json", "market/gg_warnings.json")]
     files += sorted({os.path.join(FLEET, m["file"]) for m in MACHINES}) + [os.path.abspath(__file__)]
     res = dict(
         task="L04: цепочка оценки концепций KV на серийных машинах с паспортами (оценка)",
@@ -586,6 +806,8 @@ def main(argv=None):
                          t41_above_class_note=f"T41 выше 1200 °C - класс K за пределом (above_class), счёт до {T41_MAX_K_EXTRAP:g} °C"),
         claim=cl, l1_anchor=l1_anchor(), records=recs, summary=summ, verdict=ver)
     json.dump(res, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
+    if ver and os.path.abspath(a.out) == OUT:          # раздел вывода в md - из записанного итога (те же числа, что в JSON)
+        write_md(json.load(open(OUT, encoding="utf-8")))
     for r in recs:
         p = r["passport"]
         line = f"{p['id']:14s} паспорт {p['eff_pct']:.2f} %, {p['EGT_C']:.0f} °C |"
