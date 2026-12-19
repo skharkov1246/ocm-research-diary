@@ -41,7 +41,7 @@
   },
   {
    "file": "routes/gtu/validation/l1_height_correction.py",
-   "sha256": "59991e44fc5995b27afd9d89c89f9423d576f69749f3eb2316fef5671de8f9c2"
+   "sha256": "115d41c77d7fe736bf63a9af6cf9fe2a94444342a41e80dc4ecdf4e293537f4c"
   }
  ],
  "method": {
@@ -50,7 +50,10 @@
   "samples": "all - все точки таблицы; no_max_abs - без точки с наибольшей |ошибкой| (по цепочке и записи); independent - список summary.<цепочка>.independent.ids L04 (без Taurus 60 GS и MD); independent_no_max_abs - она без своей точки с наибольшей |ошибкой|",
   "yvars": "d_eta - ошибка L04 (модель минус паспорт, п. п.); d_eta_struct - плюс structure_vs_gtu_cycle.<цепочка>.d_vs_core_pp (запись gtu_cycle вместо ядра: у одновальной класса K воздух ротора работает)",
   "decision": "поправка поддержана, только если на признаке объединения work и записи d_eta у обеих выборок all и no_max_abs: ско LOO меньше нулевой, интервалы t и бутстрепа не содержат нуля, знак наклона один; из поддержанных - наименьшее ско LOO на all; иначе - поправка не поддержана, числа L04 не меняются (точечный наклон и края интервала - справочно)",
-  "physical": "цепочки L1 / L1raw L04 (Chain.solve) на Taurus 60 GS: в l1_turbine расход через модель турбины ×k - высота лопаток ≈ ×k (T41 и плотность пересчитываются, достигнутая высота - H_last_mm точки) при тех же Dm, U, n, ψ, φ, T41-поиске под мощность и классе охлаждения основного решения; числа лопаток - по Цвейфелю при H/b 1,3 (zweifel, путь цепочки) или основного решения (fixed_z, удлинение ×k); KV-3-подобные k - высота ГГ KV-3 и средняя по работе высота KV-3 к высоте Taurus 60 GS; собственный наклон модели - секущая от k = 1 до высоты ГГ KV-3",
+  "boot_seeds": "флаг «интервал бутстрепа не содержит нуля» всех вариантов пересчитан при 10 зёрнах (20261219…20261228): видно, у каких вариантов край интервала у нуля держится на ошибке Монте-Карло; решение от зерна не зависит, пока интервал t содержит нуль",
+  "sign_check": "знак наклона - точечная оценка: подбор без машин класса охлаждения K (по цепочке) и наклон без каждой одной точки (основной признак, запись d_eta); «знак задают машины класса K» - если без них интервал t содержит нуль и наклон по модулю меньше половины наклона на всех точках",
+  "anchor_check": "средний оптимизм сидит в свободном члене, а наклон и перекрёстная проверка мерят только разброс между машинами; проверка среднего: значение прямой подбора и его 95 % интервал по t у машины с высотой лопаток опорной ступени привязки уровня 1 (l1_anchor.H3_m; надбавка модели за высоту там нулевая по построению; оценка: привязка принята верной); признаки H и ln H (H/Dm опорной ступени в итоге L04 нет)",
+  "physical": "цепочки L1 / L1raw L04 (Chain.solve) на Taurus 60 GS: в l1_turbine расход через модель турбины ×k - высота лопаток ≈ ×k (T41 и плотность пересчитываются, достигнутая высота - H_last_mm точки) при тех же Dm, U, n, ψ, φ, T41-поиске под мощность и классе охлаждения основного решения; числа лопаток - по Цвейфелю при H/b 1,3 (zweifel, путь цепочки) или основного решения (fixed_z, удлинение ×k); KV-3-подобные k - высота ГГ KV-3 и средняя по работе высота KV-3 к высоте Taurus 60 GS; собственный наклон модели - секущая от k = 1 до высоты ГГ KV-3; изменение ошибки на самой высоте KV-3 (достигнутая высота отличается от k·H) - по этой секущей в ln H (оценка)",
   "apply": "разность KV-3 минус Taurus 60 GS той же моделью (verdict.claim L04: calibrated - L1, raw и gg_match - L1raw) меняется на −b·(f_KV3 − f_T60); если бы вся надбавка модели за высоту была ложной - на −S·(f_KV3 − f_T60), S - собственный наклон модели (physical); KV-3 - замороженная проточная часть gg_fixed_geometry.json (ГГ - GG1, СТ - PT2, работа СТ - PT1 + PT2), gg_match - свои H3 из gg_match_margin.json; ско ошибки модели - справочно после поправки по точечному наклону",
   "ranking": "допустимые варианты слияния L1 v3.5 KV-3 (routes/gtu/funnel/aws/l1_v35/funnel_l1_KV-3_m3644.csv): точка пересчитана funnel_l1.solve_l1 (КПД на клеммах совпадает с CSV); места по убыванию КПД на клеммах CSV (при равенстве - по j); счёт по 50 лучшим: сдвиг больше 5 мест, выбыли из 50, место хуже / лучше; поправка −b·s_ax·(f̄_ax − f̄ подбора), у радиальной турбины ГГ (вне выборки паспортов) её доля работы без поправки; популяции - после правила ресурса диска (l1_v35_fea_life_remerge.json) и до него"
  },
@@ -58,6 +61,18 @@
   "ci": 0.95,
   "boot_B": 4000,
   "boot_seed": 20261219,
+  "boot_seeds_check": [
+   20261219,
+   20261220,
+   20261221,
+   20261222,
+   20261223,
+   20261224,
+   20261225,
+   20261226,
+   20261227,
+   20261228
+  ],
   "top_n": 50,
   "rank_shift": 5,
   "scales": [
@@ -71,6 +86,10 @@
   "decision_samples": [
    "all",
    "no_max_abs"
+  ],
+  "anchor_feats": [
+   "H_mm",
+   "lnH"
   ]
  },
  "inputs_l04": {
@@ -88,13 +107,15 @@
    "raw": 1.0490722086700954
   },
   "l1_anchor_H3_mm": 42.89144987386713,
-  "src": "l1_on_oem_passports.json → verdict.claim.<calibrated|raw>.like_for_like_adv_pp, like_for_like_gg_match_pp, tool_err_sd_pp, without_max_abs.sd_pp; l1_anchor.H3_m"
+  "l1_anchor_target": 0.885,
+  "src": "l1_on_oem_passports.json → verdict.claim.<calibrated|raw>.like_for_like_adv_pp, like_for_like_gg_match_pp, tool_err_sd_pp, without_max_abs.sd_pp; l1_anchor.H3_m, target"
  },
  "table": {
   "rows": [
    {
     "id": "taurus60:GS",
     "name": "Taurus 60 GS",
+    "model": "Taurus 60",
     "shafts": "single",
     "n_gg": 3,
     "n_pt": 0,
@@ -102,6 +123,8 @@
      14950,
      null
     ],
+    "generator": true,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
     "L1": {
      "d_eta_pp": 2.8305346627575148,
      "d_vs_core_pp": 0.029309401860324158,
@@ -186,6 +209,7 @@
    {
     "id": "taurus60:MD",
     "name": "Taurus 60 MD",
+    "model": "Taurus 60",
     "shafts": "two",
     "n_gg": 2,
     "n_pt": 2,
@@ -193,6 +217,8 @@
      15000,
      14300
     ],
+    "generator": false,
+    "eta_gen_src": "привод: мощность на валу",
     "L1": {
      "d_eta_pp": 3.6241872595659324,
      "d_vs_core_pp": 0.034096442103532354,
@@ -297,6 +323,7 @@
    {
     "id": "taurus65:GS",
     "name": "Taurus 65 GS",
+    "model": "Taurus 65",
     "shafts": "single",
     "n_gg": 3,
     "n_pt": 0,
@@ -304,6 +331,8 @@
      14950,
      null
     ],
+    "generator": true,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
     "L1": {
      "d_eta_pp": 0.4444257526263229,
      "d_vs_core_pp": 1.218646299860339,
@@ -388,6 +417,7 @@
    {
     "id": "sgta05:KB5S",
     "name": "SGT-A05 KB5S PG",
+    "model": "SGT-A05 KB5S",
     "shafts": "single",
     "n_gg": 4,
     "n_pt": 0,
@@ -395,6 +425,8 @@
      14200,
      null
     ],
+    "generator": true,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
     "L1": {
      "d_eta_pp": 3.108738033898767,
      "d_vs_core_pp": 0.022116302220936745,
@@ -479,6 +511,7 @@
    {
     "id": "sgta05:KB7S",
     "name": "SGT-A05 KB7S PG",
+    "model": "SGT-A05 KB7S",
     "shafts": "single",
     "n_gg": 4,
     "n_pt": 0,
@@ -486,6 +519,8 @@
      14600,
      null
     ],
+    "generator": true,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
     "L1": {
      "d_eta_pp": 3.152369059532134,
      "d_vs_core_pp": 0.03817971895419703,
@@ -570,6 +605,7 @@
    {
     "id": "sgta05:KB7HE",
     "name": "SGT-A05 KB7HE PG",
+    "model": "SGT-A05 KB7HE",
     "shafts": "single",
     "n_gg": 4,
     "n_pt": 0,
@@ -577,6 +613,8 @@
      14600,
      null
     ],
+    "generator": true,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
     "L1": {
      "d_eta_pp": 2.841425292027708,
      "d_vs_core_pp": 0.03564333691091548,
@@ -661,6 +699,7 @@
    {
     "id": "sgt100:MD5.7",
     "name": "SGT-100 MD 5,7",
+    "model": "SGT-100",
     "shafts": "two",
     "n_gg": 1,
     "n_pt": 2,
@@ -668,6 +707,8 @@
      17384,
      13000
     ],
+    "generator": false,
+    "eta_gen_src": "привод: мощность на валу",
     "L1": {
      "d_eta_pp": -5.533481813198563,
      "d_vs_core_pp": 0.012137864978921442,
@@ -772,6 +813,7 @@
    {
     "id": "saturn20:GS",
     "name": "Saturn 20 GS",
+    "model": "Saturn 20",
     "shafts": "single",
     "n_gg": 3,
     "n_pt": 0,
@@ -779,6 +821,8 @@
      22300,
      null
     ],
+    "generator": true,
+    "eta_gen_src": "допущение 0,972·0,985 (пары GS/MD при одних условиях ISO в паспортах нет)",
     "L1": {
      "d_eta_pp": 3.189683693763225,
      "d_vs_core_pp": 0.016779509877792975,
@@ -863,6 +907,7 @@
    {
     "id": "saturn20:MD",
     "name": "Saturn 20 MD",
+    "model": "Saturn 20",
     "shafts": "two",
     "n_gg": 2,
     "n_pt": 1,
@@ -870,6 +915,8 @@
      22300,
      15000
     ],
+    "generator": false,
+    "eta_gen_src": "привод: мощность на валу",
     "L1": {
      "d_eta_pp": 2.8533129813229614,
      "d_vs_core_pp": 0.015983020385128555,
@@ -977,20 +1024,47 @@
    {
     "id": "sgt100:PG5.1",
     "name": "SGT-100 PG 5,1",
+    "model": "SGT-100",
     "recup": false,
-    "why": "L1: нет решения (мощность не набирается до T41 1500 °C); L1raw: нет решения (мощность не набирается до T41 1500 °C)"
+    "why": "L1: нет решения (мощность не набирается до T41 1500 °C); L1raw: нет решения (мощность не набирается до T41 1500 °C)",
+    "status": {
+     "L1": "нет решения",
+     "L1raw": "нет решения"
+    },
+    "reason": {
+     "L1": "мощность не набирается до T41 1500 °C",
+     "L1raw": "мощность не набирается до T41 1500 °C"
+    }
    },
    {
     "id": "sgt100:PG5.4",
     "name": "SGT-100 PG 5,4",
+    "model": "SGT-100",
     "recup": false,
-    "why": "L1: нет решения (мощность не набирается до T41 1500 °C); L1raw: нет решения (мощность не набирается до T41 1500 °C)"
+    "why": "L1: нет решения (мощность не набирается до T41 1500 °C); L1raw: нет решения (мощность не набирается до T41 1500 °C)",
+    "status": {
+     "L1": "нет решения",
+     "L1raw": "нет решения"
+    },
+    "reason": {
+     "L1": "мощность не набирается до T41 1500 °C",
+     "L1raw": "мощность не набирается до T41 1500 °C"
+    }
    },
    {
     "id": "mercury50:GS",
     "name": "Mercury 50 GS",
+    "model": "Mercury 50",
     "recup": true,
-    "why": "L1: рекуперативная, при ε KV-3 нет решения (мощность не набирается до T41 1500 °C); L1raw: рекуперативная, при ε KV-3 нет решения (мощность не набирается до T41 1500 °C)"
+    "why": "L1: рекуперативная, при ε KV-3 нет решения (мощность не набирается до T41 1500 °C); L1raw: рекуперативная, при ε KV-3 нет решения (мощность не набирается до T41 1500 °C)",
+    "status": {
+     "L1": "нет решения",
+     "L1raw": "нет решения"
+    },
+    "reason": {
+     "L1": "мощность не набирается до T41 1500 °C",
+     "L1raw": "мощность не набирается до T41 1500 °C"
+    }
    }
   ],
   "dropped": "sgt100:MD5.7",
@@ -9538,6 +9612,1782 @@
   "all_three": 0,
   "slope_positive": 7
  },
+ "boot_seed_check": {
+  "seeds": [
+   20261219,
+   20261220,
+   20261221,
+   20261222,
+   20261223,
+   20261224,
+   20261225,
+   20261226,
+   20261227,
+   20261228
+  ],
+  "counts": [
+   15,
+   15,
+   13,
+   15,
+   13,
+   15,
+   15,
+   15,
+   13,
+   15
+  ],
+  "count_min": 13,
+  "count_max": 15,
+  "flags": {
+   "L1|d_eta|work|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|H_mm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|work|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|H_mm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|gg|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|H_mm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta|exit|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|H_mm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|work|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|H_mm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|gg|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|H_mm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1|d_eta_struct|exit|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|H_mm|no_max_abs": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta|work|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|H_Dm|all": [
+    true,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true
+   ],
+   "L1raw|d_eta|work|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|work|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|gg|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|gg|H_mm|no_max_abs": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta|gg|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|gg|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|gg|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|gg|lnH|no_max_abs": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta|gg|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|gg|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|gg|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|gg|H_Dm|no_max_abs": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta|gg|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|gg|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|exit|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|exit|H_mm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|exit|H_mm|independent": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta|exit|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|exit|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|exit|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|exit|lnH|independent": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta|exit|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|exit|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|exit|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta|exit|H_Dm|independent": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta|exit|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|H_mm|no_max_abs": [
+    true,
+    true,
+    false,
+    true,
+    false,
+    true,
+    true,
+    true,
+    false,
+    true
+   ],
+   "L1raw|d_eta_struct|work|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|work|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|gg|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|gg|H_mm|no_max_abs": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta_struct|gg|H_mm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|gg|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|gg|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|gg|lnH|no_max_abs": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta_struct|gg|lnH|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|gg|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|gg|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|gg|H_Dm|no_max_abs": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta_struct|gg|H_Dm|independent": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|gg|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|exit|H_mm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|exit|H_mm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|exit|H_mm|independent": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta_struct|exit|H_mm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|exit|lnH|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|exit|lnH|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|exit|lnH|independent": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta_struct|exit|lnH|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|exit|H_Dm|all": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|exit|H_Dm|no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "L1raw|d_eta_struct|exit|H_Dm|independent": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "L1raw|d_eta_struct|exit|H_Dm|independent_no_max_abs": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  "primary": [
+   "L1|d_eta|work|H_mm|all",
+   "L1|d_eta|work|H_mm|no_max_abs",
+   "L1|d_eta|work|lnH|all",
+   "L1|d_eta|work|lnH|no_max_abs",
+   "L1|d_eta|work|H_Dm|all",
+   "L1|d_eta|work|H_Dm|no_max_abs",
+   "L1raw|d_eta|work|H_mm|all",
+   "L1raw|d_eta|work|H_mm|no_max_abs",
+   "L1raw|d_eta|work|lnH|all",
+   "L1raw|d_eta|work|lnH|no_max_abs",
+   "L1raw|d_eta|work|H_Dm|all",
+   "L1raw|d_eta|work|H_Dm|no_max_abs"
+  ],
+  "primary_unstable": [
+   "L1raw|d_eta|work|lnH|no_max_abs",
+   "L1raw|d_eta|work|H_Dm|all"
+  ]
+ },
  "decision": {
   "L1": {
    "per_feature": {
@@ -9699,6 +11549,655 @@
     }
    ],
    "src": "market/gg_match_margin.json → winner.models.raw.stages (H3); Dm и работа - fixed_state (оценка)"
+  }
+ },
+ "sign_check": {
+  "L1": {
+   "class_K_ids": [
+    "taurus65:GS",
+    "sgt100:MD5.7"
+   ],
+   "class_K_names": [
+    "Taurus 65 GS",
+    "SGT-100 MD 5,7"
+   ],
+   "by_feat": {
+    "H_mm": {
+     "no_class_K": {
+      "n": 7,
+      "ids": [
+       "taurus60:GS",
+       "taurus60:MD",
+       "sgta05:KB5S",
+       "sgta05:KB7S",
+       "sgta05:KB7HE",
+       "saturn20:GS",
+       "saturn20:MD"
+      ],
+      "a": 3.1728070420564216,
+      "b": -0.0008587987265944396,
+      "x_mean": 101.37055278586188,
+      "y_mean": 3.085750140409749,
+      "r2": 0.01398987756605008,
+      "s": 0.309115250301923,
+      "se_b": 0.0032243347175433014,
+      "t975": 2.5705818356363146,
+      "ci_t": [
+       -0.009147214983522797,
+       0.007429617530333917
+      ],
+      "ci_boot": [
+       -0.016150106375077973,
+       0.004719690741301107
+      ],
+      "boot_n_used": 4000,
+      "boot_n_degenerate": 0,
+      "boot_frac_positive": 0.35075,
+      "ci_t_excludes_0": false,
+      "ci_boot_excludes_0": false,
+      "loo_rmse": 0.3879281081221742,
+      "loo_rmse_null": 0.3069463806084879,
+      "loo_better": false,
+      "loo_skill": -0.5972667952536592,
+      "loo_n_worse": 4,
+      "loo_resid": {
+       "taurus60:GS": -0.32834698642707805,
+       "taurus60:MD": 0.6260247684844309,
+       "sgta05:KB5S": 0.025044167486669267,
+       "sgta05:KB7S": 0.12156729032551894,
+       "sgta05:KB7HE": -0.294046077419551,
+       "saturn20:GS": 0.10184411476914601,
+       "saturn20:MD": -0.6644227791744433
+      },
+      "loo_resid_null": {
+       "taurus60:GS": -0.29775139059427325,
+       "taurus60:MD": 0.6281766390155474,
+       "sgta05:KB5S": 0.026819209070521044,
+       "sgta05:KB7S": 0.07772207230944916,
+       "sgta05:KB7HE": -0.28504565644571445,
+       "saturn20:GS": 0.12125581224572235,
+       "saturn20:MD": -0.2711766856012523
+      }
+     },
+     "jackknife_b": {
+      "taurus60:GS": -0.023745269057474462,
+      "taurus60:MD": -0.015945211282451785,
+      "taurus65:GS": -0.014287588097960012,
+      "sgta05:KB5S": -0.01655384426874584,
+      "sgta05:KB7S": -0.021630572226875602,
+      "sgta05:KB7HE": -0.021763054852226293,
+      "sgt100:MD5.7": -0.010658930179786297,
+      "saturn20:GS": -0.014404078257650738,
+      "saturn20:MD": -0.020351471287124934
+     },
+     "jackknife_range": [
+      -0.023745269057474462,
+      -0.010658930179786297
+     ],
+     "b_all": -0.017561156570842226,
+     "sign_set_by_class_K": true
+    },
+    "lnH": {
+     "no_class_K": {
+      "n": 7,
+      "ids": [
+       "taurus60:GS",
+       "taurus60:MD",
+       "sgta05:KB5S",
+       "sgta05:KB7S",
+       "sgta05:KB7HE",
+       "saturn20:GS",
+       "saturn20:MD"
+      ],
+      "a": 3.2490158934368716,
+      "b": -0.03620230716007358,
+      "x_mean": 4.509816247489973,
+      "y_mean": 3.085750140409749,
+      "r2": 0.0038543062938583006,
+      "s": 0.31069994462770034,
+      "se_b": 0.2602792613159698,
+      "t975": 2.5705818356363146,
+      "ci_t": [
+       -0.7052714484917432,
+       0.6328668341715961
+      ],
+      "ci_boot": [
+       -1.464624349055911,
+       0.33710791960199576
+      ],
+      "boot_n_used": 4000,
+      "boot_n_degenerate": 0,
+      "boot_frac_positive": 0.40975,
+      "ci_t_excludes_0": false,
+      "ci_boot_excludes_0": false,
+      "loo_rmse": 0.4395120622962959,
+      "loo_rmse_null": 0.3069463806084879,
+      "loo_better": false,
+      "loo_skill": -1.0502959976475443,
+      "loo_n_worse": 5,
+      "loo_resid": {
+       "taurus60:GS": -0.33494242904321325,
+       "taurus60:MD": 0.6274906408782392,
+       "sgta05:KB5S": 0.030883037919612555,
+       "sgta05:KB7S": 0.10487246828700503,
+       "sgta05:KB7HE": -0.3081720598119797,
+       "saturn20:GS": 0.11888079848481503,
+       "saturn20:MD": -0.851592846277816
+      },
+      "loo_resid_null": {
+       "taurus60:GS": -0.29775139059427325,
+       "taurus60:MD": 0.6281766390155474,
+       "sgta05:KB5S": 0.026819209070521044,
+       "sgta05:KB7S": 0.07772207230944916,
+       "sgta05:KB7HE": -0.28504565644571445,
+       "saturn20:GS": 0.12125581224572235,
+       "saturn20:MD": -0.2711766856012523
+      }
+     },
+     "jackknife_b": {
+      "taurus60:GS": -1.7529807279581038,
+      "taurus60:MD": -1.1800679123549438,
+      "taurus65:GS": -1.0623742428331235,
+      "sgta05:KB5S": -1.343699895122738,
+      "sgta05:KB7S": -1.6872754578024791,
+      "sgta05:KB7HE": -1.6660511760750603,
+      "sgt100:MD5.7": -0.7339833961254995,
+      "saturn20:GS": -1.0660852472252487,
+      "saturn20:MD": -1.7828531968069166
+     },
+     "jackknife_range": [
+      -1.7828531968069166,
+      -0.7339833961254995
+     ],
+     "b_all": -1.3317495042967264,
+     "sign_set_by_class_K": true
+    },
+    "H_Dm": {
+     "no_class_K": {
+      "n": 7,
+      "ids": [
+       "taurus60:GS",
+       "taurus60:MD",
+       "sgta05:KB5S",
+       "sgta05:KB7S",
+       "sgta05:KB7HE",
+       "saturn20:GS",
+       "saturn20:MD"
+      ],
+      "a": 3.166977245169405,
+      "b": -0.4099776311014235,
+      "x_mean": 0.1981256990568864,
+      "y_mean": 3.085750140409749,
+      "r2": 0.00725024051697154,
+      "s": 0.31016989296939546,
+      "se_b": 2.1454522236917732,
+      "t975": 2.5705818356363146,
+      "ci_t": [
+       -5.925038146549035,
+       5.105082884346189
+      ],
+      "ci_boot": [
+       -8.995049391982937,
+       3.424558963632642
+      ],
+      "boot_n_used": 4000,
+      "boot_n_degenerate": 0,
+      "boot_frac_positive": 0.386,
+      "ci_t_excludes_0": false,
+      "ci_boot_excludes_0": false,
+      "loo_rmse": 0.4416735206303945,
+      "loo_rmse_null": 0.3069463806084879,
+      "loo_better": false,
+      "loo_skill": -1.0705117178368018,
+      "loo_n_worse": 4,
+      "loo_resid": {
+       "taurus60:GS": -0.3588650458327276,
+       "taurus60:MD": 0.6265413402615576,
+       "sgta05:KB5S": 0.016826553986718285,
+       "sgta05:KB7S": 0.1072941016464446,
+       "sgta05:KB7HE": -0.30098888088768083,
+       "saturn20:GS": 0.11358383915985204,
+       "saturn20:MD": -0.853756152248148
+      },
+      "loo_resid_null": {
+       "taurus60:GS": -0.29775139059427325,
+       "taurus60:MD": 0.6281766390155474,
+       "sgta05:KB5S": 0.026819209070521044,
+       "sgta05:KB7S": 0.07772207230944916,
+       "sgta05:KB7HE": -0.28504565644571445,
+       "saturn20:GS": 0.12125581224572235,
+       "saturn20:MD": -0.2711766856012523
+      }
+     },
+     "jackknife_b": {
+      "taurus60:GS": -17.728087193586653,
+      "taurus60:MD": -11.850997185361974,
+      "taurus65:GS": -11.369564309482135,
+      "sgta05:KB5S": -11.872621119514914,
+      "sgta05:KB7S": -15.169872644891193,
+      "sgta05:KB7HE": -15.41458927713923,
+      "sgt100:MD5.7": -7.3527183068511,
+      "saturn20:GS": -11.720546416445526,
+      "saturn20:MD": -19.326057528526754
+     },
+     "jackknife_range": [
+      -19.326057528526754,
+      -7.3527183068511
+     ],
+     "b_all": -13.1096388222376,
+     "sign_set_by_class_K": true
+    }
+   }
+  },
+  "L1raw": {
+   "class_K_ids": [
+    "taurus65:GS",
+    "sgt100:MD5.7"
+   ],
+   "class_K_names": [
+    "Taurus 65 GS",
+    "SGT-100 MD 5,7"
+   ],
+   "by_feat": {
+    "H_mm": {
+     "no_class_K": {
+      "n": 7,
+      "ids": [
+       "taurus60:GS",
+       "taurus60:MD",
+       "sgta05:KB5S",
+       "sgta05:KB7S",
+       "sgta05:KB7HE",
+       "saturn20:GS",
+       "saturn20:MD"
+      ],
+      "a": 2.3077249770763086,
+      "b": -0.0034341425307383914,
+      "x_mean": 99.28904395176411,
+      "y_mean": 1.966752248405202,
+      "r2": 0.2004615572187204,
+      "s": 0.2820752902412177,
+      "se_b": 0.003067167114462685,
+      "t975": 2.5705818356363146,
+      "ci_t": [
+       -0.01131854660203722,
+       0.0044502615405604354
+      ],
+      "ci_boot": [
+       -0.018049882220926888,
+       0.0021847373394510024
+      ],
+      "boot_n_used": 4000,
+      "boot_n_degenerate": 0,
+      "boot_frac_positive": 0.07,
+      "ci_t_excludes_0": false,
+      "ci_boot_excludes_0": false,
+      "loo_rmse": 0.37143013737003167,
+      "loo_rmse_null": 0.3110485208667589,
+      "loo_better": false,
+      "loo_skill": -0.4259293128978814,
+      "loo_n_worse": 2,
+      "loo_resid": {
+       "taurus60:GS": -0.24393068671868767,
+       "taurus60:MD": 0.5300770433528297,
+       "sgta05:KB5S": 0.051359638685546605,
+       "sgta05:KB7S": 0.0736299376020999,
+       "sgta05:KB7HE": -0.3161029646864737,
+       "saturn20:GS": 0.19664021380716212,
+       "saturn20:MD": -0.6918026732005393
+      },
+      "loo_resid_null": {
+       "taurus60:GS": -0.35032988383981234,
+       "taurus60:MD": 0.5323095474680535,
+       "sgta05:KB5S": 0.05943797261046768,
+       "sgta05:KB7S": -0.047425302901966004,
+       "sgta05:KB7HE": -0.399721613063035,
+       "saturn20:GS": 0.3083544526708366,
+       "saturn20:MD": -0.10262517294454443
+      }
+     },
+     "jackknife_b": {
+      "taurus60:GS": -0.027188756252300945,
+      "taurus60:MD": -0.01951513262937604,
+      "taurus65:GS": -0.018049011965395417,
+      "sgta05:KB5S": -0.019701877363269497,
+      "sgta05:KB7S": -0.024627012909618943,
+      "sgta05:KB7HE": -0.024780486531813008,
+      "sgt100:MD5.7": -0.01274815662073473,
+      "saturn20:GS": -0.01739634494214138,
+      "saturn20:MD": -0.024732947997740784
+     },
+     "jackknife_range": [
+      -0.027188756252300945,
+      -0.01274815662073473
+     ],
+     "b_all": -0.0207602658942702,
+     "sign_set_by_class_K": true
+    },
+    "lnH": {
+     "no_class_K": {
+      "n": 7,
+      "ids": [
+       "taurus60:GS",
+       "taurus60:MD",
+       "sgta05:KB5S",
+       "sgta05:KB7S",
+       "sgta05:KB7HE",
+       "saturn20:GS",
+       "saturn20:MD"
+      ],
+      "a": 3.0132720693799073,
+      "b": -0.23295037449717912,
+      "x_mean": 4.492458203742351,
+      "y_mean": 1.966752248405202,
+      "r2": 0.14792787210797909,
+      "s": 0.29119475510621806,
+      "se_b": 0.2500296917218551,
+      "t975": 2.5705818356363146,
+      "ci_t": [
+       -0.8756721584071272,
+       0.4097714094127689
+      ],
+      "ci_boot": [
+       -1.5470382123247064,
+       0.1548514891126883
+      ],
+      "boot_n_used": 4000,
+      "boot_n_degenerate": 0,
+      "boot_frac_positive": 0.0805,
+      "ci_t_excludes_0": false,
+      "ci_boot_excludes_0": false,
+      "loo_rmse": 0.44610772275244726,
+      "loo_rmse_null": 0.3110485208667589,
+      "loo_better": false,
+      "loo_skill": -1.056947475986299,
+      "loo_n_worse": 3,
+      "loo_resid": {
+       "taurus60:GS": -0.27655763115565835,
+       "taurus60:MD": 0.5214397295559388,
+       "sgta05:KB5S": 0.08305105529849266,
+       "sgta05:KB7S": 0.05521207374038273,
+       "sgta05:KB7HE": -0.33818922827626374,
+       "saturn20:GS": 0.236144497359009,
+       "saturn20:MD": -0.9298489977183824
+      },
+      "loo_resid_null": {
+       "taurus60:GS": -0.35032988383981234,
+       "taurus60:MD": 0.5323095474680535,
+       "sgta05:KB5S": 0.05943797261046768,
+       "sgta05:KB7S": -0.047425302901966004,
+       "sgta05:KB7HE": -0.399721613063035,
+       "saturn20:GS": 0.3083544526708366,
+       "saturn20:MD": -0.10262517294454443
+      }
+     },
+     "jackknife_b": {
+      "taurus60:GS": -1.9358704830343938,
+      "taurus60:MD": -1.3832937437817852,
+      "taurus65:GS": -1.2696227889572327,
+      "sgta05:KB5S": -1.5187785748015215,
+      "sgta05:KB7S": -1.84637458112394,
+      "sgta05:KB7HE": -1.8262421689889894,
+      "sgt100:MD5.7": -0.8950603589935013,
+      "saturn20:GS": -1.2158405286503624,
+      "saturn20:MD": -2.0366584108749612
+     },
+     "jackknife_range": [
+      -2.0366584108749612,
+      -0.8950603589935013
+     ],
+     "b_all": -1.5104937118152484,
+     "sign_set_by_class_K": true
+    },
+    "H_Dm": {
+     "no_class_K": {
+      "n": 7,
+      "ids": [
+       "taurus60:GS",
+       "taurus60:MD",
+       "sgta05:KB5S",
+       "sgta05:KB7S",
+       "sgta05:KB7HE",
+       "saturn20:GS",
+       "saturn20:MD"
+      ],
+      "a": 2.3333276759232366,
+      "b": -1.887505157516896,
+      "x_mean": 0.19421161635408835,
+      "y_mean": 1.966752248405202,
+      "r2": 0.13573323456607467,
+      "s": 0.2932711047409398,
+      "se_b": 2.1300213276295787,
+      "t975": 2.5705818356363146,
+      "ci_t": [
+       -7.3628992918394385,
+       3.587888976805646
+      ],
+      "ci_boot": [
+       -10.734299618598685,
+       2.1617237346373193
+      ],
+      "boot_n_used": 4000,
+      "boot_n_degenerate": 0,
+      "boot_frac_positive": 0.1005,
+      "ci_t_excludes_0": false,
+      "ci_boot_excludes_0": false,
+      "loo_rmse": 0.4361298517115048,
+      "loo_rmse_null": 0.3110485208667589,
+      "loo_better": false,
+      "loo_skill": -0.9659630297689794,
+      "loo_n_worse": 1,
+      "loo_resid": {
+       "taurus60:GS": -0.2800200090736702,
+       "taurus60:MD": 0.5264699868196647,
+       "sgta05:KB5S": 0.011270936963077904,
+       "sgta05:KB7S": 0.03935269926946705,
+       "sgta05:KB7HE": -0.34348138435633624,
+       "saturn20:GS": 0.2680518584845246,
+       "saturn20:MD": -0.8856500161901462
+      },
+      "loo_resid_null": {
+       "taurus60:GS": -0.35032988383981234,
+       "taurus60:MD": 0.5323095474680535,
+       "sgta05:KB5S": 0.05943797261046768,
+       "sgta05:KB7S": -0.047425302901966004,
+       "sgta05:KB7HE": -0.399721613063035,
+       "saturn20:GS": 0.3083544526708366,
+       "saturn20:MD": -0.10262517294454443
+      }
+     },
+     "jackknife_b": {
+      "taurus60:GS": -19.999957070430693,
+      "taurus60:MD": -14.172766214577178,
+      "taurus65:GS": -13.79789138630426,
+      "sgta05:KB5S": -13.935183302504752,
+      "sgta05:KB7S": -17.068667691911497,
+      "sgta05:KB7HE": -17.3246640434519,
+      "sgt100:MD5.7": -8.560320694705291,
+      "saturn20:GS": -13.585471006561107,
+      "saturn20:MD": -22.808010145266973
+     },
+     "jackknife_range": [
+      -22.808010145266973,
+      -8.560320694705291
+     ],
+     "b_all": -15.164798710880703,
+     "sign_set_by_class_K": true
+    }
+   }
+  }
+ },
+ "anchor_check": {
+  "H_anchor_mm": 42.89144987386713,
+  "chains": {
+   "L1": {
+    "H_mm": {
+     "all": {
+      "x0": 42.89144987386713,
+      "pred": 2.988910847015633,
+      "ci_t": [
+       -2.0320176867629516,
+       8.009839380794217
+      ],
+      "excludes_0": false,
+      "n": 9,
+      "y_mean": 1.8345772135884448,
+      "x_min": 38.76889536156893,
+      "x_max": 149.81353147662534
+     },
+     "no_max_abs": {
+      "x0": 42.89144987386713,
+      "pred": 3.443453057798026,
+      "ci_t": [
+       1.8230472734303858,
+       5.063858842165666
+      ],
+      "excludes_0": true,
+      "n": 8,
+      "y_mean": 2.7555845919368207,
+      "x_min": 38.76889536156893,
+      "x_max": 149.81353147662534
+     },
+     "no_class_K": {
+      "x0": 42.89144987386713,
+      "pred": 3.135971919522955,
+      "ci_t": [
+       2.5657674932336825,
+       3.706176345812228
+      ],
+      "excludes_0": true,
+      "n": 7,
+      "y_mean": 3.085750140409749,
+      "x_min": 38.76889536156893,
+      "x_max": 143.03036527198097
+     }
+    },
+    "lnH": {
+     "all": {
+      "x0": 3.7586725024309007,
+      "pred": 2.9382459782095474,
+      "ci_t": [
+       -2.270851955103586,
+       8.14734391152268
+      ],
+      "excludes_0": false,
+      "n": 9,
+      "y_mean": 1.8345772135884448,
+      "x_min": 3.627209090767558,
+      "x_max": 5.009391397288133
+     },
+     "no_max_abs": {
+      "x0": 3.7586725024309007,
+      "pred": 3.3527466120472993,
+      "ci_t": [
+       1.6195199974385839,
+       5.085973226656015
+      ],
+      "excludes_0": true,
+      "n": 8,
+      "y_mean": 2.7555845919368207,
+      "x_min": 3.627209090767558,
+      "x_max": 5.009391397288133
+     },
+     "no_class_K": {
+      "x0": 3.7586725024309007,
+      "pred": 3.112943276989746,
+      "ci_t": [
+       2.5266833405580287,
+       3.699203213421463
+      ],
+      "excludes_0": true,
+      "n": 7,
+      "y_mean": 3.085750140409749,
+      "x_min": 3.627209090767558,
+      "x_max": 4.9630569522773
+     }
+    }
+   },
+   "L1raw": {
+    "H_mm": {
+     "all": {
+      "x0": 42.89144987386713,
+      "pred": 2.074761593938709,
+      "ci_t": [
+       -2.7551544874772556,
+       6.904677675354673
+      ],
+      "excludes_0": false,
+      "n": 9,
+      "y_mean": 0.7579996254488022,
+      "x_min": 38.950227788642884,
+      "x_max": 144.90691054841145
+     },
+     "no_max_abs": {
+      "x0": 42.89144987386713,
+      "pred": 2.4390233256208247,
+      "ci_t": [
+       0.9337441273324683,
+       3.9443025239091813
+      ],
+      "excludes_0": true,
+      "n": 8,
+      "y_mean": 1.6473649997734423,
+      "x_min": 38.950227788642884,
+      "x_max": 144.90691054841145
+     },
+     "no_class_K": {
+      "x0": 42.89144987386713,
+      "pred": 2.160429624859428,
+      "ci_t": [
+       1.6380951663238699,
+       2.6827640833949857
+      ],
+      "excludes_0": true,
+      "n": 7,
+      "y_mean": 1.966752248405202,
+      "x_min": 38.950227788642884,
+      "x_max": 139.2706898201529
+     }
+    },
+    "lnH": {
+     "all": {
+      "x0": 3.7586725024309007,
+      "pred": 1.9809651958939876,
+      "ci_t": [
+       -3.023791436148029,
+       6.985721827936004
+      ],
+      "excludes_0": false,
+      "n": 9,
+      "y_mean": 0.7579996254488022,
+      "x_min": 3.631261148429288,
+      "x_max": 4.976091540034907
+     },
+     "no_max_abs": {
+      "x0": 3.7586725024309007,
+      "pred": 2.358257621463973,
+      "ci_t": [
+       0.7400795256225403,
+       3.976435717305406
+      ],
+      "excludes_0": true,
+      "n": 8,
+      "y_mean": 1.6473649997734423,
+      "x_min": 3.631261148429288,
+      "x_max": 4.976091540034907
+     },
+     "no_class_K": {
+      "x0": 3.7586725024309007,
+      "pred": 2.1376879023263795,
+      "ci_t": [
+       1.5877151253947144,
+       2.6876606792580446
+      ],
+      "excludes_0": true,
+      "n": 7,
+      "y_mean": 1.966752248405202,
+      "x_min": 3.631261148429288,
+      "x_max": 4.9364194481664905
+     }
+    }
+   }
   }
  },
  "apply_claim": {
@@ -10547,6 +13046,9 @@
        "kv3_gg_H": {
         "k": 0.435041,
         "delta_pp": -2.302648961566206,
+        "H_reached_mm": 66.24121096266495,
+        "H_target_mm": 62.224077282222524,
+        "delta_at_target_pp": -2.4897938065861314,
         "slope": {
          "H_mm": 0.029986651007740738,
          "lnH": 2.9914088209247045,
@@ -10556,13 +13058,20 @@
        "kv3_work_H": {
         "k": 0.730311,
         "delta_pp": -0.6494435726593579,
+        "H_reached_mm": 106.27147290708956,
+        "H_target_mm": 104.45657763748346,
+        "delta_at_target_pp": -0.6871024448442046,
         "slope": {
          "H_mm": 0.017667668697642008,
          "lnH": 2.1862375856222185,
          "H_Dm": 9.479571841434085
         }
        }
-      }
+      },
+      "H_dev_vs_kH": [
+       -0.009485062416571655,
+       0.13791883681402228
+      ]
      },
      "fixed_z": {
       "points": [
@@ -10704,6 +13213,9 @@
        "kv3_gg_H": {
         "k": 0.435041,
         "delta_pp": -2.7540078955605694,
+        "H_reached_mm": 67.09321426622188,
+        "H_target_mm": 62.224077282222524,
+        "delta_at_target_pp": -3.0281115060491968,
         "slope": {
          "H_mm": 0.036266914866220586,
          "lnH": 3.6381785196404435,
@@ -10713,13 +13225,20 @@
        "kv3_work_H": {
         "k": 0.730311,
         "delta_pp": -0.8653433652428006,
+        "H_reached_mm": 106.8882742126332,
+        "H_target_mm": 104.45657763748346,
+        "delta_at_target_pp": -0.9337116799349168,
         "slope": {
          "H_mm": 0.02394278289844366,
          "lnH": 2.97089979210002,
          "H_Dm": 12.846478754718106
         }
        }
-      }
+      },
+      "H_dev_vs_kH": [
+       -0.012506682033641803,
+       0.1381026787683921
+      ]
      }
     }
    },
@@ -10877,6 +13396,9 @@
        "kv3_gg_H": {
         "k": 0.446785,
         "delta_pp": -2.1289313611157716,
+        "H_reached_mm": 65.87622395089778,
+        "H_target_mm": 62.224077282222524,
+        "delta_at_target_pp": -2.2911248776098385,
         "slope": {
          "H_mm": 0.029006717918179895,
          "lnH": 2.8437258455589616,
@@ -10886,13 +13408,20 @@
        "kv3_work_H": {
         "k": 0.750026,
         "delta_pp": -0.5811556866686587,
+        "H_reached_mm": 106.05799590039437,
+        "H_target_mm": 104.45657763748346,
+        "delta_at_target_pp": -0.6136115858045555,
         "slope": {
          "H_mm": 0.017498020975041276,
          "lnH": 2.133205336272715,
          "H_Dm": 9.388547507570271
         }
        }
-      }
+      },
+      "H_dev_vs_kH": [
+       -0.009320604217944228,
+       0.1329507695822718
+      ]
      },
      "fixed_z": {
       "points": [
@@ -11034,6 +13563,9 @@
        "kv3_gg_H": {
         "k": 0.446785,
         "delta_pp": -2.62393404088726,
+        "H_reached_mm": 66.78837099873765,
+        "H_target_mm": 62.224077282222524,
+        "delta_at_target_pp": -2.876679022065669,
         "slope": {
          "H_mm": 0.03620090292642493,
          "lnH": 3.5705020287080194,
@@ -11043,13 +13575,20 @@
        "kv3_work_H": {
         "k": 0.750026,
         "delta_pp": -0.7785342022987862,
+        "H_reached_mm": 106.61367594686328,
+        "H_target_mm": 104.45657763748346,
+        "delta_at_target_pp": -0.8380886276170331,
         "slope": {
          "H_mm": 0.02383954965349391,
          "lnH": 2.91357374826499,
          "H_Dm": 12.791089049450648
         }
        }
-      }
+      },
+      "H_dev_vs_kH": [
+       -0.012649470971782262,
+       0.1353791946044416
+      ]
      }
     }
    }
@@ -16549,9 +19088,9 @@
   }
  },
  "conclusion": [
-  "Высота лопаток ошибку уровня 1 на паспортах не объясняет: доля ошибки L1, объяснённая высотой (ln H, перекрёстная проверка), — −0,2 % на 9 точках и −40,5 % без SGT-100 MD 5,7 (ниже нуля — хуже константы; в выборке подбора R² 0,04 и 0,13); наклон −1,33 п. п. на единицу ln H (95 % −6,91…+4,25; без SGT-100 MD 5,7 −0,73, −2,60…+1,13) отрицательный — с длиной лопаток ошибка уменьшается, обратно гипотезе; правило поправки не прошёл ни один признак: L1 — поправка не поддержана, L1raw — поправка не поддержана.",
-  "Разность «KV-3 минус Taurus 60 GS той же моделью» остаётся +1,16 (L1) / +2,65 (L1raw) / +2,73 (gg_match) п. п.; поправка по точечному наклону сдвинула бы её на −0,54 / −0,57, по 95 % интервалу — на −2,79…+1,72 / −2,64…+1,50 п. п. (оценка), а если бы вся надбавка модели за длинные лопатки была ложной, разность выросла бы на +1,21 / +1,07: у KV-3 лопатка ГГ 62 мм, но последняя СТ 147 мм, средняя по работе 104 мм — короче, чем у Taurus 60 GS (143 мм).",
-  "Своя чувствительность модели: у Taurus 60 GS с лопаткой высоты ГГ KV-3 ошибка L1 меняется на −2,30 п. п. (+2,99 на единицу ln H); полную ложность этой надбавки (95 % интервал наклона должен содержать +2,99) выборка из 9 точек не исключает (−6,91…+4,25), без SGT-100 MD 5,7 — исключает (−2,60…+1,13); совместимая с паспортами (без неё) настоящая чувствительность — +1,86…+5,59 на единицу ln H (оценка: наклон между машинами принят равным наклону на одной машине).",
-  "С SGT-100 той же моделью KV-3 не сравнивался, а разброс ошибки модели L04 (ско 3,22 / 3,13, без SGT-100 MD 5,7 1,07 / 1,05) задаёт SGT-100 MD 5,7 (ψ ГГ 2,39, M2 1,55): её остаток перекрёстной проверки −8,19 п. п. с поправкой на высоту и −8,29 без неё; ранжирование допустимых вариантов уровня 1 (151) не меняется, но при точечном наклоне из 50 лучших больше чем на 5 мест сдвинулись бы 1 и выбыли бы 0, на краях интервала — до 14 и 3: высоту по паспортам не различить, а порядок кандидатов от неё зависит — нужна геометрия серийной турбины (нужен эксперимент)."
+  "Наклон ошибки уровня 1 по высоте лопаток от нуля не отличим: L1, ln H — −1,33 п. п. на единицу ln H, 95 % интервал −6,91…+4,25 (бутстреп −4,76…+2,10) на 9 точках и −0,73, интервал −2,60…+1,13 (бутстреп −4,18…+0,19) без SGT-100 MD 5,7; правило поправки не прошёл ни один признак (L1 — поправка не поддержана, L1raw — поправка не поддержана). Знак минус — только точечная оценка, его задают две машины класса охлаждения K (Taurus 65 GS и SGT-100 MD 5,7): без них −0,04 (−0,71…+0,63) на 7 точках. Перекрёстная проверка мерит лишь разброс ошибки между машинами, и высота его не уменьшает: ско LOO 3,09 против 3,08 у константы на 9 точках и 1,23 против 1,04 без SGT-100 MD 5,7.",
+  "Что паспорта исключают, а что нет (L1, ln H): если вся надбавка модели за длинные лопатки ложна, ожидается b = S, собственному наклону модели (S = +2,99 п. п. на единицу ln H, Taurus 60 GS); интервал на 9 точках (−6,91…+4,25) содержит и 0, и S — не исключено ни то, что надбавка модели верна, ни то, что она целиком ложна; без SGT-100 MD 5,7 (−2,60…+1,13) содержит 0, но не S — целиком ложная надбавка исключена, верная — нет (точка выброшена после подбора); совместимая с паспортами настоящая чувствительность S − b — −1,26…+9,90 на 9 точках и +1,86…+5,59 без SGT-100 MD 5,7 (оценка: наклон между машинами принят равным наклону на одной машине). Средний оптимизм (+1,83 п. п. на 9 точках, +2,76 без SGT-100 MD 5,7) сидит в свободном члене, и наклон его не проверяет; ошибка по прямой у машины с лопатками опорной ступени привязки (42,9 мм, надбавка модели за высоту там нулевая) — +2,94 (−2,27…+8,15) на 9 точках, от нуля не отличима, и +3,35 (+1,62…+5,09) без SGT-100 MD 5,7, больше нуля: без SGT-100 MD 5,7 оптимизм есть и у коротких лопаток, на всех точках — не различить (оценка: привязка уровня 1 принята верной).",
+  "KV-3 против Taurus 60 GS: разность той же моделью остаётся +1,16 (L1) / +2,65 (L1raw) / +2,73 (gg_match) п. п.; поправка по точечному наклону сдвинула бы её на −0,54 / −0,57, по 95 % интервалу — на −2,79…+1,72 / −2,64…+1,50 п. п., а если бы вся надбавка модели за длинные лопатки была ложной — на +1,21 / +1,07 (оценка): у KV-3 средняя по работе лопатка 104 мм (ГГ 62 мм, последняя СТ 147 мм) короче, чем у Taurus 60 GS (143 мм); у самого Taurus 60 GS с лопаткой высоты ГГ KV-3 (62,2 мм) ошибка L1 по собственной секущей модели меняется на −2,49 п. п. (в расчёте достигнуто 66,2 мм: −2,30). С SGT-100 разности той же моделью нет: SGT-100 PG 5,1 и SGT-100 PG 5,4 уровнем 1 не решены (мощность не набирается до T41 1500 °C), а SGT-100 MD 5,7 — механический привод (мощность на валу, не на клеммах); как точка ошибки (ψ ГГ 2,39, M2 1,55) она задаёт разброс модели L04 (ско 3,22 / 3,13, без неё 1,07 / 1,05), и высота его не снимает: остаток перекрёстной проверки −8,19 п. п. с поправкой на высоту и −8,29 без неё.",
+  "Ранжирование допустимых вариантов уровня 1 KV-3 (151) не меняется — поправка не поддержана; справочно, при точечном наклоне из 50 лучших больше чем на 5 мест сдвинулись бы 1 (место хуже у 17) и выбыли бы 0, на краях интервала — до 14 (место хуже — до 24) и до 3: порядок кандидатов от высоты зависит, а наклон по паспортам не различить — нужна геометрия проточной части серийной турбины (нужен эксперимент)."
  ]
 }
