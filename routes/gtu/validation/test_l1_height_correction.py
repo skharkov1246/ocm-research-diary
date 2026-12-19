@@ -291,6 +291,22 @@ def test_ols_fixture_exact_line():
     assert o["sse"] == pytest.approx(0.0, abs=1e-20)
 
 
+def test_fit_flags_fixture():
+    """FIXTURE: сильный наклон при малом шуме (оба знака) - интервалы t и бутстрепа без нуля, LOO лучше константы;
+    чередование ±1 - ноль внутри обоих интервалов, LOO хуже константы (на паспортах все интервалы содержат ноль, флаги
+    проверяются здесь)"""
+    rng = random.Random(9)
+    FIXTURE_X = [float(i) for i in range(10)]
+    FIXTURE_Y = [v + rng.gauss(0, 0.2) for v in FIXTURE_X]
+    for sgn in (1, -1):
+        f = H.fit(FIXTURE_X, [sgn * v for v in FIXTURE_Y], list(range(10)))
+        assert f["ci_t_excludes_0"] and f["ci_boot_excludes_0"] and f["loo_better"] and f["loo_skill"] > 0.9
+        assert (f["b"] > 0) == (sgn > 0) and f["boot_frac_positive"] == (1.0 if sgn > 0 else 0.0)
+    FIXTURE_ALT = [(-1.0) ** i for i in range(10)]
+    g = H.fit(FIXTURE_X, FIXTURE_ALT, list(range(10)))
+    assert not g["ci_t_excludes_0"] and not g["ci_boot_excludes_0"] and not g["loo_better"] and g["loo_skill"] < 0
+
+
 def test_boot_fixture_exact_line_and_determinism():
     """FIXTURE: точки на прямой - любой невырожденный бутстреп даёт наклон 2; то же зерно - тот же итог"""
     FIXTURE_X = [0.0, 1.0, 2.0, 3.0, 5.0]
