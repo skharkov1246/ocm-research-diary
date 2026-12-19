@@ -4,8 +4,8 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1206,
-    "total_bytes": 240011183,
+    "datasets": 1208,
+    "total_bytes": 242406955,
     "results_files": 246,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 884,
+      "не определён": 886,
       "прочее": 25
     }
   },
@@ -8066,7 +8066,7 @@
       "path": "routes/gtu/combustor/jobs_calib_v3_probe4.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 53385,
+      "bytes": 53979,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -8082,7 +8082,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "025900f"
+      "last_commit": "ccac3bd"
     },
     {
       "path": "routes/gtu/combustor/jobs_calib_v3a.json",
@@ -20921,6 +20921,81 @@
       "last_change": "2026-12-10",
       "last_author": "skharkov1246",
       "last_commit": "df41972"
+    },
+    {
+      "path": "routes/gtu/funnel/l0_aws_v3e/funnel_l0_results_KV-3_n200000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 763117,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "status",
+        "kv",
+        "target",
+        "n",
+        "seed",
+        "shards",
+        "inputs",
+        "calib_ns",
+        "merge_checks",
+        "timing",
+        "weights",
+        "normalization",
+        "summary",
+        "top",
+        "pareto",
+        "sensitivity",
+        "niches",
+        "case_axis",
+        "trl_multiplier",
+        "selection",
+        "convergence"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "08a27fd"
+    },
+    {
+      "path": "routes/gtu/funnel/l0_aws_v3e/funnel_l0_select_KV-3_n200000.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1632061,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "method",
+        "software",
+        "date",
+        "kv",
+        "n",
+        "seed",
+        "fingerprint",
+        "code_sha",
+        "weights",
+        "params",
+        "how_to_rebuild",
+        "summary",
+        "selected"
+      ],
+      "provenance_fields": [
+        "method",
+        "software",
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "08a27fd"
     },
     {
       "path": "routes/gtu/funnel/l0_v3_probe_l1test/funnel_l0_select_KV-3_n300.json",

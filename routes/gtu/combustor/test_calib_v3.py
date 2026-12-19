@@ -471,7 +471,9 @@ def test_v3_frozen_hot_phase(stub):
     d, v = _variant(out, "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_frz")
     assert re.search(r"(?m)^\s*chemistry\s+off\s*;", _txt(d / "constant" / "chemistryProperties"))
     assert v["requested"]["hot_chemistry"] == v["run"]["hot_chemistry_dict"] == "off"
+    assert v["readback"]["chemistry_chemcheck"] == {"foamDictionary": "off", "file": "off"}       # чтение до счёта
     assert v["run"]["hot_phase_run"] and v["run"]["last_time"] == 5004.0
+    assert not (d / "_variant.json.tmp").exists()
     r = _sh(env, out, "--calib", "v3", "--c1", "1.52", "--init", "fdab", "--hot", "2", "--write", "2", "--keep", "1")
     assert r.returncode == 0, r.stderr[-2000:]
     d, v = _variant(out, "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05")
@@ -1818,12 +1820,16 @@ def test_probe3_collapse_marks_thresholds_FIXTURE():
 
 
 def test_v3_chemcheck_phase_before_hot():
-    """проверка словаря химии (код 30) - в своей фазе chemcheck до фазы hot: разбор относит её к постановке (SETUP)"""
+    """проверка словаря химии (код 30) - в своей фазе chemcheck до фазы hot: разбор относит её к постановке (SETUP); там
+    же (v3) - запись её чтения в _variant.json (readback.chemistry_chemcheck, проба 4: внешнее ревью), сбой записи - тоже
+    код 30 до счёта"""
     t = SH.read_text(encoding="utf-8")
     a = t.index("  phase chemcheck")
     b, c = t.index("химия не включилась", a), t.index("  phase hot\n", a)
     assert a < b < c and t.count("phase chemcheck") == 1, (a, b, c)
-    assert t[a:c].count("fail 30") == 1 and "химия не выключилась (--frozen)" in t[a:c]
+    assert t[a:c].count("fail 30") == 2 and "химия не выключилась (--frozen)" in t[a:c]
+    r = t.index("chem_readback \"$GOT_CHEM\" || fail 30 \"чтение словаря химии не записано в _variant.json\"", a)
+    assert b < r < c
     assert t.count("  phase hot\n") == 1 and t.index("  phase hot\n") == c
 
 
