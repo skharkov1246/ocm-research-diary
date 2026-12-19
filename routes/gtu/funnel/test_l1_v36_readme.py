@@ -4,7 +4,10 @@
 журнал AWS platform/aws/ledger.jsonl, итог повторного слияния v3.5, файлы задач и исходники правил (как текст). Писателя раздела нет:
 он написан вручную, а тест считает каждое число своим кодом - merge_l1, funnel_l1 и runner не импортируются. Отбор 50 и его
 сходимость повторяются своей реализацией жадного правила; она сверяется с div_rank CSV (полный отбор) и с полями итога.
-Сторож: каждое число раздела вне `кода` лежит внутри проверенной фразы, файлы в `кавычках-кода` существуют.
+Сторож: каждое число раздела вне `кода` лежит внутри проверенной фразы, файлы в `кавычках-кода` существуют. Растяжка CalculiX:
+раздел и статус части L1 v3.6 говорят «следующий шаг - CalculiX» - верно, пока нет ни одного следа запуска или итога задач
+jobs_l1_v36_fea.json (fea_evidence: событие задачи в журнале AWS, funnel_l1_fea_results.json под aws/l1_v36*, повторное слияние
+с итогом CalculiX L1 v3.6, заполненный calculix.results); след есть - тесты раздела падают, пока раздел и тест не обновлены.
 """
 import csv
 import datetime
@@ -77,6 +80,41 @@ def fea_cases(v):
 
 def src(*parts):
     return open(os.path.join(GTU, *parts), encoding="utf-8").read()
+
+
+FEA_JOBS = "jobs_l1_v36_fea.json"
+
+
+def fea_evidence(ledger=LEDGER, here=HERE, res=None):
+    """следы запуска или итогов CalculiX уровня 1 v3.6 (задачи файла FEA_JOBS): событие задачи в журнале AWS (run_start со списком jobs
+    или любое событие с полем job), итог funnel_l1_fea_results.json на любой глубине под aws/l1_v36*, повторное слияние (*remerge*.json)
+    с итогом CalculiX из aws/l1_v36*, заполненный calculix.results итога слияния v3.6 (res). Пусто - CalculiX не запускался"""
+    names = {j["name"] for j in json.load(open(os.path.join(here, FEA_JOBS), encoding="utf-8"))["jobs"]}
+    out = []
+    for n, line in enumerate(open(ledger, encoding="utf-8"), 1):
+        try:
+            r = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if r.get("job") in names or (r.get("ev") == "run_start" and names & set(r.get("jobs") or [])):
+            out.append(f"{os.path.basename(ledger)}:{n} {r.get('ev')} {r.get('run_id')}")
+    out += sorted(os.path.relpath(f, here) for f in glob.glob(os.path.join(here, "aws", "l1_v36*", "**", "funnel_l1_fea_results.json"),
+                                                               recursive=True))
+    for f in sorted(glob.glob(os.path.join(here, "*remerge*.json"))):
+        fr = (json.load(open(f, encoding="utf-8")).get("inputs") or {}).get("fea_results") or ""
+        if os.path.basename(f).startswith("l1_v36") or re.match(r"aws/l1_v36", fr):
+            out.append(os.path.relpath(f, here))
+    calc = (res if res is not None else results("v36")).get("calculix") or {}
+    if calc.get("results") is not None:
+        out.append("calculix.results итога слияния L1 v3.6")
+    return out
+
+
+def no_fea():
+    """растяжка: CalculiX L1 v3.6 не запускался - иначе утверждения раздела «следующий шаг - CalculiX» устарели"""
+    ev = fea_evidence()
+    assert not ev, ("CalculiX уровня 1 v3.6 запущен или посчитан (" + "; ".join(ev) + "): раздел «Итог L1 v3.6 KV-3» и статус части "
+                    "L1 v3.6 README говорят «следующий шаг - CalculiX» - обновить их и этот тест")
 
 
 def feas(v):
@@ -319,7 +357,8 @@ def phrases():
     P = [f"### Итог L1 v3.6 KV-3 (прогон {rid['v36']}, {run_date('v36')})"]
     # «всё - оценка уровня 1»: так помечен итог
     assert "оценка уровня 1" in top50("v36")["note"]
-    P.append("Всё в разделе — оценка модели уровня 1 (одномерные модели ступеней, привязанные к формулам трека), а не измерение.")
+    P.append("Всё в разделе, кроме расхода, — оценка модели уровня 1 (одномерные модели ступеней, привязанные к формулам трека), а не "
+             "измерение; расход — учёт по записям журнала AWS, а не модель.")
     # счёт: концепции и варианты оси «корпус», части и машины
     per_idx = Counter(r["idx"] for r in rows("v36"))
     assert set(per_idx.values()) <= {1, 2}
@@ -365,10 +404,21 @@ def phrases():
     assert "число Маха за сопловым аппаратом у втулки" in fl1 and "реактивность у втулки" in fl1
     P.append(f"число Маха за сопловым аппаратом осевой турбины газогенератора у втулки больше {fd(rl['HUB_M2_MAX'], 1)} (свободный вихрь)")
     P.append(f"реактивность ступени осевой турбины газогенератора у втулки меньше {rl['R_HUB_MIN']:g} (свободный вихрь)")
-    assert "текучесть ступицы колеса компрессора: yr_L1 = (σ_мех + c_th·σ_th)/σ0,2(T1) <= 1/k_hub" in src("funnel", "strength_l1_3d.py")
-    P.append(f"больше допустимого по длительной прочности за {fi(res['strength_facts']['RUPTURE_H'])} ч (худшая ступень)")
+    # yield_c: правило проходит при yr_L1 <= 1/k_hub - отказ, когда больше; k_hub - из калибровки 3D
+    yc = re.search(r"текучесть ступицы колеса компрессора: yr_L1 = \(σ_мех \+ c_th·σ_th\)/σ0,2\(T1\) (<=|>=) 1/k_hub", src("funnel", "strength_l1_3d.py"))
+    assert yc and json.load(open(os.path.join(HERE, "l1_calib_3d.json"), encoding="utf-8")).get("k_hub")
+    P.append(f"| `yield_c` | {fi(a['occ']['yield_c'])} | {fi(a['var']['yield_c'])} | текучесть ступицы колеса компрессора: (σ_мех + c_th·σ_th)/σ0,2(T1) "
+             f"{dict([('<=', 'больше'), ('>=', 'меньше')])[yc.group(1)]} 1/k_hub (k_hub — калибровка по 3D, `l1_calib_3d.json`) |")
+    # creep_bl: отказ - корень лопатки против длительной прочности; турбина ГГ у всех отказавших - одного типа (столбец turb CSV)
+    assert 'R.append(_rule("creep_bl", sig <= s_al' in fl1 and "корень лопатки турбины против длительной прочности" in fl1
+    tb = {r["turb"] for r in rows("v36") if "creep_bl" in codes(r)}
+    assert len(tb) == 1
+    P.append(f"| `creep_bl` | {fi(a['occ']['creep_bl'])} | {fi(a['var']['creep_bl'])} | напряжение в корне лопатки "
+             f"{dict([('О', 'осевой'), ('Р', 'радиальной')])[tb.pop()]} турбины газогенератора больше допустимого по длительной прочности "
+             f"за {fi(res['strength_facts']['RUPTURE_H'])} ч (худшая ступень) |")
     # архетипы: таблица целиком, по убыванию допустимых, затем вариантов
     assert a["by_arch_n"]["простой ротор"] == 0 and results("v36")["summary"]["by_arch"]["простой ротор"]["n"] == 0
+    P.append("Простого ротора во входе нет.")
     order = sorted(a["by_arch_n"], key=lambda k: (-a["by_arch_f"][k], -a["by_arch_n"][k], k))
     tab = [f"| архетип | вариантов | допустимых | в отборе {T} |", "|---|---:|---:|---:|"]
     tab += [f"| {k} | {fi(a['by_arch_n'][k])} | {fi(a['by_arch_f'][k])} | {fi(a['sel_arch'][k])} |" for k in order]
@@ -410,12 +460,15 @@ def phrases():
     assert set(kinds) == {"comp", "turb"} and set(mats) == {"ti64", "in713c"}
     assert a["fc_j"] == {f"j{r['j']}" for r in feas("v36")}                                   # все допустимые
     assert kinds["turb"] == sum(r["turb"] == "Р" for r in feas("v36"))                       # по диску на радиальную турбину
+    no_fea()                                    # «следующий шаг», «calculix.results пусто», «ещё не применялось» - до запуска CalculiX
     assert results("v36")["calculix"]["results"] is None and "--fea-results" in json.load(
         open(os.path.join(HERE, "jobs_l1_v36.json"), encoding="utf-8"))["merge"]["final"]
-    P.append(f"записал {fi(a['fc_n'])} случаев `disk.py` по всем {fi(a['fc_vars'])} допустимым (предел — {fc['top']} вариантов, поле "
+    P.append(f"**CalculiX — следующий шаг.** `merge_l1 --fea-cases-out` записал {fi(a['fc_n'])} случаев `disk.py` по всем {fi(a['fc_vars'])} "
+             f"допустимым (предел — {fc['top']} вариантов, поле "
              f"`top`): {fi(kinds['comp'])} диска колёс компрессора и {fi(kinds['turb'])} диска радиальных турбин; сплавы — ti64 у "
              f"{fi(mats['ti64'])}, in713c у {fi(mats['in713c'])}.")
-    P.append(f"правило ресурса диска к этим {fi(a['f'])} ещё не применялось, и отбор {T} после повторного слияния")
+    P.append(f"В итоге слияния CalculiX нет (`calculix.results` пусто): правило ресурса диска к этим {fi(a['f'])} ещё не применялось, и "
+             f"отбор {T} после повторного слияния")
     rm = json.load(open(os.path.join(HERE, "l1_v35_fea_life_remerge.json"), encoding="utf-8"))
     gone = len(set(b["sel"]) - {x["j"] for x in rm["selected_after"]})
     assert gone == rm["counts"]["prior_top50_rejected"]
@@ -428,8 +481,14 @@ def phrases():
     other = [m for m in ms if m not in parts_m]
     assert [m["job"] for m in other] == ["l1-starts2x"]
     mins = [(m["t_end"] - m["t0"]) / 60.0 for m in parts_m]
+    jl = {j["name"]: j["command"] for j in json.load(open(os.path.join(HERE, "jobs_l1_v36.json"), encoding="utf-8"))["jobs"]}
+    st = {n: int(re.search(r"--starts (\d+)", c).group(1)) for n, c in jl.items()}
+    top2 = int(re.search(r"--top (\d+)", jl["l1-starts2x"]).group(1))
+    k_st = {st[n] for n in jl if n.startswith(VERS["v36"]["job"])}
+    assert len(k_st) == 1 and st["l1-starts2x"] % next(iter(k_st)) == 0 and top2 < a["n"]          # часть вариантов, кратно стартам частей
+    word = {2: "удвоенным", 3: "утроенным", 4: "учетверённым"}[st["l1-starts2x"] // k_st.pop()]
     P.append(f"{len(ms)} машин {one('itype').pop()} {one('market').pop()} в {one('region').pop()} по {fd(one('spot').pop(), 4)} долл./ч: "
-             f"{len(parts_m)} машин частей и `l1-starts2x`")
+             f"{len(parts_m)} машин частей и `l1-starts2x` (часть вариантов с {word} числом стартов — проверка оптимизатора).")
     P.append(f"Машины частей шли от {fd(min(mins), 1)} до {fd(max(mins), 1)} мин, `l1-starts2x` — "
              f"{fd((other[0]['t_end'] - other[0]['t0']) / 60.0, 1)} мин.")
     xf = sum(m["xfer"] for m in ms)
@@ -545,6 +604,7 @@ def test_no_claim_against_oem():
 
 def test_status_header_and_files_row():
     """заголовок части L1 v3.6 и абзац статуса: посчитано (прогон из журнала), следующий шаг - CalculiX; строка таблицы «Файлы»"""
+    no_fea()                                    # «следующий шаг - CalculiX» в заголовке и статусе - только до запуска CalculiX
     text = open(README, encoding="utf-8").read()
     rid = run_ids()["v36"]
     h = [ln for ln in text.splitlines() if ln.startswith("## L1 v3.6 и уровень 0 v3e (")]
@@ -555,6 +615,46 @@ def test_status_header_and_files_row():
     assert len(row) == 1 and f"прогон `{rid}`" in row[0]
     # текст генератора в файлах задач не тронут
     assert "НЕ ЗАПУСКАЛОСЬ" in json.load(open(os.path.join(HERE, "jobs_l0_v3e_kv3.json"), encoding="utf-8"))["_comment"]
+
+
+def test_calculix_tripwire(tmp_path):
+    """растяжка CalculiX L1 v3.6: в ветке следов нет (раздел «следующий шаг - CalculiX» верен); каждый след по отдельности находится -
+    run_start задачи в копии журнала (SYNTHETIC), итог в каталоге раннера aws/l1_v36/fea_<run_id>/ и в aws/l1_v36_fea/ (FIXTURE),
+    повторное слияние l1_v36_fea_life_remerge.json и под другим именем с итогом из aws/l1_v36*, заполненный calculix.results; пустой
+    каталог aws/l1_v36_fea/ и повторное слияние v3.5 - не след"""
+    assert fea_evidence() == []
+    here = tmp_path / "funnel_FIXTURE"
+    (here / "aws" / "l1_v36_fea").mkdir(parents=True)                                        # пустой каталог - не итог
+    (here / FEA_JOBS).write_bytes(open(os.path.join(HERE, FEA_JOBS), "rb").read())
+    (here / "l1_v35_fea_life_remerge.json").write_bytes(open(os.path.join(HERE, "l1_v35_fea_life_remerge.json"), "rb").read())
+    raw = open(LEDGER, "rb").read()
+    led = tmp_path / "ledger_FIXTURE.jsonl"
+    led.write_bytes(raw)
+    res0 = results("v36")
+    ev = lambda r=res0: fea_evidence(str(led), str(here), r)                                  # noqa: E731
+    assert ev() == []
+    name = json.load(open(here / FEA_JOBS, encoding="utf-8"))["jobs"][0]["name"]
+    start = dict(ev="run_start", run_id="20261220T000000Z-SYNTHETIC", jobs=[name], ts=1797724800.0)
+    led.write_bytes(raw + (json.dumps(start) + "\n").encode())
+    n_line = raw.count(b"\n") + 1
+    assert ev() == [f"ledger_FIXTURE.jsonl:{n_line} run_start {start['run_id']}"]
+    led.write_bytes(raw + (json.dumps(dict(ev="budget", run_id="SYNTHETIC", job=name)) + "\n").encode())    # событие задачи без run_start
+    assert len(ev()) == 1
+    led.write_bytes(raw)
+    for sub in (os.path.join("l1_v36", "fea_20261220T000000Z-SYNTHETIC"), "l1_v36_fea"):
+        f = here / "aws" / sub / "funnel_l1_fea_results.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(dict(method="FIXTURE", n=0, results=[])), encoding="utf-8")
+        assert ev() == [os.path.join("aws", sub, "funnel_l1_fea_results.json")]
+        f.unlink()
+    for fn, src_res in (("l1_v36_fea_life_remerge.json", "aws/l1_v36/fea_SYNTHETIC/funnel_l1_fea_results.json"),
+                        ("other_remerge.json", "aws/l1_v36_fea/funnel_l1_fea_results.json")):
+        f = here / fn
+        f.write_text(json.dumps(dict(title="FIXTURE", inputs=dict(fea_results=src_res))), encoding="utf-8")
+        assert ev() == [fn]
+        f.unlink()
+    assert ev(dict(res0, calculix=dict(res0["calculix"], results=dict(n=1)))) == ["calculix.results итога слияния L1 v3.6"]
+    assert ev() == []
 
 
 def test_own_greedy_reproduces_selection():
