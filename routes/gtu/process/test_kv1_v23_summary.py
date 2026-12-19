@@ -270,8 +270,25 @@ def test_scenarios_equal_gtu_family(S):
     assert _scen() == S["scenarios"]
 
 
+def _mid_replay(rp, mp):
+    """воздух, выхлоп и его температура повтора: пересечение интервалов округления записи оценщика (flow_record: 4, 4 и 2 знака),
+    interface (3, 3 и 1 знак) и приростов interface к точке пакета (2, 2 и 1 знак) - середина; свой расчёт теста"""
+    rec, it = rp["detail"]["flow_record"], rp["detail"]["interface"]
+
+    def mid(*iv):
+        lo, hi = max(a for a, _ in iv), min(b for _, b in iv)
+        assert lo <= hi, iv
+        return 0.5 * (lo + hi)
+    pm = lambda v, h: (v - h, v + h)          # noqa: E731
+    G = mid(pm(rec["G_air"], 5e-5), pm(it["G_air"], 5e-4), tuple(mp["G0_air"] * (1 + x / 100) for x in pm(it["dG_pct"], 5e-3)))
+    W = mid(pm(rec["W_exh"], 5e-5), pm(it["W_exh"], 5e-4), tuple(mp["W_exh0"] * (1 + x / 100) for x in pm(it["dWexh_pct"], 5e-3)))
+    T = mid(pm(rec["EGT_C"], 5e-3), pm(it["EGT_C"], 5e-2), tuple(mp["EGT0"] + x for x in pm(it["dEGT"], 5e-2)))
+    return G, W, T
+
+
 def test_replay_package_from_replay_detail(S, SEC):
-    """у кандидатов с повтором острова пакет посчитан по записи повтора (воздух, выхлоп, его температура), а не по строке сводки"""
+    """у кандидатов с повтором острова пакет посчитан по записи повтора (запись оценщика и interface - пересечение интервалов
+    округления, середина), а не по строке сводки; текст README - одно округление этой середины"""
     sc = _scen()
     mp = S["model_point"]
     g_pub = _fleet()["GS"]["extra"]["inlet_airflow_kg_s"]
@@ -279,38 +296,39 @@ def test_replay_package_from_replay_detail(S, SEC):
     for f in os.listdir(os.path.join(HERE, "kv1_replay")):
         r = _load(os.path.join(HERE, "kv1_replay", f))
         reps[r["uid"]] = r
-    done = 0
+    done, V = 0, {}
     for c in S["candidates"]:
         if c["uid"] not in reps:
             assert not c.get("replay")
             continue
-        it = reps[c["uid"]]["detail"]["interface"]
+        G, W, T = V[c["uid"]] = _mid_replay(reps[c["uid"]], mp)
         pk = c["package"]
-        dG = 100 * (it["G_air"] / mp["G0_air"] - 1)
-        dW = 100 * (it["W_exh"] / mp["W_exh0"] - 1)
-        dT = it["EGT_C"] - mp["EGT0"]
-        assert (pk["G_air"], pk["W_exh"], pk["EGT_C"]) == (it["G_air"], it["W_exh"], it["EGT_C"])
-        assert pk["dG_pct"] == pytest.approx(dG, abs=0.006) and pk["dWexh_pct"] == pytest.approx(dW, abs=0.006)
-        assert pk["dEGT"] == pytest.approx(dT, abs=0.06) and pk["dp_inlet_x"] == pytest.approx((it["G_air"] / mp["G0_air"]) ** 2, abs=1e-3)
+        dG, dW, dT = 100 * (G / mp["G0_air"] - 1), 100 * (W / mp["W_exh0"] - 1), T - mp["EGT0"]
+        assert (pk["G_air"], pk["W_exh"], pk["EGT_C"]) == (round(G, 4), round(W, 4), round(T, 2))
+        assert (pk["dG_pct"], pk["dWexh_pct"], pk["dEGT"]) == (round(dG, 2), round(dW, 2), round(dT, 1))
+        assert pk["dp_inlet_x"] == round((G / mp["G0_air"]) ** 2, 3)
         ok = [k for k in ("строгий", "базовый", "мягкий") if max(dG, dW) <= 100 * sc[k]["alpha"] + 1e-9 and dT <= sc[k]["dT"] + 1e-9]
         assert pk["tightest"] == (ok[0] if ok else "не проходит")
-        dGa = 100 * (it["G_air"] / g_pub - 1)
+        dGa = 100 * (G / g_pub - 1)
         ok_a = [k for k in ("строгий", "базовый", "мягкий") if max(dGa, dW) <= 100 * sc[k]["alpha"] + 1e-9 and dT <= sc[k]["dT"] + 1e-9]
         assert pk["inlet_pub"]["tightest"] == (ok_a[0] if ok_a else "не проходит")
-        # текст README - одно округление пересчёта из записи повтора (не округление округлённых до 0,01 чисел итога)
+        # текст README - одно округление середины (не округление округлённых до 0,01 чисел итога)
         para = SEC.split(f"Повтор острова `{c['uid']}`", 1)[1].split("\n")[0]
-        assert (f"воздух {fmt(it['G_air'], 3)} кг/с ({sg(dG, 1)} %), выхлоп {fmt(it['W_exh'], 3)} кг/с ({sg(dW, 1)} %) при "
-                f"{fmt(it['EGT_C'], 1)} °C ({sg(dT, 1)} °C), сценарий — {pk['tightest']}, к входу 5,8 кг/с — {pk['inlet_pub']['tightest']}") in para
+        assert (f"воздух {fmt(G, 3)} кг/с ({sg(dG, 1)} %), выхлоп {fmt(W, 3)} кг/с ({sg(dW, 1)} %) при "
+                f"{fmt(T, 1)} °C ({sg(dT, 1)} °C), сценарий — {pk['tightest']}, к входу 5,8 кг/с — {pk['inlet_pub']['tightest']}") in para
         row = next(ln for ln in SEC.splitlines() if ln.startswith(f"| {c['role']} |"))
         assert row.endswith(f"| {sg(dG, 1)} % / {sg(dW, 1)} % / {sg(dT, 1)} °C | {pk['tightest']} |")
         done += 1
     assert done == 2
     ce, cc = S["candidates"][0], S["candidates"][2]
-    d = lambda c: 100 * (c["package"]["G_air"] / mp["G0_air"] - 1)
-    assert (f"повтор острова — воздух {sg(d(ce), 1)} %, выхлоп {fmt(ce['package']['EGT_C'], 0)} °C "
-            f"({sg(ce['package']['EGT_C'] - mp['EGT0'], 0)} °C), сценарий {ce['package']['tightest']}") in SEC
-    assert (f"Повтор острова: воздух {sg(d(cc), 1)} % к G0 (к опубликованным 5,8 кг/с — "
-            f"{sg(100 * (cc['package']['G_air'] / g_pub - 1), 1)} %)") in SEC
+    (Ge, _, Te), (Gc, _, _) = V[ce["uid"]], V[cc["uid"]]
+    # лучший КПД: воздух −20,4 % (запись 5,1154, interface −20,45 % - пересечение −20,4456…−20,445 %), не −20,5 - округление −20,45
+    assert sg(100 * (Ge / mp["G0_air"] - 1), 1) == "−20,4" and ce["package"]["dG_pct"] == -20.45
+    assert (f"повтор острова — воздух {sg(100 * (Ge / mp['G0_air'] - 1), 1)} %, выхлоп {fmt(Te, 0)} °C "
+            f"({sg(Te - mp['EGT0'], 0)} °C), сценарий {ce['package']['tightest']}") in SEC
+    assert (f"Повтор острова: воздух {sg(100 * (Gc / mp['G0_air'] - 1), 1)} % к G0 (к опубликованным 5,8 кг/с — "
+            f"{sg(100 * (Gc / g_pub - 1), 1)} %)") in SEC
+    assert "−20,5" not in SEC
 
 
 # =========================================================================== фронт: использование тепла выхлопа
@@ -471,7 +489,7 @@ def test_kv1_l0_cost_estimates(S, SEC):
     # передача: 0,2 на машину вне us-east-1 -> до 1,2 на 6 машин; диапазон итога
     T = F["cost_transfer"]
     assert T["max_usd"] == pytest.approx(6 * 0.2) and x9 == pytest.approx(0.8)
-    est = F["cost_kv1_l0_estimator"]["kv1_v3d_200000"]["total_expected_usd"]
+    est = F["cost_kv1_l0_estimator"]["kv1_v3e_200000"]["total_expected_usd"]
     lo, hi = min(kv1_usd, k0_usd, est), max(kv1_usd, k0_usd, est)
     R = F["cost_kv1_l0_range"]
     assert R["no_transfer_usd"] == [pytest.approx(lo, abs=6e-4), pytest.approx(hi, abs=6e-4)]
@@ -487,15 +505,16 @@ def test_l0_convergence_numbers(S):
 
 
 def test_l0_estimator_and_calib_wheels(S, SEC):
-    """смета оценщика: способ проверен на v3d KV-3 (совпадение с файлом), KV-1 - та же формула с другой точкой; колёса калибровки L1 -
-    прямо из файла калибровки, колёса KV-1 - из detail_top сводок"""
+    """смета оценщика: способ проверен на v3e KV-3 (совпадение с файлом задач, собранным на текущем коде уровня 0), KV-1 - та же
+    формула с другой точкой; колёса калибровки L1 - прямо из файла калибровки, колёса KV-1 - из detail_top сводок"""
     es = S["funnel"]["cost_kv1_l0_estimator"]
-    jl0 = _load(os.path.join(FUN, "jobs_l0_v3d_kv3.json"))
-    assert es["kv3_v3d_check"]["match"] and es["kv3_v3d_check"]["file"] == jl0["estimate"]["usd"]["total_expected"]
-    k1 = es["kv1_v3d_200000"]
+    jl0 = _load(os.path.join(FUN, "jobs_l0_v3e_kv3.json"))
+    assert es["kv3_v3e_check"]["match"] and es["kv3_v3e_check"]["file"] == jl0["estimate"]["usd"]["total_expected"]
+    assert jl0["input"]["l0_code_sha"] == S["funnel"]["have"]["l0_code_sha_now"]
+    k1 = es["kv1_v3e_200000"]
     assert (k1["concepts"], k1["machines"], k1["shards"]) == (200000, 6, 30)
-    assert "--kv KV-1 --n 200000" in k1["merge"][0] and "l0_aws_v3d" in k1["merge"][0]
-    assert k1["total_expected_usd"] < es["kv3_v3d_check"]["file"]
+    assert "--kv KV-1 --n 200000" in k1["merge"][0] and "--out-dir routes/gtu/funnel/l0_aws_v3e " in k1["merge"][0]
+    assert k1["total_expected_usd"] < es["kv3_v3e_check"]["file"]
     cal = _load(os.path.join(FUN, "l1_calib_3d.json"))["wheels"]
     w = S["funnel"]["have"]["l1_calib_wheels"]
     assert w["calib_3d"]["U2_ms"] == [min(x["U2"] for x in cal), max(x["U2"] for x in cal)]
@@ -509,11 +528,37 @@ def test_l0_estimator_and_calib_wheels(S, SEC):
 
 
 def test_l0_code_sha_current(S):
-    """отпечаток кода L0 в сводке = текущему коду (после слияния патча 0002 он меняется - сводку и README пересобрать)"""
+    """отпечаток кода L0 в сводке = текущему коду = PLAN_CODE_SHA плана воронки (код L0 изменился - summary откажет: обновить план
+    воронки и PLAN_CODE_SHA, затем summary и readme)"""
     code = "import sys; sys.path.insert(0, sys.argv[1]); import funnel_l0 as L; print(L.code_sha())"
     r = subprocess.run([sys.executable, "-c", code, FUN], capture_output=True, text=True, timeout=120)
-    assert S["funnel"]["have"]["l0_code_sha_now"] == r.stdout.strip().splitlines()[-1], \
-        "код L0 изменился: python3 kv1_v23_summary.py summary && python3 kv1_v23_summary.py readme"
+    plan = re.search(r'^PLAN_CODE_SHA = "([0-9a-f]+)"', open(os.path.join(HERE, "kv1_v23_summary.py"), encoding="utf-8").read(), re.M).group(1)
+    assert S["funnel"]["have"]["l0_code_sha_now"] == r.stdout.strip().splitlines()[-1] == plan, \
+        "код L0 изменился: обновить план воронки и PLAN_CODE_SHA, затем python3 kv1_v23_summary.py summary && python3 kv1_v23_summary.py readme"
+
+
+def test_funnel_plan_guards(tmp_path, monkeypatch):
+    """план воронки не переживает смену состояния: другой код L0, итоги v3e KV-3 в ветке или конец прогона в журнале, нет статуса
+    «применено» отложенных патчей - summary отказывает (обновить план), а не пишет устаревший текст"""
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    monkeypatch.setattr(K, "PLAN_CODE_SHA", "0" * 16)
+    with pytest.raises(SystemExit, match="код L0 изменился"):
+        K.funnel_plan({})
+    monkeypatch.undo()
+    assert K.v3e_run_status()["status"] == "запущен"
+    monkeypatch.setattr(K, "V3E_KV3_RESULTS", "l0_aws_v3d/funnel_l0_results_KV-3_n200000.json")     # итог есть - как у v3e после слияния
+    with pytest.raises(SystemExit, match="итоги"):
+        K.v3e_run_status()
+    monkeypatch.undo()
+    with pytest.raises(SystemExit, match="конец прогона"):
+        K.v3e_run_status("20261210T013311Z-9da4")                                                    # в журнале есть «end»
+    for f in K.HELD_PATCHES:
+        (tmp_path / f).write_text("")
+    (tmp_path / "README.md").write_text("**Статус (19.12.2026): не применено.**\n", encoding="utf-8")
+    monkeypatch.setattr(K, "HELD", str(tmp_path))
+    with pytest.raises(AssertionError, match="применено"):
+        K.funnel_plan({})
 
 
 # =========================================================================== README и воспроизводимость
@@ -566,6 +611,36 @@ def test_readme_section_span_fence_and_level1(S):
     out = K.readme_apply(t, sec)
     assert all(x not in out for x in ("старый текст", "не заголовок", "уровня 4", "до блока"))
     assert out == base + sec + later and K.readme_apply(out, sec) == out
+
+
+def test_readme_apply_new_section_and_files_row():
+    """README без раздела KV-1: раздел дописывается в конец через одну пустую строку (хвост переводов строки README - к одному); строка
+    файла в таблице «Файлы» - сразу после строки test_process.py, прежняя строка kv1_v23_summary.py убирается; повтор - без изменений"""
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    sec = K.README_H + " (проба)\n\nтекст раздела\n"
+    head = "# Процесс\n\n| файл | что |\n|---|---|\n| `process_space.py` | пространство |\n"
+    anchor = "| `test_process.py` | 12 проверок pytest |\n"
+    tail = "| `recup_lane.py` | рекуператор |\n\n## Журнал\n\nзапись\n\n\n"
+    t = head + anchor + "| `kv1_v23_summary.py` → `старый итог` | прежняя строка |\n" + tail
+    out = K.readme_apply(t, sec)
+    assert out == head + anchor + K.README_ROW + tail.rstrip("\n") + "\n\n" + sec
+    assert K.readme_apply(out, sec) == out
+    with pytest.raises(SystemExit):           # без строки test_process.py строке файла некуда встать
+        K.readme_apply(head + tail, sec)
+
+
+def test_readme_section_span_any_fence():
+    """блок кода с любым открытием (```python, просто ```) внутри раздела: строки «#», «##», «###» в нём - не заголовки"""
+    sys.path.insert(0, HERE)
+    import kv1_v23_summary as K
+    old = (K.README_H + " (старая)\n\n```python\n# не заголовок\n## и это\n```\n\nмежду блоками\n\n```\n### тоже не заголовок\n```\n\n"
+           "старый текст\n")
+    later = "\n## Следующий раздел\n\nтекст\n"
+    t = "# Процесс\n\n" + old + later
+    i, j = K.section_span(t, K.README_H)
+    assert t[i:j] == old + "\n"
+    assert K.readme_apply(t.replace("# Процесс\n", "# Процесс\n| `test_process.py` | x |\n"), "новый\n").endswith("новый\n" + later)
 
 
 @pytest.mark.parametrize("name", sorted(os.listdir(os.path.join(HERE, "kv1_replay"))))

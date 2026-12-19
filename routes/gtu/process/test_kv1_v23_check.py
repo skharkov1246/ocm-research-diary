@@ -153,7 +153,8 @@ def slot():
 @functools.lru_cache(None)
 def model():
     """факты модели в отдельном процессе (не через kv1_v23_summary): gtu_family.SCEN и FAR, варианты blocks/fuel, жёсткие отказы
-    blocks/shaft для приводного пакета, funnel_l0.code_sha, оценщик make_jobs_l0 для L0 v3d KV-1 N 200 000"""
+    blocks/shaft для приводного пакета, funnel_l0.code_sha и файлы, которые он хэширует, профиль v3e и пины V3E_PIN make_jobs_l0,
+    оценщик make_jobs_l0 для L0 v3e KV-1 N 200 000 и v3e KV-3 (сверка со сметой файла задач)"""
     code = r'''
 import json, os, sys
 gtu, here, fun = sys.argv[1:4]
@@ -169,16 +170,18 @@ import make_jobs_l0 as J
 out = dict(lineup=FS.LINEUP, kv1_point=list(FS.KV.get("KV-1", ())), scen=F.SCEN, far=F.FAR, fuel={k: v["name"] for k, v in BF.OPTIONS.items()},
            md_rej={d: [x["code"] for x in BS.static_rules(dict(shaft=dict(drive=d), build=dict(cores=1)), dict(variant="привод"))
                        if x["hard"] and not x["ok"]] for d in BS.DRIVES},
-           code_sha=L0.code_sha(), v3_conv=J.V3_CONV, v3_dir=J.V3_DIR, v3d=dict(J.PROFILES["v3d"]), v3_kv1=J.v3_kv1_profile(400000))
-P, S_, M_, jobs, merge = J.build(dict(J.PROFILES["v3d"], file="x.json", runs=[("KV-1", 200000)]))
+           code_sha=L0.code_sha(), v3_conv=J.V3_CONV, v3_dir=J.V3_DIR, v3e=dict(J.PROFILES["v3e"]), v3e_pin=list(J.V3E_PIN),
+           v3_kv1=J.v3_kv1_profile(400000))
+P, S_, M_, jobs, merge = J.build(dict(J.PROFILES["v3e"], file="x.json", runs=[("KV-1", 200000)]))
 t, b, _ = J.measured_v3(P["runs"])
 e = J.estimate(P, S_, M_, jobs, t, b, J.SAFETY_V3)
 out["est_kv1"] = dict(concepts=e["concepts"], machines=e["machines"], shards=e["shards"], machine_min=e["machine_min"],
-                      exp=e["usd"]["total_expected"], up=e["upper_bound_usd"], merge=merge)
-P, S_, M_, jobs, merge = J.build("v3d")
+                      exp=e["usd"]["total_expected"], up=e["upper_bound_usd"], max_min=P["max_min"], merge=merge)
+P, S_, M_, jobs, merge = J.build("v3e")
 t, b, _ = J.measured_v3(P["runs"])
 e = J.estimate(P, S_, M_, jobs, t, b, J.SAFETY_V3)
-out["est_kv3"] = dict(exp=e["usd"]["total_expected"], up=e["upper_bound_usd"])
+out["est_kv3"] = dict(exp=e["usd"]["total_expected"], up=e["upper_bound_usd"], concepts=e["concepts"], machines=e["machines"],
+                      shards=e["shards"], machine_min=e["machine_min"], max_min=P["max_min"], merge=merge)
 print(json.dumps(out, ensure_ascii=False, default=str))
 '''
     r = subprocess.run([sys.executable, "-c", code, GTU, HERE, FUN], capture_output=True, text=True, timeout=300, cwd=HERE)
@@ -273,16 +276,78 @@ def pkg(G1, W1, t1):
 
 
 @functools.lru_cache(None)
+def ndp():
+    """знаки округления величин стыка пакета - разбором blocks/evaluator.py: запись оценщика (out.update: G_air, W_exh, EGT_C) и
+    interface (G_air, W_exh, EGT_C и приросты к точке tgt0); поле G строки сводки - G_air записи (process_elites: G=rec.get("G_air"))"""
+    src = open(os.path.join(HERE, "blocks", "evaluator.py"), encoding="utf-8").read()
+    i = src.index('out["interface"] = dict(')
+    rec, it = src[:i], src[i:i + 800]
+    last = lambda pat: int(re.findall(pat, rec)[-1])          # noqa: E731 - запись: последнее присваивание до interface
+    first = lambda pat: int(re.findall(pat, it)[0])           # noqa: E731 - interface: первое в его dict(...)
+    nd = dict(rec=dict(G_air=last(r"G_air=round\(G, (\d)\)"), W_exh=last(r"W_exh=round\(W_exh, (\d)\)"), EGT_C=last(r"EGT_C=round\(EGT, (\d)\)")),
+              it=dict(G_air=first(r"G_air=round\(G, (\d)\)"), W_exh=first(r"W_exh=round\(W_exh, (\d)\)"), EGT_C=first(r"EGT_C=round\(EGT, (\d)\)"),
+                      dG_pct=first(r'dG_pct=round\(\(G / tgt0\["G0"\] - 1\) \* 100, (\d)\)'),
+                      dWexh_pct=first(r'dWexh_pct=round\(\(W_exh / tgt0\["W_exh0"\] - 1\) \* 100, (\d)\)'),
+                      dEGT=first(r'dEGT=round\(EGT - tgt0\["EGT0"\], (\d)\)')))
+    assert 'G=rec.get("G_air")' in open(os.path.join(HERE, "process_elites.py"), encoding="utf-8").read()
+    return nd
+
+
+def span(src):
+    """пересечение интервалов округления: src - (значение, знаков, a, b), величина = a·значение + b (a > 0); без значения - пропуск"""
+    lo, hi, n = -math.inf, math.inf, 0
+    for v, nd, a, b in src:
+        if v is None:
+            continue
+        h = 0.5 * 10.0 ** -nd
+        lo, hi, n = max(lo, a * (v - h) + b), min(hi, a * (v + h) + b), n + 1
+    assert n and lo <= hi, (src, lo, hi)
+    return [lo, hi]
+
+
+@functools.lru_cache(None)
+def flow(p, uid):
+    """[низ, верх] воздуха G (кг/с), выхлопа W (кг/с) и его температуры T (°C) строки (профиль, uid) - пересечение интервалов округления
+    всех её источников. Есть повтор острова - запись оценщика повтора (detail.flow_record) и его interface; нет - поле G строки сводки
+    и interface строки detail_top (приросты к точке пакета: точка - паспорт и слот модели, у повтора - его package_point)"""
+    nd, pt = ndp(), point()
+    rp = replays().get((p, uid))
+    if rp:
+        rec, it, g_row = rp["detail"]["flow_record"], rp["detail"]["interface"], None
+        pp = rp["detail"]["package_point"]
+        assert (pp["G0"], pp["W_exh0"], pp["EGT0"]) == (pt["G0"], pt["W0"], pt["T0"])
+    else:
+        rec, g_row = {}, rows(p)[uid].get("G")
+        it = next((x["interface"] for x in v23(p)["detail_top"] if x["uid"] == uid), {})
+    R, N = nd["rec"], nd["it"]
+    return dict(G=span([(rec.get("G_air"), R["G_air"], 1, 0), (g_row, R["G_air"], 1, 0), (it.get("G_air"), N["G_air"], 1, 0),
+                        (it.get("dG_pct"), N["dG_pct"], pt["G0"] / 100, pt["G0"])]),
+                W=span([(rec.get("W_exh"), R["W_exh"], 1, 0), (it.get("W_exh"), N["W_exh"], 1, 0),
+                        (it.get("dWexh_pct"), N["dWexh_pct"], pt["W0"] / 100, pt["W0"])]) if rec or it else None,
+                T=span([(rec.get("EGT_C"), R["EGT_C"], 1, 0), (it.get("EGT_C"), N["EGT_C"], 1, 0), (it.get("dEGT"), N["dEGT"], 1, pt["T0"])])
+                if rec or it else None)
+
+
+def at(p, uid):
+    """величины стыка строки - середины интервалов flow (одно округление - при печати)"""
+    return {k: None if v is None else 0.5 * (v[0] + v[1]) for k, v in flow(p, uid).items()}
+
+
+def air(p, uid):
+    """прирост воздуха строки к G0 точки пакета, %"""
+    return 100 * (at(p, uid)["G"] / point()["G0"] - 1)
+
+
+@functools.lru_cache(None)
 def detail_rows():
-    """все строки detail_top четырёх сводок: приросты к точке пакета - из interface строки, π и T41 - из подписи"""
-    pt = point()
+    """все строки detail_top четырёх сводок: стык - середины интервалов всех источников строки (flow), π и T41 - из подписи"""
     out = []
     for p in PROFILES:
         for r in v23(p)["detail_top"]:
-            it = r["interface"]
-            G1, W1, t1 = pt["G0"] * (1 + it["dG_pct"] / 100), pt["W0"] * (1 + it["dWexh_pct"] / 100), pt["T0"] + it["dEGT"]
+            x = at(p, r["uid"])
             f = scheme(r["label"])
-            out.append(dict(p=p, uid=r["uid"], cls=f["cls"], pi=f["pi"], t41=f["t41"], it=it, **pkg(G1, W1, t1)))
+            out.append(dict(p=p, uid=r["uid"], cls=f["cls"], pi=f["pi"], t41=f["t41"], it=r["interface"], G1=x["G"], W1=x["W"], t1=x["T"],
+                            **pkg(x["G"], x["W"], x["T"])))
     return out
 
 
@@ -343,17 +408,17 @@ def frags_profiles():
 
 
 def frags_leaders():
-    """строки «Схемы лидеров»: схема - из подписи, частота - n_rpm строки, воздух - G строки к G0 точки модели, флаг ползучести"""
-    G0, out = point()["G0"], []
+    """строки «Схемы лидеров»: схема - из подписи, частота - n_rpm строки, воздух к G0 точки модели - середина интервала всех источников
+    строки (flow: повтор острова, поле G строки, interface detail_top) - то же число, что у кандидатов и строк пакета; флаг ползучести"""
+    out = []
     for p in PROFILES:
         R = rows(p)
         for key, name in ((lambda u: R[u]["fit"], "КПД/т"), (lambda u: R[u]["eff"], "КПД")):
             u = max(R, key=key)
             r = R[u]
             P = S()["profiles"][p]["best_fit" if name == "КПД/т" else "best_eff"]
-            assert P["uid"] == u and P["n_rpm"] == r["n_rpm"] and P["G_air"] == r["G"] and P["creep"] == r.get("creep")
-            assert P["dG_pct"] == pytest.approx(100 * (r["G"] / G0 - 1), abs=0.006)
-            out.append(f"- {p}, лучшая по {name} `{u}`: {scheme_txt(r['label'])}; {th(r['n_rpm'])} об/мин, воздух {sg(100 * (r['G'] / G0 - 1), 1)} % "
+            assert P["uid"] == u and P["n_rpm"] == r["n_rpm"] and P["G_air"] == r["G"] and P["creep"] == r.get("creep") and "dG_pct" not in P
+            out.append(f"- {p}, лучшая по {name} `{u}`: {scheme_txt(r['label'])}; {th(r['n_rpm'])} об/мин, воздух {sg(air(p, u), 1)} % "
                        f"к G0{', флаг ползучести' if r.get('creep') else ''}.")
     # пункт TRL быстроходного вала - из trl_items строк detail_top
     hs = {(x["tech"], x["trl"], x["basis"]) for p in PROFILES for r in v23(p)["detail_top"] for x in r["trl_items"]
@@ -537,7 +602,7 @@ def replays():
     out = {}
     for f in sorted(os.listdir(os.path.join(HERE, "kv1_replay"))):
         r = load(os.path.join(HERE, "kv1_replay", f))
-        out[r["uid"]] = r
+        out[(r["profile"], r["uid"])] = r
     return out
 
 
@@ -553,16 +618,14 @@ def cands():
     out = []
     for role, (p, u) in (("лучший КПД на клеммах", c1), ("лучший КПД на тонну", c2), ("самый консервативный по TRL", c3)):
         r = allr[(p, u)]
-        rp = replays().get(u)
-        if rp:      # повтор острова: стык пакета - по записи повтора
-            it = rp["detail"]["interface"]
-            G1, W1, t1, items, trl = it["G_air"], it["W_exh"], it["EGT_C"], rp["detail"]["trl_items"], rp["detail"]["trl"]
-            n_rpm = rp["detail"]["n_rpm"]
-        else:       # без повтора - interface строки detail_top
-            dt = next(x for x in v23(p)["detail_top"] if x["uid"] == u)
-            it, pt = dt["interface"], point()
-            G1, W1, t1 = pt["G0"] * (1 + it["dG_pct"] / 100), pt["W0"] * (1 + it["dWexh_pct"] / 100), pt["T0"] + it["dEGT"]
-            items, trl, n_rpm = dt["trl_items"], dt["trl"], r["n_rpm"]
+        rp = replays().get((p, u))
+        x = at(p, u)            # стык пакета - середины интервалов всех источников (повтор острова - запись повтора и его interface)
+        G1, W1, t1 = x["G"], x["W"], x["T"]
+        if rp:
+            it, items, trl, n_rpm = rp["detail"]["interface"], rp["detail"]["trl_items"], rp["detail"]["trl"], rp["detail"]["n_rpm"]
+        else:       # без повтора - строка detail_top
+            dt = next(y for y in v23(p)["detail_top"] if y["uid"] == u)
+            it, items, trl, n_rpm = dt["interface"], dt["trl_items"], dt["trl"], r["n_rpm"]
         assert trl == r["trl"]
         low = {}
         for x in items:
@@ -605,14 +668,21 @@ def frags_candidates():
         Wf, Hf = env["W"] <= pt["pkg_W_m"], env["H"] <= pt["pkg_H_m"]
         x = next(y for y in S()["candidates"] if y["uid"] == c["uid"])
         assert x["replay"]["reproduced"] == ok and x["replay"]["evals_replayed"] == rp["evals_replayed"]
+        # «рекуператор — сбоку»: схема с рекуператором (подпись «Р 0.xx») - у записи повтора теплообменник «рекуператор», а формула
+        # габарита funnel_l0.envelope ставит вынесенный рекуператор сбоку - ширина больше высоты
+        side = bool(scheme(r["label"])["recup"])
+        assert side == ("рекуператор" in (d.get("hx") or {}))
+        assert "вынесенный рекуператор - сбоку" in open(os.path.join(FUN, "funnel_l0.py"), encoding="utf-8").read()
+        assert not side or env["W"] > env["H"]
         assert x["package"]["envelope_vs_pkg"]["W_fits"] == Wf and x["package"]["envelope_vs_pkg"]["H_fits"] == Hf
         hx = "; ".join(f"{n}: сердцевина {fmt(v['V_core_m3'], 2)} м³, {fmt(v['mass_kg'] / 1000, 2)} т" for n, v in (d.get("hx") or {}).items())
         out.append(f"Повтор острова `{c['uid']}` ({th(rp['evals_replayed'])} {pl(rp['evals_replayed'], 'оценка', 'оценки', 'оценок')}, КПД/т, КПД и "
                    f"масса совпали со сводкой: {'да' if ok else 'НЕТ'}): воздух {fmt(c['G1'], 3)} кг/с ({sg(k['dG'], 1)} %), выхлоп {fmt(c['W1'], 3)} кг/с "
                    f"({sg(k['dW'], 1)} %) при {fmt(c['t1'], 1)} °C ({sg(k['dT'], 1)} °C), сценарий — {k['tight']}, к входу {fmt(point()['G_pub'], 1)} кг/с — "
                    f"{k['tight_a']}; потери тракта: вход ×{fmt(k['dp_in'], 3)}, выхлоп ×{fmt(k['dp_ex'], 3)}; двигатель по модели массы "
-                   f"{fmt(d['L_engine_m'], 2)} м × ⌀{fmt(d['D_case_max_m'], 2)} м")
-        out.append(f"{fmt(env['L'], 2)} × {fmt(env['W'], 2)} × {fmt(env['H'], 2)} м (ширина пакета {fmt(pt['pkg_W_m'], 1)} м — "
+                   f"{fmt(d['L_engine_m'], 2)} м × ⌀{fmt(d['D_case_max_m'], 2)} м, габарит по формуле воронки L0 (`funnel_l0.envelope`, оценка"
+                   + ("; рекуператор — сбоку" if side else "") + ") "
+                   f"{fmt(env['L'], 2)} × {fmt(env['W'], 2)} × {fmt(env['H'], 2)} м (ширина пакета {fmt(pt['pkg_W_m'], 1)} м — "
                    f"{'входит' if Wf else 'не входит'}, высота {fmt(pt['pkg_H_m'], 1)} м — {'входит' if Hf else 'не входит'})"
                    + (f"; теплообменники — {hx}" if hx else "") + f"; TRL ограничивают: {', '.join(c['limiting'])}; ресурс по кривой ×2 "
                    f"{th(round(d['life_x2_h']))} ч.")
@@ -690,31 +760,62 @@ def frags_funnel():
     out.append(f"прогоны L0 v3 KV-1 — N {th(r200['n'])} и {th(r400['n'])} (`{M['v3_dir']}/`, допустимых {fmt(100 * r200['summary']['feasible_share'], 1)} %, "
                f"отбор {th(s0['n_selected'])} и {th(r400['selection']['n_selected'])} при цели {th(s0['target'])}), v3c — N {th(rc1['n'])}; шаг "
                f"сходимости `make_jobs_l0.py --v3-kv1 N` (пишет в `{M['v3_dir']}/`")
-    # «Нет» 1: профиль v3d для KV-1 - как v3d (части, машины, слияние)
-    v3d = M["v3d"]
-    assert "KV-1" not in str(v3d["runs"]) and "KV-3" in str(v3d["runs"])
-    out.append(f"шаг --v3-kv1 пишет в {M['v3_dir']}/ (записи прогонов v3). Нужен профиль runs=[(\"KV-1\", 200000)], {v3d['shards']} частей, "
-               f"{v3d['machines']} машин, out_dir {v3d['out_dir']}, merge top {v3d['merge']['top']} / target {v3d['merge']['target']} (как v3d) → "
-               f"jobs_l0_v3d_kv1.json и команда слияния merge_l0.py --kv KV-1 --n 200000 --out-dir routes/gtu/funnel/{v3d['out_dir']}.")
-    # «Нет» 2: отпечатки кода L0
+    # «Нет» 1: профиль v3e для KV-1 - как v3e (части, машины, пины кода уровня 0, слияние, файл задач с runner.py plan)
+    v3e, src_j0 = M["v3e"], open(os.path.join(FUN, "make_jobs_l0.py"), encoding="utf-8").read()
+    wv3e = re.findall(r'build\("(\w+)"\)', re.search(r"def write_v3e\(.*?\n(?=def |\Z)", src_j0, re.S).group(0))
+    jv3e = load(os.path.join(FUN, v3e["file"]))
+    src_f0 = open(os.path.join(FUN, "funnel_l0.py"), encoding="utf-8").read()
+    files = ast.literal_eval(re.search(r"def code_sha\(\):.*?for f in (\([^)]*\)):", src_f0, re.S).group(1))
+    assert "KV-1" not in str(v3e["runs"]) and "KV-3" in str(v3e["runs"]) and wv3e == ["v3e"] and "plan_check" in jv3e
+    assert v3e["pins"] == M["v3e_pin"] and sorted(M["v3e_pin"]) == sorted(files) and not M["v3_kv1"].get("pins")
+    assert not os.path.exists(os.path.join(FUN, "jobs_l0_v3e_kv1.json"))
+    out.append(f"профиля «v3e для KV-1» нет — v3e считает только KV-3, write_v3e собирает только его ({v3e['file']}); шаг --v3-kv1 пишет в "
+               f"{M['v3_dir']}/ (записи прогонов v3, без сверки кода). Нужен профиль runs=[(\"KV-1\", 200000)], {v3e['shards']} частей, "
+               f"{v3e['machines']} машин, out_dir {v3e['out_dir']}, сверка sha256 {len(v3e['pins'])} файлов кода уровня 0 (V3E_PIN), merge top "
+               f"{v3e['merge']['top']} / target {v3e['merge']['target']} (как v3e) и запись файла задач с runner.py plan (как write_v3e) → "
+               f"jobs_l0_v3e_kv1.json и команда слияния merge_l0.py --kv KV-1 --n 200000 --out-dir routes/gtu/funnel/{v3e['out_dir']}.")
+    # «Нет» 2: отборы KV-1 - на старом коде уровня 0; текущий код - тот, на котором собран файл задач v3e KV-3
     sel = sorted({x["merge_checks"]["code_sha"] for x in (r200, r400, rc1)})
-    held = sorted(f for f in os.listdir(os.path.join(ROOT, ".agent", "held", "2026-12-10")) if f.endswith(".patch"))
-    src = open(os.path.join(FUN, "funnel_l0.py"), encoding="utf-8").read()
-    files = ast.literal_eval(re.search(r"def code_sha\(\):.*?for f in (\([^)]*\)):", src, re.S).group(1))
-    p2 = re.findall(r"^diff --git a/routes/gtu/funnel/(\S+) ", open(os.path.join(ROOT, ".agent", "held", "2026-12-10", held[1]), encoding="utf-8").read(), re.M)
-    both = [f for f in files if f in p2]
-    assert M["code_sha"] == h["l0_code_sha_now"] and M["code_sha"] not in sel and both and held[1].startswith("0002")
-    out.append(f"отпечаток кода L0 на дату сводки {M['code_sha']} (тест сводки сверяет его с текущим кодом); отборы KV-1 v3 и v3c — {', '.join(sel)}: "
-               f"уровень 1 их не примет (funnel_l1.load_select); code_sha читает {' и '.join(both)}, которые правит патч 0002 (.agent/held/2026-12-10)")
-    out.append(f"1. Дождаться слияния патчей {'/'.join(f[:4] for f in held)} (L1 v3.5 r5, v3.6; .agent/held/2026-12-10)")
-    assert [f[:4] for f in held] == ["0001", "0002"] and "v35-r5" in held[0] and "v36" in held[1]
-    # «Нет» 3: уровень 1 - только KV-3, KV-1 - масштабированием TOP_N отобранных
-    jl1 = load(os.path.join(FUN, "jobs_l1_v35.json"))
+    src_l1f = open(os.path.join(FUN, "funnel_l1.py"), encoding="utf-8").read()
+    assert re.search(r"def load_select\(.*?code_sha", src_l1f, re.S)
+    assert M["code_sha"] == h["l0_code_sha_now"] == jv3e["input"]["l0_code_sha"] and M["code_sha"] not in sel
+    out.append(f"отборы KV-1 v3 и v3c — {', '.join(sel)}: уровень 1 их не примет (funnel_l1.load_select) — код уровня 0 на дату сводки "
+               f"{M['code_sha']} (тест сводки сверяет его с текущим кодом), на нём собран {v3e['file']} (input.l0_code_sha); KV-1 считать "
+               "уровнем 0 заново на этом коде.")
+    # план, п. 1: патчи применены (статус README отложенных патчей и флаги v3.6 уровня 1), v3e KV-3 запущен - итогов нет
+    hdir = os.path.join(ROOT, ".agent", "held", "2026-12-10")
+    held = sorted(f for f in os.listdir(hdir) if f.endswith(".patch"))
+    st = re.search(r"^\*\*Статус \((\d\d\.\d\d\.\d{4})\): применено\.\*\*", open(os.path.join(hdir, "README.md"), encoding="utf-8").read(), re.M)
+    assert [f[:4] for f in held] == ["0001", "0002"] and "v35-r5" in held[0] and "v36" in held[1] and st
+    assert all(re.search(rf"^{k} = True\b", src_l1f, re.M) for k in ("DISC_V36", "BLADE2_V36"))      # 0002 применён: правила v3.6 включены
+    run = h["jobs_l0_v3e_kv3"]["run"]
+    rid = re.fullmatch(r"(\d{4})(\d\d)(\d\d)T\d{6}Z-[0-9a-f]{4}", run["run_id"])
+    day = f"{rid.group(3)}.{rid.group(2)}.{rid.group(1)}"
+    v3e_res = os.path.join(FUN, v3e["out_dir"])
+    with open(LEDGER, encoding="utf-8") as f:
+        ends = [ln for ln in f if run["run_id"] in ln and '"end"' in ln]
+    assert not os.path.exists(v3e_res) and not ends and run["status"] == "запущен" and run["date"] == day
+    (kv3, n3), = v3e["runs"]
+    out.append(f"1. Сделано: патчи {'/'.join(f[:4] for f in held)} применены (статус {st.group(1)}, .agent/held/2026-12-10); код уровня 0 — "
+               f"{M['code_sha']}, на нём собран {v3e['file']}; уровень 0 v3e {kv3} {th(n3)} запущен {day} (прогон {run['run_id']}), итогов нет — его "
+               "отбор идёт в L1 v3.6 KV-3, KV-1 он не считает.")
+    out.append(f"2. Профиль L0 «v3e-kv1» в make_jobs_l0.py (выше) → jobs_l0_v3e_kv1.json на коде {M['code_sha']}, runner.py plan (без AWS), смета; "
+               "запуск — в сессии с ключами.")
+    # «Нет» 3: уровень 1 v3.6 - только KV-3 (вход - отбор v3e), KV-1 - масштабированием TOP_N отобранных
+    src_l1 = open(os.path.join(FUN, "make_jobs_l1.py"), encoding="utf-8").read()
+    v36 = re.search(r'PROFILES\["v36"\] = dict\((.*?)\n\S', src_l1, re.S).group(1)
+    v36_in = re.search(r'\binput=f"\{REL\}/(\S+?)"', v36).group(1)
+    M1 = int(re.search(r"\bM=(\d+)", v36).group(1))
     src_m1 = open(os.path.join(FUN, "merge_l1.py"), encoding="utf-8").read()
     top_n = int(re.search(r"^TOP_N = (\d+)", src_m1, re.M).group(1))
-    assert "select_KV-3" in jl1["jobs"][0]["command"] and "--kv KV-3" in jl1["merge"]["command"]
-    assert re.search(r"def run_merge\(.*?scale_kv=\(\"KV-1\"", src_m1, re.S)
+    assert v36_in == f"{v3e['out_dir']}/funnel_l0_select_{kv3}_n{n3}.json" and set(re.findall(r"--kv (KV-\d)", src_l1)) == {"KV-3"}
+    assert "select_KV-1" not in src_l1 and re.search(r"def run_merge\(.*?scale_kv=\(\"KV-1\"", src_m1, re.S) and 'add_argument("--no-scale"' in src_m1
+    out.append(f"make_jobs_l1.py: вход v3.6 — только отбор KV-3 ({v36_in}), слияние --kv KV-3; профиля KV-1 нет")
     out.append(f"KV-1 входит в воронку только масштабированием {top_n} отобранных KV-3 (merge_l1.scale")
+    # план, п. 4: вход L1 KV-1 - отбор v3e KV-1 (каталог out_dir v3e), без масштабирования
+    assert not os.path.exists(os.path.join(FUN, "jobs_l1_v36_kv1.json"))
+    out.append(f"4. Слияние merge_l0 → отбор KV-1 в ветку → профиль L1 v3.6 KV-1 в make_jobs_l1.py (вход {v3e['out_dir']}/funnel_l0_select_KV-1_n200000.json, "
+               "--kv KV-1, --no-scale) → jobs_l1_v36_kv1.json, plan.")
     # «Нет» 4: колёса калибровки L1 против колёс KV-1
     cal = load(os.path.join(FUN, "l1_calib_3d.json"))["wheels"]
     kv = set()
@@ -736,11 +837,9 @@ def frags_funnel():
                f"D2 центробежных колёс KV-1 (detail_top, колёс — {len(wh)}) {rg(*kD, 3)} м против {rg(*cD, 3)}, {r0(kN)} об/мин против {r0(cN)}; "
                f"по окружной скорости U2 {r0(kU)} м/с против {r0(cU)} — верх {up}{lo}.")
     # «Нет» 5: отбор KV-1 больше M уровня 1
-    src_l1 = open(os.path.join(FUN, "make_jobs_l1.py"), encoding="utf-8").read()
-    M1 = int(re.search(r'PROFILES\["v35"\] = dict\([^)]*?\bM=(\d+)', src_l1, re.S).group(1))
     assert s0["n_selected"] > M1 and s0["K_per_niche"] == 1
     out.append(f"отбор KV-1 v3 при N {th(r200['n'])} — {th(s0['n_selected'])} записей при цели {th(s0['target'])} (ниш {th(s0['feasible_niches'])}, "
-               f"по одной на нишу): M уровня 1 = {th(M1)} обрежет отбор")
+               f"по одной на нишу): M уровня 1 v3.6 = {th(M1)} обрежет отбор")
     # план, п. 3: сходимость
     n2, h2, sh2 = growth(r200)
     n4, h4, sh4 = growth(r400)
@@ -748,7 +847,7 @@ def frags_funnel():
     assert (g["new_niches"], g["niches_half"]) == (n2, h2) and g["share"] == pytest.approx(sh2, abs=6e-5) and sh2 < M["v3_conv"]
     out.append(f"3. N = {th(r200['n'])}: по правилу сходимости v3 (прирост допустимых ниш при удвоении < {fmt(100 * M['v3_conv'], 0)} %) KV-1 v3 "
                f"сошёлся уже при {th(r200['n'])} ({th(n2)} новых из {th(h2)} = {fmt(100 * sh2, 1)} %); {th(r400['n'])} дал {th(n4)} новых ниш "
-               f"({fmt(100 * sh4, 2)} %).")
+               f"({fmt(100 * sh4, 2)} %). Код уровня 0 с v3 менялся — правило проверить на итогах v3e KV-1.")
     # план, п. 5: лидеры КПД/т - их признаки
     lead = [scheme(rows(p)[max(rows(p), key=lambda u: rows(p)[u]["fit"])]["label"]) for p in PROFILES]
     out.append("попадают ли ниши лидеров КПД на тонну процесса v2.3 KV-1 (компрессор " + ", ".join(sorted({x["comp"] for x in lead}))
@@ -788,10 +887,10 @@ def frags_cost():
     k9 = (a9["mins"] - c3) + c3 * ratio
     k9u = k9 * a9["usd"] / a9["mins"]
     e1, e3 = M["est_kv1"], M["est_kv3"]
-    jl0 = load(os.path.join(FUN, "jobs_l0_v3d_kv3.json"))["estimate"]
+    jl0 = load(os.path.join(FUN, "jobs_l0_v3e_kv3.json"))["estimate"]
     jl1 = load(os.path.join(FUN, "jobs_l1_v35.json"))["estimate"]
     assert (e3["exp"], e3["up"]) == (jl0["usd"]["total_expected"], jl0["upper_bound_usd"])          # оценщик проверен на KV-3
-    E = F["cost_kv1_l0_estimator"]["kv1_v3d_200000"]
+    E = F["cost_kv1_l0_estimator"]["kv1_v3e_200000"]
     assert (E["machines"], E["machine_min"], E["total_expected_usd"], E["upper_bound_usd"]) == (e1["machines"], e1["machine_min"], e1["exp"], e1["up"])
     xmax = max(a9["xmax"], a0["xmax"])
     lo, hi = min(k0u, k9u, e1["exp"]), max(k0u, k9u, e1["exp"])
@@ -801,14 +900,14 @@ def frags_cost():
     assert R["no_transfer_usd"] == [pytest.approx(lo, abs=6e-4), pytest.approx(hi, abs=6e-4)]
     assert R["with_transfer_usd"][1] == pytest.approx(hi + a9["n"] * xmax, abs=1e-3)
     return [
-        f"(1) Прямой прогон KV-1 `{a0['run_id']}` (L0 v3 KV-1 N {th(n400)}, {a0['n']} машин, регионы {', '.join(a0['regions'])}; код v3, не v3d): "
+        f"(1) Прямой прогон KV-1 `{a0['run_id']}` (L0 v3 KV-1 N {th(n400)}, {a0['n']} машин, регионы {', '.join(a0['regions'])}; код v3, не v3e): "
         f"{fmt(a0['mins'], 2)} машино-мин, из них счёт {fmt(c400, 2)} (сумма настенного времени частей итога), подготовка {fmt(a0['mins'] - c400, 2)}; "
         f"машины + диск + IPv4 {fmt(a0['usd'], 3)} долл., передача {fmt(a0['xfer'], 1)} долл.; при N 200 000 счёт вдвое меньше — {fmt(k0, 1)} машино-мин, "
         f"{fmt(k0u, 3)} долл.",
         f"(2) Аналог KV-3 L0 v3d `{a9['run_id']}`: {a9['n']} машин, {fmt(a9['mins'], 2)} машино-мин, машины + диск + IPv4 {fmt(a9['usd'], 3)} долл., "
         f"передача {fmt(a9['xfer'], 1)} долл., всего {fmt(a9['usd'] + a9['xfer'], 3)} долл.; счёт KV-1 / KV-3 в прогоне v3c — {fmt(ratio, 3)}, машинное "
         f"время KV-1 {fmt(k9, 1)} мин (подготовка {fmt(a9['mins'] - c3, 1)} мин — как у 9da4), {fmt(k9u, 3)} долл. (3) Оценщик",
-        f"дал смету файла `jobs_l0_v3d_kv3.json`: {fmt(e3['exp'], 3)} долл. — совпало): {e1['machines']} машин, {fmt(e1['machine_min'], 2)} мин на машину, "
+        f"дал смету файла `jobs_l0_v3e_kv3.json`: {fmt(e3['exp'], 3)} долл. — совпало): {e1['machines']} машин, {fmt(e1['machine_min'], 2)} мин на машину, "
         f"{fmt(e1['exp'], 2)} долл. ожидаемо, верх {fmt(e1['up'], 2)} долл. (без передачи раннера)",
         f"для KV-3 дал {fmt(jl0['usd']['total_expected'], 3)} долл. против {fmt(a9['usd'], 3)} фактических у 9da4 — в "
         f"{fmt(jl0['usd']['total_expected'] / round(a9['usd'], 3), 1)} раза выше журнала. Все три способа ставят KV-1 L0 дешевле KV-3 L0 без передачи.",
@@ -869,6 +968,97 @@ def test_every_number_is_verified():
             i = sec.find(f, i + 1)
     bad = [(m.group(0), sec[max(0, m.start() - 50):m.end() + 20]) for m in NUM.finditer(_no_enum(sec)) if not all(cov[m.start():m.end()])]
     assert not bad, "\n".join(f"{n!r}: …{ctx}…" for n, ctx in bad)
+
+
+QN = r"([+−]?\d+(?:,\d+)?)"
+
+
+def _num(s):
+    """напечатанное число -> (значение, знаков после запятой)"""
+    return float(s.replace("−", "-").replace(",", ".")), len(s.split(",")[1]) if "," in s else 0
+
+
+def printed_values():
+    """все напечатанные значения величин кандидатов в разделе: {(uid, величина): [строка, …]} - строки лидеров, таблица кандидатов,
+    пояснения ролей, абзацы повторов острова, выводы 1 и 4 (свой разбор текста, не фрагменты выше)"""
+    sec, got, prof = SEC(), {}, {}
+    add = lambda uid, q, s: got.setdefault((uid, q), []).append(s)          # noqa: E731
+    roles = ("лучший КПД на клеммах", "лучший КПД на тонну", "самый консервативный по TRL")
+    role_uid = {}
+    for m in re.finditer(r"^- (\w+), лучшая по (?:КПД/т|КПД) `(KV-1:\d+:\d+)`: .*?, воздух " + QN + " % к G0", sec, re.M):
+        prof[m.group(2)] = m.group(1)
+        add(m.group(2), "dG", m.group(3))
+    for m in re.finditer(r"^\| (" + "|".join(roles) + r") \| (\w+) `([^`]+)` \| " + QN + r" \(" + QN + r"\) \| " + QN + r" \| .*\| "
+                         + QN + " % / " + QN + " % / " + QN + r" °C \| [^|]+ \|$", sec, re.M):
+        role_uid[m.group(1)] = u = m.group(3)
+        assert prof.setdefault(u, m.group(2)) == m.group(2)
+        for q, s in zip(("eff", "eff_pp", "mass", "dG", "dW", "dT"), m.groups()[3:]):
+            add(u, q, s)
+    for m in re.finditer(r"^- (" + "|".join(roles) + r") — .*$", sec, re.M):
+        u, ln = role_uid[m.group(1)], m.group(0)
+        for q, pat in (("fuel", r"Топливо " + QN + r" %\."), ("P_margin", r"Запас мощности при расходе на допуске пакета — " + QN + " %"),
+                       ("dGa", r"К опубликованному входу [\d,]+ кг/с воздух " + QN + " %")):
+            for x in re.findall(pat, ln):
+                add(u, q, x)
+    for m in re.finditer(r"Повтор острова `([^`]+)` \([^)]*\): воздух " + QN + r" кг/с \(" + QN + r" %\), выхлоп " + QN + r" кг/с \(" + QN
+                         + r" %\) при " + QN + r" °C \(" + QN + r" °C\).*?потери тракта: вход ×" + QN, sec):
+        for q, s in zip(("G", "dG", "W", "dW", "T", "dT", "dp_in"), m.groups()[1:]):
+            add(m.group(1), q, s)
+    ce, cc = role_uid[roles[0]], role_uid[roles[2]]
+    m = re.search(r"с рекуператором [\d,]+ и монокристаллом \(full\) — " + QN + r" % \(" + QN + r" п\. п\., топливо " + QN + r" %\) ценой "
+                  r"массы " + QN + " т против " + QN + " т у литой схемы", sec)
+    for q, s in zip(("eff", "eff_pp", "fuel", "mass"), m.groups()[:4]):
+        add(ce, q, s)
+    add(cc, "mass", m.group(5))
+    m = re.search(r"Расчётная точка первого образца — `" + re.escape(cc) + r"` \([^;]*; TRL \d, " + QN + " %, " + QN + r" т\): .*?Повтор острова: "
+                  r"воздух " + QN + r" % к G0 \(к опубликованным [\d,]+ кг/с — " + QN + r" %\), выхлоп " + QN + " %, его температура " + QN
+                  + r" °C.*?потери входа ×" + QN + ", запас мощности при расходе на допуске пакета " + QN + " %", sec)
+    for q, s in zip(("eff", "mass", "dG", "dGa", "dW", "dT", "dp_in", "P_margin"), m.groups()):
+        add(cc, q, s)
+    m = re.search(r"`" + re.escape(ce) + r"` — цель по КПД следующей ступени \(рекуператор, SC\): повтор острова — воздух " + QN + " %, выхлоп "
+                  + QN + r" °C \(" + QN + r" °C\)", sec)
+    for q, s in zip(("dG", "T", "dT"), m.groups()):
+        add(ce, q, s)
+    return got, role_uid, prof
+
+
+def test_one_quantity_one_value():
+    """одна величина - одно число по всему разделу: у каждой величины кандидата (воздух, выхлоп, его температура - абсолютные и к точке
+    пакета, воздух к входу 5,8 кг/с, КПД, к паспорту, топливо, масса, запас мощности, потери входа) все напечатанные значения с одним
+    числом знаков совпадают строкой, с разным - округления одного числа; величины стыка - внутри интервала всех источников строки
+    (flow: число, округлённое дважды или из менее точного источника, выпадает - так было с «воздух −20,5 %» при −20,4456…−20,445)"""
+    got, role_uid, prof = printed_values()
+    pt, gs = point(), fleet()["GS"]
+    byu = {c["uid"]: c for c in cands()}
+    assert set(role_uid.values()) == set(byu)
+    # сколько раз величина напечатана (разбор нашёл все места): воздух лучшего КПД - лидеры, таблица, повтор, вывод 4
+    n = {k: len(v) for k, v in got.items()}
+    ce, cf, cc = (role_uid[r] for r in ("лучший КПД на клеммах", "лучший КПД на тонну", "самый консервативный по TRL"))
+    assert (n[(ce, "dG")], n[(ce, "dT")], n[(ce, "eff_pp")], n[(ce, "fuel")], n[(ce, "mass")], n[(ce, "dp_in")]) == (4, 3, 2, 2, 2, 1)
+    assert (n[(cc, "dG")], n[(cc, "dGa")], n[(cc, "dW")], n[(cc, "dT")], n[(cc, "eff")], n[(cc, "mass")], n[(cc, "P_margin")],
+            n[(cc, "dp_in")]) == (3, 2, 3, 3, 2, 3, 2, 2)
+    assert (n[(cf, "dG")], n[(cf, "dT")]) == (2, 1) and len({u for u, q in got if q == "dG"}) == 9      # 8 лидеров + c3
+    for (u, q), vals in got.items():
+        nums = [_num(s) for s in vals]
+        for nd in {d for _, d in nums}:
+            assert len({s for s, (_, d) in zip(vals, nums) if d == nd}) == 1, (u, q, vals)        # один знак - одна строка
+        lo = max(v - 0.5 * 10 ** -d for v, d in nums)
+        hi = min(v + 0.5 * 10 ** -d for v, d in nums)
+        assert lo <= hi + 1e-9, (u, q, vals)                                                     # разные знаки - одно число
+        fb, eff = flow(prof[u], u), rows(prof[u])[u]["eff"]
+        src = dict(G=fb["G"], W=fb["W"], T=fb["T"], dG=[100 * (x / pt["G0"] - 1) for x in fb["G"]],
+                   dW=fb["W"] and [100 * (x / pt["W0"] - 1) for x in fb["W"]], dT=fb["T"] and [x - pt["T0"] for x in fb["T"]],
+                   dGa=[100 * (x / pt["G_pub"] - 1) for x in fb["G"]], eff=[eff] * 2, eff_pp=[eff - gs["eff_pct"]] * 2,
+                   fuel=[100 * (gs["eff_pct"] / eff - 1)] * 2).get(q)
+        if src:      # напечатанное число - округление точки внутри интервала источников (касание края - не попадание)
+            assert max(lo, src[0]) < min(hi, src[1]) or src[0] == src[1] and lo - 1e-9 <= src[0] <= hi + 1e-9, (u, q, vals, src)
+
+
+def test_files_table_row():
+    """строка kv1_v23_summary.py в таблице «Файлы» README процесса - одна, сразу после строки test_process.py"""
+    lines = open(README, encoding="utf-8").read().splitlines()
+    at = [i for i, ln in enumerate(lines) if ln.startswith("| `kv1_v23_summary.py` → `kv1_v23_summary.json` |")]
+    assert len(at) == 1 and lines[at[0] - 1].startswith("| `test_process.py` |")
 
 
 def test_code_block_commands():

@@ -212,7 +212,6 @@
      "по дескриптору: топология",
      "фронт ниши"
     ],
-    "dG_pct": -9.7,
     "interface": {
      "dG_pct": -9.7,
      "dWexh_pct": -11.19,
@@ -259,8 +258,7 @@
     "sources": [
      "pareto_global",
      "фронт ниши"
-    ],
-    "dG_pct": 3.64
+    ]
    },
    "most_conservative": {
     "uid": "KV-1:009:00384574",
@@ -344,7 +342,6 @@
       "по дескриптору: изготовление",
       "фронт ниши"
      ],
-     "dG_pct": -11.99,
      "interface": {
       "dG_pct": -11.99,
       "dWexh_pct": -13.4,
@@ -395,7 +392,6 @@
       "по дескриптору: камера",
       "фронт ниши"
      ],
-     "dG_pct": -7.64,
      "interface": {
       "dG_pct": -7.64,
       "dWexh_pct": -9.16,
@@ -452,7 +448,6 @@
       "по дескриптору: топология",
       "фронт ниши"
      ],
-     "dG_pct": -9.7,
      "interface": {
       "dG_pct": -9.7,
       "dWexh_pct": -11.19,
@@ -502,8 +497,7 @@
      "top_no_creep",
      "top_trl",
      "по дескриптору: архитектура"
-    ],
-    "dG_pct": -19.14
+    ]
    },
    "best_eff_md": {
     "uid": "KV-1:000:00333693",
@@ -544,8 +538,7 @@
     "sources": [
      "top",
      "top_trl"
-    ],
-    "dG_pct": 1.71
+    ]
    },
    "md_rule": {
     "drives": [
@@ -839,7 +832,6 @@
      "по дескриптору: топология",
      "фронт ниши"
     ],
-    "dG_pct": -7.4,
     "interface": {
      "dG_pct": -7.4,
      "dWexh_pct": -8.97,
@@ -885,8 +877,7 @@
     },
     "sources": [
      "pareto_global"
-    ],
-    "dG_pct": -2.85
+    ]
    },
    "most_conservative": {
     "uid": "KV-1:004:00378573",
@@ -927,8 +918,7 @@
     "sources": [
      "pareto_global",
      "фронт ниши"
-    ],
-    "dG_pct": -4.58
+    ]
    },
    "best_fit_by_trl": {
     "4": {
@@ -980,7 +970,6 @@
       "по дескриптору: топология",
       "фронт ниши"
      ],
-     "dG_pct": -7.4,
      "interface": {
       "dG_pct": -7.4,
       "dWexh_pct": -8.97,
@@ -1033,7 +1022,6 @@
       "по дескриптору: изготовление",
       "фронт ниши"
      ],
-     "dG_pct": -8.35,
      "interface": {
       "dG_pct": -8.35,
       "dWexh_pct": -9.89,
@@ -1080,8 +1068,7 @@
      "sources": [
       "pareto_global",
       "фронт ниши"
-     ],
-     "dG_pct": -4.58
+     ]
     }
    },
    "best_fit_md": {
@@ -1125,8 +1112,7 @@
      "top_no_creep",
      "top_trl",
      "по дескриптору: архитектура"
-    ],
-    "dG_pct": -21.39
+    ]
    },
    "best_eff_md": {
     "uid": "KV-1:009:00320514",
@@ -1167,8 +1153,7 @@
     "sources": [
      "top",
      "top_trl"
-    ],
-    "dG_pct": -23.34
+    ]
    },
    "md_rule": {
     "drives": [
@@ -1518,7 +1503,6 @@
      "по дескриптору: топология",
      "фронт ниши"
     ],
-    "dG_pct": -21.93,
     "interface": {
      "dG_pct": -21.93,
      "dWexh_pct": -23.02,
@@ -1564,8 +1548,7 @@
     },
     "sources": [
      "pareto_global"
-    ],
-    "dG_pct": -12.04
+    ]
    },
    "most_conservative": {
     "uid": "KV-1:008:00391099",
@@ -1606,8 +1589,7 @@
     "sources": [
      "pareto_global",
      "фронт ниши"
-    ],
-    "dG_pct": -12.37
+    ]
    },
    "best_fit_by_trl": {
     "4": {
@@ -1659,7 +1641,6 @@
       "по дескриптору: топология",
       "фронт ниши"
      ],
-     "dG_pct": -21.93,
      "interface": {
       "dG_pct": -21.93,
       "dWexh_pct": -23.02,
@@ -1711,7 +1692,6 @@
       "top_trl",
       "фронт ниши"
      ],
-     "dG_pct": -16.47,
      "interface": {
       "dG_pct": -16.46,
       "dWexh_pct": -17.64,
@@ -1758,8 +1738,7 @@
      "sources": [
       "pareto_global",
       "фронт ниши"
-     ],
-     "dG_pct": -12.37
+     ]
     }
    },
    "best_fit_md": {
@@ -1802,8 +1781,7 @@
      "top",
      "top_trl",
      "по дескриптору: архитектура"
-    ],
-    "dG_pct": -23.11
+    ]
    },
    "best_eff_md": {
     "uid": "KV-1:021:00360309",
@@ -1843,8 +1821,7 @@
     },
     "sources": [
      "pareto_global"
-    ],
-    "dG_pct": -12.04
+    ]
    },
    "md_rule": {
     "drives": [
@@ -2227,7 +2204,6 @@
      "по дескриптору: топология",
      "фронт ниши"
     ],
-    "dG_pct": -19.1,
     "interface": {
      "dG_pct": -19.1,
      "dWexh_pct": -20.27,
@@ -2273,8 +2249,7 @@
     },
     "sources": [
      "pareto_global"
-    ],
-    "dG_pct": -20.44
+    ]
    },
    "most_conservative": {
     "uid": "KV-1:021:00556843",
@@ -2314,8 +2289,7 @@
     },
     "sources": [
      "top_constrained"
-    ],
-    "dG_pct": -11.88
+    ]
    },
    "best_fit_by_trl": {
     "3": {
@@ -2368,7 +2342,6 @@
       "по дескриптору: топология",
       "фронт ниши"
      ],
-     "dG_pct": -19.1,
      "interface": {
       "dG_pct": -19.1,
       "dWexh_pct": -20.27,
@@ -2420,7 +2393,6 @@
       "по дескриптору: камера",
       "фронт ниши"
      ],
-     "dG_pct": -20.14,
      "interface": {
       "dG_pct": -20.15,
       "dWexh_pct": -21.28,
@@ -2466,8 +2438,7 @@
      },
      "sources": [
       "top_constrained"
-     ],
-     "dG_pct": 1.0
+     ]
     },
     "6": {
      "uid": "KV-1:021:00556843",
@@ -2507,8 +2478,7 @@
      },
      "sources": [
       "top_constrained"
-     ],
-     "dG_pct": -11.88
+     ]
     }
    },
    "best_fit_md": {
@@ -2556,7 +2526,6 @@
      "по дескриптору: архитектура",
      "фронт ниши"
     ],
-    "dG_pct": -32.02,
     "interface": {
      "dG_pct": -32.02,
      "dWexh_pct": -32.92,
@@ -2602,8 +2571,7 @@
     },
     "sources": [
      "pareto_global"
-    ],
-    "dG_pct": -24.91
+    ]
    },
    "md_rule": {
     "drives": [
@@ -3835,6 +3803,13 @@
     "PR": 11.7,
     "T41": 1042,
     "cool": "K",
+    "G_air": 5.8062,
+    "interface": {
+     "dG_pct": -9.7,
+     "dWexh_pct": -11.19,
+     "dEGT": 10.0,
+     "P_margin_at_G_cap_pct": 32.89
+    },
     "dG_pct": -9.7,
     "dWexh_pct": -11.19,
     "dEGT": 10.0,
@@ -3856,6 +3831,13 @@
     "PR": 10.5,
     "T41": 1039,
     "cool": "K",
+    "G_air": 5.6593,
+    "interface": {
+     "dG_pct": -11.99,
+     "dWexh_pct": -13.4,
+     "dEGT": 23.2,
+     "P_margin_at_G_cap_pct": 36.34
+    },
     "dG_pct": -11.99,
     "dWexh_pct": -13.4,
     "dEGT": 23.2,
@@ -3877,6 +3859,13 @@
     "PR": 11.7,
     "T41": 1042,
     "cool": "K",
+    "G_air": 5.9389,
+    "interface": {
+     "dG_pct": -7.64,
+     "dWexh_pct": -9.16,
+     "dEGT": 14.0,
+     "P_margin_at_G_cap_pct": 29.92
+    },
     "dG_pct": -7.64,
     "dWexh_pct": -9.16,
     "dEGT": 14.0,
@@ -3898,12 +3887,19 @@
     "PR": 11.5,
     "T41": 1034,
     "cool": "K",
+    "G_air": 5.9699,
+    "interface": {
+     "dG_pct": -7.15,
+     "dWexh_pct": -8.69,
+     "dEGT": 11.5,
+     "P_margin_at_G_cap_pct": 29.25
+    },
     "dG_pct": -7.15,
     "dWexh_pct": -8.69,
     "dEGT": 11.5,
     "EGT_C": 516.5,
     "tightest": "строгий",
-    "dG_pct_inlet_pub": 2.94,
+    "dG_pct_inlet_pub": 2.93,
     "tightest_inlet_pub": "базовый",
     "dp_inlet_x": 0.862,
     "dp_exhaust_x": 0.846,
@@ -3919,6 +3915,13 @@
     "PR": 11.2,
     "T41": 1033,
     "cool": "K",
+    "G_air": 5.9723,
+    "interface": {
+     "dG_pct": -7.12,
+     "dWexh_pct": -8.65,
+     "dEGT": 14.2,
+     "P_margin_at_G_cap_pct": 29.2
+    },
     "dG_pct": -7.12,
     "dWexh_pct": -8.65,
     "dEGT": 14.2,
@@ -3940,6 +3943,13 @@
     "PR": 10.7,
     "T41": 1038,
     "cool": "K",
+    "G_air": 5.953,
+    "interface": {
+     "dG_pct": -7.42,
+     "dWexh_pct": -8.92,
+     "dEGT": 24.8,
+     "P_margin_at_G_cap_pct": 29.61
+    },
     "dG_pct": -7.42,
     "dWexh_pct": -8.92,
     "dEGT": 24.8,
@@ -3961,6 +3971,13 @@
     "PR": 7.78,
     "T41": 1074,
     "cool": "K",
+    "G_air": 5.3686,
+    "interface": {
+     "dG_pct": -16.51,
+     "dWexh_pct": -17.68,
+     "dEGT": 98.0,
+     "P_margin_at_G_cap_pct": 43.72
+    },
     "dG_pct": -16.51,
     "dWexh_pct": -17.68,
     "dEGT": 98.0,
@@ -3982,6 +3999,13 @@
     "PR": 10.3,
     "T41": 1035,
     "cool": "K",
+    "G_air": 5.9127,
+    "interface": {
+     "dG_pct": -8.05,
+     "dWexh_pct": -9.53,
+     "dEGT": 30.6,
+     "P_margin_at_G_cap_pct": 30.5
+    },
     "dG_pct": -8.05,
     "dWexh_pct": -9.53,
     "dEGT": 30.6,
@@ -3989,7 +4013,7 @@
     "tightest": "базовый",
     "dG_pct_inlet_pub": 1.94,
     "tightest_inlet_pub": "базовый",
-    "dp_inlet_x": 0.845,
+    "dp_inlet_x": 0.846,
     "dp_exhaust_x": 0.851,
     "P_margin_at_G_cap_pct": 30.5
    },
@@ -4003,12 +4027,19 @@
     "PR": 8.66,
     "T41": 942,
     "cool": "N",
+    "G_air": 5.9539,
+    "interface": {
+     "dG_pct": -7.4,
+     "dWexh_pct": -8.97,
+     "dEGT": 0.1,
+     "P_margin_at_G_cap_pct": 29.6
+    },
     "dG_pct": -7.4,
     "dWexh_pct": -8.97,
     "dEGT": 0.1,
     "EGT_C": 505.1,
     "tightest": "строгий",
-    "dG_pct_inlet_pub": 2.66,
+    "dG_pct_inlet_pub": 2.65,
     "tightest_inlet_pub": "базовый",
     "dp_inlet_x": 0.857,
     "dp_exhaust_x": 0.829,
@@ -4024,12 +4055,19 @@
     "PR": 8.57,
     "T41": 944,
     "cool": "N",
+    "G_air": 5.893,
+    "interface": {
+     "dG_pct": -8.35,
+     "dWexh_pct": -9.89,
+     "dEGT": 2.1,
+     "P_margin_at_G_cap_pct": 30.94
+    },
     "dG_pct": -8.35,
     "dWexh_pct": -9.89,
     "dEGT": 2.1,
     "EGT_C": 507.1,
     "tightest": "строгий",
-    "dG_pct_inlet_pub": 1.61,
+    "dG_pct_inlet_pub": 1.6,
     "tightest_inlet_pub": "базовый",
     "dp_inlet_x": 0.84,
     "dp_exhaust_x": 0.814,
@@ -4045,12 +4083,19 @@
     "PR": 7.78,
     "T41": 1072,
     "cool": "K",
+    "G_air": 5.3764,
+    "interface": {
+     "dG_pct": -16.39,
+     "dWexh_pct": -17.57,
+     "dEGT": 97.4,
+     "P_margin_at_G_cap_pct": 43.52
+    },
     "dG_pct": -16.39,
     "dWexh_pct": -17.57,
     "dEGT": 97.4,
     "EGT_C": 602.4,
     "tightest": "мягкий",
-    "dG_pct_inlet_pub": -7.31,
+    "dG_pct_inlet_pub": -7.3,
     "tightest_inlet_pub": "мягкий",
     "dp_inlet_x": 0.699,
     "dp_exhaust_x": 0.765,
@@ -4066,12 +4111,19 @@
     "PR": 8.73,
     "T41": 942,
     "cool": "N",
+    "G_air": 6.0637,
+    "interface": {
+     "dG_pct": -5.7,
+     "dWexh_pct": -7.29,
+     "dEGT": 2.2,
+     "P_margin_at_G_cap_pct": 27.25
+    },
     "dG_pct": -5.7,
     "dWexh_pct": -7.29,
     "dEGT": 2.2,
     "EGT_C": 507.2,
     "tightest": "строгий",
-    "dG_pct_inlet_pub": 4.54,
+    "dG_pct_inlet_pub": 4.55,
     "tightest_inlet_pub": "базовый",
     "dp_inlet_x": 0.889,
     "dp_exhaust_x": 0.862,
@@ -4087,6 +4139,13 @@
     "PR": 8.11,
     "T41": 1071,
     "cool": "K",
+    "G_air": 5.5047,
+    "interface": {
+     "dG_pct": -14.39,
+     "dWexh_pct": -15.61,
+     "dEGT": 97.2,
+     "P_margin_at_G_cap_pct": 40.17
+    },
     "dG_pct": -14.39,
     "dWexh_pct": -15.61,
     "dEGT": 97.2,
@@ -4108,6 +4167,13 @@
     "PR": 8.41,
     "T41": 944,
     "cool": "N",
+    "G_air": 6.0974,
+    "interface": {
+     "dG_pct": -5.17,
+     "dWexh_pct": -6.77,
+     "dEGT": 7.4,
+     "P_margin_at_G_cap_pct": 26.55
+    },
     "dG_pct": -5.17,
     "dWexh_pct": -6.77,
     "dEGT": 7.4,
@@ -4129,6 +4195,13 @@
     "PR": 8.49,
     "T41": 942,
     "cool": "N",
+    "G_air": 6.0519,
+    "interface": {
+     "dG_pct": -5.88,
+     "dWexh_pct": -7.46,
+     "dEGT": 6.4,
+     "P_margin_at_G_cap_pct": 27.5
+    },
     "dG_pct": -5.88,
     "dWexh_pct": -7.46,
     "dEGT": 6.4,
@@ -4150,14 +4223,21 @@
     "PR": 8.71,
     "T41": 939,
     "cool": "N",
+    "G_air": 6.112,
+    "interface": {
+     "dG_pct": -4.95,
+     "dWexh_pct": -6.56,
+     "dEGT": 0.1,
+     "P_margin_at_G_cap_pct": 26.24
+    },
     "dG_pct": -4.95,
     "dWexh_pct": -6.56,
     "dEGT": 0.1,
     "EGT_C": 505.1,
     "tightest": "строгий",
-    "dG_pct_inlet_pub": 5.37,
+    "dG_pct_inlet_pub": 5.38,
     "tightest_inlet_pub": "базовый",
-    "dp_inlet_x": 0.903,
+    "dp_inlet_x": 0.904,
     "dp_exhaust_x": 0.873,
     "P_margin_at_G_cap_pct": 26.24
    },
@@ -4171,6 +4251,13 @@
     "PR": 8.68,
     "T41": 1094,
     "cool": "K",
+    "G_air": 5.0196,
+    "interface": {
+     "dG_pct": -21.93,
+     "dWexh_pct": -23.02,
+     "dEGT": 91.7,
+     "P_margin_at_G_cap_pct": 53.72
+    },
     "dG_pct": -21.93,
     "dWexh_pct": -23.02,
     "dEGT": 91.7,
@@ -4192,6 +4279,13 @@
     "PR": 8.32,
     "T41": 1090,
     "cool": "K",
+    "G_air": 5.1087,
+    "interface": {
+     "dG_pct": -20.55,
+     "dWexh_pct": -21.65,
+     "dEGT": 97.3,
+     "P_margin_at_G_cap_pct": 51.04
+    },
     "dG_pct": -20.55,
     "dWexh_pct": -21.65,
     "dEGT": 97.3,
@@ -4213,6 +4307,13 @@
     "PR": 8.6,
     "T41": 1070,
     "cool": "K",
+    "G_air": 5.4179,
+    "interface": {
+     "dG_pct": -15.74,
+     "dWexh_pct": -16.97,
+     "dEGT": 78.7,
+     "P_margin_at_G_cap_pct": 42.42
+    },
     "dG_pct": -15.74,
     "dWexh_pct": -16.97,
     "dEGT": 78.7,
@@ -4234,6 +4335,13 @@
     "PR": 7.8,
     "T41": 1073,
     "cool": "K",
+    "G_air": 5.3713,
+    "interface": {
+     "dG_pct": -16.46,
+     "dWexh_pct": -17.64,
+     "dEGT": 96.8,
+     "P_margin_at_G_cap_pct": 43.65
+    },
     "dG_pct": -16.46,
     "dWexh_pct": -17.64,
     "dEGT": 96.8,
@@ -4255,6 +4363,13 @@
     "PR": 8.98,
     "T41": 1088,
     "cool": "K",
+    "G_air": 5.1998,
+    "interface": {
+     "dG_pct": -19.13,
+     "dWexh_pct": -20.28,
+     "dEGT": 87.7,
+     "P_margin_at_G_cap_pct": 48.39
+    },
     "dG_pct": -19.13,
     "dWexh_pct": -20.28,
     "dEGT": 87.7,
@@ -4276,6 +4391,13 @@
     "PR": 12.1,
     "T41": 1046,
     "cool": "K",
+    "G_air": 5.8255,
+    "interface": {
+     "dG_pct": -9.4,
+     "dWexh_pct": -10.9,
+     "dEGT": 7.4,
+     "P_margin_at_G_cap_pct": 32.45
+    },
     "dG_pct": -9.4,
     "dWexh_pct": -10.9,
     "dEGT": 7.4,
@@ -4297,12 +4419,19 @@
     "PR": 12.0,
     "T41": 1044,
     "cool": "K",
+    "G_air": 5.965,
+    "interface": {
+     "dG_pct": -7.23,
+     "dWexh_pct": -8.77,
+     "dEGT": 12.1,
+     "P_margin_at_G_cap_pct": 29.35
+    },
     "dG_pct": -7.23,
     "dWexh_pct": -8.77,
     "dEGT": 12.1,
     "EGT_C": 517.1,
     "tightest": "строгий",
-    "dG_pct_inlet_pub": 2.85,
+    "dG_pct_inlet_pub": 2.84,
     "tightest_inlet_pub": "базовый",
     "dp_inlet_x": 0.861,
     "dp_exhaust_x": 0.845,
@@ -4318,6 +4447,13 @@
     "PR": 8.96,
     "T41": 1070,
     "cool": "K",
+    "G_air": 5.3589,
+    "interface": {
+     "dG_pct": -16.66,
+     "dWexh_pct": -17.88,
+     "dEGT": 74.1,
+     "P_margin_at_G_cap_pct": 43.98
+    },
     "dG_pct": -16.66,
     "dWexh_pct": -17.88,
     "dEGT": 74.1,
@@ -4339,6 +4475,13 @@
     "PR": 7.37,
     "T41": 1031,
     "cool": "P",
+    "G_air": 5.2021,
+    "interface": {
+     "dG_pct": -19.1,
+     "dWexh_pct": -20.27,
+     "dEGT": 73.4,
+     "P_margin_at_G_cap_pct": 48.32
+    },
     "dG_pct": -19.1,
     "dWexh_pct": -20.27,
     "dEGT": 73.4,
@@ -4346,7 +4489,7 @@
     "tightest": "мягкий",
     "dG_pct_inlet_pub": -10.31,
     "tightest_inlet_pub": "мягкий",
-    "dp_inlet_x": 0.654,
+    "dp_inlet_x": 0.655,
     "dp_exhaust_x": 0.696,
     "P_margin_at_G_cap_pct": 48.32
    },
@@ -4360,6 +4503,13 @@
     "PR": 6.81,
     "T41": 1015,
     "cool": "P",
+    "G_air": 5.1205,
+    "interface": {
+     "dG_pct": -20.36,
+     "dWexh_pct": -21.52,
+     "dEGT": 70.6,
+     "P_margin_at_G_cap_pct": 50.69
+    },
     "dG_pct": -20.36,
     "dWexh_pct": -21.52,
     "dEGT": 70.6,
@@ -4381,12 +4531,19 @@
     "PR": 6.9,
     "T41": 1048,
     "cool": "P",
+    "G_air": 4.993,
+    "interface": {
+     "dG_pct": -22.35,
+     "dWexh_pct": -23.42,
+     "dEGT": 93.3,
+     "P_margin_at_G_cap_pct": 54.54
+    },
     "dG_pct": -22.35,
     "dWexh_pct": -23.42,
     "dEGT": 93.3,
     "EGT_C": 598.3,
     "tightest": "мягкий",
-    "dG_pct_inlet_pub": -13.92,
+    "dG_pct_inlet_pub": -13.91,
     "tightest_inlet_pub": "мягкий",
     "dp_inlet_x": 0.603,
     "dp_exhaust_x": 0.657,
@@ -4402,12 +4559,19 @@
     "PR": 7.65,
     "T41": 1061,
     "cool": "P",
+    "G_air": 5.1347,
+    "interface": {
+     "dG_pct": -20.15,
+     "dWexh_pct": -21.28,
+     "dEGT": 82.0,
+     "P_margin_at_G_cap_pct": 50.27
+    },
     "dG_pct": -20.15,
     "dWexh_pct": -21.28,
     "dEGT": 82.0,
     "EGT_C": 587.0,
     "tightest": "мягкий",
-    "dG_pct_inlet_pub": -11.48,
+    "dG_pct_inlet_pub": -11.47,
     "tightest_inlet_pub": "мягкий",
     "dp_inlet_x": 0.638,
     "dp_exhaust_x": 0.685,
@@ -4423,6 +4587,13 @@
     "PR": 7.52,
     "T41": 1055,
     "cool": "P",
+    "G_air": 5.4597,
+    "interface": {
+     "dG_pct": -15.09,
+     "dWexh_pct": -16.31,
+     "dEGT": 91.0,
+     "P_margin_at_G_cap_pct": 41.33
+    },
     "dG_pct": -15.09,
     "dWexh_pct": -16.31,
     "dEGT": 91.0,
@@ -4444,6 +4615,13 @@
     "PR": 6.74,
     "T41": 1051,
     "cool": "K",
+    "G_air": 5.2225,
+    "interface": {
+     "dG_pct": -18.78,
+     "dWexh_pct": -19.96,
+     "dEGT": 75.8,
+     "P_margin_at_G_cap_pct": 47.74
+    },
     "dG_pct": -18.78,
     "dWexh_pct": -19.96,
     "dEGT": 75.8,
@@ -4465,6 +4643,13 @@
     "PR": 7.83,
     "T41": 1092,
     "cool": "P",
+    "G_air": 4.371,
+    "interface": {
+     "dG_pct": -32.02,
+     "dWexh_pct": -32.92,
+     "dEGT": 88.9,
+     "P_margin_at_G_cap_pct": 76.53
+    },
     "dG_pct": -32.02,
     "dWexh_pct": -32.92,
     "dEGT": 88.9,
@@ -4486,6 +4671,13 @@
     "PR": 7.61,
     "T41": 885,
     "cool": "N",
+    "G_air": 6.3545,
+    "interface": {
+     "dG_pct": -1.17,
+     "dWexh_pct": -2.93,
+     "dEGT": -28.7,
+     "P_margin_at_G_cap_pct": 21.43
+    },
     "dG_pct": -1.17,
     "dWexh_pct": -2.93,
     "dEGT": -28.7,
@@ -4499,6 +4691,7 @@
    }
   ],
   "n": 32,
+  "flow_rule": "воздух G, выхлоп W и его температура T строки пакета - пересечение интервалов округления всех источников (запись оценщика blocks: G_air и W_exh - 4 знака, EGT_C - 2; поле G строки сводки - 4; interface: G_air и W_exh - 3, EGT_C - 1, dG_pct и dWexh_pct - 2, dEGT - 1); число - середина интервала, округление одно - при записи и печати",
   "pass_counts": {
    "строгий": 15,
    "базовый": 16,
@@ -4700,7 +4893,6 @@
    "sources": [
     "pareto_global"
    ],
-   "dG_pct": -20.44,
    "role": "лучший КПД на клеммах",
    "why": "наибольший КПД на клеммах среди сохранённых строк всех четырёх сводок v2.3",
    "replay": {
@@ -4973,6 +5165,11 @@
      "dEGT": -286.9,
      "P_margin_at_G_cap_pct": 50.84
     },
+    "flow_record": {
+     "G_air": 5.1154,
+     "W_exh": 5.0942,
+     "EGT_C": 218.06
+    },
     "package": {
      "dG_pct": -20.45,
      "dWexh_pct": -22.11,
@@ -4988,7 +5185,7 @@
      "tightest": "строгий",
      "inlet_pub": {
       "G0": 5.8,
-      "dG_pct": -11.81,
+      "dG_pct": -11.8,
       "dp_inlet_x": 0.778,
       "verdict": {
        "строгий": true,
@@ -5025,7 +5222,7 @@
     "tightest": "строгий",
     "inlet_pub": {
      "G0": 5.8,
-     "dG_pct": -11.81,
+     "dG_pct": -11.8,
      "dp_inlet_x": 0.778,
      "verdict": {
       "строгий": true,
@@ -5034,9 +5231,9 @@
      },
      "tightest": "строгий"
     },
-    "G_air": 5.115,
-    "W_exh": 5.094,
-    "EGT_C": 218.1,
+    "G_air": 5.1154,
+    "W_exh": 5.0942,
+    "EGT_C": 218.06,
     "P_margin_at_G_cap_pct": 50.84,
     "envelope_vs_pkg": {
      "pkg_LWH_m": [
@@ -5049,7 +5246,7 @@
      "W_fits": true,
      "H_fits": true
     },
-    "basis": "повтор острова: запись с деталями по геному"
+    "basis": "повтор острова: запись с деталями по геному (flow_record и interface)"
    },
    "vs_passport": {
     "eff_pp": 18.996,
@@ -5108,7 +5305,6 @@
     "по дескриптору: топология",
     "фронт ниши"
    ],
-   "dG_pct": -19.1,
    "interface": {
     "dG_pct": -19.1,
     "dWexh_pct": -20.27,
@@ -5121,7 +5317,7 @@
     "dG_pct": -19.1,
     "dWexh_pct": -20.27,
     "dEGT": 73.4,
-    "dp_inlet_x": 0.654,
+    "dp_inlet_x": 0.655,
     "dp_exhaust_x": 0.696,
     "exh_volume_x": 0.873,
     "verdict": {
@@ -5141,11 +5337,11 @@
      },
      "tightest": "мягкий"
     },
-    "G_air": 5.2019,
+    "G_air": 5.2021,
     "W_exh": 5.2143,
     "EGT_C": 578.4,
     "P_margin_at_G_cap_pct": 48.32,
-    "basis": "detail_top сводки (запись с деталями при слиянии AWS)"
+    "basis": "detail_top сводки (запись с деталями при слиянии AWS) и поле G строки"
    },
    "detail_top": {
     "compressor": [
@@ -5563,8 +5759,13 @@
      "dEGT": -66.5,
      "P_margin_at_G_cap_pct": 15.8
     },
+    "flow_record": {
+     "G_air": 6.6633,
+     "W_exh": 6.6499,
+     "EGT_C": 438.51
+    },
     "package": {
-     "dG_pct": 3.62,
+     "dG_pct": 3.63,
      "dWexh_pct": 1.68,
      "dEGT": -66.5,
      "dp_inlet_x": 1.074,
@@ -5601,7 +5802,7 @@
     }
    },
    "package": {
-    "dG_pct": 3.62,
+    "dG_pct": 3.63,
     "dWexh_pct": 1.68,
     "dEGT": -66.5,
     "dp_inlet_x": 1.074,
@@ -5624,9 +5825,9 @@
      },
      "tightest": "мягкий"
     },
-    "G_air": 6.663,
-    "W_exh": 6.65,
-    "EGT_C": 438.5,
+    "G_air": 6.6633,
+    "W_exh": 6.6499,
+    "EGT_C": 438.51,
     "P_margin_at_G_cap_pct": 15.8,
     "envelope_vs_pkg": {
      "pkg_LWH_m": [
@@ -5639,7 +5840,7 @@
      "W_fits": true,
      "H_fits": true
     },
-    "basis": "повтор острова: запись с деталями по геному"
+    "basis": "повтор острова: запись с деталями по геному (flow_record и interface)"
    },
    "vs_passport": {
     "eff_pp": 3.526,
@@ -5659,7 +5860,7 @@
     ],
     "note": "funnel_space.KV: точка KV-1 = Saturn 20 генератор в обеих раскладках"
    },
-   "l0_code_sha_now": "a86d2e5c8aa269ff",
+   "l0_code_sha_now": "a669a9fe45edc6cb",
    "l0_code_files": [
     "funnel_l0.py",
     "funnel_space.py",
@@ -5668,14 +5869,18 @@
     "plugplay_model.py",
     "make_model.py"
    ],
-   "held_patches": [
-    "0001-l1-v35-r5-calib.patch",
-    "0002-l1-v36-disc-rules.patch"
-   ],
-   "held_0002_code_files": [
-    "funnel_space.py",
-    "make_model.py"
-   ],
+   "held": {
+    "dir": ".agent/held/2026-12-10",
+    "patches": [
+     "0001-l1-v35-r5-calib.patch",
+     "0002-l1-v36-disc-rules.patch"
+    ],
+    "status_date": "19.12.2026",
+    "l1_v36_flags": {
+     "DISC_V36": true,
+     "BLADE2_V36": true
+    }
+   },
    "l0_runs": [
     {
      "file": "routes/gtu/funnel/l0_aws_v3/funnel_l0_results_KV-1_n200000.json",
@@ -5801,11 +6006,27 @@
    "make_jobs_l0": {
     "profiles_runs": {
      "jobs_l0_v3.json": "[(\"KV-3\", 200000), (\"KV-1\", 200000), (\"KV-6\", 100000)]",
-     "jobs_l0_v3d_kv3.json": "[(\"KV-3\", 200000)]"
+     "jobs_l0_v3d_kv3.json": "[(\"KV-3\", 200000)]",
+     "jobs_l0_v3e_kv3.json": "[(\"KV-3\", 200000)]"
     },
     "v3_kv1_step": true,
     "v3_kv1_out_dir": "l0_aws_v3",
-    "v3d_out_dir": "l0_aws_v3d",
+    "v3e_out_dir": "l0_aws_v3e",
+    "v3e_pins": [
+     "funnel_l0.py",
+     "funnel_space.py",
+     "parts_model.py",
+     "service_model.py",
+     "plugplay_model.py",
+     "make_model.py"
+    ],
+    "v3e_merge": {
+     "top": 1000,
+     "target": 4000
+    },
+    "write_v3e_builds": [
+     "v3e"
+    ],
     "v3_conv": 0.03
    },
    "jobs_l0_v3_kv1_n400000": {
@@ -5813,14 +6034,30 @@
     "estimate_usd": 0.785,
     "s_per_concept_core": 0.15007
    },
-   "jobs_l0_v3d_kv3": {
-    "runs": "KV-3 200 000",
+   "jobs_l0_v3e_kv3": {
+    "runs": [
+     [
+      "KV-3",
+      200000
+     ]
+    ],
+    "l0_code_sha": "a669a9fe45edc6cb",
+    "branch": "main",
     "estimate_usd": 1.913,
     "upper_usd": 9.14,
-    "s_per_concept_core": 1.46282
+    "s_per_concept_core": 1.46282,
+    "run": {
+     "run_id": "20261219T145919Z-c112",
+     "status": "запущен",
+     "date": "19.12.2026",
+     "ledger_events": {},
+     "results_in_branch": false,
+     "source": "запись сессии запуска (сессия с ключами); журнала раннера этого прогона в ветке нет"
+    }
    },
    "make_jobs_l1": {
     "v35_input": "routes/gtu/funnel/l0_aws_v3d/funnel_l0_select_KV-3_n200000.json",
+    "v36_input": "l0_aws_v3e/funnel_l0_select_KV-3_n200000.json",
     "merge_kv": [
      "KV-3",
      "KV-3"
@@ -5829,12 +6066,13 @@
     "estimate_usd": 5.337,
     "upper_usd": 22.03,
     "variants": 3644,
-    "v35_M": 4000,
+    "v36_M": 4000,
     "merge_l1_top_n": 50,
     "merge_l1_scale_kv": [
      "KV-1",
      "KV-6"
-    ]
+    ],
+    "merge_l1_no_scale": true
    },
    "l1_calib_wheels": {
     "kv1_detail_top": {
@@ -5875,17 +6113,17 @@
    }
   },
   "missing": [
-   "make_jobs_l0.py: профиля «v3d для KV-1» нет - v3d считает только KV-3; шаг --v3-kv1 пишет в l0_aws_v3/ (записи прогонов v3). Нужен профиль runs=[(\"KV-1\", 200000)], 30 частей, 6 машин, out_dir l0_aws_v3d, merge top 1000 / target 4000 (как v3d) -> jobs_l0_v3d_kv1.json и команда слияния merge_l0.py --kv KV-1 --n 200000 --out-dir routes/gtu/funnel/l0_aws_v3d",
-   "отпечаток кода L0 на дату сводки a86d2e5c8aa269ff (тест сводки сверяет его с текущим кодом); отборы KV-1 v3 и v3c - 1871dd5c7aecd7a3, 51950aec6efd197a: уровень 1 их не примет (funnel_l1.load_select); code_sha читает funnel_space.py и make_model.py, которые правит патч 0002 (.agent/held/2026-12-10) - задания KV-1 собирать после его слияния, иначе отбор устареет сразу",
-   "make_jobs_l1.py: вход v3.5 - только отбор KV-3, слияние --kv KV-3; профиля KV-1 нет (funnel_l1.py берёт kv из файла отбора - технически KV-1 считается). KV-1 входит в воронку только масштабированием 50 отобранных KV-3 (merge_l1.scale, на машине сессии)",
+   "make_jobs_l0.py: профиля «v3e для KV-1» нет - v3e считает только KV-3, write_v3e собирает только его (jobs_l0_v3e_kv3.json); шаг --v3-kv1 пишет в l0_aws_v3/ (записи прогонов v3, без сверки кода). Нужен профиль runs=[(\"KV-1\", 200000)], 30 частей, 6 машин, out_dir l0_aws_v3e, сверка sha256 6 файлов кода уровня 0 (V3E_PIN), merge top 1000 / target 4000 (как v3e) и запись файла задач с runner.py plan (как write_v3e) -> jobs_l0_v3e_kv1.json и команда слияния merge_l0.py --kv KV-1 --n 200000 --out-dir routes/gtu/funnel/l0_aws_v3e",
+   "отборы KV-1 v3 и v3c - 1871dd5c7aecd7a3, 51950aec6efd197a: уровень 1 их не примет (funnel_l1.load_select) - код уровня 0 на дату сводки a669a9fe45edc6cb (тест сводки сверяет его с текущим кодом), на нём собран jobs_l0_v3e_kv3.json (input.l0_code_sha); KV-1 считать уровнем 0 заново на этом коде",
+   "make_jobs_l1.py: вход v3.6 - только отбор KV-3 (l0_aws_v3e/funnel_l0_select_KV-3_n200000.json), слияние --kv KV-3; профиля KV-1 нет (funnel_l1.py берёт kv из файла отбора - технически KV-1 считается). KV-1 входит в воронку только масштабированием 50 отобранных KV-3 (merge_l1.scale, на машине сессии)",
    "калибровка прочности L1 (l1_calib_3d.json, 30 колёс 3D KV-3) - вне диапазона KV-1 по размеру и частоте: D2 центробежных колёс KV-1 (detail_top, колёс — 43) 0,212–0,279 м против 0,355–0,628, 32 550–40 683 об/мин против 14 563–25 918; по окружной скорости U2 411–510 м/с против 464–550 - верх не выше калибровки, низ ниже её нижнего края (411 < 464). Перенос калибровки - экстраполяция по масштабу, нужна проверка 3D хотя бы на одном колесе KV-1",
-   "отбор KV-1 v3 при N 200 000 - 5 556 записей при цели 4 000 (ниш 4 156, по одной на нишу): M уровня 1 = 4 000 обрежет отбор - решить, по какому правилу"
+   "отбор KV-1 v3 при N 200 000 - 5 556 записей при цели 4 000 (ниш 4 156, по одной на нишу): M уровня 1 v3.6 = 4 000 обрежет отбор - решить, по какому правилу"
   ],
   "plan": [
-   "1. Дождаться слияния патчей 0001/0002 (L1 v3.5 r5, v3.6; .agent/held/2026-12-10) - новый отпечаток кода L0 (summary до правки плана откажет).",
-   "2. Профиль L0 «v3d-kv1» в make_jobs_l0.py (выше) -> jobs_l0_v3d_kv1.json, runner.py plan (без AWS), смета.",
-   "3. N = 200 000: по правилу сходимости v3 (прирост допустимых ниш при удвоении < 3 %) KV-1 v3 сошёлся уже при 200 000 (102 новых из 4 054 = 2,5 %); 400 000 дал 14 новых ниш (0,34 %). Правило проверяется заново после слияния.",
-   "4. Слияние merge_l0 -> отбор KV-1 в ветку -> профиль L1 KV-1 в make_jobs_l1.py (вход l0_aws_v3d/funnel_l0_select_KV-1_n200000.json, --kv KV-1, --no-scale) -> jobs_l1_v35_kv1.json, plan.",
+   "1. Сделано: патчи 0001/0002 применены (статус 19.12.2026, .agent/held/2026-12-10); код уровня 0 - a669a9fe45edc6cb, на нём собран jobs_l0_v3e_kv3.json; уровень 0 v3e KV-3 200 000 запущен 19.12.2026 (прогон 20261219T145919Z-c112), итогов нет - его отбор идёт в L1 v3.6 KV-3, KV-1 он не считает.",
+   "2. Профиль L0 «v3e-kv1» в make_jobs_l0.py (выше) -> jobs_l0_v3e_kv1.json на коде a669a9fe45edc6cb, runner.py plan (без AWS), смета; запуск - в сессии с ключами.",
+   "3. N = 200 000: по правилу сходимости v3 (прирост допустимых ниш при удвоении < 3 %) KV-1 v3 сошёлся уже при 200 000 (102 новых из 4 054 = 2,5 %); 400 000 дал 14 новых ниш (0,34 %). Код уровня 0 с v3 менялся - правило проверить на итогах v3e KV-1.",
+   "4. Слияние merge_l0 -> отбор KV-1 в ветку -> профиль L1 v3.6 KV-1 в make_jobs_l1.py (вход l0_aws_v3e/funnel_l0_select_KV-1_n200000.json, --kv KV-1, --no-scale) -> jobs_l1_v36_kv1.json, plan.",
    "5. Сверка воронки с процессом: попадают ли ниши лидеров КПД на тонну процесса v2.3 KV-1 (компрессор 2Ц, ОЦ3; турбина осевая; камеры LPP, RDC; вал быстроходный) в допустимые ниши отбора L0; лидеры процесса - затравки (process_seeds.json - отбор L0 v3) следующего поиска."
   ],
   "cost_9da4": {
@@ -6017,7 +6255,7 @@
    "kv1_total_usd": 0.965
   },
   "cost_kv1_l0_from_09d9": {
-   "rule": "оценка: прогон 09d9 (L0 v3 KV-1 N 400 000, 6 машин, код v3 - не v3d) - машинное время = подготовка + счёт; счёт N 200 000 = счёт 09d9 × 200 000 / 400 000 (сумма настенного времени частей итога n400000); подготовка и цена машино-минуты - как у 09d9",
+   "rule": "оценка: прогон 09d9 (L0 v3 KV-1 N 400 000, 6 машин, код v3 - не v3e) - машинное время = подготовка + счёт; счёт N 200 000 = счёт 09d9 × 200 000 / 400 000 (сумма настенного времени частей итога n400000); подготовка и цена машино-минуты - как у 09d9",
    "run_id": "20261203T152043Z-09d9",
    "machines": 6,
    "regions": [
@@ -6035,12 +6273,12 @@
   },
   "cost_kv1_l0_estimator": {
    "rule": "оценщик make_jobs_l0 (build + estimate, в памяти; файл задач не собирался): время пробы v3 на концепцию × запас SAFETY_V3, спот по ценам PRICE, диск, IPv4, S3, выгрузка; без передачи раннера",
-   "kv3_v3d_check": {
+   "kv3_v3e_check": {
     "in_memory": 1.913,
     "file": 1.913,
     "match": true
    },
-   "kv1_v3d_200000": {
+   "kv1_v3e_200000": {
     "concepts": 200000,
     "machines": 6,
     "shards": 30,
@@ -6049,7 +6287,7 @@
     "upper_bound_usd": 5.72,
     "max_min": 30,
     "merge": [
-     "python3 routes/gtu/funnel/merge_l0.py --kv KV-1 --n 200000 --shards 30 --in routes/gtu/platform/aws/runs/<run_id> --out-dir routes/gtu/funnel/l0_aws_v3d --suffix _KV-1_n200000 --top 1000 --target 4000 --k-near 1 --near-max 0.25 --csv-gz --csv-dir routes/gtu/platform/aws/runs/<run_id>/merged"
+     "python3 routes/gtu/funnel/merge_l0.py --kv KV-1 --n 200000 --shards 30 --in routes/gtu/platform/aws/runs/<run_id> --out-dir routes/gtu/funnel/l0_aws_v3e --suffix _KV-1_n200000 --top 1000 --target 4000 --k-near 1 --near-max 0.25 --csv-gz --csv-dir routes/gtu/platform/aws/runs/<run_id>/merged"
     ]
    }
   },

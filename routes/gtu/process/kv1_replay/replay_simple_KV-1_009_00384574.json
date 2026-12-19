@@ -252,8 +252,13 @@
    "dEGT": -66.5,
    "P_margin_at_G_cap_pct": 15.8
   },
+  "flow_record": {
+   "G_air": 6.6633,
+   "W_exh": 6.6499,
+   "EGT_C": 438.51
+  },
   "package": {
-   "dG_pct": 3.62,
+   "dG_pct": 3.63,
    "dWexh_pct": 1.68,
    "dEGT": -66.5,
    "dp_inlet_x": 1.074,

@@ -250,6 +250,11 @@
    "dEGT": -286.9,
    "P_margin_at_G_cap_pct": 50.84
   },
+  "flow_record": {
+   "G_air": 5.1154,
+   "W_exh": 5.0942,
+   "EGT_C": 218.06
+  },
   "package": {
    "dG_pct": -20.45,
    "dWexh_pct": -22.11,
@@ -265,7 +270,7 @@
    "tightest": "строгий",
    "inlet_pub": {
     "G0": 5.8,
-    "dG_pct": -11.81,
+    "dG_pct": -11.8,
     "dp_inlet_x": 0.778,
     "verdict": {
      "строгий": true,
