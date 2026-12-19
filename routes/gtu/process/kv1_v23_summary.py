@@ -821,14 +821,14 @@ def readme_section(d):
         hx = dt.get("hx") or {}
         hxs = "; ".join(f"{k}: сердцевина {_fmt(v.get('V_core_m3'), 2)} м³, {_fmt(v.get('mass_kg') / 1000 if v.get('mass_kg') else None, 2)} т" for k, v in hx.items())
         rp = c["replay"]
-        A(f"Повтор острова `{c['uid']}` ({_fmt(rp['evals_replayed'])} оценок, КПД/т и КПД совпали со сводкой: {'да' if rp['reproduced'] else 'НЕТ'}): "
+        A(f"Повтор острова `{c['uid']}` ({_fmt(rp['evals_replayed'])} {_pl(rp['evals_replayed'], 'оценка', 'оценки', 'оценок')}, КПД/т и КПД совпали со сводкой: {'да' if rp['reproduced'] else 'НЕТ'}): "
           f"воздух {_fmt(pkc.get('G_air'), 3)} кг/с ({_sg(pkc.get('dG_pct'))} %), выхлоп {_fmt(pkc.get('W_exh'), 3)} кг/с ({_sg(pkc.get('dWexh_pct'))} %) при "
           f"{_fmt(pkc.get('EGT_C'), 1)} °C ({_sg(pkc.get('dEGT'))} °C), сценарий — {pkc.get('tightest')}, к входу 5,8 кг/с — "
           f"{(pkc.get('inlet_pub') or {}).get('tightest')}; потери тракта: вход ×{_fmt(pkc.get('dp_inlet_x'))}, выхлоп ×{_fmt(pkc.get('dp_exhaust_x'))}; "
-          f"двигатель по модели массы {_fmt(dt.get('L_engine_m'), 2)} м × ⌀{_fmt(dt.get('D_case_max_m'), 2)} м, габарит по формуле воронки L0 (`funnel_l0.envelope`, оценка; рекуператор — сбоку) "
+          f"двигатель по модели массы {_fmt(dt.get('L_engine_m'), 2)} м × ⌀{_fmt(dt.get('D_case_max_m'), 2)} м, габарит по формуле воронки L0 (`funnel_l0.envelope`, оценка{'; рекуператор — сбоку' if 'рекуператор' in hx else ''}) "
           f"{_fmt((dt.get('envelope_m') or {}).get('L'), 2)} × {_fmt((dt.get('envelope_m') or {}).get('W'), 2)} × {_fmt((dt.get('envelope_m') or {}).get('H'), 2)} м "
           f"(ширина пакета 2,4 м — {'входит' if ev.get('W_fits') else 'не входит'}, высота 2,7 м — {'входит' if ev.get('H_fits') else 'не входит'})"
-          + (f"; теплообменники — {hxs}" if hxs else "") + f"; TRL ограничивают: {', '.join(dt.get('trl_limiting') or []) or '—'}; "
+          + (f"; теплообменники — {hxs}" if hxs else "") + f"; TRL ограничивают: {', '.join(x.replace('_', ' ') for x in dt.get('trl_limiting') or []) or '—'}; "
           f"ресурс по кривой ×2 {_fmt(int(round(dt['life_x2_h'])) if dt.get('life_x2_h') is not None else None)} ч.")
         A("")
     A("| прогон (прежний код — числа с v2.3 напрямую не сравнимы) | оценок | лучшая КПД/т: КПД %, т, КПД/т, TRL | лучшая по КПД: КПД %, т, TRL |")
@@ -845,6 +845,7 @@ def readme_section(d):
     P = d["profiles"]
     C = {c["role"]: c for c in d["candidates"]}
     ce, cf, cc = C["лучший КПД на клеммах"], C["лучший КПД на тонну"], C["самый консервативный по TRL"]
+    sc_strict = d["scenarios"]["строгий"]
     st = next(g for g in pk["egt_groups"] if g["tightest"] == "строгий")
     md_drop = {p: round(100 * (v["best_fit_not_highspeed"]["kpd_per_t"] / v["best_fit"]["kpd_per_t"] - 1), 1) for p, v in P.items()}
     A("**Выводы** (предварительно — уровень облика, стык пакета только ISO):")
@@ -856,14 +857,24 @@ def readme_section(d):
       f"{_fmt(bs['eff_el'])} % ({_sg(bs['eff_el'] - gs['eff_pct'], 1)} п. п.), с рекуператором {_fmt(ce['scheme']['recup'], 2)} и "
       f"монокристаллом (full) — {_fmt(ce['eff_el'])} % ({_sg(ce['vs_passport']['eff_pp'], 1)} п. п., топливо {_sg(ce['vs_passport']['fuel_same_power_pct'], 1)} %) "
       f"ценой массы {_fmt(ce['mass_t'], 2)} т против {_fmt(cc['mass_t'], 2)} т у литой схемы.")
-    A(f"2. Для пакета ограничивает температура выхлопа, а не расход: строгий сценарий проходят только класс K при π "
+    A(f"2. У строк `detail_top` (лучшие по КПД на тонну) пакет ограничивает температура выхлопа, а не расход: строгий сценарий проходят "
+      f"только класс K при π "
       f"{_rg(st['cool']['K']['PR'][0], st['cool']['K']['PR'][1], 1)} или класс N при T41 до {st['cool']['N']['T41'][1]} °C. Лидеры КПД на тонну "
       f"с низким π и классами {'/'.join(hot['cool'])} греют выхлоп на {_fmt(hot['dEGT'][0], 0)}–{_fmt(hot['dEGT'][1], 0)} °C — им нужен допуск котла и тракта от заказчика.")
     A(f"3. Лидеры КПД на тонну во всех четырёх профилях — с быстроходным валом через сменную пару редуктора пакета (TRL 7 — оценка). Для "
       f"исполнения MD такой вал закрыт; без быстроходного вала КПД на тонну ниже на " + ", ".join(f"{-v:.1f}".replace(".", ",") + f" % ({p})" for p, v in md_drop.items()) + ".")
     A(f"4. Расчётная точка первого образца — `{cc['uid']}` ({cc['scheme']['family']}, лопатки {cc['scheme']['tmat']}; TRL {cc['trl']}, {_fmt(cc['eff_el'])} %, {_fmt(cc['mass_t'], 2)} т): узкий профиль "
       f"{cc['profile']}, класс {cc['scheme']['cool']}, π {cc['label'].split('π')[1].split(' ')[0].replace('.', ',')}, T41 {cc['label'].split('T41 ')[1].split(',')[0]} °C. "
-      + (f"Повтор острова: воздух {_sg(cc['package']['dG_pct'])} %, выхлоп {_sg(cc['package']['dEGT'])} °C — сценарий {cc['package']['tightest']}. "
+      + (f"Повтор острова: воздух {_sg(cc['package']['dG_pct'])} % к G0 (к опубликованным 5,8 кг/с — {_sg(cc['package']['inlet_pub']['dG_pct'])} %), "
+         f"выхлоп {_sg(cc['package']['dWexh_pct'])} %, его температура {_sg(cc['package']['dEGT'])} °C — сценарий {cc['package']['tightest']}"
+         + (": строгий не проходит только по расходу — у этой точки, в отличие от строк `detail_top`, ограничивает расход, а не выхлоп"
+            if cc['package']['tightest'] != "строгий" and cc['package']['dEGT'] <= sc_strict['dT']
+            and max(cc['package']['dG_pct'], cc['package']['dWexh_pct']) > sc_strict['alpha'] * 100 else "")
+         + f"; потери входа ×{_fmt(cc['package']['dp_inlet_x'])}, запас мощности при расходе на допуске пакета "
+         f"{_sg(cc['package']['P_margin_at_G_cap_pct'], 1)} %"
+         + ("; флаг ползучести — колесо компрессора Ti64 при T2 300–400 °C, нужен расчёт ползучести"
+            if cc.get('creep') or (cc.get('detail') or {}).get('creep') else "")
+         + f"; TRL ограничивают: {', '.join(x.replace('_', ' ') for x in (cc.get('detail') or {}).get('trl_limiting') or [])}. "
          if (cc.get('replay') or {}).get('reproduced') and cc.get('package') else
          f"По строкам `detail_top` класса N (T41 до {st['cool']['N']['T41'][1]} °C) выхлоп ожидается в строгом сценарии; расход неизвестен — "
          f"у них воздух {_rg(st['cool']['N']['dG_pct'][0], st['cool']['N']['dG_pct'][1], 1, '…', True)} % к G0, а у этой точки T41 ниже; "
