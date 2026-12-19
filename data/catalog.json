@@ -5,7 +5,7 @@
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
     "datasets": 1206,
-    "total_bytes": 240002100,
+    "total_bytes": 240011183,
     "results_files": 246,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -15971,7 +15971,7 @@
       "path": "routes/gtu/fea_mass/l3_lame/jobs_fea_mass_l3_lame.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 88023,
+      "bytes": 93289,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -15990,13 +15990,13 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "fe4de3e"
+      "last_commit": "43b342b"
     },
     {
       "path": "routes/gtu/fea_mass/l3_lame/lame_expect_l3_lame.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 168908,
+      "bytes": 172725,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -16031,7 +16031,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "949d377"
+      "last_commit": "43b342b"
     },
     {
       "path": "routes/gtu/fea_mass/l3_v33_aws_partial/s004/_DONE.json",

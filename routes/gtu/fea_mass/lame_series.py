@@ -597,10 +597,12 @@ AFTER = dict(
              "для колёс вне серии формула Ламе ошибается до 0,5·(L − 1) = 2,9-4,4 % (L 1,058-1,089) - больше TOL; поправка base - "
              "factor_measured base, не формула; смягчение c -> a (общий k_hub у цельных колёс) - только если доля fine каждого колеса "
              "в 1 ± TOL/(L_max − 1) (physics.soften_c_to_a ok; ошибка формулы <= TOL), иначе вариант c остаётся; отвергнута - формулу "
-             "Ламе заменить замеренным множителем base, вариант c остаётся; отвергнута слабое (physics.rejection weak: все "
-             "отвергнувшие колёса не дальше MT_NOISE за полосой Ричардсона на стороне conv(1)) - так бывает и при верной Ламе с k у "
-             "K_MAX и шумом перестроения сетки (noise_expected rich_own_nodes_p1 «отвергнута у края»), и при «не влияет» - вывод о "
-             "физике после третьей сетки при s = 1, калибровка - по factor_measured base; не решено - разбор (why колеса; excluded - справочно), "
+             "Ламе заменить замеренным множителем base, вариант c остаётся; сводный - с решаемостью колёс, записанной до счёта "
+             "(decidable; круг 7): отказ решаемого колеса - сильное; отказывают только нерешаемые колёса у края своей полосы "
+             "Ричардсона (не дальше MT_NOISE), а решаемые подтверждены - не решено (так бывает при верной Ламе с k у K_MAX и шумом "
+             "перестроения сетки, noise_expected rich_own_nodes_p1 «не решено: отказ нерешаемых у края»); только нерешаемые у края, а "
+             "решаемые не подтверждены - отвергнута слабое (physics.rejection weak: вывод о физике после третьей сетки при s = 1, "
+             "калибровка - по factor_measured base); не решено - разбор (why колеса; excluded - справочно), "
              "вариант c остаётся; у колёс a_priori_undecided «не решено» ожидаемо при сценариях a_priori_undecided_scenarios (Ламе верна, "
              "но остаточная ошибка fine при s = 1 велика, или «не влияет» в полосе Ричардсона - сила проверки, не ложное подтверждение); "
              "с шумом перестроения сетки - доли noise_expected. Двусторонние цельные колёса (l3_v33:r04_j3/comp1) серией не проверены - "
@@ -659,8 +661,9 @@ def jobs_doc(cases=CASES):
                              tol_wheel=("TOL + |mesh_term| + |ball_fine|, |mesh_term| <= |conv(1) источника| + MT_NOISE (больше - не "
                                         "решено); за допуском на стороне conv(1) - полоса Ричардсона (K_MAX − 1)·|conv(1)| (не решено); "
                                         "ball_fine, mesh_term_cap, rich_guard, range, reject_beyond, confirm_share колёс - lame_expect "
-                                        "wheels[].tol_wheel; отвергнута не дальше MT_NOISE за полосой на стороне conv(1) - слабое "
-                                        "(physics.rejection, вердикт тот же)"),
+                                        "wheels[].tol_wheel; отвергнута не дальше MT_NOISE за полосой на стороне conv(1) - у края "
+                                        "(reject_near_guard): у нерешаемого колеса при подтверждении решаемых - сводный не решено, "
+                                        "иначе слабое; у решаемого - сильное (aggregate_rule, круг 7)"),
                              mesh_term_cap_rule=LC.MT_CAP_RULE, rich_guard_rule=LC.RICH_GUARD_RULE, share_band=LC.SHARE_BAND,
                              conv_phys=LC.CONV_PHYS, fine_rav_k=LC.FINE_RAV_K,
                              conv_lim=LC.CONV_LIM, repro_tol=LC.REPRO_TOL, conv_repro_tol=LC.CONV_REPRO_TOL,
@@ -671,7 +674,8 @@ def jobs_doc(cases=CASES):
                                                  evidence=dict(sigma_base=nz["evidence"]["sigma_base"], sigma_fine=nz["evidence"]["sigma_fine"],
                                                                sigma_all=nz["evidence"]["sigma_all"]) if nz.get("evidence") else None),
                              soften_expected=ex["soften_expected"], calibration_expected=ex["calibration_expected"],
-                             a_priori_undecided=ex["a_priori_undecided"],
+                             a_priori_undecided=ex["a_priori_undecided"], aggregate_rule=LC.AGG_RULE,
+                             decidable={w["wheel"]: w["decidable"] for w in ex["wheels"] if not w["excluded_expected"]},
                              a_priori_undecided_scenarios={w["wheel"]: w["undecided_lame_true"] + w["no_effect_not_rejected"]
                                                            for w in ex["wheels"] if w["a_priori"] and not w["excluded_expected"]},
                              lame_check_sha256=LC.code_sha(), expect=_rel(EXPECT), expect_sha256=_sha(EXPECT),
