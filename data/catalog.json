@@ -5,7 +5,7 @@
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
     "datasets": 1238,
-    "total_bytes": 246295999,
+    "total_bytes": 246299519,
     "results_files": 248,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
@@ -25708,7 +25708,7 @@
       "path": "routes/gtu/process/kv1_v23_summary.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 202941,
+      "bytes": 206461,
       "referenced_in_site": false,
       "produced_by": "routes/kv1_v23_summary.py",
       "shape": "объект",
@@ -25736,7 +25736,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "1258a07"
+      "last_commit": "cb12ce9"
     },
     {
       "path": "routes/gtu/process/mass/mass_calibration.json",
