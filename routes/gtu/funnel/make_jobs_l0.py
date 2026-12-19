@@ -95,11 +95,12 @@ def pins_v3e(files=V3E_PIN):
     return pins, L0.code_sha()
 
 
-def pin_check_line(pins):
-    """первая строка команды машины: сверка sha256 кода уровня 0 в клоне ветки с файлами сборки файла задач"""
+def pin_check_line(pins, who="код уровня 0", remake="make_jobs_l0.py --v3e"):
+    """первая строка команды машины: сверка sha256 кода (who) в клоне ветки с файлами сборки файла задач; remake - чем пересобрать
+    файл задач (make_jobs_l1.py --v36 - тем же способом, код уровня 1)"""
     chk = " ".join(f"{h} {p}" for p, h in pins.items())
-    return (f"printf '%s  %s\\n' {chk} | sha256sum --check --strict --quiet - || {{ echo 'отказ: код уровня 0 в клоне ветки не тот, "
-            "что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l0.py --v3e'; exit 1; }")
+    return (f"printf '%s  %s\\n' {chk} | sha256sum --check --strict --quiet - || {{ echo 'отказ: {who} в клоне ветки не тот, "
+            f"что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать {remake}'; exit 1; }}")
 
 
 def v3_kv1_profile(n):

@@ -4,9 +4,9 @@
   "generated_by": "tools/build_catalog.mjs",
   "how_to_refresh": "node tools/build_catalog.mjs",
   "summary": {
-    "datasets": 1208,
-    "total_bytes": 242406955,
-    "results_files": 246,
+    "datasets": 1226,
+    "total_bytes": 242829492,
+    "results_files": 247,
     "results_with_script": 76,
     "results_referenced_in_site": 22,
     "results_with_provenance_fields": 90,
@@ -20,7 +20,7 @@
       "h2-electrocatalysis": 8,
       "ocm": 83,
       "polyolefins": 34,
-      "не определён": 886,
+      "не определён": 904,
       "прочее": 25
     }
   },
@@ -7091,6 +7091,297 @@
       "last_commit": "df41972"
     },
     {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-a/_chain_SandiaD3_kE_C1_1.52_m3a_tdac_EDC05_u2.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-a/_chain_SandiaD3_kE_C1_1.52_m3a_tdac_EDC05_u7.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 353,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-a/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u0.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-a/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u1.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-a/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u6.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 353,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-a/_part.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 118,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "probe",
+        "machine",
+        "ids",
+        "codes",
+        "setup_code"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-b/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u4.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-b/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u5.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-b/_chain_SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u9.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 353,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-b/_chain_SandiaD3_kE_C1_1.52_m3v_tdac_EDC05_u3.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 354,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-b/_chain_SandiaD3_kE_C1_1.52_m3v_tdac_EDC05_u8.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 353,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "chain",
+        "calib",
+        "stages",
+        "np",
+        "t0",
+        "deadline",
+        "stage_a",
+        "stage_b",
+        "dry_run"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/calib-sandiaD-v3-probe4-b/_part.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 121,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "probe",
+        "machine",
+        "ids",
+        "codes",
+        "setup_code"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
+      "path": "routes/gtu/combustor/calib_aws/20261219T160008Z-d841/probe4_results.json",
+      "track": "не определён",
+      "kind": "результат расчёта",
+      "bytes": 309832,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "schema",
+        "run_dir",
+        "recorded",
+        "acceptance",
+        "template",
+        "u0_expect",
+        "u6_expect",
+        "applied_rule",
+        "io_rule",
+        "onset_rule",
+        "warn_rule",
+        "decision",
+        "partial_rule",
+        "variants",
+        "missing",
+        "machines",
+        "onset_site_by_variant",
+        "warnings_by_variant",
+        "wave_a_rule4",
+        "code",
+        "note",
+        "log_stats"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "a00be29"
+    },
+    {
       "path": "routes/gtu/combustor/calib_aws/probe_v2_20261204T064715Z-e42c/_chain_SandiaD_C1_1.44_m1_tdac_EDC_cold.json",
       "track": "не определён",
       "kind": "данные",
@@ -8922,7 +9213,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "3677d2f"
+      "last_commit": "3665329"
     },
     {
       "path": "routes/gtu/evo/blades/jobs_turb_v2_ccx_elites.json",
@@ -8939,7 +9230,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "3677d2f"
+      "last_commit": "3665329"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_cad_turb2-0700.json",
@@ -9098,7 +9389,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "fe4de3e"
+      "last_commit": "9e7cd7e"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_elites_full_verdict.json",
@@ -9138,7 +9429,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "fe4de3e"
+      "last_commit": "9e7cd7e"
     },
     {
       "path": "routes/gtu/evo/blades/turb_v2_elites_verdict.json",
@@ -15968,6 +16259,48 @@
       "last_commit": "df41972"
     },
     {
+      "path": "routes/gtu/fea_mass/l3_lame/fea3d_summary_l3_lame.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 1425,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "cases",
+        "merge_checks",
+        "summary",
+        "criteria"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "3dccf53"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_lame/fea3d_verdicts_l3_lame.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 9618,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "date",
+        "cases",
+        "cases_sha256",
+        "code_sha",
+        "criteria",
+        "criteria_basis",
+        "variants",
+        "results"
+      ],
+      "provenance_fields": [
+        "date"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "3dccf53"
+    },
+    {
       "path": "routes/gtu/fea_mass/l3_lame/jobs_fea_mass_l3_lame.json",
       "track": "не определён",
       "kind": "данные",
@@ -15991,6 +16324,44 @@
       "last_change": "2026-12-19",
       "last_author": "Claude",
       "last_commit": "43b342b"
+    },
+    {
+      "path": "routes/gtu/fea_mass/l3_lame/lame_check_l3_lame.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 62453,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "title",
+        "verdict",
+        "counts",
+        "excluded",
+        "physics",
+        "calibration",
+        "action",
+        "rule",
+        "scope",
+        "tol",
+        "conv_phys",
+        "fine_rav_k",
+        "repro_tol",
+        "conv_repro_tol",
+        "conv_lim",
+        "share_band",
+        "mesh_term_cap_rule",
+        "rich_guard_rule",
+        "noise_sigma",
+        "k_max",
+        "rim_lim",
+        "pin",
+        "lame_check_sha256",
+        "expect_sha256",
+        "wheels"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "3dccf53"
     },
     {
       "path": "routes/gtu/fea_mass/l3_lame/lame_expect_l3_lame.json",
@@ -18059,7 +18430,7 @@
       "path": "routes/gtu/funnel/disc_purge_hyb_results_local.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 15967,
+      "bytes": 16111,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -18087,7 +18458,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "c0644ae"
+      "last_commit": "c85433c"
     },
     {
       "path": "routes/gtu/funnel/fit_in718_forged.json",
@@ -18609,7 +18980,7 @@
       "path": "routes/gtu/funnel/jobs_disc_purge_hyb.json",
       "track": "не определён",
       "kind": "данные",
-      "bytes": 5635,
+      "bytes": 6863,
       "referenced_in_site": false,
       "shape": "объект",
       "top_keys": [
@@ -18617,11 +18988,13 @@
         "defaults",
         "input",
         "jobs",
-        "plan_check"
+        "superseded_jobs",
+        "plan_check",
+        "plan_check_superseded"
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "c0644ae"
+      "last_commit": "c85433c"
     },
     {
       "path": "routes/gtu/funnel/jobs_l0_debug.json",
@@ -19046,6 +19419,47 @@
       "last_change": "2026-12-10",
       "last_author": "skharkov1246",
       "last_commit": "df41972"
+    },
+    {
+      "path": "routes/gtu/funnel/jobs_l1_v36_fea.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 4702,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "estimate",
+        "input",
+        "plan_check"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "343c439"
+    },
+    {
+      "path": "routes/gtu/funnel/jobs_l1_v36.json",
+      "track": "не определён",
+      "kind": "данные",
+      "bytes": 29360,
+      "referenced_in_site": false,
+      "shape": "объект",
+      "top_keys": [
+        "_comment",
+        "defaults",
+        "jobs",
+        "input",
+        "rules_v36",
+        "calib",
+        "merge",
+        "estimate",
+        "plan_check"
+      ],
+      "last_change": "2026-12-19",
+      "last_author": "Claude",
+      "last_commit": "343c439"
     },
     {
       "path": "routes/gtu/funnel/jobs_l1.json",
@@ -21347,7 +21761,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "d5e5096"
+      "last_commit": "7c2b914"
     },
     {
       "path": "routes/gtu/funnel/l1_v36_blade2_calib.json",
@@ -22227,7 +22641,7 @@
       ],
       "last_change": "2026-12-19",
       "last_author": "Claude",
-      "last_commit": "3677d2f"
+      "last_commit": "3665329"
     },
     {
       "path": "routes/gtu/market/k1_trade_evidence.json",

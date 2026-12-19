@@ -876,6 +876,74 @@ def test_make_jobs_fea_only(tmp_path):
         MJ.level2_fea_only(src, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))          # колёса разные
 
 
+def test_make_jobs_l23_disc_drop_texts_follow_constant(cases, tmp_path, monkeypatch):
+    """тексты новых файлов задач уровня 2 - пояснение решения «a», need ворот owner_axial_disc_T, _comment --l2-fea-only и note ворот
+    decision - берут перепад «лопатка − обод» из funnel_space.T41_DISC_DROP (сейчас 132 K), числом он не записан: подмена константы
+    (FIXTURE 77 K) меняет все тексты; замер пробы в пояснении помечен 150 K (проба собрана до решения (b))"""
+    import funnel_space as FS
+    import make_jobs_l23 as MJ
+    doc, cp = cases
+    top = str(tmp_path / "top50_SYNTHETIC.json")
+    old, new = str(tmp_path / "cases_old.json"), str(tmp_path / "cases_new.json")
+    L2.prepare(top, 50, old, date="2026-12-01")
+    L2.prepare(top, 50, new, date="2026-12-03")
+    gj = tmp_path / "jobs_geom_FIXTURE.json"
+    gj.write_text(json.dumps(dict(jobs=[dict(name="l2-fx-geomfea-m0")], input=dict(shards=dict(geomfea=10), cases_sha256=L2._sha(old))),
+                             ensure_ascii=False))
+
+    def texts():
+        ow = MJ.level2_from_cases(top, cp, "syn", 10, 3, 10)["gates"]["geomfea"]["owner_axial_disc_T"]
+        f = MJ.level2_fea_only(top, old, new, "fx", 10, 2, "RID_FIXTURE", str(gj))
+        return ow["decision_note"], ow["need"], f["_comment"], f["gates"]["decision"]["note"]
+
+    assert MJ.disc_drop_K() == FS.T41_DISC_DROP == L2.T_DISC_RIM_DROP == 132.0
+    for drop in (132, 77):
+        if drop != 132:
+            monkeypatch.setattr(FS, "T41_DISC_DROP", float(drop))                       # FIXTURE: другой перепад
+        note, need, comment, note2 = texts()
+        assert note == note2 == MJ.axial_disc_decision_note()
+        assert f"на {drop} K холоднее лопатки, как уровень 1" in note and "Замер при перепаде 150 K - проба" in note
+        assert "при решении 03.12.2026 - 150 K" in note                                  # история решения - прежние 150 K
+        assert f"при ободе на {drop} K холоднее" in need and f"обод Tb - {drop} K, без отверстия" in comment
+        assert not any("Tb - 150)" in t or "на 150 K холоднее" in t or "обод Tb - 150," in t for t in (note, need, comment))
+
+
+def test_readme_150k_make_jobs_l23_matches_code_and_files():
+    """README узла, перепад 132 K: строка таблицы «было/стало» о make_jobs_l23 и пункт «Где 150 K остаётся и почему» о нём совпадают с
+    кодом и файлами. Тексты новых файлов задач берут T41_DISC_DROP - пункт не говорит, что они описывают закоммиченные задания;
+    названные в пункте файлы задач - ровно файлы make_jobs_l23 со «150 K» в тексте перепада, у каждого блок launched (их не
+    перезаписывают); каждая строка make_jobs_l23.py со «150 K» - история (решение 03.12, замер пробы, задания v3.1)"""
+    import glob
+    import re
+    readme = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    head, rest = readme.split("\nГде 150 K остаётся и почему:\n")
+    sec = rest.split("\nОстальные «150» в узле")[0]
+    items = [x for x in re.split(r"\n- ", "\n" + sec.strip())[1:] if x.startswith("`make_jobs_l23.py`")]
+    assert len(items) == 1, items
+    item = items[0]
+    assert "Описывают закоммиченные задания" not in item and "T41_DISC_DROP" in item
+    for marker in ("при решении 03.12.2026", "Замер при", "funnel_l2_probe_v31_fea_results.json", "launched"):
+        assert marker in item, marker
+    rows = [ln for ln in head.split("\n|")[-12:] if ln.startswith(" `make_jobs_l23.py`")]
+    assert len(rows) == 1 and "disc_drop_K()" in rows[0] and "T41_DISC_DROP" in rows[0], rows
+    t = re.search(r"test_funnel_l2\.py::(\w+)", rows[0]).group(1)
+    assert t == "test_make_jobs_l23_disc_drop_texts_follow_constant" and callable(globals().get(t))
+    named = set(re.findall(r"`(jobs_l2[\w.]*\.json)`", item))
+    with150 = set()
+    for f in sorted(glob.glob(os.path.join(HERE, "jobs_*.json"))):
+        d = json.load(open(f, encoding="utf-8"))
+        txt = json.dumps(d, ensure_ascii=False)
+        if "make_jobs_l23" in d.get("_comment", "") and re.search(r"Tb - 150\b|на 150 K холоднее", txt):
+            with150.add(os.path.basename(f))
+    assert named == with150 == {"jobs_l2_v3.json", "jobs_l2_v31_fea.json"}, (named, with150)
+    for f in named:
+        assert json.load(open(os.path.join(HERE, f), encoding="utf-8"))["launched"]["commit"], f
+    history = ("при решении 03.12.2026 - 150 K", "Замер при перепаде 150 K", "собраны при 150 K", "150 K - до решения (b)",
+               "замер пробы - при 150 K")
+    src = [ln for ln in open(os.path.join(HERE, "make_jobs_l23.py"), encoding="utf-8") if "150 K" in ln or re.search(r"Tb - 150\b", ln)]
+    assert src and all(any(h in ln for h in history) for ln in src), [ln for ln in src if not any(h in ln for h in history)]
+
+
 # --------------------------------------------------------------------------- проверка 04.12.2026: кривая ползучести, поле, стяжка, слияние
 @pytest.mark.skipif(shutil.which("ccx") is None, reason="нет ccx")
 def test_creep_l1_nodes_matches_disk_py(tmp_path):
@@ -1674,6 +1742,25 @@ def test_purge_cycle_verdict_by_location():
         assert w["in_funnel_cycle"] and "проверить вручную" in w["verdict"]
     n = L2T.purge_cycle_verdict(terms(no, no, no))
     assert not n["in_funnel_cycle"] and not n["in_process"] and n["verdict"] == L2T.PURGE_NOT_IN_CYCLE
+
+
+def test_runs_rim_drop_150_in_v31_v33_texts(tmp_path):
+    """задания L2 v3.1 и прогоны a5a5, 080b собраны при ободе Tb - 150 K: тексты своды v3.2 / v3.3 (modeled_v31, причина отказа
+    «к допущению Tb - ...») пишут 150 K, а не действующий перепад funnel_l2.T_DISC_RIM_DROP = 132 K (решение (b), 19.12.2026);
+    записанные итоги v3.2 и v3.3 - тоже 150 K (FIXTURE-вход для свода)"""
+    import funnel_space as FS
+    assert L2T.RUNS_RIM_DROP == 150.0 and L2.T_DISC_RIM_DROP == FS.T41_DISC_DROP == 132.0
+    hub = f"ступица -{L2.T_HUB_DROP:.0f} K"
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    for doc in (_v32(tmp_path / "a"), _v33(tmp_path / "b")[0]):
+        txt = [t for r in doc["rows"] for t in r["modeled_v31"]["verdict"].values()]
+        assert txt and all(f"обод Tb - 150 K, {hub}" in t for t in txt), txt
+        why = " ".join(x for r in doc["rows"] for x in (r.get("reason") or []))
+        assert "к допущению Tb - 150" in why and "Tb - 132" not in why
+    for name in ("funnel_l2_v32_thermal_results.json", "funnel_l2_v33_thermal_results.json"):
+        raw = open(os.path.join(HERE, "aws", "l2_v31", name), encoding="utf-8").read()
+        assert "обод Tb - 150 K" in raw and "к допущению Tb - 150" in raw and "Tb - 132" not in raw, name
 
 
 def test_v33_role_columns_pt_forced_solid():
