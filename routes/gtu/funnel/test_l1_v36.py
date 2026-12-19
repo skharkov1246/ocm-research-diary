@@ -26,7 +26,8 @@
   g. перепад «лопатка − обод» (19.12.2026, решение (b)): один источник funnel_space.T41_DISC_DROP = 132 K - худшая точка
      локального расчёта продувки (disc_purge_hyb_results_local.json); funnel_l1.disc_drop() (v3.5 - 150 K), funnel_l2; обод
      диска турбины и СТ = металл лопатки − disc_drop() в каждой ветви прочности уровня 1 (STRENGTH_V35, CREEP_PER_STAGE, v1);
-  h. габарит с обвязкой в отсеке пакета (ENV_V36, замечание L03): KV-3 - 2,6 × 2,6 × 3,27 м, правила env_W, env_H, env_L;
+  h. габарит с обвязкой в отсеке пакета (ENV_V36, замечание L03): KV-3 - 2,6 × 3,2 × 3,27 м (ширина и высота пакета каждая своя,
+     не квадрат min), правила env_W, env_H, env_L; счёт выходов за отсек в итоге повторного слияния - второй способ по CSV;
   i. ресурс диска по CalculiX (merge_l1.apply_fea_results, fea_life, замечание L12) и повторное слияние L1 v3.5 из CSV;
   j. уровень 0 v3e (вход L1 v3.6): профиль make_jobs_l0 как v3d (KV-3 200 000, 30 частей, 6 машин), папка l0_aws_v3e, первая
      строка команды машины сверяет sha256 кода уровня 0 (чужой код - отказ), файл задач jobs_l0_v3e_kv3.json - на коде HEAD;
@@ -599,14 +600,17 @@ def test_disc_cap_gap_merge_reproduces(tmp_path, flags):              # disc_cap
 
 # =========================================================================== h. габарит с обвязкой в отсеке пакета
 def test_env_limits_kv3_taurus60_gs():
-    """KV-3 - Taurus 60 GS (пакет 9,8 × 2,6 × 3,2 м): отсек 2,6 × 2,6 × 3,27 м (треть длины пакета, BAY_L_FRAC уровня 0)"""
+    """KV-3 - Taurus 60 GS (пакет 9,8 × 2,6 × 3,2 м): отсек 2,6 × 3,2 × 3,27 м - ширина и высота пакета (не квадрат min(W, H): тот -
+    сечение под круглый корпус уровня 0), длина - треть длины пакета (BAY_L_FRAC уровня 0)"""
     import funnel_l0 as L0
     tgt = FS.target("KV-3")
     fl = json.load(open(os.path.join(GTU, "fleet", "gtu_fleet_taurus60.json"), encoding="utf-8"))
     gs = next(r for r in fl["records"] if r["variant"] == "GS")
     assert (tgt["model"], tgt["pkg_W"], tgt["pkg_H"], tgt["pkg_L"]) == ("Taurus 60", gs["pkg_W_m"], gs["pkg_H_m"], gs["pkg_L_m"])
     W, H, L = L1.env_limits(tgt)
-    assert (W, H) == (2.6, 2.6) and L == pytest.approx(9.8 / 3) and round(L, 2) == 3.27
+    assert (W, H) == (gs["pkg_W_m"], gs["pkg_H_m"]) == (2.6, 3.2) and L == pytest.approx(9.8 / 3) and round(L, 2) == 3.27
+    W2, H2, _ = L1.env_limits(dict(tgt, pkg_W=3.4, pkg_H=2.9))          # FIXTURE: пакет шире, чем высок - тоже каждая своя
+    assert (W2, H2) == (3.4, 2.9)
     assert L1.ENV_BAY_L_FRAC == L0.BAY_L_FRAC
 
 
@@ -621,6 +625,26 @@ def test_env_rules_boundary():
         env[k] += 1e-6                                                  # FIXTURE: на микрометр больше отсека
         bad = [r["code"] for r in L1.env_rules(env, tgt) if not r["ok"]]
         assert bad == [code]
+
+
+def test_remerge_envelope_counts_from_csv():
+    """справочный счёт правила габарита v3.6 в итоге повторного слияния L1 v3.5 (counts.envelope_v36) - второй способ: размеры
+    пакета KV-3 из паспорта (fleet), прежний отбор 50 - по div_rank CSV, новый - строки selected_after; высота - высота пакета"""
+    doc = json.load(open(REMERGE, encoding="utf-8"))
+    fl = json.load(open(os.path.join(GTU, "fleet", "gtu_fleet_taurus60.json"), encoding="utf-8"))
+    gs = next(r for r in fl["records"] if r["variant"] == "GS")
+    W, H, L = gs["pkg_W_m"], gs["pkg_H_m"], gs["pkg_L_m"] / 3
+    ev = doc["counts"]["envelope_v36"]
+    assert ev["limits_m"] == [W, H, round(L, 4)]
+    rows = [r for r in csv.DictReader(open(CSV35, encoding="utf-8")) if r["div_rank"] not in ("", "None")]
+    prior = [{k: float(r[k]) for k in ("W_env", "H_env", "L_env")} for r in rows if 1 <= int(float(r["div_rank"])) <= 50]
+    assert len(prior) == 50
+
+    def count(rs):
+        return dict(W_over=sum(r["W_env"] > W for r in rs), H_over=sum(r["H_env"] > H for r in rs), L_over=sum(r["L_env"] > L for r in rs),
+                    all_fit=sum(r["W_env"] <= W and r["H_env"] <= H and r["L_env"] <= L for r in rs))
+    assert ev["before"] == count(prior) == dict(W_over=19, H_over=0, L_over=12, all_fit=23)
+    assert ev["after"] == count(doc["selected_after"]) == dict(W_over=17, H_over=0, L_over=7, all_fit=27)
 
 
 def test_env_rules_wired_and_flag(flags, monkeypatch):

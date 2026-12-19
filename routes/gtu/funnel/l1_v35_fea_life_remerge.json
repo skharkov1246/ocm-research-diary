@@ -62,20 +62,20 @@
   "envelope_v36": {
    "limits_m": [
     2.6,
-    2.6,
+    3.2,
     3.2667
    ],
    "before": {
     "W_over": 19,
-    "H_over": 3,
+    "H_over": 0,
     "L_over": 12,
-    "all_fit": 21
+    "all_fit": 23
    },
    "after": {
     "W_over": 17,
-    "H_over": 5,
+    "H_over": 0,
     "L_over": 7,
-    "all_fit": 24
+    "all_fit": 27
    },
    "note": "справочно: правило габарита v3.6 (funnel_l1.env_rules) к итоговым точкам L1 v3.5 не применялось"
   }
