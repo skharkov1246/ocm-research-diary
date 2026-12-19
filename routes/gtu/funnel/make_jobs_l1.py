@@ -70,6 +70,7 @@ PROFILES["v36"] = dict(file="jobs_l1_v36.json", input=f"{REL}/l0_aws_v3e/funnel_
                            "не принимается); одновальные "
                            "гибриды исключены, пока не решены правила втулки при свободном вихре")
 L0_V3D_MAKE = "python3 routes/gtu/funnel/make_jobs_l0.py --v3d"
+L0_V3E_MAKE = "python3 routes/gtu/funnel/make_jobs_l0.py --v3e"
 RESCORE_V2 = (f"python3 {REL}/merge_l1.py --rescore --kv KV-3 --m 3983 --shards 40 --in routes/gtu/platform/aws/runs/<run_id_l1_full_v2> "
               f"--out-dir {REL}/aws/l1_full_rescore_v3 --suffix _KV-3_m3983_rescore_v3 --fea-results {REL}/aws/l1_fea/funnel_l1_fea_results.json")
 
@@ -359,9 +360,9 @@ def write_v36(plan_out, skip_single_hybrids=True):
         ok, why = False, why + ["funnel_l1.DISC_V36 / BLADE2_V36 выключены - уровень 1 считал бы по правилам v3.5"]
     if not ok:
         why = [(f"нет входа {P0['input']}: уровень 0 v3e не посчитан. После 0002 отпечаток кода уровня 0 другой (потолок T41 по ободу "
-                "диска, funnel_space.t41_lim), отбор v3d не принимается: задания уровня 0 KV-3 200 000 на текущем коде (как "
-                f"{L0_V3D_MAKE}, выход l0_aws_v3e/ - профиль v3e в make_jobs_l0.py ещё не заведён), runner.py run в сессии с ключами, "
-                "merge_l0 -> отбор в ветку -> python3 routes/gtu/funnel/make_jobs_l1.py --v36")
+                "диска, funnel_space.t41_lim), отбор v3d не принимается: файл задач уровня 0 KV-3 200 000 на текущем коде - "
+                f"routes/gtu/funnel/{J0.PROFILES['v3e']['file']} ({L0_V3E_MAKE}, выход l0_aws_v3e/), runner.py run в сессии с "
+                "ключами, merge_l0 (команда - в блоке merge файла) -> отбор в ветку -> python3 routes/gtu/funnel/make_jobs_l1.py --v36")
                if w.startswith("нет входа") else w for w in why]
         raise SystemExit("make_jobs_l1.py --v36: файл задач L1 v3.6 не собран:\n  - " + "\n  - ".join(why))
     import strength_l1_3d as S3
@@ -376,7 +377,8 @@ def write_v36(plan_out, skip_single_hybrids=True):
                           skip_single_hybrids=bool(P.get("skip_single_hybrids")),
                           n_skipped_single_hybrids=P.get("n_skipped_single_hybrids"), skip_basis=L1.SKIP_SINGLE_HYBRIDS_BASIS),
                rules_v36=dict(DISC_V36=L1.DISC_V36, DISC_T_RIM_MAX=L1.DISC_T_RIM_MAX, BLADE2_V36=L1.BLADE2_V36, BLADE2_K=S3.BLADE2_K,
-                              BLADE2_HARD=L1.BLADE2_HARD),
+                              BLADE2_HARD=L1.BLADE2_HARD, T41_DISC_DROP=L1.disc_drop(), ENV_V36=L1.ENV_V36,
+                              env_limits_m={kv: L1.env_limits(L1.FS.target(kv)) for kv in ("KV-3",)}),
                calib=S3.calib_brief(S3.load_calib()),
                merge=dict(command=merge["first"], final=merge["final"],
                           where="сессия с ключами после run (раннер скачивает части в routes/gtu/platform/aws/runs/<run_id>/)",

@@ -9,6 +9,9 @@
                                               # уровня 0 -> jobs_l0_v3d_kv3.json, итоги - l0_aws_v3d/; файлы и папки v3 (записи
                                               # прогонов 5b0d, 4f67) не трогает. ВНИМАНИЕ: --v3 перезаписывает jobs_l0_v3.json и
                                               # jobs_l0_v3_kv1_n400000.json (записи), а его команды слияния пишут в l0_aws_v3/
+  python make_jobs_l0.py --v3e                # v3e (19.12.2026, вход L1 v3.6): как --v3d, но на коде уровня 0 v3.6 (потолок T41 по ободу
+                                              # диска) -> jobs_l0_v3e_kv3.json, итоги - l0_aws_v3e/; пины sha256 кода уровня 0 в
+                                              # команде каждой машины (отказ, если код ветки другой); --branch - ветка кода (main)
 
 Части (--shards, вход прогона; 10 у отладки, 20-50 у полного) - единственное деление выборки, по индексу варианта
 (i % S == k). Части группируются в задачи-машины (--machines): машина считает свои части одним пулом процессов на все
@@ -61,6 +64,41 @@ PROFILES["v3d"] = dict(file="jobs_l0_v3d_kv3.json", runs=[("KV-3", 200000)], sha
                        why="уровень 0 v3d (07.12.2026): KV-3 200 000 на текущем коде уровня 0 - вход уровня 1 v3.5 (правила прочности по "
                            "итогам 3D L3 v3.3, n_cool = 1 - решение D1); выборка, части и отбор - как у KV-3 в v3 (30 частей, "
                            "merge_l0 --target 4000); KV-1 и KV-6 не считаются; 6 машин - одна волна под квоту 384 vCPU")
+
+
+# v3e (19.12.2026): уровень 0 на коде v3.6 (отложенный патч 0002 применён: потолок T41 неохлаждаемой осевой SC по ободу диска -
+# funnel_space.t41_disc_cap, перепад «лопатка − обод» T41_DISC_DROP 132 K - решение (b), T41_DISC_GAP - disc_cap_gap_drop132.json)
+# - вход уровня 1 v3.6 (make_jobs_l1.py --v36). Отбор v3d уровень 1 v3.6 не принимает: отпечаток кода уровня 0 другой. Выборка,
+# части, машины и отбор - как v3d (KV-3 200 000, 30 частей, 6 машин, merge_l0 --target 4000); своя папка итогов и файл задач.
+# Код - из ветки --branch (по умолчанию main: туда вливается PR с этим кодом); команда машины сначала сверяет sha256 файлов,
+# которые хэширует funnel_l0.code_sha (V3E_PIN), с файлами сборки - чужой код = отказ задачи до счёта
+V3E_DIR = "l0_aws_v3e"
+V3E_BRANCH = "main"
+V3E_PIN = ("funnel_l0.py", "funnel_space.py", "parts_model.py", "service_model.py", "plugplay_model.py", "make_model.py")
+V3E_ANALOG = dict(run_id="20261210T013311Z-9da4", what="уровень 0 v3d, KV-3 200 000, 30 частей, 6 машин", usd=1.093,
+                  machine_h=[0.0515, 0.0511, 0.0613, 0.0508, 0.0561, 0.0455],
+                  basis="ledger.jsonl, runner.Ledger.machines по шести машинам прогона (19.12.2026, без AWS): стоимость и часы машин")
+PROFILES["v3e"] = dict(file="jobs_l0_v3e_kv3.json", runs=[("KV-3", 200000)], shards=30, machines=6, max_min=None,
+                       merge=dict(top=1000, target=4000, k_near=1, near_max=0.25), v3=True, out_dir=V3E_DIR, pins=V3E_PIN,
+                       why="уровень 0 v3e (19.12.2026): KV-3 200 000 на коде уровня 0 v3.6 (потолок T41 по ободу диска, перепад 132 K) - "
+                           "вход уровня 1 v3.6; выборка, части и отбор - как v3d (30 частей, merge_l0 --target 4000); KV-1 и KV-6 не "
+                           "считаются; 6 машин - одна волна под квоту 384 vCPU")
+
+
+def pins_v3e(files=V3E_PIN):
+    """sha256 файлов кода уровня 0 (пути от корня репозитория) и отпечаток funnel_l0.code_sha этого кода"""
+    import hashlib
+    sys.path.insert(0, HERE)
+    import funnel_l0 as L0
+    pins = {f"{REL}/{f}": hashlib.sha256(open(os.path.join(HERE, f), "rb").read()).hexdigest() for f in files}
+    return pins, L0.code_sha()
+
+
+def pin_check_line(pins):
+    """первая строка команды машины: сверка sha256 кода уровня 0 в клоне ветки с файлами сборки файла задач"""
+    chk = " ".join(f"{h} {p}" for p, h in pins.items())
+    return (f"printf '%s  %s\\n' {chk} | sha256sum --check --strict --quiet - || {{ echo 'отказ: код уровня 0 в клоне ветки не тот, "
+            "что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l0.py --v3e'; exit 1; }")
 
 
 def v3_kv1_profile(n):
@@ -134,6 +172,8 @@ def build(profile, shards=None, machines=None, branch="claude/lucid-allen-yvps5d
         lines.append("ls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"")
         if P.get("v3"):
             lines.append("exit $rc")
+        if P.get("pins"):
+            lines.insert(0, pin_check_line(pins_v3e(P["pins"])[0]))
         jobs.append(dict(name=f"l0-{name}-m{j}", command="\n".join(lines), max_min=P["max_min"]))
     merge = []
     out_dir = P.get("out_dir") or (V3_DIR if P.get("v3") else f"l0_aws_{name}")
@@ -171,18 +211,18 @@ def estimate(P, S, M, jobs, t_concept, bytes_per_concept, safety=SAFETY):
                 cap_300_usd_ok=usd["total_expected"] < 300 and bound < 300)
 
 
-def plan_check(path, outdir):
+def plan_check(path, outdir, branch=BRANCH):
     # --branch: по умолчанию раннер клонирует main (или $GTU_BRANCH), где кода воронки нет (проверка 15.11.2026)
-    cmd = [sys.executable, RUNNER, "plan", path, "--branch", BRANCH, "--assume-price", str(PRICE["alt"]),
+    cmd = [sys.executable, RUNNER, "plan", path, "--branch", branch, "--assume-price", str(PRICE["alt"]),
            "--assume-zone-prices", f"us-east-1a=0.955,us-east-1b={PRICE['alt']},us-east-1c={PRICE['expected']}", "--out", outdir]
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
     out = r.stdout + r.stderr
     keep = [ln for ln in out.splitlines() if re.match(r"^\[(задача|план|зоны|очередь|бюджет)\]", ln.strip())]
-    return dict(command="python3 routes/gtu/platform/aws/runner.py plan " + os.path.relpath(path, REPO) + f" --branch {BRANCH}" +
+    return dict(command="python3 routes/gtu/platform/aws/runner.py plan " + os.path.relpath(path, REPO) + f" --branch {branch}" +
                         f" --assume-price {PRICE['alt']} --assume-zone-prices us-east-1a=0.955,us-east-1b={PRICE['alt']},"
                         f"us-east-1c={PRICE['expected']}",
                 exit_code=r.returncode, lines=keep[:40],
-                runner_note=f"раннер v2 в ветке {BRANCH} (поля python, pip, NPROC, самая дешёвая зона); run - с --branch {BRANCH} "
+                runner_note=f"раннер v2 в ветке {branch} (поля python, pip, NPROC, самая дешёвая зона); run - с --branch {branch} "
                             "(без него раннер клонирует main); при правке раннера повторить plan")
 
 
@@ -274,6 +314,57 @@ def write_v3d(plan_out):
     return doc
 
 
+def write_v3e(plan_out, branch=V3E_BRANCH):
+    """файл задач v3e (KV-3 200 000 -> l0_aws_v3e/, вход L1 v3.6): как v3d, плюс пины sha256 кода уровня 0 (input.code_sha256,
+    первая строка команды каждой машины) и отпечаток funnel_l0.code_sha; блоки merge (затем make_jobs_l1.py --v36), estimate (с
+    фактом аналога v3d - прогон 9da4), plan_check (холостой runner.py plan, без AWS); файлы v3d не трогает"""
+    import funnel_space as FS
+    P, S, M, jobs, merge = build("v3e")
+    pins, l0_sha = pins_v3e(P["pins"])
+    t, b, per = measured_v3(P["runs"])
+    est = estimate(P, S, M, jobs, t, b, SAFETY_V3)
+    est["time_basis"] = (f"как v3d: s_per_concept_core пробы v3 KV-3 (l0_v3_probe/funnel_v3_probe_compare.json: {per['KV-3']['v3']:.3f} с) × "
+                         f"запас {SAFETY_V3:g}; проба - настенное время на общем контейнере с холодным кэшем. Факт аналога v3d (прогон "
+                         f"{V3E_ANALOG['run_id']}: {V3E_ANALOG['what']}) - {V3E_ANALOG['usd']} долл., машины по "
+                         f"{min(V3E_ANALOG['machine_h']) * 60:.1f}-{max(V3E_ANALOG['machine_h']) * 60:.1f} мин ({V3E_ANALOG['basis']}); у v3e "
+                         "потолок T41 сужает окно части концепций - время на концепцию того же порядка (оценка)")
+    est["analog"] = V3E_ANALOG
+    doc = dict(_comment=("Уровень 0 воронки, v3e: KV-3 200 000 на коде уровня 0 v3.6 (потолок T41 по ободу диска, перепад «лопатка - обод» "
+                         "132 K) - вход уровня 1 v3.6 (README узла funnel). Раннер берёт только defaults и jobs; блоки input, merge, "
+                         f"estimate, plan_check - для сессии с ключами. Код - ветка {branch}; первая строка команды каждой машины сверяет "
+                         "sha256 кода уровня 0 с input.code_sha256 (иначе отказ до счёта). Сгенерировано make_jobs_l0.py --v3e; правки - "
+                         "в нём. НЕ ЗАПУСКАЛОСЬ."),
+               defaults=dict(instance_type="c7a.16xlarge", fallback_types=["c7i.16xlarge"], image="al2023", disk_gb=EBS_GB,
+                             python="3.12", pip=PIP),
+               input=dict(branch=branch, code_sha256=pins, l0_code_sha=l0_sha, lineup=FS.LINEUP,
+                          rules=dict(DISC_CAP_V36=FS.DISC_CAP_V36, T41_DISC_RIM_C=FS.T41_DISC_RIM_C, T41_DISC_DROP=FS.T41_DISC_DROP,
+                                     T41_DISC_GAP={str(k): v for k, v in FS.T41_DISC_GAP.items()}),
+                          command=f"python3 routes/gtu/funnel/make_jobs_l0.py --v3e --branch {branch}"),
+               jobs=jobs,
+               merge=dict(csv_rule="CSV крупнее 5 МБ - в --csv-dir внутри runs/ (в .gitignore) и в S3; в ветку - только "
+                                   f"{REL}/{V3E_DIR}/funnel_l0_results_*.json и funnel_l0_select_*.json",
+                          where="сессия с ключами после run: результаты в routes/gtu/platform/aws/runs/<run_id>/<задача>/; Python с теми же "
+                                "версиями пакетов (pip install " + " ".join(PIP) + ")",
+                          commands=merge, profile_why=P["why"],
+                          checks="слияние откажет (код 2), если потеряна или задвоена часть, индекс или запись оси «корпус», или у частей "
+                                 f"разные отпечатки выборки и кода; отпечаток кода частей должен быть {l0_sha} (input.l0_code_sha)",
+                          after=(f"отбор KV-3 v3e ({V3E_DIR}/funnel_l0_select_KV-3_n200000.json) -> в ветку -> python3 "
+                                 "routes/gtu/funnel/make_jobs_l1.py --v36 -> jobs_l1_v36.json, jobs_l1_v36_fea.json")),
+               converge=None, estimate=est)
+    path = os.path.join(HERE, P["file"])
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    doc["plan_check"] = plan_check(path, plan_out, branch)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    print(f"{P['file']}: {len(jobs)} машин, {S} частей, {est['concepts']} концепций, ожидаемо {est['usd']['total_expected']} долл., "
+          f"верхняя граница {est['upper_bound_usd']} долл.; код уровня 0 {l0_sha}; plan: код {doc['plan_check']['exit_code']}")
+    for ln in doc["plan_check"]["lines"]:
+        if ln.startswith(("[план]", "[бюджет]")):
+            print("  ", ln)
+    return doc
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--shards", type=int, default=None, help="частей полного прогона (20-50)")
@@ -282,9 +373,13 @@ def main(argv=None):
     ap.add_argument("--v3", action="store_true", help="только файлы v3: jobs_l0_v3.json и jobs_l0_v3_kv1_n400000.json")
     ap.add_argument("--v3-kv1", type=int, default=None, help="только следующий шаг сходимости ниш KV-1 v3 с этим N")
     ap.add_argument("--v3d", action="store_true", help="только файл v3d: jobs_l0_v3d_kv3.json (KV-3 200 000 -> l0_aws_v3d/, вход L1 v3.5)")
+    ap.add_argument("--v3e", action="store_true", help="только файл v3e: jobs_l0_v3e_kv3.json (KV-3 200 000 -> l0_aws_v3e/, вход L1 v3.6)")
+    ap.add_argument("--branch", default=V3E_BRANCH, help="v3e: ветка кода для runner.py run/plan (по умолчанию main)")
     a = ap.parse_args(argv)
     if a.v3d:
         return 0 if write_v3d(a.plan_out)["plan_check"]["exit_code"] == 0 else 1
+    if a.v3e:
+        return 0 if write_v3e(a.plan_out, a.branch)["plan_check"]["exit_code"] == 0 else 1
     if a.v3 or a.v3_kv1:
         docs = write_v3(a.plan_out, only_kv1=a.v3_kv1)
         return 0 if all(d["plan_check"]["exit_code"] == 0 for d in docs) else 1

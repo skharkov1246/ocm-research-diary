@@ -68,7 +68,8 @@ def test_axial_disc_profile():
     assert c["profile"]["t"][-1] == pytest.approx(0.02) and c["material"] == "in713c" and c["profile"]["r"][0] == 0.0
     assert c["rim"]["p_MPa"] == pytest.approx(400.0)                                  # равнопрочный: σr на ободе = σ_d
     assert all(a >= b for a, b in zip(c["profile"]["t"], c["profile"]["t"][1:]))     # к ободу тоньше
-    assert c["T_C"]["T"][-1] == pytest.approx(600.0) and c["T_C"]["T"][0] == pytest.approx(600.0 - L2.T_HUB_DROP)
+    T_rim = 750.0 - L2.T_DISC_RIM_DROP                                                 # 618 °C при 132 K (до 19.12.2026 - 600 °C при 150 K)
+    assert c["T_C"]["T"][-1] == pytest.approx(T_rim) and c["T_C"]["T"][0] == pytest.approx(T_rim - L2.T_HUB_DROP)
     u = L2._axial_disc_case("x", disc, 15000.0, 750.0, "upper")
     assert u["T_C"]["T"][-1] == pytest.approx(750.0) and u["profile"] == c["profile"]
     with pytest.raises(ValueError):
@@ -598,7 +599,7 @@ def _disc_fixture(material=None):
 
 @pytest.mark.skipif(shutil.which("ccx") is None, reason="нет ccx")
 def test_axial_disc_a_margin_not_below_upper(tmp_path):
-    """FIXTURE-диск: запас и ресурс при ободе Tb - 150 (вариант «a») не ниже, чем при ободе = Tb (верхняя граница); сплошной диск
+    """FIXTURE-диск: запас и ресурс при ободе Tb - T_DISC_RIM_DROP (вариант «a») не ниже, чем при ободе = Tb (верхняя граница); сплошной диск
     (вердикт, как уровень 1) - запас не ниже, чем у того же профиля с отверстием R_BORE (чувствительность *_bore)"""
     out = {}
     for b, rb in (("a", 0.0), ("upper", 0.0), ("bore", L2.R_BORE)):

@@ -615,12 +615,19 @@ def inputs(ref):
 
 FEA_BURST_MIN = 1.0           # запас по разрушающей частоте при 120 % у disk.py (как правило уровня 1 для быстрой прочности)
 FEA_ERR_MAX = 0.05           # доля случаев CalculiX без результата, выше которой итог FEA не применяется (отказ)
+FEA_LIFE_MIN_H = ST.RUPTURE_H   # 25 000 ч: местный ресурс диска (колеса) по CalculiX (life_local_h disk.py) не ниже требуемого ресурса
+#                                 уровня 1 (strength_l1.RUPTURE_H; тот же ресурс - у дисков уровня 2, funnel_l2.DISC_RULE, и turb_v2.LIFE_H).
+#                                 С 19.12.2026 (замечание L12): до того отсев по CalculiX был только по запасу при 120 %, а у всех 10
+#                                 вариантов отбора 50 L1 v3.5 с CalculiX радиального колеса турбины ресурс ниже 25 000 ч (3056-23 852 ч)
 
 
-def apply_fea_results(recs, path, burst_min=FEA_BURST_MIN):
+def apply_fea_results(recs, path, burst_min=FEA_BURST_MIN, life_min=FEA_LIFE_MIN_H):
     """итог задачи AWS jobs_l1_fea.json (strength_l1.run_cases -> funnel_l1_fea_results.json) до отбора 50: вариант, у которого
     CalculiX дал запас по разрушению при 120 % ниже burst_min хоть у одного колеса, становится недопустимым с причиной fea_burst
-    (быстрая прочность уровня 1 - подобие disk.py; CalculiX - проверка). Возврат: результаты по j и число отсеянных"""
+    (быстрая прочность уровня 1 - подобие disk.py; CalculiX - проверка); у которого местный ресурс life_local_h хоть одного колеса
+    ниже life_min (FEA_LIFE_MIN_H; None - не проверять, как до 19.12.2026) - с причиной fea_life. life_local_h есть у дисков с
+    кривой ползучести (на L1 v3.5 - у радиальных колёс турбины; у колёс компрессора из Ti - None, из Ni - выше 1e30 ч).
+    Возврат: результаты по j и число отсеянных (по любой причине)"""
     doc = json.load(open(path, encoding="utf-8"))
     by = defaultdict(dict)
     items = doc.get("results", [])
@@ -641,11 +648,15 @@ def apply_fea_results(recs, path, burst_min=FEA_BURST_MIN):
             continue
         bad = [f"{p_}: {x['burst_margin_120']:.2f}" for p_, x in sorted(res.items())
                if x.get("burst_margin_120") is not None and x["burst_margin_120"] < burst_min]
-        if bad:
+        life = [] if life_min is None else [f"{p_}: {x['life_local_h']:.0f} ч" for p_, x in sorted(res.items())
+                                            if x.get("life_local_h") is not None and x["life_local_h"] < life_min]
+        if bad or life:
             r["feasible"] = False
-            r["reject"] = "|".join(x for x in ((r.get("reject") or ""), "fea_burst") if x)
-            r["reject_detail"] = "; ".join(x for x in ((r.get("reject_detail") or ""), f"CalculiX disk.py: запас по разрушению при 120 % < "
-                                                       f"{burst_min} ({', '.join(bad)})") if x)
+            codes = (["fea_burst"] if bad else []) + (["fea_life"] if life else [])
+            why = (([f"CalculiX disk.py: запас по разрушению при 120 % < {burst_min} ({', '.join(bad)})"] if bad else [])
+                   + ([f"CalculiX disk.py: местный ресурс < {life_min:.0f} ч ({', '.join(life)})"] if life else []))
+            r["reject"] = "|".join(x for x in [r.get("reject") or ""] + codes if x)
+            r["reject_detail"] = "; ".join(x for x in [r.get("reject_detail") or ""] + why if x)
             n_bad += 1
     return dict(by), n_bad
 
@@ -798,7 +809,8 @@ def run_merge(found, kv, M, shards, out_dir, sfx="", scale_kv=("KV-1", "KV-6"), 
                scaling=_scale_summary(scl), calculix=dict(cases=n_fea, top=fea_top,
                                                          results={str(j): v for j, v in feares.items()} if feares else None,
                                                          aws=(dict(file=os.path.basename(fea_results), variants=len(fea_aws), rejected=n_fea_bad,
-                                                                   burst_min=FEA_BURST_MIN) if fea_results else None)),
+                                                                   burst_min=FEA_BURST_MIN, life_min_h=FEA_LIFE_MIN_H)
+                                                              if fea_results else None)),
                files=dict(csv=os.path.basename(p_csv), top50=os.path.basename(p_top), top50_csv=os.path.basename(p_tcsv)))
     if rs:
         res["rescore"] = rs
@@ -878,6 +890,105 @@ def probe(out_dir=HERE, **kw):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _csv_val(v):
+    """значение ячейки CSV слияния: пусто - None, целое - int, число - float, иначе строка"""
+    if v == "":
+        return None
+    try:
+        f = float(v)
+    except ValueError:
+        return v
+    return int(f) if f.is_integer() and "." not in v and "e" not in v.lower() else f
+
+
+def load_csv_recs(path):
+    """записи уровня 1 из CSV слияния (funnel_l1<sfx>.csv - все варианты, допустимость и причины - после прежнего отсева
+    CalculiX); столбцы EXTRA (div_rank, ...) - прежний отбор"""
+    recs = [{k: _csv_val(v) for k, v in r.items()} for r in csv.DictReader(open(path, encoding="utf-8"))]
+    for r in recs:
+        for k in ("reject", "reject_detail", "niche", "arch"):
+            r[k] = r.get(k) or ""
+    return recs
+
+
+def remerge_csv(csv_path, fea_results, out, life_min=FEA_LIFE_MIN_H, burst_min=FEA_BURST_MIN):
+    """повторное слияние уровня 1 без частей (в ветке их нет: части - в S3): записи - из CSV слияния, отбор 50 - тем же greedy.
+    Сначала проверка способа: отбор по CSV без изменений повторяет прежний (div_rank CSV) - иначе отказ (MergeError). Затем итог
+    CalculiX (fea_results) применяется заново с правилом ресурса (apply_fea_results, life_min) и отбор 50 повторяется. Пишет out
+    (новый файл: прежние итоги не трогает) - правило, отсеянные, отбор до и после, выбывшие и вошедшие. Подробностей вариантов
+    (det: концепция, одномерные модели, прочность) в CSV нет - у вошедших только поля CSV"""
+    import copy
+    recs = load_csv_recs(csv_path)
+    prior = sorted((r for r in recs if r.get("div_rank")), key=lambda r: r["div_rank"])
+    sel0 = greedy(recs)
+    if [r["j"] for r in sel0] != [r["j"] for r in prior]:
+        raise MergeError(f"{csv_path}: отбор по CSV не повторяет прежний (div_rank) - способ не годится")
+    recs2 = copy.deepcopy(recs)
+    by, n_bad = apply_fea_results(recs2, fea_results, burst_min, life_min)
+    sel = greedy(recs2)
+    pr = {r["j"]: r["div_rank"] for r in prior}
+    rj = {r["j"]: r for r in recs2}
+
+    def lives(j):
+        return {p_: round(x["life_local_h"], 1) for p_, x in sorted((by.get(j) or {}).items()) if x.get("life_local_h") is not None}
+
+    def row(r, k=None):
+        return dict(div_rank=k, j=r["j"], idx=r["idx"], arch=r["arch"], niche=r["niche"], score=r["score"], prior_div_rank=pr.get(r["j"]),
+                    fea_life_h=lives(r["j"]) or None, W_env=r.get("W_env"), H_env=r.get("H_env"), L_env=r.get("L_env"))
+    was = {r["j"] for r in recs if r["feasible"]}
+    rej = [r for r in recs2 if r["j"] in was and not r["feasible"]]
+    new = {r["j"] for r in sel}
+    sb, sa = sorted((r["score"] for r in prior), reverse=True), sorted((r["score"] for r in sel), reverse=True)
+    lim = L1.env_limits(FS.target(prior[0]["kv"])) if prior else None          # справочно: правило габарита v3.6 (ENV_V36)
+
+    def env_out(rs):
+        if lim is None:
+            return None
+        W, H, L = lim
+        return dict(W_over=sum(1 for r in rs if r["W_env"] > W), H_over=sum(1 for r in rs if r["H_env"] > H),
+                    L_over=sum(1 for r in rs if r["L_env"] > L),
+                    all_fit=sum(1 for r in rs if r["W_env"] <= W and r["H_env"] <= H and r["L_env"] <= L))
+    doc = dict(
+        title="Уровень 1 L1 v3.5: повторное слияние с правилом ресурса диска по CalculiX (без нового счёта)",
+        date=time.strftime("%Y-%m-%d"),
+        method=("merge_l1.remerge_csv: записи - CSV слияния L1 v3.5 (частей в ветке нет); проверка способа - отбор по CSV без изменений "
+                "повторяет прежний отбор 50 место в место; затем итог CalculiX L1 v3.5 применён заново (apply_fea_results) с правилом "
+                f"местного ресурса life_local_h >= {life_min:.0f} ч (fea_life) и прежним запасом при 120 % >= {burst_min} (fea_burst); "
+                "отбор 50 - тем же greedy (порог, штраф близости, лимит ниши - константы merge_l1). Масштабирование на KV-1/KV-6 и "
+                "подробности вариантов не пересчитывались. Прежние итоги L1 v3.5 не изменены"),
+        inputs=dict(csv=os.path.relpath(csv_path, HERE), csv_sha256=hashlib.sha256(open(csv_path, "rb").read()).hexdigest(),
+                    fea_results=os.path.relpath(fea_results, HERE),
+                    fea_results_sha256=hashlib.sha256(open(fea_results, "rb").read()).hexdigest(),
+                    code=dict(file="routes/gtu/funnel/merge_l1.py",
+                              sha256=hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest())),
+        rule=dict(life_min_h=life_min, burst_min_120=burst_min, life_basis="strength_l1.RUPTURE_H (требуемый ресурс уровня 1)",
+                  score_min=SCORE_MIN, score_min_on=SCORE_MIN_ON, niche_max=NICHE_MAX, lam=LAMBDA, d0=D0, top_n=TOP_N),
+        check=dict(prior_selection_reproduced=True, n_prior=len(prior)),
+        counts=dict(records=len(recs), feasible_before=len(was), feasible_after=sum(1 for r in recs2 if r["feasible"]),
+                    eligible_before=len(eligible(recs)), eligible_after=len(eligible(recs2)), variants_with_fea=len(by),
+                    rejected_now=len(rej), rejected_life=sum(1 for r in rej if "fea_life" in r["reject"].split("|")),
+                    rejected_burst=sum(1 for r in rej if "fea_burst" in r["reject"].split("|")),
+                    prior_top50_rejected=sum(1 for r in prior if not rj[r["j"]]["feasible"]), selected_after=len(sel),
+                    overlap=len(new & set(pr)), archetypes_before=dict(Counter(r["arch"] for r in prior).most_common()),
+                    archetypes_after=dict(Counter(r["arch"] for r in sel).most_common()),
+                    niches_before=len({r["niche"] for r in prior}), niches_after=len({r["niche"] for r in sel}),
+                    mean_score_before=round(float(np.mean([r["score"] for r in prior])), 4) if prior else None,
+                    mean_score_after=round(float(np.mean([r["score"] for r in sel])), 4) if sel else None,
+                    positions_worse=sum(1 for x, y in zip(sb, sa) if y < x - 1e-12), positions_better=sum(1 for x, y in zip(sb, sa) if y > x + 1e-12),
+                    positions_note="места по убыванию оценки: сколько мест отбора стали хуже и лучше прежнего (сумма прячет потерю)",
+                    envelope_v36=dict(limits_m=[round(x, 4) for x in lim] if lim else None, before=env_out(prior), after=env_out(sel),
+                                      note="справочно: правило габарита v3.6 (funnel_l1.env_rules) к итоговым точкам L1 v3.5 не применялось")),
+        rejected=sorted((dict(row(r), reject_detail=r["reject_detail"].split("; ")[-1]) for r in rej), key=lambda x: (x["prior_div_rank"] or 999, x["j"])),
+        dropped=[row(r) for r in prior if r["j"] not in new],
+        added=[row(r, k + 1) for k, r in enumerate(sel) if r["j"] not in pr],
+        selected_after=[row(r, k + 1) for k, r in enumerate(sel)],
+        price_of_diversity=price_of_diversity(recs2, sel),
+        note="все числа - оценка уровня 1 (одномерные модели) и CalculiX disk.py (осесимметричный диск, условный профиль)")
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(L1._clean(doc), fh, ensure_ascii=False, indent=1)
+    return doc
+
+
 def main(argv=None):
     global SCORE_MIN_ON
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -901,8 +1012,23 @@ def main(argv=None):
     ap.add_argument("--score-min-on", choices=("score_w", "score"), default=SCORE_MIN_ON,
                     help="к какой оценке применять порог SCORE_MIN: score_w - взвешенная без множителя TRL (по умолчанию, SCORE_MIN_BASIS), "
                          "score - итоговая с множителем (вопрос владельцу)")
+    ap.add_argument("--remerge-csv", default=None, help="повторное слияние без частей: CSV слияния уровня 1 + --fea-results (правило "
+                                                       "ресурса) -> --remerge-out")
+    ap.add_argument("--remerge-out", default=None, help="итог --remerge-csv (новый файл)")
     a = ap.parse_args(argv)
     SCORE_MIN_ON = a.score_min_on
+    if a.remerge_csv:
+        if not (a.fea_results and a.remerge_out):
+            ap.error("--remerge-csv: нужны --fea-results и --remerge-out")
+        try:
+            d = remerge_csv(a.remerge_csv, a.fea_results, a.remerge_out)
+        except MergeError as e:
+            print(f"слияние отклонено: {e}", file=sys.stderr)
+            return 2
+        c = d["counts"]
+        print(f"отсеяно CalculiX сейчас {c['rejected_now']} (ресурс {c['rejected_life']}, разрушение {c['rejected_burst']}); из прежнего "
+              f"отбора 50 - {c['prior_top50_rejected']}; отобрано {c['selected_after']}, общих с прежним {c['overlap']} -> {a.remerge_out}")
+        return 0
     if a.probe:
         r = probe()
     else:

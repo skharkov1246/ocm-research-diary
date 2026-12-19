@@ -1,0 +1,2043 @@
+{
+ "title": "Уровень 1 L1 v3.5: повторное слияние с правилом ресурса диска по CalculiX (без нового счёта)",
+ "date": "2026-12-19",
+ "method": "merge_l1.remerge_csv: записи - CSV слияния L1 v3.5 (частей в ветке нет); проверка способа - отбор по CSV без изменений повторяет прежний отбор 50 место в место; затем итог CalculiX L1 v3.5 применён заново (apply_fea_results) с правилом местного ресурса life_local_h >= 25000 ч (fea_life) и прежним запасом при 120 % >= 1.0 (fea_burst); отбор 50 - тем же greedy (порог, штраф близости, лимит ниши - константы merge_l1). Масштабирование на KV-1/KV-6 и подробности вариантов не пересчитывались. Прежние итоги L1 v3.5 не изменены",
+ "inputs": {
+  "csv": "aws/l1_v35/funnel_l1_KV-3_m3644.csv",
+  "csv_sha256": "636975ed0a061f986c683c5df51ecf60bd6f933c5c8ad126e5fd4e7b51b64eee",
+  "fea_results": "aws/l1_v35_fea/funnel_l1_fea_results.json",
+  "fea_results_sha256": "ceea63dcf30fcfad6c6bc50f775353cc618b9bb9b0445e4fce6c060efd199c1f",
+  "code": {
+   "file": "routes/gtu/funnel/merge_l1.py",
+   "sha256": "58bb4864ada60987e8a2032a425d2bbe59c52f0407f24e7145ec7ceb6b7be8e1"
+  }
+ },
+ "rule": {
+  "life_min_h": 25000.0,
+  "burst_min_120": 1.0,
+  "life_basis": "strength_l1.RUPTURE_H (требуемый ресурс уровня 1)",
+  "score_min": 5.0,
+  "score_min_on": "score_w",
+  "niche_max": 3,
+  "lam": 1.0,
+  "d0": 0.15,
+  "top_n": 50
+ },
+ "check": {
+  "prior_selection_reproduced": true,
+  "n_prior": 50
+ },
+ "counts": {
+  "records": 3644,
+  "feasible_before": 207,
+  "feasible_after": 151,
+  "eligible_before": 207,
+  "eligible_after": 151,
+  "variants_with_fea": 207,
+  "rejected_now": 56,
+  "rejected_life": 56,
+  "rejected_burst": 0,
+  "prior_top50_rejected": 10,
+  "selected_after": 50,
+  "overlap": 40,
+  "archetypes_before": {
+   "безмасляный": 34,
+   "кластер": 8,
+   "печатный рекуператор": 6,
+   "RDC": 2
+  },
+  "archetypes_after": {
+   "безмасляный": 32,
+   "печатный рекуператор": 8,
+   "кластер": 8,
+   "RDC": 2
+  },
+  "niches_before": 43,
+  "niches_after": 40,
+  "mean_score_before": 4.7469,
+  "mean_score_after": 4.7313,
+  "positions_worse": 35,
+  "positions_better": 1,
+  "positions_note": "места по убыванию оценки: сколько мест отбора стали хуже и лучше прежнего (сумма прячет потерю)",
+  "envelope_v36": {
+   "limits_m": [
+    2.6,
+    2.6,
+    3.2667
+   ],
+   "before": {
+    "W_over": 19,
+    "H_over": 3,
+    "L_over": 12,
+    "all_fit": 21
+   },
+   "after": {
+    "W_over": 17,
+    "H_over": 5,
+    "L_over": 7,
+    "all_fit": 24
+   },
+   "note": "справочно: правило габарита v3.6 (funnel_l1.env_rules) к итоговым точкам L1 v3.5 не применялось"
+  }
+ },
+ "rejected": [
+  {
+   "div_rank": null,
+   "j": 1286,
+   "idx": 161204,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|картридж",
+   "score": 4.6925,
+   "prior_div_rank": 8,
+   "fea_life_h": {
+    "turb": 5579.9
+   },
+   "W_env": 3.939,
+   "H_env": 2.585,
+   "L_env": 3.252,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 5580 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1028,
+   "idx": 37576,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.8361,
+   "prior_div_rank": 13,
+   "fea_life_h": {
+    "turb": 3056.1
+   },
+   "W_env": 2.935,
+   "H_env": 1.656,
+   "L_env": 3.434,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 3056 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3452,
+   "idx": 11720,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|нет|сварка:печать|картридж",
+   "score": 4.6433,
+   "prior_div_rank": 15,
+   "fea_life_h": {
+    "comp4": 8.718938374895983e+29,
+    "turb": 21735.5
+   },
+   "W_env": 1.571,
+   "H_env": 1.571,
+   "L_env": 3.297,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 21736 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2955,
+   "idx": 131432,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:поковка/печать|картридж",
+   "score": 4.7908,
+   "prior_div_rank": 19,
+   "fea_life_h": {
+    "turb": 4172.2
+   },
+   "W_env": 1.635,
+   "H_env": 1.635,
+   "L_env": 3.647,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 4172 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2347,
+   "idx": 109428,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|оболочка",
+   "score": 4.8389,
+   "prior_div_rank": 22,
+   "fea_life_h": {
+    "turb": 15990.7
+   },
+   "W_env": 1.655,
+   "H_env": 1.655,
+   "L_env": 3.617,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 15991 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3049,
+   "idx": 76168,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:печать/печать|картридж",
+   "score": 4.7523,
+   "prior_div_rank": 24,
+   "fea_life_h": {
+    "turb": 4835.3
+   },
+   "W_env": 2.912,
+   "H_env": 1.646,
+   "L_env": 3.492,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 4835 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3413,
+   "idx": 116648,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|картридж",
+   "score": 4.7608,
+   "prior_div_rank": 32,
+   "fea_life_h": {
+    "turb": 12039.3
+   },
+   "W_env": 1.647,
+   "H_env": 2.362,
+   "L_env": 3.345,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 12039 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 887,
+   "idx": 105772,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.5018,
+   "prior_div_rank": 36,
+   "fea_life_h": {
+    "turb": 4594.1
+   },
+   "W_env": 2.601,
+   "H_env": 1.3,
+   "L_env": 2.809,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 4594 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3013,
+   "idx": 76168,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:печать/печать|оболочка",
+   "score": 4.8368,
+   "prior_div_rank": 37,
+   "fea_life_h": {
+    "turb": 3167.3
+   },
+   "W_env": 2.93,
+   "H_env": 1.66,
+   "L_env": 3.54,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 3167 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1266,
+   "idx": 47736,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|K|нет|сборный:поковка/литьё|оболочка",
+   "score": 4.3511,
+   "prior_div_rank": 48,
+   "fea_life_h": {
+    "turb": 23852.1
+   },
+   "W_env": 1.6,
+   "H_env": 1.6,
+   "L_env": 3.715,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 23852 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 454,
+   "idx": 19792,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|P|нет|сварка:печать|картридж",
+   "score": 4.2518,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp1": 6.707665699127276e+48,
+    "comp2": 6.028030993306151e+30,
+    "turb": 11420.2
+   },
+   "W_env": 1.661,
+   "H_env": 1.661,
+   "L_env": 3.596,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 11420 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 630,
+   "idx": 137199,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|K|нет|сварка:литьё|оболочка",
+   "score": 4.1527,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp1": 5.456842463438183e+49,
+    "comp2": 7.742720663216948e+31,
+    "turb": 23566.7
+   },
+   "W_env": 1.652,
+   "H_env": 1.652,
+   "L_env": 3.696,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 23567 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 851,
+   "idx": 178211,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:поковка/печать|оболочка",
+   "score": 4.4916,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 4880.5
+   },
+   "W_env": 2.576,
+   "H_env": 1.288,
+   "L_env": 2.83,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 4881 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 920,
+   "idx": 169896,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|оболочка",
+   "score": 4.8276,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 13797.0
+   },
+   "W_env": 1.68,
+   "H_env": 1.68,
+   "L_env": 3.584,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 13797 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 929,
+   "idx": 148740,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:литьё/печать|картридж",
+   "score": 4.416,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 6614.6
+   },
+   "W_env": 2.516,
+   "H_env": 1.258,
+   "L_env": 2.772,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 6615 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1010,
+   "idx": 100456,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:литьё/печать|картридж",
+   "score": 4.7003,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 5152.0
+   },
+   "W_env": 1.672,
+   "H_env": 1.672,
+   "L_env": 3.571,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 5152 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1034,
+   "idx": 105320,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|картридж",
+   "score": 4.7743,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 4476.9
+   },
+   "W_env": 1.644,
+   "H_env": 1.644,
+   "L_env": 3.675,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 4477 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1046,
+   "idx": 32968,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:литьё/печать|оболочка",
+   "score": 4.5094,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 4431.6
+   },
+   "W_env": 3.033,
+   "H_env": 1.741,
+   "L_env": 3.414,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 4432 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1152,
+   "idx": 114104,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|P|нет|сборный:поковка/печать|оболочка",
+   "score": 4.4606,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 24808.9
+   },
+   "W_env": 1.616,
+   "H_env": 1.616,
+   "L_env": 3.588,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 24809 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1176,
+   "idx": 85144,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|P|нет|сборный:печать/печать|оболочка",
+   "score": 4.4352,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 12903.5
+   },
+   "W_env": 1.59,
+   "H_env": 1.59,
+   "L_env": 3.478,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 12904 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1182,
+   "idx": 85144,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|P|нет|сборный:печать/печать|картридж",
+   "score": 4.4155,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 15158.2
+   },
+   "W_env": 1.56,
+   "H_env": 1.56,
+   "L_env": 3.506,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 15158 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1188,
+   "idx": 178448,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|P|нет|сварка:печать|оболочка",
+   "score": 4.2274,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp1": 3.555661355916377e+49,
+    "comp2": 4.941158507034143e+31,
+    "turb": 15180.4
+   },
+   "W_env": 1.624,
+   "H_env": 1.624,
+   "L_env": 3.699,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 15180 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1200,
+   "idx": 114104,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|P|нет|сборный:поковка/печать|картридж",
+   "score": 4.4331,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 19931.1
+   },
+   "W_env": 1.593,
+   "H_env": 1.593,
+   "L_env": 3.476,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 19931 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1256,
+   "idx": 80520,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:литьё/печать|картридж",
+   "score": 4.6283,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 6118.6
+   },
+   "W_env": 2.921,
+   "H_env": 1.563,
+   "L_env": 3.337,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 6119 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1320,
+   "idx": 128152,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|K|нет|сварка:печать|оболочка",
+   "score": 4.2245,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp1": 2.4630619792147824e+49,
+    "comp2": 3.86495748575065e+31,
+    "turb": 23588.1
+   },
+   "W_env": 1.66,
+   "H_env": 1.66,
+   "L_env": 3.706,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 23588 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1343,
+   "idx": 198636,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:поковка/печать|оболочка",
+   "score": 4.4892,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 3599.3
+   },
+   "W_env": 2.606,
+   "H_env": 1.303,
+   "L_env": 2.81,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 3599 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1344,
+   "idx": 98680,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|K|нет|сварка:литьё|оболочка",
+   "score": 4.2222,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp1": 3.236148981268847e+48,
+    "comp2": 6.735682202484092e+30,
+    "turb": 12451.9
+   },
+   "W_env": 1.631,
+   "H_env": 1.631,
+   "L_env": 3.745,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 12452 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1379,
+   "idx": 148740,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.4954,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 4568.3
+   },
+   "W_env": 2.507,
+   "H_env": 1.254,
+   "L_env": 2.821,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 4568 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1415,
+   "idx": 39827,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:литьё/печать|картридж",
+   "score": 4.3944,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 7357.8
+   },
+   "W_env": 2.599,
+   "H_env": 1.8,
+   "L_env": 2.64,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 7358 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1451,
+   "idx": 45267,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:печать/печать|картридж",
+   "score": 4.4099,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 5777.0
+   },
+   "W_env": 2.56,
+   "H_env": 1.777,
+   "L_env": 2.645,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 5777 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1834,
+   "idx": 155420,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.4893,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 6847.3
+   },
+   "W_env": 2.604,
+   "H_env": 1.302,
+   "L_env": 2.832,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 6847 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1864,
+   "idx": 192371,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:литьё/печать|картридж",
+   "score": 4.3824,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 6940.6
+   },
+   "W_env": 2.596,
+   "H_env": 1.298,
+   "L_env": 2.801,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 6941 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 1894,
+   "idx": 79795,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:печать/печать|картридж",
+   "score": 4.3697,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 4378.7
+   },
+   "W_env": 2.558,
+   "H_env": 1.777,
+   "L_env": 2.662,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 4379 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2301,
+   "idx": 149072,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|P|нет|сварка:печать|картридж",
+   "score": 4.2574,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp1": 2.0805632491885124e+49,
+    "comp2": 1.1891592162895429e+31,
+    "turb": 12303.3
+   },
+   "W_env": 1.581,
+   "H_env": 1.581,
+   "L_env": 3.693,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 12303 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2329,
+   "idx": 12840,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.7255,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 8835.3
+   },
+   "W_env": 1.671,
+   "H_env": 1.671,
+   "L_env": 3.571,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 8835 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2343,
+   "idx": 47736,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|K|нет|сборный:поковка/литьё|картридж",
+   "score": 4.3209,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 15446.6
+   },
+   "W_env": 1.638,
+   "H_env": 1.638,
+   "L_env": 3.674,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 15447 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2344,
+   "idx": 131432,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:поковка/печать|оболочка",
+   "score": 4.9112,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 22092.5
+   },
+   "W_env": 1.683,
+   "H_env": 1.683,
+   "L_env": 3.681,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 22092 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2364,
+   "idx": 127224,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|K|нет|сварка:печать|картридж",
+   "score": 4.1672,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp1": 1.911172862503756e+50,
+    "comp2": 2.515498262581873e+32,
+    "turb": 23535.8
+   },
+   "W_env": 1.682,
+   "H_env": 1.682,
+   "L_env": 3.695,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 23536 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2367,
+   "idx": 58287,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|K|нет|сварка:литьё|оболочка",
+   "score": 4.2718,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp1": 3.7295334167988386e+48,
+    "comp2": 1.529677246058427e+30,
+    "turb": 13017.6
+   },
+   "W_env": 1.596,
+   "H_env": 1.596,
+   "L_env": 3.605,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 13018 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2392,
+   "idx": 159156,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:литьё/печать|картридж",
+   "score": 4.6241,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 12825.0
+   },
+   "W_env": 1.695,
+   "H_env": 2.455,
+   "L_env": 3.436,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 12825 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2401,
+   "idx": 67240,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.8168,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 4348.6
+   },
+   "W_env": 2.926,
+   "H_env": 1.648,
+   "L_env": 3.536,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 4349 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2404,
+   "idx": 22772,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|картридж",
+   "score": 4.7498,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 14236.2
+   },
+   "W_env": 1.651,
+   "H_env": 2.369,
+   "L_env": 3.433,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 14236 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2499,
+   "idx": 32968,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:литьё/печать|картридж",
+   "score": 4.5125,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 17963.3
+   },
+   "W_env": 3.068,
+   "H_env": 1.695,
+   "L_env": 3.365,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 17963 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2509,
+   "idx": 37576,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|картридж",
+   "score": 4.6193,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 5573.7
+   },
+   "W_env": 2.938,
+   "H_env": 1.668,
+   "L_env": 3.488,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 5574 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2949,
+   "idx": 100456,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.7254,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 14728.3
+   },
+   "W_env": 1.675,
+   "H_env": 1.675,
+   "L_env": 3.623,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 14728 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2961,
+   "idx": 105320,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|оболочка",
+   "score": 4.8242,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 14157.0
+   },
+   "W_env": 1.613,
+   "H_env": 1.613,
+   "L_env": 3.68,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 14157 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2995,
+   "idx": 161204,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.7009,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 2739.4
+   },
+   "W_env": 4.119,
+   "H_env": 2.566,
+   "L_env": 3.256,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 2739 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 2997,
+   "idx": 111432,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|картридж",
+   "score": 4.7654,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 10026.8
+   },
+   "W_env": 1.643,
+   "H_env": 1.643,
+   "L_env": 3.666,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 10027 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3001,
+   "idx": 119352,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:литьё/печать|оболочка",
+   "score": 4.6413,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 16342.5
+   },
+   "W_env": 3.935,
+   "H_env": 1.616,
+   "L_env": 3.327,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 16342 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3073,
+   "idx": 67240,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|картридж",
+   "score": 4.6821,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 2713.3
+   },
+   "W_env": 2.92,
+   "H_env": 1.652,
+   "L_env": 3.36,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 2713 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3390,
+   "idx": 38132,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.605,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 6404.9
+   },
+   "W_env": 1.705,
+   "H_env": 1.705,
+   "L_env": 3.481,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 6405 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3395,
+   "idx": 122680,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|оболочка",
+   "score": 4.796,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 7735.6
+   },
+   "W_env": 1.664,
+   "H_env": 1.664,
+   "L_env": 3.677,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 7736 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3412,
+   "idx": 135176,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.7984,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 3868.4
+   },
+   "W_env": 2.992,
+   "H_env": 1.65,
+   "L_env": 3.405,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 3868 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3439,
+   "idx": 81032,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:печать/печать|картридж",
+   "score": 4.4394,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 13756.1
+   },
+   "W_env": 3.064,
+   "H_env": 1.736,
+   "L_env": 3.564,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 13756 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3446,
+   "idx": 9032,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:литьё/печать|картридж",
+   "score": 4.5421,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 5441.8
+   },
+   "W_env": 2.96,
+   "H_env": 1.694,
+   "L_env": 3.31,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 5442 ч)"
+  },
+  {
+   "div_rank": null,
+   "j": 3451,
+   "idx": 118184,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|картридж",
+   "score": 4.6824,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 2877.4
+   },
+   "W_env": 4.037,
+   "H_env": 2.541,
+   "L_env": 3.204,
+   "reject_detail": "CalculiX disk.py: местный ресурс < 25000 ч (turb: 2877 ч)"
+  }
+ ],
+ "dropped": [
+  {
+   "div_rank": null,
+   "j": 1286,
+   "idx": 161204,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|картридж",
+   "score": 4.6925,
+   "prior_div_rank": 8,
+   "fea_life_h": {
+    "turb": 5579.9
+   },
+   "W_env": 3.939,
+   "H_env": 2.585,
+   "L_env": 3.252
+  },
+  {
+   "div_rank": null,
+   "j": 1028,
+   "idx": 37576,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.8361,
+   "prior_div_rank": 13,
+   "fea_life_h": {
+    "turb": 3056.1
+   },
+   "W_env": 2.935,
+   "H_env": 1.656,
+   "L_env": 3.434
+  },
+  {
+   "div_rank": null,
+   "j": 3452,
+   "idx": 11720,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|нет|сварка:печать|картридж",
+   "score": 4.6433,
+   "prior_div_rank": 15,
+   "fea_life_h": {
+    "comp4": 8.718938374895983e+29,
+    "turb": 21735.5
+   },
+   "W_env": 1.571,
+   "H_env": 1.571,
+   "L_env": 3.297
+  },
+  {
+   "div_rank": null,
+   "j": 2955,
+   "idx": 131432,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:поковка/печать|картридж",
+   "score": 4.7908,
+   "prior_div_rank": 19,
+   "fea_life_h": {
+    "turb": 4172.2
+   },
+   "W_env": 1.635,
+   "H_env": 1.635,
+   "L_env": 3.647
+  },
+  {
+   "div_rank": null,
+   "j": 2347,
+   "idx": 109428,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|оболочка",
+   "score": 4.8389,
+   "prior_div_rank": 22,
+   "fea_life_h": {
+    "turb": 15990.7
+   },
+   "W_env": 1.655,
+   "H_env": 1.655,
+   "L_env": 3.617
+  },
+  {
+   "div_rank": null,
+   "j": 3049,
+   "idx": 76168,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:печать/печать|картридж",
+   "score": 4.7523,
+   "prior_div_rank": 24,
+   "fea_life_h": {
+    "turb": 4835.3
+   },
+   "W_env": 2.912,
+   "H_env": 1.646,
+   "L_env": 3.492
+  },
+  {
+   "div_rank": null,
+   "j": 3413,
+   "idx": 116648,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:печать/печать|картридж",
+   "score": 4.7608,
+   "prior_div_rank": 32,
+   "fea_life_h": {
+    "turb": 12039.3
+   },
+   "W_env": 1.647,
+   "H_env": 2.362,
+   "L_env": 3.345
+  },
+  {
+   "div_rank": null,
+   "j": 887,
+   "idx": 105772,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|Р|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.5018,
+   "prior_div_rank": 36,
+   "fea_life_h": {
+    "turb": 4594.1
+   },
+   "W_env": 2.601,
+   "H_env": 1.3,
+   "L_env": 2.809
+  },
+  {
+   "div_rank": null,
+   "j": 3013,
+   "idx": 76168,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|Р|P|печатный|сборный:печать/печать|оболочка",
+   "score": 4.8368,
+   "prior_div_rank": 37,
+   "fea_life_h": {
+    "turb": 3167.3
+   },
+   "W_env": 2.93,
+   "H_env": 1.66,
+   "L_env": 3.54
+  },
+  {
+   "div_rank": null,
+   "j": 1266,
+   "idx": 47736,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|K|нет|сборный:поковка/литьё|оболочка",
+   "score": 4.3511,
+   "prior_div_rank": 48,
+   "fea_life_h": {
+    "turb": 23852.1
+   },
+   "W_env": 1.6,
+   "H_env": 1.6,
+   "L_env": 3.715
+  }
+ ],
+ "added": [
+  {
+   "div_rank": 29,
+   "j": 884,
+   "idx": 143476,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.7216,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 31884.0
+   },
+   "W_env": 1.635,
+   "H_env": 1.635,
+   "L_env": 3.596
+  },
+  {
+   "div_rank": 34,
+   "j": 478,
+   "idx": 114392,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|P|нет|сборный:литьё/печать|картридж",
+   "score": 4.4023,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 27333.1
+   },
+   "W_env": 1.532,
+   "H_env": 1.532,
+   "L_env": 3.465
+  },
+  {
+   "div_rank": 39,
+   "j": 2458,
+   "idx": 162024,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|О|K|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.4741,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 2.947,
+   "H_env": 1.721,
+   "L_env": 2.682
+  },
+  {
+   "div_rank": 44,
+   "j": 3338,
+   "idx": 193320,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.7151,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 4.125,
+   "H_env": 2.608,
+   "L_env": 2.765
+  },
+  {
+   "div_rank": 45,
+   "j": 2915,
+   "idx": 169224,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:литьё/печать|оболочка",
+   "score": 4.8434,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 1.546,
+   "H_env": 1.546,
+   "L_env": 2.972
+  },
+  {
+   "div_rank": 46,
+   "j": 3157,
+   "idx": 146792,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|О|K|нет|заодно:литьё|картридж",
+   "score": 4.3198,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp4": 2.0573701237408055e+29
+   },
+   "W_env": 1.577,
+   "H_env": 1.577,
+   "L_env": 2.521
+  },
+  {
+   "div_rank": 47,
+   "j": 737,
+   "idx": 102906,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:печать/печать|оболочка",
+   "score": 4.8217,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 2.072,
+   "H_env": 2.072,
+   "L_env": 3.332
+  },
+  {
+   "div_rank": 48,
+   "j": 1709,
+   "idx": 99052,
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|K|нет|сборный:поковка/печать|оболочка",
+   "score": 4.5482,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 2.634,
+   "H_env": 1.317,
+   "L_env": 2.358
+  },
+  {
+   "div_rank": 49,
+   "j": 993,
+   "idx": 57786,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:поковка/печать|картридж",
+   "score": 4.6921,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 2.01,
+   "H_env": 2.799,
+   "L_env": 3.01
+  },
+  {
+   "div_rank": 50,
+   "j": 3352,
+   "idx": 179828,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.687,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 1.555,
+   "H_env": 1.555,
+   "L_env": 2.845
+  }
+ ],
+ "selected_after": [
+  {
+   "div_rank": 1,
+   "j": 2278,
+   "idx": 107752,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:литьё/печать|оболочка",
+   "score": 5.0496,
+   "prior_div_rank": 1,
+   "fea_life_h": null,
+   "W_env": 1.538,
+   "H_env": 1.538,
+   "L_env": 2.85
+  },
+  {
+   "div_rank": 2,
+   "j": 728,
+   "idx": 87496,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:литьё/печать|картридж",
+   "score": 4.9922,
+   "prior_div_rank": 2,
+   "fea_life_h": null,
+   "W_env": 1.566,
+   "H_env": 2.277,
+   "L_env": 2.502
+  },
+  {
+   "div_rank": 3,
+   "j": 2182,
+   "idx": 178888,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|О|P|печатный|сварка:печать|оболочка",
+   "score": 4.8559,
+   "prior_div_rank": 3,
+   "fea_life_h": {
+    "comp4": 1.0334018386627528e+31
+   },
+   "W_env": 3.063,
+   "H_env": 1.68,
+   "L_env": 2.705
+  },
+  {
+   "div_rank": 4,
+   "j": 730,
+   "idx": 17066,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:литьё/печать|оболочка",
+   "score": 4.892,
+   "prior_div_rank": 4,
+   "fea_life_h": null,
+   "W_env": 2.133,
+   "H_env": 2.133,
+   "L_env": 2.834
+  },
+  {
+   "div_rank": 5,
+   "j": 2290,
+   "idx": 138228,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:печать/литьё|картридж",
+   "score": 4.9044,
+   "prior_div_rank": 5,
+   "fea_life_h": null,
+   "W_env": 1.508,
+   "H_env": 1.508,
+   "L_env": 2.928
+  },
+  {
+   "div_rank": 6,
+   "j": 2314,
+   "idx": 89844,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:печать/печать|картридж",
+   "score": 5.0174,
+   "prior_div_rank": 6,
+   "fea_life_h": null,
+   "W_env": 1.667,
+   "H_env": 2.371,
+   "L_env": 2.632
+  },
+  {
+   "div_rank": 7,
+   "j": 1967,
+   "idx": 101064,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:поковка/печать|оболочка",
+   "score": 4.9427,
+   "prior_div_rank": 7,
+   "fea_life_h": null,
+   "W_env": 1.499,
+   "H_env": 1.499,
+   "L_env": 2.914
+  },
+  {
+   "div_rank": 8,
+   "j": 999,
+   "idx": 72626,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:печать/печать|картридж",
+   "score": 4.6899,
+   "prior_div_rank": 9,
+   "fea_life_h": null,
+   "W_env": 2.029,
+   "H_env": 2.877,
+   "L_env": 2.943
+  },
+  {
+   "div_rank": 9,
+   "j": 577,
+   "idx": 87496,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:литьё/печать|оболочка",
+   "score": 5.0069,
+   "prior_div_rank": 10,
+   "fea_life_h": null,
+   "W_env": 1.521,
+   "H_env": 2.234,
+   "L_env": 2.5
+  },
+  {
+   "div_rank": 10,
+   "j": 681,
+   "idx": 193320,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:поковка/печать|картридж",
+   "score": 4.7324,
+   "prior_div_rank": 20,
+   "fea_life_h": null,
+   "W_env": 3.01,
+   "H_env": 2.546,
+   "L_env": 2.714
+  },
+  {
+   "div_rank": 11,
+   "j": 986,
+   "idx": 107752,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:литьё/печать|картридж",
+   "score": 4.9218,
+   "prior_div_rank": 11,
+   "fea_life_h": null,
+   "W_env": 1.614,
+   "H_env": 1.614,
+   "L_env": 2.705
+  },
+  {
+   "div_rank": 12,
+   "j": 2765,
+   "idx": 178984,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:поковка/печать|картридж",
+   "score": 4.9154,
+   "prior_div_rank": 12,
+   "fea_life_h": null,
+   "W_env": 1.507,
+   "H_env": 1.507,
+   "L_env": 2.898
+  },
+  {
+   "div_rank": 13,
+   "j": 141,
+   "idx": 103564,
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|K|нет|сборный:печать/литьё|картридж",
+   "score": 4.6846,
+   "prior_div_rank": 14,
+   "fea_life_h": null,
+   "W_env": 2.805,
+   "H_env": 1.402,
+   "L_env": 2.646
+  },
+  {
+   "div_rank": 14,
+   "j": 2863,
+   "idx": 69032,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:поковка/литьё|картридж",
+   "score": 4.8671,
+   "prior_div_rank": 16,
+   "fea_life_h": null,
+   "W_env": 1.632,
+   "H_env": 1.632,
+   "L_env": 3.174
+  },
+  {
+   "div_rank": 15,
+   "j": 2188,
+   "idx": 140212,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:литьё/печать|оболочка",
+   "score": 4.8159,
+   "prior_div_rank": 18,
+   "fea_life_h": null,
+   "W_env": 3.85,
+   "H_env": 1.616,
+   "L_env": 2.838
+  },
+  {
+   "div_rank": 16,
+   "j": 2971,
+   "idx": 185448,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|О|P|печатный|сборный:литьё/печать|картридж",
+   "score": 4.6845,
+   "prior_div_rank": 17,
+   "fea_life_h": null,
+   "W_env": 2.877,
+   "H_env": 2.476,
+   "L_env": 2.292
+  },
+  {
+   "div_rank": 17,
+   "j": 1774,
+   "idx": 28371,
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.7105,
+   "prior_div_rank": 21,
+   "fea_life_h": null,
+   "W_env": 2.682,
+   "H_env": 1.341,
+   "L_env": 2.373
+  },
+  {
+   "div_rank": 18,
+   "j": 2248,
+   "idx": 97512,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:поковка/печать|картридж",
+   "score": 5.0098,
+   "prior_div_rank": 23,
+   "fea_life_h": null,
+   "W_env": 1.606,
+   "H_env": 2.317,
+   "L_env": 2.657
+  },
+  {
+   "div_rank": 19,
+   "j": 427,
+   "idx": 143578,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.7889,
+   "prior_div_rank": 25,
+   "fea_life_h": null,
+   "W_env": 2.237,
+   "H_env": 2.237,
+   "L_env": 3.344
+  },
+  {
+   "div_rank": 20,
+   "j": 2197,
+   "idx": 127720,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:поковка/литьё|картридж",
+   "score": 4.6694,
+   "prior_div_rank": 26,
+   "fea_life_h": null,
+   "W_env": 1.813,
+   "H_env": 2.644,
+   "L_env": 3.278
+  },
+  {
+   "div_rank": 21,
+   "j": 2275,
+   "idx": 78184,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|О|P|печатный|заодно:печать|картридж",
+   "score": 4.6273,
+   "prior_div_rank": 30,
+   "fea_life_h": {
+    "comp4": 7.775489159182575e+29
+   },
+   "W_env": 3.128,
+   "H_env": 1.741,
+   "L_env": 2.627
+  },
+  {
+   "div_rank": 22,
+   "j": 3314,
+   "idx": 150024,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:печать/печать|оболочка",
+   "score": 4.7324,
+   "prior_div_rank": 27,
+   "fea_life_h": null,
+   "W_env": 1.668,
+   "H_env": 2.41,
+   "L_env": 2.782
+  },
+  {
+   "div_rank": 23,
+   "j": 758,
+   "idx": 66970,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:печать/печать|картридж",
+   "score": 4.7963,
+   "prior_div_rank": 28,
+   "fea_life_h": null,
+   "W_env": 2.185,
+   "H_env": 2.185,
+   "L_env": 3.087
+  },
+  {
+   "div_rank": 24,
+   "j": 753,
+   "idx": 29667,
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|P|нет|сборный:печать/печать|картридж",
+   "score": 4.59,
+   "prior_div_rank": 29,
+   "fea_life_h": null,
+   "W_env": 2.76,
+   "H_env": 1.865,
+   "L_env": 2.241
+  },
+  {
+   "div_rank": 25,
+   "j": 1674,
+   "idx": 38640,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|О|P|нет|сварка:печать|оболочка",
+   "score": 4.4798,
+   "prior_div_rank": 31,
+   "fea_life_h": {
+    "comp1": 3.8594757619600574e+49,
+    "comp2": 1.4696269537282618e+31
+   },
+   "W_env": 1.57,
+   "H_env": 1.57,
+   "L_env": 2.809
+  },
+  {
+   "div_rank": 26,
+   "j": 2380,
+   "idx": 169224,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:литьё/печать|картридж",
+   "score": 4.7657,
+   "prior_div_rank": 33,
+   "fea_life_h": null,
+   "W_env": 1.584,
+   "H_env": 1.584,
+   "L_env": 2.955
+  },
+  {
+   "div_rank": 27,
+   "j": 3378,
+   "idx": 160904,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:печать/литьё|картридж",
+   "score": 4.751,
+   "prior_div_rank": 34,
+   "fea_life_h": null,
+   "W_env": 1.558,
+   "H_env": 2.32,
+   "L_env": 2.647
+  },
+  {
+   "div_rank": 28,
+   "j": 3339,
+   "idx": 78184,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|О|P|печатный|заодно:печать|оболочка",
+   "score": 4.847,
+   "prior_div_rank": 35,
+   "fea_life_h": {
+    "comp4": 3.301443215434519e+30
+   },
+   "W_env": 3.001,
+   "H_env": 1.616,
+   "L_env": 2.697
+  },
+  {
+   "div_rank": 29,
+   "j": 884,
+   "idx": 143476,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|Р|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.7216,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 31884.0
+   },
+   "W_env": 1.635,
+   "H_env": 1.635,
+   "L_env": 3.596
+  },
+  {
+   "div_rank": 30,
+   "j": 169,
+   "idx": 101064,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:поковка/печать|картридж",
+   "score": 4.9208,
+   "prior_div_rank": 38,
+   "fea_life_h": null,
+   "W_env": 1.447,
+   "H_env": 1.447,
+   "L_env": 2.923
+  },
+  {
+   "div_rank": 31,
+   "j": 459,
+   "idx": 181818,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:литьё/печать|картридж",
+   "score": 4.6944,
+   "prior_div_rank": 39,
+   "fea_life_h": null,
+   "W_env": 2.185,
+   "H_env": 3.056,
+   "L_env": 2.858
+  },
+  {
+   "div_rank": 32,
+   "j": 453,
+   "idx": 154515,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|О|K|нет|сборный:поковка/литьё|оболочка",
+   "score": 4.4982,
+   "prior_div_rank": 40,
+   "fea_life_h": null,
+   "W_env": 2.685,
+   "H_env": 1.343,
+   "L_env": 2.371
+  },
+  {
+   "div_rank": 33,
+   "j": 751,
+   "idx": 68666,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:поковка/печать|картридж",
+   "score": 4.6116,
+   "prior_div_rank": 41,
+   "fea_life_h": null,
+   "W_env": 2.274,
+   "H_env": 2.274,
+   "L_env": 3.343
+  },
+  {
+   "div_rank": 34,
+   "j": 478,
+   "idx": 114392,
+   "arch": "RDC",
+   "niche": "RDC|2р|2Ц|Р|P|нет|сборный:литьё/печать|картридж",
+   "score": 4.4023,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "turb": 27333.1
+   },
+   "W_env": 1.532,
+   "H_env": 1.532,
+   "L_env": 3.465
+  },
+  {
+   "div_rank": 35,
+   "j": 3332,
+   "idx": 11496,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сварка:печать|оболочка",
+   "score": 4.5869,
+   "prior_div_rank": 42,
+   "fea_life_h": {
+    "comp1": 3.8912107887198024e+48,
+    "comp2": 4.991238819961567e+30
+   },
+   "W_env": 1.692,
+   "H_env": 1.692,
+   "L_env": 3.246
+  },
+  {
+   "div_rank": 36,
+   "j": 82,
+   "idx": 134056,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:поковка/печать|оболочка",
+   "score": 4.6611,
+   "prior_div_rank": 43,
+   "fea_life_h": null,
+   "W_env": 1.623,
+   "H_env": 1.623,
+   "L_env": 3.007
+  },
+  {
+   "div_rank": 37,
+   "j": 893,
+   "idx": 15395,
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|P|нет|сборный:литьё/печать|картридж",
+   "score": 4.5946,
+   "prior_div_rank": 44,
+   "fea_life_h": null,
+   "W_env": 2.65,
+   "H_env": 1.325,
+   "L_env": 2.429
+  },
+  {
+   "div_rank": 38,
+   "j": 2272,
+   "idx": 9960,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:печать/печать|оболочка",
+   "score": 4.6809,
+   "prior_div_rank": 45,
+   "fea_life_h": null,
+   "W_env": 2.878,
+   "H_env": 1.617,
+   "L_env": 3.234
+  },
+  {
+   "div_rank": 39,
+   "j": 2458,
+   "idx": 162024,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|О|K|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.4741,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 2.947,
+   "H_env": 1.721,
+   "L_env": 2.682
+  },
+  {
+   "div_rank": 40,
+   "j": 2308,
+   "idx": 1012,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:печать/печать|картридж",
+   "score": 4.6138,
+   "prior_div_rank": 46,
+   "fea_life_h": null,
+   "W_env": 2.973,
+   "H_env": 1.677,
+   "L_env": 3.337
+  },
+  {
+   "div_rank": 41,
+   "j": 701,
+   "idx": 179219,
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|P|нет|сборный:печать/печать|оболочка",
+   "score": 4.6746,
+   "prior_div_rank": 47,
+   "fea_life_h": null,
+   "W_env": 2.619,
+   "H_env": 1.805,
+   "L_env": 2.227
+  },
+  {
+   "div_rank": 42,
+   "j": 1475,
+   "idx": 41939,
+   "arch": "кластер",
+   "niche": "кластер|2р|ОЦ|О|K|нет|сборный:печать/литьё|картридж",
+   "score": 4.4043,
+   "prior_div_rank": 49,
+   "fea_life_h": null,
+   "W_env": 2.11,
+   "H_env": 2.11,
+   "L_env": 1.933
+  },
+  {
+   "div_rank": 43,
+   "j": 3374,
+   "idx": 70504,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:литьё/печать|оболочка",
+   "score": 4.6591,
+   "prior_div_rank": 50,
+   "fea_life_h": null,
+   "W_env": 1.638,
+   "H_env": 1.638,
+   "L_env": 2.964
+  },
+  {
+   "div_rank": 44,
+   "j": 3338,
+   "idx": 193320,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|печатный|сборный:поковка/печать|оболочка",
+   "score": 4.7151,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 4.125,
+   "H_env": 2.608,
+   "L_env": 2.765
+  },
+  {
+   "div_rank": 45,
+   "j": 2915,
+   "idx": 169224,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|K|нет|сборный:литьё/печать|оболочка",
+   "score": 4.8434,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 1.546,
+   "H_env": 1.546,
+   "L_env": 2.972
+  },
+  {
+   "div_rank": 46,
+   "j": 3157,
+   "idx": 146792,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|ОЦ|О|K|нет|заодно:литьё|картридж",
+   "score": 4.3198,
+   "prior_div_rank": null,
+   "fea_life_h": {
+    "comp4": 2.0573701237408055e+29
+   },
+   "W_env": 1.577,
+   "H_env": 1.577,
+   "L_env": 2.521
+  },
+  {
+   "div_rank": 47,
+   "j": 737,
+   "idx": 102906,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:печать/печать|оболочка",
+   "score": 4.8217,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 2.072,
+   "H_env": 2.072,
+   "L_env": 3.332
+  },
+  {
+   "div_rank": 48,
+   "j": 1709,
+   "idx": 99052,
+   "arch": "кластер",
+   "niche": "кластер|2р|2Ц|О|K|нет|сборный:поковка/печать|оболочка",
+   "score": 4.5482,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 2.634,
+   "H_env": 1.317,
+   "L_env": 2.358
+  },
+  {
+   "div_rank": 49,
+   "j": 993,
+   "idx": 57786,
+   "arch": "печатный рекуператор",
+   "niche": "печатный рекуператор|2р|2Ц|О|P|печатный|сборный:поковка/печать|картридж",
+   "score": 4.6921,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 2.01,
+   "H_env": 2.799,
+   "L_env": 3.01
+  },
+  {
+   "div_rank": 50,
+   "j": 3352,
+   "idx": 179828,
+   "arch": "безмасляный",
+   "niche": "безмасляный|2р|2Ц|О|P|нет|сборный:литьё/печать|оболочка",
+   "score": 4.687,
+   "prior_div_rank": null,
+   "fea_life_h": null,
+   "W_env": 1.555,
+   "H_env": 1.555,
+   "L_env": 2.845
+  }
+ ],
+ "price_of_diversity": {
+  "n_pure": 50,
+  "n_diverse": 50,
+  "mean_pure": 4.781,
+  "mean_diverse": 4.7313,
+  "mean_loss": 0.0497,
+  "n_displaced": 12,
+  "n_new": 12,
+  "n_new_worse_than_every_displaced": 12,
+  "positions_worse": 42,
+  "loss_max": 0.3075,
+  "loss_by_position": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0052,
+   0.011,
+   0.0124,
+   0.0249,
+   0.0112,
+   0.0089,
+   0.0036,
+   0.0217,
+   0.0058,
+   0.0196,
+   0.0196,
+   0.0306,
+   0.0379,
+   0.0535,
+   0.0333,
+   0.0356,
+   0.0359,
+   0.0219,
+   0.038,
+   0.0295,
+   0.0252,
+   0.0243,
+   0.0259,
+   0.0099,
+   0.0112,
+   0.0153,
+   0.0176,
+   0.0235,
+   0.0254,
+   0.0551,
+   0.0678,
+   0.0693,
+   0.08,
+   0.0794,
+   0.0752,
+   0.1129,
+   0.1626,
+   0.1793,
+   0.1764,
+   0.2444,
+   0.2342,
+   0.3075
+  ],
+  "archetypes": {
+   "pure": 3,
+   "diverse": 4
+  },
+  "niches": {
+   "pure": 31,
+   "diverse": 40
+  },
+  "pairwise": {
+   "pure": {
+    "mean": 0.2973,
+    "min": 0.0268
+   },
+   "diverse": {
+    "mean": 0.3308,
+    "min": 0.0537
+   }
+  },
+  "note": "«сумма прячет потерю»: кроме средних - сколько мест по порядку хуже (positions_worse) и наибольшая потеря места; каждый новый вариант (не из чистого топа) хуже любого вытесненного - это видно по n_new_worse_than_every_displaced"
+ },
+ "note": "все числа - оценка уровня 1 (одномерные модели) и CalculiX disk.py (осесимметричный диск, условный профиль)"
+}

@@ -9,8 +9,9 @@
   b. merge_l1: dominant_reject (наибольшее относительное превышение, не первое по порядку; температурные правила - в долях
      100 K), разбор предела-диапазона из reject_detail, summary с разбором частей (det), disc_at_limit (>= 5,94), число концепций;
      на CSV L1 v3.5: 3644 строки, 2530 концепций, гибриды 336 строк и 236 концепций, 333 упёрлись в диск;
-  c. потолок класса T41 на уровне 0 (funnel_space.t41_disc_cap / t41_lim): только неохлаждаемая осевая SC, 650 + 150 +
-     перепад по наименьшему nt архетипа (T41_DISC_GAP = disc_cap_gap.json, замер по свободным осям уровня 1); потолок доходит до
+  c. потолок класса T41 на уровне 0 (funnel_space.t41_disc_cap / t41_lim): только неохлаждаемая осевая SC, 650 + T41_DISC_DROP +
+     перепад по наименьшему nt архетипа (T41_DISC_GAP = disc_cap_gap_drop132.json, замер по свободным осям уровня 1, merge при
+     перепаде 132 K повторяется из сырых строк; при 150 K - disc_cap_gap.json); потолок доходит до
      design, closure и ключа _sig уровня 0; окно T41 уровня 1 (var_spec) потолком не режется; кэш «нет замыкающей» зависит от
      потолка; DISC_CAP_V36 = False - как v3.5;
   d. одновальные гибриды: single_hybrid по нише, order_entries(skip_single_hybrids) на отборе v3d убирает 178 записей (столько же
@@ -21,6 +22,12 @@
      правилом не проверяется; худшая ступень - наибольшее K·σ/σ0,2, граница 1,0 проходит; по умолчанию - мягкий флаг
      (funnel_l1.BLADE2_HARD = False), с BLADE2_HARD - отказ; у турбины и у СТ;
   f. камера: цели L1 (targets_l1.json) - Δp <= 4,85 % p3, NOx <= 9 ppmvd; ворота выбросов - тест test_combustor_gate.py;
+  g. перепад «лопатка − обод» (19.12.2026, решение (b)): один источник funnel_space.T41_DISC_DROP = 132 K - худшая точка
+     локального расчёта продувки (disc_purge_hyb_results_local.json); funnel_l1.disc_drop() (v3.5 - 150 K), funnel_l2;
+  h. габарит с обвязкой в отсеке пакета (ENV_V36, замечание L03): KV-3 - 2,6 × 2,6 × 3,27 м, правила env_W, env_H, env_L;
+  i. ресурс диска по CalculiX (merge_l1.apply_fea_results, fea_life, замечание L12) и повторное слияние L1 v3.5 из CSV;
+  j. уровень 0 v3e (вход L1 v3.6): профиль make_jobs_l0 как v3d (KV-3 200 000, 30 частей, 6 машин), папка l0_aws_v3e, первая
+     строка команды машины сверяет sha256 кода уровня 0 (чужой код - отказ), файл задач jobs_l0_v3e_kv3.json - на коде HEAD;
   пересчёт: точка CSV с флагами v3.5 повторяет вердикт CSV, с флагами v3.6 - новые правила по данным пересчёта 10.12.2026.
 Придуманные числа - FIXTURE (правило 18). ccx и оптимизатор не нужны. Запуск: python3 -m pytest -q test_l1_v36.py"""
 import csv
@@ -49,9 +56,9 @@ CAL = os.path.join(HERE, S3.BLADE2_CALIB)
 @pytest.fixture
 def flags():
     """флаги v3.6 после теста - как были"""
-    old = (L1.DISC_V36, L1.BLADE2_V36, L1.BLADE2_HARD, FS.DISC_CAP_V36)
+    old = (L1.DISC_V36, L1.BLADE2_V36, L1.BLADE2_HARD, FS.DISC_CAP_V36, L1.ENV_V36)
     yield
-    L1.DISC_V36, L1.BLADE2_V36, L1.BLADE2_HARD, FS.DISC_CAP_V36 = old
+    L1.DISC_V36, L1.BLADE2_V36, L1.BLADE2_HARD, FS.DISC_CAP_V36, L1.ENV_V36 = old
 
 
 def _conv(v):
@@ -177,21 +184,24 @@ def _c(**kw):
     return c
 
 
-GAP = os.path.join(HERE, "disc_cap_gap.json")
+GAP = os.path.join(HERE, "disc_cap_gap_drop132.json")       # потолок при перепаде 132 K (19.12.2026)
+GAP150 = os.path.join(HERE, "disc_cap_gap.json")           # замер 10.12.2026 при 150 K
 
 
 def test_t41_disc_cap(flags):
     FS.DISC_CAP_V36 = True
     gap = json.load(open(GAP, encoding="utf-8"))
-    assert {int(k): v for k, v in gap["gap_cap_K"].items()} == FS.T41_DISC_GAP
+    assert {int(k): v for k, v in gap["gap_cap_K"].items()} == FS.T41_DISC_GAP and gap["drop_K"] == FS.T41_DISC_DROP
     g1 = FS.T41_DISC_GAP[1]
+    top = 650.0 + FS.T41_DISC_DROP                                  # обод 650 °C + перепад «лопатка − обод»
     for arch in ("гибрид", "кластер", "RDC", "безмасляный"):                  # nt 1-2: перепад по nt = 1
         assert FS.ARCH[arch]["allowed"].get("nt", FS._DEF["nt"])[0] == 1
-        assert FS.t41_disc_cap(_c(arch=arch, nt=2)) == 650.0 + 150.0 + g1 == gap["cap_C"]["1"]
-    assert FS.t41_lim(_c(arch="гибрид"))[0] == 800.0 + g1 and "v3.6" in FS.t41_lim(_c(arch="гибрид"))[1]
-    assert FS.t41_disc_cap(_c(nt=3)) == 800.0 + FS.T41_DISC_GAP.get(3, max(FS.T41_DISC_GAP.values()))     # без архетипа - nt концепции
-    # потолок выше всех T41, при которых у концепций замера обод ещё проходит (неподвижная точка T* = 800 + перепад(T*))
-    assert 800.0 + g1 >= gap["T_star_max"] + gap["grid_margin_K"] - 1.0
+        assert FS.t41_disc_cap(_c(arch=arch, nt=2)) == top + g1 == gap["cap_C"]["1"]
+    assert FS.t41_lim(_c(arch="гибрид"))[0] == top + g1 and "v3.6" in FS.t41_lim(_c(arch="гибрид"))[1]
+    assert FS.t41_disc_cap(_c(nt=3)) == top + FS.T41_DISC_GAP.get(3, max(FS.T41_DISC_GAP.values()))     # без архетипа - nt концепции
+    # потолок выше всех T41, при которых у концепций замера обод ещё проходит (неподвижная точка T* = 650 + перепад «лопатка − обод»
+    # + перепад(T*))
+    assert top + g1 >= gap["T_star_max"] + gap["grid_margin_K"] - 1.0
     assert FS.t41_disc_cap(_c(mat_tw="CM247LC")) is None             # цельное литое колесо
     assert FS.t41_disc_cap(_c(turb="Р")) is None
     assert FS.t41_disc_cap(_c(cool="K")) is None                     # охлаждаемый ротор
@@ -380,17 +390,21 @@ def _point(j):
 @pytest.mark.parametrize("j", [1746])
 def test_two_shaft_hybrid_point_v35_vs_v36(flags, j):
     r, c, tgt = _point(j)
-    L1.DISC_V36, L1.BLADE2_V36 = False, False
+    L1.DISC_V36, L1.BLADE2_V36, L1.ENV_V36 = False, False, False
     ev = L1.evaluate_point(c, tgt)
     assert {b["code"] for b in ev["bad"]} == set(r["reject"].split("|"))
+    assert ev["strength"]["turb"]["disc"]["T_rim_C"] == pytest.approx(ev["strength"]["turb"]["T_blade_C"] - 150.0)   # v3.5: 150 K
     assert ev["strength"]["turb"]["disc"]["material"] == "IN718"
-    L1.DISC_V36, L1.BLADE2_V36, L1.BLADE2_HARD, FS.DISC_CAP_V36 = True, True, False, True
+    L1.DISC_V36, L1.BLADE2_V36, L1.BLADE2_HARD, FS.DISC_CAP_V36, L1.ENV_V36 = True, True, False, True, True
     ev = L1.evaluate_point(c, tgt)
     dk = ev["strength"]["turb"]["disc"]
-    assert dk["material"] == "IN718_forged" and dk["T_rim_C"] == pytest.approx(ev["strength"]["turb"]["T_blade_C"] - 150.0)
+    assert dk["material"] == "IN718_forged" and dk["T_rim_C"] == pytest.approx(ev["strength"]["turb"]["T_blade_C"] - FS.T41_DISC_DROP)
     codes = {b["code"] for b in ev["bad"]}
-    # пересчёт 10.12.2026: металл лопатки 801,16 °C, обод 651,16 °C > 650; disc_t (5,9997 у печатного) снят поковкой
-    assert dk["T_rim_C"] == pytest.approx(651.156, abs=0.01) and "disc_Trim_t" in codes and "disc_t" not in codes
+    # пересчёт 10.12.2026: металл лопатки 801,16 °C (от перепада «лопатка − обод» не зависит); обод при 150 K был 651,16 °C, при
+    # 132 K (19.12.2026) - 669,16 °C > 650; disc_t (5,9997 у печатного) снят поковкой; габарит v3.6 (env_*) проходит
+    assert ev["strength"]["turb"]["T_blade_C"] == pytest.approx(801.156, abs=0.01)
+    assert dk["T_rim_C"] > L1.DISC_T_RIM_MAX and "disc_Trim_t" in codes and "disc_t" not in codes
+    assert {r["code"] for r in ev["rules"] if r["code"].startswith("env_")} == {"env_W", "env_H", "env_L"}
     assert codes == {"soft_G", "tRh_2", "blade_pt", "disc_Trim_t"} and "T41_class" not in codes
     # мягкие флаги по умолчанию (BLADE2_HARD = False): ступени 2+ турбины и СТ
     assert {"yield_bl2", "yield_pt2"} <= set(ev["soft"]) and not {"yield_bl2", "yield_pt2"} & codes
@@ -433,3 +447,191 @@ def test_pt_disc_forged_both_strength_paths(flags, monkeypatch, v35):
     dk = ev["strength"]["pt"]["disc"]
     assert not any(ev["g"]["pt_blisk"]) and dk["material"] == "IN718_forged" and dk["dT_cap"] == -161.4
     assert {"disc_pt", "disc_Trim_pt"} <= {r_["code"] for r_ in ev["rules"]}
+
+
+# =========================================================================== g. перепад «лопатка − обод» (решение (b))
+PURGE_LOCAL = os.path.join(HERE, "disc_purge_hyb_results_local.json")
+
+
+def test_disc_drop_single_source(flags):
+    """132 K - худшая точка локального расчёта продувки (перепад вниз до целого K, в сторону горячего обода); один источник:
+    уровень 1 v3.6 (disc_drop), уровень 2 (T_DISC_RIM_DROP), потолок уровня 0 (disc_cap_gap: drop_default); v3.5 - 150 K"""
+    import math
+    import disc_cap_gap as DCG
+    import funnel_l2 as L2
+    loc = json.load(open(PURGE_LOCAL, encoding="utf-8"))
+    worst = min(r["drop_K"] for r in loc["results"])
+    assert FS.T41_DISC_DROP == math.floor(worst) == 132.0
+    assert worst == loc["summary"]["drop_K_range"][0]
+    assert L2.T_DISC_RIM_DROP == FS.T41_DISC_DROP == DCG.drop_default()
+    L1.DISC_V36 = True
+    assert L1.disc_drop() == FS.T41_DISC_DROP
+    L1.DISC_V36 = False
+    assert L1.disc_drop() == L1.DISC_DROP_V35 == 150.0
+
+
+def _dcg_merge(tmp_path, doc, *extra):
+    """disc_cap_gap.py merge по сырым строкам из inputs итога (пути - от папки funnel)"""
+    import disc_cap_gap as DCG
+    inp = doc["inputs"]
+    out = tmp_path / "gap.json"
+    DCG.main(["merge", "--in", os.path.join(HERE, inp["scan"]), "--refine", os.path.join(HERE, inp["refine"]),
+              "--search", ",".join(os.path.join(HERE, x) for x in inp["search"]), "--out", str(out)] + list(extra))
+    return json.load(open(out, encoding="utf-8"))
+
+
+def test_disc_cap_gap_merge_reproduces(tmp_path):
+    """итог потолка при 132 K повторяется из сырых строк (кроме даты); тем же кодом с --drop 150 - замер 10.12.2026 (кроме drop_K)"""
+    new = json.load(open(GAP, encoding="utf-8"))
+    got = _dcg_merge(tmp_path, new)
+    assert {k for k in set(new) | set(got) if new.get(k) != got.get(k)} <= {"date"}
+    old = json.load(open(GAP150, encoding="utf-8"))
+    got = _dcg_merge(tmp_path, old, "--drop", "150", "--date", "2026-12-10")
+    assert {k for k in set(old) | set(got) if old.get(k) != got.get(k)} == {"drop_K"} and got["drop_K"] == 150.0
+    # тот же замер при меньшем перепаде - потолок ниже ровно на разницу перепадов с точностью до округления и запаса
+    assert new["cap_C"]["1"] < old["cap_C"]["1"]
+    assert new["T_star_max"] < old["T_star_max"]
+    # при 132 K поиск всех концепций повторён при одной T41 не ниже неподвижной точки (T* - малой экстраполяцией вниз, не от 970 °C)
+    t_s = new["search"]["t41"]
+    assert len(t_s) == 1 and 0.0 <= t_s[0] - new["T_star_max"] < new["grid_margin_K"] and new["search"]["n"] == old["search"]["n"]
+    assert new["convergence"]["dG_max"] < new["grid_margin_K"] and all(c["n_points"] > 1 for c in new["convergence"]["concepts"])
+
+
+# =========================================================================== h. габарит с обвязкой в отсеке пакета
+def test_env_limits_kv3_taurus60_gs():
+    """KV-3 - Taurus 60 GS (пакет 9,8 × 2,6 × 3,2 м): отсек 2,6 × 2,6 × 3,27 м (треть длины пакета, BAY_L_FRAC уровня 0)"""
+    import funnel_l0 as L0
+    tgt = FS.target("KV-3")
+    fl = json.load(open(os.path.join(GTU, "fleet", "gtu_fleet_taurus60.json"), encoding="utf-8"))
+    gs = next(r for r in fl["records"] if r["variant"] == "GS")
+    assert (tgt["model"], tgt["pkg_W"], tgt["pkg_H"], tgt["pkg_L"]) == ("Taurus 60", gs["pkg_W_m"], gs["pkg_H_m"], gs["pkg_L_m"])
+    W, H, L = L1.env_limits(tgt)
+    assert (W, H) == (2.6, 2.6) and L == pytest.approx(9.8 / 3) and round(L, 2) == 3.27
+    assert L1.ENV_BAY_L_FRAC == L0.BAY_L_FRAC
+
+
+def test_env_rules_boundary():
+    """на пределе - проходит (<=), сверх предела - отказ своего правила; FIXTURE-габариты"""
+    tgt = FS.target("KV-3")
+    W, H, L = L1.env_limits(tgt)
+    ok = {r["code"]: r["ok"] for r in L1.env_rules(dict(W=W, H=H, L=L), tgt)}
+    assert ok == {"env_W": True, "env_H": True, "env_L": True}
+    for k, code in (("W", "env_W"), ("H", "env_H"), ("L", "env_L")):
+        env = dict(W=W, H=H, L=L)
+        env[k] += 1e-6                                                  # FIXTURE: на микрометр больше отсека
+        bad = [r["code"] for r in L1.env_rules(env, tgt) if not r["ok"]]
+        assert bad == [code]
+
+
+def test_env_rules_wired_and_flag(flags, monkeypatch):
+    """правила габарита входят в evaluate_point только при ENV_V36 и считаются жёсткими (отказ точки)"""
+    r, c, tgt = _point(1746)
+    L1.ENV_V36 = False
+    assert not [x for x in L1.evaluate_point(c, tgt)["rules"] if x["code"].startswith("env_")]
+    L1.ENV_V36 = True
+    monkeypatch.setattr(L1, "env_limits", lambda t: (1.0, 1.0, 1.0))      # FIXTURE: отсек 1 × 1 × 1 м
+    ev = L1.evaluate_point(c, tgt)
+    assert {"env_W", "env_H", "env_L"} <= {b["code"] for b in ev["bad"]} and ev["viol"] > 0
+
+
+# =========================================================================== i. ресурс диска по CalculiX и повторное слияние
+REMERGE = os.path.join(HERE, "l1_v35_fea_life_remerge.json")
+TOP35 = os.path.join(HERE, "aws", "l1_v35", "funnel_l1_top50_KV-3_m3644.json")
+FEA35 = os.path.join(HERE, "aws", "l1_v35_fea", "funnel_l1_fea_results.json")
+
+
+def _fea_file(tmp_path, items):
+    p = tmp_path / "fea.json"
+    p.write_text(json.dumps(dict(results=[dict(key=k, result=v) for k, v in items])), encoding="utf-8")
+    return str(p)
+
+
+def test_fea_life_rule(tmp_path):
+    """местный ресурс ниже 25 000 ч (strength_l1.RUPTURE_H) - отказ fea_life; ровно 25 000 - проходит; None (Ti) - не проверяется;
+    life_min=None - как до 19.12.2026; запас при 120 % и ресурс - обе причины. FIXTURE-итог CalculiX"""
+    assert MG.FEA_LIFE_MIN_H == ST.RUPTURE_H == 25000.0
+    p = _fea_file(tmp_path, [("j1:turb", dict(burst_margin_120=1.3, life_local_h=24999.0)),       # FIXTURE
+                             ("j2:turb", dict(burst_margin_120=1.3, life_local_h=25000.0)),       # FIXTURE
+                             ("j3:comp1", dict(burst_margin_120=1.5, life_local_h=None)),         # FIXTURE
+                             ("j4:turb", dict(burst_margin_120=0.9, life_local_h=100.0))])        # FIXTURE
+    recs = [dict(j=j, feasible=True, reject="", reject_detail="") for j in (1, 2, 3, 4)]
+    _, n = MG.apply_fea_results(recs, p)
+    assert n == 2 and [r["feasible"] for r in recs] == [False, True, True, False]
+    assert recs[0]["reject"] == "fea_life" and "24999 ч" in recs[0]["reject_detail"]
+    assert recs[3]["reject"] == "fea_burst|fea_life"
+    recs = [dict(j=j, feasible=True, reject="", reject_detail="") for j in (1, 2, 3, 4)]
+    _, n = MG.apply_fea_results(recs, p, life_min=None)
+    assert n == 1 and recs[3]["reject"] == "fea_burst"
+
+
+def test_remerge_l1_v35_fea_life(tmp_path):
+    """повторное слияние L1 v3.5 из CSV повторяет закоммиченный итог (кроме даты); выбывшие из отбора 50 - ровно варианты с CalculiX
+    колеса турбины ниже 25 000 ч по прежнему top50 (второй способ: по полям calculix файла отбора); вошло столько же"""
+    MG.remerge_csv(CSV35, FEA35, str(tmp_path / "r.json"))
+    doc = json.load(open(REMERGE, encoding="utf-8"))
+    got = json.load(open(tmp_path / "r.json", encoding="utf-8"))
+    for d in (doc, got):                                    # отпечаток merge_l1.py - справочно (меняется с любой правкой модуля)
+        d["inputs"]["code"].pop("sha256")
+    assert {k for k in set(doc) | set(got) if doc.get(k) != got.get(k)} <= {"date"}
+    top = json.load(open(TOP35, encoding="utf-8"))["selected"]
+    low = {e["j"]: e["calculix"]["turb"]["life_local_h"] for e in top
+           if (e.get("calculix") or {}).get("turb", {}).get("life_local_h") is not None
+           and e["calculix"]["turb"]["life_local_h"] < MG.FEA_LIFE_MIN_H}
+    assert len(low) == 10 and {x["j"] for x in doc["dropped"]} == set(low)
+    assert {x["j"]: x["fea_life_h"]["turb"] for x in doc["dropped"]} == {j: round(v, 1) for j, v in low.items()}
+    c = doc["counts"]
+    assert len(doc["added"]) == len(doc["dropped"]) == c["prior_top50_rejected"] == 10 and c["overlap"] == 40
+    assert c["rejected_now"] == c["rejected_life"] and c["rejected_burst"] == 0
+    fea = json.load(open(FEA35, encoding="utf-8"))["results"]
+    n_low = sum(1 for it in fea if (it["result"].get("life_local_h") or 1e99) < MG.FEA_LIFE_MIN_H)
+    assert c["rejected_life"] == n_low                                      # все отсеянные - по своему ресурсу
+    assert all(x["fea_life_h"] is None or all(v >= MG.FEA_LIFE_MIN_H for v in x["fea_life_h"].values())
+               for x in doc["selected_after"])
+
+
+def test_remerge_refuses_if_prior_not_reproduced(tmp_path):
+    """способ годен, только если отбор по CSV без изменений повторяет прежний: подмена div_rank - отказ"""
+    rows = list(csv.DictReader(open(CSV35, encoding="utf-8")))
+    a = next(r for r in rows if r["div_rank"] == "1")
+    b = next(r for r in rows if r["div_rank"] == "2")
+    a["div_rank"], b["div_rank"] = "2", "1"                              # FIXTURE: переставлены первые два места
+    p = tmp_path / "c.csv"
+    with open(p, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    with pytest.raises(MG.MergeError):
+        MG.remerge_csv(str(p), FEA35, str(tmp_path / "r.json"))
+
+
+# =========================================================================== j. уровень 0 v3e (вход L1 v3.6)
+def test_l0_v3e_profile_like_v3d():
+    """v3e - выборка, части, машины и отбор v3d (KV-3 200 000, 30 частей), своя папка итогов l0_aws_v3e и свой файл задач; первая
+    строка команды каждой машины - сверка sha256 кода уровня 0"""
+    import make_jobs_l0 as J0
+    Pd, Pe = J0.PROFILES["v3d"], J0.PROFILES["v3e"]
+    for k in ("runs", "shards", "machines", "merge", "v3"):
+        assert Pe[k] == Pd[k], k
+    assert Pe["out_dir"] == "l0_aws_v3e" != Pd["out_dir"] and Pe["file"] != Pd["file"] and Pe["shards"] >= 10
+    P, S, M, jobs, merge = J0.build("v3e")
+    assert len(merge) == 1 and "--out-dir routes/gtu/funnel/l0_aws_v3e " in merge[0] and "--kv KV-3 --n 200000 --shards 30" in merge[0]
+    assert len(jobs) == M <= 6 and all(j["name"].startswith("l0-v3e-m") for j in jobs)
+    for j in jobs:
+        first = j["command"].split("\n")[0]
+        assert "sha256sum --check" in first and first.count("routes/gtu/funnel/") == len(J0.V3E_PIN)
+    shard_sets = [j["command"].split("--shard ")[1].split(" ")[0].split(",") for j in jobs]
+    assert sorted(int(x) for s in shard_sets for x in s) == list(range(S))          # каждая часть - ровно на одной машине
+
+
+def test_l0_v3e_pin_check_line_runs():
+    """строка сверки: на коде HEAD - код 0, при чужом sha256 - отказ (код 1) с текстом"""
+    import subprocess
+    import make_jobs_l0 as J0
+    pins, _ = J0.pins_v3e()
+    ok = subprocess.run(["bash", "-c", J0.pin_check_line(pins)], cwd=J0.REPO, capture_output=True, text=True)
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    bad = dict(pins)
+    k = sorted(bad)[0]
+    bad[k] = "0" * 64                                                        # FIXTURE: чужой код
+    r = subprocess.run(["bash", "-c", J0.pin_check_line(bad)], cwd=J0.REPO, capture_output=True, text=True)
+    assert r.returncode == 1 and "отказ: код уровня 0" in r.stdout

@@ -91,6 +91,16 @@ BLADE2_HARD = False     # v3.6: yield_bl2 / yield_pt2 - мягкий флаг (�
 #                         колёсам из CM247LC и K418, σ0,2 - IN-713C: ступени 2 из SC, Haynes 282, IN718 вне калибровки. True - отказ
 #                         (решение владельца; до него - калибровка по этим сплавам)
 DISC_T_RIM_MAX = 650.0  # °C, обод диска IN718 (MAT['IN718_forged'].T_rim_max)
+DISC_DROP_V35 = 150.0   # K, обод диска осевой ступени = металл лопатки 1-й ступени − 150 K (v3.5; DISC_V36 = False)
+ENV_V36 = True          # v3.6 (19.12.2026, замечание L03): габарит двигателя с обвязкой (layout: envelope L, W, H - корпус, вход,
+#                         выносная камера, боковой рекуператор) - в отсеке двигателя пакета: ширина и высота не больше
+#                         min(ширина, высота пакета), длина не больше длины пакета × ENV_BAY_L_FRAC (отсек уровня 0, funnel_l0.BAY_L_FRAC:
+#                         объём V_bay оценки s_size). KV-3 (Taurus 60 GS, пакет 9,8 × 2,6 × 3,2 м, gtu_family_results.json):
+#                         2,6 × 2,6 × 3,27 м. Длина отсека - оценка (треть длины пакета), уточнить по чертежу пакета; то же
+#                         число 3,27 м - высота пакета Taurus 70 без укрытия (fleet/gtu_fleet_taurus70.json) - совпадение,
+#                         не основание. Жёсткие правила env_W, env_H, env_L. В итоговых точках L1 v3.5 у отбора 50
+#                         ширина больше 2,6 м у 19, высота - у 3, длина больше 3,27 м - у 12 (все три проходят 21). False - как v3.5
+ENV_BAY_L_FRAC = L0.BAY_L_FRAC   # доля длины пакета под отсек двигателя (1/3, оценка уровня 0)
 
 # рекуператор (оценка): печатные каналы, ламинарное течение
 REC = dict(DH=1.5e-3, NU=6.0, FRE=20.0, POROSITY=0.8, T_WALL=1.5e-4, K_WALL=15.0,
@@ -177,6 +187,30 @@ def disc_material(blisk, mat, dT, rho_t):
     return float(MK.MAT[key]["rho"]), key, float(MK.MAT[key]["dT_cap"])
 
 
+def env_limits(tgt):
+    """предельный габарит двигателя с обвязкой, м: (ширина, высота, длина) отсека двигателя пакета точки tgt (ENV_V36)"""
+    side = min(float(tgt["pkg_W"]), float(tgt["pkg_H"]))
+    return side, side, float(tgt["pkg_L"]) * ENV_BAY_L_FRAC
+
+
+def env_rules(env, tgt):
+    """v3.6: габарит двигателя с обвязкой (layout.envelope) против отсека пакета - жёсткие правила env_W, env_H, env_L"""
+    W, H, L = env_limits(tgt)
+    who = f"{tgt.get('model', '')} {tgt.get('variant', '')}".strip() or "пакет"
+    return [_rule("env_W", env["W"] <= W, env["W"], W, f"ширина двигателя с обвязкой против отсека пакета {who}, м (min(ширина, высота пакета))"),
+            _rule("env_H", env["H"] <= H, env["H"], H, f"высота двигателя с обвязкой против отсека пакета {who}, м (min(ширина, высота пакета))"),
+            _rule("env_L", env["L"] <= L, env["L"], L, f"длина двигателя с муфтой против отсека пакета {who}, м (длина пакета × "
+                                                     f"{ENV_BAY_L_FRAC:.3f}; оценка, уточнить по чертежу пакета)")]
+
+
+def disc_drop():
+    """перепад «металл лопатки 1-й ступени − обод диска», K, с которым уровень 1 проектирует диск осевой ступени (strength_l1.
+    disc_axial при ободе Tb − disc_drop()): v3.6 (DISC_V36) - funnel_space.T41_DISC_DROP (132 K: решение владельца (b) 10.12.2026,
+    худшая точка локального расчёта продувки, disc_purge_hyb_results_local.json; тот же перепад - в потолке T41 уровня 0), v3.5 -
+    DISC_DROP_V35 (150 K)"""
+    return float(FS.T41_DISC_DROP) if DISC_V36 else DISC_DROP_V35
+
+
 def disc_rules(dk, sfx, who, cap=True):
     """правила диска: отношение толщин (как v3.5) и, при DISC_V36 и cap, обод диска IN718 не горячее DISC_T_RIM_MAX"""
     R = [_rule(f"disc_{sfx}", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
@@ -185,7 +219,7 @@ def disc_rules(dk, sfx, who, cap=True):
         T = float(dk["T_rim_C"])
         R.append(_rule(f"disc_Trim_{sfx}", T <= DISC_T_RIM_MAX, T, DISC_T_RIM_MAX,
                        f"обод диска {who} из {dk['material']} не горячее {DISC_T_RIM_MAX:.0f} °C (граница γ''-упрочнения IN718; "
-                       f"обод = металл лопатки 1-й ступени − 150 K, оценка)"))
+                       f"обод = металл лопатки 1-й ступени − {disc_drop():.0f} K, оценка)"))
     return R
 
 
@@ -380,7 +414,7 @@ def strength(c, tgt, perf, g, sol):
         Tb = per[0]["T_blade_C"]
         m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
         rho_d, mat_d, dT_d = disc_material(g["blisk"][0], mat, dT, rho_t)
-        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - 150.0, mat_d, dT_d)
+        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - disc_drop(), mat_d, dT_d)
         out["turb"] = dict(T_blade_C=Tb, AN2=max(q["AN2"] for q in per), sigma_root_MPa=wc["sigma_root_MPa"],
                            sigma_allow_MPa=wc["sigma_allow_MPa"], overspeed_ratio=wb["overspeed_ratio"],
                            life_h=min(q["life_h"] for q in per), life_extrapolated=any(q["life_extrapolated"] for q in per),
@@ -408,7 +442,7 @@ def strength(c, tgt, perf, g, sol):
         Tb = per[0]["T_blade_C"]
         m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
         rho_d, mat_d, dT_d = disc_material(g["blisk"][0], mat, dT, rho_t)
-        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - 150.0, mat_d, dT_d)
+        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - disc_drop(), mat_d, dT_d)
         out["turb"] = dict(T_blade_C=Tb, AN2=max(q["AN2"] for q in per), sigma_root_MPa=wc["sigma_root_MPa"],
                            sigma_allow_MPa=wc["sigma_allow_MPa"], overspeed_ratio=wb["sigma_root_MPa"] * ST.OVERSPEED ** 2 / wb["uts_MPa"],
                            life_h=min(q["life_h"] for q in per), life_extrapolated=any(q["life_extrapolated"] for q in per),
@@ -430,7 +464,7 @@ def strength(c, tgt, perf, g, sol):
         s_al, _ = ST.sigma_allow(Tb, dT_cap=dT)
         m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
         rho_d, mat_d, dT_d = disc_material(g["blisk"][0], mat, dT, rho_t)
-        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - 150.0, mat_d, dT_d)
+        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - disc_drop(), mat_d, dT_d)
         out["turb"] = dict(T_blade_C=Tb, AN2=AN2, sigma_root_MPa=sig, sigma_allow_MPa=s_al, overspeed_ratio=sig * ST.OVERSPEED ** 2 / uts,
                            life_h=life, life_extrapolated=extr, creep_basis=basis, disc=dk)
         R.append(_rule("blade_t", sig * ST.OVERSPEED ** 2 <= uts, sig * ST.OVERSPEED ** 2, uts,
@@ -446,7 +480,7 @@ def strength(c, tgt, perf, g, sol):
         Tb = wc["T_blade_C"]
         ptb = any(g.get("pt_blisk") or [])       # цельные колёса СТ - как v3.5 (диск по кривой печатного IN718, без предела обода)
         rho_d, mat_d, dT_d = (8190.0, "IN718", MK.MAT["IN718"]["dT_cap"]) if ptb else disc_material(False, None, None, None)
-        dk = ST.disc_axial(rho_d, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, mat_d, dT_d)
+        dk = ST.disc_axial(rho_d, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - disc_drop(), mat_d, dT_d)
         out["pt"] = dict(T_blade_C=Tb, AN2=wc["AN2"], sigma_root_MPa=wc["sigma_root_MPa"], sigma_allow_MPa=wc["sigma_allow_MPa"],
                          overspeed_ratio=wb["overspeed_ratio"], life_h=min(q["life_h"] for q in per),
                          life_extrapolated=any(q["life_extrapolated"] for q in per), stages=per, worst_creep=wc["stage"],
@@ -477,7 +511,7 @@ def strength(c, tgt, perf, g, sol):
             s_al, _ = ST.sigma_allow(Tb)
         ptb = any(g.get("pt_blisk") or [])       # цельные колёса СТ - как v3.5 (диск по кривой печатного IN718, без предела обода)
         rho_d, mat_d, dT_d = (8190.0, "IN718", MK.MAT["IN718"]["dT_cap"]) if ptb else disc_material(False, None, None, None)
-        dk = ST.disc_axial(rho_d, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, mat_d, dT_d)
+        dk = ST.disc_axial(rho_d, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - disc_drop(), mat_d, dT_d)
         out["pt"] = dict(T_blade_C=Tb, AN2=AN2, sigma_root_MPa=sig, overspeed_ratio=sig * ST.OVERSPEED ** 2 / uts, life_h=life,
                          life_extrapolated=extr, disc=dk)
         R.append(_rule("blade_pt", sig * ST.OVERSPEED ** 2 <= uts, sig * ST.OVERSPEED ** 2, uts, "корень лопатки СТ при 120 % (K418)"))
@@ -562,10 +596,12 @@ def evaluate_point(c, tgt):
         rules += R2
     except (ValueError, ZeroDivisionError, OverflowError) as e:
         return dict(ok=False, score=0.0, viol=5.0 + 1e-3, bad=[_rule("perf", False, text=f"не строится: {type(e).__name__}: {e}")], sol=None)
+    lay = layout(c, tgt, perf, g, sol, rec)
+    if ENV_V36:                  # v3.6: габарит с обвязкой - в отсеке пакета (жёстко)
+        rules += env_rules(lay["envelope"], tgt)
     bad = [r for r in rules if not r["ok"] and not r.get("soft")]
     soft = [r["code"] for r in rules if not r["ok"] and r.get("soft")]
     viol = viol_raw(bad)
-    lay = layout(c, tgt, perf, g, sol, rec)
     bom, sv, pp, mk = FS.model_inputs(c, tgt, perf, g)
     pr, sr, ppr, mr = PM.count(bom), SM.score(sv), PP.score(pp), MK.score(mk)
     eta_el = FS.eta_el_pct(perf["eta_th"], tgt)
