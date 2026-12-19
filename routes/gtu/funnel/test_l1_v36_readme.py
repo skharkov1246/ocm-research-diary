@@ -5,9 +5,10 @@
 он написан вручную, а тест считает каждое число своим кодом - merge_l1, funnel_l1 и runner не импортируются. Отбор 50 и его
 сходимость повторяются своей реализацией жадного правила; она сверяется с div_rank CSV (полный отбор) и с полями итога.
 Сторож: каждое число раздела вне `кода` лежит внутри проверенной фразы, файлы в `кавычках-кода` существуют. Растяжка CalculiX:
-раздел и статус части L1 v3.6 говорят «следующий шаг - CalculiX» - верно, пока нет ни одного следа запуска или итога задач
-jobs_l1_v36_fea.json (fea_evidence: событие задачи в журнале AWS, funnel_l1_fea_results.json под aws/l1_v36*, повторное слияние
-с итогом CalculiX L1 v3.6, заполненный calculix.results); след есть - тесты раздела падают, пока раздел и тест не обновлены.
+раздел и статус части L1 v3.6 говорят «CalculiX L1 v3.6 посчитан» - верно, когда в ветке есть ровно один его прогон в журнале
+(run_start и run_end с кодом 0 у задач jobs_l1_v36_fea.json), итог funnel_l1_fea_results.json этого прогона под aws/l1_v36/ и повторное
+слияние l1_v36_fea_life_remerge.json с этим итогом (fea_done; следы ищет fea_evidence). До 19.12.2026 раздел говорил «следующий шаг -
+CalculiX» под обратной растяжкой.
 """
 import csv
 import datetime
@@ -110,11 +111,24 @@ def fea_evidence(ledger=LEDGER, here=HERE, res=None):
     return out
 
 
-def no_fea():
-    """растяжка: CalculiX L1 v3.6 не запускался - иначе утверждения раздела «следующий шаг - CalculiX» устарели"""
-    ev = fea_evidence()
-    assert not ev, ("CalculiX уровня 1 v3.6 запущен или посчитан (" + "; ".join(ev) + "): раздел «Итог L1 v3.6 KV-3» и статус части "
-                    "L1 v3.6 README говорят «следующий шаг - CalculiX» - обновить их и этот тест")
+def fea_done():
+    """CalculiX L1 v3.6 посчитан: ровно один прогон задач FEA_JOBS в журнале (run_start и run_end с кодом 0 у каждой задачи), итог
+    раннера aws/l1_v36/fea_<run_id>/funnel_l1_fea_results.json и повторное слияние l1_v36_fea_life_remerge.json с этим итогом (sha256)
+    и CSV L1 v3.6 - иначе утверждения «CalculiX посчитан» неверны. Возвращает (run_id, итог повторного слияния)"""
+    names = {j["name"] for j in json.load(open(os.path.join(HERE, FEA_JOBS), encoding="utf-8"))["jobs"]}
+    ev = [json.loads(ln) for ln in open(LEDGER, encoding="utf-8") if ln.strip()]
+    rid = [r["run_id"] for r in ev if r.get("ev") == "run_start" and names & set(r.get("jobs") or [])]
+    assert len(rid) == 1, ("прогонов CalculiX L1 v3.6 в журнале не один", rid)
+    end = [r for r in ev if r.get("ev") == "run_end" and r.get("run_id") == rid[0]]
+    assert len(end) == 1 and all((end[0].get("results") or {}).get(n, {}).get("exit_code") == 0 for n in names), end
+    res = "/".join(("aws", "l1_v36", f"fea_{rid[0]}", "funnel_l1_fea_results.json"))
+    rm = json.load(open(os.path.join(HERE, "l1_v36_fea_life_remerge.json"), encoding="utf-8"))
+    assert rm["inputs"]["fea_results"] == res and rm["inputs"]["csv"] == "aws/l1_v36/funnel_l1_KV-3_m3805.csv"
+    assert rm["inputs"]["fea_results_sha256"] == hashlib.sha256(open(os.path.join(HERE, res), "rb").read()).hexdigest()
+    ev_now = fea_evidence()
+    assert os.path.normpath(res) in ev_now and "l1_v36_fea_life_remerge.json" in ev_now
+    assert "calculix.results итога слияния L1 v3.6" not in ev_now
+    return rid[0], rm
 
 
 def feas(v):
@@ -460,15 +474,19 @@ def phrases():
     assert set(kinds) == {"comp", "turb"} and set(mats) == {"ti64", "in713c"}
     assert a["fc_j"] == {f"j{r['j']}" for r in feas("v36")}                                   # все допустимые
     assert kinds["turb"] == sum(r["turb"] == "Р" for r in feas("v36"))                       # по диску на радиальную турбину
-    no_fea()                                    # «следующий шаг», «calculix.results пусто», «ещё не применялось» - до запуска CalculiX
+    _, rm = fea_done()                          # «CalculiX посчитан»: прогон, итог и повторное слияние - в ветке
     assert results("v36")["calculix"]["results"] is None and "--fea-results" in json.load(
         open(os.path.join(HERE, "jobs_l1_v36.json"), encoding="utf-8"))["merge"]["final"]
-    P.append(f"**CalculiX — следующий шаг.** `merge_l1 --fea-cases-out` записал {fi(a['fc_n'])} случаев `disk.py` по всем {fi(a['fc_vars'])} "
+    P.append(f"**CalculiX.** `merge_l1 --fea-cases-out` записал {fi(a['fc_n'])} случаев `disk.py` по всем {fi(a['fc_vars'])} "
              f"допустимым (предел — {fc['top']} вариантов, поле "
              f"`top`): {fi(kinds['comp'])} диска колёс компрессора и {fi(kinds['turb'])} диска радиальных турбин; сплавы — ti64 у "
              f"{fi(mats['ti64'])}, in713c у {fi(mats['in713c'])}.")
-    P.append(f"В итоге слияния CalculiX нет (`calculix.results` пусто): правило ресурса диска к этим {fi(a['f'])} ещё не применялось, и "
-             f"отбор {T} после повторного слияния")
+    c6 = rm["counts"]
+    sel6 = {int(r["j"]) for r in rows("v36") if r.get("div_rank")}
+    gone6 = len(sel6 - {x["j"] for x in rm["selected_after"]})
+    assert c6["feasible_before"] == a["f"] and len(sel6) == T and gone6 == c6["prior_top50_rejected"]
+    P.append("В итоге слияния CalculiX нет (`calculix.results` пусто): правило ресурса диска применено повторным слиянием из CSV")
+    P.append(f"допустимых {fi(a['f'])} → {fi(c6['feasible_after'])}, из отбора {T} выбыли {gone6}")
     rm = json.load(open(os.path.join(HERE, "l1_v35_fea_life_remerge.json"), encoding="utf-8"))
     gone = len(set(b["sel"]) - {x["j"] for x in rm["selected_after"]})
     assert gone == rm["counts"]["prior_top50_rejected"]
@@ -603,14 +621,17 @@ def test_no_claim_against_oem():
 
 
 def test_status_header_and_files_row():
-    """заголовок части L1 v3.6 и абзац статуса: посчитано (прогон из журнала), следующий шаг - CalculiX; строка таблицы «Файлы»"""
-    no_fea()                                    # «следующий шаг - CalculiX» в заголовке и статусе - только до запуска CalculiX
+    """заголовок части L1 v3.6 и абзац статуса: посчитано (прогон из журнала), CalculiX посчитан (прогон из журнала, повторное
+    слияние); строка таблицы «Файлы»"""
+    fid, _ = fea_done()
     text = open(README, encoding="utf-8").read()
     rid = run_ids()["v36"]
     h = [ln for ln in text.splitlines() if ln.startswith("## L1 v3.6 и уровень 0 v3e (")]
-    assert len(h) == 1 and "L1 v3.6 посчитаны на AWS" in h[0] and "следующий шаг — CalculiX" in h[0] and "запущен" not in h[0]
+    assert len(h) == 1 and "L1 v3.6 посчитаны на AWS" in h[0] and "CalculiX L1 v3.6 посчитан" in h[0] and "следующий шаг" not in h[0]
     st = norm(text[text.index(h[0]):text.index(HEAD)])
-    assert f"посчитан: прогон `{rid}`" in st and "Следующий шаг — CalculiX (`jobs_l1_v36_fea.json`, вход `aws/l1_v36/funnel_l1_fea_cases.json`)" in st
+    assert f"посчитан: прогон `{rid}`" in st and "следующий шаг" not in st.lower()
+    assert ("CalculiX (`jobs_l1_v36_fea.json`, вход `aws/l1_v36/funnel_l1_fea_cases.json`) посчитан из той же ветки: прогон "
+            f"`{fid}`, повторное слияние — `l1_v36_fea_life_remerge.json`") in st
     row = [ln for ln in text.splitlines() if ln.startswith("| `aws/l1_v36/`, `test_l1_v36_readme.py` |")]
     assert len(row) == 1 and f"прогон `{rid}`" in row[0]
     # текст генератора в файлах задач не тронут
@@ -618,16 +639,16 @@ def test_status_header_and_files_row():
 
 
 def test_calculix_tripwire(tmp_path):
-    """растяжка CalculiX L1 v3.6: в ветке следов нет (раздел «следующий шаг - CalculiX» верен); каждый след по отдельности находится -
+    """растяжка CalculiX L1 v3.6: настоящий прогон в ветке (fea_done); на копии журнала без него каждый след по отдельности находится -
     run_start задачи в копии журнала (SYNTHETIC), итог в каталоге раннера aws/l1_v36/fea_<run_id>/ и в aws/l1_v36_fea/ (FIXTURE),
     повторное слияние l1_v36_fea_life_remerge.json и под другим именем с итогом из aws/l1_v36*, заполненный calculix.results; пустой
     каталог aws/l1_v36_fea/ и повторное слияние v3.5 - не след"""
-    assert fea_evidence() == []
+    fid, _ = fea_done()                                                                      # настоящий прогон - в ветке
     here = tmp_path / "funnel_FIXTURE"
     (here / "aws" / "l1_v36_fea").mkdir(parents=True)                                        # пустой каталог - не итог
     (here / FEA_JOBS).write_bytes(open(os.path.join(HERE, FEA_JOBS), "rb").read())
     (here / "l1_v35_fea_life_remerge.json").write_bytes(open(os.path.join(HERE, "l1_v35_fea_life_remerge.json"), "rb").read())
-    raw = open(LEDGER, "rb").read()
+    raw = b"".join(ln for ln in open(LEDGER, "rb") if fid.encode() not in ln)              # копия журнала без прогона CalculiX
     led = tmp_path / "ledger_FIXTURE.jsonl"
     led.write_bytes(raw)
     res0 = results("v36")
