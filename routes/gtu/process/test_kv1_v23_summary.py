@@ -167,6 +167,24 @@ def test_l0_convergence_numbers(S):
     assert (g["new_niches"], g["niches_half"]) == (rows[-1]["new_feasible_niches_vs_half"], rows[-2]["feasible_niches"])
 
 
+def test_l0_estimator_and_calib_wheels(S):
+    """смета оценщика: способ проверен на v3d KV-3 (совпадение с файлом), KV-1 - та же формула с другой точкой; колёса калибровки L1 -
+    прямо из файла калибровки, колёса KV-1 - из detail_top сводок"""
+    es = S["funnel"]["cost_kv1_l0_estimator"]
+    jl0 = _load(os.path.join(GTU, "funnel", "jobs_l0_v3d_kv3.json"))
+    assert es["kv3_v3d_check"]["match"] and es["kv3_v3d_check"]["file"] == jl0["estimate"]["usd"]["total_expected"]
+    k1 = es["kv1_v3d_200000"]
+    assert (k1["concepts"], k1["machines"], k1["shards"]) == (200000, 6, 30)
+    assert "--kv KV-1 --n 200000" in k1["merge"][0] and "l0_aws_v3d" in k1["merge"][0]
+    # время на концепцию KV-1 меньше, чем KV-3 (проба v3): смета KV-1 ниже сметы KV-3 при том же N
+    assert k1["total_expected_usd"] < es["kv3_v3d_check"]["file"]
+    cal = _load(os.path.join(GTU, "funnel", "l1_calib_3d.json"))["wheels"]
+    w = S["funnel"]["have"]["l1_calib_wheels"]
+    assert w["calib_3d"]["U2_ms"] == [min(x["U2"] for x in cal), max(x["U2"] for x in cal)]
+    d2 = [c["D2_m"] for p in PROFILES for r in _raw(p)["detail_top"] for c in r["compressor"] if c["type"] == "Ц"]
+    assert w["kv1_detail_top"]["D2_m"] == [min(d2), max(d2)] and max(d2) < w["calib_3d"]["D2_m"][0]
+
+
 def _replayed(S):
     return [c for c in S["candidates"] if c.get("replay")]
 

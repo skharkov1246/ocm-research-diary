@@ -4857,13 +4857,47 @@
     "estimate_usd": 5.337,
     "upper_usd": 22.03,
     "variants": 3644
+   },
+   "l1_calib_wheels": {
+    "kv1_detail_top": {
+     "n": 43,
+     "D2_m": [
+      0.2123,
+      0.2791
+     ],
+     "n_rpm": [
+      32550,
+      40683
+     ],
+     "U2_ms": [
+      411.3,
+      510.0
+     ]
+    },
+    "calib_3d": {
+     "file": "routes/gtu/funnel/l1_calib_3d.json",
+     "status": "предварительно, 30 колёс (16 вариантов, 11 концепций, 22 разных колеса по выходу и ступице; l3_v33, l3_v34_choke)",
+     "n": 30,
+     "D2_m": [
+      0.35524,
+      0.62766
+     ],
+     "n_rpm": [
+      14563.0,
+      25918.0
+     ],
+     "U2_ms": [
+      463.81,
+      550.33
+     ]
+    }
    }
   },
   "missing": [
    "make_jobs_l0.py: профиля «v3d для KV-1» нет - v3d считает только KV-3; шаг --v3-kv1 пишет в l0_aws_v3/ (записи прогонов v3). Нужен профиль runs=[(\"KV-1\", 200000)], 30 частей, 6 машин, out_dir l0_aws_v3d, merge top 1000 / target 4000 (как v3d) -> jobs_l0_v3d_kv1.json и команда слияния merge_l0.py --kv KV-1 --n 200000 --out-dir routes/gtu/funnel/l0_aws_v3d",
    "отпечаток кода L0 сейчас a86d2e5c8aa269ff; отборы KV-1 v3 и v3c - 1871dd5c7aecd7a3, 51950aec6efd197a: уровень 1 их не примет (funnel_l1.load_select); code_sha читает funnel_space.py и make_model.py, которые правит патч 0002 (.agent/held/2026-12-10) - задания KV-1 собирать после его слияния, иначе отбор устареет сразу",
    "make_jobs_l1.py: вход v3.5 - только отбор KV-3, слияние --kv KV-3; профиля KV-1 нет (funnel_l1.py берёт kv из файла отбора - технически KV-1 считается). KV-1 входит в воронку только масштабированием 50 отобранных KV-3 (merge_l1.scale, на машине сессии)",
-   "калибровка прочности L1 (l1_calib_3d.json) - по колёсам 3D KV-3; колёса KV-1 меньше и быстрее (detail_top: D2 0,20-0,26 м, 32 550-35 680 об/мин) - перенос калибровки - экстраполяция, нужна проверка 3D хотя бы на одном колесе KV-1",
+   "калибровка прочности L1 (l1_calib_3d.json, 30 колёс 3D KV-3) - вне диапазона KV-1 по размеру и частоте: D2 центробежных колёс KV-1 (detail_top, колёс — 43) 0,212–0,279 м против 0,355–0,628, 32550–40683 об/мин против 14563–25918; по окружной скорости U2 411–510 м/с против 464–550 - не выше. Перенос калибровки - экстраполяция по масштабу, нужна проверка 3D хотя бы на одном колесе KV-1",
    "отбор KV-1 v3 при N 200 000 - 5556 записей при цели 4000 (ниш 4156, по одной на нишу): M уровня 1 = 4000 обрежет отбор - решить, по какому правилу"
   ],
   "plan": [
@@ -4942,6 +4976,26 @@
    "kv1_compute_disk_ip_usd": 0.165,
    "kv1_transfer_usd": 0.8,
    "kv1_total_usd": 0.965
+  },
+  "cost_kv1_l0_estimator": {
+   "rule": "оценщик make_jobs_l0 (build + estimate, в памяти; файл задач не собирался): время пробы v3 на концепцию × запас SAFETY_V3, спот по ценам PRICE, диск, IPv4, S3, выгрузка; без передачи раннера",
+   "kv3_v3d_check": {
+    "in_memory": 1.913,
+    "file": 1.913,
+    "match": true
+   },
+   "kv1_v3d_200000": {
+    "concepts": 200000,
+    "machines": 6,
+    "shards": 30,
+    "machine_min": 7.95,
+    "total_expected_usd": 0.62,
+    "upper_bound_usd": 5.72,
+    "max_min": 30,
+    "merge": [
+     "python3 routes/gtu/funnel/merge_l0.py --kv KV-1 --n 200000 --shards 30 --in routes/gtu/platform/aws/runs/<run_id> --out-dir routes/gtu/funnel/l0_aws_v3d --suffix _KV-1_n200000 --top 1000 --target 4000 --k-near 1 --near-max 0.25 --csv-gz --csv-dir routes/gtu/platform/aws/runs/<run_id>/merged"
+    ]
+   }
   }
  }
 }

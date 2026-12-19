@@ -520,6 +520,32 @@ def funnel_plan():
                           estimate_usd=jl1["estimate"]["usd"]["total_expected"], upper_usd=jl1["estimate"]["upper_bound_usd"],
                           variants=jl1["estimate"]["variants"]),
     )
+    # колёса: центробежные ступени строк detail_top KV-1 против колёс калибровки прочности L1 (3D KV-3)
+    kw = [(c["D2_m"], r["n_rpm"], c["U2_ms"]) for p in PROFILES for r in load(V23[p]).get("detail_top") or []
+          for c in r.get("compressor") or [] if c.get("type") == "Ц"]
+    cal = json.load(open(os.path.join(FUN, "l1_calib_3d.json"), encoding="utf-8"))
+    have["l1_calib_wheels"] = dict(
+        kv1_detail_top=dict(n=len(kw), D2_m=_rng([x[0] for x in kw]), n_rpm=_rng([x[1] for x in kw]), U2_ms=_rng([x[2] for x in kw])),
+        calib_3d=dict(file="routes/gtu/funnel/l1_calib_3d.json", status=cal.get("status"), n=len(cal["wheels"]),
+                      D2_m=_rng([w["D2"] for w in cal["wheels"]]), n_rpm=_rng([w["rpm"] for w in cal["wheels"]]),
+                      U2_ms=_rng([w["U2"] for w in cal["wheels"]])))
+    # смета L0 KV-1 200 000 вторым способом: оценщик make_jobs_l0 (build + estimate в памяти, файл задач не пишется; проверка способа -
+    # тот же расчёт для профиля v3d KV-3 должен дать смету файла jobs_l0_v3d_kv3.json)
+    J = importlib.import_module("make_jobs_l0")
+    def _est(prof):
+        P, S_, M_, jobs, merge = J.build(prof)
+        t, b, _ = J.measured_v3(P["runs"])
+        e = J.estimate(P, S_, M_, jobs, t, b, J.SAFETY_V3)
+        return dict(concepts=e["concepts"], machines=e["machines"], shards=e["shards"], machine_min=e["machine_min"],
+                    total_expected_usd=e["usd"]["total_expected"], upper_bound_usd=e["upper_bound_usd"], max_min=P["max_min"], merge=merge)
+    e3 = _est("v3d")
+    e1 = _est(dict(J.PROFILES["v3d"], file="jobs_l0_v3d_kv1.json", runs=[(KV, 200000)]))
+    estimator = dict(rule=("оценщик make_jobs_l0 (build + estimate, в памяти; файл задач не собирался): время пробы v3 на концепцию × "
+                           "запас SAFETY_V3, спот по ценам PRICE, диск, IPv4, S3, выгрузка; без передачи раннера"),
+                     kv3_v3d_check=dict(in_memory=e3["total_expected_usd"], file=jl0["estimate"]["usd"]["total_expected"],
+                                        match=e3["total_expected_usd"] == jl0["estimate"]["usd"]["total_expected"]
+                                        and e3["upper_bound_usd"] == jl0["estimate"]["upper_bound_usd"]),
+                     kv1_v3d_200000=e1)
     c9 = run_cost("9da4")
     v3c1, v3c3, v3d3 = have["l0_runs"][2], have["l0_runs"][3], have["l0_runs"][4]
     ratio = v3c1["elapsed_s_sum"] / v3c3["elapsed_s_sum"]
@@ -543,8 +569,13 @@ def funnel_plan():
         "задания KV-1 собирать после его слияния, иначе отбор устареет сразу",
         "make_jobs_l1.py: вход v3.5 - только отбор KV-3, слияние --kv KV-3; профиля KV-1 нет (funnel_l1.py берёт kv из файла отбора - "
         "технически KV-1 считается). KV-1 входит в воронку только масштабированием 50 отобранных KV-3 (merge_l1.scale, на машине сессии)",
-        "калибровка прочности L1 (l1_calib_3d.json) - по колёсам 3D KV-3; колёса KV-1 меньше и быстрее (detail_top: D2 0,20-0,26 м, "
-        "32 550-35 680 об/мин) - перенос калибровки - экстраполяция, нужна проверка 3D хотя бы на одном колесе KV-1",
+        (lambda w, c, r: f"калибровка прочности L1 (l1_calib_3d.json, {c['n']} колёс 3D KV-3) - вне диапазона KV-1 по размеру и частоте: "
+                         f"D2 центробежных колёс KV-1 (detail_top, колёс — {w['n']}) {r(w['D2_m'], 3)} м против {r(c['D2_m'], 3)}, "
+                         f"{r(w['n_rpm'], 0)} об/мин против {r(c['n_rpm'], 0)}; по окружной скорости "
+                         f"U2 {r(w['U2_ms'], 0)} м/с против {r(c['U2_ms'], 0)} - не выше. Перенос "
+                      "калибровки - экстраполяция по масштабу, нужна проверка 3D хотя бы на одном колесе KV-1")(
+            have["l1_calib_wheels"]["kv1_detail_top"], have["l1_calib_wheels"]["calib_3d"],
+            lambda v, n: "–".join(f"{x:.{n}f}".replace(".", ",") for x in v)),
         f"отбор KV-1 v3 при N 200 000 - {have['l0_runs'][0]['selected']} записей при цели {have['l0_runs'][0]['target']} (ниш "
         f"{have['l0_runs'][0]['feasible_niches']}, по одной на нишу): M уровня 1 = 4000 обрежет отбор - решить, по какому правилу",
     ]
@@ -560,7 +591,7 @@ def funnel_plan():
         "5. Сверка воронки с процессом: попадают ли ниши лидеров процесса v2.3 KV-1 (ОЦ3 и 2Ц, осевая турбина, LPP, быстроходный вал) в "
         "допустимые ниши отбора L0; лидеры процесса - затравки (process_seeds.json - отбор L0 v3) следующего поиска.",
     ]
-    return dict(have=have, missing=missing, plan=plan, cost_9da4=c9, cost_kv1_l0_estimate=est)
+    return dict(have=have, missing=missing, plan=plan, cost_9da4=c9, cost_kv1_l0_estimate=est, cost_kv1_l0_estimator=estimator)
 
 
 def build(replay_paths=()):
