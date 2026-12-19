@@ -17,122 +17,122 @@
  "jobs": [
   {
    "name": "process-v23e-simple-k1-m00",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 0 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 0 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m01",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 1 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 1 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m02",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 2 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 2 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m03",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 3 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 3 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m04",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 4 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 4 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m05",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 5 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 5 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m06",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 6 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 6 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m07",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 7 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 7 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m08",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 8 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 8 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m09",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 9 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 9 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m10",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 10 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 10 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m11",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 11 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 11 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m12",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 12 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 12 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m13",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 13 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 13 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m14",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 14 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 14 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m15",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 15 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 15 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m16",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 16 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 16 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m17",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 17 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 17 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m18",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 18 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 18 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m19",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 19 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 19 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m20",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 20 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 20 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m21",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 21 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 21 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m22",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 22 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 22 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   },
   {
    "name": "process-v23e-simple-k1-m23",
-   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 93c75c3f88ccba8a'); sys.exit(0 if h == '93c75c3f88ccba8a' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 23 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "command": "rc=0\nexport GTU_PROCESS_PROFILE=simple_k1\nexport GTU_PROCESS_OBJECTIVE=eff\nexport GTU_PROCESS_MIN_TRL=5\npython -c \"import sys; sys.path.insert(0, 'routes/gtu/process'); import process_space as PS; h = PS.space_hash(); print('[process] space_hash', h, 'ожидается 4a83b83890f8987e'); sys.exit(0 if h == '4a83b83890f8987e' else 3)\" || { echo '[process] отпечаток пространства ветки не совпал с заданием - пересобрать задания make_jobs_process.py'; exit 3; }\npython routes/gtu/process/process_elites.py part --kv KV-3 --n-islands 24 --n-parts 24 --part 23 --evals 1000000 --init-frac 0.3 --batch 1024 --workers \"$NPROC\" --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
    "max_min": 30
   }
  ],
@@ -155,21 +155,21 @@
    "KV-3": 1000000
   },
   "cpu_s_per_concept": {
-   "KV-3": 0.0112
+   "KV-3": 0.00944
   },
   "safety": 1.5,
   "pool_efficiency": 0.8,
-  "core_hours": 112.0,
-  "compute_min_per_machine": 5.5,
+  "core_hours": 94.4,
+  "compute_min_per_machine": 4.6,
   "setup_min": 6.0,
   "upload_min": 1.0,
-  "machine_min": 12.5,
-  "machine_hours": 4.99,
+  "machine_min": 11.6,
+  "machine_hours": 4.64,
   "watchdog_max_min": 30,
   "usd": {
-   "low": 3.78,
-   "expected": 4.03,
-   "upper": 7.02
+   "low": 3.52,
+   "expected": 3.75,
+   "upper": 6.54
   },
   "upper_bound_watchdog_usd": 22.53,
   "upper_bound_rule": "все машины до сторожа: parts × (1,40 + диск + IPv4) × (max_min + 10) / 60",
@@ -184,8 +184,8 @@
    "n_per_kv": 120,
    "results": {
     "KV-3": {
-     "cpu_s": 0.0112,
-     "cpu_s_all": 0.00939,
+     "cpu_s": 0.00944,
+     "cpu_s_all": 0.00792,
      "n_blocks": 100,
      "n": 120,
      "feasible": 0
@@ -313,10 +313,10 @@
  },
  "code": {
   "space_hash": {
-   "full": "6f20e3acc5968850",
-   "simple": "670d793ceb3807b7",
-   "simple_plus": "eed9456b846a693b",
-   "sc": "3d7e339848807803"
+   "full": "424422e2a26e696f",
+   "simple": "07981472adcd1277",
+   "simple_plus": "9f28e58341921609",
+   "sc": "424ef7fb99a192e3"
   },
   "n_cells": 27648,
   "desc_bins": [
@@ -409,7 +409,7 @@
   },
   "switches_off": [],
   "rule": "отпечаток - process_space.space_hash() с профилем задания: гены, окна, семьи, сетка, таблицы материалов и пределов (make_model.model_hash), списки сплавов, V21_MAT процесса, ключ ротора v2.2 и (v2.3) все переключатели модели - process_space.switch_state: v2-правила, v2.1 (с mass_model.V21_FIXES), v2.2, v2.3, mass_model.V2_FIXES, декодирование, постоянные кривой ×2 и монокристалла; первая строка каждой задачи сверяет его с кодом ветки (при сборке все переключатели включены)",
-  "space_hash_job": "93c75c3f88ccba8a",
+  "space_hash_job": "4a83b83890f8987e",
   "env_job": {
    "GTU_PROCESS_PROFILE": "simple_k1",
    "GTU_PROCESS_OBJECTIVE": "eff",
@@ -426,7 +426,7 @@
    "[очередь] --max-parallel не задан: 12 машин (сумма квот по регионам / 64 vCPU)",
    "[задача] process-v23e-simple-k1-m00: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 30 мин",
    "[регион] process-v23e-simple-k1-m00 c7a.16xlarge спот: us-east-1 0.7030 → us-west-2 0.8660 (с запасом 0.9093); не годятся: us-east-2 — квота 0/5 vCPU",
-   "[бюджет] process-v23e-simple-k1-m00 на c7a.16xlarge: израсходовано 682.72 + в работе 13.46 + пакет 0.00 + новая 0.97 (в т. ч. передача 0.20) = 697.14 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[бюджет] process-v23e-simple-k1-m00 на c7a.16xlarge: израсходовано 823.49 + в работе 0.00 + пакет 0.00 + новая 0.97 (в т. ч. передача 0.20) = 824.46 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
    "[зоны] process-v23e-simple-k1-m00 c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
    "[регион] process-v23e-simple-k1-m00: us-east-1, спот (волна 1)",
    "[план] квоты регионов заняты пакетом — волна 2 (после освобождения машин)",
