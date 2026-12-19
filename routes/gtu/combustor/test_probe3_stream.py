@@ -3,7 +3,7 @@
 сжатия; замер сессии AWS, журналов в репозитории нет). Теперь журнал идёт потоком (LogLines, один проход scan_log).
 
 Что проверяется:
-- равенство: вывод нового разбора = вывод разбора коммита cebfcde (чтения кругов 6-8 записаны до прогона) байт в байт,
+- равенство: вывод нового разбора = вывод разбора коммита df41972 (main; код итога пробы 3, равен cebfcde - чтения кругов 6-8 записаны до прогона) байт в байт,
   кроме нового ключа log_stats и code.sha256 своего файла: на каталогах и журналах, которые строят тесты test_calib_v3.py
   (их построители и сами тесты - с перехватом вызовов), и на придуманных журналах (FIXTURE/SYNTHETIC): gz и без сжатия,
   CRLF и одиночный CR, байты не UTF-8, последняя строка без перевода, пустой журнал и нет журнала, FATAL до первой строки
@@ -12,13 +12,14 @@
   по каталогу прогона, по каталогу машины A, машины B, и --probe-locations; плюс настоящие журналы v2512 из calib_aws;
 - поток: read_log даёт не список, а LogLines (повторный проход - те же строки; длины, индекса, истинности нет),
   все потребители принимают его и дают то же, что по списку; пик памяти прохода - малая доля памяти списка строк.
-Старый разбор - git show cebfcde (нет git или коммита - skip). Замер памяти на 5 и 20 млн строк -
+Старый разбор - git show df41972 (нет git или коммита - skip). Замер памяти на 5 и 20 млн строк -
 python3 test_probe3_stream.py bench <каталог> <строк> <строк на шаг> [<каталог старого разбора>].
 """
 from __future__ import annotations
 
 import copy
 import gzip
+import hashlib
 import importlib.util
 import inspect
 import json
@@ -35,7 +36,11 @@ sys.path[:0] = [str(HERE), str(HERE / "cfd")]
 import sandiaD_probe_digest as D  # noqa: E402
 import sandiaD_probe3_digest as D3  # noqa: E402
 
-OLD_COMMIT = "cebfcde"          # круг 8 записан до прогона; код разбора до правки памяти (bd794c1 - тот же файл)
+# база сравнения - df41972 (main, PR #62): этот разбор дал probe3_results.json (code.sha256 d588fc60...); его равенство
+# разбору cebfcde (круг 8, до правки памяти) доказано тем же тестом до слияния. cebfcde живёт только в ветке PR #62 -
+# в истории main его нет, поэтому опора на него молча превратилась бы в skip.
+OLD_COMMIT = "df41972"
+OLD_SHA256 = "d588fc60be4c555018674e9b9d423756217c969fb4b164f0eece793323ec2216"
 REPO = HERE.parents[2]
 F3, FD = "sandiaD_probe3_digest.py", "sandiaD_probe_digest.py"
 REAL = HERE / "calib_aws" / "probe_v2_20261204T075044Z-4343"
@@ -66,6 +71,7 @@ def _old_files(dst: Path) -> Path:
         if p.returncode != 0:
             pytest.skip(f"нет git или коммита {OLD_COMMIT}: старый разбор не достать")
         (dst / f).write_bytes(p.stdout)
+    assert hashlib.sha256((dst / F3).read_bytes()).hexdigest() == OLD_SHA256, "база сравнения - не код пробы 3"
     # модуль D (sandiaD_probe_digest.py) не менялся: старый разбор в процессе берёт тот же импорт
     assert (dst / FD).read_bytes() == (HERE / FD).read_bytes()
     return dst
@@ -85,7 +91,7 @@ def old(old_dir):
         spec.loader.exec_module(m)
     finally:
         sys.path[:] = saved
-    assert m.D is D and not hasattr(m, "LogLines")
+    assert m.D is D
     return m
 
 
@@ -94,12 +100,16 @@ def _dump(x) -> bytes:
 
 
 def same_output(jo: bytes, jn: bytes, label: str = "") -> dict:
-    """вывод нового разбора jn = старого jo байт в байт после снятия log_stats и подстановки code.sha256 своего файла;
-    -> log_stats нового"""
+    """вывод нового разбора jn = старого jo байт в байт после подстановки code.sha256 своего файла; log_stats - у базы
+    без него снимается, у базы с ним совпадает; -> log_stats нового"""
     o, n = json.loads(jo), json.loads(jn)
     assert _dump(o) == jo, label                    # разбор и запись без потерь: сравнение ниже - байт в байт
-    assert "log_stats" not in o and list(n)[-1] == "log_stats", label
-    stats = n.pop("log_stats")
+    assert list(n)[-1] == "log_stats", label
+    if "log_stats" in o:            # база df41972 уже читает потоком: log_stats есть у обоих и совпадает
+        assert list(o)[-1] == "log_stats" and n["log_stats"] == o["log_stats"], label
+        stats = n["log_stats"]
+    else:                           # база до правки памяти (cebfcde): log_stats - только у нового
+        stats = n.pop("log_stats")
     assert n["code"][FD] == o["code"][FD], label
     assert n["code"][F3]["sha256"] != o["code"][F3]["sha256"], label
     n["code"][F3]["sha256"] = o["code"][F3]["sha256"]

@@ -146,6 +146,10 @@ def test_log_bound_digest_same_FIXTURE():
     assert ws["first_any"] == 5137 and ws["after_collapse"] is True and ws["before_collapse_iters"] is None
     ws = D4.warn_summary(dict(w, first_iter=dict(absorption=5100, janaf=None)), 5136, None, None)
     assert ws["after_collapse"] is False and ws["before_collapse_iters"] == 36
+    # граница: предупреждение на самой итерации срыва - после срыва (не раньше), на итерацию раньше - до срыва
+    for f0, after, before in ((5136, True, None), (5135, False, 1)):
+        ws = D4.warn_summary(dict(w, first_iter=dict(absorption=f0, janaf=None)), 5136, None, None)
+        assert (ws["after_collapse"], ws["before_collapse_iters"]) == (after, before), f0
 
 
 def test_log_bound_raw_fallback_FIXTURE(monkeypatch):
@@ -672,6 +676,17 @@ def test_probe4_readings_and_rule_order():
         x = dict(verdict="SHORT", last_done_iter=last, declared_ok=True)
         assert D4.reading(dict(base, U5=x), "U5")["kind"] == k, last
     surv = dict(verdict="SURVIVED", affordable=True, declared_ok=True)
+    # цена: True - survived, False - survived_costly, нет замера (None) - survived_unpriced; у двойников без химии
+    # цена не судится - survived при любом значении
+    for aff, k in ((True, "survived"), (False, "survived_costly"), (None, "survived_unpriced")):
+        assert D4.reading(dict(base, U1=dict(surv, affordable=aff)), "U1")["kind"] == k, aff
+        assert D4.reading(dict(base, U9=dict(surv, affordable=aff)), "U9")["kind"] == "survived", aff
+    for aff in (False, None):
+        w = D4.wave_a_rule4(dict(base, U1=dict(surv, affordable=aff), U4=rr(0), U5=rr(0), U2=rr(0), U3=rr(0)))
+        assert w["rule"] == "costly" and not w["build_wave_a"] and w["winner"] is None, aff
+        assert w["next_probe"][0].startswith("цена правки U1") and \
+            w["next_probe"][0].endswith("понизить" if aff is False else "замерить"), aff
+    assert D4.h4_pair(dict(U2=dict(kind="survived_unpriced"), U3=dict(kind="same")))["face"] == "survived"
     res = dict(base, U1=rr(0), U4=rr(0), U5=dict(surv), U2=dict(surv), U3=rr(60))
     w = D4.wave_a_rule4(res)
     assert w["winner"] == "U5" and w["also_survived"] == ["U2"] and w["fix_args"] == "--max-co 0.075"

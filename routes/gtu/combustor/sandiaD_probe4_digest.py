@@ -153,6 +153,7 @@ DECISION = dict(
         setup="SETUP или NO_HOT - постановка, вывода нет",
         survived="SURVIVED (≥ 300 итераций после участка без признаков срыва) и по карману - срыв снят",
         survived_costly="SURVIVED, но не по карману (с/итерацию × np/12 > 20) - срыв снят, цена не проходит",
+        survived_unpriced="SURVIVED, цены нет (не замерено с/итерацию) - срыв снят, по карману ли - неизвестно",
         delayed="COLLAPSE позже контроля больше чем на 50 итераций - частичный эффект, не опровержение",
         same="COLLAPSE в пределах ±50 итераций контроля - срыв не снят",
         earlier="COLLAPSE раньше контроля больше чем на 50 итераций - изменение ускорило срыв",
@@ -161,7 +162,7 @@ DECISION = dict(
     text="правило волны A пробы 4 (первое совпадение, записано до прогона 19.12.2026): контроль U0 недействителен - "
          "волна A не строится, проба 5 - повтор пробы 4 (горячий старт не ранжируется); иначе по порядку U1, U4, U5, "
          "U2, U3: первый с чтением survived - волна A + его ключ (FIX; отступление - DEVIATION); ни одного survived, есть "
-         "survived_costly - волна A не строится, проба 5 - цена этой правки; иначе - волна A не строится, проба 5 - "
+         "survived_costly или survived_unpriced - волна A не строится, проба 5 - цена этой правки (замер с/итерацию); иначе - волна A не строится, проба 5 - "
          "сочетание отложивших (delayed, past) и пункты H6 (T4 и lInf выхода 0,1 м), T1 (--inlet pipe), полный холодный "
          "старт (код продолжения). Двойники без химии U7-U9 против U6 правило не меняют - пишут механизм: снял срыв и "
          "без химии - действует на поток. Машина без кейсов (lost) - правило предварительно, первым пунктом пробы 5 - "
@@ -372,7 +373,9 @@ def reading(res: dict, vid: str) -> dict:
     a0 = ctl["collapse_iter"]
     if r["verdict"] == "SURVIVED":
         aff = r.get("affordable")
-        return dict(out, kind="survived" if aff is not False or frozen else "survived_costly")
+        if frozen or aff is True:
+            return dict(out, kind="survived")
+        return dict(out, kind="survived_costly" if aff is False else "survived_unpriced")
     if r["verdict"] == "COLLAPSE":
         a = (r.get("first_collapse") or {}).get("iter")
         if a is None or a0 is None:
@@ -388,7 +391,7 @@ def reading(res: dict, vid: str) -> dict:
 
 
 def _pair_kind(k: str | None) -> str | None:
-    return "survived" if k in ("survived", "survived_costly") else "collapse" if k in ("same", "earlier", "delayed") \
+    return "survived" if k in ("survived", "survived_costly", "survived_unpriced") else "collapse" if k in ("same", "earlier", "delayed") \
         else None
 
 
@@ -440,11 +443,13 @@ def wave_a_rule4(res: dict, lost: list | None = None, *, other: list | None = No
                         deviation=DEVIATION[vid], also_survived=[k for k in ORDER if k != vid and rd[k]["kind"] ==
                                                                   "survived"],
                         next_probe=pre, reason=f"{vid} SURVIVED - первый по порядку {', '.join(ORDER)}")
-    costly = [k for k in ORDER if rd[k]["kind"] == "survived_costly"]
+    costly = [k for k in ORDER if rd[k]["kind"] in ("survived_costly", "survived_unpriced")]
     if costly:
         return dict(base, rule="costly", build_wave_a=False, fix_args=None, winner=None,
-                    next_probe=pre + [f"цена правки {k} ({FIX[k]}): с/итерацию × np/12 > 20 - понизить" for k in costly],
-                    reason="дожил только не по карману")
+                    next_probe=pre + [f"цена правки {k} ({FIX[k]}): " + ("с/итерацию × np/12 > 20 - понизить"
+                                      if rd[k]["kind"] == "survived_costly" else "нет замера с/итерацию - замерить")
+                                      for k in costly],
+                    reason="дожил только не по карману или без замера цены")
     part = [k for k in ORDER if rd[k]["kind"] in ("delayed", "past")]
     return dict(base, rule="none", build_wave_a=False, fix_args=None, winner=None,
                 next_probe=pre + ([f"сочетание отложивших срыв: {' + '.join(FIX[k] for k in part)}"] if part else [])
