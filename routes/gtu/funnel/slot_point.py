@@ -4,7 +4,8 @@
 "генератор") кладёт её в кэш точек воронки funnel_space._TGT (поля - слот gtu_family_results.json и паспорт fleet/gtu_fleet_sgta05.json).
 funnel_space.target эту точку не строит: в funnel_space.FLEET нет SGT-A05, а shafts0 слота - «single (single-shaft, ...)», не "single".
 Файлы воронки, gtu_family_results.json и файлы L1 v3.6 не меняются. Ключ "KB7HE-3": funnel_l1._rng_seed берёт целую часть после
-дефиса, поэтому зёрна оптимизации - те же, что у KV-3 (парные потоки дифференциальной эволюции; см. test_slot_point.py).
+дефиса, поэтому зёрна дифференциальной эволюции - те же, что у KV-3 (test_slot_point.py); потоки парные только по зёрнам: исходный
+вариант оптимизации другой (здесь - funnel_l1.scale_concept, у KV-3 в L1 v3.6 - концепция уровня 0, start_concept_diff).
 _track.py загружается отдельным файлом, без пакета blocks: его __init__ тянет блоки процесса, которые машина читать не должна.
 
 Набор вариантов (designs): отбор 50 после повторного слияния L1 v3.6 с правилом ресурса диска CalculiX (l1_v36_fea_life_remerge.json,
@@ -17,10 +18,11 @@ selected_after) ∪ допустимые варианты с рекуперат�
   python3 slot_point.py designs                         # набор вариантов: отбор 50 ∪ рекуперативные, 12 для локального счёта
   python3 slot_point.py scale --set local --out DIR     # локально: 12 лучших рекуперативных, 2 старта (предел владельца, funnel_l1)
   python3 slot_point.py scale --set aws --out "$GTU_OUT" # машина AWS (GTU_RUN_ID): весь набор, 4 старта
-  python3 slot_point.py compare --rows ROWS --out OUT   # сравнение той же моделью с KB7HE по L04 и посадка в пакет
+  python3 slot_point.py compare --rows ROWS --out OUT   # сравнение той же моделью с KB7HE по L04 (цепочка L1) и посадка в пакет
   python3 slot_point.py local [--rows ROWS]             # scale --set local + compare -> slot_kb7he_local.json (предварительно)
   python3 slot_point.py jobs [--branch B]               # jobs_slot_kb7he.json + runner.py plan (без ключей, AWS не вызывается)
-  python3 slot_point.py merge --in runs/<run_id>/slot-kb7he-s0   # выход машины -> aws/slot_kb7he/ (сверка набора, кода, стартов)
+  python3 slot_point.py merge --in runs/<run_id>/slot-kb7he-s0   # выход машины -> aws/slot_kb7he/ (сверка набора, кода, стартов,
+                                                                 # maxfev, поколений DE; сдвиг от числа стартов против локального)
 Деньги тратит только runner.py run --live в сессии с ключами; этот файл AWS не вызывает. Всё - оценка уровня 1 (одномерные модели).
 """
 import argparse, csv, datetime, gzip, hashlib, importlib.util, json, math, os, shutil, statistics, sys, time
@@ -56,6 +58,7 @@ BRANCH = "claude/gtu-kv3-resume-17976814841932"
 AWS_STARTS, MAXFEV = 4, 200
 LOCAL_N, LOCAL_STARTS = L1.LOCAL_MAX_VARIANTS, L1.LOCAL_MAX_STARTS     # решение владельца 14.11.2026: 12 вариантов, 2 старта
 ROWS_NAME = "slot_kb7he_rows_{kv}_s{starts}.json"
+PARTIAL_NAME = "slot_kb7he_rows_{kv}_s{starts}.partial.jsonl"    # строки по мере счёта (остаётся, только если счёт не закончен)
 DETAIL_NAME = "slot_kb7he_detail_{kv}_s{starts}.json.gz"
 RESULTS_NAME = "slot_kb7he_results.json"
 PIN_WHO = "код или данные масштабирования на точку SGT-A05 KB7HE (slot_point.py, код уровней 1 и 0, данные точки, входы набора L1 v3.6)"
@@ -65,13 +68,24 @@ ROW_KEEP = ("j", "idx", "kv", "arch", "niche", "rotors", "recup", "turb", "feasi
             "mass_kg", "burst_min_120", "life_min_h", "evals", "starts", "t_cpu_s")
 KV3_KEEP = ("feasible", "score", "eta_el", "G", "dG_pct", "EGT", "dEGT", "n_rpm", "L_env", "W_env", "H_env", "starts")
 STATUS_LOCAL = "предварительно, 2 старта"
-UNDERSTATE_NOTE = ("2 старта занижают итог оптимизации против 4 стартов AWS: контроль - вариант j 72 на KV-3 тем же кодом и 2 стартами "
-                   "даёт 36,37 % на клеммах против 37,26 % у AWS (4 старта); окончательные числа - задача AWS slot-kb7he-s0")
-# контроль занижения (j 72 на KV-3, 2 старта, тот же код уровня 1; scratchpad сессии A14, 19.12.2026 - файл в репозиторий не вошёл,
-# data/known_gaps.json, gtu-slot-kb7he-a14); AWS - CSV слияния L1 v3.6 (4 старта)
+# сравнение с KB7HE - только цепочкой L1 оценки L04: уровень 1 воронки берёт КПД осевых турбин eta_p с привязкой AX_SHIFT
+# (funnel_l1 вызывает meanline_l1.ax_turbine без shift - привязка ax_shift()), как цепочка L1 (calibrated). КПД варианта без привязки
+# (eta_p_model) не считается, а пары цепочек L04 строгие (l1_on_oem_passports.CLAIM_CHAIN: calibrated - L1, raw - L1raw) - с L1raw
+# вариант не сравнивается; L1raw KB7HE - справочно (разброс цепочек на KB7HE)
+CMP_CHAIN, CTX_CHAIN = "L1", "L1raw"
+# конец отбора мощности: у варианта - правило эскиза funnel_l1.layout (output_end: один ротор - холодный, со стороны входа; два ротора -
+# горячий, за силовой турбиной; тест сверяет с текстом funnel_l1.py); у пакета - shafts0 слота gtu_family_results.json
+OUTPUT_END = {1: "холодный", 2: "горячий"}
+# контроль числа стартов (j 72 на KV-3; scratchpad сессии A14, 19.12.2026 - файл в репозиторий не вошёл, data/known_gaps.json,
+# gtu-slot-kb7he-a14): локально - funnel_l1.scale_variant (исходный вариант - scale_concept), 2 старта; AWS - строка CSV слияния
+# L1 v3.6 (funnel_l1.evaluate_variant от концепции уровня 0), 4 старта. Исходные варианты разные (start_concept_diff), оптимизатор
+# максимизирует оценку, а не КПД - число стартов этот контроль не выделяет
 CONTROL_KV3_J72_LOCAL = dict(j=72, kv=REF_KV, starts=2, maxfev=200, eta_el=36.374, score=5.0701, G=22.665, EGT=403.8, t_cpu_s=238.1,
+                             method="funnel_l1.scale_variant: исходный вариант - funnel_l1.scale_concept (непрерывные оси заново в окнах "
+                                    "design)",
                              src="scratchpad сессии A14 19.12.2026 (funnel_l1.scale_variant, тот же код уровня 1); в репозитории файла нет "
                                  "- data/known_gaps.json, gtu-slot-kb7he-a14")
+CONTROL_AWS_METHOD = "funnel_l1.evaluate_variant: исходный вариант - концепция уровня 0 (funnel_space.concept + apply_case)"
 
 
 # =========================================================================== точка
@@ -96,14 +110,25 @@ def register(fs=None):
     return track().extra_target(fs, KEY, MODEL, VARIANT)
 
 
+def pkg_drive_end():
+    """конец отбора мощности пакета - shafts0 слота gtu_family_results.json: «cold end» - холодный, «hot end» - горячий, иначе нет
+    данных (None); второе - текст shafts0"""
+    s = next(x for x in _load(FAMILY)["slots"] if x["model"] == MODEL and x["variant"] == VARIANT)
+    txt = str(s.get("shafts0") or "")
+    return ("холодный" if "cold end" in txt else "горячий" if "hot end" in txt else None), txt
+
+
 def point(t=None):
     """точка и производные пределы правил уровня 1: мягкий допуск расхода и выхлопа (plugplay_model.SOFT), отсек пакета
-    (funnel_l1.env_limits), нужная работа (funnel_space.w_need)"""
+    (funnel_l1.env_limits), нужная работа (funnel_space.w_need), конец отбора мощности пакета (pkg_drive_end)"""
     t = t or register()
     W, H, L = L1.env_limits(t)
+    end, shafts0 = pkg_drive_end()
     keep = ("kv", "model", "variant", "P_shaft_kW", "P_kW", "G0", "EGT0", "eta0", "n_pkg", "pi0", "pkg_L", "pkg_W", "pkg_H", "rotors0",
             "engine_kg0", "engine_kg0_note", "pkg_dims_note", "eta_gen", "eta_gen_src")
-    return dict({k: t.get(k) for k in keep}, soft_G=t["G0"] * (1 + PP.SOFT["alpha"]), soft_EGT=FS.egt_max(t),
+    return dict({k: t.get(k) for k in keep}, drive_end0=end, drive_end0_src=f"gtu_family_results.json, слот {MODEL} ({VARIANT}): shafts0 "
+                                                                             f"«{shafts0}»",
+                soft_G=t["G0"] * (1 + PP.SOFT["alpha"]), soft_EGT=FS.egt_max(t),
                 soft_basis=f"plugplay_model.SOFT: расход до +{PP.SOFT['alpha'] * 100:g} %, выхлоп до +{PP.SOFT['dT']:g} K (решение владельца "
                            "14.11.2026; допуски заказчика не известны)",
                 env_W=W, env_H=H, env_L=L, env_basis="funnel_l1.env_limits: ширина и высота пакета, длина пакета × ENV_BAY_L_FRAC (оценка)",
@@ -203,20 +228,43 @@ def _init_worker():
     register()
 
 
-def scale_rows(items, starts, maxfev, workers=1):
+def _scale_one(jb):
+    """один вариант: funnel_l1.scale_variant; исключение - строка с reject "error" и текстом в reject_detail (без разбора), чтобы
+    остальные варианты машины не терялись; трассировка - в stderr (журнал машины)"""
+    try:
+        return L1.scale_variant(jb)
+    except Exception as e:      # noqa: BLE001 - любая ошибка одного варианта
+        import traceback
+        traceback.print_exc()
+        return dict(j=jb[0], kv=jb[2], feasible=0, reject="error", reject_detail=f"{type(e).__name__}: {e}"[:300], starts=jb[5]), None
+
+
+def scale_rows(items, starts, maxfev, workers=1, partial=None):
     """масштабирование вариантов на точку KB7HE-3: funnel_l1.scale_variant (оптимизация непрерывных осей в той же схеме) - строка
-    уровня 1 и разбор по каждому; точка регистрируется до запуска пула (и в каждом процессе - инициализатор)"""
+    уровня 1 и разбор по каждому, порядок - как items; точка регистрируется до запуска пула (и в каждом процессе - инициализатор).
+    partial - файл JSON Lines: строка варианта дописывается, как только он посчитан (при остановке машины сторожем строки
+    посчитанных вариантов остаются в выходе)"""
     register()
     L1._prep(N0, FS.SEED, KEY)
     jobs = [_job(x, starts, maxfev) for x in items]
+    got = [None] * len(jobs)
+
+    def keep(k, res):
+        got[k] = res
+        if partial:
+            with open(partial, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(L1._clean(res[0]), ensure_ascii=False) + "\n")
     if workers > 1 and len(jobs) > 1:
         import multiprocessing as mp
-        from concurrent.futures import ProcessPoolExecutor
+        from concurrent.futures import ProcessPoolExecutor, as_completed
         ctx = mp.get_context("fork") if "fork" in mp.get_all_start_methods() else None
         with ProcessPoolExecutor(min(workers, len(jobs)), mp_context=ctx, initializer=_init_worker) as ex:
-            got = list(ex.map(L1.scale_variant, jobs))
+            fut = {ex.submit(_scale_one, jb): k for k, jb in enumerate(jobs)}
+            for f in as_completed(fut):
+                keep(fut[f], f.result())
     else:
-        got = [L1.scale_variant(jb) for jb in jobs]
+        for k, jb in enumerate(jobs):
+            keep(k, _scale_one(jb))
     return got
 
 
@@ -246,8 +294,9 @@ def run_scale(which, out_dir, starts, maxfev, workers, only=None, de_gens=None, 
     ds = design_set()
     if which == "local":
         items = local_set(ds)
-        if starts > LOCAL_STARTS or len(items) > LOCAL_N:
-            raise SystemExit(f"локально - не больше {LOCAL_N} вариантов и {LOCAL_STARTS} стартов (решение владельца 14.11.2026)")
+        if starts > LOCAL_STARTS or len(items) > LOCAL_N or maxfev > MAXFEV:
+            raise SystemExit(f"локально - не больше {LOCAL_N} вариантов и {LOCAL_STARTS} стартов (решение владельца 14.11.2026), "
+                             f"maxfev не больше {MAXFEV} (как у задачи AWS)")
     elif which == "aws":
         if not os.environ.get("GTU_RUN_ID") and only is None:
             raise SystemExit("весь набор - на машине AWS (GTU_RUN_ID): локально - --set local (12 вариантов, 2 старта) или --only")
@@ -256,13 +305,17 @@ def run_scale(which, out_dir, starts, maxfev, workers, only=None, de_gens=None, 
         raise SystemExit(f"набор {which!r}: local или aws")
     if only is not None:
         items = [x for x in items if x["j"] in set(only)]
-        if not items or (not os.environ.get("GTU_RUN_ID") and (len(items) > LOCAL_N or starts > LOCAL_STARTS)):
-            raise SystemExit(f"--only: локально - от 1 до {LOCAL_N} вариантов набора и не больше {LOCAL_STARTS} стартов")
+        if not items or (not os.environ.get("GTU_RUN_ID") and (len(items) > LOCAL_N or starts > LOCAL_STARTS or maxfev > MAXFEV)):
+            raise SystemExit(f"--only: локально - от 1 до {LOCAL_N} вариантов набора, не больше {LOCAL_STARTS} стартов и maxfev {MAXFEV}")
     if de_gens is not None:
-        L1.DE_GENS = int(de_gens)          # только отладка и замер чтения файлов (тест); в задаче AWS не задаётся
+        L1.DE_GENS = int(de_gens)          # только отладка и замер чтения файлов (тест); в задаче AWS не задаётся (merge отказывает)
     code = code_info()                     # до счёта: отпечатки кода, которым считаются строки
+    os.makedirs(out_dir, exist_ok=True)
+    part = os.path.join(out_dir, PARTIAL_NAME.format(kv=KEY, starts=starts))
+    if os.path.exists(part):
+        os.remove(part)
     t0, c0 = time.time(), time.process_time()
-    got = scale_rows(items, starts, maxfev, workers)
+    got = scale_rows(items, starts, maxfev, workers, partial=part)
     rows = [row for row, _ in got]
     doc = dict(title=f"Масштабирование вариантов L1 v3.6 на точку {MODEL} ({KEY}): строки уровня 1",
                kind=which, date=time.strftime("%Y-%m-%d"), software=software(), kv=KEY, ref_kv=REF_KV, point=point(), n0=N0,
@@ -273,13 +326,14 @@ def run_scale(which, out_dir, starts, maxfev, workers, only=None, de_gens=None, 
                timing=dict(elapsed_s=round(time.time() - t0, 1), cpu_s_parent=round(time.process_time() - c0, 1),
                            cpu_s_rows=round(sum((r.get("t_cpu_s") or 0.0) for r in rows), 1)),
                rows=[L1._clean(r) for r in rows])
-    os.makedirs(out_dir, exist_ok=True)
     p = os.path.join(out_dir, ROWS_NAME.format(kv=KEY, starts=starts))
     with open(p, "w", encoding="utf-8") as fh:
         json.dump(doc, fh, ensure_ascii=False, indent=1)
     if detail and which == "aws":
         with gzip.open(os.path.join(out_dir, DETAIL_NAME.format(kv=KEY, starts=starts)), "wt", encoding="utf-8") as fh:
             json.dump([L1._clean(d) for _, d in got if d is not None], fh, ensure_ascii=False)
+    if os.path.exists(part):
+        os.remove(part)                    # счёт закончен: строки - в файле строк
     return p, doc
 
 
@@ -293,27 +347,34 @@ def _band(vals):
 
 
 def l04_reference(path=PASSPORTS):
-    """KB7HE той же моделью (validation/l1_on_oem_passports.json, запись sgta05:KB7HE): КПД на клеммах цепочек L1 (eta_p с привязкой
-    AX_SHIFT - как уровень 1 воронки) и L1raw (eta_p_model); ошибка модели - d_eta_pp записей выборки independent этой цепочки без
-    KB7HE (своя ошибка на сравниваемой точке в полосу не входит) и та же выборка без точки с наибольшей |ошибкой|"""
+    """KB7HE той же моделью (validation/l1_on_oem_passports.json, запись sgta05:KB7HE): КПД на клеммах цепочки L1 (eta_p с привязкой
+    AX_SHIFT - как уровень 1 воронки; с ней сравниваются варианты) и, справочно, L1raw (eta_p_model - КПД варианта без привязки не
+    считается, сравнения нет; разброс цепочек на KB7HE). Ошибка модели цепочки L1 - d_eta_pp записей выборки independent без KB7HE
+    (своя ошибка на сравниваемой точке в полосу не входит) и та же выборка без точки с наибольшей |ошибкой|"""
     d = _load(path)
     recs = {r["passport"]["id"]: r for r in d["records"]}
     kb = recs[PASSPORT_ID]
     out = dict(passport_id=PASSPORT_ID, model=kb["passport"]["model"], file=os.path.relpath(path, REPO).replace(os.sep, "/"),
-               sha256=sha256(path), chains={})
-    for ch in ("L1", "L1raw"):
+               sha256=sha256(path), compared_chain=CMP_CHAIN, chains={})
+    for ch in (CMP_CHAIN, CTX_CHAIN):
         c = kb["chains"][ch]
         if c.get("status") != "ok":
             raise ValueError(f"{PASSPORT_ID}: цепочка {ch} - {c.get('status')}")
+        base = dict(eta_iface_pct=c["eta_iface_pct"], d_eta_pp_self=c["d_eta_pp"], field=c["aux"].get("l1_field"))
+        if ch == CTX_CHAIN:
+            out["chains"][ch] = dict(base, use=("справочно: КПД вариантов без привязки (eta_p_model) не считался - с этой цепочкой "
+                                                "варианты не сравниваются (пары цепочек L04: calibrated - L1, raw - L1raw)"))
+            continue
         ids = [i for i in d["summary"][ch]["independent"]["ids"] if i != PASSPORT_ID]
         err = {i: recs[i]["chains"][ch]["d_eta_pp"] for i in ids}
         drop = max(ids, key=lambda i: abs(err[i]))
         b = _band(list(err.values()))
         b2 = _band([v for i, v in err.items() if i != drop])
-        out["chains"][ch] = dict(eta_iface_pct=c["eta_iface_pct"], d_eta_pp_self=c["d_eta_pp"], field=c["aux"].get("l1_field"),
+        out["chains"][ch] = dict(base, use="сравнение: уровень 1 воронки - eta_p с привязкой AX_SHIFT, как эта цепочка",
                                  sample="independent без " + PASSPORT_ID, ids=ids, band=b, without_max_abs=dict(b2, dropped=drop),
                                  two_sqrt2_sd=[2 * math.sqrt(2) * b["sd"], 2 * math.sqrt(2) * b2["sd"]],
                                  two_sd=[2 * b["sd"], 2 * b2["sd"]])
+    out["chain_spread_pp"] = out["chains"][CMP_CHAIN]["eta_iface_pct"] - out["chains"][CTX_CHAIN]["eta_iface_pct"]
     return out
 
 
@@ -322,16 +383,22 @@ def _r(x, k=3):
 
 
 def compare_row(row, x, ref, pt):
-    """вариант на KB7HE-3: посадка по правилам воронки (оценка), КПД против KB7HE той же моделью, топливо, тот же вариант на KV-3"""
+    """вариант на KB7HE-3: посадка по правилам воронки (оценка), КПД против KB7HE той же моделью (цепочка CMP_CHAIN), топливо,
+    тот же вариант на KV-3; конец отбора мощности - отдельно от правил воронки (в all_ok не входит)"""
     kb = {k: row.get(k) for k in ROW_KEEP}
     feas = bool(row.get("feasible"))
-    n_out = pt["n_pkg"] if row.get("rotors") == 2 else row.get("n_rpm")
+    rot = row.get("rotors")
+    n_out = pt["n_pkg"] if rot == 2 else row.get("n_rpm")
     kb["n_out_rpm"] = n_out
+    kb["output_end"] = OUTPUT_END.get(rot)
     fit = None
     if row.get("G") is not None and row.get("L_env") is not None:
         fit = dict(G_ok=row["G"] <= pt["soft_G"], EGT_ok=row["EGT"] <= pt["soft_EGT"], W_ok=row["W_env"] <= pt["env_W"],
                    H_ok=row["H_env"] <= pt["env_H"], L_ok=row["L_env"] <= pt["env_L"],
                    rpm_ok=n_out is not None and abs(n_out - pt["n_pkg"]) < 0.5,
+                   rpm_trivial=rot == 2,       # два ротора: частота силовой турбины подбирается под вал пакета - проверка по построению
+                   drive_end_ok=(None if kb["output_end"] is None or pt.get("drive_end0") is None else
+                                 kb["output_end"] == pt["drive_end0"]),
                    G_margin_pct=_r((pt["soft_G"] - row["G"]) / pt["soft_G"] * 100, 2), EGT_margin_K=_r(pt["soft_EGT"] - row["EGT"], 1),
                    W_margin_m=_r(pt["env_W"] - row["W_env"]), H_margin_m=_r(pt["env_H"] - row["H_env"]),
                    L_margin_m=_r(pt["env_L"] - row["L_env"]))
@@ -339,21 +406,102 @@ def compare_row(row, x, ref, pt):
     cmp = None
     if feas and row.get("eta_el"):
         e = float(row["eta_el"])
-        cmp = {}
-        for ch, c in ref["chains"].items():
-            dlt = e - c["eta_iface_pct"]
-            cmp[f"d_eta_vs_{ch}_pp"] = _r(dlt)
-            cmp[f"fuel_vs_{ch}_pct"] = _r((c["eta_iface_pct"] / e - 1) * 100, 2)
-            cmp[f"within_model_error_{ch}"] = not all(abs(dlt) > t for t in c["two_sqrt2_sd"])
+        c = ref["chains"][CMP_CHAIN]
+        dlt = e - c["eta_iface_pct"]
+        cmp = {f"d_eta_vs_{CMP_CHAIN}_pp": _r(dlt), f"fuel_vs_{CMP_CHAIN}_pct": _r((c["eta_iface_pct"] / e - 1) * 100, 2),
+               f"within_model_error_{CMP_CHAIN}": not all(abs(dlt) > t for t in c["two_sqrt2_sd"])}
         kv3 = x["kv3_aws"].get("eta_el")
         cmp["d_eta_kb7he_minus_kv3_pp"] = _r(e - kv3) if kv3 is not None else None
     return dict(j=x["j"], idx=x["idx"], arch=x["arch"], niche=x["niche"], source=x["source"], in_top50_after=x["in_top50_after"],
                 div_rank_after=x["div_rank_after"], recup=x["recup"], kv3_aws=x["kv3_aws"], kb7he=kb, fit=fit, compare=cmp)
 
 
+def start_concept_diff(x, kv=REF_KV):
+    """исходный вариант оптимизации того же варианта на kv двумя путями: AWS L1 v3.6 (funnel_l1.evaluate_variant без c0 -
+    funnel_space.concept + apply_case оси «корпус») и масштабирование (funnel_l1.scale_concept, как scale_variant) - оси, которые
+    различаются (кроме repair; числа концепции уровня 0 округлены до 6 знаков - различие меньше 1e-6 не считается). Значения - [AWS,
+    scale_concept]"""
+    L1._prep(N0, FS.SEED, kv)
+    a = FS.concept(int(x["idx"]), N0, kv, FS.SEED)
+    a = FS.apply_case(a, x["concept"].get("case_arch") or FS.case_base(a))
+    b = L1.scale_concept(x["concept"], kv, N0, FS.SEED)
+    out = {}
+    for k in sorted(set(a) | set(b)):
+        u, v = a.get(k), b.get(k)
+        if k == "repair" or u == v:
+            continue
+        if isinstance(u, (int, float)) and isinstance(v, (int, float)) and not isinstance(u, bool) and abs(u - v) <= 1e-6 * max(1.0, abs(u)):
+            continue
+        out[k] = [round(float(w), 6) if isinstance(w, float) else w for w in (u, v)]
+    return out
+
+
+def starts_effect(designs, rows_doc, local_path=LOCAL_OUT):
+    """сдвиг от числа стартов на тех же вариантах KB7HE-3: итог AWS (rows_doc) минус локальный (slot_kb7he_local.json) - тот же
+    исходный вариант (scale_concept), старты 0 и 1 с теми же зёрнами (funnel_l1.optimize: зерно старта k - _rng_seed + [k]); итог
+    после проверки нерасчётных режимов может сдвинуться в обе стороны. Нет локального файла или другой код уровня 1 - n 0 и причина"""
+    if not os.path.exists(local_path):
+        return dict(n=0, note=f"нет {os.path.basename(local_path)}")
+    loc = _load(local_path)
+    if loc["rows_meta"]["code"]["l1_code_sha"] != (rows_doc.get("code") or {}).get("l1_code_sha"):
+        return dict(n=0, note="локальный итог посчитан другим кодом уровня 1 - не сравнивается")
+    prev = {d["j"]: d["kb7he"] for d in loc["designs"]}
+    pairs = []
+    for d in designs:
+        b, a = prev.get(d["j"]), d["kb7he"]
+        if b is None:
+            continue
+        both = bool(a.get("feasible")) and bool(b.get("feasible"))
+        pairs.append(dict(j=d["j"], feasible=[b.get("feasible"), a.get("feasible")],
+                          d_score=_r(a["score"] - b["score"], 4) if a.get("score") is not None and b.get("score") is not None else None,
+                          d_eta_el_pp=_r(a["eta_el"] - b["eta_el"]) if both else None))
+    de = [p["d_eta_el_pp"] for p in pairs if p["d_eta_el_pp"] is not None]
+    ds_ = [p["d_score"] for p in pairs if p["d_score"] is not None]
+    return dict(starts=[loc["rows_meta"]["starts"], rows_doc["starts"]], n=len(pairs), pairs=pairs, d_score=_rng(ds_),
+                d_eta_el_pp=_rng(de), n_eta_up=sum(1 for v in de if v > 0), n_eta_down=sum(1 for v in de if v < 0),
+                n_score_down=sum(1 for v in ds_ if v < 0),
+                note=("AWS минус локально на тех же вариантах KB7HE-3: тот же исходный вариант (scale_concept), старты 0 и 1 с теми же "
+                      "зёрнами - сдвиг от числа стартов; оптимизатор максимизирует оценку, КПД может сдвинуться в обе стороны"))
+
+
 def _rng(vals):
     v = [a for a in vals if a is not None]
     return [min(v), max(v)] if v else None
+
+
+def _ru(x, k):
+    """число для текста: k знаков, десятичная запятая"""
+    return f"{x:.{k}f}".replace(".", ",")
+
+
+def _ru_v(v):
+    return str(v) if isinstance(v, int) and not isinstance(v, bool) else _ru(v, 3) if isinstance(v, float) else str(v)
+
+
+def starts_note(loc, aws, diff):
+    """текст контроля числа стартов (j 72 на KV-3): числа - из CONTROL_KV3_J72_LOCAL, строки CSV AWS и start_concept_diff"""
+    d = ", ".join(f"{k} {_ru_v(v[0])} и {_ru_v(v[1])}" for k, v in diff.items())
+    return (f"2 старта и другой исходный вариант дают другой оптимум. Контроль - j {loc['j']} на {loc['kv']}: локально "
+            f"(funnel_l1.scale_variant, исходный вариант scale_concept, {loc['starts']} старта) оценка {_ru(loc['score'], 3)}, КПД на "
+            f"клеммах {_ru(loc['eta_el'], 2)} %; AWS L1 v3.6 (funnel_l1.evaluate_variant, концепция уровня 0, {aws['starts']} старта) - "
+            f"{_ru(aws['score'], 3)} и {_ru(aws['eta_el'], 2)} %. Оптимизатор максимизирует оценку, а не КПД; исходные варианты разные "
+            f"(AWS и scale_concept: {d}) - число стартов контроль не выделяет, направление сдвига КПД на KB7HE-3 от числа стартов не "
+            "известно. Окончательные числа - задача AWS slot-kb7he-s0 (4 старта); сдвиг от числа стартов на тех же вариантах (тот же "
+            "исходный вариант, старты 0 и 1 с теми же зёрнами) пишет merge (starts_effect)")
+
+
+def drive_end_text(designs, pt):
+    """конец отбора мощности: пакет (shafts0 слота) против вариантов (правило эскиза funnel_l1.layout) - в правила воронки не входит"""
+    ends = _count(d["kb7he"]["output_end"] or "нет данных" for d in designs)
+    mism = sum(1 for d in designs if d["fit"] and d["fit"]["drive_end_ok"] is False)
+    triv = sum(1 for d in designs if d["fit"] and d["fit"]["rpm_trivial"])
+    return (f"конец отбора мощности пакета - {pt['drive_end0'] or 'нет данных'} ({pt['drive_end0_src']}); у вариантов (правило эскиза "
+            "funnel_l1.layout: один ротор - холодный, со стороны входа; два - горячий, за силовой турбиной): "
+            + ", ".join(f"{k} - {v}" for k, v in ends.items()) +
+            f"; с другого конца, чем у пакета, - {mism} из {len(designs)}: генератор и редуктор переставлять или двигатель разворачивать - "
+            "правила воронки этого не проверяют (в fit.all_ok не входит, поле fit.drive_end_ok). Частота вала отбора у двухроторных "
+            f"({triv}) равна частоте вала пакета по построению (частота силовой турбины подбирается под пакет): fit.rpm_ok у них "
+            "выполняется тривиально (fit.rpm_trivial)")
 
 
 def report(rows_doc, kind):
@@ -368,27 +516,37 @@ def report(rows_doc, kind):
     got = [r["j"] for r in rows_doc["rows"]]
     if sorted(got) != sorted(want) or len(set(got)) != len(got):
         raise ValueError(f"набор строк не тот: нет {sorted(set(want) - set(got))}, лишние {sorted(set(got) - set(want))}")
-    if kind == "local" and (rows_doc["starts"] > LOCAL_STARTS or len(got) > LOCAL_N):
-        raise ValueError("локальный счёт вне предела владельца")
+    if kind == "local" and (rows_doc["starts"] > LOCAL_STARTS or len(got) > LOCAL_N or (rows_doc.get("maxfev") or 0) > MAXFEV
+                            or rows_doc.get("de_gens") is not None):
+        raise ValueError(f"локальный счёт вне предела владельца или отладочный: стартов {rows_doc['starts']}, вариантов {len(got)}, "
+                         f"maxfev {rows_doc.get('maxfev')}, поколений DE {rows_doc.get('de_gens')} (нужно: не больше {LOCAL_STARTS}, "
+                         f"{LOCAL_N}, {MAXFEV}, по умолчанию)")
     if kind == "aws" and rows_doc["starts"] != AWS_STARTS:
         raise ValueError(f"задача AWS: стартов {rows_doc['starts']}, нужно {AWS_STARTS}")
+    if kind == "aws" and rows_doc.get("maxfev") != MAXFEV:
+        raise ValueError(f"задача AWS: maxfev {rows_doc.get('maxfev')}, нужно {MAXFEV}")
+    if kind == "aws" and rows_doc.get("de_gens") is not None:
+        raise ValueError(f"задача AWS: отладочное число поколений DE {rows_doc.get('de_gens')} (нужно по умолчанию funnel_l1.DE_GENS)")
     ref = l04_reference()
     pt = point()
     order = {j: k for k, j in enumerate(want)}
     designs = [compare_row(r, by[r["j"]], ref, pt) for r in sorted(rows_doc["rows"], key=lambda r: order[r["j"]])]
     ok = [d for d in designs if d["compare"]]
-    fit = [d for d in designs if d["fit"] and d["fit"]["all_ok"]]
+    fit = [d for d in designs if d["kb7he"]["feasible"] and d["fit"] and d["fit"]["all_ok"]]     # допустимые и в допусках и отсеке
     best = max(ok, key=lambda d: d["kb7he"]["eta_el"]) if ok else None
+    ch = CMP_CHAIN
     summ = dict(n=len(designs), feasible=sum(1 for d in designs if d["kb7he"]["feasible"]), fit_all=len(fit),
+                n_error=sum(1 for d in designs if d["kb7he"]["reject"] == "error"),
                 eta_el_pct=_rng([d["kb7he"]["eta_el"] for d in ok]),
                 best=dict(j=best["j"], idx=best["idx"], eta_el=best["kb7he"]["eta_el"]) if best else None,
-                d_eta_vs_L1_pp=_rng([d["compare"]["d_eta_vs_L1_pp"] for d in ok]),
-                d_eta_vs_L1raw_pp=_rng([d["compare"]["d_eta_vs_L1raw_pp"] for d in ok]),
-                fuel_vs_L1_pct=_rng([d["compare"]["fuel_vs_L1_pct"] for d in ok]),
-                fuel_vs_L1raw_pct=_rng([d["compare"]["fuel_vs_L1raw_pct"] for d in ok]),
-                within_model_error_L1=sum(1 for d in ok if d["compare"]["within_model_error_L1"]),
-                within_model_error_L1raw=sum(1 for d in ok if d["compare"]["within_model_error_L1raw"]),
+                compared_chain=ch, **{f"d_eta_vs_{ch}_pp": _rng([d["compare"][f"d_eta_vs_{ch}_pp"] for d in ok]),
+                                      f"fuel_vs_{ch}_pct": _rng([d["compare"][f"fuel_vs_{ch}_pct"] for d in ok]),
+                                      f"within_model_error_{ch}": sum(1 for d in ok if d["compare"][f"within_model_error_{ch}"])},
                 d_eta_kb7he_minus_kv3_pp=_rng([d["compare"]["d_eta_kb7he_minus_kv3_pp"] for d in ok]),
+                output_end=_count(d["kb7he"]["output_end"] or "нет данных" for d in designs), drive_end0=pt["drive_end0"],
+                drive_end_mismatch=sum(1 for d in designs if d["fit"] and d["fit"]["drive_end_ok"] is False),
+                drive_end_mismatch_fit_all=sum(1 for d in fit if d["fit"]["drive_end_ok"] is False),
+                rpm_trivial=sum(1 for d in designs if d["fit"] and d["fit"]["rpm_trivial"]),
                 G_pct_of_G0=_rng([_r(d["kb7he"]["G"] / pt["G0"] * 100, 1) for d in ok]),
                 EGT_C=_rng([d["kb7he"]["EGT"] for d in ok]), dEGT_K=_rng([d["kb7he"]["dEGT"] for d in ok]),
                 env_L_m=_rng([d["kb7he"]["L_env"] for d in ok]), env_W_m=_rng([d["kb7he"]["W_env"] for d in ok]),
@@ -400,20 +558,23 @@ def report(rows_doc, kind):
         method=("та же дискретная схема варианта L1 v3.6 на точке KB7HE-3 (funnel_l1.scale_variant: непрерывные оси - заново в окнах "
                 "design() новой точки, оптимизация - DE + COBYLA, нерасчётные режимы, правила уровня 1 с пределами пакета KB7HE); "
                 "точка - слот gtu_family_results.json через process/blocks/_track.extra_target (в памяти процесса). Сравнение - только "
-                "той же моделью: КПД на клеммах против KB7HE, посчитанного цепочками L1 и L1raw оценки L04 на паспортах "
-                "(validation/l1_on_oem_passports.json); с паспортом KB7HE варианты не сравниваются. Всё - оценка."),
+                f"той же моделью: КПД на клеммах против KB7HE, посчитанного цепочкой {CMP_CHAIN} оценки L04 на паспортах "
+                f"(validation/l1_on_oem_passports.json; {CTX_CHAIN} - справочно); с паспортом KB7HE варианты не сравниваются. Всё - оценка."),
         scope=("одна модель турбин (meanline_l1.ax_turbine, Kacker & Okapuu) и одно ядро цикла; компрессор в моделях разный: у вариантов "
                "- центробежные ступени уровня 1 (meanline_l1), у KB7HE в L04 - осевые ступени по формуле уровня 0; у рекуперативных "
                "вариантов рекуператор (recup_l1), у KB7HE - нет; рекуператор паспортами не проверен (Mercury 50 - единственная "
-               "рекуперативная машина L04, степень регенерации не опубликована). Уровень 1 воронки берёт КПД осевых турбин eta_p с "
-               "привязкой AX_SHIFT - как цепочка L1; L1raw (без привязки) - справочно"),
-        rule_within=("«в пределах ошибки модели» - |разность| не больше 2·√2 ско ошибки цепочки хотя бы в одной из двух выборок (independent "
-                     "без KB7HE; она же без точки с наибольшей |ошибкой|): в разности две ошибки модели (на варианте и на KB7HE) - "
-                     "то же правило, что verdict.publish L04"),
+               f"рекуперативная машина L04, степень регенерации не опубликована). Сравнение - только с цепочкой {CMP_CHAIN}: уровень 1 "
+               f"воронки берёт КПД осевых турбин eta_p с привязкой AX_SHIFT, как {CMP_CHAIN}; КПД вариантов без привязки (eta_p_model) "
+               f"не считался - с {CTX_CHAIN} варианты не сравниваются (пары цепочек L04 строгие), {CTX_CHAIN} KB7HE - справочно "
+               "(разброс цепочек на KB7HE - reference.chain_spread_pp)"),
+        rule_within=(f"«в пределах ошибки модели» - |разность| с KB7HE по цепочке {CMP_CHAIN} не больше 2·√2 ско ошибки этой цепочки хотя "
+                     "бы в одной из двух выборок (independent без KB7HE; она же без точки с наибольшей |ошибкой|): в разности две ошибки "
+                     "модели (на варианте и на KB7HE) - то же правило, что verdict.publish L04"),
         fuel_rule="расход топлива против KB7HE той же моделью: eta_KB7HE / eta_варианта − 1 (при той же мощности на клеммах); минус - меньше",
         point=pt, reference=ref,
         set_rule=(f"локально - {LOCAL_N} лучших рекуперативных по КПД на клеммах KV-3 (AWS, 4 старта) после правила ресурса диска "
-                  f"(предел владельца: {LOCAL_N} вариантов, {LOCAL_STARTS} старта, maxfev {MAXFEV})" if kind == "local" else
+                  f"(предел владельца: {LOCAL_N} вариантов, {LOCAL_STARTS} старта; maxfev {MAXFEV} - как у задачи AWS, больше "
+                  "локально код не даёт)" if kind == "local" else
                   "отбор 50 после повторного слияния L1 v3.6 ∪ допустимые рекуперативные после правила ресурса диска"),
         design_set={k: v for k, v in ds.items() if k != "items"},
         rows_meta={k: rows_doc.get(k) for k in ("kind", "date", "software", "starts", "maxfev", "de_gens", "workers", "code", "run",
@@ -424,16 +585,27 @@ def report(rows_doc, kind):
         kv3_note="kv3_aws - тот же вариант на KV-3 (Taurus 60 GS) из CSV слияния L1 v3.6 (AWS 20261219T194117Z-92f6, 4 старта)",
         caveats=["посадка в пакет - по правилам воронки (мягкий допуск +20 % расхода, +100 K выхлопа, отсек длиной в треть пакета - "
                  "оценки); допуски заказчика не известны - итогового вердикта по пакету нет",
-                 "интерфейсы SGT-A05 (муфта, опоры, масляная система, САУ, пуск) не опубликованы - нет данных",
+                 "интерфейсы SGT-A05 (муфта, опоры, масляная система, САУ, пуск) не опубликованы - нет данных; опубликован только конец "
+                 "отбора мощности (ниже)",
+                 drive_end_text(designs, pt),
                  "масса двигателя SGT-A05 не опубликована (паспорт fleet: engine_kg пуст) - нет данных; модели баллов считают без неё",
                  "прочность дисков масштабированных вариантов CalculiX не считалась - только быстрые модели уровня 1",
                  "рекуператор паспортами не проверен"])
     if kind == "local":
-        doc["understates"] = dict(note=UNDERSTATE_NOTE, control_local=CONTROL_KV3_J72_LOCAL,
-                                  control_aws=dict(j=72, kv=REF_KV, starts=by[72]["kv3_aws"]["starts"],
-                                                   eta_el=by[72]["kv3_aws"]["eta_el"], src="CSV слияния L1 v3.6 (AWS, 4 старта)"))
+        loc = CONTROL_KV3_J72_LOCAL
+        aws = by[loc["j"]]["kv3_aws"]
+        diff = start_concept_diff(by[loc["j"]], loc["kv"])
+        doc["starts_control"] = dict(note=starts_note(loc, aws, diff), control_local=loc,
+                                     control_aws=dict(j=loc["j"], kv=loc["kv"], starts=aws["starts"], score=aws["score"],
+                                                      eta_el=aws["eta_el"], method=CONTROL_AWS_METHOD,
+                                                      src="CSV слияния L1 v3.6 (AWS 20261219T194117Z-92f6, 4 старта)"),
+                                     start_concept_diff=diff,
+                                     start_concept_rule=("start_concept_diff - оси исходного варианта j на KV-3, которые различаются: "
+                                                         "[AWS L1 v3.6 (концепция уровня 0), scale_concept] - slot_point.start_concept_diff"))
         doc["next"] = dict(jobs=f"{REL}/jobs_slot_kb7he.json", merge=f"python3 {REL}/slot_point.py merge --in "
                                                                      f"routes/gtu/platform/aws/runs/<run_id>/{JOB_NAME}")
+    else:
+        doc["starts_effect"] = starts_effect(designs, rows_doc)
     return doc
 
 
@@ -562,12 +734,17 @@ def build_jobs(branch=BRANCH, plan_out=None, path=JOBS, plan=True):
 
 # =========================================================================== слияние выхода AWS
 def merge(in_dir, out_dir=AWS_DIR, jobs_path=JOBS):
-    """выход машины slot-kb7he-s0 -> out_dir: _DONE.json (задача, код выхода 0), строки (точка, 4 старта, весь набор, sha256 кода
-    машины = пины файла задач), отчёт RESULTS_NAME; разбор копируется, если есть"""
+    """выход машины slot-kb7he-s0 -> out_dir: _DONE.json (задача, код выхода 0), строки (точка, 4 старта, maxfev 200, поколения DE по
+    умолчанию, весь набор, sha256 кода машины = пины файла задач), отчёт RESULTS_NAME; разбор копируется, если есть"""
     done = _load(os.path.join(in_dir, "_DONE.json"))
+    part = os.path.join(in_dir, PARTIAL_NAME.format(kv=KEY, starts=AWS_STARTS))
     if done.get("job") != JOB_NAME or done.get("exit_code") != 0:
-        raise ValueError(f"_DONE.json: задача {done.get('job')!r}, код выхода {done.get('exit_code')!r} (нужно {JOB_NAME}, 0)")
+        raise ValueError(f"_DONE.json: задача {done.get('job')!r}, код выхода {done.get('exit_code')!r} (нужно {JOB_NAME}, 0)"
+                         + (f"; строки посчитанных вариантов - {os.path.basename(part)}" if os.path.exists(part) else ""))
     p = os.path.join(in_dir, ROWS_NAME.format(kv=KEY, starts=AWS_STARTS))
+    if not os.path.exists(p):
+        raise ValueError(f"нет файла строк {os.path.basename(p)}" + (f"; есть {os.path.basename(part)} - счёт не закончен"
+                                                                     if os.path.exists(part) else ""))
     rows = _load(p)
     if rows.get("kind") != "aws":
         raise ValueError(f"строки набора {rows.get('kind')!r}, нужно aws")

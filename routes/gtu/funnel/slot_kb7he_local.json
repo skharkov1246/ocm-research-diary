@@ -3,9 +3,9 @@
  "date": "2026-12-19",
  "status": "предварительно, 2 старта",
  "kind": "local",
- "method": "та же дискретная схема варианта L1 v3.6 на точке KB7HE-3 (funnel_l1.scale_variant: непрерывные оси - заново в окнах design() новой точки, оптимизация - DE + COBYLA, нерасчётные режимы, правила уровня 1 с пределами пакета KB7HE); точка - слот gtu_family_results.json через process/blocks/_track.extra_target (в памяти процесса). Сравнение - только той же моделью: КПД на клеммах против KB7HE, посчитанного цепочками L1 и L1raw оценки L04 на паспортах (validation/l1_on_oem_passports.json); с паспортом KB7HE варианты не сравниваются. Всё - оценка.",
- "scope": "одна модель турбин (meanline_l1.ax_turbine, Kacker & Okapuu) и одно ядро цикла; компрессор в моделях разный: у вариантов - центробежные ступени уровня 1 (meanline_l1), у KB7HE в L04 - осевые ступени по формуле уровня 0; у рекуперативных вариантов рекуператор (recup_l1), у KB7HE - нет; рекуператор паспортами не проверен (Mercury 50 - единственная рекуперативная машина L04, степень регенерации не опубликована). Уровень 1 воронки берёт КПД осевых турбин eta_p с привязкой AX_SHIFT - как цепочка L1; L1raw (без привязки) - справочно",
- "rule_within": "«в пределах ошибки модели» - |разность| не больше 2·√2 ско ошибки цепочки хотя бы в одной из двух выборок (independent без KB7HE; она же без точки с наибольшей |ошибкой|): в разности две ошибки модели (на варианте и на KB7HE) - то же правило, что verdict.publish L04",
+ "method": "та же дискретная схема варианта L1 v3.6 на точке KB7HE-3 (funnel_l1.scale_variant: непрерывные оси - заново в окнах design() новой точки, оптимизация - DE + COBYLA, нерасчётные режимы, правила уровня 1 с пределами пакета KB7HE); точка - слот gtu_family_results.json через process/blocks/_track.extra_target (в памяти процесса). Сравнение - только той же моделью: КПД на клеммах против KB7HE, посчитанного цепочкой L1 оценки L04 на паспортах (validation/l1_on_oem_passports.json; L1raw - справочно); с паспортом KB7HE варианты не сравниваются. Всё - оценка.",
+ "scope": "одна модель турбин (meanline_l1.ax_turbine, Kacker & Okapuu) и одно ядро цикла; компрессор в моделях разный: у вариантов - центробежные ступени уровня 1 (meanline_l1), у KB7HE в L04 - осевые ступени по формуле уровня 0; у рекуперативных вариантов рекуператор (recup_l1), у KB7HE - нет; рекуператор паспортами не проверен (Mercury 50 - единственная рекуперативная машина L04, степень регенерации не опубликована). Сравнение - только с цепочкой L1: уровень 1 воронки берёт КПД осевых турбин eta_p с привязкой AX_SHIFT, как L1; КПД вариантов без привязки (eta_p_model) не считался - с L1raw варианты не сравниваются (пары цепочек L04 строгие), L1raw KB7HE - справочно (разброс цепочек на KB7HE - reference.chain_spread_pp)",
+ "rule_within": "«в пределах ошибки модели» - |разность| с KB7HE по цепочке L1 не больше 2·√2 ско ошибки этой цепочки хотя бы в одной из двух выборок (independent без KB7HE; она же без точки с наибольшей |ошибкой|): в разности две ошибки модели (на варианте и на KB7HE) - то же правило, что verdict.publish L04",
  "fuel_rule": "расход топлива против KB7HE той же моделью: eta_KB7HE / eta_варианта − 1 (при той же мощности на клеммах); минус - меньше",
  "point": {
   "kv": "KB7HE-3",
@@ -27,6 +27,8 @@
   "pkg_dims_note": "паспорт fleet (gtu_family_results.json, slot pkg)",
   "eta_gen": null,
   "eta_gen_src": null,
+  "drive_end0": "холодный",
+  "drive_end0_src": "gtu_family_results.json, слот SGT-A05 KB7HE (генератор): shafts0 «single (single-shaft, cold end drive)»",
   "soft_G": 25.247999999999998,
   "soft_EGT": 620.0,
   "soft_basis": "plugplay_model.SOFT: расход до +20 %, выхлоп до +100 K (решение владельца 14.11.2026; допуски заказчика не известны)",
@@ -42,11 +44,13 @@
   "model": "SGT-A05 KB7HE",
   "file": "routes/gtu/validation/l1_on_oem_passports.json",
   "sha256": "d00445437910ba61d788fec3497f3ceb6bf6e9051b7745951350d958abe83a7f",
+  "compared_chain": "L1",
   "chains": {
    "L1": {
     "eta_iface_pct": 35.90231242583246,
     "d_eta_pp_self": 2.841425292027708,
     "field": "eta_p",
+    "use": "сравнение: уровень 1 воронки - eta_p с привязкой AX_SHIFT, как эта цепочка",
     "sample": "independent без sgta05:KB7HE",
     "ids": [
      "taurus65:GS",
@@ -84,42 +88,12 @@
     "eta_iface_pct": 34.685020856727355,
     "d_eta_pp_self": 1.6241337229226005,
     "field": "eta_p_model",
-    "sample": "independent без sgta05:KB7HE",
-    "ids": [
-     "taurus65:GS",
-     "sgta05:KB5S",
-     "sgta05:KB7S",
-     "sgt100:MD5.7",
-     "saturn20:GS",
-     "saturn20:MD"
-    ],
-    "band": {
-     "n": 6,
-     "min": -6.356923369148319,
-     "max": 2.231056064980205,
-     "bias": 0.18472930674700136,
-     "sd": 3.3716556527887485
-    },
-    "without_max_abs": {
-     "n": 5,
-     "min": -0.5883457406488759,
-     "max": 2.231056064980205,
-     "bias": 1.4930598419260654,
-     "sd": 1.1713715813581014,
-     "dropped": "sgt100:MD5.7"
-    },
-    "two_sqrt2_sd": [
-     9.53648230365152,
-     3.3131391538700927
-    ],
-    "two_sd": [
-     6.743311305577497,
-     2.3427431627162028
-    ]
+    "use": "справочно: КПД вариантов без привязки (eta_p_model) не считался - с этой цепочкой варианты не сравниваются (пары цепочек L04: calibrated - L1, raw - L1raw)"
    }
-  }
+  },
+  "chain_spread_pp": 1.2172915691051074
  },
- "set_rule": "локально - 12 лучших рекуперативных по КПД на клеммах KV-3 (AWS, 4 старта) после правила ресурса диска (предел владельца: 12 вариантов, 2 старта, maxfev 200)",
+ "set_rule": "локально - 12 лучших рекуперативных по КПД на клеммах KV-3 (AWS, 4 старта) после правила ресурса диска (предел владельца: 12 вариантов, 2 старта; maxfev 200 - как у задачи AWS, больше локально код не даёт)",
  "design_set": {
   "n": 60,
   "n_top50_after": 50,
@@ -191,7 +165,7 @@
   "workers": 2,
   "code": {
    "l1_code_sha": "326c4184151fff78",
-   "slot_point_sha256": "ed52be6ad57abe15819456b83ffc4c4cb56b177072134e61fb6937a1520ea90b",
+   "slot_point_sha256": "27bad781206609d9c0c8a9e8599b1eb656d11841d4b19e2ff0968509ecbc59f7",
    "track_sha256": "fb8259bf591f46c26a7b1fd977aefb4e453685270d429b6fe54de76e35c368bf",
    "family_sha256": "81b207ccaa210bff635cf5271d6ce331d00e80ad6aadd3d75b791fc49dcc2b71",
    "fleet_sha256": "2b3099b5946b334b5bef595d125313cff0c392264996933bb3d5f24b07d457f9"
@@ -202,9 +176,9 @@
    "itype": null
   },
   "timing": {
-   "elapsed_s": 1312.2,
+   "elapsed_s": 1059.4,
    "cpu_s_parent": 0.2,
-   "cpu_s_rows": 2067.2
+   "cpu_s_rows": 2066.8
   }
  },
  "inputs": {
@@ -215,12 +189,13 @@
   "routes/gtu/gtu_family_results.json": "81b207ccaa210bff635cf5271d6ce331d00e80ad6aadd3d75b791fc49dcc2b71",
   "routes/gtu/fleet/gtu_fleet_sgta05.json": "2b3099b5946b334b5bef595d125313cff0c392264996933bb3d5f24b07d457f9",
   "routes/gtu/process/blocks/_track.py": "fb8259bf591f46c26a7b1fd977aefb4e453685270d429b6fe54de76e35c368bf",
-  "routes/gtu/funnel/slot_point.py": "ed52be6ad57abe15819456b83ffc4c4cb56b177072134e61fb6937a1520ea90b"
+  "routes/gtu/funnel/slot_point.py": "27bad781206609d9c0c8a9e8599b1eb656d11841d4b19e2ff0968509ecbc59f7"
  },
  "summary": {
   "n": 12,
   "feasible": 6,
   "fit_all": 6,
+  "n_error": 0,
   "eta_el_pct": [
    35.905,
    37.811
@@ -230,28 +205,27 @@
    "idx": 38458,
    "eta_el": 37.811
   },
+  "compared_chain": "L1",
   "d_eta_vs_L1_pp": [
    0.003,
    1.909
-  ],
-  "d_eta_vs_L1raw_pp": [
-   1.22,
-   3.126
   ],
   "fuel_vs_L1_pct": [
    -5.05,
    -0.01
   ],
-  "fuel_vs_L1raw_pct": [
-   -8.27,
-   -3.4
-  ],
   "within_model_error_L1": 6,
-  "within_model_error_L1raw": 6,
   "d_eta_kb7he_minus_kv3_pp": [
    -0.648,
    0.812
   ],
+  "output_end": {
+   "горячий": 12
+  },
+  "drive_end0": "холодный",
+  "drive_end_mismatch": 12,
+  "drive_end_mismatch_fit_all": 6,
+  "rpm_trivial": 12,
   "G_pct_of_G0": [
    112.3,
    119.0
@@ -334,8 +308,9 @@
     "life_min_h": 25000.0,
     "evals": 7812,
     "starts": 2,
-    "t_cpu_s": 238.43,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 241.15,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": true,
@@ -344,6 +319,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": 2.8,
     "EGT_margin_K": 239.9,
     "W_margin_m": 0.429,
@@ -355,9 +332,6 @@
     "d_eta_vs_L1_pp": 0.714,
     "fuel_vs_L1_pct": -1.95,
     "within_model_error_L1": true,
-    "d_eta_vs_L1raw_pp": 1.931,
-    "fuel_vs_L1raw_pct": -5.27,
-    "within_model_error_L1raw": true,
     "d_eta_kb7he_minus_kv3_pp": -0.648
    }
   },
@@ -417,8 +391,9 @@
     "life_min_h": 25000.0,
     "evals": 7819,
     "starts": 2,
-    "t_cpu_s": 240.85,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 241.9,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": true,
@@ -427,6 +402,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": 4.45,
     "EGT_margin_K": 252.0,
     "W_margin_m": 0.396,
@@ -438,9 +415,6 @@
     "d_eta_vs_L1_pp": 1.909,
     "fuel_vs_L1_pct": -5.05,
     "within_model_error_L1": true,
-    "d_eta_vs_L1raw_pp": 3.126,
-    "fuel_vs_L1raw_pct": -8.27,
-    "within_model_error_L1raw": true,
     "d_eta_kb7he_minus_kv3_pp": 0.812
    }
   },
@@ -500,8 +474,9 @@
     "life_min_h": 29603.0,
     "evals": 7770,
     "starts": 2,
-    "t_cpu_s": 240.59,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 244.11,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": true,
@@ -510,6 +485,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": 5.44,
     "EGT_margin_K": 239.7,
     "W_margin_m": 0.38,
@@ -521,9 +498,6 @@
     "d_eta_vs_L1_pp": 1.325,
     "fuel_vs_L1_pct": -3.56,
     "within_model_error_L1": true,
-    "d_eta_vs_L1raw_pp": 2.542,
-    "fuel_vs_L1raw_pct": -6.83,
-    "within_model_error_L1raw": true,
     "d_eta_kb7he_minus_kv3_pp": 0.468
    }
   },
@@ -583,8 +557,9 @@
     "life_min_h": 25001.0,
     "evals": 7792,
     "starts": 2,
-    "t_cpu_s": 97.75,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 100.36,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": false,
@@ -593,6 +568,8 @@
     "H_ok": true,
     "L_ok": false,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": -3.14,
     "EGT_margin_K": 266.8,
     "W_margin_m": 0.373,
@@ -658,8 +635,9 @@
     "life_min_h": 25003.0,
     "evals": 7805,
     "starts": 2,
-    "t_cpu_s": 94.87,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 96.59,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": false,
@@ -668,6 +646,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": -0.59,
     "EGT_margin_K": 226.0,
     "W_margin_m": 0.542,
@@ -733,8 +713,9 @@
     "life_min_h": 25001.0,
     "evals": 7886,
     "starts": 2,
-    "t_cpu_s": 101.41,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 99.14,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": false,
@@ -743,6 +724,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": -2.32,
     "EGT_margin_K": 243.4,
     "W_margin_m": 0.47,
@@ -808,8 +791,9 @@
     "life_min_h": 25001.0,
     "evals": 7817,
     "starts": 2,
-    "t_cpu_s": 94.89,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 93.02,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": false,
@@ -818,6 +802,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": -0.63,
     "EGT_margin_K": 240.0,
     "W_margin_m": 0.356,
@@ -883,8 +869,9 @@
     "life_min_h": 25750.0,
     "evals": 7808,
     "starts": 2,
-    "t_cpu_s": 248.07,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 247.81,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": true,
@@ -893,6 +880,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": 0.93,
     "EGT_margin_K": 235.8,
     "W_margin_m": 0.272,
@@ -904,9 +893,6 @@
     "d_eta_vs_L1_pp": 0.003,
     "fuel_vs_L1_pct": -0.01,
     "within_model_error_L1": true,
-    "d_eta_vs_L1raw_pp": 1.22,
-    "fuel_vs_L1raw_pct": -3.4,
-    "within_model_error_L1raw": true,
     "d_eta_kb7he_minus_kv3_pp": -0.298
    }
   },
@@ -966,8 +952,9 @@
     "life_min_h": 25000.0,
     "evals": 7814,
     "starts": 2,
-    "t_cpu_s": 103.68,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 101.68,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": false,
@@ -976,6 +963,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": -2.92,
     "EGT_margin_K": 234.8,
     "W_margin_m": 0.383,
@@ -1041,8 +1030,9 @@
     "life_min_h": 24998.0,
     "evals": 7863,
     "starts": 2,
-    "t_cpu_s": 102.43,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 102.68,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": false,
@@ -1051,6 +1041,8 @@
     "H_ok": true,
     "L_ok": false,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": -2.64,
     "EGT_margin_K": 223.0,
     "W_margin_m": 0.586,
@@ -1116,8 +1108,9 @@
     "life_min_h": 25000.0,
     "evals": 7794,
     "starts": 2,
-    "t_cpu_s": 252.05,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 250.45,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": true,
@@ -1126,6 +1119,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": 0.84,
     "EGT_margin_K": 243.1,
     "W_margin_m": 0.414,
@@ -1137,9 +1132,6 @@
     "d_eta_vs_L1_pp": 0.468,
     "fuel_vs_L1_pct": -1.29,
     "within_model_error_L1": true,
-    "d_eta_vs_L1raw_pp": 1.685,
-    "fuel_vs_L1raw_pct": -4.63,
-    "within_model_error_L1raw": true,
     "d_eta_kb7he_minus_kv3_pp": 0.468
    }
   },
@@ -1199,8 +1191,9 @@
     "life_min_h": 25002.0,
     "evals": 7774,
     "starts": 2,
-    "t_cpu_s": 252.23,
-    "n_out_rpm": 14600.0
+    "t_cpu_s": 247.92,
+    "n_out_rpm": 14600.0,
+    "output_end": "горячий"
    },
    "fit": {
     "G_ok": true,
@@ -1209,6 +1202,8 @@
     "H_ok": true,
     "L_ok": true,
     "rpm_ok": true,
+    "rpm_trivial": true,
+    "drive_end_ok": false,
     "G_margin_pct": 6.45,
     "EGT_margin_K": 225.0,
     "W_margin_m": 0.545,
@@ -1220,9 +1215,6 @@
     "d_eta_vs_L1_pp": 0.622,
     "fuel_vs_L1_pct": -1.7,
     "within_model_error_L1": true,
-    "d_eta_vs_L1raw_pp": 1.839,
-    "fuel_vs_L1raw_pct": -5.03,
-    "within_model_error_L1raw": true,
     "d_eta_kb7he_minus_kv3_pp": 0.641
    }
   }
@@ -1230,13 +1222,14 @@
  "kv3_note": "kv3_aws - тот же вариант на KV-3 (Taurus 60 GS) из CSV слияния L1 v3.6 (AWS 20261219T194117Z-92f6, 4 старта)",
  "caveats": [
   "посадка в пакет - по правилам воронки (мягкий допуск +20 % расхода, +100 K выхлопа, отсек длиной в треть пакета - оценки); допуски заказчика не известны - итогового вердикта по пакету нет",
-  "интерфейсы SGT-A05 (муфта, опоры, масляная система, САУ, пуск) не опубликованы - нет данных",
+  "интерфейсы SGT-A05 (муфта, опоры, масляная система, САУ, пуск) не опубликованы - нет данных; опубликован только конец отбора мощности (ниже)",
+  "конец отбора мощности пакета - холодный (gtu_family_results.json, слот SGT-A05 KB7HE (генератор): shafts0 «single (single-shaft, cold end drive)»); у вариантов (правило эскиза funnel_l1.layout: один ротор - холодный, со стороны входа; два - горячий, за силовой турбиной): горячий - 12; с другого конца, чем у пакета, - 12 из 12: генератор и редуктор переставлять или двигатель разворачивать - правила воронки этого не проверяют (в fit.all_ok не входит, поле fit.drive_end_ok). Частота вала отбора у двухроторных (12) равна частоте вала пакета по построению (частота силовой турбины подбирается под пакет): fit.rpm_ok у них выполняется тривиально (fit.rpm_trivial)",
   "масса двигателя SGT-A05 не опубликована (паспорт fleet: engine_kg пуст) - нет данных; модели баллов считают без неё",
   "прочность дисков масштабированных вариантов CalculiX не считалась - только быстрые модели уровня 1",
   "рекуператор паспортами не проверен"
  ],
- "understates": {
-  "note": "2 старта занижают итог оптимизации против 4 стартов AWS: контроль - вариант j 72 на KV-3 тем же кодом и 2 стартами даёт 36,37 % на клеммах против 37,26 % у AWS (4 старта); окончательные числа - задача AWS slot-kb7he-s0",
+ "starts_control": {
+  "note": "2 старта и другой исходный вариант дают другой оптимум. Контроль - j 72 на KV-3: локально (funnel_l1.scale_variant, исходный вариант scale_concept, 2 старта) оценка 5,070, КПД на клеммах 36,37 %; AWS L1 v3.6 (funnel_l1.evaluate_variant, концепция уровня 0, 4 старта) - 5,031 и 37,26 %. Оптимизатор максимизирует оценку, а не КПД; исходные варианты разные (AWS и scale_concept: lt 1,575 и 1,476, nt 1 и 2, phit 0,526 и 0,553) - число стартов контроль не выделяет, направление сдвига КПД на KB7HE-3 от числа стартов не известно. Окончательные числа - задача AWS slot-kb7he-s0 (4 старта); сдвиг от числа стартов на тех же вариантах (тот же исходный вариант, старты 0 и 1 с теми же зёрнами) пишет merge (starts_effect)",
   "control_local": {
    "j": 72,
    "kv": "KV-3",
@@ -1247,15 +1240,33 @@
    "G": 22.665,
    "EGT": 403.8,
    "t_cpu_s": 238.1,
+   "method": "funnel_l1.scale_variant: исходный вариант - funnel_l1.scale_concept (непрерывные оси заново в окнах design)",
    "src": "scratchpad сессии A14 19.12.2026 (funnel_l1.scale_variant, тот же код уровня 1); в репозитории файла нет - data/known_gaps.json, gtu-slot-kb7he-a14"
   },
   "control_aws": {
    "j": 72,
    "kv": "KV-3",
    "starts": 4,
+   "score": 5.0307,
    "eta_el": 37.264,
-   "src": "CSV слияния L1 v3.6 (AWS, 4 старта)"
-  }
+   "method": "funnel_l1.evaluate_variant: исходный вариант - концепция уровня 0 (funnel_space.concept + apply_case)",
+   "src": "CSV слияния L1 v3.6 (AWS 20261219T194117Z-92f6, 4 старта)"
+  },
+  "start_concept_diff": {
+   "lt": [
+    1.575019,
+    1.475694
+   ],
+   "nt": [
+    1,
+    2
+   ],
+   "phit": [
+    0.526308,
+    0.552637
+   ]
+  },
+  "start_concept_rule": "start_concept_diff - оси исходного варианта j на KV-3, которые различаются: [AWS L1 v3.6 (концепция уровня 0), scale_concept] - slot_point.start_concept_diff"
  },
  "next": {
   "jobs": "routes/gtu/funnel/jobs_slot_kb7he.json",
