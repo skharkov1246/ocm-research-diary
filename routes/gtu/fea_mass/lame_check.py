@@ -40,9 +40,14 @@ L = √(1 + 3·(r_отв/r_пика)⁴) (1,058-1,089 у колёс калибр
 перестроения сетки (NOISE_SIGMAS, доли вердиктов). Правило закреплено: lame_expect хранит sha256 этого файла и константы (pinned),
 check --expect сверяет их (pin_check; --strict - отказ при расхождении).
 Колесо с |conv| > CONV_LIM, не вошедшее в калибровку (lame_src.calib_used false), в сводный вердикт не входит (excluded, справочно).
-Сводный вердикт (физика) - по остальным: хоть одно «отвергнута» - отвергнута; все «подтверждена» - подтверждена; иначе не решено.
-«Отвергнута» слабое (rejection: weak), если все отвергнувшие колёса - на стороне conv(1) не дальше MT_NOISE за полосой Ричардсона:
-при верной Ламе с остаточной ошибкой fine у K_MAX и шумом перестроения сетки так бывает (ожидание noise rich_own_nodes_p1, оценка).
+Сводный вердикт (физика) - по остальным, с решаемостью колёс, записанной до счёта (круг 7: lame_expect wheels[].decidable - при всех
+сценариях без шума Ламе подтверждена, «не влияет» отвергнута; без записи - тем же счётом по lame_src, a_priori_decidable): отказ
+решаемого колеса - отвергнута, всегда сильное (под верной Ламе решаемое колесо у края полосы при σ шума NOISE_SIGMA не отказывает);
+отказывают только нерешаемые колёса, каждое на стороне conv(1) не дальше MT_NOISE за своей полосой Ричардсона (reject_near_guard), а
+решаемые колёса есть и все подтверждены - не решено (так бывает при верной Ламе с остаточной ошибкой fine у K_MAX и шумом перестроения
+сетки, ожидание noise rich_own_nodes_p1, оценка); отказ нерешаемого колеса дальше MT_NOISE за полосой - отвергнута, сильное; только
+нерешаемые у края, а решаемые не все подтверждены или их нет - отвергнута слабое (rejection: weak); все «подтверждена» -
+подтверждена; иначе не решено.
 Область: односторонние цельные колёса компрессора с пиком ступицы на задней (свободной) грани; на двусторонние цельные колёса
 (пик внутри металла у плоскости симметрии, l3_v33:r04_j3/comp1) исход серии не переносится.
 
@@ -474,26 +479,46 @@ def wheel_verdict(w, src, pts, tol=TOL):
     return _close(row, base_why, phys_why, ph)
 
 
+AGG_RULE = ("сводный (круг 7): колёса excluded не входят; решаемость колеса - записанная до счёта (lame_expect wheels[].decidable; без "
+            "записи - a_priori_decidable по lame_src; неизвестна - как нерешаемое); отказ решаемого колеса - отвергнута, всегда "
+            "сильное; отказывают только нерешаемые колёса, каждое на стороне conv(1) не дальше MT_NOISE за своей полосой Ричардсона "
+            "(reject_near_guard), а решаемые колёса есть и все подтверждены - не решено; отказ нерешаемого колеса дальше MT_NOISE за "
+            "полосой (или на другой стороне) - отвергнута, сильное; только нерешаемые у края, а решаемые не все подтверждены или их "
+            "нет - отвергнута слабое (weak); все подтверждены - подтверждена; иначе (и если входящих колёс нет) - не решено")
+
+
 def aggregate(rows):
-    """сводный вердикт физики: колёса excluded не входят; хоть одно «отвергнута» - отвергнута, все «подтверждена» - подтверждена;
-    входящих колёс нет - не решено"""
+    """сводный вердикт физики (AGG_RULE): колёса excluded не входят; отказ решаемого колеса (decidable True) - отвергнута; отказывают
+    только нерешаемые колёса у края своей полосы Ричардсона (не дальше MT_NOISE), а решаемые есть и все подтверждены - не решено;
+    иначе хоть одно «отвергнута» - отвергнута; все «подтверждена» - подтверждена; входящих колёс нет - не решено"""
     inc = [r for r in rows if not r.get("excluded")]
     if any(r["verdict"] == "отвергнута" for r in inc):
-        return "отвергнута"
+        return "не решено" if rejection(rows)["undecided_near_only"] else "отвергнута"
     if inc and all(r["verdict"] == "подтверждена" for r in inc):
         return "подтверждена"
     return "не решено"
 
 
 def rejection(rows):
-    """чтение «отвергнута» (вердикт не меняет): отвергнувшие колёса (входящие) и те из них, у кого dev_fine на стороне conv(1) не
-    дальше MT_NOISE за полосой Ричардсона (reject_near_guard); weak - все отвергнувшие у края: при верной Ламе с k у K_MAX (p 1 по
-    узлам) и шумом перестроения сетки так бывает (lame_expect noise.aggregate rich_own_nodes_p1, оценка)"""
-    inc = [r for r in rows if not r.get("excluded") and r["verdict"] == "отвергнута"]
-    near = [r["wheel"] for r in inc if (r.get("physics") or {}).get("reject_near_guard")]
-    return dict(rejected_by=[r["wheel"] for r in inc], near_guard=near, weak=bool(inc) and len(near) == len(inc),
-                rule="weak: все отвергнувшие колёса - dev_fine на стороне conv(1) за полосой Ричардсона не дальше MT_NOISE (слабое "
-                     "отвержение: остаточная ошибка fine у K_MAX плюс шум перестроения сетки дают то же); иначе - сильное")
+    """чтение отказов (входящие колёса; решаемость - поле decidable строки: True - решаемое до счёта, False или None - нет):
+    decidable_rejected_by - отказ решаемого колеса (сильное всегда: под верной Ламе решаемое колесо у края не отказывает - lame_expect
+    wheels[].noise, оценка); near_guard / beyond_guard - нерешаемые отвергнувшие колёса с dev_fine на стороне conv(1) не дальше
+    MT_NOISE за полосой Ричардсона (reject_near_guard) и остальные; undecided_near_only - отказывают только нерешаемые у края, а решаемые
+    колёса есть и все подтверждены: сводный - не решено (при верной Ламе с k у K_MAX и шумом перестроения сетки так бывает,
+    lame_expect noise.aggregate rich_own_nodes_p1, оценка); weak - только нерешаемые у края, а решаемые не все подтверждены или их нет:
+    отвергнута слабое; strong - отвергнута сильное (отказ решаемого колеса или нерешаемого дальше края)"""
+    inc = [r for r in rows if not r.get("excluded")]
+    rej = [r for r in inc if r["verdict"] == "отвергнута"]
+    dec_rej = [r["wheel"] for r in rej if r.get("decidable") is True]
+    und = [r for r in rej if r.get("decidable") is not True]
+    near = [r["wheel"] for r in und if (r.get("physics") or {}).get("reject_near_guard")]
+    beyond = [r["wheel"] for r in und if not (r.get("physics") or {}).get("reject_near_guard")]
+    dec = [r for r in inc if r.get("decidable") is True]
+    dec_ok = bool(dec) and all(r["verdict"] == "подтверждена" for r in dec)
+    near_only = bool(rej) and not dec_rej and not beyond
+    return dict(rejected_by=[r["wheel"] for r in rej], decidable_rejected_by=dec_rej, near_guard=near, beyond_guard=beyond,
+                decidable=[r["wheel"] for r in dec], decidable_confirmed=dec_ok, undecided_near_only=near_only and dec_ok,
+                weak=near_only and not dec_ok, strong=bool(rej) and not near_only, rule=AGG_RULE)
 
 
 def k_hub_check(rows, calib):
@@ -587,12 +612,21 @@ def action_physics(verdict, soften=None, rej=None):
     if verdict == "отвергнута":
         txt = ("физика: yr ступицы зависит от отверстия не по Ламе (сетка fine) - формулу Ламе в калибровке и в reverdict_l3_solid "
                "заменить замеренным множителем base; вариант c l3_gate остаётся")
+        if rej and rej.get("decidable_rejected_by"):
+            txt += (f"; сильное: отвергает решаемое до счёта колесо ({', '.join(rej['decidable_rejected_by'])}) - под верной Ламе "
+                    "оно у края полосы не отказывает (оценка: lame_expect wheels[].noise)")
         if rej and rej.get("weak"):
-            txt += (f"; СЛАБО: все отвергнувшие колёса ({', '.join(rej['near_guard'])}) у края полосы Ричардсона (не дальше MT_NOISE "
-                    f"{MT_NOISE:.4f}) - при верной Ламе с остаточной ошибкой fine у K_MAX и шумом перестроения сетки так бывает "
-                    "(оценка: lame_expect noise.aggregate rich_own_nodes_p1); вывод о физике - после третьей сетки при s = 1; "
-                    "калибровка - по factor_measured base в любом случае")
+            txt += (f"; СЛАБО: отвергают только нерешаемые до счёта колёса ({', '.join(rej['near_guard'])}), все у края полосы "
+                    f"Ричардсона (не дальше MT_NOISE {MT_NOISE:.4f}), а решаемые колёса не все подтверждены или их нет - при верной "
+                    "Ламе с остаточной ошибкой fine у K_MAX и шумом перестроения сетки так бывает (оценка: lame_expect "
+                    "noise.aggregate rich_own_nodes_p1); вывод о физике - после третьей сетки при s = 1; калибровка - по "
+                    "factor_measured base в любом случае")
         return txt
+    if rej and rej.get("undecided_near_only"):
+        return (f"физика: не решено - отвергают только нерешаемые до счёта колёса ({', '.join(rej['near_guard'])}), каждое не дальше "
+                f"MT_NOISE {MT_NOISE:.4f} за своей полосой Ричардсона, а решаемые ({', '.join(rej['decidable'])}) подтверждены: так "
+                "бывает при верной Ламе с остаточной ошибкой fine у K_MAX и шумом перестроения сетки (оценка: lame_expect "
+                "noise.aggregate rich_own_nodes_p1) - разбор по why колеса; вариант c l3_gate остаётся")
     return "физика: не решено - разбор по why колеса (excluded - справочно); вариант c l3_gate остаётся"
 
 
@@ -627,9 +661,10 @@ def pinned_constants(tol=TOL):
         rich_p=list(RICH_P), k_max=_r(K_MAX), rim_lim=RIM_LIM, face_tol=FACE_TOL, excl_k=EXCL_K)))
 
 
-def pin_check(expect_doc, srcs, tol=TOL, cases_sha=None, expect_sha=None):
+def pin_check(expect_doc, srcs, tol=TOL, cases_sha=None, expect_sha=None, decidable=None):
     """сверка правила с записанным до счёта (lame_expect): sha256 lame_check.py, константы pinned_constants, файл случаев, предел
-    mesh_term и полоса Ричардсона каждого колеса (srcs {колесо: lame_src}). ok false - правило не то, что записано"""
+    mesh_term и полоса Ричардсона каждого колеса (srcs {колесо: lame_src}), решаемость колёс (decidable {колесо: a_priori_decidable}
+    против wheels[].decidable). ok false - правило не то, что записано"""
     cur = code_sha()
     diffs = []
     if expect_doc.get("lame_check_sha256") != cur:
@@ -649,9 +684,12 @@ def pin_check(expect_doc, srcs, tol=TOL, cases_sha=None, expect_sha=None):
         for k, v in (("mesh_term_cap", _r(cap) if cap is not None else None), ("rich_guard", _r(rg[0]) if rg is not None else None)):
             if tw and tw.get(k) != v:
                 diffs.append(f"{w}: {k} {v} против записанного {tw.get(k)}")
+        if decidable is not None and w in decidable and e.get("decidable") != decidable[w]:
+            diffs.append(f"{w}: decidable {decidable[w]} против записанного {e.get('decidable')}")
     return dict(ok=not diffs, lame_check_sha256=cur, expect_lame_check_sha256=expect_doc.get("lame_check_sha256"), expect_sha256=expect_sha,
-                diffs=diffs, rule="правило проверки - то, что записано до счёта: sha256 lame_check.py, константы, предел mesh_term и "
-                                  "полоса Ричардсона колёс - как в lame_expect; иначе check --strict отказывает, без --strict - ok false")
+                diffs=diffs, rule="правило проверки - то, что записано до счёта: sha256 lame_check.py, константы, предел mesh_term, "
+                                  "полоса Ричардсона и решаемость колёс - как в lame_expect; иначе check --strict отказывает, без "
+                                  "--strict - ok false")
 
 
 def check(results, cases_doc, cases_sha=None, tol=TOL, calib=None, expect_doc=None, expect_sha=None, strict=False):
@@ -660,15 +698,21 @@ def check(results, cases_doc, cases_sha=None, tol=TOL, calib=None, expect_doc=No
     if cases_sha and results.get("cases_sha256") and results["cases_sha256"] != cases_sha:
         raise SystemExit(f"итог 3D не по этому файлу случаев: cases_sha256 {results['cases_sha256']} против {cases_sha}")
     ser = series(cases_doc["cases"])
-    pin = pin_check(expect_doc, {w: g["src"] for w, g in ser.items()}, tol, cases_sha, expect_sha) if expect_doc is not None else None
+    dec_now = {w: a_priori_decidable(w, g["src"], sorted(g["scales"], reverse=True), tol) for w, g in ser.items()}
+    pin = (pin_check(expect_doc, {w: g["src"] for w, g in ser.items()}, tol, cases_sha, expect_sha, decidable=dec_now)
+           if expect_doc is not None else None)
     if strict and (pin is None or not pin["ok"]):
         raise SystemExit("правило проверки не то, что записано до счёта: " + ("; ".join(pin["diffs"]) if pin else "нет --expect"))
+    dec_rec = {w["wheel"]: w.get("decidable") for w in (expect_doc or {}).get("wheels") or []}
     variants = results.get("variants") if results.get("variants") is not None else results.get("results") or []
     by_j = {v["j"]: v for v in variants}
     rows = []
     for w, g in ser.items():
         pts = {s: (point(by_j[j], g["src"]["part"]) if j in by_j else None) for s, j in g["scales"].items()}
-        rows.append(wheel_verdict(w, g["src"], pts, tol))
+        r = wheel_verdict(w, g["src"], pts, tol)
+        rec = w in dec_rec
+        r.update(decidable=dec_rec[w] if rec else dec_now[w], decidable_source="lame_expect" if rec else "a_priori_decidable")
+        rows.append(r)
     n = {v: sum(1 for r in rows if r["verdict"] == v) for v in VERDICTS}
     verdict = aggregate(rows)
     kh = k_hub_check(rows, calib)
@@ -680,7 +724,8 @@ def check(results, cases_doc, cases_sha=None, tol=TOL, calib=None, expect_doc=No
     exc = [r["wheel"] for r in rows if r.get("excluded")]
     return dict(title="Проверка поправки Ламе (L1 v3.5, ARTIFACTS bore_edge) по 3D-серии l3_lame", verdict=verdict, counts=n, excluded=exc,
                 physics=dict(question=Q_PHYS, verdict=verdict, counts=n, excluded=exc, rule=RULE_PHYSICS, action=ap, soften_c_to_a=sf,
-                             rejection=rj),
+                             rejection=rj, aggregate_rule=AGG_RULE,
+                             decidable={r["wheel"]: r["decidable"] for r in rows if not r.get("excluded")}),
                 calibration=dict(question=Q_CAL, basis="base", k_hub_check=kh, rule=RULE_CALIB, action=ac),
                 action=f"{ap} || {ac}", rule=RULE, scope=SCOPE, tol=tol, conv_phys=CONV_PHYS, fine_rav_k=FINE_RAV_K,
                 repro_tol=REPRO_TOL, conv_repro_tol=CONV_REPRO_TOL, conv_lim=CONV_LIM, share_band=SHARE_BAND,
@@ -708,11 +753,9 @@ RULE_PHYSICS = (
     "одного s (same_point false); допуск колеса не меньше отклонения при «отверстие не влияет» D_no = L(1)·ΣL/ΣL² − 1; и любая "
     "причина калибровки. Доли base и fine вместе не сравниваются (их разность ≈ −mesh_term·L(1)/(L(1) − 1) - уже в пределе "
     f"mesh_term). Ламе верна, а |dev_base| > {TOL:g} - «Ламе верна; base недооценивает (переоценивает) отверстие — в калибровку "
-    f"factor_measured base», не «отвергнута». Сводный: колёса excluded (|conv| > {CONV_LIM:g} и не в калибровке) не входят; хоть одно "
-    "отвергает - отвергнута; все подтверждают - подтверждена; иначе не решено; «отвергнута» слабое (rejection weak), если все "
-    "отвергнувшие колёса не дальше MT_NOISE за полосой Ричардсона на стороне conv(1) - вердикт тот же, вывод о физике - после третьей "
-    "сетки. Смягчение c -> a - только если доля fine каждого "
-    "колеса в 1 ± TOL/(L_max − 1) (soften_c_to_a). Область - односторонние цельные колёса с пиком на задней грани")
+    f"factor_measured base», не «отвергнута». Excluded - |conv| > {CONV_LIM:g} и не в калибровке. С" + AGG_RULE[1:] + "; отвергнута "
+    "слабое - вывод о физике после третьей сетки. Смягчение c -> a - только если доля fine каждого колеса в 1 ± TOL/(L_max − 1) "
+    "(soften_c_to_a). Область - односторонние цельные колёса с пиком на задней грани")
 RULE_CALIB = (
     "Калибровка (сетка base, всегда): factor_measured = yr(1)/yr_0 сетки base; k_hub_check: k_yr = k_yr_raw / factor_measured base у "
     "колёс калибровки с применимым множителем при любом вердикте физики; колесо выше общего k_hub - калибровку пересобрать с "
@@ -813,6 +856,27 @@ def scenario_points(src, scales):
 _ORDER = {"подтверждена": 0, "не решено": 1, "отвергнута": 2}
 
 
+def decidable_from(verdicts, unconv=False):
+    """решаемость колеса до счёта по вердиктам сценариев без шума {сценарий: вердикт}: при всех сценариях «Ламе верна» - подтверждена,
+    при всех «не влияет» - отвергнута, и сетка источника сошлась (|conv(1)| <= CONV_LIM)"""
+    true = {v for k, v in verdicts.items() if k in LAME_TRUE}
+    no = {v for k, v in verdicts.items() if k in NO_EFFECT}
+    return true == {"подтверждена"} and no == {"отвергнута"} and not unconv
+
+
+def a_priori_decidable(w, src, scales, tol=TOL):
+    """решаемость колеса, записываемая в ожидание до счёта (expect: wheels[].decidable), тем же счётом по lame_src: сценарии без шума
+    (scenario_points) -> wheel_verdict -> decidable_from. None - в lame_src нет чисел для сценариев (решаемость неизвестна: в сводном -
+    как нерешаемое)"""
+    try:
+        spts = scenario_points(src, scales)
+        verdicts = {k: wheel_verdict(w, src, {s: _synth(src, s, ys[s], cs[s]) for s in scales}, tol)["verdict"] for k, (ys, cs) in spts.items()}
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return None
+    c = _num(src.get("conv_hub"))
+    return decidable_from(verdicts, c is not None and abs(c) > CONV_LIM)
+
+
 def rich_scan(w, src, scales, tol=TOL, fam="point", grid=RICH_SCAN):
     """перебор семейства Ричардсона по k (остаточная ошибка fine при s = 1 = k·conv(1)): вердикты физики по сетке k, наибольший k,
     до которого колесо подтверждает (все k' <= k), первый k «не решено» и первый «отвергнута»; монотонность последовательности
@@ -883,15 +947,20 @@ def noise_runs(w, src, scales, pts, tol=TOL, sigmas=NOISE_SIGMAS, n=NOISE_N, see
     return out
 
 
-NEAR_KEY = "отвергнута у края"   # доля розыгрышей «отвергнута», у которых все отвергнувшие колёса у края полосы Ричардсона (слабое)
+NEAR_KEY = "отвергнута у края"   # колесо: доля розыгрышей «отвергнута» у края полосы Ричардсона (reject_near_guard; у решаемого колеса
+                                 # отказ всё равно сильный); сводный: доля «отвергнута» слабое (rejection weak, круг 7)
+DOWN_KEY = "не решено: отказ нерешаемых у края"   # сводный: доля «не решено», где отвергли только нерешаемые колёса у края своей
+                                                  # полосы, а решаемые подтвердили (rejection undecided_near_only, круг 7)
 
 
-def _freq(seq, near=None):
+def _freq(seq, near=None, down=None):
     if not seq:
         return None
     d = {v: round(sum(1 for x in seq if x == v) / len(seq), 4) for v in VERDICTS}
     if near is not None:
         d[NEAR_KEY] = round(sum(1 for x in near if x) / len(seq), 4)
+    if down is not None:
+        d[DOWN_KEY] = round(sum(1 for x in down if x) / len(seq), 4)
     return d
 
 
@@ -1009,12 +1078,10 @@ def expect(cases_doc, tol=TOL, calib=None, noise_n=NOISE_N, evidence=None):
                                 "D_no, а отвергается, только если D_no за полосой Ричардсона (no_effect_rejectable: при mesh_term 0 и на "
                                 "пределе; mesh_term_no_effect_rejectable_max - наибольший |mesh_term|, при котором ещё отвергается); "
                                 "«половина Ламе» лежит на краю - от Ламе не отличается")
-        exp_true = sorted({sc[k]["verdict"] for k in LAME_TRUE if k in sc}, key=_ORDER.get)
-        exp_no = sorted({sc[k]["verdict"] for k in NO_EFFECT if k in sc}, key=_ORDER.get)
         und = [k for k in LAME_TRUE if k in sc and sc[k]["verdict"] != "подтверждена"]
         false_rej = [k for k in LAME_TRUE if k in sc and sc[k]["verdict"] == "отвергнута"]
         no_und = [k for k in NO_EFFECT if k in sc and sc[k]["verdict"] != "отвергнута"]
-        decidable = exp_true == ["подтверждена"] and exp_no == ["отвергнута"]
+        decidable = decidable_from({k: v["verdict"] for k, v in sc.items()})
         rich = None if unconv else {fam: rich_scan(w, src, scales, tol, fam) for fam in RICH_FAMS}
         if unconv:
             expected = ("не решено: в источнике |conv| > %g (hub_unconverged) - сетка не сошлась%s" %
@@ -1053,8 +1120,9 @@ def expect(cases_doc, tol=TOL, calib=None, noise_n=NOISE_N, evidence=None):
                          note="pred - сетка base, если она следует Ламе (yr - в точке, yr_ball - осреднение по шару base, оценка); "
                               "сценарии - исход того же правила на числах источника; noise - доли вердиктов с шумом перестроения сетки"))
     inc = [r["wheel"] for r in rows if not r["excluded_expected"]]
-    agg = {k: aggregate([dict(verdict=r["verdict"], excluded=r["excluded"]) for r in v]) for k, v in per_sc.items()
-           if len(v) == len(rows)}
+    dmap = {r["wheel"]: r["decidable"] for r in rows}
+    agg = {k: aggregate([dict(wheel=r["wheel"], verdict=r["verdict"], excluded=r["excluded"], decidable=dmap[r["wheel"]],
+                              physics=r["physics"]) for r in v]) for k, v in per_sc.items() if len(v) == len(rows)}
     soft = {k: soften_check(v, calib, tol)["ok"] for k, v in per_sc.items() if len(v) == len(rows) and soften_check(v, calib, tol)}
     nagg = {}
     for world in NOISE_WORLDS:
@@ -1063,10 +1131,16 @@ def expect(cases_doc, tol=TOL, calib=None, noise_n=NOISE_N, evidence=None):
             if any(q is None for _, q in seqs):
                 continue
             ex = {r["wheel"]: r["excluded_expected"] for r in rows}
-            draws = [aggregate([dict(verdict=q[i], excluded=ex[wh]) for wh, q in seqs]) for i in range(noise_n)]
-            weak = [d == "отвергнута" and all(noise_near[wh][world][sg][i] for wh, q in seqs if q[i] == "отвергнута" and not ex[wh])
-                    for i, d in enumerate(draws)]
-            nagg.setdefault(world, {})[sg] = _freq(draws, weak)
+            dc = {r["wheel"]: r["decidable"] for r in rows}
+            draws, weak, down = [], [], []
+            for i in range(noise_n):
+                rr = [dict(wheel=wh, verdict=q[i], excluded=ex[wh], decidable=dc[wh],
+                           physics=dict(reject_near_guard=noise_near[wh][world][sg][i])) for wh, q in seqs]
+                d, rj = aggregate(rr), rejection(rr)
+                draws.append(d)
+                weak.append(d == "отвергнута" and rj["weak"])
+                down.append(d == "не решено" and rj["undecided_near_only"])
+            nagg.setdefault(world, {})[sg] = _freq(draws, weak, down)
     cal = {}
     if calib:
         for k, v in per_sc.items():
@@ -1087,9 +1161,10 @@ def expect(cases_doc, tol=TOL, calib=None, noise_n=NOISE_N, evidence=None):
         k_range=[_r(min(x[3] for x in RICH_KS), 4), _r(K_MAX, 4)],
         guard=RICH_GUARD_RULE,
         note="правдоподобный k - 0,73-2,70; полоса Ричардсона (K_MAX − 1)·|conv(1)| за допуском - «не решено», поэтому при k <= K_MAX "
-             "ложного «отвергнута» при Ламе нет без шума; с шумом перестроения сетки у k = K_MAX - бывает (noise.aggregate "
-             "rich_own_nodes_p1, ключ «отвергнута у края» - слабое отвержение); при p < 1 (k > 2,70) - возможно и без шума (rich_scan "
-             "k_first_rejected)")
+             "ложного «отвергнута» при Ламе нет без шума; с шумом перестроения сетки у k = K_MAX нерешаемые колёса отказывают у края "
+             "полосы - при подтверждении решаемых это «не решено» (круг 7, noise.aggregate rich_own_nodes_p1, ключ «не решено: отказ "
+             "нерешаемых у края»), остаток - «отвергнута» (ключ «отвергнута у края» - слабое); при p < 1 (k > 2,70) - возможно и без "
+             "шума (rich_scan k_first_rejected)")
     return dict(title="Ожидание серии l3_lame до счёта (предсказание Ламе по числам исходного итога 3D)", rule=RULE,
                 rule_physics=RULE_PHYSICS, rule_calibration=RULE_CALIB, scope=SCOPE, tol=tol, conv_phys=CONV_PHYS, fine_rav_k=FINE_RAV_K,
                 share_band=SHARE_BAND, mesh_term_cap_rule=MT_CAP_RULE, rich_guard_rule=RICH_GUARD_RULE, scenarios=SCENARIOS,
@@ -1101,8 +1176,11 @@ def expect(cases_doc, tol=TOL, calib=None, noise_n=NOISE_N, evidence=None):
                            mt_noise=_r(MT_NOISE), aggregate=nagg, evidence=evidence,
                            model="у каждого значения yr (base и fine) при каждом s - своя ошибка σ·N(0, 1), независимо; s = 1 - итог "
                                  "источника (мир s < 1 делится на неизвестную ошибку s = 1); розыгрыши колёс независимы, сводный - по "
-                                 "номеру розыгрыша; доли вердиктов - оценка (σ - оценка по парам v33/v34); «отвергнута у края» - доля "
-                                 "розыгрышей «отвергнута», где все отвергнувшие колёса у края полосы Ричардсона (слабое, rejection weak)"),
+                                 "номеру розыгрыша по правилу сводного (AGG_RULE, решаемость - wheels[].decidable); доли вердиктов - "
+                                 "оценка (σ - оценка по парам v33/v34); сводный: «отвергнута у края» - доля «отвергнута» слабое "
+                                 "(rejection weak), «не решено: отказ нерешаемых у края» - доля «не решено», где отвергли только "
+                                 "нерешаемые колёса у края своей полосы, а решаемые подтвердили; колесо: «отвергнута у края» - доля "
+                                 "«отвергнута» с reject_near_guard (у решаемого колеса отказ всё равно сильный)"),
                 a_priori_undecided=[r["wheel"] for r in rows if r["a_priori"] and not r["excluded_expected"]],
                 calibration_expected=dict(sorted(cal.items())) if calib else None,
                 note="предсказание - оценка тонкого диска; пик ступицы при s < 1 - в той же области, что при s = 1 (исключение "

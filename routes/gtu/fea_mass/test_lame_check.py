@@ -761,7 +761,8 @@ def test_expect_predictions():
     d = LC.expect(cs2, noise_n=40)
     assert d["wheels"][1]["excluded_expected"] and d["aggregate_wheels"] == ["FIXTURE:a/comp2"] and "двусторонние" in d["scope"]
     assert d["aggregate_expected"] == {k: d["wheels"][0]["scenarios"][k]["verdict"] for k in LC.LAME_TRUE + LC.NO_EFFECT}
-    assert d["noise"]["aggregate"]["fine_lame_point"] == d["wheels"][0]["noise"]["fine_lame_point"]           # сводный = колесо a
+    for sg, f in d["noise"]["aggregate"]["fine_lame_point"].items():                # сводный = колесо a; решаемых нет - понижения нет
+        assert {k: v for k, v in f.items() if k != LC.DOWN_KEY} == d["wheels"][0]["noise"]["fine_lame_point"][sg] and f[LC.DOWN_KEY] == 0.0
     assert d["wheels"][0]["k_hub"] is None and d["calibration_expected"] is None and "FIXTURE:u/comp2" not in d["a_priori_undecided"]
     cs3 = _cases(dict(a=(Y0 * _L(1.0), RP, 0.04)))                                   # conv(1) 0,04: зеркальный случай не различим
     d = LC.expect(cs3, noise_n=10)
@@ -815,6 +816,167 @@ def test_weak_rejection_near_guard():
     rj = d["physics"]["rejection"]
     assert d["verdict"] == "отвергнута" and len(rj["rejected_by"]) == 2 and rj["near_guard"] == ["FIXTURE:a/comp2"] and not rj["weak"]
     assert LC.rejection([dict(wheel="x", verdict="подтверждена")])["weak"] is False
+
+
+# --------------------------------------------------------------------------- круг 7: решаемость колёс в сводном вердикте
+CD = 0.004                           # FIXTURE: conv(1) решаемого колеса (как r45: решает при всех сценариях без шума)
+
+
+def _dec_cases(**wheels):
+    """FIXTURE: d - решаемое колесо (conv(1) CD), a - нерешаемое (conv(1) 0,02); все - yr(1) = Y0·L(1)"""
+    cv = dict(d=CD, a=0.02, b=0.02)
+    return _cases({w: (Y0 * _L(1.0), RP, cv[w]) for w in wheels}), {w: {s: dict(conv=cv[w]) for s in SS} for w in wheels}
+
+
+def _edge(conv):
+    """dev_fine у края полосы Ричардсона колеса (conv постоянен, mesh_term 0): допуск + полоса; + MT_NOISE - граница слабого"""
+    return LC.TOL + abs(_ball_fine()) + (LC.K_MAX - 1.0) * conv
+
+
+def test_decidability_recorded_and_computed():
+    """решаемость колёс FIXTURE: d (conv 0,004) решаемо, a (conv 0,02) нет; a_priori_decidable = wheels[].decidable ожидания; нет чисел в
+    lame_src - None; |conv(1)| > CONV_LIM - нет; decidable_from - по сценариям «Ламе верна» и «не влияет»"""
+    cs, _ = _dec_cases(d=1, a=1)
+    ex = LC.expect(cs, noise_n=5)
+    assert {w["wheel"]: w["decidable"] for w in ex["wheels"]} == {"FIXTURE:d/comp2": True, "FIXTURE:a/comp2": False}
+    for g in LC.series(cs["cases"]).values():
+        w = f"FIXTURE:{g['src']['key']}/comp2"
+        assert LC.a_priori_decidable(w, g["src"], list(SS)) is (w == "FIXTURE:d/comp2")
+    src = dict(LC.series(cs["cases"])["FIXTURE:d/comp2"]["src"])
+    assert LC.a_priori_decidable("x", dict(src, yr=None), list(SS)) is None and LC.a_priori_decidable("x", dict(src, conv_hub=-0.43), list(SS)) is False
+    ok = {k: "подтверждена" for k in LC.LAME_TRUE} | {k: "отвергнута" for k in LC.NO_EFFECT}
+    assert LC.decidable_from(ok) and not LC.decidable_from(ok, unconv=True) and not LC.decidable_from({})
+    assert not LC.decidable_from(dict(ok, rich_point_nodes_p1="не решено")) and not LC.decidable_from(dict(ok, no_effect="не решено"))
+
+
+def test_decidable_reject_at_edge_is_strong():
+    """отказ решаемого колеса у края своей полосы (не дальше MT_NOISE; reject_near_guard true) - отвергнута СИЛЬНОЕ (прежнее правило
+    давало «слабо»: под верной Ламе решаемое колесо у края не отказывает); то же с решаемостью из ожидания до счёта"""
+    cs, kw = _dec_cases(d=1, a=1)
+    dv = dict(d=_edge(CD) + 1e-3, a=0.0)
+    res = _results(cs, lambda w, s: Y0 * _L(s) * (1.0 + dv[w] if s < 1 else 1.0), **kw)
+    for ex in (None, LC.expect(cs, noise_n=5)):
+        d = LC.check(res, cs, expect_doc=ex)
+        r = {x["wheel"]: x for x in d["wheels"]}
+        rd, ra = r["FIXTURE:d/comp2"], r["FIXTURE:a/comp2"]
+        assert rd["verdict"] == "отвергнута" and rd["physics"]["reject_near_guard"] and rd["decidable"] is True
+        assert ra["verdict"] == "подтверждена" and ra["decidable"] is False
+        assert rd["decidable_source"] == ("lame_expect" if ex else "a_priori_decidable")
+        rj = d["physics"]["rejection"]
+        assert d["verdict"] == "отвергнута" and rj["decidable_rejected_by"] == ["FIXTURE:d/comp2"] and rj["near_guard"] == []
+        assert rj["strong"] and not rj["weak"] and not rj["undecided_near_only"]
+        assert "СЛАБО" not in d["physics"]["action"] and "сильное: отвергает решаемое" in d["physics"]["action"]
+        assert d["physics"]["decidable"] == {"FIXTURE:d/comp2": True, "FIXTURE:a/comp2": False}
+
+
+def test_undecided_near_reject_with_decidable_confirmed_undecided():
+    """решаемое колесо подтверждает, нерешаемое отказывает у края своей полосы (не дальше MT_NOISE) - сводный «не решено» (было
+    «отвергнута» слабое); граница MT_NOISE: чуть дальше - отвергнута сильное (отказ нерешаемого колеса дальше края - прежнее
+    сильное); решаемое не подтверждает (нет итога s 0,25) - отвергнута слабое"""
+    cs, kw = _dec_cases(d=1, a=1)
+    edge = _edge(0.02) + LC.MT_NOISE
+    for dev, verdict in ((_edge(0.02) + 1e-3, "не решено"), (edge - 1e-6, "не решено"), (edge + 1e-6, "отвергнута"),
+                         (edge + 1e-2, "отвергнута")):
+        dv = dict(d=0.0, a=dev)
+        d = LC.check(_results(cs, lambda w, s: Y0 * _L(s) * (1.0 + dv[w] if s < 1 else 1.0), **kw), cs)
+        r = {x["wheel"]: x for x in d["wheels"]}
+        near = verdict == "не решено"
+        assert r["FIXTURE:d/comp2"]["verdict"] == "подтверждена" and r["FIXTURE:a/comp2"]["verdict"] == "отвергнута", dev
+        assert r["FIXTURE:a/comp2"]["physics"]["reject_near_guard"] is near and d["verdict"] == verdict, dev
+        assert d["counts"] == {"подтверждена": 1, "отвергнута": 1, "не решено": 0}, dev
+        rj = d["physics"]["rejection"]
+        assert rj["undecided_near_only"] is near and rj["strong"] is (not near) and not rj["weak"] and rj["decidable_confirmed"], dev
+        assert rj["near_guard"] == (["FIXTURE:a/comp2"] if near else []) and rj["beyond_guard"] == ([] if near else ["FIXTURE:a/comp2"]), dev
+        assert ("отвергают только нерешаемые" in d["physics"]["action"]) is near and "СЛАБО" not in d["physics"]["action"], dev
+    dv = dict(d=0.0, a=_edge(0.02) + 1e-3)
+    d = LC.check(_results(cs, lambda w, s: None if (w == "d" and s == 0.25) else Y0 * _L(s) * (1.0 + dv[w] if s < 1 else 1.0), **kw), cs)
+    rj = d["physics"]["rejection"]
+    assert d["verdict"] == "отвергнута" and rj["weak"] and not rj["decidable_confirmed"] and "СЛАБО" in d["physics"]["action"]
+    cs2, kw2 = _dec_cases(d=1, a=1, b=1)                                             # два нерешаемых у края, решаемое подтверждает
+    dv = dict(d=0.0, a=_edge(0.02) + 1e-3, b=_edge(0.02) + 2e-3)
+    d = LC.check(_results(cs2, lambda w, s: Y0 * _L(s) * (1.0 + dv[w] if s < 1 else 1.0), **kw2), cs2)
+    assert d["verdict"] == "не решено" and d["physics"]["rejection"]["near_guard"] == ["FIXTURE:a/comp2", "FIXTURE:b/comp2"]
+    dv["b"] = edge + 1e-2                                                            # одно из двух - дальше края: сильное
+    d = LC.check(_results(cs2, lambda w, s: Y0 * _L(s) * (1.0 + dv[w] if s < 1 else 1.0), **kw2), cs2)
+    assert d["verdict"] == "отвергнута" and d["physics"]["rejection"]["strong"] and d["physics"]["rejection"]["beyond_guard"] == ["FIXTURE:b/comp2"]
+
+
+def test_aggregate_rule_table():
+    """сводное правило круга 7 на строках (FIXTURE): D - решаемое, U - нерешаемое, N - решаемость неизвестна (None); n - отказ у
+    края (reject_near_guard), f - дальше; excluded не входит"""
+    def row(w, v, dec, near=False, ex=False):
+        return dict(wheel=w, verdict=v, decidable=dec, excluded=ex, physics=dict(reject_near_guard=near))
+    P, R, U0 = "подтверждена", "отвергнута", "не решено"
+    cases = [([row("D", P, True), row("U", R, False, True)], U0, "down"),
+             ([row("D", P, True), row("U", R, False, False)], R, "strong"),
+             ([row("D", R, True, True), row("U", P, False)], R, "strong"),
+             ([row("D", R, True, False)], R, "strong"),
+             ([row("D", U0, True), row("U", R, False, True)], R, "weak"),
+             ([row("U", R, False, True)], R, "weak"),                                # решаемых нет - понижения нет
+             ([row("D", P, True), row("N", R, None, True)], U0, "down"),             # неизвестна - как нерешаемое
+             ([row("D", P, True), row("D2", P, True), row("U", R, False, True), row("V", R, False, True)], U0, "down"),
+             ([row("D", P, True), row("D2", U0, True), row("U", R, False, True)], R, "weak"),
+             ([row("D", P, True), row("X", R, True, True, ex=True), row("U", P, False)], P, None),   # excluded не входит
+             ([row("D", P, True), row("U", P, False)], P, None),
+             ([row("D", P, True), row("U", U0, False)], U0, None),
+             ([], U0, None)]
+    for rows, verdict, kind in cases:
+        rj = LC.rejection(rows)
+        assert LC.aggregate(rows) == verdict, (rows, verdict)
+        assert (rj["undecided_near_only"], rj["weak"], rj["strong"]) == (kind == "down", kind == "weak", kind == "strong"), rows
+        inc = [r for r in rows if not r["excluded"]]
+        assert sorted(rj["decidable_rejected_by"] + rj["near_guard"] + rj["beyond_guard"]) == sorted(rj["rejected_by"]) == sorted(
+            r["wheel"] for r in inc if r["verdict"] == R), rows                         # каждый отказ - ровно в одном списке
+        assert rj["decidable"] == [r["wheel"] for r in inc if r["decidable"] is True], rows
+
+
+def test_decidable_pinned_by_expect():
+    """решаемость берётся из ожидания до счёта; запись отличается от счёта по lame_src - pin не ok (decidable), --strict - отказ; без
+    --strict - вердикт по записи (ВНИМАНИЕ в действии)"""
+    cs, kw = _dec_cases(d=1, a=1)
+    ex = json.loads(json.dumps(LC.expect(cs, noise_n=5), ensure_ascii=False))
+    dv = dict(d=_edge(CD) + 1e-3, a=0.0)
+    res = _results(cs, lambda w, s: Y0 * _L(s) * (1.0 + dv[w] if s < 1 else 1.0), **kw)
+    assert LC.check(res, cs, expect_doc=ex, strict=True)["pin"]["ok"]
+    e = json.loads(json.dumps(ex))
+    next(w for w in e["wheels"] if w["wheel"] == "FIXTURE:d/comp2")["decidable"] = False
+    d = LC.check(res, cs, expect_doc=e)
+    assert not d["pin"]["ok"] and any("decidable" in x for x in d["pin"]["diffs"]) and d["physics"]["action"].startswith("ВНИМАНИЕ")
+    assert d["wheels"][0]["decidable"] is False and d["wheels"][0]["decidable_source"] == "lame_expect" and d["physics"]["rejection"]["weak"]
+    with pytest.raises(SystemExit):
+        LC.check(res, cs, expect_doc=e, strict=True)
+
+
+def test_expect_noise_aggregate_uses_decidability():
+    """ожидание с шумом (FIXTURE: d решаемо, a нет): сводный по номеру розыгрыша - тем же правилом (aggregate, rejection) по
+    вердиктам колёс; доли «отвергнута у края» (слабое) и «не решено: отказ нерешаемых у края» - по rejection; у решаемого колеса
+    отказ не бывает слабым"""
+    cs, _ = _dec_cases(d=1, a=1)
+    n = 60
+    d = LC.expect(cs, noise_n=n)
+    ws = {w["wheel"]: w for w in d["wheels"]}
+    src = {w: g["src"] for w, g in LC.series(cs["cases"]).items()}
+    for world in ("rich_own_nodes_p1", "no_effect"):
+        for sg in (0.006, 0.009):
+            seq, near = {}, {}
+            for w in ws:
+                nr = {}
+                seq[w] = LC.noise_runs(w, src[w], list(SS), LC.scenario_points(src[w], list(SS)), sigmas=(sg,), n=n, near_out=nr)[world][f"{sg:g}"]
+                near[w] = nr[world][f"{sg:g}"]
+            cnt = dict(v={}, weak=0, down=0)
+            for i in range(n):
+                rows = [dict(wheel=w, verdict=seq[w][i], decidable=ws[w]["decidable"], excluded=False,
+                             physics=dict(reject_near_guard=near[w][i])) for w in ws]
+                v = LC.aggregate(rows)
+                cnt["v"][v] = cnt["v"].get(v, 0) + 1
+                dw = [w for w in ws if ws[w]["decidable"] and seq[w][i] == "отвергнута"]
+                uw = [w for w in ws if not ws[w]["decidable"] and seq[w][i] == "отвергнута"]
+                ok = all(seq[w][i] == "подтверждена" for w in ws if ws[w]["decidable"])
+                cnt["weak"] += bool(uw) and not dw and all(near[w][i] for w in uw) and not ok
+                cnt["down"] += bool(uw) and not dw and all(near[w][i] for w in uw) and ok
+            f = d["noise"]["aggregate"][world][f"{sg:g}"]
+            assert {k: f[k] for k in LC.VERDICTS} == {k: round(cnt["v"].get(k, 0) / n, 4) for k in LC.VERDICTS}, (world, sg)
+            assert f[LC.NEAR_KEY] == round(cnt["weak"] / n, 4) and f[LC.DOWN_KEY] == round(cnt["down"] / n, 4), (world, sg)
 
 
 def test_missing_s_point_undecided():
