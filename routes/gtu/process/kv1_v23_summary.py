@@ -1,0 +1,573 @@
+#!/usr/bin/env python3
+"""KV-1 (Saturn 20 GS, ~1,2 МВт): разбор сводок процесса v2.3 и путь к расчётной точке.
+
+  summary  - сводки AWS v2.3 KV-1 (process_aws_v23_{simple,simple_plus,sc,full}_KV-1.json: все сохранённые строки, как
+             recup_lane.summary_rows) и прежние прогоны KV-1 (v1, v2): лучшие по профилям (КПД на клеммах, КПД на тонну, TRL),
+             фронт «КПД - масса», сравнение с паспортом Saturn 20 GS (fleet), посадка в пакет по допускам навыка gtu-dropin
+             (разд. 5: вход ×(G1/G0)², выхлоп ×(W1/W0)²·T1/T0; сценарии gtu_family.SCEN), три кандидата в расчётную точку,
+             план воронки L0/L1 для KV-1 (только чтение файлов воронки, задания не собираются) -> kv1_v23_summary.json
+  replay   - повтор острова MAP-Elites до номера элиты (сводка хранит uid, а не геном): та же конфигурация (отпечаток
+             конфигурации сверяется с merge.config_hash сводки до счёта), остров детерминирован; геном -> запись с деталями ->
+             стык пакета Saturn 20 GS. Профиль - переменной окружения, как в задаче AWS:
+             GTU_PROCESS_PROFILE=simple python3 kv1_v23_summary.py replay --profile simple --uid KV-1:009:00384574 --workers 3 --out r.json
+
+  python3 kv1_v23_summary.py summary [--replay r1.json --replay r2.json] [--out kv1_v23_summary.json]
+Все числа - из файлов сводок, паспорта и повтора; модели трека - уровень облика (оценка); стык пакета - только ISO. Сводки хранят
+списки лучших и фронты ниш, а не архив: «лучшая по КПД» - лучшая среди сохранённых строк (нижняя оценка).
+"""
+import argparse
+import ast
+import json
+import os
+import re
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GTU = os.path.dirname(HERE)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+KV = "KV-1"
+OUT = os.path.join(HERE, "kv1_v23_summary.json")
+PROFILES = ("simple", "simple_plus", "sc", "full")
+V23 = {p: f"process_aws_v23_{p}_{KV}.json" for p in PROFILES}
+EARLIER = {   # прежние прогоны AWS KV-1 (другой код модели - числа не сравнимы напрямую с v2.3)
+    "v1 full": "process_aws_KV-1.json", "v1 simple": "process_aws_simple_KV-1.json", "v1 simple_plus": "process_aws_simple_plus_KV-1.json",
+    "v2 full": "process_aws_v2_full_KV-1.json", "v2 simple": "process_aws_v2_simple_KV-1.json",
+    "v2 simple_plus": "process_aws_v2_simple_plus_KV-1.json",
+}
+FLEET = os.path.join(GTU, "fleet", "gtu_fleet_saturn20.json")
+FAMILY = os.path.join(GTU, "gtu_family_results.json")
+T0_K = 273.15
+COOL_RANK = {"U": 0, "N": 1, "K": 2, "K2": 3, "P": 4, "C": 5}     # консервативнее - меньше (классы process_space)
+CREEP_RANK = {False: 0, None: 1, True: 2}                         # флаг «нужен расчёт ползучести»: нет < неизвестно < есть
+
+
+def rel(p):
+    return os.path.relpath(p, os.path.dirname(os.path.dirname(GTU)))
+
+
+def load(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def scen():
+    """сценарии допуска пакета gtu_family.SCEN - разбором исходника (импорт gtu_family меняет рабочую папку и тянет цикл)"""
+    src = open(os.path.join(GTU, "gtu_family.py"), encoding="utf-8").read()
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "SCEN" for t in node.targets):
+            return {ast.literal_eval(k): {kw.arg: float(ast.literal_eval(kw.value)) for kw in v.keywords}
+                    for k, v in zip(node.value.keys, node.value.values)}
+    raise RuntimeError("SCEN не найден в gtu_family.py")
+
+
+def passport():
+    """Saturn 20 GS и MD - паспорт fleet (числа и их цитаты-источники как в файле)"""
+    recs = json.load(open(FLEET, encoding="utf-8"))["records"]
+    keys = ("power_kW", "heat_rate_kJ_kWh", "eff_pct", "exh_flow_kg_s", "exh_temp_C", "PR", "comp_stages", "turb_stages", "shafts",
+            "out_rpm", "pkg_L_m", "pkg_W_m", "pkg_H_m", "pkg_kg", "engine_kg")
+    out = {}
+    for r in recs:
+        if r["variant"] not in ("GS", "MD"):
+            continue
+        ex = r.get("extra") or {}
+        out[r["variant"]] = dict({k: r.get(k) for k in keys}, inlet_airflow_kg_s=ex.get("inlet_airflow_kg_s"),
+                                 rating_basis=ex.get("rating_basis"),
+                                 sources={k: v for k, v in (r.get("sources") or {}).items()
+                                          if k in ("power_kW", "eff_pct", "exh_flow_kg_s", "exh_temp_C", "PR", "out_rpm", "pkg_kg",
+                                                   "inlet_airflow_kg_s")})
+    return out
+
+
+def model_point():
+    """точка пакета KV-1 в модели процесса (gtu_family_results.json, слот Saturn 20 ген): G0 = выхлоп / 1,017, P на валу = P / ETA_GEN"""
+    s = next(x for x in json.load(open(FAMILY, encoding="utf-8"))["slots"] if x["model"] == "Saturn 20" and x["variant"] == "генератор")
+    return s
+
+
+def family_ref(slot):
+    """выбор семейства gtu_family (уровень цикла, 14.11.2026) для того же слота - справка, не процесс v2.3"""
+    out = {}
+    for k in ("строгий", "базовый", "мягкий"):
+        v = slot.get(k) or {}
+        out[k] = {f: v.get(f) for f in ("arch", "cool", "PR", "T41", "eta", "G", "dG", "EGT", "dEGT", "n_out", "rpm_fit")}
+    return out
+
+
+# =========================================================================== строки сводок
+def rows_of(path):
+    import recup_lane as RL
+    rows = RL.summary_rows([os.path.join(HERE, path)])
+    return [r for r in rows if r.get("eff") is not None and r.get("mass")]
+
+
+def fit_of(r):
+    return r["eff"] / r["mass"]
+
+
+def parse(lab):
+    import recup_lane as RL
+    return RL.parse_label(lab)
+
+
+def brief(r, prof=None, G0=None):
+    f = parse(r["label"])
+    out = dict(uid=r["uid"], profile=prof, eff_el=r["eff"], eff_shaft=r.get("eff_shaft"), mass_t=r["mass"],
+               mass_band_t=[r.get("mass_lo"), r.get("mass_hi")] if r.get("mass_lo") is not None else None,
+               kpd_per_t=round(fit_of(r), 3), kpd_per_t_file=r.get("fit"), trl=r.get("trl"), parts=r.get("parts"), pnp=r.get("pnp"),
+               svc=r.get("svc"), creep=r.get("creep"), life_x2_h=r.get("life_x2_h"), G_air=r.get("G"), n_rpm=r.get("n_rpm"),
+               label=r["label"], niche=r.get("niche"),
+               scheme=dict(comp=f["comp"], turb=f["turb"], stages=f["nt"], cool=f["cls"], tmat=f["tmat"], sc_st1=f["sc_st1"],
+                           combustor=f["scheme"], drive=f["drive"], family=f["family"], recup=f["recup"], ic=f["ic"], bearings=f["bear"]),
+               sources=sorted(set(r["_src"])))
+    if G0 and r.get("G") is not None:
+        out["dG_pct"] = round(100.0 * (r["G"] / G0 - 1.0), 2)
+    if r.get("interface"):
+        out["interface"] = r["interface"]
+    return out
+
+
+def pareto_eff_mass(rows):
+    """недоминируемые по (КПД на клеммах max, масса min)"""
+    out = []
+    for r in rows:
+        if not any((q["eff"] >= r["eff"] and q["mass"] <= r["mass"]) and (q["eff"] > r["eff"] or q["mass"] < r["mass"]) for q in rows):
+            out.append(r)
+    return sorted(out, key=lambda r: (r["mass"], -r["eff"]))
+
+
+def conservative_key(r):
+    """консервативность: TRL выше; класс охлаждения ниже (U < N < K ...); без флага ползучести; затем КПД на тонну"""
+    f = parse(r["label"])
+    return (-(r.get("trl") or 0), COOL_RANK.get(f["cls"], 9), CREEP_RANK.get(r.get("creep"), 1), -fit_of(r))
+
+
+def profile_block(prof, path, G0):
+    d = load(path)
+    rows = rows_of(path)
+    by_trl = {}
+    for r in rows:
+        if r.get("trl") is not None:
+            by_trl.setdefault(r["trl"], []).append(r)
+    best_fit, best_eff = max(rows, key=fit_of), max(rows, key=lambda r: r["eff"])
+    cons = min((r for r in rows if r.get("trl") is not None), key=conservative_key)
+    front = pareto_eff_mass(rows)
+    det = [dict(uid=r["uid"], eff_el=r["eff_el"], mass_t=r["mass_t"], kpd_per_t=r["kpd_per_t"], trl=r["trl"], n_rpm=r["n_rpm"],
+                interface=r["interface"], label=r["label"]) for r in d.get("detail_top") or []]
+    return dict(
+        file=rel(os.path.join(HERE, path)), profile=d["config"].get("profile") or "full (все блоки)", version=d["config"]["version"],
+        space=d["config"]["space"], merge=d["merge"]["status"], evals=d["evals"], feasible=d["feasible"], feasible_share=d["feasible_share"],
+        niches_feasible=d["niches"]["feasible"], rejects_top5=dict(list(d["rejects_top"].items())[:5]), rows_stored=len(rows),
+        best_fit=brief(best_fit, prof, G0), best_eff=brief(best_eff, prof, G0), most_conservative=brief(cons, prof, G0),
+        best_fit_by_trl={str(t): brief(max(v, key=fit_of), prof, G0) for t, v in sorted(by_trl.items())},
+        best_eff_by_trl={str(t): dict(uid=max(v, key=lambda r: r["eff"])["uid"], eff_el=max(v, key=lambda r: r["eff"])["eff"],
+                                      mass_t=max(v, key=lambda r: r["eff"])["mass"]) for t, v in sorted(by_trl.items())},
+        pareto_eff_mass=[dict(uid=r["uid"], eff_el=r["eff"], mass_t=r["mass"], kpd_per_t=round(fit_of(r), 3), trl=r.get("trl"),
+                              label=r["label"]) for r in front],
+        pareto_trl_counts={str(t): sum(1 for r in front if r.get("trl") == t) for t in sorted({r.get("trl") for r in front}, key=str)},
+        detail_top=det)
+
+
+def earlier_block():
+    out = {}
+    for k, path in EARLIER.items():
+        d = load(path)
+        b = d.get("best") or {}
+        rows = rows_of(path)
+        be = max(rows, key=lambda r: r["eff"])
+        out[k] = dict(file=rel(os.path.join(HERE, path)), version=(d.get("config") or {}).get("version"), evals=d.get("evals"),
+                      feasible=d.get("feasible"), best_fit=dict(uid=b.get("uid"), kpd_per_t=b.get("fit"), eff_el=b.get("eff"),
+                                                                mass_t=b.get("mass"), trl=b.get("trl"), label=b.get("label")),
+                      best_eff_stored=dict(uid=be["uid"], eff_el=be["eff"], mass_t=be["mass"], trl=be.get("trl"), label=be["label"]))
+    return out
+
+
+# =========================================================================== стык пакета (gtu-dropin разд. 5 и порядок отбора разд. 6)
+def fit_package(G1, W1, t1, pt, sc):
+    """G1 - воздух, W1 - выхлоп, t1 - температура выхлопа, °C; pt - точка пакета (G0, W_exh0, EGT0); sc - сценарии SCEN.
+    Возврат: приросты, множители потерь тракта и вердикт по сценариям («проходит» - dG ≤ alpha и dEGT ≤ dT)"""
+    G0, W0, t0 = pt["G0"], pt["W_exh0"], pt["EGT0"]
+    dG = G1 / G0 - 1.0
+    dW = W1 / W0 - 1.0 if W1 is not None else None
+    dT = t1 - t0 if t1 is not None else None
+    out = dict(dG_pct=round(100 * dG, 2), dWexh_pct=None if dW is None else round(100 * dW, 2), dEGT=None if dT is None else round(dT, 1),
+               dp_inlet_x=round((G1 / G0) ** 2, 3))
+    if W1 is not None and t1 is not None:
+        out.update(dp_exhaust_x=round((W1 / W0) ** 2 * (t1 + T0_K) / (t0 + T0_K), 3), exh_volume_x=round((W1 / W0) * (t1 + T0_K) / (t0 + T0_K), 3))
+    flow = max(dG, dW if dW is not None else dG)
+    out["verdict"] = {k: (None if dT is None else bool(flow <= v["alpha"] + 1e-12 and dT <= v["dT"] + 1e-9)) for k, v in sc.items()}
+    passed = [k for k in ("строгий", "базовый", "мягкий") if out["verdict"].get(k)]
+    out["tightest"] = passed[0] if passed else (None if dT is None else "не проходит")
+    g_alt = pt.get("G0_inlet_pub")
+    if g_alt:      # паспорт: воздух на входе опубликован 5,8 кг/с при выхлопе 6,54 - расхождение (notes паспорта); вход - к 5,8
+        dGa = G1 / g_alt - 1.0
+        flow_a = max(dGa, dW if dW is not None else dGa)
+        va = {k: (None if dT is None else bool(flow_a <= v["alpha"] + 1e-12 and dT <= v["dT"] + 1e-9)) for k, v in sc.items()}
+        pa = [k for k in ("строгий", "базовый", "мягкий") if va.get(k)]
+        out["inlet_pub"] = dict(G0=g_alt, dG_pct=round(100 * dGa, 2), dp_inlet_x=round((G1 / g_alt) ** 2, 3), verdict=va,
+                                tightest=pa[0] if pa else (None if dT is None else "не проходит"))
+    return out
+
+
+def pkg_from_interface(it, pt, sc):
+    """строка detail_top: interface (dG_pct, dWexh_pct, dEGT к точке пакета) -> абсолютные G1, W1, t1 и fit_package"""
+    G1 = pt["G0"] * (1 + it["dG_pct"] / 100.0)
+    W1 = pt["W_exh0"] * (1 + it["dWexh_pct"] / 100.0)
+    t1 = pt["EGT0"] + it["dEGT"]
+    r = fit_package(G1, W1, t1, pt, sc)
+    r.update(G_air=round(G1, 4), W_exh=round(W1, 4), EGT_C=round(t1, 1), P_margin_at_G_cap_pct=it.get("P_margin_at_G_cap_pct"),
+             basis="detail_top сводки (запись с деталями при слиянии AWS)")
+    return r
+
+
+# =========================================================================== повтор острова
+class _Found(Exception):
+    pass
+
+
+class _Catch:
+    """обёртка оценщика острова: на пакете с целевым uid - запомнить геном и остановить остров"""
+
+    def __init__(self, ev, uid):
+        self.ev, self.uid, self.genome, self.n = ev, uid, None, 0
+
+    def map(self, G, kv, uids):
+        res = self.ev.map(G, kv, uids)
+        self.n += len(uids)
+        if self.uid in uids:
+            self.genome = [float(v) for v in G[uids.index(self.uid)]]
+            self.compact = res[uids.index(self.uid)][0]
+            raise _Found
+        return res
+
+
+def replay(profile, uid, workers=1, log=print):
+    import process_elites as PEL
+    import process_space as PS
+    from evo.core import islands as EI
+    want = profile if profile != "full" else ""
+    if PS.PROFILE != want:
+        raise SystemExit(f"GTU_PROCESS_PROFILE={PS.PROFILE!r}, нужен {want!r} (как в задаче AWS профиля {profile})")
+    d = load(V23[profile])
+    c = d["config"]
+    kv, isl, num = uid.split(":")
+    isl, num = int(isl), int(num)
+    if PS.space_hash() != c["space"]:
+        raise SystemExit(f"отпечаток пространства {PS.space_hash()} != {c['space']} сводки")
+    cfg = PEL.run_config(kv, c["n_islands"], c["evals"], c["init_frac"], c["batch"], c["seed"])
+    h = EI.config_hash(cfg)
+    if h != d["merge"]["config_hash"]:
+        raise SystemExit(f"отпечаток конфигурации {h} != {d['merge']['config_hash']} сводки")
+    seeds = PEL.seed_genomes(kv)
+    n_init = int(round(c["init_frac"] * c["evals"]))
+    t0 = time.time()
+    ev = PEL.Evaluator(workers)
+    cat = _Catch(ev, uid)
+    try:
+        if num < len(seeds) + n_init:          # затравки и фаза «по индексу» - по номеру, без острова
+            G = seeds[num] if num < len(seeds) else PS.genomes(isl * n_init + num - len(seeds), 1, kv, c["seed"])[0]
+            cat.genome = [float(v) for v in G]
+            cat.n = 0
+        else:
+            PEL.run_island(isl, kv, c["evals"], c["init_frac"], c["batch"], c["seed"], cat, log=log, seeds=seeds)
+    except _Found:
+        pass
+    finally:
+        ev.close()
+    if cat.genome is None:
+        raise SystemExit(f"{uid}: номер вне острова")
+    return dict(uid=uid, profile=profile, genome=[round(v, 12) for v in cat.genome], evals_replayed=cat.n,
+                wall_s=round(time.time() - t0, 1), config_hash=h, space=c["space"], workers=int(workers))
+
+
+def detail(profile, uid, genome):
+    """запись с деталями по геному (профиль - из окружения процесса) и стык пакета Saturn 20 GS"""
+    import process_eval as PE
+    from blocks import _track as T
+    rec = PE.evaluate(genome, KV, detail=True, uid=uid)
+    pt = T.package_target(KV)
+    bl = rec.get("blocks") or {}
+    it = bl.get("interface") or {}
+    sz = bl.get("sizing") or {}
+    env = (sz.get("engine") or {}).get("envelope") or {}
+    hx = sz.get("hx") or {}
+    tr = bl.get("trl") or {}
+    out = dict(feasible=rec["feasible"], eff_el=rec.get("eff_el"), eff_shaft=rec.get("eff_shaft"), mass_t=rec.get("mass_t"),
+               kpd_per_t=rec.get("kpd_per_t"), fitness=rec.get("fitness"), trl=rec.get("trl"), parts=rec.get("parts"), pnp=rec.get("pnp"),
+               label=rec.get("label"), life_x2_h=rec.get("life_hot_min_x2_h"), n_rpm=rec.get("n_rpm"),
+               trl_limiting=[x["tech"] for x in tr.get("items", []) if x["trl"] == tr.get("min")], warnings=rec.get("warnings"),
+               reject=rec.get("reject"), engine_full_t=rec.get("engine_full_t"), mass_noframe_t=rec.get("mass_noframe_t"),
+               hx_t=rec.get("hx_t"), frame_t=rec.get("frame_t"), L_engine_m=rec.get("L_engine"), D_case_max_m=rec.get("D_case_max"),
+               envelope_m=dict(L=env.get("L"), W=env.get("W"), H=env.get("H")) if env else None,
+               hx={k: dict(V_core_m3=v.get("V_core_m3"), mass_kg=v.get("mass_kg"), A_m2=v.get("A_m2")) for k, v in hx.items()
+                   if isinstance(v, dict)} or None,
+               plugplay=(bl.get("plugplay") or {}).get("states"),
+               package_point=dict(model=pt["model"], variant=pt["variant"], P_kW=pt["P_kW"], P_shaft_kW=pt["P_shaft_kW"], G0=pt["G0"],
+                                  W_exh0=pt["W_exh0"], EGT0=pt["EGT0"], n_pkg=pt["n_pkg"], pkg_LWH=[pt["pkg_L"], pt["pkg_W"], pt["pkg_H"]]))
+    if it:
+        out["interface"] = dict(G_air=it.get("G_air"), dG_pct=it.get("dG_pct"), W_exh=it.get("W_exh"), dWexh_pct=it.get("dWexh_pct"),
+                                W_exh_cap=it.get("W_exh_cap"), EGT_C=it.get("EGT_C"), dEGT=it.get("dEGT"),
+                                P_margin_at_G_cap_pct=it.get("P_margin_at_G_cap_pct"))
+        g_pub = passport()["GS"]["inlet_airflow_kg_s"]
+        out["package"] = fit_package(it["G_air"], it["W_exh"], it["EGT_C"], dict(pt, G0_inlet_pub=g_pub), scen())
+        if env:
+            W, H = pt["pkg_W"], pt["pkg_H"]
+            out["package"]["envelope_vs_pkg"] = dict(pkg_LWH_m=[pt["pkg_L"], W, H], W_m=env.get("W"), H_m=env.get("H"),
+                                                     W_fits=env.get("W") is not None and float(env["W"]) <= W,
+                                                     H_fits=env.get("H") is not None and float(env["H"]) <= H)
+    return out
+
+
+# =========================================================================== итог
+def candidates(prof, rep, pt, sc):
+    """три кандидата: лучший КПД на клеммах, лучший КПД на тонну, самый консервативный по TRL (по всем профилям v2.3)"""
+    allr = [(p, r) for p in PROFILES for r in rows_of(V23[p])]
+    p1, r1 = max(allr, key=lambda x: x[1]["eff"])
+    p2, r2 = max(allr, key=lambda x: fit_of(x[1]))
+    p3, r3 = min(((p, r) for p, r in allr if r.get("trl") is not None),
+                 key=lambda x: (conservative_key(x[1])[0], PROFILES.index(x[0])) + conservative_key(x[1])[1:])
+    out = []
+    for role, p, r, why in (
+            ("лучший КПД на клеммах", p1, r1, "наибольший КПД на клеммах среди сохранённых строк всех четырёх сводок v2.3"),
+            ("лучший КПД на тонну", p2, r2, "наибольший КПД на тонну (цель MAP-Elites) среди сохранённых строк всех сводок v2.3"),
+            ("самый консервативный по TRL", p3, r3,
+             "наибольший TRL; при равенстве - самый узкий профиль (simple ⊂ simple_plus ⊂ sc ⊂ full: литьё K418, без CM247LC, "
+             "монокристалла и печати), ниже класс охлаждения турбины (U < N < K), без флага ползучести, затем КПД на тонну")):
+        b = brief(r, p, pt["G0"])
+        b.update(role=role, why=why)
+        if r.get("interface"):
+            b["package"] = pkg_from_interface(r["interface"], pt, sc)
+        rp = rep.get(r["uid"])
+        if rp:
+            b["replay"] = {k: rp[k] for k in ("evals_replayed", "wall_s", "config_hash", "workers", "command") if k in rp}
+            b["replay"]["reproduced"] = rp["detail"].get("fitness") is not None and abs(rp["detail"]["fitness"] - r["fit"]) < 1e-3
+            b["replay"]["genome"] = rp["genome"]
+            b["detail"] = rp["detail"]
+            if rp["detail"].get("package"):
+                b["package"] = dict(rp["detail"]["package"], basis="повтор острова: запись с деталями по геному")
+        out.append(b)
+    return out
+
+
+def detail_top_fit(pt, sc):
+    """посадка всех строк detail_top четырёх сводок (запись с деталями при слиянии) - сколько проходит каждый сценарий"""
+    rows = []
+    for p in PROFILES:
+        for r in load(V23[p]).get("detail_top") or []:
+            f = pkg_from_interface(r["interface"], pt, sc)
+            rows.append(dict(profile=p, uid=r["uid"], eff_el=r["eff_el"], mass_t=r["mass_t"], trl=r["trl"], n_rpm=r["n_rpm"],
+                             dG_pct=f["dG_pct"], dWexh_pct=f["dWexh_pct"], dEGT=f["dEGT"], EGT_C=f["EGT_C"], tightest=f["tightest"],
+                             dG_pct_inlet_pub=f["inlet_pub"]["dG_pct"], tightest_inlet_pub=f["inlet_pub"]["tightest"],
+                             dp_inlet_x=f["dp_inlet_x"], dp_exhaust_x=f["dp_exhaust_x"], P_margin_at_G_cap_pct=f["P_margin_at_G_cap_pct"]))
+    order = ("строгий", "базовый", "мягкий")
+    cnt = {k: sum(1 for r in rows if r["tightest"] in order[:i + 1]) for i, k in enumerate(order)}
+    cnt_pub = {k: sum(1 for r in rows if r["tightest_inlet_pub"] in order[:i + 1]) for i, k in enumerate(order)}
+    return dict(rows=rows, n=len(rows), pass_counts=cnt, pass_counts_inlet_pub=cnt_pub,
+                inlet_pub_rule=("воздух к опубликованному входу 5,8 кг/с (паспорт: «Inlet Airflow: 5.8 kg/sec», расходится с выхлопом "
+                                "6,54 кг/с - сверить с изготовителем), выхлоп - к 6,54"),
+                dG_pct_inlet_pub=[min(r["dG_pct_inlet_pub"] for r in rows), max(r["dG_pct_inlet_pub"] for r in rows)],
+                ranges=dict(dG_pct=[min(r["dG_pct"] for r in rows), max(r["dG_pct"] for r in rows)],
+                            dWexh_pct=[min(r["dWexh_pct"] for r in rows), max(r["dWexh_pct"] for r in rows)],
+                            dEGT=[min(r["dEGT"] for r in rows), max(r["dEGT"] for r in rows)]))
+
+
+# =========================================================================== воронка: что есть для KV-1 и чего нет (только чтение)
+FUN = os.path.join(GTU, "funnel")
+LEDGER = os.path.join(GTU, "platform", "aws", "ledger.jsonl")
+
+
+def run_cost(run_suffix):
+    """стоимость прогона по журналу раннера: машинное время (launch -> end) × (спот + диск + IPv4) + передача (xfer_usd события)"""
+    L, E = {}, {}
+    with open(LEDGER, encoding="utf-8") as f:
+        for line in f:
+            if run_suffix not in line:
+                continue
+            d = json.loads(line)
+            if not str(d.get("run_id", "")).endswith(run_suffix):
+                continue
+            if d["ev"] == "launch":
+                L[d["iid"]] = d
+            elif d["ev"] == "end":
+                E[d["iid"]] = d
+    mach, comp, xfer = [], 0.0, 0.0
+    for iid, d in L.items():
+        h = (E[iid]["t_end"] - d["t_launch"]) / 3600.0
+        c = h * (d["spot_usd_h"] + d["ebs_usd_h"] + d["ip_usd_h"])
+        comp += c
+        xfer += d.get("xfer_usd") or 0.0
+        mach.append(dict(job=d["job"], region=d["region"], itype=d["itype"], min=round(h * 60, 2), usd=round(c, 4), xfer_usd=d.get("xfer_usd")))
+    run_id = next(iter(L.values()))["run_id"] if L else None
+    return dict(run_id=run_id, machines=sorted(mach, key=lambda m: m["job"]), machine_min=round(sum(m["min"] for m in mach), 2),
+                compute_disk_ip_usd=round(comp, 3), transfer_usd=round(xfer, 3), total_usd=round(comp + xfer, 3),
+                rule="журнал раннера ledger.jsonl: (t_end - t_launch) × (spot_usd_h + ebs_usd_h + ip_usd_h) по машинам + xfer_usd")
+
+
+def pct(x, n):
+    return f"{100 * x:.{n}f}".replace(".", ",")
+
+
+def l0_file(rel_path):
+    d = json.load(open(os.path.join(FUN, rel_path), encoding="utf-8"))
+    conv = (d.get("convergence") or {}).get("rows") or []
+    growth = []
+    conv = [r for r in conv if r["N"] <= d["n"]]          # строки с N больше выборки повторяют полную выборку
+    for a, b in zip(conv, conv[1:]):
+        if b.get("new_feasible_niches_vs_half") is not None and a.get("feasible_niches"):
+            growth.append(dict(N=b["N"], new_niches=b["new_feasible_niches_vs_half"], niches_half=a["feasible_niches"],
+                               share=round(b["new_feasible_niches_vs_half"] / a["feasible_niches"], 4)))
+    t = d.get("timing") or {}
+    calls = t.get("calls") or []
+    core_s = sum(c["elapsed_s"] * c["workers"] for c in calls)
+    return dict(file=f"routes/gtu/funnel/{rel_path}", kv=d["kv"], n=d["n"], code_sha=d["merge_checks"].get("code_sha"),
+                feasible=d["summary"]["feasible"], feasible_share=d["summary"]["feasible_share"],
+                selected=d["selection"]["n_selected"], target=d["selection"]["target"], feasible_niches=d["selection"]["feasible_niches"],
+                convergence_growth=growth, machine_calls=len(calls), elapsed_s_sum=round(sum(c["elapsed_s"] for c in calls), 1),
+                core_s_per_concept=round(core_s / d["n"], 5) if calls else None)
+
+
+def funnel_plan():
+    import importlib
+    sys.path.insert(0, FUN)
+    L0 = importlib.import_module("funnel_l0")
+    FS = importlib.import_module("funnel_space")
+    jl0 = json.load(open(os.path.join(FUN, "jobs_l0_v3d_kv3.json"), encoding="utf-8"))
+    jl1 = json.load(open(os.path.join(FUN, "jobs_l1_v35.json"), encoding="utf-8"))
+    jk1 = json.load(open(os.path.join(FUN, "jobs_l0_v3_kv1_n400000.json"), encoding="utf-8"))
+    src_l0 = open(os.path.join(FUN, "make_jobs_l0.py"), encoding="utf-8").read()
+    src_l1 = open(os.path.join(FUN, "make_jobs_l1.py"), encoding="utf-8").read()
+    have = dict(
+        funnel_point=dict(lineup=FS.LINEUP, KV1=list(FS.KV.get(KV, ())), note="funnel_space.KV: точка KV-1 = Saturn 20 генератор в обеих раскладках"),
+        l0_code_sha_now=L0.code_sha(),
+        l0_runs=[l0_file("l0_aws_v3/funnel_l0_results_KV-1_n200000.json"), l0_file("l0_aws_v3/funnel_l0_results_KV-1_n400000.json"),
+                 l0_file("l0_aws_v3c/funnel_l0_results_KV-1_n200000.json"), l0_file("l0_aws_v3c/funnel_l0_results_KV-3_n200000.json"),
+                 l0_file("l0_aws_v3d/funnel_l0_results_KV-3_n200000.json")],
+        make_jobs_l0=dict(profiles_runs={f: re.search(r'file="' + f + r'", runs=(\[[^\]]*\])', src_l0).group(1)
+                                         for f in ("jobs_l0_v3.json", "jobs_l0_v3d_kv3.json")},
+                          v3_kv1_step="def v3_kv1_profile" in src_l0,
+                          v3_kv1_out_dir="l0_aws_v3 (записи прогонов v3: --v3 и --v3-kv1 их перезаписывают)"),
+        jobs_l0_v3_kv1_n400000=dict(merge=jk1["merge"]["commands"][0], estimate_usd=jk1["estimate"]["usd"]["total_expected"],
+                                    s_per_concept_core=jk1["estimate"]["s_per_concept_core_measured"]),
+        jobs_l0_v3d_kv3=dict(runs="KV-3 200 000", estimate_usd=jl0["estimate"]["usd"]["total_expected"],
+                             upper_usd=jl0["estimate"]["upper_bound_usd"], s_per_concept_core=jl0["estimate"]["s_per_concept_core_measured"]),
+        make_jobs_l1=dict(v35_input=re.search(r"--input (\S+)", jl1["jobs"][0]["command"]).group(1),
+                          merge_kv=re.findall(r"--kv (KV-\d)", src_l1), kv1_input=("select_KV-1" in src_l1),
+                          estimate_usd=jl1["estimate"]["usd"]["total_expected"], upper_usd=jl1["estimate"]["upper_bound_usd"],
+                          variants=jl1["estimate"]["variants"]),
+    )
+    c9 = run_cost("9da4")
+    v3c1, v3c3, v3d3 = have["l0_runs"][2], have["l0_runs"][3], have["l0_runs"][4]
+    ratio = v3c1["elapsed_s_sum"] / v3c3["elapsed_s_sum"]
+    rate = c9["compute_disk_ip_usd"] / c9["machine_min"]                 # долл. за машино-минуту прогона 9da4 (смесь зон)
+    over_min = c9["machine_min"] - v3d3["elapsed_s_sum"] / 60.0             # подготовка, выгрузка, гашение - не счёт
+    kv1_min = over_min + v3d3["elapsed_s_sum"] / 60.0 * ratio
+    est = dict(rule=("оценка: прогон 9da4 (L0 v3d KV-3 200 000, 6 машин) - машинное время = подготовка + счёт; счёт KV-1 = счёт KV-3 9da4 × "
+                     "отношение настенного счёта KV-1 / KV-3 прогона v3c (один код, N 200 000, те же 6 машин); подготовка и передача - как у 9da4"),
+               ratio_kv1_kv3_v3c=round(ratio, 4), machine_min_9da4=c9["machine_min"], compute_min_9da4=round(v3d3["elapsed_s_sum"] / 60.0, 2),
+               overhead_min_9da4=round(over_min, 2), usd_per_machine_min=round(rate, 5), kv1_machine_min=round(kv1_min, 2),
+               kv1_compute_disk_ip_usd=round(kv1_min * rate, 3), kv1_transfer_usd=c9["transfer_usd"],
+               kv1_total_usd=round(kv1_min * rate + c9["transfer_usd"], 3))
+    conv1 = have["l0_runs"][0]["convergence_growth"]
+    missing = [
+        "make_jobs_l0.py: профиля «v3d для KV-1» нет - v3d считает только KV-3; шаг --v3-kv1 пишет в l0_aws_v3/ (записи прогонов v3). "
+        "Нужен профиль runs=[(\"KV-1\", 200000)], 30 частей, 6 машин, out_dir l0_aws_v3d, merge top 1000 / target 4000 (как v3d) "
+        "-> jobs_l0_v3d_kv1.json и команда слияния merge_l0.py --kv KV-1 --n 200000 --out-dir routes/gtu/funnel/l0_aws_v3d",
+        f"отпечаток кода L0 сейчас {have['l0_code_sha_now']}; отборы KV-1 v3 и v3c - "
+        f"{', '.join(sorted({r['code_sha'] for r in have['l0_runs'][:3]}))}: уровень 1 их не примет "
+        "(funnel_l1.load_select); code_sha читает funnel_space.py и make_model.py, которые правит патч 0002 (.agent/held/2026-12-10) - "
+        "задания KV-1 собирать после его слияния, иначе отбор устареет сразу",
+        "make_jobs_l1.py: вход v3.5 - только отбор KV-3, слияние --kv KV-3; профиля KV-1 нет (funnel_l1.py берёт kv из файла отбора - "
+        "технически KV-1 считается). KV-1 входит в воронку только масштабированием 50 отобранных KV-3 (merge_l1.scale, на машине сессии)",
+        "калибровка прочности L1 (l1_calib_3d.json) - по колёсам 3D KV-3; колёса KV-1 меньше и быстрее (detail_top: D2 0,20-0,26 м, "
+        "32 550-35 680 об/мин) - перенос калибровки - экстраполяция, нужна проверка 3D хотя бы на одном колесе KV-1",
+        f"отбор KV-1 v3 при N 200 000 - {have['l0_runs'][0]['selected']} записей при цели {have['l0_runs'][0]['target']} (ниш "
+        f"{have['l0_runs'][0]['feasible_niches']}, по одной на нишу): M уровня 1 = 4000 обрежет отбор - решить, по какому правилу",
+    ]
+    plan = [
+        "1. Дождаться слияния патчей 0001/0002 (L1 v3.5 r5, v3.6) - новый отпечаток кода L0.",
+        "2. Профиль L0 «v3d-kv1» в make_jobs_l0.py (выше) -> jobs_l0_v3d_kv1.json, runner.py plan (без AWS), смета.",
+        (f"3. N = 200 000: по правилу сходимости v3 (прирост допустимых ниш при удвоении < 3 %) KV-1 v3 сошёлся уже при 200 000 "
+         f"({conv1[-1]['new_niches']} новых из {conv1[-1]['niches_half']} = {pct(conv1[-1]['share'], 1)} %); 400 000 дал "
+         f"{have['l0_runs'][1]['convergence_growth'][-1]['new_niches']} новых ниш "
+         f"({pct(have['l0_runs'][1]['convergence_growth'][-1]['share'], 2)} %). Правило проверяется заново после слияния."),
+        "4. Слияние merge_l0 -> отбор KV-1 в ветку -> профиль L1 KV-1 в make_jobs_l1.py (вход l0_aws_v3d/funnel_l0_select_KV-1_n200000.json, "
+        "--kv KV-1, --no-scale) -> jobs_l1_v35_kv1.json, plan.",
+        "5. Сверка воронки с процессом: попадают ли ниши лидеров процесса v2.3 KV-1 (ОЦ3 и 2Ц, осевая турбина, LPP, быстроходный вал) в "
+        "допустимые ниши отбора L0; лидеры процесса - затравки (process_seeds.json - отбор L0 v3) следующего поиска.",
+    ]
+    return dict(have=have, missing=missing, plan=plan, cost_9da4=c9, cost_kv1_l0_estimate=est)
+
+
+def build(replay_paths=()):
+    sc = scen()
+    pp = passport()
+    slot = model_point()
+    pt = dict(G0=slot["G_air"], W_exh0=pp["GS"]["exh_flow_kg_s"], EGT0=slot["EGT0"], P_kW=slot["P_kW"], P_shaft_kW=slot["P_shaft_kW"],
+              n_pkg=slot["rpm0"], eta0=slot["eta0"], G0_inlet_pub=pp["GS"]["inlet_airflow_kg_s"])
+    rep = {}
+    for p in replay_paths:
+        r = json.load(open(p, encoding="utf-8"))
+        rep[r["uid"]] = r
+    prof = {p: profile_block(p, V23[p], pt["G0"]) for p in PROFILES}
+    allrows = [dict(r, _prof=p) for p in PROFILES for r in rows_of(V23[p])]
+    front = pareto_eff_mass(allrows)
+    cands = candidates(prof, rep, pt, sc)
+    gs = pp["GS"]
+    for c in cands:
+        c["vs_passport"] = dict(eff_pp=round(c["eff_el"] - gs["eff_pct"], 3), fuel_same_power_pct=round(100 * (gs["eff_pct"] / c["eff_el"] - 1), 2),
+                                n_rpm_vs_gearbox_input=None if not c.get("n_rpm") else round(c["n_rpm"] / pt["n_pkg"], 4))
+    return dict(
+        title="KV-1 (Saturn 20 GS): итоги процесса v2.3 и путь к расчётной точке",
+        date="2026-12-19", script="routes/gtu/process/kv1_v23_summary.py",
+        status=("оценка уровня облика: цепочка блоков, модель массы, правила воронки - модели трека; стык пакета - только ISO, допуск заказчика "
+                "не получен (сценарии gtu_family.SCEN - для перебора, не допуск пакета); сводки хранят списки лучших и фронты ниш, а не архив - "
+                "лучшее по КПД среди сохранённых строк - нижняя оценка"),
+        passport=dict(file="routes/gtu/fleet/gtu_fleet_saturn20.json", GS=gs, MD=pp["MD"]),
+        model_point=dict(file="routes/gtu/gtu_family_results.json (слот Saturn 20 генератор)", G0_air=pt["G0"], W_exh0=pt["W_exh0"],
+                         EGT0=pt["EGT0"], P_kW=pt["P_kW"], P_shaft_kW=pt["P_shaft_kW"], n_pkg=pt["n_pkg"], eta0=pt["eta0"],
+                         eta_gen=slot.get("eta_gen"), eta_gen_src=slot.get("eta_gen_src"), w0=slot.get("w0")),
+        family_ref=dict(note="выбор семейства gtu_family.py (уровень цикла, 14.11.2026) для того же слота - справка", **family_ref(slot)),
+        scenarios=sc,
+        profiles=prof,
+        pareto_all=[dict(profile=r["_prof"], uid=r["uid"], eff_el=r["eff"], mass_t=r["mass"], kpd_per_t=round(fit_of(r), 3), trl=r.get("trl"),
+                         label=r["label"]) for r in front],
+        earlier_runs=earlier_block(),
+        package_detail_top=detail_top_fit(pt, sc),
+        candidates=cands,
+        funnel=funnel_plan(),
+    )
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sp = sub.add_parser("replay")
+    sp.add_argument("--profile", required=True, choices=PROFILES)
+    sp.add_argument("--uid", required=True)
+    sp.add_argument("--workers", default="1")
+    sp.add_argument("--out", required=True)
+    sp = sub.add_parser("summary")
+    sp.add_argument("--replay", action="append", default=[], help="файл итога replay (можно несколько)")
+    sp.add_argument("--out", default=OUT)
+    a = ap.parse_args(argv)
+    if a.cmd == "replay":
+        r = replay(a.profile, a.uid, int(a.workers), log=lambda s: print(s, flush=True) if "000/" in s[-40:] or True else None)
+        r["detail"] = detail(a.profile, a.uid, r["genome"])
+        env = f"GTU_PROCESS_PROFILE={a.profile if a.profile != 'full' else ''} "
+        r["command"] = f"{env}python3 routes/gtu/process/kv1_v23_summary.py replay --profile {a.profile} --uid {a.uid} --workers N --out <файл>"
+        with open(a.out, "w", encoding="utf-8") as f:
+            json.dump(r, f, ensure_ascii=False, indent=1)
+        print(a.out, "fitness", r["detail"].get("fitness"))
+        return 0
+    res = build(a.replay)
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print(rel(a.out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
