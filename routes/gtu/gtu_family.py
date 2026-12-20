@@ -45,6 +45,10 @@ FAR = 0.017                      # доля топлива в расходе в�
 # КПД генератора с редуктором = отношение мощностей GS/MD (вторая проверка - отношение удельных расходов тепла MD/GS).
 # Где пары нет - ETA_GEN (допущение 0,972·0,985), с пометкой в слоте. Переключатель: False - прежний расчёт (ETA_GEN у всех
 # генераторных исполнений), результат совпадает с прежним до знака (проверено: gtu_family_results.json, 0 отличий кроме даты).
+# Правка 19.12.2026 (L07): расход топлива против паспорта (fuel_pct) - по КПД после штрафа частоты одновального вала и с
+# переводом вал -> клеммы тем же КПД генератора с редуктором, что и мощность (slot_eta_gen, fuel_vs_passport); до правки
+# fuel_pct брал КПД до штрафа и сравнивал КПД на валу с паспортным на клеммах. Правка меняет fuel_pct при любом положении
+# переключателя; поле eta_pkg (КПД на стыке пакета) - новое. Остальные поля итога - прежние (test_gtu_family.py).
 ETA_GEN_PASSPORT = os.environ.get("GTU_ETA_GEN_PASSPORT", "1") != "0"
 PAIR_TOL = dict(exh_rel=0.002, egt_K=1.0, fuel_rel=0.002)   # «одни условия»: выхлоп ±0,2 %, его температура ±1 K, топливо ±0,2 %
 
@@ -200,9 +204,10 @@ def best_for(slot, pts, ak, ck, alpha, dT=None):
     Tmin = min(p["T41"] for p in cand)
     p = max((p for p in cand if p["T41"] == Tmin), key=lambda p: p["eta"])
     G = slot["P_shaft_kW"] / p["w"]
+    eta_sh = p["eta"]           # КПД на валу, %, без округления; штраф частоты одновального вала (ниже) вычитается из него
     res = dict(arch=ak, cool=ck, PR=p["PR"], T41=p["T41"], w=round(p["w"], 1), eta=round(p["eta"], 1), G=round(G, 2),
                dG=round((G / slot["G_air"] - 1) * 100, 1), EGT=round(p["EGT"]), dEGT=round(p["EGT"] - slot["EGT0"]),
-               fuel_pct=round((slot["eta0"] / p["eta"] - 1) * 100) if slot["eta0"] else None)
+               fuel_pct=None)       # заполняется в конце (fuel_vs_passport) - после штрафа частоты
     # колесо компрессора (первое): диаметр и собственная частота
     PRs1 = p["PR"] if ARCH[ak]["nc"] == 1 else p["PR"] ** 0.5
     st = E.comp_stage(E.T0, E.P0, PRs1, G, "ti")
@@ -230,14 +235,15 @@ def best_for(slot, pts, ak, ck, alpha, dT=None):
         k = need / st["rpm"]
         # коэффициент расхода 0,06...0,11 вместо 0,085 -> частота x0,84...1,14; двусторонний вход -> x1,41
         if 0.84 <= k <= 1.14:
-            res.update(rpm_fit="прямо", rpm_k=round(k, 2), eta=round(p["eta"] - 1.5 * abs(math.log(k)) / math.log(1.14), 1))
+            eta_sh = p["eta"] - 1.5 * abs(math.log(k)) / math.log(1.14)
+            res.update(rpm_fit="прямо", rpm_k=round(k, 2), eta=round(eta_sh, 1))
         elif 0.84 * 1.414 <= k <= 1.14 * 1.414:
             if res["wheel"] == "односторонний вход":
                 res.update(wheel="двусторонний вход", D2=round(st["D2"] / math.sqrt(2), 3), n_gg=round(st["rpm"] * math.sqrt(2)))
                 res["envelope_m"] = round(1.9 * res["D2"] + 0.5, 2)
                 res["envelope_ok"] = None if not (W and H) else bool(res["envelope_m"] <= min(W, H))
-            res.update(rpm_fit="двусторонний вход колеса", rpm_k=round(k, 2),
-                       eta=round(p["eta"] - 0.5 - 1.5 * abs(math.log(k / 1.414)) / math.log(1.14), 1))
+            eta_sh = p["eta"] - 0.5 - 1.5 * abs(math.log(k / 1.414)) / math.log(1.14)
+            res.update(rpm_fit="двусторонний вход колеса", rpm_k=round(k, 2), eta=round(eta_sh, 1))
         else:
             return None
         res["n_out"] = round(need)
@@ -256,7 +262,27 @@ def best_for(slot, pts, ak, ck, alpha, dT=None):
         res.update(pt_stages=zpt, pt_D=round(60 * U / (math.pi * need), 2), n_out=round(need))
     res["parts"] = dict(rotors=ARCH[ak]["rotors"], wheels=ARCH[ak]["nc"] + (1 if ARCH[ak]["rotors"] == 1 else 1 + res.get("pt_stages", 0)),
                         cooled=COOL[ck]["rank"])
+    eg = slot_eta_gen(slot)
+    res["fuel_pct"] = fuel_vs_passport(slot["eta0"], eta_sh, eg)
+    res["eta_pkg"] = round(eta_sh * eg, 1)
     return res
+
+
+def slot_eta_gen(slot):
+    """КПД генератора с редуктором слота - тот же, которым slots() перевёл мощность клемм в мощность на валу: поле eta_gen
+    (паспортная пара GS/MD или допущение ETA_GEN; у привода 1,0); без поля (переключатель ETA_GEN_PASSPORT выключен) -
+    ETA_GEN у генераторного исполнения, 1,0 у приводного"""
+    eg = slot.get("eta_gen")
+    if eg:
+        return eg
+    return ETA_GEN if slot["variant"] == "генератор" else 1.0
+
+
+def fuel_vs_passport(eta0, eta_shaft, eg):
+    """расход топлива заменителя против исходной установки при одной мощности на стыке пакета, %: eta0 - КПД паспорта на стыке
+    (клеммы у генератора, вал у привода), eta_shaft - КПД модели на валу после штрафа частоты, eg - slot_eta_gen.
+    Топливо модели P_вал/eta_shaft = P_стык/(eg·eta_shaft), паспорта P_стык/eta0 -> отношение eta0/(eta_shaft·eg)."""
+    return round((eta0 / (eta_shaft * eg) - 1) * 100) if eta0 else None
 
 
 def choose(slot, pts, alpha, dT=None):

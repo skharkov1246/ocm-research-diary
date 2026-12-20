@@ -1,5 +1,5 @@
 {
- "_comment": "Продувка полостей 0,5-2 % G ядра и T обода диска турбины двухвального гибрида L1 v3.5 j=1746 (сборный ротор, неохлаждаемые лопатки SC на ёлочном замке, T41 925-960 °C): 5 тепловых расчётов disc_thermal.solve. Вопрос - обод на 230-250 K холоднее лопатки (предел 650 °C правила v3.6). Раннер берёт только defaults и jobs. Сгенерировано disc_purge_hyb.py make-jobs; правки - в нём. НЕ ЗАПУСКАЛОСЬ.",
+ "_comment": "ЗАМЕНЕНО (19.12.2026): по решению владельца (a) от 10.12.2026 (принято по умолчанию как рекомендованное) это задание заменено локальным расчётом тем же кодом и входом - routes/gtu/funnel/disc_purge_hyb_results_local.json; на AWS не запускать. Список jobs пуст: runner.py run и plan отказывают до обращения к AWS («в файле задач нет непустого списка jobs», код 2 - plan_check); прежняя задача - в superseded_jobs (раннер читает только defaults и jobs), её холостой plan 10.12.2026 - в plan_check_superseded. Пометка и перенос задачи сделаны в файле вручную, make-jobs их не пишет (disc_purge_hyb.py - пин этого файла и локального итога, не меняется). Прежнее описание: Продувка полостей 0,5-2 % G ядра и T обода диска турбины двухвального гибрида L1 v3.5 j=1746 (сборный ротор, неохлаждаемые лопатки SC на ёлочном замке, T41 925-960 °C): 5 тепловых расчётов disc_thermal.solve. Вопрос - обод на 230-250 K холоднее лопатки (предел 650 °C правила v3.6). Раннер берёт только defaults и jobs. Сгенерировано disc_purge_hyb.py make-jobs; правки - в нём. НЕ ЗАПУСКАЛОСЬ.",
  "defaults": {
   "instance_type": "c7a.16xlarge",
   "fallback_types": [
@@ -28,7 +28,8 @@
   "estimate": "одна машина, 5 случаев параллельно (по процессу на случай): один тепловой расчёт диска (итерации ccx) в пробе 4 дисков L2 v3.1 занял 6,9-10,9 с (platform/fea/disc_thermal_results.json, discs[0].thermal.*.seconds); сторож 30 мин - запас на установку контейнера (apt, pip; оценка)",
   "command": "cd routes/gtu/funnel && python3 disc_purge_hyb.py make-jobs --max-min 30 --plan-check"
  },
- "jobs": [
+ "jobs": [],
+ "superseded_jobs": [
   {
    "name": "disc-purge-hyb-m0",
    "container": "ubuntu:24.04",
@@ -46,6 +47,14 @@
   }
  ],
  "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/jobs_disc_purge_hyb.json --branch claude/lucid-allen-yvps5d --assume-price 0.748 --assume-zone-prices us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706 --out <папка>",
+  "exit_code": 2,
+  "lines": [
+   "ОТКАЗ: в файле задач нет непустого списка jobs"
+  ],
+  "note": "холостой plan 19.12.2026 после пометки «ЗАМЕНЕНО», без обращения к AWS: отказ - список jobs пуст; run читает задачи тем же load_jobs до клиентов AWS и отказывает так же"
+ },
+ "plan_check_superseded": {
   "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/jobs_disc_purge_hyb.json --branch claude/lucid-allen-yvps5d --assume-price 0.748 --assume-zone-prices us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706 --out <папка>",
   "exit_code": 0,
   "lines": [

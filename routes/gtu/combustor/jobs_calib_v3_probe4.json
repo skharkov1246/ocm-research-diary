@@ -1,0 +1,974 @@
+{
+ "_comment": "Проба 4 калибровки v3 Sandia D (README камеры, «Калибровка v3», «Проба 4»): после пробы 3 (2810, правило 6 - ничего не дожило). Две машины: A - контроль, одно демпфирование, H4 грань, контроль и двойник без химии; B - H4 объём, H5 тесное, двойники без химии. Разбор - sandiaD_probe4_digest.py --run-dir <прогон> -> probe4_results.json (правило волны A wave_a_rule4). Сгенерировано make_jobs_l123.py --only calib_v3_probe4.",
+ "stage": "v3-probe4",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [],
+  "image": "al2023",
+  "disk_gb": 30,
+  "max_min": 210,
+  "container": "opencfd/openfoam-default:2512@sha256:33fb575aa9980d2bc42fd58c75ae698c489293ba30c991380fe3f899c622f319",
+  "container_setup": [
+   "printf '%s  %s\\n' e95edf141f3adc4a3376cafc60d48dd4796e4787e13006e6f4a1d7c9fb024ed2 routes/gtu/combustor/cfd/calib_sandiaD.sh 64e411201ba9148f961c7351c9527848f7c6692bceca120c8c7c09f614aea31b routes/gtu/combustor/cfd/calib_v3_chain.sh d470dbe63feb936f03e2d1a44749194843d59f54f071618b9afefddcf9daab9b routes/gtu/combustor/cfd/log_bound.py 346ef4b99d6e80887d3ff4fa646200ad12850997916976e993b9940f96b386df routes/gtu/combustor/cfd/sandiaD_mesh.py 9246465c8bf7b86c38d53000c17d94e6b2580c9e589888b10796029f0dd2a0f5 routes/gtu/combustor/cfd/sandiaD_mesh3.py 291db0fe7697ab9a7bb81d7ae52ba293691e1671a0a2ac02ee2d3aa8b609cdd0 routes/gtu/combustor/cfd/sandiaD_inlet.py 025dbc724c1137d1a0c234f77ab3f8dc34f81322394b87e7e7461218ce5d53b9 routes/gtu/combustor/sandiaD_probe4_digest.py fba17d6fb8ed8f6beae900b2d98da1b9de9e2d8775ba0770903ce28aa2c467df routes/gtu/combustor/sandiaD_probe3_digest.py 96c0c7d7644263cf1117704723f343e098bdde7770a39ec30eb973ce50ecebb7 routes/gtu/combustor/sandiaD_probe_digest.py | sha256sum --check --strict --quiet - || { echo 'отказ: код пробы 4 в клоне ветки не тот, что при сборке файла задач (estimate.pinned_code) - закоммитить, запушить, пересобрать make_jobs_l123.py --only calib_v3_probe4'; exit 1; }",
+   "apt-get update -q",
+   "apt-get install -y -q --no-install-recommends python3 python3-numpy curl ca-certificates"
+  ]
+ },
+ "jobs": [
+  {
+   "name": "calib-sandiaD-v3-probe4-a",
+   "max_min": 210,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 10740 ))   # мягкий срок: сторож 210 мин - установка 15 - выгрузка 8 - сборка/выборка 8\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nS=routes/gtu/combustor/cfd/calib_sandiaD.sh\nT=routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6\nmkdir -p \"$GTU_OUT/setup\"\n( RS=0\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3t --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_m3t > \"$GTU_OUT/setup/N_m3t.log\" 2>&1; r=$?; echo \"N_m3t $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init cold --cold 5300 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_cold > \"$GTU_OUT/setup/N_cold.log\" 2>&1; r=$?; echo \"N_cold $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init fdab --rdt-damping 0.5 --n-outer 2 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_h5 > \"$GTU_OUT/setup/N_h5.log\" 2>&1; r=$?; echo \"N_h5 $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilonPope --c1 1.52 --mesh m3g --init fdab --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_pope > \"$GTU_OUT/setup/N_pope.log\" 2>&1; r=$?; echo \"N_pope $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3t --init fdab --frozen --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_frz_m3t > \"$GTU_OUT/setup/N_frz_m3t.log\" 2>&1; r=$?; echo \"N_frz_m3t $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3a --init fdab --log-bound 1 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_m3a > \"$GTU_OUT/setup/N_m3a.log\" 2>&1; r=$?; echo \"N_m3a $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3v --init fdab --log-bound 1 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_m3v > \"$GTU_OUT/setup/N_m3v.log\" 2>&1; r=$?; echo \"N_m3v $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init fdab --max-co 0.075 --log-bound 1 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_maxco > \"$GTU_OUT/setup/N_maxco.log\" 2>&1; r=$?; echo \"N_maxco $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3g --init fdab --rdt-damping 0.2 --n-outer 1 --log-bound 1 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_damp > \"$GTU_OUT/setup/N_damp.log\" 2>&1; r=$?; echo \"N_damp $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  bash $S --calib v3 --turb kEpsilon --c1 1.52 --mesh m3a --init fdab --frozen --log-bound 1 --setup-only --template $T --out \"$GTU_OUT/setup\" --name setup_N_frz_m3a > \"$GTU_OUT/setup/N_frz_m3a.log\" 2>&1; r=$?; echo \"N_frz_m3a $r\" >> \"$GTU_OUT/setup/_codes.txt\"; [ $r -eq 0 ] || RS=51\n  exit $RS ) & PS=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag u0 --np 12 --stages tdac --init fdab --hot-a 160 --write-a 10 --keep 6 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U0.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag u1 --rdt-damping 0.2 --n-outer 1 --np 12 --stages tdac --init fdab --hot-a 600 --write-a 50 --keep 3 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U1.log\" 2>&1 & P2=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3a --edc v2005 --tag u2 --np 12 --stages tdac --init fdab --hot-a 600 --write-a 50 --keep 3 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U2.log\" 2>&1 & P3=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag u6 --frozen --np 2 --stages tdac --init fdab --hot-a 1200 --write-a 50 --keep 3 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U6.log\" 2>&1 & P4=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3a --edc v2005 --tag u7 --frozen --np 2 --stages tdac --init fdab --hot-a 1200 --write-a 50 --keep 3 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U7.log\" 2>&1 & P5=$!\nRC=0; wait $P1; E1=$?; [ $E1 -eq 0 ] || RC=$E1; wait $P2; E2=$?; [ $E2 -eq 0 ] || RC=$E2; wait $P3; E3=$?; [ $E3 -eq 0 ] || RC=$E3; wait $P4; E4=$?; [ $E4 -eq 0 ] || RC=$E4; wait $P5; E5=$?; [ $E5 -eq 0 ] || RC=$E5; wait $PS; RS=$?; [ $RS -eq 0 ] || RC=$RS\nprintf '{\"probe\": \"v3-probe4\", \"machine\": \"A\", \"ids\": [%s], \"codes\": [%s], \"setup_code\": %s}\\n' \"\\\"U0\\\",\\\"U1\\\",\\\"U2\\\",\\\"U6\\\",\\\"U7\\\"\" \"$E1,$E2,$E3,$E4,$E5\" \"$RS\" > \"$GTU_OUT/_part.json\"\npython3 routes/gtu/combustor/sandiaD_probe4_digest.py --run-dir \"$GTU_OUT\" --out \"$GTU_OUT/probe4_results_A.json\" > \"$GTU_OUT/_digest.log\" 2>&1 || true   # агрегаты\nexit $RC"
+  },
+  {
+   "name": "calib-sandiaD-v3-probe4-b",
+   "max_min": 210,
+   "command": "export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1\nDL=$(( $(date +%s) + 10740 ))   # мягкий срок: сторож 210 мин - установка 15 - выгрузка 8 - сборка/выборка 8\nC=routes/gtu/combustor/cfd/calib_v3_chain.sh\nS=routes/gtu/combustor/cfd/calib_sandiaD.sh\nT=routes/gtu/combustor/calib_aws/20261203T221510Z-fdab/calib-sandiaD/SandiaD_C1_1.6\nbash $C --turb kEpsilon --c1 1.52 --mesh m3v --edc v2005 --tag u3 --np 12 --stages tdac --init fdab --hot-a 600 --write-a 50 --keep 3 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U3.log\" 2>&1 & P1=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag u4 --rdt-damping 0.1 --n-outer 1 --np 12 --stages tdac --init fdab --hot-a 600 --write-a 50 --keep 3 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U4.log\" 2>&1 & P2=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag u5 --max-co 0.075 --np 12 --stages tdac --init fdab --hot-a 600 --write-a 50 --keep 3 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U5.log\" 2>&1 & P3=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3v --edc v2005 --tag u8 --frozen --np 2 --stages tdac --init fdab --hot-a 1200 --write-a 50 --keep 3 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U8.log\" 2>&1 & P4=$!\nbash $C --turb kEpsilon --c1 1.52 --mesh m3g --edc v2005 --tag u9 --frozen --rdt-damping 0.2 --n-outer 1 --np 2 --stages tdac --init fdab --hot-a 1200 --write-a 50 --keep 3 --diag --log-bound 1 --deadline $DL --share-a 100 --template $T > \"$GTU_OUT/_chain_U9.log\" 2>&1 & P5=$!\nRC=0; wait $P1; E1=$?; [ $E1 -eq 0 ] || RC=$E1; wait $P2; E2=$?; [ $E2 -eq 0 ] || RC=$E2; wait $P3; E3=$?; [ $E3 -eq 0 ] || RC=$E3; wait $P4; E4=$?; [ $E4 -eq 0 ] || RC=$E4; wait $P5; E5=$?; [ $E5 -eq 0 ] || RC=$E5; RS=null\nprintf '{\"probe\": \"v3-probe4\", \"machine\": \"B\", \"ids\": [%s], \"codes\": [%s], \"setup_code\": %s}\\n' \"\\\"U3\\\",\\\"U4\\\",\\\"U5\\\",\\\"U8\\\",\\\"U9\\\"\" \"$E1,$E2,$E3,$E4,$E5\" \"$RS\" > \"$GTU_OUT/_part.json\"\npython3 routes/gtu/combustor/sandiaD_probe4_digest.py --run-dir \"$GTU_OUT\" --out \"$GTU_OUT/probe4_results_B.json\" > \"$GTU_OUT/_digest.log\" 2>&1 || true   # агрегаты\nexit $RC"
+  }
+ ],
+ "gates": {
+  "collapse": [
+   {
+    "id": "K1",
+    "key": "fatal",
+    "numeric": true,
+    "text": "FOAM FATAL или printStack (и в фазе без химии, log.reactingFoam.cold)"
+   },
+   {
+    "id": "K2",
+    "key": "exit",
+    "numeric": false,
+    "codes": [
+     30,
+     31
+    ],
+    "text": "код выхода 30 (решатель) или 31 (reconstructPar) в фазе счёта при n_hot > 0 - признак окончания: один K2 - TERMINATED, не COLLAPSE"
+   },
+   {
+    "id": "K3",
+    "key": "bounding",
+    "numeric": true,
+    "text": "bounding k|epsilon"
+   },
+   {
+    "id": "K4",
+    "key": "p0",
+    "numeric": true,
+    "max": 0.5,
+    "text": "невязка p первого корректора > 0,5 (срыв c5d5 - 0,98; G6 строгая - 0,1)"
+   },
+   {
+    "id": "K5",
+    "key": "flow_dt",
+    "numeric": true,
+    "min": 1e-07,
+    "text": "setRDeltaT Flow min < 1e-7 с (норма m3g около 7e-7, срыв 2,05e-8)"
+   },
+   {
+    "id": "K6",
+    "key": "Tmax",
+    "numeric": true,
+    "max": 2999.0,
+    "text": "Tmax ≥ 2999 K (предел термодинамики 3000 K) или nan"
+   },
+   {
+    "id": "K7",
+    "key": "Umax",
+    "numeric": true,
+    "max": 1000.0,
+    "text": "max|U| ≥ 1000 м/с или nan (fieldMinMax max(mag(U)), --diag; струя 49,6 м/с - разнос счёта)"
+   }
+  ],
+  "strict": [
+   {
+    "id": "G1",
+    "key": "fatal",
+    "exit_codes": [
+     0,
+     32
+    ],
+    "text": "нет FOAM FATAL; _status.json: exit_code 0 или 32"
+   },
+   {
+    "id": "G2",
+    "key": "n_hot",
+    "min": 300,
+    "target": 400,
+    "text": "n_hot ≥ 300 (цель 400); меньше без нарушений - INCONCLUSIVE, не FAIL"
+   },
+   {
+    "id": "G3",
+    "key": "bounding",
+    "text": "нет «bounding k|epsilon» после итерации 5010"
+   },
+   {
+    "id": "G4",
+    "key": "thermo",
+    "text": "нет предупреждений janafThermo о минусе и о пределе итераций по T"
+   },
+   {
+    "id": "G5",
+    "key": "Tmax",
+    "max": 2300.0,
+    "max_step": 10.0,
+    "step_frozen": "rise",
+    "text": "Tmax ≤ 2300 K и |ΔTmax| ≤ 10 K за итерацию (P1 c5d5 дрейфовал +0,06 K/итерацию, предвестник P2 - ΔTmax +16,3 K на 5108); без химии (hot_chemistry off: Q4, --frozen) - только рост ΔTmax ≤ +10 K: остывание пламени без источника тепла - не нарушение"
+   },
+   {
+    "id": "G6",
+    "key": "p0",
+    "max": 0.1,
+    "text": "начальная невязка p первого корректора ≤ 0,1 (гладкий участок 0,02-0,06, предвестники 0,18-0,34, срыв 0,98)"
+   },
+   {
+    "id": "G7",
+    "key": "flow_dt",
+    "min": 1e-07,
+    "text": "setRDeltaT Flow: минимум ≥ 1e-7 с (норма m3g около 7e-7, срыв 2,05e-8)"
+   }
+  ],
+  "exclude": {
+   "mapped": 10,
+   "cold": 300,
+   "collapse": 10
+  },
+  "survive_min": 300,
+  "io_rule": {
+   "mark": "K1io",
+   "text": "замечание (b) круга 8: FOAM FATAL IO ERROR после первой законченной итерации - K1io, не числовой признак: вердикт TERMINATED (окончание счёта: словарь или поле, прочитанные позже старта - writeNow, функции записи), если числовых признаков (K1 по FOAM FATAL ERROR и printStack, K3-K7) нет; есть - COLLAPSE по ним. В пробе 3 такой FATAL давал K1 и COLLAPSE"
+  }
+ },
+ "acceptance": [
+  "записано до прогона 2026-12-19: README камеры, «Проба 4»; разбор - sandiaD_probe4_digest.py",
+  "вердикт варианта - как в пробе 3 (sandiaD_probe3_digest.evaluate: COLLAPSE - числовой признак K1, K3-K7 после 10 итераций; SURVIVED - ≥ 300 итераций после участка без признаков; SHORT, TERMINATED, SETUP, NO_HOT) с замечанием (b): замечание (b) круга 8: FOAM FATAL IO ERROR после первой законченной итерации - K1io, не числовой признак: вердикт TERMINATED (окончание счёта: словарь или поле, прочитанные позже старта - writeNow, функции записи), если числовых признаков (K1 по FOAM FATAL ERROR и printStack, K3-K7) нет; есть - COLLAPSE по ним. В пробе 3 такой FATAL давал K1 и COLLAPSE",
+  "контроль U0 действителен: строгое первое нарушение 5136 ± 3 и declared_ok True; контроль без химии U6: 5064 ± 3 и declared_ok True; замечание (a) круга 8: применено ли изменение - у каждого варианта (а не только у R11): сетка (mesh.spec.mesh = план), число ячеек checkMesh = ожидаемому генератора; m3a - запись boundaryField.axis.type symmetryPlane во всех полях 0.orig (чтение обратно, _v3_readback.tsv) и ось выборки x 3e-5 м; PIMPLE по чтению обратно - rDeltaTDampingCoeff (нет записи - 1), nOuterCorrectors (нет - 1), maxCo (нет записи чтения - не применено; план без ключа - 0,15 шаблона), maxDeltaT 3e-4; химия - по чтению словаря chemistryProperties (on, у --frozen off): run.hot_chemistry_dict (после счёта, run_record), если блок run его содержит, иначе readback.chemistry_chemcheck (после проверки chemcheck до счёта, foamDictionary и файл - оба равны плану; есть и при выходе решателя с ненулевым кодом, когда run_record не идёт), нет ни того, ни другого - не применено (заявленное не подставляется); источник - source строки проверки. declared_ok = заявленное (requested против плана) и применённое; None - нет _variant.json",
+  "чтения против контроля (U1-U5 - U0, двойники U7-U9 - U6): not_read - контроль недействителен - не читается; not_applied - изменение не подтверждено (declared_ok не True) - не читается; setup - SETUP или NO_HOT - постановка, вывода нет; survived - SURVIVED (≥ 300 итераций после участка без признаков срыва) и по карману - срыв снят; survived_costly - SURVIVED, но не по карману (с/итерацию × np/12 > 20) - срыв снят, цена не проходит; survived_unpriced - SURVIVED, цены нет (не замерено с/итерацию) - срыв снят, по карману ли - неизвестно; delayed - COLLAPSE позже контроля больше чем на 50 итераций - частичный эффект, не опровержение; same - COLLAPSE в пределах ±50 итераций контроля - срыв не снят; earlier - COLLAPSE раньше контроля больше чем на 50 итераций - изменение ускорило срыв; past - SHORT или TERMINATED дальше точки срыва контроля на ≥ 50 итераций - пережил, итога нет; no_reading - SHORT или TERMINATED не дальше точки срыва контроля + 50 - вывода нет",
+  "правило волны A пробы 4 (первое совпадение, записано до прогона 19.12.2026): контроль U0 недействителен - волна A не строится, проба 5 - повтор пробы 4 (горячий старт не ранжируется); иначе по порядку U1, U4, U5, U2, U3: первый с чтением survived - волна A + его ключ (FIX; отступление - DEVIATION); ни одного survived, есть survived_costly или survived_unpriced - волна A не строится, проба 5 - цена этой правки (замер с/итерацию); иначе - волна A не строится, проба 5 - сочетание отложивших (delayed, past) и пункты H6 (T4 и lInf выхода 0,1 м), T1 (--inlet pipe), полный холодный старт (код продолжения). Двойники без химии U7-U9 против U6 правило не меняют - пишут механизм: снял срыв и без химии - действует на поток. Машина без кейсов (lost) - правило предварительно, первым пунктом пробы 5 - повтор потерянной половины тем же заданием",
+  "пара H4 (U2 грань, U3 объём): survived/survived - грань и объём - каждое по отдельности снимает срыв (H4 подтверждена, мера - любая); survived/collapse - причинна вырожденная грань оси (объём без грани срыв не снял); collapse/survived - причинно отношение объёмов осевого ряда (грань без объёма срыв не сняла); collapse/collapse - ни грань, ни объём по отдельности срыв не сняли - H4 в этом виде не подтверждена (не опровергнута: обе вместе не проверены)",
+  "замечание (c) круга 8: место начала срыва - как ONSET пробы 3, контроль - U0 (середина пары моды), граница |dz| ≤ 10 мм включительно с допуском 1e-9 м (0,26 - 0,25 в двоичной записи - 0,010000000000000009); тесты на 9,9 / 10,0 / 10,1 мм - test_probe4.py",
+  "журнал: ограничитель cfd/log_bound.py (--log-bound 1) у всех вариантов, у контроля тоже - числа счёта не меняются, вердикт и ворота G4 (предупреждение термодинамики на итерации) видят первый блок каждого вида на шаге; предупреждения выхода T за таблицы (диагностика, не вердикт): absorption - строки absorptionCoeffs (P1, checkT), janaf - janafThermo ... out of temperature range; first_iter - первая итерация со строкой вида; suppressed - снято ограничителем журнала (строки «[log_bound] suppressed time=N absorption=a janaf=j»): всего и наибольшее за шаг; after_collapse - первая итерация с предупреждением не раньше первого признака срыва (предупреждения - следствие срыва, как в пробе 3); before_collapse_iters - на сколько итераций раньше",
+  "дожить 300-600 итераций не значит устойчиво на 8000; цена - по карману, если с/итерацию × np/12 ≤ 20"
+ ],
+ "plan": {
+  "design": "проба 4 (правило 6 пробы 3): одно демпфирование U1 первым пунктом горячего старта, пара H4 (U2 грань m3a, U3 объём m3v), пункт H5 - тесное (U4 --rdt-damping 0.1, U5 --max-co 0.075); к каждому изменению - двойник без химии против контроля без химии U6; полный холодный старт, разделение шва и выхода, H6, T1 - не в этой пробе (plan_items: статус и почему)",
+  "common": "--stages tdac --c1 1.52 --edc v2005 --init fdab --diag --log-bound 1 --deadline $DL --share-a 100 --template $T",
+  "cases": [
+   {
+    "id": "U0",
+    "machine": "A",
+    "item": "CONTROL",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u0",
+    "change": "нет (повтор R0 пробы 3 с ограничителем журнала)",
+    "np": 12,
+    "hot_iters": 160,
+    "write": 10,
+    "keep": 6,
+    "mechanism": "контроль: строгое первое нарушение 5136 ± 3 (R0, Q0, P1) при подтверждённом заявленном и применённом; ограничитель журнала (--log-bound 1) чисел счёта не меняет - контроль это и проверяет"
+   },
+   {
+    "id": "U1",
+    "machine": "A",
+    "item": "PROBE4_H5_DAMP_ONLY",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u1",
+    "change": "--rdt-damping 0.2 --n-outer 1 (PIMPLE.rDeltaTDampingCoeff 0,2: рост локального шага ≤ ×1,25 за итерацию; nOuterCorrectors 1 - как шаблон)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "mechanism": "H5 одно демпфирование (R11_DOUBLE): R11 (0,5 и nOuterCorrectors 2) не делил демпфирование, второй корректор и повторную химию в шаге; здесь - только демпфирование, цена как P1 (первый пункт горячего старта, круг 6)"
+   },
+   {
+    "id": "U2",
+    "machine": "A",
+    "item": "PROBE4_H4_FACE",
+    "case": "SandiaD3_kE_C1_1.52_m3a_tdac_EDC05_u2",
+    "change": "--mesh m3a (ось r0 0,02 мм, патч axis symmetryPlane; ячеек 25 600, как m3g)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "mechanism": "H4 (грань): снимает вырожденную грань оси, объём первого ряда - 0,996 m3g, отношение объёмов то же (7,24e5); дожил - причинна вырожденная грань; сорвался - грань одна не причинна (читается в паре с U3)"
+   },
+   {
+    "id": "U6",
+    "machine": "A",
+    "item": "FROZEN_CONTROL",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u6",
+    "change": "--frozen (повтор R8 пробы 3)",
+    "np": 2,
+    "hot_iters": 1200,
+    "write": 50,
+    "keep": 3,
+    "mechanism": "контроль без химии: строгое первое нарушение G6 на 5064 ± 3 (R8, Q4) при подтверждённом заявленном и применённом; первый признак срыва R8 - K4 на 5177 (точка отсчёта сдвига двойников)"
+   },
+   {
+    "id": "U7",
+    "machine": "A",
+    "item": "PROBE4_H4_FACE",
+    "case": "SandiaD3_kE_C1_1.52_m3a_tdac_EDC05_u7",
+    "change": "--frozen на --mesh m3a",
+    "np": 2,
+    "hot_iters": 1200,
+    "write": 50,
+    "keep": 3,
+    "mechanism": "двойник без химии (np 2, --frozen): R8 пробы 3 без химии сорвался (K4 на 5177; G6 на 5064, как Q4) - срыв есть и в потоке без химии; изменение, снявшее срыв и здесь, действует на поток, а не на химию"
+   },
+   {
+    "id": "U3",
+    "machine": "B",
+    "item": "PROBE4_H4_VOLUME",
+    "case": "SandiaD3_kE_C1_1.52_m3v_tdac_EDC05_u3",
+    "change": "--mesh m3v (две первые ячейки струи слиты: осевой ряд 0-0,608 мм, объём ×3,82; ячеек 25 280)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "mechanism": "H4 (объём): грань оси та же (схлопнута), отношение объёмов /3,82 (1,89e5 против 7,21e5) - отделяет «отношение объёмов» от «вырожденной грани» в паре с U2"
+   },
+   {
+    "id": "U4",
+    "machine": "B",
+    "item": "PROBE4_H5_TIGHT",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u4",
+    "change": "--rdt-damping 0.1 --n-outer 1 (рост шага ≤ ×1,11 за итерацию)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "mechanism": "H5 тесное демпфирование (R11 сорвался при declared_ok True): нижний край диапазона README 0,1-0,2; сработал ли потолок в ячейках моды - не наблюдаемо (DAMP_NOTE), наблюдаемо - dt_growth глобально"
+   },
+   {
+    "id": "U5",
+    "machine": "B",
+    "item": "PROBE4_H5_TIGHT",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u5",
+    "change": "--max-co 0.075 (PIMPLE.maxCo вдвое ниже 0,15 шаблона)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "mechanism": "H5 тесное: шаг осевых ячеек моды - порядка 1e-5-5e-5 с (DAMP_NOTE пробы 3: dz 3,1-4,9 мм, оценка), ниже maxDeltaT 3e-4 - ограничен числом Куранта; maxCo вдвое ниже - прямое ограничение шага ячеек моды (ключ --max-co - новый код пробы 4); 0,075 - суждение (половина шаблона), калибровки нет"
+   },
+   {
+    "id": "U8",
+    "machine": "B",
+    "item": "PROBE4_H4_VOLUME",
+    "case": "SandiaD3_kE_C1_1.52_m3v_tdac_EDC05_u8",
+    "change": "--frozen на --mesh m3v",
+    "np": 2,
+    "hot_iters": 1200,
+    "write": 50,
+    "keep": 3,
+    "mechanism": "двойник без химии (np 2, --frozen): R8 пробы 3 без химии сорвался (K4 на 5177; G6 на 5064, как Q4) - срыв есть и в потоке без химии; изменение, снявшее срыв и здесь, действует на поток, а не на химию"
+   },
+   {
+    "id": "U9",
+    "machine": "B",
+    "item": "PROBE4_H5_DAMP_ONLY",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u9",
+    "change": "--frozen с --rdt-damping 0.2 --n-outer 1",
+    "np": 2,
+    "hot_iters": 1200,
+    "write": 50,
+    "keep": 3,
+    "mechanism": "двойник без химии (np 2, --frozen): R8 пробы 3 без химии сорвался (K4 на 5177; G6 на 5064, как Q4) - срыв есть и в потоке без химии; изменение, снявшее срыв и здесь, действует на поток, а не на химию"
+   }
+  ],
+  "setup_only": [
+   "N_m3t",
+   "N_cold",
+   "N_h5",
+   "N_pope",
+   "N_frz_m3t",
+   "N_m3a",
+   "N_m3v",
+   "N_maxco",
+   "N_damp",
+   "N_frz_m3a"
+  ],
+  "probe3_results": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/probe3_results.json",
+  "recorded": "2026-12-19"
+ },
+ "estimate": {
+  "machine_hours": {
+   "expected": 7.0,
+   "planning": 7.0,
+   "watchdog_cap": 7.0
+  },
+  "outputs_gb": 1.0,
+  "usd": {
+   "spot_expected": 4.9448,
+   "spot_planning": 5.25,
+   "disk": 0.023013698630136987,
+   "ipv4": 0.035,
+   "s3_3months": 0.069,
+   "transfer_to_session": 0.09,
+   "total_expected": 5.161813698630136,
+   "total_planning": 5.4670136986301365
+  },
+  "usd_planning_hours": 5.4670136986301365,
+  "cores": {
+   "per_machine": {
+    "A": 41,
+    "B": 40
+   },
+   "cases": {
+    "U0": 12,
+    "U1": 12,
+    "U2": 12,
+    "U6": 2,
+    "U7": 2,
+    "U3": 12,
+    "U4": 12,
+    "U5": 12,
+    "U8": 2,
+    "U9": 2
+   },
+   "setup": 1,
+   "vcpu": 64
+  },
+  "machines": {
+   "A": {
+    "job": "calib-sandiaD-v3-probe4-a",
+    "role": "горячий старт fdab: контроль U0, одно демпфирование U1 (H5), H4 грань U2 (m3a); без химии - контроль U6 и двойник U7 (m3a); фоном --setup-only",
+    "cases": [
+     "U0",
+     "U1",
+     "U2",
+     "U6",
+     "U7"
+    ]
+   },
+   "B": {
+    "job": "calib-sandiaD-v3-probe4-b",
+    "role": "H4 объём U3 (m3v), H5 тесное U4 (--rdt-damping 0.1) и U5 (--max-co 0.075); без химии - двойники U8 (m3v) и U9 (--rdt-damping 0.2)",
+    "cases": [
+     "U3",
+     "U4",
+     "U5",
+     "U8",
+     "U9"
+    ]
+   }
+  },
+  "deadline_offset_s": 10740,
+  "case_setup_min": 3,
+  "solve_window_s": 10560,
+  "fits_all": {
+   "expected": true,
+   "planning": true
+  },
+  "cases": [
+   {
+    "id": "U0",
+    "machine": "A",
+    "item": "CONTROL",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u0",
+    "mesh": "m3g",
+    "change": "нет (повтор R0 пробы 3 с ограничителем журнала)",
+    "np": 12,
+    "hot_iters": 160,
+    "write": 10,
+    "keep": 6,
+    "start": "mapped",
+    "mechanism": "контроль: строгое первое нарушение 5136 ± 3 (R0, Q0, P1) при подтверждённом заявленном и применённом; ограничитель журнала (--log-bound 1) чисел счёта не меняет - контроль это и проверяет",
+    "s_per_iter": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "s_per_iter_basis": "замер пробы 3: R0 (ожидание), R3 clock (планирование)",
+    "s_per_iter_np12_equiv": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
+    "iterations_window": {
+     "expected": 972,
+     "planning": 621
+    },
+    "iterations_needed": 139,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   },
+   {
+    "id": "U1",
+    "machine": "A",
+    "item": "PROBE4_H5_DAMP_ONLY",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u1",
+    "mesh": "m3g",
+    "change": "--rdt-damping 0.2 --n-outer 1 (PIMPLE.rDeltaTDampingCoeff 0,2: рост локального шага ≤ ×1,25 за итерацию; nOuterCorrectors 1 - как шаблон)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "start": "mapped",
+    "mechanism": "H5 одно демпфирование (R11_DOUBLE): R11 (0,5 и nOuterCorrectors 2) не делил демпфирование, второй корректор и повторную химию в шаге; здесь - только демпфирование, цена как P1 (первый пункт горячего старта, круг 6)",
+    "s_per_iter": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "s_per_iter_basis": "замер пробы 3: R0 (ожидание), R3 clock (планирование)",
+    "s_per_iter_np12_equiv": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
+    "iterations_window": {
+     "expected": 972,
+     "planning": 621
+    },
+    "iterations_needed": 310,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   },
+   {
+    "id": "U2",
+    "machine": "A",
+    "item": "PROBE4_H4_FACE",
+    "case": "SandiaD3_kE_C1_1.52_m3a_tdac_EDC05_u2",
+    "mesh": "m3a",
+    "change": "--mesh m3a (ось r0 0,02 мм, патч axis symmetryPlane; ячеек 25 600, как m3g)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "start": "mapped",
+    "mechanism": "H4 (грань): снимает вырожденную грань оси, объём первого ряда - 0,996 m3g, отношение объёмов то же (7,24e5); дожил - причинна вырожденная грань; сорвался - грань одна не причинна (читается в паре с U3)",
+    "s_per_iter": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "s_per_iter_basis": "замер пробы 3: R0 (ожидание), R3 clock (планирование) × ячейки m3a/m3g 1.0000",
+    "s_per_iter_np12_equiv": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
+    "iterations_window": {
+     "expected": 972,
+     "planning": 621
+    },
+    "iterations_needed": 310,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   },
+   {
+    "id": "U6",
+    "machine": "A",
+    "item": "FROZEN_CONTROL",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u6",
+    "mesh": "m3g",
+    "change": "--frozen (повтор R8 пробы 3)",
+    "np": 2,
+    "hot_iters": 1200,
+    "write": 50,
+    "keep": 3,
+    "start": "frozen",
+    "mechanism": "контроль без химии: строгое первое нарушение G6 на 5064 ± 3 (R8, Q4) при подтверждённом заявленном и применённом; первый признак срыва R8 - K4 на 5177 (точка отсчёта сдвига двойников)",
+    "s_per_iter": {
+     "expected": 5.411899999999999,
+     "planning": 7.91
+    },
+    "s_per_iter_basis": "замер пробы 3: R8 (ожидание), R9 clock (планирование)",
+    "s_per_iter_np12_equiv": {
+     "expected": 0.9019833333333332,
+     "planning": 1.3183333333333334
+    },
+    "affordable_estimate": null,
+    "iterations_window": {
+     "expected": 1951,
+     "planning": 1335
+    },
+    "iterations_needed": 227,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   },
+   {
+    "id": "U7",
+    "machine": "A",
+    "item": "PROBE4_H4_FACE",
+    "case": "SandiaD3_kE_C1_1.52_m3a_tdac_EDC05_u7",
+    "mesh": "m3a",
+    "change": "--frozen на --mesh m3a",
+    "np": 2,
+    "hot_iters": 1200,
+    "write": 50,
+    "keep": 3,
+    "start": "frozen",
+    "mechanism": "двойник без химии (np 2, --frozen): R8 пробы 3 без химии сорвался (K4 на 5177; G6 на 5064, как Q4) - срыв есть и в потоке без химии; изменение, снявшее срыв и здесь, действует на поток, а не на химию",
+    "s_per_iter": {
+     "expected": 5.411899999999999,
+     "planning": 7.91
+    },
+    "s_per_iter_basis": "замер пробы 3: R8 (ожидание), R9 clock (планирование) × ячейки m3a/m3g 1.0000",
+    "s_per_iter_np12_equiv": {
+     "expected": 0.9019833333333332,
+     "planning": 1.3183333333333334
+    },
+    "affordable_estimate": null,
+    "iterations_window": {
+     "expected": 1951,
+     "planning": 1335
+    },
+    "iterations_needed": 310,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   },
+   {
+    "id": "U3",
+    "machine": "B",
+    "item": "PROBE4_H4_VOLUME",
+    "case": "SandiaD3_kE_C1_1.52_m3v_tdac_EDC05_u3",
+    "mesh": "m3v",
+    "change": "--mesh m3v (две первые ячейки струи слиты: осевой ряд 0-0,608 мм, объём ×3,82; ячеек 25 280)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "start": "mapped",
+    "mechanism": "H4 (объём): грань оси та же (схлопнута), отношение объёмов /3,82 (1,89e5 против 7,21e5) - отделяет «отношение объёмов» от «вырожденной грани» в паре с U2",
+    "s_per_iter": {
+     "expected": 10.7272125,
+     "planning": 16.7875
+    },
+    "s_per_iter_basis": "замер пробы 3: R0 (ожидание), R3 clock (планирование) × ячейки m3v/m3g 0.9875",
+    "s_per_iter_np12_equiv": {
+     "expected": 10.7272125,
+     "planning": 16.7875
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
+    "iterations_window": {
+     "expected": 984,
+     "planning": 629
+    },
+    "iterations_needed": 310,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   },
+   {
+    "id": "U4",
+    "machine": "B",
+    "item": "PROBE4_H5_TIGHT",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u4",
+    "mesh": "m3g",
+    "change": "--rdt-damping 0.1 --n-outer 1 (рост шага ≤ ×1,11 за итерацию)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "start": "mapped",
+    "mechanism": "H5 тесное демпфирование (R11 сорвался при declared_ok True): нижний край диапазона README 0,1-0,2; сработал ли потолок в ячейках моды - не наблюдаемо (DAMP_NOTE), наблюдаемо - dt_growth глобально",
+    "s_per_iter": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "s_per_iter_basis": "замер пробы 3: R0 (ожидание), R3 clock (планирование)",
+    "s_per_iter_np12_equiv": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
+    "iterations_window": {
+     "expected": 972,
+     "planning": 621
+    },
+    "iterations_needed": 310,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   },
+   {
+    "id": "U5",
+    "machine": "B",
+    "item": "PROBE4_H5_TIGHT",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u5",
+    "mesh": "m3g",
+    "change": "--max-co 0.075 (PIMPLE.maxCo вдвое ниже 0,15 шаблона)",
+    "np": 12,
+    "hot_iters": 600,
+    "write": 50,
+    "keep": 3,
+    "start": "mapped",
+    "mechanism": "H5 тесное: шаг осевых ячеек моды - порядка 1e-5-5e-5 с (DAMP_NOTE пробы 3: dz 3,1-4,9 мм, оценка), ниже maxDeltaT 3e-4 - ограничен числом Куранта; maxCo вдвое ниже - прямое ограничение шага ячеек моды (ключ --max-co - новый код пробы 4); 0,075 - суждение (половина шаблона), калибровки нет",
+    "s_per_iter": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "s_per_iter_basis": "замер пробы 3: R0 (ожидание), R3 clock (планирование); maxCo 0,075 - цена итерации та же (оценка)",
+    "s_per_iter_np12_equiv": {
+     "expected": 10.863,
+     "planning": 17.0
+    },
+    "affordable_estimate": {
+     "expected": true,
+     "planning": true
+    },
+    "iterations_window": {
+     "expected": 972,
+     "planning": 621
+    },
+    "iterations_needed": 310,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   },
+   {
+    "id": "U8",
+    "machine": "B",
+    "item": "PROBE4_H4_VOLUME",
+    "case": "SandiaD3_kE_C1_1.52_m3v_tdac_EDC05_u8",
+    "mesh": "m3v",
+    "change": "--frozen на --mesh m3v",
+    "np": 2,
+    "hot_iters": 1200,
+    "write": 50,
+    "keep": 3,
+    "start": "frozen",
+    "mechanism": "двойник без химии (np 2, --frozen): R8 пробы 3 без химии сорвался (K4 на 5177; G6 на 5064, как Q4) - срыв есть и в потоке без химии; изменение, снявшее срыв и здесь, действует на поток, а не на химию",
+    "s_per_iter": {
+     "expected": 5.344251249999999,
+     "planning": 7.8111250000000005
+    },
+    "s_per_iter_basis": "замер пробы 3: R8 (ожидание), R9 clock (планирование) × ячейки m3v/m3g 0.9875",
+    "s_per_iter_np12_equiv": {
+     "expected": 0.8907085416666666,
+     "planning": 1.3018541666666668
+    },
+    "affordable_estimate": null,
+    "iterations_window": {
+     "expected": 1975,
+     "planning": 1351
+    },
+    "iterations_needed": 310,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   },
+   {
+    "id": "U9",
+    "machine": "B",
+    "item": "PROBE4_H5_DAMP_ONLY",
+    "case": "SandiaD3_kE_C1_1.52_m3g_tdac_EDC05_u9",
+    "mesh": "m3g",
+    "change": "--frozen с --rdt-damping 0.2 --n-outer 1",
+    "np": 2,
+    "hot_iters": 1200,
+    "write": 50,
+    "keep": 3,
+    "start": "frozen",
+    "mechanism": "двойник без химии (np 2, --frozen): R8 пробы 3 без химии сорвался (K4 на 5177; G6 на 5064, как Q4) - срыв есть и в потоке без химии; изменение, снявшее срыв и здесь, действует на поток, а не на химию",
+    "s_per_iter": {
+     "expected": 5.411899999999999,
+     "planning": 7.91
+    },
+    "s_per_iter_basis": "замер пробы 3: R8 (ожидание), R9 clock (планирование)",
+    "s_per_iter_np12_equiv": {
+     "expected": 0.9019833333333332,
+     "planning": 1.3183333333333334
+    },
+    "affordable_estimate": null,
+    "iterations_window": {
+     "expected": 1951,
+     "planning": 1335
+    },
+    "iterations_needed": 310,
+    "fits": {
+     "expected": true,
+     "planning": true
+    }
+   }
+  ],
+  "rates": {
+   "file": "routes/gtu/combustor/calib_aws/20261210T051624Z-2810/probe3_results.json",
+   "sha256": "83e704ee74544c37db4410f570b05b548897bc8f4be875144a034ec770cc84f4",
+   "hot": {
+    "expected": 10.863,
+    "planning": 17.0,
+    "np": 12,
+    "planning_from": "R3"
+   },
+   "frozen": {
+    "expected": 5.411899999999999,
+    "planning": 7.91,
+    "np": 2,
+    "planning_from": "R9"
+   },
+   "measured": {
+    "R0": {
+     "np": 12,
+     "exec": 10.863,
+     "clock": 10.86,
+     "last_iter": 5137,
+     "verdict": "COLLAPSE"
+    },
+    "R3": {
+     "np": 12,
+     "exec": 16.972941176470588,
+     "clock": 17.0,
+     "last_iter": 5019,
+     "verdict": "COLLAPSE"
+    },
+    "R4": {
+     "np": 12,
+     "exec": 10.613999999999999,
+     "clock": 10.62,
+     "last_iter": 5141,
+     "verdict": "COLLAPSE"
+    },
+    "R11": {
+     "np": 12,
+     "exec": 7.223299999999999,
+     "clock": 7.22,
+     "last_iter": 5192,
+     "verdict": "COLLAPSE"
+    },
+    "R8": {
+     "np": 2,
+     "exec": 5.411899999999999,
+     "clock": 7.82,
+     "last_iter": 5278,
+     "verdict": "COLLAPSE"
+    },
+    "R9": {
+     "np": 2,
+     "exec": 5.546,
+     "clock": 7.91,
+     "last_iter": 5133,
+     "verdict": "COLLAPSE"
+    },
+    "R10": {
+     "np": 2,
+     "exec": 1.859,
+     "clock": 2.49,
+     "last_iter": 5176,
+     "verdict": "COLLAPSE"
+    }
+   },
+   "fields": [
+    "variants[*].s_per_iter_last (exec)",
+    "variants[*].s_per_iter_clock_last (clock)"
+   ],
+   "note": "R5 (60,66 с/итерацию на машине B рядом с R1 np 44) в ставку не идёт: машины пробы 4 - около 40 ядер"
+  },
+  "pinned_code": {
+   "routes/gtu/combustor/cfd/calib_sandiaD.sh": "e95edf141f3adc4a3376cafc60d48dd4796e4787e13006e6f4a1d7c9fb024ed2",
+   "routes/gtu/combustor/cfd/calib_v3_chain.sh": "64e411201ba9148f961c7351c9527848f7c6692bceca120c8c7c09f614aea31b",
+   "routes/gtu/combustor/cfd/log_bound.py": "d470dbe63feb936f03e2d1a44749194843d59f54f071618b9afefddcf9daab9b",
+   "routes/gtu/combustor/cfd/sandiaD_mesh.py": "346ef4b99d6e80887d3ff4fa646200ad12850997916976e993b9940f96b386df",
+   "routes/gtu/combustor/cfd/sandiaD_mesh3.py": "9246465c8bf7b86c38d53000c17d94e6b2580c9e589888b10796029f0dd2a0f5",
+   "routes/gtu/combustor/cfd/sandiaD_inlet.py": "291db0fe7697ab9a7bb81d7ae52ba293691e1671a0a2ac02ee2d3aa8b609cdd0",
+   "routes/gtu/combustor/sandiaD_probe4_digest.py": "025dbc724c1137d1a0c234f77ab3f8dc34f81322394b87e7e7461218ce5d53b9",
+   "routes/gtu/combustor/sandiaD_probe3_digest.py": "fba17d6fb8ed8f6beae900b2d98da1b9de9e2d8775ba0770903ce28aa2c467df",
+   "routes/gtu/combustor/sandiaD_probe_digest.py": "96c0c7d7644263cf1117704723f343e098bdde7770a39ec30eb973ce50ecebb7"
+  },
+  "log_bound": 1,
+  "price_assumed": 0.748,
+  "plan_items": [
+   {
+    "item": "PROBE4_REPEAT_HALF",
+    "text": "повтор потерянной половины пробы 3 (первым, круг 7)",
+    "status": "not_applicable",
+    "why": "машин без кейсов нет (machines.lost пуст)",
+    "variants": []
+   },
+   {
+    "item": "PROBE4_R1_FLAGS",
+    "text": "разбор флагов K3/K4 R1 до подтверждения (круг 7: ignition_check DOUBT)",
+    "status": "analysis",
+    "why": "R1 IGNITION_ONLY при ignition_check DOUBT - разбор флагов (r1_flags)",
+    "variants": []
+   },
+   {
+    "item": "PROBE4_H5_DAMP_ONLY",
+    "text": "одно демпфирование: первый пункт горячего старта (круг 6)",
+    "status": "build",
+    "why": "правило 6 пробы 3 - ничего не дожило",
+    "variants": [
+     "U1",
+     "U9"
+    ]
+   },
+   {
+    "item": "PROBE4_H4_FACE",
+    "text": "H4 грань: ось r0 0,02 мм",
+    "status": "build",
+    "why": "правило 6 пробы 3 - ничего не дожило",
+    "variants": [
+     "U2",
+     "U7"
+    ]
+   },
+   {
+    "item": "PROBE4_H4_VOLUME",
+    "text": "H4 объём: первый радиальный шаг около ×2",
+    "status": "build",
+    "why": "правило 6 пробы 3 - ничего не дожило",
+    "variants": [
+     "U3",
+     "U8"
+    ]
+   },
+   {
+    "item": "PROBE4_H5_TIGHT",
+    "text": "пункт H5: R11 COLLAPSE при declared_ok True - тесное демпфирование",
+    "status": "build",
+    "why": "R11 COLLAPSE при declared_ok True",
+    "variants": [
+     "U4",
+     "U5"
+    ]
+   },
+   {
+    "item": "PROBE4_H5_REPEAT",
+    "text": "пункт H5: R11 без итога или declared_ok не True - повтор R11",
+    "status": "not_applicable",
+    "why": "R11 COLLAPSE при declared_ok True - тесное демпфирование",
+    "variants": []
+   },
+   {
+    "item": "PROBE4_R1_REPEAT",
+    "text": "R1 без итога - повтор проверки воспламенения после пункта H5",
+    "status": "not_applicable",
+    "why": "R1 IGNITION_ONLY",
+    "variants": []
+   },
+   {
+    "item": "PROBE4_COLD_LONGER",
+    "text": "полный холодный старт продолжением R1",
+    "status": "pending",
+    "why": "первым только при ignition_check PASS; не построено: calib_sandiaD.sh: functions.flameProbes ставится только при --init cold - продолжению --init case: нужен ключ; sandiaD_probe3_digest.py: логика пламени - только при start == 'cold', продолжению нужен свой вид старта с родословной (chemistry_from, станции); runner.py не загружает входы из S3 прогона (кейс R1 - там); длина (оценка): 4347-10963 итераций, 11.4-28.7 ч по ставке R1 - потолок задания 12 ч",
+    "variants": []
+   },
+   {
+    "item": "PROBE4_SEAM_OUTLET",
+    "text": "разделение шва и выхода (правило 4: R3 SURVIVED)",
+    "status": "not_applicable",
+    "why": "правило 4 пробы 3 не сработало (R3 COLLAPSE): разделение шва и выхода - только после R3 SURVIVED",
+    "variants": []
+   },
+   {
+    "item": "PROBE4_H6_T1",
+    "text": "H6 (T4 и lInf 0,1 м) и T1 (--inlet pipe) - после пункта H5",
+    "status": "pending",
+    "why": "после пункта H5 (правило 6); ключей T4, lInf, --inlet pipe в calib_sandiaD.sh нет - проба 5, если проба 4 срыв не снимет",
+    "variants": []
+   }
+  ],
+  "r1_flags": {
+   "verdict": "DOUBT",
+   "flags": {
+    "K4": 174
+   },
+   "persistence": {
+    "flag_iters": 174,
+    "post_ignition_iters": 1439,
+    "fraction": 0.120917,
+    "longest_run": 54,
+    "longest_run_from": 6841,
+    "run_min": 10,
+    "fraction_gt": 0.1,
+    "persistent": true
+   },
+   "listed_runs_first_50": [
+    [
+     5760,
+     5765
+    ],
+    [
+     6037,
+     6049
+    ],
+    [
+     6320,
+     6328
+    ],
+    [
+     6435,
+     6451
+    ],
+    [
+     6717,
+     6721
+    ]
+   ],
+   "listed_run_starts_gap": [
+    277,
+    283,
+    115,
+    282
+   ],
+   "cold_flag_list_cap": 50,
+   "station_arrival": {
+    "zD7.5": 6180,
+    "zD15": null,
+    "zD30": null,
+    "zD37.5": null,
+    "zD45": null,
+    "reach": null
+   },
+   "reading": "K4 (p первого корректора > 0,5) идёт сериями: в первых 50 флагах - 5760-5765, 6037-6049, 6320-6328, 6435-6451, 6717-6721 (начала через 277, 283, 115, 282 итераций); всего 174 флагов на 1439 итераций после воспламенения (доля 0.120917), самая длинная серия 54 с 6841. Серии повторяются, а не затухают - DOUBT остаётся; разобрать поле p по ним нечем (журнал R1 - в сессии AWS, в репозитории только агрегаты) - полный холодный старт (PROBE4_COLD_LONGER) не ставится, пока код продолжения не написан и флаги не объяснены"
+  },
+  "cold_longer": {
+   "n_hot_r1": 1739,
+   "s_per_iter_r1": 9.433600000000006,
+   "np": 44,
+   "iterations_left": {
+    "low": 4347,
+    "high": 10963
+   },
+   "hours": {
+    "low": 11.4,
+    "high": 28.7
+   },
+   "runner_max_h": 12.0,
+   "fits_one_job": false,
+   "note": "оценка: установление - FLAME (fdab m1 × 2,31-4,96), ставка - последние 100 итераций R1"
+  },
+  "note": "машино-часы - весь сторож обеих машин (все варианты сорвутся около 5140-5200 - машины встанут раньше; верхняя граница - сторож); ставки - замер пробы 3 (оценка для m3a, m3v, maxCo); доллары - оценка; доживание до 300-600 итераций не доказывает устойчивость на 8000"
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/combustor/jobs_calib_v3_probe4.json --regions us-east-1,us-east-2,us-west-2 --assume-zone-prices us-east-1c=0.703,us-east-1b=0.747,us-east-1d=0.879,us-east-2b=0.601,us-east-2a=0.606,us-west-2a=0.866,us-west-2d=0.952 --vcpu-quota-per-region us-east-1=384,us-east-2=5,us-west-2=384 --assume-price 0.748",
+  "exit_code": 0,
+  "forecast_usd": 8.84,
+  "spent_in_ledger": 823.49,
+  "prices_basis": "спот c7a.16xlarge - замер сессии с ключами 15.11.2026 10:45 UTC (README раннера)",
+  "lines": [
+   "[бюджет] calib-sandiaD-v3-probe4-a на c7a.16xlarge: израсходовано 823.49 + в работе 0.00 + пакет 0.00 + новая 4.42 (в т. ч. передача 0.20) = 827.91 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] calib-sandiaD-v3-probe4-a c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[бюджет] calib-sandiaD-v3-probe4-b на c7a.16xlarge: израсходовано 823.49 + в работе 0.00 + пакет 4.42 + новая 4.42 (в т. ч. передача 0.20) = 832.33 из 2000.00 долл. (MaxPrice 1.1424/ч) — можно",
+   "[зоны] calib-sandiaD-v3-probe4-b c7a.16xlarge @us-east-1: us-east-1c 0.7030 → us-east-1b 0.7470 → us-east-1d 0.8790 (допущение plan); ожидается us-east-1c по 0.7030 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1424 и бюджет — по максимуму цены по всем регионам",
+   "[план] волна 1: us-east-1 спот ×2",
+   "[план] прогноз пакета 8.84 долл. (цена спота — допущение 0.748/ч; бюджет и MaxPrice — по максимуму по регионам)"
+  ]
+ }
+}

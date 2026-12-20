@@ -10,10 +10,13 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import subprocess
 import sys
 import types
 
 import numpy as np
+import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -146,14 +149,74 @@ def test_make_model_mismatch_is_case_error(monkeypatch):
 
 
 def test_jobs_file_pins_and_plan_check():
-    """закоммиченный файл задач собран по текущим файлам (sha256 пинов) и с холостым plan (код 0)"""
+    """закоммиченный файл задач собран по текущим файлам (sha256 пинов); задание заменено локальным расчётом (решение (a)), поэтому
+    список jobs пуст и случайный runner.py run или plan отказывает до обращения к AWS (load_jobs, код 2); прежняя задача и её холостой
+    plan (код 0) сохранены в superseded_jobs и plan_check_superseded"""
     jobs = json.load(open(os.path.join(D.REPO, D.JOBS_REL), encoding="utf-8"))
     pins = jobs["input"]["code_sha256"]
     assert set(pins) == set(D.CODE) | {D.IN_REL}
     for rel, h in pins.items():
         assert hashlib.sha256(open(os.path.join(D.REPO, rel), "rb").read()).hexdigest() == h, rel
-    setup0 = jobs["jobs"][0]["container_setup"][0]
+    assert jobs["jobs"] == []                                              # раннеру запускать нечего
+    setup0 = jobs["superseded_jobs"][0]["container_setup"][0]
     assert all(h in setup0 for h in pins.values())
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "platform", "aws"))
+    import runner                                                          # noqa: E402
+    with pytest.raises(runner.RunnerError, match="нет непустого списка jobs"):
+        runner.load_jobs(os.path.join(D.REPO, D.JOBS_REL))                 # тот же load_jobs у plan и run (до клиентов AWS)
     pc = jobs["plan_check"]
-    assert pc["exit_code"] == 0 and " plan " in pc["command"] and D.JOBS_REL in pc["command"]
-    assert any(x.startswith("[план] прогноз пакета") for x in pc["lines"])
+    assert pc["exit_code"] == 2 and " plan " in pc["command"] and D.JOBS_REL in pc["command"]
+    assert pc["lines"] == ["ОТКАЗ: в файле задач нет непустого списка jobs"]
+    old = jobs["plan_check_superseded"]
+    assert old["exit_code"] == 0 and D.JOBS_REL in old["command"]
+    assert any(x.startswith("[план] прогноз пакета") for x in old["lines"])
+
+
+def test_jobs_file_plan_refuses_offline(tmp_path):
+    """холостой plan раннера по закоммиченному файлу задач (без ключей AWS в окружении) - отказ с кодом 2, как записано в plan_check"""
+    jobs = json.load(open(os.path.join(D.REPO, D.JOBS_REL), encoding="utf-8"))
+    opts = jobs["plan_check"]["command"].split(D.JOBS_REL, 1)[1].split("--out")[0].split()
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
+    pr = subprocess.run([sys.executable, os.path.join(D.REPO, "routes/gtu/platform/aws/runner.py"), "plan",
+                         os.path.join(D.REPO, D.JOBS_REL)] + opts + ["--out", str(tmp_path)],
+                        capture_output=True, text=True, cwd=str(tmp_path), env=env, timeout=300)
+    assert pr.returncode == 2, pr.stdout + pr.stderr
+    assert "ОТКАЗ: в файле задач нет непустого списка jobs" in pr.stderr
+    assert not any(tmp_path.iterdir())                                     # план не записан
+
+
+LOCAL_REL = "routes/gtu/funnel/disc_purge_hyb_results_local.json"
+
+
+def test_local_result_replaces_job():
+    """решение (a) 10.12.2026: задание заменено локальным расчётом тем же кодом и входом - итог локального run в ветке, его
+    отпечатки кода и входа совпадают с пинами файла задач, файл задач помечен «заменено», сводка итога пересчитывается из строк"""
+    loc = json.load(open(os.path.join(D.REPO, LOCAL_REL), encoding="utf-8"))
+    jobs = json.load(open(os.path.join(D.REPO, D.JOBS_REL), encoding="utf-8"))
+    pins = jobs["input"]["code_sha256"]
+    assert loc["code_sha256"] == pins                                      # тот же код и вход, что у задания
+    assert loc["input"] == D.IN_REL and loc["input_sha256"] == pins[D.IN_REL]
+    assert "на AWS не запускалось" in loc["method"] and "jobs_disc_purge_hyb.json" in loc["method"]
+    assert jobs["_comment"].startswith("ЗАМЕНЕНО") and "disc_purge_hyb_results_local.json" in jobs["_comment"]
+    res = loc["results"]
+    assert [r["id"] for r in res] == jobs["input"]["cases"]               # все пять случаев задания, в его порядке
+    assert all("error" not in r and r["quality"]["passed"] for r in res)
+    s = loc["summary"]
+    assert s["n"] == s["n_ok"] == len(res) == 5
+    assert s["n_rim_ok_650"] == sum(r["T_rim_mid_C"] <= D.T_RIM_CAP_C for r in res)
+    assert s["n_drop_ge_lo"] == sum(r["drop_K"] >= D.DROP_ASK[0] for r in res)
+    assert s["drop_K_range"] == [min(r["drop_K"] for r in res), max(r["drop_K"] for r in res)]
+    for r in res:                                                          # перепад = Tb − обод (округление run - 0,01 K)
+        assert abs(r["Tb_C"] - r["T_rim_mid_C"] - r["drop_K"]) <= 0.011
+
+
+def test_readmes_cite_local_run_time():
+    """время локального счёта в обоих README - из итога (seconds), время повтора в 1 процесс - из его записи в поле check итога"""
+    loc = json.load(open(os.path.join(D.REPO, LOCAL_REL), encoding="utf-8"))
+    rep = re.search(r"seconds повтора - (\d+\.\d)", loc["check"])
+    assert rep, loc["check"]
+    t4, t1 = (f"{x:.1f}".replace(".", ",") for x in (loc["seconds"], float(rep.group(1))))
+    funnel = open(os.path.join(HERE, "README.md"), encoding="utf-8").read()
+    fea = open(os.path.join(D.REPO, "routes/gtu/platform/fea/README.md"), encoding="utf-8").read()
+    assert f"{t4} с на 4 процессах; повтор на 1 процессе — {t1} с" in funnel
+    assert f"за {t4} с на 4 процессах" in fea and f"повтор в 1 процесс — {t1} с" in fea

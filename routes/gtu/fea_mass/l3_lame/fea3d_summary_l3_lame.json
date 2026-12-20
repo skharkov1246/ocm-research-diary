@@ -1,0 +1,81 @@
+{
+ "cases": "fea3d_cases_l3_lame.json",
+ "merge_checks": {
+  "files": 4,
+  "missing": [],
+  "duplicate_same": [],
+  "duplicate_conflict": [],
+  "meta_mismatch": [],
+  "index_errors": [],
+  "unreadable": [],
+  "indices_ok": true,
+  "n": 12,
+  "shards": 4
+ },
+ "summary": {
+  "n": 12,
+  "verdicts": {
+   "отказ": 11,
+   "ошибка": 1
+  },
+  "hard_reasons": {
+   "σ/σ# при # % (осреднённый пик) # > #": 11
+  },
+  "by_arch": {
+   "литой монолит": {
+    "отказ": 8,
+    "ошибка": 1
+   },
+   "печатный рекуператор": {
+    "отказ": 3
+   }
+  },
+  "part_time_s": {
+   "n": 12,
+   "mean": 508.31666666666666,
+   "max": 3534.7
+  },
+  "ccx_cpu_s": {
+   "mean": 490.2666666666667,
+   "total": 5883.2
+  },
+  "mesh_convergence": {
+   "burst_margin": {
+    "n": 10,
+    "p50": 0.000232385,
+    "max": 0.00087625
+   },
+   "hoop_mean": {
+    "n": 10,
+    "p50": 0.00052969,
+    "max": 0.0016921
+   },
+   "vm_hub_avg": {
+    "n": 10,
+    "p50": 0.0305625,
+    "max": 0.47936
+   },
+   "vm_blade_avg": {
+    "n": 10,
+    "p50": 0.098346,
+    "max": 0.18913
+   },
+   "vm_blade_node": {
+    "n": 10,
+    "p50": 0.147925,
+    "max": 0.17518
+   }
+  }
+ },
+ "criteria": {
+  "burst_120_min": 1.0,
+  "yield_ratio_max": 1.0,
+  "life_h_min": 25000.0,
+  "lcf_starts": 3000,
+  "lcf_factor": 3.0,
+  "k_modes_hard": 3,
+  "k_modes_soft": 6,
+  "margin_min": 0.05,
+  "pf_max": 0.0001
+ }
+}

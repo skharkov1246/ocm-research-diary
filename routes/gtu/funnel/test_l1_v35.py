@@ -1108,6 +1108,8 @@ def test_recheck_equals_funnel_l1_strength(monkeypatch):
     v = _r21()
     cal = dict(CALIB_FIX, blade_mid_check=dict(ratio_max=1.274))                   # FIXTURE
     monkeypatch.setattr(S3, "load_calib", lambda path=None: dict(cal))
+    if hasattr(L1, "BLADE2_V36"):
+        monkeypatch.setattr(L1, "BLADE2_V36", False)        # held 0002: правила ступеней 2+ (v3.6) пересчёт v3.5 не знает
     res, _ = RC.variant(v, dict(cal))
     wl, _ = RC.wheels(v)
     ccs = [dict(T01=T1 + 273.15, T02=T2 + 273.15, U2=U2, D2=D2, b2=b2, beta2b_deg=beta, dbl=dbl)
@@ -1363,7 +1365,8 @@ def test_r4_rim_bore_unknown_and_rule_vs_3d():
     rc = d["rim_check"]
     assert rc["bore_yr_known"] is False and all(x["bore_yr"] is None for x in rc["wheels"])
     assert rc["bore_k_yr_upper_range"] == [pytest.approx(1.384, abs=1e-3), pytest.approx(1.74, abs=1e-3)]
-    assert rc["bore_k_yr_upper_range"][0] > d["k_hub"] and rc["no_bore_data"] == ["double/Ni", "single/Al", "single/Ni"]
+    assert rc["bore_k_yr_upper_range"][0] > d["k_hub"] and rc["rim_combos"] == ["double/Ni", "single/Al", "single/Ni"]
+    assert rc["no_bore_data"] == ["single/Al"] and rc["bore_unconverged_only"] == ["double/Ni"]        # круг 5: по колёсам
     assert "не известен" in rc["note"] and "не считаются" in rc["note"]
     rv = d["rule_vs_3d"]
     for m in ("l3raw_solid", "common"):
@@ -1586,7 +1589,8 @@ def test_r5_transfer_band_p0():
 def test_r5_bore_data_by_wheels():
     """данные у расточки по колёсам калибровки, а не по сочетаниям колёс hub_rim: у сочетания класса и сплава колеса с пиком на ободе
     данные есть, если у этого сочетания есть колесо с пиком ступицы не на ободе; нет - только у одностороннего Al; у двустороннего Ni
-    такое колесо одно, и оно hub_unconverged; README говорит то же (поле калибровки no_bore_data - отложенный патч)"""
+    такое колесо одно, и оно hub_unconverged; поля калибровки rim_check (rim_combos, bore_peak_wheels, no_bore_data,
+    bore_unconverged_only) = этому счёту; README говорит то же"""
     c = _calib_full()
     codes = lambda r: {f["code"] for f in r["flags"]}                                     # noqa: E731
     cb = lambda r: f"{r['wheel_class']}/{r['group']}"                                     # noqa: E731
@@ -1596,6 +1600,10 @@ def test_r5_bore_data_by_wheels():
     no_data = [k for k in combos if not bore[k]]
     unconv = [k for k in combos if bore[k] and all("hub_unconverged" in codes(r) for r in bore[k])]
     assert combos == ["double/Ni", "single/Al", "single/Ni"] and no_data == ["single/Al"] and unconv == ["double/Ni"]
+    rc = c["rim_check"]
+    assert (rc["rim_combos"], rc["no_bore_data"], rc["bore_unconverged_only"]) == (combos, no_data, unconv)
+    assert rc["bore_peak_wheels"] == {k: [f"{r['run']}:{r['key']}/{r['part']}" for r in v] for k, v in bore.items()}
+    assert "no_bore_data" in rc["note"] and "bore_unconverged_only" in rc["note"]
     dn = bore["double/Ni"][0]
     word = {5: "пяти"}[len(bore["single/Ni"])]
     sec = _readme_sec_norm()
@@ -1632,6 +1640,11 @@ def test_r5_rule_vs_3d_in_sample():
               f"{_ru(out[0]['u'] / out[0]['yr_3d_raw'], 2)}", "поэтому у них u ≥ yr_3D по построению"):
         assert w in sec, w
     assert out[0]["category"] == "pass_both"
+    rv = c["rule_vs_3d"]
+    assert [x["wheel"] for x in ws if x["in_k_set"]] == [x["wheel"] for x in ins] and rv["l3raw_solid"]["out_of_k_set"] == [out[0]["wheel"]]
+    assert "по построению" in rv["l3raw_solid"]["note"] and "out_of_k_set" in rv["l3raw_solid"]["note"]
+    wc = [x for x in rv["common"]["wheels"] if x["category"] != "bore_unknown"]                # при общем k_hub цельные - вне множества
+    assert rv["common"]["out_of_k_set"] == [x["wheel"] for x in wc if x["solid"] or x["wheel"] not in used]
 
 
 def test_r5_merge_entry_soft_flags_to_early_check():
@@ -1655,10 +1668,92 @@ def test_r5_merge_entry_soft_flags_to_early_check():
 
 
 def test_r5_l3_gate_b_whitespace_job():
-    """вариант b решения l3_gate: номер задачи 3D из одних пробелов - не записан (отказ), как и пустой. FIXTURE: номера задачи"""
+    """вариант b решения l3_gate: номер задачи 3D из одних пробелов - не записан (отказ), как и пустой; номер закоммиченной задачи
+    fea_mass с пробелами по краям - принят (сравнивается без них). FIXTURE: номера задачи"""
     for job in ("", " ", "  ", "\t\n"):
         why = CB.l3_gate_problems("b", "common", pending_3d=job)
-        assert len(why) == 1 and "L3_GATE_PENDING_3D" in why[0], repr(job)
+        assert len(why) == 1 and "L3_GATE_PENDING_3D" in why[0] and "fea_mass" not in why[0], repr(job)
+    real = sorted(CB.fea_mass_job_names())[0]
+    assert CB.l3_gate_problems("b", "common", pending_3d=f" {real}\t") == []
+
+
+def test_r5h_k_hub_transfer_l3raw():
+    """пометка k_hub_transfer называет базу k: при k_hub_l3raw (цельное колесо, решение c) - k_hub_l3raw, число цельных колёс и
+    колесо, задающее k, перенос не по тепловому члену; при общем k_hub - перенос по тепловому члену. В пересчёте так у всех колёс
+    с пометкой (двустороннее Ni - k_hub_l3raw, одностороннее Al - тепловой член). FIXTURE: калибровка"""
+    g3 = dict(k_hub_l3raw=1.5, k_hub_l3raw_from="FIXTURE:r00_j0/comp2", solid_wheels=[dict(wheel="FIXTURE:a"), dict(wheel="FIXTURE:b")])
+    cal = dict(CALIB_FIX, c_th=0.8, thermal=dict(covered=["single/Ni"]), l3_gate=g3)                       # FIXTURE
+    args = (0, "Ni", "CM247LC", 450.0, 0.48, 0.03, 45.0, 15.0, 180.0)
+    w, _ = S3.wheel_rules(*args, True, cal, double_sided=True, k_mode="l3raw_solid")
+    t = w["k_hub_transfer"]
+    assert w["k_hub_used_basis"] == S3.KH_L3RAW_BASIS and t.startswith("double/Ni:")
+    for x in ("k = k_hub_l3raw 1.5000", "по 2 цельным колёсам", "FIXTURE:r00_j0/comp2", "не по тепловому члену", "не проверено 3D"):
+        assert x in t, x
+    assert "перенесён по тепловому члену" not in t
+    w, _ = S3.wheel_rules(*args, False, cal, double_sided=True, k_mode="l3raw_solid")                  # на стяжке - общий k_hub
+    assert "перенесён по тепловому члену (c_th 0.800" in w["k_hub_transfer"] and "k_hub_l3raw" not in w["k_hub_transfer"]
+    d = json.load(open(os.path.join(HERE, "recheck_l1_rules_KV-3.json"), encoding="utf-8"))
+    n = collections.Counter()
+    for g in d["groups"].values():
+        for r in g:
+            for x in r["detail"].get("comp_v35") or []:
+                if x.get("k_hub_transfer"):
+                    l3 = x["k_hub_used_basis"] == S3.KH_L3RAW_BASIS
+                    assert ("k_hub_l3raw" in x["k_hub_transfer"]) == l3 and ("перенесён по тепловому члену" in x["k_hub_transfer"]) != l3
+                    n[(f"{x['wheel_class']}/{x['group']}", l3)] += 1
+    assert set(n) == {("double/Ni", True), ("single/Al", False)} and n[("single/Al", False)] == 7
+
+
+def test_r5h_l3_gate_a_l3_side(monkeypatch, tmp_path):
+    """вариант a l3_gate по фактическому состоянию стороны L3: нужен флаг reverdict_l3_solid.APPLIED_TO_L3 и файл отбора или задач
+    L3 со ссылкой solid_verdict на reverdict_l3_solid_KV-3.json с текущим sha256; сейчас в ветке нет ни того, ни другого. FIXTURE:
+    файлы L3"""
+    ok, refs, why = CB.l3_side_applied()
+    assert not ok and refs == [] and len(why) == 2 and not RV.APPLIED_TO_L3
+    assert any(CB.glob.glob(os.path.join(CB.REPO, g)) for g in CB.L3_SIDE_GLOBS)        # шаблоны находят файлы L3 ветки
+    sha = CB._sha(os.path.join(CB.REPO, RV.OUT))
+    good = tmp_path / "l3_select_FIXTURE_good.json"
+    good.write_text(json.dumps(dict(note="FIXTURE", solid_verdict=dict(file=RV.OUT, sha256=sha))))
+    (tmp_path / "l3_select_FIXTURE_old.json").write_text(json.dumps(dict(note="FIXTURE", solid_verdict=dict(file=RV.OUT, sha256="0" * 64))))
+    (tmp_path / "l3_select_FIXTURE_bad.json").write_text("FIXTURE not json")
+    gl = (str(tmp_path / "l3_select_*.json"),)
+    ok, refs, why = CB.l3_side_applied(gl)
+    assert not ok and len(refs) == 1 and refs[0].endswith("l3_select_FIXTURE_good.json") and why == ["reverdict_l3_solid.APPLIED_TO_L3 = False"]
+    monkeypatch.setattr(RV, "APPLIED_TO_L3", True)
+    assert CB.l3_side_applied(gl)[0] and not CB.l3_side_applied()[0]                    # флаг без ссылки - не применён
+    good.unlink()
+    assert not CB.l3_side_applied(gl)[0]                                               # ссылка на прежний sha256 - не применён
+    assert "solid_verdict" in CB.l3_gate_problems("a", "common")[0]
+    monkeypatch.setattr(CB, "L3_SIDE_GLOBS", gl)
+    assert "solid_verdict" in CB.l3_gate_problems("a", "common")[0]
+
+
+def test_r5h_l3_gate_b_fea_mass_job(monkeypatch, tmp_path):
+    """вариант b l3_gate: номер задачи должен называть задачу закоммиченного файла задач fea_mass (jobs[].name); имена читаются из
+    всех файлов задач fea_mass ветки. FIXTURE: номер задачи и файл задач"""
+    names = CB.fea_mass_job_names()
+    # ожидание - другим способом (обход папки fea_mass, а не glob): все файлы задач jobs*.json на любой глубине, по порядку пути;
+    # среди них обязательно v33, v34_choke и l3_lame (список не закрыт: новый файл задач fea_mass тест не роняет)
+    root = os.path.join(HERE, "..", "fea_mass")
+    files = sorted(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
+                   for d, _, fs in os.walk(root) for f in fs if f.startswith("jobs") and f.endswith(".json"))
+    assert {"jobs_fea_mass_l3_v33.json", "jobs_fea_mass_l3_v34_choke.json", "l3_lame/jobs_fea_mass_l3_lame.json"} <= set(files)
+    want = {}
+    for f in files:
+        for j in json.load(open(os.path.join(root, f), encoding="utf-8"))["jobs"]:
+            want.setdefault(j["name"], f"routes/gtu/fea_mass/{f}")
+    assert names == want and len(names) >= 2
+    assert any(v == "routes/gtu/fea_mass/l3_lame/jobs_fea_mass_l3_lame.json" for v in names.values())
+    for job in sorted(names)[:2]:
+        assert CB.l3_gate_problems("b", "common", pending_3d=job) == []
+    why = CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-fea3d-none")
+    assert len(why) == 1 and "FIXTURE-fea3d-none" in why[0] and CB.FEA_MASS_JOBS_GLOB in why[0]
+    (tmp_path / "jobs_FIXTURE.json").write_text(json.dumps(dict(note="FIXTURE", jobs=[dict(name="FIXTURE-fea3d-none"), "bad", {}])))
+    (tmp_path / "jobs_FIXTURE_bad.json").write_text("FIXTURE not json")
+    monkeypatch.setattr(CB, "FEA_MASS_JOBS_GLOB", str(tmp_path / "jobs*.json"))
+    assert list(CB.fea_mass_job_names()) == ["FIXTURE-fea3d-none"]
+    assert CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-fea3d-none") == []
+    assert CB.l3_gate_problems("b", "common", pending_3d=sorted(names)[0])                 # вне этого файла задач - отказ
 
 
 # =========================================================================== F. файлы задач L0 v3d -> L1 v3.5
@@ -1712,7 +1807,7 @@ def test_l1_v35_refuses_without_input_or_calib(tmp_path, monkeypatch):
     assert not ok and "модель None" in why[0]
 
 
-def test_r4_l3_gate_decision_consistency(monkeypatch):
+def test_r4_l3_gate_decision_consistency(monkeypatch, tmp_path):
     """решение l3_gate - код a / b / c (None - не принято), иное - ошибка; сборка L1 v3.5 проверяет согласованность решения с кодом
     и калибровкой: c - нужен HUB_K_MODE "l3raw_solid" и k_hub_l3raw в калибровке; a - вердикт L3 цельных колёс с поправкой Ламе
     применён на стороне L3 (reverdict_l3_solid.APPLIED_TO_L3); b - записанная задача 3D цельного колеса без ложного отверстия; код
@@ -1733,7 +1828,8 @@ def test_r4_l3_gate_decision_consistency(monkeypatch):
     assert CB.l3_gate_problems("a", "common", l3_applied=True) == [] and CB.l3_gate_problems("a", "by_class", l3_applied=True) == []
     assert any("требует" in x for x in CB.l3_gate_problems("a", "l3raw_solid", l3_applied=True))
     assert "L3_GATE_PENDING_3D" in CB.l3_gate_problems("b", "common", pending_3d="")[0]
-    assert CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-job-l3gate-b") == []
+    assert "fea_mass" in CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-job-l3gate-b")[0]      # нет в файлах задач fea_mass
+    assert CB.l3_gate_problems("b", "common", pending_3d="FIXTURE-job-l3gate-b", fea_jobs={"FIXTURE-job-l3gate-b": "FIXTURE"}) == []
     assert CB.l3_gate_problems("a", "common") and not RV.APPLIED_TO_L3                     # по умолчанию: reverdict не применён
     gate = lambda code, **kw: dict(CALIB_FIX, l3_gate=dict(decided=code is not None, decision_code=code, **kw))   # noqa: E731 FIXTURE
     monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("c", k_hub_l3raw=1.5))
@@ -1762,13 +1858,23 @@ def test_r4_l3_gate_decision_consistency(monkeypatch):
     monkeypatch.setattr(S3, "HUB_K_MODE", "common")
     ok, why = J1.v35_ready(have)
     assert not ok and "APPLIED_TO_L3" in why[0] and len(why) == 1
-    monkeypatch.setattr(RV, "APPLIED_TO_L3", True)
+    monkeypatch.setattr(RV, "APPLIED_TO_L3", True)                          # одного флага мало: нужна ссылка файла L3 (круг 5)
+    ok, why = J1.v35_ready(have)
+    assert not ok and "solid_verdict" in why[0] and "APPLIED_TO_L3 = False" not in why[0]
+    l3f = tmp_path / "l3_select_FIXTURE.json"                                 # FIXTURE: файл отбора L3 со ссылкой на вердикт
+    l3f.write_text(json.dumps(dict(note="FIXTURE", solid_verdict=dict(file=RV.OUT, sha256=CB._sha(os.path.join(CB.REPO, RV.OUT))))))
+    monkeypatch.setattr(CB, "L3_SIDE_GLOBS", (str(tmp_path / "l3_select_*.json"),))
     assert J1.v35_ready(have) == (True, [])
     monkeypatch.setattr(CB, "L3_GATE_DECISION", "b")                        # b: общий k_hub и записанная задача 3D
     monkeypatch.setattr(S3, "load_calib", lambda path=None: gate("b"))
     ok, why = J1.v35_ready(have)
     assert not ok and "L3_GATE_PENDING_3D" in why[0]
     monkeypatch.setattr(CB, "L3_GATE_PENDING_3D", "FIXTURE-job-l3gate-b")
+    ok, why = J1.v35_ready(have)
+    assert not ok and "fea_mass" in why[0]                                    # номер не из файла задач fea_mass - отказ
+    jf = tmp_path / "jobs_FIXTURE.json"                                       # FIXTURE: файл задач с этим номером
+    jf.write_text(json.dumps(dict(note="FIXTURE", jobs=[dict(name="FIXTURE-job-l3gate-b")])))
+    monkeypatch.setattr(CB, "FEA_MASS_JOBS_GLOB", str(tmp_path / "jobs*.json"))
     assert J1.v35_ready(have) == (True, [])
     monkeypatch.setattr(S3, "HUB_K_MODE", "l3raw_solid")                    # b при k_hub_l3raw - отказ
     assert not J1.v35_ready(have)[0]

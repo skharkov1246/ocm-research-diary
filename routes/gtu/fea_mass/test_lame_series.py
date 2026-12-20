@@ -392,6 +392,8 @@ def test_series_jobs():
     ex = _need(LS.EXPECT)                                                           # правило закреплено вместе с кодом, который судит
     assert j["lame_check"]["lame_check_sha256"] == LS.LC.code_sha() == ex["lame_check_sha256"]
     assert j["lame_check"]["pinned"] == LS.LC.pinned_constants() == ex["pinned"] and j["lame_check"]["noise_expected"]["aggregate"] == ex["noise"]["aggregate"]
+    assert j["lame_check"]["aggregate_rule"] == LS.LC.AGG_RULE and j["lame_check"]["decidable"] == {   # решаемость - до счёта (круг 7)
+        "l3_v33:r04_j3/comp2": False, "l3_v33:r21_j428/comp2": False, "l3_v34_choke:r45_j93/comp2": True}
     assert f"--expect {MJ._rel(LS.EXPECT)} --strict" in j["merge"]["commands"][-1] == j["lame_check"]["command"]
     assert f"--retries {LS.RETRIES}" in j["launch"]["command"] and f"--retries {LS.RETRIES}" in j["plan_check"]["command"]
     up = j["estimate"]["usd_upper_bound_runner"]                                    # бюджет по-раннерному (цена попытки из plan)
@@ -428,8 +430,10 @@ def test_series_expect_reproduces(tmp_path):
     подтверждена, при «отверстие не влияет» - отвергнута (r45); Ричардсон с k = r^p/(1 − r^p) (r 0,65 / 0,73, p 1 / 2): при Ламе
     «отвергнута» - нигде (полоса Ричардсона), r04 и r21 при p 1 (и r21 при k 1,14 по шару) - «не решено» априори; «не влияет» у
     r21 (и у r04 с base_under) - в полосе, «не решено»; r45 решает при всех; r26 (не сошлось, вне калибровки) - «не решено» априори.
-    С шумом σ 0,006 (оценка по парам v33/v34): ложное «отвергнута» при Ламе - редко, кроме k = K_MAX (там почти всё - слабое, у края
-    полосы Ричардсона), «не влияет» - отвергнута почти всегда"""
+    С шумом σ 0,006 (оценка по парам v33/v34): ложное «отвергнута» при Ламе - редко; у k = K_MAX нерешаемые колёса (r04, r21) отказывают
+    у края полосы Ричардсона - при подтверждении r45 это «не решено» (круг 7: ложное «отвергнута» 0,323 -> 0,037 по прежнему
+    правилу на тех же розыгрышах); под верной Ламе r45 не отказывает (0 из 1000 во всех мирах Ламе); «не влияет» - отвергнута почти
+    всегда, сильное - 0,965 (было 0,621: отказ r45 у края считался слабым)"""
     ex = _need(LS.EXPECT)
     d = json.loads(json.dumps(LS.expect(out=str(tmp_path / "expect.json")), ensure_ascii=False))
     if ex["calib_sha256"] != d["calib_sha256"]:
@@ -474,10 +478,17 @@ def test_series_expect_reproduces(tmp_path):
     na = nz["aggregate"]
     for wd in ("base_lame_point", "fine_lame_point", "own_ball", "rich_own_peak_p2"):
         assert na[wd]["0.006"]["отвергнута"] <= 0.02, wd                               # ложное «отвергнута» при Ламе - редко
-    rn = na["rich_own_nodes_p1"]["0.006"]                                               # k = K_MAX и шум: ложное - почти всё слабое (у края)
-    assert rn["подтверждена"] == 0.0 and rn["отвергнута"] > 0.1 and rn["отвергнута"] - rn[LC.NEAR_KEY] <= 0.05
+    rn = na["rich_own_nodes_p1"]["0.006"]                                               # k = K_MAX и шум: отказы r04/r21 у края при
+    assert rn["подтверждена"] == 0.0 and rn["отвергнута"] == 0.037 and rn[LC.NEAR_KEY] == 0.015   # подтверждении r45 - не решено
+    assert rn[LC.DOWN_KEY] == 0.286 and rn["отвергнута"] + rn[LC.DOWN_KEY] == pytest.approx(0.323)      # прежнее правило - 0,323
     assert na["fine_lame_point"]["0.006"]["подтверждена"] >= 0.7
     assert all(na[wd]["0.006"]["отвергнута"] >= 0.9 and na[wd]["0.006"]["подтверждена"] == 0.0 for wd in LC.NO_EFFECT)
+    ne = na["no_effect"]["0.006"]
+    assert ne["отвергнута"] - ne[LC.NEAR_KEY] == pytest.approx(0.965) and ne[LC.DOWN_KEY] == 0.0          # сильное (было 0,621)
+    r45 = next(w for w in ex["wheels"] if w["decidable"])                               # решаемое: под верной Ламе при σ 0,006 не отказывает
+    assert r45["wheel"] == "l3_v34_choke:r45_j93/comp2" and all(r45["noise"][wd]["0.006"]["отвергнута"] == 0.0
+                                                                   for wd in LC.NOISE_WORLDS if wd not in LC.NO_EFFECT)
+    assert r45["noise"]["no_effect"]["0.006"]["отвергнута"] == 0.965
     ce = ex["calibration_expected"]
     assert ce["no_effect_base_under"]["k_hub_l3raw_changed"] and not ce["no_effect_base_under"]["l3raw_conservative"]
     assert all(ce[k]["l3raw_conservative"] and not ce[k]["k_hub_l3raw_changed"] for k in core)
@@ -548,3 +559,35 @@ def test_rule_on_series_wheels():
     assert "вариант c (в силе) не консервативен — пересобрать l3raw_solid" in d["calibration"]["action"]
     if ex_doc["calib_sha256"] == LS.LC._sha(LS.L1_CALIB):
         assert kh["l3raw_check"]["k_hub_l3raw_measured"] == ex_doc["calibration_expected"]["no_effect_base_under"]["k_hub_l3raw_measured"]
+
+
+def test_aggregate_decidability_on_series_wheels():
+    """круг 7 на числах колёс серии (итоги - FIXTURE): conv при всех s = conv(1) источника (mesh_term 0); r04 и r21 (нерешаемые до
+    счёта) отказывают у края своей полосы Ричардсона, r45 (решаемое) подтверждает - сводный «не решено» (прежнее правило -
+    «отвергнута» слабое); r45 отказывает у края, остальные подтверждают - «отвергнута» сильное (прежнее - слабое); r21 дальше
+    MT_NOISE за полосой - «отвергнута» сильное. Решаемость - из ожидания до счёта (--strict: pin ok)"""
+    cases_doc = LS._load(LS.CASES)
+    ex_doc = _need(LS.EXPECT)
+    tw = {w["wheel"]: w["tol_wheel"] for w in ex_doc["wheels"] if w["tol_wheel"]}
+    L = lambda src, s: LS.LC.lame(s, src["r_bore"], src["r_peak"])                       # noqa: E731
+    key = lambda src: f"{src['run']}:{src['key']}/{src['part']}"                          # noqa: E731
+
+    def run(dev):
+        yr = lambda src, s: src["yr"] if s == 1.0 else src["yr"] / L(src, 1.0) * L(src, s) * (1.0 + dev.get(key(src), 0.0))   # noqa: E731
+        return LS.LC.check(_series_results(yr, lambda src, s: src["conv_hub"]), cases_doc, LS.LC._sha(LS.CASES),
+                           expect_doc=ex_doc, strict=True)
+
+    r04, r21, r45 = "l3_v33:r04_j3/comp2", "l3_v33:r21_j428/comp2", "l3_v34_choke:r45_j93/comp2"
+    d = run({r04: tw[r04]["reject_beyond"][0] + 1e-3, r21: tw[r21]["reject_beyond"][0] + 1e-3})
+    v = {r["wheel"]: r for r in d["wheels"]}
+    assert d["pin"]["ok"] and v[r04]["verdict"] == v[r21]["verdict"] == "отвергнута" and v[r45]["verdict"] == "подтверждена"
+    assert v[r04]["physics"]["reject_near_guard"] and v[r21]["physics"]["reject_near_guard"] and v[r45]["decidable_source"] == "lame_expect"
+    rj = d["physics"]["rejection"]
+    assert d["verdict"] == "не решено" and rj["undecided_near_only"] and rj["near_guard"] == [r04, r21] and rj["decidable"] == [r45]
+    d = run({r45: tw[r45]["reject_beyond"][0] + 1e-3})
+    rj = d["physics"]["rejection"]
+    assert d["verdict"] == "отвергнута" and rj["decidable_rejected_by"] == [r45] and rj["strong"] and not rj["weak"]
+    assert d["wheels"][2]["physics"]["reject_near_guard"] and "СЛАБО" not in d["physics"]["action"]
+    d = run({r21: tw[r21]["reject_beyond"][0] + LS.LC.MT_NOISE + 1e-3})
+    rj = d["physics"]["rejection"]
+    assert d["verdict"] == "отвергнута" and rj["beyond_guard"] == [r21] and rj["strong"] and rj["decidable_confirmed"]

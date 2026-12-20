@@ -32,7 +32,9 @@ REF_RECUP = {
     "kUpt": 0.534596, "phipt": 0.847295, "kD": 0.716821, "exh": 0.023849, "ncool": 0.278615, "conn": 0.224455, "oil": 0.905374,
     "support": 0.621287, "mount": 0.397136, "hotcase": 0.753025, "fuelman": 0.860782, "npt": 0.344761, "foil": 0.0,
     "forge": 0.726627, "tc": 0.476411, "cwlast": 0.107442, "nmat": 0.0, "rjoint": 0.072272}
-SIMPLE_K1_EFF_HASH = "93c75c3f88ccba8a"     # отпечаток задания лейна simple_k1 (jobs_process_v23e_simple_k1.json, сборка 06.12.2026)
+SIMPLE_K1_EFF_HASH = "4a83b83890f8987e"     # отпечаток задания лейна simple_k1 (jobs_process_v23e_simple_k1.json, сборка 19.12.2026)
+# сборка 06.12.2026 - 93c75c3f88ccba8a; сменился только make_model.model_hash (патч 0002, MAT IN718_forged: 31d2f09b82ef24f8 ->
+# 06cb158582791326) - с прежним model_hash код 19.12 даёт 93c75c3f88ccba8a
 FLAGS = ("GTU_PROCESS_OBJECTIVE", "GTU_PROCESS_MIN_TRL", "GTU_PROCESS_PROFILE")
 
 

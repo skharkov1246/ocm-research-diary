@@ -1,0 +1,1004 @@
+{
+ "title": "Воронка двигателя-заменителя, уровень 1: углублённый расчёт отбора уровня 0 - KV-3, M = 3805",
+ "method": "воронка, уровень 1: варианты отбора уровня 0 по нишам; для каждого - оптимизация непрерывных осей внутри дискретной схемы (несколько стартов: дифференциальная эволюция scipy с ограничением по правилам Лампинена + доводка COBYLA; зерно от SEED, idx, kv и старта) по итоговой оценке уровня 1 (взвешенная × (0,5 + 0,5·TRL/9), решение владельца 15.11.2026) с ограничением «превышение правил = 0»; вариант оси «корпус» - из отбора уровня 0; одномерные модели ступеней (meanline_l1: Oh/Yoon/Chung, Soderberg + зазор Kacker - Okapuu, вид Baines; привязка уровня к формулам трека), цикл funnel_space._core (таблицы Cantera), рекуператор по эффективности, быстрая прочность (подобие disk.py, Ларсон - Миллер IN-713C, Вейбулл Si3N4; v3.5 - правила по итогам 3D: strength_l1_3d, l1_calib_3d.json), нерасчётные режимы −30…+45 °C и 50-100 %, запас по помпажу, пуск (offdesign_l1); баллы деталей, Plug&Play, монтажа, изготовимости - модели уровня 0; КПД и размер - уровня 1. Всё - оценка.",
+ "software": "python 3.12.16, numpy 2.5.3, scipy 1.18.1, cantera 3.2.0",
+ "date": "2026-11-14",
+ "status": "слияние частей уровня 1",
+ "kv": "KV-3",
+ "target": {
+  "kv": "KV-3",
+  "model": "Taurus 60",
+  "variant": "генератор",
+  "P_shaft_kW": 5922.0,
+  "P_kW": 5670.0,
+  "G0": 21.41,
+  "EGT0": 510.0,
+  "eta0": 31.5,
+  "n_pkg": 14950.0,
+  "pi0": 12.2,
+  "pkg_L": 9.8,
+  "pkg_W": 2.6,
+  "pkg_H": 3.2,
+  "rotors0": 1,
+  "engine_kg0": 3290.0,
+  "engine_kg0_note": "масса двигателя другого исполнения той же модели (паспорт fleet)"
+ },
+ "M": 3805,
+ "input": {
+  "file": "funnel_l0_select_KV-3_n200000.json",
+  "sha256": "b986275b6688bab38c8c27154c0a0bd6840edfae0e28f4c889c247b4e6d0803d",
+  "fingerprint": "746fe0530fcbc10d",
+  "l0_code_sha": "a669a9fe45edc6cb",
+  "order_sha": "f5b0d107a4f1d43e",
+  "problems": []
+ },
+ "inputs": [
+  {
+   "file": "routes/gtu/funnel/funnel_l1.py",
+   "sha256": "f6210027ffe2fee111642a609801c8a5ea12561b9aa2a238ad723dad43d9f221"
+  },
+  {
+   "file": "routes/gtu/funnel/merge_l1.py",
+   "sha256": "58bb4864ada60987e8a2032a425d2bbe59c52f0407f24e7145ec7ceb6b7be8e1"
+  },
+  {
+   "file": "routes/gtu/funnel/meanline_l1.py",
+   "sha256": "41ce2677bbee6dffaf1553171d0d4083f04590f48f4daca30aa8e58461ee49e1"
+  },
+  {
+   "file": "routes/gtu/funnel/strength_l1.py",
+   "sha256": "6439f4831ade240591ce0710c1ee093f60f8e79be0bea973798099984c8a5251"
+  },
+  {
+   "file": "routes/gtu/funnel/offdesign_l1.py",
+   "sha256": "b4fe83f61018544a8981d4f854894be884aacd85e8973715248191b7bcf3b8b5"
+  },
+  {
+   "file": "routes/gtu/funnel/funnel_l0.py",
+   "sha256": "7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277"
+  },
+  {
+   "file": "routes/gtu/funnel/funnel_space.py",
+   "sha256": "13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f"
+  },
+  {
+   "file": "routes/gtu/frame3/frame3_point.py",
+   "sha256": "5afccdb545f64f409093f3e7eed8e50e306e4ec2b86c735ce81a79b5b8439ef8"
+  },
+  {
+   "file": "routes/gtu/frame3/frame3_fea_results.json",
+   "sha256": "14e2cf86c6b7237863ff8d909460a4f4b4f9713b89a1b6541f9f9a1cc272384d"
+  },
+  {
+   "file": "routes/gtu/platform/fea/materials.json",
+   "sha256": "db46936f3d5181b60010b779da6e762e87f88d2d8b59546ea867ec1c6d10ac76"
+  },
+  {
+   "file": "routes/gtu/platform/fea/disk_results.json",
+   "sha256": "5687c5b66684b76592ee8a6c69f6e6c34792a99e36ec0ed810eb4c171765de6e"
+  },
+  {
+   "file": "routes/gtu/platform/fea/disk.py",
+   "sha256": "8aa757266286781abbc715df24052675e75a562163bdd4016d61f23aa5e41a2c"
+  },
+  {
+   "file": "routes/gtu/gtu_explore.py",
+   "sha256": "98493d2c281c06b35701a68713951715f959f856330d48d644ab85b1b3533a3b"
+  },
+  {
+   "file": "routes/gtu/gtu_family_results.json",
+   "sha256": "d8a12888a1e5d62e4ea876238a333fb532fe04b968a69750c037e1ca39244472"
+  },
+  {
+   "file": "routes/gtu/funnel/strength_l1_3d.py",
+   "sha256": "7f4ce7c775482f6f33f09911241d693c74fef984e47bfeba42a18804a2d22a54"
+  },
+  {
+   "file": "routes/gtu/funnel/l1_calib_3d.json",
+   "sha256": "710c8e931976f06f8557c4065ada9bc733699dfbb55a8568a1d5c509edd5e27c"
+  },
+  {
+   "file": "отбор уровня 0",
+   "field": "funnel_l0_select_KV-3_n200000.json sha256 b986275b6688bab38c8c27154c0a0bd6840edfae0e28f4c889c247b4e6d0803d, отпечаток выборки 746fe0530fcbc10d, код уровня 0 a669a9fe45edc6cb"
+  }
+ ],
+ "code_sha": "326c4184151fff78",
+ "starts": 4,
+ "maxfev": 200,
+ "de_gens": 25,
+ "de_pop": 8,
+ "merge_checks": {
+  "files": 40,
+  "shards_expected": 40,
+  "missing": [],
+  "duplicate_same": [],
+  "duplicate_conflict": [],
+  "meta_mismatch": [],
+  "index_errors": [],
+  "unreadable": [],
+  "indices_ok": true,
+  "n_rows": 3805,
+  "duplicates": 0
+ },
+ "calibration": {
+  "cc": {
+   "a": 0.01303,
+   "b_per_PR": -0.01136,
+   "PR_ref": 4.5,
+   "tol": 0.006,
+   "max_abs_after": 0.00283,
+   "rows": [
+    {
+     "PR": 2.5,
+     "m": 6.0,
+     "dbl": false,
+     "eta_cs": 0.87651,
+     "eta_model": 0.84058,
+     "phi_model": 0.07903,
+     "M1t": 0.82454,
+     "Z_pfl": 12.67007,
+     "D2_cs": 0.38972,
+     "D2_model": 0.3993,
+     "d_after_shift": -0.00018
+    },
+    {
+     "PR": 2.5,
+     "m": 20.0,
+     "dbl": false,
+     "eta_cs": 0.87682,
+     "eta_model": 0.83824,
+     "phi_model": 0.0786,
+     "M1t": 0.82435,
+     "Z_pfl": 12.65293,
+     "D2_cs": 0.7116,
+     "D2_model": 0.73042,
+     "d_after_shift": -0.00283
+    },
+    {
+     "PR": 2.5,
+     "m": 40.0,
+     "dbl": true,
+     "eta_cs": 0.87682,
+     "eta_model": 0.84039,
+     "phi_model": 0.07895,
+     "M1t": 0.82435,
+     "Z_pfl": 12.70391,
+     "D2_cs": 0.7116,
+     "D2_model": 0.72933,
+     "d_after_shift": -0.00068
+    },
+    {
+     "PR": 3.5,
+     "m": 6.0,
+     "dbl": false,
+     "eta_cs": 0.86562,
+     "eta_model": 0.84265,
+     "phi_model": 0.08091,
+     "M1t": 1.02447,
+     "Z_pfl": 13.06067,
+     "D2_cs": 0.3539,
+     "D2_model": 0.35976,
+     "d_after_shift": 0.00143
+    },
+    {
+     "PR": 3.5,
+     "m": 20.0,
+     "dbl": false,
+     "eta_cs": 0.86637,
+     "eta_model": 0.8411,
+     "phi_model": 0.08051,
+     "M1t": 1.02385,
+     "Z_pfl": 13.04925,
+     "D2_cs": 0.6463,
+     "D2_model": 0.6581,
+     "d_after_shift": -0.00088
+    },
+    {
+     "PR": 3.5,
+     "m": 40.0,
+     "dbl": true,
+     "eta_cs": 0.86637,
+     "eta_model": 0.84324,
+     "phi_model": 0.08089,
+     "M1t": 1.02385,
+     "Z_pfl": 13.1061,
+     "D2_cs": 0.6463,
+     "D2_model": 0.65708,
+     "d_after_shift": 0.00126
+    },
+    {
+     "PR": 4.5,
+     "m": 6.0,
+     "dbl": false,
+     "eta_cs": 0.85488,
+     "eta_model": 0.8435,
+     "phi_model": 0.08286,
+     "M1t": 1.18023,
+     "Z_pfl": 13.43779,
+     "D2_cs": 0.33306,
+     "D2_model": 0.33591,
+     "d_after_shift": 0.00165
+    },
+    {
+     "PR": 4.5,
+     "m": 20.0,
+     "dbl": false,
+     "eta_cs": 0.85601,
+     "eta_model": 0.84262,
+     "phi_model": 0.08248,
+     "M1t": 1.17906,
+     "Z_pfl": 13.43081,
+     "D2_cs": 0.60834,
+     "D2_model": 0.61446,
+     "d_after_shift": -0.00036
+    },
+    {
+     "PR": 4.5,
+     "m": 40.0,
+     "dbl": true,
+     "eta_cs": 0.85601,
+     "eta_model": 0.84476,
+     "phi_model": 0.08288,
+     "M1t": 1.17906,
+     "Z_pfl": 13.49359,
+     "D2_cs": 0.60834,
+     "D2_model": 0.61347,
+     "d_after_shift": 0.00178
+    },
+    {
+     "PR": 6.0,
+     "m": 6.0,
+     "dbl": false,
+     "eta_cs": 0.83895,
+     "eta_model": 0.84376,
+     "phi_model": 0.08597,
+     "M1t": 1.37323,
+     "Z_pfl": 14.00804,
+     "D2_cs": 0.31275,
+     "D2_model": 0.31157,
+     "d_after_shift": 0.00079
+    },
+    {
+     "PR": 6.0,
+     "m": 20.0,
+     "dbl": false,
+     "eta_cs": 0.84058,
+     "eta_model": 0.84378,
+     "phi_model": 0.08565,
+     "M1t": 1.37103,
+     "Z_pfl": 14.00687,
+     "D2_cs": 0.57138,
+     "D2_model": 0.56994,
+     "d_after_shift": -0.00081
+    },
+    {
+     "PR": 6.0,
+     "m": 40.0,
+     "dbl": true,
+     "eta_cs": 0.84058,
+     "eta_model": 0.84594,
+     "phi_model": 0.08608,
+     "M1t": 1.37103,
+     "Z_pfl": 14.07859,
+     "D2_cs": 0.57138,
+     "D2_model": 0.56897,
+     "d_after_shift": 0.00135
+    },
+    {
+     "PR": 7.5,
+     "m": 6.0,
+     "dbl": false,
+     "eta_cs": 0.82318,
+     "eta_model": 0.84345,
+     "phi_model": 0.08938,
+     "M1t": 1.54005,
+     "Z_pfl": 14.60817,
+     "D2_cs": 0.29864,
+     "D2_model": 0.29368,
+     "d_after_shift": -0.00078
+    },
+    {
+     "PR": 7.5,
+     "m": 20.0,
+     "dbl": false,
+     "eta_cs": 0.82523,
+     "eta_model": 0.84432,
+     "phi_model": 0.08911,
+     "M1t": 1.53671,
+     "Z_pfl": 14.61183,
+     "D2_cs": 0.54571,
+     "D2_model": 0.53719,
+     "d_after_shift": -0.00196
+    },
+    {
+     "PR": 7.5,
+     "m": 40.0,
+     "dbl": true,
+     "eta_cs": 0.82523,
+     "eta_model": 0.84649,
+     "phi_model": 0.08958,
+     "M1t": 1.53671,
+     "Z_pfl": 14.69258,
+     "D2_cs": 0.54571,
+     "D2_model": 0.53625,
+     "d_after_shift": 0.00021
+    }
+   ],
+   "basis": "сдвиг a + b·(π - 4,5) к gtu_explore.comp_stage, МНК по сетке CAL_GRID (μ 0,70, φ 0,085, cm2/U2 0,28); вне сетки - не выше eta_cap_l0 (формула уровня 0 той же ступени + TOL_CC)"
+  },
+  "ax": {
+   "shift": 0.0207,
+   "ref": {
+    "eta_p_model": 0.8643,
+    "zn": 66,
+    "zt": 68,
+    "target": 0.885,
+    "AR_N": 1.29961,
+    "AR_R": 1.1399,
+    "M2": 0.77988,
+    "model": "ko"
+   },
+   "basis": "eta_axial(1,2) = 0,885 при φ 0,5, H/b 1,3 (Kacker - Okapuu по TurboFlow 0.1.18 + зазор Kacker - Okapuu)"
+  },
+  "rad": {
+   "shift": -0.00046,
+   "ref": {
+    "eta_is_model": 0.86046,
+    "nu": 0.7,
+    "ns": 0.58749,
+    "target": 0.86,
+    "n": 26410.62198
+   },
+   "basis": "η_is 0,86 при U/C0 0,70 и ns 0,60 (gtu_explore.turb_radial)"
+  }
+ },
+ "strength_facts": {
+  "K_BURST": 1.0,
+  "OVERSPEED": 1.2,
+  "RUPTURE_H": 25000.0,
+  "DT_COOL": 175.0,
+  "WEIBULL_M": 15.0,
+  "SN_MEAN_MPA": 594.0,
+  "WEIBULL_V0_MM3": 1.0,
+  "WEIBULL_VFRAC": 0.02,
+  "PF_MAX": 0.0001,
+  "DISC_RATIO_MAX": 6.0,
+  "k_taper": 0.5629,
+  "k_taper_source": {
+   "AN2": 60280300.0,
+   "sigma_root_MPa": 468.79418,
+   "rho": 7916.0
+  },
+  "lmp_fit": {
+   "C": 20.0,
+   "a": 3.41504,
+   "b": 5e-05,
+   "c": -0.0,
+   "P_range": [
+    23952.5,
+    28873.05
+   ],
+   "n": 5
+  },
+  "sources": {
+   "disk": "../platform/fea/disk_results.json (CalculiX, условные профили; масштаб по ρU²)",
+   "lmp": "../platform/fea/materials.json, in713c.lmp (по выдержкам поиска - см. статусы файла)",
+   "sn282a": "Kyocera SN282A: 594 МПа при 1200 °C - по выдержке поиска (global.kyocera.com/prdct/fc/technologies/021.html); модуль Вейбулла - не найден, оценка",
+   "frame3": "../frame3/frame3_fea_results.json, parts.turb3 - корень лопатки"
+  }
+ },
+ "rules_l1": {
+  "M1T_MAX": 1.5,
+  "DH_MIN": 0.53,
+  "D1D2_MAX": 0.8,
+  "ALPHA2_MAX": 78.0,
+  "BETA2_MAX": 60.0,
+  "M2T_MAX": 1.2,
+  "MW3_MAX": 1.1,
+  "R_MIN": 0.0,
+  "M4_MAX": 1.1,
+  "MW5_MAX": 0.95,
+  "T_TI_MAX": 427.0,
+  "SM_MIN": 0.1,
+  "T_AMB": [
+   -30.0,
+   15.0,
+   45.0
+  ],
+  "LOADS": [
+   1.0,
+   0.75,
+   0.5
+  ],
+  "K_NU": 1.0,
+  "T41_START_C": 900.0,
+  "recuperator": {
+   "DH": 0.0015,
+   "NU": 6.0,
+   "FRE": 20.0,
+   "POROSITY": 0.8,
+   "T_WALL": 0.00015,
+   "K_WALL": 15.0,
+   "basis": "оценка: печатные каналы D_h 1,5 мм, Nu 6 (между квадратным каналом 3,0 и щелью 7,5 с интенсификацией), f·Re 20 (Фаннинг), открытая доля объёма 0,8, стенка IN625 0,15 мм; потери давления - бюджет цикла (воздух 2,5 %, газ 3,5 % - gtu_cycle.recup); коллекторы и корпус ×3 по объёму и массе (REC_HDR уровня 0)"
+  },
+  "penalty": 20.0,
+  "HUB_M2_MAX": 1.2,
+  "R_HUB_MIN": 0.0,
+  "AX_MODEL": "ko",
+  "T_TE": 0.0008,
+  "TMAX_C": 0.2,
+  "STANITZ_K": 0.63,
+  "CC_CAP": "КПД ступени не выше eta_cap_l0 (формула уровня 0 + TOL_CC)",
+  "TOL_CC": 0.006,
+  "OD_ISO_DT41": 3.0,
+  "OD_ISO_DP": 0.005,
+  "OD_COVER": "все режимы T_AMB × LOADS решены",
+  "DINC_STALL": 5.0,
+  "TIP_INC_STALL": 8.0,
+  "ALPHA2_STALL": 78.0,
+  "A1_STEPS": [
+   0.0,
+   15.0,
+   30.0,
+   45.0
+  ],
+  "T1H_STEPS": [
+   -10.0,
+   5.0
+  ],
+  "CHOKE_X_MIN": 0.55,
+  "VIGV_Z": 15,
+  "VIGV_ACT_KG": 15.0,
+  "fixes_15_11": "исправления скептиков уровня 1 (README, раздел «Уровень 1»): счёт всех нерешённых режимов и od_cover, строгий od_iso, ВНА / ветвь запирания / подогрев входа с учётом деталей, граница помпажа по признакам срыва, поправки ступени внутри модели, ограничение КПД компрессора, Kacker - Okapuu и свободный вихрь, число ступеней турбины - ось, Stanitz и цепочка радиальных ступеней, повтор части при слиянии, температура входа колеса в CalculiX, смета по процессорному времени"
+ },
+ "timing": {
+  "calls": [
+   {
+    "shards": [
+     0,
+     5,
+     10,
+     15,
+     20,
+     25,
+     30,
+     35
+    ],
+    "variants": 761,
+    "elapsed_s": 2574.74,
+    "s_per_variant_core": 216.535,
+    "s_per_variant_mean": 196.804,
+    "host_cpus": 64,
+    "started": "2026-12-19T19:42:23.522318+00:00",
+    "workers": 64
+   },
+   {
+    "shards": [
+     1,
+     6,
+     11,
+     16,
+     21,
+     26,
+     31,
+     36
+    ],
+    "variants": 761,
+    "elapsed_s": 2898.24,
+    "s_per_variant_core": 243.742,
+    "s_per_variant_mean": 215.915,
+    "host_cpus": 64,
+    "started": "2026-12-19T19:42:23.337504+00:00",
+    "workers": 64
+   },
+   {
+    "shards": [
+     2,
+     7,
+     12,
+     17,
+     22,
+     27,
+     32,
+     37
+    ],
+    "variants": 761,
+    "elapsed_s": 3044.15,
+    "s_per_variant_core": 256.012,
+    "s_per_variant_mean": 229.272,
+    "host_cpus": 64,
+    "started": "2026-12-19T19:42:23.024733+00:00",
+    "workers": 64
+   },
+   {
+    "shards": [
+     3,
+     8,
+     13,
+     18,
+     23,
+     28,
+     33,
+     38
+    ],
+    "variants": 761,
+    "elapsed_s": 2980.0,
+    "s_per_variant_core": 250.618,
+    "s_per_variant_mean": 225.152,
+    "host_cpus": 64,
+    "started": "2026-12-19T19:42:23.073022+00:00",
+    "workers": 64
+   },
+   {
+    "shards": [
+     4,
+     9,
+     14,
+     19,
+     24,
+     29,
+     34,
+     39
+    ],
+    "variants": 761,
+    "elapsed_s": 2512.37,
+    "s_per_variant_core": 211.29,
+    "s_per_variant_mean": 191.163,
+    "host_cpus": 64,
+    "started": "2026-12-19T19:42:23.218112+00:00",
+    "workers": 64
+   }
+  ],
+  "s_per_variant": {
+   "mean": 211.661,
+   "p50": 157.61,
+   "max": 703.19,
+   "n": 3805
+  },
+  "cpu_s_per_variant": {
+   "mean": 211.643,
+   "p50": 157.6,
+   "max": 703.14,
+   "n": 3805,
+   "note": "процессорное время одного процесса на вариант - основа сметы (настенное на общем контейнере завышено чужой нагрузкой)"
+  },
+  "note": "время на вариант - в одном процессе, с оптимизацией (starts × maxfev) и нерасчётными режимами",
+  "scale_s": null,
+  "fea_s": null,
+  "merge_s": 5.1
+ },
+ "timing_detail": {
+  "t_opt_mean": 184.755,
+  "t_od_mean": 26.906,
+  "opt_share": 0.873,
+  "evals_per_start": 3309.4,
+  "note": "t_opt - оптимизация (starts × maxfev); остальное - проверка кандидатов с нерасчётными режимами и запись"
+ },
+ "summary": {
+  "n": 3805,
+  "n_concepts": 2658,
+  "feasible": 205,
+  "eligible": 205,
+  "disc_at_limit": {
+   "threshold": 5.94,
+   "n": 238
+  },
+  "score_min": 5.0,
+  "score_min_on": "score_w",
+  "eligible_other_basis": 12,
+  "reject_reasons": {
+   "soft_G": 2636,
+   "tM2h": 1906,
+   "tRh": 1817,
+   "yield_c": 1768,
+   "creep_bl": 1036,
+   "env_W": 909,
+   "dH": 870,
+   "blade_pt": 761,
+   "env_L": 626,
+   "tMw3t": 552,
+   "blade_t": 527,
+   "creep_pt": 383,
+   "od_cover": 306,
+   "U_comp": 172,
+   "pi_ax": 143,
+   "size:колесо компрессора ": 139,
+   "size:колесо турбины": 134,
+   "te_c": 117,
+   "env_H": 92,
+   "D1D": 78,
+   "pt_utip": 76,
+   "disc_Trim_t": 60,
+   "sm_min": 60,
+   "start_ss": 51,
+   "od_iso": 49,
+   "soft_EGT": 32,
+   "weibull_t": 30,
+   "disc_t": 28,
+   "pt_ansq": 18,
+   "ptRh": 5,
+   "disc_Trim_pt": 2,
+   "mono_blisk": 1,
+   "pt_htr": 1,
+   "size:секция турбины (сварка)": 1,
+   "T41_class": 1
+  },
+  "by_arch": {
+   "традиционная": {
+    "n": 1,
+    "feasible": 0,
+    "first_reject": {
+     "T41_class": 1
+    },
+    "dominant_reject": {
+     "disc_Trim_t": 1
+    },
+    "dominant_reject_source": {
+     "rules_failed": 1
+    },
+    "disc_at_limit": 0,
+    "n_concepts": 1
+   },
+   "печатный монолит": {
+    "n": 275,
+    "feasible": 1,
+    "best_j": 342,
+    "best_idx": 198054,
+    "best_score": 4.6183,
+    "eta_th": 27.381,
+    "dominant_reject": {
+     "tM2h_2": 103,
+     "creep_bl": 101,
+     "tRh_2": 40
+    },
+    "dominant_reject_source": {
+     "rules_failed": 274
+    },
+    "disc_at_limit": 0,
+    "n_concepts": 240
+   },
+   "литой монолит": {
+    "n": 39,
+    "feasible": 0,
+    "first_reject": {
+     "soft_G": 38,
+     "mono_blisk": 1
+    },
+    "dominant_reject": {
+     "yield_c2": 20,
+     "blade_pt": 5,
+     "soft_G": 5
+    },
+    "dominant_reject_source": {
+     "rules_failed": 39
+    },
+    "disc_at_limit": 0,
+    "n_concepts": 32
+   },
+   "гибрид": {
+    "n": 60,
+    "feasible": 0,
+    "first_reject": {
+     "soft_G": 45,
+     "size:колесо турбины": 10,
+     "pi_ax1": 2
+    },
+    "dominant_reject": {
+     "disc_Trim_t": 30,
+     "soft_G": 14,
+     "size:колесо турбины": 6
+    },
+    "dominant_reject_source": {
+     "rules_failed": 60
+    },
+    "disc_at_limit": 18,
+    "n_concepts": 30
+   },
+   "печатный рекуператор": {
+    "n": 952,
+    "feasible": 23,
+    "best_j": 72,
+    "best_idx": 47994,
+    "best_score": 5.0307,
+    "eta_th": 37.479,
+    "dominant_reject": {
+     "tM2h_2": 684,
+     "tRh_2": 148,
+     "yield_c1": 79
+    },
+    "dominant_reject_source": {
+     "rules_failed": 929
+    },
+    "disc_at_limit": 0,
+    "n_concepts": 750
+   },
+   "керамика": {
+    "n": 119,
+    "feasible": 0,
+    "first_reject": {
+     "size:колесо турбины": 104,
+     "U_comp2": 7,
+     "size:колесо компрессора 1": 6
+    },
+    "dominant_reject": {
+     "size:колесо турбины": 112,
+     "creep_pt": 7
+    },
+    "dominant_reject_source": {
+     "rules_failed": 119
+    },
+    "disc_at_limit": 0,
+    "n_concepts": 96
+   },
+   "кластер": {
+    "n": 356,
+    "feasible": 81,
+    "best_j": 1813,
+    "best_idx": 69987,
+    "best_score": 4.7382,
+    "eta_th": 29.531,
+    "dominant_reject": {
+     "soft_G": 120,
+     "od_cover": 47,
+     "env_W": 34
+    },
+    "dominant_reject_source": {
+     "rules_failed": 275
+    },
+    "disc_at_limit": 0,
+    "n_concepts": 243
+   },
+   "простой ротор": {
+    "n": 0,
+    "feasible": 0,
+    "disc_at_limit": 0,
+    "n_concepts": 0
+   },
+   "безмасляный": {
+    "n": 1175,
+    "feasible": 83,
+    "best_j": 3656,
+    "best_idx": 148280,
+    "best_score": 5.1459,
+    "eta_th": 29.964,
+    "dominant_reject": {
+     "env_W": 280,
+     "soft_G": 274,
+     "tM2h_2": 152
+    },
+    "dominant_reject_source": {
+     "rules_failed": 1092
+    },
+    "disc_at_limit": 67,
+    "n_concepts": 745
+   },
+   "RDC": {
+    "n": 660,
+    "feasible": 17,
+    "best_j": 2256,
+    "best_idx": 142224,
+    "best_score": 4.4114,
+    "eta_th": 29.406,
+    "dominant_reject": {
+     "tM2h_2": 183,
+     "od_cover": 169,
+     "env_L": 137
+    },
+    "dominant_reject_source": {
+     "rules_failed": 643
+    },
+    "disc_at_limit": 74,
+    "n_concepts": 421
+   },
+   "волновой ротор": {
+    "n": 168,
+    "feasible": 0,
+    "first_reject": {
+     "soft_G": 101,
+     "U_comp1": 56,
+     "size:колесо компрессора 1": 6
+    },
+    "dominant_reject": {
+     "env_L": 166,
+     "creep_bl": 2
+    },
+    "dominant_reject_source": {
+     "rules_failed": 168
+    },
+    "disc_at_limit": 79,
+    "n_concepts": 100
+   }
+  },
+  "l0_feasible_l1_infeasible": 3459,
+  "l0_infeasible_l1_feasible": 0,
+  "score_l1": {
+   "p50": 4.56,
+   "max": 5.1459
+  },
+  "d_score_vs_l0": {
+   "p50": -0.272
+  },
+  "optimization": {
+   "start_feasible": 0,
+   "n_gain_measured": 0,
+   "gain_p50": null,
+   "gain_negative": 0,
+   "note": "opt_gain - оценка итога минус оценка точки уровня 0 в моделях уровня 1 (только если та точка допустима в расчётной точке; итог может быть ниже, если точка уровня 0 не прошла нерасчётные режимы)"
+  }
+ },
+ "selection": {
+  "file": "funnel_l1_top50_KV-3_m3805.json",
+  "n": 50,
+  "note": "отобрано 50 из 50",
+  "archetypes": {
+   "безмасляный": 29,
+   "печатный рекуператор": 11,
+   "кластер": 9,
+   "печатный монолит": 1
+  },
+  "niches": 33,
+  "price_of_diversity": {
+   "n_pure": 50,
+   "n_diverse": 50,
+   "mean_pure": 4.8972,
+   "mean_diverse": 4.8205,
+   "mean_loss": 0.0767,
+   "n_displaced": 21,
+   "n_new": 21,
+   "n_new_worse_than_every_displaced": 21,
+   "positions_worse": 48,
+   "loss_max": 0.2499,
+   "loss_by_position": [
+    0.0,
+    0.0,
+    0.032,
+    0.0015,
+    0.0067,
+    0.0065,
+    0.0013,
+    0.0005,
+    0.002,
+    0.0082,
+    0.0078,
+    0.012,
+    0.0224,
+    0.0005,
+    0.0045,
+    0.0391,
+    0.0193,
+    0.0328,
+    0.0221,
+    0.0086,
+    0.015,
+    0.0367,
+    0.0444,
+    0.0412,
+    0.0764,
+    0.0705,
+    0.1169,
+    0.1174,
+    0.1219,
+    0.1262,
+    0.1241,
+    0.1317,
+    0.1208,
+    0.1304,
+    0.1296,
+    0.1289,
+    0.1288,
+    0.1277,
+    0.1284,
+    0.126,
+    0.1347,
+    0.1382,
+    0.1364,
+    0.1424,
+    0.1408,
+    0.1384,
+    0.1571,
+    0.1499,
+    0.1761,
+    0.2499
+   ],
+   "archetypes": {
+    "pure": 3,
+    "diverse": 4
+   },
+   "niches": {
+    "pure": 22,
+    "diverse": 33
+   },
+   "pairwise": {
+    "pure": {
+     "mean": 0.3028,
+     "min": 0.0026
+    },
+    "diverse": {
+     "mean": 0.3286,
+     "min": 0.0319
+    }
+   },
+   "note": "«сумма прячет потерю»: кроме средних - сколько мест по порядку хуже (positions_worse) и наибольшая потеря места; каждый новый вариант (не из чистого топа) хуже любого вытесненного - это видно по n_new_worse_than_every_displaced"
+  },
+  "lambda_sensitivity": [
+   {
+    "lam": 0.5,
+    "mean_diverse": 4.8562,
+    "n_new": 13,
+    "archetypes": 4,
+    "niches": 30,
+    "min_pairwise": 0.028
+   },
+   {
+    "lam": 1.0,
+    "mean_diverse": 4.8205,
+    "n_new": 21,
+    "archetypes": 4,
+    "niches": 33,
+    "min_pairwise": 0.0319
+   },
+   {
+    "lam": 2.0,
+    "mean_diverse": 4.7507,
+    "n_new": 26,
+    "archetypes": 5,
+    "niches": 40,
+    "min_pairwise": 0.0787
+   }
+  ]
+ },
+ "convergence": {
+  "rule": "отбор 50 на первых M/4, M/2 и M вариантах в порядке «архетипы по кругу, внутри - ниши по кругу»; сравнение с отбором на всех",
+  "rows": [
+   {
+    "M": 951,
+    "eligible": 59,
+    "selected": 50,
+    "overlap_with_full": 22,
+    "mean_score": 4.6795,
+    "archetypes": 5,
+    "niches": 35
+   },
+   {
+    "M": 1902,
+    "eligible": 126,
+    "selected": 50,
+    "overlap_with_full": 30,
+    "mean_score": 4.7689,
+    "archetypes": 4,
+    "niches": 35,
+    "new_vs_half": 20
+   },
+   {
+    "M": 3805,
+    "eligible": 205,
+    "selected": 50,
+    "overlap_with_full": 50,
+    "mean_score": 4.8205,
+    "archetypes": 4,
+    "niches": 33,
+    "new_vs_half": 20
+   }
+  ]
+ },
+ "starts_check": {
+  "n": 496,
+  "mean_gain": 0.0251,
+  "improved_gt_0_05": 142,
+  "worse_gt_0_05": 73,
+  "feasible_base": 29,
+  "feasible_2x": 28
+ },
+ "scaling": null,
+ "calculix": {
+  "cases": 0,
+  "top": 0,
+  "results": null,
+  "aws": null
+ },
+ "files": {
+  "csv": "funnel_l1_KV-3_m3805.csv",
+  "top50": "funnel_l1_top50_KV-3_m3805.json",
+  "top50_csv": "funnel_l1_top50_KV-3_m3805.csv"
+ }
+}

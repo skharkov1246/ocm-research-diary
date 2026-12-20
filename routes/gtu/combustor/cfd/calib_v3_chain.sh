@@ -16,6 +16,8 @@
 #   --cold без --init cold - код 2
 #   --rdt-damping X, --n-outer N - PIMPLE.rDeltaTDampingCoeff и nOuterCorrectors, как calib_sandiaD.sh (обеим ступеням;
 #   проба 3, R11 - H5); формат проверяется здесь (код 2)
+#   --max-co X, --log-bound N - PIMPLE.maxCo и ограничитель журнала, как calib_sandiaD.sh (обеим ступеням; проба 4);
+#   --mesh m3a|m3v - сетки H4 пробы 4 (как calib_sandiaD.sh)
 #   --isat-tau-width W, --frozen, --diag - как calib_sandiaD.sh (обеим ступеням; вместе --isat-tau-width и --frozen -
 #   код 2); имя кейса - по --tag (проба 2: q0..q5), хвостов _tw/_frz в нём нет
 #   --dry-run: только напечатать вызовы calib_sandiaD.sh
@@ -26,7 +28,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 TURB=kEpsilon; C1=""; MESH=m3g; EDC=v2005; COFLOW=tnf; PILOT=tud; MAXDT=3e-4; TAG=""
 NP=1; STAGES=tdac; INIT=fdab; HA=8000; HB=1500; WA=500; WB=100; KEEP=5
 DEADLINE=0; SHARE_A=50; OUT="${GTU_OUT:-/tmp/sandia}"; DRY=0; EXTRA=(); TAUW=""; FROZEN=0; DIAG=0; COLD=""
-RDTD=""; NOUT=""
+RDTD=""; NOUT=""; MAXCO=""; LOGB=""
 die() { echo "[calib_v3_chain] $1" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -39,6 +41,8 @@ while [ $# -gt 0 ]; do
     --max-dt) MAXDT="$2"; shift 2;;
     --rdt-damping) RDTD="$2"; shift 2;;
     --n-outer) NOUT="$2"; shift 2;;
+    --max-co) MAXCO="$2"; shift 2;;
+    --log-bound) LOGB="$2"; shift 2;;
     --tag) TAG="$2"; shift 2;;
     --np) NP="$2"; shift 2;;
     --stages) STAGES="$2"; shift 2;;
@@ -66,7 +70,7 @@ case "$TURB" in
 esac
 if [ "$TT" = RKE ]; then [ -z "$C1" ] || die "realizableKE: без --c1"
 else [[ "$C1" =~ ^[0-9]+([.][0-9]+)?$ ]] || die "--c1 - число"; fi
-case "$MESH" in m2p|m3g|m4g|m3t) ;; *) die "--mesh m2p|m3g|m4g|m3t";; esac
+case "$MESH" in m2p|m3g|m4g|m3t|m3a|m3v) ;; *) die "--mesh m2p|m3g|m4g|m3t|m3a|m3v";; esac
 case "$EDC" in v2005|v1981) ;; *) die "--edc v2005|v1981";; esac
 case "$STAGES" in tdac|tdac,tight) ;; *) die "--stages tdac|tdac,tight";; esac
 case "$INIT" in fdab|cold|map:?*:?*|case:?*) ;; *) die "--init fdab|cold|map:DIR:TIME|case:DIR";; esac
@@ -89,6 +93,11 @@ if [ -n "$RDTD" ]; then
   python3 -c 'import sys; x = float(sys.argv[1]); sys.exit(0 if 0 < x <= 1 else 1)' "$RDTD" || die "--rdt-damping: 0 < X ≤ 1"
 fi
 if [ -n "$NOUT" ]; then [[ "$NOUT" =~ ^[0-9]+$ ]] && [ "$NOUT" -ge 1 ] || die "--n-outer - целое ≥ 1"; fi
+if [ -n "$MAXCO" ]; then
+  [[ "$MAXCO" =~ ^[0-9]+([.][0-9]+)?$ ]] || die "--max-co - число 0 < X ≤ 1 без порядка (0.075)"
+  python3 -c 'import sys; x = float(sys.argv[1]); sys.exit(0 if 0 < x <= 1 else 1)' "$MAXCO" || die "--max-co: 0 < X ≤ 1"
+fi
+if [ -n "$LOGB" ]; then [[ "$LOGB" =~ ^[0-9]+$ ]] && [ "$LOGB" -ge 1 ] || die "--log-bound - целое ≥ 1"; fi
 SUF=""; [ -n "$TAG" ] && SUF="_$TAG"
 NAME_A="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_tdac_EDC${EDC: -2}${SUF}"
 NAME_B="SandiaD3_${TT}_C1_${C1:-na}_${MESH}_tight_EDC${EDC: -2}${SUF}"
@@ -100,6 +109,8 @@ COMMON=(--calib v3 --turb "$TURB" --mesh "$MESH" --edc "$EDC" --coflow "$COFLOW"
 [ "$DIAG" = 1 ] && COMMON+=(--diag)
 [ -n "$RDTD" ] && COMMON+=(--rdt-damping "$RDTD")
 [ -n "$NOUT" ] && COMMON+=(--n-outer "$NOUT")
+[ -n "$MAXCO" ] && COMMON+=(--max-co "$MAXCO")
+[ -n "$LOGB" ] && COMMON+=(--log-bound "$LOGB")
 T0=$(date +%s)
 [ "$DEADLINE" -gt 0 ] || DEADLINE=$((T0 + 720 * 60))
 run_stage() {   # $1 - срок (эпоха), остальное - ключи calib_sandiaD.sh

@@ -824,12 +824,14 @@ def termination(lines, st: dict | None, var: dict | None, P: dict, cold: dict | 
                 log_has_end=any(RE_END.match(ln) for ln in tail))
 
 
-def _declared(var: dict | None, vid: str):
+def _declared(var: dict | None, vid: str, expect: dict | None = None):
+    """заявленное _variant.json против плана варианта (EXPECT[vid]; expect - план другой пробы, sandiaD_probe4_digest.py)"""
+    exp = EXPECT[vid] if expect is None else expect
     if not var:
         return None, ["нет _variant.json"]
     req = var.get("requested") or {}
     mm = []
-    for k, want in EXPECT[vid].items():
+    for k, want in exp.items():
         got = req.get(k)
         if isinstance(want, float) and isinstance(got, (int, float)) and not isinstance(got, bool):
             same = abs(float(got) - want) <= 1e-9 * abs(want)
@@ -843,7 +845,7 @@ def _declared(var: dict | None, vid: str):
     for k, rk, dflt in (("rdt_damping", "rDeltaTDampingCoeff", 1.0), ("n_outer", "nOuterCorrectors", 1)):
         if rk not in rb:
             continue
-        want = EXPECT[vid].get(k)
+        want = exp.get(k)
         want = dflt if want is None else want
         got = dflt if rb[rk] is None else rb[rk]
         if not isinstance(got, (int, float)) or isinstance(got, bool) or abs(float(got) - float(want)) > 1e-9:
@@ -1189,14 +1191,18 @@ def _cause(cf: dict) -> str:
     return "setup_or_instant"
 
 
-def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=None, final=None) -> dict:
-    c = CASE[vid]
+def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=None, final=None, *, cdef=None,
+             expect=None, io_rule=False) -> dict:
+    """разбор варианта; cdef и expect - описание и план варианта другой пробы (по умолчанию CASE[vid], EXPECT[vid]);
+    io_rule - замечание (b) круга 8 (проба 4, sandiaD_probe4_digest.py): FOAM FATAL IO ERROR после первой законченной
+    итерации - не K1 (числовой признак), а K1io (не числовой): TERMINATED, если числовых признаков нет"""
+    c = CASE[vid] if cdef is None else cdef
     if t0 is None:                                     # нет _variant.json: начало - по плану варианта
         t0 = c["cold"] if c["start"] == "cold" else 5000
     S = scan_log(lines, t0, bounding=c["start"] == "cold", pope=c["start"] == "pope")    # один проход (память)
     P = S["parsed"]
     frozen = D.hot_chemistry(var, "Q4" if c["start"] == "frozen" else "Q0") == "off"
-    ex_hi = t0 + excl(vid)
+    ex_hi = t0 + (excl(vid) if cdef is None else EXCL["cold"] if c["start"] == "cold" else EXCL["mapped"])
     vio = D.violations(P, st, frozen=frozen, exclude_hi=ex_hi)
     first = vio[0] if vio else None
     n_hot = P["n_hot"]
@@ -1228,11 +1234,16 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
         marks = [m for m in marks if m["mark"] != "K1"]
     elif cold and cold.get("fatal"):
         marks.insert(0, dict(mark="K1", iter=cold["fatal"]["iter"], detail="фаза без химии: " + cold["fatal"]["kind"]))
+    if io_rule and cfg is None and fs_hot and fs_hot.get("kind") == "FOAM FATAL IO ERROR":
+        k1 = [m for m in marks if m["mark"] == "K1"]
+        marks = [m for m in marks if m["mark"] != "K1"] + [
+            dict(mark="K1io", iter=m["iter"], detail=m["detail"] + " (FATAL IO после первой законченной итерации - "
+                 "окончание, не признак расхождения)") for m in k1]
     code = (st or {}).get("exit_code")
     phase = (st or {}).get("phase")
     setup_phase = code in COLLAPSE[1]["codes"] and phase is not None and phase not in SOLVE_PHASES
     if st is not None and code in COLLAPSE[1]["codes"] and not setup_phase and n_hot > 0 and cfg is None \
-            and not any(m["mark"] == "K1" for m in marks):
+            and not any(m["mark"] in ("K1", "K1io") for m in marks):
         marks.append(dict(mark="K2", iter=P["last_iter"], detail=f"_status.json: exit_code {code}, фаза {phase}"))
     numeric = [m for m in marks if m["mark"] in NUMERIC]   # K2 (numeric=False) - не срыв
     flame = flame_state(n_hot, t0, P["last_iter"], flame_arrival(probes, t0), final) if c["start"] == "cold" else None
@@ -1254,7 +1265,7 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
         verdict = "SHORT"
     fm = numeric[0] if numeric else (marks[0] if marks else None)
     term = termination(S["tail"], st, var, P, cold)
-    ok_decl, mism = _declared(var, vid)
+    ok_decl, mism = _declared(var, vid, expect)
     np_ = ((var or {}).get("requested") or {}).get("np") or c["np"]
     spi, span = D.s_per_iter(P["iters"], t_hot0=t0)
     spc, _ = D.s_per_iter(P["iters"], field="clock", t_hot0=t0)
@@ -1286,7 +1297,7 @@ def evaluate(lines, logname, st, var, vid, case="", t0=None, cold=None, probes=N
     am = axis_mode(P, t0, cold)
     rdtd = ((var or {}).get("requested") or {}).get("rdt_damping")
     if rdtd is None and "rdt_damping" not in ((var or {}).get("requested") or {}):
-        rdtd = EXPECT[vid].get("rdt_damping")
+        rdtd = (EXPECT[vid] if expect is None else expect).get("rdt_damping")
     dtg = dt_growth(S["timescales"], t0, rdtd)
     out = dict(case=case, log=logname, verdict=verdict, summary=summary,
                first_collapse=fm, collapse_marks=dict(Counter(m["mark"] for m in marks)),
@@ -2034,11 +2045,11 @@ def _past_text(res: dict, vid: str, hyp: str) -> str | None:
             f"{hyp} вывода нет")
 
 
-def _pair_ref(res: dict, vid: str, k: str) -> tuple[float, str]:
-    """середина пары моды для ключа k: своя серия оси варианта, иначе R0, иначе Q0 пробы 2 (ONSET)"""
+def _pair_ref(res: dict, vid: str, k: str, ctl: str = "R0") -> tuple[float, str]:
+    """середина пары моды для ключа k: своя серия оси варианта, иначе контроля ctl (R0), иначе Q0 пробы 2 (ONSET)"""
     own = ((res.get(vid) or {}).get("axis_mode") or {}).get("hot") or {}
-    r0h = (((res.get("R0") or {}).get("axis_mode") or {}).get("hot") or {})
-    for h, s in ((own.get(k) or {}, vid), (r0h.get(k) or {}, "R0")):
+    r0h = (((res.get(ctl) or {}).get("axis_mode") or {}).get("hot") or {})
+    for h, s in ((own.get(k) or {}, vid), (r0h.get(k) or {}, ctl)):
         if h.get("axis_present") and h.get("axis_z_mean") is not None:
             return h["axis_z_mean"], s
     p2 = AXIS_MODE["p2_ref"]
@@ -2050,11 +2061,13 @@ def _xz(d: dict | None) -> tuple | None:
     return (abs(float(loc[0])), float(loc[2])) if loc and len(loc) >= 3 else None
 
 
-def onset_site(res: dict, vid: str) -> dict | None:
+def onset_site(res: dict, vid: str, *, ctl: str = "R0", dz_tol: float = 0.0) -> dict | None:
     """место начала срыва COLLAPSE варианта (круг 6, поправка круга 7 - ONSET): по трассе diag_trace_before_collapse -
     база (итерации -10...-7 от первого признака) и окно (-6...0); ключ ушёл - ячейка не из ячеек базы или скачок значения
     за итерацию (> jump_factor наибольших |Δ| базы и ≥ jump_floor); начало - первая итерация окна, где ушёл хоть один
-    ключ; site по ушедшим ключам: mode_cells | inlet | mixed | other | in_place | early | unknown; None - не COLLAPSE"""
+    ключ; site по ушедшим ключам: mode_cells | inlet | mixed | other | in_place | early | unknown; None - не COLLAPSE.
+    ctl - контроль для середины пары (проба 4 - U0); dz_tol - допуск сравнения |dz| ≤ 10 мм (замечание (c) круга 8:
+    0,26 - 0,25 в двоичной записи - 0,010000000000000009; проба 3 - 0, проба 4 - AXIS_MODE['round_m'])"""
     r = res.get(vid) or {}
     if r.get("verdict") != "COLLAPSE":
         return None
@@ -2093,9 +2106,9 @@ def onset_site(res: dict, vid: str) -> dict | None:
             moved, jump = bool(cells[k]) and c not in cells[k], dvk is not None and (dvk != dvk or abs(dvk) > jmax[k])
             if not (moved or jump):
                 continue
-            ref, src = _pair_ref(res, vid, k)
+            ref, src = _pair_ref(res, vid, k, ctl)
             dz = xz[1] - ref
-            where = ("mode" if xz[0] < ONSET["axis_r_max_m"] and abs(dz) <= ONSET["mode_dz_m"] else
+            where = ("mode" if xz[0] < ONSET["axis_r_max_m"] and abs(dz) <= ONSET["mode_dz_m"] + dz_tol else
                      "inlet" if xz[1] < ONSET["inlet_z_max_m"] else "other")
             dep[k] = dict(x=xz[0], z=xz[1], moved=moved, jump=jump, dv=None if dvk is None else float(f"{dvk:.6g}"),
                           jump_thr=float(f"{jmax[k]:.6g}"), pair_z=round(ref, 9), pair_src=src,

@@ -3,9 +3,10 @@ funnel_space.T41_DISC_GAP; поправка 10.12.2026 по ревью: пото
 условием не был).
 
 Вопрос. Уровень 1 v3.6 пропускает неохлаждаемую осевую турбину на лопатках SC (сборный ротор, диск из поковки IN718), если обод
-диска <= 650 °C, обод = Tb − 150 K, Tb - металл лопатки 1-й ступени (T_rel_in − 273,15). Уровень 0 Tb не считает и режет окно T41
-потолком 650 + 150 + перепад. Чтобы потолок не отрезал того, что прошло бы уровень 1, перепад должен быть наибольшим, какой уровень 1
-может получить при T41 около потолка. Перепад зависит от работы ступени и нагрузки (≈ Δh_ст·(1 − 1/(2ψ))/cp): растёт при меньшем
+диска <= 650 °C, обод = Tb − DROP, Tb - металл лопатки 1-й ступени (T_rel_in − 273,15), DROP - перепад «лопатка − обод»
+funnel_space.T41_DISC_DROP (150 K до 19.12.2026; 132 K - решение владельца (b), худшая точка локального расчёта продувки
+disc_purge_hyb_results_local.json). Уровень 0 Tb не считает и режет окно T41 потолком 650 + DROP + перепад. Чтобы потолок не
+отрезал того, что прошло бы уровень 1, перепад должен быть наибольшим, какой уровень 1 может получить при T41 около потолка. Перепад зависит от работы ступени и нагрузки (≈ Δh_ст·(1 − 1/(2ψ))/cp): растёт при меньшем
 числе ступеней nt, большей π и нагрузке lt; ограничен правилами ступеней турбины уровня 1 (реактивность >= 0, числа Маха).
 
 Метод. Концепции - строки CSV L1 v3.5 (funnel_l1_KV-3_m3644.csv) этого класса (осевая турбина, лопатки SC, ротор не охлаждается),
@@ -14,20 +15,23 @@ funnel_space.T41_DISC_GAP; поправка 10.12.2026 по ревью: пото
 перепад funnel_space.t41_disc_cap; на уровне 1 nt - ось, перепад растёт при меньшем nt). Точка годится, если проходят жёсткие
 правила ступеней турбины газогенератора уровня 1 (funnel_l1.ml_rules: tM2, tMw3, tR, tM2h, tRh, tMw3t) - без них точка уровня 1
 недопустима; остальные правила уровня 1 (расход, выхлоп, прочность) не проверяются, поэтому перепад оценён сверху.
-Перепад концепции G(T41) - наибольший по годным точкам. Обод проходит при T41 − G(T41) − 150 <= 650; наибольшая такая T41 -
-неподвижная точка T* = 800 + G(T*). Подкоманды:
+Перепад концепции G(T41) - наибольший по годным точкам. Обод проходит при T41 − G(T41) − DROP <= 650; наибольшая такая T41 -
+неподвижная точка T* = 650 + DROP + G(T*). Подкоманды:
   scan    - сетка (SCAN) при одной T41 (по умолчанию 945 °C) у всех концепций выборки: lt и φт по сетке, π - край по сетке окна и
             деления пополам к первой непроходящей π (перепад растёт с π); части --part/--parts, строки JSONL (продолжение после
             обрыва: уже посчитанные j в папке пропускаются);
   refine  - у первых --top концепций по G scan та же сетка мельче (REFINE) и уточнение около лучшей пары, T41 = 930 и 960 °C;
             T* - линейной интерполяцией; наклон dG/dT41 - для search;
   search  - основной способ у первых --top по refine: случайный поиск по всем осям var_spec (кроме T41 и nt) при одной T41
-            (970 °C): шаги от лучшей точки refine (или --start-from прежнего search) и равномерные точки окна. Перепад растёт и от
+            (970 °C; при DROP 132 K - ещё слои при 956 °C, у новой неподвижной точки): шаги от лучшей точки refine (или
+            --start-from прежнего search; несколько папок через запятую) и равномерные точки окна. Перепад растёт и от
             осей компрессора (φ1, μ1, деление π: хуже КПД компрессора - больше работа турбины), которых сетка не трогает;
-  merge   - disc_cap_gap.json: распределение G (scan), T* по refine и по search (T* = t + F(t)/(1 − s), s - наклон refine), запас
+  merge   - итог: распределение G (scan), T* по refine и по search (T* = t + F(t)/(1 − s), s - наклон refine), запас
             на сходимость поиска (последняя папка --search - продолжение от лучших точек прежней; наибольший прирост G, не
             меньше 2 K),
-            перепад потолка gap_cap_K = ⌈max T* − 800 + запас⌉ по nt.
+            перепад потолка gap_cap_K = ⌈max T* − 650 − DROP + запас⌉ по nt. --drop (по умолчанию funnel_space.T41_DISC_DROP):
+            scan, refine и search от DROP не зависят (меряют G = T41 − Tb), от него зависят только T* и потолок; --drop 150
+            --date 2026-12-10 --out <файл> повторяет disc_cap_gap.json (замер 10.12.2026 при 150 K) во всех полях, кроме drop_K.
 Все числа - оценка (модели уровня 1, выборка концепций L1 v3.5, конечный поиск; не доказательство для концепций вне выборки).
 
   python3 disc_cap_gap.py scan --part 0 --parts 4 --out <scan>
@@ -36,7 +40,13 @@ funnel_space.T41_DISC_GAP; поправка 10.12.2026 по ревью: пото
   python3 disc_cap_gap.py search --refine <scan> --skip 60 --every 11 --top 30 --t41 970 --n-local 1200 --n-global 300 --out <s1c>
   python3 disc_cap_gap.py search --refine <refine> --start-from <s1> --top 8 --t41 970 --n-local 2000 --n-global 0 --out <s2>
   python3 disc_cap_gap.py search --refine <refine> --start-from <s2> --top 4 --t41 970 --n-local 2000 --n-global 0 --out <s3>
-  python3 disc_cap_gap.py merge --in <scan> --refine <refine> --search <s1>,<s1c>,<s2>,<s3> [--out disc_cap_gap.json]
+  python3 disc_cap_gap.py merge --in <scan> --refine <refine> --search <s1>,<s1c>,<s2>,<s3> --drop 150 --date 2026-12-10 --out disc_cap_gap.json
+  # DROP 132 K (19.12.2026): слои при 956 °C от лучших точек слоёв при 970 °C, затем merge по всем слоям (позднее заменяет прежнее)
+  python3 disc_cap_gap.py search --refine <refine> --start-from <s1>,<s2>,<s3> --top 60 --t41 956 --n-local 1200 --n-global 300 --part 0 --parts 4 --out <t1>
+  python3 disc_cap_gap.py search --refine <scan> --start-from <s1c> --top 23 --t41 956 --n-local 1200 --n-global 300 --out <t1c>
+  python3 disc_cap_gap.py search --refine <refine> --start-from <t1> --top 8 --t41 956 --n-local 2000 --n-global 0 --part 0 --parts 4 --out <t2>
+  python3 disc_cap_gap.py search --refine <refine> --start-from <t2> --top 4 --t41 956 --n-local 2000 --n-global 0 --part 0 --parts 4 --out <t3>
+  python3 disc_cap_gap.py merge --in <scan> --refine <refine> --search <s1>,<s1c>,<s2>,<s3>,<t1>,<t1c>,<t2>,<t3> --out disc_cap_gap_drop132.json
 """
 import argparse, glob, itertools, json, math, os, sys, time
 
@@ -44,14 +54,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 CSV = os.path.join(HERE, "aws", "l1_v35", "funnel_l1_KV-3_m3644.csv")
-OUT = os.path.join(HERE, "disc_cap_gap.json")
+OUT = os.path.join(HERE, "disc_cap_gap_drop132.json")      # итог при перепаде 132 K (19.12.2026); при 150 K - disc_cap_gap.json
 N, KV, SEED = 200000, "KV-3", 20261114
 TCODES = ("tM2_", "tMw3_", "tR_", "tM2h_", "tRh_", "tMw3t_")
 # сетки осей: pi - точек по ln π в окне var_spec (плюс π строки), lt - точек в окне var_spec, pi_bisect - делений пополам у края
 # по π, fine (refine) - (шаг lt, шагов в каждую сторону, шаг φт) около лучшей пары
 SCAN = dict(pi=6, lt=9, phit=[0.45, 0.70], pi_bisect=5)
 REFINE = dict(pi=7, lt=9, phit=[0.45, 0.60, 0.80], pi_bisect=7, fine=(0.025, 3, 0.05))
-RIM_C, DROP_K = 650.0, 150.0
+RIM_C = 650.0
+DROP_K_0 = 150.0             # перепад «лопатка − обод» замера 10.12.2026 (disc_cap_gap.json); текущий - funnel_space.T41_DISC_DROP
 GRID_MARGIN_K = 2.0          # наименьший запас на шаг сетки, K; больше, если поиск search по всем осям превысил сетку refine
 
 
@@ -249,7 +260,9 @@ def search(a):
     R = _load(a.refine)
     tr = sorted({float(k.split("|")[0]) for o in R.values() for k in o["best"]})
     t_ref = min(tr, key=lambda t: abs(t - a.t41))                 # точка старта - лучшая точка refine при ближайшей T41
-    prev = _load(a.start_from) if a.start_from else {}
+    prev = {}
+    for folder in (a.start_from.split(",") if a.start_from else []):    # несколько папок - по порядку, позднее заменяет прежнее
+        prev.update(_load(folder))
     if prev:                                                       # продолжение: первые по перепаду прежнего поиска
         top = sorted([R[j] for j, o in prev.items() if j in R and o.get("G_search") is not None],
                      key=lambda o: -prev[o["j"]]["G_search"])[:a.top]
@@ -325,21 +338,29 @@ def search(a):
     print(a.part, len(todo), round(time.time() - t0, 1))
 
 
-def t_star(o, ts):
-    """наибольшая T41, при которой обод проходит: F(T) = G(T) − (T − 800); линейно между ts[0] и ts[1] (за краями - экстраполяция)"""
+def drop_default():
+    """перепад «лопатка − обод», K: funnel_space.T41_DISC_DROP (один источник с уровнем 1 и потолком уровня 0)"""
+    import funnel_space as FS
+    return float(FS.T41_DISC_DROP)
+
+
+def t_star(o, ts, drop):
+    """наибольшая T41, при которой обод проходит: F(T) = G(T) − (T − 650 − drop); линейно между ts[0] и ts[1] (за краями -
+    экстраполяция)"""
     (t1, t2) = ts
     g1, g2 = _G(o, t1), _G(o, t2)
     if g1 is None and g2 is None:
         return None
     if g1 is None or g2 is None:
         t, g = (t2, g2) if g1 is None else (t1, g1)
-        return t + (g - (t - (RIM_C + DROP_K)))           # наклон G по T41 не известен - считать G постоянным (оценка)
-    f1, f2 = g1 - (t1 - RIM_C - DROP_K), g2 - (t2 - RIM_C - DROP_K)
+        return t + (g - (t - (RIM_C + drop)))             # наклон G по T41 не известен - считать G постоянным (оценка)
+    f1, f2 = g1 - (t1 - RIM_C - drop), g2 - (t2 - RIM_C - drop)
     return t1 + (t2 - t1) * f1 / (f1 - f2)
 
 
 def merge(a):
     import collections as C
+    drop = drop_default() if a.drop is None else float(a.drop)
     S = _load(a.inp)
     Rf = _load(a.refine) if a.refine else {}
     rows_all, pop = population(a.stride)
@@ -350,7 +371,7 @@ def merge(a):
             by_nt[o["nts"][0]].append((g, o))
     ref = []
     for o in Rf.values():
-        ts = t_star(o, a.t41)
+        ts = t_star(o, a.t41, drop)
         g0 = _G(S[o["j"]], a.t_scan) if o["j"] in S else None
         g_ref = [_G(o, t) for t in a.t41]
         ref.append(dict(j=o["j"], idx=o["idx"], arch=o["arch"], rotors=o["rotors"], nt=o["nts"][0], G_scan=g0,
@@ -358,7 +379,7 @@ def merge(a):
                         best_refine={k: v for k, v in o["best"].items()}, T_star=None if ts is None else round(ts, 2)))
     ref.sort(key=lambda x: -(x["T_star"] or 0))
     # основной способ для первых по refine (search): случайный поиск по всем осям var_spec при одной T41 (--search, обычно 970 °C);
-    # T* = t + F(t)/(1 − s), F = G − (t − 800), наклон s = dG/dT41 той же концепции по refine (930 и 960 °C)
+    # T* = t + F(t)/(1 − s), F = G − (t − 650 − DROP), наклон s = dG/dT41 той же концепции по refine (930 и 960 °C)
     Sr, layers = {}, []
     for folder in (a.search.split(",") if a.search else []):      # по порядку: поиск, проверка охвата, продолжения (позднее
         layers.append(_load(folder))                               # продолжение той же концепции заменяет прежний итог)
@@ -377,7 +398,7 @@ def merge(a):
         sl = min(max(sl_med if sl is None else sl, -0.2), 0.5)
         ts = None
         if o["G_search"] is not None:
-            f = o["G_search"] - (o["t41"] - RIM_C - DROP_K)
+            f = o["G_search"] - (o["t41"] - RIM_C - drop)
             ts = round(o["t41"] + f / (1.0 - sl), 2)
         srch.append(dict(j=o["j"], idx=o["idx"], arch=o["arch"], rotors=o["rotors"], nt=o["nt"], t41=o["t41"], G_search=o["G_search"],
                          in_refine=x is not None,
@@ -403,7 +424,7 @@ def merge(a):
             before.update(L)
         d = [o["G_search"] - before[o["j"]]["G_search"] for o in layers[k].values()
              if o.get("start") == "search" and o["j"] in before and o["G_search"] is not None
-             and before[o["j"]]["G_search"] is not None]
+             and before[o["j"]]["G_search"] is not None and o["t41"] == before[o["j"]]["t41"]]   # прирост - только при той же T41
         if d:
             steps.append(dict(layer=k, n=len(d), dG_max=round(max(d), 3), dG_min=round(min(d), 3)))
     margin = max(GRID_MARGIN_K, math.ceil(10 * exc) / 10)
@@ -411,11 +432,11 @@ def merge(a):
     for nt in sorted({x["nt"] for x in ref} | {x["nt"] for x in srch}):
         ts = max([x["T_star"] for x in ref if x["nt"] == nt and x["T_star"] is not None]
                  + [x["T_star"] for x in srch if x["nt"] == nt and x["T_star"] is not None])
-        gap_cap[str(nt)] = float(math.ceil(ts - RIM_C - DROP_K + margin))
+        gap_cap[str(nt)] = float(math.ceil(ts - RIM_C - drop + margin))
     t_all = [x["T_star"] for x in ref + srch if x["T_star"] is not None]
     doc = dict(
         title="Перепад T41 − металл лопатки 1-й ступени у неохлаждаемых осевых SC по свободным осям уровня 1: потолок T41 уровня 0",
-        date="2026-12-10", status="оценка: модели уровня 1 (solve_l1, ml_rules), сетка осей, выборка концепций L1 v3.5",
+        date=a.date or time.strftime("%Y-%m-%d"), status="оценка: модели уровня 1 (solve_l1, ml_rules), сетка осей, выборка концепций L1 v3.5",
         csv="routes/gtu/funnel/aws/l1_v35/funnel_l1_KV-3_m3644.csv",
         population=dict(rows_class=len(rows_all), concepts=len({r["idx"] for r in rows_all}),
                         concepts_two_shaft=len({r["idx"] for r in rows_all if int(r["rotors"]) == 2}),
@@ -457,14 +478,15 @@ def merge(a):
                                "потолка (поиск не доведён до предела: следующее продолжение может добавить ещё)")),
         T_star_max=max(t_all),
         grid_margin_K=margin, gap_cap_K=gap_cap,
-        cap_C={k: RIM_C + DROP_K + v for k, v in gap_cap.items()},
-        note=("потолок T41 уровня 0 = 650 + 150 + gap_cap_K[наименьший nt архетипа] (funnel_space.T41_DISC_GAP); необходимое условие "
+        cap_C={k: RIM_C + drop + v for k, v in gap_cap.items()},
+        note=(f"потолок T41 уровня 0 = 650 + {drop:g} + gap_cap_K[наименьший nt архетипа] (funnel_space.T41_DISC_GAP); необходимое условие "
               "на выборке и сетке замера: у концепций вне выборки перепад может быть больше; окно T41 уровня 1 потолком не режется"),
         inputs=dict(scan=os.path.relpath(a.inp, HERE), refine=a.refine and os.path.relpath(a.refine, HERE),
                     search=[os.path.relpath(f, HERE) for f in (a.search.split(",") if a.search else [])]),
         code="routes/gtu/funnel/disc_cap_gap.py")
+    doc["drop_K"] = drop                                           # поле с 19.12.2026 (в disc_cap_gap.json его нет: там 150 K)
     json.dump(doc, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print(json.dumps({k: doc[k] for k in ("population", "T_star_max", "gap_cap_K", "cap_C")}, ensure_ascii=False))
+    print(json.dumps({k: doc.get(k) for k in ("population", "T_star_max", "gap_cap_K", "cap_C", "drop_K")}, ensure_ascii=False))
     for x in ref[:5]:
         print("refine", x["j"], x["arch"], x["nt"], x["G_scan"], x["G_refine"], x["T_star"])
     for x in srch[:8]:
@@ -497,7 +519,8 @@ def main(argv=None):
     s.add_argument("--parts", type=int, default=1)
     s.add_argument("--t41", type=float, default=930.0)
     s.add_argument("--n-local", type=int, default=600)
-    s.add_argument("--start-from", default=None, help="папка прежнего search: старт от его лучших точек")
+    s.add_argument("--start-from", default=None, help="папка (или папки через запятую, позднее заменяет прежнее) прежнего search: "
+                                                      "старт от его лучших точек")
     s.add_argument("--skip", type=int, default=0, help="пропустить первых по перепаду (охват: --refine <scan> --skip 60)")
     s.add_argument("--every", type=int, default=1)
     s.add_argument("--n-global", type=int, default=300)
@@ -509,6 +532,8 @@ def main(argv=None):
     s.add_argument("--stride", type=int, default=3)
     s.add_argument("--t-scan", type=float, default=945.0)
     s.add_argument("--t41", type=lambda x: [float(v) for v in x.split(",")], default=[930.0, 960.0])
+    s.add_argument("--drop", type=float, default=None, help="перепад «лопатка − обод», K (по умолчанию funnel_space.T41_DISC_DROP)")
+    s.add_argument("--date", default=None, help="дата итога (по умолчанию сегодня; замер 10.12.2026 - 2026-12-10)")
     a = ap.parse_args(argv)
     return dict(scan=scan, refine=refine, search=search, merge=merge)[a.cmd](a) or 0
 

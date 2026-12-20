@@ -78,6 +78,35 @@ STRENGTH_V35 = True     # v3.5 (07.12.2026, разбор отказов 3D L3 v3
 #                         (нет файла - эти два правила выключены); корень пера осевых ступеней - формула frame3 с сужением по
 #                         положению ступени и (H2+H3)/2 вместо K_T; сплав лопаток СТ - как parts3d (печать -> mat_tw); СТ: разгон -
 #                         по худшей по разгону ступени, ползучесть - по худшей по ползучести. False - правила v2 (CREEP_PER_STAGE)
+DISC_V36 = True         # v3.6 (10.12.2026, разбор гибридов L1 v3.5): диск сборного ротора (не цельное колесо) - поковка IN718
+#                         (make_model.MAT['IN718_forged'], сдвиг -161,4 K по допускаемому каталога при 650 °C вместо печатного
+#                         -225 K; fit_in718_forged.json) и обод не горячее 650 °C (граница γ''; правила disc_Trim_t, disc_Trim_pt - у
+#                         дисков IN718, кроме цельных колёс СТ). False - как v3.5
+BLADE2_V36 = True       # v3.6 (предложение 11 ревью): текучесть корня пера ступеней 2+ турбины и СТ по калибровке 3D v3.3 / v3.4
+#                         (strength_l1_3d.BLADE2_K, правила yield_bl2 / yield_pt2). False - как v3.5
+BLADE2_HARD = False     # v3.6: yield_bl2 / yield_pt2 - мягкий флаг (столбец soft, не отказ), пока калибровка односторонняя: в 3D
+#                         v3.3 / v3.4 нет ни одного проходящего колеса ступени 2 (22 различных колеса из 22 - отказ: 11 turb2, 11 pt2),
+#                         а жёстким правилом пересчёт итоговых точек L1 v3.5 (10.12.2026) отклонил все 3644 строки, в том числе все
+#                         207 допустимых (yield_pt2 у 207, yield_bl2 у 126): у допустимых K·σ/σ0,2 ступени 2 СТ 2,94-3,30. K - по
+#                         колёсам из CM247LC и K418, σ0,2 - IN-713C: ступени 2 из SC, Haynes 282, IN718 вне калибровки. True - отказ
+#                         (решение владельца; до него - калибровка по этим сплавам)
+DISC_T_RIM_MAX = 650.0  # °C, обод диска IN718 (MAT['IN718_forged'].T_rim_max)
+DISC_DROP_V35 = 150.0   # K, обод диска осевой ступени = металл лопатки 1-й ступени − 150 K (v3.5; DISC_V36 = False)
+ENV_V36 = True          # v3.6 (19.12.2026, замечание L03): габарит двигателя с обвязкой (layout: envelope L, W, H - корпус, вход,
+#                         выносная камера, боковой рекуператор) - в отсеке двигателя пакета: ширина не больше ширины пакета, высота
+#                         не больше высоты пакета, длина не больше длины пакета × ENV_BAY_L_FRAC (отсек уровня 0, funnel_l0.BAY_L_FRAC:
+#                         объём V_bay оценки s_size). Квадрат min(ширина, высота пакета) уровня 0 (V_bay; D_env в funnel_space и
+#                         plugplay_model) - сечение под круглый корпус; к коробу W × H двигателя с обвязкой он не относится, довода за
+#                         квадрат в ветке нет (до 19.12.2026 высота ограничивалась им же - 2,6 м). KV-3 (Taurus 60 GS, пакет
+#                         9,8 × 2,6 × 3,2 м, gtu_family_results.json): 2,6 × 3,2 × 3,27 м. Высота 3,2 м - наружная высота пакета по
+#                         паспорту (fleet/gtu_fleet_taurus60.json: DS60PG/0320 - «с укрытием», BPGPH/0525 - «без укрытия»; у механического
+#                         привода Taurus 60 - 2,72 м без укрытия, 3,20 м с укрытием): отсек внутри ниже на раму и крышу - оценка,
+#                         уточнить по чертежу пакета. Длина отсека - оценка (треть длины пакета), уточнить по чертежу пакета; то же
+#                         число 3,27 м - высота пакета Taurus 70 без укрытия (fleet/gtu_fleet_taurus70.json) - совпадение,
+#                         не основание. Жёсткие правила env_W, env_H, env_L. В итоговых точках L1 v3.5 у отбора 50
+#                         ширина больше 2,6 м у 19, высота больше 3,2 м - ни у одной (наибольшая 3,056 м; при 2,6 м было 3),
+#                         длина больше 3,27 м - у 12 (все три проходят 23, при 2,6 м - 21; l1_v35_fea_life_remerge.json). False - как v3.5
+ENV_BAY_L_FRAC = L0.BAY_L_FRAC   # доля длины пакета под отсек двигателя (1/3, оценка уровня 0)
 
 # рекуператор (оценка): печатные каналы, ламинарное течение
 REC = dict(DH=1.5e-3, NU=6.0, FRE=20.0, POROSITY=0.8, T_WALL=1.5e-4, K_WALL=15.0,
@@ -91,6 +120,8 @@ def var_spec(c):
     """оси оптимизации (имя, нижняя, верхняя, вид) в схеме концепции c"""
     st = FS.stage_types(c)
     tl = MK.t41_limit(c["turb"], c["cool"], c["mat_tw"], c["m_tw"])[0]
+    # v3.6: потолок T41 по ободу диска (funnel_space.t41_disc_cap) - только окно уровня 0; уровень 1 обод проверяет сам
+    # (disc_rules), его окно T41 - класс, как v3.5 (потолок уровня 0 - оценка по сетке осей, не должен отрезать решения уровня 1)
     lo_t = min(FS.T41_MIN, tl - 50.0)
     V = [("t41", lo_t, tl, "lin"), ("pi",) + tuple(FS.pi_range(c)) + ("log",)]
     if c["comp"] in FS.SPLIT_RANGE:
@@ -151,6 +182,52 @@ def c_to_x(c, spec):
 # =========================================================================== расчётная точка уровня 1
 def _rule(code, ok, val=None, lim=None, text=""):
     return FS._rule(code, ok, val, lim, text)
+
+
+def disc_material(blisk, mat, dT, rho_t):
+    """материал диска осевой ступени: (плотность, ключ make_model.MAT, сдвиг Ларсона - Миллера). Цельное колесо - сплав лопаток;
+    диск сборного ротора - поковка IN718 (v3.6, DISC_V36) или печатный IN718 (v3.5)"""
+    if blisk:
+        return rho_t, mat, dT
+    key = "IN718_forged" if DISC_V36 else "IN718"
+    return float(MK.MAT[key]["rho"]), key, float(MK.MAT[key]["dT_cap"])
+
+
+def env_limits(tgt):
+    """предельный габарит двигателя с обвязкой, м: (ширина, высота, длина) отсека двигателя пакета точки tgt (ENV_V36) - ширина и
+    высота пакета (каждая своя, не квадрат min: тот - под круглый корпус уровня 0), длина пакета × ENV_BAY_L_FRAC"""
+    return float(tgt["pkg_W"]), float(tgt["pkg_H"]), float(tgt["pkg_L"]) * ENV_BAY_L_FRAC
+
+
+def env_rules(env, tgt):
+    """v3.6: габарит двигателя с обвязкой (layout.envelope) против отсека пакета - жёсткие правила env_W, env_H, env_L"""
+    W, H, L = env_limits(tgt)
+    who = f"{tgt.get('model', '')} {tgt.get('variant', '')}".strip() or "пакет"
+    return [_rule("env_W", env["W"] <= W, env["W"], W, f"ширина двигателя с обвязкой против отсека пакета {who}, м (ширина пакета)"),
+            _rule("env_H", env["H"] <= H, env["H"], H, f"высота двигателя с обвязкой против отсека пакета {who}, м (высота пакета по "
+                                                     f"паспорту; отсек внутри ниже - оценка, уточнить по чертежу пакета)"),
+            _rule("env_L", env["L"] <= L, env["L"], L, f"длина двигателя с муфтой против отсека пакета {who}, м (длина пакета × "
+                                                     f"{ENV_BAY_L_FRAC:.3f}; оценка, уточнить по чертежу пакета)")]
+
+
+def disc_drop():
+    """перепад «металл лопатки 1-й ступени − обод диска», K, с которым уровень 1 проектирует диск осевой ступени (strength_l1.
+    disc_axial при ободе Tb − disc_drop()): v3.6 (DISC_V36) - funnel_space.T41_DISC_DROP (132 K: решение владельца (b) 10.12.2026,
+    худшая точка локального расчёта продувки, disc_purge_hyb_results_local.json; тот же перепад - в потолке T41 уровня 0), v3.5 -
+    DISC_DROP_V35 (150 K)"""
+    return float(FS.T41_DISC_DROP) if DISC_V36 else DISC_DROP_V35
+
+
+def disc_rules(dk, sfx, who, cap=True):
+    """правила диска: отношение толщин (как v3.5) и, при DISC_V36 и cap, обод диска IN718 не горячее DISC_T_RIM_MAX"""
+    R = [_rule(f"disc_{sfx}", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
+               f"равнопрочный диск {who}: толщина ступицы / обода (оценка)")]
+    if DISC_V36 and cap and str(dk.get("material") or "").startswith("IN718"):
+        T = float(dk["T_rim_C"])
+        R.append(_rule(f"disc_Trim_{sfx}", T <= DISC_T_RIM_MAX, T, DISC_T_RIM_MAX,
+                       f"обод диска {who} из {dk['material']} не горячее {DISC_T_RIM_MAX:.0f} °C (граница γ''-упрочнения IN718; "
+                       f"обод = металл лопатки 1-й ступени − {disc_drop():.0f} K, оценка)"))
+    return R
 
 
 def stage_pen(typ, mat, k, inlet):
@@ -343,16 +420,19 @@ def strength(c, tgt, perf, g, sol):
         Ra, wc, wb = S3.axial_rules(per, mi, "turb", n_cool, rule=_rule)
         Tb = per[0]["T_blade_C"]
         m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
-        dk = ST.disc_axial(rho_t if g["blisk"][0] else 8190.0, n, tg["D"], tg["h"], m_bl, Tb - 150.0,
-                           "IN718" if not g["blisk"][0] else mat, dT if g["blisk"][0] else MK.MAT["IN718"]["dT_cap"])
+        rho_d, mat_d, dT_d = disc_material(g["blisk"][0], mat, dT, rho_t)
+        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - disc_drop(), mat_d, dT_d)
         out["turb"] = dict(T_blade_C=Tb, AN2=max(q["AN2"] for q in per), sigma_root_MPa=wc["sigma_root_MPa"],
                            sigma_allow_MPa=wc["sigma_allow_MPa"], overspeed_ratio=wb["overspeed_ratio"],
                            life_h=min(q["life_h"] for q in per), life_extrapolated=any(q["life_extrapolated"] for q in per),
                            creep_basis=basis, n_cool=n_cool, stages=per, disc=dk, worst_creep=wc["stage"], worst_overspeed=wb["stage"],
                            alloy=mat, rho=rho_t, v35=True)
         R += Ra
-        R.append(_rule("disc_t", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
-                       "равнопрочный диск турбины: толщина ступицы / обода (оценка)"))
+        if BLADE2_V36:
+            R2, w2 = S3.blade2_rules(per, "turb", rule=_rule)
+            R += R2 if BLADE2_HARD else [dict(r, soft=True) for r in R2]
+            out["turb"]["worst_yield2"] = w2["stage"] if w2 else None
+        R += disc_rules(dk, "t", "турбины")
     elif CREEP_PER_STAGE:
         n_cool = min(int(c.get("n_cool") or (1 if cooled else 0)) if cooled else 0, len(tm["stages"]))
         per = []
@@ -368,8 +448,8 @@ def strength(c, tgt, perf, g, sol):
         wb = max(per, key=lambda q: q["sigma_root_MPa"] * ST.OVERSPEED ** 2 / q["uts_MPa"])  # худшая по разгону
         Tb = per[0]["T_blade_C"]
         m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
-        dk = ST.disc_axial(rho_t if g["blisk"][0] else 8190.0, n, tg["D"], tg["h"], m_bl, Tb - 150.0,
-                           "IN718" if not g["blisk"][0] else mat, dT if g["blisk"][0] else MK.MAT["IN718"]["dT_cap"])
+        rho_d, mat_d, dT_d = disc_material(g["blisk"][0], mat, dT, rho_t)
+        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - disc_drop(), mat_d, dT_d)
         out["turb"] = dict(T_blade_C=Tb, AN2=max(q["AN2"] for q in per), sigma_root_MPa=wc["sigma_root_MPa"],
                            sigma_allow_MPa=wc["sigma_allow_MPa"], overspeed_ratio=wb["sigma_root_MPa"] * ST.OVERSPEED ** 2 / wb["uts_MPa"],
                            life_h=min(q["life_h"] for q in per), life_extrapolated=any(q["life_extrapolated"] for q in per),
@@ -380,8 +460,7 @@ def strength(c, tgt, perf, g, sol):
         R.append(_rule("creep_bl", wc["sigma_root_MPa"] <= wc["sigma_allow_MPa"], wc["sigma_root_MPa"], wc["sigma_allow_MPa"],
                        f"корень лопатки турбины против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа, худшая ступень {wc['stage']} "
                        f"из {len(per)} (охлаждаемых {n_cool}; {basis})"))
-        R.append(_rule("disc_t", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
-                       "равнопрочный диск турбины: толщина ступицы / обода (оценка)"))
+        R += disc_rules(dk, "t", "турбины")
     else:
         s1 = tm["stages"][0]
         Tb = s1["T_rel_in"] - 273.15 - (ST.DT_COOL if cooled else 0.0)
@@ -391,30 +470,34 @@ def strength(c, tgt, perf, g, sol):
         life, extr = ST.rupture_hours(sig, Tb, dT)
         s_al, _ = ST.sigma_allow(Tb, dT_cap=dT)
         m_bl = 0.4 * g["mass"]["tw"] / c["nt"]
-        dk = ST.disc_axial(rho_t if g["blisk"][0] else 8190.0, n, tg["D"], tg["h"], m_bl, Tb - 150.0,
-                           "IN718" if not g["blisk"][0] else mat, dT if g["blisk"][0] else MK.MAT["IN718"]["dT_cap"])
+        rho_d, mat_d, dT_d = disc_material(g["blisk"][0], mat, dT, rho_t)
+        dk = ST.disc_axial(rho_d, n, tg["D"], tg["h"], m_bl, Tb - disc_drop(), mat_d, dT_d)
         out["turb"] = dict(T_blade_C=Tb, AN2=AN2, sigma_root_MPa=sig, sigma_allow_MPa=s_al, overspeed_ratio=sig * ST.OVERSPEED ** 2 / uts,
                            life_h=life, life_extrapolated=extr, creep_basis=basis, disc=dk)
         R.append(_rule("blade_t", sig * ST.OVERSPEED ** 2 <= uts, sig * ST.OVERSPEED ** 2, uts,
                        "корень лопатки турбины при 120 % против σв (кривая IN-713C со сдвигом сплава)"))
         R.append(_rule("creep_bl", sig <= s_al, sig, s_al,
                        f"корень лопатки турбины против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа ({basis})"))
-        R.append(_rule("disc_t", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX,
-                       "равнопрочный диск турбины: толщина ступицы / обода (оценка)"))
+        R += disc_rules(dk, "t", "турбины")
     pm = sol["pm"]
     if pm and STRENGTH_V35:          # v3.5: сплав лопаток СТ как parts3d; разгон - худшая по разгону, ползучесть - худшая по ползучести
         alloy_pt, rho_pt = S3.pt_blade_alloy(c["m_tw"], c["mat_tw"])
         per, mi = S3.axial_stages(pm["stages"], rho_pt, alloy_pt, 0)
         Ra, wc, wb = S3.axial_rules(per, mi, "pt", rule=_rule)
         Tb = wc["T_blade_C"]
-        dk = ST.disc_axial(8190.0, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, "IN718",
-                           MK.MAT["IN718"]["dT_cap"])
+        ptb = any(g.get("pt_blisk") or [])       # цельные колёса СТ - как v3.5 (диск по кривой печатного IN718, без предела обода)
+        rho_d, mat_d, dT_d = (8190.0, "IN718", MK.MAT["IN718"]["dT_cap"]) if ptb else disc_material(False, None, None, None)
+        dk = ST.disc_axial(rho_d, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - disc_drop(), mat_d, dT_d)
         out["pt"] = dict(T_blade_C=Tb, AN2=wc["AN2"], sigma_root_MPa=wc["sigma_root_MPa"], sigma_allow_MPa=wc["sigma_allow_MPa"],
                          overspeed_ratio=wb["overspeed_ratio"], life_h=min(q["life_h"] for q in per),
                          life_extrapolated=any(q["life_extrapolated"] for q in per), stages=per, worst_creep=wc["stage"],
                          worst_overspeed=wb["stage"], alloy=alloy_pt, rho=rho_pt, creep_basis=mi["creep_basis"], disc=dk, v35=True)
         R += Ra
-        R.append(_rule("disc_pt", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX, "равнопрочный диск СТ (оценка)"))
+        if BLADE2_V36:
+            R2, w2 = S3.blade2_rules(per, "pt", rule=_rule)
+            R += R2 if BLADE2_HARD else [dict(r, soft=True) for r in R2]
+            out["pt"]["worst_yield2"] = w2["stage"] if w2 else None
+        R += disc_rules(dk, "pt", "СТ", cap=not ptb)
     elif pm:
         s1 = pm["stages"][0]
         Tb = s1["T_rel_in"] - 273.15
@@ -433,13 +516,14 @@ def strength(c, tgt, perf, g, sol):
             uts, _ = ST._uts("in713c", Tb)
             life, extr = ST.rupture_hours(sig, Tb, 0.0)
             s_al, _ = ST.sigma_allow(Tb)
-        dk = ST.disc_axial(8190.0, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - 150.0, "IN718",
-                           MK.MAT["IN718"]["dT_cap"])
+        ptb = any(g.get("pt_blisk") or [])       # цельные колёса СТ - как v3.5 (диск по кривой печатного IN718, без предела обода)
+        rho_d, mat_d, dT_d = (8190.0, "IN718", MK.MAT["IN718"]["dT_cap"]) if ptb else disc_material(False, None, None, None)
+        dk = ST.disc_axial(rho_d, tgt["n_pkg"], g["pt"]["D"], g["pt"]["h"], 0.2 * g["mass"]["pt"] / c["npt"], Tb - disc_drop(), mat_d, dT_d)
         out["pt"] = dict(T_blade_C=Tb, AN2=AN2, sigma_root_MPa=sig, overspeed_ratio=sig * ST.OVERSPEED ** 2 / uts, life_h=life,
                          life_extrapolated=extr, disc=dk)
         R.append(_rule("blade_pt", sig * ST.OVERSPEED ** 2 <= uts, sig * ST.OVERSPEED ** 2, uts, "корень лопатки СТ при 120 % (K418)"))
         R.append(_rule("creep_pt", sig <= s_al, sig, s_al, f"корень лопатки СТ против длительной прочности за {ST.RUPTURE_H:.0f} ч, МПа"))
-        R.append(_rule("disc_pt", dk["ratio"] <= ST.DISC_RATIO_MAX, dk["ratio"], ST.DISC_RATIO_MAX, "равнопрочный диск СТ (оценка)"))
+        R += disc_rules(dk, "pt", "СТ", cap=not ptb)
     return out, R
 
 
@@ -519,10 +603,12 @@ def evaluate_point(c, tgt):
         rules += R2
     except (ValueError, ZeroDivisionError, OverflowError) as e:
         return dict(ok=False, score=0.0, viol=5.0 + 1e-3, bad=[_rule("perf", False, text=f"не строится: {type(e).__name__}: {e}")], sol=None)
+    lay = layout(c, tgt, perf, g, sol, rec)
+    if ENV_V36:                  # v3.6: габарит с обвязкой - в отсеке пакета (жёстко)
+        rules += env_rules(lay["envelope"], tgt)
     bad = [r for r in rules if not r["ok"] and not r.get("soft")]
     soft = [r["code"] for r in rules if not r["ok"] and r.get("soft")]
     viol = viol_raw(bad)
-    lay = layout(c, tgt, perf, g, sol, rec)
     bom, sv, pp, mk = FS.model_inputs(c, tgt, perf, g)
     pr, sr, ppr, mr = PM.count(bom), SM.score(sv), PP.score(pp), MK.score(mk)
     eta_el = FS.eta_el_pct(perf["eta_th"], tgt)
@@ -1062,12 +1148,25 @@ def load_select(path, strict=True):
     return d, problems
 
 
-def order_entries(sel, top=None):
+SKIP_SINGLE_HYBRIDS_BASIS = ("v3.6 (10.12.2026): одновальные гибриды (архетип «гибрид», ниша «1р») не идут в уровень 1, пока не решены "
+                             "правила втулки при свободном вихре: в L1 v3.5 все 178 их строк не проходят tM2h_2 / tMw3t_2 / blade_t и "
+                             "без правил диска и soft_G (разбор гибридов 10.12.2026)")
+
+
+def single_hybrid(e):
+    """запись отбора - одновальный гибрид (ниша «архетип|1р|...»)"""
+    parts = str(e.get("niche") or "").split("|")
+    return e.get("arch") == "гибрид" and len(parts) > 1 and parts[1] == "1р"
+
+
+def order_entries(sel, top=None, skip_single_hybrids=False):
     """порядок уровня 1 - двойной круг: по архетипам по кругу, внутри архетипа - по нишам (сначала место 1 каждой ниши по убыванию
     оценки, затем места 2, ...); затем почти допустимые. Так первые M вариантов любого M - тоже отбор с разнообразием (основа
-    сходимости M/4, M/2, M и коротких проб). j - номер в этом порядке (единственное деление на части: j % shards)"""
-    feas = [e for e in sel["selected"] if e.get("feasible")]
-    near = sorted([e for e in sel["selected"] if not e.get("feasible")], key=lambda e: (e["violation"], e["idx"]))
+    сходимости M/4, M/2, M и коротких проб). j - номер в этом порядке (единственное деление на части: j % shards).
+    skip_single_hybrids (v3.6) - одновальные гибриды убираются до упорядочения (SKIP_SINGLE_HYBRIDS_BASIS)"""
+    pool = [e for e in sel["selected"] if not (skip_single_hybrids and single_hybrid(e))]
+    feas = [e for e in pool if e.get("feasible")]
+    near = sorted([e for e in pool if not e.get("feasible")], key=lambda e: (e["violation"], e["idx"]))
     by = {}
     for e in feas:
         by.setdefault(e["niche"], []).append(e)
@@ -1152,11 +1251,13 @@ def part_path(out, kv, M, shard, shards, tag="", gz=False):
     return os.path.join(out, f"{PART_PREFIX}{tag}_{kv}_m{M}_s{shard:03d}of{shards:03d}.json" + (".gz" if gz else ""))
 
 
-def run_parts(input_path, top, shard_list, shards, out, starts, maxfev, workers=1, gz=False, tag="", strict=True, detail=True, de_gens=None):
+def run_parts(input_path, top, shard_list, shards, out, starts, maxfev, workers=1, gz=False, tag="", strict=True, detail=True, de_gens=None,
+              skip_single_hybrids=False):
     t0 = time.time()
     sel, problems = load_select(input_path, strict)
     kv, n, seed = sel["kv"], int(sel["n"]), int(sel["seed"])
-    entries = order_entries(sel, top)
+    entries = order_entries(sel, top, skip_single_hybrids)
+    n_skip = sum(single_hybrid(e) for e in sel["selected"]) if skip_single_hybrids else 0
     M = len(entries)
     idx_by = {k: FS.shard_indices(M, k, shards) for k in shard_list}
     alljs = sorted(j for v in idx_by.values() for j in v)
@@ -1170,7 +1271,7 @@ def run_parts(input_path, top, shard_list, shards, out, starts, maxfev, workers=
     meta = dict(method=method_text(), software=FS.software(), date=DATE, level=LEVEL, kv=kv, target=FS.target(kv), n0=n, seed=seed,
                 fingerprint=sel.get("fingerprint"), l0_code_sha=sel.get("code_sha"), input=os.path.basename(input_path), input_sha256=sha_in,
                 order_sha=ord_sha, M=M, top=top, shards=shards, starts=starts, maxfev=maxfev, de_gens=de_gens, de_pop=DE_POP, tag=tag,
-                code_sha=code_sha(),
+                code_sha=code_sha(), skip_single_hybrids=bool(skip_single_hybrids), n_skipped_single_hybrids=n_skip,
                 input_problems=problems, weights=L0.WEIGHTS, workers=workers,
                 trl=dict(k0=L0.TRL_K0, k1=L0.TRL_K1, trl_max=L0.TRL_MAX, basis=L0.TRL_BASIS),
                 call=dict(shards=shard_list, variants=len(alljs), elapsed_s=round(el, 2),
@@ -1208,13 +1309,15 @@ def main(argv=None):
     ap.add_argument("--tag", default="", help="добавка к имени файлов части (например _starts2x)")
     ap.add_argument("--local", action="store_true", help="локальная проба: не больше 12 вариантов и 2 стартов (решение владельца)")
     ap.add_argument("--no-strict", action="store_true", help="не отклонять вход с другим отпечатком (только отладка)")
+    ap.add_argument("--skip-single-hybrids", action="store_true",
+                    help="v3.6: без одновальных гибридов (make_jobs_l1 профиль v36 ставит по умолчанию; SKIP_SINGLE_HYBRIDS_BASIS)")
     a = ap.parse_args(argv)
     if a.local and ((a.top or 10 ** 9) > LOCAL_MAX_VARIANTS or a.starts > LOCAL_MAX_STARTS):
         ap.error(f"локально - не больше {LOCAL_MAX_VARIANTS} вариантов и {LOCAL_MAX_STARTS} стартов")
     sl = L0.parse_shards(a.shard, a.shards)
     w = a.workers or default_workers()
     paths, meta = run_parts(a.input, a.top or None, sl, a.shards, a.out, a.starts, a.maxfev, w, a.gzip, a.tag, not a.no_strict,
-                            de_gens=a.de_gens)
+                            de_gens=a.de_gens, skip_single_hybrids=a.skip_single_hybrids)
     c = meta["call"]
     print(f"{meta['kv']} уровень 1: M={meta['M']}, части {sl[0]}..{sl[-1]} ({len(sl)} из {a.shards}), {c['variants']} вариантов, "
           f"{c['elapsed_s']} с, {w} процессов, {c['s_per_variant_core']} с на вариант на ядро; файлов {len(paths)} -> {a.out}")

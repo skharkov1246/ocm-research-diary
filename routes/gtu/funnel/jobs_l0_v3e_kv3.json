@@ -1,0 +1,161 @@
+{
+ "_comment": "Уровень 0 воронки, v3e: KV-3 200 000 на коде уровня 0 v3.6 (потолок T41 по ободу диска, перепад «лопатка - обод» 132 K) - вход уровня 1 v3.6 (README узла funnel). Раннер берёт только defaults и jobs; блоки input, merge, estimate, plan_check - для сессии с ключами. Код - ветка main; первая строка команды каждой машины сверяет sha256 кода уровня 0 с input.code_sha256 (иначе отказ до счёта). Сгенерировано make_jobs_l0.py --v3e; правки - в нём. НЕ ЗАПУСКАЛОСЬ.",
+ "defaults": {
+  "instance_type": "c7a.16xlarge",
+  "fallback_types": [
+   "c7i.16xlarge"
+  ],
+  "image": "al2023",
+  "disk_gb": 30,
+  "python": "3.12",
+  "pip": [
+   "cantera==3.2.0",
+   "scipy==1.18.1",
+   "numpy==2.5.3"
+  ]
+ },
+ "input": {
+  "branch": "main",
+  "code_sha256": {
+   "routes/gtu/funnel/funnel_l0.py": "7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277",
+   "routes/gtu/funnel/funnel_space.py": "13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f",
+   "routes/gtu/funnel/parts_model.py": "1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e",
+   "routes/gtu/funnel/service_model.py": "fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc",
+   "routes/gtu/funnel/plugplay_model.py": "3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867",
+   "routes/gtu/funnel/make_model.py": "be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328"
+  },
+  "l0_code_sha": "a669a9fe45edc6cb",
+  "lineup": "0412",
+  "rules": {
+   "DISC_CAP_V36": true,
+   "T41_DISC_RIM_C": 650.0,
+   "T41_DISC_DROP": 132.0,
+   "T41_DISC_GAP": {
+    "1": 176.0
+   }
+  },
+  "command": "python3 routes/gtu/funnel/make_jobs_l0.py --v3e --branch main"
+ },
+ "jobs": [
+  {
+   "name": "l0-v3e-m0",
+   "command": "printf '%s  %s\\n' 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py | sha256sum --check --strict --quiet - || { echo 'отказ: код уровня 0 в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l0.py --v3e'; exit 1; }\nrc=0\npython routes/gtu/funnel/funnel_l0.py --kv KV-3 --n 200000 --shards 30 --shard 0,6,12,18,24 --workers \"$NPROC\" --gzip --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 54
+  },
+  {
+   "name": "l0-v3e-m1",
+   "command": "printf '%s  %s\\n' 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py | sha256sum --check --strict --quiet - || { echo 'отказ: код уровня 0 в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l0.py --v3e'; exit 1; }\nrc=0\npython routes/gtu/funnel/funnel_l0.py --kv KV-3 --n 200000 --shards 30 --shard 1,7,13,19,25 --workers \"$NPROC\" --gzip --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 54
+  },
+  {
+   "name": "l0-v3e-m2",
+   "command": "printf '%s  %s\\n' 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py | sha256sum --check --strict --quiet - || { echo 'отказ: код уровня 0 в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l0.py --v3e'; exit 1; }\nrc=0\npython routes/gtu/funnel/funnel_l0.py --kv KV-3 --n 200000 --shards 30 --shard 2,8,14,20,26 --workers \"$NPROC\" --gzip --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 54
+  },
+  {
+   "name": "l0-v3e-m3",
+   "command": "printf '%s  %s\\n' 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py | sha256sum --check --strict --quiet - || { echo 'отказ: код уровня 0 в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l0.py --v3e'; exit 1; }\nrc=0\npython routes/gtu/funnel/funnel_l0.py --kv KV-3 --n 200000 --shards 30 --shard 3,9,15,21,27 --workers \"$NPROC\" --gzip --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 54
+  },
+  {
+   "name": "l0-v3e-m4",
+   "command": "printf '%s  %s\\n' 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py | sha256sum --check --strict --quiet - || { echo 'отказ: код уровня 0 в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l0.py --v3e'; exit 1; }\nrc=0\npython routes/gtu/funnel/funnel_l0.py --kv KV-3 --n 200000 --shards 30 --shard 4,10,16,22,28 --workers \"$NPROC\" --gzip --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 54
+  },
+  {
+   "name": "l0-v3e-m5",
+   "command": "printf '%s  %s\\n' 7249497006c8bd0088616c3968cc83a12373cdda61f7370942f6836748c22277 routes/gtu/funnel/funnel_l0.py 13a9bfb96406713309c9efbd63a0a64b2566e0fc230b47a5389c6b33f802494f routes/gtu/funnel/funnel_space.py 1e8fd303df8068dade6839b7b91faa153d7315c8e4abd11b30b96a169a4a205e routes/gtu/funnel/parts_model.py fb836131038cf86035b4285954c594587d4d30a104c35e917f42b687db8d08fc routes/gtu/funnel/service_model.py 3dce8419693866dbc3f4f8278eb02dd9f761ba9f486a5dcd56031292ae08b867 routes/gtu/funnel/plugplay_model.py be9d54a9fe3929aa7354a7565fbde74da4a173ff894c0b4b8817459d143aa328 routes/gtu/funnel/make_model.py | sha256sum --check --strict --quiet - || { echo 'отказ: код уровня 0 в клоне ветки не тот, что при сборке файла задач (input.code_sha256) - влить код в ветку или пересобрать make_jobs_l0.py --v3e'; exit 1; }\nrc=0\npython routes/gtu/funnel/funnel_l0.py --kv KV-3 --n 200000 --shards 30 --shard 5,11,17,23,29 --workers \"$NPROC\" --gzip --out \"$GTU_OUT\" || rc=$?\nls -l \"$GTU_OUT\" > \"$GTU_OUT/_parts_list.txt\"\nexit $rc",
+   "max_min": 54
+  }
+ ],
+ "merge": {
+  "csv_rule": "CSV крупнее 5 МБ - в --csv-dir внутри runs/ (в .gitignore) и в S3; в ветку - только routes/gtu/funnel/l0_aws_v3e/funnel_l0_results_*.json и funnel_l0_select_*.json",
+  "where": "сессия с ключами после run: результаты в routes/gtu/platform/aws/runs/<run_id>/<задача>/; Python с теми же версиями пакетов (pip install cantera==3.2.0 scipy==1.18.1 numpy==2.5.3)",
+  "commands": [
+   "python3 routes/gtu/funnel/merge_l0.py --kv KV-3 --n 200000 --shards 30 --in routes/gtu/platform/aws/runs/<run_id> --out-dir routes/gtu/funnel/l0_aws_v3e --suffix _KV-3_n200000 --top 1000 --target 4000 --k-near 1 --near-max 0.25 --csv-gz --csv-dir routes/gtu/platform/aws/runs/<run_id>/merged"
+  ],
+  "profile_why": "уровень 0 v3e (19.12.2026): KV-3 200 000 на коде уровня 0 v3.6 (потолок T41 по ободу диска, перепад 132 K) - вход уровня 1 v3.6; выборка, части и отбор - как v3d (30 частей, merge_l0 --target 4000); KV-1 и KV-6 не считаются; 6 машин - одна волна под квоту 384 vCPU",
+  "checks": "слияние откажет (код 2), если потеряна или задвоена часть, индекс или запись оси «корпус», или у частей разные отпечатки выборки и кода; отпечаток кода частей должен быть a669a9fe45edc6cb (input.l0_code_sha)",
+  "after": "отбор KV-3 v3e (l0_aws_v3e/funnel_l0_select_KV-3_n200000.json) -> в ветку -> python3 routes/gtu/funnel/make_jobs_l1.py --v36 -> jobs_l1_v36.json, jobs_l1_v36_fea.json"
+ },
+ "converge": null,
+ "estimate": {
+  "concepts": 200000,
+  "s_per_concept_core_measured": 1.46282,
+  "safety": 1.5,
+  "core_hours": 121.902,
+  "machines": 6,
+  "shards": 30,
+  "vcpu_per_machine": 64,
+  "compute_min_per_machine": 19.05,
+  "setup_min": 5.0,
+  "upload_min": 1.0,
+  "machine_min": 25.05,
+  "machine_hours": 2.505,
+  "parts_gb_gz": 0.1311,
+  "usd": {
+   "spot_expected": 1.768,
+   "spot_alt": 1.874,
+   "disk_ipv4": 0.0208,
+   "s3_month": 0.0062,
+   "transfer": 0.0118,
+   "total_expected": 1.913
+  },
+  "upper_bound_usd": 9.14,
+  "upper_bound_rule": "раннер: (MaxPrice + диск + IPv4) × (max_min + 10) / 60 на машину",
+  "price": {
+   "expected": 0.706,
+   "alt": 0.748,
+   "upper": 1.4206,
+   "basis": "ожидаемая: спот c7a.16xlarge us-east-1c 0,706 долл./ч, us-east-1b 0,748 (замер сессии с ключами 22:08 14.11.2026, задача владельца); верхняя граница: MaxPrice раннера 1,4206 долл./ч (максимум по зонам × 1,2, ledger.jsonl живого прогона smoke 22:14 14.11.2026)"
+  },
+  "assumptions": {
+   "setup": "оценка: smoke 14.11.2026 - 61 с без пакетов; uv, Python 3.12, пакеты, клон - сверху",
+   "s3": "0.023 долл./ГБ-мес, передача 0.09 долл./ГБ - допущения",
+   "disk_ipv4": "ставки раннера, допущения кода"
+  },
+  "cap_300_usd_ok": true,
+  "time_basis": "как v3d: s_per_concept_core пробы v3 KV-3 (l0_v3_probe/funnel_v3_probe_compare.json: 1.463 с) × запас 1.5; проба - настенное время на общем контейнере с холодным кэшем. Факт аналога v3d (прогон 20261210T013311Z-9da4: уровень 0 v3d, KV-3 200 000, 30 частей, 6 машин) - 1.093 долл., машины по 2.7-3.7 мин (ledger.jsonl, runner.Ledger.machines по шести машинам прогона (19.12.2026, без AWS): стоимость и часы машин; из 1,093 долл. передача 0,80 - 4 машины в eu-north-1 по 0,20 (xfer_usd записи launch), машины - 0,29); у v3e потолок T41 сужает окно части концепций - время на концепцию того же порядка (оценка)",
+  "analog": {
+   "run_id": "20261210T013311Z-9da4",
+   "what": "уровень 0 v3d, KV-3 200 000, 30 частей, 6 машин",
+   "usd": 1.093,
+   "machine_h": [
+    0.0515,
+    0.0511,
+    0.0613,
+    0.0508,
+    0.0561,
+    0.0455
+   ],
+   "xfer_usd": 0.8,
+   "basis": "ledger.jsonl, runner.Ledger.machines по шести машинам прогона (19.12.2026, без AWS): стоимость и часы машин; из 1,093 долл. передача 0,80 - 4 машины в eu-north-1 по 0,20 (xfer_usd записи launch), машины - 0,29"
+  }
+ },
+ "plan_check": {
+  "command": "python3 routes/gtu/platform/aws/runner.py plan routes/gtu/funnel/jobs_l0_v3e_kv3.json --branch main --assume-price 0.748 --assume-zone-prices us-east-1a=0.955,us-east-1b=0.748,us-east-1c=0.706",
+  "exit_code": 0,
+  "lines": [
+   "[задача] l0-v3e-m0: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 54 мин",
+   "[бюджет] l0-v3e-m0 на c7a.16xlarge: израсходовано 823.49 + в работе 0.00 + пакет 0.00 + новая 1.23 = 824.72 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l0-v3e-m0 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l0-v3e-m1: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 54 мин",
+   "[бюджет] l0-v3e-m1 на c7a.16xlarge: израсходовано 823.49 + в работе 0.00 + пакет 1.23 + новая 1.23 = 825.95 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l0-v3e-m1 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l0-v3e-m2: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 54 мин",
+   "[бюджет] l0-v3e-m2 на c7a.16xlarge: израсходовано 823.49 + в работе 0.00 + пакет 2.46 + новая 1.23 = 827.19 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l0-v3e-m2 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l0-v3e-m3: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 54 мин",
+   "[бюджет] l0-v3e-m3 на c7a.16xlarge: израсходовано 823.49 + в работе 0.00 + пакет 3.69 + новая 1.23 = 828.42 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l0-v3e-m3 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l0-v3e-m4: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 54 мин",
+   "[бюджет] l0-v3e-m4 на c7a.16xlarge: израсходовано 823.49 + в работе 0.00 + пакет 4.92 + новая 1.23 = 829.65 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l0-v3e-m4 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[задача] l0-v3e-m5: образ al2023, Python 3.12 (uv), 64 vCPU, сторож 54 мин",
+   "[бюджет] l0-v3e-m5 на c7a.16xlarge: израсходовано 823.49 + в работе 0.00 + пакет 6.16 + новая 1.23 = 830.88 из 2000.00 долл. (MaxPrice 1.1460/ч) — можно",
+   "[зоны] l0-v3e-m5 c7a.16xlarge: us-east-1c 0.7060 → us-east-1b 0.7480 → us-east-1a 0.9550 (допущение plan); ожидается us-east-1c по 0.7060 долл./ч, самая дешёвая us-east-1c; MaxPrice 1.1460 и бюджет — по максимуму цены за окно",
+   "[план] прогноз пакета 7.39 долл. (цена спота — допущение 0.748/ч)"
+  ],
+  "runner_note": "раннер v2 в ветке main (поля python, pip, NPROC, самая дешёвая зона); run - с --branch main (без него раннер клонирует main); при правке раннера повторить plan"
+ }
+}

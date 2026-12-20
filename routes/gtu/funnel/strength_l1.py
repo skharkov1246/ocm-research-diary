@@ -183,7 +183,8 @@ def disc_axial(rho, n, Dm, H, m_blades, T_rim_C, mat="IN718", dT_cap=0.0):
     ratio = math.exp(rho * om ** 2 * R ** 2 / (2 * s_d * 1e6))
     return dict(R=R, sigma_d_MPa=s_d, sigma_burst_MPa=s_b, sigma_creep_MPa=s_c, creep_extrapolated=ext, governed_by=(
         "разрушение при 120 %" if s_b <= s_c else "длительная прочность"), t_rim=t_rim, t_hub=t_rim * ratio, ratio=ratio,
-        burst_margin_120=math.sqrt(K_BURST * uts / s_d) / OVERSPEED, uts_MPa=uts, uts_in_data=inr, U_rim=om * R, material=mat)
+        burst_margin_120=math.sqrt(K_BURST * uts / s_d) / OVERSPEED, uts_MPa=uts, uts_in_data=inr, U_rim=om * R, material=mat,
+        T_rim_C=T_rim_C, dT_cap=dT_cap)
 
 
 def k_taper():

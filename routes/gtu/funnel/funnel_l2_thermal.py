@@ -53,6 +53,8 @@ VERSION = "3.3"                            # версия кода; версия
 RUN_ID = "20261204T023938Z-a5a5"           # прогон AWS теплового расчёта (сверяется с путями частей в inputs итога)
 RUN_COMMIT = "c8ff601"                     # коммит disc_thermal.py v1.1 (sha256 кода прогона - в inputs итога, сверяется)
 PT_RUN_ID = "20261204T084025Z-080b"        # v3.3: прогон AWS дисков силовой турбины (disc_thermal v1.2, колонки «за компрессором»)
+RUNS_RIM_DROP = 150.0                      # K, обод «a» = Tb - 150 в заданиях L2 v3.1 и прогонах a5a5, 080b (rim_vs_assumed_K - к нему);
+#                                            funnel_l2.T_DISC_RIM_DROP с 19.12.2026 - 132 K (решение (b)), к этим прогонам не относится
 DEF_L2 = os.path.join(HERE, "aws", "l2_v31", "funnel_l2_results.json")
 DEF_CASES = os.path.join(HERE, "aws", "l2_v31", "l2_cases_KV-3_m3900_v31.json")
 DEF_THERMAL = os.path.join(GTU, "platform", "fea", "disc_thermal_l2v31_results.json")
@@ -566,7 +568,7 @@ def build(l2, cases, thermal, crit=None, rule=None, pt=None, disc_verdict=None):
                    rotor_join=v.get("rotor_join"), tie_bolt=tie,
                    construction={t: ax[t]["construction"] for t in ax},
                    modeled_v31=dict(verdict={t: f"{construction(next(d for d in main if tags[d['id']] == t))}, обод Tb - "
-                                                f"{L2.T_DISC_RIM_DROP:.0f} K, ступица -{L2.T_HUB_DROP:.0f} K" for t in ax},
+                                                f"{RUNS_RIM_DROP:.0f} K, ступица -{L2.T_HUB_DROP:.0f} K" for t in ax},
                                     sens=sorted(d["id"].split(":", 1)[1] for d in v["disks"] if d.get("sens"))),
                    discs=ax, other_discs=other,
                    v31=v31_block)
@@ -686,7 +688,7 @@ def reason(row, crit=None, vk="v32"):
             x2 = (f" по «минимальной ×{q['life_factor']:g}» (типовая {q['life_typical_h']:.0f} ч / {q['life_factor']:g})"
                   if q.get("life_factor") else "")
             lim.append(f"ресурс{x2} {q['life_local_h']:.0f} ч {sign} {crit['life_h_min']:.0f} (решает {m}: {member_what(m, d)}"
-                       + (f", обод в среднем сечении {dT:+.1f} K к допущению Tb - {L2.T_DISC_RIM_DROP:.0f}" if dT is not None else "") + ")")
+                       + (f", обод в среднем сечении {dT:+.1f} K к допущению Tb - {RUNS_RIM_DROP:.0f}" if dT is not None else "") + ")")
             at, aa, sp = q.get("life_at"), a.get("life_at"), d.get("life_split")
             if at:
                 lim.append(f"решающий узел r {at['r_mm']:.1f} мм (r/R {at.get('r_over_R', float('nan')):.3f}), z {at['z_mm']:.1f} мм: "

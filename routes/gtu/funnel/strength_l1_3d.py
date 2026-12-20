@@ -161,6 +161,10 @@ def wheel_class(double_sided):
     return "double" if double_sided else "single"
 
 
+# основание k цельного колеса при "l3raw_solid" (l3_gate.k_hub_l3raw): по нему же пометка k_hub_transfer называет базу k (круг 5)
+KH_L3RAW_BASIS = "в базе вердикта 3D L3 (цельное колесо, сырой yr)"
+
+
 def hub_k(calib, double_sided=None, k_mode=None, solid=None):
     """k_hub правила колеса и его основание: k_mode (по умолчанию HUB_K_MODE) "common" - общий k_hub калибровки; "by_class" - k_hub
     класса колеса (k_hub_by_class[класс].k_hub), если класс задан и в калибровке есть, иначе общий (с пометкой); "l3raw_solid" - у
@@ -177,7 +181,7 @@ def hub_k(calib, double_sided=None, k_mode=None, solid=None):
             return kh, "общий (колесо не цельное)" if solid is not None else "общий (цельность колеса не задана)"
         if kr is None:
             return kh, "общий (k_hub_l3raw в калибровке нет)"
-        return float(kr), "в базе вердикта 3D L3 (цельное колесо, сырой yr)"
+        return float(kr), KH_L3RAW_BASIS
     cls = wheel_class(double_sided)
     kc = ((calib.get("k_hub_by_class") or {}).get(cls) or {}).get("k_hub") if cls else None
     if kc is None:
@@ -286,6 +290,37 @@ def axial_rules(per, mat, role, n_cool=0, rule=None):
                                      f"ползучести ступень {wc['stage']} из {len(per)}" +
                                      (f" (охлаждаемых {n_cool})" if role == "turb" else "") + f"; {mat['creep_basis']}; v3.5")]
     return R, wc, wb
+
+
+# v3.6 (10.12.2026, предложение 11 ревью): у ступени 2 турбины и СТ 3D L3 v3.3 / v3.4 показал σ/σ0,2 > 1 при 100 % у всех 11 + 11
+# различных колёс (turb2 1,21-2,00, pt2 2,06-3,13; пять концепций посчитаны в обоих прогонах той же деталью - взяты один раз),
+# а v3.5 их пропускал (правила были только по разгону и ползучести). Предсказание yr_3D - K_роль · σ_L1/σ0,2(T): σ_L1 -
+# blade_root_sigma (τ ступени), σ0,2 - ys_wheel("in713c", T металла ступени), K - наибольшее yr_3D/(σ_L1/σ0,2) по 11 колёсам роли
+# (calib_l1_v36_blade2.py -> l1_v36_blade2_calib.json; оценка сверху: калибровочная выборка - только отказы). Ступень 1 - без
+# этого правила: тот же K у ступени 1 ложно отказал бы 7 из 11 turb1 и 8 из 11 pt1. При 3+ ступенях K ступени 2 переносится на
+# ступени 3+ (у 3D-вариантов ступеней по 2; оценка). Сплав: σ0,2 - IN-713C для всех никелевых, K - по колёсам из CM247LC и K418;
+# у ступеней 2 из SC, Haynes 282, IN718 правило вне калибровки (допустимо, пока это мягкий флаг; до отказа - калибровать).
+# Отказ или мягкий флаг - funnel_l1.BLADE2_HARD.
+BLADE2_K = dict(turb=3.504, pt=4.2921)
+BLADE2_CALIB = "l1_v36_blade2_calib.json"
+
+
+def blade2_rules(per, role, rule=None):
+    """v3.6: текучесть корня пера ступеней 2+ (role turb -> yield_bl2, pt -> yield_pt2); per - axial_stages. Возврат (правила,
+    худшая ступень или None). Пишет в записи ступеней ys_MPa, yield_L1 = σ/σ0,2 и yield_pred = K·σ/σ0,2"""
+    rule = rule or _rule
+    rest = per[1:]
+    if not rest:
+        return [], None
+    K = BLADE2_K[role]
+    for q in rest:
+        ys, _ = ys_wheel("in713c", q["T_blade_C"])
+        q.update(ys_MPa=ys, yield_L1=q["sigma_root_MPa"] / ys, yield_pred=K * q["sigma_root_MPa"] / ys)
+    w = max(rest, key=lambda q: q["yield_pred"])
+    who = "турбины" if role == "turb" else "СТ"
+    return [rule("yield_bl2" if role == "turb" else "yield_pt2", w["yield_pred"] <= 1.0, w["yield_pred"], 1.0,
+                 f"текучесть корня пера {who} ступени {w['stage']} из {len(per)} при 100 %: {K:g}·σ/σ0,2 (σ - frame3 с сужением τ "
+                 f"{w['tau']:.2f}, σ0,2 - IN-713C при {w['T_blade_C']:.0f} °C; K - калибровка 3D v3.3/v3.4, оценка сверху; v3.6)")], w
 
 
 # =========================================================================== колёса компрессора
@@ -428,11 +463,19 @@ def wheel_rules(k, mat, mat_tw, U2, D2, b2, beta2b_deg, T1_C, T2_C, solid, calib
         cg = f"{wheel_class(double_sided)}/{hy['group']}" if double_sided is not None else None
         if cov and cg and cg not in cov:
             band = transfer_band(calib, wheel_class(double_sided), hy["sigma_mech_MPa"], hy["sigma_th_MPa"], kh)
-            w["k_hub_transfer"] = (f"{cg}: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену "
-                                   f"(c_th {c_th:.3f}; оценка, не проверено 3D)" + (
-                                       f"; полоса переноса {band['lo'] - 1:+.0%}…{band['hi'] - 1:+.0%} (предсказание подбора по "
-                                       f"одному классу / правило при показателе Ламе {band['exp'][0]:g}-{band['exp'][1]:g}, "
-                                       "l1_calib_3d.json thermal.lame_sensitivity; оценка)" if band else ""))
+            if kh_basis == KH_L3RAW_BASIS:
+                g3 = calib.get("l3_gate") or {}
+                head = (f"{cg}: колёс этого класса и сплава в оценке k_hub нет - k = k_hub_l3raw {kh:.4f} (решение l3_gate c): "
+                        f"наибольшее сырое k_yr (сетка base, без поправки Ламе) по {len(g3.get('solid_wheels') or [])} цельным колёсам "
+                        f"3D (l3_gate.solid_wheels), задаёт {g3.get('k_hub_l3raw_from')} - перенос с этих колёс на {cg}, не по "
+                        "тепловому члену (оценка, не проверено 3D)")
+            else:
+                head = (f"{cg}: колёс этого класса и сплава в оценке k_hub нет - k_hub перенесён по тепловому члену "
+                        f"(c_th {c_th:.3f}; оценка, не проверено 3D)")
+            w["k_hub_transfer"] = head + (
+                f"; полоса переноса {band['lo'] - 1:+.0%}…{band['hi'] - 1:+.0%} (предсказание подбора по одному классу / "
+                f"правило при показателе Ламе {band['exp'][0]:g}-{band['exp'][1]:g}, l1_calib_3d.json thermal.lame_sensitivity; "
+                "оценка)" if band else "")
             if band:
                 w["k_hub_transfer_band"] = [band["lo"], band["hi"]]
         R.append(rule(f"yield_c{k + 1}", w["yield_ratio"] <= 1.0 / kh, w["yield_ratio"], 1.0 / kh,
