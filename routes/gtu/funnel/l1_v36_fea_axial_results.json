@@ -1,6 +1,6 @@
 {
- "method": "d0ff (merge_l1.fea_cases: колёса компрессора и радиальные колёса турбины, disk.py) + осевые диски турбины fea_axial_l1.py (части aturb, apt; поле температур envelope)",
- "date": "2026-12-19",
+ "method": "d0ff (merge_l1.fea_cases: колёса компрессора и радиальные колёса турбины, disk.py) + осевые диски турбины fea_axial_l1.py (части aturb, apt; поле температур envelope, ресурс life_local_h)",
+ "date": "2026-12-20",
  "input": {
   "d0ff": "routes/gtu/funnel/aws/l1_v36/fea_20261219T211455Z-d0ff/funnel_l1_fea_results.json",
   "d0ff_sha256": "d80a4dda81b552c49b2397e074f5eab690472f3d0ecaa6ac62a39d068aa23d7b"
@@ -6030,3294 +6030,3660 @@
   {
    "key": "j29:aturb",
    "result": {
-    "burst_margin_120": 1.022439,
-    "life_local_h": 1371869.0,
+    "burst_margin_120": 1.026761,
+    "life_local_h": 169383.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j29:apt",
    "result": {
-    "burst_margin_120": 1.125401,
-    "life_local_h": 90005.43,
+    "burst_margin_120": 1.127174,
+    "life_local_h": 176931.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j35:aturb",
    "result": {
-    "burst_margin_120": 1.022499,
-    "life_local_h": 2000402.0,
+    "burst_margin_120": 1.026785,
+    "life_local_h": 245963.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j35:apt",
    "result": {
-    "burst_margin_120": 1.569803,
-    "life_local_h": 11726.48,
+    "burst_margin_120": 1.57208,
+    "life_local_h": 13761.75,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j64:aturb",
    "result": {
-    "burst_margin_120": 1.022254,
-    "life_local_h": 863814.9,
+    "burst_margin_120": 1.026649,
+    "life_local_h": 106260.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j64:apt",
    "result": {
-    "burst_margin_120": 1.53414,
-    "life_local_h": 31338.32,
+    "burst_margin_120": 1.536443,
+    "life_local_h": 17915.72,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j72:aturb",
    "result": {
-    "burst_margin_120": 1.022444,
-    "life_local_h": 1841291.0,
+    "burst_margin_120": 1.026751,
+    "life_local_h": 226443.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j72:apt",
    "result": {
-    "burst_margin_120": 1.421009,
-    "life_local_h": 82481.05,
+    "burst_margin_120": 1.423165,
+    "life_local_h": 40079.53,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j75:aturb",
    "result": {
-    "burst_margin_120": 1.022772,
-    "life_local_h": 217191.8,
+    "burst_margin_120": 1.027084,
+    "life_local_h": 27903.46,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j75:apt",
    "result": {
-    "burst_margin_120": 1.704837,
-    "life_local_h": 6406.995,
+    "burst_margin_120": 1.707299,
+    "life_local_h": 6518.406,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j80:aturb",
    "result": {
-    "burst_margin_120": 1.022325,
-    "life_local_h": 6195337.0,
+    "burst_margin_120": 1.026614,
+    "life_local_h": 744129.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j80:apt",
    "result": {
-    "burst_margin_120": 1.382451,
-    "life_local_h": 92292.83,
+    "burst_margin_120": 1.384555,
+    "life_local_h": 54001.67,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j96:aturb",
    "result": {
-    "burst_margin_120": 1.022259,
-    "life_local_h": 2879941.0,
+    "burst_margin_120": 1.026599,
+    "life_local_h": 347961.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j96:apt",
    "result": {
-    "burst_margin_120": 1.439919,
-    "life_local_h": 67632.9,
+    "burst_margin_120": 1.442085,
+    "life_local_h": 37384.24,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j104:aturb",
    "result": {
-    "burst_margin_120": 1.022487,
-    "life_local_h": 2244048.0,
+    "burst_margin_120": 1.026773,
+    "life_local_h": 276113.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j104:apt",
    "result": {
-    "burst_margin_120": 1.436703,
-    "life_local_h": 49156.1,
+    "burst_margin_120": 1.438851,
+    "life_local_h": 45343.34,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j126:aturb",
    "result": {
-    "burst_margin_120": 1.022557,
-    "life_local_h": 419311200.0,
+    "burst_margin_120": 1.026609,
+    "life_local_h": 49376860.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j126:apt",
    "result": {
-    "burst_margin_120": 1.692165,
-    "life_local_h": 7531.726,
+    "burst_margin_120": 1.694626,
+    "life_local_h": 6993.262,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j147:aturb",
    "result": {
-    "burst_margin_120": 1.460509,
-    "life_local_h": 377.8729,
+    "burst_margin_120": 1.465889,
+    "life_local_h": 39.36594,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j147:apt",
    "result": {
-    "burst_margin_120": 1.071598,
-    "life_local_h": 89082.85,
+    "burst_margin_120": 1.073306,
+    "life_local_h": 169912.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j197:aturb",
    "result": {
-    "burst_margin_120": 1.023178,
-    "life_local_h": 615230.1,
+    "burst_margin_120": 1.027322,
+    "life_local_h": 81189.84,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j197:apt",
    "result": {
-    "burst_margin_120": 1.109541,
-    "life_local_h": 90011.73,
+    "burst_margin_120": 1.111301,
+    "life_local_h": 174723.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j208:aturb",
    "result": {
-    "burst_margin_120": 1.022459,
-    "life_local_h": 2642834.0,
+    "burst_margin_120": 1.026746,
+    "life_local_h": 323910.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j208:apt",
    "result": {
-    "burst_margin_120": 1.451146,
-    "life_local_h": 35259.76,
+    "burst_margin_120": 1.45329,
+    "life_local_h": 46085.23,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j229:aturb",
    "result": {
-    "burst_margin_120": 1.022646,
-    "life_local_h": 4248075.0,
+    "burst_margin_120": 1.02686,
+    "life_local_h": 527916.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j229:apt",
    "result": {
-    "burst_margin_120": 1.016051,
-    "life_local_h": 85883.96,
+    "burst_margin_120": 1.01769,
+    "life_local_h": 145889.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j232:aturb",
    "result": {
-    "burst_margin_120": 1.022641,
-    "life_local_h": 7431905.0,
+    "burst_margin_120": 1.026831,
+    "life_local_h": 916035.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j232:apt",
    "result": {
-    "burst_margin_120": 1.31299,
-    "life_local_h": 94199.03,
+    "burst_margin_120": 1.315017,
+    "life_local_h": 78458.31,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j275:aturb",
    "result": {
-    "burst_margin_120": 1.431565,
-    "life_local_h": 365.3273,
+    "burst_margin_120": 1.436979,
+    "life_local_h": 38.57833,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j275:apt",
    "result": {
-    "burst_margin_120": 1.144499,
-    "life_local_h": 91815.0,
+    "burst_margin_120": 1.146307,
+    "life_local_h": 190000.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j319:aturb",
    "result": {
-    "burst_margin_120": 1.022498,
-    "life_local_h": 679695.9,
+    "burst_margin_120": 1.026835,
+    "life_local_h": 84947.47,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j319:apt",
    "result": {
-    "burst_margin_120": 1.523649,
-    "life_local_h": 23996.29,
+    "burst_margin_120": 1.525905,
+    "life_local_h": 23796.58,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j326:aturb",
    "result": {
-    "burst_margin_120": 1.022065,
-    "life_local_h": 2771194.0,
+    "burst_margin_120": 1.026461,
+    "life_local_h": 331678.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j326:apt",
    "result": {
-    "burst_margin_120": 1.549746,
-    "life_local_h": 12796.74,
+    "burst_margin_120": 1.551996,
+    "life_local_h": 15464.41,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j333:aturb",
    "result": {
-    "burst_margin_120": 1.0221,
-    "life_local_h": 10620610.0,
+    "burst_margin_120": 1.026431,
+    "life_local_h": 1246895.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j333:apt",
    "result": {
-    "burst_margin_120": 1.375526,
-    "life_local_h": 93576.69,
+    "burst_margin_120": 1.377588,
+    "life_local_h": 68186.82,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j342:aturb",
    "result": {
-    "burst_margin_120": 1.022268,
-    "life_local_h": 2232480.0,
+    "burst_margin_120": 1.026616,
+    "life_local_h": 270680.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j342:apt",
    "result": {
-    "burst_margin_120": 1.565146,
-    "life_local_h": 16672.54,
+    "burst_margin_120": 1.567457,
+    "life_local_h": 18130.37,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j351:aturb",
    "result": {
-    "burst_margin_120": 1.022549,
-    "life_local_h": 4245861.0,
+    "burst_margin_120": 1.02679,
+    "life_local_h": 521833.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j351:apt",
    "result": {
-    "burst_margin_120": 1.057265,
-    "life_local_h": 89498.68,
+    "burst_margin_120": 1.05897,
+    "life_local_h": 164597.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j400:aturb",
    "result": {
-    "burst_margin_120": 1.022284,
-    "life_local_h": 3911264.0,
+    "burst_margin_120": 1.026604,
+    "life_local_h": 471434.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j400:apt",
    "result": {
-    "burst_margin_120": 1.101482,
-    "life_local_h": 89307.96,
+    "burst_margin_120": 1.103224,
+    "life_local_h": 173985.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j414:aturb",
    "result": {
-    "burst_margin_120": 1.022429,
-    "life_local_h": 1273802.0,
+    "burst_margin_120": 1.026757,
+    "life_local_h": 157293.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j414:apt",
    "result": {
-    "burst_margin_120": 1.1348,
-    "life_local_h": 92406.69,
+    "burst_margin_120": 1.136617,
+    "life_local_h": 164496.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j435:aturb",
    "result": {
-    "burst_margin_120": 1.022268,
-    "life_local_h": 4022952.0,
+    "burst_margin_120": 1.026592,
+    "life_local_h": 484206.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j435:apt",
    "result": {
-    "burst_margin_120": 1.101881,
-    "life_local_h": 89346.28,
+    "burst_margin_120": 1.103624,
+    "life_local_h": 174136.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j438:aturb",
    "result": {
-    "burst_margin_120": 1.022324,
-    "life_local_h": 4637570.0,
+    "burst_margin_120": 1.026625,
+    "life_local_h": 559126.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j438:apt",
    "result": {
-    "burst_margin_120": 1.411888,
-    "life_local_h": 53533.94,
+    "burst_margin_120": 1.413991,
+    "life_local_h": 59228.18,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j445:aturb",
    "result": {
-    "burst_margin_120": 1.022456,
-    "life_local_h": 1500685.0,
+    "burst_margin_120": 1.026769,
+    "life_local_h": 185221.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j445:apt",
    "result": {
-    "burst_margin_120": 1.449452,
-    "life_local_h": 54264.98,
+    "burst_margin_120": 1.451631,
+    "life_local_h": 36828.17,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j459:aturb",
    "result": {
-    "burst_margin_120": 1.02288,
-    "life_local_h": 3158838.0,
+    "burst_margin_120": 1.027037,
+    "life_local_h": 400796.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j459:apt",
    "result": {
-    "burst_margin_120": 1.38169,
-    "life_local_h": 89161.6,
+    "burst_margin_120": 1.383764,
+    "life_local_h": 65885.56,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j470:aturb",
    "result": {
-    "burst_margin_120": 1.022736,
-    "life_local_h": 167029.2,
+    "burst_margin_120": 1.026994,
+    "life_local_h": 22265.67,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j470:apt",
    "result": {
-    "burst_margin_120": 1.13702,
-    "life_local_h": 92458.56,
+    "burst_margin_120": 1.138843,
+    "life_local_h": 157646.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j473:aturb",
    "result": {
-    "burst_margin_120": 1.022497,
-    "life_local_h": 990865.5,
+    "burst_margin_120": 1.026817,
+    "life_local_h": 123177.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j473:apt",
    "result": {
-    "burst_margin_120": 1.506153,
-    "life_local_h": 45995.63,
+    "burst_margin_120": 1.508438,
+    "life_local_h": 20137.71,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j504:aturb",
    "result": {
-    "burst_margin_120": 1.022178,
-    "life_local_h": 10163940.0,
+    "burst_margin_120": 1.026488,
+    "life_local_h": 1200255.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j504:apt",
    "result": {
-    "burst_margin_120": 1.326786,
-    "life_local_h": 94817.18,
+    "burst_margin_120": 1.328791,
+    "life_local_h": 93401.21,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j550:aturb",
    "result": {
-    "burst_margin_120": 1.02236,
-    "life_local_h": 1185698.0,
+    "burst_margin_120": 1.026711,
+    "life_local_h": 145885.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j550:apt",
    "result": {
-    "burst_margin_120": 1.547212,
-    "life_local_h": 12914.76,
+    "burst_margin_120": 1.549458,
+    "life_local_h": 15658.74,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j557:aturb",
    "result": {
-    "burst_margin_120": 1.022446,
-    "life_local_h": 6561566.0,
+    "burst_margin_120": 1.026698,
+    "life_local_h": 795183.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j557:apt",
    "result": {
-    "burst_margin_120": 1.354158,
-    "life_local_h": 93473.54,
+    "burst_margin_120": 1.356254,
+    "life_local_h": 54753.23,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j575:aturb",
    "result": {
-    "burst_margin_120": 1.023085,
-    "life_local_h": 692608.3,
+    "burst_margin_120": 1.027251,
+    "life_local_h": 90759.33,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j575:apt",
    "result": {
-    "burst_margin_120": 1.348379,
-    "life_local_h": 93501.46,
+    "burst_margin_120": 1.350445,
+    "life_local_h": 66368.02,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j578:aturb",
    "result": {
-    "burst_margin_120": 1.022707,
-    "life_local_h": 1501351.0,
+    "burst_margin_120": 1.026947,
+    "life_local_h": 188291.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j578:apt",
    "result": {
-    "burst_margin_120": 1.512765,
-    "life_local_h": 18111.12,
+    "burst_margin_120": 1.514976,
+    "life_local_h": 24162.21,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j585:aturb",
    "result": {
-    "burst_margin_120": 1.022463,
-    "life_local_h": 1655108.0,
+    "burst_margin_120": 1.026769,
+    "life_local_h": 203959.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j585:apt",
    "result": {
-    "burst_margin_120": 1.480181,
-    "life_local_h": 26536.0,
+    "burst_margin_120": 1.482365,
+    "life_local_h": 37900.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j596:aturb",
    "result": {
-    "burst_margin_120": 1.022425,
-    "life_local_h": 1670993.0,
+    "burst_margin_120": 1.026743,
+    "life_local_h": 205516.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j596:apt",
    "result": {
-    "burst_margin_120": 1.438729,
-    "life_local_h": 65398.74,
+    "burst_margin_120": 1.440901,
+    "life_local_h": 38081.93,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j655:aturb",
    "result": {
-    "burst_margin_120": 1.022682,
-    "life_local_h": 1029799.0,
+    "burst_margin_120": 1.026947,
+    "life_local_h": 129608.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j655:apt",
    "result": {
-    "burst_margin_120": 1.456529,
-    "life_local_h": 71984.42,
+    "burst_margin_120": 1.458752,
+    "life_local_h": 28419.24,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j672:aturb",
    "result": {
-    "burst_margin_120": 1.022972,
-    "life_local_h": 1378076.0,
+    "burst_margin_120": 1.027139,
+    "life_local_h": 177105.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j672:apt",
    "result": {
-    "burst_margin_120": 1.403513,
-    "life_local_h": 87098.64,
+    "burst_margin_120": 1.405646,
+    "life_local_h": 45634.46,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j683:aturb",
    "result": {
-    "burst_margin_120": 1.022965,
-    "life_local_h": 3220573.0,
+    "burst_margin_120": 1.027097,
+    "life_local_h": 412784.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j683:apt",
    "result": {
-    "burst_margin_120": 1.343782,
-    "life_local_h": 94038.85,
+    "burst_margin_120": 1.34582,
+    "life_local_h": 78821.02,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j690:aturb",
    "result": {
-    "burst_margin_120": 1.022159,
-    "life_local_h": 5149250.0,
+    "burst_margin_120": 1.026503,
+    "life_local_h": 613253.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j690:apt",
    "result": {
-    "burst_margin_120": 1.401494,
-    "life_local_h": 77547.58,
+    "burst_margin_120": 1.403606,
+    "life_local_h": 54915.15,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j697:aturb",
    "result": {
-    "burst_margin_120": 1.022726,
-    "life_local_h": 1281451.0,
+    "burst_margin_120": 1.026968,
+    "life_local_h": 161405.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j697:apt",
    "result": {
-    "burst_margin_120": 1.489339,
-    "life_local_h": 23441.17,
+    "burst_margin_120": 1.491533,
+    "life_local_h": 33022.14,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j701:aturb",
    "result": {
-    "burst_margin_120": 1.022266,
-    "life_local_h": 2149169.0,
+    "burst_margin_120": 1.026617,
+    "life_local_h": 260896.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j701:apt",
    "result": {
-    "burst_margin_120": 1.445142,
-    "life_local_h": 39993.63,
+    "burst_margin_120": 1.447284,
+    "life_local_h": 46198.38,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j757:aturb",
    "result": {
-    "burst_margin_120": 1.022335,
-    "life_local_h": 3634562.0,
+    "burst_margin_120": 1.026644,
+    "life_local_h": 440095.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j757:apt",
    "result": {
-    "burst_margin_120": 1.079452,
-    "life_local_h": 90224.9,
+    "burst_margin_120": 1.081188,
+    "life_local_h": 168585.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j767:aturb",
    "result": {
-    "burst_margin_120": 1.022556,
-    "life_local_h": 5428989.0,
+    "burst_margin_120": 1.026784,
+    "life_local_h": 665671.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j767:apt",
    "result": {
-    "burst_margin_120": 1.370356,
-    "life_local_h": 92397.94,
+    "burst_margin_120": 1.372428,
+    "life_local_h": 67025.62,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j805:aturb",
    "result": {
-    "burst_margin_120": 1.022359,
-    "life_local_h": 863067.6,
+    "burst_margin_120": 1.026725,
+    "life_local_h": 106723.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j805:apt",
    "result": {
-    "burst_margin_120": 1.159722,
-    "life_local_h": 92742.97,
+    "burst_margin_120": 1.161573,
+    "life_local_h": 152088.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j817:aturb",
    "result": {
-    "burst_margin_120": 1.022519,
-    "life_local_h": 1464138.0,
+    "burst_margin_120": 1.026815,
+    "life_local_h": 181556.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j817:apt",
    "result": {
-    "burst_margin_120": 1.121114,
-    "life_local_h": 92024.94,
+    "burst_margin_120": 1.122913,
+    "life_local_h": 164979.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j835:aturb",
    "result": {
-    "burst_margin_120": 1.022429,
-    "life_local_h": 2421655.0,
+    "burst_margin_120": 1.026728,
+    "life_local_h": 296386.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j835:apt",
    "result": {
-    "burst_margin_120": 1.111486,
-    "life_local_h": 89967.66,
+    "burst_margin_120": 1.11325,
+    "life_local_h": 174018.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j862:aturb",
    "result": {
-    "burst_margin_120": 1.022741,
-    "life_local_h": 1808894.0,
+    "burst_margin_120": 1.026964,
+    "life_local_h": 227880.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j862:apt",
    "result": {
-    "burst_margin_120": 1.075532,
-    "life_local_h": 88625.57,
+    "burst_margin_120": 1.077261,
+    "life_local_h": 161844.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j863:aturb",
    "result": {
-    "burst_margin_120": 1.022729,
-    "life_local_h": 133964000.0,
+    "burst_margin_120": 1.026772,
+    "life_local_h": 16181190.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j863:apt",
    "result": {
-    "burst_margin_120": 1.712985,
-    "life_local_h": 3867.174,
+    "burst_margin_120": 1.71538,
+    "life_local_h": 4530.921,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j867:aturb",
    "result": {
-    "burst_margin_120": 1.02237,
-    "life_local_h": 3042771.0,
+    "burst_margin_120": 1.026677,
+    "life_local_h": 370143.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j867:apt",
    "result": {
-    "burst_margin_120": 1.38935,
-    "life_local_h": 90274.48,
+    "burst_margin_120": 1.391451,
+    "life_local_h": 57659.55,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j896:aturb",
    "result": {
-    "burst_margin_120": 1.022075,
-    "life_local_h": 6233848.0,
+    "burst_margin_120": 1.026434,
+    "life_local_h": 736616.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j896:apt",
    "result": {
-    "burst_margin_120": 1.349026,
-    "life_local_h": 93645.96,
+    "burst_margin_120": 1.35109,
+    "life_local_h": 66453.93,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j897:aturb",
    "result": {
-    "burst_margin_120": 1.023084,
-    "life_local_h": 695656.1,
+    "burst_margin_120": 1.027251,
+    "life_local_h": 91153.97,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j897:apt",
    "result": {
-    "burst_margin_120": 1.347845,
-    "life_local_h": 93528.78,
+    "burst_margin_120": 1.349911,
+    "life_local_h": 66560.16,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j902:aturb",
    "result": {
-    "burst_margin_120": 1.0222,
-    "life_local_h": 6048992.0,
+    "burst_margin_120": 1.026527,
+    "life_local_h": 720857.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j902:apt",
    "result": {
-    "burst_margin_120": 1.319582,
-    "life_local_h": 94340.73,
+    "burst_margin_120": 1.321602,
+    "life_local_h": 80727.94,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j912:aturb",
    "result": {
-    "burst_margin_120": 1.022473,
-    "life_local_h": 1728957.0,
+    "burst_margin_120": 1.026775,
+    "life_local_h": 213227.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j912:apt",
    "result": {
-    "burst_margin_120": 1.44531,
-    "life_local_h": 42705.39,
+    "burst_margin_120": 1.447449,
+    "life_local_h": 44696.59,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j926:aturb",
    "result": {
-    "burst_margin_120": 1.02195,
-    "life_local_h": 28161780.0,
+    "burst_margin_120": 1.026284,
+    "life_local_h": 3224944.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j926:apt",
    "result": {
-    "burst_margin_120": 1.027553,
-    "life_local_h": 86910.92,
+    "burst_margin_120": 1.029196,
+    "life_local_h": 158231.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j937:aturb",
    "result": {
-    "burst_margin_120": 1.022622,
-    "life_local_h": 3573116.0,
+    "burst_margin_120": 1.026849,
+    "life_local_h": 442460.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j937:apt",
    "result": {
-    "burst_margin_120": 1.347113,
-    "life_local_h": 93713.0,
+    "burst_margin_120": 1.349149,
+    "life_local_h": 80960.94,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j972:aturb",
    "result": {
-    "burst_margin_120": 1.02273,
-    "life_local_h": 2695883.0,
+    "burst_margin_120": 1.026938,
+    "life_local_h": 337991.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j972:apt",
    "result": {
-    "burst_margin_120": 1.367107,
-    "life_local_h": 92551.45,
+    "burst_margin_120": 1.369182,
+    "life_local_h": 65085.87,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j986:aturb",
    "result": {
-    "burst_margin_120": 1.021956,
-    "life_local_h": 15583460.0,
+    "burst_margin_120": 1.026312,
+    "life_local_h": 1801589.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j986:apt",
    "result": {
-    "burst_margin_120": 1.040514,
-    "life_local_h": 88162.63,
+    "burst_margin_120": 1.042187,
+    "life_local_h": 162385.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j987:aturb",
    "result": {
-    "burst_margin_120": 1.022261,
-    "life_local_h": 2268583.0,
+    "burst_margin_120": 1.026612,
+    "life_local_h": 275170.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j987:apt",
    "result": {
-    "burst_margin_120": 1.104209,
-    "life_local_h": 90252.35,
+    "burst_margin_120": 1.10596,
+    "life_local_h": 177022.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1011:aturb",
    "result": {
-    "burst_margin_120": 1.022223,
-    "life_local_h": 4027298.0,
+    "burst_margin_120": 1.02656,
+    "life_local_h": 483330.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1011:apt",
    "result": {
-    "burst_margin_120": 1.079705,
-    "life_local_h": 88997.52,
+    "burst_margin_120": 1.081429,
+    "life_local_h": 167501.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1027:aturb",
    "result": {
-    "burst_margin_120": 1.022618,
-    "life_local_h": 5214067.0,
+    "burst_margin_120": 1.026828,
+    "life_local_h": 641623.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1027:apt",
    "result": {
-    "burst_margin_120": 1.376498,
-    "life_local_h": 92430.31,
+    "burst_margin_120": 1.378562,
+    "life_local_h": 69030.24,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1056:aturb",
    "result": {
-    "burst_margin_120": 1.412154,
-    "life_local_h": 324.4466,
+    "burst_margin_120": 1.417735,
+    "life_local_h": 34.41294,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1056:apt",
    "result": {
-    "burst_margin_120": 1.127671,
-    "life_local_h": 92547.9,
+    "burst_margin_120": 1.129484,
+    "life_local_h": 155168.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1067:aturb",
    "result": {
-    "burst_margin_120": 1.022869,
-    "life_local_h": 3286095.0,
+    "burst_margin_120": 1.027028,
+    "life_local_h": 416978.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1067:apt",
    "result": {
-    "burst_margin_120": 1.048936,
-    "life_local_h": 88144.77,
+    "burst_margin_120": 1.050622,
+    "life_local_h": 162079.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1102:aturb",
    "result": {
-    "burst_margin_120": 1.022428,
-    "life_local_h": 2237918.0,
+    "burst_margin_120": 1.026731,
+    "life_local_h": 274182.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1102:apt",
    "result": {
-    "burst_margin_120": 1.115526,
-    "life_local_h": 90183.81,
+    "burst_margin_120": 1.117297,
+    "life_local_h": 174518.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1112:aturb",
    "result": {
-    "burst_margin_120": 1.022258,
-    "life_local_h": 4596387.0,
+    "burst_margin_120": 1.026579,
+    "life_local_h": 551919.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1112:apt",
    "result": {
-    "burst_margin_120": 1.07049,
-    "life_local_h": 89956.9,
+    "burst_margin_120": 1.072213,
+    "life_local_h": 167069.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1127:aturb",
    "result": {
-    "burst_margin_120": 1.022495,
-    "life_local_h": 635767.7,
+    "burst_margin_120": 1.026837,
+    "life_local_h": 79572.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1127:apt",
    "result": {
-    "burst_margin_120": 1.171184,
-    "life_local_h": 91428.28,
+    "burst_margin_120": 1.173021,
+    "life_local_h": 179678.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1152:aturb",
    "result": {
-    "burst_margin_120": 1.022187,
-    "life_local_h": 216334.7,
+    "burst_margin_120": 1.02659,
+    "life_local_h": 27973.35,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1152:apt",
    "result": {
-    "burst_margin_120": 1.159368,
-    "life_local_h": 92486.48,
+    "burst_margin_120": 1.161217,
+    "life_local_h": 152347.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1202:aturb",
    "result": {
-    "burst_margin_120": 1.022572,
-    "life_local_h": 782535.1,
+    "burst_margin_120": 1.026881,
+    "life_local_h": 98027.56,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1202:apt",
    "result": {
-    "burst_margin_120": 1.519557,
-    "life_local_h": 19133.58,
+    "burst_margin_120": 1.521784,
+    "life_local_h": 25934.29,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1242:aturb",
    "result": {
-    "burst_margin_120": 1.022481,
-    "life_local_h": 1414430.0,
+    "burst_margin_120": 1.026789,
+    "life_local_h": 174916.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1242:apt",
    "result": {
-    "burst_margin_120": 1.466275,
-    "life_local_h": 35165.49,
+    "burst_margin_120": 1.468447,
+    "life_local_h": 38317.95,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1263:aturb",
    "result": {
-    "burst_margin_120": 1.139324,
-    "life_local_h": 10903.55,
+    "burst_margin_120": 1.143694,
+    "life_local_h": 1348.874,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1263:apt",
    "result": {
-    "burst_margin_120": 1.234643,
-    "life_local_h": 93993.79,
+    "burst_margin_120": 1.236586,
+    "life_local_h": 119686.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1277:aturb",
    "result": {
-    "burst_margin_120": 1.022525,
-    "life_local_h": 546112.2,
+    "burst_margin_120": 1.026865,
+    "life_local_h": 68549.11,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1277:apt",
    "result": {
-    "burst_margin_120": 1.198808,
-    "life_local_h": 92965.23,
+    "burst_margin_120": 1.200694,
+    "life_local_h": 151029.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1287:aturb",
    "result": {
-    "burst_margin_120": 1.02243,
-    "life_local_h": 1205488.0,
+    "burst_margin_120": 1.02676,
+    "life_local_h": 148923.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1287:apt",
    "result": {
-    "burst_margin_120": 1.150968,
-    "life_local_h": 91553.58,
+    "burst_margin_120": 1.152783,
+    "life_local_h": 188399.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1296:aturb",
    "result": {
-    "burst_margin_120": 1.022301,
-    "life_local_h": 1386152.0,
+    "burst_margin_120": 1.026659,
+    "life_local_h": 169276.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1296:apt",
    "result": {
-    "burst_margin_120": 1.685431,
-    "life_local_h": 4199.78,
+    "burst_margin_120": 1.687796,
+    "life_local_h": 4832.351,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1321:aturb",
    "result": {
-    "burst_margin_120": 1.02191,
-    "life_local_h": 53540240.0,
+    "burst_margin_120": 1.026231,
+    "life_local_h": 6041252.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1321:apt",
    "result": {
-    "burst_margin_120": 1.192813,
-    "life_local_h": 92128.64,
+    "burst_margin_120": 1.194683,
+    "life_local_h": 130952.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1357:aturb",
    "result": {
-    "burst_margin_120": 1.022724,
-    "life_local_h": 370205.7,
+    "burst_margin_120": 1.027026,
+    "life_local_h": 47339.98,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1357:apt",
    "result": {
-    "burst_margin_120": 1.171931,
-    "life_local_h": 92580.11,
+    "burst_margin_120": 1.173779,
+    "life_local_h": 173547.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1387:aturb",
    "result": {
-    "burst_margin_120": 1.02282,
-    "life_local_h": 522457.3,
+    "burst_margin_120": 1.026998,
+    "life_local_h": 69320.67,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1387:apt",
    "result": {
-    "burst_margin_120": 1.07292,
-    "life_local_h": 88808.7,
+    "burst_margin_120": 1.074628,
+    "life_local_h": 169336.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1392:aturb",
    "result": {
-    "burst_margin_120": 1.022213,
-    "life_local_h": 1214669.0,
+    "burst_margin_120": 1.026529,
+    "life_local_h": 153238.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1392:apt",
    "result": {
-    "burst_margin_120": 1.050833,
-    "life_local_h": 89225.03,
+    "burst_margin_120": 1.052527,
+    "life_local_h": 164489.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1397:aturb",
    "result": {
-    "burst_margin_120": 1.022409,
-    "life_local_h": 5824578.0,
+    "burst_margin_120": 1.026676,
+    "life_local_h": 705066.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1397:apt",
    "result": {
-    "burst_margin_120": 1.051805,
-    "life_local_h": 87680.45,
+    "burst_margin_120": 1.053495,
+    "life_local_h": 155793.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1402:aturb",
    "result": {
-    "burst_margin_120": 1.022579,
-    "life_local_h": 1309484.0,
+    "burst_margin_120": 1.026863,
+    "life_local_h": 163187.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1402:apt",
    "result": {
-    "burst_margin_120": 1.148946,
-    "life_local_h": 91420.86,
+    "burst_margin_120": 1.150756,
+    "life_local_h": 188389.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1417:aturb",
    "result": {
-    "burst_margin_120": 1.022825,
-    "life_local_h": 233903.4,
+    "burst_margin_120": 1.027119,
+    "life_local_h": 30228.21,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1417:apt",
    "result": {
-    "burst_margin_120": 1.210458,
-    "life_local_h": 94076.48,
+    "burst_margin_120": 1.212387,
+    "life_local_h": 117241.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1442:aturb",
    "result": {
-    "burst_margin_120": 1.022452,
-    "life_local_h": 313871.4,
+    "burst_margin_120": 1.026762,
+    "life_local_h": 40857.85,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1442:apt",
    "result": {
-    "burst_margin_120": 1.099104,
-    "life_local_h": 90618.57,
+    "burst_margin_120": 1.100871,
+    "life_local_h": 167848.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1447:aturb",
    "result": {
-    "burst_margin_120": 1.022203,
-    "life_local_h": 4041202.0,
+    "burst_margin_120": 1.026545,
+    "life_local_h": 484326.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1447:apt",
    "result": {
-    "burst_margin_120": 1.38916,
-    "life_local_h": 91135.62,
+    "burst_margin_120": 1.391273,
+    "life_local_h": 52736.97,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1477:aturb",
    "result": {
-    "burst_margin_120": 1.022685,
-    "life_local_h": 3503142.0,
+    "burst_margin_120": 1.026895,
+    "life_local_h": 437199.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1477:apt",
    "result": {
-    "burst_margin_120": 1.299566,
-    "life_local_h": 94400.87,
+    "burst_margin_120": 1.30155,
+    "life_local_h": 103086.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1482:aturb",
    "result": {
-    "burst_margin_120": 1.022503,
-    "life_local_h": 802826.8,
+    "burst_margin_120": 1.026831,
+    "life_local_h": 100126.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1482:apt",
    "result": {
-    "burst_margin_120": 1.503464,
-    "life_local_h": 29068.63,
+    "burst_margin_120": 1.5057,
+    "life_local_h": 26945.42,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1492:aturb",
    "result": {
-    "burst_margin_120": 1.022368,
-    "life_local_h": 3057434.0,
+    "burst_margin_120": 1.026675,
+    "life_local_h": 371848.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1492:apt",
    "result": {
-    "burst_margin_120": 1.388887,
-    "life_local_h": 90322.94,
+    "burst_margin_120": 1.390987,
+    "life_local_h": 57707.18,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1532:aturb",
    "result": {
-    "burst_margin_120": 1.022569,
-    "life_local_h": 1629143.0,
+    "burst_margin_120": 1.026846,
+    "life_local_h": 202531.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1532:apt",
    "result": {
-    "burst_margin_120": 1.406545,
-    "life_local_h": 88249.54,
+    "burst_margin_120": 1.408674,
+    "life_local_h": 47047.34,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1552:aturb",
    "result": {
-    "burst_margin_120": 1.02269,
-    "life_local_h": 570940.1,
+    "burst_margin_120": 1.02698,
+    "life_local_h": 72352.43,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1552:apt",
    "result": {
-    "burst_margin_120": 1.507985,
-    "life_local_h": 25574.51,
+    "burst_margin_120": 1.510211,
+    "life_local_h": 27819.31,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1567:aturb",
    "result": {
-    "burst_margin_120": 1.022307,
-    "life_local_h": 652633.3,
+    "burst_margin_120": 1.026625,
+    "life_local_h": 83509.96,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1567:apt",
    "result": {
-    "burst_margin_120": 1.045554,
-    "life_local_h": 88376.9,
+    "burst_margin_120": 1.047239,
+    "life_local_h": 161210.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1591:aturb",
    "result": {
-    "burst_margin_120": 1.022598,
-    "life_local_h": 685664000.0,
+    "burst_margin_120": 1.026617,
+    "life_local_h": 80337160.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1591:apt",
    "result": {
-    "burst_margin_120": 1.686376,
-    "life_local_h": 5752.999,
+    "burst_margin_120": 1.688781,
+    "life_local_h": 6389.684,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1607:aturb",
    "result": {
-    "burst_margin_120": 1.022595,
-    "life_local_h": 1482069.0,
+    "burst_margin_120": 1.026869,
+    "life_local_h": 184797.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1607:apt",
    "result": {
-    "burst_margin_120": 1.40854,
-    "life_local_h": 87890.12,
+    "burst_margin_120": 1.410671,
+    "life_local_h": 46645.31,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1645:aturb",
    "result": {
-    "burst_margin_120": 1.022825,
-    "life_local_h": 716636.6,
+    "burst_margin_120": 1.027065,
+    "life_local_h": 91495.12,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1645:apt",
    "result": {
-    "burst_margin_120": 1.156027,
-    "life_local_h": 91601.23,
+    "burst_margin_120": 1.157849,
+    "life_local_h": 188166.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1669:aturb",
    "result": {
-    "burst_margin_120": 1.022816,
-    "life_local_h": 695179.3,
+    "burst_margin_120": 1.02706,
+    "life_local_h": 88733.42,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1669:apt",
    "result": {
-    "burst_margin_120": 1.147302,
-    "life_local_h": 92383.19,
+    "burst_margin_120": 1.149129,
+    "life_local_h": 172542.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1673:aturb",
    "result": {
-    "burst_margin_120": 1.0229,
-    "life_local_h": 544279.7,
+    "burst_margin_120": 1.027131,
+    "life_local_h": 69971.04,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1673:apt",
    "result": {
-    "burst_margin_120": 1.196586,
-    "life_local_h": 93687.89,
+    "burst_margin_120": 1.198485,
+    "life_local_h": 136987.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1680:aturb",
    "result": {
-    "burst_margin_120": 1.022391,
-    "life_local_h": 1923319.0,
+    "burst_margin_120": 1.026712,
+    "life_local_h": 235583.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1680:apt",
    "result": {
-    "burst_margin_120": 1.399681,
-    "life_local_h": 80413.32,
+    "burst_margin_120": 1.401782,
+    "life_local_h": 55785.56,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1693:aturb",
    "result": {
-    "burst_margin_120": 1.022487,
-    "life_local_h": 674294.7,
+    "burst_margin_120": 1.026828,
+    "life_local_h": 84231.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1693:apt",
    "result": {
-    "burst_margin_120": 1.197038,
-    "life_local_h": 93731.95,
+    "burst_margin_120": 1.19893,
+    "life_local_h": 150050.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1713:aturb",
    "result": {
-    "burst_margin_120": 1.022437,
-    "life_local_h": 902825.0,
+    "burst_margin_120": 1.026702,
+    "life_local_h": 115917.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1713:apt",
    "result": {
-    "burst_margin_120": 1.0561,
-    "life_local_h": 89269.51,
+    "burst_margin_120": 1.057797,
+    "life_local_h": 166349.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1721:aturb",
    "result": {
-    "burst_margin_120": 1.022713,
-    "life_local_h": 1671945.0,
+    "burst_margin_120": 1.026947,
+    "life_local_h": 210017.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1721:apt",
    "result": {
-    "burst_margin_120": 1.381475,
-    "life_local_h": 91878.2,
+    "burst_margin_120": 1.383579,
+    "life_local_h": 55006.57,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1724:aturb",
    "result": {
-    "burst_margin_120": 1.022704,
-    "life_local_h": 2328807.0,
+    "burst_margin_120": 1.026926,
+    "life_local_h": 291316.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1724:apt",
    "result": {
-    "burst_margin_120": 1.351669,
-    "life_local_h": 93449.17,
+    "burst_margin_120": 1.353731,
+    "life_local_h": 68087.22,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1730:aturb",
    "result": {
-    "burst_margin_120": 1.021818,
-    "life_local_h": 5765131.0,
+    "burst_margin_120": 1.026178,
+    "life_local_h": 696097.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1730:apt",
    "result": {
-    "burst_margin_120": 1.053193,
-    "life_local_h": 88049.51,
+    "burst_margin_120": 1.054867,
+    "life_local_h": 168043.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1741:aturb",
    "result": {
-    "burst_margin_120": 1.022495,
-    "life_local_h": 2425124.0,
+    "burst_margin_120": 1.026776,
+    "life_local_h": 298667.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1741:apt",
    "result": {
-    "burst_margin_120": 1.356615,
-    "life_local_h": 94183.97,
+    "burst_margin_120": 1.358657,
+    "life_local_h": 76409.57,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1745:aturb",
    "result": {
-    "burst_margin_120": 1.02272,
-    "life_local_h": 2318075.0,
+    "burst_margin_120": 1.026938,
+    "life_local_h": 290887.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1745:apt",
    "result": {
-    "burst_margin_120": 1.348372,
-    "life_local_h": 93873.38,
+    "burst_margin_120": 1.350451,
+    "life_local_h": 59478.33,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1746:aturb",
    "result": {
-    "burst_margin_120": 1.145821,
-    "life_local_h": 9581.084,
+    "burst_margin_120": 1.150206,
+    "life_local_h": 1162.462,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1746:apt",
    "result": {
-    "burst_margin_120": 1.253345,
-    "life_local_h": 94209.71,
+    "burst_margin_120": 1.255298,
+    "life_local_h": 120882.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1764:aturb",
    "result": {
-    "burst_margin_120": 1.022741,
-    "life_local_h": 374059.2,
+    "burst_margin_120": 1.027037,
+    "life_local_h": 47819.57,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1764:apt",
    "result": {
-    "burst_margin_120": 1.447604,
-    "life_local_h": 64280.77,
+    "burst_margin_120": 1.449792,
+    "life_local_h": 34537.86,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1781:aturb",
    "result": {
-    "burst_margin_120": 1.022513,
-    "life_local_h": 3227321.0,
+    "burst_margin_120": 1.026777,
+    "life_local_h": 396604.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1781:apt",
    "result": {
-    "burst_margin_120": 1.344868,
-    "life_local_h": 93465.81,
+    "burst_margin_120": 1.34692,
+    "life_local_h": 72675.68,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1785:aturb",
    "result": {
-    "burst_margin_120": 1.022615,
-    "life_local_h": 4804588.0,
+    "burst_margin_120": 1.02683,
+    "life_local_h": 591792.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1785:apt",
    "result": {
-    "burst_margin_120": 1.38229,
-    "life_local_h": 86215.98,
+    "burst_margin_120": 1.384361,
+    "life_local_h": 66678.59,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1798:aturb",
    "result": {
-    "burst_margin_120": 1.086877,
-    "life_local_h": 18444.88,
+    "burst_margin_120": 1.091074,
+    "life_local_h": 2504.739,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1798:apt",
    "result": {
-    "burst_margin_120": 1.182386,
-    "life_local_h": 93134.04,
+    "burst_margin_120": 1.184276,
+    "life_local_h": 128582.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1813:aturb",
    "result": {
-    "burst_margin_120": 1.02262,
-    "life_local_h": 3122889.0,
+    "burst_margin_120": 1.026854,
+    "life_local_h": 387345.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1813:apt",
    "result": {
-    "burst_margin_120": 1.074242,
-    "life_local_h": 89144.88,
+    "burst_margin_120": 1.075955,
+    "life_local_h": 169700.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1822:aturb",
    "result": {
-    "burst_margin_120": 1.021905,
-    "life_local_h": 13675770.0,
+    "burst_margin_120": 1.026207,
+    "life_local_h": 1635600.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1822:apt",
    "result": {
-    "burst_margin_120": 1.008433,
-    "life_local_h": 537525.0,
+    "burst_margin_120": 1.010048,
+    "life_local_h": 941479.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1844:aturb",
    "result": {
-    "burst_margin_120": 1.021994,
-    "life_local_h": 26979130.0,
+    "burst_margin_120": 1.026318,
+    "life_local_h": 3097995.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1844:apt",
    "result": {
-    "burst_margin_120": 1.213836,
-    "life_local_h": 93065.75,
+    "burst_margin_120": 1.215723,
+    "life_local_h": 138591.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1868:aturb",
    "result": {
-    "burst_margin_120": 1.022145,
-    "life_local_h": 14957910.0,
+    "burst_margin_120": 1.026449,
+    "life_local_h": 1753389.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1868:apt",
    "result": {
-    "burst_margin_120": 1.03403,
-    "life_local_h": 86114.66,
+    "burst_margin_120": 1.035677,
+    "life_local_h": 156901.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1905:aturb",
    "result": {
-    "burst_margin_120": 1.022403,
-    "life_local_h": 387104.2,
+    "burst_margin_120": 1.026716,
+    "life_local_h": 50052.69,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1905:apt",
    "result": {
-    "burst_margin_120": 1.145785,
-    "life_local_h": 92402.28,
+    "burst_margin_120": 1.147609,
+    "life_local_h": 173930.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1912:aturb",
    "result": {
-    "burst_margin_120": 1.02217,
-    "life_local_h": 5658009.0,
+    "burst_margin_120": 1.026508,
+    "life_local_h": 673464.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1912:apt",
    "result": {
-    "burst_margin_120": 1.047172,
-    "life_local_h": 88422.96,
+    "burst_margin_120": 1.048851,
+    "life_local_h": 164478.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1913:aturb",
    "result": {
-    "burst_margin_120": 1.022581,
-    "life_local_h": 1764558.0,
+    "burst_margin_120": 1.026851,
+    "life_local_h": 219340.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1913:apt",
    "result": {
-    "burst_margin_120": 1.118738,
-    "life_local_h": 90717.22,
+    "burst_margin_120": 1.120509,
+    "life_local_h": 180644.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1925:aturb",
    "result": {
-    "burst_margin_120": 1.022899,
-    "life_local_h": 547539.6,
+    "burst_margin_120": 1.02713,
+    "life_local_h": 70380.36,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1925:apt",
    "result": {
-    "burst_margin_120": 1.196339,
-    "life_local_h": 93678.99,
+    "burst_margin_120": 1.198237,
+    "life_local_h": 137125.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1932:aturb",
    "result": {
-    "burst_margin_120": 1.022141,
-    "life_local_h": 8221262.0,
+    "burst_margin_120": 1.026472,
+    "life_local_h": 971413.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1932:apt",
    "result": {
-    "burst_margin_120": 1.03524,
-    "life_local_h": 87455.05,
+    "burst_margin_120": 1.036901,
+    "life_local_h": 157323.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1933:aturb",
    "result": {
-    "burst_margin_120": 1.022913,
-    "life_local_h": 236440.9,
+    "burst_margin_120": 1.027181,
+    "life_local_h": 30769.51,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1933:apt",
    "result": {
-    "burst_margin_120": 1.1892,
-    "life_local_h": 94008.46,
+    "burst_margin_120": 1.191095,
+    "life_local_h": 134870.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1941:aturb",
    "result": {
-    "burst_margin_120": 1.022624,
-    "life_local_h": 342433.1,
+    "burst_margin_120": 1.02688,
+    "life_local_h": 45013.16,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1941:apt",
    "result": {
-    "burst_margin_120": 1.093301,
-    "life_local_h": 90140.12,
+    "burst_margin_120": 1.095049,
+    "life_local_h": 171876.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1949:aturb",
    "result": {
-    "burst_margin_120": 1.023204,
-    "life_local_h": 128033.0,
+    "burst_margin_120": 1.027337,
+    "life_local_h": 17733.77,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1949:apt",
    "result": {
-    "burst_margin_120": 1.125165,
-    "life_local_h": 90121.71,
+    "burst_margin_120": 1.126938,
+    "life_local_h": 178721.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1957:aturb",
    "result": {
-    "burst_margin_120": 1.02308,
-    "life_local_h": 518814.9,
+    "burst_margin_120": 1.02726,
+    "life_local_h": 67833.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j1957:apt",
    "result": {
-    "burst_margin_120": 1.147592,
-    "life_local_h": 92052.94,
+    "burst_margin_120": 1.149421,
+    "life_local_h": 165024.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2063:aturb",
    "result": {
-    "burst_margin_120": 1.113924,
-    "life_local_h": 13632.56,
+    "burst_margin_120": 1.118203,
+    "life_local_h": 1745.074,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2063:apt",
    "result": {
-    "burst_margin_120": 1.240844,
-    "life_local_h": 94101.35,
+    "burst_margin_120": 1.242787,
+    "life_local_h": 126081.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2121:aturb",
    "result": {
-    "burst_margin_120": 1.021816,
-    "life_local_h": 47907880.0,
+    "burst_margin_120": 1.026165,
+    "life_local_h": 5394851.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2121:apt",
    "result": {
-    "burst_margin_120": 1.036685,
-    "life_local_h": 87116.28,
+    "burst_margin_120": 1.038346,
+    "life_local_h": 157080.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2123:aturb",
    "result": {
-    "burst_margin_120": 1.022518,
-    "life_local_h": 948532600.0,
+    "burst_margin_120": 1.02655,
+    "life_local_h": 110171300.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2123:apt",
    "result": {
-    "burst_margin_120": 1.678206,
-    "life_local_h": 5154.247,
+    "burst_margin_120": 1.68058,
+    "life_local_h": 5772.06,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2136:aturb",
    "result": {
-    "burst_margin_120": 1.095396,
-    "life_local_h": 17551.49,
+    "burst_margin_120": 1.099644,
+    "life_local_h": 2353.921,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2136:apt",
    "result": {
-    "burst_margin_120": 1.195848,
-    "life_local_h": 93435.46,
+    "burst_margin_120": 1.197743,
+    "life_local_h": 140173.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2150:aturb",
    "result": {
-    "burst_margin_120": 1.377803,
-    "life_local_h": 676.0017,
+    "burst_margin_120": 1.382982,
+    "life_local_h": 70.58678,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2150:apt",
    "result": {
-    "burst_margin_120": 1.021487,
-    "life_local_h": 86643.06,
+    "burst_margin_120": 1.02312,
+    "life_local_h": 157853.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2154:aturb",
    "result": {
-    "burst_margin_120": 1.021991,
-    "life_local_h": 103221200.0,
+    "burst_margin_120": 1.026264,
+    "life_local_h": 11631850.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2154:apt",
    "result": {
-    "burst_margin_120": 1.008517,
-    "life_local_h": 445203.9,
+    "burst_margin_120": 1.010116,
+    "life_local_h": 793450.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2198:aturb",
    "result": {
-    "burst_margin_120": 1.43832,
-    "life_local_h": 228.1099,
+    "burst_margin_120": 1.444014,
+    "life_local_h": 23.19577,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2198:apt",
    "result": {
-    "burst_margin_120": 1.182247,
-    "life_local_h": 93222.04,
+    "burst_margin_120": 1.184116,
+    "life_local_h": 161353.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2234:aturb",
    "result": {
-    "burst_margin_120": 1.022487,
-    "life_local_h": 1064160.0,
+    "burst_margin_120": 1.026806,
+    "life_local_h": 131951.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2234:apt",
    "result": {
-    "burst_margin_120": 1.609563,
-    "life_local_h": 9579.411,
+    "burst_margin_120": 1.611891,
+    "life_local_h": 10673.84,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2240:aturb",
    "result": {
-    "burst_margin_120": 1.022211,
-    "life_local_h": 3312049.0,
+    "burst_margin_120": 1.026558,
+    "life_local_h": 398036.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2240:apt",
    "result": {
-    "burst_margin_120": 1.550221,
-    "life_local_h": 13831.05,
+    "burst_margin_120": 1.552481,
+    "life_local_h": 17093.03,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2256:aturb",
    "result": {
-    "burst_margin_120": 1.022378,
-    "life_local_h": 4590508.0,
+    "burst_margin_120": 1.026666,
+    "life_local_h": 556289.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2256:apt",
    "result": {
-    "burst_margin_120": 1.284006,
-    "life_local_h": 94502.31,
+    "burst_margin_120": 1.285952,
+    "life_local_h": 125157.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2280:aturb",
    "result": {
-    "burst_margin_120": 1.022642,
-    "life_local_h": 224583600.0,
+    "burst_margin_120": 1.026692,
+    "life_local_h": 26809270.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2280:apt",
    "result": {
-    "burst_margin_120": 1.66929,
-    "life_local_h": 6946.895,
+    "burst_margin_120": 1.671693,
+    "life_local_h": 7621.86,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2297:aturb",
    "result": {
-    "burst_margin_120": 1.022534,
-    "life_local_h": 606462100.0,
+    "burst_margin_120": 1.026579,
+    "life_local_h": 70953220.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2297:apt",
    "result": {
-    "burst_margin_120": 1.667048,
-    "life_local_h": 5279.63,
+    "burst_margin_120": 1.669411,
+    "life_local_h": 5885.509,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2372:aturb",
    "result": {
-    "burst_margin_120": 1.022021,
-    "life_local_h": 12853790.0,
+    "burst_margin_120": 1.026366,
+    "life_local_h": 1496955.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2372:apt",
    "result": {
-    "burst_margin_120": 1.308393,
-    "life_local_h": 94259.5,
+    "burst_margin_120": 1.310399,
+    "life_local_h": 91574.56,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2448:aturb",
    "result": {
-    "burst_margin_120": 1.021915,
-    "life_local_h": 6649566.0,
+    "burst_margin_120": 1.026316,
+    "life_local_h": 778965.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2448:apt",
    "result": {
-    "burst_margin_120": 1.141004,
-    "life_local_h": 91689.68,
+    "burst_margin_120": 1.142807,
+    "life_local_h": 189091.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2451:aturb",
    "result": {
-    "burst_margin_120": 1.021964,
-    "life_local_h": 2419186.0,
+    "burst_margin_120": 1.02632,
+    "life_local_h": 298200.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2451:apt",
    "result": {
-    "burst_margin_120": 1.069805,
-    "life_local_h": 89760.13,
+    "burst_margin_120": 1.07152,
+    "life_local_h": 169401.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2453:aturb",
    "result": {
-    "burst_margin_120": 1.022588,
-    "life_local_h": 591446900.0,
+    "burst_margin_120": 1.026617,
+    "life_local_h": 69420440.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2453:apt",
    "result": {
-    "burst_margin_120": 1.6696,
-    "life_local_h": 5979.456,
+    "burst_margin_120": 1.671987,
+    "life_local_h": 6601.491,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2460:aturb",
    "result": {
-    "burst_margin_120": 1.149757,
-    "life_local_h": 9226.33,
+    "burst_margin_120": 1.154144,
+    "life_local_h": 1111.875,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2460:apt",
    "result": {
-    "burst_margin_120": 1.237736,
-    "life_local_h": 93978.22,
+    "burst_margin_120": 1.239681,
+    "life_local_h": 118759.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2466:aturb",
    "result": {
-    "burst_margin_120": 1.022093,
-    "life_local_h": 21024820.0,
+    "burst_margin_120": 1.026398,
+    "life_local_h": 2443371.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2466:apt",
    "result": {
-    "burst_margin_120": 1.008567,
-    "life_local_h": 107620.7,
+    "burst_margin_120": 1.010179,
+    "life_local_h": 193959.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2471:aturb",
    "result": {
-    "burst_margin_120": 1.022309,
-    "life_local_h": 3988925.0,
+    "burst_margin_120": 1.026622,
+    "life_local_h": 481616.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2471:apt",
    "result": {
-    "burst_margin_120": 1.068157,
-    "life_local_h": 88816.22,
+    "burst_margin_120": 1.069861,
+    "life_local_h": 168289.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2516:aturb",
    "result": {
-    "burst_margin_120": 1.022339,
-    "life_local_h": 4791233.0,
+    "burst_margin_120": 1.026636,
+    "life_local_h": 578516.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2516:apt",
    "result": {
-    "burst_margin_120": 1.066672,
-    "life_local_h": 87108.25,
+    "burst_margin_120": 1.068362,
+    "life_local_h": 163415.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2543:aturb",
    "result": {
-    "burst_margin_120": 1.022167,
-    "life_local_h": 4540074.0,
+    "burst_margin_120": 1.026514,
+    "life_local_h": 541985.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2543:apt",
    "result": {
-    "burst_margin_120": 1.053973,
-    "life_local_h": 87802.56,
+    "burst_margin_120": 1.05567,
+    "life_local_h": 154732.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2678:aturb",
    "result": {
-    "burst_margin_120": 1.022204,
-    "life_local_h": 11565310.0,
+    "burst_margin_120": 1.026502,
+    "life_local_h": 1366807.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2678:apt",
    "result": {
-    "burst_margin_120": 1.272273,
-    "life_local_h": 94106.11,
+    "burst_margin_120": 1.274247,
+    "life_local_h": 98965.72,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2693:aturb",
    "result": {
-    "burst_margin_120": 1.022121,
-    "life_local_h": 7605243.0,
+    "burst_margin_120": 1.026459,
+    "life_local_h": 898411.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2693:apt",
    "result": {
-    "burst_margin_120": 1.351285,
-    "life_local_h": 93073.85,
+    "burst_margin_120": 1.353342,
+    "life_local_h": 71885.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2720:aturb",
    "result": {
-    "burst_margin_120": 1.476327,
-    "life_local_h": 217.2215,
+    "burst_margin_120": 1.482065,
+    "life_local_h": 24.49391,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2720:apt",
    "result": {
-    "burst_margin_120": 1.165356,
-    "life_local_h": 93201.08,
+    "burst_margin_120": 1.16722,
+    "life_local_h": 142699.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2741:aturb",
    "result": {
-    "burst_margin_120": 1.022423,
-    "life_local_h": 3685470.0,
+    "burst_margin_120": 1.026706,
+    "life_local_h": 448910.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2741:apt",
    "result": {
-    "burst_margin_120": 1.341053,
-    "life_local_h": 93882.08,
+    "burst_margin_120": 1.343105,
+    "life_local_h": 70814.08,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2768:aturb",
    "result": {
-    "burst_margin_120": 1.470545,
-    "life_local_h": 194.8977,
+    "burst_margin_120": 1.476264,
+    "life_local_h": 20.87373,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2768:apt",
    "result": {
-    "burst_margin_120": 1.189005,
-    "life_local_h": 92801.24,
+    "burst_margin_120": 1.190871,
+    "life_local_h": 167768.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2810:aturb",
    "result": {
-    "burst_margin_120": 1.022276,
-    "life_local_h": 2599815.0,
+    "burst_margin_120": 1.026615,
+    "life_local_h": 314650.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2810:apt",
    "result": {
-    "burst_margin_120": 1.561801,
-    "life_local_h": 15329.73,
+    "burst_margin_120": 1.564095,
+    "life_local_h": 19498.14,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2859:aturb",
    "result": {
-    "burst_margin_120": 1.139575,
-    "life_local_h": 10342.89,
+    "burst_margin_120": 1.14392,
+    "life_local_h": 1264.049,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2859:apt",
    "result": {
-    "burst_margin_120": 1.239086,
-    "life_local_h": 94243.72,
+    "burst_margin_120": 1.241046,
+    "life_local_h": 109975.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2920:aturb",
    "result": {
-    "burst_margin_120": 1.02257,
-    "life_local_h": 453383400.0,
+    "burst_margin_120": 1.026615,
+    "life_local_h": 53369810.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2920:apt",
    "result": {
-    "burst_margin_120": 1.677436,
-    "life_local_h": 6380.569,
+    "burst_margin_120": 1.679848,
+    "life_local_h": 7027.726,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2972:aturb",
    "result": {
-    "burst_margin_120": 1.022447,
-    "life_local_h": 4781204.0,
+    "burst_margin_120": 1.026712,
+    "life_local_h": 582251.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2972:apt",
    "result": {
-    "burst_margin_120": 1.30944,
-    "life_local_h": 94685.69,
+    "burst_margin_120": 1.311428,
+    "life_local_h": 100018.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2984:aturb",
    "result": {
-    "burst_margin_120": 1.021935,
-    "life_local_h": 38930910.0,
+    "burst_margin_120": 1.026261,
+    "life_local_h": 4427647.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j2984:apt",
    "result": {
-    "burst_margin_120": 1.008555,
-    "life_local_h": 122950.8,
+    "burst_margin_120": 1.010167,
+    "life_local_h": 216714.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3006:aturb",
    "result": {
-    "burst_margin_120": 1.397588,
-    "life_local_h": 425.2736,
+    "burst_margin_120": 1.403007,
+    "life_local_h": 45.10245,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3006:apt",
    "result": {
-    "burst_margin_120": 1.116329,
-    "life_local_h": 90835.51,
+    "burst_margin_120": 1.118111,
+    "life_local_h": 174012.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3144:aturb",
    "result": {
-    "burst_margin_120": 1.022486,
-    "life_local_h": 3672143.0,
+    "burst_margin_120": 1.026749,
+    "life_local_h": 448236.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3144:apt",
    "result": {
-    "burst_margin_120": 1.091048,
-    "life_local_h": 90309.94,
+    "burst_margin_120": 1.092791,
+    "life_local_h": 173123.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3158:aturb",
    "result": {
-    "burst_margin_120": 1.022651,
-    "life_local_h": 186133.6,
+    "burst_margin_120": 1.027007,
+    "life_local_h": 23875.08,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3158:apt",
    "result": {
-    "burst_margin_120": 1.532162,
-    "life_local_h": 25141.27,
+    "burst_margin_120": 1.534434,
+    "life_local_h": 21041.94,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3176:aturb",
    "result": {
-    "burst_margin_120": 1.021881,
-    "life_local_h": 32503120.0,
+    "burst_margin_120": 1.026229,
+    "life_local_h": 3693450.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3176:apt",
    "result": {
-    "burst_margin_120": 1.01186,
-    "life_local_h": 85234.46,
+    "burst_margin_120": 1.013476,
+    "life_local_h": 151365.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3248:aturb",
    "result": {
-    "burst_margin_120": 1.022364,
-    "life_local_h": 2453495.0,
+    "burst_margin_120": 1.02668,
+    "life_local_h": 298510.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3248:apt",
    "result": {
-    "burst_margin_120": 1.590665,
-    "life_local_h": 10690.29,
+    "burst_margin_120": 1.592973,
+    "life_local_h": 12176.04,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3266:aturb",
    "result": {
-    "burst_margin_120": 1.022592,
-    "life_local_h": 3107502.0,
+    "burst_margin_120": 1.026834,
+    "life_local_h": 384892.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3266:apt",
    "result": {
-    "burst_margin_120": 1.305634,
-    "life_local_h": 94374.03,
+    "burst_margin_120": 1.307631,
+    "life_local_h": 92831.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3288:aturb",
    "result": {
-    "burst_margin_120": 1.022279,
-    "life_local_h": 7275046.0,
+    "burst_margin_120": 1.026575,
+    "life_local_h": 869738.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3288:apt",
    "result": {
-    "burst_margin_120": 1.303592,
-    "life_local_h": 94645.02,
+    "burst_margin_120": 1.305571,
+    "life_local_h": 108330.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3348:aturb",
    "result": {
-    "burst_margin_120": 1.43398,
-    "life_local_h": 333.858,
+    "burst_margin_120": 1.439408,
+    "life_local_h": 34.80089,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3348:apt",
    "result": {
-    "burst_margin_120": 1.089897,
-    "life_local_h": 89821.65,
+    "burst_margin_120": 1.09163,
+    "life_local_h": 174071.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3370:aturb",
    "result": {
-    "burst_margin_120": 1.468718,
-    "life_local_h": 217.7247,
+    "burst_margin_120": 1.474287,
+    "life_local_h": 22.44537,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3370:apt",
    "result": {
-    "burst_margin_120": 1.159966,
-    "life_local_h": 92379.36,
+    "burst_margin_120": 1.161813,
+    "life_local_h": 156932.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3376:aturb",
    "result": {
-    "burst_margin_120": 1.022062,
-    "life_local_h": 11427820.0,
+    "burst_margin_120": 1.026401,
+    "life_local_h": 1336431.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3376:apt",
    "result": {
-    "burst_margin_120": 1.036101,
-    "life_local_h": 87452.8,
+    "burst_margin_120": 1.037762,
+    "life_local_h": 161726.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3390:aturb",
    "result": {
-    "burst_margin_120": 1.021975,
-    "life_local_h": 1589300.0,
+    "burst_margin_120": 1.026346,
+    "life_local_h": 197262.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3390:apt",
    "result": {
-    "burst_margin_120": 1.047164,
-    "life_local_h": 88943.7,
+    "burst_margin_120": 1.04885,
+    "life_local_h": 164266.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3408:aturb",
    "result": {
-    "burst_margin_120": 1.122348,
-    "life_local_h": 12473.49,
+    "burst_margin_120": 1.126641,
+    "life_local_h": 1570.251,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3408:apt",
    "result": {
-    "burst_margin_120": 1.228545,
-    "life_local_h": 94392.65,
+    "burst_margin_120": 1.230496,
+    "life_local_h": 111750.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3481:aturb",
    "result": {
-    "burst_margin_120": 1.467268,
-    "life_local_h": 235.3437,
+    "burst_margin_120": 1.472827,
+    "life_local_h": 24.64489,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3481:apt",
    "result": {
-    "burst_margin_120": 1.095637,
-    "life_local_h": 90668.18,
+    "burst_margin_120": 1.097393,
+    "life_local_h": 172103.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3488:aturb",
    "result": {
-    "burst_margin_120": 1.022445,
-    "life_local_h": 1234233.0,
+    "burst_margin_120": 1.026768,
+    "life_local_h": 152254.1,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3488:apt",
    "result": {
-    "burst_margin_120": 1.592205,
-    "life_local_h": 8764.094,
+    "burst_margin_120": 1.594489,
+    "life_local_h": 9631.106,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3492:aturb",
    "result": {
-    "burst_margin_120": 1.022692,
-    "life_local_h": 1696495.0,
+    "burst_margin_120": 1.026932,
+    "life_local_h": 213118.8,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3492:apt",
    "result": {
-    "burst_margin_120": 1.332895,
-    "life_local_h": 95139.17,
+    "burst_margin_120": 1.334899,
+    "life_local_h": 94317.47,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3497:aturb",
    "result": {
-    "burst_margin_120": 1.472885,
-    "life_local_h": 445.3694,
+    "burst_margin_120": 1.478192,
+    "life_local_h": 44.31711,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3497:apt",
    "result": {
-    "burst_margin_120": 1.063063,
-    "life_local_h": 88722.2,
+    "burst_margin_120": 1.06477,
+    "life_local_h": 164104.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3510:aturb",
    "result": {
-    "burst_margin_120": 1.022314,
-    "life_local_h": 3712813.0,
+    "burst_margin_120": 1.026627,
+    "life_local_h": 448222.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3510:apt",
    "result": {
-    "burst_margin_120": 1.495494,
-    "life_local_h": 33496.35,
+    "burst_margin_120": 1.497731,
+    "life_local_h": 27158.67,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3527:aturb",
    "result": {
-    "burst_margin_120": 1.022483,
-    "life_local_h": 765470800.0,
+    "burst_margin_120": 1.026534,
+    "life_local_h": 88983970.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3527:apt",
    "result": {
-    "burst_margin_120": 1.690689,
-    "life_local_h": 5243.363,
+    "burst_margin_120": 1.693097,
+    "life_local_h": 5878.196,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3553:aturb",
    "result": {
-    "burst_margin_120": 1.022668,
-    "life_local_h": 2655799.0,
+    "burst_margin_120": 1.026895,
+    "life_local_h": 331174.2,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3553:apt",
    "result": {
-    "burst_margin_120": 1.342859,
-    "life_local_h": 93742.55,
+    "burst_margin_120": 1.344895,
+    "life_local_h": 80716.89,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3561:aturb",
    "result": {
-    "burst_margin_120": 1.022193,
-    "life_local_h": 11785680.0,
+    "burst_margin_120": 1.026494,
+    "life_local_h": 1391491.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3561:apt",
    "result": {
-    "burst_margin_120": 1.247617,
-    "life_local_h": 93351.86,
+    "burst_margin_120": 1.249538,
+    "life_local_h": 125565.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3582:aturb",
    "result": {
-    "burst_margin_120": 1.022248,
-    "life_local_h": 9684582.0,
+    "burst_margin_120": 1.026541,
+    "life_local_h": 1150936.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3582:apt",
    "result": {
-    "burst_margin_120": 1.027695,
-    "life_local_h": 87196.49,
+    "burst_margin_120": 1.029354,
+    "life_local_h": 150483.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3593:aturb",
    "result": {
-    "burst_margin_120": 1.022328,
-    "life_local_h": 1865644.0,
+    "burst_margin_120": 1.026669,
+    "life_local_h": 227876.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3593:apt",
    "result": {
-    "burst_margin_120": 1.093156,
-    "life_local_h": 90468.41,
+    "burst_margin_120": 1.094907,
+    "life_local_h": 171919.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3595:aturb",
    "result": {
-    "burst_margin_120": 1.022149,
-    "life_local_h": 1247004.0,
+    "burst_margin_120": 1.026482,
+    "life_local_h": 156713.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3595:apt",
    "result": {
-    "burst_margin_120": 1.047268,
-    "life_local_h": 87108.88,
+    "burst_margin_120": 1.04895,
+    "life_local_h": 153775.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3602:aturb",
    "result": {
-    "burst_margin_120": 1.021998,
-    "life_local_h": 13043250.0,
+    "burst_margin_120": 1.02635,
+    "life_local_h": 1515900.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3602:apt",
    "result": {
-    "burst_margin_120": 1.027237,
-    "life_local_h": 87132.9,
+    "burst_margin_120": 1.028893,
+    "life_local_h": 151851.3,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3649:aturb",
    "result": {
-    "burst_margin_120": 1.376938,
-    "life_local_h": 741.4093,
+    "burst_margin_120": 1.382286,
+    "life_local_h": 82.16232,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3649:apt",
    "result": {
-    "burst_margin_120": 1.008512,
-    "life_local_h": 129607.5,
+    "burst_margin_120": 1.010133,
+    "life_local_h": 227424.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3654:aturb",
    "result": {
-    "burst_margin_120": 1.509237,
-    "life_local_h": 160.2864,
+    "burst_margin_120": 1.515077,
+    "life_local_h": 18.07706,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3654:apt",
    "result": {
-    "burst_margin_120": 1.220599,
-    "life_local_h": 93519.3,
+    "burst_margin_120": 1.222525,
+    "life_local_h": 124652.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3655:aturb",
    "result": {
-    "burst_margin_120": 1.483455,
-    "life_local_h": 253.1725,
+    "burst_margin_120": 1.48911,
+    "life_local_h": 27.94266,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3655:apt",
    "result": {
-    "burst_margin_120": 1.162802,
-    "life_local_h": 92839.65,
+    "burst_margin_120": 1.164654,
+    "life_local_h": 156919.5,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3656:aturb",
    "result": {
-    "burst_margin_120": 1.438863,
-    "life_local_h": 500.4211,
+    "burst_margin_120": 1.444302,
+    "life_local_h": 51.25988,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3656:apt",
    "result": {
-    "burst_margin_120": 1.020583,
-    "life_local_h": 86205.35,
+    "burst_margin_120": 1.022227,
+    "life_local_h": 147911.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3657:aturb",
    "result": {
-    "burst_margin_120": 1.294429,
-    "life_local_h": 1221.583,
+    "burst_margin_120": 1.299603,
+    "life_local_h": 132.4632,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3657:apt",
    "result": {
-    "burst_margin_120": 1.008477,
-    "life_local_h": 148660.1,
+    "burst_margin_120": 1.010103,
+    "life_local_h": 256152.4,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3659:aturb",
    "result": {
-    "burst_margin_120": 1.50744,
-    "life_local_h": 187.32,
+    "burst_margin_120": 1.513219,
+    "life_local_h": 20.98384,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3659:apt",
    "result": {
-    "burst_margin_120": 1.192704,
-    "life_local_h": 93458.49,
+    "burst_margin_120": 1.194592,
+    "life_local_h": 146067.6,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3660:aturb",
    "result": {
-    "burst_margin_120": 1.528036,
-    "life_local_h": 332.8246,
+    "burst_margin_120": 1.533542,
+    "life_local_h": 20.87795,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3660:apt",
    "result": {
-    "burst_margin_120": 1.061172,
-    "life_local_h": 87183.92,
+    "burst_margin_120": 1.062867,
+    "life_local_h": 157936.7,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3661:aturb",
    "result": {
-    "burst_margin_120": 1.442149,
-    "life_local_h": 563.3141,
+    "burst_margin_120": 1.4473,
+    "life_local_h": 55.5133,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3661:apt",
    "result": {
-    "burst_margin_120": 1.065964,
-    "life_local_h": 88684.74,
+    "burst_margin_120": 1.067668,
+    "life_local_h": 166568.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3662:aturb",
    "result": {
-    "burst_margin_120": 1.500706,
-    "life_local_h": 480.9547,
+    "burst_margin_120": 1.506074,
+    "life_local_h": 27.25447,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3662:apt",
    "result": {
-    "burst_margin_120": 1.039502,
-    "life_local_h": 87910.51,
+    "burst_margin_120": 1.041175,
+    "life_local_h": 160570.0,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3663:aturb",
    "result": {
-    "burst_margin_120": 1.478524,
-    "life_local_h": 201.4616,
+    "burst_margin_120": 1.484324,
+    "life_local_h": 22.99645,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   },
   {
    "key": "j3663:apt",
    "result": {
-    "burst_margin_120": 1.153273,
-    "life_local_h": 92825.85,
+    "burst_margin_120": 1.155116,
+    "life_local_h": 155268.9,
     "field": "envelope",
+    "life_rule": "life_local_h",
     "source": "fea_axial_l1.py"
    }
   }
